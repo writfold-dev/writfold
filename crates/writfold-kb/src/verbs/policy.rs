@@ -127,7 +127,7 @@ fn unlisted_dirs(root: &Path, top: Option<&Path>, answer: &mut Answer) {
     for (base, prefix) in
         std::iter::once((root, String::new())).chain(top.map(|t| (t, format!("{}/", t.display()))))
     {
-        for dir in ["plans", "guards", "deliveries"] {
+        for dir in ["plans", "guards", "flows", "deliveries"] {
             let rel = format!(".writfold/{dir}");
             let (_, _, why) =
                 crate::gate::discover::classify(&base.join(&rel), crate::gate::discover::list);
@@ -174,6 +174,19 @@ fn identity(mut lines: Vec<String>, required_digest: Option<&str>) -> String {
     )
 }
 
+/// One identity line per flow file (#721): a flow changes the policy.
+fn flow_lines(root: &Path, top: Option<&Path>, lines: &mut Vec<String>) {
+    for base in std::iter::once(root).chain(top) {
+        let dir = base.join(crate::guard::flow::DIR);
+        let (_, names, _) = crate::gate::discover::classify(&dir, crate::gate::discover::list);
+        for name in names.iter().filter(|n| n.ends_with(".toml")) {
+            let bytes = std::fs::read(dir.join(name)).unwrap_or_default();
+            let digest = crate::index::hex(&Sha256::digest(&bytes));
+            lines.push(format!("flow:{name}\t{digest}"));
+        }
+    }
+}
+
 /// The `kb policy` answer.
 pub fn policy(session: &Session<'_>, cwd: &Path) -> Result<Answer> {
     let root = &session.ws.root;
@@ -209,6 +222,7 @@ pub fn policy(session: &Session<'_>, cwd: &Path) -> Result<Answer> {
         .rows
         .extend(modes.iter().map(|m| crate::deliver::modes::row(root, m)));
     answer.rows.extend(route_rows(root));
+    flow_lines(root, top.as_deref(), &mut lines);
     let stores = store_lines(root, &mut lines)?;
     site_line(root, &mut lines, &mut answer.rows);
     run_policy_line(root, &mut lines, &mut answer.rows);
@@ -238,6 +252,11 @@ pub fn policy(session: &Session<'_>, cwd: &Path) -> Result<Answer> {
         ("modes", dirs("deliveries")),
         ("stores", stores),
     ];
+    // A KB with no flow keeps the counts it had (#721).
+    let flows = dirs("flows");
+    if flows > 0 {
+        answer.counts.push(("flows", flows));
+    }
     if let Some(why) = pin.unread {
         answer.partial = true;
         answer.notes.push(format!("current run policy: {why}"));

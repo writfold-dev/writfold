@@ -265,10 +265,16 @@ fn present(path: &Path) -> bool {
     std::fs::symlink_metadata(path).is_ok()
 }
 
+/// Whether rules are written under `guards`: its directory or the flows
+/// directory beside it (#721).
+fn written(guards: &Path) -> bool {
+    present(guards) || present(&super::flow::beside(guards, "").0)
+}
+
 /// The KB root's rule directory, when anything is there.
 pub fn root_dir(kb: &Path) -> Option<(PathBuf, String)> {
     let root = kb.join(DIR);
-    present(&root).then(|| (root, DIR.to_owned()))
+    written(&root).then(|| (root, DIR.to_owned()))
 }
 
 /// The nearest `.writfold/guards/` at or above `dir` when it is not the
@@ -277,7 +283,7 @@ pub fn near_dir(kb: &Path, dir: &Path) -> Option<(PathBuf, String)> {
     let (top, found) = dir
         .ancestors()
         .map(|d| (d, d.join(DIR)))
-        .find(|(_, d)| present(d))?;
+        .find(|(_, d)| written(d))?;
     let same = match (
         std::fs::canonicalize(kb.join(DIR)),
         std::fs::canonicalize(&found),
@@ -305,7 +311,14 @@ pub fn read(dirs: &[(PathBuf, String)]) -> (Vec<Rule>, Vec<Problem>) {
     for (dir, shown) in dirs {
         // A rule directory that cannot be listed in full is a fault, never
         // "no rules" (#63).
-        let (_, mut names, why) = crate::gate::discover::classify(dir, crate::gate::discover::list);
+        let (mut names, why) = match present(dir) {
+            true => {
+                let (_, names, why) =
+                    crate::gate::discover::classify(dir, crate::gate::discover::list);
+                (names, why)
+            }
+            false => (Vec::new(), None),
+        };
         if let Some(why) = why {
             problems.push(crate::gate::discover::unlisted(DIR, shown, &why));
         }
@@ -328,8 +341,29 @@ pub fn read(dirs: &[(PathBuf, String)]) -> (Vec<Rule>, Vec<Problem>) {
                 Err(problem) => problems.push(problem),
             }
         }
+        // The flows beside the directory compile to rules (#721).
+        let (flows, dir) = super::flow::beside(dir, shown);
+        let (read, bad) = super::flow::load(&flows, &dir);
+        problems.extend(bad);
+        for rule in read.into_iter().flat_map(|f| f.rows).map(|r| r.rule) {
+            match found.iter().any(|f| f.id == rule.id) {
+                true => problems.push(twice(&rule)),
+                false => found.push(rule),
+            }
+        }
     }
     (found, problems)
+}
+
+/// Whether a rule of this ID meets a `required` entry: the rule itself, or
+/// for `flow:<id>` any row of that flow (#721).
+pub fn provides(rule: &str, required: &str) -> bool {
+    match required.strip_prefix("flow:") {
+        Some(flow) => rule
+            .strip_prefix(flow)
+            .is_some_and(|rest| rest.starts_with('.')),
+        None => rule == required,
+    }
 }
 
 /// A rule whose ID another rule file already defines.

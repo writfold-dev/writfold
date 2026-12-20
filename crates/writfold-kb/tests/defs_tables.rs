@@ -163,3 +163,17 @@ fn a_refused_table_still_has_its_keys_read() {
         assert!(shown.contains(code), "{code}: {shown}");
     }
 }
+
+#[test]
+fn rows_read_each_double_bracket_header_as_its_own_table_in_the_rows_dialect_only() {
+    let text = "[[before]]\nid = \"a\"\n[[before]]\nid = \"b\"\n[[stop]]\nid = \"c\"\n";
+    let (doc, shown) = read(text, Dialect::Rows);
+    assert!(shown.is_empty(), "{shown:?}");
+    assert_eq!(doc.rows("before").count(), 2);
+    assert_eq!(doc.rows("stop").count(), 1);
+    let (_, refused) = read(text, Dialect::Tables);
+    assert!(
+        !refused.is_empty(),
+        "arrays of tables stay refused in Tables"
+    );
+}

@@ -18,7 +18,7 @@ pub fn all() -> Accept {
 pub const NONE_CONFIGURED: &str = "policy: none configured (continuity only: checkpoints, records and citations work without one)";
 
 /// The directories under `.writfold/` that hold policy files.
-const POLICY_DIRS: [&str; 4] = ["gates", "plans", "guards", "deliveries"];
+const POLICY_DIRS: [&str; 5] = ["gates", "plans", "guards", "flows", "deliveries"];
 
 /// Whether `top/.writfold/` holds any gate, plan template, required file,
 /// guard rule or delivery file (a `.toml` in one of those directories). A

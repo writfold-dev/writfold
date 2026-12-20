@@ -1,6 +1,6 @@
 //! `[a.b]` table headers of a [`super::toml::Dialect::Tables`] file: the
 //! name is one or more bare or quoted segments; an array of tables is
-//! refused; a table given twice, or named like a top-level value, is
+//! refused, except as `[[name]]` rows in a [`super::toml::Dialect::Rows`] file; a table given twice, or named like a top-level value, is
 //! reported at its header, and its entries are read and dropped so a
 //! second fault in it is still found.
 use super::Sink;
@@ -49,10 +49,14 @@ fn segment(cur: &mut Cursor<'_>, first: bool) -> Result<Spanned<String>, Fault> 
 }
 
 /// `[` name (`.` name)* `]`, the cursor on the `[`.
-fn path(cur: &mut Cursor<'_>) -> Result<Vec<Spanned<String>>, Fault> {
+fn path(cur: &mut Cursor<'_>, rows: bool) -> Result<(Vec<Spanned<String>>, bool), Fault> {
     let open = cur.pos;
     cur.bump();
-    if cur.peek() == Some('[') {
+    let row = rows && cur.peek() == Some('[');
+    if row {
+        cur.bump();
+    }
+    if !row && cur.peek() == Some('[') {
         let why = "arrays of tables are not used in these files";
         let fault = Fault::new("syntax.subset", Span::new(open, open + 2), why.into(), "");
         return Err(fault.help("write a table as [name]".into()));
@@ -66,9 +70,18 @@ fn path(cur: &mut Cursor<'_>) -> Result<Vec<Spanned<String>>, Fault> {
             Some('.') => {
                 cur.bump();
             }
+            Some(']') if row => {
+                cur.bump();
+                if cur.peek() != Some(']') || out.len() != 1 {
+                    let why = "a row header is `[[name]]`, one name";
+                    return Err(expected(cur, why, "expected `]]`"));
+                }
+                cur.bump();
+                return Ok((out, true));
+            }
             Some(']') => {
                 cur.bump();
-                return Ok(out);
+                return Ok((out, false));
             }
             Some('\n' | '\r') | None => {
                 let span = Span::new(open, cur.line_end());
@@ -86,10 +99,10 @@ fn path(cur: &mut Cursor<'_>) -> Result<Vec<Spanned<String>>, Fault> {
 }
 
 /// Read a header line; the table it opens, or why its entries are dropped.
-pub fn header(cur: &mut Cursor<'_>, doc: &mut Doc, sink: &mut Sink<'_>) -> Target {
+pub fn header(cur: &mut Cursor<'_>, doc: &mut Doc, sink: &mut Sink<'_>, rows: bool) -> Target {
     let start = cur.pos;
-    let path = match path(cur) {
-        Ok(path) => path,
+    let (path, row) = match path(cur, rows) {
+        Ok(found) => found,
         Err(fault) => {
             sink.fault(fault);
             cur.skip_line();
@@ -109,6 +122,7 @@ pub fn header(cur: &mut Cursor<'_>, doc: &mut Doc, sink: &mut Sink<'_>) -> Targe
         path,
         header,
         entries: Vec::new(),
+        row,
     };
     admit(doc, table, sink)
 }
@@ -126,6 +140,10 @@ fn admit(doc: &mut Doc, table: Table, sink: &mut Sink<'_>) -> Target {
         d.label("a table where a value was expected");
         d.help(format!("remove the `{first}` line, or rename this table"));
         return Target::Discard;
+    }
+    if table.row {
+        doc.tables.push(table);
+        return Target::Table(doc.tables.len() - 1);
     }
     let same = |t: &&Table| {
         let names = |t: &Table| t.path.iter().map(|p| p.value.clone()).collect::<Vec<_>>();
