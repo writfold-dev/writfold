@@ -36,6 +36,7 @@ import Calculus.Load
 import Calculus.Fleet
 import Calculus.Crawl
 import Calculus.StopActor
+import Calculus.Flow
 import Calculus.Census
 import Calculus.AuditEnd
 import Calculus.LeftMember

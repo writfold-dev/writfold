@@ -156,6 +156,14 @@ inductive delivery.outbound.Class where
 | Opaque : delivery.outbound.Class
 | Unclassified : delivery.outbound.Class
 
+/-- [writfold_core::flow::Place]
+    Source: 'crates/writfold-core/src/flow.rs', lines 19:0-24:1
+    Visibility: public -/
+@[discriminant isize]
+inductive flow.Place where
+| Before : flow.Place
+| Stop : flow.Place
+
 /-- [writfold_core::gate::Outcome]
     Source: 'crates/writfold-core/src/gate.rs', lines 38:0-43:1
     Visibility: public -/

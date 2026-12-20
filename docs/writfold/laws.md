@@ -16,7 +16,7 @@ regenerates this page in the same commit.
 
 ## Coverage
 
-`LAW_COVERAGE judged=333 declared_out=264 remainder=0 of 597`
+`LAW_COVERAGE judged=335 declared_out=266 remainder=0 of 601`
 
 *judged*: translated functions linked to a law; *declared_out*: functions the
 calculus is not about, with a reason; *remainder*: functions in neither, which
@@ -2502,6 +2502,117 @@ rounds_are_apart (unmet : Bool) (limit a b : Nat) (h : b ≠ a) : ∀ (n : Nat) 
 ```
 
 - Caught by: `stop-law-quiet-stop-forgets`
+
+## Flow: a flow row compiles to a rule that copies its scope and requirements, only refuses, and names no actor
+
+From `proofs/Calculus/Flow.lean`.
+
+### `Calculus.Flow.compiled_never_passes`
+
+No compiled row has an action that admits: while a requirement is unmet, a compiled rule that matched does not pass.
+
+```lean
+compiled_never_passes (r : Row) (rule : Rule) (h : rowRule r = some rule) : ruleDecision rule true false ≠ .pass
+```
+
+- Implemented by: `flow.rule_decision`
+- Caught by: `flow-law-pass-compiles`
+
+### `Calculus.Flow.compiled_pass_iff`
+
+A compiled rule passes only when it did not match or every requirement is met.
+
+```lean
+compiled_pass_iff (r : Row) (rule : Rule) (h : rowRule r = some rule) (matched allMet : Bool) : ruleDecision rule matched allMet = .pass ↔ matched = false ∨ allMet = true
+```
+
+- Implemented by: `flow.rule_decision`
+- Caught by: `flow-law-pass-compiles`, `flow-law-ignores-match`
+
+### `Calculus.Flow.rowRule_some`
+
+What a compiled rule is: the row passed the three checks and the rule is its copy.
+
+```lean
+rowRule_some (r : Row) (rule : Rule) (h : rowRule r = some rule) : r.require ≠ [] ∧ ¬(r.place = .before ∧ r.agents = true) ∧ ¬(r.audited = true ∧ r.bound = none) ∧ rule = { place
+```
+
+- Caught by: `flow-law-drops-require`, `flow-law-actor-scoped`, `flow-law-endless-audit`
+
+### `Calculus.Flow.compiled_keeps_requirements`
+
+Every requirement of a row, and every scope key, is the rule's.
+
+```lean
+compiled_keeps_requirements (r : Row) (rule : Rule) (h : rowRule r = some rule) : rule.require = r.require ∧ rule.scope = r.scope
+```
+
+- Implemented by: `flow.row_rule`
+- Derived: rowRule_some: flow-law-drops-require breaks rowRule_some, which compiled_keeps_requirements rests on
+
+### `Calculus.Flow.compiled_before_names_no_actor`
+
+A compiled `before` row writes no actor key.
+
+```lean
+compiled_before_names_no_actor (r : Row) (rule : Rule) (h : rowRule r = some rule) (hp : r.place = .before) : rule.agents = false
+```
+
+- Implemented by: `flow.row_rule`
+- Derived: rowRule_some: flow-law-actor-scoped breaks rowRule_some, which compiled_before_names_no_actor rests on
+
+### `Calculus.Flow.row_reaches_every_actor`
+
+A compiled `before` row applies whatever the actor (`unscoped_applies`).
+
+```lean
+row_reaches_every_actor (r : Row) (rl : Rule) (h : rowRule r = some rl) (hp : r.place = .before) (included excluded : Tri) : takesActor rl.agents included excluded = true
+```
+
+- Implemented by: `flow.row_rule`
+- Caught by: `flow-law-actor-narrows`
+
+### `Calculus.Flow.compiled_audit_ends`
+
+A compiled audit has an end.
+
+```lean
+compiled_audit_ends (r : Row) (rule : Rule) (h : rowRule r = some rule) (hm : rule.mode = .audit) : rule.bound ≠ none
+```
+
+- Implemented by: `flow.row_rule`
+- Derived: rowRule_some: flow-law-endless-audit breaks rowRule_some, which compiled_audit_ends rests on
+
+### `Calculus.Flow.compiled_act`
+
+A compiled stop row blocks, a compiled `before` row denies or asks.
+
+```lean
+compiled_act (r : Row) (rule : Rule) (h : rowRule r = some rule) : (r.place = .stop → rule.act = .block) ∧ (r.place = .before → rule.act ≠ .block)
+```
+
+- Implemented by: `flow.row_rule`
+- Caught by: `flow-law-stop-denies`
+
+### `Calculus.Flow.fold_pass_mem`
+
+Folding decisions to a pass passes each of them.
+
+```lean
+fold_pass_mem (xs : List Decision) (acc : Decision) (h : xs.foldl Decision.join acc = .pass) : acc = .pass ∧ ∀ x ∈ xs, x = .pass
+```
+
+
+### `Calculus.Flow.flow_adds_no_pass_compiled`
+
+`flow_adds_no_pass`, instantiated with the compile: the rules compiled from a flow's rows beside the rules written by hand pass only when the hand rules alone pass and each compiled rule did not match or has every requirement met.
+
+```lean
+flow_adds_no_pass_compiled (hand : List Decision) (rules : List (Rule × Bool × Bool)) (hc : ∀ x ∈ rules, ∃ r, rowRule r = some x.1) (h : (hand ++ rules.map (fun x => ruleDecision x.1 x.2.1 x.2.2)).foldl Decision.join .pass = .pass) : hand.foldl Decision.join .pass = .pass ∧ ∀ x ∈ rules, x.2.1 = false ∨ x.2.2 = true
+```
+
+- Implemented by: `flow.rule_decision`
+- Derived: compiled_pass_iff: flow-law-ignores-match breaks compiled_pass_iff, which flow_adds_no_pass_compiled rests on
 
 ## Crawl: reuse by the citation rule, create-new writes, a reused copy keeps its time, robots, redirects and the size cap, exit 0 only when whole
 
@@ -8445,6 +8556,8 @@ historical_events_unchanged {slots : List (α × Bool)} {order : List Nat} (vali
 | `extent.extend` | `Calculus.Span.extend` | `Writfold.Core.Extent.extend_spec` |
 | `extent.read_witness` | `Calculus.witnessed` | `Writfold.Core.Conform.read_witness_implements` |
 | `extent.told` | `Calculus.lineWitness` | `Writfold.Core.Conform.told_implements` |
+| `flow.row_rule` | `Calculus.Flow.rowRule` | `Writfold.Core.Conform.row_rule_implements` |
+| `flow.rule_decision` | `Calculus.Flow.ruleDecision` | `Writfold.Core.Conform.rule_decision_implements` |
 | `gate.Standing.met` | `Calculus.met` | `Writfold.Core.Conform.gate_met_implements` |
 | `gate.base.evidence` | `Calculus.premised` | `Writfold.Core.Conform.gate_base_evidence_implements` |
 | `gate.base.outcome` | `Calculus.inputsSettle` | `Writfold.Core.Conform.gate_base_outcome_implements` |
@@ -8832,6 +8945,8 @@ and the theorem that says what the absent key does.
 | `find.show` | which hits find shows, in order (show_spec) |
 | `find.starts` | whether a word starts with a prefix (starts_spec) |
 | `find.strong` | whether a find hit is strong enough for neighbour lines; display, never rows (strong_spec) |
+| `flow.act_of` | the action a row's place and saying give its rule, used inside row_rule; act_of_spec proves it is Calculus.Flow.actOf |
+| `flow.copied` | copies a list of keys, used inside row_rule; copied_spec proves it is the list itself |
 | `gate.about` | byte equality of a record's definition and content with the present ones (about_spec); an input of the deciding record's counts predicate |
 | `gate.answered` | membership of an exit status in the declared list (answered_spec); the resolved input of gate.outcome, linked through it |
 | `gate.attests` | whether one statement is a bound attestation (attests_spec); inside gate.statements |

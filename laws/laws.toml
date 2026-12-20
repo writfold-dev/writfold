@@ -3949,6 +3949,42 @@ theorem = "Writfold.Core.Conform.spend_for_implements"
 laws = ["Calculus.StopActor.audit_spends_no_actor_block", "Calculus.StopActor.enforce_spends_own_block"]
 
 [[link]]
+function = "flow.row_rule"
+implements = "Calculus.Flow.rowRule"
+theorem = "Writfold.Core.Conform.row_rule_implements"
+laws = ["Calculus.Flow.compiled_keeps_requirements", "Calculus.Flow.compiled_before_names_no_actor", "Calculus.Flow.row_reaches_every_actor", "Calculus.Flow.compiled_audit_ends", "Calculus.Flow.compiled_act"]
+
+[[link]]
+function = "flow.rule_decision"
+implements = "Calculus.Flow.ruleDecision"
+theorem = "Writfold.Core.Conform.rule_decision_implements"
+laws = ["Calculus.Flow.compiled_never_passes", "Calculus.Flow.compiled_pass_iff", "Calculus.Flow.flow_adds_no_pass_compiled"]
+
+[[out]]
+function = "flow.copied"
+why = "copies a list of keys, used inside row_rule; copied_spec proves it is the list itself"
+
+[[out]]
+function = "flow.act_of"
+why = "the action a row's place and saying give its rule, used inside row_rule; act_of_spec proves it is Calculus.Flow.actOf"
+
+[[local]]
+type = "flow.Place"
+why = "which site a row is judged at, an input of row_rule, not a judgment; placeOf maps it to Calculus.Flow.Place"
+
+[[local]]
+type = "flow.Say"
+why = "what a before row says of its action, an input of row_rule; sayOf maps it to Calculus.Flow.Say"
+
+[[local]]
+type = "flow.Act"
+why = "what a compiled rule does when unmet, the rule's own action rather than a decision; actOf maps it to Calculus.Flow.Act"
+
+[[local]]
+type = "flow.Rule"
+why = "the rule a row compiles to, output of row_rule and input of rule_decision; ruleOf maps it to Calculus.Flow.Rule"
+
+[[link]]
 function = "units.pairs"
 implements = "Calculus.Enumerates"
 theorem = "Writfold.Core.Conform.pairs_implements"

@@ -7786,6 +7786,40 @@ mutants = [
 
 [[claim]]
 crate = "writfold-core"
+file = "crates/writfold-core/src/flow.rs"
+function = "row_rule"
+lean = "writfold_core.flow.row_rule"
+theorems = [
+  "Writfold.Core.Flow.copied_loop_spec",
+  "Writfold.Core.Flow.copied_spec",
+  "Writfold.Core.Flow.act_of_spec",
+  "Writfold.Core.Flow.row_rule_spec",
+  "Writfold.Core.Conform.row_rule_implements",
+]
+total = "Writfold.Core.Flow.row_rule_spec"
+subsumes = ["TAU-N001", "TAU-P003"]
+mutants = [
+  "flow-row-drops-require",
+  "flow-row-scopes-actor",
+]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/flow.rs"
+function = "rule_decision"
+lean = "writfold_core.flow.rule_decision"
+theorems = [
+  "Writfold.Core.Flow.rule_decision_spec",
+  "Writfold.Core.Conform.rule_decision_implements",
+]
+total = "Writfold.Core.Flow.rule_decision_spec"
+subsumes = ["TAU-N001", "TAU-P003"]
+mutants = [
+  "flow-row-compiles-to-pass",
+]
+
+[[claim]]
+crate = "writfold-core"
 file = "crates/writfold-core/src/stopactor.rs"
 function = "stop_applies"
 lean = "writfold_core.stopactor.stop_applies"
