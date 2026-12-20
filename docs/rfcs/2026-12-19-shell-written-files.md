@@ -57,14 +57,51 @@ first.
 - **Bound.** Each state has a deadline inside the site's own. A state not
   taken in time is not taken; the call is not held for it, and the report
   for that call reads `unknown`.
-- **To be measured before wiring,** with `scripts/kb_timing.py`: a clean
-  fixture repository, the same with 200 dirty files, and a tree of 100,000
-  files, each with and without Git's untracked cache. The existing
-  session-start mark (one `git status`, one `ls-tree` and hashing the
-  dirty files) measures about 26 ms on the fixture KB; this does less per
-  state and does it twice per shell call. If the large tree does not fit
-  the budgets of `docs/guide/hooks.md`, the wiring issue returns here
-  before it is built.
+- **Measured** (20 December 2026, Git 2.53.0, a 32-core WSL2 host; the cost is
+  Git's own, so there is no writfold build to time yet). A plain repository of 100,000 tracked files (1,000
+  directories of 100), on tmpfs, so a disk-backed tree is slower by what
+  its reads cost; no root, so the page cache could not be dropped. The
+  command is the one above, wall time of the spawn, median and worst of
+  nine calls, one at a time under nice, the host's load average 8 to 30:
+
+  | State of the tree | median | worst |
+  |---|---|---|
+  | clean, no untracked cache | 67 ms | 74 ms |
+  | clean, untracked cache | 69 ms | 77 ms |
+  | 200 files modified, no cache | 69 ms | 71 ms |
+  | 200 files modified, untracked cache | 69 ms | 70 ms |
+  | 200 modified and 200 untracked, no cache | 69 ms | 76 ms |
+  | 200 modified and 200 untracked, untracked cache | 69 ms | 75 ms |
+  | every mtime changed (a fresh checkout), the first call | 550 to 590 ms (five trials) | |
+  | the next call after that | 66 to 76 ms | |
+  | the same, `core.preloadIndex=false` (one thread) | 173 to 192 ms | |
+  | the very first call of the session on a tree not yet read | 12.2 s (once) | |
+  | 200 `lstat` calls | 0.5 ms | |
+  | a bare `git version` (the spawn floor) | 1.6 ms | |
+
+  The untracked cache changes nothing here (nothing is untracked to
+  skip), so the wiring does not turn it on. `core.fsmonitor` was not
+  tried. The session-start mark measures about 26 ms on the fixture KB.
+- **Verdict: it fits, with the bound doing real work.** The budgets are the
+  10 s hook timeout and the site's 8 s deadline of `docs/guide/hooks.md`.
+  A shell call that scopes writes pays two states: about 140 ms warm on
+  this tree (about 380 ms with one thread), 1.2 s once when the index is
+  stat-dirty, which is well inside both, and 0.5 ms for the `lstat`s. The
+  one case that does not fit is the first read of a tree after its files
+  left the cache: 12.2 s was seen once, past the 8 s deadline. That is
+  what **Bound** is for: the state is not taken, the call goes on, and its
+  report says `unknown`, so a cold tree costs a call its deadline once and
+  no more.
+- **The shape to wire.** Take the before state in `PreToolUse` and the
+  after state in `PostToolUse`, each with its own deadline of 2 s (not the
+  site's 8 s), so a cold tree holds a shell call for at most 2 s per side
+  and a warm one for about 70 ms; keep `core.preloadIndex` as Git has it
+  (do not set `core.untrackedCache`, which the table says is worth
+  nothing here); read nothing but the porcelain output; and when the
+  before state was not taken, skip the after state (a pair is one
+  comparison). A repository whose state is not taken in time is then reported
+  `unknown` rather than slow, the way the
+  other bounded reads are.
 
 What it cannot see, each stated in the guide:
 
@@ -365,8 +402,9 @@ own protection.
 
 ## Unresolved questions
 
-None for the owner. One for the wiring: the measured cost on a large
-tree, which decides whether step 2 is built as written.
+None for the owner. The one for the wiring, the cost on a large tree, is
+answered under Cost: it fits, and step 2 is built as written with the
+shorter per-side deadline given there.
 
 ## Decision log
 
