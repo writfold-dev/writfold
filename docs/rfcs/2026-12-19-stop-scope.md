@@ -2,7 +2,7 @@
 rfc: "2026-12-19-stop-scope"
 title: "A stop rule scoped by what was done"
 status: accepted
-implementation: not-started
+implementation: partial
 authors: [Fable]
 created: 2026-12-19
 updated: 2026-12-19
@@ -414,3 +414,16 @@ None for the owner.
   whole, lets run), `ran`, the admission, `LeftOutIsTrue` and the mutant
   `AdmitAfterCall`. The theorem `compiled_stop_scope_is_rows` waits for the
   flows laws ([#710](https://github.com/writfold-dev/writfold/issues/710)) to be on `main`.
+- 2026-12-20: Core under Claude Code ([#754](https://github.com/writfold-dev/writfold/issues/754)).
+  Built: the scope keys on a stop rule and a `[[stop]]` row, the `admit`
+  line (also by `guard check --session`), the keys on the post-call line
+  and on shell-written file lines, the stop reading them through
+  `stopscope`, `guard status` and `guard log`, `kb flow show`, the guide.
+  Decisions: an `admit` line holds no path, so the `covered` reading of
+  [#797](https://github.com/writfold-dev/writfold/issues/797) stays on
+  post-call lines and the ledger byte length; a post-call line of the same
+  call ID supersedes its `admit` line; a shell call answers `doubt` at
+  admission for a rule a written file could bring in, until its end report
+  or the files found in the tree answer. Not yet: the harness row
+  ([#767](https://github.com/writfold-dev/writfold/issues/767)), the model
+  mutants' CI wiring.

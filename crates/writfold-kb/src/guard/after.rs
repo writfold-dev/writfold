@@ -16,6 +16,7 @@
 pub mod account;
 pub mod native;
 pub mod read;
+mod stops;
 pub mod tree;
 
 use super::matched::{Call, Loaded};
@@ -88,7 +89,7 @@ pub fn before(ws: &Workspace, input: &Map<String, Value>, cwd: &Path, now: i64) 
     let Some(loaded) = Loaded::find(&ws.root, &places, now) else {
         return;
     };
-    let Some(file) = tree::path(ws, session, call).filter(|_| !loaded.writes().is_empty()) else {
+    let Some(file) = tree::path(ws, session, call).filter(|_| loaded.takes_tree(&places)) else {
         return;
     };
     let roots = tops(&places);
@@ -108,7 +109,7 @@ pub fn before(ws: &Workspace, input: &Map<String, Value>, cwd: &Path, now: i64) 
 }
 
 /// The edit of `abs` by the actor of `input`, as a write rule judges one.
-fn edit_of(input: &Map<String, Value>, abs: &Path, top: &Path) -> Map<String, Value> {
+pub(super) fn edit_of(input: &Map<String, Value>, abs: &Path, top: &Path) -> Map<String, Value> {
     let mut m = Map::new();
     for key in [
         "session_id",
@@ -253,7 +254,7 @@ pub fn end(ws: &Workspace, input: &Map<String, Value>, cwd: &Path, now: i64) -> 
     let mut places = vec![cwd.to_path_buf()];
     places.extend((state.iter().flat_map(|s| &s.repos)).map(|r| r.top.clone()));
     let said = match Loaded::find(&ws.root, &places, now) {
-        Some(loaded) if !loaded.writes().is_empty() => {
+        Some(loaded) if loaded.takes_tree(&places) => {
             report(ws, input, (&loaded, state.as_ref()), (cwd, now))
         }
         _ => String::new(),
@@ -297,10 +298,18 @@ fn report(
             None => "no tree state was taken before the call",
             Some(_) => "the tree could not be read after the call",
         };
-        return unknown(ws, &about, now, (loaded, why));
+        return unknown(ws, &about, (cwd, now), (loaded, why));
     };
     let changes = changes(loaded, input, (state, &after));
-    settle(ws, &about, now, (&changes, state.ledger, cwd), after_looked).unwrap_or_default()
+    let scope = (loaded, input);
+    settle(
+        ws,
+        &about,
+        now,
+        (&changes, state.ledger, cwd),
+        (scope, after_looked),
+    )
+    .unwrap_or_default()
 }
 
 /// Which of the changed files are owed a report, given the ledger since
@@ -310,11 +319,12 @@ fn settle(
     about: &About<'_>,
     now: i64,
     (changes, from, cwd): (&[Change<'_>], u64, &Path),
-    after: Looked,
+    ((loaded, input), after): ((&Loaded, &Map<String, Value>), Looked),
 ) -> Option<String> {
     let taken: Vec<bool> = changes.iter().map(|c| !c.rules.is_empty()).collect();
     let wrote = covered(ws, about.session, from, cwd);
     let judged: Vec<bool> = changes.iter().map(|c| wrote.contains(&c.abs)).collect();
+    stops::written(ws, (loaded, input, about), (changes, &judged), now);
     let files = owed(&taken, &judged);
     match found(Looked::Read, after, files.len()) {
         Fact::Met => Some(reported(ws, about, now, (changes, &files, cwd))),
@@ -325,10 +335,14 @@ fn settle(
 pub(crate) fn unknown(
     ws: &Workspace,
     about: &About<'_>,
-    now: i64,
+    (cwd, now): (&Path, i64),
     (loaded, why): (&Loaded, &str),
 ) -> String {
+    stops::unknown(ws, (loaded, about), (cwd, now));
     let rules = loaded.writes();
+    if rules.is_empty() {
+        return String::new();
+    }
     keep(ws, &account::unknown_entries(ws, about, now, &rules));
     account::unknown_note(&rules, why)
 }

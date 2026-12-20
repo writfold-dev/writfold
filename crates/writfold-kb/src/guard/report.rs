@@ -100,6 +100,18 @@ fn flag(row: &mut Row, rule: &Rule, (deny, ask): (usize, usize), unmatched: bool
     }
 }
 
+/// The row's line for the sessions that left a rule out by its scope.
+fn left_note(left: &[&Value]) -> Option<More> {
+    (!left.is_empty()).then(|| More {
+        label: "scope",
+        text: format!(
+            "left out by its scope in {} sessions: no call its keys take",
+            distinct(left.iter().copied()).len()
+        ),
+        ..More::default()
+    })
+}
+
 /// The row for one rule over its entries; whether it is not clean.
 fn rule_row(
     rule: &Rule,
@@ -119,11 +131,16 @@ fn rule_row(
         .into_iter()
         .partition(|e| super::after::read::is_after(e));
     let unjudged = super::after::read::Counts::of(after.iter().copied());
+    // A rule left out by its scope was not judged (#754): not a decision,
+    // and not a match.
+    let (left, current_entries): (Vec<&Value>, Vec<&Value>) = current_entries
+        .into_iter()
+        .partition(|e| e["kind"] == "not-in-scope");
     let matched = distinct(current_entries.iter().copied());
     let counted: Vec<&Value> = (current_entries.iter().copied())
         .filter(|e| e["kind"] != "matched")
         .collect();
-    let earlier = mine.len() - current_entries.len() - after.len();
+    let earlier = mine.len() - current_entries.len() - after.len() - left.len();
     let decided = |d: &str| counted.iter().filter(|e| e["decided"] == d).count();
     // A stop rule decides `block` or `nudge` where a call's rule decides
     // `deny` or `ask` (#508).
@@ -175,6 +192,7 @@ fn rule_row(
         });
     }
     let unmatched = current_entries.is_empty() && after.is_empty();
+    row.more.extend(left_note(&left));
     flag(&mut row, rule, (deny, ask), unmatched);
     if !unjudged.none() {
         row.flags.push("!unjudged-write".into());
@@ -250,7 +268,11 @@ fn unclassified_rows(answer: &mut Answer, entries: &[&Value]) {
 fn counts(all: &[&Value], rules: usize, unparsed: usize) -> Vec<(&'static str, usize)> {
     // A first match is not a decision.
     let entries: Vec<&Value> = (all.iter().copied())
-        .filter(|e| e["kind"] != "matched" && !super::after::read::is_after(e))
+        .filter(|e| {
+            e["kind"] != "matched"
+                && e["kind"] != "not-in-scope"
+                && !super::after::read::is_after(e)
+        })
         .collect();
     let total = |d: &str, mode: &str| {
         entries

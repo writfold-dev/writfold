@@ -94,6 +94,8 @@ pub struct SiteEvent {
     pub read_lines: bool,
     /// What a read returned of its file, as the harness counted it.
     pub lines: Option<writfold_core::extent::Lines>,
+    /// The host's ID for the call, where it gives one (#765).
+    pub call: Option<String>,
 }
 
 impl SiteEvent {
@@ -112,6 +114,7 @@ impl SiteEvent {
             reports: None,
             read_lines: true,
             lines: None,
+            call: None,
         }
     }
 

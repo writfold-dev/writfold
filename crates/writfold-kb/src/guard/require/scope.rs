@@ -6,6 +6,7 @@
 //! the earlier `scope::covers` reading is `repos_agree_with_covers` in
 //! `proofs/Writfold/Scope.lean`.
 use crate::gate::subject::Subject;
+use crate::workspace::Workspace;
 use std::path::Path;
 use writfold_core::account::search;
 use writfold_core::guard::{Fact, applies};
@@ -29,6 +30,59 @@ pub(super) fn takes<E>(
         (Err(_), false) => (Fact::Unknown, Fact::Unknown),
     };
     applies(included, excluded)
+}
+
+/// What a rule's `repos` say of a repository, as three facts: `Met` it is
+/// taken, `Unmet` it is left out, `Unknown` it could not be told (#754).
+pub(crate) fn answer<E>(
+    repos: &[String],
+    subject: &Result<Option<Subject>, E>,
+    declared: Option<Fact>,
+) -> Fact {
+    let (included, excluded) = match (subject, repos.is_empty()) {
+        (_, true) => (Fact::Met, Fact::Unmet),
+        (Ok(Some(s)), false) => with_declared(repos, named(repos, &s.name), declared),
+        (Ok(None), false) => (Fact::Unmet, Fact::Unmet),
+        (Err(_), false) => (Fact::Unknown, Fact::Unknown),
+    };
+    match (applies(included, excluded), included, excluded) {
+        (false, _, _) => Fact::Unmet,
+        (true, Fact::Met, Fact::Unmet) => Fact::Met,
+        (true, _, _) => Fact::Unknown,
+    }
+}
+
+/// What a rule's `repos` say of the repository at `dir`: the call's place,
+/// read without Git or the index (#754).
+pub(super) fn repos_fact(ws: &Workspace, repos: &[String], dir: &Path) -> Fact {
+    if repos.is_empty() {
+        return Fact::Met;
+    }
+    let subject = (|| -> Result<Option<Subject>, String> {
+        let dir = std::fs::canonicalize(dir).map_err(|e| e.to_string())?;
+        let Some(repo) = crate::workspace::find_repo(&dir).map_err(|e| e.to_string())? else {
+            return Ok(None);
+        };
+        let name = crate::stale::repos::mapped_name(Some(ws), &repo.work_tree)
+            .or_else(|| crate::declared::clone_name(&ws.root, &repo.git_dir))
+            .or_else(|| crate::stale::repos::main_name(&repo.git_dir))
+            .or_else(|| {
+                repo.work_tree
+                    .file_name()
+                    .map(|n| n.to_string_lossy().into_owned())
+            })
+            .unwrap_or_else(|| "repo".into());
+        Ok(Some(Subject {
+            top: repo.work_tree,
+            git_dir: repo.git_dir,
+            name,
+        }))
+    })();
+    let declared = match (&subject, asks_declared(repos)) {
+        (Ok(Some(s)), true) => Some(declared_fact(&ws.root, s)),
+        _ => None,
+    };
+    answer(repos, &subject, declared)
 }
 
 /// Whether some rule's `repos` names `@declared` or `!@declared`.

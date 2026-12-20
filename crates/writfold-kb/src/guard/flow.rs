@@ -1,6 +1,7 @@
 //! `.writfold/flows/<id>.toml` (`writfold-flow/1`, #721, RFC
 //! 2026-12-19-flows): rows that compile to guard rules. A `[[before]]` row
-//! is a `pre-tool-use` rule and a `[[stop]]` row a blocking `stop` rule; a
+//! is a `pre-tool-use` rule and a `[[stop]]` row a blocking `stop` rule, scoped
+//! by what the turn did when it carries scope keys (#754); a
 //! row copies its scope keys and requirements, never passes anything,
 //! never names actors before a call, and never audits without an end. The
 //! compile is [`writfold_core::flow::row_rule`]'s refusals, then the rule
@@ -38,9 +39,17 @@ const BEFORE: [&str; 16] = [
     "mode",
     "audit_until",
 ];
-const STOP: [&str; 8] = [
+const STOP: [&str; 16] = [
     "id",
     "say",
+    "kinds",
+    "tools",
+    "commands",
+    "command_has",
+    "command_lacks",
+    "paths",
+    "repos",
+    "spawns",
     "require",
     "limit",
     "repeat",

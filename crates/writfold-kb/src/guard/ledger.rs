@@ -54,12 +54,14 @@ pub fn path(ws: &Workspace, session: &str) -> Option<PathBuf> {
     })
 }
 
-/// Whether a rule that applies at `cwd` requires `saw:` (only rule files
-/// are read; with no rule directory nothing is).
+/// Whether a rule that applies at `cwd` requires `saw:`, or is a stop rule
+/// scoped by what was done (#754): only rule files are read; with no rule
+/// directory nothing is.
 pub fn wanted(ws: &Workspace, cwd: &Path) -> bool {
     let (found, _) = rules::all(&ws.root, cwd);
     found.iter().any(|r| {
-        (r.require.iter()).any(|q| matches!(q, Require::Saw(..) | Require::CheckpointFresh))
+        r.scoped()
+            || (r.require.iter()).any(|q| matches!(q, Require::Saw(..) | Require::CheckpointFresh))
     })
 }
 
@@ -169,7 +171,9 @@ pub fn record(
         },
         _ => None,
     };
-    append(&path, &line_with(event, (now, via, cwd), skill)).map(|()| true)
+    let mut line = line_with(event, (now, via, cwd), skill);
+    super::stop_scope::stamp(ws, &mut line, event, (cwd, now));
+    append(&path, &line).map(|()| true)
 }
 
 /// Cut a session's ledger, when it has one: an event before the cut is no
@@ -195,7 +199,11 @@ pub fn after_call(
     cwd: &Path,
     now: i64,
 ) -> Option<String> {
-    let event = Binding::claude_code().read(input, "hook");
+    let mut event = Binding::claude_code().read(input, "hook");
+    event.call = input
+        .get("tool_use_id")
+        .and_then(Value::as_str)
+        .map(str::to_owned);
     record(ws, &event, cwd, now, HOOK).err()
 }
 
@@ -273,6 +281,9 @@ impl Line {
 pub struct Read {
     pub state: State,
     pub lines: Vec<Line>,
+    /// The `admit` and `post-tool` lines as a scoped stop rule reads them
+    /// (#754).
+    pub scope: Vec<super::ledger_scope::ScopeLine>,
 }
 
 /// A read's `lines`, when all three are whole numbers.
@@ -284,8 +295,7 @@ fn lines(v: &Value) -> Option<Lines> {
     })
 }
 
-fn parse(text: &str) -> Option<Line> {
-    let v: Value = serde_json::from_str(text).ok()?;
+fn parse(v: &Value) -> Option<Line> {
     if v["schema"] != SCHEMA {
         return None;
     }
@@ -314,6 +324,7 @@ pub fn read(path: &Path) -> Read {
     let empty = |state| Read {
         state,
         lines: Vec::new(),
+        scope: Vec::new(),
     };
     let file = match std::fs::File::open(path) {
         Ok(file) => file,
@@ -330,7 +341,7 @@ pub fn read(path: &Path) -> Read {
         state = State::Partial("it is larger than 16 MiB".into());
     }
     let text = String::from_utf8_lossy(&bytes);
-    let mut lines = Vec::new();
+    let (mut lines, mut scope) = (Vec::new(), Vec::new());
     let mut parts: Vec<&str> = text.split('\n').collect();
     // The text after the last newline is a line still being written, or
     // one a crash tore: never a line that parsed.
@@ -339,7 +350,13 @@ pub fn read(path: &Path) -> Read {
         state = State::Partial("its last line is incomplete".into());
     }
     for part in parts.iter().filter(|p| !p.trim().is_empty()) {
-        match parse(part) {
+        let value: Value = serde_json::from_str(part).unwrap_or(Value::Null);
+        scope.extend(super::ledger_scope::line(&value));
+        // An admit line is read by a scoped stop rule only.
+        if super::ledger_scope::is_admit(&value) {
+            continue;
+        }
+        match parse(&value) {
             Some(line) => lines.push(line),
             None if state == State::Whole => {
                 state = State::Partial("a line does not parse".into());
@@ -347,7 +364,11 @@ pub fn read(path: &Path) -> Read {
             None => {}
         }
     }
-    Read { state, lines }
+    Read {
+        state,
+        lines,
+        scope,
+    }
 }
 
 #[cfg(test)]

@@ -140,7 +140,8 @@ fn the_key_is_checked() {
     assert!(fault("kinds = [\"read\", \"read\"]\n").contains("twice"));
     assert!(fault("kinds = [\"shell\"]\ncommands = [\"git push\"]\n").contains("both set"));
     let stop = "schema = \"writfold-guard-rule/1\"\nid = \"r\"\nevent = \"stop\"\nkinds = [\"read\"]\nrequire = [\"run.current\"]\n";
-    assert!(rules::parse(stop, "r", "r.toml").is_err());
+    // A stop rule takes the key as a scope (#754).
+    assert!(rules::parse(stop, "r", "r.toml").is_ok());
 }
 
 #[test]

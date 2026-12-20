@@ -83,15 +83,21 @@ pub fn unmet(
         .filter(|r| r.event == Event::Stop && r.block.is_some() && r.mode == Mode::Enforce)
         .filter(|r| super::require::scope_takes_stop(&r.agents, who.actor_type.as_deref(), main))
         .collect();
+    let (rules, standing, _) = super::stop_read::kept(ws, who, rules);
     if rules.is_empty() {
         return None;
     }
     let (evaluated, read) = require::evaluate_read_for(ws, cwd, now, &rules, who);
-    rules.iter().zip(evaluated).find_map(|(rule, owed)| {
-        let owed = owed?;
-        let facts: Vec<Fact> = owed.iter().map(|o| o.fact).collect();
-        (!all_met(&facts)).then(|| refused(rule, &owed, "", None, Some(&read)))
-    })
+    rules
+        .iter()
+        .zip(evaluated)
+        .zip(&standing)
+        .find_map(|((rule, owed), st)| {
+            let owed = owed?;
+            let facts: Vec<Fact> = owed.iter().map(|o| o.fact).collect();
+            let why = refused(rule, &owed, "", None, Some(&read));
+            (!all_met(&facts)).then(|| super::stop_read::said(why, st))
+        })
 }
 
 /// Set this actor's block count in the draft: the main agent's is
@@ -119,6 +125,25 @@ fn keep_counts(
     }
 }
 
+/// The blocking stop rules that judge this actor's stop and that its scope
+/// keys bring in (#754), with what brought each; a rule left out is logged
+/// and judged no further.
+fn in_scope<'r>(
+    ws: &Workspace,
+    found: &'r [Rule],
+    (who, main): (&require::Who, bool),
+    (session, now): (&str, i64),
+) -> (Vec<&'r Rule>, Vec<super::stop_read::Standing>) {
+    let rules: Vec<&Rule> = found
+        .iter()
+        .filter(|r| r.event == Event::Stop && r.block.is_some())
+        .filter(|r| super::require::scope_takes_stop(&r.agents, who.actor_type.as_deref(), main))
+        .collect();
+    let (rules, standing, left) = super::stop_read::kept(ws, who, rules);
+    super::stop_read::log_left(ws, session, now, &left);
+    (rules, standing)
+}
+
 /// The reason to block the end of this turn, or `None`.
 pub fn blocks(
     ws: &Workspace,
@@ -132,13 +157,7 @@ pub fn blocks(
         .get("agent_id")
         .and_then(Value::as_str)
         .map(str::to_owned);
-    let rules: Vec<&Rule> = found
-        .iter()
-        .filter(|r| r.event == Event::Stop && r.block.is_some())
-        .filter(|r| {
-            super::require::scope_takes_stop(&r.agents, who.actor_type.as_deref(), child.is_none())
-        })
-        .collect();
+    let (rules, standing) = in_scope(ws, found, (&who, child.is_none()), (session, now));
     if rules.is_empty() {
         return Ok(Blocked::default());
     }
@@ -169,7 +188,7 @@ pub fn blocks(
     let (mut reasons, mut spent, mut audited) = (Vec::new(), Vec::new(), Vec::new());
     let mut first: Vec<First<'_>> = Vec::new();
     let (mut any, mut next) = (false, blocked);
-    for (rule, owed) in rules.iter().zip(evaluated) {
+    for ((rule, owed), st) in rules.iter().zip(evaluated).zip(&standing) {
         let Some(owed) = owed else { continue };
         let facts: Vec<Fact> = owed.iter().map(|o| o.fact).collect();
         let unmet = !all_met(&facts);
@@ -181,7 +200,7 @@ pub fn blocks(
             "a guard, not enforcement; block {} of {limit} this turn",
             blocked + 1
         );
-        let why = refused(rule, &owed, &tail, None, Some(&read));
+        let why = super::stop_read::said(refused(rule, &owed, &tail, None, Some(&read)), st);
         first.push((rule, if here { "block" } else { "pass" }));
         match (rule.mode, here) {
             (Mode::Enforce, true) => reasons.push(why),

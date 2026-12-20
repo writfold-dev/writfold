@@ -168,6 +168,12 @@ pub(super) fn scope_takes_stop(agents: &[String], actor_type: Option<&str>, main
     scope::takes_stop(agents, actor_type, main)
 }
 
+/// [`scope::repos_fact`]: what a rule's `repos` say of the repository at
+/// `dir`.
+pub(super) fn repos_fact(ws: &Workspace, repos: &[String], dir: &Path) -> Fact {
+    scope::repos_fact(ws, repos, dir)
+}
+
 /// [`evaluate_read`] for the stop of a named actor (#720).
 pub fn evaluate_read_for(
     ws: &Workspace,
