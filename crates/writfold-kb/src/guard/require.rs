@@ -20,6 +20,7 @@ pub(crate) mod close;
 mod fact;
 use fact::fact;
 mod checkpoint;
+mod closed;
 mod delivery;
 mod fresh;
 mod gates;
@@ -108,6 +109,8 @@ struct Facts {
     fresh: Option<Owed>,
     /// `sites.whole` (#745); `None` until a rule asks.
     whole: Option<Owed>,
+    /// `run.closed-when-done` (#399); `None` until a rule asks.
+    closed: Option<Owed>,
     /// The session's ledger (#186); `None` until a rule asks.
     saw: Option<saw::Seen>,
     /// The judged actor's type, for `agents`.
@@ -305,6 +308,7 @@ fn gather(session: &Session<'_>, place: &Place, rules: &[&Rule], who: &Who) -> F
         step: None,
         fresh: None,
         whole: None,
+        closed: None,
         saw: None,
         actor_type: who.actor_type.clone(),
         published: None,
@@ -333,6 +337,13 @@ fn gather(session: &Session<'_>, place: &Place, rules: &[&Rule], who: &Who) -> F
             Place::At(_) => judge(session, &facts),
             Place::Unknown(why) => Err(why.clone()),
         });
+    }
+    if wants(|q| matches!(q, Require::ClosedWhenDone)) {
+        let at = match place {
+            Place::At(cwd) => cwd.clone(),
+            Place::Unknown(_) => session.ws.root.clone(),
+        };
+        facts.closed = Some(closed::owed(session, &facts, &at));
     }
     if wants(|q| matches!(q, Require::SitesWhole)) {
         facts.whole = Some(whole::owed(session.ws, who));
