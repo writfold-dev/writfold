@@ -39,8 +39,8 @@ impl Words {
 }
 
 /// Parse `command_has` and `command_lacks`: one shell word each, for a
-/// pre-tool-use rule that names `commands`.
-pub fn keys(c: &mut Check<'_>, stop: bool, commands: Option<&[Vec<String>]>) -> Option<Words> {
+/// rule (pre-tool-use or stop, #754) that names `commands`.
+pub fn keys(c: &mut Check<'_>, commands: Option<&[Vec<String>]>) -> Option<Words> {
     let mut ok = true;
     let mut out = Words::default();
     for key in ["command_has", "command_lacks"] {
@@ -51,13 +51,9 @@ pub fn keys(c: &mut Check<'_>, stop: bool, commands: Option<&[Vec<String>]>) -> 
         if found.is_empty() {
             continue;
         }
-        let refused = match (stop, commands) {
-            (true, _) => Some("a stop rule names no commands"),
-            (false, Some([])) => Some("this rule names no commands"),
-            (false, _) => None,
-        };
-        if let Some(label) = refused {
-            let why = format!("`{key}` is used by a pre-tool-use rule that names commands");
+        if matches!(commands, Some([])) {
+            let label = "this rule names no commands";
+            let why = format!("`{key}` is used by a rule that names commands");
             ok &= !c.not_here(key, why, label);
             continue;
         }

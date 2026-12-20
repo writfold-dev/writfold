@@ -41,7 +41,7 @@ pub fn written(
     let Some(loaded) = Loaded::find(&ws.root, &places, now) else {
         return String::new();
     };
-    if loaded.writes().is_empty() || !event::is_shell(input) {
+    if !loaded.takes_tree(&places) || !event::is_shell(input) {
         return String::new();
     }
     let text = |k: &str| input.get(k).and_then(Value::as_str).unwrap_or("");
@@ -56,7 +56,7 @@ pub fn written(
     };
     let Some(wrote) = wrote else {
         let why = "the harness could not attribute what the command changed";
-        return unknown(ws, &about, now, (&loaded, why));
+        return unknown(ws, &about, (cwd, now), (&loaded, why));
     };
     let mut changes: Vec<Change<'_>> = Vec::new();
     for abs in wrote {
@@ -76,5 +76,5 @@ pub fn written(
             repo: name,
         });
     }
-    settle(ws, &about, now, (&changes, from, cwd), Looked::Read).unwrap_or_default()
+    settle(ws, &about, now, (&changes, from, cwd), ((&loaded, input), Looked::Read)).unwrap_or_default()
 }

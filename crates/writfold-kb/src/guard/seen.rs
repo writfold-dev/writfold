@@ -144,3 +144,26 @@ pub fn unseen(ws: &Workspace, session: &str) -> Option<Vec<String>> {
     out.dedup();
     Some(out)
 }
+
+/// The IDs of the calls the session's marks say a `pre-tool-use` site let
+/// through (`pre <tool> pass <call>`); `None` when no marks were kept.
+pub fn passed_calls(ws: &Workspace, session: &str) -> Option<Vec<String>> {
+    use std::io::Read as _;
+    let mut text = String::new();
+    std::fs::File::open(path(ws, session)?)
+        .ok()?
+        .take(CAP)
+        .read_to_string(&mut text)
+        .ok()?;
+    Some(
+        text.lines()
+            .filter_map(|l| {
+                let mut w = l.split(' ');
+                match (w.next(), w.next(), w.next(), w.next()) {
+                    (Some("pre"), Some(_), Some("pass"), Some(call)) => Some(call.to_owned()),
+                    _ => None,
+                }
+            })
+            .collect(),
+    )
+}

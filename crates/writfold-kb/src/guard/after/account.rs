@@ -167,6 +167,7 @@ pub fn lines(about: &About<'_>, now: i64, files: &[Written<'_>]) -> Vec<Value> {
     let base = |subject: Option<String>, path: Option<&str>, repo: Option<&str>| {
         json!({"schema": ledger::SCHEMA, "at": crate::time::stamp(now),
             "session": about.session, "actor": about.who.actor,
+            "started_by": (about.who.actor != "main").then_some("main"),
             "actor_type": about.who.actor_type, "event": "post-tool", "kind": "file.write",
             "found": "tree", "tool": about.tool, "call": about.call, "subject": subject,
             "path": path, "repo": repo, "digest": null, "via": about.via.0})

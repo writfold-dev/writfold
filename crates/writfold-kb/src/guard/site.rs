@@ -201,13 +201,36 @@ pub fn decide(
         asked.append(&mut out.reasons);
         out.reasons = asked;
     }
+    let admitted = admitted(ws, input, (loaded.as_ref(), &call), now, out.decision);
+    if let Err(why) = &admitted {
+        out.stderr.push_str(&format!("writfold kb hook: {why}\n"));
+    }
     out.causes = broken
         .into_iter()
+        .chain(admitted.err())
         .chain(causes(loaded.as_ref(), &required))
         .chain(left_members(&call, loaded.as_ref(), out.basis))
         .collect();
     out.settle();
     out
+}
+
+/// The call's `admit` line (#754), written before the answer unless the
+/// answer is a denial; a line that cannot be written leaves the call
+/// undecided.
+fn admitted(
+    ws: &Workspace,
+    input: &Map<String, Value>,
+    (loaded, call): (Option<&matched::Loaded>, &matched::Call<'_>),
+    now: i64,
+    decision: Decision,
+) -> Result<(), String> {
+    match (loaded, decision) {
+        (Some(loaded), Decision::Pass | Decision::Ask) => {
+            super::stop_scope::admit(ws, input, (loaded, call), now)
+        }
+        _ => Ok(()),
+    }
 }
 
 /// The members nobody read, as causes, when the call is left undecided by

@@ -119,11 +119,16 @@ fn rule_row(
         .into_iter()
         .partition(|e| super::after::read::is_after(e));
     let unjudged = super::after::read::Counts::of(after.iter().copied());
+    // A rule left out by its scope was not judged (#754): not a decision,
+    // and not a match.
+    let (left, current_entries): (Vec<&Value>, Vec<&Value>) = current_entries
+        .into_iter()
+        .partition(|e| e["kind"] == "not-in-scope");
     let matched = distinct(current_entries.iter().copied());
     let counted: Vec<&Value> = (current_entries.iter().copied())
         .filter(|e| e["kind"] != "matched")
         .collect();
-    let earlier = mine.len() - current_entries.len() - after.len();
+    let earlier = mine.len() - current_entries.len() - after.len() - left.len();
     let decided = |d: &str| counted.iter().filter(|e| e["decided"] == d).count();
     // A stop rule decides `block` or `nudge` where a call's rule decides
     // `deny` or `ask` (#508).
@@ -175,6 +180,14 @@ fn rule_row(
         });
     }
     let unmatched = current_entries.is_empty() && after.is_empty();
+    if !left.is_empty() {
+        let n = distinct(left.iter().copied()).len();
+        row.more.push(More {
+            label: "scope",
+            text: format!("left out by its scope in {n} sessions: no call its keys take"),
+            ..More::default()
+        });
+    }
     flag(&mut row, rule, (deny, ask), unmatched);
     if !unjudged.none() {
         row.flags.push("!unjudged-write".into());
@@ -250,7 +263,11 @@ fn unclassified_rows(answer: &mut Answer, entries: &[&Value]) {
 fn counts(all: &[&Value], rules: usize, unparsed: usize) -> Vec<(&'static str, usize)> {
     // A first match is not a decision.
     let entries: Vec<&Value> = (all.iter().copied())
-        .filter(|e| e["kind"] != "matched" && !super::after::read::is_after(e))
+        .filter(|e| {
+            e["kind"] != "matched"
+                && e["kind"] != "not-in-scope"
+                && !super::after::read::is_after(e)
+        })
         .collect();
     let total = |d: &str, mode: &str| {
         entries

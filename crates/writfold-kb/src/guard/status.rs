@@ -31,14 +31,15 @@ pub fn execute(ws: &Workspace, request: &Request, now: i64) -> Result<Output> {
         let refs: Vec<&Rule> = rules.iter().collect();
         let evaluated = require::evaluate(ws, &request.cwd, now, &refs);
         let silent = super::binding::silent(&ws.root);
+        let stood = super::stop_read::standing(ws, &require::Who::seat(ws), &refs);
         answer
             .rows
-            .extend(rules.into_iter().zip(evaluated).map(|(rule, owed)| {
+            .extend(rules.into_iter().zip(evaluated).zip(stood).map(|((rule, owed), st)| {
                 let whole = rule
                     .require
                     .iter()
                     .any(|q| matches!(q, rules::Require::Saw(_, _, true)));
-                unmeetable(row(rule, owed), whole, &silent)
+                unmeetable(row(rule, owed, &st), whole, &silent)
             }));
     }
     let invalid = problems.len();
@@ -186,8 +187,11 @@ fn counts(rows: &[Row], rules: usize, invalid: usize) -> Vec<(&'static str, usiz
     counts
 }
 
-fn row(rule: Rule, owed: Option<Vec<Owed>>) -> Row {
-    let (status, flag) = standing(&rule, owed.as_deref());
+fn row(rule: Rule, owed: Option<Vec<Owed>>, st: &super::stop_read::Standing) -> Row {
+    let (mut status, mut flag) = standing(&rule, owed.as_deref());
+    if let super::stop_read::Standing::Left(_) = st {
+        (status, flag) = ("not-in-scope", None);
+    }
     let text = description(&rule);
     let mut flags: Vec<String> = match rule.mode {
         Mode::Audit => vec![match &rule.audit_until {
@@ -229,6 +233,7 @@ fn row(rule: Rule, owed: Option<Vec<Owed>>) -> Row {
             });
         }
     }
+    more.extend(scope_lines(st));
     if rule.mode == Mode::Audit {
         more.push(More {
             label: "mode",
@@ -251,6 +256,23 @@ fn row(rule: Rule, owed: Option<Vec<Owed>>) -> Row {
         flags,
         more,
         ..Row::default()
+    }
+}
+
+/// What a scoped stop rule's standing says: why it is left out, what
+/// brought it in, or what it was kept on (#754).
+fn scope_lines(st: &super::stop_read::Standing) -> Vec<More> {
+    use super::stop_read::Standing;
+    let said = |label: &'static str, text: String| More {
+        label,
+        text,
+        ..More::default()
+    };
+    match st {
+        Standing::Left(why) => vec![said("scope", why.clone())],
+        Standing::Judged { brought: Some(by), .. } => vec![said("scope", format!("brought in by: {by}"))],
+        Standing::Judged { doubt: Some(d), .. } => vec![said("scope", format!("kept on a doubt: {d}"))],
+        Standing::Judged { .. } => Vec::new(),
     }
 }
 

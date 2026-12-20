@@ -28,6 +28,7 @@ pub mod flow;
 pub mod flow_text;
 pub mod flow_verb;
 pub mod ledger;
+pub mod ledger_scope;
 pub mod log;
 pub mod matched;
 pub mod outbound;
@@ -51,6 +52,9 @@ pub mod skill_decl;
 pub mod status;
 pub mod stop;
 pub mod stop_audit;
+pub mod stop_scope;
+pub mod stop_read;
+mod stop_keys;
 pub mod waived;
 pub mod ways;
 pub mod witness;
@@ -338,11 +342,16 @@ fn nudges(
     if due.is_empty() {
         return Ok((Vec::new(), String::new()));
     }
+    let (due, standing, left) = stop_read::kept(ws, &require::Who::of(input), due);
+    stop_read::log_left(ws, session, now, &left);
+    if due.is_empty() {
+        return Ok((Vec::new(), String::new()));
+    }
     let evaluated = require::evaluate(ws, cwd, now, &due);
     let (mut texts, mut audited) = (Vec::new(), Vec::new());
     let mut first: Vec<stop_audit::First<'_>> = Vec::new();
     let (mut fired, mut again) = (false, false);
-    for (rule, owed) in due.iter().zip(evaluated) {
+    for ((rule, owed), st) in due.iter().zip(evaluated).zip(&standing) {
         let Some(owed) = owed else { continue };
         let facts: Vec<Fact> = owed.iter().map(|o| o.fact).collect();
         let here = nudge_with(rule.repeat, active, nudged, &facts);
@@ -355,7 +364,7 @@ fn nudges(
         match (rule.mode, here) {
             (Mode::Enforce, true) => {
                 again |= rule.repeat == Repeat::Turn;
-                texts.push(reason(rule, &owed, tail));
+                texts.push(stop_read::said(reason(rule, &owed, tail), st));
             }
             (Mode::Enforce, false) => {}
             (Mode::Audit, _) => audited.push(stop_audit::Judged {

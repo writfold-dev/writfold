@@ -95,13 +95,37 @@ fn effect(rule: &super::rules::Rule) -> String {
     }
 }
 
+/// Where a stop row is judged: any turn's end, or the end of a turn that did
+/// what its scope keys name (#754).
+fn turn(rule: &super::rules::Rule) -> String {
+    if !rule.scoped() {
+        return "at the end of a turn".into();
+    }
+    let only_writes = rule.kinds == [writfold_core::rulescope::kind::Kind::Write]
+        && rule.tools.is_empty()
+        && rule.commands.is_empty()
+        && rule.spawns.is_empty();
+    let did = match (only_writes, rule.paths.is_empty()) {
+        (true, true) => "wrote".to_owned(),
+        (true, false) => format!("wrote to {}", rule.paths.join(", ")),
+        (false, _) if rule.kinds.is_empty() && rule.tools.is_empty() && rule.commands.is_empty() && rule.spawns.is_empty() => {
+            "made a call".to_owned()
+        }
+        (false, _) => format!("made {}", effect(rule)),
+    };
+    match rule.repos.is_empty() {
+        true => format!("at the end of a turn that {did}"),
+        false => format!("at the end of a turn that {did} in {}", rule.repos.join(", ")),
+    }
+}
+
 fn line(ws: &Workspace, cwd: &Path, row: &Row) -> String {
     let rule = &row.rule;
     let needs: Vec<String> = rule.require.iter().map(|q| owes(ws, cwd, q)).collect();
     let mut head = if row.before {
         format!("- before {}: {}", effect(rule), needs.join("; "))
     } else {
-        format!("- at the end of a turn: {}", needs.join("; "))
+        format!("- {}: {}", turn(rule), needs.join("; "))
     };
     if rule.action == writfold_core::guard::Action::Ask {
         head.push_str(" (asked otherwise)");

@@ -8,17 +8,10 @@ use writfold_core::diag::Report;
 use writfold_core::guard::{Action, Mode, Repeat};
 use writfold_core::rulescope::kind::Kind;
 
-/// The `kinds` key (#476): for a pre-tool-use rule, and not beside
-/// `commands` (a command is a shell call already).
-fn kinds(
-    c: &mut Check<'_>,
-    event: Option<Event>,
-    commands: Option<&[Vec<String>]>,
-) -> Option<Vec<Kind>> {
-    if event == Some(Event::Stop) {
-        let why = "`kinds` is not used by a stop rule".to_owned();
-        return (!c.not_here("kinds", why, "a stop rule names no calls")).then(Vec::new);
-    }
+/// The `kinds` key (#476): a scope key of a pre-tool-use rule and of a
+/// stop rule (#754), and not beside `commands` (a command is a shell call
+/// already).
+fn kinds(c: &mut Check<'_>, commands: Option<&[Vec<String>]>) -> Option<Vec<Kind>> {
     let kinds = super::rule_kinds::read(c)?;
     if !kinds.is_empty() && commands.is_some_and(|k| !k.is_empty()) {
         let span = c.list("kinds").got().map(|l| l.span);
@@ -74,7 +67,14 @@ const PRE: [&str; 19] = [
     "audit_until",
     "description",
 ];
-const STOP: [&str; 14] = [
+const STOP: [&str; 21] = [
+    "kinds",
+    "command_has",
+    "command_lacks",
+    "spawns",
+    "commands",
+    "tools",
+    "paths",
     "agents",
     "mode",
     "audit_until",
@@ -194,15 +194,8 @@ fn acts_on(
             );
             false
         }
-        Event::Stop => {
-            let mut ok = true;
-            for key in ["commands", "tools"] {
-                let why = format!("`{key}` is not used by a stop rule");
-                ok &= !c.not_here(key, why, "a stop rule names no commands or tools");
-            }
-            ok
-        }
-        Event::PreToolUse => true,
+        // A stop rule's scope keys are optional (#754).
+        Event::Stop | Event::PreToolUse => true,
     }
 }
 
@@ -336,9 +329,9 @@ pub fn check(text: &str, stem: &str, path: &str) -> Result<Rule, Report> {
     let event = event(&mut c);
     let commands = commands(&mut c);
     let (spawns, tools) = spawns_and_tools(&mut c);
-    let kinds = kinds(&mut c, event, commands.as_deref());
+    let kinds = kinds(&mut c, commands.as_deref());
     let (pre, stop) = (event == Some(Event::PreToolUse), event == Some(Event::Stop));
-    let words = super::rule_words::keys(&mut c, stop, commands.as_deref());
+    let words = super::rule_words::keys(&mut c, commands.as_deref());
     let action = match stop {
         true => Some(None),
         false => word(&mut c, "action", true, &["deny", "ask"], Action::parse),

@@ -69,15 +69,48 @@ impl Loaded {
         Some(loaded)
     }
 
-    /// The pre-tool-use rules that apply at `dir` (`None`: the KB root's
-    /// only).
-    fn at(&self, dir: Option<&Path>) -> impl Iterator<Item = &Rule> {
+        /// The rules of `event` that apply at `dir` (`None`: the KB root's
+    /// only); of the stop rules, those with scope keys (#754).
+    fn at_event(&self, dir: Option<&Path>, event: Event) -> impl Iterator<Item = &Rule> {
         let index = dir.and_then(|d| self.near.iter().find(|(p, _)| p == d).and_then(|(_, i)| *i));
         let repo = index.and_then(|i| self.repos.get(i)).map(|(_, r)| r);
         self.root
             .iter()
             .chain(repo.into_iter().flatten())
-            .filter(|r| r.event == Event::PreToolUse)
+            .filter(move |r| r.event == event && (event != Event::Stop || r.scoped()))
+    }
+
+    /// The stop rules with scope keys that are in view of `places`: the KB
+    /// root's and those of each place's nearest rule directory (#754).
+    pub fn scoped_stops(&self, places: &[PathBuf]) -> Vec<&Rule> {
+        let mut out: Vec<&Rule> = Vec::new();
+        for place in places {
+            for rule in self.at_event(Some(place), Event::Stop) {
+                if rule.scoped() && !out.iter().any(|r| r.id == rule.id) {
+                    out.push(rule);
+                }
+            }
+        }
+        if places.is_empty() {
+            out.extend(self.at_event(None, Event::Stop).filter(|r| r.scoped()));
+        }
+        out
+    }
+
+    /// The rule directories (`<top>/.writfold/guards`) of the repositories
+    /// near `places`: where a call is in view of a repository's rules.
+    pub fn guard_dirs(&self, places: &[PathBuf]) -> Vec<String> {
+        let mut out: Vec<String> = Vec::new();
+        for place in places {
+            let index = self.near.iter().find(|(p, _)| p == place).and_then(|(_, i)| *i);
+            if let Some((dir, _)) = index.and_then(|i| self.repos.get(i)) {
+                let shown = dir.display().to_string();
+                if !out.contains(&shown) {
+                    out.push(shown);
+                }
+            }
+        }
+        out
     }
 
     /// Every rule that loaded, of any event.
@@ -105,6 +138,17 @@ impl Loaded {
                     && r.kinds.contains(&kind)
             })
             .collect()
+    }
+
+    /// Whether the tree's state is taken around a shell call at `places`: a
+    /// write rule has `paths`, or a scoped stop rule in view counts files a
+    /// shell call wrote (#754).
+    pub fn takes_tree(&self, places: &[PathBuf]) -> bool {
+        !self.writes().is_empty()
+            || self
+                .scoped_stops(places)
+                .into_iter()
+                .any(super::stop_scope::by_tree)
     }
 
     /// Whether a rule with this ID loaded (of any event).
@@ -190,23 +234,32 @@ pub struct Group<'r> {
     pub doubts: Vec<Option<String>>,
 }
 
-type Hit<'r, 'c> = (Dir, &'r Rule, Option<&'c Invocation>, Option<String>);
+pub type Hit<'r, 'c> = (Dir, &'r Rule, Option<&'c Invocation>, Option<String>);
 
 /// The matched rules grouped by where each is judged, in order of first
 /// match; a rule is judged once per place.
 pub fn groups<'r>(loaded: &'r Loaded, call: &Call<'_>) -> Vec<Group<'r>> {
-    let mut hits: Vec<Hit<'r, '_>> = Vec::new();
+    group(hits(loaded, call, Event::PreToolUse))
+}
+
+/// The rules of `event` the call meets, each with where it is judged, the
+/// invocation it named and the doubt it was kept on. A stop rule that names
+/// no tools, kinds or commands (only `repos`) meets every call (#754).
+pub fn hits<'r, 'c>(loaded: &'r Loaded, call: &'c Call<'_>, event: Event) -> Vec<Hit<'r, 'c>> {
+    let mut hits: Vec<Hit<'r, 'c>> = Vec::new();
     let file = loaded
         .any(|r| !r.paths.is_empty())
         .then(|| paths::target(call.input, call.cwd))
         .flatten();
     let cwd: PathBuf = call.cwd.components().collect();
     let here = Dir::At(cwd.to_string_lossy().into_owned());
-    for rule in loaded.at(Some(call.cwd)) {
+    for rule in loaded.at_event(Some(call.cwd), event) {
         let tool = call.tool.as_bytes();
         let named = rule.tools.iter().any(|t| pattern_takes(t.as_bytes(), tool));
-        // `kinds` alone judges every call of its kinds (#476).
-        let by_kind = rule.tools.is_empty() && !rule.kinds.is_empty();
+        // `kinds` alone judges every call of its kinds (#476); so does a
+        // stop rule with neither tools, kinds nor commands (#754).
+        let by_kind = rule.tools.is_empty()
+            && (!rule.kinds.is_empty() || (event == Event::Stop && rule.commands.is_empty()));
         if (named || by_kind)
             && super::rule_kinds::judges(&rule.kinds, call.input)
             && paths::admits(&rule.paths, file.as_deref())
@@ -221,12 +274,17 @@ pub fn groups<'r>(loaded: &'r Loaded, call: &Call<'_>) -> Vec<Group<'r>> {
             Dir::Unresolved(_) => None,
         };
         let expands = call.expands.get(k).map(Vec::as_slice).unwrap_or_default();
-        for rule in loaded.at(dir).filter(|r| r.names(&inv.words)) {
+        for rule in loaded.at_event(dir, event).filter(|r| r.names(&inv.words)) {
             if let Some(doubt) = super::rule_words::judged(rule, inv, expands) {
                 hits.push((inv.dir.clone(), rule, Some(inv), doubt));
             }
         }
     }
+    hits
+}
+
+/// The hits grouped by where each is judged.
+fn group<'r>(hits: Vec<Hit<'r, '_>>) -> Vec<Group<'r>> {
     let mut out: Vec<(Dir, Group<'r>)> = Vec::new();
     let mut judged = 0;
     for (dir, rule, inv, doubt) in hits {
