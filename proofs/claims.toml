@@ -188,7 +188,7 @@ lean = "writfold_core.native.splice.batch.all_known"
 theorems = ["Writfold.Core.Conform.batch_all_known_loop_spec", "Writfold.Core.Conform.batch_all_known_spec"]
 total = "Writfold.Core.Conform.batch_all_known_spec"
 subsumes = ["TAU-N001", "TAU-P003"]
-mutants = ["splice-batch-known-skip-last"]
+mutants = ["splice-batch-ignore-read", "splice-batch-known-skip-last"]
 
 [[claim]]
 crate = "writfold-core"
@@ -1313,6 +1313,8 @@ theorems = [
 total = "Writfold.Core.Decision.step_spec"
 subsumes = ["TAU-N001", "TAU-P003"]
 mutants = [
+  "step-edge-any",
+  "step-final-leaves",
   "accepted-without-readiness",
   "verified-without-evidence",
   "superseded-twice",
@@ -3309,6 +3311,7 @@ theorems = [
 total = "Writfold.Core.Policy.all_passed_spec"
 subsumes = ["TAU-N001", "TAU-P003"]
 mutants = [
+  "passed-ignores-skip",
   "all-passed-skips-last",
 ]
 
@@ -4453,6 +4456,7 @@ theorems = [
 total = "Writfold.Core.Round.again_total"
 subsumes = ["TAU-N001", "TAU-P003"]
 mutants = [
+  "round-again-any-step",
   "round-again-when-met",
 ]
 
@@ -4471,6 +4475,7 @@ theorems = [
 total = "Writfold.Core.Round.advance_total"
 subsumes = ["TAU-N001", "TAU-P003"]
 mutants = [
+  "round-advance-skips-gates",
   "round-advance-ignores-min",
 ]
 
