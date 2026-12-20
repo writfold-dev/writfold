@@ -121,7 +121,10 @@ hook post-compact | never | yes | no | hook post-compact
 hook stop | never | yes | no | hook stop
 hook session-end | never | yes | no | hook session-end
 hook pre-tool-use | never | yes | no | hook pre-tool-use
-hook post-tool-use | never | yes | no | hook post-tool-use";
+hook post-tool-use | never | yes | no | hook post-tool-use
+hook post-tool-use-failure | never | yes | no | hook post-tool-use-failure
+hook subagent-start | never | yes | no | hook subagent-start
+hook subagent-stop | never | yes | no | hook subagent-stop";
 
 /// One row of [`EFFECTS`].
 #[derive(Clone, Debug, PartialEq, Eq)]
