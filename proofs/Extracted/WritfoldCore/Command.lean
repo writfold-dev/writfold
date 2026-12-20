@@ -22,7 +22,7 @@ set_option maxRecDepth 2048
 namespace writfold_core
 
 /-- [writfold_core::command::is_help]:
-    Source: 'crates/writfold-core/src/command/mod.rs', lines 119:0-127:1
+    Source: 'crates/writfold-core/src/command/mod.rs', lines 126:0-134:1
     Visibility: public -/
 def command.is_help (word : Slice Std.U8) : Result Bool := do
   let i := Slice.len word
@@ -52,7 +52,7 @@ def command.is_help (word : Slice Std.U8) : Result Bool := do
   else ok false
 
 /-- [writfold_core::command::named]: loop body 0:
-    Source: 'crates/writfold-core/src/command/mod.rs', lines 137:4-144:1
+    Source: 'crates/writfold-core/src/command/mod.rs', lines 144:4-151:1
     Visibility: public -/
 @[rust_loop_body]
 def command.named_loop.body
@@ -88,7 +88,7 @@ def command.named_loop.body
     ok (done (¬ b))
 
 /-- [writfold_core::command::named]: loop 0:
-    Source: 'crates/writfold-core/src/command/mod.rs', lines 137:4-144:1
+    Source: 'crates/writfold-core/src/command/mod.rs', lines 144:4-151:1
     Visibility: public -/
 @[rust_loop]
 def command.named_loop
@@ -101,7 +101,7 @@ def command.named_loop
     i
 
 /-- [writfold_core::command::named]:
-    Source: 'crates/writfold-core/src/command/mod.rs', lines 132:0-144:1
+    Source: 'crates/writfold-core/src/command/mod.rs', lines 139:0-151:1
     Visibility: public -/
 def command.named
   («prefix» : Slice (alloc.vec.Vec Std.U8))
