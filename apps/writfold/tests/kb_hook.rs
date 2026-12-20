@@ -171,7 +171,7 @@ fn pre_tool_use_guard(dir: &Path, kb: &str, with: &str, command: &str, event: &s
     let post = format!(
         "{{\"cwd\": \"{kb}\", \"hook_event_name\": \"PreToolUse\", \"tool_name\": \"Bash\", \"tool_input\": {{\"command\": \"gh pr comment 1 --body x\"}}}}"
     );
-    let output = run(dir, "/bin/sh", &["-c", command], &[("PATH", &with)], &post)?;
+    let output = run(dir, "/bin/sh", &["-c", command], &[("PATH", with)], &post)?;
     silent(&output, "PreToolUse with no guard configured")?;
     assert!(output.stderr.is_empty(), "{event}");
     // Configured: the same command is denied (no run, no candidate).
@@ -181,7 +181,7 @@ fn pre_tool_use_guard(dir: &Path, kb: &str, with: &str, command: &str, event: &s
         guard.join("guard.toml"),
         "schema = \"writfold-guard/1\"\ncommands = [\"gh pr comment\"]\n",
     )?;
-    let output = run(dir, "/bin/sh", &["-c", command], &[("PATH", &with)], &post)?;
+    let output = run(dir, "/bin/sh", &["-c", command], &[("PATH", with)], &post)?;
     assert_eq!(output.status.code(), Some(0), "{event}");
     let decision: Value = serde_json::from_slice(&output.stdout)?;
     assert_eq!(
