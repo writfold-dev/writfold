@@ -8761,3 +8761,52 @@ lean = "writfold_core.native.asked.typed_ok"
 theorems = ["Writfold.Core.Conform.asked_typed_ok_implements"]
 total = "Writfold.Core.Conform.asked_typed_ok_implements"
 mutants = ["asked-typed-unoffered"]
+
+[[amend]]
+file = "crates/writfold-core/src/native/splice.rs"
+function = "apply"
+kind = "theorem"
+name = "Writfold.Core.Conform.apply_implements"
+reason = "e67fc7f4 removed the uncalled native::splice::apply kernel with its proofs; the function is gone"
+
+[[amend]]
+file = "crates/writfold-core/src/native/splice.rs"
+function = "apply"
+kind = "mutant"
+name = "splice-keep-before"
+reason = "e67fc7f4 removed the uncalled native::splice::apply kernel; its mutants went with it"
+
+[[amend]]
+file = "crates/writfold-core/src/native/splice.rs"
+function = "apply"
+kind = "mutant"
+name = "splice-allow-empty"
+reason = "e67fc7f4 removed the uncalled native::splice::apply kernel; its mutants went with it"
+
+[[amend]]
+file = "crates/writfold-core/src/native/run.rs"
+function = "admit"
+kind = "mutant"
+name = "run-any-grant"
+reason = "#547 replaced the grant arm with the reach ladder; the edited line is gone and the ladder's mutants claim admit now"
+
+[[amend]]
+file = "crates/writfold-core/src/instance.rs"
+function = "interpret"
+kind = "theorem"
+name = "Writfold.Core.Conform.execution_ask_implements"
+reason = "#492 removed the execution view (kb agent view) with its laws and claims rows (simplification)"
+
+[[amend]]
+file = "crates/writfold-core/src/instance.rs"
+function = "interpret"
+kind = "theorem"
+name = "Writfold.Core.Conform.execution_ask_to_implements"
+reason = "#492 removed the execution view (kb agent view) with its laws and claims rows (simplification)"
+
+[[amend]]
+file = "crates/writfold-core/src/rulescope.rs"
+function = "word_names"
+kind = "theorem"
+name = "Writfold.Core.RuleScope.word_names_iff"
+reason = "#707 gave word_names a valued flag; its spec states the exact and valued cases and replaces the old iff"
