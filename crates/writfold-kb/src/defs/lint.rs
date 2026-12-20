@@ -20,6 +20,8 @@ pub enum Kind {
     Gate,
     Guard,
     Flow,
+    /// An instructions file that repeats the flow text (#721).
+    FlowText,
     Template,
     Required,
     Mode,
@@ -85,6 +87,7 @@ fn check(kind: Kind, origin: Origin, dir: &Path, stem: &str, shown: &str, text: 
             Ok(rule) => crate::guard::rule_kinds::hint(text, shown, &rule),
             Err(report) => Some(report),
         },
+        Kind::FlowText => None,
         Kind::Flow => crate::guard::flow::read(text, stem, shown).err(),
         Kind::Template => crate::plan::template::check(text, Some(stem), shown).err(),
         Kind::Required => match crate::plan::required::parse_shown(text.as_bytes(), shown) {
@@ -306,6 +309,7 @@ pub fn execute(
         all.extend(super::lint_site::file(kb));
         all.extend(super::lint_runs::file(kb));
         all.extend(super::lint_links::file(kb));
+        all.extend(super::lint_flow::texts(kb, &request.cwd, repo.as_deref()));
     }
     if let Some(top) = &repo {
         let name = top

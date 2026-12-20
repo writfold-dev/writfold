@@ -349,6 +349,7 @@ fn the_cut_follows_the_drop_order() {
             Part::Inbox,
             Part::Stale,
             Part::Behind,
+            Part::Flow,
             Part::Plan
         ]
     );

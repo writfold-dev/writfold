@@ -102,6 +102,7 @@ verbs:
   guard check KIND SUBJECT | EVENT  the guard site's decision for one event (its own help: guard check -h)
   guard record KIND SUBJECT | EVENT  record a call for saw: requirements (its own help: guard record -h)
                                    as the hook makes it, for any harness; exit 0 allow, 2 ask, 3 deny
+  flow show [ID] [--check FILE]    the text generated from .writfold/flows/ rows; --check exits 2 when a marked block in FILE differs
   guard selftest [--hooks FILE]    prove this host's guards would run: each registered hook command is run
                                    with a probe and must answer; exit 2 on any finding (its own help: guard selftest -h)
   guard log [--rule ID] [--since AGE]
@@ -237,7 +238,7 @@ plans (the run graph; templates in .writfold/plans/<name>.toml; Writfold records
                                    revision for that one premise of that done step (a statement, not a check)
 
 harness:
-  hook session-start|user-prompt-submit|pre-compact|post-compact|stop|session-end|pre-tool-use|post-tool-use
+  hook session-start|user-prompt-submit|pre-compact|post-compact|stop|session-end|pre-tool-use|post-tool-use|post-tool-use-failure|subagent-start|subagent-stop
                                    a Claude Code hook: event JSON on stdin; always exits 0;
                                    checkpoint drafts stay local until --from-draft confirms one;
                                    pre-tool-use and stop apply guard rules in .writfold/guards/

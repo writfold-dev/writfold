@@ -156,3 +156,101 @@ fn a_required_flow_that_does_not_load_is_undefined_and_one_that_does_is_met() ->
     assert!(!lint(&w)?.contains("ref.undefined"), "{}", lint(&w)?);
     Ok(())
 }
+
+fn show(w: &World) -> TestResult<String> {
+    let ws = writfold_kb::workspace::discover(Some(&w.kb), &w.code)?;
+    Ok(writfold_kb::guard::flow_text::show(&ws, &w.code, None))
+}
+
+#[test]
+fn the_generated_text_names_the_effect_what_it_owes_and_the_say_and_is_stable() -> TestResult {
+    let w = world(&[])?;
+    put(&w, FLOW)?;
+    let text = show(&w)?;
+    assert!(text.starts_with("flow change: A change\n"), "{text}");
+    assert!(
+        text.contains("- before git push: a current run. Nothing is pushed without a run."),
+        "{text}"
+    );
+    assert!(
+        text.contains("- at the end of a turn: a shell call matching `cargo test`"),
+        "{text}"
+    );
+    assert_eq!(text, show(&w)?, "the same files give the same bytes");
+    Ok(())
+}
+
+#[test]
+fn check_compares_the_marked_block_and_lint_warns_when_it_differs() -> TestResult {
+    let w = world(&[])?;
+    put(&w, FLOW)?;
+    let text = show(&w)?;
+    let file = w.kb.join("AGENTS.md");
+    let marked = |body: &str| {
+        format!(
+            "# Notes\n\n{}\n{body}\n{}\n",
+            writfold_kb::guard::flow_text::BEGIN,
+            writfold_kb::guard::flow_text::END
+        )
+    };
+    std::fs::write(&file, marked(text.trim_end()))?;
+    let args = writfold_kb::guard::flow_verb::Args {
+        check: Some(file.clone()),
+        kb: Some(w.kb.clone()),
+        cwd: w.code.clone(),
+        ..Default::default()
+    };
+    assert_eq!(writfold_kb::guard::flow_verb::run(&args).exit, 0);
+    assert!(!lint(&w)?.contains("flow.text-differs"));
+    std::fs::write(&file, marked("stale words"))?;
+    let said = writfold_kb::guard::flow_verb::run(&args);
+    assert_eq!(said.exit, 2, "{said:?}");
+    assert!(lint(&w)?.contains("flow.text-differs"));
+    std::fs::write(&file, "no block here\n")?;
+    assert_eq!(writfold_kb::guard::flow_verb::run(&args).exit, 1);
+    Ok(())
+}
+
+#[test]
+fn the_start_packet_and_a_childs_start_carry_the_flow_text() -> TestResult {
+    let w = world(&[])?;
+    put(&w, FLOW)?;
+    let start = fire(
+        &w,
+        "session-start",
+        json!({"source": "startup", "hook_event_name": "SessionStart"}),
+    );
+    let context = start["hookSpecificOutput"]["additionalContext"]
+        .as_str()
+        .unwrap_or("");
+    assert!(context.contains("flow change: A change"), "{context}");
+    let child = fire(
+        &w,
+        "subagent-start",
+        json!({"agent_id": "a", "agent_type": "worker"}),
+    );
+    let text = child["hookSpecificOutput"]["additionalContext"]
+        .as_str()
+        .unwrap_or("");
+    assert!(text.contains("flow change: A change"), "{text}");
+    Ok(())
+}
+
+#[test]
+fn a_hand_written_rule_that_restates_a_row_is_warned() -> TestResult {
+    let w = world(&[])?;
+    put(&w, FLOW)?;
+    let rule = w.kb.join(".writfold/guards/push.toml");
+    std::fs::create_dir_all(rule.parent().ok_or("parent")?)?;
+    std::fs::write(
+        &rule,
+        "schema = \"writfold-guard-rule/1\"\nid = \"push\"\nevent = \"pre-tool-use\"\ncommands = [\"git push\"]\nrequire = [\"run.current\"]\naction = \"deny\"\n",
+    )?;
+    assert!(lint(&w)?.contains("flow.restated"));
+    std::fs::write(
+        &rule,
+        std::fs::read_to_string(&rule)?.replace("run.current", "gates.met"),
+    )?;
+    assert!(!lint(&w)?.contains("flow.restated"));
+    Ok(())
+}

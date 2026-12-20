@@ -60,21 +60,24 @@ pub enum Part {
     Run,
     Plan,
     Inbox,
+    /// The text generated from the flows (#721), required with the plan.
+    Flow,
 }
 
 /// Which part is cut first when the whole is over the limit.
-pub const DROP_ORDER: [Part; 7] = [
+pub const DROP_ORDER: [Part; 8] = [
     Part::Named,
     Part::Brief,
     Part::Run,
     Part::Inbox,
     Part::Stale,
     Part::Behind,
+    Part::Flow,
     Part::Plan,
 ];
 
 /// The parts that must reach the session: the last of [`DROP_ORDER`].
-pub const REQUIRED: [Part; 1] = [Part::Plan];
+pub const REQUIRED: [Part; 2] = [Part::Plan, Part::Flow];
 
 /// Characters kept back for the line that says what was cut.
 const NOTE_ROOM: usize = 240;
@@ -141,10 +144,13 @@ fn layout(parts: &[(Part, String)], limit: usize) -> (Vec<String>, Option<String
     if !out.is_empty() {
         note.push_str(&format!(" left out: {};", out.join(", ")));
     }
-    note.push_str(match (required, missing) {
-        (0, _) => " run the verbs named above for the rest]\n",
-        (_, 0) => " the plan position is whole]\n",
-        _ => " the plan position was cut; run writfold kb plan status]\n",
+    let flow = parts.iter().any(|(p, _)| *p == Part::Flow);
+    note.push_str(match (required, missing, flow) {
+        (0, _, _) => " run the verbs named above for the rest]\n",
+        (_, 0, false) => " the plan position is whole]\n",
+        (_, 0, true) => " the plan position and the flow text are whole]\n",
+        (_, _, false) => " the plan position was cut; run writfold kb plan status]\n",
+        _ => " the plan position or the flow text was cut; run writfold kb plan status and writfold kb flow show]\n",
     });
     (kept, Some(note))
 }
@@ -254,6 +260,13 @@ fn startup_parts(
         if let Some(line) = crate::published::line(&found, crate::published::has_remote(repo)) {
             parts.push((Part::Behind, line));
         }
+    }
+    let flow = crate::guard::flow_text::show(ws, cwd, None);
+    if !flow.is_empty() {
+        parts.push((
+            Part::Flow,
+            format!("Flows in force (`writfold kb flow show`):\n{flow}"),
+        ));
     }
     let brief = Verb::Brief {
         project: None,
