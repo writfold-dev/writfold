@@ -35,6 +35,15 @@ pub enum NodeKind {
 }
 
 impl NodeKind {
+    /// The node kind of a tool, skill or profile.
+    pub fn of(kind: crate::agents::DefKind) -> NodeKind {
+        match kind {
+            crate::agents::DefKind::Tool => NodeKind::Tool,
+            crate::agents::DefKind::Skill => NodeKind::Skill,
+            crate::agents::DefKind::Agent => NodeKind::Agent,
+        }
+    }
+
     /// The word a row or a message calls it.
     pub fn word(self) -> &'static str {
         match self {
@@ -76,6 +85,9 @@ pub struct Node {
     pub file: String,
     /// A gate that judges delivery candidates, not a repository.
     pub candidate: bool,
+    /// `false`: the file exists but did not parse. The name is defined and
+    /// nothing else about it is known.
+    pub read: bool,
 }
 
 /// How a name is written.
@@ -106,6 +118,8 @@ pub struct Edge {
     pub key: &'static str,
     pub via: Via,
     pub at: Place,
+    /// The bytes of the file `at` points into.
+    pub span: Option<Span>,
     /// A word that names a whole kind (`gates.met`, a `spawns` pattern).
     pub whole: bool,
 }
@@ -118,6 +132,8 @@ pub struct Graph {
     /// Files that did not parse or could not be read: their names are not
     /// in the graph.
     pub unread: Vec<String>,
+    /// The kinds with a file among `unread`.
+    pub unread_kinds: Vec<NodeKind>,
 }
 
 /// `handoff.toml` as the caller found it.
@@ -144,18 +160,90 @@ pub(super) fn place(file: &str, text: &str, span: Option<Span>) -> Place {
 impl Graph {
     /// The graph of the files `kb lint` read and the KB root's `handoff.toml`.
     pub fn build(all: &[File], handoff: &Handoff) -> Graph {
+        let defs = crate::agents::refs::read(all);
+        Graph::build_from(all, handoff, &defs)
+    }
+
+    /// [`Graph::build`] over definitions already read.
+    pub fn build_from(all: &[File], handoff: &Handoff, defs: &[crate::agents::Def]) -> Graph {
         let mut graph = Graph::default();
-        graph_edges::nodes(&mut graph, all, handoff);
-        let raws = graph_edges::raws(&graph, all, handoff);
+        graph_edges::nodes(&mut graph, all, handoff, defs);
+        let raws = graph_edges::raws(&graph, all, handoff, defs);
         for raw in raws {
             graph.resolve(raw);
         }
         graph
     }
 
-    /// The node of `kind` named `id`, the first one read.
+    /// The first node of `kind` named `id`, read or not.
     pub fn find(&self, kind: NodeKind, id: &str) -> Option<usize> {
         (self.nodes.iter()).position(|n| n.kind == kind && n.id == id)
+    }
+
+    /// The first node of `kind` named `id` whose file was read.
+    pub fn find_read(&self, kind: NodeKind, id: &str) -> Option<usize> {
+        (self.nodes.iter()).position(|n| n.kind == kind && n.id == id && n.read)
+    }
+
+    /// Whether a file of `kind` named `id` exists and was not read.
+    pub fn unreadable(&self, kind: NodeKind, id: &str) -> bool {
+        (self.nodes.iter()).any(|n| n.kind == kind && n.id == id && !n.read)
+    }
+
+    /// The ids of `kind`, each once, in the order the files were read.
+    pub fn ids(&self, kind: NodeKind) -> Vec<&str> {
+        let mut out: Vec<&str> = Vec::new();
+        for n in self.nodes.iter().filter(|n| n.kind == kind) {
+            if !out.contains(&n.id.as_str()) {
+                out.push(&n.id);
+            }
+        }
+        out
+    }
+
+    /// What a reference to a tool, skill or agent profile finds: the
+    /// kernel's fact ([`writfold_core::compose::RefFact`]).
+    pub fn fact(&self, kind: NodeKind, id: &str) -> writfold_core::compose::RefFact {
+        use writfold_core::compose::RefFact;
+        let defs = [NodeKind::Tool, NodeKind::Skill, NodeKind::Agent];
+        let same = (self.nodes.iter())
+            .filter(|n| n.kind == kind && n.id == id && n.read)
+            .count();
+        let broken = self.unreadable(kind, id);
+        match (same, broken) {
+            (1, false) => RefFact::Found,
+            (0, false) => {
+                let other = (self.nodes.iter()).any(|n| defs.contains(&n.kind) && n.id == id);
+                match other {
+                    true => RefFact::WrongKind,
+                    false => RefFact::Missing,
+                }
+            }
+            (0, true) => RefFact::Missing,
+            _ => RefFact::Twice,
+        }
+    }
+
+    /// A file of `kind` that could not be read.
+    pub(super) fn miss(&mut self, kind: NodeKind, file: &str, stem: &str) {
+        self.unread.push(file.to_owned());
+        if !self.unread_kinds.contains(&kind) {
+            self.unread_kinds.push(kind);
+        }
+        if !stem.is_empty() {
+            self.nodes.push(Node {
+                kind,
+                id: stem.to_owned(),
+                file: file.to_owned(),
+                candidate: false,
+                read: false,
+            });
+        }
+    }
+
+    /// Whether every file that could define a `kind` was read.
+    pub fn whole_of(&self, kind: NodeKind) -> bool {
+        !self.unread_kinds.contains(&kind)
     }
 
     /// Whether every file that could have named something was read: pass
@@ -181,23 +269,26 @@ impl Graph {
             key,
             via,
             at,
+            span,
         } = raw;
         let (targets, whole, kind, id) = match want {
             Want::One(kind, id) => (self.find(kind, &id).into_iter().collect(), false, kind, id),
             Want::AllGates => (
-                self.indexes(|n| n.kind == NodeKind::Gate && !n.candidate),
+                self.indexes(|n| n.kind == NodeKind::Gate && n.read && !n.candidate),
                 true,
                 NodeKind::Gate,
                 "gates.met".to_owned(),
             ),
             Want::AllModes => (
-                self.indexes(|n| n.kind == NodeKind::Mode),
+                self.indexes(|n| n.kind == NodeKind::Mode && n.read),
                 true,
                 NodeKind::Mode,
                 "delivery.ready".to_owned(),
             ),
             Want::Glob(kind, pattern) => {
-                let hit = |n: &Node| n.kind == kind && writfold_core::scope::glob(&pattern, &n.id);
+                let hit = |n: &Node| {
+                    n.kind == kind && n.read && writfold_core::scope::glob(&pattern, &n.id)
+                };
                 (self.indexes(hit), true, kind, pattern)
             }
         };
@@ -215,6 +306,7 @@ impl Graph {
                 key,
                 via,
                 at,
+                span,
                 whole,
             });
         }

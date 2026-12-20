@@ -5,6 +5,7 @@
 //! reported again. A KB-root file naming a gate the KB root lacks is a
 //! warning when no repository is in view (the gate may live in the
 //! repository a run works in), an error when one is.
+use super::graph::{Graph, Handoff, NodeKind};
 use super::lint::{File, Kind};
 use super::{Sink, Slot, Value, toml};
 use crate::gate::def::Origin;
@@ -24,10 +25,9 @@ fn item_span(text: &str, key: &str, value: &str) -> Option<Span> {
     items.iter().find(|i| i.str() == value).map(|i| i.span)
 }
 
-pub(super) struct Names {
-    gates: Vec<(String, bool)>,
-    broken: Vec<String>,
-    templates: Vec<String>,
+/// What the definitions define, read from the definition graph.
+pub(super) struct Names<'g> {
+    graph: &'g Graph,
     repo: bool,
 }
 
@@ -35,30 +35,8 @@ pub(super) fn clean(f: &File) -> bool {
     !writfold_core::diag::blocks(f.report.errors(), 0, false)
 }
 
-fn names(all: &[File], repo: bool) -> Names {
-    let mut names = Names {
-        gates: Vec::new(),
-        broken: Vec::new(),
-        templates: Vec::new(),
-        repo,
-    };
-    for f in all {
-        match (f.kind, clean(f)) {
-            (Kind::Gate, true) if names.gates.iter().any(|(g, _)| *g == f.stem) => {}
-            (Kind::Gate, true) => {
-                let parsed =
-                    crate::gate::def_check::check(&f.text, &f.stem, f.origin, &f.dir, &f.shown);
-                let candidate = parsed.is_ok_and(|d| d.on_candidate());
-                names.gates.push((f.stem.clone(), candidate));
-            }
-            (Kind::Gate, false) => names.broken.push(f.stem.clone()),
-            (Kind::Template, _) if !names.templates.contains(&f.stem) => {
-                names.templates.push(f.stem.clone())
-            }
-            _ => {}
-        }
-    }
-    names
+fn names(graph: &Graph, repo: bool) -> Names<'_> {
+    Names { graph, repo }
 }
 
 pub(super) fn push(
@@ -77,17 +55,18 @@ pub(super) fn push(
 pub(super) fn gate_ref(
     sink: &mut Sink<'_>,
     f: &File,
-    n: &Names,
+    n: &Names<'_>,
     (owner, gate): (&str, &str),
     span: Option<Span>,
     strict: bool,
 ) {
-    if n.broken.iter().any(|b| b == gate) {
+    if n.graph.unreadable(NodeKind::Gate, gate) {
         return;
     }
-    match n.gates.iter().find(|(id, _)| id == gate) {
-        Some((_, false)) => {}
-        Some((_, true)) => {
+    let found = (n.graph.find_read(NodeKind::Gate, gate)).map(|i| n.graph.nodes[i].candidate);
+    match found {
+        Some(false) => {}
+        Some(true) => {
             let why = format!("gate `{gate}` judges delivery candidates; {owner} cannot owe it");
             let label = "a candidate gate".to_owned();
             push(
@@ -99,11 +78,11 @@ pub(super) fn gate_ref(
             );
         }
         None => {
-            let ids: Vec<&str> = n
-                .gates
-                .iter()
-                .filter(|(_, c)| !c)
-                .map(|(id, _)| id.as_str())
+            let ids: Vec<&str> = (n.graph.ids(NodeKind::Gate).into_iter())
+                .filter(|id| {
+                    (n.graph.find_read(NodeKind::Gate, id))
+                        .is_some_and(|i| !n.graph.nodes[i].candidate)
+                })
                 .collect();
             let severity = match f.origin == Origin::Kb && !n.repo && !strict {
                 true => Severity::Warning,
@@ -125,11 +104,11 @@ pub(super) fn gate_ref(
     }
 }
 
-fn template_ref(sink: &mut Sink<'_>, n: &Names, owner: &str, name: &str, span: Option<Span>) {
-    if n.templates.iter().any(|t| t == name) {
+fn template_ref(sink: &mut Sink<'_>, n: &Names<'_>, owner: &str, name: &str, span: Option<Span>) {
+    if n.graph.find(NodeKind::Template, name).is_some() {
         return;
     }
-    let known: Vec<&str> = n.templates.iter().map(String::as_str).collect();
+    let known = n.graph.ids(NodeKind::Template);
     let why = format!("{owner} names template `{name}`, which is not defined");
     let label = format!(
         "no {}/{name}.toml in the KB root or the repository",
@@ -144,14 +123,15 @@ fn template_ref(sink: &mut Sink<'_>, n: &Names, owner: &str, name: &str, span: O
     );
 }
 
-fn mode_ref(sink: &mut Sink<'_>, f: &File, owner: &str, mode: &str, span: Option<Span>) {
+fn mode_ref(
+    sink: &mut Sink<'_>,
+    (f, n): (&File, &Names<'_>),
+    owner: &str,
+    mode: &str,
+    span: Option<Span>,
+) {
     let file = format!("{}/{mode}.toml", crate::deliver::config::DIR);
-    let kb = match f.origin {
-        Origin::Kb => f.dir.parent().and_then(|p| p.parent()),
-        Origin::Repo => None,
-    };
-    let exists =
-        crate::deliver::mode::MODES.contains(&mode) || kb.is_some_and(|k| k.join(&file).is_file());
+    let exists = n.graph.find(NodeKind::Mode, mode).is_some();
     if !exists && f.origin == Origin::Kb {
         let why = format!("{owner} owes deliver:{mode}, which is not a delivery mode");
         let label = format!("no {file} in the KB root, and not a built-in mode");
@@ -166,7 +146,7 @@ fn mode_ref(sink: &mut Sink<'_>, f: &File, owner: &str, mode: &str, span: Option
     }
 }
 
-fn template(sink: &mut Sink<'_>, f: &File, n: &Names) {
+fn template(sink: &mut Sink<'_>, f: &File, n: &Names<'_>) {
     let Ok((_, _, steps)) = crate::plan::template::check(&f.text, Some(&f.stem), &f.shown) else {
         return;
     };
@@ -175,7 +155,7 @@ fn template(sink: &mut Sink<'_>, f: &File, n: &Names) {
         for word in &step.gates {
             let span = span_of(&f.text, &step.id, word);
             match crate::deliver::step::mode_of(word) {
-                Some(mode) => mode_ref(sink, f, &owner, mode, span),
+                Some(mode) => mode_ref(sink, (f, n), &owner, mode, span),
                 None => gate_ref(sink, f, n, (&owner, word), span, false),
             }
         }
@@ -186,7 +166,7 @@ fn template(sink: &mut Sink<'_>, f: &File, n: &Names) {
     }
 }
 
-fn file(f: &File, n: &Names) -> Report {
+fn file(f: &File, n: &Names<'_>) -> Report {
     let mut sink = Sink::new(&f.shown, &f.text);
     match f.kind {
         Kind::Template if clean(f) => template(&mut sink, f, n),
@@ -232,7 +212,8 @@ fn file(f: &File, n: &Names) -> Report {
 
 /// Every reference fault between `all`, and every name in both roots.
 pub fn check(all: &[File], repo: bool) -> Report {
-    let n = names(all, repo);
+    let graph = Graph::build(all, &Handoff::Absent);
+    let n = names(&graph, repo);
     let mut report = Report::default();
     for f in all {
         let found = file(f, &n);
@@ -261,11 +242,13 @@ pub fn check(all: &[File], repo: bool) -> Report {
             report.extend(sink.report());
         }
     }
-    report.diagnostics.extend(super::lint_cycles::cycles(all));
+    report
+        .diagnostics
+        .extend(super::lint_cycles::cycles(&graph, all));
     report.extend(super::lint_policy::check(all));
     report.extend(crate::agents::refs::lint(all));
     report.extend(super::lint_items_from::check(all, repo));
-    report.extend(super::lint_agents_from::check(all));
+    report.extend(super::lint_agents_from::check(all, &graph));
     report.extend(super::lint_vocab::check(all));
     report.extend(super::lint_guardrails::check(all, &n));
     report

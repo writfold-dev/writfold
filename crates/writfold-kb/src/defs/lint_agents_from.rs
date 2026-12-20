@@ -34,11 +34,8 @@ fn file(f: &File, agents: &[&str]) -> Option<Report> {
 }
 
 /// Every such fault among `all`.
-pub fn check(all: &[File]) -> Report {
-    let agents: Vec<&str> = (all.iter())
-        .filter(|f| f.kind == Kind::Agent)
-        .map(|f| f.stem.as_str())
-        .collect();
+pub fn check(all: &[File], g: &super::graph::Graph) -> Report {
+    let agents = g.ids(super::graph::NodeKind::Agent);
     let mut report = Report::default();
     for f in all.iter().filter(|f| f.kind == Kind::Gate) {
         if let Some(found) = file(f, &agents) {

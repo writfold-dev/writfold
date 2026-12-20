@@ -2,41 +2,32 @@
 //! that includes itself through others, or nests past the kernel's
 //! bound, is reported at the `use=` word that closes the cycle.
 use super::Sink;
-use super::lint::{File, Kind};
-use crate::plan::refs::span_of;
-use writfold_core::diag::Diagnostic;
+use super::graph::{Graph, NodeKind};
+use super::lint::File;
+use writfold_core::diag::{Diagnostic, Span};
 
-/// Each template's name, its file and its includes `(step, name)`.
-fn graph(all: &[File]) -> Vec<(&File, Vec<(String, String)>)> {
-    all.iter()
-        .filter(|f| f.kind == Kind::Template)
-        .filter_map(|f| {
-            let (_, _, steps) =
-                crate::plan::template::check(&f.text, Some(&f.stem), &f.shown).ok()?;
-            let uses = steps
-                .into_iter()
-                .filter_map(|s| s.include.map(|i| (s.id, i)))
-                .collect();
-            Some((f, uses))
-        })
+/// Each `use=` edge of a template: the word, and the span that writes it.
+fn uses(g: &Graph, node: usize) -> Vec<(&str, Option<Span>)> {
+    (g.edges.iter())
+        .filter(|e| e.from == node && e.key == "use")
+        .map(|e| (e.want.1.as_str(), e.span))
         .collect()
 }
 
-fn walk<'a>(
-    graph: &'a [(&File, Vec<(String, String)>)],
-    stack: &mut Vec<&'a str>,
-    out: &mut Vec<Diagnostic>,
-) {
+fn walk<'a>(g: &'a Graph, all: &[File], stack: &mut Vec<&'a str>, out: &mut Vec<Diagnostic>) {
     let Some(&top) = stack.last() else {
         return;
     };
-    let Some((f, uses)) = graph.iter().find(|(f, _)| f.stem == top) else {
+    let Some(node) = g.find_read(NodeKind::Template, top) else {
         return;
     };
-    for (step, name) in uses {
+    let Some(f) = all.iter().find(|f| f.shown == g.nodes[node].file) else {
+        return;
+    };
+    for (name, span) in uses(g, node) {
         let path = format!("{} → {name}", stack.join(" → "));
         let why = match (
-            stack.contains(&name.as_str()),
+            stack.contains(&name),
             stack.len() >= writfold_core::plan::MAX_DEPTH,
         ) {
             (true, _) => format!("{name} includes itself: {path}"),
@@ -47,25 +38,27 @@ fn walk<'a>(
             ),
             _ => {
                 stack.push(name);
-                walk(graph, stack, out);
+                walk(g, all, stack, out);
                 stack.pop();
                 continue;
             }
         };
         let mut sink = Sink::new(&f.shown, &f.text);
-        let span = span_of(&f.text, step, &format!("use={name}"));
         sink.error("ref.cycle", span, why).label("closes the cycle");
         out.extend(sink.found);
     }
 }
 
 /// Every cycle, once per `use=` word that closes it.
-pub fn cycles(all: &[File]) -> Vec<Diagnostic> {
-    let graph = graph(all);
+pub fn cycles(g: &Graph, all: &[File]) -> Vec<Diagnostic> {
     let mut out: Vec<Diagnostic> = Vec::new();
-    for (f, _) in &graph {
-        let mut stack = vec![f.stem.as_str()];
-        walk(&graph, &mut stack, &mut out);
+    for n in g
+        .nodes
+        .iter()
+        .filter(|n| n.kind == NodeKind::Template && n.read)
+    {
+        let mut stack = vec![n.id.as_str()];
+        walk(g, all, &mut stack, &mut out);
     }
     let mut kept: Vec<Diagnostic> = Vec::new();
     for d in out {

@@ -42,7 +42,7 @@ fn word_span(text: &str, from: u32, word: &str) -> Option<Span> {
     Some(Span::new(at, at + word.len()))
 }
 
-fn lifecycle(sink: &mut Sink<'_>, f: &File, n: &Names, all: &[File]) {
+fn lifecycle(sink: &mut Sink<'_>, f: &File, n: &Names<'_>, all: &[File]) {
     let short = crate::vocab::names::split(&f.stem).1;
     let Ok(l) = decl_life::lifecycle(&f.text, short, &f.shown) else {
         return;
@@ -131,7 +131,7 @@ fn query(sink: &mut Sink<'_>, f: &File, vocabulary: Option<&crate::vocab::Vocabu
 }
 
 /// Every fault the guardrails of `all` have.
-pub(super) fn check(all: &[File], n: &Names) -> Report {
+pub(super) fn check(all: &[File], n: &Names<'_>) -> Report {
     let mut report = Report::default();
     let root = all
         .iter()

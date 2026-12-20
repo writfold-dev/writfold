@@ -10,6 +10,7 @@
 use super::invocation::Used;
 use super::refs::{self, Ref, Table};
 use super::{Def, DefKind, Instructions};
+use crate::defs::graph::NodeKind;
 use crate::emit::Output;
 use crate::error::{KbError, Result};
 use crate::gate::def::Origin;
@@ -139,7 +140,7 @@ fn absent(t: &Table, id: &str) -> String {
         writfold_core::compose::RefFact::Twice => {
             format!("agent {id:?} is defined in both the KB root and the repository")
         }
-        _ if (t.broken.iter()).any(|(k, s)| *k == DefKind::Agent && s == id) => {
+        _ if t.graph.unreadable(NodeKind::Agent, id) => {
             format!("agent {id:?} has errors; run writfold kb lint")
         }
         _ => format!("no agent profile {id:?} in {}", super::AGENTS),
