@@ -380,12 +380,12 @@ fn a_change_made_between_two_commands_is_never_attributed_to_the_second() -> Tes
 /// real tree, walked twice (before and after) against once (after, the
 /// before standing from the last command). Run with
 /// `WRITFOLD_MEASURE_TREE=<tree with a built target/> cargo test --release -p writfold-agent
-/// -- --ignored --nocapture measure_the_inventory`; note the machine's load.
+/// -- --nocapture measure_the_inventory`; note the machine's load. Without the
+/// variable it does nothing.
 #[test]
-#[ignore = "a measurement: needs WRITFOLD_MEASURE_TREE"]
 fn measure_the_inventory_saving() -> TestResult {
     let Some(root) = std::env::var_os("WRITFOLD_MEASURE_TREE") else {
-        return Err("set WRITFOLD_MEASURE_TREE to a work tree with a built target/".into());
+        return Ok(());
     };
     let root = PathBuf::from(root);
     let walk = || {

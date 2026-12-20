@@ -187,10 +187,13 @@ fn an_outside_checkout_is_seen_by_the_very_next_read() -> Result<(), String> {
 }
 
 /// What the cache saves (#532): 200 reads of a clean file, asking Git for
-/// each (the old way) and once. Run by hand with `--ignored --nocapture`.
+/// each (the old way) and once. A measurement: it runs only with
+/// `WRITFOLD_MEASURE=1 cargo test -p writfold-agent -- --nocapture reads_with_and_without`.
 #[test]
-#[ignore = "a measurement, run by hand"]
 fn reads_with_and_without_the_git_cache() -> Result<(), String> {
+    if std::env::var_os("WRITFOLD_MEASURE").is_none() {
+        return Ok(());
+    }
     let (_guard, tree) = dir("pins-time")?;
     let git = |args: &[&str]| {
         Command::new("git")
