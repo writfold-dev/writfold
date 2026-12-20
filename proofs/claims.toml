@@ -7984,6 +7984,8 @@ theorems = [
 total = "Writfold.Core.StopScope.in_stop_scope_spec"
 subsumes = ["TAU-N001", "TAU-P003"]
 mutants = [
+  "stop-scope-unkeyed-left-out",
+  "stop-scope-keys-ignored",
 ]
 
 [[claim]]

@@ -3851,6 +3851,16 @@ MUTANTS = (
            "        Whose::Untold => !matches!(scoped, Scoped::Apart),",
            "        Whose::Untold => false,",
            ("Writfold.Core.StopScope.is_doubt_spec", "Writfold.Core.StopScope.stop_scope_loop_spec")),
+    # a stop rule without scope keys is left out of the stop
+    Mutant("stop-scope-unkeyed-left-out", "guard/stopscope.rs",
+           "        return super::applies(Fact::Met, Fact::Unmet);",
+           "        return super::applies(Fact::Unmet, Fact::Unmet);",
+           ("Writfold.Core.StopScope.in_stop_scope_spec",)),
+    # a keyed stop rule is judged whatever its scope says
+    Mutant("stop-scope-keys-ignored", "guard/stopscope.rs",
+           "    super::applies(scope, Fact::Unmet)\n}",
+           "    super::applies(Fact::Met, Fact::Unmet)\n}",
+           ("Writfold.Core.StopScope.in_stop_scope_spec",)),
     # units per member (#375): the first member is owed a unit too
     Mutant("each-skips-first", "listing.rs",
            "    let mut i = 0;\n    while i < n {\n",
