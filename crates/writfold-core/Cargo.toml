@@ -28,6 +28,7 @@ start_from = [
     "writfold_core::store",
     "writfold_core::inventory",
     "writfold_core::catalog",
+    "writfold_core::flow",
     "writfold_core::census",
     "writfold_core::stopactor",
     "writfold_core::handoff",

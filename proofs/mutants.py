@@ -3766,6 +3766,21 @@ MUTANTS = (
            "    with_count(counts, actor, spent)",
            "    with_count(counts, 0, spent)",
            ("Writfold.Core.StopActor.spend_for_spec",)),
+    # a compiled flow rule (#710): an unmet requirement is let through
+    Mutant("flow-row-compiles-to-pass", "flow.rs",
+           "        Act::Deny => Decision::Deny,",
+           "        Act::Deny => Decision::Pass,",
+           ("Writfold.Core.Flow.rule_decision_spec",)),
+    # a row's requirements are not copied
+    Mutant("flow-row-drops-require", "flow.rs",
+           "    let require = copied(require);",
+           "    let require = Vec::new();",
+           ("Writfold.Core.Flow.row_rule_spec",)),
+    # a before row may name actors
+    Mutant("flow-row-scopes-actor", "flow.rs",
+           "    if matches!(place, Place::Before) && agents {",
+           "    if matches!(place, Place::Stop) && agents {",
+           ("Writfold.Core.Flow.row_rule_spec",)),
     # units per member (#375): the first member is owed a unit too
     Mutant("each-skips-first", "listing.rs",
            "    let mut i = 0;\n    while i < n {\n",

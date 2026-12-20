@@ -41,6 +41,8 @@ public import Extracted.WritfoldCore.Exits.Types
 public import Extracted.WritfoldCore.Extent
 public import Extracted.WritfoldCore.Extent.Types
 public import Extracted.WritfoldCore.Find
+public import Extracted.WritfoldCore.Flow
+public import Extracted.WritfoldCore.Flow.Types
 public import Extracted.WritfoldCore.Gate
 public import Extracted.WritfoldCore.Gate.Base
 public import Extracted.WritfoldCore.Gate.Input
