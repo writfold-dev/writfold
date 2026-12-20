@@ -5,6 +5,9 @@
 //! column, ready for [`writfold_core::diag::render`].
 use writfold_core::diag::{Diagnostic, Report, Severity};
 
+pub mod graph;
+mod graph_edges;
+pub mod graph_reach;
 pub mod jsonl;
 pub mod lint;
 pub mod lint_agents_from;
