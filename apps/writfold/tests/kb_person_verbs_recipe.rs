@@ -184,5 +184,8 @@ fn the_permissions_block_names_each_person_only_way_once() -> Result {
         !ask.iter()
             .any(|a| a.contains("gate run") || a.contains("advance"))
     );
+    // An agent checkpoints as a matter of course; the way that names the
+    // verb is a person starting a new session, which is no command.
+    assert!(!ask.iter().any(|a| a.contains("checkpoint")), "{ask:?}");
     Ok(())
 }

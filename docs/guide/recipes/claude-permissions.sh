@@ -29,6 +29,10 @@ def add(entry):
 for way in json.load(sys.stdin)["ways"]:
     if way["actor"] != "person":
         continue
+    # Starting a session is a person act and no command; the checkpoint in
+    # its row is the ordinary verb of an agent.
+    if way["kind"] == "new-session":
+        continue
     words = []
     for w in way["command"].split():
         if w.startswith(("-", "<", "(")) or w.isupper() or w.endswith("..."):

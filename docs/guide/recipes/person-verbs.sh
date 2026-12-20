@@ -50,6 +50,10 @@ def emit(ident, body, why):
 for way in json.load(sys.stdin)["ways"]:
     if way["actor"] != "person":
         continue
+    # Starting a session is a person act and no command; the checkpoint in
+    # its row is the ordinary verb of an agent.
+    if way["kind"] == "new-session":
+        continue
     words = prefix(way["command"])
     if words[:2] == ["writfold", "kb"]:
         ident = "person-" + "-".join(words[2:])
