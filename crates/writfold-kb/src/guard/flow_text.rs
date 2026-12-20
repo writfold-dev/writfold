@@ -108,14 +108,22 @@ fn turn(rule: &super::rules::Rule) -> String {
     let did = match (only_writes, rule.paths.is_empty()) {
         (true, true) => "wrote".to_owned(),
         (true, false) => format!("wrote to {}", rule.paths.join(", ")),
-        (false, _) if rule.kinds.is_empty() && rule.tools.is_empty() && rule.commands.is_empty() && rule.spawns.is_empty() => {
+        (false, _)
+            if rule.kinds.is_empty()
+                && rule.tools.is_empty()
+                && rule.commands.is_empty()
+                && rule.spawns.is_empty() =>
+        {
             "made a call".to_owned()
         }
         (false, _) => format!("made {}", effect(rule)),
     };
     match rule.repos.is_empty() {
         true => format!("at the end of a turn that {did}"),
-        false => format!("at the end of a turn that {did} in {}", rule.repos.join(", ")),
+        false => format!(
+            "at the end of a turn that {did} in {}",
+            rule.repos.join(", ")
+        ),
     }
 }
 

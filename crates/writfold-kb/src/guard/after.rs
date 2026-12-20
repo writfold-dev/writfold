@@ -15,8 +15,8 @@
 //! tested.
 pub mod account;
 pub mod native;
-mod stops;
 pub mod read;
+mod stops;
 pub mod tree;
 
 use super::matched::{Call, Loaded};
@@ -302,7 +302,14 @@ fn report(
     };
     let changes = changes(loaded, input, (state, &after));
     let scope = (loaded, input);
-    settle(ws, &about, now, (&changes, state.ledger, cwd), (scope, after_looked)).unwrap_or_default()
+    settle(
+        ws,
+        &about,
+        now,
+        (&changes, state.ledger, cwd),
+        (scope, after_looked),
+    )
+    .unwrap_or_default()
 }
 
 /// Which of the changed files are owed a report, given the ledger since
@@ -317,7 +324,7 @@ fn settle(
     let taken: Vec<bool> = changes.iter().map(|c| !c.rules.is_empty()).collect();
     let wrote = covered(ws, about.session, from, cwd);
     let judged: Vec<bool> = changes.iter().map(|c| wrote.contains(&c.abs)).collect();
-    stops::written(ws, (loaded, input, &about), (&changes, &judged), now);
+    stops::written(ws, (loaded, input, about), (changes, &judged), now);
     let files = owed(&taken, &judged);
     match found(Looked::Read, after, files.len()) {
         Fact::Met => Some(reported(ws, about, now, (changes, &files, cwd))),

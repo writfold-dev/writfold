@@ -78,8 +78,8 @@ fn classify(
     }
     let unread = call.invocations.iter().any(outbound::opaque_read);
     let shell = event::is_shell(call.input);
-    let open = (!rule.commands.is_empty() && unread)
-        || (phase == Phase::Admit && shell && by_tree(rule));
+    let open =
+        (!rule.commands.is_empty() && unread) || (phase == Phase::Admit && shell && by_tree(rule));
     match (out, open) {
         ("apart", true) => "doubt",
         _ => out,
@@ -151,9 +151,7 @@ fn repo_of(input: &Map<String, Value>) -> Option<String> {
     top.file_name().map(|n| n.to_string_lossy().into_owned())
 }
 
-/// Append the call's `admit` line when a scoped stop rule is in view, or
-/// the session already has a ledger (so a call is never a mark with no
-/// line). `Err` when the line could not be written: the call is undecided.
+/// Append the call's `admit` line when a scoped stop rule is in view. `Err` when the line could not be written: the call is undecided.
 pub fn admit(
     ws: &Workspace,
     input: &Map<String, Value>,
@@ -168,7 +166,7 @@ pub fn admit(
         return Ok(());
     };
     let said = answers(ws, loaded, call, Phase::Admit);
-    if said.rules.is_empty() && !path.exists() {
+    if said.rules.is_empty() {
         return Ok(());
     }
     ledger::append(&path, &admit_line(input, &said, now))
@@ -180,11 +178,16 @@ pub fn stamp(ws: &Workspace, line: &mut Value, event: &event::SiteEvent, (cwd, n
         return;
     };
     let mut input = event.canonical();
-    input.entry("cwd").or_insert_with(|| cwd.display().to_string().into());
+    input
+        .entry("cwd")
+        .or_insert_with(|| cwd.display().to_string().into());
     let call = Call::read(&input, cwd, None);
     let said = answers(ws, &loaded, &call, Phase::Post);
     if let Some(map) = line.as_object_mut() {
-        map.insert("started_by".into(), json!((event.actor != "main").then_some("main")));
+        map.insert(
+            "started_by".into(),
+            json!((event.actor != "main").then_some("main")),
+        );
         map.insert("call".into(), json!(event.call));
         map.extend(said.keys());
     }

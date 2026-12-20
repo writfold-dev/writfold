@@ -69,7 +69,7 @@ impl Loaded {
         Some(loaded)
     }
 
-        /// The rules of `event` that apply at `dir` (`None`: the KB root's
+    /// The rules of `event` that apply at `dir` (`None`: the KB root's
     /// only); of the stop rules, those with scope keys (#754).
     fn at_event(&self, dir: Option<&Path>, event: Event) -> impl Iterator<Item = &Rule> {
         let index = dir.and_then(|d| self.near.iter().find(|(p, _)| p == d).and_then(|(_, i)| *i));
@@ -102,7 +102,11 @@ impl Loaded {
     pub fn guard_dirs(&self, places: &[PathBuf]) -> Vec<String> {
         let mut out: Vec<String> = Vec::new();
         for place in places {
-            let index = self.near.iter().find(|(p, _)| p == place).and_then(|(_, i)| *i);
+            let index = self
+                .near
+                .iter()
+                .find(|(p, _)| p == place)
+                .and_then(|(_, i)| *i);
             if let Some((dir, _)) = index.and_then(|i| self.repos.get(i)) {
                 let shown = dir.display().to_string();
                 if !out.contains(&shown) {

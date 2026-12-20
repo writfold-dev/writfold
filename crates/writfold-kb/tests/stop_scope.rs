@@ -55,7 +55,11 @@ fn call(w: &World, name: &str, tool: &str, id: &str, extra: Value) -> Value {
     for (k, v) in extra.as_object().into_iter().flatten() {
         e[k] = v.clone();
     }
-    let event = if name == "PreToolUse" { "pre-tool-use" } else { "post-tool-use" };
+    let event = if name == "PreToolUse" {
+        "pre-tool-use"
+    } else {
+        "post-tool-use"
+    };
     fire(w, event, e)
 }
 
@@ -115,15 +119,26 @@ fn a_torn_ledger_and_marks_with_no_lines_keep_the_rule() -> TestResult {
 
 #[test]
 fn a_childs_edit_brings_in_the_main_agents_rule_and_its_own_and_not_a_siblings() -> TestResult {
-    let own = format!("{}agents = [\"worker\"]\n", block(RULE).replace("id = \"settle\"", "id = \"own\""));
+    let own = format!(
+        "{}agents = [\"worker\"]\n",
+        block(RULE).replace("id = \"settle\"", "id = \"own\"")
+    );
     let w = ruled(&[("settle", &block(RULE)), ("own", &own)])?;
     let child = json!({"agent_id": "a1", "agent_type": "worker"});
     pre_post(&w, "Edit", "t1", child.clone());
     let main = fire(&w, "stop", json!({"stop_hook_active": false}));
     assert_eq!(main["decision"], "block", "main agent: {main}");
-    let mine = fire(&w, "subagent-stop", json!({"agent_id": "a1", "agent_type": "worker"}));
+    let mine = fire(
+        &w,
+        "subagent-stop",
+        json!({"agent_id": "a1", "agent_type": "worker"}),
+    );
     assert_eq!(mine["decision"], "block", "the child's own: {mine}");
-    let sibling = fire(&w, "subagent-stop", json!({"agent_id": "b2", "agent_type": "worker"}));
+    let sibling = fire(
+        &w,
+        "subagent-stop",
+        json!({"agent_id": "b2", "agent_type": "worker"}),
+    );
     assert!(sibling["decision"].is_null(), "a sibling's rule: {sibling}");
     Ok(())
 }
@@ -134,7 +149,10 @@ fn a_rule_left_out_spends_nothing_of_another_rules_limit() -> TestResult {
     let first = fire(&w, "stop", json!({"stop_hook_active": false}));
     assert_eq!(first["decision"], "block", "{first}");
     let reason = first["reason"].as_str().ok_or("reason")?;
-    assert!(reason.contains("other") && !reason.contains("settle"), "{reason}");
+    assert!(
+        reason.contains("other") && !reason.contains("settle"),
+        "{reason}"
+    );
     assert!(ledger(&w).is_empty());
     Ok(())
 }
@@ -142,7 +160,15 @@ fn a_rule_left_out_spends_nothing_of_another_rules_limit() -> TestResult {
 fn shell_call(w: &World, id: &str, command: &str, name: &str) -> Value {
     let e = json!({"tool_name": "Bash", "tool_input": {"command": command}, "tool_use_id": id,
         "hook_event_name": name});
-    fire(w, if name == "PreToolUse" { "pre-tool-use" } else { "post-tool-use" }, e)
+    fire(
+        w,
+        if name == "PreToolUse" {
+            "pre-tool-use"
+        } else {
+            "post-tool-use"
+        },
+        e,
+    )
 }
 
 #[test]
@@ -151,7 +177,10 @@ fn a_file_a_shell_call_wrote_counts_and_one_it_did_not_write_does_not() -> TestR
     shell_call(&w, "t1", "git log", "PreToolUse");
     shell_call(&w, "t1", "git log", "PostToolUse");
     let quiet = fire(&w, "stop", json!({"stop_hook_active": false}));
-    assert!(quiet["decision"].is_null(), "a shell call that wrote nothing: {quiet}");
+    assert!(
+        quiet["decision"].is_null(),
+        "a shell call that wrote nothing: {quiet}"
+    );
     let command = "echo x > notes.txt";
     shell_call(&w, "t2", command, "PreToolUse");
     std::fs::write(w.code.join("notes.txt"), "x")?;
@@ -173,7 +202,9 @@ fn a_shell_call_with_no_post_event_keeps_a_write_rule_on_a_doubt() -> TestResult
 }
 
 fn fault(extra: &str) -> String {
-    let text = format!("schema = \"writfold-guard-rule/1\"\nid = \"r\"\nevent = \"stop\"\nrequire = [\"run.current\"]\n{extra}");
+    let text = format!(
+        "schema = \"writfold-guard-rule/1\"\nid = \"r\"\nevent = \"stop\"\nrequire = [\"run.current\"]\n{extra}"
+    );
     match writfold_kb::guard::rules::parse(&text, "r", "r.toml") {
         Ok(_) => String::new(),
         Err(report) => report
@@ -187,8 +218,14 @@ fn fault(extra: &str) -> String {
 
 #[test]
 fn the_scope_keys_are_checked_on_a_stop_rule() {
-    assert_eq!(fault("kinds = [\"write\"]\npaths = [\"src/**\"]\nrepos = [\"*\", \"!notes\"]\n"), "");
-    assert_eq!(fault("commands = [\"git push\"]\ncommand_has = [\"--force\"]\n"), "");
+    assert_eq!(
+        fault("kinds = [\"write\"]\npaths = [\"src/**\"]\nrepos = [\"*\", \"!notes\"]\n"),
+        ""
+    );
+    assert_eq!(
+        fault("commands = [\"git push\"]\ncommand_has = [\"--force\"]\n"),
+        ""
+    );
     assert!(fault("paths = [\"src/**\"]\n").contains("paths"));
     assert!(fault("command_has = [\"--force\"]\n").contains("command_has"));
     assert!(fault("kinds = [\"shell\"]\ncommands = [\"git push\"]\n").contains("both set"));
@@ -196,7 +233,9 @@ fn the_scope_keys_are_checked_on_a_stop_rule() {
 }
 
 fn status_row(w: &World, id: &str) -> TestResult<Value> {
-    let mut request = w.request(writfold_kb::Verb::Guard(writfold_kb::guard::GuardVerb::Status));
+    let mut request = w.request(writfold_kb::Verb::Guard(
+        writfold_kb::guard::GuardVerb::Status,
+    ));
     request.cwd = w.code.clone();
     request.now = Some(NOW + 3600);
     request.json = true;
@@ -218,7 +257,10 @@ fn status_and_log_say_when_a_rule_is_left_out_and_when_it_is_brought_in() -> Tes
     pre_post(&w, "Read", "t1", json!({}));
     fire(&w, "stop", json!({"stop_hook_active": false}));
     let text = serde_json::to_string(&status_row(&w, "settle")?)?;
-    assert!(text.contains("not-in-scope") || text.contains("scope"), "{text}");
+    assert!(
+        text.contains("not-in-scope") || text.contains("scope"),
+        "{text}"
+    );
     let log = std::fs::read_to_string(w.kb.join(".git/writfold/guard-log.jsonl"))?;
     assert!(log.contains("\"kind\":\"not-in-scope\""), "{log}");
     Ok(())
@@ -248,5 +290,36 @@ fn guard_check_with_a_session_writes_the_admit_line_stop_reads() -> TestResult {
         &env,
     );
     assert_eq!(stop.exit, 3, "{}", stop.stdout);
+    Ok(())
+}
+
+#[test]
+fn a_flow_stop_row_takes_the_scope_keys_and_flow_show_says_so() -> TestResult {
+    let w = world(&[])?;
+    let flow = "schema = \"writfold-flow/1\"\nid = \"change\"\n\n[[stop]]\nid = \"settle\"\nkinds = [\"write\"]\npaths = [\"src/**\"]\nrequire = [\"run.current\"]\nlimit = 2\n";
+    let path = w.kb.join(".writfold/flows/change.toml");
+    std::fs::create_dir_all(path.parent().ok_or("parent")?)?;
+    std::fs::write(path, flow)?;
+    let quiet = fire(&w, "stop", json!({"stop_hook_active": false}));
+    assert!(quiet["decision"].is_null(), "{quiet}");
+    pre_post(&w, "Edit", "t1", json!({}));
+    let blocked = fire(&w, "stop", json!({"stop_hook_active": false}));
+    assert_eq!(blocked["decision"], "block", "{blocked}");
+    let ws = writfold_kb::workspace::discover(Some(&w.kb), &w.code)?;
+    let shown = writfold_kb::guard::flow_text::show(&ws, &w.code, None);
+    assert!(
+        shown.contains("at the end of a turn that wrote to src/**: a current run"),
+        "{shown}"
+    );
+    Ok(())
+}
+
+#[test]
+fn an_edit_in_an_excluded_repository_does_not_bring_the_rule_in() -> TestResult {
+    let rule = RULE.replace("kinds", "repos = [\"*\", \"!demo-service\"]\nkinds");
+    let w = ruled(&[("settle", &block(&rule))])?;
+    pre_post(&w, "Edit", "t1", json!({}));
+    let out = fire(&w, "stop", json!({"stop_hook_active": false}));
+    assert!(out["decision"].is_null(), "{out}");
     Ok(())
 }

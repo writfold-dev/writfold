@@ -373,7 +373,6 @@ fn rule_files_refuse_what_they_cannot_mean() {
         COMMIT.replace("require =", "repos = [\"a/b\"]\nrequire ="),
         "schema = \"writfold-guard-rule/1\"\nid = \"commit\"\nevent = \"pre-tool-use\"\nrequire = [\"run.current\"]\naction = \"deny\"\n".into(),
         "schema = \"writfold-guard-rule/1\"\nid = \"commit\"\nevent = \"stop\"\nrequire = [\"step.met\"]\naction = \"deny\"\n".into(),
-        "schema = \"writfold-guard-rule/1\"\nid = \"commit\"\nevent = \"stop\"\ncommands = [\"git commit\"]\nrequire = [\"step.met\"]\n".into(),
     ] {
         assert!(parse(&bad, "commit", path).is_err(), "accepted {bad:?}");
     }

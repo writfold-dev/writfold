@@ -76,5 +76,12 @@ pub fn written(
             repo: name,
         });
     }
-    settle(ws, &about, now, (&changes, from, cwd), ((&loaded, input), Looked::Read)).unwrap_or_default()
+    settle(
+        ws,
+        &about,
+        now,
+        (&changes, from, cwd),
+        ((&loaded, input), Looked::Read),
+    )
+    .unwrap_or_default()
 }

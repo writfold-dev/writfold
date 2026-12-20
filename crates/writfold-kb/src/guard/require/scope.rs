@@ -66,7 +66,11 @@ pub(super) fn repos_fact(ws: &Workspace, repos: &[String], dir: &Path) -> Fact {
         let name = crate::stale::repos::mapped_name(Some(ws), &repo.work_tree)
             .or_else(|| crate::declared::clone_name(&ws.root, &repo.git_dir))
             .or_else(|| crate::stale::repos::main_name(&repo.git_dir))
-            .or_else(|| repo.work_tree.file_name().map(|n| n.to_string_lossy().into_owned()))
+            .or_else(|| {
+                repo.work_tree
+                    .file_name()
+                    .map(|n| n.to_string_lossy().into_owned())
+            })
             .unwrap_or_else(|| "repo".into());
         Ok(Some(Subject {
             top: repo.work_tree,

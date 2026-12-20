@@ -34,13 +34,19 @@ pub fn execute(ws: &Workspace, request: &Request, now: i64) -> Result<Output> {
         let stood = super::stop_read::standing(ws, &require::Who::seat(ws), &refs);
         answer
             .rows
-            .extend(rules.into_iter().zip(evaluated).zip(stood).map(|((rule, owed), st)| {
-                let whole = rule
-                    .require
-                    .iter()
-                    .any(|q| matches!(q, rules::Require::Saw(_, _, true)));
-                unmeetable(row(rule, owed, &st), whole, &silent)
-            }));
+            .extend(
+                rules
+                    .into_iter()
+                    .zip(evaluated)
+                    .zip(stood)
+                    .map(|((rule, owed), st)| {
+                        let whole = rule
+                            .require
+                            .iter()
+                            .any(|q| matches!(q, rules::Require::Saw(_, _, true)));
+                        unmeetable(row(rule, owed, &st), whole, &silent)
+                    }),
+            );
     }
     let invalid = problems.len();
     let holes = current_holes(ws, now);
@@ -270,8 +276,12 @@ fn scope_lines(st: &super::stop_read::Standing) -> Vec<More> {
     };
     match st {
         Standing::Left(why) => vec![said("scope", why.clone())],
-        Standing::Judged { brought: Some(by), .. } => vec![said("scope", format!("brought in by: {by}"))],
-        Standing::Judged { doubt: Some(d), .. } => vec![said("scope", format!("kept on a doubt: {d}"))],
+        Standing::Judged {
+            brought: Some(by), ..
+        } => vec![said("scope", format!("brought in by: {by}"))],
+        Standing::Judged { doubt: Some(d), .. } => {
+            vec![said("scope", format!("kept on a doubt: {d}"))]
+        }
         Standing::Judged { .. } => Vec::new(),
     }
 }

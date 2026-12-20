@@ -263,6 +263,8 @@ What a session with no run, and a run with no plan, get from each requirement:
 | `delivery.ready[:<mode>]` | unmet with no current run, else judged | judged |
 | `kb.published` | judged (it is about the clone, not the run) | judged |
 
+To keep a blocking stop rule away from a session that did nothing, give it a [scope key](#a-stop-rule-scoped-by-what-the-turn-did), not a missing `run.current`: "no run is not a pass" stays true for every session the rule is about.
+
 | `saw:shell:<words>` | the session's ledger holds, since the context was last cut and by this actor, a shell command those words name as a `commands` rule would (built in v0.6.0-dev.34, [#186](https://github.com/writfold-dev/writfold/issues/186); [below](#what-the-harness-reported-saw)) |
 | `saw:skill:<name>` | the ledger holds a load of that skill through the harness's skill tool, since the last cut and by this actor (v0.6.0-dev.34). For a skill a `.writfold/skills/<name>.toml` declares ([#712](https://github.com/writfold-dev/writfold/issues/712), [RFC](../rfcs/2026-12-19-skill-load-witness.md)) it is met only by a load line whose `digest` is that of the declared instruction bytes now, or by a whole read of the instruction file at that digest, by this actor since the last cut; a stale or name-only load is not a load |
 | `saw:file.read:<glob>` | the ledger holds a read of a file whose path in its repository the glob matches, and the file's bytes are still the ones it had on disk when the read's line was written (v0.6.0-dev.36). A read of any range meets it: the line is about the file, not about how much of it the call returned ([below](#what-the-harness-reported-saw)) |
@@ -649,7 +651,7 @@ Use it as the last step of installing on a host, and as a CI step after changing
 
 ### Flows: rows that compile to rules
 
-`.writfold/flows/<id>.toml` (`writfold-flow/1`, [#721](https://github.com/writfold-dev/writfold/issues/721), [RFC](../rfcs/2026-12-19-flows.md)) is a way of working in one file. A `[[before]]` row is a `pre-tool-use` rule (scope keys `kinds`, `tools`, `commands`, `command_has`, `command_lacks`, `paths`, `repos`, `spawns`; `require`; `action` `deny`, the default, or `ask`; `saw_since`, `saw_by`; `mode` with `audit_until`); a `[[stop]]` row is a blocking `stop` rule (`require`, `limit`, `repeat`, `agents`, `mode`, `audit_until`). Each row may carry `say`, one sentence shown first in its refusal. Row `guideline` of flow `change` is the rule `change.guideline`, shown at the flow file in `guard status`, `guard log`, a refusal and `kb policy`, which counts flow files and moves its identity with them. A flow only adds requirements: `kb lint` refuses a row with no `require` (`flow.row-empty`), `agents` on a `[[before]]` row (`flow.row-agents`), `mode = "audit"` without `audit_until` (`flow.row-audit`), a row id used twice (`flow.row-twice`), an unknown key or table, and anything the same rule file would refuse (`flow.row-rule`). `required = ["flow:change"]` in `.writfold/guards.toml` makes a flow that does not load an undecided site, as a required rule does.
+`.writfold/flows/<id>.toml` (`writfold-flow/1`, [#721](https://github.com/writfold-dev/writfold/issues/721), [RFC](../rfcs/2026-12-19-flows.md)) is a way of working in one file. A `[[before]]` row is a `pre-tool-use` rule (scope keys `kinds`, `tools`, `commands`, `command_has`, `command_lacks`, `paths`, `repos`, `spawns`; `require`; `action` `deny`, the default, or `ask`; `saw_since`, `saw_by`; `mode` with `audit_until`); a `[[stop]]` row is a blocking `stop` rule (`require`, `limit`, `repeat`, `agents`, `mode`, `audit_until`, and the same eight scope keys, [below](#a-stop-rule-scoped-by-what-the-turn-did); `kb flow show` prints it `at the end of a turn that wrote to src/**: …`). Each row may carry `say`, one sentence shown first in its refusal. Row `guideline` of flow `change` is the rule `change.guideline`, shown at the flow file in `guard status`, `guard log`, a refusal and `kb policy`, which counts flow files and moves its identity with them. A flow only adds requirements: `kb lint` refuses a row with no `require` (`flow.row-empty`), `agents` on a `[[before]]` row (`flow.row-agents`), `mode = "audit"` without `audit_until` (`flow.row-audit`), a row id used twice (`flow.row-twice`), an unknown key or table, and anything the same rule file would refuse (`flow.row-rule`). `required = ["flow:change"]` in `.writfold/guards.toml` makes a flow that does not load an undecided site, as a required rule does.
 
 `writfold kb flow show [ID]` prints the text generated from the rows: per row, the effect it guards, what it owes (a skill with the file to read whole) and the row's `say`; the same files give the same bytes. The session-start packet carries it as a required part beside the plan position (when it does not fit whole, the last line says so and names `writfold kb flow show`), and so does a child's start (`SubagentStart`, cut at a line with a last line saying so). A project that repeats the sentences in its instructions file puts them between `<!-- writfold flow -->` and `<!-- /writfold flow -->`; `writfold kb flow show --check FILE` exits 2 when that block is not the generated bytes, and `kb lint` says the same as the warning `flow.text-differs` for `AGENTS.md` or `CLAUDE.md` of the KB or the repository in view. `kb lint` also warns `flow.restated` for a hand-written rule with the scope and requirements of a row. Each row is a rule node of the definition graph, so what it requires and spawns is named (a gate only a flow row requires is not `def.unreferenced`) and `kb policy --use` lists it as `<flow>.<row>`. Every kind of call a row can scope is shown to Claude Code's hooks, so no row has a gap `flow show` would need to say; a row over mail or a withheld result is not writable.
 
@@ -735,7 +737,7 @@ description = "a forced push is a person's call"
 
 `command_has = ["2>/dev/null"]` on `commands = ["cat", "grep", "rg"]` judges `grep x f 2>/dev/null` and `grep x f 2> /dev/null`; with `require = ["never"]` it refuses them, and with `mode = "audit"` it soaks first while the [guard log](#the-guard-log) counts what it would have refused.
 
-What the keys do not give: what a flag means (`-f` is forced for `git push` and "file" for `tar`; a rule names words under the commands it lists), a cluster (`-fu`), an abbreviation (`--forc`) or an alias, each of which is another word; and the inside of a program that runs its arguments, as above. A value that equals a listed word counts: for `command_has` that judges more, for `command_lacks` it leaves a rule out (`-m "--dry-run"` holds `--dry-run`), so prefer `command_has` for a rule that must not be escaped. The keys are refused without `commands`, on a `stop` rule, and with a blank in a word.
+What the keys do not give: what a flag means (`-f` is forced for `git push` and "file" for `tar`; a rule names words under the commands it lists), a cluster (`-fu`), an abbreviation (`--forc`) or an alias, each of which is another word; and the inside of a program that runs its arguments, as above. A value that equals a listed word counts: for `command_has` that judges more, for `command_lacks` it leaves a rule out (`-m "--dry-run"` holds `--dry-run`), so prefer `command_has` for a rule that must not be escaped. The keys are refused without `commands` and with a blank in a word.
 
 A rule never matches by working directory alone: a `pre-tool-use` rule names `commands` or `tools`, so `cat`, `grep` or a lookup verb inside a guarded repository passes unless a rule lists the tool `Bash` itself.
 
@@ -860,7 +862,7 @@ It prints `recorded: file.read docs/rust.md` (or `nothing to record: no guard ru
 
 ### The Stop nudge
 
-A rule with `event = "stop"` takes no `commands` or `tools`, and without `action` it nudges. At the end of a turn, after the Stop hook keeps its draft, the hook evaluates the stop rules and, when a requirement is not met, adds context for Claude once:
+A rule with `event = "stop"` without `action` nudges, and takes the scope keys of a `pre-tool-use` rule only to say [which turns it is about](#a-stop-rule-scoped-by-what-the-turn-did). At the end of a turn, after the Stop hook keeps its draft, the hook evaluates the stop rules and, when a requirement is not met, adds context for Claude once:
 
 ```toml
 # .writfold/guards/finish-step.toml
@@ -893,6 +895,39 @@ limit = 2
 ```
 
 Since v0.6.0-dev.69 its reason names the run it read and the pointer that chose it, in the words of a [refusal](#a-refusal-accounts-for-its-call). The count is kept in the session's local draft and starts again at a Stop without `stop_hook_active` (a turn the user started). When the limit is spent the turn ends, and the next session's inbox says which rule was still unmet. `require = ["run.current", …]` makes a session with no run unmet, so "no run is not a pass" needs no new requirement. `guard status` shows such a rule as `would-block`. For another harness, `writfold kb guard check --event stop --session ID [--stop-active]` runs the same stop rules and exits 3 when one blocks.
+
+### A stop rule scoped by what the turn did
+
+Built for [#754](https://github.com/writfold-dev/writfold/issues/754) ([RFC](../rfcs/2026-12-19-stop-scope.md)). A `stop` rule and a flow `[[stop]]` row take the scope keys of a `pre-tool-use` rule: `kinds`, `tools`, `commands`, `command_has`, `command_lacks`, `paths`, `repos`, `spawns` (the same checks: `paths` needs `kinds` or `tools`, `command_has` needs `commands`). `agents` keeps its meaning: whose stop. With any of them the rule is judged at a stop only when the actor whose stop it is, or an actor it started, made a call those keys take at any time since the session began. A rule without them is what it was.
+
+```toml
+schema = "writfold-guard-rule/1"
+id = "settle-what-you-edited"
+event = "stop"
+kinds = ["write"]
+repos = ["*", "!notes"]
+require = ["run.current", "step.settled"]
+action = "block"
+limit = 2
+```
+
+The scope is read once, at the call, by the reader a `pre-tool-use` rule uses. Where a scoped stop rule is in view the `pre-tool-use` site appends an `admit` line to the session's ledger before it answers, unless it denies: no command text and no path, only the actor, who started it, the call's ID, the rule directories in view, and per rule (by ID and scope digest) `takes`, `apart` or `doubt`. The `post-tool-use` site puts the same keys on its line, a shell call's written files get a `found: "tree"` line that answers the same way, and `guard check --session` and `guard record` write them for another harness. A call that was let through and then failed or was interrupted still brings the rule in. An `admit` line that cannot be written makes the call undecided (the posture decides; under `open` it passes and stderr says so). `ledger` lines are read by the kernel `writfold_core::guard::stopscope` (`stop_scope`, `in_stop_scope`; `Calculus.StopScope`).
+
+A rule is left out only on a told absence: the ledger read whole, no call let through without a line (the session's marks hold none), and every line answering "not this rule". A torn ledger, a line that does not answer for the rule's present keys (written before they changed, or with no `stop_scope`), marks with no lines (so a call made where a repository's own scoped rule was not in view keeps that rule), an actor the host did not place, a shell call that may have written a file and has no end report, and a call with a member nobody read where the rule names commands each keep the rule. A rule left out is not judged, not logged as evaluated, and spends nothing of any `limit`.
+
+| The session, since it began | Result |
+|---|---|
+| answered a question; made no call | quiet |
+| read files and ran `git log` | quiet |
+| edited a file (the rule says `kinds = ["write"]`) | judged |
+| a child of the main agent edited a file | judged at the main agent's stop, and at the child's own |
+| a sibling child edited a file | not judged at this child's stop |
+| edited a file in an excluded repository only | quiet |
+| a shell call wrote a file | judged (the tree's change is a write) |
+| was let through to edit, and the edit failed | judged |
+| torn ledger, or marks with no lines | judged: a doubt keeps the rule |
+
+`guard status` shows the rule as `not-in-scope` with the reason, or with `brought in by: write (Edit) in api, by builder`, or `kept on a doubt: N lines do not answer for this rule`. A refusal at the stop names what brought the rule in after the rule's reason. `guard log` writes a `not-in-scope` entry once a session and says on the rule's row how many sessions left it out; a rule nothing ever brought in is still `!unmatched`. The first stop at which the rule is judged is its `matched` entry. A guard, not enforcement: it reads what the harness showed it.
 
 ## The current run: per session and per work tree
 

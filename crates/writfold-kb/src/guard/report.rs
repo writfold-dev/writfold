@@ -100,6 +100,18 @@ fn flag(row: &mut Row, rule: &Rule, (deny, ask): (usize, usize), unmatched: bool
     }
 }
 
+/// The row's line for the sessions that left a rule out by its scope.
+fn left_note(left: &[&Value]) -> Option<More> {
+    (!left.is_empty()).then(|| More {
+        label: "scope",
+        text: format!(
+            "left out by its scope in {} sessions: no call its keys take",
+            distinct(left.iter().copied()).len()
+        ),
+        ..More::default()
+    })
+}
+
 /// The row for one rule over its entries; whether it is not clean.
 fn rule_row(
     rule: &Rule,
@@ -180,14 +192,7 @@ fn rule_row(
         });
     }
     let unmatched = current_entries.is_empty() && after.is_empty();
-    if !left.is_empty() {
-        let n = distinct(left.iter().copied()).len();
-        row.more.push(More {
-            label: "scope",
-            text: format!("left out by its scope in {n} sessions: no call its keys take"),
-            ..More::default()
-        });
-    }
+    row.more.extend(left_note(&left));
     flag(&mut row, rule, (deny, ask), unmatched);
     if !unjudged.none() {
         row.flags.push("!unjudged-write".into());

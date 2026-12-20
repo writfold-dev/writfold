@@ -87,7 +87,10 @@ mod tests {
         );
         assert_eq!(a.scope_digest().len(), 16);
         assert_ne!(a.scope_digest(), b.scope_digest());
-        assert_eq!(a.scope_digest(), parse("kinds = [\"write\"]\n")?.scope_digest());
+        assert_eq!(
+            a.scope_digest(),
+            parse("kinds = [\"write\"]\n")?.scope_digest()
+        );
         assert_eq!(a.home(), None);
         Ok(())
     }

@@ -9,9 +9,9 @@ use super::ledger_scope::ScopeLine;
 use super::require::Who;
 use super::rules::Rule;
 use crate::workspace::Workspace;
+use writfold_core::guard::Fact;
 use writfold_core::guard::require::Ledger;
 use writfold_core::guard::stopscope::{Scoped, Whose, in_stop_scope, stop_scope};
-use writfold_core::guard::Fact;
 
 /// Whether a rule is judged at this stop, and what to say of it.
 pub enum Standing {
@@ -62,11 +62,7 @@ fn whose(line: &ScopeLine, stopper: &str, all: &[&ScopeLine]) -> Whose {
 
 /// What a line says of a rule: its answer, or a doubt.
 fn scoped(line: &ScopeLine, rule: &Rule) -> Scoped {
-    let named = line
-        .answers
-        .iter()
-        .flatten()
-        .find(|a| a.rule == rule.id);
+    let named = line.answers.iter().flatten().find(|a| a.rule == rule.id);
     match named {
         Some(a) if a.digest == rule.scope_digest() => match a.said.as_str() {
             "takes" => Scoped::Takes,
@@ -123,7 +119,12 @@ fn live(read: &ledger::Read) -> Vec<&ScopeLine> {
         .collect()
 }
 
-fn one(rule: &Rule, (ledger, why): &(Ledger, String), lines: &[&ScopeLine], stopper: &str) -> Standing {
+fn one(
+    rule: &Rule,
+    (ledger, why): &(Ledger, String),
+    lines: &[&ScopeLine],
+    stopper: &str,
+) -> Standing {
     let pairs: Vec<(Whose, Scoped)> = lines
         .iter()
         .map(|l| (whose(l, stopper, lines), scoped(l, rule)))
@@ -146,9 +147,7 @@ fn one(rule: &Rule, (ledger, why): &(Ledger, String), lines: &[&ScopeLine], stop
             .map(|(l, _)| l.what.clone());
         let doubts = pairs
             .iter()
-            .filter(|(w, s)| {
-                matches!(s, Scoped::Doubt) && !matches!(w, Whose::Outside)
-            })
+            .filter(|(w, s)| matches!(s, Scoped::Doubt) && !matches!(w, Whose::Outside))
             .count();
         let doubt = match (fact, brought.is_some()) {
             (Fact::Unknown, _) if !matches!(ledger, Ledger::Whole) => {
@@ -214,9 +213,9 @@ pub fn said(text: String, st: &Standing) -> String {
         Standing::Judged {
             brought: Some(by), ..
         } => text.replacen("owes: ", &format!("brought in by: {by}; owes: "), 1),
-        Standing::Judged {
-            doubt: Some(d), ..
-        } => text.replacen("owes: ", &format!("kept on a doubt: {d}; owes: "), 1),
+        Standing::Judged { doubt: Some(d), .. } => {
+            text.replacen("owes: ", &format!("kept on a doubt: {d}; owes: "), 1)
+        }
         _ => text,
     }
 }
