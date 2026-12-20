@@ -116,6 +116,7 @@ fn parts(ws: &Workspace, request: &Request, scope: Option<&str>) -> Vec<Part> {
     }
     parts.extend(guards(ws, request));
     parts.extend(unseen(ws));
+    parts.extend(census(ws, request.now.unwrap_or_else(crate::time::now)));
     // Project asset catalogs (#86), only where one is declared or a
     // managed record exists: a KB without them reads as before.
     if crate::catalog::configured(&ws.root) {
@@ -178,6 +179,32 @@ pub fn unseen(ws: &Workspace) -> Option<Part> {
         skipped: None,
         flags: Vec::new(),
     })
+}
+
+/// The census (#716): each retained session's holes, exit 2, and a doubt
+/// (exit 0) for a session of passed `pre` marks, a stop and no `post`.
+pub fn census(ws: &Workspace, now: i64) -> Vec<Part> {
+    let part = |text: String, code: u8, command: &str| Part {
+        area: "hooks",
+        command: command.into(),
+        outcome: Some((text, code)),
+        skipped: None,
+        flags: Vec::new(),
+    };
+    let mut out = Vec::new();
+    for (session, _) in crate::guard::census::sessions(ws, now) {
+        if !session.holes.is_empty() {
+            let next = "reinstall the plugin, or register the missing hook in plugins/writfold/hooks/hooks.json";
+            out.push(part(crate::guard::census::line(&session), 2, next));
+        } else if session.doubt {
+            let text = format!(
+                "session {}: calls were judged and a stop ran, but no PostToolUse mark: every call may have failed, or PostToolUse did not run",
+                session.id
+            );
+            out.push(part(text, 0, ""));
+        }
+    }
+    out
 }
 
 /// The plan's part: `plan status` of the current run when that run holds

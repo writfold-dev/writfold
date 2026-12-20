@@ -945,7 +945,18 @@ check hooks [attention] tools no guard hook saw: WebFetch !attention
   next: add them to the PreToolUse matcher in plugins/writfold/hooks/hooks.json
 ```
 
-It reports the current session only (`$WRITFOLD_SESSION`), and says nothing for a session with no marks. A session in which Claude Code never ran PostToolUse looks the same as one that used no tools.
+It reports the current session only (`$WRITFOLD_SESSION`), and says nothing for a session with no marks.
+
+### The census of sites
+
+([#716](https://github.com/writfold-dev/writfold/issues/716), [RFC](../rfcs/2026-12-19-site-census.md).) Every hook event leaves one line in the same marks file, written with one `write` and only where guard rules apply: `site session-start`, `site pre-compact`, `site post-compact`, `site stop`, `pre <tool> <decision>` (`pass`, `ask` or `deny`, as judged) and `post <tool>`. The marks a session left imply others: any mark implies `site session-start`, a `post <tool>` implies a `pre <tool>` (a call ran unjudged), `site post-compact` implies `site pre-compact`. An implied mark nobody left is a **hole**, decided by the proved `writfold_core::census::holes`.
+
+- `writfold kb check` (area `hooks`) lists each hole of every session retained on this clone (14 days), and exits 2.
+- `guard status` and `guard log` add `!hole` with the current session's holes; `guard status` counts it (`hole=1`, exit 2).
+- The session-start packet has one line when the previous session on this clone left a hole, and none otherwise.
+- A session with passed `pre` marks, a stop and no `post` mark at all is a **doubt**, not a hole (every call may have failed), reported with exit 0.
+
+A session in which no hook ran at all leaves nothing a clone can see; `writfold kb guard selftest` (RFC) is what covers it. A mark that cannot be written is lost silently, as before. Cost: one `write` of a few bytes per event, inside the budgets above; marks hold no command text.
 
 ### Failing closed under Claude Code
 

@@ -1,0 +1,190 @@
+//! The census of sites (#716, RFC 2026-12-19-site-census): the marks a
+//! session left ([`super::seen`]) imply others, and an implied mark nobody
+//! left is a hole. Which marks are holes is the proved
+//! [`writfold_core::census::holes`]; this module reads the marks file,
+//! numbers the tools and words the reports. File IO and wording, tested.
+use crate::workspace::Workspace;
+use std::io::Read as _;
+use writfold_core::census::{self, Kind, Mark};
+
+/// The sites a mark may name, by the kernel's `SITE_*` number.
+const SITES: [&str; 6] = [
+    "session-start",
+    "pre-compact",
+    "post-compact",
+    "subagent-start",
+    "subagent-stop",
+    "stop",
+];
+
+/// How long a session's marks are kept in the reports.
+const RETAINED: u64 = 14 * 24 * 3600;
+
+/// The most of a marks file that is read.
+const CAP: u64 = 4 * 1024 * 1024;
+
+/// One session's marks.
+#[derive(Debug, Eq, PartialEq)]
+pub struct Session {
+    pub id: String,
+    /// The implied marks nobody left, as `site stop` or `pre Bash`.
+    pub holes: Vec<String>,
+    /// Passed `pre` marks, a stop and no `post` mark at all: every call may
+    /// have failed. Not a hole.
+    pub doubt: bool,
+}
+
+/// The holes and the doubt of a marks file's text.
+pub fn read(id: &str, text: &str) -> Session {
+    let mut tools: Vec<String> = Vec::new();
+    let mut marks: Vec<Mark> = Vec::new();
+    let (mut passed, mut posts, mut stopped) = (false, false, false);
+    for line in text.lines() {
+        let mut words = line.split(' ');
+        let (head, name) = (words.next(), words.next());
+        let (Some(head), Some(name)) = (head, name) else {
+            continue;
+        };
+        let mut tool = |name: &str| {
+            let at = tools.iter().position(|t| t == name).unwrap_or(tools.len());
+            if at == tools.len() {
+                tools.push(name.to_owned());
+            }
+            u32::try_from(at).unwrap_or(u32::MAX)
+        };
+        match head {
+            "site" => {
+                let Some(at) = SITES.iter().position(|s| *s == name) else {
+                    continue;
+                };
+                stopped |= name == "stop";
+                let id = u32::try_from(at).unwrap_or(u32::MAX);
+                marks.push(Mark {
+                    kind: Kind::Site,
+                    id,
+                });
+            }
+            "pre" => {
+                passed |= words.next() == Some("pass");
+                marks.push(Mark {
+                    kind: Kind::Pre,
+                    id: tool(name),
+                });
+            }
+            "post" => {
+                posts = true;
+                marks.push(Mark {
+                    kind: Kind::Post,
+                    id: tool(name),
+                });
+            }
+            _ => {}
+        }
+    }
+    let holes = census::holes(&marks)
+        .into_iter()
+        .map(|m| match m.kind {
+            Kind::Site => format!("site {}", SITES.get(m.id as usize).unwrap_or(&"?")),
+            Kind::Pre => format!(
+                "pre {}",
+                tools.get(m.id as usize).map_or("?", String::as_str)
+            ),
+            Kind::Post => format!(
+                "post {}",
+                tools.get(m.id as usize).map_or("?", String::as_str)
+            ),
+        })
+        .collect();
+    Session {
+        id: id.to_owned(),
+        holes,
+        doubt: passed && stopped && !posts,
+    }
+}
+
+/// Every session that left marks on this clone within the retained window,
+/// by name; each with its modified time.
+pub fn sessions(ws: &Workspace, now: i64) -> Vec<(Session, i64)> {
+    let Some(repo) = ws.repo.as_ref() else {
+        return Vec::new();
+    };
+    let dir = repo.git_dir.join("writfold").join(super::seen::DIR);
+    let Ok(entries) = std::fs::read_dir(&dir) else {
+        return Vec::new();
+    };
+    let mut out = Vec::new();
+    for entry in entries.flatten() {
+        let name = entry.file_name().to_string_lossy().into_owned();
+        let Some(id) = name.strip_suffix(".seen") else {
+            continue;
+        };
+        let modified = entry
+            .metadata()
+            .and_then(|m| m.modified())
+            .ok()
+            .and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok())
+            .map_or(0, |d| i64::try_from(d.as_secs()).unwrap_or(0));
+        if now.saturating_sub(modified) > i64::try_from(RETAINED).unwrap_or(i64::MAX) {
+            continue;
+        }
+        let mut text = String::new();
+        let read_ok = std::fs::File::open(entry.path())
+            .and_then(|f| f.take(CAP).read_to_string(&mut text))
+            .is_ok();
+        if read_ok {
+            out.push((read(id, &text), modified));
+        }
+    }
+    out.sort_by(|a, b| a.0.id.cmp(&b.0.id));
+    out
+}
+
+/// A session's holes as one line.
+pub fn line(session: &Session) -> String {
+    format!(
+        "session {} left holes: {} (a site that some mark implies left none)",
+        session.id,
+        session.holes.join(", ")
+    )
+}
+
+/// The line the session-start packet carries when the previous session on
+/// this clone (the latest other than `current`) left a hole.
+pub fn previous(ws: &Workspace, current: Option<&str>, now: i64) -> Option<String> {
+    let mut all = sessions(ws, now);
+    all.retain(|(s, _)| Some(s.id.as_str()) != current);
+    let (last, _) = all.into_iter().max_by_key(|(_, at)| *at)?;
+    (!last.holes.is_empty()).then(|| {
+        format!(
+            "\nThe previous session ({}) left holes in the hook census: {}. A guard may not have run; `writfold kb check` says more.\n",
+            last.id,
+            last.holes.join(", ")
+        )
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::read;
+
+    #[test]
+    fn each_hole_is_an_implied_mark_nobody_left() {
+        let whole = "site session-start\npre Bash pass\npost Bash\nsite stop\n";
+        assert!(read("s", whole).holes.is_empty());
+        let none = read("s", "pre Bash pass\npost Bash\n");
+        assert_eq!(none.holes, ["site session-start"]);
+        let unjudged = read("s", "site session-start\npost Edit\n");
+        assert_eq!(unjudged.holes, ["pre Edit"]);
+        let compact = read("s", "site session-start\nsite post-compact\n");
+        assert_eq!(compact.holes, ["site pre-compact"]);
+        assert!(read("s", "").holes.is_empty());
+    }
+
+    #[test]
+    fn passed_pre_marks_a_stop_and_no_post_is_a_doubt_not_a_hole() {
+        let s = read("s", "site session-start\npre Bash pass\nsite stop\n");
+        assert!(s.holes.is_empty() && s.doubt);
+        let refused = read("s", "site session-start\npre Bash deny\nsite stop\n");
+        assert!(!refused.doubt);
+    }
+}

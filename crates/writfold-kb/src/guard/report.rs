@@ -166,6 +166,23 @@ fn rule_row(
     (row, unmatched || (audit && deny + ask > 0))
 }
 
+/// The current session's census holes (#716): a log that shows no refusal
+/// proves nothing when a hook did not run.
+fn holes_note(answer: &mut Answer, ws: &Workspace, now: i64) {
+    let Some(id) = ws.seat.session.as_deref() else {
+        return;
+    };
+    let found = super::census::sessions(ws, now);
+    if let Some((session, _)) = found
+        .iter()
+        .find(|(s, _)| s.id == id && !s.holes.is_empty())
+    {
+        answer
+            .notes
+            .push(format!("!hole {}", super::census::line(session)));
+    }
+}
+
 /// Rows for rule IDs in the log whose file is gone.
 fn removed(answer: &mut Answer, entries: &[&Value], found: &[Rule]) {
     let mut ids: Vec<String> = entries
@@ -300,6 +317,7 @@ pub fn execute(
     if !unclassified.is_empty() {
         answer.counts.push(("unclassified", unclassified.len()));
     }
+    holes_note(&mut answer, ws, now);
     answer.notes.push(format!(
         "from the local log {}: this machine only, never committed; a guard, not enforcement",
         path.display()
