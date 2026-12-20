@@ -16,7 +16,7 @@ regenerates this page in the same commit.
 
 ## Coverage
 
-`LAW_COVERAGE judged=339 declared_out=267 remainder=0 of 606`
+`LAW_COVERAGE judged=340 declared_out=267 remainder=0 of 607`
 
 *judged*: translated functions linked to a law; *declared_out*: functions the
 calculus is not about, with a reason; *remainder*: functions in neither, which
@@ -2356,7 +2356,7 @@ mem_implied (present : List Mark) (m : Mark) : m ∈ implied present ↔ (presen
 ```
 
 - Implemented by: `census.implied`
-- Caught by: `census-law-empty-implies`
+- Caught by: `census-law-empty-implies`, `census-law-no-start-implied`
 
 ### `Calculus.Census.holes_mem_iff`
 
@@ -2378,7 +2378,7 @@ implied_is_closed (present : List Mark) : implied [] = [] ∧ ∀ m ∈ implied 
 ```
 
 - Implemented by: `census.implied`
-- Caught by: `census-law-empty-implies`
+- Caught by: `census-law-empty-implies`, `census-law-no-start-implied`
 
 ### `Calculus.Census.holes_none_iff_whole`
 
@@ -2390,6 +2390,82 @@ holes_none_iff_whole (present : List Mark) : holes present = [] ↔ whole (owedO
 
 - Implemented by: `census.holes`
 - Derived: holes_mem_iff: census-law-present-is-hole breaks holes_mem_iff, which holes_none_iff_whole rests on
+
+### `Calculus.Census.whole_iff_no_hole`
+
+For a named session whose marks were read, the fact is met exactly when the start mark is present and the account of the implied marks is whole (`owed_whole_iff`).
+
+```lean
+whole_iff_no_hole (present : List Mark) : wholeFact .named .read (decide (sessionStart ∈ present)) (holes present).length = .yes ↔ sessionStart ∈ present ∧ whole (owedOf (implied present) present) = true
+```
+
+- Implemented by: `census.whole_fact`
+- Caught by: `wholefact-law-hole-is-whole`, `wholefact-law-missing-start-is-whole`
+
+### `Calculus.Census.hole_never_whole`
+
+A present hole is never met (unless no agent host is here).
+
+```lean
+hole_never_whole (s : Session) (marks : Looked) (started : Bool) (holes : Nat) (hs : s ≠ .noAgent) (hh : 0 < holes) : wholeFact s marks started holes ≠ .yes
+```
+
+- Implemented by: `census.whole_fact`
+- Caught by: `wholefact-law-hole-is-whole`, `wholefact-law-unread-is-whole`, `wholefact-law-unnamed-is-whole`
+
+### `Calculus.Census.no_start_never_whole`
+
+Marks without a session-start mark are never met.
+
+```lean
+no_start_never_whole (s : Session) (marks : Looked) (holes : Nat) (hs : s ≠ .noAgent) : wholeFact s marks false holes ≠ .yes
+```
+
+- Implemented by: `census.whole_fact`
+- Caught by: `wholefact-law-missing-start-is-whole`, `wholefact-law-unread-is-whole`, `wholefact-law-unnamed-is-whole`
+
+### `Calculus.Census.no_start_is_a_hole`
+
+A session with marks and no start mark has a hole: the start is implied.
+
+```lean
+no_start_is_a_hole (present : List Mark) (hp : present ≠ []) (hs : sessionStart ∉ present) : sessionStart ∈ holes present
+```
+
+- Derived: mem_implied: census-law-no-start-implied breaks mem_implied, which no_start_is_a_hole rests on
+
+### `Calculus.Census.unread_marks_unknown`
+
+Marks that were not read whole give unknown, which no rule's requirement admits; a hole is an absence, so it is not claimed from a partial read.
+
+```lean
+unread_marks_unknown (started : Bool) (holes : Nat) (marks : Looked) (hm : marks ≠ .read) : wholeFact .named marks started holes = .unknown
+```
+
+- Implemented by: `census.whole_fact`
+- Caught by: `wholefact-law-unread-is-whole`
+
+### `Calculus.Census.unnamed_never_whole`
+
+An agent's shell that names no session is never met.
+
+```lean
+unnamed_never_whole (marks : Looked) (started : Bool) (holes : Nat) : wholeFact .unnamed marks started holes = .unknown
+```
+
+- Implemented by: `census.whole_fact`
+- Caught by: `wholefact-law-unnamed-is-whole`
+
+### `Calculus.Census.no_agent_not_asked`
+
+The one permissive branch: with no session named and nothing saying an agent host is here, nothing was owed a site, whatever else was given.
+
+```lean
+no_agent_not_asked (marks : Looked) (started : Bool) (holes : Nat) : wholeFact .noAgent marks started holes = .yes
+```
+
+- Implemented by: `census.whole_fact`
+- Caught by: `wholefact-law-no-agent-asked`
 
 ## A file a shell call wrote where a write rule applies: reported after the call when no judged write covers it, never refused, and clean only from two states that were taken
 
@@ -8697,6 +8773,7 @@ historical_events_unchanged {slots : List (α × Bool)} {order : List Nat} (vali
 | `catalog.verdict` | `Calculus.universal` | `Writfold.Core.Conform.catalog_verdict_implements` |
 | `census.holes` | `Calculus.owedOf` | `Writfold.Core.Conform.census_holes_implements` |
 | `census.implied` | `Calculus.Census.implied` | `Writfold.Core.Conform.census_implied_implements` |
+| `census.whole_fact` | `Calculus.Census.wholeFact` | `Writfold.Core.Conform.whole_fact_implements` |
 | `checklist.rollup_under` | `Calculus.universal` | `Writfold.Core.Conform.rollup_under_implements` |
 | `checklist.standing` | `Calculus.stand` | `Writfold.Core.Conform.checklist_standing_implements` |
 | `checklist.state` | `Calculus.stand` | `Writfold.Core.Conform.checklist_state_implements` |

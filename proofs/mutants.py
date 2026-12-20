@@ -3736,6 +3736,26 @@ MUTANTS = (
            "        if !has(present, listed[i]) {",
            "        if has(present, listed[i]) {",
            ("Writfold.Core.Census.holes_loop_spec",)),
+    # sites.whole (#745): a hole does not stop a session being whole
+    Mutant("hole-is-whole", "census.rs",
+           "                if started && holes == 0 {",
+           "                if started {",
+           ("Writfold.Core.Conform.whole_fact_implements",)),
+    # a session with no start mark is whole
+    Mutant("missing-start-is-whole", "census.rs",
+           "                if started && holes == 0 {",
+           "                if holes == 0 {",
+           ("Writfold.Core.Conform.whole_fact_implements",)),
+    # marks that could not be read are whole
+    Mutant("unread-marks-are-whole", "census.rs",
+           "            Looked::Failed => Fact::Unknown,",
+           "            Looked::Failed => Fact::Met,",
+           ("Writfold.Core.Conform.whole_fact_implements",)),
+    # an agent's shell with no session is whole
+    Mutant("unnamed-shell-is-whole", "census.rs",
+           "        Session::Unnamed => Fact::Unknown,",
+           "        Session::Unnamed => Fact::Met,",
+           ("Writfold.Core.Conform.whole_fact_implements",)),
     # a post implies no pre
     Mutant("post-implies-nothing", "census.rs",
            "        Kind::Post => Some(Mark {\n            kind: Kind::Pre,\n            id: present.id,\n        }),",

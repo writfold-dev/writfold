@@ -25,6 +25,8 @@
 //! Writing and reading the marks file, the numbering of tools and the
 //! reports are the caller's (tested). In the Charon `start_from` list;
 //! `proofs/Writfold/Census.lean` proves every function for every input.
+use crate::guard::Fact;
+use crate::guard::require::Looked;
 use alloc::vec::Vec;
 
 /// What a mark is about.
@@ -143,6 +145,40 @@ pub fn holes(present: &[Mark]) -> Vec<Mark> {
     out
 }
 
+/// How a caller names the session whose census it asks for.
+#[derive(Clone, Copy)]
+pub enum Session {
+    /// The event or the caller names a session.
+    Named,
+    /// No session is named and the caller runs in an agent host's shell.
+    Unnamed,
+    /// No session is named and nothing says an agent host is here.
+    NoAgent,
+}
+
+/// `sites.whole` (RFC 2026-12-19-sites-whole): met for a named session
+/// whose marks were read and that has its session-start mark and no hole;
+/// unmet on a hole or a missing start mark; unknown when the marks were not
+/// read whole, or when an agent's shell names no session. `NoAgent` is met:
+/// nothing was owed a site. `holes` is the length of [`holes`].
+pub fn whole_fact(session: Session, marks: Looked, started: bool, holes: usize) -> Fact {
+    match session {
+        Session::NoAgent => Fact::Met,
+        Session::Unnamed => Fact::Unknown,
+        Session::Named => match marks {
+            Looked::Read => {
+                if started && holes == 0 {
+                    Fact::Met
+                } else {
+                    Fact::Unmet
+                }
+            }
+            Looked::Failed => Fact::Unknown,
+            Looked::No => Fact::Unknown,
+        },
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -211,5 +247,37 @@ mod tests {
         assert_eq!(ids(&holes(&base)), vec![(1, 1)]);
         let more = [site(SITE_SESSION_START), post(1), pre(2), site(SITE_STOP)];
         assert_eq!(ids(&holes(&more)), vec![(1, 1)]);
+    }
+
+    fn looked(i: u8) -> Looked {
+        match i {
+            0 => Looked::Read,
+            1 => Looked::Failed,
+            _ => Looked::No,
+        }
+    }
+
+    #[test]
+    fn whole_is_met_only_for_a_named_read_session_without_hole_or_missing_start() {
+        for m in 0u8..3 {
+            for started in [true, false] {
+                for holes in [0usize, 1] {
+                    let want = match m {
+                        0 if started && holes == 0 => Fact::Met,
+                        0 => Fact::Unmet,
+                        _ => Fact::Unknown,
+                    };
+                    assert_eq!(whole_fact(Session::Named, looked(m), started, holes), want);
+                    assert_eq!(
+                        whole_fact(Session::Unnamed, looked(m), started, holes),
+                        Fact::Unknown
+                    );
+                    assert_eq!(
+                        whole_fact(Session::NoAgent, looked(m), started, holes),
+                        Fact::Met
+                    );
+                }
+            }
+        }
     }
 }

@@ -1,4 +1,5 @@
 import Writfold.Census
+import Writfold.Conform.Words
 
 /-!
 # The census of hook sites, linked (#708)
@@ -48,5 +49,27 @@ theorem census_implied_implements (present : Slice census.Mark)
       (∀ m, m ∈ r.val.map markOf ↔ m ∈ Calculus.Census.implied (present.val.map markOf)) ∧
         (r.val.map markOf).Nodup ⦄ :=
   Census.implied_spec present hlen
+
+def sessionOf : census.Session → Calculus.Census.Session
+  | .Named => .named
+  | .Unnamed => .unnamed
+  | .NoAgent => .noAgent
+
+def lookedOf : guard.require.Looked → Calculus.Census.Looked
+  | .No => .no
+  | .Failed => .failed
+  | .Read => .read
+
+/-- `whole_fact` is `Calculus.Census.wholeFact`. -/
+theorem whole_fact_implements (session : census.Session) (marks : guard.require.Looked)
+    (started : Bool) (holes : Usize) :
+    census.whole_fact session marks started holes ⦃ r =>
+      factTri r = Calculus.Census.wholeFact (sessionOf session) (lookedOf marks) started holes.val ⦄ := by
+  unfold census.whole_fact
+  cases session <;> cases marks <;> cases started <;>
+    by_cases h : holes.val = 0 <;>
+    simp [WP.spec_ok, factTri, Calculus.Census.wholeFact, sessionOf, lookedOf, h,
+      UScalar.eq_equiv] <;>
+    first | rfl | (simp only [UScalar.eq_equiv] at *; omega)
 
 end Writfold.Core.Conform
