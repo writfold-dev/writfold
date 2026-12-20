@@ -161,7 +161,7 @@ fn gate_of(f: &File) -> Option<crate::gate::def::Definition> {
     crate::gate::def_check::check(&f.text, &f.stem, f.origin, &f.dir, &f.shown).ok()
 }
 
-fn routes_of(f: &File) -> Vec<crate::deliver::route::Route> {
+pub(super) fn routes_of(f: &File) -> Vec<crate::deliver::route::Route> {
     let root = f
         .dir
         .parent()
@@ -280,7 +280,7 @@ impl Out {
     }
 }
 
-fn at_file(g: &Graph, kind: NodeKind, file: &str) -> Option<usize> {
+pub(super) fn at_file(g: &Graph, kind: NodeKind, file: &str) -> Option<usize> {
     (g.nodes.iter()).position(|n| n.kind == kind && n.file == file)
 }
 
@@ -289,8 +289,8 @@ fn file_raws(g: &Graph, f: &File, out: &mut Out) {
         Kind::Gate => gate_raws(g, f, out),
         Kind::Guard => rule_raws(g, f, out),
         Kind::Flow => super::graph_flow::raws(g, f, out),
-        Kind::Template => template_raws(g, f, out),
-        Kind::Required => required_raws(g, f, out),
+        Kind::Template => super::graph_plan::template_raws(g, f, out),
+        Kind::Required => super::graph_plan::required_raws(g, f, out),
         Kind::Mode => {
             let from = at_file(g, NodeKind::Mode, &f.shown);
             for (key, kind) in [("gates", NodeKind::Gate), ("agent", NodeKind::Agent)] {
@@ -305,7 +305,7 @@ fn file_raws(g: &Graph, f: &File, out: &mut Out) {
                 }
             }
         }
-        Kind::Delivery => route_raws(g, f, out),
+        Kind::Delivery => super::graph_route::route_raws(g, f, out),
         Kind::RunPolicy => {
             let from = at_file(g, NodeKind::RunPolicy, &f.shown);
             for (word, span) in words(&f.text, "close_requires") {
@@ -375,65 +375,5 @@ fn rule_raws(g: &Graph, f: &File, out: &mut Out) {
         let span = span_of(&found, pattern);
         let want = Want::Glob(NodeKind::Agent, pattern.clone());
         out.put(from, want, "spawns", (&f.text, &f.shown), span);
-    }
-}
-
-fn template_raws(g: &Graph, f: &File, out: &mut Out) {
-    let from = at_file(g, NodeKind::Template, &f.shown);
-    let Ok((_, _, steps)) = crate::plan::template::check(&f.text, Some(&f.stem), &f.shown) else {
-        return;
-    };
-    for step in &steps {
-        for word in &step.gates {
-            let span = crate::plan::refs::span_of(&f.text, &step.id, word);
-            let want = match crate::deliver::step::mode_of(word) {
-                Some(mode) => Want::One(NodeKind::Mode, mode.to_owned()),
-                None => Want::One(NodeKind::Gate, word.clone()),
-            };
-            out.put(from, want, "gates", (&f.text, &f.shown), span);
-        }
-        if let Some(name) = &step.include {
-            let span = crate::plan::refs::span_of(&f.text, &step.id, &format!("use={name}"));
-            let want = Want::One(NodeKind::Template, name.clone());
-            out.put(from, want, "use", (&f.text, &f.shown), span);
-        }
-    }
-}
-
-fn required_raws(g: &Graph, f: &File, out: &mut Out) {
-    let from = at_file(g, NodeKind::Required, &f.shown);
-    let Ok((_, items)) = crate::plan::required::parse_shown(f.text.as_bytes(), &f.shown) else {
-        return;
-    };
-    for item in items {
-        let want = Want::One(NodeKind::Template, item.str().to_owned());
-        out.put(
-            from,
-            want,
-            "templates",
-            (&f.text, &f.shown),
-            Some(item.span),
-        );
-    }
-}
-
-fn route_raws(g: &Graph, f: &File, out: &mut Out) {
-    for route in routes_of(f) {
-        let from = (g.nodes.iter())
-            .position(|n| n.kind == NodeKind::Route && n.id == route.name() && n.file == f.shown);
-        let Some(mode) = route.mode else {
-            continue;
-        };
-        let span = f
-            .text
-            .find(&format!("mode={mode}"))
-            .map(|at| Span::new(at, at + 5 + mode.len()));
-        out.put(
-            from,
-            Want::One(NodeKind::Mode, mode),
-            "routes",
-            (&f.text, &f.shown),
-            span,
-        );
     }
 }
