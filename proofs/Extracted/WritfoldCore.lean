@@ -159,6 +159,7 @@ public import Extracted.WritfoldCore.Runs.Types
 public import Extracted.WritfoldCore.Scope
 public import Extracted.WritfoldCore.Site
 public import Extracted.WritfoldCore.Site.Types
+public import Extracted.WritfoldCore.Stopactor
 public import Extracted.WritfoldCore.Store
 public import Extracted.WritfoldCore.Store.Types
 public import Extracted.WritfoldCore.Subject

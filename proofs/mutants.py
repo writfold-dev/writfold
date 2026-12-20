@@ -3746,6 +3746,26 @@ MUTANTS = (
            "            && !has(&out, mark)\n",
            "            && !has(&[], mark)\n",
            ("Writfold.Core.Census.implied_loop_spec",)),
+    # whose stop (#709): a rule without agents judges every actor's stop
+    Mutant("stop-rule-reaches-every-actor", "stopactor.rs",
+           "    } else {\n        main\n    }",
+           "    } else {\n        true\n    }",
+           ("Writfold.Core.StopActor.stop_applies_spec",)),
+    # an actor's count is the first entry of any actor
+    Mutant("count-of-ignores-actor", "stopactor.rs",
+           "        if counts[i].actor == actor {",
+           "        if counts[i].actor == counts[i].actor {",
+           ("Writfold.Core.StopActor.count_of_loop_spec", "Writfold.Core.StopActor.count_of_spec")),
+    # the old entry of the actor stays, and is read first
+    Mutant("with-count-keeps-old", "stopactor.rs",
+           "        if counts[i].actor != actor {\n            out.push(counts[i]);\n        }",
+           "        out.push(counts[i]);",
+           ("Writfold.Core.StopActor.with_count_loop_spec", "Writfold.Core.StopActor.with_count_spec")),
+    # a child's block lands on the main agent's count
+    Mutant("child-spends-main-limit", "stopactor.rs",
+           "    with_count(counts, actor, spent)",
+           "    with_count(counts, 0, spent)",
+           ("Writfold.Core.StopActor.spend_for_spec",)),
     # units per member (#375): the first member is owed a unit too
     Mutant("each-skips-first", "listing.rs",
            "    let mut i = 0;\n    while i < n {\n",

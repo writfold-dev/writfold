@@ -199,3 +199,17 @@ None for the owner.
   ([a stop rule scoped by what was done](2026-12-19-stop-scope.md)).
   `agents` keeps its meaning here, whose stop is judged; the calls read
   are those of that actor and of the actors it started.
+- 2026-12-20: Laws step ([#709](https://github.com/writfold-dev/writfold/issues/709)).
+  The kernel is `writfold_core::stopactor`: `stop_applies` (without
+  `agents` the main agent's stop only, with them `guard::applies` over the
+  told facts of the actor, both unknown for a child whose type the host did
+  not tell) and a per-actor count (`count_of`, `with_count`, `spend_for`,
+  which moves the actor's own count by `guard::stop_spend`). The counts are
+  a list of `(actor, blocked)` entries so that a count's key carries the
+  actor and no other actor's entry is touched. Proved in
+  `Calculus.StopActor`: `stop_main_unchanged`, `stop_scope_told`,
+  `child_stop_doubt_keeps_rule`, `blocks_are_apart`,
+  `child_block_bounded` and `rounds_are_apart` over `n` stops, and the
+  audit join per actor (`audit_spends_no_actor_block`). The only precondition
+  of the link is that a count is below the machine's largest count, where
+  `stop_spend` saturates.

@@ -111,6 +111,10 @@ type = "census.Mark"
 why = "one mark a session left, an input of holes and implied, not a judgment; markOf maps it to Calculus.Census.Mark"
 
 [[local]]
+type = "stopactor.Count"
+why = "what one actor has been blocked so far for a rule, an input of count_of and with_count, not a judgment; cOf maps it to Calculus.StopActor.Count"
+
+[[local]]
 type = "native.policy.Refusal"
 why = "why a call was refused, an input of escalate, not a stored word; refusalOf maps both"
 
@@ -3921,6 +3925,30 @@ theorem = "Writfold.Core.Conform.census_implied_implements"
 laws = ["Calculus.Census.implied_is_closed", "Calculus.Census.mem_implied", "Calculus.Census.holes_mem_iff"]
 
 [[link]]
+function = "stopactor.stop_applies"
+implements = "Calculus.StopActor.stopApplies"
+theorem = "Writfold.Core.Conform.stop_applies_implements"
+laws = ["Calculus.StopActor.stop_main_unchanged", "Calculus.StopActor.stop_without_agents_main_only", "Calculus.StopActor.stop_scope_told", "Calculus.StopActor.child_stop_doubt_keeps_rule"]
+
+[[link]]
+function = "stopactor.count_of"
+implements = "Calculus.StopActor.countOf"
+theorem = "Writfold.Core.Conform.count_of_implements"
+laws = ["Calculus.StopActor.count_set", "Calculus.StopActor.blocks_are_apart"]
+
+[[link]]
+function = "stopactor.with_count"
+implements = "Calculus.StopActor.withCount"
+theorem = "Writfold.Core.Conform.with_count_implements"
+laws = ["Calculus.StopActor.count_set", "Calculus.StopActor.blocks_are_apart"]
+
+[[link]]
+function = "stopactor.spend_for"
+implements = "Calculus.StopActor.spendFor"
+theorem = "Writfold.Core.Conform.spend_for_implements"
+laws = ["Calculus.StopActor.audit_spends_no_actor_block", "Calculus.StopActor.enforce_spends_own_block"]
+
+[[link]]
 function = "units.pairs"
 implements = "Calculus.Enumerates"
 theorem = "Writfold.Core.Conform.pairs_implements"
@@ -4505,3 +4533,7 @@ why = "under an open posture a left member changes nothing: the unchanged side o
 [[default_out]]
 theorem = "Calculus.no_left_unchanged"
 why = "a call with nothing left is judged as it was: the unchanged side of left members, not a key's default"
+
+[[default_out]]
+theorem = "Calculus.StopActor.stop_main_unchanged"
+why = "the main agent's stop under a rule without agents is judged as an unscoped rule is: the unchanged side of stop scope, not a key's default"

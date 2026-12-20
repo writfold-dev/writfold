@@ -16,7 +16,7 @@ regenerates this page in the same commit.
 
 ## Coverage
 
-`LAW_COVERAGE judged=329 declared_out=264 remainder=0 of 593`
+`LAW_COVERAGE judged=333 declared_out=264 remainder=0 of 597`
 
 *judged*: translated functions linked to a law; *declared_out*: functions the
 calculus is not about, with a reason; *remainder*: functions in neither, which
@@ -2390,6 +2390,118 @@ holes_none_iff_whole (present : List Mark) : holes present = [] ↔ whole (owedO
 
 - Implemented by: `census.holes`
 - Derived: holes_mem_iff: census-law-present-is-hole breaks holes_mem_iff, which holes_none_iff_whole rests on
+
+## Stop by actor: a stop rule judges the main agent's stop unless it names actors, and each actor spends its own blocks
+
+From `proofs/Calculus/StopActor.lean`.
+
+### `Calculus.StopActor.stop_main_unchanged`
+
+For the main agent and a rule without `agents`, every decision is today's: the rule judges the stop, as an unscoped rule does.
+
+```lean
+stop_main_unchanged (included excluded : Tri) : stopApplies false true included excluded = Site.applies .yes .no
+```
+
+- Implemented by: `stopactor.stop_applies`
+- Caught by: `stop-law-main-dropped`
+
+### `Calculus.StopActor.stop_without_agents_main_only`
+
+Without `agents` a stop rule judges the main agent's stop and nobody else's, whatever the scope facts say.
+
+```lean
+stop_without_agents_main_only (main : Bool) (included excluded : Tri) : stopApplies false main included excluded = main
+```
+
+- Implemented by: `stopactor.stop_applies`
+- Caught by: `stop-law-without-agents-everyone`, `stop-law-main-dropped`
+
+### `Calculus.StopActor.stop_scope_told`
+
+A rule with `agents` is left out of an actor's stop only when the host told an actor that is not named (or told it is excluded).
+
+```lean
+stop_scope_told (main : Bool) (included excluded : Tri) (h : stopApplies true main included excluded = false) : included = .no ∨ excluded = .yes
+```
+
+- Implemented by: `stopactor.stop_applies`
+- Caught by: `stop-law-doubt-drops`
+
+### `Calculus.StopActor.child_stop_doubt_keeps_rule`
+
+An actor whose type the host did not tell keeps a rule that names types (`doubt_keeps_rule`).
+
+```lean
+child_stop_doubt_keeps_rule (main : Bool) : stopApplies true main .unknown .unknown = true
+```
+
+- Implemented by: `stopactor.stop_applies`
+- Caught by: `stop-law-doubt-drops`
+
+### `Calculus.StopActor.count_set`
+
+Setting an actor's count sets it.
+
+```lean
+count_set (cs : List Count) (a n : Nat) : countOf (withCount cs a n) a = n
+```
+
+- Implemented by: `stopactor.count_of`, `stopactor.with_count`
+- Caught by: `stop-law-sets-erase-others`, `stop-law-count-off`
+
+### `Calculus.StopActor.blocks_are_apart`
+
+One actor's blocks spend nothing of another's count, nor of the main agent's.
+
+```lean
+blocks_are_apart (cs : List Count) (a b n : Nat) (h : b ≠ a) : countOf (withCount cs a n) b = countOf cs b
+```
+
+- Implemented by: `stopactor.count_of`, `stopactor.with_count`
+- Caught by: `stop-law-sets-erase-others`
+
+### `Calculus.StopActor.audit_spends_no_actor_block`
+
+The audit join per actor: an audit rule spends none of any actor's blocks, so it cannot use up another rule's `limit` for that actor or any other.
+
+```lean
+audit_spends_no_actor_block (cs : List Count) (a b : Nat) (here : Bool) : countOf (spendFor cs a .audit here) b = countOf cs b
+```
+
+- Implemented by: `stopactor.spend_for`
+- Caught by: `stop-law-audit-spends`
+
+### `Calculus.StopActor.enforce_spends_own_block`
+
+An enforcing rule that blocked spends one block of the actor's own count and of no other's.
+
+```lean
+enforce_spends_own_block (cs : List Count) (a b : Nat) : countOf (spendFor cs a .enforce true) a = countOf cs a + 1 ∧ (b ≠ a → countOf (spendFor cs a .enforce true) b = countOf cs b)
+```
+
+- Implemented by: `stopactor.spend_for`
+- Caught by: `stop-law-enforce-double`
+
+### `Calculus.StopActor.child_block_bounded`
+
+A child's turn is continued at most `limit` times: its count, from nothing or from any count within the limit, never passes the limit.
+
+```lean
+child_block_bounded (unmet : Bool) (limit a : Nat) : ∀ (n : Nat) (cs : List Count), countOf cs a ≤ limit → countOf (rounds unmet limit a n cs) a ≤ limit
+```
+
+- Caught by: `stop-law-block-past-limit`, `stop-law-quiet-stop-forgets`
+
+### `Calculus.StopActor.rounds_are_apart`
+
+Every stop of one actor's turn leaves every other actor's count, the main agent's included, as it was.
+
+```lean
+rounds_are_apart (unmet : Bool) (limit a b : Nat) (h : b ≠ a) : ∀ (n : Nat) (cs : List Count), countOf (rounds unmet limit a n cs) b = countOf cs b
+```
+
+- Caught by: `stop-law-quiet-stop-forgets`
 
 ## Crawl: reuse by the citation rule, create-new writes, a reused copy keeps its time, robots, redirects and the size cap, exit 0 only when whole
 
@@ -8557,6 +8669,10 @@ historical_events_unchanged {slots : List (α × Bool)} {order : List Nat} (vali
 | `runs.way` | `Calculus.Life.way` | `Writfold.Core.Conform.runs_way_implements` |
 | `site.decide` | `Calculus.Site.decide` | `Writfold.Core.Conform.site_decide_implements` |
 | `site.stricter` | `Calculus.Posture.stricter` | `Writfold.Core.Conform.site_stricter_implements` |
+| `stopactor.count_of` | `Calculus.StopActor.countOf` | `Writfold.Core.Conform.count_of_implements` |
+| `stopactor.spend_for` | `Calculus.StopActor.spendFor` | `Writfold.Core.Conform.spend_for_implements` |
+| `stopactor.stop_applies` | `Calculus.StopActor.stopApplies` | `Writfold.Core.Conform.stop_applies_implements` |
+| `stopactor.with_count` | `Calculus.StopActor.withCount` | `Writfold.Core.Conform.with_count_implements` |
 | `store.artifact` | `Calculus.Tri.all` | `Writfold.Core.Conform.store_artifact_implements` |
 | `store.claim` | `Calculus.resolve` | `Writfold.Core.Conform.claim_implements` |
 | `store.pin_recordable` | `Calculus.Words.told` | `Writfold.Core.Conform.store_pin_recordable_implements` |
@@ -8644,7 +8760,7 @@ Each permissive default a policy can leave open (#394, rule 9): the values that
 stand open or soak, what passes while it is open (the sentence `kb policy` prints),
 and the theorem that says what the absent key does.
 
-`DEFAULT_COVERAGE rows=12 judged=5 declared_out=36 remainder=0 of 40`
+`DEFAULT_COVERAGE rows=12 judged=5 declared_out=37 remainder=0 of 41`
 
 | Key | Where | Stands open | Soaks | What passes | Theorems |
 |---|---|---|---|---|---|
