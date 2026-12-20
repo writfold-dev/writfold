@@ -40,7 +40,7 @@ pub const CAP: u64 = 16 * 1024 * 1024;
 /// The longest subject kept, in characters.
 const SUBJECT: usize = 200;
 /// Who writes a line from Claude Code's own hook.
-const HOOK: &str = "hook:claude-code";
+pub(crate) const HOOK: &str = "hook:claude-code";
 
 /// A session's ledger, when the KB is under Git and the session ID is
 /// one (it names a file).
@@ -243,6 +243,9 @@ pub struct Line {
     pub digest: Option<String>,
     /// The subject was cut to its first 200 characters.
     pub subject_cut: bool,
+    /// The write was found by comparing the tree after a shell call, not
+    /// shown to a hook (`"found": "tree"`); it meets no `saw:` requirement.
+    pub tree: bool,
     /// What a read returned of its file, when the harness reported it.
     pub lines: Option<Lines>,
 }
@@ -259,6 +262,7 @@ impl Line {
             path: None,
             digest: None,
             subject_cut: false,
+            tree: false,
             lines: None,
         }
     }
@@ -297,6 +301,7 @@ fn parse(text: &str) -> Option<Line> {
             path: v["path"].as_str().map(str::to_owned),
             digest: v["digest"].as_str().map(str::to_owned),
             subject_cut: v["subject_cut"].as_bool().unwrap_or(false),
+            tree: v["found"] == "tree",
             lines: lines(&v["lines"]),
         }),
         _ => None,

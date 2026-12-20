@@ -2,7 +2,7 @@
 rfc: "2026-12-19-shell-written-files"
 title: "A file a shell call wrote where a write rule applies"
 status: accepted
-implementation: in-progress
+implementation: partial
 authors: [Fable]
 created: 2026-12-19
 updated: 2026-12-19
@@ -423,3 +423,13 @@ shorter per-side deadline given there.
   `found_implements`, `clean_needs_both_states`, `after_never_refuses`) and
   the three mutants are in; the cost is measured above and fits. The two
   sites and the reports are not yet wired.
+- 2026-12-20: The two sites, the ledger line, the guard log entry, the
+  stderr line and the three reads (`guard log`, `guard status`, `kb check`)
+  are in, with `post-tool-use-failure` taking the same report. Two choices
+  where this text left a gap. The `admit` line of #754 does not exist yet,
+  so a call's state records the ledger's length when it is taken, and a
+  write an edit tool made while the call ran is a `file.write` line past
+  that length. A write rule here is `kinds = ["write"]` with `paths` and no
+  `tools`: a rule naming a host's tool judges that tool. Still open: the
+  harness's own line and fixture row (#767), and the stop rule scoped by
+  writes, which waits for the stop scope.

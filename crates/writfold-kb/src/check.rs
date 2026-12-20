@@ -197,7 +197,16 @@ pub fn census(ws: &Workspace, now: i64) -> Vec<Part> {
         skipped: None,
         flags: Vec::new(),
     };
-    let mut out = Vec::new();
+    let mut out: Vec<Part> = crate::guard::after::read::check(ws, now)
+        .into_iter()
+        .map(|(text, code)| {
+            part(
+                text,
+                code,
+                "judge the file a shell call wrote by hand, or name it in a write rule's paths",
+            )
+        })
+        .collect();
     for (session, _) in crate::guard::census::sessions(ws, now) {
         if !session.holes.is_empty() {
             let next = "reinstall the plugin, or register the missing hook in plugins/writfold/hooks/hooks.json";

@@ -170,19 +170,13 @@ pub fn run_with(event: &str, input: &str, env: &HookEnv, posture: Posture) -> Ho
             let out = site::pre_tool_use(&ws, &input, (&cwd, env.home.as_deref()), now, posture);
             let decided = crate::guard::seen::decision_of(&out.stdout);
             crate::guard::seen::mark(&ws, &input, &cwd, ("pre", decided));
+            if decided == "pass" {
+                crate::guard::after::before(&ws, &input, &cwd, now);
+            }
             Ok(out)
         }
-        "post-tool-use" => {
-            crate::guard::seen::mark(&ws, &input, &cwd, ("post", ""));
-            let noted = crate::guard::ledger::after_call(&ws, &input, &cwd, now);
-            crate::guard::delivery::post_tool_use(&ws, &input, &cwd, now).map(|o| o.noting(noted))
-        }
-        "post-tool-use-failure" => {
-            // A failed call is a site, not a load: it leaves its mark and no
-            // ledger line, so a failed call meets no `saw:` (#765).
-            crate::guard::seen::mark(&ws, &input, &cwd, ("fail", ""));
-            Ok(HookOutput::default())
-        }
+        "post-tool-use" => after_call(&ws, &input, &cwd, now),
+        "post-tool-use-failure" => failed_call(&ws, &input, &cwd, now),
         "pre-compact" => {
             let noted = crate::guard::ledger::cut_at_compact(&ws, &input, now);
             record(event, &ws, &input, &cwd, now).map(|o| o.noting(noted))
@@ -196,7 +190,41 @@ pub fn run_with(event: &str, input: &str, env: &HookEnv, posture: Posture) -> Ho
     result.unwrap_or_else(quiet)
 }
 
+/// `post-tool-use`: the call's mark and ledger line, the delivery
+/// guard's reminder, and the report of the files a shell call wrote.
+fn after_call(
+    ws: &Workspace,
+    input: &Map<String, Value>,
+    cwd: &Path,
+    now: i64,
+) -> Result<HookOutput, String> {
+    crate::guard::seen::mark(ws, input, cwd, ("post", ""));
+    let noted = crate::guard::ledger::after_call(ws, input, cwd, now);
+    let said = crate::guard::after::end(ws, input, cwd, now);
+    crate::guard::delivery::post_tool_use(ws, input, cwd, now).map(|o| o.noting(noted).said(&said))
+}
+
+/// `post-tool-use-failure`: a failed call is a site, not a load. It leaves
+/// its mark and no ledger line, so a failed call meets no `saw:` (#765);
+/// the files it wrote are reported all the same.
+fn failed_call(
+    ws: &Workspace,
+    input: &Map<String, Value>,
+    cwd: &Path,
+    now: i64,
+) -> Result<HookOutput, String> {
+    crate::guard::seen::mark(ws, input, cwd, ("fail", ""));
+    let said = crate::guard::after::end(ws, input, cwd, now);
+    Ok(HookOutput::default().said(&said))
+}
+
 impl HookOutput {
+    /// This output with lines already worded for stderr.
+    fn said(mut self, lines: &str) -> Self {
+        self.stderr.push_str(lines);
+        self
+    }
+
     /// This output with a line on stderr, when there is one.
     fn noting(mut self, line: Option<String>) -> Self {
         if let Some(why) = line {
