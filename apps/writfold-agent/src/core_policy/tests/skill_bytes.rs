@@ -221,3 +221,27 @@ fn one_actors_load_does_not_meet_for_another() -> TestResult {
     assert_eq!(other.decision, Decision::Deny, "{}", other.reason);
     Ok(())
 }
+
+/// An edit of a skill's inline `instructions` mid-session cannot leave a
+/// stale load standing: the definition file is pinned at session start, so
+/// the next call is refused outright ("dispatch stops") and the cached table
+/// is never judged on other bytes. An `instructions_file` is not pinned and
+/// is read fresh (`an_edited_skill_is_owed_again_and_the_row_is_replaced`).
+#[test]
+fn an_inline_edit_mid_session_stops_dispatch_rather_than_leave_a_stale_load() -> TestResult {
+    let (_dir, at) = with_skills("sb-inline")?;
+    let mut policy = CorePolicy::open(&at, &at, "s1", Some(AT))?;
+    ask(&mut policy, Site::PreTool, &lib(1));
+    assert_eq!(
+        ask(&mut policy, Site::PreTool, &lib(2)).decision,
+        Decision::Pass
+    );
+    std::fs::write(
+        at.join(".writfold/skills/notes.toml"),
+        "schema = \"writfold-skill/1\"\nid = \"notes\"\ninstructions = \"Keep better notes.\\n\"\n",
+    )?;
+    let after = ask(&mut policy, Site::PreTool, &lib(3));
+    assert_eq!(after.decision, Decision::Deny);
+    assert!(after.reason.contains("no longer holds"), "{}", after.reason);
+    Ok(())
+}
