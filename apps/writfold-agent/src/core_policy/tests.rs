@@ -13,6 +13,7 @@ mod cuts;
 mod deliver;
 mod ends;
 mod lookup;
+mod members;
 mod request;
 mod shell_written;
 mod skill_bytes;
