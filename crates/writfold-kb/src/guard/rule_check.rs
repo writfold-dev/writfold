@@ -74,7 +74,8 @@ const PRE: [&str; 19] = [
     "audit_until",
     "description",
 ];
-const STOP: [&str; 13] = [
+const STOP: [&str; 14] = [
+    "agents",
     "mode",
     "audit_until",
     "saw_since",
@@ -291,18 +292,11 @@ fn saw_keys(c: &mut Check<'_>, require: Option<&[Require]>) -> Option<(Since, By
     Some((since.unwrap_or(Since::Cut), by.unwrap_or(By::Actor)))
 }
 
-/// The `agents` key, for a pre-tool-use rule.
-fn agent_key(c: &mut Check<'_>, pre: bool) -> Option<Vec<String>> {
-    if pre || c.doc.get("agents").is_none() {
-        return agents(c);
-    }
-    let why = "`agents` is not used by a stop rule".to_owned();
-    (!c.not_here(
-        "agents",
-        why,
-        "a stop rule is judged for the main conversation",
-    ))
-    .then(Vec::new)
+/// The `agents` key: on a pre-tool-use rule the actors whose calls it
+/// judges, on a stop rule the actors whose stops it judges (#720); a stop
+/// rule without it judges the main agent's stop only.
+fn agent_key(c: &mut Check<'_>) -> Option<Vec<String>> {
+    agents(c)
 }
 
 /// A pre-tool-use rule must say its action; a stop rule asks.
@@ -356,7 +350,7 @@ pub fn check(text: &str, stem: &str, path: &str) -> Result<Rule, Report> {
     let repos = repos(&mut c);
     let require = requirements(&mut c);
     never_on_stop(&mut c, stop, require.as_deref());
-    let agents = agent_key(&mut c, pre || event.is_none());
+    let agents = agent_key(&mut c);
     let saw = saw_keys(&mut c, require.as_deref());
     let description = description(&mut c);
     let (Some(event), Some(commands), Some(tools), Some(kinds)) = (event, commands, tools, kinds)

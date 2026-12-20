@@ -88,6 +88,16 @@ pub(super) fn takes_actor(agents: &[String], actor_type: Option<&str>) -> bool {
     applies(included, excluded)
 }
 
+/// Whether a stop rule judges this actor's stop (#709, `stopactor`):
+/// without `agents` only the main agent's; with it, the actors named.
+pub(crate) fn takes_stop(agents: &[String], actor_type: Option<&str>, main: bool) -> bool {
+    let (included, excluded) = match actor_type {
+        Some(t) if !agents.is_empty() => named(agents, t),
+        _ => (Fact::Unknown, Fact::Unknown),
+    };
+    writfold_core::stopactor::stop_applies(!agents.is_empty(), main, included, excluded)
+}
+
 /// The two told facts for a name (a repository's, an actor type).
 fn named(repos: &[String], name: &str) -> (Fact, Fact) {
     let hit = |exclude: bool| {

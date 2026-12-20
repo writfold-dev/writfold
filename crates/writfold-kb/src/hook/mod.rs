@@ -52,12 +52,13 @@ mod remote;
 pub mod selftest_start;
 pub mod site;
 mod start;
+mod subagent;
 
 pub use export::export_session;
 pub use start::{BRIEF_BUDGET, CONTEXT_LIMIT, DROP_ORDER, PLAN_BUDGET, Part, RESUME_BUDGET, fit};
 use writfold_core::site::Posture;
 
-pub const EVENTS: [&str; 9] = [
+pub const EVENTS: [&str; 11] = [
     "session-start",
     "user-prompt-submit",
     "pre-tool-use",
@@ -66,6 +67,8 @@ pub const EVENTS: [&str; 9] = [
     "pre-compact",
     "post-compact",
     "stop",
+    "subagent-start",
+    "subagent-stop",
     "session-end",
 ];
 
@@ -138,7 +141,12 @@ pub fn run_with(event: &str, input: &str, env: &HookEnv, posture: Posture) -> Ho
     let now = env.now.unwrap_or_else(time::now);
     if matches!(
         event,
-        "session-start" | "pre-compact" | "post-compact" | "stop"
+        "session-start"
+            | "pre-compact"
+            | "post-compact"
+            | "stop"
+            | "subagent-start"
+            | "subagent-stop"
     ) {
         crate::guard::seen::site(&ws, &input, &cwd, event);
     }
@@ -179,6 +187,8 @@ pub fn run_with(event: &str, input: &str, env: &HookEnv, posture: Posture) -> Ho
             let noted = crate::guard::ledger::cut_at_compact(&ws, &input, now);
             record(event, &ws, &input, &cwd, now).map(|o| o.noting(noted))
         }
+        "subagent-start" => subagent::start(&ws, &input, &cwd, now),
+        "subagent-stop" => crate::guard::stop(&ws, &input, &cwd, now),
         "stop" => record(event, &ws, &input, &cwd, now)
             .and_then(|_| crate::guard::stop(&ws, &input, &cwd, now)),
         _ => record(event, &ws, &input, &cwd, now),

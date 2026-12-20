@@ -291,5 +291,6 @@ fn the_new_keys_are_checked() {
     assert!(only.is_err_and(|e| e.contains("only exclusions")));
     let stop = "schema = \"writfold-guard-rule/1\"\nid = \"r\"\nevent = \"stop\"\nrequire = [\"gates.met\"]\nagents = [\"main\"]\n";
     let stop = rules::parse(stop, "r", ".writfold/guards/r.toml").map_err(|r| format!("{r:?}"));
-    assert!(stop.is_err_and(|e| e.contains("not used by a stop rule")));
+    // `agents` names whose stop a stop rule judges (#720).
+    assert!(stop.is_ok_and(|r| r.agents == ["main"]));
 }
