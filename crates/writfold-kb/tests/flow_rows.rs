@@ -303,3 +303,33 @@ fn flows_alone_are_read_once_where_the_kb_root_is_the_repository_in_view() -> Te
     assert!(answer.contains("rules=2 problems=0"), "{answer}");
     Ok(())
 }
+
+const KEYS: &str = "schema = \"writfold-flow/1\"\nid = \"change\"\n\n\
+[[before]]\nid = \"force\"\ncommands = [\"git push\"]\ncommand_has = [\"--force\", \"-f\"]\nrequire = [\"never\"]\n\n\
+[[before]]\nid = \"draft\"\ncommands = [\"gh pr create\"]\ncommand_lacks = [\"--draft\"]\nrequire = [\"never\"]\n\n\
+[[before]]\nid = \"repos\"\nkinds = [\"write\"]\nrepos = [\"demo-*\", \"!demo-scratch\"]\nrequire = [\"run.current\"]\n\n\
+[[before]]\nid = \"paths\"\ntools = [\"Edit\"]\npaths = [\"src/**\", \"!src/gen/**\"]\nrequire = [\"run.current\"]\n\n\
+[[before]]\nid = \"seen\"\ncommands = [\"git commit\"]\nrequire = [\"saw:shell:cargo test\"]\nsaw_since = \"session\"\nsaw_by = \"session\"\n\n\
+[[stop]]\nid = \"workers\"\nagents = [\"worker\", \"!reviewer\"]\nrequire = [\"run.current\"]\nlimit = 1\n\n\
+[[stop]]\nid = \"scoped\"\nkinds = [\"write\"]\nrepos = [\"demo-*\"]\nagents = [\"worker\"]\nrequire = [\"run.current\"]\nlimit = 1\n\n\
+[[stop]]\nid = \"pushed\"\ncommands = [\"git push\"]\ncommand_has = [\"--force\"]\nrequire = [\"run.current\"]\nlimit = 1\n";
+
+#[test]
+fn flow_show_says_every_scope_key_a_row_carries() -> TestResult {
+    let w = world(&[])?;
+    put(&w, KEYS)?;
+    let text = show(&w)?.replace("\n  ", " ");
+    for want in [
+        "- before git push with --force or -f: nothing: it is always refused.",
+        "- before gh pr create unless it has --draft: nothing: it is always refused.",
+        "- before a write in demo-*, not demo-scratch: a current run.",
+        "- before Edit; a call to src/**, not src/gen/**: a current run.",
+        "- before git commit: a shell call matching `cargo test` (seen by anyone in the session, in the whole session, not only since the context was last cut).",
+        "- at the end of a turn of worker, not reviewer: a current run.",
+        "- at the end of a turn of worker that wrote in demo-*: a current run.",
+        "- at the end of a turn that made git push with --force: a current run.",
+    ] {
+        assert!(text.contains(want), "{want}\n{text}");
+    }
+    Ok(())
+}
