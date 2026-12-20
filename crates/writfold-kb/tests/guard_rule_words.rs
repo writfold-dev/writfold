@@ -248,3 +248,28 @@ fn a_valued_flag_keeps_the_rule_and_an_entry_may_carry_its_value() -> TestResult
     assert_eq!(bash(&w, "gh pr create --draft=false"), "deny");
     Ok(())
 }
+
+#[test]
+fn the_flag_that_introduces_a_read_through_member_is_a_word_of_the_runner() -> TestResult {
+    let w = world(&[])?;
+    // One wrapper each: a shell's `-c` and `find -exec` (#818).
+    rule(&w, "\"bash\", \"sh\"", "command_has = [\"-c\"]\n")?;
+    for line in ["bash -c 'cat a'", "sh -c cat", "bash -l -c 'cat a; cat b'"] {
+        assert_eq!(bash(&w, line), "deny", "{line}");
+    }
+    for line in ["bash script.sh", "cat a"] {
+        assert_ne!(bash(&w, line), "deny", "{line}");
+    }
+    rule(&w, "\"find\"", "command_has = [\"-exec\", \"-execdir\"]\n")?;
+    for line in ["find . -exec ls {} ;", "find x -execdir y", "find x -exec"] {
+        assert_eq!(bash(&w, line), "deny", "{line}");
+    }
+    for line in ["find . -name x", "ls"] {
+        assert_ne!(bash(&w, line), "deny", "{line}");
+    }
+    // The member is judged as well.
+    rule(&w, "\"git push\"", "")?;
+    assert_eq!(bash(&w, "bash -c 'git push'"), "deny");
+    assert_eq!(bash(&w, "find . -exec git push ;"), "deny");
+    Ok(())
+}

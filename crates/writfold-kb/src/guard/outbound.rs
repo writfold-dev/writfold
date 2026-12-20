@@ -41,7 +41,10 @@ pub fn opaque(words: &[String], text: &str) -> bool {
 /// members; one that remains, or a substitution left unread, is opaque.
 pub fn opaque_read(inv: &shell::Invocation) -> bool {
     let first = inv.words.first().map(String::as_str).unwrap_or("");
-    let has = |w: &str| inv.words.iter().skip(1).any(|x| x == w);
+    // The runner the reader kept (#818) ends at the flag that introduced
+    // what it ran: a flag with nothing after it runs nothing here.
+    let rest = inv.words.get(1..).unwrap_or_default();
+    let has = |w: &str| rest.iter().rev().skip(1).any(|x| x == w);
     let shell_c = matches!(first, "bash" | "sh" | "zsh" | "dash" | "ksh") && has("-c");
     let find_exec = first == "find" && (has("-exec") || has("-execdir") || has("-ok"));
     inv.unread
