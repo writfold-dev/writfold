@@ -275,3 +275,31 @@ fn a_flow_row_names_what_it_requires_and_is_listed_by_policy_use() -> TestResult
     assert!(used.contains("change.push"), "{used}");
     Ok(())
 }
+
+#[test]
+fn flows_alone_are_read_once_where_the_kb_root_is_the_repository_in_view() -> TestResult {
+    let w = world(&[])?;
+    let guards = w.kb.join(".writfold/guards");
+    assert!(!guards.exists(), "the fixture has flows only");
+    put(&w, FLOW)?;
+    let env = HookEnv {
+        home: None,
+        kb: Some(w.kb.clone()),
+        cwd: w.kb.clone(),
+        now: Some(NOW + 3600),
+    };
+    let probe = json!({"session_id": "s1", "cwd": w.kb.display().to_string(),
+        "tool_name": "Bash", "tool_input": {"command": "git push"}});
+    let out = run("pre-tool-use", &probe.to_string(), &env);
+    let out: Value = serde_json::from_str(&out.stdout)?;
+    let why = out["hookSpecificOutput"]["permissionDecisionReason"]
+        .as_str()
+        .unwrap_or_default();
+    assert!(why.contains("change.push"), "{out}");
+    assert!(!why.contains("defined twice"), "{why}");
+    let probe =
+        json!({"writfold_probe": true, "session_id": "s1", "cwd": w.kb.display().to_string()});
+    let answer = run("session-start", &probe.to_string(), &env).stdout;
+    assert!(answer.contains("rules=2 problems=0"), "{answer}");
+    Ok(())
+}
