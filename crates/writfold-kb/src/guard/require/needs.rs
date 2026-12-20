@@ -30,6 +30,7 @@ pub(crate) fn judge_needs(
         step: None,
         fresh: None,
         whole: None,
+        closed: None,
         saw: None,
         actor_type: None,
         published: None,

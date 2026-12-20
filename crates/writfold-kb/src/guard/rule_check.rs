@@ -108,6 +108,18 @@ fn spawns_and_tools(c: &mut Check<'_>) -> (Option<Vec<String>>, Option<Vec<Strin
     (spawns, tools)
 }
 
+/// `run.closed-when-done` is about the end of a turn: a call is not the end
+/// of anything (#399).
+fn closed_on_call(c: &mut Check<'_>, stop: bool, require: Option<&[Require]>) {
+    if !stop && require.is_some_and(|r| r.contains(&Require::ClosedWhenDone)) {
+        let why =
+            "run.closed-when-done is read at the end of a turn: a pre-tool-use rule cannot take it"
+                .to_owned();
+        c.error("value.unmeetable", None, why)
+            .help("put the rule on `event = \"stop\"`".into());
+    }
+}
+
 /// A stop rule that requires `never` would end no turn (#247).
 fn never_on_stop(c: &mut Check<'_>, stop: bool, require: Option<&[Require]>) {
     if stop && require.is_some_and(|r| r.contains(&Require::Never)) {
@@ -343,6 +355,7 @@ pub fn check(text: &str, stem: &str, path: &str) -> Result<Rule, Report> {
     let repos = repos(&mut c);
     let require = requirements(&mut c);
     never_on_stop(&mut c, stop, require.as_deref());
+    closed_on_call(&mut c, stop, require.as_deref());
     let agents = agent_key(&mut c);
     let saw = saw_keys(&mut c, require.as_deref());
     let description = description(&mut c);

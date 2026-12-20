@@ -12,6 +12,10 @@ pub(super) fn fact(facts: &Facts, saw_keys: (Since, By), require: &Require) -> O
             saw::fact(facts.saw.as_ref(), (*kind, *whole), pattern, saw_keys)
         }
         Require::CheckpointFresh => checkpoint::owed(facts.saw.as_ref()),
+        Require::ClosedWhenDone => facts
+            .closed
+            .clone()
+            .unwrap_or_else(|| Owed::of(Fact::Unknown, "the run was not judged".into())),
         Require::SitesWhole => facts
             .whole
             .clone()
