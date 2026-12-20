@@ -141,7 +141,11 @@ fn rules(args: &Args, matcher: Option<&str>) -> Vec<Line> {
             "no KB here; rules were not checked".into(),
         )];
     };
-    let loaded = crate::guard::matched::Loaded::find(&ws.root, std::slice::from_ref(&args.cwd));
+    let loaded = crate::guard::matched::Loaded::find(
+        &ws.root,
+        std::slice::from_ref(&args.cwd),
+        crate::time::now(),
+    );
     let mut out = Vec::new();
     let shown = match matcher.map(regex::Regex::new) {
         None => None,

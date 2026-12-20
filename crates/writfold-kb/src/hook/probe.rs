@@ -44,7 +44,8 @@ pub fn answer(
                 Ok(None) => (posture, 0),
                 Err(_) => (posture, 1),
             };
-            let loaded = matched::Loaded::find(&ws.root, &[cwd]);
+            let loaded =
+                matched::Loaded::find(&ws.root, &[cwd], env.now.unwrap_or_else(crate::time::now));
             let rules = loaded.as_ref().map_or(0, |l| l.all().count());
             let problems = loaded.as_ref().map_or(0, |l| l.problems.len()) + broken;
             format!(
