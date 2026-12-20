@@ -70,15 +70,23 @@ pub struct Blocked {
 /// What an enforced stop rule still finds unmet right now: its refusal's
 /// text, or `None`. Read only: no block is spent and nothing is drafted,
 /// so a host may ask after every call what the stop would owe.
-pub fn unmet(ws: &Workspace, cwd: &Path, now: i64, found: &[Rule]) -> Option<String> {
+pub fn unmet(
+    ws: &Workspace,
+    cwd: &Path,
+    now: i64,
+    found: &[Rule],
+    who: &require::Who,
+) -> Option<String> {
+    let main = who.actor == "main";
     let rules: Vec<&Rule> = found
         .iter()
         .filter(|r| r.event == Event::Stop && r.block.is_some() && r.mode == Mode::Enforce)
+        .filter(|r| super::require::scope_takes_stop(&r.agents, who.actor_type.as_deref(), main))
         .collect();
     if rules.is_empty() {
         return None;
     }
-    let (evaluated, read) = require::evaluate_read(ws, cwd, now, &rules);
+    let (evaluated, read) = require::evaluate_read_for(ws, cwd, now, &rules, who);
     rules.iter().zip(evaluated).find_map(|(rule, owed)| {
         let owed = owed?;
         let facts: Vec<Fact> = owed.iter().map(|o| o.fact).collect();

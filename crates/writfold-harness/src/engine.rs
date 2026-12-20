@@ -167,6 +167,10 @@ pub(crate) struct Agent {
     /// intent, no outcome (#529). Reported to the parent when the turn
     /// ends, and counted by the engine.
     pub stopped: Vec<Call>,
+    /// What this agent's stop site last refused for (#725): the next step
+    /// it named, kept until a stop passes. A turn that ends `Unsettled` hands
+    /// it to the parent in its report.
+    pub owed: Option<String>,
 }
 
 /// One call of the step in progress, beside what the batch kernel keeps.
