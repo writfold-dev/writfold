@@ -290,11 +290,11 @@ pub fn near_dir(kb: &Path, dir: &Path) -> Option<(PathBuf, String)> {
         .ancestors()
         .map(|d| (d, d.join(DIR)))
         .find(|(_, d)| written(d))?;
-    let same = match (
-        std::fs::canonicalize(kb.join(DIR)),
-        std::fs::canonicalize(&found),
-    ) {
-        (Ok(a), Ok(b)) => a == b,
+    // Compare the directories that hold both (`.writfold/`): the guards
+    // directory itself may not exist when the rules are flow files only.
+    let canon = |d: &Path| d.parent().and_then(|p| std::fs::canonicalize(p).ok());
+    let same = match (canon(&kb.join(DIR)), canon(&found)) {
+        (Some(a), Some(b)) => a == b,
         _ => false,
     };
     (!same).then(|| (found, format!("{}/{DIR}", top.display())))
