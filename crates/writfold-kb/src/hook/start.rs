@@ -249,7 +249,7 @@ fn startup(
         return trimmed(parts);
     };
     if let Some(found) = brief {
-        parts.push((Part::Brief, format!("Writfold KB brief (`writfold kb brief`). Rows end in their source; re-check any row with a ! flag before relying on it.\n{found}")));
+        parts.push((Part::Brief, format!("Writfold KB brief (`writfold kb brief`). Rows end in their source; a ! flag marks a row whose source is not fresh.\n{found}")));
     }
     if let Some(block) = named::block(ws, cwd, current) {
         parts.push((Part::Named, block));
@@ -363,7 +363,7 @@ pub fn stale_line(ws: &Workspace, now: i64) -> Option<String> {
         .collect();
     let from = (recorded > 0).then(|| format!(" ({recorded} read from committed check receipts)"));
     Some(format!(
-        "\nCitations: {}{} as of the last `writfold kb stale`; run it to re-check\n",
+        "\nCitations: {}{} as of the last `writfold kb stale`\n",
         said.join(", "),
         from.unwrap_or_default()
     ))

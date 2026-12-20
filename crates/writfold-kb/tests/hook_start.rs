@@ -24,6 +24,18 @@ const UNIT: &str = "schema = \"writfold-gate/1\"\nid = \"unit\"\nversion = 1\ncl
 const REFLECTED: &str = "schema = \"writfold-gate/1\"\nid = \"reflected\"\nversion = 1\nclass = \"run-record\"\nrequire = [\"run.reflected\"]\n";
 const PLAN: &str = "schema = \"writfold-plan/1\"\nname = \"change\"\nsteps = [\"implement: unit\", \"reflect: reflected\"]\n";
 
+/// What the packet no longer says (#729): each asked for something that
+/// no rule, gate or site holds. What it still asks is held: a plan's `next:`
+/// by the step's gates, a blocked turn's by the stop rule that blocked it,
+/// a run left unevaluated by its plan's `reflect` step, and `review:` of a
+/// proposal is a prohibition kept as a line until a rule can hold it.
+const UNHELD: [&str; 4] = [
+    "; run git pull",
+    "run it to re-check",
+    "confirm: writfold kb checkpoint --from-draft SESSION",
+    "re-check any row with a ! flag",
+];
+
 fn golden(name: &str, actual: &str) -> TestResult {
     let file = Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("tests/golden")
@@ -31,6 +43,12 @@ fn golden(name: &str, actual: &str) -> TestResult {
     if std::env::var_os("WRITFOLD_KB_BLESS").is_some() {
         std::fs::write(&file, actual)?;
         return Ok(());
+    }
+    for phrase in UNHELD {
+        assert!(
+            !actual.contains(phrase),
+            "{name} asks {phrase:?}: no site holds it"
+        );
     }
     let expected = std::fs::read_to_string(&file).map_err(|e| format!("{name}: {e}"))?;
     if expected != actual {
@@ -302,7 +320,7 @@ fn behind_remote_from_local_refs_only() -> TestResult {
     let text = start(&w, "startup")?;
     assert_eq!(
         first_line(&text),
-        "KB is 2 commits behind origin/main (last fetched 2026-11-10T19:00:00Z, 5h ago); run git pull"
+        "KB is 2 commits behind origin/main (last fetched 2026-11-10T19:00:00Z, 5h ago)"
     );
     golden("hook-session-start-behind.txt", &text)?;
     // Pulled: the line goes.
@@ -415,7 +433,8 @@ fn cache_all(w: &World, verdict: &str) -> TestResult {
     Ok(())
 }
 
-const STALE_LINE: &str = "Citations: 1 gone, 2 changed, 2 moved, 1 expired as of the last `writfold kb stale`; run it to re-check";
+const STALE_LINE: &str =
+    "Citations: 1 gone, 2 changed, 2 moved, 1 expired as of the last `writfold kb stale`";
 
 #[test]
 fn stale_citations_are_counted_from_the_cache_only() -> TestResult {

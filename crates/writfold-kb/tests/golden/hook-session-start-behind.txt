@@ -1,5 +1,5 @@
-KB is 2 commits behind origin/main (last fetched 2026-11-10T19:00:00Z, 5h ago); run git pull
-Writfold KB brief (`writfold kb brief`). Rows end in their source; re-check any row with a ! flag before relying on it.
+KB is 2 commits behind origin/main (last fetched 2026-11-10T19:00:00Z, 5h ago)
+Writfold KB brief (`writfold kb brief`). Rows end in their source; a ! flag marks a row whose source is not fresh.
 kb . KB-wide brief: 2 project(s)
 project project:harbor [build] Harbor status @harbor/STATUS.md:2
 project project:lantern Lantern console @lantern/README.md:1

@@ -7,7 +7,7 @@ use crate::workspace::{CANCELLED, GitTool, Repo, budgets};
 use std::path::{Path, PathBuf};
 use writfold_runtime::git::{KbRepository, KbUpstream, kb_upstream};
 
-/// `KB is N commits behind origin/main (last fetched …); run git pull`,
+/// `KB is N commits behind origin/main (last fetched …))`,
 /// or `None` when it is not behind, has no upstream, HEAD is detached, or
 /// anything fails (the hook stays silent about what it cannot tell).
 pub fn behind(repo: &Repo, now: i64) -> Option<String> {
@@ -34,7 +34,7 @@ pub fn line(upstream: &KbUpstream, fetched: Option<i64>, now: i64) -> Option<Str
         |at| format!("last fetched {}, {}", time::stamp(at), ago(now - at)),
     );
     Some(format!(
-        "KB is {n} {commits} behind {} ({when}); run git pull\n",
+        "KB is {n} {commits} behind {} ({when})\n",
         upstream.name
     ))
 }
@@ -96,12 +96,12 @@ mod tests {
         assert_eq!(line(&upstream(3, true), Some(now), now), None);
         assert_eq!(
             line(&upstream(1, false), None, now).as_deref(),
-            Some("KB is 1 commit behind origin/main (never fetched); run git pull\n")
+            Some("KB is 1 commit behind origin/main (never fetched)\n")
         );
         assert_eq!(
             line(&upstream(4, false), Some(now - 3 * 86_400 - 5), now).as_deref(),
             Some(
-                "KB is 4 commits behind origin/main (last fetched 2026-11-08T10:30:00Z, 3d ago); run git pull\n"
+                "KB is 4 commits behind origin/main (last fetched 2026-11-08T10:30:00Z, 3d ago)\n"
             )
         );
     }
