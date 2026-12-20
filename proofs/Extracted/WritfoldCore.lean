@@ -53,6 +53,7 @@ public import Extracted.WritfoldCore.Ground
 public import Extracted.WritfoldCore.Ground.Types
 public import Extracted.WritfoldCore.Grounding.Types
 public import Extracted.WritfoldCore.Guard
+public import Extracted.WritfoldCore.Guard.After
 public import Extracted.WritfoldCore.Guard.Call
 public import Extracted.WritfoldCore.Guard.Checkpoint
 public import Extracted.WritfoldCore.Guard.Checkpoint.Types

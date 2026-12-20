@@ -2355,6 +2355,7 @@ theorems = [
   "Writfold.Core.Guard.effect_enforce",
   "Writfold.Core.Guard.effect_spec",
   "Writfold.Core.Conform.guard_effect_implements",
+  "Writfold.Core.Conform.after_never_refuses",
 ]
 total = "Writfold.Core.Guard.effect_spec"
 subsumes = ["TAU-N001", "TAU-P003"]
@@ -7805,6 +7806,28 @@ mutants = [
 
 [[claim]]
 crate = "writfold-core"
+file = "crates/writfold-core/src/guard/after.rs"
+function = "owed"
+lean = "writfold_core.guard.after.owed"
+theorems = [
+  "Writfold.Core.After.owed_loop_spec",
+  "Writfold.Core.After.owed_spec",
+  "Writfold.Core.Conform.owed_implements",
+  "Writfold.Core.Conform.unjudged_write_is_reported",
+  "Writfold.Core.Conform.outside_paths_never_reported",
+  "Writfold.Core.Conform.judged_write_not_reported",
+  "Writfold.Core.Conform.other_path_covers_nothing",
+  "Writfold.Core.Conform.report_whole_iff",
+]
+total = "Writfold.Core.After.owed_spec"
+subsumes = ["TAU-N001", "TAU-P003"]
+mutants = [
+  "unjudged-write-dropped",
+  "judged-elsewhere-covers",
+]
+
+[[claim]]
+crate = "writfold-core"
 file = "crates/writfold-core/src/flow.rs"
 function = "rule_decision"
 lean = "writfold_core.flow.rule_decision"
@@ -7816,6 +7839,22 @@ total = "Writfold.Core.Flow.rule_decision_spec"
 subsumes = ["TAU-N001", "TAU-P003"]
 mutants = [
   "flow-row-compiles-to-pass",
+]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/guard/after.rs"
+function = "found"
+lean = "writfold_core.guard.after.found"
+theorems = [
+  "Writfold.Core.After.found_spec",
+  "Writfold.Core.Conform.found_implements",
+  "Writfold.Core.Conform.clean_needs_both_states",
+]
+total = "Writfold.Core.After.found_spec"
+subsumes = ["TAU-N001", "TAU-P003"]
+mutants = [
+  "missing-state-is-clean",
 ]
 
 [[claim]]

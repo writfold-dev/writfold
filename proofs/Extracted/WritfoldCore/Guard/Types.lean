@@ -21,7 +21,7 @@ set_option maxRecDepth 2048
 namespace writfold_core
 
 /-- [writfold_core::guard::Fact]
-    Source: 'crates/writfold-core/src/guard.rs', lines 28:0-33:1
+    Source: 'crates/writfold-core/src/guard.rs', lines 29:0-34:1
     Visibility: public -/
 @[discriminant isize]
 inductive guard.Fact where
@@ -30,7 +30,7 @@ inductive guard.Fact where
 | Unknown : guard.Fact
 
 /-- [writfold_core::guard::Decision]
-    Source: 'crates/writfold-core/src/guard.rs', lines 61:0-65:1
+    Source: 'crates/writfold-core/src/guard.rs', lines 62:0-66:1
     Visibility: public -/
 @[discriminant isize]
 inductive guard.Decision where
@@ -39,7 +39,7 @@ inductive guard.Decision where
 | Ask : guard.Decision
 
 /-- [writfold_core::guard::Repeat]
-    Source: 'crates/writfold-core/src/guard.rs', lines 230:0-236:1
+    Source: 'crates/writfold-core/src/guard.rs', lines 231:0-237:1
     Visibility: public -/
 @[discriminant isize]
 inductive guard.Repeat where

@@ -102,6 +102,7 @@ start_from = [
     "writfold_core::guard::gates_fact",
     "writfold_core::guard::nudge",
     "writfold_core::guard::nudge_with",
+    "writfold_core::guard::after",
     "writfold_core::guard::call",
     "writfold_core::guard::require",
     "writfold_core::scope::start",

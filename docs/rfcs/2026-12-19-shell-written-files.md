@@ -2,7 +2,7 @@
 rfc: "2026-12-19-shell-written-files"
 title: "A file a shell call wrote where a write rule applies"
 status: accepted
-implementation: not-started
+implementation: in-progress
 authors: [Fable]
 created: 2026-12-19
 updated: 2026-12-19
@@ -418,3 +418,8 @@ shorter per-side deadline given there.
   rule would have passed is told from one it would have refused. Accepted
   under the owner's standing policy (blanket approval of the closure
   programme, 19 December 2026). Nothing is implemented.
+- 2026-12-20: The kernel (`guard::after::{owed, found}`), its eight link
+  theorems (`owed_implements` and the five laws it carries,
+  `found_implements`, `clean_needs_both_states`, `after_never_refuses`) and
+  the three mutants are in; the cost is measured above and fits. The two
+  sites and the reports are not yet wired.

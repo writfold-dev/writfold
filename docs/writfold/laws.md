@@ -16,7 +16,7 @@ regenerates this page in the same commit.
 
 ## Coverage
 
-`LAW_COVERAGE judged=335 declared_out=266 remainder=0 of 601`
+`LAW_COVERAGE judged=337 declared_out=266 remainder=0 of 603`
 
 *judged*: translated functions linked to a law; *declared_out*: functions the
 calculus is not about, with a reason; *remainder*: functions in neither, which
@@ -2390,6 +2390,108 @@ holes_none_iff_whole (present : List Mark) : holes present = [] ↔ whole (owedO
 
 - Implemented by: `census.holes`
 - Derived: holes_mem_iff: census-law-present-is-hole breaks holes_mem_iff, which holes_none_iff_whole rests on
+
+## A file a shell call wrote where a write rule applies: reported after the call when no judged write covers it, never refused, and clean only from two states that were taken
+
+From `proofs/Calculus/After.lean`.
+
+### `Calculus.After.mem_reported`
+
+A file is in the report exactly when a write rule takes it and no judged write covers it.
+
+```lean
+mem_reported (taken judged : List Bool) (i : Nat) : i ∈ reported taken judged ↔ i < taken.length ∧ taken.getD i false = true ∧ judged.getD i false = false
+```
+
+- Implemented by: `guard.after.owed`
+- Caught by: `after-law-unjudged-dropped`
+
+### `Calculus.After.unjudged_write_is_reported`
+
+A changed file that a write rule takes and nobody judged is in the report (the member `unnamed_is_owed` leaves over).
+
+```lean
+unjudged_write_is_reported (taken judged : List Bool) (i : Nat) (hi : i < taken.length) (ht : taken.getD i false = true) (hj : judged.getD i false = false) : i ∈ reported taken judged ∧ Member.remainder ∈ owedOf (takenFiles taken) (judgedFiles taken judged)
+```
+
+- Implemented by: `guard.after.owed`
+- Caught by: `after-law-outside-reported`, `after-law-judged-elsewhere-covers`
+
+### `Calculus.After.outside_paths_never_reported`
+
+A file no write rule's `paths` take is never in the report, whatever was judged.
+
+```lean
+outside_paths_never_reported (taken judged : List Bool) (i : Nat) (h : taken.getD i false = false) : i ∉ reported taken judged
+```
+
+- Implemented by: `guard.after.owed`
+- Derived: mem_reported: after-law-unjudged-dropped breaks mem_reported, which this rests on
+
+### `Calculus.After.judged_write_not_reported`
+
+A judged write of the path takes it out of the report.
+
+```lean
+judged_write_not_reported (taken judged : List Bool) (i : Nat) (h : judged.getD i false = true) : i ∉ reported taken judged
+```
+
+- Implemented by: `guard.after.owed`
+- Derived: mem_reported: after-law-unjudged-dropped breaks mem_reported, which this rests on
+
+### `Calculus.After.other_path_covers_nothing`
+
+A judged write of another path covers nothing: whether file `i` is in the report depends on file `i`'s own judgement, and on no other's.
+
+```lean
+other_path_covers_nothing (taken judged judged' : List Bool) (i : Nat) (h : judged'.getD i false = judged.getD i false) : i ∈ reported taken judged' ↔ i ∈ reported taken judged
+```
+
+- Implemented by: `guard.after.owed`
+- Derived: mem_reported: after-law-unjudged-dropped breaks mem_reported, which this rests on
+
+### `Calculus.After.report_whole_iff`
+
+The report is empty exactly when every file a rule takes was judged, and exactly when the account of the taken files is whole.
+
+```lean
+report_whole_iff (taken judged : List Bool) : (reported taken judged = [] ↔ ∀ i, i < taken.length → taken.getD i false = true → judged.getD i false = true) ∧ (reported taken judged = [] ↔ whole (owedOf (takenFiles taken) (judgedFiles taken judged)) = true)
+```
+
+- Implemented by: `guard.after.owed`
+- Caught by: `after-law-outside-reported`, `after-law-judged-elsewhere-covers`
+
+### `Calculus.After.clean_needs_both_states`
+
+A call is said to have written nothing a rule names only from two states that were both taken (`absence_needs_whole`).
+
+```lean
+clean_needs_both_states (before after : Bool) (owed : Nat) (h : found before after owed = .no) : before = true ∧ after = true
+```
+
+- Implemented by: `guard.after.found`
+- Caught by: `after-law-missing-state-clean`, `after-law-owed-unfound`
+
+### `Calculus.After.owed_is_found`
+
+An unjudged file makes the answer yes, whatever states were taken.
+
+```lean
+owed_is_found (before after : Bool) (owed : Nat) (h : owed ≠ 0) : found before after owed = .yes
+```
+
+- Implemented by: `guard.after.found`
+- Caught by: `after-law-owed-unfound`
+
+### `Calculus.After.after_never_refuses`
+
+Whatever the rule would have decided, the call's decision is unchanged: the report has the effect of an audit rule (`effect_audit_passes`).
+
+```lean
+after_never_refuses (d : Decision) : AuditEnd.effect .audit d = .pass
+```
+
+- Caught by: `after-law-audit-refuses`
 
 ## Stop by actor: a stop rule judges the main agent's stop unless it names actors, and each actor spends its own blocks
 
@@ -8582,6 +8684,8 @@ historical_events_unchanged {slots : List (α × Bool)} {order : List Nat} (vali
 | `ground.of_receipt` | `Calculus.stand` | `Writfold.Core.Conform.ground_of_receipt_implements` |
 | `ground.of_statement` | `Calculus.stand` | `Writfold.Core.Conform.ground_of_statement_implements` |
 | `ground.of_token` | `Calculus.stand` | `Writfold.Core.Conform.ground_of_token_implements` |
+| `guard.after.found` | `Calculus.After.found` | `Writfold.Core.Conform.found_implements` |
+| `guard.after.owed` | `Calculus.After.reported` | `Writfold.Core.Conform.owed_implements` |
 | `guard.all_met` | `Calculus.Tri.all` | `Writfold.Core.Conform.guard_all_met_implements` |
 | `guard.applies` | `Calculus.Site.applies` | `Writfold.Core.Conform.applies_implements` |
 | `guard.call.carried` | `Calculus.Call.carried` | `Writfold.Core.Conform.carried_implements` |
