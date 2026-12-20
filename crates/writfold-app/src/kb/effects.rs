@@ -47,6 +47,7 @@ init | always | no | no | - a write by design: it makes a KB
 init --dry-run | never | no | no | init --dry-run
 policy | never | index | no | policy
 policy --paths | never | index | no | policy --paths unit
+policy --use | never | index | no | policy --use
 vocab | never | index | no | vocab
 vocab check | never | index | no | vocab check
 vocab check --since | never | index | no | vocab check --since HEAD

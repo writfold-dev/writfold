@@ -33,6 +33,8 @@ mod tracker;
 pub mod uses;
 mod vocab_refs;
 pub mod why;
+pub mod wired;
+mod wired_records;
 
 use crate::emit::{Answer, More, Row};
 use crate::error::Result;

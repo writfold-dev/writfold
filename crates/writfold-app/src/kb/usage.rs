@@ -62,6 +62,9 @@ verbs:
                                    left-open rows say what passes because a default is left open,
                                    soaking rows what judges without deciding (left_open=, soaking=)
   policy --paths GATE              the paths GATE's scope covers now, one per row (the declared scope)
+  policy --use                     what names each declared skill, gate, agent profile, delivery mode,
+                                   tool and guard rule, and which records on this clone name it
+                                   (no record on this clone, never unused); always exit 0
   vocab                            the kinds, relations and lifecycles .writfold/vocabulary/ declares,
                                    with instance counts and identity= (no vocabulary: unknown, exit 2)
   vocab check [--since REV]        every asset and relationship that does not fit, and

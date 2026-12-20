@@ -60,7 +60,7 @@ pub fn allowed(verb: &str) -> &'static [&'static str] {
             "repo", "input", "out", "retry-of", "by", "run", "for", "from", "rel", "to",
         ],
         "init" => &["example", "dry-run"],
-        "policy" => &["paths"],
+        "policy" => &["paths", "use"],
         "impact" => &["manifest", "rel"],
         "context" | "path" => &["rel"],
         _ => &[],
@@ -132,12 +132,14 @@ pub fn verb(name: &str, common: &Common, positional: &[String]) -> Option<Result
         }
         ("init", _) => Err("init takes at most one directory".into()),
         ("policy", []) => {
-            return Some(Ok(match get(common, "paths") {
-                Some(gate) => Verb::PolicyPaths { gate },
-                None => Verb::Policy,
-            }));
+            return Some(match (get(common, "paths"), switch(common, "use")) {
+                (Some(_), true) => Err("policy takes --paths GATE or --use, not both".into()),
+                (Some(gate), false) => Ok(Verb::PolicyPaths { gate }),
+                (None, true) => Ok(Verb::PolicyUse),
+                (None, false) => Ok(Verb::Policy),
+            });
         }
-        ("policy", _) => Err("policy takes no arguments (but --paths GATE)".into()),
+        ("policy", _) => Err("policy takes no arguments (but --paths GATE or --use)".into()),
         _ => return None,
     };
     Some(verb.map(Verb::Proposal))

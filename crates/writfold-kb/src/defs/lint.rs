@@ -219,7 +219,7 @@ pub fn files(top: &Path, origin: Origin, prefix: &str) -> Vec<File> {
 }
 
 /// `.writfold/queries.jsonl` of the KB root, when it exists.
-fn queries(kb: &Path) -> Option<File> {
+pub(super) fn queries(kb: &Path) -> Option<File> {
     let shown = crate::verbs::eval::DEFAULT;
     let path = kb.join(shown);
     if !path.is_file() {

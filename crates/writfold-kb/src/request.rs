@@ -170,6 +170,9 @@ pub enum Verb {
     Init(init::Init),
     /// `policy`: the policy as it is now and the current run's pin.
     Policy,
+    /// `policy --use`: what names each declared thing, and which records
+    /// on this clone name it (#727).
+    PolicyUse,
     /// `policy --paths GATE`: the paths in a gate's scope, now.
     PolicyPaths {
         gate: String,

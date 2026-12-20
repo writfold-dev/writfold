@@ -1,0 +1,12 @@
+skill diagrams named-by=none record=none on this clone @.writfold/skills/diagrams.toml:1 !unreferenced
+skill notes named-by=person record=none on this clone @.writfold/skills/notes.toml:1
+skill rust named-by=rule r record=1 in 1 session, last 2026-12-05 (ledger) @.writfold/skills/rust.toml:1
+gate links named-by=none record=none on this clone @.writfold/gates/links.toml:1 !unreferenced
+gate unit named-by=rule r record=1 in 1 run, last 2026-12-05 (runs) @.writfold/gates/unit.toml:1
+mode pr-comment named-by=built-in record=none on this clone @built-in:1
+mode slack-summary named-by=built-in record=none on this clone @built-in:1
+rule r named-by=- record=none on this clone @.writfold/guards/r.toml:1
+# note: records: 1 session ledger 2026-12-05..2026-12-05 (this clone only); guard log 0 entries no stamps (this clone only); 2 runs 2026-12-05..2026-12-05 (tracked, as last fetched)
+# note: "no record on this clone" is not "unused": ledgers and the guard log are local and never committed. Another clone or host adds its own by running this there.
+# coverage=complete records=29/29 shown=8 omitted=0 definitions=8 unreferenced=2 no_record=6 record_unknown=0 sources=whole kb=d5db758bda80+dirty:1 index=rebuilt cursor=none q=774feb5936cd
+# exit=0
