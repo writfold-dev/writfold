@@ -214,8 +214,8 @@ crate = "writfold-core"
 file = "crates/writfold-core/src/native/attempt.rs"
 function = "close"
 lean = "writfold_core.native.attempt.close"
-theorems = ["Writfold.Core.Conform.attempt_close_implements"]
-total = "Writfold.Core.Conform.attempt_close_implements"
+theorems = ["Writfold.Core.Conform.attempt_close_implements", "Writfold.Core.Conform.attempt_close_total"]
+total = "Writfold.Core.Conform.attempt_close_total"
 mutants = ["attempt-close-reconcile-any", "attempt-close-abandon-files"]
 
 [[claim]]
@@ -223,8 +223,8 @@ crate = "writfold-core"
 file = "crates/writfold-core/src/native/attempt.rs"
 function = "may_continue"
 lean = "writfold_core.native.attempt.may_continue"
-theorems = ["Writfold.Core.Conform.attempt_may_continue_implements"]
-total = "Writfold.Core.Conform.attempt_may_continue_implements"
+theorems = ["Writfold.Core.Conform.attempt_may_continue_implements", "Writfold.Core.Conform.attempt_may_continue_total"]
+total = "Writfold.Core.Conform.attempt_may_continue_total"
 mutants = ["attempt-continue-open-ok", "attempt-continue-missing-ok"]
 
 [[claim]]
@@ -259,8 +259,8 @@ crate = "writfold-core"
 file = "crates/writfold-core/src/native/fleet.rs"
 function = "taking"
 lean = "writfold_core.native.fleet.taking"
-theorems = ["Writfold.Core.Conform.fleet_taking_implements"]
-total = "Writfold.Core.Conform.fleet_taking_implements"
+theorems = ["Writfold.Core.Conform.fleet_taking_implements", "Writfold.Core.Conform.fleet_taking_total"]
+total = "Writfold.Core.Conform.fleet_taking_total"
 mutants = ["fleet-taking-any-caller", "fleet-taking-running"]
 
 [[claim]]
@@ -277,8 +277,8 @@ crate = "writfold-core"
 file = "crates/writfold-core/src/crawl.rs"
 function = "unexpired"
 lean = "writfold_core.crawl.unexpired"
-theorems = ["Writfold.Core.Conform.crawl_unexpired_implements"]
-total = "Writfold.Core.Conform.crawl_unexpired_implements"
+theorems = ["Writfold.Core.Conform.crawl_unexpired_implements", "Writfold.Core.Conform.crawl_unexpired_total"]
+total = "Writfold.Core.Conform.crawl_unexpired_total"
 mutants = ["crawl-expiry-reversed"]
 
 [[claim]]
@@ -716,8 +716,8 @@ crate = "writfold-core"
 file = "crates/writfold-core/src/native/approval.rs"
 function = "covers"
 lean = "writfold_core.native.approval.covers"
-theorems = ["Writfold.Core.Conform.approval_covers_implements"]
-total = "Writfold.Core.Conform.approval_covers_implements"
+theorems = ["Writfold.Core.Conform.approval_covers_implements", "Writfold.Core.Conform.approval_covers_total"]
+total = "Writfold.Core.Conform.approval_covers_total"
 mutants = ["approval-covers-ignores-reach", "approval-covers-no-argv"]
 
 [[claim]]
@@ -7780,8 +7780,6 @@ theorems = [
   "Writfold.Core.Census.holes_spec",
   "Writfold.Core.Conform.census_holes_implements",
 ]
-total = "Writfold.Core.Census.holes_spec"
-subsumes = ["TAU-N001", "TAU-P003"]
 mutants = [
   "hole-is-dropped",
   "hole-for-present-mark",
@@ -7815,8 +7813,6 @@ theorems = [
   "Writfold.Core.Census.implied_spec",
   "Writfold.Core.Conform.census_implied_implements",
 ]
-total = "Writfold.Core.Census.implied_spec"
-subsumes = ["TAU-N001", "TAU-P003"]
 mutants = [
   "post-implies-nothing",
   "implied-repeats",
@@ -7834,8 +7830,6 @@ theorems = [
   "Writfold.Core.Flow.row_rule_spec",
   "Writfold.Core.Conform.row_rule_implements",
 ]
-total = "Writfold.Core.Flow.row_rule_spec"
-subsumes = ["TAU-N001", "TAU-P003"]
 mutants = [
   "flow-row-drops-require",
   "flow-row-scopes-actor",
@@ -7936,8 +7930,6 @@ theorems = [
   "Writfold.Core.StopActor.with_count_spec",
   "Writfold.Core.Conform.with_count_implements",
 ]
-total = "Writfold.Core.StopActor.with_count_spec"
-subsumes = ["TAU-N001", "TAU-P003"]
 mutants = [
   "with-count-keeps-old",
 ]
@@ -7951,8 +7943,6 @@ theorems = [
   "Writfold.Core.StopActor.spend_for_spec",
   "Writfold.Core.Conform.spend_for_implements",
 ]
-total = "Writfold.Core.StopActor.spend_for_spec"
-subsumes = ["TAU-N001", "TAU-P003"]
 mutants = [
   "child-spends-main-limit",
 ]
