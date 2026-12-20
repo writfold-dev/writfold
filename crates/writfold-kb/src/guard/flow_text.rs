@@ -1,0 +1,168 @@
+//! The text generated from flows (#721, RFC 2026-12-19-flows): per row, the
+//! effect it guards, what it owes and the row's `say`. A pure function of
+//! the rows and the definitions they name (a skill's instruction file), so
+//! the same files give the same bytes. `kb flow show [ID]` prints it, the
+//! session-start packet and a child's start carry it, and
+//! `kb flow show --check FILE` compares the block between its markers.
+use super::flow::{self, Flow, Row};
+use super::rules::Require;
+use crate::workspace::Workspace;
+use std::path::Path;
+
+/// The markers of the block a project may repeat in its instructions file.
+pub const BEGIN: &str = "<!-- writfold flow -->";
+pub const END: &str = "<!-- /writfold flow -->";
+
+/// The column lines are wrapped at.
+const WIDTH: usize = 76;
+
+/// Every flow of the KB root and of the repository above `cwd`, in file
+/// order, and the problems of those that did not read.
+pub fn flows(ws: &Workspace, cwd: &Path) -> Vec<Flow> {
+    let mut out = Vec::new();
+    for (dir, shown) in super::rules::dirs(&ws.root, cwd) {
+        let (flows, dir_shown) = flow::beside(&dir, &shown);
+        out.extend(flow::load(&flows, &dir_shown).0);
+    }
+    out
+}
+
+fn owes(ws: &Workspace, cwd: &Path, q: &Require) -> String {
+    match q {
+        Require::RunCurrent => "a current run".into(),
+        Require::GatesMet => "the run's gates met".into(),
+        Require::StepMet => "the current step met".into(),
+        Require::StepSettled => "the current step settled".into(),
+        Require::PlanFresh => "a fresh plan".into(),
+        Require::CheckpointFresh => "a checkpoint that covers the work".into(),
+        Require::Published => "the KB published".into(),
+        Require::DeliveryReady(None) => "delivery ready".into(),
+        Require::DeliveryReady(Some(mode)) => format!("delivery ready ({mode})"),
+        Require::Prepared(profile) => format!("an invocation prepared from {profile}"),
+        Require::Gate(id) => format!("the gate {id} met"),
+        Require::Never => "nothing: it is always refused".into(),
+        Require::Saw(kind, pattern, whole) => {
+            let skill = (format!("{kind:?}") == "Skill").then_some(pattern.as_str());
+            match skill {
+                Some(id) => match super::skill_decl::declared(&ws.root, cwd, id) {
+                    super::skill_decl::Decl::Declared {
+                        file: Some((_, rel)),
+                        ..
+                    } => {
+                        format!("the skill {id} (read {rel} whole)")
+                    }
+                    _ => format!("the skill {id}"),
+                },
+                None => match whole {
+                    true => format!("a whole read of {pattern}"),
+                    false => format!(
+                        "a {} call matching `{pattern}`",
+                        format!("{kind:?}").to_lowercase()
+                    ),
+                },
+            }
+        }
+    }
+}
+
+fn effect(rule: &super::rules::Rule) -> String {
+    let mut parts: Vec<String> = Vec::new();
+    if !rule.commands.is_empty() {
+        let cmds: Vec<String> = rule.commands.iter().map(|c| c.join(" ")).collect();
+        parts.push(cmds.join(", "));
+    }
+    let kinds: Vec<String> = rule
+        .kinds
+        .iter()
+        .map(|k| format!("{k:?}").to_lowercase())
+        .collect();
+    if !kinds.is_empty() {
+        let what = match rule.paths.is_empty() {
+            true => format!("a {}", kinds.join(" or ")),
+            false => format!("a {} to {}", kinds.join(" or "), rule.paths.join(", ")),
+        };
+        parts.push(what);
+    }
+    if !rule.tools.is_empty() {
+        parts.push(rule.tools.join(", "));
+    }
+    if !rule.spawns.is_empty() {
+        parts.push(format!("a spawn of {}", rule.spawns.join(", ")));
+    }
+    match parts.is_empty() {
+        true => "any call".into(),
+        false => parts.join("; "),
+    }
+}
+
+fn line(ws: &Workspace, cwd: &Path, row: &Row) -> String {
+    let rule = &row.rule;
+    let needs: Vec<String> = rule.require.iter().map(|q| owes(ws, cwd, q)).collect();
+    let mut head = if row.before {
+        format!("- before {}: {}", effect(rule), needs.join("; "))
+    } else {
+        format!("- at the end of a turn: {}", needs.join("; "))
+    };
+    if rule.action == writfold_core::guard::Action::Ask {
+        head.push_str(" (asked otherwise)");
+    }
+    head.push('.');
+    if !row.say.is_empty() {
+        head.push(' ');
+        head.push_str(&row.say);
+    }
+    wrap(&head)
+}
+
+/// Wrap at [`WIDTH`], continuation lines indented two spaces.
+fn wrap(text: &str) -> String {
+    let mut out = String::new();
+    let mut width = 0;
+    for word in text.split_whitespace() {
+        let len = word.chars().count();
+        if width > 0 && width + 1 + len > WIDTH {
+            out.push_str("\n  ");
+            width = 2;
+        } else if width > 0 {
+            out.push(' ');
+            width += 1;
+        }
+        out.push_str(word);
+        width += len;
+    }
+    out
+}
+
+/// The text of the flows (all, or the one named), in the RFC's form;
+/// empty when there is none.
+pub fn show(ws: &Workspace, cwd: &Path, only: Option<&str>) -> String {
+    let mut out = String::new();
+    for f in flows(ws, cwd) {
+        if only.is_some_and(|id| id != f.id) {
+            continue;
+        }
+        match f.title.is_empty() {
+            true => out.push_str(&format!("flow {}\n", f.id)),
+            false => out.push_str(&format!("flow {}: {}\n", f.id, f.title)),
+        }
+        for row in &f.rows {
+            out.push_str(&line(ws, cwd, row));
+            out.push('\n');
+        }
+    }
+    out
+}
+
+/// The block between the markers of `file`'s text, trimmed of the newline
+/// around it; `None` when there is no complete block.
+pub fn block(text: &str) -> Option<&str> {
+    let start = text.find(BEGIN)? + BEGIN.len();
+    let end = start + text[start..].find(END)?;
+    Some(text[start..end].trim_matches('\n'))
+}
+
+/// Whether the block in `text` is the generated bytes: `None` when there is
+/// no block, else whether it equals `generated`.
+pub fn same(text: &str, generated: &str) -> Option<bool> {
+    block(text).map(|b| b == generated.trim_end_matches('\n'))
+}

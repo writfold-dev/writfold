@@ -358,6 +358,7 @@ pub fn check(all: &[File]) -> Report {
                     unmeetable_here(f, all),
                     skill_undeclared(f, all),
                     child_stop_run(f),
+                    super::lint_flow::restated(f),
                 ]
                 .into_iter()
                 .flatten()

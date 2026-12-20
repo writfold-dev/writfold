@@ -11,6 +11,7 @@ pub mod effects;
 mod export;
 mod find_where;
 mod flags;
+mod flow;
 mod gate;
 mod guard;
 mod handoff;
@@ -73,6 +74,11 @@ pub fn main_styled(args: &[String], cwd: std::path::PathBuf, styles: &Styles) ->
             return export::main(&["--help".to_owned()], cwd);
         }
         _ => {}
+    }
+    if let [first, rest @ ..] = args
+        && first == "flow"
+    {
+        return flow::main(rest, cwd);
     }
     if let [first, second, rest @ ..] = args
         && first == "guard"
