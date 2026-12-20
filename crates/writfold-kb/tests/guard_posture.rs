@@ -255,3 +255,42 @@ fn kb_policy_lists_the_site_file_and_counts_it_in_the_identity() -> TestResult {
     assert!(text.contains("posture=deny required=commit"), "{text}");
     Ok(())
 }
+
+/// #715: a member nobody read, where some rule names commands, is
+/// undecided under a closed posture and named; under `open` nothing
+/// changes; a rule's own refusal is kept whatever was left; and with no
+/// rule that names commands nothing is left undecided.
+#[test]
+fn a_member_nobody_read_is_undecided_where_rules_name_commands() -> TestResult {
+    let w = world(&[])?;
+    put(&w.kb.join(".writfold/guards/commit.toml"), COMMIT)?;
+    let line = event(&w, "bash -c \"$CMD\"");
+    let open = hook(&w, &line, Posture::Open);
+    assert_eq!(decided(&open)?.0, "allow", "{open:?}");
+    for posture in [Posture::Ask, Posture::Deny] {
+        let (decision, reason) = decided(&hook(&w, &line, posture))?;
+        assert_eq!(decision, word(posture), "{reason}");
+        assert!(
+            reason.contains(
+                "not decided: bash -c $CMD runs its arguments, and rules here name commands"
+            ),
+            "{reason}"
+        );
+        assert!(
+            reason.contains("next: write the command out, or ask the operator"),
+            "{reason}"
+        );
+    }
+    // Read through, nothing is left: the call is judged as written.
+    let read = event(&w, "bash -c 'git status'");
+    assert_eq!(decided(&hook(&w, &read, Posture::Deny))?.0, "allow");
+    // A refusal is kept whatever else was left.
+    let refused = event(&w, "bash -c \"$CMD\" && git commit -m x");
+    let (decision, reason) = decided(&hook(&w, &refused, Posture::Ask))?;
+    assert_eq!(decision, "deny", "{reason}");
+    assert!(reason.contains("rule commit"), "{reason}");
+    // No rule here names commands: nothing to be undecided about.
+    std::fs::remove_file(w.kb.join(".writfold/guards/commit.toml"))?;
+    assert_eq!(decided(&hook(&w, &line, Posture::Deny))?.0, "allow");
+    Ok(())
+}
