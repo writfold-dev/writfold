@@ -157,6 +157,32 @@ pub fn evaluate_read(
         .unwrap_or_default()
 }
 
+/// [`scope::takes_actor`] for a start's text.
+pub fn takes_actor(agents: &[String], actor_type: Option<&str>) -> bool {
+    scope::takes_actor(agents, actor_type)
+}
+
+/// [`scope::takes_stop`] for the stop rules.
+pub(super) fn scope_takes_stop(agents: &[String], actor_type: Option<&str>, main: bool) -> bool {
+    scope::takes_stop(agents, actor_type, main)
+}
+
+/// [`evaluate_read`] for the stop of a named actor (#720).
+pub fn evaluate_read_for(
+    ws: &Workspace,
+    cwd: &Path,
+    now: i64,
+    rules: &[&Rule],
+    who: &Who,
+) -> (Evaluated, super::refusal::Read) {
+    let groups = [(Place::At(cwd.to_path_buf()), rules.to_vec())];
+    evaluate_at(ws, now, &groups, who)
+        .into_iter()
+        .next()
+        .map(|(evaluated, context)| (evaluated, context.read))
+        .unwrap_or_default()
+}
+
 /// Evaluate each group of rules at its place, opening the KB once.
 pub fn evaluate_at(
     ws: &Workspace,

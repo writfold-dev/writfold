@@ -101,6 +101,28 @@
           }
         ]
       }
+    ],
+    "SubagentStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "command -v writfold >/dev/null 2>&1 || exit 0; exec writfold kb hook subagent-start",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "SubagentStop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "command -v writfold >/dev/null 2>&1 || exit 0; exec writfold kb hook subagent-stop",
+            "timeout": 10
+          }
+        ]
+      }
     ]
   }
 }

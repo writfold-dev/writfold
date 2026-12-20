@@ -14,23 +14,48 @@ use crate::draft;
 use crate::workspace::Workspace;
 use serde_json::{Map, Value};
 use std::path::Path;
-use writfold_core::guard::{Fact, Mode, all_met, stop_join, stop_spend};
+use writfold_core::guard::{Fact, Mode, all_met, stop_join};
 use writfold_core::site::block_again;
+use writfold_core::stopactor::{Count, count_of, spend_for, with_count};
 
 /// The draft key counting this turn's blocks.
 pub const BLOCKED: &str = "stop_blocked";
 /// The draft key naming the blocking rules a turn ended with unmet.
 pub const SPENT: &str = "stop_block_spent";
 
-fn count(d: &Map<String, Value>, active: bool) -> usize {
-    match active {
-        false => 0,
-        true => d
-            .get(BLOCKED)
-            .and_then(Value::as_u64)
-            .and_then(|n| usize::try_from(n).ok())
-            .unwrap_or(0),
+/// The draft key counting each child's blocks this turn: `{agent id: n}`.
+pub const BLOCKED_BY: &str = "stop_blocked_by";
+
+/// Main is actor 0; a child is its place in the sorted ids, plus one.
+fn actor_no(ids: &[&String], id: Option<&String>) -> u64 {
+    id.and_then(|id| ids.iter().position(|i| *i == id))
+        .map_or(0, |at| at as u64 + 1)
+}
+
+/// The blocks each actor has spent, as [`Count`] entries: main's in
+/// [`BLOCKED`], a child's under its id in [`BLOCKED_BY`] (one actor's blocks
+/// are nothing of another's).
+fn counts(d: &Map<String, Value>, ids: &[&String], active: bool) -> Vec<Count> {
+    if !active {
+        return Vec::new();
     }
+    let num = |v: Option<&Value>| {
+        v.and_then(Value::as_u64)
+            .and_then(|n| usize::try_from(n).ok())
+            .unwrap_or(0)
+    };
+    let mut out = vec![Count {
+        actor: 0,
+        blocked: num(d.get(BLOCKED)),
+    }];
+    let by = d.get(BLOCKED_BY).and_then(Value::as_object);
+    for (at, id) in ids.iter().enumerate() {
+        out.push(Count {
+            actor: at as u64 + 1,
+            blocked: num(by.and_then(|m| m.get(id.as_str()))),
+        });
+    }
+    out
 }
 
 /// What the blocking stop rules say: the reason to block the end of this
@@ -69,9 +94,17 @@ pub fn blocks(
     now: i64,
     found: &[Rule],
 ) -> Result<Blocked, String> {
+    let who = require::Who::of(input);
+    let child = input
+        .get("agent_id")
+        .and_then(Value::as_str)
+        .map(str::to_owned);
     let rules: Vec<&Rule> = found
         .iter()
         .filter(|r| r.event == Event::Stop && r.block.is_some())
+        .filter(|r| {
+            super::require::scope_takes_stop(&r.agents, who.actor_type.as_deref(), child.is_none())
+        })
         .collect();
     if rules.is_empty() {
         return Ok(Blocked::default());
@@ -84,8 +117,22 @@ pub fn blocks(
         .ok()
         .flatten()
         .unwrap_or_default();
-    let blocked = count(&d, active);
-    let (evaluated, read) = require::evaluate_read(ws, cwd, now, &rules);
+    let mut ids: Vec<String> = d
+        .get(BLOCKED_BY)
+        .and_then(Value::as_object)
+        .map(|m| m.keys().cloned().collect())
+        .unwrap_or_default();
+    if let Some(id) = &child
+        && !ids.contains(id)
+    {
+        ids.push(id.clone());
+    }
+    ids.sort();
+    let refs: Vec<&String> = ids.iter().collect();
+    let actor = actor_no(&refs, child.as_ref());
+    let tally = counts(&d, &refs, active);
+    let blocked = count_of(&tally, actor);
+    let (evaluated, read) = require::evaluate_read_for(ws, cwd, now, &rules, &who);
     let (mut reasons, mut spent, mut audited) = (Vec::new(), Vec::new(), Vec::new());
     let mut first: Vec<First<'_>> = Vec::new();
     let (mut any, mut next) = (false, blocked);
@@ -96,7 +143,7 @@ pub fn blocks(
         let limit = rule.block.unwrap_or(1);
         let here = block_again(unmet, blocked, limit);
         any = stop_join(rule.mode, here, any);
-        next = next.max(stop_spend(rule.mode, here, blocked));
+        next = next.max(count_of(&spend_for(&tally, actor, rule.mode, here), actor));
         let tail = format!(
             "a guard, not enforcement; block {} of {limit} this turn",
             blocked + 1
@@ -114,7 +161,22 @@ pub fn blocks(
             }),
         }
     }
-    d.insert(BLOCKED.into(), Value::from(if any { next } else { 0 }));
+    let after = with_count(&tally, actor, if any { next } else { 0 });
+    let kept = count_of(&after, actor);
+    match &child {
+        None => {
+            d.insert(BLOCKED.into(), Value::from(kept));
+        }
+        Some(id) => {
+            let mut by = d
+                .get(BLOCKED_BY)
+                .and_then(Value::as_object)
+                .cloned()
+                .unwrap_or_default();
+            by.insert(id.clone(), Value::from(kept));
+            d.insert(BLOCKED_BY.into(), Value::Object(by));
+        }
+    }
     if !spent.is_empty() {
         let line = format!("{} {}", crate::time::stamp(now), spent.join(", "));
         d.insert(SPENT.into(), Value::from(line));

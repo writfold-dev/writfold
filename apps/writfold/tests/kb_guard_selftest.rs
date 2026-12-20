@@ -49,6 +49,8 @@ fn world(dir: &Dir, skip: Option<&str>) -> Result<(PathBuf, PathBuf)> {
         ("PreToolUse", "pre-tool-use"),
         ("PostToolUse", "post-tool-use"),
         ("PostToolUseFailure", "post-tool-use-failure"),
+        ("SubagentStart", "subagent-start"),
+        ("SubagentStop", "subagent-stop"),
         ("SessionEnd", "session-end"),
     ] {
         if skip == Some(name) {
