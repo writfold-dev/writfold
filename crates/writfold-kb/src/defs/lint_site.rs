@@ -24,7 +24,7 @@ fn report(kb: &Path, text: &str) -> Report {
         .unwrap_or_default();
     let (found, _) = rules::read(rules::root_dir(kb).as_slice());
     for id in required {
-        match found.iter().find(|r| r.id == id.str()) {
+        match found.iter().find(|r| rules::provides(&r.id, id.str())) {
             None => {
                 let why = format!(
                     "required rule {} is not defined in {}",

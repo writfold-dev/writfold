@@ -109,7 +109,7 @@ impl Loaded {
 
     /// Whether a rule with this ID loaded (of any event).
     pub fn has(&self, id: &str) -> bool {
-        self.any(|r| r.id == id)
+        self.any(|r| super::rules::provides(&r.id, id))
     }
 
     fn any(&self, f: impl Fn(&Rule) -> bool) -> bool {

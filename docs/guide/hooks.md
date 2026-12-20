@@ -647,6 +647,10 @@ It reads the registrations (`--hooks`, else `$CLAUDE_PLUGIN_ROOT/hooks/hooks.jso
 
 Use it as the last step of installing on a host, and as a CI step after changing `hooks.json` or the rules. It cannot see a host that does not read the file it was given, a harness that does not run hooks, or a call the harness does not show a hook (see the [limits](assurance.md#limits)); it proves what the registrations would do, not that a host is reading them.
 
+### Flows: rows that compile to rules
+
+`.writfold/flows/<id>.toml` (`writfold-flow/1`, [#721](https://github.com/writfold-dev/writfold/issues/721), [RFC](../rfcs/2026-12-19-flows.md)) is a way of working in one file. A `[[before]]` row is a `pre-tool-use` rule (scope keys `kinds`, `tools`, `commands`, `command_has`, `command_lacks`, `paths`, `repos`, `spawns`; `require`; `action` `deny`, the default, or `ask`; `saw_since`, `saw_by`; `mode` with `audit_until`); a `[[stop]]` row is a blocking `stop` rule (`require`, `limit`, `repeat`, `agents`, `mode`, `audit_until`). Each row may carry `say`, one sentence shown first in its refusal. Row `guideline` of flow `change` is the rule `change.guideline`, shown at the flow file in `guard status`, `guard log`, a refusal and `kb policy`, which counts flow files and moves its identity with them. A flow only adds requirements: `kb lint` refuses a row with no `require` (`flow.row-empty`), `agents` on a `[[before]]` row (`flow.row-agents`), `mode = "audit"` without `audit_until` (`flow.row-audit`), a row id used twice (`flow.row-twice`), an unknown key or table, and anything the same rule file would refuse (`flow.row-rule`). `required = ["flow:change"]` in `.writfold/guards.toml` makes a flow that does not load an undecided site, as a required rule does.
+
 ### Paths
 
 `paths` narrows a `tools` rule to the files it edits:
