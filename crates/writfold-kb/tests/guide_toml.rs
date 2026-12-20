@@ -17,8 +17,9 @@ use blocks::blocks;
 
 type TestResult<T = ()> = Result<T, Box<dyn Error>>;
 
-const PAGES: [&str; 21] = [
+const PAGES: [&str; 22] = [
     "adopting",
+    "migrating-hooks",
     "tour",
     "README",
     "kb-layout",
