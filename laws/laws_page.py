@@ -50,6 +50,7 @@ SECTIONS = {
     "Splice.lean": "One exact edit: a unique occurrence, nothing else moves, a stale read refuses",
     "Crawl.lean": "Crawl: reuse by the citation rule, create-new writes, a reused copy keeps its time, robots, redirects and the size cap, exit 0 only when whole",
     "Load.lean": "Load: a skill load counts by the bytes it declares now, by this actor, since the cut, and by nothing else",
+    "LeftMember.lean": "A member nobody read: undecided under a closed posture where rules name commands, a refusal kept, reading through only narrows",
     "Attempt.lean": "Attempt: a filing named only at exactly one new receipt, an attempt closed by the operator, continuation blocked by an open attempt or a gap",
     "AuditEnd.lean": "Audit end: an audit rule enforces after the day it names, and on a day nobody can tell; a bound only narrows",
     "Fleet.lean": "Fleet: one writer to a tree, fresh trees, a child's commit adopted once onto an unmoved base",

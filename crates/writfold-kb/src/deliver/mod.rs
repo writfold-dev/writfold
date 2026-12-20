@@ -14,7 +14,7 @@ pub mod bound;
 pub mod candidate;
 pub mod checks;
 pub mod config;
-mod config_check;
+pub(crate) mod config_check;
 pub mod draw;
 mod evaluate;
 pub mod found;

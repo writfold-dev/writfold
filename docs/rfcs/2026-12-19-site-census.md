@@ -231,3 +231,9 @@ None open.
   when the binary or the registrations changed
   ([#746](https://github.com/writfold-dev/writfold/issues/746)); a schedule
   and a daemon stay declined.
+- 2026-12-19: The requirement word is designed in
+  [`sites.whole`](2026-12-19-sites-whole.md). It amends one row of the
+  table above: where the host gives a call id, a `post` mark implies the
+  `pre` mark of the same call, not one more `pre` by count, so a refused
+  or failed call's `pre` cannot stand in for another's
+  ([#765](https://github.com/writfold-dev/writfold/issues/765)). `census::holes` is unchanged.

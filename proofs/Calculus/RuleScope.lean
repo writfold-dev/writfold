@@ -79,16 +79,55 @@ theorem has_word_no_iff {L W : Type} (names : L → W → Bool) (l : List L)
   unfold hasWord search
   cases allRead ws <;> cases listedIn names l ws <;> simp
 
+/-- What a list of words says of a command's words when a listed word may
+also be written with a value (`--draft=false` for `--draft`): `names` is
+the relation of exact names, `doubts` the relation "the listed word
+followed by `=` and a value". A word that is a listed word is a witness;
+short of that a valued word is a doubt, never a miss; short of that
+`hasWord`. -/
+def valuedWord {L W : Type} (names doubts : L → W → Bool) (listed : List L)
+    (words : List (Option W)) : Tri :=
+  if listedIn names listed words then .yes
+  else if listedIn doubts listed words then .unknown
+  else hasWord names listed words
+
+/-- A listed word written with a value is a doubt: with no exact witness
+and a valued one, the answer is unknown, whatever else was read. -/
+theorem valued_word_is_doubt {L W : Type} (names doubts : L → W → Bool) (listed : List L)
+    (words : List (Option W)) (hn : listedIn names listed words = false)
+    (hv : listedIn doubts listed words = true) :
+    valuedWord names doubts listed words = .unknown := by
+  simp [valuedWord, hn, hv]
+
+/-- A listed word that is exactly there is met, as before, valued words or
+not. -/
+theorem exact_word_unchanged {L W : Type} (names doubts : L → W → Bool) (listed : List L)
+    (words : List (Option W)) (h : listedIn names listed words = true) :
+    valuedWord names doubts listed words = .yes := by
+  simp [valuedWord, h]
+
+/-- With no valued word the answer is the answer for exact words. -/
+theorem no_valued_word_unchanged {L W : Type} (names doubts : L → W → Bool) (listed : List L)
+    (words : List (Option W)) (h : listedIn doubts listed words = false) :
+    valuedWord names doubts listed words = hasWord names listed words := by
+  unfold valuedWord
+  by_cases hn : listedIn names listed words = true
+  · have : hasWord names listed words = .yes := by
+      unfold hasWord; simp [search, hn]
+    simp [hn, this]
+  · simp only [Bool.not_eq_true] at hn
+    simp [hn, h]
+
 /-- What `command_has` says: an absent key (no word listed) takes every
 command. -/
-def wordsIncluded {L W : Type} (names : L → W → Bool) (has : List L)
+def wordsIncluded {L W : Type} (names doubts : L → W → Bool) (has : List L)
     (ws : List (Option W)) : Tri :=
-  if has.isEmpty then .yes else hasWord names has ws
+  if has.isEmpty then .yes else valuedWord names doubts has ws
 
 /-- What `command_lacks` says: an absent key excludes nothing. -/
-def wordsExcluded {L W : Type} (names : L → W → Bool) (lacks : List L)
+def wordsExcluded {L W : Type} (names doubts : L → W → Bool) (lacks : List L)
     (ws : List (Option W)) : Tri :=
-  if lacks.isEmpty then .no else hasWord names lacks ws
+  if lacks.isEmpty then .no else valuedWord names doubts lacks ws
 
 /-- A rule with word keys judges a command through `Site.applies`:
 `command_has` is what must be included, `command_lacks` what excludes. An
@@ -107,20 +146,36 @@ theorem no_word_keys_unchanged : Site.appliesWords .yes .no = true := by
   unfold Site.appliesWords
   exact unscoped_applies
 
+/-- A valued word keeps the rule under both keys: `command_has` and
+`command_lacks` each judge it unknown, which leaves a rule in. From
+`word_doubt_keeps_rule`. -/
+theorem valued_word_keeps_rule {L W : Type} (names doubts : L → W → Bool) (listed : List L)
+    (words : List (Option W)) (hn : listedIn names listed words = false)
+    (hv : listedIn doubts listed words = true) (other : Tri) (ho : other ≠ .no) (ho' : other ≠ .yes) :
+    Site.appliesWords (valuedWord names doubts listed words) other = true ∧
+      Site.appliesWords other (valuedWord names doubts listed words) = true := by
+  rw [valued_word_is_doubt names doubts listed words hn hv]
+  exact ⟨word_doubt_keeps_rule _ _ (by simp) ho', word_doubt_keeps_rule _ _ ho (by simp)⟩
+
 /-- Without word keys, whatever the command's words. -/
-theorem absent_keys_take_every_command {L W : Type} (names : L → W → Bool)
+theorem absent_keys_take_every_command {L W : Type} (names doubts : L → W → Bool)
     (ws : List (Option W)) :
-    wordsIncluded names [] ws = .yes ∧ wordsExcluded names [] ws = .no := by
+    wordsIncluded names doubts [] ws = .yes ∧ wordsExcluded names doubts [] ws = .no := by
   simp [wordsIncluded, wordsExcluded]
 
 /-- A word that did not read never makes `command_has` say the command lacks
 its words. -/
-theorem unread_never_excludes_has {L W : Type} (names : L → W → Bool) (has : List L)
-    (ws : List (Option W)) (h : none ∈ ws) : wordsIncluded names has ws ≠ .no := by
+theorem unread_never_excludes_has {L W : Type} (names doubts : L → W → Bool) (has : List L)
+    (ws : List (Option W)) (h : none ∈ ws) : wordsIncluded names doubts has ws ≠ .no := by
   unfold wordsIncluded
   split
   · simp
-  · exact unread_word_never_no names has ws h
+  · unfold valuedWord
+    split
+    · simp
+    · split
+      · simp
+      · exact unread_word_never_no names has ws h
 
 /-- A rule is left out on its word keys only on a told answer: `command_has`
 told absent, or a `command_lacks` word plainly there. From

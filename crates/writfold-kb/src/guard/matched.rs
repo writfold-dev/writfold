@@ -32,9 +32,9 @@ pub struct Loaded {
 }
 
 impl Loaded {
-    /// Read the KB root's rules and those near each of `places`. `None`
+    /// Read the KB root's rules and those near each of `places`, as they are on the day of `now`. `None`
     /// when no rule directory applies anywhere (nothing was read).
-    pub fn find(kb: &Path, places: &[PathBuf]) -> Option<Self> {
+    pub fn find(kb: &Path, places: &[PathBuf], now: i64) -> Option<Self> {
         let root = rules::root_dir(kb);
         let mut loaded = Loaded::default();
         let mut dirs: Vec<(PathBuf, String)> = Vec::new();
@@ -52,13 +52,13 @@ impl Loaded {
             return None;
         }
         let (found, problems) = rules::read(root.as_slice());
-        loaded.root = found;
+        loaded.root = found.iter().map(|r| r.at(now)).collect();
         loaded.problems = problems;
         for dir in dirs {
             let (found, problems) = rules::read(std::slice::from_ref(&dir));
             loaded.problems.extend(problems);
             let mut kept = Vec::new();
-            for rule in found {
+            for rule in found.iter().map(|r| r.at(now)) {
                 match loaded.root.iter().any(|r| r.id == rule.id) {
                     true => loaded.problems.push(rules::twice(&rule)),
                     false => kept.push(rule),

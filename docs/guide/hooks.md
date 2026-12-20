@@ -351,7 +351,8 @@ A waiver is visible where a guard passes on it (built in v0.6.0-dev.1): `guard s
 A new or changed rule is where false refusals come from. With `mode = "audit"`, a `pre-tool-use` rule is matched and judged exactly as an enforcing one, but the harness is told nothing for it: stdout carries no decision from that rule, and one line goes to stderr, `writfold kb hook: guard rule <id> (audit) would deny: <reason>`. Its would-be decision goes to the guard log. An enforcing rule beside it still decides: a call an enforcing rule denies is denied, and both are logged.
 
 - `guard status` keeps the rule's judged status (`would-deny`, `would-ask`, `would-pass`), flags it `!audit` with the line `mode: audit: a matched call is let through and logged`, and counts a refusing audit rule under `audit=` (shown only when not zero), not under `deny` or `ask`. A non-zero `audit` count exits 2: an audit rule that would refuse is not a clean answer.
-- When the log shows the rule matching and never refusing, `guard log` says `next: remove mode = "audit" from <path> to enforce it`. Writfold never promotes a rule.
+- When the log shows the rule matching and never refusing, `guard log` says `next: remove mode = "audit" from <path> to enforce it`.
+- **An audit states its end** ([#713](https://github.com/writfold-dev/writfold/issues/713), [RFC](../rfcs/2026-12-19-audit-ends.md)). `mode = "audit"` needs `audit_until = "YYYY-MM-DD"`, the last day it audits (the site's UTC day), and `audit_until` is refused without `mode = "audit"` (`rule.audit-unbounded`, `rule.audit-until-unused`; a day that is not a calendar day is `value.form`). Through that day nothing differs; the day after, the rule enforces and its refusal starts with `audit ended on <day>; this rule now enforces`. A site that cannot tell the day enforces. `kb lint` reads no clock and does not compare the day with today. `guard status` flags the rule `!audit until <day>`, and after the day `!lapsed <day>` until the keys are removed; `guard log` keeps its counts across the lapse; `kb policy` lists each audit rule's end (`audit_until`). The author names the day when writing the audit; Writfold never extends one: extending it is an edit to a tracked file.
 
 #### A stop rule in audit
 
@@ -679,6 +680,7 @@ command_has = ["--force", "-f"]
 require = ["never"]
 action = "deny"
 mode = "audit"
+audit_until = "2027-01-31"
 description = "a forced push is a person's call"
 ```
 

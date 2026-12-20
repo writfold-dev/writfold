@@ -3,8 +3,8 @@
 //! rule's `command_has` and `command_lacks` list, and a trailing `*` in a
 //! tool name of a guarding list.
 //!
-//! [`any_listed`] says whether some word of a command is a listed word
-//! (or a listed word followed by `=` and a value); [`word_fact`] makes
+//! [`any_listed`] says whether some word of a command is a listed word,
+//! exactly or (`valued`) followed by `=` and a value; [`word_fact`] makes
 //! that an answer under `Calculus.hasWord`: a witness is enough, and "none
 //! of these" needs every word read (`account::search`). [`in_word_scope`]
 //! asks `guard::applies` with the two answers, so a word that could not
@@ -39,23 +39,28 @@ pub fn begins(head: &[u8], upto: usize, word: &[u8]) -> bool {
     true
 }
 
-/// Whether `word` is the listed word, or the listed word followed by `=`
-/// and a value (`--force=now` is `--force`).
-pub fn word_names(listed: &[u8], word: &[u8]) -> bool {
+/// Whether a listed word names `word`. With `valued` false, exactly: the
+/// word is the listed word, or the listed entry written with its own value
+/// (`--draft=true` names `--draft=true` and nothing else). With `valued`
+/// true, the word is the listed word followed by `=` and a value
+/// (`--draft=false` for `--draft`): a word whose meaning the listing does
+/// not tell (RFC 2026-12-19-opaque-members-and-valued-words).
+pub fn word_names(listed: &[u8], word: &[u8], valued: bool) -> bool {
     if !begins(listed, listed.len(), word) {
         return false;
     }
-    if word.len() == listed.len() {
-        return true;
+    if valued {
+        word.len() > listed.len() && word[listed.len()] == b'='
+    } else {
+        word.len() == listed.len()
     }
-    word[listed.len()] == b'='
 }
 
-/// Whether some listed word names `word`.
-pub fn listed_names(listed: &[Vec<u8>], word: &[u8]) -> bool {
+/// Whether some listed word names `word` (see [`word_names`]).
+pub fn listed_names(listed: &[Vec<u8>], word: &[u8], valued: bool) -> bool {
     let mut i = 0;
     while i < listed.len() {
-        if word_names(&listed[i], word) {
+        if word_names(&listed[i], word, valued) {
             return true;
         }
         i += 1;
@@ -63,11 +68,11 @@ pub fn listed_names(listed: &[Vec<u8>], word: &[u8]) -> bool {
     false
 }
 
-/// Whether some listed word names some of `words`.
-pub fn any_listed(listed: &[Vec<u8>], words: &[Vec<u8>]) -> bool {
+/// Whether some listed word names some of `words` (see [`word_names`]).
+pub fn any_listed(listed: &[Vec<u8>], words: &[Vec<u8>], valued: bool) -> bool {
     let mut i = 0;
     while i < words.len() {
-        if listed_names(listed, &words[i]) {
+        if listed_names(listed, &words[i], valued) {
             return true;
         }
         i += 1;
@@ -75,11 +80,20 @@ pub fn any_listed(listed: &[Vec<u8>], words: &[Vec<u8>]) -> bool {
     false
 }
 
-/// What a listed key says of a command whose read words are `words`:
-/// met when some is listed; unmet only when every word was read
-/// (`all_read`); otherwise unknown.
+/// What a listed key says of a command whose read words are `words`: met
+/// when some word is a listed word exactly; otherwise unknown when some word
+/// is a listed word followed by `=` and a value (a valued word is a doubt,
+/// never a miss: `--draft=false` is not told apart from `--draft`);
+/// otherwise unmet only when every word was read (`all_read`), else
+/// unknown.
 pub fn word_fact(listed: &[Vec<u8>], words: &[Vec<u8>], all_read: bool) -> Fact {
-    search(all_read, any_listed(listed, words))
+    if any_listed(listed, words, false) {
+        Fact::Met
+    } else if any_listed(listed, words, true) {
+        Fact::Unknown
+    } else {
+        search(all_read, false)
+    }
 }
 
 /// Whether a rule with these `command_has` and `command_lacks` words
@@ -127,18 +141,21 @@ mod tests {
     }
 
     #[test]
-    fn a_listed_word_or_its_value_form_names_a_word() {
-        assert!(word_names(b"--force", b"--force"));
-        assert!(word_names(b"--force", b"--force=now"));
-        assert!(!word_names(b"--force", b"--force-with-lease"));
-        assert!(!word_names(b"--force", b"--forc"));
-        assert!(!word_names(b"-f", b"-fu"));
-        assert!(any_listed(
-            &w(&["--force", "-f"]),
-            &w(&["origin", "main", "-f"])
-        ));
-        assert!(!any_listed(&w(&["--force", "-f"]), &w(&["origin", "main"])));
-        assert!(!any_listed(&w(&[]), &w(&["-f"])));
+    fn a_listed_word_names_a_word_exactly_and_a_valued_one_is_a_doubt() {
+        assert!(word_names(b"--force", b"--force", false));
+        assert!(!word_names(b"--force", b"--force=now", false));
+        assert!(word_names(b"--force", b"--force=now", true));
+        assert!(!word_names(b"--force", b"--force", true));
+        assert!(!word_names(b"--force", b"--force-with-lease", false));
+        assert!(!word_names(b"--force", b"--force-with-lease", true));
+        assert!(!word_names(b"--force", b"--forc", true));
+        assert!(!word_names(b"-f", b"-fu", false));
+        assert!(word_names(b"--draft=true", b"--draft=true", false));
+        assert!(!word_names(b"--draft=true", b"--draft=false", true));
+        let listed = w(&["--force", "-f"]);
+        assert!(any_listed(&listed, &w(&["origin", "-f"]), false));
+        assert!(!any_listed(&listed, &w(&["origin", "main"]), false));
+        assert!(!any_listed(&w(&[]), &w(&["-f"]), false));
     }
 
     #[test]
@@ -147,6 +164,13 @@ mod tests {
         assert_eq!(word_fact(&listed, &w(&["--force"]), false), Fact::Met);
         assert_eq!(word_fact(&listed, &w(&["origin"]), true), Fact::Unmet);
         assert_eq!(word_fact(&listed, &w(&["origin"]), false), Fact::Unknown);
+        let valued = w(&["--force=now"]);
+        assert_eq!(word_fact(&listed, &valued, true), Fact::Unknown);
+        assert_eq!(
+            word_fact(&listed, &w(&["--force=now", "--force"]), true),
+            Fact::Met
+        );
+        assert_eq!(word_fact(&w(&["--force=now"]), &valued, true), Fact::Met);
     }
 
     #[test]

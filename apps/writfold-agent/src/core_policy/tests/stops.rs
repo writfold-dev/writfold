@@ -100,7 +100,7 @@ fn an_audit_stop_rule_never_refuses_the_stop_and_is_logged() -> TestResult {
     let (_dir, at) = kb("stop-audit")?;
     std::fs::write(
         at.join(".writfold/guards/ask-first.toml"),
-        format!("{ASK_FIRST}mode = \"audit\"\n"),
+        format!("{ASK_FIRST}mode = \"audit\"\naudit_until = \"2099-12-31\"\n"),
     )?;
     let mut policy = CorePolicy::open(&at, &at, "s1", None)?;
     for _ in 0..3 {

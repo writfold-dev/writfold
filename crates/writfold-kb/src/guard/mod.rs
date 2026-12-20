@@ -15,6 +15,7 @@
 //! - A `stop` rule adds context ([`stop`]) once per session, or with
 //!   `repeat = "turn"` once per user turn, and never while
 //!   `stop_hook_active` is set; the session flag is its local draft.
+pub mod audit_end;
 pub mod binding;
 pub mod check;
 pub mod delivery;
@@ -112,8 +113,12 @@ pub(crate) fn refused(
         Some(next) => format!("; {next}"),
         None => String::new(),
     };
+    let ended = match &rule.lapsed {
+        Some(day) => format!("audit ended on {day}; this rule now enforces\n"),
+        None => String::new(),
+    };
     format!(
-        "writfold guard rule {} ({tail}): {description}{said}owes: {}{next} (rule: {})",
+        "{ended}writfold guard rule {} ({tail}): {description}{said}owes: {}{next} (rule: {})",
         rule.id,
         what.join("; "),
         rule.path
@@ -174,6 +179,7 @@ pub fn stop_owes(ws: &Workspace, cwd: &Path, now: i64) -> Option<String> {
         return None;
     }
     let (found, _) = rules::read(&dirs);
+    let found: Vec<Rule> = found.iter().map(|r| r.at(now)).collect();
     stop::unmet(ws, cwd, now, &found)
 }
 
@@ -192,6 +198,7 @@ pub fn stop(
         return Ok(HookOutput::default());
     }
     let (found, problems) = rules::read(&dirs);
+    let found: Vec<Rule> = found.iter().map(|r| r.at(now)).collect();
     let stderr = problems_note(&problems);
     let local = match &ws.repo {
         Some(repo) => repo.git_dir.join("writfold"),

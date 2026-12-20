@@ -87,6 +87,11 @@ pub fn places(root: &Path, cwd: &Path, defs: &[Definition], read: bool) -> (Vec<
     for r in rules.iter().filter(|r| r.event == Event::PreToolUse) {
         out.push(place("mode", &r.id, &r.path, r.mode.name()));
     }
+    for r in rules.iter().filter(|r| r.audit_until.is_some()) {
+        if let Some(end) = &r.audit_until {
+            out.push(place("audit_until", &r.id, &r.path, &end.text));
+        }
+    }
     (out, whole)
 }
 

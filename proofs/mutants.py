@@ -3748,9 +3748,24 @@ MUTANTS = (
            ("Writfold.Core.RuleScope.begins_spec",)),
     # a rule's scope: `--force=now` is `--force`; `--forcex` is another word
     Mutant("word-names-ignores-value", "rulescope.rs",
-           "    word[listed.len()] == b'='\n",
-           "    word.len() > listed.len()\n",
+           "        word.len() > listed.len() && word[listed.len()] == b'='\n",
+           "        word.len() > listed.len()\n",
            ("Writfold.Core.RuleScope.word_names_spec",)),
+    # a rule's scope (#707): a valued word is a doubt, never a witness
+    Mutant("valued-word-is-met", "rulescope.rs",
+           "    } else if any_listed(listed, words, true) {\n        Fact::Unknown",
+           "    } else if any_listed(listed, words, true) {\n        Fact::Met",
+           ("Writfold.Core.RuleScope.word_fact_spec",)),
+    # the site (#707): a left member where rules name commands is undecided
+    Mutant("left-passes-closed", "guard/call.rs",
+           "            if left && names_commands {\n",
+           "            if false && names_commands {\n",
+           ("Writfold.Core.Conform.with_left_implements",)),
+    # the site (#707): a refusal is kept whatever was left
+    Mutant("left-drops-refusal", "guard/call.rs",
+           "        Basis::Judged(Decision::Deny) => judged,\n",
+           "        Basis::Judged(Decision::Deny) => Basis::Undecided,\n",
+           ("Writfold.Core.Conform.with_left_implements",)),
     # a rule's scope: every listed word is tried
     Mutant("listed-names-skips-last", "rulescope.rs",
            "    while i < listed.len() {\n",
@@ -3758,14 +3773,14 @@ MUTANTS = (
            ("Writfold.Core.RuleScope.listed_names_loop_spec",)),
     # a rule's scope: every word of the command is looked at, not its first
     Mutant("among-first-word-only", "rulescope.rs",
-           "        if listed_names(listed, &words[i]) {\n            return true;\n        }\n        i += 1;\n",
-           "        if listed_names(listed, &words[i]) {\n            return true;\n        }\n        i = words.len();\n",
+           "        if listed_names(listed, &words[i], valued) {\n            return true;\n        }\n        i += 1;\n",
+           "        if listed_names(listed, &words[i], valued) {\n            return true;\n        }\n        i = words.len();\n",
            ("Writfold.Core.RuleScope.any_listed_loop_spec",)),
     # a rule's scope: a word that did not read is a doubt, never an absence
     Mutant("word-fact-unread-unmet", "rulescope.rs",
-           "    search(all_read, any_listed(listed, words))\n",
-           "    search(true, any_listed(listed, words))\n",
-           ("Writfold.Core.RuleScope.word_fact_spec", "Writfold.Core.RuleScope.word_fact_unread_never_unmet")),
+           "        search(all_read, false)\n",
+           "        search(true, false)\n",
+           ("Writfold.Core.RuleScope.word_fact_spec",)),
     # a rule's scope: an absent `command_has` takes every command
     Mutant("scope-absent-has-excludes", "rulescope.rs",
            "    let included = if has.is_empty() {\n        Fact::Met\n",
