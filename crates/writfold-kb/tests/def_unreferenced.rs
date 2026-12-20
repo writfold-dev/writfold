@@ -128,6 +128,29 @@ fn what_a_starting_point_names_is_wired_and_the_built_in_modes_are_never_reporte
 }
 
 #[test]
+fn a_flow_row_that_requires_a_gate_wires_it() -> TestResult {
+    let d = Dir::new("unref-flow")?;
+    put(
+        &d,
+        ".writfold/flows/release.toml",
+        "schema = \"writfold-flow/1\"\nid = \"release\"\n\n[[before]]\nid = \"health\"\ncommands = [\"git push\"]\nrequire = [\"gate:unit\"]\n",
+    )?;
+    put(&d, ".writfold/gates/unit.toml", &gate("unit", ""))?;
+    put(&d, ".writfold/gates/other.toml", &gate("other", ""))?;
+    let (got, _, _) = judge(&d);
+    assert!(
+        said(
+            &got,
+            ".writfold/gates/other.toml",
+            "gate other is named by nothing"
+        ),
+        "{got:?}"
+    );
+    assert_eq!(got.len(), 1, "{got:?}");
+    Ok(())
+}
+
+#[test]
 fn a_chain_through_an_unreferenced_definition_is_reported_whole() -> TestResult {
     let d = Dir::new("unref-chain")?;
     put(

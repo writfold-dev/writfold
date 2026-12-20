@@ -31,6 +31,7 @@ These pages hold the full skeletons the website only sketches: file layouts, com
 | [harness](harness.md) | The harness preview: Core's policy at every site, the `read` and `kb` tools, the trailer, refusals | development preview on `main` |
 | [adopting](adopting.md) | Moving an existing workflow onto Writfold: guards in audit first, several sessions at once, a short path for small changes, gates for some repositories, converting a registry of checks, sources only an agent's tools reach, a lookup hook | recipes over built features (v0.6.0-dev.6) |
 | [migrating-hooks](migrating-hooks.md) | Moving a flow of hand-written hook scripts onto guard rules: what each kind becomes, what has no replacement, and the order to move in (self-test, one rule in audit, then the rest) | recipe over built features, run by the docs gate |
+| [flow-health](flow-health.md) | The flow's own health as a mechanical gate (lint, check, self-test, guard log) owed before a push, with what each finding asks for and what the gate cannot see | recipe over built features, run by the docs gate |
 | [changes](changes.md) | Behaviour changes by release since v0.5.0, for upgrading on purpose | kept with each release |
 | [errors](errors.md) | When a file you wrote is wrong: reading a diagnostic, the codes, `kb lint`, what hooks show | built in v0.6.0-dev.2 |
 | [json](json.md) | The `--json` envelope: keys, exit codes and the compatibility rule | built in v0.5.0-dev.1 |
