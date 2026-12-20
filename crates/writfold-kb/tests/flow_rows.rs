@@ -254,3 +254,24 @@ fn a_hand_written_rule_that_restates_a_row_is_warned() -> TestResult {
     assert!(!lint(&w)?.contains("flow.restated"));
     Ok(())
 }
+
+#[test]
+fn a_flow_row_names_what_it_requires_and_is_listed_by_policy_use() -> TestResult {
+    let w = world(&[])?;
+    let gate = w.kb.join(".writfold/gates/unit.toml");
+    std::fs::create_dir_all(gate.parent().ok_or("parent")?)?;
+    std::fs::write(
+        &gate,
+        "schema = \"writfold-gate/1\"\nid = \"unit\"\nversion = 1\nclass = \"mechanical\"\nargv = [\"cargo\", \"test\"]\ntimeout_seconds = 600\nscope = [\"src/**\"]\n",
+    )?;
+    let named = FLOW.replace("require = [\"run.current\"]", "require = [\"gate:unit\"]");
+    put(&w, &named)?;
+    let said = lint(&w)?;
+    assert!(
+        !said.contains("def.unreferenced"),
+        "a row names the gate: {said}"
+    );
+    let used = writfold_kb::run(&w.request(writfold_kb::Verb::PolicyUse))?.text;
+    assert!(used.contains("change.push"), "{used}");
+    Ok(())
+}
