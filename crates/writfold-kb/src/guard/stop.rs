@@ -94,6 +94,31 @@ pub fn unmet(
     })
 }
 
+/// Set this actor's block count in the draft: the main agent's is
+/// `BLOCKED`, a child's is its entry of `BLOCKED_BY`.
+fn keep_counts(
+    d: &mut Map<String, Value>,
+    child: &Option<String>,
+    (tally, actor, next): (&[Count], u64, usize),
+) {
+    let after = with_count(tally, actor, next);
+    let kept = count_of(&after, actor);
+    match child {
+        None => {
+            d.insert(BLOCKED.into(), Value::from(kept));
+        }
+        Some(id) => {
+            let mut by = d
+                .get(BLOCKED_BY)
+                .and_then(Value::as_object)
+                .cloned()
+                .unwrap_or_default();
+            by.insert(id.clone(), Value::from(kept));
+            d.insert(BLOCKED_BY.into(), Value::Object(by));
+        }
+    }
+}
+
 /// The reason to block the end of this turn, or `None`.
 pub fn blocks(
     ws: &Workspace,
@@ -169,22 +194,8 @@ pub fn blocks(
             }),
         }
     }
-    let after = with_count(&tally, actor, if any { next } else { 0 });
-    let kept = count_of(&after, actor);
-    match &child {
-        None => {
-            d.insert(BLOCKED.into(), Value::from(kept));
-        }
-        Some(id) => {
-            let mut by = d
-                .get(BLOCKED_BY)
-                .and_then(Value::as_object)
-                .cloned()
-                .unwrap_or_default();
-            by.insert(id.clone(), Value::from(kept));
-            d.insert(BLOCKED_BY.into(), Value::Object(by));
-        }
-    }
+    let counted = (tally.as_slice(), actor, if any { next } else { 0 });
+    keep_counts(&mut d, &child, counted);
     if !spent.is_empty() {
         let line = format!("{} {}", crate::time::stamp(now), spent.join(", "));
         d.insert(SPENT.into(), Value::from(line));
