@@ -1,7 +1,8 @@
 //! Reading through what a command runs (#714): a shell's literal `-c`
 //! argument, `eval` of literal words, a command substitution with literal
 //! text, and the inner command of `xargs`, `find -exec`, `watch`,
-//! `timeout` and `nice`. What is read becomes members of the call, to a
+//! `timeout` and `nice`. A runner that introduces what it runs with a flag
+//! (`sh -c`, `find -exec`) stays a command of the call, up to that flag (#818). What is read becomes members of the call, to a
 //! depth of [`MAX_DEPTH`]; what is not (a word with an expansion where a
 //! program or script is read, a substitution that does not end) stays as
 //! it was, and the invocation says so (`unread`).
@@ -46,7 +47,18 @@ pub(super) fn through(pair: Pair, home: Option<&str>, depth: usize) -> Vec<Pair>
     }
     inv.unread = unread;
     let next = depth.saturating_add(1);
-    match inner(&inv.words, &ex).filter(|_| depth < MAX_DEPTH) {
+    let ran = inner(&inv.words, &ex).filter(|_| depth < MAX_DEPTH);
+    if let Some((_, Some(start))) = &ran {
+        // A runner that introduces what it runs with a flag (`sh -c`,
+        // `find -exec`) is a command of the call too, with the words up to
+        // and including that flag (#818).
+        let mut runner = inv.clone();
+        runner.words.truncate(*start);
+        let mut flags = ex.clone();
+        flags.truncate(*start);
+        out.push((runner, flags));
+    }
+    match ran.map(|(inner, _)| inner) {
         Some(Inner::Script(script)) => out.extend(read_at(&script, &inv.dir, home, next)),
         Some(Inner::Words(words, flags)) => {
             let found = words_of(&words, &flags);
@@ -92,15 +104,15 @@ fn after_options(words: &[String], from: usize, valued: &[&str]) -> usize {
     i
 }
 
-fn rest(words: &[String], flags: &[bool], at: usize) -> Option<Inner> {
+fn rest(words: &[String], flags: &[bool], at: usize) -> Option<(Inner, Option<usize>)> {
     let tail = words.get(at..).filter(|t| !t.is_empty())?;
-    Some(Inner::Words(
-        tail.to_vec(),
-        flags.get(at..).unwrap_or_default().to_vec(),
-    ))
+    let flags = flags.get(at..).unwrap_or_default().to_vec();
+    Some((Inner::Words(tail.to_vec(), flags), None))
 }
 
-fn inner(words: &[String], flags: &[bool]) -> Option<Inner> {
+/// What `words` run, and the index just past the flag that introduces it
+/// when there is one.
+fn inner(words: &[String], flags: &[bool]) -> Option<(Inner, Option<usize>)> {
     let name = words.first()?.as_str();
     let literal = |i: usize| flags.get(i).is_some_and(|e| !*e);
     match name {
@@ -108,13 +120,13 @@ fn inner(words: &[String], flags: &[bool]) -> Option<Inner> {
             let at = words.iter().position(|w| w == "-c")?;
             let options = words.get(1..at)?.iter().all(|w| w.starts_with('-'));
             let next = at.saturating_add(1);
-            (options && literal(next)).then(|| Inner::Script(words[next].clone()))
+            (options && literal(next)).then(|| (Inner::Script(words[next].clone()), Some(next)))
         }
         "eval" => {
             let args = words.get(1..).filter(|a| !a.is_empty())?;
             (1..words.len())
                 .all(literal)
-                .then(|| Inner::Script(args.join(" ")))
+                .then(|| (Inner::Script(args.join(" ")), None))
         }
         "timeout" => rest(
             words,
@@ -143,10 +155,8 @@ fn inner(words: &[String], flags: &[bool]) -> Option<Inner> {
                 .position(|w| w == ";" || w == "+")
                 .map_or(words.len(), |k| k.saturating_add(start));
             let body = words.get(start..end).filter(|b| !b.is_empty())?;
-            Some(Inner::Words(
-                body.to_vec(),
-                flags.get(start..end).unwrap_or_default().to_vec(),
-            ))
+            let flags = flags.get(start..end).unwrap_or_default().to_vec();
+            Some((Inner::Words(body.to_vec(), flags), Some(start)))
         }
         _ => None,
     }

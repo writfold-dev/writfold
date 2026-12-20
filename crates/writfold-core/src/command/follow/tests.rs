@@ -36,16 +36,22 @@ fn wrong(cases: &[(&str, &[&str])]) -> Vec<String> {
 fn a_shells_literal_dash_c_and_eval_are_read_as_command_lists() {
     assert_eq!(
         wrong(&[
-            ("bash -c 'git push origin main'", &["git push origin main"]),
+            (
+                "bash -c 'git push origin main'",
+                &["bash -c", "git push origin main"]
+            ),
             (
                 "sh -c \"cd api && git commit -m x\"",
-                &["cd api", "git commit -m x"],
+                &["sh -c", "cd api", "git commit -m x"],
             ),
             ("bash -lc 'git push'", &["bash -lc git push"]),
-            ("bash -l -c 'git push' arg0", &["git push"]),
+            ("bash -l -c 'git push' arg0", &["bash -l -c", "git push"]),
             ("eval git push origin main", &["git push origin main"]),
             ("eval 'git status; git push'", &["git status", "git push"]),
-            ("bash -c 'bash -c \"git push\"'", &["git push"]),
+            (
+                "bash -c 'bash -c \"git push\"'",
+                &["bash -c", "bash -c", "git push"]
+            ),
         ]),
         Vec::<String>::new()
     );
@@ -74,12 +80,15 @@ fn a_word_with_an_expansion_where_a_script_is_read_stays_left() {
 #[test]
 fn nesting_is_read_to_a_depth_of_four_and_no_deeper() {
     let four = "sh -c 'sh -c \"sh -c \\\"sh -c \\\\\\\"git push\\\\\\\"\\\"\\\"'";
-    assert_eq!(members(four), ["git push"]);
+    assert_eq!(
+        members(four),
+        ["sh -c", "sh -c", "sh -c", "sh -c", "git push"]
+    );
     let deep = "sh -c 'sh -c \"sh -c \\\"sh -c \\\\\\\"sh -c x\\\\\\\"\\\"\\\"'";
     let found = members(deep);
     assert_eq!(
         found,
-        ["sh -c x"],
+        ["sh -c", "sh -c", "sh -c", "sh -c", "sh -c x"],
         "past four levels the shell is left as it was"
     );
 }
@@ -123,14 +132,17 @@ fn the_inner_command_of_a_runner_is_read_and_its_rest_marked() {
             ("xargs -n 1 -I{} gh gist create {}", &["!gh gist create {}"]),
             (
                 "find . -name '*.md' -exec gh gist create {} \\;",
-                &["!gh gist create {}"],
+                &["find . -name *.md -exec", "!gh gist create {}"],
             ),
-            ("find . -execdir git add {} +", &["!git add {}"]),
+            (
+                "find . -execdir git add {} +",
+                &["find . -execdir", "!git add {}"]
+            ),
             ("watch -n 5 git status", &["!git status"]),
             ("timeout 10 git push", &["!git push"]),
             ("timeout -s KILL 10 git push", &["!git push"]),
             ("nice -n 5 git push", &["!git push"]),
-            ("xargs sh -c 'git push'", &["!git push"]),
+            ("xargs sh -c 'git push'", &["!sh -c", "!git push"]),
         ]),
         Vec::<String>::new()
     );
