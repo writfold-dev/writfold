@@ -19,6 +19,7 @@
 //! (docs/writfold/aeneas.md). The tests below enumerate the same
 //! properties over small inputs.
 
+pub mod after;
 pub mod call;
 pub mod checkpoint;
 pub mod require;
