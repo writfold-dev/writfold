@@ -104,6 +104,7 @@ pub mod rulescope;
 pub mod runs;
 pub mod scope;
 pub mod site;
+pub mod stopactor;
 pub mod store;
 pub mod subject;
 pub mod target;

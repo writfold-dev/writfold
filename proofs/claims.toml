@@ -7786,6 +7786,68 @@ mutants = [
 
 [[claim]]
 crate = "writfold-core"
+file = "crates/writfold-core/src/stopactor.rs"
+function = "stop_applies"
+lean = "writfold_core.stopactor.stop_applies"
+theorems = [
+  "Writfold.Core.StopActor.stop_applies_spec",
+  "Writfold.Core.Conform.stop_applies_implements",
+]
+total = "Writfold.Core.StopActor.stop_applies_spec"
+subsumes = ["TAU-N001", "TAU-P003"]
+mutants = [
+  "stop-rule-reaches-every-actor",
+]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/stopactor.rs"
+function = "count_of"
+lean = "writfold_core.stopactor.count_of"
+theorems = [
+  "Writfold.Core.StopActor.count_of_loop_spec",
+  "Writfold.Core.StopActor.count_of_spec",
+  "Writfold.Core.Conform.count_of_implements",
+]
+total = "Writfold.Core.StopActor.count_of_spec"
+subsumes = ["TAU-N001", "TAU-P003"]
+mutants = [
+  "count-of-ignores-actor",
+]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/stopactor.rs"
+function = "with_count"
+lean = "writfold_core.stopactor.with_count"
+theorems = [
+  "Writfold.Core.StopActor.with_count_loop_spec",
+  "Writfold.Core.StopActor.with_count_spec",
+  "Writfold.Core.Conform.with_count_implements",
+]
+total = "Writfold.Core.StopActor.with_count_spec"
+subsumes = ["TAU-N001", "TAU-P003"]
+mutants = [
+  "with-count-keeps-old",
+]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/stopactor.rs"
+function = "spend_for"
+lean = "writfold_core.stopactor.spend_for"
+theorems = [
+  "Writfold.Core.StopActor.spend_for_spec",
+  "Writfold.Core.Conform.spend_for_implements",
+]
+total = "Writfold.Core.StopActor.spend_for_spec"
+subsumes = ["TAU-N001", "TAU-P003"]
+mutants = [
+  "child-spends-main-limit",
+]
+
+[[claim]]
+crate = "writfold-core"
 file = "crates/writfold-core/src/rulescope.rs"
 function = "begins"
 lean = "writfold_core.rulescope.begins"
