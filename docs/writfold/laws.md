@@ -16,7 +16,7 @@ regenerates this page in the same commit.
 
 ## Coverage
 
-`LAW_COVERAGE judged=327 declared_out=261 remainder=0 of 588`
+`LAW_COVERAGE judged=329 declared_out=264 remainder=0 of 593`
 
 *judged*: translated functions linked to a law; *declared_out*: functions the
 calculus is not about, with a reason; *remainder*: functions in neither, which
@@ -2342,6 +2342,54 @@ create_exact (present : Bool) (after r : List α) (h : create present after = .c
 
 - Implemented by: `native.splice.batch.create`
 - Caught by: `splice-law-create-overwrites`
+
+## Census: the marks a session left imply others, and an implied mark nobody left is a hole
+
+From `proofs/Calculus/Census.lean`.
+
+### `Calculus.Census.mem_implied`
+
+The implied marks: the session start of a session with a mark, and what the table says of a present mark.
+
+```lean
+mem_implied (present : List Mark) (m : Mark) : m ∈ implied present ↔ (present ≠ [] ∧ m = sessionStart) ∨ m ∈ impliedPrefix present present.length
+```
+
+- Implemented by: `census.implied`
+- Caught by: `census-law-empty-implies`
+
+### `Calculus.Census.holes_mem_iff`
+
+A mark is a hole exactly when it is implied and nobody left it.
+
+```lean
+holes_mem_iff (present : List Mark) (m : Mark) : m ∈ holes present ↔ m ∈ implied present ∧ m ∉ present
+```
+
+- Implemented by: `census.implied`
+- Caught by: `census-law-present-is-hole`
+
+### `Calculus.Census.implied_is_closed`
+
+The table implies nothing from an empty session, and every implied mark is the session start of a session with a mark or is implied by a mark that is present.
+
+```lean
+implied_is_closed (present : List Mark) : implied [] = [] ∧ ∀ m ∈ implied present, (present ≠ [] ∧ m = sessionStart) ∨ ∃ p ∈ present, impliedBy p = some m
+```
+
+- Implemented by: `census.implied`
+- Caught by: `census-law-empty-implies`
+
+### `Calculus.Census.holes_none_iff_whole`
+
+The holes are the remainder of the account of the implied marks: no hole exactly when the listing is whole.
+
+```lean
+holes_none_iff_whole (present : List Mark) : holes present = [] ↔ whole (owedOf (implied present) present) = true
+```
+
+- Implemented by: `census.holes`
+- Derived: holes_mem_iff: census-law-present-is-hole breaks holes_mem_iff, which holes_none_iff_whole rests on
 
 ## Crawl: reuse by the citation rule, create-new writes, a reused copy keeps its time, robots, redirects and the size cap, exit 0 only when whole
 
@@ -7407,6 +7455,7 @@ A listed member nobody named is left over: it is owed.
 unnamed_is_owed {μ : Type} [DecidableEq μ] {listed covered : List μ} {m : μ} (hl : m ∈ listed) (hc : m ∉ covered) : Member.remainder ∈ owedOf listed covered
 ```
 
+- Implemented by: `census.holes`
 - Caught by: `owed-all-judged`, `owed-drops-first`, `owed-strangers-cover`
 
 ### `Calculus.owed_whole_iff`
@@ -7417,6 +7466,7 @@ A listing is whole exactly when every listed member was covered.
 owed_whole_iff {μ : Type} [DecidableEq μ] (listed covered : List μ) : whole (owedOf listed covered) = true ↔ ∀ m ∈ listed, m ∈ covered
 ```
 
+- Implemented by: `census.holes`
 - Caught by: `owed-all-judged`, `owed-drops-first`, `owed-strangers-cover`
 
 ### `Calculus.strangers_cover_nothing`
@@ -7427,6 +7477,7 @@ Covering what the source did not list covers nothing.
 strangers_cover_nothing {μ : Type} [DecidableEq μ] (listed covered extra : List μ) (h : ∀ m ∈ extra, m ∉ listed) : owedOf listed (covered ++ extra) = owedOf listed covered
 ```
 
+- Implemented by: `census.holes`
 - Caught by: `owed-drops-first`, `owed-strangers-cover`
 
 ### `Calculus.enumerated_cover_is_whole`
@@ -8227,6 +8278,8 @@ historical_events_unchanged {slots : List (α × Bool)} {order : List Nat} (vali
 | `brief.left` | `Calculus.remainder` | `Writfold.Core.Conform.brief_left_implements` |
 | `catalog.plan` | `Calculus.universal` | `Writfold.Core.Conform.catalog_plan_implements` |
 | `catalog.verdict` | `Calculus.universal` | `Writfold.Core.Conform.catalog_verdict_implements` |
+| `census.holes` | `Calculus.owedOf` | `Writfold.Core.Conform.census_holes_implements` |
+| `census.implied` | `Calculus.Census.implied` | `Writfold.Core.Conform.census_implied_implements` |
 | `checklist.rollup_under` | `Calculus.universal` | `Writfold.Core.Conform.rollup_under_implements` |
 | `checklist.standing` | `Calculus.stand` | `Writfold.Core.Conform.checklist_standing_implements` |
 | `checklist.state` | `Calculus.stand` | `Writfold.Core.Conform.checklist_state_implements` |
@@ -8623,6 +8676,9 @@ and the theorem that says what the absent key does.
 | `catalog.changes` | the per-slot change test inside catalog::plan, linked through it (changes_spec) |
 | `catalog.conflicts` | the per-slot conflict test inside catalog::plan, linked through it (conflicts_spec) |
 | `catalog.patches` | whether a verdict may write: any verdict but invalid; the verdict itself is linked (partial_never_patches) |
+| `census.has` | membership of a mark in the marks, used inside implied and holes; has_spec proves it |
+| `census.implied_by` | one row of the implication table, used inside implied; implied_by_spec proves it is Calculus.Census.impliedBy |
+| `census.same` | equality of two marks, used inside has; same_spec proves it is equality of the calculus's marks |
 | `checklist.any_stale` | whether any required row is stale (any_stale_spec); inside rollup_under |
 | `checklist.covered_under` | a row's coverage under the checklist's policy (covered_under_spec); the per-member test of rollup_under (#211) |
 | `checklist.first_owed` | the first owed entry, a witness for the report (first_owed_spec); inside rollup_under |

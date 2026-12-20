@@ -7748,6 +7748,44 @@ mutants = [
 
 [[claim]]
 crate = "writfold-core"
+file = "crates/writfold-core/src/census.rs"
+function = "holes"
+lean = "writfold_core.census.holes"
+theorems = [
+  "Writfold.Core.Census.same_spec",
+  "Writfold.Core.Census.has_loop_spec",
+  "Writfold.Core.Census.has_spec",
+  "Writfold.Core.Census.holes_loop_spec",
+  "Writfold.Core.Census.holes_spec",
+  "Writfold.Core.Conform.census_holes_implements",
+]
+total = "Writfold.Core.Census.holes_spec"
+subsumes = ["TAU-N001", "TAU-P003"]
+mutants = [
+  "hole-is-dropped",
+  "hole-for-present-mark",
+]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/census.rs"
+function = "implied"
+lean = "writfold_core.census.implied"
+theorems = [
+  "Writfold.Core.Census.implied_by_spec",
+  "Writfold.Core.Census.implied_loop_spec",
+  "Writfold.Core.Census.implied_spec",
+  "Writfold.Core.Conform.census_implied_implements",
+]
+total = "Writfold.Core.Census.implied_spec"
+subsumes = ["TAU-N001", "TAU-P003"]
+mutants = [
+  "post-implies-nothing",
+  "implied-repeats",
+]
+
+[[claim]]
+crate = "writfold-core"
 file = "crates/writfold-core/src/rulescope.rs"
 function = "begins"
 lean = "writfold_core.rulescope.begins"

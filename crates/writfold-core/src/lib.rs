@@ -46,6 +46,7 @@ pub mod bind;
 pub mod brief;
 pub mod bytes;
 pub mod catalog;
+pub mod census;
 pub mod checklist;
 pub mod claims;
 pub mod command;

@@ -237,3 +237,18 @@ None open.
   `pre` mark of the same call, not one more `pre` by count, so a refused
   or failed call's `pre` cannot stand in for another's
   ([#765](https://github.com/writfold-dev/writfold/issues/765)). `census::holes` is unchanged.
+- 2026-12-20: Laws step ([#708](https://github.com/writfold-dev/writfold/issues/708)).
+  Design call, made by the proofs builder under the owner's standing policy:
+  `census::holes` returns a plain list, deduplicated, in the order the
+  listing was built, and is specified by membership laws
+  (`holes_mem_iff`: a mark is a hole exactly when it is implied and nobody
+  left it), not by a sorted set. Reason: the callers print the holes and
+  test membership; nothing needs an order, and a sorted set would add a sort
+  kernel and an order proof that no law uses. `post` implies `pre` by
+  presence, not by counts (two `post` marks of one tool imply one `pre`),
+  which is what `owedOf` over a listing of distinct members says. Tools are
+  numbered by the caller; the kernel only compares ids. The universe of the
+  link is the sessions that left at least one mark: a session in which no
+  hook ran is declared out (the self-test covers it). Proved:
+  `holes_spec`, `implied_spec` (each once, none repeated), and the link
+  `census_holes_implements` to `owedOf`.

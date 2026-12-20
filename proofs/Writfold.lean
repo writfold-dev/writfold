@@ -150,6 +150,8 @@ import Writfold.Conform.Attempt
 import Writfold.Conform.Load
 import Writfold.Conform.Fleet
 import Writfold.Conform.Crawl
+import Writfold.Census
+import Writfold.Conform.Census
 import Writfold.Conform.AuditEnd
 import Writfold.Conform.LeftMember
 import Writfold.Conform.Grants
