@@ -1,0 +1,8 @@
+schema = "writfold-gate/1"
+id = "flow-health"
+version = 1
+class = "mechanical"
+timeout_seconds = 300
+argv = ["sh", "flow-health.sh"]
+scope = [".writfold/flows/**", ".writfold/guards/**", ".writfold/guards.toml", "hooks.json"]
+description = "the flow's own files lint, check, self-test and log clean"

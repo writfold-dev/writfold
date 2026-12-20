@@ -17,9 +17,10 @@ use blocks::blocks;
 
 type TestResult<T = ()> = Result<T, Box<dyn Error>>;
 
-const PAGES: [&str; 22] = [
+const PAGES: [&str; 23] = [
     "adopting",
     "migrating-hooks",
+    "flow-health",
     "tour",
     "README",
     "kb-layout",
@@ -40,6 +41,14 @@ const PAGES: [&str; 22] = [
     "vocabulary",
     "ontology-ladder",
     "ontology-journey",
+];
+
+/// The schemas `guard_file` reads.
+const GUARD_FILES: [&str; 4] = [
+    "writfold-guard-rule/1",
+    "writfold-guard-site/1",
+    "writfold-harness/1",
+    "writfold-flow/1",
 ];
 
 fn guide() -> PathBuf {
@@ -149,6 +158,13 @@ fn guard_file(
         "writfold-guard-site/1" => posture::check(text, posture::FILE)
             .map(|_| ())
             .map_err(why)?,
+        "writfold-flow/1" => {
+            let id = string(map, "id")?;
+            let path = format!("{}/{id}.toml", writfold_kb::guard::flow::DIR);
+            writfold_kb::guard::flow::read(text, &id, &path)
+                .map(|_| ())
+                .map_err(why)?
+        }
         "writfold-harness/1" => {
             let id = string(map, "id")?;
             let path = format!("{}/{id}.toml", binding::DIR);
@@ -253,9 +269,7 @@ fn accept(text: &str) -> TestResult {
                 .map(|guard| guard.is_some())
                 .map_err(|e| e.to_string())
         }),
-        schema @ ("writfold-guard-rule/1" | "writfold-guard-site/1" | "writfold-harness/1") => {
-            guard_file(schema, text, &map)
-        }
+        schema if GUARD_FILES.contains(&schema) => guard_file(schema, text, &map),
         "writfold-links/1" => writfold_kb::history::links::check(text, "links.toml")
             .map(|_| ())
             .map_err(|r| format!("{r:?}").into()),
