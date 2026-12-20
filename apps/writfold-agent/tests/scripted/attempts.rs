@@ -32,6 +32,10 @@ fn ledger_of(kb: &Path, run: &str) -> PathBuf {
 #[test]
 fn a_gate_call_is_counted_by_core_and_a_kill_after_the_receipt_reconciles_on_resume() -> TestResult
 {
+    // The gate runs contained through the agent, or not at all.
+    if !writfold_runtime::contain::available() {
+        return Ok(());
+    }
     let (_dir, kb, run) = gate_world("attempts-kill")?;
     let (said, code) = agent(&kb, &run, "s-att")?;
     assert_eq!(code, 0, "{said}");

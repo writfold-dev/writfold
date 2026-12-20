@@ -31,14 +31,14 @@ A rule is not a script: it names what is owed (`run.current`, a gate, a plan ste
 
 ```text
 $ writfold kb guard selftest --hooks hooks.json
-site session-start        ok       writfold 0.6.0-dev.80 posture=open rules=1 problems=0
-site user-prompt-submit   ok       writfold 0.6.0-dev.80 posture=open rules=1 problems=0
-site pre-tool-use         ok       writfold 0.6.0-dev.80 posture=open rules=1 problems=0
-site post-tool-use        ok       writfold 0.6.0-dev.80 posture=open rules=1 problems=0
-site pre-compact          ok       writfold 0.6.0-dev.80 posture=open rules=1 problems=0
-site post-compact         ok       writfold 0.6.0-dev.80 posture=open rules=1 problems=0
-site stop                 ok       writfold 0.6.0-dev.80 posture=open rules=1 problems=0
-site session-end          ok       writfold 0.6.0-dev.80 posture=open rules=1 problems=0
+site session-start        ok       writfold 0.6.0-dev.81 posture=open rules=1 problems=0
+site user-prompt-submit   ok       writfold 0.6.0-dev.81 posture=open rules=1 problems=0
+site pre-tool-use         ok       writfold 0.6.0-dev.81 posture=open rules=1 problems=0
+site post-tool-use        ok       writfold 0.6.0-dev.81 posture=open rules=1 problems=0
+site pre-compact          ok       writfold 0.6.0-dev.81 posture=open rules=1 problems=0
+site post-compact         ok       writfold 0.6.0-dev.81 posture=open rules=1 problems=0
+site stop                 ok       writfold 0.6.0-dev.81 posture=open rules=1 problems=0
+site session-end          ok       writfold 0.6.0-dev.81 posture=open rules=1 problems=0
 ```
 
 A line that is not `ok` (a site that is not registered, a command that does not answer, a rule whose tool the matcher does not show) is the reason a rule would never have run. Fix that first; see [proving the guards would run](hooks.md#proving-the-guards-would-run-guard-selftest).

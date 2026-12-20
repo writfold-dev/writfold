@@ -106,12 +106,16 @@ def prepare(new: str) -> None:
         sh("cargo", "metadata", "--offline", "--format-version", "1")
         say(f"Cargo.toml {old} -> {new}; Cargo.lock refreshed")
     # The README and the install guide name the release (readme_version.rs).
-    for page in (ROOT / "README.md", ROOT / "docs/guide/install.md"):
+    # Recipe pages show the binary's own output, which names its version
+    # (kb_migrate_recipe.rs, kb_flow_health_recipe.rs compare them).
+    pages = [ROOT / "README.md", ROOT / "docs/guide/install.md", *sorted(p for p in (ROOT / "docs/guide").glob("*.md") if p.name != "changes.md")]
+    for page in dict.fromkeys(pages):
         text = page.read_text()
         fixed = text.replace(f"(`v{old}`)", f"(`v{new}`)").replace(f"download/v{old}", f"download/v{new}")
+        fixed = fixed.replace(f"writfold {old} posture=", f"writfold {new} posture=")
         if fixed != text:
             page.write_text(fixed)
-            say(f"{page.relative_to(ROOT)}: pre-release line and download URL bumped")
+            say(f"{page.relative_to(ROOT)}: release named on the page bumped")
     if f"## v{new}" not in (ROOT / "docs/guide/changes.md").read_text():
         say(f"warning: docs/guide/changes.md has no '## v{new}' section yet (the release notes)")
     say("next: commit, then on that commit `claims` side by side with `build` and the unit gate "
