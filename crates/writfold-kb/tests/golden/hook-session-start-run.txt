@@ -1,4 +1,4 @@
-Writfold KB brief (`writfold kb brief`). Rows end in their source; re-check any row with a ! flag before relying on it.
+Writfold KB brief (`writfold kb brief`). Rows end in their source; a ! flag marks a row whose source is not fresh.
 project project:harbor [build] Harbor status @harbor/STATUS.md:2
   field: next=month-end replay
   field: owner=team-quay
@@ -34,4 +34,3 @@ draft s-1 [ended] Summary: replay is 41 s. @<WORLD>/kb/.git/writfold/drafts/s-1.
 
 Inbox (local only; nothing here is in the KB until confirmed or accepted):
 draft s-2 2026-11-11T00:00:00Z run=run-elsewhere Started on lantern.
-  confirm: writfold kb checkpoint --from-draft SESSION
