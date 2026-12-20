@@ -3726,6 +3726,26 @@ MUTANTS = (
            "        hits.len().saturating_sub(1)\n",
            "        hits.len()\n",
            ("Writfold.Core.Extent.told_spec",)),
+    # the census (#708): the last implied mark is never a hole
+    Mutant("hole-is-dropped", "census.rs",
+           "    while i < listed.len() {\n        if !has(present, listed[i]) {",
+           "    while i + 1 < listed.len() {\n        if !has(present, listed[i]) {",
+           ("Writfold.Core.Census.holes_loop_spec",)),
+    # a mark that is there is reported as a hole
+    Mutant("hole-for-present-mark", "census.rs",
+           "        if !has(present, listed[i]) {",
+           "        if has(present, listed[i]) {",
+           ("Writfold.Core.Census.holes_loop_spec",)),
+    # a post implies no pre
+    Mutant("post-implies-nothing", "census.rs",
+           "        Kind::Post => Some(Mark {\n            kind: Kind::Pre,\n            id: present.id,\n        }),",
+           "        Kind::Post => None,",
+           ("Writfold.Core.Census.implied_by_spec",)),
+    # an implied mark is listed once per implication
+    Mutant("implied-repeats", "census.rs",
+           "            && !has(&out, mark)\n",
+           "            && !has(&[], mark)\n",
+           ("Writfold.Core.Census.implied_loop_spec",)),
     # units per member (#375): the first member is owed a unit too
     Mutant("each-skips-first", "listing.rs",
            "    let mut i = 0;\n    while i < n {\n",

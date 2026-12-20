@@ -61,6 +61,15 @@ inductive catalog.Verdict where
 | Drift : catalog.Verdict
 | Clean : catalog.Verdict
 
+/-- [writfold_core::census::Kind]
+    Source: 'crates/writfold-core/src/census.rs', lines 32:0-39:1
+    Visibility: public -/
+@[discriminant isize]
+inductive census.Kind where
+| Site : census.Kind
+| Pre : census.Kind
+| Post : census.Kind
+
 /-- [writfold_core::checklist::Outcome]
     Source: 'crates/writfold-core/src/checklist.rs', lines 30:0-40:1
     Visibility: public -/
@@ -504,6 +513,18 @@ inductive publish.Publish where
 | Replace : publish.Publish
 | Keep : publish.Publish
 | Retry : publish.Publish
+
+/-- [writfold_core::rulescope::kind::Kind]
+    Source: 'crates/writfold-core/src/rulescope/kind.rs', lines 10:0-17:1
+    Visibility: public -/
+@[discriminant isize]
+inductive rulescope.kind.Kind where
+| Read : rulescope.kind.Kind
+| Write : rulescope.kind.Kind
+| Shell : rulescope.kind.Kind
+| Skill : rulescope.kind.Kind
+| Spawn : rulescope.kind.Kind
+| Tool : rulescope.kind.Kind
 
 /-- [writfold_core::runs::State]
     Source: 'crates/writfold-core/src/runs.rs', lines 18:0-23:1

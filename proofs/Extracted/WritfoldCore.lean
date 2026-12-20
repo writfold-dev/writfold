@@ -8,6 +8,7 @@ public import Extracted.WritfoldCore.Bind.Types
 public import Extracted.WritfoldCore.Brief
 public import Extracted.WritfoldCore.Bytes
 public import Extracted.WritfoldCore.Catalog
+public import Extracted.WritfoldCore.Census
 public import Extracted.WritfoldCore.Checklist
 public import Extracted.WritfoldCore.Claims
 public import Extracted.WritfoldCore.Claims.Types
@@ -153,7 +154,6 @@ public import Extracted.WritfoldCore.Revision.Types
 public import Extracted.WritfoldCore.Route
 public import Extracted.WritfoldCore.Rulescope
 public import Extracted.WritfoldCore.Rulescope.Kind
-public import Extracted.WritfoldCore.Rulescope.Kind.Types
 public import Extracted.WritfoldCore.Runs
 public import Extracted.WritfoldCore.Runs.Types
 public import Extracted.WritfoldCore.Scope

@@ -48,6 +48,7 @@ SECTIONS = {
     "Checkpoint.lean": "checkpoint.fresh: no effect after the last checkpoint; doubt never passes (law 3.5)",
     "KindScope.lean": "A rule's kinds key: one rule file for every host; a host that cannot say keeps the rule (law 3.5)",
     "Splice.lean": "One exact edit: a unique occurrence, nothing else moves, a stale read refuses",
+    "Census.lean": "Census: the marks a session left imply others, and an implied mark nobody left is a hole",
     "Crawl.lean": "Crawl: reuse by the citation rule, create-new writes, a reused copy keeps its time, robots, redirects and the size cap, exit 0 only when whole",
     "Load.lean": "Load: a skill load counts by the bytes it declares now, by this actor, since the cut, and by nothing else",
     "LeftMember.lean": "A member nobody read: undecided under a closed posture where rules name commands, a refusal kept, reading through only narrows",
