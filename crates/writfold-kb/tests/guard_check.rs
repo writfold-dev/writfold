@@ -217,6 +217,7 @@ fn the_guard_log_says_via_check() -> TestResult {
     let via: Vec<String> = log
         .lines()
         .filter_map(|l| serde_json::from_str::<Value>(l).ok())
+        .filter(|v| v["kind"] != "matched")
         .filter_map(|v| v["via"].as_str().map(str::to_owned))
         .collect();
     assert_eq!(via, ["hook", "check"], "{log}");

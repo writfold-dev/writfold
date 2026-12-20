@@ -14,12 +14,28 @@ use writfold_kb::guard::GuardVerb;
 
 const AUDIT: &str = "mode = \"audit\"\naudit_until = \"2099-12-31\"\n";
 
-fn log(w: &World) -> TestResult<Vec<Value>> {
+fn lines(w: &World) -> TestResult<Vec<Value>> {
     let text = std::fs::read_to_string(w.kb.join(".git/writfold/guard-log.jsonl"))?;
     Ok(text
         .lines()
         .map(serde_json::from_str)
         .collect::<Result<_, _>>()?)
+}
+
+/// The decisions the log holds: everything but the first-match lines.
+fn log(w: &World) -> TestResult<Vec<Value>> {
+    Ok(lines(w)?
+        .into_iter()
+        .filter(|e| e["kind"] != "matched")
+        .collect())
+}
+
+/// The first-match lines (#719).
+fn first_matches(w: &World) -> TestResult<Vec<Value>> {
+    Ok(lines(w)?
+        .into_iter()
+        .filter(|e| e["kind"] == "matched")
+        .collect())
 }
 
 fn guard_log(w: &World, rule: Option<&str>) -> TestResult<(Value, u8)> {
@@ -258,4 +274,66 @@ fn mode_is_strict() {
     assert!(writfold_kb::guard::rules::parse(&stop("audit"), "r", "r.toml").is_ok());
     assert!(writfold_kb::guard::rules::parse(&stop("enforce"), "r", "r.toml").is_ok());
     assert!(writfold_kb::guard::rules::parse(&stop("warn"), "r", "r.toml").is_err());
+}
+
+#[test]
+fn a_rules_first_match_in_a_session_is_logged_once_without_the_command() -> TestResult {
+    let w = world(&[])?;
+    rule(&w.kb, "commit", COMMIT)?;
+    current(&w)?;
+    definition(&w, "unit", UNIT)?;
+    for _ in 0..3 {
+        hook(&w, false, "s-one");
+    }
+    hook(&w, false, "s-two");
+    let found = first_matches(&w)?;
+    let seen: Vec<(&str, &str)> = found
+        .iter()
+        .map(|e| {
+            (
+                e["rule"].as_str().unwrap_or(""),
+                e["session"].as_str().unwrap_or(""),
+            )
+        })
+        .collect();
+    assert_eq!(seen, [("commit", "s-one"), ("commit", "s-two")]);
+    let first = &found[0];
+    assert!(
+        first["rule_digest"]
+            .as_str()
+            .is_some_and(|d| d.starts_with("sha256:"))
+    );
+    assert_eq!(first["decided"], "deny");
+    assert!(first.get("command").is_none(), "no command text: {first}");
+    // A rule nothing matched has no line; `guard log` says so for an
+    // enforcing rule and counts the sessions for the one that matched.
+    rule(
+        &w.kb,
+        "never-met",
+        &COMMIT
+            .replace("id = \"commit\"", "id = \"never-met\"")
+            .replace("git commit", "git frobnicate"),
+    )?;
+    let (answer, exit) = guard_log(&w, None)?;
+    assert_eq!(exit, 2, "{answer}");
+    let matched = row(&answer, "commit")?;
+    assert!(
+        matched["text"]
+            .as_str()
+            .is_some_and(|t| t.contains("sessions=2/2")),
+        "{matched}"
+    );
+    assert!(
+        !matched["flags"].to_string().contains("unmatched"),
+        "{matched}"
+    );
+    let never = row(&answer, "never-met")?;
+    assert!(never["flags"].to_string().contains("unmatched"), "{never}");
+    assert!(
+        never["text"]
+            .as_str()
+            .is_some_and(|t| t.contains("sessions=0/2")),
+        "{never}"
+    );
+    Ok(())
 }

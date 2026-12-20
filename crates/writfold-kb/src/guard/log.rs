@@ -75,6 +75,30 @@ pub fn append(log: &Path, entries: &[Value]) -> Result<(), String> {
     Ok(())
 }
 
+/// The entry of a rule's first match in a session (#719): no command, so
+/// the log says a rule met a call, not what the call was.
+pub fn matched(
+    rule: &Rule,
+    digest: &str,
+    (session, via, decided): (&str, &str, &str),
+    at: &str,
+) -> Value {
+    serde_json::json!({"schema": SCHEMA, "at": at, "via": via, "session": session,
+        "kind": "matched", "rule": rule.id, "rule_path": rule.path,
+        "rule_digest": digest, "mode": rule.mode.name(), "decided": decided})
+}
+
+/// Whether the log already holds `rule`'s first match for `session` at
+/// this rule file digest.
+pub fn has_matched(entries: &[Value], session: &str, rule: &str, digest: &str) -> bool {
+    entries.iter().any(|e| {
+        e["kind"] == "matched"
+            && e["session"] == session
+            && e["rule"] == rule
+            && e["rule_digest"] == digest
+    })
+}
+
 /// Every entry of the rotated and current log, oldest first, and how
 /// many lines did not parse (a torn last line, say).
 pub fn read(log: &Path) -> (Vec<Value>, usize) {
