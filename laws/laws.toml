@@ -3360,6 +3360,10 @@ out = ["writfold-guard-expected/1", "writfold-guard-suite/1", "writfold-guard-wo
 why = "the guard conformance suite's own fixture formats, under tests/"
 
 [[sort]]
+out = ["writfold-probe/1"]
+why = "the one line a hook answers a selftest probe with: printed to the selftest, never stored, no fact"
+
+[[sort]]
 out = ["writfold-cursor/1"]
 why = "the resume cursor's hash domain string: not a file, a cursor is opaque text and is never stored"
 

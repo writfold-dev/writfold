@@ -601,6 +601,23 @@ A rule on `git commit` or `git push` judges the command line a harness shows a h
 
 What such a hook can read: the run, the gates, delivery and publication, the things the repository records. What it cannot: a `saw:` fact of an actor, because Git does not say which agent called it. With `WRITFOLD_SESSION` exported, the recipes pass it as `--session`, and a rule with `saw_by = "session"` is judged against that session's ledger. A hook can also be skipped with `git push --no-verify`, and a clone without the hook has none: it is a second place to guard, not enforcement (see the [limits](assurance.md#limits)).
 
+### Proving the guards would run: `guard selftest`
+
+A guard that did not run looks like a guard that passed. `writfold kb guard selftest [--hooks FILE] [--json]` proves, before a session, that this host's registrations would run:
+
+```text
+$ writfold kb guard selftest --hooks plugins/writfold/hooks/hooks.json
+site session-start        ok       writfold 0.6.0 posture=open rules=7 problems=0
+site pre-tool-use         ok       writfold 0.6.0 posture=open rules=7 problems=0
+site stop                 MISSING  not registered in plugins/writfold/hooks/hooks.json
+rule forge                UNSEEN   scopes tool mcp__forge__*; the PreToolUse matcher does not show mcp__forge__x
+next: fix the registration or reinstall the plugin, then run writfold kb guard selftest again
+```
+
+It reads the registrations (`--hooks`, else `$CLAUDE_PLUGIN_ROOT/hooks/hooks.json`, else the plugin's file in the repository above the working directory), runs each command line as it is written with `sh -c`, with an event on stdin that carries `"writfold_probe": true`, and expects the answer within the registration's timeout (60 s when it has none). `kb hook <event>` answers a probe with one fixed line, `writfold-probe/1 site=… version=… posture=… rules=N problems=N`, and writes nothing: no ledger line, no mark, no guard log entry, no draft, no `CLAUDE_ENV_FILE` line. A command that does not resolve, exits without answering, prints something else or is too slow is `FAILS`; a site Core has and the file does not register is `MISSING`; a rule whose `tools`, `commands` or `kinds` the PreToolUse matcher would never show is `UNSEEN`; a rule that the site file requires and that did not load is `MISSING`. Exit 0 when whole, 2 on any finding (one line each, one `next:` line), 1 on usage.
+
+Use it as the last step of installing on a host, and as a CI step after changing `hooks.json` or the rules. It cannot see a host that does not read the file it was given, a harness that does not run hooks, or a call the harness does not show a hook (see the [limits](assurance.md#limits)); it proves what the registrations would do, not that a host is reading them.
+
 ### Paths
 
 `paths` narrows a `tools` rule to the files it edits:
