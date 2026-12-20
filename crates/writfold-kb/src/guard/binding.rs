@@ -87,6 +87,13 @@ fn named(list: &[(&str, Kind, &str)]) -> Vec<(String, Kind, String)> {
 }
 
 impl Binding {
+    /// A tool this binding maps to `kind`, if any.
+    pub fn tool_of(&self, kind: Kind) -> Option<&str> {
+        (self.tools.iter())
+            .find(|(_, k, _)| *k == kind)
+            .map(|(tool, _, _)| tool.as_str())
+    }
+
     /// Claude Code's own event.
     pub fn claude_code() -> Self {
         Binding {

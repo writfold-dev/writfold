@@ -62,6 +62,7 @@ pub fn main(args: &[String], cwd: PathBuf) -> Outcome {
     // Hand the session's ID to the shell commands the agent runs later.
     let mut exported = String::new();
     if event == "session-start"
+        && !writfold_kb::hook::probe::is_probe_text(&input)
         && let Some(file) = std::env::var_os(ENV_FILE).filter(|v| !v.is_empty())
         && let Err(error) = writfold_kb::hook::export_session(&PathBuf::from(file), &input)
     {

@@ -46,6 +46,7 @@ mod export;
 mod inbox;
 mod named;
 mod position;
+pub mod probe;
 pub mod prompt;
 mod remote;
 pub mod site;
@@ -115,6 +116,9 @@ pub fn run_with(event: &str, input: &str, env: &HookEnv, posture: Posture) -> Ho
     let named = input.get("hook_event_name").and_then(Value::as_str);
     if named.is_some_and(|n| camel(event) != n) {
         return failed(format!("{event} was given a {named:?} event"));
+    }
+    if probe::is_probe(&input) {
+        return probe::answer(event, &input, env, posture);
     }
     let cwd = input
         .get("cwd")

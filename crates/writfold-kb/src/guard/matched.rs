@@ -80,6 +80,13 @@ impl Loaded {
             .filter(|r| r.event == Event::PreToolUse)
     }
 
+    /// Every rule that loaded, of any event.
+    pub fn all(&self) -> impl Iterator<Item = &Rule> {
+        self.root
+            .iter()
+            .chain(self.repos.iter().flat_map(|(_, r)| r))
+    }
+
     /// Whether a rule with this ID loaded (of any event).
     pub fn has(&self, id: &str) -> bool {
         self.any(|r| r.id == id)

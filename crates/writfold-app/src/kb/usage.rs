@@ -99,6 +99,8 @@ verbs:
   guard check KIND SUBJECT | EVENT  the guard site's decision for one event (its own help: guard check -h)
   guard record KIND SUBJECT | EVENT  record a call for saw: requirements (its own help: guard record -h)
                                    as the hook makes it, for any harness; exit 0 allow, 2 ask, 3 deny
+  guard selftest [--hooks FILE]    prove this host's guards would run: each registered hook command is run
+                                   with a probe and must answer; exit 2 on any finding (its own help: guard selftest -h)
   guard log [--rule ID] [--since AGE]
                                    what this machine's hook decided per rule, from the local log;
                                    exit 2 if an audit rule would have refused or never matched

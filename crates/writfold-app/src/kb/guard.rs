@@ -3,7 +3,7 @@ use super::args::Common;
 use writfold_kb::Verb;
 use writfold_kb::guard::GuardVerb;
 
-pub const USAGE: &str = "usage: guard status [--ways] | guard log [--rule ID] [--since AGE] | guard check ... | guard record ... (see guard check --help, guard record --help)";
+pub const USAGE: &str = "usage: guard status [--ways] | guard log [--rule ID] [--since AGE] | guard check ... | guard record ... | guard selftest [--hooks FILE] (see guard check --help, guard record --help)";
 
 /// `status`, or `log` with its two flags; common flags are parsed
 /// separately.

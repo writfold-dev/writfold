@@ -22,6 +22,7 @@ mod observe;
 mod plan;
 mod proposals;
 mod propose_alias;
+mod selftest;
 mod set;
 mod shown;
 mod taught;
@@ -72,6 +73,12 @@ pub fn main_styled(args: &[String], cwd: std::path::PathBuf, styles: &Styles) ->
             return export::main(&["--help".to_owned()], cwd);
         }
         _ => {}
+    }
+    if let [first, second, rest @ ..] = args
+        && first == "guard"
+        && second == "selftest"
+    {
+        return selftest::main(rest, cwd);
     }
     if let [first, second, rest @ ..] = args
         && first == "guard"
