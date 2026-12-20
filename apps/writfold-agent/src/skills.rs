@@ -67,7 +67,9 @@ impl Skills {
     }
 
     fn broken(&self, id: &str) -> bool {
-        (self.table.broken.iter()).any(|(kind, stem)| *kind == DefKind::Skill && stem == id)
+        self.table
+            .graph
+            .unreadable(writfold_kb::defs::graph::NodeKind::Skill, id)
     }
 
     /// The skill's instructions and digest.
