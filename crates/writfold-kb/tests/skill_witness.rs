@@ -214,3 +214,19 @@ fn lint_refuses_a_host_skill_file_of_other_bytes() -> TestResult {
     assert!(lint(&w)?.contains("skill.two-texts"));
     Ok(())
 }
+
+#[test]
+fn guard_status_with_no_session_says_the_reason_once() -> TestResult {
+    use writfold_kb::Verb;
+    use writfold_kb::guard::GuardVerb;
+    let w = declared()?;
+    let mut request = w.request(Verb::Guard(GuardVerb::Status));
+    request.cwd = w.code.clone();
+    request.now = Some(NOW + 3600);
+    request.json = true;
+    let text = writfold_kb::run(&request)?.text;
+    let said = "cannot tell whether the harness reported a load of the skill rust";
+    assert_eq!(text.matches(said).count(), 1, "{text}");
+    assert!(text.contains("no session is known"), "{text}");
+    Ok(())
+}

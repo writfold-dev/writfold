@@ -77,6 +77,7 @@ pub(super) fn owed(seen: &Seen, id: &str, keys: (Since, By)) -> Option<Owed> {
         Ledger::Unreported | Ledger::None | Ledger::Unreadable
     ) && witnessed(seen, id, now, file.map(|(p, _)| p.as_str()), keys);
     let partial = matches!(ledger, Ledger::Partial);
+    let unreadable = matches!(ledger, Ledger::Unreadable);
     let fact = load_fact(declared_now, ledger, found);
     let next = match file {
         Some((_, written)) => format!(
@@ -92,7 +93,11 @@ pub(super) fn owed(seen: &Seen, id: &str, keys: (Since, By)) -> Option<Owed> {
         Fact::Unknown if partial => format!(
             "cannot tell whether the harness reported {what}: the session ledger is partial ({why}); next: {next}"
         ),
-        Fact::Unknown => format!("cannot tell whether the harness reported {what}: {why}"),
+        Fact::Unknown if unreadable => format!(
+            "cannot tell whether the harness reported {what}: cannot read the session ledger ({why})"
+        ),
+        // The other states' reasons already say what cannot be told.
+        Fact::Unknown => why,
         _ => String::new(),
     };
     Some(Owed::of(fact, text))
