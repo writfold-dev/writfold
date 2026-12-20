@@ -29,6 +29,9 @@ use std::path::Path;
 use writfold_core::diag::Report;
 use writfold_core::extent::Lines;
 
+mod marker;
+pub use marker::markers;
+
 pub const SCHEMA: &str = "writfold-harness/1";
 pub const DIR: &str = ".writfold/harness";
 /// Where a call's result is, unless a binding says otherwise.
@@ -398,57 +401,6 @@ fn reports(c: &mut Check<'_>) -> Option<Vec<Kind>> {
     ok.then_some(out)
 }
 
-/// `shell_marker`: the name of an environment variable, or absent.
-fn marker(c: &mut Check<'_>) -> Option<Option<String>> {
-    let name = match c.text("shell_marker") {
-        Field::Got(t) => t,
-        Field::Absent => return Some(None),
-        Field::Bad => return None,
-    };
-    let word = name.str();
-    let ok = word
-        .chars()
-        .next()
-        .is_some_and(|f| f.is_ascii_alphabetic() || f == '_')
-        && word
-            .chars()
-            .all(|ch| ch.is_ascii_alphanumeric() || ch == '_');
-    if !ok {
-        let why = format!("{word:?} is not an environment variable name");
-        c.error("value.form", Some(name.span), why)
-            .help("write it as shell_marker = \"CLAUDECODE\"".into());
-        return None;
-    }
-    Some(Some(word.to_owned()))
-}
-
-/// The environment variables that say an agent host's shell is here: the
-/// built-in binding's and every valid binding file's `shell_marker`.
-pub fn markers(kb: &Path) -> Vec<String> {
-    let mut out: Vec<String> = Binding::claude_code().shell_marker.into_iter().collect();
-    let Ok(entries) = std::fs::read_dir(kb.join(DIR)) else {
-        return out;
-    };
-    let mut files: Vec<_> = entries.flatten().collect();
-    files.sort_by_key(|e| e.file_name());
-    for e in files {
-        let name = e.file_name().to_string_lossy().into_owned();
-        let Some(stem) = name.strip_suffix(".toml") else {
-            continue;
-        };
-        let Ok(text) = std::fs::read_to_string(e.path()) else {
-            continue;
-        };
-        if let Ok(b) = check(&text, stem, &format!("{DIR}/{name}"))
-            && let Some(m) = b.shell_marker
-            && !out.contains(&m)
-        {
-            out.push(m);
-        }
-    }
-    out
-}
-
 /// An optional string key: `Some(None)` absent, `None` bad.
 fn optional(c: &mut Check<'_>, key: &str) -> Option<Option<String>> {
     match c.text(key) {
@@ -482,7 +434,7 @@ pub fn check(text: &str, stem: &str, path: &str) -> Result<Binding, Report> {
         ok &= pairs(&mut c, key, kind, &mut tools);
     }
     let lines = extents(&mut c, &tools);
-    let marker = marker(&mut c);
+    let marker = marker::read(&mut c);
     let reports = reports(&mut c);
     let binding = (|| {
         ok.then_some(())?;
