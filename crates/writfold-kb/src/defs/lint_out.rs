@@ -5,7 +5,12 @@ use crate::emit::Output;
 use serde_json::json;
 use writfold_core::diag::Report;
 
-pub fn output(all: &[File], report: Report, json: bool, (deny, label): (bool, &str)) -> Output {
+pub fn output(
+    all: &[File],
+    report: Report,
+    json: bool,
+    (deny, label, texts): (bool, &str, (usize, usize)),
+) -> Output {
     let invalid: Vec<&str> = all
         .iter()
         .filter(|f| {
@@ -22,8 +27,12 @@ pub fn output(all: &[File], report: Report, json: bool, (deny, label): (bool, &s
         false => 0,
     };
     let counts = (all.len(), all.len() - invalid.len(), invalid.len());
+    let read = match texts.0 {
+        0 => String::new(),
+        n => format!(" texts={n} references={}", texts.1),
+    };
     let trailer = format!(
-        "# coverage=complete files={} clean={} invalid={} errors={errors} warnings={warnings}",
+        "# coverage=complete files={} clean={} invalid={} errors={errors} warnings={warnings}{read}",
         counts.0, counts.1, counts.2
     );
     if !json {
@@ -47,10 +56,14 @@ pub fn output(all: &[File], report: Report, json: bool, (deny, label): (bool, &s
                    "line": null, "flags": [], "more": [], "section": null})
         })
         .collect();
+    let mut trailer = json!({"coverage": "complete", "files": counts.0, "clean": counts.1,
+        "invalid": counts.2, "errors": errors, "warnings": warnings});
+    if texts.0 > 0 {
+        trailer["texts"] = json!(texts.0);
+        trailer["references"] = json!(texts.1);
+    }
     let body = json!({"writfold_kb": 1, "verb": "lint", "rows": rows, "notes": [],
-        "trailer": {"coverage": "complete", "files": counts.0, "clean": counts.1, "invalid": counts.2,
-                    "errors": errors, "warnings": warnings},
-        "diagnostics": super::json(&report)});
+        "trailer": trailer, "diagnostics": super::json(&report)});
     Output {
         text: format!("{body}\n"),
         exit,

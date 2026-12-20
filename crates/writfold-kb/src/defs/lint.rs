@@ -6,6 +6,8 @@
 //! without errors; 2 with an error (or a warning under
 //! `--deny-warnings`); 1 for a usage or IO error; never 3.
 use super::Problem;
+use super::graph::{Graph, Handoff};
+use super::text_lint;
 use crate::emit::Output;
 use crate::error::{KbError, Result};
 use crate::gate::def::Origin;
@@ -308,9 +310,16 @@ pub fn execute(
             .map_or_else(String::new, |n| n.to_string_lossy().into_owned());
         all.extend(files(top, Origin::Repo, &format!("{name}:")));
     }
-    let mut report = match records {
-        true => Report::default(),
-        false => super::lint_refs::check(&all, repo.is_some()),
+    let (mut report, texts) = match records {
+        true => (Report::default(), text_lint::Found::none()),
+        false => {
+            let graph = Graph::build(&all, &Handoff::Absent);
+            let found = text_lint::check(&all, &graph, repo.is_some());
+            (
+                super::lint_refs::check_with(&all, repo.is_some(), &graph),
+                found,
+            )
+        }
     };
     let wanted = wanted(kb, repo.as_deref(), &request.cwd, paths, &all)?;
     let all: Vec<File> = all
@@ -318,6 +327,11 @@ pub fn execute(
         .filter(|f| wanted.contains(&f.shown))
         .collect();
     report.diagnostics.retain(|d| wanted.contains(&d.file));
+    for (owner, found) in texts.reports {
+        if wanted.contains(&owner) {
+            report.extend(found);
+        }
+    }
     for f in &all {
         report.extend(f.report.clone());
     }
@@ -335,7 +349,7 @@ pub fn execute(
         &all,
         report,
         request.json,
-        (deny, label),
+        (deny, label, (texts.texts, texts.refs)),
     ))
 }
 

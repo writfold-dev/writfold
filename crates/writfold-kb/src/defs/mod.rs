@@ -24,8 +24,11 @@ pub mod lint_refs;
 pub mod lint_runs;
 pub mod lint_site;
 pub mod lint_vocab;
+pub mod md_refs;
 pub mod records;
 mod records_vocab;
+pub mod text_lint;
+pub mod text_refs;
 
 pub use writfold_sources::defs::{Sink, array, closed, doc, fields, lex, table, toml, why};
 
