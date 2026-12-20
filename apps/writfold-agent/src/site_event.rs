@@ -58,6 +58,7 @@ pub fn of(policy: &CorePolicy, agent: u32, call: &Call, outcome: Option<&Outcome
         _ => call.subject.clone(),
     });
     event.session = Some(policy.session.clone());
+    event.call = Some(call.id.0.to_string());
     event.cwd = Some(policy.cwd_of(agent).display().to_string());
     if agent != 0 {
         event.actor = format!("agent-{agent}");
@@ -65,6 +66,20 @@ pub fn of(policy: &CorePolicy, agent: u32, call: &Call, outcome: Option<&Outcome
     }
     event.lines = outcome.and_then(|done| done.receipt.lines);
     event
+}
+
+/// The ledger line for a returned call, stamped with what every scoped stop
+/// rule says of it, as the hook's line is (#754).
+pub fn ledger_line(
+    policy: &CorePolicy,
+    agent: u32,
+    event: &SiteEvent,
+    skill: Option<String>,
+) -> serde_json::Value {
+    let (cwd, now) = (policy.cwd_of(agent), policy.now());
+    let mut line = writfold_kb::guard::ledger::line_with(event, (now, VIA, &cwd), skill);
+    writfold_kb::guard::stop_scope::stamp(&policy.ws, &mut line, event, (&cwd, now));
+    line
 }
 
 /// The digest a skill load returned, as the ledger line carries it

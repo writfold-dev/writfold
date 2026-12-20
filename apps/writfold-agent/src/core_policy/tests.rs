@@ -19,6 +19,7 @@ mod shell_written;
 mod skill_bytes;
 mod skills;
 mod starts;
+mod stop_scope;
 mod stops;
 
 type TestResult<T = ()> = Result<T, Box<dyn std::error::Error>>;
