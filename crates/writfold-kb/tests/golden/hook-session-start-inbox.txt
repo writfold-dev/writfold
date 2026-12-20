@@ -1,4 +1,4 @@
-Writfold KB brief (`writfold kb brief`). Rows end in their source; re-check any row with a ! flag before relying on it.
+Writfold KB brief (`writfold kb brief`). Rows end in their source; a ! flag marks a row whose source is not fresh.
 kb . KB-wide brief: 2 project(s)
 project project:harbor [build] Harbor status @harbor/STATUS.md:2
 project project:lantern Lantern console @lantern/README.md:1
@@ -18,7 +18,6 @@ commit d5db758bda80 2026-11-05 fixture KB
 Inbox (local only; nothing here is in the KB until confirmed or accepted):
 draft s-5 2026-11-11T00:00:00Z run=run-20261101T090000Z-a1b2c3 Batched the writes.
 draft s-6 2026-11-11T00:00:00Z run=run-20261101T090000Z-a1b2c3 Still reading.
-  confirm: writfold kb checkpoint --from-draft SESSION
 proposal b40d509b47d83426 2026-11-11T00:00:00Z run=run-20261101T090000Z-a1b2c3 ticket HBR-140: Replay is slow after a restart
   review: writfold kb proposals show ID (accept only when the user asks)
 unevaluated run-20261101T090000Z-a1b2c3 session s-5 ended 2026-11-11T00:00:00Z (prompt_input_exit): change#1/reflect is not done

@@ -48,7 +48,6 @@ pub fn block(root: &Path, state: &Path, resume: &str) -> String {
             text.push_str(&draft_line(session, d));
         }
         more(&mut text, drafts.len(), "drafts");
-        text.push_str("  confirm: writfold kb checkpoint --from-draft SESSION\n");
     }
     let stores = crate::proposal::Stores {
         state: state.to_path_buf(),

@@ -1,4 +1,4 @@
-Writfold KB brief (`writfold kb brief`). Rows end in their source; re-check any row with a ! flag before relying on it.
+Writfold KB brief (`writfold kb brief`). Rows end in their source; a ! flag marks a row whose source is not fresh.
 kb . KB-wide brief: 2 project(s)
 project project:harbor [build] Harbor status @harbor/STATUS.md:2
 project project:lantern Lantern console @lantern/README.md:1

@@ -20,7 +20,7 @@
 The session-start context begins like this (real output, shortened):
 
 ```text
-Writfold KB brief (`writfold kb brief`). Rows end in their source; re-check any row with a ! flag before relying on it.
+Writfold KB brief (`writfold kb brief`). Rows end in their source; a ! flag marks a row whose source is not fresh.
 project project:harbor [build] Harbor status @harbor/STATUS.md:2
 run run-20261112T211025Z-7fe148 [open] Retry ledger connections (checkpoint 2026-11-12T21:10:45Z) @runs/run-…/checkpoint.md:6
   note: Retry applied in ledger.rs and audit.rs; unit satisfied; PR comment ready. Next: commit and post. @runs/run-…/checkpoint.md:8
@@ -35,7 +35,7 @@ So a session starts with the project's state and the run's gates, receipts and l
 
 Each part is printed only when it has something to say, in this order:
 
-1. **Behind remote.** One line when the KB clone's branch is behind its upstream: `KB is 2 commits behind origin/main (last fetched 2026-11-10T19:00:00Z, 5h ago); run git pull`. It compares `HEAD`'s branch with its configured upstream using local refs only (one `git for-each-ref`), and never fetches, so it reports what the clone last fetched. The fetch time is the newest `FETCH_HEAD`. Nothing is printed when the branch is up to date or only ahead, has no upstream, its upstream is gone, or `HEAD` is detached.
+1. **Behind remote.** One line when the KB clone's branch is behind its upstream: `KB is 2 commits behind origin/main (last fetched 2026-11-10T19:00:00Z, 5h ago)`. It compares `HEAD`'s branch with its configured upstream using local refs only (one `git for-each-ref`), and never fetches, so it reports what the clone last fetched. The fetch time is the newest `FETCH_HEAD`. Nothing is printed when the branch is up to date or only ahead, has no upstream, its upstream is gone, or `HEAD` is detached.
 1. **Held here only** (built in v0.6.0-dev.38, [#243](https://github.com/writfold-dev/writfold/issues/243)). One line when the clone holds KB records that are on no other machine: `KB has 3 commits not on origin/main and 4 uncommitted files (2 run directories never committed); they exist on this machine only until you commit and push. Oldest: run-20261102T080000Z-aaaaaa, created 2026-11-02.` A branch with no upstream, in a clone that has a remote, gets `KB branch tracks no upstream: its commits … exist on this machine only until you push it (git push -u).` Nothing is printed when everything is on the upstream, when the clone has no remote at all, or when Git cannot be read (a detached `HEAD`, no commit yet): it says what it can tell and stays silent otherwise. One `git status --porcelain=v2 --branch` under the Git budget, local refs only; no push time is claimed, because Git keeps none that every clone has. The same fact is the requirement `kb.published` ([below](#guard-rules)). A reader on another machine sees the other end of the same fault as `!dangling` (#239).
 2. **Brief**, as before, for the project `brief` infers from `cwd` ([kb-layout](kb-layout.md#which-project-a-brief-is-for)). From v0.6.0-dev.53 a session that starts inside the KB but in no project directory, such as the root of a repository that is its own KB, gets the KB-wide brief as an answer rather than `no-home` ([#328](https://github.com/writfold-dev/writfold/issues/328)). From v0.6.0-dev.59 a KB-wide brief starts with a `kb . KB-wide brief: N project(s)` row, and every brief lists the open runs besides the newest, up to five, counting the rest in a note ([#339](https://github.com/writfold-dev/writfold/issues/339)).
    **Named here** (built in v0.6.0-dev.11, [#26](https://github.com/writfold-dev/writfold/issues/26)): up to five records that the session's surroundings already name, each with what named it. The names are the ticket-shaped words of the working repository's branch (`feature/hbr-101-flush` gives `HBR-101`) and of the current run's task, and the working repository's directory name. Each is looked up in `find`'s `exact` tier only (an ID, a ticket, a typed ID, an alias or an asset locator), so a name that is no record adds nothing and nothing is ranked. It reads the `HEAD` file and the index `brief` has just refreshed; it spawns nothing.
@@ -52,7 +52,7 @@ Each part is printed only when it has something to say, in this order:
 
    From v0.6.0-dev.32 ([#25](https://github.com/writfold-dev/writfold/issues/25)): when the working directory names a project (as `brief` infers it), the part ends with a `Project here:` line naming the `find --context` flag that orders the session's later lookups, and it is shown even when no name is a record. A name that resolves to several records lists that project's first (the proved `find::context_order`), and each row carries at most three `linked:` lines, its edges out then in, with `+N more` (`find::neighbours`). The part is still the first cut under the 9,000-character limit.
 
-3. **Stale citations.** One line counting the citations that were not fresh when `writfold kb stale` last ran, worst first: ``Citations: 1 gone, 2 changed, 2 moved, 1 expired as of the last `writfold kb stale`; run it to re-check``. It reads the verdict cache in the local index and, from v0.6.0-dev.13, the KB's committed [check receipts](checkers.md#sharing-verdicts-check-receipts) the way `stale --cached` does, so a `gone` checked on another machine is counted before any local check; the line adds `(N read from committed check receipts)` when some were ([#35](https://github.com/writfold-dev/writfold/issues/35)). No other repository is read and nothing is spawned, so a source that moved since then is not counted until `stale` runs again. Nothing is printed when the cache is empty or every cached verdict is fresh. When a kind is declared `checked` and its checker is not on `PATH`, a second line names it (``Checkers not on PATH: writfold-check-acme-src (kind src); …``); finding it is a `PATH` lookup, and no checker is ever run by a hook ([checkers](checkers.md), built in v0.5.0-dev.2).
+3. **Stale citations.** One line counting the citations that were not fresh when `writfold kb stale` last ran, worst first: ``Citations: 1 gone, 2 changed, 2 moved, 1 expired as of the last `writfold kb stale```. It reads the verdict cache in the local index and, from v0.6.0-dev.13, the KB's committed [check receipts](checkers.md#sharing-verdicts-check-receipts) the way `stale --cached` does, so a `gone` checked on another machine is counted before any local check; the line adds `(N read from committed check receipts)` when some were ([#35](https://github.com/writfold-dev/writfold/issues/35)). No other repository is read and nothing is spawned, so a source that moved since then is not counted until `stale` runs again. Nothing is printed when the cache is empty or every cached verdict is fresh. When a kind is declared `checked` and its checker is not on `PATH`, a second line names it (``Checkers not on PATH: writfold-check-acme-src (kind src); …``); finding it is a `PATH` lookup, and no checker is ever run by a hook ([checkers](checkers.md), built in v0.5.0-dev.2).
 4. **Current run**, when this session, its work tree or the clone has a current run ([below](#the-current-run-per-session-and-per-work-tree)). From v0.6.0-dev.32 it is the run's handover packet, `resume --packet` word for word at a budget of 500 tokens ([#123](https://github.com/writfold-dev/writfold/issues/123)): required rows first, a note for each required or optional row that did not fit, and its trailer's `required_omitted` and `packet=complete|partial` (partial too while the run holds files Writfold does not read), the same words `resume --packet` and its `--json` give.
 5. **Plan position**, when the current run has a plan: the current step and what it still owes, with its `next:` line, plus any done step that has gone `!stale`. The lines are taken from `plan status`:
 
@@ -76,7 +76,6 @@ Each part is printed only when it has something to say, in this order:
    ```text
    Inbox (local only; nothing here is in the KB until confirmed or accepted):
    draft s-5 2026-11-11T00:00:00Z run=run-… Batched the writes.
-     confirm: writfold kb checkpoint --from-draft SESSION
    proposal b40d509b47d83426 2026-11-11T00:00:00Z run=run-… ticket HBR-140: Replay is slow after a restart
      review: writfold kb proposals show ID (accept only when the user asks)
    unevaluated run-… session s-5 ended 2026-11-11T00:00:00Z (prompt_input_exit): change#1/reflect is not done
@@ -100,6 +99,28 @@ All three are read from files: the run's manifest and sidecar, `checkpoint.md` a
 **Cost.** One Git spawn for the behind-remote line and one for the held-here line (from v0.6.0-dev.38), on top of those the verbs already make. From v0.6.0-dev.1 the first start of a session also takes its mark (one `git status`, one `ls-tree` and hashing the dirty files): measured on 16 November 2026 on a scratch copy of the fixture KB with three dirty files, about 26 ms a call with a mark against 17 to 19 ms for v0.5.0-dev.9 (30 calls, two rounds); a resume or a compaction finds the mark and writes nothing. On the fixture KB with a plan and an upstream, the in-process release build took about 41 ms at start (the gates are judged twice, once by `resume` and once by `plan status`) and about 11 ms after a compaction. That is well inside the 30 s timeout.
 
 **A deadline below the timeout** (built in v0.6.0-dev.15, [#69](https://github.com/writfold-dev/writfold/issues/69)). The brief is the first read of the index, and on a fresh clone, or once after an upgrade that changes the index schema, that read builds the index: about a minute on a generated 50,000-file KB (63 s, 21 November 2026, release build), seconds on a few thousand files. Session start waits for the brief at most 20 s (`WRITFOLD_HOOK_DEADLINE_MS` overrides it), below the plugin's 30 s hook timeout. Past the deadline it injects only what needs no index (the behind-remote line and the inbox) and one line: `index not built yet: run writfold kb index rebuild, then writfold kb brief`. The build it started is abandoned when the hook exits; nothing half-built is published, and no process is left running.
+
+### Which line asks for something, and who holds it
+
+Advice that is always there is not read, so every line the packet prints either orients (states where things are; asks for nothing) or asks for something that a rule, gate or site holds ([#729](https://github.com/writfold-dev/writfold/issues/729)). A line that asked for something nobody held was cut or turned into a statement:
+
+| Line | Prints when | What it asks | Held by |
+|---|---|---|---|
+| Behind remote | the branch lags its upstream | nothing now (`; run git pull` was cut) | orients |
+| Unpublished records | the clone holds records on no other machine | commit and push | `kb.published` as a rule's requirement |
+| Brief and `named here` | always, when the KB has a brief | nothing (the `!` flag note states a flag's meaning; it no longer says to re-check) | orients |
+| Stale citations | the verdict cache holds a non-fresh verdict | nothing now (`; run it to re-check` was cut) | orients; a gate that cites decides staleness where it matters |
+| Checkers not on `PATH` | a declared checker is absent | nothing | orients; `kb check` lists it |
+| Definitions with errors, `policy: none configured` | a definition did not load, or no policy exists | `kb lint` | the rule or gate it names is not guarding; `required` in `.writfold/guards.toml` holds a rule |
+| Current run | a run is current | nothing; its draft and proposal rows carry `resume`'s own `confirm:` and `accept` commands, which name an action for a person to choose | orients; not changed here (an issue if they are to be cut) |
+| Plan position and its `next:` | the run has a plan | the next gate or step | `step.met` and `gates.met` at stop and at commit |
+| Inbox: drafts | a session left a draft | nothing now (`confirm:` was cut) | orients |
+| Inbox: proposals, `review:` | a proposal waits | review; accept only when the user asks | kept as a prohibition; `kb guard check` with a rule `commands = ["writfold kb proposals accept"]`, `action = "ask"` holds it |
+| Inbox: blocked turns, `next:` | a stop rule blocked a turn | meet the rule's requirement | the stop rule that blocked it |
+| Inbox: unevaluated runs, `next:` | an ended session left its `reflect` step open | the evaluation | the plan's `reflect` step, held by `step.met` at stop |
+| `index not built yet` | the brief could not be read in time | rebuild the index | none: the packet could not be built; the line is the failure |
+
+Packet size on the fixture KB (the sum of the `hook-session-start*.txt` goldens): 18,864 bytes before, 18,720 after.
 
 ## Failing open
 

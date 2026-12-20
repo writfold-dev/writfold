@@ -1,4 +1,4 @@
-Writfold KB brief (`writfold kb brief`). Rows end in their source; re-check any row with a ! flag before relying on it.
+Writfold KB brief (`writfold kb brief`). Rows end in their source; a ! flag marks a row whose source is not fresh.
 kb . KB-wide brief: 2 project(s)
 project project:harbor [build] Harbor status @harbor/STATUS.md:2
 project project:lantern Lantern console @lantern/README.md:1
@@ -47,6 +47,5 @@ draft s-02 2026-11-11T00:00:00Z run=run-20261101T090000Z-a1b2c3 Measured the mon
 draft s-03 2026-11-11T00:00:00Z run=run-20261101T090000Z-a1b2c3 Measured the month-end flush on replay 3; batching holds.
 draft s-04 2026-11-11T00:00:00Z run=run-20261101T090000Z-a1b2c3 Measured the month-end flush on replay 4; batching holds.
 (+7 more drafts)
-  confirm: writfold kb checkpoint --from-draft SESSION
 proposal a6470ec00739d070 2026-11-11T00:00:00Z run=run-20261101T090000Z-a1b2c3 ticket HBR-141: Flush time regressed on replay
   review: writfold kb proposals show ID (accept only when the user asks)
