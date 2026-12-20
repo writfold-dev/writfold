@@ -963,6 +963,8 @@ A **write rule** here is a `pre-tool-use` rule with `kinds = ["write"]` and `pat
 
 Where it is read: `guard log` adds `unjudged-write=N would-refuse=M` to each rule's row, flags it `!unjudged-write` and exits 2 when M is not zero; `guard status` flags the rule for the current session (count `unjudged-write`, exit 2); `writfold kb check` (area `hooks`) lists each retained session with reports, exits 2 on one a rule would have refused or an `unknown`, and on a state no report removed (one past 14 days is removed there).
 
+Under the native harness the same report is made from what its `run` tool attributed to the command (no state is taken): the same ledger line and guard log entry, with `via` the harness; a command whose changes it could not attribute is `unknown`.
+
 What it does not do: a write is still held only where a rule holds it later. A stop rule scoped by writes ([RFC](../rfcs/2026-12-19-stop-scope.md)) or the commit gate is what refuses it. A shell call that writes outside any Git repository, or a path `git status` does not list (ignored files), is not seen; the operating system's own protection is the way to stop that. A repository with more than 20 000 changed paths, or git not answering in 2 s, makes the report `unknown`. Cost: about 70 ms per state on a warm 100 000-file tree and 0.5 s after a fresh checkout ([measured](../rfcs/2026-12-19-shell-written-files.md#cost)); a KB with no write rule with `paths` pays nothing.
 
 ### Tools no guard saw

@@ -75,6 +75,8 @@ pub struct About<'a> {
     pub call: &'a str,
     pub tool: &'a str,
     pub who: &'a Who,
+    /// Who reports: the ledger line's `via` and the guard log entry's.
+    pub via: (&'a str, &'a str),
 }
 
 /// The guard log's entries: one per judged rule (`paths` the files), or
@@ -107,7 +109,7 @@ fn entry(
 ) -> Value {
     let decided = j.map(|j| j.decided);
     json!({"schema": log::SCHEMA, "event": "after", "at": crate::time::stamp(now),
-        "via": "hook", "session": about.session, "actor": about.who.actor,
+        "via": about.via.1, "session": about.session, "actor": about.who.actor,
         "actor_type": about.who.actor_type, "rule": rule.id, "rule_path": rule.path,
         "rule_digest": log::digest(&log::file(ws, rule)), "mode": rule.mode.name(),
         "tool": about.tool, "call": about.call, "found": "tree",
@@ -167,7 +169,7 @@ pub fn lines(about: &About<'_>, now: i64, files: &[Written<'_>]) -> Vec<Value> {
             "session": about.session, "actor": about.who.actor,
             "actor_type": about.who.actor_type, "event": "post-tool", "kind": "file.write",
             "found": "tree", "tool": about.tool, "call": about.call, "subject": subject,
-            "path": path, "repo": repo, "digest": null, "via": ledger::HOOK})
+            "path": path, "repo": repo, "digest": null, "via": about.via.0})
     };
     let mut out: Vec<Value> = (files.iter().take(MOST_LINES))
         .map(|w| {
@@ -198,6 +200,7 @@ mod tests {
             call: "c",
             tool: "Bash",
             who: &who,
+            via: ("v", "w"),
         };
         let abs = std::path::PathBuf::from("/r/a");
         let one = Written {

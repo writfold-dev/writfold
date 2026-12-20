@@ -433,3 +433,12 @@ shorter per-side deadline given there.
   `tools`: a rule naming a host's tool judges that tool. Still open: the
   harness's own line and fixture row (#767), and the stop rule scoped by
   writes, which waits for the stop scope.
+- 2026-12-20: The native harness reports the same way (#767). Its `run`
+  already attributes what a command changed, so no state is taken: `run`
+  leaves the files it attributed (or `None` when it could not, an
+  incomplete inventory, a stopped command or a tree someone else changed),
+  and the post-tool site hands them to `guard::after::native::written`,
+  which ends in the same `owed` and `found`, the same `found: "tree"`
+  ledger line (via the harness) and the same `after` log entry. A fixture
+  row runs the one `sed -i` under both hosts and compares the two lines.
+  The text the hook puts on stderr is not shown: a terminal UI has none.

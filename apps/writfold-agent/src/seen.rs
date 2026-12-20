@@ -48,6 +48,16 @@ struct State {
     read: BTreeMap<(AgentId, PathBuf), Known>,
     /// How many writes this session made to each file.
     generation: BTreeMap<PathBuf, u64>,
+    /// Shell calls in flight and what each one changed (#748).
+    shell: BTreeMap<CallId, Shell>,
+}
+
+/// A shell call's ledger length at admission and, once it ended, the files
+/// the harness attributed to it (`None`: it could not attribute them).
+#[derive(Debug, Default)]
+struct Shell {
+    from: u64,
+    ended: Option<Option<Vec<PathBuf>>>,
 }
 
 /// Shared by the `read` and `edit` tools and the post-tool site.
@@ -112,6 +122,39 @@ impl Seen {
                 flags,
             },
         );
+    }
+
+    /// A shell `call` was admitted with the ledger `from` bytes long: a
+    /// write an edit tool made since then was judged at its own call.
+    pub fn shell_admitted(&self, call: CallId, from: u64) {
+        if let Ok(mut state) = self.0.try_borrow_mut() {
+            state.shell.insert(call, Shell { from, ended: None });
+        }
+    }
+
+    /// The shell `call` ended, and the harness attributed `files` to it
+    /// (`None`: it could not).
+    pub fn shell_ended(&self, call: CallId, files: Option<Vec<PathBuf>>) {
+        if let Ok(mut state) = self.0.try_borrow_mut() {
+            state.shell.entry(call).or_default().ended = Some(files);
+        }
+    }
+
+    /// The shell `call` changed `changed` (relative to `tree`); `exact` when
+    /// the harness is sure these are all its own changes, else `None`.
+    pub fn shell_changed(&self, call: CallId, (tree, changed): (&Path, &[PathBuf]), exact: bool) {
+        self.shell_ended(
+            call,
+            exact.then(|| changed.iter().map(|p| tree.join(p)).collect()),
+        );
+    }
+
+    /// What a shell `call` was admitted at and attributed, once it ended;
+    /// asked once, by the post-tool site.
+    pub fn shell_taken(&self, call: CallId) -> Option<(u64, Option<Vec<PathBuf>>)> {
+        let mut state = self.0.try_borrow_mut().ok()?;
+        let done = state.shell.remove(&call)?;
+        Some((done.from, done.ended?))
     }
 
     /// The context was cut (#457): no read is credit any more, since the

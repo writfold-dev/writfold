@@ -14,6 +14,7 @@ mod deliver;
 mod ends;
 mod lookup;
 mod request;
+mod shell_written;
 mod skill_bytes;
 mod skills;
 mod starts;
