@@ -212,8 +212,12 @@ fn file(f: &File, n: &Names<'_>) -> Report {
 
 /// Every reference fault between `all`, and every name in both roots.
 pub fn check(all: &[File], repo: bool) -> Report {
-    let graph = Graph::build(all, &Handoff::Absent);
-    let n = names(&graph, repo);
+    check_with(all, repo, &Graph::build(all, &Handoff::Absent))
+}
+
+/// [`check`] over a graph already built from `all`.
+pub fn check_with(all: &[File], repo: bool, graph: &Graph) -> Report {
+    let n = names(graph, repo);
     let mut report = Report::default();
     for f in all {
         let found = file(f, &n);
@@ -244,11 +248,11 @@ pub fn check(all: &[File], repo: bool) -> Report {
     }
     report
         .diagnostics
-        .extend(super::lint_cycles::cycles(&graph, all));
+        .extend(super::lint_cycles::cycles(graph, all));
     report.extend(super::lint_policy::check(all));
     report.extend(crate::agents::refs::lint(all));
     report.extend(super::lint_items_from::check(all, repo));
-    report.extend(super::lint_agents_from::check(all, &graph));
+    report.extend(super::lint_agents_from::check(all, graph));
     report.extend(super::lint_vocab::check(all));
     report.extend(super::lint_guardrails::check(all, &n));
     report

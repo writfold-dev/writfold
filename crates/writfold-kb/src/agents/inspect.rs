@@ -223,13 +223,47 @@ pub fn instructions(t: &Table, p: &Def) -> std::result::Result<Vec<u8>, String> 
 pub fn run(kb: &Path, request: &crate::Request, id: &str, repo: Option<&Path>) -> Result<Output> {
     let t = table(kb, &request.cwd, repo)?;
     let (found, decided) = decide(&t, id);
+    let extra = found
+        .as_ref()
+        .map_or_else(Vec::new, |(p, _)| text_rows(&t, p));
     let found = found.as_ref().map(|(p, refs)| (*p, refs.as_slice()));
-    Ok(render(id, found, decided, request.json))
+    Ok(render(id, (found, extra), decided, request.json))
+}
+
+/// A row: its kind, id and where it is.
+type Row = (String, String, String);
+
+/// What the instruction text of a profile and its skills names: one row
+/// per reference (RFC 2026-12-19-instruction-references), `found` or
+/// `missing`, with where it is written.
+fn text_rows(t: &Table, p: &Def) -> Vec<Row> {
+    let mut owners = vec![t.graph.find(NodeKind::Agent, &p.id)];
+    owners.extend(p.skills.iter().map(|s| t.graph.find(NodeKind::Skill, s)));
+    let mut rows = Vec::new();
+    for from in owners.into_iter().flatten() {
+        for e in t.graph.edges.iter().filter(|e| e.from == from) {
+            if e.via != crate::defs::graph::Via::Text {
+                continue;
+            }
+            let state = if e.to.is_some() { "found" } else { "missing" };
+            let id = format!("{}:{}", e.key, e.want.1);
+            let at = format!(
+                "{state} (text) at {}:{}:{} in {} {}",
+                e.at.file,
+                e.at.line,
+                e.at.col,
+                t.graph.nodes[from].kind.word(),
+                t.graph.nodes[from].id
+            );
+            rows.push(("text".to_owned(), id, at));
+        }
+    }
+    rows
 }
 
 fn render(
     id: &str,
-    found: Option<(&Def, &[Ref])>,
+    (found, extra): (Option<(&Def, &[Ref])>, Vec<Row>),
     decided: std::result::Result<String, String>,
     json: bool,
 ) -> Output {
@@ -241,6 +275,8 @@ fn render(
         }));
         rows
     });
+    let mut rows = rows;
+    rows.extend(extra);
     let (answer, exit) = match &decided {
         Ok(_) => ("admitted", 0),
         Err(_) => ("refused", 3),

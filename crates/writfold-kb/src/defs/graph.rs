@@ -241,15 +241,15 @@ impl Graph {
         }
     }
 
-    /// Whether every file that could define a `kind` was read.
-    pub fn whole_of(&self, kind: NodeKind) -> bool {
-        !self.unread_kinds.contains(&kind)
-    }
-
     /// Whether every file that could have named something was read: pass
     /// it as `whole` to `writfold_core::account::search`.
     pub fn whole(&self) -> bool {
         self.unread.is_empty()
+    }
+
+    /// Whether every file that could define a `kind` was read.
+    pub fn whole_of(&self, kind: NodeKind) -> bool {
+        !self.unread_kinds.contains(&kind)
     }
 
     /// The edges that name `to`.

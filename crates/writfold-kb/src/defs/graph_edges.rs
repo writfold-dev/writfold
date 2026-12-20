@@ -192,6 +192,7 @@ pub(super) fn raws(g: &Graph, all: &[File], handoff: &Handoff, defs: &[Def]) -> 
     for f in all.iter().filter(|f| clean(f)) {
         file_raws(g, f, &mut out);
     }
+    text_raws(g, all, &mut out);
     if let Handoff::Text(text) = handoff {
         let from = at_file(g, NodeKind::Handoff, HANDOFF);
         for (id, span) in words(text, "required") {
@@ -205,6 +206,32 @@ pub(super) fn raws(g: &Graph, all: &[File], handoff: &Handoff, defs: &[Def]) -> 
         }
     }
     out.0
+}
+
+/// The references in instruction text, as edges of kind `text`.
+fn text_raws(g: &Graph, all: &[File], out: &mut Out) {
+    for s in super::text_refs::sources(all) {
+        let from = at_file(g, s.kind, &s.owner);
+        for found in &s.refs {
+            let Some(kind) = super::text_refs::node_kind(found.form) else {
+                continue;
+            };
+            let span = Some(s.inline.unwrap_or(Span::new(found.start, found.end)));
+            let want = Want::One(kind, found.target.clone());
+            let at = place(&s.shown, &s.text, span);
+            if let Some(from) = from {
+                let key = found.form.word();
+                out.0.push(Raw {
+                    from,
+                    want,
+                    key,
+                    via: Via::Text,
+                    at,
+                    span,
+                });
+            }
+        }
+    }
 }
 
 /// The references found so far.

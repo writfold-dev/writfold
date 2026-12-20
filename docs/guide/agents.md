@@ -126,6 +126,37 @@ Writfold judges evidence at four places. Each can refuse only what passes throug
 | a receiver | `handoff check` | a candidate without a current mechanical pass of every required gate; a statement is never a pass | nothing it is given: it reads the policy and evidence itself | `handoff.rs` |
 | setting up a worker | `agent prepare` | a profile whose closure, plans, input, packet or `needs` do not hold | a worker started without `prepare` | `agent_prepare.rs`, `agent_needs.rs` |
 
+## References in instruction text
+
+`writfold kb lint` reads the text a skill, a profile and a gate hand to an
+agent (`instructions`, or the `instructions_file`) and checks the references
+written in one of seven closed forms. Anything else, prose included, is not
+guessed at.
+
+| Written | Names |
+|---|---|
+| `` `skill:<id>` ``, `` `agent:<id>` ``, `` `gate:<id>` ``, `` `deliver:<id>` `` | a skill, an agent profile, a gate, a delivery mode |
+| `` `flow:<flow>` ``, `` `flow:<flow>.<row>` `` | a flow, or one of its rows |
+| `` `path:<path>` `` | a file or directory, from the root that holds the definition |
+| `[text](target)`, `[label]: target` | a relative file or directory, from the instruction file's directory |
+
+Only a code span whose whole content is the form counts; fenced and indented
+code blocks hold examples and are not read. A name that nothing defines is
+`text.ref-undefined`, and a path that does not exist (or leaves its root) is
+`text.path-missing`. Both are warnings, and `--deny-warnings` makes them
+fail. A name whose definition file did not parse is not reported again, and
+a KB-root text is not told that a skill, agent or gate is missing when no
+repository is in view, because the repository may define it. The lint's last
+line says how many texts and references it read. `agent inspect` prints the
+references of a profile and its skills as `text` rows, `found` or `missing`.
+
+```text
+warning[text.ref-undefined]: no skill diagram is defined
+  --> docs/skills/review.md:14:22
+  = named as `skill:diagram` in the instructions of skill review (.writfold/skills/review.toml)
+  = help: did you mean `skill:diagrams`?
+```
+
 ## Inspect: does the profile hold together?
 
 ```text
