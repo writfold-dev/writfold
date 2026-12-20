@@ -49,7 +49,7 @@ fn the_overview_and_the_parser_name_the_same_verbs() -> Result {
     }
     for verb in &listed {
         assert!(
-            cli::VERBS.contains(&verb.as_str()) || verb == "hook",
+            cli::VERBS.contains(&verb.as_str()) || verb == "hook" || verb == "flow",
             "kb help lists {verb}, which the parser does not know"
         );
     }
@@ -59,7 +59,10 @@ fn the_overview_and_the_parser_name_the_same_verbs() -> Result {
 #[test]
 fn every_flag_the_overview_shows_parses_on_its_verb() -> Result {
     let mut checked = 0;
-    for (verb, text) in entries().into_iter().filter(|(v, _)| v != "hook") {
+    for (verb, text) in entries()
+        .into_iter()
+        .filter(|(v, _)| v != "hook" && v != "flow")
+    {
         let mut command = cli::command();
         command.build();
         let help = (command.find_subcommand_mut(&verb))

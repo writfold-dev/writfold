@@ -20,6 +20,8 @@ pub const VIA: &str = "writfold_via";
 /// much of a file a read returned (#371); absent for Claude Code's own
 /// event, whose built-in binding does.
 pub const READ_LINES: &str = "writfold_read_lines";
+/// Set when the caller runs in an agent host's shell (#745).
+pub const AGENT_SHELL: &str = "writfold_agent_shell";
 
 /// What kind of call an event is.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -92,6 +94,8 @@ pub struct SiteEvent {
     /// Whether the reporting harness tells how much of a file a read
     /// returned.
     pub read_lines: bool,
+    /// Whether the caller runs in an agent host's shell (#745).
+    pub agent_shell: bool,
     /// What a read returned of its file, as the harness counted it.
     pub lines: Option<writfold_core::extent::Lines>,
     /// The host's ID for the call, where it gives one (#765).
@@ -113,6 +117,7 @@ impl SiteEvent {
             via: via.to_owned(),
             reports: None,
             read_lines: true,
+            agent_shell: false,
             lines: None,
             call: None,
         }
@@ -144,6 +149,9 @@ impl SiteEvent {
             let names: Vec<&str> = kinds.iter().map(|k| k.name()).collect();
             out.insert(super::require::REPORTS.into(), names.into());
             out.insert(READ_LINES.into(), self.read_lines.into());
+        }
+        if self.agent_shell {
+            out.insert(AGENT_SHELL.into(), true.into());
         }
         out.insert(KIND.into(), self.kind.name().into());
         out.insert(VIA.into(), Value::from(self.via.as_str()));

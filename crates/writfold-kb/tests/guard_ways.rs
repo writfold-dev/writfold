@@ -58,6 +58,7 @@ fn the_fixed_list_is_person_only_and_meets_are_the_agents() {
         "close-incomplete",
         "record",
         "edit",
+        "new-session",
     ] {
         assert!(TABLE.iter().any(|w| w.kind == kind), "{kind}");
     }

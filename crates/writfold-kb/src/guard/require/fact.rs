@@ -12,6 +12,10 @@ pub(super) fn fact(facts: &Facts, saw_keys: (Since, By), require: &Require) -> O
             saw::fact(facts.saw.as_ref(), (*kind, *whole), pattern, saw_keys)
         }
         Require::CheckpointFresh => checkpoint::owed(facts.saw.as_ref()),
+        Require::SitesWhole => facts
+            .whole
+            .clone()
+            .unwrap_or_else(|| Owed::of(Fact::Unknown, "the session's marks were not read".into())),
         Require::RunCurrent => {
             let text = match &facts.run {
                 Err(why) => why.clone(),

@@ -45,6 +45,11 @@ pub struct Args {
     /// much of the file the read returned, as its reporter counts it.
     pub lines: Option<String>,
     pub json: bool,
+    /// The names of the environment variables the caller has set, and the
+    /// session `$WRITFOLD_SESSION` names (#745). The library never reads
+    /// its own environment; the binary tells it.
+    pub environ: Vec<String>,
+    pub env_session: Option<String>,
 }
 
 /// What to print and the exit code.
@@ -309,7 +314,7 @@ pub fn run(args: &Args, env: &HookEnv) -> Checked {
         Some(text) => from_harness(args, text, found.as_ref().ok()),
         None => from_flags(args),
     };
-    let event = match event {
+    let mut event = match event {
         Ok(event) => event,
         Err(why) => return usage_under(posture, &why),
     };
@@ -331,10 +336,28 @@ pub fn run(args: &Args, env: &HookEnv) -> Checked {
     if let Some(id) = crate::seat::session_id(event.session.as_deref()) {
         ws.seat.session = Some(id);
     }
+    // The session `sites.whole` is read for: the event's, else the
+    // environment's; with neither, whether an agent host's shell is here.
+    event.session = event.session.or_else(|| args.env_session.clone());
+    event.agent_shell = super::binding::markers(&ws.root)
+        .iter()
+        .any(|m| args.environ.contains(m));
     let now = env.now.unwrap_or_else(crate::time::now);
     let input: Map<String, Value> = event.canonical();
     let sited = site::decide(&ws, &input, (&cwd, env.home.as_deref()), now, posture);
-    report(&sited, &event, args.json)
+    let mut out = report(&sited, &event, args.json);
+    if event.session.is_none() && !event.agent_shell && asks_whole(&ws, &cwd) {
+        out.stderr.push_str(&format!(
+            "{NAME}: sites.whole: no agent session here (no WRITFOLD_SESSION, no host marker); not asked\n"
+        ));
+    }
+    out
+}
+
+/// Whether a rule that applies at `cwd` requires `sites.whole`.
+fn asks_whole(ws: &Workspace, cwd: &std::path::Path) -> bool {
+    let (found, _) = super::rules::all(&ws.root, cwd);
+    (found.iter()).any(|r| r.require.contains(&super::rules::Require::SitesWhole))
 }
 
 /// `--event stop`: the stop rules exactly as `kb hook stop` runs them (the

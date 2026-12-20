@@ -32,7 +32,8 @@ pub struct Way {
     /// `agent` or `person`.
     pub actor: &'static str,
     /// `meet`, `waive`, `attest`, `set-aside`, `skip`, `repin`,
-    /// `adopt`, `withdraw`, `close-incomplete`, `record` or `edit`.
+    /// `adopt`, `withdraw`, `close-incomplete`, `record`, `new-session` or
+    /// `edit`.
     pub kind: &'static str,
     pub command: &'static str,
     /// The path pattern it leaves, relative to the KB unless it starts
@@ -62,7 +63,7 @@ const STEP: &str = "a plan step that is not done";
 const FRESH: &str = "a done plan step that no longer holds";
 
 /// Every way, in the order the guide shows them.
-pub const TABLE: [Way; 18] = [
+pub const TABLE: [Way; 19] = [
     way(
         GATE,
         ("agent", "meet"),
@@ -95,6 +96,15 @@ pub const TABLE: [Way; 18] = [
             "runs/<run>/statements/set-aside-*.json",
         ),
         Need::Gate,
+    ),
+    way(
+        "a session that is not whole",
+        ("person", "new-session"),
+        (
+            "writfold kb checkpoint --note TEXT, then start a new session",
+            "<git dir>/writfold/seen/<session>.seen",
+        ),
+        Need::Nothing,
     ),
     way(
         "no current run, or a closed one",
@@ -227,6 +237,7 @@ fn need_of(require: &Require) -> Need {
         | Require::Never
         | Require::Prepared(_)
         | Require::DeliveryReady(_)
+        | Require::SitesWhole
         | Require::CheckpointFresh => Need::Nothing,
     }
 }

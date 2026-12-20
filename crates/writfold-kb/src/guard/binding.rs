@@ -29,11 +29,14 @@ use std::path::Path;
 use writfold_core::diag::Report;
 use writfold_core::extent::Lines;
 
+mod marker;
+pub use marker::markers;
+
 pub const SCHEMA: &str = "writfold-harness/1";
 pub const DIR: &str = ".writfold/harness";
 /// Where a call's result is, unless a binding says otherwise.
 const OUTPUT: &str = "tool_response";
-const KEYS: [&str; 16] = [
+const KEYS: [&str; 17] = [
     "schema",
     "id",
     "session",
@@ -50,6 +53,7 @@ const KEYS: [&str; 16] = [
     "reports",
     "output",
     "file_read_lines",
+    "shell_marker",
 ];
 const LISTS: [(&str, Kind); 5] = [
     ("shell", Kind::Shell),
@@ -78,6 +82,9 @@ pub struct Binding {
     /// Each read tool whose result reports its extent, with the field
     /// paths of the first line, the lines returned and the file's lines.
     lines: Vec<(String, [String; 3])>,
+    /// The environment variable the host sets in the shells it spawns for
+    /// its shell tool (#745); `None`: none can be relied on.
+    pub shell_marker: Option<String>,
 }
 
 fn named(list: &[(&str, Kind, &str)]) -> Vec<(String, Kind, String)> {
@@ -133,6 +140,7 @@ impl Binding {
                     "file.totalLines".into(),
                 ],
             )],
+            shell_marker: Some("CLAUDECODE".into()),
         }
     }
 
@@ -177,6 +185,7 @@ impl Binding {
                     "lines.total".into(),
                 ],
             )],
+            shell_marker: None,
         }
     }
 
@@ -425,6 +434,7 @@ pub fn check(text: &str, stem: &str, path: &str) -> Result<Binding, Report> {
         ok &= pairs(&mut c, key, kind, &mut tools);
     }
     let lines = extents(&mut c, &tools);
+    let marker = marker::read(&mut c);
     let reports = reports(&mut c);
     let binding = (|| {
         ok.then_some(())?;
@@ -440,6 +450,7 @@ pub fn check(text: &str, stem: &str, path: &str) -> Result<Binding, Report> {
             reports: reports?,
             output: output?,
             lines: lines?,
+            shell_marker: marker?,
         })
     })();
     c.finish(binding)
