@@ -179,11 +179,14 @@ fn plugin_commands_need_nothing_but_the_binary() -> Result {
         [
             "PostCompact",
             "PostToolUse",
+            "PostToolUseFailure",
             "PreCompact",
             "PreToolUse",
             "SessionEnd",
             "SessionStart",
             "Stop",
+            "SubagentStart",
+            "SubagentStop",
             "UserPromptSubmit"
         ]
     );
