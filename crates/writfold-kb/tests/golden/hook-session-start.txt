@@ -1,4 +1,4 @@
-Writfold KB brief (`writfold kb brief`). Rows end in their source; re-check any row with a ! flag before relying on it.
+Writfold KB brief (`writfold kb brief`). Rows end in their source; a ! flag marks a row whose source is not fresh.
 project project:harbor [build] Harbor status @harbor/STATUS.md:2
   field: next=month-end replay
   field: owner=team-quay
