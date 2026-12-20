@@ -206,7 +206,7 @@ fn git_options(words: &[Word], mut dir: Dir, home: Option<&str>) -> (usize, Dir)
 
 /// One simple command as an invocation at `dir`, with whether each of its
 /// words holds an expansion.
-fn invocation(words: &[Word], dir: &Dir, home: Option<&str>) -> (Invocation, Vec<bool>) {
+pub(super) fn invocation(words: &[Word], dir: &Dir, home: Option<&str>) -> (Invocation, Vec<bool>) {
     let (start, git_dir) = skipped(words);
     let words = words.get(start..).unwrap_or_default();
     let mut dir = match git_dir {
@@ -216,7 +216,15 @@ fn invocation(words: &[Word], dir: &Dir, home: Option<&str>) -> (Invocation, Vec
     let mut out: Vec<String> = Vec::new();
     let mut expands: Vec<bool> = Vec::new();
     let Some(first) = words.first() else {
-        return (Invocation { words: out, dir }, expands);
+        return (
+            Invocation {
+                words: out,
+                dir,
+                partial: false,
+                unread: false,
+            },
+            expands,
+        );
     };
     out.push(String::from(name(&first.text)));
     expands.push(first.expands);
@@ -230,24 +238,58 @@ fn invocation(words: &[Word], dir: &Dir, home: Option<&str>) -> (Invocation, Vec
         out.push(word.text.clone());
         expands.push(word.expands);
     }
-    (Invocation { words: out, dir }, expands)
+    (
+        Invocation {
+            words: out,
+            dir,
+            partial: false,
+            unread: false,
+        },
+        expands,
+    )
 }
 
 /// Every simple command of `line` as an invocation with its directory,
-/// starting at `cwd` (absolute); `home` is `HOME`, if known.
+/// starting at `cwd` (absolute); `home` is `HOME`, if known. One for each
+/// simple command written, in order: nothing is read through
+/// ([`read_invocations`] does).
 pub fn invocations(line: &str, cwd: &str, home: Option<&str>) -> Vec<Invocation> {
-    read_invocations(line, cwd, home)
+    walk(line, &Dir::At(normal(cwd)), home, None)
         .into_iter()
         .map(|(inv, _)| inv)
         .collect()
 }
 
-/// [`invocations`], each with whether each of its words holds an
-/// expansion (`$…` or a backquote): such a word was not read.
+/// The invocations of `line` read through a shell's literal `-c`, `eval`,
+/// command substitutions and the inner command of `xargs`, `find -exec`,
+/// `watch`, `timeout` and `nice` ([`super::follow`]), each with whether
+/// each of its words holds an expansion (`$…` or a backquote): such a word
+/// was not read.
 pub fn read_invocations(line: &str, cwd: &str, home: Option<&str>) -> Vec<(Invocation, Vec<bool>)> {
+    read_at(line, &Dir::At(normal(cwd)), home, 0)
+}
+
+/// [`read_invocations`] from `start`, `depth` levels inside other commands
+/// (see [`super::follow`]).
+pub(super) fn read_at(
+    line: &str,
+    start: &Dir,
+    home: Option<&str>,
+    depth: usize,
+) -> Vec<(Invocation, Vec<bool>)> {
+    walk(line, start, home, Some(depth))
+}
+
+/// The walk over `line`; with a depth, each command is read through.
+fn walk(
+    line: &str,
+    start: &Dir,
+    home: Option<&str>,
+    depth: Option<usize>,
+) -> Vec<(Invocation, Vec<bool>)> {
     let all = pieces(line);
     let mut out = Vec::new();
-    let mut dir = Dir::At(normal(cwd));
+    let mut dir = start.clone();
     let mut outside: Vec<Dir> = Vec::new();
     let mut before = Sep::Newline;
     for (i, piece) in all.iter().enumerate() {
@@ -273,7 +315,11 @@ pub fn read_invocations(line: &str, cwd: &str, home: Option<&str>) -> Vec<(Invoc
                 let alone =
                     before != Sep::Pipe && !matches!(after, Some(Sep::Pipe | Sep::Background));
                 let next = changed(words, &dir, home);
-                out.push(invocation(words, &dir, home));
+                let read = invocation(words, &dir, home);
+                match depth {
+                    Some(depth) => out.extend(super::follow::through(read, home, depth)),
+                    None => out.push(read),
+                }
                 if let (Some(next), true) = (next, alone) {
                     dir = next;
                 }

@@ -193,6 +193,8 @@ mod tests {
         Invocation {
             words: words.iter().map(|w| (*w).to_owned()).collect(),
             dir: Dir::At("/".into()),
+            partial: false,
+            unread: false,
         }
     }
 
