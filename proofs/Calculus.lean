@@ -35,6 +35,7 @@ import Calculus.Attempt
 import Calculus.Load
 import Calculus.Fleet
 import Calculus.Crawl
+import Calculus.StopScope
 import Calculus.StopActor
 import Calculus.Flow
 import Calculus.After

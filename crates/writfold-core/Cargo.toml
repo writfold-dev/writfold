@@ -105,6 +105,7 @@ start_from = [
     "writfold_core::guard::after",
     "writfold_core::guard::call",
     "writfold_core::guard::require",
+    "writfold_core::guard::stopscope",
     "writfold_core::scope::start",
     "writfold_core::scope::same_char",
     "writfold_core::scope::char_step",

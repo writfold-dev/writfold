@@ -405,3 +405,12 @@ None for the owner.
   it started, not by its own calls only. Accepted under the owner's
   standing policy (blanket approval of the closure programme, 19 December
   2026). Nothing is implemented.
+- 2026-12-20: Laws step ([#764](https://github.com/writfold-dev/writfold/issues/764)).
+  The kernel is in `crates/writfold-core/src/guard/stopscope.rs`, not in
+  `require.rs`, which would have passed the 400-line module limit: the
+  same `Whose`, `Scoped`, `stop_scope` and `in_stop_scope`. A `Untold`
+  line that does not say `Apart` is a doubt, as the RFC gives it. The model
+  `spec/SessionLedger.tla` gained `pending` (calls a written line, torn or
+  whole, lets run), `ran`, the admission, `LeftOutIsTrue` and the mutant
+  `AdmitAfterCall`. The theorem `compiled_stop_scope_is_rows` waits for the
+  flows laws ([#710](https://github.com/writfold-dev/writfold/issues/710)) to be on `main`.

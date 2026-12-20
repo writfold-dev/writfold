@@ -16,7 +16,7 @@ regenerates this page in the same commit.
 
 ## Coverage
 
-`LAW_COVERAGE judged=337 declared_out=266 remainder=0 of 603`
+`LAW_COVERAGE judged=339 declared_out=267 remainder=0 of 606`
 
 *judged*: translated functions linked to a law; *declared_out*: functions the
 calculus is not about, with a reason; *remainder*: functions in neither, which
@@ -2639,7 +2639,7 @@ What a compiled rule is: the row passed the three checks and the rule is its cop
 rowRule_some (r : Row) (rule : Rule) (h : rowRule r = some rule) : r.require ≠ [] ∧ ¬(r.place = .before ∧ r.agents = true) ∧ ¬(r.audited = true ∧ r.bound = none) ∧ rule = { place
 ```
 
-- Caught by: `flow-law-drops-require`, `flow-law-actor-scoped`, `flow-law-endless-audit`
+- Caught by: `flow-law-drops-require`, `flow-law-stop-gains-scope`, `flow-law-actor-scoped`, `flow-law-endless-audit`
 
 ### `Calculus.Flow.compiled_keeps_requirements`
 
@@ -2651,6 +2651,17 @@ compiled_keeps_requirements (r : Row) (rule : Rule) (h : rowRule r = some rule) 
 
 - Implemented by: `flow.row_rule`
 - Derived: rowRule_some: flow-law-drops-require breaks rowRule_some, which compiled_keeps_requirements rests on
+
+### `Calculus.Flow.compiled_stop_scope_is_rows`
+
+A compiled `[[stop]]` row gives its rule the row's scope keys and no other (the stop-scope RFC reads them as the rule's scope).
+
+```lean
+compiled_stop_scope_is_rows (r : Row) (rule : Rule) (h : rowRule r = some rule) (hp : r.place = .stop) : rule.scope = r.scope ∧ rule.place = .stop
+```
+
+- Implemented by: `flow.row_rule`
+- Derived: rowRule_some: flow-law-stop-gains-scope breaks rowRule_some, which compiled_stop_scope_is_rows rests on
 
 ### `Calculus.Flow.compiled_before_names_no_actor`
 
@@ -2715,6 +2726,87 @@ flow_adds_no_pass_compiled (hand : List Decision) (rules : List (Rule × Bool ×
 
 - Implemented by: `flow.rule_decision`
 - Derived: compiled_pass_iff: flow-law-ignores-match breaks compiled_pass_iff, which flow_adds_no_pass_compiled rests on
+
+## Stop scope: a stop rule with scope keys is judged only when the stopping actor's subtree made a call they take; a doubt keeps the rule
+
+From `proofs/Calculus/StopScope.lean`.
+
+### `Calculus.StopScope.unscoped_stop_unchanged`
+
+A rule without scope keys is in scope for every input, so every decision is today's.
+
+```lean
+unscoped_stop_unchanged (fact : Tri) : inScope false fact = true
+```
+
+- Implemented by: `guard.stopscope.in_stop_scope`
+- Caught by: `stopscope-law-unscoped-judged`
+
+### `Calculus.StopScope.stop_scope_doubt_keeps_rule`
+
+A ledger that is not whole, or a line that is a doubt, never gives `unmet`, so the rule is kept (`doubt_keeps_rule`).
+
+```lean
+stop_scope_doubt_keeps_rule (whole : Bool) (ls : List (Whose × Scoped)) (h : whole = false ∨ anyDoubt ls = true) : scopeFact whole ls ≠ .no ∧ inScope true (scopeFact whole ls) = true
+```
+
+- Implemented by: `guard.stopscope.stop_scope`
+- Caught by: `stopscope-law-partial-whole`
+
+### `Calculus.StopScope.stop_scope_witness_enough`
+
+One line of the subtree that took the call brings the rule in, whatever else the ledger holds.
+
+```lean
+stop_scope_witness_enough (whole : Bool) (ls : List (Whose × Scoped)) (h : (Whose.within, Scoped.takes) ∈ ls) : scopeFact whole ls = .yes ∧ inScope true (scopeFact whole ls) = true
+```
+
+- Implemented by: `guard.stopscope.stop_scope`
+- Caught by: `stopscope-law-no-witness`
+
+### `Calculus.StopScope.left_out_needs_whole`
+
+The rule is left out only when the ledger was read whole and every line of the subtree, or of an untold actor, answered `apart`.
+
+```lean
+left_out_needs_whole (whole : Bool) (ls : List (Whose × Scoped)) (h : inScope true (scopeFact whole ls) = false) : whole = true ∧ ∀ l ∈ ls, (l.1 = .within ∨ l.1 = .untold) → l.2 = .apart
+```
+
+- Implemented by: `guard.stopscope.stop_scope`
+- Caught by: `stopscope-law-doubt-drops`, `stopscope-law-partial-whole`, `stopscope-law-no-witness`
+
+### `Calculus.StopScope.scoped_stop_only_narrows`
+
+A scope key never turns a quiet stop into a block: the scoped join is the decision without the keys, or the decision with the rule removed.
+
+```lean
+scoped_stop_only_narrows (keyed : Bool) (fact : Tri) (here others : Bool) : (scopedJoin keyed fact here others = (others || here) ∨ scopedJoin keyed fact here others = others) ∧ (scopedJoin keyed fact here others = true → (others || here) = true) ∧ (inScope keyed fact = true → scopedJoin keyed fact here others = (others || here))
+```
+
+- Implemented by: `guard.stopscope.in_stop_scope`
+- Caught by: `stopscope-law-swaps-join`
+
+### `Calculus.StopScope.stop_scope_by_subtree`
+
+Another actor's call neither brings the rule in nor leaves it out: lines of `outside` actors do not change the fact.
+
+```lean
+stop_scope_by_subtree (whole : Bool) (ls outs : List (Whose × Scoped)) (h : ∀ l ∈ outs, l.1 = .outside) : scopeFact whole (ls ++ outs) = scopeFact whole ls
+```
+
+- Implemented by: `guard.stopscope.stop_scope`
+- Caught by: `stopscope-law-any-actor`
+
+### `Calculus.StopScope.left_out_changes_no_other_rule`
+
+A rule left out by its scope spends nothing of any `limit` and changes no other rule's decision.
+
+```lean
+left_out_changes_no_other_rule (keyed : Bool) (fact : Tri) (here others : Bool) (blocked : Nat) (h : inScope keyed fact = false) : scopedJoin keyed fact here others = others ∧ scopedSpend keyed fact here blocked = blocked
+```
+
+- Implemented by: `guard.stopscope.in_stop_scope`
+- Caught by: `stopscope-law-out-spends`, `stopscope-law-swaps-join`
 
 ## Crawl: reuse by the citation rule, create-new writes, a reused copy keeps its time, robots, redirects and the size cap, exit 0 only when whole
 
@@ -8711,6 +8803,8 @@ historical_events_unchanged {slots : List (α × Bool)} {order : List Nat} (vali
 | `guard.require.saw_fact` | `Calculus.search` | `Writfold.Core.Conform.saw_fact_implements` |
 | `guard.require.settled_fact` | `Calculus.Tri.all` | `Writfold.Core.Conform.settled_fact_implements` |
 | `guard.require.step_fact` | `Calculus.Tri.all` | `Writfold.Core.Conform.step_fact_implements` |
+| `guard.stopscope.in_stop_scope` | `Calculus.StopScope.inScope` | `Writfold.Core.Conform.in_stop_scope_implements` |
+| `guard.stopscope.stop_scope` | `Calculus.StopScope.scopeFact` | `Writfold.Core.Conform.stop_scope_implements` |
 | `guard.verdict` | `Calculus.admit` | `Writfold.Core.Conform.guard_verdict_implements` |
 | `handoff.checked` | `Calculus.universal` | `Writfold.Core.Conform.handoff_checked_implements` |
 | `handoff.strict` | `Calculus.universal` | `Writfold.Core.Conform.handoff_strict_implements` |
@@ -8977,7 +9071,7 @@ Each permissive default a policy can leave open (#394, rule 9): the values that
 stand open or soak, what passes while it is open (the sentence `kb policy` prints),
 and the theorem that says what the absent key does.
 
-`DEFAULT_COVERAGE rows=12 judged=5 declared_out=37 remainder=0 of 41`
+`DEFAULT_COVERAGE rows=12 judged=5 declared_out=38 remainder=0 of 42`
 
 | Key | Where | Stands open | Soaks | What passes | Theorems |
 |---|---|---|---|---|---|
@@ -9071,6 +9165,7 @@ and the theorem that says what the absent key does.
 | `guard.call.logged` | whether a decision is written to the guard log; a record of the decision, not a decision (logged_iff) |
 | `guard.stop_join` | how a stop site joins its rules' judgements, audit ones adding nothing: a schedule over the stop's own decision, proved directly (stop_audit_never_blocks, stop_audit_changes_no_other_rule), not a judgment of a call |
 | `guard.stop_spend` | what a stop rule spends of the turn's blocks; an audit rule spends none (stop_audit_spends_nothing) |
+| `guard.stopscope.is_doubt` | whether one ledger line leaves the answer open, used inside stop_scope; is_doubt_spec proves it is Calculus.StopScope.isDoubt |
 | `handoff.first_failing` | names the lowest failing item, the refusal's index; strict decides (first_failing_spec) |
 | `handoff.item` | one item's refusal reason; strict decides acceptance through itemOf (item_spec) |
 | `idle.idle` | idle time since the newest activity; clock arithmetic (idle_spec) |

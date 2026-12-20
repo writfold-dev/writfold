@@ -150,6 +150,8 @@ import Writfold.Conform.Attempt
 import Writfold.Conform.Load
 import Writfold.Conform.Fleet
 import Writfold.Conform.Crawl
+import Writfold.StopScope
+import Writfold.Conform.StopScope
 import Writfold.StopActor
 import Writfold.After
 import Writfold.Conform.After

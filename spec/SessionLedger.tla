@@ -17,17 +17,26 @@
 (* order. A line a crash tore was attempted, and may have been followed    *)
 (* by the call it reports, so the reader must never say it did not happen. *)
 (*                                                                         *)
+(* Admission (#764, RFC docs/rfcs/2026-12-19-stop-scope.md): a line is    *)
+(* appended before the call it reports may run. `pending` is the calls     *)
+(* a written line, torn or whole, lets run; `ran` is the calls that did.   *)
+(* A stop rule's scope fact reads every line since the session began (a    *)
+(* cut does not end it) and is unmet only over a ledger read whole in      *)
+(* which no line answers for the call.                                      *)
+(*                                                                         *)
 (* Mutants: TornIsWhole reads a ledger with a torn line as whole           *)
-(* (violates UnmetIsTrue); IgnoreCut reads lines from before the last cut  *)
-(* (violates MetIsTrue).                                                    *)
+(* (violates UnmetIsTrue and LeftOutIsTrue); IgnoreCut reads lines from    *)
+(* before the last cut (violates MetIsTrue); AdmitAfterCall writes the     *)
+(* line after the call, so a crash between the two leaves a call that ran  *)
+(* with no line (violates LeftOutIsTrue).                                   *)
 (***************************************************************************)
 EXTENDS Naturals, Sequences
 
-CONSTANTS Events, Actors, MaxLines, MaxCrashes, TornIsWhole, IgnoreCut
+CONSTANTS Events, Actors, MaxLines, MaxCrashes, TornIsWhole, IgnoreCut, AdmitAfterCall
 
-VARIABLES file, acked, crashes
+VARIABLES file, acked, crashes, pending, ran, owed
 
-vars == <<file, acked, crashes>>
+vars == <<file, acked, crashes, pending, ran, owed>>
 
 Line(k, a, e, ok) == [k |-> k, a |-> a, e |-> e, ok |-> ok]
 
@@ -38,8 +47,12 @@ TypeOK ==
   /\ file \in Seq(EventLines \cup CutLines)
   /\ acked \in Seq(EventLines \cup CutLines)
   /\ crashes \in 0..MaxCrashes
+  /\ pending \subseteq Actors \X Events
+  /\ ran \subseteq Actors \X Events
+  /\ owed \subseteq Actors \X Events
 
 Init == file = <<>> /\ acked = <<>> /\ crashes = 0
+        /\ pending = {} /\ ran = {} /\ owed = {}
 
 Room == Len(file) < MaxLines
 
@@ -48,30 +61,61 @@ Write(a, e) ==
   /\ Room
   /\ file' = Append(file, Line("event", a, e, TRUE))
   /\ acked' = Append(acked, Line("event", a, e, TRUE))
-  /\ UNCHANGED crashes
+  /\ pending' = IF AdmitAfterCall THEN pending ELSE pending \cup {<<a, e>>}
+  /\ UNCHANGED <<crashes, ran, owed>>
 
 \* A crash during a hook's write: the line is torn and never acknowledged.
 TearEvent(a, e) ==
   /\ Room /\ crashes < MaxCrashes
   /\ file' = Append(file, Line("event", a, e, FALSE))
   /\ crashes' = crashes + 1
-  /\ UNCHANGED acked
+  /\ pending' = IF AdmitAfterCall THEN pending ELSE pending \cup {<<a, e>>}
+  /\ UNCHANGED <<acked, ran, owed>>
+
+\* The call runs once its line is written (shipped), or without one
+\* (AdmitAfterCall: the line is written after, if no crash comes first).
+Run(a, e) ==
+  /\ ~AdmitAfterCall /\ <<a, e>> \in pending
+  /\ pending' = pending \ {<<a, e>>}
+  /\ ran' = ran \cup {<<a, e>>}
+  /\ UNCHANGED <<file, acked, crashes, owed>>
+
+RunFirst(a, e) ==
+  /\ AdmitAfterCall
+  /\ ran' = ran \cup {<<a, e>>}
+  /\ owed' = owed \cup {<<a, e>>}
+  /\ UNCHANGED <<file, acked, crashes, pending>>
+
+WriteLate(a, e) ==
+  /\ AdmitAfterCall /\ <<a, e>> \in owed /\ Room
+  /\ file' = Append(file, Line("event", a, e, TRUE))
+  /\ acked' = Append(acked, Line("event", a, e, TRUE))
+  /\ owed' = owed \ {<<a, e>>}
+  /\ UNCHANGED <<crashes, pending, ran>>
+
+\* A crash between the call and its line: the line is never written.
+CrashBeforeLine ==
+  /\ AdmitAfterCall /\ owed # {} /\ crashes < MaxCrashes
+  /\ crashes' = crashes + 1
+  /\ owed' = {}
+  /\ UNCHANGED <<file, acked, pending, ran>>
 
 Cut ==
   /\ Room
   /\ file' = Append(file, Line("cut", "none", "none", TRUE))
   /\ acked' = Append(acked, Line("cut", "none", "none", TRUE))
-  /\ UNCHANGED crashes
+  /\ UNCHANGED <<crashes, pending, ran, owed>>
 
 TearCut ==
   /\ Room /\ crashes < MaxCrashes
   /\ file' = Append(file, Line("cut", "none", "none", FALSE))
   /\ crashes' = crashes + 1
-  /\ UNCHANGED acked
+  /\ UNCHANGED <<acked, pending, ran, owed>>
 
 Next ==
-  \/ \E a \in Actors, e \in Events : Write(a, e) \/ TearEvent(a, e)
-  \/ Cut \/ TearCut
+  \/ \E a \in Actors, e \in Events :
+       Write(a, e) \/ TearEvent(a, e) \/ Run(a, e) \/ RunFirst(a, e) \/ WriteLate(a, e)
+  \/ Cut \/ TearCut \/ CrashBeforeLine
 
 Spec == Init /\ [][Next]_vars
 
@@ -91,6 +135,16 @@ Found(a, e) ==
 
 Saw(a, e) ==
   IF Found(a, e) THEN "met" ELSE IF Whole THEN "unmet" ELSE "unknown"
+
+(* ---- The stop scope, as `stop_scope` over `account::search` ---- *)
+
+\* Every line since the session began: a cut does not end it.
+ScopeFound(a, e) ==
+  \E i \in 1..Len(file) :
+    file[i].ok /\ file[i].k = "event" /\ file[i].a = a /\ file[i].e = e
+
+ScopeFact(a, e) ==
+  IF ScopeFound(a, e) THEN "met" ELSE IF Whole THEN "unmet" ELSE "unknown"
 
 (* ---- What happened ---- *)
 
@@ -123,5 +177,9 @@ UnmetIsTrue == \A a \in Actors, e \in Events : Saw(a, e) = "unmet" => ~Attempted
 OwnActorOnly ==
   \A a, b \in Actors, e \in Events :
     (a # b /\ Saw(a, e) = "met") => Happened(a, e)
+
+\* The scope fact is unmet only if no call the scope takes ran (an attempt
+\* brings the rule in): a rule is left out only on a true absence.
+LeftOutIsTrue == \A a \in Actors, e \in Events : ScopeFact(a, e) = "unmet" => <<a, e>> \notin ran
 
 =============================================================================

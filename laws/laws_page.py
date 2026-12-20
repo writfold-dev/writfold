@@ -52,6 +52,7 @@ SECTIONS = {
     "After.lean": "A file a shell call wrote where a write rule applies: reported after the call when no judged write covers it, never refused, and clean only from two states that were taken",
     "StopActor.lean": "Stop by actor: a stop rule judges the main agent's stop unless it names actors, and each actor spends its own blocks",
     "Flow.lean": "Flow: a flow row compiles to a rule that copies its scope and requirements, only refuses, and names no actor",
+    "StopScope.lean": "Stop scope: a stop rule with scope keys is judged only when the stopping actor's subtree made a call they take; a doubt keeps the rule",
     "Crawl.lean": "Crawl: reuse by the citation rule, create-new writes, a reused copy keeps its time, robots, redirects and the size cap, exit 0 only when whole",
     "Load.lean": "Load: a skill load counts by the bytes it declares now, by this actor, since the cut, and by nothing else",
     "LeftMember.lean": "A member nobody read: undecided under a closed posture where rules name commands, a refusal kept, reading through only narrows",

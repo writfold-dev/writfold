@@ -7802,6 +7802,7 @@ subsumes = ["TAU-N001", "TAU-P003"]
 mutants = [
   "flow-row-drops-require",
   "flow-row-scopes-actor",
+  "flow-stop-row-gains-scope",
 ]
 
 [[claim]]
@@ -7917,6 +7918,40 @@ total = "Writfold.Core.StopActor.spend_for_spec"
 subsumes = ["TAU-N001", "TAU-P003"]
 mutants = [
   "child-spends-main-limit",
+]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/guard/stopscope.rs"
+function = "stop_scope"
+lean = "writfold_core.guard.stopscope.stop_scope"
+theorems = [
+  "Writfold.Core.StopScope.is_doubt_spec",
+  "Writfold.Core.StopScope.stop_scope_loop_spec",
+  "Writfold.Core.StopScope.stop_scope_spec",
+  "Writfold.Core.Conform.stop_scope_implements",
+]
+total = "Writfold.Core.StopScope.stop_scope_spec"
+subsumes = ["TAU-N001", "TAU-P003"]
+mutants = [
+  "stop-scope-doubt-drops-rule",
+  "stop-scope-reads-any-actor",
+  "stop-scope-partial-says-none",
+  "stop-scope-untold-is-outside",
+]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/guard/stopscope.rs"
+function = "in_stop_scope"
+lean = "writfold_core.guard.stopscope.in_stop_scope"
+theorems = [
+  "Writfold.Core.StopScope.in_stop_scope_spec",
+  "Writfold.Core.Conform.in_stop_scope_implements",
+]
+total = "Writfold.Core.StopScope.in_stop_scope_spec"
+subsumes = ["TAU-N001", "TAU-P003"]
+mutants = [
 ]
 
 [[claim]]

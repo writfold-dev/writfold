@@ -59,6 +59,8 @@ public import Extracted.WritfoldCore.Guard.Checkpoint
 public import Extracted.WritfoldCore.Guard.Checkpoint.Types
 public import Extracted.WritfoldCore.Guard.Require
 public import Extracted.WritfoldCore.Guard.Require.Types
+public import Extracted.WritfoldCore.Guard.Stopscope
+public import Extracted.WritfoldCore.Guard.Stopscope.Types
 public import Extracted.WritfoldCore.Guard.Types
 public import Extracted.WritfoldCore.Handoff
 public import Extracted.WritfoldCore.Handoff.Types
