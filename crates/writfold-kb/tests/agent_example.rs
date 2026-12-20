@@ -196,7 +196,13 @@ fn every_toml_example_in_the_guide_reads() -> TestResult {
     assert!(files.len() >= 5, "{files:?}");
     let w = world(&[])?;
     for (path, body) in &files {
-        helpers::put(&w, path, body)?;
+        // A person starts what the guide shows, so nothing need name it.
+        let marked = !path.starts_with(".writfold/plans/");
+        let body = match marked {
+            true => format!("{body}called_by = \"person\"\n"),
+            false => body.clone(),
+        };
+        helpers::put(&w, path, &body)?;
     }
     helpers::put(&w, "docs/summarise.md", "Three lines.\n")?;
     let (text, exit) = lint(&w)?;

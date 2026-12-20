@@ -9,7 +9,8 @@ use crate::defs::{Check, Field, Slot, Spanned, Text, Value};
 use std::path::Path;
 use writfold_core::diag::Report;
 
-const KEYS: [&str; 33] = [
+const KEYS: [&str; 34] = [
+    "called_by",
     "items_from",
     "units",
     "empty",
@@ -44,7 +45,8 @@ const KEYS: [&str; 33] = [
     "outputs",
     "network",
 ];
-const COMMON: [&str; 7] = [
+const COMMON: [&str; 8] = [
+    "called_by",
     "accept",
     "schema",
     "id",
@@ -262,6 +264,7 @@ pub fn check(
     c.unknown_keys(&KEYS, &keys_for(written.as_deref()), "not a gate key");
     let class = class(&mut c);
     schema(&mut c, SCHEMA);
+    crate::defs::called_by::check(&mut c);
     let id = c.need_text("id", &format!("id = \"{stem}\""));
     let id = id.filter(|id| c.named("id", id, stem));
     let version = c.need_int("version", (1, i64::from(u32::MAX)), 1, "version = 1");

@@ -120,7 +120,8 @@ fn names(
 }
 
 /// Every key a mode file may have.
-const KEYS: [&str; 19] = [
+const KEYS: [&str; 20] = [
+    "called_by",
     "schema",
     "mode",
     "description",
@@ -157,6 +158,7 @@ pub fn mode(root: &Path, mut mode: Mode, path: &str, text: &str) -> Result<Mode,
     let mut c = Check::read(path, text, "a delivery mode");
     keys(&mut c);
     schema(&mut c, "writfold-delivery-mode/1");
+    crate::defs::called_by::check(&mut c);
     let ok = named(
         &mut c,
         "mode",
