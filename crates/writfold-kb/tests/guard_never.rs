@@ -79,7 +79,10 @@ fn agents_narrow_it_to_every_actor_but_one() -> TestResult {
 #[test]
 fn audit_mode_logs_and_never_decides() -> TestResult {
     let w = world(&[])?;
-    rule(&w, "action = \"deny\"\nmode = \"audit\"\n")?;
+    rule(
+        &w,
+        "action = \"deny\"\nmode = \"audit\"\naudit_until = \"2099-12-31\"\n",
+    )?;
     assert_eq!(decision(&w, WAIVE, None), "pass");
     Ok(())
 }

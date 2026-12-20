@@ -360,7 +360,11 @@ fn the_same_stale_step_asks_audits_or_nudges_as_configured() -> TestResult {
     rule(&w.kb, "commit", &FRESH.replace("deny", "ask"))?;
     helpers::parity(&w, "ask")?;
     assert_eq!(checked(&w, "git commit", 2)?["owes"], json!([why]));
-    rule(&w.kb, "commit", &format!("{FRESH}mode = \"audit\"\n"))?;
+    rule(
+        &w.kb,
+        "commit",
+        &format!("{FRESH}mode = \"audit\"\naudit_until = \"2099-12-31\"\n"),
+    )?;
     let audit = checked(&w, "git commit", 0)?;
     assert_eq!(audit["rules"][0]["decided"], "deny");
     assert_eq!(audit["rules"][0]["effect"], "pass");

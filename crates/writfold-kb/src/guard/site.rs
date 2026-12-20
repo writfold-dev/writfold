@@ -173,7 +173,7 @@ pub fn decide(
         Err(why) => stderr = format!("writfold kb hook: {why}\n"),
     }
     let call = matched::Call::read(input, cwd, home);
-    let loaded = matched::Loaded::find(&ws.root, &call.places());
+    let loaded = matched::Loaded::find(&ws.root, &call.places(), now);
     let mut out = match &loaded {
         None => Sited::passed(Basis::NoRules, posture, stderr),
         Some(loaded) => judged(ws, input, (loaded, &call), now, (posture, stderr)),

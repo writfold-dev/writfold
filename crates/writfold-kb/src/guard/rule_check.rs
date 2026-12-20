@@ -30,7 +30,7 @@ fn kinds(
     Some(kinds)
 }
 
-const KEYS: [&str; 20] = [
+const KEYS: [&str; 21] = [
     "kinds",
     "command_has",
     "command_lacks",
@@ -40,6 +40,7 @@ const KEYS: [&str; 20] = [
     "saw_by",
     "limit",
     "mode",
+    "audit_until",
     "schema",
     "id",
     "event",
@@ -52,7 +53,7 @@ const KEYS: [&str; 20] = [
     "description",
     "repeat",
 ];
-const PRE: [&str; 18] = [
+const PRE: [&str; 19] = [
     "kinds",
     "command_has",
     "command_lacks",
@@ -70,10 +71,12 @@ const PRE: [&str; 18] = [
     "require",
     "action",
     "mode",
+    "audit_until",
     "description",
 ];
-const STOP: [&str; 12] = [
+const STOP: [&str; 13] = [
     "mode",
+    "audit_until",
     "saw_since",
     "saw_by",
     "action",
@@ -349,6 +352,7 @@ pub fn check(text: &str, stem: &str, path: &str) -> Result<Rule, Report> {
     let block = blocking(&mut c, stop);
     let repeat = word(&mut c, "repeat", !pre, &["session", "turn"], Repeat::parse);
     let mode = word(&mut c, "mode", true, &["enforce", "audit"], Mode::parse);
+    let audit_until = super::audit_end::read(&mut c, mode);
     let repos = repos(&mut c);
     let require = requirements(&mut c);
     never_on_stop(&mut c, stop, require.as_deref());
@@ -383,6 +387,8 @@ pub fn check(text: &str, stem: &str, path: &str) -> Result<Rule, Report> {
             repeat: repeat?.unwrap_or(Repeat::Session),
             block: block?,
             mode: mode?.unwrap_or(Mode::Enforce),
+            audit_until: audit_until?,
+            lapsed: None,
             description: description?.unwrap_or_default(),
         })
     })();

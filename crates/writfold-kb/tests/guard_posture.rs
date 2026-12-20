@@ -198,7 +198,7 @@ fn lint_names_a_missing_required_rule_and_warns_on_an_audit_one() -> TestResult 
     let w = world(&[])?;
     let audit = COMMIT.replace(
         "action = \"deny\"\n",
-        "action = \"deny\"\nmode = \"audit\"\n",
+        "action = \"deny\"\nmode = \"audit\"\naudit_until = \"2099-12-31\"\n",
     );
     put(&w.kb.join(".writfold/guards/commit.toml"), &audit)?;
     put(

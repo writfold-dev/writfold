@@ -168,7 +168,7 @@ fn file_cases() -> Vec<Case> {
             "mode",
             vec![Replace(
                 "guards/commit-needs-gates.toml",
-                "\nmode = \"audit\"",
+                "\nmode = \"audit\"\naudit_until = \"2027-03-31\"",
                 "",
             )],
             "gone",

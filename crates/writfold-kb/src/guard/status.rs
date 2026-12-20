@@ -15,7 +15,8 @@ pub fn execute(ws: &Workspace, request: &Request, now: i64) -> Result<Output> {
         None => None,
     };
     let session = Session::open(ws, tool.as_ref(), false, now)?;
-    let (mut rules, problems) = rules::all(&ws.root, &request.cwd);
+    let (found, problems) = rules::all(&ws.root, &request.cwd);
+    let mut rules: Vec<Rule> = found.iter().map(|r| r.at(now)).collect();
     rules.sort_by(|a, b| a.id.cmp(&b.id));
     let mut answer = Answer::default();
     notes(&mut answer, &session, request);
@@ -141,7 +142,7 @@ fn counts(rows: &[Row], rules: usize, invalid: usize) -> Vec<(&'static str, usiz
     };
     let audit = rows
         .iter()
-        .filter(|r| r.flags.iter().any(|f| f == "audit"))
+        .filter(|r| r.flags.iter().any(|f| f.starts_with("audit")))
         .filter(|r| {
             matches!(
                 r.status.as_deref(),
@@ -168,9 +169,15 @@ fn row(rule: Rule, owed: Option<Vec<Owed>>) -> Row {
     let (status, flag) = standing(&rule, owed.as_deref());
     let text = description(&rule);
     let mut flags: Vec<String> = match rule.mode {
-        Mode::Audit => vec!["audit".into()],
+        Mode::Audit => vec![match &rule.audit_until {
+            Some(end) => format!("audit until {}", end.text),
+            None => "audit".into(),
+        }],
         Mode::Enforce => flag.into_iter().map(str::to_owned).collect(),
     };
+    if let Some(day) = &rule.lapsed {
+        flags.push(format!("lapsed {day}"));
+    }
     let mut more: Vec<More> = owed
         .iter()
         .flatten()
