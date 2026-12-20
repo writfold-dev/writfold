@@ -38,12 +38,23 @@ pub struct Session {
 pub fn read(id: &str, text: &str) -> Session {
     let mut tools: Vec<String> = Vec::new();
     let mut marks: Vec<Mark> = Vec::new();
-    let (mut passed, mut posts, mut stopped) = (false, false, false);
+    let (mut passed, mut posts, mut stopped, mut failed) = (false, false, false, false);
     for line in text.lines() {
         let mut words = line.split(' ');
         let (head, name) = (words.next(), words.next());
         let (Some(head), Some(name)) = (head, name) else {
             continue;
+        };
+        // A `pre` is `pre <tool> <decision> [call]`; `post` and `fail` are
+        // `<phase> <tool> [call]`. With a call the mark names that call's
+        // `pre`; without one the reader counts by tool, as the census RFC says.
+        let call = match head {
+            "pre" => words.clone().nth(1),
+            _ => words.clone().next(),
+        };
+        let key = match call {
+            Some(call) => format!("{name} call {call}"),
+            None => name.to_owned(),
         };
         let mut tool = |name: &str| {
             let at = tools.iter().position(|t| t == name).unwrap_or(tools.len());
@@ -68,14 +79,23 @@ pub fn read(id: &str, text: &str) -> Session {
                 passed |= words.next() == Some("pass");
                 marks.push(Mark {
                     kind: Kind::Pre,
-                    id: tool(name),
+                    id: tool(&key),
                 });
             }
             "post" => {
                 posts = true;
                 marks.push(Mark {
                     kind: Kind::Post,
-                    id: tool(name),
+                    id: tool(&key),
+                });
+            }
+            // A failed call implies its `pre` as a completed one does; it is
+            // no `post`, so it does not end a doubt.
+            "fail" => {
+                failed = true;
+                marks.push(Mark {
+                    kind: Kind::Post,
+                    id: tool(&key),
                 });
             }
             _ => {}
@@ -98,7 +118,7 @@ pub fn read(id: &str, text: &str) -> Session {
     Session {
         id: id.to_owned(),
         holes,
-        doubt: passed && stopped && !posts,
+        doubt: passed && stopped && !posts && !failed,
     }
 }
 
@@ -186,5 +206,32 @@ mod tests {
         assert!(s.holes.is_empty() && s.doubt);
         let refused = read("s", "site session-start\npre Bash deny\nsite stop\n");
         assert!(!refused.doubt);
+    }
+}
+
+#[cfg(test)]
+mod call_tests {
+    use super::read;
+
+    #[test]
+    fn a_post_with_a_call_names_that_calls_pre_and_no_other() {
+        // The pre of a refused call (c1) does not stand in for the pre of c2.
+        let marks = "site session-start\npre Bash deny c1\npost Bash c2\n";
+        let s = read("s", marks);
+        assert_eq!(s.holes, ["pre Bash call c2"]);
+        let whole = "site session-start\npre Bash pass c1\npost Bash c1\n";
+        assert!(read("s", whole).holes.is_empty());
+        // Without ids the reader goes by tool, as before.
+        let plain = "site session-start\npre Bash deny\npost Bash\n";
+        assert!(read("s", plain).holes.is_empty());
+    }
+
+    #[test]
+    fn a_failed_call_implies_its_pre_and_is_no_post() {
+        let failed = "site session-start\npre Bash pass c1\nfail Bash c1\nsite stop\n";
+        let s = read("s", failed);
+        assert!(s.holes.is_empty() && !s.doubt);
+        let unjudged = read("s", "site session-start\nfail Bash c9\n");
+        assert_eq!(unjudged.holes, ["pre Bash call c9"]);
     }
 }

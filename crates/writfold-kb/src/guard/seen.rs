@@ -5,8 +5,9 @@
 //!
 //! `<KB Git directory>/writfold/seen/<session>.seen`, local and never
 //! committed, one line per hook event, appended with one `write`:
-//! `site <event>`, `pre <tool> <decision>` and `post <tool>` (RFC
-//! 2026-12-19-site-census; a call id may follow, #765). Nothing but the
+//! `site <event>`, `pre <tool> <decision> [call]`, `post <tool> [call]` and
+//! `fail <tool> [call]` (RFC 2026-12-19-site-census, sites-whole; the call is
+//! the host's id, #765). Nothing but the
 //! tool's name is kept. Written only where guard rules apply (a KB without
 //! them is not slowed down). [`unseen`] is what `kb check` reports of tools,
 //! [`super::census`] of the sites that left no mark.
@@ -50,7 +51,19 @@ pub fn mark(ws: &Workspace, input: &Map<String, Value>, cwd: &Path, phase: (&str
         true => String::new(),
         false => format!(" {}", phase.1),
     };
-    append(ws, input, cwd, &format!("{} {tool}{tail}", phase.0));
+    // The host's id for the call, where it gives one: a `post` or `fail`
+    // mark then names the `pre` mark of the same call (#765).
+    let call: String = text("tool_use_id")
+        .unwrap_or("")
+        .chars()
+        .filter(|c| c.is_ascii_alphanumeric() || matches!(c, '_' | '-'))
+        .take(80)
+        .collect();
+    let call = match call.is_empty() {
+        true => String::new(),
+        false => format!(" {call}"),
+    };
+    append(ws, input, cwd, &format!("{} {tool}{tail}{call}", phase.0));
 }
 
 /// Note that a hook `event` (`session-start`, `pre-compact`, ...) ran.

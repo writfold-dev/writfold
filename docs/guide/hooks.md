@@ -16,6 +16,7 @@
 | `SessionEnd` | `session_id`, `reason` | records the end in the draft; with no draft yet it makes one for any end but `settled` | nothing | Claude Code's 1.5 s |
 | `PreToolUse` (matcher `^(Bash\|Edit\|Write\|MultiEdit\|NotebookEdit\|Read\|Skill\|Task\|Agent\|mcp__.*)$`: every tool the Claude Code binding can read; `Read`, `Skill`, `Task` and `Agent` since v0.6.0-dev.81) | `tool_name`, `tool_input`, `cwd`, `session_id` | where guard rules apply, one `pre <tool>` line in the session's local `.seen` file ([below](#tools-no-guard-saw)) | a deny or ask decision, or nothing | 10 s |
 | `PostToolUse` (since v0.6.0-dev.11; matcher every tool from v0.6.0-dev.34, was `^(Bash\|mcp__.*)$`) | `tool_name`, `tool_input`, `cwd`, `session_id`, `agent_id` | reads the rule directories; where guard rules apply, one `post <tool>` line in the `.seen` file; when a rule there requires [`saw:`](#what-the-harness-reported-saw), appends one line to the session's ledger; opens the index only when a delivery guard is configured and the call matches a route or command | with the delivery guard, after a call that carried a postable candidate's bytes, `additionalContext`: `writfold: if <command> posted it, record the post: writfold kb deliver posted <id> --ref URL --by WHO`; otherwise nothing | 10 s |
+| `PostToolUseFailure` ([#765](https://github.com/writfold-dev/writfold/issues/765), matcher every tool) | `tool_name`, `tool_input`, `tool_use_id`, `error`, `is_interrupt`, `cwd`, `session_id` | where guard rules apply, one `fail <tool> <call>` mark; writes no ledger line (a failed call is no load and meets no `saw:`), decides nothing, prints nothing |
 
 The session-start context begins like this (real output, shortened):
 
@@ -973,6 +974,8 @@ The plugin's **posture** option is the way to fail closed. With `ask` or `deny`,
 Evaluation of a session is a skill, [`writfold:evaluate`](skills.md#the-bundled-skill-writfoldevaluate), and a closing plan step, not a hook that runs a model. The inbox line above names it; the next session (or the user) invokes it.
 
 ## Checked against
+
+**`PostToolUseFailure`** (19 December 2026, https://code.claude.com/docs/en/hooks): the event name; it fires when a tool that started executing fails (a thrown error, an MCP error result, a Bash or PowerShell command that exits non-zero, with `Exit code N` as the first line of `error`); its input carries `tool_use_id`, `error`, optional `is_interrupt` and `duration_ms`; cancelling a running tool does not fire it; a call rejected before it ran, or by a permission denial, does not fire it either; it can only add context. `PostToolUse` fires after success only. The marks carry `tool_use_id` where the host gives one: `pre <tool> <decision> <call>`, `post <tool> <call>`, `fail <tool> <call>`; a `post` or `fail` mark with a call implies the `pre` of that call, and without one the reader counts by tool.
 
 The event fields, output shapes, timeouts and exit-code rules above were checked on 12 November 2026 against the Claude Code documentation:
 
