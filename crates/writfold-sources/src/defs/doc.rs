@@ -78,6 +78,9 @@ pub struct Table {
     pub path: Vec<Spanned<String>>,
     pub header: Span,
     pub entries: Vec<Entry>,
+    /// Written `[[name]]` (a [`super::toml::Dialect::Rows`] file): one of
+    /// several tables of the name, each its own.
+    pub row: bool,
 }
 
 impl Table {
@@ -103,6 +106,12 @@ pub struct Doc {
 impl Doc {
     pub fn get(&self, key: &str) -> Option<&Entry> {
         self.entries.iter().find(|e| e.key.value == key)
+    }
+
+    /// Every `[[name]]` row, in file order.
+    pub fn rows(&self, name: &str) -> impl Iterator<Item = (usize, &Table)> {
+        let same = move |t: &Table| t.row && t.path.len() == 1 && t.path[0].value == name;
+        self.tables.iter().enumerate().filter(move |(_, t)| same(t))
     }
 
     /// The table whose header names exactly `path`.

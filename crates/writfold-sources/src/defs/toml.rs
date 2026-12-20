@@ -24,6 +24,16 @@ pub enum Dialect {
     Flat,
     /// Also `[table]` headers, quoted keys and booleans.
     Tables,
+    /// [`Dialect::Tables`] and `[[name]]` rows: a one-name array of tables,
+    /// each header a table of its own, in file order (`writfold-flow/1`).
+    Rows,
+}
+
+impl Dialect {
+    /// Whether tables are read at all.
+    pub fn tables(self) -> bool {
+        matches!(self, Dialect::Tables | Dialect::Rows)
+    }
 }
 
 /// How reading goes on after a fault in a value.
@@ -56,8 +66,8 @@ pub fn read_in(text: &str, sink: &mut Sink<'_>, dialect: Dialect) -> Doc {
             return doc;
         };
         let start = cur.pos;
-        if first == '[' && dialect == Dialect::Tables {
-            target = super::table::header(&mut cur, &mut doc, sink);
+        if first == '[' && dialect.tables() {
+            target = super::table::header(&mut cur, &mut doc, sink, dialect == Dialect::Rows);
             scratch.clear();
             continue;
         }
@@ -210,7 +220,7 @@ pub fn quoted_key(cur: &mut Cursor<'_>) -> Read<Spanned<String>> {
 
 fn key(cur: &mut Cursor<'_>, dialect: Dialect) -> Read<Spanned<String>> {
     let start = cur.pos;
-    if dialect == Dialect::Tables && matches!(cur.peek(), Some('"' | '\'')) {
+    if dialect.tables() && matches!(cur.peek(), Some('"' | '\'')) {
         return quoted_key(cur);
     }
     if cur.peek() == Some('[') {
@@ -306,7 +316,7 @@ fn value(cur: &mut Cursor<'_>, dialect: Dialect) -> Read<Spanned<Value>> {
             "inline tables are not used in these files",
         )),
         Some(c) if c.is_alphabetic() => match (dialect, bool_word(cur)) {
-            (Dialect::Tables, Some(b)) => {
+            (Dialect::Tables | Dialect::Rows, Some(b)) => {
                 let start = cur.pos;
                 cur.pos += if b { 4 } else { 5 };
                 Ok(Spanned {

@@ -19,6 +19,7 @@ use writfold_core::diag::Report;
 pub enum Kind {
     Gate,
     Guard,
+    Flow,
     Template,
     Required,
     Mode,
@@ -58,9 +59,10 @@ pub struct File {
 /// Pairs of words: a namespace and a file name, or a path and why.
 type Pairs = Vec<(String, String)>;
 
-const DIRS: [(&str, Kind); 15] = [
+const DIRS: [(&str, Kind); 16] = [
     (crate::gate::def::DIR, Kind::Gate),
     (crate::guard::rules::DIR, Kind::Guard),
+    (crate::guard::flow::DIR, Kind::Flow),
     (crate::plan::template::DIR, Kind::Template),
     (crate::deliver::config::DIR, Kind::Mode),
     (crate::stale::kinds::DIR, Kind::Source),
@@ -83,6 +85,7 @@ fn check(kind: Kind, origin: Origin, dir: &Path, stem: &str, shown: &str, text: 
             Ok(rule) => crate::guard::rule_kinds::hint(text, shown, &rule),
             Err(report) => Some(report),
         },
+        Kind::Flow => crate::guard::flow::read(text, stem, shown).err(),
         Kind::Template => crate::plan::template::check(text, Some(stem), shown).err(),
         Kind::Required => match crate::plan::required::parse_shown(text.as_bytes(), shown) {
             Err(KbError::Definition(report)) => Some(*report),
