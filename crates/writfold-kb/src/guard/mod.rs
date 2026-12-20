@@ -305,6 +305,7 @@ fn nudges(
     }
     let evaluated = require::evaluate(ws, cwd, now, &due);
     let (mut texts, mut audited) = (Vec::new(), Vec::new());
+    let mut first: Vec<stop_audit::First<'_>> = Vec::new();
     let (mut fired, mut again) = (false, false);
     for (rule, owed) in due.iter().zip(evaluated) {
         let Some(owed) = owed else { continue };
@@ -314,6 +315,7 @@ fn nudges(
             Repeat::Session => "a guard, not enforcement; once this session",
             Repeat::Turn => "a guard, not enforcement; once a turn",
         };
+        first.push((rule, if here { "nudge" } else { "pass" }));
         fired = stop_join(rule.mode, here, fired);
         match (rule.mode, here) {
             (Mode::Enforce, true) => {
@@ -328,7 +330,7 @@ fn nudges(
             }),
         }
     }
-    let said = stop_audit::record(ws, session, now, &audited);
+    let said = stop_audit::record(ws, session, now, (&audited, &first));
     if !fired {
         return Ok((texts, said));
     }

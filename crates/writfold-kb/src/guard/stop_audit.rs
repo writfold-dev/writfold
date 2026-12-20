@@ -28,11 +28,45 @@ fn entry(ws: &Workspace, session: &str, now: i64, j: &Judged<'_>) -> Value {
         "owes": if j.decided == "pass" { Vec::new() } else { vec![j.reason.clone()] }})
 }
 
+/// A stop rule that was judged at this stop (enforcing or not), with what
+/// it decided: `block`, `nudge` or `pass` (#719).
+pub type First<'r> = (&'r Rule, &'static str);
+
+/// The `matched` entries for the rules judged at this stop that have none
+/// yet for the session and the rule file's bytes. Nothing without a
+/// session.
+fn firsts(
+    ws: &Workspace,
+    path: &std::path::Path,
+    session: &str,
+    now: i64,
+    first: &[First<'_>],
+) -> Vec<Value> {
+    if session.is_empty() || first.is_empty() {
+        return Vec::new();
+    }
+    let (seen, _) = log::read(path);
+    let at = crate::time::stamp(now);
+    (first.iter())
+        .filter_map(|(rule, decided)| {
+            let digest = log::digest(&log::file(ws, rule));
+            let known = log::has_matched(&seen, session, &rule.id, &digest);
+            (!known).then(|| log::matched(rule, &digest, (session, "hook", decided), &at))
+        })
+        .collect()
+}
+
 /// Write the log lines and say, on stderr, what each audit rule would
-/// have done. A log that cannot be written is said too; the stop is
-/// unchanged either way.
-pub fn record(ws: &Workspace, session: &str, now: i64, judged: &[Judged<'_>]) -> String {
-    if judged.is_empty() {
+/// have done; with them go the first matches of the rules judged here
+/// (#719), in the same write. A log that cannot be written is said too;
+/// the stop is unchanged either way.
+pub fn record(
+    ws: &Workspace,
+    session: &str,
+    now: i64,
+    (judged, first): (&[Judged<'_>], &[First<'_>]),
+) -> String {
+    if judged.is_empty() && first.is_empty() {
         return String::new();
     }
     let mut said = String::new();
@@ -42,11 +76,12 @@ pub fn record(ws: &Workspace, session: &str, now: i64, judged: &[Judged<'_>]) ->
             j.rule.id, j.decided, j.reason
         ));
     }
-    let entries: Vec<Value> = judged.iter().map(|j| entry(ws, session, now, j)).collect();
-    if let Some(path) = log::path(ws)
-        && let Err(why) = log::append(&path, &entries)
-    {
-        said.push_str(&format!("writfold kb hook: {why}; the stop is unchanged\n"));
+    let mut entries: Vec<Value> = judged.iter().map(|j| entry(ws, session, now, j)).collect();
+    if let Some(path) = log::path(ws) {
+        entries.extend(firsts(ws, &path, session, now, first));
+        if let Err(why) = log::append(&path, &entries) {
+            said.push_str(&format!("writfold kb hook: {why}; the stop is unchanged\n"));
+        }
     }
     said
 }

@@ -1,11 +1,11 @@
 //! `guard log [--rule ID] [--since AGE]`: what this machine's guard log
-//! says about each pre-tool-use rule and each stop rule in audit. Counts are over the entries for the
+//! says about each loaded rule, stop rules included (#719). Counts are over the entries for the
 //! rule file's current bytes, so editing a rule restarts its count; older
 //! entries are reported as `earlier`, never added in. An audit rule that
 //! would have refused, or never matched, is not a clean answer (exit 2).
 //! Writfold never promotes a rule.
 use super::log;
-use super::rules::{self, Event, Rule};
+use super::rules::{self, Rule};
 use crate::Request;
 use crate::emit::{Answer, Frame, More, Output, Row};
 use crate::error::{KbError, Result};
@@ -290,12 +290,9 @@ pub fn execute(
         .collect();
     let (found, _) = rules::all(&ws.root, &request.cwd);
     let mut found: Vec<Rule> = found.iter().map(|r| r.at(now)).collect();
-    // A stop rule has a row when it is in audit (or its audit has lapsed,
-    // keeping its counts): only then does it log.
-    found.retain(|r| {
-        (r.event == Event::PreToolUse || r.mode.name() == "audit" || r.lapsed.is_some())
-            && only.is_none_or(|id| r.id == id)
-    });
+    // Every loaded rule has a row: a stop rule logs its first match in a
+    // session as a pre-tool-use rule does (#719).
+    found.retain(|r| only.is_none_or(|id| r.id == id));
     found.sort_by(|a, b| a.id.cmp(&b.id));
     let mut answer = Answer::default();
     let mut unclean = false;
