@@ -67,11 +67,63 @@ fn owes(ws: &Workspace, cwd: &Path, q: &Require) -> String {
     }
 }
 
+/// Patterns with `!` exclusions, as a reader says them: `a, b, not c`.
+fn pats(list: &[String]) -> String {
+    let (out, not): (Vec<&String>, Vec<&String>) = list.iter().partition(|p| !p.starts_with('!'));
+    let mut text = out
+        .iter()
+        .map(|p| p.as_str())
+        .collect::<Vec<_>>()
+        .join(", ");
+    if !not.is_empty() {
+        let ex: Vec<&str> = not.iter().map(|p| p.trim_start_matches('!')).collect();
+        if !text.is_empty() {
+            text.push_str(", ");
+        }
+        text.push_str(&format!("not {}", ex.join(", ")));
+    }
+    text
+}
+
+/// `command_has` and `command_lacks`: what the command must hold, or must
+/// not, for the row to judge it.
+fn words(rule: &super::rules::Rule) -> String {
+    let mut out = String::new();
+    if !rule.words.has.is_empty() {
+        out.push_str(&format!(" with {}", rule.words.has.join(" or ")));
+    }
+    if !rule.words.lacks.is_empty() {
+        out.push_str(&format!(" unless it has {}", rule.words.lacks.join(" or ")));
+    }
+    out
+}
+
+/// Where a `saw:` requirement looks, when the row does not use the defaults.
+fn looks(rule: &super::rules::Rule) -> String {
+    use super::rules::{By, Since};
+    if !rule.require.iter().any(|q| matches!(q, Require::Saw(..))) {
+        return String::new();
+    }
+    let since = match rule.saw_since {
+        Since::Session => Some("in the whole session, not only since the context was last cut"),
+        Since::Cut => None,
+    };
+    let by = match rule.saw_by {
+        By::Session => Some("by anyone in the session"),
+        By::Actor => None,
+    };
+    let said: Vec<&str> = [by, since].into_iter().flatten().collect();
+    match said.is_empty() {
+        true => String::new(),
+        false => format!(" (seen {})", said.join(", ")),
+    }
+}
+
 fn effect(rule: &super::rules::Rule) -> String {
     let mut parts: Vec<String> = Vec::new();
     if !rule.commands.is_empty() {
         let cmds: Vec<String> = rule.commands.iter().map(|c| c.join(" ")).collect();
-        parts.push(cmds.join(", "));
+        parts.push(format!("{}{}", cmds.join(", "), words(rule)));
     }
     let kinds: Vec<String> = rule
         .kinds
@@ -81,7 +133,7 @@ fn effect(rule: &super::rules::Rule) -> String {
     if !kinds.is_empty() {
         let what = match rule.paths.is_empty() {
             true => format!("a {}", kinds.join(" or ")),
-            false => format!("a {} to {}", kinds.join(" or "), rule.paths.join(", ")),
+            false => format!("a {} to {}", kinds.join(" or "), pats(&rule.paths)),
         };
         parts.push(what);
     }
@@ -89,7 +141,10 @@ fn effect(rule: &super::rules::Rule) -> String {
         parts.push(rule.tools.join(", "));
     }
     if !rule.spawns.is_empty() {
-        parts.push(format!("a spawn of {}", rule.spawns.join(", ")));
+        parts.push(format!("a spawn of {}", pats(&rule.spawns)));
+    }
+    if rule.kinds.is_empty() && !rule.paths.is_empty() {
+        parts.push(format!("a call to {}", pats(&rule.paths)));
     }
     match parts.is_empty() {
         true => "any call".into(),
@@ -101,7 +156,7 @@ fn effect(rule: &super::rules::Rule) -> String {
 /// what its scope keys name (#754).
 fn turn(rule: &super::rules::Rule) -> String {
     if !rule.scoped() {
-        return "at the end of a turn".into();
+        return format!("at the end of a turn{}", agents(rule));
     }
     let only_writes = rule.kinds == [writfold_core::rulescope::kind::Kind::Write]
         && rule.tools.is_empty()
@@ -109,7 +164,7 @@ fn turn(rule: &super::rules::Rule) -> String {
         && rule.spawns.is_empty();
     let did = match (only_writes, rule.paths.is_empty()) {
         (true, true) => "wrote".to_owned(),
-        (true, false) => format!("wrote to {}", rule.paths.join(", ")),
+        (true, false) => format!("wrote to {}", pats(&rule.paths)),
         (false, _)
             if rule.kinds.is_empty()
                 && rule.tools.is_empty()
@@ -120,12 +175,21 @@ fn turn(rule: &super::rules::Rule) -> String {
         }
         (false, _) => format!("made {}", effect(rule)),
     };
+    let by = agents(rule);
     match rule.repos.is_empty() {
-        true => format!("at the end of a turn that {did}"),
+        true => format!("at the end of a turn{by} that {did}"),
         false => format!(
-            "at the end of a turn that {did} in {}",
-            rule.repos.join(", ")
+            "at the end of a turn{by} that {did} in {}",
+            pats(&rule.repos)
         ),
+    }
+}
+
+/// ` of worker, not main`: the actors a stop row binds; empty for every one.
+fn agents(rule: &super::rules::Rule) -> String {
+    match rule.agents.is_empty() {
+        true => String::new(),
+        false => format!(" of {}", pats(&rule.agents)),
     }
 }
 
@@ -133,11 +197,20 @@ fn line(ws: &Workspace, cwd: &Path, row: &Row) -> String {
     let rule = &row.rule;
     let needs: Vec<String> = rule.require.iter().map(|q| owes(ws, cwd, q)).collect();
     let mut head = if row.before {
-        format!("- before {}: {}", effect(rule), needs.join("; "))
+        let repos = match rule.repos.is_empty() {
+            true => String::new(),
+            false => format!(" in {}", pats(&rule.repos)),
+        };
+        format!(
+            "- before {}{repos}: {}{}",
+            effect(rule),
+            needs.join("; "),
+            looks(rule)
+        )
     } else {
         format!("- {}: {}", turn(rule), needs.join("; "))
     };
-    if rule.action == writfold_core::guard::Action::Ask {
+    if row.before && rule.action == writfold_core::guard::Action::Ask {
         head.push_str(" (asked otherwise)");
     }
     head.push('.');
