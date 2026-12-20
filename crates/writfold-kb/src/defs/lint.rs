@@ -310,15 +310,17 @@ pub fn execute(
             .map_or_else(String::new, |n| n.to_string_lossy().into_owned());
         all.extend(files(top, Origin::Repo, &format!("{name}:")));
     }
+    let mut note = None;
     let (mut report, texts) = match records {
         true => (Report::default(), text_lint::Found::none()),
         false => {
             let graph = Graph::build(&all, &Handoff::Absent);
             let found = text_lint::check(&all, &graph, repo.is_some());
-            (
-                super::lint_refs::check_with(&all, repo.is_some(), &graph),
-                found,
-            )
+            let mut report = super::lint_refs::check_with(&all, repo.is_some(), &graph);
+            let un = super::lint_unreferenced::check(&all, &graph);
+            report.extend(un.report);
+            note = un.note;
+            (report, found)
         }
     };
     let wanted = wanted(kb, repo.as_deref(), &request.cwd, paths, &all)?;
@@ -349,7 +351,15 @@ pub fn execute(
         &all,
         report,
         request.json,
-        (deny, label, (texts.texts, texts.refs)),
+        (
+            deny,
+            label,
+            super::lint_out::Read {
+                texts: texts.texts,
+                refs: texts.refs,
+                note,
+            },
+        ),
     ))
 }
 

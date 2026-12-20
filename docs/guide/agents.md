@@ -157,6 +157,29 @@ warning[text.ref-undefined]: no skill diagram is defined
   = help: did you mean `skill:diagrams`?
 ```
 
+## Definitions nothing names
+
+`writfold kb lint` warns `def.unreferenced` for a tool, skill, agent profile,
+gate or delivery mode that no chain of names leads to from something a site or
+a person starts from: a guard rule, a plan template, the run policy,
+`handoff.toml`, a route of the delivery guard, or a definition marked
+`called_by = "person"`. A name in instruction text counts, but only when the
+text belongs to a definition that is itself wired, so two skills that name only
+each other are both reported. The built-in delivery modes are never reported.
+
+```text
+warning[def.unreferenced]: gate links is named by nothing
+  --> .writfold/gates/links.toml:2
+  = a gate is named by a plan step, by gate:<id> or gates.met in a rule or close_requires, by a delivery mode, by needs, or by handoff.toml
+  = help: name it where it is owed, delete the file, or add called_by = "person" if only a person runs it
+```
+
+`called_by = "person"` is the one way to silence it, on a tool, a skill, a
+profile, a gate or a delivery mode. It is in no digest and changes no
+judgement. When a definition file did not parse, the lint cannot say "nothing
+names it": it prints `def.unreferenced not judged: N files did not parse` in
+its last line and warns about nothing.
+
 ## Inspect: does the profile hold together?
 
 ```text

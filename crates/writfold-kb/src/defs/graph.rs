@@ -88,6 +88,8 @@ pub struct Node {
     /// `false`: the file exists but did not parse. The name is defined and
     /// nothing else about it is known.
     pub read: bool,
+    /// `called_by = "person"`: a person starts it.
+    pub person: bool,
 }
 
 /// How a name is written.
@@ -237,6 +239,7 @@ impl Graph {
                 file: file.to_owned(),
                 candidate: false,
                 read: false,
+                person: false,
             });
         }
     }

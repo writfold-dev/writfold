@@ -55,6 +55,7 @@ fn node(kind: NodeKind, id: &str, file: &str, candidate: bool) -> Node {
         file: file.to_owned(),
         candidate,
         read: true,
+        person: false,
     }
 }
 
@@ -70,6 +71,14 @@ pub(super) fn nodes(g: &mut Graph, all: &[File], handoff: &Handoff, defs: &[Def]
             continue;
         }
         file_node(g, f);
+    }
+    for f in all.iter().filter(|f| super::called_by::is_person(&f.text)) {
+        for n in g.nodes.iter_mut().filter(|n| n.file == f.shown && n.read) {
+            n.person = !matches!(
+                n.kind,
+                NodeKind::Rule | NodeKind::Template | NodeKind::Route
+            );
+        }
     }
     for mode in crate::deliver::mode::MODES {
         if g.find(NodeKind::Mode, mode).is_none() {

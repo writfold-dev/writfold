@@ -9,8 +9,9 @@ use crate::gate::places;
 use std::path::Path;
 use writfold_core::diag::Report;
 
-const TOOL_KEYS: [&str; 4] = ["schema", "id", "description", "contract"];
-const SKILL_KEYS: [&str; 8] = [
+const TOOL_KEYS: [&str; 5] = ["schema", "id", "description", "contract", "called_by"];
+const SKILL_KEYS: [&str; 9] = [
+    "called_by",
     "schema",
     "id",
     "description",
@@ -20,7 +21,8 @@ const SKILL_KEYS: [&str; 8] = [
     "instructions",
     "instructions_file",
 ];
-const AGENT_KEYS: [&str; 13] = [
+const AGENT_KEYS: [&str; 14] = [
+    "called_by",
     "schema",
     "id",
     "description",
@@ -265,6 +267,7 @@ pub fn check(
     let keys = keys(kind);
     c.unknown_keys(keys, &AGENT_KEYS, kind.not_a_key());
     schema(&mut c, kind.schema());
+    crate::defs::called_by::check(&mut c);
     let id = id(&mut c, kind, stem);
     let description = description(&mut c);
     let contract = match kind {

@@ -5,11 +5,19 @@ use crate::emit::Output;
 use serde_json::json;
 use writfold_core::diag::Report;
 
+/// What the lint read beyond the definition files, and what it could not judge.
+#[derive(Default)]
+pub struct Read {
+    pub texts: usize,
+    pub refs: usize,
+    pub note: Option<String>,
+}
+
 pub fn output(
     all: &[File],
     report: Report,
     json: bool,
-    (deny, label, texts): (bool, &str, (usize, usize)),
+    (deny, label, read): (bool, &str, Read),
 ) -> Output {
     let invalid: Vec<&str> = all
         .iter()
@@ -27,12 +35,16 @@ pub fn output(
         false => 0,
     };
     let counts = (all.len(), all.len() - invalid.len(), invalid.len());
-    let read = match texts.0 {
+    let texts = (read.texts, read.refs);
+    let mut tail = match texts.0 {
         0 => String::new(),
         n => format!(" texts={n} references={}", texts.1),
     };
+    if let Some(note) = &read.note {
+        tail.push_str(&format!(" note=\"{note}\""));
+    }
     let trailer = format!(
-        "# coverage=complete files={} clean={} invalid={} errors={errors} warnings={warnings}{read}",
+        "# coverage=complete files={} clean={} invalid={} errors={errors} warnings={warnings}{tail}",
         counts.0, counts.1, counts.2
     );
     if !json {
@@ -61,6 +73,9 @@ pub fn output(
     if texts.0 > 0 {
         trailer["texts"] = json!(texts.0);
         trailer["references"] = json!(texts.1);
+    }
+    if let Some(note) = &read.note {
+        trailer["note"] = json!(note);
     }
     let body = json!({"writfold_kb": 1, "verb": "lint", "rows": rows, "notes": [],
         "trailer": trailer, "diagnostics": super::json(&report)});
