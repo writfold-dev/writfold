@@ -41,7 +41,7 @@ inductive guard.require.Ledger where
 | None : guard.require.Ledger
 
 /-- [writfold_core::guard::require::Declared]
-    Source: 'crates/writfold-core/src/guard/require.rs', lines 119:0-126:1
+    Source: 'crates/writfold-core/src/guard/require.rs', lines 140:0-147:1
     Visibility: public -/
 @[discriminant isize]
 inductive guard.require.Declared where
@@ -50,7 +50,7 @@ inductive guard.require.Declared where
 | Declared : guard.require.Declared
 
 /-- [writfold_core::guard::require::Digest]
-    Source: 'crates/writfold-core/src/guard/require.rs', lines 131:0-138:1
+    Source: 'crates/writfold-core/src/guard/require.rs', lines 152:0-159:1
     Visibility: public -/
 @[discriminant isize]
 inductive guard.require.Digest where
@@ -59,7 +59,7 @@ inductive guard.require.Digest where
 | Differs : guard.require.Digest
 
 /-- [writfold_core::guard::require::Entry]
-    Source: 'crates/writfold-core/src/guard/require.rs', lines 143:0-150:1
+    Source: 'crates/writfold-core/src/guard/require.rs', lines 164:0-171:1
     Visibility: public -/
 @[discriminant isize]
 inductive guard.require.Entry where
@@ -68,7 +68,7 @@ inductive guard.require.Entry where
 | Elsewhere : guard.require.Entry
 
 /-- [writfold_core::guard::require::Upstream]
-    Source: 'crates/writfold-core/src/guard/require.rs', lines 180:0-187:1
+    Source: 'crates/writfold-core/src/guard/require.rs', lines 201:0-208:1
     Visibility: public -/
 @[discriminant isize]
 inductive guard.require.Upstream where

@@ -114,6 +114,27 @@ pub fn saw_fact(ledger: Ledger, current: bool) -> Fact {
     }
 }
 
+/// `run.closed-when-done` (#399): a requirement on the session's own run.
+/// `done` is the plan's summary (met: it reads complete; unknown: it could
+/// not be read), `clean` whether a close would pass clean under the run's
+/// policy (law L, `passage::pass`), `open` whether the run is open.
+/// Unknown for an unread plan; met while work is owed (nothing to close
+/// yet); for a finished plan unmet exactly when the run is open and a
+/// close would be clean.
+pub fn closed_when_done(done: Fact, clean: bool, open: bool) -> Fact {
+    match done {
+        Fact::Unknown => Fact::Unknown,
+        Fact::Unmet => Fact::Met,
+        Fact::Met => {
+            if open && clean {
+                Fact::Unmet
+            } else {
+                Fact::Met
+            }
+        }
+    }
+}
+
 /// How a skill requirement's declaration stands (RFC 2026-12-19-skill-load-witness).
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum Declared {
@@ -210,7 +231,9 @@ pub fn published_fact(upstream: Upstream, ahead: u64, unpublished_files: u64) ->
 
 #[cfg(test)]
 mod tests {
-    use super::{Ledger, Looked, gate_fact, gates_read, run_current, saw_fact, step_fact};
+    use super::{
+        Ledger, Looked, closed_when_done, gate_fact, gates_read, run_current, saw_fact, step_fact,
+    };
 
     #[test]
     fn a_session_fact_needs_a_witness_and_a_whole_ledger_to_say_no() {
@@ -325,6 +348,23 @@ mod tests {
             Ledger::Unreadable => Ledger::Unreadable,
             Ledger::Unreported => Ledger::Unreported,
             Ledger::None => Ledger::None,
+        }
+    }
+
+    #[test]
+    fn a_finished_open_run_with_a_clean_close_is_unmet_and_nothing_else_is() {
+        for done in [Fact::Met, Fact::Unmet, Fact::Unknown] {
+            for clean in [true, false] {
+                for open in [true, false] {
+                    let want = match done {
+                        Fact::Unknown => Fact::Unknown,
+                        Fact::Unmet => Fact::Met,
+                        Fact::Met if open && clean => Fact::Unmet,
+                        Fact::Met => Fact::Met,
+                    };
+                    assert_eq!(closed_when_done(done, clean, open), want);
+                }
+            }
         }
     }
 }

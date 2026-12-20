@@ -5609,6 +5609,21 @@ mutants = ["unreadable-load-meets"]
 [[claim]]
 crate = "writfold-core"
 file = "crates/writfold-core/src/guard/require.rs"
+function = "closed_when_done"
+lean = "writfold_core.guard.require.closed_when_done"
+theorems = [
+  "Writfold.Core.Conform.closed_when_done_implements",
+]
+total = "Writfold.Core.Conform.closed_when_done_implements"
+subsumes = ["TAU-N001", "TAU-P003"]
+mutants = [
+  "closed-when-done-asks-unclean-close",
+  "closed-when-done-met-when-unread",
+]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/guard/require.rs"
 function = "saw_fact"
 lean = "writfold_core.guard.require.saw_fact"
 theorems = [
