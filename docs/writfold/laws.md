@@ -16,7 +16,7 @@ regenerates this page in the same commit.
 
 ## Coverage
 
-`LAW_COVERAGE judged=326 declared_out=261 remainder=0 of 587`
+`LAW_COVERAGE judged=327 declared_out=261 remainder=0 of 588`
 
 *judged*: translated functions linked to a law; *declared_out*: functions the
 calculus is not about, with a reason; *remainder*: functions in neither, which
@@ -2652,6 +2652,75 @@ unreadable_declaration_unknown (reads : Reads) (lines : List Entry) : fact .unre
 
 - Implemented by: `guard.require.load_counts`, `guard.require.load_fact`
 - Caught by: `load-law-unreadable-meets`
+
+## A member nobody read: undecided under a closed posture where rules name commands, a refusal kept, reading through only narrows
+
+From `proofs/Calculus/LeftMember.lean`.
+
+### `Calculus.left_never_passes_closed`
+
+Under a posture other than open, a call with a left member where rules name commands does not pass.
+
+```lean
+left_never_passes_closed (b : Basis) (p : Posture) (hp : p ≠ .open) (left names : Bool) (hl : left = true) (hn : names = true) : Site.decide (Site.withLeft b left names) p ≠ .pass
+```
+
+- Implemented by: `guard.call.with_left`
+- Caught by: `left-law-passes-closed`
+
+### `Calculus.left_open_unchanged`
+
+Under open the decision is today's.
+
+```lean
+left_open_unchanged (b : Basis) (left names : Bool) : Site.decide (Site.withLeft b left names) .open = Site.decide b .open
+```
+
+- Implemented by: `guard.call.with_left`
+- Caught by: `left-law-drops-refusal`, `left-law-open-changes`
+
+### `Calculus.refusal_survives_left`
+
+A rule's refusal is the decision, whatever was left.
+
+```lean
+refusal_survives_left (d : Decision) (hd : d ≠ .pass) (left names : Bool) : Site.withLeft (.judged d) left names = .judged d
+```
+
+- Implemented by: `guard.call.with_left`
+- Caught by: `left-law-drops-refusal`
+
+### `Calculus.no_left_unchanged`
+
+With nothing left the basis is the one judged.
+
+```lean
+no_left_unchanged (b : Basis) (names : Bool) : Site.withLeft b false names = b
+```
+
+- Implemented by: `guard.call.with_left`
+- Caught by: `left-law-ignores-left`, `left-law-drops-refusal`
+
+### `Calculus.foldr_join_append`
+
+The join of two lists is the join of their joins.
+
+```lean
+foldr_join_append (xs ys : List Decision) : (xs ++ ys).foldr Decision.join .pass = Decision.join (xs.foldr Decision.join .pass) (ys.foldr Decision.join .pass)
+```
+
+- Derived: Decision.join_assoc and Decision.pass_join by induction on the first list: the join-law core mutants break those two
+
+### `Calculus.read_through_only_narrows`
+
+Adding members to a call never turns a non-pass into a pass, over the join a call's members already use (`Call.decide` is this join): reading a member's words through the program that runs them, or any member added to the call, can only narrow what passes.
+
+```lean
+read_through_only_narrows (xs ys : List Decision) (h : xs.foldr Decision.join .pass ≠ .pass) : (xs ++ ys).foldr Decision.join .pass ≠ .pass ∧ (ys ++ xs).foldr Decision.join .pass ≠ .pass
+```
+
+- Implemented by: `guard.call.decide_all`
+- Derived: foldr_join_append with Decision.join_eq_pass: a pass of the whole is a pass of both parts; the join-law core mutants break join_eq_pass
 
 ## Attempt: a filing named only at exactly one new receipt, an attempt closed by the operator, continuation blocked by an open attempt or a gap
 
@@ -7418,6 +7487,39 @@ has_word_no_iff {L W : Type} (names : L → W → Bool) (l : List L) (ws : List 
 - Implemented by: `rulescope.any_listed`, `rulescope.word_fact`
 - Caught by: `has-unread-is-no`
 
+### `Calculus.valued_word_is_doubt`
+
+A listed word written with a value is a doubt: with no exact witness and a valued one, the answer is unknown, whatever else was read.
+
+```lean
+valued_word_is_doubt {L W : Type} (names doubts : L → W → Bool) (listed : List L) (words : List (Option W)) (hn : listedIn names listed words = false) (hv : listedIn doubts listed words = true) : valuedWord names doubts listed words = .unknown
+```
+
+- Implemented by: `rulescope.word_fact`
+- Caught by: `valued-law-yes`
+
+### `Calculus.exact_word_unchanged`
+
+A listed word that is exactly there is met, as before, valued words or not.
+
+```lean
+exact_word_unchanged {L W : Type} (names doubts : L → W → Bool) (listed : List L) (words : List (Option W)) (h : listedIn names listed words = true) : valuedWord names doubts listed words = .yes
+```
+
+- Implemented by: `rulescope.word_fact`
+- Caught by: `valued-law-exact-misses`
+
+### `Calculus.no_valued_word_unchanged`
+
+With no valued word the answer is the answer for exact words.
+
+```lean
+no_valued_word_unchanged {L W : Type} (names doubts : L → W → Bool) (listed : List L) (words : List (Option W)) (h : listedIn doubts listed words = false) : valuedWord names doubts listed words = hasWord names listed words
+```
+
+- Implemented by: `rulescope.word_fact`
+- Caught by: `valued-law-exact-misses`, `valued-law-absent-is-no`
+
 ### `Calculus.word_doubt_keeps_rule`
 
 A command whose words could not all be read keeps the rule, unless a listed `command_lacks` word is plainly there. From `doubt_keeps_rule`.
@@ -7440,12 +7542,23 @@ no_word_keys_unchanged : Site.appliesWords .yes .no = true
 - Implemented by: `rulescope.in_word_scope`
 - Derived: unscoped_applies: Site.appliesWords is Site.applies, whose told row it is
 
+### `Calculus.valued_word_keeps_rule`
+
+A valued word keeps the rule under both keys: `command_has` and `command_lacks` each judge it unknown, which leaves a rule in. From `word_doubt_keeps_rule`.
+
+```lean
+valued_word_keeps_rule {L W : Type} (names doubts : L → W → Bool) (listed : List L) (words : List (Option W)) (hn : listedIn names listed words = false) (hv : listedIn doubts listed words = true) (other : Tri) (ho : other ≠ .no) (ho' : other ≠ .yes) : Site.appliesWords (valuedWord names doubts listed words) other = true ∧ Site.appliesWords other (valuedWord names doubts listed words) = true
+```
+
+- Implemented by: `rulescope.word_fact`
+- Derived: valued_word_is_doubt and word_doubt_keeps_rule: valued-law-yes breaks the first and lacks-doubt-drops-rule breaks the second
+
 ### `Calculus.absent_keys_take_every_command`
 
 Without word keys, whatever the command's words.
 
 ```lean
-absent_keys_take_every_command {L W : Type} (names : L → W → Bool) (ws : List (Option W)) : wordsIncluded names [] ws = .yes ∧ wordsExcluded names [] ws = .no
+absent_keys_take_every_command {L W : Type} (names doubts : L → W → Bool) (ws : List (Option W)) : wordsIncluded names doubts [] ws = .yes ∧ wordsExcluded names doubts [] ws = .no
 ```
 
 - Caught by: `words-absent-has-excludes`
@@ -7455,10 +7568,10 @@ absent_keys_take_every_command {L W : Type} (names : L → W → Bool) (ws : Lis
 A word that did not read never makes `command_has` say the command lacks its words.
 
 ```lean
-unread_never_excludes_has {L W : Type} (names : L → W → Bool) (has : List L) (ws : List (Option W)) (h : none ∈ ws) : wordsIncluded names has ws ≠ .no
+unread_never_excludes_has {L W : Type} (names doubts : L → W → Bool) (has : List L) (ws : List (Option W)) (h : none ∈ ws) : wordsIncluded names doubts has ws ≠ .no
 ```
 
-- Caught by: `words-absent-has-excludes`
+- Caught by: `valued-law-absent-is-no`, `words-absent-has-excludes`
 
 ### `Calculus.words_skip_needs_told`
 
@@ -8196,6 +8309,7 @@ historical_events_unchanged {slots : List (α × Bool)} {order : List Nat} (vali
 | `guard.call.carried` | `Calculus.Call.carried` | `Writfold.Core.Conform.carried_implements` |
 | `guard.call.decide_all` | `Calculus.Decision.join` | `Writfold.Core.Conform.guard_decide_all_implements` |
 | `guard.call.ruled` | `Calculus.admit` | `Writfold.Core.Conform.guard_ruled_implements` |
+| `guard.call.with_left` | `Calculus.Site.withLeft` | `Writfold.Core.Conform.with_left_implements` |
 | `guard.call.witness` | `Calculus.Call.witness` | `Writfold.Core.Conform.witness_implements` |
 | `guard.checkpoint.checkpoint_fresh` | `Calculus.Checkpoint.fresh` | `Writfold.Core.Conform.checkpoint_fresh_implements` |
 | `guard.combine` | `Calculus.Decision.join` | `Writfold.Core.Conform.combine_implements` |
@@ -8382,7 +8496,8 @@ historical_events_unchanged {slots : List (α × Bool)} {order : List Nat} (vali
 | `rulescope.in_word_scope` | `Calculus.Site.appliesWords` | `Writfold.Core.Conform.in_word_scope_implements` |
 | `rulescope.kind.in_kind_scope` | `Calculus.inKindScope` | `Writfold.Core.Conform.in_kind_scope_implements` |
 | `rulescope.kind.kind_fact` | `Calculus.kindFact` | `Writfold.Core.Conform.kind_fact_implements` |
-| `rulescope.word_fact` | `Calculus.hasWord` | `Writfold.Core.Conform.word_fact_implements` |
+| `rulescope.word_fact` | `Calculus.valuedWord` | `Writfold.Core.Conform.word_fact_implements` |
+| `rulescope.word_fact` | `Calculus.hasWord` | `Writfold.Core.Conform.word_fact_exact_implements` |
 | `runs.complete` | `Calculus.whole` | `Writfold.Core.Conform.runs_complete_implements` |
 | `runs.keyed` | `Calculus.resolve` | `Writfold.Core.Conform.keyed_implements` |
 | `runs.state` | `Calculus.about` | `Writfold.Core.Conform.runs_state_implements` |
@@ -8476,7 +8591,7 @@ Each permissive default a policy can leave open (#394, rule 9): the values that
 stand open or soak, what passes while it is open (the sentence `kb policy` prints),
 and the theorem that says what the absent key does.
 
-`DEFAULT_COVERAGE rows=12 judged=5 declared_out=31 remainder=0 of 35`
+`DEFAULT_COVERAGE rows=12 judged=5 declared_out=36 remainder=0 of 40`
 
 | Key | Where | Stands open | Soaks | What passes | Theorems |
 |---|---|---|---|---|---|
@@ -8713,7 +8828,7 @@ and the theorem that says what the absent key does.
 | `rulescope.kind.code` | a kind's stable number, compared inside kind_fact; codeOf_same and kind_fact_implements prove it |
 | `rulescope.listed_names` | whether some listed word names one word (listed_names_spec); the inner search of any_listed, linked through it |
 | `rulescope.pattern_takes` | matches a tool name against a name or a prefix pattern; a parser, not a judgment (pattern_takes_spec, takes_exact): the decision above it is guard.applies in its told case |
-| `rulescope.word_names` | whether a listed word names one word, itself or with =value (word_names_iff); the relation Calculus.hasWord takes as given, linked through rulescope.word_fact |
+| `rulescope.word_names` | whether a listed word names one word, exactly or followed by =value (word_names_exact_iff, word_names_valued_iff); the two relations Calculus.valuedWord takes as given, linked through rulescope.word_fact |
 | `runs.shown` | which runs a listing shows under a filter: presentation (shown_spec), no law of the calculus |
 | `scope.char_step` | one step of glob matching on characters (char_step_spec) |
 | `scope.covers` | whether a path is in a glob scope (covers_iff) |

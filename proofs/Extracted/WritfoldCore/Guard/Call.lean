@@ -24,7 +24,7 @@ set_option maxRecDepth 2048
 namespace writfold_core
 
 /-- [writfold_core::guard::call::Ruled]
-    Source: 'crates/writfold-core/src/guard/call.rs', lines 9:0-13:1
+    Source: 'crates/writfold-core/src/guard/call.rs', lines 10:0-14:1
     Visibility: public -/
 structure guard.call.Ruled where
   mode : guard.Mode
@@ -32,14 +32,14 @@ structure guard.call.Ruled where
   met : Bool
 
 /-- [writfold_core::guard::call::ruled]:
-    Source: 'crates/writfold-core/src/guard/call.rs', lines 16:0-18:1
+    Source: 'crates/writfold-core/src/guard/call.rs', lines 17:0-19:1
     Visibility: public -/
 def guard.call.ruled (rule : guard.call.Ruled) : Result guard.Decision := do
   let d ← guard.verdict rule.met rule.action
   guard.effect rule.mode d
 
 /-- [writfold_core::guard::call::decide_all]: loop body 0:
-    Source: 'crates/writfold-core/src/guard/call.rs', lines 25:4-28:5
+    Source: 'crates/writfold-core/src/guard/call.rs', lines 26:4-29:5
     Visibility: public -/
 @[rust_loop_body]
 def guard.call.decide_all_loop.body
@@ -58,7 +58,7 @@ def guard.call.decide_all_loop.body
   else ok (done decided)
 
 /-- [writfold_core::guard::call::decide_all]: loop 0:
-    Source: 'crates/writfold-core/src/guard/call.rs', lines 25:4-28:5
+    Source: 'crates/writfold-core/src/guard/call.rs', lines 26:4-29:5
     Visibility: public -/
 @[rust_loop]
 def guard.call.decide_all_loop
@@ -72,7 +72,7 @@ def guard.call.decide_all_loop
     (decided, index)
 
 /-- [writfold_core::guard::call::decide_all]:
-    Source: 'crates/writfold-core/src/guard/call.rs', lines 22:0-30:1
+    Source: 'crates/writfold-core/src/guard/call.rs', lines 23:0-31:1
     Visibility: public -/
 @[reducible]
 def guard.call.decide_all
@@ -80,7 +80,7 @@ def guard.call.decide_all
   guard.call.decide_all_loop rules guard.Decision.Pass 0#usize
 
 /-- [writfold_core::guard::call::logged]:
-    Source: 'crates/writfold-core/src/guard/call.rs', lines 34:0-36:1
+    Source: 'crates/writfold-core/src/guard/call.rs', lines 35:0-37:1
     Visibility: public -/
 def guard.call.logged
   (mode : guard.Mode) (decided : guard.Decision) (waived : Bool) :
@@ -102,8 +102,48 @@ def guard.call.logged
     then ok waived
     else ok true
 
+/-- [writfold_core::guard::call::with_left]:
+    Source: 'crates/writfold-core/src/guard/call.rs', lines 46:0-58:1
+    Visibility: public -/
+def guard.call.with_left
+  (judged : site.Basis) (left : Bool) (names_commands : Bool) :
+  Result site.Basis
+  := do
+  match judged with
+  | site.Basis.NoRules =>
+    if left
+    then
+      if names_commands
+      then ok site.Basis.Undecided
+      else ok site.Basis.NoRules
+    else ok site.Basis.NoRules
+  | site.Basis.NoMatch =>
+    if left
+    then
+      if names_commands
+      then ok site.Basis.Undecided
+      else ok site.Basis.NoMatch
+    else ok site.Basis.NoMatch
+  | site.Basis.Judged d =>
+    match d with
+    | guard.Decision.Pass =>
+      if left
+      then if names_commands
+           then ok site.Basis.Undecided
+           else ok judged
+      else ok judged
+    | guard.Decision.Deny => ok judged
+    | guard.Decision.Ask => ok judged
+  | site.Basis.Undecided =>
+    if left
+    then
+      if names_commands
+      then ok site.Basis.Undecided
+      else ok site.Basis.Undecided
+    else ok site.Basis.Undecided
+
 /-- [writfold_core::guard::call::witness]:
-    Source: 'crates/writfold-core/src/guard/call.rs', lines 41:0-47:1
+    Source: 'crates/writfold-core/src/guard/call.rs', lines 63:0-69:1
     Visibility: public -/
 def guard.call.witness
   (own : guard.Decision) (call : guard.Decision) : Result Bool := do
@@ -121,7 +161,7 @@ def guard.call.witness
     | guard.Decision.Ask => ok true
 
 /-- [writfold_core::guard::call::carried]: loop body 0:
-    Source: 'crates/writfold-core/src/guard/call.rs', lines 58:4-63:5
+    Source: 'crates/writfold-core/src/guard/call.rs', lines 80:4-85:5
     Visibility: public -/
 @[rust_loop_body]
 def guard.call.carried_loop.body
@@ -145,7 +185,7 @@ def guard.call.carried_loop.body
   else ok (done count)
 
 /-- [writfold_core::guard::call::carried]: loop 0:
-    Source: 'crates/writfold-core/src/guard/call.rs', lines 58:4-63:5
+    Source: 'crates/writfold-core/src/guard/call.rs', lines 80:4-85:5
     Visibility: public -/
 @[rust_loop]
 def guard.call.carried_loop
@@ -157,7 +197,7 @@ def guard.call.carried_loop
     (count, index)
 
 /-- [writfold_core::guard::call::carried]:
-    Source: 'crates/writfold-core/src/guard/call.rs', lines 52:0-65:1
+    Source: 'crates/writfold-core/src/guard/call.rs', lines 74:0-87:1
     Visibility: public -/
 def guard.call.carried
   (owns : Slice guard.Decision) (call : guard.Decision) :

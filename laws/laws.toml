@@ -1454,7 +1454,16 @@ implements = "Calculus.Decision.join"
 theorem = "Writfold.Core.Conform.guard_decide_all_implements"
 laws = [
   "Calculus.Decision.join_comm", "Calculus.Decision.join_assoc", "Calculus.Decision.join_eq_pass",
-  "Calculus.SitePolicy.flow_adds_no_pass",
+  "Calculus.SitePolicy.flow_adds_no_pass", "Calculus.read_through_only_narrows",
+]
+
+[[link]]
+function = "guard.call.with_left"
+implements = "Calculus.Site.withLeft"
+theorem = "Writfold.Core.Conform.with_left_implements"
+laws = [
+  "Calculus.left_never_passes_closed", "Calculus.left_open_unchanged",
+  "Calculus.refusal_survives_left", "Calculus.no_left_unchanged",
 ]
 
 [[link]]
@@ -3898,8 +3907,17 @@ laws = ["Calculus.has_word_no_iff"]
 
 [[link]]
 function = "rulescope.word_fact"
-implements = "Calculus.hasWord"
+implements = "Calculus.valuedWord"
 theorem = "Writfold.Core.Conform.word_fact_implements"
+laws = [
+  "Calculus.valued_word_is_doubt", "Calculus.exact_word_unchanged",
+  "Calculus.no_valued_word_unchanged", "Calculus.valued_word_keeps_rule",
+]
+
+[[link]]
+function = "rulescope.word_fact"
+implements = "Calculus.hasWord"
+theorem = "Writfold.Core.Conform.word_fact_exact_implements"
 laws = ["Calculus.has_word_yes_iff", "Calculus.unread_word_never_no", "Calculus.has_word_no_iff"]
 
 [[link]]
@@ -3914,7 +3932,7 @@ why = "whether a word begins with some bytes (begins_spec); a byte comparison in
 
 [[out]]
 function = "rulescope.word_names"
-why = "whether a listed word names one word, itself or with =value (word_names_iff); the relation Calculus.hasWord takes as given, linked through rulescope.word_fact"
+why = "whether a listed word names one word, exactly or followed by =value (word_names_exact_iff, word_names_valued_iff); the two relations Calculus.valuedWord takes as given, linked through rulescope.word_fact"
 
 [[out]]
 function = "rulescope.listed_names"
@@ -4431,3 +4449,23 @@ why = "an audit rule on or before its last day is the audit it was without an en
 [[default_out]]
 theorem = "Calculus.AuditEnd.enforce_unchanged"
 why = "an enforcing rule is untouched by any day: the unchanged side of the bound, not a key's default"
+
+[[default_out]]
+theorem = "Calculus.exact_word_unchanged"
+why = "an exact listed word is met as it always was: the unchanged side of valued words, not a key's default"
+
+[[default_out]]
+theorem = "Calculus.no_valued_word_unchanged"
+why = "a command with no valued word is answered as before: the unchanged side of valued words, not a key's default"
+
+[[default_out]]
+theorem = "Writfold.Core.RuleScope.exact_word_unchanged"
+why = "an exact listed word is met as it always was, at the kernel: the unchanged side of valued words, not a key's default"
+
+[[default_out]]
+theorem = "Calculus.left_open_unchanged"
+why = "under an open posture a left member changes nothing: the unchanged side of the posture, not a key's default"
+
+[[default_out]]
+theorem = "Calculus.no_left_unchanged"
+why = "a call with nothing left is judged as it was: the unchanged side of left members, not a key's default"

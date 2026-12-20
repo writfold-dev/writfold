@@ -3,6 +3,7 @@
 //! (#392): the member whose own decision it is, and how many members
 //! would have passed alone.
 use super::{Action, Decision, Mode, combine, effect, verdict};
+use crate::site::Basis;
 
 /// One matched pre-tool-use rule, judged: its mode, its action, and
 /// whether every requirement is met ([`all_met`] of its facts).
@@ -33,6 +34,27 @@ pub fn decide_all(rules: &[Ruled]) -> Decision {
 /// every decision that is not a pass, every pass that rested on a waiver.
 pub fn logged(mode: Mode, decided: Decision, waived: bool) -> bool {
     matches!(mode, Mode::Audit) || !matches!(decided, Decision::Pass) || waived
+}
+
+/// The site's basis once a member nobody read is counted (RFC
+/// 2026-12-19-opaque-members-and-valued-words): `judged` is the basis the
+/// judged members gave, `left` says some member was left (`bash -c "$X"`,
+/// `eval`), `names_commands` that some rule in view names commands. A
+/// refusal is kept whatever was left; otherwise a left member where rules
+/// name commands leaves the call undecided (the posture says what that
+/// gets); otherwise the basis is `judged`.
+pub fn with_left(judged: Basis, left: bool, names_commands: bool) -> Basis {
+    match judged {
+        Basis::Judged(Decision::Deny) => judged,
+        Basis::Judged(Decision::Ask) => judged,
+        Basis::NoRules | Basis::NoMatch | Basis::Judged(Decision::Pass) | Basis::Undecided => {
+            if left && names_commands {
+                Basis::Undecided
+            } else {
+                judged
+            }
+        }
+    }
 }
 
 /// Whether a member whose own decision is `own` is a witness of the
@@ -127,5 +149,35 @@ mod tests {
         assert_eq!(carried(&owns, Decision::Pass), 0);
         assert_eq!(carried(&[], Decision::Ask), 0);
         assert_eq!(carried(&[Decision::Deny], Decision::Deny), 0);
+    }
+
+    #[test]
+    fn a_left_member_leaves_the_call_undecided_only_where_rules_name_commands() {
+        use super::with_left;
+        use crate::site::Basis;
+        let bases = [
+            Basis::NoRules,
+            Basis::NoMatch,
+            Basis::Judged(Decision::Pass),
+            Basis::Judged(Decision::Ask),
+            Basis::Judged(Decision::Deny),
+            Basis::Undecided,
+        ];
+        for b in bases {
+            for left in [false, true] {
+                for names in [false, true] {
+                    let got = with_left(b, left, names);
+                    let refusal = matches!(
+                        b,
+                        Basis::Judged(Decision::Ask) | Basis::Judged(Decision::Deny)
+                    );
+                    if refusal || !left || !names {
+                        assert_eq!(got, b);
+                    } else {
+                        assert_eq!(got, Basis::Undecided);
+                    }
+                }
+            }
+        }
     }
 }
