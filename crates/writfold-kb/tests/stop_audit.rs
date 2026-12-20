@@ -42,10 +42,13 @@ fn stop(w: &World, active: bool) -> HookOutput {
 
 fn log(w: &World) -> TestResult<Vec<Value>> {
     let text = std::fs::read_to_string(w.kb.join(".git/writfold/guard-log.jsonl"))?;
-    Ok(text
+    let all: Vec<Value> = text
         .lines()
         .map(serde_json::from_str)
-        .collect::<Result<_, _>>()?)
+        .collect::<Result<_, _>>()?;
+    // The evaluations; a rule's first match in a session (#719) is its own
+    // kind of entry, tested in guard_stop_block.
+    Ok(all.into_iter().filter(|e| e["kind"] != "matched").collect())
 }
 
 fn draft(w: &World) -> TestResult<Value> {

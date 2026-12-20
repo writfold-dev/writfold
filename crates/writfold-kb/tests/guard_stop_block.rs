@@ -135,3 +135,63 @@ fn a_stop_rule_takes_only_block_and_a_limit_in_range() -> TestResult {
     }
     Ok(())
 }
+
+/// #719: a stop rule logs one `matched` entry per rule, rule file digest
+/// and session, with no text of the turn; `guard log` has a row for it
+/// with the sessions that met it, and a stop rule never judged is
+/// `!unmatched`.
+#[test]
+fn a_stop_rules_first_match_in_a_session_is_logged_once() -> TestResult {
+    use writfold_kb::Verb;
+    use writfold_kb::guard::GuardVerb;
+    let w = world(&[])?;
+    put(&w.kb.join(".writfold/guards/finish.toml"), BLOCK)?;
+    let log = || -> TestResult<Vec<Value>> {
+        let text =
+            std::fs::read_to_string(w.kb.join(".git/writfold/guard-log.jsonl")).unwrap_or_default();
+        Ok(text
+            .lines()
+            .map(serde_json::from_str::<Value>)
+            .collect::<Result<_, _>>()?)
+    };
+    let rows = |w: &World| -> TestResult<(String, u8)> {
+        let mut request = w.request(Verb::Guard(GuardVerb::Log {
+            rule: None,
+            since: None,
+        }));
+        request.cwd = w.code.clone();
+        let out = writfold_kb::run(&request)?;
+        Ok((out.text, out.exit))
+    };
+    let (before, exit) = rows(&w)?;
+    assert!(before.contains("!unmatched"), "{before}");
+    assert_eq!(exit, 2);
+    assert!(blocked(&stop(&w, false))?.is_some());
+    assert!(blocked(&stop(&w, true))?.is_some());
+    let matched: Vec<Value> = log()?
+        .into_iter()
+        .filter(|e| e["kind"] == "matched")
+        .collect();
+    assert_eq!(
+        matched.len(),
+        1,
+        "one per rule, digest and session: {matched:?}"
+    );
+    let e = &matched[0];
+    assert_eq!(
+        (
+            e["rule"].as_str(),
+            e["session"].as_str(),
+            e["decided"].as_str()
+        ),
+        (Some("finish"), Some("s1"), Some("block"))
+    );
+    assert!(e.get("command").is_none() && e.get("owes").is_none(), "{e}");
+    let (after, _) = rows(&w)?;
+    assert!(
+        after.contains("guard-log finish") && after.contains("sessions=1/1"),
+        "{after}"
+    );
+    assert!(!after.contains("!unmatched"), "{after}");
+    Ok(())
+}

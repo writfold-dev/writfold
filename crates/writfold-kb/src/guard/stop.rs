@@ -9,7 +9,7 @@
 use super::refused;
 use super::require;
 use super::rules::{Event, Rule};
-use super::stop_audit::{Judged, record};
+use super::stop_audit::{First, Judged, record};
 use crate::draft;
 use crate::workspace::Workspace;
 use serde_json::{Map, Value};
@@ -87,6 +87,7 @@ pub fn blocks(
     let blocked = count(&d, active);
     let (evaluated, read) = require::evaluate_read(ws, cwd, now, &rules);
     let (mut reasons, mut spent, mut audited) = (Vec::new(), Vec::new(), Vec::new());
+    let mut first: Vec<First<'_>> = Vec::new();
     let (mut any, mut next) = (false, blocked);
     for (rule, owed) in rules.iter().zip(evaluated) {
         let Some(owed) = owed else { continue };
@@ -101,6 +102,7 @@ pub fn blocks(
             blocked + 1
         );
         let why = refused(rule, &owed, &tail, None, Some(&read));
+        first.push((rule, if here { "block" } else { "pass" }));
         match (rule.mode, here) {
             (Mode::Enforce, true) => reasons.push(why),
             (Mode::Enforce, false) if unmet => spent.push(format!("{} ({})", rule.id, rule.path)),
@@ -120,7 +122,7 @@ pub fn blocks(
     draft::save(local, session, &d).map_err(|e| e.to_string())?;
     Ok(Blocked {
         reason: (!reasons.is_empty()).then(|| reasons.join("\n")),
-        stderr: record(ws, session, now, &audited),
+        stderr: record(ws, session, now, (&audited, &first)),
     })
 }
 
