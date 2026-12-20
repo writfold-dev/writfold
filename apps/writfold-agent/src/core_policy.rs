@@ -232,7 +232,7 @@ impl CorePolicy {
             );
         };
         let skill = site_event::skill_digest(call, outcome);
-        let line = ledger::line_with(&event, (self.now(), VIA, &self.cwd_of(agent)), skill);
+        let line = site_event::ledger_line(self, agent, &event, skill);
         match ledger::append(&path, &line) {
             Ok(()) => {
                 self.recorded = self.recorded.saturating_add(1);

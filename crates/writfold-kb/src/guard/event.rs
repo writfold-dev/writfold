@@ -136,6 +136,9 @@ impl SiteEvent {
         if let Some(session) = &self.session {
             out.insert("session_id".into(), Value::from(session.as_str()));
         }
+        if let Some(call) = &self.call {
+            out.insert("tool_use_id".into(), Value::from(call.as_str()));
+        }
         if let Some(cwd) = &self.cwd {
             out.insert("cwd".into(), Value::from(cwd.as_str()));
         }

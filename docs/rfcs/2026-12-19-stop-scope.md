@@ -427,3 +427,10 @@ None for the owner.
   or the files found in the tree answer. Not yet: the harness row
   ([#767](https://github.com/writfold-dev/writfold/issues/767)), the model
   mutants' CI wiring.
+- 2026-12-20: Harness ([#767](https://github.com/writfold-dev/writfold/issues/767)).
+  The native stop site already asks `guard::stop`, so it reads scope through
+  the same kernel; what it lacked was the ledger's side. The harness's call
+  number is now the event's call ID (`tool_use_id` in the canonical map), so
+  `guard::site::decide` writes the `admit` line at a call, and the post-call
+  line is stamped with the same answers. One fixture row: a chat turn and an
+  edit turn give the same verdict under the hooks and natively.
