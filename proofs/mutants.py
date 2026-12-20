@@ -3796,6 +3796,26 @@ MUTANTS = (
            "        let covered = i < judged.len() && judged[i];",
            "        let covered = i < judged.len() && (judged[i] || judged[0]);",
            ("Writfold.Core.After.owed_loop_spec",)),
+    # stop scope (#764): a line that does not answer reads as apart
+    Mutant("stop-scope-doubt-drops-rule", "guard/stopscope.rs",
+           "        Whose::Within => matches!(scoped, Scoped::Doubt),",
+           "        Whose::Within => false,",
+           ("Writfold.Core.StopScope.is_doubt_spec", "Writfold.Core.StopScope.stop_scope_loop_spec")),
+    # another actor's call reads as the stopping actor's
+    Mutant("stop-scope-reads-any-actor", "guard/stopscope.rs",
+           "        if matches!(whose, Whose::Within) && matches!(scoped, Scoped::Takes) {",
+           "        if !matches!(whose, Whose::Untold) && matches!(scoped, Scoped::Takes) {",
+           ("Writfold.Core.StopScope.stop_scope_loop_spec",)),
+    # a partial ledger reads as whole
+    Mutant("stop-scope-partial-says-none", "guard/stopscope.rs",
+           "    crate::account::search(matches!(ledger, Ledger::Whole) && !doubt, found)",
+           "    crate::account::search(matches!(ledger, Ledger::Whole | Ledger::Partial) && !doubt, found)",
+           ("Writfold.Core.StopScope.stop_scope_spec",)),
+    # a line of an actor whose place is untold reads as outside
+    Mutant("stop-scope-untold-is-outside", "guard/stopscope.rs",
+           "        Whose::Untold => !matches!(scoped, Scoped::Apart),",
+           "        Whose::Untold => false,",
+           ("Writfold.Core.StopScope.is_doubt_spec", "Writfold.Core.StopScope.stop_scope_loop_spec")),
     # units per member (#375): the first member is owed a unit too
     Mutant("each-skips-first", "listing.rs",
            "    let mut i = 0;\n    while i < n {\n",
