@@ -176,6 +176,20 @@ CORE_MUTANTS = (
                ('Calculus.AuditEnd.unknown_day_enforces',)),
     CoreMutant('audit-end-law-enforce-audits', "AuditEnd.lean", '| .enforce, _, _ => .enforce', '| .enforce, _, _ => .audit',
                ('Calculus.AuditEnd.enforce_unchanged', 'Calculus.AuditEnd.bound_only_narrows',)),
+    CoreMutant('valued-law-yes', "RuleScope.lean", 'else if listedIn doubts listed words then .unknown', 'else if listedIn doubts listed words then .yes',
+               ('Calculus.valued_word_is_doubt',)),
+    CoreMutant('valued-law-exact-misses', "RuleScope.lean", 'if listedIn names listed words then .yes\n  else if listedIn doubts', 'if listedIn names listed words then .unknown\n  else if listedIn doubts',
+               ('Calculus.exact_word_unchanged', 'Calculus.no_valued_word_unchanged',)),
+    CoreMutant('left-law-ignores-left', "LeftMember.lean", 'if left && names then .undecided else b', 'if names then .undecided else b',
+               ('Calculus.no_left_unchanged',)),
+    CoreMutant('valued-law-absent-is-no', "RuleScope.lean", '  else hasWord names listed words\n', '  else .no\n',
+               ('Calculus.no_valued_word_unchanged', 'Calculus.unread_never_excludes_has',)),
+    CoreMutant('left-law-passes-closed', "LeftMember.lean", 'if left && names then .undecided else b', 'if left && names then .noMatch else b',
+               ('Calculus.left_never_passes_closed',)),
+    CoreMutant('left-law-drops-refusal', "LeftMember.lean", '| .judged .deny, _, _ => .judged .deny', '| .judged .deny, _, _ => .undecided',
+               ('Calculus.left_open_unchanged', 'Calculus.no_left_unchanged', 'Calculus.refusal_survives_left',)),
+    CoreMutant('left-law-open-changes', "LeftMember.lean", 'if left && names then .undecided else b', 'if left && names then .judged .deny else b',
+               ('Calculus.left_open_unchanged',)),
     CoreMutant('fleet-law-taking-any-caller', "Fleet.lean", 'if theirs = false then .notTheirs', 'if false then .notTheirs',
                ('Calculus.Fleet.taking_needs_all', 'Calculus.Fleet.only_the_parent_takes',)),
     CoreMutant('fleet-law-taking-running', "Fleet.lean", 'else if ended = false then .running', 'else if false then .running',
@@ -1602,8 +1616,8 @@ CORE_MUTANTS = (
                ("Calculus.word_doubt_keeps_rule", "Calculus.words_skip_needs_told")),
     # a rule's scope: an absent command_has takes every command
     CoreMutant("words-absent-has-excludes", "RuleScope.lean",
-               "  if has.isEmpty then .yes else hasWord names has ws",
-               "  if has.isEmpty then .no else hasWord names has ws",
+               "  if has.isEmpty then .yes else valuedWord names doubts has ws",
+               "  if has.isEmpty then .no else valuedWord names doubts has ws",
                ("Calculus.absent_keys_take_every_command", "Calculus.unread_never_excludes_has")),
     # law P at the receiver (#376): an input taken on a caller's word is left over
     CoreMutant("received-given-judged", "Received.lean",
@@ -1936,6 +1950,9 @@ def calibrate_core(mutant: CoreMutant, scratch: Path) -> None:
 # a mutated definition breaks the claims they follow from, and these still
 # build. Each names what it follows from, so the list is reviewed with it.
 DERIVED = {
+    "Calculus.valued_word_keeps_rule": "valued_word_is_doubt and word_doubt_keeps_rule: valued-law-yes breaks the first and lacks-doubt-drops-rule breaks the second",
+    "Calculus.foldr_join_append": "Decision.join_assoc and Decision.pass_join by induction on the first list: the join-law core mutants break those two",
+    "Calculus.read_through_only_narrows": "foldr_join_append with Decision.join_eq_pass: a pass of the whole is a pass of both parts; the join-law core mutants break join_eq_pass",
     "Calculus.Crawl.cite_resolves_to_fetched": "kept_names_fetched: crawl-law-kept-without-record and crawl-law-write-over-other break kept_names_fetched",
     "Calculus.Crawl.follow_bounded": "follow_iff: crawl-law-follow-over-budget breaks follow_iff",
     "Calculus.Crawl.exit_error_iff": "fold_error over worse_error: crawl-law-error-is-incomplete breaks worse_error",

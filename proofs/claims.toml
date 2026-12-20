@@ -2322,6 +2322,15 @@ mutants = [
 
 [[claim]]
 crate = "writfold-core"
+file = "crates/writfold-core/src/guard/call.rs"
+function = "with_left"
+lean = "writfold_core.guard.call.with_left"
+theorems = ["Writfold.Core.Conform.with_left_implements"]
+total = "Writfold.Core.Conform.with_left_implements"
+mutants = ["left-passes-closed", "left-drops-refusal"]
+
+[[claim]]
+crate = "writfold-core"
 file = "crates/writfold-core/src/guard.rs"
 function = "mode_at"
 lean = "writfold_core.guard.mode_at"
@@ -7761,7 +7770,8 @@ lean = "writfold_core.rulescope.word_names"
 theorems = [
   "Writfold.Core.RuleScope.word_names_spec",
   "Writfold.Core.RuleScope.word_names_total",
-  "Writfold.Core.RuleScope.word_names_iff",
+  "Writfold.Core.RuleScope.word_names_exact_iff",
+  "Writfold.Core.RuleScope.word_names_valued_iff",
   "Writfold.Core.RuleScope.begins_full_iff",
 ]
 total = "Writfold.Core.RuleScope.word_names_total"
@@ -7796,6 +7806,7 @@ theorems = [
   "Writfold.Core.RuleScope.any_listed_spec",
   "Writfold.Core.RuleScope.any_listed_total",
   "Writfold.Core.RuleScope.listed_word_spec",
+  "Writfold.Core.RuleScope.valued_word_spec",
   "Writfold.Core.Conform.readWords_listedIn",
   "Writfold.Core.Conform.any_listed_implements",
 ]
@@ -7812,6 +7823,10 @@ function = "word_fact"
 lean = "writfold_core.rulescope.word_fact"
 theorems = [
   "Writfold.Core.RuleScope.word_fact_spec",
+  "Writfold.Core.RuleScope.valued_word_is_doubt",
+  "Writfold.Core.RuleScope.exact_word_unchanged",
+  "Writfold.Core.Conform.wordFactF_tri",
+  "Writfold.Core.Conform.word_fact_exact_implements",
   "Writfold.Core.RuleScope.word_fact_total",
   "Writfold.Core.RuleScope.word_fact_unread_never_unmet",
   "Writfold.Core.Conform.readWords_allRead",
@@ -7821,6 +7836,7 @@ total = "Writfold.Core.RuleScope.word_fact_total"
 subsumes = ["TAU-N001", "TAU-P003"]
 mutants = [
   "word-fact-unread-unmet",
+  "valued-word-is-met",
 ]
 
 [[claim]]
@@ -7834,6 +7850,7 @@ theorems = [
   "Writfold.Core.RuleScope.in_word_scope_doubt",
   "Writfold.Core.RuleScope.in_word_scope_no_keys",
   "Writfold.Core.RuleScope.in_word_scope_told_lacks",
+  "Writfold.Core.RuleScope.wordFactF_unread",
   "Writfold.Core.Conform.includedF_tri",
   "Writfold.Core.Conform.excludedF_tri",
   "Writfold.Core.Conform.appliesB_tri",

@@ -101,9 +101,12 @@ theorem begins_total (head : Slice U8) (upto : Usize) (word : Slice U8) :
     rulescope.begins head upto word ⦃ _ => True ⦄ :=
   WP.spec_mono (begins_spec head upto word) (fun _ _ => trivial)
 
-/-- A listed word names a word: the word is it, or it followed by `=`. -/
-def namesB (l w : List U8) : Bool :=
-  w.take l.length == l && (w.length == l.length || w[l.length]? == some 61#u8)
+/-- A listed word names a word: exactly (`valued` false), or followed by
+`=` and a value (`valued` true). -/
+def namesB (valued : Bool) (l w : List U8) : Bool :=
+  if valued then
+    w.take l.length == l && decide (l.length < w.length) && w[l.length]? == some 61#u8
+  else w.length == l.length && w.take l.length == l
 
 /-- The first `l.length` bytes of `w` are `l`. -/
 theorem begins_full_iff (l w : List U8) :
@@ -125,8 +128,8 @@ theorem begins_full_iff (l w : List U8) :
     rw [← h, List.getElem?_take]
     simp [hj]
 
-theorem word_names_spec (listed word : Slice U8) :
-    rulescope.word_names listed word ⦃ r => r = namesB listed.val word.val ⦄ := by
+theorem word_names_spec (listed word : Slice U8) (valued : Bool) :
+    rulescope.word_names listed word valued ⦃ r => r = namesB valued listed.val word.val ⦄ := by
   unfold rulescope.word_names
   dsimp only
   step with begins_spec as ⟨ b, hb ⟩
@@ -136,75 +139,78 @@ theorem word_names_spec (listed word : Slice U8) :
   split
   · rename_i hbt
     have htake := hb'.mp hbt
-    have hle : listed.val.length ≤ word.val.length := by
-      have := congrArg List.length htake
-      simp only [List.length_take] at this
-      omega
-    split
-    · rename_i hlen
-      simp only [WP.spec_ok, namesB, htake, beq_self_eq_true, Bool.true_and]
-      have : word.val.length = listed.val.length := by scalar_tac
-      simp [this]
-    · rename_i hlen
-      have hlt : listed.val.length < word.val.length := by scalar_tac
-      step as ⟨ x, hx ⟩
-      simp only [WP.spec_ok, namesB, htake, beq_self_eq_true, Bool.true_and]
-      have hne : (word.val.length == listed.val.length) = false := by
-        simp only [beq_eq_false_iff_ne, ne_eq]; omega
-      rw [hne, Bool.false_or, List.getElem?_eq_getElem hlt]
-      simp only [Slice.len] at hx
-      rw [hx]
-      by_cases h61 : word.val[listed.val.length] = 61#u8 <;> simp [h61]
+    cases valued
+    · simp only [Bool.false_eq_true, if_false, WP.spec_ok, namesB, htake, beq_self_eq_true,
+        Bool.and_true]
+      apply Bool.eq_iff_iff.mpr
+      simp [Slice.len, UScalar.eq_equiv]
+    · simp only [if_true]
+      split
+      · rename_i hlt
+        have hlt' : listed.val.length < word.val.length := by simp [Slice.len] at hlt; scalar_tac
+        step as ⟨ x, hx ⟩
+        simp only [WP.spec_ok, namesB, htake, beq_self_eq_true, Bool.true_and, if_true,
+          List.getElem?_eq_getElem hlt', hlt', decide_true]
+        simp only [Slice.len] at hx
+        rw [hx]
+        by_cases h61 : word.val[listed.val.length] = 61#u8 <;> simp [h61]
+      · rename_i hlt
+        have hlt' : ¬ listed.val.length < word.val.length := by
+          intro h; apply hlt; simp [Slice.len]; scalar_tac
+        simp [WP.spec_ok, namesB, hlt']
   · rename_i hbf
-    simp only [WP.spec_ok, namesB]
     have : (word.val.take listed.val.length == listed.val) = false := by
       simp only [beq_eq_false_iff_ne, ne_eq]
       intro h; exact hbf (hb'.mpr h)
-    rw [this, Bool.false_and]
+    cases valued <;> simp [WP.spec_ok, namesB, this]
 
-/-- The RFC's `among_spec` at one word: a listed word names a word exactly
-when the word is it, or it followed by `=` and a value. -/
-theorem word_names_iff (l w : List U8) :
-    namesB l w = true ↔ w = l ∨ ∃ v, w = l ++ 61#u8 :: v := by
+/-- A listed word names a word exactly when the word is it. -/
+theorem word_names_exact_iff (l w : List U8) : namesB false l w = true ↔ w = l := by
   unfold namesB
+  simp only [Bool.false_eq_true, if_false, Bool.and_eq_true, beq_iff_eq]
   constructor
-  · intro h
-    simp only [Bool.and_eq_true, beq_iff_eq, Bool.or_eq_true] at h
-    obtain ⟨htake, hrest⟩ := h
+  · rintro ⟨hl, ht⟩
+    rw [← ht]; exact (List.take_of_length_le (by omega)).symm
+  · rintro rfl; simp
+
+/-- A listed word names a word with a value when the word is it followed by
+`=` and something. -/
+theorem word_names_valued_iff (l w : List U8) :
+    namesB true l w = true ↔ ∃ v, w = l ++ 61#u8 :: v := by
+  unfold namesB
+  simp only [if_true, Bool.and_eq_true, beq_iff_eq, decide_eq_true_eq]
+  constructor
+  · rintro ⟨⟨htake, hlt⟩, hat⟩
     have hsplit := (List.take_append_drop l.length w).symm
     rw [htake] at hsplit
-    rcases hrest with hlen | hat
-    · left
-      rw [← htake]
-      exact (List.take_of_length_le (l := w) (i := l.length) (by omega)).symm
-    · right
-      rw [hsplit] at hat
-      simp only [List.getElem?_append_right (le_refl _), Nat.sub_self] at hat
-      cases hd : w.drop l.length with
-      | nil => rw [hd] at hat; simp at hat
-      | cons a v =>
-        rw [hd] at hat
-        simp only [List.getElem?_cons_zero, Option.some.injEq] at hat
-        subst hat
-        exact ⟨v, by rw [hsplit, hd]⟩
-  · rintro (h | ⟨v, h⟩) <;> subst h <;> simp
+    rw [hsplit] at hat
+    simp only [List.getElem?_append_right (le_refl _), Nat.sub_self] at hat
+    cases hd : w.drop l.length with
+    | nil => rw [hd] at hat; simp at hat
+    | cons a v =>
+      rw [hd] at hat
+      simp only [List.getElem?_cons_zero, Option.some.injEq] at hat
+      subst hat
+      exact ⟨v, by rw [hsplit, hd]⟩
+  · rintro ⟨v, rfl⟩
+    simp
 
-theorem word_names_total (listed word : Slice U8) :
-    rulescope.word_names listed word ⦃ _ => True ⦄ :=
-  WP.spec_mono (word_names_spec listed word) (fun _ _ => trivial)
+theorem word_names_total (listed word : Slice U8) (valued : Bool) :
+    rulescope.word_names listed word valued ⦃ _ => True ⦄ :=
+  WP.spec_mono (word_names_spec listed word valued) (fun _ _ => trivial)
 
 /-- Some listed word names `w`. -/
-def namedBy (listed : List (alloc.vec.Vec U8)) (w : List U8) : Bool :=
-  listed.any fun l => namesB l.val w
+def namedBy (valued : Bool) (listed : List (alloc.vec.Vec U8)) (w : List U8) : Bool :=
+  listed.any fun l => namesB valued l.val w
 
-theorem listed_names_loop_spec (listed : Slice (alloc.vec.Vec U8)) (word : Slice U8) (i : Usize)
+theorem listed_names_loop_spec (listed : Slice (alloc.vec.Vec U8)) (word : Slice U8) (valued : Bool) (i : Usize)
     (hi : i.val ≤ listed.val.length)
-    (hno : ∀ j (hj : j < listed.val.length), j < i.val → namesB listed.val[j].val word.val = false) :
-    rulescope.listed_names_loop listed word i ⦃ r => r = namedBy listed.val word.val ⦄ := by
+    (hno : ∀ j (hj : j < listed.val.length), j < i.val → namesB valued listed.val[j].val word.val = false) :
+    rulescope.listed_names_loop listed word valued i ⦃ r => r = namedBy valued listed.val word.val ⦄ := by
   unfold rulescope.listed_names_loop
   apply loop.spec_decr_nat (fun i : Usize => listed.val.length - i.val)
     (fun i : Usize => i.val ≤ listed.val.length ∧
-      ∀ j (hj : j < listed.val.length), j < i.val → namesB listed.val[j].val word.val = false)
+      ∀ j (hj : j < listed.val.length), j < i.val → namesB valued listed.val[j].val word.val = false)
   · intro i ⟨hi, hno⟩
     unfold rulescope.listed_names_loop.body
     dsimp only
@@ -238,27 +244,27 @@ theorem listed_names_loop_spec (listed : Slice (alloc.vec.Vec U8)) (word : Slice
       simpa using hno j hj (by scalar_tac)
   · exact ⟨hi, hno⟩
 
-theorem listed_names_spec (listed : Slice (alloc.vec.Vec U8)) (word : Slice U8) :
-    rulescope.listed_names listed word ⦃ r => r = namedBy listed.val word.val ⦄ := by
+theorem listed_names_spec (listed : Slice (alloc.vec.Vec U8)) (word : Slice U8) (valued : Bool) :
+    rulescope.listed_names listed word valued ⦃ r => r = namedBy valued listed.val word.val ⦄ := by
   unfold rulescope.listed_names
-  exact listed_names_loop_spec listed word 0#usize (by simp) (fun j _ hj => by simp at hj)
+  exact listed_names_loop_spec listed word valued 0#usize (by simp) (fun j _ hj => by simp at hj)
 
-theorem listed_names_total (listed : Slice (alloc.vec.Vec U8)) (word : Slice U8) :
-    rulescope.listed_names listed word ⦃ _ => True ⦄ :=
-  WP.spec_mono (listed_names_spec listed word) (fun _ _ => trivial)
+theorem listed_names_total (listed : Slice (alloc.vec.Vec U8)) (word : Slice U8) (valued : Bool) :
+    rulescope.listed_names listed word valued ⦃ _ => True ⦄ :=
+  WP.spec_mono (listed_names_spec listed word valued) (fun _ _ => trivial)
 
 /-- Some listed word names some word of `words`. -/
-def anyListed (listed words : List (alloc.vec.Vec U8)) : Bool :=
-  words.any fun w => namedBy listed w.val
+def anyListed (valued : Bool) (listed words : List (alloc.vec.Vec U8)) : Bool :=
+  words.any fun w => namedBy valued listed w.val
 
-theorem any_listed_loop_spec (listed words : Slice (alloc.vec.Vec U8)) (i : Usize)
+theorem any_listed_loop_spec (listed words : Slice (alloc.vec.Vec U8)) (valued : Bool) (i : Usize)
     (hi : i.val ≤ words.val.length)
-    (hno : ∀ j (hj : j < words.val.length), j < i.val → namedBy listed.val words.val[j].val = false) :
-    rulescope.any_listed_loop listed words i ⦃ r => r = anyListed listed.val words.val ⦄ := by
+    (hno : ∀ j (hj : j < words.val.length), j < i.val → namedBy valued listed.val words.val[j].val = false) :
+    rulescope.any_listed_loop listed words valued i ⦃ r => r = anyListed valued listed.val words.val ⦄ := by
   unfold rulescope.any_listed_loop
   apply loop.spec_decr_nat (fun i : Usize => words.val.length - i.val)
     (fun i : Usize => i.val ≤ words.val.length ∧
-      ∀ j (hj : j < words.val.length), j < i.val → namedBy listed.val words.val[j].val = false)
+      ∀ j (hj : j < words.val.length), j < i.val → namedBy valued listed.val words.val[j].val = false)
   · intro i ⟨hi, hno⟩
     unfold rulescope.any_listed_loop.body
     dsimp only
@@ -294,35 +300,62 @@ theorem any_listed_loop_spec (listed words : Slice (alloc.vec.Vec U8)) (i : Usiz
 
 /-- Every word of the command is looked at: some listed word names some
 word of it. -/
-theorem any_listed_spec (listed words : Slice (alloc.vec.Vec U8)) :
-    rulescope.any_listed listed words ⦃ r => r = anyListed listed.val words.val ⦄ := by
+theorem any_listed_spec (listed words : Slice (alloc.vec.Vec U8)) (valued : Bool) :
+    rulescope.any_listed listed words valued ⦃ r => r = anyListed valued listed.val words.val ⦄ := by
   unfold rulescope.any_listed
-  exact any_listed_loop_spec listed words 0#usize (by simp) (fun j _ hj => by simp at hj)
+  exact any_listed_loop_spec listed words valued 0#usize (by simp) (fun j _ hj => by simp at hj)
 
-theorem any_listed_total (listed words : Slice (alloc.vec.Vec U8)) :
-    rulescope.any_listed listed words ⦃ _ => True ⦄ :=
-  WP.spec_mono (any_listed_spec listed words) (fun _ _ => trivial)
+theorem any_listed_total (listed words : Slice (alloc.vec.Vec U8)) (valued : Bool) :
+    rulescope.any_listed listed words valued ⦃ _ => True ⦄ :=
+  WP.spec_mono (any_listed_spec listed words valued) (fun _ _ => trivial)
 
-/-- The RFC's `among_spec`: true exactly when some word is a listed word or
-a listed word with `=value`. -/
+/-- The RFC's `among_spec`, exact: true exactly when some word is a listed
+word. -/
 theorem listed_word_spec (listed words : Slice (alloc.vec.Vec U8)) :
-    rulescope.any_listed listed words ⦃ r => r = true ↔ ∃ w ∈ words.val, ∃ l ∈ listed.val,
-      w.val = l.val ∨ ∃ v, w.val = l.val ++ 61#u8 :: v ⦄ := by
-  apply WP.spec_mono (any_listed_spec listed words)
+    rulescope.any_listed listed words false ⦃ r => r = true ↔ ∃ w ∈ words.val, ∃ l ∈ listed.val,
+      w.val = l.val ⦄ := by
+  apply WP.spec_mono (any_listed_spec listed words false)
   intro r hr
   subst hr
-  simp only [anyListed, namedBy, List.any_eq_true, word_names_iff]
+  simp only [anyListed, namedBy, List.any_eq_true, word_names_exact_iff]
 
-/-- What a listed key says of a command: `account::search` over its read
-words, `all_read` telling whether every word read. -/
+/-- A valued word: true exactly when some word is a listed word followed by
+`=` and a value. -/
+theorem valued_word_spec (listed words : Slice (alloc.vec.Vec U8)) :
+    rulescope.any_listed listed words true ⦃ r => r = true ↔ ∃ w ∈ words.val, ∃ l ∈ listed.val,
+      ∃ v, w.val = l.val ++ 61#u8 :: v ⦄ := by
+  apply WP.spec_mono (any_listed_spec listed words true)
+  intro r hr
+  subst hr
+  simp only [anyListed, namedBy, List.any_eq_true, word_names_valued_iff]
+
+/-- What a listed key says of a command's words: an exact word is met, a
+valued word a doubt, else `search` over the read words. -/
+def wordFactF (listed words : List (alloc.vec.Vec U8)) (allRead : Bool) : guard.Fact :=
+  if anyListed false listed words then .Met
+  else if anyListed true listed words then .Unknown
+  else Account.searchF allRead false
+
 theorem word_fact_spec (listed words : Slice (alloc.vec.Vec U8)) (allRead : Bool) :
     rulescope.word_fact listed words allRead ⦃ f =>
-      f = Account.searchF allRead (anyListed listed.val words.val) ⦄ := by
+      f = wordFactF listed.val words.val allRead ⦄ := by
   unfold rulescope.word_fact
   step with any_listed_spec as ⟨ b, hb ⟩
-  apply WP.spec_mono (Account.search_spec allRead b)
-  intro f hf
-  rw [hf, hb]
+  split
+  · rename_i hbt
+    simp only [WP.spec_ok, wordFactF, ← hb, hbt, if_true]
+  · rename_i hbf
+    have hbf' : b = false := by simpa using hbf
+    step with any_listed_spec as ⟨ b1, hb1 ⟩
+    split
+    · rename_i h1
+      simp only [WP.spec_ok, wordFactF, ← hb, ← hb1, hbf', h1, if_true, Bool.false_eq_true,
+        if_false]
+    · rename_i h1
+      have h1' : b1 = false := by simpa using h1
+      apply WP.spec_mono (Account.search_spec allRead false)
+      intro f hf
+      simp only [wordFactF, ← hb, ← hb1, hbf', h1', Bool.false_eq_true, if_false, hf]
 
 theorem word_fact_total (listed words : Slice (alloc.vec.Vec U8)) (allRead : Bool) :
     rulescope.word_fact listed words allRead ⦃ _ => True ⦄ :=
@@ -331,20 +364,39 @@ theorem word_fact_total (listed words : Slice (alloc.vec.Vec U8)) (allRead : Boo
 /-- A word that did not read never makes a listed key unmet. -/
 theorem word_fact_unread_never_unmet (listed words : Slice (alloc.vec.Vec U8)) :
     rulescope.word_fact listed words false ⦃ f => f ≠ .Unmet ⦄ := by
-  unfold rulescope.word_fact
-  step with any_listed_spec as ⟨ b, hb ⟩
-  apply WP.spec_mono (Account.search_spec false b)
+  apply WP.spec_mono (word_fact_spec listed words false)
   intro f hf
   subst hf
-  cases b <;> simp [Account.searchF]
+  unfold wordFactF
+  split <;> try simp
+  split <;> simp [Account.searchF]
+
+/-- A listed word written with a value is a doubt: no exact word, a valued
+one, and the key is neither met nor unmet, however many words read. -/
+theorem valued_word_is_doubt (listed words : Slice (alloc.vec.Vec U8)) (allRead : Bool)
+    (hn : anyListed false listed.val words.val = false)
+    (hv : anyListed true listed.val words.val = true) :
+    rulescope.word_fact listed words allRead ⦃ f => f = .Unknown ⦄ := by
+  apply WP.spec_mono (word_fact_spec listed words allRead)
+  intro f hf
+  simp [hf, wordFactF, hn, hv]
+
+/-- An exact listed word is met, as it was before valued words were told
+apart. -/
+theorem exact_word_unchanged (listed words : Slice (alloc.vec.Vec U8)) (allRead : Bool)
+    (h : anyListed false listed.val words.val = true) :
+    rulescope.word_fact listed words allRead ⦃ f => f = .Met ⦄ := by
+  apply WP.spec_mono (word_fact_spec listed words allRead)
+  intro f hf
+  simp [hf, wordFactF, h]
 
 /-- What `command_has` says: an absent key is `Met`. -/
 def includedF (has words : List (alloc.vec.Vec U8)) (allRead : Bool) : guard.Fact :=
-  if has.isEmpty then .Met else Account.searchF allRead (anyListed has words)
+  if has.isEmpty then .Met else wordFactF has words allRead
 
 /-- What `command_lacks` says: an absent key is `Unmet`. -/
 def excludedF (lacks words : List (alloc.vec.Vec U8)) (allRead : Bool) : guard.Fact :=
-  if lacks.isEmpty then .Unmet else Account.searchF allRead (anyListed lacks words)
+  if lacks.isEmpty then .Unmet else wordFactF lacks words allRead
 
 /-- The rule judges the command as `guard::applies` says of the two
 answers. -/
@@ -397,15 +449,29 @@ theorem in_word_scope_total (has lacks words : Slice (alloc.vec.Vec U8)) (allRea
 
 /-- A command whose words did not all read keeps the rule, unless a
 `command_lacks` word is plainly there. -/
+theorem wordFactF_unread (listed words : List (alloc.vec.Vec U8)) :
+    wordFactF listed words false ≠ .Unmet := by
+  unfold wordFactF
+  split <;> try simp
+  split <;> simp [Account.searchF]
+
 theorem in_word_scope_doubt (has lacks words : Slice (alloc.vec.Vec U8))
-    (hl : anyListed lacks.val words.val = false) :
+    (hl : anyListed false lacks.val words.val = false) :
     rulescope.in_word_scope has lacks words false ⦃ b => b = true ⦄ := by
   apply WP.spec_mono (in_word_scope_spec has lacks words false)
   intro b hb
   rw [hb]
-  unfold includedF excludedF
-  split <;> split <;> simp_all [Account.searchF, Guard.appliesB] <;>
-    cases anyListed has.val words.val <;> simp [Guard.appliesB]
+  have h1 : includedF has.val words.val false ≠ .Unmet := by
+    unfold includedF; split
+    · simp
+    · exact wordFactF_unread _ _
+  have h2 : excludedF lacks.val words.val false ≠ .Met := by
+    unfold excludedF; split
+    · simp
+    · unfold wordFactF; simp [hl]; split <;> simp [Account.searchF]
+  generalize includedF has.val words.val false = i at *
+  generalize excludedF lacks.val words.val false = e at *
+  cases i <;> cases e <;> simp_all [Guard.appliesB]
 
 /-- A rule without word keys judges every command it names, as before. -/
 theorem in_word_scope_no_keys (has lacks words : Slice (alloc.vec.Vec U8)) (allRead : Bool)
@@ -419,14 +485,16 @@ theorem in_word_scope_no_keys (has lacks words : Slice (alloc.vec.Vec U8)) (allR
 /-- A listed `command_lacks` word that is there leaves the rule out,
 whatever did not read. -/
 theorem in_word_scope_told_lacks (has lacks words : Slice (alloc.vec.Vec U8)) (allRead : Bool)
-    (hl : anyListed lacks.val words.val = true) :
+    (hl : anyListed false lacks.val words.val = true) :
     rulescope.in_word_scope has lacks words allRead ⦃ b => b = false ⦄ := by
   apply WP.spec_mono (in_word_scope_spec has lacks words allRead)
   intro b hb
   rw [hb]
   have hne : lacks.val ≠ [] := by
     intro h0; simp [anyListed, namedBy, h0] at hl
-  simp only [excludedF, List.isEmpty_iff, hne, if_false, Account.searchF, hl, if_true]
+  have : excludedF lacks.val words.val allRead = .Met := by
+    simp [excludedF, wordFactF, hne, hl]
+  rw [this]
   cases includedF has.val words.val allRead <;> rfl
 
 /-! ## Tool-name patterns -/

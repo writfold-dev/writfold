@@ -72,31 +72,38 @@ def rulescope.begins
     else rulescope.begins_loop head upto word 0#usize
 
 /-- [writfold_core::rulescope::word_names]:
-    Source: 'crates/writfold-core/src/rulescope.rs', lines 44:0-52:1
+    Source: 'crates/writfold-core/src/rulescope.rs', lines 48:0-57:1
     Visibility: public -/
 def rulescope.word_names
-  (listed : Slice Std.U8) (word : Slice Std.U8) : Result Bool := do
+  (listed : Slice Std.U8) (word : Slice Std.U8) (valued : Bool) :
+  Result Bool
+  := do
   let i := Slice.len listed
   let b ← rulescope.begins listed i word
   if b
   then
-    let i1 := Slice.len word
-    let i2 := Slice.len listed
-    if i1 = i2
-    then ok true
-    else
-      let i3 := Slice.len listed
-      let i4 ← Slice.index_usize word i3
-      ok (i4 = 61#u8)
+    if valued
+    then
+      let i1 := Slice.len word
+      let i2 := Slice.len listed
+      if i1 > i2
+      then
+        let i3 := Slice.len listed
+        let i4 ← Slice.index_usize word i3
+        ok (i4 = 61#u8)
+      else ok false
+    else let i1 := Slice.len word
+         let i2 := Slice.len listed
+         ok (i1 = i2)
   else ok false
 
 /-- [writfold_core::rulescope::listed_names]: loop body 0:
-    Source: 'crates/writfold-core/src/rulescope.rs', lines 57:4-64:1
+    Source: 'crates/writfold-core/src/rulescope.rs', lines 62:4-69:1
     Visibility: public -/
 @[rust_loop_body]
 def rulescope.listed_names_loop.body
-  (listed : Slice (alloc.vec.Vec Std.U8)) (word : Slice Std.U8) (i : Std.Usize)
-  :
+  (listed : Slice (alloc.vec.Vec Std.U8)) (word : Slice Std.U8) (valued : Bool)
+  (i : Std.Usize) :
   Result (ControlFlow Std.Usize Bool)
   := do
   let i1 := Slice.len listed
@@ -104,7 +111,7 @@ def rulescope.listed_names_loop.body
   then
     let v ← Slice.index_usize listed i
     let s := alloc.vec.Vec.deref v
-    let b ← rulescope.word_names s word
+    let b ← rulescope.word_names s word valued
     if b
     then ok (done true)
     else let i2 ← i + 1#usize
@@ -112,35 +119,36 @@ def rulescope.listed_names_loop.body
   else ok (done false)
 
 /-- [writfold_core::rulescope::listed_names]: loop 0:
-    Source: 'crates/writfold-core/src/rulescope.rs', lines 57:4-64:1
+    Source: 'crates/writfold-core/src/rulescope.rs', lines 62:4-69:1
     Visibility: public -/
 @[rust_loop]
 def rulescope.listed_names_loop
-  (listed : Slice (alloc.vec.Vec Std.U8)) (word : Slice Std.U8) (i : Std.Usize)
-  :
+  (listed : Slice (alloc.vec.Vec Std.U8)) (word : Slice Std.U8) (valued : Bool)
+  (i : Std.Usize) :
   Result Bool
   := do
   loop
-    (fun i1 => rulescope.listed_names_loop.body listed word i1)
+    (fun i1 => rulescope.listed_names_loop.body listed word valued i1)
     i
 
 /-- [writfold_core::rulescope::listed_names]:
-    Source: 'crates/writfold-core/src/rulescope.rs', lines 55:0-64:1
+    Source: 'crates/writfold-core/src/rulescope.rs', lines 60:0-69:1
     Visibility: public -/
 @[reducible]
 def rulescope.listed_names
-  (listed : Slice (alloc.vec.Vec Std.U8)) (word : Slice Std.U8) :
+  (listed : Slice (alloc.vec.Vec Std.U8)) (word : Slice Std.U8) (valued : Bool)
+  :
   Result Bool
   := do
-  rulescope.listed_names_loop listed word 0#usize
+  rulescope.listed_names_loop listed word valued 0#usize
 
 /-- [writfold_core::rulescope::any_listed]: loop body 0:
-    Source: 'crates/writfold-core/src/rulescope.rs', lines 69:4-76:1
+    Source: 'crates/writfold-core/src/rulescope.rs', lines 74:4-81:1
     Visibility: public -/
 @[rust_loop_body]
 def rulescope.any_listed_loop.body
   (listed : Slice (alloc.vec.Vec Std.U8))
-  (words : Slice (alloc.vec.Vec Std.U8)) (i : Std.Usize) :
+  (words : Slice (alloc.vec.Vec Std.U8)) (valued : Bool) (i : Std.Usize) :
   Result (ControlFlow Std.Usize Bool)
   := do
   let i1 := Slice.len words
@@ -148,7 +156,7 @@ def rulescope.any_listed_loop.body
   then
     let v ← Slice.index_usize words i
     let s := alloc.vec.Vec.deref v
-    let b ← rulescope.listed_names listed s
+    let b ← rulescope.listed_names listed s valued
     if b
     then ok (done true)
     else let i2 ← i + 1#usize
@@ -156,42 +164,48 @@ def rulescope.any_listed_loop.body
   else ok (done false)
 
 /-- [writfold_core::rulescope::any_listed]: loop 0:
-    Source: 'crates/writfold-core/src/rulescope.rs', lines 69:4-76:1
+    Source: 'crates/writfold-core/src/rulescope.rs', lines 74:4-81:1
     Visibility: public -/
 @[rust_loop]
 def rulescope.any_listed_loop
   (listed : Slice (alloc.vec.Vec Std.U8))
-  (words : Slice (alloc.vec.Vec Std.U8)) (i : Std.Usize) :
+  (words : Slice (alloc.vec.Vec Std.U8)) (valued : Bool) (i : Std.Usize) :
   Result Bool
   := do
   loop
-    (fun i1 => rulescope.any_listed_loop.body listed words i1)
+    (fun i1 => rulescope.any_listed_loop.body listed words valued i1)
     i
 
 /-- [writfold_core::rulescope::any_listed]:
-    Source: 'crates/writfold-core/src/rulescope.rs', lines 67:0-76:1
+    Source: 'crates/writfold-core/src/rulescope.rs', lines 72:0-81:1
     Visibility: public -/
 @[reducible]
 def rulescope.any_listed
   (listed : Slice (alloc.vec.Vec Std.U8))
-  (words : Slice (alloc.vec.Vec Std.U8)) :
+  (words : Slice (alloc.vec.Vec Std.U8)) (valued : Bool) :
   Result Bool
   := do
-  rulescope.any_listed_loop listed words 0#usize
+  rulescope.any_listed_loop listed words valued 0#usize
 
 /-- [writfold_core::rulescope::word_fact]:
-    Source: 'crates/writfold-core/src/rulescope.rs', lines 81:0-83:1
+    Source: 'crates/writfold-core/src/rulescope.rs', lines 89:0-97:1
     Visibility: public -/
 def rulescope.word_fact
   (listed : Slice (alloc.vec.Vec Std.U8))
   (words : Slice (alloc.vec.Vec Std.U8)) (all_read : Bool) :
   Result guard.Fact
   := do
-  let b ← rulescope.any_listed listed words
-  account.search all_read b
+  let b ← rulescope.any_listed listed words false
+  if b
+  then ok guard.Fact.Met
+  else
+    let b1 ← rulescope.any_listed listed words true
+    if b1
+    then ok guard.Fact.Unknown
+    else account.search all_read false
 
 /-- [writfold_core::rulescope::in_word_scope]:
-    Source: 'crates/writfold-core/src/rulescope.rs', lines 89:0-106:1
+    Source: 'crates/writfold-core/src/rulescope.rs', lines 103:0-120:1
     Visibility: public -/
 def rulescope.in_word_scope
   (has : Slice (alloc.vec.Vec Std.U8)) (lacks : Slice (alloc.vec.Vec Std.U8))
@@ -211,7 +225,7 @@ def rulescope.in_word_scope
   guard.applies included excluded
 
 /-- [writfold_core::rulescope::pattern_takes]:
-    Source: 'crates/writfold-core/src/rulescope.rs', lines 111:0-118:1
+    Source: 'crates/writfold-core/src/rulescope.rs', lines 125:0-132:1
     Visibility: public -/
 def rulescope.pattern_takes
   (pattern : Slice Std.U8) (tool : Slice Std.U8) : Result Bool := do
