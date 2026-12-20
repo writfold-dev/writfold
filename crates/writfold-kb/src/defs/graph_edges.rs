@@ -5,7 +5,7 @@ use super::graph::{Graph, HANDOFF, Handoff, Node, NodeKind, Place, Via, place};
 use super::lint::{File, Kind};
 use super::lint_refs::clean;
 use super::{Sink, Slot, Value, toml};
-use crate::agents::DefKind;
+use crate::agents::{Def, DefKind};
 use crate::guard::event::Kind as Event;
 use crate::guard::rules::Require;
 use writfold_core::diag::Span;
@@ -28,6 +28,7 @@ pub(super) struct Raw {
     pub key: &'static str,
     pub via: Via,
     pub at: Place,
+    pub span: Option<Span>,
 }
 
 /// The words under `key` (a list, or one string) with where each is written.
@@ -53,21 +54,18 @@ fn node(kind: NodeKind, id: &str, file: &str, candidate: bool) -> Node {
         id: id.to_owned(),
         file: file.to_owned(),
         candidate,
+        read: true,
     }
 }
 
 /// The nodes of the files read, and the files that gave none.
-pub(super) fn nodes(g: &mut Graph, all: &[File], handoff: &Handoff) {
-    let table = crate::agents::refs::table(all);
+pub(super) fn nodes(g: &mut Graph, all: &[File], handoff: &Handoff, defs: &[Def]) {
     for f in all {
         if let Some(kind) = crate::agents::refs::def_kind(f.kind) {
-            let found = table
-                .defs
-                .iter()
-                .find(|d| d.kind == kind && d.shown == f.shown);
+            let found = defs.iter().find(|d| d.kind == kind && d.shown == f.shown);
             match found {
                 Some(d) => g.nodes.push(node(def_node(kind), &d.id, &f.shown, false)),
-                None => g.unread.push(f.shown.clone()),
+                None => g.miss(def_node(kind), &f.shown, &f.stem),
             }
             continue;
         }
@@ -80,7 +78,7 @@ pub(super) fn nodes(g: &mut Graph, all: &[File], handoff: &Handoff) {
     }
     match handoff {
         Handoff::Absent => {}
-        Handoff::Unreadable => g.unread.push(HANDOFF.to_owned()),
+        Handoff::Unreadable => g.miss(NodeKind::Handoff, HANDOFF, ""),
         Handoff::Text(_) => g
             .nodes
             .push(node(NodeKind::Handoff, "handoff", HANDOFF, false)),
@@ -110,13 +108,13 @@ fn file_node(g: &mut Graph, f: &File) {
         return;
     }
     if !clean(f) {
-        g.unread.push(f.shown.clone());
+        g.miss(file_kind(f.kind), &f.shown, &f.stem);
         return;
     }
     let (kind, candidate) = match f.kind {
         Kind::Gate => match gate_of(f) {
             Some(d) => (NodeKind::Gate, d.on_candidate()),
-            None => return g.unread.push(f.shown.clone()),
+            None => return g.miss(NodeKind::Gate, &f.shown, &f.stem),
         },
         Kind::Guard => (NodeKind::Rule, false),
         Kind::Template => (NodeKind::Template, false),
@@ -126,6 +124,18 @@ fn file_node(g: &mut Graph, f: &File) {
         _ => return routes_nodes(g, f),
     };
     g.nodes.push(node(kind, &f.stem, &f.shown, candidate));
+}
+
+fn file_kind(kind: Kind) -> NodeKind {
+    match kind {
+        Kind::Gate => NodeKind::Gate,
+        Kind::Guard => NodeKind::Rule,
+        Kind::Template => NodeKind::Template,
+        Kind::Required => NodeKind::Required,
+        Kind::Mode => NodeKind::Mode,
+        Kind::Delivery => NodeKind::Route,
+        _ => NodeKind::RunPolicy,
+    }
 }
 
 fn gate_of(f: &File) -> Option<crate::gate::def::Definition> {
@@ -154,10 +164,9 @@ fn routes_nodes(g: &mut Graph, f: &File) {
 }
 
 /// Every reference in the files read.
-pub(super) fn raws(g: &Graph, all: &[File], handoff: &Handoff) -> Vec<Raw> {
+pub(super) fn raws(g: &Graph, all: &[File], handoff: &Handoff, defs: &[Def]) -> Vec<Raw> {
     let mut out = Out::default();
-    let table = crate::agents::refs::table(all);
-    for d in &table.defs {
+    for d in defs {
         let Some(f) = all.iter().find(|f| f.shown == d.shown) else {
             continue;
         };
@@ -219,6 +228,7 @@ impl Out {
                 key,
                 via: Via::Key,
                 at,
+                span,
             });
         }
     }

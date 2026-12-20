@@ -3,18 +3,17 @@
 //! them. A reference to a file that exists but has errors is not reported
 //! again by the lint (its own faults are); `agent inspect` refuses on it.
 use super::{Def, DefKind};
+use crate::defs::graph::{Graph, Handoff, NodeKind};
 use crate::defs::lint::{File, Kind};
 use crate::defs::{Sink, Slot, Value, toml};
 use writfold_core::compose::{RefFact, Refusal, closure, covers};
 use writfold_core::diag::{Report, Severity, Span};
 
-/// Every tool, skill and profile in both roots, and the plan templates.
-#[derive(Default)]
+/// Every tool, skill and profile in both roots, and what names what
+/// among all the definitions read ([`Graph`]).
 pub struct Table {
     pub defs: Vec<Def>,
-    /// Files of the three kinds that did not parse: kind and stem.
-    pub broken: Vec<(DefKind, String)>,
-    pub templates: Vec<String>,
+    pub graph: Graph,
 }
 
 pub fn def_kind(kind: Kind) -> Option<DefKind> {
@@ -26,45 +25,35 @@ pub fn def_kind(kind: Kind) -> Option<DefKind> {
     }
 }
 
-/// The table of every file `kb lint` read.
-pub fn table(all: &[File]) -> Table {
-    let mut t = Table::default();
+/// The tools, skills and profiles of every file `kb lint` read that
+/// parsed.
+pub fn read(all: &[File]) -> Vec<Def> {
+    let mut defs = Vec::new();
     for f in all {
-        if f.kind == Kind::Template && !t.templates.contains(&f.stem) {
-            t.templates.push(f.stem.clone());
-        }
         let Some(kind) = def_kind(f.kind) else {
             continue;
         };
         let top = super::inspect::top_of(&f.dir);
-        match super::manifest::check(kind, &f.text, &f.stem, &f.shown, &top) {
-            Ok(def) if f.report.errors() == 0 => t.defs.push(def),
-            _ => t.broken.push((kind, f.stem.clone())),
+        if let Ok(def) = super::manifest::check(kind, &f.text, &f.stem, &f.shown, &top)
+            && f.report.errors() == 0
+        {
+            defs.push(def);
         }
     }
-    t
+    defs
+}
+
+/// The table of every file `kb lint` read.
+pub fn table(all: &[File]) -> Table {
+    let defs = read(all);
+    let graph = Graph::build_from(all, &Handoff::Absent, &defs);
+    Table { defs, graph }
 }
 
 impl Table {
     /// What a reference to `id` as a `kind` finds.
     pub fn fact(&self, kind: DefKind, id: &str) -> RefFact {
-        let same = (self.defs.iter())
-            .filter(|d| d.kind == kind && d.id == id)
-            .count();
-        let broken = self.broken.iter().any(|(k, s)| *k == kind && s == id);
-        match (same, broken) {
-            (1, false) => RefFact::Found,
-            (0, false) => {
-                let other = self.defs.iter().any(|d| d.id == id)
-                    || self.broken.iter().any(|(_, s)| s == id);
-                match other {
-                    true => RefFact::WrongKind,
-                    false => RefFact::Missing,
-                }
-            }
-            (0, true) => RefFact::Missing,
-            _ => RefFact::Twice,
-        }
+        self.graph.fact(NodeKind::of(kind), id)
     }
 
     pub fn find(&self, kind: DefKind, id: &str) -> Option<&Def> {
@@ -72,9 +61,9 @@ impl Table {
     }
 
     fn plan_fact(&self, plan: &str) -> RefFact {
-        match self.templates.iter().any(|t| t == plan) {
-            true => RefFact::Found,
-            false => RefFact::Missing,
+        match self.graph.find(NodeKind::Template, plan) {
+            Some(_) => RefFact::Found,
+            None => RefFact::Missing,
         }
     }
 }
