@@ -126,21 +126,44 @@ pub fn judged(rule: &Rule, inv: &Invocation, expands: &[bool]) -> Option<Option<
         .map(|(w, _)| w.as_bytes().to_vec())
         .collect();
     let unread = words.iter().find(|(_, r)| !*r).map(|(w, _)| w.as_str());
+    let valued = valued_word(&has_and_lacks(&rule.words), &read);
     let (has, lacks) = (bytes(&rule.words.has), bytes(&rule.words.lacks));
     if !in_word_scope(&has, &lacks, &read, unread.is_none()) {
         return None;
     }
-    Some(unread.map(|word| {
+    let doubt = match (unread, valued.as_deref()) {
+        (Some(w), _) => Some((w, "is not read")),
+        (None, Some(w)) => Some((w, "has a value")),
+        (None, None) => None,
+    };
+    Some(doubt.map(|(word, why)| {
         let listed = match rule.words.has.is_empty() {
             true => &rule.words.lacks,
             false => &rule.words.has,
         };
         format!(
-            "cannot tell whether {} holds {}: {word:?} is not read",
+            "cannot tell whether {} holds {}: {word:?} {why}",
             inv.words.get(..skip).unwrap_or_default().join(" "),
             listed.join(" or ")
         )
     }))
+}
+
+/// Both lists as bytes.
+fn has_and_lacks(words: &Words) -> Vec<Vec<u8>> {
+    (words.has.iter().chain(&words.lacks))
+        .map(|w| w.as_bytes().to_vec())
+        .collect()
+}
+
+/// A read word that is a listed word followed by `=` and a value and is no
+/// listed word exactly: a doubt, never a miss (`word_fact`, proved).
+fn valued_word(listed: &[Vec<u8>], read: &[Vec<u8>]) -> Option<String> {
+    let exact = |w: &Vec<u8>| writfold_core::rulescope::listed_names(listed, w, false);
+    let valued = |w: &Vec<u8>| writfold_core::rulescope::listed_names(listed, w, true);
+    read.iter()
+        .find(|w| !exact(w) && valued(w))
+        .map(|w| String::from_utf8_lossy(w).into_owned())
 }
 
 /// Whether a tool name in a guarding list is a name, or a name ending in

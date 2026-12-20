@@ -213,3 +213,38 @@ fn the_keys_are_refused_where_they_mean_nothing() {
         codes(&inner)
     );
 }
+
+/// #715: `--flag=value` is a doubt about the listed word, not the word:
+/// the rule is kept and the refusal says why; a listed entry may carry its
+/// value and then names exactly that word; the bare word is still told.
+#[test]
+fn a_valued_flag_keeps_the_rule_and_an_entry_may_carry_its_value() -> TestResult {
+    let w = world(&[])?;
+    rule(&w, "\"gh pr create\"", "command_lacks = [\"--draft\"]\n")?;
+    let (decision, reason) = call(&w, "Bash", json!({"command": "gh pr create --draft=false"}));
+    assert_eq!(decision, "deny", "{reason}");
+    assert!(
+        reason.contains(
+            "cannot tell whether gh pr create holds --draft: \"--draft=false\" has a value"
+        ),
+        "{reason}"
+    );
+    assert_eq!(
+        bash(&w, "gh pr create --draft"),
+        "pass",
+        "the bare word is told"
+    );
+    assert_eq!(bash(&w, "gh pr create"), "deny");
+    rule(
+        &w,
+        "\"gh pr create\"",
+        "command_lacks = [\"--draft=true\"]\n",
+    )?;
+    assert_eq!(
+        bash(&w, "gh pr create --draft=true"),
+        "pass",
+        "exactly that word"
+    );
+    assert_eq!(bash(&w, "gh pr create --draft=false"), "deny");
+    Ok(())
+}

@@ -77,8 +77,25 @@ impl Sited {
     }
 }
 
+/// A member nobody read where rules name commands (#715): its cause ends
+/// so, and the way out is to write the command out.
+const LEFT_END: &str = "and rules here name commands";
+
+/// The causes that are a left member, written for [`reason`].
+fn left_cause(member: &str) -> String {
+    format!("{member} runs its arguments, {LEFT_END}")
+}
+
 /// The reason an undecided event did not pass.
 pub fn reason(posture: Posture, causes: &[String]) -> String {
+    if causes.iter().all(|c| c.ends_with(LEFT_END)) {
+        return format!(
+            "writfold guard (posture {}; a guard, not enforcement): not decided: {}; \
+             next: write the command out, or ask the operator",
+            posture.name(),
+            causes.join("; ")
+        );
+    }
     format!(
         "writfold guard (posture {}; a guard, not enforcement): could not decide: {}; \
          fix it (writfold kb lint), or a person sets posture = \"open\" in {FILE}",
@@ -187,9 +204,31 @@ pub fn decide(
     out.causes = broken
         .into_iter()
         .chain(causes(loaded.as_ref(), &required))
+        .chain(left_members(&call, loaded.as_ref(), out.basis))
         .collect();
     out.settle();
     out
+}
+
+/// The members nobody read, as causes, when the call is left undecided by
+/// them: where some rule names commands, and no rule has refused the call
+/// (`guard::call::with_left`, proved: a refusal is kept whatever was left).
+fn left_members(
+    call: &matched::Call<'_>,
+    loaded: Option<&matched::Loaded>,
+    basis: Basis,
+) -> Vec<String> {
+    let left: Vec<String> = (call.invocations.iter())
+        .filter(|i| super::outbound::opaque_read(i))
+        .map(|i| i.words.join(" "))
+        .collect();
+    let names = loaded.is_some_and(matched::Loaded::names_commands);
+    match writfold_core::guard::call::with_left(basis, !left.is_empty(), names) {
+        Basis::Undecided if basis != Basis::Undecided => {
+            left.iter().map(|m| left_cause(m)).collect()
+        }
+        _ => Vec::new(),
+    }
 }
 
 /// The call's members, each with why nobody judged it (A8 of #392): a

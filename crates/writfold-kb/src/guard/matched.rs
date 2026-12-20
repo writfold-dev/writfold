@@ -87,6 +87,11 @@ impl Loaded {
             .chain(self.repos.iter().flat_map(|(_, r)| r))
     }
 
+    /// Whether some pre-tool-use rule here names commands.
+    pub fn names_commands(&self) -> bool {
+        self.any(|r| r.event == Event::PreToolUse && !r.commands.is_empty())
+    }
+
     /// Whether a rule with this ID loaded (of any event).
     pub fn has(&self, id: &str) -> bool {
         self.any(|r| r.id == id)
