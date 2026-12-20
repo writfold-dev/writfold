@@ -49,6 +49,7 @@ mod position;
 pub mod probe;
 pub mod prompt;
 mod remote;
+pub mod selftest_start;
 pub mod site;
 mod start;
 
@@ -153,7 +154,8 @@ pub fn run_with(event: &str, input: &str, env: &HookEnv, posture: Posture) -> Ho
                 let _ = crate::delta::session_mark(&ws, session, now);
             }
             crate::guard::ledger::cut_at_start(&ws, &input, now, source);
-            start::session_start(&ws, &cwd, now, source)
+            let line = selftest_start::check(&ws, &input, &cwd, &selftest_start::binary());
+            selftest_start::with_line(start::session_start(&ws, &cwd, now, source), line)
         }
         "user-prompt-submit" => prompt::user_prompt_submit(&ws, &input, &cwd, now, prompt::limit()),
         "pre-tool-use" => {
