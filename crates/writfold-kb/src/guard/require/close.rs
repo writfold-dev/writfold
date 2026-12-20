@@ -32,6 +32,7 @@ pub(crate) fn for_run(
         gates: None,
         step: None,
         fresh: None,
+        whole: None,
         saw: None,
         actor_type: None,
         published: None,

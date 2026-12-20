@@ -3,7 +3,8 @@
 //! fixture KB and checked against its row's `record` pattern; a waived
 //! delivery check never reads `satisfied`. A coverage test lists every row
 //! that is not a file edit (`kind = "edit"` rows are out of scope: they are
-//! edits of `.writfold/` files, not commands) and the test that runs it.
+//! edits of `.writfold/` files, not commands; nor is `new-session`, which the
+//! host starts) and the test that runs it.
 #[path = "delivery_round/helpers.rs"]
 mod helpers;
 mod support;
@@ -50,7 +51,7 @@ const EXERCISED: [&str; 14] = [
 fn every_row_that_is_not_an_edit_is_exercised() {
     let commands: Vec<&str> = TABLE
         .iter()
-        .filter(|w| w.kind != "edit")
+        .filter(|w| !matches!(w.kind, "edit" | "new-session"))
         .map(|w| w.command)
         .collect();
     assert_eq!(commands, EXERCISED);

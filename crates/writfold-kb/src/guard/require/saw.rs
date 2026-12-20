@@ -29,6 +29,9 @@ pub struct Who {
     /// Whether the harness tells how much of a file a read returned
     /// (#371): Claude Code's own event does.
     pub read_lines: bool,
+    /// Whether the caller runs in an agent host's shell (#745): its marker
+    /// is in the environment. Only `guard check` tells.
+    pub shell: bool,
 }
 
 impl Who {
@@ -53,6 +56,10 @@ impl Who {
                 .get(crate::guard::event::READ_LINES)
                 .and_then(Value::as_bool)
                 .unwrap_or(true),
+            shell: input
+                .get(crate::guard::event::AGENT_SHELL)
+                .and_then(Value::as_bool)
+                .unwrap_or(false),
         }
     }
 
@@ -64,6 +71,7 @@ impl Who {
             actor_type: Some("main".to_owned()),
             reports: None,
             read_lines: true,
+            shell: false,
         }
     }
 }

@@ -16,13 +16,14 @@ pub const SCHEMA: &str = "writfold-guard-rule/1";
 pub const DIR: &str = ".writfold/guards";
 /// The requirement names a rule may use; `gate:<id>` names one gate, and
 /// `saw:<kind>:<pattern>` an event the harness reported this session.
-pub const REQUIREMENTS: [&str; 18] = [
+pub const REQUIREMENTS: [&str; 19] = [
     "run.current",
     "invocation.prepared:<profile>",
     "never",
     "kb.published",
     "gates.met",
     "checkpoint.fresh",
+    "sites.whole",
     "delivery.ready",
     "delivery.ready:<mode>",
     "gate:<id>",
@@ -104,6 +105,9 @@ pub enum Require {
     /// A checkpoint covers every write and shell call this session
     /// recorded since the context was last cut (#474).
     CheckpointFresh,
+    /// The session left its session-start mark and its census has no hole
+    /// (#745): the proved `census::whole_fact`.
+    SitesWhole,
     /// The plan's current step owes nothing.
     StepMet,
     /// `step.met`, or the current step is a spent loop (#79).
@@ -142,6 +146,7 @@ impl Require {
             Require::DeliveryReady(Some(m)) => format!("delivery.ready:{m}"),
             Require::GatesMet => "gates.met".into(),
             Require::CheckpointFresh => "checkpoint.fresh".into(),
+            Require::SitesWhole => "sites.whole".into(),
             Require::StepMet => "step.met".into(),
             Require::StepSettled => "step.settled".into(),
             Require::PlanFresh => "plan.fresh".into(),
@@ -158,6 +163,7 @@ impl Require {
             "never" => Some(Require::Never),
             "gates.met" => Some(Require::GatesMet),
             "checkpoint.fresh" => Some(Require::CheckpointFresh),
+            "sites.whole" => Some(Require::SitesWhole),
             "delivery.ready" => Some(Require::DeliveryReady(None)),
             _ if text.starts_with("delivery.ready:") => text
                 .strip_prefix("delivery.ready:")

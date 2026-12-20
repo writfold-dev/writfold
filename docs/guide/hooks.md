@@ -246,6 +246,7 @@ description = "commit only when the run's gates are met"
 | `step.met` | the plan's current step owes nothing (met with no plan, or when every step is closed). Its deliveries are judged with its gates (built in v0.6.0-dev.1): `step deliver owes deliver:pr-comment [open]; next: writfold kb deliver prepare --mode pr-comment --from FILE` |
 | `step.settled` | `step.met`, or the current step is a **spent loop** (built in v0.6.0-dev.15, [#79](https://github.com/writfold-dev/writfold/issues/79)): every round used without meeting its gates, so the session has nothing left there but to report. A Stop rule on it keeps a session going round a loop (its text names `writfold kb plan again`) and goes quiet when the loop is spent, where `step.met` would keep nudging. An unread plan is never settled |
 | `checkpoint.fresh` | (built in v0.6.0-dev.81, [#474](https://github.com/writfold-dev/writfold/issues/474)) a checkpoint covers every write and shell call (a commit, a push and a post are shell calls) the session's ledger holds since the context was last cut, by any actor. A line whose every simple command is `writfold kb checkpoint` is a checkpoint; a command cut at 200 characters counts as an effect. Met when no write or shell line follows the last checkpoint line, or there is none. **Unknown** (a refusal, never a pass) when the ledger was not read whole, no session is known, or the harness does not report both file writes and shell commands. The refusal says how many calls are not covered and ends `next: writfold kb checkpoint`. Writing such a rule makes the hooks record the ledger, as `saw:` does. Judged by the proved `checkpoint_fresh` (`fresh_iff`, `fresh_unknown_unless_whole`). Under Claude Code it is usable in `stop` and `pre-tool-use` rules; a context cut is not a guard site there (the harness's pre-compact site is its own) |
+| `sites.whole` | (built after v0.6.0-dev.80, [#745](https://github.com/writfold-dev/writfold/issues/745), [RFC](../rfcs/2026-12-19-sites-whole.md)) the session left its session-start mark and its [census](#the-census-of-sites) has no hole. **Unmet** with a hole or with no session-start mark; **unknown** (a refusal) when the marks file was not read whole (torn, cut, unreadable), when the session left none, or when an agent host's shell names no session. With no session and no agent host's shell marker the word is **met**, and `guard check` says on stderr that nothing was asked. A hole is not repaired within a session: a self-test that passes afterwards does not make it whole. The way on is a new session, with a checkpoint to carry the run. The refusal names the holes and ends `next: writfold kb guard selftest`. Accepted on `pre-tool-use` and `stop` rules and on `[[before]]` and `[[stop]]` rows, not in `close_requires` (a run is not a session). Judged by the proved `whole_fact`. Claude Code's binding names `CLAUDECODE` as its shell marker; a binding file gains an optional `shell_marker = "NAME"` |
 | `delivery.ready`, `delivery.ready:<mode>` | (built in v0.6.0-dev.82, [#475](https://github.com/writfold-dev/writfold/issues/475)) every live delivery candidate of the current run (of that mode, when one is named) is ready as `deliver status` derives it: every check of its mode holds over its current bytes. A withdrawn candidate is not live; a run with none of the mode holds it. One candidate that is not ready refuses it (`next: writfold kb deliver check <id>`); one that could not be read or judged leaves it unknown, a refusal. Nothing is re-judged: the readiness is `deliver status`'s |
 | `plan.fresh` | every done step still holds, including spliced steps but not earlier loop rounds ([#377](https://github.com/writfold-dev/writfold/issues/377), [RFC](../rfcs/2026-12-05-plan-fresh.md)). Checks each step's gates under their `accept` policies, its own run-record window, its bound deliveries and the [premises](run-graph.md#premises-the-records-a-step-relies-on) it recorded, including any adoption in force. Skipped, current and later steps are not counted. A run with no plan or nothing done meets it. Not a `close_requires` word |
 
@@ -262,6 +263,7 @@ What a session with no run, and a run with no plan, get from each requirement:
 | `checkpoint.fresh` | met when the ledger holds no effect | met when the ledger holds no effect |
 | `delivery.ready[:<mode>]` | unmet with no current run, else judged | judged |
 | `kb.published` | judged (it is about the clone, not the run) | judged |
+| `sites.whole` | judged (it is about the session, like `kb.published` about the clone) | judged |
 
 To keep a blocking stop rule away from a session that did nothing, give it a [scope key](#a-stop-rule-scoped-by-what-the-turn-did), not a missing `run.current`: "no run is not a pass" stays true for every session the rule is about.
 
@@ -325,6 +327,7 @@ A refusal names what is owed. Each way past leaves a record. The ways, as `writf
 | a gate that is open, stale, failed or unknown | person | waive | `writfold kb gate waive <id> --reason TEXT --by WHO` | `runs/<run>/statements/<id>-*.json` |
 | a gate that is open, stale, failed or unknown | person | attest | `writfold kb gate attest <id> --statement TEXT --by WHO` | `runs/<run>/statements/<id>-*.json` |
 | a receipt, statement or cover row that is invalid | person | set-aside | `writfold kb gate set-aside FILE... --reason TEXT --by WHO` | `runs/<run>/statements/set-aside-*.json` |
+| a session that is not whole | person | new-session | `writfold kb checkpoint --note TEXT, then start a new session` | `<git dir>/writfold/seen/<session>.seen` |
 | no current run, or a closed one | agent | meet | `writfold kb checkpoint --new-run --project P --task T --note TEXT` | `runs/<run>/writfold-run.json` |
 | a plan step that is not done | agent | meet | `writfold kb plan advance` | `runs/<run>/plan/done-*.json` |
 | a plan step that is not done | person | skip | `writfold kb plan skip --reason TEXT --by WHO` | `runs/<run>/plan/skip-*.json` |
@@ -497,7 +500,7 @@ error[value.unknown]: unknown requirement "gates.mett"
   |            ^^^^^^^^^^^^ not a requirement
   |
   = help: did you mean "gates.met"?
-  = note: a rule may require run.current, kb.published, never, invocation.prepared:<profile>, delivery.ready, delivery.ready:<mode>, gates.met, step.met, step.settled, plan.fresh, gate:<id>, saw:file.read:<glob>, saw:file.read.whole:<glob>, saw:shell:<words>, saw:skill:<name>, saw:spawn:<type> or saw:tool:<name>
+  = note: a rule may require run.current, kb.published, sites.whole, never, invocation.prepared:<profile>, delivery.ready, delivery.ready:<mode>, gates.met, step.met, step.settled, plan.fresh, gate:<id>, saw:file.read:<glob>, saw:file.read.whole:<glob>, saw:shell:<words>, saw:skill:<name>, saw:spawn:<type> or saw:tool:<name>
 ```
 
 The full reading is `writfold kb lint` ([errors](errors.md)).
@@ -599,8 +602,10 @@ spawn = ["task: agentType"]
 reports = ["shell", "file.write"]   # the kinds this harness shows a hook
 output = "result"              # default tool_response: where a call's result is
 file_read_lines = ["view: range.first range.count file.lines"]   # first returned total
+shell_marker = "EXAMPLE_HOST"   # optional: set in the shells the host spawns (#745)
 ```
 
+`shell_marker` names the environment variable the host sets in the shells it spawns for its shell tool; `guard check` reads it to tell an agent's shell from a person's terminal for `sites.whole`, and `kb lint` checks it is a variable name.
 A tool no list names is of kind `tool`. `actor`, `actor_type` and `cwd` name
 further fields. `reports` is the binding's own statement of what the harness
 shows; a kind it leaves out is one Writfold never sees there.
@@ -1039,6 +1044,8 @@ The plugin's **posture** option is the way to fail closed. With `ask` or `deny`,
 Evaluation of a session is a skill, [`writfold:evaluate`](skills.md#the-bundled-skill-writfoldevaluate), and a closing plan step, not a hook that runs a model. The inbox line above names it; the next session (or the user) invokes it.
 
 ## Checked against
+
+**`CLAUDECODE` as a shell marker** (20 December 2026, https://code.claude.com/docs/en/env-vars, [#745](https://github.com/writfold-dev/writfold/issues/745)): the page says it is set to `1` in subprocesses Claude Code spawns: the Bash and PowerShell tools, tmux sessions, hook commands, status line commands and stdio MCP servers, and that IDE extensions also set it in their integrated terminals. A Git hook started from the Bash tool is a child of that shell and inherits it; that is Git's ordinary environment passing, and a manual run of a hook from the tool was not done. Two limits follow. A person's commit in an IDE extension's integrated terminal carries the marker and, with no session, reads as unknown, so a `sites.whole` rule on `git commit` refuses it: scope the rule with `repos` to the repositories only agents commit in, or have the person commit from a plain terminal. What the host's option that scrubs subprocess environments removes was not read (the page was read in part); where it removes `CLAUDECODE`, the shell reads as no agent and the word is met, the one permissive branch, so do not rely on the marker there either. `WRITFOLD_SESSION`, when the host exports it, is what names the session.
 
 **`PostToolUseFailure`** (19 December 2026, https://code.claude.com/docs/en/hooks): the event name; it fires when a tool that started executing fails (a thrown error, an MCP error result, a Bash or PowerShell command that exits non-zero, with `Exit code N` as the first line of `error`); its input carries `tool_use_id`, `error`, optional `is_interrupt` and `duration_ms`; cancelling a running tool does not fire it; a call rejected before it ran, or by a permission denial, does not fire it either; it can only add context. `PostToolUse` fires after success only. The marks carry `tool_use_id` where the host gives one: `pre <tool> <decision> <call>`, `post <tool> <call>`, `fail <tool> <call>`; a `post` or `fail` mark with a call implies the `pre` of that call, and without one the reader counts by tool.
 

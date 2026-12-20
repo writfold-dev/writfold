@@ -167,6 +167,24 @@ pub fn sessions(ws: &Workspace, now: i64) -> Vec<(Session, i64)> {
     out
 }
 
+/// Whether the marks file shows the session-start site ran.
+pub fn started(text: &str) -> bool {
+    text.lines().any(|l| l == "site session-start")
+}
+
+/// Whether the marks file is not whole text: it ends in the middle of a
+/// line, or a line is no mark (`site`, `pre`, `post` or `fail` and a name).
+pub fn torn(text: &str) -> bool {
+    let mark = |l: &str| {
+        let mut words = l.split(' ');
+        matches!(words.next(), Some("site" | "pre" | "post" | "fail")) && words.next().is_some()
+    };
+    (!text.is_empty() && !text.ends_with('\n')) || text.lines().any(|l| !l.is_empty() && !mark(l))
+}
+
+/// The most of a marks file that is read.
+pub const LIMIT: u64 = CAP;
+
 /// A session's holes as one line.
 pub fn line(session: &Session) -> String {
     format!(

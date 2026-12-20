@@ -160,6 +160,10 @@ pub fn main(words: &[String], cwd: PathBuf, recording: bool) -> Outcome {
         Ok(args) => args,
         Err(why) => return refuse(&why),
     };
+    args.environ = std::env::vars_os()
+        .map(|(k, _)| k.to_string_lossy().into_owned())
+        .collect();
+    args.env_session = writfold_kb::seat::session_from_env();
     if let Some(source) = args.from_event.take() {
         match read_event(&source) {
             Ok(text) => args.from_event = Some(text),

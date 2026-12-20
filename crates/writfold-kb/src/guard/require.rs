@@ -31,6 +31,7 @@ mod records;
 mod saw;
 mod scope;
 mod step;
+mod whole;
 pub use saw::{REPORTS, Who};
 use step::step;
 
@@ -105,6 +106,8 @@ struct Facts {
     step: Option<(Owed, Owed)>,
     /// `plan.fresh` (#377); `None` until a rule asks.
     fresh: Option<Owed>,
+    /// `sites.whole` (#745); `None` until a rule asks.
+    whole: Option<Owed>,
     /// The session's ledger (#186); `None` until a rule asks.
     saw: Option<saw::Seen>,
     /// The judged actor's type, for `agents`.
@@ -301,6 +304,7 @@ fn gather(session: &Session<'_>, place: &Place, rules: &[&Rule], who: &Who) -> F
         gates: None,
         step: None,
         fresh: None,
+        whole: None,
         saw: None,
         actor_type: who.actor_type.clone(),
         published: None,
@@ -329,6 +333,9 @@ fn gather(session: &Session<'_>, place: &Place, rules: &[&Rule], who: &Who) -> F
             Place::At(_) => judge(session, &facts),
             Place::Unknown(why) => Err(why.clone()),
         });
+    }
+    if wants(|q| matches!(q, Require::SitesWhole)) {
+        facts.whole = Some(whole::owed(session.ws, who));
     }
     if wants(|q| matches!(q, Require::PlanFresh)) {
         facts.fresh = Some(fresh::at(session, &facts, place));
