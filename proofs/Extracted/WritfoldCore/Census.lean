@@ -2,6 +2,9 @@
 -- [writfold_core]
 module
 public import Aeneas
+public import Extracted.WritfoldCore.Census.Types
+public import Extracted.WritfoldCore.Guard.Require.Types
+public import Extracted.WritfoldCore.Guard.Types
 public import Extracted.WritfoldCore.Types
 @[expose] public section
 open Aeneas Aeneas.Std Result ControlFlow Error
@@ -22,86 +25,86 @@ set_option maxRecDepth 2048
 namespace writfold_core
 
 /-- [writfold_core::census::{impl core::clone::Clone for writfold_core::census::Kind}::clone]:
-    Source: 'crates/writfold-core/src/census.rs', lines 31:9-31:14
+    Source: 'crates/writfold-core/src/census.rs', lines 33:9-33:14
     Visibility: public -/
 def census.Kind.Insts.CoreCloneClone.clone
   (self : census.Kind) : Result census.Kind := do
   ok self
 
 /-- Trait implementation: [writfold_core::census::{impl core::clone::Clone for writfold_core::census::Kind}]
-    Source: 'crates/writfold-core/src/census.rs', lines 31:9-31:14 -/
+    Source: 'crates/writfold-core/src/census.rs', lines 33:9-33:14 -/
 @[reducible]
 def census.Kind.Insts.CoreCloneClone : core.clone.Clone census.Kind := {
   clone := census.Kind.Insts.CoreCloneClone.clone
 }
 
 /-- Trait implementation: [writfold_core::census::{impl core::marker::Copy for writfold_core::census::Kind}]
-    Source: 'crates/writfold-core/src/census.rs', lines 31:16-31:20 -/
+    Source: 'crates/writfold-core/src/census.rs', lines 33:16-33:20 -/
 @[reducible]
 def census.Kind.Insts.CoreMarkerCopy : core.marker.Copy census.Kind := {
   cloneInst := census.Kind.Insts.CoreCloneClone
 }
 
 /-- [writfold_core::census::Mark]
-    Source: 'crates/writfold-core/src/census.rs', lines 43:0-46:1
+    Source: 'crates/writfold-core/src/census.rs', lines 45:0-48:1
     Visibility: public -/
 structure census.Mark where
   kind : census.Kind
   id : Std.U32
 
 /-- [writfold_core::census::{impl core::clone::Clone for writfold_core::census::Mark}::clone]:
-    Source: 'crates/writfold-core/src/census.rs', lines 42:9-42:14
+    Source: 'crates/writfold-core/src/census.rs', lines 44:9-44:14
     Visibility: public -/
 def census.Mark.Insts.CoreCloneClone.clone
   (self : census.Mark) : Result census.Mark := do
   ok self
 
 /-- Trait implementation: [writfold_core::census::{impl core::clone::Clone for writfold_core::census::Mark}]
-    Source: 'crates/writfold-core/src/census.rs', lines 42:9-42:14 -/
+    Source: 'crates/writfold-core/src/census.rs', lines 44:9-44:14 -/
 @[reducible]
 def census.Mark.Insts.CoreCloneClone : core.clone.Clone census.Mark := {
   clone := census.Mark.Insts.CoreCloneClone.clone
 }
 
 /-- Trait implementation: [writfold_core::census::{impl core::marker::Copy for writfold_core::census::Mark}]
-    Source: 'crates/writfold-core/src/census.rs', lines 42:16-42:20 -/
+    Source: 'crates/writfold-core/src/census.rs', lines 44:16-44:20 -/
 @[reducible]
 def census.Mark.Insts.CoreMarkerCopy : core.marker.Copy census.Mark := {
   cloneInst := census.Mark.Insts.CoreCloneClone
 }
 
 /-- [writfold_core::census::SITE_SESSION_START]
-    Source: 'crates/writfold-core/src/census.rs', lines 49:0-49:38
+    Source: 'crates/writfold-core/src/census.rs', lines 51:0-51:38
     Visibility: public -/
 @[global_simps, irreducible] def census.SITE_SESSION_START : Std.U32 := 0#u32
 
 /-- [writfold_core::census::SITE_PRE_COMPACT]
-    Source: 'crates/writfold-core/src/census.rs', lines 51:0-51:36
+    Source: 'crates/writfold-core/src/census.rs', lines 53:0-53:36
     Visibility: public -/
 @[global_simps, irreducible] def census.SITE_PRE_COMPACT : Std.U32 := 1#u32
 
 /-- [writfold_core::census::SITE_POST_COMPACT]
-    Source: 'crates/writfold-core/src/census.rs', lines 53:0-53:37
+    Source: 'crates/writfold-core/src/census.rs', lines 55:0-55:37
     Visibility: public -/
 @[global_simps, irreducible] def census.SITE_POST_COMPACT : Std.U32 := 2#u32
 
 /-- [writfold_core::census::SITE_SUBAGENT_START]
-    Source: 'crates/writfold-core/src/census.rs', lines 55:0-55:39
+    Source: 'crates/writfold-core/src/census.rs', lines 57:0-57:39
     Visibility: public -/
 @[global_simps, irreducible] def census.SITE_SUBAGENT_START : Std.U32 := 3#u32
 
 /-- [writfold_core::census::SITE_SUBAGENT_STOP]
-    Source: 'crates/writfold-core/src/census.rs', lines 57:0-57:38
+    Source: 'crates/writfold-core/src/census.rs', lines 59:0-59:38
     Visibility: public -/
 @[global_simps, irreducible] def census.SITE_SUBAGENT_STOP : Std.U32 := 4#u32
 
 /-- [writfold_core::census::SITE_STOP]
-    Source: 'crates/writfold-core/src/census.rs', lines 59:0-59:29
+    Source: 'crates/writfold-core/src/census.rs', lines 61:0-61:29
     Visibility: public -/
 @[global_simps, irreducible] def census.SITE_STOP : Std.U32 := 5#u32
 
 /-- [writfold_core::census::same]:
-    Source: 'crates/writfold-core/src/census.rs', lines 62:0-68:1
+    Source: 'crates/writfold-core/src/census.rs', lines 64:0-70:1
     Visibility: public -/
 def census.same (a : census.Mark) (b : census.Mark) : Result Bool := do
   let kinds ←
@@ -126,7 +129,7 @@ def census.same (a : census.Mark) (b : census.Mark) : Result Bool := do
   else ok false
 
 /-- [writfold_core::census::implied_by]:
-    Source: 'crates/writfold-core/src/census.rs', lines 71:0-94:1
+    Source: 'crates/writfold-core/src/census.rs', lines 73:0-96:1
     Visibility: public -/
 def census.implied_by
   (present : census.Mark) : Result (Option census.Mark) := do
@@ -144,7 +147,7 @@ def census.implied_by
   | census.Kind.Post => ok (some { present with kind := census.Kind.Pre })
 
 /-- [writfold_core::census::has]: loop body 0:
-    Source: 'crates/writfold-core/src/census.rs', lines 99:4-106:1
+    Source: 'crates/writfold-core/src/census.rs', lines 101:4-108:1
     Visibility: public -/
 @[rust_loop_body]
 def census.has_loop.body
@@ -163,7 +166,7 @@ def census.has_loop.body
   else ok (done false)
 
 /-- [writfold_core::census::has]: loop 0:
-    Source: 'crates/writfold-core/src/census.rs', lines 99:4-106:1
+    Source: 'crates/writfold-core/src/census.rs', lines 101:4-108:1
     Visibility: public -/
 @[rust_loop]
 def census.has_loop
@@ -175,7 +178,7 @@ def census.has_loop
     i
 
 /-- [writfold_core::census::has]:
-    Source: 'crates/writfold-core/src/census.rs', lines 97:0-106:1
+    Source: 'crates/writfold-core/src/census.rs', lines 99:0-108:1
     Visibility: public -/
 @[reducible]
 def census.has
@@ -183,7 +186,7 @@ def census.has
   census.has_loop marks mark 0#usize
 
 /-- [writfold_core::census::implied]: loop body 0:
-    Source: 'crates/writfold-core/src/census.rs', lines 121:4-128:5
+    Source: 'crates/writfold-core/src/census.rs', lines 123:4-130:5
     Visibility: public -/
 @[rust_loop_body]
 def census.implied_loop.body
@@ -212,7 +215,7 @@ def census.implied_loop.body
   else ok (done out)
 
 /-- [writfold_core::census::implied]: loop 0:
-    Source: 'crates/writfold-core/src/census.rs', lines 121:4-128:5
+    Source: 'crates/writfold-core/src/census.rs', lines 123:4-130:5
     Visibility: public -/
 @[rust_loop]
 def census.implied_loop
@@ -225,7 +228,7 @@ def census.implied_loop
     (out, i)
 
 /-- [writfold_core::census::implied]:
-    Source: 'crates/writfold-core/src/census.rs', lines 111:0-130:1
+    Source: 'crates/writfold-core/src/census.rs', lines 113:0-132:1
     Visibility: public -/
 def census.implied
   (present : Slice census.Mark) : Result (alloc.vec.Vec census.Mark) := do
@@ -240,7 +243,7 @@ def census.implied
     census.implied_loop present out 0#usize
 
 /-- [writfold_core::census::holes]: loop body 0:
-    Source: 'crates/writfold-core/src/census.rs', lines 137:4-142:5
+    Source: 'crates/writfold-core/src/census.rs', lines 139:4-144:5
     Visibility: public -/
 @[rust_loop_body]
 def census.holes_loop.body
@@ -264,7 +267,7 @@ def census.holes_loop.body
   else ok (done out)
 
 /-- [writfold_core::census::holes]: loop 0:
-    Source: 'crates/writfold-core/src/census.rs', lines 137:4-142:5
+    Source: 'crates/writfold-core/src/census.rs', lines 139:4-144:5
     Visibility: public -/
 @[rust_loop]
 def census.holes_loop
@@ -277,11 +280,54 @@ def census.holes_loop
     (out, i)
 
 /-- [writfold_core::census::holes]:
-    Source: 'crates/writfold-core/src/census.rs', lines 133:0-144:1
+    Source: 'crates/writfold-core/src/census.rs', lines 135:0-146:1
     Visibility: public -/
 def census.holes
   (present : Slice census.Mark) : Result (alloc.vec.Vec census.Mark) := do
   let listed ← census.implied present
   census.holes_loop present listed (alloc.vec.Vec.new census.Mark) 0#usize
+
+/-- [writfold_core::census::{impl core::clone::Clone for writfold_core::census::Session}::clone]:
+    Source: 'crates/writfold-core/src/census.rs', lines 149:9-149:14
+    Visibility: public -/
+def census.Session.Insts.CoreCloneClone.clone
+  (self : census.Session) : Result census.Session := do
+  ok self
+
+/-- Trait implementation: [writfold_core::census::{impl core::clone::Clone for writfold_core::census::Session}]
+    Source: 'crates/writfold-core/src/census.rs', lines 149:9-149:14 -/
+@[reducible]
+def census.Session.Insts.CoreCloneClone : core.clone.Clone census.Session := {
+  clone := census.Session.Insts.CoreCloneClone.clone
+}
+
+/-- Trait implementation: [writfold_core::census::{impl core::marker::Copy for writfold_core::census::Session}]
+    Source: 'crates/writfold-core/src/census.rs', lines 149:16-149:20 -/
+@[reducible]
+def census.Session.Insts.CoreMarkerCopy : core.marker.Copy census.Session := {
+  cloneInst := census.Session.Insts.CoreCloneClone
+}
+
+/-- [writfold_core::census::whole_fact]:
+    Source: 'crates/writfold-core/src/census.rs', lines 164:0-180:1
+    Visibility: public -/
+def census.whole_fact
+  (session : census.Session) (marks : guard.require.Looked) (started : Bool)
+  (holes : Std.Usize) :
+  Result guard.Fact
+  := do
+  match session with
+  | census.Session.Named =>
+    match marks with
+    | guard.require.Looked.No => ok guard.Fact.Unknown
+    | guard.require.Looked.Failed => ok guard.Fact.Unknown
+    | guard.require.Looked.Read =>
+      if started
+      then if holes = 0#usize
+           then ok guard.Fact.Met
+           else ok guard.Fact.Unmet
+      else ok guard.Fact.Unmet
+  | census.Session.Unnamed => ok guard.Fact.Unknown
+  | census.Session.NoAgent => ok guard.Fact.Met
 
 end writfold_core

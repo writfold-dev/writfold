@@ -7770,6 +7770,23 @@ mutants = [
 [[claim]]
 crate = "writfold-core"
 file = "crates/writfold-core/src/census.rs"
+function = "whole_fact"
+lean = "writfold_core.census.whole_fact"
+theorems = [
+  "Writfold.Core.Conform.whole_fact_implements",
+]
+total = "Writfold.Core.Conform.whole_fact_implements"
+subsumes = ["TAU-N001", "TAU-P003"]
+mutants = [
+  "hole-is-whole",
+  "missing-start-is-whole",
+  "unread-marks-are-whole",
+  "unnamed-shell-is-whole",
+]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/census.rs"
 function = "implied"
 lean = "writfold_core.census.implied"
 theorems = [

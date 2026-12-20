@@ -9,6 +9,7 @@ public import Extracted.WritfoldCore.Brief
 public import Extracted.WritfoldCore.Bytes
 public import Extracted.WritfoldCore.Catalog
 public import Extracted.WritfoldCore.Census
+public import Extracted.WritfoldCore.Census.Types
 public import Extracted.WritfoldCore.Checklist
 public import Extracted.WritfoldCore.Claims
 public import Extracted.WritfoldCore.Claims.Types

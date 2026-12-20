@@ -90,4 +90,70 @@ theorem holes_none_iff_whole (present : List Mark) :
     have := (holes_mem_iff present m).mp hm
     exact this.2 (h m this.1)
 
+/-- How a caller names the session whose census it asks for. -/
+inductive Session where
+  | named | unnamed | noAgent
+  deriving DecidableEq
+
+/-- Whether the marks of the session were read. -/
+inductive Looked where
+  | no | failed | read
+  deriving DecidableEq
+
+/-- `sites.whole`: for a named session whose marks were read, met exactly when
+the start mark is there and no mark is a hole; unmet otherwise; unknown when
+the marks were not read whole or an agent's shell names no session; met, as
+nothing was owed a site, when no agent host is here. -/
+def wholeFact (s : Session) (marks : Looked) (started : Bool) (holes : Nat) : Tri :=
+  match s with
+  | .noAgent => .yes
+  | .unnamed => .unknown
+  | .named =>
+    match marks with
+    | .read => if started && holes == 0 then .yes else .no
+    | .failed => .unknown
+    | .no => .unknown
+
+/-- For a named session whose marks were read, the fact is met exactly when
+the start mark is present and the account of the implied marks is whole
+(`owed_whole_iff`). -/
+theorem whole_iff_no_hole (present : List Mark) :
+    wholeFact .named .read (decide (sessionStart ∈ present)) (holes present).length = .yes ↔
+      sessionStart ∈ present ∧ whole (owedOf (implied present) present) = true := by
+  rw [← holes_none_iff_whole]
+  unfold wholeFact
+  by_cases hs : sessionStart ∈ present <;> by_cases hh : holes present = [] <;>
+    simp [hs, hh, List.length_eq_zero_iff]
+
+/-- A present hole is never met (unless no agent host is here). -/
+theorem hole_never_whole (s : Session) (marks : Looked) (started : Bool) (holes : Nat)
+    (hs : s ≠ .noAgent) (hh : 0 < holes) : wholeFact s marks started holes ≠ .yes := by
+  cases s <;> cases marks <;> cases started <;>
+    simp_all [wholeFact] <;> omega
+
+/-- Marks without a session-start mark are never met. -/
+theorem no_start_never_whole (s : Session) (marks : Looked) (holes : Nat)
+    (hs : s ≠ .noAgent) : wholeFact s marks false holes ≠ .yes := by
+  cases s <;> cases marks <;> simp_all [wholeFact]
+
+/-- A session with marks and no start mark has a hole: the start is implied. -/
+theorem no_start_is_a_hole (present : List Mark) (hp : present ≠ [])
+    (hs : sessionStart ∉ present) : sessionStart ∈ holes present :=
+  (holes_mem_iff present sessionStart).mpr ⟨(mem_implied present sessionStart).mpr (Or.inl ⟨hp, rfl⟩), hs⟩
+
+/-- Marks that were not read whole give unknown, which no rule's requirement
+admits; a hole is an absence, so it is not claimed from a partial read. -/
+theorem unread_marks_unknown (started : Bool) (holes : Nat) (marks : Looked)
+    (hm : marks ≠ .read) : wholeFact .named marks started holes = .unknown := by
+  cases marks <;> simp_all [wholeFact]
+
+/-- An agent's shell that names no session is never met. -/
+theorem unnamed_never_whole (marks : Looked) (started : Bool) (holes : Nat) :
+    wholeFact .unnamed marks started holes = .unknown := rfl
+
+/-- The one permissive branch: with no session named and nothing saying an
+agent host is here, nothing was owed a site, whatever else was given. -/
+theorem no_agent_not_asked (marks : Looked) (started : Bool) (holes : Nat) :
+    wholeFact .noAgent marks started holes = .yes := rfl
+
 end Calculus.Census

@@ -103,6 +103,10 @@ function = "census.has"
 why = "membership of a mark in the marks, used inside implied and holes; has_spec proves it"
 
 [[local]]
+type = "census.Session"
+why = "how a caller names the session whose census it asks for, an input of whole_fact, not a judgment; sessionOf maps it to Calculus.Census.Session"
+
+[[local]]
 type = "census.Kind"
 why = "what a mark is about (a site, or the pre or post of one tool); markOf maps it to Calculus.Census.Kind"
 
@@ -3917,6 +3921,12 @@ function = "census.holes"
 implements = "Calculus.owedOf"
 theorem = "Writfold.Core.Conform.census_holes_implements"
 laws = ["Calculus.unnamed_is_owed", "Calculus.owed_whole_iff", "Calculus.strangers_cover_nothing", "Calculus.Census.holes_none_iff_whole"]
+
+[[link]]
+function = "census.whole_fact"
+implements = "Calculus.Census.wholeFact"
+theorem = "Writfold.Core.Conform.whole_fact_implements"
+laws = ["Calculus.Census.whole_iff_no_hole", "Calculus.Census.hole_never_whole", "Calculus.Census.no_start_never_whole", "Calculus.Census.unread_marks_unknown", "Calculus.Census.unnamed_never_whole", "Calculus.Census.no_agent_not_asked"]
 
 [[link]]
 function = "census.implied"

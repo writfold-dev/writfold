@@ -62,7 +62,7 @@ inductive catalog.Verdict where
 | Clean : catalog.Verdict
 
 /-- [writfold_core::census::Kind]
-    Source: 'crates/writfold-core/src/census.rs', lines 32:0-39:1
+    Source: 'crates/writfold-core/src/census.rs', lines 34:0-41:1
     Visibility: public -/
 @[discriminant isize]
 inductive census.Kind where

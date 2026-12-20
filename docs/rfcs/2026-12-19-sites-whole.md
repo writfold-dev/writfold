@@ -311,3 +311,12 @@ None for the owner.
   id so a hole is one call and not a difference of counts. Accepted under
   the owner's standing policy (blanket approval of the closure programme,
   19 December 2026). Nothing is implemented.
+- 2026-12-20: Laws step ([#745](https://github.com/writfold-dev/writfold/issues/745)).
+  `census::whole_fact` is beside `census::holes`, with `Session`, `started`
+  and the length of the holes as inputs, as the RFC gives it. The only
+  permissive branch is `NoAgent`, stated as `no_agent_not_asked`. A named
+  session whose marks were not read, or which has no marks file, is unknown,
+  never whole (`unread_marks_unknown`); marks with no start mark are always
+  a hole too (`no_start_is_a_hole`), so the two unmet causes agree. No new
+  law: the link is `whole_fact_implements`, and `whole_iff_no_hole` ties the
+  fact to `Calculus.Listing.owedOf` over the census's listing.
