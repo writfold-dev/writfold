@@ -13,6 +13,7 @@ use serde_json::{Map, Value};
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 use std::time::Instant;
+use stop_input::stop_input;
 use writfold_core::guard::{Decision, Fact, combine};
 use writfold_core::native::policy::{escalate, judge};
 use writfold_core::site::{Basis, Posture};
@@ -370,19 +371,6 @@ fn ended_of(said: Option<&str>) -> Option<Ended> {
     }
 }
 
-/// The stop hook's input: never `stop_hook_active`, so Core blocks while
-/// a rule is unmet and the engine alone bounds the turn.
-fn stop_input(session: &str, cwd: &Path, said: Option<&str>) -> Map<String, Value> {
-    let said = said.map(str::trim).filter(|text| !text.is_empty());
-    let mut input = event_input("Stop", session, cwd, &[]);
-    input.insert("stop_hook_active".into(), Value::Bool(false));
-    input.insert(
-        "last_assistant_message".into(),
-        Value::from(said.unwrap_or("(no text this turn)")),
-    );
-    input
-}
-
 /// A hook input for `event` with these string fields.
 fn event_input(
     event: &str,
@@ -418,6 +406,7 @@ impl Policy for CorePolicy {
 
     fn started(&mut self, agent: writfold_harness::id::AgentId, kind: &str) {
         self.children.insert(agent.0, kind.to_owned());
+        self.leave_site("subagent-start");
     }
 
     fn way_out(
@@ -458,6 +447,7 @@ impl Policy for CorePolicy {
                 (_, None) => Verdict::pass(),
             },
         };
+        self.leave_mark(&asked, &verdict);
         self.timings
             .push((asked.site, started.elapsed().as_micros()));
         verdict
@@ -467,10 +457,12 @@ impl Policy for CorePolicy {
 mod attempts_site;
 mod bind_site;
 mod deliver_site;
+mod marks;
 mod prompt_site;
 mod request_site;
 mod shell_site;
 mod skill_sites;
 mod spawn_site;
+mod stop_input;
 #[cfg(test)]
 mod tests;

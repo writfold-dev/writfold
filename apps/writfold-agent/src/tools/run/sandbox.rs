@@ -56,7 +56,7 @@ fn is_program(file: &Path) -> bool {
 
 /// The command with no sandbox (an approved open run), in the work tree, in
 /// a process group of its own so every descendant can be stopped.
-pub fn open(tree: &Path, program: Program<'_>) -> Command {
+pub fn open(tree: &Path, program: Program<'_>, session: &str) -> Command {
     use std::os::unix::process::CommandExt;
     let mut cmd = match program {
         Program::Argv(words) => {
@@ -70,7 +70,8 @@ pub fn open(tree: &Path, program: Program<'_>) -> Command {
             cmd
         }
     };
-    cmd.current_dir(tree)
+    cmd.env("WRITFOLD_SESSION", session)
+        .current_dir(tree)
         .process_group(0)
         .stdin(Stdio::null())
         .stdout(Stdio::piped())
@@ -85,8 +86,10 @@ pub fn command(
     program: Program<'_>,
     (write, network): (bool, bool),
     (more, roots): (&Folders, &crate::roots::Roots),
+    session: &str,
 ) -> Command {
     let argv = program.argv(roots);
+    let env = [("WRITFOLD_SESSION".to_owned(), session.to_owned())];
     writfold_runtime::contain::command(&Spec {
         tree,
         kb,
@@ -96,7 +99,7 @@ pub fn command(
         outputs: &[],
         tools: &roots.tools(),
         cwd: tree,
-        env: &[],
+        env: &env,
         argv: &argv,
     })
 }
