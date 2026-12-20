@@ -5992,7 +5992,6 @@ theorems = [
 total = "Writfold.Core.GateBase.pin_total"
 subsumes = ["TAU-N001", "TAU-P003"]
 mutants = [
-  "base-unresolved-reads-held",
   "declared-base-missing-reads-current",
 ]
 
@@ -6016,6 +6015,7 @@ total = "Writfold.Core.GateBase.evidence_total"
 subsumes = ["TAU-N001", "TAU-P003"]
 mutants = [
   "base-moved-reads-held",
+  "base-unresolved-reads-held",
 ]
 
 [[claim]]
@@ -8805,3 +8805,10 @@ function = "word_names"
 kind = "theorem"
 name = "Writfold.Core.RuleScope.word_names_iff"
 reason = "#707 gave word_names a valued flag; its spec states the exact and valued cases and replaces the old iff"
+
+[[amend]]
+file = "crates/writfold-core/src/gate/base.rs"
+function = "pin"
+kind = "mutant"
+name = "base-unresolved-reads-held"
+reason = "the mutant edits pins_hold, which only evidence calls; it breaks pins_hold_spec, a theorem of the evidence claim, and none of pin's, so it moved there"
