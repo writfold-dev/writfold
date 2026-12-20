@@ -109,7 +109,10 @@ fn an_audit_stop_rule_never_refuses_the_stop_and_is_logged() -> TestResult {
     }
     let git = (policy.ws.repo.as_ref()).ok_or("no repository")?;
     let log = std::fs::read_to_string(git.git_dir.join("writfold/guard-log.jsonl"))?;
-    assert_eq!(log.lines().count(), 3);
+    // The evaluations; a rule's first match in a session is its own entry
+    // (#719), counted in guard_stop_block.
+    let evaluated = log.lines().filter(|l| !l.contains("\"kind\":\"matched\""));
+    assert_eq!(evaluated.count(), 3, "{log}");
     assert!(
         log.contains("\"decided\":\"block\"") && log.contains("\"effect\":\"pass\""),
         "{log}"
