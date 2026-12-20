@@ -3925,6 +3925,18 @@ theorem = "Writfold.Core.Conform.census_implied_implements"
 laws = ["Calculus.Census.implied_is_closed", "Calculus.Census.mem_implied", "Calculus.Census.holes_mem_iff"]
 
 [[link]]
+function = "guard.after.owed"
+implements = "Calculus.After.reported"
+theorem = "Writfold.Core.Conform.owed_implements"
+laws = ["Calculus.After.unjudged_write_is_reported", "Calculus.After.outside_paths_never_reported", "Calculus.After.judged_write_not_reported", "Calculus.After.other_path_covers_nothing", "Calculus.After.report_whole_iff", "Calculus.After.mem_reported"]
+
+[[link]]
+function = "guard.after.found"
+implements = "Calculus.After.found"
+theorem = "Writfold.Core.Conform.found_implements"
+laws = ["Calculus.After.clean_needs_both_states", "Calculus.After.owed_is_found"]
+
+[[link]]
 function = "stopactor.stop_applies"
 implements = "Calculus.StopActor.stopApplies"
 theorem = "Writfold.Core.Conform.stop_applies_implements"

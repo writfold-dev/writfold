@@ -3781,6 +3781,21 @@ MUTANTS = (
            "    if matches!(place, Place::Before) && agents {",
            "    if matches!(place, Place::Stop) && agents {",
            ("Writfold.Core.Flow.row_rule_spec",)),
+    # a shell-written file (#748): a taken file nobody judged is left out of the report
+    Mutant("unjudged-write-dropped", "guard/after.rs",
+           "        if taken[i] && !covered {\n            out.push(i);",
+           "        if taken[i] && covered {\n            out.push(i);",
+           ("Writfold.Core.After.owed_loop_spec",)),
+    # a state not taken reads as taken: the call is clean without both states
+    Mutant("missing-state-is-clean", "guard/after.rs",
+           "    } else if matches!((before, after), (Looked::Read, Looked::Read)) {",
+           "    } else if matches!((before, after), (Looked::Read, _)) {",
+           ("Writfold.Core.After.found_spec",)),
+    # a judged write of another path covers this one
+    Mutant("judged-elsewhere-covers", "guard/after.rs",
+           "        let covered = i < judged.len() && judged[i];",
+           "        let covered = i < judged.len() && (judged[i] || judged[0]);",
+           ("Writfold.Core.After.owed_loop_spec",)),
     # units per member (#375): the first member is owed a unit too
     Mutant("each-skips-first", "listing.rs",
            "    let mut i = 0;\n    while i < n {\n",
