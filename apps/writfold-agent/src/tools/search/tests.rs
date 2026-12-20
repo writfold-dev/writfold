@@ -182,9 +182,9 @@ fn globs_keep_stars_inside_a_name_and_double_stars_cross_directories() {
 }
 
 /// The budget check (#533): 100,000 files, p95 of warm runs. Run by hand with
-/// `WRITFOLD_SEARCH_TREE=<dir> cargo test --release -- --ignored search_budget`.
+/// `WRITFOLD_SEARCH_TREE=<dir> cargo test --release -- search_budget`; without
+/// the variable it does nothing.
 #[test]
-#[ignore = "needs a generated tree"]
 fn search_budget() -> TestResult {
     let Some(dir) = std::env::var_os("WRITFOLD_SEARCH_TREE") else {
         return Ok(());
