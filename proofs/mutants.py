@@ -3776,6 +3776,11 @@ MUTANTS = (
            "    let require = copied(require);",
            "    let require = Vec::new();",
            ("Writfold.Core.Flow.row_rule_spec",)),
+    # a stop row's rule gains a scope key the row does not have
+    Mutant("flow-stop-row-gains-scope", "flow.rs",
+           "    let scope = copied(scope);",
+           "    let mut scope = copied(scope);\n    if matches!(place, Place::Stop) {\n        scope.push(0);\n    }",
+           ("Writfold.Core.Flow.row_rule_spec",)),
     # a before row may name actors
     Mutant("flow-row-scopes-actor", "flow.rs",
            "    if matches!(place, Place::Before) && agents {",

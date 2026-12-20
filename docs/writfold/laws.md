@@ -2639,7 +2639,7 @@ What a compiled rule is: the row passed the three checks and the rule is its cop
 rowRule_some (r : Row) (rule : Rule) (h : rowRule r = some rule) : r.require ≠ [] ∧ ¬(r.place = .before ∧ r.agents = true) ∧ ¬(r.audited = true ∧ r.bound = none) ∧ rule = { place
 ```
 
-- Caught by: `flow-law-drops-require`, `flow-law-actor-scoped`, `flow-law-endless-audit`
+- Caught by: `flow-law-drops-require`, `flow-law-stop-gains-scope`, `flow-law-actor-scoped`, `flow-law-endless-audit`
 
 ### `Calculus.Flow.compiled_keeps_requirements`
 
@@ -2651,6 +2651,17 @@ compiled_keeps_requirements (r : Row) (rule : Rule) (h : rowRule r = some rule) 
 
 - Implemented by: `flow.row_rule`
 - Derived: rowRule_some: flow-law-drops-require breaks rowRule_some, which compiled_keeps_requirements rests on
+
+### `Calculus.Flow.compiled_stop_scope_is_rows`
+
+A compiled `[[stop]]` row gives its rule the row's scope keys and no other (the stop-scope RFC reads them as the rule's scope).
+
+```lean
+compiled_stop_scope_is_rows (r : Row) (rule : Rule) (h : rowRule r = some rule) (hp : r.place = .stop) : rule.scope = r.scope ∧ rule.place = .stop
+```
+
+- Implemented by: `flow.row_rule`
+- Derived: rowRule_some: flow-law-stop-gains-scope breaks rowRule_some, which compiled_stop_scope_is_rows rests on
 
 ### `Calculus.Flow.compiled_before_names_no_actor`
 

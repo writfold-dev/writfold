@@ -3964,7 +3964,7 @@ laws = ["Calculus.StopActor.audit_spends_no_actor_block", "Calculus.StopActor.en
 function = "flow.row_rule"
 implements = "Calculus.Flow.rowRule"
 theorem = "Writfold.Core.Conform.row_rule_implements"
-laws = ["Calculus.Flow.compiled_keeps_requirements", "Calculus.Flow.compiled_before_names_no_actor", "Calculus.Flow.row_reaches_every_actor", "Calculus.Flow.compiled_audit_ends", "Calculus.Flow.compiled_act"]
+laws = ["Calculus.Flow.compiled_keeps_requirements", "Calculus.Flow.compiled_before_names_no_actor", "Calculus.Flow.row_reaches_every_actor", "Calculus.Flow.compiled_audit_ends", "Calculus.Flow.compiled_act", "Calculus.Flow.compiled_stop_scope_is_rows"]
 
 [[link]]
 function = "flow.rule_decision"

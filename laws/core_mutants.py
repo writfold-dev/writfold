@@ -226,6 +226,8 @@ CORE_MUTANTS = (
                ('Calculus.Flow.compiled_pass_iff',)),
     CoreMutant('flow-law-drops-require', "Flow.lean", '      scope := r.scope, require := r.require }\n\n/-- What a rule that matched', '      scope := r.scope, require := [] }\n\n/-- What a rule that matched',
                ('Calculus.Flow.rowRule_some',)),
+    CoreMutant('flow-law-stop-gains-scope', "Flow.lean", '      scope := r.scope, require := r.require }\n\n/-- What a rule that matched', '      scope := r.scope ++ [0], require := r.require }\n\n/-- What a rule that matched',
+               ('Calculus.Flow.rowRule_some',)),
     CoreMutant('flow-law-actor-scoped', "Flow.lean", 'else if r.place = .before ∧ r.agents = true then none', 'else if r.place = .stop ∧ r.agents = true then none',
                ('Calculus.Flow.rowRule_some',)),
     CoreMutant('flow-law-endless-audit', "Flow.lean", 'else if r.audited = true ∧ r.bound = none then none', 'else if False then none',
@@ -2012,6 +2014,7 @@ def calibrate_core(mutant: CoreMutant, scratch: Path) -> None:
 # a mutated definition breaks the claims they follow from, and these still
 # build. Each names what it follows from, so the list is reviewed with it.
 DERIVED = {
+    "Calculus.Flow.compiled_stop_scope_is_rows": "rowRule_some: flow-law-stop-gains-scope breaks rowRule_some, which compiled_stop_scope_is_rows rests on",
     "Calculus.Flow.compiled_keeps_requirements": "rowRule_some: flow-law-drops-require breaks rowRule_some, which compiled_keeps_requirements rests on",
     "Calculus.Flow.compiled_before_names_no_actor": "rowRule_some: flow-law-actor-scoped breaks rowRule_some, which compiled_before_names_no_actor rests on",
     "Calculus.Flow.compiled_audit_ends": "rowRule_some: flow-law-endless-audit breaks rowRule_some, which compiled_audit_ends rests on",

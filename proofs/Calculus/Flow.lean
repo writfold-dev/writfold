@@ -122,6 +122,13 @@ theorem compiled_keeps_requirements (r : Row) (rule : Rule) (h : rowRule r = som
   obtain ⟨_, _, _, e⟩ := rowRule_some r rule h
   rw [e]; exact ⟨rfl, rfl⟩
 
+/-- A compiled `[[stop]]` row gives its rule the row's scope keys and no
+other (the stop-scope RFC reads them as the rule's scope). -/
+theorem compiled_stop_scope_is_rows (r : Row) (rule : Rule) (h : rowRule r = some rule)
+    (hp : r.place = .stop) : rule.scope = r.scope ∧ rule.place = .stop := by
+  obtain ⟨_, _, _, e⟩ := rowRule_some r rule h
+  rw [e]; exact ⟨rfl, hp⟩
+
 /-- A compiled `before` row writes no actor key. -/
 theorem compiled_before_names_no_actor (r : Row) (rule : Rule) (h : rowRule r = some rule)
     (hp : r.place = .before) : rule.agents = false := by

@@ -2337,6 +2337,7 @@ def claims : List Name := [
   ``Calculus.Flow.compiled_never_passes,
   ``Calculus.Flow.compiled_pass_iff,
   ``Calculus.Flow.compiled_keeps_requirements,
+  ``Calculus.Flow.compiled_stop_scope_is_rows,
   ``Calculus.Flow.compiled_before_names_no_actor,
   ``Calculus.Flow.row_reaches_every_actor,
   ``Calculus.Flow.compiled_audit_ends,

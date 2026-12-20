@@ -7802,6 +7802,7 @@ subsumes = ["TAU-N001", "TAU-P003"]
 mutants = [
   "flow-row-drops-require",
   "flow-row-scopes-actor",
+  "flow-stop-row-gains-scope",
 ]
 
 [[claim]]
