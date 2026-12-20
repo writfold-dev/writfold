@@ -44,7 +44,7 @@ pub(super) fn words(text: &str, key: &str) -> Vec<(String, Span)> {
     }
 }
 
-fn span_of(found: &[(String, Span)], word: &str) -> Option<Span> {
+pub(super) fn span_of(found: &[(String, Span)], word: &str) -> Option<Span> {
     found.iter().find(|(w, _)| w == word).map(|(_, s)| *s)
 }
 
@@ -258,7 +258,7 @@ fn text_raws(g: &Graph, all: &[File], out: &mut Out) {
 pub(super) struct Out(Vec<Raw>);
 
 impl Out {
-    fn put(
+    pub(super) fn put(
         &mut self,
         from: Option<usize>,
         want: Want,
@@ -288,7 +288,7 @@ fn file_raws(g: &Graph, f: &File, out: &mut Out) {
     match f.kind {
         Kind::Gate => gate_raws(g, f, out),
         Kind::Guard => rule_raws(g, f, out),
-        Kind::Flow => flow_raws(g, f, out),
+        Kind::Flow => super::graph_flow::raws(g, f, out),
         Kind::Template => template_raws(g, f, out),
         Kind::Required => required_raws(g, f, out),
         Kind::Mode => {
@@ -344,7 +344,7 @@ fn gate_raws(g: &Graph, f: &File, out: &mut Out) {
 }
 
 /// The reference a requirement is, when it is one.
-fn require_want(r: &Require) -> Option<Want> {
+pub(super) fn require_want(r: &Require) -> Option<Want> {
     match r {
         Require::Gate(id) => Some(Want::One(NodeKind::Gate, id.clone())),
         Require::GatesMet => Some(Want::AllGates),
@@ -375,33 +375,6 @@ fn rule_raws(g: &Graph, f: &File, out: &mut Out) {
         let span = span_of(&found, pattern);
         let want = Want::Glob(NodeKind::Agent, pattern.clone());
         out.put(from, want, "spawns", (&f.text, &f.shown), span);
-    }
-}
-
-/// The names a flow's rows make: each row's requirements and spawns, from
-/// the row's own node.
-fn flow_raws(g: &Graph, f: &File, out: &mut Out) {
-    let Ok(flow) = crate::guard::flow::read(&f.text, &f.stem, &f.shown) else {
-        return;
-    };
-    let found = words(&f.text, "require");
-    let spawned = words(&f.text, "spawns");
-    for row in &flow.rows {
-        let from = g
-            .nodes
-            .iter()
-            .position(|n| n.kind == NodeKind::Rule && n.file == f.shown && n.id == row.rule.id);
-        for req in &row.rule.require {
-            if let Some(want) = require_want(req) {
-                let span = span_of(&found, &req.name());
-                out.put(from, want, "require", (&f.text, &f.shown), span);
-            }
-        }
-        for pattern in row.rule.spawns.iter().filter(|p| !p.starts_with('!')) {
-            let span = span_of(&spawned, pattern);
-            let want = Want::Glob(NodeKind::Agent, pattern.clone());
-            out.put(from, want, "spawns", (&f.text, &f.shown), span);
-        }
     }
 }
 
