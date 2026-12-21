@@ -304,6 +304,7 @@ fn laid(block: &Block, room: Room, shown: (usize, bool)) -> Vec<Line> {
                     room,
                 );
             }
+            crate::scene::start::closing(block, room, trailer, &mut out);
         }
         BlockKind::Refusal => out.extend(crate::refusal::lines(block, room)),
         BlockKind::Notice => {

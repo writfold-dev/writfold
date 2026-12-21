@@ -32,6 +32,12 @@ fn the_box_chooses_a_method_and_esc_closes_it() {
 #[test]
 fn chatgpt_without_a_client_id_says_why_and_stays() {
     let mut dialog = Dialog::new("OpenAI", Some("set the client ID".into()));
+    // The cursor starts on the API key and skips the choices that are off.
+    assert!(text(&dialog).contains("> 3. Use an API key"));
+    assert_eq!(dialog.key(Key::Up), Move::Stay);
+    assert!(text(&dialog).contains("> 3. Use an API key"));
+    // Were the cursor on a choice that is off, Enter says why and stays.
+    dialog.choice = 0;
     assert_eq!(dialog.key(Key::Enter), Move::Stay);
     assert!(text(&dialog).contains("set the client ID"));
     let mut on = Dialog::new("OpenAI", None);

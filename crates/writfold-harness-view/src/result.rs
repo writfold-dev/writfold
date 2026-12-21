@@ -131,7 +131,7 @@ pub fn closing(block: &Block, room: Room, trailer: bool, out: &mut Vec<Line>) {
 
 /// `text` in rows of exactly the room's width under a four-cell gutter,
 /// cut by cell: the rows joined are the text, byte for byte.
-fn raw(out: &mut Vec<Line>, text: &str, room: Room) {
+pub(crate) fn raw(out: &mut Vec<Line>, text: &str, room: Room) {
     let inner = room.width.saturating_sub(4).max(1);
     let (mut row, mut used) = (String::new(), 0_usize);
     for letter in text.chars() {
