@@ -7,6 +7,16 @@ use std::process::Command;
 
 type TestResult = Result<(), Box<dyn std::error::Error>>;
 
+/// Held for a whole test: one test writing an executable while another
+/// forks lets the child inherit the open file, and the exec fails with
+/// ETXTBSY ("Text file busy"). These four tests take turns.
+static TURN: std::sync::Mutex<()> = std::sync::Mutex::new(());
+
+fn turn() -> std::sync::MutexGuard<'static, ()> {
+    TURN.lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner)
+}
+
 fn scratch(name: &str) -> Result<PathBuf, Box<dyn std::error::Error>> {
     let dir = std::env::temp_dir().join(format!("wf-launch-{name}-{}", std::process::id()));
     if dir.exists() {
@@ -33,6 +43,7 @@ fn fake_agent(at: &std::path::Path) -> TestResult {
 
 #[test]
 fn plain_writfold_starts_the_agent_beside_it() -> TestResult {
+    let _turn = turn();
     let dir = scratch("beside")?;
     let bin = copy_of_binary(&dir)?;
     fake_agent(&dir.join("writfold-agent"))?;
@@ -49,6 +60,7 @@ fn plain_writfold_starts_the_agent_beside_it() -> TestResult {
 
 #[test]
 fn plain_writfold_finds_the_agent_on_path() -> TestResult {
+    let _turn = turn();
     let (dir, bin_dir) = (scratch("path")?, scratch("pathbin")?);
     let bin = copy_of_binary(&dir)?;
     fake_agent(&bin_dir.join("writfold-agent"))?;
@@ -62,6 +74,7 @@ fn plain_writfold_finds_the_agent_on_path() -> TestResult {
 
 #[test]
 fn without_the_agent_it_shows_help_and_how_to_install() -> TestResult {
+    let _turn = turn();
     let dir = scratch("none")?;
     let bin = copy_of_binary(&dir)?;
     let out = Command::new(bin).env("PATH", "").output()?;
@@ -74,6 +87,7 @@ fn without_the_agent_it_shows_help_and_how_to_install() -> TestResult {
 
 #[test]
 fn subcommands_do_not_launch_the_agent() -> TestResult {
+    let _turn = turn();
     let dir = scratch("sub")?;
     let bin = copy_of_binary(&dir)?;
     fake_agent(&dir.join("writfold-agent"))?;
