@@ -255,7 +255,7 @@ pub fn interactive(
         kb: root,
         run,
         cwd: std::env::current_dir()?,
-        session: session.unwrap_or_else(crate::fresh_session),
+        session: session.unwrap_or_else(crate::launch::fresh_session),
         clock: None,
     };
     play::play(at, make, limit, &shown, source)
