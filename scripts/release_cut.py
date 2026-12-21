@@ -61,6 +61,14 @@ import time
 from typing import Callable
 
 PREPARED = {"Cargo.toml", "Cargo.lock", "README.md", "docs/guide/install.md"}
+
+
+def prepared(path: str) -> bool:
+    """A file `release prepare` may change: the fixed set, or a guide page
+    (every `docs/guide/*.md` but the release notes names the version)."""
+    return path in PREPARED or (
+        path.startswith("docs/guide/") and path.endswith(".md") and path.count("/") == 2
+        and path != "docs/guide/changes.md")
 GENERATED = ["docs/writfold/laws.md", "docs/writfold/entities.md", "docs/guide/assurance.md"]
 KB = Path(os.environ.get("WRITFOLD_KB", str(Path.home() / ".local/share/writfold/kb")))
 LABEL = "writfold.release.cut"  # on the containers a lane starts (#386)
@@ -589,7 +597,7 @@ def do_preflight(cut: Cut) -> str:
     dirty = changed_files(cut.root)
     # A cut stopped between `prepare` and its commit leaves exactly those files.
     on_main = cut.git("symbolic-ref", "--short", "-q", "HEAD") == "main"
-    skip = {"tree"} if dirty and dirty <= PREPARED and on_main else set()
+    skip = {"tree"} if dirty and all(prepared(path) for path in dirty) and on_main else set()
     results = release_preflight.preflight(cut.root, cut.version, cut.site, skip)
     lines = release_preflight.report(results)
     cut.log("preflight").parent.mkdir(parents=True, exist_ok=True)
@@ -621,8 +629,9 @@ def do_release_commit(cut: Cut) -> str:
     dirty = changed_files(cut.root)
     if cut.release_commit():
         raise StepFailed(f"a release commit for v{cut.version} exists: {cut.release_commit()[:12]}")
-    if not dirty <= PREPARED:
-        raise StepFailed(f"files other than the prepared ones differ: {', '.join(sorted(dirty - PREPARED))}")
+    other = sorted(path for path in dirty if not prepared(path))
+    if other:
+        raise StepFailed(f"files other than the prepared ones differ: {', '.join(other)}")
     if dirty:
         cut.sh("release-commit", "git", "add", "--", *sorted(dirty))
     cut.sh("release-commit", "git", "commit", "-q", "--allow-empty", "-m",
