@@ -1,21 +1,4 @@
 {
   "version": 1,
-  "entries": [
-    {
-      "id": "TAU-N001",
-      "crate": "writfold-core",
-      "file": "crates/writfold-core/src/plan.rs",
-      "source": "clippy::arithmetic_side_effects",
-      "message": "arithmetic operation that can potentially result in unexpected side-effects",
-      "count": 3
-    },
-    {
-      "id": "TAU-P003",
-      "crate": "writfold-core",
-      "file": "crates/writfold-core/src/plan.rs",
-      "source": "clippy::indexing_slicing",
-      "message": "indexing may panic",
-      "count": 4
-    }
-  ]
+  "entries": []
 }
