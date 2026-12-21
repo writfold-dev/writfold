@@ -318,7 +318,7 @@ def plan.splice_check
           ok (core.result.Result.Ok (plan.Spliced.Insert «at»))
 
 /-- [writfold_core::plan::splice]: loop body 0:
-    Source: 'crates/writfold-core/src/plan.rs', lines 234:4-240:5
+    Source: 'crates/writfold-core/src/plan.rs', lines 239:4-245:5
     Visibility: public -/
 @[rust_loop_body]
 def plan.splice_loop0.body
@@ -340,7 +340,7 @@ def plan.splice_loop0.body
   else ok (done (out, index))
 
 /-- [writfold_core::plan::splice]: loop 0:
-    Source: 'crates/writfold-core/src/plan.rs', lines 234:4-240:5
+    Source: 'crates/writfold-core/src/plan.rs', lines 239:4-245:5
     Visibility: public -/
 @[rust_loop]
 def plan.splice_loop0
@@ -353,7 +353,7 @@ def plan.splice_loop0
     (out, index)
 
 /-- [writfold_core::plan::splice]: loop body 1:
-    Source: 'crates/writfold-core/src/plan.rs', lines 242:4-248:5
+    Source: 'crates/writfold-core/src/plan.rs', lines 247:4-253:5
     Visibility: public -/
 @[rust_loop_body]
 def plan.splice_loop1.body
@@ -370,7 +370,7 @@ def plan.splice_loop1.body
   else ok (done out)
 
 /-- [writfold_core::plan::splice]: loop 1:
-    Source: 'crates/writfold-core/src/plan.rs', lines 242:4-248:5
+    Source: 'crates/writfold-core/src/plan.rs', lines 247:4-253:5
     Visibility: public -/
 @[rust_loop]
 def plan.splice_loop1
@@ -382,7 +382,7 @@ def plan.splice_loop1
     (out, added)
 
 /-- [writfold_core::plan::splice]: loop body 2:
-    Source: 'crates/writfold-core/src/plan.rs', lines 249:4-255:5
+    Source: 'crates/writfold-core/src/plan.rs', lines 254:4-260:5
     Visibility: public -/
 @[rust_loop_body]
 def plan.splice_loop2.body
@@ -401,7 +401,7 @@ def plan.splice_loop2.body
   else ok (done out)
 
 /-- [writfold_core::plan::splice]: loop 2:
-    Source: 'crates/writfold-core/src/plan.rs', lines 249:4-255:5
+    Source: 'crates/writfold-core/src/plan.rs', lines 254:4-260:5
     Visibility: public -/
 @[rust_loop]
 def plan.splice_loop2
@@ -414,15 +414,20 @@ def plan.splice_loop2
     (out, index)
 
 /-- [writfold_core::plan::splice]:
-    Source: 'crates/writfold-core/src/plan.rs', lines 231:0-257:1
+    Source: 'crates/writfold-core/src/plan.rs', lines 231:0-262:1
     Visibility: public -/
 def plan.splice
   (nodes : Slice plan.Node) («at» : Std.Usize) (count : Std.Usize) :
   Result (alloc.vec.Vec plan.Node)
   := do
+  let i := Slice.len nodes
+  let room ← lift (core.num.Usize.saturating_sub core.num.Usize.MAX i)
+  let count1 ← if count > room
+                 then ok room
+                 else ok count
   let (out, index) ←
     plan.splice_loop0 nodes «at» (alloc.vec.Vec.new plan.Node) 0#usize
-  let out1 ← plan.splice_loop1 count out 0#usize
+  let out1 ← plan.splice_loop1 count1 out 0#usize
   plan.splice_loop2 nodes out1 index
 
 end writfold_core

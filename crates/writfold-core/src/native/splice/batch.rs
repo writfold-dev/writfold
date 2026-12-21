@@ -81,7 +81,7 @@ fn step(text: &[u8], known: &[u8], edit: &Replace) -> Stepped {
     if edit.before.is_empty() {
         return Stepped::Balked(Balk::Empty);
     }
-    if edit.after.len() > usize::MAX - text.len() {
+    if edit.after.len() > usize::MAX.saturating_sub(text.len()) {
         return Stepped::Balked(Balk::Size);
     }
     match locate(text, &edit.before) {
@@ -91,7 +91,7 @@ fn step(text: &[u8], known: &[u8], edit: &Replace) -> Stepped {
             if !all_known(known, at, edit.before.len()) {
                 return Stepped::Balked(Balk::Outside);
             }
-            let end = at + edit.before.len();
+            let end = at.saturating_add(edit.before.len());
             let head = copy(Vec::new(), text, 0, at);
             let mid = copy(head, &edit.after, 0, edit.after.len());
             let new_text = copy(mid, text, end, text.len());

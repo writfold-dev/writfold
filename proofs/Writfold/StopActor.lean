@@ -138,12 +138,31 @@ theorem with_count_loop_spec (counts : Slice stopactor.Count) (a : U64)
   · exact ⟨hi, hout, hlen⟩
 
 
+/-- A slice's length is the maximum exactly when it is not below it. -/
+theorem len_is_max_iff {α : Type} (s : Slice α) :
+    Slice.len s = core.num.Usize.MAX ↔ ¬ s.val.length < Usize.max := by
+  have hv : (Slice.len s).val = s.val.length := by simp [Slice.len]
+  have hmax : core.num.Usize.MAX.val = Usize.max := UScalar.ofNatCore_val_eq _
+  have hle : s.val.length ≤ Usize.max := s.property
+  constructor
+  · intro h
+    have := congrArg (fun x => x.val) h
+    simp only [hv, hmax] at this
+    omega
+  · intro h
+    apply UScalar.eq_of_val_eq
+    rw [hv, hmax]
+    omega
+
 /-- Setting an actor's count: the others' entries in order, then the new one. -/
 theorem with_count_spec (counts : Slice stopactor.Count) (a : U64) (n : Usize)
-    (hlen : counts.val.length + 1 < Usize.max) :
+    (hlen : counts.val.length < Usize.max) :
     stopactor.with_count counts a n ⦃ r =>
       r.val.map cOf = Calculus.StopActor.withCount (counts.val.map cOf) a.val n.val ⦄ := by
   unfold stopactor.with_count
+  have hnm : ¬ (Slice.len counts = core.num.Usize.MAX) := fun h =>
+    (len_is_max_iff counts).mp h hlen
+  simp only [hnm, if_false]
   step with with_count_loop_spec counts a (alloc.vec.Vec.new stopactor.Count) 0#usize
     (by simp) (by simp [alloc.vec.Vec.new]) (by simp [alloc.vec.Vec.new]) as ⟨ out, hout, hl ⟩
   have hmax : out.val.length < Usize.max := by scalar_tac
@@ -156,7 +175,7 @@ open Calculus.StopActor in
 /-- One rule's judgement moves the actor's own count by `stop_spend` and
 nobody else's. -/
 theorem spend_for_spec (counts : Slice stopactor.Count) (a : U64) (m : guard.Mode) (here : Bool)
-    (hlen : counts.val.length + 1 < Usize.max) :
+    (hlen : counts.val.length < Usize.max) :
     stopactor.spend_for counts a m here ⦃ r =>
       r.val.map cOf = withCount (counts.val.map cOf) a.val
         (Writfold.Core.StopAudit.spendOf m here (countOf (counts.val.map cOf) a.val) Usize.max) ⦄ := by
@@ -166,5 +185,27 @@ theorem spend_for_spec (counts : Slice stopactor.Count) (a : U64) (m : guard.Mod
   apply WP.spec_mono (with_count_spec counts a spent hlen)
   intro r hr
   rw [hr, hs, hn]
+
+/-- With the length at the maximum `with_count` returns nothing. -/
+theorem with_count_at_max (counts : Slice stopactor.Count) (a : U64) (n : Usize)
+    (h : ¬ counts.val.length < Usize.max) :
+    stopactor.with_count counts a n = ok (alloc.vec.Vec.new stopactor.Count) := by
+  unfold stopactor.with_count
+  simp [(len_is_max_iff counts).mpr h]
+
+/-- `with_count` never fails. -/
+theorem with_count_total (counts : Slice stopactor.Count) (a : U64) (n : Usize) :
+    stopactor.with_count counts a n ⦃ _ => True ⦄ := by
+  by_cases h : counts.val.length < Usize.max
+  · exact WP.spec_mono (with_count_spec counts a n h) (fun _ _ => trivial)
+  · rw [with_count_at_max counts a n h]; simp [WP.spec_ok]
+
+/-- `spend_for` never fails. -/
+theorem spend_for_total (counts : Slice stopactor.Count) (a : U64) (m : guard.Mode) (here : Bool) :
+    stopactor.spend_for counts a m here ⦃ _ => True ⦄ := by
+  unfold stopactor.spend_for
+  step with count_of_spec as ⟨ n, hn ⟩
+  step with Writfold.Core.StopAudit.stop_spend_spec as ⟨ spent, hs ⟩
+  exact with_count_total counts a spent
 
 end Writfold.Core.StopActor

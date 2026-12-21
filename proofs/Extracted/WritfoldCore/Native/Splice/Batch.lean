@@ -104,7 +104,7 @@ def native.splice.batch.step
   else
     let i := alloc.vec.Vec.len edit.after
     let i1 := Slice.len text
-    let i2 ← core.num.Usize.MAX - i1
+    let i2 ← lift (core.num.Usize.saturating_sub core.num.Usize.MAX i1)
     if i > i2
     then ok (native.splice.batch.Stepped.Balked native.splice.Balk.Size)
     else
@@ -119,7 +119,7 @@ def native.splice.batch.step
         if b1
         then
           let i4 := alloc.vec.Vec.len edit.before
-          let «end» ← «at» + i4
+          let «end» ← lift (core.num.Usize.saturating_add «at» i4)
           let head ←
             native.splice.copy (alloc.vec.Vec.new Std.U8) text 0#usize «at»
           let s1 := alloc.vec.Vec.deref edit.after

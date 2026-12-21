@@ -135,7 +135,7 @@ theorem has_spec (marks : Slice census.Mark) (m : census.Mark) :
 
 open Calculus.Census (impliedPrefix impliedBy sessionStart) in
 theorem implied_loop_spec (present : Slice census.Mark) (out : alloc.vec.Vec census.Mark) (i : Usize)
-    (hlen : present.val.length + 1 < Usize.max) (hi : i.val ≤ present.val.length)
+    (hlen : present.val.length < Usize.max) (hi : i.val ≤ present.val.length)
     (hmem : ∀ m, m ∈ out.val.map markOf ↔
       (present.val ≠ [] ∧ m = sessionStart) ∨ m ∈ impliedPrefix (present.val.map markOf) i.val)
     (hnd : (out.val.map markOf).Nodup) (hout : out.val.length ≤ 1 + i.val) :
@@ -239,9 +239,26 @@ theorem implied_loop_spec (present : Slice census.Mark) (out : alloc.vec.Vec cen
   · exact ⟨hi, hmem, hnd, hout⟩
 
 
+/-- A slice's length is the maximum exactly when it is not below it. -/
+theorem len_is_max_iff {α : Type} (s : Slice α) :
+    Slice.len s = core.num.Usize.MAX ↔ ¬ s.val.length < Usize.max := by
+  have hv : (Slice.len s).val = s.val.length := by simp [Slice.len]
+  have hmax : core.num.Usize.MAX.val = Usize.max := UScalar.ofNatCore_val_eq _
+  have hle : s.val.length ≤ Usize.max := s.property
+  constructor
+  · intro h
+    have := congrArg (fun x => x.val) h
+    simp only [hv, hmax] at this
+    omega
+  · intro h
+    apply UScalar.eq_of_val_eq
+    rw [hv, hmax]
+    omega
+
+
 open Calculus.Census (sessionStart) in
 /-- The implied marks are those of `Calculus.Census.implied`, each once. -/
-theorem implied_spec (present : Slice census.Mark) (hlen : present.val.length + 1 < Usize.max) :
+theorem implied_spec (present : Slice census.Mark) (hlen : present.val.length < Usize.max) :
     census.implied present ⦃ r =>
       (∀ m, m ∈ r.val.map markOf ↔ m ∈ Calculus.Census.implied (present.val.map markOf)) ∧
         (r.val.map markOf).Nodup ⦄ := by
@@ -255,6 +272,9 @@ theorem implied_spec (present : Slice census.Mark) (hlen : present.val.length + 
   · rename_i hef
     have hne : present.val ≠ [] := by
       intro h0; apply hef; apply he.mpr; simp [Slice.len, h0]
+    have hnm : ¬ (Slice.len present = core.num.Usize.MAX) := fun h =>
+      (len_is_max_iff present).mp h hlen
+    simp only [hnm, if_false]
     have hmax : (alloc.vec.Vec.new census.Mark).val.length < Usize.max := by
       simp [alloc.vec.Vec.new]; scalar_tac
     apply WP.spec_bind (alloc.vec.Vec.push_spec _ _ hmax)
@@ -367,7 +387,7 @@ theorem holes_loop_spec (present : Slice census.Mark) (listed out : alloc.vec.Ve
 
 
 /-- The holes: the implied marks no present mark covers, each once. -/
-theorem holes_spec (present : Slice census.Mark) (hlen : present.val.length + 1 < Usize.max) :
+theorem holes_spec (present : Slice census.Mark) (hlen : present.val.length < Usize.max) :
     census.holes present ⦃ r =>
       (∀ m, m ∈ r.val.map markOf ↔ m ∈ Calculus.Census.holes (present.val.map markOf)) ∧
         (r.val.map markOf).Nodup ⦄ := by
@@ -380,5 +400,38 @@ theorem holes_spec (present : Slice census.Mark) (hlen : present.val.length + 1 
     rw [hm m, Calculus.Census.holes_mem_iff, hl m]
   · intro m
     simp [alloc.vec.Vec.new]
+
+/-- With the length at the maximum `implied` returns nothing. -/
+theorem implied_at_max (present : Slice census.Mark) (h : ¬ present.val.length < Usize.max) :
+    census.implied present ⦃ r => r = alloc.vec.Vec.new census.Mark ⦄ := by
+  unfold census.implied
+  step with core.slice.Slice.is_empty_spec as ⟨ e, he ⟩
+  split
+  · simp [WP.spec_ok]
+  · have hnm := (len_is_max_iff present).mpr h
+    simp [hnm, WP.spec_ok]
+
+/-- `implied` never fails. -/
+theorem implied_total (present : Slice census.Mark) : census.implied present ⦃ _ => True ⦄ := by
+  by_cases h : present.val.length < Usize.max
+  · exact WP.spec_mono (implied_spec present h) (fun _ _ => trivial)
+  · exact WP.spec_mono (implied_at_max present h) (fun _ _ => trivial)
+
+/-- `holes` never fails. -/
+theorem holes_total (present : Slice census.Mark) : census.holes present ⦃ _ => True ⦄ := by
+  by_cases h : present.val.length < Usize.max
+  · exact WP.spec_mono (holes_spec present h) (fun _ _ => trivial)
+  · unfold census.holes
+    step with implied_at_max present h as ⟨ listed, hl ⟩
+    subst hl
+    apply WP.spec_mono (holes_loop_spec present (alloc.vec.Vec.new census.Mark)
+      (alloc.vec.Vec.new census.Mark) 0#usize (by simp [alloc.vec.Vec.new]) (by simp [alloc.vec.Vec.new])
+      (fun m => by simp [alloc.vec.Vec.new]) (by simp [alloc.vec.Vec.new]) (by simp [alloc.vec.Vec.new]))
+    intro r _; trivial
+
+/-- `has` never fails. -/
+theorem has_total (marks : Slice census.Mark) (m : census.Mark) :
+    census.has marks m ⦃ _ => True ⦄ :=
+  WP.spec_mono (has_spec marks m) (fun _ _ => trivial)
 
 end Writfold.Core.Census

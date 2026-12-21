@@ -49,6 +49,11 @@ pub fn count_of(counts: &[Count], actor: u64) -> usize {
 /// as it was.
 pub fn with_count(counts: &[Count], actor: u64, blocked: usize) -> Vec<Count> {
     let mut out = Vec::new();
+    // A slice never has `usize::MAX` elements of a type with a size; the
+    // guard makes the function total without an assumption about that.
+    if counts.len() == usize::MAX {
+        return out;
+    }
     let mut i = 0;
     while i < counts.len() {
         if counts[i].actor != actor {

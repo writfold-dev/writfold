@@ -175,11 +175,12 @@ pub enum Exit {
 pub fn worse(acc: Exit, outcome: &Outcome) -> Exit {
     match acc {
         Exit::Error => Exit::Error,
-        _ => match outcome {
+        Exit::Whole | Exit::Incomplete => match outcome {
             Outcome::Error => Exit::Error,
-            Outcome::Kept => acc,
-            Outcome::Reused => acc,
-            _ => Exit::Incomplete,
+            Outcome::Kept | Outcome::Reused => acc,
+            Outcome::Unavailable | Outcome::Denied | Outcome::Gone | Outcome::NotExamined => {
+                Exit::Incomplete
+            }
         },
     }
 }

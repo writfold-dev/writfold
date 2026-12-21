@@ -146,7 +146,16 @@ fn call(batch: Batch, pos: usize, input: turn::Input) -> (Batch, Output) {
         Slot::Answered(_) => (batch, Output::Reject),
         Slot::Open => match input {
             turn::Input::Wants(..) => delegate(batch, pos, Phase::Model, input),
-            _ => (batch, Output::Reject),
+            turn::Input::Prompt(..)
+            | turn::Input::Prompted(..)
+            | turn::Input::Judged(..)
+            | turn::Input::Answered(..)
+            | turn::Input::Returned(..)
+            | turn::Input::Recorded(..)
+            | turn::Input::Done(..)
+            | turn::Input::StopJudged(..)
+            | turn::Input::Expired(..)
+            | turn::Input::Interrupt => (batch, Output::Reject),
         },
         Slot::Live(phase) => delegate(batch, pos, phase, input),
     }

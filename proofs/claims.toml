@@ -243,6 +243,7 @@ function = "fresh"
 lean = "writfold_core.native.fleet.fresh"
 theorems = ["Writfold.Core.Conform.fleet_fresh_implements"]
 total = "Writfold.Core.Conform.fleet_fresh_implements"
+subsumes = ["TAU-N001", "TAU-P003"]
 mutants = ["fleet-fresh-repeats"]
 
 [[claim]]
@@ -571,6 +572,7 @@ function = "report_cut"
 lean = "writfold_core.native.receipt.report_cut"
 theorems = ["Writfold.Core.Conform.report_cut_implements"]
 total = "Writfold.Core.Conform.report_cut_implements"
+subsumes = ["TAU-N001", "TAU-P003"]
 mutants = ["receipt-report-cut-whole", "receipt-report-cut-off-by-one"]
 
 [[claim]]
@@ -3139,7 +3141,11 @@ theorems = [
   "Writfold.Core.Plan.splice_loop1_spec",
   "Writfold.Core.Plan.splice_loop2_spec",
   "Writfold.Core.Plan.splice_spec",
+  "Writfold.Core.Plan.splice_clamped_spec",
+  "Writfold.Core.Plan.splice_total",
 ]
+total = "Writfold.Core.Plan.splice_total"
+subsumes = ["TAU-N001", "TAU-P003"]
 mutants = [
   "splice-inserts-after-current",
   "splice-new-steps-done",
@@ -7770,6 +7776,23 @@ mutants = [
 [[claim]]
 crate = "writfold-core"
 file = "crates/writfold-core/src/census.rs"
+function = "has"
+lean = "writfold_core.census.has"
+theorems = [
+  "Writfold.Core.Census.same_spec",
+  "Writfold.Core.Census.has_loop_spec",
+  "Writfold.Core.Census.has_spec",
+  "Writfold.Core.Census.has_total",
+]
+total = "Writfold.Core.Census.has_total"
+subsumes = ["TAU-N001", "TAU-P003"]
+mutants = [
+  "census-has-says-no",
+]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/census.rs"
 function = "holes"
 lean = "writfold_core.census.holes"
 theorems = [
@@ -7779,7 +7802,10 @@ theorems = [
   "Writfold.Core.Census.holes_loop_spec",
   "Writfold.Core.Census.holes_spec",
   "Writfold.Core.Conform.census_holes_implements",
+  "Writfold.Core.Census.holes_total",
 ]
+total = "Writfold.Core.Census.holes_total"
+subsumes = ["TAU-N001", "TAU-P003"]
 mutants = [
   "hole-is-dropped",
   "hole-for-present-mark",
@@ -7812,10 +7838,28 @@ theorems = [
   "Writfold.Core.Census.implied_loop_spec",
   "Writfold.Core.Census.implied_spec",
   "Writfold.Core.Conform.census_implied_implements",
+  "Writfold.Core.Census.implied_total",
 ]
+total = "Writfold.Core.Census.implied_total"
+subsumes = ["TAU-N001", "TAU-P003"]
 mutants = [
   "post-implies-nothing",
   "implied-repeats",
+]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/flow.rs"
+function = "copied"
+lean = "writfold_core.flow.copied"
+theorems = [
+  "Writfold.Core.Flow.copied_loop_spec",
+  "Writfold.Core.Flow.copied_spec",
+]
+total = "Writfold.Core.Flow.copied_spec"
+subsumes = ["TAU-N001", "TAU-P003"]
+mutants = [
+  "flow-copied-drops-last",
 ]
 
 [[claim]]
@@ -7929,7 +7973,10 @@ theorems = [
   "Writfold.Core.StopActor.with_count_loop_spec",
   "Writfold.Core.StopActor.with_count_spec",
   "Writfold.Core.Conform.with_count_implements",
+  "Writfold.Core.StopActor.with_count_total",
 ]
+total = "Writfold.Core.StopActor.with_count_total"
+subsumes = ["TAU-N001", "TAU-P003"]
 mutants = [
   "with-count-keeps-old",
 ]
@@ -7942,7 +7989,10 @@ lean = "writfold_core.stopactor.spend_for"
 theorems = [
   "Writfold.Core.StopActor.spend_for_spec",
   "Writfold.Core.Conform.spend_for_implements",
+  "Writfold.Core.StopActor.spend_for_total",
 ]
+total = "Writfold.Core.StopActor.spend_for_total"
+subsumes = ["TAU-N001", "TAU-P003"]
 mutants = [
   "child-spends-main-limit",
 ]

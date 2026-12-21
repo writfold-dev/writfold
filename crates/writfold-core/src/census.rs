@@ -112,7 +112,9 @@ pub fn has(marks: &[Mark], mark: Mark) -> bool {
 /// turn. A session with no mark implies nothing.
 pub fn implied(present: &[Mark]) -> Vec<Mark> {
     let mut out = Vec::new();
-    if present.is_empty() {
+    // A slice never has `usize::MAX` elements of a type with a size; the
+    // guard makes the function total without an assumption about that.
+    if present.is_empty() || present.len() == usize::MAX {
         return out;
     }
     out.push(Mark {

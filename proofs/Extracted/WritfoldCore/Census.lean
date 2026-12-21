@@ -186,7 +186,7 @@ def census.has
   census.has_loop marks mark 0#usize
 
 /-- [writfold_core::census::implied]: loop body 0:
-    Source: 'crates/writfold-core/src/census.rs', lines 123:4-130:5
+    Source: 'crates/writfold-core/src/census.rs', lines 125:4-132:5
     Visibility: public -/
 @[rust_loop_body]
 def census.implied_loop.body
@@ -215,7 +215,7 @@ def census.implied_loop.body
   else ok (done out)
 
 /-- [writfold_core::census::implied]: loop 0:
-    Source: 'crates/writfold-core/src/census.rs', lines 123:4-130:5
+    Source: 'crates/writfold-core/src/census.rs', lines 125:4-132:5
     Visibility: public -/
 @[rust_loop]
 def census.implied_loop
@@ -228,7 +228,7 @@ def census.implied_loop
     (out, i)
 
 /-- [writfold_core::census::implied]:
-    Source: 'crates/writfold-core/src/census.rs', lines 113:0-132:1
+    Source: 'crates/writfold-core/src/census.rs', lines 113:0-134:1
     Visibility: public -/
 def census.implied
   (present : Slice census.Mark) : Result (alloc.vec.Vec census.Mark) := do
@@ -236,14 +236,18 @@ def census.implied
   if b
   then ok (alloc.vec.Vec.new census.Mark)
   else
-    let out ←
-      alloc.vec.Vec.push (alloc.vec.Vec.new census.Mark)
-        ({ kind := census.Kind.Site, id := census.SITE_SESSION_START } :
-        census.Mark)
-    census.implied_loop present out 0#usize
+    let i := Slice.len present
+    if i = core.num.Usize.MAX
+    then ok (alloc.vec.Vec.new census.Mark)
+    else
+      let out ←
+        alloc.vec.Vec.push (alloc.vec.Vec.new census.Mark)
+          ({ kind := census.Kind.Site, id := census.SITE_SESSION_START } :
+          census.Mark)
+      census.implied_loop present out 0#usize
 
 /-- [writfold_core::census::holes]: loop body 0:
-    Source: 'crates/writfold-core/src/census.rs', lines 139:4-144:5
+    Source: 'crates/writfold-core/src/census.rs', lines 141:4-146:5
     Visibility: public -/
 @[rust_loop_body]
 def census.holes_loop.body
@@ -267,7 +271,7 @@ def census.holes_loop.body
   else ok (done out)
 
 /-- [writfold_core::census::holes]: loop 0:
-    Source: 'crates/writfold-core/src/census.rs', lines 139:4-144:5
+    Source: 'crates/writfold-core/src/census.rs', lines 141:4-146:5
     Visibility: public -/
 @[rust_loop]
 def census.holes_loop
@@ -280,7 +284,7 @@ def census.holes_loop
     (out, i)
 
 /-- [writfold_core::census::holes]:
-    Source: 'crates/writfold-core/src/census.rs', lines 135:0-146:1
+    Source: 'crates/writfold-core/src/census.rs', lines 137:0-148:1
     Visibility: public -/
 def census.holes
   (present : Slice census.Mark) : Result (alloc.vec.Vec census.Mark) := do
@@ -288,28 +292,28 @@ def census.holes
   census.holes_loop present listed (alloc.vec.Vec.new census.Mark) 0#usize
 
 /-- [writfold_core::census::{impl core::clone::Clone for writfold_core::census::Session}::clone]:
-    Source: 'crates/writfold-core/src/census.rs', lines 149:9-149:14
+    Source: 'crates/writfold-core/src/census.rs', lines 151:9-151:14
     Visibility: public -/
 def census.Session.Insts.CoreCloneClone.clone
   (self : census.Session) : Result census.Session := do
   ok self
 
 /-- Trait implementation: [writfold_core::census::{impl core::clone::Clone for writfold_core::census::Session}]
-    Source: 'crates/writfold-core/src/census.rs', lines 149:9-149:14 -/
+    Source: 'crates/writfold-core/src/census.rs', lines 151:9-151:14 -/
 @[reducible]
 def census.Session.Insts.CoreCloneClone : core.clone.Clone census.Session := {
   clone := census.Session.Insts.CoreCloneClone.clone
 }
 
 /-- Trait implementation: [writfold_core::census::{impl core::marker::Copy for writfold_core::census::Session}]
-    Source: 'crates/writfold-core/src/census.rs', lines 149:16-149:20 -/
+    Source: 'crates/writfold-core/src/census.rs', lines 151:16-151:20 -/
 @[reducible]
 def census.Session.Insts.CoreMarkerCopy : core.marker.Copy census.Session := {
   cloneInst := census.Session.Insts.CoreCloneClone
 }
 
 /-- [writfold_core::census::whole_fact]:
-    Source: 'crates/writfold-core/src/census.rs', lines 164:0-180:1
+    Source: 'crates/writfold-core/src/census.rs', lines 166:0-182:1
     Visibility: public -/
 def census.whole_fact
   (session : census.Session) (marks : guard.require.Looked) (started : Bool)

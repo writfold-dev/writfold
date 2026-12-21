@@ -104,7 +104,7 @@ def stopactor.count_of
   stopactor.count_of_loop counts actor 0#usize
 
 /-- [writfold_core::stopactor::with_count]: loop body 0:
-    Source: 'crates/writfold-core/src/stopactor.rs', lines 53:4-58:5
+    Source: 'crates/writfold-core/src/stopactor.rs', lines 58:4-63:5
     Visibility: public -/
 @[rust_loop_body]
 def stopactor.with_count_loop.body
@@ -125,7 +125,7 @@ def stopactor.with_count_loop.body
   else ok (done out)
 
 /-- [writfold_core::stopactor::with_count]: loop 0:
-    Source: 'crates/writfold-core/src/stopactor.rs', lines 53:4-58:5
+    Source: 'crates/writfold-core/src/stopactor.rs', lines 58:4-63:5
     Visibility: public -/
 @[rust_loop]
 def stopactor.with_count_loop
@@ -138,19 +138,23 @@ def stopactor.with_count_loop
     (out, i)
 
 /-- [writfold_core::stopactor::with_count]:
-    Source: 'crates/writfold-core/src/stopactor.rs', lines 50:0-61:1
+    Source: 'crates/writfold-core/src/stopactor.rs', lines 50:0-66:1
     Visibility: public -/
 def stopactor.with_count
   (counts : Slice stopactor.Count) (actor : Std.U64) (blocked : Std.Usize) :
   Result (alloc.vec.Vec stopactor.Count)
   := do
-  let out ←
-    stopactor.with_count_loop counts actor (alloc.vec.Vec.new stopactor.Count)
-      0#usize
-  alloc.vec.Vec.push out ({ actor, blocked } : stopactor.Count)
+  let i := Slice.len counts
+  if i = core.num.Usize.MAX
+  then ok (alloc.vec.Vec.new stopactor.Count)
+  else
+    let out ←
+      stopactor.with_count_loop counts actor (alloc.vec.Vec.new
+        stopactor.Count) 0#usize
+    alloc.vec.Vec.push out ({ actor, blocked } : stopactor.Count)
 
 /-- [writfold_core::stopactor::spend_for]:
-    Source: 'crates/writfold-core/src/stopactor.rs', lines 65:0-68:1
+    Source: 'crates/writfold-core/src/stopactor.rs', lines 70:0-73:1
     Visibility: public -/
 def stopactor.spend_for
   (counts : Slice stopactor.Count) (actor : Std.U64) (mode : guard.Mode)

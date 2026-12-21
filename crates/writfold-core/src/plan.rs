@@ -229,6 +229,11 @@ pub fn splice_check(
 /// The list after inserting `count` open steps at `at`: every existing
 /// step keeps its state and relative order. `at` past the end appends.
 pub fn splice(nodes: &[Node], at: usize, count: usize) -> Vec<Node> {
+    // No list has more than `usize::MAX` steps: a request for more than fit
+    // is cut to what fits, so that the function cannot fail for any input.
+    // Every real request is far below the room.
+    let room = usize::MAX.saturating_sub(nodes.len());
+    let count = if count > room { room } else { count };
     let mut out: Vec<Node> = Vec::new();
     let mut index = 0;
     while index < nodes.len() && index < at {

@@ -121,6 +121,25 @@ def steppedOf : native.splice.batch.Stepped → Calculus.Splice.Stepped U8
 theorem splice_deref_val (v : alloc.vec.Vec U8) : (alloc.vec.Vec.deref v).val = v.val := by
   simp [alloc.vec.Vec.deref]
 
+theorem splice_sat_sub_val (a b : Usize) :
+    (core.num.Usize.saturating_sub a b).val = a.val - b.val := by
+  simp only [core.num.Usize.saturating_sub, UScalar.saturating_sub, UScalar.val]
+  simp only [Nat.zero_max]
+  rw [BitVec.toNat_ofNat]
+  apply Nat.mod_eq_of_lt
+  have : a.val < 2 ^ UScalarTy.Usize.numBits := by scalar_tac
+  simp only [UScalar.val] at this
+  omega
+
+theorem splice_sat_add_val (a b : Usize) (h : a.val + b.val ≤ Usize.max) :
+    (core.num.Usize.saturating_add a b).val = a.val + b.val := by
+  simp only [core.num.Usize.saturating_add, UScalar.saturating_add, UScalar.val]
+  rw [BitVec.toNat_ofNat]
+  rw [Nat.min_eq_right (by simp only [UScalar.val] at h; scalar_tac)]
+  apply Nat.mod_eq_of_lt
+  have : a.val + b.val < 2 ^ UScalarTy.Usize.numBits := by scalar_tac
+  simpa only [UScalar.val] using this
+
 theorem batch_step_spec (text known : Slice U8) (edit : native.splice.batch.Replace)
     (hk : known.val.length = text.val.length) :
     native.splice.batch.step text known edit ⦃ r =>
@@ -140,18 +159,17 @@ theorem batch_step_spec (text known : Slice U8) (edit : native.splice.batch.Repl
     have hbne : edit.before.val ≠ [] := fun h => hbf (hbl.mpr h)
     simp only [hbne, ite_false]
     have htl : text.val.length ≤ Usize.max := by scalar_tac
-    step as ⟨m, hm⟩
+    simp only [lift]
+    have hm := splice_sat_sub_val core.num.Usize.MAX (Slice.len text)
+    generalize core.num.Usize.saturating_sub core.num.Usize.MAX (Slice.len text) = m at hm ⊢
+    simp only [bind_ok]
     have hmax : core.num.Usize.MAX.val = Usize.max := UScalar.ofNatCore_val_eq _
-    split
-    · rename_i hgt
-      have : edit.after.val.length > Usize.max - text.val.length := by
-        simp only [alloc.vec.Vec.len] at hgt
-        scalar_tac
-      simp [WP.spec_ok, steppedOf, balkOf, this]
-    · rename_i hgt
-      have hfit : ¬ edit.after.val.length > Usize.max - text.val.length := by
-        simp only [alloc.vec.Vec.len] at hgt
-        scalar_tac
+    have hlen0 : edit.after.len.val = edit.after.val.length := alloc.vec.Vec.len_val _
+    by_cases hgt : edit.after.len > m
+    · have : edit.after.val.length > Usize.max - text.val.length := by scalar_tac
+      simp [WP.spec_ok, steppedOf, balkOf, hgt, this]
+    · have hfit : ¬ edit.after.val.length > Usize.max - text.val.length := by scalar_tac
+      rw [if_neg hgt]
       simp only [hfit, ite_false]
       step with splice_locate_spec as ⟨f, hf⟩
       rw [splice_deref_val] at hf
@@ -169,7 +187,8 @@ theorem batch_step_spec (text known : Slice U8) (edit : native.splice.batch.Repl
         split
         · rename_i hkt
           rw [hkt, eq_comm, decide_eq_true_eq] at hkb
-          step as ⟨e, he⟩
+          have he := splice_sat_add_val at0 edit.before.len (by simp only [alloc.vec.Vec.len] at hblen ⊢; scalar_tac)
+          generalize core.num.Usize.saturating_add at0 edit.before.len = e at he ⊢
           have hel : e.val = at0.val + edit.before.val.length := by simp only [alloc.vec.Vec.len] at he; scalar_tac
           have hal : (alloc.vec.Vec.deref edit.after).val.length = edit.after.val.length := by
             rw [splice_deref_val]

@@ -493,20 +493,31 @@ theorem splice_loop2_spec (nodes : Slice plan.Node) (out : alloc.vec.Vec plan.No
       rw [← hout, this, List.drop_length, List.append_nil]
   · exact ⟨hi, hout⟩
 
-/-- `splice` inserts `count` open steps at `pos` (appending when `pos` is
-past the end). The bound is the model's: `Vec::push` fails past `usize::MAX`
-elements. -/
-theorem splice_spec (nodes : Slice plan.Node) (pos count : Usize)
-    (hbound : nodes.val.length + count.val ≤ Usize.max) :
-    plan.splice nodes pos count ⦃ out => out.val = spliceList nodes.val pos.val count.val ⦄ := by
-  unfold plan.splice
+theorem plan_sat_sub_val (a b : Usize) :
+    (core.num.Usize.saturating_sub a b).val = a.val - b.val := by
+  simp only [core.num.Usize.saturating_sub, UScalar.saturating_sub, UScalar.val]
+  simp only [Nat.zero_max]
+  rw [BitVec.toNat_ofNat]
+  apply Nat.mod_eq_of_lt
+  have : a.val < 2 ^ UScalarTy.Usize.numBits := by scalar_tac
+  simp only [UScalar.val] at this
+  omega
+
+/-- The three loops of `splice` for a count that fits. -/
+theorem splice_body_spec (nodes : Slice plan.Node) (pos c : Usize)
+    (hbound : nodes.val.length + c.val ≤ Usize.max) :
+    (do
+      let (out, index) ← plan.splice_loop0 nodes pos (alloc.vec.Vec.new plan.Node) 0#usize
+      let out1 ← plan.splice_loop1 c out 0#usize
+      plan.splice_loop2 nodes out1 index) ⦃ out =>
+      out.val = spliceList nodes.val pos.val c.val ⦄ := by
   apply WP.spec_bind (splice_loop0_spec nodes pos (alloc.vec.Vec.new plan.Node) 0#usize
     (by simp) (by simp) (by simp))
   rintro ⟨out, i⟩ ⟨hout, hi⟩
   dsimp only at hout hi ⊢
-  have htake : (nodes.val.take pos.val).length + count.val ≤ Usize.max := by
+  have htake : (nodes.val.take pos.val).length + c.val ≤ Usize.max := by
     simp; omega
-  apply WP.spec_bind (splice_loop1_spec count out 0#usize _ (by simp) htake (by simp [hout]))
+  apply WP.spec_bind (splice_loop1_spec c out 0#usize _ (by simp) htake (by simp [hout]))
   intro out1 hout1
   apply splice_loop2_spec
   · scalar_tac
@@ -516,6 +527,46 @@ theorem splice_spec (nodes : Slice plan.Node) (pos count : Usize)
     · rw [Nat.min_eq_left h]
     · rw [Nat.min_eq_right (by omega), List.drop_length,
         List.drop_of_length_le (by omega)]
+
+/-- `splice` inserts `count` open steps at `pos` (appending when `pos` is
+past the end), cut to what fits in a list. The cut is the model's:
+`Vec::push` fails past `usize::MAX` elements. -/
+theorem splice_clamped_spec (nodes : Slice plan.Node) (pos count : Usize) :
+    plan.splice nodes pos count ⦃ out =>
+      out.val = spliceList nodes.val pos.val (min count.val (Usize.max - nodes.val.length)) ⦄ := by
+  unfold plan.splice
+  simp only [lift]
+  have hroom := plan_sat_sub_val core.num.Usize.MAX (Slice.len nodes)
+  generalize core.num.Usize.saturating_sub core.num.Usize.MAX (Slice.len nodes) = room at hroom ⊢
+  simp only [bind_ok]
+  have hmax : core.num.Usize.MAX.val = Usize.max := UScalar.ofNatCore_val_eq _
+  have hlen : (Slice.len nodes).val = nodes.val.length := by simp [Slice.len]
+  have hle : nodes.val.length ≤ Usize.max := nodes.property
+  by_cases hg : count > room
+  · rw [if_pos hg]
+    simp only [bind_ok]
+    have hmin : min count.val (Usize.max - nodes.val.length) = room.val := by scalar_tac
+    rw [hmin]
+    exact splice_body_spec nodes pos room (by scalar_tac)
+  · rw [if_neg hg]
+    simp only [bind_ok]
+    have hmin : min count.val (Usize.max - nodes.val.length) = count.val := by scalar_tac
+    rw [hmin]
+    exact splice_body_spec nodes pos count (by scalar_tac)
+
+/-- `splice` inserts `count` open steps at `pos` (appending when `pos` is
+past the end), when the list with them fits. -/
+theorem splice_spec (nodes : Slice plan.Node) (pos count : Usize)
+    (hbound : nodes.val.length + count.val ≤ Usize.max) :
+    plan.splice nodes pos count ⦃ out => out.val = spliceList nodes.val pos.val count.val ⦄ := by
+  apply WP.spec_mono (splice_clamped_spec nodes pos count)
+  intro out ho
+  rw [ho, Nat.min_eq_left (by omega)]
+
+/-- `splice` never fails. -/
+theorem splice_total (nodes : Slice plan.Node) (pos count : Usize) :
+    plan.splice nodes pos count ⦃ _ => True ⦄ :=
+  WP.spec_mono (splice_clamped_spec nodes pos count) (fun _ _ => trivial)
 
 /-- Every existing step keeps its state and its order: removing the inserted
 block gives back the list. -/

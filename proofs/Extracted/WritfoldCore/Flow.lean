@@ -146,7 +146,7 @@ def flow.act_of (place : flow.Place) (say : flow.Say) : Result flow.Act := do
   | flow.Place.Stop => ok flow.Act.Block
 
 /-- [writfold_core::flow::row_rule]:
-    Source: 'crates/writfold-core/src/flow.rs', lines 83:0-113:1
+    Source: 'crates/writfold-core/src/flow.rs', lines 82:0-112:1
     Visibility: public -/
 def flow.row_rule
   (place : flow.Place) (say : flow.Say) (agents : Bool) (scope : Slice Std.U32)
@@ -256,7 +256,7 @@ def flow.row_rule
           })
 
 /-- [writfold_core::flow::rule_decision]:
-    Source: 'crates/writfold-core/src/flow.rs', lines 118:0-127:1
+    Source: 'crates/writfold-core/src/flow.rs', lines 117:0-126:1
     Visibility: public -/
 def flow.rule_decision
   (rule : flow.Rule) (matched : Bool) (facts : Slice guard.Fact) :

@@ -21,7 +21,7 @@ set_option maxRecDepth 2048
 namespace writfold_core
 
 /-- [writfold_core::census::Session]
-    Source: 'crates/writfold-core/src/census.rs', lines 150:0-157:1
+    Source: 'crates/writfold-core/src/census.rs', lines 152:0-159:1
     Visibility: public -/
 @[discriminant isize]
 inductive census.Session where

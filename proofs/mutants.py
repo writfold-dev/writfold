@@ -189,7 +189,7 @@ MUTANTS = (
            ("Writfold.Core.Conform.crawl_stored_implements",)),
     Mutant("crawl-kept-without-record", "crawl.rs", '    if !record_same {\n        return Outcome::Error;\n    }', '    if false {\n        return Outcome::Error;\n    }',
            ("Writfold.Core.Conform.crawl_stored_implements",)),
-    Mutant("crawl-unavailable-is-whole", "crawl.rs", '            _ => Exit::Incomplete,', '            _ => acc,',
+    Mutant("crawl-unavailable-is-whole", "crawl.rs", '            Outcome::Unavailable | Outcome::Denied | Outcome::Gone | Outcome::NotExamined => {\n                Exit::Incomplete\n            }', '            Outcome::Unavailable | Outcome::Denied | Outcome::Gone | Outcome::NotExamined => acc,',
            ("Writfold.Core.Conform.crawl_worse_implements",)),
     Mutant("crawl-exit-skips-last", "crawl.rs", '    while i < outcomes.len() {', '    while i + 1 < outcomes.len() {',
            ("Writfold.Core.Conform.crawl_exit_loop_spec",)),
@@ -3766,6 +3766,11 @@ MUTANTS = (
            "        Fact::Unknown => Fact::Unknown,\n        Fact::Unmet => Fact::Met,",
            "        Fact::Unknown => Fact::Met,\n        Fact::Unmet => Fact::Met,",
            ("Writfold.Core.Conform.closed_when_done_implements",)),
+    # `has` never finds a mark
+    Mutant("census-has-says-no", "census.rs",
+           "        if same(marks[i], mark) {\n            return true;",
+           "        if same(marks[i], mark) {\n            return false;",
+           ("Writfold.Core.Census.has_loop_spec",)),
     # a post implies no pre
     Mutant("post-implies-nothing", "census.rs",
            "        Kind::Post => Some(Mark {\n            kind: Kind::Pre,\n            id: present.id,\n        }),",
@@ -3795,12 +3800,17 @@ MUTANTS = (
     Mutant("child-spends-main-limit", "stopactor.rs",
            "    with_count(counts, actor, spent)",
            "    with_count(counts, 0, spent)",
-           ("Writfold.Core.StopActor.spend_for_spec",)),
+           ("Writfold.Core.StopActor.spend_for_spec", "Writfold.Core.StopActor.spend_for_total")),
     # a compiled flow rule (#710): an unmet requirement is let through
     Mutant("flow-row-compiles-to-pass", "flow.rs",
            "        Act::Deny => Decision::Deny,",
            "        Act::Deny => Decision::Pass,",
            ("Writfold.Core.Flow.rule_decision_spec",)),
+    # a copied key list loses its last key
+    Mutant("flow-copied-drops-last", "flow.rs",
+           "    while i < src.len() {\n        out.push(src[i]);",
+           "    while i + 1 < src.len() {\n        out.push(src[i]);",
+           ("Writfold.Core.Flow.copied_loop_spec",)),
     # a row's requirements are not copied
     Mutant("flow-row-drops-require", "flow.rs",
            "    let require = copied(require);",

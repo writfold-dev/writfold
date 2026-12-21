@@ -120,7 +120,7 @@ def crawl.within (len : Std.U64) (cap : Std.U64) : Result Bool := do
   ok (len <= cap)
 
 /-- [writfold_core::crawl::worse]:
-    Source: 'crates/writfold-core/src/crawl.rs', lines 175:0-185:1
+    Source: 'crates/writfold-core/src/crawl.rs', lines 175:0-186:1
     Visibility: public -/
 def crawl.worse
   (acc : crawl.Exit) (outcome : crawl.Outcome) : Result crawl.Exit := do
@@ -146,7 +146,7 @@ def crawl.worse
   | crawl.Exit.Error => ok crawl.Exit.Error
 
 /-- [writfold_core::crawl::exit]: loop body 0:
-    Source: 'crates/writfold-core/src/crawl.rs', lines 191:4-194:5
+    Source: 'crates/writfold-core/src/crawl.rs', lines 192:4-195:5
     Visibility: public -/
 @[rust_loop_body]
 def crawl.exit_loop.body
@@ -163,7 +163,7 @@ def crawl.exit_loop.body
   else ok (done acc)
 
 /-- [writfold_core::crawl::exit]: loop 0:
-    Source: 'crates/writfold-core/src/crawl.rs', lines 191:4-194:5
+    Source: 'crates/writfold-core/src/crawl.rs', lines 192:4-195:5
     Visibility: public -/
 @[rust_loop]
 def crawl.exit_loop
@@ -175,7 +175,7 @@ def crawl.exit_loop
     (acc, i)
 
 /-- [writfold_core::crawl::exit]:
-    Source: 'crates/writfold-core/src/crawl.rs', lines 188:0-196:1
+    Source: 'crates/writfold-core/src/crawl.rs', lines 189:0-197:1
     Visibility: public -/
 @[reducible]
 def crawl.exit (outcomes : Slice crawl.Outcome) : Result crawl.Exit := do

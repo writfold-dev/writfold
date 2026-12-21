@@ -18,7 +18,7 @@ namespace Writfold.Core.Conform
 /-- `holes` lists exactly the members `owedOf` leaves over, each once, and is
 empty exactly when the account of the implied marks is whole. -/
 theorem census_holes_implements (present : Slice census.Mark)
-    (hlen : present.val.length + 1 < Usize.max) :
+    (hlen : present.val.length < Usize.max) :
     census.holes present ⦃ r =>
       (∀ m, m ∈ r.val.map markOf ↔ m ∈ Calculus.Census.holes (present.val.map markOf)) ∧
       (r.val.map markOf).Nodup ∧
@@ -44,7 +44,7 @@ theorem census_holes_implements (present : Slice census.Mark)
 
 /-- `implied` lists the marks `Calculus.Census.implied` does, each once. -/
 theorem census_implied_implements (present : Slice census.Mark)
-    (hlen : present.val.length + 1 < Usize.max) :
+    (hlen : present.val.length < Usize.max) :
     census.implied present ⦃ r =>
       (∀ m, m ∈ r.val.map markOf ↔ m ∈ Calculus.Census.implied (present.val.map markOf)) ∧
         (r.val.map markOf).Nodup ⦄ :=
