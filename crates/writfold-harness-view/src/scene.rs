@@ -266,8 +266,14 @@ impl Scene {
 
     fn injected(&mut self, agent: AgentId, source: &str, text: &str) {
         let mut fresh = block(agent, BlockKind::Host, host_head(source), false);
-        fresh.body = text.to_owned();
-        fresh.lines = text.split('\n').count();
+        match start::split(text).filter(|_| source == start::SOURCE) {
+            Some((summary, trailer)) => {
+                fresh.body = summary;
+                fresh.tail = trailer;
+            }
+            None => fresh.body = text.to_owned(),
+        }
+        fresh.lines = fresh.body.split('\n').count();
         self.push(fresh);
     }
 
@@ -450,5 +456,6 @@ impl Scene {
 }
 
 mod rewind;
+pub mod start;
 #[cfg(test)]
 mod tests;

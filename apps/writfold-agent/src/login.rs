@@ -66,10 +66,12 @@ const CHOICES: [(&str, &str); 3] = [
 
 impl Dialog {
     pub fn new(provider: &'static str, off: Option<String>) -> Self {
+        // The cursor starts on the first choice that is on.
+        let choice = if off.is_some() { 2 } else { 0 };
         Dialog {
             provider,
             stage: Stage::Choose,
-            choice: 0,
+            choice,
             typed: 0,
             off,
             note: None,
@@ -95,14 +97,38 @@ impl Dialog {
             (_, Key::Esc) => Move::Close,
             (Stage::Key, _) => Move::Stay,
             (Stage::Choose, Key::Up) => {
-                self.choice = self.choice.saturating_sub(1);
+                self.choice = self.step(false);
                 Move::Stay
             }
             (Stage::Choose, Key::Down) => {
-                self.choice = (self.choice + 1).min(CHOICES.len() - 1);
+                self.choice = self.step(true);
                 Move::Stay
             }
             (Stage::Choose, Key::Enter) => self.chosen(),
+        }
+    }
+
+    /// Whether the choice at `at` is switched off.
+    fn is_off(&self, at: usize) -> bool {
+        self.off.is_some() && at < 2
+    }
+
+    /// The next choice that is on, in a direction; the cursor stays when
+    /// there is none.
+    fn step(&self, down: bool) -> usize {
+        let mut at = self.choice;
+        loop {
+            at = if down {
+                (at + 1).min(CHOICES.len() - 1)
+            } else {
+                at.saturating_sub(1)
+            };
+            if !self.is_off(at) {
+                return at;
+            }
+            if at == 0 || at == CHOICES.len() - 1 {
+                return self.choice;
+            }
         }
     }
 
@@ -205,7 +231,7 @@ impl Dialog {
 
     fn choose_rows(&self, rows: &mut Vec<Line>) {
         for (at, (name, help)) in CHOICES.iter().enumerate() {
-            let off = self.off.is_some() && at < 2;
+            let off = self.is_off(at);
             let mut line = Line::new(Tone::Plain, if at == self.choice { "  > " } else { "    " });
             line.push(
                 if off { Tone::Dim } else { Tone::Accent },
