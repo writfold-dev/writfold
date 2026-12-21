@@ -1,4 +1,5 @@
-//! The harness's inline terminal. No implicit current-run selection.
+//! The harness's inline terminal. Plain `writfold-agent` opens the session
+//! on the project's KB and run ([`start`]).
 //! `--demo` plays the harness scaffold with mocks and touches no project.
 //! `--script FILE` drives a scripted model through Core's real policy and
 //! the `read` and `kb` tools (#483).
@@ -33,6 +34,7 @@ mod session;
 mod site_event;
 mod skills;
 mod standings;
+mod start;
 mod surface;
 mod terminal;
 mod theme;
@@ -52,14 +54,15 @@ use writfold_kb::{self as kb, Request, Verb};
 #[command(
     version,
     about = "Writfold native terminal (development)",
-    after_help = "Sign in: `writfold-agent login | logout | status` (or /login in a session). New project? Review `writfold kb init --help`, then `writfold kb checkpoint --help` to create a run. For existing work, list runs with `writfold kb runs --open --kb DIR`."
+    after_help = "Start: run `writfold-agent` (or `writfold`) in a terminal. It opens the interactive session on your KB, ~/kb unless --kb or the project's .writfold/kb.toml (kb = \"path\") says otherwise, and on the run that is current here, or a new one. Sign in with /login in the session, or `writfold-agent login | logout | status`. Several open runs and none current: pick one with --run (list them with `writfold kb runs --open`)."
 )]
 struct Options {
-    /// Project knowledge base. No implicit discovery.
-    #[arg(long, required_unless_present_any = ["demo", "load_test", "load_live"])]
+    /// Project knowledge base (default: the project's `.writfold/kb.toml`
+    /// setting, else `~/kb`, created on first start).
+    #[arg(long)]
     kb: Option<PathBuf>,
-    /// Explicit run ID from Core.
-    #[arg(long, required_unless_present_any = ["demo", "load_test", "load_live"], value_parser = clap::builder::NonEmptyStringValueParser::new())]
+    /// Run ID from Core (default: the run current here, else a new run).
+    #[arg(long, value_parser = clap::builder::NonEmptyStringValueParser::new())]
     run: Option<String>,
     /// Print the handover packet (or, with --demo, the transcript) and exit.
     #[arg(long)]
@@ -90,24 +93,23 @@ struct Options {
     load_decide: Option<std::path::PathBuf>,
     /// Drive a scripted model (no provider) through Core's policy at every
     /// site, with the `read` and `kb` tools, and print the transcript.
-    #[arg(long, requires_all = ["kb", "run"])]
+    #[arg(long, conflicts_with_all = ["prompt", "model_id", "record", "replay_provider"])]
     script: Option<PathBuf>,
-    /// Run against a real model provider (needs its API key in the
-    /// environment: `OPENAI_API_KEY`) with `--prompt`, through the same
-    /// engine, policy and tools as `--script`.
-    #[arg(long, requires_all = ["kb", "run"], conflicts_with = "script",
-          value_parser = ["openai"])]
+    /// The model provider (default: openai). Needs its API key
+    /// (`OPENAI_API_KEY`) or `/login`; with `--prompt`, one turn through
+    /// the same engine, policy and tools as `--script`.
+    #[arg(long, conflicts_with = "script", value_parser = ["openai"])]
     model: Option<String>,
     /// The provider's model ID (default: the adapter's current default).
-    #[arg(long, requires = "model")]
+    #[arg(long)]
     model_id: Option<String>,
     /// With `--model`: write each provider exchange to this new file, the
     /// key and the environment's secrets taken out (#470).
-    #[arg(long, requires = "model", conflicts_with = "replay_provider")]
+    #[arg(long, conflicts_with = "replay_provider")]
     record: Option<PathBuf>,
     /// With `--model`: serve the provider's answers from a recording made
     /// with `--record`. No network, no key.
-    #[arg(long, requires = "model")]
+    #[arg(long)]
     replay_provider: Option<PathBuf>,
     /// With `--replay-provider`: serve the next exchange in order even when
     /// a request differs (for another environment), printing each
@@ -116,11 +118,11 @@ struct Options {
     replay_lenient: bool,
     /// What to ask the model, with `--model`: one turn, then exit. Without
     /// it, `--model` opens the interactive session in this terminal.
-    #[arg(long, requires = "model")]
+    #[arg(long)]
     prompt: Option<String>,
     /// Show the tool roots this project's `.writfold/harness.toml` declares
     /// and, when the operator answers yes, accept them on this machine.
-    #[arg(long, requires_all = ["kb", "run"], conflicts_with_all = ["script", "model", "once"])]
+    #[arg(long, conflicts_with_all = ["script", "model", "once"])]
     accept_tool_roots: bool,
     /// The session ID the ledger is kept under (default: a new one).
     #[arg(long)]
@@ -190,7 +192,14 @@ fn start(options: Options) -> io::Result<u8> {
     }
     let (record, replay) = (options.record.clone(), options.replay_provider.clone());
     let lenient = options.replay_lenient;
-    let (Some(root), Some(run)) = (options.kb, options.run) else {
+    let bare_once = options.once
+        && options.kb.is_none()
+        && options.run.is_none()
+        && options.model.is_none()
+        && options.prompt.is_none()
+        && options.script.is_none()
+        && !options.accept_tool_roots;
+    if options.demo || bare_once {
         if options.once {
             return demo::once(&mut io::stdout().lock());
         }
@@ -200,15 +209,36 @@ fn start(options: Options) -> io::Result<u8> {
             ));
         }
         return demo::play().map(|()| 0);
-    };
-    if options.accept_tool_roots {
-        return roots::accept::ask(&root, &env::current_dir()?);
     }
-    if options.model.is_some() && options.prompt.is_none() {
+    let cwd = env::current_dir()?;
+    let Some(home) = env::var_os("HOME").map(PathBuf::from) else {
+        return Err(io::Error::other("HOME is not set; pass --kb DIR"));
+    };
+    let both_given = options.kb.is_some() && options.run.is_some();
+    let kb_chosen = match start::kb(options.kb.clone(), &cwd, &home) {
+        Ok(kb) => kb,
+        Err(why) => return Ok(refuse(&why)),
+    };
+    let root = kb_chosen.root.clone();
+    if options.accept_tool_roots {
+        return roots::accept::ask(&root, &cwd);
+    }
+    let run = match start::run(options.run.clone(), &root, &cwd) {
+        Ok(run) => run,
+        Err(why) => return Ok(refuse(&why)),
+    };
+    if !both_given {
+        say(&start::line(&kb_chosen, &run));
+    }
+    let run = run.id;
+    let wants_model = options.model.is_some()
+        || options.prompt.is_some()
+        || (options.script.is_none() && !options.once);
+    if wants_model && options.prompt.is_none() {
         let tape = tape_of(&record, &replay, lenient).map_err(io::Error::other)?;
         return live::interactive(root, run, (options.model_id, options.session), tape);
     }
-    if let (Some(_), Some(prompt)) = (&options.model, &options.prompt) {
+    if let (true, Some(prompt)) = (wants_model, &options.prompt) {
         let tape = tape_of(&record, &replay, lenient).map_err(io::Error::other)?;
         let mut model = provider::OpenAi::from_source(
             options.model_id.clone(),
@@ -250,8 +280,24 @@ fn start(options: Options) -> io::Result<u8> {
         return Ok(reading.exit);
     }
     Err(io::Error::other(
-        "with --kb and --run, use --once, --script or --model; the terminal is --demo",
+        "nothing to do: use --once, --script, --prompt or no option for the session",
     ))
+}
+
+/// What the operator is told, and exit 2.
+fn refuse(why: &str) -> u8 {
+    eprintln!("writfold-agent: {why}");
+    2
+}
+
+/// One dim line on stderr, so nothing is chosen silently.
+fn say(text: &str) {
+    let dim = env::var_os("NO_COLOR").is_none() && io::stderr().is_terminal();
+    if dim {
+        eprintln!("\x1b[2m{text}\x1b[0m");
+    } else {
+        eprintln!("{text}");
+    }
 }
 
 /// The recording or replay the options ask for, or none.

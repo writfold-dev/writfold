@@ -1,0 +1,298 @@
+//! Where a plain `writfold-agent` starts: which KB, which run.
+//!
+//! The KB is, in order: `--kb`, the project's `.writfold/kb.toml`
+//! (`kb = "path"`, at the Git top-level of the working directory), then
+//! `~/kb`, which is created as a KB on first start. A path that came from a
+//! project setting is never created. The run is `--run`, else the run Core
+//! marks current here, else the only open run, else a new one; several open
+//! runs and none current is a question for the operator, never a guess.
+//! Everything is asked of Core (`writfold_app::kb`, `writfold_kb`).
+use std::path::{Path, PathBuf};
+use std::process::Command;
+
+/// The project setting: `<Git top-level>/.writfold/kb.toml`.
+pub const SETTING: &str = ".writfold/kb.toml";
+
+/// Where the KB path came from.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum Via {
+    Flag,
+    Project,
+    Home,
+}
+
+/// The KB chosen, and whether this start created it.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct Kb {
+    pub root: PathBuf,
+    pub via: Via,
+    pub made: bool,
+}
+
+/// How the run was chosen.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum How {
+    Flag,
+    Current,
+    Only,
+    New,
+}
+
+/// The run chosen.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct Run {
+    pub id: String,
+    pub how: How,
+}
+
+fn is_kb(dir: &Path) -> bool {
+    dir.join("inventory").join("assets").is_dir()
+}
+
+/// `~` and `~/rest` expanded against `home`.
+fn expand(text: &str, home: &Path) -> PathBuf {
+    match text {
+        "~" => home.to_path_buf(),
+        _ => text
+            .strip_prefix("~/")
+            .map_or_else(|| PathBuf::from(text), |rest| home.join(rest)),
+    }
+}
+
+/// The `kb = "..."` line of a setting file, if it has one.
+fn setting_of(text: &str) -> Option<String> {
+    text.lines().find_map(|line| {
+        let (key, value) = line.split_once('=')?;
+        if key.trim() != "kb" {
+            return None;
+        }
+        let value = value.trim();
+        let rest = value.strip_prefix('"')?;
+        Some(rest[..rest.find('"')?].to_owned())
+    })
+}
+
+/// The Git top-level of `cwd`, as Core finds a repository.
+fn top_level(cwd: &Path) -> Option<PathBuf> {
+    writfold_kb::workspace::find_repo(cwd)
+        .ok()
+        .flatten()
+        .map(|repo| repo.work_tree)
+}
+
+/// Make `dir` a KB: a Git repository, then Core's own `kb init`.
+fn create(dir: &Path) -> Result<(), String> {
+    std::fs::create_dir_all(dir).map_err(|e| format!("cannot create {}: {e}", dir.display()))?;
+    let git = Command::new("git")
+        .args(["init", "-q"])
+        .arg(dir)
+        .output()
+        .map_err(|e| format!("cannot run git to create {}: {e}", dir.display()))?;
+    if !git.status.success() {
+        return Err(format!(
+            "git init failed in {}: {}",
+            dir.display(),
+            String::from_utf8_lossy(&git.stderr).trim()
+        ));
+    }
+    let args = ["init".to_owned(), ".".to_owned()];
+    let done = writfold_app::kb::main(&args, dir.to_path_buf());
+    match done.code {
+        0 => Ok(()),
+        _ => Err(format!(
+            "writfold kb init failed in {}: {}",
+            dir.display(),
+            done.stderr.trim()
+        )),
+    }
+}
+
+/// The KB to use. `Err` is a message for the operator (exit 2).
+pub fn kb(explicit: Option<PathBuf>, cwd: &Path, home: &Path) -> Result<Kb, String> {
+    if let Some(root) = explicit {
+        return Ok(Kb {
+            root,
+            via: Via::Flag,
+            made: false,
+        });
+    }
+    if let Some(top) = top_level(cwd) {
+        let file = top.join(SETTING);
+        if let Ok(text) = std::fs::read_to_string(&file) {
+            let Some(named) = setting_of(&text) else {
+                return Err(format!(
+                    "{} has no kb = \"path\" line; fix it or pass --kb DIR",
+                    file.display()
+                ));
+            };
+            let path = top.join(expand(&named, home));
+            if !is_kb(&path) {
+                return Err(format!(
+                    "{} sets the KB to {}, which is not a Writfold KB (missing or no inventory/assets/); create it with `writfold kb init`, fix the setting, or pass --kb DIR",
+                    file.display(),
+                    path.display()
+                ));
+            }
+            return Ok(Kb {
+                root: path,
+                via: Via::Project,
+                made: false,
+            });
+        }
+    }
+    let root = home.join("kb");
+    if is_kb(&root) {
+        return Ok(Kb {
+            root,
+            via: Via::Home,
+            made: false,
+        });
+    }
+    if root.exists() {
+        return Err(format!(
+            "{} exists but is not a Writfold KB; run `writfold kb init` there, or pass --kb DIR",
+            root.display()
+        ));
+    }
+    create(&root)?;
+    Ok(Kb {
+        root,
+        via: Via::Home,
+        made: true,
+    })
+}
+
+/// One open run, as `writfold kb runs --open --json` says it.
+struct Open {
+    id: String,
+    title: String,
+    current: bool,
+}
+
+fn open_runs(kb: &Path, cwd: &Path) -> Result<Vec<Open>, String> {
+    let args = ["runs", "--open", "--json", "--kb"]
+        .map(str::to_owned)
+        .into_iter()
+        .chain([kb.display().to_string()])
+        .collect::<Vec<_>>();
+    let out = writfold_app::kb::main(&args, cwd.to_path_buf());
+    let json: serde_json::Value = serde_json::from_str(&out.stdout).map_err(|_| {
+        format!(
+            "cannot list the runs in {}: {}",
+            kb.display(),
+            out.stderr.trim()
+        )
+    })?;
+    let rows = json["rows"].as_array().cloned().unwrap_or_default();
+    Ok(rows
+        .iter()
+        .filter(|row| row["kind"] == "run")
+        .filter_map(|row| {
+            Some(Open {
+                id: row["id"].as_str()?.to_owned(),
+                title: row["text"].as_str().unwrap_or_default().to_owned(),
+                current: row["flags"]
+                    .as_array()
+                    .is_some_and(|f| f.iter().any(|f| f == "current")),
+            })
+        })
+        .collect())
+}
+
+/// The project name for a new run: the repository's directory name.
+fn project_of(cwd: &Path) -> String {
+    let dir = top_level(cwd).unwrap_or_else(|| cwd.to_path_buf());
+    dir.file_name().map_or_else(
+        || "project".to_owned(),
+        |n| n.to_string_lossy().into_owned(),
+    )
+}
+
+fn new_run(kb: &Path, cwd: &Path) -> Result<String, String> {
+    let args = [
+        "checkpoint",
+        "--new-run",
+        "--project",
+        &project_of(cwd),
+        "--task",
+        "Harness session",
+        "--note",
+        "started by writfold-agent",
+        "--kb",
+        &kb.display().to_string(),
+    ]
+    .map(str::to_owned);
+    let out = writfold_app::kb::main(&args, cwd.to_path_buf());
+    out.stdout
+        .split_whitespace()
+        .find(|word| word.starts_with("run-"))
+        .map(str::to_owned)
+        .ok_or_else(|| {
+            format!(
+                "cannot start a run in {}: {}{}",
+                kb.display(),
+                out.stderr.trim(),
+                out.stdout.trim()
+            )
+        })
+}
+
+/// The run to use in `kb`, started from `cwd`.
+pub fn run(explicit: Option<String>, kb: &Path, cwd: &Path) -> Result<Run, String> {
+    if let Some(id) = explicit {
+        return Ok(Run { id, how: How::Flag });
+    }
+    let mut open = open_runs(kb, cwd)?;
+    if let Some(at) = open.iter().position(|run| run.current) {
+        return Ok(Run {
+            id: open.swap_remove(at).id,
+            how: How::Current,
+        });
+    }
+    match open.len() {
+        0 => Ok(Run {
+            id: new_run(kb, cwd)?,
+            how: How::New,
+        }),
+        1 => Ok(Run {
+            id: open.remove(0).id,
+            how: How::Only,
+        }),
+        _ => {
+            let list: Vec<String> = open
+                .iter()
+                .map(|run| format!("  {}  {}", run.id, run.title))
+                .collect();
+            Err(format!(
+                "{} runs are open in {} and none is current here:\n{}\npick one with --run ID",
+                open.len(),
+                kb.display(),
+                list.join("\n")
+            ))
+        }
+    }
+}
+
+/// The one line that says what was chosen.
+pub fn line(kb: &Kb, run: &Run) -> String {
+    let via = match kb.via {
+        Via::Flag => "--kb",
+        Via::Project => "project setting",
+        Via::Home => "~/kb",
+    };
+    let how = match run.how {
+        How::Flag => "--run",
+        How::Current => "current",
+        How::Only => "the only open run",
+        How::New => "new",
+    };
+    format!(
+        "KB {} ({via}{}), run {} ({how})",
+        kb.root.display(),
+        if kb.made { ", just created" } else { "" },
+        run.id
+    )
+}
+
+#[cfg(test)]
+mod tests;

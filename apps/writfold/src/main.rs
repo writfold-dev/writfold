@@ -4,7 +4,9 @@ mod measure;
 
 use std::{
     env,
+    ffi::OsStr,
     io::{self, IsTerminal, Write},
+    path::{Path, PathBuf},
     process::ExitCode,
 };
 
@@ -41,6 +43,9 @@ fn main() -> ExitCode {
     else {
         return failure("arguments must be valid UTF-8");
     };
+    if all.len() == 1 {
+        return launch();
+    }
     match <Cli as clap::Parser>::try_parse_from(&all) {
         Ok(Cli {
             command: Top::Kb { args },
@@ -66,6 +71,53 @@ fn main() -> ExitCode {
                 _ => ExitCode::FAILURE,
             }
         }
+    }
+}
+
+/// Where the harness is installed: next to this executable, then on `PATH`.
+fn agent_path(own_dir: Option<&Path>, path: Option<&OsStr>) -> Option<PathBuf> {
+    let name = format!("writfold-agent{}", env::consts::EXE_SUFFIX);
+    own_dir
+        .map(Path::to_path_buf)
+        .into_iter()
+        .chain(path.into_iter().flat_map(env::split_paths))
+        .map(|dir| dir.join(&name))
+        .find(|file| file.is_file())
+}
+
+const INSTALL: &str =
+    "install the harness with: curl -fsSL https://writfold.dev/install.sh | sh -s -- --agent";
+
+/// Plain `writfold` starts the harness; the Core CLI does not depend on it.
+fn launch() -> ExitCode {
+    let own = env::current_exe().ok();
+    let found = agent_path(
+        own.as_deref().and_then(Path::parent),
+        env::var_os("PATH").as_deref(),
+    );
+    let Some(agent) = found else {
+        let help = <Cli as clap::CommandFactory>::command().render_help();
+        #[expect(
+            clippy::let_underscore_must_use,
+            reason = "stderr itself failed; nowhere to report"
+        )]
+        let _ = write!(io::stderr().lock(), "{help}\n{INSTALL}\n");
+        return ExitCode::FAILURE;
+    };
+    let mut command = std::process::Command::new(&agent);
+    #[cfg(unix)]
+    {
+        use std::os::unix::process::CommandExt;
+        failure(&format!(
+            "cannot start {}: {}",
+            agent.display(),
+            command.exec()
+        ))
+    }
+    #[cfg(not(unix))]
+    match command.status() {
+        Ok(status) => ExitCode::from(u8::try_from(status.code().unwrap_or(1)).unwrap_or(1)),
+        Err(error) => failure(&format!("cannot start {}: {error}", agent.display())),
     }
 }
 
@@ -110,4 +162,31 @@ fn failure(message: &str) -> ExitCode {
     )]
     let _ = writeln!(io::stderr().lock(), "writfold: {message}");
     ExitCode::FAILURE
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_agent_is_found_beside_us_then_on_the_path() -> Result<(), Box<dyn std::error::Error>> {
+        let root = env::temp_dir().join(format!("wf-launch-{}", std::process::id()));
+        let (own, other) = (root.join("own"), root.join("other"));
+        std::fs::create_dir_all(&own)?;
+        std::fs::create_dir_all(&other)?;
+        assert_eq!(agent_path(Some(&own), Some(other.as_os_str())), None);
+        let name = format!("writfold-agent{}", env::consts::EXE_SUFFIX);
+        std::fs::write(other.join(&name), "")?;
+        assert_eq!(
+            agent_path(Some(&own), Some(other.as_os_str())),
+            Some(other.join(&name))
+        );
+        std::fs::write(own.join(&name), "")?;
+        assert_eq!(
+            agent_path(Some(&own), Some(other.as_os_str())),
+            Some(own.join(&name))
+        );
+        std::fs::remove_dir_all(&root)?;
+        Ok(())
+    }
 }
