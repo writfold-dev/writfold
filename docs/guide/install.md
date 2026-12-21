@@ -54,7 +54,7 @@ The binary is static (musl, rustls); Git is its one native dependency. Linux x86
 
 ## The crawler
 
-Each release also carries `writfold-crawl-x86_64-linux-musl`, the [crawler](../rfcs/2026-12-19-crawl-in-the-monorepo.md) that fetches pages into a snapshot store (`writfold-crawl run --config crawl.toml --store DIR --out DIR`). It is a second static binary of the same release with its own checksum, built from the same commit, so its snapshot format and citations are the ones that release's `writfold` reads. The installer does not install it yet; fetch it by hand the way `writfold` is fetched above:
+Each release also carries `writfold-crawl-x86_64-linux-musl`, the [crawler](../rfcs/2026-12-19-crawl-in-the-monorepo.md) that fetches pages into a snapshot store (`writfold-crawl run --config crawl.toml --store DIR --out DIR`). It is a second static binary of the same release with its own checksum, built from the same commit, so its snapshot format and citations are the ones that release's `writfold` reads. Add `-s -- --crawl` (or set `WRITFOLD_CRAWL=1`) to have the installer fetch it too. It is verified against its release `.sha256` file and the checksum the installer pins for its default version, with `--agent` and `--crawl` combinable, and nothing is installed unless every binary verifies. Or fetch it by hand the way `writfold` is fetched above:
 
 ```sh
 curl -LO "$base/writfold-crawl-x86_64-linux-musl" -LO "$base/writfold-crawl-x86_64-linux-musl.sha256"
@@ -64,7 +64,7 @@ install -D -m 755 writfold-crawl-x86_64-linux-musl ~/.local/bin/writfold-crawl
 
 ## The harness
 
-The terminal harness is a third static binary of the same release, `writfold-agent-x86_64-linux-musl` ([#481](https://github.com/writfold-dev/writfold/issues/481)), with its own `.sha256`, built from the same commit by the same `scripts/release build`, and installed under the command name `writfold-agent` beside `writfold`. Core installs and works alone: the harness is not a dependency of `writfold`, and removing `writfold-agent` changes nothing about it. It shares Core's release train and version (`writfold-agent --version` and `writfold --version` agree), so the supported Core formats are those of the release it ships in: see [the format matrix](harness.md#which-core-formats-it-reads). The installer does not install it yet; fetch it by hand:
+The terminal harness is a third static binary of the same release, `writfold-agent-x86_64-linux-musl` ([#481](https://github.com/writfold-dev/writfold/issues/481)), with its own `.sha256`, built from the same commit by the same `scripts/release build`, and installed under the command name `writfold-agent` beside `writfold`. Core installs and works alone: the harness is not a dependency of `writfold`, and removing `writfold-agent` changes nothing about it. It shares Core's release train and version (`writfold-agent --version` and `writfold --version` agree), so the supported Core formats are those of the release it ships in: see [the format matrix](harness.md#which-core-formats-it-reads). The installer installs it with `--agent` (above); by hand:
 
 ```sh
 curl -LO "$base/writfold-agent-x86_64-linux-musl" -LO "$base/writfold-agent-x86_64-linux-musl.sha256"
