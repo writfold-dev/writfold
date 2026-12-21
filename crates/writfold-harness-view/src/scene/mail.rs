@@ -88,7 +88,26 @@ impl Scene {
                 let text = format!("mail to {to} was not queued: {reason}");
                 self.push(block(place, BlockKind::Notice, text, false));
             }
-            _ => {}
+            View::AgentAdded { .. }
+            | View::AgentStatus { .. }
+            | View::Prompt { .. }
+            | View::Text { .. }
+            | View::Delta { .. }
+            | View::CallStarted { .. }
+            | View::CallOutput { .. }
+            | View::CallFinished { .. }
+            | View::Refused { .. }
+            | View::Notice { .. }
+            | View::Usage { .. }
+            | View::Injected { .. }
+            | View::TurnEnded { .. }
+            | View::Asked { .. }
+            | View::Owes { .. }
+            | View::Mode { .. }
+            | View::Closed { .. }
+            | View::Approvals { .. }
+            | View::Rewound { .. }
+            | View::Compacted { .. } => {}
         }
     }
 }

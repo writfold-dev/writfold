@@ -85,6 +85,10 @@ fn snapshot(main: &Path) -> Result<(String, String), String> {
         std::process::id()
     ));
     let temp_name = temp.display().to_string();
+    #[expect(
+        clippy::let_underscore_must_use,
+        reason = "a leftover temporary file does not change what is reported"
+    )]
     let _ = std::fs::remove_file(&temp);
     let made = (|| {
         if std::fs::copy(&real, &temp).is_err() {
@@ -111,6 +115,10 @@ fn snapshot(main: &Path) -> Result<(String, String), String> {
             ],
         )
     })();
+    #[expect(
+        clippy::let_underscore_must_use,
+        reason = "a leftover temporary file does not change what is reported"
+    )]
     let _ = std::fs::remove_file(&temp);
     Ok((made?, head))
 }

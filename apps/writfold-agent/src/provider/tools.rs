@@ -198,8 +198,9 @@ pub(crate) fn declared(tool: &str) -> Vec<String> {
 /// Read the model's call. Unknown names and unknown or ill-typed
 /// arguments are errors: nothing partial reaches the engine.
 pub fn decode(name: &str, arguments: &str) -> Result<Decoded, String> {
-    let value: Value =
-        serde_json::from_str(arguments).map_err(|_| format!("{name}: arguments are not JSON"))?;
+    let value: Value = serde_json::from_str(arguments)
+        .ok()
+        .ok_or_else(|| format!("{name}: arguments are not JSON"))?;
     let given = value.as_object().ok_or("arguments are not an object")?;
     let (tool, kind): (&'static str, Kind) = match name {
         "read" => ("read", Kind::Read),

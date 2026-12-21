@@ -153,6 +153,10 @@ fn command_event(command: Command) -> Option<Event> {
 }
 
 fn send(live: &Live, event: Event) {
+    #[expect(
+        clippy::let_underscore_must_use,
+        reason = "a closed channel means the receiver has gone, and there is no one left to tell"
+    )]
     let _ = live.to.send(Msg::Event(event));
 }
 

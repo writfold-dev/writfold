@@ -63,7 +63,7 @@ pub fn of(call: &Call, digest: String) -> Detail {
             "checks a candidate and, if it is ready, lets it go to the host to send",
             "no candidate is checked",
         ),
-        _ => ("", "", ""),
+        Reach::Observe | Reach::Change => ("", "", ""),
     };
     Detail {
         rung: rung.to_owned(),
@@ -108,7 +108,9 @@ fn quoted(text: &str) -> Option<(String, usize)> {
     let mut chars = text.char_indices();
     while let Some((at, c)) = chars.next() {
         match c {
-            '"' => return Some((out, at + 1)),
+            // A quote is one byte, so this is the next char boundary; saturating
+            // is the spec for an index that cannot overflow.
+            '"' => return Some((out, at.saturating_add(1))),
             '\\' => match chars.next()?.1 {
                 'n' => out.push('\n'),
                 't' => out.push('\t'),
@@ -132,7 +134,7 @@ fn quoted(text: &str) -> Option<(String, usize)> {
 fn string(args: &str, key: &str) -> Option<String> {
     let open = format!("\"{key}\":\"");
     let at = args.find(&open)?;
-    quoted(&args[at + open.len()..]).map(|(text, _)| text)
+    quoted(after(args, at.saturating_add(open.len()))).map(|(text, _)| text)
 }
 
 fn strings(args: &str, key: &str) -> Vec<String> {
@@ -140,19 +142,25 @@ fn strings(args: &str, key: &str) -> Vec<String> {
     let Some(at) = args.find(&open) else {
         return Vec::new();
     };
-    let mut rest = &args[at + open.len()..];
+    let mut rest = after(args, at.saturating_add(open.len()));
     let mut out = Vec::new();
     while let Some(next) = rest.find(['"', ']']) {
-        if rest[next..].starts_with(']') {
+        if after(rest, next).starts_with(']') {
             break;
         }
-        let Some((text, end)) = quoted(&rest[next + 1..]) else {
+        let Some((text, end)) = quoted(after(rest, next.saturating_add(1))) else {
             break;
         };
         out.push(text);
-        rest = &rest[next + 1 + end..];
+        rest = after(rest, next.saturating_add(1).saturating_add(end));
     }
     out
+}
+
+/// `text` from byte `from` on; empty when `from` is past the end or inside
+/// a character (every caller passes a boundary it just found).
+fn after(text: &str, from: usize) -> &str {
+    text.get(from..).unwrap_or_default()
 }
 
 #[cfg(test)]

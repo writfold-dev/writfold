@@ -129,6 +129,10 @@ impl Recall {
             return;
         };
         self.lines += 1;
+        #[expect(
+            clippy::let_underscore_must_use,
+            reason = "a note that cannot be kept is dropped; recall is best effort"
+        )]
         let _ = if self.lines > CAP * 2 {
             self.rewrite(&file)
         } else {

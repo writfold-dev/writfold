@@ -126,6 +126,10 @@ impl Endpoint {
         }
     }
 
+    #[expect(
+        clippy::let_underscore_must_use,
+        reason = "a closed channel means the receiver has gone, and a body that cannot be read is reported by what was read"
+    )]
     fn send(&self, body: &str, tx: &mpsc::Sender<Msg>) {
         let agent = ureq::AgentBuilder::new()
             .timeout_connect(Duration::from_secs(10))

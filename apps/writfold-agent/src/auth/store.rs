@@ -74,7 +74,8 @@ impl Store {
         }
         let text = std::fs::read_to_string(&self.path).map_err(|why| io_why("read", &why))?;
         let value: Value = serde_json::from_str(&text)
-            .map_err(|_| "the credential file is not one this version can read".to_owned())?;
+            .ok()
+            .ok_or_else(|| "the credential file is not one this version can read".to_owned())?;
         let providers = value
             .get("providers")
             .and_then(Value::as_object)
@@ -130,6 +131,10 @@ impl Store {
             std::fs::rename(&temp, &self.path)
         })();
         if written.is_err() {
+            #[expect(
+                clippy::let_underscore_must_use,
+                reason = "a leftover temporary file does not change what is reported"
+            )]
             let _ = std::fs::remove_file(&temp);
         }
         written.map_err(|why| io_why("write", &why))

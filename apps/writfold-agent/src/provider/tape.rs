@@ -58,7 +58,8 @@ impl Tape {
             .filter(|(_, l)| !l.trim().is_empty())
         {
             let value: Value = serde_json::from_str(line)
-                .map_err(|_| format!("the recording's line {} is not JSON", at + 1))?;
+                .ok()
+                .ok_or_else(|| format!("the recording's line {} is not JSON", at + 1))?;
             let text = |key: &str| value[key].as_str().map(str::to_owned);
             let (Some(request), Some(response)) = (text("request"), text("response")) else {
                 return Err(format!("the recording's line {} has no exchange", at + 1));
@@ -106,7 +107,7 @@ impl Tape {
             }
             Tape::Replay(all, lenient) => {
                 let sent = redact(body, None);
-                let mut all = all.lock().map_err(|_| "the recording is unavailable")?;
+                let mut all = all.lock().ok().ok_or("the recording is unavailable")?;
                 let first = all.iter().position(|e| !e.used);
                 let at = match all.iter().position(|e| !e.used && e.request == sent) {
                     Some(at) => at,
@@ -151,6 +152,10 @@ impl Tape {
             Err(why) => json!({"request": clean(body), "response": "", "error": clean(why)}),
         };
         if let Ok(mut file) = file.lock() {
+            #[expect(
+                clippy::let_underscore_must_use,
+                reason = "a closed or broken output cannot be told about, and the caller goes on"
+            )]
             let _ = writeln!(file, "{line}").and_then(|()| file.sync_data());
         }
     }

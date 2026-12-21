@@ -1,9 +1,6 @@
 //! The calls of one model step: opened, moved, released in order and
 //! closed, each decision the batch kernel's (#523).
-use super::{
-    Engine, Held,
-    turns::{Refused, gate},
-};
+use super::{Engine, Held, turns::Refused};
 use crate::{
     event::{Command, Released, View, Wanted},
     id::{AgentId, CallId, Consult},
@@ -66,7 +63,13 @@ impl Engine {
                 self.request(agent, out);
                 return;
             }
-            _ => return,
+            BatchOutput::Reject
+            | BatchOutput::Call(_)
+            | BatchOutput::Answered(_)
+            | BatchOutput::Release(_)
+            | BatchOutput::Wait
+            | BatchOutput::End(_)
+            | BatchOutput::Request => return,
         }
         let mut ids = Vec::new();
         for want in wanted {
@@ -157,20 +160,6 @@ impl Engine {
         }
     }
 
-    /// The site the call at `pos` waits on, by where the batch has it.
-    pub(crate) fn call_site(&self, agent: AgentId, pos: usize) -> Option<Site> {
-        let state = self.agents.get(&agent)?;
-        let held = state.calls.get(pos)?;
-        match state.batch.slots.get(pos)? {
-            Slot::Live(Phase::Judging(..)) => Some(gate(&held.call)),
-            Slot::Live(Phase::Settling(..)) if held.call.kind == Kind::Spawn => {
-                Some(Site::SubagentReturn)
-            }
-            Slot::Live(Phase::Settling(..)) => Some(Site::PostTool),
-            _ => None,
-        }
-    }
-
     /// Release what is answered, in call order, and ask the model again
     /// once every call of the step was answered and released.
     fn pump(&mut self, agent: AgentId, out: &mut Vec<Command>) {
@@ -190,7 +179,13 @@ impl Engine {
                     self.request(agent, out);
                     return;
                 }
-                _ => return,
+                BatchOutput::Reject
+                | BatchOutput::Opened
+                | BatchOutput::Oversized
+                | BatchOutput::Call(_)
+                | BatchOutput::Answered(_)
+                | BatchOutput::Wait
+                | BatchOutput::End(_) => return,
             }
         }
     }
@@ -285,15 +280,6 @@ impl Engine {
                 }));
             }
             self.call_step(agent, pos, turn::Input::Expired(wait), out);
-        }
-    }
-
-    /// The token of the wait the call at `pos` is in.
-    fn wait_at(&self, agent: AgentId, pos: usize) -> Option<Consult> {
-        let state = self.agents.get(&agent)?;
-        match state.batch.slots.get(pos)? {
-            Slot::Live(Phase::Judging(_, wait) | Phase::Settling(_, wait)) => Some(*wait),
-            _ => None,
         }
     }
 

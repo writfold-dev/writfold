@@ -16,7 +16,16 @@ pub(crate) fn session_words(call: &Call) -> Option<Vec<String>> {
             WEB_WORD.to_owned(),
             crate::web::origin_of(&call.subject)?,
         ]),
-        _ => argv(call),
+        Kind::Read
+        | Kind::Write
+        | Kind::Shell
+        | Kind::Kb
+        | Kind::Skill
+        | Kind::Spawn
+        | Kind::Mail
+        | Kind::Deliver
+        | Kind::Publish
+        | Kind::Ask => argv(call),
     }
 }
 
@@ -26,7 +35,16 @@ impl Engine {
     pub(in crate::engine) fn covered(&self, call: &Call) -> bool {
         match call.kind {
             Kind::Web => self.web_covered(call),
-            _ => self.shell_covered(call),
+            Kind::Read
+            | Kind::Write
+            | Kind::Shell
+            | Kind::Kb
+            | Kind::Skill
+            | Kind::Spawn
+            | Kind::Mail
+            | Kind::Deliver
+            | Kind::Publish
+            | Kind::Ask => self.shell_covered(call),
         }
     }
 

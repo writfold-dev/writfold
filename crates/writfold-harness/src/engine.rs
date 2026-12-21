@@ -35,10 +35,12 @@ mod rewind;
 mod tree;
 pub use tree::Tree;
 mod running;
+mod said;
 #[cfg(test)]
 mod tape;
 pub(crate) use limits::Limits;
 mod session;
+mod slots;
 pub mod spawn_args;
 pub use agents::Permit;
 pub use session::reason as ended_word;
@@ -293,7 +295,8 @@ impl Engine {
             .take(state.batch.size)
             .find_map(|slot| match slot {
                 writfold_core::native::batch::Slot::Live(phase) => Some(*phase),
-                _ => None,
+                writfold_core::native::batch::Slot::Open
+                | writfold_core::native::batch::Slot::Answered(_) => None,
             });
         Some(first.unwrap_or(state.turn.phase))
     }
@@ -526,12 +529,7 @@ impl Engine {
             consult,
             call,
             outcome,
-            said: match site {
-                Site::Stop => Some(state.last_text.clone()),
-                Site::PromptSubmit => state.prompt.clone(),
-                Site::SubagentReturn => held_said,
-                _ => None,
-            },
+            said: said::of(site, &state.last_text, state.prompt.as_ref(), held_said),
             deadline_ms,
         });
     }

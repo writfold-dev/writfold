@@ -18,7 +18,7 @@ impl Scene {
         }
         let text = format!(
             "rewound: the conversation is back before prompt {}",
-            keep + 1
+            keep.saturating_add(1)
         );
         self.push(block(agent, BlockKind::Notice, text, false));
     }

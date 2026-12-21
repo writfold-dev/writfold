@@ -57,10 +57,13 @@ impl Box {
                     vec![index]
                 };
                 picks.sort_unstable();
-                let numbers = picks.into_iter().map(|pick| pick + 1).collect();
+                let numbers = picks
+                    .into_iter()
+                    .map(|pick| pick.saturating_add(1))
+                    .collect();
                 Some(self.chose(Choice::Picks(numbers)))
             }
-            _ => {
+            Row::Once | Row::Session | Row::No | Row::Say => {
                 let text = self.typed.trim();
                 (!text.is_empty()).then(|| self.chose(Choice::Typed(text.to_owned())))
             }
@@ -96,7 +99,7 @@ impl Box {
                         self.focus = at;
                         return self.confirm(question, at);
                     }
-                    _ => self.focus = at,
+                    Row::Once | Row::Session | Row::No | Row::Say => self.focus = at,
                 }
             }
             Key::Enter => return self.confirm(question, self.focus),
@@ -108,7 +111,13 @@ impl Box {
                     self.focus = at;
                 }
             }
-            _ => {}
+            Key::Tab
+            | Key::Char(_)
+            | Key::Backspace
+            | Key::Yes
+            | Key::No
+            | Key::Shorter
+            | Key::Longer => {}
         }
         None
     }
@@ -140,10 +149,12 @@ impl Box {
             let on = self.focus == position;
             let mut line = Line::new(Tone::Faint, "│ ");
             line.push(Tone::Accent, if on { "❯ " } else { "  " });
-            let number = position + 1;
+            let number = position.saturating_add(1);
             match row {
                 Row::Option(index) => {
-                    let (label, says) = &question.options[index];
+                    let Some((label, says)) = question.options.get(index) else {
+                        continue;
+                    };
                     if question.many {
                         let mark = if self.picked.contains(&index) {
                             "[x] "
@@ -155,7 +166,7 @@ impl Box {
                     line.push(Tone::Plain, &format!("{number}. {label}"));
                     line.push(Tone::Dim, &format!(" · {says}"));
                 }
-                _ => {
+                Row::Once | Row::Session | Row::No | Row::Say => {
                     let shown = if on || !self.typed.is_empty() {
                         format!("{number}. type an answer: {}_", self.typed)
                     } else {

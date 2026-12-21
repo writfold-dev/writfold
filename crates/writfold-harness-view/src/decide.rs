@@ -274,7 +274,12 @@ impl Box {
                 }
                 .clamp(FIRST_WORDS, all);
             }
-            _ => {}
+            Key::Yes
+            | Key::Char(_)
+            | Key::Backspace
+            | Key::Digit(_)
+            | Key::Shorter
+            | Key::Longer => {}
         }
         None
     }
@@ -316,7 +321,7 @@ impl Box {
             line.push(Tone::Accent, lane);
             line.push(
                 if allowed { Tone::Plain } else { Tone::Dim },
-                &format!("{}. {text}", index + 1),
+                &format!("{}. {text}", index.saturating_add(1)),
             );
             let line = if self.focus == index {
                 line.filled(Fill::Focus)
@@ -382,11 +387,16 @@ impl Box {
         if rows.len() > WINDOW {
             let end = self.scroll.saturating_add(WINDOW).min(rows.len());
             let more = if self.seen_end {
-                format!("  rows {}-{} of {}", self.scroll + 1, end, rows.len())
+                format!(
+                    "  rows {}-{} of {}",
+                    self.scroll.saturating_add(1),
+                    end,
+                    rows.len()
+                )
             } else {
                 format!(
                     "  rows {}-{} of {}: ↓ shows the rest before you can allow it",
-                    self.scroll + 1,
+                    self.scroll.saturating_add(1),
                     end,
                     rows.len()
                 )

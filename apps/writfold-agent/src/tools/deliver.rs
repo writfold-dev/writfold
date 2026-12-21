@@ -97,9 +97,11 @@ fn send(planned: &Planned, at: &Where) -> Result<String, String> {
     let file = scratch_file(planned);
     let body = match planned.via {
         Via::Field => return send_mcp(planned, at),
-        Via::Text => String::from_utf8(planned.payload.clone()).map_err(|_| {
-            "the candidate is not text: the route takes its body as text".to_owned()
-        })?,
+        Via::Text => String::from_utf8(planned.payload.clone())
+            .ok()
+            .ok_or_else(|| {
+                "the candidate is not text: the route takes its body as text".to_owned()
+            })?,
         Via::File => {
             std::fs::write(&file, &planned.payload).map_err(|e| e.to_string())?;
             file.display().to_string()
@@ -111,6 +113,10 @@ fn send(planned: &Planned, at: &Where) -> Result<String, String> {
         .current_dir(cwd)
         .stdin(Stdio::null())
         .output();
+    #[expect(
+        clippy::let_underscore_must_use,
+        reason = "a leftover temporary file does not change what is reported"
+    )]
     let _ = std::fs::remove_file(&file);
     let out = ran.map_err(|e| format!("{} could not start: {e}", planned.route))?;
     let said = String::from_utf8_lossy(&out.stdout);
@@ -139,7 +145,8 @@ fn send_mcp(planned: &Planned, at: &Where) -> Result<String, String> {
         )
     })?;
     let text = String::from_utf8(planned.payload.clone())
-        .map_err(|_| "the candidate is not text: an MCP field takes text".to_owned())?;
+        .ok()
+        .ok_or_else(|| "the candidate is not text: an MCP field takes text".to_owned())?;
     let said = crate::mcp::call(server, &at.cwd, (tool, &planned.flag, &text), at.limits)?;
     Ok(said.trim().chars().take(500).collect())
 }
