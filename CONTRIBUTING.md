@@ -48,6 +48,8 @@ for the dependency rules, proof obligations and how to add an application.
   [mission](docs/writfold/mission.md) and the
   [design](docs/writfold/kb-v1-design.md). `docs/rfcs/`: the
   [RFCs](docs/rfcs/README.md), one per design decision, built or planned.
+  `docs/design/`: the [harness design reference](docs/design/README.md) (screens, design
+  language, palette). A change to the harness's UI checks it first and updates it.
 - `plugins/` and `.claude-plugin/`: the Claude Code plugin and its
   marketplace entry.
 - `fixtures/`: test knowledge bases and guard conformance cases.

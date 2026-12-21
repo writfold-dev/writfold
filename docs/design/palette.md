@@ -1,0 +1,85 @@
+# Palette
+
+The harness paints with ten tones and five fills. The names are the code's (`Tone` and `Fill` in
+[`line.rs`](../../crates/writfold-harness-view/src/line.rs)); a tone says what a part of a row
+means, and the terminal theme decides how it looks.
+
+## Tones
+
+Hex values are the 24-bit colours the code paints, and the ones the SVGs here use. The writfold.dev
+screens use the same hexes.
+
+| Tone | Name in the site's CSS | Meaning | Hex |
+|---|---|---|---|
+| `Plain` | `--t-fg` | Body text | the terminal's own foreground (site: `#E8E4DA`) |
+| `Strong` | `--t-hi` | A tool's name, the main agent, a sent prompt | the terminal's foreground, bold (site: `#FAF8F2`) |
+| `Dim` | `--t-dim` | Secondary text: tool output, hints, statuses, the rule's file | `#918D84` |
+| `Faint` | `--t-faint` | Chrome: gutters, rules, box corners, an idle meter cell | `#66625B` |
+| `Accent` | `--t-accent` | The harness's own voice: `❯`, the text bullet, `»`, the model's name | `#D97757` |
+| `Good` | `--t-ok` | A call that returned, `complete`, a finished child | `#5DBB74` |
+| `Bad` | `--t-err` | A failed or refused call, `✗`, a removed diff row's mark | `#FF6B80` |
+| `Warn` | `--t-warn` | `next:`, `owes:`, `N uncertain calls`, a box that stops you | `#E5B454` |
+| `Host` | `--t-host` | What the harness did itself: `◆` | `#A9B4F4` |
+| `Amber` | `--t-amber` | A running call, a child's name, a `partial` receipt, the meter's filled cells | `#E8B98A` |
+
+The 16-colour fallback maps Dim and Faint to bright black, Accent and Amber to yellow, Good to
+green, Bad to bright red, Warn to bright yellow, Host to bright blue (`ansi16` in `theme.rs`). The
+256-colour fallback is the nearest cube or grey step. `NO_COLOR` paints none.
+
+## Fills
+
+A fill is a background for a whole row; plain text on it takes the fill's own foreground.
+
+| Fill | Meaning | Background | Text on it |
+|---|---|---|---|
+| `Band` | The operator's own messages | `#302E2A` | `#E8E4DA` |
+| `Focus` | The row the operator has focused (agent list, a box option) | `#302E2A` | `#E8E4DA` |
+| `Added` | A diff's added row | `#1E3B28` | `#C9EFD2` |
+| `Removed` | A diff's removed row | `#4B2328` | `#FFD3D4` |
+
+## Themes
+
+The harness has one palette. It is a dark one, and it is the same on a light terminal: the
+coloured tones are fixed hues, and the two tones that use the terminal's own foreground (`Plain`,
+`Strong`) keep a light terminal readable. There is no separate light variant in code.
+
+The website has three page themes (light, dark, paper-dark), but its terminal windows are always the
+dark palette above, so the table has one hex column. For reference, the page's own roles (not
+harness tones) are:
+
+| Role | Light | Dark |
+|---|---|---|
+| Page background `--paper` | `#F7F4ED` | `#16221E` |
+| Raised surface `--paper-raised` | `#FDFBF6` | `#293830` |
+| Text `--ink` | `#1C2B25` | `#F4F2E9` |
+| Accent `--accent` | `#B95324` | `#EF9262` |
+| Terminal background | `#FDFBF6` | `#1A1917` |
+| Terminal foreground | `#1D2320` | `#E4DFD5` |
+| Terminal green, yellow | `#2F6548`, `#855C0E` | `#8FCBA6`, `#E0B04E` |
+
+Paper-dark uses the dark values on a paper background. These are the site's badge colours; do not
+use them for harness tones.
+
+## Where it lives
+
+| What | Where |
+|---|---|
+| Tone and fill names, and what each means | `crates/writfold-harness-view/src/line.rs` (`Tone`, `Fill`) |
+| Hex values, 256 and 16-colour fallbacks, `NO_COLOR`, ASCII detection | `apps/writfold-agent/src/theme.rs` (`rgb`, `fill_rgb`, `ansi16`, `Theme::detect`) |
+| Glyphs and their ASCII map | `crates/writfold-harness-view/src/glyph.rs` |
+| The SVGs on these pages | `render.py` (`PAL`, `FILL`), kept equal to `theme.rs` |
+
+## Checked against the website
+
+Compared on 21 December 2026 with the site's terminal variables (`--t-*` in `assets/preview.css`
+of writfold-dev.github.io) and its row painter: every hex in the tone and fill tables is identical
+in code and on the site. Two differences:
+
+- **`Plain` and `Strong`, deliberate.** The site paints them `#E8E4DA` and `#FAF8F2`; the code uses
+  the terminal's own foreground (bold for `Strong`), because bright white would vanish on a light
+  terminal (`theme.rs`). The frames here are what the harness looks like on a dark terminal.
+- **The status box's first line, a real mismatch** ([#835](https://github.com/writfold-dev/writfold/issues/835)).
+  The frames paint the model name bold accent, the branch green, and `ctx`, `agents` and `auto` in
+  a status ink (`#B7B3A8`) that the code has no tone for; the code paints the branch and those
+  fields `Dim` and the model name accent, not bold. Until the issue is settled, the status lines in
+  the frames are the design and `status.rs` is what runs.

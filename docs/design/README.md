@@ -1,0 +1,50 @@
+# Harness design reference
+
+What the Writfold harness looks like, and the rules behind it, for anyone (human or agent)
+changing its terminal UI. The decisions are in the RFCs; this folder is the picture and the
+short rules, so a change can be checked against them without reading 1,200 lines of RFC first.
+
+## Using it
+
+Before a change to what the harness draws (a row, a glyph, a colour, a key, a box, a width):
+
+1. Find the screen in [screens.md](screens.md) or [decisions.md](decisions.md) and read its
+   state: what is built and what is open work.
+2. Check the change against [language.md](language.md) and use only tones from
+   [palette.md](palette.md). The palette is closed; a new tone is an RFC change.
+3. If the change moves a screen, edit its source in `src/`, run `python3 docs/design/render.py`,
+   and commit the text and the regenerated SVGs and pages together. `render.py --check` fails
+   when they differ.
+4. If the change contradicts the [final-design RFC](../rfcs/2026-12-18-harness-final-design.md) or the
+   [operator decisions RFC](../rfcs/2026-12-18-operator-decisions.md), amend the RFC in the same
+   change. The RFCs are the authority; this folder follows them.
+
+The golden frames the harness tests against (#557) are the executable form of these rules; the
+frames here are the readable form.
+
+## Index
+
+| Page | What it holds |
+|---|---|
+| [language.md](language.md) | The design language: layout, no spinner or clock, receipts, refusals, boxes, colour, widths, keys |
+| [palette.md](palette.md) | Every tone and fill with its meaning and hex, where it lives in code, and where the site differs |
+| [screens.md](screens.md) | The 31 screens of the final design, at 100 columns, one at 60 and one in ASCII |
+| [decisions.md](decisions.md) | The operator's boxes: ask, permission, tool roots, auto mode, a child's request |
+| [history.md](history.md) | The three layouts that were not chosen (Quiet, Workshop, Ledger), kept as history |
+| `src/*.txt` | The frames as text: one row per line, a tone letter then the text |
+| `screens/`, `decisions/`, `history/` | The generated SVGs, one per frame |
+| [render.py](render.py) | Turns `src/*.txt` into the SVGs and the three pages; standard library only |
+
+## The source format
+
+A row is a tone letter, a space and the text. The letters: `p` plain, `c` a call or prompt, `w` a
+call still running, `g` a receipt, `q` a partial receipt, `r` a refusal or failed call, `y`
+`next:`, `d` dim, `h` a host block, `a` an agent row, `-` and `+` diff rows, `s` and `t` the two
+status lines (`{>}` sends the rest of a `s` row to the right edge), `b` a row of the operator's
+box, `=` a rule, `~` a note that is not terminal output. The head of a row (`●`, `⎿`, `❯`, `✗`)
+decides which parts take which tone; `render.py` has the rules, and a row that cannot wrap fails
+the render. The SVGs use monospace text and no external fonts; each run is placed at its own cell
+so the columns line up in any monospace font.
+
+The mocks come from the writfold-dev website, where they were replaced by one screenshot. The
+captions say what each screen's build state was on 21 December 2026.

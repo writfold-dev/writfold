@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="876" height="344" viewBox="0 0 876 344" role="img" aria-label="Finishing: &quot;Done&quot; is a call like any other. The stop site refuses while a gate is owed, the gate runs inside the turn, and the turn settles.">
+<title>Finishing: &quot;Done&quot; is a call like any other. The stop site refuses while a gate is owed, the gate runs inside the turn, and the turn settles.</title>
+<rect width="876" height="344" rx="10" fill="#1A1917"/>
+<g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="14" xml:space="preserve" fill="#E8E4DA">
+<path d="M18 227.0h840" stroke="#3B3935"/>
+<path d="M18 271.0h840" stroke="#3B3935"/>
+<text y="33"><tspan x="18.0" fill="#D97757">●</tspan><tspan x="26.4" fill="#E8E4DA"> The reviewer agrees. Done.</tspan></text>
+<text y="55"><tspan x="18.0" fill="#FF6B80">✗ refused at stop</tspan></text>
+<text y="77"><tspan x="18.0" fill="#E8E4DA">  rule finish-with-gates: step fix owes gate unit [open]</tspan></text>
+<text y="99"><tspan x="18.0" fill="#E5B454">  next: kb gate run unit</tspan></text>
+<text y="121"><tspan x="18.0" fill="#5DBB74">●</tspan><tspan x="34.8" fill="#FAF8F2" font-weight="700">Kb</tspan><tspan x="51.6" fill="#E8E4DA">(gate run unit)</tspan></text>
+<text y="143"><tspan x="34.8" fill="#66625B">⎿</tspan><tspan x="43.2" fill="#918D84"> running 144 tests</tspan></text>
+<text y="165"><tspan x="34.8" fill="#66625B">⎿</tspan><tspan x="43.2" fill="#918D84"> test result: ok. 144 passed</tspan></text>
+<text y="187"><tspan x="34.8" fill="#66625B">⎿</tspan><tspan x="43.2" fill="#5DBB74"> complete · runs/run-demo/gates/unit-0001.json · ledger:kb:gate:run:unit</tspan></text>
+<text y="209"><tspan x="18.0" fill="#D97757">●</tspan><tspan x="26.4" fill="#E8E4DA"> unit is satisfied on this change.</tspan></text>
+<text y="253"><tspan x="18.0" fill="#E8E4DA">❯</tspan></text>
+<text y="297"><tspan x="18.0" fill="#66625B">╭─ </tspan><tspan x="43.2" fill="#D97757" font-weight="700">scripted mock model</tspan><tspan x="824.4" fill="#918D84">demo</tspan></text>
+<text y="319"><tspan x="18.0" fill="#66625B">╰─ </tspan><tspan x="43.2" fill="#D97757">» done</tspan><tspan x="93.6" fill="#918D84"> · ctrl+o output · ctrl+c clear, twice to exit</tspan></text>
+</g>
+</svg>

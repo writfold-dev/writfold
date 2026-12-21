@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="876" height="190" viewBox="0 0 876 190" role="img" aria-label="Ledger, Refusal">
+<title>Ledger, Refusal</title>
+<rect width="876" height="190" rx="10" fill="#1A1917"/>
+<g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="14" xml:space="preserve" fill="#E8E4DA">
+<text y="33"><tspan x="18.0" fill="#66625B">02 │ </tspan><tspan x="60.0" fill="#FF6B80">●</tspan><tspan x="76.8" fill="#FAF8F2" font-weight="700">Edit</tspan><tspan x="110.4" fill="#E8E4DA">(src/config.rs)</tspan><tspan x="236.4" fill="#918D84"> · not applied</tspan></text>
+<text y="55"><tspan x="18.0" fill="#E8E4DA">       Source changes need a changelog entry.</tspan></text>
+<text y="77"><tspan x="18.0" fill="#E5B454">       Next: add a note to CHANGELOG.md.</tspan></text>
+<text y="99"><tspan x="18.0" fill="#918D84">       Rule: .writfold/guards/changelog-entry.toml</tspan></text>
+<text y="121"><tspan x="18.0" fill="#D97757">❯</tspan><tspan x="26.4" fill="#E8E4DA"> █</tspan></text>
+<text y="143"><tspan x="18.0" fill="#66625B">╭─ </tspan><tspan x="43.2" fill="#D97757" font-weight="700">harbor</tspan><tspan x="93.6" fill="#66625B"> · </tspan><tspan x="118.8" fill="#5DBB74">fix/timeout</tspan><tspan x="211.2" fill="#66625B"> · </tspan><tspan x="236.4" fill="#E5B454">owes: unit</tspan></text>
+<text y="165"><tspan x="18.0" fill="#66625B">╰─ </tspan><tspan x="43.2" fill="#D97757">» Working</tspan><tspan x="118.8" fill="#918D84"> · ctrl+o output · esc interrupt</tspan></text>
+</g>
+</svg>
