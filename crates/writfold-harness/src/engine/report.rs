@@ -50,6 +50,12 @@ pub struct Tally {
     pub uncertain: u64,
 }
 
+/// One more of a count. A count saturates at `u64::MAX`: that is the spec,
+/// not a wrap, and no journal is that long.
+fn bump(count: u64) -> u64 {
+    count.saturating_add(1)
+}
+
 impl Tally {
     /// Fold one release in: the journal's way of counting.
     pub fn apply(&mut self, release: &Release) {
@@ -62,28 +68,35 @@ impl Tally {
 
     /// A call's result was released.
     pub(crate) fn result(&mut self, kind: Kind, status: Status) {
-        self.calls += 1;
+        self.calls = bump(self.calls);
         match kind {
-            Kind::Read => self.reads += 1,
-            Kind::Write => self.edits += 1,
-            Kind::Shell => self.runs += 1,
-            _ => {}
+            Kind::Read => self.reads = bump(self.reads),
+            Kind::Write => self.edits = bump(self.edits),
+            Kind::Shell => self.runs = bump(self.runs),
+            Kind::Kb
+            | Kind::Skill
+            | Kind::Spawn
+            | Kind::Mail
+            | Kind::Deliver
+            | Kind::Publish
+            | Kind::Web
+            | Kind::Ask => {}
         }
         if status == Status::Lost {
-            self.uncertain += 1;
+            self.uncertain = bump(self.uncertain);
         }
     }
 
     /// A call was refused.
     pub(crate) fn refuse(&mut self) {
-        self.calls += 1;
-        self.refused += 1;
+        self.calls = bump(self.calls);
+        self.refused = bump(self.refused);
     }
 
     /// A call was running when the turn was stopped: its effect is not known.
     pub(crate) fn stop(&mut self) {
-        self.calls += 1;
-        self.uncertain += 1;
+        self.calls = bump(self.calls);
+        self.uncertain = bump(self.uncertain);
     }
 }
 
@@ -134,7 +147,11 @@ fn tokens(count: u64) -> String {
     match count {
         0 => "unknown".to_owned(),
         1..=999 => count.to_string(),
-        _ => format!("{}.{}k", count / 1000, (count % 1000) / 100),
+        _ => format!(
+            "{}.{}k",
+            count.div_euclid(1000),
+            count.rem_euclid(1000).div_euclid(100)
+        ),
     }
 }
 

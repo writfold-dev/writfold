@@ -90,6 +90,10 @@ impl CorePolicy {
         // The task file and the package were for `prepare` alone: the
         // invocation is recorded in the run. Leaving them behind cost a
         // directory in the temp directory for every spawn.
+        #[expect(
+            clippy::let_underscore_must_use,
+            reason = "a leftover temporary file does not change what is reported"
+        )]
         let _ = std::fs::remove_dir_all(&work);
         prepared
     }

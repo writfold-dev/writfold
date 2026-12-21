@@ -49,6 +49,10 @@ fn main() {
                 let at = std::hint::black_box(rows.len()) + 2;
                 let _ = rows[at];
             });
+            #[expect(
+                clippy::let_underscore_must_use,
+                reason = "the worker's panic payload is not needed here"
+            )]
             let _ = worker.join();
             // Alive and unrestored by `Drop`: whatever the terminal looks
             // like now is the hook's doing.

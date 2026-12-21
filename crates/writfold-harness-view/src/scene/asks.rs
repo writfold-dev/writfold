@@ -48,7 +48,28 @@ impl Scene {
                 self.asks.insert(at, row);
             }
             View::Closed { request, .. } => self.asks.retain(|row| row.request != *request),
-            _ => {}
+            View::MailQueued { .. }
+            | View::MailDelivered { .. }
+            | View::MailBounced { .. }
+            | View::MailRefused { .. }
+            | View::AgentAdded { .. }
+            | View::AgentStatus { .. }
+            | View::Prompt { .. }
+            | View::Text { .. }
+            | View::Delta { .. }
+            | View::CallStarted { .. }
+            | View::CallOutput { .. }
+            | View::CallFinished { .. }
+            | View::Refused { .. }
+            | View::Notice { .. }
+            | View::Usage { .. }
+            | View::Injected { .. }
+            | View::TurnEnded { .. }
+            | View::Owes { .. }
+            | View::Mode { .. }
+            | View::Approvals { .. }
+            | View::Rewound { .. }
+            | View::Compacted { .. } => {}
         }
     }
 

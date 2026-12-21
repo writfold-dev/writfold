@@ -287,7 +287,8 @@ fn a_stop_ends_the_command_and_every_descendant_and_reports_the_changes_as_unkno
     let stopped = run.run(&asked, &mut |_| {});
     supervisor
         .join()
-        .map_err(|_| "the supervisor panicked".to_owned())?;
+        .ok()
+        .ok_or_else(|| "the supervisor panicked".to_owned())?;
     assert_eq!(stopped.status, Status::Error);
     assert!(
         stopped.text.contains("stopped by the operator") && !stopped.text.contains("never"),

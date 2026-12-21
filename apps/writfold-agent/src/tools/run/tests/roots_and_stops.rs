@@ -87,7 +87,8 @@ fn stopping_an_agent_from_another_thread_ends_only_its_commands_and_their_descen
     let stopped = run.run(&asked, &mut |_| {});
     supervisor
         .join()
-        .map_err(|_| "the supervisor panicked".to_owned())?;
+        .ok()
+        .ok_or_else(|| "the supervisor panicked".to_owned())?;
     assert!(
         began.elapsed() < Duration::from_secs(30),
         "the command was not stopped"
@@ -144,7 +145,8 @@ fn the_stop_key_ends_a_command_and_its_descendants_within_the_budget() -> TestRe
         let done = Instant::now();
         let key = supervisor
             .join()
-            .map_err(|_| "the supervisor panicked".to_owned())?;
+            .ok()
+            .ok_or_else(|| "the supervisor panicked".to_owned())?;
         assert_eq!(stopped.status, Status::Error, "{}", stopped.text);
         took.push(done.duration_since(key));
         let left = std::process::Command::new("pgrep")

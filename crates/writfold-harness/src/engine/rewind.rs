@@ -27,8 +27,10 @@ impl Engine {
             out.push(notice("there is no such prompt: nothing was rewound"));
             return;
         };
-        let passed = state.prompts[..keep]
+        let passed = state
+            .prompts
             .iter()
+            .take(keep)
             .filter(|(_, passed)| *passed)
             .count();
         out.push(Command::Rewind {

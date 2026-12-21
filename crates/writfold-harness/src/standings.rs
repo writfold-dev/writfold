@@ -81,8 +81,10 @@ fn flag(args: &str, key: &str) -> bool {
 
 fn listed(args: &str, key: &str) -> bool {
     let open = format!("\"{key}\":[");
-    args.find(&open)
-        .is_some_and(|at| !args[at + open.len()..].starts_with(']'))
+    args.find(&open).is_some_and(|at| {
+        let from = at.saturating_add(open.len());
+        !args.get(from..).unwrap_or_default().starts_with(']')
+    })
 }
 
 /// Whether a command line holds a commit or a push, as Core's reader sees

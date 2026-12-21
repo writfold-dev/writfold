@@ -74,10 +74,13 @@ impl Question {
     pub fn flaw(&self) -> Option<String> {
         let size = |text: &str| text.chars().count();
         let labels: Vec<usize> = self.options.iter().map(|(l, _)| size(l)).collect();
-        let distinct =
-            self.options.iter().enumerate().all(|(at, (label, _))| {
-                !self.options[..at].iter().any(|(other, _)| other == label)
-            });
+        let distinct = self.options.iter().enumerate().all(|(at, (label, _))| {
+            !self
+                .options
+                .iter()
+                .take(at)
+                .any(|(other, _)| other == label)
+        });
         let ok = asked::shape(
             self.options.len(),
             distinct,

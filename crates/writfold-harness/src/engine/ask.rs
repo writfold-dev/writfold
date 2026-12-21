@@ -17,6 +17,8 @@ use super::{
     Engine,
     turns::{Refused, gate},
 };
+/// The rungs a call can reach for, apart from the held `Reach`.
+use crate::standings::Reach as Rung;
 use crate::{
     event::{Answer, Closure, Command, View},
     id::{AgentId, CallId, Consult, RequestId},
@@ -369,9 +371,9 @@ impl Engine {
     /// sandbox at all. A folder beyond the tree is approved once.
     fn held_reach(call: &Call) -> Option<Reach> {
         match crate::standings::reach_of(call) {
-            crate::standings::Reach::Network | crate::standings::Reach::Web => Some(Reach::Network),
-            crate::standings::Reach::Outside => Some(Reach::Outside),
-            _ => None,
+            Rung::Network | Rung::Web => Some(Reach::Network),
+            Rung::Outside => Some(Reach::Outside),
+            Rung::Observe | Rung::Change | Rung::Folders | Rung::Deliver | Rung::Publish => None,
         }
     }
 

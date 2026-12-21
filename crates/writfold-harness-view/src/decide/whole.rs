@@ -31,7 +31,7 @@ pub fn whole(ask: &AskRow, who: &str, room: Room) -> Vec<Line> {
         titled("question", &wrapped(&question.text), &mut out, room);
         let mut options = Vec::new();
         for (index, (label, line)) in question.options.iter().enumerate() {
-            options.extend(wrapped(&format!("{}. {label}", index + 1)));
+            options.extend(wrapped(&format!("{}. {label}", index.saturating_add(1))));
             options.extend(wrapped(&format!("   {line}")));
         }
         titled("options", &options, &mut out, room);

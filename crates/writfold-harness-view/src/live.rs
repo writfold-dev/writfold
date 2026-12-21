@@ -35,8 +35,12 @@ pub const AGENT_ROWS: usize = 4;
 /// `12.4k tokens`, `980 tokens`, `1.2M tokens`.
 fn tokens(count: u64) -> String {
     let tenths = |unit: u64| {
-        let whole = count / unit;
-        let tenth = (count % unit) / (unit / 10);
+        // `unit` is a nonzero constant below; a zero would read as 0.0.
+        let whole = count.checked_div(unit).unwrap_or(0);
+        let tenth = count
+            .checked_rem(unit)
+            .and_then(|part| part.checked_div(unit.checked_div(10)?))
+            .unwrap_or(0);
         format!("{whole}.{tenth}")
     };
     match count {

@@ -226,7 +226,15 @@ pub fn call(
     let heard = reader(stdout, limits.cap);
     let outcome = converse(&mut child, &heard, (tool, field, body), until);
     drop(child.stdin.take());
+    #[expect(
+        clippy::let_underscore_must_use,
+        reason = "the child may already have exited"
+    )]
     let _ = child.kill();
+    #[expect(
+        clippy::let_underscore_must_use,
+        reason = "the child may already have exited"
+    )]
     let _ = child.wait();
     outcome.map_err(|why| format!("MCP server {}: {why}", server.name))
 }

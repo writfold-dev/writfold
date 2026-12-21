@@ -178,6 +178,10 @@ impl CorePolicy {
             contain: Default::default(),
         };
         let done = writfold_kb::run(&request);
+        #[expect(
+            clippy::let_underscore_must_use,
+            reason = "a leftover temporary file does not change what is reported"
+        )]
         let _ = std::fs::remove_dir_all(&work);
         match done {
             Ok(out) if out.exit == 0 => {

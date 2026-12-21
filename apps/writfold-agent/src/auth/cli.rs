@@ -134,6 +134,10 @@ fn read_key(
     out: &mut dyn Write,
 ) -> Result<String, String> {
     let stty = |flag: &str| {
+        #[expect(
+            clippy::let_underscore_must_use,
+            reason = "a terminal that cannot be switched is left as it is"
+        )]
         let _ = std::process::Command::new("stty").arg(flag).status();
     };
     if !from_stdin {
@@ -145,6 +149,10 @@ fn read_key(
     let read = input.read_line(&mut line);
     if !from_stdin {
         stty("echo");
+        #[expect(
+            clippy::let_underscore_must_use,
+            reason = "a closed or broken output cannot be told about, and the caller goes on"
+        )]
         let _ = writeln!(out);
     }
     read.map_err(|e| e.to_string())?;
@@ -155,6 +163,10 @@ fn chatgpt(source: &Source, device: bool, out: &mut dyn Write) -> Result<(), Str
     let config = source.oauth()?;
     let cancel = AtomicBool::new(false);
     let mut say = |progress: Progress| {
+        #[expect(
+            clippy::let_underscore_must_use,
+            reason = "a closed or broken output cannot be told about, and the caller goes on"
+        )]
         let _ = match progress {
             Progress::Url { url, opened: true } => writeln!(
                 out,
@@ -172,6 +184,10 @@ fn chatgpt(source: &Source, device: bool, out: &mut dyn Write) -> Result<(), Str
         std::thread::spawn(move || {
             let mut line = String::new();
             if std::io::stdin().read_line(&mut line).is_ok() {
+                #[expect(
+                    clippy::let_underscore_must_use,
+                    reason = "a closed channel means the receiver has gone, and there is no one left to tell"
+                )]
                 let _ = to.send(line);
             }
         });

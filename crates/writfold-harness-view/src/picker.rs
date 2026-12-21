@@ -172,7 +172,9 @@ impl Picker {
             (Mode::List, Key::Up) => self.focus = step(-1),
             (Mode::List, Key::Down) => self.focus = step(1),
             (Mode::Open, Key::Tab) => {
-                let next = at.map_or(0, |at| at.saturating_add(1) % roster.len());
+                let next = at.map_or(0, |at| {
+                    at.saturating_add(1).checked_rem(roster.len()).unwrap_or(0)
+                });
                 self.focus = roster.get(next).copied();
             }
             (Mode::List | Mode::Open, Key::Stop) => self.confirm = self.focus,
@@ -186,7 +188,9 @@ impl Picker {
         self.focus = match self.mode {
             Mode::Off => None,
             // A focused agent that is no longer shown gives way to the root.
-            _ => (self.focus.filter(|focus| roster.contains(focus))).or(roster.first().copied()),
+            Mode::List | Mode::Open => {
+                (self.focus.filter(|focus| roster.contains(focus))).or(roster.first().copied())
+            }
         };
         None
     }
@@ -201,7 +205,17 @@ impl Picker {
                 self.mailing = None;
                 None
             }
-            _ => None,
+            Key::Up
+            | Key::Down
+            | Key::Enter
+            | Key::Esc
+            | Key::Stop
+            | Key::Yes
+            | Key::Other
+            | Key::Click(_)
+            | Key::Tab
+            | Key::Jump
+            | Key::Mail => None,
         }
     }
 

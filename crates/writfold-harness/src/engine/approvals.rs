@@ -49,7 +49,7 @@ impl Engine {
             once: false,
             reach: match held.reach {
                 Reach::Outside => "no sandbox".to_owned(),
-                _ => "the network".to_owned(),
+                Reach::Network => "the network".to_owned(),
             },
             words: held.words.join(" "),
             digest: held.digest.clone(),

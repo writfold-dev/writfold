@@ -34,6 +34,10 @@ pub struct SignIn {
 }
 
 fn changed(live: &Live, mode: AuthMode) {
+    #[expect(
+        clippy::let_underscore_must_use,
+        reason = "a closed channel means the receiver has gone, and there is no one left to tell"
+    )]
     let _ = live.to.send(Msg::Event(Event::AuthChanged { mode }));
 }
 
@@ -95,6 +99,10 @@ impl SignIn {
         std::thread::spawn(move || {
             let told = to.clone();
             let mut say = move |progress| {
+                #[expect(
+                    clippy::let_underscore_must_use,
+                    reason = "a closed channel means the receiver has gone, and there is no one left to tell"
+                )]
                 let _ = told.send(Told::Progress(progress));
             };
             let mut none = || None;
@@ -113,6 +121,10 @@ impl SignIn {
             } else {
                 flow::browser(&config, &mut hooks)
             };
+            #[expect(
+                clippy::let_underscore_must_use,
+                reason = "a closed channel means the receiver has gone, and there is no one left to tell"
+            )]
             let _ = to.send(Told::Done(done));
         });
     }

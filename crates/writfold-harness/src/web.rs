@@ -18,17 +18,12 @@ pub fn origin_of(url: &str) -> Option<String> {
         _ => return None,
     };
     let rest = rest.split('#').next().unwrap_or_default();
-    let authority = match rest.find(['/', '?']) {
-        Some(at) => &rest[..at],
-        None => rest,
-    };
+    let authority = rest.split(['/', '?']).next().unwrap_or_default();
     if authority.contains('@') {
         return None;
     }
-    let (host, port) = match authority.rfind(':') {
-        Some(at) if !authority[at..].contains(']') => {
-            (&authority[..at], Some(&authority[at + 1..]))
-        }
+    let (host, port) = match authority.rsplit_once(':') {
+        Some((host, port)) if !port.contains(']') => (host, Some(port)),
         _ => (authority, None),
     };
     if host.is_empty() || host == "[]" {

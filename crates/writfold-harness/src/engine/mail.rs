@@ -150,7 +150,22 @@ impl Engine {
                 self.delivered(agent, consult, verdict, out);
                 true
             }
-            _ => false,
+            Site::MailSend
+            | Site::SessionStart
+            | Site::PromptSubmit
+            | Site::ModelRequest
+            | Site::SkillLoad
+            | Site::PlanChange
+            | Site::PreTool
+            | Site::PostTool
+            | Site::SubagentStart
+            | Site::SubagentReturn
+            | Site::PreCompact
+            | Site::PostCompact
+            | Site::Stop
+            | Site::Deliver
+            | Site::Publish
+            | Site::SessionEnd => false,
         }
     }
 

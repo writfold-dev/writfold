@@ -44,10 +44,11 @@ pub fn parse(line: &str) -> Result<Command, Refused> {
         ["login"] => Ok(Command::Login),
         ["logout"] => Ok(Command::Logout),
         ["status"] => Ok(Command::Status),
-        ["approvals", "revoke", id] => id
-            .parse()
-            .map(Command::Revoke)
-            .map_err(|_| Refused::Unknown(format!("/approvals revoke {id}: a number is needed"))),
+        ["approvals", "revoke", id] => {
+            id.parse().ok().map(Command::Revoke).ok_or_else(|| {
+                Refused::Unknown(format!("/approvals revoke {id}: a number is needed"))
+            })
+        }
         _ => Err(Refused::Unknown(line.to_owned())),
     }
 }

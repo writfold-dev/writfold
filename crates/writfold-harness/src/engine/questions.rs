@@ -166,7 +166,36 @@ impl Engine {
                 agent: crate::id::AgentId::MAIN,
                 text,
             })),
-            _ => {}
+            Event::Tick { .. }
+            | Event::Prompt { .. }
+            | Event::Verdict { .. }
+            | Event::ModelText { .. }
+            | Event::ModelCall { .. }
+            | Event::ModelCalls { .. }
+            | Event::ModelUsage { .. }
+            | Event::ModelFailed { .. }
+            | Event::ModelDone { .. }
+            | Event::ToolOutput { .. }
+            | Event::ToolReturned { .. }
+            | Event::Interrupt { .. }
+            | Event::OperatorMail { .. }
+            | Event::SessionEnd { .. }
+            | Event::Rewind { .. }
+            | Event::Rewound { .. }
+            | Event::Cut { .. }
+            | Event::Sealed { .. }
+            | Event::OperatorAnswer { .. }
+            | Event::OperatorChose { .. }
+            | Event::Revoke { .. }
+            | Event::SessionStart
+            | Event::Profiles(_)
+            | Event::Configure(_)
+            | Event::Compact
+            | Event::Mode(_)
+            | Event::ListApprovals
+            | Event::AuthChanged { .. }
+            | Event::Counted { .. }
+            | Event::Resumed => {}
         }
     }
 

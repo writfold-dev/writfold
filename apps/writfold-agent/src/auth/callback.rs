@@ -44,7 +44,8 @@ impl Callback {
         })?;
         listener
             .set_nonblocking(true)
-            .map_err(|_| "cannot listen on this machine for the sign-in".to_owned())?;
+            .ok()
+            .ok_or_else(|| "cannot listen on this machine for the sign-in".to_owned())?;
         Ok(Callback { listener })
     }
 
@@ -89,7 +90,15 @@ impl Callback {
 
 /// Answer one connection; `Some` when it ends the wait.
 fn serve(mut stream: TcpStream, state: &str) -> Option<Result<String, Ended>> {
+    #[expect(
+        clippy::let_underscore_must_use,
+        reason = "a socket that refuses the option still serves; the read that follows reports its own failure"
+    )]
     let _ = stream.set_nonblocking(false);
+    #[expect(
+        clippy::let_underscore_must_use,
+        reason = "a socket that refuses the option still serves; the read that follows reports its own failure"
+    )]
     let _ = stream.set_read_timeout(Some(Duration::from_secs(2)));
     let mut raw = [0u8; 4096];
     let mut len = 0;
@@ -153,6 +162,10 @@ fn reply(stream: &mut TcpStream, status: &str, body: &str) {
         "HTTP/1.1 {status}\r\nContent-Type: text/html; charset=utf-8\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",
         body.len()
     );
+    #[expect(
+        clippy::let_underscore_must_use,
+        reason = "a closed or broken output cannot be told about, and the caller goes on"
+    )]
     let _ = stream.write_all(text.as_bytes());
 }
 

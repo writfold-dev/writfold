@@ -66,7 +66,8 @@ impl Live {
         let worker = std::thread::spawn(move || work(at, make, limit, (from, seen), ready));
         let (cancel, stops) = started
             .recv()
-            .map_err(|_| io::Error::other("the session thread ended before it started"))?
+            .ok()
+            .ok_or_else(|| io::Error::other("the session thread ended before it started"))?
             .map_err(io::Error::other)?;
         Ok(Live {
             to,
@@ -79,10 +80,15 @@ impl Live {
 
     /// Close the session and say how the main turn ended.
     pub fn finish(self) -> io::Result<Option<Ended>> {
+        #[expect(
+            clippy::let_underscore_must_use,
+            reason = "a closed channel means the receiver has gone, and there is no one left to tell"
+        )]
         let _ = self.to.send(Msg::Quit);
         self.worker
             .join()
-            .map_err(|_| io::Error::other("the session thread stopped unexpectedly"))?
+            .ok()
+            .ok_or_else(|| io::Error::other("the session thread stopped unexpectedly"))?
     }
 }
 
@@ -94,6 +100,10 @@ fn main_ended(views: &[View]) -> Option<Ended> {
     })
 }
 
+#[expect(
+    clippy::let_underscore_must_use,
+    reason = "a closed channel means the receiver has gone, and there is no one left to tell"
+)]
 fn work(
     at: Where,
     make: Make,
