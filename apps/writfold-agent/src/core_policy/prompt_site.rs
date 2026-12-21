@@ -25,9 +25,13 @@ impl CorePolicy {
         else {
             return verdict;
         };
-        let Some(Looked { context, done }) =
-            prompt::lookup(&self.ws, &self.cwd, self.now(), text, self.lookup)
-        else {
+        let Some(Looked { context, done }) = prompt::lookup_within(
+            &self.ws,
+            &self.cwd,
+            self.now(),
+            (text, self.lookup),
+            self.lookup_budget,
+        ) else {
             return verdict;
         };
         if let Err(why) = self.record_lookup(&done) {

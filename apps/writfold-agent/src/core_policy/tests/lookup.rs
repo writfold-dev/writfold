@@ -53,6 +53,9 @@ fn a_lookup_is_injected_marked_and_recorded_as_a_call_by_the_host() -> TestResul
     let (_dir, at) = kb("lookup-on")?;
     let mut policy = CorePolicy::open(&at, &at, "s1", None)?;
     policy.lookup = 3;
+    // A loaded host must not cut the lookup short: these tests are about
+    // what it records, not how fast it is.
+    policy.lookup_budget = std::time::Duration::from_secs(60);
     let out = submit(&mut policy, "tell me about harbor-api");
     let row = out
         .injected
@@ -83,6 +86,9 @@ fn the_lookup_meets_a_rule_that_requires_a_kb_find() -> TestResult {
     let mut policy = CorePolicy::open(&at, &at, "s1", None)?;
     assert_eq!(stop(&mut policy).decision, Decision::Deny, "owed before");
     policy.lookup = 3;
+    // A loaded host must not cut the lookup short: these tests are about
+    // what it records, not how fast it is.
+    policy.lookup_budget = std::time::Duration::from_secs(60);
     submit(&mut policy, "tell me about harbor-api");
     assert_eq!(
         stop(&mut policy).decision,
@@ -97,6 +103,9 @@ fn a_prompt_with_nothing_to_look_up_injects_nothing() -> TestResult {
     let (_dir, at) = kb("lookup-quiet")?;
     let mut policy = CorePolicy::open(&at, &at, "s1", None)?;
     policy.lookup = 3;
+    // A loaded host must not cut the lookup short: these tests are about
+    // what it records, not how fast it is.
+    policy.lookup_budget = std::time::Duration::from_secs(60);
     let out = submit(&mut policy, "ok go");
     assert!(out.injected.iter().all(|row| row.source != "prompt-lookup"));
     Ok(())
@@ -163,6 +172,9 @@ fn owes_reads_what_the_stop_would_name_and_spends_nothing() -> TestResult {
     );
     // The rule is met by a find the host records.
     policy.lookup = 3;
+    // A loaded host must not cut the lookup short: these tests are about
+    // what it records, not how fast it is.
+    policy.lookup_budget = std::time::Duration::from_secs(60);
     submit(&mut policy, "tell me about harbor-api");
     assert_eq!(policy.owes(AgentId::MAIN), Some(None));
     Ok(())

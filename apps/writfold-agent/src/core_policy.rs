@@ -61,6 +61,8 @@ pub struct CorePolicy {
     started: bool,
     /// The most rows a prompt's lookup injects; 0 is off (#473).
     lookup: usize,
+    /// The lookup's wall-clock budget: the hook's [`writfold_kb::hook::prompt::BUDGET`].
+    lookup_budget: std::time::Duration,
     /// Calls the host already loaded owed skills for.
     satisfied: BTreeSet<String>,
     /// The invocation each profile spawn was prepared with, by the spawn's
@@ -133,6 +135,7 @@ impl CorePolicy {
             lookup: writfold_kb::hook::prompt::limit_from(
                 std::env::var(LOOKUP_OPTION).ok().as_deref(),
             ),
+            lookup_budget: writfold_kb::hook::prompt::BUDGET,
             satisfied: BTreeSet::new(),
             invocations: BTreeMap::new(),
             children: BTreeMap::new(),
