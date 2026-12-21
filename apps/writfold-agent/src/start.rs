@@ -176,9 +176,9 @@ fn open_runs(kb: &Path, cwd: &Path) -> Result<Vec<Open>, String> {
         .chain([kb.display().to_string()])
         .collect::<Vec<_>>();
     let out = writfold_app::kb::main(&args, cwd.to_path_buf());
-    let json: serde_json::Value = serde_json::from_str(&out.stdout).map_err(|_| {
+    let json: serde_json::Value = serde_json::from_str(&out.stdout).map_err(|error| {
         format!(
-            "cannot list the runs in {}: {}",
+            "cannot list the runs in {}: {} ({error})",
             kb.display(),
             out.stderr.trim()
         )

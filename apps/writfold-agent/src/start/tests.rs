@@ -119,7 +119,10 @@ fn fresh_kb(name: &str) -> Result<(PathBuf, PathBuf), Box<dyn std::error::Error>
     let top = scratch(name)?;
     let root = top.join("kb");
     git_init(&root)?;
-    assert_eq!(core(&["init", "."], &root).code, 0);
+    let init = core(&["init", "."], &root);
+    if init.code != 0 {
+        return Err(format!("kb init failed: {}", init.stderr).into());
+    }
     Ok((top, root))
 }
 

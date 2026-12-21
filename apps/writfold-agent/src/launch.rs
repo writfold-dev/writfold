@@ -1,0 +1,224 @@
+//! What `writfold-agent` does with its options: the demo, a scripted or
+//! one-prompt turn, the packet, or the interactive session on the KB and
+//! run [`crate::start`] chose.
+use super::{Options, auth, demo, editor, live, load, provider, roots, session, start};
+use std::{
+    env,
+    io::{self, IsTerminal, Write},
+    path::PathBuf,
+};
+use writfold_kb::{self as kb, Request, Verb};
+
+struct Project {
+    root: PathBuf,
+    cwd: PathBuf,
+    run: String,
+}
+
+struct Reading {
+    text: String,
+    exit: u8,
+}
+
+impl Project {
+    fn packet(&self) -> Reading {
+        let request = Request {
+            verb: Verb::Packet {
+                run: Some(self.run.clone()),
+            },
+            kb: Some(self.root.clone()),
+            cwd: self.cwd.clone(),
+            budget: kb::DEFAULT_BUDGET,
+            cursor: None,
+            json: false,
+            now: None,
+            probe: kb::write::no_probe,
+            contain: Default::default(),
+        };
+        match kb::run(&request) {
+            Ok(out) => {
+                let mut text = out.text;
+                for report in out.report.iter().chain(&out.shown) {
+                    for entry in &report.diagnostics {
+                        text.push_str(&format!(
+                            "\n{}: {}: {}",
+                            entry.file, entry.code, entry.message
+                        ));
+                    }
+                }
+                if let Some(drawn) = out.drawn {
+                    text.push('\n');
+                    text.push_str(&drawn);
+                }
+                Reading {
+                    text: editor::clean(&text),
+                    exit: out.exit,
+                }
+            }
+            Err(error) => Reading {
+                text: editor::clean(&format!("Core: {error}")),
+                exit: error.exit_code(),
+            },
+        }
+    }
+}
+
+pub(crate) fn start(options: Options) -> io::Result<u8> {
+    if let Some(seconds) = options.load_test {
+        return load::print(seconds, options.children, &mut io::stdout().lock());
+    }
+    if let Some(seconds) = options.load_live {
+        return load::live::play(seconds, options.load_text, options.load_decide).map(|()| 0);
+    }
+    if wants_demo(&options) {
+        return play_demo(options.once);
+    }
+    let (record, replay) = (options.record.clone(), options.replay_provider.clone());
+    let lenient = options.replay_lenient;
+    let cwd = env::current_dir()?;
+    let Some(home) = env::var_os("HOME").map(PathBuf::from) else {
+        return Err(io::Error::other("HOME is not set; pass --kb DIR"));
+    };
+    let both_given = options.kb.is_some() && options.run.is_some();
+    let kb_chosen = match start::kb(options.kb.clone(), &cwd, &home) {
+        Ok(kb) => kb,
+        Err(why) => return Ok(refuse(&why)),
+    };
+    let root = kb_chosen.root.clone();
+    if options.accept_tool_roots {
+        return roots::accept::ask(&root, &cwd);
+    }
+    let run = match start::run(options.run.clone(), &root, &cwd) {
+        Ok(run) => run,
+        Err(why) => return Ok(refuse(&why)),
+    };
+    if !both_given {
+        say(&start::line(&kb_chosen, &run));
+    }
+    let run = run.id;
+    let wants_model = options.model.is_some()
+        || options.prompt.is_some()
+        || (options.script.is_none() && !options.once);
+    if wants_model && options.prompt.is_none() {
+        let tape = tape_of(&record, &replay, lenient).map_err(io::Error::other)?;
+        return live::interactive(root, run, (options.model_id, options.session), tape);
+    }
+    if let (true, Some(prompt)) = (wants_model, &options.prompt) {
+        let tape = tape_of(&record, &replay, lenient).map_err(io::Error::other)?;
+        return one_prompt(&options, root, run, prompt.clone(), tape);
+    }
+    if let Some(file) = &options.script {
+        let at = session::Where {
+            kb: root,
+            run,
+            cwd: env::current_dir()?,
+            session: options.session.clone().unwrap_or_else(fresh_session),
+            clock: None,
+        };
+        let (code, _) = session::run(&at, file, &mut io::stdout().lock())?;
+        return Ok(code);
+    }
+    let project = Project {
+        root,
+        cwd: env::current_dir()?,
+        run,
+    };
+    if options.once {
+        let reading = project.packet();
+        io::stdout().lock().write_all(reading.text.as_bytes())?;
+        return Ok(reading.exit);
+    }
+    Err(io::Error::other(
+        "nothing to do: use --once, --script, --prompt or no option for the session",
+    ))
+}
+
+/// What the operator is told, and exit 2.
+fn refuse(why: &str) -> u8 {
+    eprintln!("writfold-agent: {why}");
+    2
+}
+
+/// One dim line on stderr, so nothing is chosen silently.
+fn say(text: &str) {
+    let dim = env::var_os("NO_COLOR").is_none() && io::stderr().is_terminal();
+    if dim {
+        eprintln!("\x1b[2m{text}\x1b[0m");
+    } else {
+        eprintln!("{text}");
+    }
+}
+
+/// The recording or replay the options ask for, or none.
+fn tape_of(
+    record: &Option<PathBuf>,
+    replay: &Option<PathBuf>,
+    lenient: bool,
+) -> Result<provider::Tape, String> {
+    match (record, replay) {
+        (Some(file), _) => provider::Tape::record(file),
+        (_, Some(file)) => {
+            provider::Tape::replay(file).map(|tape| if lenient { tape.lenient() } else { tape })
+        }
+        _ => Ok(provider::Tape::Off),
+    }
+}
+
+/// A session ID no other session has: the process and the time.
+pub(crate) fn fresh_session() -> String {
+    let nanos = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_or(0, |d| d.as_nanos());
+    format!("agent-{}-{nanos}", std::process::id())
+}
+
+/// `--demo`, or a bare `--once`: the canned session, with no project.
+fn wants_demo(options: &Options) -> bool {
+    let bare_once = options.once
+        && options.kb.is_none()
+        && options.run.is_none()
+        && options.model.is_none()
+        && options.prompt.is_none()
+        && options.script.is_none()
+        && !options.accept_tool_roots;
+    options.demo || bare_once
+}
+
+/// The canned session: its transcript with `--once`, else live.
+fn play_demo(once: bool) -> io::Result<u8> {
+    if once {
+        return demo::once(&mut io::stdout().lock());
+    }
+    if !io::stdin().is_terminal() || !io::stdout().is_terminal() {
+        return Err(io::Error::other(
+            "interactive mode needs a terminal; use --once",
+        ));
+    }
+    demo::play().map(|()| 0)
+}
+
+/// One `--prompt` turn against the model, then exit.
+fn one_prompt(
+    options: &Options,
+    root: PathBuf,
+    run: String,
+    prompt: String,
+    tape: provider::Tape,
+) -> io::Result<u8> {
+    let mut model = provider::OpenAi::from_source(
+        options.model_id.clone(),
+        tape,
+        auth::Source::standard(auth::OPENAI, Some(root.clone())),
+        true,
+    )
+    .map_err(|why| io::Error::other(format!("cannot start the model: {why}")))?;
+    let at = session::Where {
+        kb: root,
+        run,
+        cwd: env::current_dir()?,
+        session: options.session.clone().unwrap_or_else(fresh_session),
+        clock: None,
+    };
+    let (code, _) = session::run_with(&at, prompt, &mut model, &mut io::stdout().lock())?;
+    Ok(code)
+}
