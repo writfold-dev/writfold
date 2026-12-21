@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="876" height="212" viewBox="0 0 876 212" role="img" aria-label="The agent asks: Several choices: Space or a digit toggles, Enter sends.">
+<title>The agent asks: Several choices: Space or a digit toggles, Enter sends.</title>
+<rect width="876" height="212" rx="10" fill="#1A1917"/>
+<g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="14" xml:space="preserve" fill="#E8E4DA">
+<rect x="12.0" y="106" width="852.0" height="22" rx="4" fill="#302E2A"/>
+<text y="33"><tspan x="18.0" fill="#66625B">╭─ </tspan><tspan x="43.2" fill="#D97757">? main asks</tspan><tspan x="807.6" fill="#918D84">1 of 1</tspan></text>
+<text y="55"><tspan x="18.0" fill="#66625B">│  </tspan><tspan x="43.2" fill="#E8E4DA">What else should this change cover?</tspan></text>
+<text y="77"><tspan x="18.0" fill="#66625B">│  </tspan></text>
+<text y="99"><tspan x="18.0" fill="#66625B">│  </tspan><tspan x="60.0" fill="#918D84">1. [x]</tspan><tspan x="110.4" fill="#E8E4DA"> The changelog</tspan><tspan x="228.0" fill="#918D84">        an entry under Fixed</tspan></text>
+<text y="121"><tspan x="18.0" fill="#66625B">│  </tspan><tspan x="43.2" fill="#D97757">❯</tspan><tspan x="60.0" fill="#918D84">2. [x]</tspan><tspan x="110.4" fill="#FAF8F2"> The docs</tspan><tspan x="186.0" fill="#918D84">             docs/config.md still says 50 ms</tspan></text>
+<text y="143"><tspan x="18.0" fill="#66625B">│  </tspan><tspan x="60.0" fill="#918D84">3. [ ]</tspan><tspan x="110.4" fill="#E8E4DA"> A release note</tspan><tspan x="236.4" fill="#918D84">       for the next dev release</tspan></text>
+<text y="165"><tspan x="18.0" fill="#66625B">│  </tspan><tspan x="60.0" fill="#918D84">4. [ ]</tspan><tspan x="110.4" fill="#E8E4DA"> Something else:</tspan><tspan x="244.8" fill="#918D84">      type an answer</tspan></text>
+<text y="187"><tspan x="18.0" fill="#66625B">╰─ </tspan><tspan x="43.2" fill="#918D84">↑↓ move · space or 1–4 toggle · enter send 2 chosen · esc dismiss</tspan></text>
+</g>
+</svg>

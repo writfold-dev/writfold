@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="876" height="410" viewBox="0 0 876 410" role="img" aria-label="Outside the sandbox: A rule&#x27;s deny is never a box. A command with a pipe can only be approved once.">
+<title>Outside the sandbox: A rule&#x27;s deny is never a box. A command with a pipe can only be approved once.</title>
+<rect width="876" height="410" rx="10" fill="#1A1917"/>
+<g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="14" xml:space="preserve" fill="#E8E4DA">
+<rect x="12.0" y="326" width="852.0" height="22" rx="4" fill="#302E2A"/>
+<text y="33"><tspan x="18.0" fill="#FF6B80">●</tspan><tspan x="34.8" fill="#FAF8F2" font-weight="700">Run</tspan><tspan x="60.0" fill="#E8E4DA">(git push --force origin main)</tspan><tspan x="312.0" fill="#918D84"> · outside</tspan></text>
+<text y="55"><tspan x="34.8" fill="#66625B">⎿</tspan><tspan x="43.2" fill="#FF6B80"> ✗ refused at pre-tool by rule no-force-push</tspan></text>
+<text y="77"><tspan x="18.0" fill="#E8E4DA">    main is never force-pushed</tspan></text>
+<text y="99"><tspan x="18.0" fill="#918D84">    rule  .writfold/guards/no-force-push.toml</tspan></text>
+<text y="121"><tspan x="18.0" fill="#E5B454">    next: none for an agent: this rule denies the call, and no approval changes that</tspan></text>
+<text y="143"><tspan x="18.0" fill="#E8B98A">●</tspan><tspan x="34.8" fill="#FAF8F2" font-weight="700">Run</tspan><tspan x="60.0" fill="#E8E4DA">(docker compose logs api | tail -n 40)</tspan><tspan x="379.2" fill="#918D84"> · outside</tspan></text>
+<text y="165"><tspan x="18.0" fill="#66625B">╭─ </tspan><tspan x="43.2" fill="#E5B454">! main asks to run outside the sandbox</tspan><tspan x="807.6" fill="#918D84">1 of 1</tspan></text>
+<text y="187"><tspan x="18.0" fill="#66625B">│  </tspan><tspan x="43.2" fill="#918D84">$</tspan><tspan x="60.0" fill="#FAF8F2" font-weight="700">docker compose logs api | tail -n 40</tspan></text>
+<text y="209"><tspan x="18.0" fill="#66625B">│  </tspan><tspan x="43.2" fill="#E8E4DA">in    ~/src/harbor · fix/timeout-default</tspan></text>
+<text y="231"><tspan x="18.0" fill="#66625B">│  </tspan><tspan x="43.2" fill="#E8E4DA">why   &quot;the api container&#x27;s log has the timeout error&quot; · the agent&#x27;s words</tspan></text>
+<text y="253"><tspan x="18.0" fill="#66625B">│  </tspan><tspan x="43.2" fill="#E8E4DA">adds  runs as you: reads and writes whatever your account can, the network included</tspan></text>
+<text y="275"><tspan x="18.0" fill="#66625B">│  </tspan><tspan x="43.2" fill="#918D84">· not one plain command (it has a pipe), so there is no session choice</tspan></text>
+<text y="297"><tspan x="18.0" fill="#66625B">│  </tspan></text>
+<text y="319"><tspan x="18.0" fill="#66625B">│  </tspan><tspan x="60.0" fill="#918D84">1.</tspan><tspan x="76.8" fill="#E8E4DA"> Yes, this call, once</tspan></text>
+<text y="341"><tspan x="18.0" fill="#66625B">│  </tspan><tspan x="43.2" fill="#D97757">❯</tspan><tspan x="60.0" fill="#918D84">2.</tspan><tspan x="76.8" fill="#FAF8F2"> No</tspan></text>
+<text y="363"><tspan x="18.0" fill="#66625B">│  </tspan><tspan x="60.0" fill="#918D84">3.</tspan><tspan x="76.8" fill="#E8E4DA"> No, and say what to do instead: type it</tspan></text>
+<text y="385"><tspan x="18.0" fill="#66625B">╰─ </tspan><tspan x="43.2" fill="#918D84">↑↓ move · 1–3 pick · y once · n no · enter confirm · esc no</tspan></text>
+</g>
+</svg>

@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="876" height="212" viewBox="0 0 876 212" role="img" aria-label="Quiet, Start">
+<title>Quiet, Start</title>
+<rect width="876" height="212" rx="10" fill="#1A1917"/>
+<g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="14" xml:space="preserve" fill="#E8E4DA">
+<text y="33"><tspan x="18.0" fill="#918D84">$ writfold-agent</tspan></text>
+<text y="55"><tspan x="18.0" fill="#D97757">❯</tspan><tspan x="26.4" fill="#E8E4DA"> Set the default timeout to 5 ms. Keep overrides.</tspan></text>
+<text y="99"><tspan x="18.0" fill="#D97757">●</tspan><tspan x="26.4" fill="#E8E4DA"> The default in src/config.rs is 3 ms.</tspan></text>
+<text y="121"><tspan x="18.0" fill="#918D84">  Read lines 90–95 · 178 lines unseen · receipt 1</tspan></text>
+<text y="143"><tspan x="18.0" fill="#D97757">❯</tspan><tspan x="26.4" fill="#E8E4DA"> █</tspan></text>
+<text y="165"><tspan x="18.0" fill="#66625B">╭─ </tspan><tspan x="43.2" fill="#D97757" font-weight="700">harbor</tspan><tspan x="93.6" fill="#66625B"> · </tspan><tspan x="118.8" fill="#5DBB74">fix/timeout</tspan><tspan x="211.2" fill="#66625B"> · </tspan><tspan x="236.4" fill="#E5B454">owes: unit</tspan></text>
+<text y="187"><tspan x="18.0" fill="#66625B">╰─ </tspan><tspan x="43.2" fill="#D97757">» Working</tspan><tspan x="118.8" fill="#918D84"> · ctrl+o output · esc interrupt</tspan></text>
+</g>
+</svg>

@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="876" height="124" viewBox="0 0 876 124" role="img" aria-label="A child asks: A reviewer was spawned without the right to ask. Refused, and no box opens.">
+<title>A child asks: A reviewer was spawned without the right to ask. Refused, and no box opens.</title>
+<rect width="876" height="124" rx="10" fill="#1A1917"/>
+<g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="14" xml:space="preserve" fill="#E8E4DA">
+<text y="33"><tspan x="18.0" fill="#FF6B80">●</tspan><tspan x="34.8" fill="#FAF8F2" font-weight="700">Run</tspan><tspan x="60.0" fill="#E8E4DA">(cargo fetch --locked)</tspan><tspan x="244.8" fill="#918D84"> · network</tspan></text>
+<text y="55"><tspan x="34.8" fill="#66625B">⎿</tspan><tspan x="43.2" fill="#FF6B80"> ✗ refused at pre-tool: not granted</tspan></text>
+<text y="77"><tspan x="18.0" fill="#E8E4DA">    this agent holds no network grant and may not ask the operator for one</tspan></text>
+<text y="99"><tspan x="18.0" fill="#E5B454">    next: none for this agent; say so in your report to main</tspan></text>
+</g>
+</svg>

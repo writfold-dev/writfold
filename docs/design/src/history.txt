@@ -1,0 +1,184 @@
+## fold | Quiet | Inline
+An inline preview keeps main’s reply visible. Only the agent’s last few lines fit.
+## split | Workshop | Split
+Inspect calls and diffs as you go. A split keeps both conversations live, with less room for each.
+## switch | Ledger | Switch
+One click swaps the transcript above the prompt. You get the full history, but main’s output stays hidden until you return.
+
+@@ Start
+## A
+d $ writfold-agent
+p ❯ Set the default timeout to 5 ms. Keep overrides.
+
+p ● The default in src/config.rs is 3 ms.
+d   Read lines 90–95 · 178 lines unseen · receipt 1
+## B
+d $ writfold-agent
+p ❯ Set the default timeout to 5 ms. Keep overrides.
+
+c ● Read(src/config.rs)
+d   ⎿ Lines 90–95 · 178 lines unseen · receipt 1
+p ● Line 92 sets the default to 3 ms.
+## C
+d $ writfold-agent
+p ❯ Set the default timeout to 5 ms. Keep overrides.
+
+c 01 │ ● Read(src/config.rs)
+d        Lines 90–95 at 4f2a91c · 178 lines unseen · receipt 1
+p      ● Line 92 sets the default to 3 ms.
+## Shared
+> █
+s harbor · fix/timeout · owes: unit
+t Working · ctrl+o output · esc interrupt
+
+@@ Refusal
+## A
+r ● Edit(src/config.rs) · not applied
+p   Source changes need a changelog entry.
+y   Next: add a note to CHANGELOG.md.
+## B
+r ● Edit(src/config.rs) · not applied
+p   Source changes need a changelog entry.
+y   Next: add a note to CHANGELOG.md.
+d   Rule: changelog-entry
+## C
+r 02 │ ● Edit(src/config.rs) · not applied
+p        Source changes need a changelog entry.
+y        Next: add a note to CHANGELOG.md.
+d        Rule: .writfold/guards/changelog-entry.toml
+## Same as Start
+
+@@ Approval | Typing a message cannot approve an edit.
+## A
+p   src/config.rs · DEFAULT_MS: 3 → 5
+d   Refused twice by changelog-entry
+## B
+h ◆ Approval(src/config.rs) · refused twice by changelog-entry
+-   - const DEFAULT_MS: u64 = 3;
++   + const DEFAULT_MS: u64 = 5;
+## C
+r 02 │ ● Edit(src/config.rs) · not applied
+r 03 │ ● Edit(src/config.rs) · refused again
+d        DEFAULT_MS: 3 → 5
+## Shared
+y Allow just this edit before the changelog entry?
+p   [Keep refusing]   Allow once   Explain
+>
+s harbor · fix/timeout · owes: unit
+t Approval · ←→ choose · enter confirm
+
+@@ Edit
+## A
+h ◆ Approved(once) · by you
+p ● I changed the default to 5 ms.
+d   Line 92 · coverage unknown · receipt 2
+## B
+h ◆ Approved(once) · by you
+c ● Edit(src/config.rs)
+-   - const DEFAULT_MS: u64 = 3;
++   + const DEFAULT_MS: u64 = 5;
+d   Line 92 · coverage unknown · receipt 2
+## C
+h 04 │ ◆ Approved(once) · by you
+c 05 │ ● Edit(src/config.rs) · DEFAULT_MS: 3 → 5
+d        Line 92 · coverage unknown · receipt 2
+## Shared
+> █
+s harbor · fix/timeout · owes: unit
+t Working · ctrl+o output · esc interrupt
+
+@@ Focus | Tab to agents. Main has mail waiting.
+## A
+p ● I changed the default to 5 ms.
+p ● The reviewer says overrides still win.
+p ● I’ll ask tester to check the fallback.
+## B
+y main · live
+c ● Edit(src/config.rs)
+-   - const DEFAULT_MS: u64 = 3;
++   + const DEFAULT_MS: u64 = 5;
+c ● Spawn(reviewer) · done
+p ● The reviewer says overrides still win.
+w ● Spawn(tester) · running
+## C
+y main · live
+c 06 │ ● Spawn(reviewer) · done
+p      ● The reviewer says overrides still win.
+p      ● I’ll ask tester to check the fallback.
+w 07 │ ● Spawn(tester) · running
+h 09 │ ◆ Mail(tester → main) · queued
+## Shared
+> Show the diff
+s harbor · fix/timeout · owes: unit
+t Agents · ↑↓ · ↵ view · x stop · esc back
+a   ● main      Waiting  19.5k tokens  ✉ 1
+a   ✓ reviewer  Done     15.2k tokens
+a ❯ ○ tester    Testing   8.1k tokens
+
+@@ Follow
+## A | Click tester or press Enter for a live preview.
+p ● I’ll ask tester to check the fallback.
+c tester │ ● Mail(main) · queued
+w tester │ ● Run(cargo test timeout)
+## B | Click tester or press Enter to split the view.
+y main · live
+w ● Spawn(tester) · running
+=
+y tester · live
+p ● Zero means unset. I’ll tell main.
+c ● Mail(main) · queued
+w ● Run(cargo test timeout)
+## C | Click tester or press Enter. Your draft stays addressed to main.
+y [main] › tester · live
+p      ❯ Check the fallback.
+c 08 │ ● Read(tests/timeout.rs) · whole file
+p      ● Zero means unset. I’ll tell main.
+c 09 │ ● Mail(main) · queued
+w 10 │ ● Run(cargo test timeout)
+## Same as Focus
+
+@@ Stop
+## A | Esc closes the preview. X then Y stops only tester.
+h ◆ Stop(tester) · confirmed by you
+y   Test run interrupted. Effects unknown.
+d   No result was recorded.
+## B | Esc closes the split. X then Y stops only tester.
+h ◆ Stop(tester) · confirmed by you
+d   Run(cargo test timeout)
+y   Test run interrupted. Effects unknown.
+d   No result was recorded.
+## C | Esc or a click on main returns. X then Y stops only tester.
+y main · live
+h 11 │ ◆ Stop(tester) · confirmed by you
+d        Run(cargo test timeout)
+y        Test run interrupted. Effects unknown.
+d        No result was recorded.
+## Shared
+
+p ● I got tester’s note. I’ll add a test for zero.
+> Show the diff
+s harbor · fix/timeout · owes: unit
+t Agents · ↑↓ · ↵ view · esc back
+a   ● main      Writing  20.1k tokens  ✉ new
+a   ✓ reviewer  Done     15.2k tokens
+a ❯ ✗ tester    Stopped   8.1k tokens
+
+@@ Finish
+## A
+p ● I added a test for zero.
+d   Unit gate passed · receipt 8
+## B
+c ● Edit(tests/timeout.rs) · added a case for zero
+y   Before finishing, run the unit gate.
+c ● Kb(gate run unit)
+d   ⎿ 3 passed · receipt 8
+## C
+c 12 │ ● Edit(tests/timeout.rs) · test zero
+y 13 │   Before finishing, run the unit gate.
+c 14 │ ● Kb(gate run unit)
+d        3 passed · receipt 8
+## Shared
+p ● Zero falls back to 5 ms. Other values still win.
+> Show the diff█
+s harbor · fix/timeout · 1 uncertain call
+t Ready · enter send · ctrl+o output

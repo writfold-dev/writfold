@@ -1,0 +1,393 @@
+#!/usr/bin/env python3
+"""Render the harness design frames in `src/*.txt` to SVG and the pages that embed them.
+
+    python3 docs/design/render.py          # rewrite screens/, decisions/, history/ and the three pages
+    python3 docs/design/render.py --check  # exit 1 if a committed file differs from what this would write
+
+Standard library only. A frame is rows of `tone text`; the tone letters are listed in `TONES`
+below, and the colours are the dark theme of `palette.md` (the one the harness paints).
+The text is monospace, one `<tspan>` per run of one colour, each placed at its cell, so
+columns line up whichever monospace font the reader's browser falls back to.
+"""
+from html import escape as e
+from html.parser import HTMLParser
+from pathlib import Path
+import re
+import sys
+
+HERE = Path(__file__).resolve().parent
+ISSUES = 'https://github.com/writfold-dev/writfold/issues/'
+
+# The dark palette (see palette.md). Keys are the class names the row painter uses.
+PAL = {
+    'bg': '#1A1917', 'line': '#3B3935', 'fg': '#E8E4DA', 'hi': '#FAF8F2', 'st': '#B7B3A8',
+    'dim': '#918D84', 'f': '#66625B', 'ac': '#D97757', 'mo': '#D97757', 'am': '#E8B98A',
+    'ok': '#5DBB74', 'err': '#FF6B80', 'warn': '#E5B454', 'ho': '#A9B4F4',
+    'add': '#C9EFD2', 'del': '#FFD3D4',
+}
+FILL = {'u': '#302E2A', 'sel': '#302E2A', 'add': '#1E3B28', 'del': '#4B2328'}
+FONT = "ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace"
+CW, LH, PAD, SIZE = 8.4, 22, 18, 14  # cell width, row height, frame padding, font size
+
+# --- the row painter: tone letters to marked-up rows ------------------------------------------
+WIDTH = 100
+BASE = {'p': '', 'c': '', 'w': '', 'a': '', 'h': '', 'r': 'err', 'y': 'warn', 'd': 'dim', 'g': 'ok', 'q': 'am', '-': 'del', '+': 'add'}
+MARK = {'c': 'ok', 'w': 'am', 'r': 'err', 'h': 'ho'}
+GUTTER = re.compile(r'^\s*(?:(?:[⎿●◆✗❯·○?+*>x]|\|_|<>) )?')
+CHILD = re.compile(r'^\w+ │ ')
+HEAD = re.compile(r'^(●|◆|\*|<>) (\w+)(\([^)]*\))(.*)$')
+AGENT = re.compile(r'^(❯?)(\s*)([●○✓✗]) (\S+)(\s+)(.*?)(✉ .*)?$')
+OPTION = re.compile(r'^(❯| ) (\d\.(?: \[[x ]\])?) (.*?)(  +.*| · .*)?$')
+TO = re.compile(r'❯ (To \S+(?: ✉)?) │ ?(.*)')
+GLYPH = {'●': 'ok', '○': 'f', '✓': 'ok', '✗': 'err'}
+
+
+def wrap(text, width):
+    if len(text) <= width:
+        return [text]
+    indent = ' ' * GUTTER.match(text).end()
+    rows, row, first = [], '', True
+    for word in text.split(' '):
+        if first:
+            row, first = word, False
+        elif row.strip() and len(row) + 1 + len(word) > width:
+            rows.append(row)
+            row = indent + word
+        else:
+            row += ' ' + word
+    return rows + [row]
+
+
+def i(cls, text):
+    return f'<i class="{cls}">{e(text)}</i>' if cls else e(text)
+
+
+def first_row(tone, row):
+    pad, body = row[:len(row) - len(row.lstrip(' '))], row.lstrip(' ')
+    base = BASE[tone]
+    if tone in '-+':
+        return base, e(body)
+    if tone == 'a' and (m := AGENT.match(row)):
+        focus, lead, glyph, name, gap, doing, mail = m.groups()
+        who = f'<b>{e(name)}</b>' if glyph == '●' else i('am' if glyph == '○' else 'dim', name)
+        head = f'{focus and i("ac", focus)}{lead}{i(GLYPH[glyph], glyph)} {who}{gap}{i("dim", doing)}{i("ac", mail) if mail else ""}'
+        return ('sel' if focus else ''), head
+    if body[:2] in ('⎿ ', '|_'):
+        return base, f'{pad}{i("f", body[:2].strip())}{e(body[len(body[:2].strip()):])}'
+    if tone in MARK and (m := HEAD.match(body)):
+        glyph, name, args, rest = m.groups()
+        return '', f'{pad}{i(MARK[tone], glyph)} <b>{name}</b>{e(args)}{i("dim", rest)}'
+    if tone == 'c' and body[:2] in ('❯ ', '> '):
+        return 'u', f'{i("dim", body[0])}{e(body[1:])}'
+    if tone == 'p' and (m := TO.match(body)):
+        return '', f'{i("ac", "❯")} {i("am", m[1])}{i("f", " │ ")}{e(m[2])}'
+    if tone == 'p' and body[:2] in ('● ', '* ', '❯ ', '> '):
+        return '', f'{pad}{i("ac", body[0])}{e(body[1:])}'
+    return base, e(row)
+
+
+def paint(tone, text, width):
+    child = CHILD.match(text)
+    if child:
+        out = []
+        for cls, row in paint(tone, text[child.end():], width - child.end()):
+            out.append(('', i('f', child.group()) + (f'<span class="{cls}">{row}</span>' if cls else row)))
+        return out
+    lines = wrap(text, width)
+    if any(len(row) > width for row in lines):
+        raise SystemExit(f'a row that cannot wrap is over {width} cells: {text!r}')
+    cls, head = first_row(tone, lines[0])
+    return [(cls, head)] + [(cls, e(row)) for row in lines[1:]]
+
+
+def status(tone, text, width):
+    left, _, right = text.partition('{>}')
+    fields = left.split(' · ')
+    moved = 'policy moved' in left
+    if tone == 's':
+        segs = [('f', '╭─ ')]
+        for n, field in enumerate(fields):
+            if n:
+                segs.append(('f', ' · '))
+            if n == 0:
+                segs.append(('mo', field))
+            elif field.startswith('ctx ') and field.endswith('%-'):
+                segs.append(('', field[:-1]))
+            elif field.startswith('ctx ') and field.endswith('%'):
+                segs += [('', field + ' '), ('meter:' + field[4:-1], ' ' * 8)]
+            elif field.startswith('owes') or 'uncertain' in field:
+                segs.append(('warn', field))
+            else:
+                segs.append(('ok' if n == 1 and ':' not in field else '', field))
+    else:
+        segs = [('f', '╰─ '), ('warn' if 'owed' in fields[0] else 'ac', '» ' + fields[0])]
+        if fields[1:]:
+            segs.append(('dim', ' · ' + ' · '.join(fields[1:])))
+    used = sum(len(t) for _, t in segs)
+    if right:
+        segs += [('', ' ' * max(2, width - used - len(right))), ('dim', right)]
+    out, room = '', width
+    for cls, t in segs:
+        if len(t) > room:
+            t = t[:room - 1] + '…'
+        room -= len(t)
+        out += e(t) if moved and not cls.startswith('meter') else i(cls, t)
+        if not room:
+            break
+    return 'err' if moved else 'st', out
+
+
+def box(text):
+    edge, body = text[:1], text[2:]
+    if len(body) + 3 > WIDTH:
+        raise SystemExit(f'a box row is over {WIDTH} cells: {text!r}')
+    if edge == '╭':
+        title, _, right = body.partition('{>}')
+        gap = ' ' * (WIDTH - 3 - len(title) - len(right))
+        return '', f'{i("f", "╭─ ")}{i("warn" if title[:1] == "!" else "ac", title)}{gap}{i("dim", right)}'
+    if edge == '╰':
+        return '', i('f', '╰─ ') + i('dim', body)
+    if m := OPTION.match(body):
+        focus, number, label, says = m.groups()
+        row = f'{i("ac", focus)} {i("dim", number)} {e(label)}{i("dim", says or "")}'
+        return ('sel' if focus == '❯' else ''), i('f', '│  ') + row
+    if body[:2] == '$ ':
+        return '', f'{i("f", "│  ")}{i("dim", "$")} <b>{e(body[2:])}</b>'
+    return '', i('f', '│  ') + (i('dim', body) if body[:2] == '· ' else e(body))
+
+
+def rows(lines, width=WIDTH):
+    """Marked-up rows of a frame: (row class, markup); a blank line is (None, '')."""
+    out = []
+    for line in lines:
+        tone, text = line[:1], line[2:]
+        if not line:
+            out.append((None, ''))
+            continue
+        if tone == '=':
+            painted = [('hr', '')]
+        elif tone == '~':
+            painted = [('note', e(text))]
+        elif tone in 'st':
+            painted = [status(tone, text, width)]
+        elif tone == 'b':
+            painted = [box(text)]
+        elif tone in BASE:
+            painted = paint(tone, text, width)
+        else:
+            raise SystemExit(f'unknown tone in {line!r}')
+        out += painted
+    return out
+
+
+# --- marked-up row to coloured runs ------------------------------------------------------------
+class Runs(HTMLParser):
+    def __init__(self, base):
+        super().__init__(convert_charrefs=True)
+        self.base, self.stack, self.runs = base, [], []
+
+    def handle_starttag(self, tag, attrs):
+        self.stack.append((tag, dict(attrs).get('class', '')))
+
+    def handle_endtag(self, tag):
+        self.stack.pop()
+
+    def handle_data(self, data):
+        cls = next((c for t, c in reversed(self.stack) if t == 'i' and c), '')
+        bold = any(t == 'b' for t, _ in self.stack) or cls == 'mo'
+        if cls.startswith('meter:'):
+            lit = round(int(cls[6:]) / 100 * 8)
+            self.runs += [('▰' * lit, PAL['am'], False), ('▱' * (8 - lit), PAL['f'], False)]
+            return
+        color = PAL.get(cls) or (PAL['hi'] if bold else PAL.get(self.base, PAL['fg']))
+        self.runs.append((data, color, bold))
+
+
+def svg(lines, width=WIDTH, title=''):
+    painted = rows(lines, width)
+    w = round(width * CW + 2 * PAD)
+    h = LH * len(painted) + 2 * PAD
+    back, text = [], []
+    for n, (cls, markup) in enumerate(painted):
+        top = PAD + n * LH
+        base = (cls or '').split()[0] if cls else ''
+        if cls is None:
+            continue
+        if cls == 'hr':
+            back.append(f'<path d="M{PAD} {top + LH / 2:.1f}h{width * CW:.0f}" stroke="{PAL["line"]}"/>')
+            continue
+        if cls == 'note':
+            y = top + LH / 2
+            body = re.sub(r'<[^>]+>', '', markup)
+            from html import unescape
+            body = unescape(body)
+            end = PAD + (2 + len(body) + 1) * CW
+            back.append(f'<path d="M{PAD} {y:.1f}h{2 * CW:.0f}M{end:.0f} {y:.1f}H{PAD + width * CW:.0f}" stroke="{PAL["line"]}"/>')
+            text.append(f'<text x="{PAD + 3 * CW:.1f}" y="{top + 15}" fill="{PAL["dim"]}" font-style="italic">{e(body)}</text>')
+            continue
+        if base in FILL:
+            inset = 4 * CW if base in ('add', 'del') else 0
+            back.append(f'<rect x="{PAD + inset - (0 if inset else 6):.1f}" y="{top}" width="{width * CW - inset + (0 if inset else 12):.1f}" height="{LH}" rx="{0 if inset else 4}" fill="{FILL[base]}"/>')
+        parser = Runs('hi' if base in ('u', 'sel') else base if base in PAL else 'fg')
+        parser.feed(markup)
+        x = PAD + (4 * CW if base in ('add', 'del') else 0)
+        spans, col = [], 0
+        for data, color, bold in parser.runs:
+            if data.strip():
+                weight = ' font-weight="700"' if bold else ''
+                spans.append(f'<tspan x="{x + col * CW:.1f}" fill="{color}"{weight}>{e(data)}</tspan>')
+            col += len(data)
+        if spans:
+            text.append(f'<text y="{top + 15}">{"".join(spans)}</text>')
+    label = e(title or 'A frame of the Writfold harness')
+    return (f'<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" viewBox="0 0 {w} {h}" role="img" aria-label="{label}">\n'
+            f'<title>{label}</title>\n'
+            f'<rect width="{w}" height="{h}" rx="10" fill="{PAL["bg"]}"/>\n'
+            f'<g font-family="{FONT}" font-size="{SIZE}" xml:space="preserve" fill="{PAL["fg"]}">\n'
+            + '\n'.join(back + text) + '\n</g>\n</svg>\n')
+
+
+# --- sources ----------------------------------------------------------------------------------
+def linked(text):
+    return re.sub(r'#(\d+)', lambda m: f'[#{m[1]}]({ISSUES}{m[1]})', text)
+
+
+def parse_screens(path):
+    """Scenes: `## id | Title | state | caption [| 60] [| shot]`, a lede line, then rows."""
+    out = []
+    for block in re.split(r'^## ', path.read_text(), flags=re.M)[1:]:
+        head, *body = block.split('\n')
+        id_, title, state, caption, *flags = [f.strip() for f in head.split('|')]
+        rows_ = body[1:]
+        while rows_ and not rows_[-1]:
+            rows_.pop()
+        out.append(dict(id=id_, title=title, state=state, caption=caption, lede=body[0], rows=rows_,
+                        width=60 if '60' in flags else WIDTH, shot='shot' in flags))
+    return out
+
+
+def parse_decisions(path):
+    """Scenes with frames: `## id | Title | state | caption`, then `@@ window | state`, `> caption`, rows."""
+    out = []
+    for block in re.split(r'^## ', path.read_text(), flags=re.M)[1:]:
+        head, *body = block.split('\n')
+        id_, title, state, caption = [f.strip() for f in head.split('|')]
+        frames = []
+        for chunk in re.split(r'^@@ ', '\n'.join(body), flags=re.M)[1:]:
+            _, *lines = chunk.split('\n')
+            says = [l[2:] for l in lines if l.startswith('> ')]
+            rows_ = [l for l in lines if not l.startswith('> ')]
+            while rows_ and not rows_[-1]:
+                rows_.pop()
+            frames.append(dict(says=' '.join(says), rows=rows_))
+        out.append(dict(id=id_, title=title, state=state, caption=caption, frames=frames))
+    return out
+
+
+def parse_history(path):
+    """Three layouts (`## id | name | kind`, a line each), then stages (`@@ Stage [| caption]`)
+    with variants A, B, C (`## A [| caption]`), `## Shared` rows added to each, `## Same as X`."""
+    text = re.sub(r'^>( |$)', lambda m: 'p ❯' + (' ' if m[1] else ''), path.read_text(), flags=re.M)
+    top, _, rest = text.partition('\n@@ ')
+    layouts = []
+    for block in re.split(r'^## ', top, flags=re.M)[1:]:
+        head, *body = block.strip('\n').split('\n')
+        id_, name, kind = [f.strip() for f in head.split('|')]
+        layouts.append(dict(id=id_, name=name, kind=kind, says=body[0]))
+    stages = []
+    for chunk in ('@@ ' + rest).split('\n@@ ')[0:]:
+        chunk = chunk.removeprefix('@@ ')
+        head, *lines = chunk.split('\n')
+        name, _, says = [p.strip() for p in head.partition('|')]
+        variants, shared, same, cur = {}, [], None, None
+        for part in re.split(r'^## ', '\n'.join(lines), flags=re.M)[1:]:
+            h, *r = part.split('\n')
+            key, _, vsays = [p.strip() for p in h.partition('|')]
+            while r and not r[-1]:
+                r.pop()
+            if key == 'Shared':
+                shared = r
+            elif key.startswith('Same as'):
+                same = key[8:]
+            else:
+                variants[key] = dict(says=vsays, rows=r)
+        if same:  # "Same as X": the shared rows (the prompt and status box) are stage X's
+            shared = next(t['shared'] for t in stages if t['name'] == same)
+        stages.append(dict(name=name, says=says, variants=variants, shared=shared))
+    return layouts, stages
+
+
+# --- outputs ----------------------------------------------------------------------------------
+STATE = {'built': 'built', 'partial': 'partly built', 'planned': 'planned'}
+
+
+def write(files, path, text):
+    files[path] = text
+
+
+def build():
+    files = {}
+    # screens
+    scenes = parse_screens(HERE / 'src/screens.txt')
+    page = ['# The 31 screens', '',
+            'Every screen of the harness as designed in the [final-design RFC](../../rfcs/2026-12-18-harness-final-design.md), '
+            'drawn at 100 columns (one at 60, one without colour). The state is how much of the screen the harness paints today; '
+            'where something is not built the caption links the open issue. Generated by [`render.py`](render.py) from [`src/screens.txt`](src/screens.txt); do not edit the SVGs.', '',
+            '| Screen | State |', '|---|---|']
+    for n, s in enumerate(scenes, 1):
+        page.append(f'| {n:02d} [{s["title"]}](#{s["id"]}) | {STATE[s["state"]]} |')
+    page.append('')
+    for n, s in enumerate(scenes, 1):
+        write(files, f'screens/{s["id"]}.svg', svg(s['rows'], s['width'], f'{s["title"]}: {s["lede"]}'))
+        note = s['caption']
+        page += [f'<a id="{s["id"]}"></a>', f'## {n:02d}. {s["title"]}', '',
+                 f'**{STATE[s["state"]].capitalize()}.** {linked(note)}{" Drawn at 60 columns." if s["width"] == 60 else ""}', '', s['lede'], '',
+                 f'![{s["title"]}](screens/{s["id"]}.svg)', '']
+    write(files, 'screens.md', '\n'.join(page))
+    # decisions
+    page = ['# The operator\'s boxes', '',
+            'The boxes that take the prompt\'s place when the harness needs the operator: a question, a permission, the tool roots, auto mode and a child\'s request. '
+            'The rules are in the [operator decisions RFC](../../rfcs/2026-12-18-operator-decisions.md); every permission box starts on No, and a rule\'s deny is never a box. '
+            'None of these is built yet. Generated by [`render.py`](render.py) from [`src/decisions.txt`](src/decisions.txt).', '']
+    for s in parse_decisions(HERE / 'src/decisions.txt'):
+        page += [f'## {s["title"]}', '', f'**{STATE[s["state"]].capitalize()}.** {linked(s["caption"])}', '']
+        for n, f in enumerate(s['frames'], 1):
+            name = f'decisions/{s["id"]}-{n}.svg'
+            write(files, name, svg(f['rows'], WIDTH, f'{s["title"]}: {f["says"]}'))
+            page += [f['says'], '', f'![{s["title"]}, {n} of {len(s["frames"])}]({name})', '']
+    write(files, 'decisions.md', '\n'.join(page))
+    # history
+    layouts, stages = parse_history(HERE / 'src/history.txt')
+    page = ['# Rejected layouts', '',
+            'Before the final design the harness was drawn three ways. They are kept as history: the reasons for the choice are in the '
+            '[final-design RFC](../../rfcs/2026-12-18-harness-final-design.md) (its summary and "Alternatives"). '
+            'The decision took the presentation of Workshop and the way of opening an agent from Ledger. '
+            'Generated by [`render.py`](render.py) from [`src/history.txt`](src/history.txt).', '']
+    for l, key in zip(layouts, 'ABC'):
+        page.append(f'- **{key}, {l["name"]}** ({l["kind"]}): {l["says"]}')
+    page.append('')
+    for st in stages:
+        page += [f'## {st["name"]}', ''] + ([st['says'], ''] if st['says'] else [])
+        for (key, v), l in zip(st['variants'].items(), layouts):
+            name = f'history/{st["name"].lower()}-{key.lower()}.svg'
+            write(files, name, svg(v['rows'] + st['shared'], WIDTH, f'{l["name"]}, {st["name"]}'))
+            page += [f'**{key}, {l["name"]}.** {v["says"]}'.rstrip(), '', f'![{l["name"]}, {st["name"]}]({name})', '']
+    write(files, 'history.md', '\n'.join(page))
+    return files
+
+
+def main():
+    files = build()
+    if '--check' in sys.argv:
+        stale = [p for p, t in files.items() if not (HERE / p).exists() or (HERE / p).read_text() != t]
+        print('\n'.join(f'differs: {p}' for p in stale) or 'rendered files are current')
+        return 1 if stale else 0
+    for p, t in files.items():
+        (HERE / p).parent.mkdir(exist_ok=True)
+        (HERE / p).write_text(t)
+    print(f'wrote {len(files)} files')
+    return 0
+
+
+if __name__ == '__main__':
+    sys.exit(main())

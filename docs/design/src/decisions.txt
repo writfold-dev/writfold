@@ -1,0 +1,200 @@
+## ask | The agent asks | planned | Open work: the tool (#549), the box (#551), the answer as a journal event (#546).
+A question is a call to the ask tool: two to four options and a row to type in. The box takes the prompt's place. The answer is the call's result, recorded as yours, and a replay never asks again.
+@@ writfold — ~/src/harbor | planned (#549, #551)
+> Options, one focused, and a row to type an answer.
+p ● The fixture in tests/slow.rs waits 20 ms, so a 5 ms default fails it. There are two ways to go.
+w ● Ask(Which default should the loader fall back to?)
+b ╭ ? main asks{>}1 of 1
+b │ Which default should the loader fall back to?
+b │
+b │ ❯ 1. 5 ms everywhere            what D-014 says; tests/slow.rs gets an explicit TIMEOUT_MS
+b │   2. 5 ms, and 50 ms in tests   keeps the fixture as it is; adds a second constant
+b │   3. Leave 50 ms                and record a decision that replaces D-014
+b │   4. Something else:            type an answer
+b ╰ ↑↓ move · 1–4 pick · enter confirm · tab type · esc dismiss
+
+s fable-5.2 · fix/timeout-default · ctx 21%{>}session 7f3a9c
+t waiting for the operator · esc dismiss · ctrl+o output
+@@ writfold — ~/src/harbor | planned (#549)
+> A typed answer, then what the model is given.
+b ╭ ? main asks{>}1 of 1
+b │ Which default should the loader fall back to?
+b │
+b │   1. 5 ms everywhere            what D-014 says; tests/slow.rs gets an explicit TIMEOUT_MS
+b │   2. 5 ms, and 50 ms in tests   keeps the fixture as it is; adds a second constant
+b │   3. Leave 50 ms                and record a decision that replaces D-014
+b │ ❯ 4. Something else: 5 ms, and give the slow fixture its own 50 ms override█
+b ╰ typing · enter confirm · ↑ back to the options · esc dismiss
+~ after Enter the box is gone and the call is one block in the scrollback
+c ● Ask(Which default should the loader fall back to?)
+d   ⎿ the operator wrote: 5 ms, and give the slow fixture its own 50 ms override
+g   ⎿ complete · answered by you, typed · operator:ask#1 · #9
+p ● Restoring the 5 ms default and setting TIMEOUT_MS=50 in tests/slow.rs.
+@@ writfold — ~/src/harbor | planned (#549, #551)
+> Several choices: Space or a digit toggles, Enter sends.
+b ╭ ? main asks{>}1 of 1
+b │ What else should this change cover?
+b │
+b │   1. [x] The changelog        an entry under Fixed
+b │ ❯ 2. [x] The docs             docs/config.md still says 50 ms
+b │   3. [ ] A release note       for the next dev release
+b │   4. [ ] Something else:      type an answer
+b ╰ ↑↓ move · space or 1–4 toggle · enter send 2 chosen · esc dismiss
+
+## permission | Outside the sandbox | planned | Open work: the kernel (#544), what run may reach (#547), the box (#551). Today run is contained or refused (#456).
+A command asks for the least that would work: the network, one folder, or, last, no sandbox. The box shows the exact command, where it runs, the agent's reason and what that step adds. An approval is for that one call, once. A rule's deny never becomes a box.
+@@ writfold — ~/src/harbor | planned (#547, #551)
+> The agent asks to run a command outside. A permission box starts on No.
+c ● Run(gh pr create --fill --base main)
+d   ⎿ To get started with GitHub CLI, please run: gh auth login
+d   ⎿ exit 4 · 0.1 s · contained: no network, no home folder · changed: nothing
+g   ⎿ complete · run:gh@5c3e7b1 · #18
+p ● gh needs its login and the network, and the sandbox hides both. Asking to run it outside.
+w ● Run(gh pr create --fill --base main) · outside
+b ╭ ! main asks to run outside the sandbox{>}1 of 1
+b │ $ gh pr create --fill --base main
+b │ in    ~/src/harbor · fix/timeout-default
+b │ why   "gh needs its login in ~/.config/gh and the network" · the agent's words
+b │ adds  runs as you: reads and writes whatever your account can, the network included
+b │       changes outside the work tree are not observed
+b │ else  it would run with the work tree only: no home folder, no network
+b │
+b │   1. Yes, this call, once
+b │   2. Yes, for this session: commands that start with `gh pr create`, outside the sandbox
+b │ ❯ 3. No
+b │   4. No, and say what to do instead: type it
+b ╰ ↑↓ move · 1–4 pick · y once · n no · [ ] prefix · enter confirm · esc no
+
+s fable-5.2 · fix/timeout-default · ctx 24%{>}session 7f3a9c
+t waiting for the operator · y once · n no · ctrl+o output
+@@ writfold — ~/src/harbor | planned (#547)
+> Approved once. The call runs, and its trailer says how.
+c ● Run(gh pr create --fill --base main) · outside
+d   ⎿ Creating pull request for fix/timeout-default into main: #212
+d   ⎿ exit 0 · 2.1 s · outside the sandbox, approved once · changed in the work tree: nothing; elsewhere: not observed
+d   ⎿ unknown · run:gh@5c3e7b1 · approved once by you (#19) · #20
+@@ writfold — ~/src/harbor | planned (#547, #546)
+> The least that works: the network and one folder. The focus was moved to the session choice.
+b ╭ ! main asks for the network and a folder{>}1 of 1
+b │ $ cargo fetch --locked
+b │ in    ~/src/harbor · fix/timeout-default
+b │ why   "Cargo.lock names toml 0.9.8, which is not in the registry cache" · the agent's words
+b │ adds  the network; writes to ~/.cargo/registry, listed after the run
+b │ else  it would run with the work tree and the read-only tool roots: no network
+b │
+b │   1. Yes, this call, once
+b │ ❯ 2. Yes, for this session: commands that start with `cargo fetch`, with the same reach
+b │   3. No
+b │   4. No, and say what to do instead: type it
+b ╰ ↑↓ move · 1–4 pick · y once · n no · [ ] prefix · enter confirm · esc no
+~ later in the session: covered, so no box
+c ● Run(cargo fetch --locked) · network
+d   ⎿ exit 0 · 1.8 s · contained, with the network · changed: 3 files under ~/.cargo/registry
+g   ⎿ complete · run:cargo@5c3e7b1 · approved for this session by you (#23) · #31
+@@ writfold — ~/src/harbor | planned (#544, #547)
+> A rule's deny is never a box. A command with a pipe can only be approved once.
+r ● Run(git push --force origin main) · outside
+r   ⎿ ✗ refused at pre-tool by rule no-force-push
+p     main is never force-pushed
+d     rule  .writfold/guards/no-force-push.toml
+y     next: none for an agent: this rule denies the call, and no approval changes that
+w ● Run(docker compose logs api | tail -n 40) · outside
+b ╭ ! main asks to run outside the sandbox{>}1 of 1
+b │ $ docker compose logs api | tail -n 40
+b │ in    ~/src/harbor · fix/timeout-default
+b │ why   "the api container's log has the timeout error" · the agent's words
+b │ adds  runs as you: reads and writes whatever your account can, the network included
+b │ · not one plain command (it has a pipe), so there is no session choice
+b │
+b │   1. Yes, this call, once
+b │ ❯ 2. No
+b │   3. No, and say what to do instead: type it
+b ╰ ↑↓ move · 1–3 pick · y once · n no · enter confirm · esc no
+
+## roots | Tool roots | planned | Open work: #548. Today the sandbox hides the home folder, so cargo under ~/.cargo is not found (#536).
+Toolchains under the home folder are not asked for command by command. The project declares them as read-only roots, and you accept that list once on each machine.
+@@ writfold — ~/src/harbor | planned (#548)
+> Asked once, at the first session in a repository, and again only if the list changes.
+d $ writfold-agent
+b ╭ ! this project declares tool roots{>}first session here
+b │ .writfold/harness.toml · run.tools · digest 81c4…22e0
+b │ read-only inside every sandboxed command:
+b │       ~/.cargo/bin   ~/.rustup   ~/.cargo/registry   ~/.cargo/git
+b │ passed through: CARGO_HOME, RUSTUP_HOME
+b │ hidden inside them: credentials.toml, .npmrc, .netrc, auth.json
+b │ · nothing else of your home folder appears
+b │
+b │ ❯ 1. Accept this list
+b │   2. Not now: commands run without it
+b ╰ ↑↓ move · 1–2 pick · enter confirm · esc not now
+~ then, in any session here
+c ● Run(cargo test -p harbor timeout)
+d   ⎿ test result: ok. 2 passed; 0 failed; 142 filtered out
+d   ⎿ exit 0 · 3.4 s · contained: write target/ only, no network · tool roots: 4, read-only
+g   ⎿ complete · run:cargo@4f2a91c+worktree · #8
+
+## auto | Auto mode | planned | Open work: #550. Today every call the rules pass proceeds, and an uncontained run is always refused.
+Auto is the default. What the agent holds proceeds with no box, and nothing else does: it never answers for you. Leaving the sandbox always asks.
+@@ writfold — ~/src/harbor | planned (#550, #551)
+> Four calls with no box, then one that stops for you.
+c ❯ Restore the 5 ms default, run the unit gate and open a pull request.
+c ● Read(src/config.rs)
+q   ⎿ partial · L90–L95 · 178 lines left · #4
+c ● Edit(src/config.rs)
+g   ⎿ complete · L92 · 1 exact replacement · #5
+c ● Run(cargo test -p harbor timeout)
+d   ⎿ exit 0 · 3.4 s · contained: write target/ only, no network · changed: 212 files under target/
+g   ⎿ complete · run:cargo@4f2a91c+worktree · #6
+c ● Kb(gate run unit)
+g   ⎿ complete · runs/fix-timeout-default/gates/unit-0003.json · #7
+~ read, edit, a contained run and a gate are held: no box · the next call is not
+w ● Run(gh pr create --fill --base main) · outside
+b ╭ ! main asks to run outside the sandbox{>}1 of 1
+b │ $ gh pr create --fill --base main
+b │ in    ~/src/harbor · fix/timeout-default
+b │ why   "open the pull request you asked for" · the agent's words
+b │ adds  runs as you: reads and writes whatever your account can, the network included
+b │
+b │   1. Yes, this call, once
+b │   2. Yes, for this session: commands that start with `gh pr create`, outside the sandbox
+b │ ❯ 3. No
+b │   4. No, and say what to do instead: type it
+b ╰ ↑↓ move · 1–4 pick · y once · n no · [ ] prefix · enter confirm · esc no
+
+s fable-5.2 · fix/timeout-default · ctx 26%{>}session 7f3a9c
+t waiting for the operator · y once · n no · ctrl+o output
+@@ writfold — ~/src/harbor | planned (#550)
+> No operator, no question: the call is refused and nothing waits.
+d $ writfold-agent --script open-pr.script
+r ● Run(gh pr create --fill --base main) · outside
+r   ⎿ ✗ refused at pre-tool: no operator
+p     running outside the sandbox needs the operator's approval, and this session has none
+y     next: none without an operator; run the session in a terminal
+
+## children | A child asks | planned | Open work: #552. Stopping a child withdraws its box (#529).
+A child's question or request goes to you, not to its waiting parent. The box names the agent. There is one box at a time, in the order the requests were raised, and a later one never jumps in front.
+@@ writfold — ~/src/harbor | planned (#552, #551)
+> The rows under the status line say who is waiting.
+w ● Spawn(tester)
+w ● Spawn(docs)
+w ● Spawn(reviewer)
+b ╭ ? main/tester asks{>}1 of 2
+b │ The slow fixture needs 20 ms. What should the new test pin?
+b │
+b │ ❯ 1. 5 ms, fixture off     one test, fast
+b │   2. Both                  two tests; the second takes 20 ms
+b │   3. Something else:       type an answer
+b ╰ ↑↓ move · 1–3 pick · enter confirm · esc dismiss · next: main/docs asks for the network
+
+s fable-5.2 · fix/timeout-default · ctx 19% · 4 agents{>}session 7f3a9c
+t waiting for the operator · esc dismiss · ctrl+o output
+a   ● main        waiting on 3 spawns · 41.2k tokens
+a     ○ tester      waiting for the operator · 3/20 · 9.9k tokens
+a     ○ docs        asked · 2nd in line · 2/20 · 4.1k tokens
+a     ○ reviewer    Read(src/config.rs) · 4/20 · 12.0k tokens
+@@ writfold — reviewer | planned (#552)
+> A reviewer was spawned without the right to ask. Refused, and no box opens.
+r ● Run(cargo fetch --locked) · network
+r   ⎿ ✗ refused at pre-tool: not granted
+p     this agent holds no network grant and may not ask the operator for one
+y     next: none for this agent; say so in your report to main
