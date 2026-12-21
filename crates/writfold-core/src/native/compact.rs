@@ -47,7 +47,7 @@ pub fn is_output(item: &Item) -> bool {
 
 /// The index of the first kept item: the newest `keep` items are kept, and
 /// a result that would start the kept part brings its call with it.
-#[allow(
+#[expect(
     clippy::implicit_saturating_sub,
     reason = "the extraction proves this subtraction guarded by the comparison"
 )]

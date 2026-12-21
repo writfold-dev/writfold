@@ -18,7 +18,8 @@ impl Dir {
     pub fn new(tag: &str) -> std::io::Result<Dir> {
         let n = NEXT.fetch_add(1, Ordering::Relaxed);
         let at = std::env::temp_dir().join(format!("writfold-{tag}-{}-{n}", std::process::id()));
-        let _ = std::fs::remove_dir_all(&at);
+        // A directory left by an earlier process is cleared; none is fine.
+        std::fs::remove_dir_all(&at).ok();
         std::fs::create_dir_all(&at)?;
         Ok(Dir(at))
     }
@@ -44,7 +45,8 @@ impl AsRef<Path> for Dir {
 
 impl Drop for Dir {
     fn drop(&mut self) {
-        let _ = std::fs::remove_dir_all(&self.0);
+        // Best effort: a directory that is already gone is the goal.
+        std::fs::remove_dir_all(&self.0).ok();
     }
 }
 

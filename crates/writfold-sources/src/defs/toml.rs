@@ -104,7 +104,7 @@ fn stray(cur: &mut Cursor<'_>, sink: &mut Sink<'_>) {
     seen.sort_unstable();
     seen.dedup();
     for at in seen {
-        let lone = cur.text[at..].starts_with('\r');
+        let lone = cur.slice(at, cur.text.len()).starts_with('\r');
         let (why, help) = match lone {
             true => (
                 "a carriage return not followed by a line feed",
@@ -115,8 +115,17 @@ fn stray(cur: &mut Cursor<'_>, sink: &mut Sink<'_>) {
                 "remove it from the comment",
             ),
         };
-        let width = cur.text[at..].chars().next().map_or(1, char::len_utf8);
-        let fault = Fault::new("syntax.escape", Span::new(at, at + width), why.into(), "");
+        let width = cur
+            .slice(at, cur.text.len())
+            .chars()
+            .next()
+            .map_or(1, char::len_utf8);
+        let fault = Fault::new(
+            "syntax.escape",
+            Span::new(at, at.saturating_add(width)),
+            why.into(),
+            "",
+        );
         sink.fault(fault.help(help.into()));
     }
 }
@@ -148,10 +157,10 @@ fn key_of(text: &str, start: usize) -> Option<Spanned<String>> {
     if !cur.at_key_line() {
         return None;
     }
-    let rest = &text[start..];
+    let rest = text.get(start..)?;
     let end = super::lex::key_len(rest);
-    let span = Span::new(start, start + end);
-    let value = rest[..end].to_owned();
+    let span = Span::new(start, start.saturating_add(end));
+    let value = rest.get(..end)?.to_owned();
     Some(Spanned { value, span })
 }
 
@@ -161,7 +170,7 @@ fn skip(cur: &mut Cursor<'_>, resume: Resume) {
         Resume::Line => cur.skip_line(),
         Resume::Array => loop {
             let end = cur.line_end();
-            if cur.text[cur.pos..end].contains(']') || cur.pos >= cur.text.len() {
+            if cur.slice(cur.pos, end).contains(']') || cur.pos >= cur.text.len() {
                 cur.skip_line();
                 return;
             }
@@ -188,7 +197,7 @@ pub fn line_fault(code: &'static str, cur: &Cursor<'_>, from: usize, why: &str) 
 pub fn here_fault(cur: &Cursor<'_>, why: String, label: &'static str) -> (Fault, Resume) {
     let at = cur.pos;
     let size = cur.peek().filter(|c| !matches!(c, '\n' | '\r'));
-    let span = Span::new(at, at + size.map_or(0, char::len_utf8));
+    let span = Span::new(at, at.saturating_add(size.map_or(0, char::len_utf8)));
     (
         Fault::new("syntax.expected", span, why, label),
         Resume::Line,
@@ -201,7 +210,11 @@ pub fn quoted_key(cur: &mut Cursor<'_>) -> Read<Spanned<String>> {
     let s = string(cur).map_err(|mut f| {
         if f.code == "syntax.unclosed-string" {
             f.message = "this quoted key is not closed on its line".into();
-            let q = cur.text[start..].chars().next().unwrap_or('"');
+            let q = cur
+                .slice(start, cur.text.len())
+                .chars()
+                .next()
+                .unwrap_or('"');
             f.help = Some(format!("add `{q}` at the end of the key"));
         }
         (f, Resume::Line)
@@ -233,8 +246,10 @@ fn key(cur: &mut Cursor<'_>, dialect: Dialect) -> Read<Spanned<String>> {
         let fault = fault.help("remove this line: keys are written at the top level".into());
         return Err((fault, resume));
     }
-    cur.pos += super::lex::key_len(&cur.text[start..]);
-    let value = cur.text[start..cur.pos].to_owned();
+    cur.pos = cur
+        .pos
+        .saturating_add(super::lex::key_len(cur.slice(start, cur.text.len())));
+    let value = cur.slice(start, cur.pos).to_owned();
     let span = Span::new(start, cur.pos);
     if !value.is_empty() {
         return Ok(Spanned { value, span });
@@ -277,8 +292,8 @@ fn entry(cur: &mut Cursor<'_>, dialect: Dialect) -> Read<Entry> {
         Some('\n') => {
             cur.bump();
         }
-        Some('\r') if cur.text[cur.pos..].starts_with("\r\n") => {
-            cur.pos += 2;
+        Some('\r') if cur.rest().starts_with("\r\n") => {
+            cur.pos = cur.pos.saturating_add(2);
         }
         Some(_) => {
             let why = "expected the end of the line";
@@ -318,7 +333,7 @@ fn value(cur: &mut Cursor<'_>, dialect: Dialect) -> Read<Spanned<Value>> {
         Some(c) if c.is_alphabetic() => match (dialect, bool_word(cur)) {
             (Dialect::Tables | Dialect::Rows, Some(b)) => {
                 let start = cur.pos;
-                cur.pos += if b { 4 } else { 5 };
+                cur.pos = cur.pos.saturating_add(if b { 4 } else { 5 });
                 Ok(Spanned {
                     value: Value::Bool(b),
                     span: Span::new(start, cur.pos),
@@ -335,11 +350,11 @@ fn value(cur: &mut Cursor<'_>, dialect: Dialect) -> Read<Spanned<Value>> {
 
 /// `true` or `false` as a whole word at the cursor.
 fn bool_word(cur: &Cursor<'_>) -> Option<bool> {
-    let rest = &cur.text[cur.pos..];
+    let rest = cur.rest();
     let end = rest
         .find(|c: char| !(c.is_ascii_alphanumeric() || c == '_' || c == '-'))
         .unwrap_or(rest.len());
-    match &rest[..end] {
+    match rest.get(..end).unwrap_or_default() {
         "true" => Some(true),
         "false" => Some(false),
         _ => None,

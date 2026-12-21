@@ -51,14 +51,24 @@ impl<'t> Cursor<'t> {
     }
 }
 
-impl Cursor<'_> {
+impl<'t> Cursor<'t> {
     pub fn peek(&self) -> Option<char> {
-        self.text.get(self.pos..).and_then(|t| t.chars().next())
+        self.rest().chars().next()
+    }
+
+    /// The text from here on (empty when the position is off the text).
+    pub fn rest(&self) -> &'t str {
+        self.text.get(self.pos..).unwrap_or_default()
+    }
+
+    /// The text between two offsets (empty when they are not a range of it).
+    pub fn slice(&self, from: usize, to: usize) -> &'t str {
+        self.text.get(from..to).unwrap_or_default()
     }
 
     pub fn bump(&mut self) -> Option<char> {
         let c = self.peek()?;
-        self.pos += c.len_utf8();
+        self.pos = self.pos.saturating_add(c.len_utf8());
         Some(c)
     }
 
@@ -70,7 +80,7 @@ impl Cursor<'_> {
         if self.peek() == Some('#') {
             while !matches!(self.peek(), None | Some('\n')) {
                 let at = self.pos;
-                let crlf = self.text[at..].starts_with("\r\n");
+                let crlf = self.slice(at, self.text.len()).starts_with("\r\n");
                 if self.bump().is_some_and(|c| c.is_control() && c != '\t') && !crlf {
                     self.stray.push(at);
                 }
@@ -83,7 +93,7 @@ impl Cursor<'_> {
         loop {
             self.blank();
             match self.peek() {
-                Some('\r') if !self.text[self.pos..].starts_with("\r\n") => {
+                Some('\r') if !self.rest().starts_with("\r\n") => {
                     self.stray.push(self.pos);
                     self.bump();
                 }
@@ -97,27 +107,33 @@ impl Cursor<'_> {
 
     /// The offset of the end of the current line (before `\r\n` or `\n`).
     pub fn line_end(&self) -> usize {
-        let end = self.text[self.pos..]
+        let end = self
+            .rest()
             .find('\n')
-            .map_or(self.text.len(), |n| self.pos + n);
-        match self.text[..end].ends_with('\r') && end > self.pos {
-            true => end - 1,
+            .map_or(self.text.len(), |n| self.pos.saturating_add(n));
+        match self.slice(0, end).ends_with('\r') && end > self.pos {
+            true => end.saturating_sub(1),
             false => end,
         }
     }
 
     /// Move past the end of the current line.
     pub fn skip_line(&mut self) {
-        self.pos = self.text[self.pos..]
-            .find('\n')
-            .map_or(self.text.len(), |n| self.pos + n + 1);
+        self.pos = self.rest().find('\n').map_or(self.text.len(), |n| {
+            self.pos.saturating_add(n).saturating_add(1)
+        });
     }
 
     /// Whether the text from here looks like `bare_key =`.
     pub fn at_key_line(&self) -> bool {
-        let rest = &self.text[self.pos..];
+        let rest = self.rest();
         let key = key_len(rest);
-        key > 0 && rest[key..].trim_start_matches([' ', '\t']).starts_with('=')
+        key > 0
+            && rest
+                .get(key..)
+                .unwrap_or_default()
+                .trim_start_matches([' ', '\t'])
+                .starts_with('=')
     }
 }
 
@@ -130,8 +146,11 @@ pub fn key_len(text: &str) -> usize {
             .unwrap_or(s.len())
     };
     let first = bare(text);
-    match (&text[..first], text[first..].strip_prefix('.')) {
-        ("checks", Some(rest)) if bare(rest) > 0 => first + 1 + bare(rest),
+    let head = text.get(..first).unwrap_or_default();
+    match (head, text.get(first..).and_then(|t| t.strip_prefix('.'))) {
+        ("checks", Some(rest)) if bare(rest) > 0 => {
+            first.saturating_add(1).saturating_add(bare(rest))
+        }
         _ => first,
     }
 }
@@ -183,7 +202,12 @@ pub fn string(cur: &mut Cursor<'_>) -> Result<Spanned<Text>, Fault> {
             }
             Some(c) if c.is_control() && c != '\t' => {
                 let why = "a control character in a string".into();
-                let fault = Fault::new("syntax.escape", span(at, at + c.len_utf8()), why, "");
+                let fault = Fault::new(
+                    "syntax.escape",
+                    span(at, at.saturating_add(c.len_utf8())),
+                    why,
+                    "",
+                );
                 return Err(fault.help("write it as an escape, such as \\t or \\u0007".into()));
             }
             Some(c) => {
@@ -208,10 +232,15 @@ fn multi_line(
     if read.is_err() {
         // Go on past the closing quotes, so reading resumes after the string.
         let close: String = core::iter::repeat_n(quote.unwrap_or('"'), 3).collect();
-        let rest = &cur.text[cur.pos..];
+        let rest = cur.rest();
         cur.pos = rest.find(&close).map_or(cur.text.len(), |i| {
-            let run = rest[i..].chars().take_while(|c| Some(*c) == quote).count();
-            cur.pos + i + run
+            let run = rest
+                .get(i..)
+                .unwrap_or_default()
+                .chars()
+                .take_while(|c| Some(*c) == quote)
+                .count();
+            cur.pos.saturating_add(i).saturating_add(run)
         });
     }
     read
@@ -228,14 +257,14 @@ fn multi_body(
         text: String::new(),
         plain: false,
     };
-    match (cur.peek(), cur.text[cur.pos..].starts_with("\r\n")) {
+    match (cur.peek(), cur.rest().starts_with("\r\n")) {
         (Some('\n'), _) => _ = cur.bump(),
-        (_, true) => cur.pos += 2,
+        (_, true) => cur.pos = cur.pos.saturating_add(2),
         _ => {}
     }
     loop {
         let at = cur.pos;
-        let rest = &cur.text[at..];
+        let rest = cur.slice(at, cur.text.len());
         match cur.peek() {
             None => {
                 let why = format!("this multi-line string is not closed with {q}{q}{q}");
@@ -247,10 +276,11 @@ fn multi_body(
             {
                 if rest.chars().nth(3) == Some(c) {
                     let why = "more than three quotes close this string".into();
-                    let fault = Fault::new("syntax.subset", span(at, at + 4), why, "");
+                    let fault =
+                        Fault::new("syntax.subset", span(at, at.saturating_add(4)), why, "");
                     return Err(fault.help("end the text before the closing quotes".into()));
                 }
-                cur.pos += 3;
+                cur.pos = cur.pos.saturating_add(3);
                 let span = span(start, cur.pos);
                 return Ok(Spanned { value: text, span });
             }
@@ -258,7 +288,8 @@ fn multi_body(
                 cur.bump();
                 if matches!(cur.peek(), Some('\n' | '\r' | ' ' | '\t')) {
                     let why = "a line-ending backslash is not used in these files".into();
-                    let fault = Fault::new("syntax.subset", span(at, at + 1), why, "");
+                    let fault =
+                        Fault::new("syntax.subset", span(at, at.saturating_add(1)), why, "");
                     return Err(fault.help("remove the backslash".into()));
                 }
                 text.text.push(escape(cur, at)?);
@@ -266,12 +297,17 @@ fn multi_body(
             }
             Some('\r') if !rest.starts_with("\r\n") => {
                 let why = "a carriage return not followed by a line feed".into();
-                let fault = Fault::new("syntax.escape", span(at, at + 1), why, "");
+                let fault = Fault::new("syntax.escape", span(at, at.saturating_add(1)), why, "");
                 return Err(fault.help("end lines with \\n or \\r\\n, or write \\r".into()));
             }
             Some(c) if c.is_control() && !matches!(c, '\t' | '\n' | '\r') => {
                 let why = "a control character in a string".into();
-                let fault = Fault::new("syntax.escape", span(at, at + c.len_utf8()), why, "");
+                let fault = Fault::new(
+                    "syntax.escape",
+                    span(at, at.saturating_add(c.len_utf8())),
+                    why,
+                    "",
+                );
                 return Err(fault.help("write it as an escape, such as \\t or \\u0007".into()));
             }
             Some(c) => {
@@ -298,9 +334,11 @@ fn escape(cur: &mut Cursor<'_>, start: usize) -> Result<char, Fault> {
         Some('u') => 4,
         Some('U') => 8,
         other => {
-            let end = cur.pos + other.filter(|c| *c != '\n').map_or(0, char::len_utf8);
+            let end = cur
+                .pos
+                .saturating_add(other.filter(|c| *c != '\n').map_or(0, char::len_utf8));
             cur.pos = end;
-            let shown = &cur.text[start..end];
+            let shown = cur.slice(start, end);
             let fault = Fault::new(
                 "syntax.escape",
                 span(start, end),
@@ -328,7 +366,7 @@ fn escape(cur: &mut Cursor<'_>, start: usize) -> Result<char, Fault> {
         .flatten()
         .and_then(char::from_u32);
     decoded.ok_or_else(|| {
-        let shown = &cur.text[start..cur.pos];
+        let shown = cur.slice(start, cur.pos);
         let why = format!("`{shown}` is not a unicode escape");
         Fault::new("syntax.escape", span(start, cur.pos), why, "")
     })
@@ -345,7 +383,7 @@ pub fn integer(cur: &mut Cursor<'_>) -> Result<Spanned<i64>, Fault> {
             break;
         }
     }
-    let text = &cur.text[start..cur.pos];
+    let text = cur.slice(start, cur.pos);
     let digits = text.trim_start_matches(['+', '-']);
     let plain = !digits.is_empty()
         && !digits.starts_with('_')
@@ -376,7 +414,7 @@ fn not_integer(text: &str, here: Span) -> Fault {
         return Fault::new("syntax.subset", here, why, "")
             .help("write an integer or a string".into());
     }
-    if text.len() > 4 && text[1..].contains('-') && text.starts_with(digit) {
+    if text.len() > 4 && text.get(1..).is_some_and(|t| t.contains('-')) && text.starts_with(digit) {
         let why = "dates are not used in these files".into();
         return Fault::new("syntax.subset", here, why, "")
             .help("write the date as a string".into());

@@ -7,7 +7,6 @@ use serde::Deserialize;
 use serde_json::{Map, Value, json};
 use sha2::{Digest, Sha256};
 use std::collections::BTreeMap;
-use std::fmt::Write;
 
 use crate::CodecError;
 
@@ -21,7 +20,9 @@ pub const REPORT_SCHEMA: &str = "writfold-crawl-report/1";
 pub fn sha256_hex(bytes: &[u8]) -> String {
     let mut out = String::with_capacity(64);
     for b in Sha256::digest(bytes) {
-        let _ = write!(out, "{b:02x}");
+        // Two hex digits per byte: the high nibble, then the low one.
+        out.extend(char::from_digit(u32::from(b >> 4), 16));
+        out.extend(char::from_digit(u32::from(b & 15), 16));
     }
     out
 }
@@ -208,7 +209,8 @@ impl Report {
     pub fn new(outcomes: Vec<SeedReport>, not_examined: Vec<String>) -> Self {
         let mut counts = BTreeMap::new();
         for o in &outcomes {
-            *counts.entry(o.outcome.clone()).or_insert(0) += 1;
+            let n = counts.entry(o.outcome.clone()).or_insert(0u64);
+            *n = n.saturating_add(1);
         }
         Self {
             schema: REPORT_SCHEMA.to_owned(),

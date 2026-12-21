@@ -152,7 +152,7 @@ fn lint_warns_when_host_tool_names_say_what_kinds_would() -> TestResult {
         )
     };
     let hint = |t: &str| -> TestResult<Option<String>> {
-        let rule = rules::parse(t, "r", "r.toml").map_err(|_| "does not parse")?;
+        let rule = rules::parse(t, "r", "r.toml").map_err(|e| format!("does not parse: {e:?}"))?;
         Ok(rule_kinds::hint(t, "r.toml", &rule).map(|r| {
             r.diagnostics
                 .iter()

@@ -25,9 +25,13 @@ impl Spanned<Text> {
     /// The span of `len` bytes at byte `offset` of the decoded text; the
     /// whole string when an escape was decoded.
     pub fn sub(&self, offset: usize, len: usize) -> Span {
-        let start = usize::try_from(self.span.start).unwrap_or(0) + 1 + offset;
-        match self.value.plain && offset + len <= self.value.text.len() {
-            true => Span::new(start, start + len),
+        // Offsets are inside one in-memory text: saturating never differs.
+        let start = usize::try_from(self.span.start)
+            .unwrap_or(0)
+            .saturating_add(1)
+            .saturating_add(offset);
+        match self.value.plain && offset.saturating_add(len) <= self.value.text.len() {
+            true => Span::new(start, start.saturating_add(len)),
             false => self.span,
         }
     }
@@ -110,7 +114,8 @@ impl Doc {
 
     /// Every `[[name]]` row, in file order.
     pub fn rows(&self, name: &str) -> impl Iterator<Item = (usize, &Table)> {
-        let same = move |t: &Table| t.row && t.path.len() == 1 && t.path[0].value == name;
+        let same =
+            move |t: &Table| t.row && matches!(t.path.as_slice(), [only] if only.value == name);
         self.tables.iter().enumerate().filter(move |(_, t)| same(t))
     }
 

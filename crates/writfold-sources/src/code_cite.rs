@@ -29,15 +29,24 @@ pub struct Spanned {
 /// line it sits on).
 pub fn line_range(bytes: &[u8], lines: Lines) -> (usize, usize) {
     match lines {
-        Lines::Range(a, b) => (a as usize, b as usize),
+        Lines::Range(a, b) => (
+            usize::try_from(a).unwrap_or(usize::MAX),
+            usize::try_from(b).unwrap_or(usize::MAX),
+        ),
         Lines::Bytes(lo, hi) => {
             let at = |offset: u64| {
                 let end = usize::try_from(offset)
                     .unwrap_or(usize::MAX)
                     .min(bytes.len());
-                1 + bytes[..end].iter().filter(|b| **b == b'\n').count()
+                bytes
+                    .get(..end)
+                    .unwrap_or_default()
+                    .iter()
+                    .filter(|b| **b == b'\n')
+                    .count()
+                    .saturating_add(1)
             };
-            (at(lo), at(hi.max(lo.saturating_add(1)) - 1))
+            (at(lo), at(hi.max(lo.saturating_add(1)).saturating_sub(1)))
         }
     }
 }
@@ -54,9 +63,10 @@ pub fn span_of(
     let text = String::from_utf8_lossy(bytes);
     let all: Vec<&str> = text.lines().collect();
     let (a, b) = line_range(bytes, lines);
-    let window = (a >= 1 && b >= a)
-        .then(|| all.get(a - 1..b))
-        .flatten()
+    let window = a
+        .checked_sub(1)
+        .filter(|_| b >= a)
+        .and_then(|from| all.get(from..b))
         .ok_or_else(|| CodecError::malformed(format!("{path} has {} lines at {at}", all.len())))?;
     Ok(Spanned {
         path: path.to_owned(),
@@ -134,7 +144,7 @@ pub fn code_token(f: &CodeFields<'_>) -> Result<String, CodecError> {
 
 /// `seen=`: the instant, to the minute.
 pub fn seen(now: i64) -> String {
-    format!("{}Z", &instant::stamp(now)[..16])
+    format!("{}Z", instant::stamp(now).get(..16).unwrap_or_default())
 }
 
 /// `seen=` from a record's `taken` (`YYYY-MM-DDTHH:MM:SSZ`), to the minute.

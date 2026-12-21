@@ -15,7 +15,7 @@ fn bare(c: char) -> bool {
 fn expected(cur: &Cursor<'_>, why: &str, label: &'static str) -> Fault {
     let at = cur.pos;
     let size = cur.peek().filter(|c| !matches!(c, '\n' | '\r'));
-    let span = Span::new(at, at + size.map_or(0, char::len_utf8));
+    let span = Span::new(at, at.saturating_add(size.map_or(0, char::len_utf8)));
     Fault::new("syntax.expected", span, why.into(), label)
 }
 
@@ -29,7 +29,7 @@ fn segment(cur: &mut Cursor<'_>, first: bool) -> Result<Spanned<String>, Fault> 
         cur.bump();
     }
     if cur.pos > start {
-        let value = cur.text[start..cur.pos].to_owned();
+        let value = cur.slice(start, cur.pos).to_owned();
         return Ok(Spanned {
             value,
             span: Span::new(start, cur.pos),
@@ -58,7 +58,12 @@ fn path(cur: &mut Cursor<'_>, rows: bool) -> Result<(Vec<Spanned<String>>, bool)
     }
     if !row && cur.peek() == Some('[') {
         let why = "arrays of tables are not used in these files";
-        let fault = Fault::new("syntax.subset", Span::new(open, open + 2), why.into(), "");
+        let fault = Fault::new(
+            "syntax.subset",
+            Span::new(open, open.saturating_add(2)),
+            why.into(),
+            "",
+        );
         return Err(fault.help("write a table as [name]".into()));
     }
     let mut out: Vec<Spanned<String>> = Vec::new();
@@ -143,7 +148,7 @@ fn admit(doc: &mut Doc, table: Table, sink: &mut Sink<'_>) -> Target {
     }
     if table.row {
         doc.tables.push(table);
-        return Target::Table(doc.tables.len() - 1);
+        return Target::Table(doc.tables.len().saturating_sub(1));
     }
     let same = |t: &&Table| {
         let names = |t: &Table| t.path.iter().map(|p| p.value.clone()).collect::<Vec<_>>();
@@ -159,5 +164,5 @@ fn admit(doc: &mut Doc, table: Table, sink: &mut Sink<'_>) -> Target {
         return Target::Discard;
     }
     doc.tables.push(table);
-    Target::Table(doc.tables.len() - 1)
+    Target::Table(doc.tables.len().saturating_sub(1))
 }

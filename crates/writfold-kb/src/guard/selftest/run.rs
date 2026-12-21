@@ -64,7 +64,7 @@ pub(super) fn probe(event: &str, named: &str, hook: &Value, args: &Args) -> Resu
     };
     let text = reader
         .join()
-        .map_err(|_| "the reader panicked".to_owned())?;
+        .map_err(|e| format!("the reader panicked: {e:?}"))?;
     let line = text.lines().next().unwrap_or("");
     let want = format!("{ANSWER} site={event} ");
     match line.starts_with(&want) {

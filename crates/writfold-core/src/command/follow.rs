@@ -120,7 +120,8 @@ fn inner(words: &[String], flags: &[bool]) -> Option<(Inner, Option<usize>)> {
             let at = words.iter().position(|w| w == "-c")?;
             let options = words.get(1..at)?.iter().all(|w| w.starts_with('-'));
             let next = at.saturating_add(1);
-            (options && literal(next)).then(|| (Inner::Script(words[next].clone()), Some(next)))
+            let script = words.get(next)?;
+            (options && literal(next)).then(|| (Inner::Script(script.clone()), Some(next)))
         }
         "eval" => {
             let args = words.get(1..).filter(|a| !a.is_empty())?;

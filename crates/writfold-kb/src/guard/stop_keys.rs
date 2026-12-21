@@ -73,7 +73,7 @@ mod tests {
 
     fn parse(extra: &str) -> Result<rules::Rule, String> {
         rules::parse(&format!("{BASE}{extra}"), "r", ".writfold/guards/r.toml")
-            .map_err(|_| "does not parse".to_owned())
+            .map_err(|e| format!("does not parse: {e:?}"))
     }
 
     #[test]

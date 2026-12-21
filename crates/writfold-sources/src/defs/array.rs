@@ -24,7 +24,7 @@ fn unclosed(cur: &Cursor<'_>, open: usize, last: usize) -> (Fault, Resume) {
     let next = match cur.peek() {
         None => "the file ends before it closes".to_owned(),
         Some(_) => {
-            let rest = &cur.text[cur.pos..];
+            let rest = cur.rest();
             let key: String = rest
                 .chars()
                 .take_while(|c| c.is_ascii_alphanumeric() || *c == '_' || *c == '-')
@@ -42,7 +42,7 @@ fn unclosed(cur: &Cursor<'_>, open: usize, last: usize) -> (Fault, Resume) {
 
 /// Whether a line break lies between `from` and the cursor.
 fn crossed(cur: &Cursor<'_>, from: usize) -> bool {
-    cur.text[from..cur.pos].contains('\n')
+    cur.slice(from, cur.pos).contains('\n')
 }
 
 fn array_fault(cur: &Cursor<'_>, why: &str, label: &'static str) -> (Fault, Resume) {
@@ -114,19 +114,21 @@ pub fn array(cur: &mut Cursor<'_>) -> Read<Spanned<Value>> {
 }
 
 fn word_span(cur: &Cursor<'_>) -> Span {
-    let rest = &cur.text[cur.pos..];
+    let rest = cur.rest();
     let len = rest
         .find(|c: char| c.is_whitespace() || matches!(c, ',' | ']' | '#'))
         .unwrap_or(rest.len())
         .max(rest.chars().next().map_or(0, char::len_utf8));
-    Span::new(cur.pos, cur.pos + len)
+    Span::new(cur.pos, cur.pos.saturating_add(len))
 }
 
 /// A bare word where a value belongs.
 pub fn word(cur: &Cursor<'_>) -> Fault {
     let span = word_span(cur);
-    let text =
-        &cur.text[usize::try_from(span.start).unwrap_or(0)..usize::try_from(span.end).unwrap_or(0)];
+    let text = cur.slice(
+        usize::try_from(span.start).unwrap_or(0),
+        usize::try_from(span.end).unwrap_or(0),
+    );
     match text {
         "true" | "false" => {
             let fault = Fault::new(

@@ -57,6 +57,11 @@ impl<'t> Sink<'t> {
         self.index.at(self.text, span)
     }
 
+    #[expect(
+        clippy::arithmetic_side_effects,
+        clippy::indexing_slicing,
+        reason = "the diagnostic was pushed on the line before: the list is not empty, and `len - 1` is its last index"
+    )]
     pub fn push(
         &mut self,
         severity: Severity,
@@ -112,7 +117,7 @@ pub fn why(report: &Report) -> String {
     let Some(first) = report.diagnostics.first() else {
         return String::new();
     };
-    let more = report.diagnostics.len() - 1;
+    let more = report.diagnostics.len().saturating_sub(1);
     match more {
         0 => line(first),
         n => format!("{} (+{n} more)", line(first)),

@@ -22,7 +22,7 @@ impl<T> Field<T> {
     pub fn got(self) -> Option<T> {
         match self {
             Field::Got(v) => Some(v),
-            _ => None,
+            Field::Absent | Field::Bad => None,
         }
     }
 
@@ -146,7 +146,7 @@ impl<'t> Check<'t> {
                     value: t.clone(),
                     span: v.span,
                 }),
-                _ => {
+                Value::Int(_) | Value::List(_) | Value::Ints(_) | Value::Bool(_) => {
                     let v = v.clone();
                     self.wrong(key, &v, "a string", "expected a string".into());
                     Field::Bad
@@ -166,7 +166,8 @@ impl<'t> Check<'t> {
                 self.missing(key, needs, add);
                 None
             }
-            other => other.got(),
+            Field::Bad => None,
+            Field::Got(v) => Some(v),
         }
     }
 
@@ -217,7 +218,8 @@ impl<'t> Check<'t> {
                 self.missing(key, what, add);
                 None
             }
-            other => other.got(),
+            Field::Bad => None,
+            Field::Got(v) => Some(v),
         }
     }
 
@@ -270,7 +272,7 @@ impl<'t> Check<'t> {
                     .help(help);
                 Field::Bad
             }
-            _ => {
+            Value::Str(_) | Value::List(_) | Value::Bool(_) => {
                 self.wrong(key, &v, "an array of integers", "expected an array".into());
                 Field::Bad
             }

@@ -79,7 +79,6 @@ pub fn act_of(place: Place, say: Say) -> Act {
 /// A row is its place, saying, whether it names actors (`agents`), its
 /// scope keys and requirements, and whether it is an audit (`audited`),
 /// with `until` its last day when given.
-#[allow(clippy::too_many_arguments)]
 pub fn row_rule(
     place: Place,
     say: Say,
