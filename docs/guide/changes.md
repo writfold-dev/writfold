@@ -8,6 +8,11 @@ This page is for someone pinned to one release who wants to upgrade on purpose. 
 
 A line marked **fix** changed an answer that was wrong; anything depending on the old answer was depending on the fault.
 
+## Unreleased
+
+- **Plain `writfold` starts the harness**, and plain `writfold-agent` opens the session with no `--kb` or `--run`: the KB is the project's `.writfold/kb.toml` (`kb = "path"`) or `~/kb` (created on first start), the run is the current one, else the only open one, else a new one; several open and none current is refused with a list. The model defaults to `openai`, and the session opens without a key so `/login` works. See [starting the harness](harness.md#starting-it).
+- **The terminal layout follows the terminal's full width** (it stopped at 100 columns), on resize too.
+
 ## v0.6.0-dev.81
 
 The first release since the simplification and the harness work. The [news note](../news/2026-12-20-closing-the-gaps.md) has the story; what a setup could notice:

@@ -1,0 +1,205 @@
+use super::*;
+use std::path::Path;
+
+type TestResult = Result<(), Box<dyn std::error::Error>>;
+
+fn scratch(name: &str) -> Result<PathBuf, Box<dyn std::error::Error>> {
+    let dir = std::env::temp_dir().join(format!("wfa-start-{name}-{}", std::process::id()));
+    if dir.exists() {
+        std::fs::remove_dir_all(&dir)?;
+    }
+    std::fs::create_dir_all(&dir)?;
+    Ok(dir)
+}
+
+fn git_init(dir: &Path) -> TestResult {
+    std::fs::create_dir_all(dir)?;
+    let done = Command::new("git").args(["init", "-q"]).arg(dir).status()?;
+    done.success().then_some(()).ok_or("git init failed".into())
+}
+
+fn make_kb(dir: &Path) -> TestResult {
+    git_init(dir)?;
+    std::fs::create_dir_all(dir.join("inventory/assets"))?;
+    Ok(())
+}
+
+fn core(args: &[&str], at: &Path) -> writfold_app::kb::Outcome {
+    writfold_app::kb::main(
+        &args.iter().map(|a| (*a).to_owned()).collect::<Vec<_>>(),
+        at.to_path_buf(),
+    )
+}
+
+#[test]
+fn an_explicit_kb_wins_over_the_setting_and_home() -> TestResult {
+    let top = scratch("flag")?;
+    let (home, project) = (top.join("home"), top.join("proj"));
+    git_init(&project)?;
+    std::fs::create_dir_all(project.join(".writfold"))?;
+    std::fs::write(project.join(SETTING), "kb = \"nowhere\"\n")?;
+    let got = kb(Some(top.join("mine")), &project, &home)?;
+    assert_eq!((got.root, got.via), (top.join("mine"), Via::Flag));
+    assert!(!home.join("kb").exists());
+    Ok(())
+}
+
+#[test]
+fn the_project_setting_wins_over_home_from_a_subdirectory() -> TestResult {
+    let top = scratch("setting")?;
+    let (home, project) = (top.join("home"), top.join("proj"));
+    make_kb(&home.join("kb"))?;
+    git_init(&project)?;
+    make_kb(&top.join("elsewhere"))?;
+    std::fs::create_dir_all(project.join(".writfold"))?;
+    std::fs::create_dir_all(project.join("src/deep"))?;
+    std::fs::write(project.join(SETTING), "# the KB\nkb = \"../elsewhere\"\n")?;
+    let got = kb(None, &project.join("src/deep"), &home)?;
+    assert_eq!(got.via, Via::Project);
+    assert!(got.root.ends_with("elsewhere") && !got.made);
+    Ok(())
+}
+
+#[test]
+fn a_setting_may_use_the_home_folder() -> TestResult {
+    let top = scratch("tilde")?;
+    let (home, project) = (top.join("home"), top.join("proj"));
+    make_kb(&home.join("notes"))?;
+    git_init(&project)?;
+    std::fs::create_dir_all(project.join(".writfold"))?;
+    std::fs::write(project.join(SETTING), "kb = \"~/notes\"\n")?;
+    assert_eq!(kb(None, &project, &home)?.root, home.join("notes"));
+    Ok(())
+}
+
+#[test]
+fn a_missing_configured_path_is_refused_and_never_created() -> TestResult {
+    let top = scratch("missing")?;
+    let (home, project) = (top.join("home"), top.join("proj"));
+    git_init(&project)?;
+    std::fs::create_dir_all(project.join(".writfold"))?;
+    std::fs::write(project.join(SETTING), "kb = \"gone\"\n")?;
+    let why = kb(None, &project, &home).err().ok_or("accepted")?;
+    assert!(why.contains("gone") && why.contains("kb init"), "{why}");
+    assert!(!project.join("gone").exists() && !home.join("kb").exists());
+    Ok(())
+}
+
+#[test]
+fn home_kb_is_created_once_as_a_real_kb() -> TestResult {
+    let top = scratch("home")?;
+    let (home, cwd) = (top.join("home"), top.join("nowhere"));
+    std::fs::create_dir_all(&home)?;
+    std::fs::create_dir_all(&cwd)?;
+    let first = kb(None, &cwd, &home)?;
+    assert_eq!((first.via, first.made), (Via::Home, true));
+    assert!(is_kb(&home.join("kb")) && home.join("kb/.git").exists());
+    let second = kb(None, &cwd, &home)?;
+    assert!(!second.made);
+    Ok(())
+}
+
+#[test]
+fn a_home_kb_folder_that_is_not_a_kb_is_refused() -> TestResult {
+    let top = scratch("notkb")?;
+    std::fs::create_dir_all(top.join("home/kb"))?;
+    let why = kb(None, &top, &top.join("home")).err().ok_or("accepted")?;
+    assert!(why.contains("not a Writfold KB"), "{why}");
+    Ok(())
+}
+
+#[test]
+fn the_setting_line_is_read_plainly() {
+    assert_eq!(setting_of("kb = \"a b\" # x"), Some("a b".into()));
+    assert_eq!(setting_of("other = \"x\"\n"), None);
+    assert_eq!(setting_of("kb = x"), None);
+}
+
+fn fresh_kb(name: &str) -> Result<(PathBuf, PathBuf), Box<dyn std::error::Error>> {
+    let top = scratch(name)?;
+    let root = top.join("kb");
+    git_init(&root)?;
+    assert_eq!(core(&["init", "."], &root).code, 0);
+    Ok((top, root))
+}
+
+#[test]
+fn a_run_is_started_when_none_is_open_then_reused_as_current() -> TestResult {
+    let (top, root) = fresh_kb("newrun")?;
+    let project = top.join("myproj");
+    git_init(&project)?;
+    let first = run(None, &root, &project)?;
+    assert_eq!(first.how, How::New);
+    assert!(first.id.starts_with("run-"), "{}", first.id);
+    let again = run(None, &root, &project)?;
+    assert_eq!(
+        (again.id.as_str(), again.how),
+        (first.id.as_str(), How::Current)
+    );
+    let shown = core(&["runs", "--open"], &root).stdout;
+    assert!(
+        shown.contains("myproj") || shown.contains("Harness session"),
+        "{shown}"
+    );
+    Ok(())
+}
+
+#[test]
+fn several_open_runs_and_none_current_are_listed_not_guessed() -> TestResult {
+    let (top, root) = fresh_kb("several")?;
+    let mut ids = Vec::new();
+    for task in ["one", "two"] {
+        let out = core(
+            &[
+                "checkpoint",
+                "--new-run",
+                "--project",
+                "p",
+                "--task",
+                task,
+                "--note",
+                "n",
+            ],
+            &root,
+        );
+        ids.push(
+            out.stdout
+                .split_whitespace()
+                .find(|w| w.starts_with("run-"))
+                .map(str::to_owned),
+        );
+    }
+    // Another work tree has no current pointer of its own, and the shared
+    // one is the clone's: take it away so none is current.
+    let state = root.join(".git/writfold");
+    if state.exists() {
+        std::fs::remove_dir_all(&state)?;
+    }
+    let cwd = top.join("elsewhere");
+    std::fs::create_dir_all(&cwd)?;
+    let why = run(None, &root, &cwd).err().ok_or("picked one")?;
+    assert!(
+        why.contains("--run") && why.contains("one") && why.contains("two"),
+        "{why}"
+    );
+    let chosen = run(Some("run-x".into()), &root, &cwd)?;
+    assert_eq!((chosen.id.as_str(), chosen.how), ("run-x", How::Flag));
+    Ok(())
+}
+
+#[test]
+fn the_start_line_names_the_kb_and_the_run() {
+    let kb = Kb {
+        root: "/h/kb".into(),
+        via: Via::Home,
+        made: true,
+    };
+    let run = Run {
+        id: "run-1".into(),
+        how: How::New,
+    };
+    assert_eq!(
+        line(&kb, &run),
+        "KB /h/kb (~/kb, just created), run run-1 (new)"
+    );
+}
