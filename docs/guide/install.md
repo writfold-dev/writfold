@@ -11,6 +11,11 @@ checks its SHA-256, writes `~/.local/bin/writfold`, and asks before adding
 the Claude Code plugin. No sudo, no edits to shell startup files. Add `-s -- --dry-run` to see the plan without installing, or
 `-s -- --no-plugin` to skip the plugin.
 
+Add `-s -- --agent` (or set `WRITFOLD_AGENT=1`) to also install the native harness, `writfold-agent`, next to `writfold`.
+It is downloaded and checked the same way (its release `.sha256` file, and the checksum the installer pins for its default version),
+and nothing is installed unless both binaries verify. The installer never asks about it: it is installed only when `--agent` is given. Start it with `writfold-agent --help`; inside it, `/login` signs in to
+OpenAI, or set `OPENAI_API_KEY`.
+
 Writfold is a preview for one person and their agents, working on local
 clones; its formats and commands may still change between previews
 ([changes](changes.md) lists each change).

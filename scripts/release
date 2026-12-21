@@ -570,6 +570,8 @@ def site(directory: str | None) -> None:
     with tempfile.TemporaryDirectory(prefix="writfold-site-") as scratch:
         sh("gh", "release", "download", tag, "-R", REPO, "--pattern", f"{ASSET}.sha256", "--dir", scratch)
         digest = (Path(scratch) / f"{ASSET}.sha256").read_text().split()[0]
+        sh("gh", "release", "download", tag, "-R", REPO, "--pattern", f"{AGENT_ASSET}.sha256", "--dir", scratch)
+        agent_digest = (Path(scratch) / f"{AGENT_ASSET}.sha256").read_text().split()[0]
     del release
     install = site_dir / "install.sh"
     text = install.read_text()
@@ -579,6 +581,9 @@ def site(directory: str | None) -> None:
     old = re.search(r'^WRITFOLD_DEFAULT_VERSION="([^"]+)"', shown, re.M).group(1)
     text = re.sub(r'^WRITFOLD_DEFAULT_VERSION="[^"]+"', f'WRITFOLD_DEFAULT_VERSION="{current}"', text, flags=re.M)
     text = re.sub(r'^WRITFOLD_DEFAULT_SHA256="[^"]+"', f'WRITFOLD_DEFAULT_SHA256="{digest}"', text, flags=re.M)
+    if not re.search(r'^WRITFOLD_DEFAULT_AGENT_SHA256="[^"]+"', text, re.M):
+        raise SystemExit(f"release: {install} has no WRITFOLD_DEFAULT_AGENT_SHA256 line")
+    text = re.sub(r'^WRITFOLD_DEFAULT_AGENT_SHA256="[^"]+"', f'WRITFOLD_DEFAULT_AGENT_SHA256="{agent_digest}"', text, flags=re.M)
     install.write_text(text)
     pages = site_dir / "scripts/build_pages.py"
     ptext = pages.read_text()
