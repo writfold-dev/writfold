@@ -46,12 +46,16 @@ and the diagram in the RFC's "The frame".
   glyph says the state: amber running, green returned, red failed or refused.
 - **A running call shows its last four rows** under `⎿`, with `… N earlier lines` above. Reason:
   the open block has a fixed height, so the frame stays still.
-- **One receipt line ends every result**, and it states coverage first: `complete`, `partial` or
-  `unknown`, then the extent or source, what is left, how it was approved, and the ledger number.
-  It is computed from the trailer the model was given, so the screen cannot say more than the
+- **One receipt line ends every result**, and it says first what happened: `exit 1`, `edited`,
+  `created · 51 lines`, `stopped by you`. A read, a search or a KB answer states its coverage
+  first instead: `complete`, `partial` or `unknown`. Then come the extent or source, what is left,
+  how it was approved, and the ledger number. `unknown` never stands for a command or an edit;
+  what is not known is named (`changes unknown`, `changes not observed`).
+- **A command that exits non-zero is red.** It is still not a gate result.
+- The line is computed from what the model was given, so the screen cannot say more than the
   model knew. `Ctrl+O` shows the trailer itself. Complete is green, partial amber, unknown dim.
-- **An edit shows whole rows** on red and green fills, with the line number and the sign. Colour
-  is never the only sign.
+- **An edit shows whole rows** on red and green fills, with the line number and the sign, and
+  only the rows that changed. Colour is never the only sign.
 
 ## A refusal
 

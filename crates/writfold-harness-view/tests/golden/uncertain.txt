@@ -1,47 +1,12 @@
 ######## 100
-== scrollback (9 rows)
+== scrollback (8 rows)
 B|❯ go
  :ddSS
  |
  |● Run(cargo build)
  :bbSSS
- |  ⎿ # uncertain: the turn was interrupted while this call ran; whether it took effect is not known
- :ffffbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
- |    and nothing was recorded
- :ffffbbbbbbbbbbbbbbbbbbbbbbbb
- |
- |● Read(a.rs)
- :ggSSSS
- |  ⎿ no trailer here
- :ffffddddddddddddddd
- |
-== live (0 rows)
-== pager (6 rows)
-B|❯ go
- :ddSS
- |● Run(cargo build)
- :bbSSS
- |  ⎿ # uncertain: the turn was interrupted while this call ran; whether it took effect is not known
- :ffffbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
- |    and nothing was recorded
- :ffffbbbbbbbbbbbbbbbbbbbbbbbb
- |● Read(a.rs)
- :ggSSSS
- |  ⎿ no trailer here
- :ffffddddddddddddddd
-######## 60
-== scrollback (10 rows)
-B|❯ go
- :ddSS
- |
- |● Run(cargo build)
- :bbSSS
- |  ⎿ # uncertain: the turn was interrupted while this call
- :ffffbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
- |    ran; whether it took effect is not known and nothing was
- :ffffbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
- |    recorded
- :ffffbbbbbbbb
+ |  ⎿ interrupted · changes unknown
+ :ffffbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
  |
  |● Read(a.rs)
  :ggSSSS
@@ -54,27 +19,58 @@ B|❯ go
  :ddSS
  |● Run(cargo build)
  :bbSSS
- |  ⎿ # uncertain: the turn was interrupted while this call
- :ffffbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
- |    ran; whether it took effect is not known and nothing was
- :ffffbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
- |    recorded
- :ffffbbbbbbbb
+ |  ⎿ interrupted · changes unknown
+ :ffffbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
+ |    # uncertain: the turn was interrupted while this call ran; whether it took effect is not known a
+ :ffffdddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
+ |    nd nothing was recorded
+ :ffffddddddddddddddddddddddd
+ |● Read(a.rs)
+ :ggSSSS
+ |  ⎿ no trailer here
+ :ffffddddddddddddddd
+######## 60
+== scrollback (8 rows)
+B|❯ go
+ :ddSS
+ |
+ |● Run(cargo build)
+ :bbSSS
+ |  ⎿ interrupted · changes unknown
+ :ffffbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
+ |
+ |● Read(a.rs)
+ :ggSSSS
+ |  ⎿ no trailer here
+ :ffffddddddddddddddd
+ |
+== live (0 rows)
+== pager (8 rows)
+B|❯ go
+ :ddSS
+ |● Run(cargo build)
+ :bbSSS
+ |  ⎿ interrupted · changes unknown
+ :ffffbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
+ |    # uncertain: the turn was interrupted while this call ra
+ :ffffdddddddddddddddddddddddddddddddddddddddddddddddddddddddd
+ |    n; whether it took effect is not known and nothing was r
+ :ffffdddddddddddddddddddddddddddddddddddddddddddddddddddddddd
+ |    ecorded
+ :ffffddddddd
  |● Read(a.rs)
  :ggSSSS
  |  ⎿ no trailer here
  :ffffddddddddddddddd
 ######## ascii
-== scrollback (9 rows)
+== scrollback (8 rows)
 B|> go
  :ddSS
  |
  |* Run(cargo build)
  :bbSSS
- |  | # uncertain: the turn was interrupted while this call ran; whether it took effect is not known
- :ffffbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
- |    and nothing was recorded
- :ffffbbbbbbbbbbbbbbbbbbbbbbbb
+ |  | interrupted - changes unknown
+ :ffffbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
  |
  |* Read(a.rs)
  :ggSSSS
@@ -82,15 +78,17 @@ B|> go
  :ffffddddddddddddddd
  |
 == live (0 rows)
-== pager (6 rows)
+== pager (7 rows)
 B|> go
  :ddSS
  |* Run(cargo build)
  :bbSSS
- |  | # uncertain: the turn was interrupted while this call ran; whether it took effect is not known
- :ffffbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
- |    and nothing was recorded
- :ffffbbbbbbbbbbbbbbbbbbbbbbbb
+ |  | interrupted - changes unknown
+ :ffffbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
+ |    # uncertain: the turn was interrupted while this call ran; whether it took effect is not known a
+ :ffffdddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
+ |    nd nothing was recorded
+ :ffffddddddddddddddddddddddd
  |* Read(a.rs)
  :ggSSSS
  |  | no trailer here

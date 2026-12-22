@@ -1,0 +1,249 @@
+######## 100
+== scrollback (22 rows)
+B|❯ each way
+ :ddSSSSSSSS
+ |
+ |● Run(python3 -m unittest)
+ :bbSSS
+ |  ⎿ FAILED (failures=3)
+ :ffffbbbbbbbbbbbbbbbbbbb
+ |  ⎿ exit 1 · #20
+ :ffffbbbbbbbbbbbb
+ |
+ |● Run(sleep 400)
+ :bbSSS
+ |  ⎿ timed out after 120 s · changes unknown · #21
+ :ffffbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
+ |
+ |● Run(sleep 40; echo finished)
+ :bbSSS
+ |  ⎿ stopped by you · changes unknown · #22
+ :ffffbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
+ |
+ |● Run(gh pr view 3)
+ :ggSSS
+ |  ⎿ open
+ :ffffdddd
+ |  ⎿ exit 0 · changes not observed · #23
+ :ffffddddddddddddddddddddddddddddddddddd
+ |
+ |● Edit(tests/test_income.py)
+ :ggSSSS
+ |  ⎿ created · 51 lines · #24
+ :ffffdddddddddddddddddddddddd
+ |
+ |● Ask(Which one?)
+ :ggSSS
+ |  ⎿ answered by you · #25
+ :ffffddddddddddddddddddddd
+ |
+== live (0 rows)
+== pager (21 rows)
+B|❯ each way
+ :ddSSSSSSSS
+ |● Run(python3 -m unittest)
+ :bbSSS
+ |  ⎿ FAILED (failures=3)
+ :ffffbbbbbbbbbbbbbbbbbbb
+ |  ⎿ exit 1 · #20
+ :ffffbbbbbbbbbbbb
+ |    # coverage=unknown source=none record=ledger:s-1#20
+ :ffffddddddddddddddddddddddddddddddddddddddddddddddddddd
+ |● Run(sleep 400)
+ :bbSSS
+ |  ⎿ timed out after 120 s · changes unknown · #21
+ :ffffbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
+ |    # coverage=unknown source=none record=ledger:s-1#21
+ :ffffddddddddddddddddddddddddddddddddddddddddddddddddddd
+ |● Run(sleep 40; echo finished)
+ :bbSSS
+ |  ⎿ stopped by you · changes unknown · #22
+ :ffffbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
+ |    # coverage=unknown source=none record=ledger:s-1#22
+ :ffffddddddddddddddddddddddddddddddddddddddddddddddddddd
+ |● Run(gh pr view 3)
+ :ggSSS
+ |  ⎿ open
+ :ffffdddd
+ |  ⎿ exit 0 · changes not observed · #23
+ :ffffddddddddddddddddddddddddddddddddddd
+ |    # coverage=unknown source=none record=ledger:s-1#23
+ :ffffddddddddddddddddddddddddddddddddddddddddddddddddddd
+ |● Edit(tests/test_income.py)
+ :ggSSSS
+ |  ⎿ created · 51 lines · #24
+ :ffffdddddddddddddddddddddddd
+ |    # coverage=unknown source=none record=ledger:s-1#24
+ :ffffddddddddddddddddddddddddddddddddddddddddddddddddddd
+ |● Ask(Which one?)
+ :ggSSS
+ |  ⎿ answered by you · #25
+ :ffffddddddddddddddddddddd
+ |    # coverage=unknown source=none record=ledger:s-1#25
+ :ffffddddddddddddddddddddddddddddddddddddddddddddddddddd
+######## 60
+== scrollback (22 rows)
+B|❯ each way
+ :ddSSSSSSSS
+ |
+ |● Run(python3 -m unittest)
+ :bbSSS
+ |  ⎿ FAILED (failures=3)
+ :ffffbbbbbbbbbbbbbbbbbbb
+ |  ⎿ exit 1 · #20
+ :ffffbbbbbbbbbbbb
+ |
+ |● Run(sleep 400)
+ :bbSSS
+ |  ⎿ timed out after 120 s · changes unknown · #21
+ :ffffbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
+ |
+ |● Run(sleep 40; echo finished)
+ :bbSSS
+ |  ⎿ stopped by you · changes unknown · #22
+ :ffffbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
+ |
+ |● Run(gh pr view 3)
+ :ggSSS
+ |  ⎿ open
+ :ffffdddd
+ |  ⎿ exit 0 · changes not observed · #23
+ :ffffddddddddddddddddddddddddddddddddddd
+ |
+ |● Edit(tests/test_income.py)
+ :ggSSSS
+ |  ⎿ created · 51 lines · #24
+ :ffffdddddddddddddddddddddddd
+ |
+ |● Ask(Which one?)
+ :ggSSS
+ |  ⎿ answered by you · #25
+ :ffffddddddddddddddddddddd
+ |
+== live (0 rows)
+== pager (21 rows)
+B|❯ each way
+ :ddSSSSSSSS
+ |● Run(python3 -m unittest)
+ :bbSSS
+ |  ⎿ FAILED (failures=3)
+ :ffffbbbbbbbbbbbbbbbbbbb
+ |  ⎿ exit 1 · #20
+ :ffffbbbbbbbbbbbb
+ |    # coverage=unknown source=none record=ledger:s-1#20
+ :ffffddddddddddddddddddddddddddddddddddddddddddddddddddd
+ |● Run(sleep 400)
+ :bbSSS
+ |  ⎿ timed out after 120 s · changes unknown · #21
+ :ffffbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
+ |    # coverage=unknown source=none record=ledger:s-1#21
+ :ffffddddddddddddddddddddddddddddddddddddddddddddddddddd
+ |● Run(sleep 40; echo finished)
+ :bbSSS
+ |  ⎿ stopped by you · changes unknown · #22
+ :ffffbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
+ |    # coverage=unknown source=none record=ledger:s-1#22
+ :ffffddddddddddddddddddddddddddddddddddddddddddddddddddd
+ |● Run(gh pr view 3)
+ :ggSSS
+ |  ⎿ open
+ :ffffdddd
+ |  ⎿ exit 0 · changes not observed · #23
+ :ffffddddddddddddddddddddddddddddddddddd
+ |    # coverage=unknown source=none record=ledger:s-1#23
+ :ffffddddddddddddddddddddddddddddddddddddddddddddddddddd
+ |● Edit(tests/test_income.py)
+ :ggSSSS
+ |  ⎿ created · 51 lines · #24
+ :ffffdddddddddddddddddddddddd
+ |    # coverage=unknown source=none record=ledger:s-1#24
+ :ffffddddddddddddddddddddddddddddddddddddddddddddddddddd
+ |● Ask(Which one?)
+ :ggSSS
+ |  ⎿ answered by you · #25
+ :ffffddddddddddddddddddddd
+ |    # coverage=unknown source=none record=ledger:s-1#25
+ :ffffddddddddddddddddddddddddddddddddddddddddddddddddddd
+######## ascii
+== scrollback (22 rows)
+B|> each way
+ :ddSSSSSSSS
+ |
+ |* Run(python3 -m unittest)
+ :bbSSS
+ |  | FAILED (failures=3)
+ :ffffbbbbbbbbbbbbbbbbbbb
+ |  | exit 1 - #20
+ :ffffbbbbbbbbbbbb
+ |
+ |* Run(sleep 400)
+ :bbSSS
+ |  | timed out after 120 s - changes unknown - #21
+ :ffffbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
+ |
+ |* Run(sleep 40; echo finished)
+ :bbSSS
+ |  | stopped by you - changes unknown - #22
+ :ffffbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
+ |
+ |* Run(gh pr view 3)
+ :ggSSS
+ |  | open
+ :ffffdddd
+ |  | exit 0 - changes not observed - #23
+ :ffffddddddddddddddddddddddddddddddddddd
+ |
+ |* Edit(tests/test_income.py)
+ :ggSSSS
+ |  | created - 51 lines - #24
+ :ffffdddddddddddddddddddddddd
+ |
+ |* Ask(Which one?)
+ :ggSSS
+ |  | answered by you - #25
+ :ffffddddddddddddddddddddd
+ |
+== live (0 rows)
+== pager (21 rows)
+B|> each way
+ :ddSSSSSSSS
+ |* Run(python3 -m unittest)
+ :bbSSS
+ |  | FAILED (failures=3)
+ :ffffbbbbbbbbbbbbbbbbbbb
+ |  | exit 1 - #20
+ :ffffbbbbbbbbbbbb
+ |    # coverage=unknown source=none record=ledger:s-1#20
+ :ffffddddddddddddddddddddddddddddddddddddddddddddddddddd
+ |* Run(sleep 400)
+ :bbSSS
+ |  | timed out after 120 s - changes unknown - #21
+ :ffffbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
+ |    # coverage=unknown source=none record=ledger:s-1#21
+ :ffffddddddddddddddddddddddddddddddddddddddddddddddddddd
+ |* Run(sleep 40; echo finished)
+ :bbSSS
+ |  | stopped by you - changes unknown - #22
+ :ffffbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
+ |    # coverage=unknown source=none record=ledger:s-1#22
+ :ffffddddddddddddddddddddddddddddddddddddddddddddddddddd
+ |* Run(gh pr view 3)
+ :ggSSS
+ |  | open
+ :ffffdddd
+ |  | exit 0 - changes not observed - #23
+ :ffffddddddddddddddddddddddddddddddddddd
+ |    # coverage=unknown source=none record=ledger:s-1#23
+ :ffffddddddddddddddddddddddddddddddddddddddddddddddddddd
+ |* Edit(tests/test_income.py)
+ :ggSSSS
+ |  | created - 51 lines - #24
+ :ffffdddddddddddddddddddddddd
+ |    # coverage=unknown source=none record=ledger:s-1#24
+ :ffffddddddddddddddddddddddddddddddddddddddddddddddddddd
+ |* Ask(Which one?)
+ :ggSSS
+ |  | answered by you - #25
+ :ffffddddddddddddddddddddd
+ |    # coverage=unknown source=none record=ledger:s-1#25
+ :ffffddddddddddddddddddddddddddddddddddddddddddddddddddd

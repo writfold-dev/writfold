@@ -45,6 +45,7 @@ fn requests(commands: &[Command]) -> usize {
 
 fn outcome() -> Outcome {
     Outcome {
+        did: Vec::new(),
         status: Status::Ok,
         text: "ok".into(),
         receipt: Receipt {

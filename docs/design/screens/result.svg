@@ -1,5 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="876" height="278" viewBox="0 0 876 278" role="img" aria-label="Results: A result ends in one receipt line that states its coverage: complete, partial or unknown. The line is computed from the trailer the model got; Ctrl+O shows the trailer itself.">
-<title>Results: A result ends in one receipt line that states its coverage: complete, partial or unknown. The line is computed from the trailer the model got; Ctrl+O shows the trailer itself.</title>
+<svg xmlns="http://www.w3.org/2000/svg" width="876" height="278" viewBox="0 0 876 278" role="img" aria-label="Results: A result ends in one receipt line: what happened (an exit, an edit), or for a read or a search its coverage: complete, partial or unknown. The line is computed from the trailer the model got; Ctrl+O shows the trailer itself.">
+<title>Results: A result ends in one receipt line: what happened (an exit, an edit), or for a read or a search its coverage: complete, partial or unknown. The line is computed from the trailer the model got; Ctrl+O shows the trailer itself.</title>
 <rect width="876" height="278" rx="10" fill="#1A1917"/>
 <g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="14" fill="#E8E4DA">
 <text y="33" xml:space="preserve"><tspan x="18.0" fill="#5DBB74">●</tspan><tspan x="34.8" fill="#FAF8F2" font-weight="700">Run</tspan><tspan x="60.0" fill="#E8E4DA">(cargo test -p harbor timeout)</tspan></text>

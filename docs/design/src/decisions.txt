@@ -72,7 +72,7 @@ t waiting for the operator · y once · n no · ctrl+o output
 c ● Run(gh pr create --fill --base main) · outside
 d   ⎿ Creating pull request for fix/timeout-default into main: #212
 d   ⎿ exit 0 · 2.1 s · outside the sandbox, approved once · changed in the work tree: nothing; elsewhere: not observed
-d   ⎿ unknown · run:gh@5c3e7b1 · approved once by you (#19) · #20
+d   ⎿ exit 0 · changes not observed · approved once by you (#19) · #20
 @@ writfold — ~/src/harbor | planned (#547, #546)
 > The least that works: the network and one folder. The focus was moved to the session choice.
 b ╭ ! main asks for the network and a folder{>}1 of 1

@@ -149,6 +149,7 @@ fn owes_reads_what_the_stop_would_name_and_spends_nothing() -> TestResult {
         args: String::new(),
     };
     let outcome = Outcome {
+        did: Vec::new(),
         status: Status::Ok,
         text: "ok".into(),
         receipt: writfold_harness::tool::Receipt {

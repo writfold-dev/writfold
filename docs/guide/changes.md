@@ -11,6 +11,8 @@ A line marked **fix** changed an answer that was wrong; anything depending on th
 ## Unreleased
 
 - A call you approve gives the model its result. It ran before, but the model was told it had been refused, asked again, and could report that an edit was not made. The same for a call a session approval covers. A call that waits for you is no longer drawn as refused.
+- A result says what happened instead of `unknown`: `exit 1`, `edited · L43`, `created · 51 lines`, `timed out after 120 s`, `stopped by you`. A command that exits non-zero is red. An edit shows only the rows that changed. Esc is noted as `interrupted`, not as a failure of the model.
+- `run` no longer ends every result with the same three lines about the sandbox and gates; its description says them once.
 - The box for an edit shows the rows it takes out and puts in, and says that it changes the work tree.
 - Indentation is kept in diffs, output and the pager; output is no longer double-spaced; once a call returns, the status line says the model is thinking instead of naming the call.
 - The page your browser ends on after a sign-in says Writfold and what to do next, and requests to the provider name the program and its version, nothing else (#875).

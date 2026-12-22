@@ -10,6 +10,7 @@ use writfold_harness::{
 
 fn outcome() -> Outcome {
     Outcome {
+        did: Vec::new(),
         status: Status::Ok,
         text: "bytes".into(),
         receipt: Receipt {

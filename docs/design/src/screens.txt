@@ -33,7 +33,7 @@ s fable-5.2 · fix/timeout-default · ctx 7%{>}session 7f3a9c
 t Run(cargo test -p harbor timeout) · esc interrupt · ctrl+o output
 
 ## result | Results | partial | Trailers are built. The receipt line: #559.
-A result ends in one receipt line that states its coverage: complete, partial or unknown. The line is computed from the trailer the model got; Ctrl+O shows the trailer itself.
+A result ends in one receipt line: what happened (an exit, an edit), or for a read or a search its coverage: complete, partial or unknown. The line is computed from the trailer the model got; Ctrl+O shows the trailer itself.
 c ● Run(cargo test -p harbor timeout)
 d   ⎿ … 12 earlier lines
 r   ⎿ exit 101 · 3.4 s · contained: writes target/ only, no network · changed: 212 files under target/
@@ -261,7 +261,7 @@ g   ⎿ complete · run:cargo@5c3e7b1 · approved for this session by you (#23) 
 c ● Run(gh pr create --fill --base main) · outside
 d   ⎿ Creating pull request for fix/timeout-default into main: #212
 d   ⎿ exit 0 · 2.1 s · outside the sandbox · changed in the work tree: nothing; elsewhere: not observed
-d   ⎿ unknown · run:gh@5c3e7b1 · approved once by you (#27) · #28
+d   ⎿ exit 0 · changes not observed · approved once by you (#27) · #28
 r ● Run(docker compose logs api | tail -n 40) · outside
 r   ⎿ ✗ refused by the operator
 p     the operator wrote: read logs/api.log instead

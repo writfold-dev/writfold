@@ -42,6 +42,7 @@ impl Tool for Adopt {
                     self.seen.moved(&into.join(path));
                 }
                 Outcome {
+                    did: Vec::new(),
                     status: Status::Ok,
                     text: format!(
                         "adopted {}: {} path(s) changed in your tree: {}\n",

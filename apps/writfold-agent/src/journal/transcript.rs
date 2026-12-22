@@ -167,6 +167,7 @@ mod tests {
         Line::Applied(Event::ToolReturned {
             call: CallId(call),
             outcome: Outcome {
+                did: Vec::new(),
                 status: Status::Ok,
                 text: text.into(),
                 receipt: Receipt {

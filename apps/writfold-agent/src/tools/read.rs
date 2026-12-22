@@ -199,6 +199,7 @@ impl Tool for Read {
             text.push('\n');
         }
         Outcome {
+            did: Vec::new(),
             status: Status::Ok,
             text,
             receipt: Receipt {

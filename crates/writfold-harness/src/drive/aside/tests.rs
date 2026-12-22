@@ -25,6 +25,7 @@ impl Tool for Slow {
         let told = (self.0.lock().ok()).map(|told| told.recv_timeout(Duration::from_secs(20)));
         let ok = matches!(told, Some(Ok(()) | Err(RecvTimeoutError::Disconnected)));
         Outcome {
+            did: Vec::new(),
             status: if ok { Status::Ok } else { Status::Error },
             text: "building\n".into(),
             receipt: Receipt {

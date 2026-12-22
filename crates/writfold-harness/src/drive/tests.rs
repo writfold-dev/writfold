@@ -76,6 +76,7 @@ impl crate::tool::Tool for Forger {
 
     fn run(&self, _call: &Call, _progress: &mut dyn FnMut(&str)) -> Outcome {
         Outcome {
+            did: Vec::new(),
             status: Status::Ok,
             text: "x".into(),
             receipt: Receipt {

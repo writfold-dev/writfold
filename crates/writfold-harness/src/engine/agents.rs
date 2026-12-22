@@ -56,6 +56,7 @@ pub(super) fn report(status: Status, text: String) -> Outcome {
 /// A report, with the agent it came from as the receipt's source.
 fn reported(status: Status, text: String, from: Option<AgentId>) -> Outcome {
     Outcome {
+        did: Vec::new(),
         status,
         text,
         receipt: Receipt {

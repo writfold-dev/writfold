@@ -7,8 +7,8 @@ B|❯ edit
  :ggSSSS
 -|      92 -         .unwrap_or(Duration::from_millis(50))
 +|      92 +         .unwrap_or(Duration::from_millis(5))
- |  ⎿ complete · L92 · #6
- :ffffggggggggggggggggggg
+ |  ⎿ edited · L92 · #6
+ :ffffddddddddddddddddd
  |
 == live (0 rows)
 == pager (6 rows)
@@ -18,10 +18,10 @@ B|❯ edit
  :ggSSSS
 -|      92 -         .unwrap_or(Duration::from_millis(50))
 +|      92 +         .unwrap_or(Duration::from_millis(5))
- |  ⎿ complete · L92 · #6
- :ffffggggggggggggggggggg
- |    # coverage=complete source=src/config.rs@worktree#L92 record=ledger:s-1#6
- :ffffddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
+ |  ⎿ edited · L92 · #6
+ :ffffddddddddddddddddd
+ |    # coverage=unknown source=src/config.rs@worktree#L92 record=ledger:s-1#6
+ :ffffdddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
 ######## 60
 == scrollback (7 rows)
 B|❯ edit
@@ -31,8 +31,8 @@ B|❯ edit
  :ggSSSS
 -|      92 -         .unwrap_or(Duration::from_millis(50))
 +|      92 +         .unwrap_or(Duration::from_millis(5))
- |  ⎿ complete · L92 · #6
- :ffffggggggggggggggggggg
+ |  ⎿ edited · L92 · #6
+ :ffffddddddddddddddddd
  |
 == live (0 rows)
 == pager (7 rows)
@@ -42,12 +42,12 @@ B|❯ edit
  :ggSSSS
 -|      92 -         .unwrap_or(Duration::from_millis(50))
 +|      92 +         .unwrap_or(Duration::from_millis(5))
- |  ⎿ complete · L92 · #6
- :ffffggggggggggggggggggg
- |    # coverage=complete source=src/config.rs@worktree#L92 re
- :ffffdddddddddddddddddddddddddddddddddddddddddddddddddddddddd
- |    cord=ledger:s-1#6
+ |  ⎿ edited · L92 · #6
  :ffffddddddddddddddddd
+ |    # coverage=unknown source=src/config.rs@worktree#L92 rec
+ :ffffdddddddddddddddddddddddddddddddddddddddddddddddddddddddd
+ |    ord=ledger:s-1#6
+ :ffffdddddddddddddddd
 ######## ascii
 == scrollback (7 rows)
 B|> edit
@@ -57,8 +57,8 @@ B|> edit
  :ggSSSS
 -|      92 -         .unwrap_or(Duration::from_millis(50))
 +|      92 +         .unwrap_or(Duration::from_millis(5))
- |  | complete - L92 - #6
- :ffffggggggggggggggggggg
+ |  | edited - L92 - #6
+ :ffffddddddddddddddddd
  |
 == live (0 rows)
 == pager (6 rows)
@@ -68,7 +68,7 @@ B|> edit
  :ggSSSS
 -|      92 -         .unwrap_or(Duration::from_millis(50))
 +|      92 +         .unwrap_or(Duration::from_millis(5))
- |  | complete - L92 - #6
- :ffffggggggggggggggggggg
- |    # coverage=complete source=src/config.rs@worktree#L92 record=ledger:s-1#6
- :ffffddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
+ |  | edited - L92 - #6
+ :ffffddddddddddddddddd
+ |    # coverage=unknown source=src/config.rs@worktree#L92 record=ledger:s-1#6
+ :ffffdddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd

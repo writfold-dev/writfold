@@ -1,6 +1,8 @@
 //! The edit tool over a real file: refused unread, stale, absent or
 //! ambiguous; applied exactly once with nothing else moved; never outside
 //! the work tree.
+mod rows;
+
 use super::*;
 use writfold_harness::tool::Status;
 use writfold_harness::{id::AgentId, id::CallId};
@@ -267,7 +269,8 @@ fn several_replacements_apply_together_in_order_or_not_at_all() -> TestResult {
     assert_eq!(done.status, Status::Ok, "{}", done.text);
     assert_eq!(text(&edit), "let x = 7;\nlet y = 5;\nlet z = 10;\n");
     assert!(
-        done.text.contains("3 replacements, all applied"),
+        done.text
+            .contains("edited 3 places in src/a.rs, all applied"),
         "{}",
         done.text
     );
@@ -387,12 +390,8 @@ fn a_create_makes_the_file_whole_and_never_overwrites_or_leaves_the_tree() -> Te
         std::fs::read_to_string(&at).map_err(|e| e.to_string())?,
         "# note\nbody\n"
     );
-    assert!(
-        made.text
-            .contains("created docs/new/note.md (12 bytes, 2 lines)"),
-        "{}",
-        made.text
-    );
+    let said = "created: 2 lines in docs/new/note.md (12 bytes)";
+    assert!(made.text.contains(said), "{}", made.text);
     let names: Vec<_> = std::fs::read_dir(edit.tree.join("docs/new"))
         .map_err(|e| e.to_string())?
         .collect();

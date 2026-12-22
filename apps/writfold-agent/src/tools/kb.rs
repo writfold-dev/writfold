@@ -225,6 +225,7 @@ impl Tool for Kb {
             .and_then(|all| all.into_iter().next())
             .unwrap_or_default();
         Outcome {
+            did: Vec::new(),
             status: if matches!(out.exit, 0 | 2) {
                 Status::Ok
             } else {

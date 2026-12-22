@@ -35,6 +35,7 @@ impl Where {
 
 fn done(text: String, source: String) -> Outcome {
     Outcome {
+        did: Vec::new(),
         status: Status::Ok,
         text,
         receipt: Receipt {

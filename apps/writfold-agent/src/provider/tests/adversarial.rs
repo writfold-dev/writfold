@@ -34,6 +34,7 @@ fn result(call: u64, text: &str) -> Released {
     Released::Result {
         call: CallId(call),
         outcome: Outcome {
+            did: Vec::new(),
             status: Status::Ok,
             text: text.into(),
             receipt: Receipt {

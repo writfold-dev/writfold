@@ -37,6 +37,7 @@ impl Skill {
             status = done.status;
         }
         Outcome {
+            did: Vec::new(),
             status,
             text,
             receipt: Receipt {

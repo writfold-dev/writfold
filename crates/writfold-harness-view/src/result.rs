@@ -8,16 +8,21 @@
 //! ```
 //!
 //! The receipt line is a pure function of the trailer the model was given
-//! (`# coverage=… source=… record=…`): coverage first, then the extent or
-//! source, what is left, the ledger record's number. It states only what
-//! the trailer states; a trailer that does not parse is printed as it is.
+//! (`# coverage=… source=… record=…`) and of what the tool stated that the
+//! call did (#908): what happened first, then the coverage where there is
+//! one, the extent or source, what is left, the ledger record's number. It
+//! states only what the model was given; a trailer that does not parse is printed as it is.
 //! The edit tool gives each row its line number; nothing is counted here.
 use crate::{
     layout::{self, Look, Room},
     line::{Fill, Line, Tone},
     scene::Block,
 };
-use writfold_harness::tool::{Coverage, Receipt};
+use writfold_harness::{
+    did::Did,
+    engine::UNCERTAIN,
+    tool::{Coverage, Receipt},
+};
 
 /// Cells of an edit row's line number.
 const NUMBER: usize = 6;
@@ -74,24 +79,48 @@ fn plural(count: u64) -> &'static str {
     if count == 1 { "line" } else { "lines" }
 }
 
-/// The receipt line's words and tone for `trailer`, or `None` when it does
-/// not parse. `unwritten` says a failed edit wrote nothing.
-pub fn receipt(trailer: &str, unwritten: bool) -> Option<(Tone, String)> {
+/// One thing the call did, as the operator reads it: they are who
+/// "the operator" is.
+fn act(did: Did) -> String {
+    match did {
+        Did::Stopped => "stopped by you".to_owned(),
+        Did::Answered => "answered by you".to_owned(),
+        Did::Created { .. } => did.words().replacen(": ", " \u{b7} ", 1),
+        _ => did.words(),
+    }
+}
+
+/// The receipt line's words and tone for `trailer` and what the call did,
+/// or `None` when the trailer does not parse. What happened comes first;
+/// the coverage is stated where the tool has one, so `unknown` never stands
+/// for a command or an edit (#908).
+pub fn receipt(trailer: &str, did: &[Did], failed: bool, edit: bool) -> Option<(Tone, String)> {
     let parsed = Receipt::parse(trailer)?;
-    let (word, tone) = match parsed.coverage {
+    let mut fields: Vec<String> = did.iter().map(|did| act(*did)).collect();
+    let stated = !fields.is_empty();
+    if failed && edit {
+        fields.push("nothing written".to_owned());
+    }
+    let (word, mut tone) = match parsed.coverage {
         Coverage::Whole => ("complete", Tone::Good),
         Coverage::Partial { .. } => ("partial", Tone::Amber),
         Coverage::Unknown => ("unknown", Tone::Dim),
     };
-    let mut fields: Vec<String> = vec![word.to_owned()];
-    if let Some(source) = parsed.source.as_deref() {
+    // An answer is the whole of what was asked, and its source is the box.
+    let answer = (did.iter()).any(|did| matches!(did, Did::Answered | Did::Unanswered));
+    if !answer && (parsed.coverage != Coverage::Unknown || !(stated || failed)) {
+        fields.push(word.to_owned());
+    }
+    if failed && stated {
+        tone = Tone::Bad;
+    }
+    // A new file's extent is its lines, already said.
+    let new = did.iter().any(|did| matches!(did, Did::Created { .. }));
+    if let Some(source) = parsed.source.as_deref().filter(|_| !new && !answer) {
         fields.push(extent(source).to_owned());
     }
     if let Coverage::Partial { left } = parsed.coverage {
         fields.push(format!("{left} {} left", plural(left)));
-    }
-    if unwritten {
-        fields.push("nothing written".to_owned());
     }
     if let Some(at) = parsed.record.as_deref() {
         fields.push(record(at));
@@ -106,8 +135,16 @@ pub fn closing(block: &Block, room: Room, trailer: bool, out: &mut Vec<Line>) {
     if block.tail.is_empty() {
         return;
     }
-    let unwritten = block.failed && block.head.starts_with("Edit(");
-    let Some((tone, words)) = receipt(&block.tail, unwritten) else {
+    let edit = block.head.starts_with("Edit(");
+    if block.tail == UNCERTAIN {
+        let look = Look::new("  ⎿ ", "    ", Tone::Faint, Tone::Bad);
+        layout::rows(out, look, "interrupted · changes unknown", room);
+        if trailer {
+            raw(out, &block.tail, room);
+        }
+        return;
+    }
+    let Some((tone, words)) = receipt(&block.tail, &block.did, block.failed, edit) else {
         let tone = if block.failed { Tone::Bad } else { Tone::Dim };
         layout::rows(
             out,
@@ -117,6 +154,10 @@ pub fn closing(block: &Block, room: Room, trailer: bool, out: &mut Vec<Line>) {
         );
         return;
     };
+    // A failed call with no record has nothing to add to its reason.
+    if words.is_empty() {
+        return;
+    }
     // Wrapped, never cut: the record and what is left stay on screen.
     layout::rows(
         out,
@@ -170,6 +211,7 @@ mod tests {
             head: "Read(a.rs)".into(),
             body: String::new(),
             tail: tail.to_owned(),
+            did: Vec::new(),
             failed: false,
             refusal: None,
             facts: Vec::new(),
@@ -197,6 +239,7 @@ mod tests {
             ] {
                 for record in [None, Some("ledger:s-1#7")] {
                     let trailer = Outcome {
+                        did: Vec::new(),
                         status: Status::Ok,
                         text: String::new(),
                         receipt: Receipt {
@@ -207,8 +250,8 @@ mod tests {
                         },
                     }
                     .trailer();
-                    let words =
-                        receipt(&trailer, false).map_or_else(String::new, |(_, words)| words);
+                    let words = receipt(&trailer, &[], false, false)
+                        .map_or_else(String::new, |(_, words)| words);
                     let (word, left) = match coverage {
                         Coverage::Whole => ("complete", None),
                         Coverage::Partial { left } => ("partial", Some(left)),
@@ -226,7 +269,7 @@ mod tests {
 
     #[test]
     fn a_trailer_that_does_not_parse_is_printed_as_it_is() {
-        assert!(receipt("# coverage=whole source=a record=b", false).is_none());
+        assert!(receipt("# coverage=whole source=a record=b", &[], false, false).is_none());
         let mut rows = Vec::new();
         let room = Room {
             width: 80,

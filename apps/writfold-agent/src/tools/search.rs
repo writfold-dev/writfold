@@ -371,6 +371,7 @@ impl Search {
             text.push_str(&format!("next: search {:?} {next}\n", want.pattern));
         }
         Outcome {
+            did: Vec::new(),
             status: Status::Ok,
             text,
             receipt: Receipt {

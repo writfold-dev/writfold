@@ -7,8 +7,8 @@ B|❯ run
  :ggSSS
  |  ⎿ test result: ok. 12 passed; 0 failed
  :ffffdddddddddddddddddddddddddddddddddddd
- |  ⎿ unknown · run:cargo@4f2a91c+worktree · #5
- :ffffddddddddddddddddddddddddddddddddddddddddd
+ |  ⎿ exit 0 · changed 2 files · #5
+ :ffffddddddddddddddddddddddddddddd
  |
 == live (0 rows)
 == pager (5 rows)
@@ -18,10 +18,10 @@ B|❯ run
  :ggSSS
  |  ⎿ test result: ok. 12 passed; 0 failed
  :ffffdddddddddddddddddddddddddddddddddddd
- |  ⎿ unknown · run:cargo@4f2a91c+worktree · #5
- :ffffddddddddddddddddddddddddddddddddddddddddd
- |    # coverage=unknown source=run:cargo@4f2a91c+worktree record=ledger:s-1#5
- :ffffdddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
+ |  ⎿ exit 0 · changed 2 files · #5
+ :ffffddddddddddddddddddddddddddddd
+ |    # coverage=unknown source=none record=ledger:s-1#5
+ :ffffdddddddddddddddddddddddddddddddddddddddddddddddddd
 ######## 60
 == scrollback (6 rows)
 B|❯ run
@@ -31,23 +31,21 @@ B|❯ run
  :ggSSS
  |  ⎿ test result: ok. 12 passed; 0 failed
  :ffffdddddddddddddddddddddddddddddddddddd
- |  ⎿ unknown · run:cargo@4f2a91c+worktree · #5
- :ffffddddddddddddddddddddddddddddddddddddddddd
+ |  ⎿ exit 0 · changed 2 files · #5
+ :ffffddddddddddddddddddddddddddddd
  |
 == live (0 rows)
-== pager (6 rows)
+== pager (5 rows)
 B|❯ run
  :ddSSS
  |● Run(cargo test -p harbor timeout)
  :ggSSS
  |  ⎿ test result: ok. 12 passed; 0 failed
  :ffffdddddddddddddddddddddddddddddddddddd
- |  ⎿ unknown · run:cargo@4f2a91c+worktree · #5
- :ffffddddddddddddddddddddddddddddddddddddddddd
- |    # coverage=unknown source=run:cargo@4f2a91c+worktree rec
- :ffffdddddddddddddddddddddddddddddddddddddddddddddddddddddddd
- |    ord=ledger:s-1#5
- :ffffdddddddddddddddd
+ |  ⎿ exit 0 · changed 2 files · #5
+ :ffffddddddddddddddddddddddddddddd
+ |    # coverage=unknown source=none record=ledger:s-1#5
+ :ffffdddddddddddddddddddddddddddddddddddddddddddddddddd
 ######## ascii
 == scrollback (6 rows)
 B|> run
@@ -57,8 +55,8 @@ B|> run
  :ggSSS
  |  | test result: ok. 12 passed; 0 failed
  :ffffdddddddddddddddddddddddddddddddddddd
- |  | unknown - run:cargo@4f2a91c+worktree - #5
- :ffffddddddddddddddddddddddddddddddddddddddddd
+ |  | exit 0 - changed 2 files - #5
+ :ffffddddddddddddddddddddddddddddd
  |
 == live (0 rows)
 == pager (5 rows)
@@ -68,7 +66,7 @@ B|> run
  :ggSSS
  |  | test result: ok. 12 passed; 0 failed
  :ffffdddddddddddddddddddddddddddddddddddd
- |  | unknown - run:cargo@4f2a91c+worktree - #5
- :ffffddddddddddddddddddddddddddddddddddddddddd
- |    # coverage=unknown source=run:cargo@4f2a91c+worktree record=ledger:s-1#5
- :ffffdddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
+ |  | exit 0 - changed 2 files - #5
+ :ffffddddddddddddddddddddddddddddd
+ |    # coverage=unknown source=none record=ledger:s-1#5
+ :ffffdddddddddddddddddddddddddddddddddddddddddddddddddd

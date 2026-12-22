@@ -101,11 +101,7 @@ fn stopping_an_agent_from_another_thread_ends_only_its_commands_and_their_descen
         "{}",
         stopped.text
     );
-    assert!(
-        stopped.text.contains("what it changed on disk is unknown"),
-        "{}",
-        stopped.text
-    );
+    assert!(stopped.text.contains("changes unknown"), "{}", stopped.text);
     std::thread::sleep(Duration::from_millis(300));
     let left = std::process::Command::new("pgrep")
         .args(["-f", "sleep 4245"])

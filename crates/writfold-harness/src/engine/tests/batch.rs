@@ -22,6 +22,7 @@ pub(super) fn want(tool: &str, kind: Kind, subject: &str) -> Wanted {
 
 pub(super) fn ok(text: &str) -> Outcome {
     Outcome {
+        did: Vec::new(),
         status: Status::Ok,
         text: text.into(),
         receipt: Receipt {

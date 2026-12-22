@@ -227,6 +227,7 @@ impl Engine {
                 call: held.id,
                 status: Status::Error,
                 trailer: UNCERTAIN.to_owned(),
+                did: Vec::new(),
             }));
             state.stopped.push(held.clone());
             // Spawn and mail have no process: the children end by the
