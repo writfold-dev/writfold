@@ -85,3 +85,20 @@ fn it_is_asked_after_a_call_that_can_change_the_tree_and_at_a_turns_end() {
     assert_eq!(asks(&[View::TurnEnded { agent, how }]), 1);
     assert_eq!(asks(&[]), 0);
 }
+
+/// The reading runs outside the sandbox, so a repository's configuration
+/// must not start a program through it.
+#[test]
+fn the_repositorys_configuration_starts_no_program() -> std::io::Result<()> {
+    let dir = std::env::temp_dir().join(format!("wf-tree-{}", std::process::id()));
+    std::fs::create_dir_all(&dir)?;
+    let git = |args: &[&str]| Command::new("git").arg("-C").arg(&dir).args(args).status();
+    git(&["init", "-q"])?;
+    let mark = dir.join(".git/ran");
+    let hook = format!("touch '{}'; false", mark.display());
+    git(&["config", "core.fsmonitor", &hook])?;
+    std::fs::write(dir.join("new"), "x")?;
+    assert_eq!(read(command(&dir), LIMIT), tree(1, 0, 0));
+    assert!(!mark.exists());
+    std::fs::remove_dir_all(&dir)
+}

@@ -85,7 +85,9 @@ fn read_on(asked: &Receiver<()>, cwd: &Path, seen: &Sender<Vec<View>>) {
 
 fn command(cwd: &Path) -> Command {
     let mut git = Command::new("git");
-    git.args(["--no-pager", "--no-optional-locks", "-C"])
+    // A repository's own configuration must not name a program to start.
+    git.args(["--no-pager", "--no-optional-locks"])
+        .args(["-c", "core.fsmonitor=false", "-C"])
         .arg(cwd)
         .args(["status", "--porcelain=v2", "--branch", "-z"])
         .arg("--untracked-files=normal");
