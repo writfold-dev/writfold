@@ -1,6 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="876" height="476" viewBox="0 0 876 476" role="img" aria-label="No colour, ASCII: Without the glyphs, the same rows in ASCII. Colour never speaks alone: a refusal has its x, a diff its signs, the focus its &gt;.">
+<svg xmlns="http://www.w3.org/2000/svg" width="876" height="542" viewBox="0 0 876 542" role="img" aria-label="No colour, ASCII: Without the glyphs, the same rows in ASCII. Colour never speaks alone: a refusal has its x, a diff its signs, the focus its &gt;.">
 <title>No colour, ASCII: Without the glyphs, the same rows in ASCII. Colour never speaks alone: a refusal has its x, a diff its signs, the focus its &gt;.</title>
-<rect width="876" height="476" rx="10" fill="#1A1917"/>
+<rect width="876" height="542" rx="10" fill="#1A1917"/>
 <g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="14" fill="#E8E4DA">
 <text y="33" xml:space="preserve"><tspan x="18.0" fill="#918D84">* Line 92 falls back to 50. Changing it to 5.</tspan></text>
 <text y="55" xml:space="preserve"><tspan x="18.0" fill="#918D84">* Edit(src/config.rs)</tspan></text>
@@ -18,9 +18,12 @@
 <text y="319" xml:space="preserve"><tspan x="18.0" fill="#918D84">---------------------------------------------------------------------------------------------------</tspan></text>
 <text y="341" xml:space="preserve"><tspan x="18.0" fill="#918D84">&gt; To main |</tspan></text>
 <text y="363" xml:space="preserve"><tspan x="18.0" fill="#918D84">---------------------------------------------------------------------------------------------------</tspan></text>
-<text y="385" xml:space="preserve"><tspan x="18.0" fill="#918D84">+- scripted mock model - auto - 2 agents - owes: kb gate run unit                              demo</tspan></text>
-<text y="407" xml:space="preserve"><tspan x="18.0" fill="#918D84">+- &gt; Spawn(reviewer) - up/down move - enter open - m mail - x stop - esc back</tspan></text>
-<text y="429" xml:space="preserve"><tspan x="18.0" fill="#918D84">  * main          Spawn(reviewer)</tspan></text>
-<text y="451" xml:space="preserve"><tspan x="18.0" fill="#918D84">&gt;   o reviewer    Read(src/config.rs)</tspan></text>
+<text y="385" xml:space="preserve"><tspan x="18.0" fill="#918D84">+-                                                                                             demo</tspan></text>
+<text y="407" xml:space="preserve"><tspan x="18.0" fill="#918D84">|  scripted mock model - auto - 2 agents - owes: kb gate run unit</tspan></text>
+<text y="429" xml:space="preserve"><tspan x="18.0" fill="#918D84">+- &gt; waiting on reviewer - up/down move - enter open - m mail - x stop - esc back</tspan></text>
+<text y="451" xml:space="preserve"><tspan x="18.0" fill="#918D84">  * main          waiting on reviewer                                                 14s - 4.1k</tspan></text>
+<text y="473" xml:space="preserve"><tspan x="18.0" fill="#918D84">    tokens</tspan></text>
+<text y="495" xml:space="preserve"><tspan x="18.0" fill="#918D84">&gt;   o reviewer    Read(src/config.rs)                                          1/20 -  9s - 1.2k</tspan></text>
+<text y="517" xml:space="preserve"><tspan x="18.0" fill="#918D84">  tokens</tspan></text>
 </g>
 </svg>

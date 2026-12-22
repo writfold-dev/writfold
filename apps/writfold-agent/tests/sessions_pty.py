@@ -130,9 +130,9 @@ def until(name, word, tries=60):
 
 
 def bar(name):
-    """The status box's first line, as it is now."""
-    rows = [line for line in pane(name).splitlines() if line.startswith('╭─')]
-    return rows[-1] if rows else ''
+    """The status box's place and facts, as they are now."""
+    rows = pane(name).splitlines()
+    return ' '.join(next((row for row in reversed(rows) if row.startswith(edge)), '') for edge in ('╭─', '│  '))
 
 
 def until_bar(name, word):
@@ -186,7 +186,7 @@ for _ in range(60):
     if bar('one') and 'first' not in bar('one'):
         break
     time.sleep(0.25)
-fresh = bar('one').split()[-1]
+fresh = bar('one').split(' │ ')[0].split()[-1]
 if fresh == 'first' or len(fresh) != 8:
     fail(f'/new gave no new session: {bar("one")}')
 until_bar('one', 'confirm')

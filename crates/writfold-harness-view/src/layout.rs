@@ -252,7 +252,15 @@ fn call(block: &Block, room: Room, shown_rows: usize, trailer: bool, out: &mut V
         out.push(Line::parts(&[(Tone::Faint, "  ⎿ "), (Tone::Dim, &note)]));
     }
     let edit = block.head.starts_with("Edit(");
+    let spawn = !block.open && !trailer && block.head.starts_with("Spawn(");
+    let ran = block.since.map(|_| block.ran_s.saturating_mul(1_000));
     for (at, row) in shown.iter().enumerate() {
+        let last = at.saturating_add(1) == shown.len();
+        if let Some(cost) = (spawn && last).then(|| result::child(row, ran)).flatten() {
+            let look = Look::new("  ⎿ ", "    ", Tone::Faint, Tone::Dim);
+            rows(out, look, &cost, room);
+            continue;
+        }
         if edit && result::diff_rows(out, row, room).is_some() {
             continue;
         }

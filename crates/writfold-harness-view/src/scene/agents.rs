@@ -1,0 +1,91 @@
+//! An agent's row: how it is named, what it is doing, how long it has been
+//! at it.
+use super::{AgentRow, BlockKind, Scene};
+use writfold_harness::{event::Spent, id::AgentId};
+
+impl Scene {
+    /// An agent joins. A second of one name under one parent is `name#2`,
+    /// as in the address mail uses.
+    pub(super) fn added(&mut self, agent: AgentId, parent: Option<AgentId>, name: &str) {
+        let tagged = format!("{name}#");
+        let taken = (self.agents.iter())
+            .filter(|row| row.parent == parent)
+            .filter(|row| row.name == name || row.name.starts_with(&tagged))
+            .count();
+        let status = if parent.is_some() { "starting" } else { "idle" };
+        self.agents.push(AgentRow {
+            agent,
+            parent,
+            name: match taken {
+                0 => name.to_owned(),
+                more => format!("{name}#{}", more.saturating_add(1)),
+            },
+            status: status.to_owned(),
+            active: false,
+            tokens: None,
+            context: None,
+            spent: Spent::default(),
+            ended: None,
+            retired: false,
+            mail: 0,
+            before: 0,
+            began: None,
+            stopped: None,
+        });
+    }
+
+    /// What an agent does while its calls run: the newest call, or whom it
+    /// waits for when every one of them is a spawn.
+    pub(super) fn at_work(&self, agent: AgentId) -> String {
+        let mut open = (self.blocks.iter().rev())
+            .take_while(|block| block.agent != agent || block.kind != BlockKind::Prompt)
+            .filter(|block| block.agent == agent && block.open && block.call.is_some())
+            .map(|block| block.head.as_str());
+        let Some(newest) = open.next() else {
+            return "thinking".to_owned();
+        };
+        let child = |head: &str| {
+            let name = head.strip_prefix("Spawn(")?.strip_suffix(')')?;
+            Some(name.to_owned())
+        };
+        let Some(name) = child(newest) else {
+            return newest.to_owned();
+        };
+        let mut children = 1_usize;
+        for head in open {
+            if child(head).is_none() {
+                return newest.to_owned();
+            }
+            children = children.saturating_add(1);
+        }
+        match children {
+            1 => format!("waiting on {name}"),
+            more => format!("waiting on {more} agents"),
+        }
+    }
+
+    /// The time now, for the agents: when each was first seen and when its
+    /// turn ended.
+    pub(super) fn time_agents(&mut self, now_ms: u64) {
+        self.now_ms = now_ms;
+        self.turn_since = (self.starting || self.working(AgentId::MAIN))
+            .then(|| self.turn_since.unwrap_or(now_ms));
+        for row in &mut self.agents {
+            let since = *row.began.get_or_insert(now_ms);
+            if row.ended.is_some() && !row.active {
+                row.stopped.get_or_insert(now_ms.max(since));
+            }
+        }
+    }
+
+    /// How long an agent has been at work, in milliseconds: a child since it
+    /// was first seen, until its turn ended; the root since its turn began.
+    /// Nothing before the edge gave a time.
+    pub fn time_of(&self, row: &AgentRow) -> Option<u64> {
+        let (since, until) = match row.parent {
+            Some(_) => (row.began?, row.stopped.unwrap_or(self.now_ms)),
+            None => (self.turn_since?, self.now_ms),
+        };
+        Some(until.saturating_sub(since))
+    }
+}

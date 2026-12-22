@@ -1,12 +1,12 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="876" height="322" viewBox="0 0 876 322" role="img" aria-label="An agent, opened: The first row of an opened agent names it, what it is doing and what it was given; its right edge is the row&#x27;s own time and tokens.">
-<title>An agent, opened: The first row of an opened agent names it, what it is doing and what it was given; its right edge is the row&#x27;s own time and tokens.</title>
+<svg xmlns="http://www.w3.org/2000/svg" width="876" height="322" viewBox="0 0 876 322" role="img" aria-label="An agent, opened: The first row of an opened agent names it and what it is doing; its right edge is the row&#x27;s own time and tokens.">
+<title>An agent, opened: The first row of an opened agent names it and what it is doing; its right edge is the row&#x27;s own time and tokens.</title>
 <rect width="876" height="322" rx="10" fill="#1A1917"/>
 <g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="14" fill="#E8E4DA">
 <rect x="12.0" y="40" width="852.0" height="22" rx="4" fill="#302E2A"/>
 <path d="M18 117.0h840" stroke="#3B3935"/>
 <path d="M18 161.0h840" stroke="#3B3935"/>
 <rect x="12.0" y="260" width="852.0" height="22" rx="4" fill="#302E2A"/>
-<text y="33" xml:space="preserve"><tspan x="18.0" fill="#918D84">main › reviewer · Read(src/config.rs) · given: read, search</tspan><tspan x="715.2" fill="#918D84">48s</tspan><tspan x="740.4" fill="#66625B"> · </tspan><tspan x="765.6" fill="#918D84">3.2k tokens</tspan></text>
+<text y="33" xml:space="preserve"><tspan x="18.0" fill="#918D84">main › reviewer · Read(src/config.rs)</tspan><tspan x="715.2" fill="#918D84">48s</tspan><tspan x="740.4" fill="#66625B"> · </tspan><tspan x="765.6" fill="#918D84">3.2k tokens</tspan></text>
 <text y="55" xml:space="preserve"><tspan x="18.0" fill="#918D84">❯</tspan><tspan x="26.4" fill="#FAF8F2"> Review the change to src/config.rs. Does an explicit override still win?</tspan></text>
 <text y="77" xml:space="preserve"><tspan x="18.0" fill="#D97757">●</tspan><tspan x="26.4" fill="#E8E4DA"> Reading the changed lines.</tspan></text>
 <text y="99" xml:space="preserve"><tspan x="18.0" fill="#E8B98A">●</tspan><tspan x="34.8" fill="#FAF8F2" font-weight="700">Read</tspan><tspan x="68.4" fill="#E8E4DA">(src/config.rs)</tspan></text>

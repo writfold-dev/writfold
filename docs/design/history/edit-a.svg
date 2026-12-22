@@ -6,7 +6,7 @@
 <text y="55" xml:space="preserve"><tspan x="18.0" fill="#D97757">●</tspan><tspan x="26.4" fill="#E8E4DA"> I changed the default to 5 ms.</tspan></text>
 <text y="77" xml:space="preserve"><tspan x="18.0" fill="#918D84">  Line 92 · coverage unknown · receipt 2</tspan></text>
 <text y="99" xml:space="preserve"><tspan x="18.0" fill="#D97757">❯</tspan><tspan x="26.4" fill="#E8E4DA"> █</tspan></text>
-<text y="121" xml:space="preserve"><tspan x="18.0" fill="#66625B">╭─ </tspan><tspan x="43.2" fill="#D97757">harbor</tspan><tspan x="93.6" fill="#66625B"> · </tspan><tspan x="118.8" fill="#918D84">fix/timeout</tspan><tspan x="211.2" fill="#66625B"> · </tspan><tspan x="236.4" fill="#E5B454">owes: unit</tspan></text>
+<text y="121" xml:space="preserve"><tspan x="18.0" fill="#66625B">│  </tspan><tspan x="43.2" fill="#D97757">harbor</tspan><tspan x="93.6" fill="#66625B"> · </tspan><tspan x="118.8" fill="#918D84">fix/timeout</tspan><tspan x="211.2" fill="#66625B"> · </tspan><tspan x="236.4" fill="#E5B454">owes: unit</tspan></text>
 <text y="143" xml:space="preserve"><tspan x="18.0" fill="#66625B">╰─ </tspan><tspan x="43.2" fill="#D97757">» Working</tspan><tspan x="118.8" fill="#918D84"> · ctrl+o output · esc interrupt</tspan></text>
 </g>
 </svg>

@@ -1,6 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="708" height="454" viewBox="0 0 708 454" role="img" aria-label="An answer that is still arriving: Only the open block is painted again, and a row that was laid out does not change when more text arrives after it. A quote and a fence are laid out row by row: neither needs an end. A table waits for its last row, because its widths depend on every row.">
+<svg xmlns="http://www.w3.org/2000/svg" width="708" height="476" viewBox="0 0 708 476" role="img" aria-label="An answer that is still arriving: Only the open block is painted again, and a row that was laid out does not change when more text arrives after it. A quote and a fence are laid out row by row: neither needs an end. A table waits for its last row, because its widths depend on every row.">
 <title>An answer that is still arriving: Only the open block is painted again, and a row that was laid out does not change when more text arrives after it. A quote and a fence are laid out row by row: neither needs an end. A table waits for its last row, because its widths depend on every row.</title>
-<rect width="708" height="454" rx="10" fill="#1A1917"/>
+<rect width="708" height="476" rx="10" fill="#1A1917"/>
 <g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="14" fill="#E8E4DA">
 <path d="M18 29.0h17M698 29.0H690" stroke="#3B3935"/>
 <path d="M18 139.0h17M556 139.0H690" stroke="#3B3935"/>
@@ -21,7 +21,8 @@
 <text y="297" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  | Reading files | automatic | automatic | – |</tspan></text>
 <text y="319" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  | Editing fi</tspan></text>
 <text y="363" xml:space="preserve"><tspan x="18.0" fill="#D97757">❯</tspan><tspan x="26.4" fill="#E8E4DA"> █</tspan></text>
-<text y="407" xml:space="preserve"><tspan x="18.0" fill="#66625B">╭─ </tspan><tspan x="43.2" fill="#D97757">gpt-6.3-astra</tspan><tspan x="152.4" fill="#66625B"> · </tspan><tspan x="177.6" fill="#918D84">Using ChatGPT plan</tspan><tspan x="328.8" fill="#66625B"> · </tspan><tspan x="354.0" fill="#918D84">fix/sign</tspan><tspan x="421.2" fill="#66625B"> · </tspan><tspan x="446.4" fill="#918D84">auto</tspan><tspan x="480.0" fill="#66625B"> · </tspan><tspan x="505.2" fill="#918D84">ctx 3% </tspan><tspan x="564.0" fill="#E8B98A">▰</tspan><tspan x="572.4" fill="#66625B">▱▱▱▱▱▱▱</tspan></text>
-<text y="429" xml:space="preserve"><tspan x="18.0" fill="#66625B">╰─ </tspan><tspan x="43.2" fill="#D97757">» writing</tspan><tspan x="118.8" fill="#918D84"> · esc interrupt · ctrl+o output</tspan></text>
+<text y="407" xml:space="preserve"><tspan x="18.0" fill="#66625B">╭─</tspan><tspan x="43.2" fill="#E8E4DA">~/work/ledgerlite</tspan><tspan x="186.0" fill="#66625B"> · </tspan><tspan x="211.2" fill="#918D84">fix/sign</tspan><tspan x="278.4" fill="#66625B"> · </tspan><tspan x="303.6" fill="#918D84">clean</tspan></text>
+<text y="429" xml:space="preserve"><tspan x="18.0" fill="#66625B">│  </tspan><tspan x="43.2" fill="#D97757">gpt-6.3-astra</tspan><tspan x="152.4" fill="#66625B"> · </tspan><tspan x="177.6" fill="#918D84">Using ChatGPT plan</tspan><tspan x="328.8" fill="#66625B"> · </tspan><tspan x="354.0" fill="#918D84">auto</tspan><tspan x="387.6" fill="#66625B"> · </tspan><tspan x="412.8" fill="#918D84">ctx 3% </tspan><tspan x="471.6" fill="#E8B98A">▰</tspan><tspan x="480.0" fill="#66625B">▱▱▱▱▱▱▱</tspan></text>
+<text y="451" xml:space="preserve"><tspan x="18.0" fill="#66625B">╰─ </tspan><tspan x="43.2" fill="#D97757">» writing</tspan><tspan x="118.8" fill="#918D84"> · esc interrupt · ctrl+o output</tspan></text>
 </g>
 </svg>

@@ -1,0 +1,157 @@
+//! How the work tree stands (#949): one `git status` on a thread of its
+//! own when the session starts, after a call that can change the tree and
+//! when a turn ends. Never on a timer. At most one runs; asked again while
+//! it runs, it runs once more after.
+use std::{
+    collections::BTreeSet,
+    io::Read,
+    path::Path,
+    process::{Command, Stdio},
+    sync::mpsc::{self, Receiver, Sender},
+    time::Duration,
+};
+use writfold_harness::{
+    event::{Tree, View},
+    id::CallId,
+};
+
+/// How long Git may take before the tree is said not to be counted.
+const LIMIT: Duration = Duration::from_secs(2);
+/// The tools whose calls can change the tree.
+const CHANGING: [&str; 7] = ["edit", "run", "adopt", "commit", "deliver", "publish", "kb"];
+
+/// Asks for a reading when what happened calls for one.
+pub(super) struct Watch {
+    ask: Sender<()>,
+    /// Calls that run and can change the tree.
+    open: BTreeSet<CallId>,
+}
+
+impl Watch {
+    /// A reader of `cwd` that says what it finds to `seen`. It ends with
+    /// the watch.
+    pub(super) fn over(cwd: &Path, seen: Sender<Vec<View>>) -> Self {
+        let (ask, asked) = mpsc::channel();
+        let cwd = cwd.to_owned();
+        std::thread::spawn(move || read_on(&asked, &cwd, &seen));
+        let watch = Watch {
+            ask,
+            open: BTreeSet::new(),
+        };
+        watch.look();
+        watch
+    }
+
+    #[expect(
+        clippy::let_underscore_must_use,
+        reason = "a reader that has gone leaves the line as it was"
+    )]
+    fn look(&self) {
+        let _ = self.ask.send(());
+    }
+
+    pub(super) fn follow(&mut self, views: &[View]) {
+        if self.due(views) {
+            self.look();
+        }
+    }
+
+    fn due(&mut self, views: &[View]) -> bool {
+        let mut due = false;
+        for view in views {
+            match view {
+                View::CallStarted { call, tool, .. } if CHANGING.contains(&tool.as_str()) => {
+                    self.open.insert(*call);
+                }
+                View::CallFinished { call, .. } => due |= self.open.remove(call),
+                View::TurnEnded { .. } => due = true,
+                _ => {}
+            }
+        }
+        due
+    }
+}
+
+fn read_on(asked: &Receiver<()>, cwd: &Path, seen: &Sender<Vec<View>>) {
+    while asked.recv().is_ok() {
+        // Every question so far has the one answer.
+        while asked.try_recv().is_ok() {}
+        let tree = read(command(cwd), LIMIT);
+        if seen.send(vec![View::Tree(tree)]).is_err() {
+            return;
+        }
+    }
+}
+
+fn command(cwd: &Path) -> Command {
+    let mut git = Command::new("git");
+    // A repository's own configuration must not name a program to start.
+    git.args(["--no-pager", "--no-optional-locks"])
+        .args(["-c", "core.fsmonitor=false", "-C"])
+        .arg(cwd)
+        .args(["status", "--porcelain=v2", "--branch", "-z"])
+        .arg("--untracked-files=normal");
+    git
+}
+
+/// What `git` says within `limit`; past it, the process is ended.
+fn read(mut git: Command, limit: Duration) -> Tree {
+    let spawned = git
+        .stdin(Stdio::null())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::null())
+        .spawn();
+    let Ok(mut child) = spawned else {
+        return Tree::Unknown;
+    };
+    let (done, wait) = mpsc::channel();
+    if let Some(mut out) = child.stdout.take() {
+        std::thread::spawn(move || {
+            let mut said = Vec::new();
+            let read = out.read_to_end(&mut said);
+            drop(done.send(read.map(|_| said)));
+        });
+    }
+    let said = wait.recv_timeout(limit);
+    if said.is_err() {
+        drop(child.kill());
+    }
+    let ended = child.wait();
+    match said {
+        Err(_) => Tree::Uncounted,
+        Ok(Ok(said)) if ended.is_ok_and(|status| status.success()) => {
+            counted(&String::from_utf8_lossy(&said))
+        }
+        Ok(_) => Tree::Unknown,
+    }
+}
+
+/// The counts in `--porcelain=v2 --branch -z`: an entry ends in NUL, and a
+/// rename's (`2 …`) is followed by the old path as an entry of its own.
+fn counted(said: &str) -> Tree {
+    let (mut changed, mut ahead, mut behind) = (0_u64, 0, 0);
+    let mut entries = said.split('\0').filter(|entry| !entry.is_empty());
+    while let Some(entry) = entries.next() {
+        if let Some(away) = entry.strip_prefix("# branch.ab ") {
+            let count = |sign: char| {
+                (away.split(' '))
+                    .find_map(|part| part.strip_prefix(sign)?.parse().ok())
+                    .unwrap_or(0)
+            };
+            (ahead, behind) = (count('+'), count('-'));
+        } else if !entry.starts_with('#') {
+            changed = changed.saturating_add(1);
+            if entry.starts_with("2 ") {
+                entries.next();
+            }
+        }
+    }
+    Tree::Counted {
+        changed,
+        ahead,
+        behind,
+    }
+}
+
+#[cfg(test)]
+mod tests;

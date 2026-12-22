@@ -4,10 +4,10 @@ B|❯ push it
  :ddSSSSSSS
  |
 == live (2 rows)
- |  ● main          thinking
- :aaggSSSS          dddddddd
- |    ○ tester      Shell(git push origin main) · 3.2k tokens
- :aa  ffmmmmmm      dddddddddddddddddddddddddddfffddddddddddd
+ |  ● main          thinking                                                          0s
+ :aaggSSSS          dddddddd                                                          dd
+ |    ○ tester      Shell(git push origin main)                                1/20 · 0s · 3.2k tokens
+ :aa  ffmmmmmm      ddddddddddddddddddddddddddd                                ddddfffddfffddddddddddd
 == replies (1 rows)
  |request 1: Refuse, 2 words, said None, chose None
 == pager (2 rows)
@@ -21,10 +21,10 @@ B|❯ push it
  :ddSSSSSSS
  |
 == live (2 rows)
- |  ● main          thinking
- :aaggSSSS          dddddddd
- |    ○ tester      Shell(git push origin main) · 3.2k tokens
- :aa  ffmmmmmm      dddddddddddddddddddddddddddfffddddddddddd
+ |  ● main          thinking                  0s
+ :aaggSSSS          dddddddd                  dd
+ |    ○ tester      Shell(git push o…  1/20 · 0s · 3.2k tokens
+ :aa  ffmmmmmm      ddddddddddddddddd  ddddfffddfffddddddddddd
 == replies (1 rows)
  |request 1: Refuse, 2 words, said None, chose None
 == pager (2 rows)
@@ -38,10 +38,10 @@ B|> push it
  :ddSSSSSSS
  |
 == live (2 rows)
- |  * main          thinking
- :aaggSSSS          dddddddd
- |    o tester      Shell(git push origin main) - 3.2k tokens
- :aa  ffmmmmmm      dddddddddddddddddddddddddddfffddddddddddd
+ |  * main          thinking                                                          0s
+ :aaggSSSS          dddddddd                                                          dd
+ |    o tester      Shell(git push origin main)                                1/20 - 0s - 3.2k tokens
+ :aa  ffmmmmmm      ddddddddddddddddddddddddddd                                ddddfffddfffddddddddddd
 == replies (1 rows)
  |request 1: Refuse, 2 words, said None, chose None
 == pager (2 rows)

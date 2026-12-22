@@ -48,7 +48,7 @@ impl Present {
 
     /// The status box: its fields as the scene says, then what the
     /// session is doing and the keys that act now.
-    pub(super) fn status(&self, scene: &Scene, doing: &str, rows: usize, room: Room) -> [Line; 2] {
+    pub(super) fn status(&self, scene: &Scene, doing: &str, rows: usize, room: Room) -> [Line; 3] {
         let asked = (self.picker.confirm).and_then(|agent| openview::asked(scene, agent));
         let mailing = (self.picker.mailing)
             .and_then(|agent| scene.agents.iter().find(|row| row.agent == agent))
@@ -71,6 +71,7 @@ impl Present {
         let model = chosen.or_else(|| self.fields.model.clone());
         let fields = Fields {
             branch: scene.branch.clone().or_else(|| self.fields.branch.clone()),
+            tree: scene.tree,
             ctx: (context.zip(model.as_deref().and_then(models::window)))
                 .and_then(|(used, window)| status::percent(used, window))
                 .or(self.fields.ctx),
@@ -83,8 +84,9 @@ impl Present {
         };
         let hints = status::hints(self.held(scene, rows > 0));
         [
-            status::first(&fields, room),
-            status::second(&doing, owes.is_some(), &hints, room),
+            status::place(&fields, room),
+            status::facts(&fields, room),
+            status::doing(&doing, owes.is_some(), &hints, room),
         ]
     }
 }
@@ -146,17 +148,20 @@ mod tests {
             }),
         ] {
             scene.apply(&view);
-            let [top, bottom] = present.status(&scene, "idle", 0, room);
-            seen.push((top.text, bottom.text.contains("a context cut is due")));
+            let [place, top, bottom] = present.status(&scene, "idle", 0, room);
+            seen.push((
+                format!("{} | {}", place.text, top.text),
+                bottom.text.contains("a context cut is due"),
+            ));
         }
         let want = [
-            ("╭─ gpt-6-luna · auto", false),
-            ("╭─ gpt-6-luna · fix/a · auto", false),
-            ("╭─ gpt-6-luna · fix/a · auto · ctx 17% ▰▰▱▱▱▱▱▱", false),
-            ("╭─ gpt-6-luna · fix/a · auto · ctx 18% ▰▰▱▱▱▱▱▱", true),
-            ("╭─ gpt-6-luna · fix/a · auto", false),
-            ("╭─ gpt-6-luna · auto", false),
-            ("╭─ other · auto", false),
+            ("╭─ | │  gpt-6-luna · auto", false),
+            ("╭─ fix/a | │  gpt-6-luna · auto", false),
+            ("╭─ fix/a | │  gpt-6-luna · auto · ctx 17% ▰▰▱▱▱▱▱▱", false),
+            ("╭─ fix/a | │  gpt-6-luna · auto · ctx 18% ▰▰▱▱▱▱▱▱", true),
+            ("╭─ fix/a | │  gpt-6-luna · auto", false),
+            ("╭─ | │  gpt-6-luna · auto", false),
+            ("╭─ | │  other · auto", false),
         ];
         let seen: Vec<_> = seen.iter().map(|(top, due)| (top.as_str(), *due)).collect();
         assert_eq!(seen, want);

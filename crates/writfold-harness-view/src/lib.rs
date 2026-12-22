@@ -35,6 +35,7 @@ pub mod picker;
 pub mod refusal;
 pub mod report;
 pub mod result;
+pub mod rows;
 pub mod scene;
 pub mod sessions;
 pub mod slash;

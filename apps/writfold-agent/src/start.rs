@@ -89,11 +89,15 @@ fn git(cwd: &Path, args: &[&str]) -> Option<String> {
     (out.status.success() && !said.is_empty()).then_some(said)
 }
 
-/// The branch `cwd` is on, or the short commit of a detached `HEAD`; none
+/// The branch `cwd` is on, or `detached at` a short commit; none
 /// outside a repository.
 pub(crate) fn branch(cwd: &Path) -> Option<String> {
-    git(cwd, &["symbolic-ref", "--short", "-q", "HEAD"])
-        .or_else(|| git(cwd, &["rev-parse", "--short", "HEAD"]))
+    git(cwd, &["symbolic-ref", "--short", "-q", "HEAD"]).or_else(|| {
+        Some(format!(
+            "detached at {}",
+            git(cwd, &["rev-parse", "--short", "HEAD"])?
+        ))
+    })
 }
 
 /// The commit `cwd` is at and the branch it is on, each when there is one.

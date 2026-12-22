@@ -37,7 +37,7 @@ and the diagram in the RFC's "The frame".
   it says `copied` when a program took the text and `sent` when only the terminal was asked, which
   cannot answer; a failure is red, says why and stays until a key. A copy holds the text without
   the gutters around it, and a wrapped line is one line again. See [select.md](select.md).)
-- **The status box is three lines**, open on the right (planned, #949; two lines are built): where
+- **The status box is three lines**, open on the right (#949): where
   the session is (the folder, the branch, `clean` or `N changed`, `ahead N`, `behind N`, and the
   session id at the right edge), then what it is (model, sign-in, mode, `ctx N%` with its meter,
   agents, tasks, `owes:`, uncertain calls), then what it is doing (`»`) and its live keys. No line
@@ -56,7 +56,7 @@ and the diagram in the RFC's "The frame".
 
 ## Rows under the status box
 
-Planned (#947, #950); drawn in [agents.md](agents.md) and [status.md](status.md#tasks).
+Drawn in [agents.md](agents.md) and [status.md](status.md#tasks); the background tasks are planned (#950).
 
 - **A row reads left to right: who, what it is doing now, and the numbers at the right edge.**
   The numbers are the request count (when a budget is known), the time and the tokens, each
@@ -200,13 +200,11 @@ Planned, in the [markdown RFC](../rfcs/2026-12-22-markdown-in-the-transcript.md)
 
 - **Drawn at 100 columns, holds at 60.** Transcript rows wrap by word under their own gutter; a
   refusal's parts wrap and are never cut. The prompt wraps by cell.
-- **No chrome row wraps.** The status box drops, in order: the session id, the agent count, the
-  meter's cells (`ctx N%` stays), then cuts the branch with `…`. `owes:` and `uncertain` are
-  never dropped. The last line drops whole hints from the right, never half a hint. (Planned, #949:
-  the place line drops the session id, ahead and behind, the folder down to its last name, then
-  cuts the branch; the facts line drops the meter's cells first; a warning is never dropped.)
-- **An agent row gives up its words, not its numbers** (planned, #947; today the tokens go
-  first). The words are cut, then the word `tokens` goes, then the request count. The time and the
+- **No chrome row wraps.** In the status box the place line drops the session id, ahead and behind,
+  the folder down to its last name, then cuts the branch; the facts line drops the meter's cells
+  (`ctx N%` stays), then the agent count. `owes:`, `uncertain` and a warning are never dropped. The
+  last line drops whole hints from the right, never half a hint.
+- **An agent row gives up its words, not its numbers** (#947). The words are cut, then the word `tokens` goes, then the request count. The time and the
   token count are whole from 40 columns, and the mail flag at every width.
 - **A box wraps inside its left edge**, and a command is never cut: the operator must see all of
   what they approve.

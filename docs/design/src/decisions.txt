@@ -13,7 +13,8 @@ b │   3. Leave 50 ms                and record a decision that replaces D-014
 b │   4. Something else:            type an answer
 b ╰ ↑↓ move · 1–4 pick · enter confirm · tab type · esc dismiss
 
-s fable-5.2 · fix/timeout-default · ctx 21%{>}session 7f3a9c
+o ~/work/harbor · fix/timeout-default · 2 changed{>}session 7f3a9c
+s fable-5.2 · ctx 21%
 t waiting for the operator · esc dismiss · ctrl+o output
 @@ writfold — ~/src/harbor | planned (#549)
 > A typed answer, then what the model is given.
@@ -65,7 +66,8 @@ b │ ❯ 3. No
 b │   4. No, and say what to do instead: type it
 b ╰ ↑↓ move · 1–4 pick · y once · n no · [ ] prefix · enter confirm · esc no
 
-s fable-5.2 · fix/timeout-default · ctx 24%{>}session 7f3a9c
+o ~/work/harbor · fix/timeout-default · 2 changed{>}session 7f3a9c
+s fable-5.2 · ctx 24%
 t waiting for the operator · y once · n no · ctrl+o output
 @@ writfold — ~/src/harbor | planned (#547)
 > Approved once. The call runs, and its trailer says how.
@@ -161,7 +163,8 @@ b │ ❯ 3. No
 b │   4. No, and say what to do instead: type it
 b ╰ ↑↓ move · 1–4 pick · y once · n no · [ ] prefix · enter confirm · esc no
 
-s fable-5.2 · fix/timeout-default · ctx 26%{>}session 7f3a9c
+o ~/work/harbor · fix/timeout-default · 2 changed{>}session 7f3a9c
+s fable-5.2 · ctx 26%
 t waiting for the operator · y once · n no · ctrl+o output
 @@ writfold — ~/src/harbor | planned (#550)
 > No operator, no question: the call is refused and nothing waits.
@@ -186,12 +189,13 @@ b │   2. Both                  two tests; the second takes 20 ms
 b │   3. Something else:       type an answer
 b ╰ ↑↓ move · 1–3 pick · enter confirm · esc dismiss · next: main/docs asks for the network
 
-s fable-5.2 · fix/timeout-default · ctx 19% · 4 agents{>}session 7f3a9c
+o ~/work/harbor · fix/timeout-default · 2 changed{>}session 7f3a9c
+s fable-5.2 · ctx 19% · 4 agents
 t waiting for the operator · esc dismiss · ctrl+o output
-a   ● main        waiting on 3 spawns · 41.2k tokens
-a     ○ tester      waiting for the operator · 3/20 · 9.9k tokens
-a     ○ docs        asked · 2nd in line · 2/20 · 4.1k tokens
-a     ○ reviewer    Read(src/config.rs) · 4/20 · 12.0k tokens
+x   {ok:●} {b:main}          {dim:waiting on 3 agents}{>}       {dim:2m 07s}{f: · }{dim:41.2k tokens}
+x     {f:○} {am:tester}      {am:waiting for the operator}{>}{dim:3/20}{f: · }{dim:1m 12s}{f: · }{dim: 9.9k tokens}
+x     {f:○} {am:docs}        {am:asked · 2nd in line}{>}{dim:2/20}{f: · }{dim:   48s}{f: · }{dim: 4.1k tokens}
+x     {f:○} {am:reviewer}    {dim:Read(src/config.rs)}{>}{dim:4/20}{f: · }{dim:1m 31s}{f: · }{dim:12.0k tokens}
 @@ writfold — reviewer | planned (#552)
 > A reviewer was spawned without the right to ask. Refused, and no box opens.
 r ● Run(cargo fetch --locked) · network

@@ -8,23 +8,23 @@ B|❯ go
  :aa
  |  ● main          writing
  :aaggSSSS          ddddddd
- |    ○ tester      writing · 3.2k tokens
- :aa  ffmmmmmm      dddddddfffddddddddddd
+ |    ○ tester      writing                                                         1/20 · 3.2k tokens
+ :aa  ffmmmmmm      ddddddd                                                         ddddfffddddddddddd
 == opened (7 rows)
- |main › tester · writing
- :ddddfffmmmmmmfffddddddd
+ |main › tester · writing                                                                  3.2k tokens
+ :ddddfffmmmmmmfffddddddd                                                                  ddddddddddd
  |● Run(cargo test -p harbor timeout)
  :mmSSS
  |● running the timeout testsand the negative case
  :aa
- |╭─ auto · 2 agents
+ |│  auto · 2 agents
  :fffddddfffdddddddd
  |╰─ » tester · rows 1–2 of 2, following · ↑↓ scroll · tab next agent · ctrl+t next child · m mail
  :fffaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaadddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
  |  ● main          writing
  :aaggSSSS          ddddddd
-F|❯   ○ tester      writing · 3.2k tokens
- :aa  ffmmmmmm      dddddddfffddddddddddd
+F|❯   ○ tester      writing                                                         1/20 · 3.2k tokens
+ :aa  ffmmmmmm      ddddddd                                                         ddddfffddddddddddd
 == pager (4 rows)
 B|❯ go
  :ddSS
@@ -44,23 +44,23 @@ B|❯ go
  :aa
  |  ● main          writing
  :aaggSSSS          ddddddd
- |    ○ tester      writing · 3.2k tokens
- :aa  ffmmmmmm      dddddddfffddddddddddd
+ |    ○ tester      writing                 1/20 · 3.2k tokens
+ :aa  ffmmmmmm      ddddddd                 ddddfffddddddddddd
 == opened (7 rows)
- |main › tester · writing
- :ddddfffmmmmmmfffddddddd
+ |main › tester · writing                          3.2k tokens
+ :ddddfffmmmmmmfffddddddd                          ddddddddddd
  |● Run(cargo test -p harbor timeout)
  :mmSSS
  |● running the timeout testsand the negative case
  :aa
- |╭─ auto · 2 agents
+ |│  auto · 2 agents
  :fffddddfffdddddddd
  |╰─ » tester · rows 1–2 of 2, following · ↑↓ scroll
  :fffaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaadddddddddddd
  |  ● main          writing
  :aaggSSSS          ddddddd
-F|❯   ○ tester      writing · 3.2k tokens
- :aa  ffmmmmmm      dddddddfffddddddddddd
+F|❯   ○ tester      writing                 1/20 · 3.2k tokens
+ :aa  ffmmmmmm      ddddddd                 ddddfffddddddddddd
 == pager (4 rows)
 B|❯ go
  :ddSS
@@ -80,23 +80,23 @@ B|> go
  :aa
  |  * main          writing
  :aaggSSSS          ddddddd
- |    o tester      writing - 3.2k tokens
- :aa  ffmmmmmm      dddddddfffddddddddddd
+ |    o tester      writing                                                         1/20 - 3.2k tokens
+ :aa  ffmmmmmm      ddddddd                                                         ddddfffddddddddddd
 == opened (7 rows)
- |main > tester - writing
- :ddddfffmmmmmmfffddddddd
+ |main > tester - writing                                                                  3.2k tokens
+ :ddddfffmmmmmmfffddddddd                                                                  ddddddddddd
  |* Run(cargo test -p harbor timeout)
  :mmSSS
  |* running the timeout testsand the negative case
  :aa
- |+- auto - 2 agents
+ ||  auto - 2 agents
  :fffddddfffdddddddd
  |+- > tester - rows 1-2 of 2, following - up/down scroll - tab next agent - ctrl+t next child
  :fffaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaadddddddddddddddddddddddddddddddddddddddddddddddddddddd
  |  * main          writing
  :aaggSSSS          ddddddd
-F|>   o tester      writing - 3.2k tokens
- :aa  ffmmmmmm      dddddddfffddddddddddd
+F|>   o tester      writing                                                         1/20 - 3.2k tokens
+ :aa  ffmmmmmm      ddddddd                                                         ddddfffddddddddddd
 == pager (4 rows)
 B|> go
  :ddSS

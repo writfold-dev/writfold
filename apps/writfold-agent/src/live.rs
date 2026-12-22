@@ -178,6 +178,7 @@ fn work(
         _ => None,
     });
     let _ = seen.send(shown.collect());
+    let mut tree = tree::Watch::over(&at.cwd, seen.clone());
     let mut told = session::instruct(&at, &engine, &mut driver, (&mut *model, &mut policy));
     let facts = report::facts(&at, &policy, &set, (&told, engine.applied() > 0));
     let _ = ready.send(Ok((cancel.clone(), set.run.stops.clone(), facts)));
@@ -205,6 +206,7 @@ fn work(
         };
         if let Some(mut views) = ear.pump(&mut driver, &mut engine, &mut ports) {
             follow(&mut views, &at.cwd, &mut policy);
+            tree.follow(&views);
             if let Some(how) = main_ended(&views) {
                 ended = Some(how);
                 stand(&policy, &mut file);
@@ -374,6 +376,7 @@ pub mod play;
 mod report;
 mod sessions;
 mod signin;
+mod tree;
 
 #[cfg(test)]
 mod tests;

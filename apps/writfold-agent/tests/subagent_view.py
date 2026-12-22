@@ -9,6 +9,7 @@ Exits 1 on the first failure.
 
 import http.server
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -123,6 +124,16 @@ tmux('send-keys', '-l', 'look at both')
 tmux('send-keys', 'Enter')
 wait_for('ctrl+t child')
 print('ok   the footer names ctrl+t while children run')
+rows = [row for row in screen() if re.search(r'[●○✓✗] (main|alpha|beta) ', row)]
+ends = {name: row for row in rows for name in ('main', 'alpha', 'beta') if f' {name} ' in row}
+if set(ends) != {'main', 'alpha', 'beta'}:
+    fail(f'not every agent has a row: {rows}')
+for name in ('alpha', 'beta'):
+    if not re.search(r'\d+/\d+ · +\d+s( |$)', ends[name]):
+        fail(f'no requests and time at the right edge: {ends[name]!r}')
+if len({ends[name].index('/') for name in ('alpha', 'beta')}) != 1:
+    fail(f'the numbers are not in one column: {rows}')
+print('ok   each agent row ends with its requests and time, in columns')
 tmux('send-keys', 'C-t')
 wait_for('main › alpha')
 print('ok   Ctrl+T opens the first child')

@@ -78,6 +78,7 @@ impl Scene {
             | View::RequestFailed { .. }
             | View::Loaded { .. }
             | View::Branch(_)
+            | View::Tree(_)
             | View::Model(_)
             | View::Injected { .. }
             | View::TurnEnded { .. }
@@ -101,7 +102,7 @@ impl Scene {
             return "starting".to_owned();
         }
         match self.waiting_place(agent) {
-            Some(place) => crate::live::waiting(place),
+            Some(place) => crate::rows::waiting(place),
             None => (self.agents.iter())
                 .find(|row| row.agent == agent)
                 .map_or_else(|| "starting".to_owned(), |row| row.status.clone()),

@@ -230,6 +230,7 @@ fn the_branch_is_read_as_it_stands() -> TestResult {
     git(&["commit", "-q", "--allow-empty", "-m", "one"])?;
     git(&["checkout", "-q", "--detach"])?;
     let short = branch(&dir).unwrap_or_default();
+    let short = short.strip_prefix("detached at ").unwrap_or_default();
     assert!(short.len() >= 4 && short.chars().all(|c| c.is_ascii_hexdigit()));
     std::fs::remove_dir_all(&dir)?;
     Ok(())

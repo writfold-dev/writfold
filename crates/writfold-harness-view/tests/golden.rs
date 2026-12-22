@@ -358,11 +358,11 @@ fn a_row_with_mail_keeps_its_flag_at_every_width() {
         to: tapes::TESTER,
         text: "x".into(),
     }));
-    for width in 40..=120 {
+    for width in 20..=120 {
         let live = play(&tape, room(width)).live;
-        let row = live.iter().find(|line| line.text.contains("tester"));
+        let row = live.iter().find(|line| line.text.contains("te"));
         assert!(
-            row.is_some_and(|line| line.text.ends_with("✉ 1")),
+            row.is_some_and(|line| line.text.contains("✉ 1")),
             "width {width}: {row:?}"
         );
     }

@@ -8,6 +8,7 @@ use writfold_harness::{
     turn::Ended,
 };
 
+mod agents;
 mod asks;
 mod calls;
 pub use calls::RUNS_LONG;
@@ -128,6 +129,11 @@ pub struct AgentRow {
     pub retired: bool,
     /// Mail queued for this agent and not yet carried by a request.
     pub mail: u32,
+    /// The tokens it had used when its turn began.
+    pub before: u64,
+    /// When it was first seen and when its turn ended, by the edge's clock.
+    pub began: Option<u64>,
+    pub stopped: Option<u64>,
 }
 
 /// Everything shown.
@@ -143,6 +149,8 @@ pub struct Scene {
     pub model: Option<ModelChoice>,
     /// The branch the work tree is on (#560).
     pub branch: Option<String>,
+    /// How the work tree stands against `HEAD` (#949).
+    pub tree: writfold_harness::event::Tree,
     /// Confirm mode is on (#550); the status line names it.
     pub confirm: bool,
     /// The prompts submitted to the main agent, in order: what a rewind
@@ -164,6 +172,9 @@ pub struct Scene {
     /// Calls that were running when an interrupt, a stop or a resume
     /// ended them: an intent and no outcome.
     uncertain: usize,
+    /// The edge's clock, and when the main agent's turn began by it.
+    now_ms: u64,
+    turn_since: Option<u64>,
 }
 
 fn title(tool: &str) -> String {
@@ -203,7 +214,7 @@ fn ended(how: Ended) -> &'static str {
         Ended::Unsettled => "ended with work owed",
         Ended::Declined => "prompt refused",
         Ended::Held => "stopped: a result could not be recorded",
-        Ended::Interrupted => "interrupted",
+        Ended::Interrupted => "stopped by you",
     }
 }
 
@@ -247,6 +258,10 @@ impl Scene {
     fn status(&mut self, agent: AgentId, status: String, active: bool) {
         if let Some(row) = self.agents.iter_mut().find(|row| row.agent == agent) {
             row.status = status;
+            if active && !row.active {
+                row.before = row.tokens.unwrap_or(0);
+                row.stopped = None;
+            }
             row.active = active;
             if active {
                 row.ended = None;
@@ -405,19 +420,7 @@ impl Scene {
                 agent,
                 parent,
                 name,
-            } => self.agents.push(AgentRow {
-                agent: *agent,
-                parent: *parent,
-                name: name.clone(),
-                status: "idle".to_owned(),
-                active: false,
-                tokens: None,
-                context: None,
-                spent: Spent::default(),
-                ended: None,
-                retired: false,
-                mail: 0,
-            }),
+            } => self.added(*agent, *parent, name),
             View::Owes { agent, what } => self.owes_now(*agent, what.as_deref()),
             View::Mode(mode) => self.confirm = *mode == writfold_harness::event::Mode::Confirm,
             View::Usage {
@@ -433,6 +436,7 @@ impl Scene {
             } => self.request_failed(*agent, *request, reason),
             // A ref name may hold any character Git allows: shown escaped.
             View::Model(choice) => self.chose(choice),
+            View::Tree(tree) => self.tree = *tree,
             View::Branch(name) => self.branch = name.as_deref().map(crate::decide::escape),
             View::MailQueued { .. }
             | View::MailDelivered { .. }

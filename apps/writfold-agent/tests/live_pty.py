@@ -120,8 +120,9 @@ def told(request):
 
 start('one')
 wait_for('Instructions(1 file)')
-wait_for('gpt-6.3-astra · fix/limit · auto')
-print('ok   the status box names the branch')
+wait_for('│  gpt-6.3-astra · auto')
+wait_for(f'╭─ {KB} · fix/limit · 1 changed')
+print('ok   the status box names the folder, the branch and the changes')
 put(f'{KB}/AGENTS.md', 'In this project a plover is a slow test.\n')
 tmux('send-keys', '-l', 'Check the config default.')
 tmux('send-keys', 'Enter')
@@ -138,6 +139,8 @@ for request in REQUESTS:
         fail('a request does not say what the session started with')
 print('ok   each request starts with AGENTS.md as it was at session start')
 wait_for('AGENTS.md changed; this session keeps')
+wait_for('fix/limit · 2 changed')
+print('ok   the changes are counted again when the turn ends')
 if REQUESTS[0][0] != f'Bearer {KEY}':
     fail('the key was not sent as a bearer header')
 if KEY in text:

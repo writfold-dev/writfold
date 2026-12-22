@@ -249,6 +249,27 @@ impl Used {
     }
 }
 
+/// The work tree against `HEAD` and its upstream, as Git last said.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum Tree {
+    /// Not said yet, or there is nothing to ask.
+    Unknown,
+    /// Git took too long to count.
+    Uncounted,
+    Counted {
+        changed: u64,
+        ahead: u64,
+        behind: u64,
+    },
+}
+
+impl Default for Tree {
+    /// Nothing is said yet.
+    fn default() -> Self {
+        Tree::Unknown
+    }
+}
+
 /// What an agent has spent in this session: requests sent, and the sums of
 /// what the provider reported (#850).
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
@@ -538,9 +559,11 @@ pub enum View {
     },
     /// The model the next request names.
     Model(ModelChoice),
-    /// The branch the work tree is on, or the short commit of a detached
-    /// `HEAD` (#560). A host-side view only, like `Delta`.
+    /// The branch the work tree is on, or `detached at 4f2a91c` (#560). A
+    /// host-side view only, like `Delta`.
     Branch(Option<String>),
+    /// How the work tree stands (#949). A host-side view only.
+    Tree(Tree),
     /// Context a site injected for the model: shown as the harness's own
     /// block, so the operator sees what the model was given.
     Injected {

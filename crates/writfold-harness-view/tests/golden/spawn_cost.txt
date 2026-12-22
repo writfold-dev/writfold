@@ -1,0 +1,98 @@
+######## 100
+== scrollback (8 rows)
+B|❯ go
+ :ddSS
+ |
+ |● Spawn(tester)
+ :ggSSSSS
+ |  ⎿ settled
+ :ffffddddddd
+ |  ⎿ All green.
+ :ffffdddddddddd
+ |  ⎿ tester · 4 calls · 3/20 requests · 1m 05s · 9.9k tokens
+ :ffffddddddddddddddddddddddddddddddddddddddddddddddddddddddd
+ |  ⎿ complete · agent:1 · #19
+ :ffffgggggggggggggggggggggggg
+ |
+== live (0 rows)
+== pager (7 rows)
+B|❯ go
+ :ddSS
+ |● Spawn(tester)
+ :ggSSSSS
+ |  ⎿ settled
+ :ffffddddddd
+ |  ⎿ All green.
+ :ffffdddddddddd
+ |  ⎿ # agent=tester calls=4 reads=1 edits=0 runs=3 refused=0 uncertain=0 requests=3/20 tokens=9.9k
+ :ffffddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
+ |  ⎿ complete · agent:1 · #19
+ :ffffgggggggggggggggggggggggg
+ |    # coverage=complete source=agent:1 record=ledger:s-1#19
+ :ffffddddddddddddddddddddddddddddddddddddddddddddddddddddddd
+######## 60
+== scrollback (8 rows)
+B|❯ go
+ :ddSS
+ |
+ |● Spawn(tester)
+ :ggSSSSS
+ |  ⎿ settled
+ :ffffddddddd
+ |  ⎿ All green.
+ :ffffdddddddddd
+ |  ⎿ tester · 4 calls · 3/20 requests · 1m 05s · 9.9k tokens
+ :ffffddddddddddddddddddddddddddddddddddddddddddddddddddddddd
+ |  ⎿ complete · agent:1 · #19
+ :ffffgggggggggggggggggggggggg
+ |
+== live (0 rows)
+== pager (8 rows)
+B|❯ go
+ :ddSS
+ |● Spawn(tester)
+ :ggSSSSS
+ |  ⎿ settled
+ :ffffddddddd
+ |  ⎿ All green.
+ :ffffdddddddddd
+ |  ⎿ # agent=tester calls=4 reads=1 edits=0 runs=3 refused=0
+ :ffffddddddddddddddddddddddddddddddddddddddddddddddddddddddd
+ |    uncertain=0 requests=3/20 tokens=9.9k
+ :ffffddddddddddddddddddddddddddddddddddddd
+ |  ⎿ complete · agent:1 · #19
+ :ffffgggggggggggggggggggggggg
+ |    # coverage=complete source=agent:1 record=ledger:s-1#19
+ :ffffddddddddddddddddddddddddddddddddddddddddddddddddddddddd
+######## ascii
+== scrollback (8 rows)
+B|> go
+ :ddSS
+ |
+ |* Spawn(tester)
+ :ggSSSSS
+ |  | settled
+ :ffffddddddd
+ |  | All green.
+ :ffffdddddddddd
+ |  | tester - 4 calls - 3/20 requests - 1m 05s - 9.9k tokens
+ :ffffddddddddddddddddddddddddddddddddddddddddddddddddddddddd
+ |  | complete - agent:1 - #19
+ :ffffgggggggggggggggggggggggg
+ |
+== live (0 rows)
+== pager (7 rows)
+B|> go
+ :ddSS
+ |* Spawn(tester)
+ :ggSSSSS
+ |  | settled
+ :ffffddddddd
+ |  | All green.
+ :ffffdddddddddd
+ |  | # agent=tester calls=4 reads=1 edits=0 runs=3 refused=0 uncertain=0 requests=3/20 tokens=9.9k
+ :ffffddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
+ |  | complete - agent:1 - #19
+ :ffffgggggggggggggggggggggggg
+ |    # coverage=complete source=agent:1 record=ledger:s-1#19
+ :ffffddddddddddddddddddddddddddddddddddddddddddddddddddddddd

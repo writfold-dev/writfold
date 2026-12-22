@@ -13,7 +13,8 @@ l   /agents       the agent profiles declared here
 l   /kb           ask the KB: find, show, runs, gate status
 l   /approvals    the approvals given, with their digests
 d   … 8 more · type to filter
-s gpt-6.3-astra · Using ChatGPT plan · fix/timeout-default · auto · ctx 4%
+o ~/work/harbor · fix/timeout-default · 2 changed
+s gpt-6.3-astra · Using ChatGPT plan · auto · ctx 4%
 t idle · ↑↓ move · enter run · tab complete · esc close
 
 ## status | /status | built | One block for where the session stands: #850.
@@ -30,7 +31,8 @@ d   standing       auto · change held · network asks · folders asks · web of
 =
 p ❯ █
 =
-s gpt-6.3-astra · Using ChatGPT plan · fix/timeout-default · auto · ctx 4%
+o ~/work/harbor · fix/timeout-default · 2 changed
+s gpt-6.3-astra · Using ChatGPT plan · auto · ctx 4%
 t idle · esc esc rewind · ctrl+o output · ctrl+c clear, twice to exit · shift+tab mode
 
 ## usage | /usage | built | What the session used, in the provider's own numbers: #850. Replaced by a screen of its own, drawn in usage.md: #961.
@@ -44,7 +46,8 @@ d   plan       Using ChatGPT plan · usage and limits: https://chatgpt.com/setti
 =
 p ❯ █
 =
-s gpt-6.3-astra · Using ChatGPT plan · fix/timeout-default · auto · ctx 4% · 3 agents
+o ~/work/harbor · fix/timeout-default · 2 changed
+s gpt-6.3-astra · Using ChatGPT plan · auto · ctx 4% · 3 agents
 t idle · ↓ agents · esc esc rewind · ctrl+o output · ctrl+c clear, twice to exit
 
 ## skills | /skills | built | What is declared for this session, and a load by the operator: #851.
@@ -56,7 +59,8 @@ d   skills · enter loads for main · ctrl+o reads · esc closes
 l - release        defined twice: cannot be loaded
 l   review         ~/kb/.writfold/skills/review.toml    91aa…0f3e
 l ❯ rust · loaded  .writfold/skills/rust.toml           5be1…c20a
-s gpt-6.3-astra · Using ChatGPT plan · fix/timeout-default · auto · ctx 4%
+o ~/work/harbor · fix/timeout-default · 2 changed
+s gpt-6.3-astra · Using ChatGPT plan · auto · ctx 4%
 t idle · ↑↓ move · enter load · ctrl+o read · esc close
 
 ## model | /model | built | The models this sign-in offers, and the effort: #848.
@@ -68,7 +72,8 @@ d   models your plan offers · enter chooses · esc closes
 l ❯ gpt-6.3-astra       1.05M window   effort medium   in use
 l   another-model       128k window   no effort setting
 l   a-third-model       window not known
-s gpt-6.3-astra · Using ChatGPT plan · fix/timeout-default · auto · ctx 4%
+o ~/work/harbor · fix/timeout-default · 2 changed
+s gpt-6.3-astra · Using ChatGPT plan · auto · ctx 4%
 t idle · ↑↓ move · enter choose · esc close
 
 ## resume | /resume | built | The sessions of this work tree: #849. What the model remembers of one: #470.
@@ -83,7 +88,8 @@ l   a09b1201  20 Dec 18:11   9 prompts  interrupted       Add a test for the ove
 l - 9d2f31b0  open in another terminal
 l - 55e0aa12  the journal is damaged at line 41
 d   … 12 more · type to filter
-s gpt-6.3-astra · Using ChatGPT plan · fix/timeout-default · auto · ctx 4%
+o ~/work/harbor · fix/timeout-default · 2 changed
+s gpt-6.3-astra · Using ChatGPT plan · auto · ctx 4%
 t idle · ↑↓ move · enter resume · esc close
 
 ## resume60 | /resume at sixty columns | built | The list's narrow rule: #847. | 60
@@ -98,6 +104,7 @@ l   a09b1201  20 Dec 18:11   9 prompts  interrupted       Add…
 l - 9d2f31b0  open in another terminal
 l - 55e0aa12  the journal is damaged at line 41
 d   … 12 more · type to filter
+o ~/work/harbor · fix/timeout-default · 2 changed
 s gpt-6.3-astra · Using ChatGPT plan · auto · ctx 4%-
 t idle · ↑↓ move · enter resume · esc close
 
@@ -114,7 +121,8 @@ l   2 ├ Does an explicit override still win?            left 21 Dec 14:02 · 2
 l   3 │ └ Add a test for the override
 l ❯ 4 └ Why did the loader change it?
 l   5   └ Show me the commit that changed it          here
-s gpt-6.3-astra · Using ChatGPT plan · fix/timeout-default · auto · ctx 4%
+o ~/work/harbor · fix/timeout-default · 2 changed
+s gpt-6.3-astra · Using ChatGPT plan · auto · ctx 4%
 t idle · ↑↓ move · enter continue from before it · esc close
 
 ## compact | /compact | built | A cut on request, a keep by size and a summary: #854.
@@ -128,7 +136,8 @@ d   reads     a read made before the cut is no credit for an edit
 =
 p ❯ █
 =
-s gpt-6.3-astra · Using ChatGPT plan · fix/timeout-default · auto · ctx 12%
+o ~/work/harbor · fix/timeout-default · 2 changed
+s gpt-6.3-astra · Using ChatGPT plan · auto · ctx 12%
 t idle · esc esc rewind · ctrl+o output · ctrl+c clear, twice to exit · shift+tab mode
 
 ## instructions | Instructions at start | built | AGENTS.md and CLAUDE.md, given to the model as the project's words: #846.
@@ -145,7 +154,8 @@ g   ⎿ complete · kb:hook · #1
 =
 p ❯ █
 =
-s gpt-6.3-astra · Using ChatGPT plan · fix/timeout-default · auto · ctx 3%
+o ~/work/harbor · fix/timeout-default · 2 changed
+s gpt-6.3-astra · Using ChatGPT plan · auto · ctx 3%
 t idle · ctrl+o output · ctrl+c clear, twice to exit · shift+tab mode
 
 ## commitbox | Permission: a commit | planned | The host makes the commit; the box shows exactly what it will hold: #853, laws #852.
@@ -165,7 +175,8 @@ b │   2. Yes, and commits on fix/timeout-default for this session
 b │ ❯ 3. No
 b │   4. No, and say what to do instead
 b ╰
-s gpt-6.3-astra · Using ChatGPT plan · fix/timeout-default · auto · ctx 16%
+o ~/work/harbor · fix/timeout-default · 2 changed
+s gpt-6.3-astra · Using ChatGPT plan · auto · ctx 16%
 t Commit(fix/timeout-default) · ↑↓ move · enter confirm · y yes · n no · esc no
 
 ## commit | A commit | planned | The result of the commit tool: #853.
@@ -179,7 +190,8 @@ p ● Committed on fix/timeout-default. Pushing is yours, or ask me to.
 =
 p ❯ █
 =
-s gpt-6.3-astra · Using ChatGPT plan · fix/timeout-default · auto · ctx 16%
+o ~/work/harbor · fix/timeout-default · 2 changed
+s gpt-6.3-astra · Using ChatGPT plan · auto · ctx 16%
 t idle · esc esc rewind · ctrl+o output · ctrl+c clear, twice to exit · shift+tab mode
 
 ## diff | /diff | built | The work tree against HEAD, in the pager: #856.
@@ -212,7 +224,8 @@ p ● I noted the mismatch as a draft report. I will count the rows myself and g
 =
 p ❯ █
 =
-s gpt-6.3-astra · Using ChatGPT plan · fix/timeout-default · auto · ctx 9%
+o ~/work/harbor · fix/timeout-default · 2 changed
+s gpt-6.3-astra · Using ChatGPT plan · auto · ctx 9%
 t idle · esc esc rewind · ctrl+o output · ctrl+c clear, twice to exit · shift+tab mode
 
 ## reports | /reports | planned | The drafts on this machine, in the one list: #890.
@@ -226,7 +239,8 @@ l   81c07be4  22 Dec 13:40  run     friction  A refusal's next: names a flag run
 l   c2d90a16  22 Dec 11:05  edit    bug       The tool returned an internal error               host
 l - 0b77e2aa  21 Dec 18:12  sent as #1204
 l - 55aa90c1  21 Dec 09:30  already on the tracker as #1187
-s gpt-6.3-astra · Using ChatGPT plan · fix/timeout-default · auto · ctx 9%
+o ~/work/harbor · fix/timeout-default · 2 changed
+s gpt-6.3-astra · Using ChatGPT plan · auto · ctx 9%
 t idle · ↑↓ move · enter review · ctrl+o read · esc close
 
 ## reportbox | Permission: send a report | planned | The operator reads the exact text before it leaves this machine: #890. The law of sending: #886.
@@ -249,7 +263,8 @@ b │ ❯ 2. No, keep the draft
 b │   3. No, and drop the draft
 b │   4. No, and edit it first
 b ╰
-s gpt-6.3-astra · Using ChatGPT plan · fix/timeout-default · auto · ctx 9%
+o ~/work/harbor · fix/timeout-default · 2 changed
+s gpt-6.3-astra · Using ChatGPT plan · auto · ctx 9%
 t Report(send 3fa9c1d2) · ↑↓ move · enter confirm · y yes · n no · ctrl+o whole · esc no
 
 ## reportsent | A report is sent, or is already known | planned | The host posts it and records the issue it became: #890.
@@ -264,7 +279,8 @@ g   ⎿ complete · nothing was posted · the draft is marked #1187 · #47
 =
 p ❯ █
 =
-s gpt-6.3-astra · Using ChatGPT plan · fix/timeout-default · auto · ctx 9%
+o ~/work/harbor · fix/timeout-default · 2 changed
+s gpt-6.3-astra · Using ChatGPT plan · auto · ctx 9%
 t idle · esc esc rewind · ctrl+o output · ctrl+c clear, twice to exit · shift+tab mode
 
 ## reportbox60 | The report box at sixty columns | planned | The box's narrow rule holds for a report: #890. | 60
@@ -293,6 +309,7 @@ b │ ❯ 2. No, keep the draft
 b │   3. No, and drop the draft
 b │   4. No, and edit it first
 b ╰
+o ~/work/harbor · fix/timeout-default · 2 changed
 s gpt-6.3-astra · Using ChatGPT plan · auto · ctx 9%-
 t Report(send 3fa9c1d2) · enter confirm · esc no
 
@@ -314,7 +331,8 @@ d |  > 2. No, keep the draft
 d |    3. No, and drop the draft
 d |    4. No, and edit it first
 d +-
-d +- gpt-6.3-astra - Using ChatGPT plan - fix/timeout-default - auto - ctx 9% #.......
+d +- ~/work/harbor - fix/timeout-default - 2 changed
+d |  gpt-6.3-astra - Using ChatGPT plan - auto - ctx 9% #.......
 d +- > Report(send 3fa9c1d2) - up/down move - enter confirm - y yes - n no - esc no
 
 ## markdown | An answer with markdown, at eighty columns | planned | What is built: #910. Code in its own tone, quotes, links, three levels of heading and a table with a grid: #948. | 80
@@ -452,5 +470,6 @@ p   | Editing fi
 =
 p ❯ █
 =
-s gpt-6.3-astra · Using ChatGPT plan · fix/sign · auto · ctx 3%
+o ~/work/ledgerlite · fix/sign · clean
+s gpt-6.3-astra · Using ChatGPT plan · auto · ctx 3%
 t writing · esc interrupt · ctrl+o output

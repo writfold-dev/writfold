@@ -1,6 +1,8 @@
 //! The tapes: one per screen state the code can reach.
 #[path = "tapes/receipts.rs"]
 mod receipts;
+#[path = "tapes/rows.rs"]
+mod rows;
 
 use writfold_harness::{
     did::Did,
@@ -318,6 +320,8 @@ mod decide;
 mod more;
 use more::other_refusals;
 
+const ASKED: &str = "Restore the 5 ms default";
+
 /// Every tape, named: the file under `golden/` holding its frames.
 pub fn all() -> Vec<(&'static str, Vec<Step>)> {
     let key = |key| vec![Step::Key(key)];
@@ -325,10 +329,7 @@ pub fn all() -> Vec<(&'static str, Vec<Step>)> {
     busy.push(start(TESTER, 9, "run", "cargo test -p harbor timeout"));
     vec![
         ("idle", concat(vec![])),
-        (
-            "prompt",
-            concat(vec![vec![prompt("Restore the 5 ms default")]]),
-        ),
+        ("prompt", concat(vec![vec![prompt(ASKED)]])),
         (
             "streaming",
             concat(vec![vec![prompt("why"), text(MAIN, long_answer())]]),
@@ -396,6 +397,7 @@ pub fn all() -> Vec<(&'static str, Vec<Step>)> {
     .chain(more::refusals())
     .chain(more::mail())
     .chain(receipts::answers())
+    .chain(rows::all())
     .chain(decide::decisions())
     .collect()
 }
