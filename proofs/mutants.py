@@ -420,7 +420,7 @@ MUTANTS = (
     Mutant("approval-covers-ignores-reach", "native/approval.rs", "same && prefix(words, argv)", "prefix(words, argv)",
            ("Writfold.Core.Conform.approval_covers_implements",)),
     Mutant("approval-covers-no-argv", "native/approval.rs",
-           "let Some(argv) = argv else {\n        return false;", "let Some(argv) = argv else {\n        return true;",
+           "let Some(argv) = argv else {\n        return false;\n    };\n    if words", "let Some(argv) = argv else {\n        return true;\n    };\n    if words",
            ("Writfold.Core.Conform.approval_covers_implements",)),
     Mutant("approval-answer-records-witness", "native/approval.rs",
            "None | Some(Answer::Once | Answer::Session | Answer::Refuse) => met,",
