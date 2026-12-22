@@ -90,10 +90,14 @@ Before any wiring, in `crates/writfold-core`, extracted and proved in Lean.
 | `summary_no_witness` (`Calculus.Compact`) | a summary row is no ledger line and meets no `saw:` requirement |
 
 Reused as proved, with a test that the new paths keep them:
-`ResumeHoldsNothing` and `NeverReasked` (`spec/HarnessAsk.tla`),
-`reads_after_cut`, and the theorems of `plan` (a result is never parted from
-its call; a cut is refused while a call is open or when the rows owed do not
-fit), which hold for every `keep`.
+`ResumeHoldsNothing` and `NeverReasked` (`spec/HarnessAsk.tla`), and the
+theorems of the cut (`cut_pairs`, `plan_open`, `plan_tiny`, `plan_cut_fits`:
+a result is never parted from its call, and a cut is refused while a call is
+open or when the rows owed do not fit), which hold for every `keep`. That a
+read before a cut is no witness after it is how Core already counts ledger
+lines (`saw_since = "cut"`, and the lines "since the last cut" in
+`Calculus.Load` and `Calculus.Checkpoint`); `move_is_cut` puts a move under
+that same rule.
 
 **Mutants.** Open a damaged journal; open a held one; treat a torn tail as
 whole. Take the latest prompt as every parent; rewrite a parent on a move;
