@@ -31,9 +31,9 @@ pub fn item(mut wire: Value) -> Value {
 /// What the operator can do about a code the route answers with.
 pub fn advice(code: &str) -> Option<String> {
     Some(match code {
-        "subscription_sharing_usage_limit_exceeded" => format!(
-            "your ChatGPT plan's limit, or the one set for Writfold, is reached; see it at {USAGE}"
-        ),
+        "subscription_sharing_usage_limit_exceeded" => {
+            format!("{LIMIT}, or the one set for Writfold, is reached; see it at {USAGE}")
+        }
         "subscription_sharing_user_not_eligible" => {
             "this ChatGPT account cannot use its plan here; /login with an API key instead".into()
         }
@@ -47,6 +47,25 @@ pub fn advice(code: &str) -> Option<String> {
         }
         _ => return None,
     })
+}
+
+const LIMIT: &str = "your ChatGPT plan's limit";
+
+/// The advice for `code` after the provider's own words, where it gave any
+/// about the plan's limit: a time or an amount is only ever its to say.
+pub fn told(code: &str, words: Option<&str>) -> Option<String> {
+    let advice = advice(code)?;
+    let words: String = (words.unwrap_or_default().chars()).take(200).collect();
+    Some(match spent(code) && !words.is_empty() {
+        true => format!("{words} · {advice}"),
+        false => advice,
+    })
+}
+
+/// Whether a failed request's reason, as [`told`] wrote it, is the plan's
+/// limit.
+pub fn over_limit(reason: &str) -> bool {
+    reason.contains(LIMIT)
 }
 
 /// Whether a failure is about the plan's allowance: asking again cannot help.

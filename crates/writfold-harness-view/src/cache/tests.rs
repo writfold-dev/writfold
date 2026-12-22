@@ -20,6 +20,7 @@ fn text_block(body: &str, rev: u32) -> Block {
         tail: String::new(),
         failed: false,
         refusal: None,
+        facts: Vec::new(),
         open: true,
         rev,
         lines: 0,

@@ -13,7 +13,7 @@ Install it ([install](install.md)), type `writfold`, then `/login` in the sessio
 - **Continue with ChatGPT** uses your ChatGPT plan; no API key is needed. It opens your browser, or click the short link it shows, and approve Writfold there. If the browser is on another machine, open the long address instead and paste the address it ends on into the box. See and limit what Writfold may use at [chatgpt.com/settings/usage](https://chatgpt.com/settings/usage).
 - **Use an API key** stores a key from the provider's dashboard. `OPENAI_API_KEY` in the environment wins over both.
 
-`/status` says which one is in use and `/logout` signs out. `writfold-agent login`, `status` and `logout` do the same from a shell; `writfold-agent logout --forget` also forgets this machine's registration, which a change of ChatGPT account needs. If your plan does not offer the default model, the error lists those it does: start with `--model-id NAME`.
+`/status` says which one is in use, and `/logout` signs out. `writfold-agent login`, `status` and `logout` do the same from a shell; `writfold-agent logout --forget` also forgets this machine's registration, which a change of ChatGPT account needs. If your plan does not offer the default model, the error lists those it does: start with `--model-id NAME`.
 
 `writfold-agent` with no options opens the interactive session on a KB and a run it chooses, and says so in one dim line before the session starts (`KB ... (~/kb), run run-... (current)`).
 
@@ -409,7 +409,9 @@ A first word is a command only when it is `/` and lowercase letters or `-`:
 exist is not sent; the harness says so and names `/help`.
 
 - `/help` opens the pager with the version, the commands and every key.
-- `/status` says how the session is signed in.
+- `/status` says where the session stands: how it is signed in, the model, the session and its run with the open step, the policy it is pinned to, what contains a command, the instruction files, and what is held, asked or off in this mode.
+- `/usage` (or `/cost`) says what the session used, in the numbers the provider reported: the size of the context and where a cut is due, then each agent's requests and tokens. What was not reported says so. It shows no price. On a ChatGPT plan it names the page with your limits, and repeats what the provider said if it refused a request for the limit.
+- Neither spends a request, and the model sees neither.
 - `/approvals` lists the approvals given this session: those in force and those
   given once, each with the digest of the call the box showed.
 - `/approvals revoke N` ends a session approval: its command asks again. An

@@ -2,6 +2,7 @@ use super::loopback::{Reply, ok, serve, serve_but_stick};
 use super::*;
 use crate::provider::{Endpoint, OpenAi, Secret};
 use std::sync::atomic::Ordering;
+use writfold_harness::event::Used;
 use writfold_harness::{
     drive::{Driver, Ports},
     engine::Engine,
@@ -33,6 +34,42 @@ fn prompt(text: &str) -> Vec<writfold_harness::event::Released> {
     vec![writfold_harness::event::Released::Prompt { text: text.into() }]
 }
 
+fn used(input: u64, cached: Option<u64>, output: u64) -> Used {
+    Used {
+        total: Some(input.saturating_add(output)),
+        input: Some(input),
+        cached,
+        output: Some(output),
+    }
+}
+
+/// What the provider reports is kept as it arrived, and what it does not
+/// report is not known.
+#[test]
+fn the_three_counts_are_kept_and_nothing_is_guessed() {
+    let end = |usage: &str| {
+        format!(
+            "event: response.completed\ndata: {{\"type\":\"response.completed\",\"response\":{{{usage}}}}}\n\n"
+        )
+    };
+    let full = r#""usage":{"input_tokens":900,"input_tokens_details":{"cached_tokens":800},"output_tokens":20,"total_tokens":920}"#;
+    for (usage, want) in [
+        (full, used(900, Some(800), 20)),
+        ("", Used::default()),
+        (
+            r#""usage":{"output_tokens":7}"#,
+            Used {
+                output: Some(7),
+                ..Used::default()
+            },
+        ),
+    ] {
+        let (base, _) = serve(vec![ok(&end(usage))]);
+        let steps = model(base).next(AgentId::MAIN, &prompt("hi"));
+        assert_eq!(steps, [ModelStep::Usage(want), ModelStep::Done]);
+    }
+}
+
 #[test]
 fn a_text_response_becomes_usage_text_and_done() {
     let (base, seen) = serve(vec![ok(TEXT)]);
@@ -40,7 +77,7 @@ fn a_text_response_becomes_usage_text_and_done() {
     assert_eq!(
         steps,
         [
-            ModelStep::Usage(150),
+            ModelStep::Usage(used(120, None, 30)),
             ModelStep::Text("Café is open.".into()),
             ModelStep::Done
         ]
@@ -66,7 +103,7 @@ fn a_call_response_becomes_one_complete_call() {
     let (base, _) = serve(vec![ok(CALL)]);
     let steps = model(base).next(AgentId::MAIN, &prompt("go"));
     assert_eq!(steps.len(), 3);
-    assert_eq!(steps[0], ModelStep::Usage(240));
+    assert_eq!(steps[0], ModelStep::Usage(used(200, None, 40)));
     assert_eq!(steps[1], ModelStep::Text("Reading it.".into()));
     assert_eq!(
         steps[2],
@@ -198,13 +235,15 @@ fn a_session_runs_end_to_end_and_its_journal_replays_without_asking_again() {
         journal: Some(&mut journal),
     };
     let views = driver.settle(&mut engine, &mut ports, 200);
-    let usage: Vec<u64> = views
+    let mut usage: Vec<u64> = views
         .iter()
         .filter_map(|v| match v {
-            View::Usage { tokens, .. } => Some(*tokens),
+            View::Usage { spent, .. } => spent.used.total,
             _ => None,
         })
         .collect();
+    // Said again as each request leaves.
+    usage.dedup();
     assert_eq!(usage, [240, 390], "usage accumulates per agent");
     assert!(
         views
@@ -221,7 +260,7 @@ fn a_session_runs_end_to_end_and_its_journal_replays_without_asking_again() {
     assert_eq!(replayed.applied(), engine.applied());
     assert!(commands.iter().any(|c| matches!(
         c,
-        writfold_harness::event::Command::Show(View::Usage { tokens: 390, .. })
+        writfold_harness::event::Command::Show(View::Usage { spent, .. }) if spent.used.total == Some(390)
     )));
     // A resumed session shows the context the last response reported (#560).
     let scene = |views: &mut dyn Iterator<Item = &View>| {

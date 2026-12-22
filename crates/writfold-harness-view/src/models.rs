@@ -27,7 +27,7 @@ pub struct Models {
 pub const WORD: &str = "/model ";
 
 /// `1050000` as `1.05M`, `128000` as `128k`: cut, never rounded up.
-fn tokens(count: u64) -> String {
+pub(crate) fn tokens(count: u64) -> String {
     if count >= 1_000_000 {
         let (whole, rest) = (count.div_euclid(1_000_000), count.rem_euclid(1_000_000));
         let cents = format!("{:02}", rest.div_euclid(10_000));

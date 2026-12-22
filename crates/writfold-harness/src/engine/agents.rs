@@ -5,7 +5,7 @@
 use super::{Agent, Engine, Tree};
 use crate::profile::{Rows, effect_names, grants_named};
 use crate::{
-    event::{Command, Released, View},
+    event::{Command, Released, Spent, View},
     id::{AgentId, CallId},
     tool::{Call, Coverage, Kind, Outcome, Receipt, Status},
     turn::{Ended, Phase},
@@ -120,8 +120,11 @@ impl Engine {
                 tail: String::new(),
                 tally: Default::default(),
                 cut: String::new(),
-                tokens: 0,
-                context: 0,
+                used: Spent {
+                    granted: parent.is_some().then_some(budget.granted),
+                    ..Spent::default()
+                },
+                context: None,
                 prompt: None,
                 prompts: Vec::new(),
                 stopped: Vec::new(),

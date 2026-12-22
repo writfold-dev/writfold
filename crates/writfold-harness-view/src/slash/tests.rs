@@ -40,6 +40,8 @@ fn a_line_is_a_command_a_refusal_or_a_prompt() {
         ("/login", Command::Login),
         ("/logout", Command::Logout),
         ("/status", Command::Status),
+        ("/usage", Command::Usage),
+        ("/cost", Command::Usage),
         ("/quit", Command::Quit),
         ("/exit", Command::Quit),
     ] {

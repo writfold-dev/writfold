@@ -5,7 +5,7 @@ use super::*;
 use writfold_core::{extent::Lines, guard::Decision};
 use writfold_harness::question::Choice;
 use writfold_harness::{
-    event::{Answer, ModelChoice, Wanted},
+    event::{Answer, ModelChoice, Used, Wanted},
     id::{AgentId, Consult, RequestId},
     site::{Injection, Parts, Site, Verdict},
     tool::{Coverage, Kind, Outcome, Receipt, Status},
@@ -65,6 +65,16 @@ fn partial_outcome() -> Outcome {
 }
 
 /// The operator's answers, each with the digest of the call it named.
+/// The cached count was not reported.
+fn usage(agent: AgentId) -> Event {
+    let used = Used {
+        input: Some(40),
+        output: Some(2),
+        ..Used::of(42)
+    };
+    Event::ModelUsage { agent, used }
+}
+
 fn answers() -> Vec<Event> {
     vec![
         Event::OperatorAnswer {
@@ -168,7 +178,7 @@ fn every_kind() -> Vec<Event> {
             args: "L1".into(),
         },
         batch(agent),
-        Event::ModelUsage { agent, tokens: 42 },
+        usage(agent),
         Event::ModelFailed {
             agent,
             reason: "the stream ended early".into(),

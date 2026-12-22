@@ -93,7 +93,7 @@ impl Driver {
                 }
                 ModelStep::Call { .. } => {}
                 ModelStep::Text(text) => self.push(Event::ModelText { agent, text }),
-                ModelStep::Usage(tokens) => self.push(Event::ModelUsage { agent, tokens }),
+                ModelStep::Usage(used) => self.push(Event::ModelUsage { agent, used }),
                 ModelStep::Failed(reason) => self.push(Event::ModelFailed { agent, reason }),
                 ModelStep::Done => self.push(Event::ModelDone { agent }),
             }

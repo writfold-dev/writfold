@@ -3,7 +3,7 @@
 use serde_json::Value;
 use writfold_core::{extent::Lines, guard::Decision};
 use writfold_harness::{
-    event::{Answer, Cut, Event, ModelChoice, Wanted},
+    event::{Answer, Cut, Event, ModelChoice, Used, Wanted},
     id::{AgentId, CallId, Consult, RequestId},
     site::{Injection, Parts, Site, Verdict},
     tool::{Coverage, Outcome, Receipt, Status},
@@ -149,6 +149,16 @@ fn wanted(v: &Value) -> Result<Wanted, String> {
     })
 }
 
+/// A line from before the parts were kept (#850) has the total alone.
+fn used(v: &Value) -> Used {
+    Used {
+        total: v["tokens"].as_u64(),
+        input: v["input"].as_u64(),
+        cached: v["cached"].as_u64(),
+        output: v["output"].as_u64(),
+    }
+}
+
 fn event(body: &Value) -> Result<Event, String> {
     let (key, v) = (body.as_object())
         .and_then(|map| map.iter().next())
@@ -189,7 +199,7 @@ fn event(body: &Value) -> Result<Event, String> {
         },
         "usage" => Event::ModelUsage {
             agent: agent(v, "agent")?,
-            tokens: number(v, "tokens")?,
+            used: used(v),
         },
         "failed" => Event::ModelFailed {
             agent: agent(v, "agent")?,

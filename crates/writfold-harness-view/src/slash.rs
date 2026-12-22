@@ -21,6 +21,8 @@ pub enum Command {
     Help,
     /// Say how the session is signed in: never a secret.
     Status,
+    /// What the session used, as the provider reported it.
+    Usage,
     /// Show the approvals given, each with its digest.
     Approvals,
     /// Revoke one session approval.
@@ -46,9 +48,13 @@ pub enum Command {
 /// The commands, in the order the list shows them: those that only show
 /// something first, so Enter on a list nobody read changes nothing. A
 /// command that is not built is not here.
-const COMMANDS: [(&str, &str); 9] = [
+const COMMANDS: [(&str, &str); 10] = [
     ("/help", "the commands and the keys"),
-    ("/status", "how this session is signed in"),
+    ("/status", "sign-in, model, run, policy and what is allowed"),
+    (
+        "/usage",
+        "requests and tokens, as the provider reported them",
+    ),
     ("/approvals", "the approvals given, with their digests"),
     ("/model", "the model and its effort"),
     ("/resume", "an earlier session of this work tree"),
@@ -87,6 +93,7 @@ pub fn parse(line: &str) -> Result<Command, Refused> {
     match words.as_slice() {
         ["/help"] => Ok(Command::Help),
         ["/status"] => Ok(Command::Status),
+        ["/usage" | "/cost"] => Ok(Command::Usage),
         ["/approvals"] => Ok(Command::Approvals),
         ["/approvals", "revoke", id] => {
             id.parse().ok().map(Command::Revoke).ok_or_else(|| {

@@ -23,7 +23,7 @@ use writfold_kb::deliver::{DeliverVerb, candidate::Prepare as Report, mode};
 use writfold_kb::{Request, Verb};
 
 /// The names of the delivery modes in `.writfold/deliveries/`, sorted.
-fn mode_names(root: &std::path::Path) -> Vec<String> {
+pub(super) fn mode_names(root: &std::path::Path) -> Vec<String> {
     let mut names: Vec<String> = std::fs::read_dir(root.join(".writfold").join("deliveries"))
         .into_iter()
         .flatten()

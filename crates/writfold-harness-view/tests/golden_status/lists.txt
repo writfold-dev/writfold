@@ -4,8 +4,10 @@
  :dddddddddddddddddddddddddddddddddddd
 F|❯ /help       the commands and the keys
  :aaaaaaa
- |  /status     how this session is signed in
+ |  /status     sign-in, model, run, policy and what is allowed
  :aaaaaaaaa
+ |  /usage      requests and tokens, as the provider reported them
+ :aaaaaaaa
  |  /approvals  the approvals given, with their digests
  :aaaaaaaaaaaa
  |  /model      the model and its effort
@@ -16,9 +18,7 @@ F|❯ /help       the commands and the keys
  :aaaaaa
  |  /login      sign in with ChatGPT or an API key
  :aaaaaaaa
- |  /logout     remove the stored sign-in
- :aaaaaaaaa
- |  … 1 more · type to filter
+ |  … 2 more · type to filter
  :ddddddddddddddddddddddddddd
 ######## 100
 == filtered (3 rows)
@@ -106,8 +106,10 @@ F|❯  10  Restore the 5 ms default in src/config.rs  21 Dec 14:02
  :dddddddddddddddddddddddddddddddddddd
 F|❯ /help       the commands and the keys
  :aaaaaaa
- |  /status     how this session is signed in
- :aaaaaaaaa
+ |  /status     sign-in, model, run, policy and what is allow…
+ :aaaaaaaaa                                                  f
+ |  /usage      requests and tokens, as the provider reported…
+ :aaaaaaaa                                                   f
  |  /approvals  the approvals given, with their digests
  :aaaaaaaaaaaa
  |  /model      the model and its effort
@@ -118,9 +120,7 @@ F|❯ /help       the commands and the keys
  :aaaaaa
  |  /login      sign in with ChatGPT or an API key
  :aaaaaaaa
- |  /logout     remove the stored sign-in
- :aaaaaaaaa
- |  … 1 more · type to filter
+ |  … 2 more · type to filter
  :ddddddddddddddddddddddddddd
 ######## 60
 == filtered (3 rows)
@@ -208,8 +208,10 @@ F|❯  10  Restore the 5 ms default in src/config.rs
  :dddddddddddddddddddddddddddddddddddd
 F|> /help       the commands and the keys
  :aaaaaaa
- |  /status     how this session is signed in
+ |  /status     sign-in, model, run, policy and what is allowed
  :aaaaaaaaa
+ |  /usage      requests and tokens, as the provider reported them
+ :aaaaaaaa
  |  /approvals  the approvals given, with their digests
  :aaaaaaaaaaaa
  |  /model      the model and its effort
@@ -220,9 +222,7 @@ F|> /help       the commands and the keys
  :aaaaaa
  |  /login      sign in with ChatGPT or an API key
  :aaaaaaaa
- |  /logout     remove the stored sign-in
- :aaaaaaaaa
- |  ~ 1 more - type to filter
+ |  ~ 2 more - type to filter
  :ddddddddddddddddddddddddddd
 ######## 100 ascii
 == filtered (3 rows)

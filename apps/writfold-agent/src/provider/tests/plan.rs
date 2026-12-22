@@ -82,7 +82,7 @@ fn the_token_is_the_bearer_the_tools_are_grouped_and_a_replayed_call_names_its_g
 fn a_spent_plan_is_said_with_where_to_look_and_is_not_asked_again() -> TestResult {
     let tmp = Tmp::new("plan-spent")?;
     let code = "subscription_sharing_usage_limit_exceeded";
-    let limit = format!(r#"{{"error":{{"code":"{code}","message":"no"}}}}"#);
+    let limit = format!(r#"{{"error":{{"code":"{code}","message":"Resets at 14:00."}}}}"#);
     let (base, seen) = serve(vec![
         Reply {
             status: 429,
@@ -92,6 +92,8 @@ fn a_spent_plan_is_said_with_where_to_look_and_is_not_asked_again() -> TestResul
     ]);
     let said = why(&model(&tmp, base)?.next(AgentId(0), &prompt()));
     assert!(said.contains(crate::auth::USAGE), "{said}");
+    assert!(said.contains("Resets at 14:00."), "its own words: {said}");
+    assert!(crate::provider::plan::over_limit(&said), "{said}");
     assert_eq!(seen.lock().map_err(|e| e.to_string())?.len(), 1);
     // The same limit, reached in the middle of an answer.
     let event = format!(

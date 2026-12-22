@@ -43,7 +43,6 @@ impl Pin {
     }
 
     /// How many files the pin holds.
-    #[cfg(test)]
     pub fn len(&self) -> usize {
         self.files.len()
     }

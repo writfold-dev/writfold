@@ -153,7 +153,10 @@ fn drive_two_calls() -> (Vec<String>, String) {
         matches!(
             first.as_slice(),
             [
-                ModelStep::Usage(10),
+                ModelStep::Usage(writfold_harness::event::Used {
+                    total: Some(10),
+                    ..
+                }),
                 ModelStep::Call { .. },
                 ModelStep::Call { .. }
             ]
@@ -357,7 +360,10 @@ fn a_stream_cut_short_is_an_uncertain_turn_never_a_settled_one() {
     };
     let views = driver.settle(&mut engine, &mut ports, 200);
     let said = format!("{views:?}");
-    assert!(said.contains("the model's response failed"), "{said}");
+    assert!(
+        said.contains("RequestFailed { agent: AgentId(0), request: 1"),
+        "{said}"
+    );
     let ended: Vec<_> = views
         .iter()
         .filter_map(|v| match v {

@@ -245,7 +245,7 @@ impl Engine {
         };
         let released = std::mem::take(&mut state.released);
         if mail.is_empty() {
-            out.push(Command::Request { agent, released });
+            self.send_request(agent, released, out);
         } else {
             // `mail-deliver` sees each message before the request leaves.
             self.hold_mail(agent, mail, released, out);
@@ -326,7 +326,7 @@ impl Engine {
                     .saturating_sub(budget.fuel.saturating_add(budget.reserved)),
                 budget.granted,
             ),
-            tokens: state.tokens,
+            tokens: state.used.used.total.unwrap_or(0),
         };
         let parent = state.parent;
         state.finished = parent.is_some();

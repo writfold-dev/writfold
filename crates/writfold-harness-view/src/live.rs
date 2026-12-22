@@ -33,7 +33,7 @@ pub struct Composer {
 pub const AGENT_ROWS: usize = 4;
 
 /// `12.4k tokens`, `980 tokens`, `1.2M tokens`.
-fn tokens(count: u64) -> String {
+pub(crate) fn tokens(count: u64) -> String {
     let tenths = |unit: u64| {
         // `unit` is a nonzero constant below; a zero would read as 0.0.
         let whole = count.checked_div(unit).unwrap_or(0);

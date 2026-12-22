@@ -65,13 +65,16 @@ fn usage_adds_up_per_agent_in_any_order() {
     let mut model = ScriptedModel::default();
     model.script(
         MAIN,
-        vec![vec![ModelStep::Done, ModelStep::Usage(5)], vec![]],
+        vec![
+            vec![ModelStep::Done, ModelStep::Usage(crate::event::Used::of(5))],
+            vec![],
+        ],
     );
     let (_, shown) = run(&mut model, &mut MockPolicy::default(), "go");
     let tokens: Vec<u64> = shown
         .iter()
         .filter_map(|view| match view {
-            View::Usage { tokens, .. } => Some(*tokens),
+            View::Usage { spent, .. } => spent.used.total,
             _ => None,
         })
         .collect();
@@ -97,11 +100,9 @@ fn a_failed_response_interrupts_the_turn_and_is_never_a_finished_one() {
         })
         .collect();
     assert_eq!(ended, [Ended::Interrupted]);
-    assert!(
-        shown
-            .iter()
-            .any(|v| matches!(v, View::Notice { text, .. } if text.contains("cut")))
-    );
+    assert!(shown.iter().any(
+        |v| matches!(v, View::RequestFailed { request: 1, reason, .. } if reason.contains("cut"))
+    ));
     assert_eq!(engine.phase(MAIN), Some(Phase::Idle));
     assert!(
         !policy.asked.iter().any(|(site, _)| *site == Site::Stop),

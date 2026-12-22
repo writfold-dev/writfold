@@ -6,6 +6,7 @@
 //! that keeps its text and drops every call.
 use super::sse::Frame;
 use serde_json::Value;
+use writfold_harness::event::Used;
 
 /// One complete function call.
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -20,7 +21,7 @@ pub struct Called {
 pub struct Reply {
     pub text: String,
     pub calls: Vec<Called>,
-    pub tokens: u64,
+    pub used: Used,
 }
 
 /// A response that did not: what it said before, and why it ended.
@@ -74,10 +75,17 @@ impl Reader {
             }
             "response.completed" => {
                 let usage = &value["response"]["usage"];
-                self.reply.tokens = usage["total_tokens"].as_u64().unwrap_or_else(|| {
-                    let part = |key: &str| usage[key].as_u64().unwrap_or(0);
-                    part("input_tokens").saturating_add(part("output_tokens"))
-                });
+                let (input, output) = (
+                    usage["input_tokens"].as_u64(),
+                    usage["output_tokens"].as_u64(),
+                );
+                let parts = || Some(input?.saturating_add(output?));
+                self.reply.used = Used {
+                    total: usage["total_tokens"].as_u64().or_else(parts),
+                    input,
+                    cached: usage["input_tokens_details"]["cached_tokens"].as_u64(),
+                    output,
+                };
                 self.end = Some(if self.open.is_empty() {
                     Ok(())
                 } else {

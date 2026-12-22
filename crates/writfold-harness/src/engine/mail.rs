@@ -283,7 +283,7 @@ impl Engine {
         if let Some(state) = self.agents.get_mut(&agent) {
             state.deadline = None;
         }
-        out.push(Command::Request { agent, released });
+        self.send_request(agent, released, out);
     }
 
     /// A hold whose deadline passed: what has not been answered is refused.

@@ -8,7 +8,7 @@
 //! with no operator a question is a deny) and `approval::effective` (the
 //! stricter of the project file's standing and the operator's).
 use crate::tool::{Call, Kind};
-use writfold_core::native::approval::{Class, Standing};
+use writfold_core::native::approval::{Class, Mode, Standing, standing};
 
 /// What a call reaches for, the least rung of the ladder that would work.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -170,6 +170,30 @@ pub struct Standings {
     /// How long a request waits for the operator, in seconds (`[ask]
     /// wait_s`); none waits for ever.
     pub ask_wait_s: Option<u64>,
+}
+
+impl Standings {
+    /// How an effect stands in a mode, as the kernel gives it, in a word.
+    pub fn word(&self, reach: Reach, confirm: bool) -> &'static str {
+        let mode = if confirm { Mode::Confirm } else { Mode::Auto };
+        let declared = match reach {
+            Reach::Observe => Standing::Held,
+            Reach::Change => self.change,
+            Reach::Network => self.network,
+            Reach::Folders => self.folders,
+            Reach::Outside => self.outside,
+            Reach::Deliver => self.deliver,
+            Reach::Publish => self.publish,
+            // No origin until the operator's own file names one.
+            Reach::Web if self.web_operator.is_empty() => Standing::Off,
+            Reach::Web => self.web,
+        };
+        match standing(mode, reach.class(), declared) {
+            Standing::Held => "held",
+            Standing::Ask => "asks",
+            Standing::Off => "off",
+        }
+    }
 }
 
 impl Default for Standings {

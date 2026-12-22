@@ -25,6 +25,7 @@ use writfold_harness::{
     port::Model,
     turn::Ended,
 };
+use writfold_harness_view::report::Stands;
 
 /// How long an idle worker waits before it lets the engine's clock move.
 const IDLE: Duration = Duration::from_millis(250);
@@ -42,7 +43,7 @@ pub type Make =
     Box<dyn FnOnce(crate::provider::Sink) -> Result<(Box<dyn Model>, Arc<Cancels>), String> + Send>;
 
 /// What the worker hands back when it is up.
-type Started = Result<(Arc<Cancels>, Arc<crate::tools::run::stops::Stops>), String>;
+type Started = Result<(Arc<Cancels>, Arc<crate::tools::run::stops::Stops>, Stands), String>;
 
 /// A running session.
 pub struct Live {
@@ -53,6 +54,8 @@ pub struct Live {
     /// The running commands, stoppable from the terminal's thread while
     /// the engine's is blocked in one (#529).
     pub stops: Arc<crate::tools::run::stops::Stops>,
+    /// What `/status` says of the session that does not change in it.
+    pub stands: Stands,
     worker: JoinHandle<io::Result<Option<Ended>>>,
 }
 
@@ -64,7 +67,7 @@ impl Live {
         let (seen, views) = mpsc::channel();
         let (ready, started) = mpsc::channel();
         let worker = std::thread::spawn(move || work(at, make, limit, (from, seen), ready));
-        let (cancel, stops) = started
+        let (cancel, stops, stands) = started
             .recv()
             .map_err(|why| {
                 io::Error::other(format!("the session thread ended before it started: {why}"))
@@ -75,6 +78,7 @@ impl Live {
             views,
             cancel,
             stops,
+            stands,
             worker,
         })
     }
@@ -154,16 +158,14 @@ fn work(
             return Ok(None);
         }
     };
-    let _ = ready.send(Ok((cancel.clone(), set.run.stops.clone())));
-    let shown: Vec<View> = first
-        .into_iter()
-        .filter_map(|command| match command {
-            Command::Show(view) => Some(view),
-            _ => None,
-        })
-        .collect();
-    let _ = seen.send(shown);
+    let shown = first.into_iter().filter_map(|command| match command {
+        Command::Show(view) => Some(view),
+        _ => None,
+    });
+    let _ = seen.send(shown.collect());
     let mut told = session::instruct(&at, &engine, &mut driver, (&mut *model, &mut policy));
+    let stands = report::stands(&at, &policy, &set, (&told, engine.applied() > 0));
+    let _ = ready.send(Ok((cancel.clone(), set.run.stops.clone(), stands)));
     crate::profiles::tell(&at.kb, &mut driver);
     driver.push(Event::SessionStart);
     let began = Instant::now();
@@ -309,6 +311,7 @@ fn maker(choice: ModelChoice, tape: crate::provider::Tape, source: crate::auth::
 
 mod models;
 pub mod play;
+mod report;
 mod sessions;
 mod signin;
 

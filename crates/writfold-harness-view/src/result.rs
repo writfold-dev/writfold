@@ -172,6 +172,7 @@ mod tests {
             tail: tail.to_owned(),
             failed: false,
             refusal: None,
+            facts: Vec::new(),
             open: false,
             rev: 0,
             lines: 0,

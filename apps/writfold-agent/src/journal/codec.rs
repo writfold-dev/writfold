@@ -118,9 +118,11 @@ pub fn applied(event: &Event) -> Value {
                 .collect();
             json!({"calls": {"agent": agent.0, "calls": calls}})
         }
-        Event::ModelUsage { agent, tokens } => {
-            json!({"usage": {"agent": agent.0, "tokens": tokens}})
-        }
+        // A count the provider did not report is null.
+        Event::ModelUsage { agent, used } => json!({"usage": {
+            "agent": agent.0, "tokens": used.total, "input": used.input,
+            "cached": used.cached, "output": used.output,
+        }}),
         Event::ModelFailed { agent, reason } => {
             json!({"failed": {"agent": agent.0, "reason": reason}})
         }

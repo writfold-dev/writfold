@@ -291,7 +291,7 @@ impl Source {
             None => format!("{name}: not signed in; type /login"),
             Some(Credential::ApiKey { .. }) => format!("{name}: signed in with a stored API key"),
             Some(Credential::Chatgpt { client, .. }) => format!(
-                "{name}: using your ChatGPT plan as {}; see and limit its use at {USAGE}",
+                "{name}: Using ChatGPT plan as {} · see and limit its use at {USAGE}",
                 client.label.as_deref().unwrap_or("your account")
             ),
         }

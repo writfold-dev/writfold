@@ -22,7 +22,7 @@ fn read(text: &str, split: usize) -> Result<Reply, Cut> {
 fn a_text_stream_reads_the_same_split_anywhere() {
     let whole = read(TEXT, TEXT.len());
     assert_eq!(whole.as_ref().map(|r| r.text.as_str()), Ok("Café is open."));
-    assert_eq!(whole.as_ref().map(|r| r.tokens), Ok(150));
+    assert_eq!(whole.as_ref().map(|r| r.used.total), Ok(Some(150)));
     // One byte at a time splits the two-byte letter and every line end.
     for split in [1, 2, 3, 7, 64] {
         assert_eq!(read(TEXT, split), whole, "split {split}");
@@ -42,7 +42,7 @@ fn crlf_comments_and_multiline_data_parse() {
 fn a_call_is_complete_only_at_its_item_and_carries_its_id() {
     let reply = read(CALL, 5).unwrap_or_default();
     assert_eq!(reply.text, "Reading it.");
-    assert_eq!(reply.tokens, 240);
+    assert_eq!(reply.used.total, Some(240));
     assert_eq!(reply.calls.len(), 1);
     assert_eq!(reply.calls[0].id, "call_abc");
     assert_eq!(reply.calls[0].name, "read");
