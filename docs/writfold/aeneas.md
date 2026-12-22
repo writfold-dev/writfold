@@ -124,6 +124,18 @@ write generation, writing, classifying effects, containment (Landlock,
 seccomp), observing the file system and rendering the trailer are the
 host's and tested.
 
+**Which model a child runs on (#974).** `native::model` decides it from
+what the `spawn` call, the child's profile and the session name, within the
+operator's list: `never_outside_allowed`, `effort_within`,
+`project_never_widens`, `project_only_keeps_named`,
+`spawn_over_profile_over_session`, `inherit_when_unnamed`,
+`spawn_outside_refused`, `profile_outside_falls_back`,
+`strict_refuses_a_profile`, `child_never_widens` and
+`refusal_names_the_set`. `Conform/Model.lean` links every extracted function
+for every input; each is total. Reading the two files, giving model names
+numbers, saying which efforts each model takes and the wording of a refusal
+are the host's (tested). Not wired yet.
+
 `crates/writfold-core` (no dependencies, `no_std` + `alloc`) holds the KB's
 decision kernels. Over the translation of the functions named in
 `[package.metadata.charon] start_from` (`proofs/Extracted/WritfoldCore/`, one
