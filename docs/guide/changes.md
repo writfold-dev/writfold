@@ -10,6 +10,7 @@ A line marked **fix** changed an answer that was wrong; anything depending on th
 
 ## Unreleased
 
+- **Security fix: a contained command could reach the services of your machine.** The sandbox's file system was read-only, which does not stop a command from connecting to a socket on it. Where your user may use Docker, a contained `run` could start a container without asking, and through it reach your files and the network. The session bus, a key agent and, under WSL, Windows programs were reachable the same way. `/run`, `/mnt` and `/media` are now empty in the sandbox, any other listening socket is covered, and sockets to a virtual machine's host are refused. A command or a contained gate that needs Docker has to run outside the sandbox, which asks you. Every earlier version with `run` is affected: update.
 - **A stop rule you told the model to leave no longer makes every later turn answer three times.** When a turn ends owing only what the last one already ended owing, and nothing it did brought the rule in again, it ends at once, still marked as owing. The screen shows one row, `✗ still owed: …`. A rule without scope keys keeps its two continuations (#916).
 - A refused stop is laid out like a refused call: the rule, what it owes, its file and the next step (#916).
 
