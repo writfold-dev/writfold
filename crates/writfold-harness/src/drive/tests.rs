@@ -183,3 +183,44 @@ fn a_calls_start_is_shown_before_it_runs_and_a_stop_keeps_it_from_starting() {
         assert!(driver.idle());
     }
 }
+
+/// An idle session's beats are not events, and the next event has the last
+/// one before it: the engine ends as the one that was given every beat. A
+/// beat that ends something is given at once (#876).
+#[test]
+fn idle_beats_are_given_only_when_they_count() {
+    let prompt = || Event::Prompt {
+        agent: AgentId::MAIN,
+        text: "go".to_owned(),
+    };
+    let (mut engine, _) = Engine::new();
+    let mut driver = Driver::default();
+    for now in [250, 500, 750] {
+        driver.beat(now, &engine);
+        assert!(driver.idle(), "nothing to apply or to journal");
+    }
+    driver.push(prompt());
+    let events: Vec<Event> = driver.queue.drain(..).collect();
+    assert_eq!(events, [Event::Tick { now_ms: 750 }, prompt()]);
+    let (mut every, _) = Engine::new();
+    for now_ms in [250, 500, 750] {
+        every.step(Event::Tick { now_ms });
+    }
+    every.step(prompt());
+    for event in events {
+        engine.step(event);
+    }
+    assert_eq!(engine.now_ms(), every.now_ms());
+    assert_eq!(engine.expires_at(), every.expires_at());
+    // The prompt's site has a deadline now, which a beat must bring.
+    let at = engine.expires_at().unwrap_or(0);
+    assert!(at > 750);
+    driver.beat(at.saturating_sub(1), &engine);
+    assert!(driver.queue.is_empty());
+    driver.beat(at, &engine);
+    assert_eq!(driver.queue.pop_front(), Some(Event::Tick { now_ms: at }));
+    assert!(
+        !engine.step(Event::Tick { now_ms: at }).is_empty(),
+        "it expired"
+    );
+}

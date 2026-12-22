@@ -136,6 +136,7 @@ impl Endpoint {
         self.check()?;
         let scrubbed = |why: String| self.key.scrub(&why);
         let reply = ureq::AgentBuilder::new()
+            .user_agent(crate::AGENT)
             .timeout(Duration::from_secs(10))
             .redirects(0)
             .build()
@@ -156,6 +157,7 @@ impl Endpoint {
     )]
     fn send(&self, body: &str, tx: &mpsc::Sender<Msg>) {
         let agent = ureq::AgentBuilder::new()
+            .user_agent(crate::AGENT)
             .timeout_connect(Duration::from_secs(10))
             .timeout_read(self.limits.idle)
             .timeout_write(Duration::from_secs(30))

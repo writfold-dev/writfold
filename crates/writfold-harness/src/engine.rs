@@ -24,6 +24,7 @@ mod agents;
 mod approvals;
 mod ask;
 mod calls;
+mod clock;
 mod compact;
 pub(crate) mod effect;
 mod instructions;
@@ -406,55 +407,6 @@ impl Engine {
         let wait = self.fresh();
         if self.agents.get(&agent).is_some_and(|s| s.batch.size == 0) {
             self.advance(agent, Input::Done(wait), out);
-        }
-    }
-
-    /// Time moves forward only. Every site past its deadline is undecided.
-    fn tick(&mut self, now_ms: u64, out: &mut Vec<Command>) {
-        self.now_ms = self.now_ms.max(now_ms);
-        self.expire_sends(out);
-        self.expire_sessions(out);
-        self.expire_asks(out);
-        self.expire_compaction(out);
-        let late: Vec<AgentId> = self
-            .agents
-            .iter()
-            .filter(|(_, state)| {
-                state.deadline.is_some_and(|at| at <= self.now_ms)
-                    || state
-                        .calls
-                        .iter()
-                        .any(|held| held.deadline.is_some_and(|at| at <= self.now_ms))
-            })
-            .map(|(id, _)| *id)
-            .collect();
-        for agent in late {
-            self.expire_calls(agent, out);
-            let due = self.agents.get(&agent).and_then(|s| s.deadline);
-            if due.is_none_or(|at| at > self.now_ms) {
-                continue;
-            }
-            if self.expire_hold(agent, out) {
-                continue;
-            }
-            let Some(state) = self.agents.get(&agent) else {
-                continue;
-            };
-            let Some(wait) = turns::awaited(state.turn.phase) else {
-                continue;
-            };
-            if let Some(site) = self.waiting_site(agent) {
-                out.push(Command::Show(View::Refused {
-                    agent,
-                    call: None,
-                    site,
-                    reason: crate::site::Verdict::expired(site).reason,
-                    fix: None,
-                    head: None,
-                    parts: None,
-                }));
-            }
-            self.advance(agent, Input::Expired(wait), out);
         }
     }
 

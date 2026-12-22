@@ -90,6 +90,11 @@ fn a_text_response_becomes_usage_text_and_done() {
             .to_lowercase()
             .contains(&format!("authorization: bearer {KEY}").to_lowercase())
     );
+    let agent = format!("user-agent: writfold/{}\r\n", env!("CARGO_PKG_VERSION"));
+    assert!(
+        (sent.iter()).all(|request| request.to_lowercase().contains(&agent)),
+        "the program and its version, and nothing else"
+    );
     let body = sent[0].split("\r\n\r\n").nth(1).unwrap_or("");
     assert!(
         !body.contains(KEY),

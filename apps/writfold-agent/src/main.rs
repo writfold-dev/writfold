@@ -6,6 +6,9 @@
 #![forbid(unsafe_code)]
 /// The version `--version` prints and `/help` names.
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
+/// How requests name the program: its name and version, and nothing about
+/// the operator or the machine (#875).
+pub const AGENT: &str = concat!("writfold/", env!("CARGO_PKG_VERSION"));
 
 mod attempts;
 mod auth;

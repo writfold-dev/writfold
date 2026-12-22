@@ -53,6 +53,8 @@ pub struct Driver {
     runs: VecDeque<(Call, bool)>,
     /// What an event applied beside running work asked for (`aside`).
     held: Vec<Command>,
+    /// The last time sampled that the engine was not given.
+    clock: Option<u64>,
 }
 
 fn missing(call: &Call) -> Outcome {
@@ -75,6 +77,9 @@ fn failed(text: String) -> Outcome {
 
 impl Driver {
     pub fn push(&mut self, event: Event) {
+        if let Some(now_ms) = self.clock.take() {
+            self.push_time(now_ms);
+        }
         self.queue.push_back(event);
     }
 
@@ -91,6 +96,19 @@ impl Driver {
         match self.queue.back_mut() {
             Some(Event::Tick { now_ms: waiting }) => *waiting = (*waiting).max(now_ms),
             _ => self.queue.push_back(Event::Tick { now_ms }),
+        }
+    }
+
+    /// The time an idle edge sampled. The engine is given it when that ends
+    /// something, else just before the next event, so a session nobody types
+    /// in has nothing to journal (#876).
+    pub fn beat(&mut self, now_ms: u64, engine: &Engine) {
+        let now_ms = self.clock.map_or(now_ms, |held| held.max(now_ms));
+        if engine.expires_at().is_some_and(|at| at <= now_ms) {
+            self.clock = None;
+            self.push_time(now_ms);
+        } else {
+            self.clock = Some(now_ms);
         }
     }
 

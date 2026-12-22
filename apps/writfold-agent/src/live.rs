@@ -217,7 +217,7 @@ fn work(
             Next::Event(event) => driver.push(event),
             Next::Tick => {
                 let ms = u64::try_from(began.elapsed().as_millis()).unwrap_or(u64::MAX);
-                driver.push_time(ms);
+                driver.beat(ms, &engine);
             }
             Next::Over => {
                 driver.push(Event::SessionEnd { how: ended });
