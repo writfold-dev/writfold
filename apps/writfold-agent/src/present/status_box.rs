@@ -1,0 +1,148 @@
+//! The status box of a session (#560): its fields from the scene and from
+//! how requests are paid for, and the keys that act now.
+use super::Present;
+use writfold_core::native::compact;
+use writfold_harness::id::AgentId;
+use writfold_harness_view::{
+    clock::Cause,
+    layout::Room,
+    line::Line,
+    openview,
+    picker::Mode,
+    scene::Scene,
+    status::{self, Fields, Held},
+};
+
+/// What the main agent's context is measured against.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct Meter {
+    /// The model's window; none when the provider's table lacks the model.
+    pub window: Option<u64>,
+    /// The size at which a cut is asked for; zero when it never is.
+    pub limit: u64,
+}
+
+impl Present {
+    /// Whether requests use the operator's ChatGPT plan now.
+    pub fn uses_plan(&mut self, plan: bool) {
+        self.fields.plan = plan;
+        self.clock.mark(Cause::Input);
+    }
+
+    /// Who has the keys, for the status box's hints.
+    fn held(&self, scene: &Scene, rows: bool) -> Held {
+        match self.picker.mode {
+            _ if self.shared.boxed() => Held::Decide,
+            _ if self.picker.confirm.is_some() => Held::Confirm,
+            _ if self.picker.mailing.is_some() => Held::Mail,
+            Mode::List => Held::List,
+            Mode::Open => Held::Open,
+            Mode::Off => Held::Prompt {
+                working: scene.working(AgentId::MAIN),
+                rows: rows && self.surface.draft_empty(),
+            },
+        }
+    }
+
+    /// The status box: its fields as the scene says, then what the
+    /// session is doing and the keys that act now.
+    pub(super) fn status(&self, scene: &Scene, doing: &str, rows: usize, room: Room) -> [Line; 2] {
+        let asked = (self.picker.confirm).and_then(|agent| openview::asked(scene, agent));
+        let mailing = (self.picker.mailing)
+            .and_then(|agent| scene.agents.iter().find(|row| row.agent == agent))
+            .map(|row| format!("mail to {}", row.name));
+        let doing = asked
+            .as_deref()
+            .or(mailing.as_deref())
+            .or(self.armed.then_some("ctrl+c again to exit"))
+            .unwrap_or(doing);
+        let owes = scene.owes(AgentId::MAIN);
+        let context = scene.context(AgentId::MAIN);
+        let due = context.is_some_and(|used| compact::due(used, self.meter.limit));
+        let doing = if due && asked.is_none() && mailing.is_none() && !self.armed {
+            format!("{doing} · a context cut is due")
+        } else {
+            doing.to_owned()
+        };
+        let fields = Fields {
+            branch: scene.branch.clone().or_else(|| self.fields.branch.clone()),
+            ctx: (context.zip(self.meter.window))
+                .and_then(|(used, window)| status::percent(used, window))
+                .or(self.fields.ctx),
+            agents: (rows > 0).then_some(rows),
+            confirm: scene.confirm,
+            owes: owes.map(str::to_owned),
+            uncertain: scene.uncertain(),
+            ..self.fields.clone()
+        };
+        let hints = status::hints(self.held(scene, rows > 0));
+        [
+            status::first(&fields, room),
+            status::second(&doing, owes.is_some(), &hints, room),
+        ]
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::theme::cells;
+
+    /// The branch and the context come from the session's views, and a cut
+    /// that is due is said until it is made.
+    #[test]
+    fn the_box_follows_the_branch_and_the_context() {
+        use writfold_harness::event::View;
+        let agent = AgentId::MAIN;
+        let mut scene = Scene::default();
+        let mut present = Present::new(Fields::default(), cells);
+        present.meter = Meter {
+            window: Some(1_000),
+            limit: 180,
+        };
+        let room = Room {
+            width: 100,
+            measure: cells,
+        };
+        let mut seen = Vec::new();
+        for view in [
+            View::AgentAdded {
+                agent,
+                parent: None,
+                name: "main".into(),
+            },
+            View::Branch(Some("fix/a".into())),
+            View::Usage {
+                agent,
+                tokens: 170,
+                context: 170,
+            },
+            View::Usage {
+                agent,
+                tokens: 350,
+                context: 180,
+            },
+            View::Compacted {
+                agent,
+                dropped: 1,
+                kept: 8,
+                rows: 1,
+            },
+            View::Branch(None),
+        ] {
+            scene.apply(&view);
+            let [top, bottom] = present.status(&scene, "idle", 0, room);
+            seen.push((top.text, bottom.text.contains("a context cut is due")));
+        }
+        let want = [
+            ("╭─ auto", false),
+            ("╭─ fix/a · auto", false),
+            ("╭─ fix/a · auto · ctx 17% ▰▰▱▱▱▱▱▱", false),
+            ("╭─ fix/a · auto · ctx 18% ▰▰▱▱▱▱▱▱", true),
+            ("╭─ fix/a · auto", false),
+            ("╭─ auto", false),
+        ];
+        let seen: Vec<_> = seen.iter().map(|(top, due)| (top.as_str(), *due)).collect();
+        assert_eq!(seen, want);
+    }
+}

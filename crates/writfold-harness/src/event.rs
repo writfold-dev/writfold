@@ -431,11 +431,16 @@ pub enum View {
         agent: AgentId,
         text: String,
     },
-    /// The tokens an agent has used so far, as its model reported them.
+    /// The tokens an agent has used so far, and those its context held at
+    /// its last response, as its model reported them.
     Usage {
         agent: AgentId,
         tokens: u64,
+        context: u64,
     },
+    /// The branch the work tree is on, or the short commit of a detached
+    /// `HEAD` (#560). A host-side view only, like `Delta`.
+    Branch(Option<String>),
     /// Context a site injected for the model: shown as the harness's own
     /// block, so the operator sees what the model was given.
     Injected {

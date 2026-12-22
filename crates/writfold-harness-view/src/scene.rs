@@ -77,6 +77,9 @@ pub struct AgentRow {
     pub active: bool,
     /// Tokens the agent has used, once its model has reported them.
     pub tokens: Option<u64>,
+    /// The tokens its context held at its last response; not known before
+    /// one, and not after a cut until the next.
+    pub context: Option<u64>,
     /// How its last turn ended, while it is not at work.
     pub ended: Option<Ended>,
     /// A child whose parent's turn has ended: its row is no longer shown.
@@ -94,6 +97,8 @@ pub struct Scene {
     pub asks: Vec<AskRow>,
     /// The approvals given, those in force and those spent (`/approvals`).
     pub approvals: Vec<writfold_harness::event::Granted>,
+    /// The branch the work tree is on (#560).
+    pub branch: Option<String>,
     /// Confirm mode is on (#550); the status line names it.
     pub confirm: bool,
     /// The prompts submitted to the main agent, in order: what a rewind
@@ -299,9 +304,10 @@ impl Scene {
         }
     }
 
-    fn usage(&mut self, agent: AgentId, tokens: u64) {
+    fn usage(&mut self, agent: AgentId, tokens: u64, context: u64) {
         if let Some(row) = self.agents.iter_mut().find(|row| row.agent == agent) {
             row.tokens = Some(tokens);
+            row.context = Some(context);
         }
     }
 
@@ -366,6 +372,14 @@ impl Scene {
             "context cut: {dropped} items dropped, {kept} kept, {rows} required rows put back"
         );
         self.push(block(agent, BlockKind::Notice, text, false));
+        if let Some(row) = self.agents.iter_mut().find(|row| row.agent == agent) {
+            row.context = None;
+        }
+    }
+
+    /// The tokens an agent's context holds, as far as its model has said.
+    pub fn context(&self, agent: AgentId) -> Option<u64> {
+        (self.agents.iter()).find(|row| row.agent == agent)?.context
     }
 
     /// A refusal as the engine shows it.
@@ -406,13 +420,20 @@ impl Scene {
                 status: "idle".to_owned(),
                 active: false,
                 tokens: None,
+                context: None,
                 ended: None,
                 retired: false,
                 mail: 0,
             }),
             View::Owes { agent, what } => self.owes_now(*agent, what.as_deref()),
             View::Mode(mode) => self.confirm = *mode == writfold_harness::event::Mode::Confirm,
-            View::Usage { agent, tokens } => self.usage(*agent, *tokens),
+            View::Usage {
+                agent,
+                tokens,
+                context,
+            } => self.usage(*agent, *tokens, *context),
+            // A ref name may hold any character Git allows: shown escaped.
+            View::Branch(name) => self.branch = name.as_deref().map(crate::decide::escape),
             View::MailQueued { .. }
             | View::MailDelivered { .. }
             | View::MailBounced { .. }

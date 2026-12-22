@@ -10,16 +10,14 @@ use crate::terminal::{MOUSE_OFF, MOUSE_ON};
 use std::io::{self, Write};
 use std::sync::Arc;
 use writfold_harness::id::AgentId;
-use writfold_harness_view::openview;
 use writfold_harness_view::picker::{self, Action, Key as PickKey, Mode, Picker};
 use writfold_harness_view::slash;
 use writfold_harness_view::{
     clock::{Cause, FRAME_INTERVAL_MS, FrameClock},
     layout::{Measure, Room},
-    line::Line,
     live::{self, Composer},
     scene::Scene,
-    status::{self, Fields, Held},
+    status::Fields,
 };
 
 mod boxed;
@@ -28,8 +26,10 @@ mod request;
 mod rewind;
 mod screens;
 mod sign_in;
+mod status_box;
 mod step;
 
+pub use status_box::Meter;
 pub use step::Step;
 
 /// How many transcript rows the live region may take above the prompt.
@@ -74,6 +74,8 @@ pub struct Present {
     rewind: Option<usize>,
     login: Option<crate::login::Dialog>,
     note: Option<String>,
+    /// What the context is measured against (#560).
+    pub meter: Meter,
     /// The pager shows the request in front, not the transcript.
     requesting: bool,
 }
@@ -103,6 +105,7 @@ impl Present {
             rewind: None,
             login: None,
             note: None,
+            meter: Meter::default(),
             requesting: false,
         }
     }
@@ -269,48 +272,6 @@ impl Present {
             (Some(Action::Mail(agent)), Some(text)) => Step::Mail(agent, text.trim().to_owned()),
             (Some(Action::Mail(_)) | None, _) => Step::Continue,
         })
-    }
-
-    /// Who has the keys, for the status box's hints.
-    fn held(&self, scene: &Scene, rows: bool) -> Held {
-        match self.picker.mode {
-            _ if self.shared.boxed() => Held::Decide,
-            _ if self.picker.confirm.is_some() => Held::Confirm,
-            _ if self.picker.mailing.is_some() => Held::Mail,
-            Mode::List => Held::List,
-            Mode::Open => Held::Open,
-            Mode::Off => Held::Prompt {
-                working: scene.working(AgentId::MAIN),
-                rows: rows && self.surface.draft_empty(),
-            },
-        }
-    }
-
-    /// The status box: its fields as the scene says, then what the
-    /// session is doing and the keys that act now.
-    fn status(&self, scene: &Scene, doing: &str, rows: usize, room: Room) -> [Line; 2] {
-        let asked = (self.picker.confirm).and_then(|agent| openview::asked(scene, agent));
-        let mailing = (self.picker.mailing)
-            .and_then(|agent| scene.agents.iter().find(|row| row.agent == agent))
-            .map(|row| format!("mail to {}", row.name));
-        let doing = asked
-            .as_deref()
-            .or(mailing.as_deref())
-            .or(self.armed.then_some("ctrl+c again to exit"))
-            .unwrap_or(doing);
-        let owes = scene.owes(AgentId::MAIN);
-        let fields = Fields {
-            agents: (rows > 0).then_some(rows),
-            confirm: scene.confirm,
-            owes: owes.map(str::to_owned),
-            uncertain: scene.uncertain(),
-            ..self.fields.clone()
-        };
-        let hints = status::hints(self.held(scene, rows > 0));
-        [
-            status::first(&fields, room),
-            status::second(doing, owes.is_some(), &hints, room),
-        ]
     }
 
     fn room(&self, size: Size) -> Room {

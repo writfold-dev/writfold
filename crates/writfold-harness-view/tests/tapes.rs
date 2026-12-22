@@ -37,6 +37,7 @@ pub fn tester() -> Vec<Step> {
         v(View::Usage {
             agent: TESTER,
             tokens: 3_200,
+            context: 3_200,
         }),
     ]
 }

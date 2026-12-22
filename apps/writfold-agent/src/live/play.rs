@@ -8,7 +8,7 @@ use super::{Live, Make, Msg, signin::SignIn};
 use crate::{
     edge,
     inline::Inline,
-    present::{Present, Size, Step},
+    present::{Meter, Present, Size, Step},
     session::Where,
     terminal::Terminal,
     theme::Theme,
@@ -37,12 +37,23 @@ pub fn play(
     let fields = Fields {
         model: Some(model.to_owned()),
         session: Some(at.session.clone()),
+        plan: source.plan(),
         ..Fields::default()
+    };
+    let meter = Meter {
+        window: crate::provider::models::window(model),
+        limit,
     };
     let live = Live::spawn(at, make, limit)?;
     let term = Terminal::enter()?;
     let mut screen = Inline::with_theme(io::stdout(), Theme::detect());
-    let played = drive(&term, &mut screen, &live, fields, SignIn::new(source));
+    let played = drive(
+        &term,
+        &mut screen,
+        &live,
+        (fields, meter),
+        SignIn::new(source),
+    );
     let finished = screen.finish().map(|_| ());
     term.leave();
     let ended = live.finish();
@@ -54,10 +65,11 @@ fn drive(
     term: &Terminal,
     screen: &mut Inline<Stdout>,
     live: &Live,
-    fields: Fields,
+    (fields, meter): (Fields, Meter),
     mut signin: SignIn,
 ) -> io::Result<()> {
     let mut present = Present::new(fields, screen.theme().measure());
+    present.meter = meter;
     let mut scene = Scene::default();
     let started = Instant::now();
     if let Some(row) = term.cursor_row() {

@@ -21,6 +21,14 @@ fn key() -> Secret {
     Secret::new(KEY.into()).unwrap_or_else(|_| std::process::abort())
 }
 
+/// The view a command shows, if it shows one.
+fn shown(command: &writfold_harness::event::Command) -> Option<&View> {
+    match command {
+        writfold_harness::event::Command::Show(view) => Some(view),
+        _ => None,
+    }
+}
+
 fn prompt(text: &str) -> Vec<writfold_harness::event::Released> {
     vec![writfold_harness::event::Released::Prompt { text: text.into() }]
 }
@@ -163,7 +171,7 @@ fn an_interrupt_stops_the_request_in_flight() {
 fn a_session_runs_end_to_end_and_its_journal_replays_without_asking_again() {
     let (base, seen) = serve(vec![ok(CALL), ok(TEXT)]);
     let mut adapter = model(base);
-    let (mut engine, _) = Engine::new();
+    let (mut engine, first) = Engine::new();
     let tools = MockTools {
         tools: vec![Canned {
             name: "read",
@@ -215,6 +223,16 @@ fn a_session_runs_end_to_end_and_its_journal_replays_without_asking_again() {
         c,
         writfold_harness::event::Command::Show(View::Usage { tokens: 390, .. })
     )));
+    // A resumed session shows the context the last response reported (#560).
+    let scene = |views: &mut dyn Iterator<Item = &View>| {
+        let mut scene = writfold_harness_view::scene::Scene::default();
+        views.for_each(|view| scene.apply(view));
+        scene
+    };
+    let before = scene(&mut first.iter().filter_map(shown).chain(&views));
+    let after = scene(&mut commands.iter().filter_map(shown));
+    assert!(before.context(AgentId::MAIN).is_some_and(|used| used > 0));
+    assert_eq!(after.context(AgentId::MAIN), before.context(AgentId::MAIN));
     assert_eq!(
         seen.lock().map(|l| l.len()).unwrap_or(0),
         2,

@@ -34,15 +34,18 @@ pub struct SignIn {
     paste: Option<Sender<String>>,
 }
 
-fn changed(live: &Live, mode: AuthMode) {
-    #[expect(
-        clippy::let_underscore_must_use,
-        reason = "a closed channel means the receiver has gone, and there is no one left to tell"
-    )]
-    let _ = live.to.send(Msg::Event(Event::AuthChanged { mode }));
-}
-
 impl SignIn {
+    /// The sign-in changed: the engine gets the mode, and the status box
+    /// says whether requests now use the operator's plan.
+    fn changed(&self, present: &mut Present, live: &Live, mode: AuthMode) {
+        present.uses_plan(self.source.plan());
+        #[expect(
+            clippy::let_underscore_must_use,
+            reason = "a closed channel means the receiver has gone, and there is no one left to tell"
+        )]
+        let _ = live.to.send(Msg::Event(Event::AuthChanged { mode }));
+    }
+
     pub fn new(source: Source) -> Self {
         let (to, from) = channel();
         SignIn {
@@ -65,7 +68,7 @@ impl SignIn {
             Command::Logout => match self.source.sign_out() {
                 Ok((had, said)) => {
                     if had {
-                        changed(live, AuthMode::SignedOut);
+                        self.changed(present, live, AuthMode::SignedOut);
                     }
                     said
                 }
@@ -82,7 +85,7 @@ impl SignIn {
             Task::Cancel => self.cancel.store(true, Ordering::Relaxed),
             Task::Key(key) => match self.source.sign_in_key(key.reveal()) {
                 Ok(()) => {
-                    changed(live, AuthMode::ApiKey);
+                    self.changed(present, live, AuthMode::ApiKey);
                     present.login_done("signed in with an API key".to_owned());
                 }
                 Err(why) => present.login_done(why),
@@ -158,7 +161,7 @@ impl SignIn {
                 }
                 Told::Done(Ok(credential)) => match self.source.sign_in(&credential) {
                     Ok(()) => {
-                        changed(live, AuthMode::Chatgpt);
+                        self.changed(present, live, AuthMode::Chatgpt);
                         present.login_done(self.source.status());
                     }
                     Err(why) => present.login_done(why),

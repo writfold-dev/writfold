@@ -461,6 +461,7 @@ impl Engine {
         out.push(Command::Show(View::Usage {
             agent,
             tokens: state.tokens,
+            context: tokens,
         }));
     }
 

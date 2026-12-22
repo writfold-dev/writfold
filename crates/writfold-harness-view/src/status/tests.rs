@@ -14,6 +14,7 @@ fn room(width: usize) -> Room {
 fn full() -> Fields {
     Fields {
         model: Some("fable-5.2".into()),
+        plan: false,
         branch: Some("fix/timeout-default".into()),
         confirm: true,
         ctx: Some(18),
@@ -184,4 +185,42 @@ fn the_second_line_is_warned_while_something_is_owed() {
         line.runs()
             .any(|run| run == (Tone::Warn, "» ended with work owed"))
     );
+}
+
+/// The plan's words go after the mode and before the model is cut.
+#[test]
+fn the_plan_is_after_the_model_and_outlasts_the_mode() {
+    let fields = Fields {
+        plan: true,
+        ..full()
+    };
+    let at = |width| first(&fields, room(width)).text;
+    assert!(
+        at(200).starts_with("╭─ fable-5.2 · Using ChatGPT plan · fix/timeout-default · confirm")
+    );
+    let mut without_mode = 0;
+    for width in 40..=200 {
+        let line = at(width);
+        let plan = line.contains("Using ChatGPT plan");
+        assert!(plan || !line.contains("confirm"), "{width}: {line}");
+        assert!(!plan || line.contains("fable-5.2"), "{width}: {line}");
+        without_mode += usize::from(plan && !line.contains("confirm"));
+    }
+    assert!(without_mode > 0);
+}
+
+#[test]
+fn a_window_never_reads_emptier_than_it_is() {
+    for (used, window, want) in [
+        (0, 1_050_000, Some(0)),
+        (1, 1_050_000, Some(1)),
+        (10_500, 1_050_000, Some(1)),
+        (10_501, 1_050_000, Some(2)),
+        (1_050_000, 1_050_000, Some(100)),
+        (9_999_999, 1_050_000, Some(100)),
+        (5, 0, None),
+        (u64::MAX, 7, None),
+    ] {
+        assert_eq!(percent(used, window), want, "{used} of {window}");
+    }
 }
