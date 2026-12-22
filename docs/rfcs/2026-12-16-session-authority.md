@@ -200,3 +200,4 @@ shared records or entitlement to peer, guest or loop authority on upgrade.
 - 2026-12-16: Move #459 out of this rollout. No runtime choice or dependency
   on scripting for #457, #458 or #460.
 - 2026-12-18: Amended by the harness direction and machinery RFCs: in-process children (#478) before paired sessions (#458); mail has a delivery point and its own sites.
+- 2026-12-22: First slice set out in [sessions in daily use](2026-12-22-sessions-in-daily-use.md): the session list, `/resume`, `/new`, `/tree` within one journal, and a cut with a summary. This RFC's laws stand; search across projects and a fork into a new session stay here (#457).

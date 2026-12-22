@@ -1,24 +1,24 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="876" height="608" viewBox="0 0 876 608" role="img" aria-label="The whole request: Ctrl+O while a request waits shows it whole. Nothing there answers it.">
 <title>The whole request: Ctrl+O while a request waits shows it whole. Nothing there answers it.</title>
 <rect width="876" height="608" rx="10" fill="#1A1917"/>
-<g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="14" xml:space="preserve" fill="#E8E4DA">
-<text y="33"><tspan x="18.0" fill="#E8E4DA">agent-1 asks</tspan></text>
-<text y="77"><tspan x="18.0" fill="#E8E4DA">run (the exact bytes)</tspan></text>
-<text y="99"><tspan x="18.0" fill="#918D84">  cargo doc --no-deps</tspan></text>
-<text y="143"><tspan x="18.0" fill="#E8E4DA">why (the agent&#x27;s words)</tspan></text>
-<text y="165"><tspan x="18.0" fill="#918D84">  the docs are built outside the tree</tspan></text>
-<text y="209"><tspan x="18.0" fill="#E8E4DA">asks for</tspan></text>
-<text y="231"><tspan x="18.0" fill="#918D84">  folders</tspan></text>
-<text y="275"><tspan x="18.0" fill="#E8E4DA">reads</tspan></text>
-<text y="297"><tspan x="18.0" fill="#918D84">  /usr/share/doc</tspan></text>
-<text y="341"><tspan x="18.0" fill="#E8E4DA">writes</tspan></text>
-<text y="363"><tspan x="18.0" fill="#918D84">  ~/out</tspan></text>
-<text y="407"><tspan x="18.0" fill="#E8E4DA">adds</tspan></text>
-<text y="429"><tspan x="18.0" fill="#918D84">  the folders named, bound at their own path</tspan></text>
-<text y="473"><tspan x="18.0" fill="#E8E4DA">without it</tspan></text>
-<text y="495"><tspan x="18.0" fill="#918D84">  the work tree only</tspan></text>
-<text y="539"><tspan x="18.0" fill="#E8E4DA">digest (what an answer names)</tspan></text>
-<text y="561"><tspan x="18.0" fill="#918D84">  sha256:d1d76508656815faad8d2b6fbbf8552fd966b6c83c10f1f4527afdfc2f1e3912</tspan></text>
-<text y="583"><tspan x="18.0" fill="#918D84">output · rows 1–25 of 25 · ↑↓ j k · PgUp PgDn · g G · esc, q or ctrl+o closes</tspan></text>
+<g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="14" fill="#E8E4DA">
+<text y="33" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">agent-1 asks</tspan></text>
+<text y="77" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">run (the exact bytes)</tspan></text>
+<text y="99" xml:space="preserve"><tspan x="18.0" fill="#918D84">  cargo doc --no-deps</tspan></text>
+<text y="143" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">why (the agent&#x27;s words)</tspan></text>
+<text y="165" xml:space="preserve"><tspan x="18.0" fill="#918D84">  the docs are built outside the tree</tspan></text>
+<text y="209" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">asks for</tspan></text>
+<text y="231" xml:space="preserve"><tspan x="18.0" fill="#918D84">  folders</tspan></text>
+<text y="275" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">reads</tspan></text>
+<text y="297" xml:space="preserve"><tspan x="18.0" fill="#918D84">  /usr/share/doc</tspan></text>
+<text y="341" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">writes</tspan></text>
+<text y="363" xml:space="preserve"><tspan x="18.0" fill="#918D84">  ~/out</tspan></text>
+<text y="407" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">adds</tspan></text>
+<text y="429" xml:space="preserve"><tspan x="18.0" fill="#918D84">  the folders named, bound at their own path</tspan></text>
+<text y="473" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">without it</tspan></text>
+<text y="495" xml:space="preserve"><tspan x="18.0" fill="#918D84">  the work tree only</tspan></text>
+<text y="539" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">digest (what an answer names)</tspan></text>
+<text y="561" xml:space="preserve"><tspan x="18.0" fill="#918D84">  sha256:d1d76508656815faad8d2b6fbbf8552fd966b6c83c10f1f4527afdfc2f1e3912</tspan></text>
+<text y="583" xml:space="preserve"><tspan x="18.0" fill="#918D84">output · rows 1–25 of 25 · ↑↓ j k · PgUp PgDn · g G · esc, q or ctrl+o closes</tspan></text>
 </g>
 </svg>

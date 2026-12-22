@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="876" height="344" viewBox="0 0 876 344" role="img" aria-label="/diff: Read by the host with external diff and textconv programs off. Nothing reaches the model and nothing counts as a read.">
+<title>/diff: Read by the host with external diff and textconv programs off. Nothing reaches the model and nothing counts as a read.</title>
+<rect width="876" height="344" rx="10" fill="#1A1917"/>
+<g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="14" fill="#E8E4DA">
+<rect x="51.6" y="84" width="806.4" height="22" rx="0" fill="#4B2328"/>
+<rect x="51.6" y="106" width="806.4" height="22" rx="0" fill="#1E3B28"/>
+<rect x="51.6" y="172" width="806.4" height="22" rx="0" fill="#4B2328"/>
+<rect x="51.6" y="194" width="806.4" height="22" rx="0" fill="#1E3B28"/>
+<rect x="51.6" y="216" width="806.4" height="22" rx="0" fill="#1E3B28"/>
+<text y="33" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">diff · HEAD 4f2a91c against the work tree · 2 files · +3 −2 · 1 untracked</tspan></text>
+<text y="77" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">src/config.rs</tspan></text>
+<text y="99" xml:space="preserve"><tspan x="51.6" fill="#FFD3D4">92 - .unwrap_or(50);</tspan></text>
+<text y="121" xml:space="preserve"><tspan x="51.6" fill="#C9EFD2">92 + .unwrap_or(5);</tspan></text>
+<text y="165" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">tests/slow.rs</tspan></text>
+<text y="187" xml:space="preserve"><tspan x="51.6" fill="#FFD3D4">14 - let cfg = Config::load();</tspan></text>
+<text y="209" xml:space="preserve"><tspan x="51.6" fill="#C9EFD2">14 + std::env::set_var(&quot;TIMEOUT_MS&quot;, &quot;50&quot;);</tspan></text>
+<text y="231" xml:space="preserve"><tspan x="51.6" fill="#C9EFD2">15 + let cfg = Config::load();</tspan></text>
+<text y="275" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">untracked</tspan></text>
+<text y="297" xml:space="preserve"><tspan x="18.0" fill="#918D84">  notes/timeout.md · 14 lines</tspan></text>
+<text y="319" xml:space="preserve"><tspan x="18.0" fill="#918D84">diff · rows 1–12 of 12 · ↑↓ j k · PgUp PgDn · g G · esc or q closes</tspan></text>
+</g>
+</svg>

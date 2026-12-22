@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="876" height="278" viewBox="0 0 876 278" role="img" aria-label="/compact: A cut is a host block: what was dropped and kept, the summary&#x27;s size, the rows put back. The summary is the model&#x27;s and is marked as derived; nothing read before the cut is credit after it.">
+<title>/compact: A cut is a host block: what was dropped and kept, the summary&#x27;s size, the rows put back. The summary is the model&#x27;s and is marked as derived; nothing read before the cut is credit after it.</title>
+<rect width="876" height="278" rx="10" fill="#1A1917"/>
+<g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="14" fill="#E8E4DA">
+<path d="M18 161.0h840" stroke="#3B3935"/>
+<path d="M18 205.0h840" stroke="#3B3935"/>
+<text y="33" xml:space="preserve"><tspan x="18.0" fill="#A9B4F4">◆</tspan><tspan x="34.8" fill="#FAF8F2" font-weight="700">Compact</tspan><tspan x="93.6" fill="#E8E4DA">(main)</tspan><tspan x="144.0" fill="#918D84"> · asked by you</tspan></text>
+<text y="55" xml:space="preserve"><tspan x="34.8" fill="#66625B">⎿</tspan><tspan x="43.2" fill="#918D84"> dropped 212 items, 181.4k tokens · kept the newest 31 and your 9 prompts</tspan></text>
+<text y="77" xml:space="preserve"><tspan x="34.8" fill="#66625B">⎿</tspan><tspan x="43.2" fill="#918D84"> summary 1.4k tokens, written by the model: derived, not evidence</tspan></text>
+<text y="99" xml:space="preserve"><tspan x="34.8" fill="#66625B">⎿</tspan><tspan x="43.2" fill="#918D84"> put back: the start packet, skill rust, the instructions</tspan></text>
+<text y="121" xml:space="preserve"><tspan x="34.8" fill="#66625B">⎿</tspan><tspan x="43.2" fill="#918D84"> a read made before the cut is no credit for an edit: read again</tspan></text>
+<text y="143" xml:space="preserve"><tspan x="34.8" fill="#66625B">⎿</tspan><tspan x="43.2" fill="#5DBB74"> complete · journal:7f3a9c · #58</tspan></text>
+<text y="187" xml:space="preserve"><tspan x="18.0" fill="#D97757">❯</tspan><tspan x="26.4" fill="#E8E4DA"> █</tspan></text>
+<text y="231" xml:space="preserve"><tspan x="18.0" fill="#66625B">╭─ </tspan><tspan x="43.2" fill="#D97757">gpt-6.3-astra</tspan><tspan x="152.4" fill="#66625B"> · </tspan><tspan x="177.6" fill="#918D84">Using ChatGPT plan</tspan><tspan x="328.8" fill="#66625B"> · </tspan><tspan x="354.0" fill="#918D84">fix/timeout-default</tspan><tspan x="513.6" fill="#66625B"> · </tspan><tspan x="538.8" fill="#918D84">auto</tspan><tspan x="572.4" fill="#66625B"> · </tspan><tspan x="597.6" fill="#918D84">ctx 12% </tspan><tspan x="664.8" fill="#E8B98A">▰</tspan><tspan x="673.2" fill="#66625B">▱▱▱▱▱▱▱</tspan></text>
+<text y="253" xml:space="preserve"><tspan x="18.0" fill="#66625B">╰─ </tspan><tspan x="43.2" fill="#D97757">» idle</tspan><tspan x="93.6" fill="#918D84"> · esc esc rewind · ctrl+o output · ctrl+c clear, twice to exit · shift+tab mode</tspan></text>
+</g>
+</svg>

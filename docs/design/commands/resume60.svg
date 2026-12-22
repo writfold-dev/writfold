@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="540" height="300" viewBox="0 0 540 300" role="img" aria-label="/resume at sixty columns: The right cell goes first, then the middle is cut. The label stays and no row wraps.">
+<title>/resume at sixty columns: The right cell goes first, then the middle is cut. The label stays and no row wraps.</title>
+<rect width="540" height="300" rx="10" fill="#1A1917"/>
+<g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="14" fill="#E8E4DA">
+<path d="M18 29.0h504" stroke="#3B3935"/>
+<path d="M18 73.0h504" stroke="#3B3935"/>
+<rect x="12.0" y="106" width="516.0" height="22" rx="4" fill="#302E2A"/>
+<text y="55" xml:space="preserve"><tspan x="18.0" fill="#D97757">❯</tspan><tspan x="26.4" fill="#E8E4DA"> /resume</tspan></text>
+<text y="99" xml:space="preserve"><tspan x="18.0" fill="#918D84">  sessions of this work tree · enter resumes</tspan></text>
+<text y="121" xml:space="preserve"><tspan x="18.0" fill="#D97757">❯</tspan><tspan x="26.4" fill="#FAF8F2"> 7f3a9c</tspan><tspan x="85.2" fill="#918D84">   21 Dec 14:02   Restore the 5 ms default in…</tspan></text>
+<text y="143" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  c41d07</tspan><tspan x="85.2" fill="#918D84">   21 Dec 09:40   Why does the loader fall ba…</tspan></text>
+<text y="165" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  a09b12</tspan><tspan x="85.2" fill="#918D84">   20 Dec 18:11   Add a test for the override</tspan></text>
+<text y="187" xml:space="preserve"><tspan x="34.8" fill="#918D84">9d2f31   open in another terminal</tspan></text>
+<text y="209" xml:space="preserve"><tspan x="34.8" fill="#918D84">55e0aa   the journal is damaged at line 41</tspan></text>
+<text y="231" xml:space="preserve"><tspan x="18.0" fill="#918D84">  … 12 older · type to filter</tspan></text>
+<text y="253" xml:space="preserve"><tspan x="18.0" fill="#66625B">╭─ </tspan><tspan x="43.2" fill="#D97757">gpt-6.3-astra</tspan><tspan x="152.4" fill="#66625B"> · </tspan><tspan x="177.6" fill="#918D84">Using ChatGPT plan</tspan><tspan x="328.8" fill="#66625B"> · </tspan><tspan x="354.0" fill="#918D84">auto</tspan><tspan x="387.6" fill="#66625B"> · </tspan><tspan x="412.8" fill="#918D84">ctx 15%</tspan></text>
+<text y="275" xml:space="preserve"><tspan x="18.0" fill="#66625B">╰─ </tspan><tspan x="43.2" fill="#D97757">» idle</tspan><tspan x="93.6" fill="#918D84"> · ↑↓ move · enter resume · esc close</tspan></text>
+</g>
+</svg>

@@ -1,20 +1,20 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="876" height="322" viewBox="0 0 876 322" role="img" aria-label="Workshop, Follow">
 <title>Workshop, Follow</title>
 <rect width="876" height="322" rx="10" fill="#1A1917"/>
-<g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="14" xml:space="preserve" fill="#E8E4DA">
+<g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="14" fill="#E8E4DA">
 <path d="M18 73.0h840" stroke="#3B3935"/>
 <rect x="12.0" y="282" width="852.0" height="22" rx="4" fill="#302E2A"/>
-<text y="33"><tspan x="18.0" fill="#E5B454">main · live</tspan></text>
-<text y="55"><tspan x="18.0" fill="#E8B98A">●</tspan><tspan x="34.8" fill="#FAF8F2" font-weight="700">Spawn</tspan><tspan x="76.8" fill="#E8E4DA">(tester)</tspan><tspan x="144.0" fill="#918D84"> · running</tspan></text>
-<text y="99"><tspan x="18.0" fill="#E5B454">tester · live</tspan></text>
-<text y="121"><tspan x="18.0" fill="#D97757">●</tspan><tspan x="26.4" fill="#E8E4DA"> Zero means unset. I’ll tell main.</tspan></text>
-<text y="143"><tspan x="18.0" fill="#5DBB74">●</tspan><tspan x="34.8" fill="#FAF8F2" font-weight="700">Mail</tspan><tspan x="68.4" fill="#E8E4DA">(main)</tspan><tspan x="118.8" fill="#918D84"> · queued</tspan></text>
-<text y="165"><tspan x="18.0" fill="#E8B98A">●</tspan><tspan x="34.8" fill="#FAF8F2" font-weight="700">Run</tspan><tspan x="60.0" fill="#E8E4DA">(cargo test timeout)</tspan></text>
-<text y="187"><tspan x="18.0" fill="#D97757">❯</tspan><tspan x="26.4" fill="#E8E4DA"> Show the diff</tspan></text>
-<text y="209"><tspan x="18.0" fill="#66625B">╭─ </tspan><tspan x="43.2" fill="#D97757">harbor</tspan><tspan x="93.6" fill="#66625B"> · </tspan><tspan x="118.8" fill="#918D84">fix/timeout</tspan><tspan x="211.2" fill="#66625B"> · </tspan><tspan x="236.4" fill="#E5B454">owes: unit</tspan></text>
-<text y="231"><tspan x="18.0" fill="#66625B">╰─ </tspan><tspan x="43.2" fill="#D97757">» Agents</tspan><tspan x="110.4" fill="#918D84"> · ↑↓ · ↵ view · x stop · esc back</tspan></text>
-<text y="253"><tspan x="34.8" fill="#5DBB74">●</tspan><tspan x="51.6" fill="#FAF8F2" font-weight="700">main</tspan><tspan x="135.6" fill="#918D84">Waiting  19.5k tokens  </tspan><tspan x="328.8" fill="#D97757">✉ 1</tspan></text>
-<text y="275"><tspan x="34.8" fill="#5DBB74">✓</tspan><tspan x="51.6" fill="#918D84">reviewer</tspan><tspan x="135.6" fill="#918D84">Done     15.2k tokens</tspan></text>
-<text y="297"><tspan x="18.0" fill="#D97757">❯</tspan><tspan x="34.8" fill="#66625B">○</tspan><tspan x="51.6" fill="#E8B98A">tester</tspan><tspan x="135.6" fill="#918D84">Testing   8.1k tokens</tspan></text>
+<text y="33" xml:space="preserve"><tspan x="18.0" fill="#E5B454">main · live</tspan></text>
+<text y="55" xml:space="preserve"><tspan x="18.0" fill="#E8B98A">●</tspan><tspan x="34.8" fill="#FAF8F2" font-weight="700">Spawn</tspan><tspan x="76.8" fill="#E8E4DA">(tester)</tspan><tspan x="144.0" fill="#918D84"> · running</tspan></text>
+<text y="99" xml:space="preserve"><tspan x="18.0" fill="#E5B454">tester · live</tspan></text>
+<text y="121" xml:space="preserve"><tspan x="18.0" fill="#D97757">●</tspan><tspan x="26.4" fill="#E8E4DA"> Zero means unset. I’ll tell main.</tspan></text>
+<text y="143" xml:space="preserve"><tspan x="18.0" fill="#5DBB74">●</tspan><tspan x="34.8" fill="#FAF8F2" font-weight="700">Mail</tspan><tspan x="68.4" fill="#E8E4DA">(main)</tspan><tspan x="118.8" fill="#918D84"> · queued</tspan></text>
+<text y="165" xml:space="preserve"><tspan x="18.0" fill="#E8B98A">●</tspan><tspan x="34.8" fill="#FAF8F2" font-weight="700">Run</tspan><tspan x="60.0" fill="#E8E4DA">(cargo test timeout)</tspan></text>
+<text y="187" xml:space="preserve"><tspan x="18.0" fill="#D97757">❯</tspan><tspan x="26.4" fill="#E8E4DA"> Show the diff</tspan></text>
+<text y="209" xml:space="preserve"><tspan x="18.0" fill="#66625B">╭─ </tspan><tspan x="43.2" fill="#D97757">harbor</tspan><tspan x="93.6" fill="#66625B"> · </tspan><tspan x="118.8" fill="#918D84">fix/timeout</tspan><tspan x="211.2" fill="#66625B"> · </tspan><tspan x="236.4" fill="#E5B454">owes: unit</tspan></text>
+<text y="231" xml:space="preserve"><tspan x="18.0" fill="#66625B">╰─ </tspan><tspan x="43.2" fill="#D97757">» Agents</tspan><tspan x="110.4" fill="#918D84"> · ↑↓ · ↵ view · x stop · esc back</tspan></text>
+<text y="253" xml:space="preserve"><tspan x="34.8" fill="#5DBB74">●</tspan><tspan x="51.6" fill="#FAF8F2" font-weight="700">main</tspan><tspan x="135.6" fill="#918D84">Waiting  19.5k tokens  </tspan><tspan x="328.8" fill="#D97757">✉ 1</tspan></text>
+<text y="275" xml:space="preserve"><tspan x="34.8" fill="#5DBB74">✓</tspan><tspan x="51.6" fill="#918D84">reviewer</tspan><tspan x="135.6" fill="#918D84">Done     15.2k tokens</tspan></text>
+<text y="297" xml:space="preserve"><tspan x="18.0" fill="#D97757">❯</tspan><tspan x="34.8" fill="#66625B">○</tspan><tspan x="51.6" fill="#E8B98A">tester</tspan><tspan x="135.6" fill="#918D84">Testing   8.1k tokens</tspan></text>
 </g>
 </svg>

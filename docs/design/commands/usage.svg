@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="876" height="278" viewBox="0 0 876 278" role="img" aria-label="/usage: Nothing here is an estimate. The harness holds no prices, computes no quota and never infers when a limit resets: on a plan it names the page where OpenAI shows that.">
+<title>/usage: Nothing here is an estimate. The harness holds no prices, computes no quota and never infers when a limit resets: on a plan it names the page where OpenAI shows that.</title>
+<rect width="876" height="278" rx="10" fill="#1A1917"/>
+<g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="14" fill="#E8E4DA">
+<path d="M18 161.0h840" stroke="#3B3935"/>
+<path d="M18 205.0h840" stroke="#3B3935"/>
+<text y="33" xml:space="preserve"><tspan x="18.0" fill="#918D84">· usage · as the provider reported it</tspan></text>
+<text y="55" xml:space="preserve"><tspan x="18.0" fill="#918D84">  context    41.2k of 272k tokens · 15% · a cut is due at 190k</tspan></text>
+<text y="77" xml:space="preserve"><tspan x="18.0" fill="#918D84">  main       18 requests · 212.4k in, 180.1k of them cached · 9.8k out</tspan></text>
+<text y="99" xml:space="preserve"><tspan x="18.0" fill="#918D84">  reviewer   7 of 20 requests · 31.0k in · 2.2k out</tspan></text>
+<text y="121" xml:space="preserve"><tspan x="18.0" fill="#918D84">  tester     2 of 20 requests · not reported</tspan></text>
+<text y="143" xml:space="preserve"><tspan x="18.0" fill="#918D84">  plan       Using ChatGPT plan · usage and limits: https://chatgpt.com/settings/usage</tspan></text>
+<text y="187" xml:space="preserve"><tspan x="18.0" fill="#D97757">❯</tspan><tspan x="26.4" fill="#E8E4DA"> █</tspan></text>
+<text y="231" xml:space="preserve"><tspan x="18.0" fill="#66625B">╭─ </tspan><tspan x="43.2" fill="#D97757">gpt-6.3-astra</tspan><tspan x="152.4" fill="#66625B"> · </tspan><tspan x="177.6" fill="#918D84">Using ChatGPT plan</tspan><tspan x="328.8" fill="#66625B"> · </tspan><tspan x="354.0" fill="#918D84">fix/timeout-default</tspan><tspan x="513.6" fill="#66625B"> · </tspan><tspan x="538.8" fill="#918D84">auto</tspan><tspan x="572.4" fill="#66625B"> · </tspan><tspan x="597.6" fill="#918D84">ctx 15% </tspan><tspan x="664.8" fill="#E8B98A">▰▰</tspan><tspan x="681.6" fill="#66625B">▱▱▱▱▱▱</tspan><tspan x="732.0" fill="#66625B"> · </tspan><tspan x="757.2" fill="#918D84">3 agents</tspan></text>
+<text y="253" xml:space="preserve"><tspan x="18.0" fill="#66625B">╰─ </tspan><tspan x="43.2" fill="#D97757">» idle</tspan><tspan x="93.6" fill="#918D84"> · ↓ agents · esc esc rewind · ctrl+o output · ctrl+c clear, twice to exit</tspan></text>
+</g>
+</svg>
