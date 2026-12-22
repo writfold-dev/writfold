@@ -2,7 +2,7 @@
 rfc: "2026-12-19-site-census"
 title: "The census of sites, a self-test, and a rule's first match"
 status: accepted
-implementation: not-started
+implementation: complete
 authors: [Fable]
 created: 2026-12-19
 updated: 2026-12-19

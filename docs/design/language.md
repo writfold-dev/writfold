@@ -114,6 +114,44 @@ Ten tones, no decoration; the table is in [palette.md](palette.md).
 
 Adding a tone needs an RFC change: the palette is closed on purpose.
 
+## Meters and day cells
+
+Planned, in the [usage limits RFC](../rfcs/2026-12-22-usage-limits-and-activity.md); drawn in
+[commands.md](commands.md#usagelimits).
+
+- **A meter is `▰▱`**, amber on faint, as the context meter is. It shows a share the provider
+  stated and nothing else. No cell is lit at 0 and all are lit only at 100%, so the meter never
+  says "empty" or "full" unless the number does. Colour marks no threshold.
+- **A day is one cell whose height is its level**: `·` for none, then `▁ ▃ ▅ ▇`. The level is
+  read without colour, and a legend states its bounds as numbers. In ASCII the levels are
+  `1 2 3 4`.
+- **Unknown is blank, not zero.** A day before the record began, or a limit no response stated,
+  is left out.
+- **A time is written as a time** (`resets 22 Dec 17:40`), never as a countdown: a printed block
+  does not change.
+
+## The model's text, and what a receipt leads with
+
+Planned, in the [markdown RFC](../rfcs/2026-12-22-markdown-in-the-transcript.md) and the
+[receipts RFC](../rfcs/2026-12-22-receipts-that-say-what-happened.md); the first is drawn in
+[commands.md](commands.md#markdown).
+
+- **Markdown is laid out, not decorated.** A heading and `**bold**` are bold and lose their marks.
+  Inline code keeps its backticks, faint: the ticks are the sign that it is code, so no tone is
+  spent on it. A fenced block keeps every space behind a faint `│` and is never wrapped by word;
+  a row that is cut goes on behind `┆`. A table is aligned when it fits. There is no syntax
+  colouring.
+- **Without attributes the marks stay.** `NO_COLOR` cannot draw bold, so `##` and `**` are shown
+  as written. The layout is the same.
+- **A construct is laid out when its end has arrived.** While an answer streams, an open mark and
+  a table that has not ended are shown as written, and a row that was laid out does not move.
+- **A receipt leads with what happened**: `exit 1`, `edited · L43-L44`, `created · 51 lines`,
+  `stopped by you`. Coverage is stated where it means something (a read, a search, a KB answer),
+  and `unknown` never stands alone. A command that exits non-zero is red. When this is built it
+  replaces "it states coverage first" above.
+- **A call that waits for the operator is one amber row** (`⎿ waits for your answer`), not a
+  refusal.
+
 ## Widths
 
 - **Drawn at 100 columns, holds at 60.** Transcript rows wrap by word under their own gutter; a

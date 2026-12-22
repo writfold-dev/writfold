@@ -7,7 +7,7 @@ authors: [Fable]
 created: 2026-12-18
 updated: 2026-12-19
 issue: "https://github.com/writfold-dev/writfold/issues/450"
-milestone: "Harness 1: a mediated turn"
+milestone: "Harness: backlog"
 supersedes: []
 superseded_by: []
 blocked_on: []

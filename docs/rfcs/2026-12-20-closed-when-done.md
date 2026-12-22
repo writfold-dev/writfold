@@ -2,7 +2,7 @@
 rfc: "2026-12-20-closed-when-done"
 title: "run.closed-when-done: a stop requirement on the session's own finished run"
 status: accepted
-implementation: not-started
+implementation: complete
 authors: [Claude]
 created: 2026-12-20
 updated: 2026-12-20

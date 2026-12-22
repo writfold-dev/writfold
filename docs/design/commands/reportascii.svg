@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="876" height="432" viewBox="0 0 876 432" role="img" aria-label="The report box without colour, in ASCII: The focus is its &gt;, and No is where it starts. Nothing in the box is said by colour.">
+<title>The report box without colour, in ASCII: The focus is its &gt;, and No is where it starts. Nothing in the box is said by colour.</title>
+<rect width="876" height="432" rx="10" fill="#1A1917"/>
+<g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="14" fill="#E8E4DA">
+<text y="33" xml:space="preserve"><tspan x="18.0" fill="#918D84">* Report(send 3fa9c1d2)</tspan></text>
+<text y="55" xml:space="preserve"><tspan x="18.0" fill="#918D84">+- you asked - 1 of 3</tspan></text>
+<text y="77" xml:space="preserve"><tspan x="18.0" fill="#918D84">|  report: post this as a public issue on writfold-dev/writfold?</tspan></text>
+<text y="99" xml:space="preserve"><tspan x="18.0" fill="#918D84">|  title       search: a second call returns fewer rows than its receipt says</tspan></text>
+<text y="121" xml:space="preserve"><tspan x="18.0" fill="#918D84">|  about       search - bug - writfold-agent 0.6.0-dev.85 - linux x86_64 - gpt-6.3-astra</tspan></text>
+<text y="143" xml:space="preserve"><tspan x="18.0" fill="#918D84">|  expected    The receipt said `complete - 14 rows`, so 14 rows.</tspan></text>
+<text y="165" xml:space="preserve"><tspan x="18.0" fill="#918D84">|  got         9 rows under the receipt `complete - 14 rows`.</tspan></text>
+<text y="187" xml:space="preserve"><tspan x="18.0" fill="#918D84">|  repro       search &quot;unwrap_or&quot; in &lt;path-1&gt;; edit &lt;path-2.rs&gt;; the same search again</tspan></text>
+<text y="209" xml:space="preserve"><tspan x="18.0" fill="#918D84">|  seen        2 times in 1 session - fingerprint 3fa9c1d2e07b44aa</tspan></text>
+<text y="231" xml:space="preserve"><tspan x="18.0" fill="#918D84">|  replaced    2 paths, your home folder - nothing from your deny list was found</tspan></text>
+<text y="253" xml:space="preserve"><tspan x="18.0" fill="#918D84">|  sends       the seven rows above and nothing else, as you, through gh</tspan></text>
+<text y="275" xml:space="preserve"><tspan x="18.0" fill="#918D84">|    1. Yes, post this report</tspan></text>
+<text y="297" xml:space="preserve"><tspan x="18.0" fill="#918D84">|  &gt; 2. No, keep the draft</tspan></text>
+<text y="319" xml:space="preserve"><tspan x="18.0" fill="#918D84">|    3. No, and drop the draft</tspan></text>
+<text y="341" xml:space="preserve"><tspan x="18.0" fill="#918D84">|    4. No, and edit it first</tspan></text>
+<text y="363" xml:space="preserve"><tspan x="18.0" fill="#918D84">+-</tspan></text>
+<text y="385" xml:space="preserve"><tspan x="18.0" fill="#918D84">+- gpt-6.3-astra - Using ChatGPT plan - fix/timeout-default - auto - ctx 9% #.......</tspan></text>
+<text y="407" xml:space="preserve"><tspan x="18.0" fill="#918D84">+- &gt; Report(send 3fa9c1d2) - up/down move - enter confirm - y yes - n no - esc no</tspan></text>
+</g>
+</svg>

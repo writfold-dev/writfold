@@ -139,13 +139,13 @@ def status(tone, text, width):
     return 'err' if moved else 'dim', out
 
 
-def box(text):
+def box(text, width=WIDTH):
     edge, body = text[:1], text[2:]
-    if len(body) + 3 > WIDTH:
-        raise SystemExit(f'a box row is over {WIDTH} cells: {text!r}')
+    if len(body) + 3 > width:
+        raise SystemExit(f'a box row is over {width} cells: {text!r}')
     if edge == '╭':
         title, _, right = body.partition('{>}')
-        gap = ' ' * (WIDTH - 3 - len(title) - len(right))
+        gap = ' ' * (width - 3 - len(title) - len(right))
         return '', f'{i("f", "╭─ ")}{i("warn" if title[:1] == "!" else "ac", title)}{gap}{i("dim", right)}'
     if edge == '╰':
         return '', i('f', '╰─ ') + i('dim', body)
@@ -170,6 +170,45 @@ def listrow(text, width):
     return ('sel' if mark == '❯' else ''), f'{i("ac", mark) if mark == "❯" else " "} {label}{i("dim", rest)}'
 
 
+CELLS = re.compile(r'([▰▁▃▅▇]+)|(▱+)')
+
+
+def meter(text, width):
+    """A dim row that holds a meter or day cells: lit cells amber, idle cells faint."""
+    if len(text) > width:
+        raise SystemExit(f'a meter row is over {width} cells: {text!r}')
+    out, at = '', 0
+    for m in CELLS.finditer(text):
+        out += e(text[at:m.start()]) + i('am' if m[1] else 'f', m[0])
+        at = m.end()
+    return 'dim', out + e(text[at:])
+
+
+MARKS = re.compile(r'\*\*(.+?)\*\*|(`)')
+
+
+def marked(text, width):
+    """A row of the model's text after markdown (`k`): `**…**` is bold and its marks are gone, a
+    backtick is faint, a row of `─` is faint, and a code row keeps its bytes behind a faint `│`
+    (`┆` where a long row goes on)."""
+    pad, body = text[:len(text) - len(text.lstrip(' '))], text.lstrip(' ')
+    shown = len(text) if body[:2] in ('│ ', '┆ ') else len(text) - 4 * len(re.findall(r'\*\*.+?\*\*', body))
+    if shown > width:
+        raise SystemExit(f'a markdown row is over {width} cells: {text!r}')
+    if body[:2] in ('│ ', '┆ '):
+        return '', f'{pad}{i("f", body[0])}{e(body[1:])}'
+    if body and not body.strip('─ '):
+        return '', pad + i('f', body)
+    head = ''
+    if body[:2] == '● ':
+        head, body = i('ac', '●') + ' ', body[2:]
+    out, at = '', 0
+    for m in MARKS.finditer(body):
+        out += e(body[at:m.start()]) + (f'<b>{e(m[1])}</b>' if m[1] else i('f', '`'))
+        at = m.end()
+    return '', pad + head + out + e(body[at:])
+
+
 def rows(lines, width=WIDTH):
     """Marked-up rows of a frame: (row class, markup); a blank line is (None, '')."""
     out = []
@@ -185,9 +224,13 @@ def rows(lines, width=WIDTH):
         elif tone in 'st':
             painted = [status(tone, text, width)]
         elif tone == 'b':
-            painted = [box(text)]
+            painted = [box(text, width)]
         elif tone == 'l':
             painted = [listrow(text, width)]
+        elif tone == 'm':
+            painted = [meter(text, width)]
+        elif tone == 'k':
+            painted = [marked(text, width)]
         elif tone in BASE:
             painted = paint(tone, text, width)
         else:
@@ -269,7 +312,7 @@ def linked(text):
 
 
 def parse_screens(path):
-    """Scenes: `## id | Title | state | caption [| 60] [| shot]`, a lede line, then rows."""
+    """Scenes: `## id | Title | state | caption [| COLUMNS] [| shot]`, a lede line, then rows."""
     out = []
     for block in re.split(r'^## ', path.read_text(), flags=re.M)[1:]:
         head, *body = block.split('\n')
@@ -278,7 +321,7 @@ def parse_screens(path):
         while rows_ and not rows_[-1]:
             rows_.pop()
         out.append(dict(id=id_, title=title, state=state, caption=caption, lede=body[0], rows=rows_,
-                        width=60 if '60' in flags else WIDTH, shot='shot' in flags))
+                        width=next((int(f) for f in flags if f.isdigit()), WIDTH), shot='shot' in flags))
     return out
 
 
@@ -357,7 +400,7 @@ def build():
         write(files, f'screens/{s["id"]}.svg', svg(s['rows'], s['width'], f'{s["title"]}: {s["lede"]}'))
         note = s['caption']
         page += [f'<a id="{s["id"]}"></a>', f'## {n:02d}. {s["title"]}', '',
-                 f'**{STATE[s["state"]].capitalize()}.** {linked(note)}{" Drawn at 60 columns." if s["width"] == 60 else ""}', '', s['lede'], '',
+                 f'**{STATE[s["state"]].capitalize()}.** {linked(note)}{f" Drawn at {s['width']} columns." if s["width"] != WIDTH else ""}', '', s['lede'], '',
                  f'![{s["title"]}](screens/{s["id"]}.svg)', '']
     write(files, 'screens.md', '\n'.join(page))
     # the daily commands
@@ -365,7 +408,10 @@ def build():
     page = ['# The daily commands', '',
             'The commands of the composer and the screens they add, as planned in the [daily commands](../rfcs/2026-12-22-daily-commands.md), '
             '[sessions](../rfcs/2026-12-22-sessions-in-daily-use.md), [commit](../rfcs/2026-12-22-commit-from-the-session.md) and '
-            '[project instructions](../rfcs/2026-12-22-project-instructions.md) RFCs. Every command that lists something uses one list under the prompt. '
+            '[project instructions](../rfcs/2026-12-22-project-instructions.md) RFCs, and the two that follow them: '
+            '[usage limits and activity](../rfcs/2026-12-22-usage-limits-and-activity.md) and [reports about the tool](../rfcs/2026-12-22-agent-reports.md). '
+            'The last four frames are an answer with [markdown](../rfcs/2026-12-22-markdown-in-the-transcript.md). '
+            'Every command that lists something uses one list under the prompt. '
             'Each caption links the issue that builds the screen. Generated by [`render.py`](render.py) from [`src/commands.txt`](src/commands.txt); do not edit the SVGs.', '',
             '| Screen | State |', '|---|---|']
     for s in scenes:
@@ -374,7 +420,7 @@ def build():
     for s in scenes:
         write(files, f'commands/{s["id"]}.svg', svg(s['rows'], s['width'], f'{s["title"]}: {s["lede"]}'))
         page += [f'<a id="{s["id"]}"></a>', f'## {s["title"]}', '',
-                 f'**{STATE[s["state"]].capitalize()}.** {linked(s["caption"])}{" Drawn at 60 columns." if s["width"] == 60 else ""}', '', s['lede'], '',
+                 f'**{STATE[s["state"]].capitalize()}.** {linked(s["caption"])}{f" Drawn at {s['width']} columns." if s["width"] != WIDTH else ""}', '', s['lede'], '',
                  f'![{s["title"]}](commands/{s["id"]}.svg)', '']
     write(files, 'commands.md', '\n'.join(page))
     # decisions

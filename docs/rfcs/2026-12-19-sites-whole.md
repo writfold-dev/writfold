@@ -2,7 +2,7 @@
 rfc: "2026-12-19-sites-whole"
 title: "The census as a requirement: sites.whole"
 status: accepted
-implementation: not-started
+implementation: complete
 authors: [Fable]
 created: 2026-12-19
 updated: 2026-12-19

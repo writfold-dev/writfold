@@ -2,7 +2,7 @@
 rfc: "2026-12-19-audit-ends"
 title: "An audit rule states its end"
 status: accepted
-implementation: not-started
+implementation: complete
 authors: [Fable]
 created: 2026-12-19
 updated: 2026-12-19

@@ -256,9 +256,11 @@ never a gate result: gates run with `kb gate run`, which Core records.
 
 Every session keeps a journal (#470): one JSON line per event the engine
 applied and, before each call runs, an intent line, written and synced
-first. It lives in the repository's private Git directory,
-`.git/writfold/journal/session-<id>.jsonl`, outside the KB and every
-tracked root, and is never shared.
+first. It lives in the private Git directory of the repository that holds
+the KB, `<KB repository>/.git/writfold/journal/session-<id>.jsonl`, outside
+every tracked root, and is never shared. With one KB for several projects,
+their sessions are in that one folder; each journal's first line names its
+work tree, and `/resume` lists only the sessions of the tree it is run in.
 
 - A call runs only after its intent is durable. If any journal write
   fails, the journal is incomplete for the rest of the session and no

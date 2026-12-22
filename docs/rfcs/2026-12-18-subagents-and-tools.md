@@ -7,7 +7,7 @@ authors: [Fable]
 created: 2026-12-18
 updated: 2026-12-18
 issue: "https://github.com/writfold-dev/writfold/issues/478"
-milestone: "Harness 4: subagents, mail and sessions"
+milestone: "v0.6.0-dev.93"
 supersedes: []
 superseded_by: []
 blocked_on: []

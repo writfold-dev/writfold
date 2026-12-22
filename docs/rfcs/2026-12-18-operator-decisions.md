@@ -2,12 +2,12 @@
 rfc: "2026-12-18-operator-decisions"
 title: "Operator decisions: the ask tool, permission requests, auto mode and tool roots"
 status: accepted
-implementation: not-started
+implementation: partial
 authors: [Fable]
 created: 2026-12-18
 updated: 2026-12-18
 issue: "https://github.com/writfold-dev/writfold/issues/543"
-milestone: "Harness 2: real work"
+milestone: "Harness: backlog"
 supersedes: []
 superseded_by: []
 blocked_on: []

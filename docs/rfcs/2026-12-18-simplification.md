@@ -2,7 +2,7 @@
 rfc: "2026-12-18-simplification"
 title: "Simplification: Core without a viewer, one export, and nothing kept for compatibility"
 status: accepted
-implementation: not-started
+implementation: partial
 authors: [Fable]
 created: 2026-12-18
 updated: 2026-12-18
