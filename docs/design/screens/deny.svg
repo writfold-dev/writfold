@@ -1,17 +1,17 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="876" height="278" viewBox="0 0 876 278" role="img" aria-label="A rule&#x27;s deny: A rule&#x27;s own deny gets the same answer every time. It never becomes a question, and no approval changes it.">
 <title>A rule&#x27;s deny: A rule&#x27;s own deny gets the same answer every time. It never becomes a question, and no approval changes it.</title>
 <rect width="876" height="278" rx="10" fill="#1A1917"/>
-<g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="14" xml:space="preserve" fill="#E8E4DA">
-<text y="33"><tspan x="18.0" fill="#FF6B80">●</tspan><tspan x="34.8" fill="#FAF8F2" font-weight="700">Edit</tspan><tspan x="68.4" fill="#E8E4DA">(vendor/toml/src/de.rs)</tspan></text>
-<text y="55"><tspan x="34.8" fill="#66625B">⎿</tspan><tspan x="43.2" fill="#FF6B80"> ✗ refused at pre-tool by rule vendored-is-frozen</tspan></text>
-<text y="77"><tspan x="18.0" fill="#E8E4DA">    vendor/ is never edited by hand</tspan></text>
-<text y="99"><tspan x="18.0" fill="#918D84">    rule  .writfold/guards/vendored-is-frozen.toml</tspan></text>
-<text y="121"><tspan x="18.0" fill="#E5B454">    next: none for an agent: this rule denies the call; choose another call</tspan></text>
-<text y="143"><tspan x="18.0" fill="#D97757">●</tspan><tspan x="26.4" fill="#E8E4DA"> I&#x27;ll try the edit once more.</tspan></text>
-<text y="165"><tspan x="18.0" fill="#FF6B80">●</tspan><tspan x="34.8" fill="#FAF8F2" font-weight="700">Edit</tspan><tspan x="68.4" fill="#E8E4DA">(vendor/toml/src/de.rs)</tspan></text>
-<text y="187"><tspan x="34.8" fill="#66625B">⎿</tspan><tspan x="43.2" fill="#FF6B80"> ✗ refused at pre-tool by rule vendored-is-frozen · 2nd time, the same call</tspan></text>
-<text y="209"><tspan x="18.0" fill="#E8E4DA">    vendor/ is never edited by hand</tspan></text>
-<text y="231"><tspan x="18.0" fill="#918D84">    rule  .writfold/guards/vendored-is-frozen.toml</tspan></text>
-<text y="253"><tspan x="18.0" fill="#E5B454">    next: none for an agent: this rule denies the call; choose another call</tspan></text>
+<g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="14" fill="#E8E4DA">
+<text y="33" xml:space="preserve"><tspan x="18.0" fill="#FF6B80">●</tspan><tspan x="34.8" fill="#FAF8F2" font-weight="700">Edit</tspan><tspan x="68.4" fill="#E8E4DA">(vendor/toml/src/de.rs)</tspan></text>
+<text y="55" xml:space="preserve"><tspan x="34.8" fill="#66625B">⎿</tspan><tspan x="43.2" fill="#FF6B80"> ✗ refused at pre-tool by rule vendored-is-frozen</tspan></text>
+<text y="77" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">    vendor/ is never edited by hand</tspan></text>
+<text y="99" xml:space="preserve"><tspan x="18.0" fill="#918D84">    rule  .writfold/guards/vendored-is-frozen.toml</tspan></text>
+<text y="121" xml:space="preserve"><tspan x="18.0" fill="#E5B454">    next: none for an agent: this rule denies the call; choose another call</tspan></text>
+<text y="143" xml:space="preserve"><tspan x="18.0" fill="#D97757">●</tspan><tspan x="26.4" fill="#E8E4DA"> I&#x27;ll try the edit once more.</tspan></text>
+<text y="165" xml:space="preserve"><tspan x="18.0" fill="#FF6B80">●</tspan><tspan x="34.8" fill="#FAF8F2" font-weight="700">Edit</tspan><tspan x="68.4" fill="#E8E4DA">(vendor/toml/src/de.rs)</tspan></text>
+<text y="187" xml:space="preserve"><tspan x="34.8" fill="#66625B">⎿</tspan><tspan x="43.2" fill="#FF6B80"> ✗ refused at pre-tool by rule vendored-is-frozen · 2nd time, the same call</tspan></text>
+<text y="209" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">    vendor/ is never edited by hand</tspan></text>
+<text y="231" xml:space="preserve"><tspan x="18.0" fill="#918D84">    rule  .writfold/guards/vendored-is-frozen.toml</tspan></text>
+<text y="253" xml:space="preserve"><tspan x="18.0" fill="#E5B454">    next: none for an agent: this rule denies the call; choose another call</tspan></text>
 </g>
 </svg>

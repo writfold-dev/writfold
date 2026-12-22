@@ -473,6 +473,14 @@ in-process subagents work (#458 after #478). Verus was dropped (owner,
 5. **[Later](https://github.com/writfold-dev/writfold/milestone/86).**
    #479, #480, #481, #459.
 
+**22 December 2026.** The four numbered milestones are retired. What they
+still held open is in
+[v0.6.0-dev.84](https://github.com/writfold-dev/writfold/milestone/94),
+[v0.6.0-dev.85](https://github.com/writfold-dev/writfold/milestone/96) and
+[Harness: backlog](https://github.com/writfold-dev/writfold/milestone/86),
+ordered by the [daily commands RFC](2026-12-22-daily-commands.md) and its
+companions.
+
 ## Alternatives
 
 - **Keep the 16 December order.** It qualifies bytes and a provider before

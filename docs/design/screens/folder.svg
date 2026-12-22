@@ -1,22 +1,22 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="876" height="366" viewBox="0 0 876 366" role="img" aria-label="Permission: a folder: Folders outside the work tree, to read or write. The box starts on No.">
 <title>Permission: a folder: Folders outside the work tree, to read or write. The box starts on No.</title>
 <rect width="876" height="366" rx="10" fill="#1A1917"/>
-<g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="14" xml:space="preserve" fill="#E8E4DA">
+<g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="14" fill="#E8E4DA">
 <rect x="12.0" y="238" width="852.0" height="22" rx="4" fill="#302E2A"/>
-<text y="33"><tspan x="18.0" fill="#66625B">╭─ </tspan><tspan x="43.2" fill="#D97757">agent-1 asks · 1 of 3</tspan></text>
-<text y="55"><tspan x="18.0" fill="#66625B">│  </tspan><tspan x="43.2" fill="#E8E4DA">run: this reaches folders beyond the work tree. Allow it?</tspan></text>
-<text y="77"><tspan x="18.0" fill="#66625B">│  </tspan><tspan x="43.2" fill="#918D84">$</tspan><tspan x="60.0" fill="#FAF8F2" font-weight="700">cargo doc --no-deps</tspan></text>
-<text y="99"><tspan x="18.0" fill="#66625B">│  </tspan><tspan x="43.2" fill="#E8E4DA">why         &quot;the docs are built outside the tree&quot; (the agent&#x27;s words)</tspan></text>
-<text y="121"><tspan x="18.0" fill="#66625B">│  </tspan><tspan x="43.2" fill="#E8E4DA">asks for    folders</tspan></text>
-<text y="143"><tspan x="18.0" fill="#66625B">│  </tspan><tspan x="43.2" fill="#E8E4DA">reads       /usr/share/doc</tspan></text>
-<text y="165"><tspan x="18.0" fill="#66625B">│  </tspan><tspan x="43.2" fill="#E8E4DA">writes      ~/out</tspan></text>
-<text y="187"><tspan x="18.0" fill="#66625B">│  </tspan><tspan x="43.2" fill="#E8E4DA">adds        the folders named, bound at their own path</tspan></text>
-<text y="209"><tspan x="18.0" fill="#66625B">│  </tspan><tspan x="43.2" fill="#E8E4DA">without it  the work tree only</tspan></text>
-<text y="231"><tspan x="18.0" fill="#66625B">│  </tspan><tspan x="60.0" fill="#918D84">1.</tspan><tspan x="76.8" fill="#E8E4DA"> Yes, this call, once</tspan></text>
-<text y="253"><tspan x="18.0" fill="#66625B">│  </tspan><tspan x="43.2" fill="#D97757">❯</tspan><tspan x="60.0" fill="#918D84">2.</tspan><tspan x="76.8" fill="#FAF8F2"> No</tspan></text>
-<text y="275"><tspan x="18.0" fill="#66625B">│  </tspan><tspan x="60.0" fill="#918D84">3.</tspan><tspan x="76.8" fill="#E8E4DA"> No, and say what to do instead</tspan></text>
-<text y="297"><tspan x="18.0" fill="#66625B">╰─ </tspan></text>
-<text y="319"><tspan x="18.0" fill="#66625B">╭─ </tspan><tspan x="43.2" fill="#D97757">load test</tspan><tspan x="118.8" fill="#66625B"> · </tspan><tspan x="144.0" fill="#918D84">auto</tspan><tspan x="177.6" fill="#66625B"> · </tspan><tspan x="202.8" fill="#918D84">16 agents                               </tspan><tspan x="538.8" fill="#66625B">16 agents streaming, one tool flooding</tspan></text>
-<text y="341"><tspan x="18.0" fill="#66625B">╰─ </tspan><tspan x="43.2" fill="#D97757">» streaming</tspan><tspan x="135.6" fill="#918D84"> · ↑↓ move · enter confirm · 1-4 choose · esc no</tspan></text>
+<text y="33" xml:space="preserve"><tspan x="18.0" fill="#66625B">╭─ </tspan><tspan x="43.2" fill="#D97757">agent-1 asks · 1 of 3</tspan></text>
+<text y="55" xml:space="preserve"><tspan x="18.0" fill="#66625B">│  </tspan><tspan x="43.2" fill="#E8E4DA">run: this reaches folders beyond the work tree. Allow it?</tspan></text>
+<text y="77" xml:space="preserve"><tspan x="18.0" fill="#66625B">│  </tspan><tspan x="43.2" fill="#918D84">$</tspan><tspan x="60.0" fill="#FAF8F2" font-weight="700">cargo doc --no-deps</tspan></text>
+<text y="99" xml:space="preserve"><tspan x="18.0" fill="#66625B">│  </tspan><tspan x="43.2" fill="#E8E4DA">why         &quot;the docs are built outside the tree&quot; (the agent&#x27;s words)</tspan></text>
+<text y="121" xml:space="preserve"><tspan x="18.0" fill="#66625B">│  </tspan><tspan x="43.2" fill="#E8E4DA">asks for    folders</tspan></text>
+<text y="143" xml:space="preserve"><tspan x="18.0" fill="#66625B">│  </tspan><tspan x="43.2" fill="#E8E4DA">reads       /usr/share/doc</tspan></text>
+<text y="165" xml:space="preserve"><tspan x="18.0" fill="#66625B">│  </tspan><tspan x="43.2" fill="#E8E4DA">writes      ~/out</tspan></text>
+<text y="187" xml:space="preserve"><tspan x="18.0" fill="#66625B">│  </tspan><tspan x="43.2" fill="#E8E4DA">adds        the folders named, bound at their own path</tspan></text>
+<text y="209" xml:space="preserve"><tspan x="18.0" fill="#66625B">│  </tspan><tspan x="43.2" fill="#E8E4DA">without it  the work tree only</tspan></text>
+<text y="231" xml:space="preserve"><tspan x="18.0" fill="#66625B">│  </tspan><tspan x="60.0" fill="#918D84">1.</tspan><tspan x="76.8" fill="#E8E4DA"> Yes, this call, once</tspan></text>
+<text y="253" xml:space="preserve"><tspan x="18.0" fill="#66625B">│  </tspan><tspan x="43.2" fill="#D97757">❯</tspan><tspan x="60.0" fill="#918D84">2.</tspan><tspan x="76.8" fill="#FAF8F2"> No</tspan></text>
+<text y="275" xml:space="preserve"><tspan x="18.0" fill="#66625B">│  </tspan><tspan x="60.0" fill="#918D84">3.</tspan><tspan x="76.8" fill="#E8E4DA"> No, and say what to do instead</tspan></text>
+<text y="297" xml:space="preserve"><tspan x="18.0" fill="#66625B">╰─ </tspan></text>
+<text y="319" xml:space="preserve"><tspan x="18.0" fill="#66625B">╭─ </tspan><tspan x="43.2" fill="#D97757">load test</tspan><tspan x="118.8" fill="#66625B"> · </tspan><tspan x="144.0" fill="#918D84">auto</tspan><tspan x="177.6" fill="#66625B"> · </tspan><tspan x="202.8" fill="#918D84">16 agents                               </tspan><tspan x="538.8" fill="#66625B">16 agents streaming, one tool flooding</tspan></text>
+<text y="341" xml:space="preserve"><tspan x="18.0" fill="#66625B">╰─ </tspan><tspan x="43.2" fill="#D97757">» streaming</tspan><tspan x="135.6" fill="#918D84"> · ↑↓ move · enter confirm · 1-4 choose · esc no</tspan></text>
 </g>
 </svg>

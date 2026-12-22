@@ -529,3 +529,11 @@ Each has the default this RFC takes.
 - 2026-12-18: Accepted under the owner's accept-by-default rule and the
   owner's blanket approval of the same day. The owner reviews, amends or
   rejects afterwards.
+- 2026-12-22: The [daily commands](2026-12-22-daily-commands.md) and
+  [sessions](2026-12-22-sessions-in-daily-use.md) RFCs add three things to
+  this design, each drawn in [`docs/design/commands.md`](../design/commands.md)
+  and each amending the tables here in the change that builds it: one list
+  under the prompt for every command that lists something (#847); a field
+  `Using ChatGPT plan` after the model in the status box, dropped after the
+  mode and before the model is cut (#560); and the tree gutters `├ │ └` as
+  faint chrome with an ASCII form (#855). No tone is added.

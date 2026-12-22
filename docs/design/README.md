@@ -8,7 +8,7 @@ short rules, so a change can be checked against them without reading 1,200 lines
 
 Before a change to what the harness draws (a row, a glyph, a colour, a key, a box, a width):
 
-1. Find the screen in [screens.md](screens.md) or [decisions.md](decisions.md) and read its
+1. Find the screen in [screens.md](screens.md), [commands.md](commands.md) or [decisions.md](decisions.md) and read its
    state: what is built and what is open work.
 2. Check the change against [language.md](language.md) and use only tones from
    [palette.md](palette.md). The palette is closed; a new tone is an RFC change.
@@ -29,11 +29,12 @@ frames here are the readable form.
 | [language.md](language.md) | The design language: layout, no spinner or clock, receipts, refusals, boxes, colour, widths, keys |
 | [palette.md](palette.md) | Every tone and fill with its meaning and hex, where it lives in code, and where the site differs |
 | [screens.md](screens.md) | The 31 screens of the final design, at 100 columns, one at 60 and one in ASCII |
+| [commands.md](commands.md) | The daily commands as planned on 22 December 2026: the one list under the prompt, `/status`, `/usage`, `/skills`, `/model`, `/resume`, `/tree`, `/compact`, `/diff`, the instructions block and the commit box |
 | [decisions.md](decisions.md) | The operator's boxes: ask, permission, tool roots, auto mode, a child's request |
 | [history.md](history.md) | The three layouts that were not chosen (Quiet, Workshop, Ledger), kept as history |
 | `src/*.txt` | The frames as text: one row per line, a tone letter then the text |
-| `screens/`, `decisions/`, `history/` | The generated SVGs, one per frame |
-| [render.py](render.py) | Turns `src/*.txt` into the SVGs and the three pages; standard library only |
+| `screens/`, `commands/`, `decisions/`, `history/` | The generated SVGs, one per frame |
+| [render.py](render.py) | Turns `src/*.txt` into the SVGs and the four pages; standard library only |
 
 ## The source format
 
@@ -41,7 +42,8 @@ A row is a tone letter, a space and the text. The letters: `p` plain, `c` a call
 call still running, `g` a receipt, `q` a partial receipt, `r` a refusal or failed call, `y`
 `next:`, `d` dim, `h` a host block, `a` an agent row, `-` and `+` diff rows, `s` and `t` the two
 status lines (`{>}` sends the rest of a `s` row to the right edge), `b` a row of the operator's
-box, `=` a rule, `~` a note that is not terminal output. The head of a row (`●`, `⎿`, `❯`, `✗`)
+box, `l` a row of the list under the prompt (`❯` the focused row, `-` one that cannot be picked; cells are
+parted by two spaces), `=` a rule, `~` a note that is not terminal output. The head of a row (`●`, `⎿`, `❯`, `✗`)
 decides which parts take which tone; `render.py` has the rules, and a row that cannot wrap fails
 the render. The SVGs use monospace text and no external fonts; each run is placed at its own cell
 so the columns line up in any monospace font.

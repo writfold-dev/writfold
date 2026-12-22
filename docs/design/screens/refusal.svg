@@ -1,19 +1,19 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="876" height="278" viewBox="0 0 876 278" role="img" aria-label="A refusal: The call never ran. Under its head: the site and rule, what is owed, the rule&#x27;s file, and one next: line. A pass prints nothing.">
 <title>A refusal: The call never ran. Under its head: the site and rule, what is owed, the rule&#x27;s file, and one next: line. A pass prints nothing.</title>
 <rect width="876" height="278" rx="10" fill="#1A1917"/>
-<g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="14" xml:space="preserve" fill="#E8E4DA">
+<g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="14" fill="#E8E4DA">
 <rect x="51.6" y="194" width="806.4" height="22" rx="0" fill="#4B2328"/>
 <rect x="51.6" y="216" width="806.4" height="22" rx="0" fill="#1E3B28"/>
-<text y="33"><tspan x="18.0" fill="#FF6B80">●</tspan><tspan x="34.8" fill="#FAF8F2" font-weight="700">Edit</tspan><tspan x="68.4" fill="#E8E4DA">(src/config.rs)</tspan></text>
-<text y="55"><tspan x="34.8" fill="#66625B">⎿</tspan><tspan x="43.2" fill="#FF6B80"> ✗ refused at pre-tool by rule guidelines-first</tspan></text>
-<text y="77"><tspan x="18.0" fill="#E8E4DA">    owes  a whole read of docs/rust.md since the last cut</tspan></text>
-<text y="99"><tspan x="18.0" fill="#918D84">    rule  .writfold/guards/guidelines-first.toml</tspan></text>
-<text y="121"><tspan x="18.0" fill="#E5B454">    next: read docs/rust.md</tspan></text>
-<text y="143"><tspan x="18.0" fill="#5DBB74">●</tspan><tspan x="34.8" fill="#FAF8F2" font-weight="700">Read</tspan><tspan x="68.4" fill="#E8E4DA">(docs/rust.md)</tspan></text>
-<text y="165"><tspan x="34.8" fill="#66625B">⎿</tspan><tspan x="43.2" fill="#5DBB74"> complete · L1-L41 · ledger:read:docs/rust.md</tspan></text>
-<text y="187"><tspan x="18.0" fill="#5DBB74">●</tspan><tspan x="34.8" fill="#FAF8F2" font-weight="700">Edit</tspan><tspan x="68.4" fill="#E8E4DA">(src/config.rs)</tspan></text>
-<text y="209"><tspan x="51.6" fill="#FFD3D4">92 - .unwrap_or(50);</tspan></text>
-<text y="231"><tspan x="51.6" fill="#C9EFD2">92 + .unwrap_or(5);</tspan></text>
-<text y="253"><tspan x="34.8" fill="#66625B">⎿</tspan><tspan x="43.2" fill="#5DBB74"> complete · L92 · ledger:edit:src/config.rs</tspan></text>
+<text y="33" xml:space="preserve"><tspan x="18.0" fill="#FF6B80">●</tspan><tspan x="34.8" fill="#FAF8F2" font-weight="700">Edit</tspan><tspan x="68.4" fill="#E8E4DA">(src/config.rs)</tspan></text>
+<text y="55" xml:space="preserve"><tspan x="34.8" fill="#66625B">⎿</tspan><tspan x="43.2" fill="#FF6B80"> ✗ refused at pre-tool by rule guidelines-first</tspan></text>
+<text y="77" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">    owes  a whole read of docs/rust.md since the last cut</tspan></text>
+<text y="99" xml:space="preserve"><tspan x="18.0" fill="#918D84">    rule  .writfold/guards/guidelines-first.toml</tspan></text>
+<text y="121" xml:space="preserve"><tspan x="18.0" fill="#E5B454">    next: read docs/rust.md</tspan></text>
+<text y="143" xml:space="preserve"><tspan x="18.0" fill="#5DBB74">●</tspan><tspan x="34.8" fill="#FAF8F2" font-weight="700">Read</tspan><tspan x="68.4" fill="#E8E4DA">(docs/rust.md)</tspan></text>
+<text y="165" xml:space="preserve"><tspan x="34.8" fill="#66625B">⎿</tspan><tspan x="43.2" fill="#5DBB74"> complete · L1-L41 · ledger:read:docs/rust.md</tspan></text>
+<text y="187" xml:space="preserve"><tspan x="18.0" fill="#5DBB74">●</tspan><tspan x="34.8" fill="#FAF8F2" font-weight="700">Edit</tspan><tspan x="68.4" fill="#E8E4DA">(src/config.rs)</tspan></text>
+<text y="209" xml:space="preserve"><tspan x="51.6" fill="#FFD3D4">92 - .unwrap_or(50);</tspan></text>
+<text y="231" xml:space="preserve"><tspan x="51.6" fill="#C9EFD2">92 + .unwrap_or(5);</tspan></text>
+<text y="253" xml:space="preserve"><tspan x="34.8" fill="#66625B">⎿</tspan><tspan x="43.2" fill="#5DBB74"> complete · L92 · ledger:edit:src/config.rs</tspan></text>
 </g>
 </svg>
