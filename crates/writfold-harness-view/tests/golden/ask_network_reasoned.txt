@@ -19,7 +19,7 @@ B|❯ push it
  :ffdddddddddddd
  |│ asks for    the network
  :ffdddddddddddd
- |│ adds        network access, with the rest of the sandbox kept
+ |│ adds        network access
  :ffdddddddddddd
  |│ without it  no network
  :ffdddddddddddd
@@ -46,7 +46,7 @@ B|❯ push it
  :aaggSSSS          dddddddd                  dd
  |    ○ tester      waiting for the …  1/20 · 0s · 3.2k tokens
  :aa  ffmmmmmm      mmmmmmmmmmmmmmmmm  ddddfffddfffddddddddddd
-== box (13 rows)
+== box (12 rows)
  |╭─ tester asks · 1 of 1
  :fffmmmmmm     ddddddddd
  |│ run: this needs the network. Allow it?
@@ -59,9 +59,7 @@ B|❯ push it
  :ffdddddddddddd
  |│ asks for    the network
  :ffdddddddddddd
- |│ adds        network access, with the rest of the
- :ffdddddddddddd
- |│             sandbox kept
+ |│ adds        network access
  :ffdddddddddddd
  |│ without it  no network
  :ffdddddddddddd
@@ -99,7 +97,7 @@ B|> push it
  :ffdddddddddddd
  || asks for    the network
  :ffdddddddddddd
- || adds        network access, with the rest of the sandbox kept
+ || adds        network access
  :ffdddddddddddd
  || without it  no network
  :ffdddddddddddd

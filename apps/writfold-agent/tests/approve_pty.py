@@ -53,8 +53,8 @@ def calls(tool, args):
 
 
 EDIT = {'path': 'src/config.rs', 'before': '    let ms = 5;', 'after': '    let ms = 50;'}
-RUN_ARGS = {'command': 'sleep 3; printf "def a():\\n    return 1\\n"'}
-AGAIN = {'command': 'echo second > /dev/null; echo done'}
+RUN_ARGS = {'command': 'sleep 3; printf "def a():\\n    return 1\\n"', 'write': True}
+AGAIN = {'command': 'echo second > /dev/null; echo done', 'write': True}
 STREAMS = [READ.encode(), calls('edit', EDIT), calls('run', RUN_ARGS), calls('run', AGAIN),
            open(os.path.join(FIXTURES, 'text.sse'), 'rb').read()]
 REQUESTS = []
