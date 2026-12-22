@@ -8,7 +8,7 @@ short rules, so a change can be checked against them without reading 1,200 lines
 
 Before a change to what the harness draws (a row, a glyph, a colour, a key, a box, a width):
 
-1. Find the screen in [screens.md](screens.md), [commands.md](commands.md), [agents.md](agents.md), [status.md](status.md), [usage.md](usage.md), [start.md](start.md), [select.md](select.md) or [decisions.md](decisions.md) and read its
+1. Find the screen in [screens.md](screens.md), [commands.md](commands.md), [agents.md](agents.md), [status.md](status.md), [usage.md](usage.md), [start.md](start.md), [select.md](select.md), [approval.md](approval.md) or [decisions.md](decisions.md) and read its
    state: what is built and what is open work.
 2. Check the change against [language.md](language.md) and use only tones from
    [palette.md](palette.md). The palette is closed; a new tone is an RFC change.
@@ -36,9 +36,10 @@ frames here are the readable form.
 | [start.md](start.md) | Starting in the wrong place: the refusal in the home folder with the list of projects, a folder that is not a repository, and a run that is about another checkout |
 | [select.md](select.md) | Selecting and copying: the selection, the words that confirm or refuse a copy, what a copy holds, and the pager |
 | [decisions.md](decisions.md) | The operator's boxes: ask, permission, tool roots, auto mode, a child's request |
+| [approval.md](approval.md) | A proposal of 22 December 2026 for those boxes, not accepted yet ([#966](https://github.com/writfold-dev/writfold/issues/966)): a filled tab for each request, Yes / No / Other, checkboxes, a review before several answers are sent, the keys, 60 columns, without colour and ASCII, and the tab look that was not chosen |
 | [history.md](history.md) | The three layouts that were not chosen (Quiet, Workshop, Ledger), kept as history |
 | `src/*.txt` | The frames as text: one row per line, a tone letter then the text |
-| `screens/`, `commands/`, `agents/`, `status/`, `usage/`, `start/`, `select/`, `decisions/`, `history/` | The generated SVGs, one per frame |
+| `screens/`, `commands/`, `agents/`, `status/`, `usage/`, `start/`, `select/`, `approval/`, `decisions/`, `history/` | The generated SVGs, one per frame |
 | [render.py](render.py) | Turns `src/*.txt` into the SVGs and the four pages; standard library only |
 
 ## The source format
@@ -48,10 +49,10 @@ call still running, `g` a receipt, `q` a partial receipt, `r` a refusal or faile
 `next:`, `d` dim, `h` a host block, `a` an agent row, `-` and `+` diff rows, `s` and `t` the two
 status lines (`{>}` sends the rest of a `s` row to the right edge), `m` a dim row that holds a meter or
 day cells (`▰` and `▁▃▅▇` amber, `▱` faint), `k` a row of the model's text after markdown (`**…**` bold with its marks gone, backticks and the `│ ┆` code gutter faint), `b` a row of the operator's
-box, `x` a row written with its tones (`{dim:text}`, `{f:…}`, `{ac:…}`, `{am:…}`, `{ok:…}`, `{err:…}`, `{warn:…}`, `{ho:…}`, `{code:…}`, `{h1:…}` to `{h3:…}` the heat steps; `{b:…}` bold, `{sub:…}` bold and dim, `{em:…}` slanted, `{rev:…}` reversed; `{>}` sends the rest to the right edge; a leading `{band}` or `{focus}` fills the row), `l` a row of the list under the prompt (`❯` the focused row, `-` one that cannot be picked; cells are
+box, `x` a row written with its tones (`{dim:text}`, `{f:…}`, `{ac:…}`, `{am:…}`, `{ok:…}`, `{err:…}`, `{warn:…}`, `{ho:…}`, `{code:…}`, `{h1:…}` to `{h3:…}` the heat steps; `{b:…}` bold, `{sub:…}` bold and dim, `{em:…}` slanted, `{rev:…}` reversed; `{here:…}`, `{wait:…}`, `{yes:…}`, `{no:…}`, `{leaf:…}` a tab with its fill; `{>}` sends the rest to the right edge; a leading `{band}`, `{focus}`, `{leaf}` or `{leaffocus}` fills the row), `l` a row of the list under the prompt (`❯` the focused row, `-` one that cannot be picked; cells are
 parted by two spaces), `=` a rule, `~` a note that is not terminal output. The head of a row (`●`, `⎿`, `❯`, `✗`)
 decides which parts take which tone; `render.py` has the rules, and a row that cannot wrap fails
-the render. A page listed in `PAGES` of `render.py` (`agents`, `status`, `usage`, `start`, `select`) carries its own title and introduction before its first scene. The SVGs use monospace text and no external fonts; each run is placed at its own cell
+the render. A page listed in `PAGES` of `render.py` (`agents`, `status`, `usage`, `start`, `select`, `approval`) carries its own title and introduction before its first scene. The SVGs use monospace text and no external fonts; each run is placed at its own cell
 so the columns line up in any monospace font.
 
 The mocks come from the writfold-dev website, where they were replaced by one screenshot. The
