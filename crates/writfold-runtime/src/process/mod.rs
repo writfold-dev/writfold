@@ -4,7 +4,9 @@ mod runner;
 mod supervisor;
 
 pub use error::ProcessError;
-pub use runner::{Tail, TailLimits, Tailed, TailedEnd, run_tailed, run_tailed_input};
+pub use runner::{
+    Tail, TailLimits, Tailed, TailedEnd, run_tailed, run_tailed_input, run_tailed_until,
+};
 pub(crate) use runner::{check_stop, run};
 pub use supervisor::ProcessSupervisor;
 use writfold_domain::ByteCount;

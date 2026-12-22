@@ -3,7 +3,8 @@ use crate::{
     line::{Fill, Line, Tone},
     markdown::Draw,
     result,
-    scene::{Block, BlockKind},
+    scene::{Block, BlockKind, RUNS_LONG},
+    working::lasted,
 };
 
 /// The display width of one character, supplied by the edge (the terminal
@@ -262,6 +263,14 @@ fn call(block: &Block, room: Room, shown_rows: usize, trailer: bool, out: &mut V
             Tone::Dim
         };
         rows(out, Look::new("  ⎿ ", "    ", Tone::Faint, tone), row, room);
+    }
+    // Slow and stuck look different when the time moves (#871).
+    if block.open && block.ran_s >= RUNS_LONG {
+        let time = format!(
+            "running \u{b7} {}",
+            lasted(block.ran_s.saturating_mul(1_000))
+        );
+        out.push(Line::parts(&[(Tone::Faint, "  ⎿ "), (Tone::Dim, &time)]));
     }
     result::closing(block, room, trailer, out);
 }

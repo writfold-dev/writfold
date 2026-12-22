@@ -7,6 +7,9 @@ use writfold_harness::{
     tool::Status,
 };
 
+/// After how many seconds a running call says how long it has taken.
+pub const RUNS_LONG: u64 = 3;
+
 impl Scene {
     pub(super) fn call(&mut self, call: CallId) -> Option<&mut Block> {
         self.blocks
@@ -21,6 +24,23 @@ impl Scene {
         let mut fresh = block(agent, BlockKind::Call, head, true);
         fresh.call = Some(call);
         self.push(fresh);
+    }
+
+    /// The time now, for the calls that run (#871): whether a call's row of
+    /// how long it has taken is a new one.
+    pub fn clock(&mut self, now_ms: u64) -> bool {
+        let mut moved = false;
+        let running = |block: &&mut Block| block.open && block.kind == BlockKind::Call;
+        for block in self.blocks.iter_mut().filter(running) {
+            let since = *block.since.get_or_insert(now_ms);
+            let ran = now_ms.saturating_sub(since).div_euclid(1_000);
+            if ran != block.ran_s {
+                block.ran_s = ran;
+                block.rev = block.rev.wrapping_add(1);
+                moved |= ran >= RUNS_LONG;
+            }
+        }
+        moved
     }
 
     pub(super) fn output(&mut self, call: CallId, chunk: &str) {

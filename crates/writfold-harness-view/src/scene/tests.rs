@@ -263,3 +263,48 @@ fn output_keeps_its_rows_and_a_finished_call_leaves_the_status() {
     scene.finished(call, Status::Ok, "", &[Did::Exit(Some(0))]);
     assert_eq!(status(&scene).as_deref(), Some("thinking"));
 }
+
+/// #871: slow and stuck looked the same.
+#[test]
+fn a_running_call_says_how_long_it_has_taken_and_a_finished_one_does_not() {
+    let mut scene = Scene::default();
+    let call = CallId(7);
+    scene.apply(&View::CallStarted {
+        agent: AgentId::MAIN,
+        call,
+        tool: "run".into(),
+        subject: "sleep 90".into(),
+    });
+    let room = crate::layout::Room {
+        draw: crate::markdown::Draw::Full,
+        width: 60,
+        measure: |_| 1,
+    };
+    let rows = |scene: &Scene| -> Vec<String> {
+        let block = scene.blocks.last();
+        let lines = block.map(|block| crate::layout::lines(block, room));
+        lines
+            .unwrap_or_default()
+            .into_iter()
+            .map(|line| line.text)
+            .collect()
+    };
+    assert!(!scene.clock(10_000), "it has just begun");
+    assert!(!scene.clock(12_999), "a short call says nothing");
+    assert_eq!(rows(&scene), ["\u{25cf} Run(sleep 90)"]);
+    assert!(scene.clock(13_000));
+    assert!(!scene.clock(13_400), "the same second is the same picture");
+    assert!(scene.clock(75_000));
+    assert_eq!(
+        rows(&scene),
+        ["\u{25cf} Run(sleep 90)", "  \u{23bf} running \u{b7} 1m 05s"]
+    );
+    scene.apply(&View::CallFinished {
+        call,
+        status: Status::Ok,
+        trailer: String::new(),
+        did: Vec::new(),
+    });
+    assert!(!scene.clock(80_000));
+    assert!(!rows(&scene).iter().any(|row| row.contains("running")));
+}

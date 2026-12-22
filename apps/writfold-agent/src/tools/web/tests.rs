@@ -44,6 +44,7 @@ fn tool(name: &str, allow: Vec<String>) -> Result<(Dir, Web), String> {
         cwd: std::env::temp_dir(),
         clock: Some(1_800_000_000),
         timeout: 5,
+        stops: Default::default(),
     };
     Ok((dir, web))
 }
@@ -173,4 +174,30 @@ fn the_harness_and_the_fetch_crate_name_the_same_origin() {
             );
         }
     }
+}
+
+/// #871: a server that never answers held the call for its whole time cap.
+#[test]
+fn a_stop_ends_a_fetch_that_waits() -> TestResult {
+    let silent = TcpListener::bind("127.0.0.1:0").map_err(|e| e.to_string())?;
+    let at = silent.local_addr().map_err(|e| e.to_string())?;
+    let origin = format!("http://{at}");
+    let (_dir, web) = tool("stopped", vec![origin.clone()])?;
+    let asked = call(&format!("{origin}/slow"));
+    let began = std::time::Instant::now();
+    let out = std::thread::scope(|scope| {
+        let running = scope.spawn(|| web.run(&asked, &mut |_| {}));
+        std::thread::sleep(std::time::Duration::from_millis(300));
+        web.stops.stop_agents(&[AgentId(0)]);
+        running.join()
+    });
+    let out = out.map_err(|_| "the fetch panicked")?;
+    assert!(
+        began.elapsed() < std::time::Duration::from_secs(4),
+        "{:?}",
+        began.elapsed()
+    );
+    assert_eq!(out.status, Status::Error);
+    assert!(out.text.contains("stopped by the operator"), "{}", out.text);
+    Ok(())
 }

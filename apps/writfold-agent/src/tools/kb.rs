@@ -47,6 +47,8 @@ pub struct Kb {
     /// Calls whose network the operator approved for a gate that declares
     /// it: each is spent by the run it clears.
     pub approvals: std::sync::Arc<std::sync::Mutex<std::collections::BTreeSet<u64>>>,
+    /// Esc ends a gate's command as it ends a `run` (#871).
+    pub stops: std::sync::Arc<super::run::stops::Stops>,
 }
 
 /// The coverage Core's own trailer states: `complete` is the whole of what
@@ -164,6 +166,7 @@ impl Kb {
                 .lock()
                 .is_ok_and(|mut held| held.remove(&call)),
             by: Some(format!("{}:{call}", self.session)),
+            stop: None,
         };
         Ok(request)
     }
@@ -198,12 +201,19 @@ impl Tool for Kb {
         self.approve_call(call);
     }
 
+    fn cancel(&self, call: &Call) {
+        self.stops.stop(call.id);
+    }
+
     fn run(&self, call: &Call, _progress: &mut dyn FnMut(&str)) -> Outcome {
-        let request = match self.request(&call.subject, (call.agent, call.id.0)) {
+        let mut request = match self.request(&call.subject, (call.agent, call.id.0)) {
             Ok(request) => request,
             Err(why) => return failed(why),
         };
-        let out = match writfold_kb::run_as(&request, Some(&self.session)) {
+        request.contain.stop = Some(self.stops.flag(call.id, call.agent));
+        let ran = writfold_kb::run_as(&request, Some(&self.session));
+        self.stops.done(call.id);
+        let out = match ran {
             Ok(out) => out,
             Err(error) => return failed(format!("kb: {error}")),
         };
@@ -302,6 +312,7 @@ mod network_tests {
             session: "s".into(),
             roots: Default::default(),
             approvals: Default::default(),
+            stops: Default::default(),
             trees: Default::default(),
         };
         Ok((kb, base))

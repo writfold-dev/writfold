@@ -14,7 +14,9 @@ pub(crate) struct Output {
 
 #[path = "tailed.rs"]
 mod tailed;
-pub use tailed::{Tail, TailLimits, Tailed, TailedEnd, run_tailed, run_tailed_input};
+pub use tailed::{
+    Tail, TailLimits, Tailed, TailedEnd, run_tailed, run_tailed_input, run_tailed_until,
+};
 
 struct OwnedChild<'a> {
     child: Child,

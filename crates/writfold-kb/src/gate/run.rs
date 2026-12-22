@@ -264,7 +264,11 @@ fn answer(
         done.outcome.name(),
         e.duration_ms
     ));
-    if let Some(why) = &e.error {
+    if e.error.as_deref() == Some(super::exec::STOPPED) {
+        answer
+            .notes
+            .push("stopped by the operator before it ended: the outcome is unknown".into());
+    } else if let Some(why) = &e.error {
         answer.notes.push(format!(
             "the command did not run: {why}; install it, name it by path, or list a wrapper's status in unknown_exit"
         ));
