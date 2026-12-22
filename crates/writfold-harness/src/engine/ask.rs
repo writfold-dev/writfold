@@ -1,12 +1,12 @@
 //! The operator queue (#546). Requests to the operator wait in one queue;
-//! the first is the one shown (`Command::Ask`), so at most one is open
-//! (`OneBox` in `spec/HarnessAsk.tla`). An answer is an event that names
-//! its request and takes it only if it is the one in front
-//! ([`asked::takes`], proved); a late answer, a second answer or an answer
-//! for any other request changes nothing (`AnswerIsFront`). A request is
-//! raised at the back ([`asked::raise_at`]); it leaves the queue by its
-//! answer, by its agent's end ([`asked::keeps`]) or at its deadline, and
-//! never reaches the front because another was raised (`FrontStable`).
+//! the box shows one tab for each (#966), the first first (`Command::Ask`).
+//! An answer is an event that names its request and takes that one,
+//! wherever it stands ([`asked::takes`], proved); a late answer, a second
+//! answer or an answer for other bytes changes nothing
+//! (`AnswerIsNamed` in `spec/HarnessAsk.tla`). A request is raised at the
+//! back ([`asked::raise_at`]); it leaves the queue by its answer, by its
+//! agent's end ([`asked::keeps`]) or at its deadline, and never reaches the
+//! front because another was raised (`FrontStable`).
 //! Which call a request answers, and what an answer does to it, are the
 //! turn kernel's (`Input::Answered`). A session approval is held in
 //! memory only: it is recorded with its answer, used through
@@ -180,18 +180,16 @@ impl Engine {
         digest: &str,
         out: &mut Vec<Command>,
     ) {
-        let front = (self.asks.first())
-            .filter(|open| open.question.is_none())
-            .map(|open| open.request.0);
-        if !asked::takes(front, request.0) {
+        // An answer takes the request it names, and only if that request
+        // is a permission whose call is the one the box showed: an answer
+        // for other bytes changes nothing.
+        let Some(at) = self.asks.iter().position(|open| {
+            let fits = open.question.is_none() && self.digest.of(&open.call) == digest;
+            asked::takes(open.request.0, request.0, fits)
+        }) else {
             return;
-        }
-        // An approval names the call the box showed: an answer for other
-        // bytes changes nothing.
-        if (self.asks.first()).is_some_and(|open| self.digest.of(&open.call) != digest) {
-            return;
-        }
-        let open = self.asks.remove(0);
+        };
+        let open = self.asks.remove(at);
         out.push(Command::Show(View::Closed {
             request,
             how: Closure::Answered,

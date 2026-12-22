@@ -8,21 +8,29 @@ B|❯ pick it
  :aaggSSSS          dddddddd                                                          dd
  |    ○ tester      waiting for the operator                                   1/20 · 0s · 3.2k tokens
  :aa  ffmmmmmm      mmmmmmmmmmmmmmmmmmmmmmmm                                   ddddfffddfffddddddddddd
-== box (7 rows)
- |╭─ tester asks · 1 of 1
- :fffmmmmmm     ddddddddd
- |│ Which default should the loader fall back to?
- :ffSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
-F|│ ❯ 1. 1 ms · as fast as the clock allows
- :ffaa       dddddddddddddddddddddddddddddd
- |│   2. 5 ms, and 50 ms in tests · the old default
- :ffaa                           dddddddddddddddddd
- |│   3. 50 ms · slow, and safe on a busy host
- :ffaa        dddddddddddddddddddddddddddddddd
- |│   4. type an answer
- :ffaa
- |╰─
- :ff
+== box (11 rows)
+ |╭─   ? tester · question                                                                   1 request
+ :fffOOOOOOOOOOOOOOOOOOOOOOO                                                                 ddddddddd
+ |│
+ :f
+ |│  tester asks: Which default should the loader fall back to?
+ :fffmmmmmmSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
+ |│  Pick one.
+ :fffddddddddd
+ |│
+ :f
+F|│  ❯ 1  1 ms                      as fast as the clock allows
+ :fffaadddSSSS
+ |│    2  5 ms, and 50 ms in tests  the old default
+ :fffaadddSSSSSSSSSSSSSSSSSSSSSSSSddddddddddddddddd
+ |│    3  50 ms                     slow, and safe on a busy host
+ :fffaadddSSSSSdddddddddddddddddddddddddddddddddddddddddddddddddd
+ |│    4  Other                     type an answer
+ :fffaadddSSSSSddddddddddddddddddddddddddddddddddd
+ |│
+ :f
+ |╰─ ↑↓ move · enter sends this answer · o other · esc dismiss
+ :fffddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
 == pager (2 rows)
 B|❯ pick it
  :ddSSSSSSS
@@ -38,21 +46,35 @@ B|❯ pick it
  :aaggSSSS          dddddddd                  dd
  |    ○ tester      waiting for the …  1/20 · 0s · 3.2k tokens
  :aa  ffmmmmmm      mmmmmmmmmmmmmmmmm  ddddfffddfffddddddddddd
-== box (7 rows)
- |╭─ tester asks · 1 of 1
- :fffmmmmmm     ddddddddd
- |│ Which default should the loader fall back to?
- :ffSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
-F|│ ❯ 1. 1 ms · as fast as the clock allows
- :ffaa       dddddddddddddddddddddddddddddd
- |│   2. 5 ms, and 50 ms in tests · the old default
- :ffaa                           dddddddddddddddddd
- |│   3. 50 ms · slow, and safe on a busy host
- :ffaa        dddddddddddddddddddddddddddddddd
- |│   4. type an answer
- :ffaa
- |╰─
- :ff
+== box (14 rows)
+ |╭─   ? tester · question                           1 request
+ :fffOOOOOOOOOOOOOOOOOOOOOOO                         ddddddddd
+ |│
+ :f
+ |│  tester asks: Which default should the loader fall back
+ :fffmmmmmmSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
+ |│  to?
+ :fffSSS
+ |│  Pick one.
+ :fffddddddddd
+ |│
+ :f
+F|│  ❯ 1  1 ms                      as fast as the clock
+ :fffaadddSSSS
+ |│                                 allows
+ :fff
+ |│    2  5 ms, and 50 ms in tests  the old default
+ :fffaadddSSSSSSSSSSSSSSSSSSSSSSSSddddddddddddddddd
+ |│    3  50 ms                     slow, and safe on a busy
+ :fffaadddSSSSSddddddddddddddddddddddddddddddddddddddddddddd
+ |│                                 host
+ :fffddddddddddddddddddddddddddddddddddd
+ |│    4  Other                     type an answer
+ :fffaadddSSSSSddddddddddddddddddddddddddddddddddd
+ |│
+ :f
+ |╰─ ↑↓ move · enter sends this answer · o other · esc dismiss
+ :fffddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
 == pager (3 rows)
 B|❯ pick it
  :ddSSSSSSS
@@ -70,21 +92,29 @@ B|> pick it
  :aaggSSSS          dddddddd                                                          dd
  |    o tester      waiting for the operator                                   1/20 - 0s - 3.2k tokens
  :aa  ffmmmmmm      mmmmmmmmmmmmmmmmmmmmmmmm                                   ddddfffddfffddddddddddd
-== box (7 rows)
- |+- tester asks - 1 of 1
- :fffmmmmmm     ddddddddd
- || Which default should the loader fall back to?
- :ffSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
-F|| > 1. 1 ms - as fast as the clock allows
- :ffaa       dddddddddddddddddddddddddddddd
- ||   2. 5 ms, and 50 ms in tests - the old default
- :ffaa                           dddddddddddddddddd
- ||   3. 50 ms - slow, and safe on a busy host
- :ffaa        dddddddddddddddddddddddddddddddd
- ||   4. type an answer
- :ffaa
- |+-
- :ff
+== box (11 rows)
+ |+-   ? tester - question                                                                   1 request
+ :fffOOOOOOOOOOOOOOOOOOOOOOO                                                                 ddddddddd
+ ||
+ :f
+ ||  tester asks: Which default should the loader fall back to?
+ :fffmmmmmmSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
+ ||  Pick one.
+ :fffddddddddd
+ ||
+ :f
+F||  > 1  1 ms                      as fast as the clock allows
+ :fffaadddSSSS
+ ||    2  5 ms, and 50 ms in tests  the old default
+ :fffaadddSSSSSSSSSSSSSSSSSSSSSSSSddddddddddddddddd
+ ||    3  50 ms                     slow, and safe on a busy host
+ :fffaadddSSSSSdddddddddddddddddddddddddddddddddddddddddddddddddd
+ ||    4  Other                     type an answer
+ :fffaadddSSSSSddddddddddddddddddddddddddddddddddd
+ ||
+ :f
+ |+- up/down move - enter sends this answer - o other - esc dismiss
+ :fffdddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
 == pager (2 rows)
 B|> pick it
  :ddSSSSSSS

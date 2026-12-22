@@ -44,6 +44,14 @@ pub(crate) fn row(out: &mut String, line: &Line, theme: &Theme) {
         if tone == Tone::Slant && !theme.tone(tone).is_empty() {
             out.push_str("\x1b[23m");
         }
+        if matches!(
+            tone,
+            Tone::TabOpen | Tone::TabWait | Tone::TabYes | Tone::TabNo
+        ) {
+            // A tab's background ends with its padding.
+            out.push_str("\x1b[49m");
+            out.push_str(ground);
+        }
     }
     if !ground.is_empty() {
         // Erase to the row's end in the fill's colour.

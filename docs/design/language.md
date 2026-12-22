@@ -129,6 +129,9 @@ takes the prompt's place; the draft is kept and comes back. See [decisions.md](d
   approved (`approved once by you (#N)`). A run outside the sandbox is never `complete`: what it
   changed outside the work tree was not observed.
 - **Open on the right**, like the status box: `╭─ title`, `│ rows`, `╰─ keys`.
+- **A row of filled tabs** is the box's title ([#966](https://github.com/writfold-dev/writfold/issues/966), [approval.md](approval.md)),
+  one per waiting request; a wider grant is a checkbox apart from Yes; several answers are reviewed
+  and sent together; the last row says what Enter does now.
 
 ## Colour means something
 
@@ -142,7 +145,7 @@ decoration; the table is in [palette.md](palette.md).
   chrome (gutters, rules, corners).
 - **Plain text keeps the terminal's own foreground** and bold is bold in that foreground, so a
   light terminal stays readable.
-- Fills mark rows, not words: the band behind a sent prompt or a focused row, green and red behind
+- Fills mark rows, not words (the box's tabs are the one exception): the band behind a sent prompt or a focused row, green and red behind
   a diff.
 - **Nothing is said by colour alone.** A refusal has its `✗`, a diff row its sign, the focus its
   `❯`, a receipt its coverage word, an owed thing the word `owes`. Inline code loses its backticks

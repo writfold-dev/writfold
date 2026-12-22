@@ -12,7 +12,7 @@ use crate::{
 pub struct Detail {
     /// The rungs, in words ("no sandbox", "the network and folders").
     pub rung: String,
-    /// What the call does, as the box's question says it.
+    /// What the call would do, as the box says it after "wants to".
     pub does: String,
     /// The agent's `why`, shown as the agent's words.
     pub why: Option<String>,
@@ -50,7 +50,7 @@ pub fn of(call: &Call, digest: String) -> Detail {
     };
     Detail {
         rung: named(|rung| rung.name).join(" and "),
-        does: every(|rung| rung.does).replace("; ", " and "),
+        does: listed(&rungs),
         why: string(&call.args, "why"),
         read: strings(&call.args, "read"),
         write: strings(&call.args, "write"),
@@ -59,6 +59,16 @@ pub fn of(call: &Call, digest: String) -> Detail {
         without: every(|rung| rung.without),
         digest,
         owed: None,
+    }
+}
+
+/// `use the network, reach folders beyond the work tree and publish`.
+fn listed(rungs: &[Rung]) -> String {
+    let all: Vec<&str> = rungs.iter().map(|rung| rung.does).collect();
+    match all.split_last() {
+        Some((last, [])) => (*last).to_owned(),
+        Some((last, before)) => format!("{} and {last}", before.join(", ")),
+        None => String::new(),
     }
 }
 
@@ -84,37 +94,37 @@ fn rung(reach: Reach, call: &Call) -> Option<Rung> {
     match reach {
         Reach::Outside => said(
             "no sandbox",
-            "runs outside the sandbox",
+            "run outside the sandbox",
             "everything you can do: your files, your network, your credentials",
             "a read-only system, a hidden home folder, no network, the work tree writable only by a write call",
         ),
         Reach::Network => said(
             "the network",
-            "needs the network",
+            "use the network",
             "network access",
             "no network",
         ),
         Reach::Folders => said(
             "folders",
-            "reaches folders beyond the work tree",
+            "reach folders beyond the work tree",
             "the folders named, bound at their own path",
             "no folder beyond the work tree",
         ),
         Reach::Web => said(
             "a web page",
-            "reads a web page",
+            "read a web page",
             "one GET of this URL by the host through the crawler's fetch path: the origin's allowlist entry, robots.txt, size and time caps, redirects judged against the allowlist, no cookies and no credentials; the page is filed as a snapshot and its text comes back marked as untrusted",
             "no web access",
         ),
         Reach::Publish => said(
             "publishing",
-            "publishes",
+            "publish",
             "a commit, a push or a post that leaves the work tree: the checked candidate's exact bytes, or the command as written",
             "nothing is sent",
         ),
         Reach::Deliver => said(
             "delivery",
-            "checks a candidate for delivery",
+            "check a candidate for delivery",
             "checks a candidate and, if it is ready, lets it go to the host to send",
             "no candidate is checked",
         ),
@@ -125,7 +135,7 @@ fn rung(reach: Reach, call: &Call) -> Option<Rung> {
         {
             said(
                 TREE,
-                "may change the work tree",
+                "change the work tree",
                 "writing in the work tree, except .git, .writfold/ and the KB",
                 "the work tree read-only",
             )
@@ -342,6 +352,10 @@ mod tests {
         ] {
             assert!(both.adds.contains(part), "{part}: {both:?}");
         }
+        assert_eq!(
+            both.does,
+            "use the network, reach folders beyond the work tree and change the work tree"
+        );
         assert_eq!(of(&run("{}"), String::new()).why, None);
     }
 }

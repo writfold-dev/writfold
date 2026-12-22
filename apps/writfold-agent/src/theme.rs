@@ -28,7 +28,7 @@ pub enum Depth {
     True,
 }
 
-const TONES: [Tone; 16] = [
+const TONES: [Tone; 20] = [
     Tone::Plain,
     Tone::Dim,
     Tone::Faint,
@@ -45,6 +45,10 @@ const TONES: [Tone; 16] = [
     Tone::Code,
     Tone::Subhead,
     Tone::Slant,
+    Tone::TabOpen,
+    Tone::TabWait,
+    Tone::TabYes,
+    Tone::TabNo,
 ];
 
 const FILLS: [Fill; 5] = [
@@ -70,12 +74,57 @@ fn rgb(tone: Tone) -> Option<(u8, u8, u8)> {
         Tone::Warn => Some((0xE5, 0xB4, 0x54)),
         Tone::Host => Some((0xA9, 0xB4, 0xF4)),
         Tone::Amber => Some((0xE8, 0xB9, 0x8A)),
-        Tone::Strong | Tone::Slant => None,
+        Tone::Strong | Tone::Slant | Tone::TabOpen | Tone::TabWait | Tone::TabYes | Tone::TabNo => {
+            None
+        }
         Tone::Code => Some((0x7C, 0xC4, 0xD0)),
         Tone::Subhead => Some((0x91, 0x8D, 0x84)),
         Tone::Heat1 => Some((0x6E, 0x54, 0x40)),
         Tone::Heat2 => Some((0xA0, 0x76, 0x53)),
         Tone::Heat3 => Some((0xC9, 0x9A, 0x6E)),
+    }
+}
+
+/// A tab's background and its text, or none for a tone that is not a tab's
+/// (docs/design/palette.md).
+fn tab_rgb(tone: Tone) -> Option<(Rgb, Rgb)> {
+    match tone {
+        Tone::TabOpen => Some(((0xD9, 0x77, 0x57), (0x1A, 0x19, 0x17))),
+        Tone::TabWait => Some(((0x3B, 0x38, 0x32), (0xE8, 0xE4, 0xDA))),
+        Tone::TabYes => Some(((0x1E, 0x3B, 0x28), (0xC9, 0xEF, 0xD2))),
+        Tone::TabNo => Some(((0x4B, 0x23, 0x28), (0xFF, 0xD3, 0xD4))),
+        Tone::Plain
+        | Tone::Dim
+        | Tone::Faint
+        | Tone::Accent
+        | Tone::Good
+        | Tone::Bad
+        | Tone::Warn
+        | Tone::Host
+        | Tone::Amber
+        | Tone::Heat1
+        | Tone::Heat2
+        | Tone::Heat3
+        | Tone::Code
+        | Tone::Subhead
+        | Tone::Slant
+        | Tone::Strong => None,
+    }
+}
+
+/// A tab's sequence: bold where it is open. Sixteen colours fill only the
+/// open one, black on yellow.
+fn tab(depth: Depth, tone: Tone, (ground, text): (Rgb, Rgb)) -> String {
+    let bold = if tone == Tone::TabOpen { "1" } else { "22" };
+    match depth {
+        Depth::None => String::new(),
+        Depth::Ansi16 if tone == Tone::TabOpen => "\x1b[1;30;43m".to_owned(),
+        Depth::Ansi16 => "\x1b[22;39m".to_owned(),
+        Depth::True | Depth::Ansi256 => format!(
+            "\x1b[{bold};{};{}m",
+            color(depth, 3, text),
+            color(depth, 4, ground)
+        ),
     }
 }
 
@@ -98,7 +147,9 @@ fn ansi16(tone: Tone) -> &'static str {
         Tone::Bad => "91",
         Tone::Warn => "93",
         Tone::Host => "94",
-        Tone::Strong | Tone::Slant => "39",
+        Tone::Strong | Tone::Slant | Tone::TabOpen | Tone::TabWait | Tone::TabYes | Tone::TabNo => {
+            "39"
+        }
         Tone::Code => "36",
         Tone::Subhead => "90",
     }
@@ -158,6 +209,9 @@ impl Theme {
         let tones = TONES
             .iter()
             .map(|tone| {
+                if let Some(colours) = tab_rgb(*tone) {
+                    return tab(depth, *tone, colours);
+                }
                 let weight = match tone {
                     Tone::Strong | Tone::Subhead => "1",
                     // Slant is ended by the painter: no other tone sets it.
@@ -243,6 +297,11 @@ impl Theme {
             (false, Depth::True | Depth::Ansi256) => Cells::Tones,
             (false, Depth::Ansi16 | Depth::None) => Cells::Bars,
         }
+    }
+
+    /// Whether nothing is coloured: a box then brackets its open tab.
+    pub fn colourless(&self) -> bool {
+        self.tones.iter().all(String::is_empty)
     }
 
     /// How this terminal measures a character: by what is painted.

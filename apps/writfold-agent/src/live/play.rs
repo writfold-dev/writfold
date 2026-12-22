@@ -300,7 +300,9 @@ fn act(step: Step, live: &Live, scene: &Scene) {
         },
         Step::TakeBack => Event::TakeBack,
         Step::Mail(to, text) => Event::OperatorMail { to, text },
-        Step::Answer(reply) => answer_event(reply),
+        Step::Answer(replies) => {
+            return (replies.into_iter()).for_each(|reply| send(live, answer_event(reply)));
+        }
         Step::Mode(mode) => Event::Mode(mode),
         Step::Rewind(keep) => Event::Rewind {
             agent: AgentId::MAIN,

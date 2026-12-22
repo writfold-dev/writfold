@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Render the harness design frames in `src/*.txt` to SVG and the pages that embed them.
 
-    python3 docs/design/render.py          # rewrite screens/, commands/, decisions/, history/ and the four pages
+    python3 docs/design/render.py          # rewrite screens/, commands/, decisions/, history/ ... and their pages
     python3 docs/design/render.py --check  # exit 1 if a committed file differs from what this would write
 
 Standard library only. A frame is rows of `tone text`; the tone letters are listed in `TONES`
@@ -26,7 +26,13 @@ PAL = {
     'add': '#C9EFD2', 'del': '#FFD3D4',
     'code': '#7CC4D0', 'h1': '#6E5440', 'h2': '#A07653', 'h3': '#C99A6E',
 }
-FILL = {'u': '#302E2A', 'sel': '#302E2A', 'add': '#1E3B28', 'del': '#4B2328'}
+FILL = {'u': '#302E2A', 'sel': '#302E2A', 'add': '#1E3B28', 'del': '#4B2328', 'leaf': '#262420', 'leafsel': '#3B3832'}
+# Tabs of the operator's box: a fill behind words, not behind a row, as (background, text, bold).
+TAB = {
+    'here': ('#D97757', '#1A1917', True), 'wait': ('#3B3832', '#E8E4DA', False),
+    'yes': ('#1E3B28', '#C9EFD2', False), 'no': ('#4B2328', '#FFD3D4', False),
+    'leaf': ('#262420', '#FAF8F2', True),
+}
 FONT = "ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace"
 CW, LH, PAD, SIZE = 8.4, 22, 18, 14  # cell width, row height, frame padding, font size
 
@@ -217,14 +223,15 @@ def marked(text, width):
 
 
 SPAN = re.compile(r'\{([a-z0-9]+):([^{}]*)\}')
-FILLS = {'{band}': 'u', '{focus}': 'sel'}
+FILLS = {'{band}': 'u', '{focus}': 'sel', '{leaf}': 'leaf', '{leaffocus}': 'leafsel'}
 
 
 def marked_up(text, width):
     """A row written with its tones (`x`): `{tone:text}` paints a run (`dim`, `f`, `ac`, `am`, `ok`,
     `err`, `warn`, `ho`, `code`, `h1` to `h3`), `{b:text}` is bold, `{sub:text}` bold and dim, `{em:text}` slanted,
-    `{rev:text}` reversed (a selection); `{>}` sends the rest to the right edge; a row that starts
-    with `{band}` or `{focus}` has that fill."""
+    `{rev:text}` reversed (a selection), `{here:…}`, `{wait:…}`, `{yes:…}`, `{no:…}` and `{leaf:…}` a tab
+    with its fill; `{>}` sends the rest to the right edge; a row that starts
+    with `{band}`, `{focus}`, `{leaf}` or `{leaffocus}` has that fill."""
     fill = next((cls for mark, cls in FILLS.items() if text.startswith(mark)), '')
     if fill:
         text = text[text.index('}') + 1:]
@@ -309,6 +316,10 @@ class Runs(HTMLParser):
         if cls == 'rev':
             self.runs.append((data, PAL['bg'], bold, PAL['fg']))
             return
+        if cls in TAB:
+            ground, ink, heavy = TAB[cls]
+            self.runs.append((data, ink, heavy, ground))
+            return
         color = PAL.get(cls) or (PAL['hi'] if bold else PAL.get(self.base, PAL['fg']))
         self.runs.append((data, color, 'slant' if slant else bold))
 
@@ -336,15 +347,19 @@ def svg(lines, width=WIDTH, title=''):
             text.append(f'<text x="{PAD + 3 * CW:.1f}" y="{top + 15}" fill="{PAL["dim"]}" font-style="italic">{e(body)}</text>')
             continue
         if base in FILL:
+            if base in ('leaf', 'leafsel'):  # a panel: rows that meet, on the cells
+                back.append(f'<rect x="{PAD}" y="{top}" width="{width * CW:.1f}" height="{LH}" fill="{FILL[base]}"/>')
+        if base in FILL and base not in ('leaf', 'leafsel'):
             inset = 4 * CW if base in ('add', 'del') else 0
             back.append(f'<rect x="{PAD + inset - (0 if inset else 6):.1f}" y="{top}" width="{width * CW - inset + (0 if inset else 12):.1f}" height="{LH}" rx="{0 if inset else 4}" fill="{FILL[base]}"/>')
-        parser = Runs('hi' if base in ('u', 'sel') else base if base in PAL else 'fg')
+        parser = Runs('hi' if base in ('u', 'sel', 'leafsel') else base if base in PAL else 'fg')
         parser.feed(markup)
         x = PAD + (4 * CW if base in ('add', 'del') else 0)
         spans, col = [], 0
         for data, color, bold, *behind in parser.runs:
             if behind:
-                back.append(f'<rect x="{x + col * CW:.1f}" y="{top + 1}" width="{len(data) * CW:.1f}" height="{LH - 2}" fill="{behind[0]}"/>')
+                inset = 1 if behind[0] == PAL['fg'] else 0  # a tab fills its cells, a selection leaves a hair
+                back.append(f'<rect x="{x + col * CW:.1f}" y="{top + inset}" width="{len(data) * CW:.1f}" height="{LH - 2 * inset}" fill="{behind[0]}"/>')
             if data.strip():
                 weight = ' font-style="italic"' if bold == 'slant' else ' font-weight="700"' if bold else ''
                 spans.append(f'<tspan x="{x + col * CW:.1f}" fill="{color}"{weight}>{e(data)}</tspan>')
@@ -431,7 +446,7 @@ def parse_history(path):
 
 # --- outputs ----------------------------------------------------------------------------------
 # Pages whose source starts with `# Title`, a blank line and an introduction, before its first scene.
-PAGES = [name for name in ('agents', 'status', 'usage', 'start', 'select') if (HERE / f'src/{name}.txt').exists()]
+PAGES = [name for name in ('agents', 'status', 'usage', 'start', 'select', 'approval') if (HERE / f'src/{name}.txt').exists()]
 STATE = {'built': 'built', 'partial': 'partly built', 'planned': 'planned'}
 
 

@@ -1,0 +1,150 @@
+######## 100
+== scrollback (2 rows)
+B|❯ push it
+ :ddSSSSSSS
+ |
+== live (2 rows)
+ |  ● main          thinking                                                         32s
+ :aaggSSSS          dddddddd                                                         ddd
+ |    ○ tester      waiting for the operator                                  1/20 · 32s · 3.2k tokens
+ :aa  ffmmmmmm      mmmmmmmmmmmmmmmmmmmmmmmm                                  ddddfffdddfffddddddddddd
+== box (15 rows)
+ |╭─   ✓ tester · change     ! tester · change     ? tester · question     Review      1 of 3 answered
+ :fffYYYYYYYYYYYYYYYYYYYYY OOOOOOOOOOOOOOOOOOOOO WWWWWWWWWWWWWWWWWWWWWWW WWWWWWWWWW    ddddddddddddddd
+ |│
+ :f
+ |│  tester wants to change the work tree
+ :fffmmmmmmSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
+ |│
+ :f
+ |│  $ npm publish --access public
+ :fffddSSSSSSSSSSSSSSSSSSSSSSSSSSS
+ |│
+ :f
+ |│    1  Yes     run this call, once
+ :fffaadddggggggggddddddddddddddddddd
+ |│    2  No      do not run it
+ :fffaadddbbbbbbbbddddddddddddd
+F|│  ❯ 3  Other   use the copy in tests/fixtures█
+ :fffaadddSSSSSSSS
+ |│               the call does not run; the agent gets these words
+ :fffdddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
+ |│
+ :f
+ |│  Wider than this call · until the session ends · sent only with Yes
+ :fffwwwwwwwwwwwwwwwwwwwwdddddddddddddddddddddddddddddddddddddddddddddd
+ |│    4  [ ] This command  starts with `npm publish`, with the same reach
+ :fffaadddddddSSSSSSSSSSSSSSdddddddddddddddddddddddddddddddddddddddddddddd
+ |│
+ :f
+ |╰─ enter keeps No, with these words · ↑ back to the choices · esc no
+ :fffddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
+== pager (3 rows)
+B|❯ push it
+ :ddSSSSSSS
+ |tester │ ● Shell(git push origin main)
+ :fffffffffmmSSSSS
+ |tester │   ⎿ running · 32s
+ :fffffffffffffddddddddddddd
+######## 60
+== scrollback (2 rows)
+B|❯ push it
+ :ddSSSSSSS
+ |
+== live (2 rows)
+ |  ● main          thinking                 32s
+ :aaggSSSS          dddddddd                 ddd
+ |    ○ tester      waiting for the…  1/20 · 32s · 3.2k tokens
+ :aa  ffmmmmmm      mmmmmmmmmmmmmmmm  ddddfffdddfffddddddddddd
+== box (18 rows)
+ |╭─   ✓ tester     ! tester · change     ? tester   +1
+ :fffYYYYYYYYYYYY OOOOOOOOOOOOOOOOOOOOO WWWWWWWWWWWW dd
+ |│
+ :f
+ |│  tester wants to change the work tree
+ :fffmmmmmmSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
+ |│
+ :f
+ |│  $ npm publish --access public
+ :fffddSSSSSSSSSSSSSSSSSSSSSSSSSSS
+ |│
+ :f
+ |│    1  Yes     run this call, once
+ :fffaadddggggggggddddddddddddddddddd
+ |│    2  No      do not run it
+ :fffaadddbbbbbbbbddddddddddddd
+F|│  ❯ 3  Other   use the copy in tests/fixtures█
+ :fffaadddSSSSSSSS
+ |│               the call does not run; the agent gets these
+ :fffdddddddddddddddddddddddddddddddddddddddddddddddddddddddd
+ |│               words
+ :fffdddddddddddddddddd
+ |│
+ :f
+ |│  Wider than this call
+ :fffwwwwwwwwwwwwwwwwwwww
+ |│  until the session ends · sent only with Yes
+ :fffddddddddddddddddddddddddddddddddddddddddddd
+ |│    4  [ ] This command  starts with `npm publish`, with
+ :fffaadddddddSSSSSSSSSSSSSSddddddddddddddddddddddddddddddd
+ |│                         the same reach
+ :fffddddddddddddddddddddddddddddddddddddd
+ |│
+ :f
+ |╰─ enter keeps No, with these words · ↑ back to the choices
+ :fffdddddddddddddddddddddddddddddddddddddddddddddddddddddddd
+== pager (3 rows)
+B|❯ push it
+ :ddSSSSSSS
+ |tester │ ● Shell(git push origin main)
+ :fffffffffmmSSSSS
+ |tester │   ⎿ running · 32s
+ :fffffffffffffddddddddddddd
+######## ascii
+== scrollback (2 rows)
+B|> push it
+ :ddSSSSSSS
+ |
+== live (2 rows)
+ |  * main          thinking                                                         32s
+ :aaggSSSS          dddddddd                                                         ddd
+ |    o tester      waiting for the operator                                  1/20 - 32s - 3.2k tokens
+ :aa  ffmmmmmm      mmmmmmmmmmmmmmmmmmmmmmmm                                  ddddfffdddfffddddddddddd
+== box (15 rows)
+ |+-   v tester - change     ! tester - change     ? tester - question     Review      1 of 3 answered
+ :fffYYYYYYYYYYYYYYYYYYYYY OOOOOOOOOOOOOOOOOOOOO WWWWWWWWWWWWWWWWWWWWWWW WWWWWWWWWW    ddddddddddddddd
+ ||
+ :f
+ ||  tester wants to change the work tree
+ :fffmmmmmmSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
+ ||
+ :f
+ ||  $ npm publish --access public
+ :fffddSSSSSSSSSSSSSSSSSSSSSSSSSSS
+ ||
+ :f
+ ||    1  Yes     run this call, once
+ :fffaadddggggggggddddddddddddddddddd
+ ||    2  No      do not run it
+ :fffaadddbbbbbbbbddddddddddddd
+F||  > 3  Other   use the copy in tests/fixtures_
+ :fffaadddSSSSSSSS
+ ||               the call does not run; the agent gets these words
+ :fffdddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
+ ||
+ :f
+ ||  Wider than this call - until the session ends - sent only with Yes
+ :fffwwwwwwwwwwwwwwwwwwwwdddddddddddddddddddddddddddddddddddddddddddddd
+ ||    4  [ ] This command  starts with `npm publish`, with the same reach
+ :fffaadddddddSSSSSSSSSSSSSSdddddddddddddddddddddddddddddddddddddddddddddd
+ ||
+ :f
+ |+- enter keeps No, with these words - up/ back to the choices - esc no
+ :fffddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
+== pager (3 rows)
+B|> push it
+ :ddSSSSSSS
+ |tester | * Shell(git push origin main)
+ :fffffffffmmSSSSS
+ |tester |   | running - 32s
+ :fffffffffffffddddddddddddd

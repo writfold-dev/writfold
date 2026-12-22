@@ -1,0 +1,136 @@
+######## 100
+== scrollback (2 rows)
+B|❯ push it
+ :ddSSSSSSS
+ |
+== live (2 rows)
+ |  ● main          thinking                                                          1s
+ :aaggSSSS          dddddddd                                                          dd
+ |    ○ tester      waiting for the operator                                   1/20 · 1s · 3.2k tokens
+ :aa  ffmmmmmm      mmmmmmmmmmmmmmmmmmmmmmmm                                   ddddfffddfffddddddddddd
+== box (14 rows)
+ |╭─   ✓ tester · change   [ ! tester · change ]   ? tester · question     Review      1 of 3 answered
+ :fffYYYYYYYYYYYYYYYYYYYYY OOOOOOOOOOOOOOOOOOOOO WWWWWWWWWWWWWWWWWWWWWWW WWWWWWWWWW    ddddddddddddddd
+ |│
+ :f
+ |│  tester wants to change the work tree
+ :fffmmmmmmSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
+ |│
+ :f
+ |│  $ npm publish --access public
+ :fffddSSSSSSSSSSSSSSSSSSSSSSSSSSS
+ |│
+ :f
+ |│    1  Yes     run this call, once
+ :fffaadddggggggggddddddddddddddddddd
+F|│  ❯ 2  No      do not run it
+ :fffaadddbbbbbbbb
+ |│    3  Other   do not run it, and say what to do instead
+ :fffaadddSSSSSSSSddddddddddddddddddddddddddddddddddddddddd
+ |│
+ :f
+ |│  Wider than this call · until the session ends · sent only with Yes
+ :fffwwwwwwwwwwwwwwwwwwwwdddddddddddddddddddddddddddddddddddddddddddddd
+ |│    4  [ ] This command  starts with `npm publish`, with the same reach
+ :fffaadddddddSSSSSSSSSSSSSSdddddddddddddddddddddddddddddddddddddddddddddd
+ |│
+ :f
+ |╰─ ←→ request · ↑↓ move · enter keeps No · y yes · n no · o other · esc no
+ :fffddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
+== pager (2 rows)
+B|❯ push it
+ :ddSSSSSSS
+ |tester │ ● Shell(git push origin main)
+ :fffffffffmmSSSSS
+######## 60
+== scrollback (2 rows)
+B|❯ push it
+ :ddSSSSSSS
+ |
+== live (2 rows)
+ |  ● main          thinking                  1s
+ :aaggSSSS          dddddddd                  dd
+ |    ○ tester      waiting for the …  1/20 · 1s · 3.2k tokens
+ :aa  ffmmmmmm      mmmmmmmmmmmmmmmmm  ddddfffddfffddddddddddd
+== box (16 rows)
+ |╭─   ✓ tester   [ ! tester · change ]   ? tester   +1
+ :fffYYYYYYYYYYYY OOOOOOOOOOOOOOOOOOOOO WWWWWWWWWWWW dd
+ |│
+ :f
+ |│  tester wants to change the work tree
+ :fffmmmmmmSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
+ |│
+ :f
+ |│  $ npm publish --access public
+ :fffddSSSSSSSSSSSSSSSSSSSSSSSSSSS
+ |│
+ :f
+ |│    1  Yes     run this call, once
+ :fffaadddggggggggddddddddddddddddddd
+F|│  ❯ 2  No      do not run it
+ :fffaadddbbbbbbbb
+ |│    3  Other   do not run it, and say what to do instead
+ :fffaadddSSSSSSSSddddddddddddddddddddddddddddddddddddddddd
+ |│
+ :f
+ |│  Wider than this call
+ :fffwwwwwwwwwwwwwwwwwwww
+ |│  until the session ends · sent only with Yes
+ :fffddddddddddddddddddddddddddddddddddddddddddd
+ |│    4  [ ] This command  starts with `npm publish`, with
+ :fffaadddddddSSSSSSSSSSSSSSddddddddddddddddddddddddddddddd
+ |│                         the same reach
+ :fffddddddddddddddddddddddddddddddddddddd
+ |│
+ :f
+ |╰─ ←→ request · ↑↓ move · enter keeps No · y yes · n no
+ :fffdddddddddddddddddddddddddddddddddddddddddddddddddddd
+== pager (2 rows)
+B|❯ push it
+ :ddSSSSSSS
+ |tester │ ● Shell(git push origin main)
+ :fffffffffmmSSSSS
+######## ascii
+== scrollback (2 rows)
+B|> push it
+ :ddSSSSSSS
+ |
+== live (2 rows)
+ |  * main          thinking                                                          1s
+ :aaggSSSS          dddddddd                                                          dd
+ |    o tester      waiting for the operator                                   1/20 - 1s - 3.2k tokens
+ :aa  ffmmmmmm      mmmmmmmmmmmmmmmmmmmmmmmm                                   ddddfffddfffddddddddddd
+== box (14 rows)
+ |+-   v tester - change   [ ! tester - change ]   ? tester - question     Review      1 of 3 answered
+ :fffYYYYYYYYYYYYYYYYYYYYY OOOOOOOOOOOOOOOOOOOOO WWWWWWWWWWWWWWWWWWWWWWW WWWWWWWWWW    ddddddddddddddd
+ ||
+ :f
+ ||  tester wants to change the work tree
+ :fffmmmmmmSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
+ ||
+ :f
+ ||  $ npm publish --access public
+ :fffddSSSSSSSSSSSSSSSSSSSSSSSSSSS
+ ||
+ :f
+ ||    1  Yes     run this call, once
+ :fffaadddggggggggddddddddddddddddddd
+F||  > 2  No      do not run it
+ :fffaadddbbbbbbbb
+ ||    3  Other   do not run it, and say what to do instead
+ :fffaadddSSSSSSSSddddddddddddddddddddddddddddddddddddddddd
+ ||
+ :f
+ ||  Wider than this call - until the session ends - sent only with Yes
+ :fffwwwwwwwwwwwwwwwwwwwwdddddddddddddddddddddddddddddddddddddddddddddd
+ ||    4  [ ] This command  starts with `npm publish`, with the same reach
+ :fffaadddddddSSSSSSSSSSSSSSdddddddddddddddddddddddddddddddddddddddddddddd
+ ||
+ :f
+ |+- left/right request - up/down move - enter keeps No - y yes - n no - o other - esc no
+ :fffdddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
+== pager (2 rows)
+B|> push it
+ :ddSSSSSSS
+ |tester | * Shell(git push origin main)
+ :fffffffffmmSSSSS

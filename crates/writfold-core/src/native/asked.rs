@@ -1,16 +1,17 @@
 //! The operator queue (#546, `proofs/Calculus/Asked.lean`). The engine holds
-//! one queue of requests to the operator; the request in front is the one
-//! shown. These kernels decide where a request goes, which answer takes a
-//! request and whose requests an agent's end withdraws; the engine keeps
-//! the queue itself.
+//! one queue of requests to the operator. These kernels decide where a
+//! request goes, which answer takes a request and whose requests an agent's
+//! end withdraws; the engine keeps the queue itself.
 //!
 //! Laws (each a theorem in `Calculus.Asked`, linked by `*_implements`):
-//! - `answer_needs_front`: an answer takes a request only if it names the
-//!   first in the queue; otherwise the queue is unchanged.
+//! - `answer_takes_only_the_named`: an answer takes the open request it
+//!   names, wherever it stands, and only if it is one for the call that
+//!   request was shown for; the others keep their order.
+//! - `unnamed_answer_changes_nothing`: any other answer changes nothing.
 //! - `front_is_stable`: raising onto a non-empty queue leaves its first
 //!   request first.
-//! - `answered_in_queue_order`: in every trace, the requests taken by an
-//!   answer are in the order they were raised.
+//! - `taken_were_raised`, `waiting_in_raise_order`: in every trace, what an
+//!   answer took was raised, and what waits is in the order it was raised.
 //! - `one_answer`: a request is taken at most once; identities are never
 //!   reused.
 //! - `shape_bounds`: an `ask` call is well formed only within the bounds of `shape`.
@@ -71,13 +72,11 @@ pub fn typed_ok(offered: bool, len: usize) -> bool {
     offered && len >= 1
 }
 
-/// Whether an answer naming `id` takes the request in front (`front`, the
-/// first in the queue, or none when it is empty).
-pub fn takes(front: Option<u64>, id: u64) -> bool {
-    match front {
-        Some(first) => first == id,
-        None => false,
-    }
+/// Whether an answer naming `id` takes the queued request `entry`. `fits`
+/// says whether the answer is one for the call that request was shown for:
+/// the digest of a permission's call, or a choice its question offered.
+pub fn takes(entry: u64, id: u64, fits: bool) -> bool {
+    fits && entry == id
 }
 
 /// Where a request raised onto a queue of `len` requests goes: at the back.
@@ -95,10 +94,10 @@ mod tests {
     use super::{count_ok, keeps, pick_ok, raise_at, shape, takes, typed_ok};
 
     #[test]
-    fn only_the_front_is_taken() {
-        assert!(takes(Some(3), 3));
-        assert!(!takes(Some(3), 4));
-        assert!(!takes(None, 3));
+    fn only_the_named_request_that_fits_is_taken() {
+        assert!(takes(3, 3, true));
+        assert!(!takes(3, 4, true));
+        assert!(!takes(3, 3, false));
     }
 
     #[test]

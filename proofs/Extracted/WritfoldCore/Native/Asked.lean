@@ -21,35 +21,35 @@ set_option maxRecDepth 2048
 namespace writfold_core
 
 /-- [writfold_core::native::asked::MOST_OPTIONS]
-    Source: 'crates/writfold-core/src/native/asked.rs', lines 23:0-23:34
+    Source: 'crates/writfold-core/src/native/asked.rs', lines 24:0-24:34
     Visibility: public -/
 @[global_simps, irreducible]
 def native.asked.MOST_OPTIONS : Std.Usize := 4#usize
 
 /-- [writfold_core::native::asked::FEWEST_OPTIONS]
-    Source: 'crates/writfold-core/src/native/asked.rs', lines 24:0-24:36
+    Source: 'crates/writfold-core/src/native/asked.rs', lines 25:0-25:36
     Visibility: public -/
 @[global_simps, irreducible]
 def native.asked.FEWEST_OPTIONS : Std.Usize := 2#usize
 
 /-- [writfold_core::native::asked::MAX_QUESTION]
-    Source: 'crates/writfold-core/src/native/asked.rs', lines 27:0-27:36
+    Source: 'crates/writfold-core/src/native/asked.rs', lines 28:0-28:36
     Visibility: public -/
 @[global_simps, irreducible]
 def native.asked.MAX_QUESTION : Std.Usize := 300#usize
 
 /-- [writfold_core::native::asked::MAX_LABEL]
-    Source: 'crates/writfold-core/src/native/asked.rs', lines 28:0-28:32
+    Source: 'crates/writfold-core/src/native/asked.rs', lines 29:0-29:32
     Visibility: public -/
 @[global_simps, irreducible] def native.asked.MAX_LABEL : Std.Usize := 60#usize
 
 /-- [writfold_core::native::asked::MAX_SAYS]
-    Source: 'crates/writfold-core/src/native/asked.rs', lines 29:0-29:32
+    Source: 'crates/writfold-core/src/native/asked.rs', lines 30:0-30:32
     Visibility: public -/
 @[global_simps, irreducible] def native.asked.MAX_SAYS : Std.Usize := 160#usize
 
 /-- [writfold_core::native::asked::shape]:
-    Source: 'crates/writfold-core/src/native/asked.rs', lines 35:0-53:1
+    Source: 'crates/writfold-core/src/native/asked.rs', lines 36:0-54:1
     Visibility: public -/
 def native.asked.shape
   (options : Std.Usize) (distinct : Bool) (label_min : Std.Usize)
@@ -79,7 +79,7 @@ def native.asked.shape
     else ok false
 
 /-- [writfold_core::native::asked::pick_ok]:
-    Source: 'crates/writfold-core/src/native/asked.rs', lines 58:0-60:1
+    Source: 'crates/writfold-core/src/native/asked.rs', lines 59:0-61:1
     Visibility: public -/
 def native.asked.pick_ok
   (options : Std.Usize) (previous : Std.Usize) (pick : Std.Usize) :
@@ -90,7 +90,7 @@ def native.asked.pick_ok
   else ok false
 
 /-- [writfold_core::native::asked::count_ok]:
-    Source: 'crates/writfold-core/src/native/asked.rs', lines 64:0-66:1
+    Source: 'crates/writfold-core/src/native/asked.rs', lines 65:0-67:1
     Visibility: public -/
 def native.asked.count_ok (many : Bool) (picks : Std.Usize) : Result Bool := do
   if many
@@ -98,7 +98,7 @@ def native.asked.count_ok (many : Bool) (picks : Std.Usize) : Result Bool := do
   else ok (picks = 1#usize)
 
 /-- [writfold_core::native::asked::typed_ok]:
-    Source: 'crates/writfold-core/src/native/asked.rs', lines 70:0-72:1
+    Source: 'crates/writfold-core/src/native/asked.rs', lines 71:0-73:1
     Visibility: public -/
 def native.asked.typed_ok
   (offered : Bool) (len : Std.Usize) : Result Bool := do
@@ -107,22 +107,22 @@ def native.asked.typed_ok
   else ok false
 
 /-- [writfold_core::native::asked::takes]:
-    Source: 'crates/writfold-core/src/native/asked.rs', lines 76:0-81:1
+    Source: 'crates/writfold-core/src/native/asked.rs', lines 78:0-80:1
     Visibility: public -/
 def native.asked.takes
-  (front : Option Std.U64) (id : Std.U64) : Result Bool := do
-  match front with
-  | none => ok false
-  | some first => ok (first = id)
+  (entry : Std.U64) (id : Std.U64) (fits : Bool) : Result Bool := do
+  if fits
+  then ok (entry = id)
+  else ok false
 
 /-- [writfold_core::native::asked::raise_at]:
-    Source: 'crates/writfold-core/src/native/asked.rs', lines 84:0-86:1
+    Source: 'crates/writfold-core/src/native/asked.rs', lines 83:0-85:1
     Visibility: public -/
 def native.asked.raise_at (len : Std.Usize) : Result Std.Usize := do
   ok len
 
 /-- [writfold_core::native::asked::keeps]:
-    Source: 'crates/writfold-core/src/native/asked.rs', lines 89:0-91:1
+    Source: 'crates/writfold-core/src/native/asked.rs', lines 88:0-90:1
     Visibility: public -/
 def native.asked.keeps (owner : Std.U64) (agent : Std.U64) : Result Bool := do
   ok (owner != agent)

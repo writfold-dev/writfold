@@ -182,7 +182,7 @@ without bubblewrap never turns `run` into an open run
 names the next rung in its `next:` line. The box shows the command, the agent's
 `why` as its words, the rung asked for, the folders named, what the rung adds
 and what the command would have had without it. The operator's approval is the
-box's answer (once, or for the session by command prefix); the engine
+box's answer (once, or for the session by command prefix, ticked under *Wider than this call* and sent only with Yes); the engine
 dispatches a call above standing only after it, or under a standing the
 operator holds in their own harness file, and the run spends that approval.
 The answer carries the digest of the call the box showed and is journaled
@@ -349,7 +349,7 @@ What `read` may claim is the proved `native::receipt::cover` over the proved byt
 
 The model puts one question to the operator with `ask`: a question of at most 300 characters and two to four options, each with a label (distinct, at most 60 characters) and a line of at most 160 saying what it means. `many` lets the operator pick several; `typed` (on by default) adds a last row where an answer is typed. A call outside those bounds is refused whole and never repaired (the proved `native::asked::shape`).
 
-The call is judged at `pre-tool` like any other, so a rule can deny it. When it passes, the question joins the operator's queue behind any other request and is shown in the box, one at a time. The answer is the call's result:
+The call is judged at `pre-tool` like any other, so a rule can deny it. When it passes, the question joins the operator's queue behind any other request and is shown in the [decision box](#the-decision-box). The answer is the call's result:
 
 ```
 answered by the operator: 2. 5 ms, and 50 ms in tests
@@ -422,6 +422,25 @@ unknown effect or says `held` in the project refuses the session start and
 names the file and line.
 
 While a request waits, `Ctrl+O` opens it whole in the pager: the command in full at the pager's width, the agent's reason, the rung, every folder, what it adds, what the command would have had without it and the digest an answer names. Nothing there answers the request; `Ctrl+O` or Esc returns to the box with its focus kept.
+
+## The decision box
+
+When an agent needs you, the box takes the prompt's place. Each waiting request is a tab: who asks, what kind it is, and a sign (`!` a permission, `?` a question, `✓` and `✗` a kept answer). A permission shows the whole command, a line break of the command's own as a new row and a row that only wraps with `┆`, then what it reaches, why, and **Yes**, **No** and **Other** (no, with words for the agent). It opens on No, so Enter alone never approves. What is wider than this one call is a checkbox of its own, sent only with Yes. A question shows its options, with checkboxes where several can be picked.
+
+With one request, Enter sends the answer. When several wait as the box opens, each answer is kept in its tab and nothing is sent until **Submit** on the **Review** tab, which lists every command and decision. Requests may be answered in any order; each answer names its request. A request that arrives later adds a tab and changes neither the open one nor what Enter does.
+
+The box takes no key until it has been on screen for a moment and you have paused typing for a second: keys typed into the prompt as it opens stay in the prompt. Over a draft, a letter or a digit only moves the focus and Enter answers; so does `y` for a call outside the sandbox or a publish. A command taller than the box must be read to its last row before it can be allowed.
+
+| Key | What it does |
+|---|---|
+| ← →, Tab, Shift+Tab | the request to the left or right, or Review |
+| ↑ ↓, j k | the choices; on a long command or Review, scroll first |
+| Enter | what the last row says |
+| 1 to 9, Space | pick a choice, or tick a checkbox |
+| y, n, o | Yes, No, Other (type the words, then Enter) |
+| [ ] | on "This command": fewer or more words |
+| Esc | No on a permission, dismiss on a question; on Review, go back |
+| Ctrl+O | the whole request in the pager |
 
 ## Commands in the composer
 

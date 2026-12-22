@@ -162,9 +162,9 @@ pub enum Event {
     /// for the child's report. Empty when there is nothing to say.
     Sealed { agent: AgentId, note: String },
     /// The operator answered a request (#546). It is journaled before it is
-    /// applied. It takes the request only if it is the one in front; a late
-    /// answer, a second answer or an answer for another request changes
-    /// nothing. `words` is how many leading words of a command a session
+    /// applied. It takes the open request it names, wherever that stands in
+    /// the queue; a late answer, a second answer, an answer for no open
+    /// request or for other bytes changes nothing. `words` is how many leading words of a command a session
     /// answer covers (at least two, or the whole command if shorter).
     OperatorAnswer {
         request: RequestId,
@@ -367,8 +367,10 @@ pub enum Command {
     /// nothing out.
     Settle { label: String },
     /// Show the operator this request and answer it with
-    /// [`Event::OperatorAnswer`]. At most one is open at a time: the next
-    /// is commanded when the one in front is answered or withdrawn.
+    /// [`Event::OperatorAnswer`]. It names the first of the queue: the next
+    /// is commanded when the one in front is answered or withdrawn. A
+    /// request behind it was shown by its `View::Asked` and may be answered
+    /// first.
     Ask {
         request: RequestId,
         agent: AgentId,

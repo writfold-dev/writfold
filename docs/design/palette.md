@@ -1,7 +1,7 @@
 # Palette
 
-The harness paints with sixteen tones and five fills; three of the tones are for the model's
-text, and three are the heat of a day cell (below). The names are the code's (`Tone` and `Fill` in
+The harness paints with twenty tones and five fills. Three of the tones are for the model's
+text, three are the heat of a day cell and four are the tabs of the decision box (below). The names are the code's (`Tone` and `Fill` in
 [`line.rs`](../../crates/writfold-harness-view/src/line.rs)); a tone says what a part of a row
 means, and the terminal theme decides how it looks.
 
@@ -74,6 +74,23 @@ A fill is a background for a whole row; plain text on it takes the fill's own fo
 | `Added` | A diff's added row | `#1E3B28` | `#C9EFD2` |
 | `Removed` | A diff's removed row | `#4B2328` | `#FFD3D4` |
 
+### Four fills for tabs
+
+For the [approval box](approval.md) ([#966](https://github.com/writfold-dev/writfold/issues/966)). These
+fills stand behind words, not behind a row: the label of a tab and two cells on each side.
+
+| Fill | Meaning | Background | Text on it | Contrast |
+|---|---|---|---|---|
+| `TabOpen` | The tab that is open | `#D97757` (`Accent`) | `#1A1917`, bold | 5.6:1 |
+| `TabWait` | A request with no answer yet, and Review | `#3B3832` | `#E8E4DA` | 9.2:1 |
+| `TabYes` | A kept yes, or an answered question | `#1E3B28` (as `Added`) | `#C9EFD2` | 9.8:1 |
+| `TabNo` | A kept no | `#4B2328` (as `Removed`) | `#FFD3D4` | 9.9:1 |
+
+Only the open tab is bright. A tab also has a sign (`!`, `?`, `✓`, `✗`), so the fill is never the
+only thing that says its state. In sixteen colours the open tab is black on yellow and the others
+have no fill. Without colour the open tab has square brackets. The panel of the direction that was
+not chosen (`#262420`) is in `render.py` only.
+
 ## Themes
 
 The harness has one palette. It is a dark one, and it is the same on a light terminal: the
@@ -104,7 +121,7 @@ use them for harness tones.
 | Tone and fill names, and what each means | `crates/writfold-harness-view/src/line.rs` (`Tone`, `Fill`) |
 | Hex values, 256 and 16-colour fallbacks, `NO_COLOR`, ASCII detection | `apps/writfold-agent/src/theme.rs` (`rgb`, `fill_rgb`, `ansi16`, `Theme::detect`) |
 | Glyphs and their ASCII map | `crates/writfold-harness-view/src/glyph.rs` |
-| The SVGs on these pages | `render.py` (`PAL`, `FILL`), kept equal to `theme.rs` |
+| The SVGs on these pages | `render.py` (`PAL`, `FILL`, `TAB`), kept equal to `theme.rs` |
 
 ## Checked against the website
 

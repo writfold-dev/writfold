@@ -1,0 +1,156 @@
+######## 100
+== scrollback (2 rows)
+B|❯ push it
+ :ddSSSSSSS
+ |
+== live (2 rows)
+ |  ● main          thinking                                                          3s
+ :aaggSSSS          dddddddd                                                          dd
+ |    ○ tester      waiting for the operator                                   1/20 · 3s · 3.2k tokens
+ :aa  ffmmmmmm      mmmmmmmmmmmmmmmmmmmmmmmm                                   ddddfffddfffddddddddddd
+== box (17 rows)
+ |╭─   ! tester · change     ✗ tester · change     ? tester · question     Review      1 of 3 answered
+ :fffWWWWWWWWWWWWWWWWWWWWW NNNNNNNNNNNNNNNNNNNNN WWWWWWWWWWWWWWWWWWWWWWW OOOOOOOOOO    ddddddddddddddd
+ |│
+ :f
+ |│  1 answer is ready. Nothing has been sent.
+ :fffSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
+ |│
+ :f
+ |│    Waitingtester    $ git push origin main
+ :fffdddddddddmmmmmmmmmmff
+ |│                     still waiting
+ :fffdddddddddddddddddddddddddddddddd
+ |│
+ :f
+ |│  ✗ No     tester    $ npm publish --access public
+ :fffbbbbbbbbbmmmmmmmmmmff
+ |│                     does not run
+ :fffddddddddddddddddddddddddddddddd
+ |│
+ :f
+ |│    Waitingtester    What else should this change cover?
+ :fffdddddddddmmmmmmmmmm
+ |│                     still waiting
+ :fffdddddddddddddddddddddddddddddddd
+ |│
+ :f
+F|│  ❯ 1  Submit        send this answer
+ :fffaadddSSSSSSSSSSSSSS
+ |│    2  Keep editing  back to the first request
+ :fffaadddSSSSSSSSSSSSSSddddddddddddddddddddddddd
+ |│
+ :f
+ |╰─ ←→ request · ↑↓ move · enter sends 1 answer · esc back, nothing sent
+ :fffdddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
+== pager (3 rows)
+B|❯ push it
+ :ddSSSSSSS
+ |tester │ ● Shell(git push origin main)
+ :fffffffffmmSSSSS
+ |tester │   ⎿ running · 3s
+ :fffffffffffffdddddddddddd
+######## 60
+== scrollback (2 rows)
+B|❯ push it
+ :ddSSSSSSS
+ |
+== live (2 rows)
+ |  ● main          thinking                  3s
+ :aaggSSSS          dddddddd                  dd
+ |    ○ tester      waiting for the …  1/20 · 3s · 3.2k tokens
+ :aa  ffmmmmmm      mmmmmmmmmmmmmmmmm  ddddfffddfffddddddddddd
+== box (17 rows)
+ |╭─   ! tester     ✗ tester     ? tester     Review  
+ :fffWWWWWWWWWWWW NNNNNNNNNNNN WWWWWWWWWWWW OOOOOOOOOO
+ |│
+ :f
+ |│  1 answer is ready. Nothing has been sent.
+ :fffSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
+ |│
+ :f
+ |│    Waitingtester    $ git push origin main
+ :fffdddddddddmmmmmmmmmmff
+ |│                     still waiting
+ :fffdddddddddddddddddddddddddddddddd
+ |│
+ :f
+ |│  ✗ No     tester    $ npm publish --access public
+ :fffbbbbbbbbbmmmmmmmmmmff
+ |│                     does not run
+ :fffddddddddddddddddddddddddddddddd
+ |│
+ :f
+ |│    Waitingtester    What else should this change cover?
+ :fffdddddddddmmmmmmmmmm
+ |│                     still waiting
+ :fffdddddddddddddddddddddddddddddddd
+ |│
+ :f
+F|│  ❯ 1  Submit        send this answer
+ :fffaadddSSSSSSSSSSSSSS
+ |│    2  Keep editing  back to the first request
+ :fffaadddSSSSSSSSSSSSSSddddddddddddddddddddddddd
+ |│
+ :f
+ |╰─ ←→ request · ↑↓ move · enter sends 1 answer
+ :fffddddddddddddddddddddddddddddddddddddddddddd
+== pager (3 rows)
+B|❯ push it
+ :ddSSSSSSS
+ |tester │ ● Shell(git push origin main)
+ :fffffffffmmSSSSS
+ |tester │   ⎿ running · 3s
+ :fffffffffffffdddddddddddd
+######## ascii
+== scrollback (2 rows)
+B|> push it
+ :ddSSSSSSS
+ |
+== live (2 rows)
+ |  * main          thinking                                                          3s
+ :aaggSSSS          dddddddd                                                          dd
+ |    o tester      waiting for the operator                                   1/20 - 3s - 3.2k tokens
+ :aa  ffmmmmmm      mmmmmmmmmmmmmmmmmmmmmmmm                                   ddddfffddfffddddddddddd
+== box (17 rows)
+ |+-   ! tester - change     x tester - change     ? tester - question     Review      1 of 3 answered
+ :fffWWWWWWWWWWWWWWWWWWWWW NNNNNNNNNNNNNNNNNNNNN WWWWWWWWWWWWWWWWWWWWWWW OOOOOOOOOO    ddddddddddddddd
+ ||
+ :f
+ ||  1 answer is ready. Nothing has been sent.
+ :fffSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
+ ||
+ :f
+ ||    Waitingtester    $ git push origin main
+ :fffdddddddddmmmmmmmmmmff
+ ||                     still waiting
+ :fffdddddddddddddddddddddddddddddddd
+ ||
+ :f
+ ||  x No     tester    $ npm publish --access public
+ :fffbbbbbbbbbmmmmmmmmmmff
+ ||                     does not run
+ :fffddddddddddddddddddddddddddddddd
+ ||
+ :f
+ ||    Waitingtester    What else should this change cover?
+ :fffdddddddddmmmmmmmmmm
+ ||                     still waiting
+ :fffdddddddddddddddddddddddddddddddd
+ ||
+ :f
+F||  > 1  Submit        send this answer
+ :fffaadddSSSSSSSSSSSSSS
+ ||    2  Keep editing  back to the first request
+ :fffaadddSSSSSSSSSSSSSSddddddddddddddddddddddddd
+ ||
+ :f
+ |+- left/right request - up/down move - enter sends 1 answer - esc back, nothing sent
+ :fffddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
+== pager (3 rows)
+B|> push it
+ :ddSSSSSSS
+ |tester | * Shell(git push origin main)
+ :fffffffffmmSSSSS
+ |tester |   | running - 3s
+ :fffffffffffffdddddddddddd

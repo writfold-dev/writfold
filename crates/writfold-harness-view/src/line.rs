@@ -34,6 +34,14 @@ pub enum Tone {
     Subhead,
     /// `*emphasis*` in the model's text: slanted.
     Slant,
+    /// The open tab of a decision box, on its own fill, with its padding.
+    TabOpen,
+    /// A tab with no answer yet, and Review.
+    TabWait,
+    /// A tab whose answer is a kept yes, or an answered question.
+    TabYes,
+    /// A tab whose answer is a kept no.
+    TabNo,
 }
 
 /// The background a whole row is painted on.

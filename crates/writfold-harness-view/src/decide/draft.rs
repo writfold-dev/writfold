@@ -1,0 +1,191 @@
+//! What the box holds for one request: its focused row, what is ticked and
+//! typed, how far its command was read, and the answer kept for Review.
+use super::{FIRST_WORDS, Reply, WINDOW};
+use crate::scene::AskRow;
+use writfold_harness::{event::Answer, id::RequestId, question::Choice};
+
+/// One row of a tab that can hold the focus.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum Row {
+    /// An option of a question, counted from 0.
+    Option(usize),
+    Yes,
+    No,
+    /// The typed words: `Other`.
+    Say,
+    /// The checkbox "This command": wider than this call.
+    Wider,
+}
+
+/// Whether "this command for the session" is offered: the command is one
+/// plain argv of at least two words.
+pub fn wider(ask: &AskRow) -> bool {
+    (ask.argv.as_ref()).is_some_and(|argv| argv.len() >= FIRST_WORDS)
+}
+
+/// The rows of a request's tab, in order.
+pub fn rows(ask: &AskRow) -> Vec<Row> {
+    if let Some(question) = &ask.question {
+        let mut rows: Vec<Row> = (0..question.options.len()).map(Row::Option).collect();
+        if question.typed {
+            rows.push(Row::Say);
+        }
+        return rows;
+    }
+    let mut rows = vec![Row::Yes, Row::No, Row::Say];
+    if wider(ask) {
+        rows.push(Row::Wider);
+    }
+    rows
+}
+
+/// Whether one unconfirmed key must not approve this call: it runs outside
+/// the sandbox, or it publishes.
+pub fn careful(ask: &AskRow) -> bool {
+    let rung = ask.detail.rung.as_str();
+    rung.contains("no sandbox") || rung.contains("publish")
+}
+
+/// The state of one request's tab.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct Draft {
+    pub request: RequestId,
+    pub focus: usize,
+    /// How many leading words "This command" covers.
+    pub words: usize,
+    pub typed: String,
+    /// The options ticked in a question that takes several, from 0.
+    pub picked: Vec<usize>,
+    /// "This command" is ticked.
+    pub ticked: bool,
+    pub scroll: usize,
+    /// How many rows the command takes, as last laid out.
+    pub(super) total: usize,
+    /// The command's last row has been on screen.
+    pub seen_end: bool,
+    /// The tab has been on screen.
+    pub(super) seen: bool,
+    /// The answer kept for Review.
+    pub kept: Option<Reply>,
+    /// The answer was sent; the engine has not closed the request yet.
+    pub(super) sent: bool,
+    /// Arrived while the box was open, and not opened yet.
+    pub new: bool,
+}
+
+impl Draft {
+    pub fn new(ask: &AskRow) -> Self {
+        // A question starts on its first row, a permission on No.
+        let no = rows(ask).iter().position(|row| *row == Row::No);
+        Draft {
+            request: ask.request,
+            focus: no.unwrap_or(0),
+            words: FIRST_WORDS,
+            typed: String::new(),
+            picked: Vec::new(),
+            ticked: false,
+            scroll: 0,
+            total: 0,
+            seen_end: ask.question.is_some(),
+            seen: false,
+            kept: None,
+            sent: false,
+            new: false,
+        }
+    }
+
+    /// Whether the answer was sent and the request still shows.
+    pub fn sent(&self) -> bool {
+        self.sent
+    }
+
+    /// The row in focus.
+    pub fn row(&self, ask: &AskRow) -> Option<Row> {
+        rows(ask).get(self.focus).copied()
+    }
+
+    /// Whether the focus is on the typed row, where letters are text.
+    pub fn typing(&self, ask: &AskRow) -> bool {
+        self.row(ask) == Some(Row::Say)
+    }
+
+    /// The command takes `total` rows at this width.
+    pub fn laid(&mut self, total: usize) {
+        self.total = total;
+        self.scroll = self.scroll.min(total.saturating_sub(WINDOW));
+        if self.scroll.saturating_add(WINDOW) >= total {
+            self.seen_end = true;
+        }
+    }
+
+    pub(super) fn scrolled(&mut self, by: isize) {
+        let most = self.total.saturating_sub(WINDOW);
+        self.scroll = self.scroll.saturating_add_signed(by).min(most);
+        self.laid(self.total);
+    }
+
+    pub(super) fn toggle(&mut self, index: usize) {
+        match self.picked.binary_search(&index) {
+            Ok(at) => {
+                self.picked.remove(at);
+            }
+            Err(at) => self.picked.insert(at, index),
+        }
+    }
+
+    /// The words of the command "This command" would cover.
+    pub fn prefix(&self, ask: &AskRow) -> String {
+        let Some(argv) = &ask.argv else {
+            return String::new();
+        };
+        let take = self.words.clamp(FIRST_WORDS, argv.len().max(FIRST_WORDS));
+        (argv.iter().take(take).cloned())
+            .collect::<Vec<_>>()
+            .join(" ")
+    }
+
+    fn reply(&self, ask: &AskRow, answer: Answer, said: Option<String>) -> Reply {
+        let all = ask.argv.as_ref().map_or(0, Vec::len);
+        Reply {
+            request: self.request,
+            answer,
+            words: self.words.clamp(FIRST_WORDS, all.max(FIRST_WORDS)),
+            said,
+            choice: None,
+            digest: ask.detail.digest.clone(),
+        }
+    }
+
+    /// Yes, as its row reads: once, or for the session when ticked.
+    pub(super) fn yes(&self, ask: &AskRow) -> Reply {
+        let answer = if self.ticked && wider(ask) {
+            Answer::Session
+        } else {
+            Answer::Once
+        };
+        self.reply(ask, answer, None)
+    }
+
+    /// No. A tick is never sent with it.
+    pub(super) fn no(&self, ask: &AskRow) -> Reply {
+        self.reply(ask, Answer::Refuse, None)
+    }
+
+    /// Other: no, with the typed words; an empty Other is a plain No.
+    pub(super) fn other(&self, ask: &AskRow) -> Reply {
+        let said = self.typed.trim().to_owned();
+        self.reply(ask, Answer::Refuse, (!said.is_empty()).then_some(said))
+    }
+
+    /// The answer to a question.
+    pub(super) fn chose(&self, choice: Choice) -> Reply {
+        Reply {
+            request: self.request,
+            answer: Answer::Refuse,
+            words: 0,
+            said: None,
+            choice: Some(choice),
+            digest: String::new(),
+        }
+    }
+}

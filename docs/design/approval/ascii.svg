@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="876" height="388" viewBox="0 0 876 388" role="img" aria-label="ASCII: The same screen where the terminal has no UTF-8. Each sign has one ASCII cell: v is yes, x is no.">
+<title>ASCII: The same screen where the terminal has no UTF-8. Each sign has one ASCII cell: v is yes, x is no.</title>
+<rect width="876" height="388" rx="10" fill="#1A1917"/>
+<g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="14" fill="#E8E4DA">
+<text y="33" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">+-   v main - commit   [ ! tester - network ]   ? docs - question     Review         1 of 3 answered</tspan></text>
+<text y="55" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">|</tspan></text>
+<text y="77" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">|  main/tester wants to run a command with the network</tspan></text>
+<text y="99" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">|</tspan></text>
+<text y="121" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">|  $ curl -sS https://fixtures.example.org/slow.json | tee tests/slow.json</tspan></text>
+<text y="143" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">|</tspan></text>
+<text y="165" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">|  reaches  the network, any host - writes in the work tree only</tspan></text>
+<text y="187" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">|  why      &quot;the slow fixture is not in the repository&quot;  the agent&#x27;s words</tspan></text>
+<text y="209" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">|  without  it runs with no network, and curl fails</tspan></text>
+<text y="231" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">|  scope    only once: it has a pipe, so no wider approval can cover it</tspan></text>
+<text y="253" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">|</tspan></text>
+<text y="275" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">|    1  Yes     run this call, once</tspan></text>
+<text y="297" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">|  &gt; 2  No      do not run it</tspan></text>
+<text y="319" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">|    3  Other   do not run it, and say what to do instead</tspan></text>
+<text y="341" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">|</tspan></text>
+<text y="363" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">+- left/right request - up/down move - enter keeps No - y yes - n no - o other - esc no</tspan></text>
+</g>
+</svg>
