@@ -223,7 +223,10 @@ fn figures(out: &mut Vec<Line>, past: &Past, span: &Span, room: Room) {
         .find(|n| room.width / n > widest)
         .unwrap_or(1);
     let column = room.width / abreast;
-    for row in four.chunks(abreast) {
+    for (at, row) in four.chunks(abreast).enumerate() {
+        if at > 0 {
+            out.push(Line::new(Tone::Plain, ""));
+        }
         let mut numbers = Line::new(Tone::Plain, "");
         let mut labels = Line::new(Tone::Plain, "");
         for (at, (number, label)) in row.iter().enumerate() {

@@ -179,6 +179,10 @@ fn calendar_frames() -> Vec<(&'static str, String)> {
     let three = recorded(Record::Read(past(2)), Cells::Tones);
     let off = recorded(Record::Off, Cells::Tones);
     let none = Scene::default();
+    let keyed = About {
+        sign_in: Some(SignIn::Key),
+        ..year.clone()
+    };
     vec![
         (
             "usage_overview",
@@ -188,6 +192,8 @@ fn calendar_frames() -> Vec<(&'static str, String)> {
                 page(&two, &year, (60, 50, false), &[]),
                 page(&two, &bars, (100, 30, false), &[]),
                 page(&two, &digits, (100, 30, true), &[]),
+                page(&two, &keyed, (100, 30, false), &[]),
+                page(&two, &keyed, (60, 20, false), &[]),
             ]
             .concat(),
         ),

@@ -656,7 +656,8 @@ None blocks acceptance. Each has a default the owner can change.
   never finished (an interrupt, a dropped connection) adds no line, since the
   provider states no counts for it. The reader of the record is built and
   tested; the screen calls it from #884.
-- 2026-12-22, built (#884): the Overview without its limits (#881), the
+- 2026-12-22, built (#884, with a part of #881): the Overview, its Limits
+  section saying what is true without a reader (no meter, no number), the
   calendar and the Models tab. From 96 columns the calendar has the width
   left of a 39-cell column, so it shows 25 weeks at 100 columns and more on
   a wider terminal, 52 at most. The terminal's drawing is told to the view

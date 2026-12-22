@@ -456,7 +456,7 @@ exist is not sent; the harness says so and names `/help`.
 
 It has three tabs. `←` `→`, Tab, Shift+Tab and `1` `2` `3` choose one.
 
-- **Overview**, where it opens: a calendar of your use by day, four figures under it, this session in a few rows and the record by model. From 96 columns they stand in two columns; narrower, in one that scrolls.
+- **Overview**, where it opens: the limits (on a ChatGPT plan, that OpenAI states none in its responses, with the page that shows them; with an API key, that the stated ones are not read yet; no meter is drawn), a calendar of your use by day, four figures under it, this session in a few rows and the record by model. From 96 columns they stand in two columns; narrower, in one that scrolls.
 - **Session**: the main agent's context (the share of the window in use and where a cut is due), a table with each agent's requests and tokens as the provider reported them, with their sums, and how you are signed in. A count the provider did not report is blank and the row says `not reported`.
 - **Models**: the whole record by model: each model's share of the tokens, its requests, the days it was used and its tokens in, cached and out; then what was not counted and where the record is.
 

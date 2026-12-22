@@ -1,25 +1,27 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="876" height="520" viewBox="0 0 876 520" role="img" aria-label="Overview without UTF-8: A day is its quarter as a digit, and a day with no use a dash. In sixteen colours or with `NO_COLOR` it is a bar of four heights.">
+<svg xmlns="http://www.w3.org/2000/svg" width="876" height="542" viewBox="0 0 876 542" role="img" aria-label="Overview without UTF-8: A day is its quarter as a digit, and a day with no use a dash. In sixteen colours or with `NO_COLOR` it is a bar of four heights.">
 <title>Overview without UTF-8: A day is its quarter as a digit, and a day with no use a dash. In sixteen colours or with `NO_COLOR` it is a bar of four heights.</title>
-<rect width="876" height="520" rx="10" fill="#1A1917"/>
+<rect width="876" height="542" rx="10" fill="#1A1917"/>
 <g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="14" fill="#E8E4DA">
 <text y="33" xml:space="preserve"><tspan x="18.0" fill="#918D84">  Usage     &gt; Overview     Session     Models                   gpt-6.3-astra - Using ChatGPT plan</tspan></text>
 <text y="55" xml:space="preserve"><tspan x="18.0" fill="#918D84">----------------------------------------------------------------------------------------------------</tspan></text>
-<text y="99" xml:space="preserve"><tspan x="18.0" fill="#918D84">  This session                           Activity          25 weeks to 22 Dec 2026 - tokens by day</tspan></text>
-<text y="121" xml:space="preserve"><tspan x="18.0" fill="#918D84">  context    41.2k of 1.05M - 4%               Jul     Aug       Sep     Oct     Nov       Dec</tspan></text>
-<text y="143" xml:space="preserve"><tspan x="18.0" fill="#918D84">  main       18 requests - 212.4k in     Mon   4 3 1 1 1 2 1 2 3 1 2 - 1 1 - 1 1 4 - 1 4 3 4 1 4</tspan></text>
-<text y="165" xml:space="preserve"><tspan x="18.0" fill="#918D84">  reviewer   7 of 20 - 31.0k in                - 2 4 - 4 - 1 - 4 4 3 4 3 1 - 4 3 1 4 3 1 2 4 2 4</tspan></text>
-<text y="187" xml:space="preserve"><tspan x="18.0" fill="#918D84">  tester     2 of 20 - not reported      Wed   1 - - 3 4 4 1 2 1 - 1 - 3 3 4 1 4 1 2 4 2 3 2 1</tspan></text>
+<text y="99" xml:space="preserve"><tspan x="18.0" fill="#918D84">  Limits                                 Activity          25 weeks to 22 Dec 2026 - tokens by day</tspan></text>
+<text y="121" xml:space="preserve"><tspan x="18.0" fill="#918D84">  OpenAI states no limit in its                Jul     Aug       Sep     Oct     Nov       Dec</tspan></text>
+<text y="143" xml:space="preserve"><tspan x="18.0" fill="#918D84">  responses, so none is drawn.           Mon   4 3 1 1 1 2 1 2 3 1 2 - 1 1 - 1 1 4 - 1 4 3 4 1 4</tspan></text>
+<text y="165" xml:space="preserve"><tspan x="18.0" fill="#918D84">  Your plan&#x27;s use, and this app&#x27;s limit:       - 2 4 - 4 - 1 - 4 4 3 4 3 1 - 4 3 1 4 3 1 2 4 2 4</tspan></text>
+<text y="187" xml:space="preserve"><tspan x="18.0" fill="#918D84">  https://chatgpt.com/settings/usage     Wed   1 - - 3 4 4 1 2 1 - 1 - 3 3 4 1 4 1 2 4 2 3 2 1</tspan></text>
 <text y="209" xml:space="preserve"><tspan x="18.0" fill="#918D84">                                               4 1 1 3 2 - 4 2 4 1 4 4 4 2 1 2 1 3 2 4 2 - 2 -</tspan></text>
-<text y="231" xml:space="preserve"><tspan x="18.0" fill="#918D84">  By model                               Fri   1 2 2 2 - 3 1 4 4 4 1 1 - 4 2 1 - 1 - 1 2 1 4 4</tspan></text>
-<text y="253" xml:space="preserve"><tspan x="18.0" fill="#918D84">  gpt-6.3-astra             195.8M  92%        - - 1 - 1 - - - - 1 2 2 - - - - - 2 - - 1 - - 1</tspan></text>
-<text y="275" xml:space="preserve"><tspan x="18.0" fill="#918D84">  gpt-6.3-astra-mini         14.9M   7%  Sun   - - - - 2 - - 1 1 - 2 - - - - - - - 2 - - 2 - -</tspan></text>
-<text y="297" xml:space="preserve"><tspan x="18.0" fill="#918D84">  gpt-6.1                     2.1M   1%</tspan></text>
-<text y="319" xml:space="preserve"><tspan x="18.0" fill="#918D84">                                         - none  1 to 1.0M  2 to 2.1M  3 to 3.2M  4 to 4.3M</tspan></text>
+<text y="231" xml:space="preserve"><tspan x="18.0" fill="#918D84">  This session                           Fri   1 2 2 2 - 3 1 4 4 4 1 1 - 4 2 1 - 1 - 1 2 1 4 4</tspan></text>
+<text y="253" xml:space="preserve"><tspan x="18.0" fill="#918D84">  context    41.2k of 1.05M - 4%               - - 1 - 1 - - - - 1 2 2 - - - - - 2 - - 1 - - 1</tspan></text>
+<text y="275" xml:space="preserve"><tspan x="18.0" fill="#918D84">  main       18 requests - 212.4k in     Sun   - - - - 2 - - 1 1 - 2 - - - - - - - 2 - - 2 - -</tspan></text>
+<text y="297" xml:space="preserve"><tspan x="18.0" fill="#918D84">  reviewer   7 of 20 - 31.0k in</tspan></text>
+<text y="319" xml:space="preserve"><tspan x="18.0" fill="#918D84">  tester     2 of 20 - not reported      - none  1 to 1.0M  2 to 2.1M  3 to 3.2M  4 to 4.3M</tspan></text>
 <text y="341" xml:space="preserve"><tspan x="18.0" fill="#918D84">                                         the record began 2 Mar 2026</tspan></text>
-<text y="385" xml:space="preserve"><tspan x="18.0" fill="#918D84">                                         229.6M                      1,828</tspan></text>
-<text y="407" xml:space="preserve"><tspan x="18.0" fill="#918D84">                                         tokens                      requests</tspan></text>
-<text y="429" xml:space="preserve"><tspan x="18.0" fill="#918D84">                                         117 of 170                  4.3M</tspan></text>
-<text y="451" xml:space="preserve"><tspan x="18.0" fill="#918D84">                                         days with use               busiest day, 3 Sep</tspan></text>
-<text y="495" xml:space="preserve"><tspan x="18.0" fill="#918D84">usage - overview - &lt;- -&gt; tab - esc or q back</tspan></text>
+<text y="363" xml:space="preserve"><tspan x="18.0" fill="#918D84">  By model</tspan></text>
+<text y="385" xml:space="preserve"><tspan x="18.0" fill="#918D84">  gpt-6.3-astra            195.8M   92%  229.6M                      1,828</tspan></text>
+<text y="407" xml:space="preserve"><tspan x="18.0" fill="#918D84">  gpt-6.3-astra-mini        14.9M    7%  tokens                      requests</tspan></text>
+<text y="429" xml:space="preserve"><tspan x="18.0" fill="#918D84">  gpt-6.1                    2.1M    1%</tspan></text>
+<text y="451" xml:space="preserve"><tspan x="18.0" fill="#918D84">                                         117 of 170                  4.3M</tspan></text>
+<text y="473" xml:space="preserve"><tspan x="18.0" fill="#918D84">                                         days with use               busiest day, 3 Sep</tspan></text>
+<text y="517" xml:space="preserve"><tspan x="18.0" fill="#918D84">usage - overview - &lt;- -&gt; tab - esc or q back</tspan></text>
 </g>
 </svg>
