@@ -2,11 +2,11 @@
 rfc: "2026-12-15-receipt-validity"
 title: "A time pin belongs to the receipt, not to the gate name"
 status: accepted
-implementation: in-progress
+implementation: complete
 authors:
   - tknawara
 created: 2026-12-15
-updated: 2026-12-15
+updated: 2026-12-22
 issue: "https://github.com/writfold-dev/writfold/issues/432"
 milestone: "Receipt validity"
 supersedes: []
@@ -163,3 +163,5 @@ time pin again.
   reproduction establishes a general failure of the existing Lean proofs.
 
 - 2026-12-18: Wired every reader to the proved entry points (#432, #433). The `Clock` is now a required argument of gate judgment (handoff and run-record plan gates used to pass none). `proofs/claims.json` is refreshed by the next claims run on `main`.
+- 2026-12-22: complete. #432 and #433 were replayed on v0.6.0-dev.86 and
+  closed.

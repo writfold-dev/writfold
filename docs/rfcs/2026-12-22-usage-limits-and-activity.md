@@ -591,7 +591,7 @@ test that two processes appending at once leave only whole lines.
 ## Rollout
 
 Each step is safe alone, and the first three need no account and no new
-fact about the provider. The milestone is v0.6.0-dev.90; the order of work
+fact about the provider. The screen (#961) ships in v0.6.0-dev.88 and the rest in v0.6.0-dev.90; the order of work
 is in [#922](https://github.com/writfold-dev/writfold/issues/922).
 
 1. [#961](https://github.com/writfold-dev/writfold/issues/961): the
