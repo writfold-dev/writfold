@@ -27,6 +27,7 @@ pub fn transcript(scene: &Scene, room: Room, only: Option<AgentId>) -> Vec<Line>
             .map_or("agent", |row| row.name.as_str());
         let mark = format!("{name} │ ");
         let narrower = Room {
+            draw: crate::markdown::Draw::Full,
             width: room
                 .width
                 .saturating_sub(mark.chars().map(room.measure).sum()),

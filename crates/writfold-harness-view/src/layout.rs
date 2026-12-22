@@ -1,6 +1,7 @@
 //! Laying a block out into rows of a given width.
 use crate::{
     line::{Fill, Line, Tone},
+    markdown::Draw,
     result,
     scene::{Block, BlockKind},
 };
@@ -131,11 +132,23 @@ pub fn text_width(room: Room) -> usize {
 }
 
 /// One row of a text block, its gutter drawn.
-pub fn text_line(index: usize, row: &str) -> Line {
-    if index == 0 {
-        Line::parts(&[(Tone::Accent, TEXT_GUTTERS.0), (Tone::Plain, row)])
+pub fn text_line(index: usize, row: &Line) -> Line {
+    let mut line = if index == 0 {
+        Line::new(Tone::Accent, TEXT_GUTTERS.0)
     } else {
-        Line::parts(&[(Tone::Plain, TEXT_GUTTERS.1), (Tone::Plain, row)])
+        Line::new(Tone::Plain, TEXT_GUTTERS.1)
+    };
+    for (tone, text) in row.runs() {
+        line.push(tone, text);
+    }
+    line
+}
+
+/// The room a text block's rows have beside its gutter.
+pub fn text_room(room: Room) -> Room {
+    Room {
+        width: text_width(room),
+        ..room
     }
 }
 
@@ -218,6 +231,8 @@ pub(crate) fn head(out: &mut Vec<Line>, glyph: (&str, Tone), text: &str, room: R
 pub struct Room {
     pub width: usize,
     pub measure: Measure,
+    /// How the model's markdown is drawn.
+    pub draw: Draw,
 }
 
 fn call(block: &Block, room: Room, shown_rows: usize, trailer: bool, out: &mut Vec<Line>) {
@@ -294,8 +309,8 @@ fn laid(block: &Block, room: Room, shown: (usize, bool)) -> Vec<Line> {
         }
         BlockKind::Text => {
             let body = block.body.trim_end();
-            let laid = wrap(body, text_width(room), room.measure);
-            out.extend((laid.iter().enumerate()).map(|(index, row)| text_line(index, row)));
+            let laid = crate::cache::text_rows(body, !block.open, room);
+            out.extend((laid.iter().enumerate()).map(|(index, row)| text_line(index, &row.line)));
         }
         BlockKind::Call => call(block, room, shown_rows, trailer, &mut out),
         BlockKind::Host => {

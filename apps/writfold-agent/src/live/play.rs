@@ -112,6 +112,7 @@ impl Table<'_> {
         }
         let mut present = Present::new(self.fields(&at, &model), self.screen.theme().measure());
         present.how = how;
+        present.draw = self.screen.theme().draw(how.markdown);
         present.shared.set_full(how.full);
         let recall = std::env::var_os("HOME").map_or_else(crate::recall::Recall::off, |home| {
             crate::recall::Recall::open(std::path::Path::new(&home))

@@ -1,0 +1,275 @@
+######## 100
+== scrollback (27 rows)
+B|❯ what changed?
+ :ddSSSSSSSSSSSSS
+ |
+ |● What changed
+ :aaSSSSSSSSSSSS
+ |  
+ |  The sign was wrong in `ledgerlite/book.py`, in `Book.balance()`: both branches added the debit, so
+ :  SSSSSSSSSSSSSSSSSS    f                  f     f              f
+ |  an income account read negative.
+ |  
+ |  1. `balance()` subtracts the debit for an account whose normal side is credit.
+ :     f         f
+ |  2. Two tests cover it:
+ |     - `test_income_balance`
+ :       f                   f
+ |     - `test_liability_balance`
+ :       f                      f
+ |  
+ |  Run them with:
+ |  
+ |  bash
+ :  dddd
+ |  │ python3 -m ledgerlite.cli book.json income 2026-01-01 2026-02-01
+ :  ff
+ |  │ for f in tests/test_*.py; do
+ :  ff
+ |  │     python3 -m unittest "$f"
+ :  ff
+ |  │ done
+ :  ff
+ |  
+ |  Function           What it does
+ :  SSSSSSSS           SSSSSSSSSSSS
+ |  ─────────────────  ──────────────────────────────────────────────────────────────────────────────
+ :  fffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff
+ |  `split_row(line)`  Splits a CSV row into cells; a quoted cell may hold commas and doubled quotes.
+ :  f               f
+ |  `join_row(cells)`  The inverse. It quotes a cell only when it must.
+ :  f               f
+ |
+B|❯ thanks
+ :ddSSSSSS
+ |
+== live (0 rows)
+== pager (24 rows)
+B|❯ what changed?
+ :ddSSSSSSSSSSSSS
+ |● What changed
+ :aaSSSSSSSSSSSS
+ |  
+ |  The sign was wrong in `ledgerlite/book.py`, in `Book.balance()`: both branches added the debit, so
+ :  SSSSSSSSSSSSSSSSSS    f                  f     f              f
+ |  an income account read negative.
+ |  
+ |  1. `balance()` subtracts the debit for an account whose normal side is credit.
+ :     f         f
+ |  2. Two tests cover it:
+ |     - `test_income_balance`
+ :       f                   f
+ |     - `test_liability_balance`
+ :       f                      f
+ |  
+ |  Run them with:
+ |  
+ |  bash
+ :  dddd
+ |  │ python3 -m ledgerlite.cli book.json income 2026-01-01 2026-02-01
+ :  ff
+ |  │ for f in tests/test_*.py; do
+ :  ff
+ |  │     python3 -m unittest "$f"
+ :  ff
+ |  │ done
+ :  ff
+ |  
+ |  Function           What it does
+ :  SSSSSSSS           SSSSSSSSSSSS
+ |  ─────────────────  ──────────────────────────────────────────────────────────────────────────────
+ :  fffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff
+ |  `split_row(line)`  Splits a CSV row into cells; a quoted cell may hold commas and doubled quotes.
+ :  f               f
+ |  `join_row(cells)`  The inverse. It quotes a cell only when it must.
+ :  f               f
+B|❯ thanks
+ :ddSSSSSS
+######## 60
+== scrollback (33 rows)
+B|❯ what changed?
+ :ddSSSSSSSSSSSSS
+ |
+ |● What changed
+ :aaSSSSSSSSSSSS
+ |  
+ |  The sign was wrong in `ledgerlite/book.py`, in
+ :  SSSSSSSSSSSSSSSSSS    f                  f
+ |  `Book.balance()`: both branches added the debit, so an
+ :  f              f
+ |  income account read negative.
+ |  
+ |  1. `balance()` subtracts the debit for an account whose
+ :     f         f
+ |     normal side is credit.
+ |  2. Two tests cover it:
+ |     - `test_income_balance`
+ :       f                   f
+ |     - `test_liability_balance`
+ :       f                      f
+ |  
+ |  Run them with:
+ |  
+ |  bash
+ :  dddd
+ |  │ python3 -m ledgerlite.cli book.json income 2026-01-01 20
+ :  ff
+ |  ┆ 26-02-01
+ :  ff
+ |  │ for f in tests/test_*.py; do
+ :  ff
+ |  │     python3 -m unittest "$f"
+ :  ff
+ |  │ done
+ :  ff
+ |  
+ |  Function           What it does
+ :  SSSSSSSS           SSSSSSSSSSSS
+ |  ─────────────────  ───────────────────────────────────────
+ :  ffffffffffffffffffffffffffffffffffffffffffffffffffffffffff
+ |  `split_row(line)`  Splits a CSV row into cells; a quoted
+ :  f               f
+ |                     cell may hold commas and doubled
+ |                     quotes.
+ |  `join_row(cells)`  The inverse. It quotes a cell only when
+ :  f               f
+ |                     it must.
+ |
+B|❯ thanks
+ :ddSSSSSS
+ |
+== live (0 rows)
+== pager (30 rows)
+B|❯ what changed?
+ :ddSSSSSSSSSSSSS
+ |● What changed
+ :aaSSSSSSSSSSSS
+ |  
+ |  The sign was wrong in `ledgerlite/book.py`, in
+ :  SSSSSSSSSSSSSSSSSS    f                  f
+ |  `Book.balance()`: both branches added the debit, so an
+ :  f              f
+ |  income account read negative.
+ |  
+ |  1. `balance()` subtracts the debit for an account whose
+ :     f         f
+ |     normal side is credit.
+ |  2. Two tests cover it:
+ |     - `test_income_balance`
+ :       f                   f
+ |     - `test_liability_balance`
+ :       f                      f
+ |  
+ |  Run them with:
+ |  
+ |  bash
+ :  dddd
+ |  │ python3 -m ledgerlite.cli book.json income 2026-01-01 20
+ :  ff
+ |  ┆ 26-02-01
+ :  ff
+ |  │ for f in tests/test_*.py; do
+ :  ff
+ |  │     python3 -m unittest "$f"
+ :  ff
+ |  │ done
+ :  ff
+ |  
+ |  Function           What it does
+ :  SSSSSSSS           SSSSSSSSSSSS
+ |  ─────────────────  ───────────────────────────────────────
+ :  ffffffffffffffffffffffffffffffffffffffffffffffffffffffffff
+ |  `split_row(line)`  Splits a CSV row into cells; a quoted
+ :  f               f
+ |                     cell may hold commas and doubled
+ |                     quotes.
+ |  `join_row(cells)`  The inverse. It quotes a cell only when
+ :  f               f
+ |                     it must.
+B|❯ thanks
+ :ddSSSSSS
+######## ascii
+== scrollback (27 rows)
+B|> what changed?
+ :ddSSSSSSSSSSSSS
+ |
+ |* ## What changed
+ :aa
+ |  
+ |  **The sign was wrong** in `ledgerlite/book.py`, in `Book.balance()`: both branches added the
+ :                            f                  f     f              f
+ |  debit, so an income account read negative.
+ |  
+ |  1. `balance()` subtracts the debit for an account whose normal side is credit.
+ :     f         f
+ |  2. Two tests cover it:
+ |     - `test_income_balance`
+ :       f                   f
+ |     - `test_liability_balance`
+ :       f                      f
+ |  
+ |  Run them with:
+ |  
+ |  bash
+ :  dddd
+ |  | python3 -m ledgerlite.cli book.json income 2026-01-01 2026-02-01
+ :  ff
+ |  | for f in tests/test_*.py; do
+ :  ff
+ |  |     python3 -m unittest "$f"
+ :  ff
+ |  | done
+ :  ff
+ |  
+ |  Function           What it does
+ |  -----------------  ------------------------------------------------------------------------------
+ :  fffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff
+ |  `split_row(line)`  Splits a CSV row into cells; a quoted cell may hold commas and doubled quotes.
+ :  f               f
+ |  `join_row(cells)`  The inverse. It quotes a cell only when it must.
+ :  f               f
+ |
+B|> thanks
+ :ddSSSSSS
+ |
+== live (0 rows)
+== pager (24 rows)
+B|> what changed?
+ :ddSSSSSSSSSSSSS
+ |* ## What changed
+ :aa
+ |  
+ |  **The sign was wrong** in `ledgerlite/book.py`, in `Book.balance()`: both branches added the
+ :                            f                  f     f              f
+ |  debit, so an income account read negative.
+ |  
+ |  1. `balance()` subtracts the debit for an account whose normal side is credit.
+ :     f         f
+ |  2. Two tests cover it:
+ |     - `test_income_balance`
+ :       f                   f
+ |     - `test_liability_balance`
+ :       f                      f
+ |  
+ |  Run them with:
+ |  
+ |  bash
+ :  dddd
+ |  | python3 -m ledgerlite.cli book.json income 2026-01-01 2026-02-01
+ :  ff
+ |  | for f in tests/test_*.py; do
+ :  ff
+ |  |     python3 -m unittest "$f"
+ :  ff
+ |  | done
+ :  ff
+ |  
+ |  Function           What it does
+ |  -----------------  ------------------------------------------------------------------------------
+ :  fffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff
+ |  `split_row(line)`  Splits a CSV row into cells; a quoted cell may hold commas and doubled quotes.
+ :  f               f
+ |  `join_row(cells)`  The inverse. It quotes a cell only when it must.
+ :  f               f
+B|> thanks
+ :ddSSSSSS

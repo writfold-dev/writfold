@@ -487,6 +487,7 @@ mode = "inline"  # stay in the shell's scrollback; "full" is the default
 mouse = false    # leave the wheel and selecting to the terminal
 tips = false     # no tip under the working line
 motion = false   # its glyph stands still
+markdown = false # the model's answers are shown as it wrote them
 ```
 
 `WRITFOLD_SCREEN=inline` and `WRITFOLD_MOUSE=0` do the same for one session.

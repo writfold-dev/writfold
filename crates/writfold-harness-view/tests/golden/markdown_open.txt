@@ -1,0 +1,99 @@
+######## 100
+== scrollback (2 rows)
+B|❯ what changed?
+ :ddSSSSSSSSSSSSS
+ |
+== live (8 rows)
+ |● Run:
+ :aa
+ |  
+ |  sh
+ :  dd
+ |  │ ls -la
+ :  ff
+ |  
+ |  | File | What |
+ |  |---|---|
+ |  | `a.rs` | **the first
+ :    f    f
+== pager (9 rows)
+B|❯ what changed?
+ :ddSSSSSSSSSSSSS
+ |● Run:
+ :aa
+ |  
+ |  sh
+ :  dd
+ |  │ ls -la
+ :  ff
+ |  
+ |  | File | What |
+ |  |---|---|
+ |  | `a.rs` | **the first
+ :    f    f
+######## 60
+== scrollback (2 rows)
+B|❯ what changed?
+ :ddSSSSSSSSSSSSS
+ |
+== live (8 rows)
+ |● Run:
+ :aa
+ |  
+ |  sh
+ :  dd
+ |  │ ls -la
+ :  ff
+ |  
+ |  | File | What |
+ |  |---|---|
+ |  | `a.rs` | **the first
+ :    f    f
+== pager (9 rows)
+B|❯ what changed?
+ :ddSSSSSSSSSSSSS
+ |● Run:
+ :aa
+ |  
+ |  sh
+ :  dd
+ |  │ ls -la
+ :  ff
+ |  
+ |  | File | What |
+ |  |---|---|
+ |  | `a.rs` | **the first
+ :    f    f
+######## ascii
+== scrollback (2 rows)
+B|> what changed?
+ :ddSSSSSSSSSSSSS
+ |
+== live (8 rows)
+ |* Run:
+ :aa
+ |  
+ |  sh
+ :  dd
+ |  | ls -la
+ :  ff
+ |  
+ |  | File | What |
+ |  |---|---|
+ |  | `a.rs` | **the first
+ :    f    f
+== pager (9 rows)
+B|> what changed?
+ :ddSSSSSSSSSSSSS
+ |* Run:
+ :aa
+ |  
+ |  sh
+ :  dd
+ |  | ls -la
+ :  ff
+ |  
+ |  | File | What |
+ |  |---|---|
+ |  | `a.rs` | **the first
+ :    f    f

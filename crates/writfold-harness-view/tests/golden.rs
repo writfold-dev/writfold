@@ -13,6 +13,7 @@ use writfold_harness_view::{
 
 fn room(width: usize) -> Room {
     Room {
+        draw: writfold_harness_view::markdown::Draw::Full,
         width,
         measure: cells,
     }
@@ -21,6 +22,7 @@ fn room(width: usize) -> Room {
 /// A room for a terminal without UTF-8: laid out by what is painted.
 fn ascii_room(width: usize) -> Room {
     Room {
+        draw: writfold_harness_view::markdown::Draw::Marks,
         width,
         measure: ascii_cells,
     }

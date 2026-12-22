@@ -104,6 +104,7 @@ pub fn once(out: &mut impl Write) -> io::Result<u8> {
     let mut composer = Composer::default();
     let theme = Theme::detect();
     let room = Room {
+        draw: writfold_harness_view::markdown::Draw::Full,
         width: 80,
         measure: theme.measure(),
     };
@@ -221,6 +222,7 @@ fn not_sent(scene: &mut Scene, text: &str) {
 fn drive(term: &Terminal, screen: &mut Inline<Stdout>) -> io::Result<()> {
     let mut session = Session::start(true);
     let mut present = Present::new(place(), screen.theme().measure());
+    present.draw = screen.theme().draw(true);
     let mut waiting = VecDeque::new();
     let mut pace = Pace {
         started: Instant::now(),

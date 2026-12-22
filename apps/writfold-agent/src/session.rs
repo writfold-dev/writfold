@@ -14,6 +14,7 @@ use writfold_harness::{
     port::Model,
     turn::Ended,
 };
+use writfold_harness_view::markdown::Draw;
 use writfold_harness_view::{layout::Room, live::Composer, scene::Scene};
 
 mod opened;
@@ -282,6 +283,8 @@ pub fn run_with(
     let room = Room {
         width: 100,
         measure: theme.measure(),
+        // A program may read this: the answer is as the model wrote it.
+        draw: Draw::Written,
     };
     let mut ended = None;
     let rest = loop {

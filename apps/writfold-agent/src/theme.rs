@@ -11,6 +11,7 @@
 //! strings. The choice is made from the environment at start and never
 //! changes, so one session paints the same bytes for the same frame.
 use unicode_width::UnicodeWidthChar;
+use writfold_harness_view::markdown::Draw;
 use writfold_harness_view::{
     glyph,
     layout::Measure,
@@ -200,6 +201,17 @@ impl Theme {
             value.contains("utf-8") || value.contains("utf8")
         });
         Theme::new(depth, var("WRITFOLD_ASCII") == "1" || !utf8)
+    }
+
+    /// How the model's markdown is drawn: without attributes the marks bold
+    /// would replace stay (#910).
+    pub fn draw(&self, markdown: bool) -> Draw {
+        let bold = self.tones.iter().any(|tone| !tone.is_empty());
+        match (markdown, bold) {
+            (false, _) => Draw::Written,
+            (true, false) => Draw::Marks,
+            (true, true) => Draw::Full,
+        }
     }
 
     /// How this terminal measures a character: by what is painted.

@@ -1,4 +1,5 @@
 use super::*;
+use crate::markdown::Draw;
 use crate::scene::Block;
 use writfold_harness::id::AgentId;
 
@@ -69,7 +70,11 @@ fn a_growing_text_keeps_its_head_and_matches_a_whole_layout() {
     for seed in 1..40_u64 {
         for width in [3, 4, 7, 11, 23, 60] {
             for measure in [one as fn(char) -> usize, wide] {
-                let room = Room { width, measure };
+                let room = Room {
+                    width,
+                    measure,
+                    draw: Draw::Full,
+                };
                 let mut rng = Rng(seed.wrapping_mul(0x9e37_79b9_7f4a_7c15) | 1);
                 let mut cache = LineCache::default();
                 let mut body = String::new();
@@ -88,6 +93,7 @@ fn a_growing_text_keeps_its_head_and_matches_a_whole_layout() {
 #[test]
 fn a_token_wraps_only_the_tail() {
     let room = Room {
+        draw: crate::markdown::Draw::Full,
         width: 40,
         measure: one,
     };
@@ -109,10 +115,12 @@ fn a_token_wraps_only_the_tail() {
 fn a_changed_width_or_a_rewritten_text_is_laid_out_whole() {
     let mut cache = LineCache::default();
     let narrow = Room {
+        draw: crate::markdown::Draw::Full,
         width: 6,
         measure: one,
     };
     let wider = Room {
+        draw: crate::markdown::Draw::Full,
         width: 12,
         measure: one,
     };
@@ -123,4 +131,47 @@ fn a_changed_width_or_a_rewritten_text_is_laid_out_whole() {
     assert_eq!(rows, layout::lines(&text_block("one two three", 1), wider));
     let rows = cache.rows(0, &text_block("other", 2), wider).to_vec();
     assert_eq!(rows, layout::lines(&text_block("other", 2), wider));
+}
+
+/// The same with every piece of markdown, at each way of drawing it, and
+/// when the block closes: a table that ended the text is laid out then.
+#[test]
+fn a_growing_answer_with_markdown_matches_a_whole_layout() {
+    use crate::markdown::tests::text;
+    for seed in 1..160_u64 {
+        let full = text(seed, 60);
+        for (width, draw) in [
+            (9, Draw::Full),
+            (24, Draw::Full),
+            (60, Draw::Full),
+            (24, Draw::Marks),
+            (24, Draw::Written),
+        ] {
+            let room = Room {
+                width,
+                measure: wide,
+                draw,
+            };
+            let mut cache = LineCache::default();
+            let ends = (full.char_indices().map(|(at, _)| at)).chain([full.len()]);
+            for (rev, end) in (0_u32..).zip(ends.step_by(3)) {
+                let mut block = text_block(full.get(..end).unwrap_or_default(), rev);
+                let grown = cache.rows(0, &block, room).to_vec();
+                assert_eq!(
+                    grown,
+                    layout::lines(&block, room),
+                    "seed {seed} width {width} {draw:?} at {:?}",
+                    block.body
+                );
+                if rev % 7 == 0 {
+                    block.open = false;
+                    let mut closing = LineCache::default();
+                    closing.rows(0, &text_block(&block.body, rev), room);
+                    block.rev = rev.wrapping_add(1);
+                    let closed = closing.rows(0, &block, room).to_vec();
+                    assert_eq!(closed, layout::lines(&block, room), "{:?}", block.body);
+                }
+            }
+        }
+    }
 }

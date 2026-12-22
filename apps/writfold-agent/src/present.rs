@@ -9,6 +9,7 @@ use crate::{look::Sheet, pager::Pager};
 use std::io::{self, Write};
 use std::sync::Arc;
 use writfold_harness::id::AgentId;
+use writfold_harness_view::markdown::Draw;
 use writfold_harness_view::picker::{Mode, Picker};
 use writfold_harness_view::slash;
 use writfold_harness_view::{
@@ -62,6 +63,8 @@ pub struct Present {
     paged_at: Option<u64>,
     page_key: bool,
     measure: Measure,
+    /// How the model's markdown is drawn here (#910).
+    pub draw: Draw,
     /// What the status box's first line says that does not change.
     fields: Fields,
     picker: Picker,
@@ -135,6 +138,7 @@ impl Present {
             paged_at: None,
             page_key: false,
             measure,
+            draw: Draw::Full,
             picker: Picker::default(),
             armed: false,
             hits: Vec::new(),
@@ -172,6 +176,7 @@ impl Present {
         Ok(Present {
             shared,
             how: self.how,
+            draw: self.draw,
             ..Present::new(fields, self.measure)
         })
     }
@@ -270,6 +275,7 @@ impl Present {
         Room {
             width: size.width,
             measure: self.measure,
+            draw: self.draw,
         }
     }
 

@@ -248,7 +248,7 @@ copied('src/a-b.rs:1')
 time.sleep(0.6)
 press(row, column + 12, 3)
 for _ in range(40):
-    got = open(CLIP).read()
+    got = open(CLIP).read() if os.path.exists(CLIP) else None
     if got == 'row 50 of src/a-b.rs:1 end':
         break
     time.sleep(0.25)

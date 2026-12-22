@@ -133,6 +133,7 @@ fn boxed(
     (width, ascii): (usize, bool),
 ) -> Vec<Line> {
     let room = Room {
+        draw: writfold_harness_view::markdown::Draw::Full,
         width,
         measure: if ascii { ascii_cells } else { cells },
     };
@@ -220,6 +221,7 @@ fn the_lists_match_their_golden_frames() -> Result<(), Box<dyn std::error::Error
     let mut got = String::new();
     for (width, ascii) in [(100, false), (60, false), (100, true)] {
         let room = Room {
+            draw: writfold_harness_view::markdown::Draw::Full,
             width,
             measure: if ascii { ascii_cells } else { cells },
         };

@@ -6,6 +6,7 @@ fn one(_: char) -> usize {
 
 fn room(width: usize) -> Room {
     Room {
+        draw: crate::markdown::Draw::Full,
         width,
         measure: one,
     }
