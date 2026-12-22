@@ -124,12 +124,15 @@ pub(crate) fn standings(at: &Where) -> io::Result<writfold_harness::standings::S
 
 pub(crate) fn tool_set(at: &Where, policy: &CorePolicy) -> tools::CoreTools {
     let stops: Arc<tools::run::stops::Stops> = Arc::default();
+    let roots = policy.roots.clone();
+    let home = std::env::var_os("HOME").map(PathBuf::from);
+    roots.open(tool_roots(at), home, &at.cwd);
     let kb = tools::Kb {
         kb: at.kb.clone(),
         cwd: at.cwd.clone(),
         session: policy.session.clone(),
         trees: policy.trees.clone(),
-        roots: tool_roots(at),
+        roots: roots.clone(),
         approvals: Default::default(),
         stops: stops.clone(),
     };
@@ -183,7 +186,7 @@ pub(crate) fn tool_set(at: &Where, policy: &CorePolicy) -> tools::CoreTools {
             retained,
             stops,
             known: Default::default(),
-            roots: tool_roots(at),
+            roots,
             approvals: Default::default(),
             session: policy.session.clone(),
         },
@@ -224,6 +227,7 @@ pub(crate) fn configure(
     set: &tools::CoreTools,
     no_operator: bool,
 ) -> io::Result<()> {
+    set.run.roots.present(!no_operator);
     driver.push(Event::Configure(Box::new(writfold_harness::event::Setup {
         standings: standings(at)?,
         own_trees: set.trees.can(),

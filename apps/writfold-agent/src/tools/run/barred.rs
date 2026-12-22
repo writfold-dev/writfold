@@ -1,27 +1,82 @@
 //! The words of a `run` that was refused, or whose program is not there.
 use super::sandbox;
+use crate::roots::{Met, Roots, Shared};
+use std::path::PathBuf;
 use writfold_core::native::run::Barred;
+use writfold_harness::id::CallId;
 
 /// The way to a toolchain the sandbox hides.
 pub(super) const TOOL_ROOTS: &str = "next: tell the operator which folder the program needs: they list it under `[run] tools` in .writfold/harness.toml and start once with `writfold-agent --accept-tool-roots`";
 
 /// A program the sandbox's path does not have (#907): where it is on this
-/// machine, if anywhere, and what would show it to a command.
-pub(super) fn missing(name: &str, roots: &crate::roots::Roots) -> String {
+/// machine, if anywhere, and what would show it to a command (#956).
+pub(super) fn missing(call: CallId, name: &str, shared: &Shared) -> String {
+    let roots = shared.now();
     let own = std::env::var_os("PATH").unwrap_or_default();
     let own: Vec<_> = std::env::split_paths(&own).collect();
-    let dirs: Vec<String> = (sandbox::dirs(roots).iter())
+    let dirs: Vec<String> = (sandbox::dirs(&roots).iter())
         .map(|dir| dir.display().to_string())
         .collect();
     let dirs = dirs.join(", ");
-    match sandbox::find(name, &own) {
-        Some(file) => format!(
-            "error: {name} is not on the sandbox's path ({dirs}); it is at {}, which the sandbox does not show\n{TOOL_ROOTS}\n",
-            file.display()
-        ),
-        None => format!(
+    let Some(file) = sandbox::find(name, &own) else {
+        return format!(
             "error: no program named {name} is on the sandbox's path ({dirs}) or on the operator's\nnext: use another program, or tell the operator to install {name}\n"
+        );
+    };
+    let next = match shared.met(call, name, &file) {
+        Met::Asking(folders) => format!(
+            "the operator is being asked to show {} to commands\nnext: do not ask for it yourself; run the same command again after other work, and tell the operator if it still is not found",
+            listed(&folders)
         ),
+        Met::Hidden(folders) => {
+            let quoted: Vec<String> = (folders.iter())
+                .map(|f| format!("\"{}\"", f.display()))
+                .collect();
+            format!(
+                "next: ask again with \"read\": [{}] and a \"why\", which needs the operator's approval of that call\n{TOOL_ROOTS}",
+                quoted.join(", ")
+            )
+        }
+        Met::Nothing => TOOL_ROOTS.to_owned(),
+    };
+    format!(
+        "error: {name} is not on the sandbox's path ({dirs}); it is at {}, which the sandbox does not show\n{next}\n",
+        file.display()
+    )
+}
+
+fn listed(folders: &[PathBuf]) -> String {
+    let all: Vec<String> = folders.iter().map(|f| f.display().to_string()).collect();
+    all.join(" and ")
+}
+
+/// The variable that names where a known program keeps its sign-in or
+/// settings.
+const HOMES: [(&str, &str); 4] = [
+    ("gh", "GH_CONFIG_DIR"),
+    ("cargo", "CARGO_HOME"),
+    ("rustc", "RUSTUP_HOME"),
+    ("rustup", "RUSTUP_HOME"),
+];
+
+/// What to add when a known program from a root under home failed: the home
+/// folder is hidden, so it ran without what it keeps there.
+pub(super) fn no_sign_in(words: Option<&[String]>, roots: &Roots) -> String {
+    let Some(name) = words.and_then(<[String]>::first) else {
+        return String::new();
+    };
+    let Some((_, variable)) = HOMES.iter().find(|(known, _)| known == name) else {
+        return String::new();
+    };
+    let Some(home) = std::env::var_os("HOME").map(PathBuf::from) else {
+        return String::new();
+    };
+    match sandbox::find(name, &sandbox::dirs(roots)) {
+        Some(file) if file.starts_with(&home) => format!(
+            "\nnote: {name} ran from {}, and the home folder is hidden, so it had no sign-in or settings from there; `{variable}` under `[run] env` passes where it keeps them\n",
+            crate::roots::shown(&file, &home)
+        ),
+        _ => String::new(),
     }
 }
 

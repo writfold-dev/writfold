@@ -168,6 +168,7 @@ fn raise(scene: &mut Scene) {
         ],
         many: false,
         typed: true,
+        grant: false,
     };
     scene.apply(&View::Asked {
         request: RequestId(4),

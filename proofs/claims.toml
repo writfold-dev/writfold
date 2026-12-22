@@ -8981,6 +8981,42 @@ mutants = [
 
 [[claim]]
 crate = "writfold-core"
+file = "crates/writfold-core/src/native/tool_root.rs"
+function = "fit"
+lean = "writfold_core.native.tool_root.fit"
+theorems = ["Writfold.Core.Conform.tool_root_fit_implements"]
+total = "Writfold.Core.Conform.tool_root_fit_implements"
+mutants = ["tool-root-offers-home", "tool-root-ignores-sign-in"]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/native/tool_root.rs"
+function = "hear"
+lean = "writfold_core.native.tool_root.hear"
+theorems = ["Writfold.Core.Conform.tool_root_hear_implements"]
+total = "Writfold.Core.Conform.tool_root_hear_implements"
+mutants = ["tool-root-hears-another", "tool-root-no-is-yes"]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/native/tool_root.rs"
+function = "offers"
+lean = "writfold_core.native.tool_root.offers"
+theorems = ["Writfold.Core.Conform.tool_root_offers_implements"]
+total = "Writfold.Core.Conform.tool_root_offers_implements"
+mutants = ["tool-root-offers-alone", "tool-root-asks-again"]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/native/tool_root.rs"
+function = "binds"
+lean = "writfold_core.native.tool_root.binds"
+theorems = ["Writfold.Core.Conform.tool_root_binds_implements"]
+total = "Writfold.Core.Conform.tool_root_binds_implements"
+mutants = ["tool-root-binds-unasked", "tool-root-binds-unfit"]
+
+[[claim]]
+crate = "writfold-core"
 file = "crates/writfold-core/src/native/asked.rs"
 function = "takes"
 lean = "writfold_core.native.asked.takes"

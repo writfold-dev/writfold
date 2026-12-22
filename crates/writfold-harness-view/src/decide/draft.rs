@@ -44,6 +44,12 @@ pub fn rows(ask: &AskRow) -> Vec<Row> {
     rows
 }
 
+/// Whether this is the host's question whose yes widens what commands see
+/// (#956).
+pub fn grant(ask: &AskRow) -> bool {
+    ask.question.as_ref().is_some_and(|question| question.grant)
+}
+
 /// Whether one unconfirmed key must not approve this call: it runs outside
 /// the sandbox, or it publishes.
 pub fn careful(ask: &AskRow) -> bool {
@@ -82,8 +88,12 @@ pub struct Draft {
 
 impl Draft {
     pub fn new(ask: &AskRow) -> Self {
-        // A question starts on its first row, a permission on No.
-        let no = rows(ask).iter().position(|row| *row == Row::No);
+        // A question starts on its first row; a permission on No, and so
+        // does a grant (#956), whose second option is its no.
+        let no = match grant(ask) {
+            true => Some(1),
+            false => rows(ask).iter().position(|row| *row == Row::No),
+        };
         Draft {
             request: ask.request,
             focus: no.unwrap_or(0),

@@ -47,6 +47,10 @@ impl Engine {
             let text = "ask: the call's arguments are not a question".to_owned();
             return self.returned(call.id, super::agents::report(Status::Error, text), out);
         };
+        if question.grant {
+            let text = "ask: only the host asks the operator to widen what commands see".to_owned();
+            return self.returned(call.id, super::agents::report(Status::Error, text), out);
+        }
         if let Some(flaw) = question.flaw() {
             let outcome = super::agents::report(Status::Error, format!("ask: {flaw}"));
             return self.returned(call.id, outcome, out);
@@ -121,6 +125,7 @@ impl Engine {
                     .and_then(|pick| question.options.get(pick.saturating_sub(1)))
             {
                 out.push(Command::Settle {
+                    about: question.text.clone(),
                     label: label.0.clone(),
                 });
             }
@@ -212,11 +217,15 @@ impl Engine {
 
     /// Raise a way out (#456): a request no call waits on. With no operator
     /// there is no box, and the refusal that raised it says what to do. One
-    /// at a time: a second while one is open is the same question.
+    /// at a time: a second while one is open is the same question. A grant
+    /// (#956) is the same question only when its words are.
     pub(crate) fn way_out(&mut self, question: Question, out: &mut Vec<Command>) {
         if self.no_operator
             || question.flaw().is_some()
-            || (self.asks.iter()).any(|open| open.detached)
+            || (self.asks.iter())
+                .filter(|open| open.detached)
+                .filter_map(|open| open.question.as_ref())
+                .any(|open| open.grant == question.grant && (!open.grant || *open == question))
         {
             return;
         }
@@ -226,7 +235,7 @@ impl Engine {
         let call = Call {
             id: crate::id::CallId(0),
             agent: crate::id::AgentId::MAIN,
-            tool: "attempts".to_owned(),
+            tool: if question.grant { "roots" } else { "attempts" }.to_owned(),
             kind: crate::tool::Kind::Ask,
             subject: question.text.clone(),
             args: question.encode(),

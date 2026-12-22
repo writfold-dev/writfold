@@ -1,7 +1,7 @@
 //! The Review tab: every request with the decision, the agent, the whole
 //! command or question, how wide the answer is and the typed words. Submit
 //! sends the kept answers; a request with none stays in the queue.
-use super::{Box, Draft, Reply, paint::Page, tabs::allows, text};
+use super::{Box, Draft, Reply, draft::grant, paint::Page, tabs::allows, text};
 use crate::{
     layout::Room,
     line::{Line, Tone},
@@ -72,6 +72,8 @@ fn entry(draft: &Draft, ask: &AskRow, who: &str, room: Room, out: &mut Vec<Line>
     let (tone, decision) = match (allows(draft), ask.question.is_some()) {
         (Some(true), false) => (Tone::Good, "✓ Yes"),
         (Some(false), false) => (Tone::Bad, "✗ No"),
+        (Some(true), true) if grant(ask) => (Tone::Good, "✓ Yes"),
+        (Some(false), true) if grant(ask) => (Tone::Bad, "✗ No"),
         (Some(true), true) => (Tone::Good, "✓ Answer"),
         (Some(false), true) => (Tone::Bad, "✗ None"),
         (None, _) => (Tone::Dim, "  Waiting"),

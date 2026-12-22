@@ -163,9 +163,15 @@ pub trait Policy {
         None
     }
 
+    /// After `call` returned (#956): a widening the operator may grant,
+    /// raised as a way out is.
+    fn after(&mut self, _agent: AgentId, _call: &Call) -> Option<crate::question::Question> {
+        None
+    }
+
     /// The operator chose `label` of a way out: carry it out and say what
     /// was done, in one line. Replay never carries a choice out.
-    fn settle(&mut self, _label: &str) -> String {
+    fn settle(&mut self, _about: &str, _label: &str) -> String {
         String::new()
     }
 }

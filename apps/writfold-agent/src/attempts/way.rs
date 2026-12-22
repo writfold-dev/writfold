@@ -63,6 +63,7 @@ pub fn question(held: &Held) -> Option<Question> {
         options,
         many: false,
         typed: false,
+        grant: false,
     })
 }
 

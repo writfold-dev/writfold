@@ -83,6 +83,11 @@ pub const ALLOWED: [(&str, &str, &str); 14] = [
         "not a convention",
         "`origin` is a vocabulary word the referent kernel recognises in text",
     ),
+    (
+        "apps/writfold-agent/src/roots/offer.rs",
+        "not a convention",
+        "`.claude` is one of the folders that hold a sign-in, which are never shown to commands",
+    ),
 ];
 
 /// Whether a string literal names a convention.

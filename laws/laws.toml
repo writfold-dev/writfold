@@ -4887,6 +4887,36 @@ implements = "Calculus.Asked.typedOk"
 theorem = "Writfold.Core.Conform.asked_typed_ok_implements"
 laws = ["Calculus.Asked.typed_only_offered"]
 
+# --- #956 a folder under home the operator shows to commands ---
+
+[[link]]
+function = "native.tool_root.fit"
+implements = "Calculus.ToolRoot.fit"
+theorem = "Writfold.Core.Conform.tool_root_fit_implements"
+laws = ["Calculus.ToolRoot.fit_iff"]
+
+[[link]]
+function = "native.tool_root.hear"
+implements = "Calculus.ToolRoot.hear"
+theorem = "Writfold.Core.Conform.tool_root_hear_implements"
+laws = ["Calculus.ToolRoot.bound_needs_yes", "Calculus.ToolRoot.refused_never_bound"]
+
+[[link]]
+function = "native.tool_root.offers"
+implements = "Calculus.ToolRoot.offers"
+theorem = "Writfold.Core.Conform.tool_root_offers_implements"
+laws = ["Calculus.ToolRoot.unfit_never_offered", "Calculus.ToolRoot.no_operator_never_offers", "Calculus.ToolRoot.asked_once"]
+
+[[link]]
+function = "native.tool_root.binds"
+implements = "Calculus.ToolRoot.binds"
+theorem = "Writfold.Core.Conform.tool_root_binds_implements"
+laws = ["Calculus.ToolRoot.bound_needs_yes", "Calculus.ToolRoot.refused_never_bound", "Calculus.ToolRoot.unfit_never_bound"]
+
+[[local]]
+type = "native.tool_root.Heard"
+why = "what the operator has said about one folder, kept by the host and never a stored word; toolRootHeardOf maps all three"
+
 [[default_out]]
 theorem = "Calculus.Load.undeclared_unchanged"
 why = "a skill no file declares is judged by name as it always was: the unchanged side of the declared-skill rule, not a key's default"

@@ -1,0 +1,86 @@
+######## 100
+== scrollback (2 rows)
+B|❯ open the pull request
+ :ddSSSSSSSSSSSSSSSSSSSSS
+ |
+== live (0 rows)
+== box (9 rows)
+ |╭─   ? main · folder                                                                       1 request
+ :fffOOOOOOOOOOOOOOOOOOO                                                                     ddddddddd
+ |│
+ :f
+ |│  gh is installed at ~/.local/bin, which commands cannot see. Show that folder to commands
+ :fffSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
+ |│  (read-only) from now on?
+ :fffSSSSSSSSSSSSSSSSSSSSSSSS
+ |│
+ :f
+ |│    1  Yes    add it to my settings, for this project
+ :fffaadddgggddddddddddddddddddddddddddddddddddddddddddd
+F|│  ❯ 2  No     not now
+ :fffaadddbb
+ |│
+ :f
+ |╰─ ↑↓ move · enter sends No · y to Yes · n no · esc no
+ :fffddddddddddddddddddddddddddddddddddddddddddddddddddd
+== pager (1 rows)
+B|❯ open the pull request
+ :ddSSSSSSSSSSSSSSSSSSSSS
+######## 60
+== scrollback (2 rows)
+B|❯ open the pull request
+ :ddSSSSSSSSSSSSSSSSSSSSS
+ |
+== live (0 rows)
+== box (10 rows)
+ |╭─   ? main · folder                               1 request
+ :fffOOOOOOOOOOOOOOOOOOO                             ddddddddd
+ |│
+ :f
+ |│  gh is installed at ~/.local/bin, which commands cannot
+ :fffSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
+ |│  see. Show that folder to commands (read-only) from now
+ :fffSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
+ |│  on?
+ :fffSSS
+ |│
+ :f
+ |│    1  Yes    add it to my settings, for this project
+ :fffaadddgggddddddddddddddddddddddddddddddddddddddddddd
+F|│  ❯ 2  No     not now
+ :fffaadddbb
+ |│
+ :f
+ |╰─ ↑↓ move · enter sends No · y to Yes · n no · esc no
+ :fffddddddddddddddddddddddddddddddddddddddddddddddddddd
+== pager (1 rows)
+B|❯ open the pull request
+ :ddSSSSSSSSSSSSSSSSSSSSS
+######## ascii
+== scrollback (2 rows)
+B|> open the pull request
+ :ddSSSSSSSSSSSSSSSSSSSSS
+ |
+== live (0 rows)
+== box (9 rows)
+ |+-   ? main - folder                                                                       1 request
+ :fffOOOOOOOOOOOOOOOOOOO                                                                     ddddddddd
+ ||
+ :f
+ ||  gh is installed at ~/.local/bin, which commands cannot see. Show that folder to commands
+ :fffSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
+ ||  (read-only) from now on?
+ :fffSSSSSSSSSSSSSSSSSSSSSSSS
+ ||
+ :f
+ ||    1  Yes    add it to my settings, for this project
+ :fffaadddgggddddddddddddddddddddddddddddddddddddddddddd
+F||  > 2  No     not now
+ :fffaadddbb
+ ||
+ :f
+ |+- up/down move - enter sends No - y to Yes - n no - esc no
+ :fffdddddddddddddddddddddddddddddddddddddddddddddddddddddddd
+== pager (1 rows)
+B|> open the pull request
+ :ddSSSSSSSSSSSSSSSSSSSSS

@@ -16,7 +16,7 @@ regenerates this page in the same commit.
 
 ## Coverage
 
-`LAW_COVERAGE judged=365 declared_out=275 remainder=0 of 640`
+`LAW_COVERAGE judged=353 declared_out=275 remainder=0 of 628`
 
 *judged*: translated functions linked to a law; *declared_out*: functions the
 calculus is not about, with a reason; *remainder*: functions in neither, which
@@ -5184,6 +5184,89 @@ answer_within_options (options : Nat) (many typed : Bool) (picks : List Nat) (le
 
 - Caught by: `asked-law-pick-past-last`, `asked-law-empty-choice`, `asked-law-typed-anywhere`
 
+## A folder under home shown to commands: bound only after the operator's yes for that folder, a refused one never, and never home, the work tree's holder or a sign-in
+
+From `proofs/Calculus/ToolRoot.lean`.
+
+### `Calculus.ToolRoot.heard_yes`
+
+A yes heard after a history was said by it, about this folder, unless it was heard before.
+
+```lean
+heard_yes (folder : Nat) (answers : List (Nat × Bool)) : ∀ before, heardFrom folder before answers = .yes → before = .yes ∨ (folder, true) ∈ answers
+```
+
+
+### `Calculus.ToolRoot.bound_needs_yes`
+
+A folder is bound only after the operator's yes for that exact folder.
+
+```lean
+bound_needs_yes (ok : Bool) (folder : Nat) (answers : List (Nat × Bool)) (h : binds ok (heardFrom folder .nothing answers) = true) : ok = true ∧ (folder, true) ∈ answers
+```
+
+- Implemented by: `native.tool_root.binds`, `native.tool_root.hear`
+
+### `Calculus.ToolRoot.refused_never_bound`
+
+A refused folder is never bound: with no yes for it, whatever else was answered, it is not.
+
+```lean
+refused_never_bound (ok : Bool) (folder : Nat) (answers : List (Nat × Bool)) (h : (folder, true) ∉ answers) : binds ok (heardFrom folder .nothing answers) = false
+```
+
+- Implemented by: `native.tool_root.binds`, `native.tool_root.hear`
+
+### `Calculus.ToolRoot.unfit_never_bound`
+
+An unfit folder is not bound, whatever was said.
+
+```lean
+unfit_never_bound (heard : Heard) : binds false heard = false
+```
+
+- Implemented by: `native.tool_root.binds`
+
+### `Calculus.ToolRoot.unfit_never_offered`
+
+An unfit folder is not offered.
+
+```lean
+unfit_never_offered (present : Bool) (heard : Heard) : offers present false heard = false
+```
+
+- Implemented by: `native.tool_root.offers`
+
+### `Calculus.ToolRoot.no_operator_never_offers`
+
+With no operator nothing is asked.
+
+```lean
+no_operator_never_offers (ok : Bool) (heard : Heard) : offers false ok heard = false
+```
+
+- Implemented by: `native.tool_root.offers`
+
+### `Calculus.ToolRoot.asked_once`
+
+Once there is an answer about a folder it is not offered again.
+
+```lean
+asked_once (present ok yes : Bool) (before : Heard) : offers present ok (hear before true yes) = false
+```
+
+- Implemented by: `native.tool_root.offers`
+
+### `Calculus.ToolRoot.fit_iff`
+
+Home, the tree and a sign-in each make a folder unfit.
+
+```lean
+fit_iff (h t s : Bool) : fit h t s = true ↔ h = false ∧ t = false ∧ s = false
+```
+
+- Implemented by: `native.tool_root.fit`
+
 ## Retrying a failed model request: only before the response, three attempts, only where the provider did not start the work
 
 From `proofs/Calculus/Retry.lean`.
@@ -9969,6 +10052,10 @@ historical_events_unchanged {slots : List (α × Bool)} {order : List Nat} (vali
 | `native.session.opening` | `Calculus.Session.opening` | `Writfold.Core.Conform.session_opening_spec` |
 | `native.splice.batch.apply_all` | `Calculus.Splice.applyAll` | `Writfold.Core.Conform.apply_all_implements` |
 | `native.splice.batch.create` | `Calculus.Splice.create` | `Writfold.Core.Conform.create_implements` |
+| `native.tool_root.binds` | `Calculus.ToolRoot.binds` | `Writfold.Core.Conform.tool_root_binds_implements` |
+| `native.tool_root.fit` | `Calculus.ToolRoot.fit` | `Writfold.Core.Conform.tool_root_fit_implements` |
+| `native.tool_root.hear` | `Calculus.ToolRoot.hear` | `Writfold.Core.Conform.tool_root_hear_implements` |
+| `native.tool_root.offers` | `Calculus.ToolRoot.offers` | `Writfold.Core.Conform.tool_root_offers_implements` |
 | `native.turn.carried` | `Calculus.Turn.carried` | `Writfold.Core.Conform.turn_carried_implements` |
 | `native.turn.step` | `Calculus.Turn.step` | `Writfold.Core.Conform.step_implements` |
 | `native.web.allowed` | `Calculus.Web.allowed` | `Writfold.Core.Conform.web_allowed_implements` |

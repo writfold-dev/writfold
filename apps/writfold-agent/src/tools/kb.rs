@@ -43,7 +43,7 @@ pub struct Kb {
     /// working directory, against the session's KB (#526).
     pub trees: crate::trees::Trees,
     /// The tool roots a gate's contained command is given (#456), as `run`'s.
-    pub roots: crate::roots::Roots,
+    pub roots: crate::roots::Shared,
     /// Calls whose network the operator approved for a gate that declares
     /// it: each is spent by the run it clears.
     pub approvals: std::sync::Arc<std::sync::Mutex<std::collections::BTreeSet<u64>>>,
@@ -160,7 +160,7 @@ impl Kb {
         // A gate's command through the agent is contained or not run (#456).
         request.contain = writfold_kb::gate::contain::Contain {
             door: writfold_core::native::run::Door::Agent,
-            tools: self.roots.tools(),
+            tools: self.roots.now().tools(),
             approved: self
                 .approvals
                 .lock()

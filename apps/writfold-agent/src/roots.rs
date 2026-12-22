@@ -17,7 +17,9 @@ use sha2::{Digest, Sha256};
 use std::path::{Path, PathBuf};
 use writfold_runtime::contain::holds_home;
 
+mod offer;
 mod screen;
+pub use offer::{Met, Shared, shown};
 pub use screen::Screen;
 
 /// Credential files that read as empty inside any root.
