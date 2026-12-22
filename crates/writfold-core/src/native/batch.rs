@@ -154,6 +154,7 @@ fn call(batch: Batch, pos: usize, input: turn::Input) -> (Batch, Output) {
             | turn::Input::Recorded(..)
             | turn::Input::Done(..)
             | turn::Input::StopJudged(..)
+            | turn::Input::StopCarried(_)
             | turn::Input::Expired(..)
             | turn::Input::Interrupt => (batch, Output::Reject),
         },

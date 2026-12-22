@@ -227,16 +227,27 @@ pub fn stop(
     cwd: &Path,
     now: i64,
 ) -> Result<HookOutput, String> {
+    stop_told(ws, input, cwd, now).map(|(out, _)| out)
+}
+
+/// [`stop`], with the rules that block as fields, for a host that does not
+/// read them out of the sentence.
+pub fn stop_told(
+    ws: &Workspace,
+    input: &Map<String, Value>,
+    cwd: &Path,
+    now: i64,
+) -> Result<(HookOutput, Vec<stop::Stopped>), String> {
     let dirs = rules::dirs(&ws.root, cwd);
     if dirs.is_empty() {
-        return Ok(HookOutput::default());
+        return Ok((HookOutput::default(), Vec::new()));
     }
     let (found, problems) = rules::read(&dirs);
     let found: Vec<Rule> = found.iter().map(|r| r.at(now)).collect();
     let stderr = problems_note(&problems);
     let local = match &ws.repo {
         Some(repo) => repo.git_dir.join("writfold"),
-        None => return Ok(quiet_with(stderr)),
+        None => return Ok((quiet_with(stderr), Vec::new())),
     };
     let session = input
         .get("session_id")
@@ -247,15 +258,16 @@ pub fn stop(
     let child = input.contains_key("agent_id");
     if let Some(reason) = blocked.reason {
         let value = json!({"decision": "block", "reason": reason});
-        return Ok(HookOutput {
+        let out = HookOutput {
             stdout: format!("{value}\n"),
             stderr,
-        });
+        };
+        return Ok((out, blocked.rows));
     }
     if child {
         // A child's stop is blocked or let go; the once-a-session nudge and
         // the broken-rules note are the main agent's (#720).
-        return Ok(quiet_with(stderr));
+        return Ok((quiet_with(stderr), Vec::new()));
     }
     let (mut texts, audit_said) = nudges(ws, input, (cwd, &local, session), now, &found)?;
     let stderr = format!("{stderr}{audit_said}");
@@ -263,7 +275,7 @@ pub fn stop(
         texts.insert(0, block);
     }
     if texts.is_empty() {
-        return Ok(quiet_with(stderr));
+        return Ok((quiet_with(stderr), Vec::new()));
     }
     let value = json!({
         "hookSpecificOutput": {
@@ -271,10 +283,11 @@ pub fn stop(
             "additionalContext": texts.join("\n"),
         }
     });
-    Ok(HookOutput {
+    let out = HookOutput {
         stdout: format!("{value}\n"),
         stderr,
-    })
+    };
+    Ok((out, Vec::new()))
 }
 
 /// The draft key that records the session was told of broken rules.

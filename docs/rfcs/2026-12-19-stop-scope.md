@@ -276,10 +276,17 @@ engine changes:
 - Mutants: a fresh obligation read as carried; a carried one that settles.
 
 **Under Claude Code hooks.** Core counts a stop's blocks per actor (#709).
-Whether that count starts again with each turn there is to be found out
-first; if it does, the same decision applies and the same theorems are
-stated over `guard::stop`'s count. Nothing is changed there before that is
-known.
+That count starts again with each turn: it is read only when the hook
+input says `stop_hook_active`, which the first stop of a turn does not. So
+the same decision applies there, with less at stake (one more request a
+turn under the default limit). It is built apart (#932).
+
+**What tells one obligation from another.** The rule's ID and the calls
+that brought it in, all of them, from the ledger. It is known only for a
+rule with scope keys whose ledger was read without a doubt. A rule without
+scope keys, or one kept on a doubt, is never carried: it is refused and
+continued up to the bound, as before. Only the turn just before counts; a
+turn that ends in any other way than unsettled forgets.
 
 **On the screen.** A repeat is one row, `✗ still owed: … (rule)`, not the
 whole refusal again. A stop's refusal is laid out in the four parts a

@@ -120,6 +120,8 @@ pub fn parts(rule: &str, owes: Option<&str>, file: &str, deny: bool, times: u32)
         file: Some(file.into()),
         deny,
         times,
+        carried: false,
+        brought: Vec::new(),
     }
 }
 

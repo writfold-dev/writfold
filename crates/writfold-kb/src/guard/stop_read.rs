@@ -9,6 +9,7 @@ use super::ledger_scope::ScopeLine;
 use super::require::Who;
 use super::rules::Rule;
 use crate::workspace::Workspace;
+use sha2::{Digest, Sha256};
 use writfold_core::guard::Fact;
 use writfold_core::guard::require::Ledger;
 use writfold_core::guard::stopscope::{Scoped, Whose, in_stop_scope, stop_scope};
@@ -20,6 +21,10 @@ pub enum Standing {
         brought: Option<String>,
         /// Why a scoped rule was kept on a doubt.
         doubt: Option<String>,
+        /// The calls that brought it in, all of them, as one digest;
+        /// `None` when that is not known: a doubt, an unscoped rule or a
+        /// line without its call.
+        by: Option<String>,
     },
     /// Left out by its scope, with the reason.
     Left(String),
@@ -35,6 +40,7 @@ fn plain() -> Standing {
     Standing::Judged {
         brought: None,
         doubt: None,
+        by: None,
     }
 }
 
@@ -156,7 +162,14 @@ fn one(
             (Fact::Unknown, _) => Some(format!("{doubts} lines do not answer for this rule")),
             _ => None,
         };
-        return Standing::Judged { brought, doubt };
+        let calls: Option<Vec<&str>> = (lines.iter().zip(&pairs))
+            .filter(|(_, (w, s))| matches!(w, Whose::Within) && matches!(s, Scoped::Takes))
+            .map(|(l, _)| l.call.as_deref())
+            .collect();
+        let by = calls
+            .filter(|calls| doubt.is_none() && !calls.is_empty())
+            .map(|calls| crate::index::hex(&Sha256::digest(calls.join("\n"))));
+        return Standing::Judged { brought, doubt, by };
     }
     Standing::Left(format!(
         "no call by {stopper}, or an actor it started, that these keys take (ledger whole, {} lines)",

@@ -34,6 +34,12 @@
 //! - `end_needs_stop`: `End(Settled)` answers only `StopJudged(k, Pass)`.
 //! - `stop_bounded`: one turn continues past a blocked stop at most
 //!   `limit` times, whatever happens between.
+//! - `carried_ends_unsettled`, `carried_never_settles`: a stop refused only
+//!   for what the last turn already ended owing ends the turn at once, never
+//!   settled (#916); `fresh_keeps_its_bound`: any other refusal continues
+//!   it as long as the bound allows.
+//! - `carried_iff`: a refusal is carried only when it names something and
+//!   the last turn ended owing every part of it.
 //! - `interrupt_ends`: an interrupt ends any turn in progress.
 //! - `reject_identity`: an input that does not fit the phase changes
 //!   nothing.
@@ -93,6 +99,9 @@ pub enum Input {
     Recorded(CallId),
     Done(Consult),
     StopJudged(Consult, Decision),
+    /// The stop site refused, and only for what the agent's last turn
+    /// already ended owing ([`carried`]).
+    StopCarried(Consult),
     /// The site waited on under this token passed its deadline.
     Expired(Consult),
     Interrupt,
@@ -194,6 +203,17 @@ fn stop(turn: Turn, decision: Decision, limit: u8) -> (Turn, Output) {
     }
 }
 
+/// Whether a refused stop owes only what the agent's last turn already
+/// ended owing: `known` says it of each obligation the refusal names. A
+/// refusal that names none is not carried.
+pub fn carried(known: &[bool]) -> bool {
+    if known.is_empty() {
+        false
+    } else {
+        crate::plan::round::all_met(known)
+    }
+}
+
 /// Nothing in progress: only a prompt starts a turn.
 fn idle(turn: Turn, input: Input) -> (Turn, Output) {
     match input {
@@ -212,6 +232,7 @@ fn idle(turn: Turn, input: Input) -> (Turn, Output) {
         | Input::Recorded(_)
         | Input::Done(_)
         | Input::StopJudged(..)
+        | Input::StopCarried(_)
         | Input::Expired(_)
         | Input::Interrupt => (turn, Output::Reject),
     }
@@ -242,7 +263,8 @@ fn opening(turn: Turn, wait: Consult, input: Input) -> (Turn, Output) {
         | Input::Returned(..)
         | Input::Recorded(_)
         | Input::Done(_)
-        | Input::StopJudged(..) => (turn, Output::Reject),
+        | Input::StopJudged(..)
+        | Input::StopCarried(_) => (turn, Output::Reject),
     }
 }
 
@@ -262,6 +284,7 @@ fn model(turn: Turn, input: Input) -> (Turn, Output) {
         | Input::Returned(..)
         | Input::Recorded(_)
         | Input::StopJudged(..)
+        | Input::StopCarried(_)
         | Input::Expired(_) => (turn, Output::Reject),
     }
 }
@@ -292,7 +315,8 @@ fn judging(turn: Turn, call: CallId, wait: Consult, input: Input) -> (Turn, Outp
         | Input::Returned(..)
         | Input::Recorded(_)
         | Input::Done(_)
-        | Input::StopJudged(..) => (turn, Output::Reject),
+        | Input::StopJudged(..)
+        | Input::StopCarried(_) => (turn, Output::Reject),
     }
 }
 
@@ -325,7 +349,8 @@ fn asking(turn: Turn, call: CallId, wait: Consult, input: Input) -> (Turn, Outpu
         | Input::Returned(..)
         | Input::Recorded(_)
         | Input::Done(_)
-        | Input::StopJudged(..) => (turn, Output::Reject),
+        | Input::StopJudged(..)
+        | Input::StopCarried(_) => (turn, Output::Reject),
     }
 }
 
@@ -351,6 +376,7 @@ fn running(turn: Turn, call: CallId, input: Input) -> (Turn, Output) {
         | Input::Recorded(_)
         | Input::Done(_)
         | Input::StopJudged(..)
+        | Input::StopCarried(_)
         | Input::Expired(_) => (turn, Output::Reject),
     }
 }
@@ -381,7 +407,8 @@ fn settling(turn: Turn, call: CallId, wait: Consult, input: Input) -> (Turn, Out
         | Input::Answered(..)
         | Input::Returned(..)
         | Input::Done(_)
-        | Input::StopJudged(..) => (turn, Output::Reject),
+        | Input::StopJudged(..)
+        | Input::StopCarried(_) => (turn, Output::Reject),
     }
 }
 
@@ -392,6 +419,13 @@ fn stopping(turn: Turn, wait: Consult, input: Input, limit: u8) -> (Turn, Output
         Input::StopJudged(answered, decision) => {
             if answered.0 == wait.0 {
                 stop(turn, decision, limit)
+            } else {
+                (turn, Output::Reject)
+            }
+        }
+        Input::StopCarried(answered) => {
+            if answered.0 == wait.0 {
+                ended(Ended::Unsettled)
             } else {
                 (turn, Output::Reject)
             }

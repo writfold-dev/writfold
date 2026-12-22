@@ -35,7 +35,8 @@ structure State (α κ : Type) where
   deriving DecidableEq
 
 /-- What happened. An input that begins a wait carries its fresh token; an
-answer or a deadline names the token it answers. -/
+answer or a deadline names the token it answers. `stopCarried` is a stop
+refused only for what the agent's last turn already ended owing. -/
 inductive Input (α κ : Type) where
   | prompt (k : κ)
   | prompted (k : κ) (d : Decision)
@@ -46,6 +47,7 @@ inductive Input (α κ : Type) where
   | recorded (c : α)
   | done (k : κ)
   | stopJudged (k : κ) (d : Decision)
+  | stopCarried (k : κ)
   | expired (k : κ)
   | interrupt
 
@@ -92,6 +94,10 @@ def stop (t : State α κ) (d : Decision) (limit : Nat) : State α κ × Output 
   | _ => if t.blocked < limit then (⟨.model, t.blocked + 1⟩, .resume)
          else (idle, .ended .unsettled)
 
+/-- Whether a refused stop owes only what the last turn already ended
+owing: `known` says it of each obligation the refusal names. -/
+def carried (known : List Bool) : Bool := !known.isEmpty && known.all id
+
 /-- The transition. An answer or a deadline counts only for the token the
 phase waits on. -/
 def step (t : State α κ) (i : Input α κ) (limit : Nat) : State α κ × Output α κ :=
@@ -114,6 +120,7 @@ def step (t : State α κ) (i : Input α κ) (limit : Nat) : State α κ × Outp
   | .settling c _, .recorded a => if a = c then (⟨.model, t.blocked⟩, .release c) else (t, .reject)
   | .settling _ k, .expired a => if a = k then (idle, .ended .held) else (t, .reject)
   | .stopping k, .stopJudged a d => if a = k then stop t d limit else (t, .reject)
+  | .stopping k, .stopCarried a => if a = k then (idle, .ended .unsettled) else (t, .reject)
   | .stopping k, .expired a => if a = k then stop t .deny limit else (t, .reject)
   | _, _ => (t, .reject)
 
@@ -174,6 +181,7 @@ def Undecided : Input α κ → Prop
   | .judged _ .ask => True
   | .prompted _ .ask => True
   | .stopJudged _ .ask => True
+  | .stopCarried _ => True
   | _ => False
 
 /-- An undecided answer never dispatches, releases, requests the model or
@@ -188,7 +196,7 @@ theorem undecided_never_passes (t : State α κ) (i : Input α κ) (limit : Nat)
 
 /-- The token an answer or a deadline names. -/
 def answers : Input α κ → Option κ
-  | .prompted k _ | .judged k _ | .stopJudged k _ | .answered k _ | .expired k => some k
+  | .prompted k _ | .judged k _ | .stopJudged k _ | .stopCarried k | .answered k _ | .expired k => some k
   | _ => none
 
 /-- The token a phase waits on. -/
@@ -214,6 +222,34 @@ theorem end_needs_stop (t : State α κ) (i : Input α κ) (limit : Nat)
     ∃ k, t.phase = .stopping k ∧ i = .stopJudged k .pass := by
   rcases t with ⟨p, b⟩
   cases p <;> cases i <;> (try (rename_i d; cases d)) <;> turn_simp h
+
+/-- A refusal is carried only when it names something, and the last turn
+ended owing every part of it. -/
+theorem carried_iff (known : List Bool) :
+    carried known = true ↔ known ≠ [] ∧ ∀ b ∈ known, b = true := by
+  cases known <;> simp [carried]
+
+/-- A stop refused only for what the last turn already ended owing ends the
+turn at once, unsettled: no further request, however much of the bound is
+left. -/
+theorem carried_ends_unsettled (b : Nat) (k : κ) (limit : Nat) :
+    step (α := α) ⟨.stopping k, b⟩ (.stopCarried k) limit = (idle, .ended .unsettled) := by
+  simp [step]
+
+/-- Carrying is no way round a rule: such a stop settles no turn, and
+continues none. -/
+theorem carried_never_settles (t : State α κ) (k : κ) (limit : Nat) :
+    (step t (.stopCarried k) limit).2 ≠ .ended .settled ∧
+    (step t (.stopCarried k) limit).2 ≠ .resume := by
+  rcases t with ⟨p, b⟩
+  cases p <;> simp only [step] <;> (try split) <;> simp
+
+/-- A refusal that is not carried keeps the bound it had: it continues the
+turn while fewer than `limit` did, and then ends it unsettled. -/
+theorem fresh_keeps_its_bound (b : Nat) (k : κ) (d : Decision) (limit : Nat) (h : d ≠ .pass) :
+    step (α := α) ⟨.stopping k, b⟩ (.stopJudged k d) limit =
+      if b < limit then (⟨.model, b + 1⟩, .resume) else (idle, .ended .unsettled) := by
+  cases d <;> simp_all [step, stop]
 
 /-- The operator's interrupt ends any turn in progress. -/
 theorem interrupt_ends (t : State α κ) (limit : Nat) (h : t.phase ≠ .idle) :

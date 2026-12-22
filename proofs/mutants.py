@@ -309,6 +309,11 @@ MUTANTS = (
            "Input::Done(_) => ended(Ended::Settled),", ("Writfold.Core.Conform.step_implements",)),
     Mutant("turn-unbounded-stop", "native/turn.rs", "if turn.blocked < limit {", "if turn.blocked <= limit {",
            ("Writfold.Core.Conform.turn_stop_spec",)),
+    # An obligation carried from an earlier turn (#916).
+    Mutant("turn-carried-settles", "native/turn.rs", "ended(Ended::Unsettled)\n            } else {\n                (turn, Output::Reject)",
+           "ended(Ended::Settled)\n            } else {\n                (turn, Output::Reject)", ("Writfold.Core.Conform.step_implements",)),
+    Mutant("turn-carried-none", "native/turn.rs", "if known.is_empty() {\n        false", "if known.is_empty() {\n        true",
+           ("Writfold.Core.Conform.turn_carried_implements",)),
     # The operator's question (#544): the turn's Asking phase.
     Mutant("turn-answered-outside-asking", "native/turn.rs",
            "Input::Interrupt => ended(Ended::Interrupted),\n        Input::Prompt(_)\n        | Input::Prompted(..)\n        | Input::Wants(..)\n        | Input::Answered(..)\n        | Input::Returned(..)",

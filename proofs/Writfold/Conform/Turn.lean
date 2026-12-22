@@ -3,6 +3,7 @@ import Calculus.Admit
 import Extracted.WritfoldCore.Native
 import Extracted.WritfoldCore.Native.Turn
 import Writfold.Conform.Read
+import Writfold.Round
 
 /-!
 # The turn kernel and the admission of any call (#464)
@@ -53,6 +54,7 @@ def inputOf : native.turn.Input → Calculus.Turn.Input U64 U64
   | .Recorded c => .recorded c
   | .Done k => .done k
   | .StopJudged k d => .stopJudged k (decisionOf d)
+  | .StopCarried k => .stopCarried k
   | .Expired k => .expired k
   | .Interrupt => .interrupt
 
@@ -93,6 +95,22 @@ theorem turn_stop_spec (t : native.turn.Turn) (d : guard.Decision) (limit : U8) 
       simp [turnOf, phaseOf, outputOf, hi, lt]
     · have ge : ¬ (b.val : Nat) < limit.val := by scalar_tac
       simp [native.turn.ended, turnOf, phaseOf, outputOf, endedOf, Calculus.Turn.idle, ge]
+
+/-- What the last turn already ended owing, read off each obligation the
+refusal names. -/
+theorem turn_carried_implements (known : Slice Bool) :
+    native.turn.carried known ⦃ b => b = Calculus.Turn.carried known.val ⦄ := by
+  unfold native.turn.carried
+  step with core.slice.Slice.is_empty_spec as ⟨e, he⟩
+  split
+  · rename_i h
+    simp_all [Calculus.Turn.carried]
+  · rename_i h
+    apply WP.spec_mono (Core.Round.all_met_spec known)
+    intro b hb
+    rw [Bool.eq_iff_iff, hb, Option.isNone_iff_eq_none, Core.Plan.firstOwed_none_iff,
+      Calculus.Turn.carried_iff]
+    simp_all
 
 /-- The operator's question: only its own consult's answer or deadline moves
 the call on, an approval dispatches once, anything else changes nothing. -/

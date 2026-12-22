@@ -1,0 +1,42 @@
+######## 100
+== scrollback (4 rows)
+B|❯ what is in the README?
+ :ddSSSSSSSSSSSSSSSSSSSSSS
+ |
+ |✗ still owed: python3 -m unittest (tests-before-stop)
+ :bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
+ |
+== live (0 rows)
+== pager (2 rows)
+B|❯ what is in the README?
+ :ddSSSSSSSSSSSSSSSSSSSSSS
+ |✗ still owed: python3 -m unittest (tests-before-stop)
+ :bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
+######## 60
+== scrollback (4 rows)
+B|❯ what is in the README?
+ :ddSSSSSSSSSSSSSSSSSSSSSS
+ |
+ |✗ still owed: python3 -m unittest (tests-before-stop)
+ :bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
+ |
+== live (0 rows)
+== pager (2 rows)
+B|❯ what is in the README?
+ :ddSSSSSSSSSSSSSSSSSSSSSS
+ |✗ still owed: python3 -m unittest (tests-before-stop)
+ :bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
+######## ascii
+== scrollback (4 rows)
+B|> what is in the README?
+ :ddSSSSSSSSSSSSSSSSSSSSSS
+ |
+ |x still owed: python3 -m unittest (tests-before-stop)
+ :bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
+ |
+== live (0 rows)
+== pager (2 rows)
+B|> what is in the README?
+ :ddSSSSSSSSSSSSSSSSSSSSSS
+ |x still owed: python3 -m unittest (tests-before-stop)
+ :bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb

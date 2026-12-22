@@ -24,6 +24,7 @@ mod agents;
 mod approvals;
 mod ask;
 mod calls;
+mod carried;
 mod clock;
 mod compact;
 pub(crate) mod effect;
@@ -181,6 +182,10 @@ pub(crate) struct Agent {
     /// it named, kept until a stop passes. A turn that ends `Unsettled` hands
     /// it to the parent in its report.
     pub owed: Option<String>,
+    /// What the stop being judged was refused for, as the policy tells one
+    /// obligation from another, and what the last turn ended owing (#916).
+    pub brought: Vec<Option<String>>,
+    pub carried: Vec<String>,
 }
 
 /// One call of the step in progress, beside what the batch kernel keeps.

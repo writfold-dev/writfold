@@ -8,6 +8,11 @@ This page is for someone pinned to one release who wants to upgrade on purpose. 
 
 A line marked **fix** changed an answer that was wrong; anything depending on the old answer was depending on the fault.
 
+## Unreleased
+
+- **A stop rule you told the model to leave no longer makes every later turn answer three times.** When a turn ends owing only what the last one already ended owing, and nothing it did brought the rule in again, it ends at once, still marked as owing. The screen shows one row, `✗ still owed: …`. A rule without scope keys keeps its two continuations (#916).
+- A refused stop is laid out like a refused call: the rule, what it owes, its file and the next step (#916).
+
 ## v0.6.0-dev.86
 
 - **A slow start says so.** While a session starts in a very large work tree the status says `starting`, a prompt you send stands over the input until it can be sent, and leaving does not wait (#927).

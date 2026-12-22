@@ -141,6 +141,18 @@ fn way_out() -> Vec<Event> {
     ]
 }
 
+fn parts() -> Parts {
+    Parts {
+        rule: Some("guidelines-first".into()),
+        owes: None,
+        file: Some(".writfold/guards/guidelines-first.toml".into()),
+        deny: false,
+        times: 2,
+        carried: true,
+        brought: vec![Some("settle 1f".into()), None],
+    }
+}
+
 fn every_kind() -> Vec<Event> {
     let agent = AgentId(2);
     let outcome = partial_outcome();
@@ -165,13 +177,7 @@ fn every_kind() -> Vec<Event> {
                     required: true,
                 }],
                 record: None,
-                parts: Some(Box::new(Parts {
-                    rule: Some("guidelines-first".into()),
-                    owes: None,
-                    file: Some(".writfold/guards/guidelines-first.toml".into()),
-                    deny: false,
-                    times: 2,
-                })),
+                parts: Some(Box::new(parts())),
             },
         },
         Event::ModelText {

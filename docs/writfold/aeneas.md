@@ -51,7 +51,10 @@ requests the model or settles the turn (`undecided_never_passes`); a turn
 settles only on a passing stop verdict for its own wait (`end_needs_stop`) and continues past a
 blocked stop at most `limit` times, whatever calls happen between
 (`stop_bounded`, through the trace invariant `reach_inv`); an interrupt
-ends any turn in progress; a rejected input changes nothing.
+ends any turn in progress; a rejected input changes nothing. A stop refused
+only for what the last turn already ended owing (`carried_iff`) ends the turn
+at once (`carried_ends_unsettled`), never settled (`carried_never_settles`),
+and any other refusal keeps its bound (`fresh_keeps_its_bound`) (#916).
 `native::admit` generalises a direct read's admission to a call of any
 kind with the project's own hooks as a third closed site:
 `Calculus/Admit.lean` proves it passes exactly when every site passed

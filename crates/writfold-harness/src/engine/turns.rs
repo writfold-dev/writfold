@@ -88,7 +88,7 @@ impl Engine {
         site: Site,
         consult: Consult,
         call: Option<CallId>,
-        verdict: Verdict,
+        mut verdict: Verdict,
         out: &mut Vec<Command>,
     ) {
         if self.compact_verdict(site, consult, &verdict, out) {
@@ -115,7 +115,10 @@ impl Engine {
         let passed = verdict.decision == Decision::Pass;
         let (input, refused) = match state.turn.phase {
             Phase::Opening(wait) => (Input::Prompted(wait, verdict.decision), Refused::Other),
-            Phase::Stopping(wait) => (Input::StopJudged(wait, verdict.decision), Refused::Stop),
+            Phase::Stopping(wait) => (
+                super::carried::stop_input(state, wait, &mut verdict),
+                Refused::Stop,
+            ),
             Phase::Idle
             | Phase::Model
             | Phase::Judging(..)
@@ -183,11 +186,7 @@ impl Engine {
                 (Some(id), head)
             }
             Refused::Stop => {
-                let fix = verdict.fix.as_deref().unwrap_or("nothing named");
-                state.released.push(Released::Note {
-                    source: site.name().to_owned(),
-                    text: format!("{}; next: {fix}", verdict.reason),
-                });
+                state.released.push(super::carried::told(site, &verdict));
                 (None, None)
             }
             Refused::Other => (None, None),
@@ -271,6 +270,7 @@ impl Engine {
 
     pub(super) fn ended(&mut self, agent: AgentId, how: Ended, out: &mut Vec<Command>) {
         out.push(Command::Show(View::TurnEnded { agent, how }));
+        self.keep_owed(agent, how);
         // A child with a tree of its own is sealed first: what it wrote
         // there becomes a commit its report names (#526).
         let own = self

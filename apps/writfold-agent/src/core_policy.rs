@@ -270,8 +270,8 @@ impl CorePolicy {
                 input.insert("agent_type".into(), Value::from(kind.as_str()));
             }
         }
-        match guard::stop(&self.ws, &input, &self.cwd, self.now()) {
-            Ok(out) => {
+        match guard::stop_told(&self.ws, &input, &self.cwd, self.now()) {
+            Ok((out, rows)) => {
                 let value: Value = serde_json::from_str(&out.stdout).unwrap_or(Value::Null);
                 if let Some(reason) = value["reason"]
                     .as_str()
@@ -280,7 +280,9 @@ impl CorePolicy {
                     let fix = refusal::said_next(reason)
                         .unwrap_or_else(|| "meet what the reason names, then end the turn".into());
                     let shown = refusal::bounded(&refusal::enforced(reason), STOP_LIMIT);
-                    return Verdict::deny(&shown, &fix);
+                    let mut verdict = Verdict::deny(&shown, &fix);
+                    refusal::stopped(&rows, &self.cwd, &mut verdict);
+                    return verdict;
                 }
                 let mut verdict = Verdict::pass();
                 if let Some(text) = value["hookSpecificOutput"]["additionalContext"].as_str() {

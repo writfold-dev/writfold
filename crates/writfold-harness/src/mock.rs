@@ -119,6 +119,8 @@ impl Policy for MockPolicy {
                     file: Some(file.to_owned()),
                     deny: false,
                     times: 1,
+                    carried: false,
+                    brought: Vec::new(),
                 })
             });
             return verdict;

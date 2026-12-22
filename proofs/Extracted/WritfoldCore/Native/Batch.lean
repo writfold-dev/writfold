@@ -161,7 +161,7 @@ def native.batch.delegate
     ok (b, native.batch.Output.End how)
 
 /-- [writfold_core::native::batch::call]:
-    Source: 'crates/writfold-core/src/native/batch.rs', lines 140:0-162:1 -/
+    Source: 'crates/writfold-core/src/native/batch.rs', lines 140:0-163:1 -/
 def native.batch.call
   (batch : native.batch.Batch) (pos : Std.Usize) (input : native.turn.Input) :
   Result (native.batch.Batch × native.batch.Output)
@@ -196,6 +196,8 @@ def native.batch.call
           | native.turn.Input.Done _ => ok (batch, native.batch.Output.Reject)
           | native.turn.Input.StopJudged _ _ =>
             ok (batch, native.batch.Output.Reject)
+          | native.turn.Input.StopCarried _ =>
+            ok (batch, native.batch.Output.Reject)
           | native.turn.Input.Expired _ =>
             ok (batch, native.batch.Output.Reject)
           | native.turn.Input.Interrupt =>
@@ -206,7 +208,7 @@ def native.batch.call
           ok (batch, native.batch.Output.Reject)
 
 /-- [writfold_core::native::batch::next]:
-    Source: 'crates/writfold-core/src/native/batch.rs', lines 166:0-184:1 -/
+    Source: 'crates/writfold-core/src/native/batch.rs', lines 167:0-185:1 -/
 def native.batch.next
   (batch : native.batch.Batch) :
   Result (native.batch.Batch × native.batch.Output)
@@ -234,7 +236,7 @@ def native.batch.next
               answered)
 
 /-- [writfold_core::native::batch::interrupt]:
-    Source: 'crates/writfold-core/src/native/batch.rs', lines 187:0-193:1 -/
+    Source: 'crates/writfold-core/src/native/batch.rs', lines 188:0-194:1 -/
 def native.batch.interrupt
   (batch : native.batch.Batch) :
   Result (native.batch.Batch × native.batch.Output)
@@ -246,7 +248,7 @@ def native.batch.interrupt
     ok (b, native.batch.Output.End native.turn.Ended.Interrupted)
 
 /-- [writfold_core::native::batch::step]:
-    Source: 'crates/writfold-core/src/native/batch.rs', lines 196:0-203:1
+    Source: 'crates/writfold-core/src/native/batch.rs', lines 197:0-204:1
     Visibility: public -/
 def native.batch.step
   (batch : native.batch.Batch) (input : native.batch.Input) (limit : Std.Usize)
