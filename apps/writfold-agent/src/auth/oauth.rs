@@ -286,6 +286,7 @@ impl Config {
 
 fn agent(seconds: u64) -> ureq::Agent {
     ureq::AgentBuilder::new()
+        .user_agent(crate::AGENT)
         .redirects(0)
         .timeout(Duration::from_secs(seconds))
         .build()

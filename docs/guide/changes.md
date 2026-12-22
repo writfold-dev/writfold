@@ -10,6 +10,8 @@ A line marked **fix** changed an answer that was wrong; anything depending on th
 
 ## Unreleased
 
+- The page your browser ends on after a sign-in says Writfold and what to do next, and requests to the provider name the program and its version, nothing else (#875).
+- An idle session no longer writes to its journal four times a second (#876).
 - **The session has the whole screen**, with the prompt on the last rows; your shell comes back when you leave. The wheel, PgUp, PgDn, Ctrl+Home and Ctrl+End move the transcript. `[screen] mode = "inline"` or `WRITFOLD_SCREEN=inline` gives the old view, in the shell's scrollback (#873).
 - **Selecting copies.** Drag, press twice for a word or three times for a line. Ctrl+C copies a selection too. Hold Shift to select with the terminal instead (#873).
 

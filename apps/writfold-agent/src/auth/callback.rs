@@ -12,7 +12,6 @@ use std::time::{Duration, Instant};
 /// The port the issuer's client is registered for, and its fallback.
 pub const PORT: u16 = 1455;
 const FALLBACK: u16 = 1457;
-const PAGE: &str = "<!doctype html><title>Writfold</title><p>Signed in. You can close this tab and return to the terminal.";
 
 /// Why the wait ended without a code.
 #[derive(Debug, Eq, PartialEq)]
@@ -164,12 +163,22 @@ fn serve(
             reply(
                 &mut stream,
                 "200 OK",
-                "Sign-in was denied. You can close this tab.",
+                &page(
+                    "Not signed in",
+                    "The sign-in was refused. You can close this tab, and try again with /login.",
+                ),
             );
             Some(Err(Ended::Denied(why)))
         }
         Reading::Good(answer) => {
-            reply(&mut stream, "200 OK", PAGE);
+            reply(
+                &mut stream,
+                "200 OK",
+                &page(
+                    "Back to your terminal",
+                    "Your account said yes. Writfold finishes the sign-in there. You can close this tab.",
+                ),
+            );
             Some(Ok(answer))
         }
     }
@@ -220,13 +229,26 @@ fn answer(query: &str, (state, issuer): (&str, &str)) -> Reading {
     }
 }
 
+/// The page the browser ends on, in the design's palette
+/// (`docs/design/palette.md`): no script, and nothing fetched.
+fn page(title: &str, words: &str) -> String {
+    format!(
+        "<!doctype html><html lang=\"en\"><meta charset=\"utf-8\">\
+         <meta name=\"viewport\" content=\"width=device-width\"><title>Writfold</title>\
+         <style>html{{background:#1A1917;color:#E8E4DA;font:17px/1.6 ui-monospace,Menlo,\
+         Consolas,monospace}}body{{max-width:34em;margin:22vh auto;padding:0 1.5em}}\
+         b{{color:#D97757}}h1{{font-size:1.35em;color:#FAF8F2;margin:.8em 0 .3em}}\
+         p{{color:#B8B3A8;margin:0}}</style><b>❯ writfold</b><h1>{title}</h1><p>{words}</p>"
+    )
+}
+
 fn reply(stream: &mut TcpStream, status: &str, body: &str) {
     send(stream, status, "", body);
 }
 
 fn send(stream: &mut TcpStream, status: &str, extra: &str, body: &str) {
     let text = format!(
-        "HTTP/1.1 {status}\r\n{extra}Cache-Control: no-store\r\nReferrer-Policy: no-referrer\r\nContent-Type: text/html; charset=utf-8\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",
+        "HTTP/1.1 {status}\r\n{extra}Cache-Control: no-store\r\nReferrer-Policy: no-referrer\r\nContent-Security-Policy: default-src 'none'; style-src 'unsafe-inline'\r\nContent-Type: text/html; charset=utf-8\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",
         body.len()
     );
     #[expect(
