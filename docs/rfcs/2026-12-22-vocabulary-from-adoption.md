@@ -8,7 +8,7 @@ authors:
 created: 2026-12-22
 updated: 2026-12-22
 issue: "https://github.com/writfold-dev/writfold/issues/934"
-milestone: "v0.6.0-dev.95"
+milestone: "v0.6.0-dev.96"
 supersedes: []
 superseded_by: []
 blocked_on: []
@@ -469,7 +469,7 @@ byte for byte, including `identity=`. Reverting is deleting the keys.
 4. `pairs` (#941).
 
 Each of 2 to 4 ships with its guide section, grammar blocks and corpus
-cases, and can ship alone. Milestone `v0.6.0-dev.95`.
+cases, and can ship alone. Milestone `v0.6.0-dev.96`.
 
 ## Unresolved questions
 
