@@ -56,6 +56,8 @@ pub struct CorePolicy {
     skill: tools::Skill,
     /// Rows that must survive a context cut.
     required: Vec<Injection>,
+    /// The instruction files of the project the model was given (#846).
+    given: Vec<crate::instructions::Given>,
     /// The run the session is attached to: what `agent prepare` records in.
     pub(crate) run: Option<String>,
     started: bool,
@@ -130,6 +132,7 @@ impl CorePolicy {
             recorded: 0,
             skill,
             required: Vec::new(),
+            given: Vec::new(),
             run: None,
             started: false,
             lookup: writfold_kb::hook::prompt::limit_from(
@@ -409,6 +412,7 @@ impl Policy for CorePolicy {
 
     fn started(&mut self, agent: writfold_harness::id::AgentId, kind: &str) {
         self.children.insert(agent.0, kind.to_owned());
+        self.credit_given(agent.0);
         self.leave_site("subagent-start");
     }
 
@@ -460,6 +464,7 @@ impl Policy for CorePolicy {
 mod attempts_site;
 mod bind_site;
 mod deliver_site;
+mod instructions_site;
 mod marks;
 mod prompt_site;
 mod request_site;

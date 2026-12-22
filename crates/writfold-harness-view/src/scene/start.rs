@@ -38,6 +38,30 @@ pub fn split(text: &str) -> Option<(String, String)> {
     Some((rows.join("\n"), machine.join("\n")))
 }
 
+/// The head, the rows and the machine row of the instructions block
+/// (#846), from what the engine said.
+pub fn instructions(text: &str) -> Option<(String, String, String)> {
+    let (rows, trailer) = match text.rsplit_once('\n') {
+        Some((rows, trailer)) => (rows, trailer),
+        None => ("", text),
+    };
+    let files = field(trailer, "files").filter(|_| trailer.starts_with("# coverage="))?;
+    let head = match files {
+        "0" => "Instructions(none)".to_owned(),
+        "1" => format!("Instructions(1 file){WHOSE}"),
+        many => format!("Instructions({many} files){WHOSE}"),
+    };
+    Some((head, rows.to_owned(), trailer.to_owned()))
+}
+
+const WHOSE: &str = " · your notes and the project's, given to the model as conventions";
+
+/// Whether a block is the instructions block: all its rows are shown,
+/// since each names a file that was or was not given to the model.
+pub fn is_instructions(block: &Block) -> bool {
+    block.head.starts_with("Instructions(")
+}
+
 /// Drop a row's source (` @path:line`) and flags (` !current`).
 fn bare(row: &str) -> &str {
     let row = row.split(" @").next().unwrap_or(row);
@@ -91,6 +115,14 @@ pub fn receipt(trailer: &str) -> Option<(Tone, String)> {
     let mut words = vec![word.to_owned()];
     if let Some(records) = field(line, "records") {
         words.push(format!("{records} records"));
+    }
+    if let Some(files) = field(line, "files") {
+        let plural = if files == "1" { "" } else { "s" };
+        words.push(format!("{files} file{plural}"));
+    }
+    let bytes = field(line, "bytes").and_then(|bytes| bytes.parse().ok());
+    if let Some(bytes) = bytes.filter(|bytes| *bytes > 0) {
+        words.push(writfold_harness::instructions::size(bytes));
     }
     Some((tone, words.join(" · ")))
 }

@@ -117,6 +117,9 @@ pub enum Event {
     /// The agent profiles the project declares, told once before the
     /// session starts (#531). Journaled: a resume spawns the same children.
     Profiles(Vec<crate::profile::Profile>),
+    /// The instruction files the host loaded for the model and the ones it
+    /// left out (#846): names, sizes and digests, never their text.
+    Instructions(crate::instructions::Told),
     /// How the host configured the session: standings, own trees, whether
     /// an operator can be asked. Journaled and applied at its place in the
     /// journal, so a replay is configured exactly as the live session was

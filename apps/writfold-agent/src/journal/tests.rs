@@ -200,6 +200,19 @@ fn every_kind() -> Vec<Event> {
     .collect()
 }
 
+/// The instruction files a session was given (#846).
+fn told() -> Event {
+    Event::Instructions(writfold_harness::instructions::Told {
+        files: vec![writfold_harness::instructions::File {
+            name: "AGENTS.md@4f2a91c".into(),
+            yours: false,
+            bytes: 12,
+            digest: "sha256:ab".into(),
+        }],
+        skipped: vec![("CLAUDE.md".into(), "it is \"beside\"".into())],
+    })
+}
+
 /// The session's own sites (#466, #467).
 fn session_events() -> Vec<Event> {
     vec![
@@ -241,6 +254,7 @@ fn session_events() -> Vec<Event> {
             rows: vec![("agent:reviewer".into(), "Review only.\n\"quoted\"".into())].into(),
         }]),
         Event::SessionStart,
+        told(),
         Event::Compact,
         Event::Rewind {
             agent: AgentId::MAIN,

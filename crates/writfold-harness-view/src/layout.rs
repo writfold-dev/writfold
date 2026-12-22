@@ -296,7 +296,11 @@ fn laid(block: &Block, room: Room, shown: (usize, bool)) -> Vec<Line> {
         BlockKind::Call => call(block, room, shown_rows, trailer, &mut out),
         BlockKind::Host => {
             head(&mut out, ("◆ ", Tone::Host), &block.head, room);
-            for row in last_lines(&block.body, shown_rows) {
+            let count = match crate::scene::start::is_instructions(block) {
+                true => usize::MAX,
+                false => shown_rows,
+            };
+            for row in last_lines(&block.body, count) {
                 rows(
                     &mut out,
                     Look::new("  ⎿ ", "    ", Tone::Faint, Tone::Dim),

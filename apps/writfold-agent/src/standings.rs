@@ -109,6 +109,12 @@ fn apply(
             })
             .collect();
     }
+    if let Some((_, line)) = declared.instructions.filter(|_| !own) {
+        return Err(format!(
+            "{}: line {line}: a project file cannot set `[instructions] load`: only the operator's own harness file may",
+            file.display()
+        ));
+    }
     if let Some((list, line)) = &declared.web_allow {
         let origins =
             web_origins(list).map_err(|why| format!("{}: line {line}: {why}", file.display()))?;
@@ -179,6 +185,17 @@ pub fn servers(home: Option<&Path>) -> Vec<crate::mcp::Server> {
     match read(&home.join(".config/writfold/harness.toml")) {
         Ok(Some(declared)) => declared.mcp,
         _ => Vec::new(),
+    }
+}
+
+/// Whether the operator's own file leaves the instruction files on (#846):
+/// they are, unless it says `[instructions] load = false`. A file that does
+/// not parse has already refused the session start.
+pub fn loads_instructions(home: Option<&Path>) -> bool {
+    let mine = home.map(|home| read(&home.join(".config/writfold/harness.toml")));
+    match mine {
+        Some(Ok(Some(declared))) => declared.instructions.is_none_or(|(load, _)| load),
+        _ => true,
     }
 }
 

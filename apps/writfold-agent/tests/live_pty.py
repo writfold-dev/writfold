@@ -7,9 +7,13 @@ against a server on this machine that plays two recorded streams (a read
 call, then text), types a prompt and checks the screen: the call, its
 result, the answer, the footer, and that the key is nowhere on screen or in
 the project. Context over WRITFOLD_COMPACT_AT asks for a compaction after
-the turn. Exits 1 on the first failure.
+the turn. The project's AGENTS.md (#846) is shown at start and is first in
+every request; an edit of it is told at the end of the turn, and the next
+start of the same session gives the new text and says it changed. Exits 1 on
+the first failure.
 """
 import http.server
+import json
 import os
 import subprocess
 import sys
@@ -63,6 +67,7 @@ os.makedirs(KB)
 run('git', 'init', '-q')
 put(f'{KB}/inventory/assets/.gitkeep', '')
 put(f'{KB}/src/config.rs', 'pub const DEFAULT_MS: u64 = 5;\n')
+put(f'{KB}/AGENTS.md', 'In this project a plover is a flaky test.\n')
 run('git', 'add', '-A')
 run('git', '-c', 'user.name=t', '-c', 'user.email=t@example.invalid', 'commit', '-q', '-m', 'fixture')
 out = subprocess.check_output([WRITFOLD, 'kb', 'checkpoint', '--new-run', '--project', 'demo',
@@ -93,11 +98,26 @@ def wait_for(word, tries=60):
     fail(f'never showed: {word}')
 
 
-tmux('new-session', '-d', '-x', '110', '-y', '40', '-c', KB, 'sh', '-c',
-     f'OPENAI_API_KEY={KEY} OPENAI_BASE_URL={BASE} WRITFOLD_COMPACT_AT=100 '
-     f'"{AGENT}" --kb "{KB}" --run {RUN} --session s-live --model openai; '
-     'echo "exit=$?"; sleep 120')
-time.sleep(1.0)
+def start(name):
+    tmux('new-session', '-d', '-s', name, '-x', '110', '-y', '40', '-c', KB, 'sh', '-c',
+         f'HOME={ROOT}/home OPENAI_API_KEY={KEY} OPENAI_BASE_URL={BASE} WRITFOLD_COMPACT_AT=100 '
+         f'"{AGENT}" --kb "{KB}" --run {RUN} --session s-live --model openai; '
+         'echo "exit=$?"; sleep 120')
+    time.sleep(1.0)
+
+
+def told(request):
+    """The instructions row of a request: the first item, and only there."""
+    items = json.loads(request[1])['input']
+    rows = [n for n, item in enumerate(items) if 'PROJECT INSTRUCTIONS' in json.dumps(item)]
+    if rows != [0] or items[0]['role'] != 'developer':
+        fail(f'the instructions row is at {rows}, not once and first')
+    return items[0]['content']
+
+
+start('one')
+wait_for('Instructions(1 file)')
+put(f'{KB}/AGENTS.md', 'In this project a plover is a slow test.\n')
 tmux('send-keys', '-l', 'Check the config default.')
 tmux('send-keys', 'Enter')
 wait_for('Café is open.')
@@ -108,6 +128,11 @@ for word in ('Read(src/config.rs)', 'Café is open.'):
     print('ok  ', word)
 if len(REQUESTS) != 2:
     fail(f'expected 2 requests, saw {len(REQUESTS)}')
+for request in REQUESTS:
+    if 'a plover is a flaky test' not in told(request):
+        fail('a request does not say what the session started with')
+print('ok   each request starts with AGENTS.md as it was at session start')
+wait_for('AGENTS.md changed; this session keeps')
 if REQUESTS[0][0] != f'Bearer {KEY}':
     fail('the key was not sent as a bearer header')
 if KEY in text:
@@ -126,4 +151,19 @@ for word in ('"compact":true', '"cut":'):
     if word not in journal:
         fail(f'the journal has no {word}: the context passed the limit')
 print('ok   a compaction was asked for after the turn and cut')
+tmux('kill-server')
+start('two')
+wait_for('changed since this session last ran')
+tmux('send-keys', '-l', 'What is a plover?')
+tmux('send-keys', 'Enter')
+for _ in range(60):
+    if len(REQUESTS) > 2:
+        break
+    time.sleep(0.25)
+else:
+    fail('the resumed session sent no request')
+row = told(REQUESTS[2])
+if 'slow test' not in row or 'flaky' in REQUESTS[2][1]:
+    fail('the resumed session was not given the file as it is now')
+print('ok   the resumed session has the new text and says it changed')
 subprocess.call(['tmux', '-S', SOCK, 'kill-server'])

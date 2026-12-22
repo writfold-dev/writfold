@@ -26,6 +26,8 @@ pub struct Where {
     pub session: String,
     /// A fixed clock, for tests; `None` reads the time.
     pub clock: Option<i64>,
+    /// Whether the model is given the instruction files (#846).
+    pub instructions: bool,
 }
 
 /// The exit code for how the main turn ended: 0 settled, 3 unsettled (a
@@ -313,6 +315,27 @@ pub(crate) fn configure(
     Ok(())
 }
 
+/// Give the session its instruction files (#846): the row to the model, the
+/// project's to the policy (the ledger's lines), and to the engine what was
+/// given, unless there is nothing to say now and there was nothing before.
+pub(crate) fn instruct(
+    at: &Where,
+    engine: &Engine,
+    driver: &mut Driver,
+    (model, policy): (&mut dyn Model, &mut CorePolicy),
+) -> crate::instructions::Found {
+    let found = crate::instructions::for_session(&at.cwd, at.instructions);
+    if let Some(row) = &found.row {
+        model.brief(row);
+    }
+    policy.give(found.project.clone());
+    let before = engine.instructions().is_some_and(|told| !told.is_empty());
+    if before || !found.told.is_empty() {
+        driver.push(Event::Instructions(found.told.clone()));
+    }
+    found
+}
+
 /// Run `prompt` against any model in `at`: the same session as a script's.
 pub fn run_with(
     at: &Where,
@@ -338,6 +361,7 @@ pub fn run_with(
             scene.apply(&view);
         }
     }
+    instruct(at, &engine, &mut driver, (&mut *model, &mut policy));
     crate::profiles::tell(&at.kb, &mut driver);
     driver.push(Event::SessionStart);
     driver.push(Event::Prompt {

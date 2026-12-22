@@ -34,7 +34,7 @@ impl CorePolicy {
         if self.started {
             return Verdict::pass();
         }
-        if let Err(why) = self.open_ledger() {
+        if let Err(why) = self.open_ledger().and_then(|()| self.record_given(0)) {
             return Verdict::deny(
                 &format!("the session cannot start: its ledger cannot be opened: {why}"),
                 "put the KB under Git (git init) and free its Git directory, then start a new session",
@@ -87,6 +87,9 @@ impl CorePolicy {
     /// loaded any more is dropped: its old text is not put back.
     pub(super) fn compacted(&mut self) -> Verdict {
         self.seen.forget();
+        // The instructions stay in front of the conversation through a cut,
+        // so the agent still has them: said again after the cut line.
+        self.credit_given(0);
         let ids: Vec<String> = (self.required.iter())
             .filter_map(|row| row.source.strip_prefix("skill:").map(str::to_owned))
             .collect();

@@ -42,6 +42,9 @@ pub struct Declared {
     /// `[web] allow`: the origins `web` may fetch, as the file wrote them,
     /// and the line (#677).
     pub web_allow: Option<(Vec<String>, usize)>,
+    /// `[instructions] load`: whether instruction files are given to the
+    /// model, and the line (#846). Only the operator's own file may say it.
+    pub instructions: Option<(bool, usize)>,
 }
 
 impl Declared {
@@ -111,6 +114,7 @@ pub fn parse(text: &str) -> Result<Declared, String> {
                 "outside" => "outside",
                 "ask" => "ask",
                 "web" => "web",
+                "instructions" => "instructions",
                 other => return Err(at(&format!("`[{other}]` is not a table of this file"))),
             };
             continue;
@@ -148,6 +152,12 @@ pub fn parse(text: &str) -> Result<Declared, String> {
             }
             ("web", "allow") => {
                 declared.web_allow = Some((strings(value).map_err(|why| at(&why))?, n + 1));
+            }
+            ("instructions", "load") => {
+                let load = value
+                    .parse::<bool>()
+                    .map_err(|why| at(&format!("`load` is true or false: {why}")))?;
+                declared.instructions = Some((load, n + 1));
             }
             ("outside", "never") => declared.never = strings(value).map_err(|why| at(&why))?,
             _ => return Err(at(&format!("`{key}` is not read here"))),

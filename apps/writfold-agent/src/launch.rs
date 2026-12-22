@@ -101,7 +101,12 @@ pub(crate) fn start(options: Options) -> io::Result<u8> {
         || (options.script.is_none() && !options.once);
     if wants_model && options.prompt.is_none() {
         let tape = tape_of(&record, &replay, lenient).map_err(io::Error::other)?;
-        return live::interactive(root, run, (options.model_id, options.session), tape);
+        return live::interactive(
+            root,
+            run,
+            (options.model_id, options.session, !options.no_instructions),
+            tape,
+        );
     }
     if let (true, Some(prompt)) = (wants_model, &options.prompt) {
         let tape = tape_of(&record, &replay, lenient).map_err(io::Error::other)?;
@@ -114,6 +119,7 @@ pub(crate) fn start(options: Options) -> io::Result<u8> {
             cwd: env::current_dir()?,
             session: options.session.clone().unwrap_or_else(fresh_session),
             clock: None,
+            instructions: !options.no_instructions,
         };
         let (code, _) = session::run(&at, file, &mut io::stdout().lock())?;
         return Ok(code);
@@ -218,6 +224,7 @@ fn one_prompt(
         cwd: env::current_dir()?,
         session: options.session.clone().unwrap_or_else(fresh_session),
         clock: None,
+        instructions: !options.no_instructions,
     };
     let (code, _) = session::run_with(&at, prompt, &mut model, &mut io::stdout().lock())?;
     Ok(code)

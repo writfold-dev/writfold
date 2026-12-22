@@ -14,6 +14,7 @@ mod digest;
 mod edge;
 mod editor;
 mod inline;
+mod instructions;
 mod journal;
 mod launch;
 mod live;
@@ -119,6 +120,11 @@ struct Options {
     /// and, when the operator answers yes, accept them on this machine.
     #[arg(long, conflicts_with_all = ["script", "model", "once"])]
     accept_tool_roots: bool,
+    /// Do not give the model `AGENTS.md`, `CLAUDE.md` or your own notes
+    /// (`[instructions] load = false` in your harness file does it for every
+    /// session).
+    #[arg(long)]
+    no_instructions: bool,
     /// The session ID the ledger is kept under (default: a new one).
     #[arg(long)]
     session: Option<String>,

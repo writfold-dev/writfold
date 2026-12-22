@@ -20,6 +20,7 @@ pub use adopt::Adopt;
 pub use deliver::{Deliver, Publish, Where as Delivering};
 pub use edit::Edit;
 pub use kb::Kb;
+pub(crate) use read::pinned_at;
 pub use read::{Pins, Read};
 pub use retain::Retained;
 pub use run::Run;

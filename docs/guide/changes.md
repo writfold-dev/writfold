@@ -10,6 +10,7 @@ A line marked **fix** changed an answer that was wrong; anything depending on th
 
 ## Unreleased
 
+- **The model is given `AGENTS.md`** (or `CLAUDE.md`): the project's, and your own from the folders above it and `~/.config/writfold/AGENTS.md`. A block at session start names each file, or why it was left out. `--no-instructions` turns it off. See [instruction files](harness.md#instruction-files).
 - **fix: a resumed session remembers.** The transcript was shown again but the model started with an empty conversation. It now gets it back, and what the resume found (a call that may have taken effect, a torn last line) is shown in the interactive session too.
 - **fix: Git works in a linked worktree.** A contained command could not read the repository there (`fatal: not a git repository`). The worktree's Git directories are now bound read-only, when they name that worktree back. A remote whose address holds a credential is named at session start.
 

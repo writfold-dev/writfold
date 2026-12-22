@@ -131,17 +131,17 @@ p ❯ █
 s gpt-6.3-astra · Using ChatGPT plan · fix/timeout-default · auto · ctx 12%
 t idle · esc esc rewind · ctrl+o output · ctrl+c clear, twice to exit · shift+tab mode
 
-## instructions | Instructions at start | planned | AGENTS.md and CLAUDE.md, given to the model as the project's words: #846.
+## instructions | Instructions at start | built | AGENTS.md and CLAUDE.md, given to the model as the project's words: #846.
 The files are one host block with a receipt, so you see what the model was given. A file is loaded whole or not at all, and one that was not loaded is named.
 d $ writfold
-h ◆ Session(start)
-d   ⎿ run fix-timeout-default · step 2 of 4: fix · gates owed: unit [open]
-g   ⎿ complete · kb:hook · #1
 h ◆ Instructions(2 files) · your notes and the project's, given to the model as conventions
 d   ⎿ ~/workspace/AGENTS.md · yours · 3.4 KiB · sha256 91aa…0f3e
 d   ⎿ AGENTS.md@4f2a91c · the project's · 2.1 KiB · sha256 5be1…c20a
 d   ⎿ not loaded: CLAUDE.md, because AGENTS.md is beside it and differs
-g   ⎿ complete · 2 files · 5.5 KiB · #2
+g   ⎿ complete · 2 files · 5.5 KiB
+h ◆ Session(start)
+d   ⎿ run fix-timeout-default · step 2 of 4: fix · gates owed: unit [open]
+g   ⎿ complete · kb:hook · #1
 =
 p ❯ █
 =

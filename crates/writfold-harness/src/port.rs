@@ -51,6 +51,12 @@ pub trait Model {
             .collect()
     }
 
+    /// The row every agent's conversation starts with, before anything else
+    /// it is told (#846): the project's and the operator's instruction
+    /// files, as the host pinned them for this session. A cut or a rewind
+    /// never drops it.
+    fn brief(&mut self, _row: &str) {}
+
     /// Take back into the agent's conversation what passed before this
     /// process started (a resume), in order. Nothing is asked. A model that
     /// keeps no conversation has nothing to take back.

@@ -156,6 +156,7 @@ fn work(
         })
         .collect();
     let _ = seen.send(shown);
+    let mut told = session::instruct(&at, &engine, &mut driver, (&mut *model, &mut policy));
     crate::profiles::tell(&at.kb, &mut driver);
     driver.push(Event::SessionStart);
     let began = Instant::now();
@@ -168,9 +169,10 @@ fn work(
             tools: &set,
             journal: Some(&mut file),
         };
-        if let Some(views) = driver.pump(&mut engine, &mut ports) {
+        if let Some(mut views) = driver.pump(&mut engine, &mut ports) {
             if let Some(how) = main_ended(&views) {
                 ended = Some(how);
+                views.extend(told.changed());
                 if compact::due(engine.context(AgentId::MAIN), limit) && !closing {
                     driver.push(Event::Compact);
                 }
@@ -244,7 +246,7 @@ const COMPACT_AT: u64 = 120_000;
 pub fn interactive(
     root: std::path::PathBuf,
     run: String,
-    (model_id, session): (Option<String>, Option<String>),
+    (model_id, session, instructions): (Option<String>, Option<String>, bool),
     tape: crate::provider::Tape,
 ) -> io::Result<u8> {
     if !std::io::IsTerminal::is_terminal(&io::stdin())
@@ -279,6 +281,7 @@ pub fn interactive(
         cwd: std::env::current_dir()?,
         session: session.unwrap_or_else(crate::launch::fresh_session),
         clock: None,
+        instructions,
     };
     play::play(at, make, limit, &shown, source)
 }

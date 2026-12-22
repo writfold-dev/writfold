@@ -57,6 +57,8 @@ pub struct OpenAi {
     pub endpoint: Endpoint,
     pub model: String,
     history: history::History,
+    /// The row every conversation starts with (#846).
+    brief: Option<String>,
     cancels: Arc<Cancels>,
     tape: Tape,
     /// The request assembled for an agent and not yet sent: the exact
@@ -136,6 +138,7 @@ impl OpenAi {
             endpoint,
             model,
             history: history::History::default(),
+            brief: None,
             cancels: Arc::default(),
             tape: Tape::Off,
             pending: std::collections::BTreeMap::new(),
@@ -158,11 +161,10 @@ impl OpenAi {
 
     /// The request body for `agent`'s conversation as it stands.
     pub fn body(&self, agent: AgentId) -> String {
-        let input: Vec<Value> = self
-            .history
-            .items(agent)
-            .iter()
-            .map(|item| item.wire())
+        let brief = (self.brief.iter()).map(|row| json!({"role": "developer", "content": row}));
+        let items = self.history.items(agent).iter().map(|item| item.wire());
+        let input: Vec<Value> = brief
+            .chain(items)
             .map(|wire| if self.plan { plan::item(wire) } else { wire })
             .collect();
         let tools = if self.plan {
@@ -216,7 +218,12 @@ const CONTEXT_CHARS: usize = 400_000;
 
 impl Model for OpenAi {
     fn cut(&mut self, agent: AgentId, keep: usize, owed: usize) -> writfold_harness::event::Cut {
-        self.history.cut(agent, keep, (owed, CONTEXT_CHARS))
+        let room = CONTEXT_CHARS.saturating_sub(self.brief.as_ref().map_or(0, String::len));
+        self.history.cut(agent, keep, (owed, room))
+    }
+
+    fn brief(&mut self, row: &str) {
+        self.brief = Some(row.to_owned());
     }
 
     fn recall(&mut self, agent: AgentId, past: writfold_harness::port::Past<'_>) {
