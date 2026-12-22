@@ -22,6 +22,7 @@ use writfold_harness_view::{
     scene::Scene,
     sessions::Sessions,
     status::Fields,
+    working::Turn,
 };
 
 mod boxed;
@@ -32,6 +33,7 @@ mod screens;
 mod sign_in;
 mod status_box;
 mod step;
+mod turn;
 
 pub use step::Step;
 
@@ -92,6 +94,11 @@ pub struct Present {
     showing: Showing,
     /// The text it shows, if that is what it is.
     reading: Option<Sheet>,
+    /// The turn that runs, and how many ran before it (#874).
+    turn: Option<Turn>,
+    turns: usize,
+    /// How the terminal is used.
+    pub how: crate::roots::Screen,
 }
 
 /// What the pager shows.
@@ -138,6 +145,9 @@ impl Present {
             filled: None,
             showing: Showing::Transcript,
             reading: None,
+            turn: None,
+            turns: 0,
+            how: crate::roots::Screen::default(),
         }
     }
 
@@ -148,6 +158,7 @@ impl Present {
         let shared = self.shared.clone();
         Ok(Present {
             shared,
+            how: self.how,
             ..Present::new(fields, self.measure)
         })
     }
@@ -388,11 +399,13 @@ impl Present {
         self.hits = hits;
         self.mouse(!agents.is_empty(), screen)?;
         let boxed = self.decide(scene, room, screen)?;
+        let working = self.working(scene, now_ms, room);
         let above = if boxed > 0 {
             boxed.saturating_add(2)
         } else {
-            PROMPT_ROWS.saturating_add(CHROME_ROWS)
+            (PROMPT_ROWS.saturating_add(CHROME_ROWS)).saturating_add(working.len())
         };
+        self.surface.set_working(working);
         let chrome = above.saturating_add(agents.len());
         let rows = LIVE_ROWS.min(size.height.saturating_sub(chrome).max(1));
         let frame = self.composer.compose(scene, room, rows);

@@ -1,0 +1,157 @@
+//! The line over the prompt while a turn runs, and the one that closes it
+//! (#874):
+//!
+//! ```text
+//! ✻ Thinking… (15m 20s · ↓ 30.6k tokens)
+//!   Tip: /diff shows the work tree against HEAD
+//! ```
+//!
+//! The time is measured by the edge, which passes it in. The tokens are the
+//! output the provider has reported since the turn began, its agents'
+//! included; until it reports one, none are named.
+use crate::{
+    layout::{self, Room},
+    line::{Line, Tone},
+    live::tokens,
+    scene::{BlockKind, Phase, Scene},
+};
+use std::collections::BTreeSet;
+
+/// How long one shape of the glyph stays.
+pub const BEAT_MS: u64 = 120;
+const SHAPES: [char; 10] = ['·', '✢', '✳', '✶', '✻', '✽', '✻', '✶', '✳', '✢'];
+/// The shape that stands still.
+const STILL: char = '✻';
+
+/// One is shown for a turn. Each names a command or a key that exists.
+pub const TIPS: [&str; 12] = [
+    "esc stops the turn; what was done stays done",
+    "ctrl+o opens the whole transcript, with every row of every result",
+    "/diff shows the work tree against HEAD",
+    "/usage shows what the provider reported, for each agent",
+    "/compact WORDS cuts the context and says what its summary should keep",
+    "/model sets the model and its effort from the next request",
+    "/resume goes on with an earlier session of this work tree",
+    "esc esc on an empty prompt goes back to before an earlier one",
+    "shift+tab asks you before each change, until you press it again",
+    "/skills lists the declared skills, and enter loads one",
+    "/kb find WORDS asks the KB without the model",
+    "/status shows the sign-in, the rules in force and what is allowed",
+];
+
+/// What stood when a turn began.
+#[derive(Clone, Debug)]
+pub struct Turn {
+    began_ms: u64,
+    /// Turns begun before it: picks the tip.
+    number: usize,
+    output: u64,
+    blocks: usize,
+}
+
+/// `48s`, `15m 20s`, `2h 03m`.
+pub fn lasted(ms: u64) -> String {
+    let seconds = ms.div_euclid(1_000);
+    let (minutes, rest) = (seconds.div_euclid(60), seconds.rem_euclid(60));
+    match (minutes.div_euclid(60), minutes.rem_euclid(60)) {
+        (0, 0) => format!("{rest}s"),
+        (0, minutes) => format!("{minutes}m {rest:02}s"),
+        (hours, minutes) => format!("{hours}h {minutes:02}m"),
+    }
+}
+
+fn output(scene: &Scene) -> u64 {
+    (scene.agents.iter())
+        .filter_map(|row| row.spent.used.output)
+        .fold(0, u64::saturating_add)
+}
+
+impl Turn {
+    pub fn began(scene: &Scene, now_ms: u64, number: usize) -> Self {
+        Turn {
+            began_ms: now_ms,
+            number,
+            output: output(scene),
+            blocks: scene.blocks.len(),
+        }
+    }
+
+    fn facts(&self, scene: &Scene, now_ms: u64) -> (String, Option<String>) {
+        let time = lasted(now_ms.saturating_sub(self.began_ms));
+        let used = output(scene).saturating_sub(self.output);
+        (time, (used > 0).then(|| format!("↓ {}", tokens(used))))
+    }
+
+    /// Which picture of it `now_ms` is: a new one is due when this moves.
+    pub fn beat(&self, now_ms: u64) -> u64 {
+        now_ms.saturating_sub(self.began_ms).div_euclid(BEAT_MS)
+    }
+
+    /// The rows while it runs. With `still` the glyph does not move.
+    pub fn rows(
+        &self,
+        scene: &Scene,
+        now_ms: u64,
+        (still, tips): (bool, bool),
+        room: Room,
+    ) -> Vec<Line> {
+        let shape = usize::try_from(self.beat(now_ms))
+            .ok()
+            .and_then(|beat| SHAPES.get(beat.rem_euclid(SHAPES.len())).copied());
+        let glyph = shape.filter(|_| !still).unwrap_or(STILL);
+        let word = match scene.phase() {
+            Phase::Asking => "Waiting for you",
+            Phase::Running => "Working",
+            Phase::Writing => "Writing",
+            Phase::Thinking => "Thinking",
+        };
+        let (time, used) = self.facts(scene, now_ms);
+        let used = used.map(|used| format!(" · {used}")).unwrap_or_default();
+        let mut line = Line::new(Tone::Accent, format!("{glyph} {word}…"));
+        line.push(Tone::Dim, &format!(" ({time}{used})"));
+        let mut rows = vec![layout::fit_line(line, room)];
+        let tip = TIPS
+            .get(self.number.rem_euclid(TIPS.len()))
+            .filter(|_| tips);
+        if let Some(tip) = tip {
+            rows.push(Line::new(
+                Tone::Dim,
+                layout::fit(&format!("  Tip: {tip}"), room),
+            ));
+        }
+        rows
+    }
+
+    /// The words that close it: how long, its calls, the files its edits
+    /// changed and its tokens. What there was none of is not named.
+    pub fn closed(&self, scene: &Scene, now_ms: u64) -> String {
+        let (time, used) = self.facts(scene, now_ms);
+        let since = || scene.blocks.iter().skip(self.blocks);
+        let calls = since()
+            .filter(|block| block.kind == BlockKind::Call)
+            .count();
+        let files: BTreeSet<&str> = since()
+            .filter(|block| block.kind == BlockKind::Call && !block.failed)
+            .filter(|block| block.head.starts_with("Edit("))
+            .map(|block| block.head.as_str())
+            .collect();
+        let count = |n: usize, what: &str| {
+            let s = if n == 1 { "" } else { "s" };
+            (n > 0).then(|| format!("{n} {what}{s}"))
+        };
+        let more = [
+            count(calls, "call"),
+            count(files.len(), "file").map(|n| format!("{n} edited")),
+            used,
+        ];
+        let mut out = format!("Worked for {time}");
+        for fact in more.into_iter().flatten() {
+            out.push_str(" · ");
+            out.push_str(&fact);
+        }
+        out
+    }
+}
+
+#[cfg(test)]
+mod tests;

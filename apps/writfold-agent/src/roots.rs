@@ -16,6 +16,9 @@
 use sha2::{Digest, Sha256};
 use std::path::{Path, PathBuf};
 
+mod screen;
+pub use screen::Screen;
+
 /// Credential files that read as empty inside any root.
 pub const MASKED: [&str; 4] = ["credentials.toml", ".npmrc", ".netrc", "auth.json"];
 /// How many directory entries a root may hold before it is refused: the
@@ -51,6 +54,9 @@ pub struct Declared {
     /// `[compact] at`: when a cut is due, and the line (#854). Only the
     /// operator's own file may say it.
     pub compact: Option<(At, usize)>,
+    /// `[screen]`: how the terminal is used, and the line (#873, #874).
+    /// Only the operator's own file may say it.
+    pub screen: Option<(Screen, usize)>,
 }
 
 /// When a cut of the context is due.
@@ -93,12 +99,13 @@ impl Declared {
             .map(|(_, line)| ("`[instructions] load`", line));
         let model = self.model.as_ref().map(|(_, line)| ("`[model]`", *line));
         let compact = self.compact.map(|(_, line)| ("`[compact] at`", line));
-        load.or(model).or(compact)
+        let screen = self.screen.map(|(_, line)| ("`[screen]`", line));
+        load.or(model).or(compact).or(screen)
     }
 
     /// The table a `[name]` line opens.
     fn table(&mut self, name: &str, line: usize) -> Result<&'static str, String> {
-        const TABLES: [&str; 8] = [
+        const TABLES: [&str; 9] = [
             "run",
             "effects",
             "outside",
@@ -107,6 +114,7 @@ impl Declared {
             "instructions",
             "model",
             "compact",
+            "screen",
         ];
         if let Some(server) = name.strip_prefix("mcp.") {
             self.mcp.push(crate::mcp::Server::named(server, line));
@@ -226,6 +234,10 @@ pub fn parse(text: &str) -> Result<Declared, String> {
             ("model", key) => {
                 let set = declared.model(key, value, n + 1);
                 set.map_err(|why| at(&why))?;
+            }
+            ("screen", key) => {
+                let (screen, _) = declared.screen.get_or_insert((Screen::default(), n + 1));
+                screen.set(key, value).map_err(|why| at(&why))?;
             }
             ("compact", "at") => {
                 declared.compact = Some((At::read(value).map_err(|why| at(&why))?, n + 1));

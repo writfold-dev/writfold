@@ -210,6 +210,13 @@ pub fn compact_at(home: Option<&Path>) -> Option<crate::roots::At> {
     mine(home).compact.map(|(at, _)| at)
 }
 
+/// How the terminal is used: the operator's own file, and the environment
+/// over it (#873).
+pub fn screen(home: Option<&Path>) -> crate::roots::Screen {
+    let set = mine(home).screen.map(|(set, _)| set).unwrap_or_default();
+    set.with(|name| std::env::var(name).ok())
+}
+
 /// The model of a new session (#848), and the operator's own list for
 /// `/model`: the one `asked` for on the command line, else the operator's
 /// `[model]`, else the default. The effort is the operator's when the model

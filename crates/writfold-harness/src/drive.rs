@@ -451,7 +451,7 @@ mod tests {
     #[test]
     fn a_calls_start_is_shown_before_it_runs_and_a_stop_keeps_it_from_starting() {
         let start = || {
-            let (mut engine, _) = Engine::new();
+            let (engine, _) = Engine::new();
             let mut model = ScriptedModel::default();
             let call = ModelStep::Call {
                 tool: "read".to_owned(),

@@ -29,6 +29,19 @@ pub enum BlockKind {
     Report,
 }
 
+/// What a turn is at.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum Phase {
+    /// A request waits for the operator.
+    Asking,
+    /// A call runs.
+    Running,
+    /// Words arrive.
+    Writing,
+    /// The model has the turn and has said nothing yet.
+    Thinking,
+}
+
 /// What a refusal block shows: where, why, the parts of Core's judged rows
 /// and the one next step (#558).
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -326,6 +339,21 @@ impl Scene {
     /// Whether the agent has a turn at work now.
     pub fn working(&self, agent: AgentId) -> bool {
         (self.agents.iter()).any(|row| row.agent == agent && row.active)
+    }
+
+    /// What the main agent's turn is at, for the line over the prompt.
+    pub fn phase(&self) -> Phase {
+        if !self.asks.is_empty() {
+            return Phase::Asking;
+        }
+        let mut open = (self.blocks.iter().rev())
+            .take_while(|block| block.kind != BlockKind::Prompt)
+            .filter(|block| block.agent == AgentId::MAIN && block.open);
+        match open.next().map(|block| block.kind) {
+            Some(BlockKind::Text) => Phase::Writing,
+            Some(BlockKind::Call) => Phase::Running,
+            _ => Phase::Thinking,
+        }
     }
 
     /// A turn ended: what is owed settles or is named in the status.

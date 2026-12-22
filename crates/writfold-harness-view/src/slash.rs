@@ -85,6 +85,11 @@ const COMMANDS: [(&str, &str); 15] = [
     ("/quit", "leave, as ctrl+d does"),
 ];
 
+/// The commands' names, as typed.
+pub fn names() -> impl Iterator<Item = &'static str> {
+    COMMANDS.into_iter().map(|(name, _)| name)
+}
+
 /// Whether `text` begins as a command does: `/` and lowercase letters or
 /// `-`, up to the first space. `/home/u/x.rs fails` does not.
 pub fn commandlike(text: &str) -> bool {

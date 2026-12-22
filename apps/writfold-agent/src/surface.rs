@@ -59,6 +59,8 @@ pub struct Surface {
     boxed: Option<Vec<Line>>,
     /// The command menu's rows, under the prompt.
     menu: Vec<Line>,
+    /// The line of the running turn, above the prompt.
+    working: Vec<Line>,
 }
 
 /// Rows of `text` no wider than `width` cells, cut by character.
@@ -144,6 +146,11 @@ impl Surface {
         self.boxed = rows;
     }
 
+    /// The running turn's rows, or none.
+    pub fn set_working(&mut self, rows: Vec<Line>) {
+        self.working = rows;
+    }
+
     /// The command menu's rows, or none.
     pub fn set_menu(&mut self, rows: Vec<Line>) {
         self.menu = rows;
@@ -222,7 +229,8 @@ impl Surface {
         }
         let skip = row.saturating_add(1).saturating_sub(PROMPT_ROWS);
         let rule = Line::new(Tone::Faint, "─".repeat(width));
-        let mut out = vec![rule.clone()];
+        let mut out = self.working.clone();
+        out.push(rule.clone());
         let top = out.len();
         for (index, text) in rows.into_iter().enumerate().skip(skip).take(PROMPT_ROWS) {
             let mut line = Line::new(Tone::Accent, if index == 0 { "❯ " } else { "  " });

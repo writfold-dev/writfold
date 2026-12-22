@@ -97,6 +97,7 @@ impl Table<'_> {
             self.screen.starts_at(row, self.term.size().1);
         }
         let mut present = Present::new(self.fields(&at, &model), self.screen.theme().measure());
+        present.how = crate::standings::screen(std::env::home_dir().as_deref());
         let recall = std::env::var_os("HOME").map_or_else(crate::recall::Recall::off, |home| {
             crate::recall::Recall::open(std::path::Path::new(&home))
         });
@@ -148,7 +149,7 @@ impl Table<'_> {
         let mut scene = Scene::default();
         let started = Instant::now();
         present.clock.mark(Cause::Input);
-        let mut busy = false;
+        let (mut busy, mut was_ms) = (false, 0);
         loop {
             while let Ok(views) = live.views.try_recv() {
                 for view in &views {
@@ -162,6 +163,8 @@ impl Table<'_> {
             earlier.poll(present);
             looks.poll(present, &mut scene, self.screen, self.term.size())?;
             let now_ms = u64::try_from(started.elapsed().as_millis()).unwrap_or(u64::MAX);
+            present.follow_turn(&mut scene, (was_ms, now_ms));
+            was_ms = now_ms;
             let (width, height) = self.term.size();
             let size = Size { width, height };
             let status = scene.doing(AgentId::MAIN);

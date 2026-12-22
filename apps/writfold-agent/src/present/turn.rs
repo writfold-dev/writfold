@@ -1,0 +1,45 @@
+//! The turn that runs (#874): when it began, the line over the prompt, and
+//! the line that closes it.
+use super::Present;
+use writfold_harness::id::AgentId;
+use writfold_harness_view::{
+    clock::Cause,
+    layout::Room,
+    line::{Line, Tone},
+    scene::Scene,
+    working::Turn,
+};
+
+impl Present {
+    /// Follow the main agent's turn: a frame is due at each beat of a
+    /// running one, and one that ended leaves its line in the transcript.
+    pub fn follow_turn(&mut self, scene: &mut Scene, (was_ms, now_ms): (u64, u64)) {
+        match (&self.turn, scene.working(AgentId::MAIN)) {
+            (None, true) => {
+                self.turn = Some(Turn::began(scene, now_ms, self.turns));
+                self.turns = self.turns.saturating_add(1);
+                self.clock.mark(Cause::Stream);
+            }
+            (Some(turn), true) if turn.beat(was_ms) != turn.beat(now_ms) => {
+                self.clock.mark(Cause::Stream);
+            }
+            (Some(turn), false) => {
+                let words = turn.closed(scene, now_ms);
+                scene.note(&words);
+                self.turn = None;
+                self.clock.mark(Cause::Stream);
+            }
+            (None, false) | (Some(_), true) => {}
+        }
+    }
+
+    /// The line of the running turn and its tip, under an empty row.
+    pub(super) fn working(&self, scene: &Scene, now_ms: u64, room: Room) -> Vec<Line> {
+        let Some(turn) = &self.turn else {
+            return Vec::new();
+        };
+        let mut rows = vec![Line::new(Tone::Plain, "")];
+        rows.extend(turn.rows(scene, now_ms, (!self.how.motion, self.how.tips), room));
+        rows
+    }
+}
