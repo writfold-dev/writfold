@@ -6,11 +6,11 @@ B|❯ go
 == live (2 rows)
  |  ● main          thinking
  :aaggSSSS          dddddddd
- |    ✗ tester      interrupted · 3.2k tokens
- :aa  bbmmmmmm      dddddddddddfffddddddddddd
+ |    ✗ tester      stopped by you                                                  1/20 · 3.2k tokens
+ :aa  bbdddddd      dddddddddddddd                                                  ddddfffddddddddddd
 == opened (10 rows)
- |main › tester · interrupted
- :ddddfffmmmmmmfffddddddddddd
+ |main › tester · stopped by you                                                           3.2k tokens
+ :ddddfffmmmmmmfffdddddddddddddd                                                           ddddddddddd
  |● Run(cargo test -p harbor timeout)
  :mmSSS
  |◆ Mail(operator → tester) · queued: delivered with tester's next request
@@ -21,14 +21,14 @@ B|❯ go
  :hhSSSS                   ddddddddddddddddddddddddddddddddddddddddddddddddddddddd
  |  ⎿ also cover TIMEOUT_MS=-1
  :ffffdddddddddddddddddddddddd
- |╭─ auto · 2 agents
+ |│  auto · 2 agents
  :fffddddfffdddddddd
  |╰─ » tester · rows 1–5 of 5, following · ↑↓ scroll · tab next agent · ctrl+t next child · m mail
  :fffaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaadddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
  |  ● main          thinking
  :aaggSSSS          dddddddd
-F|❯   ✗ tester      interrupted · 3.2k tokens
- :aa  bbmmmmmm      dddddddddddfffddddddddddd
+F|❯   ✗ tester      stopped by you                                                  1/20 · 3.2k tokens
+ :aa  bbdddddd      dddddddddddddd                                                  ddddfffddddddddddd
 == pager (6 rows)
 B|❯ go
  :ddSS
@@ -50,11 +50,11 @@ B|❯ go
 == live (2 rows)
  |  ● main          thinking
  :aaggSSSS          dddddddd
- |    ✗ tester      interrupted · 3.2k tokens
- :aa  bbmmmmmm      dddddddddddfffddddddddddd
+ |    ✗ tester      stopped by you          1/20 · 3.2k tokens
+ :aa  bbdddddd      dddddddddddddd          ddddfffddddddddddd
 == opened (12 rows)
- |main › tester · interrupted
- :ddddfffmmmmmmfffddddddddddd
+ |main › tester · stopped by you                   3.2k tokens
+ :ddddfffmmmmmmfffdddddddddddddd                   ddddddddddd
  |● Run(cargo test -p harbor timeout)
  :mmSSS
  |◆ Mail(operator → tester) · queued: delivered with tester's
@@ -69,14 +69,14 @@ B|❯ go
  :ff
  |  ⎿ also cover TIMEOUT_MS=-1
  :ffffdddddddddddddddddddddddd
- |╭─ auto · 2 agents
+ |│  auto · 2 agents
  :fffddddfffdddddddd
  |╰─ » tester · rows 1–7 of 7, following · ↑↓ scroll
  :fffaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaadddddddddddd
  |  ● main          thinking
  :aaggSSSS          dddddddd
-F|❯   ✗ tester      interrupted · 3.2k tokens
- :aa  bbmmmmmm      dddddddddddfffddddddddddd
+F|❯   ✗ tester      stopped by you          1/20 · 3.2k tokens
+ :aa  bbdddddd      dddddddddddddd          ddddfffddddddddddd
 == pager (8 rows)
 B|❯ go
  :ddSS
@@ -102,11 +102,11 @@ B|> go
 == live (2 rows)
  |  * main          thinking
  :aaggSSSS          dddddddd
- |    x tester      interrupted - 3.2k tokens
- :aa  bbmmmmmm      dddddddddddfffddddddddddd
+ |    x tester      stopped by you                                                  1/20 - 3.2k tokens
+ :aa  bbdddddd      dddddddddddddd                                                  ddddfffddddddddddd
 == opened (10 rows)
- |main > tester - interrupted
- :ddddfffmmmmmmfffddddddddddd
+ |main > tester - stopped by you                                                           3.2k tokens
+ :ddddfffmmmmmmfffdddddddddddddd                                                           ddddddddddd
  |* Run(cargo test -p harbor timeout)
  :mmSSS
  |+ Mail(operator -> tester) - queued: delivered with tester's next request
@@ -117,14 +117,14 @@ B|> go
  :hhSSSS                    ddddddddddddddddddddddddddddddddddddddddddddddddddddddd
  |  | also cover TIMEOUT_MS=-1
  :ffffdddddddddddddddddddddddd
- |+- auto - 2 agents
+ ||  auto - 2 agents
  :fffddddfffdddddddd
  |+- > tester - rows 1-5 of 5, following - up/down scroll - tab next agent - ctrl+t next child
  :fffaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaadddddddddddddddddddddddddddddddddddddddddddddddddddddd
  |  * main          thinking
  :aaggSSSS          dddddddd
-F|>   x tester      interrupted - 3.2k tokens
- :aa  bbmmmmmm      dddddddddddfffddddddddddd
+F|>   x tester      stopped by you                                                  1/20 - 3.2k tokens
+ :aa  bbdddddd      dddddddddddddd                                                  ddddfffddddddddddd
 == pager (6 rows)
 B|> go
  :ddSS

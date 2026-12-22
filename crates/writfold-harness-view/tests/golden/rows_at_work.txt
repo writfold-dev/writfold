@@ -1,0 +1,153 @@
+######## 100
+== scrollback (2 rows)
+B|❯ go
+ :ddSS
+ |
+== live (11 rows)
+ |● Spawn(reviewer)
+ :mmSSSSS
+ |  ⎿ running · 1m 05s
+ :ffffdddddddddddddddd
+ |● Spawn(tester)
+ :mmSSSSS
+ |  ⎿ running · 1m 05s
+ :ffffdddddddddddddddd
+ |● Spawn(scout)
+ :mmSSSSS
+ |  ⎿ running · 6s
+ :ffffdddddddddddd
+ |  ● main          waiting on 3 agents                                          4m 12s · 19.4k tokens
+ :aaggSSSS          ddddddddddddddddddd                                          ddddddfffdddddddddddd
+ |    ○ reviewer    writing                                               9/20 · 1m 05s · 48.7k tokens
+ :aa  ffmmmmmmmm    ddddddd                                               ddddfffddddddfffdddddddddddd
+ |    ○ tester      Run(cargo test -p harbor timeout)                     4/20 · 1m 05s ·  9.9k tokens
+ :aa  ffmmmmmm      ddddddddddddddddddddddddddddddddd                     ddddfffddddddfff ddddddddddd
+ |      ○ fixer     starting                                                         0s
+ :aa    ffmmmmm     dddddddd                                                         dd
+ |    ○ scout       thinking                                                         6s
+ :aa  ffmmmmm       dddddddd                                                         dd
+== pager (11 rows)
+B|❯ go
+ :ddSS
+ |● Spawn(reviewer)
+ :mmSSSSS
+ |  ⎿ running · 1m 05s
+ :ffffdddddddddddddddd
+ |● Spawn(tester)
+ :mmSSSSS
+ |  ⎿ running · 1m 05s
+ :ffffdddddddddddddddd
+ |reviewer │ ● The override still wins.
+ :fffffffffffaa
+ |tester │ ● Run(cargo test -p harbor timeout)
+ :fffffffffmmSSS
+ |tester │   ⎿ running · 6s
+ :fffffffffffffdddddddddddd
+ |● Spawn(scout)
+ :mmSSSSS
+ |  ⎿ running · 6s
+ :ffffdddddddddddd
+B|scout │ ❯ look
+ :ffffffffddSSSS
+######## 60
+== scrollback (2 rows)
+B|❯ go
+ :ddSS
+ |
+== live (11 rows)
+ |● Spawn(reviewer)
+ :mmSSSSS
+ |  ⎿ running · 1m 05s
+ :ffffdddddddddddddddd
+ |● Spawn(tester)
+ :mmSSSSS
+ |  ⎿ running · 1m 05s
+ :ffffdddddddddddddddd
+ |● Spawn(scout)
+ :mmSSSSS
+ |  ⎿ running · 6s
+ :ffffdddddddddddd
+ |  ● main          waiting on …         4m 12s · 19.4k tokens
+ :aaggSSSS          dddddddddddd         ddddddfffdddddddddddd
+ |    ○ reviewer    writing       9/20 · 1m 05s · 48.7k tokens
+ :aa  ffmmmmmmmm    ddddddd       ddddfffddddddfffdddddddddddd
+ |    ○ tester      Run(cargo t…  4/20 · 1m 05s ·  9.9k tokens
+ :aa  ffmmmmmm      dddddddddddd  ddddfffddddddfff ddddddddddd
+ |      ○ fixer     starting                 0s
+ :aa    ffmmmmm     dddddddd                 dd
+ |    ○ scout       thinking                 6s
+ :aa  ffmmmmm       dddddddd                 dd
+== pager (11 rows)
+B|❯ go
+ :ddSS
+ |● Spawn(reviewer)
+ :mmSSSSS
+ |  ⎿ running · 1m 05s
+ :ffffdddddddddddddddd
+ |● Spawn(tester)
+ :mmSSSSS
+ |  ⎿ running · 1m 05s
+ :ffffdddddddddddddddd
+ |reviewer │ ● The override still wins.
+ :fffffffffffaa
+ |tester │ ● Run(cargo test -p harbor timeout)
+ :fffffffffmmSSS
+ |tester │   ⎿ running · 6s
+ :fffffffffffffdddddddddddd
+ |● Spawn(scout)
+ :mmSSSSS
+ |  ⎿ running · 6s
+ :ffffdddddddddddd
+B|scout │ ❯ look
+ :ffffffffddSSSS
+######## ascii
+== scrollback (2 rows)
+B|> go
+ :ddSS
+ |
+== live (11 rows)
+ |* Spawn(reviewer)
+ :mmSSSSS
+ |  | running - 1m 05s
+ :ffffdddddddddddddddd
+ |* Spawn(tester)
+ :mmSSSSS
+ |  | running - 1m 05s
+ :ffffdddddddddddddddd
+ |* Spawn(scout)
+ :mmSSSSS
+ |  | running - 6s
+ :ffffdddddddddddd
+ |  * main          waiting on 3 agents                                          4m 12s - 19.4k tokens
+ :aaggSSSS          ddddddddddddddddddd                                          ddddddfffdddddddddddd
+ |    o reviewer    writing                                               9/20 - 1m 05s - 48.7k tokens
+ :aa  ffmmmmmmmm    ddddddd                                               ddddfffddddddfffdddddddddddd
+ |    o tester      Run(cargo test -p harbor timeout)                     4/20 - 1m 05s -  9.9k tokens
+ :aa  ffmmmmmm      ddddddddddddddddddddddddddddddddd                     ddddfffddddddfff ddddddddddd
+ |      o fixer     starting                                                         0s
+ :aa    ffmmmmm     dddddddd                                                         dd
+ |    o scout       thinking                                                         6s
+ :aa  ffmmmmm       dddddddd                                                         dd
+== pager (11 rows)
+B|> go
+ :ddSS
+ |* Spawn(reviewer)
+ :mmSSSSS
+ |  | running - 1m 05s
+ :ffffdddddddddddddddd
+ |* Spawn(tester)
+ :mmSSSSS
+ |  | running - 1m 05s
+ :ffffdddddddddddddddd
+ |reviewer | * The override still wins.
+ :fffffffffffaa
+ |tester | * Run(cargo test -p harbor timeout)
+ :fffffffffmmSSS
+ |tester |   | running - 6s
+ :fffffffffffffdddddddddddd
+ |* Spawn(scout)
+ :mmSSSSS
+ |  | running - 6s
+ :ffffdddddddddddd
+B|scout | > look
+ :ffffffffddSSSS

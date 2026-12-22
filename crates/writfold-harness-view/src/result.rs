@@ -17,6 +17,7 @@ use crate::{
     layout::{self, Look, Room},
     line::{Fill, Line, Tone},
     scene::Block,
+    working::lasted,
 };
 use writfold_harness::{
     did::Did,
@@ -56,6 +57,28 @@ pub fn diff_rows(out: &mut Vec<Line>, row: &str, room: Room) -> Option<()> {
     };
     layout::rows(out, look, text, room);
     Some(())
+}
+
+/// What a child cost, from the line the model was given about it
+/// (`# agent=tester calls=4 … requests=3/20 tokens=9.9k`):
+/// `tester · 4 calls · 3/20 requests · 1m 05s · 9.9k tokens`. A count of
+/// zero is left out, and so is a time that was not measured.
+pub(crate) fn child(row: &str, ran: Option<u64>) -> Option<String> {
+    let fields: Vec<(&str, &str)> = (row.strip_prefix("# ")?.split(' '))
+        .filter_map(|field| field.split_once('='))
+        .collect();
+    let field = |name: &str| (fields.iter().find(|(key, _)| *key == name)).map(|(_, value)| *value);
+    let count = |name: &str| field(name).filter(|value| *value != "0");
+    let calls = count("calls").map(|n| format!("{n} call{}", if n == "1" { "" } else { "s" }));
+    let parts = [
+        Some(field("agent")?.to_owned()),
+        calls,
+        count("uncertain").map(|n| format!("{n} uncertain")),
+        field("requests").map(|n| format!("{n} requests")),
+        ran.map(lasted),
+        count("tokens").map(|n| format!("{n} tokens")),
+    ];
+    Some(parts.into_iter().flatten().collect::<Vec<_>>().join(" · "))
 }
 
 /// The ledger record's number: `#4` of `ledger:s-1#4`; a record with no

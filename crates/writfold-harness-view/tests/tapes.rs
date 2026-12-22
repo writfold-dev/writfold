@@ -1,6 +1,8 @@
 //! The tapes: one per screen state the code can reach.
 #[path = "tapes/receipts.rs"]
 mod receipts;
+#[path = "tapes/rows.rs"]
+mod rows;
 
 use writfold_harness::{
     did::Did,
@@ -396,6 +398,7 @@ pub fn all() -> Vec<(&'static str, Vec<Step>)> {
     .chain(more::refusals())
     .chain(more::mail())
     .chain(receipts::answers())
+    .chain(rows::all())
     .chain(decide::decisions())
     .collect()
 }

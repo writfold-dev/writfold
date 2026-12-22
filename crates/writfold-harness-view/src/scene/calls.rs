@@ -19,16 +19,16 @@ impl Scene {
     }
 
     pub(super) fn started(&mut self, agent: AgentId, call: CallId, tool: &str, subject: &str) {
-        let head = called(tool, subject);
-        self.status(agent, head.clone(), true);
-        let mut fresh = block(agent, BlockKind::Call, head, true);
+        let mut fresh = block(agent, BlockKind::Call, called(tool, subject), true);
         fresh.call = Some(call);
         self.push(fresh);
+        self.status(agent, self.at_work(agent), true);
     }
 
-    /// The time now, for the calls that run (#871): whether a call's row of
+    /// The time now, for the agents and for the calls that run (#871): whether a call's row of
     /// how long it has taken is a new one.
     pub fn clock(&mut self, now_ms: u64) -> bool {
+        self.time_agents(now_ms);
         let mut moved = false;
         let running = |block: &&mut Block| block.open && block.kind == BlockKind::Call;
         for block in self.blocks.iter_mut().filter(running) {
@@ -72,11 +72,8 @@ impl Scene {
             self.holds(agent, skill.as_deref());
             // What the agent does now: another call of the batch, or it
             // waits for the model.
-            let next = (self.blocks.iter().rev())
-                .find(|other| other.agent == agent && other.open && other.call.is_some())
-                .map_or_else(|| "thinking".to_owned(), |other| other.head.clone());
             if self.working(agent) {
-                self.status(agent, next, true);
+                self.status(agent, self.at_work(agent), true);
             }
         }
     }

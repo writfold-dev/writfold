@@ -24,7 +24,11 @@ use writfold_harness::{
     id::AgentId,
 };
 use writfold_harness_view::{
-    clock::Cause, decide::Reply, scene::Scene, slash::Command, status::Fields,
+    clock::Cause,
+    decide::{Reply, escape},
+    scene::Scene,
+    slash::Command,
+    status::Fields,
 };
 
 mod starting;
@@ -158,10 +162,17 @@ impl Table<'_> {
     }
 
     fn fields(&self, at: &Where, model: &ModelChoice) -> Fields {
+        let home = std::env::home_dir();
         Fields {
             model: Some(model.id.clone()),
             session: Some(at.session.clone()),
             plan: self.source.plan(),
+            folder: Some(escape(&crate::instructions::shown(
+                &at.cwd,
+                home.as_deref(),
+            ))),
+            home: home.is_some_and(|home| home == at.cwd),
+            branch: crate::start::branch(&at.cwd).as_deref().map(escape),
             ..Fields::default()
         }
     }

@@ -1,19 +1,26 @@
-//! The status box (#560): typed fields in one order, only the keys that
-//! act now, one rule for a narrow terminal.
+//! The status box (#560, #949): typed fields in one order, only the keys
+//! that act now, one rule for a narrow terminal.
 //!
 //! ```text
-//! ╭─ model · Using ChatGPT plan · branch · auto|confirm · ctx N% ▰▰▱▱▱▱▱▱ · N agents · owes: … · N uncertain calls   id
+//! ╭─ folder · branch · clean | N changed · ahead N · behind N                 id
+//! │  model · Using ChatGPT plan · auto|confirm · ctx N% ▰▰▱▱▱▱▱▱ · N agents · owes: … · N uncertain calls
 //! ╰─ » what it is doing · the keys that act now
 //! ```
 //!
-//! A field the harness does not know is left out. Neither line wraps. The
-//! first line drops, in order, until it fits: the session id, the agent
-//! count, the meter's cells (`ctx N%` stays), the branch (cut with `…`,
-//! then dropped), `ctx`, the mode, the plan, then the model is cut, then dropped. `owes` and
-//! `uncertain` are never dropped. The second line drops whole hints from
-//! the right; a hint is never cut in the middle.
+//! A field the harness does not know is left out. No line wraps. The first
+//! drops, in order, until it fits: the session id, ahead and behind, the
+//! folder's path (its last name stays), the branch (cut with `…`), the
+//! count of changes, the branch; a warning is never dropped. The second
+//! drops the meter's cells (`ctx N%` stays), the agent count, `ctx`, the
+//! mode, the plan, then the model is cut, then dropped; `owes` and
+//! `uncertain` are never dropped. The third drops whole hints from the
+//! right; a hint is never cut in the middle.
 mod hints;
+mod place;
 pub use hints::hints;
+pub use place::place;
+
+use writfold_harness::event::Tree;
 
 use crate::{
     decide::Deciding,
@@ -37,14 +44,20 @@ pub fn percent(used: u64, window: u64) -> Option<u8> {
     u8::try_from(filled.checked_div(window)?.min(100)).ok()
 }
 
-/// What the first line says. Everything is optional: what is not known is
+/// What the box says. Everything is optional: what is not known is
 /// not shown.
 #[derive(Clone, Debug, Default, Eq, PartialEq)]
 pub struct Fields {
     pub model: Option<String>,
     /// Requests use the operator's ChatGPT plan.
     pub plan: bool,
+    /// The session's folder, the home folder written `~`.
+    pub folder: Option<String>,
+    /// The session works in the home folder itself.
+    pub home: bool,
+    /// None with a folder: it is not in a repository.
     pub branch: Option<String>,
+    pub tree: Tree,
     /// Confirm mode is on; otherwise the line says `auto` (#550).
     pub confirm: bool,
     /// The context used, in percent.
@@ -57,14 +70,11 @@ pub struct Fields {
     pub session: Option<String>,
 }
 
-/// How much of the first line is kept, from everything to the least.
+/// How much of the second line is kept, from everything to the least.
 #[derive(Clone, Copy)]
 struct Keep {
-    session: bool,
     agents: bool,
     cells: bool,
-    /// How many characters of the branch, `None` for all of it.
-    branch: Option<usize>,
     ctx: bool,
     confirm: bool,
     plan: bool,
@@ -73,10 +83,8 @@ struct Keep {
 }
 
 const ALL: Keep = Keep {
-    session: true,
     agents: true,
     cells: true,
-    branch: None,
     ctx: true,
     confirm: true,
     plan: true,
@@ -102,10 +110,10 @@ fn plural(count: usize, one: &str, many: &str) -> String {
     format!("{count} {}", if count == 1 { one } else { many })
 }
 
-/// The left of the first line under `keep`: the fields in their order,
+/// The second line under `keep`: the fields in their order,
 /// joined by ` · `.
-fn left(fields: &Fields, keep: Keep) -> Line {
-    let mut line = Line::new(Tone::Faint, "╭─ ");
+fn laid(fields: &Fields, keep: Keep) -> Line {
+    let mut line = Line::new(Tone::Faint, "│  ");
     let mut first = true;
     let mut sep = |line: &mut Line| {
         if !first {
@@ -120,10 +128,6 @@ fn left(fields: &Fields, keep: Keep) -> Line {
     if fields.plan && keep.plan {
         sep(&mut line);
         line.push(Tone::Dim, PLAN);
-    }
-    if let Some(branch) = fields.branch.as_ref().filter(|_| keep.branch != Some(0)) {
-        sep(&mut line);
-        line.push(Tone::Dim, &cut(branch, keep.branch));
     }
     if keep.confirm {
         sep(&mut line);
@@ -164,20 +168,10 @@ fn left(fields: &Fields, keep: Keep) -> Line {
 fn keeps(fields: &Fields) -> Vec<Keep> {
     let mut out = vec![ALL];
     let mut keep = ALL;
-    keep.session = false;
+    keep.cells = false;
     out.push(keep);
     keep.agents = false;
     out.push(keep);
-    keep.cells = false;
-    out.push(keep);
-    let branch = fields
-        .branch
-        .as_ref()
-        .map_or(0, |branch| branch.chars().count());
-    for chars in (0..branch).rev() {
-        keep.branch = Some(chars);
-        out.push(keep);
-    }
     keep.ctx = false;
     out.push(keep);
     keep.confirm = false;
@@ -195,34 +189,17 @@ fn keeps(fields: &Fields) -> Vec<Keep> {
     out
 }
 
-/// The status box's first line for `room`: never wider than it.
-pub fn first(fields: &Fields, room: Room) -> Line {
-    let mut fitted = None;
-    for keep in keeps(fields) {
-        let mut line = left(fields, keep);
-        let used = cells_of(&line.text, room);
-        let id = fields.session.as_ref().filter(|_| keep.session);
-        let tail = id.map_or(0, |id| cells_of(id, room).saturating_add(2));
-        if used.saturating_add(tail) <= room.width {
-            if let Some(id) = id {
-                let gap = room
-                    .width
-                    .saturating_sub(used)
-                    .saturating_sub(cells_of(id, room));
-                line.push(Tone::Plain, &" ".repeat(gap));
-                line.push(Tone::Faint, id);
-            }
-            fitted = Some(line);
-            break;
-        }
-    }
-    // Nothing fits (a width of a few cells): cut what is left.
-    fitted.unwrap_or_else(|| {
-        layout::fit_line(
-            left(fields, keeps(fields).last().copied().unwrap_or(ALL)),
-            room,
-        )
-    })
+/// The box's second line for `room`: never wider than it.
+pub fn facts(fields: &Fields, room: Room) -> Line {
+    let keeps = keeps(fields);
+    let fits = |line: &Line| cells_of(&line.text, room) <= room.width;
+    (keeps.iter().map(|keep| laid(fields, *keep)))
+        .find(fits)
+        .unwrap_or_else(|| {
+            // Nothing fits (a width of a few cells): cut what is left.
+            let least = keeps.last().copied().unwrap_or(ALL);
+            layout::fit_line(laid(fields, least), room)
+        })
 }
 
 /// A key a hint names.
@@ -318,9 +295,9 @@ pub fn mode_of(held: Held) -> Mode {
     }
 }
 
-/// The second line: `what` the session is doing (in the warning tone while
+/// The third line: `what` the session is doing (in the warning tone while
 /// something is owed), then as many whole hints as fit.
-pub fn second(what: &str, owed: bool, hints: &[Hint], room: Room) -> Line {
+pub fn doing(what: &str, owed: bool, hints: &[Hint], room: Room) -> Line {
     let tone = if owed { Tone::Warn } else { Tone::Accent };
     let mut line = Line::new(Tone::Faint, "╰─ ");
     line.push(tone, "» ");

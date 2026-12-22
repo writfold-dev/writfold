@@ -5,11 +5,13 @@
 use crate::{
     layout::{self, Room},
     line::{Line, Tone},
+    rows,
     scene::Scene,
 };
 use writfold_harness::id::AgentId;
 
-/// `main › tester · working`: the root, the opened agent, what it does.
+/// `main › tester · Read(src/a.rs)          48s · 3.2k tokens`: the root, the
+/// opened agent, what it does, and its row's time and tokens.
 pub fn crumb(scene: &Scene, agent: AgentId, room: Room) -> Line {
     let name = |id: AgentId| {
         (scene.agents.iter())
@@ -29,7 +31,35 @@ pub fn crumb(scene: &Scene, agent: AgentId, room: Room) -> Line {
         line.push(Tone::Faint, " · ");
         line.push(Tone::Dim, status);
     }
-    layout::fit_line(line, room)
+    let (time, used) = (scene.agents.iter())
+        .find(|row| row.agent == agent)
+        .map_or((None, None), |row| rows::spent(scene, row));
+    let numbers: Vec<String> = [time, used].into_iter().flatten().collect();
+    let cells = |text: &str| text.chars().map(room.measure).sum::<usize>();
+    let right = cells(&numbers.join(" · "));
+    if right == 0 || room.width < right.saturating_mul(2) {
+        return layout::fit_line(line, room);
+    }
+    let left = room.width.saturating_sub(right).saturating_sub(2);
+    let mut line = layout::fit_line(
+        line,
+        Room {
+            width: left,
+            ..room
+        },
+    );
+    let gap = room
+        .width
+        .saturating_sub(cells(&line.text))
+        .saturating_sub(right);
+    line.push(Tone::Plain, &" ".repeat(gap));
+    for (at, number) in numbers.iter().enumerate() {
+        if at > 0 {
+            line.push(Tone::Faint, " · ");
+        }
+        line.push(Tone::Dim, number);
+    }
+    line
 }
 
 /// The second status line's words while an agent is open:

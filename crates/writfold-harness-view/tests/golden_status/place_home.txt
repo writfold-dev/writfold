@@ -1,0 +1,32 @@
+######## 100
+== status (3 rows)
+ |╭─ ~ · your home folder, not a project                                                    s-20261218
+ :fff fffwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww                                                    ffffffffff
+ |│  fable-5.2 · auto · ctx 18% ▰▰▱▱▱▱▱▱
+ :fffaaaaaaaaafffddddfffddddddd mmffffff
+ |╰─ » idle · esc esc rewind · ctrl+o output · ctrl+c clear, twice to exit · shift+tab mode
+ :fffaaaaaadddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
+######## 80
+== status (3 rows)
+ |╭─ ~ · your home folder, not a project                                s-20261218
+ :fff fffwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww                                ffffffffff
+ |│  fable-5.2 · auto · ctx 18% ▰▰▱▱▱▱▱▱
+ :fffaaaaaaaaafffddddfffddddddd mmffffff
+ |╰─ » idle · esc esc rewind · ctrl+o output · ctrl+c clear, twice to exit
+ :fffaaaaaaddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
+######## 60
+== status (3 rows)
+ |╭─ ~ · your home folder, not a project            s-20261218
+ :fff fffwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww            ffffffffff
+ |│  fable-5.2 · auto · ctx 18% ▰▰▱▱▱▱▱▱
+ :fffaaaaaaaaafffddddfffddddddd mmffffff
+ |╰─ » idle · esc esc rewind · ctrl+o output
+ :fffaaaaaaddddddddddddddddddddddddddddddddd
+######## ascii
+== status (3 rows)
+ |+- ~ - your home folder, not a project                                                    s-20261218
+ :fff fffwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww                                                    ffffffffff
+ ||  fable-5.2 - auto - ctx 18% ##......
+ :fffaaaaaaaaafffddddfffddddddd mmffffff
+ |+- > idle - esc esc rewind - ctrl+o output - ctrl+c clear, twice to exit - shift+tab mode
+ :fffaaaaaadddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd

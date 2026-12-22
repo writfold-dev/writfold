@@ -17,8 +17,9 @@ use writfold_harness_view::{
     declared::Declared,
     layout::{Measure, Room},
     list::List,
-    live::{self, Composer},
+    live::Composer,
     models::Models,
+    rows as agent_rows,
     scene::Scene,
     sessions::Sessions,
     status::Fields,
@@ -329,7 +330,7 @@ impl Present {
             return Ok(Some(shown.len()));
         }
         let focus = self.picker.focus.filter(|_| self.picker.mode == Mode::List);
-        let (agents, hits) = live::agent_rows_with(scene, room, focus);
+        let (agents, hits) = agent_rows::agent_rows_with(scene, room, focus);
         self.hits = hits;
         self.mouse(!agents.is_empty(), screen)?;
         let boxed = self.decide(scene, room, screen)?;

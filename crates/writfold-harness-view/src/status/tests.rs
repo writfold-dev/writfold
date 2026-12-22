@@ -16,7 +16,14 @@ fn full() -> Fields {
     Fields {
         model: Some("fable-5.2".into()),
         plan: false,
+        folder: Some("~/work/harbor".into()),
+        home: false,
         branch: Some("fix/timeout-default".into()),
+        tree: Tree::Counted {
+            changed: 7,
+            ahead: 2,
+            behind: 1,
+        },
         confirm: true,
         ctx: Some(18),
         agents: Some(3),
@@ -28,11 +35,10 @@ fn full() -> Fields {
 
 #[test]
 fn the_fields_are_in_one_order() {
-    let line = first(&full(), room(200));
+    let line = facts(&full(), room(200));
     assert!(line.text.starts_with(
-        "╭─ fable-5.2 · fix/timeout-default · confirm · ctx 18% ▰▰▱▱▱▱▱▱ · 3 agents · owes: gate unit · 2 uncertain calls"
+        "│  fable-5.2 · confirm · ctx 18% ▰▰▱▱▱▱▱▱ · 3 agents · owes: gate unit · 2 uncertain calls"
     ), "{}", line.text);
-    assert!(line.text.ends_with("s-20261218"));
     assert!(
         line.runs()
             .any(|run| run == (Tone::Warn, "owes: gate unit"))
@@ -50,49 +56,135 @@ fn a_field_that_is_not_known_is_left_out() {
         model: Some("m".into()),
         ..Fields::default()
     };
-    assert_eq!(first(&fields, room(80)).text, "╭─ m · auto");
+    assert_eq!(facts(&fields, room(80)).text, "│  m · auto");
     let fields = Fields {
         uncertain: 1,
         ..fields
     };
     assert_eq!(
-        first(&fields, room(80)).text,
-        "╭─ m · auto · 1 uncertain call"
+        facts(&fields, room(80)).text,
+        "│  m · auto · 1 uncertain call"
     );
 }
 
-/// Narrow rule: the session id goes first, then the agent count, then
-/// the meter's cells, then the branch is cut, and `owes` and
-/// `uncertain` stay.
+/// Narrow rule: the meter's cells go first, then the agent count, and
+/// `owes` and `uncertain` stay.
 #[test]
 fn a_narrow_line_drops_in_the_designed_order() {
     let fields = full();
-    let at = |width| first(&fields, room(width)).text;
-    assert!(at(130).contains("s-20261218"));
-    let no_id = at(120);
+    let at = |width| facts(&fields, room(width)).text;
+    assert!(at(130).contains("▰▰") && at(130).contains("3 agents"));
+    let no_cells = at(88);
     assert!(
-        !no_id.contains("s-20261218") && no_id.contains("3 agents"),
-        "{no_id}"
-    );
-    let no_agents = at(105);
-    assert!(
-        !no_agents.contains("agents") && no_agents.contains("▰▰"),
-        "{no_agents}"
-    );
-    let no_cells = at(95);
-    assert!(
-        no_cells.contains("ctx 18%") && !no_cells.contains('▰'),
+        no_cells.contains("3 agents") && !no_cells.contains('▰'),
         "{no_cells}"
     );
-    assert!(no_cells.contains("fix/timeout-default"), "{no_cells}");
-    let cut = at(78);
-    assert!(cut.contains('…') && cut.contains("fix/"), "{cut}");
+    let no_agents = at(72);
+    assert!(
+        no_agents.contains("ctx 18%") && !no_agents.contains("agents"),
+        "{no_agents}"
+    );
     for width in [70, 60, 50, 44, 40] {
         let line = at(width);
         assert!(
             line.contains("owes: gate unit") && line.contains("2 uncertain calls"),
             "{width}: {line}"
         );
+    }
+}
+
+fn places() -> Vec<Fields> {
+    let counted = |changed, ahead, behind| Tree::Counted {
+        changed,
+        ahead,
+        behind,
+    };
+    let mut out = Vec::new();
+    for folder in ["~", "~/work/harbor", "/srv/a/very/long/way/down/gateway"] {
+        for branch in [None, Some("main"), Some("feature/retry-budget-per-tenant")] {
+            for tree in [
+                Tree::Unknown,
+                Tree::Uncounted,
+                counted(0, 0, 0),
+                counted(12, 3, 1),
+            ] {
+                out.push(Fields {
+                    folder: Some(folder.into()),
+                    home: folder == "~",
+                    branch: branch.map(str::to_owned),
+                    tree,
+                    ..full()
+                });
+            }
+        }
+    }
+    out
+}
+
+/// What each place says at a width, whole: the id, the upstream, the path,
+/// the branch, the changes.
+fn said(fields: &Fields, width: usize) -> [bool; 5] {
+    let text = place(fields, room(width)).text;
+    let has = |part: &str| text.contains(part);
+    [
+        has("s-20261218"),
+        has("ahead 3"),
+        fields.folder.as_deref().is_some_and(has),
+        fields.branch.as_deref().is_some_and(has),
+        has("changed") || has("clean") || has("not counted"),
+    ]
+}
+
+#[test]
+fn the_place_line_never_wraps_and_its_warning_is_never_dropped() {
+    for fields in places() {
+        for width in 20..=160 {
+            let line = place(&fields, room(width));
+            assert!(line.text.chars().count() <= width, "{width}: {}", line.text);
+            let words = match (fields.home, &fields.branch) {
+                (true, _) => "your home folder, not a project",
+                (false, None) => "not a repository",
+                (false, Some(_)) => continue,
+            };
+            let warned = line.runs().any(|run| run == (Tone::Warn, words));
+            assert!(warned || width < 34, "{width}: {}", line.text);
+        }
+    }
+}
+
+/// A part shown whole at a width is shown whole at every greater one, and
+/// the parts go in the designed order.
+#[test]
+fn the_place_line_drops_its_parts_in_order() {
+    for fields in places() {
+        let whole = said(&fields, 400);
+        for width in 20..160 {
+            let (here, wider) = (said(&fields, width), said(&fields, width + 1));
+            for (now, then) in here.iter().zip(&wider) {
+                assert!(!now || *then, "{width}: {fields:?}");
+            }
+            if fields.home || fields.branch.is_none() {
+                continue;
+            }
+            for at in 1..4 {
+                let gone = whole[at] && !here[at];
+                assert!(
+                    !gone || !here[at - 1],
+                    "{width}: {}",
+                    place(&fields, room(width)).text
+                );
+            }
+        }
+    }
+}
+
+#[test]
+fn clean_is_said_only_when_it_is_known() {
+    for fields in places() {
+        let clean = place(&fields, room(200)).text.contains(" clean");
+        let known = matches!(fields.tree, Tree::Counted { changed: 0, .. });
+        let repository = !fields.home && fields.branch.is_some();
+        assert_eq!(clean, known && repository, "{fields:?}");
     }
 }
 
@@ -114,7 +206,7 @@ fn at_every_width_neither_line_wraps_and_what_is_owed_is_whole() {
                 ..full()
             },
         ] {
-            let top = first(&fields, room(width));
+            let top = facts(&fields, room(width));
             let used = top.text.chars().count();
             assert!(used <= width, "{width}: {used} {}", top.text);
             if let Some(owes) = &fields.owes {
@@ -132,7 +224,7 @@ fn at_every_width_neither_line_wraps_and_what_is_owed_is_whole() {
                 );
             }
         }
-        let bottom = second("writing", false, &hints, room(width));
+        let bottom = doing("writing", false, &hints, room(width));
         assert!(
             bottom.text.chars().count() <= width,
             "{width}: {}",
@@ -147,13 +239,13 @@ fn the_second_line_drops_whole_hints_from_the_right() {
         working: true,
         rows: true,
     });
-    let line = second("writing", false, &all, room(200));
+    let line = doing("writing", false, &all, room(200));
     assert_eq!(
         line.text,
         "╰─ » writing · ↓ agents · ctrl+t child · esc interrupt · ctrl+o output · ctrl+c clear, twice to exit · shift+tab mode"
     );
     for width in 12..120 {
-        let line = second("writing", false, &all, room(width));
+        let line = doing("writing", false, &all, room(width));
         for hint in &all {
             let text = hint.text();
             let shown = line.text.contains(&text);
@@ -182,7 +274,7 @@ fn idle_has_no_interrupt_and_the_list_and_open_view_have_their_own_keys() {
 
 #[test]
 fn the_second_line_is_warned_while_something_is_owed() {
-    let line = second("ended with work owed", true, &[], room(80));
+    let line = doing("ended with work owed", true, &[], room(80));
     assert!(
         line.runs()
             .any(|run| run == (Tone::Warn, "» ended with work owed"))
@@ -196,9 +288,9 @@ fn the_plan_is_after_the_model_and_outlasts_the_mode() {
         plan: true,
         ..full()
     };
-    let at = |width| first(&fields, room(width)).text;
+    let at = |width| facts(&fields, room(width)).text;
     assert!(
-        at(200).starts_with("╭─ fable-5.2 · Using ChatGPT plan · fix/timeout-default · confirm")
+        at(200).starts_with("│  fable-5.2 · Using ChatGPT plan · confirm")
     );
     let mut without_mode = 0;
     for width in 40..=200 {
