@@ -15,18 +15,16 @@ open writfold_core
 
 namespace Writfold.Core.Conform
 
-/-- Whether an answer takes the request in front. -/
-theorem asked_takes_implements (front : Option U64) (id : U64) :
-    native.asked.takes front id ⦃ b =>
-      b = Calculus.Asked.takes (front.map (·.val)) id.val ⦄ := by
-  cases front with
-  | none => simp [native.asked.takes, WP.spec_ok, Calculus.Asked.takes]
-  | some f =>
-    simp only [native.asked.takes, WP.spec_ok, Option.map_some, Calculus.Asked.takes]
-    by_cases h : f = id
-    · subst h; simp
-    · have : f.val ≠ id.val := fun e => h (UScalar.eq_of_val_eq e)
-      simp [h, this]
+/-- Whether an answer takes a queued request. -/
+theorem asked_takes_implements (entry id : U64) (fits : Bool) :
+    native.asked.takes entry id fits ⦃ b =>
+      b = Calculus.Asked.takes entry.val id.val fits ⦄ := by
+  cases fits
+  · simp [native.asked.takes, WP.spec_ok, Calculus.Asked.takes]
+  · by_cases h : entry = id
+    · subst h; simp [native.asked.takes, WP.spec_ok, Calculus.Asked.takes]
+    · have : entry.val ≠ id.val := fun e => h (UScalar.eq_of_val_eq e)
+      simp [native.asked.takes, WP.spec_ok, Calculus.Asked.takes, h, this]
 
 /-- Where a raised request goes: the back. -/
 theorem asked_raise_at_implements (len : Usize) :
