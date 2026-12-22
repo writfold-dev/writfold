@@ -8,14 +8,18 @@ use super::def::Definition;
 use super::places::{Places, expand};
 use std::path::Path;
 use std::process::Command;
+use std::sync::atomic::Ordering;
 use std::time::Duration;
 use writfold_core::gate::Ending;
-use writfold_runtime::process::{Tail, TailLimits, TailedEnd, run_tailed};
+use writfold_runtime::process::{Tail, TailLimits, Tailed, TailedEnd, run_tailed_until};
 
 /// Bytes kept from the end of each stream.
 pub const TAIL: usize = 64 << 10;
 /// Between TERM and KILL at the deadline.
 const GRACE: Duration = Duration::from_secs(5);
+
+/// The error of a command the operator stopped (#871): no outcome.
+pub const STOPPED: &str = "stopped by the operator before it ended";
 
 /// What one evaluation observed.
 #[derive(Clone, Debug)]
@@ -98,26 +102,32 @@ pub fn execute(
         Ok(s) => s,
         Err(error) => return failed(error.to_string()),
     };
-    match run_tailed(&mut command, limits, supervisor) {
-        Ok(done) => {
-            let (ending, exit_code, signal, timed_out) = match done.end {
-                TailedEnd::Exited(code) => (Ending::Exited(code), Some(code), None, false),
-                TailedEnd::Signaled(n) => (Ending::Signaled, None, Some(n), false),
-                TailedEnd::TimedOut => (Ending::TimedOut, None, None, true),
-            };
-            Evaluation {
-                ending,
-                exit_code,
-                signal,
-                timed_out,
-                error: None,
-                contained: Some(guard.is_some()),
-                duration_ms: millis(done.elapsed),
-                stdout: done.stdout,
-                stderr: done.stderr,
-            }
-        }
+    let asked = guard.and_then(|guard| guard.stop);
+    let stop = || asked.is_some_and(|flag| flag.load(Ordering::SeqCst));
+    match run_tailed_until(&mut command, limits, supervisor, &stop) {
+        Ok(done) => observed(done, guard.is_some()),
         Err(error) => failed(format!("could not run {}: {error}", argv[0])),
+    }
+}
+
+/// What a command that started came to.
+fn observed(done: Tailed, contained: bool) -> Evaluation {
+    let (ending, exit_code, signal) = match done.end {
+        TailedEnd::Exited(code) => (Ending::Exited(code), Some(code), None),
+        TailedEnd::Signaled(n) => (Ending::Signaled, None, Some(n)),
+        TailedEnd::TimedOut => (Ending::TimedOut, None, None),
+        TailedEnd::Stopped => (Ending::Error, None, None),
+    };
+    Evaluation {
+        ending,
+        exit_code,
+        signal,
+        timed_out: done.end == TailedEnd::TimedOut,
+        error: (done.end == TailedEnd::Stopped).then(|| STOPPED.to_owned()),
+        contained: Some(contained),
+        duration_ms: millis(done.elapsed),
+        stdout: done.stdout,
+        stderr: done.stderr,
     }
 }
 

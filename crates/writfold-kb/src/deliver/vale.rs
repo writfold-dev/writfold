@@ -91,7 +91,7 @@ fn run(dir: &Path, args: &[&str], tail: usize, timeout: u64) -> Run {
             ending: match done.end {
                 TailedEnd::Exited(code) => Ending::Exited(code),
                 TailedEnd::Signaled(_) => Ending::Signaled,
-                TailedEnd::TimedOut => Ending::TimedOut,
+                TailedEnd::TimedOut | TailedEnd::Stopped => Ending::TimedOut,
             },
             stdout: done.stdout,
             stderr: done.stderr,

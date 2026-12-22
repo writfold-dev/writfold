@@ -19,6 +19,9 @@ use std::time::{Duration, Instant};
 /// that escaped the group may hold them open.
 const DRAIN: Duration = Duration::from_secs(2);
 
+/// Between TERM and KILL when the caller asked for the stop: someone waits.
+const STOPPING: Duration = Duration::from_secs(1);
+
 /// The last bytes of one stream and how many it wrote in all.
 #[derive(Clone, Debug, Default, Eq, PartialEq)]
 pub struct Tail {
@@ -33,6 +36,8 @@ pub enum TailedEnd {
     Signaled(i32),
     /// Stopped at the deadline (TERM, then KILL after the grace period).
     TimedOut,
+    /// Stopped because the caller asked (#871), the same way.
+    Stopped,
 }
 
 /// What [`run_tailed`] observed.
@@ -64,6 +69,17 @@ pub fn run_tailed(
     run_tailed_input(command, &[], limits, supervisor)
 }
 
+/// [`run_tailed`], ended early once `stop` says so: the group gets TERM, and
+/// KILL a second later.
+pub fn run_tailed_until(
+    command: &mut Command,
+    limits: TailLimits,
+    supervisor: &ProcessSupervisor,
+    stop: &dyn Fn() -> bool,
+) -> Result<Tailed, ProcessError> {
+    supervised(command, &[], limits, supervisor, stop)
+}
+
 /// [`run_tailed`], with `input` written to the command's stdin (which is
 /// then closed) while its output is read. A command that closes its stdin
 /// early simply receives less; that is not an error.
@@ -73,6 +89,16 @@ pub fn run_tailed_input(
     limits: TailLimits,
     supervisor: &ProcessSupervisor,
 ) -> Result<Tailed, ProcessError> {
+    supervised(command, input, limits, supervisor, &|| false)
+}
+
+fn supervised(
+    command: &mut Command,
+    input: &[u8],
+    limits: TailLimits,
+    supervisor: &ProcessSupervisor,
+    stop: &dyn Fn() -> bool,
+) -> Result<Tailed, ProcessError> {
     let started = Instant::now();
     let deadline = started
         .checked_add(limits.timeout)
@@ -80,7 +106,8 @@ pub fn run_tailed_input(
     let mut child = OwnedChild::spawn(command, supervisor)?;
     let mut sent = 0;
     let mut out = (Tail::default(), Tail::default());
-    let mut timed_out = false;
+    let mut early = None;
+    let mut grace = limits.grace;
     let mut termed: Option<Instant> = None;
     loop {
         let fed = feed(&mut child, input, &mut sent)?;
@@ -90,12 +117,17 @@ pub fn run_tailed_input(
         }
         let now = Instant::now();
         match termed {
-            None if now >= deadline => {
-                timed_out = true;
+            None if now >= deadline || stop() => {
+                early = Some(if now >= deadline {
+                    TailedEnd::TimedOut
+                } else {
+                    grace = grace.min(STOPPING);
+                    TailedEnd::Stopped
+                });
                 child.signal_group(Signal::TERM)?;
                 termed = Some(now);
             }
-            Some(at) if now.duration_since(at) >= limits.grace => {
+            Some(at) if now.duration_since(at) >= grace => {
                 child.kill_group()?;
             }
             _ => {}
@@ -114,11 +146,11 @@ pub fn run_tailed_input(
     child.stdout.take();
     child.stderr.take();
     let status = child.finish()?;
-    let end = match (timed_out, status.code(), status.signal()) {
-        (true, _, _) => TailedEnd::TimedOut,
-        (false, Some(code), _) => TailedEnd::Exited(code),
-        (false, None, Some(signal)) => TailedEnd::Signaled(signal),
-        (false, None, None) => return Err(ProcessError::UnsupportedProfile("exit status")),
+    let end = match (early, status.code(), status.signal()) {
+        (Some(early), _, _) => early,
+        (None, Some(code), _) => TailedEnd::Exited(code),
+        (None, None, Some(signal)) => TailedEnd::Signaled(signal),
+        (None, None, None) => return Err(ProcessError::UnsupportedProfile("exit status")),
     };
     Ok(Tailed {
         end,

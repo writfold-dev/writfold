@@ -17,6 +17,12 @@ mod tests;
 
 use super::failed;
 use std::path::{Path, PathBuf};
+use std::sync::{
+    Arc,
+    atomic::{AtomicBool, Ordering},
+    mpsc::RecvTimeoutError,
+};
+use std::time::Duration;
 use writfold_fetch::snapshot::{SUFFIX, Snapshot};
 use writfold_fetch::{config, net::Net, run::Run, url};
 use writfold_harness::tool::{Call, Coverage, Kind, Outcome, Receipt, Status, Tool};
@@ -39,7 +45,12 @@ pub struct Web {
     pub clock: Option<i64>,
     /// The time cap of one request, in seconds.
     pub timeout: u64,
+    /// Esc ends a fetch as it ends a command (#871).
+    pub stops: Arc<super::run::stops::Stops>,
 }
+
+/// How often a fetch that waits looks whether it was stopped.
+const LOOK: Duration = Duration::from_millis(50);
 
 /// The page as text and links, or why it is not shown.
 fn show(body: &[u8], media: &str, at: &str) -> (String, Vec<String>) {
@@ -104,9 +115,19 @@ fn render(
     out
 }
 
-impl Web {
-    /// Fetch `key` into the store: its page, or why there is none.
-    fn fetch(&self, key: &str, store: &Path) -> Result<Page, String> {
+/// One fetch, with everything it needs, so it can run on its own thread.
+struct Fetch {
+    key: String,
+    store: PathBuf,
+    allow: Vec<String>,
+    timeout: u64,
+    now: i64,
+}
+
+impl Fetch {
+    /// Fetch into the store: the page, or why there is none.
+    fn page(&self) -> Result<Page, String> {
+        let (key, store) = (self.key.as_str(), self.store.as_path());
         let cfg = config::Config {
             source: "web".to_owned(),
             allow: self.allow.clone(),
@@ -124,7 +145,7 @@ impl Web {
             store,
             net: Some(&net),
             offline: false,
-            now: self.clock.unwrap_or_else(writfold_kb::time::now),
+            now: self.now,
         };
         let (_, report) = (run.all().into_iter().next()).ok_or("nothing was fetched")?;
         match (report.file, report.sha256, report.seen, report.cite) {
@@ -140,6 +161,35 @@ impl Web {
                 report.outcome,
                 report.reason.unwrap_or_default()
             )),
+        }
+    }
+}
+
+impl Web {
+    /// The page, or why there is none. The request runs beside this thread,
+    /// so a stop is heard at once: a stopped request ends by itself, at its
+    /// time cap at the latest, and what it filed is not shown or cited.
+    fn fetch(&self, key: &str, store: &Path, stop: &AtomicBool) -> Result<Page, String> {
+        let fetch = Fetch {
+            key: key.to_owned(),
+            store: store.to_path_buf(),
+            allow: self.allow.clone(),
+            timeout: self.timeout,
+            now: self.clock.unwrap_or_else(writfold_kb::time::now),
+        };
+        let (done, page) = std::sync::mpsc::channel();
+        std::thread::spawn(move || done.send(fetch.page()).ok());
+        loop {
+            if stop.load(Ordering::SeqCst) {
+                return Err("stopped by the operator before it finished".to_owned());
+            }
+            match page.recv_timeout(LOOK) {
+                Ok(page) => return page,
+                Err(RecvTimeoutError::Timeout) => {}
+                Err(RecvTimeoutError::Disconnected) => {
+                    return Err("the fetch ended without an answer".to_owned());
+                }
+            }
         }
     }
 
@@ -170,6 +220,10 @@ impl Tool for Web {
         Kind::Web
     }
 
+    fn cancel(&self, call: &Call) {
+        self.stops.stop(call.id);
+    }
+
     fn run(&self, call: &Call, _progress: &mut dyn FnMut(&str)) -> Outcome {
         let key = match url::key(call.subject.trim()) {
             Ok(key) => key,
@@ -185,7 +239,10 @@ impl Tool for Web {
         }
         let attached = pin::attached(&self.kb, &self.cwd);
         let store = attached.as_ref().map_or(self.store.as_path(), |a| &a.tree);
-        let page = match self.fetch(&key, store) {
+        let stop = self.stops.flag(call.id, call.agent);
+        let fetched = self.fetch(&key, store, &stop);
+        self.stops.done(call.id);
+        let page = match fetched {
             Ok(page) => page,
             Err(why) => return failed(format!("web: {key} was not fetched: {why}")),
         };

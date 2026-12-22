@@ -110,6 +110,7 @@ pub(crate) fn standings(at: &Where) -> io::Result<writfold_harness::standings::S
 }
 
 pub(crate) fn tool_set(at: &Where, policy: &CorePolicy) -> tools::CoreTools {
+    let stops: Arc<tools::run::stops::Stops> = Arc::default();
     let kb = tools::Kb {
         kb: at.kb.clone(),
         cwd: at.cwd.clone(),
@@ -117,6 +118,7 @@ pub(crate) fn tool_set(at: &Where, policy: &CorePolicy) -> tools::CoreTools {
         trees: policy.trees.clone(),
         roots: tool_roots(at),
         approvals: Default::default(),
+        stops: stops.clone(),
     };
     let delivering = tools::Delivering {
         kb: at.kb.clone(),
@@ -130,9 +132,11 @@ pub(crate) fn tool_set(at: &Where, policy: &CorePolicy) -> tools::CoreTools {
         .map(|repo| tools::Retained::in_git_dir(&repo.git_dir, &policy.session))
         .unwrap_or_default();
     let trees = policy.trees.clone();
-    let stops: Arc<tools::run::stops::Stops> = Arc::default();
     tools::CoreTools {
-        web: web_tool(at, policy),
+        web: tools::Web {
+            stops: stops.clone(),
+            ..web_tool(at, policy)
+        },
         adopt: tools::Adopt {
             tree: at.cwd.clone(),
             trees: trees.clone(),
@@ -368,5 +372,6 @@ fn web_tool(at: &Where, policy: &CorePolicy) -> tools::Web {
         cwd: at.cwd.clone(),
         clock: at.clock,
         timeout: writfold_fetch::config::TIMEOUT,
+        stops: Arc::default(),
     }
 }

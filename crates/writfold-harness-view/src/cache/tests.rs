@@ -26,6 +26,8 @@ fn text_block(body: &str, rev: u32) -> Block {
         open: true,
         rev,
         lines: 0,
+        since: None,
+        ran_s: 0,
         live: false,
     }
 }

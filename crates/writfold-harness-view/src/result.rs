@@ -224,6 +224,8 @@ mod tests {
             open: false,
             rev: 0,
             lines: 0,
+            since: None,
+            ran_s: 0,
             live: false,
         }
     }

@@ -244,3 +244,25 @@ fn tailed_input_is_fed_whole_and_an_early_close_is_not_an_error() -> TestResult 
     assert_eq!(done.stdout.bytes, b"closed\n");
     Ok(())
 }
+
+#[test]
+fn a_stop_ends_the_group_and_keeps_what_it_printed() -> TestResult {
+    let supervisor = ProcessSupervisor::enable()?;
+    let limits = TailLimits {
+        tail: 1 << 10,
+        timeout: Duration::from_secs(60),
+        grace: Duration::from_secs(30),
+    };
+    let mut deaf = Command::new("sh");
+    deaf.args(["-c", "trap '' TERM; echo began; sleep 50 & wait; sleep 50"]);
+    let began = Instant::now();
+    let stop = || began.elapsed() > Duration::from_millis(300);
+    let done = run_tailed_until(&mut deaf, limits, &supervisor, &stop)?;
+    assert_eq!(done.end, TailedEnd::Stopped);
+    assert_eq!(done.stdout.bytes, b"began\n");
+    assert!(
+        began.elapsed() < Duration::from_secs(20),
+        "KILL follows a stop, not the grace"
+    );
+    Ok(())
+}

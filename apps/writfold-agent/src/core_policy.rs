@@ -120,6 +120,7 @@ impl CorePolicy {
                 trees: trees.clone(),
                 roots: Default::default(),
                 approvals: Default::default(),
+                stops: Default::default(),
             },
         };
         Ok(CorePolicy {

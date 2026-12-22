@@ -10,6 +10,7 @@ use writfold_harness::{
 
 mod asks;
 mod calls;
+pub use calls::RUNS_LONG;
 mod mail;
 mod reply;
 mod spent;
@@ -93,6 +94,10 @@ pub struct Block {
     /// How many output lines the body holds, kept as they stream so a
     /// layout never has to count them.
     pub lines: usize,
+    /// While a call runs: when it was first seen, in the edge's
+    /// milliseconds, and the whole seconds since.
+    pub since: Option<u64>,
+    pub ran_s: u64,
     /// Text painted from the wire (`View::Delta`) that the engine's own
     /// `View::Text` has not yet replaced.
     pub live: bool,
@@ -211,6 +216,8 @@ fn block(agent: AgentId, kind: BlockKind, head: String, open: bool) -> Block {
         open,
         rev: 0,
         lines: 0,
+        since: None,
+        ran_s: 0,
         live: false,
     }
 }

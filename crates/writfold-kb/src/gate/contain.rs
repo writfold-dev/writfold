@@ -25,6 +25,7 @@ use crate::defs::{Check, Field};
 use crate::error::{KbError, Result};
 use crate::request::Request;
 use std::path::{Component, Path, PathBuf};
+use std::sync::{Arc, atomic::AtomicBool};
 use writfold_core::native::run::{Door, Plan, Shut, gate_plan};
 use writfold_runtime::contain::{self, Tools};
 
@@ -51,6 +52,8 @@ pub struct Contain {
     /// The call that asked, as `<session>:<call>`: the attempt ledger tags
     /// the attempt with it, so a session that dies can find its own (#456).
     pub by: Option<String>,
+    /// Set by whoever waits for a gate's command, to end it early (#871).
+    pub stop: Option<Arc<AtomicBool>>,
 }
 
 impl Default for Contain {
@@ -61,6 +64,7 @@ impl Default for Contain {
             tools: Tools::default(),
             approved: false,
             by: None,
+            stop: None,
         }
     }
 }
@@ -233,6 +237,7 @@ pub struct Guard<'a> {
     pub tools: &'a Tools,
     pub cover: &'a Cover,
     pub network: bool,
+    pub stop: Option<&'a AtomicBool>,
 }
 
 /// The declared outputs under `top`, each created when missing (a
@@ -337,6 +342,7 @@ pub fn guard<'a>(
             tools: &request.contain.tools,
             cover,
             network,
+            stop: request.contain.stop.as_deref(),
         }),
         _ => None,
     })

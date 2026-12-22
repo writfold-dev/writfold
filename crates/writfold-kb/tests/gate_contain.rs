@@ -156,6 +156,38 @@ fn the_agent_runs_a_declared_gate_contained() -> TestResult {
     Ok(())
 }
 
+/// #871: Esc could not end a gate's command. A stopped one is recorded, with
+/// no outcome: it never meets anything.
+#[test]
+fn a_stopped_gate_ends_at_once_and_its_receipt_has_no_outcome() -> TestResult {
+    if !writfold_runtime::contain::available() {
+        return Ok(());
+    }
+    let w = world(&[])?;
+    define(&w.kb, "slow", "echo began; sleep 50", "outputs = []\n")?;
+    let stop = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
+    let asked = Contain {
+        stop: Some(stop.clone()),
+        ..agent(false)
+    };
+    let began = std::time::Instant::now();
+    std::thread::spawn(move || {
+        std::thread::sleep(std::time::Duration::from_millis(700));
+        stop.store(true, std::sync::atomic::Ordering::SeqCst);
+    });
+    let (text, exit) = run_as(&w, "slow", asked)?;
+    assert!(began.elapsed().as_secs() < 25, "{:?}", began.elapsed());
+    assert_ne!(exit, 0, "{text}");
+    assert!(
+        text.contains("stopped by the operator before it ended: the outcome is unknown"),
+        "{text}"
+    );
+    let r = receipt(&w, "slow")?;
+    assert_eq!(r["result"]["outcome"], "unknown", "{r}");
+    assert_eq!(r["result"]["timed_out"], false, "{r}");
+    Ok(())
+}
+
 #[test]
 fn outputs_cannot_name_the_tree_its_parent_or_a_reserved_place() -> TestResult {
     let w = world(&[])?;

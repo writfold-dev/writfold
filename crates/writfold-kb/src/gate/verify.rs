@@ -91,7 +91,7 @@ pub(super) fn verify(
         .map_or_else(|_| path.display().to_string(), |p| p.display().to_string());
     let moved = record_moved(ws, tool, &r, now);
     let how = super::contain::decide(request, r.cover.as_ref(), &r.gate)?;
-    let starting = (how, &request.contain.tools);
+    let starting = (how, &request.contain);
     let (status, mut text, flag) = check(ws, &git, &git_dir, &r, (&run, stem), (now, starting))?;
     let (status, flag) = match (moved, status) {
         (Some(note), "agree") => {
@@ -242,21 +242,22 @@ fn check(
     })
 }
 
-/// How the rerun starts and the tool roots it is given.
-type Starting<'a> = (super::contain::How, &'a writfold_runtime::contain::Tools);
+/// How the rerun starts, and what the door that asked gives it.
+type Starting<'a> = (super::contain::How, &'a super::contain::Contain);
 
 /// The sandbox's guard, when the receipt's command runs contained.
 fn guard_of<'a>(
     ws: &'a Workspace,
     r: &'a Receipt,
-    (how, tools): Starting<'a>,
+    (how, asked): Starting<'a>,
 ) -> Option<super::contain::Guard<'a>> {
     match (how, r.cover.as_ref()) {
         (super::contain::How::Contained { network }, Some(cover)) => Some(super::contain::Guard {
             kb: &ws.root,
-            tools,
+            tools: &asked.tools,
             cover,
             network,
+            stop: asked.stop.as_deref(),
         }),
         _ => None,
     }

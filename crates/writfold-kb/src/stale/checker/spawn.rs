@@ -78,6 +78,7 @@ pub fn run(program: &Path, dir: &Path, input: &str) -> Ran {
     };
     let why = match done.end {
         TailedEnd::TimedOut => Some(format!("timed out after {seconds} s")),
+        TailedEnd::Stopped => Some("stopped".to_owned()),
         TailedEnd::Signaled(n) => Some(format!("killed by signal {n}")),
         TailedEnd::Exited(0) if done.stdout.total > LIMIT as u64 => {
             Some(format!("more than {LIMIT} bytes of replies"))

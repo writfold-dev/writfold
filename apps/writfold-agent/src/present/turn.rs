@@ -14,6 +14,9 @@ impl Present {
     /// Follow the main agent's turn: a frame is due at each beat of a
     /// running one, and one that ended leaves its line in the transcript.
     pub fn follow_turn(&mut self, scene: &mut Scene, (was_ms, now_ms): (u64, u64)) {
+        if scene.clock(now_ms) {
+            self.clock.mark(Cause::Stream);
+        }
         match (&self.turn, scene.working(AgentId::MAIN)) {
             (None, true) => {
                 self.turn = Some(Turn::began(scene, now_ms, self.turns));
