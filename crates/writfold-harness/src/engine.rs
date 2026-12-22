@@ -25,6 +25,7 @@ mod approvals;
 mod ask;
 mod calls;
 mod carried;
+mod children;
 mod clock;
 mod compact;
 pub(crate) mod effect;
@@ -224,6 +225,12 @@ pub struct Engine {
     instructions: Option<crate::instructions::Told>,
     /// The declared profiles, by ID (#531).
     profiles: BTreeMap<String, crate::profile::Profile>,
+    /// What the host told of children's models (#975), and what `/model`
+    /// chose since.
+    children: Option<crate::children::Told>,
+    chosen: Option<crate::event::ModelChoice>,
+    /// Why a child's model request failed, until its report says it.
+    broke: BTreeMap<AgentId, String>,
     pub(crate) agents: BTreeMap<AgentId, Agent>,
     pub(crate) mail: Mailboxes,
     /// What the operator typed while the main agent works (#872).
@@ -264,7 +271,7 @@ pub struct Engine {
     pub(crate) limits: Limits,
     /// Children whose turn ended and whose report waits for the journal's
     /// counts (#527).
-    pub(crate) counting: BTreeMap<AgentId, turns::Counting>,
+    pub(crate) counting: BTreeMap<AgentId, report::Counting>,
     /// What a test host journaled: the released lines.
     #[cfg(test)]
     tape: Vec<report::Release>,
@@ -380,6 +387,7 @@ impl Engine {
             Event::Cut { agent, cut } => self.cut_done(agent, cut, &mut out),
             Event::Sealed { agent, note } => self.sealed(agent, note, &mut out),
             Event::Profiles(list) => self.told_profiles(list),
+            Event::Children(told) => self.told_children(*told),
             Event::Instructions(told) => self.told_instructions(told, &mut out),
             Event::Configure(setup) => self.configure(*setup),
             Event::SessionStart => self.session_start(&mut out),
@@ -400,7 +408,7 @@ impl Engine {
             Event::Mode(mode) => self.set_mode(mode, &mut out),
             Event::Revoke { approval } => self.revoke(approval, &mut out),
             Event::ListApprovals => self.list_approvals(&mut out),
-            Event::Model(choice) => Self::use_model(choice, &mut out),
+            Event::Model(choice) => self.use_model(choice, &mut out),
             Event::AuthChanged { .. } => {}
             Event::Resumed => self.resumed(&mut out),
             Event::Counted { agent, tally } => self.counted(agent, tally, &mut out),
@@ -436,6 +444,9 @@ impl Engine {
     fn failed(&mut self, agent: AgentId, reason: String, out: &mut Vec<Command>) {
         if self.phase(agent) != Some(Phase::Model) {
             return;
+        }
+        if agent != AgentId::MAIN {
+            self.broke.insert(agent, reason.clone());
         }
         self.request_failed(agent, reason, out);
         self.interrupt(agent, out);

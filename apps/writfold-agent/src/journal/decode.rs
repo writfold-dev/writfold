@@ -231,6 +231,7 @@ fn event(body: &Value) -> Result<Event, String> {
         "session_start" => Event::SessionStart,
         "configure" => Event::Configure(Box::new(super::setup::decode(v)?)),
         "profiles" => Event::Profiles(profiles(v)?),
+        "children" => Event::Children(Box::new(super::children::decode(v)?)),
         "instructions" => Event::Instructions(super::told::decode(v)?),
         "session_end" => Event::SessionEnd { how: ended_of(v)? },
         "take_back" => Event::TakeBack,
@@ -394,6 +395,8 @@ fn profiles(v: &Value) -> Result<Vec<writfold_harness::profile::Profile>, String
                 fuel: item["fuel"].as_u64(),
                 own: item["own"].as_bool().ok_or("profile: no own")?,
                 askable: asked(&item["askable"])?,
+                model: item["model"].as_str().map(str::to_owned),
+                effort: item["effort"].as_str().map(str::to_owned),
                 rows: rows.into(),
             })
         })

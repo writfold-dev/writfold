@@ -5,7 +5,7 @@
 //! - `.writfold/skills/<id>.toml` (`writfold-skill/1`): `tools`, at most
 //!   one `plan`, `needs`, and exactly one of `instructions` and
 //!   `instructions_file`.
-//! - `.writfold/agents/<id>.toml` (`writfold-agent-profile/1`): ordered
+//! - `.writfold/agents/<id>.toml` (`writfold-agent-profile/2`): ordered
 //!   `skills`, `tools`, `packet`, the hint `model`, `needs`, and exactly one of
 //!   `instructions` and `instructions_file`.
 //!
@@ -72,7 +72,7 @@ impl DefKind {
         match self {
             DefKind::Tool => "writfold-tool/1",
             DefKind::Skill => "writfold-skill/1",
-            DefKind::Agent => "writfold-agent-profile/1",
+            DefKind::Agent => "writfold-agent-profile/2",
         }
     }
 
@@ -135,8 +135,10 @@ pub struct Def {
     pub plan: Option<String>,
     /// A profile requires a context packet.
     pub packet: bool,
-    /// A hint: recorded and exported, not judged.
+    /// The model and the effort a spawned profile asks to run on (#975).
+    /// The operator's list decides; `agent prepare` only records the model.
     pub model: Option<String>,
+    pub effort: Option<String>,
     /// Gates that must be met when a worker is set up (#154).
     pub needs: Vec<String>,
     /// A profile's request budget when it is spawned (#531); `None` is the

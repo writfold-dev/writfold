@@ -217,10 +217,11 @@ impl OpenAi {
         let offered = plan::offered(&self.endpoint.catalog().ok()?);
         let (model, _) = self.named(agent);
         (!offered.is_empty() && !offered.iter().any(|one| one == model)).then(|| {
-            format!(
-                "{why}; your plan offers {}: choose one with /model",
-                offered.join(", ")
-            )
+            let next = match agent {
+                AgentId::MAIN => ": choose one with /model",
+                _ => "",
+            };
+            format!("{why}; your plan offers {}{next}", offered.join(", "))
         })
     }
 
@@ -287,13 +288,15 @@ impl Model for OpenAi {
         self.send_digest(agent, bytes)
     }
 
-    fn choose(&mut self, choice: &ModelChoice) {
-        self.model = choice.id.clone();
-        self.effort = choice.effort.clone();
+    fn choose(&mut self, agent: AgentId, choice: &ModelChoice) {
+        self.keep(agent, choice);
     }
 
-    fn started(&mut self, agent: AgentId) {
-        self.pin(agent);
+    fn choice(&self) -> Option<ModelChoice> {
+        Some(ModelChoice {
+            id: self.model.clone(),
+            effort: self.effort.clone(),
+        })
     }
 
     fn brief(&mut self, row: &str) {

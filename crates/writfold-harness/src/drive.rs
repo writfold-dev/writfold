@@ -219,7 +219,9 @@ impl Driver {
     fn carry_out(&mut self, command: Command, ports: &mut Ports<'_>, shown: &mut Vec<View>) {
         match command {
             Command::Show(view) => {
-                added(&view, ports);
+                if let View::AgentAdded { agent, name, .. } = &view {
+                    ports.policy.started(*agent, name);
+                }
                 shown.push(view);
             }
             Command::Release(release) => self.released(release, ports, shown),
@@ -240,7 +242,7 @@ impl Driver {
                 let asked = (site, agent, call.as_ref(), outcome.as_ref(), said);
                 self.consulted(asked, consult, ports, shown);
             }
-            Command::Use(choice) => ports.model.choose(&choice),
+            Command::Use { agent, choice } => ports.model.choose(agent, &choice),
             Command::Cut {
                 agent,
                 keep,
@@ -344,20 +346,3 @@ impl Driver {
 
 #[cfg(test)]
 mod tests;
-
-/// Tell the ports of an agent that was just added.
-fn added(view: &View, ports: &mut Ports<'_>) {
-    let View::AgentAdded {
-        agent,
-        name,
-        parent,
-        ..
-    } = view
-    else {
-        return;
-    };
-    ports.policy.started(*agent, name);
-    if parent.is_some() {
-        ports.model.started(*agent);
-    }
-}

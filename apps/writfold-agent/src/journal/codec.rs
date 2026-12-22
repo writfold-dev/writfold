@@ -168,6 +168,7 @@ pub fn applied(event: &Event) -> Value {
         Event::Resumed => json!({"resumed": true}),
         Event::SessionStart => json!({"session_start": true}),
         Event::Profiles(list) => json!({"profiles": list.iter().map(profile).collect::<Vec<_>>()}),
+        Event::Children(told) => json!({"children": super::children::encode(told)}),
         Event::Configure(setup) => json!({"configure": super::setup::encode(setup)}),
     };
     json!({"applied": body})
@@ -198,7 +199,8 @@ fn hosted(event: &Event) -> Value {
 fn profile(p: &writfold_harness::profile::Profile) -> Value {
     json!({"id": p.id, "asks": writfold_harness::profile::effect_names(p.asks),
            "fuel": p.fuel, "own": p.own, "rows": &p.rows[..],
-           "askable": p.askable.map(writfold_harness::profile::effect_names)})
+           "askable": p.askable.map(writfold_harness::profile::effect_names),
+           "model": p.model, "effort": p.effort})
 }
 
 /// What a cut came to, as the journal says it (#457).

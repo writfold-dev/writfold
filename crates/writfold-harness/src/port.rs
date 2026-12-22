@@ -57,12 +57,14 @@ pub trait Model: Send {
     /// never drops it.
     fn brief(&mut self, _row: &str) {}
 
-    /// Name this model in every request from the next one on (#848).
-    fn choose(&mut self, _choice: &crate::event::ModelChoice) {}
+    /// The model and effort the session is on; `None` for a model that has
+    /// no names to choose.
+    fn choice(&self) -> Option<crate::event::ModelChoice> {
+        None
+    }
 
-    /// A child started. It keeps the model named now for as long as it
-    /// runs: a later [`Model::choose`] is not about it (#973).
-    fn started(&mut self, _agent: AgentId) {}
+    /// Name this model in every request from the next one on (#848).
+    fn choose(&mut self, _agent: AgentId, _choice: &crate::event::ModelChoice) {}
 
     /// Take back into the agent's conversation what passed before this
     /// process started (a resume), in order. Nothing is asked. A model that

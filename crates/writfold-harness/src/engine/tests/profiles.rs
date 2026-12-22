@@ -17,6 +17,8 @@ fn profile(id: &str, effects: &[&str], fuel: Option<u64>, own: bool) -> Profile 
         asks: grants_named(effects.iter().copied()).unwrap_or(none),
         fuel,
         own,
+        model: None,
+        effort: None,
         askable: None,
         rows: vec![(format!("agent:{id}"), format!("You are the {id}."))].into(),
     }

@@ -119,6 +119,10 @@ pub enum Event {
     /// The agent profiles the project declares, told once before the
     /// session starts (#531). Journaled: a resume spawns the same children.
     Profiles(Vec<crate::profile::Profile>),
+    /// The session's model, the lists of models a child may run on and what
+    /// each takes (#975), told at each start. Journaled: a resume chooses
+    /// the same.
+    Children(Box<crate::children::Told>),
     /// The instruction files the host loaded for the model and the ones it
     /// left out (#846): names, sizes and digests, never their text.
     Instructions(crate::instructions::Told),
@@ -394,8 +398,9 @@ pub enum Command {
     /// only tells the edge to stop the process, which ends its descendants
     /// with it. Not a result: nothing is recorded or released for it.
     Cancel { call: Call },
-    /// Requests name this model from now on. Not answered.
-    Use(ModelChoice),
+    /// `agent`'s requests name this model from now on: the main agent's
+    /// after `/model`, a child's from its start. Not answered.
+    Use { agent: AgentId, choice: ModelChoice },
     /// Tell the presentation.
     Show(View),
     /// A call was released (#527): the host journals one line for it,

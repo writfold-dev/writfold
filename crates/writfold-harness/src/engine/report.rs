@@ -100,6 +100,20 @@ impl Tally {
     }
 }
 
+/// What a report waits to be made from: the journal's counts are not in yet.
+#[derive(Debug)]
+pub(crate) struct Counting {
+    pub(crate) name: String,
+    pub(crate) how: Ended,
+    pub(crate) spent: bool,
+    pub(crate) notes: Vec<String>,
+    pub(crate) message: String,
+    /// Why its model request failed, when that is how it ended.
+    pub(crate) broke: Option<String>,
+    pub(crate) requests: (u64, u64),
+    pub(crate) tokens: u64,
+}
+
 /// Everything a report is made from.
 pub(crate) struct Facts<'a> {
     pub name: &'a str,
@@ -109,6 +123,8 @@ pub(crate) struct Facts<'a> {
     pub notes: &'a [String],
     /// The child's text after its last released result, exactly.
     pub message: &'a str,
+    /// Why its model request failed, when that is how it ended.
+    pub broke: Option<&'a str>,
     pub tally: Tally,
     pub requests: (u64, u64),
     pub tokens: u64,
@@ -189,7 +205,11 @@ pub(crate) fn render(facts: &Facts<'_>, limit: usize) -> Report {
         (Kept::Partial(left), _) => Coverage::Partial { left },
         (Kept::Whole, _) => Coverage::Unknown,
     };
-    let mut text = String::from(first_line(end, facts.how));
+    // A failed request ends a turn as a stop does, and nobody stopped it.
+    let mut text = match (end, facts.broke) {
+        (End::Stopped, Some(why)) => format!("its model request failed: {why}"),
+        _ => first_line(end, facts.how).to_owned(),
+    };
     for note in facts.notes {
         text.push('\n');
         text.push_str(note);
@@ -233,6 +253,7 @@ mod tests {
             spent: false,
             notes: &[],
             message,
+            broke: None,
             tally: Tally {
                 calls: 14,
                 reads: 9,

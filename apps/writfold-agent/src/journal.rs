@@ -13,6 +13,7 @@
 //! Whether the file may be opened is the proved `native::session::opening`;
 //! a line a crash cut short is cut off before anything is appended, or the
 //! next line would run on from it and damage the journal.
+mod children;
 mod codec;
 mod compaction;
 mod decode;

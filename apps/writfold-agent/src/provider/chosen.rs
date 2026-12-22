@@ -1,16 +1,19 @@
-//! Which model and effort an agent's requests name (#973): the session's
-//! choice, except for a running child, which keeps what it started with.
+//! Which model and effort an agent's requests name (#973, #975): the
+//! session's choice, except for a child, which keeps what was chosen for it
+//! at its start.
 use super::OpenAi;
 use writfold_harness::{event::ModelChoice, id::AgentId};
 
 impl OpenAi {
-    /// A child keeps the choice in force as it starts.
-    pub(super) fn pin(&mut self, agent: AgentId) {
-        let now = ModelChoice {
-            id: self.model.clone(),
-            effort: self.effort.clone(),
-        };
-        self.children.insert(agent, now);
+    /// The main agent's choice from its next request, or a child's from its
+    /// start, which it keeps.
+    pub(super) fn keep(&mut self, agent: AgentId, choice: &ModelChoice) {
+        if agent == AgentId::MAIN {
+            self.model = choice.id.clone();
+            self.effort = choice.effort.clone();
+        } else {
+            self.children.insert(agent, choice.clone());
+        }
     }
 
     /// The model and effort of `agent`'s next request.

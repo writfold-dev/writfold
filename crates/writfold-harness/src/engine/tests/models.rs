@@ -1,0 +1,109 @@
+//! A child's model (#975): chosen once, at its start, from the spawn, its
+//! profile, the session and the operator's list.
+use crate::children::{Listed, Told};
+use crate::engine::Engine;
+use crate::engine::tests::batch::started;
+use crate::engine::tests::fleet::{settle, spawn_wanted};
+use crate::event::{Command, Event, ModelChoice};
+use crate::id::AgentId;
+
+fn choice(id: &str) -> ModelChoice {
+    ModelChoice {
+        id: id.into(),
+        effort: None,
+    }
+}
+
+fn told() -> Told {
+    let listed = |id: &str| Listed {
+        id: id.into(),
+        ..Listed::default()
+    };
+    Told {
+        session: choice("big"),
+        operator: vec![listed("small")],
+        ..Told::default()
+    }
+}
+
+fn engine() -> Engine {
+    let mut engine = started();
+    engine.step(Event::Children(Box::new(told())));
+    engine
+}
+
+fn spawn(engine: &mut Engine, args: &str) -> (String, Vec<AgentId>, Vec<(AgentId, String)>) {
+    let first = engine.step(Event::ModelCalls {
+        agent: AgentId::MAIN,
+        calls: vec![spawn_wanted("scout", args)],
+    });
+    let (shown, kids) = settle(engine, first);
+    let used = shown
+        .iter()
+        .filter_map(|command| match command {
+            Command::Use { agent, choice } => Some((*agent, choice.id.clone())),
+            _ => None,
+        })
+        .collect();
+    let said = format!("{shown:?} {:?}", engine.agents[&AgentId::MAIN].released);
+    (said, kids, used)
+}
+
+#[test]
+fn a_child_is_named_its_model_at_its_start() {
+    let mut engine = engine();
+    let (said, kids, used) = spawn(&mut engine, r#"{"task":"look","model":"small"}"#);
+    assert_eq!(used, [(kids[0], "small".to_owned())]);
+    assert!(
+        said.contains("model=small effort=default source=spawn"),
+        "{said}"
+    );
+}
+
+#[test]
+fn a_child_that_names_none_takes_what_model_chose_last() {
+    let mut engine = engine();
+    engine.step(Event::Model(choice("other")));
+    let (_, kids, used) = spawn(&mut engine, "look");
+    assert_eq!(used, [(kids[0], "other".to_owned())]);
+}
+
+#[test]
+fn a_refused_model_starts_no_child_and_takes_no_budget() {
+    let mut engine = engine();
+    let before = engine.agents[&AgentId::MAIN].budget;
+    let (said, kids, used) = spawn(&mut engine, r#"{"task":"look","model":"huge"}"#);
+    assert!(kids.is_empty() && used.is_empty(), "{kids:?} {used:?}");
+    assert!(
+        said.contains("refused at subagent-start: the model huge"),
+        "{said}"
+    );
+    // One request less: the parent's own next one, and nothing for a child.
+    let after = engine.agents[&AgentId::MAIN].budget;
+    assert_eq!((after.fuel + 1, after.reserved), (before.fuel, 0));
+}
+
+#[test]
+fn a_childs_refused_request_is_its_report_with_the_providers_words() {
+    let mut engine = engine();
+    let first = engine.step(Event::ModelCalls {
+        agent: AgentId::MAIN,
+        calls: vec![spawn_wanted("scout", r#"{"task":"look","model":"small"}"#)],
+    });
+    let (_, kids) = settle(&mut engine, first);
+    let mut shown = engine.step(Event::ModelFailed {
+        agent: kids[0],
+        reason: "no such model on your plan".into(),
+    });
+    let counted = engine.step(Event::Counted {
+        agent: kids[0],
+        tally: Default::default(),
+    });
+    shown.extend(settle(&mut engine, counted).0);
+    let said = format!("{shown:?} {:?}", engine.agents[&AgentId::MAIN].released);
+    assert!(
+        said.contains("its model request failed: no such model on your plan"),
+        "{said}"
+    );
+    assert!(!said.contains("stopped by the operator"), "{said}");
+}

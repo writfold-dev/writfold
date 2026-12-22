@@ -1,5 +1,6 @@
 //! Carrying out what a turn's step answered, and feeding it verdicts.
 use super::Engine;
+use super::report::Counting;
 use super::report::Tally;
 use crate::{
     event::{Command, Released, View},
@@ -298,6 +299,7 @@ impl Engine {
     }
 
     fn report_end(&mut self, agent: AgentId, how: Ended, out: &mut Vec<Command>) {
+        let broke = self.broke.remove(&agent);
         let Some(state) = self.agents.get_mut(&agent) else {
             return;
         };
@@ -337,6 +339,7 @@ impl Engine {
             spent,
             notes,
             message: tail,
+            broke,
             requests: (
                 budget
                     .granted
@@ -385,6 +388,7 @@ impl Engine {
                 spent: waiting.spent,
                 notes: &waiting.notes,
                 message: &waiting.message,
+                broke: waiting.broke.as_deref(),
                 tally,
                 requests: waiting.requests,
                 tokens: waiting.tokens,
@@ -398,18 +402,6 @@ impl Engine {
             self.child_returned((parent, call), (agent, waiting.how), report, said, out);
         }
     }
-}
-
-/// What a child's report is made from, kept while the journal counts.
-#[derive(Debug)]
-pub(crate) struct Counting {
-    name: String,
-    how: Ended,
-    spent: bool,
-    notes: Vec<String>,
-    message: String,
-    requests: (u64, u64),
-    tokens: u64,
 }
 
 impl Engine {

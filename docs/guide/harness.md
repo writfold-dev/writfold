@@ -28,7 +28,7 @@ The command is `writfold-agent`; Core stays `writfold` and installs alone. The h
 
 | Format | Read by the harness for |
 |---|---|
-| `writfold-agent-profile/1` | spawn by profile (#531) |
+| `writfold-agent-profile/2` | spawn by profile (#531) |
 | `writfold-guard-rule/1`, `writfold-guard-site/1`, `writfold-guard/1` | the policy at every site |
 | `writfold-harness/1` | the binding of a host's tool names |
 | `writfold-policy-pin/1` | the pinned policy |
@@ -607,7 +607,28 @@ effort = "high"
 ids = ["another-model"]  # more rows for /model
 ```
 
-`--model-id` wins over the file, and `/model` wins over both. A project's file cannot name a model: a repository does not choose what you are billed for.
+`--model-id` wins over the file, and `/model` wins over both. A project's file cannot name the model of a session or add one for a child: a repository does not choose what you are billed for.
+
+#### A model for each child
+
+A `spawn` call and an agent profile may name the model and the effort a child runs on. You say which names are allowed, in your own `~/.config/writfold/harness.toml`:
+
+```toml
+[model]
+children = [
+  { id = "gpt-small", efforts = ["low", "medium"], note = "fast, for searches" },
+  { id = "gpt-main" },
+]
+```
+
+- A child may always run on the session's model. With no `children` list that is the only one, as before.
+- `efforts` caps what a child may ask of that model. Without it, any effort the model takes is allowed. `note` is one line the model reads.
+- A project's `.writfold/harness.toml` may hold a `children` list too. It can only remove models and efforts. A name your list lacks is not added, and the start says so.
+- The `spawn` call wins over the profile, and the profile over the session. The choice is made once, when the child starts, and it keeps it.
+- A name or an effort that the `spawn` call gives and you do not allow is refused before the child starts, with what is allowed. It costs no request.
+- A profile's name that you do not allow is not refused: the child runs on the session's model and the spawn's result says so. `strict = true` under `[model]` refuses it instead.
+- The spawn's result names what ran: `model=gpt-small effort=low source=spawn`.
+- If the provider refuses a child's model, the child ends and its report carries the provider's words.
 
 ### Earlier sessions
 

@@ -1,6 +1,7 @@
 //! The journal file: every event kind reads back as written, a torn last
 //! line is left out, a damaged line makes the history unknown, and a
 //! failed write refuses every later intent.
+mod children;
 use super::*;
 use writfold_core::{extent::Lines, guard::Decision};
 use writfold_harness::question::Choice;
@@ -287,9 +288,12 @@ fn session_events() -> Vec<Event> {
             ),
             fuel: Some(8),
             own: true,
+            model: Some("small".into()),
+            effort: None,
             askable: writfold_harness::profile::grants_named(["network"]),
             rows: vec![("agent:reviewer".into(), "Review only.\n\"quoted\"".into())].into(),
         }]),
+        Event::Children(Box::new(children::told())),
         Event::SessionStart,
         told(),
         chose("gpt-6.2-sol", Some("high")),
