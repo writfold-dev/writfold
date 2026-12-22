@@ -15,7 +15,7 @@
 <text y="209"><tspan x="34.8" fill="#66625B">⎿</tspan><tspan x="43.2" fill="#5DBB74"> complete · .writfold/skills/rust.toml · digest 5be1…c20a · #2</tspan></text>
 <text y="231"><tspan x="18.0" fill="#918D84">· policy pinned at 9c41e07: 3 guard rules, 1 delivery mode</tspan></text>
 <text y="275"><tspan x="18.0" fill="#D97757">❯</tspan><tspan x="26.4" fill="#E8E4DA"> █</tspan></text>
-<text y="319"><tspan x="18.0" fill="#66625B">╭─ </tspan><tspan x="43.2" fill="#D97757" font-weight="700">fable-5.2</tspan><tspan x="118.8" fill="#66625B"> · </tspan><tspan x="144.0" fill="#5DBB74">fix/timeout-default</tspan><tspan x="303.6" fill="#66625B"> · </tspan><tspan x="328.8" fill="#B7B3A8">ctx 4% </tspan><tspan x="387.6" fill="#66625B">▱▱▱▱▱▱▱▱</tspan><tspan x="740.4" fill="#918D84">session 7f3a9c</tspan></text>
+<text y="319"><tspan x="18.0" fill="#66625B">╭─ </tspan><tspan x="43.2" fill="#D97757">fable-5.2</tspan><tspan x="118.8" fill="#66625B"> · </tspan><tspan x="144.0" fill="#918D84">fix/timeout-default</tspan><tspan x="303.6" fill="#66625B"> · </tspan><tspan x="328.8" fill="#918D84">ctx 4% </tspan><tspan x="387.6" fill="#E8B98A">▰</tspan><tspan x="396.0" fill="#66625B">▱▱▱▱▱▱▱</tspan><tspan x="740.4" fill="#66625B">session 7f3a9c</tspan></text>
 <text y="341"><tspan x="18.0" fill="#66625B">╰─ </tspan><tspan x="43.2" fill="#D97757">» idle</tspan><tspan x="93.6" fill="#918D84"> · ctrl+o output · ctrl+c clear, again to exit</tspan></text>
 </g>
 </svg>

@@ -7,7 +7,7 @@
 <text y="55"><tspan x="18.0" fill="#D97757">❯</tspan><tspan x="34.8" fill="#E8B98A">To agent-0</tspan><tspan x="118.8" fill="#66625B"> │ </tspan><tspan x="144.0" fill="#E8E4DA">/</tspan></text>
 <text y="99"><tspan x="18.0" fill="#918D84">  /approvals           list the approvals given, with their digests</tspan></text>
 <text y="121"><tspan x="18.0" fill="#918D84">  /approvals revoke 1  revoke the network: gh pr</tspan></text>
-<text y="143"><tspan x="18.0" fill="#66625B">╭─ </tspan><tspan x="43.2" fill="#D97757" font-weight="700">load test</tspan><tspan x="118.8" fill="#66625B"> · </tspan><tspan x="144.0" fill="#5DBB74">auto</tspan><tspan x="177.6" fill="#66625B"> · </tspan><tspan x="202.8" fill="#B7B3A8">16 agents                               </tspan><tspan x="538.8" fill="#918D84">16 agents streaming, one tool flooding</tspan></text>
+<text y="143"><tspan x="18.0" fill="#66625B">╭─ </tspan><tspan x="43.2" fill="#D97757">load test</tspan><tspan x="118.8" fill="#66625B"> · </tspan><tspan x="144.0" fill="#918D84">auto</tspan><tspan x="177.6" fill="#66625B"> · </tspan><tspan x="202.8" fill="#918D84">16 agents                               </tspan><tspan x="538.8" fill="#66625B">16 agents streaming, one tool flooding</tspan></text>
 <text y="165"><tspan x="18.0" fill="#66625B">╰─ </tspan><tspan x="43.2" fill="#D97757">» streaming</tspan><tspan x="135.6" fill="#918D84"> · esc interrupt · ctrl+o output · ctrl+c clear, twice to exit</tspan></text>
 </g>
 </svg>

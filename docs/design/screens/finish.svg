@@ -14,7 +14,7 @@
 <text y="187"><tspan x="34.8" fill="#66625B">⎿</tspan><tspan x="43.2" fill="#5DBB74"> complete · runs/run-demo/gates/unit-0001.json · ledger:kb:gate:run:unit</tspan></text>
 <text y="209"><tspan x="18.0" fill="#D97757">●</tspan><tspan x="26.4" fill="#E8E4DA"> unit is satisfied on this change.</tspan></text>
 <text y="253"><tspan x="18.0" fill="#E8E4DA">❯</tspan></text>
-<text y="297"><tspan x="18.0" fill="#66625B">╭─ </tspan><tspan x="43.2" fill="#D97757" font-weight="700">scripted mock model</tspan><tspan x="824.4" fill="#918D84">demo</tspan></text>
+<text y="297"><tspan x="18.0" fill="#66625B">╭─ </tspan><tspan x="43.2" fill="#D97757">scripted mock model</tspan><tspan x="824.4" fill="#66625B">demo</tspan></text>
 <text y="319"><tspan x="18.0" fill="#66625B">╰─ </tspan><tspan x="43.2" fill="#D97757">» done</tspan><tspan x="93.6" fill="#918D84"> · ctrl+o output · ctrl+c clear, twice to exit</tspan></text>
 </g>
 </svg>

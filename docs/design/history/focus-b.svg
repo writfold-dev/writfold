@@ -13,7 +13,7 @@
 <text y="143"><tspan x="18.0" fill="#D97757">●</tspan><tspan x="26.4" fill="#E8E4DA"> The reviewer says overrides still win.</tspan></text>
 <text y="165"><tspan x="18.0" fill="#E8B98A">●</tspan><tspan x="34.8" fill="#FAF8F2" font-weight="700">Spawn</tspan><tspan x="76.8" fill="#E8E4DA">(tester)</tspan><tspan x="144.0" fill="#918D84"> · running</tspan></text>
 <text y="187"><tspan x="18.0" fill="#D97757">❯</tspan><tspan x="26.4" fill="#E8E4DA"> Show the diff</tspan></text>
-<text y="209"><tspan x="18.0" fill="#66625B">╭─ </tspan><tspan x="43.2" fill="#D97757" font-weight="700">harbor</tspan><tspan x="93.6" fill="#66625B"> · </tspan><tspan x="118.8" fill="#5DBB74">fix/timeout</tspan><tspan x="211.2" fill="#66625B"> · </tspan><tspan x="236.4" fill="#E5B454">owes: unit</tspan></text>
+<text y="209"><tspan x="18.0" fill="#66625B">╭─ </tspan><tspan x="43.2" fill="#D97757">harbor</tspan><tspan x="93.6" fill="#66625B"> · </tspan><tspan x="118.8" fill="#918D84">fix/timeout</tspan><tspan x="211.2" fill="#66625B"> · </tspan><tspan x="236.4" fill="#E5B454">owes: unit</tspan></text>
 <text y="231"><tspan x="18.0" fill="#66625B">╰─ </tspan><tspan x="43.2" fill="#D97757">» Agents</tspan><tspan x="110.4" fill="#918D84"> · ↑↓ · ↵ view · x stop · esc back</tspan></text>
 <text y="253"><tspan x="34.8" fill="#5DBB74">●</tspan><tspan x="51.6" fill="#FAF8F2" font-weight="700">main</tspan><tspan x="135.6" fill="#918D84">Waiting  19.5k tokens  </tspan><tspan x="328.8" fill="#D97757">✉ 1</tspan></text>
 <text y="275"><tspan x="34.8" fill="#5DBB74">✓</tspan><tspan x="51.6" fill="#918D84">reviewer</tspan><tspan x="135.6" fill="#918D84">Done     15.2k tokens</tspan></text>
