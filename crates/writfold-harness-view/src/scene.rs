@@ -12,6 +12,8 @@ mod asks;
 mod calls;
 pub use calls::RUNS_LONG;
 mod mail;
+mod opening;
+pub use opening::Opening;
 mod reply;
 mod spent;
 pub use asks::AskRow;
