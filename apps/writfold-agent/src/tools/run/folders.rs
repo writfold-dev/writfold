@@ -6,24 +6,44 @@ use std::path::{Path, PathBuf};
 use writfold_harness::event::Shown;
 use writfold_harness::tool::Call;
 
-/// Places under the home folder that may hold a sign-in. The operator's
-/// `[run] signin` adds to them; nothing removes one.
-const SIGNIN: [&str; 15] = [
+/// Places under the home folder that may hold a sign-in; one under
+/// `.config` is looked for under `$XDG_CONFIG_HOME` too. The operator's
+/// `[run] signin` adds to them; nothing removes one. The guide lists the
+/// same (tested).
+pub const SIGNIN: [&str; 33] = [
     ".aws",
     ".azure",
+    ".cargo/credentials",
     ".cargo/credentials.toml",
+    ".claude",
+    ".claude.json",
+    ".codex",
+    ".config/age",
+    ".config/chromium",
+    ".config/containers",
     ".config/gcloud",
     ".config/gh",
+    ".config/git/credentials",
+    ".config/google-chrome",
+    ".config/hub",
+    ".config/op",
+    ".config/sops",
     ".config/writfold",
     ".docker",
+    ".gem/credentials",
     ".git-credentials",
     ".gnupg",
     ".kube",
     ".local/share/keyrings",
+    ".m2/settings.xml",
+    ".mozilla",
     ".netrc",
     ".npmrc",
     ".password-store",
+    ".pgpass",
+    ".pypirc",
     ".ssh",
+    ".terraform.d",
 ];
 
 /// Whether `folder` may hold a sign-in: it is one of `places`, lies under
@@ -39,15 +59,14 @@ fn holds_signin(folder: &Path, places: &[PathBuf]) -> bool {
 }
 
 fn places(home: Option<&Path>, roots: &crate::roots::Roots) -> Vec<PathBuf> {
-    let fixed = home.into_iter().flat_map(|home| {
-        let under = SIGNIN.iter().map(|place| home.join(place));
-        under.collect::<Vec<_>>()
-    });
-    let config = std::env::var_os("XDG_CONFIG_HOME").map(|dir| PathBuf::from(dir).join("writfold"));
-    fixed
-        .chain(config)
-        .chain(roots.signin.iter().cloned())
-        .collect()
+    let config = std::env::var_os("XDG_CONFIG_HOME").map(PathBuf::from);
+    let mut all = roots.signin.clone();
+    for place in SIGNIN {
+        all.extend(home.map(|home| home.join(place)));
+        let under = place.strip_prefix(".config/");
+        all.extend(config.iter().zip(under).map(|(dir, rest)| dir.join(rest)));
+    }
+    all
 }
 
 /// The folders `want` names, resolved: those to read, then those to write.
@@ -88,9 +107,6 @@ pub fn shown(args: &str, home: Option<&Path>, roots: &crate::roots::Roots) -> Ve
 /// Refuse a run whose folders do not resolve to the ones that were judged:
 /// a link was swapped in after the box, or after the grant.
 pub fn as_judged(call: &Call, more: &sandbox::Folders) -> Result<(), String> {
-    if call.shows.is_empty() {
-        return Ok(());
-    }
     let now = |folders: &[PathBuf], write: bool| {
         let judged = call.shows.iter().filter(|shown| shown.write == write);
         judged

@@ -41,7 +41,7 @@ fn tool(name: &str) -> Result<Guarded<Run>, String> {
 fn call(line: &str, args: serde_json::Value) -> Call {
     Call {
         net: false,
-        shows: Vec::new(),
+        shows: folders::judged(&args.to_string()),
         id: CallId(1),
         agent: AgentId::MAIN,
         tool: "run".into(),

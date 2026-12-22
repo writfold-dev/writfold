@@ -239,8 +239,9 @@ pub enum Event {
         tally: crate::engine::report::Tally,
     },
     /// The session resumes from its journal: every request that was open
-    /// is closed and never shown again, and no session approval is in
-    /// force (`spec/HarnessAsk.tla`, `ReopenOnResume`, `KeepOnResume`).
+    /// is closed and never shown again, and no session approval by words is
+    /// in force (`spec/HarnessAsk.tla`, `ReopenOnResume`, `KeepOnResume`).
+    /// Folder approvals (#981) are kept.
     Resumed,
 }
 
