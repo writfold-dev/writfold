@@ -8,14 +8,11 @@ This page is for someone pinned to one release who wants to upgrade on purpose. 
 
 A line marked **fix** changed an answer that was wrong; anything depending on the old answer was depending on the fault.
 
-## Unreleased
+## v0.6.0-dev.84
 
 - `/compact` cuts the context when you ask, and `/compact WORDS` says what its summary should keep (#854).
 - A context cut keeps the newest 20,000 tokens of work, where it kept eight items, and leaves a summary the model wrote. The summary is marked as derived: it meets no rule, and a file read before the cut must be read again before an edit. It costs one request.
 - A cut nobody asked for now starts at 250,000 tokens of context for a model whose window is known (it was 120,000). `[compact] at` in your own harness file sets it, as `"60%"` of the window or a number of tokens; `WRITFOLD_COMPACT_AT` still wins.
-
-## v0.6.0-dev.84
-
 - **The model is given `AGENTS.md`** (or `CLAUDE.md`): the project's, and your own from the folders above it and `~/.config/writfold/AGENTS.md`. A block at session start names each file, or why it was left out. `--no-instructions` turns it off. See [instruction files](harness.md#instruction-files).
 - **The status box shows the branch, how full the context is, and `Using ChatGPT plan`** while requests use it. A context cut that is due is said on the second line.
 - **`/help` and `/quit`.** The commands show in one list with a header, a filter, paging and Tab. A prompt that starts with a path, such as `/home/u/x.rs fails`, is sent as a prompt; it was refused as an unknown command.

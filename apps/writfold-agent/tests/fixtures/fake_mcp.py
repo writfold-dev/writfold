@@ -3,7 +3,7 @@
     fake_mcp.py MODE RECORD
 
 MODE: good (answers, and writes the `text` argument it was given to RECORD),
-slow (never answers), big (answers with far more than the cap), exit
+slow (answers after 15 minutes), big (answers with far more than the cap), exit
 (leaves after initialize), env (answers with the names of its environment),
 fail (the tool reports isError).
 """
@@ -34,7 +34,7 @@ for line in sys.stdin:
         with open(record, "wb") as out:
             out.write(args.get("text", "").encode("utf-8"))
         if mode == "slow":
-            time.sleep(60)
+            time.sleep(900)
         text = "posted"
         if mode == "big":
             text = "x" * 500000
