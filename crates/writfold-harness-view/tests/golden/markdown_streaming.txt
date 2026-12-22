@@ -1,0 +1,33 @@
+== 80 (5 rows)
+B|❯ why?
+ :ddSSSS
+ |● Why Auto still asks you ✅
+ :aaSSSSSSSSSSSSSSSSSSSSSSSSS
+ |  ──────────────────────────
+ :  ffffffffffffffffffffffffff
+ |  
+ |  Shift+Tab switches between Auto and **Conf
+ :  ccccccccc                  SSSS
+== 80 (8 rows)
+B|❯ why?
+ :ddSSSS
+ |● Why Auto still asks you ✅
+ :aaSSSSSSSSSSSSSSSSSSSSSSSSS
+ |  ──────────────────────────
+ :  ffffffffffffffffffffffffff
+ |  
+ |  ▎ An approval is held for one call, for one command line in this session,
+ :  f ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
+ |  
+ |  toml
+ :  dddd
+ |  │ [publish]
+ :  ff
+== 80 (5 rows)
+B|❯ why?
+ :ddSSSS
+ |● | Operation | Auto | Confirm | Held approvals |
+ :aa
+ |  |---|---|---|---:|
+ |  | Reading files | automatic | automatic | – |
+ |  | Editing fi

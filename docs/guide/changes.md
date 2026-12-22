@@ -13,6 +13,7 @@ A line marked **fix** changed an answer that was wrong; anything depending on th
 - **fix: a yes to a call that needs two things now runs it.** A push that also named a folder was asked about as a push only, and refused after your yes. The box now names everything the call reaches for, and one yes covers exactly that (#969).
 - **Security fix: approving the network did not ask about a folder beside it.** With the network held or approved for the session, a call that also named a folder outside the work tree got the folder without a question. Now each must be held or approved. A session approval such as `git -C sub …` no longer covers a push, and a push outside the sandbox is judged by your publishing rules (#969).
 - Confirm mode no longer asks before a command that cannot write, such as `git status` (#971).
+- **Answers show more of their markdown.** Inline code is drawn in its own colour without its backticks; `*emphasis*` is slanted; quotes stand behind a bar; a link shows its address dim; `---` is a row across; the three heading levels differ; a table has a grid, honours right and centre alignment, and wraps any cell. A selection copies the drawn text, so code copies without its backticks. Without colour the marks stay; `[screen] markdown = false` shows the text as the model wrote it (#948).
 
 ## v0.6.0-dev.87
 

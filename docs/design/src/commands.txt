@@ -335,18 +335,18 @@ d +- ~/work/harbor - fix/timeout-default - 2 changed
 d |  gpt-6.3-astra - Using ChatGPT plan - auto - ctx 9% #.......
 d +- > Report(send 3fa9c1d2) - up/down move - enter confirm - y yes - n no - esc no
 
-## markdown | An answer with markdown, at eighty columns | planned | What is built: #910. Code in its own tone, quotes, links, three levels of heading and a table with a grid: #948. | 80
+## markdown | An answer with markdown, at eighty columns | built | Headings, bold, fences and lists: #910. Code in its own tone, quotes, links, three levels of heading and a table with a grid: #948. | 80
 A first-level heading has a rule under it, a second is bold, a third is bold and dim. Inline code is in the code tone and loses its ticks. A quote stands behind a bar, a link shows its address dim, and a table has a faint grid, numbers at the right and cells that wrap inside their column.
-x {ac:●} {b:Why Auto still asks you} ✅
-x   {f:───────────────────────}
+x {ac:●} {b:Why Auto still asks you ✅}
+x   {f:──────────────────────────}
 
 x   {code:Shift+Tab} switches between {b:Auto} and {b:Confirm}. Neither is {em:unattended}: a call
 x   that leaves the sandbox asks in both.
 
 x   {b:What each mode asks for}
 
-x   Operation          {f:│} Auto      {f:│} Confirm   {f:│} Held approvals
-x   {f:───────────────────┼───────────┼───────────┼────────────────}
+x   {b:Operation}          {f:│} {b:Auto}      {f:│} {b:Confirm}   {f:│} {b:Held approvals}
+x   {f:───────────────────┼───────────┼───────────┼───────────────}
 x   Reading files      {f:│} automatic {f:│} automatic {f:│}              –
 x   Editing files      {f:│} automatic {f:│} asks      {f:│}              2
 x   {code:run}, sandboxed     {f:│} automatic {f:│} asks      {f:│}             14
@@ -354,8 +354,8 @@ x   {code:push}, {code:gh pr create} {f:│} asks      {f:│} asks      {f:│}
 
 x   {sub:What the guide says}
 
-x   {f:▎} {dim:An approval is held for one call, for one command line in this session,}
-x   {f:▎} {dim:or not at all. A rule's deny is never a box.}
+x   {f:▎} {dim:An approval is held for one call, for one command line in this session, or}
+x   {f:▎} {dim:not at all. A rule's deny is never a box.}
 
 x   1. Answer the box once with {b:for this session}.
 x   2. Or write a rule, so nobody is asked:
@@ -366,43 +366,41 @@ x   {dim:toml}
 x   {f:│} [publish]
 x   {f:│} allow = ["origin"]    # the remotes a push may name
 
-x   {f:────────────────────────────────────────────────────────────────────────────}
+x   {f:──────────────────────────────────────────────────────────────────────────────}
 
 x   - [x] the mode was read from the session, not guessed
 x   - [ ] the rule is not written yet
 
-## markdown60 | The same answer at sixty columns | planned | The narrow rule: #948. | 60
+## markdown60 | The same answer at sixty columns | built | The narrow rule: #948. | 60
 Prose wraps by word under its own start. A table gives each column a share of the width and wraps a cell inside it; when a cell wrapped, a faint rule parts the rows. A code row that does not fit goes on behind `┆`.
-x {ac:●} {b:Why Auto still asks you} ✅
-x   {f:───────────────────────}
+x {ac:●} {b:Why Auto still asks you ✅}
+x   {f:──────────────────────────}
 
 x   {code:Shift+Tab} switches between {b:Auto} and {b:Confirm}. Neither is
 x   {em:unattended}: a call that leaves the sandbox asks in both.
 
 x   {b:What each mode asks for}
 
-x   Operation      {f:│} Auto      {f:│} Confirm   {f:│} Held
-x                  {f:│}           {f:│}           {f:│} approvals
-x   {f:───────────────┼───────────┼───────────┼───────────}
-x   Reading files  {f:│} automatic {f:│} automatic {f:│}         –
-x   {f:───────────────┼───────────┼───────────┼───────────}
-x   Editing files  {f:│} automatic {f:│} asks      {f:│}         2
-x   {f:───────────────┼───────────┼───────────┼───────────}
-x   {code:run}, sandboxed {f:│} automatic {f:│} asks      {f:│}        14
-x   {f:───────────────┼───────────┼───────────┼───────────}
-x   {code:push},          {f:│} asks      {f:│} asks      {f:│}         0
-x   {code:gh pr create}   {f:│}           {f:│}           {f:│}
+x   {b:Operation}         {f:│} {b:Auto}      {f:│} {b:Confirm}   {f:│} {b:Held approvals}
+x   {f:──────────────────┼───────────┼───────────┼───────────────}
+x   Reading files     {f:│} automatic {f:│} automatic {f:│}              –
+x   {f:──────────────────┼───────────┼───────────┼───────────────}
+x   Editing files     {f:│} automatic {f:│} asks      {f:│}              2
+x   {f:──────────────────┼───────────┼───────────┼───────────────}
+x   {code:run}, sandboxed    {f:│} automatic {f:│} asks      {f:│}             14
+x   {f:──────────────────┼───────────┼───────────┼───────────────}
+x   {code:push}, {code:gh pr}       {f:│} asks      {f:│} asks      {f:│}              0
+x   {code:create}            {f:│}           {f:│}           {f:│}
 
 x   {sub:What the guide says}
 
-x   {f:▎} {dim:An approval is held for one call, for one command}
-x   {f:▎} {dim:line in this session, or not at all. A rule's deny is}
-x   {f:▎} {dim:never a box.}
+x   {f:▎} {dim:An approval is held for one call, for one command line}
+x   {f:▎} {dim:in this session, or not at all. A rule's deny is never a}
+x   {f:▎} {dim:box.}
 
 x   1. Answer the box once with {b:for this session}.
 x   2. Or write a rule, so nobody is asked:
-x      - add {code:origin} to {code:allow} in
-x        {code:.writfold/harness.toml}
+x      - add {code:origin} to {code:allow} in {code:.writfold/harness.toml}
 x      - the fields are in the guide
 x        {dim:https://writfold.dev/guide/harness.html}
 
@@ -410,23 +408,23 @@ x   {dim:toml}
 x   {f:│} [publish]
 x   {f:│} allow = ["origin"]    # the remotes a push may name
 
-x   {f:────────────────────────────────────────────────────────}
+x   {f:──────────────────────────────────────────────────────────}
 
 x   - [x] the mode was read from the session, not guessed
 x   - [ ] the rule is not written yet
 
-## markdownascii | The same answer without colour, in ASCII | planned | With no attribute to write, the marks stay as the model wrote them: #948. | 80
+## markdownascii | The same answer without colour, in ASCII | built | With no attribute to write, the marks stay as the model wrote them: #948. | 80
 `NO_COLOR` or a dumb terminal writes no escape sequence, so no tone, bold or slant can be drawn: `#`, `**`, `*` and the backticks are kept. The layout is the same: the grid is `|` and `+`, the quote stands behind `>`.
 d * # Why Auto still asks you ✅
-d   -------------------------
+d   ----------------------------
 
-d   `Shift+Tab` switches between **Auto** and **Confirm**. Neither is *unattended*:
-d   a call that leaves the sandbox asks in both.
+d   `Shift+Tab` switches between **Auto** and **Confirm**. Neither is
+d   *unattended*: a call that leaves the sandbox asks in both.
 
 d   ## What each mode asks for
 
 d   Operation              | Auto      | Confirm   | Held approvals
-d   -----------------------+-----------+-----------+----------------
+d   -----------------------+-----------+-----------+---------------
 d   Reading files          | automatic | automatic |              -
 d   Editing files          | automatic | asks      |              2
 d   `run`, sandboxed       | automatic | asks      |             14
@@ -434,8 +432,8 @@ d   `push`, `gh pr create` | asks      | asks      |              0
 
 d   ### What the guide says
 
-d   > An approval is held for one call, for one command line in this session,
-d   > or not at all. A rule's deny is never a box.
+d   > An approval is held for one call, for one command line in this session, or
+d   > not at all. A rule's deny is never a box.
 
 d   1. Answer the box once with **for this session**.
 d   2. Or write a rule, so nobody is asked:
@@ -446,20 +444,21 @@ d   toml
 d   | [publish]
 d   | allow = ["origin"]    # the remotes a push may name
 
-d   ----------------------------------------------------------------------------
+d   ------------------------------------------------------------------------------
 
 d   - [x] the mode was read from the session, not guessed
 d   - [ ] the rule is not written yet
 
-## markdownstream | An answer that is still arriving | planned | Three moments of one answer. A construct is laid out when its end has arrived; until then it is shown as written: #910, #948. | 80
+## markdownstream | An answer that is still arriving | built | Three moments of one answer. A construct is laid out when its end has arrived; until then it is shown as written: #910, #948. | 80
 Only the open block is painted again, and a row that was laid out does not change when more text arrives after it. A quote and a fence are laid out row by row: neither needs an end. A table waits for its last row, because its widths depend on every row.
 ~ an open mark is shown as written until it closes: the tick, then the code tone
-x {ac:●} {b:Why Auto still asks you} ✅
-x   {f:───────────────────────}
+x {ac:●} {b:Why Auto still asks you ✅}
+x   {f:──────────────────────────}
 
-p   `Shift+Tab` switches between **Auto** and **Conf
+x   {code:Shift+Tab} switches between {b:Auto} and **Conf
 ~ a quote and an open fence: each row is laid out as it arrives
 x   {f:▎} {dim:An approval is held for one call, for one command line in this session,}
+
 x   {dim:toml}
 x   {f:│} [publish]
 ~ a table is shown as written until it ends, then laid out once

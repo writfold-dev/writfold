@@ -23,6 +23,12 @@ pub enum Tone {
     Amber,
     /// Bold, bright text: a tool's name, the main agent's name.
     Strong,
+    /// Inline code in the model's text, where its backticks were.
+    Code,
+    /// A heading of the third level and deeper: bold and dim.
+    Subhead,
+    /// `*emphasis*` in the model's text: slanted.
+    Slant,
 }
 
 /// The background a whole row is painted on.

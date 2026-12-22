@@ -1,4 +1,6 @@
 //! The tapes: one per screen state the code can reach.
+#[path = "tapes/design.rs"]
+pub mod design;
 #[path = "tapes/receipts.rs"]
 mod receipts;
 #[path = "tapes/rows.rs"]

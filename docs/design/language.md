@@ -174,17 +174,18 @@ Planned, in the [usage limits RFC](../rfcs/2026-12-22-usage-limits-and-activity.
 
 ## The model's text, and what a receipt leads with
 
-Planned, in the [markdown RFC](../rfcs/2026-12-22-markdown-in-the-transcript.md) and the
-[receipts RFC](../rfcs/2026-12-22-receipts-that-say-what-happened.md); the first is drawn in
-[commands.md](commands.md#markdown).
+From the [markdown RFC](../rfcs/2026-12-22-markdown-in-the-transcript.md), which is built and drawn
+in [commands.md](commands.md#markdown), and the
+[receipts RFC](../rfcs/2026-12-22-receipts-that-say-what-happened.md).
 
 - **Markdown is laid out, not decorated.** A heading and `**bold**` are bold and lose their marks.
   A fenced block keeps every space behind a faint `│` and is never wrapped by word; a row that is
-  cut goes on behind `┆`. There is no syntax colouring. That much is built (#910).
-- **Planned (#948):** inline code is in the `Code` tone and loses its backticks; `#` has a faint
-  rule under it, `##` is bold, `###` and deeper are bold and dim; `*emphasis*` is slanted; a quote
-  stands behind a faint `▎`; a link shows its address dim; a rule is a faint row; a table has a
-  faint grid (`│`, `─┼─`), honours its alignment marks and wraps a cell inside its column.
+  cut goes on behind `┆`. There is no syntax colouring.
+- **Each construct has its look** (#948): inline code is in the `Code` tone and loses its
+  backticks; `#` has a faint rule under it, `##` is bold, `###` and deeper are bold and dim;
+  `*emphasis*` is slanted; a quote stands behind a faint `▎`; a link shows its address dim; a rule
+  is a faint row; a table has a faint grid (`│`, `─┼─`), honours its alignment marks and wraps a
+  cell inside its column.
 - **Without attributes the marks stay.** `NO_COLOR` cannot draw bold, a slant or a tone, so `##`,
   `**`, `*` and the backticks are shown as written. The layout is the same.
 - **A construct is laid out when its end has arrived.** While an answer streams, an open mark and

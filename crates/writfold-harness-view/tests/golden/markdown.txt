@@ -1,275 +1,381 @@
 ######## 100
-== scrollback (27 rows)
+== scrollback (38 rows)
 B|❯ what changed?
  :ddSSSSSSSSSSSSS
  |
- |● What changed
- :aaSSSSSSSSSSSS
+ |● Why Auto still asks you
+ :aaSSSSSSSSSSSSSSSSSSSSSSS
+ |  ───────────────────────
+ :  fffffffffffffffffffffff
  |  
- |  The sign was wrong in `ledgerlite/book.py`, in `Book.balance()`: both branches added the debit, so
- :  SSSSSSSSSSSSSSSSSS    f                  f     f              f
- |  an income account read negative.
+ |  Shift+Tab switches between Auto and Confirm. Neither is unattended: a call that leaves the sandbox
+ :  ccccccccc                  SSSS     SSSSSSS             iiiiiiiiii
+ |  asks in both.
  |  
- |  1. `balance()` subtracts the debit for an account whose normal side is credit.
- :     f         f
- |  2. Two tests cover it:
- |     - `test_income_balance`
- :       f                   f
- |     - `test_liability_balance`
- :       f                      f
+ |  What each mode asks for
+ :  SSSSSSSSSSSSSSSSSSSSSSS
  |  
- |  Run them with:
+ |  Operation          │ Auto      │ Confirm   │ Held approvals
+ :  SSSSSSSSS          f SSSS      f SSSSSSS   f SSSSSSSSSSSSSS
+ |  ───────────────────┼───────────┼───────────┼───────────────
+ :  fffffffffffffffffffffffffffffffffffffffffffffffffffffffffff
+ |  Reading files      │ automatic │ automatic │              –
+ :                     f           f           f
+ |  Editing files      │ automatic │ asks      │              2
+ :                     f           f           f
+ |  run, sandboxed     │ automatic │ asks      │             14
+ :  ccc                f           f           f
+ |  push, gh pr create │ asks      │ asks      │              0
+ :  cccc  cccccccccccc f           f           f
  |  
- |  bash
+ |  What the guide says
+ :  sssssssssssssssssss
+ |  
+ |  ▎ An approval is held for one call, for one command line in this session, or not at all. A rule's
+ :  f ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
+ |  ▎ deny is never a box.
+ :  f dddddddddddddddddddd
+ |  
+ |  1. Answer the box once with for this session.
+ :                              SSSSSSSSSSSSSSSS
+ |  2. Or write a rule, so nobody is asked:
+ |     - add origin to allow in .writfold/harness.toml
+ :           cccccc    ccccc    cccccccccccccccccccccc
+ |     - the fields are in the guide https://writfold.dev/guide/harness.html
+ :                                   ddddddddddddddddddddddddddddddddddddddd
+ |  
+ |  toml
  :  dddd
- |  │ python3 -m ledgerlite.cli book.json income 2026-01-01 2026-02-01
+ |  │ [publish]
  :  ff
- |  │ for f in tests/test_*.py; do
- :  ff
- |  │     python3 -m unittest "$f"
- :  ff
- |  │ done
+ |  │ allow = ["origin"]    # the remotes a push may name
  :  ff
  |  
- |  Function           What it does
- :  SSSSSSSS           SSSSSSSSSSSS
- |  ─────────────────  ──────────────────────────────────────────────────────────────────────────────
- :  fffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff
- |  `split_row(line)`  Splits a CSV row into cells; a quoted cell may hold commas and doubled quotes.
- :  f               f
- |  `join_row(cells)`  The inverse. It quotes a cell only when it must.
- :  f               f
+ |  ──────────────────────────────────────────────────────────────────────────────────────────────────
+ :  ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff
+ |  
+ |  - [x] the mode was read from the session, not guessed
+ |  - [ ] the rule is not written yet
  |
 B|❯ thanks
  :ddSSSSSS
  |
 == live (0 rows)
-== pager (24 rows)
+== pager (35 rows)
 B|❯ what changed?
  :ddSSSSSSSSSSSSS
- |● What changed
- :aaSSSSSSSSSSSS
+ |● Why Auto still asks you
+ :aaSSSSSSSSSSSSSSSSSSSSSSS
+ |  ───────────────────────
+ :  fffffffffffffffffffffff
  |  
- |  The sign was wrong in `ledgerlite/book.py`, in `Book.balance()`: both branches added the debit, so
- :  SSSSSSSSSSSSSSSSSS    f                  f     f              f
- |  an income account read negative.
+ |  Shift+Tab switches between Auto and Confirm. Neither is unattended: a call that leaves the sandbox
+ :  ccccccccc                  SSSS     SSSSSSS             iiiiiiiiii
+ |  asks in both.
  |  
- |  1. `balance()` subtracts the debit for an account whose normal side is credit.
- :     f         f
- |  2. Two tests cover it:
- |     - `test_income_balance`
- :       f                   f
- |     - `test_liability_balance`
- :       f                      f
+ |  What each mode asks for
+ :  SSSSSSSSSSSSSSSSSSSSSSS
  |  
- |  Run them with:
+ |  Operation          │ Auto      │ Confirm   │ Held approvals
+ :  SSSSSSSSS          f SSSS      f SSSSSSS   f SSSSSSSSSSSSSS
+ |  ───────────────────┼───────────┼───────────┼───────────────
+ :  fffffffffffffffffffffffffffffffffffffffffffffffffffffffffff
+ |  Reading files      │ automatic │ automatic │              –
+ :                     f           f           f
+ |  Editing files      │ automatic │ asks      │              2
+ :                     f           f           f
+ |  run, sandboxed     │ automatic │ asks      │             14
+ :  ccc                f           f           f
+ |  push, gh pr create │ asks      │ asks      │              0
+ :  cccc  cccccccccccc f           f           f
  |  
- |  bash
+ |  What the guide says
+ :  sssssssssssssssssss
+ |  
+ |  ▎ An approval is held for one call, for one command line in this session, or not at all. A rule's
+ :  f ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
+ |  ▎ deny is never a box.
+ :  f dddddddddddddddddddd
+ |  
+ |  1. Answer the box once with for this session.
+ :                              SSSSSSSSSSSSSSSS
+ |  2. Or write a rule, so nobody is asked:
+ |     - add origin to allow in .writfold/harness.toml
+ :           cccccc    ccccc    cccccccccccccccccccccc
+ |     - the fields are in the guide https://writfold.dev/guide/harness.html
+ :                                   ddddddddddddddddddddddddddddddddddddddd
+ |  
+ |  toml
  :  dddd
- |  │ python3 -m ledgerlite.cli book.json income 2026-01-01 2026-02-01
+ |  │ [publish]
  :  ff
- |  │ for f in tests/test_*.py; do
- :  ff
- |  │     python3 -m unittest "$f"
- :  ff
- |  │ done
+ |  │ allow = ["origin"]    # the remotes a push may name
  :  ff
  |  
- |  Function           What it does
- :  SSSSSSSS           SSSSSSSSSSSS
- |  ─────────────────  ──────────────────────────────────────────────────────────────────────────────
- :  fffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff
- |  `split_row(line)`  Splits a CSV row into cells; a quoted cell may hold commas and doubled quotes.
- :  f               f
- |  `join_row(cells)`  The inverse. It quotes a cell only when it must.
- :  f               f
+ |  ──────────────────────────────────────────────────────────────────────────────────────────────────
+ :  ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff
+ |  
+ |  - [x] the mode was read from the session, not guessed
+ |  - [ ] the rule is not written yet
 B|❯ thanks
  :ddSSSSSS
 ######## 60
-== scrollback (33 rows)
+== scrollback (44 rows)
 B|❯ what changed?
  :ddSSSSSSSSSSSSS
  |
- |● What changed
- :aaSSSSSSSSSSSS
+ |● Why Auto still asks you
+ :aaSSSSSSSSSSSSSSSSSSSSSSS
+ |  ───────────────────────
+ :  fffffffffffffffffffffff
  |  
- |  The sign was wrong in `ledgerlite/book.py`, in
- :  SSSSSSSSSSSSSSSSSS    f                  f
- |  `Book.balance()`: both branches added the debit, so an
- :  f              f
- |  income account read negative.
+ |  Shift+Tab switches between Auto and Confirm. Neither is
+ :  ccccccccc                  SSSS     SSSSSSS
+ |  unattended: a call that leaves the sandbox asks in both.
+ :  iiiiiiiiii
  |  
- |  1. `balance()` subtracts the debit for an account whose
- :     f         f
- |     normal side is credit.
- |  2. Two tests cover it:
- |     - `test_income_balance`
- :       f                   f
- |     - `test_liability_balance`
- :       f                      f
+ |  What each mode asks for
+ :  SSSSSSSSSSSSSSSSSSSSSSS
  |  
- |  Run them with:
- |  
- |  bash
- :  dddd
- |  │ python3 -m ledgerlite.cli book.json income 2026-01-01 20
- :  ff
- |  ┆ 26-02-01
- :  ff
- |  │ for f in tests/test_*.py; do
- :  ff
- |  │     python3 -m unittest "$f"
- :  ff
- |  │ done
- :  ff
- |  
- |  Function           What it does
- :  SSSSSSSS           SSSSSSSSSSSS
- |  ─────────────────  ───────────────────────────────────────
+ |  Operation         │ Auto      │ Confirm   │ Held approvals
+ :  SSSSSSSSS         f SSSS      f SSSSSSS   f SSSSSSSSSSSSSS
+ |  ──────────────────┼───────────┼───────────┼───────────────
  :  ffffffffffffffffffffffffffffffffffffffffffffffffffffffffff
- |  `split_row(line)`  Splits a CSV row into cells; a quoted
- :  f               f
- |                     cell may hold commas and doubled
- |                     quotes.
- |  `join_row(cells)`  The inverse. It quotes a cell only when
- :  f               f
- |                     it must.
+ |  Reading files     │ automatic │ automatic │              –
+ :                    f           f           f
+ |  ──────────────────┼───────────┼───────────┼───────────────
+ :  ffffffffffffffffffffffffffffffffffffffffffffffffffffffffff
+ |  Editing files     │ automatic │ asks      │              2
+ :                    f           f           f
+ |  ──────────────────┼───────────┼───────────┼───────────────
+ :  ffffffffffffffffffffffffffffffffffffffffffffffffffffffffff
+ |  run, sandboxed    │ automatic │ asks      │             14
+ :  ccc               f           f           f
+ |  ──────────────────┼───────────┼───────────┼───────────────
+ :  ffffffffffffffffffffffffffffffffffffffffffffffffffffffffff
+ |  push, gh pr       │ asks      │ asks      │              0
+ :  cccc  ccccc       f           f           f
+ |  create            │           │           │
+ :  cccccc            f           f           f
+ |  
+ |  What the guide says
+ :  sssssssssssssssssss
+ |  
+ |  ▎ An approval is held for one call, for one command line
+ :  f dddddddddddddddddddddddddddddddddddddddddddddddddddddd
+ |  ▎ in this session, or not at all. A rule's deny is never a
+ :  f dddddddddddddddddddddddddddddddddddddddddddddddddddddddd
+ |  ▎ box.
+ :  f dddd
+ |  
+ |  1. Answer the box once with for this session.
+ :                              SSSSSSSSSSSSSSSS
+ |  2. Or write a rule, so nobody is asked:
+ |     - add origin to allow in .writfold/harness.toml
+ :           cccccc    ccccc    cccccccccccccccccccccc
+ |     - the fields are in the guide
+ |       https://writfold.dev/guide/harness.html
+ :       ddddddddddddddddddddddddddddddddddddddd
+ |  
+ |  toml
+ :  dddd
+ |  │ [publish]
+ :  ff
+ |  │ allow = ["origin"]    # the remotes a push may name
+ :  ff
+ |  
+ |  ──────────────────────────────────────────────────────────
+ :  ffffffffffffffffffffffffffffffffffffffffffffffffffffffffff
+ |  
+ |  - [x] the mode was read from the session, not guessed
+ |  - [ ] the rule is not written yet
  |
 B|❯ thanks
  :ddSSSSSS
  |
 == live (0 rows)
-== pager (30 rows)
+== pager (41 rows)
 B|❯ what changed?
  :ddSSSSSSSSSSSSS
- |● What changed
- :aaSSSSSSSSSSSS
+ |● Why Auto still asks you
+ :aaSSSSSSSSSSSSSSSSSSSSSSS
+ |  ───────────────────────
+ :  fffffffffffffffffffffff
  |  
- |  The sign was wrong in `ledgerlite/book.py`, in
- :  SSSSSSSSSSSSSSSSSS    f                  f
- |  `Book.balance()`: both branches added the debit, so an
- :  f              f
- |  income account read negative.
+ |  Shift+Tab switches between Auto and Confirm. Neither is
+ :  ccccccccc                  SSSS     SSSSSSS
+ |  unattended: a call that leaves the sandbox asks in both.
+ :  iiiiiiiiii
  |  
- |  1. `balance()` subtracts the debit for an account whose
- :     f         f
- |     normal side is credit.
- |  2. Two tests cover it:
- |     - `test_income_balance`
- :       f                   f
- |     - `test_liability_balance`
- :       f                      f
+ |  What each mode asks for
+ :  SSSSSSSSSSSSSSSSSSSSSSS
  |  
- |  Run them with:
- |  
- |  bash
- :  dddd
- |  │ python3 -m ledgerlite.cli book.json income 2026-01-01 20
- :  ff
- |  ┆ 26-02-01
- :  ff
- |  │ for f in tests/test_*.py; do
- :  ff
- |  │     python3 -m unittest "$f"
- :  ff
- |  │ done
- :  ff
- |  
- |  Function           What it does
- :  SSSSSSSS           SSSSSSSSSSSS
- |  ─────────────────  ───────────────────────────────────────
+ |  Operation         │ Auto      │ Confirm   │ Held approvals
+ :  SSSSSSSSS         f SSSS      f SSSSSSS   f SSSSSSSSSSSSSS
+ |  ──────────────────┼───────────┼───────────┼───────────────
  :  ffffffffffffffffffffffffffffffffffffffffffffffffffffffffff
- |  `split_row(line)`  Splits a CSV row into cells; a quoted
- :  f               f
- |                     cell may hold commas and doubled
- |                     quotes.
- |  `join_row(cells)`  The inverse. It quotes a cell only when
- :  f               f
- |                     it must.
+ |  Reading files     │ automatic │ automatic │              –
+ :                    f           f           f
+ |  ──────────────────┼───────────┼───────────┼───────────────
+ :  ffffffffffffffffffffffffffffffffffffffffffffffffffffffffff
+ |  Editing files     │ automatic │ asks      │              2
+ :                    f           f           f
+ |  ──────────────────┼───────────┼───────────┼───────────────
+ :  ffffffffffffffffffffffffffffffffffffffffffffffffffffffffff
+ |  run, sandboxed    │ automatic │ asks      │             14
+ :  ccc               f           f           f
+ |  ──────────────────┼───────────┼───────────┼───────────────
+ :  ffffffffffffffffffffffffffffffffffffffffffffffffffffffffff
+ |  push, gh pr       │ asks      │ asks      │              0
+ :  cccc  ccccc       f           f           f
+ |  create            │           │           │
+ :  cccccc            f           f           f
+ |  
+ |  What the guide says
+ :  sssssssssssssssssss
+ |  
+ |  ▎ An approval is held for one call, for one command line
+ :  f dddddddddddddddddddddddddddddddddddddddddddddddddddddd
+ |  ▎ in this session, or not at all. A rule's deny is never a
+ :  f dddddddddddddddddddddddddddddddddddddddddddddddddddddddd
+ |  ▎ box.
+ :  f dddd
+ |  
+ |  1. Answer the box once with for this session.
+ :                              SSSSSSSSSSSSSSSS
+ |  2. Or write a rule, so nobody is asked:
+ |     - add origin to allow in .writfold/harness.toml
+ :           cccccc    ccccc    cccccccccccccccccccccc
+ |     - the fields are in the guide
+ |       https://writfold.dev/guide/harness.html
+ :       ddddddddddddddddddddddddddddddddddddddd
+ |  
+ |  toml
+ :  dddd
+ |  │ [publish]
+ :  ff
+ |  │ allow = ["origin"]    # the remotes a push may name
+ :  ff
+ |  
+ |  ──────────────────────────────────────────────────────────
+ :  ffffffffffffffffffffffffffffffffffffffffffffffffffffffffff
+ |  
+ |  - [x] the mode was read from the session, not guessed
+ |  - [ ] the rule is not written yet
 B|❯ thanks
  :ddSSSSSS
 ######## ascii
-== scrollback (27 rows)
+== scrollback (38 rows)
 B|> what changed?
  :ddSSSSSSSSSSSSS
  |
- |* ## What changed
+ |* # Why Auto still asks you
  :aa
+ |  -------------------------
+ :  fffffffffffffffffffffffff
  |  
- |  **The sign was wrong** in `ledgerlite/book.py`, in `Book.balance()`: both branches added the
- :                            f                  f     f              f
- |  debit, so an income account read negative.
+ |  `Shift+Tab` switches between **Auto** and **Confirm**. Neither is *unattended*: a call that leaves
+ :  f         f
+ |  the sandbox asks in both.
  |  
- |  1. `balance()` subtracts the debit for an account whose normal side is credit.
- :     f         f
- |  2. Two tests cover it:
- |     - `test_income_balance`
- :       f                   f
- |     - `test_liability_balance`
- :       f                      f
+ |  ## What each mode asks for
  |  
- |  Run them with:
+ |  Operation              | Auto      | Confirm   | Held approvals
+ :                         f           f           f
+ |  -----------------------+-----------+-----------+---------------
+ :  fffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff
+ |  Reading files          | automatic | automatic |              -
+ :                         f           f           f
+ |  Editing files          | automatic | asks      |              2
+ :                         f           f           f
+ |  `run`, sandboxed       | automatic | asks      |             14
+ :  f   f                  f           f           f
+ |  `push`, `gh pr create` | asks      | asks      |              0
+ :  f    f  f            f f           f           f
  |  
- |  bash
+ |  ### What the guide says
+ |  
+ |  > An approval is held for one call, for one command line in this session, or not at all. A rule's
+ :  f ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
+ |  > deny is never a box.
+ :  f dddddddddddddddddddd
+ |  
+ |  1. Answer the box once with **for this session**.
+ |  2. Or write a rule, so nobody is asked:
+ |     - add `origin` to `allow` in `.writfold/harness.toml`
+ :           f      f    f     f    f                      f
+ |     - the fields are in the guide https://writfold.dev/guide/harness.html
+ :                                   ddddddddddddddddddddddddddddddddddddddd
+ |  
+ |  toml
  :  dddd
- |  | python3 -m ledgerlite.cli book.json income 2026-01-01 2026-02-01
+ |  | [publish]
  :  ff
- |  | for f in tests/test_*.py; do
- :  ff
- |  |     python3 -m unittest "$f"
- :  ff
- |  | done
+ |  | allow = ["origin"]    # the remotes a push may name
  :  ff
  |  
- |  Function           What it does
- |  -----------------  ------------------------------------------------------------------------------
- :  fffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff
- |  `split_row(line)`  Splits a CSV row into cells; a quoted cell may hold commas and doubled quotes.
- :  f               f
- |  `join_row(cells)`  The inverse. It quotes a cell only when it must.
- :  f               f
+ |  --------------------------------------------------------------------------------------------------
+ :  ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff
+ |  
+ |  - [x] the mode was read from the session, not guessed
+ |  - [ ] the rule is not written yet
  |
 B|> thanks
  :ddSSSSSS
  |
 == live (0 rows)
-== pager (24 rows)
+== pager (35 rows)
 B|> what changed?
  :ddSSSSSSSSSSSSS
- |* ## What changed
+ |* # Why Auto still asks you
  :aa
+ |  -------------------------
+ :  fffffffffffffffffffffffff
  |  
- |  **The sign was wrong** in `ledgerlite/book.py`, in `Book.balance()`: both branches added the
- :                            f                  f     f              f
- |  debit, so an income account read negative.
+ |  `Shift+Tab` switches between **Auto** and **Confirm**. Neither is *unattended*: a call that leaves
+ :  f         f
+ |  the sandbox asks in both.
  |  
- |  1. `balance()` subtracts the debit for an account whose normal side is credit.
- :     f         f
- |  2. Two tests cover it:
- |     - `test_income_balance`
- :       f                   f
- |     - `test_liability_balance`
- :       f                      f
+ |  ## What each mode asks for
  |  
- |  Run them with:
+ |  Operation              | Auto      | Confirm   | Held approvals
+ :                         f           f           f
+ |  -----------------------+-----------+-----------+---------------
+ :  fffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff
+ |  Reading files          | automatic | automatic |              -
+ :                         f           f           f
+ |  Editing files          | automatic | asks      |              2
+ :                         f           f           f
+ |  `run`, sandboxed       | automatic | asks      |             14
+ :  f   f                  f           f           f
+ |  `push`, `gh pr create` | asks      | asks      |              0
+ :  f    f  f            f f           f           f
  |  
- |  bash
+ |  ### What the guide says
+ |  
+ |  > An approval is held for one call, for one command line in this session, or not at all. A rule's
+ :  f ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
+ |  > deny is never a box.
+ :  f dddddddddddddddddddd
+ |  
+ |  1. Answer the box once with **for this session**.
+ |  2. Or write a rule, so nobody is asked:
+ |     - add `origin` to `allow` in `.writfold/harness.toml`
+ :           f      f    f     f    f                      f
+ |     - the fields are in the guide https://writfold.dev/guide/harness.html
+ :                                   ddddddddddddddddddddddddddddddddddddddd
+ |  
+ |  toml
  :  dddd
- |  | python3 -m ledgerlite.cli book.json income 2026-01-01 2026-02-01
+ |  | [publish]
  :  ff
- |  | for f in tests/test_*.py; do
- :  ff
- |  |     python3 -m unittest "$f"
- :  ff
- |  | done
+ |  | allow = ["origin"]    # the remotes a push may name
  :  ff
  |  
- |  Function           What it does
- |  -----------------  ------------------------------------------------------------------------------
- :  fffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff
- |  `split_row(line)`  Splits a CSV row into cells; a quoted cell may hold commas and doubled quotes.
- :  f               f
- |  `join_row(cells)`  The inverse. It quotes a cell only when it must.
- :  f               f
+ |  --------------------------------------------------------------------------------------------------
+ :  ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff
+ |  
+ |  - [x] the mode was read from the session, not guessed
+ |  - [ ] the rule is not written yet
 B|> thanks
  :ddSSSSSS
