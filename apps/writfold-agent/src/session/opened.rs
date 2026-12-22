@@ -105,9 +105,14 @@ fn resume(
         )?;
     }
     for (call, tool, subject) in read.intents.iter().filter(|(call, ..)| open.contains(call)) {
+        let (word, left) = if engine.may_have_changed(*call) {
+            ("uncertain", "may have taken effect")
+        } else {
+            ("stopped", "could not write, only its output is unknown")
+        };
         writeln!(
             out,
-            "uncertain: call {} {tool} {subject} may have taken effect; it is not run again",
+            "{word}: call {} {tool} {subject} {left}; it is not run again",
             call.0
         )?;
     }
@@ -122,5 +127,9 @@ fn resume(
     for event in writfold_harness::replay::close(&engine) {
         driver.push(event);
     }
+    // What is counted as uncertain now is from an earlier sitting (#972).
+    driver.push(writfold_harness::event::Event::Uncertain(
+        writfold_harness::event::Count::Carried,
+    ));
     Ok((engine, commands))
 }

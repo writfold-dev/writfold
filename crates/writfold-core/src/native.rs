@@ -24,6 +24,7 @@ pub mod retry;
 pub mod run;
 pub mod session;
 pub mod splice;
+pub mod stopped;
 pub mod tool_root;
 pub mod web;
 

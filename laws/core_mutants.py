@@ -2241,6 +2241,13 @@ CORE_MUTANTS = (
     CoreMutant("tool-root-law-ignores-sign-in", "ToolRoot.lean",
                "  !holdsHome && !holdsTree && !holdsSignIn", "  !holdsHome && !holdsTree",
                ("Calculus.ToolRoot.fit_iff",)),
+    # a call stopped while it ran (#972)
+    CoreMutant("stopped-law-read-only-uncertain", "Stopped.lean",
+               "Bool := write || outside || beyond", "Bool := true",
+               ("Calculus.Stopped.read_only_never_uncertain",)),
+    CoreMutant("stopped-law-write-certain", "Stopped.lean",
+               "Bool := write || outside || beyond", "Bool := outside || beyond",
+               ("Calculus.Stopped.could_change_is_uncertain",)),
 )
 
 

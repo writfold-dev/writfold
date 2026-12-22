@@ -174,6 +174,7 @@ import Writfold.Conform.Retry
 import Writfold.Conform.Approval
 import Writfold.Conform.Asked
 import Writfold.Conform.ToolRoot
+import Writfold.Conform.Stopped
 import Writfold.Conform.Receipt
 import Writfold.Conform.Web
 import Writfold.Conform.Commit

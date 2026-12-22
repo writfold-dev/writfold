@@ -4917,6 +4917,14 @@ laws = ["Calculus.ToolRoot.bound_needs_yes", "Calculus.ToolRoot.refused_never_bo
 type = "native.tool_root.Heard"
 why = "what the operator has said about one folder, kept by the host and never a stored word; toolRootHeardOf maps all three"
 
+# --- #972 a call stopped while it ran ---
+
+[[link]]
+function = "native.stopped.uncertain"
+implements = "Calculus.Stopped.uncertain"
+theorem = "Writfold.Core.Conform.stopped_uncertain_implements"
+laws = ["Calculus.Stopped.read_only_never_uncertain", "Calculus.Stopped.could_change_is_uncertain"]
+
 [[default_out]]
 theorem = "Calculus.Load.undeclared_unchanged"
 why = "a skill no file declares is judged by name as it always was: the unchanged side of the declared-skill rule, not a key's default"

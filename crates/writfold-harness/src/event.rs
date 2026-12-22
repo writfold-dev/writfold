@@ -78,6 +78,15 @@ impl Granted {
     }
 }
 
+/// What became of the count of uncertain calls (#972).
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum Count {
+    /// The session was resumed: what is counted is from an earlier sitting.
+    Carried,
+    /// The operator ended the count, having looked.
+    Dismissed,
+}
+
 /// One state change. The edge builds these; the engine never does IO.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub enum Event {
@@ -215,6 +224,9 @@ pub enum Event {
     /// What the host did with a [`Command::Settle`], in one line the
     /// operator is shown.
     Settled { text: String },
+    /// What became of the count of uncertain calls (#972). Journaled and
+    /// replayed like any input.
+    Uncertain(Count),
     /// The operator switched the mode (`Shift+Tab`, #550). Journaled and
     /// replayed like any input.
     Mode(Mode),
@@ -464,6 +476,8 @@ pub enum Released {
 /// One change for a presentation to draw.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub enum View {
+    /// The count of uncertain calls was carried or ended (#972).
+    Uncertain(Count),
     /// What the operator typed that waits for the main agent's next request,
     /// oldest first: all of it, each time it changes (#872).
     Waiting {

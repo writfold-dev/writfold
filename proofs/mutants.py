@@ -436,6 +436,11 @@ MUTANTS = (
            ("Writfold.Core.Conform.tool_root_binds_implements",)),
     Mutant("tool-root-binds-unfit", "native/tool_root.rs", "Heard::Yes => fit,", "Heard::Yes => true,",
            ("Writfold.Core.Conform.tool_root_binds_implements",)),
+    # A call stopped while it ran (#972).
+    Mutant("stopped-write-certain", "native/stopped.rs", "if write || outside {", "if outside {",
+           ("Writfold.Core.Conform.stopped_uncertain_implements",)),
+    Mutant("stopped-read-only-uncertain", "native/stopped.rs", "    beyond\n}", "    true\n}",
+           ("Writfold.Core.Conform.stopped_uncertain_implements",)),
     # The ask tool (#549).
     Mutant("asked-shape-one-option", "native/asked.rs", "if options < FEWEST_OPTIONS {", "if options < 1 {",
            ("Writfold.Core.Conform.asked_shape_implements",)),

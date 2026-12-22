@@ -68,6 +68,7 @@ SECTIONS = {
     "Run.lean": "One supervised command: admission within grants, attribution, no credit from a process",
     "Approval.lean": "What proceeds, what asks, what an operator's answer can do: a mode only adds questions, a rule's deny stays, an owed step allowed once stays owed",
     "Asked.lean": "The operator queue: an answer takes only the request in front, a raise never displaces the front, answers come in queue order, a request is taken once, an agent's end withdraws only its own",
+    "Stopped.lean": "A call stopped while it ran: bound read-only, it is never uncertain about the tree",
     "ToolRoot.lean": "A folder under home shown to commands: bound only after the operator's yes for that folder, a refused one never, and never home, the work tree's holder or a sign-in",
     "Retry.lean": "Retrying a failed model request: only before the response, three attempts, only where the provider did not start the work",
     "Cover.lean": "What a read's result may claim: a gap stays a gap, a range is never the whole file",

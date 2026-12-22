@@ -10,6 +10,16 @@ use writfold_harness::{
 /// After how many seconds a running call says how long it has taken.
 pub const RUNS_LONG: u64 = 3;
 
+/// A call that ended without an outcome and may have changed something.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct Unsure {
+    pub call: CallId,
+    /// Its tool and subject, as its block heads them.
+    pub head: String,
+    /// It was counted in an earlier sitting.
+    pub earlier: bool,
+}
+
 impl Scene {
     pub(super) fn call(&mut self, call: CallId) -> Option<&mut Block> {
         self.blocks
@@ -56,7 +66,12 @@ impl Scene {
 
     pub(super) fn finished(&mut self, call: CallId, status: Status, trailer: &str, did: &[Did]) {
         if trailer == UNCERTAIN {
-            self.uncertain = self.uncertain.saturating_add(1);
+            let head = self.call(call).map(|block| block.head.clone());
+            self.uncertain.push(Unsure {
+                call,
+                head: head.unwrap_or_default(),
+                earlier: false,
+            });
         }
         if let Some(block) = self.call(call) {
             block.tail = trailer.to_owned();

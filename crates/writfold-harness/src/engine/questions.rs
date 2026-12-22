@@ -10,7 +10,8 @@
 //! answer is its result, recorded at post-tool and released like any.
 use super::{Engine, ask::Open};
 use crate::did::Did;
-use crate::standings::{Reach, Standings};
+use crate::event::Count;
+use crate::standings::{Reach, Standings, reaches};
 use crate::turn::Phase;
 use crate::{
     event::{Closure, Command, View},
@@ -170,6 +171,7 @@ impl Engine {
     pub(crate) fn hosted(&mut self, event: Event, out: &mut Vec<Command>) {
         match event {
             Event::WayOut { question } => self.way_out(question, out),
+            Event::Uncertain(count) => counted(count, out),
             Event::ToolOutput { call, chunk } => {
                 out.push(Command::Show(View::CallOutput { call, chunk }));
             }
@@ -397,5 +399,16 @@ impl Engine {
             shown.fix = None;
         }
         Some(shown)
+    }
+}
+
+/// The count of uncertain calls was carried or ended (#972).
+fn counted(count: Count, out: &mut Vec<Command>) {
+    out.push(Command::Show(View::Uncertain(count)));
+    if count == Count::Dismissed {
+        out.push(Command::Show(View::Notice {
+            agent: crate::id::AgentId::MAIN,
+            text: "the count of uncertain calls is cleared".to_owned(),
+        }));
     }
 }
