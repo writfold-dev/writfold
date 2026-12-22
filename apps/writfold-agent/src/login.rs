@@ -23,8 +23,10 @@ pub enum Key {
 pub enum Task {
     /// Store this key.
     Key(Hidden),
-    /// Start the ChatGPT sign-in: by browser, or by device code.
-    Chatgpt { device: bool },
+    /// Start the ChatGPT sign-in in the browser.
+    Chatgpt,
+    /// The address the operator's browser ended on, pasted.
+    Pasted(Hidden),
     /// Give up the sign-in under way.
     Cancel,
 }
@@ -41,6 +43,8 @@ pub enum Move {
 enum Stage {
     Choose,
     Key,
+    /// Waiting for the browser; an address may be pasted instead.
+    Browser,
     Wait,
 }
 
@@ -49,42 +53,36 @@ pub struct Dialog {
     stage: Stage,
     choice: usize,
     typed: usize,
-    /// Why the ChatGPT choices are off, when they are.
-    off: Option<String>,
     note: Option<String>,
     told: Vec<String>,
 }
 
-const CHOICES: [(&str, &str); 3] = [
-    ("Sign in with ChatGPT", "your ChatGPT plan, in the browser"),
+const CHOICES: [(&str, &str); 2] = [
     (
-        "Sign in with ChatGPT, device code",
-        "for a host with no browser",
+        "Continue with ChatGPT",
+        "use your ChatGPT plan; opens your browser",
     ),
     ("Use an API key", "from the provider's dashboard"),
 ];
 
 impl Dialog {
-    pub fn new(provider: &'static str, off: Option<String>) -> Self {
-        // The cursor starts on the first choice that is on.
-        let choice = if off.is_some() { 2 } else { 0 };
+    pub fn new(provider: &'static str) -> Self {
         Dialog {
             provider,
             stage: Stage::Choose,
-            choice,
+            choice: 0,
             typed: 0,
-            off,
             note: None,
             told: Vec::new(),
         }
     }
 
-    /// What the input thread must do with keys: 1 choose, 2 type a hidden
-    /// key, 3 only wait for Esc.
+    /// What the input thread must do with keys: 1 choose, 2 type hidden
+    /// text, 3 only wait for Esc.
     pub fn stage(&self) -> u8 {
         match self.stage {
             Stage::Choose => 1,
-            Stage::Key => 2,
+            Stage::Key | Stage::Browser => 2,
             Stage::Wait => 3,
         }
     }
@@ -92,60 +90,30 @@ impl Dialog {
     pub fn key(&mut self, key: Key) -> Move {
         self.note = None;
         match (self.stage, key) {
-            (Stage::Wait, Key::Esc) => Move::Do(Task::Cancel),
-            (Stage::Wait, _) => Move::Stay,
+            (Stage::Wait | Stage::Browser, Key::Esc) => Move::Do(Task::Cancel),
+            (Stage::Wait | Stage::Browser, _) => Move::Stay,
             (_, Key::Esc) => Move::Close,
             (Stage::Key, _) => Move::Stay,
             (Stage::Choose, Key::Up) => {
-                self.choice = self.step(false);
+                self.choice = self.choice.saturating_sub(1);
                 Move::Stay
             }
             (Stage::Choose, Key::Down) => {
-                self.choice = self.step(true);
+                self.choice = (self.choice + 1).min(CHOICES.len() - 1);
                 Move::Stay
             }
             (Stage::Choose, Key::Enter) => self.chosen(),
         }
     }
 
-    /// Whether the choice at `at` is switched off.
-    fn is_off(&self, at: usize) -> bool {
-        self.off.is_some() && at < 2
-    }
-
-    /// The next choice that is on, in a direction; the cursor stays when
-    /// there is none.
-    fn step(&self, down: bool) -> usize {
-        let mut at = self.choice;
-        loop {
-            at = if down {
-                (at + 1).min(CHOICES.len() - 1)
-            } else {
-                at.saturating_sub(1)
-            };
-            if !self.is_off(at) {
-                return at;
-            }
-            if at == 0 || at == CHOICES.len() - 1 {
-                return self.choice;
-            }
-        }
-    }
-
     fn chosen(&mut self) -> Move {
-        if self.choice == 2 {
+        if self.choice == 1 {
             self.stage = Stage::Key;
-            return Move::Stay;
-        }
-        if let Some(why) = &self.off {
-            self.note = Some(why.clone());
             return Move::Stay;
         }
         self.stage = Stage::Wait;
         self.told = vec!["Starting the sign-in...".to_owned()];
-        Move::Do(Task::Chatgpt {
-            device: self.choice == 1,
-        })
+        Move::Do(Task::Chatgpt)
     }
 
     /// How many characters of the key are typed (never which).
@@ -153,14 +121,20 @@ impl Dialog {
         self.typed = count;
     }
 
-    /// Enter on the key row.
+    /// Enter on the hidden row: a key, or the address pasted back.
     pub fn entered(&mut self, key: Hidden) -> Move {
-        if self.stage != Stage::Key {
+        if !matches!(self.stage, Stage::Key | Stage::Browser) {
             return Move::Stay;
         }
         if key.reveal().trim().is_empty() {
             self.note = Some("nothing was entered".to_owned());
             return Move::Stay;
+        }
+        self.typed = 0;
+        if self.stage == Stage::Browser {
+            self.stage = Stage::Wait;
+            self.told = vec!["Finishing the sign-in...".to_owned()];
+            return Move::Do(Task::Pasted(key));
         }
         self.stage = Stage::Wait;
         self.told = vec!["Saving the key...".to_owned()];
@@ -169,22 +143,15 @@ impl Dialog {
 
     /// What a flow under way tells the operator.
     pub fn progress(&mut self, progress: &Progress) {
-        self.told = match progress {
-            Progress::Url { url, opened } => {
-                let first = if *opened {
-                    "Opening your browser. If it does not open, go to this address:"
-                } else {
-                    "Open this address in a browser:"
-                };
-                vec![first.to_owned(), url.clone()]
-            }
-            Progress::Code { url, code } => {
-                vec![
-                    format!("Go to {url}"),
-                    format!("and enter the code: {code}"),
-                ]
-            }
+        let Progress::Url { link, url, opened } = progress;
+        self.stage = Stage::Browser;
+        self.typed = 0;
+        let first = if *opened {
+            "Opening your browser. If it does not open, click or copy this link:"
+        } else {
+            "Open this link in your browser:"
         };
+        self.told = vec![first.to_owned(), link.clone(), url.clone()];
     }
 
     pub fn rows(&self, room: Room) -> Vec<Line> {
@@ -202,6 +169,7 @@ impl Dialog {
                 let dots = "\u{2022}".repeat(self.typed.min(room.width.saturating_sub(6)));
                 rows.push(Line::new(Tone::Plain, format!("  > {dots}")));
             }
+            Stage::Browser => self.browser_rows(&mut rows, room),
             Stage::Wait => {
                 let width = room.width.saturating_sub(4).max(8);
                 for text in &self.told {
@@ -221,7 +189,8 @@ impl Dialog {
         let hint = match self.stage {
             Stage::Choose => "  up/down choose · enter select · esc cancel",
             Stage::Key => "  enter saves · esc cancels",
-            Stage::Wait => "  waiting for you · esc cancels",
+            Stage::Browser => "  waiting for your browser · esc cancels",
+            Stage::Wait => "  one moment · esc cancels",
         };
         rows.push(Line::new(Tone::Dim, hint));
         rows.into_iter()
@@ -229,18 +198,37 @@ impl Dialog {
             .collect()
     }
 
+    /// The link, which is short enough to click; under it, for a browser on
+    /// another machine, the issuer's own address and where to paste what it
+    /// ends on.
+    fn browser_rows(&self, rows: &mut Vec<Line>, room: Room) {
+        let width = room.width.saturating_sub(4).max(8);
+        let mut told = self.told.iter();
+        for (text, tone) in told.by_ref().take(2).zip([Tone::Plain, Tone::Accent]) {
+            rows.push(Line::new(tone, format!("  {text}")));
+        }
+        rows.push(Line::new(
+            Tone::Dim,
+            "  Browser on another machine? Open this instead, then paste the address it ends on:",
+        ));
+        for text in told {
+            let letters: Vec<char> = text.chars().collect();
+            for piece in letters.chunks(width) {
+                rows.push(Line::new(
+                    Tone::Dim,
+                    format!("  {}", piece.iter().collect::<String>()),
+                ));
+            }
+        }
+        let dots = "\u{2022}".repeat(self.typed.min(room.width.saturating_sub(6)));
+        rows.push(Line::new(Tone::Plain, format!("  > {dots}")));
+    }
+
     fn choose_rows(&self, rows: &mut Vec<Line>) {
         for (at, (name, help)) in CHOICES.iter().enumerate() {
-            let off = self.is_off(at);
             let mut line = Line::new(Tone::Plain, if at == self.choice { "  > " } else { "    " });
-            line.push(
-                if off { Tone::Dim } else { Tone::Accent },
-                &format!("{}. {name}", at + 1),
-            );
-            line.push(
-                Tone::Dim,
-                &format!("  {}", if off { "off: no OAuth client ID" } else { help }),
-            );
+            line.push(Tone::Accent, &format!("{}. {name}", at + 1));
+            line.push(Tone::Dim, &format!("  {help}"));
             rows.push(if at == self.choice {
                 line.filled(Fill::Focus)
             } else {

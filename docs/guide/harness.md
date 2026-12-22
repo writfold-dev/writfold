@@ -8,6 +8,13 @@ Under Claude Code, Writfold's hooks are a guard: they judge the calls Claude Cod
 
 Install it ([install](install.md)), type `writfold`, then `/login` in the session. Plain `writfold` runs `writfold-agent`, found next to itself or on `PATH` (without it, `writfold` prints its help and how to install the harness); every `writfold` subcommand is unchanged. The session opens even with no key, so `/login` works there.
 
+`/login` offers two ways in:
+
+- **Continue with ChatGPT** uses your ChatGPT plan; no API key is needed. It opens your browser, or click the short link it shows, and approve Writfold there. If the browser is on another machine, open the long address instead and paste the address it ends on into the box. See and limit what Writfold may use at [chatgpt.com/settings/usage](https://chatgpt.com/settings/usage).
+- **Use an API key** stores a key from the provider's dashboard. `OPENAI_API_KEY` in the environment wins over both.
+
+`/status` says which one is in use and `/logout` signs out. `writfold-agent login`, `status` and `logout` do the same from a shell; `writfold-agent logout --forget` also forgets this machine's registration, which a change of ChatGPT account needs. If your plan does not offer the default model, the error lists those it does: start with `--model-id NAME`.
+
 `writfold-agent` with no options opens the interactive session on a KB and a run it chooses, and says so in one dim line before the session starts (`KB ... (~/kb), run run-... (current)`).
 
 - **KB**: `--kb DIR`, else the project's `.writfold/kb.toml` (`kb = "path"`, relative to the Git top-level of the working directory, absolute, or starting with `~/`), else `~/kb`. A missing `~/kb` is created on first start (`git init`, then Core's own `kb init`). A path from a project setting is never created: if it is not a KB the start is refused and says so.

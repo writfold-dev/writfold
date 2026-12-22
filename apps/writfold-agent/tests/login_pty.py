@@ -3,9 +3,11 @@
     python3 login_pty.py path/to/writfold-agent path/to/writfold
 
 Starts `writfold-agent --model openai` with no key anywhere, types /login,
-chooses "Use an API key", types a key (it must show as dots), then sends one
-prompt to a provider on this machine and checks the request carried the key.
-Then /status, and /logout, which removes the file. The key must be nowhere
+continues with ChatGPT against an issuer on this machine by following the
+short link, as a click does, and sends a prompt with the plan's token. Then it
+logs in with an API key (it must show as dots), sends a prompt with that, and
+runs /status and /logout, which removes the credential and keeps the
+registration. Needs `openssl` to sign the test issuer's id token. The key must be nowhere
 on screen, in the project or in the journal; the file is mode 0600. Nothing
 here calls OpenAI. Exits 1 on the first failure.
 """
@@ -14,6 +16,7 @@ import http.server
 import json
 import os
 import shutil
+import urllib.error
 import urllib.request
 import urllib.parse
 import subprocess
@@ -37,34 +40,73 @@ STREAMS = [open(os.path.join(FIXTURES, 'text.sse'), 'rb').read()]
 REQUESTS = []
 
 
-MINTED = 'sk-test-MINTED-0123456789'
+ACCESS = 'at-test-ACCESS-0123456789'
 REFRESH = 'rt-test-REFRESH-0123456789'
+PLAN = 'chatgpt.tokens.use.direct'
+SIGNER = os.path.join(HERE, '..', 'src', 'auth', 'tests', 'fixtures', 'test-only.der')
+ASKED = []
+REVOKED = []
+
+
+def b64(data):
+    return base64.urlsafe_b64encode(data).decode().rstrip('=')
+
+
+def openssl(*args, data=b''):
+    return subprocess.run(['openssl', *args], input=data, stdout=subprocess.PIPE, check=True).stdout
+
+
+def modulus():
+    text = openssl('rsa', '-inform', 'DER', '-in', SIGNER, '-noout', '-modulus').decode()
+    return bytes.fromhex(text.strip().split('=')[1])
 
 
 def jwt():
-    def part(value):
-        return base64.urlsafe_b64encode(json.dumps(value).encode()).decode().rstrip('=')
-    return f"{part({'alg': 'none'})}.{part({'exp': int(time.time()) + 3600, 'email': 'me@example.invalid'})}.sig"
+    asked = ASKED[-1]
+    claims = {'iss': BASE, 'aud': 'oaiapp_TEST', 'exp': int(time.time()) + 3600, 'sub': 'user-1',
+              'nonce': asked['nonce'][0], 'email': 'me@example.invalid'}
+    head = {'alg': 'RS256', 'kid': 'test'}
+    signed = f'{b64(json.dumps(head).encode())}.{b64(json.dumps(claims).encode())}'
+    mark = openssl('dgst', '-sha256', '-sign', SIGNER, '-keyform', 'DER', data=signed.encode())
+    return f'{signed}.{b64(mark)}'
 
 
 class Handler(http.server.BaseHTTPRequestHandler):
-    def issuer(self, body):
-        if 'grant_type=authorization_code' in body:
-            reply = {'id_token': jwt(), 'refresh_token': REFRESH}
-        else:
-            reply = {'access_token': MINTED}
-        data = json.dumps(reply).encode()
+    def answer(self, value):
+        data = json.dumps(value).encode()
         self.send_response(200)
         self.send_header('Content-Type', 'application/json')
         self.send_header('Content-Length', str(len(data)))
         self.end_headers()
         self.wfile.write(data)
 
+    def do_GET(self):
+        path, _, query = self.path.partition('?')
+        if path == '/api/accounts/authorize':
+            asked = urllib.parse.parse_qs(query)
+            ASKED.append(asked)
+            back = urllib.parse.urlencode({'code': 'good-code', 'state': asked['state'][0],
+                                           'client_id': 'oaiapp_TEST'})
+            self.send_response(302)
+            self.send_header('Location', asked['redirect_uri'][0] + '?' + back)
+            self.end_headers()
+        elif path == '/.well-known/openid-configuration':
+            self.answer({'jwks_uri': f'{BASE}/keys',
+                         'revocation_endpoint': f'{BASE}/api/accounts/oauth/revoke'})
+        elif path == '/keys':
+            self.answer({'keys': [{'kty': 'RSA', 'kid': 'test', 'n': b64(modulus()), 'e': 'AQAB'}]})
+        else:
+            self.send_error(404)
+
     def do_POST(self):
         length = int(self.headers.get('Content-Length', '0'))
         body = self.rfile.read(length).decode()
-        if self.path == '/oauth/token':
-            return self.issuer(body)
+        if self.path == '/api/accounts/oauth/token':
+            return self.answer({'access_token': ACCESS, 'refresh_token': REFRESH, 'id_token': jwt(),
+                                'expires_in': 3600, 'scope': f'openid {PLAN}'})
+        if self.path == '/api/accounts/oauth/revoke':
+            REVOKED.append(body)
+            return self.answer({})
         REQUESTS.append((self.headers.get('Authorization'), body))
         stream = STREAMS[min(len(REQUESTS), len(STREAMS)) - 1]
         self.send_response(200)
@@ -139,7 +181,7 @@ def gone(word, tries=20):
 tmux('new-session', '-d', '-x', '110', '-y', '40', '-c', KB, 'sh', '-c',
      f'env -u OPENAI_API_KEY DISPLAY= WAYLAND_DISPLAY= WSL_DISTRO_NAME= WSL_INTEROP= '
      f'XDG_CONFIG_HOME="{CONFIG}" OPENAI_BASE_URL={BASE} '
-     f'WRITFOLD_OPENAI_OAUTH_CLIENT_ID=app_TEST WRITFOLD_OPENAI_OAUTH_ISSUER={BASE} '
+     f'WRITFOLD_OPENAI_OAUTH_ISSUER={BASE} '
      f'"{AGENT}" --kb "{KB}" --run {RUN} --session s-login --model openai; '
      'echo "exit=$?"; sleep 120')
 time.sleep(1.0)
@@ -147,42 +189,45 @@ tmux('send-keys', '-l', '/login')
 wait_for('sign in with ChatGPT or an API key')
 tmux('send-keys', 'Enter')
 wait_for('Sign in to OpenAI')
-wait_for('3. Use an API key')
+wait_for('1. Continue with ChatGPT')
+wait_for('2. Use an API key')
 print('ok   the box lists the methods')
 tmux('send-keys', 'Enter')
-wait_for('oauth/authorize')
+wait_for('paste the address it ends on')
 time.sleep(0.5)
 rows = [line.strip() for line in screen()]
-at = next(i for i, line in enumerate(rows) if 'go to this address' in line or 'Open this address' in line)
-url = ''
-for line in rows[at + 1:]:
-    if not line or line.startswith('waiting for you'):
-        break
-    url += line
-query = urllib.parse.parse_qs(urllib.parse.urlparse(url).query)
-if query['code_challenge_method'] != ['S256'] or query['client_id'] != ['app_TEST']:
-    fail(f'the address is not a PKCE request: {url}')
-forged = urllib.parse.urlencode({'code': 'evil', 'state': 'forged'})
+link = next((line for line in rows if line.startswith('http://127.0.0.1:') and '?' not in line), None)
+if link is None:
+    fail('no short link on a row of its own')
+forged = urllib.parse.urlencode({'code': 'evil', 'state': 'forged', 'client_id': 'x'})
 try:
-    urllib.request.urlopen(query['redirect_uri'][0] + '?' + forged)
+    urllib.request.urlopen(link.rsplit('/', 1)[0] + '/auth/callback?' + forged)
     fail('a forged state was accepted')
 except urllib.error.HTTPError as error:
     if error.code != 400:
         fail(f'a forged state got {error.code}')
-print('ok   the browser flow shows its address and refuses a forged state')
-good = urllib.parse.urlencode({'code': 'good-code', 'state': query['state'][0]})
-urllib.request.urlopen(query['redirect_uri'][0] + '?' + good).read()
-wait_for('signed in with ChatGPT as me@example.invalid')
+print('ok   the browser flow shows a short link and refuses a forged state')
+urllib.request.urlopen(link).read()
+wait_for('as me@example.invalid')
+if ASKED[0]['client_id'] != ['dynamic_agent_client'] or ASKED[0]['code_challenge_method'] != ['S256']:
+    fail(f'not a first registration with PKCE: {ASKED[0]}')
 if 'chatgpt' not in open(AUTH).read():
     fail('the ChatGPT sign-in was not stored')
 if oct(os.stat(AUTH).st_mode & 0o777) != '0o600':
     fail('the file is not 0600')
 print('ok   the code was exchanged and the sign-in stored')
+tmux('send-keys', '-l', 'Say hello.')
+tmux('send-keys', 'Enter')
+wait_for('Café is open.')
+if len(REQUESTS) != 1 or REQUESTS[0][0] != f'Bearer {ACCESS}':
+    fail('the request did not carry the access token')
+if [tool['type'] for tool in json.loads(REQUESTS[0][1])['tools']] != ['namespace']:
+    fail('the tools are not grouped')
+print('ok   one request on the plan, with its token and grouped tools')
 tmux('send-keys', '-l', '/login')
 wait_for('sign in with ChatGPT or an API key')
 tmux('send-keys', 'Enter')
 wait_for('Sign in to OpenAI')
-tmux('send-keys', 'Down')
 tmux('send-keys', 'Down')
 tmux('send-keys', 'Enter')
 wait_for('input is hidden')
@@ -200,11 +245,15 @@ mode = oct(os.stat(AUTH).st_mode & 0o777)
 if mode != '0o600':
     fail(f'the credential file is mode {mode}')
 print('ok   the file is written, mode 0600')
-tmux('send-keys', '-l', 'Say hello.')
+tmux('send-keys', '-l', 'And again.')
 tmux('send-keys', 'Enter')
-wait_for('Café is open.')
-if len(REQUESTS) != 1 or REQUESTS[0][0] != f'Bearer {KEY}':
-    fail(f'the request did not carry the stored key: {REQUESTS}')
+for _ in range(60):
+    time.sleep(0.25)
+    if len(REQUESTS) == 2:
+        break
+if len(REQUESTS) != 2 or REQUESTS[1][0] != f'Bearer {KEY}':
+    fail('the request did not carry the stored key')
+time.sleep(1.0)
 print('ok   one request, with the stored key as the bearer')
 tmux('send-keys', '-l', '/status')
 tmux('send-keys', 'Enter')
@@ -212,11 +261,12 @@ wait_for('signed in with a stored API key')
 tmux('send-keys', '-l', '/logout')
 tmux('send-keys', 'Enter')
 wait_for('signed out')
-if os.path.exists(AUTH):
-    fail('the credential file is still there after /logout')
-print('ok   /logout removed the file')
+kept = open(AUTH).read()
+if KEY in kept or 'oaiapp_TEST' not in kept:
+    fail('/logout must remove the credential and keep the registration')
+print('ok   /logout removed the credential and kept the registration')
 text = '\n'.join(screen())
-for secret in (KEY, MINTED, REFRESH):
+for secret in (KEY, ACCESS, REFRESH):
     if secret in text:
         fail('a secret is on the screen')
 tmux('send-keys', 'C-c')
@@ -227,7 +277,7 @@ for base in (KB,):
         for name in names:
             with open(os.path.join(dirpath, name), 'rb') as handle:
                 data = handle.read()
-                for secret in (KEY, MINTED, REFRESH):
+                for secret in (KEY, ACCESS, REFRESH):
                     if secret.encode() in data:
                         fail(f'a secret is in {dirpath}/{name}')
 print('ok   the key is in no file of the project, journal included')

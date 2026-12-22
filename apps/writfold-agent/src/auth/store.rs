@@ -1,8 +1,9 @@
 //! The credential file: `$XDG_CONFIG_HOME/writfold/auth.json`, else
 //! `~/.config/writfold/auth.json`, mode 0600 in a 0700 directory, an object
 //! keyed by provider ID, written whole to a sibling file and renamed over the
-//! old one. Never inside a project or under a `.git` directory.
-use super::credential::Credential;
+//! old one. Beside the credentials it keeps this installation's identifier
+//! and its registration, which outlive a sign-out. Never inside a project or under a `.git` directory.
+use super::credential::{Client, Credential};
 use serde_json::{Map, Value, json};
 use std::io::Write;
 use std::path::{Path, PathBuf};
@@ -58,9 +59,9 @@ impl Store {
         Ok(())
     }
 
-    /// Every provider's entry, as stored; empty when there is no file. A file
-    /// other users can read is refused.
-    fn entries(&self) -> Result<Map<String, Value>, String> {
+    /// The whole file, as stored; empty when there is none. A file other
+    /// users can read is refused.
+    fn whole(&self) -> Result<Map<String, Value>, String> {
         let meta = match std::fs::metadata(&self.path) {
             Ok(meta) => meta,
             Err(why) if why.kind() == std::io::ErrorKind::NotFound => return Ok(Map::new()),
@@ -76,54 +77,161 @@ impl Store {
         let value: Value = serde_json::from_str(&text).map_err(|why| {
             format!("the credential file is not one this version can read: {why}")
         })?;
-        let providers = value
-            .get("providers")
-            .and_then(Value::as_object)
-            .filter(|_| value.get("version").and_then(Value::as_u64) == Some(VERSION));
-        providers
+        match value {
+            Value::Object(all)
+                if all.get("version").and_then(Value::as_u64) == Some(VERSION)
+                    && all.get("providers").is_some_and(Value::is_object) =>
+            {
+                Ok(all)
+            }
+            _ => Err("the credential file is not one this version can read".to_owned()),
+        }
+    }
+
+    /// `name`d under `table`, or null.
+    fn entry(&self, table: &str, name: &str) -> Result<Value, String> {
+        Ok(self
+            .whole()?
+            .get(table)
+            .and_then(|all| all.get(name))
             .cloned()
-            .ok_or_else(|| "the credential file is not one this version can read".to_owned())
+            .unwrap_or(Value::Null))
     }
 
     /// `provider`'s stored credential, or `None`.
     pub fn load(&self, provider: &str) -> Result<Option<Credential>, String> {
-        match self.entries()?.get(provider) {
-            Some(entry) => Credential::from_json(entry).map(Some),
-            None => Ok(None),
+        match self.entry("providers", provider)? {
+            Value::Null => Ok(None),
+            entry => Credential::from_json(&entry).map(Some),
         }
     }
 
-    /// Replace `provider`'s entry, keeping the others, all or nothing.
+    /// This installation's registration with `provider`, kept over a sign-out.
+    pub fn client(&self, provider: &str) -> Result<Option<Client>, String> {
+        match self.entry("clients", provider)? {
+            Value::Null => Ok(None),
+            entry => Client::from_json(&entry).map(Some),
+        }
+    }
+
+    /// This installation's identifier, made and kept the first time.
+    pub fn host(&self) -> Result<String, String> {
+        self.locked(|| {
+            let mut all = self.whole()?;
+            if let Some(host) = all.get("host").and_then(Value::as_str) {
+                return Ok(host.to_owned());
+            }
+            let host = super::oauth::host_id()?;
+            all.insert("host".into(), json!(host));
+            self.write(all)?;
+            Ok(host)
+        })
+    }
+
+    /// Put `value` at `name` under `table`, or take it out.
+    fn set(all: &mut Map<String, Value>, table: &str, name: &str, value: Option<Value>) -> bool {
+        let Some(rows) = all
+            .entry(table)
+            .or_insert_with(|| json!({}))
+            .as_object_mut()
+        else {
+            return false;
+        };
+        match value {
+            Some(value) => rows.insert(name.to_owned(), value).is_some(),
+            None => rows.remove(name).is_some(),
+        }
+    }
+
+    /// Replace `provider`'s entry, keeping the others, all or nothing. The
+    /// caller holds the lock ([`Store::locked`]).
+    pub fn save_held(&self, provider: &str, credential: &Credential) -> Result<(), String> {
+        let mut all = self.whole()?;
+        Self::set(&mut all, "providers", provider, Some(credential.to_json()));
+        if let Credential::Chatgpt { client, .. } = credential {
+            Self::set(&mut all, "clients", provider, Some(client.to_json()));
+        }
+        self.write(all)
+    }
+
     pub fn save(&self, provider: &str, credential: &Credential) -> Result<(), String> {
-        let mut all = self.entries()?;
-        all.insert(provider.to_owned(), credential.to_json());
-        self.write(&all)
+        self.locked(|| self.save_held(provider, credential))
     }
 
-    /// Remove `provider`'s entry, and the file when it was the last one;
-    /// whether there was an entry.
-    pub fn remove(&self, provider: &str) -> Result<bool, String> {
-        let mut all = self.entries()?;
-        let had = all.remove(provider).is_some();
-        if all.is_empty() {
-            return match std::fs::remove_file(&self.path) {
-                Ok(()) => Ok(had),
-                Err(why) if why.kind() == std::io::ErrorKind::NotFound => Ok(false),
-                Err(why) => Err(io_why("remove", &why)),
-            };
-        }
-        if had {
-            self.write(&all)?;
-        }
+    /// Keep a registration whose sign-in cannot be used yet.
+    pub fn save_client(&self, provider: &str, client: &Client) -> Result<(), String> {
+        self.locked(|| {
+            let mut all = self.whole()?;
+            Self::set(&mut all, "clients", provider, Some(client.to_json()));
+            self.write(all)
+        })
+    }
+
+    /// Forget this installation's registration with `provider`.
+    pub fn forget(&self, provider: &str) -> Result<bool, String> {
+        self.locked(|| {
+            let mut all = self.whole()?;
+            let had = Self::set(&mut all, "clients", provider, None);
+            self.write(all)?;
+            Ok(had)
+        })
+    }
+
+    /// Remove `provider`'s credential; whether there was one. The caller
+    /// holds the lock.
+    pub fn remove_held(&self, provider: &str) -> Result<bool, String> {
+        let mut all = self.whole()?;
+        let had = Self::set(&mut all, "providers", provider, None);
+        self.write(all)?;
         Ok(had)
     }
 
-    fn write(&self, all: &Map<String, Value>) -> Result<(), String> {
+    pub fn remove(&self, provider: &str) -> Result<bool, String> {
+        self.locked(|| self.remove_held(provider))
+    }
+
+    /// Do `work` while no other session changes the file. A refresh token
+    /// is good once, so two sessions must not both spend it.
+    pub fn locked<T>(&self, work: impl FnOnce() -> Result<T, String>) -> Result<T, String> {
         let dir = (self.path.parent())
             .ok_or_else(|| "the credential path has no directory".to_owned())?;
         make_dir(dir).map_err(|why| io_why("write", &why))?;
+        let lock = std::fs::OpenOptions::new()
+            .create(true)
+            .append(true)
+            .open(dir.join(".auth.lock"))
+            .map_err(|why| io_why("lock", &why))?;
+        lock.lock().map_err(|why| io_why("lock", &why))?;
+        // Closing the file lets the lock go, however `work` ended.
+        work()
+    }
+
+    /// Write the whole file; one that holds nothing is removed.
+    fn write(&self, mut all: Map<String, Value>) -> Result<(), String> {
+        let dir = (self.path.parent())
+            .ok_or_else(|| "the credential path has no directory".to_owned())?;
+        for table in ["providers", "clients"] {
+            let empty = all
+                .get(table)
+                .and_then(Value::as_object)
+                .is_none_or(Map::is_empty);
+            if empty {
+                all.remove(table);
+            }
+        }
+        all.remove("version");
+        if all.is_empty() {
+            return match std::fs::remove_file(&self.path) {
+                Err(why) if why.kind() != std::io::ErrorKind::NotFound => {
+                    Err(io_why("remove", &why))
+                }
+                _ => Ok(()),
+            };
+        }
+        all.insert("version".into(), json!(VERSION));
+        all.entry("providers").or_insert_with(|| json!({}));
         let temp = dir.join(format!(".auth.json.{}.tmp", std::process::id()));
-        let text = json!({"version": VERSION, "providers": all}).to_string();
+        let text = Value::Object(all).to_string();
         let written = (|| -> std::io::Result<()> {
             let mut file = create_private(&temp)?;
             file.write_all(text.as_bytes())?;

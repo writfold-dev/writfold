@@ -8,6 +8,12 @@ This page is for someone pinned to one release who wants to upgrade on purpose. 
 
 A line marked **fix** changed an answer that was wrong; anything depending on the old answer was depending on the fault.
 
+## v0.6.0-dev.83
+
+- **`/login` signs in with ChatGPT.** "Continue with ChatGPT" opens your browser and uses your ChatGPT plan, with no API key and nothing to set up. It is OpenAI's documented sign-in for open-source apps. See [starting the harness](harness.md#starting-it).
+- **Removed:** `WRITFOLD_OPENAI_OAUTH_CLIENT_ID` and `login --method device`, which never worked without a client ID.
+- `/logout` also ends the ChatGPT session at OpenAI. `writfold-agent logout --forget` forgets the machine's registration.
+
 ## v0.6.0-dev.82
 
 Starting the agent is now install, `writfold`, `/login`. The [news note](../news/2026-12-21-type-writfold.md) has the story; what a setup could notice:

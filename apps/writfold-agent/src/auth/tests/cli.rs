@@ -53,7 +53,7 @@ fn a_key_from_stdin_signs_in_status_says_so_without_the_key_and_logout_removes_i
 }
 
 #[test]
-fn a_bad_key_a_bad_method_and_chatgpt_without_a_client_id_are_refused() -> TestResult {
+fn a_bad_key_a_bad_method_and_an_empty_key_are_refused() -> TestResult {
     let tmp = Tmp::new("cli-bad")?;
     let src = source(&tmp);
     let why = go("login", &["--api-key-stdin"], &src, "has a space\n")
@@ -61,10 +61,6 @@ fn a_bad_key_a_bad_method_and_chatgpt_without_a_client_id_are_refused() -> TestR
         .ok_or("accepted")?;
     assert!(!why.contains("has a space"), "{why}");
     assert!(go("login", &["--method", "nope"], &src, "").is_err());
-    let off = go("login", &["--method", "chatgpt"], &src, "")
-        .err()
-        .ok_or("started")?;
-    assert!(off.contains("WRITFOLD_OPENAI_OAUTH_CLIENT_ID"), "{off}");
     assert!(
         go("login", &["--api-key-stdin"], &src, "\n").is_err(),
         "an empty key"

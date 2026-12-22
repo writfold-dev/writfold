@@ -25,6 +25,7 @@ use writfold_harness::{
 
 mod history;
 mod live;
+mod plan;
 mod pool;
 mod retry;
 mod sse;
@@ -65,6 +66,8 @@ pub struct OpenAi {
     live: Option<Sink>,
     /// Where the key comes from, asked before every request.
     source: Option<crate::auth::Source>,
+    /// Requests use the operator's ChatGPT plan, as of the last one built.
+    plan: bool,
 }
 
 impl OpenAi {
@@ -118,6 +121,13 @@ impl OpenAi {
         if let Some(source) = &self.source {
             self.endpoint.key = source.resolve()?;
         }
+        // A ChatGPT token is for OpenAI's API and is sent nowhere else.
+        let there = self.endpoint.base == DEFAULT_BASE || self.endpoint.is_local();
+        if self.plan && !there {
+            return Err(format!(
+                "a ChatGPT sign-in works only with {DEFAULT_BASE}: unset OPENAI_BASE_URL, or use an API key"
+            ));
+        }
         Ok(())
     }
 
@@ -131,6 +141,7 @@ impl OpenAi {
             pending: std::collections::BTreeMap::new(),
             live: None,
             source: None,
+            plan: false,
         }
     }
 
@@ -152,14 +163,45 @@ impl OpenAi {
             .items(agent)
             .iter()
             .map(|item| item.wire())
+            .map(|wire| if self.plan { plan::item(wire) } else { wire })
             .collect();
+        let tools = if self.plan {
+            plan::tools(tools::definitions())
+        } else {
+            tools::definitions()
+        };
         json!({"model": self.model, "instructions": INSTRUCTIONS, "input": input,
-               "tools": tools::definitions(), "parallel_tool_calls": true,
+               "tools": tools, "parallel_tool_calls": true,
                "stream": true, "store": false})
         .to_string()
     }
 
+    /// How the next request is paid for, read before its bytes are built.
+    fn settle_plan(&mut self) {
+        self.plan = self
+            .tape
+            .planned()
+            .unwrap_or_else(|| self.source.as_ref().is_some_and(crate::auth::Source::plan));
+    }
+
+    /// A plan offers some models and not others: say which, when a request
+    /// failed over its model.
+    fn over_model(&self, why: &str) -> Option<String> {
+        if !self.plan || self.tape.replaying() || !why.contains("model") {
+            return None;
+        }
+        let offered = plan::offered(&self.endpoint.catalog()?);
+        (!offered.is_empty() && !offered.contains(&self.model)).then(|| {
+            format!(
+                "{why}; your plan offers {}: start with --model-id NAME",
+                offered.join(", ")
+            )
+        })
+    }
+
     fn failed(&self, text: String, why: &str) -> Vec<ModelStep> {
+        let more = self.over_model(why);
+        let why = more.as_deref().unwrap_or(why);
         let mut steps = Vec::new();
         if !text.is_empty() {
             steps.push(ModelStep::Text(text));
@@ -179,6 +221,7 @@ impl Model for OpenAi {
 
     fn assemble(&mut self, agent: AgentId, released: &[Released]) -> Option<String> {
         self.history.release(agent, released);
+        self.settle_plan();
         let body = self.body(agent);
         self.pending.insert(agent, body.clone());
         Some(body)
@@ -256,6 +299,7 @@ impl OpenAi {
             return body;
         }
         self.history.release(agent, released);
+        self.settle_plan();
         self.body(agent)
     }
 

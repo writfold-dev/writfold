@@ -5,6 +5,7 @@
 //! A secret is a `Secret` everywhere here: it prints as nothing.
 use crate::provider::Secret;
 use credential::Credential;
+use flow::Known;
 use oauth::Config;
 use std::path::PathBuf;
 use std::sync::Arc;
@@ -22,14 +23,13 @@ pub mod oauth;
 pub mod store;
 
 #[cfg(test)]
-mod tests;
+pub(crate) mod tests;
 
 /// How a provider can be signed in to.
 #[derive(Clone, Copy, Debug)]
 pub struct OauthRow {
     pub issuer: &'static str,
     pub issuer_var: &'static str,
-    pub client_var: &'static str,
 }
 
 /// One provider: data, and nothing the engine sees.
@@ -49,15 +49,14 @@ pub const OPENAI: Provider = Provider {
     oauth: Some(OauthRow {
         issuer: "https://auth.openai.com",
         issuer_var: "WRITFOLD_OPENAI_OAUTH_ISSUER",
-        client_var: "WRITFOLD_OPENAI_OAUTH_CLIENT_ID",
     }),
 };
 
 /// The providers `/login` lists.
 pub const PROVIDERS: &[Provider] = &[OPENAI];
 
-const OFF: &str = "ChatGPT sign-in is off: Writfold has no OAuth client ID of its own; set \
-                   WRITFOLD_OPENAI_OAUTH_CLIENT_ID (docs/rfcs/2026-12-19-harness-login.md)";
+/// Where the operator sees and limits what an app may use of their plan.
+pub const USAGE: &str = "https://chatgpt.com/settings/usage";
 
 type Env = Arc<dyn Fn(&str) -> Option<String> + Send + Sync>;
 
@@ -121,22 +120,40 @@ impl Source {
             .filter(|text| !text.is_empty())
     }
 
-    /// The OAuth settings, or why ChatGPT sign-in is off.
+    /// The issuer a ChatGPT sign-in goes to.
     pub fn oauth(&self) -> Result<Config, String> {
         let row = self
             .provider
             .oauth
             .ok_or("this provider has no ChatGPT sign-in")?;
-        let var = |name| {
-            (self.env)(name)
-                .map(|v| v.trim().to_owned())
-                .filter(|v| !v.is_empty())
-        };
-        let client_id = var(row.client_var).ok_or_else(|| OFF.to_owned())?;
-        let issuer = var(row.issuer_var).unwrap_or_else(|| row.issuer.to_owned());
-        let config = Config { issuer, client_id };
+        let issuer = (self.env)(row.issuer_var)
+            .map(|v| v.trim().to_owned())
+            .filter(|v| !v.is_empty())
+            .unwrap_or_else(|| row.issuer.to_owned());
+        let config = Config { issuer };
         config.check()?;
         Ok(config)
+    }
+
+    /// What this installation already is to the issuer.
+    pub fn known(&self) -> Result<Known, String> {
+        let file = self.file()?;
+        Ok(Known {
+            host: file.host()?,
+            client: file.client(self.provider.id)?,
+        })
+    }
+
+    /// Whether requests use the operator's ChatGPT plan: no key in the
+    /// environment, and a ChatGPT sign-in stored.
+    pub fn plan(&self) -> bool {
+        self.env_key().is_none()
+            && self.store.as_ref().is_some_and(|store| {
+                matches!(
+                    store.load(self.provider.id),
+                    Ok(Some(Credential::Chatgpt { .. }))
+                )
+            })
     }
 
     fn file(&self) -> Result<&Store, String> {
@@ -162,17 +179,42 @@ impl Source {
         match (decide::pick(env.is_some(), known, now), env, stored) {
             (decide::Pick::Env, Some(text), _) => Secret::new(text),
             (decide::Pick::Stored, _, Some(found)) => Ok(found.key().clone()),
-            (decide::Pick::Refresh, _, Some(found)) => {
-                let renewed = flow::refresh(&self.oauth()?, &found, now)
-                    .map_err(|why| format!("{why}; sign in again with /login"))?;
-                self.file()?.save(self.provider.id, &renewed)?;
-                Ok(renewed.key().clone())
-            }
+            (decide::Pick::Refresh, ..) => self.renew(),
             _ => Err(format!(
                 "{} is not set and no one is signed in; run `writfold-agent login` or type /login",
                 self.provider.env
             )),
         }
+    }
+
+    /// Renew the stored sign-in, one session at a time: a session that
+    /// waited finds the credential the other one stored, and uses it.
+    fn renew(&self) -> Result<Secret, String> {
+        let (config, store, id) = (self.oauth()?, self.file()?, self.provider.id);
+        store.locked(|| {
+            let again = "sign in again with /login";
+            let Some(found) = store.load(id)? else {
+                return Err(format!("the sign-in was removed; {again}"));
+            };
+            let now = (self.clock)();
+            if decide::pick(false, found.stored(), now) == decide::Pick::Stored {
+                return Ok(found.key().clone());
+            }
+            match flow::refresh(&config, &found, now) {
+                Ok(renewed) => {
+                    store.save_held(id, &renewed)?;
+                    Ok(renewed.key().clone())
+                }
+                Err(why) if why.is_final() => {
+                    store.remove_held(id)?;
+                    Err(format!("the ChatGPT sign-in has ended; {again}"))
+                }
+                Err(why) => Err(format!(
+                    "the ChatGPT sign-in could not be renewed: {}",
+                    why.said
+                )),
+            }
+        })
     }
 
     /// Store a pasted API key.
@@ -187,10 +229,46 @@ impl Source {
         self.file()?.save(self.provider.id, credential)
     }
 
-    /// Remove the stored credential; whether there was one.
-    pub fn sign_out(&self) -> Result<bool, String> {
+    /// Keep the registration of a sign-in that did not allow plan use.
+    pub fn keep_client(&self, client: &credential::Client) -> Result<(), String> {
+        self.file()?.save_client(self.provider.id, client)
+    }
+
+    /// Remove the stored credential, ending a ChatGPT session at the issuer
+    /// first; what was done, in one line, and whether there was one.
+    pub fn sign_out(&self) -> Result<(bool, String), String> {
+        let Some(store) = &self.store else {
+            return Ok((false, "no stored credential to remove".into()));
+        };
+        let ended = match store.load(self.provider.id) {
+            Ok(Some(Credential::Chatgpt {
+                refresh: Some(token),
+                client,
+                ..
+            })) => Some(
+                self.oauth()
+                    .and_then(|config| config.revoke(token.reveal(), &client.id)),
+            ),
+            _ => None,
+        };
+        let had = store.remove(self.provider.id)?;
+        Ok((
+            had,
+            match (had, ended) {
+                (false, _) => "no stored credential to remove".to_owned(),
+                (true, Some(Err(why))) => format!(
+                    "signed out here, but ChatGPT did not confirm it ({why}); you can disconnect Writfold at {USAGE}"
+                ),
+                (true, _) => "signed out: the stored credential is removed".to_owned(),
+            },
+        ))
+    }
+
+    /// Forget this installation's registration, so the next sign-in may be
+    /// another account.
+    pub fn forget(&self) -> Result<bool, String> {
         match &self.store {
-            Some(store) => store.remove(self.provider.id),
+            Some(store) => store.forget(self.provider.id),
             None => Ok(false),
         }
     }
@@ -212,32 +290,12 @@ impl Source {
         match stored {
             None => format!("{name}: not signed in; type /login"),
             Some(Credential::ApiKey { .. }) => format!("{name}: signed in with a stored API key"),
-            Some(Credential::Chatgpt {
-                expires_at,
-                account,
-                ..
-            }) => format!(
-                "{name}: signed in with ChatGPT as {}; {}",
-                account.as_deref().unwrap_or("an account"),
-                until(expires_at, (self.clock)())
+            Some(Credential::Chatgpt { client, .. }) => format!(
+                "{name}: using your ChatGPT plan as {}; see and limit its use at {USAGE}",
+                client.label.as_deref().unwrap_or("your account")
             ),
         }
     }
-}
-
-/// How long until `at`, in words.
-pub fn until(at: u64, now: u64) -> String {
-    if now >= at {
-        return "the sign-in has expired and is renewed at the next request".to_owned();
-    }
-    let left = at - now;
-    let (n, unit) = match left {
-        0..=119 => (left, "s"),
-        120..=7199 => (left / 60, " min"),
-        7200..=172_799 => (left / 3600, " h"),
-        _ => (left / 86_400, " days"),
-    };
-    format!("expires in {n}{unit}")
 }
 
 /// Text the operator typed that must not be shown: a key, as it travels

@@ -1,48 +1,96 @@
-//! The claims of an id token, read without checking its signature: the
-//! token came from the issuer's own TLS answer and is only read for a
-//! display name and an expiry, never trusted for access.
+//! The id token of a sign-in: its signature is checked against the issuer's
+//! published keys, then its issuer, audience, expiry and nonce, before
+//! anything in it is believed (OpenID Connect Core 3.1.3.7).
 use super::b64;
+use ring::signature::{RSA_PKCS1_2048_8192_SHA256, RsaPublicKeyComponents};
 use serde_json::Value;
 
-pub fn claims(token: &str) -> Option<Value> {
-    let payload = token.split('.').nth(1)?;
-    serde_json::from_slice(&b64::decode(payload)?).ok()
+/// How far the two clocks may be apart, in seconds.
+const LEEWAY: u64 = 120;
+
+/// What the token must say.
+pub struct Want<'a> {
+    pub issuer: &'a str,
+    pub client: &'a str,
+    pub nonce: &'a str,
+    pub now: u64,
 }
 
-/// The expiry, seconds since the epoch.
-pub fn expiry(claims: &Value) -> Option<u64> {
-    claims.get("exp")?.as_u64()
+/// Whose sign-in it is.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct Who {
+    /// The issuer's identifier of the account.
+    pub subject: String,
+    /// A label for the operator: the email when there is one.
+    pub label: Option<String>,
 }
 
-/// The account's label: its email, else its subject.
-pub fn account(claims: &Value) -> Option<String> {
-    let text = |name: &str| claims.get(name)?.as_str().map(str::to_owned);
-    text("email").or_else(|| text("sub"))
+fn json(part: &str) -> Option<Value> {
+    serde_json::from_slice(&b64::decode(part)?).ok()
 }
 
-#[cfg(test)]
-pub fn token(claims: &Value) -> String {
-    format!(
-        "{}.{}.sig",
-        b64::encode(b"{\"alg\":\"none\"}"),
-        b64::encode(claims.to_string().as_bytes())
-    )
+/// Whether one of the issuer's keys signed `signed`. A key is used only
+/// for RS256, and only the one the token names when it names one.
+fn signed_by(keys: &Value, id: Option<&str>, signed: &str, signature: &[u8]) -> bool {
+    let list = keys.get("keys").and_then(Value::as_array);
+    list.into_iter().flatten().any(|key| {
+        let text = |name: &str| key.get(name).and_then(Value::as_str);
+        if text("kty") != Some("RSA") || (id.is_some() && text("kid") != id) {
+            return false;
+        }
+        let part = |name: &str| text(name).and_then(b64::decode);
+        let (Some(n), Some(e)) = (part("n"), part("e")) else {
+            return false;
+        };
+        RsaPublicKeyComponents { n, e }
+            .verify(&RSA_PKCS1_2048_8192_SHA256, signed.as_bytes(), signature)
+            .is_ok()
+    })
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use serde_json::json;
-
-    #[test]
-    fn the_expiry_and_the_account_are_read_and_a_bad_token_reads_as_nothing() {
-        let value = token(&json!({"exp": 99, "email": "a@example.invalid"}));
-        let read = claims(&value);
-        assert_eq!(read.as_ref().and_then(expiry), Some(99));
-        assert_eq!(
-            read.as_ref().and_then(account).as_deref(),
-            Some("a@example.invalid")
-        );
-        assert!(claims("nope").is_none() && claims("a.!!.c").is_none());
+/// Read the token, or say which check it fails. The error never repeats it.
+pub fn verify(token: &str, keys: &Value, want: &Want<'_>) -> Result<Who, String> {
+    let bad = |what: &str| format!("the sign-in's identity could not be checked: {what}");
+    let (signed, signature) = token.rsplit_once('.').ok_or_else(|| bad("not a token"))?;
+    let (head, body) = signed.split_once('.').ok_or_else(|| bad("not a token"))?;
+    let head = json(head).ok_or_else(|| bad("not a token"))?;
+    if head.get("alg").and_then(Value::as_str) != Some("RS256") {
+        return Err(bad("its signature is not RS256"));
     }
+    let signature = b64::decode(signature).ok_or_else(|| bad("no signature"))?;
+    let id = head.get("kid").and_then(Value::as_str);
+    if !signed_by(keys, id, signed, &signature) {
+        return Err(bad("its signature is not the issuer's"));
+    }
+    let claims = json(body).ok_or_else(|| bad("not a token"))?;
+    let text = |name: &str| claims.get(name).and_then(Value::as_str);
+    if text("iss").map(|iss| iss.trim_end_matches('/')) != Some(want.issuer) {
+        return Err(bad("another issuer"));
+    }
+    let audience = match claims.get("aud") {
+        Some(Value::Array(all)) => all.iter().any(|one| one.as_str() == Some(want.client)),
+        Some(one) => one.as_str() == Some(want.client),
+        None => false,
+    };
+    if !audience {
+        return Err(bad("it is for another client"));
+    }
+    let expires = claims.get("exp").and_then(Value::as_u64).unwrap_or(0);
+    if expires.saturating_add(LEEWAY) <= want.now {
+        return Err(bad("it has expired"));
+    }
+    if text("nonce") != Some(want.nonce) {
+        return Err(bad("it is not from this sign-in"));
+    }
+    let subject = text("sub")
+        .filter(|sub| !sub.is_empty())
+        .ok_or_else(|| bad("it names no account"))?;
+    Ok(Who {
+        subject: subject.to_owned(),
+        label: text("email").map(str::to_owned),
+    })
 }
+
+#[cfg(test)]
+#[path = "tests/jwt.rs"]
+mod tests;

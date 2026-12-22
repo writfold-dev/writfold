@@ -2,16 +2,15 @@
 rfc: "2026-12-19-harness-login"
 title: "Signing in to OpenAI from the harness: /login, a stored credential, /logout and /status"
 status: accepted
-implementation: in-progress
+implementation: complete
 authors: [Claude]
 created: 2026-12-19
-updated: 2026-12-19
+updated: 2026-12-22
 issue: https://github.com/writfold-dev/writfold/issues/741
 milestone: "Harness 2"
 supersedes: []
 superseded_by: []
-blocked_on:
-  - "owner question: Writfold has no registered OAuth client; see Open questions"
+blocked_on: []
 ---
 
 # RFC: Signing in to OpenAI from the harness: /login, a stored credential, /logout and /status
@@ -28,10 +27,14 @@ that records that the credential changed and never what it is. OpenAI is the
 only provider; a second provider reuses the credential port, not this
 file's contents.
 
-The API-key mode is built end to end. The ChatGPT mode is built against a
-fake OAuth server and is **off until the operator supplies an OAuth client
-ID** (Open questions): Writfold has none of its own, and the only public one
-belongs to another product.
+Both modes are built. "Continue with ChatGPT" uses the route OpenAI
+documents for open-source and local apps
+([Sign in with ChatGPT](https://developers.openai.com/siwc/token-sharing-open-source)):
+the first sign-in registers the installation and is given a client ID of its
+own, so there is none to ship and nothing for the operator to set up. The
+22 December amendment replaced the first design (Codex's flow with an API key
+minted from the id token, and a device code), which was off for want of a
+client ID.
 
 ## Prior art
 
@@ -157,43 +160,51 @@ fake server and a PTY script, as the provider is.
 
 ### A provider is data and one adapter
 
-Provider-neutral and no larger than needed: `auth::Provider` is a static
-row (`id`, display name, the environment variable, the methods it offers:
-`ApiKey` and, optionally, `Oauth { issuer, client_id_var, flows }`). The
-file, the `pick` decision, the commands, the box and the journal event know
-only this row and the provider's `id`. What differs per provider is one
-adapter: how an OAuth success becomes a request key (OpenAI mints an API key
-by token exchange; another provider might use the access token itself).
-There is one row today, `openai`. `/login` lists the rows; with one it goes
-straight to the choice of method. No registry, no loading of code, no
-plugin surface.
+`auth::Provider` is a static row: `id`, display name, the environment
+variable, and optionally the issuer of its browser sign-in. The file, the
+`pick` decision, the commands, the box and the journal event know only this
+row. There is one row today, `openai`. No registry, no loading of code.
 
 ### Two modes
 
-- **Use an API key.** The operator types or pastes a key in a masked
-  field. It is validated as visible ASCII (the provider's `Secret::new`),
-  not sent anywhere, and stored. No request is made to prove it works: the
-  first model request does, and says so if it does not.
-- **Sign in with ChatGPT.** Authorization code with PKCE through the
-  loopback server above, then the token exchange for an API key, then both
-  stored. Where no browser can be opened, or the operator picks it, the
-  device-code flow runs instead; from the shell (`writfold-agent login`), on a host
-  whose browser cannot reach the loopback port (WSL with a Windows browser,
-  SSH), the operator may paste the redirect URL or the code and press Enter
-  instead of waiting. The in-terminal box shows the address (and a device
-  code) and has no paste field: a key typed there is the only text it takes. The terminal shows the URL (and the code),
-  and opens the browser with `xdg-open`, `open`, `wslview` or `cmd.exe /c
-  start` when one is found. Writfold sends the exchanged API key to the
-  provider; it does not use ChatGPT's own backend, so one provider adapter
-  serves both modes.
+- **Continue with ChatGPT** (first in the list). Authorization code with PKCE
+  through a loopback server on `127.0.0.1`, port 1455 or 1457.
+  - *Registration.* The first sign-in goes out as `dynamic_agent_client` with
+    the app's name and a random identifier of this installation; the callback
+    brings the client ID that was issued. That ID is used for the exchange
+    and every later sign-in. A callback that names another client than the
+    one asked for is refused, and so is a first one that names none.
+  - *Who signed in.* The id token's RS256 signature is checked against the
+    issuer's published keys, then its issuer, audience, expiry and nonce. A
+    later sign-in by another account is refused: `logout --forget` registers
+    anew. The check uses `ring`, already in the binary as the TLS stack's
+    crypto.
+  - *What was allowed.* Without the scope `chatgpt.tokens.use.direct` the plan
+    may not be used: the sign-in says so, keeps the registration, and the next
+    try asks for consent again.
+  - *The link.* The issuer's address is too long to click in a terminal, so
+    the loopback server also serves a short one that redirects to it. The
+    long one is under it, for a browser on another machine; the address that
+    browser ends on can be pasted into the box or the shell command. On WSL
+    the browser is opened with `wslview` or `rundll32.exe`; `cmd.exe /c start`
+    cut the address at its first `&`.
+- **Use an API key.** Typed or pasted in a masked field, checked as visible
+  ASCII and stored. No request is made to prove it works; the first model
+  request says so if it does not.
 
-The OAuth client ID has no default. `WRITFOLD_OPENAI_OAUTH_CLIENT_ID` names
-it, and the issuer is `https://auth.openai.com` unless
-`WRITFOLD_OPENAI_OAUTH_ISSUER` names another (tests name a loopback server;
-an issuer that is not `https`, or loopback `http`, is refused). Without a
-client ID the ChatGPT choice is listed, says why it is off and how to turn
-it on, and does nothing else. This is the unimplemented branch the Open
-questions section records.
+`WRITFOLD_OPENAI_OAUTH_ISSUER` names another issuer for tests; one that is not
+`https`, or loopback `http`, is refused. The addresses the issuer publishes
+(keys, revocation) must be under the issuer itself.
+
+### Requests on a plan
+
+The access token is the bearer of the same `POST /v1/responses`; ChatGPT's own
+backend is never called, and the token is sent only to OpenAI's API (or this
+machine, for tests). The route wants tools grouped, so they are sent in one
+namespace, and a replayed call names it. A recording says which form it holds,
+so it replays with no sign-in. A reached limit is not retried and is shown with
+the page where usage is seen and limited. A plan offers some models and not
+others: when a request fails over its model, the ones it offers are listed.
 
 ### Where the credential lives
 
@@ -207,17 +218,15 @@ project. An existing file with wider permissions is not read; the error says
 `chmod 600`.
 
 ```json
-{"version":1,"providers":{"openai":{"mode":"api_key","api_key":"..."}}}
-{"version":1,"providers":{"openai":{"mode":"chatgpt","api_key":"...",
- "refresh_token":"...","id_token":"...","expires_at":1766200000,
- "account":"user@example.com"}}}
+{"version":1,"host":"urn:uuid:...",
+ "clients":{"openai":{"id":"oaiapp_...","subject":"...","label":"user@example.com","plan":true}},
+ "providers":{"openai":{"mode":"chatgpt","access_token":"...","refresh_token":"...",
+  "expires_at":1766200000,"client":{"id":"oaiapp_...","subject":"...","label":"...","plan":true}}}}
 ```
 
-The file is keyed by provider ID (pi's shape). Saving or removing one
-provider's entry keeps the others as they are, bytes included.
-
-`expires_at` is the id token's `exp` claim (seconds since the epoch). The
-access token is not kept: nothing here calls an API that wants it.
+The file is keyed by provider ID (pi's shape); saving or removing one entry
+keeps the others. `host` and `clients` identify this installation, are not
+secrets, and outlive a sign-out.
 
 ### Precedence and refresh
 
@@ -225,27 +234,27 @@ access token is not kept: nothing here calls an API that wants it.
 The environment key being set means the stored file is not read at all, and
 `/status` says "from the environment". The credential is resolved at each
 model request, not once at start, so `/login` takes effect on the next step
-and a long session refreshes in the middle. A refresh posts the refresh
-token to the issuer (form-encoded like the other grants; Codex's refresh is
-JSON, and which the server requires is unconfirmed), mints a new API key from the new id token, and writes
-the file as above; two sessions refreshing together each write a whole
-file, and the later one wins. A refresh that fails leaves the old file and
-fails the request with "sign in again: `/login`"; nothing retries it in a
-loop.
+and a long session refreshes in the middle. A refresh token is good once and
+the answer replaces it, so a refresh happens under a file lock: a session that
+waited reads the file again and uses what the other one stored. When the
+issuer says the token is finished, the credential is removed and the request
+fails with "sign in again with /login"; any other failure keeps it.
 
 ### Commands
 
 - `/login` opens a box under the prompt, as Claude Code's does: the choices
   with the selected one filled, Up and Down, Enter, Esc. API key: a masked
   row (the keys never reach the prompt editor, the recall history or the
-  screen as text). ChatGPT: the URL, the state of the wait and Esc to give
-  up. The box takes the keys while it is open.
-- `/logout` removes the file. It does not touch the environment.
+  screen as text). ChatGPT: the link, a masked row for a pasted address, and
+  Esc to give up. The box takes the keys while it is open.
+- `/logout` ends the session at the issuer, then removes the credential
+  whatever the issuer answered; if it did not confirm, that is said, with where
+  to disconnect the app. It does not touch the environment.
 - `/status` prints one line: signed in or not, the mode (`API key`,
   `ChatGPT`, `environment`), the account for ChatGPT, and the expiry. Never
   a key, a token or any part of one.
-- `writfold-agent login [openai] [--method key|chatgpt|device] [--api-key-stdin]`,
-  `logout` and `status` do the same from a shell. The key is read from the
+- `writfold-agent login [openai] [--method key|chatgpt] [--api-key-stdin]`,
+  `logout [--forget]` and `status` do the same from a shell. The key is read from the
   terminal with echo off, or from stdin; never from an argument, which
   would be in the process list and the shell history.
 
@@ -274,9 +283,10 @@ line, the terminal) and assert the sentinel is nowhere.
 
 | Threat | Answer |
 | --- | --- |
-| Another local user or process connects to the callback | The server binds `127.0.0.1` only, serves one request, and a callback whose `state` is not the one issued is answered 400 and does not end the wait |
+| Another local user or process connects to the callback | The server binds `127.0.0.1` only, and a callback whose `state` is not the one issued is answered 400 and does not end the wait |
 | A page the browser visits reaches the callback with a forged code | `state` (128 bits, from the OS) and PKCE: the code is useless without the verifier, which never leaves the process |
 | The callback is left open | One accepted callback ends it; a timeout (default 5 minutes) and Esc end it; it is never started by anything but `/login` |
+| An answer or an id token from somewhere else, or replayed | `iss`, the signature, the audience and a fresh nonce are checked before the sign-in is stored |
 | The token endpoint is something else | `https` only, except loopback in tests; redirects are not followed |
 | The file is read by another user | 0600 in 0700, atomic write; a wider file is refused |
 | The credential is committed | The path is never in a project or under `.git` |
@@ -292,47 +302,36 @@ words ("`OPENAI_API_KEY` is not set") and adds where to sign in. An
 interactive session starts without a credential and says so; a `--prompt`
 turn without one still refuses to start.
 
-## Open questions (for the owner)
+## Open questions
 
-1. **An OAuth client ID.** Codex's is public in its source, but it is
-   registered for Codex (its redirect URIs, its `originator`, its terms).
-   Shipping it as Writfold's default would present Writfold as Codex to
-   OpenAI's sign-in page, and a change on their side would break it without
-   notice. The options are: register a Writfold client (if OpenAI offers
-   that to third parties), or the owner sets
-   `WRITFOLD_OPENAI_OAUTH_CLIENT_ID` for their own machine, knowingly. Until
-   then the ChatGPT mode is built and tested against a fake server and off
-   by default.
-2. Whether a minted key works for a ChatGPT account with no API
-   organisation. Codex falls back to its own backend there; Writfold does
-   not, and says "this account has no API access; use an API key".
-3. Whether the issuer takes a form-encoded refresh (above).
-4. A key ring (`libsecret`, Keychain) instead of a file: not built; a new
+1. A key ring (`libsecret`, Keychain) instead of a file: not built; a new
    dependency needs its own RFC.
 
-## As built
-
-`apps/writfold-agent/src/auth/` (the provider row, `decide`, `store`,
-`credential`, `oauth`, `callback`, `flow`, `browser`, `cli`), `login.rs`
-(the box), `live/signin.rs` (the loop's side), `Event::AuthChanged` in the
-harness crate and its journal line. The ChatGPT choices are listed and say
-they are off until `WRITFOLD_OPENAI_OAUTH_CLIENT_ID` is set.
+The three questions of the first version (a client ID, whether a minted key
+works without an API organisation, and the form of a refresh) are closed by
+the documented route.
 
 ## Not built
 
 The Lean statement of `pick`; a key ring; a second provider's credential;
-listing or switching between accounts.
+switching between accounts; a device code (OpenAI documents none for this
+route).
 
 ## Evidence and tests
 
-All on loopback, none against OpenAI: a fake OAuth server (code exchange,
-token exchange for a key, refresh, a bad `state`, a timeout, a denial, the
-device flow); file mode and atomicity; precedence and the four laws;
-`/logout` removes the file; redaction by sentinel through every path; a
-tmux script that opens `/login`, enters a key, makes one request against a
-loopback provider and checks the header, the screen and every file.
+All on loopback, none against OpenAI: a fake issuer that registers, signs,
+rotates and revokes (first and later sign-ins, a forged state and issuer, a
+denial, a timeout, a replayed nonce, plan use not allowed, another
+registration, another account, four sessions refreshing at once); every check
+of the id token failing alone; file mode and atomicity; the four laws;
+redaction by sentinel through every path, recordings included; and
+`tests/login_pty.py`, which signs in both ways in a terminal and checks the
+requests, the screen and every file.
 
 ## Decision log
 
 - 2026-12-19: drafted and accepted under the owner's standing approval
   (issue #741), with the OAuth client question left open for the owner.
+- 2026-12-22: amended to OpenAI's documented route for open-source apps, which
+  closes that question. Codex's client ID was not used: it is another
+  product's registration.

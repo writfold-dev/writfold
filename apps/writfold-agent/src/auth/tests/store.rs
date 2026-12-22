@@ -24,13 +24,14 @@ fn the_file_is_private_in_a_private_directory_and_leaves_no_temporary_behind() -
     store.save("openai", &key()?)?;
     assert_eq!(mode(store.path())?, 0o600);
     assert_eq!(mode(store.path().parent().ok_or("no dir")?)?, 0o700);
-    let names: Vec<_> = std::fs::read_dir(store.path().parent().ok_or("no dir")?)
+    let mut names: Vec<_> = std::fs::read_dir(store.path().parent().ok_or("no dir")?)
         .map_err(|e| e.to_string())?
         .flatten()
         .map(|e| e.file_name())
         .collect();
-    assert_eq!(names.len(), 1, "{names:?}");
-    store.save("openai", &chatgpt()?)?;
+    names.sort();
+    assert_eq!(names, [".auth.lock", "auth.json"], "no temporary is left");
+    store.save("openai", &chatgpt(1_234, Some("rt-SENTINEL"))?)?;
     assert_eq!(mode(store.path())?, 0o600, "a rewrite stays private");
     assert_eq!(store.load("openai")?.map(|c| c.mode()), Some("chatgpt"));
     Ok(())
@@ -57,13 +58,18 @@ fn a_provider_is_one_entry_saving_keeps_the_others_and_removing_the_last_removes
     let tmp = Tmp::new("keyed")?;
     let store = Store::at(tmp.path().join("auth.json"));
     store.save("openai", &key()?)?;
-    store.save("other", &chatgpt()?)?;
+    store.save("other", &chatgpt(1_234, Some("rt-SENTINEL"))?)?;
     assert_eq!(store.load("openai")?.map(|c| c.mode()), Some("api_key"));
     assert_eq!(store.load("other")?.map(|c| c.mode()), Some("chatgpt"));
     assert!(store.remove("openai")?);
     assert!(store.load("openai")?.is_none() && store.path().exists());
     assert!(!store.remove("openai")?);
     assert!(store.remove("other")?);
+    assert!(
+        store.client("other")?.is_some(),
+        "signing out unregistered it"
+    );
+    assert!(store.forget("other")?);
     assert!(
         !store.path().exists(),
         "the last entry takes the file with it"

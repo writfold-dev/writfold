@@ -6,9 +6,9 @@ use crate::login::{Dialog, Move, Task};
 use crate::surface::Outcome;
 
 impl Present {
-    /// `/login`: open the box. `off` says why the ChatGPT choices are off.
-    pub fn open_login(&mut self, provider: &'static str, off: Option<String>) {
-        self.login = Some(Dialog::new(provider, off));
+    /// `/login`: open the box.
+    pub fn open_login(&mut self, provider: &'static str) {
+        self.login = Some(Dialog::new(provider));
         self.sync_login();
     }
 
@@ -24,6 +24,7 @@ impl Present {
         if let Some(dialog) = self.login.as_mut() {
             dialog.progress(progress);
         }
+        self.sync_login();
     }
 
     /// Say a line under the prompt: the answer of `/status` and `/logout`.

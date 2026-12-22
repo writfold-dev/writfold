@@ -7,6 +7,7 @@ mod compact;
 mod live;
 mod loopback;
 mod parallel;
+mod plan;
 mod schema;
 mod tape;
 mod wire;

@@ -83,6 +83,18 @@ impl Tape {
         }
     }
 
+    /// Whether the recorded session used a ChatGPT plan, whose requests are
+    /// built differently; `None` when nothing is replayed. A replay reads
+    /// no sign-in, so the recording has to say.
+    pub fn planned(&self) -> Option<bool> {
+        let Tape::Replay(all, _) = self else {
+            return None;
+        };
+        let all = all.lock().ok()?;
+        let first: Value = serde_json::from_str(&all.first()?.request).ok()?;
+        Some(super::plan::is_grouped(&first))
+    }
+
     pub fn replaying(&self) -> bool {
         matches!(self, Tape::Replay(..))
     }

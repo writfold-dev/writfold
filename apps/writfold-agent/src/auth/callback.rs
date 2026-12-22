@@ -2,6 +2,8 @@
 //! serves `/auth/callback` until one request carries the `state` it issued,
 //! and stops: on that request, on a timeout, or when asked. A request with
 //! another state, another path or no code is answered and does not end it.
+//! It also serves one short address that leads to the issuer's, which is too
+//! long to click or copy out of a terminal.
 use std::io::{Read, Write};
 use std::net::{Ipv4Addr, TcpListener, TcpStream};
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -22,8 +24,18 @@ pub enum Ended {
     Bad(String),
 }
 
+/// What the issuer sent back.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct Answer {
+    pub code: String,
+    /// The client ID a first registration was given.
+    pub client: Option<String>,
+}
+
 pub struct Callback {
     listener: TcpListener,
+    /// The short path served, and where it leads.
+    offer: Option<(String, String)>,
 }
 
 impl Callback {
@@ -45,7 +57,10 @@ impl Callback {
         listener
             .set_nonblocking(true)
             .map_err(|why| format!("cannot listen on this machine for the sign-in: {why}"))?;
-        Ok(Callback { listener })
+        Ok(Callback {
+            listener,
+            offer: None,
+        })
     }
 
     pub fn port(&self) -> u16 {
@@ -56,14 +71,22 @@ impl Callback {
         format!("http://127.0.0.1:{}/auth/callback", self.port())
     }
 
-    /// Wait for the code that comes with `state`: from the browser, or
-    /// pasted by the operator (the redirect address, or the bare code).
+    /// Serve a short address that leads to `url`, and say it.
+    pub fn offer(&mut self, url: &str) -> Result<String, String> {
+        let path = format!("/{}", super::oauth::word(6)?);
+        let link = format!("http://127.0.0.1:{}{path}", self.port());
+        self.offer = Some((path, url.to_owned()));
+        Ok(link)
+    }
+
+    /// Wait for the answer that carries `state` from `issuer`: from the
+    /// browser, or pasted by the operator (the address it ended on).
     pub fn wait(
         &self,
-        state: &str,
+        wanted: (&str, &str),
         timeout: Duration,
         (cancel, paste): (&AtomicBool, &mut dyn FnMut() -> Option<String>),
-    ) -> Result<String, Ended> {
+    ) -> Result<Answer, Ended> {
         let end = Instant::now() + timeout;
         loop {
             if cancel.load(Ordering::Relaxed) {
@@ -73,11 +96,11 @@ impl Callback {
                 return Err(Ended::Timeout);
             }
             if let Some(text) = paste() {
-                return pasted(&text, state).map_err(Ended::Bad);
+                return pasted(&text, wanted).map_err(Ended::Bad);
             }
             match self.listener.accept() {
                 Ok((stream, _)) => {
-                    if let Some(done) = serve(stream, state) {
+                    if let Some(done) = serve(stream, wanted, self.offer.as_ref()) {
                         return done;
                     }
                 }
@@ -88,7 +111,11 @@ impl Callback {
 }
 
 /// Answer one connection; `Some` when it ends the wait.
-fn serve(mut stream: TcpStream, state: &str) -> Option<Result<String, Ended>> {
+fn serve(
+    mut stream: TcpStream,
+    wanted: (&str, &str),
+    offer: Option<&(String, String)>,
+) -> Option<Result<Answer, Ended>> {
     #[expect(
         clippy::let_underscore_must_use,
         reason = "a socket that refuses the option still serves; the read that follows reports its own failure"
@@ -115,50 +142,91 @@ fn serve(mut stream: TcpStream, state: &str) -> Option<Result<String, Ended>> {
         .split(' ')
         .next()?;
     let (path, query) = target.split_once('?').unwrap_or((target, ""));
+    if let Some((_, url)) = offer.filter(|(short, _)| short == path) {
+        send(
+            &mut stream,
+            "302 Found",
+            &format!("Location: {url}\r\n"),
+            "",
+        );
+        return None;
+    }
     if path != "/auth/callback" {
         reply(&mut stream, "404 Not Found", "not found");
         return None;
     }
+    match answer(query, wanted) {
+        Reading::Other(why) => {
+            reply(&mut stream, "400 Bad Request", why);
+            None
+        }
+        Reading::Denied(why) => {
+            reply(
+                &mut stream,
+                "200 OK",
+                "Sign-in was denied. You can close this tab.",
+            );
+            Some(Err(Ended::Denied(why)))
+        }
+        Reading::Good(answer) => {
+            reply(&mut stream, "200 OK", PAGE);
+            Some(Ok(answer))
+        }
+    }
+}
+
+/// What a query string says.
+enum Reading {
+    Good(Answer),
+    /// The issuer's error code.
+    Denied(String),
+    /// Not an answer to this sign-in.
+    Other(&'static str),
+}
+
+/// Read the issuer's answer. The state is checked before anything else in
+/// it, then who sent it when it says (RFC 9207).
+fn answer(query: &str, (state, issuer): (&str, &str)) -> Reading {
     let param = |name: &str| {
         query
-            .split('&')
+            .split(['&', '#'])
             .filter_map(|pair| pair.split_once('='))
             .find(|(key, _)| *key == name)
             .map(|(_, value)| unescape(value))
+            .filter(|value| !value.is_empty())
     };
     if param("state").as_deref() != Some(state) {
-        reply(
-            &mut stream,
-            "400 Bad Request",
-            "the state does not match this sign-in",
-        );
-        return None;
+        return Reading::Other("the state does not match this sign-in");
+    }
+    let from = param("iss");
+    if from.is_some_and(|iss| iss.trim_end_matches('/') != issuer.trim_end_matches('/')) {
+        return Reading::Other("the answer is from another issuer");
     }
     if let Some(error) = param("error") {
-        reply(
-            &mut stream,
-            "200 OK",
-            "Sign-in was denied. You can close this tab.",
-        );
-        return Some(Err(Ended::Denied(
+        return Reading::Denied(
             error
                 .chars()
                 .filter(|c| c.is_ascii_lowercase() || *c == '_')
                 .take(40)
                 .collect(),
-        )));
+        );
     }
-    let Some(code) = param("code").filter(|code| !code.is_empty()) else {
-        reply(&mut stream, "400 Bad Request", "no code");
-        return None;
-    };
-    reply(&mut stream, "200 OK", PAGE);
-    Some(Ok(code))
+    match param("code") {
+        Some(code) => Reading::Good(Answer {
+            code,
+            client: param("client_id"),
+        }),
+        None => Reading::Other("the answer has no code"),
+    }
 }
 
 fn reply(stream: &mut TcpStream, status: &str, body: &str) {
+    send(stream, status, "", body);
+}
+
+fn send(stream: &mut TcpStream, status: &str, extra: &str, body: &str) {
     let text = format!(
-        "HTTP/1.1 {status}\r\nContent-Type: text/html; charset=utf-8\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",
+        "HTTP/1.1 {status}\r\n{extra}Cache-Control: no-store\r\nReferrer-Policy: no-referrer\r\nContent-Type: text/html; charset=utf-8\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",
         body.len()
     );
     #[expect(
@@ -195,26 +263,19 @@ fn unescape(text: &str) -> String {
     String::from_utf8_lossy(&out).into_owned()
 }
 
-/// What an operator pasted instead of waiting: the redirect URL, or the
-/// bare code. The state must match when a URL is given.
-pub fn pasted(text: &str, state: &str) -> Result<String, String> {
+/// What an operator pasted instead of waiting: the address the browser
+/// ended on.
+pub fn pasted(text: &str, wanted: (&str, &str)) -> Result<Answer, String> {
     let text = text.trim();
-    let Some((_, query)) = text.split_once('?') else {
-        return if text.is_empty() {
-            Err("nothing was pasted".into())
-        } else {
-            Ok(text.to_owned())
-        };
-    };
-    let find = |name: &str| {
-        query
-            .split(['&', '#'])
-            .filter_map(|pair| pair.split_once('='))
-            .find(|(key, _)| *key == name)
-            .map(|(_, value)| unescape(value))
-    };
-    if find("state").as_deref() != Some(state) {
-        return Err("the pasted address is not from this sign-in (state differs)".into());
+    if text.is_empty() {
+        return Err("nothing was pasted".into());
     }
-    find("code").ok_or_else(|| "the pasted address has no code".to_owned())
+    let Some((_, query)) = text.split_once('?') else {
+        return Err("paste the whole address the browser ends on".into());
+    };
+    match answer(query, wanted) {
+        Reading::Good(answer) => Ok(answer),
+        Reading::Denied(why) => Err(format!("sign-in was denied ({why})")),
+        Reading::Other(why) => Err(format!("the pasted address is not usable: {why}")),
+    }
 }

@@ -115,6 +115,10 @@ impl Endpoint {
         }
     }
 
+    pub fn is_local(&self) -> bool {
+        host_is_local(&self.base)
+    }
+
     /// A key is sent over TLS, or to this machine, and nowhere else.
     pub fn check(&self) -> Result<(), String> {
         if self.base.starts_with("https://")
@@ -124,6 +128,27 @@ impl Endpoint {
         } else {
             Err("the base URL must be https (http only for this machine)".into())
         }
+    }
+
+    /// The models the signed-in account offers. A question of its own, asked
+    /// only after a request failed over its model.
+    pub fn catalog(&self) -> Option<serde_json::Value> {
+        self.check().ok()?;
+        let reply = ureq::AgentBuilder::new()
+            .timeout(Duration::from_secs(10))
+            .redirects(0)
+            .build()
+            .get(&format!("{}/models", self.base))
+            .set("Authorization", &format!("Bearer {}", self.key.0))
+            .call()
+            .ok()?;
+        let mut text = String::new();
+        reply
+            .into_reader()
+            .take(4 << 20)
+            .read_to_string(&mut text)
+            .ok()?;
+        serde_json::from_str(&text).ok()
     }
 
     #[expect(
@@ -293,15 +318,21 @@ fn nap(wait: Duration, cancel: &AtomicBool) -> Result<(), String> {
 }
 
 fn failure(code: u16, body: &str, wait: Option<u64>) -> Failure {
-    let quota = body.contains("insufficient_quota");
+    let quota = body.contains("insufficient_quota") || super::plan::spent(body);
     Failure::Status { code, quota, wait }
 }
 
 /// What the provider said was wrong, in one short line.
 fn summary(code: u16, body: &str) -> String {
-    let said = serde_json::from_str::<serde_json::Value>(body)
-        .ok()
-        .and_then(|v| v["error"]["message"].as_str().map(str::to_owned));
+    let body = serde_json::from_str::<serde_json::Value>(body).unwrap_or_default();
+    let code_said = body["error"]["code"].as_str().unwrap_or("");
+    if let Some(advice) = super::plan::advice(code_said) {
+        return advice;
+    }
+    let said = body["error"]["message"]
+        .as_str()
+        .or(body["detail"].as_str())
+        .map(str::to_owned);
     let said: String = said.unwrap_or_default().chars().take(200).collect();
     format!("the provider answered {code}: {said}")
 }

@@ -1,4 +1,4 @@
-//! `writfold-agent login | logout | status [PROVIDER]`: the same sign-in as
+//! `writfold-agent login | logout [--forget] | status [PROVIDER]`: the same sign-in as
 //! the terminal's `/login`, from a shell. The key is read from the
 //! terminal with echo off, or from stdin with `--api-key-stdin`; never
 //! from an argument, which the process list and the shell history keep.
@@ -13,7 +13,6 @@ use std::time::Duration;
 enum Method {
     Key,
     Chatgpt,
-    Device,
 }
 
 /// Run the subcommand `args` names, or `None` when they name none.
@@ -50,8 +49,7 @@ fn method(rest: &[String]) -> Result<Option<Method>, String> {
             "--method" => match words.next().map(String::as_str) {
                 Some("key") => Some(Method::Key),
                 Some("chatgpt") => Some(Method::Chatgpt),
-                Some("device") => Some(Method::Device),
-                _ => return Err("--method is key, chatgpt or device".into()),
+                _ => return Err("--method is key or chatgpt".into()),
             },
             _ => None,
         };
@@ -71,13 +69,13 @@ pub fn run(
     match command {
         "status" => put(out, &source.status()).map(|()| 0),
         "logout" => {
-            let had = source.sign_out()?;
-            let said = if had {
-                "signed out; the stored credential is removed"
-            } else {
-                "no stored credential to remove"
-            };
-            put(out, said).map(|()| 0)
+            let (_, said) = source.sign_out()?;
+            put(out, &said)?;
+            if rest.iter().any(|word| word == "--forget") {
+                source.forget()?;
+                put(out, "the next ChatGPT sign-in registers this machine anew")?;
+            }
+            Ok(0)
         }
         _ => login(rest, source, input, out).map(|()| 0),
     }
@@ -101,7 +99,7 @@ fn login(
             source.sign_in_key(&text)?;
             writeln!(out, "signed in with an API key").map_err(|e| e.to_string())
         }
-        other => chatgpt(source, other == Method::Device, out),
+        Method::Chatgpt => chatgpt(source, out),
     }
 }
 
@@ -112,7 +110,7 @@ fn ask(
 ) -> Result<Method, String> {
     writeln!(
         out,
-        "Sign in to {}:\n  1. Sign in with ChatGPT\n  2. Use an API key",
+        "Sign in to {}:\n  1. Continue with ChatGPT (use your ChatGPT plan)\n  2. Use an API key",
         provider.name
     )
     .map_err(|e| e.to_string())?;
@@ -159,39 +157,38 @@ fn read_key(
     Ok(line.trim().to_owned())
 }
 
-fn chatgpt(source: &Source, device: bool, out: &mut dyn Write) -> Result<(), String> {
-    let config = source.oauth()?;
+fn chatgpt(source: &Source, out: &mut dyn Write) -> Result<(), String> {
+    let (config, known) = (source.oauth()?, source.known()?);
     let cancel = AtomicBool::new(false);
     let mut say = |progress: Progress| {
         #[expect(
             clippy::let_underscore_must_use,
             reason = "a closed or broken output cannot be told about, and the caller goes on"
         )]
-        let _ = match progress {
-            Progress::Url { url, opened: true } => writeln!(
+        let _ = {
+            let Progress::Url { link, url, opened } = progress;
+            let first = if opened {
+                "Opening your browser. If it does not open, use this link:"
+            } else {
+                "Open this link in your browser:"
+            };
+            writeln!(
                 out,
-                "Opening your browser. If it does not open, or cannot reach this machine, go to:\n{url}\nthen paste the address it ends on here and press Enter."
-            ),
-            Progress::Url { url, opened: false } => writeln!(
-                out,
-                "Open this address in a browser:\n{url}\nIf the browser is on another machine, paste the address it ends on here and press Enter."
-            ),
-            Progress::Code { url, code } => writeln!(out, "Go to {url} and enter the code {code}"),
+                "{first}\n  {link}\n\nBrowser on another machine? Open this instead, then paste the address it ends on here and press Enter:\n{url}"
+            )
         };
     };
     let (to, pasted) = std::sync::mpsc::channel();
-    if !device {
-        std::thread::spawn(move || {
-            let mut line = String::new();
-            if std::io::stdin().read_line(&mut line).is_ok() {
-                #[expect(
-                    clippy::let_underscore_must_use,
-                    reason = "a closed channel means the receiver has gone, and there is no one left to tell"
-                )]
-                let _ = to.send(line);
-            }
-        });
-    }
+    std::thread::spawn(move || {
+        let mut line = String::new();
+        if std::io::stdin().read_line(&mut line).is_ok_and(|n| n > 0) {
+            #[expect(
+                clippy::let_underscore_must_use,
+                reason = "a closed channel means the receiver has gone, and there is no one left to tell"
+            )]
+            let _ = to.send(line);
+        }
+    });
     let mut paste = || pasted.try_recv().ok();
     let mut hooks = Hooks {
         say: &mut say,
@@ -199,18 +196,19 @@ fn chatgpt(source: &Source, device: bool, out: &mut dyn Write) -> Result<(), Str
         open: &browser::open,
         timeout: Duration::from_secs(300),
         port: callback::PORT,
-        poll: Duration::from_secs(5),
         paste: &mut paste,
         now: super::now(),
     };
-    let done = if device {
-        flow::device(&config, &mut hooks)
-    } else {
-        flow::browser(&config, &mut hooks)
-    };
-    let credential = done.map_err(|why| why.to_string())?;
+    let credential = flow::browser(&config, &known, &mut hooks).map_err(|why| {
+        if let flow::Failed::NoPlan(client) = &why
+            && let Err(also) = source.keep_client(client)
+        {
+            return also;
+        }
+        why.to_string()
+    })?;
     source.sign_in(&credential)?;
-    println!("signed in with ChatGPT");
+    println!("{}", source.status());
     Ok(())
 }
 

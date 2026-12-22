@@ -1274,6 +1274,7 @@ dependencies = [
  "crossterm",
  "loom",
  "regex",
+ "ring",
  "serde_json",
  "sha2",
  "unicode-segmentation",

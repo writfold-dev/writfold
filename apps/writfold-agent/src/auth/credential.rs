@@ -1,7 +1,21 @@
-//! What is stored: a key and, for a ChatGPT sign-in, what renews it. Every
+//! What is stored: a key, or a ChatGPT sign-in and what renews it. Every
 //! secret is a [`Secret`]; `Debug` prints the mode and nothing else.
 use crate::provider::Secret;
 use serde_json::{Value, json};
+
+/// This installation's registration with the issuer. It outlives a sign-out,
+/// so the next sign-in is the same app to the operator and to the issuer.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct Client {
+    /// The client ID the issuer gave it.
+    pub id: String,
+    /// The account it belongs to, as the issuer names it.
+    pub subject: String,
+    /// The account's label, for the operator.
+    pub label: Option<String>,
+    /// The operator allowed it to use the ChatGPT plan.
+    pub plan: bool,
+}
 
 #[derive(Clone)]
 pub enum Credential {
@@ -9,18 +23,37 @@ pub enum Credential {
         key: Secret,
     },
     Chatgpt {
-        /// The API key minted from the id token: what a request sends.
-        key: Secret,
+        /// What a request sends; good until `expires_at`.
+        access: Secret,
         refresh: Option<Secret>,
-        id_token: Secret,
         expires_at: u64,
-        account: Option<String>,
+        client: Client,
     },
 }
 
 impl std::fmt::Debug for Credential {
     fn fmt(&self, out: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         write!(out, "Credential({})", self.mode())
+    }
+}
+
+fn bad() -> String {
+    "the credential file is not one this version can read; run `writfold-agent logout`, then sign in again".to_owned()
+}
+
+impl Client {
+    pub fn to_json(&self) -> Value {
+        json!({"id": self.id, "subject": self.subject, "label": self.label, "plan": self.plan})
+    }
+
+    pub fn from_json(value: &Value) -> Result<Self, String> {
+        let text = |name: &str| value.get(name).and_then(Value::as_str).map(str::to_owned);
+        Ok(Client {
+            id: text("id").ok_or_else(bad)?,
+            subject: text("subject").ok_or_else(bad)?,
+            label: text("label"),
+            plan: value.get("plan").and_then(Value::as_bool) == Some(true),
+        })
     }
 }
 
@@ -33,9 +66,11 @@ impl Credential {
         }
     }
 
+    /// What a request sends.
     pub fn key(&self) -> &Secret {
         match self {
-            Credential::ApiKey { key } | Credential::Chatgpt { key, .. } => key,
+            Credential::ApiKey { key } => key,
+            Credential::Chatgpt { access, .. } => access,
         }
     }
 
@@ -46,38 +81,33 @@ impl Credential {
                 json!({"mode": "api_key", "api_key": key.reveal()})
             }
             Credential::Chatgpt {
-                key,
+                access,
                 refresh,
-                id_token,
                 expires_at,
-                account,
-            } => json!({"mode": "chatgpt", "api_key": key.reveal(),
+                client,
+            } => json!({"mode": "chatgpt", "access_token": access.reveal(),
                 "refresh_token": refresh.as_ref().map(Secret::reveal),
-                "id_token": id_token.reveal(), "expires_at": expires_at, "account": account}),
+                "expires_at": expires_at, "client": client.to_json()}),
         }
     }
 
     /// Read a provider's entry. The error never repeats it.
     pub fn from_json(value: &Value) -> Result<Self, String> {
-        let bad = || "the credential file is not one this version can read".to_owned();
         let secret = |name: &str| -> Option<Secret> {
             Secret::new(value.get(name)?.as_str()?.to_owned()).ok()
         };
-        let key = secret("api_key").ok_or_else(bad)?;
         match value.get("mode").and_then(Value::as_str) {
-            Some("api_key") => Ok(Credential::ApiKey { key }),
+            Some("api_key") => Ok(Credential::ApiKey {
+                key: secret("api_key").ok_or_else(bad)?,
+            }),
             Some("chatgpt") => Ok(Credential::Chatgpt {
-                key,
+                access: secret("access_token").ok_or_else(bad)?,
                 refresh: secret("refresh_token"),
-                id_token: secret("id_token").ok_or_else(bad)?,
                 expires_at: value
                     .get("expires_at")
                     .and_then(Value::as_u64)
                     .ok_or_else(bad)?,
-                account: value
-                    .get("account")
-                    .and_then(Value::as_str)
-                    .map(str::to_owned),
+                client: Client::from_json(value.get("client").ok_or_else(bad)?)?,
             }),
             _ => Err(bad()),
         }
@@ -110,19 +140,24 @@ pub(crate) mod tests {
         Secret::new(text.to_owned())
     }
 
-    pub fn chatgpt() -> Result<Credential, String> {
+    /// A ChatGPT sign-in that lasts until `expires_at`.
+    pub fn chatgpt(expires_at: u64, refresh: Option<&str>) -> Result<Credential, String> {
         Ok(Credential::Chatgpt {
-            key: secret(SENTINEL)?,
-            refresh: Some(secret("rt-SENTINEL")?),
-            id_token: secret("aaa.bbb.ccc")?,
-            expires_at: 1234,
-            account: Some("me@example.invalid".into()),
+            access: secret(SENTINEL)?,
+            refresh: refresh.map(secret).transpose()?,
+            expires_at,
+            client: Client {
+                id: "oaiapp_TEST".into(),
+                subject: "user-1".into(),
+                label: Some("me@example.invalid".into()),
+                plan: true,
+            },
         })
     }
 
     #[test]
     fn a_credential_round_trips_and_debug_prints_the_mode_only() -> TestResult {
-        let first = chatgpt()?;
+        let first = chatgpt(1234, Some("rt-SENTINEL"))?;
         assert_eq!(
             Credential::from_json(&first.to_json())?.to_json(),
             first.to_json()
