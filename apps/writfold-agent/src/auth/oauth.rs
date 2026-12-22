@@ -33,8 +33,7 @@ pub fn random(n: usize) -> Result<Vec<u8>, String> {
     let mut bytes = vec![0u8; n];
     std::fs::File::open("/dev/urandom")
         .and_then(|mut file| file.read_exact(&mut bytes))
-        .ok()
-        .ok_or_else(|| "no source of randomness for the sign-in".to_owned())?;
+        .map_err(|why| format!("no source of randomness for the sign-in: {why}"))?;
     Ok(bytes)
 }
 
@@ -189,11 +188,8 @@ fn read(reply: ureq::Response) -> Result<Value, String> {
         .into_reader()
         .take(1 << 20)
         .read_to_string(&mut text)
-        .ok()
-        .ok_or_else(|| "the issuer's answer could not be read".to_owned())?;
-    serde_json::from_str(&text)
-        .ok()
-        .ok_or_else(|| "the issuer's answer was not JSON".to_owned())
+        .map_err(|why| format!("the issuer's answer could not be read: {why}"))?;
+    serde_json::from_str(&text).map_err(|why| format!("the issuer's answer was not JSON: {why}"))
 }
 
 fn failure(why: ureq::Error) -> String {

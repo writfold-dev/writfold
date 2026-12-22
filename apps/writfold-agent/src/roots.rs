@@ -136,8 +136,7 @@ pub fn parse(text: &str) -> Result<Declared, String> {
             ("ask", "wait_s") => {
                 let seconds = value
                     .parse::<u64>()
-                    .ok()
-                    .ok_or_else(|| at("`wait_s` is a whole number of seconds"))?;
+                    .map_err(|why| at(&format!("`wait_s` is a whole number of seconds: {why}")))?;
                 declared.ask_wait = Some((seconds, n + 1));
             }
             ("mcp", "command") | ("mcp", "env") => {

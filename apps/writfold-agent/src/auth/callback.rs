@@ -44,8 +44,7 @@ impl Callback {
         })?;
         listener
             .set_nonblocking(true)
-            .ok()
-            .ok_or_else(|| "cannot listen on this machine for the sign-in".to_owned())?;
+            .map_err(|why| format!("cannot listen on this machine for the sign-in: {why}"))?;
         Ok(Callback { listener })
     }
 

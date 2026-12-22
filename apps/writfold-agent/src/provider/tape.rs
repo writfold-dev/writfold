@@ -58,8 +58,7 @@ impl Tape {
             .filter(|(_, l)| !l.trim().is_empty())
         {
             let value: Value = serde_json::from_str(line)
-                .ok()
-                .ok_or_else(|| format!("the recording's line {} is not JSON", at + 1))?;
+                .map_err(|why| format!("the recording's line {} is not JSON: {why}", at + 1))?;
             let text = |key: &str| value[key].as_str().map(str::to_owned);
             let (Some(request), Some(response)) = (text("request"), text("response")) else {
                 return Err(format!("the recording's line {} has no exchange", at + 1));
@@ -107,7 +106,9 @@ impl Tape {
             }
             Tape::Replay(all, lenient) => {
                 let sent = redact(body, None);
-                let mut all = all.lock().ok().ok_or("the recording is unavailable")?;
+                let mut all = all
+                    .lock()
+                    .map_err(|why| format!("the recording is unavailable: {why}"))?;
                 let first = all.iter().position(|e| !e.used);
                 let at = match all.iter().position(|e| !e.used && e.request == sent) {
                     Some(at) => at,
