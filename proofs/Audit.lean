@@ -18,6 +18,9 @@ open Lean Elab Command
 /-- Lean's standard axioms. -/
 def allowedAxioms : List Name := [``propext, ``Classical.choice, ``Quot.sound]
 
+-- The list below is one literal, and Lean elaborates it one level of
+-- recursion deeper for each entry: the default depth no longer holds it.
+set_option maxRecDepth 100000 in
 /-- The required claims: every theorem a mutant in `proofs/mutants.py` names
 (`mutants.py` refuses to run when one is missing here), and the headline
 statements of each kernel (docs/writfold/aeneas.md). -/
