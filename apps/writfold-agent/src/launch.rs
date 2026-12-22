@@ -77,10 +77,10 @@ pub(crate) fn start(mut options: Options) -> io::Result<u8> {
     }
     let (record, replay) = (options.record.clone(), options.replay_provider.clone());
     let lenient = options.replay_lenient;
-    let cwd = env::current_dir()?;
-    let Some(home) = env::var_os("HOME").map(PathBuf::from) else {
-        return Err(io::Error::other("HOME is not set; pass --kb DIR"));
-    };
+    let (cwd, home) = places()?;
+    if let Err(why) = start::tree(&cwd, &home) {
+        return Ok(refuse(&why));
+    }
     let both_given = options.kb.is_some() && options.run.is_some();
     let kb_chosen = match start::kb(options.kb.clone(), &cwd, &home) {
         Ok(kb) => kb,
@@ -143,6 +143,13 @@ pub(crate) fn start(mut options: Options) -> io::Result<u8> {
     Err(io::Error::other(
         "nothing to do: use --once, --script, --prompt or no option for the session",
     ))
+}
+
+/// The folder this was started in, and the home folder.
+fn places() -> io::Result<(PathBuf, PathBuf)> {
+    let home = env::var_os("HOME").map(PathBuf::from);
+    let home = home.ok_or_else(|| io::Error::other("HOME is not set; pass --kb DIR"))?;
+    Ok((env::current_dir()?, home))
 }
 
 /// `--resume`: the session named, or the last written one that can be

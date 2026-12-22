@@ -230,3 +230,16 @@ fn a_named_folder_that_does_not_exist_says_what_to_name() -> TestResult {
     );
     Ok(())
 }
+
+/// A folder that holds the home folder would show it.
+#[test]
+fn home_and_what_holds_it_are_no_folders_to_bind() -> std::io::Result<()> {
+    let up =
+        std::fs::canonicalize(std::env::temp_dir())?.join(format!("wf-h-{}", std::process::id()));
+    let home = up.join("u");
+    std::fs::create_dir_all(home.join("src"))?;
+    let named = |path: &std::path::Path| sandbox::resolve(&path.display().to_string(), Some(&home));
+    assert!(named(&home).is_err() && named(&up).is_err());
+    assert!(named(&home.join("src")).is_ok());
+    std::fs::remove_dir_all(up)
+}

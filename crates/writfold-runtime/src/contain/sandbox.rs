@@ -40,9 +40,18 @@ pub struct Folders {
     pub write: Vec<std::path::PathBuf>,
 }
 
+/// Whether `path` is the home folder, a folder that holds it or the file
+/// system's root: what a sandbox never shows, so never a work tree, a tool
+/// root or an approved folder (#936). Links are followed on both sides.
+pub fn holds_home(path: &Path, home: Option<&Path>) -> bool {
+    let real = |path: &Path| std::fs::canonicalize(path).unwrap_or_else(|_| path.to_owned());
+    let path = real(path);
+    path.parent().is_none() || home.is_some_and(|home| real(home).starts_with(&path))
+}
+
 /// A folder as the call named it: `~/` is the home folder, anything else
-/// is absolute with no `..`; it must exist. The home folder itself and
-/// the whole file system are never a folder.
+/// is absolute with no `..`; it must exist. The home folder, a folder that
+/// holds it and the whole file system are never a folder.
 pub fn resolve(named: &str, home: Option<&Path>) -> Result<std::path::PathBuf, String> {
     let path = match named.strip_prefix("~/") {
         Some(rest) => home.ok_or("the home folder is unknown")?.join(rest),
@@ -58,9 +67,9 @@ pub fn resolve(named: &str, home: Option<&Path>) -> Result<std::path::PathBuf, S
         ));
     }
     let real = std::fs::canonicalize(&path).map_err(|why| format!("{named}: {why}"))?;
-    if real.parent().is_none() || home.is_some_and(|home| real == home) {
+    if holds_home(&real, home) {
         return Err(format!(
-            "{named}: the root and the home folder are not folders to bind"
+            "{named}: the root, the home folder and a folder that holds it are not folders to bind"
         ));
     }
     Ok(real)
