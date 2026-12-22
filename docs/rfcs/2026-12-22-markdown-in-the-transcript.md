@@ -7,7 +7,7 @@ authors: [Claude]
 created: 2026-12-22
 updated: 2026-12-22
 issue: "https://github.com/writfold-dev/writfold/issues/910"
-milestone: "v0.6.0-dev.85"
+milestone: "v0.6.0-dev.88"
 supersedes: []
 superseded_by: []
 blocked_on: []

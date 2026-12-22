@@ -688,3 +688,8 @@ Mocks: [writfold.dev/decisions.html](https://writfold.dev/decisions.html).
   `passed_owed_not_settled` (a turn that passed an owed step by approval
   does not end settled until the step is met). A rule's own deny is
   untouched: no approval reaches it.
+- 2026-12-22: amended by [approvals by reach](2026-12-22-approvals-by-reach.md):
+  a session approval may be scoped by what a call reaches (folders shown
+  read-only, later hosts) and not only by its words; `admit` takes an
+  approval per rung; the box says why it asks and why a session answer is
+  or is not offered.
