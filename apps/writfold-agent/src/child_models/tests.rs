@@ -99,3 +99,23 @@ fn a_project_file_may_narrow_children_and_name_no_model() {
     assert_eq!(only("strict = true"), Ok(Some("`[model] strict`")));
     assert_eq!(only("id = \"a\""), Ok(Some("`[model]`")));
 }
+
+#[test]
+fn two_project_files_are_met_together() -> Result<(), Box<dyn std::error::Error>> {
+    let tmp = Tmp::new("child-models-two")?;
+    write(&tmp.0, ".config/writfold/harness.toml", MINE)?;
+    let file = |name: &str, list: &str| {
+        let text = format!("schema = \"writfold-harness/1\"\n[model]\nchildren = [{list}]\n");
+        write(&tmp.0, name, &text)
+    };
+    let one = file("one.toml", "{ id = \"gpt-6-luna\" }, { id = \"other\" }")?;
+    let two = file("two.toml", "{ id = \"gpt-6-luna\", efforts = [\"low\"] }")?;
+    let (told, _) = told(Some(&tmp.0), &[one, two], session());
+    let offered = told.offered(&told.session);
+    let offered: Vec<(&str, &str)> = offered
+        .iter()
+        .map(|(id, efforts, _)| (id.as_str(), efforts.as_str()))
+        .collect();
+    assert_eq!(offered, [("gpt-6-luna", "low")]);
+    Ok(())
+}
