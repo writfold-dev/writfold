@@ -15,6 +15,8 @@ impl Scene {
     pub(super) fn rewound(&mut self, agent: AgentId, keep: usize) {
         if agent == AgentId::MAIN {
             self.prompts.truncate(keep);
+            // What was loaded since may be gone from the conversation.
+            self.loaded.clear();
         }
         let text = format!(
             "rewound: the conversation is back before prompt {}",

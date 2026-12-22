@@ -9,6 +9,7 @@ use std::path::Path;
 use writfold_core::compose::RefFact;
 use writfold_core::guard::Fact;
 use writfold_core::native::policy::{Need, host_satisfiable, need};
+use writfold_harness_view::declared::Def;
 use writfold_kb::agents::{
     DefKind,
     inspect::{instruction_bytes, table_at},
@@ -53,6 +54,39 @@ impl Skills {
         ids
     }
 
+    /// What `/skills` lists (#851): every skill a file declares, one that
+    /// cannot be loaded with the reason.
+    pub fn listed(&self) -> Vec<Def> {
+        let kind = writfold_kb::defs::graph::NodeKind::Skill;
+        let mut found: Vec<Def> = (self.table.graph.ids(kind).into_iter())
+            .map(|id| {
+                let node =
+                    (self.table.graph.nodes.iter()).find(|node| node.kind == kind && node.id == id);
+                let mut def = Def {
+                    id: id.to_owned(),
+                    file: node.map(|node| node.file.clone()).unwrap_or_default(),
+                    ..Def::default()
+                };
+                match self.load(id) {
+                    Ok(loaded) => {
+                        def.about = ends(&loaded.digest);
+                        def.text = loaded.text;
+                    }
+                    Err(_) if self.broken(id) => {
+                        def.off = Some("its file does not parse: cannot be loaded".to_owned());
+                    }
+                    Err(_) if self.fact(id) != Fact::Met => {
+                        def.off = Some("defined twice: cannot be loaded".to_owned());
+                    }
+                    Err(why) => def.off = Some(why),
+                }
+                def
+            })
+            .collect();
+        found.sort_by(|a, b| a.id.cmp(&b.id));
+        found
+    }
+
     /// Whether `id` names exactly one declared skill: unknown when it is
     /// defined twice or its file does not parse.
     pub fn fact(&self, id: &str) -> Fact {
@@ -89,6 +123,14 @@ impl Skills {
             plan: def.plan.clone(),
         })
     }
+}
+
+/// `5be1…c20a`: the ends of a digest.
+fn ends(digest: &str) -> String {
+    let hex = digest.trim_start_matches("sha256:");
+    let tail = hex.len().saturating_sub(4);
+    let part = |range: Option<&str>| range.unwrap_or_default().to_owned();
+    format!("{}…{}", part(hex.get(..4)), part(hex.get(tail..)))
 }
 
 /// The skills a refusal owes, when that is all it owes: the proved

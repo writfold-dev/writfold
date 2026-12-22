@@ -47,15 +47,15 @@ p ❯ █
 s gpt-6.3-astra · Using ChatGPT plan · fix/timeout-default · auto · ctx 4% · 3 agents
 t idle · ↓ agents · esc esc rewind · ctrl+o output · ctrl+c clear, twice to exit
 
-## skills | /skills | planned | What is declared for this session, and a load by the operator: #851.
+## skills | /skills | built | What is declared for this session, and a load by the operator: #851.
 The skills of Core's definition table, as pinned at session start. Ctrl+O reads one. Enter loads it for main through the skill-load site. A skill that cannot be loaded is an off row with its reason.
 =
 p ❯ /skills
 =
 d   skills · enter loads for main · ctrl+o reads · esc closes
-l ❯ rust       .writfold/skills/rust.toml           5be1…c20a   loaded #2
-l   review     ~/kb/.writfold/skills/review.toml    91aa…0f3e
-l - release    .writfold/skills/release.toml        defined twice: cannot be loaded
+l - release        defined twice: cannot be loaded
+l   review         ~/kb/.writfold/skills/review.toml    91aa…0f3e
+l ❯ rust · loaded  .writfold/skills/rust.toml           5be1…c20a
 s gpt-6.3-astra · Using ChatGPT plan · fix/timeout-default · auto · ctx 4%
 t idle · ↑↓ move · enter load · ctrl+o read · esc close
 

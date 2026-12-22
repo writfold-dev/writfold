@@ -419,6 +419,8 @@ exist is not sent; the harness says so and names `/help`.
 - `/model` lists the models. Enter on one that takes an effort lists its
   efforts, and Esc goes back. `/model ID` and `/model ID EFFORT` choose without
   the list, for any ID. See [the model](#the-model).
+- `/skills` lists the skills the KB and the repository declare. Enter loads one for the main agent: it is recorded with its digest, like a load by the model, and goes out with your next prompt. Ctrl+O reads one and loads nothing.
+- `/agents` lists the agent profiles, with their tools, budget and tree. The model spawns them, so ask for one in a prompt; Ctrl+O reads its file.
 - `/resume` lists the earlier sessions of this work tree, and Enter goes on
   with one. `/resume ID` does it without the list.
 - `/new` (or `/clear`) ends this session and starts another on the same KB and

@@ -8,7 +8,7 @@ This page is for someone pinned to one release who wants to upgrade on purpose. 
 
 A line marked **fix** changed an answer that was wrong; anything depending on the old answer was depending on the fault.
 
-## Unreleased
+## v0.6.0-dev.84
 
 - **The model is given `AGENTS.md`** (or `CLAUDE.md`): the project's, and your own from the folders above it and `~/.config/writfold/AGENTS.md`. A block at session start names each file, or why it was left out. `--no-instructions` turns it off. See [instruction files](harness.md#instruction-files).
 - **The status box shows the branch, how full the context is, and `Using ChatGPT plan`** while requests use it. A context cut that is due is said on the second line.
@@ -19,6 +19,7 @@ A line marked **fix** changed an answer that was wrong; anything depending on th
 - `/resume` and `writfold --resume [ID]` go on with an earlier session, and `/new` starts another without leaving. A session that is open in one terminal is refused in a second (#849).
 - **fix** A session that crashed while writing its journal could be resumed once and was then refused as damaged. The cut line is now removed when the session opens (#849).
 - `/status` shows the whole session in one block, and `/usage` its requests and tokens as the provider reported them (#850).
+- `/skills` lists the declared skills and loads one, and `/agents` lists the agent profiles. Ctrl+O reads either (#851).
 
 ## v0.6.0-dev.83
 

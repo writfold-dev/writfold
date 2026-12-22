@@ -25,7 +25,6 @@ use writfold_harness::{
     port::Model,
     turn::Ended,
 };
-use writfold_harness_view::report::Stands;
 
 /// How long an idle worker waits before it lets the engine's clock move.
 const IDLE: Duration = Duration::from_millis(250);
@@ -33,9 +32,13 @@ const IDLE: Duration = Duration::from_millis(250);
 /// What the terminal tells the worker.
 pub enum Msg {
     Event(Event),
+    /// Load this skill for the main agent (#851).
+    Load(String),
     /// The session is over: close it through its own site.
     Quit,
 }
+
+use report::Facts;
 
 /// How the worker makes its model, inside its own thread, and the flag
 /// that stops a request in flight.
@@ -43,7 +46,7 @@ pub type Make =
     Box<dyn FnOnce(crate::provider::Sink) -> Result<(Box<dyn Model>, Arc<Cancels>), String> + Send>;
 
 /// What the worker hands back when it is up.
-type Started = Result<(Arc<Cancels>, Arc<crate::tools::run::stops::Stops>, Stands), String>;
+type Started = Result<(Arc<Cancels>, Arc<crate::tools::run::stops::Stops>, Facts), String>;
 
 /// A running session.
 pub struct Live {
@@ -54,8 +57,8 @@ pub struct Live {
     /// The running commands, stoppable from the terminal's thread while
     /// the engine's is blocked in one (#529).
     pub stops: Arc<crate::tools::run::stops::Stops>,
-    /// What `/status` says of the session that does not change in it.
-    pub stands: Stands,
+    /// What the session started with, for `/status`, `/skills`, `/agents`.
+    pub facts: Facts,
     worker: JoinHandle<io::Result<Option<Ended>>>,
 }
 
@@ -67,7 +70,7 @@ impl Live {
         let (seen, views) = mpsc::channel();
         let (ready, started) = mpsc::channel();
         let worker = std::thread::spawn(move || work(at, make, limit, (from, seen), ready));
-        let (cancel, stops, stands) = started
+        let (cancel, stops, facts) = started
             .recv()
             .map_err(|why| {
                 io::Error::other(format!("the session thread ended before it started: {why}"))
@@ -78,7 +81,7 @@ impl Live {
             views,
             cancel,
             stops,
-            stands,
+            facts,
             worker,
         })
     }
@@ -108,10 +111,22 @@ pub(crate) fn panic_text(payload: &(dyn std::any::Any + Send)) -> &str {
         .unwrap_or("it gave no message")
 }
 
-/// Say the branch again after a call that may have moved it.
-fn rebranch(views: &mut Vec<View>, cwd: &std::path::Path) {
+/// What the host does about what happened: a rewind is told to the policy,
+/// and the branch is said again after a call that may have moved it.
+fn follow(views: &mut Vec<View>, cwd: &std::path::Path, policy: &mut CorePolicy) {
+    if (views.iter()).any(|view| matches!(view, View::Rewound { .. })) {
+        policy.rewound();
+    }
     if (views.iter()).any(|view| matches!(view, View::CallFinished { .. })) {
         views.push(View::Branch(crate::start::branch(cwd)));
+    }
+}
+
+/// The operator loads a skill: what it said, or why it was not loaded.
+fn load(policy: &mut CorePolicy, skill: String) -> Event {
+    match policy.operator_load(&skill) {
+        Ok(text) => Event::Loaded { skill, text },
+        Err(text) => Event::Settled { text },
     }
 }
 
@@ -164,8 +179,8 @@ fn work(
     });
     let _ = seen.send(shown.collect());
     let mut told = session::instruct(&at, &engine, &mut driver, (&mut *model, &mut policy));
-    let stands = report::stands(&at, &policy, &set, (&told, engine.applied() > 0));
-    let _ = ready.send(Ok((cancel.clone(), set.run.stops.clone(), stands)));
+    let facts = report::facts(&at, &policy, &set, (&told, engine.applied() > 0));
+    let _ = ready.send(Ok((cancel.clone(), set.run.stops.clone(), facts)));
     crate::profiles::tell(&at.kb, &mut driver);
     driver.push(Event::SessionStart);
     let began = Instant::now();
@@ -178,7 +193,7 @@ fn work(
             journal: Some(&mut file),
         };
         if let Some(mut views) = driver.pump(&mut engine, &mut ports) {
-            rebranch(&mut views, &at.cwd);
+            follow(&mut views, &at.cwd, &mut policy);
             if let Some(how) = main_ended(&views) {
                 ended = Some(how);
                 stand(&policy, &mut file);
@@ -201,6 +216,7 @@ fn work(
                 }
                 driver.push(event);
             }
+            Ok(Msg::Load(id)) => driver.push(load(&mut policy, id)),
             Ok(Msg::Quit) | Err(RecvTimeoutError::Disconnected) => {
                 driver.push(Event::SessionEnd { how: ended });
                 closing = true;

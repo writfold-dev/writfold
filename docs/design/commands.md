@@ -7,7 +7,7 @@ The commands of the composer and the screens they add, as planned in the [daily 
 | [The command list](#list) | partly built |
 | [/status](#status) | built |
 | [/usage](#usage) | built |
-| [/skills](#skills) | planned |
+| [/skills](#skills) | built |
 | [/model](#model) | built |
 | [/resume](#resume) | built |
 | [/resume at sixty columns](#resume60) | built |
@@ -48,7 +48,7 @@ Nothing here is an estimate. The harness holds no prices, computes no quota and 
 <a id="skills"></a>
 ## /skills
 
-**Planned.** What is declared for this session, and a load by the operator: [#851](https://github.com/writfold-dev/writfold/issues/851).
+**Built.** What is declared for this session, and a load by the operator: [#851](https://github.com/writfold-dev/writfold/issues/851).
 
 The skills of Core's definition table, as pinned at session start. Ctrl+O reads one. Enter loads it for main through the skill-load site. A skill that cannot be loaded is an off row with its reason.
 

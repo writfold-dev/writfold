@@ -129,6 +129,24 @@ fn cells_of(text: &str, room: Room) -> usize {
     text.chars().map(room.measure).sum()
 }
 
+/// A path with no room keeps its end, the file's name; anything else is cut
+/// at its end, with the row.
+fn path_end(text: &str, width: usize, room: Room) -> String {
+    let path = text.contains('/') && !text.contains(char::is_whitespace);
+    let mut kept = text;
+    while path && cells_of(kept, room).saturating_add(1) > width {
+        let mut rest = kept.chars();
+        if rest.next().is_none() || cells_of(text, room) <= width {
+            break;
+        }
+        kept = rest.as_str();
+    }
+    match kept.len() < text.len() {
+        true => format!("…{kept}"),
+        false => text.to_owned(),
+    }
+}
+
 /// The widths of the cells, over every row, so the columns do not move as
 /// the list scrolls.
 struct Columns {
@@ -170,6 +188,8 @@ impl Columns {
             Some(why) if !self.right => why,
             _ => &row.middle,
         };
+        let room_left = (room.width).saturating_sub(self.label.saturating_add(4));
+        let middle = &path_end(middle, room_left, room);
         if !middle.is_empty() || (self.right && !right.is_empty()) {
             line.push(Tone::Plain, &pad(&row.label, self.label));
             line.push(tone(Tone::Plain), middle);

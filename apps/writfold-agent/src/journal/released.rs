@@ -63,6 +63,23 @@ pub fn tally_of(v: &Value) -> Result<Tally, String> {
     })
 }
 
+/// A usage line's body (#850); a count the provider did not report is null.
+pub(super) fn usage(agent: u32, used: &writfold_harness::event::Used) -> Value {
+    json!({"agent": agent, "tokens": used.total, "input": used.input,
+           "cached": used.cached, "output": used.output})
+}
+
+/// The tokens of one.
+/// A line from before the parts were kept (#850) has the total alone.
+pub(super) fn used(v: &Value) -> writfold_harness::event::Used {
+    writfold_harness::event::Used {
+        total: v["tokens"].as_u64(),
+        input: v["input"].as_u64(),
+        cached: v["cached"].as_u64(),
+        output: v["output"].as_u64(),
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

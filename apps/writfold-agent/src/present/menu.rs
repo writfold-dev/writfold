@@ -7,6 +7,7 @@ use crate::pager::Pager;
 use crate::provider;
 use std::io::{self, Write};
 use writfold_harness_view::{
+    declared::{self, Def},
     layout::{self, Room},
     line::{Line, Tone},
     list::{self, Row},
@@ -59,6 +60,8 @@ impl Present {
             approvals: &scene.approvals,
             models: &models,
             sessions: &self.sessions,
+            declared: &self.declared,
+            loaded: &scene.loaded,
         };
         slash::rows(typed, known)
     }
@@ -71,6 +74,14 @@ impl Present {
     /// Whether the prompt is at the list of sessions.
     pub fn choosing_session(&self) -> bool {
         self.surface.typed().starts_with(sessions::WORD)
+    }
+
+    /// The definition the list is on, for Ctrl+O to read.
+    pub(super) fn definition(&self, scene: &Scene) -> Option<Def> {
+        let typed = self.surface.typed();
+        let (_, rows) = self.found(typed, scene);
+        let line = self.menu.on(&rows).filter(|_| self.menu.shows(typed))?;
+        self.declared.reads(line).cloned()
     }
 
     /// The models to list, and where they are from.
@@ -90,6 +101,18 @@ impl Present {
             }
             Ok(slash::Command::Sessions) => {
                 self.fill(sessions::WORD.to_owned(), true);
+                Step::Continue
+            }
+            Ok(slash::Command::Skills) => {
+                self.fill(declared::SKILLS.to_owned(), true);
+                Step::Continue
+            }
+            Ok(slash::Command::Agents) => {
+                self.fill(declared::AGENTS.to_owned(), true);
+                Step::Continue
+            }
+            Ok(slash::Command::Agent(id)) => {
+                self.note = Some(format!("the model spawns {id}: ask for it in a prompt"));
                 Step::Continue
             }
             Ok(command) => Step::Slash(command),

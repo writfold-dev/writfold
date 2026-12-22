@@ -162,6 +162,10 @@ impl Engine {
     pub(crate) fn hosted(&mut self, event: Event, out: &mut Vec<Command>) {
         match event {
             Event::WayOut { question } => self.way_out(question, out),
+            Event::ToolOutput { call, chunk } => {
+                out.push(Command::Show(View::CallOutput { call, chunk }));
+            }
+            Event::Loaded { skill, text } => self.operator_loaded(skill, text, out),
             Event::Settled { text } => out.push(Command::Show(View::Notice {
                 agent: crate::id::AgentId::MAIN,
                 text,
@@ -175,7 +179,6 @@ impl Engine {
             | Event::ModelUsage { .. }
             | Event::ModelFailed { .. }
             | Event::ModelDone { .. }
-            | Event::ToolOutput { .. }
             | Event::ToolReturned { .. }
             | Event::Interrupt { .. }
             | Event::OperatorMail { .. }

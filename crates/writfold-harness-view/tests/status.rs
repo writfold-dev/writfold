@@ -183,7 +183,7 @@ fn every_state_paints_its_status_box() -> Result<(), Box<dyn std::error::Error>>
 #[test]
 fn the_lists_match_their_golden_frames() -> Result<(), Box<dyn std::error::Error>> {
     use writfold_harness_view::{
-        list::{Around, List, Row},
+        list::{Around, List},
         models::{self, Models},
         slash::{Known, Menu, rows},
     };
@@ -204,19 +204,15 @@ fn the_lists_match_their_golden_frames() -> Result<(), Box<dyn std::error::Error
         },
     };
     let sessions = earlier();
+    let declared = declared();
     let known = Known {
         approvals: &[],
         models: &models,
         sessions: &sessions,
+        declared: &declared,
+        loaded: &["rust".to_owned()].into(),
     };
-    let row = |n: usize| Row {
-        id: n.to_string(),
-        label: format!("{n:>3}"),
-        middle: "Restore the 5 ms default in src/config.rs".into(),
-        right: "21 Dec 14:02".into(),
-        off: (n == 1).then(|| "open in another terminal".to_owned()),
-    };
-    let long: Vec<Row> = (1..=12).map(row).collect();
+    let long = long();
     let around = Around {
         header: Some("sessions · enter resumes · esc closes"),
         more: "type to filter",
@@ -237,6 +233,8 @@ fn the_lists_match_their_golden_frames() -> Result<(), Box<dyn std::error::Error
             ("models", menu("/model ")),
             ("efforts", menu("/model one ")),
             ("sessions", menu("/resume ")),
+            ("skills", menu("/skills ")),
+            ("agents", menu("/agents ")),
             ("off row", List::default().lines(&long[..3], around, room)),
             (
                 "past eight",
@@ -257,6 +255,48 @@ fn the_lists_match_their_golden_frames() -> Result<(), Box<dyn std::error::Error
     }
     assert_eq!(std::fs::read_to_string(&file)?, got);
     Ok(())
+}
+
+fn long() -> Vec<writfold_harness_view::list::Row> {
+    let row = |n: usize| writfold_harness_view::list::Row {
+        id: n.to_string(),
+        label: format!("{n:>3}"),
+        middle: "Restore the 5 ms default in src/config.rs".into(),
+        right: "21 Dec 14:02".into(),
+        off: (n == 1).then(|| "open in another terminal".to_owned()),
+    };
+    (1..=12).map(row).collect()
+}
+
+/// `/skills` and `/agents`: one skill the main agent holds, one of a long
+/// path, one that cannot be loaded; one profile.
+fn declared() -> writfold_harness_view::declared::Declared {
+    use writfold_harness_view::declared::{Declared, Def};
+    let def = |id: &str, file: &str, about: &str| Def {
+        id: id.into(),
+        file: file.into(),
+        about: about.into(),
+        ..Def::default()
+    };
+    Declared {
+        skills: vec![
+            Def {
+                off: Some("defined twice: cannot be loaded".into()),
+                ..def("release", ".writfold/skills/release.toml", "")
+            },
+            def(
+                "review",
+                "a-repository-with-a-long-name:.writfold/skills/review.toml",
+                "91aa…0f3e",
+            ),
+            def("rust", ".writfold/skills/rust.toml", "5be1…c20a"),
+        ],
+        agents: vec![def(
+            "reviewer",
+            ".writfold/agents/reviewer.toml",
+            "read, search · 20 requests · own tree",
+        )],
+    }
 }
 
 /// `/resume`'s frame: both off rows, and more than are shown.

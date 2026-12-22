@@ -12,13 +12,13 @@ F|❯ /help       the commands and the keys
  :aaaaaaaaaaaa
  |  /model      the model and its effort
  :aaaaaaaa
+ |  /skills     the declared skills; enter loads one
+ :aaaaaaaaa
+ |  /agents     the declared agent profiles
+ :aaaaaaaaa
  |  /resume     an earlier session of this work tree
  :aaaaaaaaa
- |  /new        end this session and start another
- :aaaaaa
- |  /login      sign in with ChatGPT or an API key
- :aaaaaaaa
- |  … 2 more · type to filter
+ |  … 4 more · type to filter
  :ddddddddddddddddddddddddddd
 ######## 100
 == filtered (3 rows)
@@ -69,6 +69,22 @@ F|❯ 7f3a9c04  21 Dec 14:02  14 prompts  settled           Restore the 5 ms def
  |  … 2 more · type to filter
  :ddddddddddddddddddddddddddd
 ######## 100
+== skills (4 rows)
+ |  skills · enter loads for main · ctrl+o reads · esc closes
+ :ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
+ |  release        defined twice: cannot be loaded
+ :aaddddddd        ddddddddddddddddddddddddddddddd
+F|❯ review         a-repository-with-a-long-name:.writfold/skills/review.toml
+ :aaaaaaaa
+ |  rust · loaded  .writfold/skills/rust.toml
+ :aaaaaaaaaaaaaaa
+######## 100
+== agents (2 rows)
+ |  agent profiles · the model spawns them · ctrl+o reads · esc closes
+ :dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
+F|❯ reviewer  .writfold/agents/reviewer.toml  read, search · 20 requests · own tree
+ :aaaaaaaaaa                                  ddddddddddddddddddddddddddddddddddddd
+######## 100
 == off row (4 rows)
  |  sessions · enter resumes · esc closes
  :ddddddddddddddddddddddddddddddddddddddd
@@ -114,13 +130,13 @@ F|❯ /help       the commands and the keys
  :aaaaaaaaaaaa
  |  /model      the model and its effort
  :aaaaaaaa
+ |  /skills     the declared skills; enter loads one
+ :aaaaaaaaa
+ |  /agents     the declared agent profiles
+ :aaaaaaaaa
  |  /resume     an earlier session of this work tree
  :aaaaaaaaa
- |  /new        end this session and start another
- :aaaaaa
- |  /login      sign in with ChatGPT or an API key
- :aaaaaaaa
- |  … 2 more · type to filter
+ |  … 4 more · type to filter
  :ddddddddddddddddddddddddddd
 ######## 60
 == filtered (3 rows)
@@ -171,6 +187,22 @@ F|❯ 7f3a9c04  21 Dec 14:02  14 prompts  settled           Res…
  |  … 2 more · type to filter
  :ddddddddddddddddddddddddddd
 ######## 60
+== skills (4 rows)
+ |  skills · enter loads for main · ctrl+o reads · esc closes
+ :ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
+ |  release        defined twice: cannot be loaded
+ :aaddddddd        ddddddddddddddddddddddddddddddd
+F|❯ review         …h-a-long-name:.writfold/skills/review.toml
+ :aaaaaaaa
+ |  rust · loaded  .writfold/skills/rust.toml
+ :aaaaaaaaaaaaaaa
+######## 60
+== agents (2 rows)
+ |  agent profiles · the model spawns them · ctrl+o reads · e…
+ :dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddf
+F|❯ reviewer  .writfold/agents/reviewer.toml
+ :aaaaaaaaaa
+######## 60
 == off row (4 rows)
  |  sessions · enter resumes · esc closes
  :ddddddddddddddddddddddddddddddddddddddd
@@ -216,13 +248,13 @@ F|> /help       the commands and the keys
  :aaaaaaaaaaaa
  |  /model      the model and its effort
  :aaaaaaaa
+ |  /skills     the declared skills; enter loads one
+ :aaaaaaaaa
+ |  /agents     the declared agent profiles
+ :aaaaaaaaa
  |  /resume     an earlier session of this work tree
  :aaaaaaaaa
- |  /new        end this session and start another
- :aaaaaa
- |  /login      sign in with ChatGPT or an API key
- :aaaaaaaa
- |  ~ 2 more - type to filter
+ |  ~ 4 more - type to filter
  :ddddddddddddddddddddddddddd
 ######## 100 ascii
 == filtered (3 rows)
@@ -272,6 +304,22 @@ F|> 7f3a9c04  21 Dec 14:02  14 prompts  settled           Restore the 5 ms defau
  :aaaaaaaaaa
  |  ~ 2 more - type to filter
  :ddddddddddddddddddddddddddd
+######## 100 ascii
+== skills (4 rows)
+ |  skills - enter loads for main - ctrl+o reads - esc closes
+ :ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
+ |  release        defined twice: cannot be loaded
+ :aaddddddd        ddddddddddddddddddddddddddddddd
+F|> review         a-repository-with-a-long-name:.writfold/skills/review.toml
+ :aaaaaaaa
+ |  rust - loaded  .writfold/skills/rust.toml
+ :aaaaaaaaaaaaaaa
+######## 100 ascii
+== agents (2 rows)
+ |  agent profiles - the model spawns them - ctrl+o reads - esc closes
+ :dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
+F|> reviewer  .writfold/agents/reviewer.toml  read, search - 20 requests - own tree
+ :aaaaaaaaaa                                  ddddddddddddddddddddddddddddddddddddd
 ######## 100 ascii
 == off row (4 rows)
  |  sessions - enter resumes - esc closes

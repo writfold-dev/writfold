@@ -180,6 +180,10 @@ pub enum Event {
     /// [`Event::OperatorChose`], and [`Command::Settle`] carries the chosen
     /// label out. At most one is open.
     WayOut { question: crate::question::Question },
+    /// The operator loaded a skill for the main agent (#851): the host
+    /// judged and recorded it, and its text goes out with the agent's next
+    /// request.
+    Loaded { skill: String, text: String },
     /// What the host did with a [`Command::Settle`], in one line the
     /// operator is shown.
     Settled { text: String },
@@ -498,6 +502,11 @@ pub enum View {
         agent: AgentId,
         spent: Spent,
         context: Option<u64>,
+    },
+    /// A skill the operator loaded for the main agent.
+    Loaded {
+        skill: String,
+        text: String,
     },
     /// The agent's request with this number, from 1, failed, and why.
     RequestFailed {

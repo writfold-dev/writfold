@@ -1,4 +1,5 @@
 //! The scene: what the engine has shown so far, as blocks and agent rows.
+use std::collections::BTreeSet;
 use writfold_harness::{
     engine::UNCERTAIN,
     event::{ModelChoice, Spent, View},
@@ -10,6 +11,7 @@ use writfold_harness::{
 
 mod asks;
 mod mail;
+mod reply;
 mod spent;
 pub use asks::AskRow;
 
@@ -125,6 +127,8 @@ pub struct Scene {
     /// Each agent's last refused stop this turn: what an unsettled end
     /// still owes, kept in its status after the turn.
     owed: Vec<(AgentId, String)>,
+    /// The skills the main agent holds, by ID (`/skills`).
+    pub loaded: BTreeSet<String>,
     /// The requests that failed: whose, the number and why.
     pub failed: Vec<(AgentId, u64, String)>,
     /// Calls that were running when an interrupt, a stop or a resume
@@ -213,54 +217,6 @@ impl Scene {
             .find(|block| block.call == Some(call))
     }
 
-    /// Words from the wire: painted now, replaced by the engine's text.
-    fn delta(&mut self, agent: AgentId, text: &str) {
-        let open = self
-            .blocks
-            .iter_mut()
-            .rev()
-            .find(|block| block.agent == agent && block.kind == BlockKind::Text && block.open);
-        match open {
-            Some(block) if block.live => {
-                block.body.push_str(text);
-                block.rev = block.rev.wrapping_add(1);
-            }
-            _ => {
-                let mut fresh = block(agent, BlockKind::Text, String::new(), true);
-                fresh.body = text.to_owned();
-                fresh.live = true;
-                self.push(fresh);
-            }
-        }
-        self.status(agent, "writing".to_owned(), true);
-    }
-
-    fn text(&mut self, agent: AgentId, text: &str) {
-        let streaming = self
-            .blocks
-            .iter_mut()
-            .rev()
-            .find(|block| block.agent == agent && block.kind == BlockKind::Text && block.open);
-        match streaming {
-            Some(block) if block.live => {
-                // What was painted from the wire gives way to the reply.
-                block.body = text.to_owned();
-                block.live = false;
-                block.rev = block.rev.wrapping_add(1);
-            }
-            Some(block) => {
-                block.body.push_str(text);
-                block.rev = block.rev.wrapping_add(1);
-            }
-            None => {
-                let mut fresh = block(agent, BlockKind::Text, String::new(), true);
-                fresh.body = text.to_owned();
-                self.push(fresh);
-            }
-        }
-        self.status(agent, "writing".to_owned(), true);
-    }
-
     fn started(&mut self, agent: AgentId, call: CallId, tool: &str, subject: &str) {
         let head = format!("{}({subject})", title(tool));
         self.status(agent, head.clone(), true);
@@ -287,10 +243,17 @@ impl Scene {
             block.failed = status != Status::Ok;
             block.open = false;
             block.rev = block.rev.wrapping_add(1);
+            let skill = (block.head.strip_prefix("Skill("))
+                .and_then(|rest| rest.strip_suffix(')'))
+                .filter(|_| status == Status::Ok)
+                .map(str::to_owned);
+            let agent = block.agent;
+            self.holds(agent, skill.as_deref());
         }
     }
 
     fn injected(&mut self, agent: AgentId, source: &str, text: &str) {
+        self.holds(agent, source.strip_prefix("skill:"));
         let mut fresh = block(agent, BlockKind::Host, host_head(source), false);
         let told = (start::instructions(text))
             .filter(|_| source == writfold_harness::instructions::SOURCE)
@@ -432,6 +395,7 @@ impl Scene {
                 spent,
                 context,
             } => self.usage(*agent, *spent, *context),
+            View::Loaded { skill, text } => self.operator_loaded(skill, text),
             View::RequestFailed {
                 agent,
                 request,

@@ -320,6 +320,8 @@ mod tests {
             approvals: &given,
             models: &models,
             sessions: &Default::default(),
+            declared: &Default::default(),
+            loaded: &Default::default(),
         };
         let (header, rows) = rows("/approvals", known);
         let menu = Menu::default();

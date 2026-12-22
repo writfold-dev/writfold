@@ -1,9 +1,10 @@
 //! What the session was told of its instruction files (#846): shown when
 //! the host says it, with what moved since the session last ran, and kept
-//! only for that comparison. Nothing here reaches a site.
+//! only for that comparison; and the skills the operator loaded. Nothing
+//! here reaches a site.
 use super::Engine;
 use crate::{
-    event::{Command, View},
+    event::{Command, Released, View},
     id::AgentId,
     instructions::{self, Told},
 };
@@ -23,5 +24,18 @@ impl Engine {
     /// What the host said of the instruction files, when it said it last.
     pub fn instructions(&self) -> Option<&Told> {
         self.instructions.as_ref()
+    }
+
+    /// A skill the operator loaded (#851): a note for the main agent, as the
+    /// host's own load for a call that owes it is.
+    pub(crate) fn operator_loaded(&mut self, skill: String, text: String, out: &mut Vec<Command>) {
+        let Some(main) = self.agents.get_mut(&AgentId::MAIN) else {
+            return;
+        };
+        main.released.push(Released::Note {
+            source: format!("skill:{skill}"),
+            text: text.clone(),
+        });
+        out.push(Command::Show(View::Loaded { skill, text }));
     }
 }

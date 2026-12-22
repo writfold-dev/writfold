@@ -285,6 +285,10 @@ fn slashed(scene: &mut Scene, command: writfold_harness_view::slash::Command) {
         | Command::Logout
         | Command::Status
         | Command::Usage
+        | Command::Skills
+        | Command::Load(_)
+        | Command::Agents
+        | Command::Agent(_)
         | Command::Help
         | Command::Quit
         | Command::Sessions

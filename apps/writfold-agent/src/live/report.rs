@@ -12,6 +12,7 @@ use crate::{
 };
 use std::path::{Path, PathBuf};
 use writfold_harness_view::{
+    declared::Declared,
     report::{self, Meter, Plan, Stands},
     scene::Scene,
 };
@@ -27,16 +28,22 @@ fn sandbox() -> String {
     }
 }
 
+/// What does not change in a session.
+pub struct Facts {
+    pub stands: Stands,
+    pub declared: Declared,
+}
+
 /// The facts of a session that has just started.
-pub(super) fn stands(
+pub(super) fn facts(
     at: &Where,
     policy: &CorePolicy,
     set: &CoreTools,
     (found, resumed): (&instructions::Found, bool),
-) -> Stands {
+) -> Facts {
     let home = std::env::var_os("HOME").map(PathBuf::from);
     let pin = policy.pin_digest();
-    Stands {
+    let stands = Stands {
         session: at.session.clone(),
         resumed,
         run: at.run.clone(),
@@ -52,6 +59,10 @@ pub(super) fn stands(
         // Read at start as the engine was given them.
         standings: session::standings(at).unwrap_or_default(),
         ..Stands::default()
+    };
+    Facts {
+        stands,
+        declared: policy.declared(),
     }
 }
 

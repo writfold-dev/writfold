@@ -118,11 +118,9 @@ pub fn applied(event: &Event) -> Value {
                 .collect();
             json!({"calls": {"agent": agent.0, "calls": calls}})
         }
-        // A count the provider did not report is null.
-        Event::ModelUsage { agent, used } => json!({"usage": {
-            "agent": agent.0, "tokens": used.total, "input": used.input,
-            "cached": used.cached, "output": used.output,
-        }}),
+        Event::ModelUsage { agent, used } => {
+            json!({"usage": super::released::usage(agent.0, used)})
+        }
         Event::ModelFailed { agent, reason } => {
             json!({"failed": {"agent": agent.0, "reason": reason}})
         }
@@ -150,6 +148,7 @@ pub fn applied(event: &Event) -> Value {
                     "words": words, "said": said, "digest": digest}}),
         Event::WayOut { .. }
         | Event::Settled { .. }
+        | Event::Loaded { .. }
         | Event::Instructions(_)
         | Event::Model(_)
         | Event::OperatorChose { .. }
@@ -174,6 +173,7 @@ fn hosted(event: &Event) -> Value {
             json!({"way_out": {"text": question.text, "args": question.encode()}})
         }
         Event::Settled { text } => json!({"settled": text}),
+        Event::Loaded { skill, text } => json!({"loaded": {"skill": skill, "text": text}}),
         Event::OperatorChose { request, choice } => {
             json!({"operator_chose": {"request": request.0, "choice": choice_json(choice)}})
         }

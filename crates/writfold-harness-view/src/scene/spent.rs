@@ -38,6 +38,20 @@ impl Scene {
         self.failed.push((agent, request, reason.to_owned()));
     }
 
+    /// The main agent holds `skill` from now on.
+    pub(super) fn holds(&mut self, agent: AgentId, skill: Option<&str>) {
+        if agent == AgentId::MAIN {
+            self.loaded.extend(skill.map(str::to_owned));
+        }
+    }
+
+    pub(super) fn operator_loaded(&mut self, skill: &str, text: &str) {
+        self.injected(AgentId::MAIN, &format!("skill:{skill}"), text);
+        if let Some(block) = self.blocks.last_mut() {
+            block.head.push_str(" · loaded by you");
+        }
+    }
+
     /// Put a report under what is shown. It is the operator's alone: no
     /// event, no journal line, nothing for the model. A reply being written
     /// goes on in its own block, above it.
