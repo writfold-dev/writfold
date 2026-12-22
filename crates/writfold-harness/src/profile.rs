@@ -73,6 +73,7 @@ pub fn grants_named<'a>(names: impl IntoIterator<Item = &'a str>) -> Option<Gran
         mail: false,
         deliver: false,
         publish: false,
+        commit: false,
         ask: false,
     };
     for name in names {

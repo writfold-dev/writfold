@@ -29,13 +29,4 @@ inductive flow.Say where
 | Deny : flow.Say
 | Ask : flow.Say
 
-/-- [writfold_core::flow::Act]
-    Source: 'crates/writfold-core/src/flow.rs', lines 37:0-42:1
-    Visibility: public -/
-@[discriminant isize]
-inductive flow.Act where
-| Deny : flow.Act
-| Ask : flow.Act
-| Block : flow.Act
-
 end writfold_core

@@ -203,14 +203,23 @@ Containment is bubblewrap with every namespace unshared: the root file
 system read-only, the work tree writable only for a write call, `.git`,
 `.writfold/` and the KB read-only even then, the home directory hidden,
 no network unless granted, and the command with all its descendants in
-their own process namespace. Where it is unavailable, `run` is refused,
-never run uncontained. The command also runs under a seccomp denylist
+their own process namespace. A read-only file system does not stop a command
+from connecting to a socket on it, and a service behind one acts with its own
+rights: whoever reaches the docker socket is root on the machine. So `/run`,
+`/mnt` and `/media` are empty inside, apart from the work tree, tool roots and
+approved folders in them, and a listening socket anywhere else is covered by
+the null device. `docker`, `systemctl --user`, a desktop session and Windows
+programs under WSL do not work in the sandbox; a command that needs one asks
+for `outside`. Two things stay: a socket made outside those folders after the
+command started, and, for a call granted the network, whatever listens on this
+machine's own network, abstract sockets included. Where containment is
+unavailable, `run` is refused, never run uncontained. The command also runs under a seccomp denylist
 ([#649](https://github.com/writfold-dev/writfold/issues/649)): the agent builds the filter in process and bubblewrap loads it with
 `--seccomp`, so it constrains the command and its descendants only. The default is to allow, because a
 build runs arbitrary toolchains; what is denied is what a build never needs: tracing and cross-process
 memory (`ptrace`, `process_vm_*`), kernel code and state (`bpf`, `perf_event_open`, `userfaultfd`, `kexec_*`,
-module loading), clocks and host identity, mounts and the new mount API, `unshare`, `setns`, keyrings and
-`io_uring`, and `clone` with a new user namespace (`clone3` answers `ENOSYS` so libc falls back to `clone`).
+module loading), clocks and host identity, mounts and the new mount API, `unshare`, `setns`, keyrings,
+`io_uring`, sockets to a virtual machine's host (`AF_VSOCK`), and `clone` with a new user namespace (`clone3` answers `ENOSYS` so libc falls back to `clone`).
 A denied call fails with `EPERM`; a call from another architecture ends the process. x86-64 and aarch64 have tables; elsewhere there is no filter and the
 result says so. This is containment, not proof: the tables are tested (every call number through an
 interpreter of the program, and `ptrace` refused in a real sandbox with git, python, node, cargo and rustc

@@ -6,6 +6,7 @@
 //! Laws (each a theorem in `Calculus.Approval`, linked by `*_implements`):
 //! - `auto_is_standing`: in auto mode an effect keeps its declared standing.
 //! - `mode_never_loosens`: a mode can only add questions.
+//! - `confirm_asks_commit`: confirm mode asks about a held commit.
 //! - `outside_always_asks`: `outside` is never held, whatever is declared.
 //! - `rule_deny_stays`: no standing and no mode changes a rule's deny.
 //! - `need_pass_iff`: a call passes exactly when its site passed and every
@@ -28,7 +29,7 @@ use crate::guard::{Decision, combine};
 pub enum Mode {
     /// Declared standings only, plus the one question `outside` always asks.
     Auto,
-    /// Also ask before a change inside the sandbox.
+    /// Also ask before a change inside the sandbox, and before a commit.
     Confirm,
 }
 
@@ -39,6 +40,8 @@ pub enum Class {
     Observe,
     /// Changing the work tree inside the sandbox.
     Change,
+    /// One local commit, made by the host (#852).
+    Commit,
     /// Anything further that stays contained, such as the network.
     Reach,
     /// Anything outside the sandbox.
@@ -75,7 +78,7 @@ pub enum Reach {
 pub fn standing(mode: Mode, class: Class, declared: Standing) -> Standing {
     match (class, mode, declared) {
         (Class::Outside, _, Standing::Held) => Standing::Ask,
-        (Class::Change, Mode::Confirm, Standing::Held) => Standing::Ask,
+        (Class::Change | Class::Commit, Mode::Confirm, Standing::Held) => Standing::Ask,
         _ => declared,
     }
 }

@@ -42,6 +42,8 @@ pub enum Effect {
     Mail,
     Deliver,
     Publish,
+    /// Having the host make a commit (#852).
+    Commit,
     /// Asking the operator a question (`ask`, #552).
     Ask,
 }
@@ -61,6 +63,7 @@ pub struct Grants {
     pub mail: bool,
     pub deliver: bool,
     pub publish: bool,
+    pub commit: bool,
     pub ask: bool,
 }
 
@@ -79,6 +82,7 @@ pub fn allows(g: Grants, effect: Effect) -> bool {
         Effect::Mail => g.mail,
         Effect::Deliver => g.deliver,
         Effect::Publish => g.publish,
+        Effect::Commit => g.commit,
         Effect::Ask => g.ask,
     }
 }
@@ -98,6 +102,7 @@ pub fn meet(asked: Grants, parent: Grants) -> Grants {
         mail: asked.mail && parent.mail,
         deliver: asked.deliver && parent.deliver,
         publish: asked.publish && parent.publish,
+        commit: asked.commit && parent.commit,
         ask: asked.ask && parent.ask,
     }
 }
@@ -180,6 +185,7 @@ pub enum Class {
     Mail,
     Deliver,
     Publish,
+    Commit,
     Ask,
 }
 
@@ -210,6 +216,7 @@ pub fn effect_of(class: Class, verb: Verb) -> Effect {
         Class::Mail => Effect::Mail,
         Class::Deliver => Effect::Deliver,
         Class::Publish => Effect::Publish,
+        Class::Commit => Effect::Commit,
         Class::Ask => Effect::Ask,
     }
 }
