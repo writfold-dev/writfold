@@ -12,7 +12,7 @@
 <text y="99"><tspan x="34.8" fill="#66625B">⎿</tspan><tspan x="43.2" fill="#5DBB74"> complete · L92 · approved once by you (#12) · still owes changelog-entry · #13</tspan></text>
 <text y="121"><tspan x="18.0" fill="#D97757">●</tspan><tspan x="26.4" fill="#E8E4DA"> The fallback is 5 ms again. Adding the changelog entry now.</tspan></text>
 <text y="165"><tspan x="18.0" fill="#D97757">❯</tspan><tspan x="26.4" fill="#E8E4DA"> █</tspan></text>
-<text y="209"><tspan x="18.0" fill="#66625B">╭─ </tspan><tspan x="43.2" fill="#D97757" font-weight="700">fable-5.2</tspan><tspan x="118.8" fill="#66625B"> · </tspan><tspan x="144.0" fill="#5DBB74">fix/timeout-default</tspan><tspan x="303.6" fill="#66625B"> · </tspan><tspan x="328.8" fill="#B7B3A8">ctx 13% </tspan><tspan x="396.0" fill="#E8B98A">▰</tspan><tspan x="404.4" fill="#66625B">▱▱▱▱▱▱▱</tspan><tspan x="463.2" fill="#66625B"> · </tspan><tspan x="488.4" fill="#E5B454">owes: changelog-entry</tspan><tspan x="740.4" fill="#918D84">session 7f3a9c</tspan></text>
+<text y="209"><tspan x="18.0" fill="#66625B">╭─ </tspan><tspan x="43.2" fill="#D97757">fable-5.2</tspan><tspan x="118.8" fill="#66625B"> · </tspan><tspan x="144.0" fill="#918D84">fix/timeout-default</tspan><tspan x="303.6" fill="#66625B"> · </tspan><tspan x="328.8" fill="#918D84">ctx 13% </tspan><tspan x="396.0" fill="#E8B98A">▰▰</tspan><tspan x="412.8" fill="#66625B">▱▱▱▱▱▱</tspan><tspan x="463.2" fill="#66625B"> · </tspan><tspan x="488.4" fill="#E5B454">owes: changelog-entry</tspan><tspan x="740.4" fill="#66625B">session 7f3a9c</tspan></text>
 <text y="231"><tspan x="18.0" fill="#66625B">╰─ </tspan><tspan x="43.2" fill="#D97757">» writing</tspan><tspan x="118.8" fill="#918D84"> · esc interrupt · ctrl+o output</tspan></text>
 </g>
 </svg>

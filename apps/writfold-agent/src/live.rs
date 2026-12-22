@@ -66,8 +66,9 @@ impl Live {
         let worker = std::thread::spawn(move || work(at, make, limit, (from, seen), ready));
         let (cancel, stops) = started
             .recv()
-            .ok()
-            .ok_or_else(|| io::Error::other("the session thread ended before it started"))?
+            .map_err(|why| {
+                io::Error::other(format!("the session thread ended before it started: {why}"))
+            })?
             .map_err(io::Error::other)?;
         Ok(Live {
             to,
@@ -85,11 +86,22 @@ impl Live {
             reason = "a closed channel means the receiver has gone, and there is no one left to tell"
         )]
         let _ = self.to.send(Msg::Quit);
-        self.worker
-            .join()
-            .ok()
-            .ok_or_else(|| io::Error::other("the session thread stopped unexpectedly"))?
+        self.worker.join().map_err(|why| {
+            io::Error::other(format!(
+                "the session thread stopped unexpectedly: {}",
+                panic_text(&*why)
+            ))
+        })?
     }
+}
+
+/// What a panicked thread said, for the message that reports it.
+pub(crate) fn panic_text(payload: &(dyn std::any::Any + Send)) -> &str {
+    payload
+        .downcast_ref::<String>()
+        .map(String::as_str)
+        .or_else(|| payload.downcast_ref::<&str>().copied())
+        .unwrap_or("it gave no message")
 }
 
 /// Whether a batch of views ends the main turn, and how.

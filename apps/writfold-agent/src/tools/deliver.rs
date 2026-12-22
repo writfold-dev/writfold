@@ -97,11 +97,9 @@ fn send(planned: &Planned, at: &Where) -> Result<String, String> {
     let file = scratch_file(planned);
     let body = match planned.via {
         Via::Field => return send_mcp(planned, at),
-        Via::Text => String::from_utf8(planned.payload.clone())
-            .ok()
-            .ok_or_else(|| {
-                "the candidate is not text: the route takes its body as text".to_owned()
-            })?,
+        Via::Text => String::from_utf8(planned.payload.clone()).map_err(|why| {
+            format!("the candidate is not text: the route takes its body as text: {why}")
+        })?,
         Via::File => {
             std::fs::write(&file, &planned.payload).map_err(|e| e.to_string())?;
             file.display().to_string()
@@ -145,8 +143,7 @@ fn send_mcp(planned: &Planned, at: &Where) -> Result<String, String> {
         )
     })?;
     let text = String::from_utf8(planned.payload.clone())
-        .ok()
-        .ok_or_else(|| "the candidate is not text: an MCP field takes text".to_owned())?;
+        .map_err(|why| format!("the candidate is not text: an MCP field takes text: {why}"))?;
     let said = crate::mcp::call(server, &at.cwd, (tool, &planned.flag, &text), at.limits)?;
     Ok(said.trim().chars().take(500).collect())
 }

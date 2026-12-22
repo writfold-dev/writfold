@@ -6,7 +6,7 @@
 <text y="55"><tspan x="18.0" fill="#918D84">  Unit gate passed · receipt 8</tspan></text>
 <text y="77"><tspan x="18.0" fill="#D97757">●</tspan><tspan x="26.4" fill="#E8E4DA"> Zero falls back to 5 ms. Other values still win.</tspan></text>
 <text y="99"><tspan x="18.0" fill="#D97757">❯</tspan><tspan x="26.4" fill="#E8E4DA"> Show the diff█</tspan></text>
-<text y="121"><tspan x="18.0" fill="#66625B">╭─ </tspan><tspan x="43.2" fill="#D97757" font-weight="700">harbor</tspan><tspan x="93.6" fill="#66625B"> · </tspan><tspan x="118.8" fill="#5DBB74">fix/timeout</tspan><tspan x="211.2" fill="#66625B"> · </tspan><tspan x="236.4" fill="#E5B454">1 uncertain call</tspan></text>
+<text y="121"><tspan x="18.0" fill="#66625B">╭─ </tspan><tspan x="43.2" fill="#D97757">harbor</tspan><tspan x="93.6" fill="#66625B"> · </tspan><tspan x="118.8" fill="#918D84">fix/timeout</tspan><tspan x="211.2" fill="#66625B"> · </tspan><tspan x="236.4" fill="#E5B454">1 uncertain call</tspan></text>
 <text y="143"><tspan x="18.0" fill="#66625B">╰─ </tspan><tspan x="43.2" fill="#D97757">» Ready</tspan><tspan x="102.0" fill="#918D84"> · enter send · ctrl+o output</tspan></text>
 </g>
 </svg>

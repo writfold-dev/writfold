@@ -20,8 +20,8 @@ ISSUES = 'https://github.com/writfold-dev/writfold/issues/'
 
 # The dark palette (see palette.md). Keys are the class names the row painter uses.
 PAL = {
-    'bg': '#1A1917', 'line': '#3B3935', 'fg': '#E8E4DA', 'hi': '#FAF8F2', 'st': '#B7B3A8',
-    'dim': '#918D84', 'f': '#66625B', 'ac': '#D97757', 'mo': '#D97757', 'am': '#E8B98A',
+    'bg': '#1A1917', 'line': '#3B3935', 'fg': '#E8E4DA', 'hi': '#FAF8F2',
+    'dim': '#918D84', 'f': '#66625B', 'ac': '#D97757', 'am': '#E8B98A',
     'ok': '#5DBB74', 'err': '#FF6B80', 'warn': '#E5B454', 'ho': '#A9B4F4',
     'add': '#C9EFD2', 'del': '#FFD3D4',
 }
@@ -101,6 +101,7 @@ def paint(tone, text, width):
 
 
 def status(tone, text, width):
+    """A status line in the tones `status.rs` gives its fields."""
     left, _, right = text.partition('{>}')
     fields = left.split(' · ')
     moved = 'policy moved' in left
@@ -110,7 +111,7 @@ def status(tone, text, width):
             if n:
                 segs.append(('f', ' · '))
             if n == 0:
-                segs.append(('mo', field))
+                segs.append(('ac', field))
             elif field.startswith('ctx ') and field.endswith('%-'):
                 segs.append(('', field[:-1]))
             elif field.startswith('ctx ') and field.endswith('%'):
@@ -118,14 +119,14 @@ def status(tone, text, width):
             elif field.startswith('owes') or 'uncertain' in field:
                 segs.append(('warn', field))
             else:
-                segs.append(('ok' if n == 1 and ':' not in field else '', field))
+                segs.append(('ac' if field == 'confirm' else '', field))
     else:
         segs = [('f', '╰─ '), ('warn' if 'owed' in fields[0] else 'ac', '» ' + fields[0])]
         if fields[1:]:
             segs.append(('dim', ' · ' + ' · '.join(fields[1:])))
     used = sum(len(t) for _, t in segs)
     if right:
-        segs += [('', ' ' * max(2, width - used - len(right))), ('dim', right)]
+        segs += [('', ' ' * max(2, width - used - len(right))), ('f', right)]
     out, room = '', width
     for cls, t in segs:
         if len(t) > room:
@@ -134,7 +135,7 @@ def status(tone, text, width):
         out += e(t) if moved and not cls.startswith('meter') else i(cls, t)
         if not room:
             break
-    return 'err' if moved else 'st', out
+    return 'err' if moved else 'dim', out
 
 
 def box(text):
@@ -194,9 +195,9 @@ class Runs(HTMLParser):
 
     def handle_data(self, data):
         cls = next((c for t, c in reversed(self.stack) if t == 'i' and c), '')
-        bold = any(t == 'b' for t, _ in self.stack) or cls == 'mo'
+        bold = any(t == 'b' for t, _ in self.stack)
         if cls.startswith('meter:'):
-            lit = round(int(cls[6:]) / 100 * 8)
+            lit = -(-int(cls[6:]) * 8 // 100)
             self.runs += [('▰' * lit, PAL['am'], False), ('▱' * (8 - lit), PAL['f'], False)]
             return
         color = PAL.get(cls) or (PAL['hi'] if bold else PAL.get(self.base, PAL['fg']))

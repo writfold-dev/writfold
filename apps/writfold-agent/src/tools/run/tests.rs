@@ -285,10 +285,12 @@ fn a_stop_ends_the_command_and_every_descendant_and_reports_the_changes_as_unkno
         stops.stop(CallId(1));
     });
     let stopped = run.run(&asked, &mut |_| {});
-    supervisor
-        .join()
-        .ok()
-        .ok_or_else(|| "the supervisor panicked".to_owned())?;
+    supervisor.join().map_err(|why| {
+        format!(
+            "the supervisor panicked: {}",
+            crate::live::panic_text(&*why)
+        )
+    })?;
     assert_eq!(stopped.status, Status::Error);
     assert!(
         stopped.text.contains("stopped by the operator") && !stopped.text.contains("never"),

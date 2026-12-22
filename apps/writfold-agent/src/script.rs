@@ -77,8 +77,7 @@ pub fn parse(text: &str) -> Result<Script, String> {
         for (number, turns) in children {
             let id: u32 = number
                 .parse()
-                .ok()
-                .ok_or_else(|| format!("script: child {number:?} is not an agent number"))?;
+                .map_err(|why| format!("script: child {number:?} is not an agent number: {why}"))?;
             let turns = turns
                 .as_array()
                 .ok_or("script: a child's turns are a list")?;

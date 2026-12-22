@@ -78,8 +78,7 @@ in code and on the site. Two differences:
 - **`Plain` and `Strong`, deliberate.** The site paints them `#E8E4DA` and `#FAF8F2`; the code uses
   the terminal's own foreground (bold for `Strong`), because bright white would vanish on a light
   terminal (`theme.rs`). The frames here are what the harness looks like on a dark terminal.
-- **The status box's first line, a real mismatch** ([#835](https://github.com/writfold-dev/writfold/issues/835)).
-  The frames paint the model name bold accent, the branch green, and `ctx`, `agents` and `auto` in
-  a status ink (`#B7B3A8`) that the code has no tone for; the code paints the branch and those
-  fields `Dim` and the model name accent, not bold. Until the issue is settled, the status lines in
-  the frames are the design and `status.rs` is what runs.
+- **The status box.** The site's older frames painted the branch green and `ctx`, `agents` and `auto`
+  in an ink of their own (`#B7B3A8`). The code is the design: the model is accent, the branch, `auto`,
+  `ctx` and `agents` are `Dim`, and the session id is `Faint`. A branch is not an outcome, so it is not
+  green. The frames here follow `status.rs`.
