@@ -18,13 +18,13 @@ fn a_tool_root_is_found_on_the_path_read_only_with_its_credentials_masked() -> T
         .map_err(|e| e.to_string())?;
     std::fs::write(root.join("credentials.toml"), "secret-token\n").map_err(|e| e.to_string())?;
     let root = std::fs::canonicalize(root).map_err(|e| e.to_string())?;
-    run.roots = crate::roots::Roots {
+    run.roots = crate::roots::Shared::from(crate::roots::Roots {
         bind: vec![root.clone()],
         masked: vec![root.join("credentials.toml")],
         path: vec![root.join("bin")],
         env: vec![("TOOL_HOME".into(), "tools".into())],
         ..Default::default()
-    };
+    });
     let line = format!(
         "hello-tool; cat {r}/credentials.toml | wc -c; echo x > {r}/new 2>/dev/null; echo wrote=$?",
         r = root.display()
@@ -91,7 +91,10 @@ fn a_program_the_sandbox_does_not_show_names_the_tool_roots() -> TestResult {
 #[test]
 fn a_declared_list_nobody_accepted_says_so_in_the_result() -> TestResult {
     let mut run = tool("waiting")?;
-    run.roots.waiting = Some("abc".into());
+    run.roots = crate::roots::Shared::from(crate::roots::Roots {
+        waiting: Some("abc".into()),
+        ..run.roots.now()
+    });
     let out = run.run(&call("true", serde_json::json!({})), &mut |_| {});
     if contained() {
         assert!(

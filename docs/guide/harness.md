@@ -260,6 +260,27 @@ person. Until then each `run` result says so, with the command to accept.
 acceptance. A fetch that must write a registry is a request on the reach
 ladder, not a tool root.
 
+**A program under home that commands cannot see**
+([#956](https://github.com/writfold-dev/writfold/issues/956)). When a command
+names a program the sandbox does not have and your own `PATH` finds it under
+home, a box names the exact folder and asks whether to show it to commands,
+read-only, from now on. It starts on No; `y` moves to Yes and Enter answers.
+Yes is kept in `~/.config/writfold/added-tool-roots`, one line of project and
+folder, and counts for the next command with no restart; the repository's
+file is not touched and cannot say yes for you. A folder is bound only after
+your yes for that folder, and a refused one never
+(`native::tool_root`, `Calculus.ToolRoot`). The folder is put on the
+sandbox's `PATH`. A program that is a link names every folder on the way.
+Your home folder, a folder that holds it or the work tree, and one that holds
+a sign-in (`~/.config`, `~/.ssh`, `~/.aws` and the like, or one with a
+credential file in it) are never offered, and a kept folder that has since
+become one of these, or a link elsewhere, is not bound. Each folder is asked
+once in a session, and "not now" holds until it ends. With `--once` or in a
+script nothing is asked or written. The program found is looked at, never
+run. To take a folder back, delete its line. A folder shown this way has no
+sign-in: when `gh`, `cargo`, `rustc` or `rustup` run from a shown folder and
+fail, the result says so and names the variable that points them elsewhere.
+
 The tree is inventoried before and after; what changed is listed and
 attributed by the proved `native::run::attribute`, and a change the call
 had no right to make is a violation. A command that outlives its time is

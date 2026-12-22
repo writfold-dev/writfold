@@ -1092,6 +1092,7 @@ Built in v0.6.0-dev.31 ([#190](https://github.com/writfold-dev/writfold/issues/1
 | `crates/writfold-kb/src/verbs/disputes/relation.rs` | not a convention | `origin` is a relationship provenance field |
 | `crates/writfold-kb/src/verbs/repos.rs` | not a convention | `origin` labels a clone's other URL |
 | `crates/writfold-core/src/referent.rs` | not a convention | `origin` is a word the referent kernel recognises in text |
+| `apps/writfold-agent/src/roots/offer.rs` | not a convention | `.claude` is one of the folders that hold a sign-in, which are never shown to commands |
 
 The `origin` conventions found on 27 November are resolved: the gate's subject name, the brief's project and a run's place go through `declared` and the clone's remotes (#198), and the store reader no longer reads `[remote "origin"]` (#190).
 

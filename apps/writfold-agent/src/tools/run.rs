@@ -53,7 +53,7 @@ pub struct Run {
     /// The tree as the last command left it (#536).
     pub known: inventory::Known,
     /// Toolchains under home, bound read-only (#548).
-    pub roots: crate::roots::Roots,
+    pub roots: crate::roots::Shared,
     /// Calls the operator's approval cleared (the engine's dispatch of a
     /// call above standing): each is spent by the run it clears.
     pub approvals: std::sync::Mutex<std::collections::BTreeSet<u64>>,
@@ -301,8 +301,9 @@ impl Tool for Run {
         // names is what runs; anything else is read by `sh -c`.
         let words = writfold_harness::argv::words(&call.subject);
         let program = sandbox::Program::of(&call.subject, words.as_deref());
-        if !open && let Some(name) = program.missing(&self.roots) {
-            let mut text = barred::missing(name, &self.roots);
+        let roots = self.roots.now();
+        if !open && let Some(name) = program.missing(&roots) {
+            let mut text = barred::missing(call.id, name, &self.roots);
             self.roots_note(&mut text);
             return failed(text);
         }
@@ -311,7 +312,7 @@ impl Tool for Run {
         let command = launch(
             (open, write, network),
             (&tree, &kb, program),
-            (&more, &self.roots),
+            (&more, &roots),
             &self.session,
         );
         let (ended, mut text) = supervise(
@@ -327,6 +328,9 @@ impl Tool for Run {
             (matches!(ended, Ended::Cancelled), write),
             (call.id, &mut text),
         );
+        if !open && matches!(ended, Ended::Exited(Some(code)) if code != 0) {
+            text.push_str(&barred::no_sign_in(words.as_deref(), &roots));
+        }
         self.roots_note(&mut text);
         said::report(
             (ended, open, want.timeout),
@@ -373,9 +377,10 @@ impl Run {
 impl Run {
     /// What the tool roots did or did not do, when it matters.
     fn roots_note(&self, text: &mut String) {
-        if let Some(why) = &self.roots.problem {
+        let roots = self.roots.now();
+        if let Some(why) = &roots.problem {
             text.push_str(&format!("\ntool roots: none bound: {why}\n"));
-        } else if self.roots.waiting.is_some() {
+        } else if roots.waiting.is_some() {
             text.push_str("\ntool roots: the project declares some and the operator has not accepted them, so nothing is bound\nnext: the operator runs `writfold-agent --kb DIR --run RUN --accept-tool-roots`\n");
         }
     }

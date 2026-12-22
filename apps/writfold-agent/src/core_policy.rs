@@ -19,7 +19,9 @@ use writfold_core::native::policy::{escalate, judge};
 use writfold_core::site::{Basis, Posture};
 use writfold_harness::{
     engine::STOP_LIMIT,
+    id::AgentId,
     port::{Asked, Policy},
+    question::Question,
     site::{Injection, Site, Verdict},
     tool::{Call, Kind, Outcome, Status},
     turn::Ended,
@@ -54,6 +56,8 @@ pub struct CorePolicy {
     recorded: usize,
     /// The `skill` tool, for skills the host loads itself.
     skill: tools::Skill,
+    /// The tool roots, which an answer of the operator can add to (#956).
+    pub(crate) roots: crate::roots::Shared,
     /// Rows that must survive a context cut.
     required: Vec<Injection>,
     /// The skills the main agent holds, at the bytes it was given (#851).
@@ -134,6 +138,7 @@ impl CorePolicy {
             refused: BTreeMap::new(),
             recorded: 0,
             skill,
+            roots: Default::default(),
             required: Vec::new(),
             held: Default::default(),
             given: Vec::new(),
@@ -390,7 +395,7 @@ fn event_input(
 impl Policy for CorePolicy {
     /// What the stop rules find unmet now, as the stop site would say it
     /// (its next step), read only: no block is spent, no draft written.
-    fn owes(&mut self, agent: writfold_harness::id::AgentId) -> Option<Option<String>> {
+    fn owes(&mut self, agent: AgentId) -> Option<Option<String>> {
         self.pinned().ok()?;
         let id = format!("agent-{}", agent.0);
         let child = (agent.0 != 0).then(|| {
@@ -403,25 +408,25 @@ impl Policy for CorePolicy {
         }))
     }
 
-    fn started(&mut self, agent: writfold_harness::id::AgentId, kind: &str) {
+    fn started(&mut self, agent: AgentId, kind: &str) {
         self.children.insert(agent.0, kind.to_owned());
         self.credit_given(agent.0);
         self.leave_site("subagent-start");
     }
 
-    fn way_out(
-        &mut self,
-        _agent: writfold_harness::id::AgentId,
-        call: &Call,
-    ) -> Option<writfold_harness::question::Question> {
+    fn way_out(&mut self, _agent: AgentId, call: &Call) -> Option<Question> {
         self.attempts_way_out(call)
     }
 
-    fn settle(&mut self, label: &str) -> String {
-        self.attempts_settle(label)
+    fn after(&mut self, _agent: AgentId, call: &Call) -> Option<Question> {
+        self.roots.ask_about(call.id)
     }
 
-    fn loaded(&mut self, agent: writfold_harness::id::AgentId, skill: &str) -> Result<(), String> {
+    fn settle(&mut self, about: &str, label: &str) -> String {
+        (self.roots.answer(about, label)).unwrap_or_else(|| self.attempts_settle(label))
+    }
+
+    fn loaded(&mut self, agent: AgentId, skill: &str) -> Result<(), String> {
         self.record_load(agent.0, skill)
     }
 

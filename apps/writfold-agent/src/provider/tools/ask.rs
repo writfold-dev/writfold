@@ -68,6 +68,7 @@ pub(super) fn decode(value: &Value) -> Result<(String, String), String> {
         options,
         many: flag(value, "many", false)?,
         typed: flag(value, "typed", true)?,
+        grant: false,
     };
     Ok((question.text.clone(), question.encode()))
 }

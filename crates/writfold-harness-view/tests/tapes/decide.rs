@@ -1,6 +1,6 @@
 //! The decision box (#551): one request open, the box armed or not, a long
 //! command, an escaped one, an answer and a refusal with words.
-use super::{Step, TESTER, concat, prompt, start, tester, v};
+use super::{Step, TESTER, concat, folder::long_command, prompt, start, tester, v};
 use writfold_harness::question::Question;
 use writfold_harness::{
     event::{Closure, View},
@@ -119,6 +119,7 @@ fn three() -> Vec<Step> {
             ],
             many: true,
             typed: true,
+            grant: false,
         }),
         detail: Box::default(),
     }));
@@ -209,13 +210,6 @@ fn several() -> Vec<(&'static str, Vec<Step>)> {
     ]
 }
 
-fn long_command() -> String {
-    format!(
-        "cargo test -p harbor {}",
-        "--features some-long-feature-name ".repeat(12)
-    )
-}
-
 fn asking_question(many: bool) -> Vec<Step> {
     let question = Question {
         text: "Which default should the loader fall back to?".into(),
@@ -226,6 +220,7 @@ fn asking_question(many: bool) -> Vec<Step> {
         ],
         many,
         typed: true,
+        grant: false,
     };
     let mut tape = vec![prompt("pick it")];
     tape.extend(tester());
@@ -247,6 +242,7 @@ fn asking_question(many: bool) -> Vec<Step> {
 
 fn questions() -> Vec<(&'static str, Vec<Step>)> {
     vec![
+        ("ask_folder", concat(vec![super::folder::tape()])),
         ("ask_question", concat(vec![asking_question(false)])),
         ("ask_question_picked", {
             let mut tape = asking_question(false);

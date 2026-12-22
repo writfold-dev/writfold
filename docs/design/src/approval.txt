@@ -308,6 +308,24 @@ x |    3  Other   do not run it, and say what to do instead
 x |
 x +- left/right request - up/down move - enter keeps No - y yes - n no - o other - esc no
 
+## root | A program that commands cannot see | built | Asked once for the exact folder: #956.
+Writfold asks, not the agent. The box names the folder, or both when the program is a link, and starts on No. `y` moves to Yes and Enter answers, so no single key widens what commands see. Yes is kept in your own settings for this project.
+p ● Run(gh pr create --fill) · gh is installed where commands cannot see it
+
+x {f:╭─ }{here:  ? main · folder  }{>}{dim:1 request}
+x {f:│}
+x {f:│}  {b:gh is installed at ~/.local/bin, which commands cannot see. Show that folder to commands}
+x {f:│}  {b:(read-only) from now on?}
+x {f:│}
+x {f:│}    {dim:1}  {ok:Yes    }{dim:add it to my settings, for this project}
+x {focus}{f:│}  {ac:❯} {dim:2}  {err:No     }not now
+x {f:│}
+x {f:╰─ }{dim:↑↓ move · enter sends No · y to Yes · n no · esc no}
+
+x {f:╭─} ~/src/harbor{f: · }{dim:fix/timeout-default}{f: · }{dim:2 changed}{>}{f:s-20261222-7f3a}
+x {f:│}  {ac:gpt-6.3-astra}{f: · }{dim:Using ChatGPT plan}{f: · }{dim:auto}{f: · }{dim:ctx 18%} {am:▰▰}{f:▱▱▱▱▱▱}
+x {f:╰─} {ac:» waiting for you}
+
 ## folder | Not chosen: folder tabs on a panel | planned | Kept as the note of why not; nothing builds it.
 The open tab and the box under it share one fill, like a paper folder. It looks good on a dark terminal. It needs a fill on every row of the box, so on a light terminal it is a dark slab, dim text on it has less contrast, and the open tab is hard to see in sixteen colours.
 x {yes:  ✓ main · commit  } {leaf:  ! tester · network  } {wait:  ? docs · question  } {wait:  Review  }{>}{dim:1 of 3 answered}

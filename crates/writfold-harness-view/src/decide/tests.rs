@@ -44,6 +44,7 @@ pub(super) fn query(id: u64, many: bool, typed: bool) -> AskRow {
             ],
             many,
             typed,
+            grant: false,
         }),
         ..plain(id)
     }
@@ -398,4 +399,45 @@ fn the_whole_question_shows_every_option_with_its_line() {
         text.contains("1. 1 ms") && text.contains("fast") && text.contains("3. 50 ms"),
         "{text}"
     );
+}
+
+fn folder(id: u64) -> AskRow {
+    let mut row = query(id, false, false);
+    row.tool = "roots".into();
+    row.question = Some(Question {
+        text: "gh is installed at ~/.local/bin, which commands cannot see. Show that folder to \
+               commands (read-only) from now on?"
+            .into(),
+        options: vec![
+            (
+                "Yes".into(),
+                "add it to my settings, for this project".into(),
+            ),
+            ("No".into(), "not now".into()),
+        ],
+        many: false,
+        typed: false,
+        grant: true,
+    });
+    row
+}
+
+/// A grant (#956) starts on no, and no single key says yes.
+#[test]
+fn a_grant_starts_on_no_and_takes_enter_on_yes() {
+    let row = folder(1);
+    let yes = Some(Choice::Picks(vec![1]));
+    for keys in [
+        &[Key::Enter][..],
+        &[Key::Esc],
+        &[Key::Char('n')],
+        &[Key::Digit(2)],
+    ] {
+        assert_eq!(chose(&row, keys), Some(Choice::Dismissed), "{keys:?}");
+    }
+    for keys in [&[Key::Digit(1)][..], &[Key::Char('y')]] {
+        assert_eq!(chose(&row, keys), None, "{keys:?}");
+    }
+    assert_eq!(chose(&row, &[Key::Char('y'), Key::Enter]), yes);
+    assert_eq!(chose(&row, &[Key::Digit(1), Key::Enter]), yes);
 }

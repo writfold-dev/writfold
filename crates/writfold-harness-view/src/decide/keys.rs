@@ -1,7 +1,7 @@
 //! The box's keys. Only what returns a reply leaves the box.
 use super::{
     Box, FIRST_WORDS, Key, Reply, Tab,
-    draft::{Draft, Row, careful, rows, wider},
+    draft::{Draft, Row, careful, grant, rows, wider},
 };
 use crate::scene::AskRow;
 use writfold_harness::question::{Choice, Question};
@@ -243,6 +243,8 @@ impl Box {
             Some(Row::Option(_)) if question.many => {
                 (!draft.picked.is_empty()).then(|| numbers(&draft.picked))
             }
+            // A grant's second row is its no (#956): nothing is chosen.
+            Some(Row::Option(1)) if question.grant => Some(Choice::Dismissed),
             Some(Row::Option(index)) => Some(numbers(&[index])),
             Some(Row::Yes | Row::No | Row::Wider) | None => None,
         };
@@ -261,6 +263,12 @@ impl Box {
         };
         let typing = draft.typing(ask);
         match key {
+            // `y` only moves to Yes: a widening takes Enter on it.
+            Key::Yes if grant(ask) => draft.focus = 0,
+            Key::No if grant(ask) => {
+                let reply = draft.chose(Choice::Dismissed);
+                return self.decide(reply);
+            }
             Key::Esc => {
                 let reply = draft.chose(Choice::Dismissed);
                 return self.decide(reply);
@@ -285,7 +293,7 @@ impl Box {
                 draft.focus = at;
                 match row {
                     Row::Option(index) if question.many && !held => draft.toggle(index),
-                    Row::Option(_) if !question.many && !held => {
+                    Row::Option(at) if !question.many && !held && !(question.grant && at == 0) => {
                         return self.send(ask, question);
                     }
                     Row::Option(_) | Row::Yes | Row::No | Row::Say | Row::Wider => {}

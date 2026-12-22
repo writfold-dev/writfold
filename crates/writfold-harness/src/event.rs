@@ -189,7 +189,7 @@ pub enum Event {
     /// a gate that do not reconcile, with the options that resolve them.
     /// It is raised as a request that no call waits on; the answer is
     /// [`Event::OperatorChose`], and [`Command::Settle`] carries the chosen
-    /// label out. At most one is open.
+    /// label out. At most one is open, and one grant of each folder (#956).
     WayOut { question: crate::question::Question },
     /// The operator loaded a skill for the main agent (#851): the host
     /// judged and recorded it, and its text goes out with the agent's next
@@ -362,10 +362,10 @@ pub enum Command {
         keep: usize,
         passed: usize,
     },
-    /// The operator chose `label` of a way out ([`Event::WayOut`]): the host
-    /// carries it out and answers with [`Event::Settled`]. Replay carries
-    /// nothing out.
-    Settle { label: String },
+    /// The operator chose `label` of a way out ([`Event::WayOut`]) whose
+    /// words were `about`: the host carries it out and answers with
+    /// [`Event::Settled`]. Replay carries nothing out.
+    Settle { about: String, label: String },
     /// Show the operator this request and answer it with
     /// [`Event::OperatorAnswer`]. It names the first of the queue: the next
     /// is commanded when the one in front is answered or withdrawn. A

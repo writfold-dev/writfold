@@ -11,6 +11,8 @@ struct Choice<'a> {
     mark: Option<bool>,
     label: &'a str,
     says: &'a str,
+    /// The label's tone.
+    tone: Tone,
 }
 
 fn choice(choice: &Choice<'_>, column: usize, on: bool, page: &mut Page) {
@@ -21,6 +23,7 @@ fn choice(choice: &Choice<'_>, column: usize, on: bool, page: &mut Page) {
         Some(false) => (Tone::Dim, "[ ] "),
     };
     let says = if on { Tone::Plain } else { Tone::Dim };
+    let name = choice.tone;
     let indent = 2 + number.len() + mark.len();
     let width = page.width(indent);
     let cells = page.cells(choice.label);
@@ -48,7 +51,7 @@ fn choice(choice: &Choice<'_>, column: usize, on: bool, page: &mut Page) {
         &[
             (Tone::Dim, &number),
             (tone, mark),
-            (Tone::Strong, &first),
+            (name, &first),
             (says, &pad),
             (says, &lead),
         ],
@@ -76,6 +79,7 @@ fn typed(draft: &Draft, question: &Question, at: usize, column: usize, page: &mu
             mark,
             label: "Other",
             says: "type an answer",
+            tone: Tone::Strong,
         };
         choice(&other, column, on, page);
         return;
@@ -91,6 +95,7 @@ fn typed(draft: &Draft, question: &Question, at: usize, column: usize, page: &mu
         mark,
         label: "Other",
         says: "",
+        tone: Tone::Strong,
     };
     let number = format!("{}  ", other.at.saturating_add(1));
     let pad = " ".repeat(column.saturating_sub(5).saturating_add(2));
@@ -117,16 +122,8 @@ fn typed(draft: &Draft, question: &Question, at: usize, column: usize, page: &mu
     }
 }
 
-pub(super) fn lines(
-    boxed: &Box,
-    ask: &AskRow,
-    question: &Question,
-    name: &dyn Fn(AgentId) -> String,
-    page: &mut Page,
-) {
-    let Some(draft) = boxed.draft() else {
-        return;
-    };
+/// Who asks, what, and how many may be picked.
+fn title(ask: &AskRow, question: &Question, name: &dyn Fn(AgentId) -> String, page: &mut Page) {
     let who = name(ask.agent);
     let tone = if ask.agent == AgentId::MAIN {
         Tone::Strong
@@ -150,6 +147,25 @@ pub(super) fn lines(
         "Pick one."
     };
     page.row(&[(Tone::Dim, pick)]);
+}
+
+pub(super) fn lines(
+    boxed: &Box,
+    ask: &AskRow,
+    question: &Question,
+    name: &dyn Fn(AgentId) -> String,
+    page: &mut Page,
+) {
+    let Some(draft) = boxed.draft() else {
+        return;
+    };
+    if question.grant {
+        for row in words(&question.text, page.width(0), page.room.measure) {
+            page.row(&[(Tone::Strong, &row)]);
+        }
+    } else {
+        title(ask, question, name, page);
+    }
     page.gap();
     let longest = (question.options.iter())
         .map(|(label, _)| page.cells(label))
@@ -166,6 +182,11 @@ pub(super) fn lines(
                     mark: (question.many).then(|| draft.picked.contains(&index)),
                     label,
                     says,
+                    tone: match question.grant {
+                        true if index == 0 => Tone::Good,
+                        true => Tone::Bad,
+                        false => Tone::Strong,
+                    },
                 };
                 choice(&option, column, draft.focus == at, page);
             }

@@ -24,6 +24,7 @@ fn question(many: bool, typed: bool) -> Question {
         ],
         many,
         typed,
+        grant: false,
     }
 }
 
@@ -326,4 +327,16 @@ fn a_dismissed_question_is_not_called_complete() {
         receipt.and_then(|r| r.source).as_deref(),
         Some("operator:ask#1")
     );
+}
+
+#[test]
+fn a_call_cannot_make_the_hosts_grant() {
+    let mut engine = started();
+    let grant = Question {
+        options: vec![("Yes".into(), "a".into()), ("No".into(), "b".into())],
+        grant: true,
+        ..question(false, false)
+    };
+    assert!(shown(&asked(&mut engine, &grant)).is_empty());
+    assert!(engine.waiting().is_empty());
 }
