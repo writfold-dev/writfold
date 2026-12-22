@@ -167,6 +167,10 @@ def claims : List Name := [
   ``Writfold.Core.Conform.tool_root_hear_implements,
   ``Writfold.Core.Conform.tool_root_offers_implements,
   ``Writfold.Core.Conform.tool_root_binds_implements,
+  -- A call stopped while it ran (#972)
+  ``Calculus.Stopped.read_only_never_uncertain,
+  ``Calculus.Stopped.could_change_is_uncertain,
+  ``Writfold.Core.Conform.stopped_uncertain_implements,
   -- The operator queue (#546)
   ``Calculus.Asked.answer_cases,
   ``Calculus.Asked.answer_takes_only_the_named,
