@@ -95,8 +95,8 @@ pub enum Event {
     /// together and answered in the order written (#523). More than the
     /// limit is refused whole.
     ModelCalls { agent: AgentId, calls: Vec<Wanted> },
-    /// The provider reported tokens used by one response.
-    ModelUsage { agent: AgentId, tokens: u64 },
+    /// What the provider reported one response used.
+    ModelUsage { agent: AgentId, used: Used },
     /// The response failed or ended early; `reason` is safe to show.
     ModelFailed { agent: AgentId, reason: String },
     /// The model ended its turn.
@@ -210,6 +210,54 @@ pub enum Event {
     /// is closed and never shown again, and no session approval is in
     /// force (`spec/HarnessAsk.tla`, `ReopenOnResume`, `KeepOnResume`).
     Resumed,
+}
+
+/// What a provider reported one response used, in tokens. A count it did
+/// not report is none: nothing is estimated (#850).
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
+pub struct Used {
+    /// Input and output together: what the context held after it.
+    pub total: Option<u64>,
+    pub input: Option<u64>,
+    /// How much of the input was read from the provider's cache.
+    pub cached: Option<u64>,
+    pub output: Option<u64>,
+}
+
+impl Used {
+    /// A response of which only the total is known.
+    pub fn of(total: u64) -> Self {
+        Used {
+            total: Some(total),
+            ..Used::default()
+        }
+    }
+}
+
+/// What an agent has spent in this session: requests sent, and the sums of
+/// what the provider reported (#850).
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
+pub struct Spent {
+    pub requests: u64,
+    /// The requests a child was given; none for the main agent, whose
+    /// budget is a prompt's.
+    pub granted: Option<u64>,
+    pub used: Used,
+}
+
+impl Spent {
+    /// Add one response's counts. A sum is none until a response reports it.
+    pub fn add(&mut self, one: Used) {
+        let plus = |sum: &mut Option<u64>, count: Option<u64>| {
+            if let Some(count) = count {
+                *sum = Some(sum.unwrap_or(0).saturating_add(count));
+            }
+        };
+        plus(&mut self.used.total, one.total);
+        plus(&mut self.used.input, one.input);
+        plus(&mut self.used.cached, one.cached);
+        plus(&mut self.used.output, one.output);
+    }
 }
 
 /// A model and how hard it is asked to think: what a request names.
@@ -448,8 +496,14 @@ pub enum View {
     /// its last response, as its model reported them.
     Usage {
         agent: AgentId,
-        tokens: u64,
-        context: u64,
+        spent: Spent,
+        context: Option<u64>,
+    },
+    /// The agent's request with this number, from 1, failed, and why.
+    RequestFailed {
+        agent: AgentId,
+        request: u64,
+        reason: String,
     },
     /// The model the next request names.
     Model(ModelChoice),

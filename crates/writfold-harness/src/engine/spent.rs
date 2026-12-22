@@ -1,0 +1,53 @@
+//! What each agent has spent (#850): requests as they leave, tokens as the
+//! provider reports them. Accounting only: no decision reads it.
+use super::Engine;
+use crate::{
+    event::{Command, Released, Used, View},
+    id::AgentId,
+};
+
+impl Engine {
+    /// A request leaves with what it carries, and is counted.
+    pub(super) fn send_request(
+        &mut self,
+        agent: AgentId,
+        released: Vec<Released>,
+        out: &mut Vec<Command>,
+    ) {
+        if let Some(state) = self.agents.get_mut(&agent) {
+            state.used.requests = state.used.requests.saturating_add(1);
+        }
+        self.show_spent(agent, out);
+        out.push(Command::Request { agent, released });
+    }
+
+    /// No turn input, so it counts in any phase. A response that reported
+    /// nothing leaves what the context held as it was last reported.
+    pub(super) fn usage(&mut self, agent: AgentId, used: Used, out: &mut Vec<Command>) {
+        let Some(state) = self.agents.get_mut(&agent) else {
+            return;
+        };
+        state.used.add(used);
+        state.context = used.total.or(state.context);
+        self.show_spent(agent, out);
+    }
+
+    fn show_spent(&self, agent: AgentId, out: &mut Vec<Command>) {
+        if let Some(state) = self.agents.get(&agent) {
+            out.push(Command::Show(View::Usage {
+                agent,
+                spent: state.used,
+                context: state.context,
+            }));
+        }
+    }
+
+    pub(super) fn request_failed(&self, agent: AgentId, reason: String, out: &mut Vec<Command>) {
+        let request = (self.agents.get(&agent)).map_or(0, |state| state.used.requests);
+        out.push(Command::Show(View::RequestFailed {
+            agent,
+            request,
+            reason,
+        }));
+    }
+}

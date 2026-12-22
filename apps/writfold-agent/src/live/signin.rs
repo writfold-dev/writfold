@@ -15,7 +15,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{Receiver, Sender, channel};
 use std::time::Duration;
 use writfold_harness::event::{AuthMode, Event};
-use writfold_harness_view::{clock::Cause, slash::Command};
+use writfold_harness_view::clock::Cause;
 
 /// How long a browser sign-in waits for the operator.
 const WAIT: Duration = Duration::from_secs(300);
@@ -62,19 +62,16 @@ impl SignIn {
         present.open_login(self.source.provider().name);
     }
 
-    /// `/logout` and `/status`, answered under the prompt.
-    pub fn command(&self, command: Command, present: &mut Present, live: &Live) {
-        let text = match command {
-            Command::Logout => match self.source.sign_out() {
-                Ok((had, said)) => {
-                    if had {
-                        self.changed(present, live, AuthMode::SignedOut);
-                    }
-                    said
+    /// `/logout`, answered under the prompt.
+    pub fn command(&self, present: &mut Present, live: &Live) {
+        let text = match self.source.sign_out() {
+            Ok((had, said)) => {
+                if had {
+                    self.changed(present, live, AuthMode::SignedOut);
                 }
-                Err(why) => why,
-            },
-            _ => self.source.status(),
+                said
+            }
+            Err(why) => why,
         };
         present.say(text);
     }

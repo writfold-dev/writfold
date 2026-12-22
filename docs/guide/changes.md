@@ -18,6 +18,7 @@ A line marked **fix** changed an answer that was wrong; anything depending on th
 - `/model` lists the models your sign-in offers and sets the model and effort from the next request; `[model]` in your own harness file sets them for new sessions (#848).
 - `/resume` and `writfold --resume [ID]` go on with an earlier session, and `/new` starts another without leaving. A session that is open in one terminal is refused in a second (#849).
 - **fix** A session that crashed while writing its journal could be resumed once and was then refused as damaged. The cut line is now removed when the session opens (#849).
+- `/status` shows the whole session in one block, and `/usage` its requests and tokens as the provider reported them (#850).
 
 ## v0.6.0-dev.83
 

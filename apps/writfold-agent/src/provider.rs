@@ -26,7 +26,7 @@ use writfold_harness::{
 mod history;
 mod live;
 pub mod models;
-mod plan;
+pub mod plan;
 mod pool;
 mod retry;
 mod sse;
@@ -390,7 +390,7 @@ impl OpenAi {
             .map(|(one, _)| (one.id.clone(), one.name.clone(), one.arguments.clone()))
             .collect();
         self.history.said(agent, &reply.text, said);
-        let mut steps = vec![ModelStep::Usage(reply.tokens)];
+        let mut steps = vec![ModelStep::Usage(reply.used)];
         if !reply.text.is_empty() {
             steps.push(ModelStep::Text(reply.text));
         }

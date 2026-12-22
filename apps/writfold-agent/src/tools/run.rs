@@ -15,7 +15,7 @@ mod args;
 mod barred;
 mod inventory;
 mod keep;
-mod sandbox;
+pub(crate) mod sandbox;
 pub mod stops;
 
 use super::retain::Retained;

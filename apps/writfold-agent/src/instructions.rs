@@ -97,7 +97,7 @@ fn own(path: &Path, resolved: &Path) -> bool {
 }
 
 /// `path` under the home folder as `~/…`, else as it is.
-fn shown(path: &Path, home: Option<&Path>) -> String {
+pub(crate) fn shown(path: &Path, home: Option<&Path>) -> String {
     match home.and_then(|home| path.strip_prefix(home).ok()) {
         Some(rest) => format!("~/{}", rest.display()),
         None => path.display().to_string(),

@@ -93,7 +93,7 @@ mod tests {
     /// that is due is said until it is made.
     #[test]
     fn the_box_follows_the_branch_and_the_context() {
-        use writfold_harness::event::{ModelChoice, View};
+        use writfold_harness::event::{ModelChoice, Spent, View};
         let agent = AgentId::MAIN;
         let mut scene = Scene::default();
         let mut present = Present::new(Fields::default(), cells);
@@ -113,13 +113,13 @@ mod tests {
             View::Branch(Some("fix/a".into())),
             View::Usage {
                 agent,
-                tokens: 170_000,
-                context: 170_000,
+                spent: Spent::default(),
+                context: Some(170_000),
             },
             View::Usage {
                 agent,
-                tokens: 350_000,
-                context: 180_000,
+                spent: Spent::default(),
+                context: Some(180_000),
             },
             View::Compacted {
                 agent,

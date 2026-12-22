@@ -36,8 +36,12 @@ pub fn tester() -> Vec<Step> {
         }),
         v(View::Usage {
             agent: TESTER,
-            tokens: 3_200,
-            context: 3_200,
+            spent: writfold_harness::event::Spent {
+                requests: 1,
+                granted: Some(20),
+                used: writfold_harness::event::Used::of(3_200),
+            },
+            context: Some(3_200),
         }),
     ]
 }

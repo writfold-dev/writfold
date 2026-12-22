@@ -291,9 +291,23 @@ if asked != [('gpt-6.3-astra', None), ('gpt-6.2-sol', {'effort': 'high'})]:
     fail(f'the requests named {asked}')
 time.sleep(1.0)
 print('ok   one request, with the stored key as the bearer')
+JOURNAL = f'{KB}/.git/writfold/journal/session-s-login.jsonl'
+before = open(JOURNAL).read()
+tmux('send-keys', '-l', '/usage')
+tmux('send-keys', 'Enter')
+wait_for('usage · as the provider reported it')
+wait_for('2 requests ·')
 tmux('send-keys', '-l', '/status')
 tmux('send-keys', 'Enter')
-wait_for('signed in with a stored API key')
+wait_for('signed in  a stored API key')
+wait_for('gpt-6.2-sol · effort high · 1.05M window')
+wait_for('s-login · new · 2 prompts')
+wait_for('auto · change held')
+# The clock's own lines go on while the session idles.
+left = [line for line in open(JOURNAL).read()[len(before):].splitlines() if '"tick"' not in line]
+if left or len(REQUESTS) != 2:
+    fail(f'/usage or /status left something behind for the model: {left}')
+print('ok   /usage and /status answer from what is held, and leave no event')
 tmux('send-keys', '-l', '/logout')
 tmux('send-keys', 'Enter')
 wait_for('signed out')

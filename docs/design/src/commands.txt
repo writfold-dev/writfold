@@ -16,24 +16,24 @@ d   … 8 more · type to filter
 s gpt-6.3-astra · Using ChatGPT plan · fix/timeout-default · auto · ctx 4%
 t idle · ↑↓ move · enter run · tab complete · esc close
 
-## status | /status | planned | One block for where the session stands: #850.
+## status | /status | built | One block for where the session stands: #850.
 Each row is a fact the harness holds. A fact it does not hold is left out. No key or part of one is ever printed.
 d · status
-d   signed in      Using ChatGPT plan · see and limit its use at https://chatgpt.com/settings/usage
+d   signed in      Using ChatGPT plan as you · see and limit its use at https://chatgpt.com/settings/usage
 d   model          gpt-6.3-astra · effort medium · 1.05M window
 d   session        7f3a9c · resumed · 14 prompts · 1 uncertain call
 d   run            fix-timeout-default · step 2 of 4 · KB ~/kb
 d   policy         pinned at 9c41e07 · 3 guard rules · 1 delivery mode
 d   sandbox        bubblewrap · a filter on 41 system calls · 2 tool roots accepted
 d   instructions   ~/workspace/AGENTS.md · AGENTS.md
-d   standing       auto · change held · network asks · commit asks · publish asks
+d   standing       auto · change held · network asks · folders asks · web off · deliver asks · publish asks · outside asks
 =
 p ❯ █
 =
 s gpt-6.3-astra · Using ChatGPT plan · fix/timeout-default · auto · ctx 4%
 t idle · esc esc rewind · ctrl+o output · ctrl+c clear, twice to exit · shift+tab mode
 
-## usage | /usage | planned | What the session used, in the provider's own numbers: #850.
+## usage | /usage | built | What the session used, in the provider's own numbers: #850.
 Nothing here is an estimate. The harness holds no prices, computes no quota and never infers when a limit resets: on a plan it names the page where OpenAI shows that.
 d · usage · as the provider reported it
 d   context    41.2k of 1.05M tokens · 4% · a cut is due at 120k

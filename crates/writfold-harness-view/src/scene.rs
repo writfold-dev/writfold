@@ -1,7 +1,7 @@
 //! The scene: what the engine has shown so far, as blocks and agent rows.
 use writfold_harness::{
     engine::UNCERTAIN,
-    event::{ModelChoice, View},
+    event::{ModelChoice, Spent, View},
     id::{AgentId, CallId},
     site::{Parts, Site},
     tool::Status,
@@ -10,6 +10,7 @@ use writfold_harness::{
 
 mod asks;
 mod mail;
+mod spent;
 pub use asks::AskRow;
 
 /// What a block is.
@@ -22,6 +23,8 @@ pub enum BlockKind {
     Notice,
     /// What the harness did itself: context a site injected (`◆`).
     Host,
+    /// What the operator asked to be told: `/status`, `/usage`.
+    Report,
 }
 
 /// What a refusal block shows: where, why, the parts of Core's judged rows
@@ -40,6 +43,15 @@ pub struct Refusal {
     pub parts: Option<Parts>,
 }
 
+/// One row of a report: a label and what is known.
+#[derive(Clone, Debug, Default, Eq, PartialEq)]
+pub struct Fact {
+    pub label: String,
+    pub text: String,
+    /// What it says where `text` does not fit on one row.
+    pub short: Option<String>,
+}
+
 /// One piece of the transcript.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct Block {
@@ -55,6 +67,8 @@ pub struct Block {
     pub failed: bool,
     /// Set on a refusal block.
     pub refusal: Option<Refusal>,
+    /// The facts of a report, in order.
+    pub facts: Vec<Fact>,
     /// Whether the block can still change. A closed block never reopens.
     pub open: bool,
     /// Bumped on every change, so a layout can be reused while it holds.
@@ -77,6 +91,8 @@ pub struct AgentRow {
     pub active: bool,
     /// Tokens the agent has used, once its model has reported them.
     pub tokens: Option<u64>,
+    /// Its requests, and the sums the provider reported (`/usage`).
+    pub spent: Spent,
     /// The tokens its context held at its last response; not known before
     /// one, and not after a cut until the next.
     pub context: Option<u64>,
@@ -109,6 +125,8 @@ pub struct Scene {
     /// Each agent's last refused stop this turn: what an unsettled end
     /// still owes, kept in its status after the turn.
     owed: Vec<(AgentId, String)>,
+    /// The requests that failed: whose, the number and why.
+    pub failed: Vec<(AgentId, u64, String)>,
     /// Calls that were running when an interrupt, a stop or a resume
     /// ended them: an intent and no outcome.
     uncertain: usize,
@@ -153,6 +171,7 @@ fn block(agent: AgentId, kind: BlockKind, head: String, open: bool) -> Block {
         tail: String::new(),
         failed: false,
         refusal: None,
+        facts: Vec::new(),
         open,
         rev: 0,
         lines: 0,
@@ -306,13 +325,6 @@ impl Scene {
         }
     }
 
-    fn usage(&mut self, agent: AgentId, tokens: u64, context: u64) {
-        if let Some(row) = self.agents.iter_mut().find(|row| row.agent == agent) {
-            row.tokens = Some(tokens);
-            row.context = Some(context);
-        }
-    }
-
     /// What the policy says the stop owes now, read after a call settled:
     /// replaces what the last refused stop said.
     fn owes_now(&mut self, agent: AgentId, what: Option<&str>) {
@@ -369,21 +381,6 @@ impl Scene {
     }
 
     /// The context was cut (#457).
-    fn compacted(&mut self, agent: AgentId, (dropped, kept): (usize, usize), rows: usize) {
-        let text = format!(
-            "context cut: {dropped} items dropped, {kept} kept, {rows} required rows put back"
-        );
-        self.push(block(agent, BlockKind::Notice, text, false));
-        if let Some(row) = self.agents.iter_mut().find(|row| row.agent == agent) {
-            row.context = None;
-        }
-    }
-
-    /// The tokens an agent's context holds, as far as its model has said.
-    pub fn context(&self, agent: AgentId) -> Option<u64> {
-        (self.agents.iter()).find(|row| row.agent == agent)?.context
-    }
-
     /// A refusal as the engine shows it.
     fn refused_view(&mut self, view: &View) {
         let View::Refused {
@@ -423,6 +420,7 @@ impl Scene {
                 active: false,
                 tokens: None,
                 context: None,
+                spent: Spent::default(),
                 ended: None,
                 retired: false,
                 mail: 0,
@@ -431,9 +429,14 @@ impl Scene {
             View::Mode(mode) => self.confirm = *mode == writfold_harness::event::Mode::Confirm,
             View::Usage {
                 agent,
-                tokens,
+                spent,
                 context,
-            } => self.usage(*agent, *tokens, *context),
+            } => self.usage(*agent, *spent, *context),
+            View::RequestFailed {
+                agent,
+                request,
+                reason,
+            } => self.request_failed(*agent, *request, reason),
             // A ref name may hold any character Git allows: shown escaped.
             View::Model(choice) => self.chose(choice),
             View::Branch(name) => self.branch = name.as_deref().map(crate::decide::escape),

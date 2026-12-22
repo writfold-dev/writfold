@@ -205,11 +205,11 @@ fn the_context_is_what_the_last_response_reported_and_a_cut_empties_it() {
     assert_eq!(engine.context(AgentId::MAIN), 0);
     engine.step(Event::ModelUsage {
         agent: AgentId::MAIN,
-        tokens: 900,
+        used: crate::event::Used::of(900),
     });
     engine.step(Event::ModelUsage {
         agent: AgentId::MAIN,
-        tokens: 1_300,
+        used: crate::event::Used::of(1_300),
     });
     assert_eq!(
         engine.context(AgentId::MAIN),
@@ -228,7 +228,7 @@ fn the_context_is_what_the_last_response_reported_and_a_cut_empties_it() {
     let (mut asked, _) = cutting(&[]);
     asked.step(Event::ModelUsage {
         agent: AgentId::MAIN,
-        tokens: 700,
+        used: crate::event::Used::of(700),
     });
     asked.step(Event::Cut {
         agent: AgentId::MAIN,

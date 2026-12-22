@@ -10,7 +10,7 @@
 //! only in call order, and a request is sent only with fuel left.
 use crate::{
     bus::{Envelope, Mailboxes},
-    event::{Command, Event, Released, View, Wanted},
+    event::{Command, Event, Released, Spent, View, Wanted},
     id::{AgentId, CallId, Consult, RequestId},
     site::Site,
     tool::{Call, Outcome},
@@ -43,6 +43,7 @@ pub(crate) use limits::Limits;
 mod session;
 mod slots;
 pub mod spawn_args;
+mod spent;
 pub use agents::Permit;
 pub use session::reason as ended_word;
 mod turns;
@@ -156,11 +157,11 @@ pub(crate) struct Agent {
     pub tally: report::Tally,
     /// Lines cut from its report, retained.
     pub cut: String,
-    /// Tokens the provider reported for this agent so far.
-    pub tokens: u64,
+    /// Its requests, and what the provider reported of them so far.
+    pub used: Spent,
     /// What the provider reported for the agent's last response: the size
     /// of its context, which a compaction brings down (#457).
-    pub context: u64,
+    pub context: Option<u64>,
     /// The prompt submitted and not yet passed by its site.
     pub prompt: Option<String>,
     /// Every prompt submitted to this agent, in order, and whether its
@@ -278,7 +279,10 @@ impl Engine {
     /// The size of an agent's context as its provider last reported it, in
     /// tokens; zero after a compaction, until the next response says.
     pub fn context(&self, agent: AgentId) -> u64 {
-        self.agents.get(&agent).map_or(0, |state| state.context)
+        self.agents
+            .get(&agent)
+            .and_then(|state| state.context)
+            .unwrap_or(0)
     }
 
     /// Every agent of the session, in identity order.
@@ -341,7 +345,7 @@ impl Engine {
                 self.asked(agent, vec![one], &mut out);
             }
             Event::ModelCalls { agent, calls } => self.asked(agent, calls, &mut out),
-            Event::ModelUsage { agent, tokens } => self.usage(agent, tokens, &mut out),
+            Event::ModelUsage { agent, used } => self.usage(agent, used, &mut out),
             Event::ModelFailed { agent, reason } => self.failed(agent, reason, &mut out),
             Event::ModelDone { agent } => {
                 let wait = self.fresh();
@@ -452,20 +456,6 @@ impl Engine {
         out.push(Command::Show(View::Text { agent, text }));
     }
 
-    /// Accounting only: no turn input, so it counts in any phase.
-    fn usage(&mut self, agent: AgentId, tokens: u64, out: &mut Vec<Command>) {
-        let Some(state) = self.agents.get_mut(&agent) else {
-            return;
-        };
-        state.tokens = state.tokens.saturating_add(tokens);
-        state.context = tokens;
-        out.push(Command::Show(View::Usage {
-            agent,
-            tokens: state.tokens,
-            context: tokens,
-        }));
-    }
-
     /// A response that failed or ended early is an uncertain turn: the
     /// operator is told why and the proved interrupt ends it. It is never
     /// a `ModelDone`, so the stop site never sees it as finished.
@@ -473,10 +463,7 @@ impl Engine {
         if self.phase(agent) != Some(Phase::Model) {
             return;
         }
-        out.push(Command::Show(View::Notice {
-            agent,
-            text: format!("the model's response failed: {reason}"),
-        }));
+        self.request_failed(agent, reason, out);
         self.interrupt(agent, out);
     }
 

@@ -4,7 +4,7 @@
 //! it the operator's events and draws what comes back. A prompt typed
 //! while a turn runs is held by the engine's own prompt site, as in the
 //! demo; Esc stops the request in flight and the turn.
-use super::{Live, Make, Msg, models::Catalogue, sessions::Earlier, signin::SignIn};
+use super::{Live, Make, Msg, models::Catalogue, report, sessions::Earlier, signin::SignIn};
 use crate::{
     edge,
     inline::Inline,
@@ -104,7 +104,7 @@ impl Table<'_> {
             present.cut_at = self.limit;
             let folder = crate::sessions::Folder::of(&at.kb, &at.cwd).map_err(io::Error::other)?;
             let earlier = Earlier::new(folder, at.session.clone());
-            let played = self.drive(&keys, &mut present, &live, earlier);
+            let played = self.drive(&keys, &mut present, (&live, &at), earlier);
             let ended = live.finish();
             let next = match played? {
                 Next::Leave => return Ok(crate::session::code(ended?)),
@@ -136,7 +136,7 @@ impl Table<'_> {
         &mut self,
         keys: &edge::Keys,
         present: &mut Present,
-        live: &Live,
+        (live, at): (&Live, &Where),
         mut earlier: Earlier,
     ) -> io::Result<Next> {
         let mut signin = SignIn::new(self.source.clone());
@@ -167,8 +167,14 @@ impl Table<'_> {
             };
             match present.input(input, self.screen, &scene, size)? {
                 Step::Continue => {}
-                Step::Slash(command @ (Command::Logout | Command::Status)) => {
-                    signin.command(command, present, live);
+                Step::Slash(Command::Logout) => signin.command(present, live),
+                Step::Slash(Command::Status) => {
+                    report::status(&mut scene, (present, &self.source), (at, &live.stands));
+                    present.clock.mark(Cause::Input);
+                }
+                Step::Slash(Command::Usage) => {
+                    report::usage(&mut scene, present);
+                    present.clock.mark(Cause::Input);
                 }
                 Step::Slash(command @ (Command::New | Command::Resume(_))) => {
                     match open_next(&command, (present, &scene, busy), &earlier.folder) {
@@ -265,6 +271,7 @@ fn command_event(command: Command) -> Option<Event> {
         Command::Login
         | Command::Logout
         | Command::Status
+        | Command::Usage
         | Command::Help
         | Command::Quit
         | Command::Models

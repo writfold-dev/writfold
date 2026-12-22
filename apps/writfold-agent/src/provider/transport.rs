@@ -325,7 +325,8 @@ fn failure(code: u16, body: &str, wait: Option<u64>) -> Failure {
 fn summary(code: u16, body: &str) -> String {
     let body = serde_json::from_str::<serde_json::Value>(body).unwrap_or_default();
     let code_said = body["error"]["code"].as_str().unwrap_or("");
-    if let Some(advice) = super::plan::advice(code_said) {
+    let words = body["error"]["message"].as_str();
+    if let Some(advice) = super::plan::told(code_said, words) {
         return advice;
     }
     let said = body["error"]["message"]

@@ -99,6 +99,7 @@ impl Scene {
             | View::Refused { .. }
             | View::Notice { .. }
             | View::Usage { .. }
+            | View::RequestFailed { .. }
             | View::Branch(_)
             | View::Model(_)
             | View::Injected { .. }

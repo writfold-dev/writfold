@@ -125,7 +125,7 @@ impl Engine {
         let words = match cut {
             Cut::Done { dropped, kept } => {
                 if let Some(state) = self.agents.get_mut(&agent) {
-                    state.context = 0;
+                    state.context = None;
                 }
                 self.put_back(agent, &active.rows, (dropped, kept), out);
                 return;

@@ -319,6 +319,7 @@ fn laid(block: &Block, room: Room, shown: (usize, bool)) -> Vec<Line> {
                 room,
             );
         }
+        BlockKind::Report => crate::report::lines(&mut out, block, room),
     }
     out
 }

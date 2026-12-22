@@ -31,6 +31,7 @@ pub mod models;
 pub mod openview;
 pub mod picker;
 pub mod refusal;
+pub mod report;
 pub mod result;
 pub mod scene;
 pub mod sessions;
