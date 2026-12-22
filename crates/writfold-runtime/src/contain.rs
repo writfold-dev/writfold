@@ -8,5 +8,6 @@
 pub mod gitdir;
 pub mod sandbox;
 pub mod seccomp;
+pub mod sockets;
 
 pub use sandbox::{Folders, Spec, Tools, available, command, resolve};
