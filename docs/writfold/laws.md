@@ -5178,7 +5178,7 @@ commit_exactly_approved (held : Grants) (site : Decision) (standing : Standing) 
 ```
 
 - Implemented by: `native.commit.admit`
-- Caught by: `commit-law-other-digest`, `commit-law-once-ignored`, `commit-law-session-answers-rule`, `commit-law-ask-is-held`
+- Caught by: `commit-law-other-digest`, `commit-law-once-ignored`, `commit-law-session-answers-rule`, `commit-law-deny-lifted`, `commit-law-off-asks`, `commit-law-asks-nobody`, `commit-law-ask-is-held`
 
 ### `Calculus.Commit.session_commit_same_branch`
 
@@ -5211,7 +5211,7 @@ commit_off_stays (held : Grants) (site : Decision) (paths : List Place) (c : Cal
 ```
 
 - Implemented by: `native.commit.admit`
-- Caught by: `commit-law-off-asks`
+- Caught by: `commit-law-deny-lifted`, `commit-law-off-asks`
 
 ### `Calculus.Commit.commit_no_operator_never_asks`
 
@@ -5222,7 +5222,7 @@ commit_no_operator_never_asks (held : Grants) (site : Decision) (standing : Stan
 ```
 
 - Implemented by: `native.commit.admit`
-- Caught by: `commit-law-asks-nobody`
+- Caught by: `commit-law-deny-lifted`, `commit-law-off-asks`, `commit-law-asks-nobody`
 
 ### `Calculus.Commit.asked_then_admitted`
 
@@ -5233,7 +5233,7 @@ asked_then_admitted (held : Grants) (site : Decision) (standing : Standing) (pat
 ```
 
 - Implemented by: `native.commit.admit`
-- Caught by: `commit-law-once-ignored`
+- Caught by: `commit-law-once-ignored`, `commit-law-deny-lifted`, `commit-law-off-asks`
 
 ### `Calculus.Commit.project_never_admits_more`
 
