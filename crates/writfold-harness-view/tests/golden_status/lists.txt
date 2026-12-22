@@ -1,0 +1,168 @@
+######## 100
+== commands (7 rows)
+ |  commands · enter runs · esc closes
+ :dddddddddddddddddddddddddddddddddddd
+F|❯ /help       the commands and the keys
+ :aaaaaaa
+ |  /status     how this session is signed in
+ :aaaaaaaaa
+ |  /approvals  the approvals given, with their digests
+ :aaaaaaaaaaaa
+ |  /login      sign in with ChatGPT or an API key
+ :aaaaaaaa
+ |  /logout     remove the stored sign-in
+ :aaaaaaaaa
+ |  /quit       leave, as ctrl+d does
+ :aaaaaaa
+######## 100
+== filtered (3 rows)
+ |  commands · enter runs · esc closes
+ :dddddddddddddddddddddddddddddddddddd
+F|❯ /login   sign in with ChatGPT or an API key
+ :aaaaaaaa
+ |  /logout  remove the stored sign-in
+ :aaaaaaaaa
+######## 100
+== off row (4 rows)
+ |  sessions · enter resumes · esc closes
+ :ddddddddddddddddddddddddddddddddddddddd
+ |    1  Restore the 5 ms default in src/config.rs  open in another terminal
+ :aaddd  ddddddddddddddddddddddddddddddddddddddddd  dddddddddddddddddddddddd
+F|❯   2  Restore the 5 ms default in src/config.rs  21 Dec 14:02
+ :aaaaa                                             dddddddddddd
+ |    3  Restore the 5 ms default in src/config.rs  21 Dec 14:02
+ :aaaaa                                             dddddddddddd
+######## 100
+== past eight (10 rows)
+ |  sessions · enter resumes · esc closes
+ :ddddddddddddddddddddddddddddddddddddddd
+ |    3  Restore the 5 ms default in src/config.rs  21 Dec 14:02
+ :aaaaa                                             dddddddddddd
+ |    4  Restore the 5 ms default in src/config.rs  21 Dec 14:02
+ :aaaaa                                             dddddddddddd
+ |    5  Restore the 5 ms default in src/config.rs  21 Dec 14:02
+ :aaaaa                                             dddddddddddd
+ |    6  Restore the 5 ms default in src/config.rs  21 Dec 14:02
+ :aaaaa                                             dddddddddddd
+ |    7  Restore the 5 ms default in src/config.rs  21 Dec 14:02
+ :aaaaa                                             dddddddddddd
+ |    8  Restore the 5 ms default in src/config.rs  21 Dec 14:02
+ :aaaaa                                             dddddddddddd
+ |    9  Restore the 5 ms default in src/config.rs  21 Dec 14:02
+ :aaaaa                                             dddddddddddd
+F|❯  10  Restore the 5 ms default in src/config.rs  21 Dec 14:02
+ :aaaaa                                             dddddddddddd
+ |  … 4 more · type to filter
+ :ddddddddddddddddddddddddddd
+######## 60
+== commands (7 rows)
+ |  commands · enter runs · esc closes
+ :dddddddddddddddddddddddddddddddddddd
+F|❯ /help       the commands and the keys
+ :aaaaaaa
+ |  /status     how this session is signed in
+ :aaaaaaaaa
+ |  /approvals  the approvals given, with their digests
+ :aaaaaaaaaaaa
+ |  /login      sign in with ChatGPT or an API key
+ :aaaaaaaa
+ |  /logout     remove the stored sign-in
+ :aaaaaaaaa
+ |  /quit       leave, as ctrl+d does
+ :aaaaaaa
+######## 60
+== filtered (3 rows)
+ |  commands · enter runs · esc closes
+ :dddddddddddddddddddddddddddddddddddd
+F|❯ /login   sign in with ChatGPT or an API key
+ :aaaaaaaa
+ |  /logout  remove the stored sign-in
+ :aaaaaaaaa
+######## 60
+== off row (4 rows)
+ |  sessions · enter resumes · esc closes
+ :ddddddddddddddddddddddddddddddddddddddd
+ |    1  open in another terminal
+ :aaddd  dddddddddddddddddddddddd
+F|❯   2  Restore the 5 ms default in src/config.rs
+ :aaaaa
+ |    3  Restore the 5 ms default in src/config.rs
+ :aaaaa
+######## 60
+== past eight (10 rows)
+ |  sessions · enter resumes · esc closes
+ :ddddddddddddddddddddddddddddddddddddddd
+ |    3  Restore the 5 ms default in src/config.rs
+ :aaaaa
+ |    4  Restore the 5 ms default in src/config.rs
+ :aaaaa
+ |    5  Restore the 5 ms default in src/config.rs
+ :aaaaa
+ |    6  Restore the 5 ms default in src/config.rs
+ :aaaaa
+ |    7  Restore the 5 ms default in src/config.rs
+ :aaaaa
+ |    8  Restore the 5 ms default in src/config.rs
+ :aaaaa
+ |    9  Restore the 5 ms default in src/config.rs
+ :aaaaa
+F|❯  10  Restore the 5 ms default in src/config.rs
+ :aaaaa
+ |  … 4 more · type to filter
+ :ddddddddddddddddddddddddddd
+######## 100 ascii
+== commands (7 rows)
+ |  commands - enter runs - esc closes
+ :dddddddddddddddddddddddddddddddddddd
+F|> /help       the commands and the keys
+ :aaaaaaa
+ |  /status     how this session is signed in
+ :aaaaaaaaa
+ |  /approvals  the approvals given, with their digests
+ :aaaaaaaaaaaa
+ |  /login      sign in with ChatGPT or an API key
+ :aaaaaaaa
+ |  /logout     remove the stored sign-in
+ :aaaaaaaaa
+ |  /quit       leave, as ctrl+d does
+ :aaaaaaa
+######## 100 ascii
+== filtered (3 rows)
+ |  commands - enter runs - esc closes
+ :dddddddddddddddddddddddddddddddddddd
+F|> /login   sign in with ChatGPT or an API key
+ :aaaaaaaa
+ |  /logout  remove the stored sign-in
+ :aaaaaaaaa
+######## 100 ascii
+== off row (4 rows)
+ |  sessions - enter resumes - esc closes
+ :ddddddddddddddddddddddddddddddddddddddd
+ |    1  Restore the 5 ms default in src/config.rs  open in another terminal
+ :aaddd  ddddddddddddddddddddddddddddddddddddddddd  dddddddddddddddddddddddd
+F|>   2  Restore the 5 ms default in src/config.rs  21 Dec 14:02
+ :aaaaa                                             dddddddddddd
+ |    3  Restore the 5 ms default in src/config.rs  21 Dec 14:02
+ :aaaaa                                             dddddddddddd
+######## 100 ascii
+== past eight (10 rows)
+ |  sessions - enter resumes - esc closes
+ :ddddddddddddddddddddddddddddddddddddddd
+ |    3  Restore the 5 ms default in src/config.rs  21 Dec 14:02
+ :aaaaa                                             dddddddddddd
+ |    4  Restore the 5 ms default in src/config.rs  21 Dec 14:02
+ :aaaaa                                             dddddddddddd
+ |    5  Restore the 5 ms default in src/config.rs  21 Dec 14:02
+ :aaaaa                                             dddddddddddd
+ |    6  Restore the 5 ms default in src/config.rs  21 Dec 14:02
+ :aaaaa                                             dddddddddddd
+ |    7  Restore the 5 ms default in src/config.rs  21 Dec 14:02
+ :aaaaa                                             dddddddddddd
+ |    8  Restore the 5 ms default in src/config.rs  21 Dec 14:02
+ :aaaaa                                             dddddddddddd
+ |    9  Restore the 5 ms default in src/config.rs  21 Dec 14:02
+ :aaaaa                                             dddddddddddd
+F|>  10  Restore the 5 ms default in src/config.rs  21 Dec 14:02
+ :aaaaa                                             dddddddddddd
+ |  ~ 4 more - type to filter
+ :ddddddddddddddddddddddddddd

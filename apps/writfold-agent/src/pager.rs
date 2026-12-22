@@ -9,7 +9,8 @@ use crate::edge::Page;
 use crate::inline::{self, BEGIN, CLEAR_ROW, END};
 use crate::terminal::{self, ENTER_OVERLAY, LEAVE_OVERLAY};
 use crate::theme::Theme;
-use writfold_harness_view::line::{Line, Tone};
+use writfold_harness_view::line::Line;
+use writfold_harness_view::{layout::Room, status};
 
 /// Where the pager is in the transcript.
 #[derive(Debug, Default)]
@@ -87,8 +88,13 @@ impl Pager {
         out
     }
 
-    /// One screen of `rows` with a status line, `height` rows in all.
-    pub fn screen(&self, rows: &[Line], height: usize, theme: &Theme) -> String {
+    /// One screen of `rows` of `height` rows, with a last row that begins with `what`.
+    pub fn screen(
+        &self,
+        (what, rows): (&str, &[Line]),
+        (room, height): (Room, usize),
+        theme: &Theme,
+    ) -> String {
         let page = height.saturating_sub(1).max(1);
         let last = rows.len().saturating_sub(page);
         let top = self.top.unwrap_or(last).min(last);
@@ -103,13 +109,8 @@ impl Pager {
         }
         let end = top.saturating_add(page).min(rows.len());
         let from = top.saturating_add(1).min(end);
-        let status = Line::new(
-            Tone::Dim,
-            format!(
-                "output · rows {from}–{end} of {} · ↑↓ j k · PgUp PgDn · g G · esc, q or ctrl+o closes",
-                rows.len()
-            ),
-        );
+        let words = format!("{what} · rows {from}–{end} of {}", rows.len());
+        let status = status::paged(&words, room);
         inline::row(&mut out, &status, theme);
         out.push_str(END);
         out
@@ -119,6 +120,12 @@ impl Pager {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use writfold_harness_view::line::Tone;
+
+    const ROOM: Room = Room {
+        width: 100,
+        measure: |_| 1,
+    };
 
     fn rows(n: usize) -> Vec<Line> {
         (0..n)
@@ -132,40 +139,63 @@ mod tests {
         let mut pager = Pager::default();
         assert!(
             pager
-                .screen(&all, 11, &Theme::new(crate::theme::Depth::True, false))
+                .screen(
+                    ("output", &all),
+                    (ROOM, 11),
+                    &Theme::new(crate::theme::Depth::True, false)
+                )
                 .contains("rows 41–50 of 50")
         );
         pager.moved(Page::Top, 50, 10);
         assert!(
             pager
-                .screen(&all, 11, &Theme::new(crate::theme::Depth::True, false))
+                .screen(
+                    ("output", &all),
+                    (ROOM, 11),
+                    &Theme::new(crate::theme::Depth::True, false)
+                )
                 .contains("rows 1–10 of 50")
         );
         pager.moved(Page::Up, 50, 10);
         assert!(
             pager
-                .screen(&all, 11, &Theme::new(crate::theme::Depth::True, false))
+                .screen(
+                    ("output", &all),
+                    (ROOM, 11),
+                    &Theme::new(crate::theme::Depth::True, false)
+                )
                 .contains("rows 1–10")
         );
         pager.moved(Page::Forward, 50, 10);
         assert!(
             pager
-                .screen(&all, 11, &Theme::new(crate::theme::Depth::True, false))
+                .screen(
+                    ("output", &all),
+                    (ROOM, 11),
+                    &Theme::new(crate::theme::Depth::True, false)
+                )
                 .contains("rows 10–19")
         );
         pager.moved(Page::Bottom, 50, 10);
         pager.moved(Page::Down, 50, 10);
         assert!(
             pager
-                .screen(&all, 11, &Theme::new(crate::theme::Depth::True, false))
+                .screen(
+                    ("output", &all),
+                    (ROOM, 11),
+                    &Theme::new(crate::theme::Depth::True, false)
+                )
                 .contains("rows 41–50")
         );
     }
 
     #[test]
     fn a_short_transcript_fits_and_pads() {
-        let screen =
-            Pager::default().screen(&rows(2), 6, &Theme::new(crate::theme::Depth::True, false));
+        let screen = Pager::default().screen(
+            ("output", &rows(2)),
+            (ROOM, 6),
+            &Theme::new(crate::theme::Depth::True, false),
+        );
         assert!(screen.contains("row 0") && screen.contains("rows 1–2 of 2"));
     }
 }

@@ -36,9 +36,18 @@ fn while_the_list_is_open_the_arrows_enter_and_esc_are_its_and_text_is_not_typed
     let shared = std::sync::Arc::new(super::pick::Shared::default());
     let mut reader = Reader::new(shared.clone());
     shared.set_rewinding(true);
-    assert_eq!(rewinds(&reader.read(key(KeyCode::Up))), [Rewind::Up]);
-    assert_eq!(rewinds(&reader.read(key(KeyCode::Down))), [Rewind::Down]);
-    assert_eq!(rewinds(&reader.read(key(KeyCode::Enter))), [Rewind::Enter]);
+    assert_eq!(
+        rewinds(&reader.read(key(KeyCode::Up))),
+        [Rewind::Key(writfold_harness_view::list::Key::Up)]
+    );
+    assert_eq!(
+        rewinds(&reader.read(key(KeyCode::Down))),
+        [Rewind::Key(writfold_harness_view::list::Key::Down)]
+    );
+    assert_eq!(
+        rewinds(&reader.read(key(KeyCode::Enter))),
+        [Rewind::Key(writfold_harness_view::list::Key::Enter)]
+    );
     assert_eq!(rewinds(&reader.read(key(KeyCode::Esc))), [Rewind::Close]);
     assert!(reader.read(key(KeyCode::Char('z'))).is_empty());
     shared.set_rewinding(false);

@@ -31,6 +31,8 @@ pub struct Shared {
     /// The login box has the keys: 0 closed, 1 choosing, 2 typing a hidden
     /// key, 3 waiting for a sign-in (RFC harness-login).
     login: AtomicU8,
+    /// The loop opened the pager (`/help`), until the reader takes it.
+    paged: AtomicBool,
     /// A prompt the loop put in the editor, until the reader takes it.
     loaded: std::sync::Mutex<Option<String>>,
 }
@@ -58,6 +60,15 @@ impl Shared {
 
     pub fn rewinding(&self) -> bool {
         self.rewinding.load(Ordering::Relaxed)
+    }
+
+    /// The loop opened the pager: the next key is its.
+    pub fn paged(&self) {
+        self.paged.store(true, Ordering::Relaxed);
+    }
+
+    pub fn take_paged(&self) -> bool {
+        self.paged.swap(false, Ordering::Relaxed)
     }
 
     /// Put `text` in the editor: the reader takes it before its next key.

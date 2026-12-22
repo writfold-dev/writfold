@@ -159,8 +159,8 @@ fn command_event(command: Command) -> Option<Event> {
         Command::Approvals => Some(Event::ListApprovals),
         Command::Revoke(approval) => Some(Event::Revoke { approval }),
         // Signing in is the loop's own (`signin`); the engine gets only
-        // the mode it changed to.
-        Command::Login | Command::Logout | Command::Status => None,
+        // the mode it changed to. Help and leaving are the presenter's.
+        Command::Login | Command::Logout | Command::Status | Command::Help | Command::Quit => None,
     }
 }
 

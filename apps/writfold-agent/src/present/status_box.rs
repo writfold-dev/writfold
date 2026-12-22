@@ -33,6 +33,8 @@ impl Present {
     fn held(&self, scene: &Scene, rows: bool) -> Held {
         match self.picker.mode {
             _ if self.shared.boxed() => Held::Decide,
+            _ if self.rewind.is_some() => Held::Rewind,
+            _ if self.login.is_none() && self.listing(scene) => Held::Menu,
             _ if self.picker.confirm.is_some() => Held::Confirm,
             _ if self.picker.mailing.is_some() => Held::Mail,
             Mode::List => Held::List,

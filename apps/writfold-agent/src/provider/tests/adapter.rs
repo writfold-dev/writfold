@@ -232,7 +232,7 @@ fn a_session_runs_end_to_end_and_its_journal_replays_without_asking_again() {
     let before = scene(&mut first.iter().filter_map(shown).chain(&views));
     let after = scene(&mut commands.iter().filter_map(shown));
     assert!(before.context(AgentId::MAIN).is_some_and(|used| used > 0));
-    assert_eq!(after.context(AgentId::MAIN), before.context(AgentId::MAIN));
+    assert_eq!(after, before, "a replay draws the same screen (#470)");
     assert_eq!(
         seen.lock().map(|l| l.len()).unwrap_or(0),
         2,

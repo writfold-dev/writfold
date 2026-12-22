@@ -1,0 +1,116 @@
+use super::*;
+
+fn row(id: &str, off: Option<&str>) -> Row {
+    Row {
+        id: id.into(),
+        label: id.into(),
+        middle: format!("what {id} is"),
+        right: "in use".into(),
+        off: off.map(str::to_owned),
+    }
+}
+
+fn rows(count: usize) -> Vec<Row> {
+    (0..count).map(|n| row(&format!("r{n}"), None)).collect()
+}
+
+fn room(width: usize) -> Room {
+    Room {
+        width,
+        measure: |_| 1,
+    }
+}
+
+const AROUND: Around<'static> = Around {
+    header: Some("rows · enter picks · esc closes"),
+    more: "type to filter",
+};
+
+#[test]
+fn the_focus_starts_on_the_first_row_that_can_be_picked() {
+    let all = [row("a", Some("not now")), row("b", None), row("c", None)];
+    let mut list = List::default();
+    assert_eq!(list.key(Key::Enter, &all), Some(Pick::Row("b".into())));
+    list.key(Key::Up, &all);
+    assert_eq!(
+        list.key(Key::Enter, &all),
+        Some(Pick::Off("not now".into()))
+    );
+    let off = [row("a", Some("not now"))];
+    assert_eq!(
+        List::default().key(Key::Enter, &off),
+        Some(Pick::Off("not now".into()))
+    );
+    assert_eq!(List::default().key(Key::Enter, &[]), None);
+}
+
+#[test]
+fn the_focus_is_a_row_and_not_a_place() {
+    let mut all = rows(3);
+    let mut list = List::default();
+    list.key(Key::Down, &all);
+    all.insert(0, row("new", None));
+    assert_eq!(list.key(Key::Enter, &all), Some(Pick::Row("r1".into())));
+    all.retain(|row| row.id != "r1");
+    assert_eq!(list.key(Key::Enter, &all), Some(Pick::Row("new".into())));
+}
+
+#[test]
+fn a_page_moves_by_what_is_shown_and_stops_at_the_ends() {
+    let all = rows(20);
+    let mut list = List::default();
+    for (key, want) in [
+        (Key::Up, 0),
+        (Key::PageDown, 8),
+        (Key::PageDown, 16),
+        (Key::PageDown, 19),
+        (Key::Down, 19),
+        (Key::PageUp, 11),
+        (Key::PageUp, 3),
+        (Key::PageUp, 0),
+    ] {
+        assert_eq!(list.key(key, &all), None);
+        assert_eq!(list.at(&all), Some(want), "{key:?}");
+    }
+}
+
+/// At every width: no row wraps, the focused row is on screen, at most
+/// eight rows show and the rest are counted.
+#[test]
+fn every_frame_fits_and_holds_the_focus() {
+    for count in [0, 1, 8, 9, 20] {
+        let all = rows(count);
+        for focus in 0..count.max(1) {
+            let list = List::on(format!("r{focus}"));
+            for width in 10..80 {
+                let drawn = list.lines(&all, AROUND, room(width));
+                assert!(drawn.iter().all(|l| l.text.chars().count() <= width));
+                let filled = drawn.iter().filter(|l| l.fill == Fill::Focus);
+                assert_eq!(filled.count(), usize::from(count > 0));
+                let more = usize::from(count > SHOWN);
+                assert_eq!(drawn.len(), 1 + count.min(SHOWN) + more);
+            }
+        }
+    }
+}
+
+#[test]
+fn the_right_cell_goes_first_and_a_row_that_is_off_still_says_why() {
+    let all = [row("a", Some("defined twice")), row("b", None)];
+    let at = |width| -> Vec<String> {
+        let drawn = List::default().lines(&all, AROUND, room(width));
+        drawn.into_iter().map(|line| line.text).collect()
+    };
+    assert_eq!(
+        at(60)[1..],
+        [
+            "  a  what a is  defined twice".to_owned(),
+            "❯ b  what b is  in use".to_owned()
+        ]
+    );
+    assert_eq!(
+        at(24)[1..],
+        ["  a  defined twice".to_owned(), "❯ b  what b is".to_owned()]
+    );
+    assert_eq!(at(12)[2], "❯ b  what b…");
+}

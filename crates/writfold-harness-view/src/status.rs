@@ -15,6 +15,7 @@
 use crate::{
     layout::{self, Room},
     line::{Line, Tone},
+    list,
     picker::{Key, Mode},
 };
 
@@ -241,13 +242,36 @@ pub enum Pressed {
     Pick(Key),
     /// A key of the decision box.
     Choose,
+    /// A key of a list under the prompt.
+    Menu(list::Key),
+    /// Tab in the command list.
+    Complete,
+    /// Esc, where it closes what is open.
+    Close,
+    /// Alt+Enter: a line break in the prompt.
+    Newline,
+    /// Up on an empty prompt.
+    Recall,
+    /// PgUp or PgDn in the pager.
+    Page,
+    /// `g` or `G` in the pager.
+    Ends,
 }
 
 /// One hint: the keys it names and what it says.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub struct Hint {
     pub pressed: &'static [Pressed],
-    pub text: &'static str,
+    /// The keys as written, and what they do.
+    pub keys: &'static str,
+    pub does: &'static str,
+}
+
+impl Hint {
+    /// The hint as the status line has it: `esc interrupt`.
+    pub fn text(&self) -> String {
+        format!("{} {}", self.keys, self.does)
+    }
 }
 
 /// Who has the keys now, for the hints.
@@ -266,10 +290,22 @@ pub enum Held {
     Mail,
     /// The decision box has the keys (#551).
     Decide,
+    /// The command list shows (#847).
+    Menu,
+    /// The rewind list shows.
+    Rewind,
+    /// The prompt's editor: keys only `/help` names.
+    Editing,
+    /// The pager.
+    Pager,
 }
 
-const fn hint(pressed: &'static [Pressed], text: &'static str) -> Hint {
-    Hint { pressed, text }
+const fn hint(pressed: &'static [Pressed], keys: &'static str, does: &'static str) -> Hint {
+    Hint {
+        pressed,
+        keys,
+        does,
+    }
 }
 
 /// The keys that act in this state, and only those.
@@ -278,59 +314,126 @@ pub fn hints(held: Held) -> Vec<Hint> {
         Held::Prompt { working, rows } => {
             let mut out = Vec::new();
             if rows {
-                out.push(hint(&[Pressed::Pick(Key::Down)], "↓ agents"));
-                out.push(hint(&[Pressed::Pick(Key::Jump)], "ctrl+t child"));
+                out.push(hint(&[Pressed::Pick(Key::Down)], "↓", "agents"));
+                out.push(hint(&[Pressed::Pick(Key::Jump)], "ctrl+t", "child"));
             }
             if working {
-                out.push(hint(&[Pressed::Interrupt], "esc interrupt"));
+                out.push(hint(&[Pressed::Interrupt], "esc", "interrupt"));
             } else {
-                out.push(hint(&[Pressed::Interrupt], "esc esc rewind"));
+                out.push(hint(&[Pressed::Interrupt], "esc esc", "rewind"));
             }
-            out.push(hint(&[Pressed::Output], "ctrl+o output"));
-            out.push(hint(&[Pressed::Clear], "ctrl+c clear, twice to exit"));
-            out.push(hint(&[Pressed::Mode], "shift+tab mode"));
+            out.push(hint(&[Pressed::Output], "ctrl+o", "output"));
+            out.push(hint(&[Pressed::Clear], "ctrl+c", "clear, twice to exit"));
+            out.push(hint(&[Pressed::Mode], "shift+tab", "mode"));
             out
         }
         Held::List => vec![
             hint(
                 &[Pressed::Pick(Key::Up), Pressed::Pick(Key::Down)],
-                "↑↓ move",
+                "↑↓",
+                "move",
             ),
-            hint(&[Pressed::Pick(Key::Enter)], "enter open"),
-            hint(&[Pressed::Pick(Key::Mail)], "m mail"),
-            hint(&[Pressed::Pick(Key::Stop)], "x stop"),
-            hint(&[Pressed::Pick(Key::Esc)], "esc back"),
+            hint(&[Pressed::Pick(Key::Enter)], "enter", "open"),
+            hint(&[Pressed::Pick(Key::Mail)], "m", "mail"),
+            hint(&[Pressed::Pick(Key::Stop)], "x", "stop"),
+            hint(&[Pressed::Pick(Key::Esc)], "esc", "back"),
         ],
         Held::Confirm => vec![
-            hint(&[Pressed::Confirm], "y stop"),
-            hint(&[Pressed::Decline], "any other key keeps it"),
+            hint(&[Pressed::Confirm], "y", "stop"),
+            hint(&[Pressed::Decline], "any other key", "keeps it"),
         ],
         Held::Mail => vec![
-            hint(&[Pressed::Pick(Key::Send)], "enter send"),
+            hint(&[Pressed::Pick(Key::Send)], "enter", "send"),
             hint(
                 &[Pressed::Pick(Key::Cancel)],
-                "esc cancel: the draft to main comes back",
+                "esc",
+                "cancel: the draft to main comes back",
             ),
         ],
         Held::Decide => vec![
-            hint(&[Pressed::Choose], "↑↓ move · enter confirm · 1-4 choose"),
-            hint(&[Pressed::Choose], "esc no"),
+            hint(&[Pressed::Choose], "↑↓", "move"),
+            hint(&[Pressed::Choose], "enter", "confirm"),
+            hint(&[Pressed::Choose], "1-4", "choose"),
+            hint(&[Pressed::Choose], "esc", "no"),
         ],
+        Held::Menu | Held::Rewind | Held::Editing | Held::Pager => screens(held),
         Held::Open => vec![
-            hint(&[Pressed::Scroll], "↑↓ scroll"),
-            hint(&[Pressed::Pick(Key::Tab)], "tab next agent"),
-            hint(&[Pressed::Pick(Key::Jump)], "ctrl+t next child"),
-            hint(&[Pressed::Pick(Key::Mail)], "m mail"),
-            hint(&[Pressed::Pick(Key::Stop)], "x stop"),
-            hint(&[Pressed::Pick(Key::Esc)], "esc back"),
+            hint(&[Pressed::Scroll], "↑↓", "scroll"),
+            hint(&[Pressed::Pick(Key::Tab)], "tab", "next agent"),
+            hint(&[Pressed::Pick(Key::Jump)], "ctrl+t", "next child"),
+            hint(&[Pressed::Pick(Key::Mail)], "m", "mail"),
+            hint(&[Pressed::Pick(Key::Stop)], "x", "stop"),
+            hint(&[Pressed::Pick(Key::Esc)], "esc", "back"),
         ],
+    }
+}
+
+/// The keys of the lists, the editor and the pager.
+fn screens(held: Held) -> Vec<Hint> {
+    match held {
+        Held::Menu => vec![
+            hint(
+                &[Pressed::Menu(list::Key::Up), Pressed::Menu(list::Key::Down)],
+                "↑↓",
+                "move",
+            ),
+            hint(&[Pressed::Menu(list::Key::Enter)], "enter", "run"),
+            hint(&[Pressed::Complete], "tab", "complete"),
+            hint(&[Pressed::Close], "esc", "close"),
+        ],
+        Held::Rewind => vec![
+            hint(
+                &[Pressed::Menu(list::Key::Up), Pressed::Menu(list::Key::Down)],
+                "↑↓",
+                "move",
+            ),
+            hint(
+                &[
+                    Pressed::Menu(list::Key::PageUp),
+                    Pressed::Menu(list::Key::PageDown),
+                ],
+                "pgup pgdn",
+                "a page",
+            ),
+            hint(
+                &[Pressed::Menu(list::Key::Enter)],
+                "enter",
+                "edit from there",
+            ),
+            hint(&[Pressed::Close], "esc", "close"),
+        ],
+        Held::Editing => vec![
+            hint(&[Pressed::Newline], "alt+enter", "a new line"),
+            hint(
+                &[Pressed::Recall],
+                "↑",
+                "the last prompt, when nothing is typed",
+            ),
+        ],
+        Held::Pager => vec![
+            hint(&[Pressed::Close], "esc, q or ctrl+o", "closes"),
+            hint(&[Pressed::Scroll], "↑↓ j k", "scroll"),
+            hint(&[Pressed::Page], "pgup pgdn", "a page"),
+            hint(&[Pressed::Ends], "g G", "the top, the end"),
+        ],
+        Held::Prompt { .. }
+        | Held::List
+        | Held::Open
+        | Held::Confirm
+        | Held::Mail
+        | Held::Decide => Vec::new(),
     }
 }
 
 /// The picker mode a held state is.
 pub fn mode_of(held: Held) -> Mode {
     match held {
-        Held::Prompt { .. } | Held::Decide => Mode::Off,
+        Held::Prompt { .. }
+        | Held::Decide
+        | Held::Menu
+        | Held::Rewind
+        | Held::Editing
+        | Held::Pager => Mode::Off,
         Held::List | Held::Confirm | Held::Mail => Mode::List,
         Held::Open => Mode::Open,
     }
@@ -343,17 +446,29 @@ pub fn second(what: &str, owed: bool, hints: &[Hint], room: Room) -> Line {
     let mut line = Line::new(Tone::Faint, "╰─ ");
     line.push(tone, "» ");
     line.push(tone, what);
-    let mut used = cells_of(&line.text, room);
-    if used > room.width {
+    if cells_of(&line.text, room) > room.width {
         return layout::fit_line(line, room);
     }
+    with_hints(line, hints, room)
+}
+
+/// The pager's last row: `what` it shows, then as many whole hints as fit.
+pub fn paged(what: &str, room: Room) -> Line {
+    let line = layout::fit_line(Line::new(Tone::Dim, what), room);
+    with_hints(line, &hints(Held::Pager), room)
+}
+
+/// `line` with as many of `hints` as fit, from the first; none is cut.
+fn with_hints(mut line: Line, hints: &[Hint], room: Room) -> Line {
+    let mut used = cells_of(&line.text, room);
     for hint in hints {
-        let need = cells_of(hint.text, room).saturating_add(3);
+        let text = hint.text();
+        let need = cells_of(&text, room).saturating_add(3);
         if used.saturating_add(need) > room.width {
             break;
         }
         line.push(Tone::Dim, " · ");
-        line.push(Tone::Dim, hint.text);
+        line.push(Tone::Dim, &text);
         used = used.saturating_add(need);
     }
     line
