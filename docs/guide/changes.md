@@ -8,12 +8,6 @@ This page is for someone pinned to one release who wants to upgrade on purpose. 
 
 A line marked **fix** changed an answer that was wrong; anything depending on the old answer was depending on the fault.
 
-## Unreleased
-
-- `/diff` shows the work tree against `HEAD` in the pager, and `/kb VERB …` asks the KB from the prompt. Neither reaches the model (#856, #857).
-- **fix** With attempts that do not reconcile, a `kb` call whose verb was in quotes (`"gate" run unit`) was judged as a read. It is judged by the verb now.
-- **fix** A session just left could be refused as `open in another terminal` for a moment while a command was starting.
-
 ## v0.6.0-dev.84
 
 - **The model is given `AGENTS.md`** (or `CLAUDE.md`): the project's, and your own from the folders above it and `~/.config/writfold/AGENTS.md`. A block at session start names each file, or why it was left out. `--no-instructions` turns it off. See [instruction files](harness.md#instruction-files).
@@ -26,6 +20,9 @@ A line marked **fix** changed an answer that was wrong; anything depending on th
 - **fix: a session that crashed while writing its journal** could be resumed once and was then refused as damaged. The cut line is now removed when the session opens (#849).
 - `/status` shows the whole session in one block, and `/usage` its requests and tokens as the provider reported them (#850).
 - `/skills` lists the declared skills and loads one, and `/agents` lists the agent profiles. Ctrl+O reads either (#851).
+- `/diff` shows the work tree against `HEAD` in the pager, and `/kb VERB …` asks the KB from the prompt. Neither reaches the model (#856, #857).
+- **fix** With attempts that do not reconcile, a `kb` call whose verb was in quotes (`"gate" run unit`) was judged as a read. It is judged by the verb now.
+- **fix** A session just left could be refused as `open in another terminal` for a moment while a command was starting.
 
 ## v0.6.0-dev.83
 
