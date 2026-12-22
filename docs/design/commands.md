@@ -12,7 +12,7 @@ The commands of the composer and the screens they add, as planned in the [daily 
 | [/resume](#resume) | built |
 | [/resume at sixty columns](#resume60) | built |
 | [/tree](#tree) | planned |
-| [/compact](#compact) | planned |
+| [/compact](#compact) | built |
 | [Instructions at start](#instructions) | built |
 | [Permission: a commit](#commitbox) | planned |
 | [A commit](#commit) | planned |
@@ -93,9 +93,9 @@ Esc Esc and /tree open the same list. A rewind leaves a branch, and Enter contin
 <a id="compact"></a>
 ## /compact
 
-**Planned.** A cut on request, a keep by size and a summary: [#854](https://github.com/writfold-dev/writfold/issues/854).
+**Built.** A cut on request, a keep by size and a summary: [#854](https://github.com/writfold-dev/writfold/issues/854).
 
-A cut is a host block: what was dropped and kept, the summary's size, the rows put back. The summary is the model's and is marked as derived; nothing read before the cut is credit after it.
+A cut is a report: what was dropped and kept, the summary's size, the rows put back. The summary is the model's and is marked as derived; nothing read before the cut is credit after it.
 
 ![/compact](commands/compact.svg)
 

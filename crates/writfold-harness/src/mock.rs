@@ -18,6 +18,8 @@ pub mod demo;
 /// A model that says what its script says, one batch per request.
 #[derive(Debug, Default)]
 pub struct ScriptedModel {
+    /// What a cut would do, for a test of one; none keeps no conversation.
+    pub weight: Option<crate::event::Weight>,
     scripts: BTreeMap<AgentId, VecDeque<Vec<ModelStep>>>,
     /// Everything released to the model, in order, for tests to inspect.
     pub seen: Vec<(AgentId, Released)>,
@@ -32,6 +34,10 @@ impl ScriptedModel {
 }
 
 impl Model for ScriptedModel {
+    fn weigh(&mut self, _agent: AgentId) -> Option<crate::event::Weight> {
+        self.weight
+    }
+
     fn rewind(&mut self, agent: AgentId, passed: usize) -> bool {
         self.rewound.push((agent, passed));
         true

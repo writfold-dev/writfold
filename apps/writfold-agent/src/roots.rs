@@ -48,6 +48,32 @@ pub struct Declared {
     /// `[model]`: the model of a new session, and the line (#848). Only
     /// the operator's own file may name one.
     pub model: Option<(ModelSetting, usize)>,
+    /// `[compact] at`: when a cut is due, and the line (#854). Only the
+    /// operator's own file may say it.
+    pub compact: Option<(At, usize)>,
+}
+
+/// When a cut of the context is due.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum At {
+    /// So many tokens; zero is never.
+    Tokens(u64),
+    /// So many hundredths of the model's window.
+    Share(u64),
+}
+
+impl At {
+    fn read(value: &str) -> Result<At, String> {
+        let wrong = || "`at` is a share of the window (\"70%\") or a number of tokens".to_owned();
+        let bare = value.trim().trim_matches('"');
+        let share = bare.strip_suffix('%');
+        let count: u64 = (share.unwrap_or(bare).trim().parse().ok()).ok_or_else(wrong)?;
+        match share {
+            None => Ok(At::Tokens(count)),
+            Some(_) if (1..=95).contains(&count) => Ok(At::Share(count)),
+            Some(_) => Err("a share is from 1% to 95%".to_owned()),
+        }
+    }
 }
 
 /// What `[model]` says.
@@ -65,12 +91,14 @@ impl Declared {
         let load = self
             .instructions
             .map(|(_, line)| ("`[instructions] load`", line));
-        load.or_else(|| self.model.as_ref().map(|(_, line)| ("`[model]`", *line)))
+        let model = self.model.as_ref().map(|(_, line)| ("`[model]`", *line));
+        let compact = self.compact.map(|(_, line)| ("`[compact] at`", line));
+        load.or(model).or(compact)
     }
 
     /// The table a `[name]` line opens.
     fn table(&mut self, name: &str, line: usize) -> Result<&'static str, String> {
-        const TABLES: [&str; 7] = [
+        const TABLES: [&str; 8] = [
             "run",
             "effects",
             "outside",
@@ -78,6 +106,7 @@ impl Declared {
             "web",
             "instructions",
             "model",
+            "compact",
         ];
         if let Some(server) = name.strip_prefix("mcp.") {
             self.mcp.push(crate::mcp::Server::named(server, line));
@@ -197,6 +226,9 @@ pub fn parse(text: &str) -> Result<Declared, String> {
             ("model", key) => {
                 let set = declared.model(key, value, n + 1);
                 set.map_err(|why| at(&why))?;
+            }
+            ("compact", "at") => {
+                declared.compact = Some((At::read(value).map_err(|why| at(&why))?, n + 1));
             }
             ("instructions", "load") => {
                 let load = value

@@ -194,7 +194,9 @@ impl Engine {
             | Event::Profiles(_)
             | Event::Instructions(_)
             | Event::Configure(_)
-            | Event::Compact
+            | Event::Compact { .. }
+            | Event::Weighed { .. }
+            | Event::Digested { .. }
             | Event::Mode(_)
             | Event::ListApprovals
             | Event::AuthChanged { .. }

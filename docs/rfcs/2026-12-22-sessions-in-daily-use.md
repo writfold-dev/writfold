@@ -70,7 +70,7 @@ Before any wiring, in `crates/writfold-core`, extracted and proved in Lean.
 |---|---|
 | `native::session::opening(parsed, tail, held) -> Open / Torn / Held / Damaged(line)` | whether a journal may be opened: from how it parsed (whole, a torn last line, a damaged line) and whether another process holds it |
 | `native::session::tree(lines) -> (parents, path)` | each prompt's parent and the path in use, from the journal's prompts and moves in the order written |
-| `native::compact::keep_for(sizes, room) -> usize` | how many of the newest items a cut keeps, from each item's size in the request and the room for them |
+| `packet::cut(sizes, room) -> usize` (built, proved before this RFC) | how many of the newest items a cut keeps, from each item's size, newest first, and the room for them: `select_within_budget`, `cut_maximal` |
 
 `native::compact::plan` and `due` are unchanged.
 
@@ -87,7 +87,7 @@ Before any wiring, in `crates/writfold-core`, extracted and proved in Lean.
 | `active_is_last_move` | the path in use is the path to the prompt the last move named, then the prompts written since |
 | `move_is_cut` (`Calculus.Session`) | after a move, nothing released before it is a witness for the agent |
 | `keep_fits`, `keep_maximal`, `keep_le_len` | the kept sizes sum to at most the room; one more item would not fit; never more items than there are |
-| `summary_no_witness` (`Calculus.Compact`) | a summary row is no ledger line and meets no `saw:` requirement |
+| no theorem for the summary | a witness is computed from ledger lines alone, so a summary row is not an input and a theorem about it would say nothing; tested instead |
 
 Reused as proved, with a test that the new paths keep them:
 `ResumeHoldsNothing` and `NeverReasked` (`spec/HarnessAsk.tla`), and the
@@ -228,12 +228,17 @@ the `fork` kernel of the session authority RFC. It is not in this slice.
   sites. It is an operator event in the journal. A refusal is printed with
   its reason and nothing is cut. `/compact WORDS` adds the operator's words
   to the summary request.
-- **Keep by size.** The cut keeps the newest whole items that fit a quarter
-  of the model's window, and then `plan` decides as today. The operator's
-  prompts of the dropped part stay verbatim.
+- **Keep by size.** The cut keeps the newest whole items that fit 20,000
+  tokens, or a quarter of the model's window when that is smaller, and then
+  `plan` decides as today. (Changed while building it: a quarter of a
+  1,050,000 token window is more than a session usually holds, so `/compact`
+  would have had nothing to drop.) The count is the proved `packet::cut` over
+  the sizes, newest first; no second kernel is needed. The operator's prompts
+  of the dropped part stay verbatim.
 - **A summary.** Before the cut the host makes one request to the same model,
   with no tools and a fixed instruction, for a summary of the part to be
-  dropped, bounded at 2,000 output tokens. It is one request of the budget
+  dropped, asked for in at most 700 words and held to 10,000 characters by the
+  host. (A ChatGPT plan's route takes no `max_output_tokens`.) It is one request of the budget
   and goes through the `model-request` site. It is placed after the cut
   marker as `[summary written by the model before the cut: derived, not
   evidence]`.
@@ -246,10 +251,11 @@ the `fork` kernel of the session authority RFC. It is not in this slice.
   interrupted, the cut is made with the marker alone and the block says `no
   summary: REASON`. A context that is due for a cut must not wait on a
   request that cannot be made.
-- **When a cut starts.** A share of the window where the provider's table
-  knows it: `[compact] at = "70%"` or a token count in the operator's harness
-  file, `WRITFOLD_COMPACT_AT` over it, and 120,000 tokens for a model whose
-  window is not known.
+- **When a cut starts.** `[compact] at` in the operator's harness file, a share
+  of the window (`"70%"`) or a token count, with `WRITFOLD_COMPACT_AT` over
+  it. By default 70% of the window and at most 250,000 tokens, which is below
+  the 272,000 where OpenAI's long-context price starts; 120,000 tokens for a
+  model whose window is not known.
 - **On screen.** A host block: what was dropped and kept, in items and
   tokens; the summary's size; the rows put back; a receipt. Once the
   threshold is passed the second status line says `a cut is due at the end
@@ -339,7 +345,7 @@ None blocks steps 1 to 3. For the owner, each with the default taken:
    happens in use, the next step is a cut at a request boundary with no call
    open, which amends the session authority RFC.
 2. **A rewind keeps session approvals.** Default: yes.
-3. **A quarter of the window is kept.** Default: yes; it is a number in the
+3. **20,000 tokens are kept.** Default: yes; it is a number in the
    operator's file if use shows another is better.
 4. **Journals are kept for ever.** Default: for now. A prune command with an
    age comes with retention.

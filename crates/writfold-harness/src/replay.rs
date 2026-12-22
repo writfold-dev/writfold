@@ -110,7 +110,9 @@ impl Memory {
             | Event::Instructions(..)
             | Event::Configure(..)
             | Event::SessionEnd { .. }
-            | Event::Compact
+            | Event::Compact { .. }
+            | Event::Weighed { .. }
+            | Event::Digested { .. }
             | Event::Rewind { .. }
             | Event::Rewound { .. }
             | Event::Cut { .. }
@@ -145,11 +147,21 @@ impl Memory {
             Command::Rewind { agent, passed, .. } => {
                 model.rewind(*agent, *passed);
             }
-            Command::Cut { agent, keep, owed } => {
-                model.cut(*agent, *keep, *owed);
+            Command::Cut {
+                agent,
+                keep,
+                owed,
+                summary,
+            } => {
+                model.cut(*agent, *keep, *owed, summary.as_deref());
+            }
+            // It closes an interrupted call, as it did live.
+            Command::Weigh { agent } => {
+                model.weigh(*agent);
             }
             Command::Use(choice) => model.choose(choice),
             Command::Consult { .. }
+            | Command::Digest { .. }
             | Command::Settle { .. }
             | Command::Ask { .. }
             | Command::Tree { .. }

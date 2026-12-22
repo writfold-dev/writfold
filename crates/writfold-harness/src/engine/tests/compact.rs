@@ -2,8 +2,8 @@
 //! rows `post-compact` names go out only after a cut that was made, and a
 //! refused or unsupported cut changes nothing.
 use crate::{
-    engine::{Engine, compact::KEEP_ITEMS},
-    event::{Command, Cut, Event, Released, View},
+    engine::Engine,
+    event::{Command, Cut, Digest, Event, Released, Used, View, Weight},
     id::{AgentId, Consult},
     site::{Injection, Site, Verdict},
 };
@@ -33,18 +33,50 @@ fn row(text: &str) -> Injection {
     }
 }
 
+/// Ask for a cut and say what it would drop.
+fn weighed(engine: &mut Engine, asked: Option<&str>, dropped: usize) -> Vec<Command> {
+    let out = engine.step(Event::Compact {
+        asked: asked.map(str::to_owned),
+    });
+    let agent = AgentId::MAIN;
+    assert_eq!(out, [Command::Weigh { agent }]);
+    let weight = Some(Weight { dropped, keep: 8 });
+    engine.step(Event::Weighed { agent, weight })
+}
+
+fn digested(text: Result<&str, &str>) -> Event {
+    Event::Digested {
+        agent: AgentId::MAIN,
+        digest: Digest {
+            text: text.map(str::to_owned).map_err(str::to_owned),
+            used: Some(Used::of(50)),
+        },
+    }
+}
+
+const DONE: Cut = Cut::Done {
+    dropped: 5,
+    kept: 8,
+    prompts: 1,
+};
+
 /// An engine that was asked to compact and passed `pre-compact`, with the
 /// commands the answer to `post-compact` produced.
 fn cutting(rows: &[&str]) -> (Engine, Vec<Command>) {
     let (mut engine, _) = Engine::new();
-    let asked = engine.step(Event::Compact);
+    let asked = weighed(&mut engine, None, 5);
     let pre = consult_of(&asked, Site::PreCompact);
     assert!(pre.is_some(), "pre-compact was not asked");
-    let post = engine.step(answer(
+    let digest = engine.step(answer(
         pre.unwrap_or(Consult(0)),
         Site::PreCompact,
         Verdict::pass(),
     ));
+    assert!(matches!(
+        digest.last(),
+        Some(Command::Digest { keep: 8, .. })
+    ));
+    let post = engine.step(digested(Ok("what was done")));
     let after = consult_of(&post, Site::PostCompact);
     assert!(after.is_some(), "post-compact was not asked");
     let mut verdict = Verdict::pass();
@@ -92,12 +124,21 @@ fn noted(released: &[Released]) -> Vec<&str> {
 fn a_cut_asks_pre_then_post_then_the_model_and_puts_every_row_back_once() {
     let (mut engine, cut) = cutting(&["the packet", "skill rows"]);
     let asked = cut.iter().find_map(|c| match c {
-        Command::Cut { keep, owed, .. } => Some((*keep, *owed)),
+        Command::Cut {
+            keep,
+            owed,
+            summary,
+            ..
+        } => Some((*keep, *owed, summary.as_deref())),
         _ => None,
     });
     assert_eq!(
         asked,
-        Some((KEEP_ITEMS, "the packet".len() + "skill rows".len()))
+        Some((
+            8,
+            "the packet".len() + "skill rows".len(),
+            Some("what was done")
+        ))
     );
     assert!(
         !cut.iter()
@@ -106,19 +147,13 @@ fn a_cut_asks_pre_then_post_then_the_model_and_puts_every_row_back_once() {
     );
     let done = engine.step(Event::Cut {
         agent: AgentId::MAIN,
-        cut: Cut::Done {
-            dropped: 5,
-            kept: 8,
-        },
+        cut: DONE,
     });
     assert!(done.iter().any(|c| matches!(
         c,
-        Command::Show(View::Compacted {
-            dropped: 5,
-            kept: 8,
-            rows: 2,
-            ..
-        })
+        Command::Show(View::Compacted { cut, .. })
+            if (cut.dropped, cut.kept, cut.rows.len()) == (5, 8, 2)
+                && cut.summary == Ok("what was done".len())
     )));
     let released = next_request(&mut engine);
     assert_eq!(noted(&released), ["the packet", "skill rows"]);
@@ -133,7 +168,7 @@ fn a_cut_asks_pre_then_post_then_the_model_and_puts_every_row_back_once() {
 #[test]
 fn a_refused_pre_compact_cuts_nothing() {
     let (mut engine, _) = Engine::new();
-    let asked = engine.step(Event::Compact);
+    let asked = weighed(&mut engine, None, 5);
     let pre = consult_of(&asked, Site::PreCompact).unwrap_or(Consult(0));
     let refused = engine.step(answer(
         pre,
@@ -159,7 +194,7 @@ fn a_context_is_not_cut_in_the_middle_of_a_turn() {
         text: "go".into(),
     });
     assert!(consult_of(&opened, Site::PromptSubmit).is_some());
-    let out = engine.step(Event::Compact);
+    let out = engine.step(Event::Compact { asked: None });
     assert!(out.iter().any(|c| matches!(
         c,
         Command::Show(View::Notice { text, .. }) if text.contains("between turns")
@@ -187,7 +222,7 @@ fn a_cut_that_does_not_fit_or_is_unsupported_puts_nothing_back() {
 #[test]
 fn an_unanswered_compaction_site_is_undecided_and_cuts_nothing() {
     let (mut engine, _) = Engine::new();
-    engine.step(Event::Compact);
+    weighed(&mut engine, None, 5);
     let late = engine.step(Event::Tick { now_ms: 1_000_000 });
     assert!(late.iter().any(|c| matches!(
         c,
@@ -195,7 +230,7 @@ fn an_unanswered_compaction_site_is_undecided_and_cuts_nothing() {
             if reason.contains("undecided")
     )));
     // It can be asked again.
-    let again = engine.step(Event::Compact);
+    let again = weighed(&mut engine, None, 5);
     assert!(consult_of(&again, Site::PreCompact).is_some());
 }
 
@@ -218,10 +253,7 @@ fn the_context_is_what_the_last_response_reported_and_a_cut_empties_it() {
     );
     engine.step(Event::Cut {
         agent: AgentId::MAIN,
-        cut: Cut::Done {
-            dropped: 5,
-            kept: 8,
-        },
+        cut: DONE,
     });
     // A cut nobody asked for changes nothing.
     assert_eq!(engine.context(AgentId::MAIN), 1_300);
@@ -232,10 +264,55 @@ fn the_context_is_what_the_last_response_reported_and_a_cut_empties_it() {
     });
     asked.step(Event::Cut {
         agent: AgentId::MAIN,
-        cut: Cut::Done {
-            dropped: 5,
-            kept: 8,
-        },
+        cut: DONE,
     });
     assert_eq!(asked.context(AgentId::MAIN), 0, "the next response says");
+}
+
+/// A cut of nothing asks no site, so no read loses its credit; it is said
+/// only to an operator who asked.
+#[test]
+fn a_cut_that_would_drop_nothing_touches_nothing() {
+    let (mut engine, _) = Engine::new();
+    assert!(weighed(&mut engine, None, 0).is_empty());
+    let said = weighed(&mut engine, Some(""), 0);
+    assert!(matches!(
+        said.as_slice(),
+        [Command::Show(View::Notice { text, .. })] if text.contains("nothing to drop")
+    ));
+}
+
+/// A summary that cannot be had does not stop a cut, and the block says why;
+/// the request that failed is counted and says nothing of the context.
+#[test]
+fn a_cut_is_made_without_its_summary() {
+    let (mut engine, _) = Engine::new();
+    engine.step(Event::ModelUsage {
+        agent: AgentId::MAIN,
+        used: Used::of(900),
+    });
+    let asked = weighed(&mut engine, Some("keep the why"), 5);
+    let pre = consult_of(&asked, Site::PreCompact).unwrap_or(Consult(0));
+    let digest = engine.step(answer(pre, Site::PreCompact, Verdict::pass()));
+    assert!(matches!(
+        digest.last(),
+        Some(Command::Digest { words, .. }) if words == "keep the why"
+    ));
+    let post = engine.step(digested(Err("interrupted")));
+    assert_eq!(engine.context(AgentId::MAIN), 900);
+    let after = consult_of(&post, Site::PostCompact).unwrap_or(Consult(0));
+    let cut = engine.step(answer(after, Site::PostCompact, Verdict::pass()));
+    assert!(matches!(
+        cut.as_slice(),
+        [Command::Cut { summary: None, .. }]
+    ));
+    let done = engine.step(Event::Cut {
+        agent: AgentId::MAIN,
+        cut: DONE,
+    });
+    assert!(done.iter().any(|c| matches!(
+        c,
+        Command::Show(View::Compacted { cut, .. })
+            if cut.asked && cut.was == Some(900) && cut.summary == Err("interrupted".to_owned())
+    )));
 }

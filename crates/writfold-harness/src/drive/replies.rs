@@ -22,6 +22,26 @@ impl Driver {
         Some(Vec::new())
     }
 
+    /// Ask for the summary a cut waits for (#854). Its exact bytes go through
+    /// the model-request site like any request's; one that is held, like one
+    /// that fails, leaves the cut without a summary.
+    pub(super) fn ask_digest(&mut self, ports: &mut Ports<'_>) -> Option<Vec<View>> {
+        let (agent, keep, words) = self.digest.take()?;
+        let without = |why: String| crate::event::Digest {
+            text: Err(why),
+            used: None,
+        };
+        let digest = match ports.model.digest_request(agent, keep, &words) {
+            None => without("this model writes no summary".to_owned()),
+            Some(bytes) => match held(agent, &bytes, ports) {
+                Some(why) => without(why),
+                None => ports.model.digest(agent, &bytes),
+            },
+        };
+        self.push(Event::Digested { agent, digest });
+        Some(Vec::new())
+    }
+
     /// The waiting requests that may go. Each is assembled, and the policy
     /// sees its exact bytes at the model-request site (#454); one it does
     /// not pass is held, never sent, and its turn fails with the reason.
@@ -35,26 +55,11 @@ impl Driver {
                 going.push((agent, released));
                 continue;
             };
-            let verdict = ports.policy.consult(crate::port::Asked {
-                site: crate::site::Site::ModelRequest,
-                agent,
-                call: None,
-                outcome: None,
-                said: Some(&bytes),
-            });
-            if verdict.decision == writfold_core::guard::Decision::Pass {
+            let Some(reason) = held(agent, &bytes, ports) else {
                 going.push((agent, released));
                 continue;
-            }
+            };
             ports.model.forget(agent);
-            let next = verdict
-                .fix
-                .map(|fix| format!("; next: {fix}"))
-                .unwrap_or_default();
-            let reason = format!(
-                "the model-request site held the request: {}{next}",
-                verdict.reason
-            );
             self.push(Event::ModelFailed { agent, reason });
         }
         going
@@ -108,4 +113,26 @@ impl Driver {
             );
         }
     }
+}
+
+/// Why the model-request site holds a request of these exact bytes; none
+/// when it passes.
+fn held(agent: crate::id::AgentId, bytes: &str, ports: &mut Ports<'_>) -> Option<String> {
+    let verdict = ports.policy.consult(crate::port::Asked {
+        site: crate::site::Site::ModelRequest,
+        agent,
+        call: None,
+        outcome: None,
+        said: Some(bytes),
+    });
+    if verdict.decision == writfold_core::guard::Decision::Pass {
+        return None;
+    }
+    let next = (verdict.fix)
+        .map(|fix| format!("; next: {fix}"))
+        .unwrap_or_default();
+    Some(format!(
+        "the model-request site held the request: {}{next}",
+        verdict.reason
+    ))
 }

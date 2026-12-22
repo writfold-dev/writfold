@@ -16,6 +16,7 @@
 
 pub mod argv;
 pub mod bus;
+pub mod compaction;
 pub mod detail;
 pub mod digest;
 pub mod drive;

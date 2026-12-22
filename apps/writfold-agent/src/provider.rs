@@ -23,6 +23,7 @@ use writfold_harness::{
     port::{Model, ModelStep},
 };
 
+mod digest;
 mod history;
 mod live;
 pub mod models;
@@ -38,6 +39,7 @@ mod transport;
 #[cfg(test)]
 mod tests;
 
+pub use digest::due_at;
 pub use live::Sink;
 pub use tape::Tape;
 #[cfg(test)]
@@ -247,9 +249,32 @@ pub fn offered(source: &crate::auth::Source) -> Result<Vec<String>, String> {
 const CONTEXT_CHARS: usize = 400_000;
 
 impl Model for OpenAi {
-    fn cut(&mut self, agent: AgentId, keep: usize, owed: usize) -> writfold_harness::event::Cut {
+    fn cut(
+        &mut self,
+        agent: AgentId,
+        keep: usize,
+        owed: usize,
+        summary: Option<&str>,
+    ) -> writfold_harness::event::Cut {
         let room = CONTEXT_CHARS.saturating_sub(self.brief.as_ref().map_or(0, String::len));
-        self.history.cut(agent, keep, (owed, room))
+        self.history.cut(agent, keep, (owed, room), summary)
+    }
+
+    fn weigh(&mut self, agent: AgentId) -> Option<writfold_harness::event::Weight> {
+        let weight = self.history.weigh(agent, digest::room(&self.model));
+        // Nothing was said yet, so there is nothing to drop.
+        Some(weight.unwrap_or(writfold_harness::event::Weight {
+            dropped: 0,
+            keep: 0,
+        }))
+    }
+
+    fn digest_request(&mut self, agent: AgentId, keep: usize, words: &str) -> Option<String> {
+        Some(self.digest_body(agent, keep, words))
+    }
+
+    fn digest(&mut self, agent: AgentId, bytes: &str) -> writfold_harness::event::Digest {
+        self.send_digest(agent, bytes)
     }
 
     fn choose(&mut self, choice: &ModelChoice) {

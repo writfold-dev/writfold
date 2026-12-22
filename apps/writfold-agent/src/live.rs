@@ -199,7 +199,7 @@ fn work(
                 stand(&policy, &mut file);
                 views.extend(told.changed());
                 if compact::due(engine.context(AgentId::MAIN), limit) && !closing {
-                    driver.push(Event::Compact);
+                    driver.push(Event::Compact { asked: None });
                 }
             }
             let _ = seen.send(views);
@@ -275,10 +275,6 @@ fn open(at: &Where, model: &mut dyn Model) -> io::Result<Opened> {
     Ok((policy, set, driver, engine, file, first))
 }
 
-/// The size of context, in tokens, at which a compaction is asked for
-/// after a turn: `WRITFOLD_COMPACT_AT`, zero to turn it off (#454).
-const COMPACT_AT: u64 = 120_000;
-
 /// A real session in this terminal: the provider's model behind the same
 /// engine, policy and tools, the key from the environment or the stored sign-in.
 pub fn interactive(
@@ -294,10 +290,14 @@ pub fn interactive(
             "the interactive session needs a terminal; give --prompt for one turn",
         ));
     }
-    let limit = std::env::var("WRITFOLD_COMPACT_AT")
-        .ok()
-        .and_then(|text| text.trim().parse().ok())
-        .unwrap_or(COMPACT_AT);
+    // Zero turns the cut that nobody asks for off.
+    let limit = crate::provider::due_at(
+        std::env::var("WRITFOLD_COMPACT_AT")
+            .ok()
+            .and_then(|text| text.trim().parse().ok()),
+        crate::standings::compact_at(std::env::home_dir().as_deref()),
+        &choice.id,
+    );
     let source = crate::auth::Source::standard(crate::auth::OPENAI, Some(root.clone()));
     let at = Where {
         kb: root,

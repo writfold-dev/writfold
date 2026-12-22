@@ -286,7 +286,6 @@ fn session_events() -> Vec<Event> {
         told(),
         chose("gpt-6.2-sol", Some("high")),
         chose("m", None),
-        Event::Compact,
         Event::Rewind {
             agent: AgentId::MAIN,
             keep: 2,
@@ -300,17 +299,6 @@ fn session_events() -> Vec<Event> {
             agent: AgentId(1),
             keep: 0,
             done: false,
-        },
-        Event::Cut {
-            agent: AgentId(0),
-            cut: writfold_harness::event::Cut::Done {
-                dropped: 5,
-                kept: 9,
-            },
-        },
-        Event::Cut {
-            agent: AgentId(0),
-            cut: writfold_harness::event::Cut::Tiny,
         },
         Event::Sealed {
             agent: AgentId(2),
@@ -423,4 +411,5 @@ fn a_counted_event_reads_back_as_written() -> TestResult {
     Ok(())
 }
 
+mod compaction;
 mod open;

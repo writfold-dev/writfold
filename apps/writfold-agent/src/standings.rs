@@ -205,6 +205,11 @@ pub fn loads_instructions(home: Option<&Path>) -> bool {
     mine(home).instructions.is_none_or(|(load, _)| load)
 }
 
+/// When the operator's own file says a cut of the context is due (#854).
+pub fn compact_at(home: Option<&Path>) -> Option<crate::roots::At> {
+    mine(home).compact.map(|(at, _)| at)
+}
+
 /// The model of a new session (#848), and the operator's own list for
 /// `/model`: the one `asked` for on the command line, else the operator's
 /// `[model]`, else the default. The effort is the operator's when the model

@@ -130,8 +130,17 @@ pub enum Event {
     /// is asked once and cannot block (#467).
     SessionEnd { how: Option<Ended> },
     /// The edge asks to compact the main agent's context (#457): only
-    /// between turns, after `pre-compact` passes.
-    Compact,
+    /// between turns, after `pre-compact` passes. With the operator's words
+    /// for the summary when they asked (`/compact`), else none.
+    Compact { asked: Option<String> },
+    /// What a [`Command::Weigh`] found; none from a model that keeps no
+    /// conversation.
+    Weighed {
+        agent: AgentId,
+        weight: Option<Weight>,
+    },
+    /// What a [`Command::Digest`] came to.
+    Digested { agent: AgentId, digest: Digest },
     /// The operator rewinds an agent to before its prompt number `keep`
     /// (counted from 0 over every prompt submitted): that prompt and all
     /// after it leave the conversation, and the prompt can be edited and
@@ -274,19 +283,7 @@ pub struct ModelChoice {
 
 pub use writfold_core::native::approval::{Answer, Mode};
 
-/// What cutting a conversation came to (#457). The adapter plans it with
-/// the proved `native::compact::plan`.
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub enum Cut {
-    /// The first `dropped` items were dropped and `kept` remain.
-    Done { dropped: usize, kept: usize },
-    /// A call is open: not between turns; nothing was cut.
-    Open,
-    /// The rows that must be put back do not fit; nothing was cut.
-    Tiny,
-    /// The model cannot be cut; nothing was.
-    Unsupported,
-}
+pub use crate::compaction::{Compacted, Cut, Digest, Weight};
 
 /// One effect for the edge to carry out. Not `Clone`: a [`Permit`] is
 /// carried out once.
@@ -320,6 +317,19 @@ pub enum Command {
         agent: AgentId,
         keep: usize,
         owed: usize,
+        /// Placed after the cut's marker, as the model's words.
+        summary: Option<String>,
+    },
+    /// Count what a cut of the agent's conversation would drop. Answered by
+    /// [`Event::Weighed`].
+    Weigh { agent: AgentId },
+    /// Ask the model, with no tools, for a summary of what a cut keeping
+    /// `keep` items drops. Answered by [`Event::Digested`]; a summary that
+    /// cannot be had does not stop the cut.
+    Digest {
+        agent: AgentId,
+        keep: usize,
+        words: String,
     },
     /// Cut the agent's conversation back to before its `passed`-th
     /// passed prompt (#454). Answered by [`Event::Rewound`], which says
@@ -574,9 +584,7 @@ pub enum View {
     /// The context was cut and every required row put back (#457).
     Compacted {
         agent: AgentId,
-        dropped: usize,
-        kept: usize,
-        rows: usize,
+        cut: Compacted,
     },
 }
 

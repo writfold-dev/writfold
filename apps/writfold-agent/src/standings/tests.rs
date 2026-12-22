@@ -254,6 +254,32 @@ fn a_web_list_entry_must_be_an_origin_and_a_project_cannot_hold_web() {
     );
 }
 
+/// When a cut is due is the operator's to say, never a project's (#854).
+#[test]
+fn a_cut_is_due_when_the_operator_says() {
+    use crate::roots::At;
+    let dir = scratch("compact");
+    let home = dir.join("home");
+    assert_eq!(compact_at(Some(&home)), None);
+    file(
+        &home,
+        ".config/writfold/harness.toml",
+        "[compact]\nat = \"60%\"\n",
+    );
+    assert_eq!(compact_at(Some(&home)), Some(At::Share(60)));
+    let project = file(&dir, "p/harness.toml", "[compact]\nat = 5000\n");
+    let why = for_session(&[project], None).err().unwrap_or_default();
+    assert!(
+        why.contains("a project file cannot set `[compact] at`"),
+        "{why}"
+    );
+    for bad in ["at = \"0%\"", "at = \"99%\"", "at = \"soon\"", "to = 5"] {
+        let text = format!("schema = \"writfold-harness/1\"\n[compact]\n{bad}\n");
+        let why = parse(&text).err().unwrap_or_default();
+        assert!(why.starts_with("line 3:"), "{bad}: {why}");
+    }
+}
+
 /// The model of a new session: the command line's, else the operator's own
 /// file, else the default; never a project's (#848).
 #[test]

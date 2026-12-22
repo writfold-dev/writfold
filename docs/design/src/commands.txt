@@ -117,14 +117,14 @@ l   5   └ Show me the commit that changed it          here
 s gpt-6.3-astra · Using ChatGPT plan · fix/timeout-default · auto · ctx 4%
 t idle · ↑↓ move · enter continue from before it · esc close
 
-## compact | /compact | planned | A cut on request, a keep by size and a summary: #854.
-A cut is a host block: what was dropped and kept, the summary's size, the rows put back. The summary is the model's and is marked as derived; nothing read before the cut is credit after it.
-h ◆ Compact(main) · asked by you
-d   ⎿ dropped 212 items, 181.4k tokens · kept the newest 31 and your 9 prompts
-d   ⎿ summary 1.4k tokens, written by the model: derived, not evidence
-d   ⎿ put back: the start packet, skill rust, the instructions
-d   ⎿ a read made before the cut is no credit for an edit: read again
-g   ⎿ complete · journal:7f3a9c · #58
+## compact | /compact | built | A cut on request, a keep by size and a summary: #854.
+A cut is a report: what was dropped and kept, the summary's size, the rows put back. The summary is the model's and is marked as derived; nothing read before the cut is credit after it.
+d · context cut · asked by you
+d   dropped   212 items; the context held 181.4k tokens
+d   kept      the newest items and your 9 earlier prompts, unchanged
+d   summary   3120 characters, written by the model: derived, not evidence
+d   put back  session-start, skill:rust
+d   reads     a read made before the cut is no credit for an edit
 =
 p ❯ █
 =

@@ -1,9 +1,9 @@
 //! Cutting a conversation (#457): the newest items stay, the operator's
 //! prompts stay verbatim, no result is parted from its call, and a cut
 //! that is refused changes nothing.
-use crate::provider::history::{History, Item};
+use crate::provider::history::{History, Item, SUMMARY};
 use writfold_harness::{
-    event::{Cut, Released},
+    event::{Cut, Released, Weight},
     id::{AgentId, CallId},
     tool::{Coverage, Outcome, Receipt, Status},
 };
@@ -58,16 +58,16 @@ fn a_cut_keeps_the_newest_and_every_operator_prompt_and_pairs_results_with_calls
     );
     talked_more(&mut history, agent);
     let before = history.items(agent).len();
-    let cut = history.cut(agent, 3, (10, 1_000_000));
+    let cut = history.cut(agent, 3, (10, 1_000_000), None);
     assert!(matches!(cut, Cut::Done { .. }), "{cut:?}");
     let (dropped, kept) = match cut {
-        Cut::Done { dropped, kept } => (dropped, kept),
+        Cut::Done { dropped, kept, .. } => (dropped, kept),
         _ => (0, 0),
     };
     let items = history.items(agent);
     assert_eq!(items.len(), kept);
     assert!(dropped > 0 && kept < before, "{dropped} {kept} {before}");
-    assert!(matches!(&items[0], Item::User(text) if text.starts_with("[context cut]")));
+    assert!(matches!(&items[0], Item::Left(text) if text.starts_with("[context cut]")));
     let prompts: Vec<&str> = items
         .iter()
         .filter_map(|item| match item {
@@ -79,7 +79,7 @@ fn a_cut_keeps_the_newest_and_every_operator_prompt_and_pairs_results_with_calls
     // The kept part never starts with a result.
     let first_kept = items
         .iter()
-        .find(|item| !matches!(item, Item::User(_) | Item::Prompt(_)));
+        .find(|item| !matches!(item, Item::Left(_) | Item::Prompt(_)));
     assert!(
         !matches!(first_kept, Some(Item::Output { .. })),
         "{first_kept:?}"
@@ -110,7 +110,7 @@ fn an_open_call_or_rows_that_do_not_fit_leave_the_conversation_alone() {
     talked(&mut history, agent, 4);
     let before = history.items(agent).to_vec();
     // The rows owed exceed the room: stop, never drop an obligation.
-    assert_eq!(history.cut(agent, 2, (500, 100)), Cut::Tiny);
+    assert_eq!(history.cut(agent, 2, (500, 100), None), Cut::Tiny);
     assert_eq!(history.items(agent), before);
     // A call still waiting for its result: not between turns.
     history.said(
@@ -119,10 +119,10 @@ fn an_open_call_or_rows_that_do_not_fit_leave_the_conversation_alone() {
         vec![("call_x".into(), "read".into(), "{}".into())],
     );
     let open = history.items(agent).to_vec();
-    assert_eq!(history.cut(agent, 2, (0, 1_000_000)), Cut::Open);
+    assert_eq!(history.cut(agent, 2, (0, 1_000_000), None), Cut::Open);
     assert_eq!(history.items(agent), open);
     // An agent nobody has talked to cannot be cut.
-    assert_eq!(history.cut(AgentId(9), 2, (0, 1)), Cut::Unsupported);
+    assert_eq!(history.cut(AgentId(9), 2, (0, 1), None), Cut::Unsupported);
 }
 
 #[test]
@@ -155,4 +155,99 @@ fn a_rewind_drops_the_prompt_and_everything_after_it_and_no_other_agents_rows() 
     assert!(!history.rewind(AgentId::MAIN, 1), "prompt 1 is gone now");
     assert!(history.rewind(AgentId::MAIN, 0));
     assert!(history.items(AgentId::MAIN).is_empty());
+}
+
+/// A long reply between short prompts: `rounds` of them.
+fn long_talk(history: &mut History, rounds: usize) {
+    for n in 0..rounds {
+        let text = format!("prompt {n}");
+        history.release(AgentId::MAIN, &[Released::Prompt { text }]);
+        history.said(AgentId::MAIN, &"r".repeat(1_000), Vec::new());
+    }
+}
+
+fn texts(history: &History) -> Vec<String> {
+    let items = history.items(AgentId::MAIN).iter();
+    items
+        .map(|item| item.wire()["content"].to_string())
+        .collect()
+}
+
+#[test]
+fn a_cut_keeps_by_size_and_a_second_one_finds_nothing_to_drop() {
+    let agent = AgentId::MAIN;
+    let mut history = History::default();
+    long_talk(&mut history, 6);
+    let weight = history.weigh(agent, 2_500).unwrap_or(Weight {
+        dropped: 0,
+        keep: 0,
+    });
+    // Two replies and their prompts fit 2,500 characters, a third does not.
+    assert_eq!((weight.keep, weight.dropped), (4, 4));
+    let cut = history.cut(agent, weight.keep, (0, 400_000), Some("did things"));
+    assert_eq!(
+        cut,
+        Cut::Done {
+            dropped: 4,
+            kept: 10,
+            prompts: 4
+        }
+    );
+    let texts_now = texts(&history);
+    assert!(texts_now[1].contains(SUMMARY) && texts_now[1].contains("did things"));
+    for n in 0..6 {
+        assert!(texts_now.contains(&format!("\"prompt {n}\"")), "{n}");
+    }
+    let again = history.weigh(agent, 2_500);
+    assert_eq!(again.map(|weight| weight.dropped), Some(0));
+    // A later cut with no summary of its own keeps the earlier one.
+    long_talk(&mut history, 4);
+    let keep = history.weigh(agent, 1_500).map_or(0, |weight| weight.keep);
+    history.cut(agent, keep, (0, 400_000), None);
+    let later = texts(&history);
+    assert_eq!(later.iter().filter(|t| t.contains("did things")).count(), 1);
+    // One with a summary replaces it: the earlier one was in its record.
+    long_talk(&mut history, 4);
+    let keep = history.weigh(agent, 1_500).map_or(0, |weight| weight.keep);
+    let gone: Vec<String> = (history.dropped(agent, keep).iter())
+        .map(|item| item.wire().to_string())
+        .collect();
+    assert!(gone.iter().any(|text| text.contains("did things")));
+    history.cut(agent, keep, (0, 400_000), Some("second"));
+    let last = texts(&history);
+    assert!(!last.iter().any(|text| text.contains("did things")));
+    assert_eq!(last.iter().filter(|text| text.contains(SUMMARY)).count(), 1);
+}
+
+#[test]
+fn a_call_an_interrupted_turn_left_open_is_closed_before_a_cut() {
+    let agent = AgentId::MAIN;
+    let mut history = History::default();
+    talked(&mut history, agent, 4);
+    history.said(
+        agent,
+        "",
+        vec![("call_x".into(), "read".into(), "{}".into())],
+    );
+    let keep = history.weigh(agent, 10).map_or(0, |weight| weight.keep);
+    assert!(matches!(
+        history.cut(agent, keep, (0, 1_000_000), None),
+        Cut::Done { .. }
+    ));
+    assert!(matches!(
+        history.items(agent).last(),
+        Some(Item::Output { id, .. }) if id == "call_x"
+    ));
+}
+
+#[test]
+fn a_cut_is_due_by_the_setting_the_window_or_a_fixed_count() {
+    use crate::{provider::due_at, roots::At};
+    let astra = crate::provider::DEFAULT_MODEL;
+    assert_eq!(due_at(None, None, astra), 250_000);
+    assert_eq!(due_at(None, None, "unlisted"), 120_000);
+    assert_eq!(due_at(None, Some(At::Share(50)), astra), 525_000);
+    assert_eq!(due_at(None, Some(At::Share(50)), "unlisted"), 120_000);
+    assert_eq!(due_at(None, Some(At::Tokens(9)), astra), 9);
+    assert_eq!(due_at(Some(0), Some(At::Tokens(9)), astra), 0);
 }

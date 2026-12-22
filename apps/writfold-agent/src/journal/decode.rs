@@ -3,7 +3,7 @@
 use serde_json::Value;
 use writfold_core::{extent::Lines, guard::Decision};
 use writfold_harness::{
-    event::{Answer, Cut, Event, ModelChoice, Wanted},
+    event::{Answer, Event, ModelChoice, Wanted},
     id::{AgentId, CallId, Consult, RequestId},
     site::{Injection, Parts, Site, Verdict},
     tool::{Coverage, Outcome, Receipt, Status},
@@ -209,12 +209,9 @@ fn event(body: &Value) -> Result<Event, String> {
         "interrupt" => Event::Interrupt {
             agent: agent(body, "interrupt")?,
         },
-        "compact" => Event::Compact,
+        "compact" => super::compaction::decode(key, v, AgentId::MAIN)?,
+        "weighed" | "digested" | "cut" => super::compaction::decode(key, v, agent(v, "agent")?)?,
         "rewind" | "rewound" => rewind(key, v)?,
-        "cut" => Event::Cut {
-            agent: agent(v, "agent")?,
-            cut: cut(&v["how"])?,
-        },
         "session_start" => Event::SessionStart,
         "configure" => Event::Configure(Box::new(super::setup::decode(v)?)),
         "profiles" => Event::Profiles(profiles(v)?),
@@ -393,27 +390,6 @@ fn rewind(key: &str, v: &Value) -> Result<Event, String> {
     }
     let done = v["done"].as_bool().ok_or("rewound has no done")?;
     Ok(Event::Rewound { agent, keep, done })
-}
-
-fn cut(v: &Value) -> Result<Cut, String> {
-    match v.as_str() {
-        Some("open") => return Ok(Cut::Open),
-        Some("tiny") => return Ok(Cut::Tiny),
-        Some("unsupported") => return Ok(Cut::Unsupported),
-        Some(word) => return Err(format!("an unknown cut {word:?}")),
-        None => {}
-    }
-    let done = &v["done"];
-    let count = |key: &str| {
-        done[key]
-            .as_u64()
-            .and_then(|n| usize::try_from(n).ok())
-            .ok_or_else(|| format!("a cut without {key}"))
-    };
-    Ok(Cut::Done {
-        dropped: count("dropped")?,
-        kept: count("kept")?,
-    })
 }
 
 /// How the main turn ended, as the journal's word says it (#467).

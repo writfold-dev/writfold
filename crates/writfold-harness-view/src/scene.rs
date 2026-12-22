@@ -439,12 +439,7 @@ impl Scene {
                 text,
             } => self.injected(*agent, source, text),
             View::TurnEnded { agent, how } => self.turn_ended(*agent, *how),
-            View::Compacted {
-                agent,
-                dropped,
-                kept,
-                rows,
-            } => self.compacted(*agent, (*dropped, *kept), *rows),
+            View::Compacted { agent, cut } => self.compacted(*agent, cut),
             View::Rewound { agent, keep } => self.rewound(*agent, *keep),
             View::Asked { .. } | View::Closed { .. } => self.ask_view(view),
             View::Approvals { held } => self.approvals.clone_from(held),
