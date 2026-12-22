@@ -44,6 +44,10 @@ pub struct Driver {
     /// A summary to ask the model for once the queue is empty, so the
     /// screen says so first.
     digest: Option<(crate::id::AgentId, usize, String)>,
+    /// Calls the engine let go that have not run yet. A call runs in the
+    /// next step, so what the screen is told of its start is out first
+    /// (#871).
+    runs: VecDeque<(Call, bool)>,
 }
 
 fn missing(call: &Call) -> Outcome {
@@ -69,6 +73,12 @@ impl Driver {
         self.queue.push_back(event);
     }
 
+    /// The operator stops an agent: applied before anything that waits, so
+    /// no call of it starts once the stop is known (#871).
+    pub fn interrupt(&mut self, agent: crate::id::AgentId) {
+        self.queue.push_front(Event::Interrupt { agent });
+    }
+
     /// Queue the time the edge sampled. Time only moves forward, so a tick
     /// still waiting at the back of the queue is replaced by the newer one
     /// instead of piling up behind slow work.
@@ -82,15 +92,20 @@ impl Driver {
     /// Whether an event waits: a request the model has yet to be asked
     /// does not count, it is put when the events are done.
     pub fn has_events(&self) -> bool {
-        !self.queue.is_empty()
+        !self.queue.is_empty() || !self.runs.is_empty()
     }
 
     pub fn idle(&self) -> bool {
-        self.queue.is_empty() && self.requests.is_empty() && self.digest.is_none()
+        !self.has_events() && self.requests.is_empty() && self.digest.is_none()
     }
 
     /// Apply one waiting event. `None` when nothing waits.
     pub fn pump(&mut self, engine: &mut Engine, ports: &mut Ports<'_>) -> Option<Vec<View>> {
+        let stopped = matches!(self.queue.front(), Some(Event::Interrupt { .. }));
+        if !stopped && let Some((call, cleared)) = self.runs.pop_front() {
+            self.run(&call, cleared, ports);
+            return Some(Vec::new());
+        }
         let Some(event) = self.queue.pop_front() else {
             return self.ask_digest(ports).or_else(|| self.ask_model(ports));
         };
@@ -228,13 +243,32 @@ impl Driver {
                     self.push(Event::Settled { text });
                 }
             }
-            Command::Dispatch { permit } => self.run(permit.call(), permit.cleared(), ports),
+            Command::Dispatch { permit } => {
+                self.runs
+                    .push_back((permit.call().clone(), permit.cleared()));
+            }
+            Command::Cancel { call } if self.waits(&call) => {}
             Command::Cancel { call } => {
                 if let Some(tool) = ports.tools.find(&call.tool) {
                     tool.cancel(&call);
                 }
             }
         }
+    }
+
+    /// Whether `call` was let go and has not started. It then never does,
+    /// and has no intent on record.
+    fn waits(&mut self, call: &Call) -> bool {
+        let before = self.runs.len();
+        self.runs.retain(|(waiting, _)| waiting.id != call.id);
+        let waited = self.runs.len() < before;
+        if waited {
+            self.push(Event::ToolReturned {
+                call: call.id,
+                outcome: failed("not run: it was stopped before it started".into()),
+            });
+        }
+        waited
     }
 
     fn run(&mut self, call: &Call, cleared: bool, ports: &mut Ports<'_>) {
@@ -411,5 +445,56 @@ mod tests {
     fn a_tool_does_not_run_under_another_kind() {
         // `read` judged as a read cannot be what runs for a write.
         assert_eq!(failed(&one_call("read", Kind::Write)), 1);
+    }
+
+    /// #871: the screen named the call before the one that hung.
+    #[test]
+    fn a_calls_start_is_shown_before_it_runs_and_a_stop_keeps_it_from_starting() {
+        let start = || {
+            let (mut engine, _) = Engine::new();
+            let mut model = ScriptedModel::default();
+            let call = ModelStep::Call {
+                tool: "read".to_owned(),
+                kind: Kind::Read,
+                subject: "src/config.rs".to_owned(),
+                args: String::new(),
+            };
+            model.script(AgentId::MAIN, vec![vec![call]]);
+            let mut driver = Driver::default();
+            driver.push(Event::Prompt {
+                agent: AgentId::MAIN,
+                text: "go".to_owned(),
+            });
+            (engine, model, driver)
+        };
+        let finished =
+            |views: &[View]| (views.iter()).any(|view| matches!(view, View::CallFinished { .. }));
+        for stop in [false, true] {
+            let (mut engine, mut model, mut driver) = start();
+            let (mut policy, tools) = (MockPolicy::default(), demo::tools());
+            let mut ports = Ports {
+                model: &mut model,
+                policy: &mut policy,
+                tools: &tools,
+                journal: None,
+            };
+            let mut shown = Vec::new();
+            while driver.runs.is_empty() {
+                let Some(views) = driver.pump(&mut engine, &mut ports) else {
+                    break;
+                };
+                shown.extend(views);
+            }
+            assert_eq!(driver.runs.len(), 1, "let go, and not run yet");
+            assert!((shown.iter()).any(|view| matches!(view, View::CallStarted { .. })));
+            assert!(!finished(&shown) && driver.has_events());
+            if stop {
+                driver.interrupt(AgentId::MAIN);
+                driver.pump(&mut engine, &mut ports);
+                assert!(driver.runs.is_empty(), "it never starts");
+            }
+            driver.settle(&mut engine, &mut ports, 100);
+            assert!(driver.idle());
+        }
     }
 }

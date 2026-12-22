@@ -17,6 +17,10 @@ use super::failed;
 use super::read::pinned_at;
 use std::io::Read;
 use std::path::{Path, PathBuf};
+use std::sync::{
+    Arc,
+    atomic::{AtomicBool, Ordering},
+};
 use writfold_core::native::receipt::{Found, Skipped, search_cover};
 use writfold_harness::tool::{Call, Coverage, Kind, Outcome, Receipt, Status, Tool};
 
@@ -32,6 +36,8 @@ pub struct Search {
     pub tree: PathBuf,
     /// Where each child works (#526).
     pub trees: crate::trees::Trees,
+    /// Esc reaches a search the way it reaches a command (#871).
+    pub stops: Arc<super::run::stops::Stops>,
 }
 
 /// What the call asked for.
@@ -116,7 +122,13 @@ impl Search {
     /// merge the chunks in order, so the result is the same as one thread's:
     /// the same rows, the same counts. A chunk keeps at most `last` matches,
     /// which is all the merged window can need.
-    fn scan(&self, tree: &Path, want: &Asked, matcher: &Matcher, files: &[String]) -> Scan {
+    fn scan(
+        &self,
+        (tree, stop): (&Path, &AtomicBool),
+        want: &Asked,
+        matcher: &Matcher,
+        files: &[String],
+    ) -> Scan {
         let first = usize::try_from(want.offset).unwrap_or(usize::MAX);
         let last = usize::try_from(want.offset.saturating_add(want.limit)).unwrap_or(usize::MAX);
         let threads = std::thread::available_parallelism()
@@ -126,7 +138,9 @@ impl Search {
         let parts: Vec<Scan> = std::thread::scope(|scope| {
             let jobs: Vec<_> = files
                 .chunks(size)
-                .map(|chunk| scope.spawn(move || self.scan_chunk(tree, matcher, chunk, last)))
+                .map(|chunk| {
+                    scope.spawn(move || self.scan_chunk((tree, stop), matcher, chunk, last))
+                })
                 .collect();
             jobs.into_iter().filter_map(|job| job.join().ok()).collect()
         });
@@ -150,12 +164,21 @@ impl Search {
         out
     }
 
-    fn scan_chunk(&self, tree: &Path, matcher: &Matcher, files: &[String], last: usize) -> Scan {
+    fn scan_chunk(
+        &self,
+        (tree, stop): (&Path, &AtomicBool),
+        matcher: &Matcher,
+        files: &[String],
+        last: usize,
+    ) -> Scan {
         let mut out = Scan::default();
         // One buffer for the chunk: a file is opened and read once, never
         // statted first, and never copied to be checked.
         let mut buffer: Vec<u8> = Vec::new();
         for rel in files {
+            if stop.load(Ordering::Relaxed) {
+                break;
+            }
             buffer.clear();
             let read = std::fs::File::open(tree.join(rel))
                 .and_then(|file| file.take(MAX_FILE + 1).read_to_end(&mut buffer));
@@ -198,7 +221,20 @@ impl Tool for Search {
         Kind::Read
     }
 
+    fn cancel(&self, call: &Call) {
+        self.stops.stop(call.id);
+    }
+
     fn run(&self, call: &Call, _progress: &mut dyn FnMut(&str)) -> Outcome {
+        let stop = self.stops.flag(call.id, call.agent);
+        let outcome = self.search(call, &stop);
+        self.stops.done(call.id);
+        outcome
+    }
+}
+
+impl Search {
+    fn search(&self, call: &Call, stop: &AtomicBool) -> Outcome {
         let want = asked(call);
         let root = match self.trees.root(call.agent, &self.tree) {
             Ok(root) => root,
@@ -230,7 +266,8 @@ impl Tool for Search {
             },
             (false, false) => Matcher::Literal(want.pattern.clone()),
         };
-        let walked = walk::files(&tree, &root);
+        let bounds = walk::Bounds::standard(stop);
+        let walked = walk::files(&tree, &root, want.glob.as_deref(), &bounds);
         let files: Vec<String> = walked
             .files
             .iter()
@@ -253,21 +290,22 @@ impl Tool for Search {
                 skipped: [0; 4],
             }
         } else {
-            self.scan(&tree, &want, &matcher, &files)
+            self.scan((&tree, stop), &want, &matcher, &files)
         };
         scan.skipped[3] = walked.ignored;
         scan.skipped[2] = scan.skipped[2].saturating_add(walked.unreadable);
-        self.outcome(&want, &root, &tree, scan)
+        if stop.load(Ordering::SeqCst) {
+            return failed("stopped by the operator before it finished".into());
+        }
+        self.outcome(&want, (&root, &tree), scan, walked.cut)
     }
-}
 
-impl Search {
     fn outcome(
         &self,
         want: &Asked,
-        root: &std::path::Path,
-        tree: &std::path::Path,
+        (root, tree): (&Path, &Path),
         scan: Scan,
+        ended: Option<walk::Cut>,
     ) -> Outcome {
         let shown_n = u64::try_from(scan.rows.len()).unwrap_or(u64::MAX);
         let cut = scan
@@ -280,11 +318,13 @@ impl Search {
             unreadable: scan.skipped[2],
             ignored: scan.skipped[3],
         };
-        let found = search_cover(&skipped, cut);
+        // A walk that ended early left an unknown number: at least one.
+        let missed = cut.saturating_add(u64::from(ended.is_some()));
+        let found = search_cover(&skipped, missed);
         let left = scan
             .skipped
             .iter()
-            .fold(cut, |sum, n| sum.saturating_add(*n));
+            .fold(missed, |sum, n| sum.saturating_add(*n));
         let rel = root
             .strip_prefix(tree)
             .ok()
@@ -309,6 +349,16 @@ impl Search {
             skipped.ignored,
             cut
         ));
+        let looked = match ended {
+            Some(walk::Cut::Entries(n)) => Some((n, "the most one search looks at")),
+            Some(walk::Cut::Time(n)) => Some((n, "the time one search has")),
+            Some(walk::Cut::Stopped) | None => None,
+        };
+        if let Some((entries, why)) = looked {
+            text.push_str(&format!(
+                "# not all of it was searched: it stopped after {entries} entries, {why}; folders nearest the top came first\nnext: search again with \"path\": a folder below {rel}\n"
+            ));
+        }
         if cut > 0 {
             let mut next = serde_json::json!({
                 "path": want.root, "limit": want.limit,

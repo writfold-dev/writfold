@@ -10,6 +10,7 @@ use crate::{
     core_policy::CorePolicy,
     session::{self, Where},
 };
+use std::collections::VecDeque;
 use std::io;
 use std::sync::{
     Arc,
@@ -185,7 +186,12 @@ fn work(
     driver.push(Event::SessionStart);
     let began = Instant::now();
     let (mut ended, mut closing) = (None, false);
+    // What the operator sent that waits for the turn to end, in order.
+    let mut later = VecDeque::new();
     loop {
+        while let Ok(msg) = from.try_recv() {
+            later.extend(between(msg, &mut driver, &cancel));
+        }
         let mut ports = Ports {
             model: &mut *model,
             policy: &mut policy,
@@ -209,7 +215,8 @@ fn work(
             stand(&policy, &mut file);
             break;
         }
-        match from.recv_timeout(IDLE) {
+        let next = (later.pop_front()).map_or_else(|| from.recv_timeout(IDLE), Ok);
+        match next {
             Ok(Msg::Event(event)) => {
                 if let Event::Prompt { agent, .. } | Event::Interrupt { agent } = &event {
                     cancel.settle(*agent);
@@ -228,6 +235,21 @@ fn work(
         }
     }
     Ok(ended)
+}
+
+/// Take what the operator sent while a turn runs, between two steps of it: a
+/// stop goes before everything that waits, and a mode or mail to an agent
+/// counts from here. Anything else is given back, to wait for the turn's end.
+fn between(msg: Msg, driver: &mut Driver, cancel: &Cancels) -> Option<Msg> {
+    match msg {
+        Msg::Event(Event::Interrupt { agent }) => {
+            cancel.settle(agent);
+            driver.interrupt(agent);
+        }
+        Msg::Event(event @ (Event::Mode(_) | Event::OperatorMail { .. })) => driver.push(event),
+        other => return Some(other),
+    }
+    None
 }
 
 /// Say in the journal where the session stands now (#849). A journal that
