@@ -130,6 +130,8 @@ impl Engine {
                 prompts: Vec::new(),
                 stopped: Vec::new(),
                 owed: None,
+                brought: Vec::new(),
+                carried: Vec::new(),
             },
         );
         self.mail.open(agent);

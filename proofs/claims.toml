@@ -630,8 +630,18 @@ total = "Writfold.Core.Conform.step_implements"
 mutants = [
   "turn-dispatch-on-ask", "turn-release-on-returned", "turn-no-deadline-while-judging",
   "turn-other-verdict", "turn-stale-prompt", "turn-count-from-zero", "turn-settle-on-done",
-  "turn-answered-outside-asking", "turn-answered-other-token",
+  "turn-answered-outside-asking", "turn-answered-other-token", "turn-carried-settles",
 ]
+
+# Whether a refused stop owes only what the last turn ended owing (#916).
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/native/turn.rs"
+function = "carried"
+lean = "writfold_core.native.turn.carried"
+theorems = ["Writfold.Core.Conform.turn_carried_implements"]
+total = "Writfold.Core.Conform.turn_carried_implements"
+mutants = ["turn-carried-none"]
 
 # The stop bound's `blocked + 1` is guarded by `blocked < limit`: the total
 # theorem discharges the u8 addition.

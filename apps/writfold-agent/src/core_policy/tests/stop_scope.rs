@@ -120,3 +120,40 @@ fn a_ledger_that_does_not_answer_keeps_the_rule_natively() -> TestResult {
     assert_eq!(stop.decision, Decision::Deny);
     Ok(())
 }
+
+/// #916: what tells one obligation from another. A read brings nothing in;
+/// another edit does.
+#[test]
+fn the_same_edit_owes_the_same_and_another_edit_owes_anew() -> TestResult {
+    let (_dir, at) = ruled("scope-carried")?;
+    let mut policy = CorePolicy::open(&at, &at, "s1", None)?;
+    let mut made = 0;
+    let mut after = |policy: &mut CorePolicy, edit: bool| -> TestResult<Verdict> {
+        made += 1;
+        let (tool, kind) = match edit {
+            true => ("edit", Kind::Write),
+            false => ("read", Kind::Read),
+        };
+        let one = call(made, tool, kind, file(edit));
+        assert_eq!(ask(policy, Site::PreTool, &one).decision, Decision::Pass);
+        returned(policy, &one, Coverage::Whole);
+        Ok(policy.consult(Asked {
+            site: Site::Stop,
+            agent: AgentId::MAIN,
+            call: None,
+            outcome: None,
+            said: Some("Done."),
+        }))
+    };
+    let brought = |verdict: &Verdict| verdict.parts.as_ref().map(|parts| parts.brought.clone());
+    let first = after(&mut policy, true)?;
+    let parts = first.parts.as_ref().ok_or("no parts")?;
+    assert_eq!(parts.rule.as_deref(), Some("settle"));
+    assert_eq!(parts.file.as_deref(), Some(".writfold/guards/settle.toml"));
+    assert!(matches!(parts.brought.as_slice(), [Some(_)]), "{parts:?}");
+    let read = after(&mut policy, false)?;
+    assert_eq!(brought(&read), brought(&first), "a read changes nothing");
+    let again = after(&mut policy, true)?;
+    assert_ne!(brought(&again), brought(&first), "an edit does");
+    Ok(())
+}

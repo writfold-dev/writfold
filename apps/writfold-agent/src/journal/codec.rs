@@ -75,7 +75,8 @@ fn verdict(verdict: &Verdict) -> Value {
         .collect();
     let parts = (verdict.parts.as_ref()).map(|parts| {
         json!({"rule": parts.rule, "owes": parts.owes, "file": parts.file,
-               "deny": parts.deny, "times": parts.times})
+               "deny": parts.deny, "times": parts.times, "carried": parts.carried,
+ "brought": parts.brought})
     });
     json!({"decision": decision_name(verdict.decision), "reason": verdict.reason,
            "fix": verdict.fix, "injected": injected, "record": verdict.record,

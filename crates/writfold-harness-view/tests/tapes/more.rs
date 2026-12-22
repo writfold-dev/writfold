@@ -31,6 +31,28 @@ fn openings() -> Vec<(&'static str, Vec<Step>)> {
     vec![
         ("opening", vec![Step::Opened(new), prompt("fix the sign")]),
         (
+            "refusal_still_owed",
+            vec![
+                prompt("what is in the README?"),
+                refused(
+                    None,
+                    Site::Stop,
+                    "the tests did not run",
+                    Some("python3 -m unittest"),
+                    Some(writfold_harness::site::Parts {
+                        carried: true,
+                        ..parts(
+                            "tests-before-stop",
+                            Some("run the tests"),
+                            ".writfold/guards/tests-before-stop.toml",
+                            false,
+                            1,
+                        )
+                    }),
+                ),
+            ],
+        ),
+        (
             "opening_resumed",
             vec![Step::Opened(again), prompt("go on")],
         ),

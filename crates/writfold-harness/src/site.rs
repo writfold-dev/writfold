@@ -174,6 +174,11 @@ pub struct Parts {
     pub deny: bool,
     /// How many times this same call was refused, this one included.
     pub times: u32,
+    /// A stop refused only for what the last turn ended owing (#916).
+    pub carried: bool,
+    /// For a refused stop: per rule that refused, the rule with what
+    /// brought it in, or `None` when that is not known (#916).
+    pub brought: Vec<Option<String>>,
 }
 
 /// One site's answer. The decision type is Core's: this crate adds none.

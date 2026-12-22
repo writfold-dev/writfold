@@ -6,8 +6,8 @@
 //! made here; `native::policy::escalate` decides what a repeat becomes.
 use serde_json::Value;
 use writfold_core::native::policy::Refusal;
-use writfold_harness::site::Parts;
-use writfold_kb::guard::site::Sited;
+use writfold_harness::site::{Parts, Verdict};
+use writfold_kb::guard::{site::Sited, stop::Stopped};
 
 /// Whether the refusal is something owed or a rule's own deny. Owed: a
 /// refusing rule whose requirement Core offers a way to meet or set aside
@@ -63,7 +63,34 @@ pub fn parts(sited: &Sited, times: u32) -> Option<Box<Parts>> {
         file: joined(files, ", "),
         deny: kind(sited) == Refusal::Rule,
         times,
+        carried: false,
+        brought: Vec::new(),
     }))
+}
+
+/// A refused stop's parts, and what tells each of its rules' obligations
+/// from another (#916).
+pub fn stopped(rows: &[Stopped], cwd: &std::path::Path, verdict: &mut Verdict) {
+    if rows.is_empty() {
+        return;
+    }
+    let joined =
+        |by: &str, part: fn(&Stopped) -> &str| rows.iter().map(part).collect::<Vec<_>>().join(by);
+    let files: Vec<String> = (rows.iter())
+        .map(|row| {
+            let path = std::path::Path::new(&row.file);
+            path.strip_prefix(cwd).unwrap_or(path).display().to_string()
+        })
+        .collect();
+    verdict.parts = Some(Box::new(Parts {
+        rule: Some(joined(", ", |row| &row.rule)),
+        owes: Some(joined("; ", |row| &row.owes)),
+        file: Some(files.join(", ")),
+        deny: rows.iter().any(|row| row.never),
+        times: 1,
+        carried: false,
+        brought: rows.iter().map(|row| row.brought.clone()).collect(),
+    }));
 }
 
 /// A stop refusal's count as the harness bounds it: Core's `block N of M

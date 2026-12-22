@@ -16,7 +16,7 @@ regenerates this page in the same commit.
 
 ## Coverage
 
-`LAW_COVERAGE judged=343 declared_out=273 remainder=0 of 616`
+`LAW_COVERAGE judged=344 declared_out=273 remainder=0 of 617`
 
 *judged*: translated functions linked to a law; *declared_out*: functions the
 calculus is not about, with a reason; *remainder*: functions in neither, which
@@ -1353,7 +1353,7 @@ undecided_never_passes (t : State α κ) (i : Input α κ) (limit : Nat) (c : α
 ```
 
 - Implemented by: `native.turn.step`
-- Caught by: `turn-law-dispatch-on-ask`
+- Caught by: `turn-law-dispatch-on-ask`, `turn-law-carried-settles`
 
 ### `Calculus.Turn.verdict_needs_token`
 
@@ -1375,7 +1375,51 @@ end_needs_stop (t : State α κ) (i : Input α κ) (limit : Nat) (h : (step t i 
 ```
 
 - Implemented by: `native.turn.step`
-- Caught by: `turn-law-settle-on-done`, `turn-law-answer-settles`
+- Caught by: `turn-law-settle-on-done`, `turn-law-carried-settles`, `turn-law-answer-settles`
+
+### `Calculus.Turn.carried_iff`
+
+A refusal is carried only when it names something, and the last turn ended owing every part of it.
+
+```lean
+carried_iff (known : List Bool) : carried known = true ↔ known ≠ [] ∧ ∀ b ∈ known, b = true
+```
+
+- Implemented by: `native.turn.carried`
+- Caught by: `turn-law-carried-some`
+
+### `Calculus.Turn.carried_ends_unsettled`
+
+A stop refused only for what the last turn already ended owing ends the turn at once, unsettled: no further request, however much of the bound is left.
+
+```lean
+carried_ends_unsettled (b : Nat) (k : κ) (limit : Nat) : step (α
+```
+
+- Implemented by: `native.turn.step`
+- Caught by: `turn-law-carried-settles`
+
+### `Calculus.Turn.carried_never_settles`
+
+Carrying is no way round a rule: such a stop settles no turn, and continues none.
+
+```lean
+carried_never_settles (t : State α κ) (k : κ) (limit : Nat) : (step t (.stopCarried k) limit).2 ≠ .ended .settled ∧ (step t (.stopCarried k) limit).2 ≠ .resume
+```
+
+- Implemented by: `native.turn.step`
+- Caught by: `turn-law-carried-settles`
+
+### `Calculus.Turn.fresh_keeps_its_bound`
+
+A refusal that is not carried keeps the bound it had: it continues the turn while fewer than `limit` did, and then ends it unsettled.
+
+```lean
+fresh_keeps_its_bound (b : Nat) (k : κ) (d : Decision) (limit : Nat) (h : d ≠ .pass) : step (α
+```
+
+- Implemented by: `native.turn.step`
+- Caught by: `turn-law-fresh-ends`
 
 ### `Calculus.Turn.interrupt_ends`
 
@@ -9269,6 +9313,7 @@ historical_events_unchanged {slots : List (α × Bool)} {order : List Nat} (vali
 | `native.session.opening` | `Calculus.Session.opening` | `Writfold.Core.Conform.session_opening_spec` |
 | `native.splice.batch.apply_all` | `Calculus.Splice.applyAll` | `Writfold.Core.Conform.apply_all_implements` |
 | `native.splice.batch.create` | `Calculus.Splice.create` | `Writfold.Core.Conform.create_implements` |
+| `native.turn.carried` | `Calculus.Turn.carried` | `Writfold.Core.Conform.turn_carried_implements` |
 | `native.turn.step` | `Calculus.Turn.step` | `Writfold.Core.Conform.step_implements` |
 | `native.web.allowed` | `Calculus.Web.allowed` | `Writfold.Core.Conform.web_allowed_implements` |
 | `native.web.covers` | `Calculus.Web.covers` | `Writfold.Core.Conform.web_covers_implements` |

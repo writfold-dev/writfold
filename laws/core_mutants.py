@@ -417,6 +417,19 @@ CORE_MUTANTS = (
                "  | _, .interrupt => (idle, .ended .held)",
                ("Calculus.Turn.every_call_answered", "Calculus.Turn.interrupt_ends", "Calculus.Turn.refused_answer_refuses")),
 
+    # an obligation carried from an earlier turn (#916)
+    CoreMutant("turn-law-carried-settles", "Turn.lean",
+               "| .stopping k, .stopCarried a => if a = k then (idle, .ended .unsettled)",
+               "| .stopping k, .stopCarried a => if a = k then (idle, .ended .settled)",
+               ("Calculus.Turn.carried_ends_unsettled", "Calculus.Turn.carried_never_settles",
+                "Calculus.Turn.end_needs_stop", "Calculus.Turn.undecided_never_passes")),
+    CoreMutant("turn-law-fresh-ends", "Turn.lean",
+               "  | _ => if t.blocked < limit then (⟨.model, t.blocked + 1⟩, .resume)",
+               "  | _ => if t.blocked + 1 < limit then (⟨.model, t.blocked + 1⟩, .resume)",
+               ("Calculus.Turn.fresh_keeps_its_bound",)),
+    CoreMutant("turn-law-carried-some", "Turn.lean", "!known.isEmpty && known.all id", "!known.isEmpty && known.any id",
+               ("Calculus.Turn.carried_iff",)),
+
     # the operator's question (#544): the turn's asking phase
     CoreMutant("turn-law-asking-any-token", "Turn.lean",
                "      if a = k then (if ok then (⟨.running c, t.blocked⟩, .dispatch c)",

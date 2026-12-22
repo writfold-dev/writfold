@@ -96,6 +96,10 @@ fn parts(value: &Value) -> Option<Box<Parts>> {
                 .as_u64()
                 .and_then(|times| u32::try_from(times).ok())
                 .unwrap_or(0),
+            carried: value["carried"].as_bool().unwrap_or(false),
+            brought: (value["brought"].as_array().into_iter().flatten())
+                .map(|one| one.as_str().map(str::to_owned))
+                .collect(),
         })
     })
 }

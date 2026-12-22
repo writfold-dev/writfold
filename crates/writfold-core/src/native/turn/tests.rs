@@ -24,6 +24,7 @@ fn inputs() -> Vec<Input> {
         all.push(Input::Prompt(wait));
         all.push(Input::Done(wait));
         all.push(Input::Expired(wait));
+        all.push(Input::StopCarried(wait));
         for decision in [Decision::Pass, Decision::Deny, Decision::Ask] {
             all.push(Input::Prompted(wait, decision));
             all.push(Input::StopJudged(wait, decision));
@@ -61,6 +62,7 @@ fn answers(input: Input) -> Option<Consult> {
         Input::Prompted(wait, _)
         | Input::Judged(wait, _)
         | Input::StopJudged(wait, _)
+        | Input::StopCarried(wait)
         | Input::Answered(wait, _)
         | Input::Expired(wait) => Some(wait),
         Input::Prompt(_)
@@ -340,4 +342,29 @@ fn only_an_ask_enters_asking() {
             );
         }
     }
+}
+
+/// #916: a stop refused only for what the last turn ended owing.
+#[test]
+fn a_carried_refusal_ends_the_turn_and_any_other_keeps_its_bound() {
+    for blocked in 0..=2 {
+        let turn = Turn {
+            phase: Phase::Stopping(K),
+            blocked,
+        };
+        let (next, output) = step(turn, Input::StopCarried(K), 2);
+        assert_eq!(
+            (next.phase, output),
+            (Phase::Idle, Output::End(Ended::Unsettled))
+        );
+        assert_eq!(step(turn, Input::StopCarried(L), 2), (turn, Output::Reject));
+        let (_, output) = step(turn, Input::StopJudged(K, Decision::Deny), 2);
+        let fresh = match blocked {
+            2 => Output::End(Ended::Unsettled),
+            _ => Output::Continue,
+        };
+        assert_eq!(output, fresh);
+    }
+    assert!(carried(&[true]) && carried(&[true, true]));
+    assert!(!carried(&[]) && !carried(&[true, false]));
 }

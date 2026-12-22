@@ -65,6 +65,47 @@ fn counts(d: &Map<String, Value>, ids: &[&String], active: bool) -> Vec<Count> {
 pub struct Blocked {
     pub reason: Option<String>,
     pub stderr: String,
+    /// The rules that block, as `reason` has them.
+    pub rows: Vec<Stopped>,
+}
+
+/// One stop rule that blocks the end of a turn, for a host that shows it
+/// in parts.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct Stopped {
+    pub rule: String,
+    pub file: String,
+    /// What it owes; a rule that is never met says its own sentence.
+    pub owes: String,
+    /// The rule with everything that brought it in: the same again only
+    /// when nothing since then did. `None` when that is not known.
+    pub brought: Option<String>,
+    /// No requirement of it can be met.
+    pub never: bool,
+}
+
+impl Stopped {
+    fn of(rule: &Rule, owed: &[require::Owed], st: &super::stop_read::Standing) -> Self {
+        let never = rule.require.contains(&super::rules::Require::Never);
+        let owes: Vec<&str> = (owed.iter())
+            .filter(|one| !writfold_core::guard::met(one.fact))
+            .map(|one| one.text.as_str())
+            .collect();
+        let by = match st {
+            super::stop_read::Standing::Judged { by, .. } => by.as_ref(),
+            super::stop_read::Standing::Left(_) => None,
+        };
+        Stopped {
+            rule: rule.id.clone(),
+            file: rule.path.clone(),
+            owes: match never && !rule.description.is_empty() {
+                true => rule.description.clone(),
+                false => owes.join("; "),
+            },
+            brought: by.map(|by| format!("{} {by}", rule.id)),
+            never,
+        }
+    }
 }
 
 /// What an enforced stop rule still finds unmet right now: its refusal's
@@ -187,6 +228,7 @@ pub fn blocks(
     let (evaluated, read) = require::evaluate_read_for(ws, cwd, now, &rules, &who);
     let (mut reasons, mut spent, mut audited) = (Vec::new(), Vec::new(), Vec::new());
     let mut first: Vec<First<'_>> = Vec::new();
+    let mut rows = Vec::new();
     let (mut any, mut next) = (false, blocked);
     for ((rule, owed), st) in rules.iter().zip(evaluated).zip(&standing) {
         let Some(owed) = owed else { continue };
@@ -203,7 +245,10 @@ pub fn blocks(
         let why = super::stop_read::said(refused(rule, &owed, &tail, None, Some(&read)), st);
         first.push((rule, if here { "block" } else { "pass" }));
         match (rule.mode, here) {
-            (Mode::Enforce, true) => reasons.push(why),
+            (Mode::Enforce, true) => {
+                rows.push(Stopped::of(rule, &owed, st));
+                reasons.push(why);
+            }
             (Mode::Enforce, false) if unmet => spent.push(format!("{} ({})", rule.id, rule.path)),
             (Mode::Enforce, false) => {}
             (Mode::Audit, _) => audited.push(Judged {
@@ -223,6 +268,7 @@ pub fn blocks(
     Ok(Blocked {
         reason: (!reasons.is_empty()).then(|| reasons.join("\n")),
         stderr: record(ws, session, now, (&audited, &first)),
+        rows,
     })
 }
 

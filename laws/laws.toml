@@ -150,7 +150,15 @@ laws = [
   "Calculus.Turn.verdict_needs_token", "Calculus.Turn.asking_needs_ask",
   "Calculus.Turn.approval_names_its_call", "Calculus.Turn.approval_spent",
   "Calculus.Turn.refused_answer_refuses", "Calculus.Turn.approval_meets_nothing",
+  "Calculus.Turn.carried_ends_unsettled", "Calculus.Turn.carried_never_settles",
+  "Calculus.Turn.fresh_keeps_its_bound",
 ]
+
+[[link]]
+function = "native.turn.carried"
+implements = "Calculus.Turn.carried"
+theorem = "Writfold.Core.Conform.turn_carried_implements"
+laws = ["Calculus.Turn.carried_iff"]
 
 [[link]]
 function = "native.batch.step"

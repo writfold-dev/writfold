@@ -69,6 +69,16 @@ pub fn lines(block: &Block, room: Room) -> Vec<Line> {
         return Vec::new();
     };
     let mut out = Vec::new();
+    if let Some(parts) = refusal.parts.as_ref().filter(|parts| parts.carried) {
+        // Said whole when the turn that brought it in ended; a repeat is
+        // one row (#916).
+        let what = refusal.fix.as_deref().or(parts.owes.as_deref());
+        let rule = (parts.rule.as_ref()).map_or_else(String::new, |rule| format!(" ({rule})"));
+        let text = format!("✗ still owed: {}{rule}", what.unwrap_or(&refusal.reason));
+        let look = Look::new("", "  ", Tone::Faint, Tone::Bad);
+        layout::rows(&mut out, look, &text, room);
+        return out;
+    }
     let nested = refusal.head.is_some();
     if let Some(head) = &refusal.head {
         layout::head(&mut out, ("● ", Tone::Bad), head, room);

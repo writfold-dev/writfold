@@ -305,7 +305,8 @@ impl Scene {
         if site == Site::Stop {
             self.owed.retain(|(who, _)| *who != agent);
             let owes = shown.parts.as_ref().and_then(|parts| parts.owes.clone());
-            let what = owes.or_else(|| shown.fix.clone());
+            // The next step is short; what is owed is whole in the refusal.
+            let what = shown.fix.clone().or(owes);
             let what = what.unwrap_or_else(|| shown.reason.clone());
             self.owed.push((agent, what));
         }
