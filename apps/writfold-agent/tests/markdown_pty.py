@@ -3,9 +3,9 @@
     python3 markdown_pty.py path/to/writfold-agent path/to/writfold
 
 The answer of the design's markdown frames arrives seven characters at a
-time. What stands on the screen at the end is the laid-out answer, once:
-no mark that bold or a fence replaces, the code behind its gutter with its
-spaces, the table aligned. With `NO_COLOR` the marks stay. Exits 1 on the
+time. What stands on the screen at the end is the laid-out answer, once,
+with the rows of the same answer arriving whole. In colour no backtick is
+on the screen; with `NO_COLOR` every one in the text is. Exits 1 on the
 first failure.
 """
 import http.server
@@ -30,7 +30,8 @@ ROOT = tempfile.mkdtemp()
 KB = os.path.join(ROOT, 'kb')
 SOCK = os.path.join(ROOT, 's.sock')
 ANSWER = open(os.path.join(HERE, '..', '..', '..', 'crates', 'writfold-harness-view', 'tests', 'tapes', 'answer.md')).read()
-PIECE = 7
+# The size of the pieces the answer arrives in, set for each session.
+PIECE = [7]
 
 
 def events():
@@ -38,8 +39,8 @@ def events():
     sent = False
     for event in open(os.path.join(FIXTURES, 'text.sse')).read().split('\n\n'):
         if 'output_text.delta' in event:
-            for at in range(0, len(ANSWER) if not sent else 0, PIECE):
-                data = {'type': 'response.output_text.delta', 'output_index': 0, 'delta': ANSWER[at:at + PIECE]}
+            for at in range(0, len(ANSWER) if not sent else 0, PIECE[0]):
+                data = {'type': 'response.output_text.delta', 'output_index': 0, 'delta': ANSWER[at:at + PIECE[0]]}
                 yield f'event: response.output_text.delta\ndata: {json.dumps(data)}\n\n'
             sent = True
         elif event.strip():
@@ -114,11 +115,12 @@ def wait_for(word, tries=60):
     fail(f'never showed: {word}')
 
 
-tmux('new-session', '-d', '-x', '110', '-y', '40', '-c', KB, 'sh', '-c',
-     f'OPENAI_API_KEY={KEY} OPENAI_BASE_URL={BASE} '
-     f'"{AGENT}" --kb "{KB}" --run {RUN} --session s-markdown --model openai; '
-     'echo "exit=$?"; sleep 120')
-time.sleep(1.2)
+def start(session, env):
+    tmux('new-session', '-d', '-x', '110', '-y', '60', '-c', KB, 'sh', '-c',
+         f'{env} OPENAI_API_KEY={KEY} OPENAI_BASE_URL={BASE} '
+         f'"{AGENT}" --kb "{KB}" --run {RUN} --session {session} --model openai; '
+         'echo "exit=$?"; sleep 120')
+    time.sleep(1.2)
 
 
 def status():
@@ -133,12 +135,24 @@ def wait_status(word):
     fail(f'the status line never showed {word}: {status()!r}')
 
 
-def answer():
+def answer(session, piece, env=''):
+    """The answer's rows on the screen, its pieces `piece` characters."""
+    PIECE[0] = piece
+    start(session, env)
+    wait_status('auto')
     tmux('send-keys', '-l', 'what changed?')
     tmux('send-keys', 'Enter')
-    wait_for('join_row(cells)`  The inverse')
+    wait_for('the rule is not written yet')
     time.sleep(1)
-    return [line.rstrip() for line in screen()]
+    rows = [line.rstrip() for line in screen()]
+    first = next(i for i, row in enumerate(rows) if 'Why Auto still asks you' in row)
+    last = next(i for i, row in enumerate(rows) if 'the rule is not written yet' in row)
+    return rows[first:last + 1]
+
+
+def close():
+    subprocess.call(['tmux', '-S', SOCK, 'kill-server'])
+    time.sleep(0.3)
 
 
 def once(rows, want):
@@ -146,17 +160,33 @@ def once(rows, want):
         fail(f'{rows.count(want)} times, not once: {want!r}')
 
 
-wait_status('auto')
-rows = answer()
-for want in ('\u25cf What changed', '  1. `balance()` subtracts the debit for an account whose normal side is credit.',
-             '     - `test_income_balance`', '  bash', '  \u2502 for f in tests/test_*.py; do',
-             '  \u2502     python3 -m unittest "$f"'):
+rows = answer('s-markdown', 7)
+for want in ('\u25cf Why Auto still asks you \u2705', '  What each mode asks for',
+             '  Operation          \u2502 Auto      \u2502 Confirm   \u2502 Held approvals',
+             '  run, sandboxed     \u2502 automatic \u2502 asks      \u2502             14',
+             '     - add origin to allow in .writfold/harness.toml', '  toml', '  \u2502 [publish]'):
     once(rows, want)
-if any('**' in line or '```' in line or '|---' in line for line in rows):
+if not any(row.startswith('  \u258e An approval') for row in rows):
+    fail('the quote has no bar')
+if any(mark in row for row in rows for mark in ('**', '`', '|---', '](', '*unattended*', '# Why')):
     fail('a mark that is drawn another way is on the screen')
-print('ok   the answer is laid out as it arrived, once')
-if '\x1b[1' not in tmux('capture-pane', '-p', '-e', '-S', '-200'):
-    fail('nothing is bold')
-print('ok   the heading is bold')
-subprocess.call(['tmux', '-S', SOCK, 'kill-server'])
+print('ok   the answer is laid out as it arrived, once, with no backtick')
+painted = tmux('capture-pane', '-p', '-e', '-S', '-200')
+for code, what in (('\x1b[1', 'bold'), ('\x1b[3', 'slanted')):
+    if code not in painted:
+        fail(f'nothing is {what}')
+print('ok   the heading is bold and the emphasis slanted')
+close()
+whole = answer('s-whole', len(ANSWER))
+if whole != rows:
+    print('\n'.join(whole))
+    fail('the rows of the pieces are not the rows of the whole text')
+print('ok   in pieces and whole: the same rows')
+close()
+plain = answer('s-plain', 7, 'NO_COLOR=1')
+ticks = sum(line.count('`') for line in ANSWER.splitlines() if not line.startswith('```'))
+if sum(row.count('`') for row in plain) != ticks:
+    fail(f'not all {ticks} backticks are on the screen')
+print(f'ok   without colour all {ticks} backticks are on the screen')
+close()
 print('markdown: all ok')

@@ -1,0 +1,79 @@
+== natural (7 rows)
+B|❯ why?
+ :ddSSSS
+ |● Check                │  State  │ What it found                                 │ Rows
+ :aaSSSSS                f  SSSSS  f SSSSSSSSSSSSS                                 f SSSS
+ |  ─────────────────────┼─────────┼───────────────────────────────────────────────┼─────
+ :  fffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff
+ |  fmt                  │   ✅    │ nothing                                       │    0
+ :  ccc                  f        f                                               f
+ |  clippy               │ ✅ done │ one warning in a test that is long since gone │   14
+ :  cccccc               f        f                                               f
+ |  supercalifragilistic │         │                                               │    3
+ :                       f         f                                               f
+B|❯ thanks
+ :ddSSSSSS
+== shared (12 rows)
+B|❯ why?
+ :ddSSSS
+ |● Check      │  State  │ What it found    │ Rows
+ :aaSSSSS      f  SSSSS  f SSSSSSSSSSSSS    f SSSS
+ |  ───────────┼─────────┼──────────────────┼─────
+ :  ffffffffffffffffffffffffffffffffffffffffffffff
+ |  fmt        │   ✅    │ nothing          │    0
+ :  ccc        f        f                  f
+ |  ───────────┼─────────┼──────────────────┼─────
+ :  ffffffffffffffffffffffffffffffffffffffffffffff
+ |  clippy     │ ✅ done │ one warning in a │   14
+ :  cccccc     f        f                  f
+ |             │         │ test that is     │
+ :             f         f                  f
+ |             │         │ long since gone  │
+ :             f         f                  f
+ |  ───────────┼─────────┼──────────────────┼─────
+ :  ffffffffffffffffffffffffffffffffffffffffffffff
+ |  supercalif │         │                  │    3
+ :             f         f                  f
+ |  ragilistic │         │                  │
+ :             f         f                  f
+B|❯ thanks
+ :ddSSSSSS
+== as written (10 rows)
+B|❯ why?
+ :ddSSSS
+ |● | Check | State | What it found
+ :aa
+ |  | Rows |
+ |  |---|:-:|---|--:|
+ |  | `fmt` | ✅ | nothing | 0 |
+ |  | `clippy` | ✅ done | one
+ |  warning in a test that is long
+ |  since gone | 14 |
+ |  | supercalifragilistic | | | 3 |
+B|❯ thanks
+ :ddSSSSSS
+== ascii (12 rows)
+B|> why?
+ :ddSSSS
+ |* Check      |  State  | What it found    | Rows
+ :aa           f         f                  f
+ |  -----------+---------+------------------+-----
+ :  ffffffffffffffffffffffffffffffffffffffffffffff
+ |  `fmt`      |   ✅    | nothing          |    0
+ :  f   f      f        f                  f
+ |  -----------+---------+------------------+-----
+ :  ffffffffffffffffffffffffffffffffffffffffffffff
+ |  `clippy`   | ✅ done | one warning in a |   14
+ :  f      f   f        f                  f
+ |             |         | test that is     |
+ :             f         f                  f
+ |             |         | long since gone  |
+ :             f         f                  f
+ |  -----------+---------+------------------+-----
+ :  ffffffffffffffffffffffffffffffffffffffffffffff
+ |  supercalif |         |                  |    3
+ :             f         f                  f
+ |  ragilistic |         |                  |
+ :             f         f                  f
+B|> thanks
+ :ddSSSSSS

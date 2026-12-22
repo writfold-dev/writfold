@@ -128,3 +128,27 @@ fn a_double_press_takes_a_word_and_a_triple_a_line() {
     full.press((0, 0), Unit::Line);
     assert_eq!(full.text(wide).as_deref(), Some(text.trim_end()));
 }
+
+/// A drag over the model's markdown copies what is drawn (#948): code
+/// without its ticks, a table's grid and a quote's bar.
+#[test]
+fn a_drag_over_drawn_markdown_copies_the_drawn_text() {
+    use writfold_harness_view::{layout, markdown};
+    let room = layout::Room {
+        width: 40,
+        measure: wide,
+        draw: markdown::Draw::Full,
+    };
+    let text = "Run `ls`:\n\n| a | b |\n|---|---|\n| `c` | d |\n\n> quoted *here*";
+    let laid = markdown::rows(text, markdown::Resume::default(), true, true, room);
+    let drawn: Vec<Line> = (laid.iter().enumerate())
+        .map(|(index, row)| layout::text_line(index, &row.line))
+        .collect();
+    let rows = drawn.len();
+    let mut full = Full::default();
+    full.set(drawn, Vec::new(), Vec::new(), rows);
+    assert!(full.press((0, 2), Unit::Cell));
+    full.drag((rows - 1, 39));
+    let want = "Run ls:\n\na │ b\n──┼──\nc │ d\n\n▎ quoted here";
+    assert_eq!(full.text(wide).as_deref(), Some(want));
+}

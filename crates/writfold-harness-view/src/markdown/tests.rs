@@ -8,7 +8,11 @@ fn one(_: char) -> usize {
 }
 
 fn wide(letter: char) -> usize {
-    if letter == '界' { 2 } else { 1 }
+    if matches!(letter, '界' | '✅') {
+        2
+    } else {
+        1
+    }
 }
 
 fn room(width: usize, draw: Draw) -> Room {
@@ -28,6 +32,10 @@ fn drawn(text: &str, width: usize, draw: Draw) -> Vec<String> {
                 .map(|(tone, text)| match tone {
                     Tone::Strong => format!("<{text}>"),
                     Tone::Faint => format!("({text})"),
+                    Tone::Code => format!("«{text}»"),
+                    Tone::Dim => format!("{{{text}}}"),
+                    Tone::Slant => format!("/{text}/"),
+                    Tone::Subhead => format!("^{text}^"),
                     _ => text.to_owned(),
                 })
                 .collect()
@@ -36,7 +44,7 @@ fn drawn(text: &str, width: usize, draw: Draw) -> Vec<String> {
 }
 
 /// What a model writes, whole and in halves.
-pub(crate) const PIECES: [&str; 34] = [
+pub(crate) const PIECES: [&str; 55] = [
     "**",
     "*",
     "`",
@@ -71,6 +79,27 @@ pub(crate) const PIECES: [&str; 34] = [
     ". ",
     "supercalifragilistic",
     "\\|",
+    "_",
+    "_x_ ",
+    "*a* ",
+    "*.py ",
+    "> ",
+    "\n> ",
+    "[",
+    "](",
+    ")",
+    "[a b](u.r_l) ",
+    "http://x/_a_",
+    "---",
+    "\n***\n",
+    "***",
+    "\n# ",
+    "\n### ",
+    ":-:|",
+    "✅",
+    "!",
+    ":",
+    "\n| supercalifragilistic | a cell of several words |\n|---|--:|\n",
 ];
 
 /// A small deterministic generator.
@@ -95,15 +124,15 @@ fn an_answer_is_laid_out_as_the_frames_show() {
         [
             "<What changed>",
             "",
-            "<The sign was wrong> in (`)book.py(`): both added.",
+            "<The sign was wrong> in «book.py»: both added.",
             "",
-            "1. (`)balance()(`) subtracts.",
+            "1. «balance()» subtracts.",
             "2. Two tests:",
-            "   - (`)one(`)",
+            "   - «one»",
             "",
             "Run:",
             "",
-            "bash",
+            "{bash}",
             "(│ )for f in *; do",
             "(│ )    echo \"**$f**\"",
             "(│ )done",
@@ -138,30 +167,45 @@ fn a_row_too_wide_goes_on_under_its_own_start() {
 }
 
 #[test]
-fn a_table_is_aligned_wraps_its_last_column_or_is_as_written() {
-    let table = "| Name | What it `does` |\n|:--|---|\n| `a|b` | Splits a row into its cells |\n| **c** | |";
+fn a_table_has_a_grid_shares_its_width_or_is_as_written() {
+    let table = "| Name | What it `does` | N |\n|:--|:-:|--:|\n| `a|b` | Splits a row into its cells | 7 |\n| **c** | ✅ | |";
+    let at = |width: usize| {
+        let room = Room {
+            width,
+            measure: wide,
+            draw: Draw::Full,
+        };
+        (rows(table, Resume::default(), true, true, room).iter())
+            .map(|row| row.line.text.clone())
+            .collect::<Vec<_>>()
+    };
+    // It fits: natural widths, the last column at the right. The emoji is
+    // two cells, so the bar after it stands where the others do.
     assert_eq!(
-        drawn(table, 60, Draw::Full),
+        at(60),
         [
-            "<Name>   <What it >(`)<does>(`)",
-            "(─────  ───────────────────────────)",
-            "(`)a|b(`)  Splits a row into its cells",
-            "<c>",
+            "Name │        What it does         │ N",
+            "─────┼─────────────────────────────┼──",
+            "a|b  │ Splits a row into its cells │ 7",
+            "c    │             ✅              │",
         ]
     );
+    // It does not: a cell wraps in its column and rules part the rows.
     assert_eq!(
-        drawn(table, 26, Draw::Full),
+        at(24),
         [
-            "<Name>   <What it >(`)<does>(`)",
-            "(─────  ───────────────────)",
-            "(`)a|b(`)  Splits a row into",
-            "       its cells",
-            "<c>",
+            "Name │ What it does  │ N",
+            "─────┼───────────────┼──",
+            "a|b  │ Splits a row  │ 7",
+            "     │   into its    │",
+            "     │     cells     │",
+            "─────┼───────────────┼──",
+            "c    │      ✅       │",
         ]
     );
-    // Too narrow for sixteen cells of the last column: as written.
-    let narrow = drawn(table, 20, Draw::Full);
-    assert_eq!(narrow[0], "| Name | What it");
+    // Not even eight cells a column: as written, ticks and all.
+    assert_eq!(at(18)[0], "| Name | What it");
+    assert!(at(18).iter().any(|row| row.contains('`')));
     // No `|---|` row, or a row with a cell too many: no table.
     for (text, first) in [
         ("| a | b |\n| c | d |", "| a | b |"),
@@ -169,6 +213,31 @@ fn a_table_is_aligned_wraps_its_last_column_or_is_as_written() {
     ] {
         assert_eq!(drawn(text, 60, Draw::Full)[0], first);
     }
+    assert_eq!(
+        drawn("| a | b |\n|---|---|\n| c | d |", 60, Draw::Marks),
+        [
+            "<a> (|) <b>".replace(['<', '>'], ""),
+            "(--+--)".into(),
+            "c (|) d".into()
+        ]
+    );
+}
+
+#[test]
+fn the_room_left_is_shared_by_what_each_column_needs() {
+    let table = format!(
+        "| {} | {} | c |\n|---|---|---|\n| | | |",
+        "a".repeat(18),
+        "b".repeat(48)
+    );
+    // 40 - 6 of grid = 34; 8, 8 and 1 are kept, 17 are shared 10 to 40.
+    let rule = &drawn(&table, 40, Draw::Full);
+    let under = rule.iter().find(|row| row.contains('┼'));
+    let cells: Vec<usize> = (under.into_iter())
+        .flat_map(|row| row.trim_matches(['(', ')']).split('┼'))
+        .map(|part| part.chars().count())
+        .collect();
+    assert_eq!(cells, [8 + 3 + 1, 8 + 14 + 2, 1 + 1]);
 }
 
 #[test]
@@ -191,11 +260,13 @@ fn what_is_no_markdown_is_left_as_written() {
         "2 * 3 * 4 and snake_case_name and *.rs",
         "a ** b ** c",
         "#hashtag and #[test]",
-        "[a link](https://example.com/a_b)",
-        "> quoted",
+        "![an image](a_b.png) and a bare https://example.com/_a_/*b*",
+        "~~struck~~ and - [ ] a task",
+        "- [x] done",
+        ">5 items",
         "-flag --other",
         "3.14 is not an item",
-        "-----",
+        "- - -",
         "<b>html</b>",
     ] {
         assert_eq!(drawn(text, 80, Draw::Full), [text]);
@@ -242,3 +313,5 @@ fn no_letter_is_dropped() {
         }
     }
 }
+
+mod second;

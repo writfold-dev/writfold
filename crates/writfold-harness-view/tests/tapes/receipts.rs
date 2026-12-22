@@ -71,7 +71,12 @@ pub fn answers() -> Vec<(&'static str, Vec<Step>)> {
         ("receipts", receipts()),
         (
             "markdown",
-            vec![ask(), text(MAIN, MARKDOWN), prompt("thanks")],
+            vec![
+                ask(),
+                // The ASCII frames hold what the layout adds, so no emoji.
+                text(MAIN, &MARKDOWN.replace(" \u{2705}", "")),
+                prompt("thanks"),
+            ],
         ),
         ("markdown_open", vec![ask(), text(MAIN, OPEN)]),
     ]

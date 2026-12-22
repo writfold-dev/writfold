@@ -10,6 +10,7 @@ A line marked **fix** changed an answer that was wrong; anything depending on th
 
 ## Unreleased
 
+- **Answers show more of their markdown.** Inline code is drawn in its own colour without its backticks; `*emphasis*` is slanted; quotes stand behind a bar; a link shows its address dim; `---` is a row across; the three heading levels differ; a table has a grid, honours right and centre alignment, and wraps any cell. A selection copies the drawn text, so code copies without its backticks. Without colour the marks stay; `[screen] markdown = false` shows the text as the model wrote it (#948).
 - **A stop rule you told the model to leave no longer makes every later turn answer three times.** When a turn ends owing only what the last one already ended owing, and nothing it did brought the rule in again, it ends at once, still marked as owing. The screen shows one row, `✗ still owed: …`. A rule without scope keys keeps its two continuations (#916).
 - A refused stop is laid out like a refused call: the rule, what it owes, its file and the next step (#916).
 

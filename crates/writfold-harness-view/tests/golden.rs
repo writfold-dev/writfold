@@ -68,9 +68,9 @@ fn row_diff(wanted: &str, got: &str) -> String {
 
 #[test]
 fn every_state_paints_its_golden_frames() -> Result<(), Box<dyn std::error::Error>> {
+    let states = all().into_iter().map(|(name, tape)| (name, frames(&tape)));
     let bless = std::env::var_os("WRITFOLD_BLESS").is_some();
-    for (name, tape) in all() {
-        let got = frames(&tape);
+    for (name, got) in states.chain(tapes::design::pages()) {
         let file = path(name);
         if bless {
             std::fs::write(&file, &got)?;
@@ -89,9 +89,9 @@ fn every_state_paints_its_golden_frames() -> Result<(), Box<dyn std::error::Erro
 
 #[test]
 fn every_golden_file_has_a_tape() -> Result<(), Box<dyn std::error::Error>> {
-    let names: Vec<String> = all()
-        .iter()
-        .map(|(name, _)| format!("{name}.txt"))
+    let names: Vec<String> = (all().into_iter().map(|(name, _)| name))
+        .chain(tapes::design::pages().into_iter().map(|(name, _)| name))
+        .map(|name| format!("{name}.txt"))
         .collect();
     let dir = path("x").parent().map(PathBuf::from).unwrap_or_default();
     for entry in std::fs::read_dir(dir)?.flatten() {

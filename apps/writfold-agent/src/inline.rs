@@ -33,13 +33,16 @@ pub(crate) fn row(out: &mut String, line: &Line, theme: &Theme) {
     out.push_str(ground);
     for (tone, text) in line.runs() {
         out.push_str(theme.tone(tone));
-        if matches!(tone, Tone::Plain | Tone::Strong) {
+        if matches!(tone, Tone::Plain | Tone::Strong | Tone::Slant) {
             out.push_str(on_fill);
         }
         if theme.ascii {
             out.push_str(&writfold_harness_view::glyph::plain_text(text));
         } else {
             out.push_str(text);
+        }
+        if tone == Tone::Slant && !theme.tone(tone).is_empty() {
+            out.push_str("\x1b[23m");
         }
     }
     if !ground.is_empty() {

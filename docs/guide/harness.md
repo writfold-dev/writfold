@@ -503,6 +503,23 @@ The terminal is given back on every exit path, including a panic on any thread: 
 
 `writfold-agent --load-test SECONDS` runs the standard load headless and prints frame costs; `python3 apps/writfold-agent/tests/inline.py target/release/writfold-agent` runs it live in tmux and measures launch to first prompt and key to painted cell from outside.
 
+### The model's markdown
+
+An answer is laid out as it arrives. A construct is drawn once its end has arrived; until then it is shown as written.
+
+| You read | The model wrote |
+|---|---|
+| bold; a first-level heading with a rule under it, a third bold and dim | `**text**`; `#`, `##`, `###` |
+| slanted | `*text*` or `_text_`, around text that starts and ends with a letter or digit |
+| code in its own colour, without backticks | `` `text` `` |
+| text behind a bar, dim | `> text` |
+| the text, then the address dim | `[text](address)` |
+| a row across | `---`, `***` or `___` alone on a line |
+| the code behind a gutter, with its spaces | a fenced block |
+| a grid; a cell wraps in its column; `---:` and `:---:` align | a table |
+
+A table whose columns cannot each keep 8 cells (or their own width, if less) is shown as written. `~~text~~`, task boxes, images and HTML stay as written too, and so does a glob or a name such as `*.py` or `snake_case`. A selection copies the text as it is drawn. With `NO_COLOR` or a dumb terminal nothing can be bold, slanted or coloured, so `#`, `**`, `*`, `_` and the backticks stay; the grid, the bar and the rows across are ASCII.
+
 ### The model
 
 `/model` sets the model and its effort from the next request on, for the main agent and its children. The choice is journaled, so a resumed session keeps it. If the provider refuses the model, the next request fails with the provider's own words, and the choice stands until you make another.

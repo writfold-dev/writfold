@@ -2,7 +2,7 @@
 rfc: "2026-12-22-markdown-in-the-transcript"
 title: "Markdown in the transcript: what of the model's markdown is laid out, and how"
 status: accepted
-implementation: partial
+implementation: complete
 authors: [Claude]
 created: 2026-12-22
 updated: 2026-12-22

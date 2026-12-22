@@ -1,6 +1,6 @@
 # Palette
 
-The harness paints with ten tones and five fills; three more tones are planned for the model's
+The harness paints with thirteen tones and five fills; three of the tones are for the model's
 text (below). The names are the code's (`Tone` and `Fill` in
 [`line.rs`](../../crates/writfold-harness-view/src/line.rs)); a tone says what a part of a row
 means, and the terminal theme decides how it looks.
@@ -23,10 +23,10 @@ screens use the same hexes.
 | `Host` | `--t-host` | What the harness did itself: `◆` | `#A9B4F4` |
 | `Amber` | `--t-amber` | A running call, a child's name, a `partial` receipt, the meter's filled cells | `#E8B98A` |
 
-### Planned: three tones for the model's text
+### Three tones for the model's text
 
 Added by the [markdown RFC](../rfcs/2026-12-22-markdown-in-the-transcript.md) as amended on
-22 December 2026, and built with #948. One is a colour; two are the terminal's own text with an
+22 December 2026 and built with #948. One is a colour; two are the terminal's own text with an
 attribute, as `Strong` is.
 
 | Tone | Meaning | Paints |
