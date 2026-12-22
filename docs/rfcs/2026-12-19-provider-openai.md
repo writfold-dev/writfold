@@ -5,9 +5,9 @@ status: accepted
 implementation: in-progress
 authors: [Fable]
 created: 2026-12-19
-updated: 2026-12-19
+updated: 2026-12-22
 issue: https://github.com/writfold-dev/writfold/issues/454
-milestone: "Harness 2"
+milestone: "Harness: backlog"
 supersedes: []
 superseded_by: []
 blocked_on: []
@@ -181,3 +181,8 @@ redaction) and `compact.rs`.
   (#682) and the adversarial tests (#684). Accepted under the standing owner
   approval; the owner chose OpenAI with an API key from the environment on
   18 December 2026 (#454).
+- 2026-12-22: What a request must keep stable for the provider's prompt
+  cache, and the reasoning items it must send back, are decided in
+  [prompt caching](2026-12-22-prompt-caching.md) (#911, #912). The request
+  described here drops the reasoning items of earlier responses; that RFC
+  changes it.

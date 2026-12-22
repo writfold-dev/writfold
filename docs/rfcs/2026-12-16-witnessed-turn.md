@@ -7,7 +7,7 @@ authors: [Astra]
 created: 2026-12-16
 updated: 2026-12-18
 issue: "https://github.com/writfold-dev/writfold/issues/452"
-milestone: "Harness 1: a mediated turn"
+milestone: "Harness: backlog"
 supersedes: []
 superseded_by: []
 blocked_on:

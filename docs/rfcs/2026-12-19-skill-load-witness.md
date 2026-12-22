@@ -2,7 +2,7 @@
 rfc: "2026-12-19-skill-load-witness"
 title: "A skill load is witnessed by its bytes"
 status: accepted
-implementation: not-started
+implementation: complete
 authors: [Fable]
 created: 2026-12-19
 updated: 2026-12-19

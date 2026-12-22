@@ -435,3 +435,106 @@ d |    4. No, and edit it first
 d +-
 d +- gpt-6.3-astra - Using ChatGPT plan - fix/timeout-default - auto - ctx 9% #.......
 d +- > Report(send 3fa9c1d2) - up/down move - enter confirm - y yes - n no - esc no
+
+## markdown | An answer with markdown, at eighty columns | planned | The model's markdown is laid out, inside the ten tones: #910. | 80
+A heading and `**bold**` are bold and lose their marks. Inline code keeps its backticks, faint, so it is marked without colour. A fenced block names its language, keeps every space behind a faint gutter and is never wrapped by word. A table is aligned, and its last column wraps inside itself.
+k ● **What changed**
+
+k   **The sign was wrong** in `ledgerlite/book.py`, in `Book.balance()`: both branches
+k   added the debit, so an income account read negative.
+
+k   1. `balance()` subtracts the debit for an account whose normal side is credit.
+k   2. Two tests cover it:
+k      - `test_income_balance`
+k      - `test_liability_balance`
+
+k   Run them with:
+
+d   bash
+k   │ python3 -m ledgerlite.cli book.json income 2026-01-01 2026-02-01
+k   │ for f in tests/test_*.py; do
+k   │     python3 -m unittest "$f"
+k   │ done
+
+k   **Function**           **What it does**
+k   ─────────────────  ───────────────────────────────────────────────────────────
+k   `split_row(line)`  Splits a CSV row into cells; a quoted cell may hold commas
+k                      and doubled quotes.
+k   `join_row(cells)`  The inverse. It quotes a cell only when it must.
+
+## markdown60 | The same answer at sixty columns | planned | The narrow rule: prose wraps by word under its own start, a code row is cut by cell and goes on behind `┆`, the table's last column wraps. | 60
+Nothing is cut and no row is wider than the terminal. A code row that does not fit goes on in the next row behind `┆`, so a row that was cut is told from a row the model wrote.
+k ● **What changed**
+
+k   **The sign was wrong** in `ledgerlite/book.py`, in
+k   `Book.balance()`: both branches added the debit, so an
+k   income account read negative.
+
+k   1. `balance()` subtracts the debit for an account whose
+k      normal side is credit.
+k   2. Two tests cover it:
+k      - `test_income_balance`
+k      - `test_liability_balance`
+
+k   Run them with:
+
+d   bash
+k   │ python3 -m ledgerlite.cli book.json income 2026-01-01 20
+k   ┆ 26-02-01
+k   │ for f in tests/test_*.py; do
+k   │     python3 -m unittest "$f"
+k   │ done
+
+k   **Function**           **What it does**
+k   ─────────────────  ───────────────────────────────────────
+k   `split_row(line)`  Splits a CSV row into cells; a quoted
+k                      cell may hold commas and doubled
+k                      quotes.
+k   `join_row(cells)`  The inverse. It quotes a cell only when
+k                      it must.
+
+## markdownascii | The same answer without colour, in ASCII | planned | With no attribute to write, the marks an attribute would replace stay as the model wrote them. | 80
+`NO_COLOR` or a dumb terminal writes no escape sequence, so bold cannot be drawn: `##` and `**` are kept. The layout is the same: lists, the code block behind `|` and `:`, the table under a row of `-`.
+d * ## What changed
+
+d   **The sign was wrong** in `ledgerlite/book.py`, in `Book.balance()`: both
+d   branches added the debit, so an income account read negative.
+
+d   1. `balance()` subtracts the debit for an account whose normal side is credit.
+d   2. Two tests cover it:
+d      - `test_income_balance`
+d      - `test_liability_balance`
+
+d   Run them with:
+
+d   bash
+d   | python3 -m ledgerlite.cli book.json income 2026-01-01 2026-02-01
+d   | for f in tests/test_*.py; do
+d   |     python3 -m unittest "$f"
+d   | done
+
+d   Function           What it does
+d   -----------------  -----------------------------------------------------------
+d   `split_row(line)`  Splits a CSV row into cells; a quoted cell may hold commas
+d                      and doubled quotes.
+d   `join_row(cells)`  The inverse. It quotes a cell only when it must.
+
+## markdownstream | An answer that is still arriving | planned | Three moments of one answer. A construct is laid out when its end has arrived; until then it is shown as written. | 80
+Only the open block is painted again, and a row that was laid out does not change when more text arrives after it. A fence is the exception that needs no end: its rows are code from the row after it opens.
+~ an open mark is shown as written until it closes
+k ● **What changed**
+
+p   **The sign was wr
+~ an open fence: each row is code as it arrives
+d   bash
+k   │ python3 -m ledgerlite.cli book.json income 2026-01-01 2026-02-01
+k   │ for f in tests/test_*.py; do
+~ a table is shown as written until it ends, then laid out once
+p   | Function | What it does |
+p   |---|---|
+p   | `split_row(line)` | Splits a CSV row into cells; a quoted cell may ho
+=
+p ❯ █
+=
+s gpt-6.3-astra · Using ChatGPT plan · fix/sign · auto · ctx 3%
+t writing · esc interrupt · ctrl+o output

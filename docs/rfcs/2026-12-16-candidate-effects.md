@@ -2,12 +2,12 @@
 rfc: "2026-12-16-candidate-effects"
 title: "One effect at a time: exact edits, named checks and recovery"
 status: accepted
-implementation: not-started
+implementation: partial
 authors: [Astra]
 created: 2026-12-16
 updated: 2026-12-18
 issue: "https://github.com/writfold-dev/writfold/issues/455"
-milestone: "Harness 2: real work"
+milestone: "Harness: backlog"
 supersedes: []
 superseded_by: []
 blocked_on:

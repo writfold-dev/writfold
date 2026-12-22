@@ -29,7 +29,7 @@ frames here are the readable form.
 | [language.md](language.md) | The design language: layout, the one line that moves, receipts, refusals, boxes, colour, widths, keys |
 | [palette.md](palette.md) | Every tone and fill with its meaning and hex, where it lives in code, and where the site differs |
 | [screens.md](screens.md) | The 31 screens of the final design, at 100 columns, one at 60 and one in ASCII |
-| [commands.md](commands.md) | The daily commands as planned on 22 December 2026: the one list under the prompt, `/status`, `/usage`, `/skills`, `/model`, `/resume`, `/tree`, `/compact`, `/diff`, the instructions block and the commit box; then, planned, `/usage` with the limits a provider stated and `/usage map`, and a report about the tool: its draft, `/reports` and the box that sends one |
+| [commands.md](commands.md) | The daily commands as planned on 22 December 2026: the one list under the prompt, `/status`, `/usage`, `/skills`, `/model`, `/resume`, `/tree`, `/compact`, `/diff`, the instructions block and the commit box; then, planned, `/usage` with the limits a provider stated and `/usage map`, and a report about the tool: its draft, `/reports` and the box that sends one; last, planned, an answer with markdown at 80 and 60 columns, in ASCII and while it arrives |
 | [decisions.md](decisions.md) | The operator's boxes: ask, permission, tool roots, auto mode, a child's request |
 | [history.md](history.md) | The three layouts that were not chosen (Quiet, Workshop, Ledger), kept as history |
 | `src/*.txt` | The frames as text: one row per line, a tone letter then the text |
@@ -42,7 +42,7 @@ A row is a tone letter, a space and the text. The letters: `p` plain, `c` a call
 call still running, `g` a receipt, `q` a partial receipt, `r` a refusal or failed call, `y`
 `next:`, `d` dim, `h` a host block, `a` an agent row, `-` and `+` diff rows, `s` and `t` the two
 status lines (`{>}` sends the rest of a `s` row to the right edge), `m` a dim row that holds a meter or
-day cells (`▰` and `▁▃▅▇` amber, `▱` faint), `b` a row of the operator's
+day cells (`▰` and `▁▃▅▇` amber, `▱` faint), `k` a row of the model's text after markdown (`**…**` bold with its marks gone, backticks and the `│ ┆` code gutter faint), `b` a row of the operator's
 box, `l` a row of the list under the prompt (`❯` the focused row, `-` one that cannot be picked; cells are
 parted by two spaces), `=` a rule, `~` a note that is not terminal output. The head of a row (`●`, `⎿`, `❯`, `✗`)
 decides which parts take which tone; `render.py` has the rules, and a row that cannot wrap fails

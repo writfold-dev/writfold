@@ -2,7 +2,7 @@
 rfc: "2026-12-19-wired-and-used"
 title: "Wired and used: a declared thing nothing names, and one no record names"
 status: accepted
-implementation: not-started
+implementation: complete
 authors: [Fable]
 created: 2026-12-19
 updated: 2026-12-19
