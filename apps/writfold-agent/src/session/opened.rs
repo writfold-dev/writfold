@@ -1,0 +1,118 @@
+//! A session's journal, opened under its lock, and the engine resumed from
+//! it (#470, #849).
+use crate::{core_policy::CorePolicy, journal};
+use std::io::{self, Write};
+use std::path::Path;
+use writfold_harness::{drive::Driver, engine::Engine, event::Command, port::Model};
+use writfold_kb::guard::ledger;
+
+/// The session's journal, opened and locked, and its engine resumed from
+/// it. What moved while the session was closed is said, and the journal
+/// says where it stands now.
+pub(crate) fn journaled(
+    policy: &CorePolicy,
+    session: &str,
+    driver: &mut Driver,
+    (model, out): (&mut dyn Model, &mut impl Write),
+) -> io::Result<(Engine, Vec<Command>, journal::FileJournal)> {
+    let git_dir = (policy.ws.repo.as_ref())
+        .map(|repo| repo.git_dir.clone())
+        .ok_or_else(|| {
+            io::Error::other("the session cannot start: no Git directory to keep its journal in")
+        })?;
+    let at = journal::path(&git_dir, session);
+    if !at.exists() && lost_history(policy, session) {
+        return Err(io::Error::other(format!(
+            "the session cannot resume: its journal {} is missing, but the session ledger shows it ran; its local history is lost; next: start a new session",
+            at.display()
+        )));
+    }
+    let (mut file, read) = journal::FileJournal::open(&at).map_err(|why| {
+        let next = match why {
+            journal::Refused::Held => "leave it there first, or start a new session",
+            journal::Refused::Damaged(..) => "its history is unknown; start a new session",
+            journal::Refused::Unreadable(_) => "make it readable, or start a new session",
+        };
+        io::Error::other(format!(
+            "session {session} cannot open: {why}; journal {}; next: {next}",
+            at.display()
+        ))
+    })?;
+    let now = policy.stands();
+    let then = read.as_ref().and_then(|read| read.stood().cloned());
+    let (engine, first) = match read {
+        Some(read) => resume((&at, read), (&policy.ws, session), driver, (model, out))?,
+        None => {
+            let (engine, first) = Engine::new();
+            (engine.with_digest(crate::digest::of), first)
+        }
+    };
+    for line in then.map(|then| now.moved(&then)).unwrap_or_default() {
+        writeln!(out, "{line}")?;
+    }
+    file.stand(now).map_err(io::Error::other)?;
+    Ok((engine, first, file))
+}
+
+/// Whether the session's own ledger shows it did something: then a journal
+/// that is not there is lost local history, never a new session.
+fn lost_history(policy: &CorePolicy, session: &str) -> bool {
+    ledger::path(&policy.ws, session)
+        .and_then(|path| std::fs::metadata(path).ok())
+        .is_some_and(|meta| meta.len() > 0)
+}
+
+/// The engine for a resumed session: the journal's events replayed (#470).
+/// Replay carries nothing out. A call journaled as about to run with no
+/// return is uncertain and is never run again; a turn the journal left in
+/// progress is closed by an interrupt, queued first so the journal records
+/// it.
+fn resume(
+    (at, read): (&Path, journal::Read),
+    (ws, session): (&writfold_kb::workspace::Workspace, &str),
+    driver: &mut Driver,
+    (model, out): (&mut dyn Model, &mut impl Write),
+) -> io::Result<(Engine, Vec<Command>)> {
+    let calls: Vec<_> = read.intents.iter().map(|(call, ..)| *call).collect();
+    let open = writfold_harness::replay::uncertain(&calls, &read.events);
+    // Configured as the live session was: the digest is the host's, and
+    // everything else it said is in the journal as `Configure` events.
+    let (fresh, first) = Engine::new();
+    let (engine, commands) = writfold_harness::replay::replay_in(
+        fresh.with_digest(crate::digest::of),
+        first,
+        read.events,
+        model,
+    );
+    writeln!(
+        out,
+        "resumed {} events from {}",
+        engine.applied(),
+        at.display()
+    )?;
+    if read.torn {
+        writeln!(
+            out,
+            "the journal's last line was cut short by a crash and was left out"
+        )?;
+    }
+    for (call, tool, subject) in read.intents.iter().filter(|(call, ..)| open.contains(call)) {
+        writeln!(
+            out,
+            "uncertain: call {} {tool} {subject} may have taken effect; it is not run again",
+            call.0
+        )?;
+    }
+    for done in crate::attempts::reconcile(ws, session, &open) {
+        journal::append_reconciled(at, done.call, &done.receipt).map_err(io::Error::other)?;
+        writeln!(
+            out,
+            "reconciled: call {} filed {}; it is not run again",
+            done.call.0, done.receipt
+        )?;
+    }
+    for event in writfold_harness::replay::close(&engine) {
+        driver.push(event);
+    }
+    Ok((engine, commands))
+}

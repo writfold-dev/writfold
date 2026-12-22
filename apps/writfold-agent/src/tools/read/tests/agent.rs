@@ -13,7 +13,7 @@ fn a_childs_transcript_reads_from_the_journal_with_its_own_receipt() -> Result<(
     let (_guard, tree) = dir("transcript")?;
     let retained = Retained::in_git_dir(&tree.join("git"), "s");
     let at = retained.journal.clone().ok_or("no journal path")?;
-    let mut journal = FileJournal::open(&at)?;
+    let mut journal = FileJournal::open(&at).map_err(|why| why.to_string())?.0;
     for (agent, text) in [(1, "check the default\n"), (2, "someone else\n")] {
         journal.applied(&Event::Prompt {
             agent: AgentId(agent),

@@ -12,6 +12,7 @@ use writfold_harness_view::{
     list::{self, Row},
     models,
     scene::Scene,
+    sessions,
     slash::{self, Did},
 };
 
@@ -25,6 +26,10 @@ impl Present {
             Some(Did::Run(line)) => self.run_line(line),
             Some(Did::Fill(text)) => {
                 self.fill(text, key == slash::Key::List(list::Key::Enter));
+                Step::Continue
+            }
+            Some(Did::Say(why)) => {
+                self.note = Some(why);
                 Step::Continue
             }
             None => Step::Continue,
@@ -53,6 +58,7 @@ impl Present {
         let known = slash::Known {
             approvals: &scene.approvals,
             models: &models,
+            sessions: &self.sessions,
         };
         slash::rows(typed, known)
     }
@@ -60,6 +66,11 @@ impl Present {
     /// Whether the prompt is at the list of models.
     pub fn choosing_model(&self) -> bool {
         self.surface.typed().starts_with(models::WORD)
+    }
+
+    /// Whether the prompt is at the list of sessions.
+    pub fn choosing_session(&self) -> bool {
+        self.surface.typed().starts_with(sessions::WORD)
     }
 
     /// The models to list, and where they are from.
@@ -75,6 +86,10 @@ impl Present {
             Ok(slash::Command::Quit) => Step::Quit,
             Ok(slash::Command::Models) => {
                 self.fill(models::WORD.to_owned(), true);
+                Step::Continue
+            }
+            Ok(slash::Command::Sessions) => {
+                self.fill(sessions::WORD.to_owned(), true);
                 Step::Continue
             }
             Ok(command) => Step::Slash(command),

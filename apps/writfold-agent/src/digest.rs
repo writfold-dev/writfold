@@ -6,7 +6,12 @@ use writfold_harness::tool::Call;
 
 /// `sha256:` and the hex of the call's tool, kind, subject and arguments.
 pub fn of(call: &Call) -> String {
-    let hash = Sha256::digest(writfold_harness::digest::canonical(call).as_bytes());
+    of_text(&writfold_harness::digest::canonical(call))
+}
+
+/// `sha256:` and the hex of `text`.
+pub fn of_text(text: &str) -> String {
+    let hash = Sha256::digest(text.as_bytes());
     let hex: String = hash.iter().map(|byte| format!("{byte:02x}")).collect();
     format!("sha256:{hex}")
 }

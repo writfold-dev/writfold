@@ -1,0 +1,217 @@
+//! The earlier sessions of a work tree (#849): the journal folder, read when
+//! it is asked for. There is no index. One KB keeps the journals of every
+//! work tree that uses it in one folder, so a journal's first line says
+//! whose it is ([`crate::journal::Stood`]).
+use crate::journal::{self, Refused, Stood};
+use std::io::{BufRead, Write};
+use std::path::{Path, PathBuf};
+use std::process::{Command, Stdio};
+use std::time::{SystemTime, UNIX_EPOCH};
+use writfold_harness::{event::Event, id::AgentId};
+use writfold_harness_view::sessions::Session;
+
+/// The most sessions listed; the rest are counted.
+pub const MOST: usize = 50;
+
+/// The top of the work tree `cwd` is in, or `cwd` itself outside one.
+pub fn tree_of(cwd: &Path) -> String {
+    let tree = crate::start::top_level(cwd).unwrap_or_else(|| cwd.to_path_buf());
+    let tree = std::fs::canonicalize(&tree).unwrap_or(tree);
+    tree.display().to_string()
+}
+
+/// Where the sessions of one work tree are kept.
+#[derive(Clone, Debug)]
+pub struct Folder {
+    git_dir: PathBuf,
+    tree: String,
+}
+
+/// One journal of this work tree, not read yet.
+struct Entry {
+    id: String,
+    path: PathBuf,
+    written: SystemTime,
+}
+
+impl Folder {
+    /// The folder of the KB at `kb`, for the work tree `cwd` is in.
+    pub fn of(kb: &Path, cwd: &Path) -> Result<Self, String> {
+        let kb = std::fs::canonicalize(kb).map_err(|e| format!("{}: {e}", kb.display()))?;
+        let repo = writfold_kb::workspace::find_repo(&kb).map_err(|e| e.to_string())?;
+        let repo = repo.ok_or("the KB is in no Git repository, so no session is kept")?;
+        Ok(Folder {
+            git_dir: repo.git_dir,
+            tree: tree_of(cwd),
+        })
+    }
+
+    fn path(&self, id: &str) -> PathBuf {
+        journal::path(&self.git_dir, id)
+    }
+
+    /// The journals of this work tree, the last written first.
+    fn entries(&self) -> Vec<Entry> {
+        let Some(folder) = self.path("x").parent().map(Path::to_path_buf) else {
+            return Vec::new();
+        };
+        let files = std::fs::read_dir(folder).into_iter().flatten().flatten();
+        let mut found: Vec<Entry> = files
+            .filter_map(|file| {
+                let name = file.file_name().into_string().ok()?;
+                let id = name.strip_prefix("session-")?.strip_suffix(".jsonl")?;
+                let path = file.path();
+                let tree = stood_first(&path)?.tree;
+                (tree == self.tree).then_some(Entry {
+                    id: id.to_owned(),
+                    written: file.metadata().and_then(|meta| meta.modified()).ok()?,
+                    path,
+                })
+            })
+            .collect();
+        found.sort_by(|a, b| (b.written, &a.id).cmp(&(a.written, &b.id)));
+        found
+    }
+
+    /// The newest [`MOST`] sessions but `own`, and how many older ones there
+    /// are. A session no prompt was sent in is left out.
+    pub fn list(&self, own: &str) -> (Vec<Session>, usize) {
+        let mut entries = self.entries();
+        entries.retain(|entry| entry.id != own);
+        let older = entries.len().saturating_sub(MOST);
+        entries.truncate(MOST);
+        let dates = dates(
+            &entries
+                .iter()
+                .map(|entry| entry.written)
+                .collect::<Vec<_>>(),
+        );
+        let rows = entries.iter().zip(dates);
+        let found = rows.filter_map(|(entry, when)| describe(entry, when));
+        (found.collect(), older)
+    }
+
+    /// Whether session `id` may be opened here, and the run it is on; or why
+    /// not, for the operator.
+    pub fn check(&self, id: &str) -> Result<String, String> {
+        let known = writfold_kb::seat::session_id(Some(id)).is_some_and(|clean| clean == id);
+        let path = self.path(id);
+        if !known || !path.is_file() {
+            return Err(format!("no session {id} in this work tree"));
+        }
+        let cannot = |why: &dyn std::fmt::Display| format!("session {id} cannot open: {why}");
+        let read = journal::peek(&path).map_err(|why| cannot(&why))?;
+        match read.stood() {
+            Some(stood) if stood.tree == self.tree => Ok(stood.run.clone()),
+            Some(stood) => Err(cannot(&format!("it is of the work tree {}", stood.tree))),
+            None => Err(cannot(&"it does not say which work tree it is of")),
+        }
+    }
+
+    /// The last written session that can be opened, and its run.
+    pub fn latest(&self) -> Option<(String, String)> {
+        self.entries().into_iter().find_map(|entry| {
+            let row = describe(&entry, String::new())?;
+            let run = self.check(&row.id).ok()?;
+            Some((row.id, run))
+        })
+    }
+}
+
+/// What the first line of the journal at `path` says.
+fn stood_first(path: &Path) -> Option<Stood> {
+    let mut line = String::new();
+    let file = std::fs::File::open(path).ok()?;
+    std::io::BufReader::new(file).read_line(&mut line).ok()?;
+    Stood::first(line.trim_end())
+}
+
+/// A session's row from its journal; none when no prompt was sent in it.
+fn describe(entry: &Entry, when: String) -> Option<Session> {
+    let bare = Session {
+        id: entry.id.clone(),
+        when,
+        ..Session::default()
+    };
+    let read = match journal::peek(&entry.path) {
+        Ok(read) => read,
+        Err(why) => {
+            let off = match why {
+                Refused::Unreadable(why) => format!("cannot be read: {why}"),
+                Refused::Held | Refused::Damaged(..) => why.to_string(),
+            };
+            return Some(Session {
+                off: Some(off),
+                ..bare
+            });
+        }
+    };
+    let (mut prompts, mut first, mut ended) = (0_usize, None, None);
+    for event in &read.events {
+        match event {
+            Event::Prompt { agent, text } if *agent == AgentId::MAIN => {
+                prompts = prompts.saturating_add(1);
+                first.get_or_insert(text);
+                ended = None;
+            }
+            Event::SessionEnd { how: Some(how) } => ended = Some(*how),
+            _ => {}
+        }
+    }
+    let first = first?;
+    let calls: Vec<_> = read.intents.iter().map(|(call, ..)| *call).collect();
+    let end = match writfold_harness::replay::uncertain(&calls, &read.events).len() {
+        0 if ended.is_none() => "interrupted".to_owned(),
+        0 => writfold_harness::engine::ended_word(ended).to_owned(),
+        1 => "1 uncertain call".to_owned(),
+        many => format!("{many} uncertain calls"),
+    };
+    Some(Session {
+        prompts,
+        first: Some(if crate::recall::secret_like(first) {
+            "(hidden: looks like a secret)".to_owned()
+        } else {
+            first.clone()
+        }),
+        end,
+        ..bare
+    })
+}
+
+/// Each time as `21 Dec 14:02` in the operator's time zone, asked of `date`
+/// once for all; in UTC, saying so, where that cannot be had.
+fn dates(times: &[SystemTime]) -> Vec<String> {
+    let seconds: Vec<i64> = (times.iter())
+        .map(|time| {
+            time.duration_since(UNIX_EPOCH)
+                .unwrap_or_default()
+                .as_secs()
+        })
+        .map(|seconds| i64::try_from(seconds).unwrap_or(i64::MAX))
+        .collect();
+    let local = local(&seconds).filter(|lines| lines.len() == seconds.len());
+    local.unwrap_or_else(|| {
+        (seconds.iter())
+            .map(|at| format!("{} UTC", writfold_kb::time::stamp(*at)))
+            .collect()
+    })
+}
+
+fn local(seconds: &[i64]) -> Option<Vec<String>> {
+    let mut date = Command::new("date")
+        .args(["-f", "-", "+%d %b %H:%M"])
+        .env("LC_ALL", "C")
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::null())
+        .spawn()
+        .ok()?;
+    let asked: String = seconds.iter().map(|at| format!("@{at}\n")).collect();
+    date.stdin.take()?.write_all(asked.as_bytes()).ok()?;
+    let out = date.wait_with_output().ok()?;
+    let text = String::from_utf8(out.stdout).ok()?;
+    (out.status.success()).then(|| text.lines().map(str::to_owned).collect())
+}
+
+#[cfg(test)]
+mod tests;

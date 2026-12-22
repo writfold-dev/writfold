@@ -33,6 +33,15 @@ impl Pin {
         Ok(Pin { roots, files })
     }
 
+    /// One digest of every file and its place.
+    pub fn digest(&self) -> String {
+        let mut text = String::new();
+        for (path, digest) in &self.files {
+            text.push_str(&format!("{}\0{digest}\0", path.display()));
+        }
+        crate::digest::of_text(&text)
+    }
+
     /// How many files the pin holds.
     #[cfg(test)]
     pub fn len(&self) -> usize {

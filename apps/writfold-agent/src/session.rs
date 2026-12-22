@@ -2,7 +2,7 @@
 //! sites, the `read`, `kb` and `skill` tools, and a model read from a
 //! script. It prints what the scrollback would hold and the main agent's
 //! status, writes the session-end draft and exits by how the turn ended.
-use crate::{core_policy::CorePolicy, journal, script, theme::Theme, tools};
+use crate::{core_policy::CorePolicy, script, theme::Theme, tools};
 use std::io::{self, Write};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -15,7 +15,9 @@ use writfold_harness::{
     turn::Ended,
 };
 use writfold_harness_view::{layout::Room, live::Composer, scene::Scene};
-use writfold_kb::guard::ledger;
+
+mod opened;
+pub(crate) use opened::journaled;
 
 /// Where a session runs.
 #[derive(Clone)]
@@ -69,30 +71,6 @@ pub(crate) fn attach(kb: &tools::Kb, run: &str) -> Result<(), String> {
     }
 }
 
-/// The session's journal, and its engine resumed from it.
-pub(crate) fn journaled(
-    policy: &CorePolicy,
-    session: &str,
-    driver: &mut Driver,
-    (model, out): (&mut dyn Model, &mut impl Write),
-) -> io::Result<(Engine, Vec<Command>, journal::FileJournal)> {
-    let git_dir = (policy.ws.repo.as_ref())
-        .map(|repo| repo.git_dir.clone())
-        .ok_or_else(|| {
-            io::Error::other("the session cannot start: no Git directory to keep its journal in")
-        })?;
-    let at = journal::path(&git_dir, session);
-    let (engine, first) = resume(
-        &at,
-        (&policy.ws, session),
-        driver,
-        (model, out),
-        lost_history(policy, session),
-    )?;
-    let file = journal::FileJournal::open(&at).map_err(io::Error::other)?;
-    Ok((engine, first, file))
-}
-
 /// What a contained command could read that the operator should know of: a
 /// remote whose address in the Git configuration holds a secret (#845).
 pub(crate) fn exposed(tree: &Path) -> Vec<String> {
@@ -102,87 +80,6 @@ pub(crate) fn exposed(tree: &Path) -> Vec<String> {
             format!("the address of the Git remote {name:?} holds a credential, which commands here can read; next: move it to a credential helper")
         })
         .collect()
-}
-
-/// Whether the session's own ledger shows it did something: then a journal
-/// that is not there is lost local history, never a new session.
-fn lost_history(policy: &CorePolicy, session: &str) -> bool {
-    ledger::path(&policy.ws, session)
-        .and_then(|path| std::fs::metadata(path).ok())
-        .is_some_and(|meta| meta.len() > 0)
-}
-
-/// The engine for a session: fresh, or the journal's events replayed
-/// (#470). Replay carries nothing out. A call journaled as about to run
-/// with no return is uncertain and is never run again; a turn the journal
-/// left in progress is closed by an interrupt, queued first so the journal
-/// records it. A damaged journal refuses the start: its history is unknown,
-/// and so is a missing one when the session's ledger shows it had history.
-fn resume(
-    at: &Path,
-    (ws, session): (&writfold_kb::workspace::Workspace, &str),
-    driver: &mut Driver,
-    (model, out): (&mut dyn Model, &mut impl Write),
-    had_history: bool,
-) -> io::Result<(Engine, Vec<Command>)> {
-    let read = journal::read(at).map_err(|why| {
-        io::Error::other(format!(
-            "the session cannot resume: its journal {} is {why}; its history is unknown; next: start a new session",
-            at.display()
-        ))
-    })?;
-    let Some(read) = read else {
-        if had_history {
-            return Err(io::Error::other(format!(
-                "the session cannot resume: its journal {} is missing, but the session ledger shows it ran; its local history is lost; next: start a new session",
-                at.display()
-            )));
-        }
-        let (engine, first) = Engine::new();
-        return Ok((engine.with_digest(crate::digest::of), first));
-    };
-    let calls: Vec<_> = read.intents.iter().map(|(call, ..)| *call).collect();
-    let open = writfold_harness::replay::uncertain(&calls, &read.events);
-    // Configured as the live session was: the digest is the host's, and
-    // everything else it said is in the journal as `Configure` events.
-    let (fresh, first) = Engine::new();
-    let (engine, commands) = writfold_harness::replay::replay_in(
-        fresh.with_digest(crate::digest::of),
-        first,
-        read.events,
-        model,
-    );
-    writeln!(
-        out,
-        "resumed {} events from {}",
-        engine.applied(),
-        at.display()
-    )?;
-    if read.torn {
-        writeln!(
-            out,
-            "the journal's last line was cut short by a crash and was left out"
-        )?;
-    }
-    for (call, tool, subject) in read.intents.iter().filter(|(call, ..)| open.contains(call)) {
-        writeln!(
-            out,
-            "uncertain: call {} {tool} {subject} may have taken effect; it is not run again",
-            call.0
-        )?;
-    }
-    for done in crate::attempts::reconcile(ws, session, &open) {
-        journal::append_reconciled(at, done.call, &done.receipt).map_err(io::Error::other)?;
-        writeln!(
-            out,
-            "reconciled: call {} filed {}; it is not run again",
-            done.call.0, done.receipt
-        )?;
-    }
-    for event in writfold_harness::replay::close(&engine) {
-        driver.push(event);
-    }
-    Ok((engine, commands))
 }
 
 /// The session's tools, sharing what the session read and wrote.
@@ -315,6 +212,9 @@ pub(crate) fn configure(
     Ok(())
 }
 
+/// What the model of a resumed session is told (#849).
+const RESUMED: &str = "[This is a resumed session. The work tree may have changed since the earlier tool results in this conversation: read a file again before you rely on what it said.]";
+
 /// Give the session its instruction files (#846): the row to the model, the
 /// project's to the policy (the ledger's lines), and to the engine what was
 /// given, unless there is nothing to say now and there was nothing before.
@@ -325,8 +225,15 @@ pub(crate) fn instruct(
     (model, policy): (&mut dyn Model, &mut CorePolicy),
 ) -> crate::instructions::Found {
     let found = crate::instructions::for_session(&at.cwd, at.instructions);
-    if let Some(row) = &found.row {
-        model.brief(row);
+    // Said once, before the conversation: a resumed one holds results that
+    // may no longer be true. An edit needs a fresh read regardless.
+    let resumed = (engine.applied() > 0).then_some(RESUMED);
+    let row = (found.row.iter().map(String::as_str))
+        .chain(resumed)
+        .collect::<Vec<_>>()
+        .join("\n\n");
+    if !row.is_empty() {
+        model.brief(&row);
     }
     policy.give(found.project.clone());
     let before = engine.instructions().is_some_and(|told| !told.is_empty());
@@ -409,6 +316,7 @@ pub fn run_with(
         journal: Some(&mut file),
     };
     close(&mut driver, &mut engine, &mut ports, ended, out)?;
+    file.stand(policy.stands()).map_err(io::Error::other)?;
     Ok((code(ended), policy))
 }
 

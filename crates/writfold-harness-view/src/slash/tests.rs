@@ -20,6 +20,7 @@ fn rows(typed: &str, approvals: &[Granted]) -> Vec<Row> {
     let known = Known {
         approvals,
         models: &models,
+        sessions: &Sessions::default(),
     };
     super::rows(typed, known).1
 }
@@ -34,6 +35,8 @@ fn a_line_is_a_command_a_refusal_or_a_prompt() {
         ("/approvals", Command::Approvals),
         (" /approvals revoke 3 ", Command::Revoke(3)),
         ("/model", Command::Models),
+        ("/resume", Command::Sessions),
+        ("/new", Command::New),
         ("/login", Command::Login),
         ("/logout", Command::Logout),
         ("/status", Command::Status),

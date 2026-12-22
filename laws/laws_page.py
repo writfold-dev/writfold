@@ -42,6 +42,7 @@ SECTIONS = {
     "Admit.lean": "Admitting one call of any kind: Core's closed sites, then the project's hooks, which only narrow (law S)",
     "Turn.lean": "One agent's turn: dispatch needs a pass, release needs a record, a bounded stop (law S)",
     "Compact.lean": "Where a conversation may be cut: between turns, results with their calls, never when the owed rows do not fit",
+    "Session.lean": "Whether a session opens from its journal: never one another process holds or a damaged one, and a cut last line is said",
     "Instructions.lean": "Which instruction files a session loads: whole or not at all, the nearest first, nothing another user can write",
     "Budget.lean": "Budgets for children: narrowed fuel, reserved and refunded once, bounded depth and fan-out",
     "Batch.lean": "Several calls in one model step: each judged alone, released in call order, a bounded step",

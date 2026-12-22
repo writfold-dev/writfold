@@ -155,10 +155,6 @@ impl CorePolicy {
         .unwrap_or_else(|_| self.cwd.clone())
     }
 
-    pub(crate) fn now(&self) -> i64 {
-        self.clock.unwrap_or_else(writfold_kb::time::now)
-    }
-
     /// The pin as it is now; a refusal naming the change when it moved.
     fn pinned(&self) -> Result<(), Verdict> {
         let checked = self.pin.check();
@@ -471,6 +467,7 @@ mod request_site;
 mod shell_site;
 mod skill_sites;
 mod spawn_site;
+mod stands;
 mod stop_input;
 #[cfg(test)]
 mod tests;

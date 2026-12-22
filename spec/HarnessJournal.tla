@@ -28,13 +28,23 @@
 (* again), MissingIsClean (a missing journal reads as a session with       *)
 (* nothing in flight), Restart (after a resume, call identities start      *)
 (* again from one instead of past every identity the journal names).     *)
+(* NoLock (a second process opens the journal while the first has it open), *)
+(* KeepTorn (opening leaves a cut line where the next is appended).       *)
+(*                                                                         *)
+(* A second process (#849) may open the same journal to resume it. The     *)
+(* lock is the kernel's, on the open file: a process that dies, dies       *)
+(* without it, so a crash while holding never locks the journal for good   *)
+(* (probe SecondAfterCrash: the second opens after the first crashed).     *)
+(* The second's own life is the first's by symmetry; here it is one step   *)
+(* per call, numbered past every id the file names.                        *)
+(*                                                                         *)
 (* Probe UncertainAfterCrash: a call that ran is uncertain after resume    *)
 (* (the state is reachable).                                               *)
 (***************************************************************************)
 EXTENDS Naturals, Sequences, FiniteSets
 
 CONSTANTS MaxCalls, MaxCrashes, DispatchFirst, RetryUncertain, MissingIsClean,
-          Restart
+          Restart, NoLock, KeepTorn
 
 Ids == 1..(MaxCalls + 1)
 
@@ -49,10 +59,14 @@ VARIABLES
   seen,     \* ghost: `starts` as it was when the last resume read the file
   known,    \* FALSE when resume found no journal: no history, not "none"
   issued,   \* ids handed out, ever
-  calls, crashes, resumed
+  calls, crashes, resumed,
+  lock,     \* who holds the journal's lock: 0 nobody, 1 the first, 2 the second
+  up        \* the processes that have the journal open for appending
 
 vars == <<file, lost, phase, cur, starts, returned, view, seen, known, issued,
-          calls, crashes, resumed>>
+          calls, crashes, resumed, lock, up>>
+(* What the first process's own steps leave alone. *)
+doors == <<lock, up>>
 
 Line(k, i, w) == [k |-> k, id |-> i, whole |-> w]
 Whole == {file[n] : n \in {n \in 1..Len(file) : file[n].whole}}
@@ -62,6 +76,7 @@ TypeOK ==
   /\ starts \in [Ids -> Nat]
   /\ view \in [Ids -> {"none", "done", "uncertain"}]
   /\ known \in BOOLEAN
+  /\ lock \in 0..2 /\ up \subseteq {1, 2}
 
 Init ==
   /\ file = <<>> /\ lost = FALSE
@@ -70,14 +85,18 @@ Init ==
   /\ view = [i \in Ids |-> "none"] /\ known = TRUE
   /\ seen = [i \in Ids |-> 0]
   /\ issued = {} /\ calls = 0 /\ crashes = 0 /\ resumed = FALSE
+  /\ lock = 1 /\ up = {1}
 
-(* The identity of a new call. The engine numbers calls past every id it  *)
-(* has issued, and on resume it adds every id the journal names, whole   *)
-(* or torn (a torn line names its id in its readable prefix).             *)
-Fresh ==
-  IF Restart
-    THEN 1 + Len(SelectSeq(file, LAMBDA l : l.whole /\ l.k = "intent"))
-    ELSE 1 + Cardinality(issued \cup {l.id : l \in {file[n] : n \in 1..Len(file)}})
+(* The identity of a new call: past every id the engine has issued. On     *)
+(* resume that is every id the journal names; the mutant starts again.    *)
+Past(ids) == 1 + (IF ids = {} THEN 0 ELSE CHOOSE m \in ids : \A n \in ids : n <= m)
+Fresh == Past(issued)
+
+(* What opening the journal leaves of it: the line a crash cut short is   *)
+(* cut off, so the next line does not run on from it. It was never        *)
+(* acknowledged, so no call left on it (`native::session::opening`).      *)
+Cut == IF KeepTorn THEN file ELSE SelectSeq(file, LAMBDA l : l.whole)
+Named(lines) == {lines[n].id : n \in 1..Len(lines)}
 
 (* The model asks for a call: the engine writes its intent (or, in the    *)
 (* mutant, dispatches first).                                              *)
@@ -90,7 +109,7 @@ Want ==
           THEN /\ starts' = [starts EXCEPT ![i] = @ + 1]
                /\ phase' = "Writing"
           ELSE /\ phase' = "Writing" /\ UNCHANGED starts
-  /\ UNCHANGED <<file, lost, returned, view, seen, known, crashes, resumed>>
+  /\ UNCHANGED <<file, lost, returned, view, seen, known, crashes, resumed, doors>>
 
 (* The intent line is appended and synced; then the dispatch leaves.     *)
 Intent ==
@@ -98,19 +117,19 @@ Intent ==
   /\ file' = Append(file, Line("intent", cur, TRUE))
   /\ phase' = "Running"
   /\ starts' = IF DispatchFirst THEN starts ELSE [starts EXCEPT ![cur] = @ + 1]
-  /\ UNCHANGED <<lost, cur, returned, view, seen, known, issued, calls, crashes, resumed>>
+  /\ UNCHANGED <<lost, cur, returned, view, seen, known, issued, calls, crashes, resumed, doors>>
 
 Return ==
   /\ phase = "Running"
   /\ returned' = returned \cup {cur}
   /\ phase' = "Ending"
-  /\ UNCHANGED <<file, lost, cur, starts, view, seen, known, issued, calls, crashes, resumed>>
+  /\ UNCHANGED <<file, lost, cur, starts, view, seen, known, issued, calls, crashes, resumed, doors>>
 
 Outcome ==
   /\ phase = "Ending"
   /\ file' = Append(file, Line("outcome", cur, TRUE))
   /\ phase' = "Idle" /\ cur' = 0
-  /\ UNCHANGED <<lost, starts, returned, view, seen, known, issued, calls, crashes, resumed>>
+  /\ UNCHANGED <<lost, starts, returned, view, seen, known, issued, calls, crashes, resumed, doors>>
 
 (* A crash: everything volatile is lost; a line being appended may be    *)
 (* left torn.                                                              *)
@@ -121,14 +140,15 @@ Crash ==
      \/ phase = "Writing" /\ file' = Append(file, Line("intent", cur, FALSE))
      \/ phase = "Ending" /\ file' = Append(file, Line("outcome", cur, FALSE))
   /\ phase' = "Down" /\ cur' = 0 /\ resumed' = FALSE
+  /\ up' = up \ {1} /\ lock' = IF lock = 1 THEN 0 ELSE lock
   /\ UNCHANGED <<lost, starts, returned, view, seen, known, issued, calls>>
 
 (* The journal file is lost. *)
 Lose ==
-  /\ ~lost /\ phase = "Down"
+  /\ ~lost /\ phase = "Down" /\ up = {}
   /\ lost' = TRUE
   /\ UNCHANGED <<file, phase, cur, starts, returned, view, seen, known, issued,
-                 calls, crashes, resumed>>
+                 calls, crashes, resumed, doors>>
 
 (* How resume reads one id from the whole lines. *)
 Judge(i) ==
@@ -138,6 +158,8 @@ Judge(i) ==
 
 Resume ==
   /\ phase = "Down"
+  /\ lock = 0 \/ NoLock
+  /\ IF lost THEN UNCHANGED doors ELSE lock' = 1 /\ up' = up \cup {1}
   /\ resumed' = TRUE
   /\ known' = ~(lost /\ ~MissingIsClean)
   /\ seen' = starts
@@ -147,11 +169,38 @@ Resume ==
        THEN starts' = [i \in Ids |-> IF Judge(i) = "uncertain" THEN starts[i] + 1 ELSE starts[i]]
        ELSE UNCHANGED starts
   /\ phase' = IF lost THEN "Down" ELSE "Idle"
-  /\ issued' = IF Restart THEN {}
-               ELSE issued \cup {file[n].id : n \in 1..Len(file)}
-  /\ UNCHANGED <<file, lost, cur, returned, calls, crashes>>
+  /\ issued' = IF Restart THEN {} ELSE Named(Cut)
+  /\ file' = IF lost THEN file ELSE Cut
+  /\ UNCHANGED <<lost, cur, returned, calls, crashes>>
+
+(* The second process opens the journal, when the lock lets it. *)
+SecondOpens ==
+  /\ 2 \notin up /\ ~lost
+  /\ lock = 0 \/ NoLock
+  /\ lock' = 2 /\ up' = up \cup {2} /\ file' = Cut
+  /\ UNCHANGED <<lost, phase, cur, starts, returned, view, seen, known,
+                 issued, calls, crashes, resumed>>
+
+(* It runs one call: intent, dispatch and outcome. *)
+SecondCalls ==
+  /\ 2 \in up /\ calls < MaxCalls
+  /\ LET i == Past(Named(file)) IN
+     /\ i \in Ids
+     /\ file' = file \o <<Line("intent", i, TRUE), Line("outcome", i, TRUE)>>
+     /\ starts' = [starts EXCEPT ![i] = @ + 1]
+     /\ returned' = returned \cup {i}
+  /\ calls' = calls + 1
+  /\ UNCHANGED <<lost, phase, cur, view, seen, known, issued, crashes, resumed, doors>>
+
+(* It leaves, or is killed: the lock goes with it either way. *)
+SecondEnds ==
+  /\ 2 \in up
+  /\ up' = up \ {2} /\ lock' = IF lock = 2 THEN 0 ELSE lock
+  /\ UNCHANGED <<file, lost, phase, cur, starts, returned, view, seen, known,
+                 issued, calls, crashes, resumed>>
 
 Next == Want \/ Intent \/ Return \/ Outcome \/ Crash \/ Lose \/ Resume
+        \/ SecondOpens \/ SecondCalls \/ SecondEnds
 
 Spec == Init /\ [][Next]_vars
 
@@ -177,6 +226,15 @@ MissingIsUnknown == (resumed /\ lost) => ~known
 (* One identity names one call: no two intent lines share an id. *)
 IdsUnique == \A n, m \in 1..Len(file) :
   (file[n].k = "intent" /\ file[m].k = "intent" /\ file[n].id = file[m].id) => n = m
+
+(* A cut line is never followed by another: only the last can be cut.     *)
+OnlyLastTorn == \A n \in 1..Len(file) : file[n].whole \/ n = Len(file)
+
+(* At most one process appends to the journal. *)
+OneAppender == Cardinality(up) <= 1
+
+(* Probe target: the second never has the journal once the first crashed.  *)
+NeverSecond == ~(crashes > 0 /\ 2 \in up)
 
 (* Probe target: no call is uncertain after a resume. Expected to be      *)
 (* violated (the state is reachable).                                     *)

@@ -62,6 +62,15 @@ def claims : List Name := [
   ``Writfold.Core.Conform.compact_is_output_spec,
   ``Writfold.Core.Conform.compact_cut_at_spec,
   ``Writfold.Core.Conform.compact_plan_spec,
+  -- Whether a session may be opened from its journal (#849)
+  ``Calculus.Session.firstBad_none,
+  ``Calculus.Session.firstBad_some,
+  ``Calculus.Session.held_never_opens,
+  ``Calculus.Session.damaged_never_opens,
+  ``Calculus.Session.damage_is_first,
+  ``Calculus.Session.torn_opens_and_says_so,
+  ``Calculus.Session.open_is_whole,
+  ``Writfold.Core.Conform.session_opening_spec,
   -- Which instruction files a session loads (#846)
   ``Calculus.Instructions.judge_load,
   ``Calculus.Instructions.judge_full,

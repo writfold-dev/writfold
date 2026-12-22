@@ -16,7 +16,7 @@ regenerates this page in the same commit.
 
 ## Coverage
 
-`LAW_COVERAGE judged=342 declared_out=273 remainder=0 of 615`
+`LAW_COVERAGE judged=343 declared_out=273 remainder=0 of 616`
 
 *judged*: translated functions linked to a law; *declared_out*: functions the
 calculus is not about, with a reason; *remainder*: functions in neither, which
@@ -1566,6 +1566,85 @@ never_due_unlimited (context : Nat) : due context 0 = false
 
 - Implemented by: `native.compact.due`
 - Caught by: `compact-law-due-unlimited`
+
+## Whether a session opens from its journal: never one another process holds or a damaged one, and a cut last line is said
+
+From `proofs/Calculus/Session.lean`.
+
+### `Calculus.Session.firstBad_none`
+
+No line is bad exactly when every line parses.
+
+```lean
+firstBad_none (parsed : List Bool) : ∀ i, firstBad i parsed = none ↔ ∀ p ∈ parsed, p = true
+```
+
+- Caught by: `session-law-end-is-bad`
+
+### `Calculus.Session.firstBad_some`
+
+The line found is bad, and every line before it parses.
+
+```lean
+firstBad_some (parsed : List Bool) : ∀ i k, firstBad i parsed = some k → ∃ n, k = i + n ∧ parsed[n]? = some false ∧ ∀ m < n, parsed[m]? = some true
+```
+
+- Caught by: `session-law-last-bad`, `session-law-end-is-bad`
+
+### `Calculus.Session.held_never_opens`
+
+A journal another process holds is refused, whatever it holds.
+
+```lean
+held_never_opens (parsed : List Bool) (tail : Bool) : opening parsed tail true = .held
+```
+
+- Implemented by: `native.session.opening`
+- Caught by: `session-law-opens-held`
+
+### `Calculus.Session.damaged_never_opens`
+
+A journal with a line that ended and does not parse is refused.
+
+```lean
+damaged_never_opens {parsed : List Bool} {tail isHeld : Bool} (h : false ∈ parsed) : opens (opening parsed tail isHeld) = false
+```
+
+- Implemented by: `native.session.opening`
+- Caught by: `session-law-opens-held`, `session-law-opens-damaged`
+
+### `Calculus.Session.damage_is_first`
+
+The refusal names the first line that does not parse.
+
+```lean
+damage_is_first {parsed : List Bool} {tail isHeld : Bool} {n : Nat} (h : opening parsed tail isHeld = .damaged n) : parsed[n]? = some false ∧ ∀ m < n, parsed[m]? = some true
+```
+
+- Implemented by: `native.session.opening`
+- Caught by: `session-law-opens-held`, `session-law-opens-damaged`, `session-law-names-the-next`
+
+### `Calculus.Session.torn_opens_and_says_so`
+
+Lines that all parse and a cut one after them: the session opens, and the answer says that a line was left out.
+
+```lean
+torn_opens_and_says_so {parsed : List Bool} (h : ∀ p ∈ parsed, p = true) : opening parsed true false = .torn ∧ opens (opening parsed true false) = true
+```
+
+- Implemented by: `native.session.opening`
+- Caught by: `session-law-torn-as-whole`
+
+### `Calculus.Session.open_is_whole`
+
+A journal opened without a word is free, parses whole and has no cut line; and such a journal is opened.
+
+```lean
+open_is_whole {parsed : List Bool} {tail isHeld : Bool} : opening parsed tail isHeld = .whole ↔ isHeld = false ∧ tail = false ∧ ∀ p ∈ parsed, p = true
+```
+
+- Implemented by: `native.session.opening`
+- Caught by: `session-law-opens-held`, `session-law-torn-as-whole`
 
 ## Which instruction files a session loads: whole or not at all, the nearest first, nothing another user can write
 
@@ -9187,6 +9266,7 @@ historical_events_unchanged {slots : List (α × Bool)} {order : List Nat} (vali
 | `native.run.attribute` | `Calculus.Run.attribution` | `Writfold.Core.Conform.attribute_implements` |
 | `native.run.credits` | `Calculus.Run.credits` | `Writfold.Core.Conform.credits_implements` |
 | `native.run.gate_plan` | `Calculus.Run.gatePlan` | `Writfold.Core.Conform.gate_plan_implements` |
+| `native.session.opening` | `Calculus.Session.opening` | `Writfold.Core.Conform.session_opening_spec` |
 | `native.splice.batch.apply_all` | `Calculus.Splice.applyAll` | `Writfold.Core.Conform.apply_all_implements` |
 | `native.splice.batch.create` | `Calculus.Splice.create` | `Writfold.Core.Conform.create_implements` |
 | `native.turn.step` | `Calculus.Turn.step` | `Writfold.Core.Conform.step_implements` |

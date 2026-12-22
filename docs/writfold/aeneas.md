@@ -64,6 +64,19 @@ consulted, what is recorded) is tested, not proved; the engine alone can
 make the `Permit` a `Dispatch` command carries (a private field and a test
 that it is made once, in `dispatch`).
 
+**Whether a session opens from its journal (#849, kernel;
+[RFC](../rfcs/2026-12-22-sessions-in-daily-use.md)).**
+`native::session::opening` is told whether each ended line parses, whether
+bytes follow the last newline and whether another process holds the file.
+`Calculus/Session.lean` proves that a held journal never opens
+(`held_never_opens`), that one with a damaged line never does
+(`damaged_never_opens`) and that the refusal names the first
+(`damage_is_first`), that a line a crash cut short is left out and said
+(`torn_opens_and_says_so`), and that a journal opened without a word is whole
+(`open_is_whole`). `Conform/Session.lean` links the extracted function for
+every journal and shows it never fails. The lock, the parsing and cutting the
+torn line off are tested, not proved.
+
 **Which instruction files a session loads (#846, kernel;
 [RFC](../rfcs/2026-12-22-project-instructions.md)).**
 `native::instructions::plan` gives each candidate `AGENTS.md` or `CLAUDE.md`,

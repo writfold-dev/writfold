@@ -167,8 +167,7 @@ fn work(
     crate::profiles::tell(&at.kb, &mut driver);
     driver.push(Event::SessionStart);
     let began = Instant::now();
-    let mut ended = None;
-    let mut closing = false;
+    let (mut ended, mut closing) = (None, false);
     loop {
         let mut ports = Ports {
             model: &mut *model,
@@ -180,6 +179,7 @@ fn work(
             rebranch(&mut views, &at.cwd);
             if let Some(how) = main_ended(&views) {
                 ended = Some(how);
+                stand(&policy, &mut file);
                 views.extend(told.changed());
                 if compact::due(engine.context(AgentId::MAIN), limit) && !closing {
                     driver.push(Event::Compact);
@@ -189,6 +189,7 @@ fn work(
             continue;
         }
         if closing {
+            stand(&policy, &mut file);
             break;
         }
         match from.recv_timeout(IDLE) {
@@ -209,6 +210,16 @@ fn work(
         }
     }
     Ok(ended)
+}
+
+/// Say in the journal where the session stands now (#849). A journal that
+/// cannot be written refuses every later intent by itself.
+#[expect(
+    clippy::let_underscore_must_use,
+    reason = "the journal keeps its own failure and refuses what follows it"
+)]
+fn stand(policy: &CorePolicy, file: &mut crate::journal::FileJournal) {
+    let _ = file.stand(policy.stands());
 }
 
 type Opened = (
@@ -269,19 +280,7 @@ pub fn interactive(
         .ok()
         .and_then(|text| text.trim().parse().ok())
         .unwrap_or(COMPACT_AT);
-    let shown = choice.clone();
     let source = crate::auth::Source::standard(crate::auth::OPENAI, Some(root.clone()));
-    let made_from = source.clone();
-    let make: Make = Box::new(move |sink| {
-        let mut model =
-            crate::provider::OpenAi::from_source(choice, tape.clone(), made_from, false)?;
-        model.set_live(sink);
-        let cancel = model.canceller();
-        Ok((
-            Box::new(model) as Box<dyn writfold_harness::port::Model>,
-            cancel,
-        ))
-    });
     let at = Where {
         kb: root,
         run,
@@ -290,11 +289,27 @@ pub fn interactive(
         clock: None,
         instructions,
     };
-    play::play(at, make, limit, (shown, ids), source)
+    let made_from = source.clone();
+    let make = move |choice: ModelChoice| maker(choice, tape.clone(), made_from.clone());
+    play::play(at, &make, limit, (choice, ids), source)
+}
+
+/// How a session's thread makes its model.
+fn maker(choice: ModelChoice, tape: crate::provider::Tape, source: crate::auth::Source) -> Make {
+    Box::new(move |sink| {
+        let mut model = crate::provider::OpenAi::from_source(choice, tape, source, false)?;
+        model.set_live(sink);
+        let cancel = model.canceller();
+        Ok((
+            Box::new(model) as Box<dyn writfold_harness::port::Model>,
+            cancel,
+        ))
+    })
 }
 
 mod models;
 pub mod play;
+mod sessions;
 mod signin;
 
 #[cfg(test)]

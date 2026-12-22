@@ -2,12 +2,15 @@
 //! focused one, Esc closes it. A parsed enum and nothing more: no plugin
 //! surface, no command the model can see or call. Pure, so the list changes
 //! what the operator sees and nothing any agent sees.
-use crate::models::{self, Models};
 use crate::{
     layout::Room,
     line::{Line, Tone},
     list::{self, Around, List, Pick, Row},
     status::{self, Held},
+};
+use crate::{
+    models::{self, Models},
+    sessions::{self, Sessions},
 };
 use writfold_harness::event::{Granted, ModelChoice};
 
@@ -26,6 +29,12 @@ pub enum Command {
     Models,
     /// Use this model from the next request (#848).
     Model(ModelChoice),
+    /// Open the list of earlier sessions.
+    Sessions,
+    /// End this session and open this one (#849).
+    Resume(String),
+    /// End this session and start another.
+    New,
     /// Sign in to the provider (RFC harness-login): opens the login box.
     Login,
     /// Remove the stored sign-in.
@@ -37,11 +46,13 @@ pub enum Command {
 /// The commands, in the order the list shows them: those that only show
 /// something first, so Enter on a list nobody read changes nothing. A
 /// command that is not built is not here.
-const COMMANDS: [(&str, &str); 7] = [
+const COMMANDS: [(&str, &str); 9] = [
     ("/help", "the commands and the keys"),
     ("/status", "how this session is signed in"),
     ("/approvals", "the approvals given, with their digests"),
     ("/model", "the model and its effort"),
+    ("/resume", "an earlier session of this work tree"),
+    ("/new", "end this session and start another"),
     ("/login", "sign in with ChatGPT or an API key"),
     ("/logout", "remove the stored sign-in"),
     ("/quit", "leave, as ctrl+d does"),
@@ -91,6 +102,10 @@ pub fn parse(line: &str) -> Result<Command, Refused> {
             id: (*id).to_owned(),
             effort: Some((*effort).to_owned()),
         })),
+        ["/resume" | "/sessions"] => Ok(Command::Sessions),
+        ["/resume", id] => Ok(Command::Resume((*id).to_owned())),
+        // The hand knows it from elsewhere; nothing is cleared.
+        ["/new" | "/clear"] => Ok(Command::New),
         ["/login"] => Ok(Command::Login),
         ["/logout"] => Ok(Command::Logout),
         // `/exit` is what the hand may know: read, not listed.
@@ -113,14 +128,16 @@ fn command_row(run: &str, help: &str) -> Row {
 pub struct Known<'a> {
     pub approvals: &'a [Granted],
     pub models: &'a Models,
+    pub sessions: &'a Sessions,
 }
 
 /// The rows for what is typed, and the header over them: the commands that
 /// begin with it, after `/approvals` one revoke for each approval in force,
-/// after `/model ` the models. A row's identity is the line it runs.
+/// after `/model ` the models, after `/resume ` the sessions. A row's identity is the line it runs.
 pub fn rows(typed: &str, known: Known<'_>) -> (String, Vec<Row>) {
     let typed = typed.trim_start();
-    if let Some(found) = models::rows(known.models, typed) {
+    let listed = models::rows(known.models, typed);
+    if let Some(found) = listed.or_else(|| sessions::rows(known.sessions, typed)) {
         return found;
     }
     let within = typed.starts_with("/approvals");
@@ -136,8 +153,15 @@ pub fn rows(typed: &str, known: Known<'_>) -> (String, Vec<Row>) {
             )
         })
         .filter(|row| row.id.starts_with(typed));
-    let header = "commands · enter runs · esc closes".to_owned();
-    (header, commands.chain(revokes).collect())
+    let rows: Vec<Row> = commands.chain(revokes).collect();
+    // A list of its own says so when it is empty; no command begins with
+    // this, and there is no list.
+    let header = if rows.is_empty() {
+        ""
+    } else {
+        "commands · enter runs · esc closes"
+    };
+    (header.to_owned(), rows)
 }
 
 /// A key the list of commands takes.
@@ -157,6 +181,8 @@ pub enum Did {
     Run(String),
     /// Put this in the prompt.
     Fill(String),
+    /// Say why the row in focus cannot be picked.
+    Say(String),
 }
 
 /// The text of the list one step back, from a model's efforts to the models.
@@ -206,15 +232,14 @@ impl Menu {
                     Some(Did::Fill(run))
                 }
                 Some(Pick::Row(run)) => Some(Did::Run(run.trim_end().to_owned())),
-                // No command is ever off.
-                Some(Pick::Off(_)) => None,
+                Some(Pick::Off(why)) => Some(Did::Say(why)),
                 None => (key == list::Key::Enter).then(|| Did::Run(typed.trim().to_owned())),
             },
         }
     }
 
     pub fn lines(&self, (header, rows): (&str, &[Row]), room: Room) -> Vec<Line> {
-        if rows.is_empty() {
+        if header.is_empty() {
             return Vec::new();
         }
         let around = Around {

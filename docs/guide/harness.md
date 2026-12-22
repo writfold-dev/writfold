@@ -417,6 +417,11 @@ exist is not sent; the harness says so and names `/help`.
 - `/model` lists the models. Enter on one that takes an effort lists its
   efforts, and Esc goes back. `/model ID` and `/model ID EFFORT` choose without
   the list, for any ID. See [the model](#the-model).
+- `/resume` lists the earlier sessions of this work tree, and Enter goes on
+  with one. `/resume ID` does it without the list.
+- `/new` (or `/clear`) ends this session and starts another on the same KB and
+  run. Nothing is deleted: the old session is in `/resume`. See
+  [earlier sessions](#earlier-sessions).
 - `/login` and `/logout` are under [starting it](#starting-it).
 - `/quit` (or `/exit`) leaves, as `Ctrl+D` does.
 
@@ -468,6 +473,16 @@ ids = ["another-model"]  # more rows for /model
 ```
 
 `--model-id` wins over the file, and `/model` wins over both. A project's file cannot name a model: a repository does not choose what you are billed for.
+
+### Earlier sessions
+
+`writfold --resume` goes on with the last session of this work tree, and `--resume ID` with that one. In a session, `/resume` lists them, the last written first: the ID, when it was last written, how many prompts, how it ended and the first prompt. Type to filter by ID or prompt.
+
+A session that cannot be opened is listed with the reason: it is open in another terminal, or its journal is damaged. One session has one terminal: a second start on the same ID is refused until the first has left. A killed process leaves nothing locked.
+
+The conversation, the mode and the model you chose come back. Session approvals do not. If the branch, `HEAD` or the policy changed while the session was closed, the start says so, and the model is told to read files again.
+
+`/resume` and `/new` end the session you are in first, as leaving does, and wait for no turn: while one runs, press Esc, then try again. `/new` keeps the model in use and confirm mode.
 
 ### The status box
 

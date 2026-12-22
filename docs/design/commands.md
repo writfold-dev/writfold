@@ -9,8 +9,8 @@ The commands of the composer and the screens they add, as planned in the [daily 
 | [/usage](#usage) | planned |
 | [/skills](#skills) | planned |
 | [/model](#model) | built |
-| [/resume](#resume) | planned |
-| [/resume at sixty columns](#resume60) | planned |
+| [/resume](#resume) | built |
+| [/resume at sixty columns](#resume60) | built |
 | [/tree](#tree) | planned |
 | [/compact](#compact) | planned |
 | [Instructions at start](#instructions) | built |
@@ -66,7 +66,7 @@ On a ChatGPT plan the rows are the account's own catalogue, read once when the l
 <a id="resume"></a>
 ## /resume
 
-**Planned.** The sessions of this work tree: [#849](https://github.com/writfold-dev/writfold/issues/849). What the model remembers of one: [#470](https://github.com/writfold-dev/writfold/issues/470).
+**Built.** The sessions of this work tree: [#849](https://github.com/writfold-dev/writfold/issues/849). What the model remembers of one: [#470](https://github.com/writfold-dev/writfold/issues/470).
 
 The list is the journal directory, read when it opens. A session that cannot be opened is an off row with its reason. Dates are the journal's last write, never "2 h ago".
 
@@ -75,7 +75,7 @@ The list is the journal directory, read when it opens. A session that cannot be 
 <a id="resume60"></a>
 ## /resume at sixty columns
 
-**Planned.** The list's narrow rule: [#847](https://github.com/writfold-dev/writfold/issues/847). Drawn at 60 columns.
+**Built.** The list's narrow rule: [#847](https://github.com/writfold-dev/writfold/issues/847). Drawn at 60 columns.
 
 The right cell goes first, then the middle is cut. The label stays and no row wraps.
 
