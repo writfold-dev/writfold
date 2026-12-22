@@ -13,7 +13,8 @@ d · policy pinned at 9c41e07: 3 guard rules, 1 delivery mode
 =
 p ❯ █
 =
-s fable-5.2 · fix/timeout-default · ctx 4%{>}session 7f3a9c
+o ~/work/harbor · fix/timeout-default · 2 changed{>}session 7f3a9c
+s fable-5.2 · ctx 4%
 t idle · ctrl+o output · ctrl+c clear, again to exit
 
 ## opening | A session opens | partial | The rows are built (#913). | shot
@@ -24,7 +25,8 @@ d   ⎿ /help for commands · shift+tab asks before each change
 =
 p ❯ █
 =
-s gpt-6.3-astra · fix/sign · auto{>}s-7f3a9c
+o ~/work/ledgerlite · fix/sign · clean{>}s-7f3a9c
+s gpt-6.3-astra · auto
 t idle · ctrl+o output · ctrl+c clear, twice to exit
 
 ## stream | Streaming | partial | The screen is built. Live keys only: #560.
@@ -40,7 +42,8 @@ d   ⎿ test result: FAILED. 1 passed; 1 failed; 142 filtered out
 =
 p ❯ █
 =
-s fable-5.2 · fix/timeout-default · ctx 7%{>}session 7f3a9c
+o ~/work/harbor · fix/timeout-default · 2 changed{>}session 7f3a9c
+s fable-5.2 · ctx 7%
 t Run(cargo test -p harbor timeout) · esc interrupt · ctrl+o output
 
 ## result | Results | partial | Trailers are built. The receipt line: #559.
@@ -122,7 +125,8 @@ b │   1. Yes, this call, once
 b │ ❯ 2. No
 b │   3. No, and say what to do instead
 b ╰
-s load test · auto · 16 agents{>}16 agents streaming, one tool flooding
+o {>}16 agents streaming, one tool flooding
+s load test · auto · 16 agents
 t streaming · ↑↓ move · enter confirm · 1-3 choose · y yes · n no · esc no
 
 ## passed | Passed once, still owed | planned | Open work: #544, #546, #551.
@@ -135,7 +139,8 @@ p ● The fallback is 5 ms again. Adding the changelog entry now.
 =
 p ❯ █
 =
-s fable-5.2 · fix/timeout-default · ctx 13% · owes: changelog-entry{>}session 7f3a9c
+o ~/work/harbor · fix/timeout-default · 2 changed{>}session 7f3a9c
+s fable-5.2 · ctx 13% · owes: changelog-entry
 t writing · esc interrupt · ctrl+o output
 
 ## ask | The agent asks | partial | The ask tool and its box are built. | shot
@@ -149,10 +154,11 @@ b │   2. 5 ms, and 50 ms in tests · keeps the fixture as it is; adds a second
 b │   3. Leave 50 ms · and record a decision that replaces D-014
 b │   4. type an answer
 b ╰
-s scripted mock model · auto · 2 agents{>}demo
+o {>}demo
+s scripted mock model · auto · 2 agents
 t waiting for the operator · ↑↓ move · enter confirm · 1-4 choose · esc dismiss
-a ● main          waiting for the operator
-a ✓ reviewer      done
+x   {ok:●} {b:main}          {am:waiting for the operator}{>}       {dim:14s}{f: · }{dim:4.1k tokens}
+x     {ok:✓} {dim:reviewer}    {dim:done}{>}{dim:1/20}{f: · }{dim: 9s}{f: · }{dim:1.2k tokens}
 
 ## network | Permission: the network | partial | Open work: #547, #551. | shot
 The first rung adds the network and nothing else.
@@ -167,7 +173,8 @@ b │   1. Yes, this call, once
 b │ ❯ 2. No
 b │   3. No, and say what to do instead
 b ╰
-s load test · auto · 16 agents{>}16 agents streaming, one tool flooding
+o {>}16 agents streaming, one tool flooding
+s load test · auto · 16 agents
 t streaming · ↑↓ move · enter confirm · 1-3 choose · y yes · n no · esc no
 
 ## folder | Permission: a folder | partial | Open work: #547, #551. | shot
@@ -185,7 +192,8 @@ b │   1. Yes, this call, once
 b │ ❯ 2. No
 b │   3. No, and say what to do instead
 b ╰
-s load test · auto · 16 agents{>}16 agents streaming, one tool flooding
+o {>}16 agents streaming, one tool flooding
+s load test · auto · 16 agents
 t streaming · ↑↓ move · enter confirm · 1-3 choose · y yes · n no · esc no
 
 ## outside | Permission: outside the sandbox | partial | Open work: #546, #547, #551. | shot
@@ -209,10 +217,11 @@ b │   2. Yes, for this session: starts with `gh pr`
 b │ ❯ 3. No
 b │   4. No, and say what to do instead
 b ╰
-s scripted mock model · auto · 2 agents{>}demo
+o {>}demo
+s scripted mock model · auto · 2 agents
 t waiting for the operator · ↑↓ move · enter confirm · 1-4 choose · y yes · n no · esc no
-a ● main          waiting for the operator
-a   ✓ reviewer    done
+x   {ok:●} {b:main}          {am:waiting for the operator}{>}       {dim:14s}{f: · }{dim:4.1k tokens}
+x     {ok:✓} {dim:reviewer}    {dim:done}{>}{dim:1/20}{f: · }{dim: 9s}{f: · }{dim:1.2k tokens}
 
 ## menu | Commands | partial | The box: #551. | shot
 A prompt that begins with / opens a menu. Enter runs, Esc closes.
@@ -221,7 +230,8 @@ p ❯ To agent-0 │ /
 =
 d   /approvals           list the approvals given, with their digests
 d   /approvals revoke 1  revoke the network: gh pr
-s load test · auto · 16 agents{>}16 agents streaming, one tool flooding
+o {>}16 agents streaming, one tool flooding
+s load test · auto · 16 agents
 t streaming · esc interrupt · ctrl+o output · ctrl+c clear, twice to exit
 
 ## approvals | /approvals | partial | The box: #551. | shot
@@ -232,7 +242,8 @@ d   2 once    no sandbox: make deploy sha256:bb22
 =
 p ❯ To agent-0 │
 =
-s load test · auto · 16 agents{>}16 agents streaming, one tool flooding
+o {>}16 agents streaming, one tool flooding
+s load test · auto · 16 agents
 t streaming · ↓ agents · esc interrupt · ctrl+o output · ctrl+c clear, twice to exit
 
 ## request | The whole request | partial | The box: #551. | shot
@@ -293,7 +304,8 @@ d   rewind to before a prompt · enter edits it · esc closes
 p     1  Restore the 5 ms default in src/config.rs
 p     2  Does an explicit override still win?
 p     3  Add a test for the override
-s gpt-6.3-astra · auto{>}s-shot
+o {>}s-shot
+s gpt-6.3-astra · auto
 t done · esc esc rewind · ctrl+o output · ctrl+c clear, twice to exit · shift+tab mode
 
 ## recall | Prompt history | partial | The screen is built. | shot
@@ -307,7 +319,8 @@ p ● Café is open.
 =
 p ❯ Does an explicit override still win?
 =
-s gpt-6.3-astra · auto{>}s-shot
+o {>}s-shot
+s gpt-6.3-astra · auto
 t done · esc esc rewind · ctrl+o output · ctrl+c clear, twice to exit · shift+tab mode
 
 ## agents | Subagents | partial | Rows are built. Spawn with grants and request counts: #478. | shot
@@ -316,10 +329,11 @@ w ● Spawn(reviewer)
 =
 p ❯ To main │
 =
-s scripted mock model · auto · 2 agents · owes: kb gate run unit{>}demo
-t Spawn(reviewer) · ↓ agents · esc interrupt · ctrl+o output · ctrl+c clear, twice to exit
-a   ● main          Spawn(reviewer)
-a     ○ reviewer    thinking
+o {>}demo
+s scripted mock model · auto · 2 agents · owes: kb gate run unit
+t waiting on reviewer · ↓ agents · esc interrupt · ctrl+o output · ctrl+c clear, twice to exit
+x   {ok:●} {b:main}          {dim:waiting on reviewer}{>}       {dim:14s}{f: · }{dim:4.1k tokens}
+x     {f:○} {am:reviewer}    {dim:thinking}{>}{dim:1/20}{f: · }{dim: 9s}{f: · }{dim:1.2k tokens}
 
 ## picker | The agent list | partial | Keys, the addressed prompt, m, x then y, and click are built. | shot
 ↓ from the draft's last row, or a click, moves the keys to the list. The draft stays.
@@ -327,10 +341,11 @@ w ● Spawn(reviewer)
 =
 p ❯ To main │
 =
-s scripted mock model · auto · 2 agents · owes: kb gate run unit{>}demo
-t Spawn(reviewer) · ↑↓ move · enter open · m mail · x stop · esc back
-a   ● main          Spawn(reviewer)
-a ❯   ○ reviewer    Read(src/config.rs)
+o {>}demo
+s scripted mock model · auto · 2 agents · owes: kb gate run unit
+t waiting on reviewer · ↑↓ move · enter open · m mail · x stop · esc back
+x   {ok:●} {b:main}          {dim:waiting on reviewer}{>}       {dim:14s}{f: · }{dim:4.1k tokens}
+x {focus}{ac:❯}   {f:○} {am:reviewer}    {dim:Read(src/config.rs)}{>}{dim:1/20}{f: · }{dim: 9s}{f: · }{dim:1.2k tokens}
 
 ## opened | An agent, opened | partial | The filtered view with the chrome fixed is built. Grants in the breadcrumb: #478. | shot
 Enter swaps only the transcript. The prompt, status box and rows stay put, and the draft is still to main.
@@ -341,10 +356,11 @@ w ● Read(src/config.rs)
 =
 p ❯ To main │
 =
-s scripted mock model · auto · 2 agents · owes: kb gate run unit{>}demo
+o {>}demo
+s scripted mock model · auto · 2 agents · owes: kb gate run unit
 t reviewer · rows 1–3 of 3, following · ↑↓ scroll · tab next agent · m mail · x stop · esc back
-a   ● main          Spawn(reviewer)
-a ❯   ○ reviewer    Read(src/config.rs)
+x   {ok:●} {b:main}          {dim:waiting on reviewer}{>}       {dim:14s}{f: · }{dim:4.1k tokens}
+x {focus}{ac:❯}   {f:○} {am:reviewer}    {dim:Read(src/config.rs)}{>}{dim:1/20}{f: · }{dim: 9s}{f: · }{dim:1.2k tokens}
 
 ## mail | Mail | partial | The mail prompt, host block and row flag are built. | shot
 m readdresses the prompt for one line: Enter sends, Esc brings the draft back. Mail rides the recipient's next request, so a host block and a row flag show where it waits.
@@ -358,10 +374,11 @@ d   ⎿ and keep the fixture off
 =
 p ❯ To main │
 =
-s scripted mock model · auto · 2 agents · owes: kb gate run unit{>}demo
+o {>}demo
+s scripted mock model · auto · 2 agents · owes: kb gate run unit
 t reviewer · rows 1–6 of 6, following · ↑↓ scroll · tab next agent · m mail · x stop · esc back
-a   ● main          Spawn(reviewer)
-a ❯   ○ reviewer    Read(src/config.rs) · ✉ 1
+x   {ok:●} {b:main}          {dim:waiting on reviewer}{>}       {dim:14s}{f: · }{dim:4.1k tokens}
+x {focus}{ac:❯}   {f:○} {am:reviewer}    {ac:✉ 1}{f: · }{dim:Read(src/config.rs)}{>}{dim:1/20}{f: · }{dim: 9s}{f: · }{dim:1.2k tokens}
 
 ## child | A child asks | planned | Open work: #552, #551.
 A child's question goes to you, not to its waiting parent. The box names the agent. One box at a time, in the order raised; the rows say who waits.
@@ -376,12 +393,13 @@ b │   2. Both                  two tests; the second takes 20 ms
 b │   3. Something else:       type an answer
 b ╰ ↑↓ move · 1–3 pick · enter confirm · esc dismiss · then: main/docs asks for the network
 
-s fable-5.2 · fix/timeout-default · ctx 19% · 4 agents{>}session 7f3a9c
+o ~/work/harbor · fix/timeout-default · 2 changed{>}session 7f3a9c
+s fable-5.2 · ctx 19% · 4 agents
 t waiting for the operator · esc dismiss · ctrl+o output
-a   ● main        waiting on 3 spawns · 41.2k tokens
-a     ○ reviewer    Read(src/config.rs) · 4/20 · 12.0k tokens
-a     ○ tester      waiting for the operator · 3/20 · 9.9k tokens
-a     ○ docs        asked · 2nd in line · 2/20 · 4.1k tokens
+x   {ok:●} {b:main}          {dim:waiting on 3 agents}{>}       {dim:2m 07s}{f: · }{dim:41.2k tokens}
+x     {f:○} {am:reviewer}    {dim:Read(src/config.rs)}{>}{dim:4/20}{f: · }{dim:1m 31s}{f: · }{dim:12.0k tokens}
+x     {f:○} {am:tester}      {am:waiting for the operator}{>}{dim:3/20}{f: · }{dim:1m 12s}{f: · }{dim: 9.9k tokens}
+x     {f:○} {am:docs}        {am:asked · 2nd in line}{>}{dim:2/20}{f: · }{dim:   48s}{f: · }{dim: 4.1k tokens}
 
 ## stop | Stopping a child | partial | x then y is built. Ending the child's process: #529. | shot
 x names the child and what it is running. Only y stops it. The target is the agent, not the row.
@@ -389,10 +407,11 @@ w ● Spawn(reviewer)
 =
 p ❯ To main │
 =
-s scripted mock model · auto · 2 agents · owes: kb gate run unit{>}demo
+o {>}demo
+s scripted mock model · auto · 2 agents · owes: kb gate run unit
 t stop reviewer? Read(src/config.rs) is running · y stop · any other key keeps it
-a   ● main          Spawn(reviewer)
-a ❯   ○ reviewer    Read(src/config.rs)
+x   {ok:●} {b:main}          {dim:waiting on reviewer}{>}       {dim:14s}{f: · }{dim:4.1k tokens}
+x {focus}{ac:❯}   {f:○} {am:reviewer}    {dim:Read(src/config.rs)}{>}{dim:1/20}{f: · }{dim: 9s}{f: · }{dim:1.2k tokens}
 
 ## stopped | A stop's receipt | partial | The stopped row is built. The receipt line and the uncertain-call count: #529, #527. | shot
 y stops the reviewer: its row turns to a cross and says interrupted, and its transcript ends where it was.
@@ -403,10 +422,11 @@ w ● Read(src/config.rs)
 =
 p ❯ To main │
 =
-s scripted mock model · auto · 2 agents · owes: kb gate run unit{>}demo
+o {>}demo
+s scripted mock model · auto · 2 agents · owes: kb gate run unit
 t reviewer · rows 1–3 of 3, following · ↑↓ scroll · tab next agent · m mail · x stop · esc back
-a   ● main          Spawn(reviewer)
-a ❯   ✗ reviewer    interrupted
+x   {ok:●} {b:main}          {dim:waiting on reviewer}{>}       {dim:14s}{f: · }{dim:4.1k tokens}
+x {focus}{ac:❯}   {err:✗} {dim:reviewer}    {dim:stopped by you}{>}{dim:1/20}{f: · }{dim: 9s}{f: · }{dim:1.2k tokens}
 
 ## finish | Finishing | partial | The stop site is built. The uncertain-call count: #560. | shot
 "Done" is a call like any other. The stop site refuses while a gate is owed, the gate runs inside the turn, and the turn settles.
@@ -422,7 +442,8 @@ p ● unit is satisfied on this change.
 =
 p ❯
 =
-s scripted mock model{>}demo
+o {>}demo
+s scripted mock model
 t done · ctrl+o output · ctrl+c clear, twice to exit
 
 ## pager | The pager | partial | The screen is built. | shot
@@ -462,7 +483,8 @@ g   ⎿ complete · kb:hook · #25
 =
 p ❯ █
 =
-s fable-5.2 · fix/timeout-default · ctx 6% · 1 uncertain call{>}session 7f3a9c
+o ~/work/harbor · fix/timeout-default · 2 changed{>}session 7f3a9c
+s fable-5.2 · ctx 6% · 1 uncertain call
 t idle · ctrl+o output · ctrl+c clear, again to exit
 
 ## narrow | Sixty columns | partial | Cut, never wrapped: built. What is dropped first: #560. | 60 | shot
@@ -482,10 +504,11 @@ w ● Spawn(reviewer)
 =
 p ❯ To main │
 =
+o 
 s scripted mock model · auto · owes: kb gate run unit
-t Spawn(reviewer) · ↑↓ move · enter open · m mail
-a   ● main          Spawn(reviewer)
-a ❯   ○ reviewer    Read(src/config.rs)
+t waiting on reviewer · ↑↓ move · enter open · m mail
+x   {ok:●} {b:main}          {dim:waiting on rev…}{>}       {dim:14s}{f: · }{dim:4.1k tokens}
+x {focus}{ac:❯}   {f:○} {am:reviewer}    {dim:Read(src/conf…}{>}{dim:1/20}{f: · }{dim: 9s}{f: · }{dim:1.2k tokens}
 
 ## ascii | No colour, ASCII | partial | The glyph map and NO_COLOR are built. | shot
 Without the glyphs, the same rows in ASCII. Colour never speaks alone: a refusal has its x, a diff its signs, the focus its >.
@@ -505,8 +528,9 @@ d * Spawn(reviewer)
 d ---------------------------------------------------------------------------------------------------
 d > To main |
 d ---------------------------------------------------------------------------------------------------
-d +- scripted mock model - auto - 2 agents - owes: kb gate run unit                              demo
-d +- > Spawn(reviewer) - up/down move - enter open - m mail - x stop - esc back
-d   * main          Spawn(reviewer)
-d >   o reviewer    Read(src/config.rs)
+d +-                                                                                             demo
+d |  scripted mock model - auto - 2 agents - owes: kb gate run unit
+d +- > waiting on reviewer - up/down move - enter open - m mail - x stop - esc back
+d   * main          waiting on reviewer                                                 14s - 4.1k tokens
+d >   o reviewer    Read(src/config.rs)                                          1/20 -  9s - 1.2k tokens
 

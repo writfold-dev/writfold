@@ -126,9 +126,9 @@ def until(name, word, tries=60):
 
 
 def bar(name):
-    """The status box's first line, as it is now."""
-    rows = [line for line in pane(name).splitlines() if line.startswith('╭─')]
-    return rows[-1] if rows else ''
+    """The status box's place and facts, as they are now."""
+    rows = pane(name).splitlines()
+    return ' '.join(next((row for row in reversed(rows) if row.startswith(edge)), '') for edge in ('╭─', '│  '))
 
 
 def until_bar(name, word):
@@ -209,7 +209,7 @@ def key(name):
 
 
 def prompt_at_the_bottom(rows):
-    return len(rows) == 30 and rows[-1].startswith('╰─') and rows[-2].startswith('╭─')
+    return len(rows) == 30 and rows[-1].startswith('╰─') and rows[-3].startswith('╭─')
 
 
 tmux('new-session', '-d', '-s', 'one', '-x', '100', '-y', '30', '-c', KB, 'sh', '-c',

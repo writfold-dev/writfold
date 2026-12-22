@@ -11,9 +11,10 @@ use crate::{
     glyph,
     layout::Room,
     line::{Fill, Line, Tone},
-    live::{self, Composer},
+    live::Composer,
     openview,
     picker::{self, Key, Mode, Picker},
+    rows,
     scene::Scene,
     status::{self, Fields, Held},
     transcript,
@@ -90,6 +91,7 @@ impl Session {
             }
             Step::Opened(with) => self.scene.opened(with),
             Step::Frame(ms) => {
+                self.scene.clock(*ms);
                 if let Some(boxed) = self.boxed.as_mut() {
                     boxed.tick(*ms, true);
                 }
@@ -136,9 +138,9 @@ impl Session {
     /// Paint a frame: rows that settled go to the scrollback once, the
     /// rest is the live region.
     pub fn frame(&mut self, room: Room) -> Vec<Line> {
-        let agents = live::agent_rows(&self.scene, room, self.focus());
-        let rows = LIVE_ROWS.saturating_sub(agents.len()).max(1);
-        let frame = self.composer.compose(&self.scene, room, rows);
+        let agents = rows::agent_rows(&self.scene, room, self.focus());
+        let left = LIVE_ROWS.saturating_sub(agents.len()).max(1);
+        let frame = self.composer.compose(&self.scene, room, left);
         self.scrollback.extend(frame.commit);
         let mut live = frame.live;
         live.extend(agents);
@@ -164,14 +166,14 @@ impl Session {
             .find(|row| row.agent == agent)
             .map_or("agent", |row| row.name.as_str());
         let doing = openview::doing(name, (1.min(rows), rows, true), rows);
-        out.push(status::first(&fields, room));
-        out.push(status::second(
+        out.push(status::facts(&fields, room));
+        out.push(status::doing(
             &doing,
             false,
             &status::hints(Held::Open),
             room,
         ));
-        out.extend(live::agent_rows(&self.scene, room, Some(agent)));
+        out.extend(rows::agent_rows(&self.scene, room, Some(agent)));
         out
     }
 

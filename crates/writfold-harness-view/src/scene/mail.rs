@@ -104,6 +104,7 @@ impl Scene {
             | View::RequestFailed { .. }
             | View::Loaded { .. }
             | View::Branch(_)
+            | View::Tree(_)
             | View::Model(_)
             | View::Injected { .. }
             | View::TurnEnded { .. }

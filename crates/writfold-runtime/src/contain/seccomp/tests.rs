@@ -69,6 +69,20 @@ fn clone_with_a_new_user_namespace_is_refused_and_a_plain_clone_is_not() -> Test
 }
 
 #[test]
+fn a_socket_to_the_virtual_machines_host_is_refused_and_no_other() -> TestResult {
+    let Some(table) = TABLE.as_ref() else {
+        return Ok(());
+    };
+    let p = program(table);
+    for family in 0..64 {
+        let want = if family == AF_VSOCK { EPERM } else { ALLOW };
+        let got = answer(&p, (table.audit_arch, table.socket, family))?;
+        assert_eq!(got, want, "family {family}");
+    }
+    Ok(())
+}
+
+#[test]
 fn another_architecture_ends_the_process_and_x32_is_refused() -> TestResult {
     let Some(table) = TABLE.as_ref() else {
         return Ok(());

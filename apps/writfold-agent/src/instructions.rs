@@ -99,6 +99,7 @@ fn own(path: &Path, resolved: &Path) -> bool {
 /// `path` under the home folder as `~/…`, else as it is.
 pub(crate) fn shown(path: &Path, home: Option<&Path>) -> String {
     match home.and_then(|home| path.strip_prefix(home).ok()) {
+        Some(rest) if rest.as_os_str().is_empty() => "~".to_owned(),
         Some(rest) => format!("~/{}", rest.display()),
         None => path.display().to_string(),
     }

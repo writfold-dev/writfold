@@ -222,7 +222,7 @@ why = "what the engine must do next: the answer of batch::step, not a stored wor
 function = "native.approval.standing"
 implements = "Calculus.Approval.standing"
 theorem = "Writfold.Core.Conform.approval_standing_implements"
-laws = ["Calculus.Approval.auto_is_standing", "Calculus.Approval.mode_never_loosens", "Calculus.Approval.outside_always_asks"]
+laws = ["Calculus.Approval.auto_is_standing", "Calculus.Approval.mode_never_loosens", "Calculus.Approval.outside_always_asks", "Calculus.Approval.confirm_asks_commit"]
 
 [[link]]
 function = "native.approval.effective"
@@ -294,7 +294,7 @@ why = "how much the operator is asked, a setting of the host and never a stored 
 
 [[local]]
 type = "native.approval.Class"
-why = "what a call's effect touches, read from the call by the host and never a stored word; classOf maps all four"
+why = "what a call's effect touches, read from the call by the host and never a stored word; classOf maps all five"
 
 [[local]]
 type = "native.approval.Standing"
@@ -1047,6 +1047,72 @@ function = "native.web.saw"
 implements = "Calculus.Web.saw"
 theorem = "Writfold.Core.Conform.web_saw_implements"
 laws = ["Calculus.Web.web_never_saw"]
+
+[[link]]
+function = "native.commit.governing"
+implements = "Calculus.Commit.governing"
+theorem = "Writfold.Core.Conform.commit_governing_implements"
+laws = ["Calculus.Commit.commit_never_publishes", "Calculus.Commit.commit_governs_commit"]
+
+[[link]]
+function = "native.commit.covers"
+implements = "Calculus.Commit.covers"
+theorem = "Writfold.Core.Conform.commit_covers_implements"
+laws = ["Calculus.Commit.commit_cover_iff", "Calculus.Commit.commit_never_publishes"]
+
+[[link]]
+function = "native.commit.admit"
+implements = "Calculus.Commit.admit"
+theorem = "Writfold.Core.Conform.commit_admit_implements"
+laws = ["Calculus.Commit.commit_needs_write", "Calculus.Commit.commit_needs_grant", "Calculus.Commit.commit_within_tree", "Calculus.Commit.new_branch_only", "Calculus.Commit.commit_exactly_approved", "Calculus.Commit.session_commit_same_branch", "Calculus.Commit.commit_deny_stays", "Calculus.Commit.commit_off_stays", "Calculus.Commit.commit_no_operator_never_asks", "Calculus.Commit.asked_then_admitted", "Calculus.Commit.project_never_admits_more", "Calculus.Commit.admit_inv"]
+
+[[link]]
+function = "native.commit.paths_flaw"
+implements = "Calculus.Commit.pathsFlaw"
+theorem = "Writfold.Core.Conform.commit_paths_implements"
+laws = ["Calculus.Commit.pathsFlaw_none"]
+
+[[link]]
+function = "native.commit.branch_flaw"
+implements = "Calculus.Commit.branchFlaw"
+theorem = "Writfold.Core.Conform.commit_branch_implements"
+laws = ["Calculus.Commit.branchFlaw_none"]
+
+[[out]]
+function = "native.commit.answered"
+why = "whether the operator's answer admits the call, an intermediate of admit; proved by commit_answered_implements"
+
+[[out]]
+function = "native.commit.judged"
+why = "what the rules and the standing leave open, the last step of admit; proved by commit_judged_implements"
+
+[[local]]
+type = "native.commit.Act"
+why = "a commit, a push or a post, read from the call by the host and never a stored word; commitActOf keeps all three"
+
+[[local]]
+type = "native.commit.Place"
+why = "where a named path lies, as the host classified it for one call and never a stored word; commitPlaceOf keeps all four"
+
+[[local]]
+type = "native.commit.Fresh"
+why = "the new branch a call asks for, two facts the host reads; commitFreshOf keeps both"
+
+[[local]]
+type = "native.commit.Call"
+why = "the commit a call asks for, an input of admit and never a stored word; commitCallOf keeps every field"
+
+[[local]]
+type = "native.commit.Approval"
+why = "the operator's answer the host holds for a call, by an interned number; commitApprovalOf keeps both"
+
+[[local]]
+type = "native.commit.Refusal"
+why = "why a commit is refused, an answer of admit the host puts into words; commitRefusalOf keeps every one"
+
+[[local]]
+type = "native.commit.Admission"
+why = "the answer of admit, not a stored word; commitAdmissionOf keeps all three"
 
 [[link]]
 function = "native.receipt.report"

@@ -13,7 +13,8 @@ l   /agents       the agent profiles declared here
 l   /kb           ask the KB: find, show, runs, gate status
 l   /approvals    the approvals given, with their digests
 d   … 8 more · type to filter
-s gpt-6.3-astra · Using ChatGPT plan · fix/timeout-default · auto · ctx 4%
+o ~/work/harbor · fix/timeout-default · 2 changed
+s gpt-6.3-astra · Using ChatGPT plan · auto · ctx 4%
 t idle · ↑↓ move · enter run · tab complete · esc close
 
 ## status | /status | built | One block for where the session stands: #850.
@@ -30,10 +31,11 @@ d   standing       auto · change held · network asks · folders asks · web of
 =
 p ❯ █
 =
-s gpt-6.3-astra · Using ChatGPT plan · fix/timeout-default · auto · ctx 4%
+o ~/work/harbor · fix/timeout-default · 2 changed
+s gpt-6.3-astra · Using ChatGPT plan · auto · ctx 4%
 t idle · esc esc rewind · ctrl+o output · ctrl+c clear, twice to exit · shift+tab mode
 
-## usage | /usage | built | What the session used, in the provider's own numbers: #850.
+## usage | /usage | built | What the session used, in the provider's own numbers: #850. Replaced by a screen of its own, drawn in usage.md: #961.
 Nothing here is an estimate. The harness holds no prices, computes no quota and never infers when a limit resets: on a plan it names the page where OpenAI shows that.
 d · usage · as the provider reported it
 d   context    41.2k of 1.05M tokens · 4% · a cut is due at 120k
@@ -44,7 +46,8 @@ d   plan       Using ChatGPT plan · usage and limits: https://chatgpt.com/setti
 =
 p ❯ █
 =
-s gpt-6.3-astra · Using ChatGPT plan · fix/timeout-default · auto · ctx 4% · 3 agents
+o ~/work/harbor · fix/timeout-default · 2 changed
+s gpt-6.3-astra · Using ChatGPT plan · auto · ctx 4% · 3 agents
 t idle · ↓ agents · esc esc rewind · ctrl+o output · ctrl+c clear, twice to exit
 
 ## skills | /skills | built | What is declared for this session, and a load by the operator: #851.
@@ -56,7 +59,8 @@ d   skills · enter loads for main · ctrl+o reads · esc closes
 l - release        defined twice: cannot be loaded
 l   review         ~/kb/.writfold/skills/review.toml    91aa…0f3e
 l ❯ rust · loaded  .writfold/skills/rust.toml           5be1…c20a
-s gpt-6.3-astra · Using ChatGPT plan · fix/timeout-default · auto · ctx 4%
+o ~/work/harbor · fix/timeout-default · 2 changed
+s gpt-6.3-astra · Using ChatGPT plan · auto · ctx 4%
 t idle · ↑↓ move · enter load · ctrl+o read · esc close
 
 ## model | /model | built | The models this sign-in offers, and the effort: #848.
@@ -68,7 +72,8 @@ d   models your plan offers · enter chooses · esc closes
 l ❯ gpt-6.3-astra       1.05M window   effort medium   in use
 l   another-model       128k window   no effort setting
 l   a-third-model       window not known
-s gpt-6.3-astra · Using ChatGPT plan · fix/timeout-default · auto · ctx 4%
+o ~/work/harbor · fix/timeout-default · 2 changed
+s gpt-6.3-astra · Using ChatGPT plan · auto · ctx 4%
 t idle · ↑↓ move · enter choose · esc close
 
 ## resume | /resume | built | The sessions of this work tree: #849. What the model remembers of one: #470.
@@ -83,7 +88,8 @@ l   a09b1201  20 Dec 18:11   9 prompts  interrupted       Add a test for the ove
 l - 9d2f31b0  open in another terminal
 l - 55e0aa12  the journal is damaged at line 41
 d   … 12 more · type to filter
-s gpt-6.3-astra · Using ChatGPT plan · fix/timeout-default · auto · ctx 4%
+o ~/work/harbor · fix/timeout-default · 2 changed
+s gpt-6.3-astra · Using ChatGPT plan · auto · ctx 4%
 t idle · ↑↓ move · enter resume · esc close
 
 ## resume60 | /resume at sixty columns | built | The list's narrow rule: #847. | 60
@@ -98,6 +104,7 @@ l   a09b1201  20 Dec 18:11   9 prompts  interrupted       Add…
 l - 9d2f31b0  open in another terminal
 l - 55e0aa12  the journal is damaged at line 41
 d   … 12 more · type to filter
+o ~/work/harbor · fix/timeout-default · 2 changed
 s gpt-6.3-astra · Using ChatGPT plan · auto · ctx 4%-
 t idle · ↑↓ move · enter resume · esc close
 
@@ -114,7 +121,8 @@ l   2 ├ Does an explicit override still win?            left 21 Dec 14:02 · 2
 l   3 │ └ Add a test for the override
 l ❯ 4 └ Why did the loader change it?
 l   5   └ Show me the commit that changed it          here
-s gpt-6.3-astra · Using ChatGPT plan · fix/timeout-default · auto · ctx 4%
+o ~/work/harbor · fix/timeout-default · 2 changed
+s gpt-6.3-astra · Using ChatGPT plan · auto · ctx 4%
 t idle · ↑↓ move · enter continue from before it · esc close
 
 ## compact | /compact | built | A cut on request, a keep by size and a summary: #854.
@@ -128,7 +136,8 @@ d   reads     a read made before the cut is no credit for an edit
 =
 p ❯ █
 =
-s gpt-6.3-astra · Using ChatGPT plan · fix/timeout-default · auto · ctx 12%
+o ~/work/harbor · fix/timeout-default · 2 changed
+s gpt-6.3-astra · Using ChatGPT plan · auto · ctx 12%
 t idle · esc esc rewind · ctrl+o output · ctrl+c clear, twice to exit · shift+tab mode
 
 ## instructions | Instructions at start | built | AGENTS.md and CLAUDE.md, given to the model as the project's words: #846.
@@ -145,7 +154,8 @@ g   ⎿ complete · kb:hook · #1
 =
 p ❯ █
 =
-s gpt-6.3-astra · Using ChatGPT plan · fix/timeout-default · auto · ctx 3%
+o ~/work/harbor · fix/timeout-default · 2 changed
+s gpt-6.3-astra · Using ChatGPT plan · auto · ctx 3%
 t idle · ctrl+o output · ctrl+c clear, twice to exit · shift+tab mode
 
 ## commitbox | Permission: a commit | planned | The host makes the commit; the box shows exactly what it will hold: #853, laws #852.
@@ -165,7 +175,8 @@ b │   2. Yes, and commits on fix/timeout-default for this session
 b │ ❯ 3. No
 b │   4. No, and say what to do instead
 b ╰
-s gpt-6.3-astra · Using ChatGPT plan · fix/timeout-default · auto · ctx 16%
+o ~/work/harbor · fix/timeout-default · 2 changed
+s gpt-6.3-astra · Using ChatGPT plan · auto · ctx 16%
 t Commit(fix/timeout-default) · ↑↓ move · enter confirm · y yes · n no · esc no
 
 ## commit | A commit | planned | The result of the commit tool: #853.
@@ -179,7 +190,8 @@ p ● Committed on fix/timeout-default. Pushing is yours, or ask me to.
 =
 p ❯ █
 =
-s gpt-6.3-astra · Using ChatGPT plan · fix/timeout-default · auto · ctx 16%
+o ~/work/harbor · fix/timeout-default · 2 changed
+s gpt-6.3-astra · Using ChatGPT plan · auto · ctx 16%
 t idle · esc esc rewind · ctrl+o output · ctrl+c clear, twice to exit · shift+tab mode
 
 ## diff | /diff | built | The work tree against HEAD, in the pager: #856.
@@ -199,125 +211,6 @@ p untracked
 d   notes/timeout.md · 14 lines
 d diff · rows 1–12 of 12 · ↑↓ j k · PgUp PgDn · g G · esc or q closes
 
-## usagelimits | /usage with limits | planned | The limits a provider stated with a response, and four weeks of use: #881, #884. The seam and the reader for an API key: #880.
-A limit, a share or a reset time is drawn only when a response stated it, and the row says which request did. Nothing is worked out from prices and no window is guessed.
-d · usage · as the provider reported it
-d   context    41.2k of 1.05M tokens · 4% · a cut is due at 120k
-d   main       18 requests · 212.4k in, 180.1k of them cached · 9.8k out
-d   reviewer   7 of 20 requests · 31.0k in · 2.2k out
-d   limits     OpenAI, with an API key · stated with request 18 of main, 22 Dec 14:02
-m   requests   ▰▱▱▱▱▱▱▱▱▱▱▱  9,412 of 10,000 left · resets 1s later
-m   tokens     ▰▰▰▰▰▰▰▱▱▱▱▱  840k of 2M left · resets 6m0s later
-m   days       ▅▃····· ▃▅▁··▁▃ ▇▁▃·▁▁▅ ▇▃▅··▅▃  to 22 Dec · 31.8M tokens · busiest 4.4M · /usage map
-=
-p ❯ █
-=
-s gpt-6.3-astra · fix/timeout-default · auto · ctx 4% · 2 agents
-t idle · ↓ agents · esc esc rewind · ctrl+o output · ctrl+c clear, twice to exit
-
-## usageplan | /usage on a ChatGPT plan, windows stated | planned | Drawn only if a plan's responses state their windows; finding out is #879, and the reader is #882.
-The same rows with a plan's windows. A window is named by the length the provider stated, never by a guess. The page row stays: the limit set for this app is seen and changed there.
-d · usage · as the provider reported it
-d   context    41.2k of 1.05M tokens · 4% · a cut is due at 120k
-d   main       18 requests · 212.4k in, 180.1k of them cached · 9.8k out
-d   limits     OpenAI, Using ChatGPT plan · stated with request 18 of main, 22 Dec 14:02
-m   5 h        ▰▰▰▰▰▰▰▰▱▱▱▱  62% used · resets 22 Dec 17:40
-m   7 d        ▰▰▰▱▱▱▱▱▱▱▱▱  18% used · resets 27 Dec 09:00
-d   page       see and limit this app's use: https://chatgpt.com/settings/usage
-m   days       ▅▃····· ▃▅▁··▁▃ ▇▁▃·▁▁▅ ▇▃▅··▅▃  to 22 Dec · 31.8M tokens · busiest 4.4M · /usage map
-=
-p ❯ █
-=
-s gpt-6.3-astra · Using ChatGPT plan · fix/timeout-default · auto · ctx 4%
-t idle · esc esc rewind · ctrl+o output · ctrl+c clear, twice to exit · shift+tab mode
-
-## usagenone | /usage when no limit was stated | planned | What a ChatGPT plan shows as OpenAI documents the route today: #881.
-No meter is drawn from nothing. A refusal for the limit repeats the provider's words. A statement from an earlier session is shown with its date, and not at all once its own reset time has passed.
-d · usage · as the provider reported it
-d   context    41.2k of 1.05M tokens · 4% · a cut is due at 120k
-d   main       19 requests · 230.9k in, 196.3k of them cached · 10.1k out
-d   limits     OpenAI, Using ChatGPT plan · no limit or reset time was stated in this session
-r   refused    request 19 of main: your ChatGPT plan's limit, or the one set for Writfold, is reached
-d   page       see and limit this app's use: https://chatgpt.com/settings/usage
-m   days       ▅▃····· ▃▅▁··▁▃ ▇▁▃·▁▁▅ ▇▃▅··▅▃  to 22 Dec · 31.8M tokens · busiest 4.4M · /usage map
-=
-p ❯ █
-=
-s gpt-6.3-astra · Using ChatGPT plan · fix/timeout-default · auto · ctx 4%
-t idle · esc esc rewind · ctrl+o output · ctrl+c clear, twice to exit · shift+tab mode
-
-## usage60 | /usage at sixty columns | planned | The narrow rule of the limit rows: #881, #884. | 60
-The meter goes from twelve cells to eight, then the words around a number go. A number, a reset time and the day cells are never cut.
-d · usage · as the provider reported it
-d   context    41.2k of 1.05M tokens · 4%
-d   main       18 requests · 212.4k in · 9.8k out
-d   limits     OpenAI, ChatGPT plan · request 18, 22 Dec 14:02
-m   5 h        ▰▰▰▰▰▱▱▱  62% · resets 22 Dec 17:40
-m   7 d        ▰▰▱▱▱▱▱▱  18% · resets 27 Dec 09:00
-d   page       https://chatgpt.com/settings/usage
-m   days       ▅▃····· ▃▅▁··▁▃ ▇▁▃·▁▁▅ ▇▃▅··▅▃  31.8M
-=
-p ❯ █
-=
-s gpt-6.3-astra · Using ChatGPT plan · auto · ctx 4%-
-t idle · esc esc rewind · ctrl+o output
-
-## usageascii | /usage without colour, in ASCII | planned | The glyph map of the meter and the day cells: #884.
-The meter is # and . as the context meter is. A day is - for none and 1 to 4 for the quarter of the busiest day it reached, so the row reads without colour and without the block glyphs.
-d - usage - as the provider reported it
-d   context    41.2k of 1.05M tokens - 4% - a cut is due at 120k
-d   main       18 requests - 212.4k in, 180.1k of them cached - 9.8k out
-d   limits     OpenAI, Using ChatGPT plan - stated with request 18 of main, 22 Dec 14:02
-d   5 h        ########....  62% used - resets 22 Dec 17:40
-d   7 d        ###.........  18% used - resets 27 Dec 09:00
-d   page       see and limit this app's use: https://chatgpt.com/settings/usage
-d   days       32----- 231--12 412-113 423--32  to 22 Dec - 31.8M tokens - busiest 4.4M - /usage map
-=
-p > _
-=
-d +- gpt-6.3-astra - Using ChatGPT plan - fix/timeout-default - auto - ctx 4% #.......
-d +- > idle - esc esc rewind - ctrl+o output - ctrl+c clear, twice to exit - shift+tab mode
-
-## usagemap | /usage map | planned | Twenty-six weeks of use by day, in the pager: #884. The record it reads: #883.
-A cell is a day: its height is the quarter of the busiest day it reached, and a dot is a day with no use. Days before the record began are blank, not zero. The legend states the scale in tokens.
-p usage map · tokens the provider reported, by day · 26 weeks to 22 Dec 2026
-p
-d          Jul     Aug       Sep     Oct     Nov       Dec
-m   Mo                                   ▅ ▇ · ▅ ▇ · · ▁ ▁ ▅
-m   Tu                                   ▃ ▃ · ▃ ▃ ▃ · ▃ ▅ ▃
-m   We                                 ▇ ▃ · ▁ ▅ ▃ ▅ ▃ ▇ ▇
-m   Th                                 · ▅ ▅ ▅ · · ▃ ▅ ▁ ▃
-m   Fr                                 ▅ · ▁ ▃ ▇ ▇ · ▁ ▃ ▅
-m   Sa                                 · · · · ▁ · · · · ·
-m   Su                                 · · ▁ · · · · · ▁ ·
-p
-m   · none   ▁ to 1.1M   ▃ to 2.2M   ▅ to 3.3M   ▇ to 4.4M   blank: before the record began, 14 Oct
-d   42 days with use · 61.4M tokens in 2,140 requests · busiest 16 Dec, 4.4M
-d   by model   gpt-6.3-astra 58.2M · another-model 3.2M
-d   not counted   12 requests whose usage the provider did not report
-d   kept in    ~/.local/state/writfold/usage · numbers and model names, and nothing else
-p
-d usage map · rows 1–16 of 16 · ↑↓ j k · PgUp PgDn · g G · esc or q closes
-
-## usagemap60 | /usage map at sixty columns, in ASCII | planned | The map holds at sixty columns, and reads as digits: #884. | 60
-Twenty-six weeks are fifty-one cells, so the grid is the same at every width. Only the rows under it wrap.
-p usage map - tokens the provider reported, by day
-p
-d          Jul     Aug       Sep     Oct     Nov       Dec
-d   Mo                                   3 4 - 3 4 - - 1 1 3
-d   Tu                                   2 2 - 2 2 2 - 2 3 2
-d   We                                 4 2 - 1 3 2 3 2 4 4
-d   Th                                 - 3 3 3 - - 2 3 1 2
-d   Fr                                 3 - 1 2 4 4 - 1 2 3
-d   Sa                                 - - - - 1 - - - - -
-d   Su                                 - - 1 - - - - - 1 -
-p
-d   - none  1 to 1.1M  2 to 2.2M  3 to 3.3M  4 to 4.4M
-d   blank: before the record began, 14 Oct
-d   42 days with use - 61.4M tokens in 2,140 requests
-d   busiest 16 Dec, 4.4M
-d usage map - rows 1-15 of 15 - esc or q closes
-
 ## reportcall | A report is drafted | planned | The report tool writes a draft on this machine and sends nothing: #889. What a draft holds and how it is redacted: #887, #888.
 The agent says which tool, what it expected and what it got, once, and carries on. The text is redacted before it is stored, and a second report of the same fault adds to the count. A refusal by one of your rules is not a fault of the tool.
 c ● Search("unwrap_or" in src)
@@ -331,7 +224,8 @@ p ● I noted the mismatch as a draft report. I will count the rows myself and g
 =
 p ❯ █
 =
-s gpt-6.3-astra · Using ChatGPT plan · fix/timeout-default · auto · ctx 9%
+o ~/work/harbor · fix/timeout-default · 2 changed
+s gpt-6.3-astra · Using ChatGPT plan · auto · ctx 9%
 t idle · esc esc rewind · ctrl+o output · ctrl+c clear, twice to exit · shift+tab mode
 
 ## reports | /reports | planned | The drafts on this machine, in the one list: #890.
@@ -345,7 +239,8 @@ l   81c07be4  22 Dec 13:40  run     friction  A refusal's next: names a flag run
 l   c2d90a16  22 Dec 11:05  edit    bug       The tool returned an internal error               host
 l - 0b77e2aa  21 Dec 18:12  sent as #1204
 l - 55aa90c1  21 Dec 09:30  already on the tracker as #1187
-s gpt-6.3-astra · Using ChatGPT plan · fix/timeout-default · auto · ctx 9%
+o ~/work/harbor · fix/timeout-default · 2 changed
+s gpt-6.3-astra · Using ChatGPT plan · auto · ctx 9%
 t idle · ↑↓ move · enter review · ctrl+o read · esc close
 
 ## reportbox | Permission: send a report | planned | The operator reads the exact text before it leaves this machine: #890. The law of sending: #886.
@@ -368,7 +263,8 @@ b │ ❯ 2. No, keep the draft
 b │   3. No, and drop the draft
 b │   4. No, and edit it first
 b ╰
-s gpt-6.3-astra · Using ChatGPT plan · fix/timeout-default · auto · ctx 9%
+o ~/work/harbor · fix/timeout-default · 2 changed
+s gpt-6.3-astra · Using ChatGPT plan · auto · ctx 9%
 t Report(send 3fa9c1d2) · ↑↓ move · enter confirm · y yes · n no · ctrl+o whole · esc no
 
 ## reportsent | A report is sent, or is already known | planned | The host posts it and records the issue it became: #890.
@@ -383,7 +279,8 @@ g   ⎿ complete · nothing was posted · the draft is marked #1187 · #47
 =
 p ❯ █
 =
-s gpt-6.3-astra · Using ChatGPT plan · fix/timeout-default · auto · ctx 9%
+o ~/work/harbor · fix/timeout-default · 2 changed
+s gpt-6.3-astra · Using ChatGPT plan · auto · ctx 9%
 t idle · esc esc rewind · ctrl+o output · ctrl+c clear, twice to exit · shift+tab mode
 
 ## reportbox60 | The report box at sixty columns | planned | The box's narrow rule holds for a report: #890. | 60
@@ -412,6 +309,7 @@ b │ ❯ 2. No, keep the draft
 b │   3. No, and drop the draft
 b │   4. No, and edit it first
 b ╰
+o ~/work/harbor · fix/timeout-default · 2 changed
 s gpt-6.3-astra · Using ChatGPT plan · auto · ctx 9%-
 t Report(send 3fa9c1d2) · enter confirm · esc no
 
@@ -433,7 +331,8 @@ d |  > 2. No, keep the draft
 d |    3. No, and drop the draft
 d |    4. No, and edit it first
 d +-
-d +- gpt-6.3-astra - Using ChatGPT plan - fix/timeout-default - auto - ctx 9% #.......
+d +- ~/work/harbor - fix/timeout-default - 2 changed
+d |  gpt-6.3-astra - Using ChatGPT plan - auto - ctx 9% #.......
 d +- > Report(send 3fa9c1d2) - up/down move - enter confirm - y yes - n no - esc no
 
 ## markdown | An answer with markdown, at eighty columns | built | Headings, bold, fences and lists: #910. Code in its own tone, quotes, links, three levels of heading and a table with a grid: #948. | 80
@@ -570,5 +469,6 @@ p   | Editing fi
 =
 p ❯ █
 =
-s gpt-6.3-astra · Using ChatGPT plan · fix/sign · auto · ctx 3%
+o ~/work/ledgerlite · fix/sign · clean
+s gpt-6.3-astra · Using ChatGPT plan · auto · ctx 3%
 t writing · esc interrupt · ctrl+o output

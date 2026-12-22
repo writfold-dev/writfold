@@ -5,7 +5,8 @@
 //! arbitrary toolchains, and an allowlist small enough to review would break
 //! them. What is denied is what a build never needs and what widens the
 //! kernel's attack surface: tracing, kernel code and state, clocks, mounts
-//! and namespaces, keyrings, `io_uring`. A denied call fails with `EPERM`;
+//! and namespaces, keyrings, `io_uring`, sockets to a virtual machine's
+//! host. A denied call fails with `EPERM`;
 //! `clone3` answers `ENOSYS` so libc falls back to `clone`, whose flags the
 //! filter can read; a call from another architecture ends the process.
 //!
@@ -39,6 +40,8 @@ const ARCH: u32 = 4;
 const ARG0: u32 = 16;
 
 const CLONE_NEWUSER: u32 = 0x1000_0000;
+/// Sockets to the host of a virtual machine, which no namespace parts.
+const AF_VSOCK: u32 = 40;
 const X32_BIT: u32 = 0x4000_0000;
 
 /// What the machine this is built for is called in the program, and the
@@ -47,6 +50,7 @@ pub struct Table {
     pub audit_arch: u32,
     pub clone: u32,
     pub clone3: u32,
+    pub socket: u32,
     /// Whether the x32 call-number bit is a second ABI to refuse.
     pub x32: bool,
     pub denied: &'static [u32],
@@ -60,6 +64,7 @@ pub const TABLE: Option<Table> = Some(Table {
     audit_arch: 0xc000_003e,
     clone: 56,
     clone3: 435,
+    socket: 41,
     x32: true,
     denied: &[
         101, 310, 311, 312, // ptrace, process_vm_readv, process_vm_writev, kcmp
@@ -82,6 +87,7 @@ pub const TABLE: Option<Table> = Some(Table {
     audit_arch: 0xc000_00b7,
     clone: 220,
     clone3: 435,
+    socket: 198,
     x32: false,
     denied: &[
         117, 270, 271, 272, // ptrace, process_vm_readv, process_vm_writev, kcmp
@@ -111,7 +117,8 @@ fn dist(at: usize, to: usize) -> u8 {
 }
 
 /// The program for a table: check the architecture, then the call number
-/// against each denied one, then `clone` with a new user namespace.
+/// against each denied one, then `socket` to a virtual machine's host and
+/// `clone` with a new user namespace.
 pub fn program(table: &Table) -> Vec<Insn> {
     let mut p = vec![
         insn(LD_W_ABS, 0, 0, ARCH),
@@ -130,6 +137,10 @@ pub fn program(table: &Table) -> Vec<Insn> {
     }
     let enosys_at = p.len();
     p.push(insn(JEQ_K, 0, 0, table.clone3));
+    p.push(insn(JEQ_K, 0, 2, table.socket));
+    p.push(insn(LD_W_ABS, 0, 0, ARG0));
+    let family_at = p.len();
+    p.push(insn(JEQ_K, 0, 0, AF_VSOCK));
     let clone_at = p.len();
     p.push(insn(JEQ_K, 0, 1, table.clone));
     p.push(insn(LD_W_ABS, 0, 0, ARG0));
@@ -145,6 +156,8 @@ pub fn program(table: &Table) -> Vec<Insn> {
         p[at].jt = dist(at, eperm);
     }
     p[enosys_at].jt = dist(enosys_at, enosys);
+    p[family_at].jt = dist(family_at, eperm);
+    p[family_at].jf = dist(family_at, allow);
     p[clone_at].jf = dist(clone_at, allow);
     p[flags_at].jt = dist(flags_at, eperm);
     p[flags_at].jf = dist(flags_at, allow);

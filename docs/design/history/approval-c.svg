@@ -8,7 +8,7 @@
 <text y="99" xml:space="preserve"><tspan x="18.0" fill="#E5B454">Allow just this edit before the changelog entry?</tspan></text>
 <text y="121" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  [Keep refusing]   Allow once   Explain</tspan></text>
 <text y="143" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">❯</tspan></text>
-<text y="165" xml:space="preserve"><tspan x="18.0" fill="#66625B">╭─ </tspan><tspan x="43.2" fill="#D97757">harbor</tspan><tspan x="93.6" fill="#66625B"> · </tspan><tspan x="118.8" fill="#918D84">fix/timeout</tspan><tspan x="211.2" fill="#66625B"> · </tspan><tspan x="236.4" fill="#E5B454">owes: unit</tspan></text>
+<text y="165" xml:space="preserve"><tspan x="18.0" fill="#66625B">│  </tspan><tspan x="43.2" fill="#D97757">harbor</tspan><tspan x="93.6" fill="#66625B"> · </tspan><tspan x="118.8" fill="#918D84">fix/timeout</tspan><tspan x="211.2" fill="#66625B"> · </tspan><tspan x="236.4" fill="#E5B454">owes: unit</tspan></text>
 <text y="187" xml:space="preserve"><tspan x="18.0" fill="#66625B">╰─ </tspan><tspan x="43.2" fill="#D97757">» Approval</tspan><tspan x="127.2" fill="#918D84"> · ←→ choose · enter confirm</tspan></text>
 </g>
 </svg>

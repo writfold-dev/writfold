@@ -124,7 +124,7 @@ def start(session, env):
 
 
 def status():
-    return next((line for line in screen() if line.startswith('╭─') and ('auto' in line or 'confirm' in line)), '')
+    return next((line for line in reversed(screen()) if line.startswith('│  ') and ('auto' in line or 'confirm' in line)), '')
 
 
 def wait_status(word):

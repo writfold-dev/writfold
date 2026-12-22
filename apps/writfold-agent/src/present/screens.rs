@@ -3,7 +3,7 @@ use super::{Present, Size};
 use crate::{inline::Inline, pager::Pager};
 use std::io::Write;
 use writfold_harness::id::AgentId;
-use writfold_harness_view::{line::Line, live, openview, scene::Scene};
+use writfold_harness_view::{line::Line, openview, rows as agent_rows, scene::Scene};
 
 impl Present {
     /// An opened agent's screen: breadcrumb, transcript and the chrome.
@@ -18,7 +18,7 @@ impl Present {
     ) -> String {
         let room = self.room(size);
         let focus = Some(agent);
-        let (agents, hits) = live::agent_rows_with(scene, room, focus);
+        let (agents, hits) = agent_rows::agent_rows_with(scene, room, focus);
         self.hits = hits;
         let name = (scene.agents.iter())
             .find(|row| row.agent == agent)

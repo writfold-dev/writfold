@@ -8,8 +8,8 @@ B|❯ go
  :aa
  |  ● main          writing
  :aaggSSSS          ddddddd
- |    ○ tester      Run(cargo test -p harbor timeout) · 3.2k tokens
- :aa  ffmmmmmm      dddddddddddddddddddddddddddddddddfffddddddddddd
+ |    ○ tester      Run(cargo test -p harbor timeout)                               1/20 · 3.2k tokens
+ :aa  ffmmmmmm      ddddddddddddddddddddddddddddddddd                               ddddfffddddddddddd
 == pager (3 rows)
 B|❯ go
  :ddSS
@@ -27,8 +27,8 @@ B|❯ go
  :aa
  |  ● main          writing
  :aaggSSSS          ddddddd
- |    ○ tester      Run(cargo test -p harbor timeout)
- :aa  ffmmmmmm      ddddddddddddddddddddddddddddddddd
+ |    ○ tester      Run(cargo test -p har…  1/20 · 3.2k tokens
+ :aa  ffmmmmmm      dddddddddddddddddddddd  ddddfffddddddddddd
 == pager (3 rows)
 B|❯ go
  :ddSS
@@ -46,8 +46,8 @@ B|> go
  :aa
  |  * main          writing
  :aaggSSSS          ddddddd
- |    o tester      Run(cargo test -p harbor timeout) - 3.2k tokens
- :aa  ffmmmmmm      dddddddddddddddddddddddddddddddddfffddddddddddd
+ |    o tester      Run(cargo test -p harbor timeout)                               1/20 - 3.2k tokens
+ :aa  ffmmmmmm      ddddddddddddddddddddddddddddddddd                               ddddfffddddddddddd
 == pager (3 rows)
 B|> go
  :ddSS

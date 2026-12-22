@@ -203,14 +203,23 @@ Containment is bubblewrap with every namespace unshared: the root file
 system read-only, the work tree writable only for a write call, `.git`,
 `.writfold/` and the KB read-only even then, the home directory hidden,
 no network unless granted, and the command with all its descendants in
-their own process namespace. Where it is unavailable, `run` is refused,
-never run uncontained. The command also runs under a seccomp denylist
+their own process namespace. A read-only file system does not stop a command
+from connecting to a socket on it, and a service behind one acts with its own
+rights: whoever reaches the docker socket is root on the machine. So `/run`,
+`/mnt` and `/media` are empty inside, apart from the work tree, tool roots and
+approved folders in them, and a listening socket anywhere else is covered by
+the null device. `docker`, `systemctl --user`, a desktop session and Windows
+programs under WSL do not work in the sandbox; a command that needs one asks
+for `outside`. Two things stay: a socket made outside those folders after the
+command started, and, for a call granted the network, whatever listens on this
+machine's own network, abstract sockets included. Where containment is
+unavailable, `run` is refused, never run uncontained. The command also runs under a seccomp denylist
 ([#649](https://github.com/writfold-dev/writfold/issues/649)): the agent builds the filter in process and bubblewrap loads it with
 `--seccomp`, so it constrains the command and its descendants only. The default is to allow, because a
 build runs arbitrary toolchains; what is denied is what a build never needs: tracing and cross-process
 memory (`ptrace`, `process_vm_*`), kernel code and state (`bpf`, `perf_event_open`, `userfaultfd`, `kexec_*`,
-module loading), clocks and host identity, mounts and the new mount API, `unshare`, `setns`, keyrings and
-`io_uring`, and `clone` with a new user namespace (`clone3` answers `ENOSYS` so libc falls back to `clone`).
+module loading), clocks and host identity, mounts and the new mount API, `unshare`, `setns`, keyrings,
+`io_uring`, sockets to a virtual machine's host (`AF_VSOCK`), and `clone` with a new user namespace (`clone3` answers `ENOSYS` so libc falls back to `clone`).
 A denied call fails with `EPERM`; a call from another architecture ends the process. x86-64 and aarch64 have tables; elsewhere there is no filter and the
 result says so. This is containment, not proof: the tables are tested (every call number through an
 interpreter of the program, and `ptrace` refused in a real sandbox with git, python, node, cargo and rustc
@@ -549,11 +558,19 @@ The conversation, the mode and the model you chose come back. Session approvals 
 
 ### The status box
 
-The first line under the prompt says, in this order: the model, `Using ChatGPT plan` while requests use it, the branch of the work tree (or the short commit when no branch is checked out), the mode, and how full the main agent's context is. After those come the agents, what the turn still owes and the calls whose effect is unknown. The session's ID is at the right edge.
+Three lines under the prompt.
 
-`ctx` is the size the last response reported, over the window OpenAI documents for the model, rounded up. It is absent before the first response, after a context cut until the next response, and for a model the harness has no window for. Once the size reaches `WRITFOLD_COMPACT_AT` the second line says that a cut is due; it is made when the turn ends.
+The first says where the session is: the folder, the branch (`detached at 4f2a91c` when none is checked out), `clean` or `N changed` (the paths `git status` lists), and `ahead N` and `behind N` against the upstream as you last fetched it; the harness never fetches for this. The session's ID is at the right edge. A folder that is no repository, or your home folder, is said there in yellow. Git is asked when the session starts, after a call that can change the work tree and when a turn ends, never on a timer, so a change you make elsewhere shows after the next call or turn. In a tree where Git takes longer than two seconds the line says `changes not counted`.
 
-A narrow terminal drops fields in a fixed order. What is owed and what is uncertain are never dropped.
+The second says the model, `Using ChatGPT plan` while requests use it, the mode, and how full the main agent's context is. After those come the agents, what the turn still owes and the calls whose effect is unknown. `ctx` is the size the last response reported, over the window OpenAI documents for the model, rounded up. It is absent before the first response, after a context cut until the next response, and for a model the harness has no window for.
+
+The third says what the session is doing and the keys that act now. Once the context reaches `WRITFOLD_COMPACT_AT` it says that a cut is due; the cut is made when the turn ends.
+
+A narrow terminal drops fields in a fixed order. What is owed, what is uncertain and a warning are never dropped.
+
+### The agent rows
+
+While a child works, each agent has a row under the box: its name, what it is doing now, and at the right edge its requests of its budget, its time and its tokens. A second child of one name is `tester#2`, the name `mail` uses. A child's time runs from its spawn to the end of its turn; main's time and tokens are the turn's. A count the provider has not reported is blank. On a narrow terminal the words are cut before the numbers are. When a child ends, the last row of its `Spawn` in the transcript says what it cost.
 
 ## Spawning by profile
 

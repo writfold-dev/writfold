@@ -1,24 +1,32 @@
 ######## 100
-== status (2 rows)
- |╭─ fable-5.2 · fix/timeout-default · auto · ctx 18% ▰▰▱▱▱▱▱▱ · 2 uncertain calls          s-20261218
- :fffaaaaaaaaafffdddddddddddddddddddfffddddfffddddddd mmfffffffffwwwwwwwwwwwwwwwww          ffffffffff
+== status (3 rows)
+ |╭─ ~/work/harbor · fix/timeout-default · 2 changed · ahead 1                              s-20261218
+ :fff             fffdddddddddddddddddddfffdddddddddfffddddddd                              ffffffffff
+ |│  fable-5.2 · auto · ctx 18% ▰▰▱▱▱▱▱▱ · 2 uncertain calls
+ :fffaaaaaaaaafffddddfffddddddd mmfffffffffwwwwwwwwwwwwwwwww
  |╰─ » idle · esc esc rewind · ctrl+o output · ctrl+c clear, twice to exit · shift+tab mode
  :fffaaaaaadddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
 ######## 80
-== status (2 rows)
- |╭─ fable-5.2 · fix/timeout-default · auto · ctx 18% ▰▰▱▱▱▱▱▱ · 2 uncertain calls
- :fffaaaaaaaaafffdddddddddddddddddddfffddddfffddddddd mmfffffffffwwwwwwwwwwwwwwwww
+== status (3 rows)
+ |╭─ ~/work/harbor · fix/timeout-default · 2 changed · ahead 1          s-20261218
+ :fff             fffdddddddddddddddddddfffdddddddddfffddddddd          ffffffffff
+ |│  fable-5.2 · auto · ctx 18% ▰▰▱▱▱▱▱▱ · 2 uncertain calls
+ :fffaaaaaaaaafffddddfffddddddd mmfffffffffwwwwwwwwwwwwwwwww
  |╰─ » idle · esc esc rewind · ctrl+o output · ctrl+c clear, twice to exit
  :fffaaaaaaddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
 ######## 60
-== status (2 rows)
- |╭─ fable-5.2 · fix/tim… · auto · ctx 18% · 2 uncertain calls
- :fffaaaaaaaaafffddddddddfffddddfffdddddddfffwwwwwwwwwwwwwwwww
+== status (3 rows)
+ |╭─ ~/work/harbor · fix/timeout-default · 2 changed · ahead 1
+ :fff             fffdddddddddddddddddddfffdddddddddfffddddddd
+ |│  fable-5.2 · auto · ctx 18% ▰▰▱▱▱▱▱▱ · 2 uncertain calls
+ :fffaaaaaaaaafffddddfffddddddd mmfffffffffwwwwwwwwwwwwwwwww
  |╰─ » idle · esc esc rewind · ctrl+o output
  :fffaaaaaaddddddddddddddddddddddddddddddddd
 ######## ascii
-== status (2 rows)
- |+- fable-5.2 - fix/timeout-default - auto - ctx 18% ##...... - 2 uncertain calls          s-20261218
- :fffaaaaaaaaafffdddddddddddddddddddfffddddfffddddddd mmfffffffffwwwwwwwwwwwwwwwww          ffffffffff
+== status (3 rows)
+ |+- ~/work/harbor - fix/timeout-default - 2 changed - ahead 1                              s-20261218
+ :fff             fffdddddddddddddddddddfffdddddddddfffddddddd                              ffffffffff
+ ||  fable-5.2 - auto - ctx 18% ##...... - 2 uncertain calls
+ :fffaaaaaaaaafffddddfffddddddd mmfffffffffwwwwwwwwwwwwwwwww
  |+- > idle - esc esc rewind - ctrl+o output - ctrl+c clear, twice to exit - shift+tab mode
  :fffaaaaaadddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd

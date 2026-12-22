@@ -16,6 +16,7 @@ fn all(on: bool) -> Grants {
         mail: on,
         deliver: on,
         publish: on,
+        commit: false,
         ask: on,
     }
 }

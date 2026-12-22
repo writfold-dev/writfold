@@ -1,7 +1,8 @@
-//! Golden frames of the status box (#560): both lines at 100, 80 and 60
+//! Golden frames of the status box (#560): its lines at 100, 80 and 60
 //! columns for idle, working, with agents, owing, with an uncertain call
 //! and in confirm mode. `WRITFOLD_BLESS=1` rewrites them.
 use std::path::PathBuf;
+use writfold_harness::event::Tree;
 use writfold_harness_view::{
     layout::Room,
     line::Line,
@@ -9,10 +10,20 @@ use writfold_harness_view::{
     tape::{ascii_cells, cells, render_lines},
 };
 
+fn counted(changed: u64, ahead: u64, behind: u64) -> Tree {
+    Tree::Counted {
+        changed,
+        ahead,
+        behind,
+    }
+}
+
 fn base() -> Fields {
     Fields {
         model: Some("fable-5.2".into()),
+        folder: Some("~/work/harbor".into()),
         branch: Some("fix/timeout-default".into()),
+        tree: counted(2, 1, 0),
         ctx: Some(18),
         session: Some("s-20261218".into()),
         ..Fields::default()
@@ -114,6 +125,46 @@ fn planned() -> (&'static str, Fields, &'static str, bool, Held) {
     )
 }
 
+/// What the place line can say.
+fn places() -> Vec<(&'static str, Fields)> {
+    let at = |folder: &str, branch: Option<&str>, tree| Fields {
+        folder: Some(folder.into()),
+        branch: branch.map(str::to_owned),
+        tree,
+        ..base()
+    };
+    let gateway = "~/work/harbor-retry/crates/gateway";
+    vec![
+        ("clean", at("~/work/harbor", Some("main"), counted(0, 0, 0))),
+        ("away", at("~/work/harbor", Some("main"), counted(7, 2, 1))),
+        (
+            "detached",
+            at(
+                "~/work/harbor",
+                Some("detached at 4f2a91c"),
+                counted(0, 0, 0),
+            ),
+        ),
+        (
+            "deep",
+            at(gateway, Some("feature/retry-budget"), counted(1, 0, 0)),
+        ),
+        (
+            "uncounted",
+            at("~/work/monolith", Some("main"), Tree::Uncounted),
+        ),
+        ("asked", at("~/work/harbor", Some("main"), Tree::Unknown)),
+        ("no_repository", at("~/notes", None, Tree::Unknown)),
+        (
+            "home",
+            Fields {
+                home: true,
+                ..at("~", None, Tree::Unknown)
+            },
+        ),
+    ]
+}
+
 /// The state of the decision box, apart so the table stays short.
 fn decision() -> (&'static str, Fields, &'static str, bool, Held) {
     (
@@ -138,8 +189,9 @@ fn boxed(
         measure: if ascii { ascii_cells } else { cells },
     };
     vec![
-        status::first(fields, room),
-        status::second(doing, owed, &status::hints(held), room),
+        status::place(fields, room),
+        status::facts(fields, room),
+        status::doing(doing, owed, &status::hints(held), room),
     ]
 }
 
@@ -162,7 +214,15 @@ fn frames(fields: &Fields, doing: &str, owed: bool, held: Held) -> String {
 fn every_state_paints_its_status_box() -> Result<(), Box<dyn std::error::Error>> {
     let bless = std::env::var_os("WRITFOLD_BLESS").is_some();
     let dir = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/golden_status");
-    for (name, fields, doing, owed, held) in states().into_iter().chain([planned(), decision()]) {
+    let idle = Held::Prompt {
+        working: false,
+        rows: false,
+    };
+    let places = (places().into_iter())
+        .map(|(name, fields)| (format!("place_{name}"), fields, "idle", false, idle));
+    let states = (states().into_iter().chain([planned(), decision()]))
+        .map(|(name, fields, doing, owed, held)| (name.to_owned(), fields, doing, owed, held));
+    for (name, fields, doing, owed, held) in states.chain(places) {
         let got = frames(&fields, doing, owed, held);
         let file = dir.join(format!("{name}.txt"));
         if bless {

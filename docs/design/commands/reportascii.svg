@@ -1,6 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="876" height="432" viewBox="0 0 876 432" role="img" aria-label="The report box without colour, in ASCII: The focus is its &gt;, and No is where it starts. Nothing in the box is said by colour.">
+<svg xmlns="http://www.w3.org/2000/svg" width="876" height="454" viewBox="0 0 876 454" role="img" aria-label="The report box without colour, in ASCII: The focus is its &gt;, and No is where it starts. Nothing in the box is said by colour.">
 <title>The report box without colour, in ASCII: The focus is its &gt;, and No is where it starts. Nothing in the box is said by colour.</title>
-<rect width="876" height="432" rx="10" fill="#1A1917"/>
+<rect width="876" height="454" rx="10" fill="#1A1917"/>
 <g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="14" fill="#E8E4DA">
 <text y="33" xml:space="preserve"><tspan x="18.0" fill="#918D84">* Report(send 3fa9c1d2)</tspan></text>
 <text y="55" xml:space="preserve"><tspan x="18.0" fill="#918D84">+- you asked - 1 of 3</tspan></text>
@@ -18,7 +18,8 @@
 <text y="319" xml:space="preserve"><tspan x="18.0" fill="#918D84">|    3. No, and drop the draft</tspan></text>
 <text y="341" xml:space="preserve"><tspan x="18.0" fill="#918D84">|    4. No, and edit it first</tspan></text>
 <text y="363" xml:space="preserve"><tspan x="18.0" fill="#918D84">+-</tspan></text>
-<text y="385" xml:space="preserve"><tspan x="18.0" fill="#918D84">+- gpt-6.3-astra - Using ChatGPT plan - fix/timeout-default - auto - ctx 9% #.......</tspan></text>
-<text y="407" xml:space="preserve"><tspan x="18.0" fill="#918D84">+- &gt; Report(send 3fa9c1d2) - up/down move - enter confirm - y yes - n no - esc no</tspan></text>
+<text y="385" xml:space="preserve"><tspan x="18.0" fill="#918D84">+- ~/work/harbor - fix/timeout-default - 2 changed</tspan></text>
+<text y="407" xml:space="preserve"><tspan x="18.0" fill="#918D84">|  gpt-6.3-astra - Using ChatGPT plan - auto - ctx 9% #.......</tspan></text>
+<text y="429" xml:space="preserve"><tspan x="18.0" fill="#918D84">+- &gt; Report(send 3fa9c1d2) - up/down move - enter confirm - y yes - n no - esc no</tspan></text>
 </g>
 </svg>

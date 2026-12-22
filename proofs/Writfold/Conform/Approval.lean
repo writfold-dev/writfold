@@ -23,6 +23,7 @@ def approvalModeOf : native.approval.Mode → Calculus.Approval.Mode
 def approvalClassOf : native.approval.Class → Calculus.Approval.Class
   | .Observe => .observe
   | .Change => .change
+  | .Commit => .commit
   | .Reach => .reach
   | .Outside => .outside
 
@@ -51,7 +52,7 @@ theorem approvalModeOf_onto (m : Calculus.Approval.Mode) : ∃ r, approvalModeOf
 
 theorem approvalClassOf_onto (c : Calculus.Approval.Class) : ∃ r, approvalClassOf r = c := by
   cases c
-  exacts [⟨.Observe, rfl⟩, ⟨.Change, rfl⟩, ⟨.Reach, rfl⟩, ⟨.Outside, rfl⟩]
+  exacts [⟨.Observe, rfl⟩, ⟨.Change, rfl⟩, ⟨.Commit, rfl⟩, ⟨.Reach, rfl⟩, ⟨.Outside, rfl⟩]
 
 theorem approvalStandingOf_onto (s : Calculus.Approval.Standing) :
     ∃ r, approvalStandingOf r = s := by

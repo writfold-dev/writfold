@@ -3,8 +3,8 @@
 == live (2 rows)
  |  ● main          idle
  :aaggSSSS          dddd
-F|❯   ○ tester      Run(cargo test -p harbor timeout) · 3.2k tokens
- :aa  ffmmmmmm      dddddddddddddddddddddddddddddddddfffddddddddddd
+F|❯   ○ tester      Run(cargo test -p harbor timeout)                               1/20 · 3.2k tokens
+ :aa  ffmmmmmm      ddddddddddddddddddddddddddddddddd                               ddddfffddddddddddd
 == pager (1 rows)
  |tester │ ● Run(cargo test -p harbor timeout)
  :fffffffffmmSSS
@@ -13,8 +13,8 @@ F|❯   ○ tester      Run(cargo test -p harbor timeout) · 3.2k tokens
 == live (2 rows)
  |  ● main          idle
  :aaggSSSS          dddd
-F|❯   ○ tester      Run(cargo test -p harbor timeout)
- :aa  ffmmmmmm      ddddddddddddddddddddddddddddddddd
+F|❯   ○ tester      Run(cargo test -p har…  1/20 · 3.2k tokens
+ :aa  ffmmmmmm      dddddddddddddddddddddd  ddddfffddddddddddd
 == pager (1 rows)
  |tester │ ● Run(cargo test -p harbor timeout)
  :fffffffffmmSSS
@@ -23,8 +23,8 @@ F|❯   ○ tester      Run(cargo test -p harbor timeout)
 == live (2 rows)
  |  * main          idle
  :aaggSSSS          dddd
-F|>   o tester      Run(cargo test -p harbor timeout) - 3.2k tokens
- :aa  ffmmmmmm      dddddddddddddddddddddddddddddddddfffddddddddddd
+F|>   o tester      Run(cargo test -p harbor timeout)                               1/20 - 3.2k tokens
+ :aa  ffmmmmmm      ddddddddddddddddddddddddddddddddd                               ddddfffddddddddddd
 == pager (1 rows)
  |tester | * Run(cargo test -p harbor timeout)
  :fffffffffmmSSS

@@ -5,7 +5,9 @@
 //! directories a linked worktree keeps elsewhere. The home directory is
 //! hidden, there is no network unless granted, and the command and all its
 //! descendants live in their own process namespace, so stopping the
-//! sandbox stops every one of them. This is containment, not proof: the
+//! sandbox stops every one of them. A read-only file system does not stop a
+//! connection to a socket on it, so the places services listen are hidden
+//! and any other listening socket is covered ([`super::sockets`]). This is containment, not proof: the
 //! kernel and bubblewrap are trusted, not checked. A filter on system calls
 //! ([`super::seccomp`], #649) denies the ones a build never needs.
 use std::path::{Path, PathBuf};
@@ -116,6 +118,17 @@ pub struct Spec<'a> {
     pub argv: &'a [String],
 }
 
+/// Every place the sandbox shows again inside a hidden one.
+fn bound(spec: &Spec<'_>) -> Vec<PathBuf> {
+    let mut all = vec![spec.tree.to_owned(), spec.kb.to_owned()];
+    all.extend(super::gitdir::outside(spec.tree));
+    for more in [&spec.tools.bind, &spec.more.read, &spec.more.write] {
+        all.extend(more.iter().cloned());
+    }
+    all.extend(spec.outputs.iter().cloned());
+    all
+}
+
 pub fn command(spec: &Spec<'_>) -> Command {
     let (tree, kb, tools) = (spec.tree, spec.kb, spec.tools);
     let mut cmd = Command::new("bwrap");
@@ -134,6 +147,17 @@ pub fn command(spec: &Spec<'_>) -> Command {
         "--tmpfs",
         "/tmp",
     ]);
+    // Before every bind below, so a tree or a tool under one of them is
+    // bound back over the empty folder.
+    let hidden = super::sockets::hidden();
+    for place in &hidden {
+        cmd.arg("--tmpfs").arg(place);
+    }
+    if spec.network
+        && let Some(file) = super::sockets::resolver(&hidden)
+    {
+        keep(&mut cmd, &file);
+    }
     // The home directory is hidden even when the work tree is inside it:
     // the tree is bound back over the empty one.
     if let Some(home) = std::env::var_os("HOME") {
@@ -165,6 +189,10 @@ pub fn command(spec: &Spec<'_>) -> Command {
     }
     for place in spec.outputs {
         cmd.arg("--bind").arg(place).arg(place);
+    }
+    // After every bind, so a socket in a folder bound back is covered too.
+    for socket in super::sockets::listening(&hidden, &bound(spec)) {
+        cmd.arg("--ro-bind").arg("/dev/null").arg(socket);
     }
     cmd.arg("--chdir").arg(spec.cwd);
     let mut path: Vec<String> = tools.path.iter().map(|p| p.display().to_string()).collect();

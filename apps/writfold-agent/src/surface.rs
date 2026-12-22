@@ -18,8 +18,8 @@ use writfold_harness_view::{
 /// The most prompt rows shown; a longer prompt scrolls to its cursor.
 pub const PROMPT_ROWS: usize = 6;
 /// Rows the prompt's frame takes besides the prompt itself: two rules
-/// and two footer lines.
-pub const CHROME_ROWS: usize = 4;
+/// and the status box's three lines.
+pub const CHROME_ROWS: usize = 5;
 
 /// What one input asks of the loop, once the surface has taken it.
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -186,14 +186,14 @@ impl Surface {
         self.mail.take().map(|(text, _)| text)
     }
 
-    /// Add the prompt, the status box (its two lines) and `agents` below
+    /// Add the prompt, the status box (its three lines) and `agents` below
     /// `frame`'s live rows, with the cursor on the prompt. `to` names the
     /// agent a submit goes to while agent rows show.
     pub fn frame(
         &self,
         mut frame: Frame,
         room: Room,
-        status: [Line; 2],
+        status: [Line; 3],
         agents: Vec<Line>,
         to: Option<&str>,
     ) -> Frame {
@@ -214,7 +214,7 @@ impl Surface {
     pub fn chrome(
         &self,
         room: Room,
-        status: [Line; 2],
+        status: [Line; 3],
         agents: Vec<Line>,
         to: Option<&str>,
     ) -> (Vec<Line>, (usize, usize)) {
@@ -286,14 +286,15 @@ mod tests {
         }
     }
 
-    fn bar(width: usize, what: &str) -> [Line; 2] {
+    fn bar(width: usize, what: &str) -> [Line; 3] {
         let fields = Fields {
             model: Some("scripted mock".into()),
             ..Fields::default()
         };
         [
-            status::first(&fields, room(width)),
-            status::second(what, false, &[], room(width)),
+            status::place(&fields, room(width)),
+            status::facts(&fields, room(width)),
+            status::doing(what, false, &[], room(width)),
         ]
     }
 
