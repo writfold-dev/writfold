@@ -35,6 +35,8 @@ pub enum BlockKind {
 /// What a turn is at.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum Phase {
+    /// The session is not up yet (#927).
+    Starting,
     /// A request waits for the operator.
     Asking,
     /// A call runs.
@@ -148,6 +150,8 @@ pub struct Scene {
     pub prompts: Vec<String>,
     /// What the operator typed that waits for the next request (#872).
     pub waiting: Vec<String>,
+    /// The start is taking a while (#927).
+    pub starting: bool,
     /// Words that were not sent, until the loop puts them in the editor.
     pub given_back: Option<String>,
     /// Each agent's last refused stop this turn: what an unsettled end
@@ -329,6 +333,9 @@ impl Scene {
 
     /// What the main agent's turn is at, for the line over the prompt.
     pub fn phase(&self) -> Phase {
+        if self.starting {
+            return Phase::Starting;
+        }
         if !self.asks.is_empty() {
             return Phase::Asking;
         }

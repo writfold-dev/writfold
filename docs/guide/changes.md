@@ -8,8 +8,9 @@ This page is for someone pinned to one release who wants to upgrade on purpose. 
 
 A line marked **fix** changed an answer that was wrong; anything depending on the old answer was depending on the fault.
 
-## Unreleased
+## v0.6.0-dev.86
 
+- **A slow start says so.** While a session starts in a very large work tree the status says `starting`, a prompt you send stands over the input until it can be sent, and leaving does not wait (#927).
 - **A session opens with its name**: the version, the model, how you are signed in, the folder and the branch, and two hints. A resumed session names itself, and `/new` names the session it left. `[screen] tips = false` leaves the hints out (#913).
 - **Esc ends a gate run and a web fetch** in the middle, as it ends a command. A stopped gate's receipt has no outcome. A call that runs for more than three seconds says for how long (#871).
 - **fix: agent profiles in your repository are found.** `/agents` and `spawn` read only the KB's. The model is now told the declared skills and profiles when a session starts, and naming a profile that does not exist starts nothing and lists the ones that do (#915).

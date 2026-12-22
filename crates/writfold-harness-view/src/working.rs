@@ -123,6 +123,7 @@ impl Turn {
             .and_then(|beat| SHAPES.get(beat.rem_euclid(SHAPES.len())).copied());
         let glyph = shape.filter(|_| !still).unwrap_or(STILL);
         let word = match scene.phase() {
+            Phase::Starting => "Starting",
             Phase::Asking => "Waiting for you",
             Phase::Running => "Working",
             Phase::Writing => "Writing",

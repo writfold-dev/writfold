@@ -15,7 +15,9 @@ use crate::{
     terminal::Terminal,
     theme::Theme,
 };
+use starting::Starting;
 use std::io::{self, Stdout, Write};
+use std::sync::atomic::Ordering;
 use std::time::{Duration, Instant};
 use writfold_harness::{
     event::{Event, Mode, ModelChoice},
@@ -24,6 +26,8 @@ use writfold_harness::{
 use writfold_harness_view::{
     clock::Cause, decide::Reply, scene::Scene, slash::Command, status::Fields,
 };
+
+mod starting;
 
 /// How long the loop waits for a key while a turn runs, to draw what the
 /// worker sends in between.
@@ -128,6 +132,10 @@ impl Table<'_> {
             let folder = crate::sessions::Folder::of(&at.kb, &at.cwd).map_err(io::Error::other)?;
             let earlier = Earlier::new(folder, at.session.clone());
             let played = self.drive(&keys, &mut present, (&live, &at), earlier);
+            if matches!(played, Ok(Next::Leave)) && !live.up.load(Ordering::SeqCst) {
+                // Leaving does not wait for a slow start.
+                return Ok(crate::session::code(None));
+            }
             let ended = live.finish();
             let next = match played? {
                 Next::Leave => {
@@ -158,30 +166,6 @@ impl Table<'_> {
         }
     }
 
-    /// What the first rows of a session say (#913).
-    fn opening(
-        &mut self,
-        present: &Present,
-        (live, at): (&Live, &Where),
-    ) -> writfold_harness_view::scene::Opening {
-        let resumed = live.facts.stands.resumed;
-        writfold_harness_view::scene::Opening {
-            version: env!("CARGO_PKG_VERSION").to_owned(),
-            // An earlier session's own choice is in its journal and is told
-            // a moment later.
-            model: match resumed {
-                true => String::new(),
-                false => present.models.used.id.clone(),
-            },
-            plan: self.source.plan(),
-            folder: crate::instructions::shown(&at.cwd, std::env::home_dir().as_deref()),
-            branch: crate::start::branch(&at.cwd),
-            resumed: resumed.then(|| at.session.clone()),
-            left: self.before.take(),
-            hints: present.how.tips,
-        }
-    }
-
     /// One session's loop.
     fn drive(
         &mut self,
@@ -195,7 +179,7 @@ impl Table<'_> {
         let looks = Looks::new();
         let mut scene = Scene::default();
         scene.opened(&self.opening(present, (live, at)));
-        let started = Instant::now();
+        let (started, mut starting) = (Instant::now(), Starting::default());
         present.clock.mark(Cause::Input);
         let (mut busy, mut was_ms) = (false, 0);
         loop {
@@ -212,6 +196,7 @@ impl Table<'_> {
             present.copied(self.screen)?;
             looks.poll(present, &mut scene, self.screen, self.term.size())?;
             let now_ms = u64::try_from(started.elapsed().as_millis()).unwrap_or(u64::MAX);
+            starting.poll((present, &mut scene), live, now_ms);
             present.take_back(&mut scene);
             present.follow_turn(&mut scene, (was_ms, now_ms));
             was_ms = now_ms;
@@ -223,7 +208,11 @@ impl Table<'_> {
             let Some(input) = edge::wait(keys, Some(wait)) else {
                 continue;
             };
-            match present.input(input, self.screen, &scene, size)? {
+            let step = present.input(input, self.screen, &scene, size)?;
+            let Some(step) = starting.take(step, (present, &mut scene)) else {
+                continue;
+            };
+            match step {
                 Step::Continue => {}
                 Step::Slash(Command::Logout) => signin.command(present, live),
                 Step::Slash(Command::Status) => {
@@ -269,6 +258,9 @@ fn open_next(
     (present, scene, busy): (&Present, &Scene, bool),
     folder: &crate::sessions::Folder,
 ) -> Result<Opening, String> {
+    if scene.starting {
+        return Err(starting::REFUSED.to_owned());
+    }
     if busy || !scene.asks.is_empty() {
         return Err("a turn is running: press esc to stop it, then try again".to_owned());
     }

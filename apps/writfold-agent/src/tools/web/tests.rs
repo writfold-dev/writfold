@@ -191,7 +191,7 @@ fn a_stop_ends_a_fetch_that_waits() -> TestResult {
         web.stops.stop_agents(&[AgentId(0)]);
         running.join()
     });
-    let out = out.map_err(|_| "the fetch panicked")?;
+    let out = out.map_err(|why| crate::live::panic_text(&*why).to_owned())?;
     assert!(
         began.elapsed() < std::time::Duration::from_secs(4),
         "{:?}",

@@ -97,6 +97,9 @@ impl Scene {
     /// What an agent is doing, for the status line: the head of its last
     /// call, and while its request waits for the operator, that.
     pub fn doing(&self, agent: AgentId) -> String {
+        if self.starting {
+            return "starting".to_owned();
+        }
         match self.waiting_place(agent) {
             Some(place) => crate::live::waiting(place),
             None => (self.agents.iter())
