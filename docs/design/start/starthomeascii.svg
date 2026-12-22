@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="876" height="366" viewBox="0 0 876 366" role="img" aria-label="Started in the home folder, without colour, in ASCII: The refusal is its x and its words, the focus its &gt;. Nothing here is said by colour.">
+<title>Started in the home folder, without colour, in ASCII: The refusal is its x and its words, the focus its &gt;. Nothing here is said by colour.</title>
+<rect width="876" height="366" rx="10" fill="#1A1917"/>
+<g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="14" fill="#E8E4DA">
+<text y="33" xml:space="preserve"><tspan x="18.0" fill="#918D84">+ Writfold 0.6.0</tspan></text>
+<text y="55" xml:space="preserve"><tspan x="18.0" fill="#918D84">  | x not started: the work tree would be your home folder</tspan></text>
+<text y="77" xml:space="preserve"><tspan x="18.0" fill="#918D84">    rule  the sandbox hides the home folder, so it is never the tree an agent works in</tspan></text>
+<text y="99" xml:space="preserve"><tspan x="18.0" fill="#918D84">    here  /home/u</tspan></text>
+<text y="121" xml:space="preserve"><tspan x="18.0" fill="#918D84">    next: choose a project below, or leave and start inside one: cd ~/work/harbor &amp;&amp; writfold</tspan></text>
+<text y="143" xml:space="preserve"><tspan x="18.0" fill="#918D84">---------------------------------------------------------------------------------------------------</tspan></text>
+<text y="165" xml:space="preserve"><tspan x="18.0" fill="#918D84">&gt; _</tspan></text>
+<text y="187" xml:space="preserve"><tspan x="18.0" fill="#918D84">---------------------------------------------------------------------------------------------------</tspan></text>
+<text y="209" xml:space="preserve"><tspan x="18.0" fill="#918D84">  projects with a session on this machine - enter starts there - esc leaves</tspan></text>
+<text y="231" xml:space="preserve"><tspan x="18.0" fill="#918D84">&gt; ~/work/harbor          fix/timeout-default  21 Dec 14:02  Restore the 5 ms default in config.rs</tspan></text>
+<text y="253" xml:space="preserve"><tspan x="18.0" fill="#918D84">  ~/work/ledgerlite      fix/sign             20 Dec 18:11  Why is the income balance negative?</tspan></text>
+<text y="275" xml:space="preserve"><tspan x="18.0" fill="#918D84">  ~/work/harbor-retry    feature/retry-budget 19 Dec 09:40  Add a budget for retries per profile</tspan></text>
+<text y="297" xml:space="preserve"><tspan x="18.0" fill="#918D84">  ~/work/old-gateway     the folder is gone</tspan></text>
+<text y="319" xml:space="preserve"><tspan x="18.0" fill="#918D84">+- ~ - your home folder, not a project</tspan></text>
+<text y="341" xml:space="preserve"><tspan x="18.0" fill="#918D84">+- &gt; not started - up/down move - enter start there - esc leave</tspan></text>
+</g>
+</svg>
