@@ -8,6 +8,7 @@ mod live;
 mod loopback;
 mod parallel;
 mod plan;
+mod resume;
 mod schema;
 mod tape;
 mod wire;

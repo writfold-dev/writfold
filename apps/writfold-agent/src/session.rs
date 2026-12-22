@@ -11,6 +11,7 @@ use writfold_harness::{
     engine::Engine,
     event::{Command, Event, View},
     id::AgentId,
+    port::Model,
     turn::Ended,
 };
 use writfold_harness_view::{layout::Room, live::Composer, scene::Scene};
@@ -71,7 +72,7 @@ pub(crate) fn journaled(
     policy: &CorePolicy,
     session: &str,
     driver: &mut Driver,
-    out: &mut impl Write,
+    (model, out): (&mut dyn Model, &mut impl Write),
 ) -> io::Result<(Engine, Vec<Command>, journal::FileJournal)> {
     let git_dir = (policy.ws.repo.as_ref())
         .map(|repo| repo.git_dir.clone())
@@ -83,11 +84,22 @@ pub(crate) fn journaled(
         &at,
         (&policy.ws, session),
         driver,
-        out,
+        (model, out),
         lost_history(policy, session),
     )?;
     let file = journal::FileJournal::open(&at).map_err(io::Error::other)?;
     Ok((engine, first, file))
+}
+
+/// What a contained command could read that the operator should know of: a
+/// remote whose address in the Git configuration holds a secret (#845).
+pub(crate) fn exposed(tree: &Path) -> Vec<String> {
+    writfold_runtime::contain::gitdir::remotes_with_a_secret(tree)
+        .into_iter()
+        .map(|name| {
+            format!("the address of the Git remote {name:?} holds a credential, which commands here can read; next: move it to a credential helper")
+        })
+        .collect()
 }
 
 /// Whether the session's own ledger shows it did something: then a journal
@@ -108,7 +120,7 @@ fn resume(
     at: &Path,
     (ws, session): (&writfold_kb::workspace::Workspace, &str),
     driver: &mut Driver,
-    out: &mut impl Write,
+    (model, out): (&mut dyn Model, &mut impl Write),
     had_history: bool,
 ) -> io::Result<(Engine, Vec<Command>)> {
     let read = journal::read(at).map_err(|why| {
@@ -136,6 +148,7 @@ fn resume(
         fresh.with_digest(crate::digest::of),
         first,
         read.events,
+        model,
     );
     writeln!(
         out,
@@ -304,7 +317,7 @@ pub(crate) fn configure(
 pub fn run_with(
     at: &Where,
     prompt: String,
-    model: &mut dyn writfold_harness::port::Model,
+    model: &mut dyn Model,
     out: &mut impl Write,
 ) -> io::Result<(u8, CorePolicy)> {
     let mut policy =
@@ -313,8 +326,12 @@ pub fn run_with(
     let set = tool_set(at, &policy);
     attach(&set.kb, &at.run).map_err(io::Error::other)?;
     let mut driver = Driver::default();
-    let (mut engine, first, mut file) = journaled(&policy, &at.session, &mut driver, out)?;
+    let (mut engine, first, mut file) =
+        journaled(&policy, &at.session, &mut driver, (&mut *model, out))?;
     configure(&mut driver, at, &set, true)?; // a script has none to ask (#546)
+    for line in exposed(&at.cwd) {
+        writeln!(out, "{line}")?;
+    }
     let mut scene = Scene::default();
     for command in first {
         if let Command::Show(view) = command {
@@ -361,18 +378,26 @@ pub fn run_with(
         writeln!(out, "{}", theme.text(line.text.trim_end()))?;
     }
     footer(out, &scene, &theme)?;
-    // The session closes through its own site; what refuses it is shown.
-    driver.push(Event::SessionEnd { how: ended });
-    loop {
-        let mut ports = Ports {
-            model: &mut *model,
-            policy: &mut policy,
-            tools: &set,
-            journal: Some(&mut file),
-        };
-        let Some(views) = driver.pump(&mut engine, &mut ports) else {
-            break;
-        };
+    let mut ports = Ports {
+        model,
+        policy: &mut policy,
+        tools: &set,
+        journal: Some(&mut file),
+    };
+    close(&mut driver, &mut engine, &mut ports, ended, out)?;
+    Ok((code(ended), policy))
+}
+
+/// Close the session through its own site; what refuses it is shown.
+fn close(
+    driver: &mut Driver,
+    engine: &mut Engine,
+    ports: &mut Ports<'_>,
+    how: Option<Ended>,
+    out: &mut impl Write,
+) -> io::Result<()> {
+    driver.push(Event::SessionEnd { how });
+    while let Some(views) = driver.pump(engine, ports) {
         for view in views {
             if let View::Refused {
                 site: writfold_harness::site::Site::SessionEnd,
@@ -384,7 +409,7 @@ pub fn run_with(
             }
         }
     }
-    Ok((code(ended), policy))
+    Ok(())
 }
 
 /// The `web` tool: the origins both the operator's and the project's lists

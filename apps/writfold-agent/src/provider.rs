@@ -219,6 +219,10 @@ impl Model for OpenAi {
         self.history.cut(agent, keep, (owed, CONTEXT_CHARS))
     }
 
+    fn recall(&mut self, agent: AgentId, past: writfold_harness::port::Past<'_>) {
+        self.history.recall(agent, past);
+    }
+
     fn assemble(&mut self, agent: AgentId, released: &[Released]) -> Option<String> {
         self.history.release(agent, released);
         self.settle_plan();
