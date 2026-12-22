@@ -6,7 +6,6 @@ The commands of the composer and the screens they add, as planned in the [daily 
 |---|---|
 | [The command list](#list) | partly built |
 | [/status](#status) | built |
-| [/usage](#usage) | built |
 | [/skills](#skills) | built |
 | [/model](#model) | built |
 | [/resume](#resume) | built |
@@ -45,15 +44,6 @@ Typing / opens the list. More text filters it, ↑ ↓ move, Enter runs, Esc clo
 Each row is a fact the harness holds. A fact it does not hold is left out. No key or part of one is ever printed.
 
 ![/status](commands/status.svg)
-
-<a id="usage"></a>
-## /usage
-
-**Built.** What the session used, in the provider's own numbers: [#850](https://github.com/writfold-dev/writfold/issues/850). Replaced by a screen of its own, drawn in usage.md: [#961](https://github.com/writfold-dev/writfold/issues/961).
-
-Nothing here is an estimate. The harness holds no prices, computes no quota and never infers when a limit resets: on a plan it names the page where OpenAI shows that.
-
-![/usage](commands/usage.svg)
 
 <a id="skills"></a>
 ## /skills

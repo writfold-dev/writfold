@@ -200,48 +200,14 @@ wrap by word under the second column; the labels are never cut.
 ### /usage
 
 (Amended 22 December 2026: `/usage` opens a screen of its own and prints
-no block; see the [usage limits RFC](2026-12-22-usage-limits-and-activity.md),
-"The screen", and [#961](https://github.com/writfold-dev/writfold/issues/961).
-What follows is what is built until then.)
+no block. It is described in the
+[usage limits RFC](2026-12-22-usage-limits-and-activity.md), "The screen", and
+built from [#961](https://github.com/writfold-dev/writfold/issues/961).)
 
-A notice block. Every number is one the provider reported, and each row says
-so by its absence when there is none.
-
-```text
-· usage · as the provider reported it
-  context    41.2k of 1.05M tokens · 4% · a cut is due at 120k
-  main       18 requests · 212.4k in, 180.1k of them cached · 9.8k out
-  reviewer   7 of 20 requests · 31.0k in · 2.2k out
-  tester     2 of 20 requests · not reported
-  plan       Using ChatGPT plan · usage and limits: https://chatgpt.com/settings/usage
-```
-
-- **Context** is the size the last response reported, over the model's window
-  from the provider's table. A model the table does not know shows tokens
-  and `window not known for this model`, with no percentage.
-- **An agent's row** sums the input, cached and output tokens of its
-  responses, and counts its requests from the journal's `released` lines,
-  for a child against its budget.
-- **The plan row**, with a ChatGPT sign-in, reads `Using ChatGPT plan` and
-  names the page where OpenAI shows and limits that use. When a request of
-  this session was refused for the plan's limit, it says which request and
-  repeats the provider's words. The harness computes no quota and never
-  infers when a limit resets; a time is shown only if a response stated it.
-  With an API key there is no plan row.
-- **No money**, in either mode: the harness holds no prices.
-- Before the first request: `no request yet this session`.
-- Narrow: an agent row drops the cached count, then cuts the agent's name. A
-  number is never cut.
-- Planned: the limits a response stated, as rows with a meter, and a record
-  of use by day (`/usage map`), in the
-  [usage limits RFC](2026-12-22-usage-limits-and-activity.md). The rule
-  above holds there: nothing is computed, and a reset time is shown only
-  when a response stated it.
-
-`Using ChatGPT plan` is also a field of the status box, after the model, while
-requests use the plan: OpenAI's guidance for that sign-in asks for those words
-near the composer. It is dropped after the mode and before the model is cut
-([#560](https://github.com/writfold-dev/writfold/issues/560)).
+What stays from this RFC: every number is one the provider reported, a count
+it did not report is blank and said, there is **no money** in either mode, a
+reset time is shown only when a response stated it, and without a terminal
+(`--prompt /usage`) the rows are printed and nothing is sent.
 
 ### /skills and /agents
 

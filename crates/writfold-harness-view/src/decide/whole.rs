@@ -4,7 +4,7 @@
 //! what the rung adds, what the command would have had without it, and the
 //! digest an answer names. A question shows its text and each option with
 //! its line.
-use super::text::command_rows;
+use super::text::{command_lines, command_rows};
 use crate::{
     layout::{self, Room},
     line::{Line, Tone},
@@ -37,9 +37,18 @@ pub fn whole(ask: &AskRow, who: &str, room: Room) -> Vec<Line> {
         titled("options", &options, &mut out, room);
         return out;
     }
+    // A row that only goes on from the one above has the mark; the
+    // command's own line breaks are rows without it.
+    let command: Vec<String> = command_lines(&ask.subject, width.saturating_sub(2), room.measure)
+        .into_iter()
+        .map(|row| {
+            let mark = if row.wrapped { "┆ " } else { "  " };
+            format!("{mark}{}", row.text)
+        })
+        .collect();
     titled(
         &format!("{} (the exact bytes)", ask.tool),
-        &wrapped(&ask.subject),
+        &command,
         &mut out,
         room,
     );

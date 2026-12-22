@@ -124,9 +124,20 @@ impl Present {
         }
     }
 
-    /// `/help` is answered here: the pager, from its top. Every other step
-    /// is the loop's.
-    pub(super) fn helped<W: Write>(
+    /// `/help` and `/usage` are answered here. Every other step is the
+    /// loop's.
+    pub(super) fn answered_here<W: Write>(
+        &mut self,
+        step: Step,
+        screen: &mut Inline<W>,
+        size: Size,
+    ) -> io::Result<Step> {
+        let step = self.viewed(step, screen)?;
+        self.helped(step, screen, size)
+    }
+
+    /// `/help`: the pager, from its top.
+    fn helped<W: Write>(
         &mut self,
         step: Step,
         screen: &mut Inline<W>,

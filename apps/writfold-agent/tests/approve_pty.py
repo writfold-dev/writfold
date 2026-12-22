@@ -125,7 +125,7 @@ def wait_for(word, tries=60):
 
 
 tmux('new-session', '-d', '-x', '110', '-y', '40', '-c', KB, 'sh', '-c',
-     f'OPENAI_API_KEY={KEY} OPENAI_BASE_URL={BASE} '
+     f'OPENAI_API_KEY={KEY} OPENAI_BASE_URL={BASE} XDG_STATE_HOME={ROOT}/state '
      f'"{AGENT}" --kb "{KB}" --run {RUN} --session s-approve --model openai; '
      'echo "exit=$?"; sleep 120')
 time.sleep(1.2)
@@ -164,9 +164,9 @@ tmux('send-keys', 'BTab')
 wait_status('confirm')
 tmux('send-keys', '-l', 'raise the limit')
 tmux('send-keys', 'Enter')
-wait_for('Allow it?')
+wait_for('run this call, once')
 box = '\n'.join(screen())
-for want in ('this changes the work tree', '-     let ms = 5;', '+     let ms = 50;'):
+for want in ('main wants to change the work tree', '-     let ms = 5;', '+     let ms = 50;'):
     if want not in box:
         fail(f'the box does not show {want!r}')
 if 'outside the sandbox' in box:
@@ -174,7 +174,7 @@ if 'outside the sandbox' in box:
 if any('refused' in line for line in screen()):
     fail('a call that waits is shown as refused')
 print('ok   the box shows the edit')
-allow('Allow it?')
+allow('run this call, once')
 results = given(3)
 if 'edited src/config.rs' not in results[-1] or 'approval' in results[-1]:
     fail(f'the model was not given what the edit returned: {results[-1]!r}')
@@ -185,7 +185,7 @@ allow('sleep 3')
 time.sleep(1.2)
 if len(REQUESTS) != 3:
     fail('the command was meant to be running still')
-if any('Allow it?' in line for line in screen()):
+if any('run this call, once' in line and '❯' in line or '╰─ ↑' in line for line in screen()):
     fail('the box is drawn while the approved command runs')
 if not any('\u2026' in line and 'Run' in line or 'sleep 3' in line for line in screen()):
     fail('nothing says what runs')
@@ -198,14 +198,14 @@ if 'return 1' not in results[-1]:
 wait_for('echo second')
 tmux('send-keys', 'BSpace')
 time.sleep(1.5)
-if len(REQUESTS) != 4 or not any('Allow it?' in line for line in screen()):
+if len(REQUESTS) != 4 or not any('enter sends No' in line for line in screen()):
     fail('a key pressed after one answer answered the next box')
-if not any('1-3 choose \u00b7 y yes' in line for line in screen()):
+if not any('n no \u00b7 o other' in line for line in screen()):
     fail('the hints are not the keys of this box')
 print('ok   a key after an answer never reaches the next box')
 tmux('send-keys', '3')
 time.sleep(0.6)
-if len(REQUESTS) != 4 or not any('what to do instead: _' in line for line in screen()):
+if len(REQUESTS) != 4 or not any('Other   \u2588' in line for line in screen()):
     fail('a digit on the row that takes words did not wait for them')
 tmux('send-keys', '-l', 'use printf 2')
 tmux('send-keys', 'Enter')

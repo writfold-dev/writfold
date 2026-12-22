@@ -65,7 +65,7 @@ pub fn play(
     make: Maker<'_>,
     limit: u64,
     (model, ids): (ModelChoice, Vec<String>),
-    source: crate::auth::Source,
+    (source, record): (crate::auth::Source, crate::usage::Record),
 ) -> io::Result<u8> {
     // A session that cannot start says so on a plain terminal.
     let live = Live::spawn(at.clone(), make(model.clone()), limit)?;
@@ -77,6 +77,7 @@ pub fn play(
         limit,
         ids,
         source,
+        record,
         before: None,
         last: None,
     };
@@ -103,6 +104,8 @@ struct Table<'a> {
     limit: u64,
     ids: Vec<String>,
     source: crate::auth::Source,
+    /// The record of use, for what `/usage` says of it.
+    record: crate::usage::Record,
     /// The session `/new` just left, for the first rows of the next.
     before: Option<String>,
     /// The session that was open when the operator left the full screen.
@@ -123,6 +126,8 @@ impl Table<'_> {
         }
         let mut present = Present::new(self.fields(&at, &model), self.screen.theme().measure());
         present.how = how;
+        present.uses_key(self.source.keyed());
+        present.records(self.record.clone());
         present.draw = self.screen.theme().draw(how.markdown);
         present.shared.set_full(how.full);
         let recall = std::env::var_os("HOME").map_or_else(crate::recall::Recall::off, |home| {
@@ -234,10 +239,6 @@ impl Table<'_> {
                     );
                     present.clock.mark(Cause::Input);
                 }
-                Step::Slash(Command::Usage) => {
-                    report::usage(&mut scene, present);
-                    present.clock.mark(Cause::Input);
-                }
                 Step::Slash(command @ (Command::New | Command::Resume(_))) => {
                     match open_next(&command, (present, &scene, busy), &earlier.folder) {
                         Ok(next) => return Ok(Next::Open(next)),
@@ -299,7 +300,9 @@ fn act(step: Step, live: &Live, scene: &Scene) {
         },
         Step::TakeBack => Event::TakeBack,
         Step::Mail(to, text) => Event::OperatorMail { to, text },
-        Step::Answer(reply) => answer_event(reply),
+        Step::Answer(replies) => {
+            return (replies.into_iter()).for_each(|reply| send(live, answer_event(reply)));
+        }
         Step::Mode(mode) => Event::Mode(mode),
         Step::Rewind(keep) => Event::Rewind {
             agent: AgentId::MAIN,

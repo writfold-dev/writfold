@@ -8904,7 +8904,7 @@ function = "takes"
 lean = "writfold_core.native.asked.takes"
 theorems = ["Writfold.Core.Conform.asked_takes_implements"]
 total = "Writfold.Core.Conform.asked_takes_implements"
-mutants = ["asked-takes-other"]
+mutants = ["asked-takes-other", "asked-takes-unfit"]
 
 [[claim]]
 crate = "writfold-core"

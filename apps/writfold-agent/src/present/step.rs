@@ -16,8 +16,8 @@ pub enum Step {
     Stop(AgentId),
     /// The operator wrote this line of mail to a child.
     Mail(AgentId, String),
-    /// The operator answered the request in the box.
-    Answer(Reply),
+    /// The operator answered requests in the box: one, or what Submit sent.
+    Answer(Vec<Reply>),
     /// The operator switched the mode (#550).
     Mode(writfold_harness::event::Mode),
     /// The operator ran a command of the composer (`/`).

@@ -1,0 +1,50 @@
+######## 100x24
+  Usage       Overview   ❯ Session     Models                   gpt-6.3-astra · Using ChatGPT plan
+────────────────────────────────────────────────────────────────────────────────────────────────────
+
+  Context                                          main · gpt-6.3-astra · a window of 1.05M tokens
+  no request yet this session
+
+  This session                                  requests and tokens, as the provider reported them
+  agent       requests    tokens in    of them cached    tokens out
+  no request yet this session
+
+  Sign-in
+  OpenAI · Using ChatGPT plan · see and limit its use at https://chatgpt.com/settings/usage
+
+
+
+
+
+
+
+
+
+
+
+usage · session · ← → tab · esc or q back
+######## 60x24
+  Usage       Overview   ❯ Session     Models
+────────────────────────────────────────────────────────────
+
+  Context  main · gpt-6.3-astra · a window of 1.05M tokens
+  no request yet this session
+
+  This session                 as the provider reported it
+  agent       requests    in    out
+  no request yet this session
+
+  Sign-in
+  OpenAI · API key
+
+
+
+
+
+
+
+
+
+
+
+usage · session · ← → tab · esc or q back

@@ -1,0 +1,136 @@
+######## 100
+== scrollback (2 rows)
+B|❯ push it
+ :ddSSSSSSS
+ |
+== live (2 rows)
+ |  ● main          thinking                                                          0s
+ :aaggSSSS          dddddddd                                                          dd
+ |    ○ tester      waiting for the operator                                   1/20 · 0s · 3.2k tokens
+ :aa  ffmmmmmm      mmmmmmmmmmmmmmmmmmmmmmmm                                   ddddfffddfffddddddddddd
+== box (14 rows)
+ |╭─   ! tester · change     ! tester · change     ? tester · question     Review           3 requests
+ :fffOOOOOOOOOOOOOOOOOOOOO WWWWWWWWWWWWWWWWWWWWW WWWWWWWWWWWWWWWWWWWWWWW WWWWWWWWWW         dddddddddd
+ |│
+ :f
+ |│  tester wants to change the work tree
+ :fffmmmmmmSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
+ |│
+ :f
+ |│  $ git push origin main
+ :fffddSSSSSSSSSSSSSSSSSSSS
+ |│
+ :f
+ |│    1  Yes     run this call, once
+ :fffaadddggggggggddddddddddddddddddd
+F|│  ❯ 2  No      do not run it
+ :fffaadddbbbbbbbb
+ |│    3  Other   do not run it, and say what to do instead
+ :fffaadddSSSSSSSSddddddddddddddddddddddddddddddddddddddddd
+ |│
+ :f
+ |│  Wider than this call · until the session ends · sent only with Yes
+ :fffwwwwwwwwwwwwwwwwwwwwdddddddddddddddddddddddddddddddddddddddddddddd
+ |│    4  [ ] This command  starts with `git push`, with the same reach
+ :fffaadddddddSSSSSSSSSSSSSSddddddddddddddddddddddddddddddddddddddddddd
+ |│
+ :f
+ |╰─ ←→ request · ↑↓ move · enter keeps No · y yes · n no · o other · esc no
+ :fffddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
+== pager (2 rows)
+B|❯ push it
+ :ddSSSSSSS
+ |tester │ ● Shell(git push origin main)
+ :fffffffffmmSSSSS
+######## 60
+== scrollback (2 rows)
+B|❯ push it
+ :ddSSSSSSS
+ |
+== live (2 rows)
+ |  ● main          thinking                  0s
+ :aaggSSSS          dddddddd                  dd
+ |    ○ tester      waiting for the …  1/20 · 0s · 3.2k tokens
+ :aa  ffmmmmmm      mmmmmmmmmmmmmmmmm  ddddfffddfffddddddddddd
+== box (16 rows)
+ |╭─   ! tester · change     ! tester     ? tester   +1
+ :fffOOOOOOOOOOOOOOOOOOOOO WWWWWWWWWWWW WWWWWWWWWWWW dd
+ |│
+ :f
+ |│  tester wants to change the work tree
+ :fffmmmmmmSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
+ |│
+ :f
+ |│  $ git push origin main
+ :fffddSSSSSSSSSSSSSSSSSSSS
+ |│
+ :f
+ |│    1  Yes     run this call, once
+ :fffaadddggggggggddddddddddddddddddd
+F|│  ❯ 2  No      do not run it
+ :fffaadddbbbbbbbb
+ |│    3  Other   do not run it, and say what to do instead
+ :fffaadddSSSSSSSSddddddddddddddddddddddddddddddddddddddddd
+ |│
+ :f
+ |│  Wider than this call
+ :fffwwwwwwwwwwwwwwwwwwww
+ |│  until the session ends · sent only with Yes
+ :fffddddddddddddddddddddddddddddddddddddddddddd
+ |│    4  [ ] This command  starts with `git push`, with the
+ :fffaadddddddSSSSSSSSSSSSSSdddddddddddddddddddddddddddddddd
+ |│                         same reach
+ :fffddddddddddddddddddddddddddddddddd
+ |│
+ :f
+ |╰─ ←→ request · ↑↓ move · enter keeps No · y yes · n no
+ :fffdddddddddddddddddddddddddddddddddddddddddddddddddddd
+== pager (2 rows)
+B|❯ push it
+ :ddSSSSSSS
+ |tester │ ● Shell(git push origin main)
+ :fffffffffmmSSSSS
+######## ascii
+== scrollback (2 rows)
+B|> push it
+ :ddSSSSSSS
+ |
+== live (2 rows)
+ |  * main          thinking                                                          0s
+ :aaggSSSS          dddddddd                                                          dd
+ |    o tester      waiting for the operator                                   1/20 - 0s - 3.2k tokens
+ :aa  ffmmmmmm      mmmmmmmmmmmmmmmmmmmmmmmm                                   ddddfffddfffddddddddddd
+== box (14 rows)
+ |+-   ! tester - change     ! tester - change     ? tester - question     Review           3 requests
+ :fffOOOOOOOOOOOOOOOOOOOOO WWWWWWWWWWWWWWWWWWWWW WWWWWWWWWWWWWWWWWWWWWWW WWWWWWWWWW         dddddddddd
+ ||
+ :f
+ ||  tester wants to change the work tree
+ :fffmmmmmmSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
+ ||
+ :f
+ ||  $ git push origin main
+ :fffddSSSSSSSSSSSSSSSSSSSS
+ ||
+ :f
+ ||    1  Yes     run this call, once
+ :fffaadddggggggggddddddddddddddddddd
+F||  > 2  No      do not run it
+ :fffaadddbbbbbbbb
+ ||    3  Other   do not run it, and say what to do instead
+ :fffaadddSSSSSSSSddddddddddddddddddddddddddddddddddddddddd
+ ||
+ :f
+ ||  Wider than this call - until the session ends - sent only with Yes
+ :fffwwwwwwwwwwwwwwwwwwwwdddddddddddddddddddddddddddddddddddddddddddddd
+ ||    4  [ ] This command  starts with `git push`, with the same reach
+ :fffaadddddddSSSSSSSSSSSSSSddddddddddddddddddddddddddddddddddddddddddd
+ ||
+ :f
+ |+- left/right request - up/down move - enter keeps No - y yes - n no - o other - esc no
+ :fffdddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
+== pager (2 rows)
+B|> push it
+ :ddSSSSSSS
+ |tester | * Shell(git push origin main)
+ :fffffffffmmSSSSS

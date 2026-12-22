@@ -321,3 +321,33 @@ fn stopping_one_streaming_child_leaves_the_other_untouched() {
     cancels.settle(stopped);
     assert!(!cancels.flag(stopped).load(Ordering::Relaxed));
 }
+
+/// Every response is recorded with its counts (#883), and a record that
+/// cannot be written changes no step and no byte of the request.
+#[test]
+fn a_response_is_recorded_and_a_broken_record_changes_nothing() {
+    let dir = writfold_runtime::testdir::Dir::new("usage-adapter")
+        .unwrap_or_else(|_| std::process::abort());
+    let plain = dir.path().join("plain");
+    std::fs::write(&plain, "x").ok();
+    let good = crate::usage::Record::at(dir.path().join("usage"));
+    let broken = crate::usage::Record::at(plain.join("usage"));
+    let mut runs = Vec::new();
+    for record in [None, Some(good.clone()), Some(broken.clone())] {
+        let (base, seen) = serve(vec![ok(TEXT)]);
+        let mut adapter = model(base);
+        if let Some(record) = record {
+            adapter.set_record(record);
+        }
+        let steps = adapter.next(AgentId::MAIN, &prompt("hi"));
+        let sent = seen.lock().map(|l| l.clone()).unwrap_or_default();
+        let body = sent[0].split("\r\n\r\n").nth(1).unwrap_or("").to_owned();
+        runs.push((steps, body));
+    }
+    assert!(runs.iter().all(|run| *run == runs[0]));
+    assert_eq!(good.failed(), None);
+    assert!(broken.failed().is_some());
+    let got = crate::usage::read::read(&dir.path().join("usage"), "2026-12-22");
+    let sums = got.unwrap_or_default().models["test-model"].sums;
+    assert_eq!((sums.requests, sums.input, sums.output), (1, 120, 30));
+}

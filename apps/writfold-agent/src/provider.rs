@@ -27,6 +27,7 @@ mod digest;
 mod history;
 mod live;
 pub mod models;
+mod noted;
 pub mod plan;
 mod pool;
 mod retry;
@@ -71,6 +72,8 @@ pub struct OpenAi {
     pending: std::collections::BTreeMap<AgentId, String>,
     /// Where a reply's words go as they arrive, for painting only.
     live: Option<Sink>,
+    /// Where each response's counts are added (#883).
+    record: Option<crate::usage::Record>,
     /// Where the key comes from, asked before every request.
     source: Option<crate::auth::Source>,
     /// Requests use the operator's ChatGPT plan, as of the last one built.
@@ -153,6 +156,7 @@ impl OpenAi {
             tape: Tape::Off,
             pending: std::collections::BTreeMap::new(),
             live: None,
+            record: None,
             source: None,
             plan: false,
         }
@@ -384,6 +388,7 @@ impl OpenAi {
         for frame in parser.feed(&got.body) {
             reader.frame(&frame);
         }
+        self.note(reader.arrived());
         let cut = got.cut.or_else(|| {
             parser
                 .unfinished()

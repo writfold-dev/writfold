@@ -1,0 +1,138 @@
+######## 100
+== scrollback (2 rows)
+B|❯ push it
+ :ddSSSSSSS
+ |
+== live (2 rows)
+ |  ● main          thinking                                                          1s
+ :aaggSSSS          dddddddd                                                          dd
+ |    ○ tester      waiting for the operator                                   1/20 · 1s · 3.2k tokens
+ :aa  ffmmmmmm      mmmmmmmmmmmmmmmmmmmmmmmm                                   ddddfffddfffddddddddddd
+== box (14 rows)
+ |╭─   ! tester · change                                                                     1 request
+ :fffOOOOOOOOOOOOOOOOOOOOO                                                                   ddddddddd
+ |│
+ :f
+ |│  tester wants to change the work tree
+ :fffmmmmmmSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
+ |│
+ :f
+ |│  $ git push origin main
+ :fffddSSSSSSSSSSSSSSSSSSSS
+ |│
+ :f
+ |│    1  Yes     run this call, and grant the 1 ticked below until the session ends
+ :fffaadddggggggggdddddddddddddddwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww
+ |│    2  No      do not run it
+ :fffaadddbbbbbbbbddddddddddddd
+ |│    3  Other   do not run it, and say what to do instead
+ :fffaadddSSSSSSSSddddddddddddddddddddddddddddddddddddddddd
+ |│
+ :f
+ |│  Wider than this call · until the session ends · sent only with Yes
+ :fffwwwwwwwwwwwwwwwwwwwwdddddddddddddddddddddddddddddddddddddddddddddd
+F|│  ❯ 4  [x] This command  starts with `git push`, with the same reach
+ :fffaadddaaaaSSSSSSSSSSSSSS
+ |│
+ :f
+ |╰─ ↑↓ move · space untick · [ ] change the words · enter unticks · y yes · n no · o other · esc no
+ :fffddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
+== pager (2 rows)
+B|❯ push it
+ :ddSSSSSSS
+ |tester │ ● Shell(git push origin main)
+ :fffffffffmmSSSSS
+######## 60
+== scrollback (2 rows)
+B|❯ push it
+ :ddSSSSSSS
+ |
+== live (2 rows)
+ |  ● main          thinking                  1s
+ :aaggSSSS          dddddddd                  dd
+ |    ○ tester      waiting for the …  1/20 · 1s · 3.2k tokens
+ :aa  ffmmmmmm      mmmmmmmmmmmmmmmmm  ddddfffddfffddddddddddd
+== box (17 rows)
+ |╭─   ! tester · change                             1 request
+ :fffOOOOOOOOOOOOOOOOOOOOO                           ddddddddd
+ |│
+ :f
+ |│  tester wants to change the work tree
+ :fffmmmmmmSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
+ |│
+ :f
+ |│  $ git push origin main
+ :fffddSSSSSSSSSSSSSSSSSSSS
+ |│
+ :f
+ |│    1  Yes     run this call, and grant the 1 ticked below
+ :fffaadddggggggggwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww
+ |│               until the session ends
+ :fffwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww
+ |│    2  No      do not run it
+ :fffaadddbbbbbbbbddddddddddddd
+ |│    3  Other   do not run it, and say what to do instead
+ :fffaadddSSSSSSSSddddddddddddddddddddddddddddddddddddddddd
+ |│
+ :f
+ |│  Wider than this call
+ :fffwwwwwwwwwwwwwwwwwwww
+ |│  until the session ends · sent only with Yes
+ :fffddddddddddddddddddddddddddddddddddddddddddd
+F|│  ❯ 4  [x] This command  starts with `git push`, with the
+ :fffaadddaaaaSSSSSSSSSSSSSS
+ |│                         same reach
+ :fff
+ |│
+ :f
+ |╰─ ↑↓ move · space untick · [ ] change the words
+ :fffddddddddddddddddddddddddddddddddddddddddddddd
+== pager (2 rows)
+B|❯ push it
+ :ddSSSSSSS
+ |tester │ ● Shell(git push origin main)
+ :fffffffffmmSSSSS
+######## ascii
+== scrollback (2 rows)
+B|> push it
+ :ddSSSSSSS
+ |
+== live (2 rows)
+ |  * main          thinking                                                          1s
+ :aaggSSSS          dddddddd                                                          dd
+ |    o tester      waiting for the operator                                   1/20 - 1s - 3.2k tokens
+ :aa  ffmmmmmm      mmmmmmmmmmmmmmmmmmmmmmmm                                   ddddfffddfffddddddddddd
+== box (14 rows)
+ |+-   ! tester - change                                                                     1 request
+ :fffOOOOOOOOOOOOOOOOOOOOO                                                                   ddddddddd
+ ||
+ :f
+ ||  tester wants to change the work tree
+ :fffmmmmmmSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
+ ||
+ :f
+ ||  $ git push origin main
+ :fffddSSSSSSSSSSSSSSSSSSSS
+ ||
+ :f
+ ||    1  Yes     run this call, and grant the 1 ticked below until the session ends
+ :fffaadddggggggggdddddddddddddddwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww
+ ||    2  No      do not run it
+ :fffaadddbbbbbbbbddddddddddddd
+ ||    3  Other   do not run it, and say what to do instead
+ :fffaadddSSSSSSSSddddddddddddddddddddddddddddddddddddddddd
+ ||
+ :f
+ ||  Wider than this call - until the session ends - sent only with Yes
+ :fffwwwwwwwwwwwwwwwwwwwwdddddddddddddddddddddddddddddddddddddddddddddd
+F||  > 4  [x] This command  starts with `git push`, with the same reach
+ :fffaadddaaaaSSSSSSSSSSSSSS
+ ||
+ :f
+ |+- up/down move - space untick - [ ] change the words - enter unticks - y yes - n no - o other
+ :fffddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
+== pager (2 rows)
+B|> push it
+ :ddSSSSSSS
+ |tester | * Shell(git push origin main)
+ :fffffffffmmSSSSS

@@ -28,7 +28,7 @@ pub const TIPS: [&str; 12] = [
     "esc stops the turn; what was done stays done",
     "ctrl+o opens the whole transcript, with every row of every result",
     "/diff shows the work tree against HEAD",
-    "/usage shows what the provider reported, for each agent",
+    "/usage opens what each agent of this session used",
     "/compact WORDS cuts the context and says what its summary should keep",
     "/model sets the model and its effort from the next request",
     "/resume goes on with an earlier session of this work tree",

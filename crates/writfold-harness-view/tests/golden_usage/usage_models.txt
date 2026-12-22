@@ -1,0 +1,65 @@
+######## 100x20
+  Usage       Overview     Session   ❯ Models                   gpt-6.3-astra · Using ChatGPT plan
+────────────────────────────────────────────────────────────────────────────────────────────────────
+
+  By model                                                            tokens the provider reported
+  model               share                   tokens  requests  days      in  cached     out
+  gpt-6.3-astra       ▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▱   92%  195.8M     6,580   164  177.4M  155.2M   18.4M
+  gpt-6.3-astra-mini  ▰▰▱▱▱▱▱▱▱▱▱▱▱▱▱▱    7%   14.9M       742    38   13.8M   10.7M    1.1M
+  gpt-6.1             ▰▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱    1%    2.1M        88     6    1.9M  400.0k  200.0k
+
+  The record
+  not counted   12 requests whose usage the provider did not report
+  skipped       1 cut line that could not be read
+  kept in       ~/.local/state/writfold/usage · the day, the model and numbers, and nothing else
+  began         2 Mar 2026 · turn it off with [usage] record = false
+
+
+
+
+
+usage · models · ← → tab · esc or q back
+######## 60x22
+  Usage       Overview     Session   ❯ Models
+────────────────────────────────────────────────────────────
+
+  By model                    tokens the provider reported
+  model           share           tokens  requests  days
+  gpt-6.3-astra   ▰▰▰▰▰▰▰▱   92%  195.8M     6,580   164
+  gpt-6.3-astra…  ▰▱▱▱▱▱▱▱    7%   14.9M       742    38
+  gpt-6.1         ▰▱▱▱▱▱▱▱    1%    2.1M        88     6
+
+  The record
+  not counted   12 requests whose usage the provider did
+                not report
+  skipped       1 cut line that could not be read
+  kept in       ~/.local/state/writfold/usage · the day,
+                the model and numbers, and nothing else
+  began         2 Mar 2026 · turn it off with [usage]
+                record = false
+
+
+
+
+usage · models · ← → tab · esc or q back
+######## 100x20 ascii
+  Usage       Overview     Session   > Models                   gpt-6.3-astra - Using ChatGPT plan
+----------------------------------------------------------------------------------------------------
+
+  By model                                                            tokens the provider reported
+  model               share                   tokens  requests  days      in  cached     out
+  gpt-6.3-astra       ###############.   92%  195.8M     6,580   164  177.4M  155.2M   18.4M
+  gpt-6.3-astra-mini  ##..............    7%   14.9M       742    38   13.8M   10.7M    1.1M
+  gpt-6.1             #...............    1%    2.1M        88     6    1.9M  400.0k  200.0k
+
+  The record
+  not counted   12 requests whose usage the provider did not report
+  skipped       1 cut line that could not be read
+  kept in       ~/.local/state/writfold/usage - the day, the model and numbers, and nothing else
+  began         2 Mar 2026 - turn it off with [usage] record = false
+
+
+
+
+
+usage - models - <- -> tab - esc or q back

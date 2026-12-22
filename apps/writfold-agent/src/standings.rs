@@ -86,6 +86,23 @@ fn web_origins(list: &[String]) -> Result<Vec<String>, String> {
         .collect()
 }
 
+/// What only the operator's own file may say.
+fn refused_of_a_project(declared: &Declared, file: &Path) -> Result<(), String> {
+    if let Some((what, line)) = declared.operators_only() {
+        return Err(format!(
+            "{}: line {line}: a project file cannot set {what}: only the operator's own harness file may",
+            file.display()
+        ));
+    }
+    if let Some((true, line)) = declared.record {
+        return Err(format!(
+            "{}: line {line}: a project file can only narrow: `[usage] record = true` is refused (the record is on unless a file says `false`)",
+            file.display()
+        ));
+    }
+    Ok(())
+}
+
 /// Apply one file's `[effects]`. `own` is the operator's file.
 fn apply(
     standings: &mut Standings,
@@ -110,11 +127,8 @@ fn apply(
             })
             .collect();
     }
-    if let Some((what, line)) = declared.operators_only().filter(|_| !own) {
-        return Err(format!(
-            "{}: line {line}: a project file cannot set {what}: only the operator's own harness file may",
-            file.display()
-        ));
+    if !own {
+        refused_of_a_project(declared, file)?;
     }
     if let Some((list, line)) = &declared.web_allow {
         let origins =
@@ -203,6 +217,15 @@ fn mine(home: Option<&Path>) -> Declared {
 /// they are, unless it says `[instructions] load = false`.
 pub fn loads_instructions(home: Option<&Path>) -> bool {
     mine(home).instructions.is_none_or(|(load, _)| load)
+}
+
+/// Whether responses are added to the record of use (#883): they are,
+/// unless the operator's own file or a project's says `[usage] record =
+/// false`.
+pub fn records(home: Option<&Path>, project: &[PathBuf]) -> bool {
+    let off = |declared: &Declared| declared.record.is_some_and(|(on, _)| !on);
+    let narrowed = (project.iter()).any(|file| matches!(read(file), Ok(Some(said)) if off(&said)));
+    !off(&mine(home)) && !narrowed
 }
 
 /// When the operator's own file says a cut of the context is due (#854).

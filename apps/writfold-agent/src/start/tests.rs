@@ -235,3 +235,31 @@ fn the_branch_is_read_as_it_stands() -> TestResult {
     std::fs::remove_dir_all(&dir)?;
     Ok(())
 }
+
+#[test]
+fn a_tree_that_is_or_holds_home_is_refused_and_one_under_it_is_not() -> TestResult {
+    let dir = scratch("tree-home")?;
+    let home = dir.join("people/u");
+    let project = home.join("src/demo");
+    std::fs::create_dir_all(&project)?;
+    let link = dir.join("link");
+    std::os::unix::fs::symlink(&home, &link)?;
+    for refused in [&home, &dir.join("people"), &dir, &link, Path::new("/")] {
+        let why = tree(refused, &home).err().unwrap_or_default();
+        assert!(
+            why.contains("home folder"),
+            "{}: {why:?}",
+            refused.display()
+        );
+        assert!(why.contains("next: start it inside a project"), "{why}");
+        // The home folder named through a link is the same folder.
+        assert!(tree(refused, &link).is_err(), "{}", refused.display());
+    }
+    // A name that only starts alike is another folder.
+    std::fs::create_dir_all(dir.join("people/user"))?;
+    for taken in [&project, &home.join("src"), &dir.join("people/user")] {
+        assert_eq!(tree(taken, &home), Ok(()), "{}", taken.display());
+    }
+    std::fs::remove_dir_all(&dir)?;
+    Ok(())
+}

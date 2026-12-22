@@ -107,7 +107,7 @@ SLOW.set()
 
 
 def command(extra):
-    return (f'HOME={ROOT}/home OPENAI_API_KEY={KEY} OPENAI_BASE_URL={BASE} '
+    return (f'HOME={ROOT}/home OPENAI_API_KEY={KEY} OPENAI_BASE_URL={BASE} XDG_STATE_HOME={ROOT}/state '
             f'"{AGENT}" --kb "{KB}" {extra}')
 
 
@@ -249,7 +249,7 @@ for one in pid:
         os.kill(int(one), 9)
 time.sleep(0.5)
 tmux('new-session', '-d', '-s', 'two', '-x', '110', '-y', '40', '-c', KB, 'sh', '-c',
-     f'HOME={ROOT}/home OPENAI_API_KEY={KEY} OPENAI_BASE_URL={BASE} "{WRITFOLD}" --resume --kb "{KB}"; '
+     f'HOME={ROOT}/home OPENAI_API_KEY={KEY} OPENAI_BASE_URL={BASE} XDG_STATE_HOME={ROOT}/state "{WRITFOLD}" --resume --kb "{KB}"; '
      'echo "exit=$?"; sleep 120')
 until_bar('two', 'first')
 until('two', 'Something slow.')

@@ -178,6 +178,30 @@ fn a_choice_that_was_not_offered_is_not_recorded() {
     assert!(wrong.is_empty(), "another request's answer: {wrong:?}");
 }
 
+/// A question behind another is answered first: its call gets the answer
+/// and the one in front stays open.
+#[test]
+fn a_question_behind_another_takes_its_own_answer() {
+    let mut engine = started();
+    let out = engine.step(Event::ModelCalls {
+        agent: MAIN,
+        calls: vec![
+            wanted(&question(false, true)),
+            wanted(&question(false, true)),
+        ],
+    });
+    for (agent, site, consult, call) in waits(&out) {
+        engine.step(pass(agent, site, consult, call));
+    }
+    assert_eq!(engine.waiting(), [RequestId(1), RequestId(2)]);
+    let out = engine.step(Event::OperatorChose {
+        request: RequestId(2),
+        choice: Choice::Picks(vec![2]),
+    });
+    assert!(!out.is_empty(), "the second was not taken");
+    assert_eq!(engine.waiting(), [RequestId(1)]);
+}
+
 #[test]
 fn a_malformed_question_is_refused_whole() {
     let mut engine = started();

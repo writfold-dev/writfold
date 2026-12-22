@@ -7,7 +7,7 @@ authors: [Claude]
 created: 2026-12-22
 updated: 2026-12-22
 issue: "https://github.com/writfold-dev/writfold/issues/911"
-milestone: "v0.6.0-dev.87"
+milestone: "v0.6.0-dev.90"
 supersedes: []
 superseded_by: []
 blocked_on: []
@@ -271,3 +271,10 @@ Those of "What is not documented". Each is a row of the probe's table.
 - 22 December 2026: measured on the plan route: nothing cached for any
   variant, an exact repeat included. #912 builds the counts and the share;
   the order of the request waits for a measurement with an API key.
+- 22 December 2026 (groomed): a later drive on the same route reported
+  cached tokens on 12 requests of 121 (8% of input), in no pattern the
+  request explains. So the route caches sometimes and reports it. What is
+  ours to hold is built without an account in #912: the counts, the share,
+  the gap since the agent's last request on each `usage` line, and the
+  append-only property. Replaying every output item and moving the stable
+  words first wait for a measurement with an API key (#990).

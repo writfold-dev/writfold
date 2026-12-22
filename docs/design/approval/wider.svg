@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="876" height="476" viewBox="0 0 876 476" role="img" aria-label="Yes, and wider than once: Everything wider than this one call is a separate checkbox, under its own heading, and starts empty. Ticking one approves nothing by itself: the Yes row says in words what it would now allow, and only Yes sends it. No sends no tick.">
+<title>Yes, and wider than once: Everything wider than this one call is a separate checkbox, under its own heading, and starts empty. Ticking one approves nothing by itself: the Yes row says in words what it would now allow, and only Yes sends it. No sends no tick.</title>
+<rect width="876" height="476" rx="10" fill="#1A1917"/>
+<g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="14" fill="#E8E4DA">
+<rect x="43.2" y="18" width="168.0" height="22" fill="#D97757"/>
+<rect x="12.0" y="348" width="852.0" height="22" rx="4" fill="#302E2A"/>
+<text y="33" xml:space="preserve"><tspan x="18.0" fill="#66625B">╭─ </tspan><tspan x="43.2" fill="#1A1917" font-weight="700">  ! main · network  </tspan><tspan x="782.4" fill="#918D84">1 request</tspan></text>
+<text y="55" xml:space="preserve"><tspan x="18.0" fill="#66625B">│</tspan></text>
+<text y="77" xml:space="preserve"><tspan x="18.0" fill="#66625B">│</tspan><tspan x="43.2" fill="#FAF8F2" font-weight="700">main wants to run a command with the network and a folder</tspan></text>
+<text y="99" xml:space="preserve"><tspan x="18.0" fill="#66625B">│</tspan></text>
+<text y="121" xml:space="preserve"><tspan x="18.0" fill="#66625B">│</tspan><tspan x="43.2" fill="#918D84">$</tspan><tspan x="60.0" fill="#FAF8F2" font-weight="700">cargo fetch --locked</tspan></text>
+<text y="143" xml:space="preserve"><tspan x="18.0" fill="#66625B">│</tspan></text>
+<text y="165" xml:space="preserve"><tspan x="18.0" fill="#66625B">│</tspan><tspan x="43.2" fill="#918D84">reaches  </tspan><tspan x="118.8" fill="#E8E4DA">the network, any host · writes to ~/.cargo/registry</tspan></text>
+<text y="187" xml:space="preserve"><tspan x="18.0" fill="#66625B">│</tspan><tspan x="43.2" fill="#918D84">why      </tspan><tspan x="118.8" fill="#E8E4DA">&quot;toml 0.9.8 is in the lock file and not in the cache&quot;  </tspan><tspan x="580.8" fill="#918D84">the agent&#x27;s words</tspan></text>
+<text y="209" xml:space="preserve"><tspan x="18.0" fill="#66625B">│</tspan><tspan x="43.2" fill="#918D84">without  </tspan><tspan x="118.8" fill="#E8E4DA">it runs with no network, and the fetch fails</tspan></text>
+<text y="231" xml:space="preserve"><tspan x="18.0" fill="#66625B">│</tspan></text>
+<text y="253" xml:space="preserve"><tspan x="18.0" fill="#66625B">│</tspan><tspan x="60.0" fill="#918D84">1</tspan><tspan x="85.2" fill="#5DBB74">Yes     </tspan><tspan x="152.4" fill="#918D84">run this call, </tspan><tspan x="278.4" fill="#E5B454">and grant the 1 ticked below until the session ends</tspan></text>
+<text y="275" xml:space="preserve"><tspan x="18.0" fill="#66625B">│</tspan><tspan x="60.0" fill="#918D84">2</tspan><tspan x="85.2" fill="#FF6B80">No      </tspan><tspan x="152.4" fill="#918D84">do not run it</tspan></text>
+<text y="297" xml:space="preserve"><tspan x="18.0" fill="#66625B">│</tspan><tspan x="60.0" fill="#918D84">3</tspan><tspan x="85.2" fill="#FAF8F2" font-weight="700">Other   </tspan><tspan x="152.4" fill="#918D84">do not run it, and say what to do instead</tspan></text>
+<text y="319" xml:space="preserve"><tspan x="18.0" fill="#66625B">│</tspan></text>
+<text y="341" xml:space="preserve"><tspan x="18.0" fill="#66625B">│</tspan><tspan x="43.2" fill="#E5B454">Wider than this call</tspan><tspan x="211.2" fill="#918D84"> · until the session ends · sent only with Yes</tspan></text>
+<text y="363" xml:space="preserve"><tspan x="18.0" fill="#66625B">│</tspan><tspan x="43.2" fill="#D97757">❯</tspan><tspan x="60.0" fill="#918D84">4</tspan><tspan x="85.2" fill="#D97757">[x]</tspan><tspan x="118.8" fill="#FAF8F2" font-weight="700">This command  </tspan><tspan x="236.4" fill="#FAF8F2">starts with `cargo fetch`, with the same reach</tspan></text>
+<text y="385" xml:space="preserve"><tspan x="18.0" fill="#66625B">│</tspan><tspan x="60.0" fill="#918D84">5</tspan><tspan x="85.2" fill="#918D84">[ ]</tspan><tspan x="118.8" fill="#FAF8F2" font-weight="700">The network   </tspan><tspan x="236.4" fill="#918D84">any sandboxed command, any host</tspan></text>
+<text y="407" xml:space="preserve"><tspan x="18.0" fill="#66625B">│</tspan><tspan x="60.0" fill="#918D84">6</tspan><tspan x="85.2" fill="#918D84">[ ]</tspan><tspan x="118.8" fill="#FAF8F2" font-weight="700">This folder   </tspan><tspan x="236.4" fill="#918D84">any sandboxed command may write to ~/.cargo/registry</tspan></text>
+<text y="429" xml:space="preserve"><tspan x="18.0" fill="#66625B">│</tspan></text>
+<text y="451" xml:space="preserve"><tspan x="18.0" fill="#66625B">╰─ </tspan><tspan x="43.2" fill="#918D84">↑↓ move · space untick · [ or ] change the words · y yes, with 1 tick · n no · esc no</tspan></text>
+</g>
+</svg>

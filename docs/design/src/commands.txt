@@ -6,7 +6,7 @@ p ❯ /
 d   commands · enter runs · esc closes
 l ❯ /help         the commands and the keys
 l   /status       sign-in, model, session, run, policy, sandbox
-l   /usage        tokens and requests, as the provider reported them
+l   /usage        what the session used, on a screen of its own
 l   /diff         the work tree against HEAD
 l   /skills       the skills declared here
 l   /agents       the agent profiles declared here
@@ -34,21 +34,6 @@ p ❯ █
 o ~/work/harbor · fix/timeout-default · 2 changed
 s gpt-6.3-astra · Using ChatGPT plan · auto · ctx 4%
 t idle · esc esc rewind · ctrl+o output · ctrl+c clear, twice to exit · shift+tab mode
-
-## usage | /usage | built | What the session used, in the provider's own numbers: #850. Replaced by a screen of its own, drawn in usage.md: #961.
-Nothing here is an estimate. The harness holds no prices, computes no quota and never infers when a limit resets: on a plan it names the page where OpenAI shows that.
-d · usage · as the provider reported it
-d   context    41.2k of 1.05M tokens · 4% · a cut is due at 120k
-d   main       18 requests · 212.4k in, 180.1k of them cached · 9.8k out
-d   reviewer   7 of 20 requests · 31.0k in · 2.2k out
-d   tester     2 of 20 requests · not reported
-d   plan       Using ChatGPT plan · usage and limits: https://chatgpt.com/settings/usage
-=
-p ❯ █
-=
-o ~/work/harbor · fix/timeout-default · 2 changed
-s gpt-6.3-astra · Using ChatGPT plan · auto · ctx 4% · 3 agents
-t idle · ↓ agents · esc esc rewind · ctrl+o output · ctrl+c clear, twice to exit
 
 ## skills | /skills | built | What is declared for this session, and a load by the operator: #851.
 The skills of Core's definition table, as pinned at session start. Ctrl+O reads one. Enter loads it for main through the skill-load site. A skill that cannot be loaded is an off row with its reason.

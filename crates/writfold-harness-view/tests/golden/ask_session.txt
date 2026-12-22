@@ -8,25 +8,35 @@ B|❯ push it
  :aaggSSSS          dddddddd                                                          dd
  |    ○ tester      waiting for the operator                                   1/20 · 0s · 3.2k tokens
  :aa  ffmmmmmm      mmmmmmmmmmmmmmmmmmmmmmmm                                   ddddfffddfffddddddddddd
-== box (8 rows)
- |╭─ tester asks · 1 of 1
- :fffmmmmmm     ddddddddd
- |│ shell: this changes the work tree. Allow it?
- :ff
- |│ $ git push origin main
- :ffSSSSSSSSSSSSSSSSSSSSSS
- |│   1. Yes, this call, once
- :ffaa
-F|│ ❯ 2. Yes, for this session: starts with `git push`
- :ffaa
- |│   3. No
- :ffaa
- |│   4. No, and say what to do instead
- :ffaa
- |╰─
- :ff
-== replies (1 rows)
- |request 1: Session, 2 words, said None, chose None
+== box (14 rows)
+ |╭─   ! tester · change                                                                     1 request
+ :fffOOOOOOOOOOOOOOOOOOOOO                                                                   ddddddddd
+ |│
+ :f
+ |│  tester wants to change the work tree
+ :fffmmmmmmSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
+ |│
+ :f
+ |│  $ git push origin main
+ :fffddSSSSSSSSSSSSSSSSSSSS
+ |│
+ :f
+ |│    1  Yes     run this call, and grant the 1 ticked below until the session ends
+ :fffaadddggggggggdddddddddddddddwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww
+ |│    2  No      do not run it
+ :fffaadddbbbbbbbbddddddddddddd
+ |│    3  Other   do not run it, and say what to do instead
+ :fffaadddSSSSSSSSddddddddddddddddddddddddddddddddddddddddd
+ |│
+ :f
+ |│  Wider than this call · until the session ends · sent only with Yes
+ :fffwwwwwwwwwwwwwwwwwwwwdddddddddddddddddddddddddddddddddddddddddddddd
+F|│  ❯ 4  [x] This command  starts with `git push`, with the same reach
+ :fffaadddaaaaSSSSSSSSSSSSSS
+ |│
+ :f
+ |╰─ ↑↓ move · space untick · [ ] change the words · enter unticks · y yes · n no · o other · esc no
+ :fffddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
 == pager (2 rows)
 B|❯ push it
  :ddSSSSSSS
@@ -42,25 +52,41 @@ B|❯ push it
  :aaggSSSS          dddddddd                  dd
  |    ○ tester      waiting for the …  1/20 · 0s · 3.2k tokens
  :aa  ffmmmmmm      mmmmmmmmmmmmmmmmm  ddddfffddfffddddddddddd
-== box (8 rows)
- |╭─ tester asks · 1 of 1
- :fffmmmmmm     ddddddddd
- |│ shell: this changes the work tree. Allow it?
- :ff
- |│ $ git push origin main
- :ffSSSSSSSSSSSSSSSSSSSSSS
- |│   1. Yes, this call, once
- :ffaa
-F|│ ❯ 2. Yes, for this session: starts with `git push`
- :ffaa
- |│   3. No
- :ffaa
- |│   4. No, and say what to do instead
- :ffaa
- |╰─
- :ff
-== replies (1 rows)
- |request 1: Session, 2 words, said None, chose None
+== box (17 rows)
+ |╭─   ! tester · change                             1 request
+ :fffOOOOOOOOOOOOOOOOOOOOO                           ddddddddd
+ |│
+ :f
+ |│  tester wants to change the work tree
+ :fffmmmmmmSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
+ |│
+ :f
+ |│  $ git push origin main
+ :fffddSSSSSSSSSSSSSSSSSSSS
+ |│
+ :f
+ |│    1  Yes     run this call, and grant the 1 ticked below
+ :fffaadddggggggggwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww
+ |│               until the session ends
+ :fffwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww
+ |│    2  No      do not run it
+ :fffaadddbbbbbbbbddddddddddddd
+ |│    3  Other   do not run it, and say what to do instead
+ :fffaadddSSSSSSSSddddddddddddddddddddddddddddddddddddddddd
+ |│
+ :f
+ |│  Wider than this call
+ :fffwwwwwwwwwwwwwwwwwwww
+ |│  until the session ends · sent only with Yes
+ :fffddddddddddddddddddddddddddddddddddddddddddd
+F|│  ❯ 4  [x] This command  starts with `git push`, with the
+ :fffaadddaaaaSSSSSSSSSSSSSS
+ |│                         same reach
+ :fff
+ |│
+ :f
+ |╰─ ↑↓ move · space untick · [ ] change the words
+ :fffddddddddddddddddddddddddddddddddddddddddddddd
 == pager (2 rows)
 B|❯ push it
  :ddSSSSSSS
@@ -76,25 +102,35 @@ B|> push it
  :aaggSSSS          dddddddd                                                          dd
  |    o tester      waiting for the operator                                   1/20 - 0s - 3.2k tokens
  :aa  ffmmmmmm      mmmmmmmmmmmmmmmmmmmmmmmm                                   ddddfffddfffddddddddddd
-== box (8 rows)
- |+- tester asks - 1 of 1
- :fffmmmmmm     ddddddddd
- || shell: this changes the work tree. Allow it?
- :ff
- || $ git push origin main
- :ffSSSSSSSSSSSSSSSSSSSSSS
- ||   1. Yes, this call, once
- :ffaa
-F|| > 2. Yes, for this session: starts with `git push`
- :ffaa
- ||   3. No
- :ffaa
- ||   4. No, and say what to do instead
- :ffaa
- |+-
- :ff
-== replies (1 rows)
- |request 1: Session, 2 words, said None, chose None
+== box (14 rows)
+ |+-   ! tester - change                                                                     1 request
+ :fffOOOOOOOOOOOOOOOOOOOOO                                                                   ddddddddd
+ ||
+ :f
+ ||  tester wants to change the work tree
+ :fffmmmmmmSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
+ ||
+ :f
+ ||  $ git push origin main
+ :fffddSSSSSSSSSSSSSSSSSSSS
+ ||
+ :f
+ ||    1  Yes     run this call, and grant the 1 ticked below until the session ends
+ :fffaadddggggggggdddddddddddddddwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww
+ ||    2  No      do not run it
+ :fffaadddbbbbbbbbddddddddddddd
+ ||    3  Other   do not run it, and say what to do instead
+ :fffaadddSSSSSSSSddddddddddddddddddddddddddddddddddddddddd
+ ||
+ :f
+ ||  Wider than this call - until the session ends - sent only with Yes
+ :fffwwwwwwwwwwwwwwwwwwwwdddddddddddddddddddddddddddddddddddddddddddddd
+F||  > 4  [x] This command  starts with `git push`, with the same reach
+ :fffaadddaaaaSSSSSSSSSSSSSS
+ ||
+ :f
+ |+- up/down move - space untick - [ ] change the words - enter unticks - y yes - n no - o other
+ :fffddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
 == pager (2 rows)
 B|> push it
  :ddSSSSSSS

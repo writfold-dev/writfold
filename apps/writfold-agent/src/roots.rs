@@ -15,6 +15,7 @@
 //! to check for them is refused, never half checked.
 use sha2::{Digest, Sha256};
 use std::path::{Path, PathBuf};
+use writfold_runtime::contain::holds_home;
 
 mod screen;
 pub use screen::Screen;
@@ -45,6 +46,9 @@ pub struct Declared {
     /// `[web] allow`: the origins `web` may fetch, as the file wrote them,
     /// and the line (#677).
     pub web_allow: Option<(Vec<String>, usize)>,
+    /// `[usage] record`: whether responses are added to the record of use,
+    /// and the line (#883). A project file can only say `false`.
+    pub record: Option<(bool, usize)>,
     /// `[instructions] load`: whether instruction files are given to the
     /// model, and the line (#846). Only the operator's own file may say it.
     pub instructions: Option<(bool, usize)>,
@@ -105,7 +109,7 @@ impl Declared {
 
     /// The table a `[name]` line opens.
     fn table(&mut self, name: &str, line: usize) -> Result<&'static str, String> {
-        const TABLES: [&str; 9] = [
+        const TABLES: [&str; 10] = [
             "run",
             "effects",
             "outside",
@@ -115,6 +119,7 @@ impl Declared {
             "model",
             "compact",
             "screen",
+            "usage",
         ];
         if let Some(server) = name.strip_prefix("mcp.") {
             self.mcp.push(crate::mcp::Server::named(server, line));
@@ -122,6 +127,15 @@ impl Declared {
         }
         let known = TABLES.into_iter().find(|table| *table == name);
         known.ok_or_else(|| format!("`[{name}]` is not a table of this file"))
+    }
+
+    /// `[usage] record` (#883).
+    fn record(&mut self, value: &str, line: usize) -> Result<(), String> {
+        let on = value
+            .parse::<bool>()
+            .map_err(|why| format!("`record` is true or false: {why}"))?;
+        self.record = Some((on, line));
+        Ok(())
     }
 
     /// One line of `[model]`.
@@ -248,6 +262,7 @@ pub fn parse(text: &str) -> Result<Declared, String> {
                     .map_err(|why| at(&format!("`load` is true or false: {why}")))?;
                 declared.instructions = Some((load, n + 1));
             }
+            ("usage", "record") => declared.record(value, n + 1).map_err(|why| at(&why))?,
             ("outside", "never") => declared.never = strings(value).map_err(|why| at(&why))?,
             _ => return Err(at(&format!("`{key}` is not read here"))),
         }
@@ -347,7 +362,7 @@ impl Roots {
             let Ok(real) = std::fs::canonicalize(&path) else {
                 continue;
             };
-            if real.parent().is_none() || real == home || tree.starts_with(&real) {
+            if holds_home(&real, Some(home)) || tree.starts_with(&real) {
                 return Err(format!(
                     "{named}: a root is never the home folder, the file system's root or a folder that holds the work tree"
                 ));

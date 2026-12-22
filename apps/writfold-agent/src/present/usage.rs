@@ -1,0 +1,224 @@
+//! `/usage` on the loop's side (#961): opening the screen, its keys, what
+//! the host holds for it and painting it on the alternate screen. Nothing
+//! here asks the engine for anything, so nothing pressed on the screen can
+//! reach an agent.
+use super::{Present, Size, Step};
+use crate::{
+    auth::USAGE,
+    cursor::HIDE_CURSOR,
+    edge::ScreenKey,
+    inline::{self, BEGIN, END, Inline},
+    provider::{models, plan},
+};
+use std::{
+    io::{self, Write},
+    sync::mpsc::{self, Receiver, TryRecvError},
+};
+use writfold_harness_view::{
+    clock::Cause,
+    scene::Scene,
+    slash::Command,
+    usage::{self, About, Cells, Reading, SignIn},
+};
+
+/// The screen while it is open.
+#[derive(Debug, Default)]
+pub(super) struct Open {
+    reading: Reading,
+    /// The bytes last painted: a frame that changed nothing writes nothing.
+    painted: String,
+    /// The record of use, once it is read.
+    record: usage::Record,
+    /// The read, while it runs off this thread.
+    reading_record: Option<Receiver<usage::Record>>,
+}
+
+impl Open {
+    fn new(record: crate::usage::Record) -> Self {
+        // A record that is off has no file to read.
+        if !record.keeps() {
+            return Open {
+                record: record.shown(),
+                ..Open::default()
+            };
+        }
+        let (send, receive) = mpsc::channel();
+        // A screen closed before the read ends hears nothing: no harm.
+        std::thread::spawn(move || send.send(record.shown()));
+        Open {
+            reading_record: Some(receive),
+            ..Open::default()
+        }
+    }
+
+    /// Take the record if its read has ended: whether it just did.
+    fn heard(&mut self) -> bool {
+        let Some(from) = &self.reading_record else {
+            return false;
+        };
+        match from.try_recv() {
+            Ok(record) => self.record = record,
+            Err(TryRecvError::Empty) => return false,
+            Err(TryRecvError::Disconnected) => {
+                self.record = usage::Record::Unreadable("the read stopped".to_owned());
+            }
+        }
+        self.reading_record = None;
+        true
+    }
+}
+
+/// The last request refused for the plan's limit, in the words it failed
+/// with.
+fn refused(scene: &Scene) -> Option<(String, u64, String)> {
+    let (agent, request, words) =
+        (scene.failed.iter()).rfind(|(_, _, reason)| plan::over_limit(reason))?;
+    let row = scene.agents.iter().find(|row| row.agent == *agent)?;
+    Some((row.name.clone(), *request, words.clone()))
+}
+
+impl Present {
+    /// What the host holds for the screen.
+    fn about(&self, scene: &Scene, cells: Cells) -> About {
+        let used = (scene.model.as_ref()).unwrap_or(&self.models.used);
+        let model = Some(used.id.clone()).filter(|id| !id.is_empty());
+        let sign_in = if self.on_plan() {
+            Some(SignIn::Plan {
+                page: USAGE.to_owned(),
+            })
+        } else {
+            self.keyed.then_some(SignIn::Key)
+        };
+        About {
+            window: models::window(&used.id),
+            model,
+            cut_at: self.cut_at,
+            refused: self.on_plan().then(|| refused(scene)).flatten(),
+            sign_in,
+            unrecorded: self.record.failed(),
+            record: (self.usage.as_ref()).map_or_else(Default::default, |open| open.record.clone()),
+            cells,
+        }
+    }
+
+    /// Requests carry an API key, or not.
+    pub fn uses_key(&mut self, keyed: bool) {
+        self.keyed = keyed;
+    }
+
+    /// The record of use this terminal's sessions write to.
+    pub fn records(&mut self, record: crate::usage::Record) {
+        self.record = record;
+    }
+
+    /// `/usage` opens the screen; every other step is the loop's.
+    pub(super) fn viewed<W: Write>(
+        &mut self,
+        step: Step,
+        screen: &mut Inline<W>,
+    ) -> io::Result<Step> {
+        if step != Step::Slash(Command::Usage) {
+            return Ok(step);
+        }
+        self.usage = Some(Open::new(self.record.clone()));
+        self.shared.set_screen(true);
+        screen.overlay(true)?;
+        Ok(Step::Continue)
+    }
+
+    /// Give the terminal back as it was.
+    fn close_usage<W: Write>(&mut self, screen: &mut Inline<W>) -> io::Result<()> {
+        self.usage = None;
+        self.shared.set_screen(false);
+        screen.overlay(false)
+    }
+
+    /// A key of the screen.
+    pub(super) fn usage_key<W: Write>(
+        &mut self,
+        key: ScreenKey,
+        screen: &mut Inline<W>,
+        scene: &Scene,
+        size: Size,
+    ) -> io::Result<Step> {
+        let ScreenKey::Move(key) = key else {
+            if self.usage.is_some() {
+                self.close_usage(screen)?;
+            }
+            return Ok(Step::Continue);
+        };
+        let about = self.about(scene, screen.theme().cells());
+        let room = self.room(size);
+        if let Some(open) = self.usage.as_mut() {
+            let rows = usage::body(open.reading.tab(), scene, &about, room).len();
+            open.reading.key(key, rows, usage::page(size.height));
+        }
+        Ok(Step::Continue)
+    }
+
+    /// The terminal changed size. Under the screen only its next frame is
+    /// painted whole: what is under it is laid out when it closes.
+    pub(super) fn resized<W: Write>(
+        &mut self,
+        screen: &mut Inline<W>,
+        height: usize,
+    ) -> io::Result<()> {
+        screen.sized(height);
+        match self.usage.as_mut() {
+            Some(open) => {
+                open.painted.clear();
+                Ok(())
+            }
+            None => screen.resized(),
+        }
+    }
+
+    /// A read of the record that has ended is a reason to paint.
+    pub(super) fn hear_record(&mut self) {
+        if self.usage.as_mut().is_some_and(Open::heard) {
+            self.clock.mark(Cause::Stream);
+        }
+    }
+
+    /// Paint the screen if it is open: the bytes written. A request that
+    /// waits for the operator closes it first, so that its box is shown.
+    pub(super) fn paint_usage<W: Write>(
+        &mut self,
+        screen: &mut Inline<W>,
+        scene: &Scene,
+        size: Size,
+    ) -> io::Result<Option<usize>> {
+        if self.usage.is_none() {
+            return Ok(None);
+        }
+        if !scene.asks.is_empty() {
+            self.close_usage(screen)?;
+            return Ok(None);
+        }
+        self.mouse(true, screen)?;
+        let about = self.about(scene, screen.theme().cells());
+        let room = self.room(size);
+        let Some(open) = self.usage.as_mut() else {
+            return Ok(None);
+        };
+        let rows = usage::screen(&open.reading, scene, &about, room, size.height);
+        let mut out = format!("{BEGIN}{HIDE_CURSOR}\x1b[H");
+        for (at, line) in rows.iter().enumerate() {
+            if at > 0 {
+                out.push_str("\r\n");
+            }
+            inline::row(&mut out, line, screen.theme());
+        }
+        out.push_str(END);
+        if out == open.painted {
+            return Ok(Some(0));
+        }
+        screen.raw(&out)?;
+        let bytes = out.len();
+        open.painted = out;
+        Ok(Some(bytes))
+    }
+}
+
+#[cfg(test)]
+mod tests;

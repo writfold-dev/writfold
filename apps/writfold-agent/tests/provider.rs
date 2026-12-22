@@ -135,7 +135,8 @@ fn agent(kb: &Path, run: &str, base: &str, key: Option<&str>) -> TestResult<(Str
         .env_remove("OPENAI_API_KEY")
         // Never the operator's own stored sign-in.
         .env("XDG_CONFIG_HOME", "/nonexistent/writfold-test-config")
-        .env("OPENAI_BASE_URL", base);
+        .env("OPENAI_BASE_URL", base)
+        .env("XDG_STATE_HOME", kb.with_file_name("state"));
     if let Some(key) = key {
         command.env("OPENAI_API_KEY", key);
     }

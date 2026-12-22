@@ -5,7 +5,7 @@ status: accepted
 implementation: partial
 authors: [Fable]
 created: 2026-12-18
-updated: 2026-12-18
+updated: 2026-12-22
 issue: "https://github.com/writfold-dev/writfold/issues/543"
 milestone: "Harness: backlog"
 supersedes: []
@@ -45,8 +45,10 @@ it.
   owed. The operator approves that exact call once, approves a stated
   command prefix for the session, or refuses.
 
-Both are shown as one box in the live region, one at a time, in the order
-they were raised. An answer is an input event: it is written to the
+Both are shown in one box in the live region, with a tab for each waiting
+request in the order they were raised, and may be answered in any order
+(amended 22 December 2026, [#966](https://github.com/writfold-dev/writfold/issues/966);
+see [the amendment](#amendment-22-december-2026)). An answer is an input event: it is written to the
 journal before it is applied, replayed from there, and never asked for
 again. **Auto mode** is the default and means exactly this: what the agent
 holds proceeds without a box, and nothing else does. No mode, repetition
@@ -105,8 +107,8 @@ rarely and, when it asks, shows exactly what will run.
 - A request names the least it needs. Leaving the sandbox is the last rung
   of four, and the box shows what that rung adds.
 - A project file can only narrow. Only the operator widens.
-- One box at a time, in a fixed order, and the box in front never changes
-  under a key.
+- One box, a tab for each request, in a fixed order; the open tab never
+  changes by itself under a key, and an answer names its request.
 - Answers are journal events. A replay asks nothing, and a resumed session
   holds no approval.
 
@@ -175,10 +177,11 @@ the issue that names it.
 
 | Law | Statement |
 |---|---|
-| `answer_needs_front` | `answer q id` takes a request only if `id` is the first in `q`; otherwise the queue is unchanged. |
+| `answer_takes_only_the_named` | `answer q id fits` takes only the request named `id`, wherever it stands, and only if the answer fits it (the digest of the call it was shown for, or a choice its question offered). The others keep their order. |
+| `unnamed_answer_changes_nothing` | An answer for no open request, or one that does not fit the request it names, leaves the queue unchanged. |
 | `front_is_stable` | `raise` on a non-empty queue leaves its first request first. Nothing raised later comes in front. |
-| `answered_in_queue_order` | In every trace of `raise`, `answer` and `withdraw`, the requests taken by `answer` are in the order they were raised. |
-| `one_answer` | A request is taken at most once: after it is taken it is not in the queue, and identities are never reused. |
+| `taken_were_raised`, `waiting_in_raise_order` | In every trace of `raise`, `answer` and `withdraw`, every request taken was raised, and what still waits is in the order it was raised. |
+| `one_answer` | A request is taken at most once: after it is taken it is not in the queue, and identities are never reused. What was taken and what waits are together part of a permutation of what was raised. |
 | `withdraw_only_theirs` | `withdraw q a` removes exactly agent `a`'s requests and keeps the order of the rest. |
 | `shape_bounds` | An `ask` call is well formed only with two to four options, distinct non-empty labels, and bounded lengths. A malformed call is refused whole. |
 | `answer_within_options` | A recorded choice names options that were offered: one of them for a single choice, a strictly increasing non-empty list for several; or it is a typed answer, and only where typing was offered. |
@@ -244,16 +247,22 @@ end Calculus.Approval
 
 namespace Calculus.Asked
 
-/-- Answer the request in front, and only it. -/
-def answer {α} [DecidableEq α] (q : List α) (id : α) : List α × Bool :=
-  match q with
-  | h :: t => if h = id then (t, true) else (q, false)
-  | [] => ([], false)
+/-- Whether an answer naming `id` takes the queued request `entry`. -/
+def takes (entry id : Nat) (fits : Bool) : Bool := entry == id && fits
 
-theorem answer_needs_front {α} [DecidableEq α] (q q' : List α) (id : α)
-    (h : answer q id = (q', true)) : q = id :: q'
-theorem front_is_stable {α} (h : α) (t : List α) (r : α) :
-    (h :: t ++ [r]).head? = some h
+/-- The request the answer takes leaves; the others keep their order. -/
+def answer (q : List Req) (id : Nat) (fits : Req → Bool) : List Req × Option Req :=
+  match q with
+  | [] => ([], none)
+  | r :: rest =>
+    if takes r.id id (fits r) then (rest, some r)
+    else (r :: (answer rest id fits).1, (answer rest id fits).2)
+
+theorem answer_takes_only_the_named (q : List Req) (id : Nat) (fits : Req → Bool) (r : Req)
+    (h : (answer q id fits).2 = some r) :
+    takes r.id id (fits r) = true ∧ r.id = id ∧ fits r = true ∧
+    (∃ before after, q = before ++ r :: after ∧ (answer q id fits).1 = before ++ after) ∧
+    ((q.map Req.id).Nodup → ∀ s ∈ (answer q id fits).1, s.id ≠ id)
 
 end Calculus.Asked
 ```
@@ -262,8 +271,8 @@ Mutants that must break them: `settle` passing on `none`; `settle` passing
 a deny on `once`; `standing` returning `held` for `outside`; `need`
 ignoring the site decision; `need` answering `ask` with no operator;
 `covers` comparing fewer words than the approval has; `covers` ignoring
-the reach; `covers` accepting no argv; `answer` taking a request that is
-not in front; `raise` at the front; `admit` running uncontained on missing
+the reach; `covers` accepting no argv; `answer` taking a request it does
+not name, or does not fit, or reordering the rest; `raise` at the front; `admit` running uncontained on missing
 containment without the call asking; `admit` ignoring `approved`; the turn
 step dispatching on `Answered` outside `Asking`, or for another token.
 
@@ -276,8 +285,8 @@ session approval; a crash and a resume.
 
 | Invariant | Says | Mutant that must break it |
 |---|---|---|
-| `OneBox` | At most one request is open to the operator | `ShowAll` |
-| `AnswerIsFront` | An answer is applied only to the request in front | `AnswerByPlace` (an answer goes to whatever is in front when it arrives) |
+| `AnswerIsNamed` | An answer is applied only to the open request it names | `AnswerByPlace` (an answer goes to whatever is in front when it arrives) |
+| `OnlyNamedLeaves` | An answer takes its request and leaves the others, in their order | `TakeAhead` (it also drops every request ahead of the one it names) |
 | `FrontStable` | The request in front changes only by its answer or its agent's end | `Preempt` |
 | `ApprovalOnce` | One approval, at most one dispatch, of the call it named | `ReuseApproval` |
 | `DenyStays` | A call a rule denied is never dispatched | `AskOnDeny` |
@@ -459,40 +468,80 @@ interrupts as before.
 
 The box takes the place of the prompt band in the live region, above the
 boxed status line. Agent rows stay under the status line. Text the
-operator was typing is kept and comes back when the box closes.
+operator was typing is kept and comes back when the box closes. It is
+drawn as [the approval box page](../design/approval.md) shows it.
+
+**Tabs.** The box's first row has a filled tab for each waiting request,
+in queue order: a sign, the agent, the kind. The signs say what the fills
+say (`!` a permission, `?` a question, `✓` a kept yes or answer, `✗` a
+kept no). A new request joins at the right with the word `new`; the open
+tab, its focused row and what `Enter` does stay the same. A withdrawn
+request loses its tab and its kept answer.
+
+**Choices.** A permission has Yes, No and Other, and opens on No. Other
+refuses the call and gives the agent the typed words. A question lists its
+options, with a checkbox on each when several can be picked. Anything
+wider than this one call is its own checkbox under "Wider than this call",
+empty at first: a tick approves nothing, the Yes row says what it would
+grant, and only Yes sends it. Today that is one checkbox, "This command"
+for the session. The network and a folder for the session are not offered
+until [#937](https://github.com/writfold-dev/writfold/issues/937) decides
+them.
+
+**One or several.** A box that opened with one request sends the answer on
+`Enter`; when that request has gone and others have arrived, the box opens
+again on what waits. A box that opened with several keeps each answer in
+its tab, moves to the next open one, and sends nothing before Submit on the
+Review tab. Review lists each request with its decision, the whole command
+or question, how wide the answer is and the typed words; one with no
+answer is listed as waiting and stays in the queue. Submit sends each kept
+answer once, as its own answer event naming its request and the digest of
+the call it was shown for.
 
 | Key | Does |
 |---|---|
-| `↑` `↓` `j` `k` | Move the focus |
-| `1`–`9` | Single choice: pick that row and confirm. Several: toggle it. The row that takes words gets the focus and waits for them (#905) |
-| `y` `n` | A permission: yes, this call, once; no |
-| `[` `]` | On a session answer: fewer words, more words |
-| `Space` | Several: toggle the focused row |
-| `Enter` | Confirm the focused row, or the toggled rows |
-| typing, on the last row | The typed answer; `j`, `k` and digits are text there, `↑` leaves |
-| `Tab` | To the typed row |
-| `Esc` | The safe answer: no, or dismissed |
+| `←` `→`, `Tab` `Shift+Tab` | Open the request to the left or right, or Review; answers nothing. While typing, `←` `→` stay in the text |
+| `↑` `↓` `j` `k` | Move between the choices and the checkboxes |
+| `Space` | Tick or untick the focused checkbox |
+| `Enter` | What the last row says: send, keep, tick or submit |
+| `1`–`9` | Pick that choice, tick that checkbox, or start typing in Other |
+| `y` `n` `o` | A permission: yes as its row reads, no, Other |
+| `[` `]` | On "This command": fewer words, more words |
+| `Esc` | The safe answer: no, or dismissed. On Review: back |
 | `Ctrl+O` | The whole request in the pager |
 
-Four rules keep a key from landing on the wrong box.
+A command is never cut: it wraps, a line break in it is a new row, and one
+taller than the box scrolls, with Yes off until its last row was shown.
 
-- **One box.** The queue's first request is the only one shown; its head
-  says `1 of 3`.
-- **The front never changes under a key.** A new request joins the back
-  (`front_is_stable`). An answer names the request it was pressed on, and
-  an answer for any other is dropped (`answer_needs_front`).
-- **Armed after it is seen.** A box takes keys only from the first tick
-  300 ms after its first frame. Keys before that go to the prompt's text,
-  where they were headed. A tick is an event, so this replays.
-- **Focus starts on the first row** for a question and on **No** for
-  `outside`.
+Four rules keep a key from answering what the operator did not read.
 
-The box is a pure reducer in the view crate, `(Box, Key, Request) → (Box,
-Option<Answer>)`. Moving returns nothing and the engine has no event for
-it, so the picker's noninterference argument applies unchanged. A press
-on a row focuses it and a second confirms, while mouse reporting is on
-(#530). When a box opens and the terminal has been idle, the harness
-rings the bell once and sets the title; a setting turns that off (#480).
+- **An answer names its request.** It takes that request and no other
+  (`answer_takes_only_the_named`), and only if it is one for the call the
+  box showed. An answer for a request that is gone changes nothing.
+- **The open tab never changes by itself.** A new request joins at the
+  right (`front_is_stable`). The tab changes only by the operator's key, by
+  the answer that was just kept or sent, or because its request was
+  withdrawn.
+- **Armed after it is seen, and not while the operator types**
+  ([#970](https://github.com/writfold-dev/writfold/issues/970)). A box that
+  opens takes no key until 300 ms after its first frame and one second
+  after the last key typed into the prompt; until then keys go to the
+  prompt's text, where they were headed, and the box says so. A tab that
+  opens by itself (after a kept or sent answer, or a withdrawal) takes no
+  key for 300 ms. If the prompt holds a draft when the box opens, a letter
+  or digit only moves the focus, and `Enter` confirms. A tick is an event,
+  so all of this replays.
+- **A permission opens on No**, so `Enter` alone never approves. A call
+  outside the sandbox or a publish is never approved by one key: `y` and
+  `1` move to Yes, and `Enter` confirms it.
+
+The box is a pure reducer in the view crate, `(Box, Key, Requests) → (Box,
+replies)`. Moving, ticking, typing and changing tabs return nothing and the
+engine has no event for them, so the picker's noninterference argument
+applies unchanged. A press on a row focuses it and a second confirms, while
+mouse reporting is on (#530). When a box opens and the terminal has been
+idle, the harness rings the bell once and sets the title; a setting turns
+that off (#480).
 
 ### Subagents
 
@@ -613,7 +662,13 @@ a deny, which is today's behaviour.
   spawn the parent is waiting, and a model answering for the operator is
   the thing this RFC exists to avoid.
 - **Several boxes, or the newest in front.** Rejected: a box that appears
-  under a key press takes an answer meant for another.
+  under a key press takes an answer meant for another. Tabs are one box and
+  differ in the point that matters: the focused request never changes by
+  itself, so a key cannot land on a request that arrived under it.
+- **Submit only the unbroken run from the front**, keeping the law that an
+  answer takes the first request. Rejected: an operator who answers the
+  third tab and leaves the first would have the answer held or dropped, and
+  the box would be showing a decision it cannot send.
 - **Ask for the toolchain each time; or make home readable.** Rejected
   above.
 - **Several questions in one `ask` call** (as Claude Code allows).
@@ -643,6 +698,25 @@ agent with a request open needs #529.
 
 Mocks: [writfold.dev/decisions.html](https://writfold.dev/decisions.html).
 
+## Amendment, 22 December 2026
+
+The box has tabs ([#966](https://github.com/writfold-dev/writfold/issues/966),
+owner's direction), so requests are answered in any order. What changed:
+
+- `answer_needs_front` (an answer takes a request only if it is the first)
+  is replaced by `answer_takes_only_the_named` and
+  `unnamed_answer_changes_nothing`; `answered_in_queue_order` by
+  `taken_were_raised` and `waiting_in_raise_order`. `front_is_stable`,
+  `one_answer` and `withdraw_only_theirs` stand.
+- The model's `AnswerIsFront` is `AnswerIsNamed`, and `OneBox` (one request
+  open) is replaced by `OnlyNamedLeaves`: every waiting request is open.
+- "The box" and its key table, above. `Tab` now moves between requests;
+  `o` goes to the typed words.
+- The arming rule also waits while the operator types
+  ([#970](https://github.com/writfold-dev/writfold/issues/970)).
+
+The queue, law and model land first; the box follows in its own change.
+
 ## Open questions for the owner
 
 1. **Is auto the default?** Decided here as yes, with confirm as the
@@ -662,6 +736,8 @@ Mocks: [writfold.dev/decisions.html](https://writfold.dev/decisions.html).
 
 ## Decision log
 
+- 2026-12-22: Owner: the box has filled tabs, answered in any order; see
+  the amendment.
 - 2026-12-18: Owner decision: commands outside the sandbox are allowed
   with the operator's permission; an auto mode keeps going and asks when
   it needs that; the agent can put a decision to the operator with arrow
@@ -688,3 +764,8 @@ Mocks: [writfold.dev/decisions.html](https://writfold.dev/decisions.html).
   `passed_owed_not_settled` (a turn that passed an owed step by approval
   does not end settled until the step is met). A rule's own deny is
   untouched: no approval reaches it.
+- 2026-12-22: amended by [approvals by reach](2026-12-22-approvals-by-reach.md):
+  a session approval may be scoped by what a call reaches (folders shown
+  read-only, later hosts) and not only by its words; `admit` takes an
+  approval per rung; the box says why it asks and why a session answer is
+  or is not offered.

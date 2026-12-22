@@ -68,10 +68,7 @@ pub enum Command {
 const COMMANDS: [(&str, &str); 15] = [
     ("/help", "the commands and the keys"),
     ("/status", "sign-in, model, run, policy and what is allowed"),
-    (
-        "/usage",
-        "requests and tokens, as the provider reported them",
-    ),
+    ("/usage", "what the session used, on a screen of its own"),
     ("/diff", "the work tree against HEAD"),
     ("/kb", "ask the KB: /kb find WORDS, /kb runs --open"),
     ("/compact", "cut the context now, with a summary"),
@@ -339,7 +336,7 @@ pub fn help(version: &str) -> Vec<Line> {
 }
 
 /// The states whose keys `/help` lists, under the name of each.
-const KEYS: [(&str, &[Held]); 6] = [
+const KEYS: [(&str, &[Held]); 7] = [
     (
         "At the prompt",
         &[
@@ -359,6 +356,7 @@ const KEYS: [(&str, &[Held]); 6] = [
     ("In an opened agent", &[Held::Open]),
     ("In a box that asks you", &[Held::Decide(Deciding::ALL)]),
     ("In the pager", &[Held::Pager]),
+    ("On the /usage screen", &[Held::Usage]),
 ];
 
 fn rest(line: &str, command: &str) -> String {

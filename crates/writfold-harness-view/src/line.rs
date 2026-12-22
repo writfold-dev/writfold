@@ -21,6 +21,11 @@ pub enum Tone {
     Host,
     /// A child agent's name, a call still running.
     Amber,
+    /// The first three steps of a day cell, under [`Tone::Amber`]; used for
+    /// a day of the `/usage` calendar and nowhere else.
+    Heat1,
+    Heat2,
+    Heat3,
     /// Bold, bright text: a tool's name, the main agent's name.
     Strong,
     /// Inline code in the model's text, where its backticks were.
@@ -29,6 +34,14 @@ pub enum Tone {
     Subhead,
     /// `*emphasis*` in the model's text: slanted.
     Slant,
+    /// The open tab of a decision box, on its own fill, with its padding.
+    TabOpen,
+    /// A tab with no answer yet, and Review.
+    TabWait,
+    /// A tab whose answer is a kept yes, or an answered question.
+    TabYes,
+    /// A tab whose answer is a kept no.
+    TabNo,
 }
 
 /// The background a whole row is painted on.

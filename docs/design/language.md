@@ -50,7 +50,7 @@ and the diagram in the RFC's "The frame".
 - **The pager, an opened agent and `/usage` take the whole screen.** Leaving any of them gives the
   session back as it was: the transcript where it was scrolled, the draft and its cursor. A box
   that needs the operator closes `/usage` and is shown: a decision is never hidden behind a view.
-- **A screen has a tab row and a key line.** `/usage` (planned, #961): the first row is its name
+- **A screen has a tab row and a key line.** `/usage` (#961): the first row is its name
   and its tabs, the selected one bold behind `❯`; the last row lists the keys that act, as the
   pager's does. What is between them scrolls. A tab that has nothing to show is not listed.
 
@@ -129,6 +129,9 @@ takes the prompt's place; the draft is kept and comes back. See [decisions.md](d
   approved (`approved once by you (#N)`). A run outside the sandbox is never `complete`: what it
   changed outside the work tree was not observed.
 - **Open on the right**, like the status box: `╭─ title`, `│ rows`, `╰─ keys`.
+- **A row of filled tabs** is the box's title ([#966](https://github.com/writfold-dev/writfold/issues/966), [approval.md](approval.md)),
+  one per waiting request; a wider grant is a checkbox apart from Yes; several answers are reviewed
+  and sent together; the last row says what Enter does now.
 
 ## Colour means something
 
@@ -142,7 +145,7 @@ decoration; the table is in [palette.md](palette.md).
   chrome (gutters, rules, corners).
 - **Plain text keeps the terminal's own foreground** and bold is bold in that foreground, so a
   light terminal stays readable.
-- Fills mark rows, not words: the band behind a sent prompt or a focused row, green and red behind
+- Fills mark rows, not words (the box's tabs are the one exception): the band behind a sent prompt or a focused row, green and red behind
   a diff.
 - **Nothing is said by colour alone.** A refusal has its `✗`, a diff row its sign, the focus its
   `❯`, a receipt its coverage word, an owed thing the word `owes`. Inline code loses its backticks
@@ -152,8 +155,8 @@ Adding a tone needs an RFC change: the palette is closed on purpose.
 
 ## Meters and day cells
 
-Planned, in the [usage limits RFC](../rfcs/2026-12-22-usage-limits-and-activity.md); drawn in
-[usage.md](usage.md).
+From the [usage limits RFC](../rfcs/2026-12-22-usage-limits-and-activity.md); drawn in
+[usage.md](usage.md). The meters of a stated limit are planned (#881); the rest is built.
 
 - **A meter is `▰▱`**, amber on faint, as the context meter is. It shows a share the provider
   stated, or a share of counts the harness summed, and the row says which. No cell is lit at 0 and

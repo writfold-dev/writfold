@@ -389,7 +389,9 @@ MUTANTS = (
     Mutant("turn-answered-other-token", "native/turn.rs", "if answered.0 != wait.0 {", "if false {",
            ("Writfold.Core.Conform.turn_asking_spec",)),
     # The operator queue (#546).
-    Mutant("asked-takes-other", "native/asked.rs", "Some(first) => first == id,", "Some(first) => first != id,",
+    Mutant("asked-takes-other", "native/asked.rs", "fits && entry == id", "fits && entry != id",
+           ("Writfold.Core.Conform.asked_takes_implements",)),
+    Mutant("asked-takes-unfit", "native/asked.rs", "fits && entry == id", "entry == id",
            ("Writfold.Core.Conform.asked_takes_implements",)),
     Mutant("asked-raise-front", "native/asked.rs", "pub fn raise_at(len: usize) -> usize {\n    len", "pub fn raise_at(len: usize) -> usize {\n    0",
            ("Writfold.Core.Conform.asked_raise_at_implements",)),

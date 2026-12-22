@@ -17,7 +17,7 @@
 //! right; a hint is never cut in the middle.
 mod hints;
 mod place;
-pub use hints::hints;
+pub use hints::{hints, whole_request};
 pub use place::place;
 
 use writfold_harness::event::Tree;
@@ -237,6 +237,8 @@ pub enum Pressed {
     Page,
     /// `g` or `G` in the pager.
     Ends,
+    /// Left, right, Tab and the numbers: another tab of `/usage`.
+    Turn,
 }
 
 /// One hint: the keys it names and what it says.
@@ -279,6 +281,8 @@ pub enum Held {
     Editing,
     /// The pager.
     Pager,
+    /// The `/usage` screen (#961).
+    Usage,
 }
 
 /// The picker mode a held state is.
@@ -289,7 +293,8 @@ pub fn mode_of(held: Held) -> Mode {
         | Held::Menu
         | Held::Rewind
         | Held::Editing
-        | Held::Pager => Mode::Off,
+        | Held::Pager
+        | Held::Usage => Mode::Off,
         Held::List | Held::Confirm | Held::Mail => Mode::List,
         Held::Open => Mode::Open,
     }

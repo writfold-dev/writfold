@@ -8,31 +8,41 @@ B|❯ push it
  :aaggSSSS          dddddddd                                                          dd
  |    ○ tester      waiting for the operator                                   1/20 · 0s · 3.2k tokens
  :aa  ffmmmmmm      mmmmmmmmmmmmmmmmmmmmmmmm                                   ddddfffddfffddddddddddd
-== box (12 rows)
- |╭─ tester asks · 1 of 1
- :fffmmmmmm     ddddddddd
- |│ run: this runs outside the sandbox. Allow it?
- :ff
- |│ $ gh pr create --fill --base main
- :ffSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
- |│ why         "the pull request needs the operator's login" (the agent's words)
- :ffdddddddddddd
- |│ asks for    no sandbox
- :ffdddddddddddd
- |│ adds        everything you can do: your files, your network, your credentials
- :ffdddddddddddd
- |│ without it  a read-only system, a hidden home folder, no network, the work tree writable only
- :ffdddddddddddd
- |│             by a write call
- :ffdddddddddddd
- |│   1. Yes, this call, once
- :ffaa
-F|│ ❯ 2. No
- :ffaa
- |│   3. No, and say what to do instead
- :ffaa
- |╰─
- :ff
+== box (17 rows)
+ |╭─   ! tester · outside                                                                    1 request
+ :fffOOOOOOOOOOOOOOOOOOOOOO                                                                  ddddddddd
+ |│
+ :f
+ |│  tester wants to run outside the sandbox
+ :fffmmmmmmSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
+ |│
+ :f
+ |│  $ gh pr create --fill --base main
+ :fffddSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
+ |│
+ :f
+ |│  reaches  everything you can do: your files, your network, your credentials
+ :fffdddddddddwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww
+ |│  why      "the pull request needs the operator's login" · the agent's words
+ :fffddddddddd
+ |│  without  a read-only system, a hidden home folder, no network, the work tree writable only by a
+ :fffddddddddd
+ |│           write call
+ :fffddddddddd
+ |│  scope    only once: no wider approval can cover this call
+ :fffddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
+ |│
+ :f
+ |│    1  Yes     run this call, once
+ :fffaadddggggggggddddddddddddddddddd
+F|│  ❯ 2  No      do not run it
+ :fffaadddbbbbbbbb
+ |│    3  Other   do not run it, and say what to do instead
+ :fffaadddSSSSSSSSddddddddddddddddddddddddddddddddddddddddd
+ |│
+ :f
+ |╰─ ↑↓ move · enter sends No · y to Yes · n no · o other · esc no
+ :fffddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
 == pager (2 rows)
 B|❯ push it
  :ddSSSSSSS
@@ -48,37 +58,47 @@ B|❯ push it
  :aaggSSSS          dddddddd                  dd
  |    ○ tester      waiting for the …  1/20 · 0s · 3.2k tokens
  :aa  ffmmmmmm      mmmmmmmmmmmmmmmmm  ddddfffddfffddddddddddd
-== box (15 rows)
- |╭─ tester asks · 1 of 1
- :fffmmmmmm     ddddddddd
- |│ run: this runs outside the sandbox. Allow it?
- :ff
- |│ $ gh pr create --fill --base main
- :ffSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
- |│ why         "the pull request needs the operator's
- :ffdddddddddddd
- |│             login" (the agent's words)
- :ffdddddddddddd
- |│ asks for    no sandbox
- :ffdddddddddddd
- |│ adds        everything you can do: your files, your
- :ffdddddddddddd
- |│             network, your credentials
- :ffdddddddddddd
- |│ without it  a read-only system, a hidden home folder,
- :ffdddddddddddd
- |│             no network, the work tree writable only by
- :ffdddddddddddd
- |│             a write call
- :ffdddddddddddd
- |│   1. Yes, this call, once
- :ffaa
-F|│ ❯ 2. No
- :ffaa
- |│   3. No, and say what to do instead
- :ffaa
- |╰─
- :ff
+== box (20 rows)
+ |╭─   ! tester · outside                            1 request
+ :fffOOOOOOOOOOOOOOOOOOOOOO                          ddddddddd
+ |│
+ :f
+ |│  tester wants to run outside the sandbox
+ :fffmmmmmmSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
+ |│
+ :f
+ |│  $ gh pr create --fill --base main
+ :fffddSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
+ |│
+ :f
+ |│  reaches  everything you can do: your files, your network,
+ :fffdddddddddwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww
+ |│           your credentials
+ :fffdddddddddwwwwwwwwwwwwwwww
+ |│  why      "the pull request needs the operator's login" ·
+ :fffddddddddd
+ |│           the agent's words
+ :fffddddddddd
+ |│  without  a read-only system, a hidden home folder, no
+ :fffddddddddd
+ |│           network, the work tree writable only by a write
+ :fffddddddddd
+ |│           call
+ :fffddddddddd
+ |│  scope    only once: no wider approval can cover this call
+ :fffddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
+ |│
+ :f
+ |│    1  Yes     run this call, once
+ :fffaadddggggggggddddddddddddddddddd
+F|│  ❯ 2  No      do not run it
+ :fffaadddbbbbbbbb
+ |│    3  Other   do not run it, and say what to do instead
+ :fffaadddSSSSSSSSddddddddddddddddddddddddddddddddddddddddd
+ |│
+ :f
+ |╰─ ↑↓ move · enter sends No · y to Yes · n no · o other
+ :fffdddddddddddddddddddddddddddddddddddddddddddddddddddd
 == pager (2 rows)
 B|❯ push it
  :ddSSSSSSS
@@ -94,31 +114,41 @@ B|> push it
  :aaggSSSS          dddddddd                                                          dd
  |    o tester      waiting for the operator                                   1/20 - 0s - 3.2k tokens
  :aa  ffmmmmmm      mmmmmmmmmmmmmmmmmmmmmmmm                                   ddddfffddfffddddddddddd
-== box (12 rows)
- |+- tester asks - 1 of 1
- :fffmmmmmm     ddddddddd
- || run: this runs outside the sandbox. Allow it?
- :ff
- || $ gh pr create --fill --base main
- :ffSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
- || why         "the pull request needs the operator's login" (the agent's words)
- :ffdddddddddddd
- || asks for    no sandbox
- :ffdddddddddddd
- || adds        everything you can do: your files, your network, your credentials
- :ffdddddddddddd
- || without it  a read-only system, a hidden home folder, no network, the work tree writable only
- :ffdddddddddddd
- ||             by a write call
- :ffdddddddddddd
- ||   1. Yes, this call, once
- :ffaa
-F|| > 2. No
- :ffaa
- ||   3. No, and say what to do instead
- :ffaa
- |+-
- :ff
+== box (17 rows)
+ |+-   ! tester - outside                                                                    1 request
+ :fffOOOOOOOOOOOOOOOOOOOOOO                                                                  ddddddddd
+ ||
+ :f
+ ||  tester wants to run outside the sandbox
+ :fffmmmmmmSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
+ ||
+ :f
+ ||  $ gh pr create --fill --base main
+ :fffddSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
+ ||
+ :f
+ ||  reaches  everything you can do: your files, your network, your credentials
+ :fffdddddddddwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww
+ ||  why      "the pull request needs the operator's login" - the agent's words
+ :fffddddddddd
+ ||  without  a read-only system, a hidden home folder, no network, the work tree writable only by a
+ :fffddddddddd
+ ||           write call
+ :fffddddddddd
+ ||  scope    only once: no wider approval can cover this call
+ :fffddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
+ ||
+ :f
+ ||    1  Yes     run this call, once
+ :fffaadddggggggggddddddddddddddddddd
+F||  > 2  No      do not run it
+ :fffaadddbbbbbbbb
+ ||    3  Other   do not run it, and say what to do instead
+ :fffaadddSSSSSSSSddddddddddddddddddddddddddddddddddddddddd
+ ||
+ :f
+ |+- up/down move - enter sends No - y to Yes - n no - o other - esc no
+ :fffdddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
 == pager (2 rows)
 B|> push it
  :ddSSSSSSS

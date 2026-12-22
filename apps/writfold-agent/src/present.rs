@@ -37,6 +37,7 @@ mod sign_in;
 mod status_box;
 mod step;
 mod turn;
+mod usage;
 
 pub use step::Step;
 
@@ -111,6 +112,11 @@ pub struct Present {
     laid: (usize, usize),
     /// How the terminal is used.
     pub how: crate::roots::Screen,
+    /// The `/usage` screen, while it is open (#961).
+    usage: Option<usage::Open>,
+    /// Requests carry an API key.
+    keyed: bool,
+    record: crate::usage::Record,
 }
 
 /// What the pager shows.
@@ -163,6 +169,9 @@ impl Present {
             hand: pointer::Hand::default(),
             laid: (0, 0),
             how: crate::roots::Screen::default(),
+            usage: None,
+            keyed: false,
+            record: Default::default(),
         }
     }
 
@@ -194,6 +203,7 @@ impl Present {
         self.page_key = true;
         self.armed = false;
         self.ask.last_input = self.ask.now;
+        self.ask.typing |= matches!(input, Input::Draft { .. } | Input::Submit(_));
         if let Input::Draft { text, .. } = &input {
             self.menu.typed();
             // The empty draft after Enter must not wipe what Enter said.
@@ -212,7 +222,7 @@ impl Present {
             Outcome::Box(key) => Ok(self.decide_key(key, scene)),
             Outcome::Menu(key) => {
                 let step = self.menu_key(key, scene);
-                self.helped(step, screen, size)
+                self.answered_here(step, screen, size)
             }
             Outcome::Rewind(key) => Ok(self.rewind_key(key, scene)),
             Outcome::Login(..) | Outcome::Masked(..) | Outcome::Entered(..) => {
@@ -230,7 +240,7 @@ impl Present {
                     full.scroll(crate::full::Move::End);
                 }
                 let step = self.run_line(text);
-                self.helped(step, screen, size)
+                self.answered_here(step, screen, size)
             }
             Outcome::Interrupt => Ok(Step::Interrupt),
             Outcome::Quit => Ok(Step::Quit),
@@ -238,10 +248,8 @@ impl Present {
                 self.armed = true;
                 Ok(Step::Continue)
             }
-            Outcome::Resized => {
-                screen.sized(size.height);
-                screen.resized().map(|()| Step::Continue)
-            }
+            Outcome::Resized => self.resized(screen, size.height).map(|()| Step::Continue),
+            Outcome::Screen(key) => self.usage_key(key, screen, scene, size),
             Outcome::Page(Page::Open) => {
                 self.pager = Some(self.open_pager(scene, size));
                 screen.overlay(true).map(|()| Step::Continue)
@@ -290,10 +298,15 @@ impl Present {
         doing: &str,
     ) -> io::Result<Option<usize>> {
         self.follow_size(screen, size);
+        self.hear_record();
         if !self.clock.due(now_ms) {
             return Ok(None);
         }
         self.ask.now = now_ms;
+        if let Some(bytes) = self.paint_usage(screen, scene, size)? {
+            self.clock.painted(now_ms);
+            return Ok(Some(bytes));
+        }
         let room = self.room(size);
         let rows = self.menu_rows(scene, room);
         self.surface.set_menu(rows);
@@ -310,7 +323,7 @@ impl Present {
             // The pager hides the box: no key may answer what is not seen.
             self.shared.set_box(false, false);
             self.surface.set_box(None);
-            self.ask.choices = None;
+            self.ask.hits.clear();
             let recent = (self.paged_at).is_some_and(|at| now_ms.saturating_sub(at) < PAGER_MS);
             if recent && !self.page_key {
                 // Settle the clock so the loop sleeps until the next frame.
@@ -333,10 +346,16 @@ impl Present {
         let (agents, hits) = agent_rows::agent_rows_with(scene, room, focus);
         self.hits = hits;
         self.mouse(!agents.is_empty(), screen)?;
-        let boxed = self.decide(scene, room, screen)?;
+        // The agent rows stand under the box: it has that much less.
+        let over = Size {
+            height: size.height.saturating_sub(agents.len()),
+            ..size
+        };
+        let boxed = self.decide(scene, room, over, screen)?;
         let working = self.working(scene, now_ms, room);
         let above = if boxed > 0 {
-            boxed.saturating_add(2)
+            // The status box under it is three rows.
+            boxed.saturating_add(3)
         } else {
             (PROMPT_ROWS.saturating_add(CHROME_ROWS)).saturating_add(working.len())
         };
@@ -368,9 +387,9 @@ impl Present {
         }
     }
 
-    /// Whether the pager or the picker has the keys.
+    /// Whether the pager, the picker or `/usage` has the keys.
     pub fn paging(&self) -> bool {
-        self.pager.is_some() || self.picker.mode != Mode::Off
+        self.pager.is_some() || self.usage.is_some() || self.picker.mode != Mode::Off
     }
 }
 

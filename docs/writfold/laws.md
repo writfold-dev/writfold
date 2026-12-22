@@ -4909,16 +4909,37 @@ allowed_once_stays_owed (met : Bool) : settled (renew (approve .owing (some .onc
 
 From `proofs/Calculus/Asked.lean`.
 
-### `Calculus.Asked.answer_needs_front`
+### `Calculus.Asked.answer_cases`
 
-An answer takes a request only if it names the first in the queue; otherwise the queue is unchanged.
+What an answer does: nothing, or it cuts one request out of the queue, the first it takes.
 
 ```lean
-answer_needs_front (q : List Req) (id : Nat) : (∀ r, (answer q id).2 = some r → q.head? = some r ∧ takes (some r.id) id = true) ∧ ((answer q id).2 = none → (answer q id).1 = q)
+answer_cases (q : List Req) (id : Nat) (fits : Req → Bool) : answer q id fits = (q, none) ∨ ∃ before r after, q = before ++ r :: after ∧ answer q id fits = (before ++ after, some r) ∧ takes r.id id (fits r) = true
+```
+
+- Caught by: `asked-law-answer-reorders`, `asked-law-answer-keeps`
+
+### `Calculus.Asked.answer_takes_only_the_named`
+
+An answer takes a request only if it names it and is one for the call it was shown for; what is left is the queue without it, in the same order. Where the queue's identities differ, nothing left has that identity.
+
+```lean
+answer_takes_only_the_named (q : List Req) (id : Nat) (fits : Req → Bool) (r : Req) (h : (answer q id fits).2 = some r) : takes r.id id (fits r) = true ∧ r.id = id ∧ fits r = true ∧ (∃ before after, q = before ++ r :: after ∧ (answer q id fits).1 = before ++ after) ∧ ((q.map Req.id).Nodup → ∀ s ∈ (answer q id fits).1, s.id ≠ id)
 ```
 
 - Implemented by: `native.asked.takes`
-- Caught by: `asked-law-answer-any`
+- Caught by: `asked-law-answer-any`, `asked-law-answer-unfit`
+
+### `Calculus.Asked.unnamed_answer_changes_nothing`
+
+An answer that names no open request, or does not fit the one it names, changes nothing.
+
+```lean
+unnamed_answer_changes_nothing (q : List Req) (id : Nat) (fits : Req → Bool) (h : ∀ r ∈ q, r.id = id → fits r = false) : answer q id fits = (q, none) ∧ ∀ r ∈ q, takes r.id id (fits r) = false
+```
+
+- Implemented by: `native.asked.takes`
+- Caught by: `asked-law-answer-any`, `asked-law-answer-unfit`
 
 ### `Calculus.Asked.front_is_stable`
 
@@ -4939,7 +4960,7 @@ Each operation keeps the invariant.
 Run.inv_step (s : Run) (o : Op) (h : s.Inv) : (s.step o).Inv
 ```
 
-- Caught by: `asked-law-raise-front`, `asked-law-answer-keeps`
+- Caught by: `asked-law-raise-front`
 
 ### `Calculus.Asked.Run.inv_exec`
 
@@ -4949,7 +4970,7 @@ A whole list of operations keeps the invariant.
 Run.inv_exec (ops : List Op) : ∀ s : Run, s.Inv → (s.exec ops).Inv
 ```
 
-- Derived: inv_step over a list of operations, by induction: asked-law-raise-front and asked-law-answer-keeps break inv_step
+- Derived: inv_step over a list of operations, by induction: asked-law-raise-front breaks inv_step
 
 ### `Calculus.Asked.Run.inv_init`
 
@@ -4960,25 +4981,35 @@ Run.inv_init : Run.init.Inv
 ```
 
 
-### `Calculus.Asked.answered_in_queue_order`
+### `Calculus.Asked.taken_were_raised`
 
-In every trace, the requests taken by an answer are in the order they were raised.
+In every trace, every request taken by an answer was raised.
 
 ```lean
-answered_in_queue_order (ops : List Op) : List.Sublist ((Run.init.exec ops).taken) ((Run.init.exec ops).raised)
+taken_were_raised (ops : List Op) : ∀ r ∈ (Run.init.exec ops).taken, r ∈ (Run.init.exec ops).raised
 ```
 
-- Derived: inv_exec from the empty run: the taken requests are a thinning of the raised ones; asked-law-raise-front and asked-law-answer-keeps break inv_step
+- Derived: inv_exec from the empty run: the taken requests are part of a permutation of the raised ones; asked-law-raise-front breaks inv_step and asked-law-answer-keeps the answer_cases it rests on
+
+### `Calculus.Asked.waiting_in_raise_order`
+
+In every trace, what waits is in the order it was raised: an answer out of order moves nothing else.
+
+```lean
+waiting_in_raise_order (ops : List Op) : List.Sublist (Run.init.exec ops).queue (Run.init.exec ops).raised
+```
+
+- Derived: inv_exec from the empty run: the queue is a sublist of the raised; asked-law-raise-front breaks inv_step and asked-law-answer-reorders the answer_cases it rests on
 
 ### `Calculus.Asked.one_answer`
 
-Where identities are never reused, a request is taken at most once.
+Where identities are never reused, a request is taken at most once, and a taken one is not in the queue.
 
 ```lean
-one_answer (ops : List Op) (hnew : ((Run.init.exec ops).raised.map Req.id).Nodup) : ((Run.init.exec ops).taken.map Req.id).Nodup
+one_answer (ops : List Op) (hnew : ((Run.init.exec ops).raised.map Req.id).Nodup) : (((Run.init.exec ops).taken ++ (Run.init.exec ops).queue).map Req.id).Nodup
 ```
 
-- Derived: inv_exec from the empty run with List.Nodup over the sublist: a request taken twice would repeat an identity; asked-law-answer-keeps breaks inv_step
+- Derived: inv_exec from the empty run with List.Nodup over the permutation: a request taken twice would repeat an identity; asked-law-answer-keeps breaks the answer_cases it rests on
 
 ### `Calculus.Asked.withdraw_only_theirs`
 

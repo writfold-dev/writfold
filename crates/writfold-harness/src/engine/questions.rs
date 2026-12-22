@@ -91,23 +91,22 @@ impl Engine {
         }));
     }
 
-    /// The operator answered a question. Only the request in front is
-    /// taken (`answer_needs_front`), and only a choice that was offered;
-    /// anything else changes nothing.
+    /// The operator answered a question. The request the answer names is
+    /// taken (`answer_takes_only_the_named`), and only with a choice it
+    /// offered; anything else changes nothing.
     pub(crate) fn operator_chose(
         &mut self,
         request: RequestId,
         choice: &Choice,
         out: &mut Vec<Command>,
     ) {
-        let front = self.asks.first();
-        let offered = front
-            .and_then(|open| open.question.as_ref())
-            .is_some_and(|question| question.accepts(choice));
-        if !offered || !asked::takes(front.map(|open| open.request.0), request.0) {
+        let Some(at) = self.asks.iter().position(|open| {
+            let fits = (open.question.as_ref()).is_some_and(|question| question.accepts(choice));
+            asked::takes(open.request.0, request.0, fits)
+        }) else {
             return;
-        }
-        let open = self.asks.remove(0);
+        };
+        let open = self.asks.remove(at);
         out.push(Command::Show(View::Closed {
             request,
             how: Closure::Answered,

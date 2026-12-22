@@ -294,7 +294,7 @@ fn the_box_takes_the_keys_while_it_is_armed() {
     shared.set_box(true, false);
     assert_eq!(
         reader.read(key(KeyCode::Char('y'))),
-        vec![Input::Box(Box::Yes)]
+        vec![Input::Box(Box::Char('y'))]
     );
     assert_eq!(
         reader.read(key(KeyCode::Char('3'))),

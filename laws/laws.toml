@@ -3619,7 +3619,7 @@ prov = "prov:Entity, wasAttributedTo the name given with --by"
 
 [[sort]]
 sort = "Calculus.Thing.event"
-schema = ["writfold-session-event/1", "writfold-event/1", "writfold-guard-log/1", "writfold-tree/1"]
+schema = ["writfold-session-event/1", "writfold-event/1", "writfold-guard-log/1", "writfold-tree/1", "writfold-usage/1"]
 prov = "prov:Activity reported by the harness (wasAssociatedWith); class reported"
 note = "local to the machine; a harness event is input only"
 
@@ -4781,7 +4781,7 @@ why = "a fixed position in a permutation: a fact of the route, not an absent key
 function = "native.asked.takes"
 implements = "Calculus.Asked.takes"
 theorem = "Writfold.Core.Conform.asked_takes_implements"
-laws = ["Calculus.Asked.answer_needs_front"]
+laws = ["Calculus.Asked.answer_takes_only_the_named", "Calculus.Asked.unnamed_answer_changes_nothing"]
 
 [[link]]
 function = "native.asked.raise_at"
