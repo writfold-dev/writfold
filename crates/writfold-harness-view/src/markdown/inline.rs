@@ -1,7 +1,7 @@
 //! A line with its marks drawn another way: bold, emphasis, code and links.
 //! Code is taken first: nothing in it is a mark. Where no attribute can be
 //! drawn, all but a link stay as written.
-use super::{Draw, marks};
+use super::{Draw, marks, marks::Index};
 use crate::{
     layout::{self, Room},
     line::{Line, Tone},
@@ -13,7 +13,8 @@ pub(super) struct Laid {
     /// For each byte shown, and the end: the first byte of the source that
     /// comes to that place.
     source: Vec<usize>,
-    /// The source of each closed mark, its marks included.
+    /// The source of each closed mark, its marks included: where it starts,
+    /// in order, and the furthest end of it and those before it.
     spans: Vec<(usize, usize)>,
     /// Where the word with the first mark still open starts. Text to come
     /// may close it, and the word, shorter by its marks, then fits on the
@@ -21,9 +22,14 @@ pub(super) struct Laid {
     open: Option<usize>,
 }
 
+/// How deep marks are drawn inside marks. Deeper ones stay as written, so
+/// that a line is read a fixed number of times and the stack holds.
+const NEST: usize = 8;
+
 struct Scan<'a> {
     text: &'a str,
     laid: Laid,
+    depth: usize,
 }
 
 pub(super) fn lay(text: &str, tone: Tone, draw: Draw) -> Laid {
@@ -35,6 +41,7 @@ pub(super) fn lay(text: &str, tone: Tone, draw: Draw) -> Laid {
             spans: Vec::new(),
             open: None,
         },
+        depth: 0,
     };
     if draw == Draw::Written {
         scan.show((0, text.len()), tone);
@@ -42,6 +49,12 @@ pub(super) fn lay(text: &str, tone: Tone, draw: Draw) -> Laid {
         scan.marks((0, text.len()), tone, draw);
     }
     scan.place(text.len());
+    scan.laid.spans.sort_unstable();
+    let mut reach = 0_usize;
+    for (_, end) in &mut scan.laid.spans {
+        reach = reach.max(*end);
+        *end = reach;
+    }
     scan.laid
 }
 
@@ -58,6 +71,7 @@ impl Scan<'_> {
         if text.is_empty() {
             return;
         }
+        marks::looked(text.len());
         self.place(from);
         self.laid.line.push(tone, text);
         let rest = from.saturating_add(1)..to;
@@ -65,6 +79,11 @@ impl Scan<'_> {
     }
 
     fn wait(&mut self, at: usize) {
+        // An open mark in an earlier word already holds all that is after.
+        if self.laid.open.is_some_and(|open| open <= at) {
+            return;
+        }
+        marks::looked(at);
         let before = self.text.get(..at).unwrap_or_default();
         let at = before.rfind(' ').map_or(0, |space| space.saturating_add(1));
         self.laid.open = Some(self.laid.open.map_or(at, |open| open.min(at)));
@@ -88,12 +107,14 @@ impl Scan<'_> {
     fn marks(&mut self, (from, to): (usize, usize), tone: Tone, draw: Draw) {
         let text = self.text.get(..to).unwrap_or_default();
         let (mut shown, mut at) = (from, from);
+        let mut index = Index::new(text, from);
         while let Some(found) = next_mark(text, at) {
+            marks::looked(found.saturating_sub(at).saturating_add(1));
             at = match text.as_bytes().get(found) {
-                Some(b'`') => self.code(text, &mut shown, found, (tone, draw)),
-                Some(b'*' | b'_') => self.emphasis(text, &mut shown, found, (tone, draw)),
-                Some(b'[') => self.link(text, &mut shown, found, (tone, draw)),
-                _ => match marks::url(text, found) {
+                Some(b'`') => self.code(&mut index, &mut shown, found, (tone, draw)),
+                Some(b'*' | b'_') => self.emphasis(&mut index, &mut shown, found, (tone, draw)),
+                Some(b'[') => self.link(&mut index, &mut shown, found, (tone, draw)),
+                _ => match index.url(found) {
                     Some(end) => {
                         self.laid.spans.push((found, end));
                         end
@@ -106,9 +127,15 @@ impl Scan<'_> {
     }
 
     /// The code at `at`: where the scan goes on.
-    fn code(&mut self, text: &str, shown: &mut usize, at: usize, how: (Tone, Draw)) -> usize {
+    fn code(
+        &mut self,
+        index: &mut Index,
+        shown: &mut usize,
+        at: usize,
+        how: (Tone, Draw),
+    ) -> usize {
         let (tone, draw) = how;
-        let (ticks, end) = marks::code(text, at);
+        let (ticks, end) = index.code(at);
         let Some(end) = end else {
             self.wait(at);
             return at.saturating_add(ticks);
@@ -133,23 +160,29 @@ impl Scan<'_> {
     }
 
     /// The `*` or `_` at `at`: bold, emphasis or neither.
-    fn emphasis(&mut self, text: &str, shown: &mut usize, at: usize, how: (Tone, Draw)) -> usize {
-        let count = marks::run(text, at);
+    fn emphasis(
+        &mut self,
+        index: &mut Index,
+        shown: &mut usize,
+        at: usize,
+        how: (Tone, Draw),
+    ) -> usize {
+        let text = index.text();
         let mark = match text.as_bytes().get(at) {
             Some(b'*') => '*',
             _ => '_',
         };
-        if mark == '*' && count >= 2 {
-            return self.bold(text, shown, at, how);
+        if marks::repeats(text, at, b'*', 2) {
+            return self.bold(index, shown, at, how);
         }
-        if count > 1 {
-            return at.saturating_add(count);
+        if marks::repeats(text, at, b'_', 2) {
+            return at.saturating_add(marks::run(text, at));
         }
         let next = at.saturating_add(1);
         if !marks::opens(text, at, mark) {
             return next;
         }
-        let (close, open) = marks::emphasis(text, at, mark);
+        let (close, open) = index.emphasis(at, mark);
         if open || close.is_none() {
             self.wait(at);
         }
@@ -166,9 +199,18 @@ impl Scan<'_> {
         end
     }
 
-    fn bold(&mut self, text: &str, shown: &mut usize, at: usize, how: (Tone, Draw)) -> usize {
+    fn bold(
+        &mut self,
+        index: &mut Index,
+        shown: &mut usize,
+        at: usize,
+        how: (Tone, Draw),
+    ) -> usize {
         // `***text***` is bold; its three go.
-        let three = (marks::run(text, at) == 3).then(|| marks::bold(text, at, 3));
+        let text = index.text();
+        let exactly = marks::repeats(text, at, b'*', 3)
+            && !marks::repeats(text, at.saturating_add(3), b'*', 1);
+        let three = exactly.then(|| index.bold(at, 3));
         let (stars, (close, open)) = match three {
             Some((Some(close), open)) => (3, (Some(close), open)),
             found => {
@@ -176,7 +218,7 @@ impl Scan<'_> {
                 if found.is_some() {
                     self.wait(at);
                 }
-                (2, marks::bold(text, at, 2))
+                (2, index.bold(at, 2))
             }
         };
         let inner = at.saturating_add(stars);
@@ -204,17 +246,35 @@ impl Scan<'_> {
     ) {
         self.catch_up(shown, at, around);
         self.place(at);
-        self.marks((inner, close), tone, draw);
+        self.nested((inner, close), tone, draw);
         self.place(close);
         *shown = end;
     }
 
+    /// Marks inside a mark, as deep as [`NEST`].
+    fn nested(&mut self, range: (usize, usize), tone: Tone, draw: Draw) {
+        if self.depth >= NEST {
+            self.show(range, tone);
+            return;
+        }
+        self.depth = self.depth.saturating_add(1);
+        self.marks(range, tone, draw);
+        self.depth = self.depth.saturating_sub(1);
+    }
+
     /// `[text](address)`: the text, then the address dim; once when they
     /// are the same.
-    fn link(&mut self, text: &str, shown: &mut usize, at: usize, how: (Tone, Draw)) -> usize {
+    fn link(
+        &mut self,
+        index: &mut Index,
+        shown: &mut usize,
+        at: usize,
+        how: (Tone, Draw),
+    ) -> usize {
         let (tone, draw) = how;
+        let text = self.text;
         let inner = at.saturating_add(1);
-        let (close, end) = match marks::link(text, at) {
+        let (close, end) = match index.link(at) {
             marks::Link::Whole { close, end, open } => {
                 if open {
                     self.wait(at);
@@ -234,7 +294,7 @@ impl Scan<'_> {
         if text.get(inner..close) == text.get(address.0..address.1) {
             self.show((inner, close), tone);
         } else {
-            self.marks((inner, close), tone, draw);
+            self.nested((inner, close), tone, draw);
             self.place(close);
             self.laid.line.push(tone, " ");
             self.show(address, Tone::Dim);
@@ -267,15 +327,19 @@ impl Laid {
 
     /// The bytes shown from `from` to `to`, in their tones.
     fn part(&self, from: usize, to: usize) -> Line {
-        let mut out = Line::new(self.line.tone, "");
-        let mut at = 0_usize;
-        for (tone, text) in self.line.runs() {
-            let end = at.saturating_add(text.len());
-            let (a, b) = (from.clamp(at, end), to.clamp(at, end));
-            let kept = text.get(a.saturating_sub(at)..b.saturating_sub(at));
-            out.push(tone, kept.unwrap_or_default());
-            at = end;
+        let line = &self.line;
+        let after = line.marks.partition_point(|(at, _)| *at <= from);
+        let before = after.checked_sub(1).and_then(|at| line.marks.get(at));
+        let mut tone = before.map_or(line.tone, |(_, tone)| *tone);
+        let mut out = Line::new(line.tone, "");
+        let mut start = from;
+        for (at, next) in line.marks.iter().skip(after).take_while(|(at, _)| *at < to) {
+            marks::looked(at.saturating_sub(start));
+            out.push(tone, line.text.get(start..*at).unwrap_or_default());
+            (start, tone) = (*at, *next);
         }
+        marks::looked(to.saturating_sub(start));
+        out.push(tone, line.text.get(start..to).unwrap_or_default());
         out
     }
 
@@ -291,6 +355,10 @@ impl Laid {
         let tail = text.get(at..).unwrap_or_default();
         (head.is_empty() || head.ends_with(' ') || !tail.starts_with(['*', '_', '[']))
             && self.open.is_none_or(|open| at < open)
-            && !(self.spans.iter()).any(|(from, to)| *from < at && at < *to)
+            && !{
+                let below = self.spans.partition_point(|(from, _)| *from < at);
+                let last = below.checked_sub(1).and_then(|at| self.spans.get(at));
+                last.is_some_and(|(_, reach)| at < *reach)
+            }
     }
 }
