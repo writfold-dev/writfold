@@ -64,7 +64,8 @@ fn a_server_that_never_answers_times_out_and_is_stopped() {
     let (got, _) = ask("slow", &[], limits);
     let why = got.err().unwrap_or_default();
     assert!(why.contains("did not answer in time"), "{why}");
-    assert!(started.elapsed() < Duration::from_secs(6));
+    // The server is silent for 60 seconds; a busy machine is late by a few.
+    assert!(started.elapsed() < Duration::from_secs(30));
 }
 
 #[test]

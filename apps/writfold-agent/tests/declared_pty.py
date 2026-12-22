@@ -6,7 +6,8 @@ Against a server on this machine: `/skills` lists a skill and one whose file
 does not parse; Ctrl+O reads the first and loads nothing; Enter loads it, it
 goes out with the next request, and a call that a rule holds until the skill
 is loaded then passes with no refusal; loading it again does nothing;
-`/agents` says there is none. Exits 1 on the first failure.
+`/agents` says there is none. Then `/diff` (#856) and `/kb` (#857): each is
+shown, and neither reaches the ledger or the next request. Exits 1 on the first failure.
 """
 import http.server
 import json
@@ -205,4 +206,40 @@ if first.count('Keep notes.') != 1 or first.index('Keep notes.') > first.index('
 if 'refused' in pane('one'):
     fail('the call was refused')
 print('ok   it went out with the prompt, and the call that needs it was not refused')
+
+
+LEDGER = f'{KB}/.git/writfold/sessions/s-skill.jsonl'
+before = open(LEDGER).read()
+put(f'{KB}/src/config.rs', 'pub const DEFAULT_MS: u64 = 50;\n')
+put(f'{KB}/notes.md', 'one\n')
+line('one', '/diff')
+until('one', 'against the work tree · 1 file · +1 −1 · 4 untracked')
+until('one', '1 + pub const DEFAULT_MS: u64 = 50;')
+until('one', 'notes.md · untracked · 1 line')
+tmux('send-keys', '-t', 'one', 'q')
+time.sleep(0.6)
+print('ok   /diff shows the work tree against HEAD')
+line('one', '/kb runs --open')
+until('one', 'kb runs --open')
+until('one', RUN)
+line('one', '/kb find zzqqxx')
+until('one', 'exit 2')
+line('one', '/kb gate run unit')
+until('one', '/kb only reads: run `writfold kb gate run unit` in a shell')
+line('one', '/kb')
+until('one', 'the verbs that read')
+tmux('send-keys', '-t', 'one', 'q')
+time.sleep(0.6)
+if open(LEDGER).read() != before:
+    fail('the operator\'s look wrote to the ledger')
+count = len(REQUESTS)
+line('one', 'Go on.')
+for _ in range(60):
+    if len(REQUESTS) > count:
+        break
+    time.sleep(0.25)
+sent = json.dumps(asked(count + 1))
+if 'untracked' in sent or 'zzqqxx' in sent or 'DEFAULT_MS: u64 = 50' in sent:
+    fail(f'a look reached the model: {sent}')
+print('ok   /kb reads, refuses a verb that writes, and neither reached the ledger or the model')
 subprocess.call(['tmux', '-S', SOCK, 'kill-server'])

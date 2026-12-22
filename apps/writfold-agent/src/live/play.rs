@@ -4,7 +4,9 @@
 //! it the operator's events and draws what comes back. A prompt typed
 //! while a turn runs is held by the engine's own prompt site, as in the
 //! demo; Esc stops the request in flight and the turn.
-use super::{Live, Make, Msg, models::Catalogue, report, sessions::Earlier, signin::SignIn};
+use super::{
+    Live, Make, Msg, looks::Looks, models::Catalogue, report, sessions::Earlier, signin::SignIn,
+};
 use crate::{
     edge,
     inline::Inline,
@@ -142,6 +144,7 @@ impl Table<'_> {
     ) -> io::Result<Next> {
         let mut signin = SignIn::new(self.source.clone());
         let mut catalogue = Catalogue::new(self.source.clone(), self.ids.clone());
+        let looks = Looks::new();
         let mut scene = Scene::default();
         let started = Instant::now();
         present.clock.mark(Cause::Input);
@@ -157,6 +160,7 @@ impl Table<'_> {
             signin.poll(present, live);
             catalogue.poll(present);
             earlier.poll(present);
+            looks.poll(present, &mut scene, self.screen, self.term.size())?;
             let now_ms = u64::try_from(started.elapsed().as_millis()).unwrap_or(u64::MAX);
             let (width, height) = self.term.size();
             let size = Size { width, height };
@@ -187,6 +191,8 @@ impl Table<'_> {
                         Err(why) => present.say(why),
                     }
                 }
+                Step::Slash(Command::Diff) => looks.diff(&at.cwd),
+                Step::Slash(Command::Kb(line)) => looks.kb(&live.facts.kb, line),
                 Step::Slash(Command::Load(id)) => tell(live, Msg::Load(id)),
                 Step::Login => signin.open(present),
                 Step::Auth(task) => signin.task(task, present, live),
@@ -278,6 +284,8 @@ fn command_event(command: Command) -> Option<Event> {
         | Command::Logout
         | Command::Status
         | Command::Usage
+        | Command::Diff
+        | Command::Kb(_)
         | Command::Skills
         | Command::Load(_)
         | Command::Agents

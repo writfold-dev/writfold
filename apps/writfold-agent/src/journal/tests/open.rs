@@ -57,6 +57,20 @@ fn a_held_journal_is_refused_until_it_is_let_go() -> TestResult {
     opened(&at).map(|_| ())
 }
 
+/// A command being started holds a copy of every open file; the lock goes
+/// with the journal and not with the last copy.
+#[test]
+fn a_copy_of_the_open_file_does_not_keep_the_lock() -> TestResult {
+    let (_dir, at) = scratch("copy")?;
+    let (first, _) = opened(&at)?;
+    let copy = first.file.0.try_clone().map_err(|e| e.to_string())?;
+    drop(first);
+    assert!(peek(&at).is_ok());
+    let again = opened(&at).map(|_| ());
+    drop(copy);
+    again
+}
+
 /// Where a session stands is written once until it changes, survives an
 /// open, and says what moved since.
 #[test]

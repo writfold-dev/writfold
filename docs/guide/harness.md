@@ -419,6 +419,8 @@ exist is not sent; the harness says so and names `/help`.
 - `/model` lists the models. Enter on one that takes an effort lists its
   efforts, and Esc goes back. `/model ID` and `/model ID EFFORT` choose without
   the list, for any ID. See [the model](#the-model).
+- `/diff` shows the work tree against `HEAD` in the pager, untracked files included. No external diff, `textconv` or filter program of the repository is run, so a file under a filter (Git LFS, say) is compared as it is on disk.
+- `/kb VERB …` asks the KB, for example `/kb find timeout`, `/kb runs --open` or `/kb gate status`. Only verbs that read are run. `/kb` alone lists them. The answer is yours: neither command adds anything to the model's context or to the ledger, so `/kb find` does not satisfy a rule that wants the agent to search.
 - `/skills` lists the skills the KB and the repository declare. Enter loads one for the main agent: it is recorded with its digest, like a load by the model, and goes out with your next prompt. Ctrl+O reads one and loads nothing.
 - `/agents` lists the agent profiles, with their tools, budget and tree. The model spawns them, so ask for one in a prompt; Ctrl+O reads its file.
 - `/resume` lists the earlier sessions of this work tree, and Enter goes on

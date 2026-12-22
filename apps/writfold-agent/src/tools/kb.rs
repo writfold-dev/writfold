@@ -169,6 +169,22 @@ impl Kb {
     }
 }
 
+impl Kb {
+    /// The operator's look (#857): the same runner, no call and no record.
+    /// Core's rows and its exit code.
+    pub fn look(&self, line: &str) -> Result<(String, u8), String> {
+        let request = self.request(line, (writfold_harness::id::AgentId::MAIN, u64::MAX))?;
+        if !crate::look::reads(&request.verb) {
+            return Err(format!(
+                "/kb only reads: run `writfold kb {line}` in a shell"
+            ));
+        }
+        let out = writfold_kb::run_as(&request, Some(&self.session))
+            .map_err(|error| format!("kb: {error}"))?;
+        Ok((out.text, out.exit))
+    }
+}
+
 impl Tool for Kb {
     fn name(&self) -> &'static str {
         "kb"

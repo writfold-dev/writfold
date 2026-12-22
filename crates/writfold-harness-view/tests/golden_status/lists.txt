@@ -8,17 +8,17 @@ F|❯ /help       the commands and the keys
  :aaaaaaaaa
  |  /usage      requests and tokens, as the provider reported them
  :aaaaaaaa
+ |  /diff       the work tree against HEAD
+ :aaaaaaa
+ |  /kb         ask the KB: /kb find WORDS, /kb runs --open
+ :aaaaa
  |  /approvals  the approvals given, with their digests
  :aaaaaaaaaaaa
  |  /model      the model and its effort
  :aaaaaaaa
  |  /skills     the declared skills; enter loads one
  :aaaaaaaaa
- |  /agents     the declared agent profiles
- :aaaaaaaaa
- |  /resume     an earlier session of this work tree
- :aaaaaaaaa
- |  … 4 more · type to filter
+ |  … 6 more · type to filter
  :ddddddddddddddddddddddddddd
 ######## 100
 == filtered (3 rows)
@@ -126,17 +126,17 @@ F|❯ /help       the commands and the keys
  :aaaaaaaaa                                                  f
  |  /usage      requests and tokens, as the provider reported…
  :aaaaaaaa                                                   f
+ |  /diff       the work tree against HEAD
+ :aaaaaaa
+ |  /kb         ask the KB: /kb find WORDS, /kb runs --open
+ :aaaaa
  |  /approvals  the approvals given, with their digests
  :aaaaaaaaaaaa
  |  /model      the model and its effort
  :aaaaaaaa
  |  /skills     the declared skills; enter loads one
  :aaaaaaaaa
- |  /agents     the declared agent profiles
- :aaaaaaaaa
- |  /resume     an earlier session of this work tree
- :aaaaaaaaa
- |  … 4 more · type to filter
+ |  … 6 more · type to filter
  :ddddddddddddddddddddddddddd
 ######## 60
 == filtered (3 rows)
@@ -244,17 +244,17 @@ F|> /help       the commands and the keys
  :aaaaaaaaa
  |  /usage      requests and tokens, as the provider reported them
  :aaaaaaaa
+ |  /diff       the work tree against HEAD
+ :aaaaaaa
+ |  /kb         ask the KB: /kb find WORDS, /kb runs --open
+ :aaaaa
  |  /approvals  the approvals given, with their digests
  :aaaaaaaaaaaa
  |  /model      the model and its effort
  :aaaaaaaa
  |  /skills     the declared skills; enter loads one
  :aaaaaaaaa
- |  /agents     the declared agent profiles
- :aaaaaaaaa
- |  /resume     an earlier session of this work tree
- :aaaaaaaaa
- |  ~ 4 more - type to filter
+ |  ~ 6 more - type to filter
  :ddddddddddddddddddddddddddd
 ######## 100 ascii
 == filtered (3 rows)

@@ -325,6 +325,7 @@ fn maker(choice: ModelChoice, tape: crate::provider::Tape, source: crate::auth::
     })
 }
 
+mod looks;
 mod models;
 pub mod play;
 mod report;
