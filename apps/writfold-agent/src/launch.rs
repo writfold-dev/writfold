@@ -81,6 +81,9 @@ pub(crate) fn start(mut options: Options) -> io::Result<u8> {
     let Some(home) = env::var_os("HOME").map(PathBuf::from) else {
         return Err(io::Error::other("HOME is not set; pass --kb DIR"));
     };
+    if let Err(why) = start::tree(&cwd, &home) {
+        return Ok(refuse(&why));
+    }
     let both_given = options.kb.is_some() && options.run.is_some();
     let kb_chosen = match start::kb(options.kb.clone(), &cwd, &home) {
         Ok(kb) => kb,

@@ -135,6 +135,24 @@ fn create(dir: &Path) -> Result<(), String> {
     }
 }
 
+/// Refuse a work tree that is the home folder, a folder that holds it or
+/// the file system's root: the sandbox hides home, and the tree is shown
+/// (#936). `Err` is a message for the operator (exit 2); no flag lifts it.
+pub fn tree(cwd: &Path, home: &Path) -> Result<(), String> {
+    if !writfold_runtime::contain::holds_home(cwd, Some(home)) {
+        return Ok(());
+    }
+    let real = |path: &Path| std::fs::canonicalize(path).unwrap_or_else(|_| path.to_owned());
+    let what = if real(cwd) == real(home) {
+        format!("your home folder ({})", cwd.display())
+    } else {
+        format!("{}, which holds your home folder", cwd.display())
+    };
+    Err(format!(
+        "refused: the work tree would be {what}, and the sandbox is meant to hide home\nnext: start it inside a project: cd ~/path/to/project && writfold"
+    ))
+}
+
 /// The KB to use. `Err` is a message for the operator (exit 2).
 pub fn kb(explicit: Option<PathBuf>, cwd: &Path, home: &Path) -> Result<Kb, String> {
     if let Some(root) = explicit {

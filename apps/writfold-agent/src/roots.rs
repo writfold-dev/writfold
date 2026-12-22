@@ -15,6 +15,7 @@
 //! to check for them is refused, never half checked.
 use sha2::{Digest, Sha256};
 use std::path::{Path, PathBuf};
+use writfold_runtime::contain::holds_home;
 
 mod screen;
 pub use screen::Screen;
@@ -347,7 +348,7 @@ impl Roots {
             let Ok(real) = std::fs::canonicalize(&path) else {
                 continue;
             };
-            if real.parent().is_none() || real == home || tree.starts_with(&real) {
+            if holds_home(&real, Some(home)) || tree.starts_with(&real) {
                 return Err(format!(
                     "{named}: a root is never the home folder, the file system's root or a folder that holds the work tree"
                 ));

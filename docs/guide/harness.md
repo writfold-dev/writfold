@@ -193,7 +193,9 @@ tree, in a process group of its own that is stopped at the timeout, and its
 result says it ran outside the sandbox, that changes elsewhere were not
 observed, and so is never complete.
 Folders are bound at their own path after they are resolved (`~/` is the
-home folder; the home folder itself and the root are never bound).
+home folder; the home folder itself, a folder that holds it and the root are never
+bound). For the same reason a session does not start with one of these as its work
+tree, and no flag lifts that: start it inside a project.
 
 **One plain argv.** A command that is only words (no quoting, expansion, redirection, pipe, list, glob, comment, newline, leading assignment or word only a shell knows, such as `cd` or `exit`) runs without a shell: the words are the program and its arguments, so a session approval's prefix is matched against what runs. Anything else runs through `sh -c` and is approved once only. The parser is tested, not proved: a string it accepts splits into the same words under `sh` (`tools/run/tests/argv.rs`).
 
