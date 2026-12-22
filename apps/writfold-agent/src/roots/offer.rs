@@ -304,7 +304,16 @@ fn kept(home: &Path, tree: &Path) -> Vec<PathBuf> {
         .collect()
 }
 
+/// One line of the file is one answer, so a path with a control character in
+/// it is not written.
 fn keep(home: &Path, tree: &Path, folders: &[PathBuf]) -> std::io::Result<()> {
+    let split = |path: &Path| path.to_string_lossy().chars().any(char::is_control);
+    if split(tree) || folders.iter().any(|folder| split(folder)) {
+        return Err(std::io::Error::new(
+            std::io::ErrorKind::InvalidInput,
+            "a path has a control character",
+        ));
+    }
     std::fs::create_dir_all(state_dir(home))?;
     let mut out = std::fs::OpenOptions::new()
         .create(true)

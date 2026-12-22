@@ -82,6 +82,24 @@ fn a_yes_binds_the_folder_and_the_next_session_has_it() -> TestResult {
 }
 
 #[test]
+fn a_path_that_would_split_a_line_is_not_written() -> TestResult {
+    let at = at("control")?;
+    let folder = at.home.join("bin");
+    for bad in ["a\nb", "a\tb", "a\rb"] {
+        let odd = at.home.join(bad);
+        assert!(super::keep(&at.home, &odd, std::slice::from_ref(&folder)).is_err());
+        assert!(super::keep(&at.home, &at.tree, &[folder.clone(), odd]).is_err());
+    }
+    assert!(
+        kept(&at).is_empty(),
+        "nothing of a refused answer is written"
+    );
+    super::keep(&at.home, &at.tree, std::slice::from_ref(&folder))?;
+    assert_eq!(kept(&at).lines().count(), 1);
+    Ok(())
+}
+
+#[test]
 fn a_no_binds_nothing_and_is_not_asked_again() -> TestResult {
     let at = at("no")?;
     let gh = at.home.join(".local/bin/gh");
