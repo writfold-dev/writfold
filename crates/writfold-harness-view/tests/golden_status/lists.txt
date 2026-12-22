@@ -1,5 +1,5 @@
 ######## 100
-== commands (8 rows)
+== commands (10 rows)
  |  commands · enter runs · esc closes
  :dddddddddddddddddddddddddddddddddddd
 F|❯ /help       the commands and the keys
@@ -10,12 +10,16 @@ F|❯ /help       the commands and the keys
  :aaaaaaaaaaaa
  |  /model      the model and its effort
  :aaaaaaaa
+ |  /resume     an earlier session of this work tree
+ :aaaaaaaaa
+ |  /new        end this session and start another
+ :aaaaaa
  |  /login      sign in with ChatGPT or an API key
  :aaaaaaaa
  |  /logout     remove the stored sign-in
  :aaaaaaaaa
- |  /quit       leave, as ctrl+d does
- :aaaaaaa
+ |  … 1 more · type to filter
+ :ddddddddddddddddddddddddddd
 ######## 100
 == filtered (3 rows)
  |  commands · enter runs · esc closes
@@ -42,6 +46,28 @@ F|❯ default  the model's own; no effort is sent
  :aaaaa
  |  high                                         in use
  :aaaaaa                                         dddddd
+######## 100
+== sessions (10 rows)
+ |  sessions of this work tree · 12 older not listed · enter resumes · esc closes
+ :ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
+F|❯ 7f3a9c04  21 Dec 14:02  14 prompts  settled           Restore the 5 ms default in src/config.rs
+ :aaaaaaaaaa
+ |  c41d07aa  21 Dec 14:02   3 prompts  1 uncertain call  Why does the loader fall back to 50?
+ :aaaaaaaaaa
+ |  9d2f31b0  open in another terminal
+ :aadddddddd  dddddddddddddddddddddddd
+ |  55e0aa12  the journal is damaged at line 41
+ :aadddddddd  ddddddddddddddddddddddddddddddddd
+ |  a09b1201  21 Dec 14:02   1 prompt   interrupted       Add a test
+ :aaaaaaaaaa
+ |  a09b1202  21 Dec 14:02   1 prompt   interrupted       Add a test
+ :aaaaaaaaaa
+ |  a09b1203  21 Dec 14:02   1 prompt   interrupted       Add a test
+ :aaaaaaaaaa
+ |  a09b1204  21 Dec 14:02   1 prompt   interrupted       Add a test
+ :aaaaaaaaaa
+ |  … 2 more · type to filter
+ :ddddddddddddddddddddddddddd
 ######## 100
 == off row (4 rows)
  |  sessions · enter resumes · esc closes
@@ -75,7 +101,7 @@ F|❯  10  Restore the 5 ms default in src/config.rs  21 Dec 14:02
  |  … 4 more · type to filter
  :ddddddddddddddddddddddddddd
 ######## 60
-== commands (8 rows)
+== commands (10 rows)
  |  commands · enter runs · esc closes
  :dddddddddddddddddddddddddddddddddddd
 F|❯ /help       the commands and the keys
@@ -86,12 +112,16 @@ F|❯ /help       the commands and the keys
  :aaaaaaaaaaaa
  |  /model      the model and its effort
  :aaaaaaaa
+ |  /resume     an earlier session of this work tree
+ :aaaaaaaaa
+ |  /new        end this session and start another
+ :aaaaaa
  |  /login      sign in with ChatGPT or an API key
  :aaaaaaaa
  |  /logout     remove the stored sign-in
  :aaaaaaaaa
- |  /quit       leave, as ctrl+d does
- :aaaaaaa
+ |  … 1 more · type to filter
+ :ddddddddddddddddddddddddddd
 ######## 60
 == filtered (3 rows)
  |  commands · enter runs · esc closes
@@ -118,6 +148,28 @@ F|❯ default  the model's own; no effort is sent
  :aaaaa
  |  high                                         in use
  :aaaaaa                                         dddddd
+######## 60
+== sessions (10 rows)
+ |  sessions of this work tree · 12 older not listed · enter …
+ :dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddf
+F|❯ 7f3a9c04  21 Dec 14:02  14 prompts  settled           Res…
+ :aaaaaaaaaa                                                 f
+ |  c41d07aa  21 Dec 14:02   3 prompts  1 uncertain call  Why…
+ :aaaaaaaaaa                                                 f
+ |  9d2f31b0  open in another terminal
+ :aadddddddd  dddddddddddddddddddddddd
+ |  55e0aa12  the journal is damaged at line 41
+ :aadddddddd  ddddddddddddddddddddddddddddddddd
+ |  a09b1201  21 Dec 14:02   1 prompt   interrupted       Add…
+ :aaaaaaaaaa                                                 f
+ |  a09b1202  21 Dec 14:02   1 prompt   interrupted       Add…
+ :aaaaaaaaaa                                                 f
+ |  a09b1203  21 Dec 14:02   1 prompt   interrupted       Add…
+ :aaaaaaaaaa                                                 f
+ |  a09b1204  21 Dec 14:02   1 prompt   interrupted       Add…
+ :aaaaaaaaaa                                                 f
+ |  … 2 more · type to filter
+ :ddddddddddddddddddddddddddd
 ######## 60
 == off row (4 rows)
  |  sessions · enter resumes · esc closes
@@ -151,7 +203,7 @@ F|❯  10  Restore the 5 ms default in src/config.rs
  |  … 4 more · type to filter
  :ddddddddddddddddddddddddddd
 ######## 100 ascii
-== commands (8 rows)
+== commands (10 rows)
  |  commands - enter runs - esc closes
  :dddddddddddddddddddddddddddddddddddd
 F|> /help       the commands and the keys
@@ -162,12 +214,16 @@ F|> /help       the commands and the keys
  :aaaaaaaaaaaa
  |  /model      the model and its effort
  :aaaaaaaa
+ |  /resume     an earlier session of this work tree
+ :aaaaaaaaa
+ |  /new        end this session and start another
+ :aaaaaa
  |  /login      sign in with ChatGPT or an API key
  :aaaaaaaa
  |  /logout     remove the stored sign-in
  :aaaaaaaaa
- |  /quit       leave, as ctrl+d does
- :aaaaaaa
+ |  ~ 1 more - type to filter
+ :ddddddddddddddddddddddddddd
 ######## 100 ascii
 == filtered (3 rows)
  |  commands - enter runs - esc closes
@@ -194,6 +250,28 @@ F|> default  the model's own; no effort is sent
  :aaaaa
  |  high                                         in use
  :aaaaaa                                         dddddd
+######## 100 ascii
+== sessions (10 rows)
+ |  sessions of this work tree - 12 older not listed - enter resumes - esc closes
+ :ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
+F|> 7f3a9c04  21 Dec 14:02  14 prompts  settled           Restore the 5 ms default in src/config.rs
+ :aaaaaaaaaa
+ |  c41d07aa  21 Dec 14:02   3 prompts  1 uncertain call  Why does the loader fall back to 50?
+ :aaaaaaaaaa
+ |  9d2f31b0  open in another terminal
+ :aadddddddd  dddddddddddddddddddddddd
+ |  55e0aa12  the journal is damaged at line 41
+ :aadddddddd  ddddddddddddddddddddddddddddddddd
+ |  a09b1201  21 Dec 14:02   1 prompt   interrupted       Add a test
+ :aaaaaaaaaa
+ |  a09b1202  21 Dec 14:02   1 prompt   interrupted       Add a test
+ :aaaaaaaaaa
+ |  a09b1203  21 Dec 14:02   1 prompt   interrupted       Add a test
+ :aaaaaaaaaa
+ |  a09b1204  21 Dec 14:02   1 prompt   interrupted       Add a test
+ :aaaaaaaaaa
+ |  ~ 2 more - type to filter
+ :ddddddddddddddddddddddddddd
 ######## 100 ascii
 == off row (4 rows)
  |  sessions - enter resumes - esc closes

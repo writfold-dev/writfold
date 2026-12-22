@@ -1,0 +1,148 @@
+//! The list of earlier sessions: whose they are, in what order, and which
+//! of them cannot be opened.
+use super::*;
+use crate::journal::FileJournal;
+use std::time::Duration;
+use writfold_harness::{port::Journal, turn::Ended};
+
+type TestResult = Result<(), String>;
+
+fn text(why: impl std::fmt::Display) -> String {
+    why.to_string()
+}
+
+/// A folder of journals for the work tree `/w`.
+fn folder(name: &str) -> Result<(writfold_runtime::testdir::Dir, Folder), String> {
+    let dir = writfold_runtime::testdir::Dir::new(name).map_err(text)?;
+    let folder = Folder {
+        git_dir: dir.to_path_buf(),
+        tree: "/w".into(),
+    };
+    Ok((dir, folder))
+}
+
+/// Write session `id` of `tree`, last written `at` seconds after the epoch.
+fn write(
+    folder: &Folder,
+    (id, tree, at): (&str, &str, u64),
+    events: &[Event],
+) -> Result<FileJournal, String> {
+    let path = folder.path(id);
+    let (mut journal, _) = FileJournal::open(&path).map_err(text)?;
+    journal.stand(Stood {
+        tree: tree.into(),
+        run: format!("run-of-{id}"),
+        ..Stood::default()
+    })?;
+    for event in events {
+        journal.applied(event)?;
+    }
+    let file = std::fs::File::open(&path).map_err(text)?;
+    file.set_modified(UNIX_EPOCH + Duration::from_secs(at))
+        .map_err(text)?;
+    Ok(journal)
+}
+
+fn prompt(words: &str) -> Event {
+    Event::Prompt {
+        agent: AgentId::MAIN,
+        text: words.into(),
+    }
+}
+
+fn end(how: Option<Ended>) -> Event {
+    Event::SessionEnd { how }
+}
+
+#[test]
+fn the_list_is_this_trees_sessions_the_last_written_first() -> TestResult {
+    let (_dir, folder) = folder("sessions-list")?;
+    let settled = Some(Ended::Settled);
+    write(
+        &folder,
+        ("old", "/w", 100),
+        &[prompt("first"), end(settled)],
+    )?;
+    write(&folder, ("other", "/elsewhere", 900), &[prompt("not ours")])?;
+    write(&folder, ("empty", "/w", 800), &[end(None)])?;
+    write(
+        &folder,
+        ("cut", "/w", 300),
+        &[prompt("a"), end(settled), prompt("b")],
+    )?;
+    // Opened again and left without a turn: it ended as it had.
+    write(
+        &folder,
+        ("again", "/w", 200),
+        &[prompt("OPENAI_API_KEY=x"), end(settled), end(None)],
+    )?;
+    write(&folder, ("own", "/w", 999), &[prompt("me")])?;
+    let held = write(&folder, ("held", "/w", 700), &[prompt("busy")])?;
+    write(&folder, ("bad", "/w", 600), &[prompt("x")])?;
+    let mut bytes = std::fs::read(folder.path("bad")).map_err(text)?;
+    bytes.extend_from_slice(b"{broken\n{}\n");
+    std::fs::write(folder.path("bad"), bytes).map_err(text)?;
+    let (found, older) = folder.list("own");
+    let mut rows: Vec<_> = (found.iter())
+        .map(|row| {
+            let first = row.first.as_deref().unwrap_or("-");
+            let end = row.off.as_deref().unwrap_or(&row.end);
+            (row.id.as_str(), row.prompts, first, end)
+        })
+        .collect();
+    // Written just now, so it is the newest of them.
+    assert_eq!(rows.remove(0).3, "the journal is damaged at line 3");
+    assert_eq!(
+        rows,
+        [
+            ("held", 0, "-", "open in another terminal"),
+            ("cut", 2, "a", "interrupted"),
+            ("again", 1, "(hidden: looks like a secret)", "settled"),
+            ("old", 1, "first", "settled"),
+        ]
+    );
+    assert_eq!(older, 0);
+    assert_eq!(folder.latest(), Some(("own".into(), "run-of-own".into())));
+    drop(held);
+    assert_eq!(folder.check("held"), Ok("run-of-held".into()));
+    Ok(())
+}
+
+#[test]
+fn a_session_that_cannot_be_opened_says_why() -> TestResult {
+    let (_dir, folder) = folder("sessions-check")?;
+    let _held = write(&folder, ("held", "/w", 1), &[prompt("x")])?;
+    write(&folder, ("theirs", "/elsewhere", 1), &[prompt("x")])?;
+    std::fs::write(folder.path("bad"), "{broken\n").map_err(text)?;
+    for (id, want) in [
+        ("held", "session held cannot open: open in another terminal"),
+        (
+            "theirs",
+            "session theirs cannot open: it is of the work tree /elsewhere",
+        ),
+        (
+            "bad",
+            "session bad cannot open: the journal is damaged at line 1",
+        ),
+        ("nope", "no session nope in this work tree"),
+        ("../x", "no session ../x in this work tree"),
+    ] {
+        assert_eq!(folder.check(id), Err(want.to_owned()));
+    }
+    assert_eq!(folder.latest(), None);
+    Ok(())
+}
+
+#[test]
+fn only_the_newest_are_listed_and_the_rest_are_counted() -> TestResult {
+    let (_dir, folder) = folder("sessions-many")?;
+    for at in 0..MOST as u64 + 3 {
+        write(&folder, (&format!("s{at}"), "/w", at), &[prompt("x")])?;
+    }
+    let (found, older) = folder.list("none");
+    assert_eq!((found.len(), older), (MOST, 3));
+    assert_eq!(found.first().map(|row| row.id.as_str()), Some("s52"));
+    // `date` gives `01 Jan 00:00`, or the time in UTC, saying so.
+    assert!(found.iter().all(|row| row.when.len() >= 12), "{found:?}");
+    Ok(())
+}

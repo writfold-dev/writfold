@@ -7,19 +7,28 @@
 //! leaves the call *uncertain*, never forgotten (`spec/HarnessJournal.tla`).
 //! A write that fails leaves the journal incomplete for good: every later
 //! intent is refused, so nothing runs that the journal would not show.
+//!
+//! A session holds an exclusive lock on its journal for its whole life
+//! (#849): the kernel's, on the open file, so a killed process leaves none.
+//! Whether the file may be opened is the proved `native::session::opening`;
+//! a line a crash cut short is cut off before anything is appended, or the
+//! next line would run on from it and damage the journal.
 mod codec;
 mod decode;
 mod released;
 mod setup;
+mod stood;
 #[cfg(test)]
 mod tests;
 mod told;
 pub mod transcript;
 
 pub use decode::Line;
-use std::fs::{File, OpenOptions};
-use std::io::Write;
+use std::fs::{File, OpenOptions, TryLockError};
+use std::io::{ErrorKind, Read as _, Write};
 use std::path::{Path, PathBuf};
+pub use stood::Stood;
+use writfold_core::native::session::{Opening, opening};
 use writfold_harness::{event::Event, id::CallId, port::Journal, tool::Call};
 
 /// Where the journal of `session` lives, given the private Git directory.
@@ -53,34 +62,106 @@ pub struct FileJournal {
     broken: Option<String>,
     /// The released lines in this file, which the manifest counts.
     released: Vec<writfold_harness::engine::report::Release>,
+    /// Where the session last said it stood.
+    stood: Option<Stood>,
+}
+
+/// Why a journal was not opened.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub enum Refused {
+    /// Another process has it open.
+    Held,
+    /// The line with this number, from 1, does not parse, and why.
+    Damaged(usize, String),
+    /// It could not be read, locked or made.
+    Unreadable(String),
+}
+
+impl std::fmt::Display for Refused {
+    fn fmt(&self, out: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Refused::Held => out.write_str("open in another terminal"),
+            Refused::Damaged(line, _) => write!(out, "the journal is damaged at line {line}"),
+            Refused::Unreadable(why) => out.write_str(why),
+        }
+    }
+}
+
+/// How often a lock is asked for again, 10 ms apart: a list being read in
+/// another terminal holds it for an instant.
+const TRIES: usize = 20;
+
+/// Take the journal's lock; false when another process holds it.
+fn lock(file: &File) -> std::io::Result<bool> {
+    for _ in 0..TRIES {
+        match file.try_lock() {
+            Ok(()) => return Ok(true),
+            Err(TryLockError::WouldBlock) => {
+                std::thread::sleep(std::time::Duration::from_millis(10));
+            }
+            Err(TryLockError::Error(why)) => return Err(why),
+        }
+    }
+    Ok(false)
 }
 
 impl FileJournal {
-    /// Open `at` for appending, creating it and its directory.
-    pub fn open(at: &Path) -> Result<Self, String> {
+    /// Open `at` for appending, creating it and its directory, and hold it
+    /// for as long as this lives. What it held is given back; none for a
+    /// journal made now.
+    pub fn open(at: &Path) -> Result<(Self, Option<Read>), Refused> {
+        let cannot = |why: std::io::Error| Refused::Unreadable(format!("{}: {why}", at.display()));
         if let Some(dir) = at.parent() {
-            std::fs::create_dir_all(dir).map_err(|why| format!("{}: {why}", dir.display()))?;
+            std::fs::create_dir_all(dir).map_err(cannot)?;
+        }
+        let made = !at.exists();
+        let mut file = (OpenOptions::new().create(true).read(true).append(true))
+            .open(at)
+            .map_err(cannot)?;
+        let held = !lock(&file).map_err(cannot)?;
+        let mut bytes = Vec::new();
+        if !held {
+            file.read_to_end(&mut bytes).map_err(cannot)?;
+        }
+        let (read, whole) = judged(&bytes, held)?;
+        if read.torn {
+            let whole = u64::try_from(whole).unwrap_or(u64::MAX);
+            file.set_len(whole).map_err(cannot)?;
+            file.sync_data().map_err(cannot)?;
         }
         // A resumed session counts from what its journal already holds.
-        let held = at.is_file().then(|| read(at)).transpose()?.flatten();
-        let released = held
-            .map(|old| {
-                (old.rows.iter())
-                    .filter_map(|row| match row {
-                        Line::Released(release) => Some(*release),
-                        _ => None,
-                    })
-                    .collect()
+        let released = (read.rows.iter())
+            .filter_map(|row| match row {
+                Line::Released(release) => Some(*release),
+                _ => None,
             })
-            .unwrap_or_default();
-        let file = (OpenOptions::new().create(true).append(true))
-            .open(at)
-            .map_err(|why| format!("{}: {why}", at.display()))?;
-        Ok(FileJournal {
+            .collect();
+        let journal = FileJournal {
+            released,
+            stood: read.stood().cloned(),
+            ..Self::over(file)
+        };
+        Ok((journal, (!made).then_some(read)))
+    }
+
+    /// A journal that appends to `file`, with nothing in it yet.
+    fn over(file: File) -> Self {
+        FileJournal {
             file,
             broken: None,
-            released,
-        })
+            released: Vec::new(),
+            stood: None,
+        }
+    }
+
+    /// Write where the session stands, when that is not what it last said.
+    pub fn stand(&mut self, now: Stood) -> Result<(), String> {
+        if self.stood.as_ref() == Some(&now) {
+            return Ok(());
+        }
+        self.write(&now.encode(), false)?;
+        self.stood = Some(now);
+        Ok(())
     }
 
     fn write(&mut self, line: &serde_json::Value, sync: bool) -> Result<(), String> {
@@ -141,38 +222,92 @@ pub struct Read {
     pub torn: bool,
 }
 
-/// Read the journal at `at`. `Ok(None)` when there is none. A line that
-/// does not parse anywhere but at the very end makes the whole history
+/// The journal's bytes read, and how many of them are whole lines; or why
+/// it may not be opened, by the proved [`opening`].
+fn judged(bytes: &[u8], held: bool) -> Result<(Read, usize), Refused> {
+    let whole = (bytes.iter())
+        .rposition(|byte| *byte == b'\n')
+        .map_or(0, |last| last.saturating_add(1));
+    let (ended, tail) = bytes.split_at(whole);
+    let rows: Vec<Result<Line, String>> = (ended.split_inclusive(|byte| *byte == b'\n'))
+        .map(|raw| {
+            let text = std::str::from_utf8(raw).map_err(|why| why.to_string())?;
+            decode::line(text.trim_end_matches('\n'))
+        })
+        .collect();
+    let parsed: Vec<bool> = rows.iter().map(Result::is_ok).collect();
+    let torn = match opening(&parsed, !tail.is_empty(), held) {
+        Opening::Open => false,
+        Opening::Torn => true,
+        Opening::Held => return Err(Refused::Held),
+        Opening::Damaged(at) => {
+            let why = rows.into_iter().nth(at).and_then(Result::err);
+            return Err(Refused::Damaged(
+                at.saturating_add(1),
+                why.unwrap_or_default(),
+            ));
+        }
+    };
+    let mut read = Read {
+        torn,
+        ..Read::default()
+    };
+    for line in rows.into_iter().flatten() {
+        match &line {
+            Line::Applied(event) => read.events.push(event.clone()),
+            Line::Released(_) | Line::Reconciled { .. } | Line::Stood(_) => {}
+            Line::Intent {
+                call,
+                tool,
+                subject,
+                ..
+            } => read.intents.push((*call, tool.clone(), subject.clone())),
+        }
+        read.rows.push(line);
+    }
+    Ok((read, whole))
+}
+
+impl Read {
+    /// Where the session stood when it last said so.
+    pub fn stood(&self) -> Option<&Stood> {
+        self.rows.iter().rev().find_map(|row| match row {
+            Line::Stood(stood) => Some(stood),
+            _ => None,
+        })
+    }
+}
+
+/// Read the journal at `at` without opening it. `Ok(None)` when there is
+/// none. A line that ended and does not parse makes the whole history
 /// unknown: the journal is damaged, and resume refuses to guess.
 pub fn read(at: &Path) -> Result<Option<Read>, String> {
-    let text = match std::fs::read_to_string(at) {
-        Ok(text) => text,
-        Err(why) if why.kind() == std::io::ErrorKind::NotFound => return Ok(None),
+    let bytes = match std::fs::read(at) {
+        Ok(bytes) => bytes,
+        Err(why) if why.kind() == ErrorKind::NotFound => return Ok(None),
         Err(why) => return Err(format!("{}: {why}", at.display())),
     };
-    let mut read = Read::default();
-    let whole = text.ends_with('\n');
-    let rows: Vec<&str> = text.lines().collect();
-    for (at_row, raw) in rows.iter().enumerate() {
-        let last = at_row + 1 == rows.len();
-        match decode::line(raw) {
-            Ok(line) => {
-                match &line {
-                    Line::Applied(event) => read.events.push(event.clone()),
-                    Line::Released(_) | Line::Reconciled { .. } => {}
-                    Line::Intent {
-                        call,
-                        tool,
-                        subject,
-                        ..
-                    } => read.intents.push((*call, tool.clone(), subject.clone())),
-                }
-                read.rows.push(line);
-            }
-            // A crash mid-write leaves at most the last line unfinished.
-            Err(_) if last && !whole => read.torn = true,
-            Err(why) => return Err(format!("damaged at line {}: {why}", at_row + 1)),
-        }
+    match judged(&bytes, false) {
+        Ok((read, _)) => Ok(Some(read)),
+        Err(Refused::Damaged(line, why)) => Err(format!("damaged at line {line}: {why}")),
+        Err(why) => Err(why.to_string()),
     }
-    Ok(Some(read))
+}
+
+/// Read a journal for the list, which opens nothing: refused while another
+/// process has it open. A shared lock, let go at once.
+pub fn peek(at: &Path) -> Result<Read, Refused> {
+    let cannot = |why: std::io::Error| Refused::Unreadable(why.to_string());
+    let mut file = File::open(at).map_err(cannot)?;
+    let held = match file.try_lock_shared() {
+        Ok(()) => false,
+        Err(TryLockError::WouldBlock) => true,
+        Err(TryLockError::Error(why)) => return Err(cannot(why)),
+    };
+    let mut bytes = Vec::new();
+    if !held {
+        file.read_to_end(&mut bytes).map_err(cannot)?;
+    }
+    drop(file);
+    judged(&bytes, held).map(|(read, _)| read)
 }

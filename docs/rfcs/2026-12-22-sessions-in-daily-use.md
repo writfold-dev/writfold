@@ -68,7 +68,7 @@ Before any wiring, in `crates/writfold-core`, extracted and proved in Lean.
 
 | Function | Says |
 |---|---|
-| `native::session::open(parsed, held) -> Open / OpenTorn / Refuse` | whether a journal may be opened: from how it parsed (whole, a torn last line, a damaged line) and whether another process holds it |
+| `native::session::opening(parsed, tail, held) -> Open / Torn / Held / Damaged(line)` | whether a journal may be opened: from how it parsed (whole, a torn last line, a damaged line) and whether another process holds it |
 | `native::session::tree(lines) -> (parents, path)` | each prompt's parent and the path in use, from the journal's prompts and moves in the order written |
 | `native::compact::keep_for(sizes, room) -> usize` | how many of the newest items a cut keeps, from each item's size in the request and the room for them |
 
@@ -125,7 +125,8 @@ before the next request; if that write fails the move is refused.
 
 ### The list
 
-The rows are the files of `<git-dir>/writfold/journal/`, read when the list
+The rows are this work tree's files in `<git-dir>/writfold/journal/` (the
+KB's Git directory; a journal's first line names its work tree), read when the list
 opens: the session id, when the journal was last written, the prompts sent,
 the first prompt, and how it ended (`settled`, `unsettled`, `interrupted`,
 `N uncertain calls`).
@@ -137,8 +138,8 @@ the first prompt, and how it ended (`settled`, `unsettled`, `interrupted`,
 - Off rows: `open in another terminal`, `the journal is damaged at line N`.
 - The newest 50 are listed and the rest counted. Typing filters by id and
   first prompt.
-- A linked worktree has its own Git directory, so its own sessions. Sessions
-  of the repository's other worktrees are not listed in this slice.
+- Sessions of other work trees, the repository's own included, are not listed
+  in this slice, and `/resume ID` on one names the tree it is of.
 - Empty: `no earlier session in this work tree`.
 
 Journals are not deleted by the harness. Retention is a later question; until
@@ -349,3 +350,15 @@ None blocks steps 1 to 3. For the owner, each with the default taken:
   the owner asked for `/tree` and a way back into a session. Accepted under
   the owner's accept-by-default rule and blanket approval; the owner reviews,
   amends or rejects afterwards.
+- 2026-12-22, building #849: the journals of every work tree that uses one KB
+  are in the KB's Git directory, not in each tree's own, so a journal now
+  starts with a host line that says whose it is: the work tree, the run,
+  `HEAD`, the branch and the digest of the policy. The same line is what "what
+  moved" compares. A journal without it (written before this) is not listed;
+  `--session ID` still opens it.
+- 2026-12-22, building #849: the kernel is `opening`, because `open` is a word
+  of Lean's. A line counts when its newline is written, and a cut last line is
+  removed from the file before anything is appended: it was left in place
+  before, so the next line ran on from it and the resume after that one was
+  refused as damaged. The mutant `KeepTorn` of `spec/HarnessJournal.tla` is
+  that fault.

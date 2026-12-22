@@ -19,6 +19,10 @@ fn scratch(name: &str) -> Result<(writfold_runtime::testdir::Dir, PathBuf), Stri
     Ok((dir, at))
 }
 
+fn opened(at: &Path) -> Result<(FileJournal, Option<Read>), String> {
+    FileJournal::open(at).map_err(|why| why.to_string())
+}
+
 fn batch(agent: AgentId) -> Event {
     let wanted = |tool: &str, kind, subject: &str, args: &str| Wanted {
         net: false,
@@ -304,7 +308,7 @@ fn session_events() -> Vec<Event> {
 #[test]
 fn every_event_reads_back_as_written() -> TestResult {
     let (_dir, at) = scratch("round")?;
-    let mut journal = FileJournal::open(&at)?;
+    let mut journal = opened(&at)?.0;
     for event in every_kind() {
         journal.applied(&event)?;
     }
@@ -331,7 +335,7 @@ fn every_event_reads_back_as_written() -> TestResult {
 #[test]
 fn a_way_out_and_a_reconciliation_read_back_as_written() -> TestResult {
     let (_dir, at) = scratch("wayout")?;
-    let mut journal = FileJournal::open(&at)?;
+    let mut journal = opened(&at)?.0;
     for event in way_out() {
         journal.applied(&event)?;
     }
@@ -362,7 +366,9 @@ fn a_torn_last_line_is_left_out_and_a_damaged_line_is_refused() -> TestResult {
 #[test]
 fn after_a_failed_write_no_intent_is_accepted() -> TestResult {
     // Writes to /dev/full fail with no space left.
-    let mut journal = FileJournal::open(Path::new("/dev/full"))?;
+    let mut journal = FileJournal::over(
+        (OpenOptions::new().append(true).open("/dev/full")).map_err(|e| e.to_string())?,
+    );
     assert!(journal.applied(&Event::Tick { now_ms: 1 }).is_err());
     let call = Call {
         net: false,
@@ -398,3 +404,5 @@ fn a_counted_event_reads_back_as_written() -> TestResult {
     assert_eq!(decode::line(&line)?, decode::Line::Applied(counted));
     Ok(())
 }
+
+mod open;

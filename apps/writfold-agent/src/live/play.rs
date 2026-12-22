@@ -4,7 +4,7 @@
 //! it the operator's events and draws what comes back. A prompt typed
 //! while a turn runs is held by the engine's own prompt site, as in the
 //! demo; Esc stops the request in flight and the turn.
-use super::{Live, Make, Msg, models::Catalogue, signin::SignIn};
+use super::{Live, Make, Msg, models::Catalogue, sessions::Earlier, signin::SignIn};
 use crate::{
     edge,
     inline::Inline,
@@ -16,7 +16,7 @@ use crate::{
 use std::io::{self, Stdout};
 use std::time::{Duration, Instant};
 use writfold_harness::{
-    event::{Event, ModelChoice},
+    event::{Event, Mode, ModelChoice},
     id::AgentId,
 };
 use writfold_harness_view::{
@@ -29,111 +29,211 @@ const BUSY: Duration = Duration::from_millis(30);
 /// And while nothing runs: it wakes for a view or a key, not for a clock.
 const QUIET: Duration = Duration::from_millis(120);
 
-/// Run a live session in this terminal until the operator leaves.
+/// What the operator chose when the loop ended.
+enum Next {
+    Leave,
+    /// End this session as leaving does, and open that one: a new one, or an
+    /// earlier one on the run it was on.
+    Open(Opening),
+}
+
+struct Opening {
+    session: String,
+    run: Option<String>,
+    model: ModelChoice,
+    /// A mode may add questions, and starting over must not remove them.
+    confirm: bool,
+}
+
+/// How a model is made for a session's thread.
+type Maker<'a> = &'a dyn Fn(ModelChoice) -> Make;
+
+/// Run live sessions in this terminal, one after another, until the
+/// operator leaves.
 pub fn play(
     at: Where,
-    make: Make,
+    make: Maker<'_>,
     limit: u64,
     (model, ids): (ModelChoice, Vec<String>),
     source: crate::auth::Source,
 ) -> io::Result<u8> {
-    let fields = Fields {
-        model: Some(model.id.clone()),
-        session: Some(at.session.clone()),
-        plan: source.plan(),
-        ..Fields::default()
-    };
-    let live = Live::spawn(at, make, limit)?;
+    // A session that cannot start says so on a plain terminal.
+    let live = Live::spawn(at.clone(), make(model.clone()), limit)?;
     let term = Terminal::enter()?;
     let mut screen = Inline::with_theme(io::stdout(), Theme::detect());
-    let played = drive(
-        &term,
-        &mut screen,
-        &live,
-        (fields, model, limit),
-        (SignIn::new(source.clone()), Catalogue::new(source, ids)),
-    );
+    let mut table = Table {
+        term: &term,
+        screen: &mut screen,
+        limit,
+        ids,
+        source,
+    };
+    let played = table.sessions((at, live, model), make);
     let finished = screen.finish().map(|_| ());
     term.leave();
-    let ended = live.finish();
-    played.and(finished)?;
-    Ok(crate::session::code(ended?))
+    let code = played?;
+    finished?;
+    Ok(code)
 }
 
-fn drive(
-    term: &Terminal,
-    screen: &mut Inline<Stdout>,
-    live: &Live,
-    (fields, model, limit): (Fields, ModelChoice, u64),
-    (mut signin, mut catalogue): (SignIn, Catalogue),
-) -> io::Result<()> {
-    let mut present = Present::new(fields, screen.theme().measure());
-    present.models.used = model;
-    present.cut_at = limit;
-    let mut scene = Scene::default();
-    let started = Instant::now();
-    if let Some(row) = term.cursor_row() {
-        screen.starts_at(row, term.size().1);
-    }
-    let recall = std::env::var_os("HOME").map_or_else(crate::recall::Recall::off, |home| {
-        crate::recall::Recall::open(std::path::Path::new(&home))
-    });
-    let keys = edge::input_with(present.shared.clone(), recall);
-    present.clock.mark(Cause::Input);
-    let mut busy = false;
-    loop {
-        while let Ok(views) = live.views.try_recv() {
-            for view in &views {
-                scene.apply(view);
-            }
-            busy = scene.working(AgentId::MAIN);
-            present.clock.mark(Cause::Stream);
+/// What every session of this terminal shares.
+struct Table<'a> {
+    term: &'a Terminal,
+    screen: &'a mut Inline<Stdout>,
+    limit: u64,
+    ids: Vec<String>,
+    source: crate::auth::Source,
+}
+
+impl Table<'_> {
+    fn sessions(
+        &mut self,
+        (mut at, mut live, mut model): (Where, Live, ModelChoice),
+        make: Maker<'_>,
+    ) -> io::Result<u8> {
+        if let Some(row) = self.term.cursor_row() {
+            self.screen.starts_at(row, self.term.size().1);
         }
-        signin.poll(&mut present, live);
-        catalogue.poll(&mut present);
-        let now_ms = u64::try_from(started.elapsed().as_millis()).unwrap_or(u64::MAX);
-        let (width, height) = term.size();
-        let size = Size { width, height };
-        let status = scene.doing(AgentId::MAIN);
-        present.paint(now_ms, screen, &scene, size, &status)?;
-        let wait = if busy { BUSY } else { QUIET };
-        let Some(input) = edge::wait(&keys, Some(wait)) else {
-            continue;
-        };
-        match present.input(input, screen, &scene, size)? {
-            Step::Continue => {}
-            Step::Submit(text) => send(
-                live,
-                Event::Prompt {
-                    agent: AgentId::MAIN,
-                    text,
-                },
-            ),
-            Step::Mail(to, text) => send(live, Event::OperatorMail { to, text }),
-            Step::Stop(agent) => stop(live, &scene, agent),
-            Step::Answer(reply) => send(live, answer_event(reply)),
-            Step::Mode(mode) => send(live, Event::Mode(mode)),
-            Step::Rewind(keep) => send(
-                live,
-                Event::Rewind {
-                    agent: AgentId::MAIN,
-                    keep,
-                },
-            ),
-            Step::Slash(command @ (Command::Logout | Command::Status)) => {
-                signin.command(command, &mut present, live);
+        let mut present = Present::new(self.fields(&at, &model), self.screen.theme().measure());
+        let recall = std::env::var_os("HOME").map_or_else(crate::recall::Recall::off, |home| {
+            crate::recall::Recall::open(std::path::Path::new(&home))
+        });
+        let keys = edge::input_with(present.shared.clone(), recall);
+        loop {
+            present.models.used = model;
+            present.cut_at = self.limit;
+            let folder = crate::sessions::Folder::of(&at.kb, &at.cwd).map_err(io::Error::other)?;
+            let earlier = Earlier::new(folder, at.session.clone());
+            let played = self.drive(&keys, &mut present, &live, earlier);
+            let ended = live.finish();
+            let next = match played? {
+                Next::Leave => return Ok(crate::session::code(ended?)),
+                Next::Open(next) => next,
+            };
+            ended?;
+            at.session = next.session;
+            at.run = next.run.unwrap_or(at.run);
+            model = next.model;
+            live = Live::spawn(at.clone(), make(model.clone()), self.limit)?;
+            if next.confirm {
+                send(&live, Event::Mode(Mode::Confirm));
             }
-            Step::Slash(command) => {
-                if let Some(event) = command_event(command) {
-                    send(live, event);
+            present = present.next(self.fields(&at, &model), self.screen)?;
+        }
+    }
+
+    fn fields(&self, at: &Where, model: &ModelChoice) -> Fields {
+        Fields {
+            model: Some(model.id.clone()),
+            session: Some(at.session.clone()),
+            plan: self.source.plan(),
+            ..Fields::default()
+        }
+    }
+
+    /// One session's loop.
+    fn drive(
+        &mut self,
+        keys: &edge::Keys,
+        present: &mut Present,
+        live: &Live,
+        mut earlier: Earlier,
+    ) -> io::Result<Next> {
+        let mut signin = SignIn::new(self.source.clone());
+        let mut catalogue = Catalogue::new(self.source.clone(), self.ids.clone());
+        let mut scene = Scene::default();
+        let started = Instant::now();
+        present.clock.mark(Cause::Input);
+        let mut busy = false;
+        loop {
+            while let Ok(views) = live.views.try_recv() {
+                for view in &views {
+                    scene.apply(view);
                 }
+                busy = scene.working(AgentId::MAIN);
+                present.clock.mark(Cause::Stream);
             }
-            Step::Login => signin.open(&mut present),
-            Step::Auth(task) => signin.task(task, &mut present, live),
-            Step::Interrupt => stop(live, &scene, AgentId::MAIN),
-            Step::Quit => return Ok(()),
+            signin.poll(present, live);
+            catalogue.poll(present);
+            earlier.poll(present);
+            let now_ms = u64::try_from(started.elapsed().as_millis()).unwrap_or(u64::MAX);
+            let (width, height) = self.term.size();
+            let size = Size { width, height };
+            let status = scene.doing(AgentId::MAIN);
+            present.paint(now_ms, self.screen, &scene, size, &status)?;
+            let wait = if busy { BUSY } else { QUIET };
+            let Some(input) = edge::wait(keys, Some(wait)) else {
+                continue;
+            };
+            match present.input(input, self.screen, &scene, size)? {
+                Step::Continue => {}
+                Step::Slash(command @ (Command::Logout | Command::Status)) => {
+                    signin.command(command, present, live);
+                }
+                Step::Slash(command @ (Command::New | Command::Resume(_))) => {
+                    match open_next(&command, (present, &scene, busy), &earlier.folder) {
+                        Ok(next) => return Ok(Next::Open(next)),
+                        Err(why) => present.say(why),
+                    }
+                }
+                Step::Login => signin.open(present),
+                Step::Auth(task) => signin.task(task, present, live),
+                Step::Quit => return Ok(Next::Leave),
+                step => act(step, live, &scene),
+            }
         }
     }
+}
+
+/// The session `/new` or `/resume ID` opens, or why not now. It is looked at
+/// before this session ends: a session that cannot be opened ends nothing.
+fn open_next(
+    command: &Command,
+    (present, scene, busy): (&Present, &Scene, bool),
+    folder: &crate::sessions::Folder,
+) -> Result<Opening, String> {
+    if busy || !scene.asks.is_empty() {
+        return Err("a turn is running: press esc to stop it, then try again".to_owned());
+    }
+    let (session, run) = match command {
+        Command::Resume(id) => (id.clone(), Some(folder.check(id)?)),
+        _ => (crate::launch::fresh_session(), None),
+    };
+    // A new session goes on with the model in use; an earlier one's own
+    // choice is in its journal.
+    let model = scene.model.as_ref().unwrap_or(&present.models.used);
+    Ok(Opening {
+        confirm: run.is_none() && scene.confirm,
+        session,
+        run,
+        model: model.clone(),
+    })
+}
+
+/// A step the engine takes.
+fn act(step: Step, live: &Live, scene: &Scene) {
+    let event = match step {
+        Step::Submit(text) => Event::Prompt {
+            agent: AgentId::MAIN,
+            text,
+        },
+        Step::Mail(to, text) => Event::OperatorMail { to, text },
+        Step::Answer(reply) => answer_event(reply),
+        Step::Mode(mode) => Event::Mode(mode),
+        Step::Rewind(keep) => Event::Rewind {
+            agent: AgentId::MAIN,
+            keep,
+        },
+        Step::Slash(command) => match command_event(command) {
+            Some(event) => event,
+            None => return,
+        },
+        Step::Stop(agent) => return stop(live, scene, agent),
+        Step::Interrupt => return stop(live, scene, AgentId::MAIN),
+        // The loop's own.
+        Step::Continue | Step::Login | Step::Auth(_) | Step::Quit => return,
+    };
+    send(live, event);
 }
 
 /// What the operator answered, as the engine takes it: a choice for a
@@ -167,7 +267,10 @@ fn command_event(command: Command) -> Option<Event> {
         | Command::Status
         | Command::Help
         | Command::Quit
-        | Command::Models => None,
+        | Command::Models
+        | Command::Sessions
+        | Command::Resume(_)
+        | Command::New => None,
     }
 }
 

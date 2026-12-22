@@ -797,6 +797,18 @@ total = "Writfold.Core.Conform.compact_plan_spec"
 subsumes = ["TAU-N001", "TAU-P003"]
 mutants = ["compact-cuts-mid-turn", "compact-cuts-when-tiny"]
 
+# Whether a session may be opened from its journal (#849): the index is guarded by the
+# loop's test.
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/native/session.rs"
+function = "opening"
+lean = "writfold_core.native.session.opening"
+theorems = ["Writfold.Core.Conform.session_opening_spec"]
+total = "Writfold.Core.Conform.session_opening_spec"
+subsumes = ["TAU-N001", "TAU-P003"]
+mutants = ["session-opens-held", "session-opens-damaged", "session-torn-as-whole"]
+
 # Which instruction files a session loads (#846): every index is guarded by the loop's
 # test, and the room is reduced only by a size that fits it.
 [[claim]]

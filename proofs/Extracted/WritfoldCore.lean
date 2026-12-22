@@ -109,6 +109,8 @@ public import Extracted.WritfoldCore.Native.Retry
 public import Extracted.WritfoldCore.Native.Retry.Types
 public import Extracted.WritfoldCore.Native.Run
 public import Extracted.WritfoldCore.Native.Run.Types
+public import Extracted.WritfoldCore.Native.Session
+public import Extracted.WritfoldCore.Native.Session.Types
 public import Extracted.WritfoldCore.Native.Splice
 public import Extracted.WritfoldCore.Native.Splice.Batch
 public import Extracted.WritfoldCore.Native.Splice.Batch.Types

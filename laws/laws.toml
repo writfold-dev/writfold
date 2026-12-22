@@ -339,6 +339,22 @@ type = "native.compact.Plan"
 why = "what may be done to a conversation, shown and never stored; compactPlanOf keeps every variant"
 
 [[link]]
+function = "native.session.opening"
+implements = "Calculus.Session.opening"
+theorem = "Writfold.Core.Conform.session_opening_spec"
+laws = [
+    "Calculus.Session.held_never_opens",
+    "Calculus.Session.damaged_never_opens",
+    "Calculus.Session.damage_is_first",
+    "Calculus.Session.torn_opens_and_says_so",
+    "Calculus.Session.open_is_whole",
+]
+
+[[local]]
+type = "native.session.Opening"
+why = "whether a session opens, shown at its start and never stored; openingOf keeps all four"
+
+[[link]]
 function = "native.instructions.plan"
 implements = "Calculus.Instructions.plan"
 theorem = "Writfold.Core.Conform.instructions_plan_spec"

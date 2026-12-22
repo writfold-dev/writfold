@@ -36,6 +36,7 @@ mod roots;
 mod script;
 mod seen;
 mod session;
+mod sessions;
 mod site_event;
 mod skills;
 mod standings;
@@ -128,6 +129,10 @@ struct Options {
     /// session).
     #[arg(long)]
     no_instructions: bool,
+    /// Go on with an earlier session of this work tree: the one named, or
+    /// the last one. `/resume` in a session lists them.
+    #[arg(long, value_name = "ID", num_args = 0..=1, conflicts_with_all = ["session", "script", "once", "demo"])]
+    resume: Option<Option<String>>,
     /// The session ID the ledger is kept under (default: a new one).
     #[arg(long)]
     session: Option<String>,

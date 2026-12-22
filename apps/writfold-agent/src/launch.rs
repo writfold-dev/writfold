@@ -1,11 +1,13 @@
 //! What `writfold-agent` does with its options: the demo, a scripted or
 //! one-prompt turn, the packet, or the interactive session on the KB and
 //! run [`crate::start`] chose.
-use super::{Options, auth, demo, editor, live, load, provider, roots, session, standings, start};
+use super::{
+    Options, auth, demo, editor, live, load, provider, roots, session, sessions, standings, start,
+};
 use std::{
     env,
     io::{self, IsTerminal, Write},
-    path::PathBuf,
+    path::{Path, PathBuf},
 };
 use writfold_kb::{self as kb, Request, Verb};
 
@@ -63,7 +65,7 @@ impl Project {
     }
 }
 
-pub(crate) fn start(options: Options) -> io::Result<u8> {
+pub(crate) fn start(mut options: Options) -> io::Result<u8> {
     if let Some(seconds) = options.load_test {
         return load::print(seconds, options.children, &mut io::stdout().lock());
     }
@@ -87,6 +89,9 @@ pub(crate) fn start(options: Options) -> io::Result<u8> {
     let root = kb_chosen.root.clone();
     if options.accept_tool_roots {
         return roots::accept::ask(&root, &cwd);
+    }
+    if let Err(why) = pick_up(&mut options, &root, &cwd) {
+        return Ok(refuse(&why));
     }
     let run = match start::run(options.run.clone(), &root, &cwd) {
         Ok(run) => run,
@@ -140,6 +145,27 @@ pub(crate) fn start(options: Options) -> io::Result<u8> {
     ))
 }
 
+/// `--resume`: the session named, or the last written one that can be
+/// opened, on the run it was on. With none a new session starts, and says so.
+fn pick_up(options: &mut Options, kb: &Path, cwd: &Path) -> Result<(), String> {
+    let Some(named) = options.resume.take() else {
+        return Ok(());
+    };
+    let folder = sessions::Folder::of(kb, cwd)?;
+    let found = match named {
+        Some(id) => folder.check(&id).map(|run| Some((id, run)))?,
+        None => folder.latest(),
+    };
+    match found {
+        Some((id, run)) => {
+            options.session = Some(id);
+            options.run.get_or_insert(run);
+        }
+        None => say("no earlier session in this work tree; this is a new one"),
+    }
+    Ok(())
+}
+
 /// What the operator is told, and exit 2.
 fn refuse(why: &str) -> u8 {
     eprintln!("writfold-agent: {why}");
@@ -171,12 +197,13 @@ fn tape_of(
     }
 }
 
-/// A session ID no other session has: the process and the time.
+/// A session ID no other session has: short, from the process and the time.
 pub(crate) fn fresh_session() -> String {
     let nanos = std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
         .map_or(0, |d| d.as_nanos());
-    format!("agent-{}-{nanos}", std::process::id())
+    let hash = crate::digest::of_text(&format!("{}-{nanos}", std::process::id()));
+    hash.trim_start_matches("sha256:").chars().take(8).collect()
 }
 
 /// `--demo`, or a bare `--once`: the canned session, with no project.

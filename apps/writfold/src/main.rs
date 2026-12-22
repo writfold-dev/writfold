@@ -18,6 +18,7 @@ use std::{
     name = "writfold",
     version = writfold_app::VERSION,
     about = "Git-native project continuity for agents",
+    after_help = "With no arguments: the harness (writfold-agent). `writfold --resume [ID]` goes on with an earlier session.",
     disable_help_subcommand = true
 )]
 struct Cli {
@@ -43,8 +44,10 @@ fn main() -> ExitCode {
     else {
         return failure("arguments must be valid UTF-8");
     };
-    if all.len() == 1 {
-        return launch();
+    // Every other word is Core's: `writfold-agent` has the harness's options.
+    let rest = all.get(1..).unwrap_or_default();
+    if rest.first().is_none_or(|first| first == "--resume") {
+        return launch(rest);
     }
     match <Cli as clap::Parser>::try_parse_from(&all) {
         Ok(Cli {
@@ -88,8 +91,8 @@ fn agent_path(own_dir: Option<&Path>, path: Option<&OsStr>) -> Option<PathBuf> {
 const INSTALL: &str =
     "install the harness with: curl -fsSL https://writfold.dev/install.sh | sh -s -- --agent";
 
-/// Plain `writfold` starts the harness; the Core CLI does not depend on it.
-fn launch() -> ExitCode {
+/// Plain `writfold` and `writfold --resume` start the harness; the Core CLI does not depend on it.
+fn launch(args: &[String]) -> ExitCode {
     let own = env::current_exe().ok();
     let found = agent_path(
         own.as_deref().and_then(Path::parent),
@@ -105,6 +108,7 @@ fn launch() -> ExitCode {
         return ExitCode::FAILURE;
     };
     let mut command = std::process::Command::new(&agent);
+    command.args(args);
     #[cfg(unix)]
     {
         use std::os::unix::process::CommandExt;

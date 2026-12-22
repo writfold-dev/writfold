@@ -80,18 +80,28 @@ pub(crate) fn top_level(cwd: &Path) -> Option<PathBuf> {
         .map(|repo| repo.work_tree)
 }
 
+/// One line of what Git says of `cwd`, if it says anything.
+fn git(cwd: &Path, args: &[&str]) -> Option<String> {
+    let mut command = Command::new("git");
+    command.arg("--no-optional-locks").arg("-C").arg(cwd);
+    let out = command.args(args).output().ok()?;
+    let said = String::from_utf8_lossy(&out.stdout).trim().to_owned();
+    (out.status.success() && !said.is_empty()).then_some(said)
+}
+
 /// The branch `cwd` is on, or the short commit of a detached `HEAD`; none
 /// outside a repository.
 pub(crate) fn branch(cwd: &Path) -> Option<String> {
-    let git = |args: &[&str]| {
-        let mut command = Command::new("git");
-        command.arg("--no-optional-locks").arg("-C").arg(cwd);
-        let out = command.args(args).output().ok()?;
-        let said = String::from_utf8_lossy(&out.stdout).trim().to_owned();
-        (out.status.success() && !said.is_empty()).then_some(said)
-    };
-    git(&["symbolic-ref", "--short", "-q", "HEAD"])
-        .or_else(|| git(&["rev-parse", "--short", "HEAD"]))
+    git(cwd, &["symbolic-ref", "--short", "-q", "HEAD"])
+        .or_else(|| git(cwd, &["rev-parse", "--short", "HEAD"]))
+}
+
+/// The commit `cwd` is at and the branch it is on, each when there is one.
+pub(crate) fn head(cwd: &Path) -> (Option<String>, Option<String>) {
+    (
+        git(cwd, &["rev-parse", "-q", "--verify", "HEAD"]),
+        git(cwd, &["symbolic-ref", "--short", "-q", "HEAD"]),
+    )
 }
 
 /// Make `dir` a KB: a Git repository, then Core's own `kb init`.

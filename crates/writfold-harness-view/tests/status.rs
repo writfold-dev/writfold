@@ -203,9 +203,11 @@ fn the_lists_match_their_golden_frames() -> Result<(), Box<dyn std::error::Error
             effort: Some("high".into()),
         },
     };
+    let sessions = earlier();
     let known = Known {
         approvals: &[],
         models: &models,
+        sessions: &sessions,
     };
     let row = |n: usize| Row {
         id: n.to_string(),
@@ -234,6 +236,7 @@ fn the_lists_match_their_golden_frames() -> Result<(), Box<dyn std::error::Error
             ("filtered", menu("/lo")),
             ("models", menu("/model ")),
             ("efforts", menu("/model one ")),
+            ("sessions", menu("/resume ")),
             ("off row", List::default().lines(&long[..3], around, room)),
             (
                 "past eight",
@@ -254,4 +257,55 @@ fn the_lists_match_their_golden_frames() -> Result<(), Box<dyn std::error::Error
     }
     assert_eq!(std::fs::read_to_string(&file)?, got);
     Ok(())
+}
+
+/// `/resume`'s frame: both off rows, and more than are shown.
+fn earlier() -> writfold_harness_view::sessions::Sessions {
+    use writfold_harness_view::sessions::{Session, Sessions};
+    let row = |id: &str, prompts, first: Option<&str>, end: &str, off: Option<&str>| Session {
+        id: id.into(),
+        when: "21 Dec 14:02".into(),
+        prompts,
+        first: first.map(str::to_owned),
+        end: end.into(),
+        off: off.map(str::to_owned),
+    };
+    let mut all = vec![
+        row(
+            "7f3a9c04",
+            14,
+            Some("Restore the 5 ms default in src/config.rs"),
+            "settled",
+            None,
+        ),
+        row(
+            "c41d07aa",
+            3,
+            Some("Why does the loader fall back to 50?"),
+            "1 uncertain call",
+            None,
+        ),
+        row("9d2f31b0", 0, None, "", Some("open in another terminal")),
+        row(
+            "55e0aa12",
+            0,
+            None,
+            "",
+            Some("the journal is damaged at line 41"),
+        ),
+    ];
+    for at in 1..=6 {
+        all.push(row(
+            &format!("a09b120{at}"),
+            1,
+            Some("Add a test"),
+            "interrupted",
+            None,
+        ));
+    }
+    Sessions {
+        header: "sessions of this work tree · 12 older not listed · enter resumes · esc closes"
+            .into(),
+        all,
+    }
 }

@@ -103,7 +103,8 @@ mod tests {
         let dir = writfold_runtime::testdir::Dir::new("released").map_err(|e| e.to_string())?;
         let at = dir.join("released.jsonl");
         let agent = AgentId(2);
-        let mut journal = super::super::FileJournal::open(&at)?;
+        let open = || super::super::FileJournal::open(&at).map_err(|why| why.to_string());
+        let mut journal = open()?.0;
         for (call, how) in [
             (1, How::Result(Status::Ok)),
             (2, How::Refused),
@@ -118,7 +119,7 @@ mod tests {
         }
         let before = journal.counts(agent);
         drop(journal);
-        let again = super::super::FileJournal::open(&at)?;
+        let again = open()?.0;
         assert_eq!(again.counts(agent), before);
         assert_eq!(
             (before.calls, before.reads, before.refused, before.uncertain),

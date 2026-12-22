@@ -19,6 +19,7 @@ use writfold_harness_view::{
     live::{self, Composer},
     models::Models,
     scene::Scene,
+    sessions::Sessions,
     status::Fields,
 };
 
@@ -79,6 +80,8 @@ pub struct Present {
     pub cut_at: u64,
     /// The models `/model` lists, and the one a new session uses (#848).
     pub models: Models,
+    /// The earlier sessions `/resume` lists (#849).
+    pub sessions: Sessions,
     /// Enter put this in the prompt: the empty draft that follows from the
     /// input thread is not the operator's.
     filled: Option<String>,
@@ -123,9 +126,21 @@ impl Present {
             note: None,
             cut_at: 0,
             models: Models::default(),
+            sessions: Sessions::default(),
             filled: None,
             showing: Showing::Transcript,
         }
+    }
+
+    /// The presenter of the session that follows this one in the same
+    /// terminal: nothing is kept but what the input thread shares.
+    pub fn next<W: Write>(&mut self, fields: Fields, screen: &mut Inline<W>) -> io::Result<Self> {
+        self.mouse(false, screen)?;
+        let shared = self.shared.clone();
+        Ok(Present {
+            shared,
+            ..Present::new(fields, self.measure)
+        })
     }
 
     /// Take one input; edits and the pager are handled here.

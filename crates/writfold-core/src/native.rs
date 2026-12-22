@@ -20,6 +20,7 @@ pub mod mail;
 pub mod receipt;
 pub mod retry;
 pub mod run;
+pub mod session;
 pub mod splice;
 pub mod web;
 

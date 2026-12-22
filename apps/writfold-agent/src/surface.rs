@@ -319,6 +319,7 @@ mod tests {
         let known = Known {
             approvals: &given,
             models: &models,
+            sessions: &Default::default(),
         };
         let (header, rows) = rows("/approvals", known);
         let menu = Menu::default();

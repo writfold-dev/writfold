@@ -22,6 +22,8 @@ pub enum Line {
         tool: String,
         subject: String,
     },
+    /// Where the session stood (#849).
+    Stood(super::Stood),
     /// A call the journal left uncertain was reconciled to the receipt its
     /// gate filed (#456). It changes no event: the call stays closed as
     /// uncertain, and the line says what the ledger showed.
@@ -331,6 +333,9 @@ pub fn line(raw: &str) -> Result<Line, String> {
     }
     if let Some(released) = value.get("released") {
         return super::released::decode(released).map(Line::Released);
+    }
+    if let Some(stood) = value.get("stood") {
+        return super::Stood::decode(stood).map(Line::Stood);
     }
     event(&value["applied"]).map(Line::Applied)
 }

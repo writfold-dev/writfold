@@ -71,33 +71,33 @@ l   a-third-model       window not known
 s gpt-6.3-astra · Using ChatGPT plan · fix/timeout-default · auto · ctx 4%
 t idle · ↑↓ move · enter choose · esc close
 
-## resume | /resume | planned | The sessions of this work tree: #849. What the model remembers of one: #470.
+## resume | /resume | built | The sessions of this work tree: #849. What the model remembers of one: #470.
 The list is the journal directory, read when it opens. A session that cannot be opened is an off row with its reason. Dates are the journal's last write, never "2 h ago".
 =
 p ❯ /resume
 =
 d   sessions of this work tree · enter resumes · esc closes
-l ❯ 7f3a9c   21 Dec 14:02   14 prompts   Restore the 5 ms default in src/config.rs    settled
-l   c41d07   21 Dec 09:40    3 prompts   Why does the loader fall back to 50?         1 uncertain call
-l   a09b12   20 Dec 18:11    9 prompts   Add a test for the override                  interrupted
-l - 9d2f31   21 Dec 14:20                open in another terminal
-l - 55e0aa   19 Dec 11:30                the journal is damaged at line 41
-d   … 12 older · type to filter
+l ❯ 7f3a9c04  21 Dec 14:02  14 prompts  settled           Restore the 5 ms default in src/config.rs
+l   c41d07aa  21 Dec 09:40   3 prompts  1 uncertain call  Why does the loader fall back to 50?
+l   a09b1201  20 Dec 18:11   9 prompts  interrupted       Add a test for the override
+l - 9d2f31b0  open in another terminal
+l - 55e0aa12  the journal is damaged at line 41
+d   … 12 more · type to filter
 s gpt-6.3-astra · Using ChatGPT plan · fix/timeout-default · auto · ctx 4%
 t idle · ↑↓ move · enter resume · esc close
 
-## resume60 | /resume at sixty columns | planned | The list's narrow rule: #847. | 60
+## resume60 | /resume at sixty columns | built | The list's narrow rule: #847. | 60
 The right cell goes first, then the middle is cut. The label stays and no row wraps.
 =
 p ❯ /resume
 =
 d   sessions of this work tree · enter resumes
-l ❯ 7f3a9c   21 Dec 14:02   Restore the 5 ms default in…
-l   c41d07   21 Dec 09:40   Why does the loader fall ba…
-l   a09b12   20 Dec 18:11   Add a test for the override
-l - 9d2f31   open in another terminal
-l - 55e0aa   the journal is damaged at line 41
-d   … 12 older · type to filter
+l ❯ 7f3a9c04  21 Dec 14:02  14 prompts  settled           Res…
+l   c41d07aa  21 Dec 09:40   3 prompts  1 uncertain call  Why…
+l   a09b1201  20 Dec 18:11   9 prompts  interrupted       Add…
+l - 9d2f31b0  open in another terminal
+l - 55e0aa12  the journal is damaged at line 41
+d   … 12 more · type to filter
 s gpt-6.3-astra · Using ChatGPT plan · auto · ctx 4%-
 t idle · ↑↓ move · enter resume · esc close
 
