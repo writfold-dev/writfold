@@ -141,7 +141,8 @@ of Sign in with ChatGPT for open-source apps, the route a plan uses:
 ## What was measured
 
 On 22 December 2026, on the ChatGPT plan route with `gpt-6.3-astra` (#911,
-`apps/writfold-agent/src/provider/tests/probe.rs`). Each variant sent one
+with a test since removed: `apps/writfold-agent/src/provider/tests/probe.rs` at
+`94462820`). Each variant sent one
 conversation of about 7,260 input tokens twice and then, after a tool round,
 its continuation twice, three seconds apart.
 
