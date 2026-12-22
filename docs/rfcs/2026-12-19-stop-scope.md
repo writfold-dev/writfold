@@ -5,7 +5,7 @@ status: accepted
 implementation: partial
 authors: [Fable]
 created: 2026-12-19
-updated: 2026-12-19
+updated: 2026-12-22
 issue: "https://github.com/writfold-dev/writfold/issues/754"
 milestone: "Flow gaps 5: closure"
 supersedes: []
@@ -240,6 +240,52 @@ nothing ever brought in is flagged `!unmatched` like any other.
 scope key. Then the ledger is written in that KB, as it is where a rule
 requires `saw:`.
 
+## An obligation carried from an earlier turn
+
+Amended 22 December 2026 (#916), under the owner's standing approval.
+
+An obligation an effect brought in does not lapse because a turn ended
+("Alternatives", below). That stays. Its cost in the native harness was
+not foreseen. In a session of 22 December 2026 a stop rule was owed and
+the operator had told the model not to meet it. Every later turn was then
+refused at its end, continued, refused, continued and ended unsettled:
+three requests of about 40,000 input tokens each for a turn that read one
+file, with the same answer and the same refusal on the screen three times.
+
+The continuation after a refused stop exists so that the model can meet
+what is owed. A model that was given that chance in an earlier turn, and
+has done nothing since that brings a rule in, is not helped by two more.
+
+**Decision.** At the end of a turn, an obligation is *carried* when the
+agent's previous turn ended unsettled owing it, by the same rule, brought
+in by the same ledger entries, and this turn added no entry that brings
+the rule in. A stop that is refused only for carried obligations ends the
+turn at once as unsettled. The model is told once, as a note with its next
+request (`still owed: …`), and the status keeps `owes:`. An obligation
+that is not carried is refused and continued as before, up to the bound.
+
+**Proved first**, in the turn kernel beside `stop_bounded`, before the
+engine changes:
+
+- `carried_ends_unsettled`: a stop refused only for carried obligations
+  ends the turn `Unsettled` and asks for no request.
+- `carried_never_settles`: such a turn never ends `Settled`, so carrying
+  is no way round a rule.
+- `fresh_keeps_its_bound`: with one obligation that is not carried, the
+  turn continues as it does today, at most `STOP_LIMIT` times.
+- Mutants: a fresh obligation read as carried; a carried one that settles.
+
+**Under Claude Code hooks.** Core counts a stop's blocks per actor (#709).
+Whether that count starts again with each turn there is to be found out
+first; if it does, the same decision applies and the same theorems are
+stated over `guard::stop`'s count. Nothing is changed there before that is
+known.
+
+**On the screen.** A repeat is one row, `✗ still owed: … (rule)`, not the
+whole refusal again. A stop's refusal is laid out in the four parts a
+call's refusal has, and the rule's file is printed relative to the work
+tree.
+
 ## Design
 
 **One reading, at the call.** Where a scoped stop rule is in view, the
@@ -434,3 +480,7 @@ None for the owner.
   `guard::site::decide` writes the `admit` line at a call, and the post-call
   line is stamped with the same answers. One fixture row: a chat turn and an
   edit turn give the same verdict under the hooks and natively.
+- 2026-12-22: Amended ([#916](https://github.com/writfold-dev/writfold/issues/916)):
+  an obligation carried from an earlier turn ends the turn at once as
+  unsettled. Found in a session with a real model; the laws are stated in
+  the new section and are not yet proved.

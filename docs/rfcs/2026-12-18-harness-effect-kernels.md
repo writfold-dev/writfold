@@ -7,7 +7,7 @@ authors: [Opus]
 created: 2026-12-18
 updated: 2026-12-18
 issue: "https://github.com/writfold-dev/writfold/issues/455"
-milestone: "Harness 2: real work"
+milestone: "Harness: backlog"
 supersedes: []
 superseded_by: []
 blocked_on: []

@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="708" height="542" viewBox="0 0 708 542" role="img" aria-label="The same answer without colour, in ASCII: `NO_COLOR` or a dumb terminal writes no escape sequence, so bold cannot be drawn: `##` and `**` are kept. The layout is the same: lists, the code block behind `|` and `:`, the table under a row of `-`.">
+<title>The same answer without colour, in ASCII: `NO_COLOR` or a dumb terminal writes no escape sequence, so bold cannot be drawn: `##` and `**` are kept. The layout is the same: lists, the code block behind `|` and `:`, the table under a row of `-`.</title>
+<rect width="708" height="542" rx="10" fill="#1A1917"/>
+<g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="14" fill="#E8E4DA">
+<text y="33" xml:space="preserve"><tspan x="18.0" fill="#918D84">* ## What changed</tspan></text>
+<text y="77" xml:space="preserve"><tspan x="18.0" fill="#918D84">  **The sign was wrong** in `ledgerlite/book.py`, in `Book.balance()`: both</tspan></text>
+<text y="99" xml:space="preserve"><tspan x="18.0" fill="#918D84">  branches added the debit, so an income account read negative.</tspan></text>
+<text y="143" xml:space="preserve"><tspan x="18.0" fill="#918D84">  1. `balance()` subtracts the debit for an account whose normal side is credit.</tspan></text>
+<text y="165" xml:space="preserve"><tspan x="18.0" fill="#918D84">  2. Two tests cover it:</tspan></text>
+<text y="187" xml:space="preserve"><tspan x="18.0" fill="#918D84">     - `test_income_balance`</tspan></text>
+<text y="209" xml:space="preserve"><tspan x="18.0" fill="#918D84">     - `test_liability_balance`</tspan></text>
+<text y="253" xml:space="preserve"><tspan x="18.0" fill="#918D84">  Run them with:</tspan></text>
+<text y="297" xml:space="preserve"><tspan x="18.0" fill="#918D84">  bash</tspan></text>
+<text y="319" xml:space="preserve"><tspan x="18.0" fill="#918D84">  | python3 -m ledgerlite.cli book.json income 2026-01-01 2026-02-01</tspan></text>
+<text y="341" xml:space="preserve"><tspan x="18.0" fill="#918D84">  | for f in tests/test_*.py; do</tspan></text>
+<text y="363" xml:space="preserve"><tspan x="18.0" fill="#918D84">  |     python3 -m unittest &quot;$f&quot;</tspan></text>
+<text y="385" xml:space="preserve"><tspan x="18.0" fill="#918D84">  | done</tspan></text>
+<text y="429" xml:space="preserve"><tspan x="18.0" fill="#918D84">  Function           What it does</tspan></text>
+<text y="451" xml:space="preserve"><tspan x="18.0" fill="#918D84">  -----------------  -----------------------------------------------------------</tspan></text>
+<text y="473" xml:space="preserve"><tspan x="18.0" fill="#918D84">  `split_row(line)`  Splits a CSV row into cells; a quoted cell may hold commas</tspan></text>
+<text y="495" xml:space="preserve"><tspan x="18.0" fill="#918D84">                     and doubled quotes.</tspan></text>
+<text y="517" xml:space="preserve"><tspan x="18.0" fill="#918D84">  `join_row(cells)`  The inverse. It quotes a cell only when it must.</tspan></text>
+</g>
+</svg>

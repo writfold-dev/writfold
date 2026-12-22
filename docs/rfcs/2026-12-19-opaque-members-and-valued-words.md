@@ -2,7 +2,7 @@
 rfc: "2026-12-19-opaque-members-and-valued-words"
 title: "Members nobody read, and words with a value"
 status: accepted
-implementation: not-started
+implementation: complete
 authors: [Fable]
 created: 2026-12-19
 updated: 2026-12-19

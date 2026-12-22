@@ -5,9 +5,9 @@ status: accepted
 implementation: in-progress
 authors: [Fable]
 created: 2026-12-18
-updated: 2026-12-18
+updated: 2026-12-22
 issue: "https://github.com/writfold-dev/writfold/issues/556"
-milestone: "Harness 3: the owner's flow"
+milestone: "Harness: backlog"
 supersedes: []
 superseded_by: []
 blocked_on: []
@@ -234,6 +234,42 @@ includes an opened agent), the box, or the pager.
 Mouse reporting is on only while agent rows show (owner, 18 December). A
 press on a row focuses it, a press on the focused row opens it, a press on
 `main` returns. The wheel opens the pager. Shift-drag selects.
+
+### The prompt editor's keys
+
+Added 22 December 2026 (#917), under the owner's standing approval. The
+prompt took characters, Enter, the arrows, Home, End, Backspace and Delete
+and nothing else. These are the keys of a shell's line editor, as a fixed
+table. There is no keymap language, and Vim motions stay their own issue
+(#479).
+
+| Key | Does |
+|---|---|
+| `Ctrl+A`, `Home` | to the start of the line |
+| `Ctrl+E`, `End` | to the end of the line |
+| `Ctrl+B`, `←`; `Ctrl+F`, `→` | one character back; forward |
+| `Alt+B`, `Ctrl+←`; `Alt+F`, `Ctrl+→` | one word back; forward |
+| `Ctrl+W` | delete back to the last blank |
+| `Alt+Backspace`; `Alt+D` | delete the word before; after |
+| `Ctrl+U`; `Ctrl+K` | delete to the start of the line; to its end |
+| `Ctrl+Y` | put back what the last of those deleted |
+| `Ctrl+D` | delete the character under the cursor; on an empty prompt, leave |
+| `Alt+Enter`, `Ctrl+J`, `\` then `Enter` | a new line; the `\` goes |
+
+- A line is a row the operator wrote, not a row the terminal wrapped.
+  `Home` and `End` went to the ends of the whole text; they now go to the
+  ends of the line.
+- A word, for `Alt` and `Ctrl+←→`, is a run of letters, digits and `_`.
+  `Ctrl+W` deletes to the last blank, as a shell does, so it takes a whole
+  path.
+- No key of this table is one of the prompt's others (`Ctrl+O`, `Ctrl+C`,
+  `Shift+Tab`, `Esc`).
+
+Nothing is proved: the editor is a pure function of its state and a key,
+and no rule or record reads it. It is checked by property tests: the
+cursor is always on a character boundary inside the text; a movement key
+never changes the text; a delete followed by `Ctrl+Y` gives the text back.
+Wide and combining characters are in the generator.
 
 ## The operator's box
 

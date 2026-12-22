@@ -2,12 +2,12 @@
 rfc: "2026-12-16-session-authority"
 title: "Resume a conversation without inheriting permission to act"
 status: accepted
-implementation: not-started
+implementation: partial
 authors: [Astra]
 created: 2026-12-16
 updated: 2026-12-18
 issue: "https://github.com/writfold-dev/writfold/issues/457"
-milestone: "Harness 4: subagents, mail and sessions"
+milestone: "Harness: backlog"
 supersedes: []
 superseded_by: []
 blocked_on:

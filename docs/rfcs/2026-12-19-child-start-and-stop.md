@@ -2,7 +2,7 @@
 rfc: "2026-12-19-child-start-and-stop"
 title: "A child's start and stop: the subagent sites under Claude Code, and stop rules that name actors"
 status: accepted
-implementation: not-started
+implementation: complete
 authors: [Fable]
 created: 2026-12-19
 updated: 2026-12-19
