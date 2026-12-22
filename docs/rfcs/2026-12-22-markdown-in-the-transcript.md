@@ -2,12 +2,12 @@
 rfc: "2026-12-22-markdown-in-the-transcript"
 title: "Markdown in the transcript: what of the model's markdown is laid out, and how"
 status: accepted
-implementation: not-started
+implementation: partial
 authors: [Claude]
 created: 2026-12-22
 updated: 2026-12-22
 issue: "https://github.com/writfold-dev/writfold/issues/910"
-milestone: "v0.6.0-dev.87"
+milestone: "v0.6.0-dev.85"
 supersedes: []
 superseded_by: []
 blocked_on: []

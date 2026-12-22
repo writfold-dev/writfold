@@ -8,7 +8,7 @@ This page is for someone pinned to one release who wants to upgrade on purpose. 
 
 A line marked **fix** changed an answer that was wrong; anything depending on the old answer was depending on the fault.
 
-## Unreleased
+## v0.6.0-dev.85
 
 - **Answers are laid out.** Headings and `**bold**` are bold, code blocks keep their spaces behind a gutter, lists hang under their text and tables are aligned, while the answer is still arriving too. Inline code keeps its backticks. Without colour the marks stay; `[screen] markdown = false` shows the text as the model wrote it, and `--prompt` always does (#910).
 - A call you approve gives the model its result. It ran before, but the model was told it had been refused, asked again, and could report that an edit was not made. The same for a call a session approval covers. A call that waits for you is no longer drawn as refused.
