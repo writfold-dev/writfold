@@ -1,7 +1,7 @@
 # Palette
 
-The harness paints with ten tones and five fills; three more tones are planned for the model's
-text (below). The names are the code's (`Tone` and `Fill` in
+The harness paints with ten tones and five fills; six more tones are planned: three for the
+model's text and three steps of heat for a day cell (below). The names are the code's (`Tone` and `Fill` in
 [`line.rs`](../../crates/writfold-harness-view/src/line.rs)); a tone says what a part of a row
 means, and the terminal theme decides how it looks.
 
@@ -39,6 +39,25 @@ attribute, as `Strong` is.
 harness (coral, periwinkle) and not something running (amber). It means "these are the model's
 literal characters", and it is used nowhere else: not for a tool's subject, a path in a receipt or
 a command in a box, which have their own places.
+
+### Planned: three steps of heat
+
+Added by the [usage limits RFC](../rfcs/2026-12-22-usage-limits-and-activity.md) as amended on
+22 December 2026, and built with #884. A sequential ramp of one hue for the level of a day in the
+calendar of `/usage`; its top step is `Amber`, which already means "the meter's filled cells".
+
+| Tone | Meaning | Hex |
+|---|---|---|
+| `Heat1` | A day that reached the first quarter of the busiest day | `#6E5440` |
+| `Heat2` | The second quarter | `#A07653` |
+| `Heat3` | The third quarter | `#C99A6E` |
+| `Amber` (existing) | The fourth quarter | `#E8B98A` |
+
+One hue, with lightness rising in even steps on the dark ground. They are used for a day cell and
+nowhere else, and never alone: a cell's size also says light or heavy, and where the terminal has
+sixteen colours or none the cell is a bar of four heights in one tone instead
+([usage.md](usage.md#cells)). On a light terminal the darkest step has the most contrast, which
+is why the size is there.
 
 The 16-colour fallback maps Dim and Faint to bright black, Accent and Amber to yellow, Good to
 green, Bad to bright red, Warn to bright yellow, Host to bright blue (`ansi16` in `theme.rs`). The

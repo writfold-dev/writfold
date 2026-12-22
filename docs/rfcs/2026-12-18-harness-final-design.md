@@ -109,7 +109,8 @@ Top to bottom:
   [`docs/design/agents.md`](../design/agents.md).
 - **The alternate screen** is used for two things: the pager (Ctrl+O) and
   an opened agent. Leaving either gives the inline session back unchanged.
-  (Since #873 the session itself has it too, by default.)
+  (Since #873 the session itself has it too, by default. Amended
+  22 December 2026: `/usage` is a third such view, #961.)
 
 ## Glyphs and tones
 
@@ -487,7 +488,8 @@ Nothing is said by colour alone. A refusal has its `✗`, a diff row its
 sign, the focus its `❯`, a receipt its coverage word, an owed thing the
 word `owes`.
 
-Added 22 December 2026 with #948: `┼` `+` and `▎` `>`.
+Added 22 December 2026 with #948: `┼` `+` and `▎` `>`. With #884, for a day cell of `/usage`: `▪` `o`, `■` `#`, `▁ ▃ ▅ ▇` `1 2 3 4`;
+in ASCII the calendar writes the digits `1` to `4` itself.
 
 ## Conflicts, decided
 
@@ -691,6 +693,15 @@ Each has the default this RFC takes.
   `Using ChatGPT plan` after the model in the status box, dropped after the
   mode and before the model is cut (#560); and the tree gutters `├ │ └` as
   faint chrome with an ASCII form (#855). No tone is added.
+- 2026-12-22: `/usage` becomes a screen of its own on the alternate
+  screen, with tabs, a fifth owner of the keys beside the prompt, the
+  agent list, the box and the pager
+  ([usage RFC](2026-12-22-usage-limits-and-activity.md), #961). A box that
+  needs the operator closes it. The palette gains three steps of heat
+  under `Amber` for a day cell (#884), and the glyphs `▪ ■` and `▁ ▃ ▅ ▇`.
+  The start in a wrong folder (#952, policy #936) and the words around a
+  copy (#953) are drawn in [`start.md`](../design/start.md) and
+  [`select.md`](../design/select.md).
 - 2026-12-22: The owner, using the harness: a row's tokens are not at the
   right, there is no time, and the status box does not say the folder or
   the state of the work tree. Amended here: an agent row's numbers at the

@@ -23,7 +23,13 @@ session's requests and tokens and names OpenAI's usage page. This RFC adds
 the limits a provider stated and a record of use by day, without giving up
 the rule that `/usage` prints no figure the harness worked out for itself.
 
-The frames are in [`docs/design/commands.md`](../design/commands.md#usagelimits).
+Amended on the same day, after the owner used the first version of the
+design: `/usage` "doesn't display something beautiful like Claude Code,
+like in Claude Code it takes the full screen, we wanted a heatmap as well".
+`/usage` is now a screen of its own with the calendar on it, and the
+calendar has tones. What a figure may be has not changed.
+
+The frames are in [`docs/design/usage.md`](../design/usage.md).
 
 ## Summary
 
@@ -39,12 +45,17 @@ The frames are in [`docs/design/commands.md`](../design/commands.md#usagelimits)
   it can read is not known yet (below).
 - **A record of use.** Each response adds one line to a file of the
   operator's, outside every repository: the day, the model and the token
-  counts the provider reported. `/usage` shows the last 28 days as one row,
-  and `/usage map` shows 26 weeks by day in the pager.
+  counts the provider reported.
+- **A screen.** `/usage` opens a screen on the alternate screen with three
+  tabs: **Overview** (the limits, a calendar of use by day and four
+  figures), **Session** (this session by agent, in columns) and **Models**
+  (the record by model). Each tab fits a terminal of 24 rows. `Esc` gives
+  the session back exactly as it was.
 - **Reads without colour.** A meter is `▰▱`, as the context meter is. A day
-  is a cell whose height is its level (`▁ ▃ ▅ ▇`), a dot for no use and a
-  blank for a day before the record began. In ASCII the levels are `1` to
-  `4`.
+  is a cell whose level is always carried by its shape: with tones, a
+  square in two sizes and four amber steps; without colour, a bar of four
+  heights; in ASCII, a digit. A dot is a day with no use and a blank a day
+  before the record began.
 
 Nothing changes for a session that never types `/usage`, except the lines
 the record gains. No request is spent, and no model sees any of it.
@@ -89,9 +100,9 @@ Read from the source of [oh my pi](https://github.com/can1357/oh-my-pi)
 |---|---|
 | The `wham/usage` endpoint and the reset-credit endpoints | They are ChatGPT's own backend, which OpenAI's documentation for this sign-in says not to call (below), and the [login RFC](2026-12-19-harness-login.md) never calls |
 | Cost | The harness holds no prices ([daily commands](2026-12-22-daily-commands.md), "No money") |
-| A colour ramp for the calendar | The palette is closed, and a ramp says nothing without colour |
+| A colour ramp alone for the calendar | A ramp says nothing without colour. (Amended: the calendar has four amber steps, and the level is also the cell's size, its height or its digit; see "The day cell") |
 | SQLite, a worker thread, several accounts per provider | A few lines of JSON a day; one account per provider |
-| A countdown ("resets in 2 h") | A printed block does not change, so it would be wrong a minute later. The row gives the time itself |
+| A countdown ("resets in 2 h") | The screen has no timer, so it would be wrong a minute later. The row gives the time itself |
 
 ## What OpenAI states, and what is not known
 
@@ -145,118 +156,197 @@ shows today, and the meter rows exist for API keys only.
 
 ## Behaviour
 
-### The block
+### The screen
 
-With an API key, after eighteen requests:
+`/usage` (and `/cost`) opens a screen on the alternate screen, as the pager
+does. Frames: [`docs/design/usage.md`](../design/usage.md).
 
 ```text
-· usage · as the provider reported it
-  context    41.2k of 1.05M tokens · 4% · a cut is due at 120k
-  main       18 requests · 212.4k in, 180.1k of them cached · 9.8k out
-  reviewer   7 of 20 requests · 31.0k in · 2.2k out
-  limits     OpenAI, with an API key · stated with request 18 of main, 22 Dec 14:02
-  requests   ▰▱▱▱▱▱▱▱▱▱▱▱  9,412 of 10,000 left · resets 1s later
-  tokens     ▰▰▰▰▰▰▰▱▱▱▱▱  840k of 2M left · resets 6m0s later
-  days       ▅▃····· ▃▅▁··▁▃ ▇▁▃·▁▁▅ ▇▃▅··▅▃  to 22 Dec · 31.8M tokens · busiest 4.4M · /usage map
+  Usage     ❯ Overview     Session     Models                      gpt-6.3-astra · Using ChatGPT plan
+────────────────────────────────────────────────────────────────────────────────────────────────────
+
+  Limits                             as OpenAI stated them with request 18 of main · 22 Dec 14:02
+  5 hours   ▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▱▱▱▱▱▱▱▱▱  62% used   resets 22 Dec 17:40
+  7 days    ▰▰▰▰▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱  18% used   resets 27 Dec 09:00
+  the limit you set for this app is seen and changed at https://chatgpt.com/settings/usage
+
+  Activity                         43 weeks to 22 Dec 2026 · tokens the provider reported, by day
+        Mar     Apr     May       Jun     Jul     Aug       Sep     Oct     Nov       Dec
+  Mon   ▪ ▪ ▪ ■ ▪ ▪ ▪ · ▪ · · ▪ ▪ ▪ ■ · ▪ ■ ▪ · · · ▪ ▪ ■ · ■ · ▪ ■ ▪ ■ · ▪ ▪ · ▪ · ▪ ▪ ▪ ▪ ·
+        (seven rows, Monday to Sunday)
+
+        · none   ▪ to 1.1M   ▪ to 2.2M   ■ to 3.3M   ■ to 4.4M                the record began 2 Mar
+
+  212.8M              7,410               171 of 296          4.4M
+  tokens              requests            days with use       busiest day, 16 Dec
+
+usage · overview · ←→ tab · ↑↓ scroll · esc or q back
 ```
 
-On a plan whose responses state their windows:
+- **The tab row** is the first row: `Usage` bold, the tabs, the selected one
+  bold behind an accent `❯` (the focus mark of every list here), the others
+  dim; at the right, dim, the model and the sign-in. A faint rule under it.
+- **The key line** is the last row, dim, as the pager's, and lists only the
+  keys that act. When the body does not fit it says which rows are shown.
+- **Keys.** `←` `→`, `Tab` and `Shift+Tab`, and `1` `2` `3` choose a tab.
+  `↑ ↓ j k`, `PgUp PgDn`, `g G` and the wheel scroll. `Esc`, `q` and
+  `Ctrl+C` go back. Nothing typed reaches the prompt.
+- **Back to exactly where the operator was**: the transcript at its scroll
+  position, the draft and its cursor, an open agent list or opened agent.
+- **A view, with no timer.** The turn goes on behind the screen, and a
+  response that arrives changes the numbers at the next frame. Opening,
+  leaving, changing a tab and scrolling produce no engine event.
+- **A box wins.** When the harness needs the operator while the screen is
+  open, the screen closes and the box is shown.
+- **Short and narrow.** The tab row and the key line stay and the rows
+  between them scroll. Under 80 columns a meter has 12 cells, the figures
+  stand two by two and a table drops its least needed column; a number, a
+  reset time and a day are never cut.
+- **Without a terminal** (`--prompt`, a pipe) `/usage` prints the Session
+  tab's rows as plain text.
+- **A tab that has nothing to show yet is not listed.** The screen ships
+  with the Session tab alone ([#961](https://github.com/writfold-dev/writfold/issues/961));
+  the record adds Overview and Models, and Overview is then the tab the
+  screen opens on.
+
+### Overview: the limits
+
+The first section. With an API key:
 
 ```text
-  limits     OpenAI, Using ChatGPT plan · stated with request 18 of main, 22 Dec 14:02
-  5 h        ▰▰▰▰▰▰▰▰▱▱▱▱  62% used · resets 22 Dec 17:40
-  7 d        ▰▰▰▱▱▱▱▱▱▱▱▱  18% used · resets 27 Dec 09:00
-  page       see and limit this app's use: https://chatgpt.com/settings/usage
+  Limits                             as OpenAI stated them with request 18 of main · 22 Dec 14:02
+  requests  ▰▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱   6% used   9,412 of 10,000 left   resets 1s later
+  tokens    ▰▰▰▰▰▰▰▰▰▰▰▰▰▰▱▱▱▱▱▱▱▱▱▱  58% used   840k of 2M left        resets 6m0s later
 ```
 
 On a plan whose responses state nothing, which is what the documentation
 promises:
 
 ```text
-  limits     OpenAI, Using ChatGPT plan · no limit or reset time was stated in this session
-  refused    request 19 of main: your ChatGPT plan's limit, or the one set for Writfold, is reached
-  page       see and limit this app's use: https://chatgpt.com/settings/usage
+  Limits                                                                OpenAI · Using ChatGPT plan
+  No response in this session stated a limit or a reset time, so none is drawn.
+  Your plan's use, and the limit you set for this app: https://chatgpt.com/settings/usage
 ```
 
 The rules:
 
-- **The `limits` row** names the provider and the sign-in, then the newest
-  statement: the request that carried it and the time it arrived. Before the
-  first request of a session it shows the newest statement in the record
-  (below), with `in an earlier session`. With none, it says none was stated.
-- **A window's row** is labelled by the length the provider stated (`5 h`,
-  `7 d`), else by the provider's own name for it (`requests`, `tokens`,
-  `primary`). The harness never names a window "weekly" on its own.
+- **The heading row** names, at the right, who stated the limits and with
+  which request, and the time it arrived. Before the first request of a
+  session it shows the newest statement in the record, with `in an earlier
+  session`. With none, the section says in one sentence that none was
+  stated and where the numbers are. The section never disappears: an empty
+  one that says why is better than a screen that changes shape.
+- **A window's row** is labelled by the length the provider stated
+  (`5 hours`, `7 days`), else by the provider's own name for it (`requests`,
+  `tokens`, `primary`). The harness never names a window "weekly" on its
+  own.
 - **What a row holds**, each part only if stated: the meter, then the share
-  (`62% used`) or what is left of what (`840k of 2M left`), then the reset.
-  A share is shown when the provider gave one, or gave both a limit and
-  what is left; nothing else produces a percentage.
+  bold (`62% used`), what is left of what (`840k of 2M left`), then the
+  reset. A share is shown when the provider gave one, or gave both a limit
+  and what is left; nothing else produces a percentage.
 - **A reset** is a time when the provider gave one (`resets 22 Dec 17:40`,
   in the operator's time zone, as `/resume` writes dates), and the
   provider's own length when it gave a length (`resets 6m0s later`, later
-  than the time on the `limits` row). There is no countdown.
-- **A statement that has ended is not drawn.** When `/usage` is asked after
-  a window's stated reset time, the row reads `5 h   stated 22 Dec 14:02 ·
-  that window ended 22 Dec 17:40`, with no meter and no share: the share is
-  no longer about the present.
-- **The meter** has twelve cells. No cell is lit at 0, all twelve only at
-  100% or more, and anything between lights at least one and at most
-  eleven, so the meter never says "empty" or "full" unless the number does.
-  It is amber on faint, as the context meter is. Colour marks no threshold.
-- **A reached limit** keeps today's row: the request and the provider's
-  words. If that failure stated a time, the row ends with it.
+  than the time on the heading row). There is no countdown: the screen has
+  no timer, and a count of minutes would be wrong while it stood.
+- **A statement that has ended is not drawn.** When the screen is painted
+  after a window's stated reset time, the row reads `5 hours   stated 21
+  Dec 22:10 · that window ended 22 Dec 03:10`, with no meter and no share.
+- **The meter** has 24 cells, 12 under 80 columns. No cell is lit at 0, all
+  only at 100% or more, and anything between lights at least one and at
+  most all but one, so the meter never says "empty" or "full" unless the
+  number does. It is amber on faint, as the context meter is. Colour marks
+  no threshold.
+- **A reached limit** is one row in the failure tone with the request and
+  the provider's words; if that failure stated a time, the row ends with
+  it.
 - **The page row** stays on a plan whatever was stated, because the limit
   the user set for this app is seen and changed only there.
-- **The `days` row** is the last 28 days, oldest first, in sevens, then the
-  last day, the sum of tokens and the busiest day's tokens, which is the
-  scale. Without a record the row is left out.
-- **Narrow.** The meter goes to eight cells, then `used`, `stated with` and
-  the cached count go, then the text after the day cells. A number, a reset
-  time and a day cell are never cut. See
-  [the frame at 60](../design/commands.md#usage60).
-- **Length.** More than twelve rows open in the pager, as any block does.
 
-### The map
+### Overview: the calendar
 
-`/usage map` opens the pager:
-
-```text
-usage map · tokens the provider reported, by day · 26 weeks to 22 Dec 2026
-
-         Jul     Aug       Sep     Oct     Nov       Dec
-  Mo                                   ▅ ▇ · ▅ ▇ · · ▁ ▁ ▅
-  Tu                                   ▃ ▃ · ▃ ▃ ▃ · ▃ ▅ ▃
-  We                                 ▇ ▃ · ▁ ▅ ▃ ▅ ▃ ▇ ▇
-  Th                                 · ▅ ▅ ▅ · · ▃ ▅ ▁ ▃
-  Fr                                 ▅ · ▁ ▃ ▇ ▇ · ▁ ▃ ▅
-  Sa                                 · · · · ▁ · · · · ·
-  Su                                 · · ▁ · · · · · ▁ ·
-
-  · none   ▁ to 1.1M   ▃ to 2.2M   ▅ to 3.3M   ▇ to 4.4M   blank: before the record began, 14 Oct
-  42 days with use · 61.4M tokens in 2,140 requests · busiest 16 Dec, 4.4M
-  by model   gpt-6.3-astra 58.2M · another-model 3.2M
-  not counted   12 requests whose usage the provider did not report
-  kept in    ~/.local/state/writfold/usage · numbers and model names, and nothing else
-```
+The second section, and under it four figures.
 
 - **A cell is a day**, in the operator's time zone. A column is a week,
-  Monday first. Twenty-six weeks are 51 cells, so the grid is the same at
-  100 and at 60 columns.
+  Monday first, the newest at the right. A column is two cells wide, so a
+  day is about as wide as it is tall.
+- **As many weeks as fit, 52 at most**: 43 at 100 columns, 26 at 60. A
+  record younger than that starts at its own first week, at the left, so a
+  new user's days grow from the left edge and no field of blanks stands
+  before them. The heading row says the span.
 - **What is counted** is the input and output tokens the provider reported
   for the responses that arrived that day, for every agent of every session
   on this machine. A response without a usage report adds to `not counted`
-  and to no cell.
+  on the Models tab and to no cell.
 - **The level** is the quarter of the busiest day in view that the day
-  reached: `▁ ▃ ▅ ▇`. A day with any use is never a dot, and the busiest
-  day is always `▇`. The legend states the four bounds in tokens, so a cell
-  can be read as a number.
+  reached. A day with any use is never a dot, and the busiest day is always
+  the top level. The legend states the four bounds in tokens, so a cell can
+  be read as a number.
 - **Three kinds of empty.** A dot is a day with a record and no use. A
-  blank before the first line is a day the harness knows nothing about. A
-  blank after today is the future.
-- **No colour is needed.** The level is the cell's height. All lit cells
-  are amber; the dot is dim.
-- **ASCII.** `·` is `-` and the levels are `1 2 3 4`
-  ([frame](../design/commands.md#usagemap60)).
+  blank before the record's first day is a day the harness knows nothing
+  about, and the legend row says when the record began. A blank after today
+  is the future.
+- **The four figures** under it are counts over the span: the tokens, the
+  requests, the days with use out of the days recorded, and the busiest day
+  with its date. Each is a bold number over a dim label. None is a rate, an
+  average or a forecast.
+- **On the first day** there is one lit cell in one column, the legend says
+  `the record began today`, and the figures are that day's. See
+  [the frame](../design/usage.md#overviewfirst).
+- **With the record off** (`[usage] record = false`) or unwritable, the
+  section says so in one sentence, with the reason.
+
+### The day cell
+
+The level of a day is never said by colour alone. The view draws it in the
+richest way the terminal has, and each way carries the level by shape:
+
+| The terminal draws | A day's four levels | None | How the level is read |
+|---|---|---|---|
+| 24-bit or 256 colours | `▪ ▪ ■ ■` in four amber steps (`Heat1`, `Heat2`, `Heat3`, `Amber`) | `·` faint | The tone says the quarter; the size says light (the lower two) or heavy (the upper two) |
+| 16 colours, or none (`NO_COLOR`) | `▁ ▃ ▅ ▇`, one tone | `·` | The height is the quarter |
+| No UTF-8, or `WRITFOLD_ASCII=1` | `1 2 3 4` | `-` | The digit is the quarter |
+
+Why not the first version's bars everywhere: in a grid, bars of four
+heights read as seven little bar charts, one for each weekday, and not as a
+calendar. Why not squares of one size with a ramp only: on a terminal
+whose colours are mapped (256 steps, a theme, a light background) four
+steps of one hue can fall together or even reverse, and then nothing would
+say the level. With two sizes the reader always tells a light day from a
+heavy one, and where the tones cannot be trusted at all (16 colours, none)
+the view falls back to heights. This is the rule markdown follows for
+bold: where the attribute cannot be drawn, the mark is the sign.
+
+The three tones are added to the palette
+([`palette.md`](../design/palette.md)) as a sequential ramp of one hue
+whose top step is the existing `Amber`. They are used for a day cell and
+nowhere else.
+
+### Session
+
+What this session used, from what the harness holds today
+([frame](../design/usage.md#session)):
+
+- **Context**: main's model and window; a meter with the share used, the
+  tokens held and where a cut is due.
+- **This session**: a table, one row for each agent that made a request:
+  `requests` (`18`, or `7 of 20` with a budget), `tokens in`, `of them
+  cached`, `tokens out`, each number right-aligned in its column. A count
+  the provider did not report is blank and the row says `not reported`. The
+  last row, under a faint rule, is `reported`: the sums of what was
+  reported. A sum is something the harness counted from the provider's
+  figures, and the label says which.
+- **Sign-in**: the provider and the sign-in, and on a plan the page.
+
+### Models
+
+The whole record by model ([frame](../design/usage.md#models)): each
+model's share of the tokens as a meter and a percentage, then its tokens,
+requests, days with use, and tokens in, cached and out. The share is of
+counts the harness summed, and the heading says so; it is not a limit.
+Under the table, `The record`: the requests whose usage was not reported,
+where the record is kept and what it holds, when it began and how to turn
+it off.
 
 ### The status box
 
@@ -271,16 +361,20 @@ and it adds no number.
 
 - The working line of
   [#874](https://github.com/writfold-dev/writfold/issues/874) shows this
-  turn's tokens. `/usage` shows the session's and the account's. The same
-  counts feed both; neither estimates.
-- With full screen as the default
-  ([#873](https://github.com/writfold-dev/writfold/issues/873)) the block is
-  a block of the transcript as before, and the map is the pager's page.
-  Neither needs a screen of its own.
+  turn's tokens. The Session tab shows the session's and the Overview the
+  account's and the machine's. The same counts feed all three; none
+  estimates.
+- The session has the full screen by default
+  ([#873](https://github.com/writfold-dev/writfold/issues/873)), and the
+  pager and an opened agent already take the alternate screen. `/usage` is
+  the third such view and the first with tabs. It is one more owner of the
+  keys, which the first version of this RFC declined to add; the owner
+  asked for it, and a calendar, a table by agent and a table by model do
+  not fit a block of twelve rows.
 
 ### What an existing setup can notice
 
-`/usage` has up to four more rows. `/usage map` exists. A directory
+`/usage` opens a screen and prints no block. A directory
 `writfold/usage` appears under the operator's state directory. `[usage]
 record = false` in a harness file stops the record. The status box can hold
 one more field.
@@ -310,13 +404,18 @@ by property tests; each has a mutant that must fail a test.
   day and model are the same before and after folding. Mutant: dropping the
   cached count.
 - **Noninterference.** For any tape, the engine's commands and the bytes of
-  every request are the same with and without `/usage`, `/usage map` and
-  the record.
+  every request are the same with and without `/usage`, any key pressed on
+  its screen, and the record.
+- **The screen's keys return no action** (`usage::key`). The reducer for
+  the tab and the scroll position has no way to reach an agent, by type, as
+  the pager's.
+- **Scrolling loses no row** (`usage::window`). For any body and any height
+  from 6, the rows shown over a full scroll are the body, in order, once.
 
 - **Tested and unproved:** the readers against recorded headers and
-  streams; the journal codec; the record's file IO; golden frames at 100
-  and 60 columns and in ASCII.
-- **Referent:** every number names its source on the `limits` row. A day's
+  streams; the journal codec; the record's file IO; golden frames of every
+  tab at 100 and 60 columns, without colour and in ASCII.
+- **Referent:** every number names its source on the heading row of the Limits section. A day's
   count is the provider's report, summed.
 - **Universe:** the responses this machine received since the record began.
   The remainder is printed: `not counted`, and the blank cells.
@@ -377,7 +476,7 @@ knows no provider.
 The transport passes response headers on (today it reads `retry-after`
 only). The event that carries a response's token counts gains the windows
 and the time the response arrived, and the journal line carries both, so a
-resumed or replayed session prints the same block.
+resumed or replayed session shows the same limits.
 
 ### The record of use
 
@@ -406,21 +505,35 @@ line per response:
   temporary file and a rename.
 - **Off.** `[usage] record = false` in either harness file. A project file
   can turn it off and cannot turn it on.
-- **Deleting it** loses the map and nothing else.
+- **Deleting it** loses the calendar and the Models tab, and nothing else.
 
-`/usage` reads the months it needs when it is asked, once: seven files for
-the map, two for the `days` row.
+`/usage` reads the months it needs when the screen opens, once, off the
+screen's thread: at most thirteen files for a year of weeks, and every
+file for the Models tab, which is small because old months are folded. The
+Session tab is drawn at once and the other tabs when the read ends.
 
-### Glyphs
+The record does not wait for the seam of limits: a line's `stated` key is
+simply absent until [#880](https://github.com/writfold-dev/writfold/issues/880)
+lands. The record should begin early, because the calendar can only show
+the days since it began.
 
-`▁ ▃ ▅ ▇` are added to `glyph.rs` with the fallbacks `1 2 3 4`, one cell
-each, and to the glyph table and the ASCII list of the
-[final-design RFC](2026-12-18-harness-final-design.md) when they are built.
-`█` is not used for the top level: it is the cursor, and its fallback is
-`_`. The tones are existing ones: amber for a lit cell ("the meter's filled
-cells"), faint for an idle meter cell, dim for the dot. The palette does
-not change.
+### Glyphs and tones
 
+`▪ ■` and `▁ ▃ ▅ ▇` are added to `glyph.rs`, each one cell wide with a
+one-cell fallback (`o #` and `1 2 3 4`), and to the glyph table and the
+ASCII list of the [final-design RFC](2026-12-18-harness-final-design.md)
+when they are built. In ASCII the calendar writes its digits itself; the
+fallbacks exist so that every glyph the view can emit has one. `█` is not
+used: it is the cursor, and its fallback is `_`.
+
+Three tones are added: `Heat1` `#6E5440`, `Heat2` `#A07653` and `Heat3`
+`#C99A6E`, under the existing `Amber` `#E8B98A`, which is the top step
+("the meter's filled cells"). One hue, four even steps of lightness on the
+dark ground. In 256 colours each is the nearest step; in 16 colours the
+view does not use them and draws heights. Idle meter cells stay faint and
+the dot is faint.
+
+## Compatibility and reversibility
 ## Compatibility and reversibility
 
 Journals gain fields on the response line; nothing is owed to earlier
@@ -448,37 +561,64 @@ when it is built.
 - **A grid of hours by days.** It shows a five-hour window well and fits
   60 columns. Not chosen for the first version because the owner asked for
   the calendar; it can be a second page of the same record.
-- **A screen of its own, with tabs**, as Claude Code and oh my pi have.
-  Rejected for the reason the daily commands RFC gives: one more owner of
-  the keys for rows a block and the pager show as well.
+- **A block in the transcript and `/usage map` in the pager**, the first
+  version of this RFC, which rejected a screen with tabs as one more owner
+  of the keys. Reversed on 22 December 2026 at the owner's request: the
+  block could hold one row of days and no table, and the map was a second
+  command to find.
+- **One page in two columns**, with everything at once: limits, session
+  and models at the left, the calendar at the right. Drawn and not chosen
+  ([frame](../design/usage.md#onepage)). At 60 columns it becomes one
+  column of forty rows with the calendar under the fold; two grids side by
+  side compete; a selection drags across both; and the session has no room
+  for its numbers in columns. Three tabs each fit 24 rows and each answers
+  one question.
+- **One page, one column, scrolled.** The same forty rows at every width.
+  A page that must be scrolled is a page half seen, and it mixes figures
+  about the account, the machine and the session in one run.
+- **A range key** (`r` for 7 days, 30 days, all), as Claude Code has. Left
+  out of the first build: the calendar shows what fits, and the Models tab
+  the whole record. It is one more key and one more state to draw; it can
+  be added without changing a frame.
+- **Streaks, a peak hour and a comparison in words.** They are counts the
+  harness could make, and they are decoration: none is acted on. Four
+  figures are kept.
 - **Do nothing.** The link stays the only answer on a plan.
 
 ## Evidence and tests
 
 Recorded header sets for an API key (present, partly present, absent,
 malformed) and whatever #879 records for a plan; the property tests above;
-golden frames for every `usage*` frame of `docs/design/src/commands.txt`;
+golden frames for every frame of `docs/design/src/usage.txt`;
 `apps/writfold-agent/tests/slash.py` extended; the sentinel test of #850
 extended to the record file (no key, token, path or session id in it); a
 test that two processes appending at once leave only whole lines.
 
 ## Rollout
 
-Each step is safe alone. No milestone is set here.
+Each step is safe alone, and the first three need no account and no new
+fact about the provider. The milestone is v0.6.0-dev.90; the order of work
+is in [#922](https://github.com/writfold-dev/writfold/issues/922).
 
-1. [#879](https://github.com/writfold-dev/writfold/issues/879): find
-   out what a plan's responses state, and record a fixture.
-2. [#880](https://github.com/writfold-dev/writfold/issues/880): the
+1. [#961](https://github.com/writfold-dev/writfold/issues/961): the
+   screen (tab row, keys, scrolling, `Esc` back) and its Session tab, from
+   what the harness holds today.
+2. [#883](https://github.com/writfold-dev/writfold/issues/883): the
+   record of use. As early as it can be: the calendar shows only the days
+   since it began.
+3. [#884](https://github.com/writfold-dev/writfold/issues/884): the
+   calendar and the four figures (Overview), the Models tab, the day cell's
+   three drawings and the three tones.
+4. [#880](https://github.com/writfold-dev/writfold/issues/880): the
    seam, the API-key reader, the event and the journal line.
-3. [#881](https://github.com/writfold-dev/writfold/issues/881): the
-   limit rows of `/usage`.
-4. [#882](https://github.com/writfold-dev/writfold/issues/882): the
-   plan's reader, from what step 1 found.
-5. [#883](https://github.com/writfold-dev/writfold/issues/883): the
-   record of use.
-6. [#884](https://github.com/writfold-dev/writfold/issues/884): the
-   `days` row and `/usage map`, with the four glyphs.
-7. [#885](https://github.com/writfold-dev/writfold/issues/885): the
+5. [#881](https://github.com/writfold-dev/writfold/issues/881): the
+   Limits section of the Overview.
+6. [#879](https://github.com/writfold-dev/writfold/issues/879): find
+   out what a plan's responses state, and record a fixture. It needs the
+   owner's account.
+7. [#882](https://github.com/writfold-dev/writfold/issues/882): the
+   plan's reader, from what step 6 found.
+8. [#885](https://github.com/writfold-dev/writfold/issues/885): the
    status box field.
 
 ## Unresolved questions
@@ -491,12 +631,15 @@ None blocks acceptance. Each has a default the owner can change.
    instruction.
 2. **The record is on by default.** It holds numbers and model names only.
    The other choice is off until `[usage] record = true`.
-3. **The scale of the map** is the busiest day in view. The other choice
-   is fixed bounds.
+3. **The scale of the calendar** is the busiest day in view. The other
+   choice is fixed bounds.
 4. **The 90% field in the status box.** The other choices are no field, or
    the field at any share.
-5. **Twenty-six weeks.** A year needs 105 cells and does not fit 100
-   columns with a label.
+5. **The span** is what fits, 52 weeks at most: 43 at 100 columns. A year
+   needs 114 columns.
+6. **Squares or bars with colour.** The calendar draws squares in two sizes
+   and four tones where tones exist. The other choice is the bars of four
+   heights everywhere, which need no new tone and read as bar charts.
 
 ## Decision log
 
@@ -504,6 +647,15 @@ None blocks acceptance. Each has a default the owner can change.
   Writfold's design language. Accepted under the owner's accept-by-default
   rule and blanket approval; the owner reviews, amends or rejects
   afterwards.
+- 2026-12-22, later: amended after the owner used the harness and asked
+  for a full screen with the heatmap, as Claude Code has. `/usage` is a
+  screen with three tabs; the block and `/usage map` are gone; the
+  calendar's level has tones as well as a shape, and three tones are added
+  to the palette. Kept: only what a provider stated or the harness
+  counted, no undocumented endpoint, times and not countdowns, and empty
+  states that say why they are empty. Two directions were drawn; the one
+  not chosen is in "Alternatives" and in the last frame of
+  [`usage.md`](../design/usage.md#onepage).
 - 2026-12-22: this RFC narrows one sentence of the
   [daily commands RFC](2026-12-22-daily-commands.md): `/usage` still
   computes no quota and infers no reset time, and now shows a limit and a
