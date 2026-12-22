@@ -274,7 +274,7 @@ def session(mode, look, state=STATE):
     wait_for('wants to change the work tree')
     if look:
         expect(not has('❯ Session'), f'{mode}: a box closes the screen and is shown')
-    time.sleep(0.8)  # a box takes no key at first
+    wait_for('n no')  # its keys are named once it takes them
     keys('n', 'Enter')
     asked(start + 3)
     wait_for('· confirm')
