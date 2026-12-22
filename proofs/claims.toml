@@ -609,6 +609,7 @@ function = "paths_flaw"
 lean = "writfold_core.native.commit.paths_flaw"
 theorems = ["Writfold.Core.Conform.commit_paths_implements", "Writfold.Core.Conform.commit_paths_loop_spec"]
 total = "Writfold.Core.Conform.commit_paths_implements"
+subsumes = ["TAU-N001", "TAU-P003"]
 mutants = ["commit-reserved-path", "commit-no-paths"]
 
 [[claim]]
