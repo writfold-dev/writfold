@@ -97,7 +97,33 @@ impl Memory {
             Event::ModelFailed { agent, .. } => {
                 self.said.remove(agent);
             }
-            _ => {}
+            Event::Tick { .. }
+            | Event::Prompt { .. }
+            | Event::Verdict { .. }
+            | Event::ModelUsage { .. }
+            | Event::ToolOutput { .. }
+            | Event::ToolReturned { .. }
+            | Event::Interrupt { .. }
+            | Event::OperatorMail { .. }
+            | Event::SessionStart
+            | Event::Profiles(..)
+            | Event::Configure(..)
+            | Event::SessionEnd { .. }
+            | Event::Compact
+            | Event::Rewind { .. }
+            | Event::Rewound { .. }
+            | Event::Cut { .. }
+            | Event::Sealed { .. }
+            | Event::OperatorAnswer { .. }
+            | Event::OperatorChose { .. }
+            | Event::WayOut { .. }
+            | Event::Settled { .. }
+            | Event::Mode(..)
+            | Event::Revoke { .. }
+            | Event::ListApprovals
+            | Event::AuthChanged { .. }
+            | Event::Counted { .. }
+            | Event::Resumed => {}
         }
     }
 
@@ -119,7 +145,17 @@ impl Memory {
             Command::Cut { agent, keep, owed } => {
                 model.cut(*agent, *keep, *owed);
             }
-            _ => {}
+            Command::Consult { .. }
+            | Command::Settle { .. }
+            | Command::Ask { .. }
+            | Command::Tree { .. }
+            | Command::Seal { .. }
+            | Command::Dispatch { .. }
+            | Command::Cancel { .. }
+            | Command::Show(..)
+            | Command::Release(..)
+            | Command::Loaded { .. }
+            | Command::Count { .. } => {}
         }
     }
 

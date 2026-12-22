@@ -378,18 +378,26 @@ pub fn run_with(
         writeln!(out, "{}", theme.text(line.text.trim_end()))?;
     }
     footer(out, &scene, &theme)?;
-    // The session closes through its own site; what refuses it is shown.
-    driver.push(Event::SessionEnd { how: ended });
-    loop {
-        let mut ports = Ports {
-            model: &mut *model,
-            policy: &mut policy,
-            tools: &set,
-            journal: Some(&mut file),
-        };
-        let Some(views) = driver.pump(&mut engine, &mut ports) else {
-            break;
-        };
+    let mut ports = Ports {
+        model,
+        policy: &mut policy,
+        tools: &set,
+        journal: Some(&mut file),
+    };
+    close(&mut driver, &mut engine, &mut ports, ended, out)?;
+    Ok((code(ended), policy))
+}
+
+/// Close the session through its own site; what refuses it is shown.
+fn close(
+    driver: &mut Driver,
+    engine: &mut Engine,
+    ports: &mut Ports<'_>,
+    how: Option<Ended>,
+    out: &mut impl Write,
+) -> io::Result<()> {
+    driver.push(Event::SessionEnd { how });
+    while let Some(views) = driver.pump(engine, ports) {
         for view in views {
             if let View::Refused {
                 site: writfold_harness::site::Site::SessionEnd,
@@ -401,7 +409,7 @@ pub fn run_with(
             }
         }
     }
-    Ok((code(ended), policy))
+    Ok(())
 }
 
 /// The `web` tool: the origins both the operator's and the project's lists
