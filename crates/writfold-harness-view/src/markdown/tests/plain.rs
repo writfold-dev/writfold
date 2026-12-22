@@ -1,10 +1,7 @@
 //! The memoised searches of [`marks`] against one plain walk for each
 //! question, and how many bytes a line of marks is read.
 use super::*;
-use crate::markdown::{
-    inline,
-    marks::{Index, count},
-};
+use crate::markdown::{inline, marks::Index};
 
 /// Lines of marks, spaces and addresses.
 fn line(seed: u64) -> String {
@@ -118,12 +115,11 @@ fn a_line_is_read_a_fixed_number_of_times() {
     for pieces in [500, 4_000] {
         for line in hostile(pieces) {
             for draw in [Draw::Full, Draw::Marks] {
-                count::take();
                 let laid = inline::lay(&line, Tone::Plain, draw);
                 for (start, _) in laid.wrap(room(40, draw)) {
                     laid.safe(&line, start);
                 }
-                let looked = count::take();
+                let looked = laid.read();
                 let start: String = line.chars().take(24).collect();
                 assert!(
                     looked <= line.len() * 40,

@@ -7,30 +7,6 @@
 //! that never close is then read a fixed number of times, not once a mark.
 use std::collections::HashMap;
 
-/// Count bytes looked at, for the test that holds reading to the line's
-/// length.
-pub(super) fn looked(bytes: usize) {
-    #[cfg(test)]
-    count::add(bytes);
-    #[cfg(not(test))]
-    let _ = bytes;
-}
-
-#[cfg(test)]
-pub(super) mod count {
-    use std::cell::Cell;
-
-    thread_local!(static SEEN: Cell<usize> = const { Cell::new(0) });
-
-    pub(super) fn add(bytes: usize) {
-        SEEN.with(|seen| seen.set(seen.get().saturating_add(bytes)));
-    }
-
-    pub(in crate::markdown) fn take() -> usize {
-        SEEN.with(|seen| seen.replace(0))
-    }
-}
-
 /// Whether the `count` bytes from `at` are all `mark`.
 pub(super) fn repeats(text: &str, at: usize, mark: u8, count: usize) -> bool {
     let found = text.as_bytes().get(at..at.saturating_add(count));
@@ -41,11 +17,9 @@ pub(super) fn repeats(text: &str, at: usize, mark: u8, count: usize) -> bool {
 pub(super) fn run(text: &str, at: usize) -> usize {
     let bytes = text.as_bytes();
     let first = bytes.get(at);
-    let count = (bytes.iter().skip(at))
+    (bytes.iter().skip(at))
         .take_while(|b| Some(*b) == first)
-        .count();
-    looked(count);
-    count
+        .count()
 }
 
 fn before(text: &str, at: usize) -> Option<char> {
@@ -127,6 +101,8 @@ pub(super) struct Index<'a> {
     /// For each byte: the first space or unpaired `)` from it, or the end.
     parens: Vec<usize>,
     searches: HashMap<Sought, Vec<Found>>,
+    /// The bytes looked at to answer.
+    pub(super) read: usize,
 }
 
 impl<'a> Index<'a> {
@@ -138,6 +114,7 @@ impl<'a> Index<'a> {
             urls: Vec::new(),
             parens: Vec::new(),
             searches: HashMap::new(),
+            read: 0,
         }
     }
 
@@ -149,9 +126,13 @@ impl<'a> Index<'a> {
     /// The bytes asked about, from the last to the first.
     fn back(&self) -> impl Iterator<Item = (usize, u8)> + use<'a> {
         let part = self.text.as_bytes().get(self.from..).unwrap_or_default();
-        looked(part.len());
         let from = self.from;
         (part.iter().enumerate().rev()).map(move |(at, b)| (from.saturating_add(at), *b))
+    }
+
+    /// A table reads the whole part to be built.
+    fn building(&mut self) {
+        self.read = (self.read).saturating_add(self.text.len().saturating_sub(self.from));
     }
 
     fn slot<T: Copy>(&self, table: &[T], at: usize) -> Option<T> {
@@ -161,6 +142,7 @@ impl<'a> Index<'a> {
     /// The run of ticks at `at`, and the end of the run that closes it.
     pub(super) fn code(&mut self, at: usize) -> (usize, Option<usize>) {
         if self.ticks.is_empty() {
+            self.building();
             self.ticks = self.tick_table();
         }
         self.slot(&self.ticks, at).unwrap_or((0, None))
@@ -199,6 +181,7 @@ impl<'a> Index<'a> {
             return None;
         }
         if self.urls.is_empty() {
+            self.building();
             self.urls = self.url_table();
         }
         self.slot(&self.urls, at)
@@ -207,7 +190,6 @@ impl<'a> Index<'a> {
     fn url_table(&self) -> Vec<usize> {
         // The end without its trailing marks, for an end at each byte.
         let part = self.text.as_bytes().get(self.from..).unwrap_or_default();
-        looked(part.len());
         let mut kept = self.from;
         let mut trimmed = vec![kept];
         for (at, byte) in part.iter().enumerate() {
@@ -242,6 +224,7 @@ impl<'a> Index<'a> {
             None => return Address::Open,
         }
         if self.parens.is_empty() {
+            self.building();
             self.parens = self.paren_table();
         }
         let first = at.saturating_add(1);
@@ -315,6 +298,7 @@ impl<'a> Index<'a> {
     /// The first place the walk from `at` ends.
     fn search(&mut self, sought: Sought, at: usize) -> Found {
         if !self.searches.contains_key(&sought) {
+            self.building();
             let table = self.search_table(sought);
             self.searches.insert(sought, table);
         }

@@ -6,6 +6,7 @@ use crate::{
     layout::{self, Room},
     line::{Line, Tone},
 };
+use std::cell::Cell;
 
 /// A line without the marks that are drawn another way.
 pub(super) struct Laid {
@@ -20,6 +21,9 @@ pub(super) struct Laid {
     /// may close it, and the word, shorter by its marks, then fits on the
     /// row above: a row that starts with it can move too.
     open: Option<usize>,
+    /// The bytes looked at to lay the line and to cut it up, which a test
+    /// holds to a small multiple of its length.
+    read: Cell<usize>,
 }
 
 /// How deep marks are drawn inside marks. Deeper ones stay as written, so
@@ -40,6 +44,7 @@ pub(super) fn lay(text: &str, tone: Tone, draw: Draw) -> Laid {
             source: Vec::with_capacity(text.len().saturating_add(1)),
             spans: Vec::new(),
             open: None,
+            read: Cell::new(0),
         },
         depth: 0,
     };
@@ -71,7 +76,7 @@ impl Scan<'_> {
         if text.is_empty() {
             return;
         }
-        marks::looked(text.len());
+        self.laid.looked(text.len());
         self.place(from);
         self.laid.line.push(tone, text);
         let rest = from.saturating_add(1)..to;
@@ -83,7 +88,7 @@ impl Scan<'_> {
         if self.laid.open.is_some_and(|open| open <= at) {
             return;
         }
-        marks::looked(at);
+        self.laid.looked(at);
         let before = self.text.get(..at).unwrap_or_default();
         let at = before.rfind(' ').map_or(0, |space| space.saturating_add(1));
         self.laid.open = Some(self.laid.open.map_or(at, |open| open.min(at)));
@@ -109,7 +114,7 @@ impl Scan<'_> {
         let (mut shown, mut at) = (from, from);
         let mut index = Index::new(text, from);
         while let Some(found) = next_mark(text, at) {
-            marks::looked(found.saturating_sub(at).saturating_add(1));
+            self.laid.looked(found.saturating_sub(at).saturating_add(1));
             at = match text.as_bytes().get(found) {
                 Some(b'`') => self.code(&mut index, &mut shown, found, (tone, draw)),
                 Some(b'*' | b'_') => self.emphasis(&mut index, &mut shown, found, (tone, draw)),
@@ -124,6 +129,7 @@ impl Scan<'_> {
             };
         }
         self.show((shown, to), tone);
+        self.laid.looked(index.read);
     }
 
     /// The code at `at`: where the scan goes on.
@@ -176,7 +182,9 @@ impl Scan<'_> {
             return self.bold(index, shown, at, how);
         }
         if marks::repeats(text, at, b'_', 2) {
-            return at.saturating_add(marks::run(text, at));
+            let run = marks::run(text, at);
+            self.laid.looked(run);
+            return at.saturating_add(run);
         }
         let next = at.saturating_add(1);
         if !marks::opens(text, at, mark) {
@@ -313,6 +321,15 @@ fn next_mark(text: &str, at: usize) -> Option<usize> {
 }
 
 impl Laid {
+    fn looked(&self, bytes: usize) {
+        self.read.set(self.read.get().saturating_add(bytes));
+    }
+
+    #[cfg(test)]
+    pub(super) fn read(&self) -> usize {
+        self.read.get()
+    }
+
     /// The line in rows, each with the byte of the source it starts at.
     pub(super) fn wrap(&self, room: Room) -> Vec<(usize, Line)> {
         let spans = layout::spans(&self.line.text, room.width, room.measure);
@@ -334,11 +351,11 @@ impl Laid {
         let mut out = Line::new(line.tone, "");
         let mut start = from;
         for (at, next) in line.marks.iter().skip(after).take_while(|(at, _)| *at < to) {
-            marks::looked(at.saturating_sub(start));
+            self.looked(at.saturating_sub(start));
             out.push(tone, line.text.get(start..*at).unwrap_or_default());
             (start, tone) = (*at, *next);
         }
-        marks::looked(to.saturating_sub(start));
+        self.looked(to.saturating_sub(start));
         out.push(tone, line.text.get(start..to).unwrap_or_default());
         out
     }
