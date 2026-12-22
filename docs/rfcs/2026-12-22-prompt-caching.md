@@ -2,7 +2,7 @@
 rfc: "2026-12-22-prompt-caching"
 title: "Prompt caching with the provider: measure first, then keep the start of a request stable"
 status: accepted
-implementation: not-started
+implementation: in-progress
 authors: [Claude]
 created: 2026-12-22
 updated: 2026-12-22
@@ -138,6 +138,26 @@ of Sign in with ChatGPT for open-source apps, the route a plan uses:
   it apart: it followed a question the operator answered, as two requests
   before it did with no hit.
 
+## What was measured
+
+On 22 December 2026, on the ChatGPT plan route with `gpt-6.3-astra` (#911,
+`apps/writfold-agent/src/provider/tests/probe.rs`). Each variant sent one
+conversation of about 7,260 input tokens twice and then, after a tool round,
+its continuation twice, three seconds apart.
+
+| Variant | Cached, in each of four requests | Written |
+|---|---|---|
+| as the harness builds it | 0, 0, 0, 0 | 0 |
+| instructions as the first developer message | 0, 0, 0, 0 | 0 |
+| that, and every output item replayed | 0, 0, 0, 0 | 0 |
+| with a `prompt_cache_key` | 0, 0, 0, 0 (the field is accepted) | 0 |
+| with `prompt_cache_options` | refused: status 400, `invalid_parameter` | |
+
+An exact repeat of a request seconds later reported nothing cached and
+nothing written. So the shape of our request is not the cause on this route.
+Not known: whether the route caches without reporting it, why one request
+in 120 did report a hit, and what an API key gets (there was none to try).
+
 ## What the harness sends today
 
 `apps/writfold-agent/src/provider.rs`, `body`: `model`, top-level
@@ -247,3 +267,6 @@ Those of "What is not documented". Each is a row of the probe's table.
 - 22 December 2026: accepted under the owner's standing approval. Measure
   first; replay every output item; no cache field is sent until the
   measurement asks for one.
+- 22 December 2026: measured on the plan route: nothing cached for any
+  variant, an exact repeat included. #912 builds the counts and the share;
+  the order of the request waits for a measurement with an API key.
