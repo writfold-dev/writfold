@@ -28,13 +28,14 @@ def effectOf : native.grants.Effect → Calculus.Grants.Effect
   | .Mail => .mail
   | .Deliver => .deliver
   | .Publish => .publish
+  | .Commit => .commit
   | .Ask => .ask
 
 theorem effectOf_onto (e : Calculus.Grants.Effect) : ∃ r, effectOf r = e := by
   cases e
   exacts [⟨.Read, rfl⟩, ⟨.Write, rfl⟩, ⟨.Shell, rfl⟩, ⟨.Network, rfl⟩, ⟨.Kb, rfl⟩,
     ⟨.Gate, rfl⟩, ⟨.Plan, rfl⟩,
-    ⟨.Skill, rfl⟩, ⟨.Spawn, rfl⟩, ⟨.Mail, rfl⟩, ⟨.Deliver, rfl⟩, ⟨.Publish, rfl⟩, ⟨.Ask, rfl⟩]
+    ⟨.Skill, rfl⟩, ⟨.Spawn, rfl⟩, ⟨.Mail, rfl⟩, ⟨.Deliver, rfl⟩, ⟨.Publish, rfl⟩, ⟨.Commit, rfl⟩, ⟨.Ask, rfl⟩]
 
 /-- A grant record as the calculus's function from effects. -/
 def grantsOf (g : native.grants.Grants) : Calculus.Grants.Grants
@@ -50,6 +51,7 @@ def grantsOf (g : native.grants.Grants) : Calculus.Grants.Grants
   | .mail => g.mail
   | .deliver => g.deliver
   | .publish => g.publish
+  | .commit => g.commit
   | .ask => g.ask
 
 theorem allows_implements (g : native.grants.Grants) (e : native.grants.Effect) :
@@ -143,6 +145,7 @@ def classOf : native.grants.Class → Calculus.Grants.Class
   | .Mail => .mail
   | .Deliver => .deliver
   | .Publish => .publish
+  | .Commit => .commit
   | .Ask => .ask
 
 def verbOf : native.grants.Verb → Calculus.Grants.Verb

@@ -3,7 +3,13 @@
 use super::*;
 
 const MODES: [Mode; 2] = [Mode::Auto, Mode::Confirm];
-const CLASSES: [Class; 4] = [Class::Observe, Class::Change, Class::Reach, Class::Outside];
+const CLASSES: [Class; 5] = [
+    Class::Observe,
+    Class::Change,
+    Class::Commit,
+    Class::Reach,
+    Class::Outside,
+];
 const STANDINGS: [Standing; 3] = [Standing::Held, Standing::Ask, Standing::Off];
 const DECISIONS: [Decision; 3] = [Decision::Pass, Decision::Ask, Decision::Deny];
 const ANSWERS: [Option<Answer>; 4] = [

@@ -55,6 +55,7 @@ pub fn asks_of(tools: &[String]) -> Grants {
         mail: false,
         deliver: false,
         publish: false,
+        commit: false,
         ask: false,
     })
 }

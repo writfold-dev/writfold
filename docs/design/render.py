@@ -24,6 +24,7 @@ PAL = {
     'dim': '#918D84', 'f': '#66625B', 'ac': '#D97757', 'am': '#E8B98A',
     'ok': '#5DBB74', 'err': '#FF6B80', 'warn': '#E5B454', 'ho': '#A9B4F4',
     'add': '#C9EFD2', 'del': '#FFD3D4',
+    'code': '#7CC4D0', 'h1': '#6E5440', 'h2': '#A07653', 'h3': '#C99A6E',
 }
 FILL = {'u': '#302E2A', 'sel': '#302E2A', 'add': '#1E3B28', 'del': '#4B2328'}
 FONT = "ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace"
@@ -209,6 +210,44 @@ def marked(text, width):
     return '', pad + head + out + e(body[at:])
 
 
+SPAN = re.compile(r'\{([a-z0-9]+):([^{}]*)\}')
+FILLS = {'{band}': 'u', '{focus}': 'sel'}
+
+
+def marked_up(text, width):
+    """A row written with its tones (`x`): `{tone:text}` paints a run (`dim`, `f`, `ac`, `am`, `ok`,
+    `err`, `warn`, `ho`, `code`, `h1` to `h3`), `{b:text}` is bold, `{sub:text}` bold and dim, `{em:text}` slanted,
+    `{rev:text}` reversed (a selection); `{>}` sends the rest to the right edge; a row that starts
+    with `{band}` or `{focus}` has that fill."""
+    fill = next((cls for mark, cls in FILLS.items() if text.startswith(mark)), '')
+    if fill:
+        text = text[text.index('}') + 1:]
+    left, mid, right = text.partition('{>}')
+    shown = lambda part: len(SPAN.sub(lambda m: m[2], part))
+    if mid:
+        gap = width - shown(left) - shown(right)
+        if gap < 1:
+            raise SystemExit(f'a row is over {width} cells: {text!r}')
+        text = left + ' ' * gap + right
+    if shown(text) > width:
+        raise SystemExit(f'a row is over {width} cells: {text!r}')
+
+    def run(m):
+        cls, body = m[1], m[2]
+        if cls == 'b':
+            return f'<b>{e(body)}</b>'
+        if cls == 'sub':
+            return f'<b>{i("dim", body)}</b>'
+        if cls == 'em':
+            return f'<em>{e(body)}</em>'
+        return i(cls, body)
+    out, at = '', 0
+    for m in SPAN.finditer(text):
+        out += e(text[at:m.start()]) + run(m)
+        at = m.end()
+    return fill, out + e(text[at:])
+
+
 def rows(lines, width=WIDTH):
     """Marked-up rows of a frame: (row class, markup); a blank line is (None, '')."""
     out = []
@@ -231,6 +270,8 @@ def rows(lines, width=WIDTH):
             painted = [meter(text, width)]
         elif tone == 'k':
             painted = [marked(text, width)]
+        elif tone == 'x':
+            painted = [marked_up(text, width)]
         elif tone in BASE:
             painted = paint(tone, text, width)
         else:
@@ -254,12 +295,16 @@ class Runs(HTMLParser):
     def handle_data(self, data):
         cls = next((c for t, c in reversed(self.stack) if t == 'i' and c), '')
         bold = any(t == 'b' for t, _ in self.stack)
+        slant = any(t == 'em' for t, _ in self.stack)
         if cls.startswith('meter:'):
             lit = -(-int(cls[6:]) * 8 // 100)
             self.runs += [('▰' * lit, PAL['am'], False), ('▱' * (8 - lit), PAL['f'], False)]
             return
+        if cls == 'rev':
+            self.runs.append((data, PAL['bg'], bold, PAL['fg']))
+            return
         color = PAL.get(cls) or (PAL['hi'] if bold else PAL.get(self.base, PAL['fg']))
-        self.runs.append((data, color, bold))
+        self.runs.append((data, color, 'slant' if slant else bold))
 
 
 def svg(lines, width=WIDTH, title=''):
@@ -291,9 +336,11 @@ def svg(lines, width=WIDTH, title=''):
         parser.feed(markup)
         x = PAD + (4 * CW if base in ('add', 'del') else 0)
         spans, col = [], 0
-        for data, color, bold in parser.runs:
+        for data, color, bold, *behind in parser.runs:
+            if behind:
+                back.append(f'<rect x="{x + col * CW:.1f}" y="{top + 1}" width="{len(data) * CW:.1f}" height="{LH - 2}" fill="{behind[0]}"/>')
             if data.strip():
-                weight = ' font-weight="700"' if bold else ''
+                weight = ' font-style="italic"' if bold == 'slant' else ' font-weight="700"' if bold else ''
                 spans.append(f'<tspan x="{x + col * CW:.1f}" fill="{color}"{weight}>{e(data)}</tspan>')
             col += len(data)
         if spans:
@@ -377,6 +424,8 @@ def parse_history(path):
 
 
 # --- outputs ----------------------------------------------------------------------------------
+# Pages whose source starts with `# Title`, a blank line and an introduction, before its first scene.
+PAGES = [name for name in ('agents', 'status', 'usage', 'start', 'select') if (HERE / f'src/{name}.txt').exists()]
 STATE = {'built': 'built', 'partial': 'partly built', 'planned': 'planned'}
 
 
@@ -408,8 +457,8 @@ def build():
     page = ['# The daily commands', '',
             'The commands of the composer and the screens they add, as planned in the [daily commands](../rfcs/2026-12-22-daily-commands.md), '
             '[sessions](../rfcs/2026-12-22-sessions-in-daily-use.md), [commit](../rfcs/2026-12-22-commit-from-the-session.md) and '
-            '[project instructions](../rfcs/2026-12-22-project-instructions.md) RFCs, and the two that follow them: '
-            '[usage limits and activity](../rfcs/2026-12-22-usage-limits-and-activity.md) and [reports about the tool](../rfcs/2026-12-22-agent-reports.md). '
+            '[project instructions](../rfcs/2026-12-22-project-instructions.md) RFCs, and the one that follows them: '
+            '[reports about the tool](../rfcs/2026-12-22-agent-reports.md). `/usage` as a screen is on [its own page](usage.md). '
             'The last four frames are an answer with [markdown](../rfcs/2026-12-22-markdown-in-the-transcript.md). '
             'Every command that lists something uses one list under the prompt. '
             'Each caption links the issue that builds the screen. Generated by [`render.py`](render.py) from [`src/commands.txt`](src/commands.txt); do not edit the SVGs.', '',
@@ -423,6 +472,23 @@ def build():
                  f'**{STATE[s["state"]].capitalize()}.** {linked(s["caption"])}{f" Drawn at {s['width']} columns." if s["width"] != WIDTH else ""}', '', s['lede'], '',
                  f'![{s["title"]}](commands/{s["id"]}.svg)', '']
     write(files, 'commands.md', '\n'.join(page))
+    # the pages that carry their own title and introduction
+    for name in PAGES:
+        source = HERE / f'src/{name}.txt'
+        head = source.read_text().split('\n## ')[0].strip('\n').split('\n')
+        page = [head[0], ''] + [linked(line) for line in head[2:]] + ['',
+                f'Generated by [`render.py`](render.py) from [`src/{name}.txt`](src/{name}.txt); do not edit the SVGs.', '',
+                '| Screen | State |', '|---|---|']
+        scenes = parse_screens(source)
+        for s in scenes:
+            page.append(f'| [{s["title"]}](#{s["id"]}) | {STATE[s["state"]]} |')
+        page.append('')
+        for s in scenes:
+            write(files, f'{name}/{s["id"]}.svg', svg(s['rows'], s['width'], f'{s["title"]}: {s["lede"]}'))
+            page += [f'<a id="{s["id"]}"></a>', f'## {s["title"]}', '',
+                     f'**{STATE[s["state"]].capitalize()}.** {linked(s["caption"])}{f" Drawn at {s['width']} columns." if s["width"] != WIDTH else ""}', '', s['lede'], '',
+                     f'![{s["title"]}]({name}/{s["id"]}.svg)', '']
+        write(files, f'{name}.md', '\n'.join(page))
     # decisions
     page = ['# The operator\'s boxes', '',
             'The boxes that take the prompt\'s place when the harness needs the operator: a question, a permission, the tool roots, auto mode and a child\'s request. '

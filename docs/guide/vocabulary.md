@@ -524,6 +524,25 @@ A gate needs `timeout_seconds` (it is a mechanical gate). `vocab check` exits 2 
 
 A rule in the vocabulary's own words is the same shape with a different command: [a query as a gate](ontology-ladder.md#rung-4-guardrails) runs `kb find --where EXPR --expect none` (and `@record` for one record) as a mechanical gate with the same scope.
 
+## A kind that is being phased out
+
+There is no `deprecated` key. During a migration, declare the kind you are leaving, so that `kb vocab check` stays about what is wrong, and keep the records still to move as a query gate of their own ([a query as a gate](ontology-ladder.md#rung-4-guardrails)). With a catch-all kind `other`:
+
+```text
+$ writfold kb vocab check
+# coverage=complete records=4/4 shown=0 omitted=0 vocabulary=conforms judged=4 fits=4 misfit=0 untyped=0 free=0 ...
+$ writfold kb find --where 'is:other' --expect none
+asset misc-1 [active] Misc @inventory/assets/misc-1.json:5
+  via: kind other @.writfold/vocabulary/kinds/other.toml:2
+# coverage=complete records=4/4 shown=1 omitted=0 matched=1 undecided=0 expect=violated ...
+```
+
+The second command exits 2 while any such asset is left, and its rows are the worklist. As a gate (`argv = ["writfold", "kb", "find", "--where", "is:other", "--expect", "none"]`, the scope of the vocabulary gate above) it is yours to require or not in a plan or a guard rule. Say what to use instead in the kind's `description`.
+
+## What a kind file does not hold: freshness
+
+How long a source stays fresh, and how to tell whether a copy is still current, is declared per **citation kind**, not per asset kind: `.writfold/sources/<kind>.toml` with `freshness = "ttl"` and a `default_ttl`, or `freshness = "checked"` with a `checker` ([KB layout](kb-layout.md#a-citation-token), [checkers](checkers.md)). A token's own `ttl=` wins over its kind's default. An asset record has its own `verified_at` and `ttl` (`<N>d`, `<N>h` or `none`), which `kb stale` reads.
+
 ## Rolling it out
 
 - **Opt in by adding a file.** Until `.writfold/vocabulary/` holds one `.toml`, ordinary records are not judged against a vocabulary; `record asset --field` needs a declared field. Delete the directory to go back: records keep their words, and `writfold_change` keys stay as unknown keys that are kept and shown.
@@ -723,6 +742,7 @@ Planned, each with the law it would use ([#280](https://github.com/writfold-dev/
 - a `[needs]` value other than `gate:<id>` (a value that is not one is read, and refuses the edge: it cannot be met);
 - counts above one (`min` and `max N`), incoming direction and a filter on a link's status in a relation file (a count takes every status but the [closed ones](#counted-relations));
 - kind aliases and labels in `find`;
+- `nullable` and `format` on a field, `type = "list"` and `type = "ref"`, and a relation's `pairs` in place of `from` and `to`: accepted in the [vocabulary from adoption](../rfcs/2026-12-22-vocabulary-from-adoption.md) RFC ([#934](https://github.com/writfold-dev/writfold/issues/934)), not built;
 - new record kinds (not planned);
 - import from a standard, and export to JSON Schema, LinkML or JSON-LD, were declined on 18 December 2026 ([#337](https://github.com/writfold-dev/writfold/issues/337)); the RDFS and SHACL Core export was removed ([#488](https://github.com/writfold-dev/writfold/issues/488)), and no verb reads the table of names above. Each item of this list that is built goes through the [growth rule](../writfold/vocabulary-grammar.md#the-growth-rule);
 - the website describes none of this until the verbs are exercised on `main`.

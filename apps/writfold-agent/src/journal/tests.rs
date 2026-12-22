@@ -281,6 +281,7 @@ fn session_events() -> Vec<Event> {
                     mail: false,
                     deliver: false,
                     publish: false,
+                    commit: false,
                     ask: false,
                 },
             ),

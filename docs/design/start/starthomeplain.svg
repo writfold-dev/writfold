@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="876" height="102" viewBox="0 0 876 102" role="img" aria-label="The same refusal without a terminal: Two lines on standard error and a non-zero exit. No list, no key, no request.">
+<title>The same refusal without a terminal: Two lines on standard error and a non-zero exit. No list, no key, no request.</title>
+<rect width="876" height="102" rx="10" fill="#1A1917"/>
+<g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="14" fill="#E8E4DA">
+<text y="33" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">writfold: refused: the work tree would be your home folder (/home/u), which the sandbox is meant to</tspan></text>
+<text y="55" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">hide</tspan></text>
+<text y="77" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">next: start it inside a project: cd /home/u/work/harbor &amp;&amp; writfold</tspan></text>
+</g>
+</svg>

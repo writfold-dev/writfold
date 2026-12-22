@@ -41,14 +41,6 @@ inductive native.run.Barred where
 | Outside : native.run.Barred
 | Uncontained : native.run.Barred
 
-/-- [writfold_core::native::run::Admission]
-    Source: 'crates/writfold-core/src/native/run.rs', lines 56:0-65:1
-    Visibility: public -/
-@[discriminant isize]
-inductive native.run.Admission where
-| Run : Bool → Bool → Bool → Bool → native.run.Admission
-| Refused : native.run.Barred → native.run.Admission
-
 /-- [writfold_core::native::run::Landed]
     Source: 'crates/writfold-core/src/native/run.rs', lines 128:0-135:1
     Visibility: public -/
