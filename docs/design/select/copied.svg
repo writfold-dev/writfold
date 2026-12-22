@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="876" height="564" viewBox="0 0 876 564" role="img" aria-label="After letting go: The selection stays reversed until the next key or press, so what was copied can be seen, and the status box says how it went. A clipboard program that took the text is &quot;copied&quot;. A terminal that was asked to take it cannot answer, so that is &quot;sent&quot;. A failure is red, says why and what to do, and stays until a key.">
+<title>After letting go: The selection stays reversed until the next key or press, so what was copied can be seen, and the status box says how it went. A clipboard program that took the text is &quot;copied&quot;. A terminal that was asked to take it cannot answer, so that is &quot;sent&quot;. A failure is red, says why and what to do, and stays until a key.</title>
+<rect width="876" height="564" rx="10" fill="#1A1917"/>
+<g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="14" fill="#E8E4DA">
+<rect x="51.6" y="85" width="134.4" height="20" fill="#E8E4DA"/>
+<rect x="51.6" y="107" width="126.0" height="20" fill="#E8E4DA"/>
+<rect x="51.6" y="129" width="260.4" height="20" fill="#E8E4DA"/>
+<rect x="51.6" y="151" width="117.6" height="20" fill="#E8E4DA"/>
+<path d="M18 205.0h840" stroke="#3B3935"/>
+<path d="M18 249.0h840" stroke="#3B3935"/>
+<path d="M18 359.0h17M774 359.0H858" stroke="#3B3935"/>
+<path d="M18 403.0h17M262 403.0H858" stroke="#3B3935"/>
+<path d="M18 447.0h17M388 447.0H858" stroke="#3B3935"/>
+<path d="M18 491.0h17M346 491.0H858" stroke="#3B3935"/>
+<path d="M18 535.0h17M522 535.0H858" stroke="#3B3935"/>
+<text y="33" xml:space="preserve"><tspan x="18.0" fill="#D97757">●</tspan><tspan x="26.4" fill="#E8E4DA"> The default is set in </tspan><tspan x="219.6" fill="#7CC4D0">src/config.rs</tspan><tspan x="328.8" fill="#E8E4DA">:</tspan></text>
+<text y="77" xml:space="preserve"><tspan x="34.8" fill="#918D84">rust</tspan></text>
+<text y="99" xml:space="preserve"><tspan x="34.8" fill="#66625B">│</tspan><tspan x="51.6" fill="#1A1917">let limit = self</tspan></text>
+<text y="121" xml:space="preserve"><tspan x="34.8" fill="#66625B">│</tspan><tspan x="51.6" fill="#1A1917">    .timeout_ms</tspan></text>
+<text y="143" xml:space="preserve"><tspan x="34.8" fill="#66625B">│</tspan><tspan x="51.6" fill="#1A1917">    .map(Duration::from_millis)</tspan></text>
+<text y="165" xml:space="preserve"><tspan x="34.8" fill="#66625B">│</tspan><tspan x="51.6" fill="#1A1917">    .unwrap_or</tspan><tspan x="169.2" fill="#E8E4DA">(DEFAULT);</tspan></text>
+<text y="231" xml:space="preserve"><tspan x="18.0" fill="#D97757">❯</tspan><tspan x="26.4" fill="#E8E4DA"> █</tspan></text>
+<text y="275" xml:space="preserve"><tspan x="18.0" fill="#66625B">╭─</tspan><tspan x="34.8" fill="#E8E4DA"> ~/work/harbor</tspan><tspan x="152.4" fill="#66625B"> · </tspan><tspan x="177.6" fill="#918D84">fix/timeout-default</tspan><tspan x="337.2" fill="#66625B"> · </tspan><tspan x="362.4" fill="#918D84">2 changed</tspan><tspan x="732.0" fill="#66625B">s-20261222-a41c</tspan></text>
+<text y="297" xml:space="preserve"><tspan x="18.0" fill="#66625B">│</tspan><tspan x="43.2" fill="#D97757">gpt-6.3-astra</tspan><tspan x="152.4" fill="#66625B"> · </tspan><tspan x="177.6" fill="#918D84">Using ChatGPT plan</tspan><tspan x="328.8" fill="#66625B"> · </tspan><tspan x="354.0" fill="#918D84">auto</tspan><tspan x="387.6" fill="#66625B"> · </tspan><tspan x="412.8" fill="#918D84">ctx 18%</tspan><tspan x="480.0" fill="#E8B98A">▰▰</tspan><tspan x="496.8" fill="#66625B">▱▱▱▱▱▱</tspan></text>
+<text y="319" xml:space="preserve"><tspan x="18.0" fill="#66625B">╰─</tspan><tspan x="43.2" fill="#5DBB74">✓ copied 4 lines, 70 characters</tspan><tspan x="303.6" fill="#918D84"> · with wl-copy · esc esc rewind · ctrl+o output</tspan></text>
+<text x="43.2" y="363" fill="#918D84" font-style="italic">through the terminal (OSC 52): the terminal does not answer, so it is not called copied</text>
+<text y="385" xml:space="preserve"><tspan x="18.0" fill="#66625B">╰─</tspan><tspan x="43.2" fill="#5DBB74">✓ sent 4 lines, 70 characters to the terminal</tspan><tspan x="421.2" fill="#918D84"> · not there? shift+drag selects in the terminal</tspan></text>
+<text x="43.2" y="407" fill="#918D84" font-style="italic">under WSL, through Windows</text>
+<text y="429" xml:space="preserve"><tspan x="18.0" fill="#66625B">╰─</tspan><tspan x="43.2" fill="#5DBB74">✓ copied 4 lines, 70 characters</tspan><tspan x="303.6" fill="#918D84"> · with clip.exe · esc esc rewind · ctrl+o output</tspan></text>
+<text x="43.2" y="451" fill="#918D84" font-style="italic">no program, and too much for the terminal</text>
+<text y="473" xml:space="preserve"><tspan x="18.0" fill="#66625B">╰─</tspan><tspan x="43.2" fill="#FF6B80">✗ not copied: no clipboard program was found, and 212 KB is too much to send to the terminal</tspan></text>
+<text x="43.2" y="495" fill="#918D84" font-style="italic">a program that failed: its own words</text>
+<text y="517" xml:space="preserve"><tspan x="18.0" fill="#66625B">╰─</tspan><tspan x="43.2" fill="#FF6B80">✗ not copied: xclip: Error: Can&#x27;t open display</tspan><tspan x="429.6" fill="#918D84"> · shift+drag selects in the terminal</tspan></text>
+<text x="43.2" y="539" fill="#918D84" font-style="italic">a selection of nothing (a press and no drag) says nothing</text>
+</g>
+</svg>

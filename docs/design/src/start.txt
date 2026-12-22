@@ -1,0 +1,109 @@
+# Starting in the wrong place
+
+What the harness shows when it is started where it should not work: in the home folder, in a folder that is not a repository, or in a checkout the open run is not about. The policy is #936: a session does not start with the home folder, a folder that holds it or the root as its work tree, and the tree does not change during a session. So the way into a project is offered before the session starts. The screens are #952; the place line of the status box is #949.
+
+## starthome | Started in the home folder | planned | The refusal and the list of projects: #952. The rule: #936.
+No session starts and nothing is sent. The refusal has the parts every refusal has, and under it is the one list: the work trees where a session was held on this machine, newest first. Enter starts the session there; typing filters, and a typed folder is taken too.
+x {ho:◆} {b:Writfold} 0.6.0
+r   ⎿ ✗ not started: the work tree would be your home folder
+p     rule  the sandbox hides the home folder, so it is never the tree an agent works in
+d     here  /home/u
+y     next: choose a project below, or leave and start inside one: cd ~/work/harbor && writfold
+=
+p ❯ █
+=
+d   projects with a session on this machine · enter starts there · esc leaves
+l ❯ ~/work/harbor          fix/timeout-default  21 Dec 14:02  Restore the 5 ms default in config.rs
+l   ~/work/ledgerlite      fix/sign             20 Dec 18:11  Why is the income balance negative?
+l   ~/work/harbor-retry    feature/retry-budget 19 Dec 09:40  Add a budget for retries per profile
+l - ~/work/old-gateway     the folder is gone
+d   … 3 more · type to filter, or type a folder
+x {f:╭─} ~{f: · }{warn:your home folder, not a project}
+x {f:╰─} {warn:» not started}{dim: · ↑↓ move · enter start there · esc leave}
+
+## starthomefirst | Started in the home folder, with no project known | planned | The same refusal when the list is empty: #952.
+A first run has no list. The prompt takes a folder, with Tab completing its name, and Enter starts there. A folder that is refused says why under the prompt, and nothing starts.
+x {ho:◆} {b:Writfold} 0.6.0
+r   ⎿ ✗ not started: the work tree would be your home folder
+p     rule  the sandbox hides the home folder, so it is never the tree an agent works in
+d     here  /home/u
+y     next: type the folder of a project, or leave and start inside one: cd FOLDER && writfold
+=
+p ❯ ~/work/har█
+=
+d   folders · tab completes · enter starts there · esc leaves
+l ❯ ~/work/harbor/         a repository · main
+l   ~/work/harbor-retry/   a repository · feature/retry-budget
+l   ~/work/hardware-notes/ not a repository
+x {f:╭─} ~{f: · }{warn:your home folder, not a project}
+x {f:╰─} {warn:» not started}{dim: · tab complete · enter start there · esc leave}
+
+## starthomeplain | The same refusal without a terminal | planned | What a pipe, a script or `--prompt` gets: #936.
+Two lines on standard error and a non-zero exit. No list, no key, no request.
+p writfold: refused: the work tree would be your home folder (/home/u), which the sandbox is meant to hide
+p next: start it inside a project: cd /home/u/work/harbor && writfold
+
+## startnorepo | Started in a folder that is not a repository | planned | The opening rows and the status box say it: #952, #949.
+The session starts: a folder under the home folder is a fair place to work. The opening block says in the warning tone what is missing and what that costs, once, and the place line keeps saying it.
+x {ho:◆} {b:Writfold} 0.6.0
+d   ⎿ gpt-6.3-astra · Using ChatGPT plan · ~/notes
+y   ⎿ not a repository: no branch, no /diff and no commit, and a child cannot have a tree of its own
+d   ⎿ /help for commands · shift+tab asks before each change
+=
+p ❯ █
+=
+x {f:╭─} ~/notes{f: · }{warn:not a repository}{>}{f:s-20261222-c93d}
+x {f:│}  {ac:gpt-6.3-astra}{f: · }{dim:Using ChatGPT plan}{f: · }{dim:auto}
+x {f:╰─} {ac:» idle}{dim: · ctrl+o output · ctrl+c clear, twice to exit · shift+tab mode}
+
+## startrun | The open run is about another checkout | planned | The question before the first prompt: #952. The rule: #936.
+The KB's open run names one repository and the session was started in another. Both are shown and nothing runs until the question is answered. It starts on the answer that changes nothing.
+x {ho:◆} {b:Writfold} 0.6.0
+d   ⎿ gpt-6.3-astra · Using ChatGPT plan · ~/work/harbor-docs · main
+b ╭ !The open run is about another folder
+b │ the run     run-20261221-timeout · Restore the 5 ms default · step 2 of 4, fix
+b │ is about    ~/work/harbor · fix/timeout-default
+b │ you are in  ~/work/harbor-docs · main
+b │
+b │ ❯ 1. Leave, and print the command that goes on with the run there
+b │   2. Work here, under a new run  · the open run stays as it is
+b ╰ ↑↓ move · enter choose · 1 2 pick · esc leave
+x {f:╭─} ~/work/harbor-docs{f: · }{dim:main}{f: · }{dim:clean}{>}{f:s-20261222-d17a}
+x {f:│}  {ac:gpt-6.3-astra}{f: · }{dim:Using ChatGPT plan}{f: · }{dim:auto}
+x {f:╰─} {warn:» waiting for your answer}{dim: · ↑↓ move · enter choose · esc leave}
+
+## starthome60 | Started in the home folder, at sixty columns | planned | The narrow rule of the list holds: #952, #847. | 60
+The refusal wraps under its gutter and is never cut. In the list the last prompt goes first, then the date; the folder and the branch stay.
+x {ho:◆} {b:Writfold} 0.6.0
+r   ⎿ ✗ not started: the work tree would be your home folder
+p     rule  the sandbox hides the home folder, so it is never the tree an agent works in
+d     here  /home/u
+y     next: choose a project below, or leave and start inside one: cd ~/work/harbor && writfold
+=
+p ❯ █
+=
+d   projects with a session on this machine
+l ❯ ~/work/harbor          fix/timeout-default  21 Dec 14:02
+l   ~/work/ledgerlite      fix/sign             20 Dec 18:11
+l   ~/work/harbor-retry    feature/retry-budget 19 Dec 09:40
+d   … 4 more · type to filter, or type a folder
+x {f:╭─} ~{f: · }{warn:your home folder, not a project}
+x {f:╰─} {warn:» not started}{dim: · enter start there · esc leave}
+
+## starthomeascii | Started in the home folder, without colour, in ASCII | planned | The glyph map as it is: #952.
+The refusal is its x and its words, the focus its >. Nothing here is said by colour.
+d + Writfold 0.6.0
+d   | x not started: the work tree would be your home folder
+d     rule  the sandbox hides the home folder, so it is never the tree an agent works in
+d     here  /home/u
+d     next: choose a project below, or leave and start inside one: cd ~/work/harbor && writfold
+d ---------------------------------------------------------------------------------------------------
+d > _
+d ---------------------------------------------------------------------------------------------------
+d   projects with a session on this machine - enter starts there - esc leaves
+d > ~/work/harbor          fix/timeout-default  21 Dec 14:02  Restore the 5 ms default in config.rs
+d   ~/work/ledgerlite      fix/sign             20 Dec 18:11  Why is the income balance negative?
+d   ~/work/harbor-retry    feature/retry-budget 19 Dec 09:40  Add a budget for retries per profile
+d   ~/work/old-gateway     the folder is gone
+d +- ~ - your home folder, not a project
+d +- > not started - up/down move - enter start there - esc leave

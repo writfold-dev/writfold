@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="876" height="322" viewBox="0 0 876 322" role="img" aria-label="A selection without colour: With `NO_COLOR` the selection is still reversed, and the words are the same without their tone or their tick.">
+<title>A selection without colour: With `NO_COLOR` the selection is still reversed, and the words are the same without their tone or their tick.</title>
+<rect width="876" height="322" rx="10" fill="#1A1917"/>
+<g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="14" fill="#E8E4DA">
+<rect x="51.6" y="85" width="134.4" height="20" fill="#E8E4DA"/>
+<rect x="51.6" y="107" width="126.0" height="20" fill="#E8E4DA"/>
+<text y="33" xml:space="preserve"><tspan x="18.0" fill="#918D84">* The default is set in `src/config.rs`:</tspan></text>
+<text y="77" xml:space="preserve"><tspan x="18.0" fill="#918D84">  rust</tspan></text>
+<text y="99" xml:space="preserve"><tspan x="18.0" fill="#918D84">  | </tspan><tspan x="51.6" fill="#1A1917">let limit = self</tspan></text>
+<text y="121" xml:space="preserve"><tspan x="18.0" fill="#918D84">  | </tspan><tspan x="51.6" fill="#1A1917">    .timeout_ms</tspan></text>
+<text y="143" xml:space="preserve"><tspan x="18.0" fill="#918D84">  |     .map(Duration::from_millis)</tspan></text>
+<text y="187" xml:space="preserve"><tspan x="18.0" fill="#918D84">---------------------------------------------------------------------------------------------------</tspan></text>
+<text y="209" xml:space="preserve"><tspan x="18.0" fill="#918D84">&gt; _</tspan></text>
+<text y="231" xml:space="preserve"><tspan x="18.0" fill="#918D84">---------------------------------------------------------------------------------------------------</tspan></text>
+<text y="253" xml:space="preserve"><tspan x="18.0" fill="#918D84">+- ~/work/harbor - fix/timeout-default - 2 changed</tspan></text>
+<text y="275" xml:space="preserve"><tspan x="18.0" fill="#918D84">|  gpt-6.3-astra - Using ChatGPT plan - auto - ctx 18% ##......</tspan></text>
+<text y="297" xml:space="preserve"><tspan x="18.0" fill="#918D84">+- v copied 2 lines, 31 characters - with xclip - esc esc rewind - ctrl+o output</tspan></text>
+</g>
+</svg>

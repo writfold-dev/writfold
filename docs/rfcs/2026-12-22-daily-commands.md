@@ -199,6 +199,11 @@ wrap by word under the second column; the labels are never cut.
 
 ### /usage
 
+(Amended 22 December 2026: `/usage` opens a screen of its own and prints
+no block; see the [usage limits RFC](2026-12-22-usage-limits-and-activity.md),
+"The screen", and [#961](https://github.com/writfold-dev/writfold/issues/961).
+What follows is what is built until then.)
+
 A notice block. Every number is one the provider reported, and each row says
 so by its absence when there is none.
 

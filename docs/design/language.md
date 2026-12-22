@@ -33,7 +33,10 @@ and the diagram in the RFC's "The frame".
 - **Closed blocks never change**; only the open block, the prompt and the status box repaint. Inline
   (`[screen] mode = "inline"`) closed blocks are written to the shell's scrollback once.
 - **Selecting copies**, and the status line says so. Selected cells are shown reversed, so they read
-  on any fill and without colour.
+  on any fill and without colour. (Planned, #953: the line counts while the button is held; after,
+  it says `copied` when a program took the text and `sent` when only the terminal was asked, which
+  cannot answer; a failure is red, says why and stays until a key. A copy holds the text without
+  the gutters around it, and a wrapped line is one line again. See [select.md](select.md).)
 - **The status box is three lines**, open on the right (planned, #949; two lines are built): where
   the session is (the folder, the branch, `clean` or `N changed`, `ahead N`, `behind N`, and the
   session id at the right edge), then what it is (model, sign-in, mode, `ctx N%` with its meter,
@@ -44,8 +47,12 @@ and the diagram in the RFC's "The frame".
   said, so a missing count means it is not known; a tree too large to count says `changes not
   counted`. A folder that is not a repository, and the home folder, are said in the warning tone.
 - **Agent rows exist only while a child does.** No lone `main` row.
-- **The pager and an opened agent take the whole screen.** Leaving either gives the session back
-  as it was.
+- **The pager, an opened agent and `/usage` take the whole screen.** Leaving any of them gives the
+  session back as it was: the transcript where it was scrolled, the draft and its cursor. A box
+  that needs the operator closes `/usage` and is shown: a decision is never hidden behind a view.
+- **A screen has a tab row and a key line.** `/usage` (planned, #961): the first row is its name
+  and its tabs, the selected one bold behind `❯`; the last row lists the keys that act, as the
+  pager's does. What is between them scrolls. A tab that has nothing to show is not listed.
 
 ## Rows under the status box
 
@@ -125,8 +132,8 @@ takes the prompt's place; the draft is kept and comes back. See [decisions.md](d
 
 ## Colour means something
 
-Ten tones for meaning and three for the model's text, no decoration; the table is in
-[palette.md](palette.md).
+Ten tones for meaning, three for the model's text and three steps of heat for a day cell, no
+decoration; the table is in [palette.md](palette.md).
 
 - **Accent (coral)** is the harness's own voice: the prompt `❯`, the model's text bullet, `»`.
 - **Green, red, yellow** are outcomes: returned, failed or refused, owed or `next:`.
@@ -146,18 +153,24 @@ Adding a tone needs an RFC change: the palette is closed on purpose.
 ## Meters and day cells
 
 Planned, in the [usage limits RFC](../rfcs/2026-12-22-usage-limits-and-activity.md); drawn in
-[commands.md](commands.md#usagelimits).
+[usage.md](usage.md).
 
 - **A meter is `▰▱`**, amber on faint, as the context meter is. It shows a share the provider
-  stated and nothing else. No cell is lit at 0 and all are lit only at 100%, so the meter never
-  says "empty" or "full" unless the number does. Colour marks no threshold.
-- **A day is one cell whose height is its level**: `·` for none, then `▁ ▃ ▅ ▇`. The level is
-  read without colour, and a legend states its bounds as numbers. In ASCII the levels are
-  `1 2 3 4`.
+  stated, or a share of counts the harness summed, and the row says which. No cell is lit at 0 and
+  all are lit only at 100%, so the meter never says "empty" or "full" unless the number does.
+  Colour marks no threshold.
+- **A day is one cell, and its level is always in its shape.** With tones: a square, small for
+  the lower two quarters and large for the upper two, in four amber steps (`▪ ▪ ■ ■`). Without
+  colour or in sixteen colours: a bar whose height is the quarter (`▁ ▃ ▅ ▇`). In ASCII: the digit
+  (`1 2 3 4`). A day with no use is `·`. A legend states the bounds as numbers. See
+  [the three drawings](usage.md#cells).
 - **Unknown is blank, not zero.** A day before the record began, or a limit no response stated,
-  is left out.
-- **A time is written as a time** (`resets 22 Dec 17:40`), never as a countdown: a printed block
-  does not change.
+  is left out, and the screen says in words why a section is empty.
+- **A figure is a count.** A bold number over a dim label: tokens, requests, days with use, the
+  busiest day. No rate, no average, no forecast.
+- **A time is written as a time** (`resets 22 Dec 17:40`), never as a countdown: nothing on a
+  screen has a timer of its own.
+- **Numbers stand in columns**, right-aligned, in a table of a screen as on an agent row.
 
 ## The model's text, and what a receipt leads with
 
@@ -205,7 +218,7 @@ Planned, in the [markdown RFC](../rfcs/2026-12-22-markdown-in-the-transcript.md)
 ## Keys
 
 One owner has the keys at a time: the prompt, the agent list (which includes an opened agent), the
-box, or the pager. The table is in the RFC's "Keys". The habits to keep:
+box, the pager, or a screen (`/usage`). The table is in the RFC's "Keys". The habits to keep:
 
 - `Esc` interrupts at the prompt and goes back everywhere else; `q` also goes back.
 - `↑ ↓ j k` move; `Enter` opens or confirms; `Ctrl+O` is the pager; `Ctrl+C` clears the draft and

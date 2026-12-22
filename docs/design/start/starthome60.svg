@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="540" height="410" viewBox="0 0 540 410" role="img" aria-label="Started in the home folder, at sixty columns: The refusal wraps under its gutter and is never cut. In the list the last prompt goes first, then the date; the folder and the branch stay.">
+<title>Started in the home folder, at sixty columns: The refusal wraps under its gutter and is never cut. In the list the last prompt goes first, then the date; the folder and the branch stay.</title>
+<rect width="540" height="410" rx="10" fill="#1A1917"/>
+<g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="14" fill="#E8E4DA">
+<path d="M18 183.0h504" stroke="#3B3935"/>
+<path d="M18 227.0h504" stroke="#3B3935"/>
+<rect x="12.0" y="260" width="516.0" height="22" rx="4" fill="#302E2A"/>
+<text y="33" xml:space="preserve"><tspan x="18.0" fill="#A9B4F4">◆</tspan><tspan x="34.8" fill="#FAF8F2" font-weight="700">Writfold</tspan><tspan x="102.0" fill="#E8E4DA"> 0.6.0</tspan></text>
+<text y="55" xml:space="preserve"><tspan x="34.8" fill="#66625B">⎿</tspan><tspan x="43.2" fill="#FF6B80"> ✗ not started: the work tree would be your home folder</tspan></text>
+<text y="77" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">    rule  the sandbox hides the home folder, so it is never</tspan></text>
+<text y="99" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">    the tree an agent works in</tspan></text>
+<text y="121" xml:space="preserve"><tspan x="18.0" fill="#918D84">    here  /home/u</tspan></text>
+<text y="143" xml:space="preserve"><tspan x="18.0" fill="#E5B454">    next: choose a project below, or leave and start inside</tspan></text>
+<text y="165" xml:space="preserve"><tspan x="18.0" fill="#E5B454">    one: cd ~/work/harbor &amp;&amp; writfold</tspan></text>
+<text y="209" xml:space="preserve"><tspan x="18.0" fill="#D97757">❯</tspan><tspan x="26.4" fill="#E8E4DA"> █</tspan></text>
+<text y="253" xml:space="preserve"><tspan x="18.0" fill="#918D84">  projects with a session on this machine</tspan></text>
+<text y="275" xml:space="preserve"><tspan x="18.0" fill="#D97757">❯</tspan><tspan x="26.4" fill="#FAF8F2"> ~/work/harbor</tspan><tspan x="144.0" fill="#918D84">          fix/timeout-default  21 Dec 14:02</tspan></text>
+<text y="297" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  ~/work/ledgerlite</tspan><tspan x="177.6" fill="#918D84">      fix/sign             20 Dec 18:11</tspan></text>
+<text y="319" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  ~/work/harbor-retry</tspan><tspan x="194.4" fill="#918D84">    feature/retry-budget 19 Dec 09:40</tspan></text>
+<text y="341" xml:space="preserve"><tspan x="18.0" fill="#918D84">  … 4 more · type to filter, or type a folder</tspan></text>
+<text y="363" xml:space="preserve"><tspan x="18.0" fill="#66625B">╭─</tspan><tspan x="34.8" fill="#E8E4DA"> ~</tspan><tspan x="51.6" fill="#66625B"> · </tspan><tspan x="76.8" fill="#E5B454">your home folder, not a project</tspan></text>
+<text y="385" xml:space="preserve"><tspan x="18.0" fill="#66625B">╰─</tspan><tspan x="43.2" fill="#E5B454">» not started</tspan><tspan x="152.4" fill="#918D84"> · enter start there · esc leave</tspan></text>
+</g>
+</svg>
