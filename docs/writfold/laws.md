@@ -4637,6 +4637,7 @@ session_clears_its_rungs (folders hosts : Bool) : (sessionRungs folders hosts).w
 ```
 
 - Implemented by: `native.approval.session_rungs`
+- Caught by: `approval-law-session-writes`
 
 ### `Calculus.Approval.outside_never_covered`
 
@@ -4658,6 +4659,7 @@ deny_never_lifted (held : Grants.Grants) (c : Tri) (w n f o folders hosts : Bool
 ```
 
 - Implemented by: `native.approval.session_rungs`
+- Caught by: `run-law-readonly-runs`
 
 ### `Calculus.Approval.child_cover_narrows`
 
