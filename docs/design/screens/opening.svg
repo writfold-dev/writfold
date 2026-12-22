@@ -1,6 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="876" height="212" viewBox="0 0 876 212" role="img" aria-label="A session opens: The first rows of a new session: its name and version, the model, how you are signed in, the folder and the branch, and two hints. A resumed session names itself here, and `/new` names the one it left. `[screen] tips = false` leaves the hints out.">
+<svg xmlns="http://www.w3.org/2000/svg" width="876" height="234" viewBox="0 0 876 234" role="img" aria-label="A session opens: The first rows of a new session: its name and version, the model, how you are signed in, the folder and the branch, and two hints. A resumed session names itself here, and `/new` names the one it left. `[screen] tips = false` leaves the hints out.">
 <title>A session opens: The first rows of a new session: its name and version, the model, how you are signed in, the folder and the branch, and two hints. A resumed session names itself here, and `/new` names the one it left. `[screen] tips = false` leaves the hints out.</title>
-<rect width="876" height="212" rx="10" fill="#1A1917"/>
+<rect width="876" height="234" rx="10" fill="#1A1917"/>
 <g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="14" fill="#E8E4DA">
 <path d="M18 95.0h840" stroke="#3B3935"/>
 <path d="M18 139.0h840" stroke="#3B3935"/>
@@ -8,7 +8,8 @@
 <text y="55" xml:space="preserve"><tspan x="34.8" fill="#66625B">⎿</tspan><tspan x="43.2" fill="#918D84"> gpt-6.3-astra · Using ChatGPT plan · ~/work/ledgerlite · fix/sign</tspan></text>
 <text y="77" xml:space="preserve"><tspan x="34.8" fill="#66625B">⎿</tspan><tspan x="43.2" fill="#918D84"> /help for commands · shift+tab asks before each change</tspan></text>
 <text y="121" xml:space="preserve"><tspan x="18.0" fill="#D97757">❯</tspan><tspan x="26.4" fill="#E8E4DA"> █</tspan></text>
-<text y="165" xml:space="preserve"><tspan x="18.0" fill="#66625B">╭─ </tspan><tspan x="43.2" fill="#D97757">gpt-6.3-astra</tspan><tspan x="152.4" fill="#66625B"> · </tspan><tspan x="177.6" fill="#918D84">fix/sign</tspan><tspan x="244.8" fill="#66625B"> · </tspan><tspan x="270.0" fill="#918D84">auto                                                          </tspan><tspan x="790.8" fill="#66625B">s-7f3a9c</tspan></text>
-<text y="187" xml:space="preserve"><tspan x="18.0" fill="#66625B">╰─ </tspan><tspan x="43.2" fill="#D97757">» idle</tspan><tspan x="93.6" fill="#918D84"> · ctrl+o output · ctrl+c clear, twice to exit</tspan></text>
+<text y="165" xml:space="preserve"><tspan x="18.0" fill="#66625B">╭─</tspan><tspan x="43.2" fill="#E8E4DA">~/work/ledgerlite</tspan><tspan x="186.0" fill="#66625B"> · </tspan><tspan x="211.2" fill="#918D84">fix/sign</tspan><tspan x="278.4" fill="#66625B"> · </tspan><tspan x="303.6" fill="#918D84">clean</tspan><tspan x="790.8" fill="#66625B">s-7f3a9c</tspan></text>
+<text y="187" xml:space="preserve"><tspan x="18.0" fill="#66625B">│  </tspan><tspan x="43.2" fill="#D97757">gpt-6.3-astra</tspan><tspan x="152.4" fill="#66625B"> · </tspan><tspan x="177.6" fill="#918D84">auto</tspan></text>
+<text y="209" xml:space="preserve"><tspan x="18.0" fill="#66625B">╰─ </tspan><tspan x="43.2" fill="#D97757">» idle</tspan><tspan x="93.6" fill="#918D84"> · ctrl+o output · ctrl+c clear, twice to exit</tspan></text>
 </g>
 </svg>

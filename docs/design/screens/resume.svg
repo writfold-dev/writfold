@@ -1,6 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="876" height="322" viewBox="0 0 876 322" role="img" aria-label="Resume: A call&#x27;s intent is journaled before it runs. After a crash, an intent with no outcome is uncertain: shown, never run again by the harness, never reported as not run.">
+<svg xmlns="http://www.w3.org/2000/svg" width="876" height="344" viewBox="0 0 876 344" role="img" aria-label="Resume: A call&#x27;s intent is journaled before it runs. After a crash, an intent with no outcome is uncertain: shown, never run again by the harness, never reported as not run.">
 <title>Resume: A call&#x27;s intent is journaled before it runs. After a crash, an intent with no outcome is uncertain: shown, never run again by the harness, never reported as not run.</title>
-<rect width="876" height="322" rx="10" fill="#1A1917"/>
+<rect width="876" height="344" rx="10" fill="#1A1917"/>
 <g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="14" fill="#E8E4DA">
 <path d="M18 205.0h840" stroke="#3B3935"/>
 <path d="M18 249.0h840" stroke="#3B3935"/>
@@ -13,7 +13,8 @@
 <text y="165" xml:space="preserve"><tspan x="34.8" fill="#66625B">⎿</tspan><tspan x="43.2" fill="#918D84"> … 40 earlier lines</tspan></text>
 <text y="187" xml:space="preserve"><tspan x="34.8" fill="#66625B">⎿</tspan><tspan x="43.2" fill="#5DBB74"> complete · kb:hook · #25</tspan></text>
 <text y="231" xml:space="preserve"><tspan x="18.0" fill="#D97757">❯</tspan><tspan x="26.4" fill="#E8E4DA"> █</tspan></text>
-<text y="275" xml:space="preserve"><tspan x="18.0" fill="#66625B">╭─ </tspan><tspan x="43.2" fill="#D97757">fable-5.2</tspan><tspan x="118.8" fill="#66625B"> · </tspan><tspan x="144.0" fill="#918D84">fix/timeout-default</tspan><tspan x="303.6" fill="#66625B"> · </tspan><tspan x="328.8" fill="#918D84">ctx 6% </tspan><tspan x="387.6" fill="#E8B98A">▰</tspan><tspan x="396.0" fill="#66625B">▱▱▱▱▱▱▱</tspan><tspan x="454.8" fill="#66625B"> · </tspan><tspan x="480.0" fill="#E5B454">1 uncertain call</tspan><tspan x="740.4" fill="#66625B">session 7f3a9c</tspan></text>
-<text y="297" xml:space="preserve"><tspan x="18.0" fill="#66625B">╰─ </tspan><tspan x="43.2" fill="#D97757">» idle</tspan><tspan x="93.6" fill="#918D84"> · ctrl+o output · ctrl+c clear, again to exit</tspan></text>
+<text y="275" xml:space="preserve"><tspan x="18.0" fill="#66625B">╭─</tspan><tspan x="43.2" fill="#E8E4DA">~/work/harbor</tspan><tspan x="152.4" fill="#66625B"> · </tspan><tspan x="177.6" fill="#918D84">fix/timeout-default</tspan><tspan x="337.2" fill="#66625B"> · </tspan><tspan x="362.4" fill="#918D84">2 changed</tspan><tspan x="740.4" fill="#66625B">session 7f3a9c</tspan></text>
+<text y="297" xml:space="preserve"><tspan x="18.0" fill="#66625B">│  </tspan><tspan x="43.2" fill="#D97757">fable-5.2</tspan><tspan x="118.8" fill="#66625B"> · </tspan><tspan x="144.0" fill="#918D84">ctx 6% </tspan><tspan x="202.8" fill="#E8B98A">▰</tspan><tspan x="211.2" fill="#66625B">▱▱▱▱▱▱▱</tspan><tspan x="270.0" fill="#66625B"> · </tspan><tspan x="295.2" fill="#E5B454">1 uncertain call</tspan></text>
+<text y="319" xml:space="preserve"><tspan x="18.0" fill="#66625B">╰─ </tspan><tspan x="43.2" fill="#D97757">» idle</tspan><tspan x="93.6" fill="#918D84"> · ctrl+o output · ctrl+c clear, again to exit</tspan></text>
 </g>
 </svg>

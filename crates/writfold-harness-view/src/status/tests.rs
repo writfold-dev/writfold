@@ -289,9 +289,7 @@ fn the_plan_is_after_the_model_and_outlasts_the_mode() {
         ..full()
     };
     let at = |width| facts(&fields, room(width)).text;
-    assert!(
-        at(200).starts_with("│  fable-5.2 · Using ChatGPT plan · confirm")
-    );
+    assert!(at(200).starts_with("│  fable-5.2 · Using ChatGPT plan · confirm"));
     let mut without_mode = 0;
     for width in 40..=200 {
         let line = at(width);

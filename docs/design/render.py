@@ -103,12 +103,18 @@ def paint(tone, text, width):
 
 
 def status(tone, text, width):
-    """A status line in the tones `status.rs` gives its fields."""
+    """A row of the status box (`o` where, `s` what, `t` doing) in the tones `status.rs` gives its fields."""
     left, _, right = text.partition('{>}')
     fields = left.split(' · ')
     moved = 'policy moved' in left
-    if tone == 's':
-        segs = [('f', '╭─ ')]
+    if tone == 'o':
+        segs = [('f', '╭─')]
+        for n, field in enumerate(f for f in fields if f):
+            segs.append(('f', ' · ' if n else ' '))
+            warns = field in ('not a repository', 'your home folder, not a project')
+            segs.append(('warn' if warns else 'fg' if n == 0 else 'dim', field))
+    elif tone == 's':
+        segs = [('f', '│  ')]
         for n, field in enumerate(fields):
             if n:
                 segs.append(('f', ' · '))
@@ -260,7 +266,7 @@ def rows(lines, width=WIDTH):
             painted = [('hr', '')]
         elif tone == '~':
             painted = [('note', e(text))]
-        elif tone in 'st':
+        elif tone in 'ost':
             painted = [status(tone, text, width)]
         elif tone == 'b':
             painted = [box(text, width)]

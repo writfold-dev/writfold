@@ -1,6 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="876" height="322" viewBox="0 0 876 322" role="img" aria-label="Streaming: A session has the whole screen (the frames show its rows without the empty ones). Finished blocks never change. Only the open block, the prompt and the status box are repainted. A running call shows its last four rows. The working line over the prompt says how long the turn has taken.">
+<svg xmlns="http://www.w3.org/2000/svg" width="876" height="344" viewBox="0 0 876 344" role="img" aria-label="Streaming: A session has the whole screen (the frames show its rows without the empty ones). Finished blocks never change. Only the open block, the prompt and the status box are repainted. A running call shows its last four rows. The working line over the prompt says how long the turn has taken.">
 <title>Streaming: A session has the whole screen (the frames show its rows without the empty ones). Finished blocks never change. Only the open block, the prompt and the status box are repainted. A running call shows its last four rows. The working line over the prompt says how long the turn has taken.</title>
-<rect width="876" height="322" rx="10" fill="#1A1917"/>
+<rect width="876" height="344" rx="10" fill="#1A1917"/>
 <g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="14" fill="#E8E4DA">
 <rect x="12.0" y="18" width="852.0" height="22" rx="4" fill="#302E2A"/>
 <path d="M18 205.0h840" stroke="#3B3935"/>
@@ -14,7 +14,8 @@
 <text y="165" xml:space="preserve"><tspan x="34.8" fill="#66625B">⎿</tspan><tspan x="43.2" fill="#918D84"> assertion `left == right` failed: left: 50ms, right: 5ms</tspan></text>
 <text y="187" xml:space="preserve"><tspan x="34.8" fill="#66625B">⎿</tspan><tspan x="43.2" fill="#918D84"> test result: FAILED. 1 passed; 1 failed; 142 filtered out</tspan></text>
 <text y="231" xml:space="preserve"><tspan x="18.0" fill="#D97757">❯</tspan><tspan x="26.4" fill="#E8E4DA"> █</tspan></text>
-<text y="275" xml:space="preserve"><tspan x="18.0" fill="#66625B">╭─ </tspan><tspan x="43.2" fill="#D97757">fable-5.2</tspan><tspan x="118.8" fill="#66625B"> · </tspan><tspan x="144.0" fill="#918D84">fix/timeout-default</tspan><tspan x="303.6" fill="#66625B"> · </tspan><tspan x="328.8" fill="#918D84">ctx 7% </tspan><tspan x="387.6" fill="#E8B98A">▰</tspan><tspan x="396.0" fill="#66625B">▱▱▱▱▱▱▱</tspan><tspan x="740.4" fill="#66625B">session 7f3a9c</tspan></text>
-<text y="297" xml:space="preserve"><tspan x="18.0" fill="#66625B">╰─ </tspan><tspan x="43.2" fill="#D97757">» Run(cargo test -p harbor timeout)</tspan><tspan x="337.2" fill="#918D84"> · esc interrupt · ctrl+o output</tspan></text>
+<text y="275" xml:space="preserve"><tspan x="18.0" fill="#66625B">╭─</tspan><tspan x="43.2" fill="#E8E4DA">~/work/harbor</tspan><tspan x="152.4" fill="#66625B"> · </tspan><tspan x="177.6" fill="#918D84">fix/timeout-default</tspan><tspan x="337.2" fill="#66625B"> · </tspan><tspan x="362.4" fill="#918D84">2 changed</tspan><tspan x="740.4" fill="#66625B">session 7f3a9c</tspan></text>
+<text y="297" xml:space="preserve"><tspan x="18.0" fill="#66625B">│  </tspan><tspan x="43.2" fill="#D97757">fable-5.2</tspan><tspan x="118.8" fill="#66625B"> · </tspan><tspan x="144.0" fill="#918D84">ctx 7% </tspan><tspan x="202.8" fill="#E8B98A">▰</tspan><tspan x="211.2" fill="#66625B">▱▱▱▱▱▱▱</tspan></text>
+<text y="319" xml:space="preserve"><tspan x="18.0" fill="#66625B">╰─ </tspan><tspan x="43.2" fill="#D97757">» Run(cargo test -p harbor timeout)</tspan><tspan x="337.2" fill="#918D84"> · esc interrupt · ctrl+o output</tspan></text>
 </g>
 </svg>

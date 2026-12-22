@@ -532,11 +532,19 @@ The conversation, the mode and the model you chose come back. Session approvals 
 
 ### The status box
 
-The first line under the prompt says, in this order: the model, `Using ChatGPT plan` while requests use it, the branch of the work tree (or the short commit when no branch is checked out), the mode, and how full the main agent's context is. After those come the agents, what the turn still owes and the calls whose effect is unknown. The session's ID is at the right edge.
+Three lines under the prompt.
 
-`ctx` is the size the last response reported, over the window OpenAI documents for the model, rounded up. It is absent before the first response, after a context cut until the next response, and for a model the harness has no window for. Once the size reaches `WRITFOLD_COMPACT_AT` the second line says that a cut is due; it is made when the turn ends.
+The first says where the session is: the folder, the branch (`detached at 4f2a91c` when none is checked out), `clean` or `N changed` (the paths `git status` lists), and `ahead N` and `behind N` against the upstream as you last fetched it; the harness never fetches for this. The session's ID is at the right edge. A folder that is no repository, or your home folder, is said there in yellow. Git is asked when the session starts, after a call that can change the work tree and when a turn ends, never on a timer, so a change you make elsewhere shows after the next call or turn. In a tree where Git takes longer than two seconds the line says `changes not counted`.
 
-A narrow terminal drops fields in a fixed order. What is owed and what is uncertain are never dropped.
+The second says the model, `Using ChatGPT plan` while requests use it, the mode, and how full the main agent's context is. After those come the agents, what the turn still owes and the calls whose effect is unknown. `ctx` is the size the last response reported, over the window OpenAI documents for the model, rounded up. It is absent before the first response, after a context cut until the next response, and for a model the harness has no window for.
+
+The third says what the session is doing and the keys that act now. Once the context reaches `WRITFOLD_COMPACT_AT` it says that a cut is due; the cut is made when the turn ends.
+
+A narrow terminal drops fields in a fixed order. What is owed, what is uncertain and a warning are never dropped.
+
+### The agent rows
+
+While a child works, each agent has a row under the box: its name, what it is doing now, and at the right edge its requests of its budget, its time and its tokens. A second child of one name is `tester#2`, the name `mail` uses. A child's time runs from its spawn to the end of its turn; main's time and tokens are the turn's. A count the provider has not reported is blank. On a narrow terminal the words are cut before the numbers are. When a child ends, the last row of its `Spawn` in the transcript says what it cost.
 
 ## Spawning by profile
 

@@ -1,6 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="876" height="344" viewBox="0 0 876 344" role="img" aria-label="Instructions at start: The files are one host block with a receipt, so you see what the model was given. A file is loaded whole or not at all, and one that was not loaded is named.">
+<svg xmlns="http://www.w3.org/2000/svg" width="876" height="366" viewBox="0 0 876 366" role="img" aria-label="Instructions at start: The files are one host block with a receipt, so you see what the model was given. A file is loaded whole or not at all, and one that was not loaded is named.">
 <title>Instructions at start: The files are one host block with a receipt, so you see what the model was given. A file is loaded whole or not at all, and one that was not loaded is named.</title>
-<rect width="876" height="344" rx="10" fill="#1A1917"/>
+<rect width="876" height="366" rx="10" fill="#1A1917"/>
 <g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="14" fill="#E8E4DA">
 <path d="M18 227.0h840" stroke="#3B3935"/>
 <path d="M18 271.0h840" stroke="#3B3935"/>
@@ -14,7 +14,8 @@
 <text y="187" xml:space="preserve"><tspan x="34.8" fill="#66625B">⎿</tspan><tspan x="43.2" fill="#918D84"> run fix-timeout-default · step 2 of 4: fix · gates owed: unit [open]</tspan></text>
 <text y="209" xml:space="preserve"><tspan x="34.8" fill="#66625B">⎿</tspan><tspan x="43.2" fill="#5DBB74"> complete · kb:hook · #1</tspan></text>
 <text y="253" xml:space="preserve"><tspan x="18.0" fill="#D97757">❯</tspan><tspan x="26.4" fill="#E8E4DA"> █</tspan></text>
-<text y="297" xml:space="preserve"><tspan x="18.0" fill="#66625B">╭─ </tspan><tspan x="43.2" fill="#D97757">gpt-6.3-astra</tspan><tspan x="152.4" fill="#66625B"> · </tspan><tspan x="177.6" fill="#918D84">Using ChatGPT plan</tspan><tspan x="328.8" fill="#66625B"> · </tspan><tspan x="354.0" fill="#918D84">fix/timeout-default</tspan><tspan x="513.6" fill="#66625B"> · </tspan><tspan x="538.8" fill="#918D84">auto</tspan><tspan x="572.4" fill="#66625B"> · </tspan><tspan x="597.6" fill="#918D84">ctx 3% </tspan><tspan x="656.4" fill="#E8B98A">▰</tspan><tspan x="664.8" fill="#66625B">▱▱▱▱▱▱▱</tspan></text>
-<text y="319" xml:space="preserve"><tspan x="18.0" fill="#66625B">╰─ </tspan><tspan x="43.2" fill="#D97757">» idle</tspan><tspan x="93.6" fill="#918D84"> · ctrl+o output · ctrl+c clear, twice to exit · shift+tab mode</tspan></text>
+<text y="297" xml:space="preserve"><tspan x="18.0" fill="#66625B">╭─</tspan><tspan x="43.2" fill="#E8E4DA">~/work/harbor</tspan><tspan x="152.4" fill="#66625B"> · </tspan><tspan x="177.6" fill="#918D84">fix/timeout-default</tspan><tspan x="337.2" fill="#66625B"> · </tspan><tspan x="362.4" fill="#918D84">2 changed</tspan></text>
+<text y="319" xml:space="preserve"><tspan x="18.0" fill="#66625B">│  </tspan><tspan x="43.2" fill="#D97757">gpt-6.3-astra</tspan><tspan x="152.4" fill="#66625B"> · </tspan><tspan x="177.6" fill="#918D84">Using ChatGPT plan</tspan><tspan x="328.8" fill="#66625B"> · </tspan><tspan x="354.0" fill="#918D84">auto</tspan><tspan x="387.6" fill="#66625B"> · </tspan><tspan x="412.8" fill="#918D84">ctx 3% </tspan><tspan x="471.6" fill="#E8B98A">▰</tspan><tspan x="480.0" fill="#66625B">▱▱▱▱▱▱▱</tspan></text>
+<text y="341" xml:space="preserve"><tspan x="18.0" fill="#66625B">╰─ </tspan><tspan x="43.2" fill="#D97757">» idle</tspan><tspan x="93.6" fill="#918D84"> · ctrl+o output · ctrl+c clear, twice to exit · shift+tab mode</tspan></text>
 </g>
 </svg>

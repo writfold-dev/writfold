@@ -1,6 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="876" height="322" viewBox="0 0 876 322" role="img" aria-label="The agent asks: Options, one focused, and a row to type an answer.">
+<svg xmlns="http://www.w3.org/2000/svg" width="876" height="344" viewBox="0 0 876 344" role="img" aria-label="The agent asks: Options, one focused, and a row to type an answer.">
 <title>The agent asks: Options, one focused, and a row to type an answer.</title>
-<rect width="876" height="322" rx="10" fill="#1A1917"/>
+<rect width="876" height="344" rx="10" fill="#1A1917"/>
 <g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="14" fill="#E8E4DA">
 <rect x="12.0" y="128" width="852.0" height="22" rx="4" fill="#302E2A"/>
 <text y="33" xml:space="preserve"><tspan x="18.0" fill="#D97757">●</tspan><tspan x="26.4" fill="#E8E4DA"> The fixture in tests/slow.rs waits 20 ms, so a 5 ms default fails it. There are two ways to go.</tspan></text>
@@ -13,7 +13,8 @@
 <text y="187" xml:space="preserve"><tspan x="18.0" fill="#66625B">│  </tspan><tspan x="60.0" fill="#918D84">3.</tspan><tspan x="76.8" fill="#E8E4DA"> Leave 50 ms</tspan><tspan x="177.6" fill="#918D84">                and record a decision that replaces D-014</tspan></text>
 <text y="209" xml:space="preserve"><tspan x="18.0" fill="#66625B">│  </tspan><tspan x="60.0" fill="#918D84">4.</tspan><tspan x="76.8" fill="#E8E4DA"> Something else:</tspan><tspan x="211.2" fill="#918D84">            type an answer</tspan></text>
 <text y="231" xml:space="preserve"><tspan x="18.0" fill="#66625B">╰─ </tspan><tspan x="43.2" fill="#918D84">↑↓ move · 1–4 pick · enter confirm · tab type · esc dismiss</tspan></text>
-<text y="275" xml:space="preserve"><tspan x="18.0" fill="#66625B">╭─ </tspan><tspan x="43.2" fill="#D97757">fable-5.2</tspan><tspan x="118.8" fill="#66625B"> · </tspan><tspan x="144.0" fill="#918D84">fix/timeout-default</tspan><tspan x="303.6" fill="#66625B"> · </tspan><tspan x="328.8" fill="#918D84">ctx 21% </tspan><tspan x="396.0" fill="#E8B98A">▰▰</tspan><tspan x="412.8" fill="#66625B">▱▱▱▱▱▱</tspan><tspan x="740.4" fill="#66625B">session 7f3a9c</tspan></text>
-<text y="297" xml:space="preserve"><tspan x="18.0" fill="#66625B">╰─ </tspan><tspan x="43.2" fill="#D97757">» waiting for the operator</tspan><tspan x="261.6" fill="#918D84"> · esc dismiss · ctrl+o output</tspan></text>
+<text y="275" xml:space="preserve"><tspan x="18.0" fill="#66625B">╭─</tspan><tspan x="43.2" fill="#E8E4DA">~/work/harbor</tspan><tspan x="152.4" fill="#66625B"> · </tspan><tspan x="177.6" fill="#918D84">fix/timeout-default</tspan><tspan x="337.2" fill="#66625B"> · </tspan><tspan x="362.4" fill="#918D84">2 changed</tspan><tspan x="740.4" fill="#66625B">session 7f3a9c</tspan></text>
+<text y="297" xml:space="preserve"><tspan x="18.0" fill="#66625B">│  </tspan><tspan x="43.2" fill="#D97757">fable-5.2</tspan><tspan x="118.8" fill="#66625B"> · </tspan><tspan x="144.0" fill="#918D84">ctx 21% </tspan><tspan x="211.2" fill="#E8B98A">▰▰</tspan><tspan x="228.0" fill="#66625B">▱▱▱▱▱▱</tspan></text>
+<text y="319" xml:space="preserve"><tspan x="18.0" fill="#66625B">╰─ </tspan><tspan x="43.2" fill="#D97757">» waiting for the operator</tspan><tspan x="261.6" fill="#918D84"> · esc dismiss · ctrl+o output</tspan></text>
 </g>
 </svg>

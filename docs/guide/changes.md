@@ -10,6 +10,8 @@ A line marked **fix** changed an answer that was wrong; anything depending on th
 
 ## Unreleased
 
+- **The status box says where you are**: the folder, the branch, how many paths changed and how far the branch is ahead or behind. It warns when the session is in your home folder or outside a repository (#949).
+- **Agent rows end with their numbers.** Each row says who, what it is doing now, and at the right edge its requests, time and tokens, in columns. A second child of one name is `tester#2`, and a finished spawn says what it cost (#947).
 - **A stop rule you told the model to leave no longer makes every later turn answer three times.** When a turn ends owing only what the last one already ended owing, and nothing it did brought the rule in again, it ends at once, still marked as owing. The screen shows one row, `✗ still owed: …`. A rule without scope keys keeps its two continuations (#916).
 - A refused stop is laid out like a refused call: the rule, what it owes, its file and the next step (#916).
 
