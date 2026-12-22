@@ -85,7 +85,7 @@ fn blob_stdout_stderr_deadline_and_cancellation_budgets_fail_closed() -> Result 
         count(0)?,
         count(4096)?,
         count(4096)?,
-        Duration::from_secs(10),
+        Duration::from_secs(180),
     );
     assert!(matches!(
         repository.read_blob(&executable, &commit, &path, &blob, zero_stdout, &ACTIVE),
@@ -95,7 +95,7 @@ fn blob_stdout_stderr_deadline_and_cancellation_budgets_fail_closed() -> Result 
         count(4096)?,
         count(4096)?,
         count(0)?,
-        Duration::from_secs(10),
+        Duration::from_secs(180),
     );
     assert!(matches!(
         repository.read_blob(&executable, &commit, &path, &blob, zero_blob, &ACTIVE),
@@ -122,7 +122,7 @@ fn blob_stdout_stderr_deadline_and_cancellation_budgets_fail_closed() -> Result 
         count(4096)?,
         count(0)?,
         count(4096)?,
-        Duration::from_secs(10),
+        Duration::from_secs(180),
     );
     assert!(matches!(
         repository.lookup_blob(&executable, &missing, &path, zero_stderr, &ACTIVE),

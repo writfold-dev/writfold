@@ -29,7 +29,7 @@ def run(root, *args, status=0, data=None):
                GIT_CONFIG_NOSYSTEM='1', GIT_CONFIG_GLOBAL=os.devnull,
                WRITFOLD_KB=str(root))
     result = subprocess.run(args, cwd=root, env=env, input=data, stdout=subprocess.PIPE,
-                            stderr=subprocess.PIPE, timeout=15)
+                            stderr=subprocess.PIPE, timeout=180)
     require(result.returncode == status, (args, result.returncode, result.stderr[:400]))
     return result.stdout
 

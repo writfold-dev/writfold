@@ -203,7 +203,7 @@ pub fn serve_odd(kind: Odd) -> String {
             }
         }
         let head = "HTTP/1.1 200 X\r\nContent-Type: text/event-stream\r\nConnection: close\r\n\r\n";
-        let long = std::time::Duration::from_secs(5);
+        let long = std::time::Duration::from_secs(60);
         match kind {
             Odd::Silent => std::thread::sleep(long),
             Odd::Stall(prefix) => {

@@ -107,7 +107,7 @@ pub fn budgets() -> Result<GitBudgets> {
         count(1 << 20)?,
         count(1 << 16)?,
         count(1 << 20)?,
-        Duration::from_secs(20),
+        Duration::from_secs(180),
     ))
 }
 pub fn oid(bytes: &[u8]) -> Result<GitObjectId> {

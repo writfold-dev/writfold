@@ -163,6 +163,7 @@ impl Table<'_> {
             earlier.poll(present);
             looks.poll(present, &mut scene, self.screen, self.term.size())?;
             let now_ms = u64::try_from(started.elapsed().as_millis()).unwrap_or(u64::MAX);
+            present.take_back(&mut scene);
             present.follow_turn(&mut scene, (was_ms, now_ms));
             was_ms = now_ms;
             let (width, height) = self.term.size();
@@ -199,7 +200,13 @@ impl Table<'_> {
                 Step::Slash(Command::Load(id)) => tell(live, Msg::Load(id)),
                 Step::Login => signin.open(present),
                 Step::Auth(task) => signin.task(task, present, live),
-                Step::Quit => return Ok(Next::Leave),
+                Step::Quit => {
+                    // Leaving does not wait for the turn: it is stopped.
+                    if busy {
+                        stop(live, &scene, AgentId::MAIN);
+                    }
+                    return Ok(Next::Leave);
+                }
                 step => act(step, live, &scene),
             }
         }
@@ -238,6 +245,7 @@ fn act(step: Step, live: &Live, scene: &Scene) {
             agent: AgentId::MAIN,
             text,
         },
+        Step::TakeBack => Event::TakeBack,
         Step::Mail(to, text) => Event::OperatorMail { to, text },
         Step::Answer(reply) => answer_event(reply),
         Step::Mode(mode) => Event::Mode(mode),

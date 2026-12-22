@@ -8,10 +8,9 @@
 //! restored bytes; the bytes this session wrote are known to it.
 //! Tested-only bookkeeping: the decision is the kernel's.
 use sha2::{Digest, Sha256};
-use std::cell::RefCell;
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
-use std::rc::Rc;
+use std::sync::{Arc, Mutex};
 use writfold_harness::id::{AgentId, CallId};
 
 /// The SHA-256 of a file's bytes.
@@ -62,7 +61,7 @@ struct Shell {
 
 /// Shared by the `read` and `edit` tools and the post-tool site.
 #[derive(Clone, Debug, Default)]
-pub struct Seen(Rc<RefCell<State>>);
+pub struct Seen(Arc<Mutex<State>>);
 
 impl Seen {
     /// A read of `file` (of `size` bytes, at `digest`) returned `bytes` for `call`.
@@ -75,7 +74,7 @@ impl Seen {
         size: usize,
         bytes: std::ops::Range<usize>,
     ) {
-        if let Ok(mut state) = self.0.try_borrow_mut() {
+        if let Ok(mut state) = self.0.lock() {
             let file = file.to_path_buf();
             state.pending.insert(
                 call,
@@ -95,7 +94,7 @@ impl Seen {
     /// read of the same bytes adds to what was seen; a read of other bytes
     /// replaces it.
     pub fn recorded(&self, call: CallId) {
-        let Ok(mut state) = self.0.try_borrow_mut() else {
+        let Ok(mut state) = self.0.lock() else {
             return;
         };
         let Some(read) = state.pending.remove(&call) else {
@@ -127,7 +126,7 @@ impl Seen {
     /// A shell `call` was admitted with the ledger `from` bytes long: a
     /// write an edit tool made since then was judged at its own call.
     pub fn shell_admitted(&self, call: CallId, from: u64) {
-        if let Ok(mut state) = self.0.try_borrow_mut() {
+        if let Ok(mut state) = self.0.lock() {
             state.shell.insert(call, Shell { from, ended: None });
         }
     }
@@ -135,7 +134,7 @@ impl Seen {
     /// The shell `call` ended, and the harness attributed `files` to it
     /// (`None`: it could not).
     pub fn shell_ended(&self, call: CallId, files: Option<Vec<PathBuf>>) {
-        if let Ok(mut state) = self.0.try_borrow_mut() {
+        if let Ok(mut state) = self.0.lock() {
             state.shell.entry(call).or_default().ended = Some(files);
         }
     }
@@ -152,7 +151,7 @@ impl Seen {
     /// What a shell `call` was admitted at and attributed, once it ended;
     /// asked once, by the post-tool site.
     pub fn shell_taken(&self, call: CallId) -> Option<(u64, Option<Vec<PathBuf>>)> {
-        let mut state = self.0.try_borrow_mut().ok()?;
+        let mut state = self.0.lock().ok()?;
         let done = state.shell.remove(&call)?;
         Some((done.from, done.ended?))
     }
@@ -161,7 +160,7 @@ impl Seen {
     /// model no longer has the bytes. Generations stay: what changed stays
     /// changed.
     pub fn forget(&self) {
-        if let Ok(mut state) = self.0.try_borrow_mut() {
+        if let Ok(mut state) = self.0.lock() {
             state.read.clear();
             state.pending.clear();
         }
@@ -171,7 +170,7 @@ impl Seen {
     /// since, cover.
     pub fn read(&self, agent: AgentId, file: &Path) -> Option<Known> {
         self.0
-            .try_borrow()
+            .lock()
             .ok()?
             .read
             .get(&(agent, file.to_path_buf()))
@@ -180,7 +179,7 @@ impl Seen {
 
     /// The present write generation of `file`.
     pub fn generation(&self, file: &Path) -> u64 {
-        (self.0.try_borrow().ok())
+        (self.0.lock().ok())
             .and_then(|state| state.generation.get(file).copied())
             .unwrap_or(0)
     }
@@ -188,13 +187,13 @@ impl Seen {
     /// How many writes this session has made or seen made, in all: a
     /// number that moves whenever any file's generation does.
     pub fn writes(&self) -> u64 {
-        (self.0.try_borrow().ok()).map_or(0, |state| state.generation.values().sum())
+        (self.0.lock().ok()).map_or(0, |state| state.generation.values().sum())
     }
 
     /// Something other than `edit` changed `file` (a command, #456): its
     /// generation moves and no read of it is current any more.
     pub fn moved(&self, file: &Path) {
-        if let Ok(mut state) = self.0.try_borrow_mut() {
+        if let Ok(mut state) = self.0.lock() {
             let next = state
                 .generation
                 .get(file)
@@ -209,7 +208,7 @@ impl Seen {
     /// the result: what it had seen, with its own change applied (`flags`
     /// are the kernel's, or every byte for a file it created).
     pub fn wrote(&self, agent: AgentId, file: &Path, digest: Vec<u8>, flags: Vec<u8>) {
-        if let Ok(mut state) = self.0.try_borrow_mut() {
+        if let Ok(mut state) = self.0.lock() {
             let next = state
                 .generation
                 .get(file)

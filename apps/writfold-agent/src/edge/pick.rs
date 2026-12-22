@@ -33,6 +33,8 @@ pub struct Shared {
     login: AtomicU8,
     /// The loop opened the pager (`/help`), until the reader takes it.
     paged: AtomicBool,
+    /// Messages wait for the next request: Up takes them back (#872).
+    waiting: AtomicBool,
     /// A prompt the loop put in the editor, until the reader takes it.
     loaded: std::sync::Mutex<Option<String>>,
 }
@@ -42,6 +44,14 @@ impl Shared {
     pub fn set_box(&self, keys: bool, typing: bool) {
         self.boxed.store(keys, Ordering::Relaxed);
         self.typing.store(typing, Ordering::Relaxed);
+    }
+
+    pub fn set_waiting(&self, some: bool) {
+        self.waiting.store(some, Ordering::Relaxed);
+    }
+
+    pub fn waiting(&self) -> bool {
+        self.waiting.load(Ordering::Relaxed)
     }
 
     /// The rewind list has the keys, or not.

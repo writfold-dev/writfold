@@ -137,6 +137,10 @@ pub struct Scene {
     /// The prompts submitted to the main agent, in order: what a rewind
     /// offers (#454).
     pub prompts: Vec<String>,
+    /// What the operator typed that waits for the next request (#872).
+    pub waiting: Vec<String>,
+    /// Words that were not sent, until the loop puts them in the editor.
+    pub given_back: Option<String>,
     /// Each agent's last refused stop this turn: what an unsettled end
     /// still owes, kept in its status after the turn.
     owed: Vec<(AgentId, String)>,
@@ -396,6 +400,14 @@ impl Scene {
         self.refused(*agent, *site, shown);
     }
 
+    /// A message goes back to the editor, after one that already does.
+    fn gave_back(&mut self, text: &str) {
+        self.given_back = Some(match self.given_back.take() {
+            Some(before) => format!("{before}\n\n{text}"),
+            None => text.to_owned(),
+        });
+    }
+
     /// Apply one change from the engine.
     pub fn apply(&mut self, view: &View) {
         match view {
@@ -444,6 +456,8 @@ impl Scene {
                 self.status(*agent, "thinking".to_owned(), true);
             }
             View::Text { agent, text } => self.text(*agent, text),
+            View::Waiting { texts } => self.waiting.clone_from(texts),
+            View::GivenBack { text } => self.gave_back(text),
             View::Delta { agent, text } => self.delta(*agent, text),
             View::CallStarted {
                 agent,

@@ -1,32 +1,47 @@
 //! The model's side of the driver: the requests of agents that are ready
 //! together are put together (#526), and each response becomes events.
-use super::{Driver, Ports};
+use super::{Aside, Driver, Ports};
 use crate::{
-    event::{Event, View, Wanted},
+    engine::Engine,
+    event::{Event, Wanted},
     port::ModelStep,
 };
 
 impl Driver {
     /// Put every waiting request to the model together, and queue what it
-    /// said, agent by agent, in the order the requests were made. `None`
+    /// said, agent by agent, in the order the requests were made. False
     /// when none waits.
-    pub(super) fn ask_model(&mut self, ports: &mut Ports<'_>) -> Option<Vec<View>> {
+    pub(super) fn ask_model(
+        &mut self,
+        engine: &mut Engine,
+        ports: &mut Ports<'_>,
+        aside: Option<&mut Aside<'_>>,
+    ) -> bool {
         if self.requests.is_empty() {
-            return None;
+            return false;
         }
         let requests = self.admitted(ports);
-        let replies = ports.model.next_many(&requests);
+        let model = &mut *ports.model;
+        let work = |_: &_| model.next_many(&requests);
+        let replies = self.beside(work, (engine, ports.journal.as_deref_mut()), aside);
         for ((agent, _), steps) in requests.iter().zip(replies) {
             self.replied(*agent, steps, ports.tools);
         }
-        Some(Vec::new())
+        true
     }
 
     /// Ask for the summary a cut waits for (#854). Its exact bytes go through
     /// the model-request site like any request's; one that is held, like one
     /// that fails, leaves the cut without a summary.
-    pub(super) fn ask_digest(&mut self, ports: &mut Ports<'_>) -> Option<Vec<View>> {
-        let (agent, keep, words) = self.digest.take()?;
+    pub(super) fn ask_digest(
+        &mut self,
+        engine: &mut Engine,
+        ports: &mut Ports<'_>,
+        aside: Option<&mut Aside<'_>>,
+    ) -> bool {
+        let Some((agent, keep, words)) = self.digest.take() else {
+            return false;
+        };
         let without = |why: String| crate::event::Digest {
             text: Err(why),
             used: None,
@@ -35,11 +50,15 @@ impl Driver {
             None => without("this model writes no summary".to_owned()),
             Some(bytes) => match held(agent, &bytes, ports) {
                 Some(why) => without(why),
-                None => ports.model.digest(agent, &bytes),
+                None => {
+                    let model = &mut *ports.model;
+                    let work = |_: &_| model.digest(agent, &bytes);
+                    self.beside(work, (engine, ports.journal.as_deref_mut()), aside)
+                }
             },
         };
         self.push(Event::Digested { agent, digest });
-        Some(Vec::new())
+        true
     }
 
     /// The waiting requests that may go. Each is assembled, and the policy

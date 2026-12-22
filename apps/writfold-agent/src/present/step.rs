@@ -8,6 +8,8 @@ use writfold_harness_view::decide::Reply;
 pub enum Step {
     Continue,
     Submit(String),
+    /// Take back what waits for the next request (#872).
+    TakeBack,
     Interrupt,
     Quit,
     /// The operator stopped this agent from the picker.

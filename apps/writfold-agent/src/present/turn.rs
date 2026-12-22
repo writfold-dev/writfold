@@ -7,7 +7,7 @@ use writfold_harness_view::{
     layout::Room,
     line::{Line, Tone},
     scene::Scene,
-    working::Turn,
+    working::{self, Turn},
 };
 
 impl Present {
@@ -40,6 +40,22 @@ impl Present {
         };
         let mut rows = vec![Line::new(Tone::Plain, "")];
         rows.extend(turn.rows(scene, now_ms, (!self.how.motion, self.how.tips), room));
+        rows.extend(working::waiting(&scene.waiting, room));
         rows
+    }
+
+    /// Words that were not sent go before whatever is typed now.
+    pub fn take_back(&mut self, scene: &mut Scene) {
+        self.shared.set_waiting(!scene.waiting.is_empty());
+        let Some(mut text) = scene.given_back.take() else {
+            return;
+        };
+        if !self.surface.draft_empty() {
+            text.push_str("\n\n");
+            text.push_str(self.surface.typed());
+        }
+        self.surface.load(&text);
+        self.shared.load(text);
+        self.clock.mark(Cause::Input);
     }
 }

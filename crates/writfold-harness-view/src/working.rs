@@ -39,6 +39,29 @@ pub const TIPS: [&str; 12] = [
     "/status shows the sign-in, the rules in force and what is allowed",
 ];
 
+/// Messages that wait, shown at most; the rest are counted.
+const WAITING: usize = 3;
+
+/// What the operator typed during the turn, dim, as it will stand in the
+/// transcript, and the key that takes it back (#872).
+pub fn waiting(texts: &[String], room: Room) -> Vec<Line> {
+    let mut rows: Vec<Line> = (texts.iter().take(WAITING))
+        .map(|text| {
+            let words = text.split_whitespace().collect::<Vec<_>>().join(" ");
+            Line::new(Tone::Dim, layout::fit(&format!("❯ {words}"), room))
+        })
+        .collect();
+    let more = match texts.len().saturating_sub(WAITING) {
+        0 => String::new(),
+        more => format!("+ {more} more · "),
+    };
+    if !texts.is_empty() {
+        let hint = format!("  {more}queued: sent with the next request · ↑ takes it back");
+        rows.push(Line::new(Tone::Faint, layout::fit(&hint, room)));
+    }
+    rows
+}
+
 /// What stood when a turn began.
 #[derive(Clone, Debug)]
 pub struct Turn {

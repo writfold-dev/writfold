@@ -27,6 +27,7 @@ pub enum Outcome {
     /// The prompt changed: paint it now.
     Repaint,
     Submit(String),
+    TakeBack,
     Interrupt,
     Quit,
     Arm,
@@ -120,6 +121,7 @@ impl Surface {
                 Outcome::Repaint
             }
             Input::Submit(text) => Outcome::Submit(text),
+            Input::TakeBack => Outcome::TakeBack,
             Input::Interrupt => Outcome::Interrupt,
             Input::Quit => Outcome::Quit,
             Input::Arm => Outcome::Arm,

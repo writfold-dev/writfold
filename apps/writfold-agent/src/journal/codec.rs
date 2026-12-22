@@ -136,6 +136,7 @@ pub fn applied(event: &Event) -> Value {
             json!({"counted": {"agent": agent.0, "tally": super::released::tally(tally)}})
         }
         Event::Interrupt { agent } => json!({"interrupt": agent.0}),
+        Event::TakeBack => json!({"take_back": true}),
         Event::OperatorMail { to, text } => json!({"operator_mail": {"to": to.0, "text": text}}),
         Event::Rewind { .. } | Event::Rewound { .. } => rewind_json(event),
         Event::Sealed { agent, note } => json!({"sealed": {"agent": agent.0, "note": note}}),

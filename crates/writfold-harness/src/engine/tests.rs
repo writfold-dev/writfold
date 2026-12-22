@@ -27,6 +27,7 @@ mod publish_reach;
 mod question;
 mod resume;
 mod session;
+mod steer;
 mod wayout;
 mod web_reach;
 

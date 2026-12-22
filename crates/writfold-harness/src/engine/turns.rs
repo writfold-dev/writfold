@@ -56,6 +56,10 @@ impl Engine {
     }
 
     pub(crate) fn prompt(&mut self, agent: AgentId, text: String, out: &mut Vec<Command>) {
+        if agent == AgentId::MAIN && !self.free() {
+            self.wait(text, out);
+            return;
+        }
         if self.phase(agent) != Some(Phase::Idle) {
             return;
         }
@@ -225,9 +229,21 @@ impl Engine {
     pub(crate) fn request(&mut self, agent: AgentId, out: &mut Vec<Command>) {
         // A request spends one of the agent's requests; with none left
         // the turn ends (`spent_never_requests`, #525).
+        let steered = if agent == AgentId::MAIN && !self.waiting.is_empty() {
+            self.take_waiting()
+        } else {
+            Vec::new()
+        };
+        if !steered.is_empty() {
+            out.push(Command::Show(View::Waiting { texts: Vec::new() }));
+        }
         let Some(state) = self.agents.get_mut(&agent) else {
             return;
         };
+        if !steered.is_empty() {
+            // The operator's word starts the allowance again, as a prompt does.
+            state.budget = budget::root(self.limits.root_fuel, budget::DEFAULT_DEPTH);
+        }
         let (left, may) = budget::spend(state.budget);
         state.budget = left;
         if !may {
@@ -239,7 +255,8 @@ impl Engine {
             self.interrupt(agent, out);
             return;
         }
-        let mail = self.mail.take(agent);
+        let mut mail = self.mail.take(agent);
+        mail.extend(steered);
         let Some(state) = self.agents.get_mut(&agent) else {
             return;
         };
@@ -337,6 +354,9 @@ impl Engine {
         // before it returns its own to its parent.
         if how == Ended::Interrupted {
             self.interrupt_children(agent, out);
+            if agent == AgentId::MAIN {
+                self.give_waiting_back(out);
+            }
         }
         if let Some((parent_id, _)) = parent {
             self.give_back(agent, parent_id);

@@ -98,6 +98,8 @@ impl Scene {
             | View::CallFinished { .. }
             | View::Refused { .. }
             | View::Notice { .. }
+            | View::Waiting { .. }
+            | View::GivenBack { .. }
             | View::Usage { .. }
             | View::RequestFailed { .. }
             | View::Loaded { .. }

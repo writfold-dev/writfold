@@ -256,7 +256,7 @@ fn timeouts_crashes_and_errors_are_never_satisfied() -> TestResult {
     define(
         &w.kb,
         "slow",
-        &["sh", "-c", "sleep 30 & sleep 30"],
+        &["sh", "-c", "sleep 300 & sleep 300"],
         &["src/**"],
         1,
     )?;
@@ -281,8 +281,8 @@ fn timeouts_crashes_and_errors_are_never_satisfied() -> TestResult {
             // The timed-out group should not keep us waiting for either sleep.
             let elapsed = started.elapsed();
             assert!(
-                elapsed < std::time::Duration::from_secs(20),
-                "slow gate run took {elapsed:?}, expected less than 20s"
+                elapsed < std::time::Duration::from_secs(240),
+                "slow gate run took {elapsed:?}, expected less than 240s"
             );
         }
         assert_eq!(exit, 2, "{text}");

@@ -117,6 +117,10 @@ of the tree. By the proved `native::receipt::search_cover` the result is
 result ends with the `next: search …` that continues it. A search is not a
 read: it never meets a `saw:` requirement and never licenses an `edit`.
 
+A search looks at no more than 200,000 entries and takes no more than 20
+seconds, nearest folders first. One that reaches a bound says so, gives what it
+found as `partial`, and names a narrower search. Esc stops it.
+
 ## Editing a file
 
 `edit PATH` has three forms (#455, #535): `{"before": "…", "after": "…"}`
@@ -453,10 +457,22 @@ The same refusal of something owed is shown twice, then put to the operator as a
 |---|---|
 | Enter | send the prompt |
 | Alt+Enter | a new line in the prompt |
-| Esc | interrupt what is running |
+| Esc | interrupt what is running; messages that wait go back to the prompt |
+| ↑ on an empty prompt | take back the messages that wait |
 | Ctrl+C | clear the prompt; on an empty prompt, leave |
 | Ctrl+D | on an empty prompt, leave |
 | Ctrl+O | the whole transcript, every agent's rows included, in a pager (↑↓ or j k, PgUp PgDn or b space, g G; Esc, q or Ctrl+O closes) |
+
+While a turn runs, a line over the prompt says how long it has taken and the tokens the provider has reported for it. When the turn ends, one line in the transcript says the time, the calls and the tokens. A command's output shows as it is printed.
+
+You can type while it works. The message stands over the prompt and goes with the turn's next request, after the results the model is waiting for, so it can change what happens next. If the turn ends first, the message starts the next one. If you press Esc, it goes back to the prompt and nothing runs until you press Enter. At most 32 wait.
+
+```toml
+# ~/.config/writfold/harness.toml
+[screen]
+tips = false     # no tip under the working line
+motion = false   # its glyph stands still
+```
 
 A paste is one edit and never sends the prompt. The demo's model is scripted, so a prompt typed into it is shown as not sent.
 

@@ -10,6 +10,11 @@ A line marked **fix** changed an answer that was wrong; anything depending on th
 
 ## v0.6.0-dev.84
 
+- **You can talk to it while it works.** A message typed during a turn stands over the prompt and goes with the turn's next request. Esc or ↑ gives it back to the prompt (#872).
+- **A working line** over the prompt shows the time and the tokens of the running turn, and a tip. A line at the end of the turn sums it up. `[screen] tips` and `motion` turn the parts off (#874).
+- **A command's output shows while it runs**, and a call is on the screen from the moment it starts (#871).
+- **fix: a search in a very large folder** ran for minutes and could not be stopped. It looks at up to 200,000 entries for up to 20 seconds, says when it was cut, and stops on Esc (#871).
+- Leaving during a turn stops the turn. It waited for its end.
 - `/compact` cuts the context when you ask, and `/compact WORDS` says what its summary should keep (#854).
 - A context cut keeps the newest 20,000 tokens of work, where it kept eight items, and leaves a summary the model wrote. The summary is marked as derived: it meets no rule, and a file read before the cut must be read again before an edit. It costs one request.
 - A cut nobody asked for now starts at 250,000 tokens of context for a model whose window is known (it was 120,000). `[compact] at` in your own harness file sets it, as `"60%"` of the window or a number of tokens; `WRITFOLD_COMPACT_AT` still wins.
