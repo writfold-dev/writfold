@@ -626,7 +626,8 @@ crate = "writfold-core"
 file = "crates/writfold-core/src/native/approval.rs"
 function = "covers_folders"
 lean = "writfold_core.native.approval.covers_folders"
-theorems = ["Writfold.Core.Conform.approval_covers_folders_implements"]
+theorems = ["Writfold.Core.Conform.approval_covers_folders_implements",
+  "Writfold.Core.Conform.approval_covers_folders_loop_spec"]
 total = "Writfold.Core.Conform.approval_covers_folders_implements"
 subsumes = ["TAU-N001", "TAU-P003"]
 mutants = ["approval-folders-any"]
@@ -646,7 +647,8 @@ crate = "writfold-core"
 file = "crates/writfold-core/src/native/approval.rs"
 function = "covers_hosts"
 lean = "writfold_core.native.approval.covers_hosts"
-theorems = ["Writfold.Core.Conform.approval_covers_hosts_implements"]
+theorems = ["Writfold.Core.Conform.approval_covers_hosts_implements",
+  "Writfold.Core.Conform.approval_covers_hosts_loop_spec"]
 total = "Writfold.Core.Conform.approval_covers_hosts_implements"
 subsumes = ["TAU-N001", "TAU-P003"]
 mutants = ["approval-hosts-none-asked"]
