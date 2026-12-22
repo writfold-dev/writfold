@@ -41,6 +41,7 @@ fn tool(name: &str) -> Result<Guarded<Run>, String> {
 fn call(line: &str, args: serde_json::Value) -> Call {
     Call {
         net: false,
+        shows: Vec::new(),
         id: CallId(1),
         agent: AgentId::MAIN,
         tool: "run".into(),
@@ -425,6 +426,7 @@ fn measure_the_inventory_saving() -> TestResult {
 
 mod approval;
 mod argv;
+mod folders;
 mod guarded;
 mod linked;
 mod reported;

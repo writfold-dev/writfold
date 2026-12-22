@@ -98,6 +98,7 @@ fn a_resumed_session_is_the_engine_that_was_and_decides_alike() {
                 outside("git push origin other"),
                 Wanted {
                     net: true,
+                    shows: Vec::new(),
                     ..want("kb", Kind::Kb, &format!("gate run fetch{n}"))
                 },
             ],

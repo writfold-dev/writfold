@@ -15,6 +15,8 @@ pub enum Row {
     Say,
     /// The checkbox "This command": wider than this call.
     Wider,
+    /// The checkbox "These folders": wider than this call too (#981).
+    Folders,
 }
 
 /// Whether "this command for the session" is offered: the command is one
@@ -35,6 +37,9 @@ pub fn rows(ask: &AskRow) -> Vec<Row> {
     let mut rows = vec![Row::Yes, Row::No, Row::Say];
     if wider(ask) {
         rows.push(Row::Wider);
+    }
+    if !ask.detail.offered.is_empty() {
+        rows.push(Row::Folders);
     }
     rows
 }
@@ -58,6 +63,8 @@ pub struct Draft {
     pub picked: Vec<usize>,
     /// "This command" is ticked.
     pub ticked: bool,
+    /// "These folders" is ticked.
+    pub folders: bool,
     pub scroll: usize,
     /// How many rows the command takes, as last laid out.
     pub(super) total: usize,
@@ -84,6 +91,7 @@ impl Draft {
             typed: String::new(),
             picked: Vec::new(),
             ticked: false,
+            folders: false,
             scroll: 0,
             total: 0,
             seen_end: ask.question.is_some(),
@@ -150,6 +158,7 @@ impl Draft {
             request: self.request,
             answer,
             words: self.words.clamp(FIRST_WORDS, all.max(FIRST_WORDS)),
+            folders: false,
             said,
             choice: None,
             digest: ask.detail.digest.clone(),
@@ -163,7 +172,15 @@ impl Draft {
         } else {
             Answer::Once
         };
-        self.reply(ask, answer, None)
+        let mut reply = self.reply(ask, answer, None);
+        reply.folders = self.folders && !ask.detail.offered.is_empty();
+        reply
+    }
+
+    /// How many boxes are ticked.
+    pub(super) fn grants(&self, ask: &AskRow) -> usize {
+        let folders = self.folders && !ask.detail.offered.is_empty();
+        usize::from(self.ticked && wider(ask)) + usize::from(folders)
     }
 
     /// No. A tick is never sent with it.
@@ -183,6 +200,7 @@ impl Draft {
             request: self.request,
             answer: Answer::Refuse,
             words: 0,
+            folders: false,
             said: None,
             choice: Some(choice),
             digest: String::new(),

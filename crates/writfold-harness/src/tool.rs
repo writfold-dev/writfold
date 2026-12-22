@@ -54,6 +54,8 @@ pub struct Call {
     pub args: String,
     /// The host found it needs the network ([`crate::event::Wanted::net`]).
     pub net: bool,
+    /// The folders it asks for, resolved ([`crate::event::Wanted::shows`]).
+    pub shows: Vec<crate::event::Shown>,
 }
 
 /// How a call ended. `Lost` is neither success nor failure: the call may

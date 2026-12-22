@@ -55,6 +55,7 @@ fn kb(name: &str) -> TestResult<(writfold_runtime::testdir::Dir, PathBuf)> {
 fn call(id: u64, tool: &str, kind: Kind, subject: &str) -> Call {
     Call {
         net: false,
+        shows: Vec::new(),
         id: CallId(id),
         agent: AgentId::MAIN,
         tool: tool.into(),

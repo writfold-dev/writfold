@@ -98,6 +98,7 @@ impl CorePolicy {
         for id in ids {
             let template = Call {
                 net: false,
+                shows: Vec::new(),
                 id: CallId(u64::MAX),
                 agent: writfold_harness::id::AgentId::MAIN,
                 tool: "skill".into(),
@@ -152,6 +153,7 @@ impl CorePolicy {
     pub(crate) fn operator_load(&mut self, id: &str) -> Result<String, String> {
         let load = Call {
             net: false,
+            shows: Vec::new(),
             id: CallId(u64::MAX),
             agent: writfold_harness::id::AgentId::MAIN,
             tool: "skill".into(),
@@ -280,6 +282,7 @@ impl CorePolicy {
     pub(super) fn record_load(&mut self, agent: u32, id: &str) -> Result<(), String> {
         let load = Call {
             net: false,
+            shows: Vec::new(),
             id: CallId(u64::MAX),
             agent: writfold_harness::id::AgentId(agent),
             tool: "skill".into(),

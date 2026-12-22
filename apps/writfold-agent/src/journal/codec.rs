@@ -47,6 +47,7 @@ fn calls_json(calls: &[writfold_harness::event::Wanted]) -> Vec<Value> {
             if let (true, Value::Object(map)) = (want.net, &mut one) {
                 map.insert("net".into(), Value::Bool(true));
             }
+            super::shows::encode(&want.shows, &mut one);
             one
         })
         .collect()
@@ -147,9 +148,10 @@ pub fn applied(event: &Event) -> Value {
             answer,
             words,
             said,
+            folders,
             digest,
         } => json!({"operator_answer": {"request": request.0, "answer": answer_name(*answer),
-                    "words": words, "said": said, "digest": digest}}),
+                    "words": words, "said": said, "folders": folders, "digest": digest}}),
         Event::Compact { .. }
         | Event::Weighed { .. }
         | Event::Digested { .. }

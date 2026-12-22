@@ -96,6 +96,14 @@ fn resume(
             "the journal's last line was cut short by a crash and was left out"
         )?;
     }
+    let kept = engine.kept_folders();
+    if !kept.is_empty() {
+        writeln!(
+            out,
+            "still shown read-only, as approved: {} · /forget N drops an approval (/status lists them)",
+            kept.join(" ")
+        )?;
+    }
     for (call, tool, subject) in read.intents.iter().filter(|(call, ..)| open.contains(call)) {
         writeln!(
             out,

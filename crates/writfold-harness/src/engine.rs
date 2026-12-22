@@ -249,6 +249,8 @@ pub struct Engine {
     pub(crate) lit: Option<RequestId>,
     next_request: u64,
     pub(crate) approvals: Vec<ask::Approval>,
+    /// Folders kept shown for the session (#981).
+    pub(crate) kept: Vec<approvals::folders::Kept>,
     /// What was approved once, for the record (`/approvals`).
     pub(crate) once: Vec<crate::event::Granted>,
     next_approval: u64,
@@ -353,6 +355,7 @@ impl Engine {
             } => {
                 let one = Wanted {
                     net: false,
+                    shows: Vec::new(),
                     tool,
                     kind,
                     subject,
@@ -384,13 +387,7 @@ impl Engine {
             Event::Configure(setup) => self.configure(*setup),
             Event::SessionStart => self.session_start(&mut out),
             Event::SessionEnd { how } => self.session_end(how, &mut out),
-            Event::OperatorAnswer {
-                request,
-                answer,
-                words,
-                said,
-                digest,
-            } => self.operator_answer(request, answer, (words, said), &digest, &mut out),
+            given @ Event::OperatorAnswer { .. } => self.operator_answer(given, &mut out),
             Event::OperatorChose { request, choice } => {
                 self.operator_chose(request, &choice, &mut out)
             }

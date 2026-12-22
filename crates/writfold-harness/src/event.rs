@@ -24,6 +24,20 @@ pub struct Wanted {
     /// Journaled with the call, so a replay classifies it as the live
     /// session did without reading the definition again.
     pub net: bool,
+    /// The folders the call asks for beyond the work tree, as the host
+    /// resolved them when the call arrived (#981): links followed, and
+    /// whether each holds a sign-in. Journaled with the call, as `net` is.
+    /// Empty when it asks none, or when one cannot be resolved.
+    pub shows: Vec<Shown>,
+}
+
+/// One folder a call asks to have shown.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct Shown {
+    pub path: String,
+    pub write: bool,
+    /// The host takes it to hold a sign-in: never granted for a session.
+    pub signin: bool,
 }
 
 /// The host's configuration of a session (see [`Event::Configure`]).
@@ -173,6 +187,9 @@ pub enum Event {
         /// What the operator typed with a refusal ("no, and say what to do
         /// instead"): it reaches the model marked as the operator's.
         said: Option<String>,
+        /// Also show the folders the box offered, read-only, until the
+        /// session ends (#981). Nothing with a refusal.
+        folders: bool,
         /// The digest of the call the box showed (`View::Asked`'s
         /// detail): journaled with the answer, so an approval names the
         /// exact call, and an answer for other bytes changes nothing.

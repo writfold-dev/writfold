@@ -161,6 +161,10 @@ impl Box {
                 draft.ticked = !draft.ticked;
                 Vec::new()
             }
+            Some(Row::Folders) => {
+                draft.folders = !draft.folders;
+                Vec::new()
+            }
             Some(Row::Option(_)) | None => Vec::new(),
         }
     }
@@ -186,6 +190,9 @@ impl Box {
             Key::Char(' ') if !typing && draft.row(ask) == Some(Row::Wider) => {
                 draft.ticked = !draft.ticked;
             }
+            Key::Char(' ') if !typing && draft.row(ask) == Some(Row::Folders) => {
+                draft.folders = !draft.folders;
+            }
             Key::Char(letter) if typing => draft.typed.push(letter),
             Key::Backspace if typing => {
                 draft.typed.pop();
@@ -201,6 +208,10 @@ impl Box {
                     Row::Wider => {
                         draft.focus = at;
                         draft.ticked ^= !held;
+                    }
+                    Row::Folders => {
+                        draft.focus = at;
+                        draft.folders ^= !held;
                     }
                     Row::Option(_) => {}
                 }
@@ -244,7 +255,7 @@ impl Box {
                 (!draft.picked.is_empty()).then(|| numbers(&draft.picked))
             }
             Some(Row::Option(index)) => Some(numbers(&[index])),
-            Some(Row::Yes | Row::No | Row::Wider) | None => None,
+            Some(Row::Yes | Row::No | Row::Wider | Row::Folders) | None => None,
         };
         match choice.map(|choice| draft.chose(choice)) {
             Some(reply) => self.decide(reply),
@@ -288,7 +299,7 @@ impl Box {
                     Row::Option(_) if !question.many && !held => {
                         return self.send(ask, question);
                     }
-                    Row::Option(_) | Row::Yes | Row::No | Row::Say | Row::Wider => {}
+                    Row::Option(_) | Row::Yes | Row::No | Row::Say | Row::Wider | Row::Folders => {}
                 }
             }
             Key::Click(at) if at <= last => {

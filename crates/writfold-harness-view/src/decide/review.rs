@@ -36,18 +36,29 @@ fn width_of(draft: &Draft, ask: &AskRow, reply: Option<&Reply>) -> Vec<(Tone, St
     if let Some(choice) = &reply.choice {
         return vec![(Tone::Dim, answered(ask, choice))];
     }
+    let mut wider = Vec::new();
+    if reply.answer == Answer::Session {
+        wider.push(format!(
+            "and wider: commands that start with `{}` until the session ends",
+            draft.prefix(ask)
+        ));
+    }
+    if reply.folders {
+        let paths = ask.detail.offered.join(" ");
+        wider.push(format!(
+            "and wider: {paths} shown read-only until the session ends"
+        ));
+    }
     match reply.answer {
-        Answer::Once => vec![(Tone::Dim, "this call, once".to_owned())],
-        Answer::Session => vec![
-            (Tone::Dim, "this call".to_owned()),
-            (
-                Tone::Warn,
-                format!(
-                    "and wider: commands that start with `{}` until the session ends",
-                    draft.prefix(ask)
-                ),
-            ),
-        ],
+        Answer::Once | Answer::Session if wider.is_empty() => {
+            vec![(Tone::Dim, "this call, once".to_owned())]
+        }
+        Answer::Once | Answer::Session => {
+            let rows = wider.into_iter().map(|row| (Tone::Warn, row));
+            std::iter::once((Tone::Dim, "this call".to_owned()))
+                .chain(rows)
+                .collect()
+        }
         Answer::Refuse => {
             let said = (reply.said.as_ref())
                 .map_or_else(String::new, |words| format!(" · you said: {words}"));

@@ -133,6 +133,19 @@ impl Tools for CoreTools {
         tool == "kb" && self.kb.gate_needs_network(agent, subject)
     }
 
+    fn shows(
+        &self,
+        _agent: writfold_harness::id::AgentId,
+        tool: &str,
+        args: &str,
+    ) -> Vec<writfold_harness::event::Shown> {
+        if tool != "run" {
+            return Vec::new();
+        }
+        let home = std::env::var_os("HOME").map(std::path::PathBuf::from);
+        run::folders::shown(args, home.as_deref(), &self.run.roots)
+    }
+
     fn seal(&self, agent: writfold_harness::id::AgentId) -> String {
         self.trees.seal(agent)
     }

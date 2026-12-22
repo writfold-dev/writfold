@@ -187,6 +187,12 @@ pub trait Tools: Sync {
         false
     }
 
+    /// The folders a call the model asked for wants shown, resolved by the
+    /// host (#981); journaled with the call, like [`Self::needs_network`].
+    fn shows(&self, _agent: AgentId, _tool: &str, _args: &str) -> Vec<crate::event::Shown> {
+        Vec::new()
+    }
+
     /// The child's turn ended: seal its tree as a commit and say what it
     /// came to, in one line (empty for nothing to say).
     fn seal(&self, _agent: AgentId) -> String {

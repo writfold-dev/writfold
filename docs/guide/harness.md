@@ -197,7 +197,7 @@ home folder; the home folder itself, a folder that holds it and the root are nev
 bound). For the same reason a session does not start with one of these as its work
 tree, and no flag lifts that: start it inside a project.
 
-**One plain argv.** A command that is only words (no quoting, expansion, redirection, pipe, list, glob, comment, newline, leading assignment or word only a shell knows, such as `cd` or `exit`) runs without a shell: the words are the program and its arguments, so a session approval's prefix is matched against what runs. Anything else runs through `sh -c` and is approved once only. The parser is tested, not proved: a string it accepts splits into the same words under `sh` (`tools/run/tests/argv.rs`).
+**One plain argv.** A command that is only words (no quoting, expansion, redirection, pipe, list, glob, comment, newline, leading assignment or word only a shell knows, such as `cd` or `exit`) runs without a shell: the words are the program and its arguments, so a session approval's prefix is matched against what runs. Anything else runs through `sh -c`: its words are never remembered, so its network or `outside` is approved once. Folders it reads can be approved for the session whatever its shape ([below](#modes-and-the-two-harness-files)). The parser is tested, not proved: a string it accepts splits into the same words under `sh` (`tools/run/tests/argv.rs`).
 
 **An owed step.** When a site itself says `ask` (the question after two refusals for the same owed thing, #483), the request is of kind `owed`: the box says so, shows what is owed and the one next step, and offers once or no. There is no session form, a session approval of anything else does not pass it, and passing it meets nothing: the rule still refuses the next call it matches and the turn does not end settled until it is met (`approval_meets_nothing`, `passed_owed_not_settled`).
 
@@ -378,14 +378,38 @@ keeps it. A mode can only add questions.
 
 A rule's deny is never a question, in either mode. With no operator (a
 script or a pipe) a question is a refusal, and its `next:` line says
-`none without an operator`. A session approval is held only for the network
-and for `outside`, matched by a command prefix of at least two words.
+`none without an operator`.
 
-A call that needs more than one of these, such as the network and a folder, is
-one question that names each. It runs unasked only when all are held, one yes
-covers all of them, and a session approval of the network never covers a call
-that names a folder too. An approval covers a commit or a push only when its
-own words name it.
+A session approval is of one of two kinds. The network and `outside` are
+approved by a command prefix of at least two words, for one plain argv.
+**Folders to read** are approved by their paths, whatever the command is:
+
+- The box for a call that asks for folders has a checkbox "These folders:
+  show read-only", with the exact paths, links followed. Sent with Yes, it
+  keeps them until the session ends.
+- A later call is not asked for its folders when every one is an approved
+  folder or lies under one, and it only reads them. Its other needs are
+  asked as before, and the box says which folders are shown already.
+- A folder to write is asked every time. So is a folder that may hold a
+  sign-in: one that is, lies under or holds `~/.ssh`, `~/.gnupg`, `~/.aws`,
+  `~/.azure`, `~/.kube`, `~/.docker`, `~/.config/gh`, `~/.config/gcloud`,
+  `~/.config/writfold`, `~/.password-store`, `~/.local/share/keyrings`,
+  `~/.netrc`, `~/.git-credentials`, `~/.npmrc` or
+  `~/.cargo/credentials.toml`. `[run] signin = ["~/.config/tool"]` in your
+  own harness file adds to the list; nothing removes from it.
+- A call runs only if its folders still lead where they did when it was
+  judged, so a link swapped in later does not widen an approval.
+- A resume keeps folder approvals and says so in one row. They are in the
+  session's journal and in no other file. A child is covered only if its own
+  grants let it read.
+- `/status` and `/approvals` list the approvals with a number; `/forget N`
+  drops one.
+
+A call that needs more than one thing, such as the network and a folder, is
+one question that names each, with a row saying why it asks and, where there
+is no answer for the session, a row saying why not. It runs unasked only when
+each is held or approved, and one yes covers all of them. A commit or a push
+is covered only by words that name it.
 
 Two files can change a standing, both `schema = "writfold-harness/1"`:
 
@@ -460,8 +484,8 @@ exist is not sent; the harness says so and names `/help`.
 - Neither `/status` nor `/usage` spends a request, and the model sees neither.
 - `/approvals` lists the approvals given this session: those in force and those
   given once, each with the digest of the call the box showed.
-- `/approvals revoke N` ends a session approval: its command asks again. An
-  approval given once is spent and cannot be revoked.
+- `/approvals revoke N`, or `/forget N`, ends a session approval: it is asked
+  again. An approval given once is spent and cannot be revoked.
 - `/model` lists the models. Enter on one that takes an effort lists its
   efforts, and Esc goes back. `/model ID` and `/model ID EFFORT` choose without
   the list, for any ID. See [the model](#the-model).

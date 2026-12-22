@@ -119,6 +119,11 @@ pub fn parse(line: &str) -> Result<Command, Refused> {
         ["/status"] => Ok(Command::Status),
         ["/usage" | "/cost"] => Ok(Command::Usage),
         ["/approvals"] => Ok(Command::Approvals),
+        ["/forget", id] => id
+            .parse()
+            .ok()
+            .map(Command::Revoke)
+            .ok_or_else(|| Refused::Unknown(format!("/forget {id}: a number is needed"))),
         ["/approvals", "revoke", id] => {
             id.parse().ok().map(Command::Revoke).ok_or_else(|| {
                 Refused::Unknown(format!("/approvals revoke {id}: a number is needed"))
