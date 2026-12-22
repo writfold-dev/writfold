@@ -4,10 +4,13 @@ use super::{Present, Showing, Size, Step};
 use crate::edge::Page;
 use crate::inline::Inline;
 use crate::pager::Pager;
+use crate::provider;
 use std::io::{self, Write};
 use writfold_harness_view::{
     layout::{self, Room},
     line::{Line, Tone},
+    list::{self, Row},
+    models,
     scene::Scene,
     slash::{self, Did},
 };
@@ -17,17 +20,52 @@ impl Present {
     /// saying why it is none.
     pub(super) fn menu_key(&mut self, key: slash::Key, scene: &Scene) -> Step {
         let typed = self.surface.typed().to_owned();
-        let rows = slash::rows(&typed, &scene.approvals);
+        let (_, rows) = self.found(&typed, scene);
         match self.menu.key(key, &typed, &rows) {
             Some(Did::Run(line)) => self.run_line(line),
             Some(Did::Fill(text)) => {
-                self.surface.load(&text);
-                self.shared.load(text);
-                self.menu.typed();
+                self.fill(text, key == slash::Key::List(list::Key::Enter));
                 Step::Continue
             }
             None => Step::Continue,
         }
+    }
+
+    /// Put `text` in the prompt. After Enter the input thread clears its
+    /// draft, and that empty draft must not take the text away again.
+    fn fill(&mut self, text: String, entered: bool) {
+        self.surface.load(&text);
+        self.filled = entered.then(|| text.clone());
+        self.shared.load(text);
+        self.menu.typed();
+    }
+
+    /// The rows for `typed` and their header.
+    fn found(&self, typed: &str, scene: &Scene) -> (String, Vec<Row>) {
+        let mut models = self.models.clone();
+        if let Some(choice) = &scene.model {
+            models.used = choice.clone();
+        }
+        // The model in use is always a row, whatever could be read.
+        if !models.all.iter().any(|model| model.id == models.used.id) {
+            models.all.push(provider::models::known(&models.used.id));
+        }
+        let known = slash::Known {
+            approvals: &scene.approvals,
+            models: &models,
+        };
+        slash::rows(typed, known)
+    }
+
+    /// Whether the prompt is at the list of models.
+    pub fn choosing_model(&self) -> bool {
+        self.surface.typed().starts_with(models::WORD)
+    }
+
+    /// The models to list, and where they are from.
+    pub fn offer(&mut self, header: String, all: impl Iterator<Item = models::Known>) {
+        self.models.header = header;
+        self.models.all = all.collect();
     }
 
     /// A submitted line: a command, a note saying why it is none, or a prompt.
@@ -35,6 +73,10 @@ impl Present {
         match slash::parse(&line) {
             Ok(slash::Command::Login) => Step::Login,
             Ok(slash::Command::Quit) => Step::Quit,
+            Ok(slash::Command::Models) => {
+                self.fill(models::WORD.to_owned(), true);
+                Step::Continue
+            }
             Ok(command) => Step::Slash(command),
             Err(slash::Refused::Unknown(what)) => {
                 self.note = Some(format!("{what} is not a command · /help lists them"));
@@ -68,7 +110,7 @@ impl Present {
     /// Whether the command list shows rows now.
     pub(super) fn listing(&self, scene: &Scene) -> bool {
         let typed = self.surface.typed();
-        self.menu.shows(typed) && !slash::rows(typed, &scene.approvals).is_empty()
+        self.menu.shows(typed) && !self.found(typed, scene).1.is_empty()
     }
 
     /// The list's rows, or the note a command left.
@@ -87,8 +129,8 @@ impl Present {
         if !self.menu.shows(typed) {
             return Vec::new();
         }
-        let rows = slash::rows(typed, &scene.approvals);
-        self.menu.lines(&rows, room)
+        let (header, rows) = self.found(typed, scene);
+        self.menu.lines((&header, &rows), room)
     }
 }
 
@@ -97,7 +139,7 @@ mod tests {
     use super::*;
     use crate::edge::Input;
     use crate::theme::cells;
-    use writfold_harness_view::{list, status::Fields};
+    use writfold_harness_view::status::Fields;
 
     /// Opening, moving in, filling from and closing the list, and typing in
     /// it, ask nothing of the loop, so no event reaches the engine: every
@@ -160,6 +202,70 @@ mod tests {
         assert_eq!(present.run_line("/nope".into()), Step::Continue);
         let painted = String::from_utf8_lossy(&screen.finish()?).into_owned();
         assert!(painted.contains("Commands") && painted.contains("help · rows 1–11 of"));
+        Ok(())
+    }
+
+    /// `/model` opens the models, Enter on one that takes an effort opens
+    /// its efforts, Esc goes back, Enter there asks for both; a model typed
+    /// whole is asked for as it is, listed or not.
+    #[test]
+    fn a_model_is_chosen_in_two_steps_or_typed() -> io::Result<()> {
+        let size = Size {
+            width: 80,
+            height: 24,
+        };
+        let (scene, mut screen) = (Scene::default(), Inline::new(Vec::new()));
+        let mut present = Present::new(Fields::default(), cells);
+        present.models.used.id = "gpt-6-luna".into();
+        let empty = || Input::Draft {
+            text: String::new(),
+            cursor: 0,
+        };
+        let mut press = |present: &mut Present, key| -> io::Result<Step> {
+            let step = present.input(Input::Menu(key), &mut screen, &scene, size)?;
+            if key == slash::Key::List(list::Key::Enter) {
+                present.input(empty(), &mut screen, &scene, size)?;
+            }
+            Ok(step)
+        };
+        let (enter, down) = (
+            slash::Key::List(list::Key::Enter),
+            slash::Key::List(list::Key::Down),
+        );
+        present.surface.load("/model");
+        assert_eq!(press(&mut present, enter)?, Step::Continue);
+        assert!(present.choosing_model());
+        assert_eq!(press(&mut present, enter)?, Step::Continue);
+        assert_eq!(present.surface.typed(), "/model gpt-6-luna ");
+        press(&mut present, slash::Key::Esc)?;
+        assert_eq!(present.surface.typed(), "/model ");
+        press(&mut present, enter)?;
+        press(&mut present, down)?;
+        let chosen = |id: &str, effort: Option<&str>| {
+            Step::Slash(slash::Command::Model(
+                writfold_harness::event::ModelChoice {
+                    id: id.into(),
+                    effort: effort.map(str::to_owned),
+                },
+            ))
+        };
+        assert_eq!(
+            press(&mut present, enter)?,
+            chosen("gpt-6-luna", Some("none"))
+        );
+        assert_eq!(
+            present.surface.typed(),
+            "",
+            "the prompt is empty after a choice"
+        );
+        for (line, want) in [
+            ("/model gpt-6-luna", chosen("gpt-6-luna", None)),
+            ("/model not-listed", chosen("not-listed", None)),
+            ("/model not-listed high", chosen("not-listed", Some("high"))),
+        ] {
+            present.surface.load(line);
+            assert_eq!(press(&mut present, enter)?, want, "{line}");
+        }
         Ok(())
     }
 }

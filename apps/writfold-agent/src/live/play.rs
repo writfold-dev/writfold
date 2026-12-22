@@ -4,18 +4,21 @@
 //! it the operator's events and draws what comes back. A prompt typed
 //! while a turn runs is held by the engine's own prompt site, as in the
 //! demo; Esc stops the request in flight and the turn.
-use super::{Live, Make, Msg, signin::SignIn};
+use super::{Live, Make, Msg, models::Catalogue, signin::SignIn};
 use crate::{
     edge,
     inline::Inline,
-    present::{Meter, Present, Size, Step},
+    present::{Present, Size, Step},
     session::Where,
     terminal::Terminal,
     theme::Theme,
 };
 use std::io::{self, Stdout};
 use std::time::{Duration, Instant};
-use writfold_harness::{event::Event, id::AgentId};
+use writfold_harness::{
+    event::{Event, ModelChoice},
+    id::AgentId,
+};
 use writfold_harness_view::{
     clock::Cause, decide::Reply, scene::Scene, slash::Command, status::Fields,
 };
@@ -31,18 +34,14 @@ pub fn play(
     at: Where,
     make: Make,
     limit: u64,
-    model: &str,
+    (model, ids): (ModelChoice, Vec<String>),
     source: crate::auth::Source,
 ) -> io::Result<u8> {
     let fields = Fields {
-        model: Some(model.to_owned()),
+        model: Some(model.id.clone()),
         session: Some(at.session.clone()),
         plan: source.plan(),
         ..Fields::default()
-    };
-    let meter = Meter {
-        window: crate::provider::models::window(model),
-        limit,
     };
     let live = Live::spawn(at, make, limit)?;
     let term = Terminal::enter()?;
@@ -51,8 +50,8 @@ pub fn play(
         &term,
         &mut screen,
         &live,
-        (fields, meter),
-        SignIn::new(source),
+        (fields, model, limit),
+        (SignIn::new(source.clone()), Catalogue::new(source, ids)),
     );
     let finished = screen.finish().map(|_| ());
     term.leave();
@@ -65,11 +64,12 @@ fn drive(
     term: &Terminal,
     screen: &mut Inline<Stdout>,
     live: &Live,
-    (fields, meter): (Fields, Meter),
-    mut signin: SignIn,
+    (fields, model, limit): (Fields, ModelChoice, u64),
+    (mut signin, mut catalogue): (SignIn, Catalogue),
 ) -> io::Result<()> {
     let mut present = Present::new(fields, screen.theme().measure());
-    present.meter = meter;
+    present.models.used = model;
+    present.cut_at = limit;
     let mut scene = Scene::default();
     let started = Instant::now();
     if let Some(row) = term.cursor_row() {
@@ -90,6 +90,7 @@ fn drive(
             present.clock.mark(Cause::Stream);
         }
         signin.poll(&mut present, live);
+        catalogue.poll(&mut present);
         let now_ms = u64::try_from(started.elapsed().as_millis()).unwrap_or(u64::MAX);
         let (width, height) = term.size();
         let size = Size { width, height };
@@ -158,9 +159,15 @@ fn command_event(command: Command) -> Option<Event> {
     match command {
         Command::Approvals => Some(Event::ListApprovals),
         Command::Revoke(approval) => Some(Event::Revoke { approval }),
+        Command::Model(choice) => Some(Event::Model(choice)),
         // Signing in is the loop's own (`signin`); the engine gets only
         // the mode it changed to. Help and leaving are the presenter's.
-        Command::Login | Command::Logout | Command::Status | Command::Help | Command::Quit => None,
+        Command::Login
+        | Command::Logout
+        | Command::Status
+        | Command::Help
+        | Command::Quit
+        | Command::Models => None,
     }
 }
 

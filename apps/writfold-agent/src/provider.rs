@@ -18,7 +18,7 @@ use crate::cancels::Cancels;
 use serde_json::{Value, json};
 use std::sync::Arc;
 use writfold_harness::{
-    event::Released,
+    event::{ModelChoice, Released},
     id::AgentId,
     port::{Model, ModelStep},
 };
@@ -57,6 +57,8 @@ const INSTRUCTIONS: &str = "You are Writfold's agent working in a project's work
 pub struct OpenAi {
     pub endpoint: Endpoint,
     pub model: String,
+    /// How hard the model is asked to think; none leaves it to the model.
+    pub effort: Option<String>,
     history: history::History,
     /// The row every conversation starts with (#846).
     brief: Option<String>,
@@ -83,7 +85,11 @@ impl OpenAi {
     #[cfg(test)]
     pub fn from_env(model: Option<String>, tape: Tape) -> Result<Self, String> {
         let source = crate::auth::Source::standard(crate::auth::OPENAI, None);
-        Self::from_source(model, tape, source, true)
+        let choice = ModelChoice {
+            id: model.unwrap_or_else(|| DEFAULT_MODEL.to_owned()),
+            effort: None,
+        };
+        Self::from_source(choice, tape, source, true)
     }
 
     /// From `source` (the environment, else the stored sign-in) and
@@ -92,16 +98,17 @@ impl OpenAi {
     /// for a key now (a one-turn run); an interactive session starts
     /// without one and says so at its first request.
     pub fn from_source(
-        model: Option<String>,
+        choice: ModelChoice,
         tape: Tape,
         source: crate::auth::Source,
         signed_in: bool,
     ) -> Result<Self, String> {
-        let model = model.unwrap_or_else(|| DEFAULT_MODEL.to_owned());
+        let ModelChoice { id: model, effort } = choice;
         if tape.replaying() {
             let endpoint = Endpoint::new("replay".to_owned(), Secret::new("replay".to_owned())?);
             let mut made = Self::new(endpoint, model);
             made.tape = tape;
+            made.effort = effort;
             return Ok(made);
         }
         let key = match source.resolve() {
@@ -109,11 +116,10 @@ impl OpenAi {
             Err(why) if signed_in => return Err(why),
             Err(_) => Secret::new("not-signed-in".to_owned())?,
         };
-        let base = std::env::var("OPENAI_BASE_URL").unwrap_or_else(|_| DEFAULT_BASE.to_owned());
-        let endpoint = Endpoint::new(base.trim_end_matches('/').to_owned(), key);
-        endpoint.check()?;
+        let endpoint = endpoint(key)?;
         let mut made = Self::new(endpoint, model);
         made.tape = tape;
+        made.effort = effort;
         made.source = Some(source);
         Ok(made)
     }
@@ -138,6 +144,7 @@ impl OpenAi {
         OpenAi {
             endpoint,
             model,
+            effort: None,
             history: history::History::default(),
             brief: None,
             cancels: Arc::default(),
@@ -173,10 +180,13 @@ impl OpenAi {
         } else {
             tools::definitions()
         };
-        json!({"model": self.model, "instructions": INSTRUCTIONS, "input": input,
+        let mut body = json!({"model": self.model, "instructions": INSTRUCTIONS, "input": input,
                "tools": tools, "parallel_tool_calls": true,
-               "stream": true, "store": false})
-        .to_string()
+               "stream": true, "store": false});
+        if let Some(effort) = &self.effort {
+            body["reasoning"] = json!({"effort": effort});
+        }
+        body.to_string()
     }
 
     /// How the next request is paid for, read before its bytes are built.
@@ -193,10 +203,10 @@ impl OpenAi {
         if !self.plan || self.tape.replaying() || !why.contains("model") {
             return None;
         }
-        let offered = plan::offered(&self.endpoint.catalog()?);
+        let offered = plan::offered(&self.endpoint.catalog().ok()?);
         (!offered.is_empty() && !offered.contains(&self.model)).then(|| {
             format!(
-                "{why}; your plan offers {}: start with --model-id NAME",
+                "{why}; your plan offers {}: choose one with /model",
                 offered.join(", ")
             )
         })
@@ -214,6 +224,25 @@ impl OpenAi {
     }
 }
 
+/// Where requests go: `OPENAI_BASE_URL`, else OpenAI's API.
+fn endpoint(key: Secret) -> Result<Endpoint, String> {
+    let base = std::env::var("OPENAI_BASE_URL").unwrap_or_else(|_| DEFAULT_BASE.to_owned());
+    let endpoint = Endpoint::new(base.trim_end_matches('/').to_owned(), key);
+    endpoint.check()?;
+    Ok(endpoint)
+}
+
+/// The models the operator's plan offers, asked of the provider now:
+/// nothing of the session goes with the request.
+pub fn offered(source: &crate::auth::Source) -> Result<Vec<String>, String> {
+    let endpoint = endpoint(source.resolve()?)?;
+    if endpoint.base != DEFAULT_BASE && !endpoint.is_local() {
+        return Err(format!("a ChatGPT sign-in works only with {DEFAULT_BASE}"));
+    }
+    let catalog = endpoint.catalog();
+    catalog.map(|catalog| plan::offered(&catalog))
+}
+
 /// The characters one conversation may hold: what a cut counts against.
 const CONTEXT_CHARS: usize = 400_000;
 
@@ -221,6 +250,11 @@ impl Model for OpenAi {
     fn cut(&mut self, agent: AgentId, keep: usize, owed: usize) -> writfold_harness::event::Cut {
         let room = CONTEXT_CHARS.saturating_sub(self.brief.as_ref().map_or(0, String::len));
         self.history.cut(agent, keep, (owed, room))
+    }
+
+    fn choose(&mut self, choice: &ModelChoice) {
+        self.model = choice.id.clone();
+        self.effort = choice.effort.clone();
     }
 
     fn brief(&mut self, row: &str) {

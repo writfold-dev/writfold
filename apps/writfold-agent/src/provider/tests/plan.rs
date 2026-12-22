@@ -117,7 +117,7 @@ fn a_model_the_plan_does_not_offer_is_answered_with_the_ones_it_does() -> TestRe
     ]);
     let said = why(&model(&tmp, base)?.next(AgentId(0), &prompt()));
     assert!(
-        said.contains("not supported") && said.contains("gpt-a") && said.contains("--model-id"),
+        said.contains("not supported") && said.contains("gpt-a") && said.contains("/model"),
         "{said}"
     );
     assert!(!said.contains("gpt-b"), "{said}");

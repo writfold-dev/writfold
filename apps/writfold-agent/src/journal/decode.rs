@@ -3,7 +3,7 @@
 use serde_json::Value;
 use writfold_core::{extent::Lines, guard::Decision};
 use writfold_harness::{
-    event::{Answer, Cut, Event, Wanted},
+    event::{Answer, Cut, Event, ModelChoice, Wanted},
     id::{AgentId, CallId, Consult, RequestId},
     site::{Injection, Parts, Site, Verdict},
     tool::{Coverage, Outcome, Receipt, Status},
@@ -273,6 +273,10 @@ fn operator(key: &str, v: &Value) -> Result<Option<Event>, String> {
             approval: v.as_u64().ok_or("a revoke without an approval")?,
         },
         "list_approvals" => Event::ListApprovals,
+        "model" => Event::Model(ModelChoice {
+            id: text(v, "id")?,
+            effort: v["effort"].as_str().map(str::to_owned),
+        }),
         "auth_changed" => Event::AuthChanged {
             mode: match v.as_str() {
                 Some("api_key") => writfold_harness::event::AuthMode::ApiKey,

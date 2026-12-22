@@ -191,6 +191,9 @@ pub enum Event {
     /// The operator asked to see the approvals (`/approvals`): what is in
     /// force and what was given once, each with its digest.
     ListApprovals,
+    /// The operator chose the model (`/model`, #848): used from the next
+    /// request on, by every agent, and by a session resumed from here.
+    Model(ModelChoice),
     /// The operator signed in or out (`/login`, `/logout`): the mode and
     /// nothing else, never a token, a key or an account. The engine moves
     /// no site for it; it is journaled so a session's file says when the
@@ -207,6 +210,14 @@ pub enum Event {
     /// is closed and never shown again, and no session approval is in
     /// force (`spec/HarnessAsk.tla`, `ReopenOnResume`, `KeepOnResume`).
     Resumed,
+}
+
+/// A model and how hard it is asked to think: what a request names.
+#[derive(Clone, Debug, Default, Eq, PartialEq)]
+pub struct ModelChoice {
+    pub id: String,
+    /// The provider's word for the effort; none sends no such field.
+    pub effort: Option<String>,
 }
 
 pub use writfold_core::native::approval::{Answer, Mode};
@@ -296,6 +307,8 @@ pub enum Command {
     /// only tells the edge to stop the process, which ends its descendants
     /// with it. Not a result: nothing is recorded or released for it.
     Cancel { call: Call },
+    /// Requests name this model from now on. Not answered.
+    Use(ModelChoice),
     /// Tell the presentation.
     Show(View),
     /// A call was released (#527): the host journals one line for it,
@@ -438,6 +451,8 @@ pub enum View {
         tokens: u64,
         context: u64,
     },
+    /// The model the next request names.
+    Model(ModelChoice),
     /// The branch the work tree is on, or the short commit of a detached
     /// `HEAD` (#560). A host-side view only, like `Delta`.
     Branch(Option<String>),

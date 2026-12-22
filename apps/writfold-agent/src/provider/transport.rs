@@ -132,8 +132,9 @@ impl Endpoint {
 
     /// The models the signed-in account offers. A question of its own, asked
     /// only after a request failed over its model.
-    pub fn catalog(&self) -> Option<serde_json::Value> {
-        self.check().ok()?;
+    pub fn catalog(&self) -> Result<serde_json::Value, String> {
+        self.check()?;
+        let scrubbed = |why: String| self.key.scrub(&why);
         let reply = ureq::AgentBuilder::new()
             .timeout(Duration::from_secs(10))
             .redirects(0)
@@ -141,14 +142,12 @@ impl Endpoint {
             .get(&format!("{}/models", self.base))
             .set("Authorization", &format!("Bearer {}", self.key.0))
             .call()
-            .ok()?;
+            .map_err(|e| scrubbed(e.to_string()))?;
         let mut text = String::new();
-        reply
-            .into_reader()
-            .take(4 << 20)
+        (reply.into_reader().take(4 << 20))
             .read_to_string(&mut text)
-            .ok()?;
-        serde_json::from_str(&text).ok()
+            .map_err(|e| scrubbed(e.to_string()))?;
+        serde_json::from_str(&text).map_err(|e| format!("the answer is not JSON: {e}"))
     }
 
     #[expect(

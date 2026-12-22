@@ -1,7 +1,7 @@
 //! The scene: what the engine has shown so far, as blocks and agent rows.
 use writfold_harness::{
     engine::UNCERTAIN,
-    event::View,
+    event::{ModelChoice, View},
     id::{AgentId, CallId},
     site::{Parts, Site},
     tool::Status,
@@ -97,6 +97,8 @@ pub struct Scene {
     pub asks: Vec<AskRow>,
     /// The approvals given, those in force and those spent (`/approvals`).
     pub approvals: Vec<writfold_harness::event::Granted>,
+    /// The model the operator chose in this session, if any (#848).
+    pub model: Option<ModelChoice>,
     /// The branch the work tree is on (#560).
     pub branch: Option<String>,
     /// Confirm mode is on (#550); the status line names it.
@@ -433,6 +435,7 @@ impl Scene {
                 context,
             } => self.usage(*agent, *tokens, *context),
             // A ref name may hold any character Git allows: shown escaped.
+            View::Model(choice) => self.chose(choice),
             View::Branch(name) => self.branch = name.as_deref().map(crate::decide::escape),
             View::MailQueued { .. }
             | View::MailDelivered { .. }

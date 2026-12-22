@@ -57,6 +57,9 @@ pub trait Model {
     /// never drops it.
     fn brief(&mut self, _row: &str) {}
 
+    /// Name this model in every request from the next one on (#848).
+    fn choose(&mut self, _choice: &crate::event::ModelChoice) {}
+
     /// Take back into the agent's conversation what passed before this
     /// process started (a resume), in order. Nothing is asked. A model that
     /// keeps no conversation has nothing to take back.

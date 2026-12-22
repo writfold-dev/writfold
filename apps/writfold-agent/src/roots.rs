@@ -45,9 +45,64 @@ pub struct Declared {
     /// `[instructions] load`: whether instruction files are given to the
     /// model, and the line (#846). Only the operator's own file may say it.
     pub instructions: Option<(bool, usize)>,
+    /// `[model]`: the model of a new session, and the line (#848). Only
+    /// the operator's own file may name one.
+    pub model: Option<(ModelSetting, usize)>,
+}
+
+/// What `[model]` says.
+#[derive(Clone, Debug, Default, Eq, PartialEq)]
+pub struct ModelSetting {
+    pub id: Option<String>,
+    pub effort: Option<String>,
+    /// More models `/model` lists.
+    pub ids: Vec<String>,
 }
 
 impl Declared {
+    /// What the file sets that only the operator's own may, and its line.
+    pub fn operators_only(&self) -> Option<(&'static str, usize)> {
+        let load = self
+            .instructions
+            .map(|(_, line)| ("`[instructions] load`", line));
+        load.or_else(|| self.model.as_ref().map(|(_, line)| ("`[model]`", *line)))
+    }
+
+    /// The table a `[name]` line opens.
+    fn table(&mut self, name: &str, line: usize) -> Result<&'static str, String> {
+        const TABLES: [&str; 7] = [
+            "run",
+            "effects",
+            "outside",
+            "ask",
+            "web",
+            "instructions",
+            "model",
+        ];
+        if let Some(server) = name.strip_prefix("mcp.") {
+            self.mcp.push(crate::mcp::Server::named(server, line));
+            return Ok("mcp");
+        }
+        let known = TABLES.into_iter().find(|table| *table == name);
+        known.ok_or_else(|| format!("`[{name}]` is not a table of this file"))
+    }
+
+    /// One line of `[model]`.
+    fn model(&mut self, key: &str, value: &str, line: usize) -> Result<(), String> {
+        let (model, _) = self.model.get_or_insert((ModelSetting::default(), line));
+        let one = || match strings(&format!("[{value}]"))?.as_slice() {
+            [word] if !word.contains(char::is_whitespace) => Ok(Some(word.clone())),
+            _ => Err(format!("`{key}` is one word: {key} = \"…\"")),
+        };
+        match key {
+            "id" => model.id = one()?,
+            "effort" => model.effort = one()?,
+            "ids" => model.ids = strings(value)?,
+            _ => return Err(format!("`{key}` is not a key of `[model]`")),
+        }
+        Ok(())
+    }
+
     pub fn is_empty(&self) -> bool {
         self.tools.is_empty() && self.env.is_empty()
     }
@@ -102,21 +157,7 @@ pub fn parse(text: &str) -> Result<Declared, String> {
             .strip_prefix('[')
             .and_then(|rest| rest.strip_suffix(']'))
         {
-            table = match name {
-                named if named.starts_with("mcp.") => {
-                    declared
-                        .mcp
-                        .push(crate::mcp::Server::named(&named[4..], n + 1));
-                    "mcp"
-                }
-                "run" => "run",
-                "effects" => "effects",
-                "outside" => "outside",
-                "ask" => "ask",
-                "web" => "web",
-                "instructions" => "instructions",
-                other => return Err(at(&format!("`[{other}]` is not a table of this file"))),
-            };
+            table = declared.table(name, n + 1).map_err(|why| at(&why))?;
             continue;
         }
         let Some((key, value)) = line.split_once('=') else {
@@ -152,6 +193,10 @@ pub fn parse(text: &str) -> Result<Declared, String> {
             }
             ("web", "allow") => {
                 declared.web_allow = Some((strings(value).map_err(|why| at(&why))?, n + 1));
+            }
+            ("model", key) => {
+                let set = declared.model(key, value, n + 1);
+                set.map_err(|why| at(&why))?;
             }
             ("instructions", "load") => {
                 let load = value

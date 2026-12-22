@@ -15,6 +15,7 @@ A line marked **fix** changed an answer that was wrong; anything depending on th
 - **`/help` and `/quit`.** The commands show in one list with a header, a filter, paging and Tab. A prompt that starts with a path, such as `/home/u/x.rs fails`, is sent as a prompt; it was refused as an unknown command.
 - **fix: a resumed session remembers.** The transcript was shown again but the model started with an empty conversation. It now gets it back, and what the resume found (a call that may have taken effect, a torn last line) is shown in the interactive session too.
 - **fix: Git works in a linked worktree.** A contained command could not read the repository there (`fatal: not a git repository`). The worktree's Git directories are now bound read-only, when they name that worktree back. A remote whose address holds a credential is named at session start.
+- `/model` lists the models your sign-in offers and sets the model and effort from the next request; `[model]` in your own harness file sets them for new sessions (#848).
 
 ## v0.6.0-dev.83
 

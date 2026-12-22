@@ -46,6 +46,9 @@ PLAN = 'chatgpt.tokens.use.direct'
 SIGNER = os.path.join(HERE, '..', 'src', 'auth', 'tests', 'fixtures', 'test-only.der')
 ASKED = []
 REVOKED = []
+CATALOG = []
+MODELS = [{'slug': 'gpt-6.2-sol', 'visibility': 'list'}, {'slug': 'hidden-one', 'visibility': 'hide'},
+          {'slug': 'new-one', 'visibility': 'list'}]
 
 
 def b64(data):
@@ -90,6 +93,11 @@ class Handler(http.server.BaseHTTPRequestHandler):
             self.send_response(302)
             self.send_header('Location', asked['redirect_uri'][0] + '?' + back)
             self.end_headers()
+        elif path == '/models':
+            CATALOG.append(self.headers.get('Authorization'))
+            if len(CATALOG) == 1:
+                return self.send_error(503)
+            self.answer({'models': MODELS})
         elif path == '/.well-known/openid-configuration':
             self.answer({'jwks_uri': f'{BASE}/keys',
                          'revocation_endpoint': f'{BASE}/api/accounts/oauth/revoke'})
@@ -224,6 +232,31 @@ if len(REQUESTS) != 1 or REQUESTS[0][0] != f'Bearer {ACCESS}':
 if [tool['type'] for tool in json.loads(REQUESTS[0][1])['tools']] != ['namespace']:
     fail('the tools are not grouped')
 print('ok   one request on the plan, with its token and grouped tools')
+tmux('send-keys', '-l', '/model ')
+wait_for("your plan's models could not be read")
+wait_for('gpt-6.3-astra  1.05M window')
+tmux('send-keys', 'C-c')
+time.sleep(0.5)
+tmux('send-keys', '-l', '/model')
+wait_for('the model and its effort')
+tmux('send-keys', 'Enter')
+wait_for('models your plan offers')
+wait_for('window not known')
+if any('hidden-one' in line for line in screen()):
+    fail('a hidden model is listed')
+if CATALOG != [f'Bearer {ACCESS}'] * 2:
+    fail(f'the catalogue was asked {len(CATALOG)} times')
+print('ok   the list is the plan\'s, and a failed read says so and is tried again')
+tmux('send-keys', '-l', 'gpt-6.2')
+time.sleep(0.5)
+tmux('send-keys', 'Enter')
+wait_for('effort of gpt-6.2-sol')
+tmux('send-keys', '-l', 'hi')
+time.sleep(0.5)
+tmux('send-keys', 'Enter')
+wait_for('model gpt-6.2-sol · effort high · from the next request')
+wait_for('╭─ gpt-6.2-sol · Using ChatGPT plan')
+print('ok   a model and its effort are chosen in two steps')
 tmux('send-keys', '-l', '/login')
 wait_for('sign in with ChatGPT or an API key')
 tmux('send-keys', 'Enter')
@@ -253,6 +286,9 @@ for _ in range(60):
         break
 if len(REQUESTS) != 2 or REQUESTS[1][0] != f'Bearer {KEY}':
     fail('the request did not carry the stored key')
+asked = [(json.loads(body)['model'], json.loads(body).get('reasoning')) for _, body in REQUESTS]
+if asked != [('gpt-6.3-astra', None), ('gpt-6.2-sol', {'effort': 'high'})]:
+    fail(f'the requests named {asked}')
 time.sleep(1.0)
 print('ok   one request, with the stored key as the bearer')
 tmux('send-keys', '-l', '/status')

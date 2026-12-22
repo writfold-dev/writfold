@@ -1,5 +1,5 @@
 ######## 100
-== commands (7 rows)
+== commands (8 rows)
  |  commands · enter runs · esc closes
  :dddddddddddddddddddddddddddddddddddd
 F|❯ /help       the commands and the keys
@@ -8,6 +8,8 @@ F|❯ /help       the commands and the keys
  :aaaaaaaaa
  |  /approvals  the approvals given, with their digests
  :aaaaaaaaaaaa
+ |  /model      the model and its effort
+ :aaaaaaaa
  |  /login      sign in with ChatGPT or an API key
  :aaaaaaaa
  |  /logout     remove the stored sign-in
@@ -22,6 +24,24 @@ F|❯ /login   sign in with ChatGPT or an API key
  :aaaaaaaa
  |  /logout  remove the stored sign-in
  :aaaaaaaaa
+######## 100
+== models (3 rows)
+ |  models · enter chooses · esc closes
+ :ddddddddddddddddddddddddddddddddddddd
+F|❯ one  1.05M window · effort high  in use
+ :aaaaa                              dddddd
+ |  two  window not known
+ :aaaaa
+######## 100
+== efforts (4 rows)
+ |  effort of one · enter chooses · esc goes back
+ :ddddddddddddddddddddddddddddddddddddddddddddddd
+F|❯ default  the model's own; no effort is sent
+ :aaaaaaaaa
+ |  low
+ :aaaaa
+ |  high                                         in use
+ :aaaaaa                                         dddddd
 ######## 100
 == off row (4 rows)
  |  sessions · enter resumes · esc closes
@@ -55,7 +75,7 @@ F|❯  10  Restore the 5 ms default in src/config.rs  21 Dec 14:02
  |  … 4 more · type to filter
  :ddddddddddddddddddddddddddd
 ######## 60
-== commands (7 rows)
+== commands (8 rows)
  |  commands · enter runs · esc closes
  :dddddddddddddddddddddddddddddddddddd
 F|❯ /help       the commands and the keys
@@ -64,6 +84,8 @@ F|❯ /help       the commands and the keys
  :aaaaaaaaa
  |  /approvals  the approvals given, with their digests
  :aaaaaaaaaaaa
+ |  /model      the model and its effort
+ :aaaaaaaa
  |  /login      sign in with ChatGPT or an API key
  :aaaaaaaa
  |  /logout     remove the stored sign-in
@@ -78,6 +100,24 @@ F|❯ /login   sign in with ChatGPT or an API key
  :aaaaaaaa
  |  /logout  remove the stored sign-in
  :aaaaaaaaa
+######## 60
+== models (3 rows)
+ |  models · enter chooses · esc closes
+ :ddddddddddddddddddddddddddddddddddddd
+F|❯ one  1.05M window · effort high  in use
+ :aaaaa                              dddddd
+ |  two  window not known
+ :aaaaa
+######## 60
+== efforts (4 rows)
+ |  effort of one · enter chooses · esc goes back
+ :ddddddddddddddddddddddddddddddddddddddddddddddd
+F|❯ default  the model's own; no effort is sent
+ :aaaaaaaaa
+ |  low
+ :aaaaa
+ |  high                                         in use
+ :aaaaaa                                         dddddd
 ######## 60
 == off row (4 rows)
  |  sessions · enter resumes · esc closes
@@ -111,7 +151,7 @@ F|❯  10  Restore the 5 ms default in src/config.rs
  |  … 4 more · type to filter
  :ddddddddddddddddddddddddddd
 ######## 100 ascii
-== commands (7 rows)
+== commands (8 rows)
  |  commands - enter runs - esc closes
  :dddddddddddddddddddddddddddddddddddd
 F|> /help       the commands and the keys
@@ -120,6 +160,8 @@ F|> /help       the commands and the keys
  :aaaaaaaaa
  |  /approvals  the approvals given, with their digests
  :aaaaaaaaaaaa
+ |  /model      the model and its effort
+ :aaaaaaaa
  |  /login      sign in with ChatGPT or an API key
  :aaaaaaaa
  |  /logout     remove the stored sign-in
@@ -134,6 +176,24 @@ F|> /login   sign in with ChatGPT or an API key
  :aaaaaaaa
  |  /logout  remove the stored sign-in
  :aaaaaaaaa
+######## 100 ascii
+== models (3 rows)
+ |  models - enter chooses - esc closes
+ :ddddddddddddddddddddddddddddddddddddd
+F|> one  1.05M window - effort high  in use
+ :aaaaa                              dddddd
+ |  two  window not known
+ :aaaaa
+######## 100 ascii
+== efforts (4 rows)
+ |  effort of one - enter chooses - esc goes back
+ :ddddddddddddddddddddddddddddddddddddddddddddddd
+F|> default  the model's own; no effort is sent
+ :aaaaaaaaa
+ |  low
+ :aaaaa
+ |  high                                         in use
+ :aaaaaa                                         dddddd
 ######## 100 ascii
 == off row (4 rows)
  |  sessions - enter resumes - esc closes

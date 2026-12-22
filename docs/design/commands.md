@@ -8,7 +8,7 @@ The commands of the composer and the screens they add, as planned in the [daily 
 | [/status](#status) | planned |
 | [/usage](#usage) | planned |
 | [/skills](#skills) | planned |
-| [/model](#model) | planned |
+| [/model](#model) | built |
 | [/resume](#resume) | planned |
 | [/resume at sixty columns](#resume60) | planned |
 | [/tree](#tree) | planned |
@@ -57,7 +57,7 @@ The skills of Core's definition table, as pinned at session start. Ctrl+O reads 
 <a id="model"></a>
 ## /model
 
-**Planned.** The models this sign-in offers, and the effort: [#848](https://github.com/writfold-dev/writfold/issues/848).
+**Built.** The models this sign-in offers, and the effort: [#848](https://github.com/writfold-dev/writfold/issues/848).
 
 On a ChatGPT plan the rows are the account's own catalogue, read once when the list opens. Enter on a model that takes an effort shows its efforts as a second list.
 

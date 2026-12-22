@@ -17,6 +17,7 @@ use writfold_harness_view::{
     layout::{Measure, Room},
     list::List,
     live::{self, Composer},
+    models::Models,
     scene::Scene,
     status::Fields,
 };
@@ -30,7 +31,6 @@ mod sign_in;
 mod status_box;
 mod step;
 
-pub use status_box::Meter;
 pub use step::Step;
 
 /// How many transcript rows the live region may take above the prompt.
@@ -75,8 +75,13 @@ pub struct Present {
     rewind: Option<List>,
     login: Option<crate::login::Dialog>,
     note: Option<String>,
-    /// What the context is measured against (#560).
-    pub meter: Meter,
+    /// The context size at which a cut is asked for; zero for never (#560).
+    pub cut_at: u64,
+    /// The models `/model` lists, and the one a new session uses (#848).
+    pub models: Models,
+    /// Enter put this in the prompt: the empty draft that follows from the
+    /// input thread is not the operator's.
+    filled: Option<String>,
     /// What the pager shows.
     showing: Showing,
 }
@@ -116,7 +121,9 @@ impl Present {
             rewind: None,
             login: None,
             note: None,
-            meter: Meter::default(),
+            cut_at: 0,
+            models: Models::default(),
+            filled: None,
             showing: Showing::Transcript,
         }
     }
@@ -139,6 +146,12 @@ impl Present {
             if !text.is_empty() {
                 self.note = None;
             }
+        }
+        if let Some(text) = self.filled.take()
+            && matches!(&input, Input::Draft { text, .. } if text.is_empty())
+        {
+            self.surface.load(&text);
+            return Ok(Step::Continue);
         }
         let outcome = self.surface.take(input);
         match outcome.clone() {

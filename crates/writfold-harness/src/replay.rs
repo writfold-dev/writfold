@@ -123,6 +123,7 @@ impl Memory {
             | Event::Revoke { .. }
             | Event::ListApprovals
             | Event::AuthChanged { .. }
+            | Event::Model(..)
             | Event::Counted { .. }
             | Event::Resumed => {}
         }
@@ -146,6 +147,7 @@ impl Memory {
             Command::Cut { agent, keep, owed } => {
                 model.cut(*agent, *keep, *owed);
             }
+            Command::Use(choice) => model.choose(choice),
             Command::Consult { .. }
             | Command::Settle { .. }
             | Command::Ask { .. }

@@ -414,6 +414,9 @@ exist is not sent; the harness says so and names `/help`.
   given once, each with the digest of the call the box showed.
 - `/approvals revoke N` ends a session approval: its command asks again. An
   approval given once is spent and cannot be revoked.
+- `/model` lists the models. Enter on one that takes an effort lists its
+  efforts, and Esc goes back. `/model ID` and `/model ID EFFORT` choose without
+  the list, for any ID. See [the model](#the-model).
 - `/login` and `/logout` are under [starting it](#starting-it).
 - `/quit` (or `/exit`) leaves, as `Ctrl+D` does.
 
@@ -448,6 +451,23 @@ A paste is one edit and never sends the prompt. The demo's model is scripted, so
 The terminal is given back on every exit path, including a panic on any thread: a panic hook restores the alternate screen, mouse and paste reporting, the cursor and raw mode before the panic message prints ([#453](https://github.com/writfold-dev/writfold/issues/453)). The check is not in the shipped binary: `apps/writfold-agent/examples/panic_restore.rs` builds the real `terminal.rs` into a probe (examples are not part of a release), a worker thread of which panics on an out-of-range index while `tests/panic_restore.py` holds it in a pseudo-terminal; the check reads the bytes written and the tty's mode while the process is still alive, so only the hook can have restored it. `cargo test -p writfold-agent` runs it (`tests/panic_restore.rs`); removing the hook from `terminal.rs` fails it.
 
 `writfold-agent --load-test SECONDS` runs the standard load headless and prints frame costs; `python3 apps/writfold-agent/tests/inline.py target/release/writfold-agent` runs it live in tmux and measures launch to first prompt and key to painted cell from outside.
+
+### The model
+
+`/model` sets the model and its effort from the next request on, for the main agent and its children. The choice is journaled, so a resumed session keeps it. If the provider refuses the model, the next request fails with the provider's own words, and the choice stands until you make another.
+
+With a ChatGPT sign-in the list is what your plan offers, asked of the provider when the list first opens. If that fails, the header says why, and opening the list again asks again. With an API key the list is the models the harness knows, and nothing is asked. A model the harness does not know shows `window not known` and no efforts.
+
+New sessions use `gpt-6.3-astra` at the model's own effort. To change that, write in `~/.config/writfold/harness.toml`:
+
+```toml
+[model]
+id = "gpt-6.2-sol"
+effort = "high"
+ids = ["another-model"]  # more rows for /model
+```
+
+`--model-id` wins over the file, and `/model` wins over both. A project's file cannot name a model: a repository does not choose what you are billed for.
 
 ### The status box
 
