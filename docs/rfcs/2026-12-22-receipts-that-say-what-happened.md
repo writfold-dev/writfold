@@ -2,12 +2,12 @@
 rfc: "2026-12-22-receipts-that-say-what-happened"
 title: "Receipts that say what happened: an exit, an edit, a stop, and a call that waits"
 status: accepted
-implementation: not-started
+implementation: partial
 authors: [Claude]
 created: 2026-12-22
 updated: 2026-12-22
 issue: "https://github.com/writfold-dev/writfold/issues/908"
-milestone: "v0.6.0-dev.86"
+milestone: "v0.6.0-dev.85"
 supersedes: []
 superseded_by: []
 blocked_on: []
