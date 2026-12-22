@@ -54,6 +54,7 @@ pub fn hints(held: Held) -> Vec<Hint> {
         ],
         Held::Decide(boxed) => decide(boxed),
         Held::Menu | Held::Rewind | Held::Editing | Held::Pager => screens(held),
+        Held::Usage => usage(),
         Held::Open => vec![
             hint(&[Pressed::Scroll], "↑↓", "scroll"),
             hint(&[Pressed::Pick(Key::Tab)], "tab", "next agent"),
@@ -157,6 +158,17 @@ fn screens(held: Held) -> Vec<Hint> {
         | Held::Open
         | Held::Confirm
         | Held::Mail
-        | Held::Decide(_) => Vec::new(),
+        | Held::Decide(_)
+        | Held::Usage => Vec::new(),
     }
+}
+
+/// The keys of the `/usage` screen. Its key line shows those that act now.
+fn usage() -> Vec<Hint> {
+    vec![
+        hint(&[Pressed::Scroll], "↑↓", "scroll"),
+        hint(&[Pressed::Page], "pgup pgdn", "a page"),
+        hint(&[Pressed::Ends], "g G", "the top, the end"),
+        hint(&[Pressed::Close], "esc or q", "back"),
+    ]
 }

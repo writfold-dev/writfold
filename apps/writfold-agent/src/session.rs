@@ -18,6 +18,7 @@ use writfold_harness_view::markdown::Draw;
 use writfold_harness_view::{layout::Room, live::Composer, scene::Scene};
 
 mod opened;
+pub mod usage;
 pub(crate) use opened::journaled;
 
 /// Where a session runs.

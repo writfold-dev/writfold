@@ -54,6 +54,7 @@ fn held(held: Held) -> Reader {
         Held::Decide(_) => reader.shared.set_box(true, false),
         Held::Rewind => reader.shared.set_rewinding(true),
         Held::Pager => reader.shared.paged(),
+        Held::Usage => reader.shared.set_screen(true),
         Held::Menu => typed(&mut reader, "/"),
         Held::Editing => reader.recall.remember("sent before"),
         _ => {}
@@ -94,6 +95,7 @@ fn every_hint_names_a_key_that_acts_in_its_state() {
         Held::Rewind,
         Held::Pager,
         Held::Editing,
+        Held::Usage,
     ];
     for state in states {
         for hint in status::hints(state) {

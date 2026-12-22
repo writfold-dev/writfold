@@ -123,6 +123,7 @@ impl Table<'_> {
         }
         let mut present = Present::new(self.fields(&at, &model), self.screen.theme().measure());
         present.how = how;
+        present.uses_key(self.source.keyed());
         present.draw = self.screen.theme().draw(how.markdown);
         present.shared.set_full(how.full);
         let recall = std::env::var_os("HOME").map_or_else(crate::recall::Recall::off, |home| {
@@ -232,10 +233,6 @@ impl Table<'_> {
                         (present, &self.source),
                         (at, &live.facts.stands),
                     );
-                    present.clock.mark(Cause::Input);
-                }
-                Step::Slash(Command::Usage) => {
-                    report::usage(&mut scene, present);
                     present.clock.mark(Cause::Input);
                 }
                 Step::Slash(command @ (Command::New | Command::Resume(_))) => {

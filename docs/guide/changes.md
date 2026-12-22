@@ -8,6 +8,10 @@ This page is for someone pinned to one release who wants to upgrade on purpose. 
 
 A line marked **fix** changed an answer that was wrong; anything depending on the old answer was depending on the fault.
 
+## Unreleased
+
+- **`/usage` (and `/cost`) opens a screen** instead of printing a block into the transcript: the context, a table of requests and tokens by agent with their sums, and the sign-in. `Esc` or `q` goes back. `--prompt /usage` prints the same rows and sends nothing to the model (#961).
+
 ## v0.6.0-dev.87
 
 - **Security fix: a contained command could reach the services of your machine.** The sandbox's file system was read-only, which does not stop a command from connecting to a socket on it. Where your user may use Docker, a contained `run` could start a container without asking, and through it reach your files and the network. The session bus, a key agent and, under WSL, Windows programs were reachable the same way. `/run`, `/mnt` and `/media` are now empty in the sandbox, any other listening socket is covered, and sockets to a virtual machine's host are refused. A command or a contained gate that needs Docker has to run outside the sandbox, which asks you. Every earlier version with `run` is affected: update (#963).

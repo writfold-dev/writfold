@@ -1,0 +1,77 @@
+//! The keys of the `/usage` screen, on the input thread (#961). While it is
+//! open these are the only keys: nothing typed or pasted reaches the prompt.
+use super::{Input, Reader};
+use crate::full::WHEEL;
+use crossterm::event::{
+    Event, KeyCode, KeyEvent, KeyEventKind, KeyModifiers, MouseEvent, MouseEventKind,
+};
+use writfold_harness_view::usage::Key;
+
+/// A key while the screen has the keys.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum ScreenKey {
+    Move(Key),
+    Close,
+}
+
+fn moved(key: &KeyEvent) -> Option<Key> {
+    if key.modifiers.contains(KeyModifiers::CONTROL) {
+        return None;
+    }
+    match key.code {
+        KeyCode::Left | KeyCode::BackTab => Some(Key::Left),
+        KeyCode::Right | KeyCode::Tab => Some(Key::Right),
+        KeyCode::Char(digit @ '1'..='3') => digit
+            .to_digit(10)
+            .and_then(|number| u8::try_from(number).ok())
+            .map(Key::Number),
+        KeyCode::Up | KeyCode::Char('k') => Some(Key::Up),
+        KeyCode::Down | KeyCode::Char('j') => Some(Key::Down),
+        KeyCode::PageUp => Some(Key::PageUp),
+        KeyCode::PageDown => Some(Key::PageDown),
+        KeyCode::Home | KeyCode::Char('g') => Some(Key::Top),
+        KeyCode::End | KeyCode::Char('G') => Some(Key::Bottom),
+        _ => None,
+    }
+}
+
+fn leaves(key: &KeyEvent) -> bool {
+    match key.code {
+        KeyCode::Char('c') => key.modifiers.contains(KeyModifiers::CONTROL),
+        KeyCode::Esc => true,
+        KeyCode::Char('q') => !key.modifiers.contains(KeyModifiers::CONTROL),
+        _ => false,
+    }
+}
+
+/// The wheel scrolls the screen; no other part of the mouse acts.
+fn wheel(mouse: MouseEvent) -> Vec<Input> {
+    let key = match mouse.kind {
+        MouseEventKind::ScrollUp => Key::Up,
+        MouseEventKind::ScrollDown => Key::Down,
+        _ => return Vec::new(),
+    };
+    vec![Input::Screen(ScreenKey::Move(key)); WHEEL]
+}
+
+impl Reader {
+    fn screen_key(&mut self, key: &KeyEvent) -> Vec<Input> {
+        if leaves(key) {
+            // The next key is the prompt's, before the loop has painted.
+            self.shared.set_screen(false);
+            return vec![Input::Screen(ScreenKey::Close)];
+        }
+        let moved = moved(key).map(|key| Input::Screen(ScreenKey::Move(key)));
+        moved.into_iter().collect()
+    }
+
+    /// One terminal event while the screen is open.
+    pub(super) fn under_screen(&mut self, event: Event) -> Vec<Input> {
+        match event {
+            Event::Key(key) if key.kind != KeyEventKind::Release => self.screen_key(&key),
+            Event::Mouse(mouse) => wheel(mouse),
+            Event::Resize(..) => vec![Input::Resize],
+            _ => Vec::new(),
+        }
+    }
+}

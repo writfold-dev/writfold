@@ -279,6 +279,8 @@ pub enum Held {
     Editing,
     /// The pager.
     Pager,
+    /// The `/usage` screen (#961).
+    Usage,
 }
 
 /// The picker mode a held state is.
@@ -289,7 +291,8 @@ pub fn mode_of(held: Held) -> Mode {
         | Held::Menu
         | Held::Rewind
         | Held::Editing
-        | Held::Pager => Mode::Off,
+        | Held::Pager
+        | Held::Usage => Mode::Off,
         Held::List | Held::Confirm | Held::Mail => Mode::List,
         Held::Open => Mode::Open,
     }

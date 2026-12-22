@@ -50,7 +50,7 @@ and the diagram in the RFC's "The frame".
 - **The pager, an opened agent and `/usage` take the whole screen.** Leaving any of them gives the
   session back as it was: the transcript where it was scrolled, the draft and its cursor. A box
   that needs the operator closes `/usage` and is shown: a decision is never hidden behind a view.
-- **A screen has a tab row and a key line.** `/usage` (planned, #961): the first row is its name
+- **A screen has a tab row and a key line.** `/usage` (#961): the first row is its name
   and its tabs, the selected one bold behind `❯`; the last row lists the keys that act, as the
   pager's does. What is between them scrolls. A tab that has nothing to show is not listed.
 

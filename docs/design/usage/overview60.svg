@@ -1,6 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="540" height="630" viewBox="0 0 540 630" role="img" aria-label="Overview at sixty columns: The calendar shows as many weeks as fit, the newest at the right: twenty-six at sixty columns. The meter goes from twenty-four cells to twelve, the words around a number go, and the four figures stand two by two. A number, a reset time and a day are never cut.">
-<title>Overview at sixty columns: The calendar shows as many weeks as fit, the newest at the right: twenty-six at sixty columns. The meter goes from twenty-four cells to twelve, the words around a number go, and the four figures stand two by two. A number, a reset time and a day are never cut.</title>
-<rect width="540" height="630" rx="10" fill="#1A1917"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="540" height="872" viewBox="0 0 540 872" role="img" aria-label="Overview under 96 columns, drawn at sixty: Below 96 columns the same sections stand in one column, in the order limits, activity, this session, by model, and scroll. The calendar shows as many weeks as fit, the newest at the right: twenty-six at sixty columns. A number, a reset time and a day are never cut.">
+<title>Overview under 96 columns, drawn at sixty: Below 96 columns the same sections stand in one column, in the order limits, activity, this session, by model, and scroll. The calendar shows as many weeks as fit, the newest at the right: twenty-six at sixty columns. A number, a reset time and a day are never cut.</title>
+<rect width="540" height="872" rx="10" fill="#1A1917"/>
 <g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="14" fill="#E8E4DA">
 <text y="33" xml:space="preserve"><tspan x="34.8" fill="#FAF8F2" font-weight="700">Usage</tspan><tspan x="118.8" fill="#D97757">❯</tspan><tspan x="135.6" fill="#FAF8F2" font-weight="700">Overview</tspan><tspan x="244.8" fill="#918D84">Session</tspan><tspan x="345.6" fill="#918D84">Models</tspan></text>
 <text y="55" xml:space="preserve"><tspan x="18.0" fill="#66625B">────────────────────────────────────────────────────────────</tspan></text>
@@ -23,6 +23,15 @@
 <text y="517" xml:space="preserve"><tspan x="34.8" fill="#918D84">tokens</tspan><tspan x="270.0" fill="#918D84">requests</tspan></text>
 <text y="539" xml:space="preserve"><tspan x="34.8" fill="#FAF8F2" font-weight="700">171 of 296</tspan><tspan x="270.0" fill="#FAF8F2" font-weight="700">4.4M</tspan></text>
 <text y="561" xml:space="preserve"><tspan x="34.8" fill="#918D84">days with use</tspan><tspan x="270.0" fill="#918D84">busiest day, 16 Dec</tspan></text>
-<text y="605" xml:space="preserve"><tspan x="18.0" fill="#918D84">usage · overview · ←→ tab · esc back</tspan></text>
+<text y="605" xml:space="preserve"><tspan x="34.8" fill="#FAF8F2" font-weight="700">This session</tspan></text>
+<text y="627" xml:space="preserve"><tspan x="34.8" fill="#918D84">context</tspan><tspan x="93.6" fill="#E8E4DA">    41.2k of 1.05M · 4%</tspan></text>
+<text y="649" xml:space="preserve"><tspan x="34.8" fill="#FAF8F2" font-weight="700">main</tspan><tspan x="68.4" fill="#E8E4DA">       18 requests · 212.4k in</tspan></text>
+<text y="671" xml:space="preserve"><tspan x="34.8" fill="#E8B98A">reviewer</tspan><tspan x="102.0" fill="#E8E4DA">   7 of 20 · 31.0k in</tspan></text>
+<text y="693" xml:space="preserve"><tspan x="34.8" fill="#E8B98A">tester</tspan><tspan x="85.2" fill="#E8E4DA">     2 of 20 · not reported</tspan></text>
+<text y="737" xml:space="preserve"><tspan x="34.8" fill="#FAF8F2" font-weight="700">By model</tspan></text>
+<text y="759" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  gpt-6.3-astra       195.8M  92%</tspan></text>
+<text y="781" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  gpt-6.3-astra-mini   14.9M   7%</tspan></text>
+<text y="803" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  gpt-6.1               2.1M   1%</tspan></text>
+<text y="847" xml:space="preserve"><tspan x="18.0" fill="#918D84">usage · overview · ←→ tab · esc or q back</tspan></text>
 </g>
 </svg>

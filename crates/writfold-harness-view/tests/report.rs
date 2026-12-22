@@ -1,15 +1,15 @@
-//! `/status` and `/usage` (#850) against golden frames at 100 and 60
+//! `/status` (#850) against golden frames at 100 and 60
 //! columns. `WRITFOLD_BLESS=1` rewrites them; read the diff.
 use std::path::PathBuf;
 use writfold_harness::{
-    event::{Mode, ModelChoice, Spent, Used, View},
+    event::{Mode, ModelChoice, View},
     id::AgentId,
     standings::Standings,
 };
 use writfold_harness_view::{
     layout::{self, Room},
     models::Known,
-    report::{self, Meter, Plan, Stands},
+    report::{self, Stands},
     scene::{Fact, Scene},
 };
 
@@ -17,54 +17,8 @@ fn cells(_: char) -> usize {
     1
 }
 
-fn spent(requests: u64, granted: Option<u64>, counts: [Option<u64>; 3]) -> Spent {
-    let [input, cached, output] = counts;
-    Spent {
-        requests,
-        granted,
-        used: Used {
-            total: input.zip(output).map(|(a, b)| a.saturating_add(b)),
-            input,
-            cached,
-            output,
-        },
-    }
-}
-
 fn scene() -> Scene {
     let mut scene = Scene::default();
-    let agents = [
-        (
-            "main",
-            spent(18, None, [Some(212_400), Some(180_100), Some(9_800)]),
-            Some(41_200),
-        ),
-        (
-            "reviewer",
-            spent(7, Some(20), [Some(31_000), None, Some(2_200)]),
-            None,
-        ),
-        (
-            "a-tester-with-a-name-longer-than-its-column",
-            spent(2, Some(20), [Some(1_412_400), Some(1_380_100), Some(980)]),
-            None,
-        ),
-        ("quiet", spent(2, Some(20), [None; 3]), None),
-        ("waiting", Spent::default(), None),
-    ];
-    for (at, (name, spent, context)) in (0..).zip(agents) {
-        let agent = AgentId(at);
-        scene.apply(&View::AgentAdded {
-            agent,
-            parent: (at > 0).then_some(AgentId::MAIN),
-            name: name.into(),
-        });
-        scene.apply(&View::Usage {
-            agent,
-            spent,
-            context,
-        });
-    }
     for text in ["one", "two"] {
         scene.apply(&View::Prompt {
             agent: AgentId::MAIN,
@@ -127,34 +81,6 @@ fn frame(got: &mut String, name: &str, (title, facts): (&str, Vec<Fact>)) {
 fn the_reports_match_their_golden_frames() -> Result<(), Box<dyn std::error::Error>> {
     let mut got = String::new();
     let asked = scene();
-    let plan = |refused| {
-        Some(Plan {
-            page: "https://chatgpt.com/settings/usage".into(),
-            refused,
-        })
-    };
-    let words = "the limit is reached. Resets at 14:00.";
-    let on_plan = Meter {
-        window: Some(1_050_000),
-        cut_at: 120_000,
-        plan: plan(None),
-    };
-    let refused = Meter {
-        plan: plan(Some(("main".into(), 18, words.into()))),
-        ..on_plan.clone()
-    };
-    frame(&mut got, "usage", report::usage(&asked, &on_plan));
-    frame(&mut got, "refused", report::usage(&asked, &refused));
-    frame(
-        &mut got,
-        "no window",
-        report::usage(&asked, &Meter::default()),
-    );
-    frame(
-        &mut got,
-        "nothing",
-        report::usage(&Scene::default(), &on_plan),
-    );
     frame(&mut got, "status", report::status(&asked, &stands()));
     let mut confirm = Scene::default();
     confirm.apply(&View::Mode(Mode::Confirm));

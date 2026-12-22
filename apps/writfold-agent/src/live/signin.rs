@@ -39,6 +39,7 @@ impl SignIn {
     /// says whether requests now use the operator's plan.
     fn changed(&self, present: &mut Present, live: &Live, mode: AuthMode) {
         present.uses_plan(self.source.plan());
+        present.uses_key(self.source.keyed());
         #[expect(
             clippy::let_underscore_must_use,
             reason = "a closed channel means the receiver has gone, and there is no one left to tell"

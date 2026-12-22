@@ -37,6 +37,7 @@ mod sign_in;
 mod status_box;
 mod step;
 mod turn;
+mod usage;
 
 pub use step::Step;
 
@@ -111,6 +112,10 @@ pub struct Present {
     laid: (usize, usize),
     /// How the terminal is used.
     pub how: crate::roots::Screen,
+    /// The `/usage` screen, while it is open (#961).
+    usage: Option<usage::Open>,
+    /// Requests carry an API key.
+    keyed: bool,
 }
 
 /// What the pager shows.
@@ -163,6 +168,8 @@ impl Present {
             hand: pointer::Hand::default(),
             laid: (0, 0),
             how: crate::roots::Screen::default(),
+            usage: None,
+            keyed: false,
         }
     }
 
@@ -212,7 +219,7 @@ impl Present {
             Outcome::Box(key) => Ok(self.decide_key(key, scene)),
             Outcome::Menu(key) => {
                 let step = self.menu_key(key, scene);
-                self.helped(step, screen, size)
+                self.answered_here(step, screen, size)
             }
             Outcome::Rewind(key) => Ok(self.rewind_key(key, scene)),
             Outcome::Login(..) | Outcome::Masked(..) | Outcome::Entered(..) => {
@@ -230,7 +237,7 @@ impl Present {
                     full.scroll(crate::full::Move::End);
                 }
                 let step = self.run_line(text);
-                self.helped(step, screen, size)
+                self.answered_here(step, screen, size)
             }
             Outcome::Interrupt => Ok(Step::Interrupt),
             Outcome::Quit => Ok(Step::Quit),
@@ -238,10 +245,8 @@ impl Present {
                 self.armed = true;
                 Ok(Step::Continue)
             }
-            Outcome::Resized => {
-                screen.sized(size.height);
-                screen.resized().map(|()| Step::Continue)
-            }
+            Outcome::Resized => self.resized(screen, size.height).map(|()| Step::Continue),
+            Outcome::Screen(key) => self.usage_key(key, screen, scene, size),
             Outcome::Page(Page::Open) => {
                 self.pager = Some(self.open_pager(scene, size));
                 screen.overlay(true).map(|()| Step::Continue)
@@ -294,6 +299,10 @@ impl Present {
             return Ok(None);
         }
         self.ask.now = now_ms;
+        if let Some(bytes) = self.paint_usage(screen, scene, size)? {
+            self.clock.painted(now_ms);
+            return Ok(Some(bytes));
+        }
         let room = self.room(size);
         let rows = self.menu_rows(scene, room);
         self.surface.set_menu(rows);
@@ -368,9 +377,9 @@ impl Present {
         }
     }
 
-    /// Whether the pager or the picker has the keys.
+    /// Whether the pager, the picker or `/usage` has the keys.
     pub fn paging(&self) -> bool {
-        self.pager.is_some() || self.picker.mode != Mode::Off
+        self.pager.is_some() || self.usage.is_some() || self.picker.mode != Mode::Off
     }
 }
 

@@ -428,8 +428,8 @@ exist is not sent; the harness says so and names `/help`.
 
 - `/help` opens the pager with the version, the commands and every key.
 - `/status` says where the session stands: how it is signed in, the model, the session and its run with the open step, the policy it is pinned to, what contains a command, the instruction files, and what is held, asked or off in this mode.
-- `/usage` (or `/cost`) says what the session used, in the numbers the provider reported: the size of the context and where a cut is due, then each agent's requests and tokens. What was not reported says so. It shows no price. On a ChatGPT plan it names the page with your limits, and repeats what the provider said if it refused a request for the limit.
-- Neither spends a request, and the model sees neither.
+- `/usage` (or `/cost`) opens [the usage screen](#the-usage-screen). Without a terminal, `--prompt /usage` (with `--session ID` for an earlier session) prints the same rows and sends nothing.
+- Neither `/status` nor `/usage` spends a request, and the model sees neither.
 - `/approvals` lists the approvals given this session: those in force and those
   given once, each with the digest of the call the box showed.
 - `/approvals revoke N` ends a session approval: its command asks again. An
@@ -449,6 +449,14 @@ exist is not sent; the harness says so and names `/help`.
   [earlier sessions](#earlier-sessions).
 - `/login` and `/logout` are under [starting it](#starting-it).
 - `/quit` (or `/exit`) leaves, as `Ctrl+D` does.
+
+## The usage screen
+
+`/usage` takes the whole screen and `Esc` gives the session back as it was: the transcript where it was scrolled, and in inline mode your shell's scrollback untouched. The turn goes on behind it, and its numbers change as responses arrive.
+
+It has one tab today, **Session**: the main agent's context (the share of the window in use and where a cut is due), a table with each agent's requests and tokens as the provider reported them, with their sums, and how you are signed in. A count the provider did not report is blank and the row says `not reported`. It shows no price. On a ChatGPT plan it names the page where OpenAI shows and limits your use, and repeats what the provider said if it refused a request for the limit.
+
+`↑` `↓` or `j` `k`, PgUp, PgDn, `g`, `G` and the wheel scroll when the screen is short. `Esc`, `q` or `Ctrl+C` go back. Nothing you type there reaches the prompt. When an agent needs your answer the screen closes and shows the box.
 
 ## A refusal
 

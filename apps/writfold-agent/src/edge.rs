@@ -73,6 +73,8 @@ pub enum Input {
     Resize,
     /// A key while the output pager is open, or the key that opens it.
     Page(Page),
+    /// A key of the `/usage` screen.
+    Screen(ScreenKey),
     /// A key for the agent picker.
     Pick(PickKey),
     /// The line of mail being written, and the cursor's byte offset in it.
@@ -398,6 +400,9 @@ impl Reader {
 
     /// What one terminal event means: none, one or two inputs.
     pub fn read(&mut self, event: Key) -> Vec<Input> {
+        if self.shared.screen() {
+            return self.under_screen(event);
+        }
         match event {
             Key::Key(key) if key.kind != KeyEventKind::Release => self.key(key),
             Key::Paste(text) if self.shared.login() == 2 => {
@@ -489,6 +494,8 @@ pub fn wait(from: &Keys, timeout: Option<Duration>) -> Option<Input> {
 mod lists;
 mod mouse;
 pub mod pick;
+mod screen;
+pub use screen::ScreenKey;
 mod sign_in;
 #[cfg(test)]
 mod tests;
