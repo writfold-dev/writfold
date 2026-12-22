@@ -105,8 +105,11 @@ A checkpoint draft (`<KB git dir>/writfold/drafts/<session>.json`, Core's draft 
 
 `search PATTERN` looks for text under the work tree (or under `{"path": …}`,
 only files matching `{"glob": …}`), literal by default and a regular
-expression with `{"regex": true}`; `search --paths GLOB` lists paths. It runs
-in process and is deterministic: files in sorted path order, matches in file
+expression with `{"regex": true}`; `{"paths": GLOB}` lists paths. A glob with
+no `/` is a file's name at any depth (`*` is every file, `*.py` every Python
+file); one with a `/` is matched from the top of the tree; the name of a folder
+is what is under it. A listing that finds nothing says how many files it looked
+at and names a wider glob. A search runs in process and is deterministic: files in sorted path order, matches in file
 order, at most `limit` matches (default 100, at most 1,000) from `offset`.
 Each match is `path#Ln: text`. The last lines say what was searched and what
 was not: files over 1 MiB, files that are not text, unreadable entries and

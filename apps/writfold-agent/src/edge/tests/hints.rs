@@ -51,7 +51,7 @@ fn held(held: Held) -> Reader {
         reader.read(key(KeyCode::Down));
     }
     match held {
-        Held::Decide => reader.shared.set_box(true, false),
+        Held::Decide(_) => reader.shared.set_box(true, false),
         Held::Rewind => reader.shared.set_rewinding(true),
         Held::Pager => reader.shared.paged(),
         Held::Menu => typed(&mut reader, "/"),
@@ -89,7 +89,7 @@ fn every_hint_names_a_key_that_acts_in_its_state() {
         Held::Open,
         Held::Confirm,
         Held::Mail,
-        Held::Decide,
+        Held::Decide(writfold_harness_view::decide::Deciding::ALL),
         Held::Menu,
         Held::Rewind,
         Held::Pager,

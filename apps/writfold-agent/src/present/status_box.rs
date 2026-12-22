@@ -27,8 +27,12 @@ impl Present {
 
     /// Who has the keys, for the status box's hints.
     fn held(&self, scene: &Scene, rows: bool) -> Held {
+        if self.shared.boxed()
+            && let (Some(boxed), Some(ask)) = (&self.ask.boxed, scene.front())
+        {
+            return Held::Decide(boxed.held(ask));
+        }
         match self.picker.mode {
-            _ if self.shared.boxed() => Held::Decide,
             _ if self.rewind.is_some() => Held::Rewind,
             _ if self.login.is_none() && self.listing(scene) => Held::Menu,
             _ if self.picker.confirm.is_some() => Held::Confirm,

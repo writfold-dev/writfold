@@ -3,7 +3,7 @@
 //! read-only root, the work tree writable only for a granted write, `.git`,
 //! `.writfold/` and the KB read-only, no network unless granted, a system-call
 //! filter), with this tool's own way to run a command open.
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 use writfold_runtime::contain::Spec;
 pub use writfold_runtime::contain::{Folders, available, resolve};
@@ -22,6 +22,16 @@ impl<'a> Program<'a> {
         words.map_or(Program::Shell(line), Program::Argv)
     }
 
+    /// The program's name, when it has no `/` and the sandbox's path does
+    /// not have it: it cannot start (#907).
+    pub fn missing(self, roots: &crate::roots::Roots) -> Option<&'a str> {
+        let Program::Argv(words) = self else {
+            return None;
+        };
+        let name = words.first().filter(|name| !name.contains('/'))?;
+        find(name, &dirs(roots)).is_none().then_some(name)
+    }
+
     /// The argv to give the sandbox. A word with no `/` is looked for in
     /// the tool roots and the standard directories, the sandbox's own
     /// `PATH`: bubblewrap would look in its caller's.
@@ -30,21 +40,26 @@ impl<'a> Program<'a> {
             Program::Shell(line) => vec!["/bin/sh".to_owned(), "-c".to_owned(), line.to_owned()],
             Program::Argv(words) => {
                 let mut out = words.to_vec();
-                if let Some(first) = words.first().filter(|first| !first.contains('/')) {
-                    let tools = roots.tools();
-                    let dirs = (tools.path.iter().map(|dir| dir.display().to_string()))
-                        .chain(["/usr/local/bin", "/usr/bin", "/bin"].map(str::to_owned));
-                    let found = dirs
-                        .map(|dir| Path::new(&dir).join(first))
-                        .find(|file| is_program(file));
-                    if let (Some(file), Some(slot)) = (found, out.first_mut()) {
-                        *slot = file.display().to_string();
-                    }
+                if let Some(slot) = out.first_mut().filter(|first| !first.contains('/'))
+                    && let Some(file) = find(slot, &dirs(roots))
+                {
+                    *slot = file.display().to_string();
                 }
                 out
             }
         }
     }
+}
+
+/// The folders on the sandbox's own `PATH`, in order.
+pub fn dirs(roots: &crate::roots::Roots) -> Vec<PathBuf> {
+    let standard = ["/usr/local/bin", "/usr/bin", "/bin"].map(PathBuf::from);
+    roots.tools().path.into_iter().chain(standard).collect()
+}
+
+/// The first program called `name` in `dirs`.
+pub fn find(name: &str, dirs: &[PathBuf]) -> Option<PathBuf> {
+    (dirs.iter().map(|dir| dir.join(name))).find(|file| is_program(file))
 }
 
 /// Whether `file` is a program: a file with an execute bit.

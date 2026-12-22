@@ -213,14 +213,10 @@ fn shown(streams: &[(&str, keep::Drained)], kept_as: Option<(&Retained, CallId)>
 /// tree, or the contained one with what it was admitted for.
 fn launch(
     (open, write, network): (bool, bool, bool),
-    (tree, kb, line): (&std::path::Path, &std::path::Path, &str),
+    (tree, kb, program): (&std::path::Path, &std::path::Path, sandbox::Program<'_>),
     (more, roots): (&sandbox::Folders, &crate::roots::Roots),
     session: &str,
 ) -> std::process::Command {
-    // One plain argv runs without a shell, so what an approval's prefix
-    // names is what runs; anything else is read by `sh -c`.
-    let words = writfold_harness::argv::words(line);
-    let program = sandbox::Program::of(line, words.as_deref());
     if open {
         sandbox::open(tree, program, session)
     } else {
@@ -258,7 +254,7 @@ impl Tool for Run {
             Fact::Unmet
         };
         if needs_why(&want, self.held) && want.why.is_none() {
-            return failed("refused: a call that asks for more than the sandbox gives needs \"why\": one sentence, shown to the operator as your words\nnext: ask again with \"why\"".into());
+            return failed("error: a call that asks for more than the sandbox gives needs \"why\": one sentence, shown to the operator as your words\nnext: ask again with \"why\"".into());
         }
         let reach = Reach {
             write: want.write,
@@ -285,7 +281,11 @@ impl Tool for Run {
         let home = std::env::var_os("HOME").map(PathBuf::from);
         let more = match self.folders(&want, home.as_deref()) {
             Ok(more) => more,
-            Err(why) => return failed(format!("refused: {why}")),
+            Err(why) => {
+                return failed(format!(
+                    "error: {why}\nnext: name a folder that exists, such as its parent, or create it inside the work tree"
+                ));
+            }
         };
         let root = match self.trees.root(call.agent, &self.tree) {
             Ok(root) => root,
@@ -297,11 +297,20 @@ impl Tool for Run {
         ) else {
             return failed("the work tree or the KB cannot be resolved".into());
         };
+        // One plain argv runs without a shell, so what an approval's prefix
+        // names is what runs; anything else is read by `sh -c`.
+        let words = writfold_harness::argv::words(&call.subject);
+        let program = sandbox::Program::of(&call.subject, words.as_deref());
+        if !open && let Some(name) = program.missing(&self.roots) {
+            let mut text = barred::missing(name, &self.roots);
+            self.roots_note(&mut text);
+            return failed(text);
+        }
         let (before, cached) = self.known.before(&tree, self.seen.writes(), !write);
         let stop = self.stops.flag(call.id, call.agent);
         let command = launch(
             (open, write, network),
-            (&tree, &kb, &call.subject),
+            (&tree, &kb, program),
             (&more, &self.roots),
             &self.session,
         );
@@ -413,6 +422,12 @@ fn report(
         }
         _ => "\n",
     });
+    // The shell's own word for a program it did not find.
+    if !open && ended == Did::Exit(Some(127)) {
+        text.push_str("the shell did not find a program on the sandbox's path\n");
+        text.push_str(barred::TOOL_ROOTS);
+        text.push('\n');
+    }
     let mut status = match ended {
         Did::TimedOut { .. } | Did::Stopped => Status::Error,
         _ => Status::Ok,

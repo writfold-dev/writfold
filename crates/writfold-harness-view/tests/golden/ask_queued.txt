@@ -17,7 +17,7 @@ B|❯ push it
  :ffSSSSSSSSSSSSSSSSSSSSSS
  |│   1. Yes, this call, once
  :ffaa
- |│   2. Yes, for this session: starts with `git push` ([ ] words)
+ |│   2. Yes, for this session: starts with `git push`
  :ffaa
 F|│ ❯ 3. No
  :ffaa
@@ -49,8 +49,8 @@ B|❯ push it
  :ffSSSSSSSSSSSSSSSSSSSSSS
  |│   1. Yes, this call, once
  :ffaa
- |│   2. Yes, for this session: starts with `git push` ([ ] w…
- :ffaa                                                       f
+ |│   2. Yes, for this session: starts with `git push`
+ :ffaa
 F|│ ❯ 3. No
  :ffaa
  |│   4. No, and say what to do instead
@@ -81,7 +81,7 @@ B|> push it
  :ffSSSSSSSSSSSSSSSSSSSSSS
  ||   1. Yes, this call, once
  :ffaa
- ||   2. Yes, for this session: starts with `git push` ([ ] words)
+ ||   2. Yes, for this session: starts with `git push`
  :ffaa
 F|| > 3. No
  :ffaa

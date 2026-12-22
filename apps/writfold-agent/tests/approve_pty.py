@@ -5,7 +5,8 @@
 In `confirm` mode the model edits a file and then runs a command. The box
 for the edit shows its rows; `y` applies it, and what the edit returned is
 what the model is given, not why it had to ask. The box is gone while the
-approved command runs, and output keeps its indentation. Exits 1 on the
+approved command runs, a key pressed then never answers the next box, a digit on
+the row that takes words waits for them, and output keeps its indentation. Exits 1 on the
 first failure.
 """
 import http.server
@@ -53,7 +54,8 @@ def calls(tool, args):
 
 EDIT = {'path': 'src/config.rs', 'before': '    let ms = 5;', 'after': '    let ms = 50;'}
 RUN_ARGS = {'command': 'sleep 3; printf "def a():\\n    return 1\\n"'}
-STREAMS = [READ.encode(), calls('edit', EDIT), calls('run', RUN_ARGS),
+AGAIN = {'command': 'echo second > /dev/null; echo done'}
+STREAMS = [READ.encode(), calls('edit', EDIT), calls('run', RUN_ARGS), calls('run', AGAIN),
            open(os.path.join(FIXTURES, 'text.sse'), 'rb').read()]
 REQUESTS = []
 
@@ -188,9 +190,29 @@ if any('Allow it?' in line for line in screen()):
 if not any('\u2026' in line and 'Run' in line or 'sleep 3' in line for line in screen()):
     fail('nothing says what runs')
 print('ok   the box is gone while the command runs')
+# #905: a key pressed after the answer, up to the next box's first frame.
+tmux('send-keys', 'y')
 results = given(4)
 if 'return 1' not in results[-1]:
     fail(f'the model was not given the output: {results[-1]!r}')
+wait_for('echo second')
+tmux('send-keys', 'BSpace')
+time.sleep(1.5)
+if len(REQUESTS) != 4 or not any('Allow it?' in line for line in screen()):
+    fail('a key pressed after one answer answered the next box')
+if not any('1-3 choose \u00b7 y yes' in line for line in screen()):
+    fail('the hints are not the keys of this box')
+print('ok   a key after an answer never reaches the next box')
+tmux('send-keys', '3')
+time.sleep(0.6)
+if len(REQUESTS) != 4 or not any('what to do instead: _' in line for line in screen()):
+    fail('a digit on the row that takes words did not wait for them')
+tmux('send-keys', '-l', 'use printf 2')
+tmux('send-keys', 'Enter')
+results = given(5)
+if 'use printf 2' not in results[-1]:
+    fail(f'the model was not given the words: {results[-1]!r}')
+print('ok   a refusal carries the words typed after its digit')
 wait_for('open.')
 if not any('    return 1' in line.partition('\u23bf')[2] or line.endswith('      return 1') for line in screen()):
     fail('the output lost its indentation')

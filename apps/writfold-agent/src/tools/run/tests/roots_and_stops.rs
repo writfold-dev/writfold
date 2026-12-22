@@ -37,11 +37,54 @@ fn a_tool_root_is_found_on_the_path_read_only_with_its_credentials_masked() -> T
     );
     assert!(!root.join("new").exists(), "a tool root was written");
     let bare = tool("noroots")?.run(&call("hello-tool", serde_json::json!({})), &mut |_| {});
-    assert!(
-        bare.text.contains("hello-tool: No such file"),
-        "{}",
-        bare.text
+    let dirs = "/usr/local/bin, /usr/bin, /bin";
+    assert_eq!(
+        bare.text,
+        format!(
+            "error: no program named hello-tool is on the sandbox's path ({dirs}) or on the operator's\nnext: use another program, or tell the operator to install hello-tool\n"
+        )
     );
+    Ok(())
+}
+
+/// #907: the model read `bwrap: execvp cargo` as a reason to ask for
+/// `outside`. It is told where the program is and what would show it.
+#[test]
+fn a_program_the_sandbox_does_not_show_names_the_tool_roots() -> TestResult {
+    if !contained() {
+        return Ok(());
+    }
+    let run = tool("hidden")?;
+    let line = run.run(
+        &call("no-such-tool | cat; no-such-tool", serde_json::json!({})),
+        &mut |_| {},
+    );
+    assert!(line.text.contains("exit 127\n"), "{}", line.text);
+    assert!(
+        line.text.contains("next: tell the operator which folder"),
+        "{}",
+        line.text
+    );
+    // The build's own cargo is under the home folder on most machines.
+    let own = std::env::var_os("PATH").unwrap_or_default();
+    let own: Vec<_> = std::env::split_paths(&own).collect();
+    let roots = crate::roots::Roots::default();
+    if sandbox::find("cargo", &sandbox::dirs(&roots)).is_none()
+        && let Some(file) = sandbox::find("cargo", &own)
+    {
+        let out = run.run(&call("cargo --version", serde_json::json!({})), &mut |_| {});
+        let at = format!(
+            "it is at {}, which the sandbox does not show",
+            file.display()
+        );
+        assert!(
+            out.text.starts_with("error: cargo is not on"),
+            "{}",
+            out.text
+        );
+        assert!(out.text.contains(&at), "{}", out.text);
+        assert!(out.text.contains("`[run] tools`"), "{}", out.text);
+    }
     Ok(())
 }
 

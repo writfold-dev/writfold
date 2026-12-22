@@ -162,6 +162,18 @@ fn title(tool: &str) -> String {
     })
 }
 
+/// A call's head: `Run(ls)`. A listing's subject is the engine's own form;
+/// it is shown as the model gave it, `Search(paths: *)`.
+fn called(tool: &str, subject: &str) -> String {
+    match subject
+        .strip_prefix("--paths ")
+        .filter(|_| tool == "search")
+    {
+        Some(paths) => format!("{}(paths: {paths})", title(tool)),
+        None => format!("{}({subject})", title(tool)),
+    }
+}
+
 /// A host block's head from an injection's source: `skill:rust` reads
 /// `Skill(rust)`, `session-start` reads `Session(start)`.
 fn host_head(source: &str) -> String {
@@ -355,7 +367,7 @@ impl Scene {
             site: site.name().to_owned(),
             reason: reason.clone(),
             fix: fix.clone(),
-            head: (head.as_ref()).map(|(tool, subject)| format!("{}({subject})", title(tool))),
+            head: (head.as_ref()).map(|(tool, subject)| called(tool, subject)),
             parts: parts.clone(),
         };
         self.refused(*agent, *site, shown);

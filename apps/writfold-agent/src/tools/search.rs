@@ -9,20 +9,21 @@
 //! witnesses `saw:` or licenses an `edit` (`search_saw`): it records no
 //! read and touches nothing `edit` consults. Tested-only: walking,
 //! matching, the ignore rules ([`walk`]).
+mod said;
+mod scope;
 #[cfg(test)]
 mod tests;
 mod walk;
 
 use super::failed;
-use super::read::pinned_at;
+pub use scope::listing;
 use std::io::Read;
 use std::path::{Path, PathBuf};
 use std::sync::{
     Arc,
     atomic::{AtomicBool, Ordering},
 };
-use writfold_core::native::receipt::{Found, Skipped, search_cover};
-use writfold_harness::tool::{Call, Coverage, Kind, Outcome, Receipt, Status, Tool};
+use writfold_harness::tool::{Call, Kind, Outcome, Tool};
 
 /// The most a search shows, and the default.
 const HARD_LIMIT: u64 = 1000;
@@ -246,41 +247,41 @@ impl Search {
         let root = std::fs::canonicalize(tree.join(&want.root)).ok();
         let Some(root) = root.filter(|root| root.starts_with(&tree)) else {
             return failed(format!(
-                "refused: {} is not a path in the work tree; next: search --paths *",
-                want.root
+                "error: {} is not a path in the work tree; next: {}",
+                want.root,
+                listing("*")
             ));
         };
         let matcher = match (want.paths_only, want.pattern.is_empty()) {
             (true, _) => Matcher::Literal(String::new()),
             (false, true) => {
-                return failed("refused: search needs a pattern; next: search --paths *".into());
+                return failed(format!(
+                    "error: search needs a pattern; next: {}",
+                    listing("*")
+                ));
             }
             (false, false) if want.regex => match regex::Regex::new(&want.pattern) {
                 Ok(re) => Matcher::Regex(re),
                 Err(why) => {
                     return failed(format!(
-                        "refused: {:?} is not a regular expression ({why}); next: search {:?}",
-                        want.pattern, want.pattern
+                        "error: {:?} is not a regular expression ({why}); next: search {}",
+                        want.pattern,
+                        serde_json::json!({"pattern": want.pattern})
                     ));
                 }
             },
             (false, false) => Matcher::Literal(want.pattern.clone()),
         };
+        let (root, glob) = scope::of((&tree, &root), want.glob.as_deref());
         let bounds = walk::Bounds::standard(stop);
-        let walked = walk::files(&tree, &root, want.glob.as_deref(), &bounds);
-        let files: Vec<String> = walked
-            .files
-            .iter()
-            .filter(|rel| {
-                let glob = want.glob.as_deref();
-                glob.is_none_or(|glob| walk::glob_match(glob, rel))
-            })
-            .cloned()
-            .collect();
+        let walked = walk::files(&tree, &root, glob.as_deref(), &bounds);
+        let looked = u64::try_from(walked.files.len()).unwrap_or(u64::MAX);
+        let matches = |rel: &&String| (glob.as_deref()).is_none_or(|glob| walk::matches(glob, rel));
+        let files: Vec<String> = walked.files.iter().filter(matches).cloned().collect();
         let mut scan = if want.paths_only {
             let rows: Vec<String> = files.clone();
             Scan {
-                searched: u64::try_from(rows.len()).unwrap_or(u64::MAX),
+                searched: looked,
                 total: u64::try_from(rows.len()).unwrap_or(u64::MAX),
                 rows: rows
                     .into_iter()
@@ -297,92 +298,6 @@ impl Search {
         if stop.load(Ordering::SeqCst) {
             return failed("stopped by the operator before it finished".into());
         }
-        self.outcome(&want, (&root, &tree), scan, walked.cut)
-    }
-
-    fn outcome(
-        &self,
-        want: &Asked,
-        (root, tree): (&Path, &Path),
-        scan: Scan,
-        ended: Option<walk::Cut>,
-    ) -> Outcome {
-        let shown_n = u64::try_from(scan.rows.len()).unwrap_or(u64::MAX);
-        let cut = scan
-            .total
-            .saturating_sub(want.offset)
-            .saturating_sub(shown_n);
-        let skipped = Skipped {
-            too_large: scan.skipped[0],
-            not_text: scan.skipped[1],
-            unreadable: scan.skipped[2],
-            ignored: scan.skipped[3],
-        };
-        // A walk that ended early left an unknown number: at least one.
-        let missed = cut.saturating_add(u64::from(ended.is_some()));
-        let found = search_cover(&skipped, missed);
-        let left = scan
-            .skipped
-            .iter()
-            .fold(missed, |sum, n| sum.saturating_add(*n));
-        let rel = root
-            .strip_prefix(tree)
-            .ok()
-            .and_then(|p| p.to_str())
-            .unwrap_or("");
-        let rel = if rel.is_empty() { "." } else { rel };
-        let at = pinned_at(tree, rel);
-        let mut text = scan.rows.join("\n");
-        if !text.is_empty() {
-            text.push('\n');
-        }
-        text.push_str(&format!(
-            "# {} of {} {} shown; searched {} files; skipped {} (too_large {}, not_text {}, unreadable {}, ignored {}); matches cut {}\n",
-            shown_n,
-            scan.total,
-            if want.paths_only { "paths" } else { "matches" },
-            scan.searched,
-            skipped.too_large + skipped.not_text + skipped.unreadable + skipped.ignored,
-            skipped.too_large,
-            skipped.not_text,
-            skipped.unreadable,
-            skipped.ignored,
-            cut
-        ));
-        let looked = match ended {
-            Some(walk::Cut::Entries(n)) => Some((n, "the most one search looks at")),
-            Some(walk::Cut::Time(n)) => Some((n, "the time one search has")),
-            Some(walk::Cut::Stopped) | None => None,
-        };
-        if let Some((entries, why)) = looked {
-            text.push_str(&format!(
-                "# not all of it was searched: it stopped after {entries} entries, {why}; folders nearest the top came first\nnext: search again with \"path\": a folder below {rel}\n"
-            ));
-        }
-        if cut > 0 {
-            let mut next = serde_json::json!({
-                "path": want.root, "limit": want.limit,
-                "offset": want.offset.saturating_add(shown_n),
-                "regex": want.regex,
-            });
-            if let Some(glob) = want.glob.as_ref().filter(|_| !want.paths_only) {
-                next["glob"] = serde_json::json!(glob);
-            }
-            text.push_str(&format!("next: search {:?} {next}\n", want.pattern));
-        }
-        Outcome {
-            did: Vec::new(),
-            status: Status::Ok,
-            text,
-            receipt: Receipt {
-                record: None,
-                source: Some(format!("{rel}@{at}")),
-                coverage: match found {
-                    Found::Complete => Coverage::Whole,
-                    Found::Partial => Coverage::Partial { left },
-                },
-                lines: None,
-            },
-        }
+        said::outcome(&want, (&root, &tree), scan, (walked.cut, files.is_empty()))
     }
 }

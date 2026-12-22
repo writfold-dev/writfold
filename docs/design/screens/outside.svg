@@ -17,12 +17,12 @@
 <text y="297" xml:space="preserve"><tspan x="18.0" fill="#66625B">│  </tspan><tspan x="43.2" fill="#E8E4DA">without it  a read-only system, a hidden home folder, no network, the work tree writable only</tspan></text>
 <text y="319" xml:space="preserve"><tspan x="18.0" fill="#66625B">│  </tspan><tspan x="43.2" fill="#E8E4DA">            by a write call</tspan></text>
 <text y="341" xml:space="preserve"><tspan x="18.0" fill="#66625B">│  </tspan><tspan x="60.0" fill="#918D84">1.</tspan><tspan x="76.8" fill="#E8E4DA"> Yes, this call, once</tspan></text>
-<text y="363" xml:space="preserve"><tspan x="18.0" fill="#66625B">│  </tspan><tspan x="60.0" fill="#918D84">2.</tspan><tspan x="76.8" fill="#E8E4DA"> Yes, for this session: starts with `gh pr` ([ ] words)</tspan></text>
+<text y="363" xml:space="preserve"><tspan x="18.0" fill="#66625B">│  </tspan><tspan x="60.0" fill="#918D84">2.</tspan><tspan x="76.8" fill="#E8E4DA"> Yes, for this session: starts with `gh pr`</tspan></text>
 <text y="385" xml:space="preserve"><tspan x="18.0" fill="#66625B">│  </tspan><tspan x="43.2" fill="#D97757">❯</tspan><tspan x="60.0" fill="#918D84">3.</tspan><tspan x="76.8" fill="#FAF8F2"> No</tspan></text>
 <text y="407" xml:space="preserve"><tspan x="18.0" fill="#66625B">│  </tspan><tspan x="60.0" fill="#918D84">4.</tspan><tspan x="76.8" fill="#E8E4DA"> No, and say what to do instead</tspan></text>
 <text y="429" xml:space="preserve"><tspan x="18.0" fill="#66625B">╰─ </tspan></text>
 <text y="451" xml:space="preserve"><tspan x="18.0" fill="#66625B">╭─ </tspan><tspan x="43.2" fill="#D97757">scripted mock model</tspan><tspan x="202.8" fill="#66625B"> · </tspan><tspan x="228.0" fill="#918D84">auto</tspan><tspan x="261.6" fill="#66625B"> · </tspan><tspan x="286.8" fill="#918D84">2 agents                                                        </tspan><tspan x="824.4" fill="#66625B">demo</tspan></text>
-<text y="473" xml:space="preserve"><tspan x="18.0" fill="#66625B">╰─ </tspan><tspan x="43.2" fill="#D97757">» waiting for the operator</tspan><tspan x="261.6" fill="#918D84"> · ↑↓ move · enter confirm · 1-4 choose · esc no</tspan></text>
+<text y="473" xml:space="preserve"><tspan x="18.0" fill="#66625B">╰─ </tspan><tspan x="43.2" fill="#D97757">» waiting for the operator</tspan><tspan x="261.6" fill="#918D84"> · ↑↓ move · enter confirm · 1-4 choose · y yes · n no · esc no</tspan></text>
 <text y="495" xml:space="preserve"><tspan x="18.0" fill="#5DBB74">●</tspan><tspan x="34.8" fill="#FAF8F2" font-weight="700">main</tspan><tspan x="152.4" fill="#918D84">waiting for the operator</tspan></text>
 <text y="517" xml:space="preserve"><tspan x="34.8" fill="#5DBB74">✓</tspan><tspan x="51.6" fill="#918D84">reviewer</tspan><tspan x="152.4" fill="#918D84">done</tspan></text>
 </g>

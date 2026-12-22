@@ -39,7 +39,8 @@ pub const FIRST_WORDS: usize = 2;
 pub enum Key {
     Up,
     Down,
-    /// A digit: pick that row and confirm it.
+    /// A digit: pick that row and confirm it; the row that takes words only
+    /// gets the focus, and waits for them (#905).
     Digit(u8),
     Enter,
     /// The safe answer: no.
@@ -86,6 +87,28 @@ pub enum Row {
     Session,
     No,
     Say,
+}
+
+/// What a box's keys do, for the hint line.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct Deciding {
+    /// How many rows a digit can pick.
+    pub rows: usize,
+    pub question: bool,
+    /// The focused row's words can be changed with `[` and `]`.
+    pub words: bool,
+    /// Letters and digits are text.
+    pub typing: bool,
+}
+
+impl Deciding {
+    /// Every key a box can have, for `/help`.
+    pub const ALL: Self = Self {
+        rows: 9,
+        question: false,
+        words: true,
+        typing: false,
+    };
 }
 
 /// The box's state.
@@ -175,6 +198,17 @@ impl Box {
         Self::rows_of(ask).get(self.focus) == Some(&Row::Say)
     }
 
+    /// What the keys do here, for the hints.
+    pub fn held(&self, ask: &AskRow) -> Deciding {
+        let rows = Self::rows_of(ask);
+        Deciding {
+            rows: rows.len(),
+            question: ask.question.is_some(),
+            words: rows.get(self.focus) == Some(&Row::Session),
+            typing: self.typing(ask),
+        }
+    }
+
     /// Tell the box how many rows the command takes at this width.
     pub fn laid(&mut self, total: usize) {
         self.total = total;
@@ -255,7 +289,7 @@ impl Box {
                 let at = usize::from(n).checked_sub(1)?;
                 let row = *rows.get(at)?;
                 self.focus = at;
-                return self.choose(row, ask);
+                return (row != Row::Say).then(|| self.choose(row, ask)).flatten();
             }
             Key::Enter => return self.choose(*rows.get(self.focus)?, ask),
             Key::Click(at) => {
@@ -306,7 +340,7 @@ impl Box {
             let text = match row {
                 Row::Option(_) => String::new(),
                 Row::Once => "Yes, this call, once".to_owned(),
-                Row::Session => format!("Yes, for this session: starts with `{words}` ([ ] words)"),
+                Row::Session => format!("Yes, for this session: starts with `{words}`"),
                 Row::No => "No".to_owned(),
                 Row::Say => {
                     if self.focus == index || !self.typed.is_empty() {

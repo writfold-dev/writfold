@@ -13,6 +13,7 @@
 //! `uncertain` are never dropped. The second line drops whole hints from
 //! the right; a hint is never cut in the middle.
 use crate::{
+    decide::Deciding,
     layout::{self, Room},
     line::{Line, Tone},
     list,
@@ -289,7 +290,7 @@ pub enum Held {
     /// One line of mail is being written for an agent.
     Mail,
     /// The decision box has the keys (#551).
-    Decide,
+    Decide(Deciding),
     /// The command list shows (#847).
     Menu,
     /// The rewind list shows.
@@ -350,12 +351,7 @@ pub fn hints(held: Held) -> Vec<Hint> {
                 "cancel: the draft to main comes back",
             ),
         ],
-        Held::Decide => vec![
-            hint(&[Pressed::Choose], "↑↓", "move"),
-            hint(&[Pressed::Choose], "enter", "confirm"),
-            hint(&[Pressed::Choose], "1-4", "choose"),
-            hint(&[Pressed::Choose], "esc", "no"),
-        ],
+        Held::Decide(boxed) => decide(boxed),
         Held::Menu | Held::Rewind | Held::Editing | Held::Pager => screens(held),
         Held::Open => vec![
             hint(&[Pressed::Scroll], "↑↓", "scroll"),
@@ -366,6 +362,45 @@ pub fn hints(held: Held) -> Vec<Hint> {
             hint(&[Pressed::Pick(Key::Esc)], "esc", "back"),
         ],
     }
+}
+
+/// The keys of a box, as this box has them.
+fn decide(boxed: Deciding) -> Vec<Hint> {
+    const PRESS: &[Pressed] = &[Pressed::Choose];
+    let leave = hint(PRESS, "esc", if boxed.question { "dismiss" } else { "no" });
+    if boxed.typing {
+        return vec![
+            hint(PRESS, "enter", "send"),
+            hint(PRESS, "↑", "back"),
+            leave,
+        ];
+    }
+    let digits = match boxed.rows {
+        0 | 1 => "1",
+        2 => "1-2",
+        3 => "1-3",
+        4 => "1-4",
+        5 => "1-5",
+        6 => "1-6",
+        7 => "1-7",
+        8 => "1-8",
+        _ => "1-9",
+    };
+    let mut out = vec![
+        hint(PRESS, "↑↓", "move"),
+        hint(PRESS, "enter", "confirm"),
+        hint(PRESS, digits, "choose"),
+    ];
+    if boxed.words {
+        out.push(hint(PRESS, "[", "fewer"));
+        out.push(hint(PRESS, "]", "more words"));
+    }
+    if !boxed.question {
+        out.push(hint(PRESS, "y", "yes"));
+        out.push(hint(PRESS, "n", "no"));
+    }
+    out.push(leave);
+    out
 }
 
 /// The keys of the lists, the editor and the pager.
@@ -421,7 +456,7 @@ fn screens(held: Held) -> Vec<Hint> {
         | Held::Open
         | Held::Confirm
         | Held::Mail
-        | Held::Decide => Vec::new(),
+        | Held::Decide(_) => Vec::new(),
     }
 }
 
@@ -429,7 +464,7 @@ fn screens(held: Held) -> Vec<Hint> {
 pub fn mode_of(held: Held) -> Mode {
     match held {
         Held::Prompt { .. }
-        | Held::Decide
+        | Held::Decide(_)
         | Held::Menu
         | Held::Rewind
         | Held::Editing

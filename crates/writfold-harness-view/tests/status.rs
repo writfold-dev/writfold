@@ -121,7 +121,7 @@ fn decision() -> (&'static str, Fields, &'static str, bool, Held) {
         base(),
         "tester asks to run a command",
         false,
-        Held::Decide,
+        Held::Decide(writfold_harness_view::decide::Deciding::ALL),
     )
 }
 
