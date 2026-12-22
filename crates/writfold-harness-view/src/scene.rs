@@ -244,9 +244,11 @@ impl Scene {
 
     fn output(&mut self, call: CallId, chunk: &str) {
         if let Some(block) = self.call(call) {
-            block.body.push_str(chunk);
+            // Whole rows, with or without the last line end; tabs as spaces.
+            let rows = (chunk.strip_suffix('\n').unwrap_or(chunk)).replace('\t', "    ");
+            block.body.push_str(&rows);
             block.body.push('\n');
-            block.lines = block.lines.saturating_add(chunk.split('\n').count());
+            block.lines = block.lines.saturating_add(rows.split('\n').count());
             block.rev = block.rev.wrapping_add(1);
         }
     }
@@ -266,6 +268,14 @@ impl Scene {
                 .map(str::to_owned);
             let agent = block.agent;
             self.holds(agent, skill.as_deref());
+            // What the agent does now: another call of the batch, or it
+            // waits for the model.
+            let next = (self.blocks.iter().rev())
+                .find(|other| other.agent == agent && other.open && other.call.is_some())
+                .map_or_else(|| "thinking".to_owned(), |other| other.head.clone());
+            if self.working(agent) {
+                self.status(agent, next, true);
+            }
         }
     }
 

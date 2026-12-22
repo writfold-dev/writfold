@@ -44,6 +44,10 @@ pub fn whole(ask: &AskRow, who: &str, room: Room) -> Vec<Line> {
         room,
     );
     let detail = &ask.detail;
+    if !detail.change.is_empty() {
+        let rows: Vec<String> = detail.change.iter().flat_map(|row| wrapped(row)).collect();
+        titled("the change", &rows, &mut out, room);
+    }
     if let Some(why) = &detail.why {
         titled("why (the agent's words)", &wrapped(why), &mut out, room);
     }

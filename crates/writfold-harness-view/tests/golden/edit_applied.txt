@@ -5,8 +5,8 @@ B|❯ edit
  |
  |● Edit(src/config.rs)
  :ggSSSS
--|      92 - .unwrap_or(Duration::from_millis(50))
-+|      92 + .unwrap_or(Duration::from_millis(5))
+-|      92 -         .unwrap_or(Duration::from_millis(50))
++|      92 +         .unwrap_or(Duration::from_millis(5))
  |  ⎿ complete · L92 · #6
  :ffffggggggggggggggggggg
  |
@@ -16,8 +16,8 @@ B|❯ edit
  :ddSSSS
  |● Edit(src/config.rs)
  :ggSSSS
--|      92 - .unwrap_or(Duration::from_millis(50))
-+|      92 + .unwrap_or(Duration::from_millis(5))
+-|      92 -         .unwrap_or(Duration::from_millis(50))
++|      92 +         .unwrap_or(Duration::from_millis(5))
  |  ⎿ complete · L92 · #6
  :ffffggggggggggggggggggg
  |    # coverage=complete source=src/config.rs@worktree#L92 record=ledger:s-1#6
@@ -29,8 +29,8 @@ B|❯ edit
  |
  |● Edit(src/config.rs)
  :ggSSSS
--|      92 - .unwrap_or(Duration::from_millis(50))
-+|      92 + .unwrap_or(Duration::from_millis(5))
+-|      92 -         .unwrap_or(Duration::from_millis(50))
++|      92 +         .unwrap_or(Duration::from_millis(5))
  |  ⎿ complete · L92 · #6
  :ffffggggggggggggggggggg
  |
@@ -40,8 +40,8 @@ B|❯ edit
  :ddSSSS
  |● Edit(src/config.rs)
  :ggSSSS
--|      92 - .unwrap_or(Duration::from_millis(50))
-+|      92 + .unwrap_or(Duration::from_millis(5))
+-|      92 -         .unwrap_or(Duration::from_millis(50))
++|      92 +         .unwrap_or(Duration::from_millis(5))
  |  ⎿ complete · L92 · #6
  :ffffggggggggggggggggggg
  |    # coverage=complete source=src/config.rs@worktree#L92 re
@@ -55,8 +55,8 @@ B|> edit
  |
  |* Edit(src/config.rs)
  :ggSSSS
--|      92 - .unwrap_or(Duration::from_millis(50))
-+|      92 + .unwrap_or(Duration::from_millis(5))
+-|      92 -         .unwrap_or(Duration::from_millis(50))
++|      92 +         .unwrap_or(Duration::from_millis(5))
  |  | complete - L92 - #6
  :ffffggggggggggggggggggg
  |
@@ -66,8 +66,8 @@ B|> edit
  :ddSSSS
  |* Edit(src/config.rs)
  :ggSSSS
--|      92 - .unwrap_or(Duration::from_millis(50))
-+|      92 + .unwrap_or(Duration::from_millis(5))
+-|      92 -         .unwrap_or(Duration::from_millis(50))
++|      92 +         .unwrap_or(Duration::from_millis(5))
  |  | complete - L92 - #6
  :ffffggggggggggggggggggg
  |    # coverage=complete source=src/config.rs@worktree#L92 record=ledger:s-1#6

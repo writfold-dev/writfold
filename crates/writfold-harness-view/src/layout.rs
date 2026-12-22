@@ -36,9 +36,13 @@ pub fn spans(text: &str, width: usize, measure: Measure) -> Vec<(usize, String)>
         let mut start = base;
         let mut used = 0_usize;
         let mut at = base;
+        // A row is begun once a word is on it, an empty one too: the spaces
+        // a row starts with are its indent.
+        let mut begun = false;
         for word in paragraph.split(' ') {
             let needs: usize = word.chars().map(measure).sum();
-            let gap = usize::from(!row.is_empty());
+            let gap = usize::from(begun);
+            begun = true;
             if used.saturating_add(gap).saturating_add(needs) <= width {
                 if gap == 1 {
                     row.push(' ');
@@ -337,6 +341,14 @@ mod tests {
 
     fn wide(letter: char) -> usize {
         if letter == '界' { 2 } else { 1 }
+    }
+
+    /// The spaces a row starts with are its indent, and stay (code, diffs).
+    #[test]
+    fn a_rows_indent_is_kept() {
+        assert_eq!(wrap("    let x;\n  y", 20, one), ["    let x;", "  y"]);
+        assert_eq!(wrap("44 -     total", 20, one), ["44 -     total"]);
+        assert_eq!(wrap("", 20, one), [""]);
     }
 
     #[test]

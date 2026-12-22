@@ -11,7 +11,7 @@ B|❯ push it
 == box (12 rows)
  |╭─ tester asks · 1 of 1
  :fffmmmmmm     ddddddddd
- |│ shell: this runs outside the sandbox. Allow it?
+ |│ shell: this changes the work tree. Allow it?
  :ff
  |│ $ cargo test -p harbor --features some-long-feature-name --features some-long-feature-name --fea
  :ffSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
@@ -63,7 +63,7 @@ B|❯ push it
 == box (14 rows)
  |╭─ tester asks · 1 of 1
  :fffmmmmmm     ddddddddd
- |│ shell: this runs outside the sandbox. Allow it?
+ |│ shell: this changes the work tree. Allow it?
  :ff
  |│   g-feature-name --features some-long-feature-name --fea
  :ffSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
@@ -131,7 +131,7 @@ B|> push it
 == box (12 rows)
  |+- tester asks - 1 of 1
  :fffmmmmmm     ddddddddd
- || shell: this runs outside the sandbox. Allow it?
+ || shell: this changes the work tree. Allow it?
  :ff
  || $ cargo test -p harbor --features some-long-feature-name --features some-long-feature-name --fea
  :ffSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS

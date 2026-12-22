@@ -10,6 +10,9 @@ A line marked **fix** changed an answer that was wrong; anything depending on th
 
 ## Unreleased
 
+- A call you approve gives the model its result. It ran before, but the model was told it had been refused, asked again, and could report that an edit was not made. The same for a call a session approval covers. A call that waits for you is no longer drawn as refused.
+- The box for an edit shows the rows it takes out and puts in, and says that it changes the work tree.
+- Indentation is kept in diffs, output and the pager; output is no longer double-spaced; once a call returns, the status line says the model is thinking instead of naming the call.
 - The page your browser ends on after a sign-in says Writfold and what to do next, and requests to the provider name the program and its version, nothing else (#875).
 - An idle session no longer writes to its journal four times a second (#876).
 - **The session has the whole screen**, with the prompt on the last rows; your shell comes back when you leave. The wheel, PgUp, PgDn, Ctrl+Home and Ctrl+End move the transcript. `[screen] mode = "inline"` or `WRITFOLD_SCREEN=inline` gives the old view, in the shell's scrollback (#873).

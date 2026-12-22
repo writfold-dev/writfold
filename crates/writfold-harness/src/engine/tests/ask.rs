@@ -126,6 +126,90 @@ fn an_approval_dispatches_the_call_once_and_a_second_answer_changes_nothing() {
     assert!(again.is_empty(), "a double answer did something: {again:?}");
 }
 
+/// Why a call needed an answer is not its result: once allowed, the model
+/// is given what it returned, and its block closes.
+#[test]
+fn an_approved_calls_result_is_what_the_model_is_given() {
+    let mut engine = started();
+    asked_shell(&mut engine, &["git push origin main"]);
+    engine.step(answer(&engine, 1, Answer::Once));
+    let mut out = engine.step(Event::ToolReturned {
+        call: CallId(1),
+        outcome: super::batch::ok("pushed"),
+    });
+    for (agent, site, consult, call) in waits(&out) {
+        out.extend(engine.step(Event::Verdict {
+            agent,
+            site,
+            consult,
+            call,
+            verdict: Verdict::pass(),
+        }));
+    }
+    let given: Vec<&Released> = (out.iter())
+        .filter_map(|command| match command {
+            Command::Request { released, .. } => Some(released),
+            _ => None,
+        })
+        .flatten()
+        .collect();
+    assert!(
+        matches!(given[..], [Released::Result { call: CallId(1), outcome }] if outcome.text == "pushed"),
+        "{given:?}"
+    );
+    assert!(out.iter().any(|command| matches!(
+        command,
+        Command::Show(View::CallFinished {
+            call: CallId(1),
+            ..
+        })
+    )));
+}
+
+/// Judge everything `out` consults on as passing; what follows is added.
+fn pass_all(engine: &mut Engine, out: &mut Vec<Command>) {
+    for (agent, site, consult, call) in waits(out) {
+        out.extend(engine.step(Event::Verdict {
+            agent,
+            site,
+            consult,
+            call,
+            verdict: Verdict::pass(),
+        }));
+    }
+}
+
+/// A call that waits for the operator is not shown as refused, and one a
+/// session approval covers is given its result too.
+#[test]
+fn a_covered_calls_result_is_given_and_a_waiting_call_is_not_refused() {
+    let refused =
+        |out: &[Command]| (out.iter()).any(|c| matches!(c, Command::Show(View::Refused { .. })));
+    let mut engine = started();
+    let asked = asked_shell(&mut engine, &["git push origin main"]);
+    assert!(!refused(&asked), "{asked:?}");
+    engine.step(answer(&engine, 1, Answer::Session));
+    let mut out = engine.step(Event::ToolReturned {
+        call: CallId(1),
+        outcome: super::batch::ok("pushed"),
+    });
+    pass_all(&mut engine, &mut out);
+    let covered = asked_shell(&mut engine, &["git push origin main"]);
+    assert_eq!(shown(&covered), [], "the session approval covers it");
+    assert_eq!(dispatched(&covered), [CallId(2)]);
+    let mut out = engine.step(Event::ToolReturned {
+        call: CallId(2),
+        outcome: super::batch::ok("pushed again"),
+    });
+    pass_all(&mut engine, &mut out);
+    assert!(!refused(&covered) && !refused(&out));
+    assert!(out.iter().any(|command| matches!(
+        command,
+        Command::Request { released, .. }
+            if matches!(released[..], [Released::Result { call: CallId(2), .. }])
+    )));
+}
+
 #[test]
 fn a_refusal_gives_the_model_a_refusal_and_runs_nothing() {
     let mut engine = started();
