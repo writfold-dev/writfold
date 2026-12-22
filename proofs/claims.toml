@@ -9004,6 +9004,7 @@ function = "row"
 lean = "writfold_core.native.model.row"
 theorems = ["Writfold.Core.Conform.model_row_implements", "Writfold.Core.Conform.model_row_loop_spec"]
 total = "Writfold.Core.Conform.model_row_implements"
+subsumes = ["TAU-N001", "TAU-P003"]
 mutants = ["model-row-of-another"]
 
 [[claim]]
@@ -9022,6 +9023,7 @@ function = "narrow"
 lean = "writfold_core.native.model.narrow"
 theorems = ["Writfold.Core.Conform.model_narrow_implements", "Writfold.Core.Conform.model_narrow_loop_spec"]
 total = "Writfold.Core.Conform.model_narrow_implements"
+subsumes = ["TAU-N001", "TAU-P003"]
 mutants = ["model-narrow-keeps-the-cap-only"]
 
 [[claim]]
@@ -9049,6 +9051,7 @@ function = "others"
 lean = "writfold_core.native.model.others"
 theorems = ["Writfold.Core.Conform.model_others_implements", "Writfold.Core.Conform.model_others_loop_spec"]
 total = "Writfold.Core.Conform.model_others_implements"
+subsumes = ["TAU-N001", "TAU-P003"]
 mutants = ["model-names-only-the-session"]
 
 [[claim]]
