@@ -1257,7 +1257,7 @@ checksum = "3ad82d2a33cdc9674dc7465672f271e096168fcdbe0f799d9e6db8c5892679dc"
 
 [[package]]
 name = "writfold"
-version = "0.6.0-dev.84"
+version = "0.6.0-dev.85"
 dependencies = [
  "clap",
  "rustix 1.1.4",
@@ -1268,7 +1268,7 @@ dependencies = [
 
 [[package]]
 name = "writfold-agent"
-version = "0.6.0-dev.84"
+version = "0.6.0-dev.85"
 dependencies = [
  "clap",
  "crossterm",
@@ -1291,7 +1291,7 @@ dependencies = [
 
 [[package]]
 name = "writfold-app"
-version = "0.6.0-dev.84"
+version = "0.6.0-dev.85"
 dependencies = [
  "clap",
  "serde",
@@ -1301,11 +1301,11 @@ dependencies = [
 
 [[package]]
 name = "writfold-core"
-version = "0.6.0-dev.84"
+version = "0.6.0-dev.85"
 
 [[package]]
 name = "writfold-crawl"
-version = "0.6.0-dev.84"
+version = "0.6.0-dev.85"
 dependencies = [
  "clap",
  "serde",
@@ -1317,11 +1317,11 @@ dependencies = [
 
 [[package]]
 name = "writfold-domain"
-version = "0.6.0-dev.84"
+version = "0.6.0-dev.85"
 
 [[package]]
 name = "writfold-fetch"
-version = "0.6.0-dev.84"
+version = "0.6.0-dev.85"
 dependencies = [
  "rustls",
  "ureq",
@@ -1345,7 +1345,7 @@ dependencies = [
 
 [[package]]
 name = "writfold-kb"
-version = "0.6.0-dev.84"
+version = "0.6.0-dev.85"
 dependencies = [
  "regex",
  "rusqlite",
@@ -1360,7 +1360,7 @@ dependencies = [
 
 [[package]]
 name = "writfold-runtime"
-version = "0.6.0-dev.84"
+version = "0.6.0-dev.85"
 dependencies = [
  "rustix 1.1.4",
  "sha2",
@@ -1370,7 +1370,7 @@ dependencies = [
 
 [[package]]
 name = "writfold-sources"
-version = "0.6.0-dev.84"
+version = "0.6.0-dev.85"
 dependencies = [
  "serde",
  "serde_json",
@@ -1382,7 +1382,7 @@ dependencies = [
 
 [[package]]
 name = "writfold-xtask"
-version = "0.6.0-dev.84"
+version = "0.6.0-dev.85"
 dependencies = [
  "proc-macro2",
  "serde_json",

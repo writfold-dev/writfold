@@ -78,7 +78,7 @@ warning[def.unreferenced]: gate orphan is named by nothing
 
 ```text
 $ writfold kb guard selftest --hooks hooks.json
-site stop                 ok       writfold 0.6.0-dev.84 posture=open rules=1 problems=0
+site stop                 ok       writfold 0.6.0-dev.85 posture=open rules=1 problems=0
 site session-start        MISSING  not registered in hooks.json
 ```
 
