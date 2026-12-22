@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="876" height="410" viewBox="0 0 876 410" role="img" aria-label="Permission: a commit: The message whole, the files, the parent and the hooks that will not run. It starts on No. A session answer holds commits on this branch only.">
+<title>Permission: a commit: The message whole, the files, the parent and the hooks that will not run. It starts on No. A session answer holds commits on this branch only.</title>
+<rect width="876" height="410" rx="10" fill="#1A1917"/>
+<g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="14" fill="#E8E4DA">
+<rect x="12.0" y="282" width="852.0" height="22" rx="4" fill="#302E2A"/>
+<text y="33" xml:space="preserve"><tspan x="18.0" fill="#E8B98A">●</tspan><tspan x="34.8" fill="#FAF8F2" font-weight="700">Commit</tspan><tspan x="85.2" fill="#E8E4DA">(fix/timeout-default)</tspan></text>
+<text y="55" xml:space="preserve"><tspan x="18.0" fill="#66625B">╭─ </tspan><tspan x="43.2" fill="#D97757">main asks · 1 of 1</tspan></text>
+<text y="77" xml:space="preserve"><tspan x="18.0" fill="#66625B">│  </tspan><tspan x="43.2" fill="#E8E4DA">commit: make one local commit on fix/timeout-default?</tspan></text>
+<text y="99" xml:space="preserve"><tspan x="18.0" fill="#66625B">│  </tspan><tspan x="43.2" fill="#E8E4DA">Restore the 5 ms default</tspan></text>
+<text y="121" xml:space="preserve"><tspan x="18.0" fill="#66625B">│  </tspan><tspan x="43.2" fill="#918D84">· The loader rewrite (a41c9e2) changed the fallback to 50. D-014 says 5 ms.</tspan></text>
+<text y="143" xml:space="preserve"><tspan x="18.0" fill="#66625B">│  </tspan><tspan x="43.2" fill="#E8E4DA">files       src/config.rs +1 −1 · tests/slow.rs +2 −1</tspan></text>
+<text y="165" xml:space="preserve"><tspan x="18.0" fill="#66625B">│  </tspan><tspan x="43.2" fill="#E8E4DA">parent      4f2a91c</tspan></text>
+<text y="187" xml:space="preserve"><tspan x="18.0" fill="#66625B">│  </tspan><tspan x="43.2" fill="#E8E4DA">adds        one commit on this branch, made by the harness as you; nothing leaves this machine</tspan></text>
+<text y="209" xml:space="preserve"><tspan x="18.0" fill="#66625B">│  </tspan><tspan x="43.2" fill="#E8E4DA">hooks       not run: pre-commit</tspan></text>
+<text y="231" xml:space="preserve"><tspan x="18.0" fill="#66625B">│  </tspan><tspan x="43.2" fill="#E8E4DA">without it  the changes stay in the work tree, uncommitted</tspan></text>
+<text y="253" xml:space="preserve"><tspan x="18.0" fill="#66625B">│  </tspan><tspan x="60.0" fill="#918D84">1.</tspan><tspan x="76.8" fill="#E8E4DA"> Yes, this commit</tspan></text>
+<text y="275" xml:space="preserve"><tspan x="18.0" fill="#66625B">│  </tspan><tspan x="60.0" fill="#918D84">2.</tspan><tspan x="76.8" fill="#E8E4DA"> Yes, and commits on fix/timeout-default for this session</tspan></text>
+<text y="297" xml:space="preserve"><tspan x="18.0" fill="#66625B">│  </tspan><tspan x="43.2" fill="#D97757">❯</tspan><tspan x="60.0" fill="#918D84">3.</tspan><tspan x="76.8" fill="#FAF8F2"> No</tspan></text>
+<text y="319" xml:space="preserve"><tspan x="18.0" fill="#66625B">│  </tspan><tspan x="60.0" fill="#918D84">4.</tspan><tspan x="76.8" fill="#E8E4DA"> No, and say what to do instead</tspan></text>
+<text y="341" xml:space="preserve"><tspan x="18.0" fill="#66625B">╰─ </tspan></text>
+<text y="363" xml:space="preserve"><tspan x="18.0" fill="#66625B">╭─ </tspan><tspan x="43.2" fill="#D97757">gpt-6.3-astra</tspan><tspan x="152.4" fill="#66625B"> · </tspan><tspan x="177.6" fill="#918D84">Using ChatGPT plan</tspan><tspan x="328.8" fill="#66625B"> · </tspan><tspan x="354.0" fill="#918D84">fix/timeout-default</tspan><tspan x="513.6" fill="#66625B"> · </tspan><tspan x="538.8" fill="#918D84">auto</tspan><tspan x="572.4" fill="#66625B"> · </tspan><tspan x="597.6" fill="#918D84">ctx 16% </tspan><tspan x="664.8" fill="#E8B98A">▰▰</tspan><tspan x="681.6" fill="#66625B">▱▱▱▱▱▱</tspan></text>
+<text y="385" xml:space="preserve"><tspan x="18.0" fill="#66625B">╰─ </tspan><tspan x="43.2" fill="#D97757">» Commit(fix/timeout-default)</tspan><tspan x="286.8" fill="#918D84"> · ↑↓ move · enter confirm · y yes · n no · esc no</tspan></text>
+</g>
+</svg>

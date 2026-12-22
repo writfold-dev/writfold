@@ -1,26 +1,26 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="876" height="476" viewBox="0 0 876 476" role="img" aria-label="No colour, ASCII: Without the glyphs, the same rows in ASCII. Colour never speaks alone: a refusal has its x, a diff its signs, the focus its &gt;.">
 <title>No colour, ASCII: Without the glyphs, the same rows in ASCII. Colour never speaks alone: a refusal has its x, a diff its signs, the focus its &gt;.</title>
 <rect width="876" height="476" rx="10" fill="#1A1917"/>
-<g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="14" xml:space="preserve" fill="#E8E4DA">
-<text y="33"><tspan x="18.0" fill="#918D84">* Line 92 falls back to 50. Changing it to 5.</tspan></text>
-<text y="55"><tspan x="18.0" fill="#918D84">* Edit(src/config.rs)</tspan></text>
-<text y="77"><tspan x="18.0" fill="#918D84">  | x refused at pre-tool by rule guidelines-first</tspan></text>
-<text y="99"><tspan x="18.0" fill="#918D84">    owes  a whole read of docs/rust.md since the last cut</tspan></text>
-<text y="121"><tspan x="18.0" fill="#918D84">    rule  .writfold/guards/guidelines-first.toml</tspan></text>
-<text y="143"><tspan x="18.0" fill="#918D84">    next: read docs/rust.md</tspan></text>
-<text y="165"><tspan x="18.0" fill="#918D84">* Read(docs/rust.md)</tspan></text>
-<text y="187"><tspan x="18.0" fill="#918D84">  | complete - L1-L41 - ledger:read:docs/rust.md</tspan></text>
-<text y="209"><tspan x="18.0" fill="#918D84">* Edit(src/config.rs)</tspan></text>
-<text y="231"><tspan x="18.0" fill="#918D84">      92 - .unwrap_or(50);</tspan></text>
-<text y="253"><tspan x="18.0" fill="#918D84">      92 + .unwrap_or(5);</tspan></text>
-<text y="275"><tspan x="18.0" fill="#918D84">  | complete - L92 - ledger:edit:src/config.rs</tspan></text>
-<text y="297"><tspan x="18.0" fill="#918D84">* Spawn(reviewer)</tspan></text>
-<text y="319"><tspan x="18.0" fill="#918D84">---------------------------------------------------------------------------------------------------</tspan></text>
-<text y="341"><tspan x="18.0" fill="#918D84">&gt; To main |</tspan></text>
-<text y="363"><tspan x="18.0" fill="#918D84">---------------------------------------------------------------------------------------------------</tspan></text>
-<text y="385"><tspan x="18.0" fill="#918D84">+- scripted mock model - auto - 2 agents - owes: kb gate run unit                              demo</tspan></text>
-<text y="407"><tspan x="18.0" fill="#918D84">+- &gt; Spawn(reviewer) - up/down move - enter open - m mail - x stop - esc back</tspan></text>
-<text y="429"><tspan x="18.0" fill="#918D84">  * main          Spawn(reviewer)</tspan></text>
-<text y="451"><tspan x="18.0" fill="#918D84">&gt;   o reviewer    Read(src/config.rs)</tspan></text>
+<g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="14" fill="#E8E4DA">
+<text y="33" xml:space="preserve"><tspan x="18.0" fill="#918D84">* Line 92 falls back to 50. Changing it to 5.</tspan></text>
+<text y="55" xml:space="preserve"><tspan x="18.0" fill="#918D84">* Edit(src/config.rs)</tspan></text>
+<text y="77" xml:space="preserve"><tspan x="18.0" fill="#918D84">  | x refused at pre-tool by rule guidelines-first</tspan></text>
+<text y="99" xml:space="preserve"><tspan x="18.0" fill="#918D84">    owes  a whole read of docs/rust.md since the last cut</tspan></text>
+<text y="121" xml:space="preserve"><tspan x="18.0" fill="#918D84">    rule  .writfold/guards/guidelines-first.toml</tspan></text>
+<text y="143" xml:space="preserve"><tspan x="18.0" fill="#918D84">    next: read docs/rust.md</tspan></text>
+<text y="165" xml:space="preserve"><tspan x="18.0" fill="#918D84">* Read(docs/rust.md)</tspan></text>
+<text y="187" xml:space="preserve"><tspan x="18.0" fill="#918D84">  | complete - L1-L41 - ledger:read:docs/rust.md</tspan></text>
+<text y="209" xml:space="preserve"><tspan x="18.0" fill="#918D84">* Edit(src/config.rs)</tspan></text>
+<text y="231" xml:space="preserve"><tspan x="18.0" fill="#918D84">      92 - .unwrap_or(50);</tspan></text>
+<text y="253" xml:space="preserve"><tspan x="18.0" fill="#918D84">      92 + .unwrap_or(5);</tspan></text>
+<text y="275" xml:space="preserve"><tspan x="18.0" fill="#918D84">  | complete - L92 - ledger:edit:src/config.rs</tspan></text>
+<text y="297" xml:space="preserve"><tspan x="18.0" fill="#918D84">* Spawn(reviewer)</tspan></text>
+<text y="319" xml:space="preserve"><tspan x="18.0" fill="#918D84">---------------------------------------------------------------------------------------------------</tspan></text>
+<text y="341" xml:space="preserve"><tspan x="18.0" fill="#918D84">&gt; To main |</tspan></text>
+<text y="363" xml:space="preserve"><tspan x="18.0" fill="#918D84">---------------------------------------------------------------------------------------------------</tspan></text>
+<text y="385" xml:space="preserve"><tspan x="18.0" fill="#918D84">+- scripted mock model - auto - 2 agents - owes: kb gate run unit                              demo</tspan></text>
+<text y="407" xml:space="preserve"><tspan x="18.0" fill="#918D84">+- &gt; Spawn(reviewer) - up/down move - enter open - m mail - x stop - esc back</tspan></text>
+<text y="429" xml:space="preserve"><tspan x="18.0" fill="#918D84">  * main          Spawn(reviewer)</tspan></text>
+<text y="451" xml:space="preserve"><tspan x="18.0" fill="#918D84">&gt;   o reviewer    Read(src/config.rs)</tspan></text>
 </g>
 </svg>

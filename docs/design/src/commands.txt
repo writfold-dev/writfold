@@ -1,0 +1,200 @@
+## list | The command list | planned | One list under the prompt for every command that lists something: #847.
+Typing / opens the list. More text filters it, ↑ ↓ move, Enter runs, Esc closes and keeps the text. The commands that only show something come first, so Enter on a list nobody read changes nothing.
+=
+p ❯ /
+=
+d   commands · enter runs · esc closes
+l ❯ /help         the commands and the keys
+l   /status       sign-in, model, session, run, policy, sandbox
+l   /usage        tokens and requests, as the provider reported them
+l   /diff         the work tree against HEAD
+l   /skills       the skills declared here
+l   /agents       the agent profiles declared here
+l   /kb           ask the KB: find, show, runs, gate status
+l   /approvals    the approvals given, with their digests
+d   … 8 more · type to filter
+s gpt-6.3-astra · Using ChatGPT plan · fix/timeout-default · auto · ctx 15%
+t idle · ↑↓ move · enter run · tab complete · esc close
+
+## status | /status | planned | One block for where the session stands: #850.
+Each row is a fact the harness holds. A fact it does not hold is left out. No key or part of one is ever printed.
+d · status
+d   signed in      Using ChatGPT plan · see and limit its use at https://chatgpt.com/settings/usage
+d   model          gpt-6.3-astra · effort medium · 272k window
+d   session        7f3a9c · resumed · 14 prompts · 1 uncertain call
+d   run            fix-timeout-default · step 2 of 4 · KB ~/kb
+d   policy         pinned at 9c41e07 · 3 guard rules · 1 delivery mode
+d   sandbox        bubblewrap · a filter on 41 system calls · 2 tool roots accepted
+d   instructions   ~/workspace/AGENTS.md · AGENTS.md
+d   standing       auto · change held · network asks · commit asks · publish asks
+=
+p ❯ █
+=
+s gpt-6.3-astra · Using ChatGPT plan · fix/timeout-default · auto · ctx 15%
+t idle · esc esc rewind · ctrl+o output · ctrl+c clear, twice to exit · shift+tab mode
+
+## usage | /usage | planned | What the session used, in the provider's own numbers: #850.
+Nothing here is an estimate. The harness holds no prices, computes no quota and never infers when a limit resets: on a plan it names the page where OpenAI shows that.
+d · usage · as the provider reported it
+d   context    41.2k of 272k tokens · 15% · a cut is due at 190k
+d   main       18 requests · 212.4k in, 180.1k of them cached · 9.8k out
+d   reviewer   7 of 20 requests · 31.0k in · 2.2k out
+d   tester     2 of 20 requests · not reported
+d   plan       Using ChatGPT plan · usage and limits: https://chatgpt.com/settings/usage
+=
+p ❯ █
+=
+s gpt-6.3-astra · Using ChatGPT plan · fix/timeout-default · auto · ctx 15% · 3 agents
+t idle · ↓ agents · esc esc rewind · ctrl+o output · ctrl+c clear, twice to exit
+
+## skills | /skills | planned | What is declared for this session, and a load by the operator: #851.
+The skills of Core's definition table, as pinned at session start. Ctrl+O reads one. Enter loads it for main through the skill-load site. A skill that cannot be loaded is an off row with its reason.
+=
+p ❯ /skills
+=
+d   skills · enter loads for main · ctrl+o reads · esc closes
+l ❯ rust       .writfold/skills/rust.toml           5be1…c20a   loaded #2
+l   review     ~/kb/.writfold/skills/review.toml    91aa…0f3e
+l - release    .writfold/skills/release.toml        defined twice: cannot be loaded
+s gpt-6.3-astra · Using ChatGPT plan · fix/timeout-default · auto · ctx 15%
+t idle · ↑↓ move · enter load · ctrl+o read · esc close
+
+## model | /model | planned | The models this sign-in offers, and the effort: #848.
+On a ChatGPT plan the rows are the account's own catalogue, read once when the list opens. Enter on a model that takes an effort shows its efforts as a second list.
+=
+p ❯ /model
+=
+d   models your plan offers · this session · default: [model] in ~/.config/writfold/harness.toml
+l ❯ gpt-6.3-astra       272k window   effort medium   in use
+l   another-model       128k window   no effort setting
+l   a-third-model       window not known
+s gpt-6.3-astra · Using ChatGPT plan · fix/timeout-default · auto · ctx 15%
+t idle · ↑↓ move · enter choose · esc close
+
+## resume | /resume | planned | The sessions of this work tree: #849. What the model remembers of one: #470.
+The list is the journal directory, read when it opens. A session that cannot be opened is an off row with its reason. Dates are the journal's last write, never "2 h ago".
+=
+p ❯ /resume
+=
+d   sessions of this work tree · enter resumes · esc closes
+l ❯ 7f3a9c   21 Dec 14:02   14 prompts   Restore the 5 ms default in src/config.rs    settled
+l   c41d07   21 Dec 09:40    3 prompts   Why does the loader fall back to 50?         1 uncertain call
+l   a09b12   20 Dec 18:11    9 prompts   Add a test for the override                  interrupted
+l - 9d2f31   21 Dec 14:20                open in another terminal
+l - 55e0aa   19 Dec 11:30                the journal is damaged at line 41
+d   … 12 older · type to filter
+s gpt-6.3-astra · Using ChatGPT plan · fix/timeout-default · auto · ctx 15%
+t idle · ↑↓ move · enter resume · esc close
+
+## resume60 | /resume at sixty columns | planned | The list's narrow rule: #847. | 60
+The right cell goes first, then the middle is cut. The label stays and no row wraps.
+=
+p ❯ /resume
+=
+d   sessions of this work tree · enter resumes
+l ❯ 7f3a9c   21 Dec 14:02   Restore the 5 ms default in…
+l   c41d07   21 Dec 09:40   Why does the loader fall ba…
+l   a09b12   20 Dec 18:11   Add a test for the override
+l - 9d2f31   open in another terminal
+l - 55e0aa   the journal is damaged at line 41
+d   … 12 older · type to filter
+s gpt-6.3-astra · Using ChatGPT plan · auto · ctx 15%-
+t idle · ↑↓ move · enter resume · esc close
+
+## tree | /tree | planned | The session's prompts as the tree they are: #855.
+Esc Esc and /tree open the same list. A rewind leaves a branch, and Enter continues from before any prompt, on this branch or one that was left. The work tree is not rewound, and the model is told which files changed since.
+c ❯ Show me the commit that changed it
+p ● a41c9e2, the loader rewrite, changed the fallback from 5 to 50.
+=
+p ❯ /tree
+=
+d   prompts of this session · enter continues from before one · the work tree is not rewound
+l   1 Restore the 5 ms default in src/config.rs
+l   2 ├ Does an explicit override still win?            left 21 Dec 14:02 · 2 prompts
+l   3 │ └ Add a test for the override
+l ❯ 4 └ Why did the loader change it?
+l   5   └ Show me the commit that changed it          here
+s gpt-6.3-astra · Using ChatGPT plan · fix/timeout-default · auto · ctx 15%
+t idle · ↑↓ move · enter continue from before it · esc close
+
+## compact | /compact | planned | A cut on request, a keep by size and a summary: #854.
+A cut is a host block: what was dropped and kept, the summary's size, the rows put back. The summary is the model's and is marked as derived; nothing read before the cut is credit after it.
+h ◆ Compact(main) · asked by you
+d   ⎿ dropped 212 items, 181.4k tokens · kept the newest 31 and your 9 prompts
+d   ⎿ summary 1.4k tokens, written by the model: derived, not evidence
+d   ⎿ put back: the start packet, skill rust, the instructions
+d   ⎿ a read made before the cut is no credit for an edit: read again
+g   ⎿ complete · journal:7f3a9c · #58
+=
+p ❯ █
+=
+s gpt-6.3-astra · Using ChatGPT plan · fix/timeout-default · auto · ctx 12%
+t idle · esc esc rewind · ctrl+o output · ctrl+c clear, twice to exit · shift+tab mode
+
+## instructions | Instructions at start | planned | AGENTS.md and CLAUDE.md, given to the model as the project's words: #846.
+The files are one host block with a receipt, so you see what the model was given. A file is loaded whole or not at all, and one that was not loaded is named.
+d $ writfold
+h ◆ Session(start)
+d   ⎿ run fix-timeout-default · step 2 of 4: fix · gates owed: unit [open]
+g   ⎿ complete · kb:hook · #1
+h ◆ Instructions(2 files) · your notes and the project's, given to the model as conventions
+d   ⎿ ~/workspace/AGENTS.md · yours · 3.4 KiB · sha256 91aa…0f3e
+d   ⎿ AGENTS.md@4f2a91c · the project's · 2.1 KiB · sha256 5be1…c20a
+d   ⎿ not loaded: CLAUDE.md, because AGENTS.md is beside it and differs
+g   ⎿ complete · 2 files · 5.5 KiB · #2
+=
+p ❯ █
+=
+s gpt-6.3-astra · Using ChatGPT plan · fix/timeout-default · auto · ctx 3%
+t idle · ctrl+o output · ctrl+c clear, twice to exit · shift+tab mode
+
+## commitbox | Permission: a commit | planned | The host makes the commit; the box shows exactly what it will hold: #853, laws #852.
+The message whole, the files, the parent and the hooks that will not run. It starts on No. A session answer holds commits on this branch only.
+w ● Commit(fix/timeout-default)
+b ╭ main asks · 1 of 1
+b │ commit: make one local commit on fix/timeout-default?
+b │ Restore the 5 ms default
+b │ · The loader rewrite (a41c9e2) changed the fallback to 50. D-014 says 5 ms.
+b │ files       src/config.rs +1 −1 · tests/slow.rs +2 −1
+b │ parent      4f2a91c
+b │ adds        one commit on this branch, made by the harness as you; nothing leaves this machine
+b │ hooks       not run: pre-commit
+b │ without it  the changes stay in the work tree, uncommitted
+b │   1. Yes, this commit
+b │   2. Yes, and commits on fix/timeout-default for this session
+b │ ❯ 3. No
+b │   4. No, and say what to do instead
+b ╰
+s gpt-6.3-astra · Using ChatGPT plan · fix/timeout-default · auto · ctx 16%
+t Commit(fix/timeout-default) · ↑↓ move · enter confirm · y yes · n no · esc no
+
+## commit | A commit | planned | The result of the commit tool: #853.
+One block: the commit, its files, the hooks that did not run, and a receipt. It is complete only when the commit holds exactly the paths the box showed.
+c ● Commit(fix/timeout-default)
+d   ⎿ 77b2e10 Restore the 5 ms default
+d   ⎿ 2 files · +3 −2 · src/config.rs, tests/slow.rs
+d   ⎿ hooks not run: pre-commit
+g   ⎿ complete · commit:77b2e10 · parent 4f2a91c · approved once by you (#31) · #32
+p ● Committed on fix/timeout-default. Pushing is yours, or ask me to.
+=
+p ❯ █
+=
+s gpt-6.3-astra · Using ChatGPT plan · fix/timeout-default · auto · ctx 16%
+t idle · esc esc rewind · ctrl+o output · ctrl+c clear, twice to exit · shift+tab mode
+
+## diff | /diff | planned | The work tree against HEAD, in the pager: #856.
+Read by the host with external diff and textconv programs off. Nothing reaches the model and nothing counts as a read.
+p diff · HEAD 4f2a91c against the work tree · 2 files · +3 −2 · 1 untracked
+p
+p src/config.rs
+-       92 - .unwrap_or(50);
++       92 + .unwrap_or(5);
+p
+p tests/slow.rs
+-       14 - let cfg = Config::load();
++       14 + std::env::set_var("TIMEOUT_MS", "50");
++       15 + let cfg = Config::load();
+p
+p untracked
+d   notes/timeout.md · 14 lines
+d diff · rows 1–12 of 12 · ↑↓ j k · PgUp PgDn · g G · esc or q closes

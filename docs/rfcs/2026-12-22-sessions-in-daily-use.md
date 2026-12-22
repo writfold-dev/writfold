@@ -1,0 +1,351 @@
+---
+rfc: "2026-12-22-sessions-in-daily-use"
+title: "Sessions in daily use: the list, /resume, /new, /tree, and a cut that keeps a summary"
+status: accepted
+implementation: not-started
+authors: [Fable]
+created: 2026-12-22
+updated: 2026-12-22
+issue: "https://github.com/writfold-dev/writfold/issues/457"
+milestone: "v0.6.0-dev.84"
+supersedes: []
+superseded_by: []
+blocked_on: []
+---
+
+# RFC: Sessions in daily use
+
+The [session authority RFC](2026-12-16-session-authority.md) set the rules for
+history: resume inherits no permission, a fork never rewinds the checkout, a
+cut drops no obligation. It was written before the journal existed and asks
+for much (search across projects, runnable forks with a workspace snapshot).
+This RFC is its first slice: what one person needs each day, built on the
+journal that is there. It changes none of that RFC's laws.
+
+Commands and the list they use: [daily commands](2026-12-22-daily-commands.md).
+Frames: [`docs/design/commands.md`](../design/commands.md).
+
+## Summary
+
+- **The list is the journal directory.** `/resume` lists the sessions of this
+  work tree from their journals. There is no index.
+- **`/resume` and `writfold --resume`** open an earlier session; **`/new`**
+  ends this one and starts another without leaving. A journal has one writer:
+  a lock, held for the session's life.
+- **`/tree`** shows the session's prompts as the tree a rewind makes of them,
+  and continues from before any prompt, on a branch that was left too. The
+  work tree is never rewound. A move is a cut for witnesses.
+- **`/compact`** cuts on request. A cut keeps the newest items that fit a
+  share of the window, not eight, and leaves a summary the model wrote,
+  marked as derived. A summary is never evidence.
+
+Not here: what the model remembers of a resumed session (in progress under
+[#470](https://github.com/writfold-dev/writfold/issues/470)), search across
+projects, and a fork into a new session with a tree of its own. Those stay
+with [#457](https://github.com/writfold-dev/writfold/issues/457).
+
+## Motivation
+
+As built on 22 December 2026:
+
+- A session is resumed only by starting with `--session ID`. The id is on the
+  status box of the session that had it and nowhere else.
+- `Esc Esc` lists the prompts of the current path, and Enter drops the later
+  ones. The journal is append-only, so the dropped prompts are still on file;
+  nothing shows them or returns to them. After a rewind the model is not told
+  that files it remembers have changed.
+- The cut keeps the newest 8 items and the operator's prompts, with no
+  summary, and starts only by itself at 120,000 tokens. Eight items is two or
+  three calls. After a cut in the middle of a task the model has its
+  instructions and little idea of what it was doing.
+- Two terminals started on one session id would both append to one journal.
+
+## Proof obligations
+
+Before any wiring, in `crates/writfold-core`, extracted and proved in Lean.
+
+**Kernels.**
+
+| Function | Says |
+|---|---|
+| `native::session::open(parsed, held) -> Open / OpenTorn / Refuse` | whether a journal may be opened: from how it parsed (whole, a torn last line, a damaged line) and whether another process holds it |
+| `native::session::tree(lines) -> (parents, path)` | each prompt's parent and the path in use, from the journal's prompts and moves in the order written |
+| `native::compact::keep_for(sizes, room) -> usize` | how many of the newest items a cut keeps, from each item's size in the request and the room for them |
+
+`native::compact::plan` and `due` are unchanged.
+
+**Theorems.**
+
+| Theorem | Statement |
+|---|---|
+| `damaged_never_opens` | a journal with a damaged line that is not its last is refused |
+| `held_never_opens` | a journal another process holds is refused |
+| `torn_opens_and_says_so` | a torn last line opens without that line, and the answer says so |
+| `parent_earlier` | a prompt's parent was written before it; the first prompt has none |
+| `one_parent`, `path_unique` | every prompt has one parent, so there is one path from the first prompt to it |
+| `move_appends` | a move adds a line and changes no earlier one; the parents of prompts already written stay as they were |
+| `active_is_last_move` | the path in use is the path to the prompt the last move named, then the prompts written since |
+| `move_is_cut` (`Calculus.Session`) | after a move, nothing released before it is a witness for the agent |
+| `keep_fits`, `keep_maximal`, `keep_le_len` | the kept sizes sum to at most the room; one more item would not fit; never more items than there are |
+| `summary_no_witness` (`Calculus.Compact`) | a summary row is no ledger line and meets no `saw:` requirement |
+
+Reused as proved, with a test that the new paths keep them:
+`ResumeHoldsNothing` and `NeverReasked` (`spec/HarnessAsk.tla`), and the
+theorems of the cut (`cut_pairs`, `plan_open`, `plan_tiny`, `plan_cut_fits`:
+a result is never parted from its call, and a cut is refused while a call is
+open or when the rows owed do not fit), which hold for every `keep`. That a
+read before a cut is no witness after it is how Core already counts ledger
+lines (`saw_since = "cut"`, and the lines "since the last cut" in
+`Calculus.Load` and `Calculus.Checkpoint`); `move_is_cut` puts a move under
+that same rule.
+
+**Mutants.** Open a damaged journal; open a held one; treat a torn tail as
+whole. Take the latest prompt as every parent; rewrite a parent on a move;
+keep a witness across a move. Keep one item too many; keep by count; let a
+summary row count as a read.
+
+**Protocol.** `spec/HarnessJournal.tla` gains a second opener with the lock
+(at most one process appends, with a crash while holding; mutant: no lock) and
+the move, with a crash between the journal line and the ledger's cut line.
+
+**Tested and unproved.** Reading the journal directory, the lock itself
+(`flock`), rebuilding a conversation from a path, the summary request, every
+row and block (golden frames).
+
+**Referent.** A session row is a journal file; its date is that file's last
+write. A tree row is a prompt line of this journal. `dropped N items` counts
+conversation items of the cut the adapter made.
+
+**Site.** `/resume` and `/new` ask `session-end` and `session-start`, as
+leaving and starting do. `/compact` asks `pre-compact` and `post-compact`, and
+its summary request asks `model-request`. A move writes the ledger's cut line
+before the next request; if that write fails the move is refused.
+
+## Behaviour
+
+### The list
+
+The rows are the files of `<git-dir>/writfold/journal/`, read when the list
+opens: the session id, when the journal was last written, the prompts sent,
+the first prompt, and how it ended (`settled`, `unsettled`, `interrupted`,
+`N uncertain calls`).
+
+- The date is a date and time. It is never "2 h ago": nothing on screen reads
+  a clock.
+- A first prompt that `recall::secret_like` flags shows as `(hidden: looks
+  like a secret)`.
+- Off rows: `open in another terminal`, `the journal is damaged at line N`.
+- The newest 50 are listed and the rest counted. Typing filters by id and
+  first prompt.
+- A linked worktree has its own Git directory, so its own sessions. Sessions
+  of the repository's other worktrees are not listed in this slice.
+- Empty: `no earlier session in this work tree`.
+
+Journals are not deleted by the harness. Retention is a later question; until
+then the list is bounded and the files are small.
+
+### Resume
+
+`/resume` on a row, `/resume ID`, `writfold --resume` (the most recently
+written session that can be opened) and `writfold --resume ID` all do what
+`--session ID` does today: the journal is replayed through the engine, which
+runs nothing, and the transcript is shown again.
+
+- **One writer.** A session holds an advisory lock on its journal for its
+  whole life. A second opener is refused with the line the list shows. A
+  killed process leaves no lock.
+- **From inside a session**, `/resume` first ends the current one as leaving
+  does (the `session-end` site, the checkpoint draft). It is refused while a
+  turn runs.
+- **What it carries**: the conversation, the mode, the model chosen. **What
+  it does not**: any session approval, any open request, any credit for a
+  call left uncertain. These are the laws already proved.
+- **What moved.** The start block says what changed while the session was
+  closed: `HEAD` and the branch then and now, and whether the policy pin
+  moved. The session runs under the policy as it is now. The model gets one
+  host line saying the work tree may have changed and that earlier results
+  are to be read again. An edit is safe regardless: it needs a recorded read
+  of the file's present bytes.
+
+### /new
+
+`/new` (and `/clear`) ends this session as leaving does and starts a new one
+on the same KB and run, in the same process: a new id, an empty conversation,
+the `session-start` site asked again, no approval in force. Confirm mode is
+kept, because a mode may add questions and starting over must not remove
+them. The scrollback stays; it is the terminal's. The old session is in
+`/resume`.
+
+It is not called `/clear` because nothing is cleared: the old session, its
+journal and its ledger are whole.
+
+### /tree
+
+The journal holds every prompt in the order written, and a rewind is a line
+in it. So the prompts are a tree: a prompt's parent is the prompt before it on
+the path that was in use when it was written.
+
+```text
+  prompts of this session · enter continues from before one · the work tree is not rewound
+  1 Restore the 5 ms default in src/config.rs
+  2 ├ Does an explicit override still win?            left 21 Dec 14:02 · 2 prompts
+  3 │ └ Add a test for the override
+❯ 4 └ Why did the loader change it?
+  5   └ Show me the commit that changed it            here
+```
+
+- `/tree` and `Esc Esc` open the same list. With no branch it is the list
+  `Esc Esc` shows today.
+- **Enter continues from before a prompt**: the conversation becomes the path
+  to that prompt's parent, rebuilt from the journal, and the prompt's text
+  goes into the editor. This works for a prompt on a branch that was left,
+  which today's rewind cannot reach.
+- **The work tree is not rewound.** The header says so. The model's next
+  request carries one host line naming the files changed by calls after the
+  point it now stands at, taken from the journal's outcomes, and saying to
+  read them again.
+- **A move is a cut for witnesses.** It writes the ledger's cut line, and the
+  required rows (the start packet, each skill, the instructions) are put
+  back, as after a context cut. A read made on a branch that was left is no
+  credit on another.
+- **Approvals stay.** It is the same session and the same operator;
+  `/approvals` lists them and can revoke them. Open requests are closed as on
+  resume.
+- Refused while a turn runs. A journal that cannot be read whole offers only
+  the path in use.
+- The gutters `├ │ └` are faint chrome and join the glyph table and the ASCII
+  map of the [final-design RFC](2026-12-18-harness-final-design.md) with the
+  issue that builds them. No tone is added. Narrow: four levels are drawn,
+  then `…`; the right cell goes first; the prompt is cut.
+
+A fork into a *new* session, with a tree of its own and nothing inherited, is
+the `fork` kernel of the session authority RFC. It is not in this slice.
+
+### A cut that keeps more
+
+- **`/compact`** asks for a cut now, between turns, through the same two
+  sites. It is an operator event in the journal. A refusal is printed with
+  its reason and nothing is cut. `/compact WORDS` adds the operator's words
+  to the summary request.
+- **Keep by size.** The cut keeps the newest whole items that fit a quarter
+  of the model's window, and then `plan` decides as today. The operator's
+  prompts of the dropped part stay verbatim.
+- **A summary.** Before the cut the host makes one request to the same model,
+  with no tools and a fixed instruction, for a summary of the part to be
+  dropped, bounded at 2,000 output tokens. It is one request of the budget
+  and goes through the `model-request` site. It is placed after the cut
+  marker as `[summary written by the model before the cut: derived, not
+  evidence]`.
+- **A summary is never evidence.** It is no ledger line and meets no
+  requirement, and nothing read before the cut is credit after it, whatever
+  the summary says. The guide's sentence "no summary is written, and a
+  summary would not be evidence" becomes "a summary is written, and it is
+  not evidence".
+- **A failed summary does not stop a cut.** If the request fails or is
+  interrupted, the cut is made with the marker alone and the block says `no
+  summary: REASON`. A context that is due for a cut must not wait on a
+  request that cannot be made.
+- **When a cut starts.** A share of the window where the provider's table
+  knows it: `[compact] at = "70%"` or a token count in the operator's harness
+  file, `WRITFOLD_COMPACT_AT` over it, and 120,000 tokens for a model whose
+  window is not known.
+- **On screen.** A host block: what was dropped and kept, in items and
+  tokens; the summary's size; the rows put back; a receipt. Once the
+  threshold is passed the second status line says `a cut is due at the end
+  of this turn`.
+
+### What an existing setup can notice
+
+`--resume` and four commands. A second start on a live session id is refused.
+A cut keeps more and adds a summary row; `WRITFOLD_COMPACT_AT` still wins. A
+rewind now writes a cut line to the session ledger, so a rule with
+`saw_since = "cut"` asks for its reads again after one.
+
+## Design
+
+**The lock** is an advisory lock on the journal file, taken at open and
+released by the kernel when the process ends. It is not a lock file, so a
+crash leaves nothing to clean.
+
+**A move** is one journal line naming the prompt continued from. Replay
+applies it as the engine applies a rewind today, then the adapter's
+conversation is rebuilt along the path. Order: the journal line, synced; the
+ledger's cut line; the rebuilt conversation; the required rows. A crash after
+the first leaves a journal whose replay performs the same move.
+
+**The summary** is requested before `pre-compact` is asked, so a refusal by
+the site wastes one request and cuts nothing. The request and its answer are
+journaled like any other.
+
+## Compatibility and reversibility
+
+Journals gain three line kinds (a move, a request for a cut, a summary). No
+earlier development journal is owed anything. Removing the summary leaves
+today's cut; removing the lock leaves today's start.
+
+## Alternatives
+
+- **An index of sessions** (SQLite, as opencode keeps). Rejected: the
+  directory is the index, and a second store could disagree with it.
+- **Sessions across projects in one list.** Deferred: a session is bound to
+  its work tree, sandbox and policy pin at start, so picking one elsewhere
+  could only print the command to run there.
+- **Rewind the files too** (Claude Code's code restore, opencode's `/undo`).
+  Rejected by the session authority RFC: effects outside the tree cannot be
+  undone, and pretending is worse than saying so.
+- **Drop approvals on a move.** Rejected: the operator gave them to the
+  session, and `/approvals revoke` is there.
+- **No summary** (today). Rejected for daily use: the cut that keeps the
+  proofs simple leaves the model without the thread of its task.
+- **A summary as a required row or a KB record.** Rejected: it is the model's
+  own words about its own work. A checkpoint is how work is recorded, and
+  `kb checkpoint --from-draft` decides that.
+- **Cut inside a turn when the window fills.** A long turn can fill the
+  window between two of its own requests, and then the provider refuses it.
+  The kernel would allow a cut at a request boundary with no call open; the
+  session authority RFC says a turn boundary. Left as the question below.
+
+## Evidence and tests
+
+`tests/live_pty.py` over a loopback provider: two sessions and `/resume`;
+`/new`; two processes on one id; a rewind, then `/tree` to the branch that was
+left; `/compact` with a served summary and with a failing one. Request-byte
+tests for the rebuilt path and for the cut. Golden frames of the three lists
+and the block. The proofs gate with the three kernels; TLC on the amended
+journal model.
+
+## Rollout
+
+1. v0.6.0-dev.84: the list, `/resume`, `--resume`, `/new` and the lock
+   ([#849](https://github.com/writfold-dev/writfold/issues/849)), beside the
+   model's memory of a resumed session
+   ([#470](https://github.com/writfold-dev/writfold/issues/470)).
+2. v0.6.0-dev.85: `/compact`, the keep by size and the summary
+   ([#854](https://github.com/writfold-dev/writfold/issues/854)).
+3. v0.6.0-dev.85: `/tree`
+   ([#855](https://github.com/writfold-dev/writfold/issues/855)), which needs
+   a conversation rebuilt from the journal (step 1).
+4. Unscheduled, with
+   [#457](https://github.com/writfold-dev/writfold/issues/457): sessions of
+   other worktrees, search, retention, a fork into a new session.
+
+## Unresolved questions
+
+None blocks steps 1 to 3. For the owner, each with the default taken:
+
+1. **A cut inside a long turn.** Default: not yet; cuts stay between turns,
+   and a turn that fills the window fails with the provider's words. If that
+   happens in use, the next step is a cut at a request boundary with no call
+   open, which amends the session authority RFC.
+2. **A rewind keeps session approvals.** Default: yes.
+3. **A quarter of the window is kept.** Default: yes; it is a number in the
+   operator's file if use shows another is better.
+4. **Journals are kept for ever.** Default: for now. A prune command with an
+   age comes with retention.
+
+## Decision log
+
+- 2026-12-22: drafted as the first slice of the session authority RFC, after
+  the owner asked for `/tree` and a way back into a session. Accepted under
+  the owner's accept-by-default rule and blanket approval; the owner reviews,
+  amends or rejects afterwards.

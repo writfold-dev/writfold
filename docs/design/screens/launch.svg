@@ -1,21 +1,21 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="876" height="366" viewBox="0 0 876 366" role="img" aria-label="Launch: Core answers at session start, before any prompt. What it injects is a host block (◆) with a receipt, so you see what the model was given.">
 <title>Launch: Core answers at session start, before any prompt. What it injects is a host block (◆) with a receipt, so you see what the model was given.</title>
 <rect width="876" height="366" rx="10" fill="#1A1917"/>
-<g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="14" xml:space="preserve" fill="#E8E4DA">
+<g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="14" fill="#E8E4DA">
 <path d="M18 249.0h840" stroke="#3B3935"/>
 <path d="M18 293.0h840" stroke="#3B3935"/>
-<text y="33"><tspan x="18.0" fill="#918D84">$ writfold-agent</tspan></text>
-<text y="55"><tspan x="18.0" fill="#A9B4F4">◆</tspan><tspan x="34.8" fill="#FAF8F2" font-weight="700">Session</tspan><tspan x="93.6" fill="#E8E4DA">(start)</tspan></text>
-<text y="77"><tspan x="34.8" fill="#66625B">⎿</tspan><tspan x="43.2" fill="#918D84"> … 37 earlier lines</tspan></text>
-<text y="99"><tspan x="34.8" fill="#66625B">⎿</tspan><tspan x="43.2" fill="#918D84"> run fix-timeout-default · step 2 of 4: fix · gates owed: unit [open]</tspan></text>
-<text y="121"><tspan x="34.8" fill="#66625B">⎿</tspan><tspan x="43.2" fill="#918D84"> decision D-014: timeouts default to 5 ms; an explicit TIMEOUT_MS wins</tspan></text>
-<text y="143"><tspan x="34.8" fill="#66625B">⎿</tspan><tspan x="43.2" fill="#5DBB74"> complete · kb:hook · #1</tspan></text>
-<text y="165"><tspan x="18.0" fill="#A9B4F4">◆</tspan><tspan x="34.8" fill="#FAF8F2" font-weight="700">Skill</tspan><tspan x="76.8" fill="#E8E4DA">(rust)</tspan><tspan x="127.2" fill="#918D84"> · the flow&#x27;s start skill</tspan></text>
-<text y="187"><tspan x="34.8" fill="#66625B">⎿</tspan><tspan x="43.2" fill="#918D84"> Rust guidelines for harbor: no unwrap in src/, errors carry context, tests beside the code</tspan></text>
-<text y="209"><tspan x="34.8" fill="#66625B">⎿</tspan><tspan x="43.2" fill="#5DBB74"> complete · .writfold/skills/rust.toml · digest 5be1…c20a · #2</tspan></text>
-<text y="231"><tspan x="18.0" fill="#918D84">· policy pinned at 9c41e07: 3 guard rules, 1 delivery mode</tspan></text>
-<text y="275"><tspan x="18.0" fill="#D97757">❯</tspan><tspan x="26.4" fill="#E8E4DA"> █</tspan></text>
-<text y="319"><tspan x="18.0" fill="#66625B">╭─ </tspan><tspan x="43.2" fill="#D97757">fable-5.2</tspan><tspan x="118.8" fill="#66625B"> · </tspan><tspan x="144.0" fill="#918D84">fix/timeout-default</tspan><tspan x="303.6" fill="#66625B"> · </tspan><tspan x="328.8" fill="#918D84">ctx 4% </tspan><tspan x="387.6" fill="#E8B98A">▰</tspan><tspan x="396.0" fill="#66625B">▱▱▱▱▱▱▱</tspan><tspan x="740.4" fill="#66625B">session 7f3a9c</tspan></text>
-<text y="341"><tspan x="18.0" fill="#66625B">╰─ </tspan><tspan x="43.2" fill="#D97757">» idle</tspan><tspan x="93.6" fill="#918D84"> · ctrl+o output · ctrl+c clear, again to exit</tspan></text>
+<text y="33" xml:space="preserve"><tspan x="18.0" fill="#918D84">$ writfold-agent</tspan></text>
+<text y="55" xml:space="preserve"><tspan x="18.0" fill="#A9B4F4">◆</tspan><tspan x="34.8" fill="#FAF8F2" font-weight="700">Session</tspan><tspan x="93.6" fill="#E8E4DA">(start)</tspan></text>
+<text y="77" xml:space="preserve"><tspan x="34.8" fill="#66625B">⎿</tspan><tspan x="43.2" fill="#918D84"> … 37 earlier lines</tspan></text>
+<text y="99" xml:space="preserve"><tspan x="34.8" fill="#66625B">⎿</tspan><tspan x="43.2" fill="#918D84"> run fix-timeout-default · step 2 of 4: fix · gates owed: unit [open]</tspan></text>
+<text y="121" xml:space="preserve"><tspan x="34.8" fill="#66625B">⎿</tspan><tspan x="43.2" fill="#918D84"> decision D-014: timeouts default to 5 ms; an explicit TIMEOUT_MS wins</tspan></text>
+<text y="143" xml:space="preserve"><tspan x="34.8" fill="#66625B">⎿</tspan><tspan x="43.2" fill="#5DBB74"> complete · kb:hook · #1</tspan></text>
+<text y="165" xml:space="preserve"><tspan x="18.0" fill="#A9B4F4">◆</tspan><tspan x="34.8" fill="#FAF8F2" font-weight="700">Skill</tspan><tspan x="76.8" fill="#E8E4DA">(rust)</tspan><tspan x="127.2" fill="#918D84"> · the flow&#x27;s start skill</tspan></text>
+<text y="187" xml:space="preserve"><tspan x="34.8" fill="#66625B">⎿</tspan><tspan x="43.2" fill="#918D84"> Rust guidelines for harbor: no unwrap in src/, errors carry context, tests beside the code</tspan></text>
+<text y="209" xml:space="preserve"><tspan x="34.8" fill="#66625B">⎿</tspan><tspan x="43.2" fill="#5DBB74"> complete · .writfold/skills/rust.toml · digest 5be1…c20a · #2</tspan></text>
+<text y="231" xml:space="preserve"><tspan x="18.0" fill="#918D84">· policy pinned at 9c41e07: 3 guard rules, 1 delivery mode</tspan></text>
+<text y="275" xml:space="preserve"><tspan x="18.0" fill="#D97757">❯</tspan><tspan x="26.4" fill="#E8E4DA"> █</tspan></text>
+<text y="319" xml:space="preserve"><tspan x="18.0" fill="#66625B">╭─ </tspan><tspan x="43.2" fill="#D97757">fable-5.2</tspan><tspan x="118.8" fill="#66625B"> · </tspan><tspan x="144.0" fill="#918D84">fix/timeout-default</tspan><tspan x="303.6" fill="#66625B"> · </tspan><tspan x="328.8" fill="#918D84">ctx 4% </tspan><tspan x="387.6" fill="#E8B98A">▰</tspan><tspan x="396.0" fill="#66625B">▱▱▱▱▱▱▱</tspan><tspan x="740.4" fill="#66625B">session 7f3a9c</tspan></text>
+<text y="341" xml:space="preserve"><tspan x="18.0" fill="#66625B">╰─ </tspan><tspan x="43.2" fill="#D97757">» idle</tspan><tspan x="93.6" fill="#918D84"> · ctrl+o output · ctrl+c clear, again to exit</tspan></text>
 </g>
 </svg>
