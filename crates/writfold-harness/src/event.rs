@@ -111,6 +111,8 @@ pub enum Event {
     /// mail-send like any send, then delivered with the child's next
     /// request, marked as the operator's. Lossless: it is journaled.
     OperatorMail { to: AgentId, text: String },
+    /// The operator takes back what they typed during the turn (#872).
+    TakeBack,
     /// The session opens: `session-start` is asked once, before the first
     /// prompt (#466).
     SessionStart,
@@ -421,6 +423,15 @@ pub enum Released {
 /// One change for a presentation to draw.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub enum View {
+    /// What the operator typed that waits for the main agent's next request,
+    /// oldest first: all of it, each time it changes (#872).
+    Waiting {
+        texts: Vec<String>,
+    },
+    /// Words that were not sent: they go back to the editor.
+    GivenBack {
+        text: String,
+    },
     /// Mail was queued for `to`; it waits for that agent's next request.
     MailQueued {
         from: Sender,

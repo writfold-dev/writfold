@@ -144,7 +144,7 @@ impl Receipt {
 
 /// A tool adapter. It performs one effect of its declared kind and
 /// nothing else; it never decides whether it may run.
-pub trait Tool {
+pub trait Tool: Sync {
     fn name(&self) -> &'static str;
     fn kind(&self) -> Kind;
     /// Run the call. `progress` receives output as it is produced; it is a

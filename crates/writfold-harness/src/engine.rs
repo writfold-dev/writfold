@@ -33,6 +33,7 @@ mod questions;
 mod release;
 pub mod report;
 mod rewind;
+mod steer;
 mod tree;
 pub use tree::Tree;
 mod running;
@@ -110,6 +111,10 @@ pub(crate) struct Slot {
     pub consult: Consult,
     pub envelope: Envelope,
     pub answer: Option<Result<(), String>>,
+    /// What `prompt-submit` said about the operator's own words: the rows
+    /// it put beside them, or its refusal (#872).
+    pub notes: Vec<crate::site::Injection>,
+    pub refused: Option<crate::site::Verdict>,
 }
 
 /// One agent's state.
@@ -212,6 +217,8 @@ pub struct Engine {
     profiles: BTreeMap<String, crate::profile::Profile>,
     pub(crate) agents: BTreeMap<AgentId, Agent>,
     pub(crate) mail: Mailboxes,
+    /// What the operator typed while the main agent works (#872).
+    pub(crate) waiting: std::collections::VecDeque<String>,
     /// Session sites asked and not yet answered: the site and its deadline.
     pub(crate) sessions: BTreeMap<Consult, (Site, u64)>,
     /// A compaction in progress (#457).
@@ -354,6 +361,7 @@ impl Engine {
                 self.drop_hold(agent, &mut out);
                 self.interrupt(agent, &mut out);
             }
+            Event::TakeBack => self.give_waiting_back(&mut out),
             Event::OperatorMail { to, text } => self.operator_mail(to, text, &mut out),
             step @ (Event::Compact { .. } | Event::Weighed { .. } | Event::Digested { .. }) => {
                 self.compaction(step, &mut out)
@@ -388,6 +396,7 @@ impl Engine {
             Event::Resumed => self.resumed(&mut out),
             Event::Counted { agent, tally } => self.counted(agent, tally, &mut out),
         }
+        self.start_waiting(&mut out);
         self.tidy_asks(&mut out);
         out
     }

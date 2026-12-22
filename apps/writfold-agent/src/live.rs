@@ -10,6 +10,7 @@ use crate::{
     core_policy::CorePolicy,
     session::{self, Where},
 };
+use std::collections::VecDeque;
 use std::io;
 use std::sync::{
     Arc,
@@ -38,6 +39,7 @@ pub enum Msg {
     Quit,
 }
 
+use hear::{Ear, hear};
 use report::Facts;
 
 /// How the worker makes its model, inside its own thread, and the flag
@@ -149,16 +151,7 @@ fn work(
     (from, seen): (Receiver<Msg>, Sender<Vec<View>>),
     ready: Sender<Started>,
 ) -> io::Result<Option<Ended>> {
-    // The words of a reply, painted as they arrive: views from the wire,
-    // never events, never journaled.
-    let words = seen.clone();
-    let sink: crate::provider::Sink = Arc::new(move |agent, text| {
-        let _ = words.send(vec![View::Delta {
-            agent,
-            text: text.to_owned(),
-        }]);
-    });
-    let (mut model, cancel) = match make(sink) {
+    let (mut model, cancel) = match make(sink(&seen)) {
         Ok(made) => made,
         Err(why) => {
             let _ = ready.send(Err(format!("cannot start the model: {why}")));
@@ -185,14 +178,25 @@ fn work(
     driver.push(Event::SessionStart);
     let began = Instant::now();
     let (mut ended, mut closing) = (None, false);
+    // What the operator sent that waits for the turn to end, in order.
+    let mut later = VecDeque::new();
     loop {
+        while let Ok(msg) = from.try_recv() {
+            hear(msg, &mut driver, &cancel, &mut later);
+        }
         let mut ports = Ports {
             model: &mut *model,
             policy: &mut policy,
             tools: &set,
             journal: Some(&mut file),
         };
-        if let Some(mut views) = driver.pump(&mut engine, &mut ports) {
+        let ear = Ear {
+            from: &from,
+            seen: &seen,
+            cancel: &cancel,
+            later: &mut later,
+        };
+        if let Some(mut views) = ear.pump(&mut driver, &mut engine, &mut ports) {
             follow(&mut views, &at.cwd, &mut policy);
             if let Some(how) = main_ended(&views) {
                 ended = Some(how);
@@ -209,25 +213,55 @@ fn work(
             stand(&policy, &mut file);
             break;
         }
-        match from.recv_timeout(IDLE) {
-            Ok(Msg::Event(event)) => {
-                if let Event::Prompt { agent, .. } | Event::Interrupt { agent } = &event {
-                    cancel.settle(*agent);
-                }
-                driver.push(event);
-            }
-            Ok(Msg::Load(id)) => driver.push(load(&mut policy, id)),
-            Ok(Msg::Quit) | Err(RecvTimeoutError::Disconnected) => {
-                driver.push(Event::SessionEnd { how: ended });
-                closing = true;
-            }
-            Err(RecvTimeoutError::Timeout) => {
+        match waited(later.pop_front(), &from, (&mut policy, &cancel)) {
+            Next::Event(event) => driver.push(event),
+            Next::Tick => {
                 let ms = u64::try_from(began.elapsed().as_millis()).unwrap_or(u64::MAX);
                 driver.push_time(ms);
+            }
+            Next::Over => {
+                driver.push(Event::SessionEnd { how: ended });
+                closing = true;
             }
         }
     }
     Ok(ended)
+}
+
+/// The words of a reply, painted as they arrive: views from the wire, never
+/// events, never journaled.
+fn sink(seen: &Sender<Vec<View>>) -> crate::provider::Sink {
+    let words = seen.clone();
+    Arc::new(move |agent, text| {
+        let text = text.to_owned();
+        drop(words.send(vec![View::Delta { agent, text }]));
+    })
+}
+
+/// What a quiet worker does next.
+enum Next {
+    Event(Event),
+    Tick,
+    Over,
+}
+
+/// The next thing the operator sent, or a tick when nothing comes.
+fn waited(
+    kept: Option<Msg>,
+    from: &Receiver<Msg>,
+    (policy, cancel): (&mut CorePolicy, &Cancels),
+) -> Next {
+    match kept.map_or_else(|| from.recv_timeout(IDLE), Ok) {
+        Ok(Msg::Event(event)) => {
+            if let Event::Prompt { agent, .. } | Event::Interrupt { agent } = &event {
+                cancel.settle(*agent);
+            }
+            Next::Event(event)
+        }
+        Ok(Msg::Load(id)) => Next::Event(load(policy, id)),
+        Ok(Msg::Quit) | Err(RecvTimeoutError::Disconnected) => Next::Over,
+        Err(RecvTimeoutError::Timeout) => Next::Tick,
+    }
 }
 
 /// Say in the journal where the session stands now (#849). A journal that
@@ -325,6 +359,7 @@ fn maker(choice: ModelChoice, tape: crate::provider::Tape, source: crate::auth::
     })
 }
 
+mod hear;
 mod looks;
 mod models;
 pub mod play;

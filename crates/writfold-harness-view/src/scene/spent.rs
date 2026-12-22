@@ -69,6 +69,16 @@ impl Scene {
         }
     }
 
+    /// One dim row the host adds to the main transcript.
+    pub fn note(&mut self, words: &str) {
+        self.push(block(
+            AgentId::MAIN,
+            BlockKind::Notice,
+            words.to_owned(),
+            false,
+        ));
+    }
+
     /// The tokens an agent's context holds, as far as its model has said.
     pub fn context(&self, agent: AgentId) -> Option<u64> {
         (self.agents.iter()).find(|row| row.agent == agent)?.context

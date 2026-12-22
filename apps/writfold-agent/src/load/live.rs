@@ -258,7 +258,7 @@ fn drive(
                         record(&mut scene, log, &reply);
                     }
                 }
-                Step::Interrupt | Step::Quit => return Ok(()),
+                Step::TakeBack | Step::Interrupt | Step::Quit => return Ok(()),
             }
         }
     }

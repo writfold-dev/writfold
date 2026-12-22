@@ -38,7 +38,7 @@ pub enum Past<'a> {
 }
 
 /// A model. It sees only what was released to it.
-pub trait Model {
+pub trait Model: Send {
     fn next(&mut self, agent: AgentId, released: &[Released]) -> Vec<ModelStep>;
 
     /// The steps of several agents that are ready at once, in the order
@@ -171,7 +171,7 @@ pub trait Policy {
 }
 
 /// The tools a session has. A name outside it cannot be dispatched.
-pub trait Tools {
+pub trait Tools: Sync {
     fn find(&self, name: &str) -> Option<&dyn Tool>;
 
     /// A child was given tree number `number` (#526): make it and root the

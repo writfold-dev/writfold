@@ -217,6 +217,7 @@ fn event(body: &Value) -> Result<Event, String> {
         "profiles" => Event::Profiles(profiles(v)?),
         "instructions" => Event::Instructions(super::told::decode(v)?),
         "session_end" => Event::SessionEnd { how: ended_of(v)? },
+        "take_back" => Event::TakeBack,
         "operator_mail" => Event::OperatorMail {
             to: agent(v, "to")?,
             text: text(v, "text")?,

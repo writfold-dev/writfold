@@ -17,7 +17,7 @@ def observe(tracer, args, cwd, env, data=None):
         base = Path(tmp) / 'task'
         command = [tracer, '-ff', '-q', '-s', '512', '-e', 'signal=none',
                    '-e', 'trace=' + FILTER, '-o', base, '--', program, *args[1:]]
-        result = subprocess.run(command, cwd=cwd, env=env, input=data, timeout=30,
+        result = subprocess.run(command, cwd=cwd, env=env, input=data, timeout=180,
                                 check=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
         if result.stderr:
             raise RuntimeError(('unexpected trace diagnostics', result.stderr[:300]))

@@ -8,12 +8,14 @@
 //! dropped and asked of Git anew, so an outside edit, commit or checkout
 //! is seen by the very next read.
 use super::pinned_at;
-use std::cell::{Cell, RefCell};
 use std::collections::BTreeMap;
 use std::os::unix::fs::MetadataExt;
 use std::path::{Path, PathBuf};
 use std::process::Command;
-use std::rc::Rc;
+use std::sync::{
+    Arc, Mutex,
+    atomic::{AtomicU64, Ordering},
+};
 
 /// What a stat said: change and modify times, size, inode and device.
 type Stamp = Option<(i64, i64, i64, i64, u64, u64, u64)>;
@@ -57,9 +59,9 @@ struct Held {
 
 #[derive(Clone, Debug, Default)]
 pub struct Pins {
-    held: Rc<RefCell<Held>>,
+    held: Arc<Mutex<Held>>,
     /// How many times Git was asked.
-    asked: Rc<Cell<u64>>,
+    asked: Arc<AtomicU64>,
 }
 
 fn dirs(tree: &Path) -> Option<Dirs> {
@@ -101,14 +103,14 @@ impl Pins {
     /// How many times Git was asked.
     #[cfg(test)]
     pub fn asked(&self) -> u64 {
-        self.asked.get()
+        self.asked.load(Ordering::Relaxed)
     }
 
     /// The commit `path` (relative to the tree) is pinned to, else
     /// `worktree`: [`pinned_at`]'s answer, from the cache when the
     /// repository and the file are as they were at the answer.
     pub fn at(&self, tree: &Path, path: &str) -> String {
-        let Ok(mut held) = self.held.try_borrow_mut() else {
+        let Ok(mut held) = self.held.lock() else {
             return pinned_at(tree, path);
         };
         if held.dirs.is_none() {
@@ -127,7 +129,7 @@ impl Pins {
         {
             return pin.clone();
         }
-        self.asked.set(self.asked.get().saturating_add(1));
+        self.asked.fetch_add(1, Ordering::Relaxed);
         let pin = pinned_at(tree, path);
         held.files.insert(path.to_owned(), (file, pin.clone()));
         pin

@@ -280,6 +280,7 @@ fn drive(term: &Terminal, screen: &mut Inline<Stdout>) -> io::Result<()> {
             }
             Step::Submit(text) => not_sent(&mut session.scene, &text),
             Step::Interrupt | Step::Quit => return Ok(()),
+            Step::TakeBack => session.driver.push(Event::TakeBack),
             Step::Mail(agent, text) => {
                 // The operator's word, through the same queue: judged at
                 // mail-send, then carried by the child's next request.

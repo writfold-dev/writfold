@@ -129,6 +129,7 @@ pub(crate) fn tool_set(at: &Where, policy: &CorePolicy) -> tools::CoreTools {
         .map(|repo| tools::Retained::in_git_dir(&repo.git_dir, &policy.session))
         .unwrap_or_default();
     let trees = policy.trees.clone();
+    let stops: Arc<tools::run::stops::Stops> = Arc::default();
     tools::CoreTools {
         web: web_tool(at, policy),
         adopt: tools::Adopt {
@@ -153,6 +154,7 @@ pub(crate) fn tool_set(at: &Where, policy: &CorePolicy) -> tools::CoreTools {
         search: tools::Search {
             tree: at.cwd.clone(),
             trees: trees.clone(),
+            stops: stops.clone(),
         },
         run: tools::Run {
             tree: at.cwd.clone(),
@@ -161,7 +163,7 @@ pub(crate) fn tool_set(at: &Where, policy: &CorePolicy) -> tools::CoreTools {
             held: tools::SESSION_GRANTS,
             seen: policy.seen.clone(),
             retained,
-            stops: Arc::default(),
+            stops,
             known: Default::default(),
             roots: tool_roots(at),
             approvals: Default::default(),

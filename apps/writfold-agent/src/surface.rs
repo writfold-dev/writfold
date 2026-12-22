@@ -27,6 +27,7 @@ pub enum Outcome {
     /// The prompt changed: paint it now.
     Repaint,
     Submit(String),
+    TakeBack,
     Interrupt,
     Quit,
     Arm,
@@ -59,6 +60,8 @@ pub struct Surface {
     boxed: Option<Vec<Line>>,
     /// The command menu's rows, under the prompt.
     menu: Vec<Line>,
+    /// The line of the running turn, above the prompt.
+    working: Vec<Line>,
 }
 
 /// Rows of `text` no wider than `width` cells, cut by character.
@@ -118,6 +121,7 @@ impl Surface {
                 Outcome::Repaint
             }
             Input::Submit(text) => Outcome::Submit(text),
+            Input::TakeBack => Outcome::TakeBack,
             Input::Interrupt => Outcome::Interrupt,
             Input::Quit => Outcome::Quit,
             Input::Arm => Outcome::Arm,
@@ -142,6 +146,11 @@ impl Surface {
     /// Put the decision box in the prompt's place, or take it away.
     pub fn set_box(&mut self, rows: Option<Vec<Line>>) {
         self.boxed = rows;
+    }
+
+    /// The running turn's rows, or none.
+    pub fn set_working(&mut self, rows: Vec<Line>) {
+        self.working = rows;
     }
 
     /// The command menu's rows, or none.
@@ -222,7 +231,8 @@ impl Surface {
         }
         let skip = row.saturating_add(1).saturating_sub(PROMPT_ROWS);
         let rule = Line::new(Tone::Faint, "─".repeat(width));
-        let mut out = vec![rule.clone()];
+        let mut out = self.working.clone();
+        out.push(rule.clone());
         let top = out.len();
         for (index, text) in rows.into_iter().enumerate().skip(skip).take(PROMPT_ROWS) {
             let mut line = Line::new(Tone::Accent, if index == 0 { "❯ " } else { "  " });

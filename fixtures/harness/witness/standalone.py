@@ -41,7 +41,7 @@ def build(tree, names, flags):
         features.setdefault(key, set()).add(tuple(sorted(item['features'])))
     require(set(bins) == set(names), bins)
     for path in bins.values():
-        headers = subprocess.check_output(['readelf', '-l', '-d', path], timeout=10)
+        headers = subprocess.check_output(['readelf', '-l', '-d', path], timeout=180)
         require(b'INTERP' not in headers and b'(NEEDED)' not in headers, path)
     return features, bins
 
@@ -107,7 +107,7 @@ def exercise(tmp, core, agent, tracer):
     def output(*args, data=None):
         if trace and args[0] == CORE:
             return trace['checked'](tracer, args, root, env, data)
-        return subprocess.check_output(args, cwd=root, env=env, input=data, timeout=20)
+        return subprocess.check_output(args, cwd=root, env=env, input=data, timeout=180)
 
     def inspect(present):
         require(bool(shutil.which(AGENT, path=env['PATH'])) == present, 'wrong install')

@@ -56,6 +56,7 @@ fn matches_come_in_sorted_path_and_file_order_with_ignored_files_counted_not_rea
     let (_dir, found) = tree("basic")?;
     let tool = Search {
         trees: Default::default(),
+        stops: Default::default(),
         tree: found,
     };
     let out = run(&tool, "TODO", serde_json::json!({}));
@@ -91,6 +92,7 @@ fn a_search_with_nothing_skipped_or_cut_is_complete_and_any_gap_makes_it_partial
     std::fs::remove_file(root.join("run.log")).map_err(|e| e.to_string())?;
     let tool = Search {
         trees: Default::default(),
+        stops: Default::default(),
         tree: root.clone(),
     };
     let whole = run(&tool, "TODO", serde_json::json!({}));
@@ -113,6 +115,7 @@ fn a_cut_result_counts_what_it_left_and_ends_with_the_step_for_the_rest() -> Tes
     let (_dir, found) = tree("cut")?;
     let tool = Search {
         trees: Default::default(),
+        stops: Default::default(),
         tree: found,
     };
     let first = run(&tool, "TODO", serde_json::json!({"limit": 2}));
@@ -134,6 +137,7 @@ fn literal_regex_glob_and_paths_modes() -> TestResult {
     let (_dir, found) = tree("modes")?;
     let tool = Search {
         trees: Default::default(),
+        stops: Default::default(),
         tree: found,
     };
     // Literal: a regex metacharacter means itself.
@@ -191,6 +195,7 @@ fn search_budget() -> TestResult {
     };
     let tool = Search {
         trees: Default::default(),
+        stops: Default::default(),
         tree: std::fs::canonicalize(dir).map_err(|e| e.to_string())?,
     };
     let mut times = Vec::new();
@@ -215,6 +220,7 @@ fn the_whole_file_precheck_never_changes_what_a_line_search_finds() -> TestResul
     std::fs::write(root.join("crlf.txt"), "alpha\r\nbeta needle\r\n").map_err(|e| e.to_string())?;
     let tool = Search {
         trees: Default::default(),
+        stops: Default::default(),
         tree: root,
     };
     let hit = run(&tool, "needle", serde_json::json!({"glob": "crlf.txt"}));
@@ -232,5 +238,47 @@ fn the_whole_file_precheck_never_changes_what_a_line_search_finds() -> TestResul
             none.text
         );
     }
+    Ok(())
+}
+
+/// #871: a home folder was walked whole for `--paths *`, and Esc could not
+/// stop it.
+#[test]
+fn a_walk_is_bounded_goes_no_deeper_than_its_glob_and_can_be_stopped() -> TestResult {
+    use super::walk::{Bounds, Cut, files};
+    let (_dir, root) = tree("bounded")?;
+    for n in 0..30 {
+        let deep = root.join(format!("deep/{n}/x"));
+        std::fs::create_dir_all(&deep).map_err(|e| e.to_string())?;
+        std::fs::write(deep.join("f.txt"), "TODO").map_err(|e| e.to_string())?;
+    }
+    let go = AtomicBool::new(false);
+    let few = |entries| Bounds {
+        entries,
+        ..Bounds::standard(&go)
+    };
+    // The top level has 7 entries besides .git, and `*` needs no more.
+    let top = files(&root, &root, Some("*"), &few(12));
+    assert_eq!(top.files, [".gitignore", "notes.md"]);
+    assert_eq!(top.cut, None);
+    let two = files(&root, &root, Some("src/*.rs"), &few(60));
+    assert!(two.files.contains(&"src/b.rs".to_owned()) && two.cut.is_none());
+    // Cut: what is nearest the top was seen, and the same again.
+    let cut = files(&root, &root, None, &few(45));
+    assert_eq!(cut.cut, Some(Cut::Entries(45)));
+    assert!(cut.files.contains(&"src/a.rs".to_owned()));
+    assert_eq!(cut, files(&root, &root, None, &few(45)));
+    // Stopped, from before the search began.
+    let tool = Search {
+        trees: Default::default(),
+        stops: Default::default(),
+        tree: root,
+    };
+    tool.cancel(&call("TODO", serde_json::json!({})));
+    let out = run(&tool, "TODO", serde_json::json!({}));
+    assert_eq!(out.status, Status::Error);
+    assert!(out.text.contains("stopped by the operator"), "{}", out.text);
+    let again = run(&tool, "TODO", serde_json::json!({}));
+    assert_eq!(again.status, Status::Ok, "a stop is for one call");
     Ok(())
 }

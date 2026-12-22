@@ -24,6 +24,7 @@ pub fn plain_str(letter: char) -> Option<&'static str> {
         '█' => "_",
         '…' => "~",
         '✉' => "@",
+        '✢' | '✳' | '✶' | '✻' | '✽' => "*",
         '→' => "->",
         '↑' => "up/",
         '↓' => "down",
@@ -38,9 +39,9 @@ pub fn mapped_cells(letter: char) -> Option<usize> {
 }
 
 /// Every glyph the view can draw.
-pub const GLYPHS: [char; 20] = [
+pub const GLYPHS: [char; 25] = [
     '●', '○', '◆', '✗', '✓', '❯', '»', '›', '⎿', '│', '╭', '╰', '─', '–', '·', '▰', '▱', '█', '…',
-    '✉',
+    '✉', '✢', '✳', '✶', '✻', '✽',
 ];
 
 /// `text` with every glyph the view draws written as its fallback.

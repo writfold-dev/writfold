@@ -5,7 +5,6 @@
 use crate::edge::{Input, Page, pick::Shared};
 use crate::inline::Inline;
 use crate::surface::{CHROME_ROWS, Outcome, PROMPT_ROWS, Surface};
-use crate::terminal::{MOUSE_OFF, MOUSE_ON};
 use crate::{look::Sheet, pager::Pager};
 use std::io::{self, Write};
 use std::sync::Arc;
@@ -22,16 +21,19 @@ use writfold_harness_view::{
     scene::Scene,
     sessions::Sessions,
     status::Fields,
+    working::Turn,
 };
 
 mod boxed;
 mod menu;
+mod pointer;
 mod request;
 mod rewind;
 mod screens;
 mod sign_in;
 mod status_box;
 mod step;
+mod turn;
 
 pub use step::Step;
 
@@ -92,6 +94,11 @@ pub struct Present {
     showing: Showing,
     /// The text it shows, if that is what it is.
     reading: Option<Sheet>,
+    /// The turn that runs, and how many ran before it (#874).
+    turn: Option<Turn>,
+    turns: usize,
+    /// How the terminal is used.
+    pub how: crate::roots::Screen,
 }
 
 /// What the pager shows.
@@ -138,6 +145,9 @@ impl Present {
             filled: None,
             showing: Showing::Transcript,
             reading: None,
+            turn: None,
+            turns: 0,
+            how: crate::roots::Screen::default(),
         }
     }
 
@@ -148,6 +158,7 @@ impl Present {
         let shared = self.shared.clone();
         Ok(Present {
             shared,
+            how: self.how,
             ..Present::new(fields, self.measure)
         })
     }
@@ -190,6 +201,7 @@ impl Present {
             }
             Outcome::Mode => Ok(Step::Mode(scene.mode_to_switch_to())),
             Outcome::Repaint => Ok(Step::Continue),
+            Outcome::TakeBack => Ok(Step::TakeBack),
             Outcome::Submit(text) => {
                 let step = self.run_line(text);
                 self.helped(step, screen, size)
@@ -234,43 +246,6 @@ impl Present {
                 Ok(Step::Continue)
             }
         }
-    }
-
-    /// A press on a row of the screen: an agent row focuses, opens or
-    /// returns. Only where a screen row names a row of the region: always
-    /// on an opened agent's screen, whose chrome is fixed at the bottom,
-    /// and inline once what was written fills the screen.
-    fn click<W: Write>(
-        &mut self,
-        row: u16,
-        screen: &mut Inline<W>,
-        scene: &Scene,
-        size: Size,
-    ) -> io::Result<Step> {
-        if let Some(step) = self.click_choice(row, screen, scene) {
-            return Ok(step);
-        }
-        let hit = if self.pager.is_some() {
-            // The chrome is fixed at the bottom of the alternate screen.
-            usize::from(row)
-                .checked_sub(size.height.saturating_sub(self.hits.len()))
-                .and_then(|at| self.hits.get(at).copied().flatten())
-        } else {
-            // Inline: the agent rows are the region's last rows.
-            let first = screen.region_len().saturating_sub(self.hits.len());
-            screen
-                .region_row(usize::from(row))
-                .and_then(|at| at.checked_sub(first))
-                .and_then(|at| self.hits.get(at).copied().flatten())
-        };
-        let Some(agent) = hit else {
-            return Ok(Step::Continue);
-        };
-        let was = self.picker.mode;
-        self.picker.key(PickKey::Click(agent), &Self::roster(scene));
-        self.crossed(was, screen)?;
-        self.shared.moved(self.picker.mode);
-        Ok(Step::Continue)
     }
 
     /// The agent whose transcript the picker has open.
@@ -388,11 +363,13 @@ impl Present {
         self.hits = hits;
         self.mouse(!agents.is_empty(), screen)?;
         let boxed = self.decide(scene, room, screen)?;
+        let working = self.working(scene, now_ms, room);
         let above = if boxed > 0 {
             boxed.saturating_add(2)
         } else {
-            PROMPT_ROWS.saturating_add(CHROME_ROWS)
+            (PROMPT_ROWS.saturating_add(CHROME_ROWS)).saturating_add(working.len())
         };
+        self.surface.set_working(working);
         let chrome = above.saturating_add(agents.len());
         let rows = LIVE_ROWS.min(size.height.saturating_sub(chrome).max(1));
         let frame = self.composer.compose(scene, room, rows);
@@ -414,15 +391,6 @@ impl Present {
             Some(row) => format!("{} ✉", row.name),
             None => Self::root(scene),
         }
-    }
-
-    /// Mouse reporting follows the agent rows: on while they show.
-    fn mouse<W: Write>(&mut self, want: bool, screen: &mut Inline<W>) -> io::Result<()> {
-        if want == self.mouse {
-            return Ok(());
-        }
-        self.mouse = want;
-        screen.raw(if want { MOUSE_ON } else { MOUSE_OFF })
     }
 
     /// Whether the pager or the picker has the keys.

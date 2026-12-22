@@ -4,7 +4,7 @@
 //! becomes of mail when its recipient ends. Mail is data and carries no
 //! authority. The routing decision and the end-of-turn bounce are
 //! `native::mail` (proved); everything here is bookkeeping around them.
-use super::{Engine, Hold, Slot};
+use super::{Engine, Hold, Slot, steer::site_of};
 use crate::{
     bus::{Envelope, Refused, Sender},
     event::{Command, Released, View},
@@ -150,9 +150,13 @@ impl Engine {
                 self.delivered(agent, consult, verdict, out);
                 true
             }
-            Site::MailSend
+            Site::PromptSubmit if self.held(agent, consult) => {
+                self.delivered(agent, consult, verdict, out);
+                true
+            }
+            Site::PromptSubmit
+            | Site::MailSend
             | Site::SessionStart
-            | Site::PromptSubmit
             | Site::ModelRequest
             | Site::SkillLoad
             | Site::PlanChange
@@ -167,6 +171,15 @@ impl Engine {
             | Site::Publish
             | Site::SessionEnd => false,
         }
+    }
+
+    /// Whether a held request waits for this answer.
+    fn held(&self, agent: AgentId, consult: Consult) -> bool {
+        (self
+            .agents
+            .get(&agent)
+            .and_then(|state| state.hold.as_ref()))
+        .is_some_and(|hold| hold.slots.iter().any(|slot| slot.consult == consult))
     }
 
     fn sent(&mut self, to: AgentId, text: String, verdict: &Verdict, out: &mut Vec<Command>) {
@@ -204,19 +217,22 @@ impl Engine {
         let mut slots = Vec::new();
         for envelope in mail {
             let consult = self.fresh();
+            let site = site_of(&envelope);
             out.push(Command::Consult {
                 agent,
-                site: Site::MailDeliver,
+                site,
                 consult,
                 call: None,
                 outcome: None,
-                said: None,
+                said: (site == Site::PromptSubmit).then(|| envelope.text.clone()),
                 deadline_ms,
             });
             slots.push(Slot {
                 consult,
                 envelope,
                 answer: None,
+                notes: Vec::new(),
+                refused: None,
             });
         }
         if let Some(state) = self.agents.get_mut(&agent) {
@@ -243,6 +259,10 @@ impl Engine {
             return;
         };
         if slot.answer.is_none() {
+            if site_of(&slot.envelope) == Site::PromptSubmit {
+                slot.notes = verdict.injected.clone();
+                slot.refused = (verdict.decision != Decision::Pass).then(|| verdict.clone());
+            }
             slot.answer = Some(
                 (verdict.decision == Decision::Pass)
                     .then_some(())
@@ -266,6 +286,20 @@ impl Engine {
         };
         let mut released = hold.released;
         for slot in hold.slots {
+            if site_of(&slot.envelope) == Site::PromptSubmit {
+                match slot.answer {
+                    Some(Ok(())) => {
+                        let words = (agent, slot.envelope.text, slot.notes);
+                        self.steered(words, &mut released, out);
+                    }
+                    Some(Err(ref why)) => {
+                        let why = why.clone();
+                        self.not_steered(slot, why, out);
+                    }
+                    None => self.not_steered(slot, "prompt-submit did not answer".into(), out),
+                }
+                continue;
+            }
             let Envelope { from, text, .. } = slot.envelope.clone();
             match slot.answer {
                 Some(Ok(())) => {
@@ -297,7 +331,7 @@ impl Engine {
         };
         for slot in &mut hold.slots {
             slot.answer
-                .get_or_insert_with(|| Err(Verdict::expired(Site::MailDeliver).reason));
+                .get_or_insert_with(|| Err(Verdict::expired(site_of(&slot.envelope)).reason));
         }
         self.finish_hold(agent, out);
         true
@@ -312,7 +346,14 @@ impl Engine {
         else {
             return;
         };
-        for slot in hold.slots {
+        for (at, slot) in hold.slots.into_iter().enumerate() {
+            // The operator's own words wait again, before any newer ones:
+            // the stop then gives all of them back.
+            if site_of(&slot.envelope) == Site::PromptSubmit {
+                let at = at.min(self.waiting.len());
+                self.waiting.insert(at, slot.envelope.text);
+                continue;
+            }
             self.bounce(slot.envelope, "the turn was interrupted", out);
         }
     }

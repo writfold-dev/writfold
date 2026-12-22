@@ -40,3 +40,4 @@ pub mod slash;
 pub mod status;
 pub mod tape;
 pub mod transcript;
+pub mod working;

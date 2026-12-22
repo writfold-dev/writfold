@@ -1,9 +1,10 @@
-//! The lines of a context cut (#457, #854).
+//! The lines of a context cut (#457, #854), and of taking messages back (#872).
 use super::*;
 
 #[test]
 fn every_step_of_a_cut_is_read_back_as_it_was() -> Result<(), String> {
     for event in [
+        Event::TakeBack,
         Event::Compact { asked: None },
         Event::Compact {
             asked: Some("keep the \"why\"".into()),

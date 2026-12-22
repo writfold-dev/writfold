@@ -10,10 +10,13 @@ Claude Code wherever that does not cost the first; it is fast.
 
 ## Say only what the harness knows
 
-- **No spinner and no clock.** A spinner and a ticking time are decoration that the harness cannot
-  stand behind. The status line says what is happening (`Run(cargo test) · esc interrupt`). A
-  duration shown (`3.4 s`) comes from the call's outcome event, never from a timer. Reason: the same
-  events must paint the same frame, which is what the golden frames check.
+- **One line moves, and it is not in the transcript.** While a turn runs, a working line stands over
+  the prompt: `✢ Thinking… (15m 20s · ↓ 30.6k tokens)`, a tip under it. It answers whether something
+  is happening and what it costs. The tokens are the provider's own count, never an estimate. The
+  line is given the time, so the golden frames give it a fixed one. Nothing else ticks: a duration in
+  the transcript (`3.4 s`) comes from the call's outcome event.
+- **What the operator typed is always in sight.** A message sent during a turn stands dim over the
+  prompt until the model has it, and goes back to the editor if it will not be sent.
 - **A hint shows only while its key does something.** The second status line lists live keys only.
 - **A field the harness does not know is left out**, not shown as `n/a`.
 

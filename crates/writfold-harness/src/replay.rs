@@ -105,6 +105,7 @@ impl Memory {
             | Event::ToolReturned { .. }
             | Event::Interrupt { .. }
             | Event::OperatorMail { .. }
+            | Event::TakeBack
             | Event::SessionStart
             | Event::Profiles(..)
             | Event::Instructions(..)
@@ -199,11 +200,16 @@ pub fn uncertain(intents: &[CallId], events: &[Event]) -> Vec<CallId> {
 
 /// The events that close what the journal left open: the resume (no
 /// request to the operator is shown again, no session approval is in
-/// force), when either is held, then one interrupt per agent whose turn is not idle.
+/// force), when either is held, the messages that waited given back to the
+/// operator, then one interrupt per agent whose turn is not idle.
 pub fn close(engine: &Engine) -> Vec<Event> {
     let mut events = Vec::new();
     if !engine.waiting().is_empty() || !engine.approvals().is_empty() {
         events.push(Event::Resumed);
+    }
+    // Before the turns end: a cut may be open with no turn (#872).
+    if engine.has_unsent() {
+        events.push(Event::TakeBack);
     }
     events.extend(
         engine

@@ -182,6 +182,7 @@ impl Engine {
             | Event::ToolReturned { .. }
             | Event::Interrupt { .. }
             | Event::OperatorMail { .. }
+            | Event::TakeBack
             | Event::SessionEnd { .. }
             | Event::Rewind { .. }
             | Event::Rewound { .. }

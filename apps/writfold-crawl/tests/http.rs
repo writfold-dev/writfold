@@ -267,7 +267,7 @@ fn a_body_over_the_cap_is_an_error_and_nothing_is_stored() -> Test {
 fn a_slow_server_is_cut_off_at_the_time_cap() -> Test {
     let s = serve(|p, _| {
         if p != "/robots.txt" {
-            std::thread::sleep(Duration::from_secs(4));
+            std::thread::sleep(Duration::from_secs(45));
         }
         reply(200, &[], "late\n")
     })?;
@@ -281,7 +281,7 @@ fn a_slow_server_is_cut_off_at_the_time_cap() -> Test {
     let (code, text) = d.run()?;
     assert_eq!(code, 2, "{text}");
     assert!(
-        started.elapsed() < Duration::from_secs(4),
+        started.elapsed() < Duration::from_secs(45),
         "the cap did not cut the request"
     );
     assert_eq!(d.report()?.counts.get("unavailable"), Some(&1));

@@ -57,6 +57,8 @@ pub enum Input {
     Draft { text: String, cursor: usize },
     /// The operator sent the prompt.
     Submit(String),
+    /// Up on an empty prompt while messages wait (#872).
+    TakeBack,
     /// Esc: stop what is running.
     Interrupt,
     /// Ctrl+C or Ctrl+D on an empty prompt: leave.
@@ -343,6 +345,10 @@ impl Reader {
     /// other key makes what is on screen the operator's own.
     fn recalled(&mut self, key: &KeyEvent) -> Option<Vec<Input>> {
         let plain = key.modifiers.is_empty();
+        let empty = self.draft.text().is_empty();
+        if key.code == KeyCode::Up && plain && empty && self.shared.waiting() {
+            return Some(vec![Input::TakeBack]);
+        }
         let text = match key.code {
             KeyCode::Up if plain && (self.draft.text().is_empty() || self.recall.browsing()) => {
                 self.recall.older(self.draft.text())

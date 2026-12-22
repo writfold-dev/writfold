@@ -42,8 +42,9 @@ slices with issues, listed at the end.
 - The renderer stays as built: an inline live region over the terminal's
   own scrollback, the pager and the opened agent on the alternate screen,
   Claude Code's palette.
-- The screen says only what the harness knows. There is no spinner and no
-  clock. A key hint is shown only while its key does something.
+- The screen says only what the harness knows. The transcript has no clock.
+  (Amended 22 December 2026: a [working line](2026-12-22-talk-while-it-works.md)
+  with the time and tokens stands over the prompt during a turn.) A key hint is shown only while its key does something.
 - A rule's deny stays a deny. A step that is only *owed* may be passed
   once by the operator, after two refusals. That is already the proved
   law. This RFC adds that such an approval meets nothing: the step stays
@@ -349,7 +350,7 @@ word `owes`.
 | A refusal's shape | Code: one sentence. Screens: head and sentence. Ideas: three short lines | Head, then four parts from Core's fields | The parts are data Core already has; a sentence cut by the view could be cut wrong |
 | The approval dialog | Ideas: three inline buttons, `←→`. RFC: a numbered box | The numbered box | It is Claude Code's, it has room for the command, and it starts on No |
 | Where a permission box starts | RFC: on No for `outside` only | On No for every permission box | One rule for the hand |
-| A spinner or elapsed time | Claude Code has both | Neither | A clock is not an event; the same events would paint different frames |
+| A spinner or elapsed time | Claude Code has both | Neither in the transcript; both in the working line (amended 22 December 2026, #874) | The owner could not tell a slow model from a hung tool. The line is never committed, so the same events still give the same transcript |
 | Key hints | Code: the same in every state | Only keys that act now | `esc interrupt` on an idle session is not true |
 | Typing in an opened agent | Subagents RFC: typing mails it. #530: the draft stays to main | `m` starts mail; other letters scroll or do nothing | A slip of the hand must not mail an agent, and the scroll keys stay |
 | Stop in an opened agent | Code: `Ctrl+X`. List: `x` | `x` then `y` in both | Letters are not text in either place, so one key serves |
@@ -480,7 +481,8 @@ Each has the default this RFC takes.
 1. **The receipt line replaces the trailer in the live region.** Default:
    yes, with the trailer in the pager. The other choice keeps the trailer
    on screen as built and adds nothing.
-2. **No spinner and no elapsed time.** Default: none. A ticking clock
+2. **No spinner and no elapsed time.** (Changed by the owner on 22 December
+   2026: see #874.) Default: none. A ticking clock
    could be made an event at a cost of a frame a second while idle.
 3. **`m` before mail, in an opened agent too.** Default: yes. The
    subagents RFC had typing mail the agent at once.

@@ -1,0 +1,91 @@
+//! `[screen]` of the operator's harness file: how the terminal is used
+//! (#873, #874). The environment counts over it.
+
+/// How the session uses the terminal.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct Screen {
+    /// The whole screen, or the inline surface in the shell's scrollback.
+    pub full: bool,
+    /// The wheel, clicks and selecting. Off, the terminal keeps the mouse.
+    pub mouse: bool,
+    /// A tip under the line of a running turn.
+    pub tips: bool,
+    /// The glyph of a running turn moves.
+    pub motion: bool,
+}
+
+impl Default for Screen {
+    fn default() -> Self {
+        Screen {
+            full: true,
+            mouse: true,
+            tips: true,
+            motion: true,
+        }
+    }
+}
+
+impl Screen {
+    pub(super) fn set(&mut self, key: &str, value: &str) -> Result<(), String> {
+        if key == "mode" {
+            self.full = match value {
+                "\"full\"" => true,
+                "\"inline\"" => false,
+                _ => return Err("`mode` is \"full\" or \"inline\"".to_owned()),
+            };
+            return Ok(());
+        }
+        let on = match key {
+            "mouse" => &mut self.mouse,
+            "tips" => &mut self.tips,
+            "motion" => &mut self.motion,
+            _ => return Err(format!("`{key}` is not a key of `[screen]`")),
+        };
+        *on = value
+            .parse()
+            .map_err(|why| format!("`{key}` is true or false: {why}"))?;
+        Ok(())
+    }
+
+    /// The same, with what the environment says: `WRITFOLD_SCREEN` is
+    /// `full` or `inline`, and `WRITFOLD_MOUSE=0` leaves the mouse to the
+    /// terminal.
+    pub fn with(mut self, var: impl Fn(&str) -> Option<String>) -> Self {
+        match var("WRITFOLD_SCREEN").as_deref() {
+            Some("full") => self.full = true,
+            Some("inline") => self.full = false,
+            _ => {}
+        }
+        if var("WRITFOLD_MOUSE").as_deref() == Some("0") {
+            self.mouse = false;
+        }
+        self
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_file_sets_each_key_and_the_environment_counts_over_it() -> Result<(), String> {
+        let text = "[screen]\nmode = \"inline\"\nmouse = false\ntips = false\nmotion = false\n";
+        let set = crate::roots::parse(&format!("schema = \"writfold-harness/1\"\n{text}"))?;
+        let (screen, line) = set.screen.ok_or("no [screen]")?;
+        let none = Screen {
+            full: false,
+            mouse: false,
+            tips: false,
+            motion: false,
+        };
+        assert_eq!((screen, line), (none, 3));
+        assert_eq!(set.operators_only(), Some(("`[screen]`", 3)));
+        let full = screen.with(|name| (name == "WRITFOLD_SCREEN").then(|| "full".to_owned()));
+        assert!(full.full && !full.mouse);
+        let mut one = Screen::default();
+        assert!(one.set("mode", "\"wide\"").is_err());
+        assert!(one.set("colour", "true").is_err());
+        assert!(one.set("tips", "yes").is_err());
+        Ok(())
+    }
+}

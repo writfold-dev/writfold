@@ -4,9 +4,55 @@
 //! has a name that is not text counted as unreadable. Tested-only walking:
 //! what the counts mean for coverage is the proved
 //! `native::receipt::search_cover`.
-use std::collections::HashSet;
-use std::path::Path;
-use std::process::Command;
+use std::collections::{HashSet, VecDeque};
+use std::io::Read;
+use std::path::{Path, PathBuf};
+use std::process::{Command, Stdio};
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::time::{Duration, Instant};
+
+/// The most entries one walk looks at. Like the inventory of `run`, far
+/// more than a source tree holds; a home folder holds millions (#871).
+const LIMIT: usize = 200_000;
+/// And the longest it takes, for a slow disk.
+const TIME: Duration = Duration::from_secs(20);
+
+/// What ends a walk early.
+pub struct Bounds<'a> {
+    pub stop: &'a AtomicBool,
+    pub entries: usize,
+    pub until: Instant,
+}
+
+impl<'a> Bounds<'a> {
+    pub fn standard(stop: &'a AtomicBool) -> Self {
+        Bounds {
+            stop,
+            entries: LIMIT,
+            until: Instant::now() + TIME,
+        }
+    }
+
+    fn over(&self, seen: usize) -> Option<Cut> {
+        if self.stop.load(Ordering::SeqCst) {
+            Some(Cut::Stopped)
+        } else if seen >= self.entries {
+            Some(Cut::Entries(seen))
+        } else if Instant::now() >= self.until {
+            Some(Cut::Time(seen))
+        } else {
+            None
+        }
+    }
+}
+
+/// Why a walk ended before it saw everything, with the entries it looked at.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum Cut {
+    Stopped,
+    Entries(usize),
+    Time(usize),
+}
 
 /// What a walk found.
 #[derive(Debug, Default, Eq, PartialEq)]
@@ -17,107 +63,187 @@ pub struct Walked {
     pub ignored: u64,
     /// Entries that are not regular files, or whose names are not text.
     pub unreadable: u64,
+    /// Set when there is more that was not looked at.
+    pub cut: Option<Cut>,
+    seen: usize,
 }
 
 /// What Git ignores in the work tree: paths, with a trailing `/` of an
-/// ignored directory taken off. Empty outside a Git work tree.
-fn ignored_set(tree: &Path) -> HashSet<String> {
-    Command::new("git")
+/// ignored directory taken off. Empty outside a Git work tree, and when Git
+/// does not finish within the bounds.
+fn ignored_set(tree: &Path, bounds: &Bounds<'_>) -> HashSet<String> {
+    let started = Command::new("git")
         .arg("-C")
         .arg(tree)
         .args(["ls-files", "-oi", "--exclude-standard", "--directory", "-z"])
-        .output()
-        .ok()
-        .filter(|out| out.status.success())
-        .map(|out| {
-            out.stdout
-                .split(|byte| *byte == 0)
-                .filter(|row| !row.is_empty())
-                .map(|row| {
-                    let text = String::from_utf8_lossy(row);
-                    text.strip_suffix('/').unwrap_or(&text).to_owned()
-                })
-                .collect()
+        .stdin(Stdio::null())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::null())
+        .spawn();
+    let Ok(mut child) = started else {
+        return HashSet::new();
+    };
+    let rows = child.stdout.take().map(|mut out| {
+        std::thread::spawn(move || {
+            let mut rows = Vec::new();
+            out.read_to_end(&mut rows).map(|_| rows)
         })
-        .unwrap_or_default()
+    });
+    let ended = loop {
+        match child.try_wait() {
+            Ok(Some(status)) => break status.success(),
+            Ok(None) if bounds.over(0).is_none() => std::thread::sleep(Duration::from_millis(1)),
+            Ok(None) | Err(_) => {
+                child.kill().and_then(|()| child.wait()).ok();
+                break false;
+            }
+        }
+    };
+    let rows = rows.and_then(|reader| reader.join().ok()?.ok());
+    (rows.filter(|_| ended).unwrap_or_default())
+        .split(|byte| *byte == 0)
+        .filter(|row| !row.is_empty())
+        .map(|row| {
+            let text = String::from_utf8_lossy(row);
+            text.strip_suffix('/').unwrap_or(&text).to_owned()
+        })
+        .collect()
 }
 
-/// How many regular files lie under `dir`, without reading any.
-fn count_under(dir: &Path) -> u64 {
-    let Ok(entries) = std::fs::read_dir(dir) else {
-        return 0;
-    };
-    entries
-        .filter_map(Result::ok)
-        .map(|entry| match entry.file_type() {
-            Ok(kind) if kind.is_dir() => count_under(&entry.path()),
-            Ok(kind) if kind.is_file() => 1,
-            _ => 0,
-        })
-        .fold(0, u64::saturating_add)
+/// One walk: directories nearest the top first, so a walk that is cut has
+/// seen what is most likely meant, and each in name order, so one tree gives
+/// one result.
+struct Walk<'a> {
+    ignored: HashSet<String>,
+    bounds: &'a Bounds<'a>,
+    /// Directories deeper than this hold no path the glob can match.
+    depth: usize,
+    /// A directory, its path in the tree and how deep it is.
+    todo: VecDeque<(PathBuf, String, usize)>,
+    /// Directories Git ignores, whose files are only counted: last, so a
+    /// large build directory never hides the source.
+    aside: Vec<PathBuf>,
+    out: Walked,
 }
 
-/// Visit `dir`, whose path in the tree is `rel` (empty at the tree's top).
-/// A path is built only for what is walked into or counted.
-fn visit(dir: &Path, rel: &str, ignored: &HashSet<String>, out: &mut Walked) {
-    let Ok(entries) = std::fs::read_dir(dir) else {
-        out.unreadable = out.unreadable.saturating_add(1);
-        return;
-    };
-    for entry in entries.filter_map(Result::ok) {
-        let name = entry.file_name();
-        let Some(name) = name.to_str() else {
-            out.unreadable = out.unreadable.saturating_add(1);
-            continue;
-        };
-        if name == ".git" {
-            continue;
+impl Walk<'_> {
+    fn run(mut self) -> Walked {
+        while let Some((dir, rel, depth)) = self.todo.pop_front() {
+            if let Err(cut) = self.visit(&dir, &rel, depth) {
+                self.out.cut = Some(cut);
+                break;
+            }
         }
-        let Ok(kind) = entry.file_type() else {
-            out.unreadable = out.unreadable.saturating_add(1);
-            continue;
-        };
-        let mut path = String::with_capacity(rel.len() + name.len() + 1);
-        if !rel.is_empty() {
-            path.push_str(rel);
-            path.push('/');
+        if self.out.cut.is_none() {
+            self.count_ignored();
         }
-        path.push_str(name);
-        if !ignored.is_empty() && ignored.contains(&path) {
-            let n = if kind.is_dir() {
-                count_under(&entry.path())
-            } else {
-                1
+        self.out.files.sort_unstable();
+        self.out
+    }
+
+    /// Count what lies in the ignored directories, up to the bounds: past
+    /// them the count is a lower one, and a search that skipped anything is
+    /// partial already.
+    fn count_ignored(&mut self) {
+        let mut seen = 0_usize;
+        while let Some(dir) = self.aside.pop() {
+            for entry in std::fs::read_dir(dir).into_iter().flatten().flatten() {
+                if self.bounds.over(seen).is_some() {
+                    self.out.ignored = self.out.ignored.max(1);
+                    return;
+                }
+                seen = seen.saturating_add(1);
+                match entry.file_type() {
+                    Ok(kind) if kind.is_dir() => self.aside.push(entry.path()),
+                    Ok(kind) if kind.is_file() => {
+                        self.out.ignored = self.out.ignored.saturating_add(1);
+                    }
+                    _ => {}
+                }
+            }
+        }
+    }
+
+    fn visit(&mut self, dir: &Path, rel: &str, depth: usize) -> Result<(), Cut> {
+        let Ok(entries) = std::fs::read_dir(dir) else {
+            self.out.unreadable = self.out.unreadable.saturating_add(1);
+            return Ok(());
+        };
+        let mut below = Vec::new();
+        for entry in entries.filter_map(Result::ok) {
+            if let Some(cut) = self.bounds.over(self.out.seen) {
+                return Err(cut);
+            }
+            self.out.seen = self.out.seen.saturating_add(1);
+            let name = entry.file_name();
+            if name == ".git" {
+                continue;
+            }
+            let (Some(name), Ok(kind)) = (name.to_str(), entry.file_type()) else {
+                self.out.unreadable = self.out.unreadable.saturating_add(1);
+                continue;
             };
-            out.ignored = out.ignored.saturating_add(n);
-        } else if kind.is_dir() {
-            visit(&entry.path(), &path, ignored, out);
-        } else if kind.is_file() {
-            out.files.push(path);
-        } else {
-            // A link or a device: not read, and said so.
-            out.unreadable = out.unreadable.saturating_add(1);
+            // A path is built only for what is walked into or kept.
+            let path = if rel.is_empty() {
+                name.to_owned()
+            } else {
+                format!("{rel}/{name}")
+            };
+            if self.ignored.contains(&path) {
+                if kind.is_dir() {
+                    self.aside.push(entry.path());
+                } else {
+                    self.out.ignored = self.out.ignored.saturating_add(1);
+                }
+            } else if kind.is_dir() {
+                if depth < self.depth {
+                    below.push((entry.path(), path, depth.saturating_add(1)));
+                }
+            } else if kind.is_file() {
+                self.out.files.push(path);
+            } else {
+                // A link or a device: not read, and said so.
+                self.out.unreadable = self.out.unreadable.saturating_add(1);
+            }
         }
+        below.sort_unstable_by(|a, b| a.1.cmp(&b.1));
+        self.todo.extend(below);
+        Ok(())
     }
 }
 
-/// The files under `root` (a path inside `tree`), sorted by path.
-pub fn files(tree: &Path, root: &Path) -> Walked {
-    let mut out = Walked::default();
+/// How deep under the tree a path that matches `glob` can be: its slashes,
+/// or any depth with a `**` or no glob.
+fn deepest(glob: Option<&str>) -> usize {
+    glob.filter(|glob| !glob.contains("**"))
+        .map_or(usize::MAX, |glob| glob.matches('/').count())
+}
+
+/// The files under `root` (a path inside `tree`) that `glob` could match,
+/// sorted by path.
+pub fn files(tree: &Path, root: &Path, glob: Option<&str>, bounds: &Bounds<'_>) -> Walked {
+    let rel = root.strip_prefix(tree).ok().and_then(Path::to_str);
     if root.is_file() {
-        if let Some(rel) = root.strip_prefix(tree).ok().and_then(Path::to_str) {
-            out.files.push(rel.to_owned());
-        }
-        return out;
+        return Walked {
+            files: rel.map(str::to_owned).into_iter().collect(),
+            ..Walked::default()
+        };
     }
-    let rel = root
-        .strip_prefix(tree)
-        .ok()
-        .and_then(Path::to_str)
-        .unwrap_or("");
-    visit(root, rel, &ignored_set(tree), &mut out);
-    out.files.sort_unstable();
-    out
+    let rel = rel.unwrap_or("");
+    let depth = if rel.is_empty() {
+        0
+    } else {
+        rel.matches('/').count().saturating_add(1)
+    };
+    Walk {
+        ignored: ignored_set(tree, bounds),
+        bounds,
+        depth: deepest(glob),
+        todo: VecDeque::from([(root.to_path_buf(), rel.to_owned(), depth)]),
+        aside: Vec::new(),
+        out: Walked::default(),
+    }
+    .run()
 }
 
 /// Whether `path` matches `glob`: `*` and `?` stay inside one name, `**`

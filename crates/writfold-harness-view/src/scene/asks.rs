@@ -59,6 +59,8 @@ impl Scene {
             }
             View::Closed { request, .. } => self.asks.retain(|row| row.request != *request),
             View::MailQueued { .. }
+            | View::Waiting { .. }
+            | View::GivenBack { .. }
             | View::MailDelivered { .. }
             | View::MailBounced { .. }
             | View::MailRefused { .. }

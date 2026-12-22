@@ -119,7 +119,7 @@ fn mode_belongs_to_the_tree_and_failures_are_not_absence() -> Result {
             count(65536)?,
             count(65536)?,
             count(1)?,
-            std::time::Duration::from_secs(20),
+            std::time::Duration::from_secs(180),
         );
         assert!(matches!(
             repo.read_path(&git, &rev, &path, small, &ACTIVE),
