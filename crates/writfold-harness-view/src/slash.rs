@@ -3,15 +3,17 @@
 //! surface, no command the model can see or call. Pure, so the list changes
 //! what the operator sees and nothing any agent sees.
 use crate::{
+    declared::{self, Declared},
+    models::{self, Models},
+    sessions::{self, Sessions},
+};
+use crate::{
     layout::Room,
     line::{Line, Tone},
     list::{self, Around, List, Pick, Row},
     status::{self, Held},
 };
-use crate::{
-    models::{self, Models},
-    sessions::{self, Sessions},
-};
+use std::collections::BTreeSet;
 use writfold_harness::event::{Granted, ModelChoice};
 
 /// A command the operator can run.
@@ -23,6 +25,14 @@ pub enum Command {
     Status,
     /// What the session used, as the provider reported it.
     Usage,
+    /// The list of declared skills.
+    Skills,
+    /// Load this one for the main agent.
+    Load(String),
+    /// The list of declared agent profiles.
+    Agents,
+    /// A profile picked there: only the model spawns.
+    Agent(String),
     /// Show the approvals given, each with its digest.
     Approvals,
     /// Revoke one session approval.
@@ -48,7 +58,7 @@ pub enum Command {
 /// The commands, in the order the list shows them: those that only show
 /// something first, so Enter on a list nobody read changes nothing. A
 /// command that is not built is not here.
-const COMMANDS: [(&str, &str); 10] = [
+const COMMANDS: [(&str, &str); 12] = [
     ("/help", "the commands and the keys"),
     ("/status", "sign-in, model, run, policy and what is allowed"),
     (
@@ -57,6 +67,8 @@ const COMMANDS: [(&str, &str); 10] = [
     ),
     ("/approvals", "the approvals given, with their digests"),
     ("/model", "the model and its effort"),
+    ("/skills", "the declared skills; enter loads one"),
+    ("/agents", "the declared agent profiles"),
     ("/resume", "an earlier session of this work tree"),
     ("/new", "end this session and start another"),
     ("/login", "sign in with ChatGPT or an API key"),
@@ -109,6 +121,10 @@ pub fn parse(line: &str) -> Result<Command, Refused> {
             id: (*id).to_owned(),
             effort: Some((*effort).to_owned()),
         })),
+        ["/skills"] => Ok(Command::Skills),
+        ["/skills", id] => Ok(Command::Load((*id).to_owned())),
+        ["/agents"] => Ok(Command::Agents),
+        ["/agents", id] => Ok(Command::Agent((*id).to_owned())),
         ["/resume" | "/sessions"] => Ok(Command::Sessions),
         ["/resume", id] => Ok(Command::Resume((*id).to_owned())),
         // The hand knows it from elsewhere; nothing is cleared.
@@ -136,15 +152,23 @@ pub struct Known<'a> {
     pub approvals: &'a [Granted],
     pub models: &'a Models,
     pub sessions: &'a Sessions,
+    pub declared: &'a Declared,
+    /// The skills the main agent holds.
+    pub loaded: &'a BTreeSet<String>,
 }
 
 /// The rows for what is typed, and the header over them: the commands that
 /// begin with it, after `/approvals` one revoke for each approval in force,
-/// after `/model ` the models, after `/resume ` the sessions. A row's identity is the line it runs.
+/// after
+/// `/model ` the models, after `/resume ` the sessions, after `/skills ` and
+/// `/agents ` what is declared. A row's identity is the line it runs.
 pub fn rows(typed: &str, known: Known<'_>) -> (String, Vec<Row>) {
     let typed = typed.trim_start();
     let listed = models::rows(known.models, typed);
-    if let Some(found) = listed.or_else(|| sessions::rows(known.sessions, typed)) {
+    if let Some(found) = listed
+        .or_else(|| sessions::rows(known.sessions, typed))
+        .or_else(|| declared::rows(known.declared, known.loaded, typed))
+    {
         return found;
     }
     let within = typed.starts_with("/approvals");
@@ -216,6 +240,11 @@ impl Menu {
     /// The text changed: the list opens again, from the top.
     pub fn typed(&mut self) {
         *self = Menu::default();
+    }
+
+    /// The line the row in focus runs.
+    pub fn on<'a>(&self, rows: &'a [Row]) -> Option<&'a str> {
+        Some(&rows.get(self.list.at(rows)?)?.id)
     }
 
     /// One key. Enter runs the focused row, or what is typed when nothing

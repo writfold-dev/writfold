@@ -1,7 +1,26 @@
-//! The time and where the session stands, for its journal (#849).
+//! The pin, the time and where the session stands, for its journal (#849).
 use super::CorePolicy;
+use writfold_core::{
+    guard::Decision,
+    native::policy::judge,
+    site::{Basis, Posture},
+};
+use writfold_harness::site::Verdict;
 
 impl CorePolicy {
+    /// The pin as it is now; a refusal naming the change when it moved.
+    pub(super) fn pinned(&self) -> Result<(), Verdict> {
+        let checked = self.pin.check();
+        if judge(checked.fact, Posture::Deny, Basis::NoRules) == Decision::Pass {
+            return Ok(());
+        }
+        let why = checked.why.unwrap_or_else(|| "it could not be read".into());
+        Err(Verdict::deny(
+            &format!("the policy pinned at session start no longer holds: {why}; dispatch stops"),
+            "a person reviews the policy change, then starts a new session to pin it",
+        ))
+    }
+
     pub(crate) fn now(&self) -> i64 {
         self.clock.unwrap_or_else(writfold_kb::time::now)
     }

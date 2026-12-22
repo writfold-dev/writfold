@@ -353,9 +353,7 @@ impl Engine {
                     self.advance(agent, Input::Done(wait), &mut out);
                 }
             }
-            Event::ToolOutput { call, chunk } => {
-                out.push(Command::Show(View::CallOutput { call, chunk }))
-            }
+            output @ Event::ToolOutput { .. } => self.hosted(output, &mut out),
             Event::ToolReturned { call, outcome } => self.returned(call, outcome, &mut out),
             Event::Interrupt { agent } => {
                 self.drop_hold(agent, &mut out);
@@ -382,7 +380,9 @@ impl Engine {
             Event::OperatorChose { request, choice } => {
                 self.operator_chose(request, &choice, &mut out)
             }
-            way @ (Event::WayOut { .. } | Event::Settled { .. }) => self.hosted(way, &mut out),
+            way @ (Event::WayOut { .. } | Event::Settled { .. } | Event::Loaded { .. }) => {
+                self.hosted(way, &mut out)
+            }
             Event::Mode(mode) => self.set_mode(mode, &mut out),
             Event::Revoke { approval } => self.revoke(approval, &mut out),
             Event::ListApprovals => self.list_approvals(&mut out),

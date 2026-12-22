@@ -14,6 +14,7 @@ use writfold_harness_view::picker::{self, Action, Key as PickKey, Mode, Picker};
 use writfold_harness_view::slash;
 use writfold_harness_view::{
     clock::{Cause, FRAME_INTERVAL_MS, FrameClock},
+    declared::{Declared, Def},
     layout::{Measure, Room},
     list::List,
     live::{self, Composer},
@@ -82,11 +83,15 @@ pub struct Present {
     pub models: Models,
     /// The earlier sessions `/resume` lists (#849).
     pub sessions: Sessions,
+    /// What `/skills` and `/agents` list (#851).
+    pub declared: Declared,
     /// Enter put this in the prompt: the empty draft that follows from the
     /// input thread is not the operator's.
     filled: Option<String>,
     /// What the pager shows.
     showing: Showing,
+    /// The definition it shows, if that is what it is.
+    reading: Option<Def>,
 }
 
 /// What the pager shows.
@@ -97,6 +102,8 @@ enum Showing {
     Request,
     /// `/help`.
     Help,
+    /// The text of the definition a list was on.
+    Text,
 }
 
 /// The least time between two pager frames caused by streams.
@@ -127,8 +134,10 @@ impl Present {
             cut_at: 0,
             models: Models::default(),
             sessions: Sessions::default(),
+            declared: Declared::default(),
             filled: None,
             showing: Showing::Transcript,
+            reading: None,
         }
     }
 

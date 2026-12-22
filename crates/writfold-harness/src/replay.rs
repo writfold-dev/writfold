@@ -119,6 +119,7 @@ impl Memory {
             | Event::OperatorChose { .. }
             | Event::WayOut { .. }
             | Event::Settled { .. }
+            | Event::Loaded { .. }
             | Event::Mode(..)
             | Event::Revoke { .. }
             | Event::ListApprovals

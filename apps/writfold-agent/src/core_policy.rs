@@ -56,6 +56,8 @@ pub struct CorePolicy {
     skill: tools::Skill,
     /// Rows that must survive a context cut.
     required: Vec<Injection>,
+    /// The skills the main agent holds, at the bytes it was given (#851).
+    held: std::collections::BTreeMap<String, String>,
     /// The instruction files of the project the model was given (#846).
     given: Vec<crate::instructions::Given>,
     /// The run the session is attached to: what `agent prepare` records in.
@@ -132,6 +134,7 @@ impl CorePolicy {
             recorded: 0,
             skill,
             required: Vec::new(),
+            held: Default::default(),
             given: Vec::new(),
             run: None,
             started: false,
@@ -153,19 +156,6 @@ impl CorePolicy {
             .trees
             .root(writfold_harness::id::AgentId(agent), &self.cwd))
         .unwrap_or_else(|_| self.cwd.clone())
-    }
-
-    /// The pin as it is now; a refusal naming the change when it moved.
-    fn pinned(&self) -> Result<(), Verdict> {
-        let checked = self.pin.check();
-        if judge(checked.fact, Posture::Deny, Basis::NoRules) == Decision::Pass {
-            return Ok(());
-        }
-        let why = checked.why.unwrap_or_else(|| "it could not be read".into());
-        Err(Verdict::deny(
-            &format!("the policy pinned at session start no longer holds: {why}; dispatch stops"),
-            "a person reviews the policy change, then starts a new session to pin it",
-        ))
     }
 
     /// A call at a site before it runs: Core's guard site, closed.
@@ -244,7 +234,11 @@ impl CorePolicy {
                 if let Some(done) =
                     outcome.filter(|done| call.kind == Kind::Skill && done.status == Status::Ok)
                 {
-                    self.loaded_row(call.subject.trim(), &done.text);
+                    let id = call.subject.trim();
+                    self.loaded_row(id, &done.text);
+                    if agent == 0 {
+                        self.held.insert(id.to_owned(), done.text.clone());
+                    }
                 }
                 Verdict::recorded(&format!("ledger:{}#{}", self.session, self.recorded))
             }

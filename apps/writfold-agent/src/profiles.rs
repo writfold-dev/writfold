@@ -13,6 +13,7 @@
 use std::path::Path;
 use writfold_core::native::grants::Grants;
 use writfold_harness::profile::{Profile, grants_named};
+use writfold_harness_view::declared::Def;
 use writfold_kb::agents::{DefKind, inspect};
 
 /// The effect a tool name asks for, by its last word; `None` for a name
@@ -96,6 +97,52 @@ pub fn declared(kb: &Path) -> Vec<Profile> {
         });
     }
     found
+}
+
+/// What `/agents` lists (#851): every profile a file declares, one that
+/// cannot be spawned with the reason.
+pub fn listed(kb: &Path) -> Vec<Def> {
+    let table = inspect::table_at(kb, None);
+    let kind = writfold_kb::defs::graph::NodeKind::Agent;
+    let mut found: Vec<Def> = (table.graph.nodes.iter())
+        .filter(|node| node.kind == kind)
+        .map(|node| {
+            let file = format!(".writfold/agents/{}.toml", node.id);
+            let def = table.find(DefKind::Agent, &node.id);
+            let off = match (node.read, inspect::decide(&table, &node.id).1) {
+                (false, _) => Some("its file does not parse: cannot be spawned".to_owned()),
+                (true, Err(why)) => Some(format!("cannot be spawned: {why}")),
+                (true, Ok(_)) => None,
+            };
+            Def {
+                id: node.id.clone(),
+                file: node.file.clone(),
+                about: def.map(about).unwrap_or_default(),
+                text: std::fs::read_to_string(kb.join(&file))
+                    .unwrap_or_else(|why| format!("{file}: {why}")),
+                off,
+            }
+        })
+        .collect();
+    found.sort_by(|a, b| a.id.cmp(&b.id));
+    found
+}
+
+/// Its tools, requests and tree, and what it may ask the operator for.
+fn about(def: &writfold_kb::agents::Def) -> String {
+    let mut parts = vec![if def.tools.is_empty() {
+        "no tools".to_owned()
+    } else {
+        def.tools.join(", ")
+    }];
+    parts.extend(def.fuel.map(|fuel| format!("{fuel} requests")));
+    parts.extend(def.tree.as_ref().map(|tree| format!("{tree} tree")));
+    parts.extend(
+        (def.askable.iter())
+            .filter(|names| !names.is_empty())
+            .map(|names| format!("may ask for {}", names.join(", "))),
+    );
+    parts.join(" · ")
 }
 
 /// Tell the engine of the declared profiles, if there are any.

@@ -102,6 +102,7 @@ impl Table<'_> {
         loop {
             present.models.used = model;
             present.cut_at = self.limit;
+            present.declared = live.facts.declared.clone();
             let folder = crate::sessions::Folder::of(&at.kb, &at.cwd).map_err(io::Error::other)?;
             let earlier = Earlier::new(folder, at.session.clone());
             let played = self.drive(&keys, &mut present, (&live, &at), earlier);
@@ -169,7 +170,11 @@ impl Table<'_> {
                 Step::Continue => {}
                 Step::Slash(Command::Logout) => signin.command(present, live),
                 Step::Slash(Command::Status) => {
-                    report::status(&mut scene, (present, &self.source), (at, &live.stands));
+                    report::status(
+                        &mut scene,
+                        (present, &self.source),
+                        (at, &live.facts.stands),
+                    );
                     present.clock.mark(Cause::Input);
                 }
                 Step::Slash(Command::Usage) => {
@@ -182,6 +187,7 @@ impl Table<'_> {
                         Err(why) => present.say(why),
                     }
                 }
+                Step::Slash(Command::Load(id)) => tell(live, Msg::Load(id)),
                 Step::Login => signin.open(present),
                 Step::Auth(task) => signin.task(task, present, live),
                 Step::Quit => return Ok(Next::Leave),
@@ -272,6 +278,10 @@ fn command_event(command: Command) -> Option<Event> {
         | Command::Logout
         | Command::Status
         | Command::Usage
+        | Command::Skills
+        | Command::Load(_)
+        | Command::Agents
+        | Command::Agent(_)
         | Command::Help
         | Command::Quit
         | Command::Models
@@ -282,11 +292,15 @@ fn command_event(command: Command) -> Option<Event> {
 }
 
 fn send(live: &Live, event: Event) {
+    tell(live, Msg::Event(event));
+}
+
+fn tell(live: &Live, msg: Msg) {
     #[expect(
         clippy::let_underscore_must_use,
         reason = "a closed channel means the receiver has gone, and there is no one left to tell"
     )]
-    let _ = live.to.send(Msg::Event(event));
+    let _ = live.to.send(msg);
 }
 
 /// An agent and every agent below it, from the rows the scene keeps.

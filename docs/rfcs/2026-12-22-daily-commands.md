@@ -236,8 +236,8 @@ near the composer. It is dropped after the mode and before the model is cut
 ### /skills and /agents
 
 `/skills` lists Core's definition table as pinned at session start: the id,
-the declaring file, the ends of the instruction digest, and `loaded #N` when
-the session holds it. `Ctrl+O` reads the instruction text in the pager and
+the declaring file, the ends of the instruction digest, and `loaded` when
+the main agent holds it (a rewind forgets it, so it can be loaded again). `Ctrl+O` reads the instruction text in the pager and
 loads nothing. `Enter` loads the skill for the main agent through the
 `skill-load` site, exactly as the host's own load for a prerequisite does: one
 ledger line with the digest, a host block `◆ Skill(ID) · loaded by you`, and

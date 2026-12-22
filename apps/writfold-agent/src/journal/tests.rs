@@ -65,6 +65,13 @@ fn partial_outcome() -> Outcome {
 }
 
 /// The operator's answers, each with the digest of the call it named.
+fn loaded() -> Event {
+    Event::Loaded {
+        skill: "rust".into(),
+        text: "Borrow.\n".into(),
+    }
+}
+
 /// The cached count was not reported.
 fn usage(agent: AgentId) -> Event {
     let used = Used {
@@ -179,6 +186,7 @@ fn every_kind() -> Vec<Event> {
         },
         batch(agent),
         usage(agent),
+        loaded(),
         Event::ModelFailed {
             agent,
             reason: "the stream ended early".into(),

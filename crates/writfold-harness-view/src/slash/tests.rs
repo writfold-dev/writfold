@@ -21,6 +21,8 @@ fn rows(typed: &str, approvals: &[Granted]) -> Vec<Row> {
         approvals,
         models: &models,
         sessions: &Sessions::default(),
+        declared: &Default::default(),
+        loaded: &Default::default(),
     };
     super::rows(typed, known).1
 }
@@ -41,6 +43,10 @@ fn a_line_is_a_command_a_refusal_or_a_prompt() {
         ("/logout", Command::Logout),
         ("/status", Command::Status),
         ("/usage", Command::Usage),
+        ("/skills", Command::Skills),
+        ("/skills rust", Command::Load("rust".into())),
+        ("/agents", Command::Agents),
+        ("/agents reviewer", Command::Agent("reviewer".into())),
         ("/cost", Command::Usage),
         ("/quit", Command::Quit),
         ("/exit", Command::Quit),

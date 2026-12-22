@@ -20,6 +20,7 @@ use writfold_harness::{
     site::{Injection, Verdict},
     tool::{Call, Kind, Status, Tool},
 };
+use writfold_harness_view::declared::Declared;
 use writfold_kb::guard::{ledger, site::Sited};
 
 /// Whether satisfying a prerequisite refuses the call once (the direction
@@ -87,6 +88,7 @@ impl CorePolicy {
     /// loaded any more is dropped: its old text is not put back.
     pub(super) fn compacted(&mut self) -> Verdict {
         self.seen.forget();
+        self.held.clear();
         // The instructions stay in front of the conversation through a cut,
         // so the agent still has them: said again after the cut line.
         self.credit_given(0);
@@ -141,6 +143,48 @@ impl CorePolicy {
             ),
             &fix,
         )
+    }
+
+    /// The operator's load of a skill for the main agent (#851): judged at
+    /// the skill-load site and recorded as the host's own load for a call
+    /// that owes it is. The skill's text; or, when nothing was loaded, what
+    /// the operator is told.
+    pub(crate) fn operator_load(&mut self, id: &str) -> Result<String, String> {
+        let load = Call {
+            net: false,
+            id: CallId(u64::MAX),
+            agent: writfold_harness::id::AgentId::MAIN,
+            tool: "skill".into(),
+            kind: Kind::Skill,
+            subject: id.to_owned(),
+            args: String::new(),
+        };
+        let refused = |verdict: Verdict| format!("not loaded: {}", verdict.reason);
+        self.pinned().map_err(refused)?;
+        let judged = self.skill_load(0, &load);
+        if judged.decision != Decision::Pass {
+            return Err(refused(judged));
+        }
+        let now = self.skill.run(&load, &mut |_| {});
+        if now.status == Status::Ok && self.held.get(id) == Some(&now.text) {
+            return Err(format!("skill {id} is already in the conversation"));
+        }
+        let row = self.host_load(0, &load, id).map_err(refused)?;
+        Ok(row.text)
+    }
+
+    /// The conversation went back: what was loaded since may be gone from
+    /// it, so a skill can be loaded again.
+    pub(crate) fn rewound(&mut self) {
+        self.held.clear();
+    }
+
+    /// The skills and the agent profiles, as the session started with them.
+    pub(crate) fn declared(&self) -> Declared {
+        Declared {
+            skills: self.skill.skills.listed(),
+            agents: crate::profiles::listed(&self.ws.root),
+        }
     }
 
     /// A refused call that owes only declared skills: what
