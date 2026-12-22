@@ -105,7 +105,9 @@ impl Present {
         if let Some(page) = (self.reading.as_ref()).filter(|_| self.showing == Showing::Text) {
             return text_rows(page, room);
         }
-        match (scene.front()).filter(|_| self.showing == Showing::Request) {
+        // The request of the open tab; on Review, the first.
+        let open = (self.ask.boxed.as_ref()).and_then(|boxed| boxed.asked(&scene.asks));
+        match (open.or(scene.front())).filter(|_| self.showing == Showing::Request) {
             Some(ask) => decide::whole(ask, &scene.name(ask.agent), room),
             None => transcript(scene, room, only),
         }

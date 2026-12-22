@@ -227,22 +227,19 @@ pub fn decide(key: &KeyEvent, typing: bool) -> Option<decide::Key> {
         KeyCode::Esc => Some(Box::Esc),
         KeyCode::Enter => Some(Box::Enter),
         KeyCode::Up => Some(Box::Up),
-        KeyCode::Down if !typing => Some(Box::Down),
-        KeyCode::Tab => Some(Box::Tab),
-        KeyCode::Backspace => Some(Box::Backspace),
-        KeyCode::Char(letter) if typing => Some(Box::Char(letter)),
         KeyCode::Down => Some(Box::Down),
-        KeyCode::Char(' ') => Some(Box::Char(' ')),
-        KeyCode::Char('y') => Some(Box::Yes),
-        KeyCode::Char('n') => Some(Box::No),
-        KeyCode::Char('j') => Some(Box::Down),
-        KeyCode::Char('k') => Some(Box::Up),
-        KeyCode::Char('[') => Some(Box::Shorter),
-        KeyCode::Char(']') => Some(Box::Longer),
-        KeyCode::Char(digit @ '1'..='9') => digit
+        KeyCode::Left => Some(Box::Left),
+        KeyCode::Right => Some(Box::Right),
+        KeyCode::Tab => Some(Box::Next),
+        KeyCode::BackTab => Some(Box::Prev),
+        KeyCode::Backspace => Some(Box::Backspace),
+        // What a letter means is the box's to say: it knows whether words
+        // are being typed. `typing` may be a frame behind.
+        KeyCode::Char(digit @ '1'..='9') if !typing => digit
             .to_digit(10)
             .and_then(|n| u8::try_from(n).ok())
             .map(Box::Digit),
+        KeyCode::Char(letter) => Some(Box::Char(letter)),
         _ => None,
     }
 }

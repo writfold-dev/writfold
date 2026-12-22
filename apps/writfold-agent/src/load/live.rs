@@ -253,9 +253,11 @@ fn drive(
                 | Step::Login
                 | Step::Auth(_) => {}
                 Step::Slash(command) => slashed(&mut scene, command),
-                Step::Answer(reply) => {
+                Step::Answer(replies) => {
                     if let Some(log) = &decide {
-                        record(&mut scene, log, &reply);
+                        for reply in &replies {
+                            record(&mut scene, log, reply);
+                        }
                     }
                 }
                 Step::TakeBack | Step::Interrupt | Step::Quit => return Ok(()),

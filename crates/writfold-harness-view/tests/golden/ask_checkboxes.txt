@@ -1,0 +1,122 @@
+######## 100
+== scrollback (2 rows)
+B|❯ push it
+ :ddSSSSSSS
+ |
+== live (2 rows)
+ |  ● main          thinking                                                          3s
+ :aaggSSSS          dddddddd                                                          dd
+ |    ○ tester      waiting for the operator                                   1/20 · 3s · 3.2k tokens
+ :aa  ffmmmmmm      mmmmmmmmmmmmmmmmmmmmmmmm                                   ddddfffddfffddddddddddd
+== box (11 rows)
+ |╭─   ! tester · change     ! tester · change     ? tester · question     Review           3 requests
+ :fffWWWWWWWWWWWWWWWWWWWWW WWWWWWWWWWWWWWWWWWWWW OOOOOOOOOOOOOOOOOOOOOOO WWWWWWWWWW         dddddddddd
+ |│
+ :f
+ |│  tester asks: What else should this change cover?
+ :fffmmmmmmSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
+ |│  Pick any number.
+ :fffdddddddddddddddd
+ |│
+ :f
+F|│  ❯ 1  [x] The changelog  an entry under Fixed
+ :fffaadddaaaaSSSSSSSSSSSSS
+ |│    2  [ ] The guide      docs/config.md still says 50 ms, and the page of the loader repeats it in
+ :fffaadddddddSSSSSSSSSddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
+ |│                          two places
+ :fffdddddddddddddddddddddddddddddddddd
+ |│    3  [ ] Other          type an answer
+ :fffaadddddddSSSSSdddddddddddddddddddddddd
+ |│
+ :f
+ |╰─ ←→ request · ↑↓ move · space untick · enter keeps 1 ticked · o other · esc dismiss
+ :fffdddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
+== pager (3 rows)
+B|❯ push it
+ :ddSSSSSSS
+ |tester │ ● Shell(git push origin main)
+ :fffffffffmmSSSSS
+ |tester │   ⎿ running · 3s
+ :fffffffffffffdddddddddddd
+######## 60
+== scrollback (2 rows)
+B|❯ push it
+ :ddSSSSSSS
+ |
+== live (2 rows)
+ |  ● main          thinking                  3s
+ :aaggSSSS          dddddddd                  dd
+ |    ○ tester      waiting for the …  1/20 · 3s · 3.2k tokens
+ :aa  ffmmmmmm      mmmmmmmmmmmmmmmmm  ddddfffddfffddddddddddd
+== box (12 rows)
+ |╭─ +1   ! tester     ? tester · question     Review  
+ :fffdd WWWWWWWWWWWW OOOOOOOOOOOOOOOOOOOOOOO WWWWWWWWWW
+ |│
+ :f
+ |│  tester asks: What else should this change cover?
+ :fffmmmmmmSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
+ |│  Pick any number.
+ :fffdddddddddddddddd
+ |│
+ :f
+F|│  ❯ 1  [x] The changelog  an entry under Fixed
+ :fffaadddaaaaSSSSSSSSSSSSS
+ |│    2  [ ] The guide      docs/config.md still says 50 ms,
+ :fffaadddddddSSSSSSSSSdddddddddddddddddddddddddddddddddddddd
+ |│                          and the page of the loader
+ :fffdddddddddddddddddddddddddddddddddddddddddddddddddd
+ |│                          repeats it in two places
+ :fffdddddddddddddddddddddddddddddddddddddddddddddddd
+ |│    3  [ ] Other          type an answer
+ :fffaadddddddSSSSSdddddddddddddddddddddddd
+ |│
+ :f
+ |╰─ ←→ request · ↑↓ move · space untick
+ :fffddddddddddddddddddddddddddddddddddd
+== pager (3 rows)
+B|❯ push it
+ :ddSSSSSSS
+ |tester │ ● Shell(git push origin main)
+ :fffffffffmmSSSSS
+ |tester │   ⎿ running · 3s
+ :fffffffffffffdddddddddddd
+######## ascii
+== scrollback (2 rows)
+B|> push it
+ :ddSSSSSSS
+ |
+== live (2 rows)
+ |  * main          thinking                                                          3s
+ :aaggSSSS          dddddddd                                                          dd
+ |    o tester      waiting for the operator                                   1/20 - 3s - 3.2k tokens
+ :aa  ffmmmmmm      mmmmmmmmmmmmmmmmmmmmmmmm                                   ddddfffddfffddddddddddd
+== box (11 rows)
+ |+-   ! tester - change     ! tester - change     ? tester - question     Review           3 requests
+ :fffWWWWWWWWWWWWWWWWWWWWW WWWWWWWWWWWWWWWWWWWWW OOOOOOOOOOOOOOOOOOOOOOO WWWWWWWWWW         dddddddddd
+ ||
+ :f
+ ||  tester asks: What else should this change cover?
+ :fffmmmmmmSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
+ ||  Pick any number.
+ :fffdddddddddddddddd
+ ||
+ :f
+F||  > 1  [x] The changelog  an entry under Fixed
+ :fffaadddaaaaSSSSSSSSSSSSS
+ ||    2  [ ] The guide      docs/config.md still says 50 ms, and the page of the loader repeats it in
+ :fffaadddddddSSSSSSSSSddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
+ ||                          two places
+ :fffdddddddddddddddddddddddddddddddddd
+ ||    3  [ ] Other          type an answer
+ :fffaadddddddSSSSSdddddddddddddddddddddddd
+ ||
+ :f
+ |+- left/right request - up/down move - space untick - enter keeps 1 ticked - o other - esc dismiss
+ :fffddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
+== pager (3 rows)
+B|> push it
+ :ddSSSSSSS
+ |tester | * Shell(git push origin main)
+ :fffffffffmmSSSSS
+ |tester |   | running - 3s
+ :fffffffffffffdddddddddddd

@@ -10,7 +10,7 @@ A line marked **fix** changed an answer that was wrong; anything depending on th
 
 ## Unreleased
 
-- The harness applies an operator's answer to the open request it names, wherever that stands in the queue, not only to the first ([#966](https://github.com/writfold-dev/writfold/issues/966)). The box still shows the first request, so nothing on screen changes yet.
+- **The decision box has a tab for each waiting request** ([#966](https://github.com/writfold-dev/writfold/issues/966)): Yes, No and Other, a checkbox for what is wider than one call, and Review and Submit when several wait. Answers may be given in any order. `Tab` now moves between requests; `o` goes to the typed words; `2` is No and `3` is Other. A box takes no key until you have paused typing for a second (**fix**, [#970](https://github.com/writfold-dev/writfold/issues/970)).
 
 ## v0.6.0-dev.87
 

@@ -27,6 +27,7 @@ pub fn plain_str(letter: char) -> Option<&'static str> {
         '✉' => "@",
         '✢' | '✳' | '✶' | '✻' | '✽' => "*",
         '→' => "->",
+        '←' => "<-",
         '↑' => "up/",
         '↓' => "down",
         _ => return None,
@@ -63,7 +64,7 @@ mod tests {
 
     #[test]
     fn every_glyph_has_an_ascii_fallback_and_a_width() {
-        for letter in GLYPHS.into_iter().chain(['→', '↑', '↓']) {
+        for letter in GLYPHS.into_iter().chain(['→', '←', '↑', '↓']) {
             let plain = plain_str(letter);
             assert!(
                 plain.is_some_and(|p| p.is_ascii() && !p.is_empty()),

@@ -1,11 +1,15 @@
 //! The decision box's reducer: when it takes keys, what each answers, and
 //! that a command is read before it is allowed.
 use super::*;
-use writfold_harness::{id::AgentId, question::Choice};
+use draft::Row;
+use writfold_harness::{id::AgentId, question::Question};
 
-fn ask(subject: &str, argv: Option<&[&str]>) -> AskRow {
+mod properties;
+mod several;
+
+pub(super) fn ask(id: u64, subject: &str, argv: Option<&[&str]>) -> AskRow {
     AskRow {
-        request: RequestId(1),
+        request: RequestId(id),
         agent: AgentId(1),
         tool: "shell".into(),
         subject: subject.into(),
@@ -15,214 +19,271 @@ fn ask(subject: &str, argv: Option<&[&str]>) -> AskRow {
     }
 }
 
-fn plain() -> AskRow {
-    ask(
+pub(super) fn plain(id: u64) -> AskRow {
+    let mut row = ask(
+        id,
         "git push upstream main",
         Some(&["git", "push", "upstream", "main"]),
-    )
+    );
+    row.detail.rung = "the network".into();
+    row.detail.digest = format!("sha256:{id}");
+    row
 }
 
-/// A box that has been drawn and is past its arming time.
-fn armed(row: &AskRow) -> Box {
-    let mut boxed = Box::new(row.request, row);
-    boxed.tick(1_000, true);
-    boxed.tick(1_000 + ARM_MS, false);
-    boxed.laid(1);
-    boxed
+pub(super) fn query(id: u64, many: bool, typed: bool) -> AskRow {
+    AskRow {
+        tool: "ask".into(),
+        subject: "Which default?".into(),
+        argv: None,
+        question: Some(Question {
+            text: "Which default?".into(),
+            options: vec![
+                ("1 ms".into(), "fast".into()),
+                ("5 ms".into(), "old".into()),
+                ("50 ms".into(), "safe".into()),
+            ],
+            many,
+            typed,
+        }),
+        ..plain(id)
+    }
+}
+
+pub(super) fn room(width: usize) -> crate::layout::Room {
+    crate::layout::Room {
+        draw: crate::markdown::Draw::Full,
+        width,
+        measure: |_| 1,
+    }
+}
+
+/// An operator who reads before pressing: the clock of the frames.
+pub(super) struct Reader {
+    pub boxed: Box,
+    pub now: u64,
+}
+
+impl Reader {
+    pub fn new(asks: &[AskRow], held: bool) -> Self {
+        let mut reader = Reader {
+            boxed: Box::new(asks, held),
+            now: 0,
+        };
+        reader.read(asks);
+        reader
+    }
+
+    /// A frame is painted and looked at for long enough.
+    pub fn read(&mut self, asks: &[AskRow]) {
+        self.boxed.laid(asks, room(80));
+        self.boxed.tick(self.now, true);
+        self.now += ARM_MS;
+        self.boxed.tick(self.now, false);
+    }
+
+    pub fn press(&mut self, key: Key, asks: &[AskRow]) -> Vec<Reply> {
+        let replies = self.boxed.key(key, asks);
+        self.read(asks);
+        replies
+    }
+
+    pub fn row(&self, asks: &[AskRow]) -> Option<Row> {
+        self.boxed.draft()?.row(self.boxed.asked(asks)?)
+    }
+}
+
+/// What one key on a fresh box answers: the answer and the words.
+fn answered(asks: &[AskRow], keys: &[Key]) -> Vec<(Answer, Option<String>)> {
+    let mut reader = Reader::new(asks, false);
+    (keys.iter())
+        .flat_map(|key| reader.press(key.clone(), asks))
+        .map(|reply| (reply.answer, reply.said))
+        .collect()
 }
 
 #[test]
 fn a_box_takes_no_key_until_300_ms_after_its_first_frame() {
-    let row = plain();
-    let mut boxed = Box::new(row.request, &row);
+    let asks = [plain(1)];
+    let mut boxed = Box::new(&asks, false);
     boxed.tick(5_000, false);
     assert!(!boxed.armed(), "not drawn yet");
     boxed.tick(5_000, true);
-    boxed.laid(1);
-    assert_eq!(boxed.key(Key::Yes, &row), None, "the first frame itself");
+    boxed.laid(&asks, room(80));
+    assert_eq!(boxed.key(Key::Yes, &asks), [], "the first frame itself");
     boxed.tick(5_000 + ARM_MS - 1, false);
-    assert_eq!(boxed.key(Key::Yes, &row), None);
+    assert_eq!(boxed.key(Key::Yes, &asks), []);
     boxed.tick(5_000 + ARM_MS, false);
-    assert!(boxed.key(Key::Yes, &row).is_some());
+    assert_eq!(boxed.key(Key::Yes, &asks).len(), 1);
+}
+
+/// #970: a line typed across the moment a request is raised answers
+/// nothing, however slowly its letters come within the quiet time.
+#[test]
+fn keys_typed_into_the_prompt_keep_the_box_from_arming() {
+    let asks = [plain(1)];
+    let mut boxed = Box::new(&asks, false);
+    boxed.laid(&asks, room(80));
+    boxed.tick(1_000, true);
+    for (letter, at) in "say why".chars().zip((1_100..).step_by(900)) {
+        boxed.tick(at, false);
+        assert!(!boxed.armed(), "{letter} at {at}");
+        assert_eq!(boxed.key(Key::Char(letter), &asks), []);
+        boxed.typed_into_prompt(at);
+    }
+    let last = 1_100 + 6 * 900;
+    boxed.tick(last + QUIET_MS - 1, false);
+    assert!(!boxed.armed());
+    boxed.tick(last + QUIET_MS, false);
+    assert!(boxed.armed());
+}
+
+/// With a draft in the prompt a letter or a digit only moves the focus;
+/// Enter then answers.
+#[test]
+fn over_a_draft_a_letter_only_moves_the_focus() {
+    let asks = [plain(1)];
+    for (key, row) in [
+        (Key::Yes, Row::Yes),
+        (Key::Digit(1), Row::Yes),
+        (Key::Digit(2), Row::No),
+        (Key::No, Row::No),
+        (Key::Digit(4), Row::Wider),
+    ] {
+        let mut reader = Reader::new(&asks, true);
+        assert_eq!(reader.press(key.clone(), &asks), [], "{key:?}");
+        assert_eq!(reader.row(&asks), Some(row), "{key:?}");
+        assert_eq!(reader.boxed.draft().map(|d| d.ticked), Some(false));
+    }
+    let keys = [Key::Yes, Key::Enter];
+    let mut reader = Reader::new(&asks, true);
+    let replies: Vec<Reply> = (keys.into_iter())
+        .flat_map(|key| reader.press(key, &asks))
+        .collect();
+    assert_eq!(replies.len(), 1);
+}
+
+/// A call outside the sandbox and a publish are never approved by one key.
+#[test]
+fn outside_and_publishing_take_a_second_key() {
+    for rung in ["no sandbox", "publishing, outside the sandbox"] {
+        let mut row = plain(1);
+        row.detail.rung = rung.into();
+        let asks = [row];
+        for key in [Key::Yes, Key::Digit(1), Key::Char('y')] {
+            assert_eq!(answered(&asks, &[key]), [], "{rung}");
+        }
+        assert_eq!(
+            answered(&asks, &[Key::Yes, Key::Enter]),
+            [(Answer::Once, None)]
+        );
+    }
 }
 
 #[test]
 fn focus_starts_on_no_and_enter_refuses() {
-    let row = plain();
-    let mut boxed = armed(&row);
-    assert_eq!(Box::rows_of(&row)[boxed.focus], Row::No);
-    let reply = boxed.key(Key::Enter, &row);
-    assert_eq!(reply.map(|r| r.answer), Some(Answer::Refuse));
+    let asks = [plain(1)];
+    assert_eq!(Reader::new(&asks, false).row(&asks), Some(Row::No));
+    assert_eq!(answered(&asks, &[Key::Enter]), [(Answer::Refuse, None)]);
 }
 
 #[test]
 fn each_key_answers_what_the_table_says() {
-    let row = plain();
-    let answer = |key| armed(&row).key(key, &row).map(|r| (r.answer, r.said));
-    assert_eq!(answer(Key::Digit(1)), Some((Answer::Once, None)));
-    assert_eq!(answer(Key::Yes), Some((Answer::Once, None)));
-    assert_eq!(answer(Key::Digit(2)), Some((Answer::Session, None)));
-    assert_eq!(answer(Key::Digit(3)), Some((Answer::Refuse, None)));
-    assert_eq!(answer(Key::No), Some((Answer::Refuse, None)));
-    assert_eq!(answer(Key::Esc), Some((Answer::Refuse, None)));
-    assert_eq!(answer(Key::Digit(9)), None);
-    assert_eq!(answer(Key::Up), None, "moving answers nothing");
-    assert_eq!(answer(Key::Down), None);
+    let asks = [plain(1)];
+    let one = |key| answered(&asks, &[key]);
+    assert_eq!(one(Key::Digit(1)), [(Answer::Once, None)]);
+    assert_eq!(one(Key::Yes), [(Answer::Once, None)]);
+    assert_eq!(one(Key::Digit(2)), [(Answer::Refuse, None)]);
+    assert_eq!(one(Key::No), [(Answer::Refuse, None)]);
+    assert_eq!(one(Key::Esc), [(Answer::Refuse, None)]);
+    for quiet in [
+        Key::Digit(3),
+        Key::Digit(4),
+        Key::Digit(9),
+        Key::Up,
+        Key::Down,
+        Key::Left,
+        Key::Right,
+        Key::Char(' '),
+        Key::Other,
+    ] {
+        assert_eq!(one(quiet.clone()), [], "{quiet:?}");
+    }
 }
 
-/// #905: a digit on the row that takes words refused at once, and the words
-/// that followed were sent as a prompt.
+/// #905: a digit on Other waits for the words; an empty Other is a No.
 #[test]
-fn a_digit_on_the_row_that_takes_words_waits_for_them() {
-    for (row, digit) in [(plain(), 4), (ask("git push; x", None), 3)] {
-        let mut boxed = armed(&row);
-        assert_eq!(boxed.key(Key::Digit(digit), &row), None);
-        assert!(boxed.typing(&row));
-        let empty = boxed.clone().key(Key::Enter, &row);
-        assert_eq!(
-            empty.map(|r| (r.answer, r.said)),
-            Some((Answer::Refuse, None))
-        );
-        for letter in "no 2".chars() {
-            assert_eq!(boxed.key(Key::Char(letter), &row), None);
-        }
-        let said = boxed.key(Key::Enter, &row).and_then(|reply| reply.said);
-        assert_eq!(said.as_deref(), Some("no 2"));
+fn other_waits_for_its_words_and_carries_them() {
+    let asks = [plain(1)];
+    for to_other in [Key::Digit(3), Key::Other] {
+        let keys = [to_other, Key::Enter];
+        assert_eq!(answered(&asks, &keys), [(Answer::Refuse, None)]);
+    }
+    let mut keys = vec![Key::Other];
+    keys.extend("use 2 stashes".chars().map(Key::Char));
+    keys.extend([Key::Digit(1), Key::Left, Key::Backspace, Key::Enter]);
+    assert_eq!(
+        answered(&asks, &keys),
+        [(Answer::Refuse, Some("use 2 stashes".into()))]
+    );
+}
+
+#[test]
+fn a_tick_approves_nothing_and_goes_only_with_yes() {
+    let asks = [plain(1)];
+    for tick in [
+        vec![Key::Digit(4)],
+        vec![Key::Down, Key::Down, Key::Char(' ')],
+        vec![Key::Down, Key::Down, Key::Enter],
+    ] {
+        assert_eq!(answered(&asks, &tick), [], "{tick:?}");
+        let with = |last| answered(&asks, &[tick.clone(), vec![last]].concat());
+        assert_eq!(with(Key::Yes), [(Answer::Session, None)]);
+        assert_eq!(with(Key::No), [(Answer::Refuse, None)]);
+        assert_eq!(with(Key::Esc), [(Answer::Refuse, None)]);
     }
 }
 
 #[test]
-fn the_hints_are_the_keys_this_box_has() {
-    let said = |boxed: &Box, row: &AskRow| {
-        let hints = crate::status::hints(crate::status::Held::Decide(boxed.held(row)));
-        hints
-            .iter()
-            .map(crate::status::Hint::text)
-            .collect::<Vec<_>>()
-            .join(" · ")
+fn this_command_covers_two_words_and_brackets_change_it() {
+    let asks = [plain(1)];
+    let words = |keys: &[Key]| {
+        let mut reader = Reader::new(&asks, false);
+        (keys.iter())
+            .flat_map(|key| reader.press(key.clone(), &asks))
+            .map(|reply| reply.words)
+            .last()
     };
-    let three = ask("git push; x", None);
-    assert_eq!(
-        said(&armed(&three), &three),
-        "↑↓ move · enter confirm · 1-3 choose · y yes · n no · esc no"
-    );
-    let row = plain();
-    let mut boxed = armed(&row);
-    boxed.key(Key::Up, &row);
-    assert_eq!(
-        said(&boxed, &row),
-        "↑↓ move · enter confirm · 1-4 choose · [ fewer · ] more words · y yes · n no · esc no"
-    );
-    boxed.key(Key::Tab, &row);
-    assert_eq!(said(&boxed, &row), "enter send · ↑ back · esc no");
-    let question = query(false, false);
-    let of = question
-        .question
-        .as_ref()
-        .map_or(0, |asked| asked.options.len());
-    assert_eq!(
-        said(&armed(&question), &question),
-        format!("↑↓ move · enter confirm · 1-{of} choose · esc dismiss")
-    );
+    let longer = [Key::Longer, Key::Longer, Key::Longer, Key::Digit(4)];
+    assert_eq!(words(&[longer.as_slice(), &[Key::Yes]].concat()), Some(4));
+    let shorter = [Key::Shorter, Key::Digit(4), Key::Yes];
+    assert_eq!(words(&shorter), Some(FIRST_WORDS));
 }
 
 #[test]
-fn a_reply_names_the_request_the_box_was_opened_on() {
-    let row = plain();
-    let mut boxed = armed(&row);
-    let other = AskRow {
-        request: RequestId(2),
-        ..plain()
-    };
-    assert_eq!(
-        boxed.key(Key::Yes, &other),
-        None,
-        "a key for another request"
-    );
-    assert_eq!(
-        boxed.key(Key::Yes, &row).map(|r| r.request),
-        Some(RequestId(1))
-    );
-}
-
-#[test]
-fn the_typed_row_takes_letters_and_digits_as_text_and_carries_them() {
-    let row = plain();
-    let mut boxed = armed(&row);
-    assert_eq!(boxed.key(Key::Tab, &row), None);
-    assert!(boxed.typing(&row));
-    for letter in "use 2 stashes".chars() {
-        assert_eq!(boxed.key(Key::Char(letter), &row), None);
-    }
-    assert_eq!(
-        boxed.key(Key::Digit(1), &row),
-        None,
-        "the edge sends a digit there as a letter"
-    );
-    boxed.key(Key::Backspace, &row);
-    let reply = boxed.key(Key::Enter, &row);
-    assert_eq!(
-        reply.map(|r| (r.answer, r.said)),
-        Some((Answer::Refuse, Some("use 2 stashe".into())))
-    );
-}
-
-#[test]
-fn a_command_that_is_not_plain_offers_no_session_answer() {
-    let row = ask("git push; rm -rf x", None);
-    assert_eq!(Box::rows_of(&row), [Row::Once, Row::No, Row::Say]);
-    let one_word = ask("ls", Some(&["ls"]));
-    assert_eq!(Box::rows_of(&one_word), [Row::Once, Row::No, Row::Say]);
-}
-
-#[test]
-fn a_session_answer_covers_two_words_and_brackets_change_it() {
-    let row = plain();
-    let mut boxed = armed(&row);
-    boxed.key(Key::Longer, &row);
-    boxed.key(Key::Longer, &row);
-    boxed.key(Key::Longer, &row);
-    let reply = boxed.key(Key::Digit(2), &row);
-    assert_eq!(
-        reply.map(|r| r.words),
-        Some(4),
-        "no more than the command has"
-    );
-    let mut boxed = armed(&row);
-    boxed.key(Key::Shorter, &row);
-    assert_eq!(
-        boxed.key(Key::Digit(2), &row).map(|r| r.words),
-        Some(FIRST_WORDS)
-    );
+fn a_command_that_is_not_plain_offers_nothing_wider() {
+    assert!(!draft::wider(&ask(1, "git push; rm -rf x", None)));
+    assert!(!draft::wider(&ask(1, "ls", Some(&["ls"]))));
+    assert!(draft::wider(&plain(1)));
 }
 
 #[test]
 fn a_long_command_is_read_to_its_last_row_before_it_can_be_allowed() {
-    let long = format!("echo {}", "word ".repeat(60));
-    let row = ask(&long, None);
-    let rows = command_rows(&long, 40, |_| 1);
-    assert!(rows.len() > WINDOW);
-    let mut boxed = Box::new(row.request, &row);
-    boxed.tick(0, true);
-    boxed.tick(ARM_MS, false);
-    boxed.laid(rows.len());
-    assert!(!boxed.may_approve());
-    assert_eq!(
-        boxed.key(Key::Yes, &row),
-        None,
-        "allowing waits for the end"
-    );
-    assert_eq!(boxed.key(Key::Digit(1), &row), None);
-    assert!(boxed.key(Key::Esc, &row).is_some(), "refusing never waits");
+    let asks = [ask(1, &format!("echo {}", "word ".repeat(120)), None)];
+    let mut reader = Reader::new(&asks, false);
+    for key in [Key::Yes, Key::Digit(1)] {
+        assert_eq!(reader.press(key, &asks), [], "allowing waits for the end");
+    }
     let mut steps = 0;
-    while !boxed.may_approve() && steps < 100 {
-        boxed.key(Key::Down, &row);
+    while !reader.boxed.draft().is_some_and(|d| d.seen_end) && steps < 100 {
+        reader.press(Key::Down, &asks);
         steps += 1;
     }
-    assert!(boxed.may_approve());
+    let replies = reader.press(Key::Yes, &asks);
+    assert_eq!(replies.first().map(|r| r.answer), Some(Answer::Once));
     assert_eq!(
-        boxed.key(Key::Yes, &row).map(|r| r.answer),
-        Some(Answer::Once)
+        answered(&asks, &[Key::Esc]).len(),
+        1,
+        "refusing never waits"
     );
 }
 
@@ -238,116 +299,84 @@ fn a_command_is_shown_as_bytes_with_control_characters_escaped() {
 
 #[test]
 fn a_click_focuses_and_a_second_confirms() {
-    let row = plain();
-    let mut boxed = armed(&row);
-    assert_eq!(boxed.key(Key::Click(0), &row), None);
-    assert_eq!(boxed.focus, 0);
-    assert_eq!(
-        boxed.key(Key::Click(0), &row).map(|r| r.answer),
-        Some(Answer::Once)
-    );
+    let asks = [plain(1)];
+    assert_eq!(answered(&asks, &[Key::Click(0)]), []);
+    let twice = [Key::Click(0), Key::Click(0)];
+    assert_eq!(answered(&asks, &twice), [(Answer::Once, None)]);
 }
 
-fn query(many: bool, typed: bool) -> AskRow {
-    AskRow {
-        tool: "ask".into(),
-        subject: "Which default?".into(),
-        argv: None,
-        question: Some(writfold_harness::question::Question {
-            text: "Which default?".into(),
-            options: vec![
-                ("1 ms".into(), "fast".into()),
-                ("5 ms".into(), "old".into()),
-                ("50 ms".into(), "safe".into()),
-            ],
-            many,
-            typed,
-        }),
-        ..plain()
-    }
+#[test]
+fn an_answer_names_its_request_and_the_digest_shown() {
+    let asks = [plain(7)];
+    let mut reader = Reader::new(&asks, false);
+    let replies = reader.press(Key::Yes, &asks);
+    let named: Vec<_> = (replies.iter())
+        .map(|r| (r.request, r.digest.as_str()))
+        .collect();
+    assert_eq!(named, [(RequestId(7), "sha256:7")]);
+    assert_eq!(reader.press(Key::Yes, &asks), [], "sent once");
 }
 
 fn chose(row: &AskRow, keys: &[Key]) -> Option<Choice> {
-    let mut boxed = armed(row);
-    keys.iter()
-        .filter_map(|key| boxed.key(key.clone(), row))
+    let asks = [row.clone()];
+    let mut reader = Reader::new(&asks, false);
+    (keys.iter())
+        .flat_map(|key| reader.press(key.clone(), &asks))
         .last()
         .and_then(|reply| reply.choice)
 }
 
 #[test]
 fn a_question_starts_on_its_first_row_and_a_digit_picks_one() {
-    let row = query(false, true);
-    assert_eq!(armed(&row).focus, 0);
-    assert_eq!(chose(&row, &[Key::Digit(2)]), Some(Choice::Picks(vec![2])));
-    assert_eq!(chose(&row, &[Key::Enter]), Some(Choice::Picks(vec![1])));
-    assert_eq!(
-        chose(&row, &[Key::Down, Key::Enter]),
-        Some(Choice::Picks(vec![2]))
-    );
+    let row = query(1, false, true);
+    let picks = |n| Some(Choice::Picks(vec![n]));
+    assert_eq!(chose(&row, &[Key::Digit(2)]), picks(2));
+    assert_eq!(chose(&row, &[Key::Enter]), picks(1));
+    assert_eq!(chose(&row, &[Key::Down, Key::Enter]), picks(2));
     assert_eq!(chose(&row, &[Key::Digit(9)]), None);
     assert_eq!(chose(&row, &[Key::Esc]), Some(Choice::Dismissed));
-    assert_eq!(
-        chose(&row, &[Key::Yes]),
-        None,
-        "y is not an answer to a question"
-    );
+    assert_eq!(chose(&row, &[Key::Yes]), None, "y answers no question");
 }
 
 #[test]
-fn a_question_that_takes_several_toggles_and_enter_confirms_the_set() {
-    let row = query(true, false);
+fn several_are_ticked_and_enter_with_none_ticked_sends_nothing() {
+    let row = query(1, true, false);
+    assert_eq!(chose(&row, &[Key::Enter]), None);
     let keys = [Key::Digit(3), Key::Digit(1), Key::Enter];
     assert_eq!(chose(&row, &keys), Some(Choice::Picks(vec![1, 3])));
     let again = [Key::Digit(1), Key::Digit(1), Key::Enter];
-    assert_eq!(
-        chose(&row, &again),
-        Some(Choice::Picks(vec![1])),
-        "toggled off, nothing toggled: the focused row"
-    );
+    assert_eq!(chose(&row, &again), None);
     let space = [Key::Down, Key::Char(' '), Key::Enter];
     assert_eq!(chose(&row, &space), Some(Choice::Picks(vec![2])));
 }
 
 #[test]
 fn a_question_takes_typed_words_only_where_typing_was_offered() {
-    let row = query(false, true);
-    let mut keys = vec![Key::Tab];
+    let row = query(1, false, true);
+    let mut keys = vec![Key::Other];
     keys.extend("7 ms".chars().map(Key::Char));
     keys.push(Key::Enter);
     assert_eq!(chose(&row, &keys), Some(Choice::Typed("7 ms".into())));
-    assert_eq!(chose(&row, &[Key::Tab, Key::Enter]), None, "nothing typed");
-    let closed = query(false, false);
     assert_eq!(
-        chose(&closed, &[Key::Tab, Key::Char('x'), Key::Enter]),
+        chose(&row, &[Key::Other, Key::Enter]),
+        None,
+        "nothing typed"
+    );
+    let closed = query(1, false, false);
+    assert_eq!(
+        chose(&closed, &[Key::Other, Key::Char('x'), Key::Enter]),
         Some(Choice::Picks(vec![1]))
     );
 }
 
 #[test]
-fn an_answer_carries_the_digest_of_what_the_box_showed() {
-    let mut row = plain();
-    row.detail.digest = "sha256:abc".into();
-    let mut boxed = armed(&row);
-    let reply = boxed.key(Key::Yes, &row);
-    assert_eq!(reply.map(|r| r.digest), Some("sha256:abc".to_owned()));
-}
-
-#[test]
 fn the_whole_request_shows_every_row_of_a_long_command_and_the_digest() {
-    use crate::layout::Room;
     let words: Vec<String> = (0..60).map(|n| format!("--flag-number-{n}")).collect();
-    let mut row = ask(&format!("cargo test {}", words.join(" ")), None);
+    let mut row = ask(1, &format!("cargo test {}", words.join(" ")), None);
     row.detail.why = Some("it needs the toolchain".into());
     row.detail.read = vec!["/usr/share/a".into(), "/opt/b".into()];
     row.detail.digest = "sha256:abc123".into();
-    let room = Room {
-        draw: crate::markdown::Draw::Full,
-        width: 40,
-        measure: |_| 1,
-    };
-    let rows: Vec<String> = whole(&row, "main", room)
-        .into_iter()
+    let rows: Vec<String> = (whole(&row, "main", room(40)).into_iter())
         .map(|l| l.text)
         .collect();
     let text = rows.join("\n");
@@ -361,14 +390,7 @@ fn the_whole_request_shows_every_row_of_a_long_command_and_the_digest() {
 
 #[test]
 fn the_whole_question_shows_every_option_with_its_line() {
-    use crate::layout::Room;
-    let room = Room {
-        draw: crate::markdown::Draw::Full,
-        width: 60,
-        measure: |_| 1,
-    };
-    let rows: Vec<String> = whole(&query(false, true), "main", room)
-        .into_iter()
+    let rows: Vec<String> = (whole(&query(1, false, true), "main", room(60)).into_iter())
         .map(|l| l.text)
         .collect();
     let text = rows.join("\n");

@@ -1,6 +1,6 @@
 # The approval box
 
-When an agent needs you, the box takes the prompt's place: a permission, a commit, a question. This page is a proposal of 22 December 2026 (#966) and nothing on it is built. It would replace the look of the boxes in [decisions.md](decisions.md). Until it is accepted, the [operator decisions RFC](../rfcs/2026-12-18-operator-decisions.md) stands.
+When an agent needs you, the box takes the prompt's place: a permission, a commit, a question. The boxes for a permission and a question are built as drawn here (22 December 2026, #966); a commit's own box and the wider grants for the network and a folder are not. The rules are in the [operator decisions RFC](../rfcs/2026-12-18-operator-decisions.md).
 
 **The idea.** One filled tab for each waiting request. Yes, No and Other in the same place every time. A checkbox only where you can pick several things. A Review tab when there is more than one answer.
 
@@ -13,15 +13,16 @@ When an agent needs you, the box takes the prompt's place: a permission, a commi
 - A request that arrives never moves the focus and never changes what Enter does. The box opened with one request: Enter sends that answer at once. It opened with several: Enter keeps the answer and Submit sends the kept ones.
 - A tab takes keys 300 ms after it is first drawn, as a box does today, so a key meant for one request cannot answer the next.
 
-**Keys** (planned; the last row of the box shows the ones that act now)
+**Keys** (the last row of the box shows the ones that act now)
 
 | Key | What it does |
 |---|---|
-| `←` `→`, `Tab` `Shift+Tab` | Open the request to the left or right, or Review. Nothing is answered. While you type, `←` `→` move in the text |
+| `←` `→`, `Tab` `Shift+Tab` | Open the request to the left or right, or Review. Nothing is answered. While you type they do nothing |
 | `↑` `↓` `j` `k` | Move between the choices and the checkboxes |
 | `Space` | Tick or untick the focused checkbox. On any other row it does nothing |
 | `Enter` | What the last row says. On a choice: send it, or keep it and open the next request. On a wider checkbox: tick it, never approve. On a question with checkboxes: send the ticked ones; with none ticked it does nothing. On Submit: send all kept answers |
 | `1` to `9` | On a choice: pick it, as Enter would. On a checkbox: tick it. On Other: start typing |
+| `y`, `1` over a draft, outside the sandbox or to publish | Move to Yes; Enter then answers |
 | `y` | Yes, as the Yes row reads, with any ticks. Only on a permission |
 | `n` | No. Only on a permission |
 | `o` | Go to Other and type |
@@ -31,9 +32,9 @@ When an agent needs you, the box takes the prompt's place: a permission, a commi
 
 Two keys change from today: `Tab` moves between requests and no longer goes to the typed row; `o` does that.
 
-**The tabs.** We recommend the filled chips drawn in all frames but the last. Only the open tab has a strong colour, so the eye finds it at once, and the rest of the box keeps the terminal's own background. The other direction is the [last frame](#folder). The fills and their contrast are in [palette.md](palette.md#planned-four-fills-for-tabs).
+**The tabs** are the filled chips drawn in all frames but the last. Only the open tab has a strong colour, so the eye finds it at once, and the rest of the box keeps the terminal's own background. The other direction is the [last frame](#folder). The fills and their contrast are in [palette.md](palette.md#planned-four-fills-for-tabs).
 
-## one | One request | planned | The tab, the choices and the keys: #966. What the box knows today: #551, #547.
+## one | One request | built | The tab, the choices and the keys: #966. What the box knows today: #551, #547.
 One tab, filled, says who asks and for what. Then the whole command, what it reaches, why, and what happens without it. The box opens on No. The last row says what Enter does now.
 p ● The branch is pushed. Asking to open the pull request with gh, which needs your login.
 w ● Run(gh pr create --fill --base main) · outside
@@ -59,7 +60,7 @@ x {f:╭─} ~/src/harbor{f: · }{dim:fix/timeout-default}{f: · }{dim:2 changed
 x {f:│}  {ac:gpt-6.3-astra}{f: · }{dim:Using ChatGPT plan}{f: · }{dim:auto}{f: · }{dim:ctx 18%} {am:▰▰}{f:▱▱▱▱▱▱}
 x {f:╰─} {ac:» waiting for you}{dim: · ctrl+o the whole request}
 
-## three | Three requests, one answered | planned | The tab row and the kept answers: #966. Children that ask: #552.
+## three | Three requests, one answered | built | The tab row and the kept answers: #966. Children that ask: #552.
 One tab for each waiting request, in the order they were raised. Green with ✓ is a yes, red with ✗ is a no, grey still waits, and coral is the open one. An answer is kept in its tab. Nothing is sent before Review.
 x {f:╭─ }{yes:  ✓ main · commit  } {here:  ! tester · network  } {wait:  ? docs · question  } {wait:  Review  }{>}{dim:1 of 3 answered}
 x {f:│}
@@ -85,7 +86,7 @@ x   {ok:●} {b:main}          {am:waiting for the operator}{>}{dim:4m 12s}{f: �
 x     {f:○} {am:tester}      {am:waiting for the operator}{>}{dim:1m 05s}{f: · }{dim:12.4k tokens}
 x     {f:○} {am:docs}        {am:waiting for the operator}{>}{dim:   48s}{f: · }{dim: 3.2k tokens}
 
-## wider | Yes, and wider than once | planned | The look and the keys: #966. A command for the session is built (#547); the network and a folder for the session need the RFC of #937.
+## wider | Yes, and wider than once | partial | The look, the keys and "This command": #966, #547. Not built: the network and a folder for the session, which need the RFC of #937.
 Everything wider than this one call is a separate checkbox, under its own heading, and starts empty. Ticking one approves nothing by itself: the Yes row says in words what it would now allow, and only Yes sends it. No sends no tick.
 x {f:╭─ }{here:  ! main · network  }{>}{dim:1 request}
 x {f:│}
@@ -108,7 +109,7 @@ x {f:│}    {dim:6}  {dim:[ ]} {b:This folder   }{dim:any sandboxed command may
 x {f:│}
 x {f:╰─ }{dim:↑↓ move · space untick · [ or ] change the words · y yes, with 1 tick · n no · esc no}
 
-## several | A question with checkboxes | planned | The look: #966. The question tool: #549.
+## several | A question with checkboxes | built | The look: #966. The question tool: #549.
 When several answers can be right, each has a checkbox. Space or its number ticks it. Enter sends what is ticked, and the last row counts it.
 x {f:╭─ }{here:  ? docs · question  }{>}{dim:1 request}
 x {f:│}
@@ -122,7 +123,7 @@ x {f:│}    {dim:4}  {dim:[ ]} {b:Other             }{dim:type an answer}
 x {f:│}
 x {f:╰─ }{dim:↑↓ move · space or 1–4 tick · enter sends 2 ticked · o other · esc dismiss}
 
-## other | A question with one answer, and Other | planned | The look: #966. The question tool: #549.
+## other | A question with one answer, and Other | built | The look: #966. The question tool: #549.
 One answer, so there are no checkboxes. Other is the last choice and the text is typed in its own row. While you type, letters and digits are text.
 x {f:╭─ }{here:  ? main · question  }{>}{dim:1 request}
 x {f:│}
@@ -136,7 +137,7 @@ x {focus}{f:│}  {ac:❯} {dim:4}  {b:Other                     }5 ms, and give
 x {f:│}
 x {f:╰─ }{dim:typing · enter sends this answer · ↑ back to the choices · esc dismiss}
 
-## because | No, with a reason | planned | The look: #966. A refusal with words is built: #551.
+## because | No, with a reason | built | The look: #966. A refusal with words is built: #551.
 On a permission, Other is a no that tells the agent what to do instead. The row says so while you type, so words such as "yes, but" never run the call. An empty Other is a plain No.
 x {f:╭─ }{yes:  ✓ main · commit  } {here:  ! tester · network  } {wait:  ? docs · question  } {wait:  Review  }{>}{dim:1 of 3 answered}
 x {f:│}
@@ -156,7 +157,7 @@ x {f:│}               {dim:the call does not run; the agent gets these words}
 x {f:│}
 x {f:╰─ }{dim:typing · enter keeps No, with these words · ↑ back to the choices · esc no}
 
-## review | Review, then submit | planned | The review tab and the one submit: #966.
+## review | Review, then submit | built | The review tab and the one submit: #966.
 Every decision, with the exact thing it is about: a command is whole here too, and a commit has its subject and its number of files. A wider grant is in yellow on a row of its own. Submit sends the answers as separate decisions, each bound to its own call. A request with no answer would say "still waiting" and stay in the queue.
 x {f:╭─ }{yes:  ✓ main · commit  } {no:  ✗ tester · network  } {yes:  ✓ docs · question  } {here:  Review  }{>}{dim:3 of 3 answered}
 x {f:│}
@@ -203,7 +204,7 @@ x {f:│}    {dim:4}  {dim:[ ]} {b:This branch   }{dim:every commit on fix/timeo
 x {f:│}
 x {f:╰─ }{dim:↑↓ move · enter sends No · y yes · n no · o other · ctrl+o diff · esc no}
 
-## long | A long command | planned | The look: #966. A command is never cut: #551.
+## long | A long command | built | The look: #966. A command is never cut: #551.
 The command wraps inside the box and is never cut. The faint ┆ marks a row that goes on from the one above; it is not part of the command. If the command is taller than the terminal it scrolls, and Yes stays off until its last row has been shown.
 x {f:╭─ }{here:  ! main · network  }{>}{dim:1 request}
 x {f:│}
@@ -228,7 +229,7 @@ x {f:│}    {dim:4}  {dim:[ ]} {b:This command  }{dim:starts with `docker run`,
 x {f:│}
 x {f:╰─ }{dim:↑↓ move · enter sends No · y yes · n no · o other · ctrl+o in the pager · esc no}
 
-## arrival | A request arrives while the box is open | planned | Focus by request, not by place: #966. Today's rule that the front never changes: #551.
+## arrival | A request arrives while the box is open | built | Focus by request, not by place: #966.
 The first screen again, one second later. A grey tab with the word "new" stands at the right and the count says 2. The open tab and the focused row are the same, and Enter still sends No, for this call only. The last row only gains the arrows at its end. The new request opens next, on its own No.
 x {f:╭─ }{here:  ! main · outside  } {wait:  ! tester · network · new  }{>}{dim:2 requests}
 x {f:│}
@@ -247,7 +248,7 @@ x {f:│}    {dim:3}  {b:Other   }{dim:do not run it, and say what to do instead
 x {f:│}
 x {f:╰─ }{dim:↑↓ move · enter sends No · y yes · n no · o other · esc no · ←→ request}
 
-## narrow | Sixty columns | planned | The narrow rule: #966. | 60
+## narrow | Sixty columns | built | The narrow rule: #966. | 60
 A tab that is not open keeps its sign and its name and drops the kind. If the tabs still do not fit, the ones far from the open tab become a count such as "+2". The text wraps in its own column, and the last row drops whole hints from the right.
 x {f:╭─ }{yes:  ✓ main  } {here:  ! tester · network  } {wait:  ? docs  } {wait:  Review  }
 x {f:│}
@@ -269,7 +270,7 @@ x {f:│}    {dim:3}  {b:Other   }{dim:do not run it, and say what to do instead
 x {f:│}
 x {f:╰─ }{dim:←→ request · ↑↓ move · enter keeps No · y yes · n no}
 
-## nocolour | Without colour | planned | The signs that stand for the fills: #966.
+## nocolour | Without colour | built | The signs that stand for the fills: #966.
 The same screen with NO_COLOR. The open tab has square brackets in the cells its fill had, so nothing moves. The signs say the rest: ✓ yes, ✗ no, ! a permission, ? a question. The focused row has its ❯.
 x ╭─   ✓ main · commit   [ ! tester · network ]   ? docs · question     Review  {>}1 of 3 answered
 x │
@@ -288,7 +289,7 @@ x │    3  Other   do not run it, and say what to do instead
 x │
 x ╰─ ←→ request · ↑↓ move · enter keeps No · y yes · n no · o other · esc no
 
-## ascii | ASCII | planned | The glyph map: #966.
+## ascii | ASCII | built | The glyph map: #966.
 The same screen where the terminal has no UTF-8. Each sign has one ASCII cell: v is yes, x is no.
 x +-   v main - commit   [ ! tester - network ]   ? docs - question     Review  {>}1 of 3 answered
 x |

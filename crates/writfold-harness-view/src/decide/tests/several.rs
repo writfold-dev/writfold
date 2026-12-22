@@ -1,0 +1,161 @@
+//! Several requests: tabs, kept answers, Review and Submit, arrivals and
+//! withdrawn requests.
+use super::super::*;
+use super::{Reader, plain, query, room};
+
+fn open(reader: &Reader) -> Tab {
+    reader.boxed.open
+}
+
+fn tab(id: u64) -> Tab {
+    Tab::Request(RequestId(id))
+}
+
+#[test]
+fn answers_are_kept_and_nothing_is_sent_before_submit() {
+    let asks = [plain(1), plain(2), query(3, false, false)];
+    let mut reader = Reader::new(&asks, false);
+    assert!(reader.boxed.keeping);
+    assert_eq!(reader.press(Key::Yes, &asks), []);
+    assert_eq!(open(&reader), tab(2), "the next open one");
+    assert_eq!(reader.press(Key::Enter, &asks), [], "No is kept");
+    assert_eq!(open(&reader), tab(3));
+    assert_eq!(reader.press(Key::Digit(2), &asks), []);
+    assert_eq!(open(&reader), Tab::Review);
+    let sent: Vec<(u64, Answer, bool)> = (reader.press(Key::Enter, &asks).into_iter())
+        .map(|r| (r.request.0, r.answer, r.choice.is_some()))
+        .collect();
+    assert_eq!(
+        sent,
+        [
+            (1, Answer::Once, false),
+            (2, Answer::Refuse, false),
+            (3, Answer::Refuse, true)
+        ]
+    );
+    assert_eq!(reader.press(Key::Enter, &asks), [], "each once");
+}
+
+#[test]
+fn a_request_with_no_answer_stays_and_the_box_begins_again_on_it() {
+    let asks = [plain(1), plain(2)];
+    let mut reader = Reader::new(&asks, false);
+    reader.press(Key::Right, &asks);
+    reader.press(Key::Yes, &asks);
+    assert_eq!(open(&reader), tab(1), "round to the one not answered");
+    reader.press(Key::Left, &asks);
+    assert_eq!(open(&reader), Tab::Review);
+    let sent = reader.press(Key::Enter, &asks);
+    assert_eq!(sent.iter().map(|r| r.request.0).collect::<Vec<_>>(), [2]);
+    let left = [plain(1)];
+    reader.boxed.sync(&left);
+    assert_eq!(open(&reader), tab(1));
+    assert!(!reader.boxed.keeping, "one request: Enter sends again");
+}
+
+/// A second quick press answers no second tab.
+#[test]
+fn a_tab_that_opens_by_itself_takes_no_key_at_once() {
+    let asks = [plain(1), plain(2)];
+    let mut reader = Reader::new(&asks, false);
+    let _ = reader.boxed.key(Key::Yes, &asks);
+    assert_eq!(open(&reader), tab(2));
+    assert_eq!(reader.boxed.key(Key::Yes, &asks), [], "not drawn yet");
+    reader.boxed.laid(&asks, room(80));
+    reader.boxed.tick(reader.now, true);
+    reader.boxed.tick(reader.now + ARM_MS - 1, false);
+    reader.boxed.key(Key::Yes, &asks);
+    assert_eq!(open(&reader), tab(2), "still guarded");
+    assert!(reader.boxed.drafts.iter().any(|d| d.kept.is_none()));
+    reader.boxed.tick(reader.now + ARM_MS, false);
+    reader.boxed.key(Key::Yes, &asks);
+    assert_eq!(open(&reader), Tab::Review);
+    assert_eq!(reader.boxed.key(Key::Enter, &asks), [], "nor Review");
+}
+
+/// A tab the operator opens is read before it takes a key.
+#[test]
+fn a_tab_opened_by_an_arrow_takes_no_key_before_it_is_drawn() {
+    let asks = [plain(1), plain(2)];
+    let mut reader = Reader::new(&asks, false);
+    let _ = reader.boxed.key(Key::Right, &asks);
+    assert_eq!(reader.boxed.key(Key::Yes, &asks), []);
+    assert_eq!(
+        reader
+            .boxed
+            .drafts
+            .iter()
+            .filter(|d| d.kept.is_some())
+            .count(),
+        0
+    );
+}
+
+#[test]
+fn an_arrival_adds_a_tab_and_leaves_focus_and_enter_as_they_were() {
+    let one = [plain(1)];
+    let mut reader = Reader::new(&one, false);
+    let two = [plain(1), plain(2)];
+    reader.boxed.sync(&two);
+    reader.read(&two);
+    assert_eq!(open(&reader), tab(1));
+    assert!(reader.boxed.drafts.iter().any(|d| d.new));
+    assert!(!reader.boxed.keeping);
+    let sent = reader.press(Key::Enter, &two);
+    assert_eq!(sent.len(), 1, "it opened with one: Enter sends");
+    reader.boxed.sync(&[plain(2)]);
+    assert_eq!(open(&reader), tab(2));
+}
+
+#[test]
+fn a_withdrawn_request_loses_its_tab_and_its_kept_answer() {
+    let asks = [plain(1), plain(2), plain(3)];
+    let mut reader = Reader::new(&asks, false);
+    reader.press(Key::Yes, &asks);
+    let left = [plain(2), plain(3)];
+    reader.boxed.sync(&left);
+    reader.read(&left);
+    assert_eq!(open(&reader), tab(2), "the open tab stays");
+    let last = [plain(3)];
+    reader.boxed.sync(&last);
+    assert_eq!(open(&reader), tab(3));
+    assert_eq!(reader.boxed.key(Key::Yes, &last), [], "guarded");
+    reader.read(&last);
+    reader.press(Key::Yes, &last);
+    let sent = reader.press(Key::Enter, &last);
+    assert_eq!(sent.iter().map(|r| r.request.0).collect::<Vec<_>>(), [3]);
+}
+
+#[test]
+fn esc_on_review_goes_back_and_sends_nothing() {
+    let asks = [plain(1), plain(2)];
+    let mut reader = Reader::new(&asks, false);
+    reader.press(Key::No, &asks);
+    reader.press(Key::No, &asks);
+    assert_eq!(open(&reader), Tab::Review);
+    assert_eq!(reader.press(Key::Esc, &asks), []);
+    assert_eq!(open(&reader), tab(1));
+}
+
+/// Review shows each command whole, and Submit waits until its last row
+/// was on screen.
+#[test]
+fn a_review_taller_than_the_terminal_is_read_before_it_is_sent() {
+    let asks = [plain(1), plain(2), plain(3), plain(4)];
+    let mut reader = Reader::new(&asks, false);
+    reader.boxed.height = Some(19);
+    for _ in 0..4 {
+        reader.press(Key::No, &asks);
+    }
+    assert_eq!(open(&reader), Tab::Review);
+    assert_eq!(reader.press(Key::Enter, &asks), [], "rows below");
+    let mut sent = Vec::new();
+    for _ in 0..40 {
+        reader.press(Key::Down, &asks);
+    }
+    reader.press(Key::Up, &asks);
+    sent.extend(reader.press(Key::Enter, &asks));
+    assert_eq!(sent.len(), 4);
+    let painted = reader.boxed.paint(&asks, &|_| "main".into(), room(80));
+    assert!(painted.lines.iter().any(|l| l.text.contains("rows ")));
+}

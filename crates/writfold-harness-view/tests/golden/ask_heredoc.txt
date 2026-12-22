@@ -1,0 +1,168 @@
+######## 100
+== scrollback (2 rows)
+B|❯ push it
+ :ddSSSSSSS
+ |
+== live (2 rows)
+ |  ● main          thinking                                                          0s
+ :aaggSSSS          dddddddd                                                          dd
+ |    ○ tester      waiting for the operator                                   1/20 · 0s · 3.2k tokens
+ :aa  ffmmmmmm      mmmmmmmmmmmmmmmmmmmmmmmm                                   ddddfffddfffddddddddddd
+== box (18 rows)
+ |╭─   ! tester · change                                                                     1 request
+ :fffOOOOOOOOOOOOOOOOOOOOO                                                                   ddddddddd
+ |│
+ :f
+ |│  tester wants to change the work tree
+ :fffmmmmmmSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
+ |│
+ :f
+ |│  $ cat > notes.md <<'END'
+ :fffddSSSSSSSSSSSSSSSSSSSSSS
+ |│    first line
+ :fffffSSSSSSSSSS
+ |│    a written \n stays
+ :fffffSSSSSSSSSSSSSSSSSS
+ |│    
+ :fffff
+ |│    END
+ :fffffSSS
+ |│    git add notes.md && git commit -m "notes: what the loader does when the file is not there"
+ :fffffSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
+ |│
+ :f
+ |│  scope    only once: no wider approval can cover this call
+ :fffddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
+ |│
+ :f
+ |│    1  Yes     run this call, once
+ :fffaadddggggggggddddddddddddddddddd
+F|│  ❯ 2  No      do not run it
+ :fffaadddbbbbbbbb
+ |│    3  Other   do not run it, and say what to do instead
+ :fffaadddSSSSSSSSddddddddddddddddddddddddddddddddddddddddd
+ |│
+ :f
+ |╰─ ↑↓ move · enter sends No · y yes · n no · o other · esc no
+ :fffdddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
+== pager (3 rows)
+B|❯ push it
+ :ddSSSSSSS
+ |tester │ ● Shell(cat > notes.md <<'END'\nfirst line\na written \n stays\n\nEND\ngit add notes.md &&
+ :fffffffffmmSSSSS
+ |tester │   git commit -m "notes: what the loader does when the file is not there")
+ :fffffffffff
+######## 60
+== scrollback (2 rows)
+B|❯ push it
+ :ddSSSSSSS
+ |
+== live (2 rows)
+ |  ● main          thinking                  0s
+ :aaggSSSS          dddddddd                  dd
+ |    ○ tester      waiting for the …  1/20 · 0s · 3.2k tokens
+ :aa  ffmmmmmm      mmmmmmmmmmmmmmmmm  ddddfffddfffddddddddddd
+== box (19 rows)
+ |╭─   ! tester · change                             1 request
+ :fffOOOOOOOOOOOOOOOOOOOOO                           ddddddddd
+ |│
+ :f
+ |│  tester wants to change the work tree
+ :fffmmmmmmSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
+ |│
+ :f
+ |│  $ cat > notes.md <<'END'
+ :fffddSSSSSSSSSSSSSSSSSSSSSS
+ |│    first line
+ :fffffSSSSSSSSSS
+ |│    a written \n stays
+ :fffffSSSSSSSSSSSSSSSSSS
+ |│    
+ :fffff
+ |│    END
+ :fffffSSS
+ |│    git add notes.md && git commit -m "notes: what the load
+ :fffffSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
+ |│    rows 1-6 of 7: ↓ shows the rest before you can allow it
+ :fffddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
+ |│
+ :f
+ |│  scope    only once: no wider approval can cover this call
+ :fffddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
+ |│
+ :f
+ |│    1  Yes     run this call, once
+ :fffaadddddddddddddddddddddddddddddd
+F|│  ❯ 2  No      do not run it
+ :fffaadddbbbbbbbb
+ |│    3  Other   do not run it, and say what to do instead
+ :fffaadddSSSSSSSSddddddddddddddddddddddddddddddddddddddddd
+ |│
+ :f
+ |╰─ ↑↓ move · enter sends No · n no · o other · esc no
+ :fffdddddddddddddddddddddddddddddddddddddddddddddddddd
+== pager (5 rows)
+B|❯ push it
+ :ddSSSSSSS
+ |tester │ ● Shell(cat > notes.md <<'END'\nfirst line\na
+ :fffffffffmmSSSSS
+ |tester │   written \n stays\n\nEND\ngit add notes.md && git
+ :fffffffffff
+ |tester │   commit -m "notes: what the loader does when the
+ :fffffffffff
+ |tester │   file is not there")
+ :fffffffffff
+######## ascii
+== scrollback (2 rows)
+B|> push it
+ :ddSSSSSSS
+ |
+== live (2 rows)
+ |  * main          thinking                                                          0s
+ :aaggSSSS          dddddddd                                                          dd
+ |    o tester      waiting for the operator                                   1/20 - 0s - 3.2k tokens
+ :aa  ffmmmmmm      mmmmmmmmmmmmmmmmmmmmmmmm                                   ddddfffddfffddddddddddd
+== box (18 rows)
+ |+-   ! tester - change                                                                     1 request
+ :fffOOOOOOOOOOOOOOOOOOOOO                                                                   ddddddddd
+ ||
+ :f
+ ||  tester wants to change the work tree
+ :fffmmmmmmSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
+ ||
+ :f
+ ||  $ cat > notes.md <<'END'
+ :fffddSSSSSSSSSSSSSSSSSSSSSS
+ ||    first line
+ :fffffSSSSSSSSSS
+ ||    a written \n stays
+ :fffffSSSSSSSSSSSSSSSSSS
+ ||    
+ :fffff
+ ||    END
+ :fffffSSS
+ ||    git add notes.md && git commit -m "notes: what the loader does when the file is not there"
+ :fffffSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
+ ||
+ :f
+ ||  scope    only once: no wider approval can cover this call
+ :fffddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
+ ||
+ :f
+ ||    1  Yes     run this call, once
+ :fffaadddggggggggddddddddddddddddddd
+F||  > 2  No      do not run it
+ :fffaadddbbbbbbbb
+ ||    3  Other   do not run it, and say what to do instead
+ :fffaadddSSSSSSSSddddddddddddddddddddddddddddddddddddddddd
+ ||
+ :f
+ |+- up/down move - enter sends No - y yes - n no - o other - esc no
+ :fffddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
+== pager (3 rows)
+B|> push it
+ :ddSSSSSSS
+ |tester | * Shell(cat > notes.md <<'END'\nfirst line\na written \n stays\n\nEND\ngit add notes.md &&
+ :fffffffffmmSSSSS
+ |tester |   git commit -m "notes: what the loader does when the file is not there")
+ :fffffffffff

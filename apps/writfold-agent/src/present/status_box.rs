@@ -28,9 +28,9 @@ impl Present {
     /// Who has the keys, for the status box's hints.
     fn held(&self, scene: &Scene, rows: bool) -> Held {
         if self.shared.boxed()
-            && let (Some(boxed), Some(ask)) = (&self.ask.boxed, scene.front())
+            && let Some(boxed) = &self.ask.boxed
         {
-            return Held::Decide(boxed.held(ask));
+            return Held::Decide(boxed.deciding(&scene.asks));
         }
         match self.picker.mode {
             _ if self.rewind.is_some() => Held::Rewind,
@@ -82,7 +82,20 @@ impl Present {
             uncertain: scene.uncertain(),
             ..self.fields.clone()
         };
-        let hints = status::hints(self.held(scene, rows > 0));
+        let held = self.held(scene, rows > 0);
+        // A box says its own keys on its last row: here, only where the
+        // whole request is, and how many wait.
+        let mut doing = doing;
+        let hints = if matches!(held, Held::Decide(_)) {
+            if scene.asks.len() > 1 {
+                doing = format!("{doing} · {} requests", scene.asks.len());
+                Vec::new()
+            } else {
+                vec![status::whole_request()]
+            }
+        } else {
+            status::hints(held)
+        };
         [
             status::place(&fields, room),
             status::facts(&fields, room),

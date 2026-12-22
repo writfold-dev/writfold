@@ -1,0 +1,116 @@
+######## 100
+== scrollback (2 rows)
+B|❯ push it
+ :ddSSSSSSS
+ |
+== live (2 rows)
+ |  ● main          thinking                                                          1s
+ :aaggSSSS          dddddddd                                                          dd
+ |    ○ tester      waiting for the operator                                   1/20 · 1s · 3.2k tokens
+ :aa  ffmmmmmm      mmmmmmmmmmmmmmmmmmmmmmmm                                   ddddfffddfffddddddddddd
+== box (11 rows)
+ |╭─   ✓ tester · change     ? tester · question     Review                            1 of 2 answered
+ :fffYYYYYYYYYYYYYYYYYYYYY OOOOOOOOOOOOOOOOOOOOOOO WWWWWWWWWW                          ddddddddddddddd
+ |│
+ :f
+ |│  tester asks: What else should this change cover?
+ :fffmmmmmmSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
+ |│  Pick any number.
+ :fffdddddddddddddddd
+ |│
+ :f
+F|│  ❯ 1  [ ] The changelog  an entry under Fixed
+ :fffaadddddddSSSSSSSSSSSSS
+ |│    2  [ ] The guide      docs/config.md still says 50 ms, and the page of the loader repeats it in
+ :fffaadddddddSSSSSSSSSddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
+ |│                          two places
+ :fffdddddddddddddddddddddddddddddddddd
+ |│    3  [ ] Other          type an answer
+ :fffaadddddddSSSSSdddddddddddddddddddddddd
+ |│
+ :f
+ |╰─ ←→ request · ↑↓ move · space tick · o other · esc dismiss
+ :fffddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
+== pager (2 rows)
+B|❯ push it
+ :ddSSSSSSS
+ |tester │ ● Shell(git push origin main)
+ :fffffffffmmSSSSS
+######## 60
+== scrollback (2 rows)
+B|❯ push it
+ :ddSSSSSSS
+ |
+== live (2 rows)
+ |  ● main          thinking                  1s
+ :aaggSSSS          dddddddd                  dd
+ |    ○ tester      waiting for the …  1/20 · 1s · 3.2k tokens
+ :aa  ffmmmmmm      mmmmmmmmmmmmmmmmm  ddddfffddfffddddddddddd
+== box (12 rows)
+ |╭─   ✓ tester · change     ? tester · question     Review  
+ :fffYYYYYYYYYYYYYYYYYYYYY OOOOOOOOOOOOOOOOOOOOOOO WWWWWWWWWW
+ |│
+ :f
+ |│  tester asks: What else should this change cover?
+ :fffmmmmmmSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
+ |│  Pick any number.
+ :fffdddddddddddddddd
+ |│
+ :f
+F|│  ❯ 1  [ ] The changelog  an entry under Fixed
+ :fffaadddddddSSSSSSSSSSSSS
+ |│    2  [ ] The guide      docs/config.md still says 50 ms,
+ :fffaadddddddSSSSSSSSSdddddddddddddddddddddddddddddddddddddd
+ |│                          and the page of the loader
+ :fffdddddddddddddddddddddddddddddddddddddddddddddddddd
+ |│                          repeats it in two places
+ :fffdddddddddddddddddddddddddddddddddddddddddddddddd
+ |│    3  [ ] Other          type an answer
+ :fffaadddddddSSSSSdddddddddddddddddddddddd
+ |│
+ :f
+ |╰─ ←→ request · ↑↓ move · space tick · o other · esc dismiss
+ :fffddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
+== pager (2 rows)
+B|❯ push it
+ :ddSSSSSSS
+ |tester │ ● Shell(git push origin main)
+ :fffffffffmmSSSSS
+######## ascii
+== scrollback (2 rows)
+B|> push it
+ :ddSSSSSSS
+ |
+== live (2 rows)
+ |  * main          thinking                                                          1s
+ :aaggSSSS          dddddddd                                                          dd
+ |    o tester      waiting for the operator                                   1/20 - 1s - 3.2k tokens
+ :aa  ffmmmmmm      mmmmmmmmmmmmmmmmmmmmmmmm                                   ddddfffddfffddddddddddd
+== box (11 rows)
+ |+-   v tester - change     ? tester - question     Review                            1 of 2 answered
+ :fffYYYYYYYYYYYYYYYYYYYYY OOOOOOOOOOOOOOOOOOOOOOO WWWWWWWWWW                          ddddddddddddddd
+ ||
+ :f
+ ||  tester asks: What else should this change cover?
+ :fffmmmmmmSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
+ ||  Pick any number.
+ :fffdddddddddddddddd
+ ||
+ :f
+F||  > 1  [ ] The changelog  an entry under Fixed
+ :fffaadddddddSSSSSSSSSSSSS
+ ||    2  [ ] The guide      docs/config.md still says 50 ms, and the page of the loader repeats it in
+ :fffaadddddddSSSSSSSSSddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
+ ||                          two places
+ :fffdddddddddddddddddddddddddddddddddd
+ ||    3  [ ] Other          type an answer
+ :fffaadddddddSSSSSdddddddddddddddddddddddd
+ ||
+ :f
+ |+- left/right request - up/down move - space tick - o other - esc dismiss
+ :fffdddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
+== pager (2 rows)
+B|> push it
+ :ddSSSSSSS
+ |tester | * Shell(git push origin main)
+ :fffffffffmmSSSSS

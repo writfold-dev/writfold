@@ -1,7 +1,7 @@
 # Palette
 
 The harness paints with ten tones and five fills; six more tones are planned: three for the
-model's text and three steps of heat for a day cell (below). Four fills for tabs are proposed. The names are the code's (`Tone` and `Fill` in
+model's text and three steps of heat for a day cell (below). The box's tabs have four tones of their own. The names are the code's (`Tone` and `Fill` in
 [`line.rs`](../../crates/writfold-harness-view/src/line.rs)); a tone says what a part of a row
 means, and the terminal theme decides how it looks.
 
@@ -74,15 +74,15 @@ A fill is a background for a whole row; plain text on it takes the fill's own fo
 | `Added` | A diff's added row | `#1E3B28` | `#C9EFD2` |
 | `Removed` | A diff's removed row | `#4B2328` | `#FFD3D4` |
 
-### Planned: four fills for tabs
+### Four fills for tabs
 
-Proposed with the [approval box](approval.md) on 22 December 2026 ([#966](https://github.com/writfold-dev/writfold/issues/966)), not accepted yet. These
+For the [approval box](approval.md) ([#966](https://github.com/writfold-dev/writfold/issues/966)). These
 fills stand behind words, not behind a row: the label of a tab and two cells on each side.
 
 | Fill | Meaning | Background | Text on it | Contrast |
 |---|---|---|---|---|
 | `TabOpen` | The tab that is open | `#D97757` (`Accent`) | `#1A1917`, bold | 5.6:1 |
-| `TabWaiting` | A request with no answer yet, and Review | `#3B3832` | `#E8E4DA` | 9.2:1 |
+| `TabWait` | A request with no answer yet, and Review | `#3B3832` | `#E8E4DA` | 9.2:1 |
 | `TabYes` | A kept yes, or an answered question | `#1E3B28` (as `Added`) | `#C9EFD2` | 9.8:1 |
 | `TabNo` | A kept no | `#4B2328` (as `Removed`) | `#FFD3D4` | 9.9:1 |
 

@@ -1,6 +1,10 @@
 //! The keys that act in each state, as the status box and `/help` say them.
 use super::{Held, Hint, Pressed};
-use crate::{decide::Deciding, list, picker::Key};
+use crate::{
+    decide::{Deciding, Enter},
+    list,
+    picker::Key,
+};
 
 const fn hint(pressed: &'static [Pressed], keys: &'static str, does: &'static str) -> Hint {
     Hint {
@@ -8,6 +12,11 @@ const fn hint(pressed: &'static [Pressed], keys: &'static str, does: &'static st
         keys,
         does,
     }
+}
+
+/// Where the whole request is, while a box says its other keys itself.
+pub fn whole_request() -> Hint {
+    hint(&[Pressed::Output], "ctrl+o", "the whole request")
 }
 
 /// The keys that act in this state, and only those.
@@ -65,42 +74,86 @@ pub fn hints(held: Held) -> Vec<Hint> {
     }
 }
 
+/// What Enter does in a box, in words. `keeps`: the answer is kept for
+/// Review rather than sent.
+fn entered(enter: Enter, keeps: bool) -> &'static str {
+    const TICKED: [[&str; 4]; 2] = [
+        [
+            "sends 1 ticked",
+            "sends 2 ticked",
+            "sends 3 ticked",
+            "sends 4 ticked",
+        ],
+        [
+            "keeps 1 ticked",
+            "keeps 2 ticked",
+            "keeps 3 ticked",
+            "keeps 4 ticked",
+        ],
+    ];
+    match (enter, keeps) {
+        (Enter::No, false) => "sends No",
+        (Enter::No, true) => "keeps No",
+        (Enter::Yes, false) => "sends Yes",
+        (Enter::Yes, true) => "keeps Yes",
+        (Enter::Words, false) => "sends No, with these words",
+        (Enter::Words, true) => "keeps No, with these words",
+        (Enter::Tick, _) => "ticks",
+        (Enter::Untick, _) => "unticks",
+        (Enter::Answer, false) => "sends this answer",
+        (Enter::Answer, true) => "keeps this answer",
+        (Enter::Ticked(n), keeps) => (TICKED.get(usize::from(keeps)))
+            .and_then(|words| words.get(n.saturating_sub(1)))
+            .copied()
+            .unwrap_or("sends the ticked"),
+        (Enter::Submit(1), _) => "sends 1 answer",
+        (Enter::Submit(2), _) => "sends 2 answers",
+        (Enter::Submit(3), _) => "sends 3 answers",
+        (Enter::Submit(_), _) => "sends the answers",
+        (Enter::Back, _) => "goes back",
+    }
+}
+
 /// The keys of a box, as this box has them.
 fn decide(boxed: Deciding) -> Vec<Hint> {
     const PRESS: &[Pressed] = &[Pressed::Choose];
-    let leave = hint(PRESS, "esc", if boxed.question { "dismiss" } else { "no" });
-    if boxed.typing {
-        return vec![
-            hint(PRESS, "enter", "send"),
-            hint(PRESS, "↑", "back"),
-            leave,
-        ];
-    }
-    let digits = match boxed.rows {
-        0 | 1 => "1",
-        2 => "1-2",
-        3 => "1-3",
-        4 => "1-4",
-        5 => "1-5",
-        6 => "1-6",
-        7 => "1-7",
-        8 => "1-8",
-        _ => "1-9",
+    let press = |keys, does| hint(PRESS, keys, does);
+    let tabs = boxed.tabs.map(|_| press("←→", "request"));
+    let enter = boxed
+        .enter
+        .map(|enter| press("enter", entered(enter, boxed.keeps)));
+    let esc = match () {
+        () if boxed.review => "back, nothing sent",
+        () if boxed.question => "dismiss",
+        () => "no",
     };
-    let mut out = vec![
-        hint(PRESS, "↑↓", "move"),
-        hint(PRESS, "enter", "confirm"),
-        hint(PRESS, digits, "choose"),
-    ];
-    if boxed.words {
-        out.push(hint(PRESS, "[", "fewer"));
-        out.push(hint(PRESS, "]", "more words"));
+    let leave = press("esc", esc);
+    if boxed.typing {
+        let mut out: Vec<Hint> = enter.into_iter().collect();
+        out.extend([press("↑", "back to the choices"), leave]);
+        return out;
     }
-    if !boxed.question {
-        out.push(hint(PRESS, "y", "yes"));
-        out.push(hint(PRESS, "n", "no"));
+    let first = boxed.tabs == Some(true);
+    let mut out: Vec<Hint> = tabs.filter(|_| first).into_iter().collect();
+    out.push(press("↑↓", "move"));
+    if let Some(ticked) = boxed.space {
+        out.push(press("space", if ticked { "untick" } else { "tick" }));
+    }
+    if boxed.words && boxed.space.is_some() {
+        out.push(press("[ ]", "change the words"));
+    }
+    out.extend(enter);
+    if let Some(moves) = boxed.yes {
+        out.push(press("y", if moves { "to Yes" } else { "yes" }));
+    }
+    if boxed.no {
+        out.push(press("n", "no"));
+    }
+    if boxed.other {
+        out.push(press("o", "other"));
     }
     out.push(leave);
+    out.extend(tabs.filter(|_| !first));
     out
 }
 

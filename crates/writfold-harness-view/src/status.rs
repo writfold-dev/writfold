@@ -17,7 +17,7 @@
 //! right; a hint is never cut in the middle.
 mod hints;
 mod place;
-pub use hints::hints;
+pub use hints::{hints, whole_request};
 pub use place::place;
 
 use writfold_harness::event::Tree;
