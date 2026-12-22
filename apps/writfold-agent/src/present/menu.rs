@@ -135,13 +135,13 @@ impl Present {
         if step != Step::Slash(slash::Command::Help) {
             return Ok(step);
         }
-        let (mut pager, enter) = Pager::open();
+        let mut pager = Pager::default();
         let total = slash::help(crate::VERSION).len();
         pager.moved(Page::Top, total, size.height.saturating_sub(1).max(1));
         self.showing = Showing::Help;
         self.pager = Some(pager);
         self.shared.paged();
-        screen.raw(enter)?;
+        screen.overlay(true)?;
         Ok(Step::Continue)
     }
 

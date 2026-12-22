@@ -463,6 +463,19 @@ The same refusal of something owed is shown twice, then put to the operator as a
 | Ctrl+D | on an empty prompt, leave |
 | Ctrl+O | the whole transcript, every agent's rows included, in a pager (↑↓ or j k, PgUp PgDn or b space, g G; Esc, q or Ctrl+O closes) |
 
+A session takes the whole screen (#873). The prompt stays on the last rows and the transcript scrolls above it. When you leave, your shell's screen comes back with one line that says how to go on with the session.
+
+| Key or mouse | What it does |
+|---|---|
+| wheel, PgUp, PgDn | move the transcript; new output does not move it back |
+| Ctrl+Home, Ctrl+End | the start, the end |
+| drag; two presses; three presses | select text; a word or a path; a line |
+| letting go | copies what is selected |
+| Ctrl+C with a selection | copies it and leaves the prompt as it is |
+| Shift+drag | the terminal's own selection |
+
+The copy goes to the clipboard of the machine you sit at: through PowerShell on WSL, `pbcopy`, `wl-copy`, `xclip` or `xsel`, tmux's buffer, or the terminal itself (OSC 52), which is the way used over SSH. The status line says how many characters were copied, or why not.
+
 While a turn runs, a line over the prompt says how long it has taken and the tokens the provider has reported for it. When the turn ends, one line in the transcript says the time, the calls and the tokens. A command's output shows as it is printed.
 
 You can type while it works. The message stands over the prompt and goes with the turn's next request, after the results the model is waiting for, so it can change what happens next. If the turn ends first, the message starts the next one. If you press Esc, it goes back to the prompt and nothing runs until you press Enter. At most 32 wait.
@@ -470,9 +483,13 @@ You can type while it works. The message stands over the prompt and goes with th
 ```toml
 # ~/.config/writfold/harness.toml
 [screen]
+mode = "inline"  # stay in the shell's scrollback; "full" is the default
+mouse = false    # leave the wheel and selecting to the terminal
 tips = false     # no tip under the working line
 motion = false   # its glyph stands still
 ```
+
+`WRITFOLD_SCREEN=inline` and `WRITFOLD_MOUSE=0` do the same for one session.
 
 A paste is one edit and never sends the prompt. The demo's model is scripted, so a prompt typed into it is shown as not sent.
 

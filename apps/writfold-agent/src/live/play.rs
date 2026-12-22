@@ -15,7 +15,7 @@ use crate::{
     terminal::Terminal,
     theme::Theme,
 };
-use std::io::{self, Stdout};
+use std::io::{self, Stdout, Write};
 use std::time::{Duration, Instant};
 use writfold_harness::{
     event::{Event, Mode, ModelChoice},
@@ -69,12 +69,21 @@ pub fn play(
         limit,
         ids,
         source,
+        last: None,
     };
     let played = table.sessions((at, live, model), make);
+    let last = table.last.take();
     let finished = screen.finish().map(|_| ());
     term.leave();
     let code = played?;
     finished?;
+    if let Some(session) = last {
+        // The full screen is gone with what was on it.
+        writeln!(
+            io::stdout(),
+            "session {session} · writfold --resume {session}"
+        )?;
+    }
     Ok(code)
 }
 
@@ -85,6 +94,8 @@ struct Table<'a> {
     limit: u64,
     ids: Vec<String>,
     source: crate::auth::Source,
+    /// The session that was open when the operator left the full screen.
+    last: Option<String>,
 }
 
 impl Table<'_> {
@@ -93,11 +104,15 @@ impl Table<'_> {
         (mut at, mut live, mut model): (Where, Live, ModelChoice),
         make: Maker<'_>,
     ) -> io::Result<u8> {
-        if let Some(row) = self.term.cursor_row() {
+        let how = crate::standings::screen(std::env::home_dir().as_deref());
+        if how.full {
+            self.screen.go_full(self.term.size().1)?;
+        } else if let Some(row) = self.term.cursor_row() {
             self.screen.starts_at(row, self.term.size().1);
         }
         let mut present = Present::new(self.fields(&at, &model), self.screen.theme().measure());
-        present.how = crate::standings::screen(std::env::home_dir().as_deref());
+        present.how = how;
+        present.shared.set_full(how.full);
         let recall = std::env::var_os("HOME").map_or_else(crate::recall::Recall::off, |home| {
             crate::recall::Recall::open(std::path::Path::new(&home))
         });
@@ -111,7 +126,10 @@ impl Table<'_> {
             let played = self.drive(&keys, &mut present, (&live, &at), earlier);
             let ended = live.finish();
             let next = match played? {
-                Next::Leave => return Ok(crate::session::code(ended?)),
+                Next::Leave => {
+                    self.last = how.full.then_some(at.session);
+                    return Ok(crate::session::code(ended?));
+                }
                 Next::Open(next) => next,
             };
             ended?;
@@ -161,6 +179,7 @@ impl Table<'_> {
             signin.poll(present, live);
             catalogue.poll(present);
             earlier.poll(present);
+            present.copied(self.screen)?;
             looks.poll(present, &mut scene, self.screen, self.term.size())?;
             let now_ms = u64::try_from(started.elapsed().as_millis()).unwrap_or(u64::MAX);
             present.take_back(&mut scene);

@@ -22,18 +22,23 @@ Claude Code wherever that does not cost the first; it is fast.
 
 ## The frame
 
-Top to bottom, as in Claude Code: the scrollback, the open block, the prompt between two rules,
+Top to bottom, as in Claude Code: the closed blocks, the open block, the prompt between two rules,
 the boxed status line, and under it the agent rows. See [screens.md](screens.md#01-launch)
 and the diagram in the RFC's "The frame".
 
-- **Closed blocks are written to the scrollback once** and never change; only the open block, the
-  prompt and the status box repaint. The terminal's own scrolling and selection keep working.
+- **The session has the whole screen**, the prompt and the status box on its last rows. The
+  transcript scrolls above them. Nothing under the prompt changes height for a passing word: a row
+  more would move the text under the pointer.
+- **Closed blocks never change**; only the open block, the prompt and the status box repaint. Inline
+  (`[screen] mode = "inline"`) closed blocks are written to the shell's scrollback once.
+- **Selecting copies**, and the status line says so. Selected cells are shown reversed, so they read
+  on any fill and without colour.
 - **The status box is two lines**, open on the right: facts first (model, branch, `ctx N%` with its
   meter, agents, `owes:`, uncertain calls, session id), then what the session is doing (`»`) and
   its live keys. Neither line wraps.
 - **Agent rows exist only while a child does.** No lone `main` row.
-- **The alternate screen is for two things**: the pager and an opened agent. Leaving gives the
-  inline session back unchanged.
+- **The pager and an opened agent take the whole screen.** Leaving either gives the session back
+  as it was.
 
 ## A call, its result, its receipt
 

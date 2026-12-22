@@ -8,6 +8,11 @@ This page is for someone pinned to one release who wants to upgrade on purpose. 
 
 A line marked **fix** changed an answer that was wrong; anything depending on the old answer was depending on the fault.
 
+## Unreleased
+
+- **The session has the whole screen**, with the prompt on the last rows; your shell comes back when you leave. The wheel, PgUp, PgDn, Ctrl+Home and Ctrl+End move the transcript. `[screen] mode = "inline"` or `WRITFOLD_SCREEN=inline` gives the old view, in the shell's scrollback (#873).
+- **Selecting copies.** Drag, press twice for a word or three times for a line. Ctrl+C copies a selection too. Hold Shift to select with the terminal instead (#873).
+
 ## v0.6.0-dev.84
 
 - **You can talk to it while it works.** A message typed during a turn stands over the prompt and goes with the turn's next request. Esc or ↑ gives it back to the prompt (#872).

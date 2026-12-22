@@ -14,6 +14,9 @@ import sys
 import tempfile
 import time
 
+# These look at the shell's scrollback; the full screen is full_pty.py's.
+os.environ['WRITFOLD_SCREEN'] = 'inline'
+
 AGENT = os.path.abspath(sys.argv[1])
 ROOT = tempfile.mkdtemp()
 SOCK = os.path.join(ROOT, 'p.sock')

@@ -9,7 +9,7 @@ use crate::{look::Sheet, pager::Pager};
 use std::io::{self, Write};
 use std::sync::Arc;
 use writfold_harness::id::AgentId;
-use writfold_harness_view::picker::{self, Action, Key as PickKey, Mode, Picker};
+use writfold_harness_view::picker::{Mode, Picker};
 use writfold_harness_view::slash;
 use writfold_harness_view::{
     clock::{Cause, FRAME_INTERVAL_MS, FrameClock},
@@ -24,6 +24,7 @@ use writfold_harness_view::{
     working::Turn,
 };
 
+mod agents;
 mod boxed;
 mod menu;
 mod pointer;
@@ -39,6 +40,9 @@ pub use step::Step;
 
 /// How many transcript rows the live region may take above the prompt.
 pub const LIVE_ROWS: usize = 12;
+
+/// And on the full screen, where the open block scrolls with the rest.
+const FULL_ROWS: usize = 4_000;
 
 /// The terminal's size as the loop last saw it.
 #[derive(Clone, Copy, Debug)]
@@ -97,6 +101,10 @@ pub struct Present {
     /// The turn that runs, and how many ran before it (#874).
     turn: Option<Turn>,
     turns: usize,
+    /// The presses, the copy under way and what it said.
+    hand: pointer::Hand,
+    /// The size the full screen was last painted for.
+    laid: (usize, usize),
     /// How the terminal is used.
     pub how: crate::roots::Screen,
 }
@@ -147,6 +155,8 @@ impl Present {
             reading: None,
             turn: None,
             turns: 0,
+            hand: pointer::Hand::default(),
+            laid: (0, 0),
             how: crate::roots::Screen::default(),
         }
     }
@@ -155,6 +165,9 @@ impl Present {
     /// terminal: nothing is kept but what the input thread shares.
     pub fn next<W: Write>(&mut self, fields: Fields, screen: &mut Inline<W>) -> io::Result<Self> {
         self.mouse(false, screen)?;
+        if let Some(full) = screen.full.as_mut() {
+            full.forget();
+        }
         let shared = self.shared.clone();
         Ok(Present {
             shared,
@@ -202,7 +215,14 @@ impl Present {
             Outcome::Mode => Ok(Step::Mode(scene.mode_to_switch_to())),
             Outcome::Repaint => Ok(Step::Continue),
             Outcome::TakeBack => Ok(Step::TakeBack),
+            Outcome::Scroll(..) | Outcome::Drag { .. } | Outcome::Release | Outcome::Copy => {
+                self.pointed(&outcome, screen);
+                Ok(Step::Continue)
+            }
             Outcome::Submit(text) => {
+                if let Some(full) = screen.full.as_mut() {
+                    full.scroll(crate::full::Move::End);
+                }
                 let step = self.run_line(text);
                 self.helped(step, screen, size)
             }
@@ -217,18 +237,16 @@ impl Present {
                 screen.resized().map(|()| Step::Continue)
             }
             Outcome::Page(Page::Open) => {
-                let (pager, enter) = self.open_pager(scene, size);
-                self.pager = Some(pager);
-                screen.raw(enter).map(|()| Step::Continue)
+                self.pager = Some(self.open_pager(scene, size));
+                screen.overlay(true).map(|()| Step::Continue)
             }
             Outcome::Page(Page::Close) => {
                 self.pager = None;
                 self.showing = Showing::Transcript;
-                screen.raw(Pager::close())?;
-                screen.resized().map(|()| Step::Continue)
+                screen.overlay(false).map(|()| Step::Continue)
             }
             Outcome::Pick(key) => self.pick(key, screen, scene),
-            Outcome::Click { row, .. } => self.click(row, screen, scene, size),
+            Outcome::Click { column, row } => self.click((column, row), screen, scene, size),
             Outcome::Page(key) => {
                 let room = self.room(size);
                 let only = self.opened();
@@ -248,61 +266,6 @@ impl Present {
         }
     }
 
-    /// The agent whose transcript the picker has open.
-    fn opened(&self) -> Option<AgentId> {
-        self.picker.focus.filter(|_| self.picker.mode == Mode::Open)
-    }
-
-    fn roster(scene: &Scene) -> Vec<AgentId> {
-        picker::roster(scene)
-            .into_iter()
-            .map(|(agent, _)| agent)
-            .collect()
-    }
-
-    /// Open or close the agent view when the picker's mode crosses it.
-    fn crossed<W: Write>(&mut self, was: Mode, screen: &mut Inline<W>) -> io::Result<()> {
-        let now = self.picker.mode;
-        if was != Mode::Open && now == Mode::Open {
-            let (pager, enter) = Pager::open();
-            self.pager = Some(pager);
-            return screen.raw(enter);
-        }
-        if was == Mode::Open && now != Mode::Open {
-            self.pager = None;
-            screen.raw(Pager::close())?;
-            return screen.resized();
-        }
-        Ok(())
-    }
-
-    fn pick<W: Write>(
-        &mut self,
-        key: PickKey,
-        screen: &mut Inline<W>,
-        scene: &Scene,
-    ) -> io::Result<Step> {
-        let was = self.picker.mode;
-        let action = self.picker.key(key, &Self::roster(scene));
-        self.crossed(was, screen)?;
-        if key == PickKey::Mail && self.picker.mailing.is_none() {
-            // Refused (the root, or no one): the line the edge began goes.
-            self.shared.refuse_mail();
-        }
-        let line = if matches!(key, PickKey::Send | PickKey::Cancel)
-            || (key == PickKey::Mail && self.picker.mailing.is_none())
-        {
-            self.surface.take_mail()
-        } else {
-            None
-        };
-        Ok(match (action, line) {
-            (Some(Action::Stop(agent)), _) => Step::Stop(agent),
-            (Some(Action::Mail(agent)), Some(text)) => Step::Mail(agent, text.trim().to_owned()),
-            (Some(Action::Mail(_)) | None, _) => Step::Continue,
-        })
-    }
-
     fn room(&self, size: Size) -> Room {
         Room {
             width: size.width,
@@ -319,6 +282,7 @@ impl Present {
         size: Size,
         doing: &str,
     ) -> io::Result<Option<usize>> {
+        self.follow_size(screen, size);
         if !self.clock.due(now_ms) {
             return Ok(None);
         }
@@ -371,7 +335,11 @@ impl Present {
         };
         self.surface.set_working(working);
         let chrome = above.saturating_add(agents.len());
-        let rows = LIVE_ROWS.min(size.height.saturating_sub(chrome).max(1));
+        let rows = if screen.full.is_some() {
+            FULL_ROWS
+        } else {
+            LIVE_ROWS.min(size.height.saturating_sub(chrome).max(1))
+        };
         let frame = self.composer.compose(scene, room, rows);
         self.ask.top = frame.live.len();
         let bar = self.status(scene, doing, roster.len(), room);
@@ -436,6 +404,40 @@ mod tests {
         present.paint(1000, &mut screen, &scene, size, "idle")?;
         let sink = String::from_utf8_lossy(&screen.finish()?).into_owned();
         assert!(sink.contains(&inline), "{sink}");
+        Ok(())
+    }
+
+    /// A resize is followed by the size of the frame, not by its event: the
+    /// loop may still hold the old size when the event comes.
+    #[test]
+    fn the_full_screen_follows_the_size_it_is_painted_for() -> io::Result<()> {
+        let scene = agents();
+        let mut present = Present::new(Fields::default(), cells);
+        let mut screen = Inline::new(Vec::new());
+        screen.go_full(30)?;
+        let was = Size {
+            width: 100,
+            height: 30,
+        };
+        present.clock.mark(Cause::Input);
+        present.paint(0, &mut screen, &scene, was, "idle")?;
+        present.input(Input::Resize, &mut screen, &scene, was)?;
+        let now = Size {
+            width: 70,
+            height: 20,
+        };
+        let before = screen.last_bytes;
+        assert!(
+            present
+                .paint(1000, &mut screen, &scene, now, "idle")?
+                .is_some()
+        );
+        assert!(before > 0 && screen.last_bytes > 0);
+        crate::terminal::overlay(false);
+        let sink = String::from_utf8_lossy(&screen.finish()?).into_owned();
+        let last = sink.rsplit("\x1b[?2026h").next().unwrap_or_default();
+        assert!(last.contains("\x1b[20;1H"), "the last row is painted");
+        assert!(!last.contains("\x1b[21;1H"), "and none under it");
         Ok(())
     }
 }

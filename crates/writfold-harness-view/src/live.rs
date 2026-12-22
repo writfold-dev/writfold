@@ -15,6 +15,9 @@ pub struct Frame {
     pub commit: Vec<Line>,
     /// The whole live region, top to bottom.
     pub live: Vec<Line>,
+    /// How many of the live region's last rows are the prompt and what is
+    /// under it: on the full screen they do not scroll.
+    pub fixed: usize,
     /// Where the terminal's cursor rests after the frame: a row of the
     /// live region and a column in cells. `None` hides it.
     pub cursor: Option<(usize, usize)>,

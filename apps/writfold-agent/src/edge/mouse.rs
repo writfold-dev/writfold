@@ -1,0 +1,41 @@
+//! The mouse on the input thread, and the keys that scroll as the wheel does
+//! (#873).
+use super::{Input, Page, Reader};
+use crate::full::{Move, WHEEL};
+use crossterm::event::{KeyCode, KeyEvent, KeyModifiers, MouseButton, MouseEvent, MouseEventKind};
+use writfold_harness_view::picker::Mode;
+
+/// The keys that move the full screen's window, whoever has the others.
+pub(super) fn scrolls(key: &KeyEvent) -> Option<Move> {
+    let ctrl = key.modifiers.contains(KeyModifiers::CONTROL);
+    match key.code {
+        KeyCode::PageUp => Some(Move::HalfUp),
+        KeyCode::PageDown => Some(Move::HalfDown),
+        KeyCode::Home if ctrl => Some(Move::Top),
+        KeyCode::End if ctrl => Some(Move::End),
+        _ => None,
+    }
+}
+
+impl Reader {
+    /// The wheel, a drag and its end. The pager scrolls with the wheel too.
+    pub(super) fn mouse(&self, mouse: MouseEvent) -> Vec<Input> {
+        let (up, paging) = (
+            mouse.kind == MouseEventKind::ScrollUp,
+            self.paging || self.pick.mode == Mode::Open,
+        );
+        match mouse.kind {
+            MouseEventKind::ScrollUp | MouseEventKind::ScrollDown if paging => {
+                vec![Input::Page(if up { Page::Up } else { Page::Down }); WHEEL]
+            }
+            MouseEventKind::ScrollUp => vec![Input::Scroll(Move::Up(WHEEL))],
+            MouseEventKind::ScrollDown => vec![Input::Scroll(Move::Down(WHEEL))],
+            MouseEventKind::Drag(MouseButton::Left) => vec![Input::Drag {
+                column: mouse.column,
+                row: mouse.row,
+            }],
+            MouseEventKind::Up(MouseButton::Left) => vec![Input::Release],
+            _ => Vec::new(),
+        }
+    }
+}

@@ -39,8 +39,9 @@ slices with issues, listed at the end.
   visible diff, one receipt line. The way an agent is opened is Ledger's:
   only the transcript is swapped; the prompt, the status box and the agent
   rows stay where they are.
-- The renderer stays as built: an inline live region over the terminal's
-  own scrollback, the pager and the opened agent on the alternate screen,
+- (Amended 22 December 2026, #873: the session has the full screen by
+  default. What follows is `[screen] mode = "inline"`.) The renderer stays
+  as built: an inline live region over the terminal's own scrollback, the pager and the opened agent on the alternate screen,
   Claude Code's palette.
 - The screen says only what the harness knows. The transcript has no clock.
   (Amended 22 December 2026: a [working line](2026-12-22-talk-while-it-works.md)
@@ -102,6 +103,7 @@ Top to bottom:
   line says enough, and there is no lone `main` row.
 - **The alternate screen** is used for two things: the pager (Ctrl+O) and
   an opened agent. Leaving either gives the inline session back unchanged.
+  (Since #873 the session itself has it too, by default.)
 
 ## Glyphs and tones
 

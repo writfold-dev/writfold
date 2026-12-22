@@ -7,7 +7,6 @@
 //! so leaving it gives the inline surface back exactly as it was.
 use crate::edge::Page;
 use crate::inline::{self, BEGIN, CLEAR_ROW, END};
-use crate::terminal::{self, ENTER_OVERLAY, LEAVE_OVERLAY};
 use crate::theme::Theme;
 use writfold_harness_view::line::Line;
 use writfold_harness_view::{layout::Room, status};
@@ -20,18 +19,6 @@ pub struct Pager {
 }
 
 impl Pager {
-    /// Open the overlay; it starts at the end.
-    pub fn open() -> (Self, &'static str) {
-        terminal::overlay(true);
-        (Pager::default(), ENTER_OVERLAY)
-    }
-
-    /// Close the overlay.
-    pub fn close() -> &'static str {
-        terminal::overlay(false);
-        LEAVE_OVERLAY
-    }
-
     /// Follow a key. `total` rows, `page` of them on screen.
     pub fn moved(&mut self, key: Page, total: usize, page: usize) {
         let last = total.saturating_sub(page);

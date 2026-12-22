@@ -14,6 +14,9 @@ import tempfile
 import threading
 import time
 
+# These look at the shell's scrollback; the full screen is full_pty.py's.
+os.environ['WRITFOLD_SCREEN'] = 'inline'
+
 AGENT = os.path.abspath(sys.argv[1])
 WRITFOLD = os.path.abspath(sys.argv[2])
 HERE = os.path.dirname(os.path.abspath(__file__))

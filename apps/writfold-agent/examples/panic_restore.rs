@@ -31,6 +31,7 @@ fn main() {
         std::process::exit(2);
     };
     say(terminal::MOUSE_ON);
+    say(terminal::DRAG_ON);
     say(terminal::ENTER_OVERLAY);
     terminal::overlay(true);
     // Shown only so that every part of `terminal.rs` is used.

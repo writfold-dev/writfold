@@ -53,6 +53,7 @@ impl Present {
             .as_deref()
             .or(mailing.as_deref())
             .or(self.armed.then_some("ctrl+c again to exit"))
+            .or(self.hand.said())
             .unwrap_or(doing);
         let owes = scene.owes(AgentId::MAIN);
         let context = scene.context(AgentId::MAIN);
