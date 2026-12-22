@@ -1,5 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="876" height="322" viewBox="0 0 876 322" role="img" aria-label="Streaming: Finished blocks go to the scrollback once. Only the open block, the prompt and the status box are repainted. A running call shows its last four rows. No spinner: the status line says what is happening.">
-<title>Streaming: Finished blocks go to the scrollback once. Only the open block, the prompt and the status box are repainted. A running call shows its last four rows. No spinner: the status line says what is happening.</title>
+<svg xmlns="http://www.w3.org/2000/svg" width="876" height="322" viewBox="0 0 876 322" role="img" aria-label="Streaming: A session has the whole screen (the frames show its rows without the empty ones). Finished blocks never change. Only the open block, the prompt and the status box are repainted. A running call shows its last four rows. The working line over the prompt says how long the turn has taken.">
+<title>Streaming: A session has the whole screen (the frames show its rows without the empty ones). Finished blocks never change. Only the open block, the prompt and the status box are repainted. A running call shows its last four rows. The working line over the prompt says how long the turn has taken.</title>
 <rect width="876" height="322" rx="10" fill="#1A1917"/>
 <g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="14" fill="#E8E4DA">
 <rect x="12.0" y="18" width="852.0" height="22" rx="4" fill="#302E2A"/>

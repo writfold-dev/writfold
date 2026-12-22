@@ -45,6 +45,14 @@ pub enum Outcome {
         column: u16,
         row: u16,
     },
+    Scroll(crate::full::Move),
+    Drag {
+        column: u16,
+        row: u16,
+    },
+    Release,
+    /// Copy what is selected, again.
+    Copy,
 }
 
 /// The prompt as last edited, and the footer's two lines.
@@ -140,6 +148,10 @@ impl Surface {
                 Outcome::Repaint
             }
             Input::Click { column, row } => Outcome::Click { column, row },
+            Input::Scroll(by) => Outcome::Scroll(by),
+            Input::Drag { column, row } => Outcome::Drag { column, row },
+            Input::Release => Outcome::Release,
+            Input::Copy => Outcome::Copy,
         }
     }
 
@@ -187,6 +199,7 @@ impl Surface {
     ) -> Frame {
         let (rows, cursor) = self.chrome(room, status, agents, to);
         let top = frame.live.len();
+        frame.fixed = rows.len();
         frame.live.extend(rows);
         // No cursor rests in a box: the keys are its, not the prompt's.
         frame.cursor = self

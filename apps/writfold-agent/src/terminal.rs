@@ -10,12 +10,14 @@ const PASTE_ON: &str = "\x1b[?2004h";
 const PASTE_OFF: &str = "\x1b[?2004l";
 /// Report presses (SGR coordinates): on only while agent rows show.
 pub const MOUSE_ON: &str = "\x1b[?1000h\x1b[?1006h";
-pub const MOUSE_OFF: &str = "\x1b[?1000l\x1b[?1006l";
+/// The same with motion while a button is down, for selecting.
+pub const DRAG_ON: &str = "\x1b[?1000h\x1b[?1002h\x1b[?1006h";
+pub const MOUSE_OFF: &str = "\x1b[?1002l\x1b[?1000l\x1b[?1006l";
 /// Enter and leave the alternate screen, saving and restoring the cursor.
 pub const ENTER_OVERLAY: &str = "\x1b[?1049h";
 pub const LEAVE_OVERLAY: &str = "\x1b[?1049l";
 
-/// Whether the pager's overlay holds the alternate screen.
+/// Whether the alternate screen is held, by the pager or the full screen.
 static OVERLAY: AtomicBool = AtomicBool::new(false);
 
 /// Record that the overlay took or gave back the alternate screen, so a

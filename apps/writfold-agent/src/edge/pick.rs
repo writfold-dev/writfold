@@ -35,6 +35,10 @@ pub struct Shared {
     paged: AtomicBool,
     /// Messages wait for the next request: Up takes them back (#872).
     waiting: AtomicBool,
+    /// The session has the full screen: keys scroll it (#873).
+    full: AtomicBool,
+    /// Text of the transcript is selected: Ctrl+C copies it.
+    picked: AtomicBool,
     /// A prompt the loop put in the editor, until the reader takes it.
     loaded: std::sync::Mutex<Option<String>>,
 }
@@ -44,6 +48,22 @@ impl Shared {
     pub fn set_box(&self, keys: bool, typing: bool) {
         self.boxed.store(keys, Ordering::Relaxed);
         self.typing.store(typing, Ordering::Relaxed);
+    }
+
+    pub fn set_full(&self, on: bool) {
+        self.full.store(on, Ordering::Relaxed);
+    }
+
+    pub fn full(&self) -> bool {
+        self.full.load(Ordering::Relaxed)
+    }
+
+    pub fn set_picked(&self, some: bool) {
+        self.picked.store(some, Ordering::Relaxed);
+    }
+
+    pub fn picked(&self) -> bool {
+        self.picked.load(Ordering::Relaxed)
     }
 
     pub fn set_waiting(&self, some: bool) {

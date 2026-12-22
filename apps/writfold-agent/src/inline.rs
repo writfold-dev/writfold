@@ -63,6 +63,8 @@ pub struct Inline<W: Write> {
     /// written. A press on a row means nothing where it is not known.
     top: Option<usize>,
     height: usize,
+    /// The full screen's state, when the session has it (#873).
+    pub(crate) full: Option<crate::full::Page>,
     /// Bytes written by the last frame, for the frame-size budget.
     pub last_bytes: usize,
 }
@@ -82,6 +84,7 @@ impl<W: Write> Inline<W> {
             at: 0,
             top: None,
             height: 0,
+            full: None,
             last_bytes: 0,
         }
     }
@@ -102,6 +105,10 @@ impl<W: Write> Inline<W> {
     /// painted below the scrollback can be trusted. Clear the live region;
     /// the next frame repaints it whole. The scrollback is not touched.
     pub fn resized(&mut self) -> io::Result<()> {
+        if let Some(full) = self.full.as_mut() {
+            full.repaint();
+            return Ok(());
+        }
         let mut out = String::new();
         self.seek(&mut out, 0);
         out.push_str(CLEAR_ROW);
@@ -113,6 +120,11 @@ impl<W: Write> Inline<W> {
 
     /// Write one frame: committed rows first, then the changed live rows.
     pub fn paint(&mut self, frame: Frame) -> io::Result<()> {
+        if let Some(full) = self.full.as_mut() {
+            let out = full.paint(frame, &self.theme);
+            self.last_bytes = out.len();
+            return self.raw(&out);
+        }
         let mut out = String::from(BEGIN);
         out.push_str(HIDE_CURSOR);
         if !frame.commit.is_empty() {
@@ -171,6 +183,9 @@ impl<W: Write> Inline<W> {
     /// The screen is `height` rows tall now. A region that ended on the
     /// last row still does; otherwise where it starts is no longer known.
     pub fn sized(&mut self, height: usize) {
+        if let Some(full) = self.full.as_mut() {
+            full.sized(height);
+        }
         let at_bottom = self
             .top
             .is_some_and(|top| top.saturating_add(self.painted.len()) >= self.height);
@@ -197,17 +212,44 @@ impl<W: Write> Inline<W> {
 
     /// Which row of the live region a screen row is, if that is known.
     pub fn region_row(&self, screen_row: usize) -> Option<usize> {
+        if let Some(full) = &self.full {
+            return full.region_row(screen_row);
+        }
         let row = screen_row.checked_sub(self.top?)?;
         (row < self.painted.len()).then_some(row)
     }
 
     /// How many rows the live region has.
     pub fn region_len(&self) -> usize {
+        if let Some(full) = &self.full {
+            return full.region_len();
+        }
         self.painted.len()
     }
 
     pub fn theme(&self) -> &Theme {
         &self.theme
+    }
+
+    /// Take the whole screen (#873): what was on it comes back at the end.
+    pub fn go_full(&mut self, height: usize) -> io::Result<()> {
+        self.full = Some(crate::full::Page::new(height, self.theme.measure()));
+        crate::terminal::overlay(true);
+        self.raw(crate::terminal::ENTER_OVERLAY)
+    }
+
+    /// The pager takes the screen or gives it back. The full screen has it
+    /// already and only paints itself again.
+    pub fn overlay(&mut self, open: bool) -> io::Result<()> {
+        if self.full.is_none() {
+            crate::terminal::overlay(open);
+            self.raw(if open {
+                crate::terminal::ENTER_OVERLAY
+            } else {
+                crate::terminal::LEAVE_OVERLAY
+            })?;
+        }
+        if open { Ok(()) } else { self.resized() }
     }
 
     /// Write bytes that are not a frame (the pager's overlay), flushed.
@@ -218,6 +260,10 @@ impl<W: Write> Inline<W> {
 
     /// Leave the live region as it is, with the cursor below it.
     pub fn finish(mut self) -> io::Result<W> {
+        if self.full.is_some() {
+            // The terminal gives the shell's screen back (`Terminal::leave`).
+            return Ok(self.sink);
+        }
         let mut out = String::new();
         let below = self.painted.len();
         self.seek(&mut out, below);
@@ -237,6 +283,7 @@ mod tests {
         Frame {
             commit: lines(commit),
             live: lines(live),
+            fixed: 0,
             cursor: None,
         }
     }

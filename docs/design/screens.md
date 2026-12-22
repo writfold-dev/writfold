@@ -50,7 +50,7 @@ Core answers at session start, before any prompt. What it injects is a host bloc
 
 **Partly built.** The screen is built. Live keys only: [#560](https://github.com/writfold-dev/writfold/issues/560).
 
-Finished blocks go to the scrollback once. Only the open block, the prompt and the status box are repainted. A running call shows its last four rows. No spinner: the status line says what is happening.
+A session has the whole screen (the frames show its rows without the empty ones). Finished blocks never change. Only the open block, the prompt and the status box are repainted. A running call shows its last four rows. The working line over the prompt says how long the turn has taken.
 
 ![Streaming](screens/stream.svg)
 

@@ -45,8 +45,8 @@ impl Present {
     /// Open the pager: on the request in front, if one waits (read from its
     /// top), else on the definition a list is on, else on the transcript (at
     /// its end).
-    pub(super) fn open_pager(&mut self, scene: &Scene, size: Size) -> (Pager, &'static str) {
-        let (mut pager, enter) = Pager::open();
+    pub(super) fn open_pager(&mut self, scene: &Scene, size: Size) -> Pager {
+        let mut pager = Pager::default();
         self.reading = self.definition(scene).map(|def| Sheet {
             name: "definition",
             title: format!("{} · {}", def.id, def.file),
@@ -61,7 +61,7 @@ impl Present {
             let total = self.pager_rows(scene, self.room(size), None).len();
             pager.moved(Key::Top, total, size.height.saturating_sub(1).max(1));
         }
-        (pager, enter)
+        pager
     }
 
     /// The word the pager's last row begins with.
@@ -80,14 +80,14 @@ impl Present {
         scene: &Scene,
         size: Size,
     ) -> io::Result<()> {
-        let (mut pager, enter) = Pager::open();
+        let mut pager = Pager::default();
         self.reading = Some(page);
         self.showing = Showing::Text;
         let total = self.pager_rows(scene, self.room(size), None).len();
         pager.moved(Key::Top, total, size.height.saturating_sub(1).max(1));
         self.pager = Some(pager);
         self.shared.paged();
-        screen.raw(enter)
+        screen.overlay(true)
     }
 
     /// The rows the pager shows: the request in front, whole, while one

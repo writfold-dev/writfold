@@ -11,7 +11,9 @@ opposite of the in-process load test's lower bound.
 
 Reported per width and load: launch to first prompt over ten warm
 launches, and key to painted cell over N keys typed every 97 ms, as
-p50/p95/p99 in ms, with the machine's load average at the start.
+p50/p95/p99 in ms, with the machine's load average at the start. The p95 of
+ten launches is the slowest one, which measures the machine: the launch budget
+is on the median.
 """
 import os
 import subprocess
@@ -138,7 +140,7 @@ def main():
                 # (`--load-test`), read with the load average above.
                 failed = [text for ok, text in (
                     (pct(typed, 95) <= 50, 'key to painted cell p95 over 50 ms'),
-                    (pct(first, 95) <= 50, 'launch to first prompt p95 over 50 ms')) if not ok]
+                    (pct(first, 50) <= 50, 'launch to first prompt p50 over 50 ms')) if not ok]
                 if failed:
                     sys.exit(f'{name} · {cols} cols: ' + ', '.join(failed))
         woke = idle_wakeups(root)

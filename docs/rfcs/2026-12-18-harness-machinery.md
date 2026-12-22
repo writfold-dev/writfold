@@ -163,7 +163,9 @@ the session (a submitted prompt, an interrupt) becomes a lossless event.
 The terminal is where a harness is felt. The design removes work instead of
 doing it faster.
 
-1. **Inline, not full-screen.** Finished blocks are written **once** into
+1. **Inline, not full-screen.** (Amended 22 December 2026, #873: the full
+   screen is the default and inline is a setting; see the decision log.)
+   Finished blocks are written **once** into
    the terminal's own scrollback and never touched again. Scrolling, search
    and copy are the terminal's, at the terminal's speed. `Ctrl+O` opens a
    pager overlay for retained output; that is the only full-screen surface.
@@ -299,7 +301,11 @@ in it reads a KB.
   long-lived threads. Rejected for the engine and core loop.
 - **A full-screen terminal with its own scrollback.** Every frame then
   costs in proportion to the viewport, and search and copy must be
-  rebuilt. Rejected in favour of the terminal's scrollback.
+  rebuilt. Rejected in favour of the terminal's scrollback. Reversed on
+  22 December 2026 (#873) after the owner used it: in the scrollback the
+  prompt moves, the start of a session is mixed with the shell's output, and
+  selecting does not copy. The cost is paid by writing only the rows that
+  changed, and by one selection of our own.
 - **An engine process and a client.** Useful for several front ends; there
   is one. Rejected until there is a second.
 - **A broadcast event bus that tools and extensions subscribe to.** It
@@ -422,3 +428,10 @@ in it reads a KB.
   20 ms (measured p50 15.6 ms, p95 18.6 ms at load 8: a thin margin, and
   that cost is mostly Core's own work, not the harness's). The 16-child key
   to painted cell is the terminal load test's.
+- **22 December 2026: the full screen is the default** (#873, the owner's
+  decision after using v0.6.0-dev.83). `Full` holds the transcript's rows,
+  the window over them and the selection, and is tested without a terminal;
+  `Page` writes the rows that changed. A selection is kept in transcript
+  rows, so it stays on its text while more arrives. A resize lays the
+  transcript out again. `[screen] mode = "inline"` keeps the first design,
+  and the pager is the same in both.

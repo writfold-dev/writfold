@@ -17,7 +17,7 @@ s fable-5.2 · fix/timeout-default · ctx 4%{>}session 7f3a9c
 t idle · ctrl+o output · ctrl+c clear, again to exit
 
 ## stream | Streaming | partial | The screen is built. Live keys only: #560.
-Finished blocks go to the scrollback once. Only the open block, the prompt and the status box are repainted. A running call shows its last four rows. No spinner: the status line says what is happening.
+A session has the whole screen (the frames show its rows without the empty ones). Finished blocks never change. Only the open block, the prompt and the status box are repainted. A running call shows its last four rows. The working line over the prompt says how long the turn has taken.
 c ❯ Restore the 5 ms default and run the timeout tests.
 p ● The default lives in the config loader. I'll run the tests that pin it first.
 w ● Run(cargo test -p harbor timeout)

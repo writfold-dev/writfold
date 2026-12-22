@@ -7,6 +7,7 @@
 //! [`PASS_TIME`] of engine work before it paints, and sleeps on the queue
 //! with no timer when nothing is due, so an idle session wakes for nothing.
 use crate::editor::Draft;
+use crate::full::Move;
 use crate::queue::{Queue, Taken};
 use crate::recall::Recall;
 use crossterm::event::{
@@ -54,7 +55,10 @@ pub enum Rewind {
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub enum Input {
     /// The prompt as it now stands, and the cursor's byte offset in it.
-    Draft { text: String, cursor: usize },
+    Draft {
+        text: String,
+        cursor: usize,
+    },
     /// The operator sent the prompt.
     Submit(String),
     /// Up on an empty prompt while messages wait (#872).
@@ -72,7 +76,10 @@ pub enum Input {
     /// A key for the agent picker.
     Pick(PickKey),
     /// The line of mail being written, and the cursor's byte offset in it.
-    MailDraft { text: String, cursor: usize },
+    MailDraft {
+        text: String,
+        cursor: usize,
+    },
     /// A key of the decision box, which has the keys while it is armed.
     Box(writfold_harness_view::decide::Key),
     /// Shift+Tab: switch between auto and confirm (#550).
@@ -89,7 +96,20 @@ pub enum Input {
     /// Enter on the hidden key: the text, which prints as nothing.
     Entered(crate::auth::Hidden),
     /// A press of the left mouse button, in the terminal's cells.
-    Click { column: u16, row: u16 },
+    Click {
+        column: u16,
+        row: u16,
+    },
+    /// The full screen's window, moved by a key or the wheel (#873).
+    Scroll(Move),
+    /// The pointer moved with the button down, and the button went up.
+    Drag {
+        column: u16,
+        row: u16,
+    },
+    Release,
+    /// Ctrl+C while text is selected.
+    Copy,
 }
 
 /// The editor's side of the input thread: the prompt, and whether the
@@ -253,6 +273,9 @@ impl Reader {
             self.paging = moved != Some(Page::Close);
             return moved.map(Input::Page).into_iter().collect();
         }
+        if ctrl(&key, 'c') && self.shared.picked() {
+            return vec![Input::Copy];
+        }
         if self.shared.login() != 0 {
             return self.login_key(&key);
         }
@@ -288,6 +311,13 @@ impl Reader {
             && let Some(inputs) = self.recalled(&key)
         {
             return inputs;
+        }
+        // After the lists under the prompt, which page with the same keys.
+        if self.shared.full()
+            && self.pick.mode != Mode::Open
+            && let Some(by) = mouse::scrolls(&key)
+        {
+            return vec![Input::Scroll(by)];
         }
         if let Some(inputs) = self.picking(&key) {
             return inputs;
@@ -390,6 +420,7 @@ impl Reader {
                     row: mouse.row,
                 }]
             }
+            Key::Mouse(mouse) => self.mouse(mouse),
             _ => Vec::new(),
         }
     }
@@ -456,6 +487,7 @@ pub fn wait(from: &Keys, timeout: Option<Duration>) -> Option<Input> {
 }
 
 mod lists;
+mod mouse;
 pub mod pick;
 mod sign_in;
 #[cfg(test)]
