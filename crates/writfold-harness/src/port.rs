@@ -60,6 +60,10 @@ pub trait Model: Send {
     /// Name this model in every request from the next one on (#848).
     fn choose(&mut self, _choice: &crate::event::ModelChoice) {}
 
+    /// A child started. It keeps the model named now for as long as it
+    /// runs: a later [`Model::choose`] is not about it (#973).
+    fn started(&mut self, _agent: AgentId) {}
+
     /// Take back into the agent's conversation what passed before this
     /// process started (a resume), in order. Nothing is asked. A model that
     /// keeps no conversation has nothing to take back.

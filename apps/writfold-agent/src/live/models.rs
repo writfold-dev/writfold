@@ -37,14 +37,18 @@ impl Catalogue {
         }
     }
 
-    fn show(&self, present: &mut Present, header: String, found: Vec<String>) {
+    fn show(&self, present: &mut Present, header: String, found: Vec<String>, whole: bool) {
         let mut all = found;
         for id in &self.ids {
             if !all.contains(id) {
                 all.push(id.clone());
             }
         }
-        present.offer(header, all.iter().map(|id| provider::models::known(id)));
+        present.offer(
+            header,
+            all.iter().map(|id| provider::models::known(id)),
+            whole,
+        );
         present.clock.mark(Cause::Stream);
     }
 
@@ -60,6 +64,7 @@ impl Catalogue {
                     present,
                     "reading the models your plan offers…".into(),
                     Vec::new(),
+                    false,
                 );
                 let (to, from) = channel();
                 let source = self.source.clone();
@@ -73,7 +78,8 @@ impl Catalogue {
                 self.state = State::Reading(from);
             }
             State::Unread if open => {
-                self.show(present, format!("models · {KEYS}"), provider::models::ids());
+                let ids = provider::models::ids();
+                self.show(present, format!("models · {KEYS}"), ids, false);
                 self.state = State::Read;
             }
             State::Reading(from) => {
@@ -84,12 +90,13 @@ impl Catalogue {
                 };
                 match answer {
                     Ok(found) => {
-                        self.show(present, format!("models your plan offers · {KEYS}"), found);
+                        let header = format!("models your plan offers · {KEYS}");
+                        self.show(present, header, found, true);
                         self.state = State::Read;
                     }
                     Err(why) => {
                         let header = format!("your plan's models could not be read: {why}");
-                        self.show(present, header, Vec::new());
+                        self.show(present, header, Vec::new(), false);
                         self.state = State::Failed;
                     }
                 }

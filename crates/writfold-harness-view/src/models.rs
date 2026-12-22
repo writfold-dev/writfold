@@ -20,6 +20,9 @@ pub struct Models {
     /// Where the rows are from, or why they could not be read.
     pub header: String,
     pub all: Vec<Known>,
+    /// Whether `all` is everything this sign-in offers, so that a name
+    /// outside it is wrong: a plan's catalogue that was read.
+    pub whole: bool,
     pub used: ModelChoice,
 }
 
@@ -36,6 +39,37 @@ pub(crate) fn tokens(count: u64) -> String {
         return format!("{whole}{point}{cents}M");
     }
     format!("{}k", count.div_euclid(1_000))
+}
+
+/// Every effort a provider may name, for a model whose own are not known.
+const EFFORTS: [&str; 7] = ["none", "minimal", "low", "medium", "high", "xhigh", "max"];
+
+/// Why `choice` is not set unless the operator insists: a name the whole
+/// list lacks, or an effort `known`, the model's, does not take.
+pub fn refusal(models: &Models, known: &Known, choice: &ModelChoice) -> Option<String> {
+    let id = &choice.id;
+    if models.whole && !models.all.iter().any(|model| model.id == *id) {
+        let listed: Vec<&str> = models.all.iter().map(|model| model.id.as_str()).collect();
+        let listed = listed.join(", ");
+        return Some(format!(
+            "your plan does not list {id} · it lists {listed} · not set; \
+             /model {id} --force uses it anyway"
+        ));
+    }
+    let word = choice.effort.as_deref()?;
+    let takes: &[&str] = if known.efforts.is_empty() {
+        &EFFORTS
+    } else {
+        known.efforts
+    };
+    if takes.contains(&word) {
+        return None;
+    }
+    let takes = takes.join(", ");
+    Some(format!(
+        "{id} does not take the effort {word} · it takes {takes} · not set; \
+         /model {id} {word} --force sends it anyway"
+    ))
 }
 
 /// The rows for what is typed after the command word, and their header.
@@ -57,15 +91,21 @@ fn row(models: &Models, model: &Known) -> Row {
         || "window not known".to_owned(),
         |window| format!("{} window", tokens(window)),
     );
-    let effort = match &models.used.effort {
-        Some(word) if used => format!(" · effort {word}"),
+    let takes = match model.efforts {
+        [] => String::new(),
+        [only] => format!(" · {only}"),
+        [first, .., last] => format!(" · {first} to {last}"),
+    };
+    let set = match &models.used.effort {
+        Some(word) if used => format!(" · now {word}"),
+        None if used => " · now default".to_owned(),
         _ => String::new(),
     };
     let next = if model.efforts.is_empty() { "" } else { " " };
     Row {
         id: format!("{WORD}{}{next}", model.id),
         label: model.id.clone(),
-        middle: format!("{window}{effort}"),
+        middle: format!("{window}{takes}{set}"),
         right: if used { "in use" } else { "" }.to_owned(),
         off: None,
     }

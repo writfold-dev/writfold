@@ -49,16 +49,16 @@ s gpt-6.3-astra · Using ChatGPT plan · auto · ctx 4%
 t idle · ↑↓ move · enter load · ctrl+o read · esc close
 
 ## model | /model | built | The models this sign-in offers, and the effort: #848.
-On a ChatGPT plan the rows are the account's own catalogue, read once when the list opens. Enter on a model that takes an effort shows its efforts as a second list.
+On a ChatGPT plan the rows are the account's own catalogue, read once when the list opens. Enter on a model that takes an effort shows its efforts as a second list. A name the plan's catalogue lacks, or an effort the model does not take, is answered at once and not set; `--force` sets it anyway. A choice made while a turn runs is used by the turn's next request; a child that is running keeps its model. The status box names the effort when it is not the model's own.
 =
 p ❯ /model
 =
 d   models your plan offers · enter chooses · esc closes
-l ❯ gpt-6.3-astra       1.05M window   effort medium   in use
-l   another-model       128k window   no effort setting
+l ❯ gpt-6.3-astra       1.05M window · low to max · now medium   in use
+l   another-model       128k window
 l   a-third-model       window not known
 o ~/work/harbor · fix/timeout-default · 2 changed
-s gpt-6.3-astra · Using ChatGPT plan · auto · ctx 4%
+s gpt-6.3-astra · effort medium · Using ChatGPT plan · auto · ctx 4%
 t idle · ↑↓ move · enter choose · esc close
 
 ## resume | /resume | built | The sessions of this work tree: #849. What the model remembers of one: #470.

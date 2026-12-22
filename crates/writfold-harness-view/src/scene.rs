@@ -167,6 +167,8 @@ pub struct Scene {
     owed: Vec<(AgentId, String)>,
     /// The skills the main agent holds, by ID (`/skills`).
     pub loaded: BTreeSet<String>,
+    /// The agents whose last request failed, until their turn ends.
+    broke: BTreeSet<AgentId>,
     /// The requests that failed: whose, the number and why.
     pub failed: Vec<(AgentId, u64, String)>,
     /// Calls that were running when an interrupt, a stop or a resume
@@ -372,7 +374,11 @@ impl Scene {
             self.owed.retain(|(who, _)| *who != agent);
         }
         let owed = (self.owed.iter()).find(|(who, _)| *who == agent);
+        // A request the provider refused ends a turn as a stop does, and
+        // nobody stopped it.
+        let broke = self.broke.remove(&agent) && how == Ended::Interrupted;
         let status = match (how, owed) {
+            _ if broke => "failed".to_owned(),
             (Ended::Unsettled, Some((_, what))) => format!("{}; next: {what}", ended(how)),
             _ => ended(how).to_owned(),
         };

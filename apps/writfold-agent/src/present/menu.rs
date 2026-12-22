@@ -6,6 +6,7 @@ use crate::inline::Inline;
 use crate::pager::Pager;
 use crate::provider;
 use std::io::{self, Write};
+use writfold_harness::event::ModelChoice;
 use writfold_harness_view::{
     declared::{self, Def},
     layout::{self, Room},
@@ -85,9 +86,19 @@ impl Present {
     }
 
     /// The models to list, and where they are from.
-    pub fn offer(&mut self, header: String, all: impl Iterator<Item = models::Known>) {
+    pub fn offer(&mut self, header: String, all: impl Iterator<Item = models::Known>, whole: bool) {
         self.models.header = header;
+        self.models.whole = whole;
         self.models.all = all.collect();
+    }
+
+    /// Why `/model` does not set `choice` unless insisted on.
+    pub fn refusal(&self, choice: &ModelChoice) -> Option<String> {
+        let listed = self.models.all.iter().find(|one| one.id == choice.id);
+        let known = listed
+            .cloned()
+            .unwrap_or_else(|| provider::models::known(&choice.id));
+        models::refusal(&self.models, &known, choice)
     }
 
     /// A submitted line: a command, a note saying why it is none, or a prompt.
@@ -296,6 +307,7 @@ mod tests {
                     id: id.into(),
                     effort: effort.map(str::to_owned),
                 },
+                false,
             ))
         };
         assert_eq!(

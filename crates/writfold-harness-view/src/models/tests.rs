@@ -8,6 +8,7 @@ fn models() -> Models {
     };
     Models {
         header: "models".into(),
+        whole: false,
         all: vec![
             known("big-one", Some(1_050_000), &["low", "high"]),
             known("small", Some(128_000), &[]),
@@ -42,7 +43,7 @@ fn a_model_with_efforts_opens_them_and_one_without_is_chosen() {
             row(
                 "/model big-one ",
                 "big-one",
-                "1.05M window · effort high",
+                "1.05M window · low to high · now high",
                 "in use"
             ),
             row("/model small", "small", "128k window", ""),
@@ -88,4 +89,51 @@ fn a_window_is_never_shown_larger_than_it_is() {
     ] {
         assert_eq!(tokens(count), want);
     }
+}
+
+fn chosen(id: &str, effort: Option<&str>) -> ModelChoice {
+    ModelChoice {
+        id: id.into(),
+        effort: effort.map(str::to_owned),
+    }
+}
+
+fn refused(whole: bool, id: &str, effort: Option<&str>) -> Option<String> {
+    let mut models = models();
+    models.whole = whole;
+    let listed = models.all.iter().find(|one| one.id == id).cloned();
+    refusal(&models, &listed.unwrap_or_default(), &chosen(id, effort))
+}
+
+#[test]
+fn a_name_a_whole_list_lacks_is_refused_with_the_list() {
+    let why = refused(true, "no-such", None).unwrap_or_default();
+    assert_eq!(
+        why,
+        "your plan does not list no-such · it lists big-one, small, new · not set; \
+         /model no-such --force uses it anyway"
+    );
+    // A list that may not be all there is refuses no name.
+    assert_eq!(refused(false, "no-such", None), None);
+    assert_eq!(refused(true, "small", None), None);
+}
+
+#[test]
+fn an_effort_a_model_does_not_take_is_refused_with_its_efforts() {
+    assert_eq!(refused(false, "big-one", Some("high")), None);
+    let why = refused(false, "big-one", Some("max")).unwrap_or_default();
+    assert_eq!(
+        why,
+        "big-one does not take the effort max · it takes low, high · not set; \
+         /model big-one max --force sends it anyway"
+    );
+    // A model whose efforts are not known takes any word a provider names.
+    for word in ["none", "minimal", "max"] {
+        assert_eq!(refused(false, "new", Some(word)), None, "{word}");
+    }
+    let why = refused(false, "new", Some("ludicrous")).unwrap_or_default();
+    assert!(
+        why.contains("it takes none, minimal, low, medium, high, xhigh, max ·"),
+        "{why}"
+    );
 }

@@ -592,7 +592,9 @@ A table whose columns cannot each keep 8 cells (or their own width, if less) is 
 
 ### The model
 
-`/model` sets the model and its effort from the next request on, for the main agent and its children. The choice is journaled, so a resumed session keeps it. If the provider refuses the model, the next request fails with the provider's own words, and the choice stands until you make another.
+`/model` sets the model and its effort from the next request on. You may type it while a turn runs: the turn's next request already uses it. A child that is running keeps the model it started with, and a child started afterwards takes yours. The choice is journaled, so a resumed session keeps it, and the status box names the effort when it is not the model's own.
+
+A name your plan does not list is answered at once and not set, and so is an effort the model does not take. Add `--force` to set it anyway. The name is checked only once your plan's list has been read, which happens when `/model` first opens it. With an API key any name is taken. If the provider refuses a request, the turn ends `failed` with the provider's own words, and the choice stands until you make another.
 
 With a ChatGPT sign-in the list is what your plan offers, asked of the provider when the list first opens. If that fails, the header says why, and opening the list again asks again. With an API key the list is the models the harness knows, and nothing is asked. A model the harness does not know shows `window not known` and no efforts.
 

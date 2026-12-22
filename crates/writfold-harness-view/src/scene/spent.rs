@@ -89,6 +89,7 @@ impl Scene {
         let text = if reason == "interrupted" {
             reason.to_owned()
         } else {
+            self.broke.insert(agent);
             format!("the model's response failed: {reason}")
         };
         self.push(block(agent, BlockKind::Notice, text, false));

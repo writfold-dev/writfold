@@ -170,6 +170,7 @@ impl Table<'_> {
         let home = std::env::home_dir();
         Fields {
             model: Some(model.id.clone()),
+            effort: model.effort.clone(),
             session: Some(at.session.clone()),
             plan: self.source.plan(),
             folder: Some(escape(&crate::instructions::shown(
@@ -257,6 +258,13 @@ impl Table<'_> {
                     }
                     return Ok(Next::Leave);
                 }
+                Step::Slash(Command::Model(choice, force)) => {
+                    match present.refusal(&choice).filter(|_| !force) {
+                        Some(why) => scene.note(&escape(&why)),
+                        None => send(live, Event::Model(choice)),
+                    }
+                    present.clock.mark(Cause::Input);
+                }
                 step => act(step, live, &scene),
             }
         }
@@ -343,7 +351,7 @@ fn command_event(command: Command) -> Option<Event> {
     match command {
         Command::Approvals => Some(Event::ListApprovals),
         Command::Revoke(approval) => Some(Event::Revoke { approval }),
-        Command::Model(choice) => Some(Event::Model(choice)),
+        Command::Model(choice, _) => Some(Event::Model(choice)),
         Command::Compact(words) => Some(Event::Compact { asked: Some(words) }),
         // Signing in is the loop's own (`signin`); the engine gets only
         // the mode it changed to. Help and leaving are the presenter's.

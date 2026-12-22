@@ -47,7 +47,9 @@ pub enum Command {
     /// Open the list of models.
     Models,
     /// Use this model from the next request (#848).
-    Model(ModelChoice),
+    /// The model to use, and whether it was insisted on with `--force`:
+    /// then neither its name nor its effort is checked.
+    Model(ModelChoice, bool),
     /// Open the list of earlier sessions.
     Sessions,
     /// End this session and open this one (#849).
@@ -107,6 +109,24 @@ pub enum Refused {
     Unknown(String),
 }
 
+/// `ID [EFFORT] [--force]`.
+fn model(words: &[&str]) -> Option<Command> {
+    let (words, force) = match words {
+        [head @ .., "--force"] => (head, true),
+        _ => (words, false),
+    };
+    let (id, effort) = match words {
+        [id] => (id, None),
+        [id, effort] => (id, Some((*effort).to_owned())),
+        _ => return None,
+    };
+    let choice = ModelChoice {
+        id: (*id).to_owned(),
+        effort,
+    };
+    Some(Command::Model(choice, force))
+}
+
 /// Read a submitted line.
 pub fn parse(line: &str) -> Result<Command, Refused> {
     let line = line.trim();
@@ -125,14 +145,7 @@ pub fn parse(line: &str) -> Result<Command, Refused> {
             })
         }
         ["/model"] => Ok(Command::Models),
-        ["/model", id] => Ok(Command::Model(ModelChoice {
-            id: (*id).to_owned(),
-            effort: None,
-        })),
-        ["/model", id, effort] => Ok(Command::Model(ModelChoice {
-            id: (*id).to_owned(),
-            effort: Some((*effort).to_owned()),
-        })),
+        ["/model", words @ ..] => model(words).ok_or_else(|| Refused::Unknown(line.to_owned())),
         ["/diff"] => Ok(Command::Diff),
         // Their words are kept as typed: Core's verb line, or the operator's.
         ["/kb", ..] => Ok(Command::Kb(rest(line, "/kb"))),
