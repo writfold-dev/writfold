@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="540" height="388" viewBox="0 0 540 388" role="img" aria-label="/usage map at sixty columns, in ASCII: Twenty-six weeks are fifty-one cells, so the grid is the same at every width. Only the rows under it wrap.">
+<title>/usage map at sixty columns, in ASCII: Twenty-six weeks are fifty-one cells, so the grid is the same at every width. Only the rows under it wrap.</title>
+<rect width="540" height="388" rx="10" fill="#1A1917"/>
+<g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="14" fill="#E8E4DA">
+<text y="33" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">usage map - tokens the provider reported, by day</tspan></text>
+<text y="77" xml:space="preserve"><tspan x="18.0" fill="#918D84">         Jul     Aug       Sep     Oct     Nov       Dec</tspan></text>
+<text y="99" xml:space="preserve"><tspan x="18.0" fill="#918D84">  Mo                                   3 4 - 3 4 - - 1 1 3</tspan></text>
+<text y="121" xml:space="preserve"><tspan x="18.0" fill="#918D84">  Tu                                   2 2 - 2 2 2 - 2 3 2</tspan></text>
+<text y="143" xml:space="preserve"><tspan x="18.0" fill="#918D84">  We                                 4 2 - 1 3 2 3 2 4 4</tspan></text>
+<text y="165" xml:space="preserve"><tspan x="18.0" fill="#918D84">  Th                                 - 3 3 3 - - 2 3 1 2</tspan></text>
+<text y="187" xml:space="preserve"><tspan x="18.0" fill="#918D84">  Fr                                 3 - 1 2 4 4 - 1 2 3</tspan></text>
+<text y="209" xml:space="preserve"><tspan x="18.0" fill="#918D84">  Sa                                 - - - - 1 - - - - -</tspan></text>
+<text y="231" xml:space="preserve"><tspan x="18.0" fill="#918D84">  Su                                 - - 1 - - - - - 1 -</tspan></text>
+<text y="275" xml:space="preserve"><tspan x="18.0" fill="#918D84">  - none  1 to 1.1M  2 to 2.2M  3 to 3.3M  4 to 4.4M</tspan></text>
+<text y="297" xml:space="preserve"><tspan x="18.0" fill="#918D84">  blank: before the record began, 14 Oct</tspan></text>
+<text y="319" xml:space="preserve"><tspan x="18.0" fill="#918D84">  42 days with use - 61.4M tokens in 2,140 requests</tspan></text>
+<text y="341" xml:space="preserve"><tspan x="18.0" fill="#918D84">  busiest 16 Dec, 4.4M</tspan></text>
+<text y="363" xml:space="preserve"><tspan x="18.0" fill="#918D84">usage map - rows 1-15 of 15 - esc or q closes</tspan></text>
+</g>
+</svg>

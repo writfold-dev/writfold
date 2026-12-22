@@ -105,6 +105,22 @@ Ten tones, no decoration; the table is in [palette.md](palette.md).
 
 Adding a tone needs an RFC change: the palette is closed on purpose.
 
+## Meters and day cells
+
+Planned, in the [usage limits RFC](../rfcs/2026-12-22-usage-limits-and-activity.md); drawn in
+[commands.md](commands.md#usagelimits).
+
+- **A meter is `▰▱`**, amber on faint, as the context meter is. It shows a share the provider
+  stated and nothing else. No cell is lit at 0 and all are lit only at 100%, so the meter never
+  says "empty" or "full" unless the number does. Colour marks no threshold.
+- **A day is one cell whose height is its level**: `·` for none, then `▁ ▃ ▅ ▇`. The level is
+  read without colour, and a legend states its bounds as numbers. In ASCII the levels are
+  `1 2 3 4`.
+- **Unknown is blank, not zero.** A day before the record began, or a limit no response stated,
+  is left out.
+- **A time is written as a time** (`resets 22 Dec 17:40`), never as a countdown: a printed block
+  does not change.
+
 ## Widths
 
 - **Drawn at 100 columns, holds at 60.** Transcript rows wrap by word under their own gutter; a

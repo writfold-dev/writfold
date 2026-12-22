@@ -227,6 +227,11 @@ so by its absence when there is none.
 - Before the first request: `no request yet this session`.
 - Narrow: an agent row drops the cached count, then cuts the agent's name. A
   number is never cut.
+- Planned: the limits a response stated, as rows with a meter, and a record
+  of use by day (`/usage map`), in the
+  [usage limits RFC](2026-12-22-usage-limits-and-activity.md). The rule
+  above holds there: nothing is computed, and a reset time is shown only
+  when a response stated it.
 
 `Using ChatGPT plan` is also a field of the status box, after the model, while
 requests use the plan: OpenAI's guidance for that sign-in asks for those words
@@ -410,3 +415,7 @@ None blocks the work. For the owner, each with the default taken:
   `/usage` names OpenAI's usage page and infers no reset time, after the
   sign-in route of the [login RFC](2026-12-19-harness-login.md) landed the
   same day.
+- 2026-12-22: the [usage limits RFC](2026-12-22-usage-limits-and-activity.md)
+  adds to `/usage` the limits a response stated and a record of use by day,
+  and the [reports RFC](2026-12-22-agent-reports.md) adds `/reports`. The
+  command table here gains them when they are built.

@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="540" height="608" viewBox="0 0 540 608" role="img" aria-label="The report box at sixty columns: A row wraps inside the box&#x27;s left edge and is never cut: the operator must see all of what will be posted.">
+<title>The report box at sixty columns: A row wraps inside the box&#x27;s left edge and is never cut: the operator must see all of what will be posted.</title>
+<rect width="540" height="608" rx="10" fill="#1A1917"/>
+<g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="14" fill="#E8E4DA">
+<rect x="12.0" y="458" width="516.0" height="22" rx="4" fill="#302E2A"/>
+<text y="33" xml:space="preserve"><tspan x="18.0" fill="#E8B98A">●</tspan><tspan x="34.8" fill="#FAF8F2" font-weight="700">Report</tspan><tspan x="85.2" fill="#E8E4DA">(send 3fa9c1d2)</tspan></text>
+<text y="55" xml:space="preserve"><tspan x="18.0" fill="#66625B">╭─ </tspan><tspan x="43.2" fill="#D97757">you asked · 1 of 3</tspan></text>
+<text y="77" xml:space="preserve"><tspan x="18.0" fill="#66625B">│  </tspan><tspan x="43.2" fill="#E8E4DA">report: post this as a public issue on</tspan></text>
+<text y="99" xml:space="preserve"><tspan x="18.0" fill="#66625B">│  </tspan><tspan x="43.2" fill="#E8E4DA">writfold-dev/writfold?</tspan></text>
+<text y="121" xml:space="preserve"><tspan x="18.0" fill="#66625B">│  </tspan><tspan x="43.2" fill="#E8E4DA">title       search: a second call returns fewer rows</tspan></text>
+<text y="143" xml:space="preserve"><tspan x="18.0" fill="#66625B">│  </tspan><tspan x="43.2" fill="#E8E4DA">            than its receipt says</tspan></text>
+<text y="165" xml:space="preserve"><tspan x="18.0" fill="#66625B">│  </tspan><tspan x="43.2" fill="#E8E4DA">about       search · bug · writfold-agent 0.6.0-dev.85</tspan></text>
+<text y="187" xml:space="preserve"><tspan x="18.0" fill="#66625B">│  </tspan><tspan x="43.2" fill="#E8E4DA">            linux x86_64 · gpt-6.3-astra</tspan></text>
+<text y="209" xml:space="preserve"><tspan x="18.0" fill="#66625B">│  </tspan><tspan x="43.2" fill="#E8E4DA">expected    The receipt said `complete · 14 rows`,</tspan></text>
+<text y="231" xml:space="preserve"><tspan x="18.0" fill="#66625B">│  </tspan><tspan x="43.2" fill="#E8E4DA">            so 14 rows.</tspan></text>
+<text y="253" xml:space="preserve"><tspan x="18.0" fill="#66625B">│  </tspan><tspan x="43.2" fill="#E8E4DA">got         9 rows under the receipt</tspan></text>
+<text y="275" xml:space="preserve"><tspan x="18.0" fill="#66625B">│  </tspan><tspan x="43.2" fill="#E8E4DA">            `complete · 14 rows`.</tspan></text>
+<text y="297" xml:space="preserve"><tspan x="18.0" fill="#66625B">│  </tspan><tspan x="43.2" fill="#E8E4DA">repro       search &quot;unwrap_or&quot; in &lt;path-1&gt;; edit</tspan></text>
+<text y="319" xml:space="preserve"><tspan x="18.0" fill="#66625B">│  </tspan><tspan x="43.2" fill="#E8E4DA">            &lt;path-2.rs&gt;; the same search again</tspan></text>
+<text y="341" xml:space="preserve"><tspan x="18.0" fill="#66625B">│  </tspan><tspan x="43.2" fill="#E8E4DA">seen        2 times in 1 session</tspan></text>
+<text y="363" xml:space="preserve"><tspan x="18.0" fill="#66625B">│  </tspan><tspan x="43.2" fill="#E8E4DA">            fingerprint 3fa9c1d2e07b44aa</tspan></text>
+<text y="385" xml:space="preserve"><tspan x="18.0" fill="#66625B">│  </tspan><tspan x="43.2" fill="#E8E4DA">replaced    2 paths, your home folder</tspan></text>
+<text y="407" xml:space="preserve"><tspan x="18.0" fill="#66625B">│  </tspan><tspan x="43.2" fill="#E8E4DA">sends       the seven rows above and nothing else,</tspan></text>
+<text y="429" xml:space="preserve"><tspan x="18.0" fill="#66625B">│  </tspan><tspan x="43.2" fill="#E8E4DA">            as you, through gh</tspan></text>
+<text y="451" xml:space="preserve"><tspan x="18.0" fill="#66625B">│  </tspan><tspan x="60.0" fill="#918D84">1.</tspan><tspan x="76.8" fill="#E8E4DA"> Yes, post this report</tspan></text>
+<text y="473" xml:space="preserve"><tspan x="18.0" fill="#66625B">│  </tspan><tspan x="43.2" fill="#D97757">❯</tspan><tspan x="60.0" fill="#918D84">2.</tspan><tspan x="76.8" fill="#FAF8F2"> No, keep the draft</tspan></text>
+<text y="495" xml:space="preserve"><tspan x="18.0" fill="#66625B">│  </tspan><tspan x="60.0" fill="#918D84">3.</tspan><tspan x="76.8" fill="#E8E4DA"> No, and drop the draft</tspan></text>
+<text y="517" xml:space="preserve"><tspan x="18.0" fill="#66625B">│  </tspan><tspan x="60.0" fill="#918D84">4.</tspan><tspan x="76.8" fill="#E8E4DA"> No, and edit it first</tspan></text>
+<text y="539" xml:space="preserve"><tspan x="18.0" fill="#66625B">╰─ </tspan></text>
+<text y="561" xml:space="preserve"><tspan x="18.0" fill="#66625B">╭─ </tspan><tspan x="43.2" fill="#D97757">gpt-6.3-astra</tspan><tspan x="152.4" fill="#66625B"> · </tspan><tspan x="177.6" fill="#918D84">Using ChatGPT plan</tspan><tspan x="328.8" fill="#66625B"> · </tspan><tspan x="354.0" fill="#918D84">auto</tspan><tspan x="387.6" fill="#66625B"> · </tspan><tspan x="412.8" fill="#918D84">ctx 9%</tspan></text>
+<text y="583" xml:space="preserve"><tspan x="18.0" fill="#66625B">╰─ </tspan><tspan x="43.2" fill="#D97757">» Report(send 3fa9c1d2)</tspan><tspan x="236.4" fill="#918D84"> · enter confirm · esc no</tspan></text>
+</g>
+</svg>
