@@ -83,7 +83,7 @@ fn session_tools() -> Vec<Value> {
         ),
         function(
             "run",
-            "Run one contained shell command in the work tree.",
+            "Run one shell command in the work tree, contained by namespaces, a read-only file system and a system-call filter. A command's exit is not a gate result: gates run with `kb gate run`.",
             &json!({"command": text("the command line"),
                     "write": {"description": "true: change the work tree; or a list of folders to change beyond it",
                               "anyOf": [{"type": "boolean"}, {"type": "array", "items": {"type": "string"}}]},
@@ -93,7 +93,7 @@ fn session_tools() -> Vec<Value> {
                     "outside": {"description": "run outside the sandbox: the last resort, needs the operator's approval of this call",
                                 "type": "boolean"},
                     "why": text("one sentence: why this call needs more than the sandbox gives; required for network, folders and outside"),
-                    "timeout_s": {"type": "integer"}}),
+                    "timeout_s": {"type": "integer", "description": "seconds before the command is stopped with everything it started; 120 when left out"}}),
             &["command"],
         ),
         function(

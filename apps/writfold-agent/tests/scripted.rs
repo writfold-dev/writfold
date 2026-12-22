@@ -344,7 +344,7 @@ fn an_edit_is_refused_until_the_file_is_read_then_applied_and_recorded() -> Test
             "nothing written",
             "Read(src/config.rs)",
             "Edit(src/config.rs)",
-            "unknown · L1",
+            "edited · L1",
         ],
     );
     assert_eq!(code, 0, "{said}");

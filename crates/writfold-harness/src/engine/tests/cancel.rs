@@ -31,6 +31,7 @@ fn wants(agent: AgentId, tool: &str, kind: Kind, subject: &str) -> Event {
 
 fn done() -> Outcome {
     Outcome {
+        did: Vec::new(),
         status: Status::Ok,
         text: "ok".into(),
         receipt: Receipt {

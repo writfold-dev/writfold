@@ -500,6 +500,7 @@ pub enum View {
         call: CallId,
         status: Status,
         trailer: String,
+        did: Vec<crate::did::Did>,
     },
     Refused {
         agent: AgentId,

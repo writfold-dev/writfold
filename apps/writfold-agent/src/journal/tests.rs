@@ -49,6 +49,7 @@ fn batch(agent: AgentId) -> Event {
 /// A partial read's outcome, with every field set.
 fn partial_outcome() -> Outcome {
     Outcome {
+        did: Vec::new(),
         status: Status::Ok,
         text: "fn main() {}\n".into(),
         receipt: Receipt {

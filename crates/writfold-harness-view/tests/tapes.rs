@@ -1,5 +1,9 @@
 //! The tapes: one per screen state the code can reach.
+#[path = "tapes/receipts.rs"]
+mod receipts;
+
 use writfold_harness::{
+    did::Did,
     event::View,
     id::{AgentId, CallId},
     site::{Parts, Site},
@@ -77,7 +81,13 @@ pub fn output(call: u64, chunk: &str) -> Step {
 }
 
 pub fn finish(call: u64, status: Status, trailer: &str) -> Step {
+    did(call, status, trailer, &[])
+}
+
+/// A call that returned, and what its tool stated that it did.
+pub fn did(call: u64, status: Status, trailer: &str, did: &[Did]) -> Step {
     v(View::CallFinished {
+        did: did.to_vec(),
         call: CallId(call),
         status,
         trailer: trailer.into(),
@@ -141,10 +151,11 @@ fn edit_applied() -> Vec<Step> {
         start(MAIN, 2, "edit", "src/config.rs"),
         output(2, "92 -         .unwrap_or(Duration::from_millis(50))"),
         output(2, "92 +         .unwrap_or(Duration::from_millis(5))"),
-        finish(
+        did(
             2,
             Status::Ok,
-            "# coverage=complete source=src/config.rs@worktree#L92 record=ledger:s-1#6",
+            "# coverage=unknown source=src/config.rs@worktree#L92 record=ledger:s-1#6",
+            &[Did::Edited { places: 1 }],
         ),
     ]
 }
@@ -159,10 +170,11 @@ fn edit_rows() -> Vec<Step> {
             7,
             "108 + let timeout = Duration::from_millis(5); // restored from the changelog entry of the last release",
         ),
-        finish(
+        did(
             7,
             Status::Ok,
-            "# coverage=complete source=src/config.rs@worktree#L108 record=ledger:s-1#9",
+            "# coverage=unknown source=src/config.rs@worktree#L108 record=ledger:s-1#9",
+            &[Did::Edited { places: 1 }],
         ),
     ]
 }
@@ -197,10 +209,11 @@ fn run_done() -> Vec<Step> {
     vec![
         start(MAIN, 6, "run", "cargo test -p harbor timeout"),
         output(6, "test result: ok. 12 passed; 0 failed"),
-        finish(
+        did(
             6,
             Status::Ok,
-            "# coverage=unknown source=run:cargo@4f2a91c+worktree record=ledger:s-1#5",
+            "# coverage=unknown source=none record=ledger:s-1#5",
+            &[Did::Exit(Some(0)), Did::Changed { files: 2 }],
         ),
     ]
 }
@@ -340,6 +353,7 @@ pub fn all() -> Vec<(&'static str, Vec<Step>)> {
             concat(vec![vec![prompt("read")], read_complete()]),
         ),
         ("run_done", concat(vec![vec![prompt("run")], run_done()])),
+        ("receipts", receipts::receipts()),
         ("kb_done", concat(vec![vec![prompt("kb")], kb_done()])),
         ("uncertain", concat(vec![vec![prompt("go")], uncertain()])),
         ("refusals", concat(vec![vec![prompt("edit")], refusals()])),

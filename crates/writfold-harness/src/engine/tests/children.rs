@@ -98,6 +98,7 @@ fn an_interrupted_parent_ends_its_children_at_every_depth() {
     let late = engine.step(Event::ToolReturned {
         call: running,
         outcome: Outcome {
+            did: Vec::new(),
             status: Status::Ok,
             text: "ok".into(),
             receipt: Receipt {

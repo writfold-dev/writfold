@@ -93,7 +93,8 @@ fn outcome(outcome: &Outcome) -> Value {
         .map(|at| json!({"first": at.first, "returned": at.returned, "total": at.total}));
     json!({"status": status_name(outcome.status), "text": outcome.text,
            "record": receipt.record, "source": receipt.source,
-           "coverage": coverage, "lines": lines})
+           "coverage": coverage, "lines": lines,
+           "did": outcome.did.iter().map(|did| did.words()).collect::<Vec<_>>()})
 }
 
 /// The line for an applied event.

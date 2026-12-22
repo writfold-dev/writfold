@@ -6,6 +6,6 @@
 <text y="55" xml:space="preserve"><tspan x="34.8" fill="#66625B">⎿</tspan><tspan x="43.2" fill="#918D84"> Creating pull request for fix/timeout-default into main: #212</tspan></text>
 <text y="77" xml:space="preserve"><tspan x="34.8" fill="#66625B">⎿</tspan><tspan x="43.2" fill="#918D84"> exit 0 · 2.1 s · outside the sandbox, approved once · changed in the work tree: nothing;</tspan></text>
 <text y="99" xml:space="preserve"><tspan x="18.0" fill="#918D84">    elsewhere: not observed</tspan></text>
-<text y="121" xml:space="preserve"><tspan x="34.8" fill="#66625B">⎿</tspan><tspan x="43.2" fill="#918D84"> unknown · run:gh@5c3e7b1 · approved once by you (#19) · #20</tspan></text>
+<text y="121" xml:space="preserve"><tspan x="34.8" fill="#66625B">⎿</tspan><tspan x="43.2" fill="#918D84"> exit 0 · changes not observed · approved once by you (#19) · #20</tspan></text>
 </g>
 </svg>

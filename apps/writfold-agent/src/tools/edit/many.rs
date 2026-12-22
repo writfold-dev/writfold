@@ -10,6 +10,7 @@ use super::{Edit, digest, hex, publish};
 use crate::tools::failed;
 use writfold_core::native::splice::Balk;
 use writfold_core::native::splice::batch::{Edited, Replace, apply_all};
+use writfold_harness::did::Did;
 use writfold_harness::tool::{Call, Coverage, Outcome, Receipt, Status};
 
 /// The replacements a call asks for, or why it asks for none.
@@ -117,6 +118,13 @@ fn position(text: &[u8], needle: &[u8]) -> Option<usize> {
         .flatten()
 }
 
+/// What an applied `list` did.
+fn places(list: &[Replace]) -> Did {
+    Did::Edited {
+        places: u64::try_from(list.len()).unwrap_or(u64::MAX),
+    }
+}
+
 /// The result the model gets: where, what changed and the digests before
 /// and after. The replacements are replayed on the old bytes to name each
 /// one's line; the kernel has already said each occurs once.
@@ -150,10 +158,7 @@ fn report(subject: &str, text: &[u8], list: &[Replace], was: &[u8], now: &[u8]) 
     let head = if list.len() == 1 {
         format!("edited {subject} at line {first}\n")
     } else {
-        format!(
-            "edited {subject}: {} replacements, all applied\n",
-            list.len()
-        )
+        format!("{} in {subject}, all applied\n", places(list).words())
     };
     (
         format!("{head}{body}sha256 {} -> {}\n", hex(was), hex(now)),
@@ -198,6 +203,7 @@ impl Edit {
         self.seen.wrote(call.agent, &file, new.clone(), flags);
         let (diff, line) = report(&call.subject, &text, list, &now, &new);
         Outcome {
+            did: vec![places(list)],
             status: Status::Ok,
             text: diff,
             receipt: Receipt {

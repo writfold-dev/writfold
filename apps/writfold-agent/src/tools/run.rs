@@ -29,9 +29,8 @@ use std::sync::{
 use std::time::{Duration, Instant};
 use writfold_core::guard::Fact;
 use writfold_core::native::grants::Grants;
-use writfold_core::native::run::{
-    Admission, Attribution, Landed, Producer, Reach, Worker, admit, attribute, credits,
-};
+use writfold_core::native::run::{Admission, Attribution, Landed, Reach, Worker, admit, attribute};
+use writfold_harness::did::Did;
 use writfold_harness::id::CallId;
 use writfold_harness::tool::{Call, Coverage, Kind, Outcome, Receipt, Status, Tool};
 
@@ -110,10 +109,17 @@ fn supervise(
     let out = child.stdout.take().map(|s| keep::drain(s, rows.clone()));
     let err = child.stderr.take().map(|s| keep::drain(s, rows));
     let (start, mut shown_at, mut batch) = (Instant::now(), Instant::now(), Vec::new());
-    let flush = |batch: &mut Vec<u8>, progress: &mut dyn FnMut(&str)| {
-        if !batch.is_empty() {
-            progress(&String::from_utf8_lossy(batch));
-            batch.clear();
+    // Whole rows: what follows the last line end waits for the rest of its
+    // row, or for the end.
+    let flush = |batch: &mut Vec<u8>, last: bool, progress: &mut dyn FnMut(&str)| {
+        let rows = if last {
+            batch.len()
+        } else {
+            (batch.iter().rposition(|byte| *byte == b'\n')).map_or(0, |at| at.saturating_add(1))
+        };
+        if rows > 0 {
+            let rows: Vec<u8> = batch.drain(..rows).collect();
+            progress(&String::from_utf8_lossy(&rows));
         }
     };
     let ended = loop {
@@ -121,7 +127,7 @@ fn supervise(
             batch.extend_from_slice(&rows);
         }
         if shown_at.elapsed() >= ROWS_EVERY {
-            flush(&mut batch, progress);
+            flush(&mut batch, false, progress);
             shown_at = Instant::now();
         }
         match child.try_wait() {
@@ -157,7 +163,7 @@ fn supervise(
     while let Ok(rows) = seen.try_recv() {
         batch.extend_from_slice(&rows);
     }
-    flush(&mut batch, progress);
+    flush(&mut batch, true, progress);
     let text = shown(&streams, kept_as);
     (ended, text)
 }
@@ -313,7 +319,12 @@ impl Tool for Run {
             (call.id, &mut text),
         );
         self.roots_note(&mut text);
-        report((ended, open), attributed.0, &attributed.1, &mut text)
+        report(
+            (ended, open, want.timeout),
+            attributed.0,
+            &attributed.1,
+            &mut text,
+        )
     }
 }
 
@@ -379,62 +390,68 @@ impl Run {
     }
 }
 
+/// The result: what the command printed, then one line for each thing it
+/// did, which are also the first words of its receipt (#908).
 fn report(
-    (ended, open): (Ended, bool),
+    (ended, open, limit): (Ended, bool, Duration),
     attributed: Attribution,
     changed: &[PathBuf],
     text: &mut String,
 ) -> Outcome {
-    let status = match ended {
-        Ended::Exited(code) => {
-            text.push_str(&format!(
-                "\nexit {}\n",
-                code.map_or("signal".into(), |code| code.to_string())
-            ));
-            Status::Ok
-        }
-        Ended::TimedOut => {
-            text.push_str("\ntimed out: the command and every process it started were stopped\n");
-            Status::Error
-        }
-        Ended::Cancelled => {
-            text.push_str(
-                "\nstopped by the operator: the command and every process it started were stopped\n",
-            );
-            Status::Error
-        }
+    let ended = match ended {
+        Ended::Exited(code) => Did::Exit(code),
+        Ended::TimedOut => Did::TimedOut {
+            after_s: limit.as_secs(),
+        },
+        Ended::Cancelled => Did::Stopped,
         Ended::NotStarted(why) => return failed(format!("the command did not start: {why}")),
     };
-    let listed: Vec<String> = changed
-        .iter()
-        .take(20)
+    text.push_str(&format!("\n{}", ended.words()));
+    text.push_str(match ended {
+        Did::TimedOut { .. } | Did::Stopped => {
+            ": the command and every process it started were stopped\n"
+        }
+        _ => "\n",
+    });
+    let mut status = match ended {
+        Did::TimedOut { .. } | Did::Stopped => Status::Error,
+        _ => Status::Ok,
+    };
+    let mut did = vec![ended];
+    let listed: Vec<String> = (changed.iter().take(20))
         .map(|path| path.display().to_string())
         .collect();
-    let status = match attributed {
-        Attribution::Clean => {
-            text.push_str("changed nothing on disk\n");
-            status
-        }
-        Attribution::Changed(count) => {
-            text.push_str(&format!("changed {count}: {}\n", listed.join(", ")));
-            status
+    let listed = listed.join(", ");
+    match attributed {
+        Attribution::Clean => text.push_str("changed nothing on disk\n"),
+        Attribution::Changed(_) => {
+            let files = Did::Changed {
+                files: u64::try_from(changed.len()).unwrap_or(u64::MAX),
+            };
+            text.push_str(&format!("{}: {listed}\n", files.words()));
+            did.push(files);
         }
         Attribution::Unknown => {
-            text.push_str("what it changed on disk is unknown: the inventory was incomplete\n");
-            status
+            text.push_str(&format!(
+                "{}: the inventory of the work tree was incomplete\n",
+                Did::Unknown.words()
+            ));
+            did.push(Did::Unknown);
         }
         Attribution::Violation => {
             text.push_str(&format!(
-                "violation: it changed what it had no right to: {}\n",
-                listed.join(", ")
+                "violation: it changed what it had no right to: {listed}\n"
             ));
-            Status::Error
+            status = Status::Error;
         }
-    };
-    if !credits(Producer::Command) {
-        text.push_str("a command's exit is not a gate result; gates run with `kb gate run`\n");
     }
-    text.push_str(&if open { opened() } else { containment() });
+    if open {
+        text.push_str(&format!(
+            "{} outside the work tree: it ran outside the sandbox\n",
+            Did::Unobserved.words()
+        ));
+        did.push(Did::Unobserved);
+    }
     Outcome {
         status,
         text: std::mem::take(text),
@@ -444,23 +461,7 @@ fn report(
             coverage: Coverage::Unknown,
             lines: None,
         },
-    }
-}
-
-/// What an approved open run was: not contained, so what it changed
-/// outside the work tree is not known.
-fn opened() -> String {
-    "ran outside the sandbox, as the operator approved this call: nothing contained it; changes inside the work tree are attributed as usual, changes elsewhere were not observed, so this result is never complete\n".to_owned()
-}
-
-/// What the sandbox is, and is not, stated with every result that ran a
-/// command (#536): what contains it, and that the kernel is still trusted.
-fn containment() -> String {
-    match writfold_runtime::contain::seccomp::denied() {
-        Some(count) => format!(
-            "contained by namespaces, a read-only file system and a seccomp denylist of {count} system calls (a denied call fails with EPERM); the kernel is still trusted\n"
-        ),
-        None => "contained by namespaces and a read-only file system; no seccomp filter exists for this architecture, so the kernel is trusted\n".to_owned(),
+        did,
     }
 }
 

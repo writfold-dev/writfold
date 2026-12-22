@@ -103,6 +103,7 @@ fn returned(call: CallId) -> Event {
     Event::ToolReturned {
         call,
         outcome: Outcome {
+            did: Vec::new(),
             status: Status::Ok,
             text: "x".into(),
             receipt: Receipt {

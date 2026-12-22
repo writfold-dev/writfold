@@ -272,6 +272,7 @@ fn a_skill_call_that_failed_does_not_meet_the_skill_a_rule_owes() -> TestResult 
     let mut policy = CorePolicy::open(&at, &at, "s1", Some(AT))?;
     let load = call(1, "skill", Kind::Skill, "notes");
     let failed = Outcome {
+        did: Vec::new(),
         status: Status::Error,
         text: "the skill could not be read".into(),
         receipt: writfold_harness::tool::Receipt {

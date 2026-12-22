@@ -64,6 +64,7 @@ fn missing(call: &Call) -> Outcome {
 /// A call that did not run, and why.
 fn failed(text: String) -> Outcome {
     Outcome {
+        did: Vec::new(),
         status: Status::Error,
         text,
         receipt: Receipt {

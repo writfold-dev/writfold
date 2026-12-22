@@ -80,7 +80,7 @@ fn nothing_is_written_without_a_grant_and_never_to_git_or_writfold() -> TestResu
     );
     assert!(run.tree.join("src/new.rs").exists(), "{}", wrote.text);
     assert!(
-        wrote.text.contains("changed 1: src/new.rs"),
+        wrote.text.contains("changed 1 file: src/new.rs"),
         "{}",
         wrote.text
     );
@@ -232,10 +232,12 @@ fn a_timeout_stops_every_descendant_and_an_exit_is_never_a_gate_result() -> Test
     );
     assert_eq!(pass.status, Status::Ok);
     assert_eq!(pass.receipt.record, None);
-    assert!(pass.text.contains("not a gate result"), "{}", pass.text);
-    // What the sandbox is not is stated in the result itself (#536).
-    assert!(pass.text.contains("seccomp"), "{}", pass.text);
-    assert!(!pass.text.contains("owed"), "{}", pass.text);
+    // Said once in the tool's description, not with every result (#907).
+    assert!(pass.text.ends_with("\nexit 0\nchanged nothing on disk\n"));
+    for done in [&slow, &pass] {
+        let told = done.did.iter().all(|did| done.text.contains(&did.words()));
+        assert!(told && !done.did.is_empty(), "{done:?}");
+    }
     Ok(())
 }
 
@@ -297,11 +299,7 @@ fn a_stop_ends_the_command_and_every_descendant_and_reports_the_changes_as_unkno
         "{}",
         stopped.text
     );
-    assert!(
-        stopped.text.contains("what it changed on disk is unknown"),
-        "{}",
-        stopped.text
-    );
+    assert!(stopped.text.contains("changes unknown"), "{}", stopped.text);
     std::thread::sleep(Duration::from_millis(300));
     let left = std::process::Command::new("pgrep")
         .args(["-f", "sleep 4244"])

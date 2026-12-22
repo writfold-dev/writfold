@@ -1,15 +1,15 @@
 //! The scene: what the engine has shown so far, as blocks and agent rows.
 use std::collections::BTreeSet;
 use writfold_harness::{
-    engine::UNCERTAIN,
+    did::Did,
     event::{ModelChoice, Spent, View},
     id::{AgentId, CallId},
     site::{Parts, Site},
-    tool::Status,
     turn::Ended,
 };
 
 mod asks;
+mod calls;
 mod mail;
 mod reply;
 mod spent;
@@ -79,6 +79,8 @@ pub struct Block {
     pub body: String,
     /// The closing line: a result's trailer, a refusal's fix.
     pub tail: String,
+    /// What a call did, as its tool stated it.
+    pub did: Vec<Did>,
     pub failed: bool,
     /// Set on a refusal block.
     pub refusal: Option<Refusal>,
@@ -190,6 +192,7 @@ fn block(agent: AgentId, kind: BlockKind, head: String, open: bool) -> Block {
         head,
         body: String::new(),
         tail: String::new(),
+        did: Vec::new(),
         failed: false,
         refusal: None,
         facts: Vec::new(),
@@ -223,58 +226,6 @@ impl Scene {
             if active {
                 row.ended = None;
                 row.retired = false;
-            }
-        }
-    }
-
-    fn call(&mut self, call: CallId) -> Option<&mut Block> {
-        self.blocks
-            .iter_mut()
-            .rev()
-            .find(|block| block.call == Some(call))
-    }
-
-    fn started(&mut self, agent: AgentId, call: CallId, tool: &str, subject: &str) {
-        let head = format!("{}({subject})", title(tool));
-        self.status(agent, head.clone(), true);
-        let mut fresh = block(agent, BlockKind::Call, head, true);
-        fresh.call = Some(call);
-        self.push(fresh);
-    }
-
-    fn output(&mut self, call: CallId, chunk: &str) {
-        if let Some(block) = self.call(call) {
-            // Whole rows, with or without the last line end; tabs as spaces.
-            let rows = (chunk.strip_suffix('\n').unwrap_or(chunk)).replace('\t', "    ");
-            block.body.push_str(&rows);
-            block.body.push('\n');
-            block.lines = block.lines.saturating_add(rows.split('\n').count());
-            block.rev = block.rev.wrapping_add(1);
-        }
-    }
-
-    fn finished(&mut self, call: CallId, status: Status, trailer: &str) {
-        if trailer == UNCERTAIN {
-            self.uncertain = self.uncertain.saturating_add(1);
-        }
-        if let Some(block) = self.call(call) {
-            block.tail = trailer.to_owned();
-            block.failed = status != Status::Ok;
-            block.open = false;
-            block.rev = block.rev.wrapping_add(1);
-            let skill = (block.head.strip_prefix("Skill("))
-                .and_then(|rest| rest.strip_suffix(')'))
-                .filter(|_| status == Status::Ok)
-                .map(str::to_owned);
-            let agent = block.agent;
-            self.holds(agent, skill.as_deref());
-            // What the agent does now: another call of the batch, or it
-            // waits for the model.
-            let next = (self.blocks.iter().rev())
-                .find(|other| other.agent == agent && other.open && other.call.is_some())
-                .map_or_else(|| "thinking".to_owned(), |other| other.head.clone());
-            if self.working(agent) {
-                self.status(agent, next, true);
             }
         }
     }
@@ -480,7 +431,8 @@ impl Scene {
                 call,
                 status,
                 trailer,
-            } => self.finished(*call, *status, trailer),
+                did,
+            } => self.finished(*call, *status, trailer, did),
             View::Refused { .. } => self.refused_view(view),
             View::Notice { agent, text } => {
                 self.push(block(*agent, BlockKind::Notice, text.clone(), false));

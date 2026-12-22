@@ -7,8 +7,8 @@ B|❯ edit
  :bbSSSS
  |  ⎿ src/config.rs: the text to replace was not found; read the file again
  :ffffbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
- |  ⎿ unknown · nothing written · #10
- :ffffddddddddddddddddddddddddddddddd
+ |  ⎿ nothing written · #10
+ :ffffddddddddddddddddddddd
  |
 == live (0 rows)
 == pager (5 rows)
@@ -18,8 +18,8 @@ B|❯ edit
  :bbSSSS
  |  ⎿ src/config.rs: the text to replace was not found; read the file again
  :ffffbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
- |  ⎿ unknown · nothing written · #10
- :ffffddddddddddddddddddddddddddddddd
+ |  ⎿ nothing written · #10
+ :ffffddddddddddddddddddddd
  |    # coverage=unknown source=none record=ledger:s-1#10
  :ffffddddddddddddddddddddddddddddddddddddddddddddddddddd
 ######## 60
@@ -33,8 +33,8 @@ B|❯ edit
  :ffffbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
  |    the file again
  :ffffbbbbbbbbbbbbbb
- |  ⎿ unknown · nothing written · #10
- :ffffddddddddddddddddddddddddddddddd
+ |  ⎿ nothing written · #10
+ :ffffddddddddddddddddddddd
  |
 == live (0 rows)
 == pager (6 rows)
@@ -46,8 +46,8 @@ B|❯ edit
  :ffffbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
  |    the file again
  :ffffbbbbbbbbbbbbbb
- |  ⎿ unknown · nothing written · #10
- :ffffddddddddddddddddddddddddddddddd
+ |  ⎿ nothing written · #10
+ :ffffddddddddddddddddddddd
  |    # coverage=unknown source=none record=ledger:s-1#10
  :ffffddddddddddddddddddddddddddddddddddddddddddddddddddd
 ######## ascii
@@ -59,8 +59,8 @@ B|> edit
  :bbSSSS
  |  | src/config.rs: the text to replace was not found; read the file again
  :ffffbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
- |  | unknown - nothing written - #10
- :ffffddddddddddddddddddddddddddddddd
+ |  | nothing written - #10
+ :ffffddddddddddddddddddddd
  |
 == live (0 rows)
 == pager (5 rows)
@@ -70,7 +70,7 @@ B|> edit
  :bbSSSS
  |  | src/config.rs: the text to replace was not found; read the file again
  :ffffbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
- |  | unknown - nothing written - #10
- :ffffddddddddddddddddddddddddddddddd
+ |  | nothing written - #10
+ :ffffddddddddddddddddddddd
  |    # coverage=unknown source=none record=ledger:s-1#10
  :ffffddddddddddddddddddddddddddddddddddddddddddddddddddd

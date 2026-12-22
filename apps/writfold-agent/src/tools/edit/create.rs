@@ -12,6 +12,7 @@ use std::io::Write;
 use std::path::{Component, Path};
 use writfold_core::native::run::{Attribution, attribute};
 use writfold_core::native::splice::batch::{Made, create};
+use writfold_harness::did::Did;
 use writfold_harness::tool::{Call, Coverage, Outcome, Receipt, Status};
 
 /// Write `bytes` beside `file`, then link them in under its name: the name
@@ -105,10 +106,15 @@ impl Edit {
                 .wrote(call.agent, &canonical, new.clone(), vec![1; bytes.len()]);
         }
         let rows = bytes.iter().filter(|byte| **byte == b'\n').count();
+        let made = Did::Created {
+            lines: u64::try_from(rows).unwrap_or(u64::MAX),
+        };
         Outcome {
+            did: vec![made],
             status: Status::Ok,
             text: format!(
-                "created {} ({} bytes, {rows} lines)\nsha256 {}\n",
+                "{} in {} ({} bytes)\nsha256 {}\n",
+                made.words(),
                 call.subject,
                 bytes.len(),
                 hex(&new)

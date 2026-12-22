@@ -18,6 +18,7 @@ fn ruled(name: &str, rule: &str) -> TestResult<(writfold_runtime::testdir::Dir, 
 
 fn outcome() -> Outcome {
     Outcome {
+        did: Vec::new(),
         status: Status::Ok,
         text: String::new(),
         receipt: Receipt {

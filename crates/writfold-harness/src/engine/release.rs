@@ -34,6 +34,7 @@ impl Engine {
                 call: id,
                 status: outcome.status,
                 trailer: outcome.trailer(),
+                did: outcome.did.clone(),
             }));
             state.tally.result(kind, outcome.status);
             out.push(Command::Release(Release {

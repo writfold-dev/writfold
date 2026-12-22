@@ -3,6 +3,7 @@
 //! A tool's result is not bare text. It names the record the host wrote
 //! for it and how much of the subject it covers, in the words Core's verbs
 //! already print (`coverage=`, a source pin, what is left).
+use crate::did::Did;
 use crate::id::{AgentId, CallId};
 use writfold_core::extent::Lines;
 
@@ -95,6 +96,8 @@ pub struct Outcome {
     pub status: Status,
     pub text: String,
     pub receipt: Receipt,
+    /// What it did, each stated in `text` too.
+    pub did: Vec<Did>,
 }
 
 impl Outcome {
@@ -169,6 +172,7 @@ mod tests {
     #[test]
     fn a_trailer_names_coverage_source_and_record() {
         let outcome = Outcome {
+            did: Vec::new(),
             status: Status::Ok,
             text: String::new(),
             receipt: Receipt {
@@ -199,6 +203,7 @@ mod tests {
                     lines: None,
                 };
                 let outcome = Outcome {
+                    did: Vec::new(),
                     status: Status::Ok,
                     text: String::new(),
                     receipt: receipt.clone(),

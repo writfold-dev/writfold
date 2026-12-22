@@ -195,6 +195,7 @@ fn retry_is_admitted_only_before_the_response_and_within_the_bound() {
 
 fn outcome() -> Outcome {
     Outcome {
+        did: Vec::new(),
         status: Status::Ok,
         text: "limit = 3\n".into(),
         receipt: Receipt {

@@ -65,6 +65,7 @@ fn read_guide(policy: &mut CorePolicy, window: (u64, u64)) -> Verdict {
     let read = call(50, "read", Kind::Read, "docs/guide.md");
     let whole = window.1 == 3;
     let done = Outcome {
+        did: Vec::new(),
         status: Status::Ok,
         text: "one\ntwo\nthree\n".into(),
         receipt: Receipt {

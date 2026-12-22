@@ -9,7 +9,7 @@
 <text y="121" xml:space="preserve"><tspan x="34.8" fill="#66625B">⎿</tspan><tspan x="43.2" fill="#918D84"> Creating pull request for fix/timeout-default into main: #212</tspan></text>
 <text y="143" xml:space="preserve"><tspan x="34.8" fill="#66625B">⎿</tspan><tspan x="43.2" fill="#918D84"> exit 0 · 2.1 s · outside the sandbox · changed in the work tree: nothing; elsewhere: not</tspan></text>
 <text y="165" xml:space="preserve"><tspan x="18.0" fill="#918D84">    observed</tspan></text>
-<text y="187" xml:space="preserve"><tspan x="34.8" fill="#66625B">⎿</tspan><tspan x="43.2" fill="#918D84"> unknown · run:gh@5c3e7b1 · approved once by you (#27) · #28</tspan></text>
+<text y="187" xml:space="preserve"><tspan x="34.8" fill="#66625B">⎿</tspan><tspan x="43.2" fill="#918D84"> exit 0 · changes not observed · approved once by you (#27) · #28</tspan></text>
 <text y="209" xml:space="preserve"><tspan x="18.0" fill="#FF6B80">●</tspan><tspan x="34.8" fill="#FAF8F2" font-weight="700">Run</tspan><tspan x="60.0" fill="#E8E4DA">(docker compose logs api | tail -n 40)</tspan><tspan x="379.2" fill="#918D84"> · outside</tspan></text>
 <text y="231" xml:space="preserve"><tspan x="34.8" fill="#66625B">⎿</tspan><tspan x="43.2" fill="#FF6B80"> ✗ refused by the operator</tspan></text>
 <text y="253" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">    the operator wrote: read logs/api.log instead</tspan></text>

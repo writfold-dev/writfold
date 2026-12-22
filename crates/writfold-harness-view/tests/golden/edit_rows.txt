@@ -10,8 +10,8 @@ B|❯ edit
 +|     108 + let timeout = Duration::from_millis(5); // restored from the changelog entry of the last
 +|         + release
  :fffffffffff
- |  ⎿ complete · L108 · #9
- :ffffgggggggggggggggggggg
+ |  ⎿ edited · L108 · #9
+ :ffffdddddddddddddddddd
  |
 == live (0 rows)
 == pager (8 rows)
@@ -24,10 +24,10 @@ B|❯ edit
 +|     108 + let timeout = Duration::from_millis(5); // restored from the changelog entry of the last
 +|         + release
  :fffffffffff
- |  ⎿ complete · L108 · #9
- :ffffgggggggggggggggggggg
- |    # coverage=complete source=src/config.rs@worktree#L108 record=ledger:s-1#9
- :ffffdddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
+ |  ⎿ edited · L108 · #9
+ :ffffdddddddddddddddddd
+ |    # coverage=unknown source=src/config.rs@worktree#L108 record=ledger:s-1#9
+ :ffffddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
 ######## 60
 == scrollback (10 rows)
 B|❯ edit
@@ -42,8 +42,8 @@ B|❯ edit
  :fffffffffff
 +|         + release
  :fffffffffff
- |  ⎿ complete · L108 · #9
- :ffffgggggggggggggggggggg
+ |  ⎿ edited · L108 · #9
+ :ffffdddddddddddddddddd
  |
 == live (0 rows)
 == pager (10 rows)
@@ -58,12 +58,12 @@ B|❯ edit
  :fffffffffff
 +|         + release
  :fffffffffff
- |  ⎿ complete · L108 · #9
- :ffffgggggggggggggggggggg
- |    # coverage=complete source=src/config.rs@worktree#L108 r
- :ffffdddddddddddddddddddddddddddddddddddddddddddddddddddddddd
- |    ecord=ledger:s-1#9
+ |  ⎿ edited · L108 · #9
  :ffffdddddddddddddddddd
+ |    # coverage=unknown source=src/config.rs@worktree#L108 re
+ :ffffdddddddddddddddddddddddddddddddddddddddddddddddddddddddd
+ |    cord=ledger:s-1#9
+ :ffffddddddddddddddddd
 ######## ascii
 == scrollback (9 rows)
 B|> edit
@@ -76,8 +76,8 @@ B|> edit
 +|     108 + let timeout = Duration::from_millis(5); // restored from the changelog entry of the last
 +|         + release
  :fffffffffff
- |  | complete - L108 - #9
- :ffffgggggggggggggggggggg
+ |  | edited - L108 - #9
+ :ffffdddddddddddddddddd
  |
 == live (0 rows)
 == pager (8 rows)
@@ -90,7 +90,7 @@ B|> edit
 +|     108 + let timeout = Duration::from_millis(5); // restored from the changelog entry of the last
 +|         + release
  :fffffffffff
- |  | complete - L108 - #9
- :ffffgggggggggggggggggggg
- |    # coverage=complete source=src/config.rs@worktree#L108 record=ledger:s-1#9
- :ffffdddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
+ |  | edited - L108 - #9
+ :ffffdddddddddddddddddd
+ |    # coverage=unknown source=src/config.rs@worktree#L108 record=ledger:s-1#9
+ :ffffddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd

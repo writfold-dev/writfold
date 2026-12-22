@@ -156,15 +156,23 @@ impl Tool for Edit {
 }
 
 /// The replacement as the operator sees it: each row with its line number
-/// and its sign, `92 - old` then `92 + new`. The renderer counts nothing.
+/// and its sign, `92 - old` then `92 + new`. Rows that are the same at the
+/// start and the end of both are not a change and are left out. The renderer counts nothing.
 fn numbered(before: &str, after: &str, line: usize) -> Vec<String> {
-    let rows = |text: &str, sign: &str| -> Vec<String> {
-        (text.lines().enumerate())
+    let (old, new): (Vec<&str>, Vec<&str>) = (before.lines().collect(), after.lines().collect());
+    let same =
+        |pairs: &mut dyn Iterator<Item = (&&str, &&str)>| pairs.take_while(|(a, b)| a == b).count();
+    let head = same(&mut old.iter().zip(&new));
+    let most = old.len().min(new.len()).saturating_sub(head);
+    let tail = same(&mut old.iter().rev().zip(new.iter().rev())).min(most);
+    let rows = |all: &[&str], sign: &str| -> Vec<String> {
+        let kept = all.len().saturating_sub(tail);
+        (all.iter().enumerate().take(kept).skip(head))
             .map(|(at, row)| format!("{} {sign} {row}", line.saturating_add(at)))
             .collect()
     };
-    let mut out = rows(before, "-");
-    out.extend(rows(after, "+"));
+    let mut out = rows(&old, "-");
+    out.extend(rows(&new, "+"));
     out
 }
 

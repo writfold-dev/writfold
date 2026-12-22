@@ -12,6 +12,7 @@ fn wide(letter: char) -> usize {
 
 fn text_block(body: &str, rev: u32) -> Block {
     Block {
+        did: Vec::new(),
         agent: AgentId::MAIN,
         kind: BlockKind::Text,
         call: None,

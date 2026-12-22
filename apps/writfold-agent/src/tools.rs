@@ -73,6 +73,7 @@ pub(crate) fn landed(path: &Path, tree: &Path, kb: &Path) -> Landed {
 
 fn failed(text: String) -> Outcome {
     Outcome {
+        did: Vec::new(),
         status: Status::Error,
         text,
         receipt: Receipt {

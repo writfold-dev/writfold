@@ -59,7 +59,7 @@ A session has the whole screen (the frames show its rows without the empty ones)
 
 **Partly built.** Trailers are built. The receipt line: [#559](https://github.com/writfold-dev/writfold/issues/559).
 
-A result ends in one receipt line that states its coverage: complete, partial or unknown. The line is computed from the trailer the model got; Ctrl+O shows the trailer itself.
+A result ends in one receipt line: what happened (an exit, an edit), or for a read or a search its coverage: complete, partial or unknown. The line is computed from the trailer the model got; Ctrl+O shows the trailer itself.
 
 ![Results](screens/result.svg)
 

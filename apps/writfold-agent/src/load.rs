@@ -93,6 +93,7 @@ pub fn start_call(ms: u64, scene: &mut Scene) -> CallId {
     let call = CallId(ms / CALL_MS + 1);
     if call.0 > 1 {
         scene.apply(&View::CallFinished {
+            did: Vec::new(),
             call: CallId(call.0 - 1),
             status: Status::Ok,
             trailer: "# coverage=complete record=ledger:run".to_owned(),

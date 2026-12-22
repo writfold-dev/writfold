@@ -200,6 +200,7 @@ impl Tool for Web {
         let cut = text.floor_char_boundary(text.len().min(MAX_TEXT));
         let left = text.len() - cut;
         Outcome {
+            did: Vec::new(),
             status: Status::Ok,
             text: render(&page, &text[..cut], &links, left, &pinned),
             receipt: Receipt {

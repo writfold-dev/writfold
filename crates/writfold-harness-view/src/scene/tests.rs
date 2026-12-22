@@ -1,6 +1,6 @@
 use super::*;
 
-use writfold_harness::id::RequestId;
+use writfold_harness::{engine::UNCERTAIN, id::RequestId, tool::Status};
 
 fn refused_stop(agent: AgentId, fix: &str) -> View {
     View::Refused {
@@ -74,6 +74,7 @@ fn the_scene_counts_uncertain_calls_and_keeps_what_is_owed() {
         subject: "cargo test".into(),
     });
     scene.apply(&View::CallFinished {
+        did: Vec::new(),
         call: CallId(1),
         status: Status::Error,
         trailer: UNCERTAIN.into(),
@@ -85,6 +86,7 @@ fn the_scene_counts_uncertain_calls_and_keeps_what_is_owed() {
         subject: "a".into(),
     });
     scene.apply(&View::CallFinished {
+        did: Vec::new(),
         call: CallId(2),
         status: Status::Ok,
         trailer: "# coverage=complete source=a record=r".into(),
@@ -129,6 +131,7 @@ fn what_is_owed_changes_only_with_the_policys_answer() {
         subject: "gate run unit".into(),
     });
     scene.apply(&View::CallFinished {
+        did: Vec::new(),
         call: CallId(7),
         status: Status::Ok,
         trailer: "complete".into(),
@@ -257,6 +260,6 @@ fn output_keeps_its_rows_and_a_finished_call_leaves_the_status() {
     assert_eq!(block, Some(("one\n    two\n\nfour\n", 4)));
     let status = |scene: &Scene| scene.agents.first().map(|row| row.status.clone());
     assert_eq!(status(&scene).as_deref(), Some("Run(make)"));
-    scene.finished(call, Status::Ok, "exit 0");
+    scene.finished(call, Status::Ok, "", &[Did::Exit(Some(0))]);
     assert_eq!(status(&scene).as_deref(), Some("thinking"));
 }

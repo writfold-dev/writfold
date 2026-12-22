@@ -9,6 +9,7 @@
 //! tool's worker: the call stays running while the box is open, and the
 //! answer is its result, recorded at post-tool and released like any.
 use super::{Engine, ask::Open};
+use crate::did::Did;
 use crate::standings::{Reach, Standings, reach_of};
 use crate::turn::Phase;
 use crate::{
@@ -132,9 +133,12 @@ impl Engine {
         // dismissal answers nothing, so its coverage stays unknown. The
         // source is the request, not the question's words.
         outcome.receipt.source = Some(format!("operator:ask#{}", request.0));
-        if *choice != Choice::Dismissed {
+        outcome.did = vec![if *choice == Choice::Dismissed {
+            Did::Unanswered
+        } else {
             outcome.receipt.coverage = Coverage::Whole;
-        }
+            Did::Answered
+        }];
         self.returned(open.call.id, outcome, out);
     }
 }

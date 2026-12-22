@@ -388,6 +388,7 @@ fn an_interrupted_running_call_is_reported_uncertain() {
                 call: id,
                 status: Status::Error,
                 trailer,
+                ..
             }) if *id == call => Some(trailer.as_str()),
             _ => None,
         })

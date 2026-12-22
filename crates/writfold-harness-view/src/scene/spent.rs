@@ -85,7 +85,12 @@ impl Scene {
     }
 
     pub(super) fn request_failed(&mut self, agent: AgentId, request: u64, reason: &str) {
-        let text = format!("the model's response failed: {reason}");
+        // Esc is the operator's act, not a fault of the model.
+        let text = if reason == "interrupted" {
+            reason.to_owned()
+        } else {
+            format!("the model's response failed: {reason}")
+        };
         self.push(block(agent, BlockKind::Notice, text, false));
         self.failed.push((agent, request, reason.to_owned()));
     }

@@ -3,6 +3,7 @@
 use serde_json::Value;
 use writfold_core::{extent::Lines, guard::Decision};
 use writfold_harness::{
+    did::Did,
     event::{Answer, Event, ModelChoice, Wanted},
     id::{AgentId, CallId, Consult, RequestId},
     site::{Injection, Parts, Site, Verdict},
@@ -99,6 +100,16 @@ fn parts(value: &Value) -> Option<Box<Parts>> {
     })
 }
 
+/// What the call did, in its own words.
+fn did(value: &Value) -> Result<Vec<Did>, String> {
+    let words = value.as_array().map(Vec::as_slice).unwrap_or_default();
+    (words.iter())
+        .map(|word| {
+            (word.as_str().and_then(Did::parse)).ok_or_else(|| format!("unknown act {word}"))
+        })
+        .collect()
+}
+
 fn outcome(value: &Value) -> Result<Outcome, String> {
     let status = match text(value, "status")?.as_str() {
         "ok" => Status::Ok,
@@ -130,6 +141,7 @@ fn outcome(value: &Value) -> Result<Outcome, String> {
             coverage,
             lines,
         },
+        did: did(&value["did"])?,
     })
 }
 

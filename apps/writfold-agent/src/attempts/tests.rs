@@ -53,6 +53,7 @@ fn attempt(id: &str, call: u64) -> serde_json::Value {
 
 fn outcome(text: &str) -> Outcome {
     Outcome {
+        did: Vec::new(),
         status: Status::Ok,
         text: text.to_owned(),
         receipt: Receipt {
