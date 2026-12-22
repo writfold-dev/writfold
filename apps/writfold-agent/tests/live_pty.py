@@ -64,7 +64,7 @@ def run(*cmd, cwd=KB):
 
 
 os.makedirs(KB)
-run('git', 'init', '-q')
+run('git', 'init', '-q', '-b', 'fix/limit')
 put(f'{KB}/inventory/assets/.gitkeep', '')
 put(f'{KB}/src/config.rs', 'pub const DEFAULT_MS: u64 = 5;\n')
 put(f'{KB}/AGENTS.md', 'In this project a plover is a flaky test.\n')
@@ -117,6 +117,8 @@ def told(request):
 
 start('one')
 wait_for('Instructions(1 file)')
+wait_for('gpt-6.3-astra · fix/limit · auto')
+print('ok   the status box names the branch')
 put(f'{KB}/AGENTS.md', 'In this project a plover is a slow test.\n')
 tmux('send-keys', '-l', 'Check the config default.')
 tmux('send-keys', 'Enter')

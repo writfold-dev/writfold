@@ -1,0 +1,24 @@
+######## 100
+== status (2 rows)
+ |╭─ fable-5.2 · Using ChatGPT plan · fix/timeout-default · auto · ctx 18% ▰▰▱▱▱▱▱▱         s-20261218
+ :fffaaaaaaaaafffddddddddddddddddddfffdddddddddddddddddddfffddddfffddddddd mmffffff         ffffffffff
+ |╰─ » idle · a context cut is due · esc esc rewind · ctrl+o output · ctrl+c clear, twice to exit
+ :fffaaaaaaaaaaaaaaaaaaaaaaaaaaaaaddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
+######## 80
+== status (2 rows)
+ |╭─ fable-5.2 · Using ChatGPT plan · fix/timeout-default · auto · ctx 18%
+ :fffaaaaaaaaafffddddddddddddddddddfffdddddddddddddddddddfffddddfffddddddd
+ |╰─ » idle · a context cut is due · esc esc rewind · ctrl+o output
+ :fffaaaaaaaaaaaaaaaaaaaaaaaaaaaaaddddddddddddddddddddddddddddddddd
+######## 60
+== status (2 rows)
+ |╭─ fable-5.2 · Using ChatGPT plan · fix/ti… · auto · ctx 18%
+ :fffaaaaaaaaafffddddddddddddddddddfffdddddddfffddddfffddddddd
+ |╰─ » idle · a context cut is due · esc esc rewind
+ :fffaaaaaaaaaaaaaaaaaaaaaaaaaaaaaddddddddddddddddd
+######## ascii
+== status (2 rows)
+ |+- fable-5.2 - Using ChatGPT plan - fix/timeout-default - auto - ctx 18% ##......         s-20261218
+ :fffaaaaaaaaafffddddddddddddddddddfffdddddddddddddddddddfffddddfffddddddd mmffffff         ffffffffff
+ |+- > idle - a context cut is due - esc esc rewind - ctrl+o output - ctrl+c clear, twice to exit
+ :fffaaaaaaaaaaaaaaaaaaaaaaaaaaaaaddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd

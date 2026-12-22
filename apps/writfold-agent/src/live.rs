@@ -104,6 +104,13 @@ pub(crate) fn panic_text(payload: &(dyn std::any::Any + Send)) -> &str {
         .unwrap_or("it gave no message")
 }
 
+/// Say the branch again after a call that may have moved it.
+fn rebranch(views: &mut Vec<View>, cwd: &std::path::Path) {
+    if (views.iter()).any(|view| matches!(view, View::CallFinished { .. })) {
+        views.push(View::Branch(crate::start::branch(cwd)));
+    }
+}
+
 /// Whether a batch of views ends the main turn, and how.
 fn main_ended(views: &[View]) -> Option<Ended> {
     views.iter().find_map(|view| match view {
@@ -170,6 +177,7 @@ fn work(
             journal: Some(&mut file),
         };
         if let Some(mut views) = driver.pump(&mut engine, &mut ports) {
+            rebranch(&mut views, &at.cwd);
             if let Some(how) = main_ended(&views) {
                 ended = Some(how);
                 views.extend(told.changed());
@@ -233,6 +241,7 @@ fn open(at: &Where, model: &mut dyn Model) -> io::Result<Opened> {
             text,
         })
     }));
+    first.push(Command::Show(View::Branch(crate::start::branch(&at.cwd))));
     session::configure(&mut driver, at, &set, false)?;
     Ok((policy, set, driver, engine, file, first))
 }

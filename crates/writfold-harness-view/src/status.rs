@@ -2,14 +2,14 @@
 //! act now, one rule for a narrow terminal.
 //!
 //! ```text
-//! ╭─ model · branch · auto|confirm · ctx N% ▰▰▱▱▱▱▱▱ · N agents · owes: … · N uncertain calls   id
+//! ╭─ model · Using ChatGPT plan · branch · auto|confirm · ctx N% ▰▰▱▱▱▱▱▱ · N agents · owes: … · N uncertain calls   id
 //! ╰─ » what it is doing · the keys that act now
 //! ```
 //!
 //! A field the harness does not know is left out. Neither line wraps. The
 //! first line drops, in order, until it fits: the session id, the agent
 //! count, the meter's cells (`ctx N%` stays), the branch (cut with `…`,
-//! then dropped), `ctx`, the mode, then the model is cut, then dropped. `owes` and
+//! then dropped), `ctx`, the mode, the plan, then the model is cut, then dropped. `owes` and
 //! `uncertain` are never dropped. The second line drops whole hints from
 //! the right; a hint is never cut in the middle.
 use crate::{
@@ -21,11 +21,24 @@ use crate::{
 /// Cells of the context meter.
 const METER: usize = 8;
 
+/// The words OpenAI asks an app to show near the composer while it uses
+/// the operator's plan.
+const PLAN: &str = "Using ChatGPT plan";
+
+/// How full a window is, in percent, rounded up: it never reads emptier
+/// than it is.
+pub fn percent(used: u64, window: u64) -> Option<u8> {
+    let filled = used.checked_mul(100)?.checked_add(window.checked_sub(1)?)?;
+    u8::try_from(filled.checked_div(window)?.min(100)).ok()
+}
+
 /// What the first line says. Everything is optional: what is not known is
 /// not shown.
 #[derive(Clone, Debug, Default, Eq, PartialEq)]
 pub struct Fields {
     pub model: Option<String>,
+    /// Requests use the operator's ChatGPT plan.
+    pub plan: bool,
     pub branch: Option<String>,
     /// Confirm mode is on; otherwise the line says `auto` (#550).
     pub confirm: bool,
@@ -49,6 +62,7 @@ struct Keep {
     branch: Option<usize>,
     ctx: bool,
     confirm: bool,
+    plan: bool,
     /// How many characters of the model, `None` for all of it.
     model: Option<usize>,
 }
@@ -60,6 +74,7 @@ const ALL: Keep = Keep {
     branch: None,
     ctx: true,
     confirm: true,
+    plan: true,
     model: None,
 };
 
@@ -96,6 +111,10 @@ fn left(fields: &Fields, keep: Keep) -> Line {
     if let Some(model) = fields.model.as_ref().filter(|_| keep.model != Some(0)) {
         sep(&mut line);
         line.push(Tone::Accent, &cut(model, keep.model));
+    }
+    if fields.plan && keep.plan {
+        sep(&mut line);
+        line.push(Tone::Dim, PLAN);
     }
     if let Some(branch) = fields.branch.as_ref().filter(|_| keep.branch != Some(0)) {
         sep(&mut line);
@@ -157,6 +176,8 @@ fn keeps(fields: &Fields) -> Vec<Keep> {
     keep.ctx = false;
     out.push(keep);
     keep.confirm = false;
+    out.push(keep);
+    keep.plan = false;
     out.push(keep);
     let model = fields
         .model

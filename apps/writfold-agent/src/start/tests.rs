@@ -206,3 +206,31 @@ fn the_start_line_names_the_kb_and_the_run() {
         "KB /h/kb (~/kb, just created), run run-1 (new)"
     );
 }
+
+#[test]
+fn the_branch_is_read_as_it_stands() -> TestResult {
+    let dir = scratch("branch")?;
+    assert_eq!(branch(&dir), None, "no repository");
+    git_init(&dir)?;
+    let git = |args: &[&str]| -> TestResult {
+        let done = Command::new("git")
+            .arg("-C")
+            .arg(&dir)
+            .args(["-c", "user.name=t", "-c", "user.email=t@example.invalid"])
+            .args(args)
+            .status()?;
+        done.success().then_some(()).ok_or("git failed".into())
+    };
+    git(&["checkout", "-q", "-b", "fix/timeout"])?;
+    assert_eq!(
+        branch(&dir).as_deref(),
+        Some("fix/timeout"),
+        "no commit yet"
+    );
+    git(&["commit", "-q", "--allow-empty", "-m", "one"])?;
+    git(&["checkout", "-q", "--detach"])?;
+    let short = branch(&dir).unwrap_or_default();
+    assert!(short.len() >= 4 && short.chars().all(|c| c.is_ascii_hexdigit()));
+    std::fs::remove_dir_all(&dir)?;
+    Ok(())
+}

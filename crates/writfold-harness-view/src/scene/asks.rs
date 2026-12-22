@@ -63,6 +63,7 @@ impl Scene {
             | View::Refused { .. }
             | View::Notice { .. }
             | View::Usage { .. }
+            | View::Branch(_)
             | View::Injected { .. }
             | View::TurnEnded { .. }
             | View::Owes { .. }

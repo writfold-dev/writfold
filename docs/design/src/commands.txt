@@ -13,14 +13,14 @@ l   /agents       the agent profiles declared here
 l   /kb           ask the KB: find, show, runs, gate status
 l   /approvals    the approvals given, with their digests
 d   … 8 more · type to filter
-s gpt-6.3-astra · Using ChatGPT plan · fix/timeout-default · auto · ctx 15%
+s gpt-6.3-astra · Using ChatGPT plan · fix/timeout-default · auto · ctx 4%
 t idle · ↑↓ move · enter run · tab complete · esc close
 
 ## status | /status | planned | One block for where the session stands: #850.
 Each row is a fact the harness holds. A fact it does not hold is left out. No key or part of one is ever printed.
 d · status
 d   signed in      Using ChatGPT plan · see and limit its use at https://chatgpt.com/settings/usage
-d   model          gpt-6.3-astra · effort medium · 272k window
+d   model          gpt-6.3-astra · effort medium · 1.05M window
 d   session        7f3a9c · resumed · 14 prompts · 1 uncertain call
 d   run            fix-timeout-default · step 2 of 4 · KB ~/kb
 d   policy         pinned at 9c41e07 · 3 guard rules · 1 delivery mode
@@ -30,13 +30,13 @@ d   standing       auto · change held · network asks · commit asks · publish
 =
 p ❯ █
 =
-s gpt-6.3-astra · Using ChatGPT plan · fix/timeout-default · auto · ctx 15%
+s gpt-6.3-astra · Using ChatGPT plan · fix/timeout-default · auto · ctx 4%
 t idle · esc esc rewind · ctrl+o output · ctrl+c clear, twice to exit · shift+tab mode
 
 ## usage | /usage | planned | What the session used, in the provider's own numbers: #850.
 Nothing here is an estimate. The harness holds no prices, computes no quota and never infers when a limit resets: on a plan it names the page where OpenAI shows that.
 d · usage · as the provider reported it
-d   context    41.2k of 272k tokens · 15% · a cut is due at 190k
+d   context    41.2k of 1.05M tokens · 4% · a cut is due at 120k
 d   main       18 requests · 212.4k in, 180.1k of them cached · 9.8k out
 d   reviewer   7 of 20 requests · 31.0k in · 2.2k out
 d   tester     2 of 20 requests · not reported
@@ -44,7 +44,7 @@ d   plan       Using ChatGPT plan · usage and limits: https://chatgpt.com/setti
 =
 p ❯ █
 =
-s gpt-6.3-astra · Using ChatGPT plan · fix/timeout-default · auto · ctx 15% · 3 agents
+s gpt-6.3-astra · Using ChatGPT plan · fix/timeout-default · auto · ctx 4% · 3 agents
 t idle · ↓ agents · esc esc rewind · ctrl+o output · ctrl+c clear, twice to exit
 
 ## skills | /skills | planned | What is declared for this session, and a load by the operator: #851.
@@ -56,7 +56,7 @@ d   skills · enter loads for main · ctrl+o reads · esc closes
 l ❯ rust       .writfold/skills/rust.toml           5be1…c20a   loaded #2
 l   review     ~/kb/.writfold/skills/review.toml    91aa…0f3e
 l - release    .writfold/skills/release.toml        defined twice: cannot be loaded
-s gpt-6.3-astra · Using ChatGPT plan · fix/timeout-default · auto · ctx 15%
+s gpt-6.3-astra · Using ChatGPT plan · fix/timeout-default · auto · ctx 4%
 t idle · ↑↓ move · enter load · ctrl+o read · esc close
 
 ## model | /model | planned | The models this sign-in offers, and the effort: #848.
@@ -65,10 +65,10 @@ On a ChatGPT plan the rows are the account's own catalogue, read once when the l
 p ❯ /model
 =
 d   models your plan offers · this session · default: [model] in ~/.config/writfold/harness.toml
-l ❯ gpt-6.3-astra       272k window   effort medium   in use
+l ❯ gpt-6.3-astra       1.05M window   effort medium   in use
 l   another-model       128k window   no effort setting
 l   a-third-model       window not known
-s gpt-6.3-astra · Using ChatGPT plan · fix/timeout-default · auto · ctx 15%
+s gpt-6.3-astra · Using ChatGPT plan · fix/timeout-default · auto · ctx 4%
 t idle · ↑↓ move · enter choose · esc close
 
 ## resume | /resume | planned | The sessions of this work tree: #849. What the model remembers of one: #470.
@@ -83,7 +83,7 @@ l   a09b12   20 Dec 18:11    9 prompts   Add a test for the override            
 l - 9d2f31   21 Dec 14:20                open in another terminal
 l - 55e0aa   19 Dec 11:30                the journal is damaged at line 41
 d   … 12 older · type to filter
-s gpt-6.3-astra · Using ChatGPT plan · fix/timeout-default · auto · ctx 15%
+s gpt-6.3-astra · Using ChatGPT plan · fix/timeout-default · auto · ctx 4%
 t idle · ↑↓ move · enter resume · esc close
 
 ## resume60 | /resume at sixty columns | planned | The list's narrow rule: #847. | 60
@@ -98,7 +98,7 @@ l   a09b12   20 Dec 18:11   Add a test for the override
 l - 9d2f31   open in another terminal
 l - 55e0aa   the journal is damaged at line 41
 d   … 12 older · type to filter
-s gpt-6.3-astra · Using ChatGPT plan · auto · ctx 15%-
+s gpt-6.3-astra · Using ChatGPT plan · auto · ctx 4%-
 t idle · ↑↓ move · enter resume · esc close
 
 ## tree | /tree | planned | The session's prompts as the tree they are: #855.
@@ -114,7 +114,7 @@ l   2 ├ Does an explicit override still win?            left 21 Dec 14:02 · 2
 l   3 │ └ Add a test for the override
 l ❯ 4 └ Why did the loader change it?
 l   5   └ Show me the commit that changed it          here
-s gpt-6.3-astra · Using ChatGPT plan · fix/timeout-default · auto · ctx 15%
+s gpt-6.3-astra · Using ChatGPT plan · fix/timeout-default · auto · ctx 4%
 t idle · ↑↓ move · enter continue from before it · esc close
 
 ## compact | /compact | planned | A cut on request, a keep by size and a summary: #854.

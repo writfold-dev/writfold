@@ -25,6 +25,7 @@ use writfold_harness::{
 
 mod history;
 mod live;
+pub mod models;
 mod plan;
 mod pool;
 mod retry;

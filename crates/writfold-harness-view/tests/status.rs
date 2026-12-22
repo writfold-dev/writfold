@@ -96,6 +96,24 @@ fn states() -> Vec<(&'static str, Fields, &'static str, bool, Held)> {
     ]
 }
 
+/// A session on the operator's plan with a cut due, apart for the same
+/// reason as [`decision`].
+fn planned() -> (&'static str, Fields, &'static str, bool, Held) {
+    (
+        "plan",
+        Fields {
+            plan: true,
+            ..base()
+        },
+        "idle · a context cut is due",
+        false,
+        Held::Prompt {
+            working: false,
+            rows: false,
+        },
+    )
+}
+
 /// The state of the decision box, apart so the table stays short.
 fn decision() -> (&'static str, Fields, &'static str, bool, Held) {
     (
@@ -143,7 +161,7 @@ fn frames(fields: &Fields, doing: &str, owed: bool, held: Held) -> String {
 fn every_state_paints_its_status_box() -> Result<(), Box<dyn std::error::Error>> {
     let bless = std::env::var_os("WRITFOLD_BLESS").is_some();
     let dir = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/golden_status");
-    for (name, fields, doing, owed, held) in states().into_iter().chain([decision()]) {
+    for (name, fields, doing, owed, held) in states().into_iter().chain([planned(), decision()]) {
         let got = frames(&fields, doing, owed, held);
         let file = dir.join(format!("{name}.txt"));
         if bless {

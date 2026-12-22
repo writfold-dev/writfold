@@ -204,7 +204,7 @@ so by its absence when there is none.
 
 ```text
 · usage · as the provider reported it
-  context    41.2k of 272k tokens · 15% · a cut is due at 190k
+  context    41.2k of 1.05M tokens · 4% · a cut is due at 120k
   main       18 requests · 212.4k in, 180.1k of them cached · 9.8k out
   reviewer   7 of 20 requests · 31.0k in · 2.2k out
   tester     2 of 20 requests · not reported

@@ -440,6 +440,14 @@ The terminal is given back on every exit path, including a panic on any thread: 
 
 `writfold-agent --load-test SECONDS` runs the standard load headless and prints frame costs; `python3 apps/writfold-agent/tests/inline.py target/release/writfold-agent` runs it live in tmux and measures launch to first prompt and key to painted cell from outside.
 
+### The status box
+
+The first line under the prompt says, in this order: the model, `Using ChatGPT plan` while requests use it, the branch of the work tree (or the short commit when no branch is checked out), the mode, and how full the main agent's context is. After those come the agents, what the turn still owes and the calls whose effect is unknown. The session's ID is at the right edge.
+
+`ctx` is the size the last response reported, over the window OpenAI documents for the model, rounded up. It is absent before the first response, after a context cut until the next response, and for a model the harness has no window for. Once the size reaches `WRITFOLD_COMPACT_AT` the second line says that a cut is due; it is made when the turn ends.
+
+A narrow terminal drops fields in a fixed order. What is owed and what is uncertain are never dropped.
+
 ## Spawning by profile
 
 `spawn NAME` with a declared agent profile (`.writfold/agents/NAME.toml`) runs `agent prepare` in process at the `subagent-start` site: the closure, the `needs`, the packet and the invocation are the ones the CLI makes. A refusal there is the spawn's refusal, in prepare's own words with its `next:` line. The profile's `tools` say what the child asks for (by the last word of each name: `read`, `edit`, `run`, `kb`, `skill`, and so on; a name the table does not know asks for nothing), `fuel` is its request budget and `tree = "own"` asks for a tree of its own. The proved kernel still narrows the ask by what the parent holds (`native::grants::child`, Lean `profile_only_asks`): a profile never grants more than the parent has. The profile's instructions and each skill's are the child's context before its task. A name that is not a declared profile is a spawn with what the call itself asks, read-only by default.

@@ -80,6 +80,20 @@ pub(crate) fn top_level(cwd: &Path) -> Option<PathBuf> {
         .map(|repo| repo.work_tree)
 }
 
+/// The branch `cwd` is on, or the short commit of a detached `HEAD`; none
+/// outside a repository.
+pub(crate) fn branch(cwd: &Path) -> Option<String> {
+    let git = |args: &[&str]| {
+        let mut command = Command::new("git");
+        command.arg("--no-optional-locks").arg("-C").arg(cwd);
+        let out = command.args(args).output().ok()?;
+        let said = String::from_utf8_lossy(&out.stdout).trim().to_owned();
+        (out.status.success() && !said.is_empty()).then_some(said)
+    };
+    git(&["symbolic-ref", "--short", "-q", "HEAD"])
+        .or_else(|| git(&["rev-parse", "--short", "HEAD"]))
+}
+
 /// Make `dir` a KB: a Git repository, then Core's own `kb init`.
 fn create(dir: &Path) -> Result<(), String> {
     std::fs::create_dir_all(dir).map_err(|e| format!("cannot create {}: {e}", dir.display()))?;
