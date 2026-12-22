@@ -32,6 +32,7 @@ fn question() -> Wanted {
     };
     Wanted {
         net: false,
+        shows: Vec::new(),
         tool: "ask".into(),
         kind: Kind::Ask,
         subject: q.text.clone(),

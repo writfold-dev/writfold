@@ -162,6 +162,7 @@ fn wanted(v: &Value) -> Result<Wanted, String> {
         kind: crate::script::kind(&text(v, "kind")?)?,
         subject: text(v, "subject")?,
         args: text(v, "args")?,
+        shows: super::shows::decode(v)?,
     })
 }
 
@@ -264,6 +265,7 @@ fn operator(key: &str, v: &Value) -> Result<Option<Event>, String> {
             },
             words: usize::try_from(number(v, "words")?).map_err(|why| why.to_string())?,
             said: optional(v, "said"),
+            folders: v.get("folders").and_then(Value::as_bool).unwrap_or(false),
             digest: text(v, "digest")?,
         },
         "operator_chose" => Event::OperatorChose {

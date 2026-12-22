@@ -10,7 +10,7 @@
 //! answer is its result, recorded at post-tool and released like any.
 use super::{Engine, ask::Open};
 use crate::did::Did;
-use crate::standings::{Reach, Standings, reaches};
+use crate::standings::{Reach, Standings};
 use crate::turn::Phase;
 use crate::{
     event::{Closure, Command, View},
@@ -231,6 +231,7 @@ impl Engine {
             subject: question.text.clone(),
             args: question.encode(),
             net: false,
+            shows: Vec::new(),
         };
         self.asks.insert(
             at,
@@ -302,7 +303,7 @@ impl Engine {
     /// What the call's standing makes of a site's verdict at pre-tool:
     /// `None` when it changes nothing.
     pub(crate) fn needed(&self, call: &Call, verdict: &Verdict) -> Option<Verdict> {
-        let reaches = reaches(call);
+        let reaches = self.reaching(call);
         if reaches.contains(&Reach::Outside)
             && let Some(prefix) = self.standings.forbidden_outside(&call.subject)
         {

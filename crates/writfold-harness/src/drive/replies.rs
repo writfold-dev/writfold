@@ -109,6 +109,7 @@ impl Driver {
                     at.get_or_insert(self.queue.len());
                     wanted.push(Wanted {
                         net: tools.needs_network(agent, &tool, &subject),
+                        shows: tools.shows(agent, &tool, &args),
                         tool,
                         kind,
                         subject,

@@ -41,6 +41,7 @@ fn tree(name: &str) -> Result<(Dir, PathBuf), String> {
 fn call(subject: &str, args: serde_json::Value) -> Call {
     Call {
         net: false,
+        shows: Vec::new(),
         id: CallId(1),
         agent: AgentId::MAIN,
         tool: "search".into(),

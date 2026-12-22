@@ -170,7 +170,7 @@ pub(super) fn lines(
                 choice(&option, column, draft.focus == at, page);
             }
             Row::Say => typed(draft, question, at, column, page),
-            Row::Yes | Row::No | Row::Wider => {}
+            Row::Yes | Row::No | Row::Wider | Row::Folders => {}
         }
     }
 }

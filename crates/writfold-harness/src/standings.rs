@@ -295,6 +295,7 @@ mod tests {
     fn call(kind: Kind, subject: &str, args: &str) -> Call {
         Call {
             net: false,
+            shows: Vec::new(),
             id: CallId(1),
             agent: AgentId::MAIN,
             tool: "run".into(),

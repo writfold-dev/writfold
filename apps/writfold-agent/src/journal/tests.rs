@@ -26,6 +26,7 @@ fn opened(at: &Path) -> Result<(FileJournal, Option<Read>), String> {
 fn batch(agent: AgentId) -> Event {
     let wanted = |tool: &str, kind, subject: &str, args: &str| Wanted {
         net: false,
+        shows: Vec::new(),
         tool: tool.into(),
         kind,
         subject: subject.into(),
@@ -40,6 +41,7 @@ fn batch(agent: AgentId) -> Event {
             // classifies it as the live session did (#456).
             Wanted {
                 net: true,
+                shows: Vec::new(),
                 ..wanted("kb", Kind::Kb, "gate run fetches", "")
             },
         ],
@@ -90,6 +92,7 @@ fn answers() -> Vec<Event> {
             answer: Answer::Session,
             words: 2,
             said: Some("use git stash".into()),
+            folders: true,
             digest: "sha256:aa".into(),
         },
         Event::OperatorAnswer {
@@ -97,6 +100,7 @@ fn answers() -> Vec<Event> {
             answer: Answer::Refuse,
             words: 0,
             said: None,
+            folders: false,
             digest: "sha256:bb".into(),
         },
     ]
@@ -328,6 +332,7 @@ fn every_event_reads_back_as_written() -> TestResult {
     }
     let call = Call {
         net: false,
+        shows: Vec::new(),
         id: CallId(4),
         agent: AgentId(2),
         tool: "read".into(),
@@ -386,6 +391,7 @@ fn after_a_failed_write_no_intent_is_accepted() -> TestResult {
     assert!(journal.applied(&Event::Tick { now_ms: 1 }).is_err());
     let call = Call {
         net: false,
+        shows: Vec::new(),
         id: CallId(1),
         agent: AgentId::MAIN,
         tool: "read".into(),

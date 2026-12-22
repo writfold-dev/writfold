@@ -345,6 +345,7 @@ mod network_tests {
             subject: "gate run fetch".into(),
             args: String::new(),
             net: true,
+            shows: Vec::new(),
         };
         let asked = |kb: &Kb| -> Result<bool, String> {
             Ok(kb

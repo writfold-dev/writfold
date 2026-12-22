@@ -73,7 +73,7 @@ fn question_enter(draft: &Draft, ask: &AskRow) -> Option<Enter> {
             (!draft.picked.is_empty()).then_some(Enter::Ticked(draft.picked.len()))
         }
         Row::Option(_) => Some(Enter::Answer),
-        Row::Yes | Row::No | Row::Wider => None,
+        Row::Yes | Row::No | Row::Wider | Row::Folders => None,
     }
 }
 
@@ -88,6 +88,8 @@ fn permission_enter(draft: &Draft, ask: &AskRow) -> Option<Enter> {
         }),
         Row::Wider if draft.ticked => Some(Enter::Untick),
         Row::Wider => Some(Enter::Tick),
+        Row::Folders if draft.folders => Some(Enter::Untick),
+        Row::Folders => Some(Enter::Tick),
         Row::Option(_) => None,
     }
 }
@@ -140,7 +142,11 @@ impl Box {
         let all = rows(ask);
         Deciding {
             typing,
-            space: (row == Some(Row::Wider)).then_some(draft.ticked),
+            space: match row {
+                Some(Row::Wider) => Some(draft.ticked),
+                Some(Row::Folders) => Some(draft.folders),
+                Some(Row::Option(_) | Row::Yes | Row::No | Row::Say) | None => None,
+            },
             words: all.contains(&Row::Wider),
             enter: permission_enter(draft, ask),
             yes: draft.seen_end.then_some(self.held || careful(ask)),

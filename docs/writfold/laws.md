@@ -4187,7 +4187,7 @@ reach_within_approval (worker : Worker) (held : Grants) (c : Tri) (w n f o : Boo
 ```
 
 - Implemented by: `native.run.admit`
-- Caught by: `run-law-open-unapproved`, `run-law-folder-unapproved`
+- Caught by: `run-law-open-unapproved`, `run-law-folder-unapproved`, `run-law-folders-clear-network`
 
 ### `Calculus.Run.uncontained_needs_approval`
 
@@ -4220,7 +4220,7 @@ reach_cover_is_partial (worker : Worker) (held : Grants) (c : Tri) (w n f o cove
 ```
 
 - Implemented by: `native.run.admit`
-- Caught by: `run-law-folders-clear-network`
+- Caught by: `run-law-open-unapproved`, `run-law-folder-unapproved`, `run-law-folders-clear-network`
 
 ### `Calculus.Run.violation_survives_gap`
 
@@ -4647,7 +4647,7 @@ outside_never_covered (worker : Run.Worker) (held : Grants.Grants) (c : Tri) (w 
 ```
 
 - Implemented by: `native.approval.session_rungs`
-- Caught by: `approval-law-session-outside`
+- Caught by: `run-law-open-unapproved`, `approval-law-session-outside`
 
 ### `Calculus.Approval.deny_never_lifted`
 

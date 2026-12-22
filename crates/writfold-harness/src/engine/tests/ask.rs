@@ -65,6 +65,7 @@ pub(super) fn answer(engine: &Engine, request: u64, answer: Answer) -> Event {
         answer,
         words: 2,
         said: None,
+        folders: false,
         digest,
     }
 }

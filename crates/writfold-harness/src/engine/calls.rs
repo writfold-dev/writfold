@@ -87,6 +87,7 @@ impl Engine {
                         subject: want.subject,
                         args: want.args,
                         net: want.net,
+                        shows: want.shows,
                     },
                     outcome: None,
                     refusal: None,

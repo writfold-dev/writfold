@@ -13,6 +13,7 @@
 //! descendant and returns an error, never nothing.
 pub(crate) mod args;
 mod barred;
+pub mod folders;
 mod inventory;
 mod keep;
 mod said;
@@ -292,7 +293,8 @@ impl Tool for Run {
             Err(why) => return failed(why),
         };
         let home = std::env::var_os("HOME").map(PathBuf::from);
-        let more = match self.folders(&want, home.as_deref()) {
+        let judged = |more| folders::as_judged(call, &more).map(|()| more);
+        let more = match folders::resolved(&want, home.as_deref()).and_then(judged) {
             Ok(more) => more,
             Err(why) => return failed(why),
         };
@@ -387,24 +389,6 @@ impl Run {
         } else if self.roots.waiting.is_some() {
             text.push_str("\ntool roots: the project declares some and the operator has not accepted them, so nothing is bound\nnext: the operator runs `writfold-agent --kb DIR --run RUN --accept-tool-roots`\n");
         }
-    }
-
-    /// The folders an approved call named, resolved.
-    fn folders(
-        &self,
-        want: &args::Asked,
-        home: Option<&std::path::Path>,
-    ) -> Result<sandbox::Folders, String> {
-        let resolve = |names: &[String]| {
-            names
-                .iter()
-                .map(|name| sandbox::resolve(name, home).map_err(|why| format!("error: {why}\nnext: name a folder that exists, such as its parent, or create it inside the work tree")))
-                .collect::<Result<Vec<_>, _>>()
-        };
-        Ok(sandbox::Folders {
-            read: resolve(&want.read)?,
-            write: resolve(&want.folders)?,
-        })
     }
 }
 

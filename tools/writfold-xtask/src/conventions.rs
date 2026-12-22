@@ -12,7 +12,12 @@ use syn::visit::{self, Visit};
 /// Where a convention literal is allowed: the module, its class and why.
 /// `docs/guide/assurance.md`'s register lists the same modules (a test
 /// checks that the two agree).
-pub const ALLOWED: [(&str, &str, &str); 13] = [
+pub const ALLOWED: [(&str, &str, &str); 14] = [
+    (
+        "apps/writfold-agent/src/tools/run/folders.rs",
+        "resolver",
+        "Claude Code's folder and file may hold its sign-in, named so they are never granted for a session",
+    ),
     (
         "crates/writfold-kb/src/guard/binding.rs",
         "resolver",
@@ -215,7 +220,7 @@ mod tests {
         }
         let listed = register
             .lines()
-            .filter(|l| l.starts_with("| `crates/"))
+            .filter(|l| l.starts_with("| `crates/") || l.starts_with("| `apps/"))
             .count();
         if listed != ALLOWED.len() {
             return Err(format!(

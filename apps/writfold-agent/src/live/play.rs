@@ -332,6 +332,7 @@ pub(crate) fn answer_event(reply: Reply) -> Event {
             request: reply.request,
             answer: reply.answer,
             words: reply.words,
+            folders: reply.folders,
             said: reply.said,
             digest: reply.digest,
         },

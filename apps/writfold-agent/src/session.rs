@@ -50,6 +50,7 @@ pub(crate) fn attach(kb: &tools::Kb, run: &str) -> Result<(), String> {
     let line = format!("resume {run} --here");
     let call = writfold_harness::tool::Call {
         net: false,
+        shows: Vec::new(),
         id: writfold_harness::id::CallId(0),
         agent: AgentId::MAIN,
         tool: "kb".into(),

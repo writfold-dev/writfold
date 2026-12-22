@@ -72,6 +72,7 @@ fn asking_with(subject: &str, call: &writfold_harness::tool::Call) -> Vec<Step> 
 fn reaching(args: &str) -> writfold_harness::tool::Call {
     writfold_harness::tool::Call {
         net: false,
+        shows: Vec::new(),
         id: CallId(1),
         agent: TESTER,
         tool: "run".into(),
@@ -325,12 +326,28 @@ fn reasoned() -> Vec<(&'static str, Vec<Step>)> {
     ]
 }
 
+/// A compound command that asks two folders: the session answer for them,
+/// ticked (#981).
+fn folders_kept() -> Vec<Step> {
+    let call = reaching(r#"{"read":["~/.cargo/bin","~/.rustup"],"why":"the build"}"#);
+    let mut tape = asking_with("RUSTFLAGS=-Dwarnings; cargo test", &call);
+    for step in &mut tape {
+        if let Step::View(View::Asked { detail, .. }) = step {
+            detail.asks = vec!["folders: your settings say it asks".into()];
+            detail.offered = vec!["/home/op/.cargo/bin".into(), "/home/op/.rustup".into()];
+        }
+    }
+    tape.push(ask(Key::Digit(4)));
+    tape
+}
+
 pub fn decisions() -> Vec<(&'static str, Vec<Step>)> {
     let push = "git push origin main";
     questions()
         .into_iter()
         .chain(several())
         .chain(reasoned())
+        .chain([("ask_folders_session", concat(vec![folders_kept()]))])
         .chain(vec![
             ("ask_box", concat(vec![armed(asking(push))])),
             ("ask_unarmed", {

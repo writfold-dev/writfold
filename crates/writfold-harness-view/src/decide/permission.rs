@@ -142,16 +142,17 @@ fn choices(draft: &Draft, ask: &AskRow, page: &mut Page) {
     };
     let yes = [(Tone::Dim, number.as_str()), (can, label.as_str())];
     let on = focused == Some(Row::Yes);
+    let ticked = draft.grants(ask);
     let (once, grant) = (
         "run this call, ",
-        "and grant the 1 ticked below until the session ends",
+        format!("and grant the {ticked} ticked below until the session ends"),
     );
-    let both = page.cells(once) + page.cells(grant);
-    if !draft.ticked {
+    let both = page.cells(once) + page.cells(&grant);
+    if ticked == 0 {
         page.choice_text(0, on, &yes, (Tone::Dim, "run this call, once"));
     } else if both <= page.width(2 + page.cells(&number) + page.cells(&label)) {
         let [a, b] = yes;
-        page.choice(0, on, &[a, b, (Tone::Dim, once), (Tone::Warn, grant)]);
+        page.choice(0, on, &[a, b, (Tone::Dim, once), (Tone::Warn, &grant)]);
     } else {
         page.choice_text(0, on, &yes, (Tone::Warn, &format!("{once}{grant}")));
     }
@@ -161,25 +162,48 @@ fn choices(draft: &Draft, ask: &AskRow, page: &mut Page) {
     let no = [(Tone::Dim, number.as_str()), (Tone::Bad, label.as_str())];
     page.choice_text(1, on, &no, (says, "do not run it"));
     other(draft, focused == Some(Row::Say), page);
-    if !wider(ask) {
+    let folders = &ask.detail.offered;
+    if !wider(ask) && folders.is_empty() {
         return;
     }
     page.gap();
     heading(page);
-    let (tone, mark) = if draft.ticked {
+    // Numbered on from No and Other, in the order of the rows.
+    let mut at = 3;
+    if wider(ask) {
+        // Beside folders, the words cover only the rest of what is asked.
+        let reach = if folders.is_empty() && ask.detail.shown.is_empty() {
+            "with the same reach"
+        } else {
+            "for the network"
+        };
+        let covers = format!("starts with `{}`, {reach}", draft.prefix(ask));
+        let on = focused == Some(Row::Wider);
+        checkbox((at, draft.ticked, on), ("This command  ", &covers), page);
+        at += 1;
+    }
+    if !folders.is_empty() {
+        let paths: Vec<String> = folders.iter().map(|path| text::escape(path)).collect();
+        let covers = format!("show read-only: {}", paths.join(" "));
+        let on = focused == Some(Row::Folders);
+        checkbox((at, draft.folders, on), ("These folders  ", &covers), page);
+    }
+}
+
+fn checkbox((at, ticked, on): (usize, bool, bool), (name, covers): (&str, &str), page: &mut Page) {
+    let (tone, mark) = if ticked {
         (Tone::Accent, "[x] ")
     } else {
         (Tone::Dim, "[ ] ")
     };
-    let covers = format!("starts with `{}`, with the same reach", draft.prefix(ask));
-    let on = focused == Some(Row::Wider);
     let says = if on { Tone::Plain } else { Tone::Dim };
+    let number = format!("{}  ", at + 1);
     let head = [
-        (Tone::Dim, "4  "),
+        (Tone::Dim, number.as_str()),
         (tone, mark),
-        (Tone::Strong, "This command  "),
+        (Tone::Strong, name),
     ];
-    page.choice_text(3, on, &head, (says, &covers));
+    page.choice_text(at, on, &head, (says, covers));
 }
 
 /// What sets the wider grants apart from Yes, No and Other.

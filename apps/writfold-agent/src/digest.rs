@@ -27,6 +27,7 @@ mod tests {
     fn call(args: &str) -> Call {
         Call {
             net: false,
+            shows: Vec::new(),
             id: CallId(7),
             agent: AgentId::MAIN,
             tool: "run".into(),

@@ -167,6 +167,14 @@ pub fn status(scene: &Scene, stands: &Stands) -> (&'static str, Vec<Fact>) {
     }
     let effects = effects(&stands.standings, scene.confirm);
     facts.push(fact("standing", effects));
+    let held: Vec<String> = (scene.approvals.iter())
+        .filter(|held| !held.once)
+        .map(|held| format!("{}  {}: {}", held.id, held.reach, held.words))
+        .collect();
+    if !held.is_empty() {
+        let held = held.join(" · ");
+        facts.push(fact("approved", format!("{held} · /forget N drops one")));
+    }
     for fact in &mut facts {
         fact.text = crate::decide::escape(&fact.text);
     }
