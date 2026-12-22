@@ -27,6 +27,7 @@ pub mod layout;
 pub mod line;
 pub mod list;
 pub mod live;
+pub mod models;
 pub mod openview;
 pub mod picker;
 pub mod refusal;

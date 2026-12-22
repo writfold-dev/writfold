@@ -100,6 +100,7 @@ impl Scene {
             | View::Notice { .. }
             | View::Usage { .. }
             | View::Branch(_)
+            | View::Model(_)
             | View::Injected { .. }
             | View::TurnEnded { .. }
             | View::Asked { .. }

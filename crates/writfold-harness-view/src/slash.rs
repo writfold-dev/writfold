@@ -2,16 +2,17 @@
 //! focused one, Esc closes it. A parsed enum and nothing more: no plugin
 //! surface, no command the model can see or call. Pure, so the list changes
 //! what the operator sees and nothing any agent sees.
+use crate::models::{self, Models};
 use crate::{
     layout::Room,
     line::{Line, Tone},
     list::{self, Around, List, Pick, Row},
     status::{self, Held},
 };
-use writfold_harness::event::Granted;
+use writfold_harness::event::{Granted, ModelChoice};
 
 /// A command the operator can run.
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+#[derive(Clone, Debug, Eq, PartialEq)]
 pub enum Command {
     /// The commands and the keys, in the pager.
     Help,
@@ -21,6 +22,10 @@ pub enum Command {
     Approvals,
     /// Revoke one session approval.
     Revoke(u64),
+    /// Open the list of models.
+    Models,
+    /// Use this model from the next request (#848).
+    Model(ModelChoice),
     /// Sign in to the provider (RFC harness-login): opens the login box.
     Login,
     /// Remove the stored sign-in.
@@ -32,10 +37,11 @@ pub enum Command {
 /// The commands, in the order the list shows them: those that only show
 /// something first, so Enter on a list nobody read changes nothing. A
 /// command that is not built is not here.
-const COMMANDS: [(&str, &str); 6] = [
+const COMMANDS: [(&str, &str); 7] = [
     ("/help", "the commands and the keys"),
     ("/status", "how this session is signed in"),
     ("/approvals", "the approvals given, with their digests"),
+    ("/model", "the model and its effort"),
     ("/login", "sign in with ChatGPT or an API key"),
     ("/logout", "remove the stored sign-in"),
     ("/quit", "leave, as ctrl+d does"),
@@ -76,6 +82,15 @@ pub fn parse(line: &str) -> Result<Command, Refused> {
                 Refused::Unknown(format!("/approvals revoke {id}: a number is needed"))
             })
         }
+        ["/model"] => Ok(Command::Models),
+        ["/model", id] => Ok(Command::Model(ModelChoice {
+            id: (*id).to_owned(),
+            effort: None,
+        })),
+        ["/model", id, effort] => Ok(Command::Model(ModelChoice {
+            id: (*id).to_owned(),
+            effort: Some((*effort).to_owned()),
+        })),
         ["/login"] => Ok(Command::Login),
         ["/logout"] => Ok(Command::Logout),
         // `/exit` is what the hand may know: read, not listed.
@@ -93,16 +108,26 @@ fn command_row(run: &str, help: &str) -> Row {
     }
 }
 
-/// What the list offers for what is typed: the commands that begin with
-/// it, and after `/approvals` one revoke for each approval in force. A
-/// row's identity is the line it runs.
-pub fn rows(typed: &str, approvals: &[Granted]) -> Vec<Row> {
+/// What the rows are made from, besides what is typed.
+#[derive(Clone, Copy, Debug)]
+pub struct Known<'a> {
+    pub approvals: &'a [Granted],
+    pub models: &'a Models,
+}
+
+/// The rows for what is typed, and the header over them: the commands that
+/// begin with it, after `/approvals` one revoke for each approval in force,
+/// after `/model ` the models. A row's identity is the line it runs.
+pub fn rows(typed: &str, known: Known<'_>) -> (String, Vec<Row>) {
     let typed = typed.trim_start();
+    if let Some(found) = models::rows(known.models, typed) {
+        return found;
+    }
     let within = typed.starts_with("/approvals");
     let commands = (COMMANDS.iter())
         .filter(|(run, _)| run.starts_with(typed))
         .map(|(run, help)| command_row(run, help));
-    let revokes = (approvals.iter())
+    let revokes = (known.approvals.iter())
         .filter(|held| within && !held.once)
         .map(|held| {
             command_row(
@@ -111,7 +136,8 @@ pub fn rows(typed: &str, approvals: &[Granted]) -> Vec<Row> {
             )
         })
         .filter(|row| row.id.starts_with(typed));
-    commands.chain(revokes).collect()
+    let header = "commands · enter runs · esc closes".to_owned();
+    (header, commands.chain(revokes).collect())
 }
 
 /// A key the list of commands takes.
@@ -131,6 +157,12 @@ pub enum Did {
     Run(String),
     /// Put this in the prompt.
     Fill(String),
+}
+
+/// The text of the list one step back, from a model's efforts to the models.
+fn up(typed: &str) -> Option<String> {
+    let rest = typed.strip_prefix(models::WORD)?;
+    rest.contains(' ').then(|| models::WORD.to_owned())
 }
 
 /// The state of the command list: the row in focus, and whether Esc closed
@@ -157,16 +189,23 @@ impl Menu {
     /// begins with it.
     pub fn key(&mut self, key: Key, typed: &str, rows: &[Row]) -> Option<Did> {
         match key {
-            Key::Esc => {
-                self.closed = true;
-                None
-            }
+            Key::Esc => match up(typed) {
+                Some(text) => Some(Did::Fill(text)),
+                None => {
+                    self.closed = true;
+                    None
+                }
+            },
             Key::Tab => {
                 let row = rows.get(self.list.at(rows)?)?;
                 Some(Did::Fill(row.id.clone()))
             }
             Key::List(key) => match self.list.key(key, rows) {
-                Some(Pick::Row(run)) => Some(Did::Run(run)),
+                // A model typed whole is chosen without its efforts.
+                Some(Pick::Row(run)) if run.ends_with(' ') && run.trim_end() != typed => {
+                    Some(Did::Fill(run))
+                }
+                Some(Pick::Row(run)) => Some(Did::Run(run.trim_end().to_owned())),
                 // No command is ever off.
                 Some(Pick::Off(_)) => None,
                 None => (key == list::Key::Enter).then(|| Did::Run(typed.trim().to_owned())),
@@ -174,12 +213,12 @@ impl Menu {
         }
     }
 
-    pub fn lines(&self, rows: &[Row], room: Room) -> Vec<Line> {
+    pub fn lines(&self, (header, rows): (&str, &[Row]), room: Room) -> Vec<Line> {
         if rows.is_empty() {
             return Vec::new();
         }
         let around = Around {
-            header: Some("commands · enter runs · esc closes"),
+            header: Some(header),
             more: "type to filter",
         };
         self.list.lines(rows, around, room)

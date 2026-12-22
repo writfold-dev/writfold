@@ -10,6 +10,7 @@
 use crate::roots::{Declared, parse};
 use std::path::{Path, PathBuf};
 use writfold_core::native::approval::{Standing, effective, project_ok};
+use writfold_harness::event::ModelChoice;
 use writfold_harness::standings::Standings;
 
 /// The effects a file may name.
@@ -109,9 +110,9 @@ fn apply(
             })
             .collect();
     }
-    if let Some((_, line)) = declared.instructions.filter(|_| !own) {
+    if let Some((what, line)) = declared.operators_only().filter(|_| !own) {
         return Err(format!(
-            "{}: line {line}: a project file cannot set `[instructions] load`: only the operator's own harness file may",
+            "{}: line {line}: a project file cannot set {what}: only the operator's own harness file may",
             file.display()
         ));
     }
@@ -188,15 +189,31 @@ pub fn servers(home: Option<&Path>) -> Vec<crate::mcp::Server> {
     }
 }
 
-/// Whether the operator's own file leaves the instruction files on (#846):
-/// they are, unless it says `[instructions] load = false`. A file that does
-/// not parse has already refused the session start.
-pub fn loads_instructions(home: Option<&Path>) -> bool {
-    let mine = home.map(|home| read(&home.join(".config/writfold/harness.toml")));
-    match mine {
-        Some(Ok(Some(declared))) => declared.instructions.is_none_or(|(load, _)| load),
-        _ => true,
+/// The operator's own file; empty when there is none, or when it does not
+/// parse: the session start has already refused that.
+fn mine(home: Option<&Path>) -> Declared {
+    let file = home.map(|home| read(&home.join(".config/writfold/harness.toml")));
+    match file {
+        Some(Ok(Some(declared))) => declared,
+        _ => Declared::default(),
     }
+}
+
+/// Whether the operator's own file leaves the instruction files on (#846):
+/// they are, unless it says `[instructions] load = false`.
+pub fn loads_instructions(home: Option<&Path>) -> bool {
+    mine(home).instructions.is_none_or(|(load, _)| load)
+}
+
+/// The model of a new session (#848), and the operator's own list for
+/// `/model`: the one `asked` for on the command line, else the operator's
+/// `[model]`, else the default. The effort is the operator's when the model
+/// is.
+pub fn model(home: Option<&Path>, asked: Option<String>) -> (ModelChoice, Vec<String>) {
+    let set = mine(home).model.map(|(set, _)| set).unwrap_or_default();
+    let effort = set.effort.filter(|_| asked.is_none() || asked == set.id);
+    let id = (asked.or(set.id)).unwrap_or_else(|| crate::provider::DEFAULT_MODEL.to_owned());
+    (ModelChoice { id, effort }, set.ids)
 }
 
 /// The session's standings. An error names the file and the line, and the

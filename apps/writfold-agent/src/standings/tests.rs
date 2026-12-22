@@ -253,3 +253,44 @@ fn a_web_list_entry_must_be_an_origin_and_a_project_cannot_hold_web() {
         "{refused}"
     );
 }
+
+/// The model of a new session: the command line's, else the operator's own
+/// file, else the default; never a project's (#848).
+#[test]
+fn a_model_is_the_operators_to_choose() {
+    let dir = scratch("model");
+    let home = dir.join("home");
+    let body = "[model]\nid = \"a\"\neffort = \"high\"\nids = [\"b\", \"c\"]\n";
+    let choice = |id: &str, effort: Option<&str>| ModelChoice {
+        id: id.into(),
+        effort: effort.map(str::to_owned),
+    };
+    assert_eq!(
+        model(Some(&home), None),
+        (choice(crate::provider::DEFAULT_MODEL, None), Vec::new())
+    );
+    file(&home, ".config/writfold/harness.toml", body);
+    let ids = vec!["b".to_owned(), "c".to_owned()];
+    for (asked, want) in [
+        (None, choice("a", Some("high"))),
+        (Some("a"), choice("a", Some("high"))),
+        (Some("z"), choice("z", None)),
+    ] {
+        let got = model(Some(&home), asked.map(str::to_owned));
+        assert_eq!(got, (want, ids.clone()));
+    }
+    let project = file(&dir, "p/harness.toml", body);
+    let why = for_session(&[project], None).err().unwrap_or_default();
+    assert!(why.contains("p/harness.toml: line 3:"), "{why}");
+    assert!(why.contains("a project file cannot set `[model]`"), "{why}");
+    for bad in [
+        "name = \"a\"",
+        "id = \"a b\"",
+        "id = a",
+        "id = \"a\", \"b\"",
+    ] {
+        let text = format!("schema = \"writfold-harness/1\"\n[model]\n{bad}\n");
+        let why = parse(&text).err().unwrap_or_default();
+        assert!(why.starts_with("line 3:"), "{bad}: {why}");
+    }
+}

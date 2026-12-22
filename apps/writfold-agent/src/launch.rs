@@ -1,7 +1,7 @@
 //! What `writfold-agent` does with its options: the demo, a scripted or
 //! one-prompt turn, the packet, or the interactive session on the KB and
 //! run [`crate::start`] chose.
-use super::{Options, auth, demo, editor, live, load, provider, roots, session, start};
+use super::{Options, auth, demo, editor, live, load, provider, roots, session, standings, start};
 use std::{
     env,
     io::{self, IsTerminal, Write},
@@ -101,10 +101,11 @@ pub(crate) fn start(options: Options) -> io::Result<u8> {
         || (options.script.is_none() && !options.once);
     if wants_model && options.prompt.is_none() {
         let tape = tape_of(&record, &replay, lenient).map_err(io::Error::other)?;
+        let model = standings::model(Some(&home), options.model_id);
         return live::interactive(
             root,
             run,
-            (options.model_id, options.session, !options.no_instructions),
+            (model, options.session, !options.no_instructions),
             tape,
         );
     }
@@ -211,8 +212,10 @@ fn one_prompt(
     prompt: String,
     tape: provider::Tape,
 ) -> io::Result<u8> {
+    let home = env::var_os("HOME").map(PathBuf::from);
+    let (choice, _) = standings::model(home.as_deref(), options.model_id.clone());
     let mut model = provider::OpenAi::from_source(
-        options.model_id.clone(),
+        choice,
         tape,
         auth::Source::standard(auth::OPENAI, Some(root.clone())),
         true,

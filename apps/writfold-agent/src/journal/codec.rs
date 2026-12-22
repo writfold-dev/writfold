@@ -146,10 +146,12 @@ pub fn applied(event: &Event) -> Value {
             digest,
         } => json!({"operator_answer": {"request": request.0, "answer": answer_name(*answer),
                     "words": words, "said": said, "digest": digest}}),
-        Event::OperatorChose { request, choice } => {
-            json!({"operator_chose": {"request": request.0, "choice": choice_json(choice)}})
-        }
-        Event::WayOut { .. } | Event::Settled { .. } | Event::Instructions(_) => hosted(event),
+        Event::WayOut { .. }
+        | Event::Settled { .. }
+        | Event::Instructions(_)
+        | Event::Model(_)
+        | Event::OperatorChose { .. }
+        | Event::SessionEnd { .. } => hosted(event),
         Event::Mode(mode) => json!({"mode": mode_name(*mode)}),
         Event::Revoke { approval } => json!({"revoke": approval}),
         Event::ListApprovals => json!({"list_approvals": true}),
@@ -158,20 +160,25 @@ pub fn applied(event: &Event) -> Value {
         Event::SessionStart => json!({"session_start": true}),
         Event::Profiles(list) => json!({"profiles": list.iter().map(profile).collect::<Vec<_>>()}),
         Event::Configure(setup) => json!({"configure": super::setup::encode(setup)}),
-        Event::SessionEnd { how } => {
-            json!({"session_end": writfold_harness::engine::ended_word(*how)})
-        }
     };
     json!({"applied": body})
 }
 
-/// The events a host raises about a way out (#456).
+/// The events a host raises about a way out (#456), and what the session is
+/// set up with.
 fn hosted(event: &Event) -> Value {
     match event {
         Event::WayOut { question } => {
             json!({"way_out": {"text": question.text, "args": question.encode()}})
         }
         Event::Settled { text } => json!({"settled": text}),
+        Event::OperatorChose { request, choice } => {
+            json!({"operator_chose": {"request": request.0, "choice": choice_json(choice)}})
+        }
+        Event::SessionEnd { how } => {
+            json!({"session_end": writfold_harness::engine::ended_word(*how)})
+        }
+        Event::Model(choice) => json!({"model": {"id": choice.id, "effort": choice.effort}}),
         Event::Instructions(told) => json!({"instructions": super::told::encode(told)}),
         _ => Value::Null,
     }

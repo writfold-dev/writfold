@@ -184,7 +184,28 @@ fn every_state_paints_its_status_box() -> Result<(), Box<dyn std::error::Error>>
 fn the_lists_match_their_golden_frames() -> Result<(), Box<dyn std::error::Error>> {
     use writfold_harness_view::{
         list::{Around, List, Row},
-        slash::{Menu, rows},
+        models::{self, Models},
+        slash::{Known, Menu, rows},
+    };
+    let model = |id: &str, window, efforts| models::Known {
+        id: id.into(),
+        window,
+        efforts,
+    };
+    let models = Models {
+        header: "models · enter chooses · esc closes".into(),
+        all: vec![
+            model("one", Some(1_050_000), &["low", "high"]),
+            model("two", None, &[]),
+        ],
+        used: writfold_harness::event::ModelChoice {
+            id: "one".into(),
+            effort: Some("high".into()),
+        },
+    };
+    let known = Known {
+        approvals: &[],
+        models: &models,
     };
     let row = |n: usize| Row {
         id: n.to_string(),
@@ -204,9 +225,15 @@ fn the_lists_match_their_golden_frames() -> Result<(), Box<dyn std::error::Error
             width,
             measure: if ascii { ascii_cells } else { cells },
         };
+        let menu = |typed: &str| {
+            let (header, rows) = rows(typed, known);
+            Menu::default().lines((&header, &rows), room)
+        };
         let frames = [
-            ("commands", Menu::default().lines(&rows("/", &[]), room)),
-            ("filtered", Menu::default().lines(&rows("/lo", &[]), room)),
+            ("commands", menu("/")),
+            ("filtered", menu("/lo")),
+            ("models", menu("/model ")),
+            ("efforts", menu("/model one ")),
             ("off row", List::default().lines(&long[..3], around, room)),
             (
                 "past eight",

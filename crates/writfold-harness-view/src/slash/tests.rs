@@ -14,6 +14,16 @@ fn ids(rows: &[Row]) -> Vec<&str> {
     rows.iter().map(|row| row.id.as_str()).collect()
 }
 
+/// The rows alone, with no model known.
+fn rows(typed: &str, approvals: &[Granted]) -> Vec<Row> {
+    let models = Models::default();
+    let known = Known {
+        approvals,
+        models: &models,
+    };
+    super::rows(typed, known).1
+}
+
 const ENTER: Key = Key::List(list::Key::Enter);
 const DOWN: Key = Key::List(list::Key::Down);
 
@@ -23,6 +33,7 @@ fn a_line_is_a_command_a_refusal_or_a_prompt() {
         ("/help", Command::Help),
         ("/approvals", Command::Approvals),
         (" /approvals revoke 3 ", Command::Revoke(3)),
+        ("/model", Command::Models),
         ("/login", Command::Login),
         ("/logout", Command::Logout),
         ("/status", Command::Status),

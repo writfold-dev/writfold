@@ -1,6 +1,7 @@
 //! The status box of a session (#560): its fields from the scene and from
 //! how requests are paid for, and the keys that act now.
 use super::Present;
+use crate::provider::models;
 use writfold_core::native::compact;
 use writfold_harness::id::AgentId;
 use writfold_harness_view::{
@@ -13,20 +14,15 @@ use writfold_harness_view::{
     status::{self, Fields, Held},
 };
 
-/// What the main agent's context is measured against.
-#[derive(Clone, Copy, Debug, Default)]
-pub struct Meter {
-    /// The model's window; none when the provider's table lacks the model.
-    pub window: Option<u64>,
-    /// The size at which a cut is asked for; zero when it never is.
-    pub limit: u64,
-}
-
 impl Present {
     /// Whether requests use the operator's ChatGPT plan now.
     pub fn uses_plan(&mut self, plan: bool) {
         self.fields.plan = plan;
         self.clock.mark(Cause::Input);
+    }
+
+    pub fn on_plan(&self) -> bool {
+        self.fields.plan
     }
 
     /// Who has the keys, for the status box's hints.
@@ -60,19 +56,22 @@ impl Present {
             .unwrap_or(doing);
         let owes = scene.owes(AgentId::MAIN);
         let context = scene.context(AgentId::MAIN);
-        let due = context.is_some_and(|used| compact::due(used, self.meter.limit));
+        let due = context.is_some_and(|used| compact::due(used, self.cut_at));
         let doing = if due && asked.is_none() && mailing.is_none() && !self.armed {
             format!("{doing} · a context cut is due")
         } else {
             doing.to_owned()
         };
+        let chosen = scene.model.as_ref().map(|choice| choice.id.clone());
+        let model = chosen.or_else(|| self.fields.model.clone());
         let fields = Fields {
             branch: scene.branch.clone().or_else(|| self.fields.branch.clone()),
-            ctx: (context.zip(self.meter.window))
+            ctx: (context.zip(model.as_deref().and_then(models::window)))
                 .and_then(|(used, window)| status::percent(used, window))
                 .or(self.fields.ctx),
             agents: (rows > 0).then_some(rows),
             confirm: scene.confirm,
+            model,
             owes: owes.map(str::to_owned),
             uncertain: scene.uncertain(),
             ..self.fields.clone()
@@ -94,14 +93,12 @@ mod tests {
     /// that is due is said until it is made.
     #[test]
     fn the_box_follows_the_branch_and_the_context() {
-        use writfold_harness::event::View;
+        use writfold_harness::event::{ModelChoice, View};
         let agent = AgentId::MAIN;
         let mut scene = Scene::default();
         let mut present = Present::new(Fields::default(), cells);
-        present.meter = Meter {
-            window: Some(1_000),
-            limit: 180,
-        };
+        present.fields.model = Some("gpt-6-luna".into());
+        present.cut_at = 180_000;
         let room = Room {
             width: 100,
             measure: cells,
@@ -116,13 +113,13 @@ mod tests {
             View::Branch(Some("fix/a".into())),
             View::Usage {
                 agent,
-                tokens: 170,
-                context: 170,
+                tokens: 170_000,
+                context: 170_000,
             },
             View::Usage {
                 agent,
-                tokens: 350,
-                context: 180,
+                tokens: 350_000,
+                context: 180_000,
             },
             View::Compacted {
                 agent,
@@ -131,18 +128,23 @@ mod tests {
                 rows: 1,
             },
             View::Branch(None),
+            View::Model(ModelChoice {
+                id: "other".into(),
+                effort: None,
+            }),
         ] {
             scene.apply(&view);
             let [top, bottom] = present.status(&scene, "idle", 0, room);
             seen.push((top.text, bottom.text.contains("a context cut is due")));
         }
         let want = [
-            ("╭─ auto", false),
-            ("╭─ fix/a · auto", false),
-            ("╭─ fix/a · auto · ctx 17% ▰▰▱▱▱▱▱▱", false),
-            ("╭─ fix/a · auto · ctx 18% ▰▰▱▱▱▱▱▱", true),
-            ("╭─ fix/a · auto", false),
-            ("╭─ auto", false),
+            ("╭─ gpt-6-luna · auto", false),
+            ("╭─ gpt-6-luna · fix/a · auto", false),
+            ("╭─ gpt-6-luna · fix/a · auto · ctx 17% ▰▰▱▱▱▱▱▱", false),
+            ("╭─ gpt-6-luna · fix/a · auto · ctx 18% ▰▰▱▱▱▱▱▱", true),
+            ("╭─ gpt-6-luna · fix/a · auto", false),
+            ("╭─ gpt-6-luna · auto", false),
+            ("╭─ other · auto", false),
         ];
         let seen: Vec<_> = seen.iter().map(|(top, due)| (top.as_str(), *due)).collect();
         assert_eq!(seen, want);

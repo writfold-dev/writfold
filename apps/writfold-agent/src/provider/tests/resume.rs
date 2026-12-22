@@ -4,12 +4,12 @@
 use super::loopback::{ok, serve};
 use super::*;
 use crate::provider::{Endpoint, OpenAi, Secret};
-use serde_json::Value;
+use serde_json::{Value, json};
 use std::collections::BTreeMap;
 use writfold_harness::{
     drive::{Driver, Ports},
     engine::Engine,
-    event::Event,
+    event::{Event, ModelChoice},
     id::AgentId,
     mock::{Canned, MemoryJournal, MockPolicy, MockTools, Reply as Said},
     replay::replay_in,
@@ -155,5 +155,66 @@ fn a_journal_cut_at_any_event_gives_a_conversation_the_provider_takes() -> TestR
             "cut at {end}"
         );
     }
+    Ok(())
+}
+
+/// The chosen model and effort are in the requests after the choice and not
+/// before, a model chosen without an effort sends no such field, and a
+/// resumed session asks for the last one chosen (#848).
+#[test]
+fn a_chosen_model_is_in_the_next_request_and_after_a_resume() -> TestResult {
+    let named = |body: &str| -> Result<(Value, Value), String> {
+        let body: Value = serde_json::from_str(body).map_err(|e| e.to_string())?;
+        Ok((body["model"].clone(), body["reasoning"].clone()))
+    };
+    let choose = |id: &str, effort: Option<&str>| {
+        Event::Model(ModelChoice {
+            id: id.into(),
+            effort: effort.map(str::to_owned),
+        })
+    };
+    let ask = || Event::Prompt {
+        agent: MAIN,
+        text: "go".into(),
+    };
+    let (base, seen) = serve([TEXT; 3].iter().map(|body| ok(body)).collect());
+    let mut asked = model(base)?;
+    let (mut engine, _) = Engine::new();
+    let (mut policy, mut journal) = (MockPolicy::default(), MemoryJournal::default());
+    let (tools, mut driver) = (tools(), Driver::default());
+    for event in [
+        ask(),
+        choose("b", Some("high")),
+        ask(),
+        choose("c", None),
+        ask(),
+    ] {
+        driver.push(event);
+        let mut ports = Ports {
+            model: &mut asked,
+            policy: &mut policy,
+            tools: &tools,
+            journal: Some(&mut journal),
+        };
+        driver.settle(&mut engine, &mut ports, 1_000);
+    }
+    let bodies = seen.lock().map_err(|e| e.to_string())?.clone();
+    let got: Result<Vec<_>, _> = bodies
+        .iter()
+        .map(|raw| named(raw.split_once("\r\n\r\n").map_or(raw, |(_, body)| body)))
+        .collect();
+    let want = [
+        (json!("test-model"), Value::Null),
+        (json!("b"), json!({"effort": "high"})),
+        (json!("c"), Value::Null),
+    ];
+    assert_eq!(got?, want);
+    let mut events = journal.events;
+    events.push(choose("d", Some("low")));
+    let again = resumed(events)?;
+    assert_eq!(
+        named(&again.body(MAIN))?,
+        (json!("d"), json!({"effort": "low"}))
+    );
     Ok(())
 }

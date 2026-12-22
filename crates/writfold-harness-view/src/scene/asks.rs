@@ -1,8 +1,8 @@
 //! The requests to the operator the scene knows of (#551): raised and
 //! closed by the engine's views, in the engine's queue order, the first
 //! the one shown.
-use super::Scene;
-use writfold_harness::{event::View, id::AgentId, id::RequestId};
+use super::{BlockKind, Scene, block};
+use writfold_harness::{event::ModelChoice, event::View, id::AgentId, id::RequestId};
 
 /// One request waiting for the operator.
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -21,6 +21,16 @@ pub struct AskRow {
 }
 
 impl Scene {
+    /// The operator chose the model.
+    pub(super) fn chose(&mut self, choice: &ModelChoice) {
+        let effort = choice.effort.as_deref();
+        let effort = effort.map_or_else(String::new, |word| format!(" · effort {word}"));
+        let text = format!("model {}{effort} · from the next request", choice.id);
+        let text = crate::decide::escape(&text);
+        self.push(block(AgentId::MAIN, BlockKind::Notice, text, false));
+        self.model = Some(choice.clone());
+    }
+
     /// A request was raised, or closed.
     pub(super) fn ask_view(&mut self, view: &View) {
         match view {
@@ -64,6 +74,7 @@ impl Scene {
             | View::Notice { .. }
             | View::Usage { .. }
             | View::Branch(_)
+            | View::Model(_)
             | View::Injected { .. }
             | View::TurnEnded { .. }
             | View::Owes { .. }

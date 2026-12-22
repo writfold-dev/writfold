@@ -5,7 +5,7 @@ use super::*;
 use writfold_core::{extent::Lines, guard::Decision};
 use writfold_harness::question::Choice;
 use writfold_harness::{
-    event::{Answer, Wanted},
+    event::{Answer, ModelChoice, Wanted},
     id::{AgentId, Consult, RequestId},
     site::{Injection, Parts, Site, Verdict},
     tool::{Coverage, Kind, Outcome, Receipt, Status},
@@ -213,6 +213,13 @@ fn told() -> Event {
     })
 }
 
+fn chose(id: &str, effort: Option<&str>) -> Event {
+    Event::Model(ModelChoice {
+        id: id.into(),
+        effort: effort.map(str::to_owned),
+    })
+}
+
 /// The session's own sites (#466, #467).
 fn session_events() -> Vec<Event> {
     vec![
@@ -255,6 +262,8 @@ fn session_events() -> Vec<Event> {
         }]),
         Event::SessionStart,
         told(),
+        chose("gpt-6.2-sol", Some("high")),
+        chose("m", None),
         Event::Compact,
         Event::Rewind {
             agent: AgentId::MAIN,

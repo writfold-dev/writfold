@@ -20,7 +20,7 @@ use std::time::{Duration, Instant};
 use writfold_core::native::compact;
 use writfold_harness::{
     drive::{Driver, Ports},
-    event::{Command, Event, View},
+    event::{Command, Event, ModelChoice, View},
     id::AgentId,
     port::Model,
     turn::Ended,
@@ -255,7 +255,7 @@ const COMPACT_AT: u64 = 120_000;
 pub fn interactive(
     root: std::path::PathBuf,
     run: String,
-    (model_id, session, instructions): (Option<String>, Option<String>, bool),
+    ((choice, ids), session, instructions): ((ModelChoice, Vec<String>), Option<String>, bool),
     tape: crate::provider::Tape,
 ) -> io::Result<u8> {
     if !std::io::IsTerminal::is_terminal(&io::stdin())
@@ -269,14 +269,12 @@ pub fn interactive(
         .ok()
         .and_then(|text| text.trim().parse().ok())
         .unwrap_or(COMPACT_AT);
-    let shown = model_id
-        .clone()
-        .unwrap_or_else(|| crate::provider::DEFAULT_MODEL.to_owned());
+    let shown = choice.clone();
     let source = crate::auth::Source::standard(crate::auth::OPENAI, Some(root.clone()));
     let made_from = source.clone();
     let make: Make = Box::new(move |sink| {
         let mut model =
-            crate::provider::OpenAi::from_source(model_id, tape.clone(), made_from, false)?;
+            crate::provider::OpenAi::from_source(choice, tape.clone(), made_from, false)?;
         model.set_live(sink);
         let cancel = model.canceller();
         Ok((
@@ -292,9 +290,10 @@ pub fn interactive(
         clock: None,
         instructions,
     };
-    play::play(at, make, limit, &shown, source)
+    play::play(at, make, limit, (shown, ids), source)
 }
 
+mod models;
 pub mod play;
 mod signin;
 

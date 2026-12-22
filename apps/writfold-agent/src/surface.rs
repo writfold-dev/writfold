@@ -306,7 +306,7 @@ mod tests {
     #[test]
     fn the_command_menu_is_golden_under_the_prompt() {
         use writfold_harness::event::Granted;
-        use writfold_harness_view::slash::{Menu, rows};
+        use writfold_harness_view::slash::{Known, Menu, rows};
         let given = [Granted {
             id: 1,
             once: false,
@@ -315,8 +315,14 @@ mod tests {
             digest: "sha256:aa11".into(),
         }];
         let mut surface = typed("/approvals", 10);
+        let models = writfold_harness_view::models::Models::default();
+        let known = Known {
+            approvals: &given,
+            models: &models,
+        };
+        let (header, rows) = rows("/approvals", known);
         let menu = Menu::default();
-        surface.set_menu(menu.lines(&rows("/approvals", &given), room(80)));
+        surface.set_menu(menu.lines((&header, &rows), room(80)));
         let frame = surface.frame(
             Frame::default(),
             room(80),

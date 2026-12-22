@@ -59,12 +59,12 @@ l - release    .writfold/skills/release.toml        defined twice: cannot be loa
 s gpt-6.3-astra · Using ChatGPT plan · fix/timeout-default · auto · ctx 4%
 t idle · ↑↓ move · enter load · ctrl+o read · esc close
 
-## model | /model | planned | The models this sign-in offers, and the effort: #848.
+## model | /model | built | The models this sign-in offers, and the effort: #848.
 On a ChatGPT plan the rows are the account's own catalogue, read once when the list opens. Enter on a model that takes an effort shows its efforts as a second list.
 =
 p ❯ /model
 =
-d   models your plan offers · this session · default: [model] in ~/.config/writfold/harness.toml
+d   models your plan offers · enter chooses · esc closes
 l ❯ gpt-6.3-astra       1.05M window   effort medium   in use
 l   another-model       128k window   no effort setting
 l   a-third-model       window not known

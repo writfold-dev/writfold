@@ -195,6 +195,7 @@ impl Engine {
             | Event::Mode(_)
             | Event::ListApprovals
             | Event::AuthChanged { .. }
+            | Event::Model(_)
             | Event::Counted { .. }
             | Event::Resumed => {}
         }

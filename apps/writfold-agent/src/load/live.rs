@@ -281,9 +281,13 @@ fn slashed(scene: &mut Scene, command: writfold_harness_view::slash::Command) {
             scene.apply(&View::Approvals { held });
             format!("approval {id} revoked: its command asks again")
         }
-        Command::Login | Command::Logout | Command::Status | Command::Help | Command::Quit => {
-            "signing in is not part of the load test".to_owned()
-        }
+        Command::Login
+        | Command::Logout
+        | Command::Status
+        | Command::Help
+        | Command::Quit
+        | Command::Models
+        | Command::Model(_) => "signing in is not part of the load test".to_owned(),
     };
     scene.apply(&View::Notice {
         agent: AgentId::MAIN,
