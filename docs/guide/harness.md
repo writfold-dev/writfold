@@ -458,6 +458,25 @@ It has one tab today, **Session**: the main agent's context (the share of the wi
 
 `↑` `↓` or `j` `k`, PgUp, PgDn, `g`, `G` and the wheel scroll when the screen is short. `Esc`, `q` or `Ctrl+C` go back. Nothing you type there reaches the prompt. When an agent needs your answer the screen closes and shows the box.
 
+### The record of use
+
+Each response of any agent adds one line to a file of yours, outside every repository: `$XDG_STATE_HOME/writfold/usage/YYYY-MM.jsonl`, else `~/.local/state/writfold/usage/`. The folder is readable by you alone. A line holds the time, the date where you are, the provider, how you were signed in (`plan` or `key`), the model, and the tokens the provider reported: in, of them cached, and out. A count it did not report is left out, not written as zero. No line holds a path, a repository, a session, a prompt, an account or a key.
+
+- **Several sessions** write the same file. Each line is one append, so lines do not mix. Where one session looked while another was writing, there may be an empty line, which is passed over.
+- **A crash in the middle of a write** can leave half a line. It is skipped and counted, and the next response starts on a line of its own.
+- **A write that fails** (a folder you cannot write, a full disk) stops nothing. `/usage` then says `days  not recorded:` and why.
+- **Old months** are rewritten once to one line for each day and model, with the same sums.
+- **To turn it off**, put this in `~/.config/writfold/harness.toml` or in a project's `.writfold/harness.toml`. A project's file cannot turn it on: `record = true` there refuses the start.
+
+```toml
+schema = "writfold-harness/1"
+
+[usage]
+record = false
+```
+
+Deleting the folder loses the record and nothing else. A replayed recording of a provider adds no line.
+
 ## A refusal
 
 A refused call shows Core's reason, which names the rule, its file and what is owed, then one `next:` step:

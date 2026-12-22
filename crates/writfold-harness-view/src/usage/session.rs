@@ -344,4 +344,8 @@ fn sign_in(out: &mut Vec<Line>, about: &About, room: Room) {
         let text = format!("✗ request {request} of {name} was refused: {words}");
         said(out, Tone::Bad, &crate::decide::escape(&text), room);
     }
+    if let Some(why) = &about.unrecorded {
+        let text = format!("days  not recorded: {why}");
+        said(out, Tone::Warn, &crate::decide::escape(&text), room);
+    }
 }

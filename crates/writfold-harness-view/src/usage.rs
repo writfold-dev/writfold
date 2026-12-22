@@ -135,6 +135,8 @@ pub struct About {
     /// The last request refused for a limit: the agent, the request's
     /// number and the provider's words.
     pub refused: Option<(String, u64, String)>,
+    /// Why the last response was not added to the record of use.
+    pub unrecorded: Option<String>,
 }
 
 /// The rows between the chrome, on a screen of `height` rows.

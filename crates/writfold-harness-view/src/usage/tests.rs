@@ -87,6 +87,7 @@ fn about(dice: &mut Dice) -> About {
             1 => Some(SignIn::Key),
             _ => Some(SignIn::Plan { page }),
         },
+        unrecorded: (dice.roll(5) == 0).then(|| "Permission denied (os error 13)".into()),
         refused: (dice.roll(3) == 0).then(|| {
             let words = "the limit is reached. It resets at a time the provider stated.";
             ("main".to_owned(), 19, words.to_owned())

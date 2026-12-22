@@ -65,7 +65,7 @@ pub fn play(
     make: Maker<'_>,
     limit: u64,
     (model, ids): (ModelChoice, Vec<String>),
-    source: crate::auth::Source,
+    (source, record): (crate::auth::Source, crate::usage::Record),
 ) -> io::Result<u8> {
     // A session that cannot start says so on a plain terminal.
     let live = Live::spawn(at.clone(), make(model.clone()), limit)?;
@@ -77,6 +77,7 @@ pub fn play(
         limit,
         ids,
         source,
+        record,
         before: None,
         last: None,
     };
@@ -103,6 +104,8 @@ struct Table<'a> {
     limit: u64,
     ids: Vec<String>,
     source: crate::auth::Source,
+    /// The record of use, for what `/usage` says of it.
+    record: crate::usage::Record,
     /// The session `/new` just left, for the first rows of the next.
     before: Option<String>,
     /// The session that was open when the operator left the full screen.
@@ -124,6 +127,7 @@ impl Table<'_> {
         let mut present = Present::new(self.fields(&at, &model), self.screen.theme().measure());
         present.how = how;
         present.uses_key(self.source.keyed());
+        present.records(self.record.clone());
         present.draw = self.screen.theme().draw(how.markdown);
         present.shared.set_full(how.full);
         let recall = std::env::var_os("HOME").map_or_else(crate::recall::Recall::off, |home| {

@@ -490,6 +490,12 @@ line per response:
   so the lines of two sessions never mix.
 - **A failed write never stops a call.** It is not the journal. `/usage`
   then says `days  not recorded: <why>`.
+- **A cut line** (a crash in the middle of a write) is skipped and counted;
+  the next writer starts a line of its own first. A writer that looks while
+  another is writing may take that for a cut and leave an empty line, which
+  is passed over.
+- **A month's file appears whole**, header included (written aside, then
+  linked into place), so no session writes above the header.
 - **Folding.** A month older than the previous one is rewritten once to one
   line per day and model (the sums, and the last `stated`), through a
   temporary file and a rename.
@@ -645,6 +651,11 @@ None blocks acceptance. Each has a default the owner can change.
 - 2026-12-22, later still: the owner chose the direction first set aside,
   one page in two columns, as the Overview from 96 columns. The tab row
   stays.
+- 2026-12-22, built (#883): the record. A project file that says `record =
+  true` refuses the start, as a widening effect does. A response the stream
+  never finished (an interrupt, a dropped connection) adds no line, since the
+  provider states no counts for it. The reader of the record is built and
+  tested; the screen calls it from #884.
 - 2026-12-22: this RFC narrows one sentence of the
   [daily commands RFC](2026-12-22-daily-commands.md): `/usage` still
   computes no quota and infers no reset time, and now shows a limit and a

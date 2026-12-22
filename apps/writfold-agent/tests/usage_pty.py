@@ -7,7 +7,9 @@ gives back the screen as it was, byte for byte. A resize lays it out again
 and it scrolls. A request that needs the operator closes it and shows its
 box. The requests of a session are byte for byte the same with and without
 it, and `--prompt /usage` prints the same rows without a terminal. No key
-or part of one is on the screen. Exits 1 on the first failure.
+or part of one is on the screen. Each response adds a line to the record of
+use (#883), which holds no key, path, branch, session or prompt; with the
+record off or unwritable the requests are the same. Exits 1 on the first failure.
 """
 import http.server
 import json
@@ -90,7 +92,7 @@ def run(*cmd, cwd=KB):
 
 
 os.makedirs(KB)
-run('git', 'init', '-q')
+run('git', 'init', '-q', '-b', 'BRANCH-SENTINEL')
 put(f'{KB}/inventory/assets/.gitkeep', '')
 put(f'{KB}/src/config.rs', 'pub const DEFAULT_MS: u64 = 5;\n')
 run('git', 'add', '-A')
@@ -184,10 +186,12 @@ def asked(count):
     fail(f'request {count} never came')
 
 
+STATE = f'{ROOT}/state'
 ENV = f'HOME={ROOT}/home OPENAI_API_KEY={KEY} OPENAI_BASE_URL={BASE}'
+MINE = f'{ROOT}/home/.config/writfold/harness.toml'
 
 
-def session(mode, look):
+def session(mode, look, state=STATE):
     """One session of two prompts, the second of which raises a box, in the
     KB as it was made; with `look`, `/usage` is opened and used all along
     the way."""
@@ -196,7 +200,7 @@ def session(mode, look):
     shutil.copytree(PRISTINE, KB, symlinks=True)
     inline = 'WRITFOLD_SCREEN=inline' if mode == 'inline' else ''
     start = len(REQUESTS)
-    command = (f'{ENV} {inline} "{AGENT}" --kb "{KB}" --run {RUN} --session {name} '
+    command = (f'{ENV} XDG_STATE_HOME={state} {inline} "{AGENT}" --kb "{KB}" --run {RUN} --session {name} '
                '--model openai; echo "exit=$?"; sleep 120')
     tmux('new-session', '-d', '-s', 'u', '-x', '110', '-y', '40', '-c', KB, 'sh', '-c', command)
     wait_for('│  ')
@@ -261,6 +265,8 @@ def session(mode, look):
         line('/usage')
         wait_for('❯ Session')
         expect(has('main') and has(' 3 '), f'{mode}: it counts the three requests')
+        expect(has('days  not recorded') == (state != STATE),
+               f'{mode}: it says when the record cannot be written, and only then')
         keys('Escape')
         gone('❯ Session')
     keys('C-d')
@@ -269,12 +275,32 @@ def session(mode, look):
     return REQUESTS[start:]
 
 
+def recorded():
+    """The record of use: its lines after the header of each file."""
+    folder = f'{STATE}/writfold/usage'
+    rows = []
+    for name in sorted(os.listdir(folder)) if os.path.isdir(folder) else []:
+        head, *rest = open(f'{folder}/{name}').read().splitlines()
+        assert head == '{"schema":"writfold-usage/1"}', head
+        rows += rest
+    return rows
+
+
 os.environ.pop('WRITFOLD_SCREEN', None)
 for mode in ('full', 'inline'):
     plain = session(mode, False)
     looked = session(mode, True)
+    looked_full = looked if mode == 'full' else looked_full
     expect(len(plain) == 3 and plain == looked,
            f'{mode}: the requests are the same with and without /usage')
+
+rows = recorded()
+expect(len(rows) == 12 and all(json.loads(row)['via'] == 'key' for row in rows),
+       'the record holds one line for each response')
+secrets = ('PTY-SENTINEL', 'sk-test', ROOT, 'BRANCH-SENTINEL', 's-full', 's-inline', RUN,
+           'config.rs', 'how is the door')
+expect(not any(word in row for row in rows for word in secrets),
+       'and no key, path, branch, session, run or prompt')
 
 count = len(REQUESTS)
 out = subprocess.check_output(
@@ -283,4 +309,16 @@ out = subprocess.check_output(
 expect('This session' in out and 'main' in out and '440' in out and len(REQUESTS) == count,
        '--prompt /usage prints the session\'s rows and sends nothing')
 expect('PTY-SENTINEL' not in out and 'sk-test' not in out, 'and no key')
+
+# The operator's file turns it off: nothing is added and nothing else differs.
+put(MINE, 'schema = "writfold-harness/1"\n[usage]\nrecord = false\n')
+off = session('full', True)
+expect(off == looked_full and recorded() == rows,
+       'with the record off the requests are the same and no line is added')
+os.remove(MINE)
+# A record that cannot be written stops nothing.
+put(f'{ROOT}/plain', 'a file where a folder should be')
+broken = session('full', True, state=f'{ROOT}/plain')
+expect(broken == looked_full, 'an unwritable record changes no request')
+
 print('all ok')

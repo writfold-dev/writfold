@@ -52,12 +52,18 @@ impl Present {
             cut_at: self.cut_at,
             refused: self.on_plan().then(|| refused(scene)).flatten(),
             sign_in,
+            unrecorded: self.record.failed(),
         }
     }
 
     /// Requests carry an API key, or not.
     pub fn uses_key(&mut self, keyed: bool) {
         self.keyed = keyed;
+    }
+
+    /// The record of use this terminal's sessions write to.
+    pub fn records(&mut self, record: crate::usage::Record) {
+        self.record = record;
     }
 
     /// `/usage` opens the screen; every other step is the loop's.

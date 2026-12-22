@@ -282,6 +282,7 @@ fn one_prompt(
         clock: None,
         instructions: !options.no_instructions,
     };
+    model.set_record(at.record());
     if slash::parse(&prompt) == Ok(slash::Command::Usage) {
         let out = &mut io::stdout().lock();
         session::usage::print(&at, &mut model, &about, out)?;

@@ -129,7 +129,7 @@ for one in range(20):
         os.link(first, f'{WORK}/big/{one}/{n}.txt')
 
 tmux('new-session', '-d', '-x', '110', '-y', '40', '-c', WORK, 'sh', '-c',
-     f'OPENAI_API_KEY={KEY} OPENAI_BASE_URL={BASE} '
+     f'OPENAI_API_KEY={KEY} OPENAI_BASE_URL={BASE} XDG_STATE_HOME={ROOT}/state '
      f'"{AGENT}" --kb "{KB}" --run {RUN} --session s-stop --model openai; '
      'echo "exit=$?"; sleep 120')
 time.sleep(1.2)

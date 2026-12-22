@@ -85,6 +85,17 @@ pub(crate) fn exposed(tree: &Path) -> Vec<String> {
 }
 
 /// The session's tools, sharing what the session read and wrote.
+impl Where {
+    /// The record of use (#883), as the operator's harness file and this
+    /// project's have it.
+    pub(crate) fn record(&self) -> crate::usage::Record {
+        crate::usage::Record::open(&[
+            self.cwd.join(".writfold/harness.toml"),
+            self.kb.join(".writfold/harness.toml"),
+        ])
+    }
+}
+
 /// The sandbox's tool roots: the project's list (under the policy pin) and
 /// the operator's own, resolved for this session (#548).
 fn tool_roots(at: &Where) -> crate::roots::Roots {

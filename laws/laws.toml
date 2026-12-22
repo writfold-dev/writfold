@@ -3523,7 +3523,7 @@ prov = "prov:Entity, wasAttributedTo the name given with --by"
 
 [[sort]]
 sort = "Calculus.Thing.event"
-schema = ["writfold-session-event/1", "writfold-event/1", "writfold-guard-log/1", "writfold-tree/1"]
+schema = ["writfold-session-event/1", "writfold-event/1", "writfold-guard-log/1", "writfold-tree/1", "writfold-usage/1"]
 prov = "prov:Activity reported by the harness (wasAssociatedWith); class reported"
 note = "local to the machine; a harness event is input only"
 

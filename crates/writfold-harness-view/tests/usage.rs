@@ -67,6 +67,7 @@ fn about() -> About {
             page: "https://chatgpt.com/settings/usage".into(),
         }),
         refused: None,
+        unrecorded: None,
     }
 }
 
@@ -190,4 +191,23 @@ fn the_screen_matches_its_golden_frames() -> Result<(), Box<dyn std::error::Erro
         assert_eq!(wanted, got, "{name}");
     }
     Ok(())
+}
+
+/// A record of use that could not be written is said, with the reason.
+#[test]
+fn a_record_that_cannot_be_written_is_said() {
+    let about = About {
+        unrecorded: Some("Permission denied (os error 13)".into()),
+        ..about()
+    };
+    let room = Room {
+        width: 100,
+        measure: cells,
+        draw: Draw::Full,
+    };
+    let rows = usage::body(Tab::Session, &Scene::default(), &about, room);
+    let said = rows
+        .iter()
+        .any(|row| row.text.trim() == "days  not recorded: Permission denied (os error 13)");
+    assert!(said);
 }

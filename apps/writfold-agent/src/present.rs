@@ -116,6 +116,7 @@ pub struct Present {
     usage: Option<usage::Open>,
     /// Requests carry an API key.
     keyed: bool,
+    record: crate::usage::Record,
 }
 
 /// What the pager shows.
@@ -170,6 +171,7 @@ impl Present {
             how: crate::roots::Screen::default(),
             usage: None,
             keyed: false,
+            record: Default::default(),
         }
     }
 

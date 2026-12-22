@@ -33,10 +33,26 @@ pub struct Cut {
 
 #[derive(Debug, Default)]
 pub struct Reader {
+    arrived: Option<Used>,
     reply: Reply,
     /// Calls started and not yet done, by output index.
     open: Vec<usize>,
     end: Option<Result<(), String>>,
+}
+
+/// The counts of a response's `usage`; what it does not say is absent.
+fn used(usage: &Value) -> Used {
+    let (input, output) = (
+        usage["input_tokens"].as_u64(),
+        usage["output_tokens"].as_u64(),
+    );
+    let parts = || Some(input?.saturating_add(output?));
+    Used {
+        total: usage["total_tokens"].as_u64().or_else(parts),
+        input,
+        cached: usage["input_tokens_details"]["cached_tokens"].as_u64(),
+        output,
+    }
 }
 
 fn message(value: &Value) -> String {
@@ -74,18 +90,8 @@ impl Reader {
                 self.done(index, &value["item"]);
             }
             "response.completed" => {
-                let usage = &value["response"]["usage"];
-                let (input, output) = (
-                    usage["input_tokens"].as_u64(),
-                    usage["output_tokens"].as_u64(),
-                );
-                let parts = || Some(input?.saturating_add(output?));
-                self.reply.used = Used {
-                    total: usage["total_tokens"].as_u64().or_else(parts),
-                    input,
-                    cached: usage["input_tokens_details"]["cached_tokens"].as_u64(),
-                    output,
-                };
+                self.reply.used = used(&value["response"]["usage"]);
+                self.arrived = Some(self.reply.used);
                 self.end = Some(if self.open.is_empty() {
                     Ok(())
                 } else {
@@ -93,11 +99,13 @@ impl Reader {
                 });
             }
             "response.incomplete" => {
+                self.spent(&value["response"]["usage"]);
                 let why = value["response"]["incomplete_details"]["reason"].as_str();
                 let why = format!("the response was cut off ({})", why.unwrap_or("no reason"));
                 self.end = Some(Err(why));
             }
             "response.failed" => {
+                self.spent(&value["response"]["usage"]);
                 let why = message(&value["response"]["error"]);
                 self.end = Some(Err(format!("the provider failed the response: {why}")));
             }
@@ -109,6 +117,19 @@ impl Reader {
             }
             _ => {}
         }
+    }
+
+    /// A response that did not complete and says what it spent.
+    fn spent(&mut self, usage: &Value) {
+        if usage.is_object() {
+            self.arrived = Some(used(usage));
+        }
+    }
+
+    /// What the response that arrived reported, for the record of use:
+    /// nothing while none has, or where the stream was cut.
+    pub fn arrived(&self) -> Option<Used> {
+        self.arrived
     }
 
     fn done(&mut self, index: Option<usize>, item: &Value) {
