@@ -1,7 +1,8 @@
 //! The sandbox one command runs in (#456): bubblewrap, with every
 //! namespace unshared. The root file system is read-only; the work tree is
 //! writable only when the call was granted a write, and its `.git`,
-//! `.writfold/` and the KB stay read-only even then. The home directory is
+//! `.writfold/` and the KB stay read-only even then, as do the Git
+//! directories a linked worktree keeps elsewhere. The home directory is
 //! hidden, there is no network unless granted, and the command and all its
 //! descendants live in their own process namespace, so stopping the
 //! sandbox stops every one of them. This is containment, not proof: the
@@ -154,6 +155,10 @@ pub fn command(spec: &Spec<'_>) -> Command {
         }
     }
     keep(&mut cmd, &tree.join(".git"));
+    // A linked worktree's Git state is under another checkout (#845).
+    for dir in super::gitdir::outside(tree) {
+        keep(&mut cmd, &dir);
+    }
     keep(&mut cmd, &tree.join(".writfold"));
     if kb != tree {
         keep(&mut cmd, kb);

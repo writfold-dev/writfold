@@ -5,6 +5,7 @@
 //! caller's decision (the proved `native::run::gate_plan` and `admit`);
 //! this module only builds the sandbox it asks for. Containment, not proof:
 //! the kernel and bubblewrap are trusted, not checked.
+pub mod gitdir;
 pub mod sandbox;
 pub mod seccomp;
 

@@ -223,10 +223,12 @@ fn open(at: &Where, model: &mut dyn Model) -> io::Result<Opened> {
     let mut found = Vec::new();
     let (engine, mut first, file) =
         session::journaled(&policy, &at.session, &mut driver, (model, &mut found))?;
-    first.extend(String::from_utf8_lossy(&found).lines().map(|line| {
+    let found = String::from_utf8_lossy(&found);
+    let lines = found.lines().map(str::to_owned);
+    first.extend(lines.chain(session::exposed(&at.cwd)).map(|text| {
         Command::Show(View::Notice {
             agent: AgentId::MAIN,
-            text: line.to_owned(),
+            text,
         })
     }));
     session::configure(&mut driver, at, &set, false)?;

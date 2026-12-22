@@ -91,6 +91,17 @@ pub(crate) fn journaled(
     Ok((engine, first, file))
 }
 
+/// What a contained command could read that the operator should know of: a
+/// remote whose address in the Git configuration holds a secret (#845).
+pub(crate) fn exposed(tree: &Path) -> Vec<String> {
+    writfold_runtime::contain::gitdir::remotes_with_a_secret(tree)
+        .into_iter()
+        .map(|name| {
+            format!("the address of the Git remote {name:?} holds a credential, which commands here can read; next: move it to a credential helper")
+        })
+        .collect()
+}
+
 /// Whether the session's own ledger shows it did something: then a journal
 /// that is not there is lost local history, never a new session.
 fn lost_history(policy: &CorePolicy, session: &str) -> bool {
@@ -318,6 +329,9 @@ pub fn run_with(
     let (mut engine, first, mut file) =
         journaled(&policy, &at.session, &mut driver, (&mut *model, out))?;
     configure(&mut driver, at, &set, true)?; // a script has none to ask (#546)
+    for line in exposed(&at.cwd) {
+        writeln!(out, "{line}")?;
+    }
     let mut scene = Scene::default();
     for command in first {
         if let Command::Show(view) = command {
