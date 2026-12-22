@@ -33,18 +33,27 @@ def admissionOf : native.run.Admission → Calculus.Run.Admission
   | .Run w n f c => .run w n f c
   | .Refused b => .refused (barredOf b)
 
+def approvedOf (a : native.run.Approved) : Calculus.Run.Approved :=
+  ⟨a.write, a.network, a.folders, a.outside⟩
+
 theorem run_admit_implements (worker : native.run.Worker) (held : native.grants.Grants)
-    (contained : guard.Fact) (asked : native.run.Reach) (approved : Bool) :
+    (contained : guard.Fact) (asked : native.run.Reach) (approved : native.run.Approved) :
     native.run.admit worker held contained asked approved ⦃ a =>
       admissionOf a = Calculus.Run.admit (workerOf worker) (grantsOf held) (factTri contained)
-        asked.write asked.network asked.folders asked.outside approved ⦄ := by
+        asked.write asked.network asked.folders asked.outside (approvedOf approved) ⦄ := by
   rcases held with ⟨r, w, s, n, k, sk, sp, m, d, p⟩
   rcases asked with ⟨aw, an, af, ao⟩
-  cases worker <;> cases contained <;>
-    cases s <;> cases w <;> cases n <;> cases aw <;> cases an <;> cases af <;> cases ao <;>
-    cases approved <;>
+  rcases approved with ⟨pw, pn, pf, po⟩
+  -- Each step drops the cases a condition already decides.
+  cases worker <;> cases s <;> cases ao <;> cases po <;>
+    (try simp [native.run.admit, Calculus.Run.admit, native.grants.allows, grantsOf, workerOf,
+      admissionOf, barredOf, approvedOf]) <;>
+    cases aw <;> cases pw <;> cases w <;>
+    (try simp [native.run.admit, Calculus.Run.admit, native.grants.allows, grantsOf, workerOf,
+      admissionOf, barredOf, approvedOf]) <;>
+    cases an <;> cases pn <;> cases n <;> cases af <;> cases pf <;> cases contained <;>
     simp [native.run.admit, Calculus.Run.admit, native.grants.allows, grantsOf, workerOf,
-      factTri, admissionOf, barredOf]
+      factTri, admissionOf, barredOf, approvedOf]
 
 def landedOf : native.run.Landed → Calculus.Run.Landed
   | .Granted => .granted

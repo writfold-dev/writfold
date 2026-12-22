@@ -30,7 +30,9 @@ use std::sync::{
 use std::time::{Duration, Instant};
 use writfold_core::guard::Fact;
 use writfold_core::native::grants::Grants;
-use writfold_core::native::run::{Admission, Attribution, Landed, Reach, Worker, admit, attribute};
+use writfold_core::native::run::{
+    Admission, Approved, Attribution, Landed, Reach, Worker, admit, attribute,
+};
 use writfold_harness::did::Did;
 use writfold_harness::id::CallId;
 use writfold_harness::tool::{Call, Coverage, Kind, Outcome, Receipt, Status, Tool};
@@ -80,7 +82,14 @@ impl Run {
             folders: want.names_folders(),
             outside: want.outside,
         };
-        let approved = self.approved(call);
+        // Today's one answer stands for every rung the call asked for.
+        let yes = self.approved(call);
+        let approved = Approved {
+            write: yes,
+            network: yes,
+            folders: yes,
+            outside: yes,
+        };
         match admit(Worker::Writer, self.held, contained, reach, approved) {
             Admission::Run {
                 write,
