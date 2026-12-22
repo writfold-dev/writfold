@@ -32,6 +32,8 @@ fn sandbox() -> String {
 pub struct Facts {
     pub stands: Stands,
     pub declared: Declared,
+    /// The KB as the model's `kb` tool reads it, for `/kb`.
+    pub kb: crate::tools::Kb,
 }
 
 /// The facts of a session that has just started.
@@ -63,6 +65,7 @@ pub(super) fn facts(
     Facts {
         stands,
         declared: policy.declared(),
+        kb: set.kb.clone(),
     }
 }
 

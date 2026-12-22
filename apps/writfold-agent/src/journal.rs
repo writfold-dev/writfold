@@ -58,7 +58,7 @@ pub fn append_reconciled(at: &Path, call: CallId, receipt: &str) -> Result<(), S
 /// An open journal, appended to.
 #[derive(Debug)]
 pub struct FileJournal {
-    file: File,
+    file: Locked,
     broken: Option<String>,
     /// The released lines in this file, which the manifest counts.
     released: Vec<writfold_harness::engine::report::Release>,
@@ -84,6 +84,22 @@ impl std::fmt::Display for Refused {
             Refused::Damaged(line, _) => write!(out, "the journal is damaged at line {line}"),
             Refused::Unreadable(why) => out.write_str(why),
         }
+    }
+}
+
+/// A journal's open file, unlocked when it is let go. Closing it is not
+/// enough: a command being started shares every open file until its `exec`,
+/// and the lock with them.
+#[derive(Debug)]
+struct Locked(File);
+
+impl Drop for Locked {
+    fn drop(&mut self) {
+        #[expect(
+            clippy::let_underscore_must_use,
+            reason = "the lock then goes with the last copy of the file"
+        )]
+        let _ = self.0.unlock();
     }
 }
 
@@ -147,7 +163,7 @@ impl FileJournal {
     /// A journal that appends to `file`, with nothing in it yet.
     fn over(file: File) -> Self {
         FileJournal {
-            file,
+            file: Locked(file),
             broken: None,
             released: Vec::new(),
             stood: None,
@@ -170,10 +186,13 @@ impl FileJournal {
         }
         let mut bytes = line.to_string().into_bytes();
         bytes.push(b'\n');
-        let written = self
-            .file
-            .write_all(&bytes)
-            .and_then(|()| if sync { self.file.sync_data() } else { Ok(()) });
+        let written = self.file.0.write_all(&bytes).and_then(|()| {
+            if sync {
+                self.file.0.sync_data()
+            } else {
+                Ok(())
+            }
+        });
         written.map_err(|why| {
             let why = why.to_string();
             self.broken = Some(why.clone());
@@ -298,15 +317,15 @@ pub fn read(at: &Path) -> Result<Option<Read>, String> {
 /// process has it open. A shared lock, let go at once.
 pub fn peek(at: &Path) -> Result<Read, Refused> {
     let cannot = |why: std::io::Error| Refused::Unreadable(why.to_string());
-    let mut file = File::open(at).map_err(cannot)?;
-    let held = match file.try_lock_shared() {
+    let mut file = Locked(File::open(at).map_err(cannot)?);
+    let held = match file.0.try_lock_shared() {
         Ok(()) => false,
         Err(TryLockError::WouldBlock) => true,
         Err(TryLockError::Error(why)) => return Err(cannot(why)),
     };
     let mut bytes = Vec::new();
     if !held {
-        file.read_to_end(&mut bytes).map_err(cannot)?;
+        file.0.read_to_end(&mut bytes).map_err(cannot)?;
     }
     drop(file);
     judged(&bytes, held).map(|(read, _)| read)

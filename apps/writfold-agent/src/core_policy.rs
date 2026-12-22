@@ -452,6 +452,7 @@ impl Policy for CorePolicy {
 }
 
 mod attempts_site;
+pub(crate) use attempts_site::kb_changes;
 mod bind_site;
 mod deliver_site;
 mod instructions_site;

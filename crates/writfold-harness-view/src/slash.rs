@@ -25,6 +25,10 @@ pub enum Command {
     Status,
     /// What the session used, as the provider reported it.
     Usage,
+    /// The work tree against `HEAD`, in the pager.
+    Diff,
+    /// One Core verb that reads, as typed after `/kb`.
+    Kb(String),
     /// The list of declared skills.
     Skills,
     /// Load this one for the main agent.
@@ -58,13 +62,15 @@ pub enum Command {
 /// The commands, in the order the list shows them: those that only show
 /// something first, so Enter on a list nobody read changes nothing. A
 /// command that is not built is not here.
-const COMMANDS: [(&str, &str); 12] = [
+const COMMANDS: [(&str, &str); 14] = [
     ("/help", "the commands and the keys"),
     ("/status", "sign-in, model, run, policy and what is allowed"),
     (
         "/usage",
         "requests and tokens, as the provider reported them",
     ),
+    ("/diff", "the work tree against HEAD"),
+    ("/kb", "ask the KB: /kb find WORDS, /kb runs --open"),
     ("/approvals", "the approvals given, with their digests"),
     ("/model", "the model and its effort"),
     ("/skills", "the declared skills; enter loads one"),
@@ -121,6 +127,12 @@ pub fn parse(line: &str) -> Result<Command, Refused> {
             id: (*id).to_owned(),
             effort: Some((*effort).to_owned()),
         })),
+        ["/diff"] => Ok(Command::Diff),
+        // Its words keep their quotes: Core's verb line, not ours.
+        ["/kb", ..] => {
+            let rest = line.strip_prefix("/kb").unwrap_or_default();
+            Ok(Command::Kb(rest.trim().to_owned()))
+        }
         ["/skills"] => Ok(Command::Skills),
         ["/skills", id] => Ok(Command::Load((*id).to_owned())),
         ["/agents"] => Ok(Command::Agents),

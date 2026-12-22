@@ -5,17 +5,23 @@
 use super::CorePolicy;
 use writfold_harness::{site::Verdict, tool::Call, tool::Kind};
 
+/// Whether a `kb` line's verb writes, in the words the tool would run: a
+/// quoted verb is the verb. A line that does not split runs nothing.
+pub(crate) fn kb_changes(line: &str) -> bool {
+    let words = crate::tools::kb::words(line).unwrap_or_default();
+    let mut words = words.iter().map(String::as_str);
+    match (words.next(), words.next()) {
+        (Some("gate" | "plan"), Some("status" | "next")) => false,
+        (Some("gate" | "plan" | "checkpoint"), _) => true,
+        _ => false,
+    }
+}
+
 /// Whether a call changes something: the calls attempts gate.
 fn changes(call: &Call) -> bool {
-    let mut words = call.subject.split_whitespace();
     match call.kind {
         Kind::Write | Kind::Shell | Kind::Publish | Kind::Spawn | Kind::Deliver | Kind::Web => true,
-        Kind::Kb => match (words.next(), words.next()) {
-            (Some("gate"), Some("status" | "next")) => false,
-            (Some("plan"), Some("status" | "next")) => false,
-            (Some("gate" | "plan" | "checkpoint"), _) => true,
-            _ => false,
-        },
+        Kind::Kb => kb_changes(&call.subject),
         Kind::Read | Kind::Skill | Kind::Mail | Kind::Ask => false,
     }
 }

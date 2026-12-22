@@ -1,0 +1,82 @@
+//! `/diff` and `/kb` on the loop's side: each is read on a thread and shown
+//! when it is there. A short answer of the KB is a block, everything else
+//! is the pager.
+use crate::{
+    inline::Inline,
+    look::{self, Sheet},
+    present::{Present, Size},
+    tools::Kb,
+};
+use std::io::{self, Stdout};
+use std::path::Path;
+use std::sync::mpsc::{Receiver, Sender, channel};
+use writfold_harness_view::{
+    clock::Cause,
+    scene::{Fact, Scene},
+};
+
+/// The most rows of the KB's answer that are printed as a block.
+const BLOCK: usize = 12;
+
+pub struct Looks {
+    to: Sender<Result<Sheet, String>>,
+    from: Receiver<Result<Sheet, String>>,
+}
+
+impl Looks {
+    pub fn new() -> Self {
+        let (to, from) = channel();
+        Looks { to, from }
+    }
+
+    fn read(&self, look: impl FnOnce() -> Result<Sheet, String> + Send + 'static) {
+        let to = self.to.clone();
+        std::thread::spawn(move || {
+            #[expect(
+                clippy::let_underscore_must_use,
+                reason = "a closed channel means the session was left, and there is no one left to tell"
+            )]
+            let _ = to.send(look());
+        });
+    }
+
+    pub fn diff(&self, cwd: &Path) {
+        let cwd = cwd.to_owned();
+        self.read(move || look::diff(&cwd));
+    }
+
+    pub fn kb(&self, tool: &Kb, line: String) {
+        let tool = tool.clone();
+        self.read(move || look::kb(&tool, &line));
+    }
+
+    /// Show what has been read. While the pager is open an answer waits.
+    pub fn poll(
+        &self,
+        present: &mut Present,
+        scene: &mut Scene,
+        screen: &mut Inline<Stdout>,
+        (width, height): (usize, usize),
+    ) -> io::Result<()> {
+        if present.paging() {
+            return Ok(());
+        }
+        let Ok(found) = self.from.try_recv() else {
+            return Ok(());
+        };
+        present.clock.mark(Cause::Input);
+        match found {
+            Err(why) => present.say(why),
+            Ok(page) if page.name == "kb" && page.rows.len() <= BLOCK => {
+                let fact = |text: &String| Fact {
+                    text: writfold_harness_view::decide::escape(text),
+                    ..Fact::default()
+                };
+                let title = format!("kb {}", page.title);
+                scene.report(&title, page.rows.iter().map(fact).collect());
+            }
+            Ok(page) => present.read(page, screen, scene, Size { width, height })?,
+        }
+        Ok(())
+    }
+}

@@ -23,6 +23,7 @@ mod launch;
 mod live;
 mod load;
 mod login;
+mod look;
 mod mcp;
 mod pager;
 mod pin;

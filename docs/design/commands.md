@@ -16,7 +16,7 @@ The commands of the composer and the screens they add, as planned in the [daily 
 | [Instructions at start](#instructions) | built |
 | [Permission: a commit](#commitbox) | planned |
 | [A commit](#commit) | planned |
-| [/diff](#diff) | planned |
+| [/diff](#diff) | built |
 
 <a id="list"></a>
 ## The command list
@@ -129,7 +129,7 @@ One block: the commit, its files, the hooks that did not run, and a receipt. It 
 <a id="diff"></a>
 ## /diff
 
-**Planned.** The work tree against HEAD, in the pager: [#856](https://github.com/writfold-dev/writfold/issues/856).
+**Built.** The work tree against HEAD, in the pager: [#856](https://github.com/writfold-dev/writfold/issues/856).
 
 Read by the host with external diff and textconv programs off. Nothing reaches the model and nothing counts as a read.
 

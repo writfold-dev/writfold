@@ -4,9 +4,9 @@
 //! test measures the same surface the demo shows.
 use crate::edge::{Input, Page, pick::Shared};
 use crate::inline::Inline;
-use crate::pager::Pager;
 use crate::surface::{CHROME_ROWS, Outcome, PROMPT_ROWS, Surface};
 use crate::terminal::{MOUSE_OFF, MOUSE_ON};
+use crate::{look::Sheet, pager::Pager};
 use std::io::{self, Write};
 use std::sync::Arc;
 use writfold_harness::id::AgentId;
@@ -14,7 +14,7 @@ use writfold_harness_view::picker::{self, Action, Key as PickKey, Mode, Picker};
 use writfold_harness_view::slash;
 use writfold_harness_view::{
     clock::{Cause, FRAME_INTERVAL_MS, FrameClock},
-    declared::{Declared, Def},
+    declared::Declared,
     layout::{Measure, Room},
     list::List,
     live::{self, Composer},
@@ -90,8 +90,8 @@ pub struct Present {
     filled: Option<String>,
     /// What the pager shows.
     showing: Showing,
-    /// The definition it shows, if that is what it is.
-    reading: Option<Def>,
+    /// The text it shows, if that is what it is.
+    reading: Option<Sheet>,
 }
 
 /// What the pager shows.
@@ -102,7 +102,7 @@ enum Showing {
     Request,
     /// `/help`.
     Help,
-    /// The text of the definition a list was on.
+    /// The text in `reading`: a definition, `/diff`, `/kb`.
     Text,
 }
 
@@ -375,11 +375,7 @@ impl Present {
             let rows = self.pager_rows(scene, room, only);
             let shown = match only {
                 Some(agent) => self.open_screen(&pager, scene, agent, &rows, (size, doing), screen),
-                None => pager.screen(
-                    (self.showing.name(), &rows),
-                    (room, size.height),
-                    screen.theme(),
-                ),
+                None => pager.screen((self.shows(), &rows), (room, size.height), screen.theme()),
             };
             self.pager = Some(pager);
             screen.raw(&shown)?;

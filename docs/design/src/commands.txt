@@ -182,9 +182,9 @@ p ❯ █
 s gpt-6.3-astra · Using ChatGPT plan · fix/timeout-default · auto · ctx 16%
 t idle · esc esc rewind · ctrl+o output · ctrl+c clear, twice to exit · shift+tab mode
 
-## diff | /diff | planned | The work tree against HEAD, in the pager: #856.
+## diff | /diff | built | The work tree against HEAD, in the pager: #856.
 Read by the host with external diff and textconv programs off. Nothing reaches the model and nothing counts as a read.
-p diff · HEAD 4f2a91c against the work tree · 2 files · +3 −2 · 1 untracked
+p HEAD 4f2a91c against the work tree · 2 files · +3 −2 · 1 untracked
 p
 p src/config.rs
 -       92 - .unwrap_or(50);

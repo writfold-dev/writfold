@@ -1,21 +1,42 @@
 //! The whole request in the pager (`Ctrl+O` while a request waits, #551).
-use super::{Page, Pager, Present, Showing, Size};
+use super::{Pager, Present, Showing, Size};
+use crate::{edge::Page as Key, inline::Inline, look::Sheet};
+use std::io::{self, Write};
 use writfold_harness_view::{
     decide,
     layout::{self, Room},
     line::{Line, Tone},
+    result,
     scene::Scene,
     slash,
     transcript::transcript,
 };
+
+/// A title, then the text: an added or removed line on its fill, anything
+/// else wrapped.
+fn text_rows(page: &Sheet, room: Room) -> Vec<Line> {
+    let title = Line::new(Tone::Strong, decide::escape(&page.title));
+    let mut out = vec![layout::fit_line(title, room)];
+    if page.rows.first().is_some_and(|row| !row.is_empty()) {
+        out.push(Line::new(Tone::Plain, ""));
+    }
+    for row in &page.rows {
+        let row = decide::escape(row);
+        if page.name == "diff" && result::diff_rows(&mut out, &row, room).is_some() {
+            continue;
+        }
+        let wrapped = layout::wrap(&row, room.width, room.measure).into_iter();
+        out.extend(wrapped.map(|row| Line::new(Tone::Plain, row)));
+    }
+    out
+}
 
 impl Showing {
     /// The word the pager's last row begins with.
     pub(super) fn name(self) -> &'static str {
         match self {
             Showing::Help => "help",
-            Showing::Text => "definition",
-            Showing::Request | Showing::Transcript => "output",
+            Showing::Text | Showing::Request | Showing::Transcript => "output",
         }
     }
 }
@@ -26,7 +47,11 @@ impl Present {
     /// its end).
     pub(super) fn open_pager(&mut self, scene: &Scene, size: Size) -> (Pager, &'static str) {
         let (mut pager, enter) = Pager::open();
-        self.reading = self.definition(scene);
+        self.reading = self.definition(scene).map(|def| Sheet {
+            name: "definition",
+            title: format!("{} · {}", def.id, def.file),
+            rows: def.text.lines().map(str::to_owned).collect(),
+        });
         self.showing = match scene.front() {
             Some(_) => Showing::Request,
             None if self.reading.is_some() => Showing::Text,
@@ -34,9 +59,35 @@ impl Present {
         };
         if self.showing != Showing::Transcript {
             let total = self.pager_rows(scene, self.room(size), None).len();
-            pager.moved(Page::Top, total, size.height.saturating_sub(1).max(1));
+            pager.moved(Key::Top, total, size.height.saturating_sub(1).max(1));
         }
         (pager, enter)
+    }
+
+    /// The word the pager's last row begins with.
+    pub(super) fn shows(&self) -> &'static str {
+        match (&self.reading, self.showing) {
+            (Some(page), Showing::Text) => page.name,
+            (_, showing) => showing.name(),
+        }
+    }
+
+    /// Open the pager on `page`, at its top.
+    pub fn read<W: Write>(
+        &mut self,
+        page: Sheet,
+        screen: &mut Inline<W>,
+        scene: &Scene,
+        size: Size,
+    ) -> io::Result<()> {
+        let (mut pager, enter) = Pager::open();
+        self.reading = Some(page);
+        self.showing = Showing::Text;
+        let total = self.pager_rows(scene, self.room(size), None).len();
+        pager.moved(Key::Top, total, size.height.saturating_sub(1).max(1));
+        self.pager = Some(pager);
+        self.shared.paged();
+        screen.raw(enter)
     }
 
     /// The rows the pager shows: the request in front, whole, while one
@@ -51,22 +102,43 @@ impl Present {
             let rows = slash::help(crate::VERSION).into_iter();
             return rows.map(|line| layout::fit_line(line, room)).collect();
         }
-        if let Some(def) = self
-            .reading
-            .as_ref()
-            .filter(|_| self.showing == Showing::Text)
-        {
-            let title = Line::new(Tone::Strong, format!("{} · {}", def.id, def.file));
-            let text = def.text.lines().map(decide::escape);
-            let rows = text.flat_map(|row| layout::wrap(&row, room.width, room.measure));
-            return [layout::fit_line(title, room), Line::new(Tone::Plain, "")]
-                .into_iter()
-                .chain(rows.map(|row| Line::new(Tone::Plain, row)))
-                .collect();
+        if let Some(page) = (self.reading.as_ref()).filter(|_| self.showing == Showing::Text) {
+            return text_rows(page, room);
         }
         match (scene.front()).filter(|_| self.showing == Showing::Request) {
             Some(ask) => decide::whole(ask, &scene.name(ask.agent), room),
             None => transcript(scene, room, only),
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_diff_is_drawn_as_an_edit_is() {
+        let page = Sheet {
+            name: "diff",
+            title: "HEAD 4f2a91c against the work tree · 1 file · +1 −1 · 0 untracked".into(),
+            rows: ["", "src/a.rs", "92 - old", "92 + new"]
+                .map(String::from)
+                .into(),
+        };
+        for width in [100, 60] {
+            let rows = text_rows(
+                &page,
+                Room {
+                    width,
+                    measure: |_| 1,
+                },
+            );
+            let text: Vec<String> = rows.iter().map(|row| row.text.clone()).collect();
+            assert!(text[0].starts_with("HEAD 4f2a91c against the work tree"));
+            assert_eq!(text[1..3], ["", "src/a.rs"]);
+            assert_eq!(text[3].trim_end(), "      92 - old");
+            assert_eq!(text[4].trim_end(), "      92 + new");
+            assert_ne!(rows[3], rows[4]);
         }
     }
 }
