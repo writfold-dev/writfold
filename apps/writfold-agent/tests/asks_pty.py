@@ -72,7 +72,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
         if child and 'function_call_output' not in body:
             TOGETHER.wait(timeout=30)
             GO.wait(timeout=30)
-            stream = calls('run', {'command': f'echo {child} > {child}.txt'})
+            stream = calls('run', {'command': f'echo {child} > {child}.txt', 'write': True})
         elif child:
             stream = saying(f'{child} is done').encode()
         elif 'function_call_output' in body:

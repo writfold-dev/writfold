@@ -53,7 +53,7 @@ def calls(tool, args):
 
 
 TEXT = open(os.path.join(FIXTURES, 'text.sse'), 'rb').read()
-RUN_CALL = calls('run', {'command': 'echo never'})
+RUN_CALL = calls('run', {'command': 'echo never', 'write': True})
 REQUESTS = []
 # What the next request is answered with, and what it waits for.
 ANSWERS = []
@@ -271,11 +271,11 @@ def session(mode, look, state=STATE):
         line('/usage')
         to_session()
     gate.set()
-    wait_for('Allow it?')
+    wait_for('wants to change the work tree')
     if look:
         expect(not has('❯ Session'), f'{mode}: a box closes the screen and is shown')
     time.sleep(0.8)  # a box takes no key at first
-    keys('n')
+    keys('n', 'Enter')
     asked(start + 3)
     wait_for('· confirm')
     time.sleep(1.0)
