@@ -13,8 +13,9 @@ Claude Code wherever that does not cost the first; it is fast.
 - **One line moves, and it is not in the transcript.** While a turn runs, a working line stands over
   the prompt: `✢ Thinking… (15m 20s · ↓ 30.6k tokens)`, a tip under it. It answers whether something
   is happening and what it costs. The tokens are the provider's own count, never an estimate. The
-  line is given the time, so the golden frames give it a fixed one. Nothing else ticks: a duration in
-  the transcript (`3.4 s`) comes from the call's outcome event.
+  line is given the time, so the golden frames give it a fixed one. The agent rows under the status
+  box show a time too, and are painted with this line, so they add no timer. Nothing in the
+  transcript ticks: a duration there (`3.4 s`) comes from the call's outcome event.
 - **What the operator typed is always in sight.** A message sent during a turn stands dim over the
   prompt until the model has it, and goes back to the editor if it will not be sent.
 - **A hint shows only while its key does something.** The second status line lists live keys only.
@@ -33,12 +34,38 @@ and the diagram in the RFC's "The frame".
   (`[screen] mode = "inline"`) closed blocks are written to the shell's scrollback once.
 - **Selecting copies**, and the status line says so. Selected cells are shown reversed, so they read
   on any fill and without colour.
-- **The status box is two lines**, open on the right: facts first (model, branch, `ctx N%` with its
-  meter, agents, `owes:`, uncertain calls, session id), then what the session is doing (`»`) and
-  its live keys. Neither line wraps.
+- **The status box is three lines**, open on the right (planned, #949; two lines are built): where
+  the session is (the folder, the branch, `clean` or `N changed`, `ahead N`, `behind N`, and the
+  session id at the right edge), then what it is (model, sign-in, mode, `ctx N%` with its meter,
+  agents, tasks, `owes:`, uncertain calls), then what it is doing (`»`) and its live keys. No line
+  wraps. See [status.md](status.md).
+- **The place is read, never watched.** The state of the work tree is read after a call that can
+  change it and when a turn ends, with a limit of two seconds, and never on a timer. `clean` is
+  said, so a missing count means it is not known; a tree too large to count says `changes not
+  counted`. A folder that is not a repository, and the home folder, are said in the warning tone.
 - **Agent rows exist only while a child does.** No lone `main` row.
 - **The pager and an opened agent take the whole screen.** Leaving either gives the session back
   as it was.
+
+## Rows under the status box
+
+Planned (#947, #950); drawn in [agents.md](agents.md) and [status.md](status.md#tasks).
+
+- **A row reads left to right: who, what it is doing now, and the numbers at the right edge.**
+  The numbers are the request count (when a budget is known), the time and the tokens, each
+  right-aligned in its own column, so they line up down the rows.
+- **The words say one state**: the call that runs, `waiting on N agents`, `writing`, `thinking`,
+  `waiting for the operator`, or how it ended. The task a child was given is not on the row; it is
+  the first row of the opened agent.
+- **The time is the agent's own**: for a child from its spawn to the end of its turn, where it
+  stops; for main the time of the turn. The tokens are the provider's count over the same span. A
+  count that was not reported is blank, never zero.
+- **Mail that waits is a flag before the words** (`✉ 1 · `), so cutting the words never cuts it.
+- **The same pair, in the same order, wherever an agent's cost is shown**: the row, the first row
+  of an opened agent, and the last row of a finished spawn in the transcript (`time · tokens`).
+- **A background task is a row of the same list**, after the agents: its number, the command, and
+  at the right edge when it started and how many lines it has written. It shows a time of day, not
+  a count of seconds, because it outlives the turn and an idle session paints nothing.
 
 ## A call, its result, its receipt
 
@@ -98,7 +125,8 @@ takes the prompt's place; the draft is kept and comes back. See [decisions.md](d
 
 ## Colour means something
 
-Ten tones, no decoration; the table is in [palette.md](palette.md).
+Ten tones for meaning and three for the model's text, no decoration; the table is in
+[palette.md](palette.md).
 
 - **Accent (coral)** is the harness's own voice: the prompt `❯`, the model's text bullet, `»`.
 - **Green, red, yellow** are outcomes: returned, failed or refused, owed or `next:`.
@@ -110,7 +138,8 @@ Ten tones, no decoration; the table is in [palette.md](palette.md).
 - Fills mark rows, not words: the band behind a sent prompt or a focused row, green and red behind
   a diff.
 - **Nothing is said by colour alone.** A refusal has its `✗`, a diff row its sign, the focus its
-  `❯`, a receipt its coverage word, an owed thing the word `owes`.
+  `❯`, a receipt its coverage word, an owed thing the word `owes`. Inline code loses its backticks
+  only where its tone can be drawn; without colour the ticks are the sign.
 
 Adding a tone needs an RFC change: the palette is closed on purpose.
 
@@ -137,12 +166,14 @@ Planned, in the [markdown RFC](../rfcs/2026-12-22-markdown-in-the-transcript.md)
 [commands.md](commands.md#markdown).
 
 - **Markdown is laid out, not decorated.** A heading and `**bold**` are bold and lose their marks.
-  Inline code keeps its backticks, faint: the ticks are the sign that it is code, so no tone is
-  spent on it. A fenced block keeps every space behind a faint `│` and is never wrapped by word;
-  a row that is cut goes on behind `┆`. A table is aligned when it fits. There is no syntax
-  colouring.
-- **Without attributes the marks stay.** `NO_COLOR` cannot draw bold, so `##` and `**` are shown
-  as written. The layout is the same.
+  A fenced block keeps every space behind a faint `│` and is never wrapped by word; a row that is
+  cut goes on behind `┆`. There is no syntax colouring. That much is built (#910).
+- **Planned (#948):** inline code is in the `Code` tone and loses its backticks; `#` has a faint
+  rule under it, `##` is bold, `###` and deeper are bold and dim; `*emphasis*` is slanted; a quote
+  stands behind a faint `▎`; a link shows its address dim; a rule is a faint row; a table has a
+  faint grid (`│`, `─┼─`), honours its alignment marks and wraps a cell inside its column.
+- **Without attributes the marks stay.** `NO_COLOR` cannot draw bold, a slant or a tone, so `##`,
+  `**`, `*` and the backticks are shown as written. The layout is the same.
 - **A construct is laid out when its end has arrived.** While an answer streams, an open mark and
   a table that has not ended are shown as written, and a row that was laid out does not move.
 - **A receipt leads with what happened**: `exit 1`, `edited · L43-L44`, `created · 51 lines`,
@@ -158,13 +189,17 @@ Planned, in the [markdown RFC](../rfcs/2026-12-22-markdown-in-the-transcript.md)
   refusal's parts wrap and are never cut. The prompt wraps by cell.
 - **No chrome row wraps.** The status box drops, in order: the session id, the agent count, the
   meter's cells (`ctx N%` stays), then cuts the branch with `…`. `owes:` and `uncertain` are
-  never dropped. The second line drops whole hints from the right, never half a hint. An agent row
-  cuts what the agent is doing and keeps the request count and the mail flag.
+  never dropped. The last line drops whole hints from the right, never half a hint. (Planned, #949:
+  the place line drops the session id, ahead and behind, the folder down to its last name, then
+  cuts the branch; the facts line drops the meter's cells first; a warning is never dropped.)
+- **An agent row gives up its words, not its numbers** (planned, #947; today the tokens go
+  first). The words are cut, then the word `tokens` goes, then the request count. The time and the
+  token count are whole from 40 columns, and the mail flag at every width.
 - **A box wraps inside its left edge**, and a command is never cut: the operator must see all of
   what they approve.
 - **`NO_COLOR` or a dumb terminal** writes no escape sequence. **A non-UTF-8 locale or
   `WRITFOLD_ASCII=1`** maps every glyph to ASCII, one cell for one cell (`●` `*`, `✗` `x`,
-  `❯` `>`, `⎿` `|`, box corners `+`, `▰▱` `#.`). The full map is in the RFC's "No colour and
+  `❯` `>`, `⎿` `|`, box corners `+`, `▰▱` `#.`, and planned with #948 `┼` `+` and `▎` `>`). The full map is in the RFC's "No colour and
   ASCII". Both are drawn in [screens.md](screens.md#31-no-colour-ascii).
 
 ## Keys

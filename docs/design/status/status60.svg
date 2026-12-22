@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="540" height="212" viewBox="0 0 540 212" role="img" aria-label="The status box at sixty columns: The place line drops the session id, then ahead and behind; the folder goes to its last name, then the branch is cut. The count of changes and a warning stay.">
+<title>The status box at sixty columns: The place line drops the session id, then ahead and behind; the folder goes to its last name, then the branch is cut. The count of changes and a warning stay.</title>
+<rect width="540" height="212" rx="10" fill="#1A1917"/>
+<g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="14" fill="#E8E4DA">
+<path d="M18 117.0h17M228 117.0H522" stroke="#3B3935"/>
+<text y="33" xml:space="preserve"><tspan x="18.0" fill="#66625B">╭─</tspan><tspan x="34.8" fill="#E8E4DA"> harbor-gateway</tspan><tspan x="160.8" fill="#66625B"> · </tspan><tspan x="186.0" fill="#918D84">feature/retry-budget-pe…</tspan><tspan x="387.6" fill="#66625B"> · </tspan><tspan x="412.8" fill="#918D84">4 changed</tspan></text>
+<text y="55" xml:space="preserve"><tspan x="18.0" fill="#66625B">│</tspan><tspan x="43.2" fill="#D97757">gpt-6.3-astra</tspan><tspan x="152.4" fill="#66625B"> · </tspan><tspan x="177.6" fill="#918D84">Using ChatGPT plan</tspan><tspan x="328.8" fill="#66625B"> · </tspan><tspan x="354.0" fill="#918D84">auto</tspan><tspan x="387.6" fill="#66625B"> · </tspan><tspan x="412.8" fill="#918D84">ctx 18%</tspan></text>
+<text y="77" xml:space="preserve"><tspan x="18.0" fill="#66625B">╰─</tspan><tspan x="43.2" fill="#D97757">» idle</tspan><tspan x="93.6" fill="#918D84"> · esc esc rewind · ctrl+o output</tspan></text>
+<text x="43.2" y="121" fill="#918D84" font-style="italic">and in the home folder</text>
+<text y="143" xml:space="preserve"><tspan x="18.0" fill="#66625B">╭─</tspan><tspan x="34.8" fill="#E8E4DA"> ~</tspan><tspan x="51.6" fill="#66625B"> · </tspan><tspan x="76.8" fill="#E5B454">your home folder, not a project</tspan></text>
+<text y="165" xml:space="preserve"><tspan x="18.0" fill="#66625B">│</tspan><tspan x="43.2" fill="#D97757">gpt-6.3-astra</tspan><tspan x="152.4" fill="#66625B"> · </tspan><tspan x="177.6" fill="#918D84">Using ChatGPT plan</tspan><tspan x="328.8" fill="#66625B"> · </tspan><tspan x="354.0" fill="#918D84">auto</tspan><tspan x="387.6" fill="#66625B"> · </tspan><tspan x="412.8" fill="#918D84">ctx 2%</tspan></text>
+<text y="187" xml:space="preserve"><tspan x="18.0" fill="#66625B">╰─</tspan><tspan x="43.2" fill="#D97757">» idle</tspan><tspan x="93.6" fill="#918D84"> · esc esc rewind · ctrl+o output</tspan></text>
+</g>
+</svg>
