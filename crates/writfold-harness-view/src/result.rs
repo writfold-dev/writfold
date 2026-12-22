@@ -86,7 +86,13 @@ fn act(did: Did) -> String {
         Did::Stopped => "stopped by you".to_owned(),
         Did::Answered => "answered by you".to_owned(),
         Did::Created { .. } => did.words().replacen(": ", " \u{b7} ", 1),
-        _ => did.words(),
+        Did::Exit(_)
+        | Did::TimedOut { .. }
+        | Did::Edited { .. }
+        | Did::Changed { .. }
+        | Did::Unknown
+        | Did::Unobserved
+        | Did::Unanswered => did.words(),
     }
 }
 
