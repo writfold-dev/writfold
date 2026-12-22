@@ -46,6 +46,7 @@ import Calculus.Census
 import Calculus.AuditEnd
 import Calculus.LeftMember
 import Calculus.Grants
+import Calculus.Model
 import Calculus.Mail
 import Calculus.Run
 import Calculus.Retry

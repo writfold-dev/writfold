@@ -8959,3 +8959,148 @@ lean = "writfold_core.native.asked.typed_ok"
 theorems = ["Writfold.Core.Conform.asked_typed_ok_implements"]
 total = "Writfold.Core.Conform.asked_typed_ok_implements"
 mutants = ["asked-typed-unoffered"]
+
+# Which model a child runs on (#974)
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/native/model/efforts.rs"
+function = "both"
+lean = "writfold_core.native.model.efforts.both"
+theorems = ["Writfold.Core.Conform.model_both_implements"]
+total = "Writfold.Core.Conform.model_both_implements"
+mutants = ["model-meet-joins"]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/native/model/efforts.rs"
+function = "takes"
+lean = "writfold_core.native.model.efforts.takes"
+theorems = ["Writfold.Core.Conform.model_takes_implements"]
+total = "Writfold.Core.Conform.model_takes_implements"
+mutants = ["model-takes-an-unknown-word"]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/native/model/efforts.rs"
+function = "open"
+lean = "writfold_core.native.model.efforts.open"
+theorems = ["Writfold.Core.Conform.model_open_implements"]
+total = "Writfold.Core.Conform.model_open_implements"
+mutants = ["model-open-forgets-max"]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/native/model/efforts.rs"
+function = "least"
+lean = "writfold_core.native.model.efforts.least"
+theorems = ["Writfold.Core.Conform.model_least_implements"]
+total = "Writfold.Core.Conform.model_least_implements"
+mutants = ["model-least-is-not"]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/native/model.rs"
+function = "row"
+lean = "writfold_core.native.model.row"
+theorems = ["Writfold.Core.Conform.model_row_implements", "Writfold.Core.Conform.model_row_loop_spec"]
+total = "Writfold.Core.Conform.model_row_implements"
+mutants = ["model-row-of-another"]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/native/model.rs"
+function = "kept"
+lean = "writfold_core.native.model.kept"
+theorems = ["Writfold.Core.Conform.model_kept_implements"]
+total = "Writfold.Core.Conform.model_kept_implements"
+mutants = ["model-project-adds"]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/native/model.rs"
+function = "narrow"
+lean = "writfold_core.native.model.narrow"
+theorems = ["Writfold.Core.Conform.model_narrow_implements", "Writfold.Core.Conform.model_narrow_loop_spec"]
+total = "Writfold.Core.Conform.model_narrow_implements"
+mutants = ["model-narrow-keeps-the-cap-only"]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/native/model.rs"
+function = "own"
+lean = "writfold_core.native.model.own"
+theorems = ["Writfold.Core.Conform.model_own_implements"]
+total = "Writfold.Core.Conform.model_own_implements"
+mutants = ["model-own-ignores-the-cap"]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/native/model.rs"
+function = "usable"
+lean = "writfold_core.native.model.usable"
+theorems = ["Writfold.Core.Conform.model_usable_implements"]
+total = "Writfold.Core.Conform.model_usable_implements"
+mutants = ["model-unlisted-usable"]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/native/model.rs"
+function = "others"
+lean = "writfold_core.native.model.others"
+theorems = ["Writfold.Core.Conform.model_others_implements", "Writfold.Core.Conform.model_others_loop_spec"]
+total = "Writfold.Core.Conform.model_others_implements"
+mutants = ["model-names-only-the-session"]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/native/model.rs"
+function = "model"
+lean = "writfold_core.native.model.model"
+theorems = ["Writfold.Core.Conform.model_pick_implements"]
+total = "Writfold.Core.Conform.model_pick_implements"
+mutants = ["model-spawn-replaced", "model-strict-ignored"]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/native/model.rs"
+function = "inherited"
+lean = "writfold_core.native.model.inherited"
+theorems = ["Writfold.Core.Conform.model_inherited_implements"]
+total = "Writfold.Core.Conform.model_inherited_implements"
+mutants = ["model-unnamed-sends-the-sessions"]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/native/model.rs"
+function = "profiles"
+lean = "writfold_core.native.model.profiles"
+theorems = ["Writfold.Core.Conform.model_profiles_implements"]
+total = "Writfold.Core.Conform.model_profiles_implements"
+mutants = ["model-profile-effort-strays"]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/native/model.rs"
+function = "sent"
+lean = "writfold_core.native.model.sent"
+theorems = ["Writfold.Core.Conform.model_sent_implements"]
+total = "Writfold.Core.Conform.model_sent_implements"
+mutants = ["model-unset-sends-the-sessions"]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/native/model.rs"
+function = "refused"
+lean = "writfold_core.native.model.refused"
+theorems = ["Writfold.Core.Conform.model_refused_implements"]
+total = "Writfold.Core.Conform.model_refused_implements"
+mutants = ["model-refusal-empty"]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/native/model.rs"
+function = "choose"
+lean = "writfold_core.native.model.choose"
+theorems = ["Writfold.Core.Conform.model_choose_implements"]
+total = "Writfold.Core.Conform.model_choose_implements"
+mutants = ["model-profile-over-spawn", "model-spawn-effort-unchecked"]
