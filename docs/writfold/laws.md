@@ -16,7 +16,7 @@ regenerates this page in the same commit.
 
 ## Coverage
 
-`LAW_COVERAGE judged=354 declared_out=275 remainder=0 of 629`
+`LAW_COVERAGE judged=376 declared_out=278 remainder=0 of 654`
 
 *judged*: translated functions linked to a law; *declared_out*: functions the
 calculus is not about, with a reason; *remainder*: functions in neither, which
