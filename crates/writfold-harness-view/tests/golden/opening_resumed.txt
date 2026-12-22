@@ -1,0 +1,66 @@
+######## 100
+== scrollback (6 rows)
+ |◆ Writfold 0.6.0
+ :hh
+ |  ⎿ Using ChatGPT plan · ~/work/ledgerlite · fix/sign
+ :ffffddddddddddddddddddddddddddddddddddddddddddddddddd
+ |  ⎿ resumed s-7f3a9c
+ :ffffdddddddddddddddd
+ |
+B|❯ go on
+ :ddSSSSS
+ |
+== live (0 rows)
+== pager (4 rows)
+ |◆ Writfold 0.6.0
+ :hh
+ |  ⎿ Using ChatGPT plan · ~/work/ledgerlite · fix/sign
+ :ffffddddddddddddddddddddddddddddddddddddddddddddddddd
+ |  ⎿ resumed s-7f3a9c
+ :ffffdddddddddddddddd
+B|❯ go on
+ :ddSSSSS
+######## 60
+== scrollback (6 rows)
+ |◆ Writfold 0.6.0
+ :hh
+ |  ⎿ Using ChatGPT plan · ~/work/ledgerlite · fix/sign
+ :ffffddddddddddddddddddddddddddddddddddddddddddddddddd
+ |  ⎿ resumed s-7f3a9c
+ :ffffdddddddddddddddd
+ |
+B|❯ go on
+ :ddSSSSS
+ |
+== live (0 rows)
+== pager (4 rows)
+ |◆ Writfold 0.6.0
+ :hh
+ |  ⎿ Using ChatGPT plan · ~/work/ledgerlite · fix/sign
+ :ffffddddddddddddddddddddddddddddddddddddddddddddddddd
+ |  ⎿ resumed s-7f3a9c
+ :ffffdddddddddddddddd
+B|❯ go on
+ :ddSSSSS
+######## ascii
+== scrollback (6 rows)
+ |+ Writfold 0.6.0
+ :hh
+ |  | Using ChatGPT plan - ~/work/ledgerlite - fix/sign
+ :ffffddddddddddddddddddddddddddddddddddddddddddddddddd
+ |  | resumed s-7f3a9c
+ :ffffdddddddddddddddd
+ |
+B|> go on
+ :ddSSSSS
+ |
+== live (0 rows)
+== pager (4 rows)
+ |+ Writfold 0.6.0
+ :hh
+ |  | Using ChatGPT plan - ~/work/ledgerlite - fix/sign
+ :ffffddddddddddddddddddddddddddddddddddddddddddddddddd
+ |  | resumed s-7f3a9c
+ :ffffdddddddddddddddd
+B|> go on
+ :ddSSSSS

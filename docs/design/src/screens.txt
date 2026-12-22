@@ -16,6 +16,17 @@ p ❯ █
 s fable-5.2 · fix/timeout-default · ctx 4%{>}session 7f3a9c
 t idle · ctrl+o output · ctrl+c clear, again to exit
 
+## opening | A session opens | partial | The rows are built (#913). | shot
+The first rows of a new session: its name and version, the model, how you are signed in, the folder and the branch, and two hints. A resumed session names itself here, and `/new` names the one it left. `[screen] tips = false` leaves the hints out.
+h ◆ Writfold 0.6.0
+d   ⎿ gpt-6.3-astra · Using ChatGPT plan · ~/work/ledgerlite · fix/sign
+d   ⎿ /help for commands · shift+tab asks before each change
+=
+p ❯ █
+=
+s gpt-6.3-astra · fix/sign · auto{>}s-7f3a9c
+t idle · ctrl+o output · ctrl+c clear, twice to exit
+
 ## stream | Streaming | partial | The screen is built. Live keys only: #560.
 A session has the whole screen (the frames show its rows without the empty ones). Finished blocks never change. Only the open block, the prompt and the status box are repainted. A running call shows its last four rows. The working line over the prompt says how long the turn has taken.
 c ❯ Restore the 5 ms default and run the timeout tests.

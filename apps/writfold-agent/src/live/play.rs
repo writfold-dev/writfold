@@ -69,6 +69,7 @@ pub fn play(
         limit,
         ids,
         source,
+        before: None,
         last: None,
     };
     let played = table.sessions((at, live, model), make);
@@ -94,6 +95,8 @@ struct Table<'a> {
     limit: u64,
     ids: Vec<String>,
     source: crate::auth::Source,
+    /// The session `/new` just left, for the first rows of the next.
+    before: Option<String>,
     /// The session that was open when the operator left the full screen.
     last: Option<String>,
 }
@@ -134,6 +137,7 @@ impl Table<'_> {
                 Next::Open(next) => next,
             };
             ended?;
+            self.before = next.run.is_none().then(|| at.session.clone());
             at.session = next.session;
             at.run = next.run.unwrap_or(at.run);
             model = next.model;
@@ -154,6 +158,30 @@ impl Table<'_> {
         }
     }
 
+    /// What the first rows of a session say (#913).
+    fn opening(
+        &mut self,
+        present: &Present,
+        (live, at): (&Live, &Where),
+    ) -> writfold_harness_view::scene::Opening {
+        let resumed = live.facts.stands.resumed;
+        writfold_harness_view::scene::Opening {
+            version: env!("CARGO_PKG_VERSION").to_owned(),
+            // An earlier session's own choice is in its journal and is told
+            // a moment later.
+            model: match resumed {
+                true => String::new(),
+                false => present.models.used.id.clone(),
+            },
+            plan: self.source.plan(),
+            folder: crate::instructions::shown(&at.cwd, std::env::home_dir().as_deref()),
+            branch: crate::start::branch(&at.cwd),
+            resumed: resumed.then(|| at.session.clone()),
+            left: self.before.take(),
+            hints: present.how.tips,
+        }
+    }
+
     /// One session's loop.
     fn drive(
         &mut self,
@@ -166,6 +194,7 @@ impl Table<'_> {
         let mut catalogue = Catalogue::new(self.source.clone(), self.ids.clone());
         let looks = Looks::new();
         let mut scene = Scene::default();
+        scene.opened(&self.opening(present, (live, at)));
         let started = Instant::now();
         present.clock.mark(Cause::Input);
         let (mut busy, mut was_ms) = (false, 0);

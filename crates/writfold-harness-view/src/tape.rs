@@ -26,6 +26,8 @@ use writfold_harness::{event::View, id::AgentId};
 pub enum Step {
     View(View),
     Key(Key),
+    /// The first rows of a session (#913).
+    Opened(crate::scene::Opening),
     /// A key of the decision box (#551), at the time the last
     /// [`Step::Frame`] gave: a box not yet armed takes it not at all.
     Ask(decide::Key),
@@ -86,6 +88,7 @@ impl Session {
                 self.scene.apply(view);
                 self.sync_box();
             }
+            Step::Opened(with) => self.scene.opened(with),
             Step::Frame(ms) => {
                 if let Some(boxed) = self.boxed.as_mut() {
                     boxed.tick(*ms, true);

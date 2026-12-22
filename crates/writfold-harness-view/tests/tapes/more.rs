@@ -11,8 +11,35 @@ fn delta(agent: writfold_harness::id::AgentId, text: &str) -> Step {
     })
 }
 
-pub fn refusals() -> Vec<(&'static str, Vec<Step>)> {
+/// The first rows of a new session, and of one gone on with (#913).
+fn openings() -> Vec<(&'static str, Vec<Step>)> {
+    let new = writfold_harness_view::scene::Opening {
+        version: "0.6.0".into(),
+        model: "gpt-6.3-astra".into(),
+        plan: true,
+        folder: "~/work/ledgerlite".into(),
+        branch: Some("fix/sign".into()),
+        hints: true,
+        ..Default::default()
+    };
+    let again = writfold_harness_view::scene::Opening {
+        model: String::new(),
+        resumed: Some("s-7f3a9c".into()),
+        hints: false,
+        ..new.clone()
+    };
     vec![
+        ("opening", vec![Step::Opened(new), prompt("fix the sign")]),
+        (
+            "opening_resumed",
+            vec![Step::Opened(again), prompt("go on")],
+        ),
+    ]
+}
+
+pub fn refusals() -> Vec<(&'static str, Vec<Step>)> {
+    let mut all = openings();
+    all.extend([
         (
             "refusal_owes_with_next",
             concat(vec![
@@ -45,7 +72,8 @@ pub fn refusals() -> Vec<(&'static str, Vec<Step>)> {
                 )],
             ]),
         ),
-    ]
+    ]);
+    all
 }
 
 /// The picker's tapes: a press, and a stop that waits for its answer.
