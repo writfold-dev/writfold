@@ -273,8 +273,8 @@ ladder, not a tool root.
 **A program under home that commands cannot see**
 ([#956](https://github.com/writfold-dev/writfold/issues/956)). When a command
 names a program the sandbox does not have and your own `PATH` finds it under
-home, a box names the exact folder and asks whether to show it to commands,
-read-only, from now on. It starts on No; `y` moves to Yes and Enter answers.
+home, a box names the exact folder and asks whether to show it read-only in
+this project, until you remove it. It starts on No; `y` moves to Yes and Enter answers.
 Yes is kept in `~/.config/writfold/added-tool-roots`, one line of project and
 folder, and counts for the next command with no restart; the repository's
 file is not touched and cannot say yes for you. A folder is bound only after
@@ -282,8 +282,10 @@ your yes for that folder, and a refused one never
 (`native::tool_root`, `Calculus.ToolRoot`). The folder is put on the
 sandbox's `PATH`. A program that is a link names every folder on the way.
 Your home folder, a folder that holds it or the work tree, and one that holds
-a sign-in (`~/.config`, `~/.ssh`, `~/.aws` and the like, or one with a
-credential file in it) are never offered, and a kept folder that has since
+a sign-in are never offered. The sign-in places are the ones a session
+approval for folders reads, with what you added in `[run] signin`; for a root
+all of `~/.config` counts too, and so does a folder that would hold one that
+is not there yet, or one with a credential file in it. A kept folder that has since
 become one of these, or a link elsewhere, is not bound. Each folder is asked
 once in a session, and "not now" holds until it ends. With `--once` or in a
 script nothing is asked or written. The program found is looked at, never
@@ -435,7 +437,8 @@ approved by a command prefix of at least two words, for one plain argv.
   `~/.npmrc`, `~/.password-store`, `~/.pgpass`, `~/.pypirc`, `~/.ssh` or
   `~/.terraform.d`. One under `~/.config` counts under `$XDG_CONFIG_HOME` too.
   `[run] signin = ["~/.config/tool"]` in your own harness file adds to the
-  list; nothing removes from it.
+  list; nothing removes from it. The offer of a tool root reads the same
+  list, and bars more.
 - A call runs only if its folders still lead where they did when it was
   judged, so a link swapped in later does not widen an approval.
 - A resume keeps folder approvals and says so in one row. They are in the

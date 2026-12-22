@@ -1,7 +1,8 @@
 //! The folders a call asks for, resolved by the host (#981): links are
 //! followed, a sign-in is marked, and a run finds what was judged.
 use super::*;
-use crate::tools::run::folders::{SIGNIN, as_judged, resolved, shown};
+use crate::roots::signin::SIGNIN;
+use crate::tools::run::folders::{as_judged, resolved, shown};
 use writfold_runtime::testdir::Dir;
 
 type Out = Result<(), String>;

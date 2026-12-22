@@ -14,9 +14,9 @@ use syn::visit::{self, Visit};
 /// checks that the two agree).
 pub const ALLOWED: [(&str, &str, &str); 14] = [
     (
-        "apps/writfold-agent/src/tools/run/folders.rs",
+        "apps/writfold-agent/src/roots/signin.rs",
         "resolver",
-        "Claude Code's folder and file may hold its sign-in, named so they are never granted for a session",
+        "Claude Code's folder and file may hold its sign-in, named so they are never granted for a session or offered as a tool root",
     ),
     (
         "crates/writfold-kb/src/guard/binding.rs",
@@ -82,11 +82,6 @@ pub const ALLOWED: [(&str, &str, &str); 14] = [
         "crates/writfold-core/src/referent.rs",
         "not a convention",
         "`origin` is a vocabulary word the referent kernel recognises in text",
-    ),
-    (
-        "apps/writfold-agent/src/roots/offer.rs",
-        "not a convention",
-        "`.claude` is one of the folders that hold a sign-in, which are never shown to commands",
     ),
 ];
 

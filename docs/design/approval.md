@@ -176,7 +176,7 @@ The same screen where the terminal has no UTF-8. Each sign has one ASCII cell: v
 
 **Built.** Asked once for the exact folder: [#956](https://github.com/writfold-dev/writfold/issues/956).
 
-Writfold asks, not the agent. The box names the folder, or both when the program is a link, and starts on No. `y` moves to Yes and Enter answers, so no single key widens what commands see. Yes is kept in your own settings for this project.
+Writfold asks, not the agent. The box names the folder, or both when the program is a link, and starts on No. `y` moves to Yes and Enter answers, so no single key widens what commands see. Yes is kept in your own settings, and shows the folder in this project until you remove it.
 
 ![A program that commands cannot see](approval/root.svg)
 

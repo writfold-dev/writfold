@@ -9,14 +9,14 @@ B|❯ open the pull request
  :fffOOOOOOOOOOOOOOOOOOO                                                                     ddddddddd
  |│
  :f
- |│  gh is installed at ~/.local/bin, which commands cannot see. Show that folder to commands
- :fffSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
- |│  (read-only) from now on?
- :fffSSSSSSSSSSSSSSSSSSSSSSSS
+ |│  gh is installed at ~/.local/bin, which commands cannot see. Show that folder read-only in this
+ :fffSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
+ |│  project, until you remove it?
+ :fffSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
  |│
  :f
- |│    1  Yes    add it to my settings, for this project
- :fffaadddgggddddddddddddddddddddddddddddddddddddddddddd
+ |│    1  Yes    kept in ~/.config/writfold/added-tool-roots
+ :fffaadddgggddddddddddddddddddddddddddddddddddddddddddddddd
 F|│  ❯ 2  No     not now
  :fffaadddbb
  |│
@@ -39,14 +39,14 @@ B|❯ open the pull request
  :f
  |│  gh is installed at ~/.local/bin, which commands cannot
  :fffSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
- |│  see. Show that folder to commands (read-only) from now
+ |│  see. Show that folder read-only in this project, until
  :fffSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
- |│  on?
- :fffSSS
+ |│  you remove it?
+ :fffSSSSSSSSSSSSSS
  |│
  :f
- |│    1  Yes    add it to my settings, for this project
- :fffaadddgggddddddddddddddddddddddddddddddddddddddddddd
+ |│    1  Yes    kept in ~/.config/writfold/added-tool-roots
+ :fffaadddgggddddddddddddddddddddddddddddddddddddddddddddddd
 F|│  ❯ 2  No     not now
  :fffaadddbb
  |│
@@ -67,14 +67,14 @@ B|> open the pull request
  :fffOOOOOOOOOOOOOOOOOOO                                                                     ddddddddd
  ||
  :f
- ||  gh is installed at ~/.local/bin, which commands cannot see. Show that folder to commands
- :fffSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
- ||  (read-only) from now on?
- :fffSSSSSSSSSSSSSSSSSSSSSSSS
+ ||  gh is installed at ~/.local/bin, which commands cannot see. Show that folder read-only in this
+ :fffSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
+ ||  project, until you remove it?
+ :fffSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
  ||
  :f
- ||    1  Yes    add it to my settings, for this project
- :fffaadddgggddddddddddddddddddddddddddddddddddddddddddd
+ ||    1  Yes    kept in ~/.config/writfold/added-tool-roots
+ :fffaadddgggddddddddddddddddddddddddddddddddddddddddddddddd
 F||  > 2  No     not now
  :fffaadddbb
  ||

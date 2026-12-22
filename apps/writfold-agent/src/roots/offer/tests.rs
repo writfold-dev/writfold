@@ -57,12 +57,15 @@ fn a_yes_binds_the_folder_and_the_next_session_has_it() -> TestResult {
     let words = asked(&shared, 1, &gh).ok_or("asked")?;
     assert_eq!(
         words,
-        "gh is installed at ~/.local/bin, which commands cannot see. Show that folder to commands (read-only) from now on?"
+        "gh is installed at ~/.local/bin, which commands cannot see. Show that folder read-only in this project, until you remove it?"
     );
     assert!(shared.now().bind.is_empty(), "asked is not yet yes");
     assert!(kept(&at).is_empty());
     let said = shared.answer(&words, "Yes").ok_or("ours")?;
-    assert!(said.starts_with("commands now see ~/.local/bin"), "{said}");
+    assert!(
+        said.starts_with("~/.local/bin shown read-only in this project"),
+        "{said}"
+    );
     let folder = at.home.join(".local/bin");
     assert_eq!(shared.now().path, std::slice::from_ref(&folder));
     assert_eq!(

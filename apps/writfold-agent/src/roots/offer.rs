@@ -7,7 +7,7 @@
 //! holds a sign-in are never offered. The program found is looked at, never
 //! run. A repository's file has no part in this: the answers live in
 //! `~/.config/writfold/added-tool-roots`, each with the project it is for.
-use super::{Roots, credentials, state_dir};
+use super::{Roots, credentials, signin::bars_a_root, state_dir};
 use std::collections::BTreeMap;
 use std::io::Write;
 use std::path::{Path, PathBuf};
@@ -16,22 +16,6 @@ use writfold_core::native::tool_root::{Heard, binds, fit, hear, offers};
 use writfold_harness::{id::CallId, question::Question};
 use writfold_runtime::contain::holds_home;
 
-/// Where sign-ins are kept under home: a folder in one, or holding one, is
-/// never offered.
-const SIGN_INS: [&str; 12] = [
-    ".ssh",
-    ".aws",
-    ".gnupg",
-    ".config",
-    ".docker",
-    ".kube",
-    ".azure",
-    ".codex",
-    ".claude",
-    ".mozilla",
-    ".password-store",
-    ".local/share/keyrings",
-];
 /// How many links a program is followed through.
 const LINKS: usize = 8;
 
@@ -96,7 +80,7 @@ impl Shared {
             for folder in kept(&home, &tree) {
                 let heard = hear(Heard::Nothing, true, true);
                 state.heard.insert(folder.clone(), heard);
-                if binds(fits(&folder, &home, &tree), heard) {
+                if binds(fits(&folder, &home, &tree, &state.roots), heard) {
                     bind(&mut state.roots, folder);
                 }
             }
@@ -124,7 +108,7 @@ impl Shared {
             let folders: Vec<PathBuf> = (folders(file, &home).into_iter())
                 .filter(|f| !f.starts_with(&tree) && !state.roots.path.contains(f))
                 .collect();
-            if folders.is_empty() || !folders.iter().all(|f| fits(f, &home, &tree)) {
+            if folders.is_empty() || !folders.iter().all(|f| fits(f, &home, &tree, &state.roots)) {
                 return Met::Nothing;
             }
             let heard = |f: &PathBuf| state.heard.get(f).copied().unwrap_or(Heard::Nothing);
@@ -173,7 +157,7 @@ impl Shared {
                 let before = state.heard.get(&folder).copied();
                 let heard = hear(before.unwrap_or(Heard::Nothing), true, yes);
                 state.heard.insert(folder.clone(), heard);
-                if binds(fits(&folder, &home, &tree), heard) {
+                if binds(fits(&folder, &home, &tree, &state.roots), heard) {
                     shown.push(folder);
                 }
             }
@@ -186,9 +170,13 @@ impl Shared {
                 bind(&mut state.roots, folder);
             }
             Some(match saved {
-                Ok(()) => format!("commands now see {named}, read-only; kept for this project"),
+                Ok(()) => {
+                    format!("{named} shown read-only in this project until you remove it")
+                }
                 Err(why) => {
-                    format!("commands see {named} for this session; it could not be kept: {why}")
+                    format!(
+                        "{named} shown read-only until the session ends; it could not be kept: {why}"
+                    )
                 }
             })
         })
@@ -197,16 +185,14 @@ impl Shared {
 
 /// Whether `folder` may be shown: it has a plain name, and the kernel's
 /// three facts.
-fn fits(folder: &Path, home: &Path, tree: &Path) -> bool {
+fn fits(folder: &Path, home: &Path, tree: &Path, roots: &Roots) -> bool {
     let plain = folder
         .to_str()
         .is_some_and(|s| !s.contains(char::is_control));
-    let real = |p: PathBuf| std::fs::canonicalize(&p).unwrap_or(p);
-    let in_place = SIGN_INS.iter().any(|place| {
-        let place = real(home.join(place));
-        folder.starts_with(&place) || place.starts_with(folder)
-    });
-    let sign_in = in_place || !credentials(folder).is_ok_and(|found| found.is_empty());
+    // With the operator's file unread, what they added is unknown.
+    let sign_in = roots.problem.is_some()
+        || bars_a_root(folder, home, &roots.signin)
+        || !credentials(folder).is_ok_and(|found| found.is_empty());
     plain
         && fit(
             holds_home(folder, Some(home)),
@@ -259,14 +245,14 @@ fn named(folders: &[PathBuf], home: &Path) -> String {
 }
 
 fn words(name: &str, folders: &[PathBuf], home: &Path) -> String {
-    let ask = "to commands (read-only) from now on?";
+    let ask = "read-only in this project, until you remove";
     match folders {
         [one] => format!(
-            "{name} is installed at {}, which commands cannot see. Show that folder {ask}",
+            "{name} is installed at {}, which commands cannot see. Show that folder {ask} it?",
             shown(one, home)
         ),
         [first, rest @ ..] => format!(
-            "{name} is installed at {}, a link into {}; commands cannot see either. Show these folders {ask}",
+            "{name} is installed at {}, a link into {}; commands cannot see either. Show these folders {ask} them?",
             shown(first, home),
             named(rest, home)
         ),
@@ -279,7 +265,7 @@ fn question(words: &str) -> Question {
     Question {
         text: words.to_owned(),
         options: vec![
-            option("Yes", "add it to my settings, for this project"),
+            option("Yes", "kept in ~/.config/writfold/added-tool-roots"),
             option("No", "not now"),
         ],
         many: false,

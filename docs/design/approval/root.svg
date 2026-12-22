@@ -1,5 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="876" height="366" viewBox="0 0 876 366" role="img" aria-label="A program that commands cannot see: Writfold asks, not the agent. The box names the folder, or both when the program is a link, and starts on No. `y` moves to Yes and Enter answers, so no single key widens what commands see. Yes is kept in your own settings for this project.">
-<title>A program that commands cannot see: Writfold asks, not the agent. The box names the folder, or both when the program is a link, and starts on No. `y` moves to Yes and Enter answers, so no single key widens what commands see. Yes is kept in your own settings for this project.</title>
+<svg xmlns="http://www.w3.org/2000/svg" width="876" height="366" viewBox="0 0 876 366" role="img" aria-label="A program that commands cannot see: Writfold asks, not the agent. The box names the folder, or both when the program is a link, and starts on No. `y` moves to Yes and Enter answers, so no single key widens what commands see. Yes is kept in your own settings, and shows the folder in this project until you remove it.">
+<title>A program that commands cannot see: Writfold asks, not the agent. The box names the folder, or both when the program is a link, and starts on No. `y` moves to Yes and Enter answers, so no single key widens what commands see. Yes is kept in your own settings, and shows the folder in this project until you remove it.</title>
 <rect width="876" height="366" rx="10" fill="#1A1917"/>
 <g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="14" fill="#E8E4DA">
 <rect x="43.2" y="62" width="159.6" height="22" fill="#D97757"/>
@@ -7,10 +7,10 @@
 <text y="33" xml:space="preserve"><tspan x="18.0" fill="#D97757">●</tspan><tspan x="26.4" fill="#E8E4DA"> Run(gh pr create --fill) · gh is installed where commands cannot see it</tspan></text>
 <text y="77" xml:space="preserve"><tspan x="18.0" fill="#66625B">╭─ </tspan><tspan x="43.2" fill="#1A1917" font-weight="700">  ? main · folder  </tspan><tspan x="782.4" fill="#918D84">1 request</tspan></text>
 <text y="99" xml:space="preserve"><tspan x="18.0" fill="#66625B">│</tspan></text>
-<text y="121" xml:space="preserve"><tspan x="18.0" fill="#66625B">│</tspan><tspan x="43.2" fill="#FAF8F2" font-weight="700">gh is installed at ~/.local/bin, which commands cannot see. Show that folder to commands</tspan></text>
-<text y="143" xml:space="preserve"><tspan x="18.0" fill="#66625B">│</tspan><tspan x="43.2" fill="#FAF8F2" font-weight="700">(read-only) from now on?</tspan></text>
+<text y="121" xml:space="preserve"><tspan x="18.0" fill="#66625B">│</tspan><tspan x="43.2" fill="#FAF8F2" font-weight="700">gh is installed at ~/.local/bin, which commands cannot see. Show that folder read-only in</tspan></text>
+<text y="143" xml:space="preserve"><tspan x="18.0" fill="#66625B">│</tspan><tspan x="43.2" fill="#FAF8F2" font-weight="700">this project, until you remove it?</tspan></text>
 <text y="165" xml:space="preserve"><tspan x="18.0" fill="#66625B">│</tspan></text>
-<text y="187" xml:space="preserve"><tspan x="18.0" fill="#66625B">│</tspan><tspan x="60.0" fill="#918D84">1</tspan><tspan x="85.2" fill="#5DBB74">Yes    </tspan><tspan x="144.0" fill="#918D84">add it to my settings, for this project</tspan></text>
+<text y="187" xml:space="preserve"><tspan x="18.0" fill="#66625B">│</tspan><tspan x="60.0" fill="#918D84">1</tspan><tspan x="85.2" fill="#5DBB74">Yes    </tspan><tspan x="144.0" fill="#918D84">kept in ~/.config/writfold/added-tool-roots</tspan></text>
 <text y="209" xml:space="preserve"><tspan x="18.0" fill="#66625B">│</tspan><tspan x="43.2" fill="#D97757">❯</tspan><tspan x="60.0" fill="#918D84">2</tspan><tspan x="85.2" fill="#FF6B80">No     </tspan><tspan x="144.0" fill="#FAF8F2">not now</tspan></text>
 <text y="231" xml:space="preserve"><tspan x="18.0" fill="#66625B">│</tspan></text>
 <text y="253" xml:space="preserve"><tspan x="18.0" fill="#66625B">╰─ </tspan><tspan x="43.2" fill="#918D84">↑↓ move · enter sends No · y to Yes · n no · esc no</tspan></text>

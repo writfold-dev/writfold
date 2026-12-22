@@ -171,7 +171,7 @@ time.sleep(0.5)
 if os.path.exists(ADDED):
     fail('y alone said yes')
 tmux('send-keys', 'Enter')
-wait_for('commands now see ~/.local/bin')
+wait_for('~/.local/bin shown read-only in this project')
 kept = open(ADDED).read()
 if kept != f'{os.path.realpath(KB)}\t{FOLDER}\n':
     fail(f'kept: {kept!r}')

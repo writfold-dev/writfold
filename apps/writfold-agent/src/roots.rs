@@ -19,6 +19,7 @@ use writfold_runtime::contain::holds_home;
 
 mod offer;
 mod screen;
+pub mod signin;
 pub use offer::{Met, Shared, shown};
 pub use screen::Screen;
 

@@ -1125,7 +1125,7 @@ Built in v0.6.0-dev.31 ([#190](https://github.com/writfold-dev/writfold/issues/1
 
 | Module | Class | Why |
 |---|---|---|
-| `apps/writfold-agent/src/tools/run/folders.rs` | resolver | Claude Code's folder and file may hold its sign-in, named so they are never granted for a session |
+| `apps/writfold-agent/src/roots/signin.rs` | resolver | Claude Code's folder and file may hold its sign-in, named so they are never granted for a session or offered as a tool root |
 | `crates/writfold-kb/src/guard/binding.rs` | resolver | Claude Code's built-in binding names its own tools |
 | `crates/writfold-kb/src/guard/event.rs` | resolver | a map with no kind is Claude Code's own event, whose shell is `Bash` |
 | `crates/writfold-kb/src/guard/skill_decl.rs` | resolver | the host's copy of a declared skill is Claude Code's skill file, named to compare its bytes |
@@ -1139,7 +1139,6 @@ Built in v0.6.0-dev.31 ([#190](https://github.com/writfold-dev/writfold/issues/1
 | `crates/writfold-kb/src/verbs/disputes/relation.rs` | not a convention | `origin` is a relationship provenance field |
 | `crates/writfold-kb/src/verbs/repos.rs` | not a convention | `origin` labels a clone's other URL |
 | `crates/writfold-core/src/referent.rs` | not a convention | `origin` is a word the referent kernel recognises in text |
-| `apps/writfold-agent/src/roots/offer.rs` | not a convention | `.claude` is one of the folders that hold a sign-in, which are never shown to commands |
 
 The `origin` conventions found on 27 November are resolved: the gate's subject name, the brief's project and a run's place go through `declared` and the clone's remotes (#198), and the store reader no longer reads `[remote "origin"]` (#190).
 

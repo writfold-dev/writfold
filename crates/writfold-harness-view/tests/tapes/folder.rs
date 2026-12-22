@@ -9,14 +9,14 @@ use writfold_harness::{
 
 /// The host's question about a folder commands cannot see (#956).
 pub(super) fn tape() -> Vec<Step> {
-    let text = "gh is installed at ~/.local/bin, which commands cannot see. Show that folder to \
-                commands (read-only) from now on?";
+    let text = "gh is installed at ~/.local/bin, which commands cannot see. Show that folder \
+                read-only in this project, until you remove it?";
     let question = Question {
         text: text.into(),
         options: vec![
             (
                 "Yes".into(),
-                "add it to my settings, for this project".into(),
+                "kept in ~/.config/writfold/added-tool-roots".into(),
             ),
             ("No".into(), "not now".into()),
         ],
