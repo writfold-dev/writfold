@@ -154,8 +154,9 @@ fn the_second_line_drops_whole_hints_from_the_right() {
     for width in 12..120 {
         let line = second("writing", false, &all, room(width));
         for hint in &all {
-            let shown = line.text.contains(hint.text);
-            let starts = hint.text.split(' ').next().unwrap_or_default();
+            let text = hint.text();
+            let shown = line.text.contains(&text);
+            let starts = text.split(' ').next().unwrap_or_default();
             let begun = line.text.contains(&format!("· {starts}"));
             assert!(shown || !begun, "{width}: a hint was cut: {}", line.text);
         }
@@ -168,14 +169,14 @@ fn idle_has_no_interrupt_and_the_list_and_open_view_have_their_own_keys() {
         working: false,
         rows: false,
     });
-    assert!(idle.iter().all(|hint| hint.text != "esc interrupt"));
-    assert!(idle.iter().all(|hint| hint.text != "↓ agents"));
-    let list: Vec<&str> = hints(Held::List).iter().map(|hint| hint.text).collect();
+    assert!(idle.iter().all(|hint| hint.text() != "esc interrupt"));
+    assert!(idle.iter().all(|hint| hint.text() != "↓ agents"));
+    let list: Vec<String> = hints(Held::List).iter().map(|hint| hint.text()).collect();
     assert_eq!(
         list,
         ["↑↓ move", "enter open", "m mail", "x stop", "esc back"]
     );
-    assert!(hints(Held::Open).iter().any(|hint| hint.text == "x stop"));
+    assert!(hints(Held::Open).iter().any(|hint| hint.text() == "x stop"));
 }
 
 #[test]
@@ -223,4 +224,20 @@ fn a_window_never_reads_emptier_than_it_is() {
     ] {
         assert_eq!(percent(used, window), want, "{used} of {window}");
     }
+}
+
+/// The pager's last row never wraps: a wrapped one scrolls the first line
+/// off the screen. How to close it is the last hint to go.
+#[test]
+fn the_pagers_row_fits_and_keeps_how_to_close_it() {
+    for width in 10..140 {
+        let text = paged("help · rows 1–55 of 55", room(width)).text;
+        assert!(text.chars().count() <= width, "{width}: {text}");
+        assert!(width < 60 || text.contains("closes"), "{width}: {text}");
+    }
+    assert!(
+        paged("help · rows 1–55 of 55", room(140))
+            .text
+            .ends_with("the top, the end")
+    );
 }

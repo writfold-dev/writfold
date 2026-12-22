@@ -6,15 +6,14 @@ use crate::auth::Hidden;
 use crate::auth::flow::Progress;
 use writfold_harness_view::{
     layout::{self, Room},
-    line::{Fill, Line, Tone},
+    line::{Line, Tone},
+    list::{self, Around, List, Pick, Row},
 };
 
 /// The keys of the box's choosing stage.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum Key {
-    Up,
-    Down,
-    Enter,
+    List(list::Key),
     Esc,
 }
 
@@ -51,26 +50,36 @@ enum Stage {
 pub struct Dialog {
     provider: &'static str,
     stage: Stage,
-    choice: usize,
+    list: List,
     typed: usize,
     note: Option<String>,
     told: Vec<String>,
 }
 
-const CHOICES: [(&str, &str); 2] = [
-    (
-        "Continue with ChatGPT",
-        "use your ChatGPT plan; opens your browser",
-    ),
-    ("Use an API key", "from the provider's dashboard"),
-];
+/// The ways to sign in: ChatGPT first, since it needs nothing set up.
+fn choices() -> [Row; 2] {
+    let row = |id: &str, label: &str, middle: &str| Row {
+        id: id.to_owned(),
+        label: label.to_owned(),
+        middle: middle.to_owned(),
+        ..Row::default()
+    };
+    [
+        row(
+            "chatgpt",
+            "1. Continue with ChatGPT",
+            "use your ChatGPT plan; opens your browser",
+        ),
+        row("key", "2. Use an API key", "from the provider's dashboard"),
+    ]
+}
 
 impl Dialog {
     pub fn new(provider: &'static str) -> Self {
         Dialog {
             provider,
             stage: Stage::Choose,
-            choice: 0,
+            list: List::default(),
             typed: 0,
             note: None,
             told: Vec::new(),
@@ -94,20 +103,19 @@ impl Dialog {
             (Stage::Wait | Stage::Browser, _) => Move::Stay,
             (_, Key::Esc) => Move::Close,
             (Stage::Key, _) => Move::Stay,
-            (Stage::Choose, Key::Up) => {
-                self.choice = self.choice.saturating_sub(1);
-                Move::Stay
-            }
-            (Stage::Choose, Key::Down) => {
-                self.choice = (self.choice + 1).min(CHOICES.len() - 1);
-                Move::Stay
-            }
-            (Stage::Choose, Key::Enter) => self.chosen(),
+            (Stage::Choose, Key::List(key)) => match self.list.key(key, &choices()) {
+                Some(Pick::Row(id)) => self.chosen(&id),
+                Some(Pick::Off(why)) => {
+                    self.note = Some(why);
+                    Move::Stay
+                }
+                None => Move::Stay,
+            },
         }
     }
 
-    fn chosen(&mut self) -> Move {
-        if self.choice == 1 {
+    fn chosen(&mut self, id: &str) -> Move {
+        if id == "key" {
             self.stage = Stage::Key;
             return Move::Stay;
         }
@@ -160,7 +168,9 @@ impl Dialog {
             format!("  Sign in to {}", self.provider),
         )];
         match self.stage {
-            Stage::Choose => self.choose_rows(&mut rows),
+            Stage::Choose => {
+                rows.extend(self.list.lines(&choices(), Around::default(), room));
+            }
             Stage::Key => {
                 rows.push(Line::new(
                     Tone::Dim,
@@ -222,19 +232,6 @@ impl Dialog {
         }
         let dots = "\u{2022}".repeat(self.typed.min(room.width.saturating_sub(6)));
         rows.push(Line::new(Tone::Plain, format!("  > {dots}")));
-    }
-
-    fn choose_rows(&self, rows: &mut Vec<Line>) {
-        for (at, (name, help)) in CHOICES.iter().enumerate() {
-            let mut line = Line::new(Tone::Plain, if at == self.choice { "  > " } else { "    " });
-            line.push(Tone::Accent, &format!("{}. {name}", at + 1));
-            line.push(Tone::Dim, &format!("  {help}"));
-            rows.push(if at == self.choice {
-                line.filled(Fill::Focus)
-            } else {
-                line
-            });
-        }
     }
 }
 

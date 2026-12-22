@@ -21,18 +21,18 @@ fn text(dialog: &Dialog) -> String {
 fn the_box_chooses_a_method_and_esc_closes_it() {
     let mut dialog = Dialog::new("OpenAI");
     assert_eq!(dialog.stage(), 1);
-    assert!(text(&dialog).contains("> 1. Continue with ChatGPT"));
-    assert_eq!(dialog.key(Key::Down), Move::Stay);
-    assert_eq!(dialog.key(Key::Down), Move::Stay);
-    assert_eq!(dialog.key(Key::Down), Move::Stay);
-    assert!(text(&dialog).contains("> 2. Use an API key"));
+    assert!(text(&dialog).contains("❯ 1. Continue with ChatGPT"));
+    assert_eq!(dialog.key(Key::List(list::Key::Down)), Move::Stay);
+    assert_eq!(dialog.key(Key::List(list::Key::Down)), Move::Stay);
+    assert_eq!(dialog.key(Key::List(list::Key::Down)), Move::Stay);
+    assert!(text(&dialog).contains("❯ 2. Use an API key"));
     assert_eq!(dialog.key(Key::Esc), Move::Close);
 }
 
 #[test]
 fn chatgpt_is_the_first_choice_and_needs_nothing_set_up() {
     let mut on = Dialog::new("OpenAI");
-    assert_eq!(on.key(Key::Enter), Move::Do(Task::Chatgpt));
+    assert_eq!(on.key(Key::List(list::Key::Enter)), Move::Do(Task::Chatgpt));
     assert_eq!(on.stage(), 3);
     assert_eq!(on.key(Key::Esc), Move::Do(Task::Cancel));
 }
@@ -40,8 +40,8 @@ fn chatgpt_is_the_first_choice_and_needs_nothing_set_up() {
 #[test]
 fn a_key_is_typed_masked_and_sent_once_and_the_box_never_holds_its_text() {
     let mut dialog = Dialog::new("OpenAI");
-    dialog.key(Key::Down);
-    assert_eq!(dialog.key(Key::Enter), Move::Stay);
+    dialog.key(Key::List(list::Key::Down));
+    assert_eq!(dialog.key(Key::List(list::Key::Enter)), Move::Stay);
     assert_eq!(dialog.stage(), 2);
     dialog.masked(4);
     let shown = text(&dialog);
@@ -62,7 +62,7 @@ fn a_key_is_typed_masked_and_sent_once_and_the_box_never_holds_its_text() {
 #[test]
 fn the_link_is_on_one_row_the_whole_address_under_it_and_what_is_pasted_is_hidden() {
     let mut dialog = Dialog::new("OpenAI");
-    dialog.key(Key::Enter);
+    dialog.key(Key::List(list::Key::Enter));
     let url = format!(
         "https://auth.example.invalid/authorize?{}",
         "a=b&".repeat(40)

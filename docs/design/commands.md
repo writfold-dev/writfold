@@ -4,7 +4,7 @@ The commands of the composer and the screens they add, as planned in the [daily 
 
 | Screen | State |
 |---|---|
-| [The command list](#list) | planned |
+| [The command list](#list) | partly built |
 | [/status](#status) | planned |
 | [/usage](#usage) | planned |
 | [/skills](#skills) | planned |
@@ -21,7 +21,7 @@ The commands of the composer and the screens they add, as planned in the [daily 
 <a id="list"></a>
 ## The command list
 
-**Planned.** One list under the prompt for every command that lists something: [#847](https://github.com/writfold-dev/writfold/issues/847).
+**Partly built.** One list under the prompt for every command that lists something: [#847](https://github.com/writfold-dev/writfold/issues/847).
 
 Typing / opens the list. More text filters it, ↑ ↓ move, Enter runs, Esc closes and keeps the text. The commands that only show something come first, so Enter on a list nobody read changes nothing.
 

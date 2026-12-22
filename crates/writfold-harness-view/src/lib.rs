@@ -25,6 +25,7 @@ pub mod decide;
 pub mod glyph;
 pub mod layout;
 pub mod line;
+pub mod list;
 pub mod live;
 pub mod openview;
 pub mod picker;

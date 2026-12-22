@@ -15,6 +15,7 @@ use writfold_harness_view::slash;
 use writfold_harness_view::{
     clock::{Cause, FRAME_INTERVAL_MS, FrameClock},
     layout::{Measure, Room},
+    list::List,
     live::{self, Composer},
     scene::Scene,
     status::Fields,
@@ -71,13 +72,23 @@ pub struct Present {
     /// The command menu (`/`) and the note a refused command leaves.
     menu: slash::Menu,
     /// The rewind list is open, on this prompt (#454).
-    rewind: Option<usize>,
+    rewind: Option<List>,
     login: Option<crate::login::Dialog>,
     note: Option<String>,
     /// What the context is measured against (#560).
     pub meter: Meter,
-    /// The pager shows the request in front, not the transcript.
-    requesting: bool,
+    /// What the pager shows.
+    showing: Showing,
+}
+
+/// What the pager shows.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+enum Showing {
+    Transcript,
+    /// The request in front, whole.
+    Request,
+    /// `/help`.
+    Help,
 }
 
 /// The least time between two pager frames caused by streams.
@@ -106,7 +117,7 @@ impl Present {
             login: None,
             note: None,
             meter: Meter::default(),
-            requesting: false,
+            showing: Showing::Transcript,
         }
     }
 
@@ -132,14 +143,20 @@ impl Present {
         let outcome = self.surface.take(input);
         match outcome.clone() {
             Outcome::Box(key) => Ok(self.decide_key(key, scene)),
-            Outcome::Menu(key) => Ok(self.menu_key(key, scene)),
+            Outcome::Menu(key) => {
+                let step = self.menu_key(key, scene);
+                self.helped(step, screen, size)
+            }
             Outcome::Rewind(key) => Ok(self.rewind_key(key, scene)),
             Outcome::Login(..) | Outcome::Masked(..) | Outcome::Entered(..) => {
                 Ok(self.login_input(&outcome))
             }
             Outcome::Mode => Ok(Step::Mode(scene.mode_to_switch_to())),
             Outcome::Repaint => Ok(Step::Continue),
-            Outcome::Submit(text) => Ok(self.run_line(text)),
+            Outcome::Submit(text) => {
+                let step = self.run_line(text);
+                self.helped(step, screen, size)
+            }
             Outcome::Interrupt => Ok(Step::Interrupt),
             Outcome::Quit => Ok(Step::Quit),
             Outcome::Arm => {
@@ -157,7 +174,7 @@ impl Present {
             }
             Outcome::Page(Page::Close) => {
                 self.pager = None;
-                self.requesting = false;
+                self.showing = Showing::Transcript;
                 screen.raw(Pager::close())?;
                 screen.resized().map(|()| Step::Continue)
             }
@@ -321,7 +338,11 @@ impl Present {
             let rows = self.pager_rows(scene, room, only);
             let shown = match only {
                 Some(agent) => self.open_screen(&pager, scene, agent, &rows, (size, doing), screen),
-                None => pager.screen(&rows, size.height, screen.theme()),
+                None => pager.screen(
+                    (self.showing.name(), &rows),
+                    (room, size.height),
+                    screen.theme(),
+                ),
             };
             self.pager = Some(pager);
             screen.raw(&shown)?;

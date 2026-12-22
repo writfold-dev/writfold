@@ -1,39 +1,78 @@
-//! The composer's command menu on the loop's side (`/`): its keys, and the
-//! rows under the prompt.
-use super::{Present, Step};
-use writfold_harness_view::{scene::Scene, slash};
+//! The command list on the loop's side (`/`): its keys, the rows under the
+//! prompt, and `/help`.
+use super::{Present, Showing, Size, Step};
+use crate::edge::Page;
+use crate::inline::Inline;
+use crate::pager::Pager;
+use std::io::{self, Write};
+use writfold_harness_view::{
+    layout::{self, Room},
+    line::{Line, Tone},
+    scene::Scene,
+    slash::{self, Did},
+};
 
 impl Present {
-    /// A key of the command menu. Enter runs a line: a command, or a note
-    /// saying why it is none; a prompt never reaches here.
+    /// A key of the command list. Enter runs a line: a command, or a note
+    /// saying why it is none.
     pub(super) fn menu_key(&mut self, key: slash::Key, scene: &Scene) -> Step {
         let typed = self.surface.typed().to_owned();
-        let list = slash::items(&typed, &scene.approvals);
-        let Some(line) = self.menu.key(key, &typed, &list) else {
-            return Step::Continue;
-        };
-        self.run_line(line)
+        let rows = slash::rows(&typed, &scene.approvals);
+        match self.menu.key(key, &typed, &rows) {
+            Some(Did::Run(line)) => self.run_line(line),
+            Some(Did::Fill(text)) => {
+                self.surface.load(&text);
+                self.shared.load(text);
+                self.menu.typed();
+                Step::Continue
+            }
+            None => Step::Continue,
+        }
     }
 
     /// A submitted line: a command, a note saying why it is none, or a prompt.
     pub(super) fn run_line(&mut self, line: String) -> Step {
         match slash::parse(&line) {
             Ok(slash::Command::Login) => Step::Login,
+            Ok(slash::Command::Quit) => Step::Quit,
             Ok(command) => Step::Slash(command),
             Err(slash::Refused::Unknown(what)) => {
-                self.note = Some(format!("no such command: {what}; type / to list them"));
+                self.note = Some(format!("{what} is not a command · /help lists them"));
                 Step::Continue
             }
             Err(slash::Refused::NotACommand) => Step::Submit(line),
         }
     }
 
-    /// The menu's rows, or the note a refused command left.
-    pub(super) fn menu_rows(
-        &self,
-        scene: &Scene,
-        room: writfold_harness_view::layout::Room,
-    ) -> Vec<writfold_harness_view::line::Line> {
+    /// `/help` is answered here: the pager, from its top. Every other step
+    /// is the loop's.
+    pub(super) fn helped<W: Write>(
+        &mut self,
+        step: Step,
+        screen: &mut Inline<W>,
+        size: Size,
+    ) -> io::Result<Step> {
+        if step != Step::Slash(slash::Command::Help) {
+            return Ok(step);
+        }
+        let (mut pager, enter) = Pager::open();
+        let total = slash::help(crate::VERSION).len();
+        pager.moved(Page::Top, total, size.height.saturating_sub(1).max(1));
+        self.showing = Showing::Help;
+        self.pager = Some(pager);
+        self.shared.paged();
+        screen.raw(enter)?;
+        Ok(Step::Continue)
+    }
+
+    /// Whether the command list shows rows now.
+    pub(super) fn listing(&self, scene: &Scene) -> bool {
+        let typed = self.surface.typed();
+        self.menu.shows(typed) && !slash::rows(typed, &scene.approvals).is_empty()
+    }
+
+    /// The list's rows, or the note a command left.
+    pub(super) fn menu_rows(&self, scene: &Scene, room: Room) -> Vec<Line> {
         if let Some(dialog) = &self.login {
             return dialog.rows(room);
         }
@@ -41,17 +80,86 @@ impl Present {
             return self.rewind_rows(scene, room);
         }
         if let Some(note) = &self.note {
-            let line = writfold_harness_view::line::Line::new(
-                writfold_harness_view::line::Tone::Dim,
-                format!("  {note}"),
-            );
-            return vec![writfold_harness_view::layout::fit_line(line, room)];
+            let line = Line::new(Tone::Dim, format!("  {note}"));
+            return vec![layout::fit_line(line, room)];
         }
         let typed = self.surface.typed();
         if !self.menu.shows(typed) {
             return Vec::new();
         }
-        let list = slash::items(typed, &scene.approvals);
-        self.menu.lines(&list, room)
+        let rows = slash::rows(typed, &scene.approvals);
+        self.menu.lines(&rows, room)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::edge::Input;
+    use crate::theme::cells;
+    use writfold_harness_view::{list, status::Fields};
+
+    /// Opening, moving in, filling from and closing the list, and typing in
+    /// it, ask nothing of the loop, so no event reaches the engine: every
+    /// sequence of up to four such inputs.
+    #[test]
+    fn a_list_that_runs_nothing_reaches_nothing() -> io::Result<()> {
+        let typed = |text: &str| Input::Draft {
+            text: text.to_owned(),
+            cursor: text.len(),
+        };
+        let inputs = [
+            typed("/"),
+            typed("/lo"),
+            typed(""),
+            Input::Menu(slash::Key::List(list::Key::Down)),
+            Input::Menu(slash::Key::List(list::Key::PageDown)),
+            Input::Menu(slash::Key::List(list::Key::Up)),
+            Input::Menu(slash::Key::Tab),
+            Input::Menu(slash::Key::Esc),
+        ];
+        let size = Size {
+            width: 80,
+            height: 24,
+        };
+        let (scene, count) = (Scene::default(), inputs.len());
+        for tape in 0..count.pow(4) {
+            let mut present = Present::new(Fields::default(), cells);
+            let mut screen = Inline::new(Vec::new());
+            let mut rest = tape;
+            for _ in 0..4 {
+                let step =
+                    present.input(inputs[rest % count].clone(), &mut screen, &scene, size)?;
+                assert_eq!(step, Step::Continue, "tape {tape}");
+                rest /= count;
+            }
+        }
+        Ok(())
+    }
+
+    #[test]
+    fn help_opens_the_pager_at_its_top_and_a_path_is_a_prompt() -> io::Result<()> {
+        let size = Size {
+            width: 80,
+            height: 12,
+        };
+        let (scene, mut screen) = (Scene::default(), Inline::new(Vec::new()));
+        let mut present = Present::new(Fields::default(), cells);
+        let help = Input::Submit("/help".into());
+        assert_eq!(
+            present.input(help, &mut screen, &scene, size)?,
+            Step::Continue
+        );
+        assert!(present.paging() && present.shared.take_paged());
+        present.paint(0, &mut screen, &scene, size, "idle")?;
+        present.input(Input::Page(Page::Close), &mut screen, &scene, size)?;
+        assert!(!present.paging());
+        let path = "/home/u/x.rs fails to build";
+        assert_eq!(present.run_line(path.into()), Step::Submit(path.into()));
+        assert_eq!(present.run_line("/quit".into()), Step::Quit);
+        assert_eq!(present.run_line("/nope".into()), Step::Continue);
+        let painted = String::from_utf8_lossy(&screen.finish()?).into_owned();
+        assert!(painted.contains("Commands") && painted.contains("help · rows 1–11 of"));
+        Ok(())
     }
 }

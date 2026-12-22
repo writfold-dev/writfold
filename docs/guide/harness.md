@@ -398,15 +398,24 @@ While a request waits, `Ctrl+O` opens it whole in the pager: the command in full
 
 ## Commands in the composer
 
-A prompt that begins with `/` opens a menu under it: Up and Down select, Enter
-runs the selected command, Esc closes the menu and keeps the text. The commands
-are a fixed list the operator runs; none is visible to a model, and a line that
-begins with `/` and names no command is not sent as a prompt.
+Typing `/` opens the list of commands under the prompt. What you type filters
+it, Up and Down move, PgUp and PgDn move a page, Tab completes the command,
+Enter runs it, and Esc closes the list and keeps the text. The first commands
+only show something, so Enter on a list you did not read changes nothing. No
+command is visible to a model.
 
+A first word is a command only when it is `/` and lowercase letters or `-`:
+`/home/u/x.rs fails to build` is sent as a prompt. A command that does not
+exist is not sent; the harness says so and names `/help`.
+
+- `/help` opens the pager with the version, the commands and every key.
+- `/status` says how the session is signed in.
 - `/approvals` lists the approvals given this session: those in force and those
   given once, each with the digest of the call the box showed.
 - `/approvals revoke N` ends a session approval: its command asks again. An
   approval given once is spent and cannot be revoked.
+- `/login` and `/logout` are under [starting it](#starting-it).
+- `/quit` (or `/exit`) leaves, as `Ctrl+D` does.
 
 ## A refusal
 

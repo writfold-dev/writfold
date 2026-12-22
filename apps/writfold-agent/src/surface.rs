@@ -302,11 +302,11 @@ mod tests {
 
     /// The command menu sits under the prompt's rules, above the status
     /// box, and moves nothing of the prompt: the golden rows are the
-    /// frame as the operator sees it (`/`, then one more letter).
+    /// frame as the operator sees it (`/approvals`).
     #[test]
     fn the_command_menu_is_golden_under_the_prompt() {
         use writfold_harness::event::Granted;
-        use writfold_harness_view::slash::{Menu, items};
+        use writfold_harness_view::slash::{Menu, rows};
         let given = [Granted {
             id: 1,
             once: false,
@@ -314,9 +314,9 @@ mod tests {
             words: "gh pr".into(),
             digest: "sha256:aa11".into(),
         }];
-        let mut surface = typed("/", 1);
+        let mut surface = typed("/approvals", 10);
         let menu = Menu::default();
-        surface.set_menu(menu.lines(&items("/", &given), room(80)));
+        surface.set_menu(menu.lines(&rows("/approvals", &given), room(80)));
         let frame = surface.frame(
             Frame::default(),
             room(80),
@@ -325,16 +325,17 @@ mod tests {
             None,
         );
         let rows: Vec<&str> = frame.live.iter().map(|l| l.text.as_str()).collect();
-        assert_eq!(rows[1], "❯ /");
+        assert_eq!(rows[1], "❯ /approvals");
         assert!(rows[2].starts_with('─'), "{rows:?}");
         assert_eq!(
-            &rows[3..5],
+            &rows[3..6],
             [
-                "  /approvals           list the approvals given, with their digests",
+                "  commands · enter runs · esc closes",
+                "❯ /approvals           the approvals given, with their digests",
                 "  /approvals revoke 1  revoke the network: gh pr",
             ]
         );
-        assert_eq!(frame.cursor, Some((1, 3)), "the caret stays on the prompt");
+        assert_eq!(frame.cursor, Some((1, 12)), "the caret stays on the prompt");
     }
 
     /// While agent rows show the prompt names who a submit goes to, and the

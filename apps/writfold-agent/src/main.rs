@@ -4,6 +4,9 @@
 //! `--script FILE` drives a scripted model through Core's real policy and
 //! the `read` and `kb` tools (#483).
 #![forbid(unsafe_code)]
+/// The version `--version` prints and `/help` names.
+pub const VERSION: &str = env!("CARGO_PKG_VERSION");
+
 mod attempts;
 mod auth;
 mod cancels;

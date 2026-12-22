@@ -1,4 +1,4 @@
-## list | The command list | planned | One list under the prompt for every command that lists something: #847.
+## list | The command list | partial | One list under the prompt for every command that lists something: #847.
 Typing / opens the list. More text filters it, ↑ ↓ move, Enter runs, Esc closes and keeps the text. The commands that only show something come first, so Enter on a list nobody read changes nothing.
 =
 p ❯ /

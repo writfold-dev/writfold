@@ -5,13 +5,11 @@
 use super::{Present, Step};
 use crate::edge::Rewind;
 use writfold_harness_view::{
-    layout::{self, Room},
-    line::{Fill, Line, Tone},
+    layout::Room,
+    line::Line,
+    list::{Around, List, Pick, Row},
     scene::Scene,
 };
-
-/// The most prompts the list shows, the newest.
-const SHOWN: usize = 8;
 
 impl Present {
     /// A key of the rewind list.
@@ -23,33 +21,29 @@ impl Present {
                 Step::Continue
             }
             Rewind::Open => {
-                self.rewind = Some(count - 1);
+                self.rewind = Some(List::on((count - 1).to_string()));
                 self.shared.set_rewinding(true);
                 Step::Continue
             }
-            Rewind::Up => {
-                self.rewind = self.rewind.map(|at| at.saturating_sub(1));
-                Step::Continue
-            }
-            Rewind::Down => {
-                self.rewind = self.rewind.map(|at| (at + 1).min(count.saturating_sub(1)));
-                Step::Continue
-            }
-            Rewind::Close => {
+            Rewind::Key(key) => {
+                let rows = prompts(scene);
+                let picked = self.rewind.as_mut().and_then(|list| list.key(key, &rows));
+                let Some(Pick::Row(id)) = picked else {
+                    return Step::Continue;
+                };
                 self.close_rewind();
-                Step::Continue
-            }
-            Rewind::Enter => {
-                let chosen = self
-                    .rewind
-                    .and_then(|at| Some((at, scene.prompts.get(at)?.clone())));
-                self.close_rewind();
+                let keep = id.parse::<usize>().ok();
+                let chosen = keep.and_then(|at| Some((at, scene.prompts.get(at)?.clone())));
                 let Some((keep, text)) = chosen else {
                     return Step::Continue;
                 };
                 self.surface.load(&text);
                 self.shared.load(text);
                 Step::Rewind(keep)
+            }
+            Rewind::Close => {
+                self.close_rewind();
+                Step::Continue
             }
         }
     }
@@ -59,39 +53,35 @@ impl Present {
         self.shared.set_rewinding(false);
     }
 
-    /// The list's rows: the newest prompts, the chosen one filled.
+    /// The list's rows, the newest prompt last.
     pub(super) fn rewind_rows(&self, scene: &Scene, room: Room) -> Vec<Line> {
-        let Some(chosen) = self.rewind else {
-            return Vec::new();
+        let around = Around {
+            header: Some("rewind to before a prompt · enter edits it · esc closes"),
+            more: "↑ for the older ones",
         };
-        let first = (chosen + 1).saturating_sub(SHOWN);
-        let mut rows = vec![layout::fit_line(
-            Line::new(
-                Tone::Dim,
-                "  rewind to before a prompt · enter edits it · esc closes",
-            ),
-            room,
-        )];
-        for (at, text) in scene.prompts.iter().enumerate().skip(first).take(SHOWN) {
-            let one_line = text.split_whitespace().collect::<Vec<_>>().join(" ");
-            let mut line = Line::new(Tone::Plain, "  ");
-            line.push(Tone::Accent, &format!("{:>3}  ", at + 1));
-            line.push(Tone::Plain, &one_line);
-            let line = if at == chosen {
-                line.filled(Fill::Focus)
-            } else {
-                line
-            };
-            rows.push(layout::fit_line(line, room));
-        }
-        rows
+        (self.rewind.as_ref())
+            .map(|list| list.lines(&prompts(scene), around, room))
+            .unwrap_or_default()
     }
+}
+
+/// The prompts as rows; a row's identity is its place in the conversation.
+fn prompts(scene: &Scene) -> Vec<Row> {
+    (scene.prompts.iter().enumerate())
+        .map(|(at, text)| Row {
+            id: at.to_string(),
+            label: format!("{:>3}", at + 1),
+            middle: text.split_whitespace().collect::<Vec<_>>().join(" "),
+            ..Row::default()
+        })
+        .collect()
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
     use crate::theme::cells;
+    use writfold_harness_view::list::Key;
     use writfold_harness_view::status::Fields;
 
     fn present() -> Present {
@@ -123,12 +113,19 @@ mod tests {
             .collect();
         assert_eq!(rows.len(), 4);
         assert!(rows[3].contains("3  three"), "{rows:?}");
-        present.rewind_key(Rewind::Up, &scene);
-        present.rewind_key(Rewind::Up, &scene);
-        present.rewind_key(Rewind::Up, &scene);
-        assert_eq!(present.rewind, Some(0), "it stops at the first");
-        present.rewind_key(Rewind::Down, &scene);
-        assert_eq!(present.rewind_key(Rewind::Enter, &scene), Step::Rewind(1));
+        present.rewind_key(Rewind::Key(Key::Up), &scene);
+        present.rewind_key(Rewind::Key(Key::Up), &scene);
+        present.rewind_key(Rewind::Key(Key::Up), &scene);
+        assert_eq!(
+            present.rewind,
+            Some(List::on("0".into())),
+            "it stops at the first"
+        );
+        present.rewind_key(Rewind::Key(Key::Down), &scene);
+        assert_eq!(
+            present.rewind_key(Rewind::Key(Key::Enter), &scene),
+            Step::Rewind(1)
+        );
         assert!(!present.shared.rewinding());
         assert_eq!(
             present.surface.typed(),

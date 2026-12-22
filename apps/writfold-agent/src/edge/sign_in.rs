@@ -26,16 +26,10 @@ impl Reader {
             self.secret.key(*key);
             return vec![Input::Masked(self.secret.text().chars().count())];
         }
-        let which = match key.code {
-            KeyCode::Up | KeyCode::Char('k') => Box::Up,
-            KeyCode::Down | KeyCode::Char('j') => Box::Down,
-            KeyCode::Enter => Box::Enter,
-            _ => return Vec::new(),
-        };
         if stage == 3 {
-            Vec::new()
-        } else {
-            vec![Input::Login(which)]
+            return Vec::new();
         }
+        let moved = super::lists::listed(key).map(|key| Input::Login(Box::List(key)));
+        moved.into_iter().collect()
     }
 }

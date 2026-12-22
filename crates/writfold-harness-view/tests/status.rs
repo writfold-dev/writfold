@@ -177,3 +177,54 @@ fn every_state_paints_its_status_box() -> Result<(), Box<dyn std::error::Error>>
     }
     Ok(())
 }
+
+/// The lists (#847) at 100 and 60 columns and in ASCII: the commands, the
+/// commands under a filter, one with a row that is off, one past eight rows.
+#[test]
+fn the_lists_match_their_golden_frames() -> Result<(), Box<dyn std::error::Error>> {
+    use writfold_harness_view::{
+        list::{Around, List, Row},
+        slash::{Menu, rows},
+    };
+    let row = |n: usize| Row {
+        id: n.to_string(),
+        label: format!("{n:>3}"),
+        middle: "Restore the 5 ms default in src/config.rs".into(),
+        right: "21 Dec 14:02".into(),
+        off: (n == 1).then(|| "open in another terminal".to_owned()),
+    };
+    let long: Vec<Row> = (1..=12).map(row).collect();
+    let around = Around {
+        header: Some("sessions · enter resumes · esc closes"),
+        more: "type to filter",
+    };
+    let mut got = String::new();
+    for (width, ascii) in [(100, false), (60, false), (100, true)] {
+        let room = Room {
+            width,
+            measure: if ascii { ascii_cells } else { cells },
+        };
+        let frames = [
+            ("commands", Menu::default().lines(&rows("/", &[]), room)),
+            ("filtered", Menu::default().lines(&rows("/lo", &[]), room)),
+            ("off row", List::default().lines(&long[..3], around, room)),
+            (
+                "past eight",
+                List::on("10".into()).lines(&long, around, room),
+            ),
+        ];
+        for (name, lines) in frames {
+            got.push_str(&format!(
+                "######## {width}{}\n",
+                if ascii { " ascii" } else { "" }
+            ));
+            got.push_str(&render_lines(name, &lines, ascii));
+        }
+    }
+    let file = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/golden_status/lists.txt");
+    if std::env::var_os("WRITFOLD_BLESS").is_some() {
+        std::fs::write(&file, &got)?;
+    }
+    assert_eq!(std::fs::read_to_string(&file)?, got);
+    Ok(())
+}

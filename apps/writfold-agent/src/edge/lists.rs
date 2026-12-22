@@ -1,0 +1,59 @@
+//! The keys of the lists under the prompt (#847), on the input thread: the
+//! commands and the prompts to rewind to.
+use super::{Draft, Input, Reader, Rewind};
+use crossterm::event::{KeyCode, KeyEvent};
+use writfold_harness_view::list;
+
+/// A key of a list under the prompt. Letters are text there, never keys.
+pub(super) fn listed(key: &KeyEvent) -> Option<list::Key> {
+    match key.code {
+        _ if !key.modifiers.is_empty() => None,
+        KeyCode::Up => Some(list::Key::Up),
+        KeyCode::Down => Some(list::Key::Down),
+        KeyCode::PageUp => Some(list::Key::PageUp),
+        KeyCode::PageDown => Some(list::Key::PageDown),
+        KeyCode::Enter => Some(list::Key::Enter),
+        _ => None,
+    }
+}
+
+impl Reader {
+    /// A key while the rewind list is open: it moves, picks or closes.
+    pub(super) fn rewinding(key: &KeyEvent) -> Vec<Input> {
+        let which = match key.code {
+            KeyCode::Esc => Rewind::Close,
+            _ => match listed(key) {
+                Some(key) => Rewind::Key(key),
+                None => return Vec::new(),
+            },
+        };
+        vec![Input::Rewind(which)]
+    }
+
+    /// A key the command list takes: only while the prompt is one line that
+    /// begins as a command does and Esc has not closed the list.
+    pub(super) fn menu(&mut self, key: &KeyEvent) -> Option<Vec<Input>> {
+        use writfold_harness_view::slash::{self, Key as Slash};
+        let text = self.draft.text();
+        let begun = text.starts_with('/') && !text.contains('\n') && slash::commandlike(text);
+        if self.menu_closed || !begun {
+            return None;
+        }
+        match key.code {
+            KeyCode::Esc => {
+                self.menu_closed = true;
+                Some(vec![Input::Menu(Slash::Esc)])
+            }
+            KeyCode::Tab => Some(vec![Input::Menu(Slash::Tab)]),
+            _ => {
+                let key = listed(key)?;
+                let mut out = vec![Input::Menu(Slash::List(key))];
+                if key == list::Key::Enter {
+                    self.draft = Draft::default();
+                    out.push(self.draft());
+                }
+                Some(out)
+            }
+        }
+    }
+}

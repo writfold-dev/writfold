@@ -16,6 +16,7 @@ use pick::Shared;
 use std::sync::Arc;
 use std::time::Duration;
 use writfold_harness::intake::{Class, Merge};
+use writfold_harness_view::list;
 use writfold_harness_view::picker::{self, Key as PickKey, Mode, Picker};
 
 /// Engine events handled in one pass before the frame is painted.
@@ -45,9 +46,7 @@ pub enum Page {
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum Rewind {
     Open,
-    Up,
-    Down,
-    Enter,
+    Key(list::Key),
     Close,
 }
 
@@ -243,6 +242,9 @@ impl Reader {
     }
 
     fn key(&mut self, key: KeyEvent) -> Vec<Input> {
+        if self.shared.take_paged() {
+            self.paging = true;
+        }
         // While the pager reads, the keys are its, whatever the box says.
         if self.paging {
             let moved = page(&key);
@@ -261,6 +263,7 @@ impl Reader {
         if let Some(text) = self.shared.take_loaded() {
             self.draft = Draft::default();
             self.draft.insert(&text);
+            self.menu_closed = false;
         }
         if self.shared.rewinding() {
             return Self::rewinding(&key);
@@ -335,18 +338,6 @@ impl Reader {
         }
     }
 
-    /// A key while the rewind list is open: it moves, picks or closes.
-    fn rewinding(key: &KeyEvent) -> Vec<Input> {
-        let which = match key.code {
-            KeyCode::Up | KeyCode::Char('k') => Rewind::Up,
-            KeyCode::Down | KeyCode::Char('j') => Rewind::Down,
-            KeyCode::Enter => Rewind::Enter,
-            KeyCode::Esc | KeyCode::Char('q') => Rewind::Close,
-            _ => return Vec::new(),
-        };
-        vec![Input::Rewind(which)]
-    }
-
     /// Up on an empty prompt recalls the last prompt sent, and Up and Down
     /// walk the others; a Down that is not walking is the picker's. Any
     /// other key makes what is on screen the operator's own.
@@ -367,31 +358,6 @@ impl Reader {
         self.draft.insert(&text);
         self.menu_closed = false;
         Some(vec![self.draft()])
-    }
-
-    /// A key the command menu takes: only while the prompt is one line
-    /// that begins with `/` and Esc has not closed the menu.
-    fn menu(&mut self, key: &KeyEvent) -> Option<Vec<Input>> {
-        use writfold_harness_view::slash::Key as Slash;
-        let text = self.draft.text();
-        if self.menu_closed || !text.starts_with('/') || text.contains('\n') {
-            return None;
-        }
-        let plain = key.modifiers.is_empty();
-        let which = match key.code {
-            KeyCode::Up if plain => Slash::Up,
-            KeyCode::Down if plain => Slash::Down,
-            KeyCode::Esc => {
-                self.menu_closed = true;
-                Slash::Esc
-            }
-            KeyCode::Enter if plain => {
-                self.draft = Draft::default();
-                return Some(vec![Input::Menu(Slash::Enter), self.draft()]);
-            }
-            _ => return None,
-        };
-        Some(vec![Input::Menu(which)])
     }
 
     /// What one terminal event means: none, one or two inputs.
@@ -483,6 +449,7 @@ pub fn wait(from: &Keys, timeout: Option<Duration>) -> Option<Input> {
     }
 }
 
+mod lists;
 pub mod pick;
 mod sign_in;
 #[cfg(test)]

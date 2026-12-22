@@ -1,0 +1,191 @@
+//! The list under the prompt (#847): the one component every command that
+//! lists something uses. A pure reducer: rows and a key go in, the focus
+//! moves or a row is picked. The rows are an input and nothing is read
+//! here; the focus is a row's identity, never its number, so rows that
+//! change between two keys do not move the target.
+//!
+//! ```text
+//!   commands · enter runs · esc closes
+//! ❯ /help     the commands and the keys
+//!   /status   how this session is signed in
+//!   … 8 more · type to filter
+//! ```
+//!
+//! On a narrow terminal the right cell goes first, then the middle is cut
+//! with `…`. No row wraps.
+use crate::{
+    layout::{self, Room},
+    line::{Fill, Line, Tone},
+};
+
+/// The most rows shown at once.
+pub const SHOWN: usize = 8;
+
+/// One row.
+#[derive(Clone, Debug, Default, Eq, PartialEq)]
+pub struct Row {
+    /// What a pick gives back: the row's identity.
+    pub id: String,
+    pub label: String,
+    pub middle: String,
+    pub right: String,
+    /// Why the row cannot be picked; shown in the right cell's place.
+    pub off: Option<String>,
+}
+
+/// A key the list takes.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum Key {
+    Up,
+    Down,
+    PageUp,
+    PageDown,
+    Enter,
+}
+
+/// What Enter found.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub enum Pick {
+    /// The row with this identity.
+    Row(String),
+    /// A row that cannot be picked, and why.
+    Off(String),
+}
+
+/// What stands around the rows.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct Around<'a> {
+    /// What Enter does, and the keys; none for a list inside a box.
+    pub header: Option<&'a str>,
+    /// How to reach the rows that are not shown: `type to filter`.
+    pub more: &'a str,
+}
+
+/// The list's state: the row in focus, by identity.
+#[derive(Clone, Debug, Default, Eq, PartialEq)]
+pub struct List {
+    focus: Option<String>,
+}
+
+impl List {
+    /// A list opened on the row `id`.
+    pub fn on(id: String) -> Self {
+        List { focus: Some(id) }
+    }
+
+    /// Where the focus is among `rows`: its own row, else the first that
+    /// can be picked, else the first.
+    pub fn at(&self, rows: &[Row]) -> Option<usize> {
+        let own = (self.focus.as_ref()).and_then(|id| rows.iter().position(|row| row.id == *id));
+        own.or_else(|| rows.iter().position(|row| row.off.is_none()))
+            .or((!rows.is_empty()).then_some(0))
+    }
+
+    /// One key. Only Enter gives something back.
+    pub fn key(&mut self, key: Key, rows: &[Row]) -> Option<Pick> {
+        let at = self.at(rows)?;
+        let last = rows.len().saturating_sub(1);
+        let to = match key {
+            Key::Up => at.saturating_sub(1),
+            Key::Down => at.saturating_add(1).min(last),
+            Key::PageUp => at.saturating_sub(SHOWN),
+            Key::PageDown => at.saturating_add(SHOWN).min(last),
+            Key::Enter => {
+                let row = rows.get(at)?;
+                return Some(match &row.off {
+                    Some(why) => Pick::Off(why.clone()),
+                    None => Pick::Row(row.id.clone()),
+                });
+            }
+        };
+        self.focus = rows.get(to).map(|row| row.id.clone());
+        None
+    }
+
+    /// The rows as drawn: the header, at most [`SHOWN`] rows with the
+    /// focused one filled, and how many are not shown.
+    pub fn lines(&self, rows: &[Row], around: Around<'_>, room: Room) -> Vec<Line> {
+        let mut out: Vec<Line> = (around.header.iter())
+            .map(|text| layout::fit_line(Line::new(Tone::Dim, format!("  {text}")), room))
+            .collect();
+        let Some(at) = self.at(rows) else {
+            return out;
+        };
+        let first = at.saturating_add(1).saturating_sub(SHOWN);
+        let columns = Columns::of(rows, room);
+        for (index, row) in rows.iter().enumerate().skip(first).take(SHOWN) {
+            out.push(columns.line(row, index == at, room));
+        }
+        let hidden = rows.len().saturating_sub(SHOWN);
+        if hidden > 0 {
+            let text = format!("  … {hidden} more · {}", around.more);
+            out.push(layout::fit_line(Line::new(Tone::Dim, text), room));
+        }
+        out
+    }
+}
+
+fn cells_of(text: &str, room: Room) -> usize {
+    text.chars().map(room.measure).sum()
+}
+
+/// The widths of the cells, over every row, so the columns do not move as
+/// the list scrolls.
+struct Columns {
+    label: usize,
+    middle: usize,
+    /// Whether the right cell fits.
+    right: bool,
+}
+
+impl Columns {
+    fn of(rows: &[Row], room: Room) -> Self {
+        let most = |cell: fn(&Row) -> &str| {
+            let widths = rows.iter().map(|row| cells_of(cell(row), room));
+            widths.max().unwrap_or(0)
+        };
+        let (label, middle) = (most(|row| &row.label), most(|row| &row.middle));
+        let right = most(|row| row.off.as_ref().unwrap_or(&row.right));
+        // Two cells of focus lane, and two between the cells.
+        let whole = [2, label, 2, middle, 2, right].iter().sum::<usize>();
+        Columns {
+            label,
+            middle,
+            right: right > 0 && whole <= room.width,
+        }
+    }
+
+    fn line(&self, row: &Row, focused: bool, room: Room) -> Line {
+        let pad = |text: &str, to: usize| {
+            " ".repeat(to.saturating_sub(cells_of(text, room)).saturating_add(2))
+        };
+        let off = row.off.is_some();
+        let tone = |on: Tone| if off { Tone::Dim } else { on };
+        let mut line = Line::new(Tone::Accent, if focused { "❯ " } else { "  " });
+        line.push(tone(Tone::Accent), &row.label);
+        let right = row.off.as_ref().unwrap_or(&row.right);
+        // With no room for the right cell, a row that is off says why
+        // where its middle would be.
+        let middle = match &row.off {
+            Some(why) if !self.right => why,
+            _ => &row.middle,
+        };
+        if !middle.is_empty() || (self.right && !right.is_empty()) {
+            line.push(Tone::Plain, &pad(&row.label, self.label));
+            line.push(tone(Tone::Plain), middle);
+        }
+        if self.right && !right.is_empty() {
+            line.push(Tone::Plain, &pad(middle, self.middle));
+            line.push(Tone::Dim, right);
+        }
+        let line = if focused {
+            line.filled(Fill::Focus)
+        } else {
+            line
+        };
+        layout::fit_line(line, room)
+    }
+}
+
+#[cfg(test)]
+mod tests;

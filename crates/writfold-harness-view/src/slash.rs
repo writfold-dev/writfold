@@ -1,16 +1,22 @@
-//! The composer's commands: a leading `/` opens a menu, Enter runs the
-//! selected one, Esc closes it. A parsed enum and nothing more: no plugin
-//! surface, no command the model can see or call. A pure reducer, so the
-//! menu changes what the operator sees and nothing any agent sees.
+//! The composer's commands: a leading `/` opens a list, Enter runs the
+//! focused one, Esc closes it. A parsed enum and nothing more: no plugin
+//! surface, no command the model can see or call. Pure, so the list changes
+//! what the operator sees and nothing any agent sees.
 use crate::{
-    layout::{self, Room},
-    line::{Fill, Line, Tone},
+    layout::Room,
+    line::{Line, Tone},
+    list::{self, Around, List, Pick, Row},
+    status::{self, Held},
 };
 use writfold_harness::event::Granted;
 
 /// A command the operator can run.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum Command {
+    /// The commands and the keys, in the pager.
+    Help,
+    /// Say how the session is signed in: never a secret.
+    Status,
     /// Show the approvals given, each with its digest.
     Approvals,
     /// Revoke one session approval.
@@ -19,220 +25,222 @@ pub enum Command {
     Login,
     /// Remove the stored sign-in.
     Logout,
-    /// Say how the session is signed in: never a secret.
-    Status,
+    /// Leave, as Ctrl+D does.
+    Quit,
+}
+
+/// The commands, in the order the list shows them: those that only show
+/// something first, so Enter on a list nobody read changes nothing. A
+/// command that is not built is not here.
+const COMMANDS: [(&str, &str); 6] = [
+    ("/help", "the commands and the keys"),
+    ("/status", "how this session is signed in"),
+    ("/approvals", "the approvals given, with their digests"),
+    ("/login", "sign in with ChatGPT or an API key"),
+    ("/logout", "remove the stored sign-in"),
+    ("/quit", "leave, as ctrl+d does"),
+];
+
+/// Whether `text` begins as a command does: `/` and lowercase letters or
+/// `-`, up to the first space. `/home/u/x.rs fails` does not.
+pub fn commandlike(text: &str) -> bool {
+    let first = text.split_whitespace().next().unwrap_or_default();
+    first.strip_prefix('/').is_some_and(|word| {
+        word.chars()
+            .all(|letter| letter.is_ascii_lowercase() || letter == '-')
+    })
 }
 
 /// Why a line is not a command.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub enum Refused {
-    /// Not a slash line: it is a prompt.
+    /// Not a command's first word: it is a prompt.
     NotACommand,
-    /// A slash line that names no command.
+    /// A command's first word that names no command.
     Unknown(String),
 }
 
-/// Read a submitted line. A line that does not start with `/` is a prompt.
+/// Read a submitted line.
 pub fn parse(line: &str) -> Result<Command, Refused> {
     let line = line.trim();
-    let Some(rest) = line.strip_prefix('/') else {
+    if !commandlike(line) {
         return Err(Refused::NotACommand);
-    };
-    let words: Vec<&str> = rest.split_whitespace().collect();
+    }
+    let words: Vec<&str> = line.split_whitespace().collect();
     match words.as_slice() {
-        ["approvals"] => Ok(Command::Approvals),
-        ["login"] => Ok(Command::Login),
-        ["logout"] => Ok(Command::Logout),
-        ["status"] => Ok(Command::Status),
-        ["approvals", "revoke", id] => {
+        ["/help"] => Ok(Command::Help),
+        ["/status"] => Ok(Command::Status),
+        ["/approvals"] => Ok(Command::Approvals),
+        ["/approvals", "revoke", id] => {
             id.parse().ok().map(Command::Revoke).ok_or_else(|| {
                 Refused::Unknown(format!("/approvals revoke {id}: a number is needed"))
             })
         }
+        ["/login"] => Ok(Command::Login),
+        ["/logout"] => Ok(Command::Logout),
+        // `/exit` is what the hand may know: read, not listed.
+        ["/quit" | "/exit"] => Ok(Command::Quit),
         _ => Err(Refused::Unknown(line.to_owned())),
     }
 }
 
-/// One line of the menu: the text it runs and what it does.
-#[derive(Clone, Debug, Eq, PartialEq)]
-pub struct Item {
-    pub run: String,
-    pub help: String,
-}
-
-/// What the menu offers for what is typed: the commands that begin with
-/// it, and, once `/approvals ` is typed, one revoke for each approval in
-/// force.
-pub fn items(typed: &str, approvals: &[Granted]) -> Vec<Item> {
-    let typed = typed.trim_start();
-    let row = |run: &str, help: &str| Item {
-        run: run.to_owned(),
-        help: help.to_owned(),
-    };
-    let mut all = vec![row(
-        "/approvals",
-        "list the approvals given, with their digests",
-    )];
-    for held in approvals.iter().filter(|held| !held.once) {
-        all.push(Item {
-            run: format!("/approvals revoke {}", held.id),
-            help: format!("revoke {}: {}", held.reach, held.words),
-        });
+fn command_row(run: &str, help: &str) -> Row {
+    Row {
+        id: run.to_owned(),
+        label: run.to_owned(),
+        middle: help.to_owned(),
+        ..Row::default()
     }
-    all.push(row("/login", "sign in with ChatGPT or an API key"));
-    all.push(row("/logout", "remove the stored sign-in"));
-    all.push(row("/status", "how this session is signed in"));
-    all.into_iter()
-        .filter(|item| item.run.starts_with(typed) || typed.starts_with(&item.run))
-        .filter(|item| !(item.run == "/approvals" && typed.starts_with("/approvals ")))
-        .collect()
 }
 
-/// A key the menu takes.
+/// What the list offers for what is typed: the commands that begin with
+/// it, and after `/approvals` one revoke for each approval in force. A
+/// row's identity is the line it runs.
+pub fn rows(typed: &str, approvals: &[Granted]) -> Vec<Row> {
+    let typed = typed.trim_start();
+    let within = typed.starts_with("/approvals");
+    let commands = (COMMANDS.iter())
+        .filter(|(run, _)| run.starts_with(typed))
+        .map(|(run, help)| command_row(run, help));
+    let revokes = (approvals.iter())
+        .filter(|held| within && !held.once)
+        .map(|held| {
+            command_row(
+                &format!("/approvals revoke {}", held.id),
+                &format!("revoke {}: {}", held.reach, held.words),
+            )
+        })
+        .filter(|row| row.id.starts_with(typed));
+    commands.chain(revokes).collect()
+}
+
+/// A key the list of commands takes.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum Key {
-    Up,
-    Down,
-    /// Run the selected command.
-    Enter,
-    /// Close the menu; the text stays.
+    List(list::Key),
+    /// Put the focused command in the prompt.
+    Tab,
+    /// Close the list; the text stays.
     Esc,
 }
 
-/// The menu's state: which row is selected, and whether Esc closed it for
-/// the text as it stands.
+/// What a key asks for.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub enum Did {
+    /// Run this line.
+    Run(String),
+    /// Put this in the prompt.
+    Fill(String),
+}
+
+/// The state of the command list: the row in focus, and whether Esc closed
+/// it for the text as it stands.
 #[derive(Clone, Debug, Default, Eq, PartialEq)]
 pub struct Menu {
-    pub selected: usize,
-    pub closed: bool,
+    list: List,
+    closed: bool,
 }
 
 impl Menu {
-    /// Whether the menu shows for this text: it begins with `/` and is one
-    /// line.
+    /// Whether the list shows for this text: one line that begins as a
+    /// command does.
     pub fn shows(&self, typed: &str) -> bool {
-        !self.closed && typed.starts_with('/') && !typed.contains('\n')
+        !self.closed && typed.starts_with('/') && !typed.contains('\n') && commandlike(typed)
     }
 
-    /// The text changed: the menu opens again, from the top.
+    /// The text changed: the list opens again, from the top.
     pub fn typed(&mut self) {
         *self = Menu::default();
     }
 
-    /// One key. Enter gives the line to run: the selected item, or what is
-    /// typed when nothing matches it.
-    pub fn key(&mut self, key: Key, typed: &str, list: &[Item]) -> Option<String> {
+    /// One key. Enter runs the focused row, or what is typed when nothing
+    /// begins with it.
+    pub fn key(&mut self, key: Key, typed: &str, rows: &[Row]) -> Option<Did> {
         match key {
-            Key::Up => self.selected = self.selected.saturating_sub(1),
-            Key::Down => {
-                self.selected = self
-                    .selected
-                    .saturating_add(1)
-                    .min(list.len().saturating_sub(1))
+            Key::Esc => {
+                self.closed = true;
+                None
             }
-            Key::Esc => self.closed = true,
-            Key::Enter => {
-                return Some(match list.get(self.selected) {
-                    Some(item) => item.run.clone(),
-                    None => typed.trim().to_owned(),
-                });
+            Key::Tab => {
+                let row = rows.get(self.list.at(rows)?)?;
+                Some(Did::Fill(row.id.clone()))
             }
+            Key::List(key) => match self.list.key(key, rows) {
+                Some(Pick::Row(run)) => Some(Did::Run(run)),
+                // No command is ever off.
+                Some(Pick::Off(_)) => None,
+                None => (key == list::Key::Enter).then(|| Did::Run(typed.trim().to_owned())),
+            },
         }
-        None
     }
 
-    /// The menu's rows: one per item, the selected one filled.
-    pub fn lines(&self, list: &[Item], room: Room) -> Vec<Line> {
-        let width = list
-            .iter()
-            .map(|item| item.run.chars().count())
-            .max()
-            .unwrap_or(0);
-        list.iter()
-            .enumerate()
-            .map(|(index, item)| {
-                let mut line = Line::new(Tone::Plain, "  ");
-                line.push(Tone::Accent, &format!("{:<width$}", item.run));
-                line.push(Tone::Dim, &format!("  {}", item.help));
-                let line = if index == self.selected {
-                    line.filled(Fill::Focus)
-                } else {
-                    line
-                };
-                layout::fit_line(line, room)
-            })
-            .collect()
+    pub fn lines(&self, rows: &[Row], room: Room) -> Vec<Line> {
+        if rows.is_empty() {
+            return Vec::new();
+        }
+        let around = Around {
+            header: Some("commands · enter runs · esc closes"),
+            more: "type to filter",
+        };
+        self.list.lines(rows, around, room)
     }
 }
+
+/// `/help`: the version, the commands as the list has them, and the keys
+/// from the table the status hints use, so it names no key nothing reads.
+pub fn help(version: &str) -> Vec<Line> {
+    let mut out = vec![Line::new(Tone::Strong, format!("Writfold {version}"))];
+    let mut section = |title: &str, rows: Vec<(String, String)>| {
+        let wide = |key: &String| key.chars().count();
+        let width = rows.iter().map(|(key, _)| wide(key)).max().unwrap_or(0);
+        out.push(Line::new(Tone::Plain, ""));
+        out.push(Line::new(Tone::Strong, title));
+        for (key, does) in rows {
+            let mut line = Line::new(Tone::Plain, "  ");
+            line.push(Tone::Accent, &format!("{key:<width$}"));
+            line.push(Tone::Plain, &format!("  {does}"));
+            out.push(line);
+        }
+    };
+    let commands = COMMANDS
+        .iter()
+        .map(|(run, does)| (run.to_string(), does.to_string()));
+    section("Commands", commands.collect());
+    for (title, states) in KEYS {
+        let mut rows: Vec<(String, String)> = Vec::new();
+        for hint in states.iter().flat_map(|held| status::hints(*held)) {
+            let row = (hint.keys.to_owned(), hint.does.to_owned());
+            if !rows.contains(&row) {
+                rows.push(row);
+            }
+        }
+        section(title, rows);
+    }
+    out
+}
+
+/// The states whose keys `/help` lists, under the name of each.
+const KEYS: [(&str, &[Held]); 6] = [
+    (
+        "At the prompt",
+        &[
+            Held::Editing,
+            Held::Prompt {
+                working: false,
+                rows: true,
+            },
+            Held::Prompt {
+                working: true,
+                rows: false,
+            },
+        ],
+    ),
+    ("In a list under the prompt", &[Held::Menu, Held::Rewind]),
+    ("In the agent list", &[Held::List]),
+    ("In an opened agent", &[Held::Open]),
+    ("In a box that asks you", &[Held::Decide]),
+    ("In the pager", &[Held::Pager]),
+];
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    fn held(id: u64, once: bool) -> Granted {
-        Granted {
-            id,
-            once,
-            reach: "the network".into(),
-            words: "gh pr".into(),
-            digest: "sha256:ab".into(),
-        }
-    }
-
-    #[test]
-    fn a_line_is_a_command_a_refusal_or_a_prompt() {
-        assert_eq!(parse("/approvals"), Ok(Command::Approvals));
-        assert_eq!(parse(" /approvals revoke 3 "), Ok(Command::Revoke(3)));
-        assert_eq!(parse("/login"), Ok(Command::Login));
-        assert_eq!(parse("/logout"), Ok(Command::Logout));
-        assert_eq!(parse("/status"), Ok(Command::Status));
-        assert_eq!(parse("fix the bug"), Err(Refused::NotACommand));
-        assert!(matches!(parse("/nope"), Err(Refused::Unknown(_))));
-        assert!(matches!(
-            parse("/approvals revoke x"),
-            Err(Refused::Unknown(_))
-        ));
-    }
-
-    #[test]
-    fn the_menu_offers_what_begins_with_the_text_and_a_revoke_per_session_approval() {
-        let given = [held(1, false), held(2, true), held(3, false)];
-        assert_eq!(items("/", &given).len(), 6);
-        assert_eq!(items("/appr", &given)[0].run, "/approvals");
-        assert!(items("/x", &given).is_empty());
-        let revokes = items("/approvals ", &given);
-        let runs: Vec<_> = revokes.iter().map(|item| item.run.as_str()).collect();
-        assert_eq!(runs, ["/approvals revoke 1", "/approvals revoke 3"]);
-    }
-
-    #[test]
-    fn enter_runs_the_selected_item_and_esc_closes_it_without_running() {
-        let given = [held(1, false)];
-        let list = items("/approvals", &given);
-        let mut menu = Menu::default();
-        assert!(menu.shows("/"));
-        assert_eq!(menu.key(Key::Down, "/approvals", &list), None);
-        assert_eq!(menu.selected, 1);
-        assert_eq!(menu.key(Key::Down, "/approvals", &list), None);
-        assert_eq!(menu.selected, 1, "the selection stays on the last row");
-        assert_eq!(
-            menu.key(Key::Enter, "/approvals", &list).as_deref(),
-            Some("/approvals revoke 1")
-        );
-        assert_eq!(menu.key(Key::Esc, "/approvals", &list), None);
-        assert!(!menu.shows("/approvals"));
-        menu.typed();
-        assert!(menu.shows("/a"));
-        assert!(!menu.shows("a"));
-        assert!(!menu.shows("/a\nb"));
-    }
-
-    #[test]
-    fn enter_with_nothing_matching_runs_what_was_typed() {
-        let mut menu = Menu::default();
-        assert_eq!(
-            menu.key(Key::Enter, " /nope ", &[]).as_deref(),
-            Some("/nope")
-        );
-    }
-}
+mod tests;
