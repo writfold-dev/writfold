@@ -93,7 +93,7 @@ mod tests {
     /// that is due is said until it is made.
     #[test]
     fn the_box_follows_the_branch_and_the_context() {
-        use writfold_harness::event::{ModelChoice, Spent, View};
+        use writfold_harness::event::{Compacted, ModelChoice, Spent, View};
         let agent = AgentId::MAIN;
         let mut scene = Scene::default();
         let mut present = Present::new(Fields::default(), cells);
@@ -123,9 +123,15 @@ mod tests {
             },
             View::Compacted {
                 agent,
-                dropped: 1,
-                kept: 8,
-                rows: 1,
+                cut: Compacted {
+                    asked: false,
+                    dropped: 1,
+                    kept: 8,
+                    prompts: 0,
+                    rows: Vec::new(),
+                    summary: Err("none".into()),
+                    was: None,
+                },
             },
             View::Branch(None),
             View::Model(ModelChoice {

@@ -38,6 +38,20 @@ fn decision_name(decision: Decision) -> &'static str {
     }
 }
 
+fn calls_json(calls: &[writfold_harness::event::Wanted]) -> Vec<Value> {
+    (calls.iter())
+        .map(|want| {
+            let mut one = json!({"tool": want.tool, "kind": kind_name(want.kind),
+                   "subject": want.subject, "args": want.args});
+            // Only when set, so a call that does not need it reads as before.
+            if let (true, Value::Object(map)) = (want.net, &mut one) {
+                map.insert("net".into(), Value::Bool(true));
+            }
+            one
+        })
+        .collect()
+}
+
 fn answer_name(answer: writfold_harness::event::Answer) -> &'static str {
     use writfold_harness::event::Answer;
     match answer {
@@ -105,18 +119,7 @@ pub fn applied(event: &Event) -> Value {
         } => json!({"call": {"agent": agent.0, "tool": tool, "kind": kind_name(*kind),
                     "subject": subject, "args": args}}),
         Event::ModelCalls { agent, calls } => {
-            let calls: Vec<Value> = (calls.iter())
-                .map(|want| {
-                    let mut one = json!({"tool": want.tool, "kind": kind_name(want.kind),
-                           "subject": want.subject, "args": want.args});
-                    // Only when set, so a call that does not need it reads as before.
-                    if let (true, Value::Object(map)) = (want.net, &mut one) {
-                        map.insert("net".into(), Value::Bool(true));
-                    }
-                    one
-                })
-                .collect();
-            json!({"calls": {"agent": agent.0, "calls": calls}})
+            json!({"calls": {"agent": agent.0, "calls": calls_json(calls)}})
         }
         Event::ModelUsage { agent, used } => {
             json!({"usage": super::released::usage(agent.0, used)})
@@ -134,9 +137,7 @@ pub fn applied(event: &Event) -> Value {
         }
         Event::Interrupt { agent } => json!({"interrupt": agent.0}),
         Event::OperatorMail { to, text } => json!({"operator_mail": {"to": to.0, "text": text}}),
-        Event::Compact => json!({"compact": true}),
         Event::Rewind { .. } | Event::Rewound { .. } => rewind_json(event),
-        Event::Cut { agent, cut } => json!({"cut": {"agent": agent.0, "how": cut_json(*cut)}}),
         Event::Sealed { agent, note } => json!({"sealed": {"agent": agent.0, "note": note}}),
         Event::OperatorAnswer {
             request,
@@ -146,6 +147,10 @@ pub fn applied(event: &Event) -> Value {
             digest,
         } => json!({"operator_answer": {"request": request.0, "answer": answer_name(*answer),
                     "words": words, "said": said, "digest": digest}}),
+        Event::Compact { .. }
+        | Event::Weighed { .. }
+        | Event::Digested { .. }
+        | Event::Cut { .. } => super::compaction::encode(event).unwrap_or_default(),
         Event::WayOut { .. }
         | Event::Settled { .. }
         | Event::Loaded { .. }
@@ -201,16 +206,6 @@ fn rewind_json(event: &Event) -> Value {
             json!({"rewound": {"agent": agent.0, "keep": keep, "done": done}})
         }
         _ => Value::Null,
-    }
-}
-
-fn cut_json(cut: writfold_harness::event::Cut) -> Value {
-    use writfold_harness::event::Cut;
-    match cut {
-        Cut::Done { dropped, kept } => json!({"done": {"dropped": dropped, "kept": kept}}),
-        Cut::Open => json!("open"),
-        Cut::Tiny => json!("tiny"),
-        Cut::Unsupported => json!("unsupported"),
     }
 }
 

@@ -39,6 +39,10 @@ fn records(at: &Path) -> TestResult<Vec<(PathBuf, Vec<u8>)>> {
 
 fn run(policy: &mut CorePolicy, driver: &mut Driver, engine: &mut Engine) -> Vec<View> {
     let (mut model, mut journal) = (ScriptedModel::default(), MemoryJournal::default());
+    model.weight = Some(writfold_harness::event::Weight {
+        dropped: 1,
+        keep: 1,
+    });
     let tools = MockTools { tools: vec![] };
     let mut ports = Ports {
         model: &mut model,
@@ -57,7 +61,7 @@ fn a_context_cut_in_a_session_writes_the_draft_and_no_checkpoint() -> TestResult
     assert!(drafted(&policy)?.is_none());
     let (mut engine, _) = Engine::new();
     let mut driver = Driver::default();
-    driver.push(Event::Compact);
+    driver.push(Event::Compact { asked: None });
     run(&mut policy, &mut driver, &mut engine);
     let draft = drafted(&policy)?.ok_or("the cut left no draft")?;
     assert!(draft.get("place").is_some(), "{draft}");

@@ -347,12 +347,7 @@ impl Engine {
             Event::ModelCalls { agent, calls } => self.asked(agent, calls, &mut out),
             Event::ModelUsage { agent, used } => self.usage(agent, used, &mut out),
             Event::ModelFailed { agent, reason } => self.failed(agent, reason, &mut out),
-            Event::ModelDone { agent } => {
-                let wait = self.fresh();
-                if self.agents.get(&agent).is_some_and(|s| s.batch.size == 0) {
-                    self.advance(agent, Input::Done(wait), &mut out);
-                }
-            }
+            Event::ModelDone { agent } => self.done(agent, &mut out),
             output @ Event::ToolOutput { .. } => self.hosted(output, &mut out),
             Event::ToolReturned { call, outcome } => self.returned(call, outcome, &mut out),
             Event::Interrupt { agent } => {
@@ -360,7 +355,9 @@ impl Engine {
                 self.interrupt(agent, &mut out);
             }
             Event::OperatorMail { to, text } => self.operator_mail(to, text, &mut out),
-            Event::Compact => self.compact(&mut out),
+            step @ (Event::Compact { .. } | Event::Weighed { .. } | Event::Digested { .. }) => {
+                self.compaction(step, &mut out)
+            }
             Event::Rewind { agent, keep } => self.rewind(agent, keep, &mut out),
             Event::Rewound { agent, keep, done } => self.rewound(agent, keep, done, &mut out),
             Event::Cut { agent, cut } => self.cut_done(agent, cut, &mut out),
@@ -393,6 +390,14 @@ impl Engine {
         }
         self.tidy_asks(&mut out);
         out
+    }
+
+    /// The model's response is complete.
+    fn done(&mut self, agent: AgentId, out: &mut Vec<Command>) {
+        let wait = self.fresh();
+        if self.agents.get(&agent).is_some_and(|s| s.batch.size == 0) {
+            self.advance(agent, Input::Done(wait), out);
+        }
     }
 
     /// Time moves forward only. Every site past its deadline is undecided.

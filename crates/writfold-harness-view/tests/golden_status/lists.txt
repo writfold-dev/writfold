@@ -12,13 +12,13 @@ F|❯ /help       the commands and the keys
  :aaaaaaa
  |  /kb         ask the KB: /kb find WORDS, /kb runs --open
  :aaaaa
+ |  /compact    cut the context now, with a summary
+ :aaaaaaaaaa
  |  /approvals  the approvals given, with their digests
  :aaaaaaaaaaaa
  |  /model      the model and its effort
  :aaaaaaaa
- |  /skills     the declared skills; enter loads one
- :aaaaaaaaa
- |  … 6 more · type to filter
+ |  … 7 more · type to filter
  :ddddddddddddddddddddddddddd
 ######## 100
 == filtered (3 rows)
@@ -130,13 +130,13 @@ F|❯ /help       the commands and the keys
  :aaaaaaa
  |  /kb         ask the KB: /kb find WORDS, /kb runs --open
  :aaaaa
+ |  /compact    cut the context now, with a summary
+ :aaaaaaaaaa
  |  /approvals  the approvals given, with their digests
  :aaaaaaaaaaaa
  |  /model      the model and its effort
  :aaaaaaaa
- |  /skills     the declared skills; enter loads one
- :aaaaaaaaa
- |  … 6 more · type to filter
+ |  … 7 more · type to filter
  :ddddddddddddddddddddddddddd
 ######## 60
 == filtered (3 rows)
@@ -248,13 +248,13 @@ F|> /help       the commands and the keys
  :aaaaaaa
  |  /kb         ask the KB: /kb find WORDS, /kb runs --open
  :aaaaa
+ |  /compact    cut the context now, with a summary
+ :aaaaaaaaaa
  |  /approvals  the approvals given, with their digests
  :aaaaaaaaaaaa
  |  /model      the model and its effort
  :aaaaaaaa
- |  /skills     the declared skills; enter loads one
- :aaaaaaaaa
- |  ~ 6 more - type to filter
+ |  ~ 7 more - type to filter
  :ddddddddddddddddddddddddddd
 ######## 100 ascii
 == filtered (3 rows)

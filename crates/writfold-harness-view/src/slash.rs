@@ -25,6 +25,8 @@ pub enum Command {
     Status,
     /// What the session used, as the provider reported it.
     Usage,
+    /// Cut the context now, with words for the summary.
+    Compact(String),
     /// The work tree against `HEAD`, in the pager.
     Diff,
     /// One Core verb that reads, as typed after `/kb`.
@@ -62,7 +64,7 @@ pub enum Command {
 /// The commands, in the order the list shows them: those that only show
 /// something first, so Enter on a list nobody read changes nothing. A
 /// command that is not built is not here.
-const COMMANDS: [(&str, &str); 14] = [
+const COMMANDS: [(&str, &str); 15] = [
     ("/help", "the commands and the keys"),
     ("/status", "sign-in, model, run, policy and what is allowed"),
     (
@@ -71,6 +73,7 @@ const COMMANDS: [(&str, &str); 14] = [
     ),
     ("/diff", "the work tree against HEAD"),
     ("/kb", "ask the KB: /kb find WORDS, /kb runs --open"),
+    ("/compact", "cut the context now, with a summary"),
     ("/approvals", "the approvals given, with their digests"),
     ("/model", "the model and its effort"),
     ("/skills", "the declared skills; enter loads one"),
@@ -128,11 +131,9 @@ pub fn parse(line: &str) -> Result<Command, Refused> {
             effort: Some((*effort).to_owned()),
         })),
         ["/diff"] => Ok(Command::Diff),
-        // Its words keep their quotes: Core's verb line, not ours.
-        ["/kb", ..] => {
-            let rest = line.strip_prefix("/kb").unwrap_or_default();
-            Ok(Command::Kb(rest.trim().to_owned()))
-        }
+        // Their words are kept as typed: Core's verb line, or the operator's.
+        ["/kb", ..] => Ok(Command::Kb(rest(line, "/kb"))),
+        ["/compact", ..] => Ok(Command::Compact(rest(line, "/compact"))),
         ["/skills"] => Ok(Command::Skills),
         ["/skills", id] => Ok(Command::Load((*id).to_owned())),
         ["/agents"] => Ok(Command::Agents),
@@ -353,6 +354,11 @@ const KEYS: [(&str, &[Held]); 6] = [
     ("In a box that asks you", &[Held::Decide]),
     ("In the pager", &[Held::Pager]),
 ];
+
+fn rest(line: &str, command: &str) -> String {
+    let rest = line.trim_start().strip_prefix(command);
+    rest.unwrap_or_default().trim().to_owned()
+}
 
 #[cfg(test)]
 mod tests;

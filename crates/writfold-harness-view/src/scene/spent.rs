@@ -1,7 +1,16 @@
 //! What the agents have spent, and what the operator asked to be told
 //! (#850).
 use super::{Block, BlockKind, Fact, Scene, block};
-use writfold_harness::{event::Spent, id::AgentId};
+use crate::live::tokens;
+use writfold_harness::{
+    event::{Compacted, Spent},
+    id::AgentId,
+};
+
+fn plural(count: usize, what: &str) -> String {
+    let s = if count == 1 { "" } else { "s" };
+    format!("{count} {what}{s}")
+}
 
 impl Scene {
     pub(super) fn usage(&mut self, agent: AgentId, spent: Spent, context: Option<u64>) {
@@ -12,16 +21,49 @@ impl Scene {
         }
     }
 
-    pub(super) fn compacted(
-        &mut self,
-        agent: AgentId,
-        (dropped, kept): (usize, usize),
-        rows: usize,
-    ) {
-        let text = format!(
-            "context cut: {dropped} items dropped, {kept} kept, {rows} required rows put back"
-        );
-        self.push(block(agent, BlockKind::Notice, text, false));
+    /// A cut that was made, as a report: what went, what stayed, and that a
+    /// summary is not a record.
+    pub(super) fn compacted(&mut self, agent: AgentId, cut: &Compacted) {
+        let fact = |label: &str, text: String| Fact {
+            label: label.to_owned(),
+            text,
+            short: None,
+        };
+        let why = if cut.asked {
+            "asked by you"
+        } else {
+            "the context had reached its limit"
+        };
+        let was = cut
+            .was
+            .map(|held| format!("; the context held {}", tokens(held)))
+            .unwrap_or_default();
+        let items = plural(cut.dropped, "item");
+        let prompts = plural(cut.prompts, "earlier prompt");
+        let mut facts = vec![
+            fact("dropped", format!("{items}{was}")),
+            fact(
+                "kept",
+                format!("the newest items and your {prompts}, unchanged"),
+            ),
+            fact(
+                "summary",
+                match &cut.summary {
+                    Ok(size) => {
+                        format!("{size} characters, written by the model: derived, not evidence")
+                    }
+                    Err(why) => format!("no summary: {}", crate::decide::escape(why)),
+                },
+            ),
+        ];
+        if !cut.rows.is_empty() {
+            facts.push(fact("put back", cut.rows.join(", ")));
+        }
+        facts.push(fact(
+            "reads",
+            "a read made before the cut is no credit for an edit".to_owned(),
+        ));
+        self.report(&format!("context cut · {why}"), facts);
         if let Some(row) = self.agents.iter_mut().find(|row| row.agent == agent) {
             row.context = None;
         }

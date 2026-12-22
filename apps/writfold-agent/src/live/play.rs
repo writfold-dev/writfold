@@ -278,6 +278,7 @@ fn command_event(command: Command) -> Option<Event> {
         Command::Approvals => Some(Event::ListApprovals),
         Command::Revoke(approval) => Some(Event::Revoke { approval }),
         Command::Model(choice) => Some(Event::Model(choice)),
+        Command::Compact(words) => Some(Event::Compact { asked: Some(words) }),
         // Signing in is the loop's own (`signin`); the engine gets only
         // the mode it changed to. Help and leaving are the presenter's.
         Command::Login

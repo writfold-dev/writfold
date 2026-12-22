@@ -41,6 +41,9 @@ pub struct Driver {
     /// The releases of a session that keeps no journal, folded the same
     /// way; unused when there is one.
     unjournaled: Vec<crate::engine::report::Release>,
+    /// A summary to ask the model for once the queue is empty, so the
+    /// screen says so first.
+    digest: Option<(crate::id::AgentId, usize, String)>,
 }
 
 fn missing(call: &Call) -> Outcome {
@@ -83,13 +86,13 @@ impl Driver {
     }
 
     pub fn idle(&self) -> bool {
-        self.queue.is_empty() && self.requests.is_empty()
+        self.queue.is_empty() && self.requests.is_empty() && self.digest.is_none()
     }
 
     /// Apply one waiting event. `None` when nothing waits.
     pub fn pump(&mut self, engine: &mut Engine, ports: &mut Ports<'_>) -> Option<Vec<View>> {
         let Some(event) = self.queue.pop_front() else {
-            return self.ask_model(ports);
+            return self.ask_digest(ports).or_else(|| self.ask_model(ports));
         };
         let mut shown = Vec::new();
         if let Some(journal) = ports.journal.as_deref_mut()
@@ -118,17 +121,6 @@ impl Driver {
             }
         }
         shown
-    }
-
-    /// Cut the agent's conversation (#457) and say how it went.
-    fn cut(
-        &mut self,
-        agent: crate::id::AgentId,
-        (keep, owed): (usize, usize),
-        ports: &mut Ports<'_>,
-    ) {
-        let cut = ports.model.cut(agent, keep, owed);
-        self.push(Event::Cut { agent, cut });
     }
 
     /// Ask the policy at a site, and queue its verdict. After a call
@@ -200,7 +192,20 @@ impl Driver {
                 self.consulted(asked, consult, ports, shown);
             }
             Command::Use(choice) => ports.model.choose(&choice),
-            Command::Cut { agent, keep, owed } => self.cut(agent, (keep, owed), ports),
+            Command::Cut {
+                agent,
+                keep,
+                owed,
+                summary,
+            } => {
+                let cut = ports.model.cut(agent, keep, owed, summary.as_deref());
+                self.push(Event::Cut { agent, cut });
+            }
+            Command::Weigh { agent } => {
+                let weight = ports.model.weigh(agent);
+                self.push(Event::Weighed { agent, weight });
+            }
+            Command::Digest { agent, keep, words } => self.digest = Some((agent, keep, words)),
             Command::Rewind {
                 agent,
                 keep,

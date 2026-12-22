@@ -4,7 +4,7 @@ use super::*;
 use writfold_harness::{
     drive::{Driver, Ports},
     engine::Engine,
-    event::{Cut, Event, Released},
+    event::{Cut, Event, Released, Weight},
     mock::{MemoryJournal, MockTools, ScriptedModel},
     port::{Model, ModelStep},
 };
@@ -18,10 +18,18 @@ impl Model for Cuttable {
         self.0.next(agent, released)
     }
 
-    fn cut(&mut self, _: AgentId, keep: usize, _: usize) -> Cut {
+    fn weigh(&mut self, _: AgentId) -> Option<Weight> {
+        Some(Weight {
+            dropped: 1,
+            keep: 8,
+        })
+    }
+
+    fn cut(&mut self, _: AgentId, keep: usize, _: usize, _: Option<&str>) -> Cut {
         Cut::Done {
             dropped: 1,
             kept: keep,
+            prompts: 0,
         }
     }
 }
@@ -63,7 +71,7 @@ fn the_start_packet_is_put_back_after_a_real_cut_and_not_before() -> TestResult 
     });
     step(&mut driver, &mut model);
     assert_eq!(notes(&model), ["session-start"], "the packet came once");
-    driver.push(Event::Compact);
+    driver.push(Event::Compact { asked: None });
     step(&mut driver, &mut model);
     driver.push(Event::Prompt {
         agent: AgentId::MAIN,

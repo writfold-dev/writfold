@@ -7,7 +7,7 @@ against a server on this machine that plays two recorded streams (a read
 call, then text), types a prompt and checks the screen: the call, its
 result, the answer, the footer, and that the key is nowhere on screen or in
 the project. Context over WRITFOLD_COMPACT_AT asks for a compaction after
-the turn. The project's AGENTS.md (#846) is shown at start and is first in
+the turn, which has nothing to drop here (`compact_pty.py` makes a cut). The project's AGENTS.md (#846) is shown at start and is first in
 every request; an edit of it is told at the end of the turn, and the next
 start of the same session gives the new text and says it changed. Exits 1 on
 the first failure.
@@ -149,10 +149,11 @@ for dirpath, _, names in os.walk(KB):
                 fail(f'the key is in {dirpath}/{name}')
 print('ok   the key is in no file of the project')
 journal = open(f'{KB}/.git/writfold/journal/session-s-live.jsonl').read()
-for word in ('"compact":true', '"cut":'):
-    if word not in journal:
-        fail(f'the journal has no {word}: the context passed the limit')
-print('ok   a compaction was asked for after the turn and cut')
+if '"compact":{"asked":null}' not in journal or '"weighed":{"agent":0,"dropped":0,' not in journal:
+    fail('no compaction was asked for: the context passed the limit')
+if '"cut":' in journal or 'nothing to drop' in '\n'.join(screen()):
+    fail('a cut that nobody asked for and that drops nothing must be silent')
+print('ok   a compaction was asked for after the turn, and with nothing to drop nothing was cut')
 tmux('kill-server')
 start('two')
 wait_for('changed since this session last ran')

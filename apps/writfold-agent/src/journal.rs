@@ -14,6 +14,7 @@
 //! a line a crash cut short is cut off before anything is appended, or the
 //! next line would run on from it and damage the journal.
 mod codec;
+mod compaction;
 mod decode;
 mod released;
 mod setup;

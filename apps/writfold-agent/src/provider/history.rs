@@ -5,22 +5,30 @@
 use super::tools::again;
 use serde_json::{Value, json};
 use std::collections::BTreeMap;
-use writfold_core::native::compact;
+use writfold_core::{native::compact, packet};
 use writfold_harness::{
     bus::Sender,
-    event::{Cut, Released},
+    event::{Cut, Released, Weight},
     id::AgentId,
     port::Past,
     profile::Rows,
 };
+
+/// What a call says that a turn cut short left unanswered.
+const INTERRUPTED: &str = "no result: the turn was interrupted; the call may have taken effect, so check before trying it again";
+/// What stands before a summary, so nothing takes it for a record.
+pub const SUMMARY: &str = "[summary written by the model before the cut: derived, not evidence]";
 
 /// One item of a conversation, in the provider's input format.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub enum Item {
     /// What the operator asked: kept verbatim through a cut (#457).
     Prompt(String),
-    /// The harness's own words: notes, mail and the cut marker.
+    /// The harness's own words: notes and mail.
     User(String),
+    /// What a cut left in place of what it dropped: its marker, or the
+    /// model's summary, which is not evidence (#854).
+    Left(String),
     Said(String),
     /// One of a profile's starting rows, held as the profile's own shared
     /// bytes: every child of the profile sends the same ones (#532).
@@ -41,7 +49,7 @@ impl Item {
     pub fn kind(&self) -> compact::Item {
         match self {
             Item::Prompt(_) => compact::Item::Prompt,
-            Item::User(_) | Item::Said(_) | Item::Start(..) => compact::Item::Said,
+            Item::User(_) | Item::Left(_) | Item::Said(_) | Item::Start(..) => compact::Item::Said,
             Item::Call { .. } => compact::Item::Call,
             Item::Output { .. } => compact::Item::Output,
         }
@@ -50,7 +58,9 @@ impl Item {
     /// Its characters, the unit the room is counted in.
     pub fn size(&self) -> usize {
         match self {
-            Item::Prompt(text) | Item::User(text) | Item::Said(text) => text.len(),
+            Item::Prompt(text) | Item::User(text) | Item::Left(text) | Item::Said(text) => {
+                text.len()
+            }
             Item::Start(rows, at) => rows
                 .get(*at)
                 .map_or(0, |(source, text)| source.len() + text.len() + "[] ".len()),
@@ -61,9 +71,17 @@ impl Item {
         }
     }
 
+    /// Whether a cut takes it away for good: not the operator's prompts,
+    /// nor what an earlier cut left.
+    fn goes(&self) -> bool {
+        !matches!(self, Item::Prompt(_) | Item::Left(_))
+    }
+
     pub fn wire(&self) -> Value {
         match self {
-            Item::Prompt(text) | Item::User(text) => json!({"role": "user", "content": text}),
+            Item::Prompt(text) | Item::User(text) | Item::Left(text) => {
+                json!({"role": "user", "content": text})
+            }
             Item::Start(rows, at) => {
                 let (source, text) = rows.get(*at).cloned().unwrap_or_default();
                 json!({"role": "user", "content": format!("[{source}] {text}")})
@@ -108,7 +126,7 @@ impl History {
                 Released::Prompt { text } => {
                     // A turn cut short leaves its call unanswered, which
                     // the provider refuses. The call may have run.
-                    one.close("no result: the turn was interrupted; the call may have taken effect, so check before trying it again");
+                    one.close(INTERRUPTED);
                     one.items.push(Item::Prompt(text.clone()));
                 }
                 Released::Result { outcome, .. } => {
@@ -195,14 +213,39 @@ impl History {
         }
     }
 
+    /// What a cut would do now: the newest whole items that fit `room`
+    /// characters are kept, by the proved `packet::cut` over the sizes with
+    /// the newest first. A call an interrupted turn left open is closed, as
+    /// the next prompt would close it.
+    pub fn weigh(&mut self, agent: AgentId, room: usize) -> Option<Weight> {
+        let one = self.agents.get_mut(&agent)?;
+        one.close(INTERRUPTED);
+        let sizes: Vec<usize> = one.items.iter().rev().map(Item::size).collect();
+        let keep = packet::cut(&sizes, room).max(1);
+        let dropped = one.dropped(keep).iter().filter(|item| item.goes()).count();
+        Some(Weight { dropped, keep })
+    }
+
+    /// The items a cut keeping `keep` drops.
+    pub fn dropped(&self, agent: AgentId, keep: usize) -> &[Item] {
+        self.agents.get(&agent).map_or(&[], |one| one.dropped(keep))
+    }
+
     /// Cut `agent`'s conversation to its newest `keep` items, when the
     /// `owed` characters of rows to put back afterwards fit the room that
     /// is left (`room` less what stays). The plan is the proved
     /// `native::compact::plan`; the operator's prompts of the dropped part
     /// stay, verbatim, after a marker saying what was cut, so no
-    /// constraint is lost to a summary. Nothing changes unless it is
-    /// planned.
-    pub fn cut(&mut self, agent: AgentId, keep: usize, (owed, room): (usize, usize)) -> Cut {
+    /// constraint is lost to a summary. The summary follows the marker, and
+    /// takes the place of an earlier one; with none, an earlier one stays.
+    /// Nothing changes unless it is planned.
+    pub fn cut(
+        &mut self,
+        agent: AgentId,
+        keep: usize,
+        (owed, room): (usize, usize),
+        summary: Option<&str>,
+    ) -> Cut {
         let Some(one) = self.agents.get_mut(&agent) else {
             return Cut::Unsupported;
         };
@@ -211,33 +254,22 @@ impl History {
         // The cut is planned with the room left after the kept part.
         let at = compact::cut_at(&kinds, keep);
         let (dropped, kept) = one.items.split_at(at);
-        let promised: Vec<Item> = dropped
-            .iter()
+        let mut left = left_by(dropped, summary);
+        let prompts = (left.iter())
             .filter(|item| matches!(item, Item::Prompt(_)))
-            .cloned()
-            .collect();
-        let stay: usize = kept.iter().chain(promised.iter()).map(Item::size).sum();
+            .count();
+        let stay: usize = kept.iter().chain(left.iter()).map(Item::size).sum();
         match compact::plan(&kinds, keep, owed, room.saturating_sub(stay), open) {
             compact::Plan::Open => Cut::Open,
             compact::Plan::Tiny => Cut::Tiny,
             compact::Plan::Cut(n) => {
-                let tail = one.items.split_off(n);
-                let gone = one.items.len();
-                let marker = format!(
-                    "[context cut] {gone} earlier items were dropped. The operator's earlier prompts follow unchanged; anything else you need from before the cut, read again."
-                );
-                let mut items = vec![Item::User(marker)];
-                items.extend(
-                    one.items
-                        .drain(..)
-                        .filter(|item| matches!(item, Item::Prompt(_))),
-                );
-                items.extend(tail);
-                let kept = items.len();
-                one.items = items;
+                left.extend(one.items.split_off(n));
+                let kept = left.len();
+                one.items = left;
                 Cut::Done {
-                    dropped: gone,
+                    dropped: n.saturating_sub(prompts),
                     kept,
+                    prompts,
                 }
             }
         }
@@ -248,7 +280,33 @@ impl History {
     }
 }
 
+/// What stands in place of `dropped`: the marker, the summary (this one,
+/// else an earlier one) and the operator's prompts, unchanged.
+fn left_by(dropped: &[Item], summary: Option<&str>) -> Vec<Item> {
+    let gone = dropped.iter().filter(|item| item.goes()).count();
+    let mut left = vec![Item::Left(format!(
+        "[context cut] {gone} earlier items were dropped. The operator's earlier prompts follow unchanged; anything else you need from before the cut, read again."
+    ))];
+    match summary {
+        Some(text) => left.push(Item::Left(format!("{SUMMARY}\n{text}"))),
+        None => left.extend(
+            (dropped.iter())
+                .filter(|item| matches!(item, Item::Left(text) if text.starts_with(SUMMARY)))
+                .cloned(),
+        ),
+    }
+    let prompts = dropped.iter().filter(|i| matches!(i, Item::Prompt(_)));
+    left.extend(prompts.cloned());
+    left
+}
+
 impl One {
+    fn dropped(&self, keep: usize) -> &[Item] {
+        let kinds: Vec<compact::Item> = self.items.iter().map(Item::kind).collect();
+        let at = compact::cut_at(&kinds, keep);
+        self.items.get(..at).unwrap_or_default()
+    }
+
     /// The answer to the call being awaited; with none awaited (a late
     /// result after an interrupt) it is only context.
     fn answer(&mut self, text: String) {

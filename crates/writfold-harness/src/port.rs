@@ -87,8 +87,36 @@ pub trait Model {
     /// Cut the agent's conversation to its newest `keep` items when the
     /// `owed` rows to put back afterwards fit (#457). A model that keeps
     /// no conversation of its own cannot be cut.
-    fn cut(&mut self, _agent: AgentId, _keep: usize, _owed: usize) -> crate::event::Cut {
+    fn cut(
+        &mut self,
+        _agent: AgentId,
+        _keep: usize,
+        _owed: usize,
+        _summary: Option<&str>,
+    ) -> crate::event::Cut {
         crate::event::Cut::Unsupported
+    }
+
+    /// What a cut would do now (#854); none when this model keeps no
+    /// conversation. It is asked only between turns, so a call that still
+    /// waits was interrupted, and is closed as the next prompt would.
+    fn weigh(&mut self, _agent: AgentId) -> Option<crate::event::Weight> {
+        None
+    }
+
+    /// The bytes of the request for a summary of what a cut keeping `keep`
+    /// items drops, for the model-request site; none when this model writes
+    /// no summary.
+    fn digest_request(&mut self, _agent: AgentId, _keep: usize, _words: &str) -> Option<String> {
+        None
+    }
+
+    /// Send those bytes. The conversation does not change.
+    fn digest(&mut self, _agent: AgentId, _bytes: &str) -> crate::event::Digest {
+        crate::event::Digest {
+            text: Err("this model writes no summary".to_owned()),
+            used: None,
+        }
     }
 }
 

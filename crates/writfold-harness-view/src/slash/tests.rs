@@ -43,6 +43,11 @@ fn a_line_is_a_command_a_refusal_or_a_prompt() {
         ("/logout", Command::Logout),
         ("/status", Command::Status),
         ("/usage", Command::Usage),
+        ("/compact", Command::Compact(String::new())),
+        (
+            "/compact keep  the why",
+            Command::Compact("keep  the why".into()),
+        ),
         ("/diff", Command::Diff),
         ("/kb", Command::Kb(String::new())),
         ("/kb find \"a  b\" c", Command::Kb("find \"a  b\" c".into())),

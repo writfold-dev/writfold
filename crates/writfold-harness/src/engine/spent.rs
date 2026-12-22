@@ -32,6 +32,16 @@ impl Engine {
         self.show_spent(agent, out);
     }
 
+    /// A request beside the conversation (a cut's summary): counted, and
+    /// what the context holds is unchanged.
+    pub(super) fn asked_aside(&mut self, agent: AgentId, used: Used, out: &mut Vec<Command>) {
+        if let Some(state) = self.agents.get_mut(&agent) {
+            state.used.requests = state.used.requests.saturating_add(1);
+            state.used.add(used);
+        }
+        self.show_spent(agent, out);
+    }
+
     fn show_spent(&self, agent: AgentId, out: &mut Vec<Command>) {
         if let Some(state) = self.agents.get(&agent) {
             out.push(Command::Show(View::Usage {
