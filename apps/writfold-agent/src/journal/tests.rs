@@ -223,6 +223,8 @@ fn every_kind() -> Vec<Event> {
             mode: writfold_harness::event::AuthMode::SignedOut,
         },
         Event::Resumed,
+        Event::Uncertain(writfold_harness::event::Count::Carried),
+        Event::Uncertain(writfold_harness::event::Count::Dismissed),
     ]
     .into_iter()
     .chain(answers())

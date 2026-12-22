@@ -2,6 +2,7 @@
 //! guessed at: the reader says where the journal stops being readable.
 use serde_json::Value;
 use writfold_core::{extent::Lines, guard::Decision};
+use writfold_harness::event::Count;
 use writfold_harness::{
     did::Did,
     event::{Answer, Event, ModelChoice, Wanted},
@@ -293,6 +294,11 @@ fn operator(key: &str, v: &Value) -> Result<Option<Event>, String> {
             approval: v.as_u64().ok_or("a revoke without an approval")?,
         },
         "list_approvals" => Event::ListApprovals,
+        "uncertain" => Event::Uncertain(match v.as_bool() {
+            Some(true) => Count::Dismissed,
+            Some(false) => Count::Carried,
+            None => return Err("an uncertain count without its word".to_owned()),
+        }),
         "model" => Event::Model(ModelChoice {
             id: text(v, "id")?,
             effort: v["effort"].as_str().map(str::to_owned),

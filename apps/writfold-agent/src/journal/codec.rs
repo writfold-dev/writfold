@@ -3,6 +3,7 @@
 //! encoding is parsing and printing only, tested by round trip.
 use serde_json::{Value, json};
 use writfold_core::guard::Decision;
+use writfold_harness::event::Count;
 use writfold_harness::{
     event::Event,
     site::Verdict,
@@ -164,6 +165,9 @@ pub fn applied(event: &Event) -> Value {
         Event::Mode(mode) => json!({"mode": mode_name(*mode)}),
         Event::Revoke { approval } => json!({"revoke": approval}),
         Event::ListApprovals => json!({"list_approvals": true}),
+        Event::Uncertain(count) => {
+            json!({"uncertain": matches!(count, Count::Dismissed)})
+        }
         Event::AuthChanged { mode } => json!({"auth_changed": auth_name(*mode)}),
         Event::Resumed => json!({"resumed": true}),
         Event::SessionStart => json!({"session_start": true}),

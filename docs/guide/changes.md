@@ -10,6 +10,7 @@ A line marked **fix** changed an answer that was wrong; anything depending on th
 
 ## Unreleased
 
+- **fix: stopping a call that only reads no longer leaves an uncertain call behind.** A stopped `git log`, search or fetch says only its output is unknown. `/status` lists the calls that are uncertain, marks those from an earlier sitting, and `/status clear` ends the count. A stopped subagent's report keeps what it had last said (#972).
 - **A program installed under your home folder is offered, not just missing.** A command that names one is refused as before, and a box names the exact folder and asks, starting on No, whether commands may see it, read-only. Yes is kept in your own settings for that project and works at once. A repository cannot say yes for you, and a folder that is or holds your home folder, the work tree or a sign-in is never offered (#956).
 - **fix: a box that opened while nothing was running never took a key.** It said `keys go to the prompt until you pause` until something else redrew the screen (#956).
 - **The decision box has a tab for each waiting request** ([#966](https://github.com/writfold-dev/writfold/issues/966)): Yes, No and Other, a checkbox for what is wider than one call, and Review and Submit when several wait. Answers may be given in any order. `Tab` now moves between requests; `o` goes to the typed words; `2` is No and `3` is Other. A box takes no key until you have paused typing for a second (**fix**, [#970](https://github.com/writfold-dev/writfold/issues/970)).

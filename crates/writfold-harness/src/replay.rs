@@ -126,6 +126,7 @@ impl Memory {
             | Event::Mode(..)
             | Event::Revoke { .. }
             | Event::ListApprovals
+            | Event::Uncertain(_)
             | Event::AuthChanged { .. }
             | Event::Model(..)
             | Event::Counted { .. }

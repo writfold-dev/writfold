@@ -19,6 +19,7 @@ use starting::Starting;
 use std::io::{self, Stdout, Write};
 use std::sync::atomic::Ordering;
 use std::time::{Duration, Instant};
+use writfold_harness::event::Count;
 use writfold_harness::{
     event::{Event, Mode, ModelChoice},
     id::AgentId,
@@ -342,6 +343,7 @@ pub(crate) fn answer_event(reply: Reply) -> Event {
 fn command_event(command: Command) -> Option<Event> {
     match command {
         Command::Approvals => Some(Event::ListApprovals),
+        Command::Dismiss => Some(Event::Uncertain(Count::Dismissed)),
         Command::Revoke(approval) => Some(Event::Revoke { approval }),
         Command::Model(choice) => Some(Event::Model(choice)),
         Command::Compact(words) => Some(Event::Compact { asked: Some(words) }),
