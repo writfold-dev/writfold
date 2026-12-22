@@ -129,6 +129,7 @@ mod tests {
             let rows = text_rows(
                 &page,
                 Room {
+                    draw: writfold_harness_view::markdown::Draw::Full,
                     width,
                     measure: |_| 1,
                 },

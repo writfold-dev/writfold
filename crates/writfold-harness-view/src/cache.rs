@@ -1,22 +1,23 @@
 //! Keeping a block's rows while the block and the width are unchanged.
 //!
 //! A streaming text block changes on every token. Its text only grows, so
-//! its rows are kept with their byte offsets and only the tail is wrapped
-//! again: from the row its last word starts on (wrapping is greedy, so a
-//! row start is a fresh state, [`layout::spans`]). The cost of a token is
+//! its rows are kept with their byte offsets and only the tail is laid out
+//! again: from the row its last word starts on, or the last one before it
+//! where markdown can be taken up again ([`markdown::Resume`]). The cost of a token is
 //! the last rows, not the whole answer.
 use crate::{
     layout::{self, Room},
-    line::Line,
+    line::{Line, Tone},
+    markdown::{self, Resume, Row},
     scene::{Block, BlockKind},
 };
 
-/// A text block's laid text and its rows' starts, for wrapping only the
-/// tail when more text arrives.
+/// A text block's laid text, and for each row where it starts and how to
+/// go on from there, for laying out only the tail when more text arrives.
 #[derive(Debug)]
 struct Text {
     laid: String,
-    starts: Vec<usize>,
+    starts: Vec<(usize, Option<Resume>)>,
 }
 
 #[derive(Debug)]
@@ -38,42 +39,59 @@ pub struct LineCache {
     pub wrapped_bytes: u64,
 }
 
+/// A whole text's rows: at least one, which has the block's bullet.
+pub(crate) fn text_rows(body: &str, ended: bool, room: Room) -> Vec<Row> {
+    let room = layout::text_room(room);
+    let mut rows = markdown::rows(body, Resume::default(), true, ended, room);
+    if rows.is_empty() {
+        rows.push(Row {
+            start: 0,
+            line: Line::new(Tone::Plain, ""),
+            resume: Some(Resume::default()),
+        });
+    }
+    rows
+}
+
 /// Lay a text block out from scratch.
-fn whole(body: &str, room: Room) -> (Vec<Line>, Text) {
-    let spans = layout::spans(body, layout::text_width(room), room.measure);
-    let lines = (spans.iter().enumerate())
-        .map(|(index, (_, row))| layout::text_line(index, row))
+fn whole(body: &str, ended: bool, room: Room) -> (Vec<Line>, Text) {
+    let rows = text_rows(body, ended, room);
+    let lines = (rows.iter().enumerate())
+        .map(|(index, row)| layout::text_line(index, &row.line))
         .collect();
-    let starts = spans.into_iter().map(|(start, _)| start).collect();
     let text = Text {
         laid: body.to_owned(),
-        starts,
+        starts: rows.iter().map(|row| (row.start, row.resume)).collect(),
     };
     (lines, text)
 }
 
-/// Wrap again only the tail of a text that grew: keep every row before
-/// the one the old text's last word starts on. `None` when `body` does
-/// not extend what was laid, so the block must be laid out whole.
-fn tail(kept: &mut Kept, body: &str, room: Room) -> Option<u64> {
+/// Lay out again only the tail of a text that grew or ended: keep every row
+/// before the last one that starts no later than the old text's last word
+/// and that can be gone on from. `None` when `body` does not extend what
+/// was laid, or no row but the first is kept, so it is laid out whole.
+fn tail(kept: &mut Kept, body: &str, ended: bool, room: Room) -> Option<u64> {
     let text = kept.text.as_mut()?;
     if !body.starts_with(text.laid.as_str()) {
         return None;
     }
-    let cut = text
-        .laid
-        .rfind([' ', '\n'])
-        .map_or(0, |at| at.saturating_add(1));
-    let from_row = (text.starts.partition_point(|start| *start <= cut)).saturating_sub(1);
-    let from = text.starts.get(from_row).copied().unwrap_or(0);
+    let cut = (text.laid.rfind([' ', '\n'])).map_or(0, |at| at.saturating_add(1));
+    let below = text.starts.partition_point(|(start, _)| *start <= cut);
+    let (from_row, (from, resume)) = (text.starts.iter().enumerate().take(below))
+        .rev()
+        .find_map(|(at, (start, resume))| Some((at, (*start, (*resume)?))))
+        .filter(|(at, _)| *at > 0)?;
     let rest = body.get(from..)?;
-    let spans = layout::spans(rest, layout::text_width(room), room.measure);
     kept.lines.truncate(from_row);
     text.starts.truncate(from_row);
-    for (offset, (start, row)) in spans.into_iter().enumerate() {
+    let above = kept.lines.last();
+    let blank = above.is_none_or(|line| line.text.trim().is_empty());
+    let rows = markdown::rows(rest, resume, blank, ended, layout::text_room(room));
+    for (offset, row) in rows.into_iter().enumerate() {
         let index = from_row.saturating_add(offset);
-        kept.lines.push(layout::text_line(index, &row));
-        text.starts.push(from.saturating_add(start));
+        kept.lines.push(layout::text_line(index, &row.line));
+        text.starts
+            .push((from.saturating_add(row.start), row.resume));
     }
     text.laid.clear();
     text.laid.push_str(body);
@@ -97,7 +115,7 @@ impl LineCache {
             let text = block.kind == BlockKind::Text;
             let body = block.body.trim_end();
             let grown = match slot.as_mut() {
-                Some(kept) if text && same_width => tail(kept, body, room),
+                Some(kept) if text && same_width => tail(kept, body, !block.open, room),
                 _ => None,
             };
             let bytes = match (grown, slot.as_mut()) {
@@ -107,7 +125,7 @@ impl LineCache {
                 }
                 _ => {
                     let (lines, laid) = if text {
-                        let (lines, laid) = whole(body, room);
+                        let (lines, laid) = whole(body, !block.open, room);
                         (lines, Some(laid))
                     } else {
                         (layout::lines(block, room), None)

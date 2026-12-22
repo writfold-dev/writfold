@@ -27,7 +27,9 @@ fn server(mode: &str, record: &std::path::Path, env: &[&str]) -> Server {
 
 fn quick() -> Limits {
     Limits {
-        wait: Duration::from_secs(8),
+        // A guard against a hang, as long as the real one: a server here
+        // answers in a second, but not on a machine that is busy.
+        wait: Duration::from_secs(60),
         cap: 4096,
     }
 }

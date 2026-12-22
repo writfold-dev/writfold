@@ -86,7 +86,13 @@ fn act(did: Did) -> String {
         Did::Stopped => "stopped by you".to_owned(),
         Did::Answered => "answered by you".to_owned(),
         Did::Created { .. } => did.words().replacen(": ", " \u{b7} ", 1),
-        _ => did.words(),
+        Did::Exit(_)
+        | Did::TimedOut { .. }
+        | Did::Edited { .. }
+        | Did::Changed { .. }
+        | Did::Unknown
+        | Did::Unobserved
+        | Did::Unanswered => did.words(),
     }
 }
 
@@ -272,6 +278,7 @@ mod tests {
         assert!(receipt("# coverage=whole source=a record=b", &[], false, false).is_none());
         let mut rows = Vec::new();
         let room = Room {
+            draw: crate::markdown::Draw::Full,
             width: 80,
             measure: one,
         };
@@ -290,6 +297,7 @@ mod tests {
             "# coverage=partial left=178 source=src/config.rs@4f2a91c#L90-L95 record=ledger:s-1#4";
         for width in 6..120 {
             let room = Room {
+                draw: crate::markdown::Draw::Full,
                 width,
                 measure: one,
             };

@@ -10,6 +10,7 @@ A line marked **fix** changed an answer that was wrong; anything depending on th
 
 ## Unreleased
 
+- **Answers are laid out.** Headings and `**bold**` are bold, code blocks keep their spaces behind a gutter, lists hang under their text and tables are aligned, while the answer is still arriving too. Inline code keeps its backticks. Without colour the marks stay; `[screen] markdown = false` shows the text as the model wrote it, and `--prompt` always does (#910).
 - A call you approve gives the model its result. It ran before, but the model was told it had been refused, asked again, and could report that an edit was not made. The same for a call a session approval covers. A call that waits for you is no longer drawn as refused.
 - A result says what happened instead of `unknown`: `exit 1`, `edited · L43`, `created · 51 lines`, `timed out after 120 s`, `stopped by you`. A command that exits non-zero is red. An edit shows only the rows that changed. Esc is noted as `interrupted`, not as a failure of the model.
 - `run` no longer ends every result with the same three lines about the sandbox and gates; its description says them once.

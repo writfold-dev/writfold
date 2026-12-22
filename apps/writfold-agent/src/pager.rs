@@ -110,6 +110,7 @@ mod tests {
     use writfold_harness_view::line::Tone;
 
     const ROOM: Room = Room {
+        draw: writfold_harness_view::markdown::Draw::Full,
         width: 100,
         measure: |_| 1,
     };

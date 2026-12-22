@@ -96,6 +96,7 @@ mod tests {
 
     fn room() -> Room {
         Room {
+            draw: writfold_harness_view::markdown::Draw::Full,
             width: 60,
             measure: cells,
         }

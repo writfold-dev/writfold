@@ -16,6 +16,7 @@ fn rows(count: usize) -> Vec<Row> {
 
 fn room(width: usize) -> Room {
     Room {
+        draw: crate::markdown::Draw::Full,
         width,
         measure: |_| 1,
     }

@@ -132,6 +132,7 @@ pub fn run(width: usize, seconds: u64, mix: Mix) -> io::Result<Report> {
     let mut screen = Inline::new(io::sink());
     let mut clock = FrameClock::new(FRAME_INTERVAL_MS);
     let room = Room {
+        draw: writfold_harness_view::markdown::Draw::Full,
         width,
         measure: cells,
     };

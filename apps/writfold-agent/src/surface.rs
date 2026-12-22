@@ -280,6 +280,7 @@ mod tests {
 
     fn room(width: usize) -> Room {
         Room {
+            draw: writfold_harness_view::markdown::Draw::Full,
             width,
             measure: wide,
         }

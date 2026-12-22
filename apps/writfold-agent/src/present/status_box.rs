@@ -101,6 +101,7 @@ mod tests {
         present.fields.model = Some("gpt-6-luna".into());
         present.cut_at = 180_000;
         let room = Room {
+            draw: writfold_harness_view::markdown::Draw::Full,
             width: 100,
             measure: cells,
         };

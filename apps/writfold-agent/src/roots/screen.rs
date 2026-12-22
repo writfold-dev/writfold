@@ -12,6 +12,8 @@ pub struct Screen {
     pub tips: bool,
     /// The glyph of a running turn moves.
     pub motion: bool,
+    /// The model's markdown is laid out; off, it is shown as written (#910).
+    pub markdown: bool,
 }
 
 impl Default for Screen {
@@ -21,6 +23,7 @@ impl Default for Screen {
             mouse: true,
             tips: true,
             motion: true,
+            markdown: true,
         }
     }
 }
@@ -39,6 +42,7 @@ impl Screen {
             "mouse" => &mut self.mouse,
             "tips" => &mut self.tips,
             "motion" => &mut self.motion,
+            "markdown" => &mut self.markdown,
             _ => return Err(format!("`{key}` is not a key of `[screen]`")),
         };
         *on = value
@@ -69,7 +73,7 @@ mod tests {
 
     #[test]
     fn the_file_sets_each_key_and_the_environment_counts_over_it() -> Result<(), String> {
-        let text = "[screen]\nmode = \"inline\"\nmouse = false\ntips = false\nmotion = false\n";
+        let text = "[screen]\nmode = \"inline\"\nmouse = false\ntips = false\nmotion = false\nmarkdown = false\n";
         let set = crate::roots::parse(&format!("schema = \"writfold-harness/1\"\n{text}"))?;
         let (screen, line) = set.screen.ok_or("no [screen]")?;
         let none = Screen {
@@ -77,6 +81,7 @@ mod tests {
             mouse: false,
             tips: false,
             motion: false,
+            markdown: false,
         };
         assert_eq!((screen, line), (none, 3));
         assert_eq!(set.operators_only(), Some(("`[screen]`", 3)));

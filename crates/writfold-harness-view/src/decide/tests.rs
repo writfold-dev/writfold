@@ -286,6 +286,7 @@ fn the_whole_request_shows_every_row_of_a_long_command_and_the_digest() {
     row.detail.read = vec!["/usr/share/a".into(), "/opt/b".into()];
     row.detail.digest = "sha256:abc123".into();
     let room = Room {
+        draw: crate::markdown::Draw::Full,
         width: 40,
         measure: |_| 1,
     };
@@ -306,6 +307,7 @@ fn the_whole_request_shows_every_row_of_a_long_command_and_the_digest() {
 fn the_whole_question_shows_every_option_with_its_line() {
     use crate::layout::Room;
     let room = Room {
+        draw: crate::markdown::Draw::Full,
         width: 60,
         measure: |_| 1,
     };

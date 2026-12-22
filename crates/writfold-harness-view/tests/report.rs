@@ -104,6 +104,7 @@ fn stands() -> Stands {
 fn frame(got: &mut String, name: &str, (title, facts): (&str, Vec<Fact>)) {
     for width in [100, 60] {
         let room = Room {
+            draw: writfold_harness_view::markdown::Draw::Full,
             width,
             measure: cells,
         };

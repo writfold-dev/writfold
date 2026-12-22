@@ -1,9 +1,9 @@
-//! Every form of a receipt line (#908).
-use super::{MAIN, Step, did, output, prompt, start};
+//! Every form of a receipt line (#908), and answers with markdown (#910).
+use super::{MAIN, Step, did, output, prompt, start, text};
 use writfold_harness::{did::Did, tool::Status};
 
 /// What a receipt says of each way a call can go (#908).
-pub fn receipts() -> Vec<Step> {
+fn receipts() -> Vec<Step> {
     let mut steps = vec![prompt("each way")];
     for (at, tool, subject, row, status, acts) in [
         (
@@ -56,4 +56,23 @@ pub fn receipts() -> Vec<Step> {
         steps.push(did(at, status, &trailer, acts));
     }
     steps
+}
+
+/// The answer of the markdown frames (`docs/design/commands.md`).
+const MARKDOWN: &str = include_str!("answer.md");
+
+/// An answer that has not ended: a fence, a mark and a table are open.
+const OPEN: &str =
+    "Run:\n\n```sh\nls -la\n```\n\n| File | What |\n|---|---|\n| `a.rs` | **the first";
+
+pub fn answers() -> Vec<(&'static str, Vec<Step>)> {
+    let ask = || prompt("what changed?");
+    vec![
+        ("receipts", receipts()),
+        (
+            "markdown",
+            vec![ask(), text(MAIN, MARKDOWN), prompt("thanks")],
+        ),
+        ("markdown_open", vec![ask(), text(MAIN, OPEN)]),
+    ]
 }

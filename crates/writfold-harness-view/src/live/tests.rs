@@ -14,6 +14,7 @@ fn one(_: char) -> usize {
 }
 
 const ROOM: Room = Room {
+    draw: crate::markdown::Draw::Full,
     width: 72,
     measure: one,
 };

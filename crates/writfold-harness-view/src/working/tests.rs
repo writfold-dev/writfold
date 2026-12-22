@@ -6,6 +6,7 @@ use writfold_harness::{
 };
 
 const ROOM: Room = Room {
+    draw: crate::markdown::Draw::Full,
     width: 80,
     measure: |_| 1,
 };

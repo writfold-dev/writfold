@@ -353,7 +353,6 @@ pub fn all() -> Vec<(&'static str, Vec<Step>)> {
             concat(vec![vec![prompt("read")], read_complete()]),
         ),
         ("run_done", concat(vec![vec![prompt("run")], run_done()])),
-        ("receipts", receipts::receipts()),
         ("kb_done", concat(vec![vec![prompt("kb")], kb_done()])),
         ("uncertain", concat(vec![vec![prompt("go")], uncertain()])),
         ("refusals", concat(vec![vec![prompt("edit")], refusals()])),
@@ -394,6 +393,7 @@ pub fn all() -> Vec<(&'static str, Vec<Step>)> {
     .chain(more::picker())
     .chain(more::refusals())
     .chain(more::mail())
+    .chain(receipts::answers())
     .chain(decide::decisions())
     .collect()
 }
