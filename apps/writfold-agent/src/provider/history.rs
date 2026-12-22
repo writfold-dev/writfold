@@ -2,6 +2,7 @@
 //! over only what is new since the last request; the conversation is the
 //! adapter's, rebuilt only from those releases and the model's own replies,
 //! so the same events always make the same request.
+use super::tools::again;
 use serde_json::{Value, json};
 use std::collections::BTreeMap;
 use writfold_core::native::compact;
@@ -9,6 +10,7 @@ use writfold_harness::{
     bus::Sender,
     event::{Cut, Released},
     id::AgentId,
+    port::Past,
     profile::Rows,
 };
 
@@ -93,6 +95,8 @@ struct One {
 #[derive(Debug, Default)]
 pub struct History {
     agents: BTreeMap<AgentId, One>,
+    /// How many calls of an earlier process were taken back: their IDs.
+    recalled: usize,
 }
 
 impl History {
@@ -103,8 +107,8 @@ impl History {
             match row {
                 Released::Prompt { text } => {
                     // A turn cut short leaves its call unanswered, which
-                    // the provider refuses; answer it as not run.
-                    one.close("not run: the turn was interrupted");
+                    // the provider refuses. The call may have run.
+                    one.close("no result: the turn was interrupted; the call may have taken effect, so check before trying it again");
                     one.items.push(Item::Prompt(text.clone()));
                 }
                 Released::Result { outcome, .. } => {
@@ -166,6 +170,28 @@ impl History {
                 name,
                 arguments,
             });
+        }
+    }
+
+    /// Take back what an earlier process heard and was told (a resume). The
+    /// journal does not keep the provider's call IDs, so the calls get new
+    /// ones; an ID only pairs a call with its output.
+    pub fn recall(&mut self, agent: AgentId, past: Past<'_>) {
+        match past {
+            Past::Released(released) => self.release(agent, released),
+            Past::Said { text, calls } => {
+                let calls = (calls.iter())
+                    .map(|call| {
+                        self.recalled += 1;
+                        (
+                            format!("call_resumed_{}", self.recalled),
+                            call.tool.clone(),
+                            again::encode(&call.tool, &call.subject, &call.args),
+                        )
+                    })
+                    .collect();
+                self.said(agent, text, calls);
+            }
         }
     }
 

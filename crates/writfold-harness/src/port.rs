@@ -2,7 +2,7 @@
 //! client, Core's policy in process, tool adapters and the journal.
 //! The mocks in [`crate::mock`] implement them with canned answers.
 use crate::{
-    event::{Event, Released},
+    event::{Event, Released, Wanted},
     id::AgentId,
     site::{Site, Verdict},
     tool::{Call, Kind, Outcome, Tool},
@@ -27,6 +27,16 @@ pub enum ModelStep {
     Done,
 }
 
+/// One thing that passed between the engine and a model in an earlier
+/// process, as the journal tells it.
+#[derive(Clone, Copy, Debug)]
+pub enum Past<'a> {
+    /// What a request carried to the model.
+    Released(&'a [Released]),
+    /// What a completed response said, with the calls it asked for.
+    Said { text: &'a str, calls: &'a [Wanted] },
+}
+
 /// A model. It sees only what was released to it.
 pub trait Model {
     fn next(&mut self, agent: AgentId, released: &[Released]) -> Vec<ModelStep>;
@@ -40,6 +50,11 @@ pub trait Model {
             .map(|(agent, released)| self.next(*agent, released))
             .collect()
     }
+
+    /// Take back into the agent's conversation what passed before this
+    /// process started (a resume), in order. Nothing is asked. A model that
+    /// keeps no conversation has nothing to take back.
+    fn recall(&mut self, _agent: AgentId, _past: Past<'_>) {}
 
     /// Put `released` into the agent's conversation and return the exact
     /// bytes its request will carry, for the model-request site (#454). A

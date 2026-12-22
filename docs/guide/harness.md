@@ -234,8 +234,9 @@ tracked root, and is never shared.
   further call runs; each one returns `not run: its intent could not be
   journaled`.
 - Starting a session with the ID of one that has a journal resumes it: the
-  events are replayed through the engine, which runs nothing, and the
-  transcript is shown again. A call with an intent and no return prints
+  events are replayed through the engine, which runs nothing, the
+  transcript is shown again, and the model gets its conversation back, so
+  the next request is the one the live session would have sent. A call with an intent and no return prints
   `uncertain: call N TOOL SUBJECT may have taken effect; it is not run
   again`. A turn left in progress is closed by an interrupt. To try an
   uncertain call again, ask again: that is a new call.

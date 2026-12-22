@@ -181,3 +181,29 @@ fn mail_and_adopt_reach_the_engine_as_it_reads_them() {
     assert_eq!((adopt.tool, adopt.kind), ("adopt", Kind::Write));
     assert_eq!(adopt.subject, "main/a");
 }
+
+/// A resumed conversation writes the model's earlier calls again from what
+/// the journal holds; read back, each is the same call.
+#[test]
+fn a_call_written_again_is_the_same_call() {
+    use crate::provider::tools::again::encode;
+    let mut more = examples();
+    more.extend([
+        ("read", json!({"path": "a.rs"})),
+        ("run", json!({"command": "ls"})),
+        ("search", json!({"pattern": "--paths"})),
+        (
+            "spawn",
+            json!({"profile": "p", "prompt": "t", "tree": "shared"}),
+        ),
+        ("spawn", json!({"profile": "p", "prompt": "t"})),
+    ]);
+    for (tool, arguments) in more {
+        let first = decode(tool, &arguments.to_string());
+        let Ok(call) = &first else {
+            panic!("{tool}: {first:?}");
+        };
+        let again = encode(tool, &call.subject, &call.args);
+        assert_eq!(decode(tool, &again), first, "{tool}: {again}");
+    }
+}

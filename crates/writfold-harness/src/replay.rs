@@ -10,31 +10,126 @@
 //! interrupt, which ends the turn (`interrupt_ends`, #464) and shows a
 //! running call as uncertain; to try it again the model or the operator
 //! asks again, and that is a new call.
+//!
+//! The engine keeps no conversation; the model's adapter does. So a resume
+//! also gives the adapter what the journal says passed between the two
+//! ([`Model::recall`]), and the next request carries the conversation the
+//! operator sees.
 use crate::{
     engine::Engine,
-    event::{Command, Event},
-    id::CallId,
+    event::{Command, Event, Released, Wanted},
+    id::{AgentId, CallId},
+    port::{Model, ModelStep, Past},
     turn::Phase,
 };
+use std::collections::BTreeMap;
+
+/// A model that keeps nothing: for a replay that only wants the engine.
+struct NoModel;
+
+impl Model for NoModel {
+    fn next(&mut self, _agent: AgentId, _released: &[Released]) -> Vec<ModelStep> {
+        Vec::new()
+    }
+}
 
 /// The engine after `events`, and every command they produced.
 pub fn replay(events: impl IntoIterator<Item = Event>) -> (Engine, Vec<Command>) {
     let (engine, commands) = Engine::new();
-    replay_in(engine, commands, events)
+    replay_in(engine, commands, events, &mut NoModel)
 }
 
 /// [`replay`] into an engine the host configured (standings, digest) the
-/// way the live session was, so the same events reach the same commands.
-/// `commands` are what building it already produced.
+/// way the live session was, so the same events reach the same commands,
+/// and into `model`, which takes its conversations back. `commands` are what
+/// building the engine already produced.
 pub fn replay_in(
     mut engine: Engine,
     mut commands: Vec<Command>,
     events: impl IntoIterator<Item = Event>,
+    model: &mut dyn Model,
 ) -> (Engine, Vec<Command>) {
+    let mut memory = Memory::default();
     for event in events {
-        commands.extend(engine.step(event));
+        memory.heard(&event, model);
+        let made = engine.step(event);
+        for command in &made {
+            memory.told(command, model);
+        }
+        commands.extend(made);
     }
+    memory.end(model);
     (engine, commands)
+}
+
+/// The text of each agent's response until its end is known: a response
+/// that failed is not part of the conversation, as it was not live.
+#[derive(Default)]
+struct Memory {
+    said: BTreeMap<AgentId, String>,
+}
+
+impl Memory {
+    /// What the model said, by the events its response became.
+    fn heard(&mut self, event: &Event, model: &mut dyn Model) {
+        match event {
+            Event::ModelText { agent, text } => {
+                self.said.entry(*agent).or_default().push_str(text);
+            }
+            Event::ModelCall {
+                agent,
+                tool,
+                kind,
+                subject,
+                args,
+            } => {
+                let call = Wanted {
+                    tool: tool.clone(),
+                    kind: *kind,
+                    subject: subject.clone(),
+                    args: args.clone(),
+                    net: false,
+                };
+                self.close(*agent, &[call], model);
+            }
+            Event::ModelCalls { agent, calls } => self.close(*agent, calls, model),
+            Event::ModelDone { agent } => self.close(*agent, &[], model),
+            Event::ModelFailed { agent, .. } => {
+                self.said.remove(agent);
+            }
+            _ => {}
+        }
+    }
+
+    fn close(&mut self, agent: AgentId, calls: &[Wanted], model: &mut dyn Model) {
+        let text = self.said.remove(&agent).unwrap_or_default();
+        model.recall(agent, Past::Said { text: &text, calls });
+    }
+
+    /// What the engine told the model's adapter. The adapter's own answer
+    /// to a rewind or a cut is in the journal; it is the same one again.
+    fn told(&mut self, command: &Command, model: &mut dyn Model) {
+        match command {
+            Command::Request { agent, released } => {
+                model.recall(*agent, Past::Released(released));
+            }
+            Command::Rewind { agent, passed, .. } => {
+                model.rewind(*agent, *passed);
+            }
+            Command::Cut { agent, keep, owed } => {
+                model.cut(*agent, *keep, *owed);
+            }
+            _ => {}
+        }
+    }
+
+    /// The journal stopped inside a response: its text was shown, so it is
+    /// kept.
+    fn end(&mut self, model: &mut dyn Model) {
+        for agent in self.said.keys().copied().collect::<Vec<_>>() {
+            self.close(agent, &[], model);
+        }
+    }
 }
 
 /// Calls with a journaled intent and no journaled return, in intent order.

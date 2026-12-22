@@ -11,6 +11,7 @@ use writfold_harness::{
     engine::Engine,
     event::{Command, Event, View},
     id::AgentId,
+    port::Model,
     turn::Ended,
 };
 use writfold_harness_view::{layout::Room, live::Composer, scene::Scene};
@@ -71,7 +72,7 @@ pub(crate) fn journaled(
     policy: &CorePolicy,
     session: &str,
     driver: &mut Driver,
-    out: &mut impl Write,
+    (model, out): (&mut dyn Model, &mut impl Write),
 ) -> io::Result<(Engine, Vec<Command>, journal::FileJournal)> {
     let git_dir = (policy.ws.repo.as_ref())
         .map(|repo| repo.git_dir.clone())
@@ -83,7 +84,7 @@ pub(crate) fn journaled(
         &at,
         (&policy.ws, session),
         driver,
-        out,
+        (model, out),
         lost_history(policy, session),
     )?;
     let file = journal::FileJournal::open(&at).map_err(io::Error::other)?;
@@ -108,7 +109,7 @@ fn resume(
     at: &Path,
     (ws, session): (&writfold_kb::workspace::Workspace, &str),
     driver: &mut Driver,
-    out: &mut impl Write,
+    (model, out): (&mut dyn Model, &mut impl Write),
     had_history: bool,
 ) -> io::Result<(Engine, Vec<Command>)> {
     let read = journal::read(at).map_err(|why| {
@@ -136,6 +137,7 @@ fn resume(
         fresh.with_digest(crate::digest::of),
         first,
         read.events,
+        model,
     );
     writeln!(
         out,
@@ -304,7 +306,7 @@ pub(crate) fn configure(
 pub fn run_with(
     at: &Where,
     prompt: String,
-    model: &mut dyn writfold_harness::port::Model,
+    model: &mut dyn Model,
     out: &mut impl Write,
 ) -> io::Result<(u8, CorePolicy)> {
     let mut policy =
@@ -313,7 +315,8 @@ pub fn run_with(
     let set = tool_set(at, &policy);
     attach(&set.kb, &at.run).map_err(io::Error::other)?;
     let mut driver = Driver::default();
-    let (mut engine, first, mut file) = journaled(&policy, &at.session, &mut driver, out)?;
+    let (mut engine, first, mut file) =
+        journaled(&policy, &at.session, &mut driver, (&mut *model, out))?;
     configure(&mut driver, at, &set, true)?; // a script has none to ask (#546)
     let mut scene = Scene::default();
     for command in first {

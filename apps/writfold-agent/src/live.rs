@@ -139,7 +139,7 @@ fn work(
             return Ok(None);
         }
     };
-    let opened = open(&at);
+    let opened = open(&at, &mut *model);
     let (mut policy, set, mut driver, mut engine, mut file, first) = match opened {
         Ok(opened) => opened,
         Err(why) => {
@@ -211,16 +211,24 @@ type Opened = (
 );
 
 /// What a session owns: its policy and tools, and its engine resumed from
-/// its journal.
-fn open(at: &Where) -> io::Result<Opened> {
+/// its journal, the model's conversation with it. What the resume found is
+/// said after the transcript.
+fn open(at: &Where, model: &mut dyn Model) -> io::Result<Opened> {
     let mut policy =
         CorePolicy::open(&at.kb, &at.cwd, &at.session, at.clock).map_err(io::Error::other)?;
     policy.run = Some(at.run.clone());
     let set = session::tool_set(at, &policy);
     session::attach(&set.kb, &at.run).map_err(io::Error::other)?;
     let mut driver = Driver::default();
-    let (engine, first, file) =
-        session::journaled(&policy, &at.session, &mut driver, &mut io::sink())?;
+    let mut found = Vec::new();
+    let (engine, mut first, file) =
+        session::journaled(&policy, &at.session, &mut driver, (model, &mut found))?;
+    first.extend(String::from_utf8_lossy(&found).lines().map(|line| {
+        Command::Show(View::Notice {
+            agent: AgentId::MAIN,
+            text: line.to_owned(),
+        })
+    }));
     session::configure(&mut driver, at, &set, false)?;
     Ok((policy, set, driver, engine, file, first))
 }
