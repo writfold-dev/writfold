@@ -67,6 +67,10 @@ impl Skills {
                     file: node.map(|node| node.file.clone()).unwrap_or_default(),
                     ..Def::default()
                 };
+                let found = self.table.find(DefKind::Skill, id);
+                def.says = found
+                    .and_then(|def| def.description.clone())
+                    .unwrap_or_default();
                 match self.load(id) {
                     Ok(loaded) => {
                         def.about = ends(&loaded.digest);

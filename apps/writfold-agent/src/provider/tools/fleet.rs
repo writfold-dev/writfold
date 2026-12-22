@@ -3,6 +3,7 @@
 //! engine takes: `spawn`'s subject is the profile and its args the JSON
 //! object `engine::spawn_args::options` reads; `mail`'s subject is the
 //! address and its args the text; `adopt`'s subject is the child's address.
+use crate::declared::PROFILE;
 use serde_json::{Value, json};
 
 fn text(about: &str) -> Value {
@@ -14,14 +15,15 @@ pub(super) fn definitions() -> Vec<Value> {
     vec![
         super::function(
             "spawn",
-            "Start a child agent on one task and wait for its report. Several `spawn` calls in one response start their children at the same time, and each report comes back as that call's result. Give each a different `profile` name or a short label. The child holds what its profile grants and never more than you hold. With no `tree` it only reads; `tree` \"shared\" lets it write in your tree (one writer at a time, refused while another holds it); `tree` \"own\" gives it a Git worktree of its own, sealed as one commit that you take with `adopt`.",
-            &json!({"profile": text("a declared agent profile, or a short name for this child"),
+            "Start a child agent on one task and wait for its report. Several `spawn` calls in one response start their children at the same time, and each report comes back as that call's result. Give `profile` for one of the project's declared agent profiles, or `name` for a plain child you name yourself, and only one of them; give each child a different name. The child holds what its profile grants and never more than you hold. With no `tree` it only reads; `tree` \"shared\" lets it write in your tree (one writer at a time, refused while another holds it); `tree` \"own\" gives it a Git worktree of its own, sealed as one commit that you take with `adopt`.",
+            &json!({"profile": text("the ID of a declared agent profile"),
+                    "name": text("a short name for a child with no profile"),
                     "prompt": text("the child's task, complete in itself: it sees nothing of this conversation"),
                     "tree": {"type": "string", "enum": ["own", "shared"],
                              "description": "where the child may write; omit for a read-only child"},
                     "askable": {"type": "array", "items": {"type": "string"},
                                 "description": "the effects the child may ask the operator for, by name, such as `network`; never more than you may ask"}}),
-            &["profile", "prompt"],
+            &["prompt"],
         ),
         super::function(
             "mail",
@@ -41,8 +43,15 @@ pub(super) fn definitions() -> Vec<Value> {
 
 /// A spawn's subject and its args object.
 pub(super) fn spawn(value: &Value) -> Result<(String, String), String> {
-    let profile = super::string(value, "profile")?;
     let mut args = serde_json::Map::new();
+    let who = match (value.get("profile"), value.get("name")) {
+        (Some(_), None) => {
+            args.insert(PROFILE.into(), json!(true));
+            super::string(value, "profile")?
+        }
+        (None, Some(_)) => super::string(value, "name")?,
+        _ => return Err("spawn: give `profile` or `name`, and only one".into()),
+    };
     args.insert("task".into(), json!(super::string(value, "prompt")?));
     match value.get("tree").map(Value::as_str) {
         None => {}
@@ -62,7 +71,7 @@ pub(super) fn spawn(value: &Value) -> Result<(String, String), String> {
             .ok_or("spawn: \"askable\" is a list of names")?;
         args.insert("askable".into(), json!(names));
     }
-    Ok((profile, Value::Object(args).to_string()))
+    Ok((who, Value::Object(args).to_string()))
 }
 
 /// A mail's subject (the address) and args (the text).

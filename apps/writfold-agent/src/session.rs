@@ -231,7 +231,9 @@ pub(crate) fn instruct(
     // Said once, before the conversation: a resumed one holds results that
     // may no longer be true. An edit needs a fresh read regardless.
     let resumed = (engine.applied() > 0).then_some(RESUMED);
+    let declared = crate::declared::row(&policy.declared());
     let row = (found.row.iter().map(String::as_str))
+        .chain(declared.as_deref())
         .chain(resumed)
         .collect::<Vec<_>>()
         .join("\n\n");
@@ -272,7 +274,7 @@ pub fn run_with(
         }
     }
     instruct(at, &engine, &mut driver, (&mut *model, &mut policy));
-    crate::profiles::tell(&at.kb, &mut driver);
+    crate::profiles::tell((&at.kb, &at.cwd), &mut driver);
     driver.push(Event::SessionStart);
     driver.push(Event::Prompt {
         agent: AgentId::MAIN,

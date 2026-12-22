@@ -5,25 +5,25 @@ event: response.output_item.added
 data: {"type":"response.output_item.added","output_index":0,"item":{"type":"function_call","id":"fc_0","call_id":"call_alpha","name":"spawn","arguments":""}}
 
 event: response.function_call_arguments.delta
-data: {"type":"response.function_call_arguments.delta","item_id":"fc_0","output_index":0,"delta":"{\"profile\":\"alpha\",\"prompt\":\"task-alpha: say what you found\"}"}
+data: {"type":"response.function_call_arguments.delta","item_id":"fc_0","output_index":0,"delta":"{\"name\":\"alpha\",\"prompt\":\"task-alpha: say what you found\"}"}
 
 event: response.function_call_arguments.done
-data: {"type":"response.function_call_arguments.done","item_id":"fc_0","output_index":0,"arguments":"{\"profile\":\"alpha\",\"prompt\":\"task-alpha: say what you found\"}"}
+data: {"type":"response.function_call_arguments.done","item_id":"fc_0","output_index":0,"arguments":"{\"name\":\"alpha\",\"prompt\":\"task-alpha: say what you found\"}"}
 
 event: response.output_item.done
-data: {"type":"response.output_item.done","output_index":0,"item":{"type":"function_call","id":"fc_0","call_id":"call_alpha","name":"spawn","arguments":"{\"profile\":\"alpha\",\"prompt\":\"task-alpha: say what you found\"}"}}
+data: {"type":"response.output_item.done","output_index":0,"item":{"type":"function_call","id":"fc_0","call_id":"call_alpha","name":"spawn","arguments":"{\"name\":\"alpha\",\"prompt\":\"task-alpha: say what you found\"}"}}
 
 event: response.output_item.added
 data: {"type":"response.output_item.added","output_index":1,"item":{"type":"function_call","id":"fc_1","call_id":"call_beta","name":"spawn","arguments":""}}
 
 event: response.function_call_arguments.delta
-data: {"type":"response.function_call_arguments.delta","item_id":"fc_1","output_index":1,"delta":"{\"profile\":\"beta\",\"prompt\":\"task-beta: say what you found\"}"}
+data: {"type":"response.function_call_arguments.delta","item_id":"fc_1","output_index":1,"delta":"{\"name\":\"beta\",\"prompt\":\"task-beta: say what you found\"}"}
 
 event: response.function_call_arguments.done
-data: {"type":"response.function_call_arguments.done","item_id":"fc_1","output_index":1,"arguments":"{\"profile\":\"beta\",\"prompt\":\"task-beta: say what you found\"}"}
+data: {"type":"response.function_call_arguments.done","item_id":"fc_1","output_index":1,"arguments":"{\"name\":\"beta\",\"prompt\":\"task-beta: say what you found\"}"}
 
 event: response.output_item.done
-data: {"type":"response.output_item.done","output_index":1,"item":{"type":"function_call","id":"fc_1","call_id":"call_beta","name":"spawn","arguments":"{\"profile\":\"beta\",\"prompt\":\"task-beta: say what you found\"}"}}
+data: {"type":"response.output_item.done","output_index":1,"item":{"type":"function_call","id":"fc_1","call_id":"call_beta","name":"spawn","arguments":"{\"name\":\"beta\",\"prompt\":\"task-beta: say what you found\"}"}}
 
 event: response.completed
 data: {"type":"response.completed","response":{"id":"resp_3","status":"completed","usage":{"input_tokens":300,"output_tokens":60,"total_tokens":360}}}

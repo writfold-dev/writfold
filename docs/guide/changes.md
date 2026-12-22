@@ -10,6 +10,7 @@ A line marked **fix** changed an answer that was wrong; anything depending on th
 
 ## Unreleased
 
+- **fix: agent profiles in your repository are found.** `/agents` and `spawn` read only the KB's. The model is now told the declared skills and profiles when a session starts, and naming a profile that does not exist starts nothing and lists the ones that do (#915).
 - **fix: listing files found almost none.** `search` with `paths: "*"` listed only the top folder and called it complete. A glob with no `/` now matches a name at any depth, a folder's name lists what is in it, and a listing that finds nothing names a wider glob (#914).
 - In a permission box, the digit of "No, and say what to do instead" waits for your words; it refused at once. The hints name the keys this box has, with `y` and `n` (#905).
 - A command whose program the sandbox does not show says where the program is and how to show it, instead of `bwrap: execvp`. Results that no rule refused start with `error:`; `refused:` is kept for rules and for you (#907).

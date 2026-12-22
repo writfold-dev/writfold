@@ -14,7 +14,8 @@ use std::path::Path;
 use writfold_core::native::grants::Grants;
 use writfold_harness::profile::{Profile, grants_named};
 use writfold_harness_view::declared::Def;
-use writfold_kb::agents::{DefKind, inspect};
+use writfold_kb::agents::{DefKind, inspect, refs::Table};
+use writfold_kb::defs::lint::enclosing;
 
 /// The effect a tool name asks for, by its last word; `None` for a name
 /// the table does not know.
@@ -58,12 +59,18 @@ pub fn asks_of(tools: &[String]) -> Grants {
     })
 }
 
+/// The definitions of the KB and of the repository around `cwd`, as `kb lint`
+/// and the skills read them (#915).
+pub fn table(kb: &Path, cwd: &Path) -> Table {
+    inspect::table_at(kb, enclosing(kb, cwd).as_deref())
+}
+
 /// Every declared profile: what it asks, and the rows its child starts
 /// with (the profile's instructions, then each skill's, in order). A
 /// profile whose closure cannot be resolved is left out: the spawn then
 /// says `agent prepare`'s refusal.
-pub fn declared(kb: &Path) -> Vec<Profile> {
-    let table = inspect::table_at(kb, None);
+pub fn declared(kb: &Path, cwd: &Path) -> Vec<Profile> {
+    let table = table(kb, cwd);
     let mut found = Vec::new();
     for def in table.defs.iter().filter(|def| def.kind == DefKind::Agent) {
         if inspect::decide(&table, &def.id).1.is_err() {
@@ -101,13 +108,19 @@ pub fn declared(kb: &Path) -> Vec<Profile> {
 
 /// What `/agents` lists (#851): every profile a file declares, one that
 /// cannot be spawned with the reason.
-pub fn listed(kb: &Path) -> Vec<Def> {
-    let table = inspect::table_at(kb, None);
+pub fn listed(kb: &Path, cwd: &Path) -> Vec<Def> {
+    let table = table(kb, cwd);
+    let top = enclosing(kb, cwd);
     let kind = writfold_kb::defs::graph::NodeKind::Agent;
     let mut found: Vec<Def> = (table.graph.nodes.iter())
         .filter(|node| node.kind == kind)
         .map(|node| {
             let file = format!(".writfold/agents/{}.toml", node.id);
+            // The repository's files are named `REPOSITORY:PATH`.
+            let root = match (&top, node.file.starts_with(".writfold/")) {
+                (Some(top), false) => top.as_path(),
+                _ => kb,
+            };
             let def = table.find(DefKind::Agent, &node.id);
             let off = match (node.read, inspect::decide(&table, &node.id).1) {
                 (false, _) => Some("its file does not parse: cannot be spawned".to_owned()),
@@ -118,7 +131,10 @@ pub fn listed(kb: &Path) -> Vec<Def> {
                 id: node.id.clone(),
                 file: node.file.clone(),
                 about: def.map(about).unwrap_or_default(),
-                text: std::fs::read_to_string(kb.join(&file))
+                says: def
+                    .and_then(|def| def.description.clone())
+                    .unwrap_or_default(),
+                text: std::fs::read_to_string(root.join(&file))
                     .unwrap_or_else(|why| format!("{file}: {why}")),
                 off,
             }
@@ -146,8 +162,8 @@ fn about(def: &writfold_kb::agents::Def) -> String {
 }
 
 /// Tell the engine of the declared profiles, if there are any.
-pub fn tell(kb: &Path, driver: &mut writfold_harness::drive::Driver) {
-    let declared = declared(kb);
+pub fn tell((kb, cwd): (&Path, &Path), driver: &mut writfold_harness::drive::Driver) {
+    let declared = declared(kb, cwd);
     if !declared.is_empty() {
         driver.push(writfold_harness::event::Event::Profiles(declared));
     }

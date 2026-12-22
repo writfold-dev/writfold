@@ -208,3 +208,71 @@ fn the_modes_checks_run_over_the_report_and_what_is_unmet_is_told_not_withheld()
     assert!(flat.contains("Answered."), "{text}");
     Ok(())
 }
+
+const NAMED: &str = r#"{"prompt": "Get it reviewed.",
+ "turns": [
+  [{"call": {"tool": "spawn", "kind": "spawn", "subject": "stranger", "args": "{\"task\": \"Look.\", \"declared\": true}"}}],
+  [{"call": {"tool": "spawn", "kind": "spawn", "subject": "reviewer", "args": "{\"task\": \"Review PR 42.\", \"declared\": true}"}}],
+  [{"text": "Answered."}, "done"]
+ ],
+ "children": {"1": [[{"text": "Two claims hold."}, "done"]]}}"#;
+
+/// #915: the profile is in the repository the session works in, not in the
+/// KB. A spawn that names it starts it, and one that names a profile no file
+/// declares starts nothing and says what is declared.
+#[test]
+fn a_repositorys_profile_is_spawned_and_an_undeclared_one_starts_nothing() -> TestResult {
+    let (_dir, kb, run) = world("repo-profile")?;
+    for rule in ["guidelines-first", "look-it-up"] {
+        std::fs::remove_file(kb.join(format!(".writfold/guards/{rule}.toml")))?;
+    }
+    put(
+        &kb.join(".writfold/plans/claims-review.toml"),
+        &PLAN.replace("deliver:pr-comment", "unit"),
+    )?;
+    put(&kb.join(".writfold/gates/unit.toml"), GATE)?;
+    git(&kb, &["add", "-A"])?;
+    git(&kb, &["commit", "-q", "-m", "plan"])?;
+    let app = kb.with_file_name("app");
+    put(&app.join(".writfold/tools/repo.read.toml"), TOOL)?;
+    put(&app.join(".writfold/skills/verify-claims.toml"), SKILL)?;
+    put(
+        &app.join(".writfold/agents/reviewer.toml"),
+        &agent_toml("fuel = 4\n"),
+    )?;
+    git(&app, &["init", "-q"])?;
+    git(&app, &["add", "-A"])?;
+    git(&app, &["commit", "-q", "-m", "profiles"])?;
+    let words = ["plan", "use", "claims-review", "--run", &run].map(str::to_owned);
+    let out = writfold_app::kb::main(&words, kb.clone());
+    assert_eq!(out.code, 0, "{}{}", out.stdout, out.stderr);
+    put(&script_of(&kb), NAMED)?;
+    let out = Command::new(env!("CARGO_BIN_EXE_writfold-agent"))
+        .env("TMPDIR", kb.with_file_name("tmp"))
+        .current_dir(&app)
+        .arg("--kb")
+        .arg(&kb)
+        .args(["--run", &run, "--session", "s-repo", "--script"])
+        .arg(script_of(&kb))
+        .output()?;
+    let text = String::from_utf8_lossy(&[out.stdout, out.stderr].concat()).into_owned();
+    in_order(
+        &text,
+        &[
+            "● Spawn(stranger)",
+            "no profile stranger is declared; declared: reviewer",
+            "next: spawn with `name`",
+            "● Spawn(reviewer)",
+            "● Answered.",
+        ],
+    );
+    let journal = std::fs::read_to_string(kb.join(".git/writfold/journal/session-s-repo.jsonl"))?;
+    assert!(journal.contains("Two claims hold."), "{journal}");
+    assert!(
+        journal.contains("verify-claims"),
+        "the profile's rows: {journal}"
+    );
+    let invocations = kb.join("runs").join(&run).join("invocations");
+    assert_eq!(std::fs::read_dir(invocations)?.count(), 1);
+    Ok(())
+}

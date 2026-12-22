@@ -209,3 +209,24 @@ fn the_stop_key_ends_a_command_and_its_descendants_within_the_budget() -> TestRe
     }
     Ok(())
 }
+
+/// #907: a folder that is not there is a mistake in the call, not a refusal,
+/// and says what to do.
+#[test]
+fn a_named_folder_that_does_not_exist_says_what_to_name() -> TestResult {
+    if !contained() {
+        return Ok(());
+    }
+    let run = tool("nofolder")?;
+    let asked = call(
+        "true",
+        serde_json::json!({"read": ["/nonexistent-writfold"], "why": "to look"}),
+    );
+    run.approve(&asked);
+    let out = run.run(&asked, &mut |_| {});
+    assert_eq!(
+        out.text,
+        "error: /nonexistent-writfold: No such file or directory (os error 2)\nnext: name a folder that exists, such as its parent, or create it inside the work tree"
+    );
+    Ok(())
+}

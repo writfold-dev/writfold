@@ -11,10 +11,11 @@
 //! (`native::run::credits`): gates run with `kb gate run`, which Core
 //! records. A command that outlives its time is stopped with every
 //! descendant and returns an error, never nothing.
-mod args;
+pub(crate) mod args;
 mod barred;
 mod inventory;
 mod keep;
+mod said;
 pub(crate) mod sandbox;
 pub mod stops;
 
@@ -62,6 +63,35 @@ pub struct Run {
 }
 
 impl Run {
+    /// What the proved admission gives this call: write, network, and
+    /// whether it runs open; else why it does not run.
+    fn admitted(&self, call: &Call, want: &args::Asked) -> Result<(bool, bool, bool), String> {
+        let contained = if sandbox::available() {
+            Fact::Met
+        } else {
+            Fact::Unmet
+        };
+        if needs_why(want, self.held) && want.why.is_none() {
+            return Err("error: a call that asks for more than the sandbox gives needs \"why\": one sentence, shown to the operator as your words\nnext: ask again with \"why\"".into());
+        }
+        let reach = Reach {
+            write: want.write,
+            network: want.network,
+            folders: want.names_folders(),
+            outside: want.outside,
+        };
+        let approved = self.approved(call);
+        match admit(Worker::Writer, self.held, contained, reach, approved) {
+            Admission::Run {
+                write,
+                network,
+                contained,
+                ..
+            } => Ok((write, network, !contained)),
+            Admission::Refused(why) => Err(barred::said(why)),
+        }
+    }
+
     /// Whether the operator approved this exact call, spending the approval.
     fn approved(&self, call: &Call) -> bool {
         self.approvals
@@ -248,44 +278,14 @@ impl Tool for Run {
             Ok(want) => want,
             Err(why) => return failed(why),
         };
-        let contained = if sandbox::available() {
-            Fact::Met
-        } else {
-            Fact::Unmet
-        };
-        if needs_why(&want, self.held) && want.why.is_none() {
-            return failed("error: a call that asks for more than the sandbox gives needs \"why\": one sentence, shown to the operator as your words\nnext: ask again with \"why\"".into());
-        }
-        let reach = Reach {
-            write: want.write,
-            network: want.network,
-            folders: want.names_folders(),
-            outside: want.outside,
-        };
-        let admitted = admit(
-            Worker::Writer,
-            self.held,
-            contained,
-            reach,
-            self.approved(call),
-        );
-        let (write, network, open) = match admitted {
-            Admission::Run {
-                write,
-                network,
-                contained,
-                ..
-            } => (write, network, !contained),
-            Admission::Refused(why) => return failed(barred::said(why)),
+        let (write, network, open) = match self.admitted(call, &want) {
+            Ok(admitted) => admitted,
+            Err(why) => return failed(why),
         };
         let home = std::env::var_os("HOME").map(PathBuf::from);
         let more = match self.folders(&want, home.as_deref()) {
             Ok(more) => more,
-            Err(why) => {
-                return failed(format!(
-                    "error: {why}\nnext: name a folder that exists, such as its parent, or create it inside the work tree"
-                ));
-            }
+            Err(why) => return failed(why),
         };
         let root = match self.trees.root(call.agent, &self.tree) {
             Ok(root) => root,
@@ -328,7 +328,7 @@ impl Tool for Run {
             (call.id, &mut text),
         );
         self.roots_note(&mut text);
-        report(
+        said::report(
             (ended, open, want.timeout),
             attributed.0,
             &attributed.1,
@@ -389,94 +389,13 @@ impl Run {
         let resolve = |names: &[String]| {
             names
                 .iter()
-                .map(|name| sandbox::resolve(name, home))
+                .map(|name| sandbox::resolve(name, home).map_err(|why| format!("error: {why}\nnext: name a folder that exists, such as its parent, or create it inside the work tree")))
                 .collect::<Result<Vec<_>, _>>()
         };
         Ok(sandbox::Folders {
             read: resolve(&want.read)?,
             write: resolve(&want.folders)?,
         })
-    }
-}
-
-/// The result: what the command printed, then one line for each thing it
-/// did, which are also the first words of its receipt (#908).
-fn report(
-    (ended, open, limit): (Ended, bool, Duration),
-    attributed: Attribution,
-    changed: &[PathBuf],
-    text: &mut String,
-) -> Outcome {
-    let ended = match ended {
-        Ended::Exited(code) => Did::Exit(code),
-        Ended::TimedOut => Did::TimedOut {
-            after_s: limit.as_secs(),
-        },
-        Ended::Cancelled => Did::Stopped,
-        Ended::NotStarted(why) => return failed(format!("the command did not start: {why}")),
-    };
-    text.push_str(&format!("\n{}", ended.words()));
-    text.push_str(match ended {
-        Did::TimedOut { .. } | Did::Stopped => {
-            ": the command and every process it started were stopped\n"
-        }
-        _ => "\n",
-    });
-    // The shell's own word for a program it did not find.
-    if !open && ended == Did::Exit(Some(127)) {
-        text.push_str("the shell did not find a program on the sandbox's path\n");
-        text.push_str(barred::TOOL_ROOTS);
-        text.push('\n');
-    }
-    let mut status = match ended {
-        Did::TimedOut { .. } | Did::Stopped => Status::Error,
-        _ => Status::Ok,
-    };
-    let mut did = vec![ended];
-    let listed: Vec<String> = (changed.iter().take(20))
-        .map(|path| path.display().to_string())
-        .collect();
-    let listed = listed.join(", ");
-    match attributed {
-        Attribution::Clean => text.push_str("changed nothing on disk\n"),
-        Attribution::Changed(_) => {
-            let files = Did::Changed {
-                files: u64::try_from(changed.len()).unwrap_or(u64::MAX),
-            };
-            text.push_str(&format!("{}: {listed}\n", files.words()));
-            did.push(files);
-        }
-        Attribution::Unknown => {
-            text.push_str(&format!(
-                "{}: the inventory of the work tree was incomplete\n",
-                Did::Unknown.words()
-            ));
-            did.push(Did::Unknown);
-        }
-        Attribution::Violation => {
-            text.push_str(&format!(
-                "violation: it changed what it had no right to: {listed}\n"
-            ));
-            status = Status::Error;
-        }
-    }
-    if open {
-        text.push_str(&format!(
-            "{} outside the work tree: it ran outside the sandbox\n",
-            Did::Unobserved.words()
-        ));
-        did.push(Did::Unobserved);
-    }
-    Outcome {
-        status,
-        text: std::mem::take(text),
-        receipt: Receipt {
-            record: None,
-            source: None,
-            coverage: Coverage::Unknown,
-            lines: None,
-        },
-        did,
     }
 }
 

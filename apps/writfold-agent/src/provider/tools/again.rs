@@ -13,12 +13,16 @@ fn object(args: &str) -> Map<String, Value> {
     }
 }
 
-fn spawn(profile: &str, args: &str) -> Value {
+fn spawn(who: &str, args: &str) -> Value {
     let mut map = object(args);
     let task = map.remove("task").unwrap_or_default();
     // Implied by a shared tree; the model never says it.
     map.remove("write");
-    map.insert("profile".into(), json!(profile));
+    let key = match map.remove(crate::declared::PROFILE) {
+        Some(_) => "profile",
+        None => "name",
+    };
+    map.insert(key.into(), json!(who));
     map.insert("prompt".into(), task);
     Value::Object(map)
 }

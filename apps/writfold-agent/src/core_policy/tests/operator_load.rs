@@ -84,7 +84,7 @@ fn the_lists_name_what_cannot_be_used_and_why() -> TestResult {
         ]
     );
     assert_eq!(listed[1].text, "Keep notes.\n");
-    let agents = crate::profiles::listed(&at);
+    let agents = crate::profiles::listed(&at, &at);
     let rows: Vec<_> = (agents.iter())
         .map(|def| (def.id.as_str(), def.off.clone(), def.about.as_str()))
         .collect();
