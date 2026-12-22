@@ -11,7 +11,7 @@ B|❯ push it
 == box (8 rows)
  |╭─ tester asks · 1 of 3
  :fffmmmmmm     ddddddddd
- |│ shell: this runs outside the sandbox. Allow it?
+ |│ shell: this changes the work tree. Allow it?
  :ff
  |│ $ git push origin main
  :ffSSSSSSSSSSSSSSSSSSSSSS
@@ -43,7 +43,7 @@ B|❯ push it
 == box (8 rows)
  |╭─ tester asks · 1 of 3
  :fffmmmmmm     ddddddddd
- |│ shell: this runs outside the sandbox. Allow it?
+ |│ shell: this changes the work tree. Allow it?
  :ff
  |│ $ git push origin main
  :ffSSSSSSSSSSSSSSSSSSSSSS
@@ -75,7 +75,7 @@ B|> push it
 == box (8 rows)
  |+- tester asks - 1 of 3
  :fffmmmmmm     ddddddddd
- || shell: this runs outside the sandbox. Allow it?
+ || shell: this changes the work tree. Allow it?
  :ff
  || $ git push origin main
  :ffSSSSSSSSSSSSSSSSSSSSSS

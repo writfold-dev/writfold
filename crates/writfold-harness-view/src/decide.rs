@@ -345,7 +345,10 @@ impl Box {
                     "the network" => "this needs the network",
                     "folders" => "this reaches folders beyond the work tree",
                     rung if rung.starts_with("publishing") => "this publishes",
-                    _ => "this runs outside the sandbox",
+                    "no sandbox" => "this runs outside the sandbox",
+                    "a web page" => "this reads a web page",
+                    "delivery" => "this checks a candidate for delivery",
+                    _ => "this changes the work tree",
                 };
                 format!("{}: {what}. Allow it?", ask.tool)
             }
@@ -374,15 +377,21 @@ impl Box {
         };
         out.push(ruled(Tone::Plain, &Self::question_of_kind(ask)));
         let width = layout::text_width(room).saturating_sub(4).max(1);
-        let rows = command_rows(&ask.subject, width, room.measure);
+        let rows = text::asked_rows(ask, width, room.measure);
+        let command = ask.detail.change.is_empty();
         let shown = rows.iter().skip(self.scroll).take(WINDOW);
-        for (index, text) in shown.enumerate() {
-            let lead = if index == 0 && self.scroll == 0 {
+        for (index, (fill, text)) in shown.enumerate() {
+            let lead = if command && index == 0 && self.scroll == 0 {
                 "$ "
             } else {
                 "  "
             };
-            out.push(ruled(Tone::Strong, &format!("{lead}{text}")));
+            let line = ruled(Tone::Strong, &format!("{lead}{text}"));
+            out.push(if *fill == Fill::None {
+                line
+            } else {
+                line.filled(*fill)
+            });
         }
         if rows.len() > WINDOW {
             let end = self.scroll.saturating_add(WINDOW).min(rows.len());

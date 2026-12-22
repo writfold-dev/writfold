@@ -247,8 +247,11 @@ press(row, column + 12, 2)
 copied('src/a-b.rs:1')
 time.sleep(0.6)
 press(row, column + 12, 3)
-time.sleep(1)
-got = open(CLIP).read()
+for _ in range(40):
+    got = open(CLIP).read()
+    if got == 'row 50 of src/a-b.rs:1 end':
+        break
+    time.sleep(0.25)
 if got != 'row 50 of src/a-b.rs:1 end':
     fail(f'three presses take the line: {got!r}')
 os.remove(CLIP)
@@ -256,7 +259,10 @@ print('ok   dragging, two and three presses select, and letting go copies')
 tmux('send-keys', '-t', 'one', '-l', 'half a thought')
 time.sleep(0.5)
 key('C-c')
-time.sleep(1)
+for _ in range(40):
+    if os.path.exists(CLIP):
+        break
+    time.sleep(0.25)
 if not os.path.exists(CLIP) or not any('half a thought' in r for r in shown()):
     fail('ctrl+c with a selection copies it and leaves the prompt')
 key('C-c')

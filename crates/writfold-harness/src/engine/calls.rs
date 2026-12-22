@@ -374,7 +374,11 @@ impl Engine {
             }
         };
         self.inject(agent, verdict, out);
-        if !passed {
+        // A call that asks is not refused: it waits, and whoever settles the
+        // request says how. Kept as a refusal, it would be what the model is
+        // given in place of an approved call's result.
+        let asks = matches!(phase, Phase::Judging(..)) && verdict.decision == Decision::Ask;
+        if !passed && !asks {
             let refused = match (phase, id) {
                 (Phase::Judging(..), Some(id)) => Refused::Call(id, pos),
                 _ => Refused::Other,

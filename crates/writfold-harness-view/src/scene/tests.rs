@@ -233,3 +233,30 @@ fn deltas_are_painted_and_replaced_by_the_text_that_follows() {
         (Some("one more".into()), Some("two ".into()))
     );
 }
+
+/// Output is shown as its rows, not double-spaced, tabs as spaces; and when
+/// a call returns the status says the model is waited for, not the call.
+#[test]
+fn output_keeps_its_rows_and_a_finished_call_leaves_the_status() {
+    let main = AgentId::MAIN;
+    let call = writfold_harness::id::CallId(1);
+    let mut scene = Scene::default();
+    scene.apply(&View::AgentAdded {
+        agent: main,
+        parent: None,
+        name: "main".into(),
+    });
+    scene.apply(&View::Prompt {
+        agent: main,
+        text: "go".into(),
+    });
+    scene.started(main, call, "run", "make");
+    scene.output(call, "one\n");
+    scene.output(call, "\ttwo\n\nfour\n");
+    let block = scene.blocks.last().map(|b| (b.body.as_str(), b.lines));
+    assert_eq!(block, Some(("one\n    two\n\nfour\n", 4)));
+    let status = |scene: &Scene| scene.agents.first().map(|row| row.status.clone());
+    assert_eq!(status(&scene).as_deref(), Some("Run(make)"));
+    scene.finished(call, Status::Ok, "exit 0");
+    assert_eq!(status(&scene).as_deref(), Some("thinking"));
+}

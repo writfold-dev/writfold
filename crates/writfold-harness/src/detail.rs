@@ -18,6 +18,8 @@ pub struct Detail {
     pub read: Vec<String>,
     /// Folders named to write.
     pub write: Vec<String>,
+    /// An edit's rows, each with its sign: `- old`, then `+ new`.
+    pub change: Vec<String>,
     /// What this rung adds to a command.
     pub adds: String,
     /// What the command would have had without it.
@@ -70,11 +72,49 @@ pub fn of(call: &Call, digest: String) -> Detail {
         why: string(&call.args, "why"),
         read: strings(&call.args, "read"),
         write: strings(&call.args, "write"),
+        change: change(call),
         adds: adds.to_owned(),
         without: without.to_owned(),
         digest,
         owed: None,
     }
+}
+
+/// The rows an edit takes out and puts in, in the order of its
+/// replacements; a new file is all `+`. The arguments are compact JSON, so
+/// a key inside a string has its quotes escaped and is never found.
+fn change(call: &Call) -> Vec<String> {
+    if call.kind != crate::tool::Kind::Write {
+        return Vec::new();
+    }
+    let signed = |sign: &str, text: &str| -> Vec<String> {
+        text.lines().map(|row| format!("{sign} {row}")).collect()
+    };
+    let before = every(&call.args, "before");
+    let after = every(&call.args, "after");
+    let mut out: Vec<String> = (before.iter().zip(&after))
+        .flat_map(|(old, new)| [signed("-", old), signed("+", new)].concat())
+        .collect();
+    for text in every(&call.args, "create") {
+        out.extend(signed("+", &text));
+    }
+    out
+}
+
+/// The string value of every `key` in `args`, in order.
+fn every(args: &str, key: &str) -> Vec<String> {
+    let open = format!("\"{key}\":\"");
+    let mut rest = args;
+    let mut out = Vec::new();
+    while let Some(at) = rest.find(&open) {
+        rest = after(rest, at.saturating_add(open.len()));
+        let Some((text, end)) = quoted(rest) else {
+            break;
+        };
+        out.push(text);
+        rest = after(rest, end);
+    }
+    out
 }
 
 /// What a publish through an MCP route does, said plainly (#469): the host
@@ -114,6 +154,7 @@ fn quoted(text: &str) -> Option<(String, usize)> {
             '\\' => match chars.next()?.1 {
                 'n' => out.push('\n'),
                 't' => out.push('\t'),
+                'r' => out.push('\r'),
                 'u' => {
                     let hex: String = chars.by_ref().take(4).map(|(_, c)| c).collect();
                     out.push(
@@ -193,6 +234,31 @@ mod tests {
         assert_eq!(d.write, ["~/out"]);
         assert_eq!(d.why.as_deref(), Some("it says \"hi\"\nthen builds"));
         assert_eq!(d.digest, "sha256:x");
+    }
+
+    #[test]
+    fn an_edit_is_shown_as_its_rows() {
+        let edit = |args: &str| {
+            let call = Call {
+                kind: Kind::Write,
+                ..run(args)
+            };
+            of(&call, String::new()).change
+        };
+        assert_eq!(
+            edit(r#"{"after":"  b\n  \"before\":\"no\"","before":"  a"}"#),
+            ["-   a", "+   b", r#"+   "before":"no""#]
+        );
+        assert_eq!(
+            edit(r#"{"edits":[{"after":"2","before":"1"},{"after":"4","before":"3"}]}"#),
+            ["- 1", "+ 2", "- 3", "+ 4"]
+        );
+        assert_eq!(edit(r#"{"create":"x\ny\n"}"#), ["+ x", "+ y"]);
+        assert!(
+            of(&run(r#"{"before":"a","after":"b"}"#), String::new())
+                .change
+                .is_empty()
+        );
     }
 
     #[test]

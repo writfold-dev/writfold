@@ -11,7 +11,7 @@ B|❯ push it
 == box (8 rows)
  |╭─ tester asks · 1 of 1
  :fffmmmmmm     ddddddddd
- |│ shell: this runs outside the sandbox. Allow it?
+ |│ shell: this changes the work tree. Allow it?
  :ff
  |│ $ npm publish --access public
  :ffSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
@@ -45,7 +45,7 @@ B|❯ push it
 == box (8 rows)
  |╭─ tester asks · 1 of 1
  :fffmmmmmm     ddddddddd
- |│ shell: this runs outside the sandbox. Allow it?
+ |│ shell: this changes the work tree. Allow it?
  :ff
  |│ $ npm publish --access public
  :ffSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
@@ -79,7 +79,7 @@ B|> push it
 == box (8 rows)
  |+- tester asks - 1 of 1
  :fffmmmmmm     ddddddddd
- || shell: this runs outside the sandbox. Allow it?
+ || shell: this changes the work tree. Allow it?
  :ff
  || $ npm publish --access public
  :ffSSSSSSSSSSSSSSSSSSSSSSSSSSSSS

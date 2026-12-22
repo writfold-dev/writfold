@@ -1,6 +1,7 @@
 //! What a box shows of a command: its bytes, escaped, cut into rows.
 use crate::{
     layout::{self, Room},
+    line::Fill,
     scene::AskRow,
 };
 
@@ -46,9 +47,31 @@ pub fn command_rows(subject: &str, width: usize, measure: layout::Measure) -> Ve
     rows
 }
 
-/// How many rows the command takes in this room.
+/// What the box is about, as rows: the command, or an edit's file and then
+/// its rows, each keeping its sign's background where it wraps.
+pub(super) fn asked_rows(
+    ask: &AskRow,
+    width: usize,
+    measure: layout::Measure,
+) -> Vec<(Fill, String)> {
+    let filled = |fill: Fill, text: &str| {
+        (command_rows(text, width, measure).into_iter()).map(move |row| (fill, row))
+    };
+    let mut out: Vec<_> = filled(Fill::None, &ask.subject).collect();
+    for row in &ask.detail.change {
+        let fill = if row.starts_with('-') {
+            Fill::Removed
+        } else {
+            Fill::Added
+        };
+        out.extend(filled(fill, row));
+    }
+    out
+}
+
+/// How many rows that takes in this room.
 pub fn total_rows(ask: &AskRow, room: Room) -> usize {
     let width = layout::text_width(room).saturating_sub(4).max(1);
     // A question's text is its subject, shown without a `$`.
-    command_rows(&ask.subject, width, room.measure).len()
+    asked_rows(ask, width, room.measure).len()
 }
