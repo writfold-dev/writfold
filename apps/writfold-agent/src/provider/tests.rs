@@ -9,7 +9,6 @@ mod live;
 mod loopback;
 mod parallel;
 mod plan;
-mod probe;
 mod resume;
 mod schema;
 mod tape;
