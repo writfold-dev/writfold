@@ -54,11 +54,11 @@ pub fn misfit(path: &str, args: &str, total: u64) -> Option<String> {
     };
     match range(args) {
         None => Some(format!(
-            "refused: {:?} is not a line range (L5-L9, 5-9 or L5); next: {whole}",
+            "error: {:?} is not a line range (L5-L9, 5-9 or L5); next: {whole}",
             args.trim()
         )),
         Some((first, _)) if first > total => Some(format!(
-            "refused: {path} has {total} lines and the range starts at line {first}; next: {whole}"
+            "error: {path} has {total} lines and the range starts at line {first}; next: {whole}"
         )),
         Some(_) => None,
     }
@@ -87,7 +87,7 @@ pub fn select(bytes: &[u8], name: &str, args: &str) -> Result<(Range, Lines), St
     let count = asked.min(available);
     if explicit.is_some() && count > max_lines {
         return Err(format!(
-            "refused: L{first}-L{} is {count} lines and a read returns at most {HARD_LINES}; next: read {name} L{first}-L{}",
+            "error: L{first}-L{} is {count} lines and a read returns at most {HARD_LINES}; next: read {name} L{first}-L{}",
             first.saturating_add(count).saturating_sub(1),
             first.saturating_add(HARD_LINES).saturating_sub(1)
         ));
@@ -111,7 +111,7 @@ pub fn select(bytes: &[u8], name: &str, args: &str) -> Result<(Range, Lines), St
     }
     if cut && explicit.is_some() {
         return Err(format!(
-            "refused: L{first}-L{} is more than {HARD_BYTES} bytes and a read returns at most that; next: read {name} L{first}-L{}",
+            "error: L{first}-L{} is more than {HARD_BYTES} bytes and a read returns at most that; next: read {name} L{first}-L{}",
             first.saturating_add(count).saturating_sub(1),
             first.saturating_add(taken).saturating_sub(1)
         ));
@@ -156,7 +156,7 @@ fn too_long(name: &str, line: u64, length: usize) -> String {
         format!("run sed -n '{line}p' {name} | head -c 4096")
     };
     format!(
-        "refused: line {line} of {name} is {length} bytes and a read returns whole lines of at most {} bytes; next: {next}",
+        "error: line {line} of {name} is {length} bytes and a read returns whole lines of at most {} bytes; next: {next}",
         if length <= HARD_BYTES {
             DEFAULT_BYTES
         } else {

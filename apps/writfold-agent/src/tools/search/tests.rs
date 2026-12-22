@@ -1,7 +1,10 @@
-use super::walk::glob_match;
+use super::walk::matches as glob_match;
 use super::*;
 use std::process::Command as Cmd;
-use writfold_harness::id::{AgentId, CallId};
+use writfold_harness::{
+    id::{AgentId, CallId},
+    tool::{Coverage, Status},
+};
 use writfold_runtime::testdir::Dir;
 
 type TestResult = Result<(), String>;
@@ -182,7 +185,97 @@ fn globs_keep_stars_inside_a_name_and_double_stars_cross_directories() {
     assert!(glob_match("src/**", "src/deep/a.rs"));
     assert!(glob_match("*.md", "notes.md"));
     assert!(glob_match("a?c", "abc") && !glob_match("a?c", "a/c"));
-    assert!(!glob_match("*.md", "src/notes.md"));
+    // `**/` ends where a folder does.
+    assert!(!glob_match("**/a.rs", "src/data.rs"));
+    // With no `/` a glob is a file's name, at any depth (#914).
+    assert!(glob_match("*.md", "src/notes.md") && glob_match("a.rs", "src/deep/a.rs"));
+}
+
+/// #914: the calls that read as "nothing here", over a tree with a folder
+/// and a file of the same stem.
+#[test]
+fn a_listing_says_what_the_model_takes_it_to_say() -> TestResult {
+    let guard = Dir::new("listing").map_err(|e| e.to_string())?;
+    let root = std::fs::canonicalize(&*guard).map_err(|e| e.to_string())?;
+    for file in [
+        "README.md",
+        "ledgerlite.py",
+        "ledgerlite/a.py",
+        "ledgerlite/io/b.py",
+    ] {
+        let file = root.join(file);
+        file.parent()
+            .map_or(Ok(()), std::fs::create_dir_all)
+            .map_err(|e| e.to_string())?;
+        std::fs::write(file, "x = 1\n").map_err(|e| e.to_string())?;
+    }
+    let tool = Search {
+        trees: Default::default(),
+        stops: Default::default(),
+        tree: root,
+    };
+    let list = |paths: &str, args| run(&tool, &format!("--paths {paths}"), args);
+    let (all, inside) = (
+        "README.md\nledgerlite.py\nledgerlite/a.py\nledgerlite/io/b.py\n",
+        "ledgerlite/a.py\nledgerlite/io/b.py\n",
+    );
+    for (paths, rows) in [
+        ("*", all),
+        ("**", all),
+        (".", all),
+        (
+            "*.py",
+            "ledgerlite.py\nledgerlite/a.py\nledgerlite/io/b.py\n",
+        ),
+        ("ledgerlite", inside),
+        ("ledgerlite/", inside),
+        ("./ledgerlite/", inside),
+        ("ledgerlite/*", "ledgerlite/a.py\n"),
+        ("ledgerlite/**/*.py", inside),
+    ] {
+        let out = list(paths, serde_json::json!({}));
+        let (got, _) = out.text.split_once("# ").ok_or("no last line")?;
+        assert_eq!(got, rows, "{paths}");
+        assert_eq!(out.receipt.coverage, Coverage::Whole, "{paths}");
+    }
+    // Cut: partial, how many are left, and the call for them, as it is made.
+    let cut = list("*", serde_json::json!({"limit": 3}));
+    assert_eq!(cut.receipt.coverage, Coverage::Partial { left: 1 });
+    let next = r#"next: search {"limit":3,"offset":3,"path":".","paths":"*"}"#;
+    assert!(cut.text.trim_end().ends_with(next), "{}", cut.text);
+    // Nothing: how many files were looked at, and a wider glob.
+    let none = list("ledgerlite/*.rs", serde_json::json!({}));
+    assert!(
+        none.text.contains("0 of 0 paths shown; looked at 3 files"),
+        "{}",
+        none.text
+    );
+    assert!(
+        none.text.ends_with("next: search {\"paths\":\"*.rs\"}\n"),
+        "{}",
+        none.text
+    );
+    let none = list("*.rs", serde_json::json!({}));
+    assert!(none.text.contains("looked at 4 files"), "{}", none.text);
+    assert!(
+        none.text.ends_with("next: search {\"paths\":\"*\"}\n"),
+        "{}",
+        none.text
+    );
+    // The same for a text search that filters by name.
+    let text = run(&tool, "x = 1", serde_json::json!({"glob": "b.py"}));
+    assert!(
+        text.text.starts_with("ledgerlite/io/b.py#L1: x = 1\n"),
+        "{}",
+        text.text
+    );
+    let none = run(&tool, "x = 1", serde_json::json!({"glob": "*.rs"}));
+    assert!(
+        none.text.contains("no file here matches *.rs\n"),
+        "{}",
+        none.text
+    );
+    Ok(())
 }
 
 /// The budget check (#533): 100,000 files, p95 of warm runs. Run by hand with
@@ -257,10 +350,7 @@ fn a_walk_is_bounded_goes_no_deeper_than_its_glob_and_can_be_stopped() -> TestRe
         entries,
         ..Bounds::standard(&go)
     };
-    // The top level has 7 entries besides .git, and `*` needs no more.
-    let top = files(&root, &root, Some("*"), &few(12));
-    assert_eq!(top.files, [".gitignore", "notes.md"]);
-    assert_eq!(top.cut, None);
+    // `src/*.rs` needs only the top level and `src`.
     let two = files(&root, &root, Some("src/*.rs"), &few(60));
     assert!(two.files.contains(&"src/b.rs".to_owned()) && two.cut.is_none());
     // Cut: what is nearest the top was seen, and the same again.

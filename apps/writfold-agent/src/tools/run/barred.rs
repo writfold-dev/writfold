@@ -1,5 +1,29 @@
-//! The words of a refused `run`.
+//! The words of a `run` that was refused, or whose program is not there.
+use super::sandbox;
 use writfold_core::native::run::Barred;
+
+/// The way to a toolchain the sandbox hides.
+pub(super) const TOOL_ROOTS: &str = "next: tell the operator which folder the program needs: they list it under `[run] tools` in .writfold/harness.toml and start once with `writfold-agent --accept-tool-roots`";
+
+/// A program the sandbox's path does not have (#907): where it is on this
+/// machine, if anywhere, and what would show it to a command.
+pub(super) fn missing(name: &str, roots: &crate::roots::Roots) -> String {
+    let own = std::env::var_os("PATH").unwrap_or_default();
+    let own: Vec<_> = std::env::split_paths(&own).collect();
+    let dirs: Vec<String> = (sandbox::dirs(roots).iter())
+        .map(|dir| dir.display().to_string())
+        .collect();
+    let dirs = dirs.join(", ");
+    match sandbox::find(name, &own) {
+        Some(file) => format!(
+            "error: {name} is not on the sandbox's path ({dirs}); it is at {}, which the sandbox does not show\n{TOOL_ROOTS}\n",
+            file.display()
+        ),
+        None => format!(
+            "error: no program named {name} is on the sandbox's path ({dirs}) or on the operator's\nnext: use another program, or tell the operator to install {name}\n"
+        ),
+    }
+}
 
 /// The next rung, said in the refusal: a call never widens by itself, and
 /// the operator's approval of the exact call is what a rung above standing

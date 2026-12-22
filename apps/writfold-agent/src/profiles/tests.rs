@@ -39,12 +39,14 @@ fn kb_with(name: &str, schema: &str) -> Result<writfold_runtime::testdir::Dir, S
 /// out, never half-read (#481).
 #[test]
 fn a_profile_in_an_unsupported_format_is_not_declared() -> Result<(), String> {
-    let known = declared(&kb_with("known", "writfold-agent-profile/1")?);
+    let kb = kb_with("known", "writfold-agent-profile/1")?;
+    let known = declared(&kb, &kb);
     assert_eq!(
         known.iter().map(|p| p.id.as_str()).collect::<Vec<_>>(),
         ["reviewer"]
     );
-    let newer = declared(&kb_with("newer", &format!("writfold-agent-profile/{}", 9))?);
+    let kb = kb_with("newer", &format!("writfold-agent-profile/{}", 9))?;
+    let newer = declared(&kb, &kb);
     assert!(newer.is_empty(), "{newer:?}");
     Ok(())
 }
@@ -113,11 +115,11 @@ fn a_profiles_askable_reaches_the_engines_profile() -> Result<(), String> {
         text.replace("tools = []", "tools = []\naskable = [\"network\"]"),
     )
     .map_err(|e| e.to_string())?;
-    let found = declared(&kb);
+    let found = declared(&kb, &kb);
     let asked = found.first().and_then(|p| p.askable).ok_or("no askable")?;
     assert_eq!(writfold_harness::profile::effect_names(asked), ["network"]);
     std::fs::write(&path, text).map_err(|e| e.to_string())?;
-    assert_eq!(declared(&kb).first().map(|p| p.askable), Some(None));
+    assert_eq!(declared(&kb, &kb).first().map(|p| p.askable), Some(None));
     Ok(())
 }
 
@@ -156,7 +158,7 @@ fn child_may_ask(extra: &str, named: &str, tag: &str) -> Result<Vec<&'static str
     let (mut policy, mut journal) = (MockPolicy::default(), MemoryJournal::default());
     let tools = MockTools { tools: vec![] };
     let mut driver = Driver::default();
-    driver.push(Event::Profiles(declared(&kb)));
+    driver.push(Event::Profiles(declared(&kb, &kb)));
     driver.push(Event::Prompt {
         agent: AgentId::MAIN,
         text: "go".into(),
@@ -197,5 +199,44 @@ fn a_profile_spawned_child_is_askable_by_its_profile_met_with_the_spawn() -> Res
     assert!(nothing.is_empty(), "{nothing:?}");
     let silent = child_may_ask("", r#"["ask"]"#, "ask-silent")?;
     assert_eq!(silent, ["ask"], "no key: the spawn's list stands");
+    Ok(())
+}
+
+/// #915: a profile in the repository, with none in the KB, is found where
+/// `kb lint` finds it.
+#[test]
+fn a_repositorys_profile_is_declared_as_lint_reads_it() -> Result<(), String> {
+    let kb = kb_with("empty-kb", "writfold-agent-profile/1")?;
+    std::fs::remove_dir_all(kb.join(".writfold/agents")).map_err(|e| e.to_string())?;
+    let repo = kb_with("repo", "writfold-agent-profile/1")?;
+    let below = repo.join("src");
+    let assets = kb.join("inventory/assets");
+    for dir in [repo.join(".git"), below.clone(), assets] {
+        std::fs::create_dir_all(dir).map_err(|e| e.to_string())?;
+    }
+    let ids = |found: Vec<Profile>| found.into_iter().map(|p| p.id).collect::<Vec<_>>();
+    assert_eq!(ids(declared(&kb, &below)), ["reviewer"]);
+    assert!(declared(&kb, &kb).is_empty());
+    let listed = listed(&kb, &below);
+    let row = listed.first().ok_or("nothing is listed")?;
+    assert_eq!(
+        (row.id.as_str(), row.says.as_str()),
+        ("reviewer", "Reviews.")
+    );
+    assert!(
+        row.off.is_none() && row.text.contains("id = \"reviewer\""),
+        "{row:?}"
+    );
+    let out = writfold_app::kb::main(
+        &[
+            "agent".to_owned(),
+            "inspect".to_owned(),
+            "reviewer".to_owned(),
+            "--kb".to_owned(),
+            kb.path().display().to_string(),
+        ],
+        below,
+    );
+    assert_eq!(out.code, 0, "{}{}", out.stdout, out.stderr);
     Ok(())
 }

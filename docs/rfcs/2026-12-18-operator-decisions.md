@@ -464,7 +464,9 @@ operator was typing is kept and comes back when the box closes.
 | Key | Does |
 |---|---|
 | `↑` `↓` `j` `k` | Move the focus |
-| `1`–`9` | Single choice: pick that row and confirm. Several: toggle it |
+| `1`–`9` | Single choice: pick that row and confirm. Several: toggle it. The row that takes words gets the focus and waits for them (#905) |
+| `y` `n` | A permission: yes, this call, once; no |
+| `[` `]` | On a session answer: fewer words, more words |
 | `Space` | Several: toggle the focused row |
 | `Enter` | Confirm the focused row, or the toggled rows |
 | typing, on the last row | The typed answer; `j`, `k` and digits are text there, `↑` leaves |

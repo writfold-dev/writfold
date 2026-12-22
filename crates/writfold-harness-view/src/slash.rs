@@ -3,15 +3,16 @@
 //! surface, no command the model can see or call. Pure, so the list changes
 //! what the operator sees and nothing any agent sees.
 use crate::{
-    declared::{self, Declared},
-    models::{self, Models},
-    sessions::{self, Sessions},
-};
-use crate::{
+    decide::Deciding,
     layout::Room,
     line::{Line, Tone},
     list::{self, Around, List, Pick, Row},
     status::{self, Held},
+};
+use crate::{
+    declared::{self, Declared},
+    models::{self, Models},
+    sessions::{self, Sessions},
 };
 use std::collections::BTreeSet;
 use writfold_harness::event::{Granted, ModelChoice};
@@ -356,7 +357,7 @@ const KEYS: [(&str, &[Held]); 6] = [
     ("In a list under the prompt", &[Held::Menu, Held::Rewind]),
     ("In the agent list", &[Held::List]),
     ("In an opened agent", &[Held::Open]),
-    ("In a box that asks you", &[Held::Decide]),
+    ("In a box that asks you", &[Held::Decide(Deciding::ALL)]),
     ("In the pager", &[Held::Pager]),
 ];
 

@@ -92,7 +92,7 @@ impl Read {
             return match self.retained.transcript(agent) {
                 Ok(bytes) => Ok(Loaded { bytes, file: None }),
                 Err(why) => Err(format!(
-                    "refused: {} cannot be read: {why}; next: read the child's report, or search the session's results",
+                    "error: {} cannot be read: {why}; next: read the child's report, or search the session's results",
                     call.subject
                 )),
             };
@@ -101,7 +101,7 @@ impl Read {
             return (self.retained.get(id).map(|bytes| Loaded { bytes, file: None })).ok_or_else(
                 || {
                     format!(
-                        "refused: {} is not retained: only output a tool cut in this session is kept; next: run the command again with its output sent to a file",
+                        "error: {} is not retained: only output a tool cut in this session is kept; next: run the command again with its output sent to a file",
                         call.subject
                     )
                 },
@@ -113,13 +113,19 @@ impl Read {
             .zip(std::fs::canonicalize(tree).ok())
             .is_some_and(|(file, tree)| file.starts_with(tree));
         if !inside {
-            return Err(format!("{} is not a file in the work tree", call.subject));
+            let name = call.subject.rsplit('/').next().unwrap_or("*");
+            return Err(format!(
+                "error: {} is not a file in the work tree; next: {}",
+                call.subject,
+                super::search::listing(name)
+            ));
         }
         if file.is_dir() {
             let dir = call.subject.trim_end_matches('/');
             return Err(format!(
-                "refused: {} is a directory; next: search --paths {dir}/*",
-                call.subject
+                "error: {} is a folder; next: {}",
+                call.subject,
+                super::search::listing(&format!("{dir}/"))
             ));
         }
         let bytes = std::fs::read(&file).map_err(|why| format!("{}: {why}", call.subject))?;

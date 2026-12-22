@@ -41,6 +41,7 @@ fn examples() -> Vec<(&'static str, Value)> {
             "spawn",
             json!({"profile": "reviewer", "prompt": "review it", "tree": "own", "askable": ["network"]}),
         ),
+        ("spawn", json!({"name": "reader", "prompt": "look"})),
         ("mail", json!({"to": "main/reviewer", "text": "hello"})),
         ("adopt", json!({"agent": "main/reviewer"})),
     ]
@@ -145,8 +146,8 @@ fn spawn_reaches_the_engines_parser_as_it_was_written() {
         read.write && !read.own,
         "shared: the child writes in the parent's tree"
     );
-    let plain = decode("spawn", r#"{"profile":"r","prompt":"look"}"#)
-        .unwrap_or_else(|why| panic_free(&why));
+    let plain =
+        decode("spawn", r#"{"name":"r","prompt":"look"}"#).unwrap_or_else(|why| panic_free(&why));
     let read = options(&plain.args);
     assert!(!read.write && !read.own && read.askable.is_empty());
     assert_eq!(read.task, "look");
@@ -154,6 +155,8 @@ fn spawn_reaches_the_engines_parser_as_it_was_written() {
         r#"{"profile":"r","prompt":"x","tree":"mine"}"#,
         r#"{"profile":"r","prompt":"x","askable":"network"}"#,
         r#"{"profile":"r"}"#,
+        r#"{"prompt":"x"}"#,
+        r#"{"profile":"r","name":"r","prompt":"x"}"#,
     ] {
         assert!(decode("spawn", bad).is_err(), "{bad}");
     }
@@ -204,4 +207,31 @@ fn a_call_written_again_is_the_same_call() -> Result<(), String> {
         assert_eq!(decode(tool, &again)?, call, "{tool}: {again}");
     }
     Ok(())
+}
+
+/// #907, #914: what a model has to know to call these right is in the
+/// schema, and says what the tool does.
+#[test]
+fn the_time_of_a_command_and_the_globs_of_a_listing_are_described() {
+    let said = |tool: &str, argument: &str| {
+        let list = definitions();
+        let found = list.iter().find(|def| def["name"] == tool);
+        found
+            .and_then(|def| def["parameters"]["properties"][argument]["description"].as_str())
+            .unwrap_or_default()
+            .to_owned()
+    };
+    assert_eq!(
+        said("run", "timeout_s"),
+        format!(
+            "seconds before the command is stopped with everything it started: {} when left out, {} at most; the operator can stop it sooner with Esc",
+            crate::tools::run::args::DEFAULT_TIMEOUT_S,
+            crate::tools::run::args::MOST_TIMEOUT_S
+        )
+    );
+    let paths = said("search", "paths");
+    assert!(
+        paths.contains("`*` is every file") && paths.contains("`src/` is one folder"),
+        "{paths}"
+    );
 }

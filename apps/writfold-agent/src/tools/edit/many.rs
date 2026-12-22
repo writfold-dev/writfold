@@ -67,18 +67,18 @@ fn refusal(balk: Balk, path: &str, text: &[u8], list: &[Replace], at: usize) -> 
         Balk::Stale => {
             format!("refused: {path} changed since this session read it; next: read {path}")
         }
-        Balk::Nothing => "refused: `edits` is empty; list the replacements".into(),
+        Balk::Nothing => "error: `edits` is empty; list the replacements".into(),
         Balk::Empty => {
-            format!("refused: {which}`before` is empty; quote the exact text to replace")
+            format!("error: {which}`before` is empty; quote the exact text to replace")
         }
-        Balk::Size => format!("refused: {which}the result would be too large"),
+        Balk::Size => format!("error: {which}the result would be too large"),
         Balk::Absent => format!(
-            "refused: {which}`before` occurs 0 times in {path}; nothing was changed; next: read {path} and quote it exactly"
+            "error: {which}`before` occurs 0 times in {path}; nothing was changed; next: read {path} and quote it exactly"
         ),
         // Past the first, the bytes it was judged against are the ones the
         // earlier replacements left, which the kernel does not return.
         Balk::Ambiguous if at > 0 => format!(
-            "refused: {which}`before` occurs more than once in {path} as the edits before it leave it; nothing was changed; quote more of it so it occurs once"
+            "error: {which}`before` occurs more than once in {path} as the edits before it leave it; nothing was changed; quote more of it so it occurs once"
         ),
         Balk::Ambiguous => {
             let found: Vec<String> = lines_of(text, before)
@@ -86,7 +86,7 @@ fn refusal(balk: Balk, path: &str, text: &[u8], list: &[Replace], at: usize) -> 
                 .map(usize::to_string)
                 .collect();
             format!(
-                "refused: {which}`before` occurs {} times in {path} (lines {}); nothing was changed; quote more of it so it occurs once",
+                "error: {which}`before` occurs {} times in {path} (lines {}); nothing was changed; quote more of it so it occurs once",
                 found.len(),
                 found.join(", ")
             )

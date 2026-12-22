@@ -16,6 +16,7 @@ mod cancels;
 mod clipboard;
 mod core_policy;
 mod cursor;
+mod declared;
 mod demo;
 mod digest;
 mod edge;

@@ -88,7 +88,7 @@ impl Edit {
         let tree = std::fs::canonicalize(&root).map_err(|why| why.to_string())?;
         let regular = std::fs::metadata(&file).is_ok_and(|meta| meta.is_file());
         let Some(inside) = file.strip_prefix(&tree).ok().filter(|_| regular) else {
-            return Err(format!("{subject} is not a file in the work tree"));
+            return Err(format!("error: {subject} is not a file in the work tree"));
         };
         let own_kb = self.trees.kb_for(call.agent, &self.tree, &self.kb);
         let kb = std::fs::canonicalize(&own_kb).unwrap_or(own_kb);

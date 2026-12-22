@@ -213,9 +213,10 @@ impl Walk<'_> {
 }
 
 /// How deep under the tree a path that matches `glob` can be: its slashes,
-/// or any depth with a `**` or no glob.
+/// or any depth with a `**`, no slash or no glob. What lies deeper cannot
+/// match, so a listing that did not go there is still complete.
 fn deepest(glob: Option<&str>) -> usize {
-    glob.filter(|glob| !glob.contains("**"))
+    glob.filter(|glob| glob.contains('/') && !glob.contains("**"))
         .map_or(usize::MAX, |glob| glob.matches('/').count())
 }
 
@@ -246,16 +247,30 @@ pub fn files(tree: &Path, root: &Path, glob: Option<&str>, bounds: &Bounds<'_>) 
     .run()
 }
 
+/// Whether the file at `path` is one `glob` asks for: by its name when the
+/// glob has no `/`, else by its whole path.
+pub fn matches(glob: &str, path: &str) -> bool {
+    if glob.contains('/') || glob.contains("**") {
+        return glob_match(glob, path);
+    }
+    glob_match(glob, path.rsplit('/').next().unwrap_or(path))
+}
+
 /// Whether `path` matches `glob`: `*` and `?` stay inside one name, `**`
-/// crosses directories.
-pub fn glob_match(glob: &str, path: &str) -> bool {
+/// crosses directories, and `**/` ends at a directory's end.
+fn glob_match(glob: &str, path: &str) -> bool {
     fn go(glob: &[u8], text: &[u8]) -> bool {
         match (glob.first(), text.first()) {
             (None, None) => true,
             (Some(b'*'), _) if glob.get(1) == Some(&b'*') => {
                 let rest = glob.get(2..).unwrap_or(&[]);
-                let rest = rest.strip_prefix(b"/").unwrap_or(rest);
-                (0..=text.len()).any(|n| go(rest, text.get(n..).unwrap_or(&[])))
+                let (rest, whole) = match rest.strip_prefix(b"/") {
+                    Some(rest) => (rest, true),
+                    None => (rest, false),
+                };
+                (0..=text.len())
+                    .filter(|n| !whole || *n == 0 || text.get(n.saturating_sub(1)) == Some(&b'/'))
+                    .any(|n| go(rest, text.get(n..).unwrap_or(&[])))
             }
             (Some(b'*'), _) => {
                 let rest = glob.get(1..).unwrap_or(&[]);

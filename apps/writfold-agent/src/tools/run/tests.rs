@@ -345,7 +345,7 @@ fn malformed_arguments_are_refused_and_nothing_runs() -> TestResult {
         asked.args = bad.into();
         let refused = run.run(&asked, &mut |_| {});
         assert_eq!(refused.status, Status::Error, "{bad}");
-        assert!(refused.text.starts_with("refused:"), "{}", refused.text);
+        assert!(refused.text.starts_with("error:"), "{}", refused.text);
         assert!(!run.tree.join("src/ran.rs").exists());
     }
     Ok(())

@@ -70,6 +70,62 @@ fn each_key_answers_what_the_table_says() {
     assert_eq!(answer(Key::Down), None);
 }
 
+/// #905: a digit on the row that takes words refused at once, and the words
+/// that followed were sent as a prompt.
+#[test]
+fn a_digit_on_the_row_that_takes_words_waits_for_them() {
+    for (row, digit) in [(plain(), 4), (ask("git push; x", None), 3)] {
+        let mut boxed = armed(&row);
+        assert_eq!(boxed.key(Key::Digit(digit), &row), None);
+        assert!(boxed.typing(&row));
+        let empty = boxed.clone().key(Key::Enter, &row);
+        assert_eq!(
+            empty.map(|r| (r.answer, r.said)),
+            Some((Answer::Refuse, None))
+        );
+        for letter in "no 2".chars() {
+            assert_eq!(boxed.key(Key::Char(letter), &row), None);
+        }
+        let said = boxed.key(Key::Enter, &row).and_then(|reply| reply.said);
+        assert_eq!(said.as_deref(), Some("no 2"));
+    }
+}
+
+#[test]
+fn the_hints_are_the_keys_this_box_has() {
+    let said = |boxed: &Box, row: &AskRow| {
+        let hints = crate::status::hints(crate::status::Held::Decide(boxed.held(row)));
+        hints
+            .iter()
+            .map(crate::status::Hint::text)
+            .collect::<Vec<_>>()
+            .join(" · ")
+    };
+    let three = ask("git push; x", None);
+    assert_eq!(
+        said(&armed(&three), &three),
+        "↑↓ move · enter confirm · 1-3 choose · y yes · n no · esc no"
+    );
+    let row = plain();
+    let mut boxed = armed(&row);
+    boxed.key(Key::Up, &row);
+    assert_eq!(
+        said(&boxed, &row),
+        "↑↓ move · enter confirm · 1-4 choose · [ fewer · ] more words · y yes · n no · esc no"
+    );
+    boxed.key(Key::Tab, &row);
+    assert_eq!(said(&boxed, &row), "enter send · ↑ back · esc no");
+    let question = query(false, false);
+    let of = question
+        .question
+        .as_ref()
+        .map_or(0, |asked| asked.options.len());
+    assert_eq!(
+        said(&armed(&question), &question),
+        format!("↑↓ move · enter confirm · 1-{of} choose · esc dismiss")
+    );
+}
+
 #[test]
 fn a_reply_names_the_request_the_box_was_opened_on() {
     let row = plain();

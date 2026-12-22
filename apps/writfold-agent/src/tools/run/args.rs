@@ -6,6 +6,8 @@
 use std::time::Duration;
 
 pub const DEFAULT_TIMEOUT_S: u64 = 120;
+/// The longest a call may ask for.
+pub const MOST_TIMEOUT_S: u64 = 3600;
 /// The longest `why`: one sentence, shown as the agent's words.
 const WHY_CHARS: usize = 300;
 
@@ -47,7 +49,7 @@ fn folders(
     object: &serde_json::Map<String, serde_json::Value>,
     key: &str,
 ) -> Result<Vec<String>, String> {
-    let wrong = || format!("refused: \"{key}\" must be a list of folders");
+    let wrong = || format!("error: \"{key}\" must be a list of folders");
     let Some(items) = object.get(key).filter(|value| !value.is_null()) else {
         return Ok(Vec::new());
     };
@@ -65,9 +67,9 @@ pub fn parse(args: &str) -> Result<Asked, String> {
         return Ok(nothing());
     }
     let value: serde_json::Value = serde_json::from_str(args)
-        .map_err(|why| format!("refused: the arguments are not JSON: {why}"))?;
+        .map_err(|why| format!("error: the arguments are not JSON: {why}"))?;
     let Some(object) = value.as_object() else {
-        return Err("refused: the arguments are not an object".into());
+        return Err("error: the arguments are not an object".into());
     };
     if let Some(key) = object.keys().find(|key| {
         !matches!(
@@ -75,20 +77,20 @@ pub fn parse(args: &str) -> Result<Asked, String> {
             "write" | "read" | "network" | "outside" | "why" | "timeout_s"
         )
     }) {
-        return Err(format!("refused: unknown argument \"{key}\""));
+        return Err(format!("error: unknown argument \"{key}\""));
     }
     let flag = |key: &str| match object.get(key) {
         None | Some(serde_json::Value::Null) => Ok(false),
         Some(value) => value
             .as_bool()
-            .ok_or_else(|| format!("refused: \"{key}\" must be true or false")),
+            .ok_or_else(|| format!("error: \"{key}\" must be true or false")),
     };
     let timeout = match object.get("timeout_s").filter(|value| !value.is_null()) {
         None => DEFAULT_TIMEOUT_S,
         Some(value) => value
             .as_u64()
-            .ok_or("refused: \"timeout_s\" must be a whole number of seconds")?
-            .clamp(1, 3600),
+            .ok_or("error: \"timeout_s\" must be a whole number of seconds")?
+            .clamp(1, MOST_TIMEOUT_S),
     };
     let (write, dirs) = match object.get("write") {
         Some(serde_json::Value::Array(_)) => (false, folders(object, "write")?),
@@ -100,7 +102,7 @@ pub fn parse(args: &str) -> Result<Asked, String> {
             let text = value.as_str().map(str::trim).unwrap_or_default();
             if text.is_empty() || text.chars().count() > WHY_CHARS || text.contains('\n') {
                 return Err(format!(
-                    "refused: \"why\" must be one sentence of at most {WHY_CHARS} characters"
+                    "error: \"why\" must be one sentence of at most {WHY_CHARS} characters"
                 ));
             }
             Some(text.to_owned())

@@ -86,7 +86,7 @@ impl Edit {
             Made::Created(bytes) => bytes,
             Made::Exists => {
                 return failed(format!(
-                    "refused: {} already exists and a create never overwrites; next: read {}",
+                    "error: {} already exists and a create never overwrites; next: read {}",
                     call.subject, call.subject
                 ));
             }

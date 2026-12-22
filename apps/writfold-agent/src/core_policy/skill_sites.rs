@@ -183,7 +183,7 @@ impl CorePolicy {
     pub(crate) fn declared(&self) -> Declared {
         Declared {
             skills: self.skill.skills.listed(),
-            agents: crate::profiles::listed(&self.ws.root),
+            agents: crate::profiles::listed(&self.ws.root, &self.cwd),
         }
     }
 

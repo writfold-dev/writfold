@@ -7,7 +7,7 @@
 use super::CorePolicy;
 use writfold_core::guard::Decision;
 use writfold_harness::{site::Verdict, tool::Call};
-use writfold_kb::agents::{AgentVerb, DefKind, inspect, prepare::Prepare};
+use writfold_kb::agents::{AgentVerb, DefKind, prepare::Prepare, refs::Table};
 use writfold_kb::{Request, Verb};
 
 /// The task a spawn call carries: `task` of a JSON object, else the text.
@@ -16,6 +16,30 @@ fn task_of(args: &str) -> String {
         .ok()
         .and_then(|value| value.get("task")?.as_str().map(str::to_owned))
         .unwrap_or_else(|| args.to_owned())
+}
+
+/// Whether the call says the name is a declared profile's.
+fn named(args: &str) -> bool {
+    serde_json::from_str::<serde_json::Value>(args)
+        .is_ok_and(|value| value[crate::declared::PROFILE] == true)
+}
+
+/// A profile asked for by an ID no file declares: nothing starts (#915).
+fn undeclared(id: &str, table: &Table) -> Verdict {
+    let mut ids: Vec<&str> = (table.defs.iter())
+        .filter(|def| def.kind == DefKind::Agent)
+        .map(|def| def.id.as_str())
+        .collect();
+    ids.sort_unstable();
+    let known = if ids.is_empty() {
+        "none".to_owned()
+    } else {
+        ids.join(", ")
+    };
+    Verdict::deny(
+        &format!("no profile {id} is declared; declared: {known}"),
+        "spawn with `name` for a child without a profile",
+    )
 }
 
 /// The invocation `prepare` printed: `invocation ID PROFILE at STEP`.
@@ -33,9 +57,12 @@ impl CorePolicy {
         if verdict.decision != Decision::Pass {
             return verdict;
         }
-        let table = inspect::table_at(&self.ws.root, None);
+        let table = crate::profiles::table(&self.ws.root, &self.cwd);
         if table.find(DefKind::Agent, &call.subject).is_none() {
-            return verdict;
+            return match named(&call.args) {
+                true => undeclared(&call.subject, &table),
+                false => verdict,
+            };
         }
         match self.prepare(call) {
             Ok(invocation) => {

@@ -1,5 +1,5 @@
 //! A call's block: it starts, its output streams in, it returns.
-use super::{Block, BlockKind, Scene, block, title};
+use super::{Block, BlockKind, Scene, block, called};
 use writfold_harness::{
     did::Did,
     engine::UNCERTAIN,
@@ -16,7 +16,7 @@ impl Scene {
     }
 
     pub(super) fn started(&mut self, agent: AgentId, call: CallId, tool: &str, subject: &str) {
-        let head = format!("{}({subject})", title(tool));
+        let head = called(tool, subject);
         self.status(agent, head.clone(), true);
         let mut fresh = block(agent, BlockKind::Call, head, true);
         fresh.call = Some(call);

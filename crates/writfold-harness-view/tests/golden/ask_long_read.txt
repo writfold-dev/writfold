@@ -25,7 +25,7 @@ B|❯ push it
  :ffSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
  |│   1. Yes, this call, once
  :ffaa
- |│   2. Yes, for this session: starts with `cargo test` ([ ] words)
+ |│   2. Yes, for this session: starts with `cargo test`
  :ffaa
  |│   3. No
  :ffaa
@@ -81,8 +81,8 @@ B|❯ push it
  :ffddddddddddddddd
  |│   1. Yes, this call, once
  :ffaa
- |│   2. Yes, for this session: starts with `cargo test` ([ ]…
- :ffaa                                                       f
+ |│   2. Yes, for this session: starts with `cargo test`
+ :ffaa
  |│   3. No
  :ffaa
 F|│ ❯ 4. No, and say what to do instead: _
@@ -145,7 +145,7 @@ B|> push it
  :ffSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
  ||   1. Yes, this call, once
  :ffaa
- ||   2. Yes, for this session: starts with `cargo test` ([ ] words)
+ ||   2. Yes, for this session: starts with `cargo test`
  :ffaa
  ||   3. No
  :ffaa

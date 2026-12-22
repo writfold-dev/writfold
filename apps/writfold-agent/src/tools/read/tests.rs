@@ -365,7 +365,7 @@ fn a_directory_is_refused_with_the_search_that_lists_it() -> Result<(), String> 
     let out = read.run(&call("sub", ""), &mut |_| {});
     assert_eq!(out.status, Status::Error);
     assert!(
-        out.text.ends_with("next: search --paths sub/*"),
+        out.text.ends_with("next: search {\"paths\":\"sub/\"}"),
         "{}",
         out.text
     );

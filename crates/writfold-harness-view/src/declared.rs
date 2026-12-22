@@ -17,6 +17,8 @@ pub struct Def {
     /// What the right cell says: the ends of a skill's digest, what a
     /// profile may do.
     pub about: String,
+    /// The file's own description, for the model's list.
+    pub says: String,
     /// What Ctrl+O reads.
     pub text: String,
     /// Why it cannot be loaded or spawned.
