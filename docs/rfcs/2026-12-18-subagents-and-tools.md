@@ -7,7 +7,7 @@ authors: [Fable]
 created: 2026-12-18
 updated: 2026-12-18
 issue: "https://github.com/writfold-dev/writfold/issues/478"
-milestone: "v0.6.0-dev.93"
+milestone: "v0.6.0-dev.97"
 supersedes: []
 superseded_by: []
 blocked_on: []
