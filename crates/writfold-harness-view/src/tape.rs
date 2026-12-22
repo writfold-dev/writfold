@@ -226,6 +226,9 @@ fn tone_letter(tone: Tone) -> char {
         Tone::Warn => 'w',
         Tone::Host => 'h',
         Tone::Amber => 'm',
+        Tone::Heat1 => '1',
+        Tone::Heat2 => '2',
+        Tone::Heat3 => '3',
         Tone::Strong => 'S',
     }
 }
@@ -243,7 +246,7 @@ fn fill_letter(fill: Fill) -> char {
 /// One row as text: a fill letter and `|`, then the text; then, when any
 /// of it is not plain, a second row of tone letters under each character
 /// (`d` dim, `f` faint, `a` accent, `g` good, `b` bad, `w` warn, `h` host,
-/// `m` amber, `S` strong).
+/// `m` amber, `1` `2` `3` the heat of a day, `S` strong).
 fn row(out: &mut String, line: &Line, ascii: bool) {
     let mut text = String::new();
     let mut tones = String::new();

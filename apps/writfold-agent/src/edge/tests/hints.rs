@@ -38,6 +38,7 @@ fn pressed(what: Pressed) -> Key {
         Pressed::Recall => key(KeyCode::Up),
         Pressed::Page => key(KeyCode::PageUp),
         Pressed::Ends => key(KeyCode::Char('g')),
+        Pressed::Turn => key(KeyCode::Right),
         Pressed::Pick(_) => key(KeyCode::Null),
     }
 }

@@ -25,7 +25,7 @@ const NONE_YET: &str = "no request yet this session";
 const UNREPORTED: &str = "not reported";
 
 /// `41.2k`: as an agent's row says it, without the word.
-fn short(count: u64) -> String {
+pub(super) fn short(count: u64) -> String {
     live::tokens(count).trim_end_matches(" tokens").to_owned()
 }
 
@@ -48,14 +48,14 @@ pub(super) fn rows(scene: &Scene, about: &About, room: Room) -> Vec<Line> {
     out
 }
 
-fn heading(title: &str, right: &[String], room: Room) -> Line {
+pub(super) fn heading(title: &str, right: &[String], room: Room) -> Line {
     let mut line = Line::new(Tone::Plain, spaces(MARGIN));
     line.push(Tone::Strong, title);
     ended(line, right, room)
 }
 
 /// `text` wrapped by word under the margin.
-fn said(out: &mut Vec<Line>, tone: Tone, text: &str, room: Room) {
+pub(super) fn said(out: &mut Vec<Line>, tone: Tone, text: &str, room: Room) {
     let width = room.width.saturating_sub(MARGIN.saturating_mul(2));
     for row in layout::wrap(text, width, room.measure) {
         let mut line = Line::new(Tone::Plain, spaces(MARGIN));
@@ -66,7 +66,7 @@ fn said(out: &mut Vec<Line>, tone: Tone, text: &str, room: Room) {
 
 /// The cells lit of `cells` for `used` of `window`: none only at nothing,
 /// all only at the whole window.
-fn lit(used: u64, window: u64, cells: usize) -> usize {
+pub(super) fn lit(used: u64, window: u64, cells: usize) -> usize {
     if used == 0 {
         return 0;
     }

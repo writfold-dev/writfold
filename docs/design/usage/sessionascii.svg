@@ -2,7 +2,7 @@
 <title>Session without colour, in ASCII: The meter is # and . as the context meter is, and the selected tab is its &gt;.</title>
 <rect width="876" height="454" rx="10" fill="#1A1917"/>
 <g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="14" fill="#E8E4DA">
-<text y="33" xml:space="preserve"><tspan x="18.0" fill="#918D84">  Usage     &gt; Session                                           gpt-6.3-astra - Using ChatGPT plan</tspan></text>
+<text y="33" xml:space="preserve"><tspan x="18.0" fill="#918D84">  Usage       Overview   &gt; Session     Models                   gpt-6.3-astra - Using ChatGPT plan</tspan></text>
 <text y="55" xml:space="preserve"><tspan x="18.0" fill="#918D84">----------------------------------------------------------------------------------------------------</tspan></text>
 <text y="99" xml:space="preserve"><tspan x="18.0" fill="#918D84">  Context                                          main - gpt-6.3-astra - a window of 1.05M tokens</tspan></text>
 <text y="121" xml:space="preserve"><tspan x="18.0" fill="#918D84">  #.......................  4% used   41.2k tokens - a cut is due at 120k</tspan></text>
@@ -15,6 +15,6 @@
 <text y="297" xml:space="preserve"><tspan x="18.0" fill="#918D84">  reported          27       243.4k            204.3k         12.0k</tspan></text>
 <text y="341" xml:space="preserve"><tspan x="18.0" fill="#918D84">  Sign-in</tspan></text>
 <text y="363" xml:space="preserve"><tspan x="18.0" fill="#918D84">  OpenAI - Using ChatGPT plan - see and limit its use at https://chatgpt.com/settings/usage</tspan></text>
-<text y="429" xml:space="preserve"><tspan x="18.0" fill="#918D84">usage - session - esc or q back</tspan></text>
+<text y="429" xml:space="preserve"><tspan x="18.0" fill="#918D84">usage - session - &lt;- -&gt; tab - esc or q back</tspan></text>
 </g>
 </svg>

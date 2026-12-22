@@ -297,6 +297,7 @@ impl Present {
         doing: &str,
     ) -> io::Result<Option<usize>> {
         self.follow_size(screen, size);
+        self.hear_record();
         if !self.clock.due(now_ms) {
             return Ok(None);
         }

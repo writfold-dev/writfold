@@ -1,0 +1,98 @@
+######## 100x24
+  Usage     ❯ Overview     Session     Models                   gpt-6.3-astra · Using ChatGPT plan
+────────────────────────────────────────────────────────────────────────────────────────────────────
+
+  This session                           Activity         since today, 22 Dec 2026 · tokens by day
+  no request yet this session                  Dec
+                                         Mon
+  By model                                     ■
+  gpt-6.3-astra             195.8M  92%  Wed
+  gpt-6.3-astra-mini         14.9M   7%
+  gpt-6.1                     2.1M   1%  Fri
+
+                                         Sun
+
+                                         · none  ▪ to 550.0k  ▪ to 1.1M  ■ to 1.6M  ■ to 2.2M
+                                         the record began today
+
+                                         2.2M                        7
+                                         tokens                      requests
+                                         1 of 1                      2.2M
+                                         days with use               busiest day, 22 Dec
+
+
+
+usage · overview · ← → tab · esc or q back
+######## 60x36
+  Usage     ❯ Overview     Session     Models
+────────────────────────────────────────────────────────────
+
+  Activity            2 weeks to 22 Dec 2026 · tokens by day
+        Dec
+  Mon     ■
+          ■
+  Wed
+
+  Fri
+
+  Sun   ·
+
+  · none  ▪ to 550.0k  ▪ to 1.1M  ■ to 1.6M  ■ to 2.2M
+  the record began 20 Dec 2026
+
+  3.9M                         13
+  tokens                       requests
+  2 of 3                       2.2M
+  days with use                busiest day, 22 Dec
+
+  This session
+  no request yet this session
+
+  By model
+  gpt-6.3-astra              195.8M  92%
+  gpt-6.3-astra-mini          14.9M   7%
+  gpt-6.1                      2.1M   1%
+
+
+
+
+
+
+
+usage · overview · ← → tab · esc or q back
+######## 100x20
+  Usage     ❯ Overview     Session     Models                   gpt-6.3-astra · Using ChatGPT plan
+────────────────────────────────────────────────────────────────────────────────────────────────────
+
+  This session                           Activity
+  no request yet this session            The record is off ([usage] record = false), so none of it
+                                         is drawn.
+  By model
+  the record is off
+
+
+
+
+
+
+
+
+
+
+
+usage · overview · ← → tab · esc or q back
+######## 100x14
+  Usage       Overview     Session   ❯ Models                   gpt-6.3-astra · Using ChatGPT plan
+────────────────────────────────────────────────────────────────────────────────────────────────────
+
+  By model                                                            tokens the provider reported
+  The record is off ([usage] record = false), so none of it is drawn.
+
+
+
+
+
+
+
+
+usage · models · ← → tab · esc or q back

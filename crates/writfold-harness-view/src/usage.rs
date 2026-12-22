@@ -15,9 +15,16 @@ use crate::{
     status::{self, Held, Hint},
 };
 
+mod date;
+mod days;
+mod models;
+mod overview;
+mod past;
 mod session;
 #[cfg(test)]
 mod tests;
+
+pub use past::{ByModel, Cells, Day, Past, Record};
 
 /// Cells left free at the left of a row, and at the right of a heading.
 const MARGIN: usize = 2;
@@ -29,16 +36,20 @@ const WIDE: usize = 80;
 /// A tab of the screen. A tab with nothing to show is not listed.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum Tab {
+    Overview,
     Session,
+    Models,
 }
 
 impl Tab {
     /// The tabs listed, first to last; the screen opens on the first.
-    pub const ALL: [Tab; 1] = [Tab::Session];
+    pub const ALL: [Tab; 3] = [Tab::Overview, Tab::Session, Tab::Models];
 
     fn name(self) -> &'static str {
         match self {
+            Tab::Overview => "Overview",
             Tab::Session => "Session",
+            Tab::Models => "Models",
         }
     }
 }
@@ -69,7 +80,7 @@ pub struct Reading {
 
 impl Reading {
     pub fn tab(&self) -> Tab {
-        Tab::ALL.get(self.tab).copied().unwrap_or(Tab::Session)
+        Tab::ALL.get(self.tab).copied().unwrap_or(Tab::Overview)
     }
 
     /// Follow a key over a body of `rows` rows with `page` of them shown.
@@ -137,6 +148,10 @@ pub struct About {
     pub refused: Option<(String, u64, String)>,
     /// Why the last response was not added to the record of use.
     pub unrecorded: Option<String>,
+    /// The record of use, which the Overview and the Models tab draw.
+    pub record: Record,
+    /// How a day's level is drawn.
+    pub cells: Cells,
 }
 
 /// The rows between the chrome, on a screen of `height` rows.
@@ -147,7 +162,9 @@ pub fn page(height: usize) -> usize {
 /// The rows of a tab, all of them.
 pub fn body(tab: Tab, scene: &Scene, about: &About, room: Room) -> Vec<Line> {
     let rows = match tab {
+        Tab::Overview => overview::rows(scene, about, room),
         Tab::Session => session::rows(scene, about, room),
+        Tab::Models => models::rows(&about.record, room),
     };
     rows.into_iter()
         .map(|line| layout::fit_line(line, room))
@@ -252,7 +269,7 @@ fn acting(scrolls: bool) -> Vec<Hint> {
     all.into_iter()
         .filter(|hint| match hint.keys {
             "↑↓" => scrolls,
-            keys => keys == "esc or q",
+            keys => keys == "← →" || keys == "esc or q",
         })
         .collect()
 }

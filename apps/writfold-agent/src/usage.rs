@@ -9,9 +9,8 @@
 pub mod day;
 pub mod fold;
 pub mod line;
-// The calendar and the Models tab (#884) are its readers.
-#[cfg_attr(not(test), allow(dead_code))]
 pub mod read;
+pub mod shown;
 
 use line::Line;
 use std::{
@@ -25,6 +24,7 @@ use std::{
     },
 };
 use writfold_harness::event::Used;
+use writfold_harness_view::usage::Record as Shown;
 
 /// The first line of every file of the record.
 const HEADER: &str = "{\"schema\":\"writfold-usage/1\"}";
@@ -72,6 +72,11 @@ impl Record {
         }
     }
 
+    /// Whether there are files of it.
+    pub fn keeps(&self) -> bool {
+        self.dir.is_some()
+    }
+
     /// Why the last response was not recorded, if it was not.
     pub fn failed(&self) -> Option<String> {
         let held = self.failed.lock().unwrap_or_else(PoisonError::into_inner);
@@ -80,6 +85,18 @@ impl Record {
 
     fn fail(&self, why: String) {
         *self.failed.lock().unwrap_or_else(PoisonError::into_inner) = Some(why);
+    }
+
+    /// The record as `/usage` draws it, read now. The screen calls this off
+    /// its own thread.
+    pub fn shown(&self) -> Shown {
+        let Some(dir) = &self.dir else {
+            return match self.failed() {
+                Some(why) => Shown::Unreadable(why),
+                None => Shown::Off,
+            };
+        };
+        shown::shown(dir, &day::local(crate::auth::now()))
     }
 
     /// One response that arrived now.

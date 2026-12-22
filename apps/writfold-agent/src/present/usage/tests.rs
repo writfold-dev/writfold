@@ -182,3 +182,54 @@ fn a_refusal_for_the_limit_is_named_with_its_words() {
     assert!(!silent.contains("eset"), "{silent}");
     assert_eq!(failed(&["status 500"]), None);
 }
+
+/// The record is read off this thread: the screen paints at once, and a
+/// later frame has it (#884). Prints how long a year takes to be read and
+/// painted.
+#[test]
+fn a_years_record_is_read_off_the_screens_thread_and_drawn() -> io::Result<()> {
+    let dir = writfold_runtime::testdir::Dir::new("usage-shown")?;
+    let at = dir.path().join("usage");
+    let record = crate::usage::Record::at(at.clone());
+    let today = crate::auth::now();
+    for back in 0..364 {
+        let day = crate::usage::day::local(today - back * 86_400);
+        let used = writfold_harness::event::Used {
+            total: None,
+            input: Some(1_000 + back),
+            cached: Some(10),
+            output: Some(10),
+        };
+        for n in 0..40 {
+            let line = crate::usage::line::Line::response(n, day.clone(), "key", "m", used);
+            record.put(&line);
+        }
+    }
+    let scene = agents();
+    let mut present = Present::new(Fields::default(), cells);
+    present.records(record);
+    let mut screen = Inline::new(Vec::new());
+    submit(&mut present, &mut screen, &scene)?;
+    let opened = std::time::Instant::now();
+    present.paint(0, &mut screen, &scene, SIZE, "idle")?;
+    let first = opened.elapsed();
+    let mut frame = 1;
+    while (present.usage.as_ref()).is_some_and(|open| open.reading_record.is_some()) {
+        std::thread::sleep(std::time::Duration::from_millis(1));
+        // Nothing else marks the clock: the read's end does.
+        present.paint(frame * 1_000, &mut screen, &scene, SIZE, "idle")?;
+        frame += 1;
+        assert!(opened.elapsed().as_secs() < 30, "the read never ended");
+    }
+    let all = opened.elapsed();
+    let painting = std::time::Instant::now();
+    present.usage_key(ScreenKey::Move(Key::Down), &mut screen, &scene, SIZE)?;
+    present
+        .clock
+        .mark(writfold_harness_view::clock::Cause::Input);
+    present.paint(frame * 1_000, &mut screen, &scene, SIZE, "idle")?;
+    let key = painting.elapsed();
+    eprintln!("first frame {first:?}, record read and drawn {all:?}, a key {key:?}");
+    assert!(last_frame(screen)?.contains("Activity"));
+    Ok(())
+}

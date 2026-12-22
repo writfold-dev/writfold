@@ -10,11 +10,15 @@ use crate::{
     inline::{self, BEGIN, END, Inline},
     provider::{models, plan},
 };
-use std::io::{self, Write};
+use std::{
+    io::{self, Write},
+    sync::mpsc::{self, Receiver, TryRecvError},
+};
 use writfold_harness_view::{
+    clock::Cause,
     scene::Scene,
     slash::Command,
-    usage::{self, About, Reading, SignIn},
+    usage::{self, About, Cells, Reading, SignIn},
 };
 
 /// The screen while it is open.
@@ -23,6 +27,45 @@ pub(super) struct Open {
     reading: Reading,
     /// The bytes last painted: a frame that changed nothing writes nothing.
     painted: String,
+    /// The record of use, once it is read.
+    record: usage::Record,
+    /// The read, while it runs off this thread.
+    reading_record: Option<Receiver<usage::Record>>,
+}
+
+impl Open {
+    fn new(record: crate::usage::Record) -> Self {
+        // A record that is off has no file to read.
+        if !record.keeps() {
+            return Open {
+                record: record.shown(),
+                ..Open::default()
+            };
+        }
+        let (send, receive) = mpsc::channel();
+        // A screen closed before the read ends hears nothing: no harm.
+        std::thread::spawn(move || send.send(record.shown()));
+        Open {
+            reading_record: Some(receive),
+            ..Open::default()
+        }
+    }
+
+    /// Take the record if its read has ended: whether it just did.
+    fn heard(&mut self) -> bool {
+        let Some(from) = &self.reading_record else {
+            return false;
+        };
+        match from.try_recv() {
+            Ok(record) => self.record = record,
+            Err(TryRecvError::Empty) => return false,
+            Err(TryRecvError::Disconnected) => {
+                self.record = usage::Record::Unreadable("the read stopped".to_owned());
+            }
+        }
+        self.reading_record = None;
+        true
+    }
 }
 
 /// The last request refused for the plan's limit, in the words it failed
@@ -36,7 +79,7 @@ fn refused(scene: &Scene) -> Option<(String, u64, String)> {
 
 impl Present {
     /// What the host holds for the screen.
-    fn about(&self, scene: &Scene) -> About {
+    fn about(&self, scene: &Scene, cells: Cells) -> About {
         let used = (scene.model.as_ref()).unwrap_or(&self.models.used);
         let model = Some(used.id.clone()).filter(|id| !id.is_empty());
         let sign_in = if self.on_plan() {
@@ -53,6 +96,8 @@ impl Present {
             refused: self.on_plan().then(|| refused(scene)).flatten(),
             sign_in,
             unrecorded: self.record.failed(),
+            record: (self.usage.as_ref()).map_or_else(Default::default, |open| open.record.clone()),
+            cells,
         }
     }
 
@@ -75,7 +120,7 @@ impl Present {
         if step != Step::Slash(Command::Usage) {
             return Ok(step);
         }
-        self.usage = Some(Open::default());
+        self.usage = Some(Open::new(self.record.clone()));
         self.shared.set_screen(true);
         screen.overlay(true)?;
         Ok(Step::Continue)
@@ -102,7 +147,8 @@ impl Present {
             }
             return Ok(Step::Continue);
         };
-        let (about, room) = (self.about(scene), self.room(size));
+        let about = self.about(scene, screen.theme().cells());
+        let room = self.room(size);
         if let Some(open) = self.usage.as_mut() {
             let rows = usage::body(open.reading.tab(), scene, &about, room).len();
             open.reading.key(key, rows, usage::page(size.height));
@@ -127,6 +173,13 @@ impl Present {
         }
     }
 
+    /// A read of the record that has ended is a reason to paint.
+    pub(super) fn hear_record(&mut self) {
+        if self.usage.as_mut().is_some_and(Open::heard) {
+            self.clock.mark(Cause::Stream);
+        }
+    }
+
     /// Paint the screen if it is open: the bytes written. A request that
     /// waits for the operator closes it first, so that its box is shown.
     pub(super) fn paint_usage<W: Write>(
@@ -143,7 +196,8 @@ impl Present {
             return Ok(None);
         }
         self.mouse(true, screen)?;
-        let (about, room) = (self.about(scene), self.room(size));
+        let about = self.about(scene, screen.theme().cells());
+        let room = self.room(size);
         let Some(open) = self.usage.as_mut() else {
             return Ok(None);
         };

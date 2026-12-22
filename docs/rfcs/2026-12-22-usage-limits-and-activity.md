@@ -656,6 +656,12 @@ None blocks acceptance. Each has a default the owner can change.
   never finished (an interrupt, a dropped connection) adds no line, since the
   provider states no counts for it. The reader of the record is built and
   tested; the screen calls it from #884.
+- 2026-12-22, built (#884): the Overview without its limits (#881), the
+  calendar and the Models tab. From 96 columns the calendar has the width
+  left of a 39-cell column, so it shows 25 weeks at 100 columns and more on
+  a wider terminal, 52 at most. The terminal's drawing is told to the view
+  as its own type, not through markdown's `Draw`. The record is read once
+  when the screen opens, on a thread of its own.
 - 2026-12-22: this RFC narrows one sentence of the
   [daily commands RFC](2026-12-22-daily-commands.md): `/usage` still
   computes no quota and infers no reset time, and now shows a limit and a

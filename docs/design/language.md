@@ -152,8 +152,8 @@ Adding a tone needs an RFC change: the palette is closed on purpose.
 
 ## Meters and day cells
 
-Planned, in the [usage limits RFC](../rfcs/2026-12-22-usage-limits-and-activity.md); drawn in
-[usage.md](usage.md).
+From the [usage limits RFC](../rfcs/2026-12-22-usage-limits-and-activity.md); drawn in
+[usage.md](usage.md). The meters of a stated limit are planned (#881); the rest is built.
 
 - **A meter is `▰▱`**, amber on faint, as the context meter is. It shows a share the provider
   stated, or a share of counts the harness summed, and the row says which. No cell is lit at 0 and

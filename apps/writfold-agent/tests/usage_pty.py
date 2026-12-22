@@ -191,6 +191,13 @@ ENV = f'HOME={ROOT}/home OPENAI_API_KEY={KEY} OPENAI_BASE_URL={BASE}'
 MINE = f'{ROOT}/home/.config/writfold/harness.toml'
 
 
+def to_session():
+    """The screen opens on the Overview; `2` is this session."""
+    wait_for('❯ Overview')
+    keys('2')
+    wait_for('❯ Session')
+
+
 def session(mode, look, state=STATE):
     """One session of two prompts, the second of which raises a box, in the
     KB as it was made; with `look`, `/usage` is opened and used all along
@@ -208,7 +215,7 @@ def session(mode, look, state=STATE):
     wait_for('· confirm')
     if look:
         line('/usage')
-        wait_for('❯ Session')
+        to_session()
         expect(has('no request yet this session'), f'{mode}: before a request it keeps its shape')
         keys('q')
         gone('❯ Session')
@@ -218,21 +225,32 @@ def session(mode, look, state=STATE):
     if look:
         before = settled()
         line('/usage')
+        wait_for('❯ Overview')
+        wait_for('Activity')
+        if os.path.exists(MINE):
+            wait_for('The record is off')
+        elif state == STATE:
+            wait_for('the record began today')
+            expect(has('By model') and has('This session'), f'{mode}: the page has its sections')
+            keys('3')
+            wait_for('kept in')
+            expect(has('gpt-') and has('not counted'), f'{mode}: the record by model')
+        keys('1', 'Right')
         wait_for('❯ Session')
-        wait_for('usage · session · esc or q back')
+        wait_for('usage · session · ← → tab · esc or q back')
         expect(has('This session') and has('tokens in') and has('120') and has('reported'),
                f'{mode}: the screen shows what the provider reported')
         expect(has('OpenAI · API key') and not has('PTY-SENTINEL') and not has('sk-test'),
                f'{mode}: it names the sign-in and no key')
         frame = painted()
-        text('hello 123 x')
-        keys('Up', 'Down', 'Left', 'Right', 'Tab', 'BTab', 'Enter', 'C-o', 'C-d')
+        text('hello x')
+        keys('Up', 'Down', 'Enter', 'C-o', 'C-d')
         expect(painted() == frame, f'{mode}: no other key does anything')
         keys('Escape')
         gone('❯ Session')
         expect(settled() == before, f'{mode}: Esc gives the screen back byte for byte')
         line('/cost')
-        wait_for('❯ Session')
+        to_session()
         tmux('resize-window', '-t', 'u', '-x', '60', '-y', '12')
         wait_for('rows 1–9 of')
         keys('G')
@@ -241,7 +259,7 @@ def session(mode, look, state=STATE):
         keys('g')
         wait_for('Context')
         tmux('resize-window', '-t', 'u', '-x', '110', '-y', '40')
-        wait_for('usage · session · esc or q back')
+        wait_for('usage · session · ← → tab · esc or q back')
         keys('C-c')
         gone('❯ Session')
         wait_for('· confirm')
@@ -251,7 +269,7 @@ def session(mode, look, state=STATE):
     asked(start + 2)
     if look:
         line('/usage')
-        wait_for('❯ Session')
+        to_session()
     gate.set()
     wait_for('Allow it?')
     if look:
@@ -263,7 +281,10 @@ def session(mode, look, state=STATE):
     time.sleep(1.0)
     if look:
         line('/usage')
-        wait_for('❯ Session')
+        wait_for('❯ Overview')
+        if state != STATE:
+            wait_for('days  not recorded')
+        to_session()
         expect(has('main') and has(' 3 '), f'{mode}: it counts the three requests')
         expect(has('days  not recorded') == (state != STATE),
                f'{mode}: it says when the record cannot be written, and only then')

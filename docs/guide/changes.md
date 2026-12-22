@@ -11,7 +11,7 @@ A line marked **fix** changed an answer that was wrong; anything depending on th
 ## Unreleased
 
 - **A record of use is kept by default**: each response adds a line with the date, model and reported token counts to `~/.local/state/writfold/usage/` (or under `$XDG_STATE_HOME`). It holds no path, prompt, session, account or key. `[usage] record = false` in a harness file stops it (#883).
-- **`/usage` (and `/cost`) opens a screen** instead of printing a block into the transcript: the context, a table of requests and tokens by agent with their sums, and the sign-in. `Esc` or `q` goes back. `--prompt /usage` prints the same rows and sends nothing to the model (#961).
+- **`/usage` (and `/cost`) opens a screen** instead of printing a block into the transcript: an Overview with a calendar of use by day, a Session tab with the context, requests and tokens by agent and the sign-in, and a Models tab over the record (#884). `Esc` or `q` goes back. `--prompt /usage` prints the same rows and sends nothing to the model (#961).
 
 ## v0.6.0-dev.87
 

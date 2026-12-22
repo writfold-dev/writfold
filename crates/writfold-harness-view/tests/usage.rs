@@ -11,7 +11,7 @@ use writfold_harness_view::{
     markdown::Draw,
     scene::Scene,
     tape::{ascii_cells, cells},
-    usage::{self, About, Key, Reading, SignIn, Tab},
+    usage::{self, About, ByModel, Cells, Day, Key, Past, Reading, Record, SignIn, Tab},
 };
 
 type Agent = (&'static str, u64, Option<u64>, [Option<u64>; 3]);
@@ -68,6 +68,8 @@ fn about() -> About {
         }),
         refused: None,
         unrecorded: None,
+        record: Default::default(),
+        cells: Default::default(),
     }
 }
 
@@ -83,8 +85,8 @@ fn frame(
         draw: Draw::Full,
     };
     let mut reading = Reading::default();
-    for key in keys {
-        let rows = usage::body(Tab::Session, scene, about, room).len();
+    for key in [Key::Number(2)].iter().chain(keys) {
+        let rows = usage::body(reading.tab(), scene, about, room).len();
         reading.key(*key, rows, usage::page(height));
     }
     let how = if ascii { " ascii" } else { "" };
@@ -99,6 +101,116 @@ fn frame(
         out.push('\n');
     }
     out
+}
+
+/// 22 December 2026, a Tuesday.
+const TODAY: i64 = 20_809;
+
+/// A record that began `age` days ago, with a fixed pattern of use.
+fn past(age: i64) -> Past {
+    let days = (0..=age.min(363))
+        .map(|back| {
+            let of_week = (TODAY - back + 3).rem_euclid(7);
+            let size = u64::try_from((back * 7919 + 5) % 11).unwrap_or(0);
+            let tokens = if of_week == 6 { 0 } else { size * 440_000 };
+            let requests = u64::from(tokens > 0) * (size + 2);
+            (TODAY - back, Day { tokens, requests })
+        })
+        .collect();
+    let model = |name: &str, requests, days, input, cached, output| ByModel {
+        name: name.to_owned(),
+        requests,
+        days,
+        input,
+        cached,
+        output,
+    };
+    Past {
+        today: TODAY,
+        days,
+        first: Some(TODAY - age),
+        models: vec![
+            model(
+                "gpt-6.3-astra-mini",
+                742,
+                38,
+                13_800_000,
+                10_700_000,
+                1_100_000,
+            ),
+            model(
+                "gpt-6.3-astra",
+                6_580,
+                164,
+                177_400_000,
+                155_200_000,
+                18_400_000,
+            ),
+            model("gpt-6.1", 88, 6, 1_900_000, 400_000, 200_000),
+        ],
+        unreported: 12,
+        torn: 1,
+        kept: "~/.local/state/writfold/usage".to_owned(),
+    }
+}
+
+fn recorded(record: Record, cells: Cells) -> About {
+    About {
+        record,
+        cells,
+        ..about()
+    }
+}
+
+/// The Overview or, with `keys`, another tab, over a record.
+fn page(scene: &Scene, about: &About, size: (usize, usize, bool), keys: &[Key]) -> String {
+    let keys: Vec<Key> = std::iter::once(Key::Number(1))
+        .chain(keys.iter().copied())
+        .collect();
+    frame((scene, about), size, &keys)
+}
+
+fn calendar_frames() -> Vec<(&'static str, String)> {
+    let two = scene(&[MAIN, REVIEWER, SILENT]);
+    let year = recorded(Record::Read(past(295)), Cells::Tones);
+    let bars = recorded(Record::Read(past(295)), Cells::Bars);
+    let digits = recorded(Record::Read(past(295)), Cells::Digits);
+    let one = recorded(Record::Read(past(0)), Cells::Tones);
+    let three = recorded(Record::Read(past(2)), Cells::Tones);
+    let off = recorded(Record::Off, Cells::Tones);
+    let none = Scene::default();
+    vec![
+        (
+            "usage_overview",
+            [
+                page(&two, &year, (100, 30, false), &[]),
+                page(&two, &year, (140, 30, false), &[]),
+                page(&two, &year, (60, 50, false), &[]),
+                page(&two, &bars, (100, 30, false), &[]),
+                page(&two, &digits, (100, 30, true), &[]),
+            ]
+            .concat(),
+        ),
+        (
+            "usage_first_days",
+            [
+                page(&none, &one, (100, 24, false), &[]),
+                page(&none, &three, (60, 36, false), &[]),
+                page(&none, &off, (100, 20, false), &[]),
+                page(&none, &off, (100, 14, false), &[Key::Number(3)]),
+            ]
+            .concat(),
+        ),
+        (
+            "usage_models",
+            [
+                page(&two, &year, (100, 20, false), &[Key::Number(3)]),
+                page(&two, &year, (60, 22, false), &[Key::Number(3)]),
+                page(&two, &digits, (100, 20, true), &[Key::Number(3)]),
+            ]
+            .concat(),
+        ),
+    ]
 }
 
 /// Every frame, by the name of its file.
@@ -180,7 +292,7 @@ fn all() -> Vec<(&'static str, String)> {
 #[test]
 fn the_screen_matches_its_golden_frames() -> Result<(), Box<dyn std::error::Error>> {
     let dir = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/golden_usage");
-    for (name, got) in all() {
+    for (name, got) in all().into_iter().chain(calendar_frames()) {
         let file = dir.join(format!("{name}.txt"));
         if std::env::var_os("WRITFOLD_BLESS").is_some() {
             std::fs::create_dir_all(&dir)?;

@@ -1,5 +1,5 @@
 ######## 100x16
-  Usage     ❯ Session                                           gpt-6.3-astra · Using ChatGPT plan
+  Usage       Overview   ❯ Session     Models                   gpt-6.3-astra · Using ChatGPT plan
 ────────────────────────────────────────────────────────────────────────────────────────────────────
 
   Context                                          main · gpt-6.3-astra · a window of 1.05M tokens
@@ -14,9 +14,9 @@
   build        3 of 20         9.1k              2.0k           410
   ─────────────────────────────────────────────────────────────────
   reported          34       270.5k            215.3k         13.1k
-usage · session · rows 1–13 of 16 · ↑↓ scroll · esc or q back
+usage · session · rows 1–13 of 16 · ← → tab · ↑↓ scroll · esc or q back
 ######## 100x16
-  Usage     ❯ Session                                           gpt-6.3-astra · Using ChatGPT plan
+  Usage       Overview   ❯ Session     Models                   gpt-6.3-astra · Using ChatGPT plan
 ────────────────────────────────────────────────────────────────────────────────────────────────────
   Context                                          main · gpt-6.3-astra · a window of 1.05M tokens
   ▰▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱  4% used   41.2k tokens · a cut is due at 120k
@@ -31,9 +31,9 @@ usage · session · rows 1–13 of 16 · ↑↓ scroll · esc or q back
   ─────────────────────────────────────────────────────────────────
   reported          34       270.5k            215.3k         13.1k
 
-usage · session · rows 2–14 of 16 · ↑↓ scroll · esc or q back
+usage · session · rows 2–14 of 16 · ← → tab · ↑↓ scroll · esc or q back
 ######## 100x16
-  Usage     ❯ Session                                           gpt-6.3-astra · Using ChatGPT plan
+  Usage       Overview   ❯ Session     Models                   gpt-6.3-astra · Using ChatGPT plan
 ────────────────────────────────────────────────────────────────────────────────────────────────────
 
   This session                                  requests and tokens, as the provider reported them
@@ -48,9 +48,9 @@ usage · session · rows 2–14 of 16 · ↑↓ scroll · esc or q back
 
   Sign-in
   OpenAI · Using ChatGPT plan · see and limit its use at https://chatgpt.com/settings/usage
-usage · session · rows 4–16 of 16 · ↑↓ scroll · esc or q back
+usage · session · rows 4–16 of 16 · ← → tab · ↑↓ scroll · esc or q back
 ######## 44x16
-  Usage     ❯ Session        gpt-6.3-astra
+  Usage     Overview ❯ Session   Models
 ────────────────────────────────────────────
   Context         main · a window of 1.05M
   ▰▱▱▱▱▱▱▱▱▱▱▱  4% used

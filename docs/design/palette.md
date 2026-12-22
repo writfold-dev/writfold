@@ -1,6 +1,6 @@
 # Palette
 
-The harness paints with ten tones and five fills; six more tones are planned: three for the
+The harness paints with thirteen tones and five fills; three more tones are planned, for the
 model's text and three steps of heat for a day cell (below). The names are the code's (`Tone` and `Fill` in
 [`line.rs`](../../crates/writfold-harness-view/src/line.rs)); a tone says what a part of a row
 means, and the terminal theme decides how it looks.
@@ -40,10 +40,10 @@ harness (coral, periwinkle) and not something running (amber). It means "these a
 literal characters", and it is used nowhere else: not for a tool's subject, a path in a receipt or
 a command in a box, which have their own places.
 
-### Planned: three steps of heat
+### Three steps of heat
 
 Added by the [usage limits RFC](../rfcs/2026-12-22-usage-limits-and-activity.md) as amended on
-22 December 2026, and built with #884. A sequential ramp of one hue for the level of a day in the
+22 December 2026 (#884). A sequential ramp of one hue for the level of a day in the
 calendar of `/usage`; its top step is `Amber`, which already means "the meter's filled cells".
 
 | Tone | Meaning | Hex |

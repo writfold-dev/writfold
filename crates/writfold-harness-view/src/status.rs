@@ -237,6 +237,8 @@ pub enum Pressed {
     Page,
     /// `g` or `G` in the pager.
     Ends,
+    /// Left, right, Tab and the numbers: another tab of `/usage`.
+    Turn,
 }
 
 /// One hint: the keys it names and what it says.

@@ -1,0 +1,175 @@
+######## 100x30
+  Usage     ❯ Overview     Session     Models                   gpt-6.3-astra · Using ChatGPT plan
+────────────────────────────────────────────────────────────────────────────────────────────────────
+
+  This session                           Activity          25 weeks to 22 Dec 2026 · tokens by day
+  context    41.2k of 1.05M · 4%               Jul     Aug       Sep     Oct     Nov       Dec
+  main       18 requests · 212.4k in     Mon   ▪ ■ ▪ · ■ ▪ ■ ■ ▪ ■ ▪ ▪ ■ ▪ · ■ ▪ ■ ■ ▪ ■ ▪ ▪ ■ ▪
+  reviewer   7 of 20 · 31.0k in                ▪ ■ ▪ ▪ ■ ▪ · ■ ▪ ■ ■ ▪ ■ ▪ ▪ ■ ▪ · ■ ▪ ■ ■ ▪ ■ ▪
+  tester     2 of 20 · not reported      Wed   ▪ ■ ■ ▪ ■ ▪ ▪ ■ ▪ · ■ ▪ ■ ■ ▪ ■ ▪ ▪ ■ ▪ · ■ ▪ ■
+                                               ▪ · ■ ▪ ■ ■ ▪ ■ ▪ ▪ ■ ▪ · ■ ▪ ■ ■ ▪ ■ ▪ ▪ ■ ▪ ·
+  By model                               Fri   ▪ ▪ ■ ▪ · ■ ▪ ■ ■ ▪ ■ ▪ ▪ ■ ▪ · ■ ▪ ■ ■ ▪ ■ ▪ ▪
+  gpt-6.3-astra             195.8M  92%        ■ ▪ ■ ▪ ▪ ■ ▪ · ■ ▪ ■ ■ ▪ ■ ▪ ▪ ■ ▪ · ■ ▪ ■ ■ ▪
+  gpt-6.3-astra-mini         14.9M   7%  Sun   · · · · · · · · · · · · · · · · · · · · · · · ·
+  gpt-6.1                     2.1M   1%
+                                         · none  ▪ to 1.1M  ▪ to 2.2M  ■ to 3.3M  ■ to 4.4M
+                                         the record began 2 Mar 2026
+
+                                         316.8M                      986
+                                         tokens                      requests
+                                         133 of 170                  4.4M
+                                         days with use               busiest day, 16 Dec
+
+
+
+
+
+
+
+
+
+usage · overview · ← → tab · esc or q back
+######## 140x30
+  Usage     ❯ Overview     Session     Models                                                           gpt-6.3-astra · Using ChatGPT plan
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+  This session                           Activity                           43 weeks to 22 Dec 2026 · tokens the provider reported, by day
+  context    41.2k of 1.05M · 4%               Mar       Apr     May     Jun       Jul     Aug       Sep     Oct     Nov       Dec
+  main       18 requests · 212.4k in     Mon   ■ ▪ ■ ■ ▪ ■ ▪ ▪ ■ ▪ · ■ ▪ ■ ■ ▪ ■ ▪ ▪ ■ ▪ · ■ ▪ ■ ■ ▪ ■ ▪ ▪ ■ ▪ · ■ ▪ ■ ■ ▪ ■ ▪ ▪ ■ ▪
+  reviewer   7 of 20 · 31.0k in                ■ ▪ · ■ ▪ ■ ■ ▪ ■ ▪ ▪ ■ ▪ · ■ ▪ ■ ■ ▪ ■ ▪ ▪ ■ ▪ · ■ ▪ ■ ■ ▪ ■ ▪ ▪ ■ ▪ · ■ ▪ ■ ■ ▪ ■ ▪
+  tester     2 of 20 · not reported      Wed   ■ ▪ ▪ ■ ▪ · ■ ▪ ■ ■ ▪ ■ ▪ ▪ ■ ▪ · ■ ▪ ■ ■ ▪ ■ ▪ ▪ ■ ▪ · ■ ▪ ■ ■ ▪ ■ ▪ ▪ ■ ▪ · ■ ▪ ■
+                                               ■ ■ ▪ ■ ▪ ▪ ■ ▪ · ■ ▪ ■ ■ ▪ ■ ▪ ▪ ■ ▪ · ■ ▪ ■ ■ ▪ ■ ▪ ▪ ■ ▪ · ■ ▪ ■ ■ ▪ ■ ▪ ▪ ■ ▪ ·
+  By model                               Fri   · ■ ▪ ■ ■ ▪ ■ ▪ ▪ ■ ▪ · ■ ▪ ■ ■ ▪ ■ ▪ ▪ ■ ▪ · ■ ▪ ■ ■ ▪ ■ ▪ ▪ ■ ▪ · ■ ▪ ■ ■ ▪ ■ ▪ ▪
+  gpt-6.3-astra             195.8M  92%        ▪ ■ ▪ · ■ ▪ ■ ■ ▪ ■ ▪ ▪ ■ ▪ · ■ ▪ ■ ■ ▪ ■ ▪ ▪ ■ ▪ · ■ ▪ ■ ■ ▪ ■ ▪ ▪ ■ ▪ · ■ ▪ ■ ■ ▪
+  gpt-6.3-astra-mini         14.9M   7%  Sun   · · · · · · · · · · · · · · · · · · · · · · · · · · · · · · · · · · · · · · · · · ·
+  gpt-6.1                     2.1M   1%
+                                         · none  ▪ to 1.1M  ▪ to 2.2M  ■ to 3.3M  ■ to 4.4M                  the record began 2 Mar 2026
+
+                                         561.0M                  1,737                   231 of 296              4.4M
+                                         tokens                  requests                days with use           busiest day, 16 Dec
+
+
+
+
+
+
+
+
+
+
+
+
+usage · overview · ← → tab · esc or q back
+######## 60x50
+  Usage     ❯ Overview     Session     Models
+────────────────────────────────────────────────────────────
+
+  Activity           26 weeks to 22 Dec 2026 · tokens by day
+          Jul     Aug       Sep     Oct     Nov       Dec
+  Mon   ▪ ▪ ■ ▪ · ■ ▪ ■ ■ ▪ ■ ▪ ▪ ■ ▪ · ■ ▪ ■ ■ ▪ ■ ▪ ▪ ■ ▪
+        ■ ▪ ■ ▪ ▪ ■ ▪ · ■ ▪ ■ ■ ▪ ■ ▪ ▪ ■ ▪ · ■ ▪ ■ ■ ▪ ■ ▪
+  Wed   ■ ▪ ■ ■ ▪ ■ ▪ ▪ ■ ▪ · ■ ▪ ■ ■ ▪ ■ ▪ ▪ ■ ▪ · ■ ▪ ■
+        ■ ▪ · ■ ▪ ■ ■ ▪ ■ ▪ ▪ ■ ▪ · ■ ▪ ■ ■ ▪ ■ ▪ ▪ ■ ▪ ·
+  Fri   ■ ▪ ▪ ■ ▪ · ■ ▪ ■ ■ ▪ ■ ▪ ▪ ■ ▪ · ■ ▪ ■ ■ ▪ ■ ▪ ▪
+        ■ ■ ▪ ■ ▪ ▪ ■ ▪ · ■ ▪ ■ ■ ▪ ■ ▪ ▪ ■ ▪ · ■ ▪ ■ ■ ▪
+  Sun   · · · · · · · · · · · · · · · · · · · · · · · · ·
+
+  · none  ▪ to 1.1M  ▪ to 2.2M  ■ to 3.3M  ■ to 4.4M
+  the record began 2 Mar 2026
+
+  336.6M                       1,043
+  tokens                       requests
+  139 of 177                   4.4M
+  days with use                busiest day, 16 Dec
+
+  This session
+  context    41.2k of 1.05M · 4%
+  main       18 requests · 212.4k in
+  reviewer   7 of 20 · 31.0k in
+  tester     2 of 20 · not reported
+
+  By model
+  gpt-6.3-astra              195.8M  92%
+  gpt-6.3-astra-mini          14.9M   7%
+  gpt-6.1                      2.1M   1%
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+usage · overview · ← → tab · esc or q back
+######## 100x30
+  Usage     ❯ Overview     Session     Models                   gpt-6.3-astra · Using ChatGPT plan
+────────────────────────────────────────────────────────────────────────────────────────────────────
+
+  This session                           Activity          25 weeks to 22 Dec 2026 · tokens by day
+  context    41.2k of 1.05M · 4%               Jul     Aug       Sep     Oct     Nov       Dec
+  main       18 requests · 212.4k in     Mon   ▁ ▇ ▃ · ▅ ▃ ▇ ▅ ▁ ▇ ▃ ▁ ▇ ▃ · ▅ ▃ ▇ ▅ ▁ ▇ ▃ ▁ ▇ ▃
+  reviewer   7 of 20 · 31.0k in                ▁ ▇ ▃ ▁ ▇ ▃ · ▅ ▃ ▇ ▅ ▁ ▇ ▃ ▁ ▇ ▃ · ▅ ▃ ▇ ▅ ▁ ▇ ▃
+  tester     2 of 20 · not reported      Wed   ▃ ▇ ▅ ▁ ▇ ▃ ▁ ▇ ▃ · ▅ ▃ ▇ ▅ ▁ ▇ ▃ ▁ ▇ ▃ · ▅ ▃ ▇
+                                               ▃ · ▅ ▃ ▇ ▅ ▁ ▇ ▃ ▁ ▇ ▃ · ▅ ▃ ▇ ▅ ▁ ▇ ▃ ▁ ▇ ▃ ·
+  By model                               Fri   ▃ ▁ ▇ ▃ · ▅ ▃ ▇ ▅ ▁ ▇ ▃ ▁ ▇ ▃ · ▅ ▃ ▇ ▅ ▁ ▇ ▃ ▁
+  gpt-6.3-astra             195.8M  92%        ▅ ▁ ▇ ▃ ▁ ▇ ▃ · ▅ ▃ ▇ ▅ ▁ ▇ ▃ ▁ ▇ ▃ · ▅ ▃ ▇ ▅ ▁
+  gpt-6.3-astra-mini         14.9M   7%  Sun   · · · · · · · · · · · · · · · · · · · · · · · ·
+  gpt-6.1                     2.1M   1%
+                                         · none  ▁ to 1.1M  ▃ to 2.2M  ▅ to 3.3M  ▇ to 4.4M
+                                         the record began 2 Mar 2026
+
+                                         316.8M                      986
+                                         tokens                      requests
+                                         133 of 170                  4.4M
+                                         days with use               busiest day, 16 Dec
+
+
+
+
+
+
+
+
+
+usage · overview · ← → tab · esc or q back
+######## 100x30 ascii
+  Usage     > Overview     Session     Models                   gpt-6.3-astra - Using ChatGPT plan
+----------------------------------------------------------------------------------------------------
+
+  This session                           Activity          25 weeks to 22 Dec 2026 - tokens by day
+  context    41.2k of 1.05M - 4%               Jul     Aug       Sep     Oct     Nov       Dec
+  main       18 requests - 212.4k in     Mon   1 4 2 - 3 2 4 3 1 4 2 1 4 2 - 3 2 4 3 1 4 2 1 4 2
+  reviewer   7 of 20 - 31.0k in                1 4 2 1 4 2 - 3 2 4 3 1 4 2 1 4 2 - 3 2 4 3 1 4 2
+  tester     2 of 20 - not reported      Wed   2 4 3 1 4 2 1 4 2 - 3 2 4 3 1 4 2 1 4 2 - 3 2 4
+                                               2 - 3 2 4 3 1 4 2 1 4 2 - 3 2 4 3 1 4 2 1 4 2 -
+  By model                               Fri   2 1 4 2 - 3 2 4 3 1 4 2 1 4 2 - 3 2 4 3 1 4 2 1
+  gpt-6.3-astra             195.8M  92%        3 1 4 2 1 4 2 - 3 2 4 3 1 4 2 1 4 2 - 3 2 4 3 1
+  gpt-6.3-astra-mini         14.9M   7%  Sun   - - - - - - - - - - - - - - - - - - - - - - - -
+  gpt-6.1                     2.1M   1%
+                                         - none  1 to 1.1M  2 to 2.2M  3 to 3.3M  4 to 4.4M
+                                         the record began 2 Mar 2026
+
+                                         316.8M                      986
+                                         tokens                      requests
+                                         133 of 170                  4.4M
+                                         days with use               busiest day, 16 Dec
+
+
+
+
+
+
+
+
+
+usage - overview - <- -> tab - esc or q back

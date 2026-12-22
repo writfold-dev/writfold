@@ -166,6 +166,7 @@ fn screens(held: Held) -> Vec<Hint> {
 /// The keys of the `/usage` screen. Its key line shows those that act now.
 fn usage() -> Vec<Hint> {
     vec![
+        hint(&[Pressed::Turn], "← →", "tab"),
         hint(&[Pressed::Scroll], "↑↓", "scroll"),
         hint(&[Pressed::Page], "pgup pgdn", "a page"),
         hint(&[Pressed::Ends], "g G", "the top, the end"),

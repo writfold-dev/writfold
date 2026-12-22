@@ -1,6 +1,8 @@
 //! The screen's laws, over made-up sessions of every shape. Each names the
 //! deliberate break that must fail it.
 use super::*;
+mod calendar;
+
 use writfold_harness::{
     event::{Spent, Used, View},
     id::AgentId,
@@ -76,6 +78,46 @@ fn session(dice: &mut Dice) -> (Scene, Vec<Spent>) {
     (scene, given)
 }
 
+/// A record of every shape: young or old, with gaps and huge days.
+fn past(dice: &mut Dice) -> Past {
+    let today = 20_000 + i64::try_from(dice.roll(800)).unwrap_or(0);
+    let age = i64::try_from(dice.roll(500)).unwrap_or(0);
+    let mut days = std::collections::BTreeMap::new();
+    for _ in 0..dice.roll(60) {
+        let back = i64::try_from(dice.roll(364)).unwrap_or(0).min(age);
+        let day = Day {
+            tokens: dice.count().unwrap_or(0),
+            requests: 1 + dice.roll(40_000),
+        };
+        days.insert(today - back, day);
+    }
+    let names = [
+        "gpt-6.3-astra",
+        "a-model-with-a-name-far-longer-than-any-column-is",
+        "界界界",
+    ];
+    let many = usize::try_from(dice.roll(4)).unwrap_or(0);
+    let models = (names.iter().take(many))
+        .map(|name| ByModel {
+            name: (*name).to_owned(),
+            requests: dice.roll(100_000),
+            days: dice.roll(400),
+            input: dice.count().unwrap_or(0),
+            cached: dice.count().unwrap_or(0),
+            output: dice.count().unwrap_or(0),
+        })
+        .collect();
+    Past {
+        today,
+        days,
+        first: (dice.roll(8) > 0).then_some(today - age),
+        models,
+        unreported: dice.roll(20),
+        torn: dice.roll(3),
+        kept: "~/.local/state/writfold/usage".to_owned(),
+    }
+}
+
 fn about(dice: &mut Dice) -> About {
     let page = "https://chatgpt.com/settings/usage".to_owned();
     About {
@@ -86,6 +128,12 @@ fn about(dice: &mut Dice) -> About {
             0 => None,
             1 => Some(SignIn::Key),
             _ => Some(SignIn::Plan { page }),
+        },
+        cells: [Cells::Tones, Cells::Bars, Cells::Digits][dice.roll(3) as usize],
+        record: match dice.roll(5) {
+            0 => Record::Reading,
+            1 => Record::Off,
+            _ => Record::Read(past(dice)),
         },
         unrecorded: (dice.roll(5) == 0).then(|| "Permission denied (os error 13)".into()),
         refused: (dice.roll(3) == 0).then(|| {
@@ -117,7 +165,12 @@ fn no_row_is_wider_than_the_width() {
             for measure in [wide as layout::Measure, mapped] {
                 let room = room(width, measure);
                 // Before `body` cuts anything: every row fits as laid.
-                for line in session::rows(&scene, &about, room) {
+                let laid = [
+                    session::rows(&scene, &about, room),
+                    overview::rows(&scene, &about, room),
+                    models::rows(&about.record, room),
+                ];
+                for line in laid.iter().flatten() {
                     let used = cells(&line.text, room);
                     assert!(used <= width, "{width}: {used} {:?}", line.text);
                 }
@@ -254,7 +307,7 @@ fn scrolling_never_loses_a_row() {
         let (scene, _) = session(&mut dice);
         let about = about(&mut dice);
         let room = room(100, wide);
-        let body = body(Tab::Session, &scene, &about, room);
+        let body = body(Tab::Overview, &scene, &about, room);
         for height in 6..=30 {
             let page = page(height);
             for step in [Key::Down, Key::PageDown] {
@@ -292,17 +345,30 @@ fn the_keys_move_within_the_body_and_the_tabs_listed() {
         (Key::Down, (20, 30)),
         (Key::PageUp, (11, 21)),
         (Key::Up, (10, 20)),
-        // One tab: no key leaves it, and none moves the body.
-        (Key::Left, (10, 20)),
-        (Key::Right, (10, 20)),
         (Key::Number(1), (10, 20)),
-        (Key::Number(3), (10, 20)),
+        (Key::Number(4), (10, 20)),
         (Key::Top, (0, 10)),
         (Key::Up, (0, 10)),
     ] {
         reading.key(key, 30, 10);
         assert_eq!(reading.window(30, 10), window, "{key:?}");
-        assert_eq!(reading.tab(), Tab::Session);
+        assert_eq!(reading.tab(), Tab::Overview);
+    }
+    // The tabs go round, and another tab starts at its top.
+    for (key, tab) in [
+        (Key::Right, Tab::Session),
+        (Key::Right, Tab::Models),
+        (Key::Right, Tab::Overview),
+        (Key::Left, Tab::Models),
+        (Key::Number(2), Tab::Session),
+    ] {
+        reading.key(Key::Bottom, 30, 10);
+        reading.key(key, 30, 10);
+        assert_eq!(
+            (reading.tab(), reading.window(30, 10)),
+            (tab, (0, 10)),
+            "{key:?}"
+        );
     }
     // A taller screen keeps the first shown row in view and leaves no gap.
     reading.key(Key::Bottom, 30, 10);

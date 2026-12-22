@@ -21,12 +21,19 @@ pub fn plain_str(letter: char) -> Option<&'static str> {
         '╭' | '╰' => "+",
         '─' | '–' | '·' => "-",
         '▰' => "#",
+        '▪' => "o",
+        '■' => "#",
+        '▁' => "1",
+        '▃' => "2",
+        '▅' => "3",
+        '▇' => "4",
         '▱' => ".",
         '█' => "_",
         '…' => "~",
         '✉' => "@",
         '✢' | '✳' | '✶' | '✻' | '✽' => "*",
         '→' => "->",
+        '←' => "<-",
         '↑' => "up/",
         '↓' => "down",
         _ => return None,
@@ -40,9 +47,9 @@ pub fn mapped_cells(letter: char) -> Option<usize> {
 }
 
 /// Every glyph the view can draw.
-pub const GLYPHS: [char; 26] = [
+pub const GLYPHS: [char; 32] = [
     '●', '○', '◆', '✗', '✓', '❯', '»', '›', '⎿', '│', '┆', '╭', '╰', '─', '–', '·', '▰', '▱', '█',
-    '…', '✉', '✢', '✳', '✶', '✻', '✽',
+    '…', '✉', '✢', '✳', '✶', '✻', '✽', '▪', '■', '▁', '▃', '▅', '▇',
 ];
 
 /// `text` with every glyph the view draws written as its fallback.
@@ -63,7 +70,7 @@ mod tests {
 
     #[test]
     fn every_glyph_has_an_ascii_fallback_and_a_width() {
-        for letter in GLYPHS.into_iter().chain(['→', '↑', '↓']) {
+        for letter in GLYPHS.into_iter().chain(['→', '←', '↑', '↓']) {
             let plain = plain_str(letter);
             assert!(
                 plain.is_some_and(|p| p.is_ascii() && !p.is_empty()),

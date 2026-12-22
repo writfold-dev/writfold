@@ -1,5 +1,5 @@
 ######## 100x24
-  Usage     ❯ Session                                           gpt-6.3-astra · Using ChatGPT plan
+  Usage       Overview   ❯ Session     Models                   gpt-6.3-astra · Using ChatGPT plan
 ────────────────────────────────────────────────────────────────────────────────────────────────────
 
   Context                                          main · gpt-6.3-astra · a window of 1.05M tokens
@@ -22,9 +22,9 @@
 
 
 
-usage · session · esc or q back
+usage · session · ← → tab · esc or q back
 ######## 60x24
-  Usage     ❯ Session   gpt-6.3-astra · Using ChatGPT plan
+  Usage       Overview   ❯ Session     Models
 ────────────────────────────────────────────────────────────
 
   Context  main · gpt-6.3-astra · a window of 1.05M tokens
@@ -47,9 +47,9 @@ usage · session · esc or q back
 
 
 
-usage · session · esc or q back
+usage · session · ← → tab · esc or q back
 ######## 100x24 ascii
-  Usage     > Session                                           gpt-6.3-astra - Using ChatGPT plan
+  Usage       Overview   > Session     Models                   gpt-6.3-astra - Using ChatGPT plan
 ----------------------------------------------------------------------------------------------------
 
   Context                                          main - gpt-6.3-astra - a window of 1.05M tokens
@@ -72,9 +72,9 @@ usage · session · esc or q back
 
 
 
-usage - session - esc or q back
+usage - session - <- -> tab - esc or q back
 ######## 40x24
-  Usage     ❯ Session    gpt-6.3-astra
+  Usage     Overview ❯ Session   Models
 ────────────────────────────────────────
 
   Context     main · a window of 1.05M
@@ -97,4 +97,4 @@ usage - session - esc or q back
 
 
 
-usage · session · esc or q back
+esc or q back
