@@ -90,6 +90,8 @@ public import Extracted.WritfoldCore.Native.Attempt
 public import Extracted.WritfoldCore.Native.Attempt.Types
 public import Extracted.WritfoldCore.Native.Batch
 public import Extracted.WritfoldCore.Native.Budget
+public import Extracted.WritfoldCore.Native.Commit
+public import Extracted.WritfoldCore.Native.Commit.Types
 public import Extracted.WritfoldCore.Native.Compact
 public import Extracted.WritfoldCore.Native.Fleet
 public import Extracted.WritfoldCore.Native.Fleet.Types

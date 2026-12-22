@@ -358,6 +358,9 @@ start_from = [
     "writfold_core::native::receipt::report",
     "writfold_core::native::receipt::report_cut",
     "writfold_core::native::web",
+    "writfold_core::native::commit::admit",
+    "writfold_core::native::commit::covers",
+    "writfold_core::native::commit::governing",
     # The crawler's decisions (#408)
     "writfold_core::crawl::unexpired",
     "writfold_core::crawl::action",

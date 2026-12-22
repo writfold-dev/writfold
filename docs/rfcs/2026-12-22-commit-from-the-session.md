@@ -2,7 +2,7 @@
 rfc: "2026-12-22-commit-from-the-session"
 title: "Committing from a session: the host makes the commit, and .git stays read-only"
 status: accepted
-implementation: not-started
+implementation: in-progress
 authors: [Fable]
 created: 2026-12-22
 updated: 2026-12-22
@@ -339,3 +339,10 @@ None blocks steps 1 to 3. For the owner, each with the default taken:
 - 2026-12-22: drafted after reading the sandbox's binds and reproducing the
   linked-worktree failure. Accepted under the owner's accept-by-default rule
   and blanket approval; the owner reviews, amends or rejects afterwards.
+- 2026-12-22: the laws are proved ([#852](https://github.com/writfold-dev/writfold/issues/852)).
+  Three things are stricter or clearer than the draft. `commit` is a grant of
+  its own beside `write`, so a child's right to commit narrows by the laws
+  every grant has. A session approval answers for the effect only: when a rule
+  asked, the answer has to name that very commit. Which standing governs an
+  act is a function of its own (`governing`), so that `commit` never speaks
+  for a push or a post is a theorem and not a convention.
