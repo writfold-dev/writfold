@@ -284,6 +284,54 @@ implements = "Calculus.Approval.settled"
 theorem = "Writfold.Core.Conform.approval_settled_implements"
 laws = ["Calculus.Approval.passed_owed_not_settled"]
 
+[[link]]
+function = "native.approval.grantable"
+implements = "Calculus.Approval.grantable"
+theorem = "Writfold.Core.Conform.approval_grantable_implements"
+laws = ["Calculus.Approval.secret_never_covered"]
+
+[[link]]
+function = "native.approval.covers_folders"
+implements = "Calculus.Approval.coversFolders"
+theorem = "Writfold.Core.Conform.approval_covers_folders_implements"
+laws = ["Calculus.Approval.folders_cover_subset", "Calculus.Approval.folders_cover_read_only", "Calculus.Approval.secret_never_covered"]
+
+[[link]]
+function = "native.approval.covers_hosts"
+implements = "Calculus.Approval.coversHosts"
+theorem = "Writfold.Core.Conform.approval_covers_hosts_implements"
+laws = ["Calculus.Approval.hosts_cover_subset"]
+
+[[link]]
+function = "native.approval.declared"
+implements = "Calculus.Approval.declared"
+theorem = "Writfold.Core.Conform.approval_declared_implements"
+laws = ["Calculus.Approval.declared_prefix_plain_only"]
+
+[[link]]
+function = "native.approval.session_rungs"
+implements = "Calculus.Approval.sessionRungs"
+theorem = "Writfold.Core.Conform.approval_session_rungs_implements"
+laws = ["Calculus.Approval.session_clears_its_rungs", "Calculus.Approval.outside_never_covered", "Calculus.Approval.deny_never_lifted"]
+
+[[link]]
+function = "native.approval.child_rungs"
+implements = "Calculus.Approval.childRungs"
+theorem = "Writfold.Core.Conform.approval_child_rungs_implements"
+laws = ["Calculus.Approval.child_cover_narrows"]
+
+[[out]]
+function = "native.approval.within"
+why = "whether a path is a granted folder or lies under one by whole components; proved inside covers_folders_implements (approval_within_loop_spec)"
+
+[[out]]
+function = "native.approval.covered"
+why = "one folder of covers_folders; proved by approval_covered_implements"
+
+[[out]]
+function = "native.approval.named"
+why = "host equality over the grant; proved inside covers_hosts_implements (approval_named_loop_spec)"
+
 [[out]]
 function = "native.approval.prefix"
 why = "whether a session approval's words begin a command, covers' word comparison; proved inside covers_implements (approval_prefix_implements)"
@@ -303,6 +351,14 @@ why = "an effect's standing, read from the operator's file and never a stored wo
 [[local]]
 type = "native.approval.Answer"
 why = "what the operator said to a question, recorded in the journal and never a KB word; answerOf maps all three"
+
+[[local]]
+type = "native.approval.Folder"
+why = "a folder a call asks to be shown, its path interned by the host after links are resolved; folderOf maps it"
+
+[[local]]
+type = "native.run.Approved"
+why = "what the operator approved, rung by rung; approvedOf maps it"
 
 [[local]]
 type = "native.approval.Reach"
@@ -905,7 +961,7 @@ theorem = "Writfold.Core.Conform.run_admit_implements"
 laws = [
   "Calculus.Run.readonly_never_runs", "Calculus.Run.run_within_grants",
   "Calculus.Run.reach_within_approval", "Calculus.Run.uncontained_needs_approval",
-  "Calculus.Run.contained_when_not_asked",
+  "Calculus.Run.contained_when_not_asked", "Calculus.Run.reach_cover_is_partial",
 ]
 
 [[link]]

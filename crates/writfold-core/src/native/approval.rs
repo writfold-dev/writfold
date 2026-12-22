@@ -20,9 +20,20 @@
 //! - `compound_never_covered`, `cover_is_prefix`, `cover_same_reach`,
 //!   `cover_includes_its_call`, `empty_covers_nothing`: what a session
 //!   approval covers.
+//! - `folders_cover_subset`, `folders_cover_read_only`,
+//!   `secret_never_covered`: what a session approval of folders covers; a
+//!   folder lies under another by whole path components, never by letters.
+//! - `hosts_cover_subset`: hosts are covered by equality, with no wildcard.
+//! - `declared_prefix_plain_only`: a prefix the operator declared passes
+//!   one plain argv and nothing else.
+//! - `session_clears_no_write_or_outside`, `child_cover_narrows`: the rungs
+//!   a session's approvals clear, and what of them a child gets.
 //! - `approval_meets_nothing`, `passed_owed_not_settled`: an owed step the
 //!   operator allowed once stays owed until its rule passes by itself.
+use super::grants::Grants;
+use super::run::Approved;
 use crate::guard::{Decision, combine};
+use alloc::vec::Vec;
 
 /// How much the operator is asked.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -173,6 +184,123 @@ pub fn covers(granted: Reach, words: &[u64], call: Reach, argv: Option<&[u64]>) 
         (Reach::Network, Reach::Outside) | (Reach::Outside, Reach::Network) => false,
     };
     same && prefix(words, argv)
+}
+
+/// A folder a call asks to be shown, as the host read it: its path as
+/// interned components of the path with every link resolved, whether it is
+/// asked for writing, and whether it may hold a sign-in.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct Folder {
+    pub path: Vec<u64>,
+    pub write: bool,
+    pub secret: bool,
+}
+
+/// Whether a session approval may be given for this folder: only one shown
+/// read-only that holds no sign-in.
+pub fn grantable(folder: &Folder) -> bool {
+    !folder.write && !folder.secret
+}
+
+/// Whether `path` is one of the granted folders or lies under one, by
+/// whole components. An empty grant holds nothing.
+fn within(granted: &[Vec<u64>], path: &[u64]) -> bool {
+    let mut found = false;
+    let mut index = 0;
+    while index < granted.len() {
+        let folder: &[u64] = &granted[index];
+        let begins = prefix(folder, path);
+        if begins && !folder.is_empty() {
+            found = true;
+        }
+        index += 1;
+    }
+    found
+}
+
+/// Whether the approved folders cover this one.
+fn covered(granted: &[Vec<u64>], folder: &Folder) -> bool {
+    let open = grantable(folder);
+    let held = within(granted, &folder.path);
+    if open { held } else { false }
+}
+
+/// Whether the folders approved for the session cover every folder a call
+/// asks for. A call that asks for none is not covered.
+pub fn covers_folders(granted: &[Vec<u64>], asked: &[Folder]) -> bool {
+    if asked.is_empty() {
+        return false;
+    }
+    let mut all = true;
+    let mut index = 0;
+    while index < asked.len() {
+        if !covered(granted, &asked[index]) {
+            all = false;
+        }
+        index += 1;
+    }
+    all
+}
+
+/// Whether `host` is one of the granted hosts.
+fn named(granted: &[u64], host: u64) -> bool {
+    let mut found = false;
+    let mut index = 0;
+    while index < granted.len() {
+        if granted[index] == host {
+            found = true;
+        }
+        index += 1;
+    }
+    found
+}
+
+/// Whether the hosts approved for the session cover every host a call
+/// asks for, each by equality. A call that asks for none is not covered.
+pub fn covers_hosts(granted: &[u64], asked: &[u64]) -> bool {
+    if asked.is_empty() {
+        return false;
+    }
+    let mut all = true;
+    let mut index = 0;
+    while index < asked.len() {
+        if !named(granted, asked[index]) {
+            all = false;
+        }
+        index += 1;
+    }
+    all
+}
+
+/// Whether a prefix the operator declared passes this command without a
+/// question: only one plain argv that begins with its words.
+pub fn declared(words: &[u64], argv: Option<&[u64]>) -> bool {
+    let Some(argv) = argv else {
+        return false;
+    };
+    !words.is_empty() && prefix(words, argv)
+}
+
+/// The rungs the session's approvals of folders and hosts clear for a call:
+/// never a write and never `outside`.
+pub fn session_rungs(folders: bool, hosts: bool) -> Approved {
+    Approved {
+        write: false,
+        network: hosts,
+        folders,
+        outside: false,
+    }
+}
+
+/// What of its parent's cleared rungs a child gets: only what its own
+/// grants allow.
+pub fn child_rungs(child: Grants, parent: Approved) -> Approved {
+    Approved {
+        write: parent.write && child.write,
+        network: parent.network && child.network,
+        folders: parent.folders && child.read,
+        outside: false,
+    }
 }
 
 /// Whether an answer leaves the rule's requirement met. It never does: an

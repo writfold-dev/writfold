@@ -2,7 +2,7 @@
 rfc: "2026-12-22-approvals-by-reach"
 title: "Approvals by reach: a session answer for folders and hosts, and a box that says why it asks"
 status: accepted
-implementation: not-started
+implementation: partial
 authors: [Fable]
 created: 2026-12-22
 updated: 2026-12-22
