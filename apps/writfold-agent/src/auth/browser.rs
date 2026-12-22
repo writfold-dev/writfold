@@ -35,7 +35,10 @@ pub fn candidates(host: &Host, url: &str) -> Vec<Vec<String>> {
     let mut all = Vec::new();
     if host.wsl {
         all.push(one(&["wslview", url]));
-        all.push(one(&["cmd.exe", "/c", "start", "", url]));
+        // Not `cmd.exe /c start`: it ends the address at its first `&`.
+        for program in ["rundll32.exe", "/mnt/c/Windows/System32/rundll32.exe"] {
+            all.push(one(&[program, "url.dll,FileProtocolHandler", url]));
+        }
     }
     if host.display {
         all.push(one(&["xdg-open", url]));
@@ -72,7 +75,13 @@ mod tests {
             display,
         };
         assert_eq!(candidates(&host(true, false, false), url)[0][0], "open");
-        assert_eq!(candidates(&host(false, true, false), url)[0][0], "wslview");
+        let wsl = candidates(&host(false, true, false), "https://x.invalid/a?b=c&d=e");
+        assert_eq!(wsl[0][0], "wslview");
+        assert!(
+            wsl.iter().all(|parts| parts[0] != "cmd.exe"
+                && parts.last().is_some_and(|url| url.ends_with("&d=e"))),
+            "{wsl:?}"
+        );
         assert_eq!(candidates(&host(false, false, true), url)[0][0], "xdg-open");
         assert!(candidates(&host(false, false, false), url).is_empty());
     }

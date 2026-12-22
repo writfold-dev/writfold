@@ -19,40 +19,27 @@ fn text(dialog: &Dialog) -> String {
 
 #[test]
 fn the_box_chooses_a_method_and_esc_closes_it() {
-    let mut dialog = Dialog::new("OpenAI", None);
+    let mut dialog = Dialog::new("OpenAI");
     assert_eq!(dialog.stage(), 1);
-    assert!(text(&dialog).contains("> 1. Sign in with ChatGPT"));
+    assert!(text(&dialog).contains("> 1. Continue with ChatGPT"));
     assert_eq!(dialog.key(Key::Down), Move::Stay);
     assert_eq!(dialog.key(Key::Down), Move::Stay);
     assert_eq!(dialog.key(Key::Down), Move::Stay);
-    assert!(text(&dialog).contains("> 3. Use an API key"));
+    assert!(text(&dialog).contains("> 2. Use an API key"));
     assert_eq!(dialog.key(Key::Esc), Move::Close);
 }
 
 #[test]
-fn chatgpt_without_a_client_id_says_why_and_stays() {
-    let mut dialog = Dialog::new("OpenAI", Some("set the client ID".into()));
-    // The cursor starts on the API key and skips the choices that are off.
-    assert!(text(&dialog).contains("> 3. Use an API key"));
-    assert_eq!(dialog.key(Key::Up), Move::Stay);
-    assert!(text(&dialog).contains("> 3. Use an API key"));
-    // Were the cursor on a choice that is off, Enter says why and stays.
-    dialog.choice = 0;
-    assert_eq!(dialog.key(Key::Enter), Move::Stay);
-    assert!(text(&dialog).contains("set the client ID"));
-    let mut on = Dialog::new("OpenAI", None);
-    assert_eq!(
-        on.key(Key::Enter),
-        Move::Do(Task::Chatgpt { device: false })
-    );
+fn chatgpt_is_the_first_choice_and_needs_nothing_set_up() {
+    let mut on = Dialog::new("OpenAI");
+    assert_eq!(on.key(Key::Enter), Move::Do(Task::Chatgpt));
     assert_eq!(on.stage(), 3);
     assert_eq!(on.key(Key::Esc), Move::Do(Task::Cancel));
 }
 
 #[test]
 fn a_key_is_typed_masked_and_sent_once_and_the_box_never_holds_its_text() {
-    let mut dialog = Dialog::new("OpenAI", None);
-    dialog.key(Key::Down);
+    let mut dialog = Dialog::new("OpenAI");
     dialog.key(Key::Down);
     assert_eq!(dialog.key(Key::Enter), Move::Stay);
     assert_eq!(dialog.stage(), 2);
@@ -73,25 +60,35 @@ fn a_key_is_typed_masked_and_sent_once_and_the_box_never_holds_its_text() {
 }
 
 #[test]
-fn the_address_is_shown_whole_and_the_code_with_it() {
-    let mut dialog = Dialog::new("OpenAI", None);
+fn the_link_is_on_one_row_the_whole_address_under_it_and_what_is_pasted_is_hidden() {
+    let mut dialog = Dialog::new("OpenAI");
     dialog.key(Key::Enter);
     let url = format!(
         "https://auth.example.invalid/authorize?{}",
         "a=b&".repeat(40)
     );
     dialog.progress(&Progress::Url {
+        link: "http://127.0.0.1:1455/Ab_c-123".into(),
         url: url.clone(),
         opened: false,
     });
-    let joined: String = text(&dialog).split_whitespace().collect();
+    let shown = text(&dialog);
     assert!(
-        joined.contains(&url.replace(' ', "")),
+        shown
+            .lines()
+            .any(|row| row.trim() == "http://127.0.0.1:1455/Ab_c-123"),
+        "{shown}"
+    );
+    let joined: String = shown.split_whitespace().collect();
+    assert!(
+        joined.contains(&url),
         "the address must not be cut: {joined}"
     );
-    dialog.progress(&Progress::Code {
-        url: "https://x.invalid/device".into(),
-        code: "ABCD-1234".into(),
-    });
-    assert!(text(&dialog).contains("ABCD-1234"));
+    assert_eq!(dialog.stage(), 2, "an address may be pasted");
+    dialog.masked(3);
+    assert!(text(&dialog).contains("> \u{2022}\u{2022}\u{2022}"));
+    let back = Hidden::new("http://127.0.0.1:1455/auth/callback?code=SECRET".into());
+    assert_eq!(dialog.entered(back.clone()), Move::Do(Task::Pasted(back)));
+    assert!(!text(&dialog).contains("SECRET"));
+    assert_eq!(dialog.key(Key::Esc), Move::Do(Task::Cancel));
 }

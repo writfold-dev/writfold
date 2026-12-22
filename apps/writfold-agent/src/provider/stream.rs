@@ -39,6 +39,10 @@ pub struct Reader {
 }
 
 fn message(value: &Value) -> String {
+    let code = value["code"].as_str().or(value["error"]["code"].as_str());
+    if let Some(advice) = code.and_then(super::plan::advice) {
+        return advice;
+    }
     let said = value["message"]
         .as_str()
         .or(value["error"]["message"].as_str());
