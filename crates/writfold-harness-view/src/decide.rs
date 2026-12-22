@@ -375,16 +375,11 @@ impl Box {
                 ask.tool
             ),
             None => {
-                let what = match ask.detail.rung.as_str() {
-                    "the network" => "this needs the network",
-                    "folders" => "this reaches folders beyond the work tree",
-                    rung if rung.starts_with("publishing") => "this publishes",
-                    "no sandbox" => "this runs outside the sandbox",
-                    "a web page" => "this reads a web page",
-                    "delivery" => "this checks a candidate for delivery",
-                    _ => "this changes the work tree",
+                let what = match ask.detail.does.as_str() {
+                    "" => "changes the work tree",
+                    does => does,
                 };
-                format!("{}: {what}. Allow it?", ask.tool)
+                format!("{}: this {what}. Allow it?", ask.tool)
             }
         }
     }

@@ -167,7 +167,7 @@ fn an_approved_calls_result_is_what_the_model_is_given() {
 }
 
 /// Judge everything `out` consults on as passing; what follows is added.
-fn pass_all(engine: &mut Engine, out: &mut Vec<Command>) {
+pub(super) fn pass_all(engine: &mut Engine, out: &mut Vec<Command>) {
     for (agent, site, consult, call) in waits(out) {
         out.extend(engine.step(Event::Verdict {
             agent,

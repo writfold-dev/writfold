@@ -12,13 +12,11 @@
 //! memory only: it is recorded with its answer, used through
 //! [`approval::covers`], and gone after a resume (`ResumeHoldsNothing`).
 use super::approvals::web_cover::session_words;
-use super::questions::argv;
 use super::{
     Engine,
     turns::{Refused, gate},
 };
 /// The rungs a call can reach for, apart from the held `Reach`.
-use crate::standings::Reach as Rung;
 use crate::{
     event::{Answer, Closure, Command, View},
     id::{AgentId, CallId, Consult, RequestId},
@@ -27,12 +25,7 @@ use crate::{
     turn::{self, Phase},
 };
 use writfold_core::guard::Decision;
-use writfold_core::native::{
-    approval::{self, Reach},
-    asked,
-    batch::Slot,
-    grants,
-};
+use writfold_core::native::{approval::Reach, asked, batch::Slot, grants};
 
 const MIN_WORDS: usize = 2;
 
@@ -71,7 +64,7 @@ fn number(word: &str) -> u64 {
     hash
 }
 
-fn numbers(words: &[String]) -> Vec<u64> {
+pub(super) fn numbers(words: &[String]) -> Vec<u64> {
     words.iter().map(|word| number(word)).collect()
 }
 
@@ -365,27 +358,6 @@ impl Engine {
         out.push(Command::Show(View::Approvals {
             held: self.granted(),
         }));
-    }
-
-    /// The reach a session approval can be held for: the network or no
-    /// sandbox at all. A folder beyond the tree is approved once.
-    fn held_reach(call: &Call) -> Option<Reach> {
-        match crate::standings::reach_of(call) {
-            Rung::Network | Rung::Web => Some(Reach::Network),
-            Rung::Outside => Some(Reach::Outside),
-            Rung::Observe | Rung::Change | Rung::Folders | Rung::Deliver | Rung::Publish => None,
-        }
-    }
-
-    /// Whether a session approval covers the call.
-    pub(in crate::engine) fn shell_covered(&self, call: &Call) -> bool {
-        let (Some(words), Some(reach)) = (argv(call), Self::held_reach(call)) else {
-            return false;
-        };
-        let command = numbers(&words);
-        self.approvals
-            .iter()
-            .any(|held| approval::covers(held.reach, &numbers(&held.words), reach, Some(&command)))
     }
 
     /// Record a session approval of the leading words of the call's

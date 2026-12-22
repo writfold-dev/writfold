@@ -1,12 +1,14 @@
 //! The approvals the operator can see and end (`/approvals`, #547): what
 //! is in force, what was given once, and a revoke of one in force.
 pub(super) mod web_cover;
-use super::Engine;
+use super::{Engine, ask::numbers, questions::argv};
+use crate::standings::Reach as Rung;
 use crate::{
     event::{Command, View},
     id::AgentId,
+    tool::Call,
 };
-use writfold_core::native::approval::Reach;
+use writfold_core::native::approval::{self, Reach};
 
 impl Engine {
     /// The operator revoked a session approval.
@@ -40,6 +42,37 @@ impl Engine {
             agent: AgentId::MAIN,
             text,
         }));
+    }
+
+    /// The reach a session approval can be held for: the network, or no
+    /// sandbox at all. A folder beyond the tree is approved once, so a call
+    /// that needs one too has no session form and is never covered. A commit
+    /// or a push beside either is covered only by words that name it
+    /// ([`Self::shell_covered`]).
+    pub(super) fn held_reach(call: &Call) -> Option<Reach> {
+        let mut held = None;
+        for reach in crate::standings::reaches(call) {
+            match reach {
+                Rung::Network | Rung::Web => held = Some(Reach::Network),
+                Rung::Outside => held = Some(Reach::Outside),
+                Rung::Observe | Rung::Change | Rung::Publish => {}
+                Rung::Folders | Rung::Deliver => return None,
+            }
+        }
+        held
+    }
+
+    /// Whether a session approval covers the call.
+    pub(in crate::engine) fn shell_covered(&self, call: &Call) -> bool {
+        let (Some(words), Some(reach)) = (argv(call), Self::held_reach(call)) else {
+            return false;
+        };
+        let command = numbers(&words);
+        let publishes = crate::standings::reaches(call).contains(&Rung::Publish);
+        self.approvals
+            .iter()
+            .filter(|held| !publishes || crate::standings::posts(&held.words.join(" ")))
+            .any(|held| approval::covers(held.reach, &numbers(&held.words), reach, Some(&command)))
     }
 
     /// Every approval given: those in force, then those spent.

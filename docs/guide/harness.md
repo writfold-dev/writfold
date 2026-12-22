@@ -367,7 +367,8 @@ keeps it. A mode can only add questions.
 | Call | Auto | Confirm |
 | --- | --- | --- |
 | Reading, `kb`, skills, mail, `ask` | held | held |
-| An edit, or a contained `run` | held | asks |
+| A contained `run` that does not ask to write: the work tree is read-only for it | held | held |
+| An edit, or a contained `run` with `write` | held | asks |
 | `run` with `network` | asks | asks |
 | `run` with a folder outside the work tree | asks | asks |
 | Delivery check, publishing | asks | asks |
@@ -377,6 +378,12 @@ A rule's deny is never a question, in either mode. With no operator (a
 script or a pipe) a question is a refusal, and its `next:` line says
 `none without an operator`. A session approval is held only for the network
 and for `outside`, matched by a command prefix of at least two words.
+
+A call that needs more than one of these, such as the network and a folder, is
+one question that names each. It runs unasked only when all are held, one yes
+covers all of them, and a session approval of the network never covers a call
+that names a folder too. An approval covers a commit or a push only when its
+own words name it.
 
 Two files can change a standing, both `schema = "writfold-harness/1"`:
 

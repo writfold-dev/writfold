@@ -10,7 +10,7 @@
 //! answer is its result, recorded at post-tool and released like any.
 use super::{Engine, ask::Open};
 use crate::did::Did;
-use crate::standings::{Reach, Standings, reach_of};
+use crate::standings::{Reach, Standings, reaches};
 use crate::turn::Phase;
 use crate::{
     event::{Closure, Command, View},
@@ -303,8 +303,8 @@ impl Engine {
     /// What the call's standing makes of a site's verdict at pre-tool:
     /// `None` when it changes nothing.
     pub(crate) fn needed(&self, call: &Call, verdict: &Verdict) -> Option<Verdict> {
-        let reach = reach_of(call);
-        if reach == Reach::Outside
+        let reaches = reaches(call);
+        if reaches.contains(&Reach::Outside)
             && let Some(prefix) = self.standings.forbidden_outside(&call.subject)
         {
             return Some(Verdict::deny(
@@ -312,12 +312,12 @@ impl Engine {
                 "run it contained, or do without it",
             ));
         }
-        if reach == Reach::Web {
+        if reaches.contains(&Reach::Web) {
             return self
                 .web_refusal(call)
-                .or_else(|| self.stood(reach, verdict));
+                .or_else(|| self.stood(&reaches, verdict));
         }
-        self.stood(reach, verdict)
+        self.stood(&reaches, verdict)
     }
 
     /// A web call to an origin the lists do not allow, or to a URL with no
@@ -345,24 +345,41 @@ impl Engine {
         ))
     }
 
-    /// What the call's standing makes of a site's verdict.
-    fn stood(&self, reach: Reach, verdict: &Verdict) -> Option<Verdict> {
-        let stands = approval::standing(self.mode(), reach.class(), self.standings.declared(reach));
-        let decision = approval::need(verdict.decision, &[stands], !self.no_operator);
+    /// What the standings of all the call reaches for make of a site's
+    /// verdict: held only when each is.
+    fn stood(&self, reaches: &[Reach], verdict: &Verdict) -> Option<Verdict> {
+        let standing = |reach: &Reach| {
+            approval::standing(self.mode(), reach.class(), self.standings.declared(*reach))
+        };
+        let stands: Vec<Standing> = reaches.iter().map(standing).collect();
+        let decision = approval::need(verdict.decision, &stands, !self.no_operator);
         if decision == verdict.decision {
             return None;
         }
-        let what = reach.words();
-        let (reason, fix) = match (decision, stands) {
-            (Decision::Deny, Standing::Off) => (
-                format!("{what} is turned off for this session"),
+        let words = |of: Standing| {
+            let named: Vec<&str> = (reaches.iter().zip(&stands))
+                .filter(|(_, stands)| **stands == of)
+                .map(|(reach, _)| reach.words())
+                .collect();
+            named.join(" and ")
+        };
+        let off = words(Standing::Off);
+        let (reason, fix) = match decision {
+            Decision::Deny if !off.is_empty() => (
+                format!("{off} is turned off for this session"),
                 "do without it; the operator can turn it on in their own harness file",
             ),
-            (Decision::Deny, _) => (
-                format!("{what} needs the operator's approval and there is no operator"),
+            Decision::Deny => (
+                format!(
+                    "{} needs the operator's approval and there is no operator",
+                    words(Standing::Ask)
+                ),
                 "none without an operator",
             ),
-            _ => (format!("{what} needs the operator's approval"), ""),
+            Decision::Pass | Decision::Ask => (
+                format!("{} needs the operator's approval", words(Standing::Ask)),
+                "",
+            ),
         };
         let mut shown = Verdict::deny(&reason, fix);
         shown.decision = decision;
