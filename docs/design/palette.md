@@ -1,6 +1,7 @@
 # Palette
 
-The harness paints with ten tones and five fills. The names are the code's (`Tone` and `Fill` in
+The harness paints with ten tones and five fills; six more tones are planned: three for the
+model's text and three steps of heat for a day cell (below). The names are the code's (`Tone` and `Fill` in
 [`line.rs`](../../crates/writfold-harness-view/src/line.rs)); a tone says what a part of a row
 means, and the terminal theme decides how it looks.
 
@@ -21,6 +22,42 @@ screens use the same hexes.
 | `Warn` | `--t-warn` | `next:`, `owes:`, `N uncertain calls`, a box that stops you | `#E5B454` |
 | `Host` | `--t-host` | What the harness did itself: `◆` | `#A9B4F4` |
 | `Amber` | `--t-amber` | A running call, a child's name, a `partial` receipt, the meter's filled cells | `#E8B98A` |
+
+### Planned: three tones for the model's text
+
+Added by the [markdown RFC](../rfcs/2026-12-22-markdown-in-the-transcript.md) as amended on
+22 December 2026, and built with #948. One is a colour; two are the terminal's own text with an
+attribute, as `Strong` is.
+
+| Tone | Meaning | Paints |
+|---|---|---|
+| `Code` | Inline code in the model's text, where the backticks were | `#7CC4D0`; cyan in 16 colours |
+| `Subhead` | A heading of the third level and deeper | `Dim`'s `#918D84`, bold |
+| `Slant` | `*emphasis*` in the model's text | the terminal's foreground, slanted (SGR 3) |
+
+`Code` is the one hue the ten did not use: it is not an outcome (green, red, yellow), not the
+harness (coral, periwinkle) and not something running (amber). It means "these are the model's
+literal characters", and it is used nowhere else: not for a tool's subject, a path in a receipt or
+a command in a box, which have their own places.
+
+### Planned: three steps of heat
+
+Added by the [usage limits RFC](../rfcs/2026-12-22-usage-limits-and-activity.md) as amended on
+22 December 2026, and built with #884. A sequential ramp of one hue for the level of a day in the
+calendar of `/usage`; its top step is `Amber`, which already means "the meter's filled cells".
+
+| Tone | Meaning | Hex |
+|---|---|---|
+| `Heat1` | A day that reached the first quarter of the busiest day | `#6E5440` |
+| `Heat2` | The second quarter | `#A07653` |
+| `Heat3` | The third quarter | `#C99A6E` |
+| `Amber` (existing) | The fourth quarter | `#E8B98A` |
+
+One hue, with lightness rising in even steps on the dark ground. They are used for a day cell and
+nowhere else, and never alone: a cell's size also says light or heavy, and where the terminal has
+sixteen colours or none the cell is a bar of four heights in one tone instead
+([usage.md](usage.md#cells)). On a light terminal the darkest step has the most contrast, which
+is why the size is there.
 
 The 16-colour fallback maps Dim and Faint to bright black, Accent and Amber to yellow, Good to
 green, Bad to bright red, Warn to bright yellow, Host to bright blue (`ansi16` in `theme.rs`). The

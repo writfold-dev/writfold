@@ -1,24 +1,31 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="708" height="542" viewBox="0 0 708 542" role="img" aria-label="The same answer without colour, in ASCII: `NO_COLOR` or a dumb terminal writes no escape sequence, so bold cannot be drawn: `##` and `**` are kept. The layout is the same: lists, the code block behind `|` and `:`, the table under a row of `-`.">
-<title>The same answer without colour, in ASCII: `NO_COLOR` or a dumb terminal writes no escape sequence, so bold cannot be drawn: `##` and `**` are kept. The layout is the same: lists, the code block behind `|` and `:`, the table under a row of `-`.</title>
-<rect width="708" height="542" rx="10" fill="#1A1917"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="708" height="784" viewBox="0 0 708 784" role="img" aria-label="The same answer without colour, in ASCII: `NO_COLOR` or a dumb terminal writes no escape sequence, so no tone, bold or slant can be drawn: `#`, `**`, `*` and the backticks are kept. The layout is the same: the grid is `|` and `+`, the quote stands behind `&gt;`.">
+<title>The same answer without colour, in ASCII: `NO_COLOR` or a dumb terminal writes no escape sequence, so no tone, bold or slant can be drawn: `#`, `**`, `*` and the backticks are kept. The layout is the same: the grid is `|` and `+`, the quote stands behind `&gt;`.</title>
+<rect width="708" height="784" rx="10" fill="#1A1917"/>
 <g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="14" fill="#E8E4DA">
-<text y="33" xml:space="preserve"><tspan x="18.0" fill="#918D84">* ## What changed</tspan></text>
-<text y="77" xml:space="preserve"><tspan x="18.0" fill="#918D84">  **The sign was wrong** in `ledgerlite/book.py`, in `Book.balance()`: both</tspan></text>
-<text y="99" xml:space="preserve"><tspan x="18.0" fill="#918D84">  branches added the debit, so an income account read negative.</tspan></text>
-<text y="143" xml:space="preserve"><tspan x="18.0" fill="#918D84">  1. `balance()` subtracts the debit for an account whose normal side is credit.</tspan></text>
-<text y="165" xml:space="preserve"><tspan x="18.0" fill="#918D84">  2. Two tests cover it:</tspan></text>
-<text y="187" xml:space="preserve"><tspan x="18.0" fill="#918D84">     - `test_income_balance`</tspan></text>
-<text y="209" xml:space="preserve"><tspan x="18.0" fill="#918D84">     - `test_liability_balance`</tspan></text>
-<text y="253" xml:space="preserve"><tspan x="18.0" fill="#918D84">  Run them with:</tspan></text>
-<text y="297" xml:space="preserve"><tspan x="18.0" fill="#918D84">  bash</tspan></text>
-<text y="319" xml:space="preserve"><tspan x="18.0" fill="#918D84">  | python3 -m ledgerlite.cli book.json income 2026-01-01 2026-02-01</tspan></text>
-<text y="341" xml:space="preserve"><tspan x="18.0" fill="#918D84">  | for f in tests/test_*.py; do</tspan></text>
-<text y="363" xml:space="preserve"><tspan x="18.0" fill="#918D84">  |     python3 -m unittest &quot;$f&quot;</tspan></text>
-<text y="385" xml:space="preserve"><tspan x="18.0" fill="#918D84">  | done</tspan></text>
-<text y="429" xml:space="preserve"><tspan x="18.0" fill="#918D84">  Function           What it does</tspan></text>
-<text y="451" xml:space="preserve"><tspan x="18.0" fill="#918D84">  -----------------  -----------------------------------------------------------</tspan></text>
-<text y="473" xml:space="preserve"><tspan x="18.0" fill="#918D84">  `split_row(line)`  Splits a CSV row into cells; a quoted cell may hold commas</tspan></text>
-<text y="495" xml:space="preserve"><tspan x="18.0" fill="#918D84">                     and doubled quotes.</tspan></text>
-<text y="517" xml:space="preserve"><tspan x="18.0" fill="#918D84">  `join_row(cells)`  The inverse. It quotes a cell only when it must.</tspan></text>
+<text y="33" xml:space="preserve"><tspan x="18.0" fill="#918D84">* # Why Auto still asks you ✅</tspan></text>
+<text y="55" xml:space="preserve"><tspan x="18.0" fill="#918D84">  -------------------------</tspan></text>
+<text y="99" xml:space="preserve"><tspan x="18.0" fill="#918D84">  `Shift+Tab` switches between **Auto** and **Confirm**. Neither is</tspan></text>
+<text y="121" xml:space="preserve"><tspan x="18.0" fill="#918D84">  *unattended*:</tspan></text>
+<text y="143" xml:space="preserve"><tspan x="18.0" fill="#918D84">  a call that leaves the sandbox asks in both.</tspan></text>
+<text y="187" xml:space="preserve"><tspan x="18.0" fill="#918D84">  ## What each mode asks for</tspan></text>
+<text y="231" xml:space="preserve"><tspan x="18.0" fill="#918D84">  Operation              | Auto      | Confirm   | Held approvals</tspan></text>
+<text y="253" xml:space="preserve"><tspan x="18.0" fill="#918D84">  -----------------------+-----------+-----------+----------------</tspan></text>
+<text y="275" xml:space="preserve"><tspan x="18.0" fill="#918D84">  Reading files          | automatic | automatic |              -</tspan></text>
+<text y="297" xml:space="preserve"><tspan x="18.0" fill="#918D84">  Editing files          | automatic | asks      |              2</tspan></text>
+<text y="319" xml:space="preserve"><tspan x="18.0" fill="#918D84">  `run`, sandboxed       | automatic | asks      |             14</tspan></text>
+<text y="341" xml:space="preserve"><tspan x="18.0" fill="#918D84">  `push`, `gh pr create` | asks      | asks      |              0</tspan></text>
+<text y="385" xml:space="preserve"><tspan x="18.0" fill="#918D84">  ### What the guide says</tspan></text>
+<text y="429" xml:space="preserve"><tspan x="18.0" fill="#918D84">  &gt; An approval is held for one call, for one command line in this session,</tspan></text>
+<text y="451" xml:space="preserve"><tspan x="18.0" fill="#918D84">  &gt; or not at all. A rule&#x27;s deny is never a box.</tspan></text>
+<text y="495" xml:space="preserve"><tspan x="18.0" fill="#918D84">  1. Answer the box once with **for this session**.</tspan></text>
+<text y="517" xml:space="preserve"><tspan x="18.0" fill="#918D84">  2. Or write a rule, so nobody is asked:</tspan></text>
+<text y="539" xml:space="preserve"><tspan x="18.0" fill="#918D84">     - add `origin` to `allow` in `.writfold/harness.toml`</tspan></text>
+<text y="561" xml:space="preserve"><tspan x="18.0" fill="#918D84">     - the fields are in the guide https://writfold.dev/guide/harness.html</tspan></text>
+<text y="605" xml:space="preserve"><tspan x="18.0" fill="#918D84">  toml</tspan></text>
+<text y="627" xml:space="preserve"><tspan x="18.0" fill="#918D84">  | [publish]</tspan></text>
+<text y="649" xml:space="preserve"><tspan x="18.0" fill="#918D84">  | allow = [&quot;origin&quot;]    # the remotes a push may name</tspan></text>
+<text y="693" xml:space="preserve"><tspan x="18.0" fill="#918D84">  ----------------------------------------------------------------------------</tspan></text>
+<text y="737" xml:space="preserve"><tspan x="18.0" fill="#918D84">  - [x] the mode was read from the session, not guessed</tspan></text>
+<text y="759" xml:space="preserve"><tspan x="18.0" fill="#918D84">  - [ ] the rule is not written yet</tspan></text>
 </g>
 </svg>

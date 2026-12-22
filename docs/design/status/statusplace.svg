@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="876" height="388" viewBox="0 0 876 388" role="img" aria-label="What the place line can say: The state is read after a call that can change the tree and when a turn ends, never on a timer. &quot;clean&quot; is said, so a missing count means it is not known, and a tree too large to count in time says so.">
+<title>What the place line can say: The state is read after a call that can change the tree and when a turn ends, never on a timer. &quot;clean&quot; is said, so a missing count means it is not known, and a tree too large to count in time says so.</title>
+<rect width="876" height="388" rx="10" fill="#1A1917"/>
+<g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="14" fill="#E8E4DA">
+<path d="M18 29.0h17M253 29.0H858" stroke="#3B3935"/>
+<path d="M18 73.0h17M698 73.0H858" stroke="#3B3935"/>
+<path d="M18 117.0h17M169 117.0H858" stroke="#3B3935"/>
+<path d="M18 161.0h17M354 161.0H858" stroke="#3B3935"/>
+<path d="M18 205.0h17M455 205.0H858" stroke="#3B3935"/>
+<path d="M18 249.0h17M581 249.0H858" stroke="#3B3935"/>
+<path d="M18 293.0h17M320 293.0H858" stroke="#3B3935"/>
+<path d="M18 337.0h17M169 337.0H858" stroke="#3B3935"/>
+<text x="43.2" y="33" fill="#918D84" font-style="italic">nothing differs from HEAD</text>
+<text y="55" xml:space="preserve"><tspan x="18.0" fill="#66625B">╭─</tspan><tspan x="34.8" fill="#E8E4DA"> ~/work/harbor</tspan><tspan x="152.4" fill="#66625B"> · </tspan><tspan x="177.6" fill="#918D84">main</tspan><tspan x="211.2" fill="#66625B"> · </tspan><tspan x="236.4" fill="#918D84">clean</tspan><tspan x="732.0" fill="#66625B">s-20261222-a41c</tspan></text>
+<text x="43.2" y="77" fill="#918D84" font-style="italic">changes, and a branch that is ahead of and behind its upstream as last fetched</text>
+<text y="99" xml:space="preserve"><tspan x="18.0" fill="#66625B">╭─</tspan><tspan x="34.8" fill="#E8E4DA"> ~/work/harbor</tspan><tspan x="152.4" fill="#66625B"> · </tspan><tspan x="177.6" fill="#918D84">fix/timeout-default</tspan><tspan x="337.2" fill="#66625B"> · </tspan><tspan x="362.4" fill="#918D84">7 changed</tspan><tspan x="438.0" fill="#66625B"> · </tspan><tspan x="463.2" fill="#918D84">ahead 2</tspan><tspan x="522.0" fill="#66625B"> · </tspan><tspan x="547.2" fill="#918D84">behind 1</tspan><tspan x="732.0" fill="#66625B">s-20261222-a41c</tspan></text>
+<text x="43.2" y="121" fill="#918D84" font-style="italic">a detached HEAD</text>
+<text y="143" xml:space="preserve"><tspan x="18.0" fill="#66625B">╭─</tspan><tspan x="34.8" fill="#E8E4DA"> ~/work/harbor</tspan><tspan x="152.4" fill="#66625B"> · </tspan><tspan x="177.6" fill="#918D84">detached at 4f2a91c</tspan><tspan x="337.2" fill="#66625B"> · </tspan><tspan x="362.4" fill="#918D84">clean</tspan><tspan x="732.0" fill="#66625B">s-20261222-a41c</tspan></text>
+<text x="43.2" y="165" fill="#918D84" font-style="italic">a linked work tree, in a folder of it</text>
+<text y="187" xml:space="preserve"><tspan x="18.0" fill="#66625B">╭─</tspan><tspan x="34.8" fill="#E8E4DA"> ~/work/harbor-retry/crates/gateway</tspan><tspan x="328.8" fill="#66625B"> · </tspan><tspan x="354.0" fill="#918D84">feature/retry-budget</tspan><tspan x="522.0" fill="#66625B"> · </tspan><tspan x="547.2" fill="#918D84">1 changed</tspan><tspan x="732.0" fill="#66625B">s-20261222-a41c</tspan></text>
+<text x="43.2" y="209" fill="#918D84" font-style="italic">a tree too large to count within the time allowed</text>
+<text y="231" xml:space="preserve"><tspan x="18.0" fill="#66625B">╭─</tspan><tspan x="34.8" fill="#E8E4DA"> ~/work/monolith</tspan><tspan x="169.2" fill="#66625B"> · </tspan><tspan x="194.4" fill="#918D84">main</tspan><tspan x="228.0" fill="#66625B"> · </tspan><tspan x="253.2" fill="#918D84">changes not counted</tspan><tspan x="732.0" fill="#66625B">s-20261222-a41c</tspan></text>
+<text x="43.2" y="253" fill="#918D84" font-style="italic">the count is being taken for the first time: nothing is said yet</text>
+<text y="275" xml:space="preserve"><tspan x="18.0" fill="#66625B">╭─</tspan><tspan x="34.8" fill="#E8E4DA"> ~/work/harbor</tspan><tspan x="152.4" fill="#66625B"> · </tspan><tspan x="177.6" fill="#918D84">main</tspan><tspan x="732.0" fill="#66625B">s-20261222-a41c</tspan></text>
+<text x="43.2" y="297" fill="#918D84" font-style="italic">a folder that is not a repository</text>
+<text y="319" xml:space="preserve"><tspan x="18.0" fill="#66625B">╭─</tspan><tspan x="34.8" fill="#E8E4DA"> ~/notes</tspan><tspan x="102.0" fill="#66625B"> · </tspan><tspan x="127.2" fill="#E5B454">not a repository</tspan><tspan x="732.0" fill="#66625B">s-20261222-a41c</tspan></text>
+<text x="43.2" y="341" fill="#918D84" font-style="italic">the home folder</text>
+<text y="363" xml:space="preserve"><tspan x="18.0" fill="#66625B">╭─</tspan><tspan x="34.8" fill="#E8E4DA"> ~</tspan><tspan x="51.6" fill="#66625B"> · </tspan><tspan x="76.8" fill="#E5B454">your home folder, not a project</tspan><tspan x="732.0" fill="#66625B">s-20261222-a41c</tspan></text>
+</g>
+</svg>

@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="876" height="322" viewBox="0 0 876 322" role="img" aria-label="What a selection copies: What is copied is the text, not the chrome around it. The gutter of a code block, a quote&#x27;s bar, the gutter of a result and a child&#x27;s name in the pager are left out, the spaces a row was padded with go, and a line that was wrapped by the layout is one line again.">
+<title>What a selection copies: What is copied is the text, not the chrome around it. The gutter of a code block, a quote&#x27;s bar, the gutter of a result and a child&#x27;s name in the pager are left out, the spaces a row was padded with go, and a line that was wrapped by the layout is one line again.</title>
+<rect width="876" height="322" rx="10" fill="#1A1917"/>
+<g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="14" fill="#E8E4DA">
+<path d="M18 29.0h17M152 29.0H858" stroke="#3B3935"/>
+<rect x="51.6" y="107" width="764.4" height="20" fill="#E8E4DA"/>
+<rect x="51.6" y="129" width="210.0" height="20" fill="#E8E4DA"/>
+<rect x="51.6" y="151" width="310.8" height="20" fill="#E8E4DA"/>
+<path d="M18 227.0h17M178 227.0H858" stroke="#3B3935"/>
+<text x="43.2" y="33" fill="#918D84" font-style="italic">on the screen</text>
+<text y="55" xml:space="preserve"><tspan x="18.0" fill="#D97757">●</tspan><tspan x="26.4" fill="#E8E4DA"> Run it with a longer limit, and keep the fixture off:</tspan></text>
+<text y="99" xml:space="preserve"><tspan x="34.8" fill="#918D84">sh</tspan></text>
+<text y="121" xml:space="preserve"><tspan x="34.8" fill="#66625B">│</tspan><tspan x="51.6" fill="#1A1917">cargo test -p harbor timeout -- --test-threads 1 --nocapture --include-ignored --skip slow_</tspan></text>
+<text y="143" xml:space="preserve"><tspan x="34.8" fill="#66625B">┆</tspan><tspan x="51.6" fill="#1A1917">parse --skip slow_resolve</tspan></text>
+<text y="165" xml:space="preserve"><tspan x="34.8" fill="#66625B">│</tspan><tspan x="51.6" fill="#1A1917">HARBOR_FIXTURE=off cargo run -- check</tspan></text>
+<text y="209" xml:space="preserve"><tspan x="34.8" fill="#66625B">▎</tspan><tspan x="51.6" fill="#918D84">A fixture that is on hides the default.</tspan></text>
+<text x="43.2" y="231" fill="#918D84" font-style="italic">in the clipboard</text>
+<text y="253" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">cargo test -p harbor timeout -- --test-threads 1 --nocapture --include-ignored --skip slow_parse</tspan></text>
+<text y="275" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">--skip slow_resolve</tspan></text>
+<text y="297" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">HARBOR_FIXTURE=off cargo run -- check</tspan></text>
+</g>
+</svg>

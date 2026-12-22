@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="876" height="322" viewBox="0 0 876 322" role="img" aria-label="The open run is about another checkout: The KB&#x27;s open run names one repository and the session was started in another. Both are shown and nothing runs until the question is answered. It starts on the answer that changes nothing.">
+<title>The open run is about another checkout: The KB&#x27;s open run names one repository and the session was started in another. Both are shown and nothing runs until the question is answered. It starts on the answer that changes nothing.</title>
+<rect width="876" height="322" rx="10" fill="#1A1917"/>
+<g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="14" fill="#E8E4DA">
+<rect x="12.0" y="172" width="852.0" height="22" rx="4" fill="#302E2A"/>
+<text y="33" xml:space="preserve"><tspan x="18.0" fill="#A9B4F4">◆</tspan><tspan x="34.8" fill="#FAF8F2" font-weight="700">Writfold</tspan><tspan x="102.0" fill="#E8E4DA"> 0.6.0</tspan></text>
+<text y="55" xml:space="preserve"><tspan x="34.8" fill="#66625B">⎿</tspan><tspan x="43.2" fill="#918D84"> gpt-6.3-astra · Using ChatGPT plan · ~/work/harbor-docs · main</tspan></text>
+<text y="77" xml:space="preserve"><tspan x="18.0" fill="#66625B">╭─ </tspan><tspan x="43.2" fill="#E5B454">!The open run is about another folder</tspan></text>
+<text y="99" xml:space="preserve"><tspan x="18.0" fill="#66625B">│  </tspan><tspan x="43.2" fill="#E8E4DA">the run     run-20261221-timeout · Restore the 5 ms default · step 2 of 4, fix</tspan></text>
+<text y="121" xml:space="preserve"><tspan x="18.0" fill="#66625B">│  </tspan><tspan x="43.2" fill="#E8E4DA">is about    ~/work/harbor · fix/timeout-default</tspan></text>
+<text y="143" xml:space="preserve"><tspan x="18.0" fill="#66625B">│  </tspan><tspan x="43.2" fill="#E8E4DA">you are in  ~/work/harbor-docs · main</tspan></text>
+<text y="165" xml:space="preserve"><tspan x="18.0" fill="#66625B">│  </tspan></text>
+<text y="187" xml:space="preserve"><tspan x="18.0" fill="#66625B">│  </tspan><tspan x="43.2" fill="#D97757">❯</tspan><tspan x="60.0" fill="#918D84">1.</tspan><tspan x="76.8" fill="#FAF8F2"> Leave, and print the command that goes on with the run there</tspan></text>
+<text y="209" xml:space="preserve"><tspan x="18.0" fill="#66625B">│  </tspan><tspan x="60.0" fill="#918D84">2.</tspan><tspan x="76.8" fill="#E8E4DA"> Work here, under a new run</tspan><tspan x="303.6" fill="#918D84">  · the open run stays as it is</tspan></text>
+<text y="231" xml:space="preserve"><tspan x="18.0" fill="#66625B">╰─ </tspan><tspan x="43.2" fill="#918D84">↑↓ move · enter choose · 1 2 pick · esc leave</tspan></text>
+<text y="253" xml:space="preserve"><tspan x="18.0" fill="#66625B">╭─</tspan><tspan x="34.8" fill="#E8E4DA"> ~/work/harbor-docs</tspan><tspan x="194.4" fill="#66625B"> · </tspan><tspan x="219.6" fill="#918D84">main</tspan><tspan x="253.2" fill="#66625B"> · </tspan><tspan x="278.4" fill="#918D84">clean</tspan><tspan x="732.0" fill="#66625B">s-20261222-d17a</tspan></text>
+<text y="275" xml:space="preserve"><tspan x="18.0" fill="#66625B">│</tspan><tspan x="43.2" fill="#D97757">gpt-6.3-astra</tspan><tspan x="152.4" fill="#66625B"> · </tspan><tspan x="177.6" fill="#918D84">Using ChatGPT plan</tspan><tspan x="328.8" fill="#66625B"> · </tspan><tspan x="354.0" fill="#918D84">auto</tspan></text>
+<text y="297" xml:space="preserve"><tspan x="18.0" fill="#66625B">╰─</tspan><tspan x="43.2" fill="#E5B454">» waiting for your answer</tspan><tspan x="253.2" fill="#918D84"> · ↑↓ move · enter choose · esc leave</tspan></text>
+</g>
+</svg>

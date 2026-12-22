@@ -33,7 +33,7 @@ p ❯ █
 s gpt-6.3-astra · Using ChatGPT plan · fix/timeout-default · auto · ctx 4%
 t idle · esc esc rewind · ctrl+o output · ctrl+c clear, twice to exit · shift+tab mode
 
-## usage | /usage | built | What the session used, in the provider's own numbers: #850.
+## usage | /usage | built | What the session used, in the provider's own numbers: #850. Replaced by a screen of its own, drawn in usage.md: #961.
 Nothing here is an estimate. The harness holds no prices, computes no quota and never infers when a limit resets: on a plan it names the page where OpenAI shows that.
 d · usage · as the provider reported it
 d   context    41.2k of 1.05M tokens · 4% · a cut is due at 120k
@@ -199,125 +199,6 @@ p untracked
 d   notes/timeout.md · 14 lines
 d diff · rows 1–12 of 12 · ↑↓ j k · PgUp PgDn · g G · esc or q closes
 
-## usagelimits | /usage with limits | planned | The limits a provider stated with a response, and four weeks of use: #881, #884. The seam and the reader for an API key: #880.
-A limit, a share or a reset time is drawn only when a response stated it, and the row says which request did. Nothing is worked out from prices and no window is guessed.
-d · usage · as the provider reported it
-d   context    41.2k of 1.05M tokens · 4% · a cut is due at 120k
-d   main       18 requests · 212.4k in, 180.1k of them cached · 9.8k out
-d   reviewer   7 of 20 requests · 31.0k in · 2.2k out
-d   limits     OpenAI, with an API key · stated with request 18 of main, 22 Dec 14:02
-m   requests   ▰▱▱▱▱▱▱▱▱▱▱▱  9,412 of 10,000 left · resets 1s later
-m   tokens     ▰▰▰▰▰▰▰▱▱▱▱▱  840k of 2M left · resets 6m0s later
-m   days       ▅▃····· ▃▅▁··▁▃ ▇▁▃·▁▁▅ ▇▃▅··▅▃  to 22 Dec · 31.8M tokens · busiest 4.4M · /usage map
-=
-p ❯ █
-=
-s gpt-6.3-astra · fix/timeout-default · auto · ctx 4% · 2 agents
-t idle · ↓ agents · esc esc rewind · ctrl+o output · ctrl+c clear, twice to exit
-
-## usageplan | /usage on a ChatGPT plan, windows stated | planned | Drawn only if a plan's responses state their windows; finding out is #879, and the reader is #882.
-The same rows with a plan's windows. A window is named by the length the provider stated, never by a guess. The page row stays: the limit set for this app is seen and changed there.
-d · usage · as the provider reported it
-d   context    41.2k of 1.05M tokens · 4% · a cut is due at 120k
-d   main       18 requests · 212.4k in, 180.1k of them cached · 9.8k out
-d   limits     OpenAI, Using ChatGPT plan · stated with request 18 of main, 22 Dec 14:02
-m   5 h        ▰▰▰▰▰▰▰▰▱▱▱▱  62% used · resets 22 Dec 17:40
-m   7 d        ▰▰▰▱▱▱▱▱▱▱▱▱  18% used · resets 27 Dec 09:00
-d   page       see and limit this app's use: https://chatgpt.com/settings/usage
-m   days       ▅▃····· ▃▅▁··▁▃ ▇▁▃·▁▁▅ ▇▃▅··▅▃  to 22 Dec · 31.8M tokens · busiest 4.4M · /usage map
-=
-p ❯ █
-=
-s gpt-6.3-astra · Using ChatGPT plan · fix/timeout-default · auto · ctx 4%
-t idle · esc esc rewind · ctrl+o output · ctrl+c clear, twice to exit · shift+tab mode
-
-## usagenone | /usage when no limit was stated | planned | What a ChatGPT plan shows as OpenAI documents the route today: #881.
-No meter is drawn from nothing. A refusal for the limit repeats the provider's words. A statement from an earlier session is shown with its date, and not at all once its own reset time has passed.
-d · usage · as the provider reported it
-d   context    41.2k of 1.05M tokens · 4% · a cut is due at 120k
-d   main       19 requests · 230.9k in, 196.3k of them cached · 10.1k out
-d   limits     OpenAI, Using ChatGPT plan · no limit or reset time was stated in this session
-r   refused    request 19 of main: your ChatGPT plan's limit, or the one set for Writfold, is reached
-d   page       see and limit this app's use: https://chatgpt.com/settings/usage
-m   days       ▅▃····· ▃▅▁··▁▃ ▇▁▃·▁▁▅ ▇▃▅··▅▃  to 22 Dec · 31.8M tokens · busiest 4.4M · /usage map
-=
-p ❯ █
-=
-s gpt-6.3-astra · Using ChatGPT plan · fix/timeout-default · auto · ctx 4%
-t idle · esc esc rewind · ctrl+o output · ctrl+c clear, twice to exit · shift+tab mode
-
-## usage60 | /usage at sixty columns | planned | The narrow rule of the limit rows: #881, #884. | 60
-The meter goes from twelve cells to eight, then the words around a number go. A number, a reset time and the day cells are never cut.
-d · usage · as the provider reported it
-d   context    41.2k of 1.05M tokens · 4%
-d   main       18 requests · 212.4k in · 9.8k out
-d   limits     OpenAI, ChatGPT plan · request 18, 22 Dec 14:02
-m   5 h        ▰▰▰▰▰▱▱▱  62% · resets 22 Dec 17:40
-m   7 d        ▰▰▱▱▱▱▱▱  18% · resets 27 Dec 09:00
-d   page       https://chatgpt.com/settings/usage
-m   days       ▅▃····· ▃▅▁··▁▃ ▇▁▃·▁▁▅ ▇▃▅··▅▃  31.8M
-=
-p ❯ █
-=
-s gpt-6.3-astra · Using ChatGPT plan · auto · ctx 4%-
-t idle · esc esc rewind · ctrl+o output
-
-## usageascii | /usage without colour, in ASCII | planned | The glyph map of the meter and the day cells: #884.
-The meter is # and . as the context meter is. A day is - for none and 1 to 4 for the quarter of the busiest day it reached, so the row reads without colour and without the block glyphs.
-d - usage - as the provider reported it
-d   context    41.2k of 1.05M tokens - 4% - a cut is due at 120k
-d   main       18 requests - 212.4k in, 180.1k of them cached - 9.8k out
-d   limits     OpenAI, Using ChatGPT plan - stated with request 18 of main, 22 Dec 14:02
-d   5 h        ########....  62% used - resets 22 Dec 17:40
-d   7 d        ###.........  18% used - resets 27 Dec 09:00
-d   page       see and limit this app's use: https://chatgpt.com/settings/usage
-d   days       32----- 231--12 412-113 423--32  to 22 Dec - 31.8M tokens - busiest 4.4M - /usage map
-=
-p > _
-=
-d +- gpt-6.3-astra - Using ChatGPT plan - fix/timeout-default - auto - ctx 4% #.......
-d +- > idle - esc esc rewind - ctrl+o output - ctrl+c clear, twice to exit - shift+tab mode
-
-## usagemap | /usage map | planned | Twenty-six weeks of use by day, in the pager: #884. The record it reads: #883.
-A cell is a day: its height is the quarter of the busiest day it reached, and a dot is a day with no use. Days before the record began are blank, not zero. The legend states the scale in tokens.
-p usage map · tokens the provider reported, by day · 26 weeks to 22 Dec 2026
-p
-d          Jul     Aug       Sep     Oct     Nov       Dec
-m   Mo                                   ▅ ▇ · ▅ ▇ · · ▁ ▁ ▅
-m   Tu                                   ▃ ▃ · ▃ ▃ ▃ · ▃ ▅ ▃
-m   We                                 ▇ ▃ · ▁ ▅ ▃ ▅ ▃ ▇ ▇
-m   Th                                 · ▅ ▅ ▅ · · ▃ ▅ ▁ ▃
-m   Fr                                 ▅ · ▁ ▃ ▇ ▇ · ▁ ▃ ▅
-m   Sa                                 · · · · ▁ · · · · ·
-m   Su                                 · · ▁ · · · · · ▁ ·
-p
-m   · none   ▁ to 1.1M   ▃ to 2.2M   ▅ to 3.3M   ▇ to 4.4M   blank: before the record began, 14 Oct
-d   42 days with use · 61.4M tokens in 2,140 requests · busiest 16 Dec, 4.4M
-d   by model   gpt-6.3-astra 58.2M · another-model 3.2M
-d   not counted   12 requests whose usage the provider did not report
-d   kept in    ~/.local/state/writfold/usage · numbers and model names, and nothing else
-p
-d usage map · rows 1–16 of 16 · ↑↓ j k · PgUp PgDn · g G · esc or q closes
-
-## usagemap60 | /usage map at sixty columns, in ASCII | planned | The map holds at sixty columns, and reads as digits: #884. | 60
-Twenty-six weeks are fifty-one cells, so the grid is the same at every width. Only the rows under it wrap.
-p usage map - tokens the provider reported, by day
-p
-d          Jul     Aug       Sep     Oct     Nov       Dec
-d   Mo                                   3 4 - 3 4 - - 1 1 3
-d   Tu                                   2 2 - 2 2 2 - 2 3 2
-d   We                                 4 2 - 1 3 2 3 2 4 4
-d   Th                                 - 3 3 3 - - 2 3 1 2
-d   Fr                                 3 - 1 2 4 4 - 1 2 3
-d   Sa                                 - - - - 1 - - - - -
-d   Su                                 - - 1 - - - - - 1 -
-p
-d   - none  1 to 1.1M  2 to 2.2M  3 to 3.3M  4 to 4.4M
-d   blank: before the record began, 14 Oct
-d   42 days with use - 61.4M tokens in 2,140 requests
-d   busiest 16 Dec, 4.4M
-d usage map - rows 1-15 of 15 - esc or q closes
-
 ## reportcall | A report is drafted | planned | The report tool writes a draft on this machine and sends nothing: #889. What a draft holds and how it is redacted: #887, #888.
 The agent says which tool, what it expected and what it got, once, and carries on. The text is redacted before it is stored, and a second report of the same fault adds to the count. A refusal by one of your rules is not a fault of the tool.
 c ● Search("unwrap_or" in src)
@@ -436,103 +317,138 @@ d +-
 d +- gpt-6.3-astra - Using ChatGPT plan - fix/timeout-default - auto - ctx 9% #.......
 d +- > Report(send 3fa9c1d2) - up/down move - enter confirm - y yes - n no - esc no
 
-## markdown | An answer with markdown, at eighty columns | planned | The model's markdown is laid out, inside the ten tones: #910. | 80
-A heading and `**bold**` are bold and lose their marks. Inline code keeps its backticks, faint, so it is marked without colour. A fenced block names its language, keeps every space behind a faint gutter and is never wrapped by word. A table is aligned, and its last column wraps inside itself.
-k ● **What changed**
+## markdown | An answer with markdown, at eighty columns | planned | What is built: #910. Code in its own tone, quotes, links, three levels of heading and a table with a grid: #948. | 80
+A first-level heading has a rule under it, a second is bold, a third is bold and dim. Inline code is in the code tone and loses its ticks. A quote stands behind a bar, a link shows its address dim, and a table has a faint grid, numbers at the right and cells that wrap inside their column.
+x {ac:●} {b:Why Auto still asks you} ✅
+x   {f:───────────────────────}
 
-k   **The sign was wrong** in `ledgerlite/book.py`, in `Book.balance()`: both branches
-k   added the debit, so an income account read negative.
+x   {code:Shift+Tab} switches between {b:Auto} and {b:Confirm}. Neither is {em:unattended}: a call
+x   that leaves the sandbox asks in both.
 
-k   1. `balance()` subtracts the debit for an account whose normal side is credit.
-k   2. Two tests cover it:
-k      - `test_income_balance`
-k      - `test_liability_balance`
+x   {b:What each mode asks for}
 
-k   Run them with:
+x   Operation          {f:│} Auto      {f:│} Confirm   {f:│} Held approvals
+x   {f:───────────────────┼───────────┼───────────┼────────────────}
+x   Reading files      {f:│} automatic {f:│} automatic {f:│}              –
+x   Editing files      {f:│} automatic {f:│} asks      {f:│}              2
+x   {code:run}, sandboxed     {f:│} automatic {f:│} asks      {f:│}             14
+x   {code:push}, {code:gh pr create} {f:│} asks      {f:│} asks      {f:│}              0
 
-d   bash
-k   │ python3 -m ledgerlite.cli book.json income 2026-01-01 2026-02-01
-k   │ for f in tests/test_*.py; do
-k   │     python3 -m unittest "$f"
-k   │ done
+x   {sub:What the guide says}
 
-k   **Function**           **What it does**
-k   ─────────────────  ───────────────────────────────────────────────────────────
-k   `split_row(line)`  Splits a CSV row into cells; a quoted cell may hold commas
-k                      and doubled quotes.
-k   `join_row(cells)`  The inverse. It quotes a cell only when it must.
+x   {f:▎} {dim:An approval is held for one call, for one command line in this session,}
+x   {f:▎} {dim:or not at all. A rule's deny is never a box.}
 
-## markdown60 | The same answer at sixty columns | planned | The narrow rule: prose wraps by word under its own start, a code row is cut by cell and goes on behind `┆`, the table's last column wraps. | 60
-Nothing is cut and no row is wider than the terminal. A code row that does not fit goes on in the next row behind `┆`, so a row that was cut is told from a row the model wrote.
-k ● **What changed**
+x   1. Answer the box once with {b:for this session}.
+x   2. Or write a rule, so nobody is asked:
+x      - add {code:origin} to {code:allow} in {code:.writfold/harness.toml}
+x      - the fields are in the guide {dim:https://writfold.dev/guide/harness.html}
 
-k   **The sign was wrong** in `ledgerlite/book.py`, in
-k   `Book.balance()`: both branches added the debit, so an
-k   income account read negative.
+x   {dim:toml}
+x   {f:│} [publish]
+x   {f:│} allow = ["origin"]    # the remotes a push may name
 
-k   1. `balance()` subtracts the debit for an account whose
-k      normal side is credit.
-k   2. Two tests cover it:
-k      - `test_income_balance`
-k      - `test_liability_balance`
+x   {f:────────────────────────────────────────────────────────────────────────────}
 
-k   Run them with:
+x   - [x] the mode was read from the session, not guessed
+x   - [ ] the rule is not written yet
 
-d   bash
-k   │ python3 -m ledgerlite.cli book.json income 2026-01-01 20
-k   ┆ 26-02-01
-k   │ for f in tests/test_*.py; do
-k   │     python3 -m unittest "$f"
-k   │ done
+## markdown60 | The same answer at sixty columns | planned | The narrow rule: #948. | 60
+Prose wraps by word under its own start. A table gives each column a share of the width and wraps a cell inside it; when a cell wrapped, a faint rule parts the rows. A code row that does not fit goes on behind `┆`.
+x {ac:●} {b:Why Auto still asks you} ✅
+x   {f:───────────────────────}
 
-k   **Function**           **What it does**
-k   ─────────────────  ───────────────────────────────────────
-k   `split_row(line)`  Splits a CSV row into cells; a quoted
-k                      cell may hold commas and doubled
-k                      quotes.
-k   `join_row(cells)`  The inverse. It quotes a cell only when
-k                      it must.
+x   {code:Shift+Tab} switches between {b:Auto} and {b:Confirm}. Neither is
+x   {em:unattended}: a call that leaves the sandbox asks in both.
 
-## markdownascii | The same answer without colour, in ASCII | planned | With no attribute to write, the marks an attribute would replace stay as the model wrote them. | 80
-`NO_COLOR` or a dumb terminal writes no escape sequence, so bold cannot be drawn: `##` and `**` are kept. The layout is the same: lists, the code block behind `|` and `:`, the table under a row of `-`.
-d * ## What changed
+x   {b:What each mode asks for}
 
-d   **The sign was wrong** in `ledgerlite/book.py`, in `Book.balance()`: both
-d   branches added the debit, so an income account read negative.
+x   Operation      {f:│} Auto      {f:│} Confirm   {f:│} Held
+x                  {f:│}           {f:│}           {f:│} approvals
+x   {f:───────────────┼───────────┼───────────┼───────────}
+x   Reading files  {f:│} automatic {f:│} automatic {f:│}         –
+x   {f:───────────────┼───────────┼───────────┼───────────}
+x   Editing files  {f:│} automatic {f:│} asks      {f:│}         2
+x   {f:───────────────┼───────────┼───────────┼───────────}
+x   {code:run}, sandboxed {f:│} automatic {f:│} asks      {f:│}        14
+x   {f:───────────────┼───────────┼───────────┼───────────}
+x   {code:push},          {f:│} asks      {f:│} asks      {f:│}         0
+x   {code:gh pr create}   {f:│}           {f:│}           {f:│}
 
-d   1. `balance()` subtracts the debit for an account whose normal side is credit.
-d   2. Two tests cover it:
-d      - `test_income_balance`
-d      - `test_liability_balance`
+x   {sub:What the guide says}
 
-d   Run them with:
+x   {f:▎} {dim:An approval is held for one call, for one command}
+x   {f:▎} {dim:line in this session, or not at all. A rule's deny is}
+x   {f:▎} {dim:never a box.}
 
-d   bash
-d   | python3 -m ledgerlite.cli book.json income 2026-01-01 2026-02-01
-d   | for f in tests/test_*.py; do
-d   |     python3 -m unittest "$f"
-d   | done
+x   1. Answer the box once with {b:for this session}.
+x   2. Or write a rule, so nobody is asked:
+x      - add {code:origin} to {code:allow} in
+x        {code:.writfold/harness.toml}
+x      - the fields are in the guide
+x        {dim:https://writfold.dev/guide/harness.html}
 
-d   Function           What it does
-d   -----------------  -----------------------------------------------------------
-d   `split_row(line)`  Splits a CSV row into cells; a quoted cell may hold commas
-d                      and doubled quotes.
-d   `join_row(cells)`  The inverse. It quotes a cell only when it must.
+x   {dim:toml}
+x   {f:│} [publish]
+x   {f:│} allow = ["origin"]    # the remotes a push may name
 
-## markdownstream | An answer that is still arriving | planned | Three moments of one answer. A construct is laid out when its end has arrived; until then it is shown as written. | 80
-Only the open block is painted again, and a row that was laid out does not change when more text arrives after it. A fence is the exception that needs no end: its rows are code from the row after it opens.
-~ an open mark is shown as written until it closes
-k ● **What changed**
+x   {f:────────────────────────────────────────────────────────}
 
-p   **The sign was wr
-~ an open fence: each row is code as it arrives
-d   bash
-k   │ python3 -m ledgerlite.cli book.json income 2026-01-01 2026-02-01
-k   │ for f in tests/test_*.py; do
+x   - [x] the mode was read from the session, not guessed
+x   - [ ] the rule is not written yet
+
+## markdownascii | The same answer without colour, in ASCII | planned | With no attribute to write, the marks stay as the model wrote them: #948. | 80
+`NO_COLOR` or a dumb terminal writes no escape sequence, so no tone, bold or slant can be drawn: `#`, `**`, `*` and the backticks are kept. The layout is the same: the grid is `|` and `+`, the quote stands behind `>`.
+d * # Why Auto still asks you ✅
+d   -------------------------
+
+d   `Shift+Tab` switches between **Auto** and **Confirm**. Neither is *unattended*:
+d   a call that leaves the sandbox asks in both.
+
+d   ## What each mode asks for
+
+d   Operation              | Auto      | Confirm   | Held approvals
+d   -----------------------+-----------+-----------+----------------
+d   Reading files          | automatic | automatic |              -
+d   Editing files          | automatic | asks      |              2
+d   `run`, sandboxed       | automatic | asks      |             14
+d   `push`, `gh pr create` | asks      | asks      |              0
+
+d   ### What the guide says
+
+d   > An approval is held for one call, for one command line in this session,
+d   > or not at all. A rule's deny is never a box.
+
+d   1. Answer the box once with **for this session**.
+d   2. Or write a rule, so nobody is asked:
+d      - add `origin` to `allow` in `.writfold/harness.toml`
+d      - the fields are in the guide https://writfold.dev/guide/harness.html
+
+d   toml
+d   | [publish]
+d   | allow = ["origin"]    # the remotes a push may name
+
+d   ----------------------------------------------------------------------------
+
+d   - [x] the mode was read from the session, not guessed
+d   - [ ] the rule is not written yet
+
+## markdownstream | An answer that is still arriving | planned | Three moments of one answer. A construct is laid out when its end has arrived; until then it is shown as written: #910, #948. | 80
+Only the open block is painted again, and a row that was laid out does not change when more text arrives after it. A quote and a fence are laid out row by row: neither needs an end. A table waits for its last row, because its widths depend on every row.
+~ an open mark is shown as written until it closes: the tick, then the code tone
+x {ac:●} {b:Why Auto still asks you} ✅
+x   {f:───────────────────────}
+
+p   `Shift+Tab` switches between **Auto** and **Conf
+~ a quote and an open fence: each row is laid out as it arrives
+x   {f:▎} {dim:An approval is held for one call, for one command line in this session,}
+x   {dim:toml}
+x   {f:│} [publish]
 ~ a table is shown as written until it ends, then laid out once
-p   | Function | What it does |
-p   |---|---|
-p   | `split_row(line)` | Splits a CSV row into cells; a quoted cell may ho
+p   | Operation | Auto | Confirm | Held approvals |
+p   |---|---|---|---:|
+p   | Reading files | automatic | automatic | – |
+p   | Editing fi
 =
 p ❯ █
 =

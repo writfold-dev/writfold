@@ -5,7 +5,7 @@ status: accepted
 implementation: partial
 authors: [Opus]
 created: 2026-12-18
-updated: 2026-12-18
+updated: 2026-12-22
 issue: "https://github.com/writfold-dev/writfold/issues/455"
 milestone: "Harness: backlog"
 supersedes: []
@@ -94,6 +94,98 @@ Rendering the trailer text, `search`'s counted gaps and `kb`'s pass-through
   `whole` only for the exact whole file, a part names exactly the bytes left
   out, and anything the extent check does not confirm is `unknown`.
 
+## Amendment: a change the command could not have made (22 December 2026)
+
+Tracking issue: [#954](https://github.com/writfold-dev/writfold/issues/954).
+From daily use of the harness beside other programs that write to the same
+tree (a second session, a snapshot timer).
+
+**The fault.** `attribute(changes, complete, write)` answers `Violation`
+for any change inside the tree when the call did not ask to write, and for
+any change to `.git`, the KB or `.writfold/`. But a contained command is
+started with the tree bound read-only unless it asked to write, and with
+those three places read-only even then. It cannot have made such a change.
+When another process writes meanwhile, a command that only read is reported
+as `violation: it changed what it had no right to`, with an error status.
+The result blames the command for something the host itself made
+impossible, and the model acts on it.
+
+**The decision.** The kernel is told whether the command ran contained, and
+sets aside the changes containment rules out before judging the rest:
+
+```rust
+pub struct Attributed { pub own: Attribution, pub elsewhere: usize }
+pub fn could(contained: bool, write: bool, landed: Landed) -> bool;
+pub fn attribute(changes: &[Landed], complete: bool, write: bool, contained: bool) -> Attributed;
+```
+
+`could` is false exactly when the command was contained and the place was
+bound read-only for it: any place when it did not ask to write, and
+`Reserved` always. `own` is today's answer over the changes for which
+`could` holds; `elsewhere` counts the others.
+
+Laws (`proofs/Calculus/Run.lean`), to prove before any wiring:
+
+- `contained_readonly_never_violates`: contained and not `write` gives
+  `own ≠ .violation`, whatever changed.
+- `contained_reserved_set_aside`: contained, and every change `Reserved`,
+  gives `own ≠ .violation` and `elsewhere = changes.length`.
+- `uncontained_as_before`: not contained gives `elsewhere = 0` and `own`
+  equal to the answer of the function as it is today. A command that ran
+  outside the sandbox is judged exactly as now.
+- `elsewhere_never_counted`: `own = .changed n` gives `n + elsewhere =
+  changes.length`: nothing set aside is counted as the command's, and
+  nothing is lost.
+- `violation_survives_gap` and `clean_needs_complete` hold of `own`
+  unchanged. `readonly_root_never_written` holds as it is for a write call
+  and for an uncontained one (`Outside` under a write call is still judged,
+  which is the careful side); for a contained call that did not ask to
+  write, a change to a tool root is set aside like any other.
+
+Mutants: `contained-ignored` (always judges as uncontained),
+`elsewhere-counted`, `reserved-could`, `uncontained-set-aside`.
+
+**What the result says.** Changes set aside are still shown, on a line of
+their own, and never as the command's:
+
+```text
+changed nothing on disk
+meanwhile 2 paths changed that this command could not write: src/lib.rs, .git/refs/wip/x
+```
+
+The status is not an error for them. They are not in the receipt's
+`changed` count, and the shell-written-files ledger does not credit them to
+the call.
+
+**What it does not do.** A write call's changes inside the tree it may
+write are still attributed to it even when another process made them: the
+two cannot be told apart from an inventory, and the existing rule for a
+cached inventory already withholds attribution where it can. Containment
+stays the host's fact: the kernel is told `contained`, as `admit` decides
+it. If the sandbox itself failed, a change would now be reported as
+"meanwhile" where it used to be a violation; it is still printed, so it is
+not hidden.
+
+## Amendment: what an inventory holds (22 December 2026)
+
+Tracking issue: [#955](https://github.com/writfold-dev/writfold/issues/955).
+
+The inventory around a command stops at 200,000 entries, and then every
+result is `changes unknown`. It descends into everything, including folders
+Git ignores. An ordinary Rust checkout with a build is past the limit: this
+repository's own tree has 223,787 entries, 214,997 of them under `target/`.
+
+The universe of an inventory becomes the tree without the folders Git
+ignores. An ignored folder is one entry, not descended, and is **declared
+out**: when a command ran while such folders exist the result names them
+once (`not observed: target/ (ignored by Git)`), so the claim is exact
+about what it covers and `Clean` and `Changed` are again reachable. `.git`
+is kept in the universe, as it is `Reserved`. A tree with no repository is
+walked whole, as today. `search` already leaves ignored files unread and
+counts them; the two walks share the rule. No kernel changes: `complete`
+keeps its meaning over the universe that is walked, and the declared-out
+line is the remainder law U asks for.
+
 ## Alternatives
 
 - *Prove only the decision and let the host build the edited bytes.* Rejected:
@@ -115,3 +207,7 @@ Rendering the trailer text, `search`'s counted gaps and `kb`'s pass-through
   call asked for and an approval, and `contained_unless_granted` with
   `uncontained_needs_approval` and `contained_when_not_asked` (#547).
   Until that is proved and wired, `run` refuses as described above.
+- 2026-12-22: two amendments from daily use, accepted under the owner's
+  standing approval. A change a contained command could not have made is set
+  aside, not called its violation (#954; laws first). An inventory leaves
+  folders Git ignores out and says so (#955).
