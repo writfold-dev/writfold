@@ -17,7 +17,7 @@ A line marked **fix** changed an answer that was wrong; anything depending on th
 - **fix: Git works in a linked worktree.** A contained command could not read the repository there (`fatal: not a git repository`). The worktree's Git directories are now bound read-only, when they name that worktree back. A remote whose address holds a credential is named at session start.
 - `/model` lists the models your sign-in offers and sets the model and effort from the next request; `[model]` in your own harness file sets them for new sessions (#848).
 - `/resume` and `writfold --resume [ID]` go on with an earlier session, and `/new` starts another without leaving. A session that is open in one terminal is refused in a second (#849).
-- **fix** A session that crashed while writing its journal could be resumed once and was then refused as damaged. The cut line is now removed when the session opens (#849).
+- **fix: a session that crashed while writing its journal** could be resumed once and was then refused as damaged. The cut line is now removed when the session opens (#849).
 - `/status` shows the whole session in one block, and `/usage` its requests and tokens as the provider reported them (#850).
 - `/skills` lists the declared skills and loads one, and `/agents` lists the agent profiles. Ctrl+O reads either (#851).
 

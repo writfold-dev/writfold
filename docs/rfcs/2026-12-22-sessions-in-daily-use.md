@@ -2,7 +2,7 @@
 rfc: "2026-12-22-sessions-in-daily-use"
 title: "Sessions in daily use: the list, /resume, /new, /tree, and a cut that keeps a summary"
 status: accepted
-implementation: not-started
+implementation: partial
 authors: [Fable]
 created: 2026-12-22
 updated: 2026-12-22

@@ -2,7 +2,7 @@
 rfc: "2026-12-22-daily-commands"
 title: "The composer's commands for daily work: one list, and what each command shows"
 status: accepted
-implementation: not-started
+implementation: partial
 authors: [Fable]
 created: 2026-12-22
 updated: 2026-12-22
