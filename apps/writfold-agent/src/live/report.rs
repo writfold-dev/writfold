@@ -1,19 +1,19 @@
-//! `/status` and `/usage` (#850): what the host holds for them. What does
+//! `/status` (#850): what the host holds for it. What does
 //! not change in a session is read once, on the worker's thread; the rest is
 //! read when the operator asks. Nothing here spends a request.
 use crate::{
-    auth::{Source, USAGE},
+    auth::Source,
     core_policy::CorePolicy,
     instructions,
     present::Present,
-    provider::{models, plan},
+    provider::models,
     session::{self, Where},
     tools::CoreTools,
 };
 use std::path::{Path, PathBuf};
 use writfold_harness_view::{
     declared::Declared,
-    report::{self, Meter, Plan, Stands},
+    report::{self, Stands},
     scene::Scene,
 };
 
@@ -108,30 +108,3 @@ pub(super) fn status(
     let (title, facts) = report::status(scene, &stands);
     scene.report(title, facts);
 }
-
-/// `/usage`.
-pub(super) fn usage(scene: &mut Scene, present: &Present) {
-    let model = (scene.model.as_ref()).unwrap_or(&present.models.used);
-    let meter = Meter {
-        window: models::window(&model.id),
-        cut_at: present.cut_at,
-        plan: present.on_plan().then(|| Plan {
-            page: USAGE.to_owned(),
-            refused: refused(scene),
-        }),
-    };
-    let (title, facts) = report::usage(scene, &meter);
-    scene.report(title, facts);
-}
-
-/// The last request refused for the plan's limit, in the words it failed
-/// with.
-fn refused(scene: &Scene) -> Option<(String, u64, String)> {
-    let (agent, request, words) =
-        (scene.failed.iter()).rfind(|(_, _, reason)| plan::over_limit(reason))?;
-    let row = scene.agents.iter().find(|row| row.agent == *agent)?;
-    Some((row.name.clone(), *request, words.clone()))
-}
-
-#[cfg(test)]
-mod tests;

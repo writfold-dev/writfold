@@ -103,7 +103,7 @@ JOURNALS = f'{KB}/.git/writfold/journal'
 
 
 def command(extra):
-    return (f'HOME={ROOT}/home OPENAI_API_KEY={KEY} OPENAI_BASE_URL={BASE} '
+    return (f'HOME={ROOT}/home OPENAI_API_KEY={KEY} OPENAI_BASE_URL={BASE} XDG_STATE_HOME={ROOT}/state '
             f'"{AGENT}" --kb "{KB}" {extra}')
 
 

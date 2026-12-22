@@ -4,7 +4,10 @@
 //! made without it when it cannot be had.
 use super::{OpenAi, history::Item, models, plan, sse, stream, transport};
 use serde_json::json;
-use writfold_harness::{event::Digest, id::AgentId};
+use writfold_harness::{
+    event::{Digest, Used},
+    id::AgentId,
+};
 
 /// The room of what a cut keeps, in tokens: a quarter of the model's
 /// window, and no more than this.
@@ -86,7 +89,11 @@ impl OpenAi {
         }
         let flag = self.cancels.flag(agent);
         let got = self.tape.post(&self.endpoint, body, &flag, &mut |_| {});
-        let read = got.and_then(|got| read(&got));
+        let read = got.and_then(|got| {
+            let (read, arrived) = read(&got);
+            self.note(arrived);
+            read
+        });
         let used = read.as_ref().map(|reply| reply.used).unwrap_or_default();
         let text = read.and_then(|reply| match reply.text.trim() {
             "" => Err("the model wrote none".to_owned()),
@@ -99,7 +106,7 @@ impl OpenAi {
     }
 }
 
-fn read(got: &transport::Got) -> Result<stream::Reply, String> {
+fn read(got: &transport::Got) -> (Result<stream::Reply, String>, Option<Used>) {
     let (mut parser, mut reader) = (sse::Sse::default(), stream::Reader::default());
     for frame in parser.feed(&got.body) {
         reader.frame(&frame);
@@ -108,7 +115,8 @@ fn read(got: &transport::Got) -> Result<stream::Reply, String> {
         .cut
         .clone()
         .or_else(|| (parser.unfinished()).then(|| "the stream stopped inside a frame".to_owned()));
-    reader.finish(cut).map_err(|cut| cut.reason)
+    let arrived = reader.arrived();
+    (reader.finish(cut).map_err(|cut| cut.reason), arrived)
 }
 
 /// When a cut is due, in tokens of context: `WRITFOLD_COMPACT_AT`, else the

@@ -12,6 +12,7 @@
 //! changes, so one session paints the same bytes for the same frame.
 use unicode_width::UnicodeWidthChar;
 use writfold_harness_view::markdown::Draw;
+use writfold_harness_view::usage::Cells;
 use writfold_harness_view::{
     glyph,
     layout::Measure,
@@ -27,7 +28,7 @@ pub enum Depth {
     True,
 }
 
-const TONES: [Tone; 13] = [
+const TONES: [Tone; 16] = [
     Tone::Plain,
     Tone::Dim,
     Tone::Faint,
@@ -37,6 +38,9 @@ const TONES: [Tone; 13] = [
     Tone::Warn,
     Tone::Host,
     Tone::Amber,
+    Tone::Heat1,
+    Tone::Heat2,
+    Tone::Heat3,
     Tone::Strong,
     Tone::Code,
     Tone::Subhead,
@@ -69,6 +73,9 @@ fn rgb(tone: Tone) -> Option<(u8, u8, u8)> {
         Tone::Strong | Tone::Slant => None,
         Tone::Code => Some((0x7C, 0xC4, 0xD0)),
         Tone::Subhead => Some((0x91, 0x8D, 0x84)),
+        Tone::Heat1 => Some((0x6E, 0x54, 0x40)),
+        Tone::Heat2 => Some((0xA0, 0x76, 0x53)),
+        Tone::Heat3 => Some((0xC9, 0x9A, 0x6E)),
     }
 }
 
@@ -86,7 +93,7 @@ fn ansi16(tone: Tone) -> &'static str {
     match tone {
         Tone::Plain => "39",
         Tone::Dim | Tone::Faint => "90",
-        Tone::Accent | Tone::Amber => "33",
+        Tone::Accent | Tone::Amber | Tone::Heat1 | Tone::Heat2 | Tone::Heat3 => "33",
         Tone::Good => "32",
         Tone::Bad => "91",
         Tone::Warn => "93",
@@ -143,6 +150,7 @@ pub struct Theme {
     /// A fill's background, then plain text's foreground on it.
     fills: Vec<(String, String)>,
     pub ascii: bool,
+    depth: Depth,
 }
 
 impl Theme {
@@ -187,6 +195,7 @@ impl Theme {
             tones,
             fills,
             ascii,
+            depth,
         }
     }
 
@@ -223,6 +232,16 @@ impl Theme {
             (false, _) => Draw::Written,
             (true, false) => Draw::Marks,
             (true, true) => Draw::Full,
+        }
+    }
+
+    /// How a day of the `/usage` calendar is drawn: tones only where four
+    /// steps of one hue can be told apart, and digits without UTF-8.
+    pub fn cells(&self) -> Cells {
+        match (self.ascii, self.depth) {
+            (true, _) => Cells::Digits,
+            (false, Depth::True | Depth::Ansi256) => Cells::Tones,
+            (false, Depth::Ansi16 | Depth::None) => Cells::Bars,
         }
     }
 
@@ -319,5 +338,20 @@ mod tests {
         assert_eq!(ascii_cells('界'), 2);
         assert_eq!(Theme::new(Depth::None, true).text("↑↓ …"), "up/down ~");
         assert_eq!(Theme::new(Depth::None, false).text("↑↓ …"), "↑↓ …");
+    }
+
+    /// Sixteen colours and `NO_COLOR` draw bars, so no tone of heat is
+    /// folded into another; no UTF-8 draws digits (#884).
+    #[test]
+    fn a_day_is_drawn_by_what_the_terminal_can_tell_apart() {
+        for (depth, cells) in [
+            (Depth::True, Cells::Tones),
+            (Depth::Ansi256, Cells::Tones),
+            (Depth::Ansi16, Cells::Bars),
+            (Depth::None, Cells::Bars),
+        ] {
+            assert_eq!(Theme::new(depth, false).cells(), cells, "{depth:?}");
+            assert_eq!(Theme::new(depth, true).cells(), Cells::Digits);
+        }
     }
 }

@@ -6,7 +6,7 @@ F|❯ /help       the commands and the keys
  :aaaaaaa
  |  /status     sign-in, model, run, policy and what is allowed
  :aaaaaaaaa
- |  /usage      requests and tokens, as the provider reported them
+ |  /usage      what the session used, on a screen of its own
  :aaaaaaaa
  |  /diff       the work tree against HEAD
  :aaaaaaa
@@ -124,8 +124,8 @@ F|❯ /help       the commands and the keys
  :aaaaaaa
  |  /status     sign-in, model, run, policy and what is allow…
  :aaaaaaaaa                                                  f
- |  /usage      requests and tokens, as the provider reported…
- :aaaaaaaa                                                   f
+ |  /usage      what the session used, on a screen of its own
+ :aaaaaaaa
  |  /diff       the work tree against HEAD
  :aaaaaaa
  |  /kb         ask the KB: /kb find WORDS, /kb runs --open
@@ -242,7 +242,7 @@ F|> /help       the commands and the keys
  :aaaaaaa
  |  /status     sign-in, model, run, policy and what is allowed
  :aaaaaaaaa
- |  /usage      requests and tokens, as the provider reported them
+ |  /usage      what the session used, on a screen of its own
  :aaaaaaaa
  |  /diff       the work tree against HEAD
  :aaaaaaa

@@ -39,6 +39,8 @@ pub struct Shared {
     full: AtomicBool,
     /// Text of the transcript is selected: Ctrl+C copies it.
     picked: AtomicBool,
+    /// The `/usage` screen is open: it has the keys (#961).
+    screen: AtomicBool,
     /// A prompt the loop put in the editor, until the reader takes it.
     loaded: std::sync::Mutex<Option<String>>,
 }
@@ -48,6 +50,15 @@ impl Shared {
     pub fn set_box(&self, keys: bool, typing: bool) {
         self.boxed.store(keys, Ordering::Relaxed);
         self.typing.store(typing, Ordering::Relaxed);
+    }
+
+    /// The `/usage` screen has the keys, or not.
+    pub fn set_screen(&self, open: bool) {
+        self.screen.store(open, Ordering::Relaxed);
+    }
+
+    pub fn screen(&self) -> bool {
+        self.screen.load(Ordering::Relaxed)
     }
 
     pub fn set_full(&self, on: bool) {

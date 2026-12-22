@@ -126,7 +126,9 @@ As built in `theme.rs` and `line.rs`. Nothing is added to the palette.
 | `○` `✓` | a child at work; a child done | faint, good |
 | `✉ N` | N mails wait for this agent's next request | accent |
 | `»` | what the session is doing | accent, or warn when something is owed |
-| `▰▱` | the context meter, eight cells | amber, faint |
+| `▰▱` | the context meter, eight cells; a share on `/usage` | amber, faint |
+| `▪ ■` `·` | a day of the `/usage` calendar: a light or a heavy quarter; none | four steps of amber, faint |
+| `▁ ▃ ▅ ▇` | the same day where four tones cannot be told apart | amber |
 | `╭─ ╰─ │` | the status box and the operator's box, open on the right | faint |
 
 Fills: the band behind a sent prompt, green and red behind diff rows, the
@@ -481,7 +483,7 @@ The design is drawn at 100 columns and holds at 60.
 `NO_COLOR` or a dumb terminal writes no escape sequence. A locale without
 UTF-8, or `WRITFOLD_ASCII=1`, maps every glyph to ASCII, one cell for one
 cell where it can: `●` `*`, `○` `o`, `◆` `+`, `✗` `x`, `✓` `v`, `❯` `»`
-`›` `>`, `⎿` `│` `|`, `╭` `╰` `+`, `─` `-`, `▰` `#`, `▱` `.`, `…` `~`,
+`›` `>`, `⎿` `│` `|`, `╭` `╰` `+`, `─` `-`, `▰` `#`, `▱` `.`, `▪` `o`, `■` `#`, `▁ ▃ ▅ ▇` `1 2 3 4`, `←` `<-`, `…` `~`,
 `·` `-`, `✉` `@`.
 
 Nothing is said by colour alone. A refusal has its `✗`, a diff row its

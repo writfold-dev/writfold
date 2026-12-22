@@ -9,7 +9,7 @@
 <text y="99" xml:space="preserve"><tspan x="18.0" fill="#918D84">  commands · enter runs · esc closes</tspan></text>
 <text y="121" xml:space="preserve"><tspan x="18.0" fill="#D97757">❯</tspan><tspan x="34.8" fill="#D97757">/help</tspan><tspan x="76.8" fill="#918D84">         the commands and the keys</tspan></text>
 <text y="143" xml:space="preserve"><tspan x="34.8" fill="#D97757">/status</tspan><tspan x="93.6" fill="#918D84">       sign-in, model, session, run, policy, sandbox</tspan></text>
-<text y="165" xml:space="preserve"><tspan x="34.8" fill="#D97757">/usage</tspan><tspan x="85.2" fill="#918D84">        tokens and requests, as the provider reported them</tspan></text>
+<text y="165" xml:space="preserve"><tspan x="34.8" fill="#D97757">/usage</tspan><tspan x="85.2" fill="#918D84">        what the session used, on a screen of its own</tspan></text>
 <text y="187" xml:space="preserve"><tspan x="34.8" fill="#D97757">/diff</tspan><tspan x="76.8" fill="#918D84">         the work tree against HEAD</tspan></text>
 <text y="209" xml:space="preserve"><tspan x="34.8" fill="#D97757">/skills</tspan><tspan x="93.6" fill="#918D84">       the skills declared here</tspan></text>
 <text y="231" xml:space="preserve"><tspan x="34.8" fill="#D97757">/agents</tspan><tspan x="93.6" fill="#918D84">       the agent profiles declared here</tspan></text>

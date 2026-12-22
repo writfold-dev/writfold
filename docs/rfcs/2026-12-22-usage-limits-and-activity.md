@@ -2,7 +2,7 @@
 rfc: "2026-12-22-usage-limits-and-activity"
 title: "/usage: the limits a provider stated, and a record of use by day"
 status: accepted
-implementation: not-started
+implementation: partial
 authors: [Fable]
 created: 2026-12-22
 updated: 2026-12-22
@@ -29,6 +29,11 @@ like in Claude Code it takes the full screen, we wanted a heatmap as well".
 `/usage` is now a screen of its own with the calendar on it, and the
 calendar has tones. What a figure may be has not changed.
 
+Amended a third time on 22 December 2026, after the owner saw both
+directions drawn: the **Overview is one page in two columns** from 96 columns
+([frame](../design/usage.md#onepage)), and one column below that. Session and
+Models stay as tabs.
+
 The frames are in [`docs/design/usage.md`](../design/usage.md).
 
 ## Summary
@@ -47,10 +52,10 @@ The frames are in [`docs/design/usage.md`](../design/usage.md).
   operator's, outside every repository: the day, the model and the token
   counts the provider reported.
 - **A screen.** `/usage` opens a screen on the alternate screen with three
-  tabs: **Overview** (the limits, a calendar of use by day and four
-  figures), **Session** (this session by agent, in columns) and **Models**
-  (the record by model). Each tab fits a terminal of 24 rows. `Esc` gives
-  the session back exactly as it was.
+  tabs: **Overview** (the limits, this session and the models beside a
+  calendar of use by day and four figures), **Session** (this session by
+  agent, in columns) and **Models** (the record by model). `Esc` gives the
+  session back exactly as it was.
 - **Reads without colour.** A meter is `▰▱`, as the context meter is. A day
   is a cell whose level is always carried by its shape: with tones, a
   square in two sizes and four amber steps; without colour, a bar of four
@@ -161,27 +166,12 @@ shows today, and the meter rows exist for API keys only.
 `/usage` (and `/cost`) opens a screen on the alternate screen, as the pager
 does. Frames: [`docs/design/usage.md`](../design/usage.md).
 
-```text
-  Usage     ❯ Overview     Session     Models                      gpt-6.3-astra · Using ChatGPT plan
-────────────────────────────────────────────────────────────────────────────────────────────────────
-
-  Limits                             as OpenAI stated them with request 18 of main · 22 Dec 14:02
-  5 hours   ▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▱▱▱▱▱▱▱▱▱  62% used   resets 22 Dec 17:40
-  7 days    ▰▰▰▰▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱  18% used   resets 27 Dec 09:00
-  the limit you set for this app is seen and changed at https://chatgpt.com/settings/usage
-
-  Activity                         43 weeks to 22 Dec 2026 · tokens the provider reported, by day
-        Mar     Apr     May       Jun     Jul     Aug       Sep     Oct     Nov       Dec
-  Mon   ▪ ▪ ▪ ■ ▪ ▪ ▪ · ▪ · · ▪ ▪ ▪ ■ · ▪ ■ ▪ · · · ▪ ▪ ■ · ■ · ▪ ■ ▪ ■ · ▪ ▪ · ▪ · ▪ ▪ ▪ ▪ ·
-        (seven rows, Monday to Sunday)
-
-        · none   ▪ to 1.1M   ▪ to 2.2M   ■ to 3.3M   ■ to 4.4M                the record began 2 Mar
-
-  212.8M              7,410               171 of 296          4.4M
-  tokens              requests            days with use       busiest day, 16 Dec
-
-usage · overview · ←→ tab · ↑↓ scroll · esc or q back
-```
+From 96 columns the Overview is two columns: the limits, this session and
+the models at the left, the calendar and its figures at the right
+([frame](../design/usage.md#onepage)). Below 96 columns the same sections
+stand in one column, in the order limits, activity, this session, by model,
+and scroll ([frame](../design/usage.md#overview60)). A section with nothing to
+show keeps its heading and says why in one row.
 
 - **The tab row** is the first row: `Usage` bold, the tabs, the selected one
   bold behind an accent `❯` (the focus mark of every list here), the others
@@ -500,6 +490,12 @@ line per response:
   so the lines of two sessions never mix.
 - **A failed write never stops a call.** It is not the journal. `/usage`
   then says `days  not recorded: <why>`.
+- **A cut line** (a crash in the middle of a write) is skipped and counted;
+  the next writer starts a line of its own first. A writer that looks while
+  another is writing may take that for a cut and leave an empty line, which
+  is passed over.
+- **A month's file appears whole**, header included (written aside, then
+  linked into place), so no session writes above the header.
 - **Folding.** A month older than the previous one is rewritten once to one
   line per day and model (the sums, and the last `stated`), through a
   temporary file and a rename.
@@ -566,13 +562,11 @@ when it is built.
   of the keys. Reversed on 22 December 2026 at the owner's request: the
   block could hold one row of days and no table, and the map was a second
   command to find.
-- **One page in two columns**, with everything at once: limits, session
-  and models at the left, the calendar at the right. Drawn and not chosen
-  ([frame](../design/usage.md#onepage)). At 60 columns it becomes one
-  column of forty rows with the calendar under the fold; two grids side by
-  side compete; a selection drags across both; and the session has no room
-  for its numbers in columns. Three tabs each fit 24 rows and each answers
-  one question.
+- **Three tabs that each fit 24 rows**, with the Overview holding only the
+  limits and the calendar. Drawn and not chosen: the owner preferred the two
+  columns, which show everything at once. What it cost stays true and is
+  answered by the other tabs: a selection drags across both columns, and the
+  numbers in full columns are on Session and Models.
 - **One page, one column, scrolled.** The same forty rows at every width.
   A page that must be scrolled is a page half seen, and it mixes figures
   about the account, the machine and the session in one run.
@@ -653,9 +647,22 @@ None blocks acceptance. Each has a default the owner can change.
   calendar's level has tones as well as a shape, and three tones are added
   to the palette. Kept: only what a provider stated or the harness
   counted, no undocumented endpoint, times and not countdowns, and empty
-  states that say why they are empty. Two directions were drawn; the one
-  not chosen is in "Alternatives" and in the last frame of
-  [`usage.md`](../design/usage.md#onepage).
+  states that say why they are empty. Two directions were drawn.
+- 2026-12-22, later still: the owner chose the direction first set aside,
+  one page in two columns, as the Overview from 96 columns. The tab row
+  stays.
+- 2026-12-22, built (#883): the record. A project file that says `record =
+  true` refuses the start, as a widening effect does. A response the stream
+  never finished (an interrupt, a dropped connection) adds no line, since the
+  provider states no counts for it. The reader of the record is built and
+  tested; the screen calls it from #884.
+- 2026-12-22, built (#884, with a part of #881): the Overview, its Limits
+  section saying what is true without a reader (no meter, no number), the
+  calendar and the Models tab. From 96 columns the calendar has the width
+  left of a 39-cell column, so it shows 25 weeks at 100 columns and more on
+  a wider terminal, 52 at most. The terminal's drawing is told to the view
+  as its own type, not through markdown's `Draw`. The record is read once
+  when the screen opens, on a thread of its own.
 - 2026-12-22: this RFC narrows one sentence of the
   [daily commands RFC](2026-12-22-daily-commands.md): `/usage` still
   computes no quota and infers no reset time, and now shows a limit and a

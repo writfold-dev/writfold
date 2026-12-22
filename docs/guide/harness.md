@@ -437,8 +437,8 @@ exist is not sent; the harness says so and names `/help`.
 
 - `/help` opens the pager with the version, the commands and every key.
 - `/status` says where the session stands: how it is signed in, the model, the session and its run with the open step, the policy it is pinned to, what contains a command, the instruction files, and what is held, asked or off in this mode.
-- `/usage` (or `/cost`) says what the session used, in the numbers the provider reported: the size of the context and where a cut is due, then each agent's requests and tokens. What was not reported says so. It shows no price. On a ChatGPT plan it names the page with your limits, and repeats what the provider said if it refused a request for the limit.
-- Neither spends a request, and the model sees neither.
+- `/usage` (or `/cost`) opens [the usage screen](#the-usage-screen). Without a terminal, `--prompt /usage` (with `--session ID` for an earlier session) prints the same rows and sends nothing.
+- Neither `/status` nor `/usage` spends a request, and the model sees neither.
 - `/approvals` lists the approvals given this session: those in force and those
   given once, each with the digest of the call the box showed.
 - `/approvals revoke N` ends a session approval: its command asks again. An
@@ -458,6 +458,39 @@ exist is not sent; the harness says so and names `/help`.
   [earlier sessions](#earlier-sessions).
 - `/login` and `/logout` are under [starting it](#starting-it).
 - `/quit` (or `/exit`) leaves, as `Ctrl+D` does.
+
+## The usage screen
+
+`/usage` takes the whole screen and `Esc` gives the session back as it was: the transcript where it was scrolled, and in inline mode your shell's scrollback untouched. The turn goes on behind it, and its numbers change as responses arrive.
+
+It has three tabs. `←` `→`, Tab, Shift+Tab and `1` `2` `3` choose one.
+
+- **Overview**, where it opens: the limits (on a ChatGPT plan, that OpenAI states none in its responses, with the page that shows them; with an API key, that the stated ones are not read yet; no meter is drawn), a calendar of your use by day, four figures under it, this session in a few rows and the record by model. From 96 columns they stand in two columns; narrower, in one that scrolls.
+- **Session**: the main agent's context (the share of the window in use and where a cut is due), a table with each agent's requests and tokens as the provider reported them, with their sums, and how you are signed in. A count the provider did not report is blank and the row says `not reported`.
+- **Models**: the whole record by model: each model's share of the tokens, its requests, the days it was used and its tokens in, cached and out; then what was not counted and where the record is.
+
+`↑` `↓` or `j` `k`, PgUp, PgDn, `g`, `G` and the wheel scroll when the screen is short. `Esc`, `q` or `Ctrl+C` go back. Nothing you type there reaches the prompt. When an agent needs your answer the screen closes and shows the box. `--prompt /usage` prints the Session tab's rows. No price is shown. On a ChatGPT plan the Session tab names the page where OpenAI shows and limits your use, and repeats what the provider said if it refused a request for the limit.
+
+**The calendar** counts the input and output tokens the provider reported for each day, for every agent of every session on this machine since the record began (below). A column is a week, Monday first, the newest at the right, 52 at most. A day's level is the quarter of the busiest day in view that it reached, and the legend says each quarter's bound in tokens. With colours it is a small or large square in four tones; in sixteen colours or with `NO_COLOR`, a bar of four heights; without UTF-8, a digit. `·` is a day with no use, and a blank is a day before the record began or one to come.
+
+### The record of use
+
+Each response of any agent adds one line to a file of yours, outside every repository: `$XDG_STATE_HOME/writfold/usage/YYYY-MM.jsonl`, else `~/.local/state/writfold/usage/`. The folder is readable by you alone. A line holds the time, the date where you are, the provider, how you were signed in (`plan` or `key`), the model, and the tokens the provider reported: in, of them cached, and out. A count it did not report is left out, not written as zero. No line holds a path, a repository, a session, a prompt, an account or a key.
+
+- **Several sessions** write the same file. Each line is one append, so lines do not mix. Where one session looked while another was writing, there may be an empty line, which is passed over.
+- **A crash in the middle of a write** can leave half a line. It is skipped and counted, and the next response starts on a line of its own.
+- **A write that fails** (a folder you cannot write, a full disk) stops nothing. `/usage` then says `days  not recorded:` and why.
+- **Old months** are rewritten once to one line for each day and model, with the same sums.
+- **To turn it off**, put this in `~/.config/writfold/harness.toml` or in a project's `.writfold/harness.toml`. A project's file cannot turn it on: `record = true` there refuses the start.
+
+```toml
+schema = "writfold-harness/1"
+
+[usage]
+record = false
+```
+
+Deleting the folder loses the record and nothing else. A replayed recording of a provider adds no line.
 
 ## A refusal
 

@@ -40,6 +40,7 @@ pub enum Outcome {
     Masked(usize),
     Entered(crate::auth::Hidden),
     Box(writfold_harness_view::decide::Key),
+    Screen(crate::edge::ScreenKey),
     Mode,
     Click {
         column: u16,
@@ -142,6 +143,7 @@ impl Surface {
             Input::Masked(count) => Outcome::Masked(count),
             Input::Entered(text) => Outcome::Entered(text),
             Input::Box(key) => Outcome::Box(key),
+            Input::Screen(key) => Outcome::Screen(key),
             Input::Mode => Outcome::Mode,
             Input::MailDraft { text, cursor } => {
                 self.mail = Some((text.clone(), cursor.min(text.len())));

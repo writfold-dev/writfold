@@ -53,6 +53,7 @@ mod terminal;
 mod theme;
 mod tools;
 mod trees;
+mod usage;
 
 use clap::Parser;
 use std::{env, path::PathBuf, process::ExitCode};

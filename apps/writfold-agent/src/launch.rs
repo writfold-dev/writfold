@@ -9,6 +9,10 @@ use std::{
     io::{self, IsTerminal, Write},
     path::{Path, PathBuf},
 };
+use writfold_harness_view::{
+    slash,
+    usage::{About, SignIn},
+};
 use writfold_kb::{self as kb, Request, Verb};
 
 struct Project {
@@ -238,6 +242,31 @@ fn play_demo(once: bool) -> io::Result<u8> {
     demo::play().map(|()| 0)
 }
 
+/// What `--prompt /usage` is told of the model and the sign-in.
+fn about(model: &str, source: &auth::Source) -> About {
+    let sign_in = if source.plan() {
+        Some(SignIn::Plan {
+            page: auth::USAGE.to_owned(),
+        })
+    } else {
+        source.keyed().then_some(SignIn::Key)
+    };
+    let cut_at = provider::due_at(
+        env::var("WRITFOLD_COMPACT_AT")
+            .ok()
+            .and_then(|text| text.trim().parse().ok()),
+        standings::compact_at(env::home_dir().as_deref()),
+        model,
+    );
+    About {
+        cut_at,
+        model: Some(model.to_owned()),
+        window: provider::models::window(model),
+        sign_in,
+        ..About::default()
+    }
+}
+
 /// One `--prompt` turn against the model, then exit.
 fn one_prompt(
     options: &Options,
@@ -248,13 +277,10 @@ fn one_prompt(
 ) -> io::Result<u8> {
     let home = env::var_os("HOME").map(PathBuf::from);
     let (choice, _) = standings::model(home.as_deref(), options.model_id.clone());
-    let mut model = provider::OpenAi::from_source(
-        choice,
-        tape,
-        auth::Source::standard(auth::OPENAI, Some(root.clone())),
-        true,
-    )
-    .map_err(|why| io::Error::other(format!("cannot start the model: {why}")))?;
+    let source = auth::Source::standard(auth::OPENAI, Some(root.clone()));
+    let about = about(&choice.id, &source);
+    let mut model = provider::OpenAi::from_source(choice, tape, source, true)
+        .map_err(|why| io::Error::other(format!("cannot start the model: {why}")))?;
     let at = session::Where {
         kb: root,
         run,
@@ -263,6 +289,12 @@ fn one_prompt(
         clock: None,
         instructions: !options.no_instructions,
     };
+    model.set_record(at.record());
+    if slash::parse(&prompt) == Ok(slash::Command::Usage) {
+        let out = &mut io::stdout().lock();
+        session::usage::print(&at, &mut model, &about, out)?;
+        return Ok(0);
+    }
     let (code, _) = session::run_with(&at, prompt, &mut model, &mut io::stdout().lock())?;
     Ok(code)
 }

@@ -146,6 +146,17 @@ impl Source {
 
     /// Whether requests use the operator's ChatGPT plan: no key in the
     /// environment, and a ChatGPT sign-in stored.
+    /// Requests carry an API key: the environment's, or a stored one.
+    pub fn keyed(&self) -> bool {
+        self.env_key().is_some()
+            || self.store.as_ref().is_some_and(|store| {
+                matches!(
+                    store.load(self.provider.id),
+                    Ok(Some(Credential::ApiKey { .. }))
+                )
+            })
+    }
+
     pub fn plan(&self) -> bool {
         self.env_key().is_none()
             && self.store.as_ref().is_some_and(|store| {
