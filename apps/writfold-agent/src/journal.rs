@@ -13,6 +13,7 @@ mod released;
 mod setup;
 #[cfg(test)]
 mod tests;
+mod told;
 pub mod transcript;
 
 pub use decode::Line;

@@ -266,7 +266,13 @@ impl Scene {
 
     fn injected(&mut self, agent: AgentId, source: &str, text: &str) {
         let mut fresh = block(agent, BlockKind::Host, host_head(source), false);
-        match start::split(text).filter(|_| source == start::SOURCE) {
+        let told = (start::instructions(text))
+            .filter(|_| source == writfold_harness::instructions::SOURCE)
+            .map(|(head, rows, trailer)| {
+                fresh.head = head;
+                (rows, trailer)
+            });
+        match told.or_else(|| start::split(text).filter(|_| source == start::SOURCE)) {
             Some((summary, trailer)) => {
                 fresh.body = summary;
                 fresh.tail = trailer;

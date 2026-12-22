@@ -23,6 +23,7 @@ fn a_model_that_cannot_be_made_stops_the_session_before_it_starts() {
         cwd: std::env::temp_dir(),
         session: "s".into(),
         clock: None,
+        instructions: false,
     };
     let make: Make = Box::new(|_| Err("OPENAI_API_KEY is not set".into()));
     let started = Live::spawn(at, make, 0);

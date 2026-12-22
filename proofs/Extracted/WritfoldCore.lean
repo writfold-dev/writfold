@@ -95,6 +95,8 @@ public import Extracted.WritfoldCore.Native.Fleet
 public import Extracted.WritfoldCore.Native.Fleet.Types
 public import Extracted.WritfoldCore.Native.Grants
 public import Extracted.WritfoldCore.Native.Grants.Types
+public import Extracted.WritfoldCore.Native.Instructions
+public import Extracted.WritfoldCore.Native.Instructions.Types
 public import Extracted.WritfoldCore.Native.Mail
 public import Extracted.WritfoldCore.Native.Mail.Types
 public import Extracted.WritfoldCore.Native.Policy

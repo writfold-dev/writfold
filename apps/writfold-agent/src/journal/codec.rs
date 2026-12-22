@@ -149,7 +149,7 @@ pub fn applied(event: &Event) -> Value {
         Event::OperatorChose { request, choice } => {
             json!({"operator_chose": {"request": request.0, "choice": choice_json(choice)}})
         }
-        Event::WayOut { .. } | Event::Settled { .. } => hosted(event),
+        Event::WayOut { .. } | Event::Settled { .. } | Event::Instructions(_) => hosted(event),
         Event::Mode(mode) => json!({"mode": mode_name(*mode)}),
         Event::Revoke { approval } => json!({"revoke": approval}),
         Event::ListApprovals => json!({"list_approvals": true}),
@@ -172,6 +172,7 @@ fn hosted(event: &Event) -> Value {
             json!({"way_out": {"text": question.text, "args": question.encode()}})
         }
         Event::Settled { text } => json!({"settled": text}),
+        Event::Instructions(told) => json!({"instructions": super::told::encode(told)}),
         _ => Value::Null,
     }
 }

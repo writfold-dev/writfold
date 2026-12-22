@@ -22,6 +22,7 @@ pub mod drive;
 pub mod engine;
 pub mod event;
 pub mod id;
+pub mod instructions;
 pub mod intake;
 pub mod mock;
 pub mod port;

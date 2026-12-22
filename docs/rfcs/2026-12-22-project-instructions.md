@@ -2,7 +2,7 @@
 rfc: "2026-12-22-project-instructions"
 title: "Project instructions: AGENTS.md and CLAUDE.md in the model's context, as the project's words and nothing more"
 status: accepted
-implementation: not-started
+implementation: complete
 authors: [Fable]
 created: 2026-12-22
 updated: 2026-12-22

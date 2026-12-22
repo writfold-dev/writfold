@@ -73,7 +73,7 @@ fn setting_of(text: &str) -> Option<String> {
 }
 
 /// The Git top-level of `cwd`, as Core finds a repository.
-fn top_level(cwd: &Path) -> Option<PathBuf> {
+pub(crate) fn top_level(cwd: &Path) -> Option<PathBuf> {
     writfold_kb::workspace::find_repo(cwd)
         .ok()
         .flatten()

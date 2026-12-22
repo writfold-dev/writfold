@@ -13,7 +13,7 @@ The commands of the composer and the screens they add, as planned in the [daily 
 | [/resume at sixty columns](#resume60) | planned |
 | [/tree](#tree) | planned |
 | [/compact](#compact) | planned |
-| [Instructions at start](#instructions) | planned |
+| [Instructions at start](#instructions) | built |
 | [Permission: a commit](#commitbox) | planned |
 | [A commit](#commit) | planned |
 | [/diff](#diff) | planned |
@@ -102,7 +102,7 @@ A cut is a host block: what was dropped and kept, the summary's size, the rows p
 <a id="instructions"></a>
 ## Instructions at start
 
-**Planned.** AGENTS.md and CLAUDE.md, given to the model as the project's words: [#846](https://github.com/writfold-dev/writfold/issues/846).
+**Built.** AGENTS.md and CLAUDE.md, given to the model as the project's words: [#846](https://github.com/writfold-dev/writfold/issues/846).
 
 The files are one host block with a receipt, so you see what the model was given. A file is loaded whole or not at all, and one that was not loaded is named.
 

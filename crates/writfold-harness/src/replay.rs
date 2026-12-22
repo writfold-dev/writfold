@@ -107,6 +107,7 @@ impl Memory {
             | Event::OperatorMail { .. }
             | Event::SessionStart
             | Event::Profiles(..)
+            | Event::Instructions(..)
             | Event::Configure(..)
             | Event::SessionEnd { .. }
             | Event::Compact

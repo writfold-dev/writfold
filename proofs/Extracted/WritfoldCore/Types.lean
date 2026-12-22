@@ -354,6 +354,29 @@ inductive native.grants.Class where
 | Publish : native.grants.Class
 | Ask : native.grants.Class
 
+/-- [writfold_core::native::instructions::Place]
+    Source: 'crates/writfold-core/src/native/instructions.rs', lines 34:0-41:1
+    Visibility: public -/
+@[discriminant isize]
+inductive native.instructions.Place where
+| Project : native.instructions.Place
+| Above : native.instructions.Place
+| Config : native.instructions.Place
+
+/-- [writfold_core::native::instructions::Verdict]
+    Source: 'crates/writfold-core/src/native/instructions.rs', lines 65:0-82:1
+    Visibility: public -/
+@[discriminant isize]
+inductive native.instructions.Verdict where
+| Load : native.instructions.Verdict
+| Same : native.instructions.Verdict
+| Beside : native.instructions.Verdict
+| Foreign : native.instructions.Verdict
+| Outside : native.instructions.Verdict
+| Unreadable : native.instructions.Verdict
+| Large : native.instructions.Verdict
+| Full : native.instructions.Verdict
+
 /-- [writfold_core::native::policy::Refusal]
     Source: 'crates/writfold-core/src/native/policy.rs', lines 37:0-42:1
     Visibility: public -/

@@ -339,6 +339,61 @@ type = "native.compact.Plan"
 why = "what may be done to a conversation, shown and never stored; compactPlanOf keeps every variant"
 
 [[link]]
+function = "native.instructions.plan"
+implements = "Calculus.Instructions.plan"
+theorem = "Writfold.Core.Conform.instructions_plan_spec"
+laws = [
+    "Calculus.Instructions.agents_before_claude",
+    "Calculus.Instructions.whole_or_skipped",
+    "Calculus.Instructions.loaded_is_fit",
+    "Calculus.Instructions.bound_held",
+    "Calculus.Instructions.nearest_first",
+    "Calculus.Instructions.outside_is_operators",
+    "Calculus.Instructions.inside_the_tree",
+    "Calculus.Instructions.loaded_once",
+]
+
+[[out]]
+function = "native.instructions.is_agents"
+why = "whether a name is AGENTS.md, a match on one variant; proved by instructions_is_agents_spec and used inside plan"
+
+[[out]]
+function = "native.instructions.has_agents"
+why = "whether a directory has an AGENTS.md, a search; proved by instructions_has_agents_spec and used inside plan"
+
+[[out]]
+function = "native.instructions.has"
+why = "whether a file was already taken, a search; proved by instructions_has_spec and used inside plan"
+
+[[out]]
+function = "native.instructions.placed"
+why = "what a candidate's place answers; proved by instructions_placed_spec and used inside plan"
+
+[[out]]
+function = "native.instructions.fits"
+why = "what a candidate's bytes answer; proved by instructions_fits_spec and used inside plan"
+
+[[out]]
+function = "native.instructions.judge"
+why = "the answer for one candidate; proved by instructions_judge_spec and used inside plan"
+
+[[local]]
+type = "native.instructions.Name"
+why = "the two file names read; instructionNameOf keeps both"
+
+[[local]]
+type = "native.instructions.Place"
+why = "where a candidate stands, a host fact and never a KB word; instructionPlaceOf keeps all three"
+
+[[local]]
+type = "native.instructions.Candidate"
+why = "one file as the host found it, not a KB sort; candidateOf keeps every field"
+
+[[local]]
+type = "native.instructions.Verdict"
+why = "what becomes of a candidate, shown at session start and never stored; instructionVerdictOf keeps all eight"
+
+[[link]]
 function = "native.budget.child"
 implements = "Calculus.Budget.child"
 theorem = "Writfold.Core.Conform.budget_child_spec"

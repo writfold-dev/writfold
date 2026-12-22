@@ -26,6 +26,7 @@ mod ask;
 mod calls;
 mod compact;
 pub(crate) mod effect;
+mod instructions;
 mod limits;
 mod mail;
 mod questions;
@@ -204,6 +205,8 @@ pub struct Engine {
     next_agent: u32,
     /// Which agent each call belongs to.
     owners: BTreeMap<CallId, AgentId>,
+    /// The instruction files the host said it loaded (#846).
+    instructions: Option<crate::instructions::Told>,
     /// The declared profiles, by ID (#531).
     profiles: BTreeMap<String, crate::profile::Profile>,
     pub(crate) agents: BTreeMap<AgentId, Agent>,
@@ -361,6 +364,7 @@ impl Engine {
             Event::Cut { agent, cut } => self.cut_done(agent, cut, &mut out),
             Event::Sealed { agent, note } => self.sealed(agent, note, &mut out),
             Event::Profiles(list) => self.told_profiles(list),
+            Event::Instructions(told) => self.told_instructions(told, &mut out),
             Event::Configure(setup) => self.configure(*setup),
             Event::SessionStart => self.session_start(&mut out),
             Event::SessionEnd { how } => self.session_end(how, &mut out),

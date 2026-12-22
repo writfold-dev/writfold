@@ -797,6 +797,74 @@ total = "Writfold.Core.Conform.compact_plan_spec"
 subsumes = ["TAU-N001", "TAU-P003"]
 mutants = ["compact-cuts-mid-turn", "compact-cuts-when-tiny"]
 
+# Which instruction files a session loads (#846): every index is guarded by the loop's
+# test, and the room is reduced only by a size that fits it.
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/native/instructions.rs"
+function = "is_agents"
+lean = "writfold_core.native.instructions.is_agents"
+theorems = ["Writfold.Core.Conform.instructions_is_agents_spec"]
+total = "Writfold.Core.Conform.instructions_is_agents_spec"
+mutants = ["instructions-agents-swapped"]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/native/instructions.rs"
+function = "has_agents"
+lean = "writfold_core.native.instructions.has_agents"
+theorems = ["Writfold.Core.Conform.instructions_has_agents_spec"]
+total = "Writfold.Core.Conform.instructions_has_agents_spec"
+subsumes = ["TAU-N001", "TAU-P003"]
+mutants = ["instructions-beside-any-dir", "instructions-beside-never"]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/native/instructions.rs"
+function = "has"
+lean = "writfold_core.native.instructions.has"
+theorems = ["Writfold.Core.Conform.instructions_has_spec"]
+total = "Writfold.Core.Conform.instructions_has_spec"
+subsumes = ["TAU-N001", "TAU-P003"]
+mutants = ["instructions-same-never"]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/native/instructions.rs"
+function = "placed"
+lean = "writfold_core.native.instructions.placed"
+theorems = ["Writfold.Core.Conform.instructions_placed_spec"]
+total = "Writfold.Core.Conform.instructions_placed_spec"
+mutants = ["instructions-link-out-of-tree", "instructions-above-shared", "instructions-above-anywhere"]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/native/instructions.rs"
+function = "fits"
+lean = "writfold_core.native.instructions.fits"
+theorems = ["Writfold.Core.Conform.instructions_fits_spec"]
+total = "Writfold.Core.Conform.instructions_fits_spec"
+mutants = ["instructions-not-text", "instructions-cut-to-fit", "instructions-large-by-one"]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/native/instructions.rs"
+function = "judge"
+lean = "writfold_core.native.instructions.judge"
+theorems = ["Writfold.Core.Conform.instructions_judge_spec"]
+total = "Writfold.Core.Conform.instructions_judge_spec"
+mutants = ["instructions-loads-twice", "instructions-prefers-claude"]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/native/instructions.rs"
+function = "plan"
+lean = "writfold_core.native.instructions.plan"
+theorems = ["Writfold.Core.Conform.instructions_plan_spec"]
+total = "Writfold.Core.Conform.instructions_plan_spec"
+subsumes = ["TAU-N001", "TAU-P003"]
+mutants = ["instructions-room-kept", "instructions-forgets-taken"]
+
 # Budgets for children (#525): every subtraction is guarded by the comparison the
 # total theorem proves, and every addition by the checked headroom.
 [[claim]]

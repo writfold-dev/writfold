@@ -64,6 +64,21 @@ consulted, what is recorded) is tested, not proved; the engine alone can
 make the `Permit` a `Dispatch` command carries (a private field and a test
 that it is made once, in `dispatch`).
 
+**Which instruction files a session loads (#846, kernel;
+[RFC](../rfcs/2026-12-22-project-instructions.md)).**
+`native::instructions::plan` gives each candidate `AGENTS.md` or `CLAUDE.md`,
+nearest the working directory first, one answer: loaded, or left out and why.
+`Calculus/Instructions.lean` proves that `CLAUDE.md` is loaded only where no
+`AGENTS.md` stands beside it (`agents_before_claude`), that no answer means
+part of a file (`whole_or_skipped`), that both bounds hold (`loaded_is_fit`,
+`bound_held`) and room runs out only to nearer files (`nearest_first`), that a
+file above the work tree is loaded only when it is the operator's own
+(`outside_is_operators`) and a project file only from inside the tree
+(`inside_the_tree`), and that one file under two names loads once
+(`loaded_once`). `Conform/Instructions.lean` links the extracted function for
+every list and shows it never fails. Finding and reading the files, their
+owner and mode, and the order the host lists them in are tested, not proved.
+
 **The harness's effect kernels (#455, #456, #468, #478;
 [RFC](../rfcs/2026-12-18-harness-effect-kernels.md)).** Proved before any
 tool is wired. `native::splice::batch::apply_all` builds an edit's result bytes (one

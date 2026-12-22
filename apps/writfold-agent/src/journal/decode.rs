@@ -31,13 +31,13 @@ pub enum Line {
     },
 }
 
-fn text(value: &Value, key: &str) -> Result<String, String> {
+pub(super) fn text(value: &Value, key: &str) -> Result<String, String> {
     (value[key].as_str())
         .map(str::to_owned)
         .ok_or_else(|| format!("no text {key:?}"))
 }
 
-fn number(value: &Value, key: &str) -> Result<u64, String> {
+pub(super) fn number(value: &Value, key: &str) -> Result<u64, String> {
     value[key]
         .as_u64()
         .ok_or_else(|| format!("no number {key:?}"))
@@ -216,6 +216,7 @@ fn event(body: &Value) -> Result<Event, String> {
         "session_start" => Event::SessionStart,
         "configure" => Event::Configure(Box::new(super::setup::decode(v)?)),
         "profiles" => Event::Profiles(profiles(v)?),
+        "instructions" => Event::Instructions(super::told::decode(v)?),
         "session_end" => Event::SessionEnd { how: ended_of(v)? },
         "operator_mail" => Event::OperatorMail {
             to: agent(v, "to")?,

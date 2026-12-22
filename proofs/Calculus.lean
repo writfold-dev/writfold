@@ -24,6 +24,7 @@ import Calculus.Read
 import Calculus.Turn
 import Calculus.Budget
 import Calculus.Compact
+import Calculus.Instructions
 import Calculus.Batch
 import Calculus.Admit
 import Calculus.SitePolicy

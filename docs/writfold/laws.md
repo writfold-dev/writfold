@@ -16,7 +16,7 @@ regenerates this page in the same commit.
 
 ## Coverage
 
-`LAW_COVERAGE judged=341 declared_out=267 remainder=0 of 608`
+`LAW_COVERAGE judged=342 declared_out=273 remainder=0 of 615`
 
 *judged*: translated functions linked to a law; *declared_out*: functions the
 calculus is not about, with a reason; *remainder*: functions in neither, which
@@ -1566,6 +1566,168 @@ never_due_unlimited (context : Nat) : due context 0 = false
 
 - Implemented by: `native.compact.due`
 - Caught by: `compact-law-due-unlimited`
+
+## Which instruction files a session loads: whole or not at all, the nearest first, nothing another user can write
+
+From `proofs/Calculus/Instructions.lean`.
+
+### `Calculus.Instructions.judge_load`
+
+A file judged `load` is new, not a `CLAUDE.md` beside an `AGENTS.md`, allowed by its place, text, and within both bounds.
+
+```lean
+judge_load {all : List Candidate} {took : List Nat} {c : Candidate} {most left : Nat} (h : judge all took c most left = .load) : c.file ∉ took ∧ (c.name = .claude → hasAgents all c.dir = false) ∧ placed c = .load ∧ c.text = true ∧ c.size ≤ most ∧ c.size ≤ left
+```
+
+- Caught by: `instructions-law-prefers-claude`, `instructions-law-cut-to-fit`, `instructions-law-large`, `instructions-law-binary`, `instructions-law-loads-twice`
+
+### `Calculus.Instructions.go_loaded`
+
+What every loaded file satisfies, whatever was taken before it.
+
+```lean
+go_loaded (all : List Candidate) (most : Nat) (cs : List Candidate) : ∀ (took : List Nat) (left : Nat), ∀ c ∈ loaded cs (go all most cs took left), c ∈ cs ∧ c.file ∉ took ∧ (c.name = .claude → hasAgents all c.dir = false) ∧ placed c = .load ∧ c.text = true ∧ c.size ≤ most
+```
+
+- Caught by: `instructions-law-forgets-taken`, `instructions-law-drops-an-answer`
+
+### `Calculus.Instructions.agents_before_claude`
+
+`CLAUDE.md` is loaded only where the same directory has no `AGENTS.md`.
+
+```lean
+agents_before_claude (all : List Candidate) (most room : Nat) (c d : Candidate) (hc : c ∈ loaded all (plan all most room)) (hn : c.name = .claude) (hd : d ∈ all) (hdir : d.dir = c.dir) : d.name = .claude
+```
+
+- Implemented by: `native.instructions.plan`
+- Caught by: `instructions-law-farthest-first`
+
+### `Calculus.Instructions.go_length`
+
+Judging a list answers for each of its files, whatever was taken before.
+
+```lean
+go_length (all : List Candidate) (most : Nat) (cs : List Candidate) : ∀ (took : List Nat) (left : Nat), (go all most cs took left).length = cs.length
+```
+
+- Caught by: `instructions-law-drops-an-answer`
+
+### `Calculus.Instructions.whole_or_skipped`
+
+Every candidate gets exactly one answer, so each is loaded whole or named as left out.
+
+```lean
+whole_or_skipped (all : List Candidate) (most room : Nat) : (plan all most room).length = all.length
+```
+
+- Implemented by: `native.instructions.plan`
+- Caught by: `instructions-law-farthest-first`
+
+### `Calculus.Instructions.loaded_is_fit`
+
+A loaded file is text and no larger than one file may be.
+
+```lean
+loaded_is_fit (all : List Candidate) (most room : Nat) (c : Candidate) (hc : c ∈ loaded all (plan all most room)) : c.text = true ∧ c.size ≤ most
+```
+
+- Implemented by: `native.instructions.plan`
+- Caught by: `instructions-law-farthest-first`
+
+### `Calculus.Instructions.go_bound`
+
+What a list loads never exceeds the room it was given.
+
+```lean
+go_bound (all : List Candidate) (most : Nat) (cs : List Candidate) : ∀ (took : List Nat) (left : Nat), bytes (loaded cs (go all most cs took left)) ≤ left
+```
+
+- Caught by: `instructions-law-forgets-taken`, `instructions-law-room-kept`, `instructions-law-drops-an-answer`
+
+### `Calculus.Instructions.bound_held`
+
+The sizes loaded sum to at most the room.
+
+```lean
+bound_held (all : List Candidate) (most room : Nat) : bytes (loaded all (plan all most room)) ≤ room
+```
+
+- Implemented by: `native.instructions.plan`
+- Caught by: `instructions-law-farthest-first`
+
+### `Calculus.Instructions.judge_full`
+
+A file is answered `full` only when it is larger than the room left.
+
+```lean
+judge_full {all : List Candidate} {took : List Nat} {c : Candidate} {most left : Nat} (h : judge all took c most left = .full) : left < c.size
+```
+
+- Caught by: `instructions-law-full-with-room`
+
+### `Calculus.Instructions.go_nearest`
+
+A file is answered `full` only when what the nearer files of the list hold, and its own size, exceed the room.
+
+```lean
+go_nearest (all : List Candidate) (most : Nat) (near : List Candidate) : ∀ (c : Candidate) (far : List Candidate) (took : List Nat) (left : Nat), (go all most (near ++ c :: far) took left)[near.length]? = some .full → left < bytes (loaded near (go all most (near ++ c :: far) took left)) + c.size
+```
+
+- Caught by: `instructions-law-drops-an-answer`
+
+### `Calculus.Instructions.nearest_first`
+
+A file is left out for room only when the files nearer the working directory took it: what they hold and this one exceed the room.
+
+```lean
+nearest_first (near far : List Candidate) (c : Candidate) (most room : Nat) (h : (plan (near ++ c :: far) most room)[near.length]? = some .full) : room < bytes (loaded near (plan (near ++ c :: far) most room)) + c.size
+```
+
+- Implemented by: `native.instructions.plan`
+- Caught by: `instructions-law-farthest-first`
+
+### `Calculus.Instructions.outside_is_operators`
+
+A file above the work tree is loaded only from under the home folder, and one there or in the configuration folder only when it is the operator's own and nobody else can write it.
+
+```lean
+outside_is_operators (all : List Candidate) (most room : Nat) (c : Candidate) (hc : c ∈ loaded all (plan all most room)) (hp : c.place ≠ .project) : c.own = true ∧ (c.place = .above → c.home = true)
+```
+
+- Implemented by: `native.instructions.plan`
+- Caught by: `instructions-law-shared-above`, `instructions-law-anywhere-above`, `instructions-law-shared-config`, `instructions-law-farthest-first`
+
+### `Calculus.Instructions.inside_the_tree`
+
+A project file is loaded only when it resolves inside the work tree.
+
+```lean
+inside_the_tree (all : List Candidate) (most room : Nat) (c : Candidate) (hc : c ∈ loaded all (plan all most room)) (hp : c.place = .project) : c.inside = true
+```
+
+- Implemented by: `native.instructions.plan`
+- Caught by: `instructions-law-link-out`, `instructions-law-farthest-first`
+
+### `Calculus.Instructions.go_once`
+
+A list loads no file twice, whatever was taken before.
+
+```lean
+go_once (all : List Candidate) (most : Nat) (cs : List Candidate) : ∀ (took : List Nat) (left : Nat), ((loaded cs (go all most cs took left)).map (·.file)).Nodup
+```
+
+- Caught by: `instructions-law-forgets-taken`, `instructions-law-drops-an-answer`
+
+### `Calculus.Instructions.loaded_once`
+
+Two names that resolve to one file load it once.
+
+```lean
+loaded_once (all : List Candidate) (most room : Nat) : ((loaded all (plan all most room)).map (·.file)).Nodup
+```
+
+- Implemented by: `native.instructions.plan`
+- Caught by: `instructions-law-farthest-first`
 
 ## Budgets for children: narrowed fuel, reserved and refunded once, bounded depth and fan-out
 
@@ -9001,6 +9163,7 @@ historical_events_unchanged {slots : List (α × Bool)} {order : List Nat} (vali
 | `native.grants.meet` | `Calculus.Grants.meet` | `Writfold.Core.Conform.meet_implements` |
 | `native.grants.request_within` | `Calculus.Grants.requestWithin` | `Writfold.Core.Conform.request_within_implements` |
 | `native.grants.within` | `Calculus.Grants.within` | `Writfold.Core.Conform.within_implements` |
+| `native.instructions.plan` | `Calculus.Instructions.plan` | `Writfold.Core.Conform.instructions_plan_spec` |
 | `native.mail.at_end` | `Calculus.Mail.atEnd` | `Writfold.Core.Conform.at_end_implements` |
 | `native.mail.route` | `Calculus.Mail.route` | `Writfold.Core.Conform.route_implements` |
 | `native.policy.escalate` | `Calculus.SitePolicy.escalate` | `Writfold.Core.Conform.escalate_implements` |
@@ -9323,6 +9486,12 @@ and the theorem that says what the absent key does.
 | `native.budget.root` | a root agent's budget, a record constructor; budgetOf of it is Calculus.Budget.root |
 | `native.compact.is_output` | whether an item is a result, a match on one variant; proved by compact_is_output_spec and used inside cut_at |
 | `native.grants.allows` | a grant set applied to one effect: the calculus's Grants is that function (grantsOf); proved by allows_implements |
+| `native.instructions.fits` | what a candidate's bytes answer; proved by instructions_fits_spec and used inside plan |
+| `native.instructions.has` | whether a file was already taken, a search; proved by instructions_has_spec and used inside plan |
+| `native.instructions.has_agents` | whether a directory has an AGENTS.md, a search; proved by instructions_has_agents_spec and used inside plan |
+| `native.instructions.is_agents` | whether a name is AGENTS.md, a match on one variant; proved by instructions_is_agents_spec and used inside plan |
+| `native.instructions.judge` | the answer for one candidate; proved by instructions_judge_spec and used inside plan |
+| `native.instructions.placed` | what a candidate's place answers; proved by instructions_placed_spec and used inside plan |
 | `native.splice.batch.all_known` | whether every flag of a span is read, a step of batch::step; proved inside apply_all_implements (all_known_spec) |
 | `native.splice.batch.step` | one replacement with its read flags, a step of batch::apply_all; proved inside apply_all_implements (step_spec) |
 | `native.splice.copy` | appending a clamped slice, how batch::apply_all builds its result; proved inside apply_all_implements (splice_copy_spec) |
