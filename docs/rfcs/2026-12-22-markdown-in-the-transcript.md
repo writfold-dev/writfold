@@ -50,6 +50,9 @@ which is a matter of use, not of taste.
 | A table | See "Tables" | The same; in ASCII the rule is `-` |
 | A blank line | One blank row; several are one | The same |
 
+(Amended 22 December 2026, #948: the rows of "Second part" below replace
+the inline-code row and the sentence that follows.)
+
 Everything else is left as written: single `*` and `_` (identifiers, globs
 and arguments hold them, and italics are not drawn the same in every
 terminal), links (the URL stays visible and can be copied), block quotes,
@@ -65,6 +68,62 @@ markdown.
 **Why bold loses its marks and code does not.** Bold is an attribute of the
 terminal's own foreground. Where the terminal cannot draw it, the marks
 stay, so the emphasis is never lost.
+
+### Second part: what the first left as written
+
+Added 22 December 2026, after the owner used the first part: "we don't
+render markdown yet". Headings, bold, lists, fences and tables were laid
+out, and an answer still read as source: every path and name stood between
+backticks in the body's tone, a quote kept its `>`, a link its brackets,
+and `##` and `###` looked the same. Built with
+[#948](https://github.com/writfold-dev/writfold/issues/948); the frames in
+[commands.md](../design/commands.md#markdown) show it.
+
+| Construct | Drawn as | Without attributes |
+|---|---|---|
+| `` `code` `` | The text in the `Code` tone; the backticks go | As written, ticks kept |
+| `# Heading` | Bold, with a faint rule of `─` under it, as wide as the heading | As written, with the rule in `-` |
+| `## Heading` | Bold | As written |
+| `### Heading` and deeper | Bold and dim (`Subhead`) | As written |
+| `*text*`, `_text_` | Slanted (`Slant`); the marks go. Only when both marks are on one line, the inside starts and ends with a letter or digit, and no letter or digit touches the marks from outside | As written |
+| `> quote` | Behind a faint `▎`, the text dim, wrapped under its own start; `> >` has two bars | Behind `>` |
+| `[text](address)` | The text, then the address dim; once when they are equal | The same |
+| `---` alone on a line | A faint row of `─` across the text's width | A row of `-` |
+| A table | A faint `│` between columns and `─┼─` under the header; alignment marks honoured; any cell wraps inside its column (below) | `|` and `-+-` |
+
+`~~struck~~`, task items (`- [ ]`), HTML and images stay as written.
+
+**The backticks go, where colour can be drawn.** The first part kept them
+because the palette had no tone for code and colour would have been the
+only sign. Both reasons are answered: the palette gains `Code`
+([palette.md](../design/palette.md)), a hue that none of the ten uses, and
+the ticks go only where that tone can be painted (24-bit, 256 or 16
+colours). With `NO_COLOR` or a dumb terminal they stay, by the rule bold
+already follows: where the attribute cannot be drawn, the mark is the
+sign. A selection of drawn code copies the code without its ticks, which
+is what a path or a command is pasted as.
+
+**Emphasis is narrow on purpose.** `*.py tests/*` is emphasis in
+CommonMark. Here a mark is replaced only as a pair, on one line, around
+text that starts and ends with a letter or a digit, so globs, products and
+`snake_case` are never eaten. A missed emphasis shows its two marks; a
+wrong one would lose characters.
+
+**A table that does not fit.** Every column keeps at least 8 cells, or its
+natural width if that is less. The room left is shared among the columns
+that need more, in proportion to what they need. A cell wraps by word
+inside its column; a word longer than the column is cut by cell. When any
+cell wrapped, a faint rule parts the body rows, so a wrapped cell is not
+read as a new row. If 8 cells a column do not fit, the table is shown as
+written, as before. This replaces rules 2 and 3 of "Tables".
+
+**While it arrives.** Nothing changes in the law: a construct is laid out
+when its end has arrived. A quote row needs no end, like a fence row. An
+open backtick, `*` or `[` is shown as written until its partner comes.
+
+**The three tones.** `Code` is a colour. `Subhead` and `Slant` are the
+terminal's own text with an attribute, as `Strong` is; the view has no
+attributes apart from tones, so each is one.
 
 ### Tables
 
@@ -169,9 +228,11 @@ module and one call.
 |---|---|
 | A markdown parser crate | A dependency for a subset we can state in one table; its output would still need our layout rules and our widths |
 | Tell the model to write plain text | Models write markdown in spite of it, and lists, code and tables are worth reading as such |
-| Inline code in one of the tones, ticks gone | Colour would be the only sign, and every tone already has a meaning |
+| Inline code in one of the tones, ticks gone | Colour would be the only sign, and every tone already has a meaning. (Reversed 22 December 2026: a tone of its own, and the ticks stay where it cannot be drawn) |
+| Inline code on a fill, as a web page draws it | A fill is for a whole row here, and a filled word breaks where the row wraps |
+| The whole of CommonMark's emphasis | It slants `*.py tests/*`; see "Emphasis is narrow on purpose" |
 | Syntax colouring in fenced blocks | A palette of its own, a tokenizer for each language, and nothing the operator needs to act on |
-| Boxes around tables and code | More rows of chrome, and box corners that break when a row is cut |
+| Boxes around tables and code | More rows of chrome, and box corners that break when a row is cut. (22 December 2026: a table gets a grid between its columns, which costs no row; still no outer box) |
 | Lay a table out as it streams | Rows already on screen would move with every new row |
 
 ## Evidence and tests
@@ -198,6 +259,11 @@ One issue, #910, in v0.6.0-dev.87, after #902.
 
 ## Decision log
 
+- 22 December 2026, later: amended with "Second part" after the owner used
+  the first. Reversed: the backticks of inline code (a `Code` tone, ticks
+  kept without colour); italics (drawn, by a narrow rule). Added: quotes,
+  links, rules, three heading levels, a grid and wrapping cells for
+  tables. Three tones are added to the palette. Built with #948.
 - 22 December 2026: accepted under the owner's standing approval. The
   backticks of inline code stay; italics are not drawn; a table that does
   not fit and cannot wrap its last column is shown as written.

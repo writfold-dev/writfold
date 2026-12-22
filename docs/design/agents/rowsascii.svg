@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="876" height="168" viewBox="0 0 876 168" role="img" aria-label="Agent rows without colour, in ASCII: The columns are the same. Nothing on a row is said by colour: the state is its glyph and its words, the focus its &gt;.">
+<title>Agent rows without colour, in ASCII: The columns are the same. Nothing on a row is said by colour: the state is its glyph and its words, the focus its &gt;.</title>
+<rect width="876" height="168" rx="10" fill="#1A1917"/>
+<g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="14" fill="#E8E4DA">
+<text y="33" xml:space="preserve"><tspan x="18.0" fill="#918D84">+- ~/work/harbor - fix/timeout-default - 2 changed                                   s-20261222-a41c</tspan></text>
+<text y="55" xml:space="preserve"><tspan x="18.0" fill="#918D84">|  gpt-6.3-astra - Using ChatGPT plan - auto - ctx 18% ##...... - 3 agents</tspan></text>
+<text y="77" xml:space="preserve"><tspan x="18.0" fill="#918D84">+- &gt; waiting on 2 agents - down agents - esc interrupt - ctrl+o output</tspan></text>
+<text y="99" xml:space="preserve"><tspan x="18.0" fill="#918D84">  * main          waiting on 2 agents                                          4m 12s - 19.4k tokens</tspan></text>
+<text y="121" xml:space="preserve"><tspan x="18.0" fill="#918D84">&gt;   o reviewer    Read(src/config.rs)                                   3/20 -    48s -  3.2k tokens</tspan></text>
+<text y="143" xml:space="preserve"><tspan x="18.0" fill="#918D84">    o tester      Run(cargo test -p harbor timeout)                     7/20 - 1m 05s - 12.4k tokens</tspan></text>
+</g>
+</svg>

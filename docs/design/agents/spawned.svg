@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="876" height="322" viewBox="0 0 876 322" role="img" aria-label="A spawn in the transcript: While it runs, a spawn is one amber head. When the child ends, the row the model was given about it is laid out: its calls, its requests, then the time and the tokens, as on its row. Ctrl+O shows the line as the model got it.">
+<title>A spawn in the transcript: While it runs, a spawn is one amber head. When the child ends, the row the model was given about it is laid out: its calls, its requests, then the time and the tokens, as on its row. Ctrl+O shows the line as the model got it.</title>
+<rect width="876" height="322" rx="10" fill="#1A1917"/>
+<g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="14" fill="#E8E4DA">
+<text y="33" xml:space="preserve"><tspan x="18.0" fill="#5DBB74">●</tspan><tspan x="34.8" fill="#FAF8F2" font-weight="700">Spawn</tspan><tspan x="76.8" fill="#E8E4DA">(reviewer)</tspan></text>
+<text y="55" xml:space="preserve"><tspan x="34.8" fill="#66625B">⎿</tspan><tspan x="43.2" fill="#E8E4DA"> The override still wins: `resolve()` reads the flag before the file. One nit, at L92.</tspan></text>
+<text y="77" xml:space="preserve"><tspan x="34.8" fill="#66625B">⎿</tspan><tspan x="43.2" fill="#918D84"> reviewer · 14 calls · 7/20 requests · 3m 02s · 48.7k tokens</tspan></text>
+<text y="99" xml:space="preserve"><tspan x="34.8" fill="#66625B">⎿</tspan><tspan x="43.2" fill="#5DBB74"> complete · agent:1 · #18</tspan></text>
+<text y="143" xml:space="preserve"><tspan x="18.0" fill="#FF6B80">●</tspan><tspan x="34.8" fill="#FAF8F2" font-weight="700">Spawn</tspan><tspan x="76.8" fill="#E8E4DA">(tester)</tspan></text>
+<text y="165" xml:space="preserve"><tspan x="34.8" fill="#66625B">⎿</tspan><tspan x="43.2" fill="#FF6B80"> stopped by you</tspan></text>
+<text y="187" xml:space="preserve"><tspan x="18.0" fill="#918D84">    Run(cargo test -p harbor timeout) was interrupted. Effects unknown. No result was recorded.</tspan></text>
+<text y="209" xml:space="preserve"><tspan x="34.8" fill="#66625B">⎿</tspan><tspan x="43.2" fill="#918D84"> tester · 4 calls · 1 uncertain · 3/20 requests · 1m 05s · 9.9k tokens</tspan></text>
+<text y="231" xml:space="preserve"><tspan x="34.8" fill="#66625B">⎿</tspan><tspan x="43.2" fill="#918D84"> unknown · agent:2 · #19</tspan></text>
+<text y="275" xml:space="preserve"><tspan x="18.0" fill="#E8B98A">●</tspan><tspan x="34.8" fill="#FAF8F2" font-weight="700">Spawn</tspan><tspan x="76.8" fill="#E8E4DA">(builder)</tspan></text>
+<text y="297" xml:space="preserve"><tspan x="34.8" fill="#66625B">⎿</tspan><tspan x="43.2" fill="#918D84"> running · 11m 08s</tspan></text>
+</g>
+</svg>

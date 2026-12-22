@@ -1,0 +1,90 @@
+# The status box
+
+Three lines under the prompt: where the session is, what it is, and what it is doing. The first line is new: the folder, the branch and the state of the work tree, so a session started in the wrong place is seen at once. The rules are in the [final-design RFC](../rfcs/2026-12-18-harness-final-design.md) ("The status box") and in [language.md](language.md#the-frame). The place line is #949; the count of background tasks and their rows are #950, and what runs a task is #951. The frames on the other pages still draw the two-line box that is built today.
+
+## status | The status box | planned | The place line, and the branch moved onto it: #949.
+Where: the folder, the branch, how many paths differ from HEAD, and how far the branch is from its upstream. What: the model, the sign-in, the mode, the context. Doing: the state and the keys that act now.
+p ● The default is 50 seconds, set in `src/config.rs` at L92. Two tests cover it.
+
+=
+p ❯ █
+=
+x {f:╭─} ~/work/harbor{f: · }{dim:fix/timeout-default}{f: · }{dim:2 changed}{f: · }{dim:ahead 1}{>}{f:s-20261222-a41c}
+x {f:│}  {ac:gpt-6.3-astra}{f: · }{dim:Using ChatGPT plan}{f: · }{dim:auto}{f: · }{dim:ctx 18%} {am:▰▰}{f:▱▱▱▱▱▱}
+x {f:╰─} {ac:» idle}{dim: · esc esc rewind · ctrl+o output · ctrl+c clear, twice to exit · shift+tab mode}
+
+## statusplace | What the place line can say | planned | Each state of the work tree, and what is said when it is not known: #949.
+The state is read after a call that can change the tree and when a turn ends, never on a timer. "clean" is said, so a missing count means it is not known, and a tree too large to count in time says so.
+~ nothing differs from HEAD
+x {f:╭─} ~/work/harbor{f: · }{dim:main}{f: · }{dim:clean}{>}{f:s-20261222-a41c}
+~ changes, and a branch that is ahead of and behind its upstream as last fetched
+x {f:╭─} ~/work/harbor{f: · }{dim:fix/timeout-default}{f: · }{dim:7 changed}{f: · }{dim:ahead 2}{f: · }{dim:behind 1}{>}{f:s-20261222-a41c}
+~ a detached HEAD
+x {f:╭─} ~/work/harbor{f: · }{dim:detached at 4f2a91c}{f: · }{dim:clean}{>}{f:s-20261222-a41c}
+~ a linked work tree, in a folder of it
+x {f:╭─} ~/work/harbor-retry/crates/gateway{f: · }{dim:feature/retry-budget}{f: · }{dim:1 changed}{>}{f:s-20261222-a41c}
+~ a tree too large to count within the time allowed
+x {f:╭─} ~/work/monolith{f: · }{dim:main}{f: · }{dim:changes not counted}{>}{f:s-20261222-a41c}
+~ the count is being taken for the first time: nothing is said yet
+x {f:╭─} ~/work/harbor{f: · }{dim:main}{>}{f:s-20261222-a41c}
+~ a folder that is not a repository
+x {f:╭─} ~/notes{f: · }{warn:not a repository}{>}{f:s-20261222-a41c}
+~ the home folder
+x {f:╭─} ~{f: · }{warn:your home folder, not a project}{>}{f:s-20261222-a41c}
+
+## statusowes | The status box with everything on it | planned | The facts keep their order; what warns is never dropped: #949.
+Agents and background tasks are counted on the second line, then what the turn owes, in the warning tone. When the line is full the meter gives up its cells first and keeps its number.
+x {f:╭─} ~/work/harbor{f: · }{dim:fix/timeout-default}{f: · }{dim:2 changed}{>}{f:s-20261222-a41c}
+x {f:│}  {ac:gpt-6.3-astra}{f: · }{dim:Using ChatGPT plan}{f: · }{dim:auto}{f: · }{dim:ctx 62%}{f: · }{dim:3 agents}{f: · }{dim:1 task}{f: · }{warn:owes: kb gate run unit}
+x {f:╰─} {ac:» waiting on 2 agents}{dim: · ↓ agents · esc interrupt · ctrl+o output}
+
+## status60 | The status box at sixty columns | planned | What each line drops, in order: #949. | 60
+The place line drops the session id, then ahead and behind; the folder goes to its last name, then the branch is cut. The count of changes and a warning stay.
+x {f:╭─} harbor-gateway{f: · }{dim:feature/retry-budget-pe…}{f: · }{dim:4 changed}
+x {f:│}  {ac:gpt-6.3-astra}{f: · }{dim:Using ChatGPT plan}{f: · }{dim:auto}{f: · }{dim:ctx 18%}
+x {f:╰─} {ac:» idle}{dim: · esc esc rewind · ctrl+o output}
+
+~ and in the home folder
+x {f:╭─} ~{f: · }{warn:your home folder, not a project}
+x {f:│}  {ac:gpt-6.3-astra}{f: · }{dim:Using ChatGPT plan}{f: · }{dim:auto}{f: · }{dim:ctx 2%}
+x {f:╰─} {ac:» idle}{dim: · esc esc rewind · ctrl+o output}
+
+## statusascii | The status box without colour, in ASCII | planned | The glyph map as it is; the box adds no glyph: #949.
+The same three lines. A warning is its words, so it reads without its tone.
+d ---------------------------------------------------------------------------------------------------
+d > _
+d ---------------------------------------------------------------------------------------------------
+d +- ~/work/harbor - fix/timeout-default - 2 changed - ahead 1                         s-20261222-a41c
+d |  gpt-6.3-astra - Using ChatGPT plan - auto - ctx 18% ##......
+d +- > idle - esc esc rewind - ctrl+o output - ctrl+c clear, twice to exit - shift+tab mode
+
+d +- ~ - your home folder, not a project                                               s-20261222-b07e
+d |  gpt-6.3-astra - Using ChatGPT plan - auto
+d +- > idle - esc esc rewind - ctrl+o output - ctrl+c clear, twice to exit - shift+tab mode
+
+## tasks | Background tasks | planned | The count and the rows: #950. Nothing runs in the background today; the engine part is #951.
+A command the agent left running is a row under the agent rows: its number, the command, when it started and how much it has written. A time of day does not move, so an idle session with a task running paints nothing.
+p ● The dev server is up on port 4010 and the tests run on every save.
+
+=
+p ❯ █
+=
+x {f:╭─} ~/work/harbor{f: · }{dim:fix/timeout-default}{f: · }{dim:2 changed}{>}{f:s-20261222-a41c}
+x {f:│}  {ac:gpt-6.3-astra}{f: · }{dim:Using ChatGPT plan}{f: · }{dim:auto}{f: · }{dim:ctx 18%} {am:▰▰}{f:▱▱▱▱▱▱}{f: · }{dim:2 tasks}
+x {f:╰─} {ac:» idle}{dim: · ↓ tasks · esc esc rewind · ctrl+o output · ctrl+c clear, twice to exit}
+x     {f:○} {am:task 1}      {dim:npm run dev -- --port 4010}{>}{dim:since 14:02}{f: · }{dim:  214 lines}
+x     {f:○} {am:task 2}      {dim:cargo watch -x "test -p harbor"}{>}{dim:since 14:31}{f: · }{dim:1,880 lines}
+x     {err:✗} {dim:task 3}      {dim:exit 101 · cargo bench --bench resolve}{>}{dim:14:36 to 14:39}{f: · }{dim:   96 lines}
+
+## tasksopen | A task with agents, focused | planned | One list for agents and tasks, one set of keys: #950.
+Tasks come after the agents. ↑ ↓ move through both, Enter opens a task's output as it opens an agent, and x then y stops it.
+=
+x {ac:❯} {am:To main}{f: │}
+=
+x {f:╭─} ~/work/harbor{f: · }{dim:fix/timeout-default}{f: · }{dim:2 changed}{>}{f:s-20261222-a41c}
+x {f:│}  {ac:gpt-6.3-astra}{f: · }{dim:Using ChatGPT plan}{f: · }{dim:auto}{f: · }{dim:ctx 18%} {am:▰▰}{f:▱▱▱▱▱▱}{f: · }{dim:2 agents}{f: · }{dim:2 tasks}
+x {f:╰─} {ac:» waiting on reviewer}{dim: · ↑↓ move · enter open · x stop · esc back}
+x   {ok:●} {b:main}          {dim:waiting on reviewer}{>}       {dim:4m 12s}{f: · }{dim:19.4k tokens}
+x     {f:○} {am:reviewer}    {dim:Read(src/config.rs)}{>}{dim:3/20}{f: · }{dim:   48s}{f: · }{dim: 3.2k tokens}
+x     {f:○} {am:task 1}      {dim:npm run dev -- --port 4010}{>}{dim:since 14:02}{f: · }{dim:  214 lines}
+x {focus}{ac:❯}   {f:○} {am:task 2}      {dim:cargo watch -x "test -p harbor"}{>}{dim:since 14:31}{f: · }{dim:1,880 lines}
