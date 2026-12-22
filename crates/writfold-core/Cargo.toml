@@ -306,6 +306,7 @@ start_from = [
     "writfold_core::native::compact::cut_at",
     "writfold_core::native::compact::plan",
     "writfold_core::native::compact::due",
+    "writfold_core::native::instructions::plan",
     "writfold_core::native::attempt::found",
     "writfold_core::native::attempt::close",
     "writfold_core::native::attempt::may_continue",

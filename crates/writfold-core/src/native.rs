@@ -15,6 +15,7 @@ pub mod read;
 pub mod turn;
 // Effect kernels (#455, #456, #468, #478).
 pub mod grants;
+pub mod instructions;
 pub mod mail;
 pub mod receipt;
 pub mod retry;
