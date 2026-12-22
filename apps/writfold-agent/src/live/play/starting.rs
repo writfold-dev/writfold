@@ -1,0 +1,95 @@
+//! A session that is still starting (#927). The policy's start site reads
+//! the state of the work tree, which can take long. Until it has answered
+//! the status says so, and a prompt that is sent stands over the input
+//! instead of vanishing into a worker that does not listen yet.
+use super::{Live, Present, Step, Table, Where, send};
+use std::sync::atomic::Ordering;
+use writfold_harness::{event::Event, id::AgentId};
+use writfold_harness_view::{clock::Cause, scene::Scene};
+
+/// A start shorter than this is not worth a word.
+const SHORT_MS: u64 = 400;
+
+pub(super) const REFUSED: &str = "the session is still starting; try again in a moment";
+
+/// Whether the session has started, as this loop last looked.
+#[derive(Default)]
+pub(super) struct Starting {
+    over: bool,
+}
+
+impl Starting {
+    pub(super) fn poll(
+        &mut self,
+        (present, scene): (&mut Present, &mut Scene),
+        live: &Live,
+        now_ms: u64,
+    ) {
+        if self.over {
+            return;
+        }
+        // A resumed session may go on with a turn before it is quiet.
+        self.over = live.up.load(Ordering::SeqCst) || scene.working(AgentId::MAIN);
+        if !self.over {
+            if now_ms >= SHORT_MS && !scene.starting {
+                scene.starting = true;
+                present.clock.mark(Cause::Stream);
+            }
+            return;
+        }
+        if scene.starting {
+            scene.starting = false;
+            present.forget_turn();
+        }
+        for text in std::mem::take(&mut scene.waiting) {
+            let agent = AgentId::MAIN;
+            send(live, Event::Prompt { agent, text });
+        }
+        present.clock.mark(Cause::Stream);
+    }
+
+    /// The step, or none when it was the start's to take: a prompt waits
+    /// here, in sight, and can be taken back.
+    pub(super) fn take(
+        &self,
+        step: Step,
+        (present, scene): (&mut Present, &mut Scene),
+    ) -> Option<Step> {
+        match step {
+            Step::Submit(text) if !self.over => scene.waiting.push(text),
+            Step::TakeBack if !self.over => {
+                let texts = std::mem::take(&mut scene.waiting);
+                scene.given_back = (!texts.is_empty()).then(|| texts.join("\n\n"));
+            }
+            step => return Some(step),
+        }
+        present.clock.mark(Cause::Input);
+        None
+    }
+}
+
+impl Table<'_> {
+    /// What the first rows of a session say (#913).
+    pub(super) fn opening(
+        &mut self,
+        present: &Present,
+        (live, at): (&Live, &Where),
+    ) -> writfold_harness_view::scene::Opening {
+        let resumed = live.facts.stands.resumed;
+        writfold_harness_view::scene::Opening {
+            version: env!("CARGO_PKG_VERSION").to_owned(),
+            // An earlier session's own choice is in its journal and is told
+            // a moment later.
+            model: match resumed {
+                true => String::new(),
+                false => present.models.used.id.clone(),
+            },
+            plan: self.source.plan(),
+            folder: crate::instructions::shown(&at.cwd, std::env::home_dir().as_deref()),
+            branch: crate::start::branch(&at.cwd),
+            resumed: resumed.then(|| at.session.clone()),
+            left: self.before.take(),
+            hints: present.how.tips,
+        }
+    }
+}

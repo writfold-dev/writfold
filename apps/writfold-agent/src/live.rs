@@ -14,6 +14,7 @@ use std::collections::VecDeque;
 use std::io;
 use std::sync::{
     Arc,
+    atomic::{AtomicBool, Ordering},
     mpsc::{self, Receiver, RecvTimeoutError, Sender},
 };
 use std::thread::JoinHandle;
@@ -61,6 +62,8 @@ pub struct Live {
     pub stops: Arc<crate::tools::run::stops::Stops>,
     /// What the session started with, for `/status`, `/skills`, `/agents`.
     pub facts: Facts,
+    /// The start site has answered: the worker hears what is sent (#927).
+    pub up: Arc<AtomicBool>,
     worker: JoinHandle<io::Result<Option<Ended>>>,
 }
 
@@ -71,7 +74,10 @@ impl Live {
         let (to, from) = mpsc::channel();
         let (seen, views) = mpsc::channel();
         let (ready, started) = mpsc::channel();
-        let worker = std::thread::spawn(move || work(at, make, limit, (from, seen), ready));
+        let up = Arc::new(AtomicBool::new(false));
+        let quiet = up.clone();
+        let worker =
+            std::thread::spawn(move || work(at, make, limit, (from, seen), (ready, quiet)));
         let (cancel, stops, facts) = started
             .recv()
             .map_err(|why| {
@@ -84,6 +90,7 @@ impl Live {
             cancel,
             stops,
             facts,
+            up,
             worker,
         })
     }
@@ -149,7 +156,7 @@ fn work(
     make: Make,
     limit: u64,
     (from, seen): (Receiver<Msg>, Sender<Vec<View>>),
-    ready: Sender<Started>,
+    (ready, up): (Sender<Started>, Arc<AtomicBool>),
 ) -> io::Result<Option<Ended>> {
     let (mut model, cancel) = match make(sink(&seen)) {
         Ok(made) => made,
@@ -213,6 +220,7 @@ fn work(
             stand(&policy, &mut file);
             break;
         }
+        up.store(true, Ordering::SeqCst);
         match waited(later.pop_front(), &from, (&mut policy, &cancel)) {
             Next::Event(event) => driver.push(event),
             Next::Tick => {

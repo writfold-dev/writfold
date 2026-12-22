@@ -17,7 +17,7 @@ impl Present {
         if scene.clock(now_ms) {
             self.clock.mark(Cause::Stream);
         }
-        match (&self.turn, scene.working(AgentId::MAIN)) {
+        match (&self.turn, scene.starting || scene.working(AgentId::MAIN)) {
             (None, true) => {
                 self.turn = Some(Turn::began(scene, now_ms, self.turns));
                 self.turns = self.turns.saturating_add(1);
@@ -34,6 +34,11 @@ impl Present {
             }
             (None, false) | (Some(_), true) => {}
         }
+    }
+
+    /// Drop the running line and leave none in the transcript.
+    pub fn forget_turn(&mut self) {
+        self.turn = None;
     }
 
     /// The line of the running turn and its tip, under an empty row.
