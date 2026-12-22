@@ -143,7 +143,7 @@ impl Tools for CoreTools {
             return Vec::new();
         }
         let home = std::env::var_os("HOME").map(std::path::PathBuf::from);
-        run::folders::shown(args, home.as_deref(), &self.run.roots)
+        run::folders::shown(args, home.as_deref(), &self.run.roots.now())
     }
 
     fn seal(&self, agent: writfold_harness::id::AgentId) -> String {

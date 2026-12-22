@@ -28,7 +28,7 @@ set_option maxRecDepth 2048
 namespace writfold_core
 
 /-- [writfold_core::native::admit]:
-    Source: 'crates/writfold-core/src/native.rs', lines 35:0-65:1
+    Source: 'crates/writfold-core/src/native.rs', lines 36:0-66:1
     Visibility: public -/
 def native.admit
   (a : native.read.Authority) (hooks : site.Basis) (call : Option Std.Usize)
@@ -64,7 +64,7 @@ def native.admit
     else ok guard.Decision.Deny
 
 /-- [writfold_core::native::called]: loop body 0:
-    Source: 'crates/writfold-core/src/native.rs', lines 92:4-108:1
+    Source: 'crates/writfold-core/src/native.rs', lines 93:4-109:1
     Visibility: public -/
 @[rust_loop_body]
 def native.called_loop.body
@@ -100,7 +100,7 @@ def native.called_loop.body
     else ok (done guard.Fact.Unknown)
 
 /-- [writfold_core::native::called]: loop 0:
-    Source: 'crates/writfold-core/src/native.rs', lines 92:4-108:1
+    Source: 'crates/writfold-core/src/native.rs', lines 93:4-109:1
     Visibility: public -/
 @[rust_loop]
 def native.called_loop
@@ -114,7 +114,7 @@ def native.called_loop
     (complete, index)
 
 /-- [writfold_core::native::called]:
-    Source: 'crates/writfold-core/src/native.rs', lines 86:0-108:1
+    Source: 'crates/writfold-core/src/native.rs', lines 87:0-109:1
     Visibility: public -/
 def native.called
   (key : Option Std.Usize) (sealed : Bool) (rows : Slice native.Observation) :

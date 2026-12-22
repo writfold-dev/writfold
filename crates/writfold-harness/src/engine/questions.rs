@@ -11,7 +11,7 @@
 use super::{Engine, ask::Open};
 use crate::did::Did;
 use crate::event::Count;
-use crate::standings::{Reach, Standings, reaches};
+use crate::standings::{Reach, Standings};
 use crate::turn::Phase;
 use crate::{
     event::{Closure, Command, View},
