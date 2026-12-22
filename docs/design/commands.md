@@ -272,35 +272,35 @@ The focus is its >, and No is where it starts. Nothing in the box is said by col
 <a id="markdown"></a>
 ## An answer with markdown, at eighty columns
 
-**Planned.** The model's markdown is laid out, inside the ten tones: [#910](https://github.com/writfold-dev/writfold/issues/910). Drawn at 80 columns.
+**Planned.** What is built: [#910](https://github.com/writfold-dev/writfold/issues/910). Code in its own tone, quotes, links, three levels of heading and a table with a grid: [#948](https://github.com/writfold-dev/writfold/issues/948). Drawn at 80 columns.
 
-A heading and `**bold**` are bold and lose their marks. Inline code keeps its backticks, faint, so it is marked without colour. A fenced block names its language, keeps every space behind a faint gutter and is never wrapped by word. A table is aligned, and its last column wraps inside itself.
+A first-level heading has a rule under it, a second is bold, a third is bold and dim. Inline code is in the code tone and loses its ticks. A quote stands behind a bar, a link shows its address dim, and a table has a faint grid, numbers at the right and cells that wrap inside their column.
 
 ![An answer with markdown, at eighty columns](commands/markdown.svg)
 
 <a id="markdown60"></a>
 ## The same answer at sixty columns
 
-**Planned.** The narrow rule: prose wraps by word under its own start, a code row is cut by cell and goes on behind `┆`, the table's last column wraps. Drawn at 60 columns.
+**Planned.** The narrow rule: [#948](https://github.com/writfold-dev/writfold/issues/948). Drawn at 60 columns.
 
-Nothing is cut and no row is wider than the terminal. A code row that does not fit goes on in the next row behind `┆`, so a row that was cut is told from a row the model wrote.
+Prose wraps by word under its own start. A table gives each column a share of the width and wraps a cell inside it; when a cell wrapped, a faint rule parts the rows. A code row that does not fit goes on behind `┆`.
 
 ![The same answer at sixty columns](commands/markdown60.svg)
 
 <a id="markdownascii"></a>
 ## The same answer without colour, in ASCII
 
-**Planned.** With no attribute to write, the marks an attribute would replace stay as the model wrote them. Drawn at 80 columns.
+**Planned.** With no attribute to write, the marks stay as the model wrote them: [#948](https://github.com/writfold-dev/writfold/issues/948). Drawn at 80 columns.
 
-`NO_COLOR` or a dumb terminal writes no escape sequence, so bold cannot be drawn: `##` and `**` are kept. The layout is the same: lists, the code block behind `|` and `:`, the table under a row of `-`.
+`NO_COLOR` or a dumb terminal writes no escape sequence, so no tone, bold or slant can be drawn: `#`, `**`, `*` and the backticks are kept. The layout is the same: the grid is `|` and `+`, the quote stands behind `>`.
 
 ![The same answer without colour, in ASCII](commands/markdownascii.svg)
 
 <a id="markdownstream"></a>
 ## An answer that is still arriving
 
-**Planned.** Three moments of one answer. A construct is laid out when its end has arrived; until then it is shown as written. Drawn at 80 columns.
+**Planned.** Three moments of one answer. A construct is laid out when its end has arrived; until then it is shown as written: [#910](https://github.com/writfold-dev/writfold/issues/910), [#948](https://github.com/writfold-dev/writfold/issues/948). Drawn at 80 columns.
 
-Only the open block is painted again, and a row that was laid out does not change when more text arrives after it. A fence is the exception that needs no end: its rows are code from the row after it opens.
+Only the open block is painted again, and a row that was laid out does not change when more text arrives after it. A quote and a fence are laid out row by row: neither needs an end. A table waits for its last row, because its widths depend on every row.
 
 ![An answer that is still arriving](commands/markdownstream.svg)

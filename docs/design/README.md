@@ -8,7 +8,7 @@ short rules, so a change can be checked against them without reading 1,200 lines
 
 Before a change to what the harness draws (a row, a glyph, a colour, a key, a box, a width):
 
-1. Find the screen in [screens.md](screens.md), [commands.md](commands.md) or [decisions.md](decisions.md) and read its
+1. Find the screen in [screens.md](screens.md), [commands.md](commands.md), [agents.md](agents.md), [status.md](status.md) or [decisions.md](decisions.md) and read its
    state: what is built and what is open work.
 2. Check the change against [language.md](language.md) and use only tones from
    [palette.md](palette.md). The palette is closed; a new tone is an RFC change.
@@ -30,10 +30,12 @@ frames here are the readable form.
 | [palette.md](palette.md) | Every tone and fill with its meaning and hex, where it lives in code, and where the site differs |
 | [screens.md](screens.md) | The 31 screens of the final design, at 100 columns, one at 60 and one in ASCII |
 | [commands.md](commands.md) | The daily commands as planned on 22 December 2026: the one list under the prompt, `/status`, `/usage`, `/skills`, `/model`, `/resume`, `/tree`, `/compact`, `/diff`, the instructions block and the commit box; then, planned, `/usage` with the limits a provider stated and `/usage map`, and a report about the tool: its draft, `/reports` and the box that sends one; last, planned, an answer with markdown at 80 and 60 columns, in ASCII and while it arrives |
+| [agents.md](agents.md) | The rows under the status box, as planned on 22 December 2026: an agent row with its time and tokens in a column at the right edge, at 100 and 60 columns and in ASCII, an opened agent and a spawn in the transcript |
+| [status.md](status.md) | The status box with its place line (folder, branch, changes), every state of that line, the box at 60 columns and in ASCII, and the rows of background tasks |
 | [decisions.md](decisions.md) | The operator's boxes: ask, permission, tool roots, auto mode, a child's request |
 | [history.md](history.md) | The three layouts that were not chosen (Quiet, Workshop, Ledger), kept as history |
 | `src/*.txt` | The frames as text: one row per line, a tone letter then the text |
-| `screens/`, `commands/`, `decisions/`, `history/` | The generated SVGs, one per frame |
+| `screens/`, `commands/`, `agents/`, `status/`, `decisions/`, `history/` | The generated SVGs, one per frame |
 | [render.py](render.py) | Turns `src/*.txt` into the SVGs and the four pages; standard library only |
 
 ## The source format
@@ -43,10 +45,10 @@ call still running, `g` a receipt, `q` a partial receipt, `r` a refusal or faile
 `next:`, `d` dim, `h` a host block, `a` an agent row, `-` and `+` diff rows, `s` and `t` the two
 status lines (`{>}` sends the rest of a `s` row to the right edge), `m` a dim row that holds a meter or
 day cells (`▰` and `▁▃▅▇` amber, `▱` faint), `k` a row of the model's text after markdown (`**…**` bold with its marks gone, backticks and the `│ ┆` code gutter faint), `b` a row of the operator's
-box, `l` a row of the list under the prompt (`❯` the focused row, `-` one that cannot be picked; cells are
+box, `x` a row written with its tones (`{dim:text}`, `{f:…}`, `{ac:…}`, `{am:…}`, `{ok:…}`, `{err:…}`, `{warn:…}`, `{ho:…}`, `{code:…}`; `{b:…}` bold, `{sub:…}` bold and dim, `{em:…}` slanted, `{rev:…}` reversed; `{>}` sends the rest to the right edge; a leading `{band}` or `{focus}` fills the row), `l` a row of the list under the prompt (`❯` the focused row, `-` one that cannot be picked; cells are
 parted by two spaces), `=` a rule, `~` a note that is not terminal output. The head of a row (`●`, `⎿`, `❯`, `✗`)
 decides which parts take which tone; `render.py` has the rules, and a row that cannot wrap fails
-the render. The SVGs use monospace text and no external fonts; each run is placed at its own cell
+the render. A page listed in `PAGES` of `render.py` (`agents`, `status`) carries its own title and introduction before its first scene. The SVGs use monospace text and no external fonts; each run is placed at its own cell
 so the columns line up in any monospace font.
 
 The mocks come from the writfold-dev website, where they were replaced by one screenshot. The

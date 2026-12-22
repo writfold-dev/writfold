@@ -101,6 +101,12 @@ Top to bottom:
   a request is open. The draft is kept and comes back.
 - **Agent rows** show only while a child exists. With no child the status
   line says enough, and there is no lone `main` row.
+- (Amended 22 December 2026.) The status box gains a first line that says
+  where the session is (#949), an agent row puts its numbers at the right
+  edge (#947), and a background task is a row after the agents (#950). See
+  "The status box", "Subagents" and "Background tasks"; the frames are in
+  [`docs/design/status.md`](../design/status.md) and
+  [`docs/design/agents.md`](../design/agents.md).
 - **The alternate screen** is used for two things: the pager (Ctrl+O) and
   an opened agent. Leaving either gives the inline session back unchanged.
   (Since #873 the session itself has it too, by default.)
@@ -209,6 +215,48 @@ journal.
   or a box, it shows that mode's keys instead.
 - Neither line wraps. See "Narrow terminals".
 
+**Amended 22 December 2026: the place line (#949).** The box has three
+lines:
+
+```text
+╭─ folder · branch · clean | N changed · ahead N · behind N                        session id
+│  model · Using ChatGPT plan · [confirm|auto] · ctx N% ▰▰▱▱▱▱▱▱ · N agents · N tasks · owes: … · N uncertain calls
+╰─ » what it is doing · the keys that act now
+```
+
+- **Why a line of its own.** The owner started a session in the home folder
+  and the only sign was a missing branch. The folder, the branch and the
+  tree's state do not fit beside the model, the sign-in words, the mode and
+  the meter at 100 columns, and what warns must never be dropped to make
+  room. A third line costs one row of transcript and keeps both lines
+  whole.
+- **The folder** is the session's working folder, the home folder written
+  `~`, in the terminal's own foreground: it is the first thing read.
+- **The branch** is dim, as before; a detached HEAD is `detached at
+  4f2a91c`.
+- **The changes** are `clean` or `N changed`: the paths `git status`
+  lists. `ahead N` and `behind N` are against the upstream as last fetched,
+  each only when it is not zero. The harness never fetches for it.
+- **Read, never watched.** One `git status --porcelain=v2 --branch` off the
+  screen's thread, when the session starts, after a call that can change
+  the tree and when a turn ends. Never on a timer, so an idle session still
+  asks for no wake. The line shows the last answer; a change made outside
+  the session is seen after the next call or turn.
+- **Not known is said.** `clean` is always written when it is known, so a
+  missing count is "not known yet". A read that takes more than two seconds
+  is abandoned, and the line reads `changes not counted` until one arrives
+  in time. This is the one place where the rule "a field the harness does
+  not know is left out" is not enough: leaving the count out of a huge tree
+  for a whole session would read as clean.
+- **A wrong place warns.** `not a repository`, and in the home folder `your
+  home folder, not a project`, in the warning tone, in place of the branch.
+- **Not chosen:** the folder at the right edge of the first line in place
+  of the session id (it does not fit beside `owes:`), a folder name without
+  its path (two checkouts of one project read alike), glyphs for ahead and
+  behind (`↑ ↓` have word fallbacks in ASCII, and `+1 -2` reads as a diff),
+  and a count that refreshes every few seconds (a timer in an idle session,
+  and seconds of `git status` in a large tree).
+
 ## Keys
 
 One owner has the keys at a time: the prompt, the agent list (which
@@ -302,6 +350,49 @@ provider reported them. Past four rows the list follows the focus and a
 count line says what is folded. As built, plus the request count and the
 mail flag.
 
+**Amended 22 December 2026: the numbers at the right edge (#947).** The
+owner, using it: the tokens "are not displayed on the right properly", and
+a row should read as Claude Code's does, the name, what it is doing now,
+then the time and the tokens at the right.
+
+```text
+  ● main          waiting on 2 agents                                         4m 12s · 19.4k tokens
+    ○ reviewer    Read(src/config.rs)                                 3/20 ·    48s ·  3.2k tokens
+    ○ tester      ✉ 1 · Run(cargo test -p harbor timeout)             7/20 · 1m 05s · 12.4k tokens
+```
+
+- **The right side** is the request count (when a budget is known), the
+  time and the tokens, each right-aligned in a column as wide as its widest
+  cell among the rows shown. A cell a row does not have is blank.
+- **The time** is the agent's own: for a child from its spawn to the end of
+  its turn, where it stops; for main the turn's, the one the working line
+  shows. The edge gives it, as it gives a running call's, so a tape gives a
+  fixed one. The rows are painted with the working line, which already
+  paints while any child runs: no timer is added.
+- **The tokens** are the provider's total over the same span: a child's
+  since its spawn, main's since the turn began. Not reported is blank.
+- **The words** say one state: `waiting for the operator` (amber) or
+  `asked · 2nd in line`; the head of the call that runs; `waiting on
+  reviewer` or `waiting on N agents` when every call it runs is a spawn;
+  `writing`; `thinking`; `starting`; or how it ended: `done`, `stopped by
+  you`, `ended with work owed`. The task a child was given is not on the
+  row. It is long, it would flicker in and out as calls come and go, and it
+  is the first row of the opened agent.
+- **The name** is the last part of the agent's address, so a second
+  reviewer is `reviewer#2`, the name mail uses.
+- **The mail flag** moves before the words (`✉ 1 · `), so that cutting the
+  words never cuts it and the numbers keep their column.
+- **The count line** carries the folded rows' tokens in the tokens column.
+- **Elsewhere, the same pair in the same order.** The first row of an
+  opened agent ends with its time and tokens. The row of a finished spawn
+  that holds the host's line about the child is laid out from its fields:
+  `tester · 4 calls · 1 uncertain · 3/20 requests · 1m 05s · 9.9k tokens`;
+  the time is the spawn call's measured time and is left out when the view
+  did not measure it (a resumed session). The pager shows the line as the
+  model got it.
+
+This replaces "Tokens go first" under "Narrow terminals": see there.
+
 **The prompt is addressed.** While agent rows show, the prompt reads
 `❯ To main │`. With no child it is the bare `❯`.
 
@@ -336,6 +427,16 @@ The parent's spawn call then reads:
 from the journal, then a receipt. When the root's turn ends, the rows go,
 and the status line keeps `N uncertain calls`.
 
+**Background tasks** (added 22 December 2026; the view is #950, and it
+waits for #951, which decides what a task is). A command an agent left
+running is a row after the agent rows, in the same list and under the same
+keys: `○ task 1  npm run dev -- --port 4010 … since 14:02 · 214 lines`.
+`Enter` opens its output, `x` then `y` stops it. The status box counts
+them (`N tasks`). A task shows the time of day it started and not a count
+of seconds: it outlives the turn, and a row that ticked would wake an idle
+session every second. Nothing runs in the background today, so nothing of
+this is built before #951.
+
 **A child asks.** The box's head is the agent's address (`main/tester
 asks`), its right side `1 of 2`, and its last row names what is next in
 line. The rows say `waiting for the operator` and `asked · 2nd in line`.
@@ -361,6 +462,17 @@ The design is drawn at 100 columns and holds at 60.
   the middle.
 - An agent row cuts what the agent is doing, and keeps the request count
   and the mail flag. Tokens go first.
+- (Amended 22 December 2026, #947: the numbers stay and the words go.) An
+  agent row cuts its words with `…`; when they would have fewer than ten
+  cells the word `tokens` goes from every row, then the request count,
+  then the rest of the words. The time and the token count are whole from
+  40 columns, the mail flag at every width.
+- (Amended 22 December 2026, #949.) The place line drops, in order: the
+  session id, ahead and behind, the folder down to its last name, the
+  branch cut with `…` to twelve cells, the count of changes, the branch;
+  then the folder is cut. The facts line drops the meter's cells first,
+  then the count of tasks, the count of agents, `ctx`, the mode, the plan;
+  then the model is cut. A warning is never dropped.
 - A box wraps its text inside its left edge. A command is never cut.
 
 ## No colour and ASCII
@@ -374,6 +486,8 @@ cell where it can: `●` `*`, `○` `o`, `◆` `+`, `✗` `x`, `✓` `v`, `❯` 
 Nothing is said by colour alone. A refusal has its `✗`, a diff row its
 sign, the focus its `❯`, a receipt its coverage word, an owed thing the
 word `owes`.
+
+Added 22 December 2026 with #948: `┼` `+` and `▎` `>`.
 
 ## Conflicts, decided
 
@@ -577,3 +691,11 @@ Each has the default this RFC takes.
   `Using ChatGPT plan` after the model in the status box, dropped after the
   mode and before the model is cut (#560); and the tree gutters `├ │ └` as
   faint chrome with an ASCII form (#855). No tone is added.
+- 2026-12-22: The owner, using the harness: a row's tokens are not at the
+  right, there is no time, and the status box does not say the folder or
+  the state of the work tree. Amended here: an agent row's numbers at the
+  right edge and never cut before its words (#947, which reverses "tokens
+  go first" of 18 December); a place line on the status box (#949); a
+  background task as a row of the agent list (#950, after #951). Frames:
+  [`agents.md`](../design/agents.md), [`status.md`](../design/status.md).
+  Accepted under the owner's standing approval.
