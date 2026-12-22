@@ -164,6 +164,15 @@ inductive flow.Place where
 | Before : flow.Place
 | Stop : flow.Place
 
+/-- [writfold_core::flow::Act]
+    Source: 'crates/writfold-core/src/flow.rs', lines 37:0-42:1
+    Visibility: public -/
+@[discriminant isize]
+inductive flow.Act where
+| Deny : flow.Act
+| Ask : flow.Act
+| Block : flow.Act
+
 /-- [writfold_core::gate::Outcome]
     Source: 'crates/writfold-core/src/gate.rs', lines 38:0-43:1
     Visibility: public -/
@@ -283,7 +292,7 @@ inductive miss.Owner where
 | Other : miss.Owner
 
 /-- [writfold_core::native::approval::Mode]
-    Source: 'crates/writfold-core/src/native/approval.rs', lines 28:0-33:1
+    Source: 'crates/writfold-core/src/native/approval.rs', lines 29:0-34:1
     Visibility: public -/
 @[discriminant isize]
 inductive native.approval.Mode where
@@ -291,17 +300,18 @@ inductive native.approval.Mode where
 | Confirm : native.approval.Mode
 
 /-- [writfold_core::native::approval::Class]
-    Source: 'crates/writfold-core/src/native/approval.rs', lines 37:0-46:1
+    Source: 'crates/writfold-core/src/native/approval.rs', lines 38:0-49:1
     Visibility: public -/
 @[discriminant isize]
 inductive native.approval.Class where
 | Observe : native.approval.Class
 | Change : native.approval.Class
+| Commit : native.approval.Class
 | Reach : native.approval.Class
 | Outside : native.approval.Class
 
 /-- [writfold_core::native::approval::Standing]
-    Source: 'crates/writfold-core/src/native/approval.rs', lines 50:0-54:1
+    Source: 'crates/writfold-core/src/native/approval.rs', lines 53:0-57:1
     Visibility: public -/
 @[discriminant isize]
 inductive native.approval.Standing where
@@ -318,6 +328,50 @@ inductive native.budget.Verdict where
 | NoDepth : native.budget.Verdict
 | Full : native.budget.Verdict
 | Overflow : native.budget.Verdict
+
+/-- [writfold_core::native::commit::Act]
+    Source: 'crates/writfold-core/src/native/commit.rs', lines 32:0-39:1
+    Visibility: public -/
+@[discriminant isize]
+inductive native.commit.Act where
+| Commit : native.commit.Act
+| Push : native.commit.Act
+| Post : native.commit.Act
+
+/-- [writfold_core::native::commit::Place]
+    Source: 'crates/writfold-core/src/native/commit.rs', lines 43:0-52:1
+    Visibility: public -/
+@[discriminant isize]
+inductive native.commit.Place where
+| Inside : native.commit.Place
+| Reserved : native.commit.Place
+| Outside : native.commit.Place
+| Missing : native.commit.Place
+
+/-- [writfold_core::native::commit::Refusal]
+    Source: 'crates/writfold-core/src/native/commit.rs', lines 83:0-101:1
+    Visibility: public -/
+@[discriminant isize]
+inductive native.commit.Refusal where
+| Grant : native.commit.Refusal
+| Empty : native.commit.Refusal
+| Reserved : native.commit.Refusal
+| Outside : native.commit.Refusal
+| Missing : native.commit.Refusal
+| Name : native.commit.Refusal
+| Exists : native.commit.Refusal
+| Rule : native.commit.Refusal
+| Off : native.commit.Refusal
+| Operator : native.commit.Refusal
+
+/-- [writfold_core::native::commit::Admission]
+    Source: 'crates/writfold-core/src/native/commit.rs', lines 105:0-109:1
+    Visibility: public -/
+@[discriminant isize]
+inductive native.commit.Admission where
+| Commit : native.commit.Admission
+| Ask : native.commit.Admission
+| Refuse : native.commit.Refusal → native.commit.Admission
 
 /-- [writfold_core::native::compact::Item]
     Source: 'crates/writfold-core/src/native/compact.rs', lines 21:0-30:1
@@ -339,7 +393,7 @@ inductive native.compact.Plan where
 | Tiny : native.compact.Plan
 
 /-- [writfold_core::native::grants::Class]
-    Source: 'crates/writfold-core/src/native/grants.rs', lines 173:0-184:1
+    Source: 'crates/writfold-core/src/native/grants.rs', lines 178:0-190:1
     Visibility: public -/
 @[discriminant isize]
 inductive native.grants.Class where
@@ -352,6 +406,7 @@ inductive native.grants.Class where
 | Mail : native.grants.Class
 | Deliver : native.grants.Class
 | Publish : native.grants.Class
+| Commit : native.grants.Class
 | Ask : native.grants.Class
 
 /-- [writfold_core::native::instructions::Place]
@@ -428,6 +483,14 @@ inductive native.receipt.Standing where
 inductive native.receipt.Kept where
 | Whole : native.receipt.Kept
 | Partial : Std.U64 → native.receipt.Kept
+
+/-- [writfold_core::native::run::Admission]
+    Source: 'crates/writfold-core/src/native/run.rs', lines 56:0-65:1
+    Visibility: public -/
+@[discriminant isize]
+inductive native.run.Admission where
+| Run : Bool → Bool → Bool → Bool → native.run.Admission
+| Refused : native.run.Barred → native.run.Admission
 
 /-- [writfold_core::native::run::Plan]
     Source: 'crates/writfold-core/src/native/run.rs', lines 194:0-203:1

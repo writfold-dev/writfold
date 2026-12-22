@@ -3,7 +3,7 @@
 //! each field is checked independently and the record built from bits).
 use super::*;
 
-const EFFECTS: [Effect; 13] = [
+const EFFECTS: [Effect; 14] = [
     Effect::Read,
     Effect::Write,
     Effect::Shell,
@@ -16,6 +16,7 @@ const EFFECTS: [Effect; 13] = [
     Effect::Mail,
     Effect::Deliver,
     Effect::Publish,
+    Effect::Commit,
     Effect::Ask,
 ];
 
@@ -34,14 +35,15 @@ fn of(bits: u16) -> Grants {
         mail: b(9),
         deliver: b(10),
         publish: b(11),
-        ask: b(12),
+        commit: b(12),
+        ask: b(13),
     }
 }
 
 #[test]
 fn each_effect_reads_its_own_field() {
     for (i, e) in EFFECTS.iter().enumerate() {
-        for bits in 0..8192u16 {
+        for bits in 0..16384u16 {
             assert_eq!(allows(of(bits), *e), bits & (1 << i) != 0);
         }
     }
@@ -49,8 +51,8 @@ fn each_effect_reads_its_own_field() {
 
 #[test]
 fn a_child_never_exceeds_its_parent_or_its_ask() {
-    for parent in (0..8192u16).step_by(7) {
-        for asked in (0..8192u16).step_by(5) {
+    for parent in (0..16384u16).step_by(7) {
+        for asked in (0..16384u16).step_by(5) {
             let (p, a) = (of(parent), of(asked));
             match child(p, a) {
                 None => assert!(!p.spawn),
@@ -66,8 +68,8 @@ fn a_child_never_exceeds_its_parent_or_its_ask() {
 
 #[test]
 fn the_plan_is_lent_never_copied_and_returns_once() {
-    for parent in (0..8192u16).step_by(3) {
-        for asked in (0..8192u16).step_by(11) {
+    for parent in (0..16384u16).step_by(3) {
+        for asked in (0..16384u16).step_by(11) {
             let (p, a) = (of(parent), of(asked));
             let Some((kept, kid)) = lend(p, a) else {
                 assert!(!p.spawn);
@@ -88,7 +90,7 @@ fn the_plan_is_lent_never_copied_and_returns_once() {
 
 #[test]
 fn a_call_is_denied_unless_its_effect_is_held() {
-    for bits in (0..8192u16).step_by(13) {
+    for bits in (0..16384u16).step_by(13) {
         for e in EFFECTS {
             let held = of(bits);
             for site in [Decision::Pass, Decision::Ask, Decision::Deny] {
@@ -117,9 +119,9 @@ fn kb_is_three_effects() {
 
 #[test]
 fn an_askable_set_narrows_like_grants_and_a_request_outside_it_is_denied() {
-    for parent in (0..8192u16).step_by(37) {
-        for mine in (0..8192u16).step_by(41) {
-            for asked in (0..8192u16).step_by(43) {
+    for parent in (0..16384u16).step_by(37) {
+        for mine in (0..16384u16).step_by(41) {
+            for asked in (0..16384u16).step_by(43) {
                 let (p, mine, a) = (of(parent), of(mine), of(asked));
                 match askable_child(p, mine, a) {
                     None => assert!(!p.spawn),
@@ -132,7 +134,7 @@ fn an_askable_set_narrows_like_grants_and_a_request_outside_it_is_denied() {
             }
         }
     }
-    for bits in (0..8192u16).step_by(13) {
+    for bits in (0..16384u16).step_by(13) {
         for e in EFFECTS {
             for site in [Decision::Pass, Decision::Ask, Decision::Deny] {
                 let got = request_within(site, of(bits), e);

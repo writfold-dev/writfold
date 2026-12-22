@@ -11,7 +11,7 @@ namespace Calculus.Grants
 
 /-- One kind of effect a call can have. -/
 inductive Effect where
-  | read | write | shell | network | kb | gate | plan | skill | spawn | mail | deliver | publish | ask
+  | read | write | shell | network | kb | gate | plan | skill | spawn | mail | deliver | publish | commit | ask
   deriving DecidableEq
 
 /-- The effects an agent holds. -/
@@ -186,7 +186,7 @@ inductive Verb where
 
 /-- The kind of a call, as the grants see it. -/
 inductive Class where
-  | read | write | shell | kb | skill | spawn | mail | deliver | publish | ask
+  | read | write | shell | kb | skill | spawn | mail | deliver | publish | commit | ask
   deriving DecidableEq
 
 /-- The effect of a call: its kind's, and for `kb` its verb's. -/
@@ -202,6 +202,7 @@ def effectOf : Class → Verb → Effect
   | .mail, _ => .mail
   | .deliver, _ => .deliver
   | .publish, _ => .publish
+  | .commit, _ => .commit
   | .ask, _ => .ask
 
 /-- What a child may ask the operator for (#552): the meet of what its

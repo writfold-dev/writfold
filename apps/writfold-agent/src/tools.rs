@@ -52,6 +52,8 @@ pub const SESSION_GRANTS: writfold_core::native::grants::Grants =
         mail: true,
         deliver: true,
         publish: true,
+        // No tool makes a commit yet (#853).
+        commit: false,
         ask: true,
     };
 

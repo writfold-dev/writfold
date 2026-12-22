@@ -380,7 +380,7 @@ function = "meet"
 lean = "writfold_core.native.grants.meet"
 theorems = ["Writfold.Core.Conform.meet_implements"]
 total = "Writfold.Core.Conform.meet_implements"
-mutants = ["grants-join"]
+mutants = ["grants-commit-copied", "grants-join"]
 
 [[claim]]
 crate = "writfold-core"
@@ -586,6 +586,69 @@ mutants = ["receipt-search-saw"]
 
 [[claim]]
 crate = "writfold-core"
+file = "crates/writfold-core/src/native/commit.rs"
+function = "governing"
+lean = "writfold_core.native.commit.governing"
+theorems = ["Writfold.Core.Conform.commit_governing_implements"]
+total = "Writfold.Core.Conform.commit_governing_implements"
+mutants = ["commit-standing-publishes"]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/native/commit.rs"
+function = "covers"
+lean = "writfold_core.native.commit.covers"
+theorems = ["Writfold.Core.Conform.commit_covers_implements"]
+total = "Writfold.Core.Conform.commit_covers_implements"
+mutants = ["commit-session-any-branch", "commit-covers-a-push"]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/native/commit.rs"
+function = "paths_flaw"
+lean = "writfold_core.native.commit.paths_flaw"
+theorems = ["Writfold.Core.Conform.commit_paths_implements", "Writfold.Core.Conform.commit_paths_loop_spec"]
+total = "Writfold.Core.Conform.commit_paths_implements"
+mutants = ["commit-reserved-path", "commit-no-paths"]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/native/commit.rs"
+function = "branch_flaw"
+lean = "writfold_core.native.commit.branch_flaw"
+theorems = ["Writfold.Core.Conform.commit_branch_implements"]
+total = "Writfold.Core.Conform.commit_branch_implements"
+mutants = ["commit-malformed-name", "commit-moves-a-branch"]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/native/commit.rs"
+function = "answered"
+lean = "writfold_core.native.commit.answered"
+theorems = ["Writfold.Core.Conform.commit_answered_implements"]
+total = "Writfold.Core.Conform.commit_answered_implements"
+mutants = ["commit-other-digest", "commit-session-answers-rule"]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/native/commit.rs"
+function = "judged"
+lean = "writfold_core.native.commit.judged"
+theorems = ["Writfold.Core.Conform.commit_judged_implements"]
+total = "Writfold.Core.Conform.commit_judged_implements"
+mutants = ["commit-off-asks", "commit-asks-nobody"]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/native/commit.rs"
+function = "admit"
+lean = "writfold_core.native.commit.admit"
+theorems = ["Writfold.Core.Conform.commit_admit_implements"]
+total = "Writfold.Core.Conform.commit_admit_implements"
+mutants = ["commit-without-write", "commit-without-grant"]
+
+[[claim]]
+crate = "writfold-core"
 file = "crates/writfold-core/src/native/web.rs"
 function = "allowed"
 lean = "writfold_core.native.web.allowed"
@@ -665,7 +728,7 @@ function = "standing"
 lean = "writfold_core.native.approval.standing"
 theorems = ["Writfold.Core.Conform.approval_standing_implements"]
 total = "Writfold.Core.Conform.approval_standing_implements"
-mutants = ["approval-outside-held"]
+mutants = ["approval-outside-held", "approval-confirm-holds-commit"]
 
 [[claim]]
 crate = "writfold-core"

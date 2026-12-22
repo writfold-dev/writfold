@@ -115,7 +115,10 @@ only for a call that asked for it and was approved), attributes what it changed 
 (`run_never_credits`). `native::receipt` computes a read result's coverage
 from the proved extent (`gap_stays_gap`, `range_never_whole`,
 `left_exact`) and whether it can witness `saw:` (`unknown_never_saw`,
-`unrecorded_never_saw`). `Conform/{Splice,Grants,Run,Receipt}.lean` link
+`unrecorded_never_saw`). `native::commit` decides whether the host may make
+a commit (`commit_within_tree`, `commit_exactly_approved`,
+`session_commit_same_branch`, `commit_never_publishes`).
+`Conform/{Splice,Grants,Run,Receipt,Commit}.lean` link
 every extracted function for every input; each is total. Hashing, the
 write generation, writing, classifying effects, containment (Landlock,
 seccomp), observing the file system and rendering the trailer are the

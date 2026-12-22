@@ -87,14 +87,17 @@ const fn every(on: bool) -> Grants {
         mail: on,
         deliver: on,
         publish: on,
+        commit: on,
         ask: on,
     }
 }
 
 /// What a spawn asks for when it names nothing else: everything but the
-/// plan, which stays with the root (`one_plan_writer`, #478).
+/// plan, which stays with the root (`one_plan_writer`, #478), and commits,
+/// which only a profile can ask for (#852).
 pub const CHILD_ASKS: Grants = Grants {
     plan: false,
+    commit: false,
     ..ROOT_GRANTS
 };
 

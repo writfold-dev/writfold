@@ -22,10 +22,10 @@ inductive Mode where
   | auto | confirm
   deriving DecidableEq
 
-/-- Reading; changing the work tree inside the sandbox; anything further
-that stays contained; anything outside. -/
+/-- Reading; changing the work tree inside the sandbox; one local commit
+made by the host; anything further that stays contained; anything outside. -/
 inductive Class where
-  | observe | change | reach | outside
+  | observe | change | commit | reach | outside
   deriving DecidableEq
 
 inductive Answer where
@@ -61,6 +61,7 @@ def standing (m : Mode) (c : Class) (declared : Standing) : Standing :=
   match c, m, declared with
   | .outside, _, .held => .ask
   | .change, .confirm, .held => .ask
+  | .commit, .confirm, .held => .ask
   | _, _, s => s
 
 /-- With no operator present a question is a deny. -/
@@ -134,6 +135,9 @@ theorem auto_is_standing (c : Class) (s : Standing) (h : c ≠ .outside) :
 theorem mode_never_loosens (m : Mode) (c : Class) (s : Standing) :
     Decision.join s.decision (standing m c s).decision = (standing m c s).decision := by
   cases m <;> cases c <;> cases s <;> rfl
+
+/-- Confirm mode asks about a commit that is held. -/
+theorem confirm_asks_commit : standing .confirm .commit .held = .ask := rfl
 
 /-- `outside` is never held. -/
 theorem outside_always_asks (m : Mode) (s : Standing) :

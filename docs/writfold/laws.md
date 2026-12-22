@@ -16,7 +16,7 @@ regenerates this page in the same commit.
 
 ## Coverage
 
-`LAW_COVERAGE judged=344 declared_out=273 remainder=0 of 617`
+`LAW_COVERAGE judged=349 declared_out=275 remainder=0 of 624`
 
 *judged*: translated functions linked to a law; *declared_out*: functions the
 calculus is not about, with a reason; *remainder*: functions in neither, which
@@ -4358,6 +4358,17 @@ mode_never_loosens (m : Mode) (c : Class) (s : Standing) : Decision.join s.decis
 - Implemented by: `native.approval.decision`, `native.approval.standing`
 - Caught by: `approval-law-mode-loosens`
 
+### `Calculus.Approval.confirm_asks_commit`
+
+Confirm mode asks about a commit that is held.
+
+```lean
+confirm_asks_commit : standing .confirm .commit .held = .ask
+```
+
+- Implemented by: `native.approval.standing`
+- Caught by: `approval-law-confirm-holds-commit`
+
 ### `Calculus.Approval.outside_always_asks`
 
 `outside` is never held.
@@ -5065,6 +5076,197 @@ web_never_saw (recorded whole : Bool) : saw recorded whole = false
 
 - Implemented by: `native.web.saw`
 - Caught by: `web-law-saw`
+
+## What a commit made by the host may do: only with both grants, only paths of the work tree, only a new branch, and only held or answered for that very commit; it says nothing of a push
+
+From `proofs/Calculus/Commit.lean`.
+
+### `Calculus.Commit.commit_cover_iff`
+
+A session approval covers a commit exactly on its own branch; on a detached `HEAD` it covers nothing.
+
+```lean
+commit_cover_iff (held : Nat) (branch : Option Nat) : covers held .commit branch = true ↔ branch = some held
+```
+
+- Implemented by: `native.commit.covers`
+- Caught by: `commit-law-session-any-branch`
+
+### `Calculus.Commit.pathsFlaw_none`
+
+No path is flawed exactly when there is one and all are inside.
+
+```lean
+pathsFlaw_none (paths : List Place) : pathsFlaw paths = none ↔ paths ≠ [] ∧ ∀ p ∈ paths, p = .inside
+```
+
+- Implemented by: `native.commit.paths_flaw`
+- Caught by: `commit-law-reserved`, `commit-law-empty`
+
+### `Calculus.Commit.branchFlaw_none`
+
+A new branch is not flawed exactly when, if there is one, its name is well formed and no such branch exists.
+
+```lean
+branchFlaw_none (f : Option Fresh) : branchFlaw f = none ↔ ∀ n, f = some n → n.wellFormed = true ∧ n.exists' = false
+```
+
+- Implemented by: `native.commit.branch_flaw`
+- Caught by: `commit-law-moves-a-branch`
+
+### `Calculus.Commit.admit_inv`
+
+Past the refusals of the grants, the paths and the branch, the rules and the standing decide; and nothing else gets that far.
+
+```lean
+admit_inv (held : Grants) (site : Decision) (standing : Standing) (paths : List Place) (c : Call) (a : Option Approval) (present : Bool) (h : admit held site standing paths c a present = .commit ∨ admit held site standing paths c a present = .ask) : held .write = true ∧ held .commit = true ∧ pathsFlaw paths = none ∧ branchFlaw c.fresh = none ∧ admit held site standing paths c a present = judged site standing c a present
+```
+
+- Implemented by: `native.commit.admit`
+- Caught by: `commit-law-no-write`, `commit-law-no-grant`
+
+### `Calculus.Commit.commit_needs_write`
+
+Without the write grant no commit is admitted, whatever was approved.
+
+```lean
+commit_needs_write (held : Grants) (site : Decision) (standing : Standing) (paths : List Place) (c : Call) (a : Option Approval) (present : Bool) (h : admit held site standing paths c a present = .commit) : held .write = true
+```
+
+- Implemented by: `native.commit.admit`
+- Derived: admit_inv at an admitted commit: commit-law-no-write breaks admit_inv
+
+### `Calculus.Commit.commit_needs_grant`
+
+Nor without the commit grant. With `grants_narrow`, a child commits only when its spawn asked for it and its parent holds it.
+
+```lean
+commit_needs_grant (held : Grants) (site : Decision) (standing : Standing) (paths : List Place) (c : Call) (a : Option Approval) (present : Bool) (h : admit held site standing paths c a present = .commit) : held .commit = true
+```
+
+- Implemented by: `native.commit.admit`
+- Derived: admit_inv at an admitted commit: commit-law-no-grant breaks admit_inv
+
+### `Calculus.Commit.commit_within_tree`
+
+An admitted commit names at least one path, and only paths inside the work tree, none of them reserved.
+
+```lean
+commit_within_tree (held : Grants) (site : Decision) (standing : Standing) (paths : List Place) (c : Call) (a : Option Approval) (present : Bool) (h : admit held site standing paths c a present = .commit) : paths ≠ [] ∧ ∀ p ∈ paths, p = .inside
+```
+
+- Implemented by: `native.commit.admit`
+- Derived: admit_inv with pathsFlaw_none: commit-law-reserved and commit-law-empty break pathsFlaw_none
+
+### `Calculus.Commit.new_branch_only`
+
+A commit that names a branch is admitted only when the name is well formed and no branch of that name exists.
+
+```lean
+new_branch_only (held : Grants) (site : Decision) (standing : Standing) (paths : List Place) (c : Call) (a : Option Approval) (present : Bool) (f : Fresh) (h : admit held site standing paths c a present = .commit) (hf : c.fresh = some f) : f.wellFormed = true ∧ f.exists' = false
+```
+
+- Implemented by: `native.commit.admit`
+- Derived: admit_inv with branchFlaw_none: commit-law-moves-a-branch breaks branchFlaw_none
+
+### `Calculus.Commit.commit_exactly_approved`
+
+Unless the rules passed it and commits are held, a commit is admitted only with an answer: one whose digest is this call's, or, when no rule asked, a session approval for the branch it lands on.
+
+```lean
+commit_exactly_approved (held : Grants) (site : Decision) (standing : Standing) (paths : List Place) (c : Call) (a : Option Approval) (present : Bool) (h : admit held site standing paths c a present = .commit) : (site = .pass ∧ standing = .held) ∨ a = some (.once c.digest) ∨ (site = .pass ∧ ∃ b, a = some (.session b) ∧ c.branch = some b)
+```
+
+- Implemented by: `native.commit.admit`
+- Caught by: `commit-law-other-digest`, `commit-law-once-ignored`, `commit-law-session-answers-rule`, `commit-law-ask-is-held`
+
+### `Calculus.Commit.session_commit_same_branch`
+
+A session approval admits a commit only on the branch it was given for, and never in place of an answer a rule asked for.
+
+```lean
+session_commit_same_branch (held : Grants) (site : Decision) (standing : Standing) (paths : List Place) (c : Call) (b : Nat) (present : Bool) (hs : standing ≠ .held) (h : admit held site standing paths c (some (.session b)) present = .commit) : site = .pass ∧ c.branch = some b
+```
+
+- Implemented by: `native.commit.admit`
+- Derived: commit_exactly_approved at a session approval: commit-law-session-answers-rule breaks it, and commit-law-session-any-branch breaks commit_cover_iff
+
+### `Calculus.Commit.commit_deny_stays`
+
+A rule's deny is never a commit and never a question.
+
+```lean
+commit_deny_stays (held : Grants) (standing : Standing) (paths : List Place) (c : Call) (a : Option Approval) (present : Bool) : ∃ why, admit held .deny standing paths c a present = .refuse why
+```
+
+- Implemented by: `native.commit.admit`
+- Caught by: `commit-law-deny-lifted`
+
+### `Calculus.Commit.commit_off_stays`
+
+With commits turned off, no answer makes one.
+
+```lean
+commit_off_stays (held : Grants) (site : Decision) (paths : List Place) (c : Call) (a : Option Approval) (present : Bool) : ∃ why, admit held site .off paths c a present = .refuse why
+```
+
+- Implemented by: `native.commit.admit`
+- Caught by: `commit-law-off-asks`
+
+### `Calculus.Commit.commit_no_operator_never_asks`
+
+With no operator there is no question.
+
+```lean
+commit_no_operator_never_asks (held : Grants) (site : Decision) (standing : Standing) (paths : List Place) (c : Call) (a : Option Approval) : admit held site standing paths c a false ≠ .ask
+```
+
+- Implemented by: `native.commit.admit`
+- Caught by: `commit-law-asks-nobody`
+
+### `Calculus.Commit.asked_then_admitted`
+
+A question is worth asking: a yes to this very commit admits it.
+
+```lean
+asked_then_admitted (held : Grants) (site : Decision) (standing : Standing) (paths : List Place) (c : Call) (a : Option Approval) (present later : Bool) (h : admit held site standing paths c a present = .ask) : admit held site standing paths c (some (.once c.digest)) later = .commit
+```
+
+- Implemented by: `native.commit.admit`
+- Caught by: `commit-law-once-ignored`
+
+### `Calculus.Commit.project_never_admits_more`
+
+Whatever a project file says, a commit it leaves admitted is one the operator's own standing admits: a project never adds a commit.
+
+```lean
+project_never_admits_more (held : Grants) (site : Decision) (project operator : Standing) (paths : List Place) (c : Call) (a : Option Approval) (present : Bool) (h : admit held site (Calculus.Approval.effective project operator) paths c a present = .commit) : admit held site operator paths c a present = .commit
+```
+
+- Implemented by: `native.commit.admit`
+- Caught by: `commit-law-ask-is-held`
+
+### `Calculus.Commit.commit_never_publishes`
+
+A push or a post is governed by the publishing standing whatever stands for commits, and no approval for commits covers one.
+
+```lean
+commit_never_publishes (act : Act) (h : act ≠ .commit) (commit publish : Standing) (held : Nat) (branch : Option Nat) : governing act commit publish = publish ∧ covers held act branch = false
+```
+
+- Implemented by: `native.commit.covers`, `native.commit.governing`
+- Caught by: `commit-law-push-by-commit`
+
+### `Calculus.Commit.commit_governs_commit`
+
+A commit is governed by its own standing.
+
+```lean
+commit_governs_commit (commit publish : Standing) : governing .commit commit publish = commit
+```
+
+- Implemented by: `native.commit.governing`
+- Caught by: `commit-law-commit-by-publish`
 
 ## Referents and the asset boundary (laws R and A)
 
@@ -9270,6 +9472,11 @@ historical_events_unchanged {slots : List (α × Bool)} {order : List Nat} (vali
 | `native.budget.refund` | `Calculus.Budget.refund` | `Writfold.Core.Conform.budget_refund_spec` |
 | `native.budget.spend` | `Calculus.Budget.spend` | `Writfold.Core.Conform.budget_spend_spec` |
 | `native.called` | `Calculus.Native.called` | `Writfold.Core.Conform.called_implements` |
+| `native.commit.admit` | `Calculus.Commit.admit` | `Writfold.Core.Conform.commit_admit_implements` |
+| `native.commit.branch_flaw` | `Calculus.Commit.branchFlaw` | `Writfold.Core.Conform.commit_branch_implements` |
+| `native.commit.covers` | `Calculus.Commit.covers` | `Writfold.Core.Conform.commit_covers_implements` |
+| `native.commit.governing` | `Calculus.Commit.governing` | `Writfold.Core.Conform.commit_governing_implements` |
+| `native.commit.paths_flaw` | `Calculus.Commit.pathsFlaw` | `Writfold.Core.Conform.commit_paths_implements` |
 | `native.compact.cut_at` | `Calculus.Compact.cutAt` | `Writfold.Core.Conform.compact_cut_at_spec` |
 | `native.compact.due` | `Calculus.Compact.due` | `Writfold.Core.Conform.compact_due_spec` |
 | `native.compact.plan` | `Calculus.Compact.plan` | `Writfold.Core.Conform.compact_plan_spec` |
@@ -9609,6 +9816,8 @@ and the theorem that says what the absent key does.
 | `native.batch.open` | batch::step at a model step asking for calls (the bound); proved inside batch_step_implements (batch_open_spec) |
 | `native.batch.put` | one position of the batch set, a record update inside batch::step; proved inside batch_step_implements (batch_put_spec) |
 | `native.budget.root` | a root agent's budget, a record constructor; budgetOf of it is Calculus.Budget.root |
+| `native.commit.answered` | whether the operator's answer admits the call, an intermediate of admit; proved by commit_answered_implements |
+| `native.commit.judged` | what the rules and the standing leave open, the last step of admit; proved by commit_judged_implements |
 | `native.compact.is_output` | whether an item is a result, a match on one variant; proved by compact_is_output_spec and used inside cut_at |
 | `native.grants.allows` | a grant set applied to one effect: the calculus's Grants is that function (grantsOf); proved by allows_implements |
 | `native.instructions.fits` | what a candidate's bytes answer; proved by instructions_fits_spec and used inside plan |
