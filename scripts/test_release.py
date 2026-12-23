@@ -977,5 +977,21 @@ class AtRisk(unittest.TestCase):
         self.assertIn("the gate was not started", str(stop.exception))
 
 
+class Modules(unittest.TestCase):
+    """A script that is only imported must not exit 0 when run (#1141)."""
+
+    def test_a_module_run_directly_fails_and_names_the_entry_point(self):
+        for script in sorted(HERE.glob("*.py")):
+            guard = 'if __name__ == "__main__":'
+            self.assertIn(guard, script.read_text(), f"{script.name} run directly would exit 0")
+        entries = {"writfold_gate": "scripts/gate", "writfold_evidence": "scripts/gate",
+                   "release_cut": "scripts/release", "release_preflight": "scripts/release"}
+        for name, entry in entries.items():
+            run = subprocess.run([sys.executable, "-B", str(HERE / f"{name}.py")],
+                                 capture_output=True, text=True, check=False)
+            self.assertNotEqual(run.returncode, 0, name)
+            self.assertIn(f"run {entry}", run.stderr, name)
+
+
 if __name__ == "__main__":
     unittest.main()

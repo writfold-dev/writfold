@@ -321,3 +321,8 @@ def main() -> int:
     except (OSError, ValueError) as error:
         print(f"Cannot create/publish qualification attempt: {error}", file=sys.stderr)
         return 2
+
+
+if __name__ == "__main__":
+    # Run as a program it would do nothing and exit 0, which reads as a pass (#1141).
+    raise SystemExit("scripts/writfold_gate.py is a module: run scripts/gate")

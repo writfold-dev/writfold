@@ -586,3 +586,8 @@ def report(results: list[Check]) -> list[str]:
     failed = [r.name for r in results if not r.ok]
     lines.append(f"preflight: refused: {', '.join(failed)}" if failed else f"preflight: {len(results)} checks passed")
     return lines
+
+
+if __name__ == "__main__":
+    # Run as a program it would do nothing and exit 0, which reads as a pass (#1141).
+    raise SystemExit("scripts/release_preflight.py is a module: run scripts/release")
