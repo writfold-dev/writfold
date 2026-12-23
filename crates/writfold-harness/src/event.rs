@@ -398,6 +398,8 @@ pub enum Released {
         rows: crate::profile::Rows,
         at: usize,
     },
+    /// The call was open when the turn was stopped, and has no result.
+    Interrupted { call: CallId },
     /// What the operator asked, once the prompt site passed it.
     Prompt { text: String },
     /// Mail from another agent. Data, never an instruction.

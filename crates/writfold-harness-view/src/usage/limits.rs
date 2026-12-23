@@ -49,8 +49,8 @@ fn stated<'a>(scene: &'a Scene, about: &'a About) -> Option<From<'a>> {
 
 /// The provider's row: `left` at the left, and the first of `right` that
 /// fits, dim, at the right.
-fn provider(plan: Option<&str>, signed: &str, right: &[String], room: Room) -> Line {
-    let mut line = Line::new(Tone::Strong, "OpenAI");
+fn provider(name: &str, plan: Option<&str>, signed: &str, right: &[String], room: Room) -> Line {
+    let mut line = Line::new(Tone::Strong, name);
     let blank = PROVIDER.saturating_sub(cells(&line.text, room));
     line.push(Tone::Plain, &super::spaces(blank));
     line.push(Tone::Dim, signed);
@@ -98,16 +98,18 @@ fn headers(out: &mut Vec<Line>, from: Option<&From<'_>>, about: &About, screen: 
         Some(From::Request(name, request, stated)) => {
             let at = stamp(stated.at, about.now, about.zone);
             let which = format!("request {request} of {name} · {at}");
-            vec![format!("as OpenAI stated them with {which}"), which, at]
+            let said = format!("as {} stated them with {which}", about.provider);
+            vec![said, which, at]
         }
         Some(From::Earlier(stated)) => {
             let at = stamp(stated.at, about.now, about.zone);
             let which = format!("in an earlier session · {at}");
-            vec![format!("as OpenAI stated them {which}"), which, at]
+            let said = format!("as {} stated them {which}", about.provider);
+            vec![said, which, at]
         }
         None => Vec::new(),
     };
-    out.push(provider(None, signed, &right, room));
+    out.push(provider(about.provider, None, signed, &right, room));
     let Some(From::Request(_, _, stated) | From::Earlier(stated)) = from else {
         let none = match about.refused {
             Some(_) => "No response stated when it resets.",
@@ -185,7 +187,13 @@ fn stated_by_codex(
         crate::decide::escape(&format!("{first}{}", letters.as_str()))
     });
     let right = [format!("as Codex said · {time}"), format!("Codex, {time}")];
-    out.push(provider(plan.as_deref(), "ChatGPT plan", &right, room));
+    out.push(provider(
+        about.provider,
+        plan.as_deref(),
+        "ChatGPT plan",
+        &right,
+        room,
+    ));
     let own = about.codex.as_ref().and_then(|codex| codex.own.as_ref());
     match (own, &said.account) {
         (Some(own), Some(theirs)) if !own.is(theirs) => {
@@ -244,7 +252,7 @@ fn plan(out: &mut Vec<Line>, page: &str, about: &About, screen: usize, room: Roo
                 return;
             }
         }
-        None => out.push(provider(None, "ChatGPT plan", &[], room)),
+        None => out.push(provider(about.provider, None, "ChatGPT plan", &[], room)),
     }
     let mut said = |tone, text: &str| dim(out, MARGIN, tone, text, room);
     let next = match answer.map(|(_, answer)| answer) {
@@ -253,10 +261,11 @@ fn plan(out: &mut Vec<Line>, page: &str, about: &About, screen: usize, room: Roo
             return;
         }
         Some(Answer::NotInstalled) => {
-            said(
-                Tone::Warn,
-                "OpenAI's Codex CLI knows what is left on a ChatGPT plan, and it is not installed.",
+            let missing = format!(
+                "{}'s Codex CLI knows what is left on a ChatGPT plan, and it is not installed.",
+                about.provider
             );
+            said(Tone::Warn, &missing);
             said(Tone::Warn, "next: install it, then run codex login");
             "or see"
         }
@@ -265,10 +274,11 @@ fn plan(out: &mut Vec<Line>, page: &str, about: &About, screen: usize, room: Roo
                 Tone::Warn,
                 "A codex was found inside the project, and it is not run.",
             );
-            said(
-                Tone::Warn,
-                "next: install OpenAI's Codex CLI outside it, then run codex login",
+            let next = format!(
+                "next: install {}'s Codex CLI outside it, then run codex login",
+                about.provider
             );
+            said(Tone::Warn, &next);
             "or see"
         }
         Some(Answer::SignedOut) => {

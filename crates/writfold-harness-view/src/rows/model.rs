@@ -13,7 +13,7 @@ const KEPT: usize = 3;
 /// A model ready to be drawn in its column.
 #[derive(Clone, Debug, Default, Eq, PartialEq)]
 pub(crate) struct Named {
-    /// `kimi`, of `kimi/k3.2-flash`; empty where the id names none.
+    /// `acme`, of `acme/large`; empty where the id names none.
     provider: String,
     id: String,
     effort: Option<String>,
@@ -85,7 +85,7 @@ impl Named {
         }
     }
 
-    /// `openai/gpt-6.3…·high` in at most `width` cells: the end of the id is
+    /// `acme/large-6.3…·high` in at most `width` cells: the end of the id is
     /// cut first, and the effort goes only when fewer than three letters of
     /// the id would be left.
     pub(crate) fn cut(&self, width: usize, room: Room) -> String {

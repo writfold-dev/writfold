@@ -159,6 +159,7 @@ impl History {
                     let next = fix.as_deref().map(|fix| format!("; next: {fix}"));
                     one.answer(format!("refused: {reason}{}", next.unwrap_or_default()));
                 }
+                Released::Interrupted { .. } => one.answer(INTERRUPTED.to_owned()),
                 Released::Note { source, text } => {
                     one.items.push(Item::User(format!("[{source}] {text}")));
                 }

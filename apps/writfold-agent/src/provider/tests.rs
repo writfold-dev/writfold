@@ -14,6 +14,7 @@ mod prefix;
 mod replayed;
 mod resume;
 mod schema;
+mod stopped;
 mod tape;
 mod wire;
 

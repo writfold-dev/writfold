@@ -69,7 +69,7 @@ impl Engine {
         let to = match (route, to) {
             (Route::Queue, Some(to)) => to,
             (Route::Ambiguous, _) => return Err(format!("{address} names more than one agent")),
-            (Route::Ended, _) => return Err(format!("{address} has ended; nothing was queued")),
+            (Route::Ended, _) => return Err(self.ended_address(address)),
             (Route::Queue | Route::Unknown, _) => return Err(format!("no agent at {address}")),
         };
         let envelope = Envelope {
@@ -85,6 +85,20 @@ impl Engine {
         })?;
         self.shown.push(View::MailQueued { from, to, text });
         Ok(())
+    }
+
+    /// Mail to a child that ended says where to read what it did (#1064).
+    fn ended_address(&self, address: &str) -> String {
+        let number = (self.agents.iter())
+            .filter(|(_, state)| state.finished && state.address == address)
+            .map(|(id, _)| id.0)
+            .max();
+        match number {
+            Some(number) => {
+                format!("{address} has ended; nothing was queued. What it did: read agent:{number}")
+            }
+            None => format!("{address} has ended; nothing was queued"),
+        }
     }
 
     /// An agent's `mail` call: the subject is the address.

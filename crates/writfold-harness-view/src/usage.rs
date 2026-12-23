@@ -127,14 +127,14 @@ impl Reading {
 /// How the session is signed in.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub enum SignIn {
-    /// With a ChatGPT plan, and the page where OpenAI shows and limits
+    /// With a ChatGPT plan, and the page where the provider shows and limits
     /// what an app uses of it.
     Plan { page: String },
     /// With an API key.
     Key,
 }
 
-/// The words OpenAI asks an app to show while it uses the operator's plan.
+/// The words the provider asks an app to show while it uses the operator's plan.
 const PLAN: &str = "Using ChatGPT plan";
 
 /// What asking Codex came to so far (#1115).
@@ -155,6 +155,9 @@ pub struct FromCodex {
 /// does not know is none.
 #[derive(Clone, Debug, Default, Eq, PartialEq)]
 pub struct About {
+    /// The session's provider's name, from its row of the host's table: no
+    /// screen knows a provider by name (#1119).
+    pub provider: &'static str,
     /// The main agent's model.
     pub model: Option<String>,
     pub window: Option<u64>,
@@ -285,7 +288,7 @@ fn tab_row(on: Tab, about: &About, room: Room) -> Line {
     let model = about.model.as_deref().map(crate::decide::escape);
     let signed = about.sign_in.as_ref().map(|how| match how {
         SignIn::Plan { .. } => PLAN.to_owned(),
-        SignIn::Key => "OpenAI API key".to_owned(),
+        SignIn::Key => format!("{} API key", about.provider),
     });
     let both: Vec<String> = model.clone().into_iter().chain(signed).collect();
     let right: Vec<String> = [Some(both.join(" · ")), model]

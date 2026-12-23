@@ -764,6 +764,96 @@ mutants = ["report-denied-sends", "report-sending-is-draft", "report-held-secret
 
 [[claim]]
 crate = "writfold-core"
+file = "crates/writfold-core/src/native/provider.rs"
+function = "holds"
+lean = "writfold_core.native.provider.holds"
+theorems = ["Writfold.Core.Conform.provider_holds_spec"]
+total = "Writfold.Core.Conform.provider_holds_spec"
+mutants = ["provider-holds-another"]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/native/provider.rs"
+function = "attach"
+lean = "writfold_core.native.provider.attach"
+theorems = ["Writfold.Core.Conform.provider_attach_implements"]
+total = "Writfold.Core.Conform.provider_attach_implements"
+mutants = ["provider-attach-anywhere"]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/native/provider.rs"
+function = "goes"
+lean = "writfold_core.native.provider.goes"
+theorems = ["Writfold.Core.Conform.provider_goes_implements"]
+total = "Writfold.Core.Conform.provider_goes_implements"
+mutants = ["provider-goes-outside", "provider-goes-asks-nobody"]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/native/provider.rs"
+function = "slash"
+lean = "writfold_core.native.provider.slash"
+theorems = ["Writfold.Core.Conform.provider_slash_spec"]
+total = "Writfold.Core.Conform.provider_slash_spec"
+mutants = ["provider-slash-colon"]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/native/provider.rs"
+function = "heads"
+lean = "writfold_core.native.provider.heads"
+theorems = ["Writfold.Core.Conform.provider_heads_spec"]
+total = "Writfold.Core.Conform.provider_heads_spec"
+mutants = ["provider-heads-longer"]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/native/provider.rs"
+function = "find"
+lean = "writfold_core.native.provider.find"
+theorems = ["Writfold.Core.Conform.provider_find_spec"]
+total = "Writfold.Core.Conform.provider_find_spec"
+mutants = ["provider-find-another"]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/native/provider.rs"
+function = "rest"
+lean = "writfold_core.native.provider.rest"
+theorems = ["Writfold.Core.Conform.provider_rest_spec"]
+total = "Writfold.Core.Conform.provider_rest_spec"
+mutants = ["provider-rest-writes-slash"]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/native/provider.rs"
+function = "split"
+lean = "writfold_core.native.provider.split"
+theorems = ["Writfold.Core.Conform.provider_split_implements"]
+total = "Writfold.Core.Conform.provider_split_implements"
+mutants = ["provider-bare-is-first"]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/native/provider.rs"
+function = "show"
+lean = "writfold_core.native.provider.show"
+theorems = ["Writfold.Core.Conform.provider_show_implements"]
+total = "Writfold.Core.Conform.provider_show_implements"
+mutants = ["provider-show-colon"]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/native/provider.rs"
+function = "short"
+lean = "writfold_core.native.provider.short"
+theorems = ["Writfold.Core.Conform.provider_short_implements"]
+total = "Writfold.Core.Conform.provider_short_implements"
+mutants = ["provider-short-always"]
+
+[[claim]]
+crate = "writfold-core"
 file = "crates/writfold-core/src/native/web.rs"
 function = "allowed"
 lean = "writfold_core.native.web.allowed"
@@ -1084,7 +1174,17 @@ lean = "writfold_core.native.budget.child"
 theorems = ["Writfold.Core.Conform.budget_child_spec"]
 total = "Writfold.Core.Conform.budget_child_spec"
 subsumes = ["TAU-N001", "TAU-P003"]
-mutants = ["budget-larger-grant", "budget-depth-ignored", "budget-fanout-ignored", "budget-reserve-forgotten"]
+mutants = ["budget-larger-grant", "budget-empty-started", "budget-depth-ignored", "budget-fanout-ignored", "budget-reserve-forgotten"]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/native/budget.rs"
+function = "share"
+lean = "writfold_core.native.budget.share"
+theorems = ["Writfold.Core.Conform.budget_share_spec"]
+total = "Writfold.Core.Conform.budget_share_spec"
+subsumes = ["TAU-N001", "TAU-P003"]
+mutants = ["budget-share-parent-not-a-sharer", "budget-share-undivided"]
 
 [[claim]]
 crate = "writfold-core"

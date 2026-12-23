@@ -112,6 +112,7 @@ impl Engine {
                 batch: batch::empty(),
                 calls: Vec::new(),
                 budget,
+                sharing: (0, 0),
                 grants,
                 tree: Tree::Shared,
                 spent: false,
@@ -198,18 +199,26 @@ impl Engine {
         // A declared profile says what the child asks for (#531); the kernel
         // below still narrows it by what the parent holds.
         let profile = self.profiles.get(&call.subject).cloned();
-        let fuel = profile
-            .as_ref()
-            .and_then(|profile| profile.fuel)
-            .unwrap_or(self.limits.child_fuel);
-        let (left, kid, verdict) = budget::child(parent.budget, fuel, self.limits.live);
+        let mut options = super::spawn_args::options(&call.args);
+        let declared = profile.as_ref().and_then(|profile| profile.fuel);
+        // A number the model names may take the parent's part of the share;
+        // a profile's budget stays its ceiling.
+        let fuel = match options.requests {
+            Some(named) => declared.map_or(named, |most| named.min(most)),
+            None => declared.unwrap_or(self.limits.child_fuel),
+        };
+        let (held, together) = parent.sharing;
+        let cap = budget::share(held, together, options.requests.is_some());
+        let (left, kid, verdict) = budget::child(parent.budget, fuel, cap, self.limits.live);
         let why = match verdict {
             budget::Verdict::Granted => None,
             budget::Verdict::NoDepth => Some("no deeper level of children is allowed"),
             budget::Verdict::Full => Some("the most live children is reached"),
             budget::Verdict::Overflow => Some("the request account is full"),
+            budget::Verdict::NoRequests => Some(
+                "no model request is left to give it; next: do this task yourself, or ask for fewer children at once",
+            ),
         };
-        let mut options = super::spawn_args::options(&call.args);
         let asks = asked(&mut options, profile.as_ref());
         let parent_held = parent.grants;
         let lent = grants::lend(parent.grants, asks);
@@ -398,15 +407,16 @@ impl Engine {
         if !self.is_running(parent, call) {
             return;
         }
-        if let Some(held) = (self.agents.get_mut(&parent))
-            .and_then(|state| state.calls.iter_mut().find(|held| held.call.id == call))
-        {
-            held.child_said = Some(said);
-        }
         let status = match how {
             Ended::Settled => Status::Ok,
             Ended::Unsettled | Ended::Declined | Ended::Held | Ended::Interrupted => Status::Error,
         };
+        if let Some(held) = (self.agents.get_mut(&parent))
+            .and_then(|state| state.calls.iter_mut().find(|held| held.call.id == call))
+        {
+            held.child_said = Some(said);
+            held.child_status = Some(status);
+        }
         let mut outcome = reported(status, text, Some(from));
         outcome.receipt.coverage = coverage;
         self.returned(call, outcome, out);

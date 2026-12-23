@@ -29,6 +29,7 @@ mod carried;
 mod children;
 mod clock;
 mod compact;
+mod cut;
 pub(crate) mod effect;
 mod instructions;
 mod limits;
@@ -153,6 +154,9 @@ pub(crate) struct Agent {
     pub calls: Vec<Held>,
     /// Model requests left, children and depth ([`budget`]).
     pub budget: Budget,
+    /// What it held when its last response arrived, and how many spawns
+    /// that response asked for together: what each of them may be granted.
+    pub(crate) sharing: (u64, u64),
     /// The effects it may have: its spawn's ask, met with its parent's
     /// ([`writfold_core::native::grants`]).
     pub grants: Grants,
@@ -222,6 +226,8 @@ pub(crate) struct Held {
     pub deadline: Option<u64>,
     /// A child's own final message, exactly: what `subagent-return` is asked (#527).
     pub child_said: Option<String>,
+    /// How the child this spawn call started ended, once it reported.
+    pub child_status: Option<crate::tool::Status>,
     /// The site itself said `ask` for this call: something is owed and
     /// was refused twice (#483). Its reason and the one next step. Not a
     /// standing's question: an approval of it meets nothing.

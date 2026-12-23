@@ -16,7 +16,7 @@ regenerates this page in the same commit.
 
 ## Coverage
 
-`LAW_COVERAGE judged=382 declared_out=279 remainder=0 of 661`
+`LAW_COVERAGE judged=388 declared_out=284 remainder=0 of 672`
 
 *judged*: translated functions linked to a law; *declared_out*: functions the
 calculus is not about, with a reason; *remainder*: functions in neither, which
@@ -1852,7 +1852,7 @@ loaded_once (all : List Candidate) (most room : Nat) : ((loaded all (plan all mo
 - Implemented by: `native.instructions.plan`
 - Caught by: `instructions-law-farthest-first`
 
-## Budgets for children: narrowed fuel, reserved and refunded once, bounded depth and fan-out
+## Budgets for children: narrowed fuel, reserved and refunded once, shared between the spawns of one response, bounded depth and fan-out
 
 From `proofs/Calculus/Budget.lean`.
 
@@ -1861,7 +1861,7 @@ From `proofs/Calculus/Budget.lean`.
 A child's fuel is at most what was asked and at most what its parent had left, and its depth is one less than its parent's.
 
 ```lean
-budget_narrow (p : B) (asked maxLive : Nat) (h : (child p asked maxLive).2.2 = .granted) : (child p asked maxLive).2.1.fuel ≤ asked ∧ (child p asked maxLive).2.1.fuel ≤ p.fuel ∧ (child p asked maxLive).2.1.depth + 1 = p.depth
+budget_narrow (p : B) (asked cap maxLive : Nat) (h : (child p asked cap maxLive).2.2 = .granted) : (child p asked cap maxLive).2.1.fuel ≤ asked ∧ (child p asked cap maxLive).2.1.fuel ≤ cap ∧ (child p asked cap maxLive).2.1.fuel ≤ p.fuel ∧ (child p asked cap maxLive).2.1.depth + 1 = p.depth
 ```
 
 - Implemented by: `native.budget.child`
@@ -1872,11 +1872,11 @@ budget_narrow (p : B) (asked maxLive : Nat) (h : (child p asked maxLive).2.2 = .
 A spawn never gives the parent's account more than it held: its fuel plus what it reserves for live children is unchanged by a grant (and unchanged by a refusal).
 
 ```lean
-reserve_conserved (p : B) (asked maxLive : Nat) : (child p asked maxLive).1.fuel + (child p asked maxLive).1.reserved = p.fuel + p.reserved
+reserve_conserved (p : B) (asked cap maxLive : Nat) : (child p asked cap maxLive).1.fuel + (child p asked cap maxLive).1.reserved = p.fuel + p.reserved
 ```
 
 - Implemented by: `native.budget.child`
-- Caught by: `budget-law-reserve-forgotten`
+- Caught by: `budget-law-reserve-forgotten`, `budget-law-last-request-lent`
 
 ### `Calculus.Budget.refund_once`
 
@@ -1905,7 +1905,7 @@ spent_never_requests (b : B) : (b.fuel = 0 → (spend b).2 = false ∧ (spend b)
 A spawn at depth zero is refused and changes nothing.
 
 ```lean
-depth_bounded (p : B) (asked maxLive : Nat) (h : p.depth = 0) : (child p asked maxLive).2.2 = .noDepth ∧ (child p asked maxLive).1 = p
+depth_bounded (p : B) (asked cap maxLive : Nat) (h : p.depth = 0) : (child p asked cap maxLive).2.2 = .noDepth ∧ (child p asked cap maxLive).1 = p
 ```
 
 - Implemented by: `native.budget.child`
@@ -1916,7 +1916,7 @@ depth_bounded (p : B) (asked maxLive : Nat) (h : p.depth = 0) : (child p asked m
 A spawn with the live-children limit reached is refused and changes nothing.
 
 ```lean
-fanout_bounded (p : B) (asked maxLive : Nat) (h : maxLive ≤ p.live) (hd : p.depth ≠ 0) : (child p asked maxLive).2.2 = .full ∧ (child p asked maxLive).1 = p
+fanout_bounded (p : B) (asked cap maxLive : Nat) (h : maxLive ≤ p.live) (hd : p.depth ≠ 0) : (child p asked cap maxLive).2.2 = .full ∧ (child p asked cap maxLive).1 = p
 ```
 
 - Implemented by: `native.budget.child`
@@ -1927,11 +1927,84 @@ fanout_bounded (p : B) (asked maxLive : Nat) (h : maxLive ≤ p.live) (hd : p.de
 A granted child holds no more than it was granted.
 
 ```lean
-child_within_grant (p : B) (asked maxLive : Nat) : (child p asked maxLive).2.1.fuel ≤ (child p asked maxLive).2.1.granted
+child_within_grant (p : B) (asked cap maxLive : Nat) : (child p asked cap maxLive).2.1.fuel ≤ (child p asked cap maxLive).2.1.granted
 ```
 
 - Implemented by: `native.budget.child`
 - Caught by: `budget-law-grant-undercounted`
+
+### `Calculus.Budget.granted_can_work`
+
+A granted child can make at least one request: none is started that would be refused its first.
+
+```lean
+granted_can_work (p : B) (asked cap maxLive : Nat) (h : (child p asked cap maxLive).2.2 = .granted) : 1 ≤ (child p asked cap maxLive).2.1.fuel
+```
+
+- Implemented by: `native.budget.child`
+- Caught by: `budget-law-empty-started`
+
+### `Calculus.Budget.parent_keeps_one`
+
+A spawn always leaves its parent at least one request.
+
+```lean
+parent_keeps_one (p : B) (asked cap maxLive : Nat) (h : (child p asked cap maxLive).2.2 = .granted) : 1 ≤ (child p asked cap maxLive).1.fuel
+```
+
+- Implemented by: `native.budget.child`
+- Caught by: `budget-law-empty-started`, `budget-law-last-request-lent`
+
+### `Calculus.Budget.sum_le_of_each`
+
+A list of numbers, none above `c`, adds up to at most `c` for each.
+
+```lean
+sum_le_of_each (l : List Nat) (c : Nat) (h : ∀ x ∈ l, x ≤ c) : l.sum ≤ l.length * c
+```
+
+
+### `Calculus.Budget.shares_fit`
+
+All the spawns of a response together never take the parent's last request: what they are given adds up to less than it held.
+
+```lean
+shares_fit (fuel : Nat) (asks : List (Nat × Bool)) : (asks.map (fun a => min a.1 (share fuel asks.length a.2))).sum ≤ fuel - 1
+```
+
+- Implemented by: `native.budget.share`
+- Caught by: `budget-law-share-undivided`
+
+### `Calculus.Budget.parent_keeps_a_share`
+
+When no spawn of a response names a number, the parent keeps at least as much as any child it made in it.
+
+```lean
+parent_keeps_a_share (fuel : Nat) (asks : List (Nat × Bool)) (hf : 0 < fuel) (unnamed : ∀ a ∈ asks, a.2 = false) : ∀ g ∈ asks.map (fun a => min a.1 (share fuel asks.length a.2)), g ≤ fuel - (asks.map (fun a => min a.1 (share fuel asks.length a.2))).sum
+```
+
+- Implemented by: `native.budget.share`
+- Caught by: `budget-law-parent-not-a-sharer`
+
+### `Calculus.Budget.spawn_all_amounts`
+
+With room for them, every spawn of a response gets its own amount, whatever came before it.
+
+```lean
+spawn_all_amounts (fuel together maxLive : Nat) (asks : List (Nat × Bool)) (p : B) (hd : p.depth ≠ 0) (hl : p.live + asks.length ≤ maxLive) (hf : (asks.map (amount fuel together)).sum < p.fuel) (ho : p.reserved + (asks.map (amount fuel together)).sum < fuelLimit) : (spawnAll p fuel together maxLive asks).2 = asks.map (amount fuel together)
+```
+
+- Caught by: `budget-law-larger-grant`, `budget-law-grant-undercounted`, `budget-law-reserve-forgotten`, `budget-law-empty-started`, `budget-law-last-request-lent`, `budget-law-share-by-position`
+
+### `Calculus.Budget.order_does_not_matter`
+
+The order of a response's spawns does not matter: in either order each gets the same, so what is granted is only reordered.
+
+```lean
+order_does_not_matter (p : B) (maxLive : Nat) (asks other : List (Nat × Bool)) (same : asks.Perm other) (hd : p.depth ≠ 0) (hl : p.live + asks.length ≤ maxLive) (hf : 0 < p.fuel) (ho : p.reserved + p.fuel ≤ fuelLimit) : (spawnAll p p.fuel asks.length maxLive asks).2.Perm (spawnAll p p.fuel asks.length maxLive other).2
+```
+
+- Derived: spawn_all_amounts for two orders: budget-law-share-by-position breaks spawn_all_amounts
 
 ## Several calls in one model step: each judged alone, released in call order, a bounded step
 
@@ -4380,6 +4453,98 @@ refusal_names_the_set (spawn profile : Request) (s : Session) (allowed : List Ro
 
 - Implemented by: `native.model.choose`
 - Caught by: `model-law-effort-unchecked`, `model-law-refusal-empty`, `model-law-own-ignores-the-row`
+
+## Several providers: a credential goes to its own origins only, a request to the session's provider or an allowed one, and the name shown is read back as what it was made from
+
+From `proofs/Calculus/Provider.lean`.
+
+### `Calculus.Provider.key_goes_home`
+
+A credential is attached exactly when the host is one of its own.
+
+```lean
+key_goes_home (own : List Nat) (host : Nat) : attach own host = .attach ↔ host ∈ own
+```
+
+- Implemented by: `native.provider.attach`
+- Caught by: `provider-law-anywhere`
+
+### `Calculus.Provider.unknown_host_bare`
+
+A host of no provider's row gets no credential.
+
+```lean
+unknown_host_bare (rows : List (List Nat)) (host : Nat) (none : ∀ row ∈ rows, host ∉ row) : ∀ own ∈ rows, attach own host = .bare
+```
+
+- Implemented by: `native.provider.attach`
+- Caught by: `provider-law-anywhere`
+
+### `Calculus.Provider.others_host_bare`
+
+Another provider's host, one the credential's row does not hold, gets none.
+
+```lean
+others_host_bare (own other : List Nat) (host : Nat) (there : host ∈ other) (apart : ∀ h ∈ own, h ∉ other) : attach own host = .bare
+```
+
+- Implemented by: `native.provider.attach`
+- Caught by: `provider-law-anywhere`
+
+### `Calculus.Provider.allowed_goes`
+
+A request is sent exactly to the session's provider or an allowed one, with or without an operator.
+
+```lean
+allowed_goes (to session : Nat) (allowed : List Nat) (operator : Bool) : goes to session allowed operator = .send ↔ to = session ∨ to ∈ allowed
+```
+
+- Implemented by: `native.provider.goes`
+- Caught by: `provider-law-outside-sends`
+
+### `Calculus.Provider.outside_asks_or_refuses`
+
+Any other is asked about when there is an operator and refused when there is none.
+
+```lean
+outside_asks_or_refuses (to session : Nat) (allowed : List Nat) (operator : Bool) (other : to ≠ session) (outside : to ∉ allowed) : goes to session allowed operator = if operator then .ask else .refuse
+```
+
+- Implemented by: `native.provider.goes`
+- Caught by: `provider-law-outside-sends`, `provider-law-asks-nobody`
+
+### `Calculus.Provider.named_round_trip`
+
+A name shown in full is read back as its provider and its id, whatever the id holds and whoever the session's provider is.
+
+```lean
+named_round_trip (known : List (List Nat)) (provider session : Nat) (name id : List Nat) (once : known.Nodup) (plain : slash ∉ name) (there : known[provider]? = some name) : split (shown name id) known session = (provider, id)
+```
+
+- Implemented by: `native.provider.show`, `native.provider.split`
+- Caught by: `provider-law-split-last`
+
+### `Calculus.Provider.bare_is_session`
+
+A text that begins with no provider's id and `/` is an id of the session's provider, whole.
+
+```lean
+bare_is_session (text : List Nat) (known : List (List Nat)) (session : Nat) (bare : ∀ name ∈ known, ∀ after, text ≠ shown name after) : split text known session = (session, text)
+```
+
+- Implemented by: `native.provider.show`, `native.provider.split`
+- Caught by: `provider-law-split-last`, `provider-law-bare-first`
+
+### `Calculus.Provider.short_round_trip`
+
+What a narrow column shows is read back as its provider and its id: the prefix is never dropped where that would name another.
+
+```lean
+short_round_trip (known : List (List Nat)) (provider session : Nat) (name id : List Nat) (once : known.Nodup) (plain : ∀ n ∈ known, slash ∉ n) (there : known[provider]? = some name) : split (short name id known (provider == session)) known session = (provider, id)
+```
+
+- Implemented by: `native.provider.short`, `native.provider.split`
+- Caught by: `provider-law-short-drops`
 
 ## Mail: an address names one live agent, and a finished agent bounces
 
@@ -10384,6 +10549,7 @@ historical_events_unchanged {slots : List (α × Bool)} {order : List Nat} (vali
 | `native.budget.child` | `Calculus.Budget.child` | `Writfold.Core.Conform.budget_child_spec` |
 | `native.budget.none` | `Calculus.Budget.root` | `Writfold.Core.Conform.budget_none_spec` |
 | `native.budget.refund` | `Calculus.Budget.refund` | `Writfold.Core.Conform.budget_refund_spec` |
+| `native.budget.share` | `Calculus.Budget.share` | `Writfold.Core.Conform.budget_share_spec` |
 | `native.budget.spend` | `Calculus.Budget.spend` | `Writfold.Core.Conform.budget_spend_spec` |
 | `native.called` | `Calculus.Native.called` | `Writfold.Core.Conform.called_implements` |
 | `native.commit.admit` | `Calculus.Commit.admit` | `Writfold.Core.Conform.commit_admit_implements` |
@@ -10431,6 +10597,11 @@ historical_events_unchanged {slots : List (α × Bool)} {order : List Nat} (vali
 | `native.policy.judge` | `Calculus.SitePolicy.judge` | `Writfold.Core.Conform.site_judge_implements` |
 | `native.policy.need` | `Calculus.SitePolicy.need` | `Writfold.Core.Conform.policy_need_implements` |
 | `native.policy.prerequisite` | `Calculus.SitePolicy.prerequisite` | `Writfold.Core.Conform.prerequisite_implements` |
+| `native.provider.attach` | `Calculus.Provider.attach` | `Writfold.Core.Conform.provider_attach_implements` |
+| `native.provider.goes` | `Calculus.Provider.goes` | `Writfold.Core.Conform.provider_goes_implements` |
+| `native.provider.short` | `Calculus.Provider.short` | `Writfold.Core.Conform.provider_short_implements` |
+| `native.provider.show` | `Calculus.Provider.shown` | `Writfold.Core.Conform.provider_show_implements` |
+| `native.provider.split` | `Calculus.Provider.split` | `Writfold.Core.Conform.provider_split_implements` |
 | `native.read.admit` | `Calculus.Native.admit` | `Writfold.Core.Conform.read_admit_implements` |
 | `native.read.contract` | `Calculus.Native.contract` | `Writfold.Core.Conform.contract_implements` |
 | `native.read.extent` | `Calculus.Native.extent` | `Writfold.Core.Conform.extent_implements` |
@@ -10771,6 +10942,11 @@ and the theorem that says what the absent key does.
 | `native.instructions.is_agents` | whether a name is AGENTS.md, a match on one variant; proved by instructions_is_agents_spec and used inside plan |
 | `native.instructions.judge` | the answer for one candidate; proved by instructions_judge_spec and used inside plan |
 | `native.instructions.placed` | what a candidate's place answers; proved by instructions_placed_spec and used inside plan |
+| `native.provider.find` | the place of a known name, used inside split and short; provider_find_spec proves it |
+| `native.provider.heads` | whether a name heads a text, used inside find; provider_heads_spec proves it |
+| `native.provider.holds` | membership in a list, used inside attach and goes; provider_holds_spec proves it is list membership |
+| `native.provider.rest` | a copy of a text from a place, used to build answers; provider_rest_spec proves it |
+| `native.provider.slash` | the place of the first slash, used inside split and short; provider_slash_spec proves it |
 | `native.splice.batch.all_known` | whether every flag of a span is read, a step of batch::step; proved inside apply_all_implements (all_known_spec) |
 | `native.splice.batch.step` | one replacement with its read flags, a step of batch::apply_all; proved inside apply_all_implements (step_spec) |
 | `native.splice.copy` | appending a clamped slice, how batch::apply_all builds its result; proved inside apply_all_implements (splice_copy_spec) |

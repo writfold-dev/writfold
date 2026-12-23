@@ -1,7 +1,7 @@
 //! The status box of a session (#560): its fields from the scene and from
 //! how requests are paid for, and the keys that act now.
 use super::Present;
-use crate::provider::models;
+use crate::providers::models;
 use writfold_core::native::compact;
 use writfold_harness::id::AgentId;
 use writfold_harness_view::{

@@ -73,7 +73,7 @@ fn session_tools() -> Vec<Value> {
     vec![
         function(
             "read",
-            "Read lines of a file in the work tree. Each line is shown after its number and `│`: that gutter is not part of the file, and `edit`'s `before` takes the text without it.",
+            "Read lines of a file in the work tree. Each line is shown after its number and `│`: that gutter is not part of the file, and `edit`'s `before` takes the text without it. A `path` of `agent:N` reads what the child of that number was asked, said and did.",
             &json!({"path": text("path relative to the work tree"),
                     "range": text("optional lines, such as L10-L40"),
                     "plain": {"type": "boolean", "description": "the bytes as they are, with no line numbers"}}),

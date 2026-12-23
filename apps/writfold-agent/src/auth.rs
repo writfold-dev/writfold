@@ -1,7 +1,7 @@
 //! Signing in (RFC 2026-12-19-harness-login): where a request's key comes
 //! from. The environment's key first, then the credential `/login` stored;
 //! a ChatGPT sign-in is renewed when it is about to expire. A provider is a
-//! row of data ([`Provider`]) and one adapter; there is one row, OpenAI.
+//! row of [`crate::providers`] and one adapter; there is one row, OpenAI.
 //! A secret is a `Secret` everywhere here: it prints as nothing.
 use crate::provider::Secret;
 use credential::Credential;
@@ -25,38 +25,7 @@ pub mod store;
 #[cfg(test)]
 pub(crate) mod tests;
 
-/// How a provider can be signed in to.
-#[derive(Clone, Copy, Debug)]
-pub struct OauthRow {
-    pub issuer: &'static str,
-    pub issuer_var: &'static str,
-}
-
-/// One provider: data, and nothing the engine sees.
-#[derive(Clone, Copy, Debug)]
-pub struct Provider {
-    pub id: &'static str,
-    pub name: &'static str,
-    /// The environment variable that holds its API key.
-    pub env: &'static str,
-    pub oauth: Option<OauthRow>,
-}
-
-pub const OPENAI: Provider = Provider {
-    id: "openai",
-    name: "OpenAI",
-    env: "OPENAI_API_KEY",
-    oauth: Some(OauthRow {
-        issuer: "https://auth.openai.com",
-        issuer_var: "WRITFOLD_OPENAI_OAUTH_ISSUER",
-    }),
-};
-
-/// The providers `/login` lists.
-pub const PROVIDERS: &[Provider] = &[OPENAI];
-
-/// Where the operator sees and limits what an app may use of their plan.
-pub const USAGE: &str = "https://chatgpt.com/settings/usage";
+pub use crate::providers::{OPENAI, PROVIDERS, Provider, USAGE};
 
 type Env = Arc<dyn Fn(&str) -> Option<String> + Send + Sync>;
 

@@ -14,6 +14,7 @@ layer = "application"
 
 [dependencies]
 writfold-core = { path = "../../crates/writfold-core" }
+url = "2.5.9"
 writfold-kb = { path = "../../crates/writfold-kb" }
 writfold-app = { path = "../../crates/writfold-app" }
 writfold-runtime = { path = "../../crates/writfold-runtime" }

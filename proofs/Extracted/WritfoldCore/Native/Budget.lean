@@ -22,7 +22,7 @@ set_option maxRecDepth 2048
 namespace writfold_core
 
 /-- [writfold_core::native::budget::Budget]
-    Source: 'crates/writfold-core/src/native/budget.rs', lines 26:0-39:1
+    Source: 'crates/writfold-core/src/native/budget.rs', lines 30:0-43:1
     Visibility: public -/
 structure native.budget.Budget where
   fuel : Std.U64
@@ -33,7 +33,7 @@ structure native.budget.Budget where
   «open» : Bool
 
 /-- [writfold_core::native::budget::root]:
-    Source: 'crates/writfold-core/src/native/budget.rs', lines 54:0-63:1
+    Source: 'crates/writfold-core/src/native/budget.rs', lines 60:0-69:1
     Visibility: public -/
 def native.budget.root
   (fuel : Std.U64) (depth : Std.U8) : Result native.budget.Budget := do
@@ -48,15 +48,36 @@ def native.budget.root
     }
 
 /-- [writfold_core::native::budget::none]:
-    Source: 'crates/writfold-core/src/native/budget.rs', lines 66:0-68:1 -/
+    Source: 'crates/writfold-core/src/native/budget.rs', lines 72:0-74:1 -/
 def native.budget.none : Result native.budget.Budget := do
   native.budget.root 0#u64 0#u8
 
+/-- [writfold_core::native::budget::share]:
+    Source: 'crates/writfold-core/src/native/budget.rs', lines 80:0-90:1
+    Visibility: public -/
+def native.budget.share
+  (fuel : Std.U64) (together : Std.U64) (named : Bool) : Result Std.U64 := do
+  let spare ← if fuel = 0#u64
+                then ok 0#u64
+                else fuel - 1#u64
+  if named
+  then
+    let sharers ← if together = 0#u64
+                    then ok 1#u64
+                    else ok together
+    spare / sharers
+  else
+    if together = core.num.U64.MAX
+    then ok 0#u64
+    else let i ← together + 1#u64
+         spare / i
+
 /-- [writfold_core::native::budget::child]:
-    Source: 'crates/writfold-core/src/native/budget.rs', lines 73:0-103:1
+    Source: 'crates/writfold-core/src/native/budget.rs', lines 95:0-126:1
     Visibility: public -/
 def native.budget.child
-  (parent : native.budget.Budget) (asked : Std.U64) (max_live : Std.U8) :
+  (parent : native.budget.Budget) (asked : Std.U64) (cap : Std.U64)
+  (max_live : Std.U8) :
   Result (native.budget.Budget × native.budget.Budget ×
     native.budget.Verdict)
   := do
@@ -70,31 +91,43 @@ def native.budget.child
       let b ← native.budget.none
       ok (parent, b, native.budget.Verdict.Full)
     else
-      let grant ← if asked < parent.fuel
+      let spare ←
+        if parent.fuel = 0#u64
+        then ok 0#u64
+        else parent.fuel - 1#u64
+      let allowed ← if cap < spare
+                      then ok cap
+                      else ok spare
+      let grant ← if asked < allowed
                     then ok asked
-                    else ok parent.fuel
-      let i ← core.num.U64.MAX - parent.reserved
-      if grant > i
+                    else ok allowed
+      if grant = 0#u64
       then
         let b ← native.budget.none
-        ok (parent, b, native.budget.Verdict.Overflow)
+        ok (parent, b, native.budget.Verdict.NoRequests)
       else
-        let i1 ← parent.fuel - grant
-        let i2 ← parent.reserved + grant
-        let i3 ← parent.live + 1#u8
-        let i4 ← parent.depth - 1#u8
-        ok ({ parent with fuel := i1, reserved := i2, live := i3 },
-          {
-            fuel := grant,
-            granted := grant,
-            reserved := 0#u64,
-            depth := i4,
-            live := 0#u8,
-            «open» := true
-          }, native.budget.Verdict.Granted)
+        let i ← core.num.U64.MAX - parent.reserved
+        if grant > i
+        then
+          let b ← native.budget.none
+          ok (parent, b, native.budget.Verdict.Overflow)
+        else
+          let i1 ← parent.fuel - grant
+          let i2 ← parent.reserved + grant
+          let i3 ← parent.live + 1#u8
+          let i4 ← parent.depth - 1#u8
+          ok ({ parent with fuel := i1, reserved := i2, live := i3 },
+            {
+              fuel := grant,
+              granted := grant,
+              reserved := 0#u64,
+              depth := i4,
+              live := 0#u8,
+              «open» := true
+            }, native.budget.Verdict.Granted)
 
 /-- [writfold_core::native::budget::spend]:
-    Source: 'crates/writfold-core/src/native/budget.rs', lines 106:0-116:1
+    Source: 'crates/writfold-core/src/native/budget.rs', lines 129:0-139:1
     Visibility: public -/
 def native.budget.spend
   (budget : native.budget.Budget) : Result (native.budget.Budget × Bool) := do
@@ -104,7 +137,7 @@ def native.budget.spend
        ok ({ budget with fuel := i }, true)
 
 /-- [writfold_core::native::budget::refund]:
-    Source: 'crates/writfold-core/src/native/budget.rs', lines 120:0-139:1
+    Source: 'crates/writfold-core/src/native/budget.rs', lines 143:0-162:1
     Visibility: public -/
 def native.budget.refund
   (parent : native.budget.Budget) (kid : native.budget.Budget) :

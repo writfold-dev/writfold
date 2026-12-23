@@ -6,7 +6,7 @@ use crate::{
     core_policy::CorePolicy,
     instructions,
     present::Present,
-    provider::models,
+    providers::models,
     session::{self, Where},
     tools::CoreTools,
 };

@@ -159,9 +159,11 @@ fn removed(text: &str, item: Range<usize>) -> String {
 /// understand is not touched, and what comes out is read back before it is
 /// given.
 pub fn allow(text: &str, id: &str, on: bool) -> Result<String, String> {
+    // A file may write the name bare or in full: both are the one model.
+    let same = |one: &str| crate::providers::full(one) == crate::providers::full(id);
     let held = |text: &str| -> Result<bool, String> {
         let said = super::parse(text)?;
-        Ok((said.children.iter().flatten()).any(|one| one.id == id))
+        Ok((said.children.iter().flatten()).any(|one| same(&one.id)))
     };
     if held(text)? == on {
         return Ok(text.to_owned());
@@ -180,7 +182,7 @@ pub fn allow(text: &str, id: &str, on: bool) -> Result<String, String> {
             let named = |item: &Range<usize>| {
                 let item = text.get(item.clone()).unwrap_or_default();
                 super::children::read(&format!("[{}]", item.replace('\n', " ")))
-                    .is_ok_and(|rows| rows.iter().any(|one| one.id == id))
+                    .is_ok_and(|rows| rows.iter().any(|one| same(&one.id)))
             };
             let item = list.items.into_iter().find(named);
             removed(text, item.ok_or("the model was not found in the list")?)

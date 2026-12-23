@@ -119,7 +119,7 @@ impl Tape {
             Tape::Off => endpoint.post_tapped(body, cancel, tap),
             Tape::Record(file) => {
                 let got = endpoint.post_tapped(body, cancel, tap);
-                self.write(file, &endpoint.key, body, &got);
+                self.write(file, endpoint.key.secret(), body, &got);
                 got
             }
             Tape::Replay(all, lenient) => {

@@ -164,6 +164,7 @@ impl super::Agent {
                 fix,
             },
             other @ (Released::Note { .. }
+            | Released::Interrupted { .. }
             | Released::Start { .. }
             | Released::Prompt { .. }
             | Released::Mail { .. }

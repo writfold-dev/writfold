@@ -4,6 +4,7 @@
 //! it the operator's events and draws what comes back. A prompt typed
 //! while a turn runs is held by the engine's own prompt site, as in the
 //! demo; Esc stops the request in flight and the turn.
+use super::models::model_event;
 use super::{
     Live, Make, Msg, looks::Looks, models::Catalogue, offer::FirstStart, report, reports::Reports,
     sessions::Earlier, signin::SignIn,
@@ -307,7 +308,7 @@ fn model(
 ) {
     match present.refusal(&choice).filter(|_| !force) {
         Some(why) => scene.note(&escape(&why)),
-        None => send(live, Event::Model(choice)),
+        None => send(live, model_event(choice)),
     }
     present.clock.mark(Cause::Input);
 }
@@ -400,7 +401,7 @@ fn command_event(command: Command) -> Option<Event> {
         Command::Approvals => Some(Event::ListApprovals),
         Command::Dismiss => Some(Event::Uncertain(Count::Dismissed)),
         Command::Revoke(approval) => Some(Event::Revoke { approval }),
-        Command::Model(choice, _) => Some(Event::Model(choice)),
+        Command::Model(choice, _) => Some(model_event(choice)),
         Command::Compact(words) => Some(Event::Compact { asked: Some(words) }),
         // Signing in is the loop's own (`signin`); the engine gets only
         // the mode it changed to. Help and leaving are the presenter's.
