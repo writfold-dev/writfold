@@ -3,7 +3,8 @@
 use super::{Dice, room, texts, wide};
 use crate::{
     scene::Scene,
-    usage::{About, SignIn, Tab, body},
+    status::{self, Fields},
+    usage::{About, Mood, SignIn, Standing, Tab, body, standing},
 };
 use writfold_harness::{
     event::{Resets, Stated, View, Window},
@@ -71,8 +72,8 @@ fn the_meter_is_honest_at_its_ends() {
     for _ in 0..600 {
         let window = any(&mut dice);
         let (none, all) = match (window.used, window.left) {
-            (Some(used), _) => (used == 0, used >= 10_000),
-            (None, Some((left, of))) if of > 0 => (left >= of, left == 0),
+            (Some(used), _) => (used >= 10_000, used == 0),
+            (None, Some((left, of))) if of > 0 => (left == 0, left >= of),
             _ => continue,
         };
         for width in [60, 79, 90] {
@@ -118,16 +119,117 @@ fn a_share_is_stated_or_absent() {
         let window = any(&mut dice);
         let known =
             window.used.is_some() || window.left.is_some_and(|(left, of)| of > 0 && left <= of);
-        for width in [44, 79, 90] {
+        for width in [60, 79, 90] {
             let rows = section(window.clone(), 0, width);
             let text = rows.join("\n");
             assert_eq!(text.contains('%'), known, "{window:?}\n{text}");
             assert_eq!(metered(&rows) != (0, 0), known, "{window:?}\n{text}");
+            // Under 80 columns the word `resets` goes, not the time.
             assert_eq!(
-                text.contains("resets"),
+                text.contains("today "),
                 window.resets.is_some(),
                 "{window:?}\n{text}"
             );
         }
+    }
+}
+
+/// `weekly` is the name of 10,080 minutes and of no other length. Break:
+/// name the second window `weekly` whatever its length.
+#[test]
+fn weekly_is_only_ten_thousand_and_eighty_minutes() {
+    let lengths = [
+        60, 3_600, 18_000, 86_400, 604_740, 604_800, 604_860, 1_209_600,
+    ];
+    for length in lengths {
+        let window = Window {
+            name: "secondary".into(),
+            length: Some(length),
+            used: Some(100),
+            ..Window::default()
+        };
+        let said = standing(&[window], NOW, NOW, 0).map(|field| field.text);
+        let weekly = said
+            .as_deref()
+            .is_some_and(|text| text.starts_with("weekly"));
+        assert_eq!(weekly, length == 604_800, "{length}: {said:?}");
+    }
+}
+
+/// The status line's window is the longest stated, or a shorter one with
+/// less than 20% left; it is low from 20% and out at none. Break: show the
+/// one with the least left, or take 20% for a shorter one.
+#[test]
+fn the_status_field_is_the_longest_or_a_shorter_one_nearly_used() {
+    let mut dice = Dice(0x1115);
+    for _ in 0..2_000 {
+        let used = |dice: &mut Dice| {
+            [0, 1, 5_000, 8_000, 8_100, 9_999, 10_000, 12_000][dice.roll(8) as usize]
+        };
+        let (long, short) = (used(&mut dice), used(&mut dice));
+        let window = |length, used| Window {
+            name: "x".into(),
+            length: Some(length),
+            used: Some(used),
+            ..Window::default()
+        };
+        let windows = [window(18_000, short), window(604_800, long)];
+        let field = standing(&windows, NOW, NOW, 0).map(|field| (field.text, field.mood));
+        let percent = |used: u32| match used {
+            0 => 100,
+            used if used >= 10_000 => 0,
+            used => ((10_000 - used) / 100).max(1),
+        };
+        let shows_short = percent(short) < 20 && percent(long) > 0;
+        let (name, stated) = match shows_short {
+            true => ("5 hours", short),
+            false => ("weekly", long),
+        };
+        let percent = percent(stated);
+        let mood = match percent {
+            0 => Mood::Out,
+            1..=20 => Mood::Low,
+            _ => Mood::Fine,
+        };
+        assert_eq!(
+            field,
+            Some((format!("{name} {percent}% left"), mood)),
+            "{long} {short}"
+        );
+    }
+    assert_eq!(standing(&[], NOW, NOW, 0), None);
+}
+
+/// A low or used-up share is on the status line at every width that holds
+/// it. Break: drop it with the dim one.
+#[test]
+fn a_low_share_is_never_dropped() {
+    for (mood, kept) in [(Mood::Low, true), (Mood::Out, true), (Mood::Fine, false)] {
+        let text = "weekly 7% left";
+        let fields = Fields {
+            model: Some("gpt-6.3-astra".into()),
+            effort: Some("high".into()),
+            plan: true,
+            ctx: Some(18),
+            agents: Some(4),
+            left: Some(Standing {
+                text: text.into(),
+                mood,
+            }),
+            ..Fields::default()
+        };
+        let narrow: Vec<bool> = (20..=120)
+            .map(|width| {
+                status::facts(&fields, room(width, wide))
+                    .text
+                    .contains(text)
+            })
+            .collect();
+        assert_eq!(
+            narrow.iter().all(|shown| *shown),
+            kept,
+            "{mood:?}: {narrow:?}"
+        );
+        assert!(narrow.last().is_some_and(|shown| *shown));
     }
 }

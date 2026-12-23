@@ -127,6 +127,7 @@ impl Present {
             cut_at: self.cut_at,
             refused: self.on_plan().then(|| refused(scene)).flatten(),
             sign_in,
+            codex: self.left(),
             unrecorded: self.record.failed(),
             record: (self.usage.as_ref()).map_or_else(Default::default, |open| open.record.clone()),
             cells,
@@ -149,6 +150,22 @@ impl Present {
     /// The session's way of asking what is left on a plan.
     pub fn asks_codex(&mut self, codex: crate::usage::codex::Codex) {
         self.codex = codex;
+    }
+
+    /// The account Writfold is signed in to.
+    pub fn signed_in_as(&mut self, address: Option<String>) {
+        self.own = address;
+    }
+
+    /// What asking Codex came to so far: none when it is not asked.
+    fn left(&self) -> Option<usage::FromCodex> {
+        let asked = self.on_plan() && self.codex.on();
+        asked.then(|| usage::FromCodex {
+            stated: self.codex.stated(),
+            answer: self.codex.kept().map(|kept| (kept.at, kept.answer)),
+            asking: self.codex.asking(),
+            own: self.own.clone().map(usage::asked::Account),
+        })
     }
 
     /// Ask what is left, on a plan only: an API key spends none.
@@ -189,11 +206,19 @@ impl Present {
         scene: &Scene,
         size: Size,
     ) -> io::Result<Step> {
-        let ScreenKey::Move(key) = key else {
-            if self.usage.is_some() {
-                self.close_usage(screen)?;
+        let key = match key {
+            ScreenKey::Move(key) => key,
+            ScreenKey::Again => {
+                self.ask_left();
+                self.clock.mark(Cause::Input);
+                return Ok(Step::Continue);
             }
-            return Ok(Step::Continue);
+            ScreenKey::Close => {
+                if self.usage.is_some() {
+                    self.close_usage(screen)?;
+                }
+                return Ok(Step::Continue);
+            }
         };
         let about = self.about(scene, screen.theme().cells());
         let room = self.room(size);
@@ -223,6 +248,11 @@ impl Present {
 
     /// A read of the record that has ended is a reason to paint.
     pub(super) fn hear_record(&mut self) {
+        // An answer of Codex's is for the status line too.
+        let answers = self.codex.answers();
+        if std::mem::replace(&mut self.heard_left, answers) != answers {
+            self.clock.mark(Cause::Stream);
+        }
         if self.usage.as_mut().is_some_and(Open::heard) {
             self.clock.mark(Cause::Stream);
         }

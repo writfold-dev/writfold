@@ -1,6 +1,6 @@
-//! The Overview (#884): the limits, the calendar, this session and the models.
-//! From 96 columns the calendar stands at the right and the others at the
-//! left; below, the sections stand in one column.
+//! The Overview (#884): what is left and today on top (#1115), then the
+//! calendar, this session and the models. From 96 columns the calendar stands
+//! at the right and the last two at the left; below, all stand in one column.
 use super::{
     About, MARGIN, cells, days, ended, limits,
     models::{largest, padded, shares},
@@ -181,28 +181,28 @@ fn beside(left: &[Line], right: &[Line], room: Room) -> Vec<Line> {
 
 pub(super) fn rows(scene: &Scene, about: &About, room: Room) -> Vec<Line> {
     let blank = Line::new(Tone::Plain, "");
+    let inner = Room {
+        width: room.width.saturating_sub(MARGIN),
+        ..room
+    };
+    // What is left stands on top at every width: the number looked for most.
+    let mut top = limits::rows(scene, about, room.width, inner);
+    top.push(blank.clone());
     let mut out = vec![blank.clone()];
+    out.extend(beside(&top, &[], room));
     if room.width >= SPLIT {
         let narrow = Room {
             width: LEFT - 1,
             ..room
         };
-        let mut left = limits::rows(scene, about, (room.width, true), narrow);
-        left.push(blank.clone());
-        left.extend(this_session(scene, about, narrow));
+        let mut left = this_session(scene, about, narrow);
         left.push(blank);
         left.extend(by_model(&about.record, narrow));
         let width = room.width.saturating_sub(MARGIN * 2 + LEFT);
         out.extend(beside(&left, &activity(about, width, room), room));
         return out;
     }
-    let inner = Room {
-        width: room.width.saturating_sub(MARGIN),
-        ..room
-    };
-    let mut sections = limits::rows(scene, about, (room.width, false), inner);
-    sections.push(blank.clone());
-    sections.extend(activity(about, inner.width, room));
+    let mut sections = activity(about, inner.width, room);
     sections.push(blank.clone());
     sections.extend(this_session(scene, about, inner));
     sections.push(blank);

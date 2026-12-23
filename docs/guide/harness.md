@@ -555,7 +555,7 @@ exist is not sent; the harness says so and names `/help`.
 
 It has three tabs. `←` `→`, Tab, Shift+Tab and `1` `2` `3` choose one.
 
-- **Overview**, where it opens: the limits (below), a calendar of your use by day, four figures under it, this session in a few rows and the record by model. From 96 columns they stand in two columns; narrower, in one that scrolls.
+- **Overview**, where it opens: what is left (below) and today's use across the top; then a calendar of your use by day, four figures under it, this session in a few rows and the record by model. From 96 columns those stand in two columns; narrower, in one that scrolls.
 - **Session**: the main agent's context (the share of the window in use and where a cut is due), a table with each agent's requests and tokens as the provider reported them, with their sums, and how you are signed in. A count the provider did not report is blank and the row says `not reported`.
 - **Models**: the whole record by model: each model's share of the tokens, its requests, the days it was used and its tokens in, cached and out; then what was not counted and where the record is.
 
@@ -565,7 +565,13 @@ Beside the tokens read from the provider's cache, the Session tab says their sha
 
 `↑` `↓` or `j` `k`, PgUp, PgDn, `g`, `G` and the wheel scroll when the screen is short. `Esc`, `q` or `Ctrl+C` go back. Nothing you type there reaches the prompt. When an agent needs your answer the screen closes and shows the box. `--prompt /usage` prints the Session tab's rows. No price is shown. On a ChatGPT plan the Session tab names the page where OpenAI shows and limits your use, and repeats what the provider said if it refused a request for the limit.
 
-**Limits.** A row for each window a response stated: a meter, the share used, what is left of what and when it starts again, as far as each was stated, under who stated them (`request 18 of main`, and the time). Nothing is guessed: a share is drawn only when it was given, or both the limit and what is left were, and a reset as a time only when a time was given. A window whose reset time has passed says so and draws no meter. Before the first request of a session the newest statement in the record is shown, marked as from an earlier session. With an API key OpenAI states `requests` and `tokens` in its response headers; on a ChatGPT plan its responses state no limit, and the section says so and names the page where the limits are. A request refused for a plan's limit is quoted there.
+**What is left.** A row a window: the share **left**, a meter that empties as you use it, and when it starts again (`resets today 17:32`, `resets Fri 25 Dec 14:02`), then the resets you have saved and your credits, as far as each was stated. `weekly` is a window of seven days, and a window with a length of another kind is named by it (`5 hours`, `monthly`). The row above them says who stated the numbers and when. Nothing is guessed: `100% left` is said only when nothing was used, `0% left` only when all was, a window whose reset time has passed says so and draws no meter, and with no statement there is no number at all.
+
+- **On an API key** OpenAI states `requests` and `tokens` in its response headers (`as OpenAI stated them with request 18 of main`), with what is left of what. Before the first request of a session the newest statement in the record is shown, marked as from an earlier session.
+- **On a ChatGPT plan** its responses state no limit, so the numbers are Codex's (`as Codex said`, [below](#what-is-left-on-a-plan)). Without them the section says why and what to do: Codex is not installed (install it, then run `codex login`), is not signed in (`codex login`, then `r` here), did not answer, or is only found inside the project, where it is not run; the page where OpenAI shows your limits is named each time. A question that fails keeps the numbers of the last one that answered, with their time and the failure under them; the status line keeps its share until that window's reset time has passed. If Codex is signed in to another account than Writfold, the section says so, with both addresses shortened (`b…@example.com`); the addresses are written nowhere.
+- A request refused for a limit is quoted there. Under 80 columns the word `resets` goes, and limits for single models are left out.
+
+`r` on the screen asks Codex again. Under the section, `Today` counts today's requests and tokens from the record of use.
 
 **The calendar** counts the input and output tokens the provider reported for each day, for every agent of every session on this machine since the record began (below). A column is a week, Monday first, the newest at the right, 52 at most. A day's level is the quarter of the busiest day in view that it reached, and the legend says each quarter's bound in tokens. With colours it is a small or large square in four tones; in sixteen colours or with `NO_COLOR`, a bar of four heights; without UTF-8, a digit. `·` is a day with no use, and a blank is a day before the record began or one to come.
 
@@ -590,7 +596,7 @@ Deleting the folder loses the record and nothing else. A replayed recording of a
 
 ### What is left on a plan
 
-ChatGPT's sign-in states no limit to Writfold. OpenAI's own Codex CLI knows it, so on a plan `/usage` and `/model` ask the `codex` on your `PATH`, if you have one that is signed in (`codex login`). Writfold does not draw the answer yet (#1115).
+ChatGPT's sign-in states no limit to Writfold. OpenAI's own Codex CLI knows it, so on a plan the status line, `/usage` and `/model` ask the `codex` on your `PATH`, if you have one that is signed in (`codex login`): when `/usage` opens, on `r` there, when `/model` is typed, and for the status line while no turn runs, at most once in five minutes.
 
 - One `codex app-server` is started for one question, in an empty folder under Writfold's state directory, and stopped with everything it started when it has answered, after five seconds, or when the session ends.
 - It is told nothing of your project or session: no prompt, path or session ID, no `WRITFOLD_*` variable and no `OPENAI_API_KEY`. It starts no thread, so no model is called and nothing is spent.
@@ -755,7 +761,7 @@ The second says the model, `Using ChatGPT plan` while requests use it, the mode,
 
 The third says what the session is doing and the keys that act now. Once the context reaches `WRITFOLD_COMPACT_AT` it says that a cut is due; the cut is made when the turn ends.
 
-When the newest statement of limits (see `/usage`) puts a window at 90% or more, the second line says which and how full, as `5 h 92%`, in yellow. It goes when a later response states less or the window's reset time has passed. A response that states no share, or none at all, never shows it, so on a ChatGPT plan it does not appear.
+The second line also says what is left of a limit, as `weekly 38% left`: the longest window stated, or a shorter one once less than 20% of it is left. It is dim, yellow from 20% left and red when used up, as `weekly 0% left, resets Sat 14:00`. On an API key it comes from the newest response. On a ChatGPT plan it comes from Codex ([what is left on a plan](#what-is-left-on-a-plan)), which the harness asks while no turn runs and at most once in five minutes. With nothing stated, or once a window's reset time has passed, the line says nothing.
 
 A narrow terminal drops fields in a fixed order. What is owed, what is uncertain and a warning are never dropped.
 

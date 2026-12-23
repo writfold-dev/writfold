@@ -130,6 +130,7 @@ impl Table<'_> {
         present.uses_key(self.source.keyed());
         present.records(self.record.clone());
         present.asks_codex(at.codex());
+        present.signed_in_as(self.source.address());
         present.draw = self.screen.theme().draw(how.markdown);
         present.shared.set_full(how.full);
         let recall = std::env::var_os("HOME").map_or_else(crate::recall::Recall::off, |home| {

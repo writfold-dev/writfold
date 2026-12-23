@@ -2,31 +2,31 @@
 == status (3 rows)
  |╭─ ~/work/harbor · fix/timeout-default · 2 changed · ahead 1                              s-20261218
  :fff             fffdddddddddddddddddddfffdddddddddfffddddddd                              ffffffffff
- |│  fable-5.2 · auto · ctx 18% ▰▰▱▱▱▱▱▱ · 3 agents · 5 h 92%
- :fffaaaaaaaaafffddddfffddddddd mmfffffffffddddddddfffwwwwwww
+ |│  fable-5.2 · auto · ctx 18% ▰▰▱▱▱▱▱▱ · 5 hours 8% left · 3 agents
+ :fffaaaaaaaaafffddddfffddddddd mmfffffffffwwwwwwwwwwwwwwwfffdddddddd
  |╰─ » waiting on 2 spawns · ↓ agents · ctrl+t child · esc interrupt · ctrl+o output
  :fffaaaaaaaaaaaaaaaaaaaaadddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
 ######## 80
 == status (3 rows)
  |╭─ ~/work/harbor · fix/timeout-default · 2 changed · ahead 1          s-20261218
  :fff             fffdddddddddddddddddddfffdddddddddfffddddddd          ffffffffff
- |│  fable-5.2 · auto · ctx 18% ▰▰▱▱▱▱▱▱ · 3 agents · 5 h 92%
- :fffaaaaaaaaafffddddfffddddddd mmfffffffffddddddddfffwwwwwww
+ |│  fable-5.2 · auto · ctx 18% ▰▰▱▱▱▱▱▱ · 5 hours 8% left · 3 agents
+ :fffaaaaaaaaafffddddfffddddddd mmfffffffffwwwwwwwwwwwwwwwfffdddddddd
  |╰─ » waiting on 2 spawns · ↓ agents · ctrl+t child · esc interrupt
  :fffaaaaaaaaaaaaaaaaaaaaadddddddddddddddddddddddddddddddddddddddddd
 ######## 60
 == status (3 rows)
  |╭─ ~/work/harbor · fix/timeout-default · 2 changed · ahead 1
  :fff             fffdddddddddddddddddddfffdddddddddfffddddddd
- |│  fable-5.2 · auto · ctx 18% ▰▰▱▱▱▱▱▱ · 3 agents · 5 h 92%
- :fffaaaaaaaaafffddddfffddddddd mmfffffffffddddddddfffwwwwwww
+ |│  fable-5.2 · auto · ctx 18% · 5 hours 8% left · 3 agents
+ :fffaaaaaaaaafffddddfffdddddddfffwwwwwwwwwwwwwwwfffdddddddd
  |╰─ » waiting on 2 spawns · ↓ agents · ctrl+t child
  :fffaaaaaaaaaaaaaaaaaaaaadddddddddddddddddddddddddd
 ######## ascii
 == status (3 rows)
  |+- ~/work/harbor - fix/timeout-default - 2 changed - ahead 1                              s-20261218
  :fff             fffdddddddddddddddddddfffdddddddddfffddddddd                              ffffffffff
- ||  fable-5.2 - auto - ctx 18% ##...... - 3 agents - 5 h 92%
- :fffaaaaaaaaafffddddfffddddddd mmfffffffffddddddddfffwwwwwww
+ ||  fable-5.2 - auto - ctx 18% ##...... - 5 hours 8% left - 3 agents
+ :fffaaaaaaaaafffddddfffddddddd mmfffffffffwwwwwwwwwwwwwwwfffdddddddd
  |+- > waiting on 2 spawns - down agents - ctrl+t child - esc interrupt - ctrl+o output
  :fffaaaaaaaaaaaaaaaaaaaaaddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd

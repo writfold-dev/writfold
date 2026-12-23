@@ -156,10 +156,11 @@ Adding a tone needs an RFC change: the palette is closed on purpose.
 ## Meters and day cells
 
 From the [usage limits RFC](../rfcs/2026-12-22-usage-limits-and-activity.md); drawn in
-[usage.md](usage.md). The meters of a stated limit are planned (#881); the rest is built.
+[usage.md](usage.md). All of it is built.
 
 - **A meter is `▰▱`**, amber on faint, as the context meter is. It shows a share the provider
-  stated, or a share of counts the harness summed, and the row says which. No cell is lit at 0 and
+  stated, or a share of counts the harness summed, and the row says which. A limit's meter shows
+  what is **left** and empties (`38% left`); the context's shows what is used and fills. No cell is lit at 0 and
   all are lit only at 100%, so the meter never says "empty" or "full" unless the number does.
   Colour marks no threshold.
 - **A day is one cell, and its level is always in its shape.** With tones: a square, small for
@@ -205,9 +206,18 @@ in [commands.md](commands.md#markdown), and the
 - **Drawn at 100 columns, holds at 60.** Transcript rows wrap by word under their own gutter; a
   refusal's parts wrap and are never cut. The prompt wraps by cell.
 - **No chrome row wraps.** In the status box the place line drops the session id, ahead and behind,
-  the folder down to its last name, then cuts the branch; the facts line drops the meter's cells
-  (`ctx N%` stays), then the agent count together with a limit nearly used (`5 h 92%`, a window at
-  90% or more, #885). `owes:`, `uncertain` and a warning are never dropped. The
+  the folder down to its last name, then cuts the branch. The facts line gives up, in this order:
+  1. the context meter's cells (`ctx N%` stays);
+  2. the way of paying;
+  3. the count of agents;
+  4. the dim share left (`weekly 38% left`);
+  5. `ctx N%`;
+  6. the mode;
+  7. the effort;
+  8. the model, cut and then dropped.
+
+  `owes:`, `uncertain`, a share left that is low (yellow, from 20%) or used up (red) and a warning
+  are never dropped. The
   last line drops whole hints from the right, never half a hint.
 - **An agent row gives up its words, not its numbers** (#947). The words are cut, then the word `tokens` goes, then the request count. The time and the
   token count are whole from 40 columns, and the mail flag at every width.

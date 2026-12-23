@@ -26,6 +26,24 @@ impl Present {
         self.fields.plan
     }
 
+    /// What is left of the session's provider: on a plan what Codex said,
+    /// else what the newest response stated.
+    fn standing(&self, scene: &Scene) -> Option<usage::Standing> {
+        let now = (self.now)();
+        let zone = crate::usage::day::zone(now);
+        if !self.on_plan() {
+            let (_, _, stated) = scene.limits.as_ref()?;
+            return usage::standing(&stated.windows, stated.at, now, zone);
+        }
+        // Not while a turn runs: never between a prompt and its request.
+        if !scene.working(AgentId::MAIN) {
+            self.codex.ask_again();
+        }
+        // The last numbers, until their window's reset time has passed.
+        let (at, said) = self.codex.stated()?;
+        usage::standing(&said.windows, at, now, zone)
+    }
+
     /// Who has the keys, for the status box's hints.
     fn held(&self, scene: &Scene, rows: bool) -> Held {
         if self.shared.boxed()
@@ -87,8 +105,7 @@ impl Present {
             effort,
             owes: owes.map(str::to_owned),
             uncertain: scene.uncertain(),
-            limit: (scene.limits.as_ref())
-                .and_then(|(_, _, stated)| usage::nearly(stated, (self.now)())),
+            left: self.standing(scene),
             ..self.fields.clone()
         };
         let held = self.held(scene, rows > 0);
@@ -197,11 +214,10 @@ mod tests {
         assert_eq!(seen, want);
     }
 
-    /// The field follows the newest statement: nothing at 89%, there at
-    /// 90%, gone at 40%, and never for a window with no share or one that
-    /// has ended.
+    /// On a key the field follows the newest statement, whatever the share;
+    /// a window with no share or one that has ended gives none.
     #[test]
-    fn a_limit_nearly_used_is_on_the_box() {
+    fn what_is_left_is_always_on_the_box() {
         use writfold_harness::event::{Resets, Stated, View, Window};
         let mut scene = Scene::default();
         let mut present = Present::new(Fields::default(), cells);
@@ -228,9 +244,8 @@ mod tests {
             used: Some(used),
             ..Window::default()
         };
-        assert!(!said(used(8_999)).contains('%'));
-        assert!(said(used(9_000)).ends_with(" · 5 h 90%"));
-        assert!(!said(used(4_000)).contains('%'));
+        assert!(said(used(4_000)).ends_with(" · 5 hours 60% left"));
+        assert!(said(used(9_000)).ends_with(" · 5 hours 10% left"));
         let ended = Window {
             resets: Some(Resets::At(1_000)),
             ..used(9_900)

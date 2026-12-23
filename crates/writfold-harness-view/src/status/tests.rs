@@ -28,7 +28,7 @@ fn full() -> Fields {
         confirm: true,
         ctx: Some(18),
         agents: Some(3),
-        limit: None,
+        left: None,
         owes: Some("gate unit".into()),
         uncertain: 2,
         session: Some("s-20261218".into()),
@@ -283,24 +283,25 @@ fn the_second_line_is_warned_while_something_is_owed() {
     );
 }
 
-/// The plan's words go after the mode and before the model is cut.
+/// The way of paying gives way before the mode does (#1115).
 #[test]
-fn the_plan_is_after_the_model_and_outlasts_the_mode() {
+fn the_plan_is_after_the_model_and_gives_way_before_the_mode() {
     let fields = Fields {
         plan: true,
         ..full()
     };
     let at = |width| facts(&fields, room(width)).text;
     assert!(at(200).starts_with("│  fable-5.2 · Using ChatGPT plan · confirm"));
-    let mut without_mode = 0;
+    let mut without_plan = 0;
     for width in 40..=200 {
         let line = at(width);
         let plan = line.contains("Using ChatGPT plan");
-        assert!(plan || !line.contains("confirm"), "{width}: {line}");
+        let mode = line.contains("confirm");
+        assert!(!plan || mode, "{width}: {line}");
         assert!(!plan || line.contains("fable-5.2"), "{width}: {line}");
-        without_mode += usize::from(plan && !line.contains("confirm"));
+        without_plan += usize::from(mode && !plan);
     }
-    assert!(without_mode > 0);
+    assert!(without_plan > 0);
 }
 
 #[test]
@@ -343,20 +344,4 @@ fn a_set_effort_is_named_beside_the_model() {
     fields.effort = Some("low".into());
     let line = facts(&fields, room).text;
     assert!(line.contains("fable-5.2 · effort low"), "{line}");
-}
-
-/// The limit field is a warning that leaves with the agent count.
-#[test]
-fn a_limit_is_dropped_with_the_agent_count() {
-    let fields = Fields {
-        limit: Some("5 h 92%".into()),
-        ..full()
-    };
-    for width in 20..=200 {
-        let line = facts(&fields, room(width)).text;
-        let has = line.contains("5 h 92%");
-        assert_eq!(has, line.contains("3 agents"), "{width}: {line}");
-    }
-    let wide = facts(&fields, room(200));
-    assert!(wide.runs().any(|run| run == (Tone::Warn, "5 h 92%")));
 }
