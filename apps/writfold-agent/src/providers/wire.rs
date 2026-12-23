@@ -1,5 +1,6 @@
 //! What differs between the wire forms, and between the providers that speak
 //! one of them, as data. The adapter reads these and never a provider's name.
+use super::models::Model;
 
 /// The form of a provider's requests and streams.
 #[derive(Clone, Copy, Debug)]
@@ -27,9 +28,9 @@ pub struct Chat {
     /// The `reasoning_content` of an answer goes back with it, in every
     /// request after it.
     pub returns_reasoning: bool,
-    /// The `reasoning_effort` values each model is documented to take; a
-    /// model that is not here takes none.
-    pub efforts: &'static [(&'static str, &'static [&'static str])],
+    /// Its models. A model takes the `reasoning_effort` values its row
+    /// names, and one that is not here takes none.
+    pub models: &'static [Model],
     /// The `error.code` or `error.type` of a 429 that is documented to pass,
     /// and so may be asked again. Any other 429 is final.
     pub passing: &'static [&'static str],
@@ -40,8 +41,8 @@ pub struct Chat {
 
 impl Chat {
     pub fn efforts(&self, model: &str) -> &'static [&'static str] {
-        let row = self.efforts.iter().find(|(id, _)| *id == model);
-        row.map_or(&[], |(_, efforts)| efforts)
+        let row = self.models.iter().find(|one| one.id == model);
+        row.map_or(&[], |one| one.efforts)
     }
 
     /// Whether the body of a 429 says it passes by itself.
