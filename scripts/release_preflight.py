@@ -36,12 +36,16 @@ class Check:
     warn: bool = False  # reported, never refuses
 
 
-def run(argv: list[str], cwd: Path, timeout: int = 120) -> tuple[int, str]:
-    """Exit status and combined output; 127 when it cannot start."""
+def run(argv: list[str], cwd: Path, timeout: int = 120, only_stdout: bool = False) -> tuple[int, str]:
+    """Exit status and combined output; 127 when it cannot start. With
+    `only_stdout`, a command that succeeds answers with its stdout alone:
+    cargo writes "Blocking waiting for file lock" to stderr, which is no JSON."""
     try:
         done = subprocess.run(argv, cwd=cwd, capture_output=True, text=True, timeout=timeout, check=False)
     except (OSError, subprocess.TimeoutExpired) as error:
         return 127, str(error)
+    if only_stdout and done.returncode == 0:
+        return 0, done.stdout.strip()
     return done.returncode, (done.stdout + done.stderr).strip()
 
 
@@ -443,18 +447,19 @@ def check_xtask(c: Context) -> Check:
                      "--target-dir", str(target)], c.root, 600)
     if code != 0:
         return Check("xtask-quality", False, f"xtask build exit {code}: {tail(out)}")
-    code, meta = run(["cargo", "metadata", "--format-version", "1", "--all-features", "--offline", "--locked"], c.root)
+    code, meta = run(["cargo", "metadata", "--format-version", "1", "--all-features", "--offline", "--locked"], c.root,
+                     only_stdout=True)
     if code != 0:
-        return Check("xtask-quality", False, f"cargo metadata exit {code}")
+        return Check("xtask-quality", False, f"cargo metadata exit {code}: {tail(meta)}")
     metadata, report = target / "metadata.json", target / "report.json"
     metadata.write_text(meta)
     report.unlink(missing_ok=True)
-    run([str(target / "debug/writfold-xtask"), "quality", "--root", str(c.root), "--metadata", str(metadata),
+    _, said = run([str(target / "debug/writfold-xtask"), "quality", "--root", str(c.root), "--metadata", str(metadata),
          "--report", str(report)], c.root)
     try:
         errors = xtask_errors(json.loads(report.read_text()))
     except (OSError, ValueError) as error:
-        return Check("xtask-quality", False, f"no report: {error}")
+        return Check("xtask-quality", False, f"no report: {error}; {tail(said)}")
     return Check("xtask-quality", not errors, "no error-level finding" if not errors else "; ".join(errors[:5]))
 
 
