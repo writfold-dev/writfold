@@ -301,6 +301,15 @@ inductive native.absent.Why where
 | NotAlone : native.absent.Why
 | PlanNotAllowed : native.absent.Why
 
+/-- [writfold_core::native::absent::Goes]
+    Source: 'crates/writfold-core/src/native/absent.rs', lines 154:0-161:1
+    Visibility: public -/
+@[discriminant isize]
+inductive native.absent.Goes where
+| Put : native.absent.Goes
+| Hand : native.absent.Goes
+| Unanswered : native.absent.Goes
+
 /-- [writfold_core::native::approval::Mode]
     Source: 'crates/writfold-core/src/native/approval.rs', lines 40:0-45:1
     Visibility: public -/
@@ -458,6 +467,15 @@ inductive native.policy.Refusal where
 inductive native.policy.Need where
 | DeclaredSkill : native.policy.Need
 | Other : native.policy.Need
+
+/-- [writfold_core::native::provider::Goes]
+    Source: 'crates/writfold-core/src/native/provider.rs', lines 31:0-35:1
+    Visibility: public -/
+@[discriminant isize]
+inductive native.provider.Goes where
+| Send : native.provider.Goes
+| Ask : native.provider.Goes
+| Refuse : native.provider.Goes
 
 /-- [writfold_core::native::receipt::Found]
     Source: 'crates/writfold-core/src/native/receipt.rs', lines 73:0-76:1

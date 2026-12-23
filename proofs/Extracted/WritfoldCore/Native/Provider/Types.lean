@@ -28,13 +28,4 @@ inductive native.provider.Wear where
 | Attach : native.provider.Wear
 | Bare : native.provider.Wear
 
-/-- [writfold_core::native::provider::Goes]
-    Source: 'crates/writfold-core/src/native/provider.rs', lines 31:0-35:1
-    Visibility: public -/
-@[discriminant isize]
-inductive native.provider.Goes where
-| Send : native.provider.Goes
-| Ask : native.provider.Goes
-| Refuse : native.provider.Goes
-
 end writfold_core

@@ -56,13 +56,4 @@ inductive native.absent.Giver where
 | Program : native.absent.Giver
 | Unsaid : native.absent.Giver
 
-/-- [writfold_core::native::absent::Goes]
-    Source: 'crates/writfold-core/src/native/absent.rs', lines 154:0-161:1
-    Visibility: public -/
-@[discriminant isize]
-inductive native.absent.Goes where
-| Put : native.absent.Goes
-| Hand : native.absent.Goes
-| Unanswered : native.absent.Goes
-
 end writfold_core
