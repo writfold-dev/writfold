@@ -41,6 +41,25 @@ The regular install brings both: `writfold`, the command you type, and `writfold
 
 A file in a format outside its row is not half-read. Core's parser refuses it with its own message, and a profile in an unsupported format is not declared (a test pins this); the session starts no turn on a policy that does not parse. A harness and a Core of different releases are not a supported pair: install both from one release.
 
+## Driven by another program
+
+A turn run with `--prompt` has no operator. **It only reads, unless `--write`
+is given** ([#1074](https://github.com/writfold-dev/writfold/issues/1074)). This
+is what the turn is granted, not a request in the prompt:
+
+- Without `--write`: reading, searching, the `kb` verbs that read, skills and
+  commands that do not write. An edit, a command that writes or asks to leave
+  the sandbox, delivery, publishing and a commit are refused.
+- With `--write`: also edits and commands that write, in the work tree it was
+  started in. It starts only while no other session of that tree is open. The
+  next turn does not inherit it.
+- With and without: no child agent, no mail, no `gate run`, and nothing written
+  in the KB by `kb`. A call that would ask you is refused.
+- It does not start inside a session's command.
+
+A turn that was refused a change for want of `--write` says so on its last line
+and exits 8.
+
 ## A scripted session
 
 ```sh

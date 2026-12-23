@@ -135,6 +135,10 @@ struct Options {
     /// it, `--model` opens the interactive session in this terminal.
     #[arg(long)]
     prompt: Option<String>,
+    /// With `--prompt`: let the turn edit files and run commands that write,
+    /// in this work tree. Without it the turn only reads.
+    #[arg(long, requires = "prompt")]
+    write: bool,
     /// Show the tool roots this project's `.writfold/harness.toml` declares
     /// and, when the operator answers yes, accept them on this machine.
     #[arg(long, conflicts_with_all = ["script", "model", "once"])]

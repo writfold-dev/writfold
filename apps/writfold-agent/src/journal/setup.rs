@@ -24,6 +24,7 @@ pub(super) fn encode(setup: &writfold_harness::event::Setup) -> Value {
         "never_outside": s.never_outside,
         "confirm": s.confirm, "ask_wait_s": s.ask_wait_s,
         "own_trees": setup.own_trees, "no_operator": setup.no_operator,
+        "program_write": setup.program_write,
     })
 }
 
@@ -95,5 +96,6 @@ pub(super) fn decode(v: &Value) -> Result<writfold_harness::event::Setup, String
         no_operator: v["no_operator"]
             .as_bool()
             .ok_or("configure: no no_operator")?,
+        program_write: v["program_write"].as_bool(),
     })
 }

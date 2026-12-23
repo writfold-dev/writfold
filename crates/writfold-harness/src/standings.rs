@@ -111,6 +111,11 @@ fn writes(args: &str) -> bool {
     args.contains("\"write\"") && !args.contains("\"write\":false")
 }
 
+/// Whether a command asks to write, or to leave the sandbox, where it could.
+pub(crate) fn changes(call: &Call) -> bool {
+    writes(&call.args) || flag(&call.args, "outside")
+}
+
 /// Everything a call reaches for, never empty. A call may need several
 /// rungs at once; the operator is asked about all of them in one box, and
 /// one answer covers exactly those (#969).

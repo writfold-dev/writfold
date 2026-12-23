@@ -10,6 +10,7 @@ A line marked **fix** changed an answer that was wrong; anything depending on th
 
 ## Unreleased
 
+- **A `--prompt` turn only reads unless `--write` is given** ([#1074](https://github.com/writfold-dev/writfold/issues/1074)). It edits nothing, runs no command that writes, spawns no child and writes nothing in the KB; a turn that wanted to change something says so on its last line and exits 8. With `--write` it edits and runs commands that write in the work tree, only while no other session of that tree is open. No turn starts inside a session's command. **If a script of yours edits through `--prompt`, add `--write`.**
 - **fix: a context cut puts back only what the main conversation holds** ([#1189](https://github.com/writfold-dev/writfold/issues/1189)): not a subagent's skill, and not one a rewind took away, also after a resume.
 - **fix: a context cut after a resume keeps the skills** loaded before it ([#868](https://github.com/writfold-dev/writfold/issues/868)).
 - **fix: `read agent:N` has every call the subagent asked for** ([#1191](https://github.com/writfold-dev/writfold/issues/1191)), its own spawns included, the parent's later messages, and a line naming its profile.

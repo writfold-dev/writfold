@@ -119,6 +119,7 @@ impl CorePolicy {
         let skill = tools::Skill {
             skills: Skills::open(&ws.root, cwd),
             kb: tools::Kb {
+                reads_only: false,
                 kb: ws.root.clone(),
                 cwd: cwd.to_path_buf(),
                 session: id.clone(),
