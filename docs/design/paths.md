@@ -32,7 +32,8 @@ Claude Code also adds the `CLAUDE.md` files of the folders above a file named wi
 
 **What the design rests on**
 
-- A path is made by a pick: Enter or Tab on a row, or a space after a word that is exactly a row's name. Nothing else makes one. A pasted `@~/notes.md`, a recalled prompt and a word the list was closed on with Esc are text, and no file is read for them. To make a pasted word a path, edit it: the list opens on it.
+- A path is made by a pick: Enter or Tab on a row, or a name typed out in full. Typed in full means every letter came from a key with the list open, a space or sending ends the word, and it names exactly one file or folder inside the project. So `@src/config.rs` typed and followed by a space is attached, as in Claude Code. A name the listing has not reached is looked up by itself, and no key waits for that.
+- Nothing else makes one. A pasted `@~/notes.md`, a recalled prompt, a name outside the project and a word the list was closed on with Esc are text, and no file is read for them. To make a pasted word a path, type a key in it: the list opens, and Enter picks.
 - Each path is one call the harness makes when the prompt goes to the model: `read` for a file, `search` for a folder's names. The call is judged at `pre-tool`, recorded and given a receipt like any call of the model's, so a deny rule, a question and the ledger hold for it. Nothing reads a file beside that road.
 - The reads of one prompt go one at a time, in the prompt's order. `read` gives the limits (2,000 lines or 256 KiB a file), and the search's walk gives the names (200,000 entries or 20 seconds).
 - The names are walked once, away from the keys, and each letter narrows what is already held. No key waits for the disk.
@@ -136,7 +137,7 @@ A picked path is text, in the tone of what the harness does itself, with a space
 
 **Planned.** That Esc closes the menu and Tab accepts is Claude Code's documented binding. Where the list opens is our rule.
 
-The list opens at the start of the prompt or after a space, a quote or an opening bracket, and never for pasted text. So an email address never opens it. A decorator does, finds nothing and is sent as typed; a space or Esc ends the list. Esc keeps the text and the list stays closed for that word.
+The list opens at the start of the prompt or after a space, a quote or an opening bracket, and never for pasted text. So an email address never opens it. A decorator does, finds nothing and is sent as typed; a space or Esc ends the list. Esc keeps the text and the list stays closed for that word: after it `@config` is not a path, even when a file has that name.
 
 ![An @ that is not a path, and Esc](paths/notpath.svg)
 
@@ -154,7 +155,7 @@ The sent prompt keeps its words. Under it one host block says what went with it:
 
 **Planned.** Claude Code sends only the path of a file its reader refuses, and leaves out what a deny rule matches. Saying each case in the transcript is ours.
 
-The prompt is always sent, and the model is told the same words as you. A file over the limit of a `read` (2,000 lines or 256 KiB) gives its first part. An image or a file that is not text gives its path. A file that has gone is red. A word that was never picked, like `@types/node` here, is text: nothing is read and nothing is said. A rule's deny has the four parts every refusal has.
+The prompt is always sent, and the model is told the same words as you. A file over the limit of a `read` (2,000 lines or 256 KiB) gives its first part. An image or a file that is not text gives its path. A file that has gone is red. A word that names no file, like `@types/node` here, is text: nothing is read and nothing is said. A name typed in full and sent before it could be looked up is sent as text, and the row says so. A rule's deny has the four parts every refusal has.
 
 ![What could not go with it](paths/sentnot.svg)
 

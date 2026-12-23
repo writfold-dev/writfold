@@ -28,7 +28,9 @@ text after the prompt, so the model has it without asking.
 
 Three decisions carry the rest:
 
-1. **Only a pick makes a path.** A pasted or recalled `@word` is text.
+1. **Only a pick makes a path.** A row taken with Enter or Tab, or a name
+   typed out in full, key by key, with the list open. A pasted or recalled
+   `@word` is text.
 2. **A path is a call.** The harness makes a `read` call for it, and the
    engine judges, records and releases that call as it does the model's.
 3. **No new kernel.** Every decision is one an existing proved kernel
@@ -52,11 +54,11 @@ is corrected with this RFC:
 
 | The page said | The code | Decided |
 |---|---|---|
-| A word is a path when it was picked, or when at sending it names a file that exists; pasted paths work | A pasted log or web page can hold `@.env` or `@~/.ssh/id_ed25519`. Sending it would read a file nobody named | Only a pick makes a path |
+| A word is a path when it was picked, or when at sending it names a file that exists; pasted paths work | A pasted log or web page can hold `@.env` or `@~/.ssh/id_ed25519`. Sending it would read a file nobody named | Only a pick makes a path: a row taken, or a name typed in full by keys |
 | A path outside the project is asked about by a box of its own, with Yes, No and Back | `read` refuses every path outside the work tree (`tools/read.rs`, `load`). A box for folders exists, with a session answer (#981). The read is judged after the prompt is released, so nothing can go back to the editor | The existing box and its answers; no Back; a later part (#1052) |
 | A folder gives a listing with the receipt a `Read` would have | `read` refuses a folder and names the search that lists it | The harness's call for a folder is a `search` |
 | Past 256 KiB in all, the path only | Reads of one prompt would each need to know what the others returned | One read at a time, each within what is left; the file that passes the total is `partial`, not dropped |
-| A word with a `/` that names nothing is said once in the transcript | With decision 1 an unpicked word is text | Nothing is said |
+| A word with a `/` that names nothing is said once in the transcript | It is text, like any word | Nothing is said. Only a typed name not looked up before sending is said |
 | `…` cut paths, with `...` in ASCII "to settle when it is built" | `list.rs` already cuts paths at the front, and `glyph.rs` writes `…` as `~`: the fault exists today | `...` for a cut path, in every list (#1044) |
 
 ## Behaviour
@@ -67,17 +69,36 @@ is corrected with this RFC:
 an opening bracket, opens the list for the word at the cursor. Pasted text
 never opens it.
 
-A path is made in three ways, and all three are one act of the operator at
-the list:
+A path is made in two ways, and both are the operator's own keys at an
+open list:
 
-- Enter or Tab on a row;
-- a space after a word that is exactly a row's name;
-- a space after a folder's `/`, inside that folder.
+- **A row is taken:** Enter or Tab on it.
+- **A name is typed in full.** Every letter of the word came from a key,
+  the list was open on it, and a space or sending ends it. It is a path
+  when it names exactly one file or folder inside the work tree. Someone
+  who types `@src/config.rs` and goes on gets the file, as in Claude Code.
 
-Nothing else makes one. Text that was pasted, a word the list was closed on
-with Esc, and a decorator such as `@lru_cache` are text. No file is read for
-them and nothing is said about them. To make a pasted word a path, edit it:
-a key typed in an `@word` opens the list on it, and Enter picks.
+A typed name is checked against the names held. When the walk has not
+reached it, that one name is looked up directly, on the names thread; the
+key does not wait. The word becomes a path when the answer comes and the
+word still stands. When the prompt is sent before the answer, the word is
+sent as text, nothing is read, and the transcript and the model are told
+`sent as text: PATH was not looked up before the prompt was sent`.
+
+Nothing else makes a path:
+
+- **Pasted text.** A word that holds one pasted letter is not "typed in
+  full". A key typed in it opens the list, and then only Enter or Tab on a
+  row makes it a path.
+- **A recalled prompt**, until its paths are kept (#1051).
+- **Esc.** Closing the list on a word says it is not a path, and a space or
+  sending after that makes none.
+- **A name outside the work tree.** `@~/x`, `@/x` and `@../x` are paths
+  only by Enter or Tab on their row (#1052).
+- **A word that names nothing**, such as `@lru_cache` or `@types/node`, or
+  that names more than one thing.
+
+No file is read for these and nothing is said about them.
 
 The draft holds the place of each path. An edit inside a path makes it text
 again. A submitted prompt carries its paths beside its text, in order, to
@@ -249,22 +270,31 @@ is wired. This RFC adds two things that look like decisions. Neither needs
 a kernel, for the reasons below. A builder who finds one that does stops
 and states its law first.
 
-**When a word is a path.** There is no function that decides it from a
-word. A path is a value the list's reducer makes when it handles a pick,
-and no other code can make one: the type's constructor is private to
-`crates/writfold-harness-view/src/paths.rs`. A paste goes through
-`Draft::insert`, which makes none. This is tested, with the discipline
-"removing this check fails a test":
+**When a word is a path.** A path is a value only the list's reducer can
+make: the type's constructor is private to
+`crates/writfold-harness-view/src/paths.rs` and has two callers, a row
+taken and a name typed in full. The second is a pure predicate over four
+facts the editor holds: every letter came from a key, the list is open on
+the word (so Esc did not close it), the name is inside the work tree, and
+it names exactly one listed or looked-up entry. A paste goes through
+`Draft::insert`, which makes no path and marks the word as not typed.
 
-- a property test over generated keys and pastes: every path of a
-  submitted prompt came from a pick, and a prompt built from pastes alone
-  has none;
-- mutants: a paste that opens the list; a word made a path at send because
-  it names a file.
+It stays in the view and is tested, not proved: it reads the editor's
+state, which no kernel sees, and what it lets through is then judged as a
+call by the kernels below. The tests follow "removing this check fails a
+test":
 
-If a later change lets anything but a pick make a path (reading typed words
-at send, for one), that is a decision about what may be read. It then gets
-a kernel in `crates/writfold-core` and a law in `proofs/Calculus` first.
+- a property test over generated keys, pastes, recalls and Esc: every path
+  of a submitted prompt came from one of the two callers; a word with a
+  pasted letter is a path only after Enter or Tab on a row; a prompt built
+  from pastes and recalls alone has none; a word closed with Esc is none;
+- mutants, one for each fact: a pasted letter counted as typed; Esc
+  ignored; a name outside the work tree accepted; a name that matches two
+  entries accepted; a name not yet looked up accepted at send.
+
+A change that lets a word become a path without the operator's keys at the
+list is a decision about what may be read. It gets a kernel in
+`crates/writfold-core` and a law in `proofs/Calculus` first.
 
 **Whether an attached file is read, and what its result claims.** Existing
 kernels decide all of it, and none is changed:
@@ -379,3 +409,14 @@ tree).
   decide whether an attached file is read and what its result claims; that
   only a pick makes a path is held by a private constructor and a property
   test.
+- 23 December 2026 (amended on review): a name typed in full is a pick
+  too. The first text made a path only from a row taken or a space after a
+  row's exact name, so `@src/config.rs` typed and sent, or typed before
+  the walk reached it, attached nothing and said nothing. Now a word typed
+  key by key with the list open, ended by a space or by sending, is a path
+  when it names exactly one file or folder inside the work tree; a name the
+  walk has not reached is looked up directly, off the key's thread, and one
+  not settled at send is sent as text and said. Pasted and recalled words,
+  names outside the work tree and a word closed with Esc never count. The
+  constructor stays private, with this as its second caller, and the
+  property test covers both.
