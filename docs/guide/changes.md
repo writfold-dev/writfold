@@ -10,7 +10,7 @@ A line marked **fix** changed an answer that was wrong; anything depending on th
 
 ## Unreleased
 
-- The agent rows stand in columns: a child's model, where it is not main's, has a column of its own and the words start in the same place on every row. Within a turn a column only grows ([#1130](https://github.com/writfold-dev/writfold/issues/1130)).
+- The agent rows stand in columns: a child's model, where it is not main's, has a column of its own and the words start in the same place on every row. In the table of `/usage`, main's row names the model of its last request. Within a turn a column only grows ([#1130](https://github.com/writfold-dev/writfold/issues/1130)).
 **In the harness**
 
 - **Name a file with `@`** ([#1043](https://github.com/writfold-dev/writfold/issues/1043)). Typing `@` lists the work tree's files; a picked one, or a name typed in full, is read by the harness when the prompt goes to the model, under the same rules as any read. A pasted `@name` stays text. See [naming files with @](harness.md#naming-files-with-).
