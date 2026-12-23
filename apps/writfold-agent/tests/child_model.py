@@ -178,3 +178,109 @@ for words in ('alpha  small-model·low', 'main  big-model', 'on small-model', 'o
     if words not in usage:
         fail(f'/usage of the resumed session does not say: {words}', usage)
 print('ok   the journal replays each child on the model it ran on, and /usage counts by model')
+
+
+# Allowing a model from the list (#1010), in a terminal: a home with no file,
+# the key asks, the second press writes, and a spawn names the model.
+import shlex
+import time
+
+FRESH = os.path.join(ROOT, 'fresh')
+FILE = f'{FRESH}/.config/writfold/harness.toml'
+SOCK = os.path.join(ROOT, 'tmux.sock')
+os.makedirs(FRESH)
+
+
+def tmux(*args):
+    return subprocess.check_output(['tmux', '-S', SOCK, '-f', '/dev/null', *args], text=True,
+                                   timeout=20)
+
+
+def screen():
+    return tmux('capture-pane', '-p', '-t', 'u')
+
+
+def wait_for(words):
+    for _ in range(150):
+        shown = screen()
+        if words in shown:
+            return shown
+        time.sleep(0.2)
+    fail(f'never showed: {words}', shown)
+
+
+def key(*keys):
+    tmux('send-keys', '-t', 'u', *keys)
+
+
+def open_session(*more):
+    command = ['env', '-i', f'PATH={os.environ["PATH"]}', 'TERM=xterm-256color', f'HOME={FRESH}',
+               f'XDG_STATE_HOME={ROOT}/state', f'OPENAI_API_KEY={KEY}', f'OPENAI_BASE_URL={BASE}',
+               AGENT, '--kb', KB, '--model-id', 'big-model', '--session', 'allowed', *more]
+    tmux('new-session', '-d', '-s', 'u', '-x', '120', '-y', '40', '-c', KB, shlex.join(command))
+    wait_for('big-model')
+
+
+def list_models():
+    key('-l', '/model ')
+    wait_for('ctrl+s subagents')
+
+
+# Down the list until the cursor is on `model`.
+def move_to(model):
+    for _ in range(40):
+        if any(f'❯ {model}' in line for line in screen().splitlines()):
+            return
+        key('Down')
+        time.sleep(0.2)
+    fail(f'the list has no {model}', screen())
+
+
+REQUESTS.clear()
+ARGS[:] = [spawn('alpha', model='gpt-6.2-sol'), spawn('beta', model='gpt-6.2-sol')]
+open_session()
+list_models()
+wait_for('subagents use the session\'s model')
+move_to('gpt-6.2-sol')
+key('C-s')
+wait_for('A subagent may then be started on gpt-6.2-sol')
+if os.path.exists(FILE):
+    fail('the file was written before the question was answered')
+key('C-s')
+wait_for('subagents\n')
+if open(FILE).read() != ('schema = "writfold-harness/1"\n[model]\nchildren = [\n'
+                         '  { id = "gpt-6.2-sol" },\n]\n'):
+    fail('the file it wrote', open(FILE).read())
+key('C-s')
+wait_for('subagents use the session\'s model')
+if 'gpt-6.2-sol' in open(FILE).read():
+    fail('disallowing left the model in the file', open(FILE).read())
+key('C-s')
+wait_for('subagents\n')
+if REQUESTS:
+    fail('the list asked the model something')
+key('Escape')
+time.sleep(0.5)
+key('C-c')  # clears what is typed
+time.sleep(0.5)
+key('-l', PROMPT)
+key('Enter')
+for _ in range(150):
+    if len(named('child')) == 2 and len(named('main')) == 2:
+        break
+    time.sleep(0.2)
+if named('child') != [('gpt-6.2-sol', '')] * 2:
+    fail('the children did not ask on the model just allowed', screen())
+told = json.dumps(REQUESTS[0][1])
+if 'MODELS A CHILD MAY RUN ON' not in told or '- gpt-6.2-sol (efforts' not in told:
+    fail('the model was not told what a child may now run on', told)
+tmux('kill-session', '-t', 'u')
+time.sleep(0.5)
+open_session()
+list_models()
+move_to('gpt-6.2-sol')
+if not any('gpt-6.2-sol' in line and line.rstrip().endswith('subagents')
+           for line in screen().splitlines()):
+    fail('the resumed session does not mark the model', screen())
+tmux('kill-server')
+print('ok   a model is allowed from the list, asked about first, and children run on it')

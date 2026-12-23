@@ -35,7 +35,7 @@ fn the_operators_list_is_read_over_several_lines() -> Result<(), Box<dyn std::er
     assert_eq!(notes, Vec::<String>::new());
     assert!(told.strict);
     assert_eq!(
-        row(&told).unwrap_or_default(),
+        told.briefing().unwrap_or_default(),
         "== MODELS A CHILD MAY RUN ON (`spawn` with `model` and `effort`; omit both for yours, gpt-6.3-astra) ==\n\
          - gpt-6-luna (efforts low, medium): fast, for searches # not a comment\n\
          - other (efforts none, minimal, low, medium, high, xhigh, max)\n\
@@ -69,7 +69,7 @@ fn a_projects_list_only_removes_and_says_what_it_could_not_add()
 #[test]
 fn with_no_list_the_model_is_told_nothing() {
     let (told, _) = told(None, &[], session());
-    assert_eq!(row(&told), None);
+    assert_eq!(told.briefing(), None);
 }
 
 #[test]
@@ -117,5 +117,44 @@ fn two_project_files_are_met_together() -> Result<(), Box<dyn std::error::Error>
         .map(|(id, efforts, _)| (id.as_str(), efforts.as_str()))
         .collect();
     assert_eq!(offered, [("gpt-6-luna", "low")]);
+    Ok(())
+}
+
+#[test]
+fn a_model_is_allowed_in_the_operators_file_and_no_other() -> Result<(), String> {
+    let dir = Tmp::new("child-models-allow")?;
+    let io = |e: std::io::Error| e.to_string();
+    let home = dir.path().join("home");
+    let kept = write(dir.path(), "dotfiles/harness.toml", MINE).map_err(io)?;
+    let linked = home.join(".config/writfold/harness.toml");
+    std::fs::create_dir_all(home.join(".config/writfold")).map_err(io)?;
+    std::os::unix::fs::symlink(&kept, &linked).map_err(io)?;
+    let held = "schema = \"writfold-harness/1\"\n[model]\nchildren = [{ id = \"other\" }]\n";
+    let project = write(dir.path(), "project/.writfold/harness.toml", held).map_err(io)?;
+    let files = Files {
+        home: Some(home),
+        projects: vec![project.clone()],
+    };
+    assert_eq!(files.allow("added", true), Ok(()));
+    assert!(
+        std::fs::symlink_metadata(&linked).map_err(io)?.is_symlink(),
+        "the link stays"
+    );
+    assert!(
+        std::fs::read_to_string(&kept)
+            .map_err(io)?
+            .contains("{ id = \"added\" }")
+    );
+    assert_eq!(std::fs::read_to_string(&project).map_err(io)?, held);
+    let marks = files.marks();
+    assert!(marks.listed);
+    assert_eq!(marks.allowed, ["added", "gpt-6-luna", "other"]);
+    assert_eq!(marks.removed, ["added", "gpt-6-luna"]);
+    assert_eq!(files.allow("added", false), Ok(()));
+    assert_eq!(std::fs::read_to_string(&kept).map_err(io)?, MINE);
+    std::fs::write(&kept, "[model\n").map_err(io)?;
+    let refused = files.allow("added", true);
+    assert!(refused.is_err_and(|why| why.contains("harness.toml")));
+    assert_eq!(std::fs::read_to_string(&kept).map_err(io)?, "[model\n");
     Ok(())
 }

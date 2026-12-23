@@ -232,6 +232,8 @@ pub enum Key {
     Tab,
     /// Close the list; the text stays.
     Esc,
+    /// Allow or disallow the model in focus for subagents (#1010).
+    Allow,
 }
 
 /// What a key asks for.
@@ -243,6 +245,8 @@ pub enum Did {
     Fill(String),
     /// Say why the row in focus cannot be picked.
     Say(String),
+    /// Change whether subagents may use this model.
+    Allow(String),
 }
 
 /// The text of the list one step back, from a model's efforts to the models.
@@ -290,6 +294,12 @@ impl Menu {
             Key::Tab => {
                 let row = rows.get(self.list.at(rows)?)?;
                 Some(Did::Fill(row.id.clone()))
+            }
+            Key::Allow => {
+                let line = self.on(rows)?;
+                let id = line.strip_prefix(models::WORD)?.trim_end();
+                let listed = !typed.strip_prefix(models::WORD)?.contains(' ');
+                listed.then(|| Did::Allow(id.to_owned()))
             }
             Key::List(key) => match self.list.key(key, rows) {
                 // A model typed whole is chosen without its efforts.

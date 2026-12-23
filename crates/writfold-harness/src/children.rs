@@ -267,6 +267,34 @@ impl Told {
     }
 }
 
+/// The most models the row for the model names.
+const MOST: usize = 20;
+
+impl Told {
+    /// The row the model reads of the models it may name for a child; none
+    /// when there is nothing to choose.
+    pub fn briefing(&self) -> Option<String> {
+        let offered = self.offered(&self.session);
+        if offered.is_empty() {
+            return None;
+        }
+        let mut rows = vec![format!(
+            "== MODELS A CHILD MAY RUN ON (`spawn` with `model` and `effort`; omit both for yours, {}) ==",
+            self.session.id
+        )];
+        rows.extend(offered.iter().take(MOST).map(|(id, efforts, note)| {
+            let note = note.as_ref().map(|note| format!(": {note}"));
+            format!("- {id} (efforts {efforts}){}", note.unwrap_or_default())
+        }));
+        let more = offered.len().saturating_sub(MOST);
+        if more > 0 {
+            rows.push(format!("- and {more} more"));
+        }
+        rows.push("== END ==".to_owned());
+        Some(rows.join("\n"))
+    }
+}
+
 /// What a refusal is about, in words.
 fn what(why: Unallowed, spawn: Ask<'_>, profile: Ask<'_>, session: &str) -> String {
     let named = spawn.model.or(profile.model).unwrap_or(session);

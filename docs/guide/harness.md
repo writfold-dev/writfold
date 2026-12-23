@@ -621,6 +621,8 @@ children = [
 ]
 ```
 
+You do not have to write it by hand. In the `/model` list, `Ctrl+S` allows the model under the cursor for subagents, or disallows it, and the row says `subagents`. The first time, it asks and names the file. It changes only the `children` list and keeps your other lines and comments. A file it cannot read is left alone, and it says why. It never writes a project's file; a model the project's list removes says `removed by the project`. The change holds from the next spawn, and the model reads the new list with its next request.
+
 - A child may always run on the session's model. With no `children` list that is the only one, as before.
 - `efforts` caps what a child may ask of that model. Without it, any effort the model takes is allowed. `note` is one line the model reads.
 - A project's `.writfold/harness.toml` may hold a `children` list too. It can only remove models and efforts. A name your list lacks is not added, and the start says so.

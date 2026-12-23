@@ -1,6 +1,6 @@
 //! A child's model (#975): chosen once, at its start, from the spawn, its
 //! profile, the session and the operator's list.
-use crate::children::{Listed, Told};
+use crate::children::{Listed, Takes, Told};
 use crate::engine::Engine;
 use crate::engine::tests::batch::started;
 use crate::engine::tests::fleet::{settle, spawn_wanted};
@@ -153,5 +153,41 @@ fn a_request_is_counted_after_the_view_hears_its_model() {
     assert!(
         said.is_some() && said < counted,
         "{said:?} {counted:?}: {all:?}"
+    );
+}
+
+#[test]
+fn a_changed_list_is_read_with_the_next_request_and_an_unchanged_one_is_not() {
+    let mut engine = engine();
+    let notes = |engine: &Engine| format!("{:?}", engine.agents[&AgentId::MAIN].released);
+    engine.step(Event::Children(Box::new(told())));
+    assert!(
+        !notes(&engine).contains("A CHILD MAY"),
+        "{}",
+        notes(&engine)
+    );
+    let mut more = told();
+    more.operator.push(Listed {
+        id: "added".into(),
+        ..Listed::default()
+    });
+    more.takes.push(Takes {
+        id: "added".into(),
+        efforts: vec!["low".into()],
+    });
+    engine.step(Event::Children(Box::new(more)));
+    assert!(
+        notes(&engine).contains("- added (efforts"),
+        "{}",
+        notes(&engine)
+    );
+    engine.step(Event::Children(Box::new(Told {
+        session: choice("big"),
+        ..Told::default()
+    })));
+    assert!(
+        notes(&engine).contains("your own model only"),
+        "{}",
+        notes(&engine)
     );
 }

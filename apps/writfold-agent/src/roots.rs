@@ -18,6 +18,7 @@ use std::path::{Path, PathBuf};
 use writfold_runtime::contain::holds_home;
 
 mod children;
+pub mod edit;
 mod screen;
 pub use screen::Screen;
 

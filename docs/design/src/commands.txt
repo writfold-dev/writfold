@@ -54,10 +54,37 @@ On a ChatGPT plan the rows are the account's own catalogue, read once when the l
 =
 p ❯ /model
 =
-d   models your plan offers · enter chooses · esc closes
+d   models your plan offers · enter chooses · ctrl+s subagents · esc closes
 l ❯ gpt-6.3-astra       1.05M window · low to max · now medium   in use
 l   another-model       128k window
 l   a-third-model       window not known
+d   subagents use the session's model · ctrl+s allows another for them
+o ~/work/harbor · fix/timeout-default · 2 changed
+s gpt-6.3-astra · effort medium · Using ChatGPT plan · auto · ctx 4%
+t idle · ↑↓ move · enter choose · esc close
+
+## modelsubagents | /model: a model for subagents | built | Allow a model for subagents without editing a file: #1010.
+Ctrl+S allows or disallows the model under the cursor for subagents and marks it. The session's own model is always allowed. A model a project's list removes says so. The first time, the key asks what it means and names the file; after that it only changes it. Only `[model] children` in the operator's own file is edited.
+~ the first time
+=
+p ❯ /model
+=
+d   A subagent may then be started on another-model, at any effort it takes.
+d   This writes ~/.config/writfold/harness.toml.
+d   ctrl+s allows it · esc leaves things as they are
+o ~/work/harbor · fix/timeout-default · 2 changed
+s gpt-6.3-astra · effort medium · Using ChatGPT plan · auto · ctx 4%
+t idle · ↑↓ move · enter choose · esc close
+
+## modelallowed | /model: what subagents may use | built | The marks: #1010.
+The mark is the right column. What a project removed stays in the list, unmarked, and says why.
+=
+p ❯ /model
+=
+d   models your plan offers · enter chooses · ctrl+s subagents · esc closes
+l   gpt-6.3-astra       1.05M window · low to max · now medium   in use
+l ❯ another-model       128k window                              subagents
+l   a-third-model       window not known                         removed by the project
 o ~/work/harbor · fix/timeout-default · 2 changed
 s gpt-6.3-astra · effort medium · Using ChatGPT plan · auto · ctx 4%
 t idle · ↑↓ move · enter choose · esc close

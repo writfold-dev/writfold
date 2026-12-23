@@ -252,7 +252,8 @@ fn drive(
                 | Step::Mode(_)
                 | Step::Rewind(_)
                 | Step::Login
-                | Step::Auth(_) => {}
+                | Step::Auth(_)
+                | Step::Allow { .. } => {}
                 Step::Slash(command) => slashed(&mut scene, command),
                 Step::Answer(replies) => {
                     if let Some(log) = &decide {

@@ -24,7 +24,19 @@ impl Present {
     pub(super) fn menu_key(&mut self, key: slash::Key, scene: &Scene) -> Step {
         let typed = self.surface.typed().to_owned();
         let (_, rows) = self.found(&typed, scene);
+        self.note = None;
+        // A question waits: the same key answers yes, and any other drops
+        // it. Enter then does nothing: it must not choose the model.
+        if let Some(id) = self.asking.take() {
+            if key == slash::Key::Allow {
+                return Step::Allow { id, on: true };
+            }
+            if key == slash::Key::List(list::Key::Enter) {
+                return Step::Continue;
+            }
+        }
         match self.menu.key(key, &typed, &rows) {
+            Some(Did::Allow(id)) => self.allow_key(id, scene),
             Some(Did::Run(line)) => self.run_line(line),
             Some(Did::Fill(text)) => {
                 self.fill(text, key == slash::Key::List(list::Key::Enter));
@@ -36,6 +48,33 @@ impl Present {
             }
             None => Step::Continue,
         }
+    }
+
+    /// Ctrl+S on a model: disallow one that is allowed, allow one that is
+    /// not, asking first where the file has never listed any.
+    fn allow_key(&mut self, id: String, scene: &Scene) -> Step {
+        let used = scene.model.as_ref().unwrap_or(&self.models.used);
+        if id == used.id {
+            self.note = Some(format!(
+                "{id} is the session's model: subagents may always use it"
+            ));
+            return Step::Continue;
+        }
+        if self.models.allowed.contains(&id) {
+            return Step::Allow { id, on: false };
+        }
+        if self.listed_children {
+            return Step::Allow { id, on: true };
+        }
+        self.asking = Some(id);
+        Step::Continue
+    }
+
+    /// What the operator's and the project's files allow subagents.
+    pub fn marked(&mut self, marks: crate::child_models::Marks) {
+        self.listed_children = marks.listed;
+        self.models.allowed = marks.allowed;
+        self.models.removed = marks.removed;
     }
 
     /// Put `text` in the prompt. After Enter the input thread clears its
@@ -181,16 +220,40 @@ impl Present {
         if self.rewind.is_some() {
             return self.rewind_rows(scene, room);
         }
-        if let Some(note) = &self.note {
-            let line = Line::new(Tone::Dim, format!("  {note}"));
-            return vec![layout::fit_line(line, room)];
-        }
         let typed = self.surface.typed();
-        if !self.menu.shows(typed) {
+        let dim = |words: &str| {
+            let line = Line::new(Tone::Dim, format!("  {words}"));
+            layout::fit_line(line, room)
+        };
+        let shows = self.menu.shows(typed);
+        let listing = typed.strip_prefix(models::WORD);
+        let listing = shows && listing.is_some_and(|rest| !rest.contains(' '));
+        // A note takes the list's place, except at the models, where what
+        // Ctrl+S said stands under the list it is about.
+        if let Some(note) = self.note.as_ref().filter(|_| !listing) {
+            return vec![dim(note)];
+        }
+        if !shows {
             return Vec::new();
         }
+        if let Some(id) = &self.asking {
+            return vec![
+                dim(&format!(
+                    "A subagent may then be started on {id}, at any effort it takes."
+                )),
+                dim("This writes ~/.config/writfold/harness.toml."),
+                dim("ctrl+s allows it · esc leaves things as they are"),
+            ];
+        }
         let (header, rows) = self.found(typed, scene);
-        self.menu.lines((&header, &rows), room)
+        let mut lines = self.menu.lines((&header, &rows), room);
+        if listing && !rows.is_empty() {
+            lines.extend(match &self.note {
+                Some(note) => Some(dim(note)),
+                None => models::hint(&self.models).map(dim),
+            });
+        }
+        lines
     }
 }
 

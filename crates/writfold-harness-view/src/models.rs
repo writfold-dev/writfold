@@ -24,6 +24,10 @@ pub struct Models {
     /// outside it is wrong: a plan's catalogue that was read.
     pub whole: bool,
     pub used: ModelChoice,
+    /// The models the operator's `[model] children` allows subagents, and
+    /// those of them a project's list removes (#1010).
+    pub allowed: Vec<String>,
+    pub removed: Vec<String>,
 }
 
 /// The command word and the space the list of models follows.
@@ -106,9 +110,30 @@ fn row(models: &Models, model: &Known) -> Row {
         id: format!("{WORD}{}{next}", model.id),
         label: model.id.clone(),
         middle: format!("{window}{takes}{set}"),
-        right: if used { "in use" } else { "" }.to_owned(),
+        right: mark(models, &model.id).to_owned(),
         off: None,
     }
+}
+
+/// What the right column says of a model. The session's own is always
+/// allowed to subagents, so it says only that it is in use.
+fn mark(models: &Models, id: &str) -> &'static str {
+    let in_list = |list: &[String]| list.iter().any(|one| one == id);
+    if id == models.used.id {
+        "in use"
+    } else if in_list(&models.removed) {
+        "removed by the project"
+    } else if in_list(&models.allowed) {
+        "subagents"
+    } else {
+        ""
+    }
+}
+
+/// The line under the list while subagents have only the session's model.
+pub fn hint(models: &Models) -> Option<&'static str> {
+    let none = models.allowed.iter().all(|id| models.removed.contains(id));
+    none.then_some("subagents use the session's model · ctrl+s allows another for them")
 }
 
 fn efforts(models: &Models, model: &Known, begun: &str) -> Vec<Row> {

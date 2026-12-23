@@ -4,13 +4,34 @@ use super::{Engine, spawn_args::Options};
 use crate::{
     children::Source,
     children::{Ask, Picked, Told},
-    event::{Command, ModelChoice, View},
+    event::{Command, ModelChoice, Released, View},
     id::AgentId,
     profile::Profile,
 };
 
 impl Engine {
+    /// The host told the lists. Where they change what a child may have
+    /// since they were last told (#1010), the main agent reads the new row
+    /// with its next request.
     pub(crate) fn told_children(&mut self, told: Told) {
+        let session = self.chosen.as_ref().unwrap_or(&told.session);
+        let changed = (self.children.as_ref())
+            .is_some_and(|before| before.offered(session) != told.offered(session));
+        let now = changed.then(|| {
+            let now = Told {
+                session: session.clone(),
+                ..told.clone()
+            };
+            now.briefing().unwrap_or_else(|| {
+                "A child may now run on your own model only: omit `model` and `effort`.".to_owned()
+            })
+        });
+        if let (Some(text), Some(main)) = (now, self.agents.get_mut(&AgentId::MAIN)) {
+            main.released.push(Released::Note {
+                source: "children".to_owned(),
+                text,
+            });
+        }
         self.children = Some(told);
     }
 

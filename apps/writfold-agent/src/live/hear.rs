@@ -17,6 +17,7 @@ fn during(event: &Event) -> bool {
         event,
         Event::Mode(_)
             | Event::Model(_)
+            | Event::Children(_)
             | Event::Prompt { .. }
             | Event::TakeBack
             | Event::OperatorMail { .. }

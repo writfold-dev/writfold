@@ -9,6 +9,8 @@ fn models() -> Models {
     Models {
         header: "models".into(),
         whole: false,
+        allowed: Vec::new(),
+        removed: Vec::new(),
         all: vec![
             known("big-one", Some(1_050_000), &["low", "high"]),
             known("small", Some(128_000), &[]),
@@ -135,5 +137,25 @@ fn an_effort_a_model_does_not_take_is_refused_with_its_efforts() {
     assert!(
         why.contains("it takes none, minimal, low, medium, high, xhigh, max ·"),
         "{why}"
+    );
+}
+
+#[test]
+fn a_model_says_whether_subagents_may_use_it() {
+    let mut models = models();
+    assert!(hint(&models).is_some());
+    models.allowed = vec!["big-one".into(), "small".into(), "new".into()];
+    models.removed = vec!["new".into()];
+    let marks: Vec<String> = rows(&models, "/model ")
+        .map_or_else(Vec::new, |(_, rows)| rows)
+        .into_iter()
+        .map(|row| row.right)
+        .collect();
+    assert_eq!(marks, ["in use", "subagents", "removed by the project"]);
+    assert_eq!(hint(&models), None);
+    models.allowed = vec!["new".into()];
+    assert!(
+        hint(&models).is_some(),
+        "what the project removed allows none"
     );
 }

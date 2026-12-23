@@ -8,6 +8,8 @@ The commands of the composer and the screens they add, as planned in the [daily 
 | [/status](#status) | built |
 | [/skills](#skills) | built |
 | [/model](#model) | built |
+| [/model: a model for subagents](#modelsubagents) | built |
+| [/model: what subagents may use](#modelallowed) | built |
 | [/resume](#resume) | built |
 | [/resume at sixty columns](#resume60) | built |
 | [/tree](#tree) | planned |
@@ -62,6 +64,24 @@ The skills of Core's definition table, as pinned at session start. Ctrl+O reads 
 On a ChatGPT plan the rows are the account's own catalogue, read once when the list opens. Enter on a model that takes an effort shows its efforts as a second list. A name the plan's catalogue lacks, or an effort the model does not take, is answered at once and not set; `--force` sets it anyway. A choice made while a turn runs is used by the turn's next request; a child that is running keeps its model. The status box names the effort when it is not the model's own.
 
 ![/model](commands/model.svg)
+
+<a id="modelsubagents"></a>
+## /model: a model for subagents
+
+**Built.** Allow a model for subagents without editing a file: [#1010](https://github.com/writfold-dev/writfold/issues/1010).
+
+Ctrl+S allows or disallows the model under the cursor for subagents and marks it. The session's own model is always allowed. A model a project's list removes says so. The first time, the key asks what it means and names the file; after that it only changes it. Only `[model] children` in the operator's own file is edited.
+
+![/model: a model for subagents](commands/modelsubagents.svg)
+
+<a id="modelallowed"></a>
+## /model: what subagents may use
+
+**Built.** The marks: [#1010](https://github.com/writfold-dev/writfold/issues/1010).
+
+The mark is the right column. What a project removed stays in the list, unmarked, and says why.
+
+![/model: what subagents may use](commands/modelallowed.svg)
 
 <a id="resume"></a>
 ## /resume

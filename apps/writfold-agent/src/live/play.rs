@@ -192,7 +192,7 @@ impl Table<'_> {
         mut earlier: Earlier,
     ) -> io::Result<Next> {
         let mut signin = SignIn::new(self.source.clone());
-        let mut catalogue = Catalogue::new(self.source.clone(), self.ids.clone());
+        let mut catalogue = Catalogue::new(self.source.clone(), self.ids.clone(), at);
         let looks = Looks::new();
         let mut scene = Scene::default();
         scene.opened(&self.opening(present, (live, at)));
@@ -258,6 +258,7 @@ impl Table<'_> {
                     }
                     return Ok(Next::Leave);
                 }
+                Step::Allow { id, on } => catalogue.allow(present, (&id, on), &scene, live),
                 Step::Slash(Command::Model(choice, force)) => {
                     match present.refusal(&choice).filter(|_| !force) {
                         Some(why) => scene.note(&escape(&why)),
@@ -323,7 +324,7 @@ fn act(step: Step, live: &Live, scene: &Scene) {
         Step::Stop(agent) => return stop(live, scene, agent),
         Step::Interrupt => return stop(live, scene, AgentId::MAIN),
         // The loop's own.
-        Step::Continue | Step::Login | Step::Auth(_) | Step::Quit => return,
+        Step::Continue | Step::Login | Step::Auth(_) | Step::Allow { .. } | Step::Quit => return,
     };
     send(live, event);
 }
@@ -374,7 +375,7 @@ fn command_event(command: Command) -> Option<Event> {
     }
 }
 
-fn send(live: &Live, event: Event) {
+pub(super) fn send(live: &Live, event: Event) {
     tell(live, Msg::Event(event));
 }
 
