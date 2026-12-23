@@ -348,7 +348,7 @@ mod loads;
 pub use browsers::{is_browsers, point as point_browsers};
 pub use cargo::is_registry;
 pub use cargo::only_the_registry;
-pub use first::{First, Machine};
+pub use first::{First, Machine, wanted};
 pub use libs::{named_library, stands};
 #[cfg(test)]
 mod tests;

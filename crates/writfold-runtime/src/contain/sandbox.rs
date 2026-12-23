@@ -195,6 +195,8 @@ pub struct Tools {
     pub path: Vec<PathBuf>,
     /// Variables that pass through, with the values this process has.
     pub env: Vec<(String, String)>,
+    /// Folder links made again inside: where each stands, and where it leads.
+    pub links: Vec<(PathBuf, PathBuf)>,
 }
 
 /// One sandbox: the work tree and the KB, what is writable, and the
@@ -349,6 +351,9 @@ pub(super) fn command_keeping(spec: &Spec<'_>, own: &[PathBuf]) -> Command {
     let mut held = Held::default();
     for root in &tools.bind {
         held.bind(&mut cmd, "--ro-bind", root);
+    }
+    for (link, leads) in &tools.links {
+        cmd.arg("--symlink").arg(leads).arg(link);
     }
     // A credential file is bound over by the null device: it reads as empty.
     for file in &tools.masked {

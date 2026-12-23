@@ -28,8 +28,10 @@ pub enum Choice {
 pub struct Offer {
     /// The programs of one folder, and that folder.
     pub programs: Vec<(String, String)>,
-    /// What a yes shows.
-    pub folders: Vec<String>,
+    /// What a yes shows: each folder once, and what of it.
+    pub folders: Vec<Group>,
+    /// The words of the answer that shows them, with their count.
+    pub yes: String,
     /// How many folders are shown already.
     pub already: usize,
     /// What the registry brings, when it is among the folders.
@@ -40,6 +42,46 @@ pub struct Offer {
     pub libraries: bool,
     /// Where the reader is.
     pub reading: Reading,
+}
+
+/// One folder of what a yes shows.
+#[derive(Clone, Debug, Default, Eq, PartialEq)]
+pub struct Group {
+    pub folder: String,
+    /// The only things of it that are shown; none when all of it is.
+    pub parts: Vec<Part>,
+}
+
+/// Some of a folder: what they are, and each by name.
+#[derive(Clone, Debug, Default, Eq, PartialEq)]
+pub struct Part {
+    pub says: String,
+    pub names: Vec<String>,
+}
+
+impl Part {
+    /// The part's rows in `width` cells: what it is, then every name, with
+    /// later rows indented.
+    fn rows(&self, width: usize, measure: fn(char) -> usize) -> Vec<(String, String)> {
+        let cells = |text: &str| text.chars().map(measure).sum::<usize>();
+        let mut rows = vec![(format!("  {}", decide::escape(&self.says)), String::new())];
+        for name in &self.names {
+            let name = decide::escape(name);
+            let fits = rows.last().is_some_and(|(head, names)| {
+                let used = cells(head).saturating_add(cells(names));
+                used.saturating_add(cells(&name)).saturating_add(2) <= width
+            });
+            if !fits {
+                rows.push(("   ".to_owned(), String::new()));
+            }
+            if let Some((_, names)) = rows.last_mut() {
+                names.push(' ');
+                names.push(' ');
+                names.push_str(&name);
+            }
+        }
+        rows
+    }
 }
 
 /// How far the rows were read, and the focused answer.
@@ -164,50 +206,38 @@ impl Offer {
 
     /// The rows between the question and the answers.
     fn rows(&self, width: usize, room: Room) -> Vec<Line> {
-        let named = width.saturating_sub(NAME).max(1);
-        let mut rows = Vec::new();
-        let mut put = |name: &str, value: &str, path: bool| {
-            let parts: Vec<(bool, String)> = if path {
-                (decide::command_lines(value, named, room.measure).into_iter())
-                    .map(|row| (row.wrapped, row.text))
-                    .collect()
-            } else {
-                let wrapped = layout::wrap(&decide::escape(value), named, room.measure);
-                wrapped.into_iter().map(|row| (false, row)).collect()
-            };
-            for (index, (wrapped, text)) in parts.into_iter().enumerate() {
-                let name = match (index, wrapped) {
-                    (0, _) => format!("{name:<NAME$}"),
-                    (_, true) => format!("{:>NAME$}", "┆ "),
-                    (_, false) => " ".repeat(NAME),
-                };
-                rows.push(gutter(&[(Tone::Dim, &name), (Tone::Plain, &text)]));
-            }
+        let mut rows = Rows {
+            named: width.saturating_sub(NAME).max(1),
+            measure: room.measure,
+            all: Vec::new(),
         };
         for (at, (names, folder)) in self.programs.iter().enumerate() {
             let head = if at == 0 { "programs" } else { "" };
-            put(head, &format!("{names}   {folder}"), true);
+            rows.put(head, &format!("{names}   {folder}"), true);
         }
-        for (at, folder) in self.folders.iter().enumerate() {
-            put(if at == 0 { "folders" } else { "" }, folder, true);
+        for (at, group) in self.folders.iter().enumerate() {
+            rows.put(if at == 0 { "folders" } else { "" }, &group.folder, true);
+            for part in &group.parts {
+                rows.part(part);
+            }
         }
         match self.already {
             0 => {}
-            1 => put("already", "1 folder is shown already", false),
-            n => put("already", &format!("{n} folders are shown already"), false),
+            1 => rows.put("already", "1 folder is shown already", false),
+            n => rows.put("already", &format!("{n} folders are shown already"), false),
         }
         if let Some(also) = &self.also {
-            put("also", also, false);
+            rows.put("also", also, false);
         }
         for (at, says) in self.left_out.iter().enumerate() {
-            put(if at == 0 { "left out" } else { "" }, says, false);
+            rows.put(if at == 0 { "left out" } else { "" }, says, false);
         }
-        put(
+        rows.put(
             "to undo",
-            "delete the folder's line in ~/.config/writfold/added-tool-roots",
+            "delete the path's line in ~/.config/writfold/added-tool-roots",
             false,
         );
-        rows
+        rows.all
     }
 
     /// The box in `room` on a screen `height` rows high.
@@ -258,12 +288,10 @@ impl Offer {
             }
         }
         push(&mut out, room, Line::new(Tone::Faint, "│"));
-        let yes = match self.folders.len() {
-            n if self.libraries => format!("Yes, show these {n}"),
-            1 => "Yes, show this folder".to_owned(),
-            n => format!("Yes, show these {n} folders"),
-        };
-        for (at, label) in [yes.as_str(), "No, show nothing"].into_iter().enumerate() {
+        for (at, label) in [self.yes.as_str(), "No, show nothing"]
+            .into_iter()
+            .enumerate()
+        {
             let focused = at == self.at();
             let mark = if focused { "❯ " } else { "  " };
             let text = format!("{}. {label}", at.saturating_add(1));
@@ -284,6 +312,46 @@ impl Offer {
             push(&mut out, room, Line::new(Tone::Dim, format!("   {row}")));
         }
         out
+    }
+}
+
+/// The rows of the box as they are written: a name, then what it says.
+struct Rows {
+    /// The cells left beside the name.
+    named: usize,
+    measure: fn(char) -> usize,
+    all: Vec<Line>,
+}
+
+impl Rows {
+    fn put(&mut self, name: &str, value: &str, path: bool) {
+        let parts: Vec<(bool, String)> = if path {
+            (decide::command_lines(value, self.named, self.measure).into_iter())
+                .map(|row| (row.wrapped, row.text))
+                .collect()
+        } else {
+            let wrapped = layout::wrap(&decide::escape(value), self.named, self.measure);
+            wrapped.into_iter().map(|row| (false, row)).collect()
+        };
+        for (index, (wrapped, text)) in parts.into_iter().enumerate() {
+            let name = match (index, wrapped) {
+                (0, _) => format!("{name:<NAME$}"),
+                (_, true) => format!("{:>NAME$}", "┆ "),
+                (_, false) => " ".repeat(NAME),
+            };
+            let row = gutter(&[(Tone::Dim, &name), (Tone::Plain, &text)]);
+            self.all.push(row);
+        }
+    }
+
+    /// One part of a folder, its names fainter than what says which they are.
+    fn part(&mut self, part: &Part) {
+        let indent = " ".repeat(NAME);
+        for (says, names) in part.rows(self.named, self.measure) {
+            let mut row = gutter(&[(Tone::Dim, &indent), (Tone::Plain, &says)]);
+            row.push(Tone::Faint, &names);
+            self.all.push(row);
+        }
     }
 }
 

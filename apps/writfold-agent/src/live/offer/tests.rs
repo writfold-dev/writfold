@@ -21,7 +21,9 @@ fn programs_of_one_folder_share_a_row_and_the_registry_is_explained() {
         offer.programs,
         [row("cargo, rg", "~/.local/bin"), row("node", "~/node/bin")]
     );
-    assert_eq!(offer.folders, ["~/.cargo/registry/index", "~/.local/bin"]);
+    let folders: Vec<&str> = offer.folders.iter().map(|g| g.folder.as_str()).collect();
+    assert_eq!(folders, ["~/.cargo/registry/index", "~/.local/bin"]);
+    assert_eq!(offer.yes, "Yes, show these 2 folders");
     assert_eq!(offer.also.as_deref(), Some(ALSO));
     assert_eq!(offer.already, 2);
     assert_eq!(

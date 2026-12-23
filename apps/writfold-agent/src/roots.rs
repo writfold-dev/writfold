@@ -21,6 +21,7 @@ mod at;
 mod children;
 pub mod edit;
 mod kept;
+mod links;
 pub mod modes;
 mod offer;
 pub mod own;
@@ -33,7 +34,7 @@ use kept::state_dir;
 pub use kept::{accept, accepted};
 pub use offer::{
     First, Machine, Met, Shared, is_browsers, is_registry, named_library, only_the_registry,
-    point_browsers, shown,
+    point_browsers, shown, wanted,
 };
 pub use reports::Tracker;
 pub use screen::Screen;
@@ -393,7 +394,8 @@ pub struct Roots {
     pub bind: Vec<PathBuf>,
     /// Credential files inside them, bound over by an empty file.
     pub masked: Vec<PathBuf>,
-    /// Roots that are or hold a `bin`, in the order declared.
+    /// Roots that are or hold a `bin`, as they were added. The sandbox's
+    /// `PATH` has them in the operator's order.
     pub path: Vec<PathBuf>,
     /// Variables that pass through, with the values this process has.
     pub env: Vec<(String, String)>,
@@ -407,21 +409,6 @@ pub struct Roots {
 }
 
 impl Roots {
-    /// What the shared sandbox binds.
-    pub fn tools(&self) -> writfold_runtime::contain::Tools {
-        writfold_runtime::contain::Tools {
-            // A library file that is gone, or has become a link elsewhere,
-            // is not bound; the next start asks about what is new.
-            bind: (self.bind.iter())
-                .filter(|path| !offer::named_library(path) || offer::stands(path))
-                .cloned()
-                .collect(),
-            masked: self.masked.clone(),
-            path: self.path.clone(),
-            env: self.env.clone(),
-        }
-    }
-
     /// Resolve `declared` for a session in `tree`: refuse a root that is
     /// the home folder, the file system's root or contains the tree; skip
     /// one that does not exist on this machine.
