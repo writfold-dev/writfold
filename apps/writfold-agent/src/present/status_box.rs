@@ -57,8 +57,9 @@ impl Present {
             .as_deref()
             .or(mailing.as_deref())
             .or(self.armed.then_some("ctrl+c again to exit"))
-            .or(self.hand.said())
             .unwrap_or(doing);
+        let copying =
+            (self.hand.word()).filter(|_| asked.is_none() && mailing.is_none() && !self.armed);
         let owes = scene.owes(AgentId::MAIN);
         let context = scene.context(AgentId::MAIN);
         let due = context.is_some_and(|used| compact::due(used, self.cut_at));
@@ -96,10 +97,18 @@ impl Present {
         } else {
             status::hints(held)
         };
+        let last = match &copying {
+            // An opened agent's row count stays after the word.
+            Some(copying) => {
+                let then = self.opened().map(|_| doing.as_str());
+                status::copy_row(copying, ("╰─ ", then), &hints, room)
+            }
+            None => status::doing(&doing, owes.is_some(), &hints, room),
+        };
         [
             status::place(&fields, room),
             status::facts(&fields, room),
-            status::doing(&doing, owes.is_some(), &hints, room),
+            last,
         ]
     }
 }

@@ -15,7 +15,7 @@
 //! The edit tool gives each row its line number; nothing is counted here.
 use crate::{
     layout::{self, Look, Room},
-    line::{Fill, Line, Tone},
+    line::{Fill, Join, Line, Tone},
     scene::Block,
     working::lasted,
 };
@@ -50,6 +50,8 @@ pub fn diff_rows(out: &mut Vec<Line>, row: &str, room: Room) -> Option<()> {
     // removed.
     let hang = format!("  {} {sign} ", " ".repeat(NUMBER));
     let mut look = Look::new(&lead, &hang, Tone::Plain, Tone::Plain);
+    // The number is the file's; only its alignment is the layout's.
+    look.chrome = lead.len().saturating_sub(number.len().saturating_add(3));
     look.fill = if sign == '-' {
         Fill::Removed
     } else {
@@ -204,19 +206,20 @@ pub fn closing(block: &Block, room: Room, trailer: bool, out: &mut Vec<Line>) {
 pub(crate) fn raw(out: &mut Vec<Line>, text: &str, room: Room) {
     let inner = room.width.saturating_sub(4).max(1);
     let (mut row, mut used) = (String::new(), 0_usize);
+    let mut joins = Join::Break;
+    let drawn =
+        |row: &str, joins| Line::parts(&[(Tone::Faint, "    "), (Tone::Dim, row)]).laid(4, joins);
     for letter in text.chars() {
         let wide = (room.measure)(letter);
         if used.saturating_add(wide) > inner && !row.is_empty() {
-            out.push(Line::parts(&[
-                (Tone::Faint, "    "),
-                (Tone::Dim, &std::mem::take(&mut row)),
-            ]));
+            out.push(drawn(&std::mem::take(&mut row), joins));
+            joins = Join::Cut;
             used = 0;
         }
         row.push(letter);
         used = used.saturating_add(wide);
     }
-    out.push(Line::parts(&[(Tone::Faint, "    "), (Tone::Dim, &row)]));
+    out.push(drawn(&row, joins));
 }
 
 #[cfg(test)]

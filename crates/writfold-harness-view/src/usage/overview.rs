@@ -29,8 +29,8 @@ fn titled(title: &str, right: &[String], room: Room) -> Line {
 
 /// `text` wrapped under no margin: a column sets its own.
 fn sentence(out: &mut Vec<Line>, tone: Tone, text: &str, room: Room) {
-    let rows = crate::layout::wrap(text, room.width, room.measure);
-    out.extend(rows.into_iter().map(|row| Line::new(tone, row)));
+    let rows = crate::layout::joined(text, room.width, room.measure);
+    out.extend((rows.into_iter()).map(|(joins, row)| Line::new(tone, row).laid(0, joins)));
 }
 
 /// The heading and the calendar, in a block `width` cells wide.

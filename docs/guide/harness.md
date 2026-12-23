@@ -545,11 +545,20 @@ A session takes the whole screen (#873). The prompt stays on the last rows and t
 | wheel, PgUp, PgDn | move the transcript; new output does not move it back |
 | Ctrl+Home, Ctrl+End | the start, the end |
 | drag; two presses; three presses | select text; a word or a path; a line |
-| letting go | copies what is selected |
+| letting go | copies what is selected; the status box says how it went |
+| Esc while the button is held | drops the selection and copies nothing |
 | Ctrl+C with a selection | copies it and leaves the prompt as it is |
 | Shift+drag | the terminal's own selection |
 
-The copy goes to the clipboard of the machine you sit at: through PowerShell on WSL, `pbcopy`, `wl-copy`, `xclip` or `xsel`, tmux's buffer, or the terminal itself (OSC 52), which is the way used over SSH. The status line says how many characters were copied, or why not.
+The copy goes to the clipboard of the machine you sit at. The first of these that is there takes it: `pbcopy` on macOS; on WSL `clip.exe` (looked for under the Windows system folder too, when it is not on `PATH`), then `powershell.exe`; `wl-copy`; `xclip`; `xsel`. Where no such program is, and over SSH, the terminal is asked, through tmux's buffer or directly (OSC 52). The selection stays reversed until the next key or press, and the status box says how it went:
+
+| The status box says | What happened |
+| --- | --- |
+| `✓ copied 4 lines, 70 characters · with wl-copy` | that program took the text and ended well |
+| `✓ sent 4 lines, 70 characters to the terminal` | only the terminal was asked; it cannot answer, so this is not `copied`. If it is not there, Shift+drag selects in the terminal itself |
+| `✗ not copied: xclip: Error: Can't open display` | a program failed, did not end within 5 seconds, or there is none and the text is too long for the terminal. It stays until a key |
+
+A copy holds the text and not what is drawn around it: no gutter of a code block, a result or a quote, no child's name in the pager, and a line the screen wrapped is one line again. The text is passed to the program on standard input and is not logged. Selecting works the same in the pager, in an opened agent and on `/usage`; dragging past the first or last row scrolls.
 
 While a turn runs, a line over the prompt says how long it has taken and the tokens the provider has reported for it. When the turn ends, one line in the transcript says the time, the calls and the tokens. A command's output shows as it is printed.
 
@@ -588,7 +597,7 @@ An answer is laid out as it arrives. A construct is drawn once its end has arriv
 | the code behind a gutter, with its spaces | a fenced block |
 | a grid; a cell wraps in its column; `---:` and `:---:` align | a table |
 
-A table whose columns cannot each keep 8 cells (or their own width, if less) is shown as written. `~~text~~`, task boxes, images and HTML stay as written too, and so does a glob or a name such as `*.py` or `snake_case`. A selection copies the text as it is drawn. With `NO_COLOR` or a dumb terminal nothing can be bold, slanted or coloured, so `#`, `**`, `*`, `_` and the backticks stay; the grid, the bar and the rows across are ASCII.
+A table whose columns cannot each keep 8 cells (or their own width, if less) is shown as written. `~~text~~`, task boxes, images and HTML stay as written too, and so does a glob or a name such as `*.py` or `snake_case`. A selection copies the text as it is drawn, without gutters and wraps. With `NO_COLOR` or a dumb terminal nothing can be bold, slanted or coloured, so `#`, `**`, `*`, `_` and the backticks stay; the grid, the bar and the rows across are ASCII.
 
 ### The model
 

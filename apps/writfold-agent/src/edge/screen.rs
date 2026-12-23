@@ -3,7 +3,7 @@
 use super::{Input, Reader};
 use crate::full::WHEEL;
 use crossterm::event::{
-    Event, KeyCode, KeyEvent, KeyEventKind, KeyModifiers, MouseEvent, MouseEventKind,
+    Event, KeyCode, KeyEvent, KeyEventKind, KeyModifiers, MouseButton, MouseEvent, MouseEventKind,
 };
 use writfold_harness_view::usage::Key;
 
@@ -44,7 +44,7 @@ fn leaves(key: &KeyEvent) -> bool {
     }
 }
 
-/// The wheel scrolls the screen; no other part of the mouse acts.
+/// The wheel scrolls the screen.
 fn wheel(mouse: MouseEvent) -> Vec<Input> {
     let key = match mouse.kind {
         MouseEventKind::ScrollUp => Key::Up,
@@ -69,7 +69,17 @@ impl Reader {
     pub(super) fn under_screen(&mut self, event: Event) -> Vec<Input> {
         match event {
             Event::Key(key) if key.kind != KeyEventKind::Release => self.screen_key(&key),
-            Event::Mouse(mouse) => wheel(mouse),
+            // A press, a drag and its end select, as anywhere.
+            Event::Mouse(mouse) => match mouse.kind {
+                MouseEventKind::Down(MouseButton::Left) => vec![Input::Click {
+                    column: mouse.column,
+                    row: mouse.row,
+                }],
+                MouseEventKind::Drag(MouseButton::Left) | MouseEventKind::Up(MouseButton::Left) => {
+                    self.mouse(mouse)
+                }
+                _ => wheel(mouse),
+            },
             Event::Resize(..) => vec![Input::Resize],
             _ => Vec::new(),
         }

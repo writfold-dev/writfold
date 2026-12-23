@@ -167,7 +167,12 @@ pub fn body(tab: Tab, scene: &Scene, about: &About, room: Room) -> Vec<Line> {
         Tab::Models => models::rows(&about.record, room),
     };
     rows.into_iter()
-        .map(|line| layout::fit_line(line, room))
+        .map(|mut line| {
+            // The margin is the screen's, not the text's (#953).
+            let spaces = line.text.len() - line.text.trim_start_matches(' ').len();
+            line.chrome = line.chrome.max(spaces.min(MARGIN));
+            layout::fit_line(line, room)
+        })
         .collect()
 }
 
