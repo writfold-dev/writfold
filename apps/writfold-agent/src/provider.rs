@@ -371,12 +371,12 @@ impl Model for OpenAi {
             })
             .collect();
         let (endpoint, tape) = (&self.endpoint, &self.tape);
-        let got: Vec<Result<transport::Got, String>> =
+        let got: Vec<Result<transport::Got, transport::Lost>> =
             pool::in_order(jobs, pool::WIDTH, |(body, flag, mut tap)| {
                 tape.post(endpoint, body, &flag, &mut |b| tap.bytes(b))
             })
             .into_iter()
-            .map(|done| done.unwrap_or_else(|| Err("the request failed".into())))
+            .map(|done| done.unwrap_or_else(|| Err("the request failed".to_owned().into())))
             .collect();
         bodies
             .iter()
@@ -410,15 +410,31 @@ impl OpenAi {
     }
 
     /// A response, or why there is none, as steps.
-    fn finish(&mut self, agent: AgentId, got: Result<transport::Got, String>) -> Vec<ModelStep> {
+    fn finish(
+        &mut self,
+        agent: AgentId,
+        got: Result<transport::Got, transport::Lost>,
+    ) -> Vec<ModelStep> {
         let steps = self.read(agent, got);
         self.after(agent, steps)
     }
 
-    fn read(&mut self, agent: AgentId, got: Result<transport::Got, String>) -> Vec<ModelStep> {
+    fn read(
+        &mut self,
+        agent: AgentId,
+        got: Result<transport::Got, transport::Lost>,
+    ) -> Vec<ModelStep> {
         let got = match got {
             Ok(got) => got,
-            Err(why) => return self.failed(agent, String::new(), &why),
+            Err(lost) => {
+                // A refusal for a limit is when its headers matter most.
+                let mut steps = self.failed(agent, String::new(), &lost.why);
+                if let Some(stated) = self.stated(&lost.head, None) {
+                    let used = ModelStep::Usage(Used::default());
+                    steps.splice(0..0, [ModelStep::Stated(Box::new(stated)), used]);
+                }
+                return steps;
+            }
         };
         let (mut parser, mut reader) = (sse::Sse::default(), stream::Reader::default());
         for frame in parser.feed(&got.body) {

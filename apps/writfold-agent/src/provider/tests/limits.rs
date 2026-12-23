@@ -1,10 +1,10 @@
 //! The limits a response states (#880): read as stated, or absent.
-use super::loopback::{ok, serve};
+use super::loopback::{Reply, ok, serve};
 use super::*;
 use crate::provider::limits::{Head, READERS, reader};
 use crate::provider::{Endpoint, OpenAi, Secret, Tape};
 use writfold_harness::{
-    event::{Released, Resets, Window},
+    event::{Released, Resets, Used, Window},
     id::AgentId,
     port::{Model, ModelStep},
 };
@@ -174,5 +174,45 @@ fn a_statement_reaches_the_steps_and_no_request() -> TestResult {
     again.set_tape(Tape::replay(&at)?);
     let one = [Released::Prompt { text: "one".into() }];
     assert_eq!(stated(&again.next(AgentId::MAIN, &one)), want);
+    Ok(())
+}
+
+/// A limit reached is when the numbers matter: a refused request's headers
+/// are read too, and a recording keeps them.
+#[test]
+fn a_refused_request_states_its_windows() -> TestResult {
+    let refused = || Reply {
+        status: 429,
+        head: "X-RateLimit-Limit-Tokens: 30000\r\nX-RateLimit-Remaining-Tokens: 0\r\n".into(),
+        body: br#"{"error":{"message":"Rate limit reached","code":"insufficient_quota"}}"#.to_vec(),
+    };
+    let (base, _) = serve(vec![refused()]);
+    let endpoint = Endpoint::new(base, Secret::new(KEY.into())?);
+    let mut model = OpenAi::new(endpoint, "test-model".into());
+    let dir = writfold_runtime::testdir::Dir::new("limits-refused").map_err(|e| e.to_string())?;
+    let at = dir.join("tape.jsonl");
+    model.set_tape(Tape::record(&at)?);
+    let mut again = OpenAi::new(
+        Endpoint::new("replay".into(), Secret::new("replay".into())?),
+        "test-model".into(),
+    );
+    let one = [Released::Prompt { text: "one".into() }];
+    let steps = model.next(AgentId::MAIN, &one);
+    again.set_tape(Tape::replay(&at)?);
+    for steps in [steps, again.next(AgentId::MAIN, &one)] {
+        let [
+            ModelStep::Stated(stated),
+            ModelStep::Usage(used),
+            ModelStep::Failed(_),
+        ] = steps.as_slice()
+        else {
+            return Err(format!("{steps:?}"));
+        };
+        assert_eq!(
+            stated.windows.first().and_then(|w| w.left),
+            Some((0, 30_000))
+        );
+        assert_eq!(*used, Used::default(), "no token is counted");
+    }
     Ok(())
 }

@@ -318,13 +318,18 @@ fn stopping_one_streaming_child_leaves_the_other_untouched() {
     let (stopped, other) = (AgentId(1), AgentId(2));
     let post = |agent: AgentId, body: &'static str| {
         let (endpoint, flag) = (endpoint.clone(), cancels.flag(agent));
-        std::thread::spawn(move || endpoint.post(body, &flag).map(|got| got.body.len()))
+        std::thread::spawn(move || {
+            endpoint
+                .post(body, &flag)
+                .map(|got| got.body.len())
+                .map_err(|lost| lost.why)
+        })
     };
     let (first, second) = (post(stopped, "stuck"), post(other, "fine"));
     std::thread::sleep(std::time::Duration::from_millis(100));
     cancels.stop(stopped, &[stopped]);
     let began = std::time::Instant::now();
-    let first = first.join().unwrap_or(Err("panicked".into()));
+    let first = first.join().unwrap_or(Err("panicked".to_owned()));
     assert_eq!(first, Err("interrupted".to_owned()));
     assert!(began.elapsed() < std::time::Duration::from_secs(50));
     let second = second.join().unwrap_or(Err("panicked".into()));

@@ -10,7 +10,7 @@
 //! never in a recording.
 //! A response is kept as text (lossy for bytes that are not UTF-8).
 use super::limits::Head;
-use super::transport::{Endpoint, Got, Secret};
+use super::transport::{Endpoint, Got, Lost, Secret};
 use serde_json::{Value, json};
 use std::io::Write;
 use std::path::Path;
@@ -114,7 +114,7 @@ impl Tape {
         body: &str,
         cancel: &AtomicBool,
         tap: &mut dyn FnMut(&[u8]),
-    ) -> Result<Got, String> {
+    ) -> Result<Got, Lost> {
         match self {
             Tape::Off => endpoint.post_tapped(body, cancel, tap),
             Tape::Record(file) => {
@@ -131,13 +131,14 @@ impl Tape {
                 let at = match all.iter().position(|e| !e.used && e.request == sent) {
                     Some(at) => at,
                     None => {
-                        let first = first.ok_or("the recording has no exchange left")?;
+                        let first =
+                            first.ok_or_else(|| "the recording has no exchange left".to_owned())?;
                         let why = format!(
                             "this request differs from the recording: {}",
                             first_difference(&all[first].request, &sent)
                         );
                         if !lenient {
-                            return Err(why);
+                            return Err(why.into());
                         }
                         eprintln!("writfold-agent: replay: {why}");
                         first
@@ -146,7 +147,10 @@ impl Tape {
                 let one = &mut all[at];
                 one.used = true;
                 match &one.error {
-                    Some(why) => Err(why.clone()),
+                    Some(why) => Err(Lost {
+                        why: why.clone(),
+                        head: one.head.clone(),
+                    }),
                     None => Ok(Got {
                         body: one.response.clone().into_bytes(),
                         cut: one.cut.clone(),
@@ -162,17 +166,16 @@ impl Tape {
         file: &Mutex<std::fs::File>,
         key: &Secret,
         body: &str,
-        got: &Result<Got, String>,
+        got: &Result<Got, Lost>,
     ) {
         let clean = |text: &str| redact(text, Some(key));
         let line = match got {
             Ok(got) => json!({"request": clean(body),
                 "response": clean(&String::from_utf8_lossy(&got.body)),
                 "cut": got.cut.as_deref().map(clean),
-                "head": got.head.iter()
-                    .map(|(name, said)| (name.clone(), Value::from(clean(said))))
-                    .collect::<serde_json::Map<_, _>>()}),
-            Err(why) => json!({"request": clean(body), "response": "", "error": clean(why)}),
+                "head": named(&got.head, clean)}),
+            Err(lost) => json!({"request": clean(body), "response": "",
+                "error": clean(&lost.why), "head": named(&lost.head, clean)}),
         };
         if let Ok(mut file) = file.lock() {
             #[expect(
@@ -182,6 +185,14 @@ impl Tape {
             let _ = writeln!(file, "{line}").and_then(|()| file.sync_data());
         }
     }
+}
+
+fn named(head: &Head, clean: impl Fn(&str) -> String) -> Value {
+    Value::Object(
+        (head.iter())
+            .map(|(name, said)| (name.clone(), clean(said).into()))
+            .collect(),
+    )
 }
 
 /// Where two request bodies first differ, as a path into the JSON
