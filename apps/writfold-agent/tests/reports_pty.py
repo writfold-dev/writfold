@@ -10,8 +10,8 @@ it got are the bytes shown), already on the tracker, `create` failing after it
 was asked (never told as nothing posted), looked up by the list, no sign-in,
 and a guard rule that refuses. `GH_HOST` and `GH_REPO` point elsewhere and the
 stub checks that neither reaches it. Nothing
-reaches a real tracker. Everything, the home folder too, is in a temporary
-folder. Exits 1 on the first failure.
+reaches a real tracker. Everything is in a temporary folder, the home folder
+too (`own_home`, #1032). Exits 1 on the first failure.
 """
 import http.server
 import json
@@ -22,10 +22,12 @@ import tempfile
 import threading
 import time
 
+import own_home
+
 os.environ['WRITFOLD_SCREEN'] = 'inline'
 
-AGENT = os.path.abspath(sys.argv[1])
-WRITFOLD = os.path.abspath(sys.argv[2])
+AGENT = own_home.binary(1)
+WRITFOLD = own_home.binary(2)
 ROOT = tempfile.mkdtemp()
 KB = os.path.join(ROOT, 'kb')
 SOCK = os.path.join(ROOT, 's.sock')
@@ -33,14 +35,7 @@ BIN = os.path.join(ROOT, 'bin')
 RAN = os.path.join(ROOT, 'gh-ran')
 REQUESTS = []
 
-HOMES = {
-    'HOME': f'{ROOT}/home',
-    'XDG_CONFIG_HOME': f'{ROOT}/home/config',
-    'XDG_STATE_HOME': f'{ROOT}/home/state',
-    'XDG_DATA_HOME': f'{ROOT}/home/data',
-    'XDG_CACHE_HOME': f'{ROOT}/home/cache',
-}
-os.environ.update(HOMES)
+HOMES = {name: os.environ[name] for name in own_home.FOLDERS}
 ELSEWHERE = {'GH_HOST': 'github.example', 'GH_REPO': 'someone/else'}
 
 
@@ -122,6 +117,7 @@ def line(words):
 
 
 EDITOR = f'{BIN}/edit'
+PRIVATE = os.path.join(os.environ['HOME'], 'private.rs')
 put(EDITOR, '#!/bin/sh\nsed -i "s|^Nine rows under a whole receipt.|Eight rows, from $HOME/private.rs.|" "$1"\n', 0o755)
 ID = run(WRITFOLD, 'kb', 'reports', 'list').split('report ')[1].split()[0]
 POSTED = run(WRITFOLD, 'kb', 'reports', 'show', ID, '--posted')
@@ -159,7 +155,7 @@ until('No, keep the draft')
 keys('4', 'Enter')
 until('Eight rows, from')
 NEW = run(WRITFOLD, 'kb', 'reports', 'show', ID, '--posted')
-if 'Eight rows' not in NEW or f'{ROOT}/home/private.rs' in NEW or f'{ROOT}/home/private.rs' in screen():
+if 'Eight rows' not in NEW or PRIVATE in NEW or PRIVATE in screen():
     fail(f'the edit was not redacted: {NEW}')
 for row in NEW.splitlines():
     if row and row not in screen():
@@ -185,7 +181,7 @@ os.makedirs(TRACKER)
 put(f'{BIN}/gh', f"""#!/usr/bin/env python3
 import glob, json, os, sys
 AT = {TRACKER!r}
-args = sys.argv[1:]
+_, *args = sys.argv
 with open(AT + '/calls', 'a') as out:
     out.write(json.dumps(args) + '\\n')
 if args[:2] == ['auth', 'token']:
