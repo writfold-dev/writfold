@@ -354,7 +354,7 @@ laws = ["Calculus.Approval.approval_never_lifts_deny", "Calculus.Approval.pass_n
 function = "native.approval.covers"
 implements = "Calculus.Approval.covers"
 theorem = "Writfold.Core.Conform.approval_covers_implements"
-laws = ["Calculus.Approval.compound_never_covered", "Calculus.Approval.cover_is_prefix", "Calculus.Approval.cover_same_reach", "Calculus.Approval.cover_includes_its_call", "Calculus.Approval.empty_covers_nothing", "Calculus.Approval.lasting_needs_its_own_yes"]
+laws = ["Calculus.Approval.compound_never_covered", "Calculus.Approval.cover_is_prefix", "Calculus.Approval.cover_same_reach", "Calculus.Approval.cover_includes_its_call", "Calculus.Approval.empty_covers_nothing", "Calculus.Approval.lasting_needs_its_own_yes", "Calculus.Approval.lasting_cover_same_words"]
 
 [[link]]
 function = "native.approval.met_after"
@@ -1126,7 +1126,7 @@ laws = ["Calculus.Task.wake_off"]
 function = "native.task.wakes"
 implements = "Calculus.Task.wakes"
 theorem = "Writfold.Core.Conform.task_wakes_implements"
-laws = ["Calculus.Task.wake_only_when_due", "Calculus.Task.wake_off", "Calculus.Task.not_started_never_wakes"]
+laws = ["Calculus.Task.wake_only_when_due", "Calculus.Task.wake_off", "Calculus.Task.not_started_never_wakes", "Calculus.Task.operator_stop_never_wakes"]
 
 [[link]]
 function = "native.task.counted"

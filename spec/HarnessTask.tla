@@ -20,7 +20,8 @@
 (* Mutants (each must fail): KeepOnOwnerEnd, TellTwice, PushMidCall,       *)
 (* StopByPlace, WakeUnbounded, WakeAfterStop, ResumeRunning,               *)
 (* OutcomeWhileRunning, SecondEndWins, StartAfterOwnerEnd,                 *)
-(* DropOnChildReport, ExitBeforeDrained, NotStartedCountsAsTold.           *)
+(* DropOnChildReport, ExitBeforeDrained, NotStartedCountsAsTold,           *)
+(* WakeForOperatorStop.                                                    *)
 (* Probe EndsInInterrupt: a task ends while an interrupt is settling.      *)
 (***************************************************************************)
 EXTENDS Naturals, FiniteSets
@@ -29,7 +30,7 @@ CONSTANTS MaxTasks, SessionLimit, AgentLimit, WakeLimit, MaxPrompts, MaxCrashes,
           KeepOnOwnerEnd, TellTwice, PushMidCall, StopByPlace, WakeUnbounded,
           WakeAfterStop, ResumeRunning, OutcomeWhileRunning, SecondEndWins,
           StartAfterOwnerEnd, DropOnChildReport, ExitBeforeDrained,
-          NotStartedCountsAsTold
+          NotStartedCountsAsTold, WakeForOperatorStop
 
 Agents == {"main", "kid"}
 Tasks == 1..MaxTasks
@@ -250,20 +251,26 @@ Confirm ==
   /\ LET at == IF StopByPlace /\ Running # {}
                THEN CHOOSE t \in Running : \A u \in Running : t <= u
                ELSE focus
-     IN /\ Ends({at}, "stopped")
+     IN /\ Ends({at}, "operator")
         /\ ghost' = ghost \cup (IF at # focus /\ at \in Running THEN {"wrongrow"} ELSE {})
   /\ focus' = 0
   /\ UNCHANGED <<sitting, sess, kid, phase, pending, esc, lastEnd, started, owner, proc,
                  pipe, logged, lines, told, wakes, prompts, crashes>>
 
+\* The ends a turn may be started for: not a start that failed, which its
+\* call was told of, and not the operator's own stop, which they know of.
+Calls == {t \in Due("main") : /\ how[t] # "notstarted"
+                             /\ (how[t] # "operator" \/ WakeForOperatorStop)}
+
 Wake ==
-  /\ sess = "up" /\ phase["main"] = "idle" /\ Due("main") # {}
+  /\ sess = "up" /\ phase["main"] = "idle" /\ Calls # {}
   /\ sitting = "terminal"
   /\ lastEnd = "byItself" \/ WakeAfterStop
   /\ wakes < WakeLimit \/ (WakeUnbounded /\ wakes = WakeLimit)
   /\ wakes' = wakes + 1
   /\ phase' = [phase EXCEPT !["main"] = "ready"]
   /\ ghost' = ghost \cup (IF lastEnd = "stopped" THEN {"wokeafterstop"} ELSE {})
+                  \cup (IF \A t \in Calls : how[t] = "operator" THEN {"wokeforstop"} ELSE {})
   /\ UNCHANGED <<sitting, sess, kid, pending, esc, lastEnd, started, rec, how, owner, proc,
                  pipe, logged, lines, told, focus, prompts, crashes>>
 
@@ -396,6 +403,7 @@ LimitsHold ==
 \* A crash forgets an end that was not journalled, so only the running are counted.
 WakeBounded == wakes <= WakeLimit
 NoWakeAfterStop == "wokeafterstop" \notin ghost
+NoWakeForOperatorStop == "wokeforstop" \notin ghost
 RunningNeverSettles == "outcome" \notin ghost
 ResumeNoneLive == "live" \notin ghost
 NothingDropped == "dropped" \notin ghost

@@ -4867,6 +4867,17 @@ not_started_never_wakes (t : Task) (q : Quiet) (h : t.state = .ended .notStarted
 - Implemented by: `native.task.wakes`
 - Caught by: `task-law-not-started-wakes`
 
+### `Calculus.Task.operator_stop_never_wakes`
+
+A task the operator stopped wakes nobody: they know it ended.
+
+```lean
+operator_stop_never_wakes (t : Task) (q : Quiet) (h : t.state = .ended (.stopped .operator)) : wakes t q = false
+```
+
+- Implemented by: `native.task.wakes`
+- Caught by: `task-law-operator-stop-wakes`
+
 ### `Calculus.Task.woken_turn_keeps_count`
 
 A woken turn never starts the count again.
@@ -5414,14 +5425,34 @@ isPrefix_take (l : List Nat) (n : Nat) : isPrefix (l.take n) l = true
 
 ### `Calculus.Approval.cover_includes_its_call`
 
-The approval recorded from an answer on a call, its first `n ≥ 1` words, covers that call.
+The approval recorded from an answer on a call, its first `n ≥ 1` words, covers that call: for a command left running, all of them.
 
 ```lean
-cover_includes_its_call (g : Reach) (l : Bool) (argv : List Nat) (n : Nat) (h : 0 < n) (hn : argv ≠ []) : covers g l (argv.take n) g l (some argv) = true
+cover_includes_its_call (g : Reach) (l : Bool) (argv : List Nat) (n : Nat) (h : 0 < n) (hn : argv ≠ []) (hw : l = true → argv.length ≤ n) : covers g l (argv.take n) g l (some argv) = true
 ```
 
 - Implemented by: `native.approval.covers`
 - Caught by: `approval-law-cover-fewer-words`
+
+### `Calculus.Approval.isPrefix_same_length`
+
+A prefix as long as the whole is the whole.
+
+```lean
+isPrefix_same_length (a b : List Nat) (h : isPrefix a b = true) (n : a.length = b.length) : a = b
+```
+
+
+### `Calculus.Approval.lasting_cover_same_words`
+
+A yes to a command left running is met only by the same words.
+
+```lean
+lasting_cover_same_words (g c : Reach) (gl : Bool) (words a : List Nat) (h : covers g gl words c true (some a) = true) : words = a
+```
+
+- Implemented by: `native.approval.covers`
+- Caught by: `approval-law-cover-lasting-prefix`
 
 ### `Calculus.Approval.folders_cover_subset`
 
