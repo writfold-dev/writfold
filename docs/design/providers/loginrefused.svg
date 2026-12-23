@@ -1,25 +1,19 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="876" height="476" viewBox="0 0 876 476" role="img" aria-label="Refused, and what to do: Who refused and in which words, what did not change, and one next step. The provider&#x27;s sentence is quoted, not explained away.">
-<title>Refused, and what to do: Who refused and in which words, what did not change, and one next step. The provider&#x27;s sentence is quoted, not explained away.</title>
-<rect width="876" height="476" rx="10" fill="#1A1917"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="876" height="344" viewBox="0 0 876 344" role="img" aria-label="Refused, and what to do: Who refused, what was kept, and one next step. After a refused key the masked row is there again. A provider that did not answer is not a refusal: the key is stored, and the list says `not checked`.">
+<title>Refused, and what to do: Who refused, what was kept, and one next step. After a refused key the masked row is there again. A provider that did not answer is not a refusal: the key is stored, and the list says `not checked`.</title>
+<rect width="876" height="344" rx="10" fill="#1A1917"/>
 <g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="14" fill="#E8E4DA">
-<rect x="12.0" y="194" width="852.0" height="22" rx="4" fill="#302E2A"/>
+<path d="M18 205.0h17M119 205.0H858" stroke="#3B3935"/>
 <path d="M18 271.0h17M337 271.0H858" stroke="#3B3935"/>
-<path d="M18 337.0h17M270 337.0H858" stroke="#3B3935"/>
-<text y="33" xml:space="preserve"><tspan x="34.8" fill="#FAF8F2" font-weight="700">Sign in</tspan><tspan x="93.6" fill="#66625B"> › </tspan><tspan x="118.8" fill="#FAF8F2" font-weight="700">OpenAI</tspan><tspan x="169.2" fill="#66625B"> › </tspan><tspan x="194.4" fill="#FAF8F2" font-weight="700">API key</tspan></text>
+<text y="33" xml:space="preserve"><tspan x="34.8" fill="#FAF8F2" font-weight="700">Login</tspan><tspan x="76.8" fill="#66625B"> › </tspan><tspan x="102.0" fill="#FAF8F2" font-weight="700">Kimi Code</tspan><tspan x="177.6" fill="#66625B"> › </tspan><tspan x="202.8" fill="#FAF8F2" font-weight="700">key</tspan></text>
 <text y="55" xml:space="preserve"><tspan x="18.0" fill="#66625B">────────────────────────────────────────────────────────────────────────────────────────────────────</tspan></text>
-<text y="99" xml:space="preserve"><tspan x="34.8" fill="#FF6B80">✗ OpenAI refused the key</tspan></text>
-<text y="121" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  &quot;Incorrect API key provided.&quot; 401, 23 Dec 14:06</tspan></text>
-<text y="143" xml:space="preserve"><tspan x="34.8" fill="#918D84">nothing was kept; the ChatGPT plan is still signed in</tspan></text>
-<text y="165" xml:space="preserve"><tspan x="34.8" fill="#E5B454">next: paste the whole key again, or make a new one at https://platform.openai.com/api-keys</tspan></text>
-<text y="209" xml:space="preserve"><tspan x="34.8" fill="#D97757">❯</tspan><tspan x="51.6" fill="#918D84">1</tspan><tspan x="76.8" fill="#FAF8F2" font-weight="700">Paste a key again</tspan></text>
-<text y="231" xml:space="preserve"><tspan x="51.6" fill="#918D84">2</tspan><tspan x="60.0" fill="#E8E4DA">  Back to the providers   </tspan></text>
+<text y="99" xml:space="preserve"><tspan x="34.8" fill="#FF6B80">✗ api.kimi.ai refused the key (401). Nothing was stored.</tspan></text>
+<text y="121" xml:space="preserve"><tspan x="34.8" fill="#E5B454">next: paste the whole key again, or make a new one at https://www.kimi.com/code/console</tspan></text>
+<text y="165" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  key  █</tspan></text>
+<text x="43.2" y="209" fill="#918D84" font-style="italic">no answer</text>
+<text y="231" xml:space="preserve"><tspan x="34.8" fill="#E5B454">! no answer from api.kimi.ai in 10 s. Stored, not checked.</tspan></text>
+<text y="253" xml:space="preserve"><tspan x="34.8" fill="#E5B454">next: go on, and the first request will tell; or open Kimi Code here to check again</tspan></text>
 <text x="43.2" y="275" fill="#918D84" font-style="italic">the browser came back without a yes</text>
-<text y="297" xml:space="preserve"><tspan x="34.8" fill="#FF6B80">✗ not signed in: the request was turned down in the browser</tspan></text>
-<text y="319" xml:space="preserve"><tspan x="34.8" fill="#E5B454">next: choose the plan again and allow it, or use an API key</tspan></text>
-<text x="43.2" y="341" fill="#918D84" font-style="italic">no answer from the provider</text>
-<text y="363" xml:space="preserve"><tspan x="34.8" fill="#FF6B80">✗ not checked: api.openai.com did not answer in 20 s</tspan></text>
-<text y="385" xml:space="preserve"><tspan x="34.8" fill="#918D84">the key was not kept</tspan></text>
-<text y="407" xml:space="preserve"><tspan x="34.8" fill="#E5B454">next: see that this machine is online, then try again</tspan></text>
-<text y="451" xml:space="preserve"><tspan x="18.0" fill="#918D84">sign in · OpenAI · ↑↓ move · enter choose · esc back</tspan></text>
+<text y="297" xml:space="preserve"><tspan x="34.8" fill="#FF6B80">✗ OpenAI did not sign you in: the request was turned down. Nothing was changed.</tspan></text>
+<text y="319" xml:space="preserve"><tspan x="34.8" fill="#E5B454">next: choose the plan again and allow it, or paste an API key</tspan></text>
 </g>
 </svg>

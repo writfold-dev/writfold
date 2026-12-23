@@ -1,26 +1,28 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="876" height="674" viewBox="0 0 876 674" role="img" aria-label="/login without colour, and in ASCII: The states are words and signs, the focus is its arrow, so nothing is lost with the tones.">
+<svg xmlns="http://www.w3.org/2000/svg" width="876" height="718" viewBox="0 0 876 718" role="img" aria-label="/login without colour, and in ASCII: The states are words and signs, the focus is its arrow, so nothing is lost with the tones.">
 <title>/login without colour, and in ASCII: The states are words and signs, the focus is its arrow, so nothing is lost with the tones.</title>
-<rect width="876" height="674" rx="10" fill="#1A1917"/>
+<rect width="876" height="718" rx="10" fill="#1A1917"/>
 <g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="14" fill="#E8E4DA">
-<path d="M18 337.0h17M85 337.0H858" stroke="#3B3935"/>
-<text y="33" xml:space="preserve"><tspan x="18.0" fill="#918D84">  Sign in                                                   your sign-ins are kept on this machine  </tspan></text>
+<path d="M18 359.0h17M85 359.0H858" stroke="#3B3935"/>
+<text y="33" xml:space="preserve"><tspan x="18.0" fill="#918D84">  Login</tspan></text>
 <text y="55" xml:space="preserve"><tspan x="18.0" fill="#918D84">────────────────────────────────────────────────────────────────────────────────────────────────────</tspan></text>
-<text y="99" xml:space="preserve"><tspan x="18.0" fill="#918D84">    OpenAI          ● signed in           ChatGPT plan                             weekly 38% left  </tspan></text>
-<text y="121" xml:space="preserve"><tspan x="18.0" fill="#918D84">    4 models · an API key can be added beside the plan</tspan></text>
-<text y="165" xml:space="preserve"><tspan x="18.0" fill="#918D84">  ❯ Kimi Code       ! sign-in expired     21 Dec                           sign in again to use it  </tspan></text>
-<text y="187" xml:space="preserve"><tspan x="18.0" fill="#918D84">    Kimi plan · 2 models · nothing was lost: your choices are kept</tspan></text>
-<text y="231" xml:space="preserve"><tspan x="18.0" fill="#918D84">    GLM by Z.ai     ○ not signed in                       </tspan></text>
-<text y="253" xml:space="preserve"><tspan x="18.0" fill="#918D84">    a pay-as-you-go key, or the key of a GLM Coding Plan</tspan></text>
-<text y="319" xml:space="preserve"><tspan x="18.0" fill="#918D84">sign in · ↑↓ move · enter or a click opens · esc back</tspan></text>
-<text x="43.2" y="341" fill="#918D84" font-style="italic">ASCII</text>
-<text y="363" xml:space="preserve"><tspan x="18.0" fill="#918D84">  Sign in                                                   your sign-ins are kept on this machine  </tspan></text>
-<text y="385" xml:space="preserve"><tspan x="18.0" fill="#918D84">----------------------------------------------------------------------------------------------------</tspan></text>
-<text y="429" xml:space="preserve"><tspan x="18.0" fill="#918D84">    OpenAI          * signed in           ChatGPT plan                             weekly 38% left  </tspan></text>
-<text y="451" xml:space="preserve"><tspan x="18.0" fill="#918D84">    4 models - an API key can be added beside the plan</tspan></text>
-<text y="495" xml:space="preserve"><tspan x="18.0" fill="#918D84">  &gt; Kimi Code       ! sign-in expired     21 Dec                           sign in again to use it  </tspan></text>
-<text y="517" xml:space="preserve"><tspan x="18.0" fill="#918D84">    Kimi plan - 2 models - nothing was lost: your choices are kept</tspan></text>
-<text y="561" xml:space="preserve"><tspan x="18.0" fill="#918D84">    GLM by Z.ai     o not signed in                       </tspan></text>
-<text y="583" xml:space="preserve"><tspan x="18.0" fill="#918D84">    a pay-as-you-go key, or the key of a GLM Coding Plan</tspan></text>
-<text y="649" xml:space="preserve"><tspan x="18.0" fill="#918D84">sign in - up/down move - enter or a click opens - esc back</tspan></text>
+<text y="99" xml:space="preserve"><tspan x="18.0" fill="#918D84">    OpenAI       ● signed in       ChatGPT plan  a…@example.com                    weekly 38% left  </tspan></text>
+<text y="121" xml:space="preserve"><tspan x="18.0" fill="#918D84">    12 models · checked 23 Dec 14:02 · the session&#x27;s model is here</tspan></text>
+<text y="165" xml:space="preserve"><tspan x="18.0" fill="#918D84">  ❯ Kimi Code    ✗ key refused     API key       …7f3a</tspan></text>
+<text y="187" xml:space="preserve"><tspan x="18.0" fill="#918D84">    it was removed or replaced at Kimi · enter pastes a new one</tspan></text>
+<text y="231" xml:space="preserve"><tspan x="18.0" fill="#918D84">    Z.ai (GLM)   ○ not signed in   </tspan></text>
+<text y="253" xml:space="preserve"><tspan x="18.0" fill="#918D84">    an API key, pay as you go, or a GLM Coding Plan key</tspan></text>
+<text y="297" xml:space="preserve"><tspan x="18.0" fill="#918D84">  A key in the environment wins over a stored sign-in.</tspan></text>
+<text y="341" xml:space="preserve"><tspan x="18.0" fill="#918D84">login · ↑↓ move · enter or a click opens · x signs out · esc back</tspan></text>
+<text x="43.2" y="363" fill="#918D84" font-style="italic">ASCII</text>
+<text y="385" xml:space="preserve"><tspan x="18.0" fill="#918D84">  Login</tspan></text>
+<text y="407" xml:space="preserve"><tspan x="18.0" fill="#918D84">----------------------------------------------------------------------------------------------------</tspan></text>
+<text y="451" xml:space="preserve"><tspan x="18.0" fill="#918D84">    OpenAI       * signed in       ChatGPT plan  a~@example.com                    weekly 38% left  </tspan></text>
+<text y="473" xml:space="preserve"><tspan x="18.0" fill="#918D84">    12 models - checked 23 Dec 14:02 - the session&#x27;s model is here</tspan></text>
+<text y="517" xml:space="preserve"><tspan x="18.0" fill="#918D84">  &gt; Kimi Code    x key refused     API key       ~7f3a</tspan></text>
+<text y="539" xml:space="preserve"><tspan x="18.0" fill="#918D84">    it was removed or replaced at Kimi - enter pastes a new one</tspan></text>
+<text y="583" xml:space="preserve"><tspan x="18.0" fill="#918D84">    Z.ai (GLM)   o not signed in   </tspan></text>
+<text y="605" xml:space="preserve"><tspan x="18.0" fill="#918D84">    an API key, pay as you go, or a GLM Coding Plan key</tspan></text>
+<text y="649" xml:space="preserve"><tspan x="18.0" fill="#918D84">  A key in the environment wins over a stored sign-in.</tspan></text>
+<text y="693" xml:space="preserve"><tspan x="18.0" fill="#918D84">login - up/down move - enter or a click opens - x signs out - esc back</tspan></text>
 </g>
 </svg>

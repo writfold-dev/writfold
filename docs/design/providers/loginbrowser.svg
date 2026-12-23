@@ -1,20 +1,20 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="876" height="432" viewBox="0 0 876 432" role="img" aria-label="The browser is open: The harness opens the browser and shows the same link in full, never cut, in case it could not. Enter copies it. For a session over SSH the third row takes the address the browser ended on. Nothing here counts seconds.">
-<title>The browser is open: The harness opens the browser and shows the same link in full, never cut, in case it could not. Enter copies it. For a session over SSH the third row takes the address the browser ended on. Nothing here counts seconds.</title>
+<svg xmlns="http://www.w3.org/2000/svg" width="876" height="432" viewBox="0 0 876 432" role="img" aria-label="The browser is open: The harness opens the browser and shows the same link in full, never cut, in case it could not. Enter copies it. When the harness runs over SSH, the third row takes the address the browser ended on. Nothing here counts seconds.">
+<title>The browser is open: The harness opens the browser and shows the same link in full, never cut, in case it could not. Enter copies it. When the harness runs over SSH, the third row takes the address the browser ended on. Nothing here counts seconds.</title>
 <rect width="876" height="432" rx="10" fill="#1A1917"/>
 <g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="14" fill="#E8E4DA">
 <rect x="12.0" y="304" width="852.0" height="22" rx="4" fill="#302E2A"/>
-<text y="33" xml:space="preserve"><tspan x="34.8" fill="#FAF8F2" font-weight="700">Sign in</tspan><tspan x="93.6" fill="#66625B"> › </tspan><tspan x="118.8" fill="#FAF8F2" font-weight="700">OpenAI</tspan><tspan x="169.2" fill="#66625B"> › </tspan><tspan x="194.4" fill="#FAF8F2" font-weight="700">ChatGPT plan</tspan></text>
+<text y="33" xml:space="preserve"><tspan x="34.8" fill="#FAF8F2" font-weight="700">Login</tspan><tspan x="76.8" fill="#66625B"> › </tspan><tspan x="102.0" fill="#FAF8F2" font-weight="700">OpenAI</tspan><tspan x="152.4" fill="#66625B"> › </tspan><tspan x="177.6" fill="#FAF8F2" font-weight="700">ChatGPT plan</tspan></text>
 <text y="55" xml:space="preserve"><tspan x="18.0" fill="#66625B">────────────────────────────────────────────────────────────────────────────────────────────────────</tspan></text>
 <text y="99" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  Your browser is open at OpenAI. Finish there: this screen goes on by itself.</tspan></text>
-<text y="143" xml:space="preserve"><tspan x="34.8" fill="#E8B98A">✻</tspan><tspan x="51.6" fill="#E8B98A">waiting for the browser</tspan></text>
-<text y="187" xml:space="preserve"><tspan x="34.8" fill="#918D84">If no page opened, use this link. It is whole, and a click opens it:</tspan></text>
+<text y="143" xml:space="preserve"><tspan x="34.8" fill="#E8B98A">✻</tspan><tspan x="51.6" fill="#E8B98A">waiting for the browser…</tspan></text>
+<text y="187" xml:space="preserve"><tspan x="34.8" fill="#918D84">If no page opened, use this link. A click opens it:</tspan></text>
 <text y="209" xml:space="preserve"><tspan x="34.8" fill="#A9B4F4">https://auth.openai.com/oauth/authorize?response_type=code&amp;client_id=app_EXAMPLE&amp;redirect_uri=ht</tspan></text>
 <text y="231" xml:space="preserve"><tspan x="34.8" fill="#A9B4F4">tp%3A%2F%2F127.0.0.1%3A1455%2Fauth%2Fcallback&amp;scope=openid%20profile%20email%20offline_access&amp;co</tspan></text>
 <text y="253" xml:space="preserve"><tspan x="34.8" fill="#A9B4F4">de_challenge=E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM&amp;code_challenge_method=S256&amp;state=af0ifj</tspan></text>
 <text y="275" xml:space="preserve"><tspan x="34.8" fill="#A9B4F4">sldkj</tspan></text>
 <text y="319" xml:space="preserve"><tspan x="34.8" fill="#D97757">❯</tspan><tspan x="51.6" fill="#918D84">1</tspan><tspan x="76.8" fill="#FAF8F2" font-weight="700">Copy the link</tspan><tspan x="286.8" fill="#918D84">in one piece</tspan></text>
 <text y="341" xml:space="preserve"><tspan x="51.6" fill="#918D84">2</tspan><tspan x="60.0" fill="#E8E4DA">  Open the browser again   </tspan></text>
-<text y="363" xml:space="preserve"><tspan x="51.6" fill="#918D84">3</tspan><tspan x="60.0" fill="#E8E4DA">  Paste the address        </tspan><tspan x="286.8" fill="#918D84">if the browser is elsewhere</tspan></text>
-<text y="407" xml:space="preserve"><tspan x="18.0" fill="#918D84">sign in · OpenAI · ↑↓ move · enter choose · esc gives up, and nothing is changed</tspan></text>
+<text y="363" xml:space="preserve"><tspan x="51.6" fill="#918D84">3</tspan><tspan x="60.0" fill="#E8E4DA">  Paste the address        </tspan><tspan x="286.8" fill="#918D84">where the browser ended, if it is on another machine</tspan></text>
+<text y="407" xml:space="preserve"><tspan x="18.0" fill="#918D84">login · OpenAI · ↑↓ move · enter choose · esc gives up, and nothing is changed</tspan></text>
 </g>
 </svg>
