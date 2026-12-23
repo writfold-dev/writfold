@@ -100,6 +100,7 @@ impl Present {
             approvals: &scene.approvals,
             models: &models,
             sessions: &self.sessions,
+            drafts: &self.drafts,
             declared: &self.declared,
             loaded: &scene.loaded,
         };
@@ -109,6 +110,13 @@ impl Present {
     /// Whether the prompt is at the list of models.
     pub fn choosing_model(&self) -> bool {
         self.surface.typed().starts_with(models::WORD)
+    }
+
+    /// Whether the prompt is at the list of report drafts.
+    pub fn choosing_report(&self) -> bool {
+        self.surface
+            .typed()
+            .starts_with(writfold_harness_view::drafts::WORD)
     }
 
     /// Whether the prompt is at the list of sessions.
@@ -151,6 +159,10 @@ impl Present {
             }
             Ok(slash::Command::Sessions) => {
                 self.fill(sessions::WORD.to_owned(), true);
+                Step::Continue
+            }
+            Ok(slash::Command::Reports) => {
+                self.fill(writfold_harness_view::drafts::WORD.to_owned(), true);
                 Step::Continue
             }
             Ok(slash::Command::Skills) => {

@@ -83,7 +83,9 @@ fn session_start_injects_what_the_hook_prints_and_opens_the_ledger() -> TestResu
         .iter()
         .map(|row| row.text.as_str())
         .collect();
-    assert_eq!(texts, [printed.as_str()]);
+    // The hook's packet, then when to draft a report (#889).
+    let wanted = format!("{printed}\n{}", skill_sites::REPORTING);
+    assert_eq!(texts, [wanted.as_str()]);
     assert!(started.injected.iter().all(|row| row.required));
     let path = ledger::path(&policy.ws, "s1").ok_or("no ledger path")?;
     assert!(path.is_file(), "{} was not opened", path.display());

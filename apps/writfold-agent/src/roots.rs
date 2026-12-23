@@ -17,12 +17,16 @@ use sha2::{Digest, Sha256};
 use std::path::{Path, PathBuf};
 use writfold_runtime::contain::holds_home;
 
+mod at;
 mod children;
 pub mod edit;
 mod offer;
+mod reports;
 mod screen;
 pub mod signin;
+pub use at::At;
 pub use offer::{Met, Shared, shown};
+pub use reports::Tracker;
 pub use screen::Screen;
 
 /// Credential files that read as empty inside any root.
@@ -74,29 +78,9 @@ pub struct Declared {
     /// `[screen]`: how the terminal is used, and the line (#873, #874).
     /// Only the operator's own file may say it.
     pub screen: Option<(Screen, usize)>,
-}
-
-/// When a cut of the context is due.
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub enum At {
-    /// So many tokens; zero is never.
-    Tokens(u64),
-    /// So many hundredths of the model's window.
-    Share(u64),
-}
-
-impl At {
-    fn read(value: &str) -> Result<At, String> {
-        let wrong = || "`at` is a share of the window (\"70%\") or a number of tokens".to_owned();
-        let bare = value.trim().trim_matches('"');
-        let share = bare.strip_suffix('%');
-        let count: u64 = (share.unwrap_or(bare).trim().parse().ok()).ok_or_else(wrong)?;
-        match share {
-            None => Ok(At::Tokens(count)),
-            Some(_) if (1..=95).contains(&count) => Ok(At::Share(count)),
-            Some(_) => Err("a share is from 1% to 95%".to_owned()),
-        }
-    }
+    /// `[reports]` (#892): the deny list and the tracker, and the table's
+    /// line. Only the operator's own file may say it.
+    pub reports: Option<(Tracker, usize)>,
 }
 
 /// What `[model]` says.
@@ -119,12 +103,13 @@ impl Declared {
         let screen = self.screen.map(|(_, line)| ("`[screen]`", line));
         let strict = self.strict.map(|(_, line)| ("`[model] strict`", line));
         let signin = (self.signin.as_ref()).map(|(_, line)| ("`[run] signin`", *line));
-        load.or(model).or(compact).or(screen).or(strict).or(signin)
+        let reports = (self.reports.as_ref()).map(|(_, line)| ("`[reports]`", *line));
+        (load.or(model).or(compact).or(screen).or(strict).or(signin)).or(reports)
     }
 
     /// The table a `[name]` line opens.
     fn table(&mut self, name: &str, line: usize) -> Result<&'static str, String> {
-        const TABLES: [&str; 10] = [
+        const TABLES: [&str; 11] = [
             "run",
             "effects",
             "outside",
@@ -135,11 +120,13 @@ impl Declared {
             "compact",
             "screen",
             "usage",
+            "reports",
         ];
         if let Some(server) = name.strip_prefix("mcp.") {
             self.mcp.push(crate::mcp::Server::named(server, line));
             return Ok("mcp");
         }
+        self.reports_header(name, line);
         let known = TABLES.into_iter().find(|table| *table == name);
         known.ok_or_else(|| format!("`[{name}]` is not a table of this file"))
     }
@@ -299,15 +286,14 @@ pub fn parse(text: &str) -> Result<Declared, String> {
                     .map_err(|why| at(&format!("`load` is true or false: {why}")))?;
                 declared.instructions = Some((load, n + 1));
             }
+            ("reports", key) => (declared.reports(key, value, n + 1)).map_err(|why| at(&why))?,
             ("usage", "record") => declared.record(value, n + 1).map_err(|why| at(&why))?,
             ("outside", "never") => declared.never = strings(value).map_err(|why| at(&why))?,
             _ => return Err(at(&format!("`{key}` is not read here"))),
         }
     }
-    if !schema {
-        return Err(format!("the file says no schema = \"{SCHEMA}\""));
-    }
-    Ok(declared)
+    let none = || format!("the file says no schema = \"{SCHEMA}\"");
+    schema.then_some(declared).ok_or_else(none)
 }
 
 /// A root as named: `~/` is the home folder, otherwise absolute.

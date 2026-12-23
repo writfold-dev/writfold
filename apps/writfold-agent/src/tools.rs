@@ -11,6 +11,7 @@ mod edit;
 mod ignored;
 pub(crate) mod kb;
 mod read;
+pub(crate) mod report;
 mod retain;
 pub(crate) mod run;
 mod search;
@@ -23,6 +24,7 @@ pub use edit::Edit;
 pub use kb::Kb;
 pub(crate) use read::pinned_at;
 pub use read::{Pins, Read};
+pub use report::Report;
 pub use retain::Retained;
 pub use run::Run;
 pub use search::Search;
@@ -88,7 +90,7 @@ fn failed(text: String) -> Outcome {
     }
 }
 
-/// The session's tools: exactly `read`, `search`, `edit`, `run`, `kb`, `skill`, `deliver`, `publish` and `web`.
+/// The session's tools: exactly `read`, `search`, `edit`, `run`, `kb`, `skill`, `deliver`, `publish`, `web` and `report`.
 pub struct CoreTools {
     pub read: Read,
     pub edit: Edit,
@@ -100,6 +102,7 @@ pub struct CoreTools {
     pub publish: Publish,
     pub web: Web,
     pub adopt: Adopt,
+    pub report: Report,
     /// Where each child works (#526).
     pub trees: crate::trees::Trees,
 }
@@ -117,6 +120,7 @@ impl Tools for CoreTools {
             "publish" => Some(&self.publish),
             "web" => Some(&self.web),
             "adopt" => Some(&self.adopt),
+            "report" => Some(&self.report),
             _ => None,
         }
     }

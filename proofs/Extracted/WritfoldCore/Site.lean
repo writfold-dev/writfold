@@ -77,12 +77,24 @@ def site.stricter
         else ok site.Posture.Open
 
 /-- [writfold_core::site::block_again]:
-    Source: 'crates/writfold-core/src/site.rs', lines 76:0-78:1
+    Source: 'crates/writfold-core/src/site.rs', lines 78:0-80:1
     Visibility: public -/
 def site.block_again
-  (unmet : Bool) (blocked : Std.Usize) (limit : Std.Usize) : Result Bool := do
+  (unmet : Bool) (carried : Bool) (blocked : Std.Usize) (limit : Std.Usize) :
+  Result Bool
+  := do
   if unmet
-  then ok (blocked < limit)
+  then if carried
+       then ok false
+       else ok (blocked < limit)
+  else ok false
+
+/-- [writfold_core::site::still_owed]:
+    Source: 'crates/writfold-core/src/site.rs', lines 84:0-86:1
+    Visibility: public -/
+def site.still_owed (unmet : Bool) (again : Bool) : Result Bool := do
+  if unmet
+  then ok (¬ again)
   else ok false
 
 end writfold_core

@@ -2,10 +2,10 @@
 rfc: "2026-12-22-agent-reports"
 title: "Reports about the tool: an agent drafts one, the operator reads it and sends it"
 status: accepted
-implementation: not-started
+implementation: partial
 authors: [Fable]
 created: 2026-12-22
-updated: 2026-12-22
+updated: 2026-12-23
 issue: "https://github.com/writfold-dev/writfold/issues/878"
 milestone: "v0.6.0-dev.94"
 supersedes: []
@@ -288,7 +288,8 @@ person reads the text.
 - **On the tracker** the posted body carries the fingerprint. Before
   posting, the host searches the tracker's issues for it, open and closed.
   On a match nothing is posted, and the draft is marked with the issue.
-  The search sends the fingerprint and nothing else.
+  The search sends the fingerprint and nothing else. A hit counts only
+  when its body holds that fingerprint.
 
 ### Reviewing and sending, in the harness
 
@@ -339,9 +340,15 @@ Enter opens the box:
   and which rule.
 - **Sending** is judged at the `publish` site, with the kind `report`, so a
   guard rule can refuse it. The host then runs `gh issue create` for the
-  one tracker with the title, the body in a file it wrote, and the label
+  one tracker with the title, the body on its standard input, and the label
   `agent-report`: outside the sandbox, as the operator, with the network.
-  The box says so. The intent is journaled before the post.
+  The box says so. The intent is journaled before the post. Every call
+  names `github.com`, and `GH_HOST` and `GH_REPO` are not handed on, so a
+  `gh` set up for another server sends nothing there.
+- **A post that may have arrived** is not said to have failed. Only a `gh`
+  that was not found, did not start or is not signed in puts the draft
+  back to `draft`; a timeout, a signal, a failed exit or no printed address
+  leaves it `sending`, told as not confirmed.
 - **The result** is a host block with the issue's address, or with the
   issue that already holds the fault:
 
@@ -357,12 +364,15 @@ Enter opens the box:
 
 - **Without `gh`, or with `gh` not signed in,** option 1 reads `Open it in
   the browser, filled in`. The host prints the tracker's new-issue address
-  with the title and body in it, and the operator posts it there. The
+  with the title and body in it (the title alone past 8,000 bytes, with
+  where to copy the text from), and the operator posts it there. The
   draft is marked `opened`, not `sent`: the host saw no post.
 - **A crash between the post and the record** leaves the draft `sending`.
-  It is not posted again. The next review searches the tracker for the
-  fingerprint, and marks the draft `sent` if it is there and `draft` if it
-  is not.
+  It is not posted again. The draft keeps the address `gh` printed, and the
+  next review reads that. With no address it lists the newest issues (not
+  the search, which lags behind a new issue) and looks for the fingerprint
+  in their bodies: the draft is `sent` if one holds it, `draft` if the list
+  was read and none does, and stays `sending` if it was not read.
 - **A draft that is not Writfold's** (`source` `mcp` or `project`) has no
   option 1. The box says where it belongs: the server's author, or a KB
   proposal (below).
@@ -382,10 +392,12 @@ to = "writfold-dev/writfold"  # for a fork that keeps its own tracker
 ```
 
 - **`ask`:** drafts are written; each send asks with the box.
-- **`held`:** a draft of a fault that is Writfold's, with no hit on the
-  deny list, is posted when its turn ends, without the box. It is printed
+- **`held`** posts without a reader, over a filter that knows shapes and
+  names and not meanings: a private word it does not recognise is published.
+  A draft of a fault that is Writfold's, with no hit on the deny list and no
+  secret replaced, is posted when its turn ends, without the box. It is printed
   whole in the transcript, with `held by your file` in its receipt. A draft
-  with a hit still asks. Only the operator's own file can say `held`.
+  with a hit, or with a secret replaced, still asks. Only the operator's own file can say `held`.
 - **`off`:** the tool is not offered, the host drafts nothing and nothing
   can be sent.
 - A project's `.writfold/harness.toml` may say `ask` or `off` and never
@@ -441,31 +453,44 @@ pub struct Facts {
     pub denied: bool,
     /// An operator's answer names the digest of exactly these bytes.
     pub answered: bool,
+    /// Redaction replaced a secret in the text.
+    pub secret: bool,
 }
 pub enum Verdict { Send, Ask, Refuse(Why) }
 pub fn sendable(standing: Standing, facts: &Facts) -> Verdict
 ```
 
-**Theorems**, in Lean, before the kernel is wired:
+**Theorems**, in Lean (`proofs/Calculus/Report.lean`), before the kernel is
+wired; `report_sendable_implements` proves the kernel is the same function:
 
 - `report_off_never_sends`: under `Off` the verdict is `Refuse`.
 - `report_ask_needs_answer`: under `Ask`, `Send` only when `answered`.
 - `report_denied_never_sends`: with `denied`, never `Send`, under any
   standing and any answer.
 - `report_not_ours_never_sends`: without `ours`, never `Send`.
-- `report_sent_once`: `Send` only from `Draft` or `Opened`. From `Sending`
-  the verdict is `Refuse`: the host must look at the tracker first.
+- `report_sent_once`: `Send` only from `Draft` or `Opened`.
+- `report_sending_refuses`: from `Sending` the verdict is `Refuse`: the
+  host must look at the tracker first.
 - `report_held_asks_when_unsure`: under `Held`, `Send` without an answer
-  only for a draft that is ours and not denied; otherwise `Ask` or
-  `Refuse`.
+  only for a draft that is ours, not denied and had no secret replaced;
+  otherwise `Ask` or `Refuse`.
+- `report_send_iff`: `Send` is exactly: not `Off`, ours, not denied, from
+  `Draft` or `Opened`, and answered where the standing is `Ask` or a secret
+  was replaced. `report_asks_only_unanswered`: `Ask` only then, with no
+  answer.
 - `Life.report` (law T): the moves are `Draft → Sending → Sent`, `Sending
   → Draft`, `Draft → Opened`, `Draft → Known`, `Draft → Dropped`, `Opened →
-  Sent`; nothing leaves `Sent`, `Known` or `Dropped`.
+  Sending`, `Opened → Sent`, `Opened → Known`; nothing leaves `Sent`, `Known`
+  or `Dropped`. `report_known_only_unsent`: `Known` is reached only from
+  `Draft` and `Opened`, so a match is looked for before `Sending`.
+  `report_send_is_a_move`: every `Send` has a move to `Sending`, so the
+  post of an opened draft is on the record like any other.
 
 The standing is the existing `native::approval::effective`, so that a
 project never widens it is already proved; `report` joins the effects it
-covers. The kernel is linked to `Calculus.Approval.pass_needs_answer` in
-`laws/laws.toml`.
+covers. That the answer which sends is one that passes a question anywhere
+is `report_answer_is_the_approvals`, on
+`Calculus.Approval.pass_needs_answer`.
 
 **Mutants:** drop the `denied` test; treat `Sending` as `Draft`; let `Ask`
 send without an answer; let `Held` send a draft that is not ours.
@@ -510,16 +535,18 @@ uncertain state is resolved by reading the tracker.
   call, the tracker search and the journal lines. It calls Core for the
   record, the redaction and the decision.
 - **Order of a send:** read the draft; compute the bytes and their digest;
-  `sendable`; the box, unless held; the `publish` site; journal the intent
-  and write `sending`; search the tracker; post; write `sent` with the
-  address; journal the outcome. A failure after the intent leaves
+  `sendable`; the box, unless held; the `publish` site; journal the intent;
+  search the tracker; write `sending`; post; keep the address; read it
+  back; write `sent`. A failure after the request may have left leaves
   `sending`.
 - **`gh` and nothing else.** An MCP route cannot carry an issue today: the
   host sends one field per MCP call
   ([#469](https://github.com/writfold-dev/writfold/issues/469)) and an
   issue is a title and a body. `[mcp]` is not used here.
-- `writfold-report/1` gets its `[[sort]]` row and `Life.report` its
-  `[[word]]` row in `laws/laws.toml` in the commit that adds them.
+- `writfold-report/1` gets its `[[sort]]` row in `laws/laws.toml` in the
+  commit that adds it. The state's `[[word]]` row is there with the kernel
+  and names `Life.report` from that same commit, because a lifecycle must
+  be carried by a sort.
 
 ## Compatibility and reversibility
 
@@ -607,3 +634,18 @@ None blocks acceptance. Each has a default the owner can change.
 - 2026-12-22: oh my pi's reports go to a private collector, not to GitHub.
   This RFC sends them to the public tracker instead, and for that reason
   puts a person's reading before every send by default.
+- 2026-12-23: the send kernel and its laws landed, called by nothing (#886).
+  `Opened → Sending` was added to the lifecycle: the verdict allows a send
+  from `Opened`, and without the move its post would have left no record to
+  recover from after a crash.
+- 2026-12-23: under `held`, a draft from whose text a secret was replaced is
+  asked about. A secret the filter caught says the text came near others.
+- 2026-12-23: review of the send (#890). The search now comes before
+  `sending`, so a match needs no move out of it, and `Opened → Known` was
+  added for a draft whose address was opened and never posted.
+- 2026-12-23: `held` and `off` landed (#892). Under `held` only a draft the
+  session itself made is posted, when no turn runs; a draft kept from an
+  earlier session waits, though the fault is seen again. A draft that still
+  asks says so in a block and opens no box of its own, so that a box never
+  takes the keys of a sentence being typed. No move was added for a sent
+  issue that was deleted: `sending → sent` by `kb reports sent` covers it.

@@ -356,6 +356,43 @@ theorem Life.decided_kept : Life.decision.Kept decided := by
 theorem Life.decision_never_past (s t : DecisionState) : Life.decision.way s t ≠ .past := by
   cases s <;> cases t <;> simp [Life.decision, decisionWay]
 
+/-- A report draft (#878): kept on this machine, then being sent, opened in
+the browser for the operator to post, sent, found already on the tracker, or
+dropped. -/
+inductive ReportState where
+  | draft | sending | opened | sent | known | dropped
+  deriving DecidableEq, Repr
+
+def reportWay : ReportState → ReportState → Way
+  | .draft, .sending => .clean
+  | .sending, .sent => .clean
+  | .sending, .draft => .clean
+  | .draft, .opened => .clean
+  | .draft, .known => .clean
+  | .draft, .dropped => .clean
+  | .opened, .sending => .clean
+  | .opened, .sent => .clean
+  | .opened, .known => .clean
+  | _, _ => .none
+
+def reportFinal : ReportState → Bool
+  | .sent | .known | .dropped => true
+  | _ => false
+
+/-- The moves of a report draft; nothing leaves `sent`, `known` or
+`dropped`. -/
+def Life.report : Life ReportState where
+  way := reportWay
+  final := reportFinal
+  final_absorbs := by
+    intro s t h; cases s <;> simp [reportFinal] at h <;> cases t <;> rfl
+
+/-- A draft is found already on the tracker only while it is not being sent:
+one being sent ends sent or back. -/
+theorem Life.report_known_only_unsent (s : ReportState) :
+    Life.report.way s .known = .clean ↔ s = .draft ∨ s = .opened := by
+  cases s <;> simp [Life.report, reportWay]
+
 /-- A plan step: open, then done on its gates or skipped by the way past. -/
 inductive StepState where
   | open | done | skipped

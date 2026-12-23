@@ -18,12 +18,12 @@ The commands of the composer and the screens they add, as planned in the [daily 
 | [Permission: a commit](#commitbox) | planned |
 | [A commit](#commit) | planned |
 | [/diff](#diff) | built |
-| [A report is drafted](#reportcall) | planned |
-| [/reports](#reports) | planned |
-| [Permission: send a report](#reportbox) | planned |
-| [A report is sent, or is already known](#reportsent) | planned |
-| [The report box at sixty columns](#reportbox60) | planned |
-| [The report box without colour, in ASCII](#reportascii) | planned |
+| [A report is drafted](#reportcall) | built |
+| [/reports](#reports) | built |
+| [Permission: send a report](#reportbox) | built |
+| [A report is sent, or is already known](#reportsent) | built |
+| [The report box at sixty columns](#reportbox60) | built |
+| [The report box without colour, in ASCII](#reportascii) | built |
 | [An answer with markdown, at eighty columns](#markdown) | built |
 | [The same answer at sixty columns](#markdown60) | built |
 | [The same answer without colour, in ASCII](#markdownascii) | built |
@@ -158,7 +158,7 @@ Read by the host with external diff and textconv programs off. Nothing reaches t
 <a id="reportcall"></a>
 ## A report is drafted
 
-**Planned.** The report tool writes a draft on this machine and sends nothing: [#889](https://github.com/writfold-dev/writfold/issues/889). What a draft holds and how it is redacted: [#887](https://github.com/writfold-dev/writfold/issues/887), [#888](https://github.com/writfold-dev/writfold/issues/888).
+**Built.** The report tool writes a draft on this machine and sends nothing ([#889](https://github.com/writfold-dev/writfold/issues/889)). What a draft holds and how it is redacted: [#887](https://github.com/writfold-dev/writfold/issues/887), [#888](https://github.com/writfold-dev/writfold/issues/888).
 
 The agent says which tool, what it expected and what it got, once, and carries on. The text is redacted before it is stored, and a second report of the same fault adds to the count. A refusal by one of your rules is not a fault of the tool.
 
@@ -167,7 +167,7 @@ The agent says which tool, what it expected and what it got, once, and carries o
 <a id="reports"></a>
 ## /reports
 
-**Planned.** The drafts on this machine, in the one list: [#890](https://github.com/writfold-dev/writfold/issues/890).
+**Built.** The drafts on this machine, in the one list: [#890](https://github.com/writfold-dev/writfold/issues/890).
 
 Enter opens the box that shows one whole. Ctrl+O reads it in the pager. A draft that is already on the tracker, or was sent, is an off row with the issue.
 
@@ -176,16 +176,16 @@ Enter opens the box that shows one whole. Ctrl+O reads it in the pager. A draft 
 <a id="reportbox"></a>
 ## Permission: send a report
 
-**Planned.** The operator reads the exact text before it leaves this machine: [#890](https://github.com/writfold-dev/writfold/issues/890). The law of sending: [#886](https://github.com/writfold-dev/writfold/issues/886).
+**Built.** The operator reads the exact text before it leaves this machine: [#890](https://github.com/writfold-dev/writfold/issues/890). The law of sending: [#886](https://github.com/writfold-dev/writfold/issues/886).
 
-Every row that will be posted, what was replaced in it, and where it goes. It starts on No. The answer names the digest of these bytes, so it approves no other text.
+The title and the body, line for line as they would be posted, then what happens. It starts on No, and Yes waits until the last line was on the screen. The answer names the digest of these bytes, so it approves no other text.
 
 ![Permission: send a report](commands/reportbox.svg)
 
 <a id="reportsent"></a>
 ## A report is sent, or is already known
 
-**Planned.** The host posts it and records the issue it became: [#890](https://github.com/writfold-dev/writfold/issues/890).
+**Built.** The host posts it and records the issue it became: [#890](https://github.com/writfold-dev/writfold/issues/890).
 
 One host block with the issue. A fault that is already on the tracker is not posted twice: the draft is marked with the issue that holds it, and nothing leaves.
 
@@ -194,16 +194,16 @@ One host block with the issue. A fault that is already on the tracker is not pos
 <a id="reportbox60"></a>
 ## The report box at sixty columns
 
-**Planned.** The box's narrow rule holds for a report: [#890](https://github.com/writfold-dev/writfold/issues/890). Drawn at 60 columns.
+**Built.** The box's narrow rule holds for a report: [#890](https://github.com/writfold-dev/writfold/issues/890). Drawn at 60 columns.
 
-A row wraps inside the box's left edge and is never cut: the operator must see all of what will be posted.
+A row wraps inside the box's left edge and is never cut, and a row that only goes on says so: the operator must see all of what will be posted.
 
 ![The report box at sixty columns](commands/reportbox60.svg)
 
 <a id="reportascii"></a>
 ## The report box without colour, in ASCII
 
-**Planned.** The glyph map as it is; a report adds no glyph: [#890](https://github.com/writfold-dev/writfold/issues/890).
+**Built.** The glyph map as it is; a report adds no glyph: [#890](https://github.com/writfold-dev/writfold/issues/890).
 
 The focus is its >, and No is where it starts. Nothing in the box is said by colour.
 

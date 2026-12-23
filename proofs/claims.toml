@@ -489,7 +489,25 @@ lean = "writfold_core.native.run.attribute"
 theorems = ["Writfold.Core.Conform.attribute_implements"]
 total = "Writfold.Core.Conform.attribute_implements"
 subsumes = ["TAU-N001", "TAU-P003"]
-mutants = ["run-reserved-allowed", "run-gap-counts"]
+mutants = ["run-gap-counts", "run-elsewhere-counted"]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/native/run.rs"
+function = "violates"
+lean = "writfold_core.native.run.violates"
+theorems = ["Writfold.Core.Conform.violates_spec"]
+total = "Writfold.Core.Conform.violates_spec"
+mutants = ["run-reserved-allowed"]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/native/run.rs"
+function = "could"
+lean = "writfold_core.native.run.could"
+theorems = ["Writfold.Core.Conform.could_implements"]
+total = "Writfold.Core.Conform.could_implements"
+mutants = ["run-contained-ignored", "run-reserved-could", "run-uncontained-set-aside", "run-unguarded-set-aside"]
 
 [[claim]]
 crate = "writfold-core"
@@ -734,6 +752,15 @@ lean = "writfold_core.native.commit.admit"
 theorems = ["Writfold.Core.Conform.commit_admit_implements"]
 total = "Writfold.Core.Conform.commit_admit_implements"
 mutants = ["commit-without-write", "commit-without-grant"]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/native/report.rs"
+function = "sendable"
+lean = "writfold_core.native.report.sendable"
+theorems = ["Writfold.Core.Conform.report_sendable_implements"]
+total = "Writfold.Core.Conform.report_sendable_implements"
+mutants = ["report-denied-sends", "report-sending-is-draft", "report-held-secret-sends"]
 
 [[claim]]
 crate = "writfold-core"
@@ -5661,11 +5688,27 @@ lean = "writfold_core.site.block_again"
 theorems = [
   "Writfold.Core.Site.block_again_spec",
   "Writfold.Core.Site.block_bounded",
+  "Writfold.Core.Site.carried_not_blocked",
 ]
 total = "Writfold.Core.Site.block_again_spec"
 subsumes = ["TAU-N001", "TAU-P003"]
 mutants = [
   "block-ignores-limit",
+  "block-ignores-carried",
+]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/site.rs"
+function = "still_owed"
+lean = "writfold_core.site.still_owed"
+theorems = [
+  "Writfold.Core.Site.still_owed_spec",
+  "Writfold.Core.Site.carried_still_reported",
+]
+total = "Writfold.Core.Site.still_owed_spec"
+mutants = [
+  "carried-not-reported",
 ]
 
 [[claim]]
@@ -9289,3 +9332,12 @@ lean = "writfold_core.native.model.choose"
 theorems = ["Writfold.Core.Conform.model_choose_implements"]
 total = "Writfold.Core.Conform.model_choose_implements"
 mutants = ["model-profile-over-spawn", "model-spawn-effort-unchecked"]
+
+# `run-reserved-allowed` moved with the code it changes (#954): it breaks
+# `violates`, which `attribute` now calls and which has its own claim.
+[[amend]]
+file = "crates/writfold-core/src/native/run.rs"
+function = "attribute"
+kind = "mutant"
+name = "run-reserved-allowed"
+reason = "the line it changes is now `violates`, claimed with this mutant"

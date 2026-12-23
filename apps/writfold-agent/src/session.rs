@@ -194,6 +194,7 @@ pub(crate) fn tool_set(at: &Where, policy: &CorePolicy) -> tools::CoreTools {
             skills: crate::skills::Skills::open(&at.kb, &at.cwd),
             kb: kb.clone(),
         },
+        report: report_tool(at, policy),
         deliver: tools::Deliver(delivering.clone()),
         publish: tools::Publish(delivering),
         kb,
@@ -249,6 +250,10 @@ pub(crate) fn instruct(
     (model, policy): (&mut dyn Model, &mut CorePolicy),
 ) -> crate::instructions::Found {
     let found = crate::instructions::for_session(&at.cwd, at.instructions);
+    policy.reports_off = reports_off(at);
+    if policy.reports_off {
+        model.withhold("report");
+    }
     // Said once, before the conversation: a resumed one holds results that
     // may no longer be true. An edit needs a fresh read regardless.
     let resumed = (engine.applied() > 0).then_some(RESUMED);
@@ -271,8 +276,41 @@ pub(crate) fn instruct(
     found
 }
 
-/// Run `prompt` against any model in `at`: the same session as a script's.
+/// Whether the harness files turn reports off (#892).
+pub(crate) fn reports_off(at: &Where) -> bool {
+    off(standings(at))
+}
+
+/// Off unless the files read and say otherwise: an error is never less strict.
+fn off(read: io::Result<writfold_harness::standings::Standings>) -> bool {
+    !read.is_ok_and(|s| s.report != writfold_core::native::approval::Standing::Off)
+}
+
+fn report_tool(at: &Where, policy: &CorePolicy) -> tools::Report {
+    tools::Report {
+        kb: at.kb.clone(),
+        cwd: at.cwd.clone(),
+        session: policy.session.clone(),
+        clock: at.clock,
+        off: reports_off(at),
+    }
+}
+
+/// Run `prompt` against any model in `at`: the same session as a script's,
+/// with the report drafts that wait said before and after it.
 pub fn run_with(
+    at: &Where,
+    prompt: String,
+    model: &mut dyn Model,
+    out: &mut impl Write,
+) -> io::Result<(u8, CorePolicy)> {
+    waits(at, out)?;
+    let done = one_prompt(at, prompt, model, out)?;
+    waits(at, out)?;
+    Ok(done)
+}
+
+fn one_prompt(
     at: &Where,
     prompt: String,
     model: &mut dyn Model,
@@ -283,6 +321,8 @@ pub fn run_with(
     policy.run = Some(at.run.clone());
     let set = tool_set(at, &policy);
     attach(&set.kb, &at.run).map_err(io::Error::other)?;
+    let place = crate::faults::Place::of(at);
+    crate::faults::watch(place.clone());
     let mut driver = Driver::default();
     let (mut engine, first, mut file) =
         journaled(&policy, &at.session, &mut driver, (&mut *model, out))?;
@@ -323,9 +363,13 @@ pub fn run_with(
             tools: &set,
             journal: Some(&mut file),
         };
-        let Some(views) = driver.pump(&mut engine, &mut ports) else {
+        let Some(mut views) = driver.pump(&mut engine, &mut ports) else {
             break frame.live;
         };
+        views.extend(
+            file.broke()
+                .and_then(|at| crate::faults::journal(&place, at)),
+        );
         for view in &views {
             if let View::TurnEnded { agent, how } = view
                 && *agent == AgentId::MAIN
@@ -348,6 +392,14 @@ pub fn run_with(
     close(&mut driver, &mut engine, &mut ports, ended, out)?;
     file.stand(policy.stands()).map_err(io::Error::other)?;
     Ok((code(ended), policy))
+}
+
+/// How many report drafts wait for the operator, when any does (#889).
+fn waits(at: &Where, out: &mut impl Write) -> io::Result<()> {
+    match tools::report::waits(&at.kb, &at.cwd) {
+        Some(line) => writeln!(out, "{line}"),
+        None => Ok(()),
+    }
 }
 
 /// Close the session through its own site; what refuses it is shown.
@@ -392,5 +444,14 @@ fn web_tool(at: &Where, policy: &CorePolicy) -> tools::Web {
         clock: at.clock,
         timeout: writfold_fetch::config::TIMEOUT,
         stops: Arc::default(),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn harness_files_that_cannot_be_read_leave_reports_off() {
+        assert!(super::off(Err(std::io::Error::other("unreadable"))));
+        assert!(!super::off(Ok(crate::standings::defaults())));
     }
 }

@@ -1,0 +1,54 @@
+######## 100
+== scrollback (5 rows)
+B|❯ go on
+ :ddSSSSS
+ |
+ |◆ Report(drafted 3fa9c1d2e4b07a55)
+ :hhSSSSSS
+ |  ⎿ by the host · kept on this machine, not sent · /reports
+ :ffffddddddddddddddddddddddddddddddddddddddddddddddddddddddd
+ |
+== live (0 rows)
+== pager (3 rows)
+B|❯ go on
+ :ddSSSSS
+ |◆ Report(drafted 3fa9c1d2e4b07a55)
+ :hhSSSSSS
+ |  ⎿ by the host · kept on this machine, not sent · /reports
+ :ffffddddddddddddddddddddddddddddddddddddddddddddddddddddddd
+######## 60
+== scrollback (5 rows)
+B|❯ go on
+ :ddSSSSS
+ |
+ |◆ Report(drafted 3fa9c1d2e4b07a55)
+ :hhSSSSSS
+ |  ⎿ by the host · kept on this machine, not sent · /reports
+ :ffffddddddddddddddddddddddddddddddddddddddddddddddddddddddd
+ |
+== live (0 rows)
+== pager (3 rows)
+B|❯ go on
+ :ddSSSSS
+ |◆ Report(drafted 3fa9c1d2e4b07a55)
+ :hhSSSSSS
+ |  ⎿ by the host · kept on this machine, not sent · /reports
+ :ffffddddddddddddddddddddddddddddddddddddddddddddddddddddddd
+######## ascii
+== scrollback (5 rows)
+B|> go on
+ :ddSSSSS
+ |
+ |+ Report(drafted 3fa9c1d2e4b07a55)
+ :hhSSSSSS
+ |  | by the host - kept on this machine, not sent - /reports
+ :ffffddddddddddddddddddddddddddddddddddddddddddddddddddddddd
+ |
+== live (0 rows)
+== pager (3 rows)
+B|> go on
+ :ddSSSSS
+ |+ Report(drafted 3fa9c1d2e4b07a55)
+ :hhSSSSSS
+ |  | by the host - kept on this machine, not sent - /reports
+ :ffffddddddddddddddddddddddddddddddddddddddddddddddddddddddd

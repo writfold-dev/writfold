@@ -1,7 +1,8 @@
 //! A stop rule that blocks (#184): with `action = "block"` and `limit = N`
 //! (default 1, at most 8) a `stop` rule whose requirement is unmet ends
 //! the turn with `decision: "block"` and its reason, at most `limit` times
-//! a turn ([`writfold_core::site::block_again`]). The count lives in the
+//! a turn ([`writfold_core::site::block_again`]); what the agent's last turn
+//! already ended owing does not block again ([`super::stop_carried`], #932). The count lives in the
 //! session's draft: Claude Code marks a Stop that follows a block with
 //! `stop_hook_active`, so a Stop without it starts a turn at zero. When the
 //! limit is spent the turn ends, and the next session's inbox says which
@@ -10,12 +11,13 @@ use super::refused;
 use super::require;
 use super::rules::{Event, Rule};
 use super::stop_audit::{First, Judged, record};
+use super::stop_carried::{self, Turns};
 use crate::draft;
 use crate::workspace::Workspace;
 use serde_json::{Map, Value};
 use std::path::Path;
 use writfold_core::guard::{Fact, Mode, all_met, stop_join};
-use writfold_core::site::block_again;
+use writfold_core::site::{block_again, still_owed};
 use writfold_core::stopactor::{Count, count_of, spend_for, with_count};
 
 /// The draft key counting this turn's blocks.
@@ -67,6 +69,9 @@ pub struct Blocked {
     pub stderr: String,
     /// The rules that block, as `reason` has them.
     pub rows: Vec<Stopped>,
+    /// What an earlier turn ended owing and this one still owes, to tell the
+    /// model once; nothing blocks on it.
+    pub owed: Option<String>,
 }
 
 /// One stop rule that blocks the end of a turn, for a host that shows it
@@ -91,10 +96,6 @@ impl Stopped {
             .filter(|one| !writfold_core::guard::met(one.fact))
             .map(|one| one.text.as_str())
             .collect();
-        let by = match st {
-            super::stop_read::Standing::Judged { by, .. } => by.as_ref(),
-            super::stop_read::Standing::Left(_) => None,
-        };
         Stopped {
             rule: rule.id.clone(),
             file: rule.path.clone(),
@@ -102,10 +103,19 @@ impl Stopped {
                 true => rule.description.clone(),
                 false => owes.join("; "),
             },
-            brought: by.map(|by| format!("{} {by}", rule.id)),
+            brought: brought(rule, st),
             never,
         }
     }
+}
+
+/// The rule with everything that brought it in, when that is known.
+pub(super) fn brought(rule: &Rule, st: &super::stop_read::Standing) -> Option<String> {
+    let by = match st {
+        super::stop_read::Standing::Judged { by, .. } => by.as_ref(),
+        super::stop_read::Standing::Left(_) => None,
+    };
+    by.map(|by| format!("{} {by}", rule.id))
 }
 
 /// What an enforced stop rule still finds unmet right now: its refusal's
@@ -139,6 +149,23 @@ pub fn unmet(
             let why = refused(rule, &owed, "", None, Some(&read));
             (!all_met(&facts)).then(|| super::stop_read::said(why, st))
         })
+}
+
+/// Every actor's spent blocks, and which of them this stop's actor is.
+fn tallied(d: &Map<String, Value>, child: Option<&String>, active: bool) -> (Vec<Count>, u64) {
+    let mut ids: Vec<String> = d
+        .get(BLOCKED_BY)
+        .and_then(Value::as_object)
+        .map(|m| m.keys().cloned().collect())
+        .unwrap_or_default();
+    if let Some(id) = child
+        && !ids.contains(id)
+    {
+        ids.push(id.clone());
+    }
+    ids.sort();
+    let refs: Vec<&String> = ids.iter().collect();
+    (counts(d, &refs, active), actor_no(&refs, child))
 }
 
 /// Set this actor's block count in the draft: the main agent's is
@@ -191,7 +218,7 @@ pub fn blocks(
     input: &Map<String, Value>,
     (cwd, local, session): (&Path, &Path, &str),
     now: i64,
-    found: &[Rule],
+    (found, turns): (&[Rule], Turns),
 ) -> Result<Blocked, String> {
     let who = require::Who::of(input);
     let child = input
@@ -210,32 +237,24 @@ pub fn blocks(
         .ok()
         .flatten()
         .unwrap_or_default();
-    let mut ids: Vec<String> = d
-        .get(BLOCKED_BY)
-        .and_then(Value::as_object)
-        .map(|m| m.keys().cloned().collect())
-        .unwrap_or_default();
-    if let Some(id) = &child
-        && !ids.contains(id)
-    {
-        ids.push(id.clone());
-    }
-    ids.sort();
-    let refs: Vec<&String> = ids.iter().collect();
-    let actor = actor_no(&refs, child.as_ref());
-    let tally = counts(&d, &refs, active);
+    let (tally, actor) = tallied(&d, child.as_ref(), active);
     let blocked = count_of(&tally, actor);
     let (evaluated, read) = require::evaluate_read_for(ws, cwd, now, &rules, &who);
     let (mut reasons, mut spent, mut audited) = (Vec::new(), Vec::new(), Vec::new());
     let mut first: Vec<First<'_>> = Vec::new();
     let mut rows = Vec::new();
     let (mut any, mut next) = (false, blocked);
+    // What the turn owes now, whether or not it blocks: what a next turn may
+    // carry.
+    let owing = stop_carried::owing(&rules, &evaluated, &standing);
+    let carried = turns == Turns::Kept && stop_carried::carried(&d, child.as_deref(), &owing);
     for ((rule, owed), st) in rules.iter().zip(evaluated).zip(&standing) {
         let Some(owed) = owed else { continue };
         let facts: Vec<Fact> = owed.iter().map(|o| o.fact).collect();
         let unmet = !all_met(&facts);
         let limit = rule.block.unwrap_or(1);
-        let here = block_again(unmet, blocked, limit);
+        let enforced = rule.mode == Mode::Enforce;
+        let here = block_again(unmet, carried && enforced, blocked, limit);
         any = stop_join(rule.mode, here, any);
         next = next.max(count_of(&spend_for(&tally, actor, rule.mode, here), actor));
         let tail = format!(
@@ -249,7 +268,9 @@ pub fn blocks(
                 rows.push(Stopped::of(rule, &owed, st));
                 reasons.push(why);
             }
-            (Mode::Enforce, false) if unmet => spent.push(format!("{} ({})", rule.id, rule.path)),
+            (Mode::Enforce, false) if still_owed(unmet, here) => {
+                spent.push(format!("{} ({})", rule.id, rule.path))
+            }
             (Mode::Enforce, false) => {}
             (Mode::Audit, _) => audited.push(Judged {
                 rule,
@@ -264,11 +285,17 @@ pub fn blocks(
         let line = format!("{} {}", crate::time::stamp(now), spent.join(", "));
         d.insert(SPENT.into(), Value::from(line));
     }
+    // The turn ends here unless a rule blocks.
+    let owed = match turns == Turns::Kept && reasons.is_empty() {
+        true => stop_carried::ended(&mut d, child.as_deref(), &owing, carried),
+        false => None,
+    };
     draft::save(local, session, &d).map_err(|e| e.to_string())?;
     Ok(Blocked {
         reason: (!reasons.is_empty()).then(|| reasons.join("\n")),
         stderr: record(ws, session, now, (&audited, &first)),
         rows,
+        owed,
     })
 }
 
