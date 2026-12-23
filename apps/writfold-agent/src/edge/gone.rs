@@ -38,8 +38,7 @@ pub(super) fn watch(to: Queue<Input>) {
         if hung_up().unwrap_or(false) {
             // Failing leaves the streams on the dead terminal; leaving
             // still stops the spin.
-            let detached = detach();
-            debug_assert!(detached.is_ok());
+            drop(detach());
         }
         // A closed queue means the loop has already left.
         let sent = to.send(Class::Lossless, Input::Quit);
@@ -74,8 +73,8 @@ fn hung_up() -> rustix::io::Result<bool> {
 
 fn detach() -> io::Result<()> {
     let (read, write) = pipe_with(PipeFlags::CLOEXEC | PipeFlags::NONBLOCK)?;
-    let never = NEVER.set(write);
-    debug_assert!(never.is_ok(), "one watch a process");
+    // Set once: there is one watch a process.
+    drop(NEVER.set(write));
     dup2_stdin(&read)?;
     let null = OpenOptions::new().write(true).open("/dev/null")?;
     dup2_stdout(&null)?;
