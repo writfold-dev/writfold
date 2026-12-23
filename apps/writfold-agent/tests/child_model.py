@@ -185,9 +185,9 @@ env = dict(os.environ, HOME=HOME, OPENAI_API_KEY=KEY, OPENAI_BASE_URL=BASE,
 usage = subprocess.run([AGENT, '--kb', KB, '--model-id', 'later-model', '--session', 'named',
                         '--prompt', '/usage'], cwd=KB, env=env, text=True, capture_output=True,
                        timeout=120).stdout
-# Whatever the columns' widths are; main's model cell is empty (#1130).
+# Whatever the columns' widths are (#1130).
 rows = [' '.join(line.split()) for line in usage.splitlines()]
-for words in ('alpha small-model·low', 'main 2 420', 'on small-model', 'on big-model'):
+for words in ('alpha small-model·low', 'main big-model', 'on small-model', 'on big-model'):
     if not any(words in row for row in rows):
         fail(f'/usage of the resumed session does not say: {words}', usage)
 print('ok   the journal replays each child on the model it ran on, and /usage counts by model')

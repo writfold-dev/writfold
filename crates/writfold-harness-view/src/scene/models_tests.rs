@@ -124,7 +124,7 @@ fn usage_counts_each_response_on_the_model_it_named() {
     for line in ["on big", "on next", "on small"] {
         assert!(shown.contains(line), "{line}: {shown}");
     }
-    // The model has a column of its own, empty for the main agent's (#1130).
+    // The model has a column of its own; main's is its last request's (#1130).
     let row = |name: &str| {
         let found = shown
             .lines()
@@ -132,5 +132,27 @@ fn usage_counts_each_response_on_the_model_it_named() {
         found.unwrap_or_default().to_owned()
     };
     assert!(row("scout").contains("small·low"), "{shown}");
-    assert!(!row("main").contains("next"), "{shown}");
+    assert!(row("main").contains("next"), "{shown}");
+}
+
+/// The table of `/usage` names main's model, that of its last request, and a
+/// child's only where it differs from it (#1130).
+#[test]
+fn the_table_names_the_model_mains_last_request_ran_on() {
+    let mut scene = scene();
+    let cell = |scene: &Scene, agent: u32| {
+        crate::rows::model::Named::recorded(scene, AgentId(agent))
+            .map(|named| named.cut(usize::MAX, room(100)))
+    };
+    let cells = |scene: &Scene| [cell(scene, 0), cell(scene, 1), cell(scene, 2)];
+    let said = |text: &str| Some(text.to_owned());
+    assert_eq!(cells(&scene), [said("big"), said("small·low"), None]);
+    // Chosen anew and not yet asked: the record stands.
+    model(&mut scene, 0, "newer", Some("high"));
+    assert_eq!(cells(&scene), [said("big"), said("small·low"), None]);
+    used(&mut scene, 0, 2, 200);
+    assert_eq!(
+        cells(&scene),
+        [said("newer·high"), said("small·low"), said("big")]
+    );
 }
