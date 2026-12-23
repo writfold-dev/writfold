@@ -1,0 +1,75 @@
+######## 100
+  Login › Beta Code › key
+────────────────────────────────────────────────────────────────────────────────────────────────────
+
+  keys are made in the Beta Console:
+
+  key  ••••••••••••••••••••••••••••••••••••••••••••••••█  48 characters
+
+  Kept in ~/.config/writfold/auth.json, readable only by you. Sent to api.beta.invalid and nowhere
+  else.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+login · Beta Code · enter checks it · ctrl+u clears · esc gives up
+######## 80
+  Login › Beta Code › key
+────────────────────────────────────────────────────────────────────────────────
+
+  keys are made in the Beta Console:
+
+  key  ••••••••••••••••••••••••••••••••••••••••••••••••█  48 characters
+
+  Kept in ~/.config/writfold/auth.json, readable only by you. Sent to
+  api.beta.invalid and nowhere else.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+login · Beta Code · enter checks it · ctrl+u clears · esc gives up
+######## 60
+  Login › Beta Code › key
+────────────────────────────────────────────────────────────
+
+  keys are made in the Beta Console:
+
+  key  •••••••••••••••••••••••••••••••••••••█  48 characters
+
+  Kept in ~/.config/writfold/auth.json, readable only by
+  you. Sent to api.beta.invalid and nowhere else.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+login · Beta Code · enter checks it · ctrl+u clears · esc g…

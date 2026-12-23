@@ -29,6 +29,7 @@ pub mod layout;
 pub mod line;
 pub mod list;
 pub mod live;
+pub mod login;
 pub mod markdown;
 pub mod models;
 pub mod openview;

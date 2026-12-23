@@ -1,0 +1,75 @@
+######## 100
+  Login › Beta Code
+────────────────────────────────────────────────────────────────────────────────────────────────────
+
+  ✓ the key works · 7 models
+
+  models    beta/k3.1-pro · beta/k3.2-flash · beta/k3 · 4 more
+  month     91% left   ▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▱▱▱  resets Fri 8 Jan 06:00
+  5 hours   100% left  ▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰
+
+  ❯ 1  Back to the providers   the session stays on alpha/model-1
+    2  Choose a model          opens /model at Beta Code
+
+
+
+
+
+
+
+
+
+
+
+
+login · Beta Code · ↑↓ move · enter choose · esc back
+######## 80
+  Login › Beta Code
+────────────────────────────────────────────────────────────────────────────────
+
+  ✓ the key works · 7 models
+
+  models    beta/k3.1-pro · beta/k3.2-flash · beta/k3 · 4 more
+  month     91% left   ▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▱▱▱  resets Fri 8 Jan 06:00
+  5 hours   100% left  ▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰
+
+  ❯ 1  Back to the providers   the session stays on alpha/model-1
+    2  Choose a model          opens /model at Beta Code
+
+
+
+
+
+
+
+
+
+
+
+
+login · Beta Code · ↑↓ move · enter choose · esc back
+######## 60
+  Login › Beta Code
+────────────────────────────────────────────────────────────
+
+  ✓ the key works · 7 models
+
+  models    beta/k3.1-pro · beta/k3.2-flash · 5 more
+  month     91% left   ▰▰▰▰▰▰▰▰▰▰▰▰▱▱
+  5 hours   100% left  ▰▰▰▰▰▰▰▰▰▰▰▰▰▰
+
+  ❯ 1  Back to the providers
+    2  Choose a model          opens /model at Beta Code
+
+
+
+
+
+
+
+
+
+
+
+
+login · Beta Code · ↑↓ move · enter choose · esc back
