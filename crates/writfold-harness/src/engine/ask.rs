@@ -11,6 +11,8 @@
 //! turn kernel's (`Input::Answered`). A session approval is held in
 //! memory only: it is recorded with its answer, used through
 //! [`approval::covers`], and gone after a resume (`ResumeHoldsNothing`).
+//! An approval of folders (#981, [`super::approvals::folders`]) is not one
+//! of those: a resume replays its answer and keeps it.
 use super::approvals::web_cover::session_words;
 use super::{
     Engine,
@@ -18,7 +20,7 @@ use super::{
 };
 /// The rungs a call can reach for, apart from the held `Reach`.
 use crate::{
-    event::{Answer, Closure, Command, View},
+    event::{Answer, Closure, Command, Event, View},
     id::{AgentId, CallId, Consult, RequestId},
     site::Verdict,
     tool::{Call, Status},
@@ -159,8 +161,16 @@ impl Engine {
                 .and_then(|_| session_words(&held)),
             question: None,
             detail: Box::new({
-                let mut detail = crate::detail::of(&held, self.digest.of(&held));
+                let reaching = self.reaching(&held);
+                let mut detail =
+                    crate::detail::of_reaching(&held, self.digest.of(&held), &reaching);
                 crate::detail::publishing(&mut detail, &held, &self.standings);
+                if owed.is_none() {
+                    detail.asks = self.why_asked(&held);
+                    detail.once = self.why_once(&held);
+                    detail.offered = self.offered(&held);
+                    detail.shown = self.already_shown(&held);
+                }
                 detail.owed = owed;
                 detail
             }),
@@ -172,14 +182,18 @@ impl Engine {
     }
 
     /// The operator answered a request.
-    pub(crate) fn operator_answer(
-        &mut self,
-        request: RequestId,
-        answer: Answer,
-        (words, said): (usize, Option<String>),
-        digest: &str,
-        out: &mut Vec<Command>,
-    ) {
+    pub(crate) fn operator_answer(&mut self, given: Event, out: &mut Vec<Command>) {
+        let Event::OperatorAnswer {
+            request,
+            answer,
+            words,
+            said,
+            folders,
+            digest,
+        } = given
+        else {
+            return;
+        };
         // An answer takes the request it names, and only if that request
         // is a permission whose call is the one the box showed: an answer
         // for other bytes changes nothing.
@@ -204,6 +218,9 @@ impl Engine {
         // There is no session form of an owed step.
         if answer == Answer::Session && !owed {
             self.remember(&open.call, words, out);
+        }
+        if folders && allowed && !owed {
+            self.keep(&open.call, out);
         }
         if answer == Answer::Once {
             self.next_approval = self.next_approval.saturating_add(1);
@@ -236,7 +253,7 @@ impl Engine {
     }
 
     /// The session resumed: nothing that waited for the operator is shown
-    /// again and no session approval is in force.
+    /// again and no approval by words is in force; folders are kept.
     pub(crate) fn resumed(&mut self, out: &mut Vec<Command>) {
         for open in std::mem::take(&mut self.asks) {
             out.push(Command::Show(View::Closed {

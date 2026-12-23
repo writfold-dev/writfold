@@ -19,8 +19,10 @@ struct Chip {
 
 /// The word for what a request asks.
 pub(super) fn kind(ask: &AskRow) -> &'static str {
-    if ask.question.is_some() {
-        return "question";
+    match &ask.question {
+        Some(question) if question.grant => return "folder",
+        Some(_) => return "question",
+        None => {}
     }
     if ask.detail.owed.is_some() {
         return "owed";

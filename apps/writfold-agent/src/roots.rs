@@ -19,7 +19,10 @@ use writfold_runtime::contain::holds_home;
 
 mod children;
 pub mod edit;
+mod offer;
 mod screen;
+pub mod signin;
+pub use offer::{Met, Shared, shown};
 pub use screen::Screen;
 
 /// Credential files that read as empty inside any root.
@@ -34,6 +37,9 @@ const SCHEMA: &str = "writfold-harness/1";
 pub struct Declared {
     pub tools: Vec<String>,
     pub env: Vec<String>,
+    /// `[run] signin` (#981): more places that may hold a sign-in, and the
+    /// line. Only the operator's own file may say it.
+    pub signin: Option<(Vec<String>, usize)>,
     /// `[effects]`: an effect's name, the standing it names and its line
     /// (#550). Not part of what an acceptance names: a file can only
     /// narrow here, or the operator's own file sets it.
@@ -112,7 +118,8 @@ impl Declared {
         let compact = self.compact.map(|(_, line)| ("`[compact] at`", line));
         let screen = self.screen.map(|(_, line)| ("`[screen]`", line));
         let strict = self.strict.map(|(_, line)| ("`[model] strict`", line));
-        load.or(model).or(compact).or(screen).or(strict)
+        let signin = (self.signin.as_ref()).map(|(_, line)| ("`[run] signin`", *line));
+        load.or(model).or(compact).or(screen).or(strict).or(signin)
     }
 
     /// The table a `[name]` line opens.
@@ -246,6 +253,9 @@ pub fn parse(text: &str) -> Result<Declared, String> {
             ("", "schema") if value == format!("\"{SCHEMA}\"") => schema = true,
             ("run", "tools") => declared.tools = strings(value).map_err(|why| at(&why))?,
             ("run", "env") => declared.env = strings(value).map_err(|why| at(&why))?,
+            ("run", "signin") => {
+                declared.signin = Some((strings(value).map_err(|why| at(&why))?, n + 1));
+            }
             ("effects", name) => {
                 let word = value
                     .strip_prefix('"')
@@ -361,6 +371,8 @@ pub struct Roots {
     pub path: Vec<PathBuf>,
     /// Variables that pass through, with the values this process has.
     pub env: Vec<(String, String)>,
+    /// The operator's additions to the places that may hold a sign-in.
+    pub signin: Vec<PathBuf>,
     /// A declared list that was not accepted: its digest. Nothing from it
     /// is bound.
     pub waiting: Option<String>,
@@ -462,6 +474,10 @@ fn gather(files: &[PathBuf], tree: &Path, home: &Path) -> Result<Roots, String> 
         }
     };
     lists.extend(read(&mine)?.map(|declared| (declared, true)));
+    let added = lists.iter().filter_map(|(mine, _)| mine.signin.as_ref());
+    for named in added.flat_map(|(named, _)| named) {
+        bound.signin.push(expand(named, home)?);
+    }
     for file in files {
         lists.extend(read(file)?.map(|declared| (declared, false)));
     }

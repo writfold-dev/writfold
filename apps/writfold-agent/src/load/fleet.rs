@@ -130,6 +130,7 @@ fn spawns(count: u32, tag: &str) -> Vec<Wanted> {
     (0..count)
         .map(|n| Wanted {
             net: false,
+            shows: Vec::new(),
             tool: "spawn".into(),
             kind: Kind::Spawn,
             subject: format!("{tag}{n}"),

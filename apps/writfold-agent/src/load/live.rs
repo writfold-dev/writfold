@@ -80,6 +80,7 @@ fn raise_shots(scene: &mut Scene) {
             subject: subject.into(),
             args: args.into(),
             net: false,
+            shows: Vec::new(),
         };
         let mut detail = writfold_harness::detail::of(&call, crate::digest::of(&call));
         if owed {
@@ -167,6 +168,7 @@ fn raise(scene: &mut Scene) {
         ],
         many: false,
         typed: true,
+        grant: false,
     };
     scene.apply(&View::Asked {
         request: RequestId(4),
@@ -288,6 +290,7 @@ fn slashed(scene: &mut Scene, command: writfold_harness_view::slash::Command) {
         Command::Login
         | Command::Logout
         | Command::Status
+        | Command::Dismiss
         | Command::Usage
         | Command::Compact(_)
         | Command::Diff

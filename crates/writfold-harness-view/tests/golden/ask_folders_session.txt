@@ -1,0 +1,176 @@
+######## 100
+== scrollback (2 rows)
+B|❯ push it
+ :ddSSSSSSS
+ |
+== live (2 rows)
+ |  ● main          thinking                                                          0s
+ :aaggSSSS          dddddddd                                                          dd
+ |    ○ tester      waiting for the operator                                   1/20 · 0s · 3.2k tokens
+ :aa  ffmmmmmm      mmmmmmmmmmmmmmmmmmmmmmmm                                   ddddfffddfffddddddddddd
+== box (20 rows)
+ |╭─   ! tester · folders                                                                    1 request
+ :fffOOOOOOOOOOOOOOOOOOOOOO                                                                  ddddddddd
+ |│
+ :f
+ |│  tester wants to reach folders beyond the work tree
+ :fffmmmmmmSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
+ |│
+ :f
+ |│  $ RUSTFLAGS=-Dwarnings; cargo test
+ :fffddSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
+ |│
+ :f
+ |│  because  folders: your settings say it asks
+ :fffddddddddd
+ |│  reaches  the folders named, bound at their own path
+ :fffddddddddd
+ |│  reads    ~/.cargo/bin, ~/.rustup
+ :fffddddddddd
+ |│  why      "the build" · the agent's words
+ :fffddddddddd
+ |│  without  no folder beyond the work tree
+ :fffddddddddd
+ |│
+ :f
+ |│    1  Yes     run this call, and grant the 1 ticked below until the session ends
+ :fffaadddggggggggdddddddddddddddwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww
+ |│    2  No      do not run it
+ :fffaadddbbbbbbbbddddddddddddd
+ |│    3  Other   do not run it, and say what to do instead
+ :fffaadddSSSSSSSSddddddddddddddddddddddddddddddddddddddddd
+ |│
+ :f
+ |│  Wider than this call · until the session ends · sent only with Yes
+ :fffwwwwwwwwwwwwwwwwwwwwdddddddddddddddddddddddddddddddddddddddddddddd
+F|│  ❯ 4  [x] These folders  show read-only: /home/op/.cargo/bin /home/op/.rustup
+ :fffaadddaaaaSSSSSSSSSSSSSSS
+ |│
+ :f
+ |╰─ ↑↓ move · space untick · enter unticks · y yes · n no · o other · esc no
+ :fffdddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
+== pager (2 rows)
+B|❯ push it
+ :ddSSSSSSS
+ |tester │ ● Run(RUSTFLAGS=-Dwarnings; cargo test)
+ :fffffffffmmSSS
+######## 60
+== scrollback (2 rows)
+B|❯ push it
+ :ddSSSSSSS
+ |
+== live (2 rows)
+ |  ● main          thinking                  0s
+ :aaggSSSS          dddddddd                  dd
+ |    ○ tester      waiting for the …  1/20 · 0s · 3.2k tokens
+ :aa  ffmmmmmm      mmmmmmmmmmmmmmmmm  ddddfffddfffddddddddddd
+== box (24 rows)
+ |╭─   ! tester · folders                            1 request
+ :fffOOOOOOOOOOOOOOOOOOOOOO                          ddddddddd
+ |│
+ :f
+ |│  tester wants to reach folders beyond the work tree
+ :fffmmmmmmSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
+ |│
+ :f
+ |│  $ RUSTFLAGS=-Dwarnings; cargo test
+ :fffddSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
+ |│
+ :f
+ |│  because  folders: your settings say it asks
+ :fffddddddddd
+ |│  reaches  the folders named, bound at their own path
+ :fffddddddddd
+ |│  reads    ~/.cargo/bin, ~/.rustup
+ :fffddddddddd
+ |│  why      "the build" · the agent's words
+ :fffddddddddd
+ |│  without  no folder beyond the work tree
+ :fffddddddddd
+ |│
+ :f
+ |│    1  Yes     run this call, and grant the 1 ticked below
+ :fffaadddggggggggwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww
+ |│               until the session ends
+ :fffwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww
+ |│    2  No      do not run it
+ :fffaadddbbbbbbbbddddddddddddd
+ |│    3  Other   do not run it, and say what to do instead
+ :fffaadddSSSSSSSSddddddddddddddddddddddddddddddddddddddddd
+ |│
+ :f
+ |│  Wider than this call
+ :fffwwwwwwwwwwwwwwwwwwww
+ |│  until the session ends · sent only with Yes
+ :fffddddddddddddddddddddddddddddddddddddddddddd
+F|│  ❯ 4  [x] These folders  show read-only:
+ :fffaadddaaaaSSSSSSSSSSSSSSS
+ |│                          /home/op/.cargo/bin
+ :fff
+ |│                          /home/op/.rustup
+ :fff
+ |│
+ :f
+ |╰─ ↑↓ move · space untick · enter unticks · y yes · n no
+ :fffddddddddddddddddddddddddddddddddddddddddddddddddddddd
+== pager (2 rows)
+B|❯ push it
+ :ddSSSSSSS
+ |tester │ ● Run(RUSTFLAGS=-Dwarnings; cargo test)
+ :fffffffffmmSSS
+######## ascii
+== scrollback (2 rows)
+B|> push it
+ :ddSSSSSSS
+ |
+== live (2 rows)
+ |  * main          thinking                                                          0s
+ :aaggSSSS          dddddddd                                                          dd
+ |    o tester      waiting for the operator                                   1/20 - 0s - 3.2k tokens
+ :aa  ffmmmmmm      mmmmmmmmmmmmmmmmmmmmmmmm                                   ddddfffddfffddddddddddd
+== box (20 rows)
+ |+-   ! tester - folders                                                                    1 request
+ :fffOOOOOOOOOOOOOOOOOOOOOO                                                                  ddddddddd
+ ||
+ :f
+ ||  tester wants to reach folders beyond the work tree
+ :fffmmmmmmSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
+ ||
+ :f
+ ||  $ RUSTFLAGS=-Dwarnings; cargo test
+ :fffddSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
+ ||
+ :f
+ ||  because  folders: your settings say it asks
+ :fffddddddddd
+ ||  reaches  the folders named, bound at their own path
+ :fffddddddddd
+ ||  reads    ~/.cargo/bin, ~/.rustup
+ :fffddddddddd
+ ||  why      "the build" - the agent's words
+ :fffddddddddd
+ ||  without  no folder beyond the work tree
+ :fffddddddddd
+ ||
+ :f
+ ||    1  Yes     run this call, and grant the 1 ticked below until the session ends
+ :fffaadddggggggggdddddddddddddddwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww
+ ||    2  No      do not run it
+ :fffaadddbbbbbbbbddddddddddddd
+ ||    3  Other   do not run it, and say what to do instead
+ :fffaadddSSSSSSSSddddddddddddddddddddddddddddddddddddddddd
+ ||
+ :f
+ ||  Wider than this call - until the session ends - sent only with Yes
+ :fffwwwwwwwwwwwwwwwwwwwwdddddddddddddddddddddddddddddddddddddddddddddd
+F||  > 4  [x] These folders  show read-only: /home/op/.cargo/bin /home/op/.rustup
+ :fffaadddaaaaSSSSSSSSSSSSSSS
+ ||
+ :f
+ |+- up/down move - space untick - enter unticks - y yes - n no - o other - esc no
+ :fffddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
+== pager (2 rows)
+B|> push it
+ :ddSSSSSSS
+ |tester | * Run(RUSTFLAGS=-Dwarnings; cargo test)
+ :fffffffffmmSSS

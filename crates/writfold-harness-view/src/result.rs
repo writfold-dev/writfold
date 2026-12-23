@@ -21,7 +21,7 @@ use crate::{
 };
 use writfold_harness::{
     did::Did,
-    engine::UNCERTAIN,
+    engine::{STOPPED_READ, UNCERTAIN},
     tool::{Coverage, Receipt},
 };
 
@@ -165,6 +165,19 @@ pub fn closing(block: &Block, room: Room, trailer: bool, out: &mut Vec<Line>) {
         return;
     }
     let edit = block.head.starts_with("Edit(");
+    if block.tail == STOPPED_READ {
+        let look = Look::new("  ⎿ ", "    ", Tone::Faint, Tone::Dim);
+        layout::rows(
+            out,
+            look,
+            "interrupted · it could not write; output unknown",
+            room,
+        );
+        if trailer {
+            raw(out, &block.tail, room);
+        }
+        return;
+    }
     if block.tail == UNCERTAIN {
         let look = Look::new("  ⎿ ", "    ", Tone::Faint, Tone::Bad);
         layout::rows(out, look, "interrupted · changes unknown", room);

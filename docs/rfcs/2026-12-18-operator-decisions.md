@@ -110,7 +110,8 @@ rarely and, when it asks, shows exactly what will run.
 - One box, a tab for each request, in a fixed order; the open tab never
   changes by itself under a key, and an answer names its request.
 - Answers are journal events. A replay asks nothing, and a resumed session
-  holds no approval.
+  holds no approval by a command's words. Folder approvals are kept
+  ([approvals by reach](2026-12-22-approvals-by-reach.md)).
 
 ## Proof obligations
 
@@ -152,7 +153,7 @@ the issue that names it.
 | `cover_same_reach` | A session approval covers only a call whose reach is at most the reach it was given for. Network does not cover outside. |
 | `cover_includes_its_call` | The approval recorded from an answer on a call covers that call. |
 | `project_never_widens` | The effective standing is the stricter of the project file's and the operator's: a project file never makes a call pass that the operator's standing would not (#550). |
-| `empty_covers_nothing` | With no session approval in force, nothing is covered. Resume starts there (`ResumeHoldsNothing`, modelled). |
+| `empty_covers_nothing` | With no session approval by words in force, no words are covered. Resume starts there (`ResumeHoldsNothing`, modelled). |
 
 `Calculus.Turn`, extended:
 
@@ -292,7 +293,7 @@ session approval; a crash and a resume.
 | `DenyStays` | A call a rule denied is never dispatched | `AskOnDeny` |
 | `NoOrphanBox` | No request of an ended agent is open or queued | `KeepOnStop` |
 | `NeverReasked` | A request answered before a crash is not open after resume; a request open at a crash is closed, not shown again | `ReopenOnResume` |
-| `ResumeHoldsNothing` | After resume no session approval is in force | `KeepOnResume` |
+| `ResumeHoldsNothing` | After resume no session approval by words is in force | `KeepOnResume` |
 | Liveness | If the operator keeps answering, every request is answered or withdrawn | |
 
 ### 4. What stays tested and not proved
@@ -416,7 +417,9 @@ lengthen it within the command. A later call that is covered proceeds and
 says so in its trailer (`approved=session:#41`). Session approvals are
 listed and revoked with `/approvals`, belong to the session, are never
 written to a file, and are gone on resume, as the
-[session authority RFC](2026-12-16-session-authority.md) requires.
+[session authority RFC](2026-12-16-session-authority.md) requires. (Since
+[approvals by reach](2026-12-22-approvals-by-reach.md) this holds for
+approvals by words; folder approvals are kept over a resume.)
 
 **An owed step.** The existing question after two refusals for the same
 owed thing (#483) is a permission request of kind `owed`. Its choices are
@@ -580,7 +583,8 @@ replay the edge shows nothing. On resume:
 - an approved call with no intent line never ran and is not run;
 - an approved call with an intent and no outcome is uncertain, as any
   call is (#470);
-- no session approval is in force (`ResumeHoldsNothing`).
+- no session approval by words is in force (`ResumeHoldsNothing`); folder
+  approvals are kept ([approvals by reach](2026-12-22-approvals-by-reach.md)).
 
 ### Tool roots
 

@@ -470,7 +470,7 @@ function = "admit"
 lean = "writfold_core.native.run.admit"
 theorems = ["Writfold.Core.Conform.run_admit_implements"]
 total = "Writfold.Core.Conform.run_admit_implements"
-mutants = ["run-readonly-runs", "run-open-without-approval", "run-ignores-approval", "run-opens-on-no-containment"]
+mutants = ["run-readonly-runs", "run-open-without-approval", "run-ignores-approval", "run-folders-stand-for-network", "run-opens-on-no-containment"]
 
 [[claim]]
 crate = "writfold-core"
@@ -595,6 +595,93 @@ mutants = ["commit-standing-publishes"]
 
 [[claim]]
 crate = "writfold-core"
+file = "crates/writfold-core/src/native/approval.rs"
+function = "grantable"
+lean = "writfold_core.native.approval.grantable"
+theorems = ["Writfold.Core.Conform.approval_grantable_implements"]
+total = "Writfold.Core.Conform.approval_grantable_implements"
+mutants = ["approval-grant-write", "approval-grant-secret"]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/native/approval.rs"
+function = "within"
+lean = "writfold_core.native.approval.within"
+theorems = ["Writfold.Core.Conform.approval_within_loop_spec"]
+total = "Writfold.Core.Conform.approval_within_loop_spec"
+subsumes = ["TAU-N001", "TAU-P003"]
+mutants = ["approval-within-sibling"]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/native/approval.rs"
+function = "covered"
+lean = "writfold_core.native.approval.covered"
+theorems = ["Writfold.Core.Conform.approval_covered_implements"]
+total = "Writfold.Core.Conform.approval_covered_implements"
+mutants = ["approval-covered-anywhere"]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/native/approval.rs"
+function = "covers_folders"
+lean = "writfold_core.native.approval.covers_folders"
+theorems = ["Writfold.Core.Conform.approval_covers_folders_implements",
+  "Writfold.Core.Conform.approval_covers_folders_loop_spec"]
+total = "Writfold.Core.Conform.approval_covers_folders_implements"
+subsumes = ["TAU-N001", "TAU-P003"]
+mutants = ["approval-folders-any"]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/native/approval.rs"
+function = "named"
+lean = "writfold_core.native.approval.named"
+theorems = ["Writfold.Core.Conform.approval_named_loop_spec"]
+total = "Writfold.Core.Conform.approval_named_loop_spec"
+subsumes = ["TAU-N001", "TAU-P003"]
+mutants = ["approval-hosts-any"]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/native/approval.rs"
+function = "covers_hosts"
+lean = "writfold_core.native.approval.covers_hosts"
+theorems = ["Writfold.Core.Conform.approval_covers_hosts_implements",
+  "Writfold.Core.Conform.approval_covers_hosts_loop_spec"]
+total = "Writfold.Core.Conform.approval_covers_hosts_implements"
+subsumes = ["TAU-N001", "TAU-P003"]
+mutants = ["approval-hosts-none-asked"]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/native/approval.rs"
+function = "declared"
+lean = "writfold_core.native.approval.declared"
+theorems = ["Writfold.Core.Conform.approval_declared_implements"]
+total = "Writfold.Core.Conform.approval_declared_implements"
+mutants = ["approval-declared-compound"]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/native/approval.rs"
+function = "session_rungs"
+lean = "writfold_core.native.approval.session_rungs"
+theorems = ["Writfold.Core.Conform.approval_session_rungs_implements"]
+total = "Writfold.Core.Conform.approval_session_rungs_implements"
+mutants = ["approval-session-outside"]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/native/approval.rs"
+function = "child_rungs"
+lean = "writfold_core.native.approval.child_rungs"
+theorems = ["Writfold.Core.Conform.approval_child_rungs_implements"]
+total = "Writfold.Core.Conform.approval_child_rungs_implements"
+mutants = ["approval-child-inherits"]
+
+[[claim]]
+crate = "writfold-core"
 file = "crates/writfold-core/src/native/commit.rs"
 function = "covers"
 lean = "writfold_core.native.commit.covers"
@@ -609,6 +696,7 @@ function = "paths_flaw"
 lean = "writfold_core.native.commit.paths_flaw"
 theorems = ["Writfold.Core.Conform.commit_paths_implements", "Writfold.Core.Conform.commit_paths_loop_spec"]
 total = "Writfold.Core.Conform.commit_paths_implements"
+subsumes = ["TAU-N001", "TAU-P003"]
 mutants = ["commit-reserved-path", "commit-no-paths"]
 
 [[claim]]
@@ -8896,6 +8984,51 @@ mutants = [
   "route-move-fixed",
   "route-identity-only",
 ]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/native/tool_root.rs"
+function = "fit"
+lean = "writfold_core.native.tool_root.fit"
+theorems = ["Writfold.Core.Conform.tool_root_fit_implements"]
+total = "Writfold.Core.Conform.tool_root_fit_implements"
+mutants = ["tool-root-offers-home", "tool-root-ignores-sign-in"]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/native/tool_root.rs"
+function = "hear"
+lean = "writfold_core.native.tool_root.hear"
+theorems = ["Writfold.Core.Conform.tool_root_hear_implements"]
+total = "Writfold.Core.Conform.tool_root_hear_implements"
+mutants = ["tool-root-hears-another", "tool-root-no-is-yes"]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/native/tool_root.rs"
+function = "offers"
+lean = "writfold_core.native.tool_root.offers"
+theorems = ["Writfold.Core.Conform.tool_root_offers_implements"]
+total = "Writfold.Core.Conform.tool_root_offers_implements"
+mutants = ["tool-root-offers-alone", "tool-root-asks-again"]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/native/tool_root.rs"
+function = "binds"
+lean = "writfold_core.native.tool_root.binds"
+theorems = ["Writfold.Core.Conform.tool_root_binds_implements"]
+total = "Writfold.Core.Conform.tool_root_binds_implements"
+mutants = ["tool-root-binds-unasked", "tool-root-binds-unfit"]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/native/stopped.rs"
+function = "uncertain"
+lean = "writfold_core.native.stopped.uncertain"
+theorems = ["Writfold.Core.Conform.stopped_uncertain_implements"]
+total = "Writfold.Core.Conform.stopped_uncertain_implements"
+mutants = ["stopped-write-certain", "stopped-read-only-uncertain"]
 
 [[claim]]
 crate = "writfold-core"

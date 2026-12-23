@@ -4,6 +4,7 @@ use super::*;
 use draft::Row;
 use writfold_harness::{id::AgentId, question::Question};
 
+mod grant;
 mod properties;
 mod several;
 
@@ -44,6 +45,7 @@ pub(super) fn query(id: u64, many: bool, typed: bool) -> AskRow {
             ],
             many,
             typed,
+            grant: false,
         }),
         ..plain(id)
     }
@@ -398,4 +400,27 @@ fn the_whole_question_shows_every_option_with_its_line() {
         text.contains("1. 1 ms") && text.contains("fast") && text.contains("3. 50 ms"),
         "{text}"
     );
+}
+
+/// The folders have a checkbox of their own (#981): it is sent with Yes,
+/// with or without words ticked, and never with No.
+#[test]
+fn the_folders_box_is_sent_with_yes_and_never_with_no() {
+    let mut row = plain(1);
+    row.detail.offered = vec!["/h/.rustup".into()];
+    let asks = [row];
+    let sent = |keys: &[Key]| {
+        let mut reader = Reader::new(&asks, false);
+        let replies = keys.iter().flat_map(|key| reader.press(key.clone(), &asks));
+        replies
+            .map(|reply| (reply.answer, reply.folders))
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(sent(&[Key::Yes]), [(Answer::Once, false)]);
+    assert_eq!(sent(&[Key::Digit(5), Key::Yes]), [(Answer::Once, true)]);
+    assert_eq!(
+        sent(&[Key::Digit(4), Key::Digit(5), Key::Yes]),
+        [(Answer::Session, true)]
+    );
+    assert_eq!(sent(&[Key::Digit(5), Key::No]), [(Answer::Refuse, false)]);
 }

@@ -2,7 +2,7 @@
 //! parent takes its children with it, at any depth, and a child's late
 //! result is never released.
 use super::{asked, must, prompted};
-use crate::engine::{Engine, UNCERTAIN};
+use crate::engine::{Engine, STOPPED_READ};
 use crate::event::{Command, Event, View};
 use crate::id::{AgentId, CallId, Consult};
 use crate::site::{Site, Verdict};
@@ -85,14 +85,14 @@ fn an_interrupted_parent_ends_its_children_at_every_depth() {
     for agent in [main, child, grandchild] {
         assert_eq!(engine.phase(agent), Some(Phase::Idle));
     }
-    // Every call that was running closes as uncertain: the two spawns and
-    // the command.
-    let uncertain = (stopped.iter())
+    // Every call that was running closes: the two spawns and the command,
+    // none of which could write (#972).
+    let closed = (stopped.iter())
         .filter(|command| {
-            matches!(command, Command::Show(View::CallFinished { trailer, .. }) if trailer == UNCERTAIN)
+            matches!(command, Command::Show(View::CallFinished { trailer, .. }) if trailer == STOPPED_READ)
         })
         .count();
-    assert_eq!(uncertain, 3, "{stopped:?}");
+    assert_eq!(closed, 3, "{stopped:?}");
     // No request follows for anyone, and the command's late result is
     // kept, never released.
     let late = engine.step(Event::ToolReturned {

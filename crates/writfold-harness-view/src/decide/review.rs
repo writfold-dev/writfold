@@ -1,7 +1,7 @@
 //! The Review tab: every request with the decision, the agent, the whole
 //! command or question, how wide the answer is and the typed words. Submit
 //! sends the kept answers; a request with none stays in the queue.
-use super::{Box, Draft, Reply, paint::Page, tabs::allows, text};
+use super::{Box, Draft, Reply, draft::grant, paint::Page, tabs::allows, text};
 use crate::{
     layout::Room,
     line::{Line, Tone},
@@ -36,18 +36,29 @@ fn width_of(draft: &Draft, ask: &AskRow, reply: Option<&Reply>) -> Vec<(Tone, St
     if let Some(choice) = &reply.choice {
         return vec![(Tone::Dim, answered(ask, choice))];
     }
+    let mut wider = Vec::new();
+    if reply.answer == Answer::Session {
+        wider.push(format!(
+            "and wider: commands that start with `{}` until the session ends",
+            draft.prefix(ask)
+        ));
+    }
+    if reply.folders {
+        let paths = ask.detail.offered.join(" ");
+        wider.push(format!(
+            "and wider: {paths} shown read-only until the session ends"
+        ));
+    }
     match reply.answer {
-        Answer::Once => vec![(Tone::Dim, "this call, once".to_owned())],
-        Answer::Session => vec![
-            (Tone::Dim, "this call".to_owned()),
-            (
-                Tone::Warn,
-                format!(
-                    "and wider: commands that start with `{}` until the session ends",
-                    draft.prefix(ask)
-                ),
-            ),
-        ],
+        Answer::Once | Answer::Session if wider.is_empty() => {
+            vec![(Tone::Dim, "this call, once".to_owned())]
+        }
+        Answer::Once | Answer::Session => {
+            let rows = wider.into_iter().map(|row| (Tone::Warn, row));
+            std::iter::once((Tone::Dim, "this call".to_owned()))
+                .chain(rows)
+                .collect()
+        }
         Answer::Refuse => {
             let said = (reply.said.as_ref())
                 .map_or_else(String::new, |words| format!(" · you said: {words}"));
@@ -61,6 +72,8 @@ fn entry(draft: &Draft, ask: &AskRow, who: &str, room: Room, out: &mut Vec<Line>
     let (tone, decision) = match (allows(draft), ask.question.is_some()) {
         (Some(true), false) => (Tone::Good, "✓ Yes"),
         (Some(false), false) => (Tone::Bad, "✗ No"),
+        (Some(true), true) if grant(ask) => (Tone::Good, "✓ Yes"),
+        (Some(false), true) if grant(ask) => (Tone::Bad, "✗ No"),
         (Some(true), true) => (Tone::Good, "✓ Answer"),
         (Some(false), true) => (Tone::Bad, "✗ None"),
         (None, _) => (Tone::Dim, "  Waiting"),

@@ -38,6 +38,11 @@ pub fn canonical(call: &Call) -> String {
     ] {
         out.push_str(&format!("{}:{part};", part.len()));
     }
+    // What the folders resolved to is part of what an answer names.
+    for folder in &call.shows {
+        let part = format!("{}{}", if folder.write { "w" } else { "r" }, folder.path);
+        out.push_str(&format!("{}:{part};", part.len()));
+    }
     out
 }
 
@@ -50,6 +55,7 @@ mod tests {
     fn the_canonical_bytes_name_every_part_of_the_call() {
         let call = |subject: &str, args: &str| Call {
             net: false,
+            shows: Vec::new(),
             id: CallId(1),
             agent: AgentId::MAIN,
             tool: "run".into(),

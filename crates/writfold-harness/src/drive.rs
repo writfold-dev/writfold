@@ -214,6 +214,11 @@ impl Driver {
         if refused && let Some(held) = call {
             self.way_out(agent, held, ports);
         }
+        if site == crate::site::Site::PostTool
+            && let Some(held) = call
+        {
+            self.offered(agent, held, ports);
+        }
     }
 
     fn carry_out(&mut self, command: Command, ports: &mut Ports<'_>, shown: &mut Vec<View>) {
@@ -273,8 +278,8 @@ impl Driver {
             Command::Request { agent, released } => self.requests.push((agent, released)),
             // The edge shows the box and answers with an event (#551).
             Command::Ask { .. } => {}
-            Command::Settle { label } => {
-                let text = ports.policy.settle(&label);
+            Command::Settle { about, label } => {
+                let text = ports.policy.settle(&about, &label);
                 if !text.is_empty() {
                     self.push(Event::Settled { text });
                 }

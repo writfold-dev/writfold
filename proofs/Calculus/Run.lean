@@ -24,54 +24,66 @@ inductive Admission where
   | refused (why : Barred)
   deriving DecidableEq
 
-/-- Whether a command may start and how. `approved` is the operator's
-approval of this exact call; it covers whatever reach is not held. -/
+/-- What the operator approved, rung by rung. -/
+structure Approved where
+  write : Bool
+  network : Bool
+  folders : Bool
+  outside : Bool
+  deriving DecidableEq
+
+/-- Whether a command may start and how. `a` says for each rung whether the
+operator approved it for this call. -/
 def admit (worker : Worker) (held : Grants) (contained : Tri)
-    (write network folders outside approved : Bool) : Admission :=
+    (write network folders outside : Bool) (a : Approved) : Admission :=
   if worker = .readOnly then .refused .readOnly
   else if held .shell = false then .refused .noShell
-  else if outside then (if approved then .run true true folders false else .refused .outside)
-  else if write ∧ approved = false ∧ held .write = false then .refused .write
-  else if network ∧ approved = false ∧ held .network = false then .refused .network
-  else if folders ∧ approved = false then .refused .folder
+  else if outside then (if a.outside then .run true true folders false else .refused .outside)
+  else if write ∧ a.write = false ∧ held .write = false then .refused .write
+  else if network ∧ a.network = false ∧ held .network = false then .refused .network
+  else if folders ∧ a.folders = false then .refused .folder
   else if contained = .yes then .run write network folders true
   else .refused .uncontained
 
 /-- A read-only worker never runs a command. -/
-theorem readonly_never_runs (held : Grants) (c : Tri) (w n f o a : Bool) :
+theorem readonly_never_runs (held : Grants) (c : Tri) (w n f o : Bool) (a : Approved) :
     admit .readOnly held c w n f o a = .refused .readOnly := by
   simp [admit]
 
 /-- A command runs only for a writer holding `shell`. -/
 theorem run_within_grants (worker : Worker) (held : Grants) (c : Tri)
-    (w n f o a w' n' f' k : Bool) (h : admit worker held c w n f o a = .run w' n' f' k) :
+    (w n f o : Bool) (a : Approved) (w' n' f' k : Bool)
+    (h : admit worker held c w n f o a = .run w' n' f' k) :
     worker = .writer ∧ held .shell = true := by
   unfold admit at h
   repeat' split at h
   all_goals (try cases h)
   all_goals (cases worker <;> simp_all)
 
-/-- Every part of the admitted reach is held or approved, and only what the
-call asked for is admitted. -/
+/-- Every part of the admitted reach is held or approved for that rung, and
+only what the call asked for is admitted. -/
 theorem reach_within_approval (worker : Worker) (held : Grants) (c : Tri)
-    (w n f o a w' n' f' k : Bool) (h : admit worker held c w n f o a = .run w' n' f' k) :
-    (w' = true → held .write = true ∨ a = true) ∧
-    (n' = true → held .network = true ∨ a = true) ∧
-    (f' = true → a = true) ∧
+    (w n f o : Bool) (a : Approved) (w' n' f' k : Bool)
+    (h : admit worker held c w n f o a = .run w' n' f' k) :
+    (w' = true → held .write = true ∨ a.write = true ∨ (o = true ∧ a.outside = true)) ∧
+    (n' = true → held .network = true ∨ a.network = true ∨ (o = true ∧ a.outside = true)) ∧
+    (f' = true → a.folders = true ∨ (o = true ∧ a.outside = true)) ∧
     (w' = true → w = true ∨ o = true) ∧
     (n' = true → n = true ∨ o = true) ∧
     (f' = true → f = true) := by
+  rcases a with ⟨aw, an, af, ao⟩
   unfold admit at h
   repeat' split at h
   all_goals (try cases h)
   all_goals (try simp_all)
-  all_goals (refine ⟨fun hw => ?_, fun hn => ?_⟩ <;> cases a <;> simp_all)
+  all_goals (refine ⟨fun hw => ?_, fun hn => ?_⟩ <;> cases aw <;> cases an <;> simp_all)
 
 /-- A command runs uncontained only when the call asked for `outside` and
-the operator approved it. -/
+the operator approved `outside`. -/
 theorem uncontained_needs_approval (worker : Worker) (held : Grants) (c : Tri)
-    (w n f o a w' n' f' k : Bool) (h : admit worker held c w n f o a = .run w' n' f' k)
-    (hk : k = false) : o = true ∧ a = true := by
+    (w n f o : Bool) (a : Approved) (w' n' f' k : Bool)
+    (h : admit worker held c w n f o a = .run w' n' f' k)
+    (hk : k = false) : o = true ∧ a.outside = true := by
   unfold admit at h
   repeat' split at h
   all_goals (try cases h)
@@ -80,12 +92,26 @@ theorem uncontained_needs_approval (worker : Worker) (held : Grants) (c : Tri)
 /-- A call that did not ask for `outside` runs contained or not at all:
 missing containment never becomes an open run by itself. -/
 theorem contained_when_not_asked (worker : Worker) (held : Grants) (c : Tri)
-    (w n f a w' n' f' k : Bool) (h : admit worker held c w n f false a = .run w' n' f' k) :
+    (w n f : Bool) (a : Approved) (w' n' f' k : Bool)
+    (h : admit worker held c w n f false a = .run w' n' f' k) :
     k = true ∧ c = .yes := by
   unfold admit at h
   repeat' split at h
   all_goals (try cases h)
   all_goals simp_all
+
+/-- A cover of the folders clears the folders rung and no other: a call that
+runs on it alone holds its write and its network itself, and stays inside. -/
+theorem reach_cover_is_partial (worker : Worker) (held : Grants) (c : Tri)
+    (w n f o cover : Bool) (w' n' f' k : Bool)
+    (h : admit worker held c w n f o ⟨false, false, cover, false⟩ = .run w' n' f' k) :
+    (w' = true → held .write = true) ∧ (n' = true → held .network = true) ∧
+    o = false ∧ (f = true → cover = true) := by
+  unfold admit at h
+  repeat' split at h
+  all_goals (try cases h)
+  all_goals (try simp_all)
+  all_goals (refine ⟨fun hw => ?_, fun hn => ?_⟩ <;> simp_all)
 
 /-- Where one observed change landed. -/
 inductive Landed where

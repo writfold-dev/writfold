@@ -55,7 +55,7 @@ pub(super) fn facts(
         rules: writfold_kb::guard::rules::all(&at.kb, &at.cwd).0.len(),
         modes: policy.modes().len(),
         sandbox: sandbox(),
-        roots: set.run.roots.bind.len(),
+        roots: set.run.roots.now().bind.len(),
         files: (found.told.files.iter())
             .map(|file| file.name.clone())
             .collect(),

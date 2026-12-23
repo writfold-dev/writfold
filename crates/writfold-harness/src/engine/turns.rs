@@ -305,19 +305,14 @@ impl Engine {
         };
         state.calls.clear();
         state.last_text.clear();
-        let tail = std::mem::take(&mut state.tail);
+        let mut tail = std::mem::take(&mut state.tail);
+        let before = std::mem::take(&mut state.said_before);
+        if tail.is_empty() && how == Ended::Interrupted {
+            tail = before;
+        }
         let stopped = std::mem::take(&mut state.stopped);
         let spent = how == Ended::Interrupted && std::mem::take(&mut state.spent);
-        let mut notes: Vec<String> = stopped
-            .iter()
-            .map(|call| {
-                format!(
-                    "{}({}) was interrupted. Effects unknown. No result was recorded.",
-                    title(&call.tool),
-                    call.subject
-                )
-            })
-            .collect();
+        let mut notes: Vec<String> = stopped.iter().map(super::report::stopped_note).collect();
         notes.extend(state.sealed.clone().filter(|note| !note.is_empty()));
         // A child whose stop was still refused when its bound ran out says
         // what it still owed (#725): the parent reads it in the report.
@@ -431,7 +426,7 @@ impl Engine {
     }
 }
 
-fn title(tool: &str) -> String {
+pub(super) fn title(tool: &str) -> String {
     let mut letters = tool.chars();
     letters.next().map_or_else(String::new, |first| {
         first.to_uppercase().chain(letters).collect()

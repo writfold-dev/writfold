@@ -31,6 +31,7 @@ mod resume;
 mod rungs;
 mod session;
 mod steer;
+mod stopped;
 mod wayout;
 mod web_reach;
 
@@ -348,62 +349,6 @@ fn a_refused_stop_keeps_what_it_owed_until_one_passes() {
     );
     engine.step(answer(Site::Stop, second, crate::site::Verdict::pass()));
     assert_eq!(engine.agents.get(&main).and_then(|s| s.owed.clone()), None);
-}
-
-/// A call interrupted while it ran is closed as uncertain, never as done
-/// (#467).
-#[test]
-fn an_interrupted_running_call_is_reported_uncertain() {
-    let (mut engine, _) = Engine::new();
-    let main = AgentId::MAIN;
-    let opening = must(prompted(&mut engine), "the prompt was not judged");
-    engine.step(answer(
-        Site::PromptSubmit,
-        opening,
-        crate::site::Verdict::pass(),
-    ));
-    let judged = must(
-        asked(&engine.step(Event::ModelCall {
-            agent: main,
-            tool: "run".into(),
-            kind: Kind::Shell,
-            subject: "cargo test".into(),
-            args: String::new(),
-        })),
-        "the call was not judged",
-    );
-    let call = CallId(1);
-    let dispatched = engine.step(Event::Verdict {
-        agent: main,
-        site: Site::PreTool,
-        consult: judged,
-        call: Some(call),
-        verdict: crate::site::Verdict::pass(),
-    });
-    assert!(
-        (dispatched.iter()).any(|command| matches!(command, Command::Dispatch { .. })),
-        "{dispatched:?}"
-    );
-    let stopped = engine.step(Event::Interrupt { agent: main });
-    let trailers: Vec<&str> = (stopped.iter())
-        .filter_map(|command| match command {
-            Command::Show(View::CallFinished {
-                call: id,
-                status: Status::Error,
-                trailer,
-                ..
-            }) if *id == call => Some(trailer.as_str()),
-            _ => None,
-        })
-        .collect();
-    assert_eq!(trailers, [UNCERTAIN]);
-    assert!(stopped.iter().any(|command| matches!(
-        command,
-        Command::Show(View::TurnEnded {
-            how: Ended::Interrupted,
-            ..
-        })
-    )));
 }
 
 /// The stop site is asked with the turn's text, for its draft (#467).
