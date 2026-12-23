@@ -4,11 +4,12 @@
 //! status` keep their `[invalid]` row and carry `diagnostics` in JSON;
 //! `kb lint` exits 0, 2, and 2 under `--deny-warnings`; a hook exits 0
 //! and names the fault in one compact line.
+mod own_home;
 use serde_json::Value;
 use std::fs;
 use std::io::Write;
 use std::path::{Path, PathBuf};
-use std::process::{Command, Stdio};
+use std::process::Stdio;
 
 type Result<T = (), E = Box<dyn std::error::Error>> = std::result::Result<T, E>;
 const WRITFOLD: &str = env!("CARGO_BIN_EXE_writfold");
@@ -24,7 +25,7 @@ impl Drop for World {
 }
 
 fn git(dir: &Path, args: &[&str]) -> Result {
-    let ok = Command::new("git")
+    let ok = crate::own_home::command("git")
         .current_dir(dir)
         .env("GIT_CONFIG_GLOBAL", "/dev/null")
         .env("GIT_CONFIG_NOSYSTEM", "1")
@@ -86,7 +87,7 @@ fn world(name: &str, files: &[(&str, &str)]) -> Result<World> {
 }
 
 fn kb(w: &World, args: &[&str], stdin: Option<&str>) -> Result<(String, String, i32)> {
-    let mut child = Command::new(WRITFOLD)
+    let mut child = crate::own_home::command(WRITFOLD)
         .current_dir(w.0.join("demo"))
         .env_remove("WRITFOLD_KB")
         .env("WRITFOLD_KB", w.0.join("kb"))
@@ -226,7 +227,7 @@ fn lint_exits_zero_two_and_two_under_deny_warnings() -> Result {
     let elsewhere = w.0.join("elsewhere");
     fs::create_dir_all(&elsewhere)?;
     let run = |args: &[&str]| -> Result<(String, i32)> {
-        let out = Command::new(WRITFOLD)
+        let out = crate::own_home::command(WRITFOLD)
             .current_dir(&elsewhere)
             .env("WRITFOLD_KB", w.0.join("kb"))
             .arg("kb")
@@ -306,7 +307,7 @@ fn lint_warns_on_an_argv_that_would_not_start() -> Result {
         fs::set_permissions(&check, fs::Permissions::from_mode(0o755))?;
     }
     let lint = |args: &[&str]| -> Result<(String, i32)> {
-        let out = Command::new(WRITFOLD)
+        let out = crate::own_home::command(WRITFOLD)
             .current_dir(w.0.join("demo"))
             .env("WRITFOLD_KB", w.0.join("kb"))
             .env("NO_COLOR", "1")

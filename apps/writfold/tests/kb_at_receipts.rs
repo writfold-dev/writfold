@@ -3,6 +3,7 @@
 //! was when checked, not at that commit, so an answer as of the commit
 //! shows no verdict from it, where today's answer shows the receipt's.
 mod checker;
+mod own_home;
 
 use checker::receipts::{self, commit, max_age};
 use checker::{Result, kb, world};

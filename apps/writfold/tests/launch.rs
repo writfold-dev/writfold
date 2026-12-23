@@ -1,9 +1,9 @@
 //! Plain `writfold` starts `writfold-agent` found next to it or on PATH;
 //! without one it says how to install it. Every subcommand is unchanged.
 #![cfg(unix)]
+mod own_home;
 use std::os::unix::fs::PermissionsExt;
 use std::path::PathBuf;
-use std::process::Command;
 
 type TestResult = Result<(), Box<dyn std::error::Error>>;
 
@@ -47,7 +47,7 @@ fn plain_writfold_starts_the_agent_beside_it() -> TestResult {
     let dir = scratch("beside")?;
     let bin = copy_of_binary(&dir)?;
     fake_agent(&dir.join("writfold-agent"))?;
-    let out = Command::new(bin)
+    let out = crate::own_home::command(bin)
         .env("PATH", "")
         .env("HERE", "yes")
         .output()?;
@@ -64,7 +64,7 @@ fn plain_writfold_finds_the_agent_on_path() -> TestResult {
     let (dir, bin_dir) = (scratch("path")?, scratch("pathbin")?);
     let bin = copy_of_binary(&dir)?;
     fake_agent(&bin_dir.join("writfold-agent"))?;
-    let out = Command::new(bin)
+    let out = crate::own_home::command(bin)
         .env("PATH", &bin_dir)
         .env("HERE", "x")
         .output()?;
@@ -77,7 +77,7 @@ fn without_the_agent_it_shows_help_and_how_to_install() -> TestResult {
     let _turn = turn();
     let dir = scratch("none")?;
     let bin = copy_of_binary(&dir)?;
-    let out = Command::new(bin).env("PATH", "").output()?;
+    let out = crate::own_home::command(bin).env("PATH", "").output()?;
     let said = String::from_utf8_lossy(&out.stderr);
     assert!(!out.status.success());
     assert!(said.contains("Usage"), "{said}");
@@ -91,7 +91,7 @@ fn subcommands_do_not_launch_the_agent() -> TestResult {
     let dir = scratch("sub")?;
     let bin = copy_of_binary(&dir)?;
     fake_agent(&dir.join("writfold-agent"))?;
-    let out = Command::new(bin).arg("--version").output()?;
+    let out = crate::own_home::command(bin).arg("--version").output()?;
     assert!(!String::from_utf8_lossy(&out.stdout).contains("agent started"));
     assert!(out.status.success());
     Ok(())

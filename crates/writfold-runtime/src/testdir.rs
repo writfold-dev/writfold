@@ -5,6 +5,8 @@
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 
+pub use crate::own_home::{OWN, command};
+
 static NEXT: AtomicU64 = AtomicU64::new(0);
 
 /// A new, empty directory under the temp directory, named for `tag`, the
