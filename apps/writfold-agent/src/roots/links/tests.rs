@@ -110,3 +110,153 @@ fn the_path_keeps_the_operators_order() {
     );
     assert_eq!(got, [dir("c"), dir("a"), dir("b"), dir("d")]);
 }
+
+/// Whether a command starts when the binds are these and `links` is asked
+/// for.
+fn starts(
+    links: &[(PathBuf, PathBuf)],
+    (tree, kb): (&Path, &Path),
+    (bind, read, outputs): (&[PathBuf], &[PathBuf], &[PathBuf]),
+) -> std::io::Result<bool> {
+    let tools = Tools {
+        bind: bind.to_vec(),
+        links: links.to_vec(),
+        ..Tools::default()
+    };
+    let more = Folders {
+        read: read.to_vec(),
+        ..Folders::default()
+    };
+    let argv = ["/bin/true".to_owned()];
+    let out = sandboxed(&Spec {
+        tree,
+        kb,
+        write: false,
+        network: false,
+        more: &more,
+        outputs,
+        tools: &tools,
+        cwd: tree,
+        env: &[],
+        argv: &argv,
+    })
+    .output()?;
+    Ok(out.status.success())
+}
+
+/// Something bound at a path that goes through a link has made a folder of
+/// it: the link is left out and the command still starts.
+#[test]
+fn a_bind_below_a_link_costs_the_link_and_not_the_command() -> TestResult {
+    let at = machine("below")?;
+    std::fs::create_dir_all(at.home.join("gen24/work/.writfold"))?;
+    let links = [(at.home.join("current"), at.home.join("gen24"))];
+    let tree = at.tree.as_path();
+    let through = at.home.join("current/bin");
+    let work = at.home.join("current/work");
+    let one = std::slice::from_ref(&through);
+    assert!(
+        starts(&links, (tree, tree), (one, &[], &[]))?,
+        "a tool root"
+    );
+    assert!(starts(&links, (&work, &work), (&[], &[], &[]))?, "the tree");
+    assert!(starts(&links, (tree, &work), (&[], &[], &[]))?, "the KB");
+    assert!(starts(&links, (tree, tree), (&[], one, &[]))?, "a folder");
+    assert!(starts(&links, (tree, tree), (&[], &[], one))?, "an output");
+    // The link itself bound, and a link inside a bound folder.
+    let itself = [at.home.join("current")];
+    assert!(starts(&links, (tree, tree), (&itself, &[], &[]))?);
+    let around = std::slice::from_ref(&at.home);
+    assert!(starts(&links, (tree, tree), (around, &[], &[]))?);
+    Ok(())
+}
+
+/// Links that changed between reading and starting.
+#[test]
+fn a_link_that_changed_costs_at_most_the_link() -> TestResult {
+    let at = machine("race")?;
+    let current = at.home.join("current");
+    let links = folder_links(&at.bound, &at.bound, &at.home);
+    std::fs::remove_file(&current)?;
+    assert_eq!(ran(&at, links.clone(), "echo ran")?, "ran\n");
+    std::fs::create_dir_all(&current)?;
+    assert_eq!(ran(&at, links, "echo ran")?, "ran\n");
+    // Read twice while it moved, and one below another.
+    let torn = vec![
+        (current.clone(), at.home.join("gen24")),
+        (current.clone(), at.home.join("gen30")),
+        (current.join("bin"), at.home.join("old")),
+        (PathBuf::from("/etc/made-link"), at.home.join("gen24")),
+    ];
+    assert_eq!(ran(&at, torn, "echo ran")?, "ran\n");
+    Ok(())
+}
+
+/// A declared root is resolved before it is kept, so it is never bound
+/// through a link.
+#[test]
+fn a_declared_root_is_kept_resolved() -> TestResult {
+    let at = machine("declared")?;
+    let declared = crate::roots::Declared {
+        tools: vec!["~/current/bin".into()],
+        ..Default::default()
+    };
+    let roots = Roots::resolve(&declared, &at.home, &at.tree)?;
+    assert_eq!(roots.bind, [at.home.join("gen24/bin")]);
+    Ok(())
+}
+
+/// Every link of a large folder is followed, whatever order it is read in.
+#[test]
+fn a_folder_of_three_thousand_programs_keeps_its_link() -> TestResult {
+    let at = machine("many")?;
+    let many = at.home.join("many");
+    std::fs::create_dir_all(&many)?;
+    script(&at.home.join("gen24/bin/tool"), "t")?;
+    for n in 0..3000 {
+        symlink(at.home.join("gen24/bin/tool"), many.join(format!("t{n}")))?;
+    }
+    symlink(at.home.join("current/bin/tool"), many.join("through"))?;
+    let path = [many.clone()];
+    let bound = [many, at.home.join("gen24/bin")];
+    let want = [(at.home.join("current"), at.home.join("gen24"))];
+    for _ in 0..2 {
+        let began = std::time::Instant::now();
+        assert_eq!(folder_links(&path, &bound, &at.home), want);
+        println!("3000 links: {:?}", began.elapsed());
+    }
+    Ok(())
+}
+
+/// What was found in a folder is kept until the folder changes; where a link
+/// leads is read every time.
+#[test]
+fn a_kept_look_follows_a_link_that_moved_and_a_program_that_was_added() -> TestResult {
+    let at = machine("kept")?;
+    script(&at.home.join("gen30/bin/node"), "30")?;
+    let path = [at.near.clone()];
+    let bound = [
+        at.near.clone(),
+        at.home.join("gen24/bin"),
+        at.home.join("gen30/bin"),
+    ];
+    let current = (at.home.join("current"), at.home.join("gen24"));
+    assert_eq!(
+        folder_links(&path, &bound, &at.home),
+        std::slice::from_ref(&current)
+    );
+    std::fs::remove_file(&current.0)?;
+    symlink(at.home.join("gen30"), &current.0)?;
+    let moved = (current.0.clone(), at.home.join("gen30"));
+    assert_eq!(
+        folder_links(&path, &bound, &at.home),
+        std::slice::from_ref(&moved)
+    );
+    symlink(at.home.join("gen24"), at.home.join("other"))?;
+    // Past the file system's clock tick, so the folder's time moves.
+    std::thread::sleep(std::time::Duration::from_millis(20));
+    symlink(at.home.join("other/bin/node"), at.near.join("node24"))?;
+    let added = (at.home.join("other"), at.home.join("gen24"));
+    assert_eq!(folder_links(&path, &bound, &at.home), [moved, added]);
+    Ok(())
+}
