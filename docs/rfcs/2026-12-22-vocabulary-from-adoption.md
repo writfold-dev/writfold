@@ -485,3 +485,16 @@ stays declined and the growth rule loses its projection clause.
   declarations say it), `inverse` (reads from either end exist), a regular
   expression. The trip-wire fired and option D was declined again; the
   growth rule lost its projection clause.
+- 2026-12-23 (#938): `valued`, `each` and `paired` are proved before any
+  verb reads the keys. `Ontology.WF` and the proved checker do not change.
+  The field rules go into `sema`, where their neighbours are
+  (`vocab/sema_kind.rs` judges a field's `type`, `enum` and bounds against
+  each other and against the parent's): `format` on a non-string, `items`
+  without `list`, `to` without `ref`, an empty `to`, `required` naming a
+  nullable field, a subkind's field against its parent's, and a field's `to`
+  kind that nothing declares (the checker's fields have no ends). An empty
+  `pairs`, a pair written twice and a pair that is not two kind names go into
+  the reader and `sema`. A pair's kinds that nothing declares need no new
+  rule: `wf.rs` gives the checker the left kinds and the right kinds, each
+  once, as the relation's ends, and `endUndeclared` covers them, with parity
+  cases when the reader lands (#941).

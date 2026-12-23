@@ -228,4 +228,170 @@ theorem typed_misfit_needs_read (s : Shape) (v : Seen) (a : Bool)
     (h : placed .yes (typed s v a) = .misfit) : v ≠ .unread := by
   rintro rfl; rw [unread_value_never_misfit] at h; cases h
 
+/-! ## A value that may be null, a list's items, and a relation's pairs (#938) -/
+
+/-- A field may say `null` is allowed: `null` fits exactly then, and every
+other value is `typed`. -/
+def valued (nullable : Bool) (s : Shape) (v : Seen) (a : Bool) : Tri :=
+  match v with
+  | .null => if nullable then .yes else .no
+  | v => typed s v a
+
+/-- At least one of them holds: a witness wins, and `no` needs every one
+refused. Over none this is `no`. -/
+def Tri.any (ts : List Tri) : Tri :=
+  if .yes ∈ ts then .yes else if ts.all (· == .no) then .no else .unknown
+
+/-- A list's items, each already judged. `list`: is the value a list. A
+list is every item of it (`Tri.all`): one bad item decides, then one unread
+item, and an empty list fits. -/
+def each (list : Bool) (items : List Tri) : Tri :=
+  if list then Tri.all items else .no
+
+/-- A link's two ends against a relation's pairs: of each pair, whether the
+`from` kind and the `to` kind are under its two kinds. Some pair must take
+both. -/
+def paired (pairs : List (Tri × Tri)) : Tri :=
+  Tri.any (pairs.map fun p => p.1.and p.2)
+
+/-- Some one holds exactly when a witness is there. -/
+theorem any_eq_yes (ts : List Tri) : Tri.any ts = .yes ↔ .yes ∈ ts := by
+  unfold Tri.any
+  split
+  · rename_i h; exact ⟨fun _ => h, fun _ => rfl⟩
+  · rename_i h
+    refine ⟨fun hy => ?_, fun g => absurd g h⟩
+    split at hy <;> cases hy
+
+/-- Refused only when every one is refused. -/
+theorem any_eq_no (ts : List Tri) : Tri.any ts = .no ↔ ∀ t ∈ ts, t = .no := by
+  have hall : ts.all (· == .no) = true ↔ ∀ t ∈ ts, t = .no := by simp [List.all_eq_true]
+  unfold Tri.any
+  split
+  · rename_i h; exact ⟨fun hy => Tri.noConfusion hy, fun g => Tri.noConfusion (g _ h)⟩
+  · split
+    · rename_i h; exact ⟨fun _ => hall.1 h, fun _ => rfl⟩
+    · rename_i h; exact ⟨fun hy => Tri.noConfusion hy, fun g => absurd (hall.2 g) h⟩
+
+/-- `null` fits exactly where the field allows it. -/
+theorem valued_null (n : Bool) (s : Shape) (a : Bool) :
+    valued n s .null a = .yes ↔ n = true := by
+  cases n <;> simp [valued]
+
+/-- On every other value the field is judged as before. -/
+theorem valued_conservative (n : Bool) (s : Shape) (v : Seen) (a : Bool) (h : v ≠ .null) :
+    valued n s v a = typed s v a := by
+  cases v <;> first | rfl | exact absurd rfl h
+
+/-- A field that does not say `null` is allowed is judged as before, `null`
+included. -/
+theorem valued_false (s : Shape) (v : Seen) (a : Bool) : valued false s v a = typed s v a := by
+  cases v <;> cases s <;> rfl
+
+/-- A list fits exactly when it is a list and every item fits. -/
+theorem each_yes_iff (l : Bool) (fs : List Tri) :
+    each l fs = .yes ↔ l = true ∧ ∀ f ∈ fs, f = .yes := by
+  cases l <;> simp [each, Tri.all_eq_yes]
+
+/-- One bad item decides, whatever was not read. -/
+theorem each_witness (l : Bool) (fs : List Tri) (hl : l = true) (h : Tri.no ∈ fs) :
+    each l fs = .no := by
+  simp [each, hl, (Tri.all_eq_no fs).2 h]
+
+/-- A list with an item that was not read never fits. -/
+theorem each_unread_never_fits (l : Bool) (fs : List Tri) (h : Tri.unknown ∈ fs) :
+    each l fs ≠ .yes := by
+  cases l
+  · simp [each]
+  · intro hy
+    simp only [each, if_true] at hy
+    exact Tri.noConfusion ((Tri.all_eq_yes fs).1 hy _ h)
+
+/-- A value that is no list does not fit a list. -/
+theorem each_scalar (fs : List Tri) : each false fs = .no := by
+  simp [each]
+
+/-- A link fits exactly when one pair takes both its ends. -/
+theorem paired_yes_iff (ps : List (Tri × Tri)) :
+    paired ps = .yes ↔ ∃ p ∈ ps, p = (.yes, .yes) := by
+  simp only [paired, any_eq_yes, List.mem_map, Tri.and_eq_yes]
+  constructor
+  · rintro ⟨p, hp, h1, h2⟩; exact ⟨p, hp, Prod.ext h1 h2⟩
+  · rintro ⟨p, hp, rfl⟩; exact ⟨_, hp, rfl, rfl⟩
+
+/-- A link is a misfit exactly when every pair has a side that refuses it. -/
+theorem paired_no_iff (ps : List (Tri × Tri)) :
+    paired ps = .no ↔ ∀ p ∈ ps, p.1 = .no ∨ p.2 = .no := by
+  simp only [paired, any_eq_no, List.mem_map]
+  constructor
+  · intro h p hp; exact Tri.and_eq_no.1 (h _ ⟨p, hp, rfl⟩)
+  · rintro h t ⟨p, hp, rfl⟩; exact Tri.and_eq_no.2 (h p hp)
+
+/-- A relation written as `from` and `to` and the same relation written as
+every pair of the two lists give one answer for every link. -/
+theorem paired_product (fs ts : List Tri) :
+    paired (fs.flatMap fun f => ts.map fun t => (f, t)) = (Tri.any fs).and (Tri.any ts) := by
+  have hmem : ∀ p : Tri × Tri,
+      p ∈ (fs.flatMap fun f => ts.map fun t => (f, t)) ↔ p.1 ∈ fs ∧ p.2 ∈ ts := by
+    intro ⟨a, b⟩
+    simp [List.mem_flatMap]
+  have hyes : paired (fs.flatMap fun f => ts.map fun t => (f, t)) = .yes ↔
+      (Tri.any fs).and (Tri.any ts) = .yes := by
+    unfold paired
+    rw [Tri.and_eq_yes, any_eq_yes, any_eq_yes, any_eq_yes, List.mem_map]
+    constructor
+    · rintro ⟨p, hp, he⟩
+      obtain ⟨h1, h2⟩ := Tri.and_eq_yes.1 he
+      exact ⟨h1 ▸ ((hmem p).1 hp).1, h2 ▸ ((hmem p).1 hp).2⟩
+    · intro h; exact ⟨(.yes, .yes), (hmem _).2 h, rfl⟩
+  have hno : paired (fs.flatMap fun f => ts.map fun t => (f, t)) = .no ↔
+      (Tri.any fs).and (Tri.any ts) = .no := by
+    have refused : paired (fs.flatMap fun f => ts.map fun t => (f, t)) = .no ↔
+        ∀ p ∈ (fs.flatMap fun f => ts.map fun t => (f, t)), p.1 = .no ∨ p.2 = .no := by
+      unfold paired
+      rw [any_eq_no]
+      constructor
+      · intro h p hp; exact Tri.and_eq_no.1 (h _ (List.mem_map.mpr ⟨p, hp, rfl⟩))
+      · intro h t ht
+        obtain ⟨p, hp, rfl⟩ := List.mem_map.mp ht
+        exact Tri.and_eq_no.2 (h p hp)
+    rw [refused, Tri.and_eq_no, any_eq_no, any_eq_no]
+    constructor
+    · intro h
+      by_cases hf : ∀ f ∈ fs, f = .no
+      · exact .inl hf
+      · refine .inr fun t ht => ?_
+        by_cases hn : t = .no
+        · exact hn
+        · exact absurd (fun f hfm => (h (f, t) ((hmem _).2 ⟨hfm, ht⟩)).resolve_right hn) hf
+    · rintro (h | h) p hp
+      · exact .inl (h _ ((hmem p).1 hp).1)
+      · exact .inr (h _ ((hmem p).1 hp).2)
+  revert hyes hno
+  generalize paired (fs.flatMap fun f => ts.map fun t => (f, t)) = x
+  generalize (Tri.any fs).and (Tri.any ts) = y
+  cases x <;> cases y <;> simp
+
+/-- An end that could not be told never makes a fit on its own: with every
+pair waiting on a side not told, the answer is not `yes`. -/
+theorem paired_unknown_never_fits (ps : List (Tri × Tri))
+    (h : ∀ p ∈ ps, p.1 = .unknown ∨ p.2 = .unknown) : paired ps ≠ .yes := by
+  intro hy
+  unfold paired at hy
+  obtain ⟨p, hp, he⟩ := List.mem_map.mp ((any_eq_yes _).1 hy)
+  obtain ⟨h1, h2⟩ := Tri.and_eq_yes.1 he
+  rcases h p hp with e | e
+  · rw [e] at h1; cases h1
+  · rw [e] at h2; cases h2
+
+/-- A pair with no side refusing is never told a misfit. -/
+theorem paired_never_misfit_unread (ps : List (Tri × Tri)) (p : Tri × Tri) (hp : p ∈ ps)
+    (h1 : p.1 ≠ .no) (h2 : p.2 ≠ .no) : paired ps ≠ .no := by
+  intro hn
+  unfold paired at hn
+  have := (any_eq_no _).1 hn _ (List.mem_map.mpr ⟨p, hp, rfl⟩)
+  rcases Tri.and_eq_no.1 this with e | e
+  · exact h1 e
+  · exact h2 e
+
 end Calculus
