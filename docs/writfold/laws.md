@@ -5027,6 +5027,28 @@ no_output_after_end (t : Task) (e : Event) (h : takes t = false) : takes (apply 
 - Implemented by: `native.task.apply`, `native.task.takes`
 - Caught by: `task-law-end-rewritten`
 
+### `Calculus.Task.not_started_only_from_running`
+
+A start that failed is heard only by a running task of that number: it ends it and frees its place.
+
+```lean
+not_started_only_from_running (t : Task) (id : Nat) : (takes t = true → id = t.id → (apply t (.notStarted id)).state = .ended .notStarted ∧ takes (apply t (.notStarted id)) = false) ∧ (takes t = false → apply t (.notStarted id) = t) ∧ (id ≠ t.id → apply t (.notStarted id) = t)
+```
+
+- Implemented by: `native.task.apply`
+- Caught by: `task-law-not-started-runs`
+
+### `Calculus.Task.exit_after_not_started_changes_nothing`
+
+An exit that comes after a start failed changes nothing.
+
+```lean
+exit_after_not_started_changes_nothing (t : Task) (h : takes t = true) (k : Nat) (code : Int) (whole : Bool) : apply (apply t (.notStarted t.id)) (.exit k code whole) = apply t (.notStarted t.id)
+```
+
+- Implemented by: `native.task.apply`
+- Caught by: `task-law-not-started-runs`
+
 ### `Calculus.Task.told_only_own`
 
 A note is owed for an ended, untold task of the reader's and no other.
@@ -5125,6 +5147,17 @@ wake_off (t : Task) (q : Quiet) (project operator : Bool) : (q.on = false → wa
 
 - Implemented by: `native.task.wakes`, `native.task.waking`
 - Caught by: `task-law-waking-either`
+
+### `Calculus.Task.not_started_never_wakes`
+
+The end of a start that failed wakes nobody.
+
+```lean
+not_started_never_wakes (t : Task) (q : Quiet) (h : t.state = .ended .notStarted) : wakes t q = false
+```
+
+- Implemented by: `native.task.wakes`
+- Caught by: `task-law-not-started-wakes`
 
 ### `Calculus.Task.woken_turn_keeps_count`
 

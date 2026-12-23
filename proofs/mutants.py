@@ -337,6 +337,8 @@ MUTANTS = (
            ("Writfold.Core.Conform.task_wakes_implements",)),
     Mutant("task-wakes-driven", "native/task.rs", "Sitting::Driven | Sitting::Headless => false,", "Sitting::Driven | Sitting::Headless => true,",
            ("Writfold.Core.Conform.task_wakes_implements",)),
+    Mutant("task-wakes-not-started", "native/task.rs", "State::Ended(How::NotStarted) => false,", "State::Ended(How::NotStarted) => true,",
+           ("Writfold.Core.Conform.task_wakes_implements",)),
     Mutant("task-counted-woken-resets", "native/task.rs", "wakes + 1\n    } else {", "0\n    } else {",
            ("Writfold.Core.Conform.task_counted_implements",)),
     Mutant("mail-route-first-wins", "native/mail.rs", "    if live == 1 {", "    if live >= 1 {",
