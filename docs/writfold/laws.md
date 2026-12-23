@@ -16,7 +16,7 @@ regenerates this page in the same commit.
 
 ## Coverage
 
-`LAW_COVERAGE judged=383 declared_out=279 remainder=0 of 662`
+`LAW_COVERAGE judged=388 declared_out=284 remainder=0 of 672`
 
 *judged*: translated functions linked to a law; *declared_out*: functions the
 calculus is not about, with a reason; *remainder*: functions in neither, which
@@ -4453,6 +4453,98 @@ refusal_names_the_set (spawn profile : Request) (s : Session) (allowed : List Ro
 
 - Implemented by: `native.model.choose`
 - Caught by: `model-law-effort-unchecked`, `model-law-refusal-empty`, `model-law-own-ignores-the-row`
+
+## Several providers: a credential goes to its own origins only, a request to the session's provider or an allowed one, and the name shown is read back as what it was made from
+
+From `proofs/Calculus/Provider.lean`.
+
+### `Calculus.Provider.key_goes_home`
+
+A credential is attached exactly when the host is one of its own.
+
+```lean
+key_goes_home (own : List Nat) (host : Nat) : attach own host = .attach ↔ host ∈ own
+```
+
+- Implemented by: `native.provider.attach`
+- Caught by: `provider-law-anywhere`
+
+### `Calculus.Provider.unknown_host_bare`
+
+A host of no provider's row gets no credential.
+
+```lean
+unknown_host_bare (rows : List (List Nat)) (host : Nat) (none : ∀ row ∈ rows, host ∉ row) : ∀ own ∈ rows, attach own host = .bare
+```
+
+- Implemented by: `native.provider.attach`
+- Caught by: `provider-law-anywhere`
+
+### `Calculus.Provider.others_host_bare`
+
+Another provider's host, one the credential's row does not hold, gets none.
+
+```lean
+others_host_bare (own other : List Nat) (host : Nat) (there : host ∈ other) (apart : ∀ h ∈ own, h ∉ other) : attach own host = .bare
+```
+
+- Implemented by: `native.provider.attach`
+- Caught by: `provider-law-anywhere`
+
+### `Calculus.Provider.allowed_goes`
+
+A request is sent exactly to the session's provider or an allowed one, with or without an operator.
+
+```lean
+allowed_goes (to session : Nat) (allowed : List Nat) (operator : Bool) : goes to session allowed operator = .send ↔ to = session ∨ to ∈ allowed
+```
+
+- Implemented by: `native.provider.goes`
+- Caught by: `provider-law-outside-sends`
+
+### `Calculus.Provider.outside_asks_or_refuses`
+
+Any other is asked about when there is an operator and refused when there is none.
+
+```lean
+outside_asks_or_refuses (to session : Nat) (allowed : List Nat) (operator : Bool) (other : to ≠ session) (outside : to ∉ allowed) : goes to session allowed operator = if operator then .ask else .refuse
+```
+
+- Implemented by: `native.provider.goes`
+- Caught by: `provider-law-outside-sends`, `provider-law-asks-nobody`
+
+### `Calculus.Provider.named_round_trip`
+
+A name shown in full is read back as its provider and its id, whatever the id holds and whoever the session's provider is.
+
+```lean
+named_round_trip (known : List (List Nat)) (provider session : Nat) (name id : List Nat) (once : known.Nodup) (plain : slash ∉ name) (there : known[provider]? = some name) : split (shown name id) known session = (provider, id)
+```
+
+- Implemented by: `native.provider.show`, `native.provider.split`
+- Caught by: `provider-law-split-last`
+
+### `Calculus.Provider.bare_is_session`
+
+A text that begins with no provider's id and `/` is an id of the session's provider, whole.
+
+```lean
+bare_is_session (text : List Nat) (known : List (List Nat)) (session : Nat) (bare : ∀ name ∈ known, ∀ after, text ≠ shown name after) : split text known session = (session, text)
+```
+
+- Implemented by: `native.provider.show`, `native.provider.split`
+- Caught by: `provider-law-split-last`, `provider-law-bare-first`
+
+### `Calculus.Provider.short_round_trip`
+
+What a narrow column shows is read back as its provider and its id: the prefix is never dropped where that would name another.
+
+```lean
+short_round_trip (known : List (List Nat)) (provider session : Nat) (name id : List Nat) (once : known.Nodup) (plain : ∀ n ∈ known, slash ∉ n) (there : known[provider]? = some name) : split (short name id known (provider == session)) known session = (provider, id)
+```
+
+- Implemented by: `native.provider.short`, `native.provider.split`
+- Caught by: `provider-law-short-drops`
 
 ## Mail: an address names one live agent, and a finished agent bounces
 
@@ -10505,6 +10597,11 @@ historical_events_unchanged {slots : List (α × Bool)} {order : List Nat} (vali
 | `native.policy.judge` | `Calculus.SitePolicy.judge` | `Writfold.Core.Conform.site_judge_implements` |
 | `native.policy.need` | `Calculus.SitePolicy.need` | `Writfold.Core.Conform.policy_need_implements` |
 | `native.policy.prerequisite` | `Calculus.SitePolicy.prerequisite` | `Writfold.Core.Conform.prerequisite_implements` |
+| `native.provider.attach` | `Calculus.Provider.attach` | `Writfold.Core.Conform.provider_attach_implements` |
+| `native.provider.goes` | `Calculus.Provider.goes` | `Writfold.Core.Conform.provider_goes_implements` |
+| `native.provider.short` | `Calculus.Provider.short` | `Writfold.Core.Conform.provider_short_implements` |
+| `native.provider.show` | `Calculus.Provider.shown` | `Writfold.Core.Conform.provider_show_implements` |
+| `native.provider.split` | `Calculus.Provider.split` | `Writfold.Core.Conform.provider_split_implements` |
 | `native.read.admit` | `Calculus.Native.admit` | `Writfold.Core.Conform.read_admit_implements` |
 | `native.read.contract` | `Calculus.Native.contract` | `Writfold.Core.Conform.contract_implements` |
 | `native.read.extent` | `Calculus.Native.extent` | `Writfold.Core.Conform.extent_implements` |
@@ -10845,6 +10942,11 @@ and the theorem that says what the absent key does.
 | `native.instructions.is_agents` | whether a name is AGENTS.md, a match on one variant; proved by instructions_is_agents_spec and used inside plan |
 | `native.instructions.judge` | the answer for one candidate; proved by instructions_judge_spec and used inside plan |
 | `native.instructions.placed` | what a candidate's place answers; proved by instructions_placed_spec and used inside plan |
+| `native.provider.find` | the place of a known name, used inside split and short; provider_find_spec proves it |
+| `native.provider.heads` | whether a name heads a text, used inside find; provider_heads_spec proves it |
+| `native.provider.holds` | membership in a list, used inside attach and goes; provider_holds_spec proves it is list membership |
+| `native.provider.rest` | a copy of a text from a place, used to build answers; provider_rest_spec proves it |
+| `native.provider.slash` | the place of the first slash, used inside split and short; provider_slash_spec proves it |
 | `native.splice.batch.all_known` | whether every flag of a span is read, a step of batch::step; proved inside apply_all_implements (all_known_spec) |
 | `native.splice.batch.step` | one replacement with its read flags, a step of batch::apply_all; proved inside apply_all_implements (step_spec) |
 | `native.splice.copy` | appending a clamped slice, how batch::apply_all builds its result; proved inside apply_all_implements (splice_copy_spec) |

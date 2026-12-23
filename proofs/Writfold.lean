@@ -169,6 +169,7 @@ import Writfold.Conform.LeftMember
 import Writfold.Conform.Grants
 import Writfold.Conform.Model
 import Writfold.Conform.Mail
+import Writfold.Conform.Provider
 import Writfold.Conform.Run
 import Writfold.Conform.Retry
 import Writfold.Conform.Approval

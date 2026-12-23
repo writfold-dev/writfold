@@ -1,12 +1,16 @@
 //! Several providers (#1118, `proofs/Calculus/Provider.lean`,
 //! `docs/rfcs/2026-12-23-models-from-several-providers.md`). Nothing here is
-//! wired yet. The host gives every provider and every host name a number,
-//! and reads the operator's list of allowed providers; these kernels decide.
+//! wired yet. The host gives numbers to providers and to origins, and reads
+//! the operator's list of allowed providers; these kernels decide.
+//!
+//! A number given to `attach` stands for an origin, not a host name: scheme,
+//! host and port as the `url` crate normalises them, so a key for one port or
+//! for `https` is not a key for another port or for `http`.
 //!
 //! Laws (each a theorem in `Calculus.Provider`, linked by `*_implements`):
 //! - `key_goes_home`: a credential is attached exactly to a request for one
-//!   of its own hosts.
-//! - `unknown_host_bare`, `others_host_bare`: a host of no provider, or of
+//!   of its own origins.
+//! - `unknown_host_bare`, `others_host_bare`: an origin of no provider, or of
 //!   another, gets none.
 //! - `allowed_goes`, `outside_asks_or_refuses`: a request is sent only to the
 //!   session's provider or an allowed one; any other is asked about, or
@@ -49,7 +53,7 @@ pub fn holds(list: &[u64], wanted: u64) -> bool {
     false
 }
 
-/// `own` is every host the credential may be sent to, `host` the request's.
+/// `own` is every origin the credential may be sent to, `host` the request's.
 pub fn attach(own: &[u64], host: u64) -> Wear {
     if holds(own, host) {
         Wear::Attach
@@ -161,3 +165,6 @@ pub fn short(provider: &[u8], id: &[u8], known: &[Vec<u8>], own: bool) -> Vec<u8
         show(provider, id)
     }
 }
+
+#[cfg(test)]
+mod tests;
