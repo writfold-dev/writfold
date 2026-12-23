@@ -2,6 +2,8 @@
 //! text, or a JSON object with `task`, `tree` (`"own"` or `"shared"`) and
 //! `write` (a boolean) and `askable` (the effects the child may ask the
 //! operator for, #552). Anything else is the task as written.
+use crate::profile::Profile;
+use writfold_core::native::{fleet::Admit, grants::Grants};
 
 /// A spawn's task and what it asks for.
 #[derive(Debug, Eq, PartialEq)]
@@ -133,6 +135,48 @@ fn string(chars: &mut std::iter::Peekable<std::str::Chars<'_>>) -> Option<String
             },
             other => text.push(other),
         }
+    }
+}
+
+/// What the child asks for: its profile's, or the plain child's.
+pub(super) fn asked(options: &mut super::spawn_args::Options, profile: Option<&Profile>) -> Grants {
+    match profile {
+        Some(profile) => {
+            options.own |= profile.own;
+            options.write |= profile.asks.write || profile.own;
+            profile.asks
+        }
+        None => Grants {
+            write: false,
+            ..super::CHILD_ASKS
+        },
+    }
+}
+
+/// Why a spawn is not started, if it is: the budget's reason first, then the
+/// grants, then the tree's.
+pub(super) fn refusal(
+    budget: Option<&str>,
+    lent: bool,
+    admitted: Admit,
+    mayless: bool,
+    own: bool,
+) -> Option<String> {
+    match (budget, lent, admitted) {
+        (Some(why), ..) => Some(why.to_owned()),
+        (None, false, _) => Some("this agent is not granted to spawn".to_owned()),
+        (None, _, Admit::Refuse) if mayless => {
+            Some("this agent may not write, so it cannot give write".to_owned())
+        }
+        (None, _, Admit::Refuse) => Some(
+            "the shared tree has a writer; next: spawn it in a tree of its own, with {\"tree\": \"own\"}"
+                .to_owned(),
+        ),
+        (None, _, Admit::Own) if !own => Some(
+            "a tree of its own is not available here; next: spawn it without write, or wait for the writer"
+                .to_owned(),
+        ),
+        _ => None,
     }
 }
 

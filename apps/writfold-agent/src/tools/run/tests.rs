@@ -4,6 +4,7 @@
 //! never a gate result. Skipped where containment is unavailable, which is
 //! exactly where `run` refuses.
 use super::*;
+use given::Given;
 use guarded::Guarded;
 use writfold_harness::id::{AgentId, CallId};
 use writfold_runtime::testdir::Dir;
@@ -33,7 +34,7 @@ fn tool(name: &str) -> Result<Guarded<Run>, String> {
         trees: Default::default(),
         kb: tree.clone(),
         tree,
-        held: crate::tools::SESSION_GRANTS,
+        given: Default::default(),
         seen: Seen::default(),
         retained: crate::tools::Retained::default(),
         stops: Arc::default(),
@@ -72,7 +73,7 @@ fn nothing_is_written_without_a_grant_and_never_to_git_or_writfold() -> TestResu
         return Ok(());
     }
     let run = tool("write")?;
-    let denied = run.run(
+    let denied = run.run_given(
         &call("echo x > src/new.rs", serde_json::json!({})),
         &mut |_| {},
     );
@@ -82,7 +83,7 @@ fn nothing_is_written_without_a_grant_and_never_to_git_or_writfold() -> TestResu
         "{}",
         denied.text
     );
-    let wrote = run.run(
+    let wrote = run.run_given(
         &call("echo x > src/new.rs", serde_json::json!({"write": true})),
         &mut |_| {},
     );
@@ -94,7 +95,7 @@ fn nothing_is_written_without_a_grant_and_never_to_git_or_writfold() -> TestResu
     );
     assert_eq!(run.seen.generation(&run.tree.join("src/new.rs")), 1);
     let line = "echo x > .git/HEAD; echo y > .writfold/policy.toml";
-    let reserved = run.run(&call(line, serde_json::json!({"write": true})), &mut |_| {});
+    let reserved = run.run_given(&call(line, serde_json::json!({"write": true})), &mut |_| {});
     let head = std::fs::read_to_string(run.tree.join(".git/HEAD")).map_err(|e| e.to_string())?;
     assert_eq!(head, "ref: refs/heads/main\n", "{}", reserved.text);
     assert!(
@@ -112,12 +113,12 @@ fn the_home_directory_is_hidden_and_the_network_needs_a_grant() -> TestResult {
     }
     let run = tool("home")?;
     let home = std::env::var("HOME").map_err(|e| e.to_string())?;
-    let listed = run.run(
+    let listed = run.run_given(
         &call(&format!("ls -A {home} | wc -l"), serde_json::json!({})),
         &mut |_| {},
     );
     assert!(listed.text.starts_with("0\n"), "{}", listed.text);
-    let net = run.run(
+    let net = run.run_given(
         &call("true", serde_json::json!({"network": true, "why": "fetch"})),
         &mut |_| {},
     );
@@ -129,7 +130,7 @@ fn the_home_directory_is_hidden_and_the_network_needs_a_grant() -> TestResult {
 #[test]
 fn every_rung_above_standing_needs_a_reason_and_an_approval_that_is_not_wired() -> TestResult {
     let run = tool("ladder")?;
-    let ask = |args: serde_json::Value| run.run(&call("true", args), &mut |_| {});
+    let ask = |args: serde_json::Value| run.run_given(&call("true", args), &mut |_| {});
     for args in [
         serde_json::json!({"network": true}),
         serde_json::json!({"read": ["/usr"]}),
@@ -218,7 +219,7 @@ fn a_timeout_stops_every_descendant_and_an_exit_is_never_a_gate_result() -> Test
     }
     let run = tool("timeout")?;
     let line = "sleep 4243 & sleep 4243; echo never";
-    let slow = run.run(
+    let slow = run.run_given(
         &call(line, serde_json::json!({"timeout_s": 1})),
         &mut |_| {},
     );
@@ -234,7 +235,7 @@ fn a_timeout_stops_every_descendant_and_an_exit_is_never_a_gate_result() -> Test
         .output()
         .map_err(|e| e.to_string())?;
     assert!(left.stdout.is_empty(), "a descendant outlived the timeout");
-    let pass = run.run(
+    let pass = run.run_given(
         &call("echo 'gate unit: PASS'", serde_json::json!({})),
         &mut |_| {},
     );
@@ -257,7 +258,7 @@ fn output_a_call_cut_is_retained_and_read_back_whole() -> TestResult {
     let mut run = tool("retain")?;
     run.retained = crate::tools::Retained::in_git_dir(&run.tree.join("g"), "s");
     // 100,000 numbered lines is far past what one result shows.
-    let out = run.run(&call("seq 1 100000", serde_json::json!({})), &mut |_| {});
+    let out = run.run_given(&call("seq 1 100000", serde_json::json!({})), &mut |_| {});
     assert!(
         out.text.contains("retained as result:1"),
         "{}",
@@ -271,7 +272,7 @@ fn output_a_call_cut_is_retained_and_read_back_whole() -> TestResult {
     let kept = run.retained.get(CallId(1)).ok_or("nothing retained")?;
     assert!(kept.starts_with(b"1\n2\n") && kept.ends_with(b"99999\n100000\n"));
     // Output that fits is shown whole and keeps nothing.
-    let small = run.run(&call("echo hi", serde_json::json!({})), &mut |_| {});
+    let small = run.run_given(&call("echo hi", serde_json::json!({})), &mut |_| {});
     assert!(!small.text.contains("retained"), "{}", small.text);
     Ok(())
 }
@@ -294,7 +295,7 @@ fn a_stop_ends_the_command_and_every_descendant_and_reports_the_changes_as_unkno
         }
         stops.stop(CallId(1));
     });
-    let stopped = run.run(&asked, &mut |_| {});
+    let stopped = run.run_given(&asked, &mut |_| {});
     supervisor.join().map_err(|why| {
         format!(
             "the supervisor panicked: {}",
@@ -326,7 +327,7 @@ fn the_end_of_a_long_output_is_kept_and_the_rows_stream_while_it_runs() -> TestR
     let run = tool("end")?;
     let line = "seq 1 20000; sleep 0.3; echo the-failure-is-here >&2; echo last-line";
     let mut shown = String::new();
-    let long = run.run(&call(line, serde_json::json!({})), &mut |rows| {
+    let long = run.run_given(&call(line, serde_json::json!({})), &mut |rows| {
         shown.push_str(rows);
     });
     assert!(long.text.starts_with("1\n2\n"), "{}", &long.text[..20]);
@@ -352,7 +353,7 @@ fn malformed_arguments_are_refused_and_nothing_runs() -> TestResult {
     ] {
         let mut asked = call("echo ran > src/ran.rs", serde_json::json!({}));
         asked.args = bad.into();
-        let refused = run.run(&asked, &mut |_| {});
+        let refused = run.run_given(&asked, &mut |_| {});
         assert_eq!(refused.status, Status::Error, "{bad}");
         assert!(refused.text.starts_with("error:"), "{}", refused.text);
         assert!(!run.tree.join("src/ran.rs").exists());
@@ -366,7 +367,7 @@ fn a_change_made_between_two_commands_is_never_attributed_to_the_second() -> Tes
         return Ok(());
     }
     let run = tool("between")?;
-    let first = run.run(&call("true", serde_json::json!({})), &mut |_| {});
+    let first = run.run_given(&call("true", serde_json::json!({})), &mut |_| {});
     assert!(
         first.text.contains("changed nothing on disk"),
         "{}",
@@ -374,7 +375,7 @@ fn a_change_made_between_two_commands_is_never_attributed_to_the_second() -> Tes
     );
     // Someone else, not this session, changes the tree.
     std::fs::write(run.tree.join("src/outside.rs"), "x").map_err(|e| e.to_string())?;
-    let second = run.run(&call("true", serde_json::json!({})), &mut |_| {});
+    let second = run.run_given(&call("true", serde_json::json!({})), &mut |_| {});
     assert_eq!(second.status, Status::Ok, "{}", second.text);
     assert!(!second.text.contains("violation"), "{}", second.text);
     // It could not write there, so it is told as someone else's (#954).
@@ -391,6 +392,7 @@ fn a_change_made_between_two_commands_is_never_attributed_to_the_second() -> Tes
 mod approval;
 mod argv;
 mod folders;
+mod given;
 mod guarded;
 mod linked;
 mod observed;

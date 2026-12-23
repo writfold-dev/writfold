@@ -160,3 +160,64 @@ fn a_lender_that_edits_while_its_child_holds_the_tree_is_refused() {
     });
     assert!(refused, "{commands:?}");
 }
+
+/// The write grant each dispatched `run` of `commands` was given, with its
+/// agent.
+fn run_writes(commands: &[Command]) -> Vec<(AgentId, bool)> {
+    (commands.iter())
+        .filter_map(|command| match command {
+            Command::Dispatch { permit } if permit.call().tool == "run" => {
+                Some((permit.call().agent, permit.rights().held.write))
+            }
+            _ => None,
+        })
+        .collect()
+}
+
+#[test]
+fn a_command_runs_with_no_write_while_a_child_holds_the_shared_tree() {
+    let mut engine = started();
+    let (commands, kids) = step_of(
+        &mut engine,
+        vec![
+            spawn("w", r#"{"task":"go","write":true}"#),
+            want("run", Kind::Shell, "echo"),
+        ],
+    );
+    assert!(!engine.may_write(AgentId::MAIN));
+    assert_eq!(run_writes(&commands), vec![(AgentId::MAIN, false)]);
+    // The writer's own command has it.
+    let first = engine.step(Event::ModelCalls {
+        agent: kids[0],
+        calls: vec![want("run", Kind::Shell, "echo")],
+    });
+    let (commands, _) = settle(&mut engine, first);
+    assert_eq!(run_writes(&commands), vec![(kids[0], true)], "{commands:?}");
+}
+
+#[test]
+fn a_quoted_kb_verb_is_judged_as_the_tool_runs_it() {
+    use writfold_core::native::grants::Effect;
+    for (line, effect) in [
+        ("\"checkpoint\" --run r1", "plan"),
+        ("g'a'te run x", "gate"),
+    ] {
+        let call = crate::tool::Call {
+            id: crate::id::CallId(1),
+            agent: AgentId::MAIN,
+            tool: "kb".into(),
+            kind: Kind::Kb,
+            subject: line.into(),
+            args: String::new(),
+            net: false,
+            shows: Vec::new(),
+        };
+        let judged = crate::engine::effect::of(&call);
+        let want = if effect == "plan" {
+            Effect::Plan
+        } else {
+            Effect::Gate
+        };
+        assert_eq!(judged, want, "{line}");
+    }
+}
