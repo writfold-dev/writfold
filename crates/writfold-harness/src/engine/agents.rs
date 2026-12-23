@@ -172,7 +172,8 @@ impl Engine {
             | Kind::Skill
             | Kind::Deliver
             | Kind::Publish
-            | Kind::Web => out.push(Command::Dispatch {
+            | Kind::Web
+            | Kind::Report => out.push(Command::Dispatch {
                 permit: Permit {
                     cleared: crate::standings::above_standing(&call),
                     call,

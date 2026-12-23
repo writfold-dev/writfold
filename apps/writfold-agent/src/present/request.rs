@@ -47,11 +47,12 @@ impl Present {
     /// its end).
     pub(super) fn open_pager(&mut self, scene: &Scene, size: Size) -> Pager {
         let mut pager = Pager::default();
-        self.reading = self.definition(scene).map(|def| Sheet {
+        let definition = self.definition(scene).map(|def| Sheet {
             name: "definition",
             title: format!("{} · {}", def.id, def.file),
             rows: def.text.lines().map(str::to_owned).collect(),
         });
+        self.reading = self.review_sheet().or(definition);
         self.showing = match scene.front() {
             Some(_) => Showing::Request,
             None if self.reading.is_some() => Showing::Text,

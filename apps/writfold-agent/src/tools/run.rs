@@ -13,6 +13,8 @@
 //! descendant and returns an error, never nothing.
 pub(crate) mod args;
 mod barred;
+mod blame;
+mod bytes;
 pub mod folders;
 mod inventory;
 mod keep;
@@ -32,7 +34,7 @@ use std::time::{Duration, Instant};
 use writfold_core::guard::Fact;
 use writfold_core::native::grants::Grants;
 use writfold_core::native::run::{
-    Admission, Approved, Attribution, Landed, Reach, Worker, admit, attribute,
+    Admission, Approved, Attribution, Landed, Reach, Worker, admit, attribute, could,
 };
 use writfold_harness::did::Did;
 use writfold_harness::id::CallId;
@@ -318,7 +320,12 @@ impl Tool for Run {
             self.roots_note(&mut text);
             return failed(text);
         }
-        let (before, cached) = self.known.before((&tree, &kb), self.seen.writes(), !write);
+        // Only a command with nowhere to write can stand on the last walk.
+        let reads = !write && more.write.is_empty();
+        let (before, cached) = self.known.before((&tree, &kb), self.seen.writes(), reads);
+        if write || open || !more.write.is_empty() {
+            self.known.digests.before(&tree, &before);
+        }
         let stop = self.stops.flag(call.id, call.agent);
         let command = launch(
             (open, write, network),
@@ -333,55 +340,24 @@ impl Tool for Run {
             progress,
         );
         self.stops.done(call.id);
-        let attributed = self.attributed(
-            (&tree, &kb),
-            (&before, cached),
-            (matches!(ended, Ended::Cancelled), write),
-            (call.id, &mut text),
-        );
+        let mounts = blame::Mounts {
+            tree: &tree,
+            kb: &kb,
+            contained: !open,
+            write,
+            folders: &more.write,
+        };
+        let cut = matches!(ended, Ended::Cancelled);
+        let observed = self.attributed(mounts, (&before, cached), cut, (call.id, &mut text));
         if !open && matches!(ended, Ended::Exited(Some(code)) if code != 0) {
             text.push_str(&barred::no_sign_in(words.as_deref(), &roots));
         }
         self.roots_note(&mut text);
         said::report(
             (ended, open, write || !more.write.is_empty(), want.timeout),
-            (attributed.0, &attributed.1, &attributed.2),
+            &observed,
             &mut text,
         )
-    }
-}
-
-impl Run {
-    /// What the command changed in the tree, taken after the kill: never
-    /// claimed complete for a stopped command, and against a cached
-    /// inventory never attributed when someone else may have made the
-    /// difference.
-    fn attributed(
-        &self,
-        (tree, kb): (&std::path::Path, &std::path::Path),
-        (before, cached): (&Arc<inventory::Inventory>, bool),
-        (cut, write): (bool, bool),
-        (call, text): (CallId, &mut String),
-    ) -> (Attribution, Vec<PathBuf>, Vec<PathBuf>) {
-        let after = Arc::new(inventory::take_after(tree, kb, before));
-        let changed = inventory::changed(before, &after);
-        let unseen = inventory::unseen(before, &after);
-        for path in &changed {
-            self.seen.moved(&tree.join(path));
-        }
-        self.known.keep(Arc::clone(&after), self.seen.writes());
-        let places: Vec<Landed> = changed.iter().map(|path| landed(path, tree, kb)).collect();
-        let unowned = cached && !changed.is_empty();
-        let exact = before.complete && after.complete && !cut && !unowned;
-        self.seen.shell_changed(call, (tree, &changed), exact);
-        let attributed = match unowned {
-            true => attribute(&[], false, write),
-            false => attribute(&places, exact, write),
-        };
-        if unowned {
-            text.push_str("\nthe tree differs from where the last command left it; the cause is unknown and is not attributed to this command\n");
-        }
-        (attributed, changed, unseen)
     }
 }
 

@@ -5,7 +5,8 @@
 //! while a turn runs is held by the engine's own prompt site, as in the
 //! demo; Esc stops the request in flight and the turn.
 use super::{
-    Live, Make, Msg, looks::Looks, models::Catalogue, report, sessions::Earlier, signin::SignIn,
+    Live, Make, Msg, looks::Looks, models::Catalogue, report, reports::Reports, sessions::Earlier,
+    signin::SignIn,
 };
 use crate::{
     edge,
@@ -81,9 +82,10 @@ pub fn play(
         record,
         before: None,
         last: None,
+        waits: None,
     };
     let played = table.sessions((at, live, model), make);
-    let last = table.last.take();
+    let (last, waits) = (table.last.take(), table.waits.take());
     let finished = screen.finish().map(|_| ());
     term.leave();
     let code = played?;
@@ -94,6 +96,9 @@ pub fn play(
             io::stdout(),
             "session {session} · writfold --resume {session}"
         )?;
+    }
+    if let Some(line) = waits {
+        writeln!(io::stdout(), "{line}")?;
     }
     Ok(code)
 }
@@ -111,6 +116,8 @@ struct Table<'a> {
     before: Option<String>,
     /// The session that was open when the operator left the full screen.
     last: Option<String>,
+    /// The report drafts that waited when the operator left (#889).
+    waits: Option<String>,
 }
 
 impl Table<'_> {
@@ -129,6 +136,8 @@ impl Table<'_> {
         present.how = how;
         present.uses_key(self.source.keyed());
         present.records(self.record.clone());
+        present.asks_codex(at.codex());
+        present.signed_in_as(self.source.address());
         present.draw = self.screen.theme().draw(how.markdown);
         present.shared.set_full(how.full);
         let recall = std::env::var_os("HOME").map_or_else(crate::recall::Recall::off, |home| {
@@ -149,6 +158,7 @@ impl Table<'_> {
             let ended = live.finish();
             let next = match played? {
                 Next::Leave => {
+                    self.waits = crate::tools::report::waits(&at.kb, &at.cwd);
                     self.last = how.full.then_some(at.session);
                     return Ok(crate::session::code(ended?));
                 }
@@ -184,6 +194,21 @@ impl Table<'_> {
         }
     }
 
+    /// What is on the screen before anything happens: the opening, and the
+    /// drafts that wait.
+    fn first_scene(
+        &mut self,
+        present: &mut Present,
+        (live, at): (&Live, &Where),
+    ) -> (Scene, Reports) {
+        let mut scene = Scene::default();
+        scene.opened(&self.opening(present, (live, at)));
+        if let Some(line) = crate::tools::report::waits(&at.kb, &at.cwd) {
+            scene.note(&line);
+        }
+        (scene, Reports::new(at, live.facts.reports.clone()))
+    }
+
     /// One session's loop.
     fn drive(
         &mut self,
@@ -195,8 +220,7 @@ impl Table<'_> {
         let mut signin = SignIn::new(self.source.clone());
         let mut catalogue = Catalogue::new(self.source.clone(), self.ids.clone(), at);
         let looks = Looks::new();
-        let mut scene = Scene::default();
-        scene.opened(&self.opening(present, (live, at)));
+        let (mut scene, mut reports) = self.first_scene(present, (live, at));
         let (started, mut starting) = (Instant::now(), Starting::default());
         present.clock.mark(Cause::Input);
         let (mut busy, mut was_ms) = (false, 0);
@@ -211,6 +235,8 @@ impl Table<'_> {
             signin.poll(present, live);
             catalogue.poll(present);
             earlier.poll(present);
+            reports.poll(present, (live, busy));
+            reports.hear(present, &mut scene);
             present.copied(self.screen)?;
             looks.poll(present, &mut scene, self.screen, self.term.size())?;
             let now_ms = u64::try_from(started.elapsed().as_millis()).unwrap_or(u64::MAX);
@@ -251,6 +277,9 @@ impl Table<'_> {
                 Step::Slash(Command::Kb(line)) => looks.kb(&live.facts.kb, line),
                 Step::Slash(Command::Load(id)) => tell(live, Msg::Load(id)),
                 Step::Login => signin.open(present),
+                step @ (Step::Slash(Command::Report(_)) | Step::Report(_)) => {
+                    reports.step(step, (present, self.screen), (&mut scene, live, busy));
+                }
                 Step::Auth(task) => signin.task(task, present, live),
                 Step::Quit => {
                     // Leaving does not wait for the turn: it is stopped.
@@ -261,16 +290,26 @@ impl Table<'_> {
                 }
                 Step::Allow { id, on } => catalogue.allow(present, (&id, on), &scene, live),
                 Step::Slash(Command::Model(choice, force)) => {
-                    match present.refusal(&choice).filter(|_| !force) {
-                        Some(why) => scene.note(&escape(&why)),
-                        None => send(live, Event::Model(choice)),
-                    }
-                    present.clock.mark(Cause::Input);
+                    model(choice, force, (present, &mut scene), live);
                 }
                 step => act(present.sending(step, now_ms), live, &scene),
             }
         }
     }
+}
+
+/// `/model ID`: taken for the next request, or why not.
+fn model(
+    choice: ModelChoice,
+    force: bool,
+    (present, scene): (&mut Present, &mut Scene),
+    live: &Live,
+) {
+    match present.refusal(&choice).filter(|_| !force) {
+        Some(why) => scene.note(&escape(&why)),
+        None => send(live, Event::Model(choice)),
+    }
+    present.clock.mark(Cause::Input);
 }
 
 /// The session `/new` or `/resume ID` opens, or why not now. It is looked at
@@ -325,7 +364,12 @@ fn act(step: Step, live: &Live, scene: &Scene) {
         Step::Stop(agent) => return stop(live, scene, agent),
         Step::Interrupt => return stop(live, scene, AgentId::MAIN),
         // The loop's own.
-        Step::Continue | Step::Login | Step::Auth(_) | Step::Allow { .. } | Step::Quit => return,
+        Step::Continue
+        | Step::Login
+        | Step::Auth(_)
+        | Step::Allow { .. }
+        | Step::Report(_)
+        | Step::Quit => return,
     };
     send(live, event);
 }
@@ -373,6 +417,8 @@ fn command_event(command: Command) -> Option<Event> {
         | Command::Quit
         | Command::Models
         | Command::Sessions
+        | Command::Reports
+        | Command::Report(_)
         | Command::Resume(_)
         | Command::New => None,
     }

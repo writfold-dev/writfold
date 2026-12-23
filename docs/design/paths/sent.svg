@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="876" height="432" viewBox="0 0 876 432" role="img" aria-label="What the model was given: The sent prompt keeps its words. Under it one host block says what went with it: the harness read these, the model did not have to ask. Each row is the receipt of the call the harness made, with the coverage first: a `read` for a file, a `search` for a folder, which gives the names in it and not what the files hold. Ctrl+O shows the text itself.">
+<title>What the model was given: The sent prompt keeps its words. Under it one host block says what went with it: the harness read these, the model did not have to ask. Each row is the receipt of the call the harness made, with the coverage first: a `read` for a file, a `search` for a folder, which gives the names in it and not what the files hold. Ctrl+O shows the text itself.</title>
+<rect width="876" height="432" rx="10" fill="#1A1917"/>
+<g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="14" fill="#E8E4DA">
+<rect x="12.0" y="18" width="852.0" height="22" rx="4" fill="#302E2A"/>
+<path d="M18 205.0h17M270 205.0H858" stroke="#3B3935"/>
+<rect x="12.0" y="216" width="852.0" height="22" rx="4" fill="#302E2A"/>
+<path d="M18 293.0h840" stroke="#3B3935"/>
+<path d="M18 337.0h840" stroke="#3B3935"/>
+<text y="33" xml:space="preserve"><tspan x="18.0" fill="#918D84">❯</tspan><tspan x="26.4" fill="#FAF8F2"> Why does </tspan><tspan x="110.4" fill="#A9B4F4">@src/config.rs:88-96</tspan><tspan x="278.4" fill="#FAF8F2"> disagree with </tspan><tspan x="404.4" fill="#A9B4F4">@docs/timeouts.md</tspan><tspan x="547.2" fill="#FAF8F2">? The callers are in </tspan><tspan x="723.6" fill="#A9B4F4">@src/net/</tspan></text>
+<text y="55" xml:space="preserve"><tspan x="18.0" fill="#A9B4F4">◆</tspan><tspan x="34.8" fill="#FAF8F2" font-weight="700">Attached</tspan><tspan x="102.0" fill="#E8E4DA">(3 paths)</tspan><tspan x="177.6" fill="#918D84"> · read when the prompt was sent</tspan></text>
+<path d="M38.2 64v11h5.0" fill="none" stroke="#66625B" stroke-width="1.3"/>
+<text y="77" xml:space="preserve"><tspan x="43.2" fill="#E8E4DA"> src/config.rs:88-96     </tspan><tspan x="253.2" fill="#E8B98A">partial · L88-L96 · 169 lines left · ledger:read:src/config.rs</tspan></text>
+<path d="M38.2 86v11h5.0" fill="none" stroke="#66625B" stroke-width="1.3"/>
+<text y="99" xml:space="preserve"><tspan x="43.2" fill="#E8E4DA"> docs/timeouts.md        </tspan><tspan x="253.2" fill="#5DBB74">complete · L1-L41 · ledger:read:docs/timeouts.md</tspan></text>
+<path d="M38.2 108v11h5.0" fill="none" stroke="#66625B" stroke-width="1.3"/>
+<text y="121" xml:space="preserve"><tspan x="43.2" fill="#E8E4DA"> src/net/                </tspan><tspan x="253.2" fill="#5DBB74">complete · 5 names, not what they hold</tspan></text>
+<text y="165" xml:space="preserve"><tspan x="18.0" fill="#D97757">●</tspan><tspan x="26.4" fill="#E8E4DA"> The document says 5 ms and the code falls back to 50. Both callers in src/net/ take the default.</tspan></text>
+<text x="43.2" y="209" fill="#918D84" font-style="italic">one path: its receipt alone</text>
+<text y="231" xml:space="preserve"><tspan x="18.0" fill="#918D84">❯</tspan><tspan x="26.4" fill="#FAF8F2"> Explain </tspan><tspan x="102.0" fill="#A9B4F4">@src/net/retry.rs</tspan></text>
+<text y="253" xml:space="preserve"><tspan x="18.0" fill="#A9B4F4">◆</tspan><tspan x="34.8" fill="#FAF8F2" font-weight="700">Attached</tspan><tspan x="102.0" fill="#E8E4DA">(src/net/retry.rs)</tspan></text>
+<path d="M38.2 262v11h5.0" fill="none" stroke="#66625B" stroke-width="1.3"/>
+<text y="275" xml:space="preserve"><tspan x="43.2" fill="#5DBB74"> complete · L1-L133 · ledger:read:src/net/retry.rs</tspan></text>
+<text y="319" xml:space="preserve"><tspan x="18.0" fill="#D97757">❯</tspan><tspan x="26.4" fill="#E8E4DA"> █</tspan></text>
+<text y="363" xml:space="preserve"><tspan x="18.0" fill="#66625B">╭─</tspan><tspan x="34.8" fill="#E8E4DA"> ~/work/harbor</tspan><tspan x="152.4" fill="#66625B"> · </tspan><tspan x="177.6" fill="#918D84">fix/timeout-default</tspan><tspan x="337.2" fill="#66625B"> · </tspan><tspan x="362.4" fill="#918D84">2 changed</tspan><tspan x="732.0" fill="#66625B">s-20261223-a41c</tspan></text>
+<text y="385" xml:space="preserve"><tspan x="18.0" fill="#66625B">│</tspan><tspan x="43.2" fill="#D97757">gpt-6.3-astra</tspan><tspan x="152.4" fill="#66625B"> · </tspan><tspan x="177.6" fill="#918D84">Using ChatGPT plan</tspan><tspan x="328.8" fill="#66625B"> · </tspan><tspan x="354.0" fill="#918D84">auto</tspan><tspan x="387.6" fill="#66625B"> · </tspan><tspan x="412.8" fill="#918D84">ctx 18%</tspan><tspan x="480.0" fill="#E8B98A">▰▰</tspan><tspan x="496.8" fill="#66625B">▱▱▱▱▱▱</tspan></text>
+<text y="407" xml:space="preserve"><tspan x="18.0" fill="#66625B">╰─</tspan><tspan x="43.2" fill="#D97757">» idle</tspan><tspan x="93.6" fill="#918D84"> · esc esc rewind · ctrl+o output · ctrl+c clear, twice to exit</tspan></text>
+</g>
+</svg>

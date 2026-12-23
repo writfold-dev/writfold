@@ -102,6 +102,7 @@ impl Scene {
             | View::Waiting { .. }
             | View::GivenBack { .. }
             | View::Usage { .. }
+            | View::Limits { .. }
             | View::RequestFailed { .. }
             | View::Loaded { .. }
             | View::Branch(_)

@@ -1,4 +1,5 @@
-//! `read PATH [La-Lb]`: lines of a file in the work tree (#468), or of a
+//! `read PATH [La-Lb]`: lines of a file in the work tree (#468), each after
+//! its number unless `plain` is asked for (#968), or of a
 //! retained result, `read result:<call> [La-Lb]` (#534), or of an agent's
 //! transcript, `read agent:<id> [La-Lb]` (#527), folded from the journal. The reply is the
 //! exact byte slice of the selected lines; what the result may claim is the
@@ -16,13 +17,14 @@
 //! directory is refused with the search that lists it. A file Git ignores
 //! or does not track is pinned `@worktree`, never at a commit that does
 //! not hold it.
-mod bound;
+pub(super) mod bound;
 mod pins;
 #[cfg(test)]
 mod tests;
 
 use super::failed;
 use super::retain::{Retained, agent_of, call_of};
+pub use bound::form;
 pub use pins::Pins;
 use std::path::{Path, PathBuf};
 use std::process::Command;
@@ -155,10 +157,11 @@ impl Tool for Read {
             Err(why) => return failed(why),
         };
         let total = u64::try_from(bound::starts(&bytes).len()).unwrap_or(u64::MAX);
-        if let Some(why) = bound::misfit(&call.subject, &call.args, total) {
+        let (range, plain) = bound::form(&call.args);
+        if let Some(why) = bound::misfit(&call.subject, range, total) {
             return failed(why);
         }
-        let (wanted, lines) = match bound::select(&bytes, &call.subject, &call.args) {
+        let (wanted, lines) = match bound::select(&bytes, &call.subject, range) {
             Ok(selected) => selected,
             Err(why) => return failed(why),
         };
@@ -194,7 +197,11 @@ impl Tool for Read {
                 wanted.begin..wanted.end,
             );
         }
-        if call.args.trim().is_empty()
+        // What the kernel judged is the file's bytes; the numbers go on after.
+        if !plain && agent_of(&call.subject).is_none() {
+            text = bound::gutter(&text, lines.first);
+        }
+        if range.is_empty()
             && matches!(covered, Cover::Partial(_))
             && let Some(step) = bound::next(&call.subject, lines)
         {

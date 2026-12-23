@@ -169,6 +169,9 @@ pub fn run(root: &Root, args: &[&str], env: &[(&str, &str)], stdin: &str) -> Res
         .env_remove("WRITFOLD_KB")
         .env_remove("FAKE_MODE")
         .env_remove("WRITFOLD_CHECKER_TIMEOUT")
+        // A first index build can pass the session-start limit on a busy disk
+        // (#1101); a test about the limit sets its own.
+        .env("WRITFOLD_HOOK_DEADLINE_MS", "600000")
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped());

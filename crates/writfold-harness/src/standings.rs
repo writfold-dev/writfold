@@ -122,7 +122,13 @@ pub fn reaches(call: &Call) -> Vec<Reach> {
         Kind::Deliver => vec![Reach::Deliver],
         Kind::Publish => vec![Reach::Publish],
         Kind::Web => vec![Reach::Web],
-        Kind::Read | Kind::Kb | Kind::Skill | Kind::Spawn | Kind::Mail | Kind::Ask => {
+        Kind::Read
+        | Kind::Kb
+        | Kind::Skill
+        | Kind::Spawn
+        | Kind::Mail
+        | Kind::Ask
+        | Kind::Report => {
             vec![Reach::Observe]
         }
     }
@@ -183,6 +189,9 @@ pub struct Standings {
     pub deliver: Standing,
     pub publish: Standing,
     pub web: Standing,
+    /// Posting a report about Writfold itself (#892). No call reaches for
+    /// it: the host posts, so it is not a [`Reach`].
+    pub report: Standing,
     pub outside: Standing,
     /// The origins the operator's own file lets `web` reach (`[web] allow`).
     /// Empty: no web at all (#677).
@@ -204,6 +213,15 @@ pub struct Standings {
 }
 
 impl Standings {
+    /// How `report` stands, in a word: no mode moves it.
+    pub fn report_word(&self) -> &'static str {
+        match self.report {
+            Standing::Held => "held",
+            Standing::Ask => "asks",
+            Standing::Off => "off",
+        }
+    }
+
     /// How an effect stands in a mode, as the kernel gives it, in a word.
     pub fn word(&self, reach: Reach, confirm: bool) -> &'static str {
         let mode = if confirm { Mode::Confirm } else { Mode::Auto };
@@ -238,6 +256,8 @@ impl Default for Standings {
             deliver: Standing::Held,
             publish: Standing::Held,
             web: Standing::Held,
+            // Held would post without a reader; only the operator says so.
+            report: Standing::Ask,
             web_operator: Vec::new(),
             web_project: None,
             servers: Vec::new(),

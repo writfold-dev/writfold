@@ -17,7 +17,7 @@ pub const VALUES: [&str; 7] = [
     "paths", "input", "out", "retry-of", "manifest", "rel", "phrase",
 ];
 
-pub const AGENT: &str = "usage: agent inspect <id> [--repo DIR] | agent view [--run ID] [--repo DIR] [--from NODE --rel REL [--to NODE]] | agent prepare <id> --input FILE --out DIR [--for GATE.ITEM] [--retry-of ID] [--by WHO] [--run ID] [--repo DIR]";
+pub const AGENT: &str = "usage: agent inspect <id> [--repo DIR] | agent prepare <id> --input FILE --out DIR [--for GATE.ITEM] [--retry-of ID] [--by WHO] [--run ID] [--repo DIR]";
 
 /// `agent inspect|prepare <id>`.
 fn agent(sub: &str, id: &str, common: &Common) -> Result<Verb, String> {
@@ -56,9 +56,7 @@ pub fn allowed(verb: &str) -> &'static [&'static str] {
     match verb {
         "propose" => super::kinds::PROPOSE_ALIAS.as_slice(),
         "lint" => &["repo", "deny-warnings", "records"],
-        "agent" => &[
-            "repo", "input", "out", "retry-of", "by", "run", "for", "from", "rel", "to",
-        ],
+        "agent" => &["repo", "input", "out", "retry-of", "by", "run", "for"],
         "init" => &["example", "dry-run"],
         "policy" => &["paths", "use"],
         "impact" => &["manifest", "rel"],
@@ -204,6 +202,13 @@ mod tests {
         ));
         assert!(verb("check a b").is_err());
         Ok(())
+    }
+
+    #[test]
+    fn an_unknown_agent_verb_is_answered_with_the_verbs_there_are() {
+        let said = verb("agent view reviewer").map(|_| ());
+        assert_eq!(said, Err(super::AGENT.to_owned()));
+        assert!(!super::AGENT.contains("view"));
     }
 
     #[test]

@@ -27,13 +27,18 @@ pub struct Lock {
 
 impl Lock {
     pub fn acquire(state: &Path) -> Result<Self> {
+        Self::within(state, LOCK_WAIT)
+    }
+
+    /// The lock, or a refusal once `wait` has passed.
+    pub fn within(state: &Path, wait: Duration) -> Result<Self> {
         std::fs::create_dir_all(state)?;
         let file = OpenOptions::new()
             .create(true)
             .truncate(false)
             .write(true)
             .open(state.join("kb-write.lock"))?;
-        let deadline = Instant::now() + LOCK_WAIT;
+        let deadline = Instant::now() + wait;
         loop {
             match file.try_lock() {
                 Ok(()) => return Ok(Self { file }),

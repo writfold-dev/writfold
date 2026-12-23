@@ -6,9 +6,10 @@ use writfold_harness_view::decide;
 /// did, which are also the first words of its receipt (#908).
 pub(super) fn report(
     (ended, open, could_write, limit): (Ended, bool, bool, Duration),
-    (attributed, changed, unseen): (Attribution, &[PathBuf], &[PathBuf]),
+    observed: &blame::Observed,
     text: &mut String,
 ) -> Outcome {
+    let (attributed, changed, unseen) = (observed.attributed, &observed.own, &observed.unseen);
     let ended = match ended {
         Ended::Exited(code) => Did::Exit(code),
         Ended::TimedOut => Did::TimedOut {
@@ -35,10 +36,7 @@ pub(super) fn report(
         _ => Status::Ok,
     };
     let mut did = vec![ended];
-    let listed: Vec<String> = (changed.iter().take(20))
-        .map(|path| path.display().to_string())
-        .collect();
-    let listed = listed.join(", ");
+    let listed = first(changed);
     match attributed {
         // A command that could write may have written where no one looked.
         Attribution::Clean if (could_write || open) && !unseen.is_empty() => {
@@ -66,9 +64,10 @@ pub(super) fn report(
             status = Status::Error;
         }
     }
-    if !unseen.is_empty() {
-        text.push_str(&not_observed(unseen));
+    if !observed.elsewhere.is_empty() {
+        text.push_str(&by_another(&observed.elsewhere, observed.cached));
     }
+    beside(unseen, observed.same, text);
     if open {
         text.push_str(&format!(
             "{} outside the work tree: it ran outside the sandbox\n",
@@ -86,6 +85,44 @@ pub(super) fn report(
             lines: None,
         },
         did,
+    }
+}
+
+/// The first twenty of `paths`, as a result lists them.
+fn first(paths: &[PathBuf]) -> String {
+    let listed: Vec<String> = (paths.iter().take(20))
+        .map(|path| path.display().to_string())
+        .collect();
+    listed.join(", ")
+}
+
+/// The line for what changed that the command could not have changed: told,
+/// never as its own and never as an error (#954).
+fn by_another(paths: &[PathBuf], cached: bool) -> String {
+    let when = if cached {
+        "since the last command,"
+    } else {
+        "meanwhile"
+    };
+    let count = match paths.len() {
+        1 => "1 path".to_owned(),
+        n => format!("{n} paths"),
+    };
+    format!(
+        "{when} {count} changed that this command could not write: {}\n",
+        first(paths)
+    )
+}
+
+/// What stands beside the list of changes: the files written again with
+/// the bytes they had, and the folders not observed.
+fn beside(unseen: &[PathBuf], same: usize, text: &mut String) {
+    if same > 0 {
+        let files = if same == 1 { "file" } else { "files" };
+        text.push_str(&format!("{same} {files} rewritten with the same bytes\n"));
+    }
+    if !unseen.is_empty() {
+        text.push_str(&not_observed(unseen));
     }
 }
 

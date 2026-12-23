@@ -15,16 +15,20 @@ use crate::{
     status::{self, Held, Hint},
 };
 
+pub mod asked;
 mod date;
 mod days;
+mod limits;
 mod models;
 mod overview;
 mod past;
 mod session;
 #[cfg(test)]
 mod tests;
+mod windows;
 
 pub use past::{ByModel, Cells, Day, Past, Record};
+pub use windows::{Mood, Standing, standing};
 
 /// Cells left free at the left of a row, and at the right of a heading.
 const MARGIN: usize = 2;
@@ -133,6 +137,20 @@ pub enum SignIn {
 /// The words OpenAI asks an app to show while it uses the operator's plan.
 const PLAN: &str = "Using ChatGPT plan";
 
+/// What asking Codex came to so far (#1115).
+#[derive(Clone, Debug, Default, Eq, PartialEq)]
+pub struct FromCodex {
+    /// The newest answer that stated numbers, and when: it stays while a
+    /// later question fails.
+    pub stated: Option<(u64, Box<asked::Asked>)>,
+    /// The newest answer, and when it arrived.
+    pub answer: Option<(u64, asked::Answer)>,
+    /// Whether a question is on its way.
+    pub asking: bool,
+    /// The account Writfold is signed in to, if it has its address.
+    pub own: Option<asked::Account>,
+}
+
 /// What the screen needs beyond the scene. The host holds it; a part it
 /// does not know is none.
 #[derive(Clone, Debug, Default, Eq, PartialEq)]
@@ -143,6 +161,8 @@ pub struct About {
     /// Where a cut is due, in tokens; zero never.
     pub cut_at: u64,
     pub sign_in: Option<SignIn>,
+    /// On a plan, when Codex is asked: what it said.
+    pub codex: Option<FromCodex>,
     /// The last request refused for a limit: the agent, the request's
     /// number and the provider's words.
     pub refused: Option<(String, u64, String)>,
@@ -152,6 +172,12 @@ pub struct About {
     pub record: Record,
     /// How a day's level is drawn.
     pub cells: Cells,
+    /// The time the frame is painted, in seconds since 1970, and the
+    /// operator's seconds east of UTC.
+    pub now: u64,
+    pub zone: i64,
+    /// Where the provider shows an API key's limits.
+    pub key_page: Option<String>,
 }
 
 /// The rows between the chrome, on a screen of `height` rows.
@@ -192,7 +218,8 @@ pub fn screen(
     out.extend(body.iter().skip(top).take(page).cloned());
     out.resize(page.saturating_add(2), Line::new(Tone::Plain, ""));
     let scrolled = (body.len() > page).then_some((top.saturating_add(1), end, body.len()));
-    out.push(key_line(reading.tab(), scrolled, room));
+    let asks = reading.tab() == Tab::Overview && about.codex.is_some();
+    out.push(key_line(reading.tab(), scrolled, asks, room));
     out.truncate(height);
     out
 }
@@ -270,11 +297,12 @@ fn tab_row(on: Tab, about: &About, room: Room) -> Line {
 }
 
 /// The keys that act here, of those `/help` names for the screen.
-fn acting(scrolls: bool) -> Vec<Hint> {
+fn acting(scrolls: bool, asks: bool) -> Vec<Hint> {
     let all = status::hints(Held::Usage);
     all.into_iter()
         .filter(|hint| match hint.keys {
             "↑↓" => scrolls,
+            "r" => asks,
             keys => keys == "← →" || keys == "esc or q",
         })
         .collect()
@@ -283,10 +311,13 @@ fn acting(scrolls: bool) -> Vec<Hint> {
 /// `usage · session · rows 1–10 of 21 · ↑↓ scroll · esc or q back`. A
 /// narrow line gives up the scroll keys, then the screen's name; the rows
 /// shown and the way back stay.
-fn key_line(tab: Tab, scrolled: Option<(usize, usize, usize)>, room: Room) -> Line {
+fn key_line(tab: Tab, scrolled: Option<(usize, usize, usize)>, asks: bool, room: Room) -> Line {
     let name = format!("usage · {}", tab.name().to_lowercase());
     let rows = scrolled.map(|(from, end, total)| format!("rows {from}–{end} of {total}"));
-    let hints: Vec<String> = acting(rows.is_some()).iter().map(Hint::text).collect();
+    let hints: Vec<String> = acting(rows.is_some(), asks)
+        .iter()
+        .map(Hint::text)
+        .collect();
     let back = hints.last().cloned();
     let whole = [Some(name), rows.clone()]
         .into_iter()

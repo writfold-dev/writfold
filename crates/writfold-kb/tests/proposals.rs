@@ -4,7 +4,7 @@
 mod support;
 
 use std::path::Path;
-use support::{TestResult, World, world};
+use support::{TestResult, World, indexed, world};
 use writfold_kb::gate::GateVerb;
 use writfold_kb::proposal::{self, ProposalVerb, Propose};
 use writfold_kb::write::Write;
@@ -260,6 +260,7 @@ fn for_run_resume_and_session_start() -> TestResult {
         run: Some(RUN.into()),
     }))?;
     assert_eq!(text.matches("!proposal").count(), 2, "{text}");
+    indexed(&w)?;
     let started = writfold_kb::hook::run(
         "session-start",
         &format!("{{\"cwd\": \"{}\"}}", w.base.display()),

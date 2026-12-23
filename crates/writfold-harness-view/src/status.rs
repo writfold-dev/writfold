@@ -11,9 +11,10 @@
 //! drops, in order, until it fits: the session id, ahead and behind, the
 //! folder's path (its last name stays), the branch (cut with `…`), the
 //! count of changes, the branch; a warning is never dropped. The second
-//! drops the meter's cells (`ctx N%` stays), the agent count, `ctx`, the
-//! mode, the plan, the effort, then the model is cut, then dropped; `owes` and
-//! `uncertain` are never dropped. The third drops whole hints from the
+//! drops the meter's cells (`ctx N%` stays), the plan, the agent count, the
+//! dim share left, `ctx`, the mode, the effort, then the model is cut, then
+//! dropped; `owes`, `uncertain` and a low or used-up share left are never
+//! dropped. The third drops whole hints from the
 //! right; a hint is never cut in the middle.
 mod copy;
 mod hints;
@@ -24,6 +25,7 @@ pub use place::place;
 
 use writfold_harness::event::Tree;
 
+use crate::usage::Mood;
 use crate::{
     decide::Deciding,
     layout::{self, Room},
@@ -67,6 +69,8 @@ pub struct Fields {
     /// The context used, in percent.
     pub ctx: Option<u8>,
     pub agents: Option<usize>,
+    /// What is left of the session's provider (#1115).
+    pub left: Option<crate::usage::Standing>,
     /// What the turn still owes.
     pub owes: Option<String>,
     /// Calls with an intent and no outcome.
@@ -78,6 +82,8 @@ pub struct Fields {
 #[derive(Clone, Copy)]
 struct Keep {
     agents: bool,
+    /// The dim share left; a low one is never dropped.
+    left: bool,
     cells: bool,
     ctx: bool,
     confirm: bool,
@@ -89,6 +95,7 @@ struct Keep {
 
 const ALL: Keep = Keep {
     agents: true,
+    left: true,
     cells: true,
     ctx: true,
     confirm: true,
@@ -158,6 +165,17 @@ fn laid(fields: &Fields, keep: Keep) -> Line {
             line.push(Tone::Faint, &"▱".repeat(METER.saturating_sub(full)));
         }
     }
+    // Quiet until it is low; then it is never dropped.
+    let left = fields.left.as_ref();
+    if let Some(left) = left.filter(|left| keep.left || left.mood != Mood::Fine) {
+        sep(&mut line);
+        let tone = match left.mood {
+            Mood::Fine => Tone::Dim,
+            Mood::Low => Tone::Warn,
+            Mood::Out => Tone::Bad,
+        };
+        line.push(tone, &left.text);
+    }
     if let Some(agents) = fields.agents.filter(|_| keep.agents) {
         sep(&mut line);
         line.push(Tone::Dim, &plural(agents, "agent", "agents"));
@@ -180,13 +198,15 @@ fn keeps(fields: &Fields) -> Vec<Keep> {
     let mut keep = ALL;
     keep.cells = false;
     out.push(keep);
+    keep.plan = false;
+    out.push(keep);
     keep.agents = false;
+    out.push(keep);
+    keep.left = false;
     out.push(keep);
     keep.ctx = false;
     out.push(keep);
     keep.confirm = false;
-    out.push(keep);
-    keep.plan = false;
     out.push(keep);
     keep.effort = false;
     out.push(keep);

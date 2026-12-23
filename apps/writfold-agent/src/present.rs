@@ -31,6 +31,7 @@ mod boxed;
 mod menu;
 mod pointer;
 mod request;
+mod review;
 mod rewind;
 mod screens;
 mod sent;
@@ -66,6 +67,8 @@ pub struct Present {
     paged_at: Option<u64>,
     page_key: bool,
     measure: Measure,
+    /// The time now, for what ends at a stated time (#885).
+    now: fn() -> u64,
     /// How the model's markdown is drawn here (#910).
     pub draw: Draw,
     /// What the status box's first line says that does not change.
@@ -99,6 +102,9 @@ pub struct Present {
     pub models: Models,
     /// The earlier sessions `/resume` lists (#849).
     pub sessions: Sessions,
+    /// The report drafts `/reports` lists, and the one in its box (#890).
+    pub drafts: writfold_harness_view::drafts::Drafts,
+    review: Option<writfold_harness_view::review_box::Review>,
     /// What `/skills` and `/agents` list (#851).
     pub declared: Declared,
     /// Enter put this in the prompt: the empty draft that follows from the
@@ -123,6 +129,12 @@ pub struct Present {
     /// Requests carry an API key.
     keyed: bool,
     record: crate::usage::Record,
+    /// What is left on a plan is asked through this (#1114).
+    codex: crate::usage::codex::Codex,
+    /// The signed-in ChatGPT account's address.
+    own: Option<String>,
+    /// The answers of Codex already painted.
+    heard_left: u64,
 }
 
 /// What the pager shows.
@@ -151,6 +163,7 @@ impl Present {
             paged_at: None,
             page_key: false,
             measure,
+            now: crate::auth::now,
             draw: Draw::Full,
             picker: Picker::default(),
             armed: false,
@@ -168,6 +181,8 @@ impl Present {
             cut_at: 0,
             models: Models::default(),
             sessions: Sessions::default(),
+            drafts: Default::default(),
+            review: None,
             declared: Declared::default(),
             filled: None,
             showing: Showing::Transcript,
@@ -181,6 +196,9 @@ impl Present {
             usage: None,
             keyed: false,
             record: Default::default(),
+            codex: Default::default(),
+            own: None,
+            heard_left: 0,
         }
     }
 
@@ -214,6 +232,11 @@ impl Present {
         self.ask.last_input = self.ask.now;
         self.ask.typing |= matches!(input, Input::Draft { .. } | Input::Submit(_));
         if let Input::Draft { text, .. } = &input {
+            // The models open: what is left stands beside their provider.
+            let word = writfold_harness_view::models::WORD;
+            if text.starts_with(word) && !self.surface.typed().starts_with(word) {
+                self.ask_left();
+            }
             self.menu.typed();
             // The empty draft after Enter must not wipe what Enter said.
             if !text.is_empty() {
@@ -230,6 +253,7 @@ impl Present {
         let outcome = self.surface.take(input);
         self.typed(&outcome, screen);
         match outcome.clone() {
+            Outcome::Box(key) if self.reviewing(scene) => Ok(self.review_key(&key)),
             Outcome::Box(key) => Ok(self.decide_key(key, scene)),
             Outcome::Menu(key) => {
                 let step = self.menu_key(key, scene);

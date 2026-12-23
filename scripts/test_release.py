@@ -7,6 +7,8 @@ gh, cargo or a gate. Run by the quality gate: python3 scripts/test_release.py
 """
 from __future__ import annotations
 
+import contextlib
+import io
 import importlib.machinery
 import importlib.util
 import json
@@ -17,6 +19,7 @@ import sys
 import tempfile
 import time
 import unittest
+from unittest import mock
 
 sys.dont_write_bytecode = True
 HERE = Path(__file__).resolve().parent
@@ -651,6 +654,116 @@ def elf(*kinds: int) -> bytes:
     return bytes(header) + table
 
 
+class TargetVolume(unittest.TestCase):
+    def test_each_checkout_names_its_own_cache_and_labels_it_with_its_path(self):
+        import writfold_gate as gate
+        with tempfile.TemporaryDirectory() as scratch:
+            names = set()
+            for path in ("a/Claims Tree!", "b/Claims Tree!"):
+                root = Path(scratch) / path
+                root.mkdir(parents=True)
+                with mock.patch.object(gate, "ROOT", root):
+                    name = gate.worktree_id()
+                self.assertRegex(name, r"^claims-tree-[0-9a-f]{8}$")
+                names.add(name)
+            self.assertEqual(len(names), 2)
+        compose = (Path(__file__).resolve().parents[1] / "compose.yaml").read_text()
+        self.assertIn("name: writfold-${WRITFOLD_WORKTREE:-manual}-rust-1.98.0-target", compose)
+        self.assertIn("workstation.worktree: ${WRITFOLD_WORKTREE_PATH:-}", compose)
+
+
+class UnitGroups(unittest.TestCase):
+    """A failed test group runs once more alone, both runs kept (#1101)."""
+
+    def run_groups(self, second: dict[str, int]) -> tuple[int, str, str]:
+        import unit_tests
+        calls: dict[str, int] = {}
+
+        def fake(entry):
+            name = entry[0]
+            calls[name] = calls.get(name, 0) + 1
+            code = second.get(name, 0) if calls[name] > 1 else 101 if name in second else 0
+            word = "FAILED. 0 passed; 1 failed" if code else "ok. 1 passed; 0 failed"
+            return name, code, f"---- {name}_test stdout ----\ntest result: {word}; 0 ignored;\n"
+
+        found = [(name, Path(name), Path(".")) for name in ("a", "b")]
+        out, err = io.StringIO(), io.StringIO()
+        with mock.patch.object(unit_tests, "executables", lambda extra: found), \
+                mock.patch.object(unit_tests, "run", fake), \
+                mock.patch.object(unit_tests, "doctests", lambda extra: fake(("doctests",))), \
+                mock.patch.object(sys, "argv", ["unit_tests.py"]), \
+                contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+            code = unit_tests.main()
+        return code, out.getvalue(), err.getvalue()
+
+    def test_a_group_that_passes_alone_is_named_and_counted_once(self):
+        code, out, err = self.run_groups({"b": 0})
+        self.assertEqual(code, 0)
+        self.assertIn("unit: passed alone: b; first run exit 101, failing tests: b_test", out)
+        self.assertIn("test result (first run): FAILED", out)
+        self.assertEqual(out.count("test result: ok"), 3)
+        self.assertNotIn("test result: FAILED", out)
+        self.assertIn("unit: 3/3 test groups done", err)
+
+    def test_a_group_that_fails_twice_fails_the_run(self):
+        code, out, err = self.run_groups({"b": 101})
+        self.assertEqual(code, 101)
+        self.assertNotIn("passed alone", out)
+        self.assertIn("test result (first run): FAILED", out)
+        self.assertEqual(out.count("test result: FAILED"), 1)
+        self.assertIn("failed twice: b", err)
+
+    def test_the_gate_takes_passed_alone_only_with_the_first_failure(self):
+        import writfold_gate
+        said = "unit: passed alone: b; first run exit 101, failing tests: t\n"
+        kept = ("     Running b\ntest result (first run): FAILED\n"
+                "     Running b, alone, after it failed\ntest result: ok\n")
+        self.assertEqual(writfold_gate.alone_names(kept + said), ["b"])
+        for log in (said, "     Running b\n     Running b, alone, after it failed\n" + said):
+            with self.assertRaisesRegex(ValueError, "first failure is not recorded"):
+                writfold_gate.alone_names(log)
+
+    def test_the_cut_stops_until_each_group_has_an_issue(self):
+        import writfold_gate
+        with tempfile.TemporaryDirectory() as t:
+            tmp = Path(t)
+            cut = engine(tmp)
+            git = lambda *args: subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", *args],
+                                               cwd=cut.root, check=True, capture_output=True)
+            git("commit", "-q", "--allow-empty", "-m", f"release: v{cut.version}")
+            with self.assertRaisesRegex(cut_mod.StepFailed, "no unit run"):
+                cut_mod.do_known(cut)
+            writfold_gate.record_alone(cut.root, ["kb::hook (test)"])
+            # A later clean run of the same commit does not take it back.
+            writfold_gate.record_alone(cut.root, [])
+            git("commit", "-q", "--allow-empty", "-m", "claims")
+            writfold_gate.record_alone(cut.root, [])
+            with self.assertRaisesRegex(cut_mod.StepFailed, "--known 'kb::hook \\(test\\)=#N'"):
+                cut_mod.do_known(cut)
+            cut.known = {"kb::hook (test)": "#7"}
+            self.assertEqual(cut_mod.do_known(cut), "kb::hook (test) #7")
+            said: list[str] = []
+            with mock.patch.object(cut, "say", said.append):
+                cut.alone_summary()
+            self.assertEqual(said, ["unit: kb::hook (test) passed only alone (#7)"])
+
+    def test_the_cut_says_how_many_groups_are_done(self):
+        with tempfile.TemporaryDirectory() as t:
+            tmp = Path(t)
+            docker = tmp / "docker"
+            docker.write_text('#!/bin/sh\n[ "$1" = ps ] && echo c0ffee\n'
+                              '[ "$1" = logs ] && echo "unit: 7/9 test groups done" >&2\nexit 0\n')
+            docker.chmod(0o755)
+            cut = engine(tmp, docker=str(docker), every=0.05)
+            cut.where.lane = 0
+            said: list[str] = []
+            with mock.patch.object(cut, "say", said.append), cut.progress("unit"):
+                until = time.monotonic() + 60  # a busy machine starts the fake docker late
+                while not said and time.monotonic() < until:
+                    time.sleep(0.05)
+            self.assertEqual(said[0], "unit gate: 7/9 test groups done")
+
+
 class Assets(unittest.TestCase):
     """The release holds two static binaries, each with its checksum (#413)."""
 
@@ -767,6 +880,41 @@ class CoreMutants(unittest.TestCase):
             self.assertEqual(calls, [("python3", "laws/core_mutants.py", "--stale", "c0ffee")])
             release.sh = lambda *args, **_: ""
             self.assertEqual(release.core_mutants("ship"), "all")
+
+
+class CoreMutantFailure(unittest.TestCase):
+    """A failed core mutant keeps tauten from recording the claims: in the
+    first claims run of v0.6.0-dev.87 the gate failed on this line, and the
+    claims were recorded."""
+    LINE = ("FAIL core grants-law-join: expected ['Calculus.Grants.meet_exact'] to fail, got "
+            "['Calculus.Grants.lend_narrow', 'Calculus.Grants.meet_exact']\n")
+    STAGE = "[10278s] core mutants: those whose entry or calculus cone changed since the record\n"
+
+    def results(self, output: str, status: int) -> list[dict]:
+        path = HERE.parent / "proofs/tauten_gate.py"
+        spec = importlib.util.spec_from_file_location("tauten_gate", path)
+        gate = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(gate)
+        said = io.StringIO()
+        with contextlib.redirect_stdout(said):
+            gate.core_failure(output, status)
+        return [json.loads(line.removeprefix("TAUTEN-PROOFS ")) for line in said.getvalue().splitlines()]
+
+    def test_the_line_is_reported_and_the_record_is_refused(self):
+        mutant, refused = self.results(self.STAGE + self.LINE, 1)
+        self.assertEqual((mutant["mutant"], mutant["status"]), ("grants-law-join", "survived"))
+        self.assertIn("Calculus.Grants.lend_narrow", mutant["detail"])
+        # tauten writes no record when a stage named `preflight` is not ok.
+        self.assertEqual((refused["stage"], refused["status"]), ("preflight", "fail"))
+        self.assertIn("grants-law-join", refused["detail"])
+
+    def test_a_stage_that_fails_without_such_a_line_is_refused_too(self):
+        (refused,) = self.results(self.STAGE + "FAIL: calculus claims no core mutant names\n", 1)
+        self.assertEqual(refused["stage"], "preflight")
+
+    def test_nothing_is_refused_when_the_gate_passes_or_fails_earlier(self):
+        self.assertEqual(self.results(self.STAGE + "[9s] proofs gate: OK\n", 0), [])
+        self.assertEqual(self.results("FAIL run-x: unexpected failing theorems\n", 1), [])
 
 
 class AtRisk(unittest.TestCase):
