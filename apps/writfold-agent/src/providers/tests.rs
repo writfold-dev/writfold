@@ -234,7 +234,7 @@ fn a_name_in_full_and_bare_is_one_model() -> TestResult {
         model.choose(AgentId::MAIN, &choice);
         model.choose(AgentId(1), &choice);
         for agent in [AgentId::MAIN, AgentId(1)] {
-            let body = model.body(agent);
+            let body = model.body(agent).unwrap_or_default();
             assert!(body.contains(&format!("\"model\":\"{id}\"")), "{body}");
         }
     }

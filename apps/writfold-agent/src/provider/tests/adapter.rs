@@ -302,7 +302,7 @@ fn the_request_is_the_same_bytes_for_the_same_releases() {
     let build = || {
         let mut adapter = model("http://127.0.0.1:1".into());
         adapter.history.release(AgentId::MAIN, &prompt("go"));
-        adapter.body(AgentId::MAIN)
+        adapter.body(AgentId::MAIN).unwrap_or_default()
     };
     assert_eq!(build(), build());
     assert!(build().starts_with(r#"{"input":[{"content":"go","role":"user"}],"instructions":"#));

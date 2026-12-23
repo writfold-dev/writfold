@@ -456,7 +456,7 @@ fn each_call_is_answered_next_to_its_message_in_order() {
                     .said(MAIN, if *says { "ok" } else { "" }, calls);
                 model.history.release(MAIN, released);
             }
-            model.body(MAIN)
+            model.body(MAIN).unwrap_or_default()
         };
         let body = build();
         assert_eq!(body, build());
@@ -587,4 +587,35 @@ fn the_wait_to_ask_again_is_said() {
         waits.lock().map(|all| all.clone()).unwrap_or_default(),
         [1, 0]
     );
+}
+
+/// A chunk that cannot be read may have held anything: the answer keeps the
+/// text before it and runs no call, even when the stream goes on to finish.
+#[test]
+fn a_garbled_chunk_fails_the_answer() {
+    let start = stream(&[
+        (json!({"content": "So far"}), None),
+        (part(0, "one", "read", r#"{"path":"#), None),
+    ])
+    .replace("data: [DONE]\n\n", "");
+    let end = stream(&[
+        (part(0, "", "", r#""a.rs"}"#), None),
+        (json!({}), Some("tool_calls")),
+    ]);
+    for garbled in ["{\"choices\":[{\"delta\":{\"con", "keep-alive", "42", ""] {
+        let body = format!("{start}data: {garbled}\n\n{end}");
+        let (mut model, _) = on(vec![ok(&body)], &KIMI);
+        let steps = model.next(MAIN, &prompt("go"));
+        assert_eq!(steps.len(), 2, "{garbled}: {steps:?}");
+        assert_eq!(steps[0], ModelStep::Text("So far".into()));
+        assert!(matches!(&steps[1], ModelStep::Failed(why) if why.contains("could not be read")));
+    }
+}
+
+#[test]
+fn no_request_is_built_with_an_effort_the_model_does_not_take() {
+    let (mut model, _) = on(Vec::new(), &KIMI);
+    model.effort = Some("medium".into());
+    model.history.release(MAIN, &prompt("go"));
+    assert!(model.body(MAIN).is_err_and(|why| why.contains("`medium`")));
 }

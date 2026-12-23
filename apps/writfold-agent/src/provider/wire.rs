@@ -71,18 +71,3 @@ pub struct Ask<'a> {
     pub effort: Option<&'a str>,
     pub instructions: &'a str,
 }
-
-/// Why `effort` cannot be asked of `model`; the Responses API says so itself.
-pub fn unfit(wire: Wire, model: &str, effort: Option<&str>) -> Option<String> {
-    let (Wire::Chat(facts), Some(effort)) = (wire, effort) else {
-        return None;
-    };
-    let takes = facts.efforts(model);
-    (!takes.contains(&effort)).then(|| match takes {
-        [] => format!("{model} takes no effort setting, so `{effort}` was not sent"),
-        _ => format!(
-            "{model} does not take effort `{effort}`; it takes {}",
-            takes.join(", ")
-        ),
-    })
-}

@@ -71,7 +71,7 @@ fn resumed(events: Vec<Event>) -> Result<OpenAi, String> {
 /// The request, with each call ID replaced by its order of appearance and
 /// each call's arguments read, not compared as text.
 fn shape(model: &OpenAi) -> Result<Value, String> {
-    let mut body: Value = serde_json::from_str(&model.body(MAIN)).map_err(|e| e.to_string())?;
+    let mut body: Value = serde_json::from_str(&model.body(MAIN)?).map_err(|e| e.to_string())?;
     let mut ids: BTreeMap<String, usize> = BTreeMap::new();
     for item in body["input"].as_array_mut().ok_or("no input")? {
         if let Some(id) = item["call_id"].as_str().map(str::to_owned) {
@@ -213,7 +213,7 @@ fn a_chosen_model_is_in_the_next_request_and_after_a_resume() -> TestResult {
     events.push(choose("d", Some("low")));
     let again = resumed(events)?;
     assert_eq!(
-        named(&again.body(MAIN))?,
+        named(&again.body(MAIN)?)?,
         (json!("d"), json!({"effort": "low"}))
     );
     Ok(())

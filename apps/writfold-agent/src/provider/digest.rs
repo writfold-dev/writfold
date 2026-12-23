@@ -61,7 +61,12 @@ fn row(item: &Item) -> String {
 
 impl OpenAi {
     /// The request for a summary of what a cut keeping `keep` drops.
-    pub(super) fn digest_body(&mut self, agent: AgentId, keep: usize, words: &str) -> String {
+    pub(super) fn digest_body(
+        &mut self,
+        agent: AgentId,
+        keep: usize,
+        words: &str,
+    ) -> Result<String, String> {
         self.settle_plan();
         let rows: Vec<String> = self.history.dropped(agent, keep).iter().map(row).collect();
         let asked = match words.trim() {
@@ -81,16 +86,18 @@ impl OpenAi {
                 if models::known(model).efforts.contains(&"low") {
                     body["reasoning"] = json!({"effort": "low"});
                 }
-                body.to_string()
+                Ok(body.to_string())
             }
             Wire::Chat(facts) => {
                 let ask = wire::Ask {
                     model,
-                    effort: Some("low"),
+                    // Our own choice for a summary, not the operator's: the
+                    // least where the model takes it, as above.
+                    effort: facts.efforts(model).contains(&"low").then_some("low"),
                     instructions: INSTRUCTIONS,
                 };
                 let system = json!({"role": "system", "content": INSTRUCTIONS});
-                wire::chat::request(facts, &ask, vec![system, user]).to_string()
+                Ok(wire::chat::request(facts, &ask, vec![system, user])?.to_string())
             }
         }
     }

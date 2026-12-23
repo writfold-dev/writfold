@@ -18,20 +18,32 @@ pub fn body(
     brief: Option<&str>,
     pieces: Vec<Piece<'_>>,
     tools: Vec<Value>,
-) -> Value {
+) -> Result<Value, String> {
     let system = |text: &str| json!({"role": "system", "content": text});
     let mut said = vec![system(ask.instructions)];
     said.extend(brief.map(system));
     said.extend(messages(pieces));
-    let mut body = request(facts, ask, said);
+    let mut body = request(facts, ask, said)?;
     if !tools.is_empty() {
         body["tools"] = tools.into_iter().map(tool).collect();
     }
-    body
+    Ok(body)
 }
 
-/// A request of `messages`, with no tools.
-pub fn request(facts: &Chat, ask: &Ask<'_>, messages: Vec<Value>) -> Value {
+/// A request of `messages`, with no tools; an error, and no request, when it
+/// asks an effort its model is not documented to take.
+pub fn request(facts: &Chat, ask: &Ask<'_>, messages: Vec<Value>) -> Result<Value, String> {
+    let takes = facts.efforts(ask.model);
+    if let Some(effort) = ask.effort.filter(|effort| !takes.contains(effort)) {
+        let model = ask.model;
+        return Err(match takes {
+            [] => format!("{model} takes no effort setting, so `{effort}` was not sent"),
+            _ => format!(
+                "{model} does not take effort `{effort}`; it takes {}",
+                takes.join(", ")
+            ),
+        });
+    }
     let mut body = json!({"model": ask.model, "messages": messages, "stream": true});
     if facts.asks_usage {
         body["stream_options"] = json!({"include_usage": true});
@@ -42,11 +54,10 @@ pub fn request(facts: &Chat, ask: &Ask<'_>, messages: Vec<Value>) -> Value {
     if facts.asks_kept_thinking {
         body["thinking"] = json!({"type": "enabled", "clear_thinking": false});
     }
-    let takes = facts.efforts(ask.model);
-    if let Some(effort) = ask.effort.filter(|effort| takes.contains(effort)) {
+    if let Some(effort) = ask.effort {
         body["reasoning_effort"] = json!(effort);
     }
-    body
+    Ok(body)
 }
 
 /// A tool in this form: its declaration under `function`.
@@ -172,9 +183,10 @@ fn used(usage: &Value) -> Used {
 struct Chunk(Value);
 
 impl Chunk {
+    /// None for data that is not a JSON object.
     fn of(frame: &Frame) -> Option<Self> {
-        // `[DONE]` is not JSON, and a finished answer has already said so.
-        serde_json::from_str(&frame.data).ok().map(Chunk)
+        let data: Value = serde_json::from_str(&frame.data).ok()?;
+        data.is_object().then_some(Chunk(data))
     }
 
     fn choice(&self) -> Option<&Value> {
@@ -207,7 +219,8 @@ impl Chunk {
 /// See [`super::words`].
 pub fn words(frame: &Frame) -> (Option<String>, bool) {
     let Some(chunk) = Chunk::of(frame) else {
-        return (None, frame.data == "[DONE]");
+        // `[DONE]`, or a chunk that cannot be read: nothing after it counts.
+        return (None, true);
     };
     if chunk.error().is_some() {
         return (None, true);
@@ -259,6 +272,15 @@ struct Reader {
 }
 
 impl Reader {
+    /// A frame that is no chunk. `[DONE]` closes the stream; anything else
+    /// may have held words or a piece of a call, so an answer that had not
+    /// finished cannot be whole.
+    fn other(&mut self, data: &str) {
+        if data != "[DONE]" && self.end.is_none() {
+            self.end = Some(Err("a chunk of the stream could not be read".to_owned()));
+        }
+    }
+
     fn chunk(&mut self, chunk: &Chunk) {
         // The counts may follow the end, in a chunk of their own.
         if chunk.0["usage"].is_object() {
@@ -364,8 +386,11 @@ impl Reader {
 
 pub fn read(facts: &Chat, frames: &[Frame], cut: Option<String>) -> Read {
     let mut reader = Reader::default();
-    for chunk in frames.iter().filter_map(Chunk::of) {
-        reader.chunk(&chunk);
+    for frame in frames {
+        match Chunk::of(frame) {
+            Some(chunk) => reader.chunk(&chunk),
+            None => reader.other(&frame.data),
+        }
     }
     reader.finish(facts, cut)
 }

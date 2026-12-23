@@ -23,7 +23,7 @@ fn model(base: String) -> Result<OpenAi, String> {
 }
 
 fn input(model: &OpenAi, agent: AgentId) -> Result<Vec<Value>, String> {
-    let body: Value = serde_json::from_str(&model.body(agent)).map_err(|e| e.to_string())?;
+    let body: Value = serde_json::from_str(&model.body(agent)?).map_err(|e| e.to_string())?;
     body["input"].as_array().cloned().ok_or("no input".into())
 }
 
@@ -49,7 +49,7 @@ fn every_agent_starts_with_the_row_and_a_cut_keeps_it() -> TestResult {
         assert_eq!(input(&model, agent)?.first(), Some(&row));
     }
     let body: Value =
-        serde_json::from_str(&model.body(AgentId::MAIN)).map_err(|e| e.to_string())?;
+        serde_json::from_str(&model.body(AgentId::MAIN)?).map_err(|e| e.to_string())?;
     assert!(!body["instructions"].to_string().contains("plover"));
     Ok(())
 }

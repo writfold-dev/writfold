@@ -76,7 +76,7 @@ pub struct OpenAi {
     tape: Tape,
     /// The request assembled for an agent and not yet sent: the exact
     /// bytes the model-request site saw.
-    pending: std::collections::BTreeMap<AgentId, String>,
+    pending: std::collections::BTreeMap<AgentId, Result<String, String>>,
     /// Where a reply's words go as they arrive, for painting only.
     live: Option<Sink>,
     /// Where each response's counts are added (#883).
@@ -206,8 +206,9 @@ impl OpenAi {
         self.cancels.clone()
     }
 
-    /// The request body for `agent`'s conversation as it stands.
-    pub fn body(&self, agent: AgentId) -> String {
+    /// The request body for `agent`'s conversation as it stands, or why
+    /// there is none to send: an effort its model does not take.
+    pub fn body(&self, agent: AgentId) -> Result<String, String> {
         let (model, effort) = self.named(agent);
         let ask = wire::Ask {
             model,
@@ -220,16 +221,10 @@ impl OpenAi {
                 wire::responses::body(&ask, self.plan, brief, self.history.wire(agent), tools)
             }
             Wire::Chat(facts) => {
-                wire::chat::body(facts, &ask, brief, self.history.pieces(agent), tools)
+                wire::chat::body(facts, &ask, brief, self.history.pieces(agent), tools)?
             }
         };
-        body.to_string()
-    }
-
-    /// Why `agent`'s request is not sent: an effort its model does not take.
-    fn unfit(&self, agent: AgentId) -> Option<String> {
-        let (model, effort) = self.named(agent);
-        wire::unfit(self.wire, model, effort)
+        Ok(body.to_string())
     }
 
     /// How the next request is paid for, read before its bytes are built.
@@ -320,7 +315,7 @@ impl Model for OpenAi {
     }
 
     fn digest_request(&mut self, agent: AgentId, keep: usize, words: &str) -> Option<String> {
-        Some(self.digest_body(agent, keep, words))
+        self.digest_body(agent, keep, words).ok()
     }
 
     fn digest(&mut self, agent: AgentId, bytes: &str) -> writfold_harness::event::Digest {
@@ -352,8 +347,10 @@ impl Model for OpenAi {
 
     fn assemble(&mut self, agent: AgentId, released: &[Released]) -> Option<String> {
         let body = self.build(agent, released);
-        self.pending.insert(agent, body.clone());
-        Some(body)
+        // With none, the site judges no bytes, and none are sent.
+        let judged = body.clone().unwrap_or_default();
+        self.pending.insert(agent, body);
+        Some(judged)
     }
 
     fn rewind(&mut self, agent: AgentId, passed: usize) -> bool {
@@ -367,12 +364,10 @@ impl Model for OpenAi {
 
     fn next(&mut self, agent: AgentId, released: &[Released]) -> Vec<ModelStep> {
         let body = self.request(agent, released);
-        if let Err(why) = self.rekey() {
-            return self.failed(agent, String::new(), &why);
-        }
-        if let Some(why) = self.unfit(agent) {
-            return self.failed(agent, String::new(), &why);
-        }
+        let body = match self.rekey().and(body) {
+            Ok(body) => body,
+            Err(why) => return self.failed(agent, String::new(), &why),
+        };
         let mut tap = live::Tap::new(self.live.clone(), agent, self.wire);
         let got = self.tape.post(
             &self.endpoint,
@@ -389,7 +384,7 @@ impl Model for OpenAi {
     /// order the requests were given, so the same events make the same
     /// steps whichever answer arrives first.
     fn next_many(&mut self, requests: &[(AgentId, Vec<Released>)]) -> Vec<Vec<ModelStep>> {
-        let bodies: Vec<(AgentId, String)> = requests
+        let bodies: Vec<(AgentId, Result<String, String>)> = requests
             .iter()
             .map(|(agent, released)| (*agent, self.request(*agent, released)))
             .collect();
@@ -404,21 +399,18 @@ impl Model for OpenAi {
         let jobs: Vec<_> = (bodies.iter())
             .map(|(agent, body)| {
                 let tap = live::Tap::new(self.live.clone(), *agent, self.wire);
-                (body, self.cancels.flag(*agent), tap, self.unfit(*agent))
+                (body, self.cancels.flag(*agent), tap)
             })
             .collect();
         let (endpoint, tape) = (&self.endpoint, &self.tape);
-        let got: Vec<Result<transport::Got, transport::Lost>> = pool::in_order(
-            jobs,
-            pool::WIDTH,
-            |(body, flag, mut tap, unfit)| match unfit {
-                Some(why) => Err(why.into()),
-                None => tape.post(endpoint, body, &flag, &mut |tapped| tap.heard(tapped)),
-            },
-        )
-        .into_iter()
-        .map(|done| done.unwrap_or_else(|| Err("the request failed".to_owned().into())))
-        .collect();
+        let got: Vec<Result<transport::Got, transport::Lost>> =
+            pool::in_order(jobs, pool::WIDTH, |(body, flag, mut tap)| match body {
+                Ok(body) => tape.post(endpoint, body, &flag, &mut |tapped| tap.heard(tapped)),
+                Err(why) => Err(why.clone().into()),
+            })
+            .into_iter()
+            .map(|done| done.unwrap_or_else(|| Err("the request failed".to_owned().into())))
+            .collect();
         bodies
             .iter()
             .zip(got)
@@ -430,14 +422,14 @@ impl Model for OpenAi {
 impl OpenAi {
     /// The bytes of `agent`'s request: the ones assembled for the site
     /// when there are, else the conversation with `released` put in.
-    fn request(&mut self, agent: AgentId, released: &[Released]) -> String {
+    fn request(&mut self, agent: AgentId, released: &[Released]) -> Result<String, String> {
         if let Some(body) = self.pending.remove(&agent) {
             return body;
         }
         self.build(agent, released)
     }
 
-    fn build(&mut self, agent: AgentId, released: &[Released]) -> String {
+    fn build(&mut self, agent: AgentId, released: &[Released]) -> Result<String, String> {
         self.history.release(agent, released);
         self.settle_plan();
         self.drop_foreign(agent);
