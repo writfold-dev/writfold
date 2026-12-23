@@ -1,0 +1,84 @@
+//! When to paint, and the frame: the screen on top, or the transcript with
+//! the prompt, the status box and the agent rows.
+use super::*;
+
+impl Present {
+    /// Paint if the clock says a frame is due. The bytes written, if any.
+    pub fn paint<W: Write>(
+        &mut self,
+        now_ms: u64,
+        screen: &mut Inline<W>,
+        scene: &Scene,
+        size: Size,
+        doing: &str,
+    ) -> io::Result<Option<usize>> {
+        self.follow_size(screen, size);
+        self.hear_record();
+        if !self.clock.due(now_ms) {
+            return Ok(None);
+        }
+        self.ask.now = now_ms;
+        if let Some(bytes) = self.paint_usage(screen, scene, size)? {
+            self.clock.painted(now_ms);
+            return Ok(Some(bytes));
+        }
+        let room = self.room(size);
+        let rows = self.menu_rows(scene, room);
+        self.surface.set_menu(rows);
+        let roster = Self::roster(scene);
+        self.shared.set_rows(!roster.is_empty());
+        let was = self.picker.mode;
+        if self.picker.settle(&roster) {
+            self.shared.close();
+            self.surface.take_mail();
+            self.crossed(was, screen)?;
+        }
+        if self.pager.is_some() {
+            return self.paint_pager(now_ms, screen, scene, size);
+        }
+        let focus = self.picker.focus.filter(|_| self.picker.mode == Mode::List);
+        let (agents, hits) = agent_rows::agent_rows_with(scene, room, focus);
+        self.hits = hits;
+        self.mouse(!agents.is_empty(), screen)?;
+        // The agent rows stand under the box: it has that much less.
+        let over = Size {
+            height: size.height.saturating_sub(agents.len()),
+            ..size
+        };
+        let boxed = self.decide(scene, room, over, screen)?;
+        let working = self.working(scene, now_ms, room);
+        let above = if boxed > 0 {
+            // The status box under it is three rows.
+            boxed.saturating_add(3)
+        } else {
+            (PROMPT_ROWS.saturating_add(CHROME_ROWS)).saturating_add(working.len())
+        };
+        self.surface.set_working(working);
+        let chrome = above.saturating_add(agents.len());
+        let rows = if screen.full.is_some() {
+            FULL_ROWS
+        } else {
+            LIVE_ROWS.min(size.height.saturating_sub(chrome).max(1))
+        };
+        let frame = self.composer.compose(scene, room, rows);
+        self.ask.top = frame.live.len();
+        let bar = self.status(scene, doing, roster.len(), room);
+        let to = self.addressee(scene);
+        let to = (!self.hits.is_empty()).then_some(to.as_str());
+        screen.paint(self.surface.frame(frame, room, bar, agents, to))?;
+        self.clock.painted(now_ms);
+        self.draw_again();
+        Ok(Some(screen.last_bytes))
+    }
+
+    /// Who the prompt is addressed to: the root, or the child a line of
+    /// mail is for (`tester ✉`).
+    pub(super) fn addressee(&self, scene: &Scene) -> String {
+        match (self.picker.mailing)
+            .and_then(|agent| scene.agents.iter().find(|row| row.agent == agent))
+        {
+            Some(row) => format!("{} ✉", row.name),
+            None => Self::root(scene),
+        }
+    }
+}
