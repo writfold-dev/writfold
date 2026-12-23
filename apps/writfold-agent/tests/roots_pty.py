@@ -159,7 +159,7 @@ if 'the operator is being asked to show' not in first or FOLDER not in first:
     fail(f'the refusal does not say the operator is asked: {first!r}')
 wait_for('enter sends No')
 box = '\n'.join(screen())
-for want in ('~/.local/bin, which commands cannot see', 'add it to my settings', 'folder'):
+for want in ('~/.local/bin, which commands cannot see', 'kept in ~/.config/writfold', 'folder'):
     if want not in box:
         fail(f'the box does not show {want!r}')
 if os.path.exists(ADDED):
