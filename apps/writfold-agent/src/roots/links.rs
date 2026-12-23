@@ -56,7 +56,8 @@ type Kept = BTreeMap<PathBuf, (SystemTime, BTreeSet<PathBuf>)>;
 
 /// This runs for every command, and a `bin` of thousands of links takes tens
 /// of milliseconds to walk: the places found are kept by the folder's time
-/// of change. Where each leads is read anew.
+/// of change. Where each leads is read anew. A link nested in what another
+/// once led to can stay as it was found until a restart: it costs that link.
 fn on_the_way(dir: &Path) -> BTreeSet<PathBuf> {
     static KEPT: Mutex<Kept> = Mutex::new(BTreeMap::new());
     let changed = std::fs::metadata(dir).and_then(|meta| meta.modified()).ok();
