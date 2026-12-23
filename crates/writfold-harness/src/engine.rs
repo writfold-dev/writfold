@@ -28,6 +28,7 @@ mod carried;
 mod children;
 mod clock;
 mod compact;
+mod cut;
 pub(crate) mod effect;
 mod instructions;
 mod limits;
@@ -214,6 +215,8 @@ pub(crate) struct Held {
     pub deadline: Option<u64>,
     /// A child's own final message, exactly: what `subagent-return` is asked (#527).
     pub child_said: Option<String>,
+    /// How the child this spawn call started ended, once it reported.
+    pub child_status: Option<crate::tool::Status>,
     /// The site itself said `ask` for this call: something is owed and
     /// was refused twice (#483). Its reason and the one next step. Not a
     /// standing's question: an approval of it meets nothing.

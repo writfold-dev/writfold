@@ -398,15 +398,16 @@ impl Engine {
         if !self.is_running(parent, call) {
             return;
         }
-        if let Some(held) = (self.agents.get_mut(&parent))
-            .and_then(|state| state.calls.iter_mut().find(|held| held.call.id == call))
-        {
-            held.child_said = Some(said);
-        }
         let status = match how {
             Ended::Settled => Status::Ok,
             Ended::Unsettled | Ended::Declined | Ended::Held | Ended::Interrupted => Status::Error,
         };
+        if let Some(held) = (self.agents.get_mut(&parent))
+            .and_then(|state| state.calls.iter_mut().find(|held| held.call.id == call))
+        {
+            held.child_said = Some(said);
+            held.child_status = Some(status);
+        }
         let mut outcome = reported(status, text, Some(from));
         outcome.receipt.coverage = coverage;
         self.returned(call, outcome, out);

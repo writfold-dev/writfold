@@ -100,6 +100,7 @@ impl Engine {
                     outcome: None,
                     refusal: None,
                     child_said: None,
+                    child_status: None,
                     owed: None,
                     deadline: None,
                 });
@@ -218,6 +219,7 @@ impl Engine {
     /// The step is over for good: the calls that were running are told to
     /// stop (their effect is not known, #529) and the turn ends.
     fn close(&mut self, agent: AgentId, how: Ended, running: Vec<Call>, out: &mut Vec<Command>) {
+        self.leave(agent, out);
         let Some(state) = self.agents.get_mut(&agent) else {
             return;
         };
@@ -429,7 +431,7 @@ impl Engine {
 }
 
 /// The calls of a batch that are running.
-fn running(batch: Batch, calls: &[Held]) -> Vec<Call> {
+pub(super) fn running(batch: Batch, calls: &[Held]) -> Vec<Call> {
     (0..batch.size)
         .filter(|&at| matches!(batch.slots.get(at), Some(Slot::Live(Phase::Running(_)))))
         .filter_map(|at| calls.get(at).map(|held| held.call.clone()))
