@@ -42,6 +42,7 @@ pub mod proposal;
 mod request;
 pub use request::{Request, Verb};
 pub mod published;
+pub mod report;
 pub mod revision;
 pub mod runs;
 pub mod seat;

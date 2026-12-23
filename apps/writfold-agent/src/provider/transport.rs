@@ -70,7 +70,10 @@ impl Secret {
     pub fn scrub(&self, text: &str) -> String {
         let text = text.replace(&self.0, "[key]");
         text.split(' ')
-            .map(|word| if word.contains("sk-") { "[key]" } else { word })
+            .map(|word| match writfold_kb::report::secret_shaped(word) {
+                true => "[key]",
+                false => word,
+            })
             .collect::<Vec<_>>()
             .join(" ")
     }
