@@ -58,11 +58,7 @@ impl Driver {
                 agent: crate::id::AgentId::MAIN,
                 text: format!("task {id} did not start: {why}"),
             });
-            self.push(Event::Task(Box::new(TaskFact::Exited {
-                id,
-                code: 127,
-                whole: true,
-            })));
+            self.push(Event::Task(Box::new(TaskFact::NotStarted { id, why })));
         }
     }
 
@@ -159,11 +155,10 @@ mod tests {
     #[test]
     fn a_task_starts_only_once_its_start_is_on_disk() {
         assert_eq!(ordered(true), (vec!["durable", "start"], None));
-        let exited = Event::Task(Box::new(TaskFact::Exited {
+        let failed = Event::Task(Box::new(TaskFact::NotStarted {
             id: 1,
-            code: 127,
-            whole: true,
+            why: "the disk is full".into(),
         }));
-        assert_eq!(ordered(false), (vec!["durable"], Some(exited)));
+        assert_eq!(ordered(false), (vec!["durable"], Some(failed)));
     }
 }

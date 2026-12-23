@@ -1,22 +1,55 @@
 //! The session's background tasks (#989): the roster, and each fact applied
 //! to it through `native::task`, which decides. Nothing here does.
 use super::Engine;
-use crate::event::{Command, TaskFact, TaskOrder};
+use crate::event::{Bounds, Command, TaskFact, TaskOrder, Why};
 use crate::id::{AgentId, CallId};
+use crate::standings::{self, Reach as Rung, flag, listed};
+use crate::tool::Call;
+use std::collections::BTreeMap;
 use writfold_core::guard::Fact;
 use writfold_core::native::approval::Folder;
-use writfold_core::native::grants::Effect;
-use writfold_core::native::run::{Approved, Worker};
-use writfold_core::native::task::{self, Asked, Limits, Place, Start, Stopper};
+use writfold_core::native::grants::{Effect, Grants};
+use writfold_core::native::run::{Approved, Reach, Worker};
+use writfold_core::native::task::{self, Asked, Place, Start, Stopper};
 
-/// Tasks running at once, in the session and for one agent.
-pub const LIMITS: Limits = Limits {
-    session: 4,
-    agent: 2,
-};
+/// What the call asks to reach, as its box reads its arguments.
+fn reach(call: &Call) -> Reach {
+    Reach {
+        write: flag(&call.args, "write"),
+        network: flag(&call.args, "network"),
+        folders: listed(&call.args, "read") || listed(&call.args, "write"),
+        outside: flag(&call.args, "outside"),
+    }
+}
 
-/// A task's life, in seconds.
-pub const LIFE_S: u64 = 8 * 60 * 60;
+/// What was approved of a call that runs, rung by rung: the rungs its box
+/// named, and nothing when none of them had to be cleared.
+fn approved(call: &Call) -> Approved {
+    let cleared = standings::above_standing(call);
+    let rungs = standings::reaches(call);
+    let named = |rung: Rung| cleared && rungs.contains(&rung);
+    Approved {
+        write: named(Rung::Change),
+        network: named(Rung::Network),
+        folders: named(Rung::Folders),
+        outside: named(Rung::Outside),
+    }
+}
+
+/// An agent never granted a write is a read-only worker.
+fn worker(grants: Grants) -> Worker {
+    if grants.write {
+        Worker::Writer
+    } else {
+        Worker::ReadOnly
+    }
+}
+
+/// The folders the call names, each with what the host found of it.
+fn named(call: &Call) -> Vec<Folder> {
+    let folder = super::approvals::folders::folder;
+    call.shows.iter().map(folder).collect()
+}
 
 /// One task of the session, running or ended.
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -28,6 +61,10 @@ pub struct Held {
     /// The ignored folders it may write.
     pub writable: Vec<String>,
     pub network: bool,
+    /// Its life in seconds, as it was when it started.
+    pub life_s: u64,
+    /// Why it never ran.
+    pub unstarted: Option<String>,
 }
 
 /// The session's tasks, in the order they started.
@@ -36,6 +73,8 @@ pub struct Roster {
     held: Vec<Held>,
     /// The session ended and has not resumed: no task starts.
     over: bool,
+    /// Calls whose result, once released, tells their agent of a task's end.
+    tells: BTreeMap<CallId, u64>,
 }
 
 impl Roster {
@@ -46,9 +85,9 @@ impl Roster {
 
 /// What a [`TaskFact::Start`] carries, besides its call.
 struct Wants {
-    asked: (bool, writfold_core::native::run::Reach, bool),
-    writes_named: bool,
+    contained: bool,
     ignored: Vec<String>,
+    bounds: Bounds,
 }
 
 impl Engine {
@@ -62,73 +101,75 @@ impl Engine {
             TaskFact::Start {
                 call,
                 contained,
-                reach,
-                approved,
-                writes_named,
                 ignored,
+                bounds,
             } => {
                 let wants = Wants {
-                    asked: (contained, reach, approved),
-                    writes_named,
+                    contained,
                     ignored,
+                    bounds,
                 };
                 self.task_start(call, wants, out);
             }
+            TaskFact::Ask { call, id, stop } => self.task_ask(call, id, stop, out),
             TaskFact::Exited { id, code, whole } => {
                 self.task_event(task::Event::Exit { id, code, whole }, out);
             }
-            TaskFact::Stop { id, by } => {
-                if self.may_stop(id, by) {
-                    let by = by.map_or(Stopper::Operator, |agent| {
-                        Stopper::Agent(u64::from(agent.0))
-                    });
-                    self.task_event(task::Event::Stop { id, by }, out);
-                }
+            TaskFact::NotStarted { id, why } => self.task_unstarted(id, why, out),
+            TaskFact::Stop { id } => {
+                let by = Stopper::Operator;
+                self.task_event(task::Event::Stop { id, by }, out);
             }
             TaskFact::Clock { id, ran_s } => {
+                let Some(limit) = self.task(id).map(|held| held.life_s) else {
+                    return;
+                };
                 let event = task::Event::Clock {
                     id,
                     ran: ran_s,
-                    limit: LIFE_S,
+                    limit,
                 };
                 self.task_event(event, out);
             }
         }
     }
 
+    fn task(&self, id: u64) -> Option<&Held> {
+        self.tasks.held.iter().find(|held| held.task.id == id)
+    }
+
+    /// The running call with this number, and whose it is.
+    fn task_call(&self, call: CallId) -> Option<(AgentId, &Call)> {
+        let owner = self.owners.get(&call).copied()?;
+        let (agent, pos) = self.running_at(owner, call)?;
+        let held = self.agents.get(&agent)?.calls.get(pos)?;
+        Some((agent, &held.call))
+    }
+
     /// The running call `call` asks to leave its command running.
     fn task_start(&mut self, call: CallId, wants: Wants, out: &mut Vec<Command>) {
-        let owner = self.owners.get(&call).copied();
-        let Some((agent, pos)) = owner.and_then(|id| self.running_at(id, call)) else {
-            return;
-        };
         if self.tasks.held.iter().any(|held| held.call == call) {
             return;
         }
+        let Some((agent, asking)) = self.task_call(call) else {
+            return;
+        };
         let Some(state) = self.agents.get(&agent) else {
             return;
         };
-        let Some(command) = state.calls.get(pos).map(|held| held.call.subject.clone()) else {
-            return;
-        };
-        let (contained, reach, approved) = wants.asked;
+        let command = asking.subject.clone();
         let asked = Asked {
-            worker: Worker::Writer,
+            worker: worker(state.grants),
             held: self.held_for(agent, Effect::Write),
-            contained: if contained { Fact::Met } else { Fact::Unmet },
-            reach,
-            approved: Approved {
-                write: approved,
-                network: approved,
-                folders: approved,
-                outside: approved,
+            contained: if wants.contained {
+                Fact::Met
+            } else {
+                Fact::Unmet
             },
+            reach: reach(asking),
+            approved: approved(asking),
         };
-        let named = [Folder {
-            path: Vec::new(),
-            write: wants.writes_named,
-            secret: false,
-        }];
+        let named = named(asking);
         let ignored: Vec<u64> = (0..wants.ignored.len())
             .filter_map(|at| u64::try_from(at).ok())
             .collect();
@@ -136,10 +177,13 @@ impl Engine {
             owner: u64::from(agent.0),
             owner_live: !state.finished,
             session_live: !self.tasks.over,
-            limits: LIMITS,
+            limits: wants.bounds.limits,
         };
         let order = match task::start(asked, &named, &ignored, &self.tasks.all(), place) {
-            Start::Refused(why) => TaskOrder::Refused { call, why },
+            Start::Refused(why) => TaskOrder::Refused {
+                call,
+                why: Why::Start(why),
+            },
             Start::Started {
                 id,
                 writable,
@@ -160,6 +204,8 @@ impl Engine {
                     command: command.clone(),
                     writable: writable.clone(),
                     network,
+                    life_s: wants.bounds.life_s,
+                    unstarted: None,
                 });
                 TaskOrder::Start {
                     call,
@@ -173,24 +219,77 @@ impl Engine {
         out.push(Command::Task(order));
     }
 
-    /// Whether `by` (the operator when `None`) may stop task `id`.
-    fn may_stop(&self, id: u64, by: Option<AgentId>) -> bool {
-        let Some(held) = self.tasks.held.iter().find(|held| held.task.id == id) else {
-            return false;
+    /// The running call `call` asks to read task `id`, or to stop it.
+    fn task_ask(&mut self, call: CallId, id: u64, stop: bool, out: &mut Vec<Command>) {
+        let Some((agent, _)) = self.task_call(call) else {
+            return;
         };
-        let Some(actor) = by else {
-            return true;
+        let refused = match self.task(id).map(|held| held.task.owner) {
+            None => Some(Why::NoSuchTask),
+            Some(owner) if !self.may_touch(agent, owner) => Some(Why::NotYours),
+            Some(_) => None,
         };
+        if let Some(why) = refused {
+            out.push(Command::Task(TaskOrder::Refused { call, why }));
+            return;
+        }
+        if stop {
+            let by = Stopper::Agent(u64::from(agent.0));
+            self.task_event(task::Event::Stop { id, by }, out);
+        }
+        let Some(held) = self.task(id) else {
+            return;
+        };
+        let ended = match held.task.state {
+            task::State::Running => None,
+            task::State::Ended(how) => Some(how),
+        };
+        let unstarted = held.unstarted.clone();
+        if ended.is_some() {
+            self.tasks.tells.insert(call, id);
+        }
+        out.push(Command::Task(TaskOrder::Show {
+            call,
+            id,
+            ended,
+            unstarted,
+        }));
+    }
+
+    /// The host could not start task `id`: it ends as not started. The
+    /// starting call tells it, once its result is released.
+    fn task_unstarted(&mut self, id: u64, why: String, out: &mut Vec<Command>) {
+        for held in &mut self.tasks.held {
+            if held.task.id == id && task::takes(held.task) {
+                held.unstarted = Some(why.clone());
+                self.tasks.tells.insert(held.call, id);
+            }
+        }
+        self.task_event(task::Event::NotStarted { id }, out);
+    }
+
+    /// `call`'s result was released to `agent`: an end it said is told.
+    pub(super) fn task_released(&mut self, agent: AgentId, call: CallId) {
+        let Some(id) = self.tasks.tells.remove(&call) else {
+            return;
+        };
+        let reader = u64::from(agent.0);
+        for held in (self.tasks.held.iter_mut()).filter(|held| held.task.id == id) {
+            held.task = task::noted(held.task, reader);
+        }
+    }
+
+    /// Whether `actor` may read or stop a task of `owner`.
+    fn may_touch(&self, actor: AgentId, owner: u64) -> bool {
         let parent = |agent: u64| {
             let id = AgentId(u32::try_from(agent).ok()?);
             let (parent, _) = self.agents.get(&id)?.parent?;
             Some(u64::from(parent.0))
         };
-        let above: Vec<u64> =
-            std::iter::successors(parent(held.task.owner), |&agent| parent(agent))
-                .take(self.agents.len())
-                .collect();
-        task::may(u64::from(actor.0), held.task.owner, &above)
+        let above: Vec<u64> = std::iter::successors(parent(owner), |&agent| parent(agent))
+            .take(self.agents.len())
+            .collect();
+        task::may(u64::from(actor.0), owner, &above)
     }
 
     /// Apply `event` to every task. One that ends by it, other than by its
@@ -238,3 +337,6 @@ impl Engine {
         }) || self.tasks.over
     }
 }
+
+#[cfg(test)]
+mod tests;

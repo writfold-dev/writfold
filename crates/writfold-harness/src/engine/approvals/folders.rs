@@ -32,7 +32,7 @@ fn components(path: &str) -> Vec<u64> {
     numbers(&parts)
 }
 
-fn folder(shown: &Shown) -> Folder {
+pub(in crate::engine) fn folder(shown: &Shown) -> Folder {
     Folder {
         path: components(&shown.path),
         write: shown.write,

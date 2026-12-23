@@ -50,6 +50,10 @@ impl Engine {
             state.gives(refused);
         } else if let Some(outcome) = held.outcome.take() {
             state.tally.result(kind, outcome.status);
+            self.task_released(agent, call);
+            let Some(state) = self.agents.get_mut(&agent) else {
+                return;
+            };
             out.push(Command::Release(Release {
                 agent,
                 call: id,

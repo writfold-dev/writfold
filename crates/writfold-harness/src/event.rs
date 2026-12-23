@@ -13,7 +13,7 @@ pub use count::Count;
 pub use limits::{Resets, Stated, Window};
 mod used;
 pub use model::ModelChoice;
-pub use task::{TaskFact, TaskOrder};
+pub use task::{Bounds, TaskFact, TaskOrder, Why};
 pub use tree::Tree;
 pub use used::{Spent, Used};
 pub use wanted::Wanted;

@@ -75,11 +75,11 @@ impl Reach {
 
 /// The reading of a `run` call's flags, as the provider's decoder writes
 /// them (`serde_json` compact: `"network":true`, `"read":["~/x"]`).
-fn flag(args: &str, key: &str) -> bool {
+pub(crate) fn flag(args: &str, key: &str) -> bool {
     args.contains(&format!("\"{key}\":true"))
 }
 
-fn listed(args: &str, key: &str) -> bool {
+pub(crate) fn listed(args: &str, key: &str) -> bool {
     let open = format!("\"{key}\":[");
     args.find(&open).is_some_and(|at| {
         let from = at.saturating_add(open.len());
@@ -109,6 +109,11 @@ pub fn posts(command: &str) -> bool {
 /// `write` and do not say `false` count as asking to.
 fn writes(args: &str) -> bool {
     args.contains("\"write\"") && !args.contains("\"write\":false")
+}
+
+/// Whether a call asks to leave its command running.
+pub fn lasting(call: &Call) -> bool {
+    call.kind == Kind::Shell && flag(&call.args, "background")
 }
 
 /// Everything a call reaches for, never empty. A call may need several

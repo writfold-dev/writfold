@@ -1,8 +1,32 @@
 //! Background tasks at the engine's edge (#989): what the host found, and
 //! what it is to do. Every decision between the two is `native::task`'s.
-use crate::id::{AgentId, CallId};
-use writfold_core::native::run::Reach;
-use writfold_core::native::task::Refusal;
+//!
+//! A fact carries only what the host alone knows. What the call asks for,
+//! what was approved of it, the folders it names and what its agent holds
+//! the engine reads from its own state.
+use crate::id::CallId;
+use writfold_core::native::task::{How, Limits, Refusal};
+
+/// The limits a task starts under, from the settings in force then. They are
+/// in its start line, so a replay under other settings decides the same.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct Bounds {
+    pub limits: Limits,
+    /// The task's life, in seconds.
+    pub life_s: u64,
+}
+
+impl Default for Bounds {
+    fn default() -> Self {
+        Self {
+            limits: Limits {
+                session: 4,
+                agent: 2,
+            },
+            life_s: 8 * 60 * 60,
+        }
+    }
+}
 
 /// A fact about a task. Journaled and applied like any event, so a replay
 /// holds the same tasks. A [`TaskFact::Start`] line is the task's start,
@@ -14,21 +38,31 @@ pub enum TaskFact {
         call: CallId,
         /// Containment works on this machine.
         contained: bool,
-        /// What the call asks to reach.
-        reach: Reach,
-        /// The operator approved this exact call, as one that stays.
-        approved: bool,
-        /// A folder the call names is asked for writing.
-        writes_named: bool,
         /// The top-level folders Git ignores, as they stand now.
         ignored: Vec<String>,
+        bounds: Bounds,
     },
+    /// The running call `call` asks to read task `id`, or with `stop` to
+    /// end it.
+    Ask { call: CallId, id: u64, stop: bool },
     /// The command exited and its output is at its end, or `whole` is false.
     Exited { id: u64, code: i32, whole: bool },
-    /// A stop: by an agent, or by the operator (`None`).
-    Stop { id: u64, by: Option<AgentId> },
+    /// The task's start could not be carried out, and why.
+    NotStarted { id: u64, why: String },
+    /// The operator's stop.
+    Stop { id: u64 },
     /// How long the task has run, on a clock that does not jump.
     Clock { id: u64, ran_s: u64 },
+}
+
+/// Why a call about a task is refused.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum Why {
+    /// The command is not left running.
+    Start(Refusal),
+    NoSuchTask,
+    /// Another agent's task.
+    NotYours,
 }
 
 /// What the host does about a task.
@@ -42,9 +76,21 @@ pub enum TaskOrder {
         writable: Vec<String>,
         network: bool,
     },
-    /// The call's command is not left running, and why.
-    Refused { call: CallId, why: Refusal },
+    /// Answer `call` with task `id`'s output, and its end if it has one.
+    Show {
+        call: CallId,
+        id: u64,
+        ended: Option<How>,
+        /// Why it never ran.
+        unstarted: Option<String>,
+    },
+    Refused {
+        call: CallId,
+        why: Why,
+    },
     /// The task ended by a decision: kill its processes and take no more
     /// of its output.
-    Kill { id: u64 },
+    Kill {
+        id: u64,
+    },
 }

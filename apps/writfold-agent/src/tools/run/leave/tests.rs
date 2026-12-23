@@ -201,7 +201,10 @@ fn the_harness_killed_takes_its_tasks_with_it() -> TestResult {
     for (mark, line) in lines {
         // The mark names this process, which the other one is not.
         let mut harness = Command::new(&this)
-            .args(["--exact", "tools::run::leave::tests::a_harness_to_be_killed"])
+            .args([
+                "--exact",
+                "tools::run::leave::tests::a_harness_to_be_killed",
+            ])
             .env(LEAVE, line)
             .stdout(Stdio::null())
             .spawn()

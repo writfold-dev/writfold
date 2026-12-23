@@ -1,36 +1,40 @@
 //! The facts of background tasks, for the round trip.
+use writfold_core::native::task::Limits;
 use writfold_harness::{
-    event::{Event, TaskFact},
-    id::{AgentId, CallId},
+    event::{Bounds, Event, TaskFact},
+    id::CallId,
 };
 
-/// The facts of background tasks (#989).
 pub(super) fn events() -> Vec<Event> {
     let start = TaskFact::Start {
         call: CallId(7),
         contained: true,
-        reach: writfold_core::native::run::Reach {
-            write: true,
-            network: false,
-            folders: true,
-            outside: false,
-        },
-        approved: true,
-        writes_named: false,
         ignored: vec!["target".into()],
+        bounds: Bounds {
+            limits: Limits {
+                session: 3,
+                agent: 1,
+            },
+            life_s: 60,
+        },
     };
     [
         start,
+        TaskFact::Ask {
+            call: CallId(8),
+            id: 1,
+            stop: true,
+        },
         TaskFact::Exited {
             id: 1,
             code: -1,
             whole: false,
         },
-        TaskFact::Stop { id: 1, by: None },
-        TaskFact::Stop {
-            id: 2,
-            by: Some(AgentId(3)),
+        TaskFact::NotStarted {
+            id: 1,
+            why: "no room".into(),
         },
+        TaskFact::Stop { id: 1 },
         TaskFact::Clock { id: 2, ran_s: 9 },
     ]
     .map(|fact| Event::Task(Box::new(fact)))

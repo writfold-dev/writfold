@@ -1,32 +1,40 @@
 //! A background task's facts in a journal line (#989).
-use super::decode::{agent, number};
+use super::decode::{number, text};
 use serde_json::{Value, json};
-use writfold_core::native::run::Reach;
-use writfold_harness::{event::TaskFact, id::CallId};
+use writfold_core::native::task::Limits;
+use writfold_harness::{
+    event::{Bounds, TaskFact},
+    id::CallId,
+};
 
 pub(super) fn encode(fact: &TaskFact) -> Value {
     match fact {
         TaskFact::Start {
             call,
             contained,
-            reach,
-            approved,
-            writes_named,
             ignored,
-        } => json!({"start": {"call": call.0, "contained": contained,
-            "write": reach.write, "network": reach.network, "folders": reach.folders,
-            "outside": reach.outside, "approved": approved,
-            "writes_named": writes_named, "ignored": ignored}}),
+            bounds,
+        } => json!({"start": {"call": call.0, "contained": contained, "ignored": ignored,
+            "session": bounds.limits.session, "agent": bounds.limits.agent,
+            "life_s": bounds.life_s}}),
+        TaskFact::Ask { call, id, stop } => {
+            json!({"ask": {"call": call.0, "id": id, "stop": stop}})
+        }
         TaskFact::Exited { id, code, whole } => {
             json!({"exited": {"id": id, "code": code, "whole": whole}})
         }
-        TaskFact::Stop { id, by } => json!({"stop": {"id": id, "by": by.map(|agent| agent.0)}}),
+        TaskFact::NotStarted { id, why } => json!({"not_started": {"id": id, "why": why}}),
+        TaskFact::Stop { id } => json!({"stop": {"id": id}}),
         TaskFact::Clock { id, ran_s } => json!({"clock": {"id": id, "ran_s": ran_s}}),
     }
 }
 
 fn flag(v: &Value, key: &str) -> Result<bool, String> {
     (v.get(key).and_then(Value::as_bool)).ok_or_else(|| format!("a task without {key}"))
+}
+
+fn count(v: &Value, key: &str) -> Result<usize, String> {
+    usize::try_from(number(v, key)?).map_err(|why| why.to_string())
 }
 
 fn start(v: &Value) -> Result<TaskFact, String> {
@@ -39,15 +47,14 @@ fn start(v: &Value) -> Result<TaskFact, String> {
     Ok(TaskFact::Start {
         call: CallId(number(v, "call")?),
         contained: flag(v, "contained")?,
-        reach: Reach {
-            write: flag(v, "write")?,
-            network: flag(v, "network")?,
-            folders: flag(v, "folders")?,
-            outside: flag(v, "outside")?,
-        },
-        approved: flag(v, "approved")?,
-        writes_named: flag(v, "writes_named")?,
         ignored,
+        bounds: Bounds {
+            limits: Limits {
+                session: count(v, "session")?,
+                agent: count(v, "agent")?,
+            },
+            life_s: number(v, "life_s")?,
+        },
     })
 }
 
@@ -55,6 +62,11 @@ pub(super) fn decode(v: &Value) -> Result<TaskFact, String> {
     let (key, v) = (v.as_object().and_then(|map| map.iter().next())).ok_or("an empty task line")?;
     Ok(match key.as_str() {
         "start" => start(v)?,
+        "ask" => TaskFact::Ask {
+            call: CallId(number(v, "call")?),
+            id: number(v, "id")?,
+            stop: flag(v, "stop")?,
+        },
         "exited" => TaskFact::Exited {
             id: number(v, "id")?,
             code: (v.get("code").and_then(Value::as_i64))
@@ -62,12 +74,12 @@ pub(super) fn decode(v: &Value) -> Result<TaskFact, String> {
                 .ok_or("an exit without its code")?,
             whole: flag(v, "whole")?,
         },
+        "not_started" => TaskFact::NotStarted {
+            id: number(v, "id")?,
+            why: text(v, "why")?,
+        },
         "stop" => TaskFact::Stop {
             id: number(v, "id")?,
-            by: match v.get("by") {
-                Some(Value::Null) => None,
-                _ => Some(agent(v, "by")?),
-            },
         },
         "clock" => TaskFact::Clock {
             id: number(v, "id")?,
