@@ -30,11 +30,11 @@ pub(super) fn gather(session: &Session<'_>, cwd: &Path, home: Option<&str>) -> R
     }
     known.records.extend(crate::runs::current_in(session.ws));
     for dir in [session.ws.root.as_path(), cwd] {
-        repository(dir, &mut known)?;
+        repository(dir, home, &mut known)?;
     }
     for config in [".gitconfig", ".config/git/config"] {
         if let Some(home) = home {
-            identity(&Path::new(home).join(config), &mut known);
+            identity(&Path::new(home).join(config), Some(home), &mut known, 0);
         }
     }
     for list in [&mut known.records, &mut known.branches, &mut known.remotes] {
@@ -47,7 +47,7 @@ pub(super) fn gather(session: &Session<'_>, cwd: &Path, home: Option<&str>) -> R
 
 /// The folder, branches, remotes and identity of the repository holding `dir`;
 /// nothing where it is in none.
-fn repository(dir: &Path, known: &mut Known) -> Result<()> {
+fn repository(dir: &Path, home: Option<&str>, known: &mut Known) -> Result<()> {
     let Some(repo) = find_repo(dir)? else {
         return Ok(());
     };
@@ -58,7 +58,7 @@ fn repository(dir: &Path, known: &mut Known) -> Result<()> {
     known.records.extend(folder.map(str::to_owned));
     let common = common_dir(&repo.git_dir);
     let config = common.join("config");
-    identity(&config, known);
+    identity(&config, home, known, 0);
     let text = std::fs::read_to_string(&config).unwrap_or_default();
     for (name, url) in remotes(&text) {
         known.remotes.push(name);
@@ -86,18 +86,40 @@ fn loose(dir: &Path, prefix: &str, out: &mut Vec<String>) {
     }
 }
 
-/// `user.name` and `user.email` of a Git config file.
-fn identity(file: &Path, known: &mut Known) {
+/// How deep one config file may include another.
+const INCLUDES: usize = 5;
+
+/// `user.name` and `user.email` of a Git config file and of those it
+/// includes. An `includeIf` is followed whatever its condition says: one name
+/// too many is redacted, never one too few.
+fn identity(file: &Path, home: Option<&str>, known: &mut Known, depth: usize) {
     let text = std::fs::read_to_string(file).unwrap_or_default();
-    let mut user = false;
+    let mut section = String::new();
     for line in text.lines().map(str::trim) {
-        if line.starts_with('[') {
-            user = line.eq_ignore_ascii_case("[user]");
-        } else if let Some((key, value)) = line.split_once('=')
-            && user
-            && ["name", "email"].contains(&key.trim())
-        {
-            known.names.push(value.trim().trim_matches('"').to_owned());
+        if let Some(header) = line.strip_prefix('[') {
+            let name = header.split([' ', ']', '"']).next().unwrap_or_default();
+            section = name.to_ascii_lowercase();
+            continue;
+        }
+        let Some((key, value)) = line.split_once('=') else {
+            continue;
+        };
+        let (key, value) = (
+            key.trim().to_ascii_lowercase(),
+            value.trim().trim_matches('"'),
+        );
+        match (section.as_str(), key.as_str()) {
+            ("user", "name" | "email") => known.names.push(value.to_owned()),
+            ("include" | "includeif", "path") if depth < INCLUDES => {
+                let under_home = value.strip_prefix("~/").zip(home);
+                let next = match under_home {
+                    Some((rest, home)) => Path::new(home).join(rest),
+                    // A relative path is relative to the including file.
+                    None => file.parent().unwrap_or(Path::new(".")).join(value),
+                };
+                identity(&next, home, known, depth + 1);
+            }
+            _ => {}
         }
     }
 }

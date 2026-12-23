@@ -85,6 +85,19 @@ fn world() -> TestResult<World> {
     std::fs::create_dir_all(base.join(".config/writfold"))?;
     let sign_in = r#"{"openai": {"refresh_token": "anotherplainword"}}"#;
     std::fs::write(base.join(".config/writfold/auth.json"), sign_in)?;
+    // An identity reached only through includes, one of them conditional.
+    std::fs::write(
+        base.join(".gitconfig"),
+        "[includeIf \"gitdir:~/nowhere/\"]\n\tpath = ~/work.gitconfig\n",
+    )?;
+    std::fs::write(
+        base.join("work.gitconfig"),
+        "[include]\n\tpath = team.gitconfig\n",
+    )?;
+    std::fs::write(
+        base.join("team.gitconfig"),
+        "[user]\n\tname = Quentin Moss\n",
+    )?;
     Ok(World { base, kb, code })
 }
 
@@ -272,6 +285,45 @@ fn a_draft_is_refused_whole_never_cut() -> TestResult {
     Ok(())
 }
 
+/// `--harness` and `--model` stand in the body outside a fence, and `--about`
+/// in the title: each is a plain name or nothing is stored.
+#[test]
+fn a_name_that_could_render_is_refused() -> TestResult {
+    let w = world()?;
+    for flag in ["--harness", "--model", "--about"] {
+        for value in [
+            "cli\nsecond line",
+            "```` out",
+            "@octocat",
+            "llm.acme.internal",
+            "10.1.2.3",
+        ] {
+            // `--about` takes dots: a dotted name goes to the title, redacted.
+            if flag == "--about" && !value.contains(['\n', '`', '@']) {
+                continue;
+            }
+            let mut args = draft("s1", "two rows");
+            match args.iter().position(|a| *a == flag) {
+                Some(at) => args[at + 1] = value,
+                None => args.extend([flag, value]),
+            }
+            let (code, out, err) = w.kb(&args)?;
+            assert_eq!(code, 3, "{flag} {value:?}: {out}{err}");
+        }
+    }
+    assert!(w.drafts()?.is_empty());
+    let mut args = draft("s1", "two rows");
+    args[3] = "llm.acme.internal";
+    args.extend(["--model", "claude-opus-4-20250514"]);
+    let (code, out, err) = w.kb(&args)?;
+    assert_eq!(code, 0, "{err}");
+    assert!(
+        out.contains("other · bug: <host-1>: a short title"),
+        "{out}"
+    );
+    Ok(())
+}
+
 #[test]
 fn a_session_drafts_five_faults_and_no_sixth() -> TestResult {
     let w = world()?;
@@ -327,6 +379,7 @@ fn a_draft_holds_none_of_what_this_machine_knows() -> TestResult {
         "zebra-payments",
         "plainwordvalue",
         "anotherplainword",
+        "Quentin Moss",
     ];
     let text = private.join(" , ");
     let got = format!("at {code}/src/ledger.rs: {text}");

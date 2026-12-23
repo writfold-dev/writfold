@@ -253,13 +253,23 @@ fn fits(flag: &str, text: &str, max: usize, lines: bool) -> Result<()> {
     Ok(())
 }
 
-/// The name of a model or a harness: a plain token that names nothing of the
-/// project.
+/// The name of a model or a harness: it stands in the body outside a fence,
+/// so it is a plain token that redaction would leave as it is. A dated model
+/// name is a long opaque ID by shape, so that one rule is not asked.
 fn name(flag: &str, given: Option<&str>, or: &str, known: &Known) -> Result<String> {
     let text = given.unwrap_or(or);
     let plain = |c: char| c.is_ascii_alphanumeric() || "._-".contains(c);
     fits(flag, text, NAME_CHARS, false)?;
-    let private = find::known(text, known).is_some() || secret::secret(text, known).is_some();
+    let private = [
+        secret::secret,
+        find::known,
+        find::path,
+        find::address,
+        find::uuid,
+        find::host,
+    ]
+    .iter()
+    .any(|rule| rule(text, known).is_some());
     if text.is_empty() || !text.chars().all(plain) || private {
         return Err(KbError::Refused(format!(
             "--{flag} is a plain name: letters, digits, `.`, `_` and `-`, and nothing of this project"
@@ -286,6 +296,13 @@ fn made(draft: &Draft, known: &Known, now: i64) -> Result<Record> {
         if text.trim().is_empty() && flag != "repro" {
             return Err(KbError::Refused(format!("--{flag} is empty")));
         }
+    }
+    // A name Writfold does not declare goes into the title.
+    let plain = |c: char| c.is_ascii_alphanumeric() || " ._-".contains(c);
+    if !draft.about.chars().all(plain) {
+        return Err(KbError::Refused(
+            "--about is the name of a tool, a verb or a site: letters, digits, spaces, `.`, `_` and `-`".into(),
+        ));
     }
     let (about, unknown) = about::resolve(&draft.about);
     let title = match unknown {
