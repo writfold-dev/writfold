@@ -42,7 +42,7 @@ fn reporting(
 
 /// What the work tree holds that Git would see.
 fn tree(kb: &Path) -> TestResult<String> {
-    let out = std::process::Command::new("git")
+    let out = writfold_runtime::testdir::command("git")
         .arg("-C")
         .arg(kb)
         .args([
