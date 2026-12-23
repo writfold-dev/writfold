@@ -15,7 +15,9 @@ pub fn valued(nullable: bool, shape: &Shape, seen: &Seen, among: bool) -> Fact {
                 Fact::Unmet
             }
         }
-        _ => typed(shape, seen, among),
+        Seen::Text | Seen::Int(_) | Seen::Bool | Seen::Other | Seen::Unread => {
+            typed(shape, seen, among)
+        }
     }
 }
 
