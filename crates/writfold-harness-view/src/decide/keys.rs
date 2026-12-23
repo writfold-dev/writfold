@@ -1,63 +1,11 @@
 //! The box's keys. Only what returns a reply leaves the box.
+use super::letters::{meant, typed};
 use super::{
     Box, FIRST_WORDS, Key, Reply, Tab,
     draft::{Draft, Row, careful, grant, rows, wider},
 };
 use crate::scene::AskRow;
 use writfold_harness::question::{Choice, Question};
-
-/// A key that names a letter, where words are typed: the letter.
-fn typed(key: Key) -> Key {
-    match key {
-        Key::Yes => Key::Char('y'),
-        Key::No => Key::Char('n'),
-        Key::Other => Key::Char('o'),
-        Key::Digit(n) => (char::from_digit(u32::from(n), 10)).map_or(Key::Digit(n), Key::Char),
-        Key::Up
-        | Key::Down
-        | Key::Left
-        | Key::Right
-        | Key::Next
-        | Key::Prev
-        | Key::Enter
-        | Key::Esc
-        | Key::Char(_)
-        | Key::Backspace
-        | Key::Shorter
-        | Key::Longer
-        | Key::Click(_) => key,
-    }
-}
-
-/// A letter as the key it means where nothing is typed.
-fn meant(key: Key) -> Key {
-    match key {
-        Key::Char('y') => Key::Yes,
-        Key::Char('n') => Key::No,
-        Key::Char('o') => Key::Other,
-        Key::Char('j') => Key::Down,
-        Key::Char('k') => Key::Up,
-        Key::Char('[') => Key::Shorter,
-        Key::Char(']') => Key::Longer,
-        Key::Char(_)
-        | Key::Up
-        | Key::Down
-        | Key::Left
-        | Key::Right
-        | Key::Next
-        | Key::Prev
-        | Key::Digit(_)
-        | Key::Enter
-        | Key::Esc
-        | Key::Yes
-        | Key::No
-        | Key::Other
-        | Key::Backspace
-        | Key::Shorter
-        | Key::Longer
-        | Key::Click(_) => key,
-    }
-}
 
 fn digit(n: u8) -> Option<usize> {
     usize::from(n).checked_sub(1)
