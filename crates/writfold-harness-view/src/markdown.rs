@@ -10,7 +10,7 @@
 //! the rest, and gets the rows of laying the whole text out.
 use crate::{
     layout::{self, Room},
-    line::{Line, Tone},
+    line::{Join, Line, Tone},
 };
 
 mod blocks;
@@ -46,6 +46,8 @@ pub struct Resume {
     hang: Option<usize>,
     /// The row goes on with a quoted line, behind this many bars.
     quote: usize,
+    /// The row above was cut inside a word.
+    cut: bool,
 }
 
 /// One row, where in the text it starts, and how to go on from there.
@@ -63,6 +65,8 @@ struct Laying<'a> {
     /// Whether the row above is blank, or there is none.
     blank: bool,
     ended: bool,
+    /// How a first row that goes on joins the one above.
+    carried: Join,
     out: Vec<Row>,
 }
 
@@ -76,6 +80,7 @@ pub fn rows(text: &str, from: Resume, blank: bool, ended: bool, room: Room) -> V
         fence: from.fence,
         blank,
         ended,
+        carried: if from.cut { Join::Cut } else { Join::Space },
         out: Vec::new(),
     };
     let mut at = 0_usize;
@@ -172,7 +177,8 @@ impl Laying<'_> {
         if let Some((fence, language)) = opens(&line) {
             if !language.is_empty() {
                 let row = format!("{}{language}", " ".repeat(self.lead(fence.indent)));
-                let row = layout::fit_line(Line::new(Tone::Dim, row), self.room);
+                let row = Line::new(Tone::Dim, row).laid(self.lead(fence.indent), Join::Break);
+                let row = layout::fit_line(row, self.room);
                 self.push(at, row, self.here());
             }
             self.fence = Some(fence);
@@ -214,11 +220,14 @@ impl Laying<'_> {
         let mut resume = self.here();
         for (index, row) in cells(&text, width, self.room.measure).iter().enumerate() {
             let gutter = if index == 0 { "│ " } else { "┆ " };
+            let joins = if index == 0 { Join::Break } else { Join::Cut };
+            let chrome = lead.len().saturating_add(gutter.len());
             let line = Line::parts(&[
                 (Tone::Plain, &lead),
                 (Tone::Faint, gutter),
                 (Tone::Plain, row),
-            ]);
+            ])
+            .laid(chrome, joins);
             self.push(at, line, resume.take());
         }
     }
