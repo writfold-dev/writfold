@@ -12,7 +12,7 @@
 //! folder's path (its last name stays), the branch (cut with `…`), the
 //! count of changes, the branch; a warning is never dropped. The second
 //! drops the meter's cells (`ctx N%` stays), the agent count, `ctx`, the
-//! mode, the plan, then the model is cut, then dropped; `owes` and
+//! mode, the plan, the effort, then the model is cut, then dropped; `owes` and
 //! `uncertain` are never dropped. The third drops whole hints from the
 //! right; a hint is never cut in the middle.
 mod copy;
@@ -51,6 +51,8 @@ pub fn percent(used: u64, window: u64) -> Option<u8> {
 #[derive(Clone, Debug, Default, Eq, PartialEq)]
 pub struct Fields {
     pub model: Option<String>,
+    /// The effort asked of the model, when it is not the model's own.
+    pub effort: Option<String>,
     /// Requests use the operator's ChatGPT plan.
     pub plan: bool,
     /// The session's folder, the home folder written `~`.
@@ -80,6 +82,7 @@ struct Keep {
     ctx: bool,
     confirm: bool,
     plan: bool,
+    effort: bool,
     /// How many characters of the model, `None` for all of it.
     model: Option<usize>,
 }
@@ -90,6 +93,7 @@ const ALL: Keep = Keep {
     ctx: true,
     confirm: true,
     plan: true,
+    effort: true,
     model: None,
 };
 
@@ -126,6 +130,10 @@ fn laid(fields: &Fields, keep: Keep) -> Line {
     if let Some(model) = fields.model.as_ref().filter(|_| keep.model != Some(0)) {
         sep(&mut line);
         line.push(Tone::Accent, &cut(model, keep.model));
+        if let Some(effort) = fields.effort.as_ref().filter(|_| keep.effort) {
+            sep(&mut line);
+            line.push(Tone::Dim, &format!("effort {effort}"));
+        }
     }
     if fields.plan && keep.plan {
         sep(&mut line);
@@ -179,6 +187,8 @@ fn keeps(fields: &Fields) -> Vec<Keep> {
     keep.confirm = false;
     out.push(keep);
     keep.plan = false;
+    out.push(keep);
+    keep.effort = false;
     out.push(keep);
     let model = fields
         .model

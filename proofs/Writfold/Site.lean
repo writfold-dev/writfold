@@ -118,8 +118,9 @@ theorem block_bounded (u c : Bool) (b l : Usize) (h : l.val ≤ b.val) :
 /-- An obligation carried from an earlier turn blocks no more, whatever is
 left of the bound. -/
 theorem carried_not_blocked (u : Bool) (b l : Usize) :
-    site.block_again u true b l ⦃ r => r = false ⦄ :=
-  WP.spec_mono (block_again_spec u true b l) (fun r hr => by rw [hr]; cases u <;> rfl)
+    site.block_again u true b l ⦃ r => r = false ⦄ := by
+  unfold site.block_again
+  cases u <;> simp
 
 theorem still_owed_spec (u again : Bool) :
     site.still_owed u again ⦃ r => r = (u && !again) ⦄ := by

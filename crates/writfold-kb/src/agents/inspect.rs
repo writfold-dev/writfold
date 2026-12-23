@@ -76,6 +76,10 @@ pub fn digest(t: &Table, p: &Def) -> std::result::Result<String, String> {
     };
     field("packet", if p.packet { b"required" } else { b"none" });
     field("model", p.model.as_deref().unwrap_or("").as_bytes());
+    // `effort` joins only when written (#975), as `needs` below.
+    if let Some(effort) = &p.effort {
+        field("effort", effort.as_bytes());
+    }
     field("instructions", &instruction_bytes(p)?);
     // `needs` joins only when written, so a file without it keeps its digest.
     for need in &p.needs {

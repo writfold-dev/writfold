@@ -71,10 +71,11 @@ impl OpenAi {
             "The record:\n\n{}\n\nEnd of the record. Write its summary.{asked}",
             rows.join("\n\n")
         );
-        let mut body = json!({"model": self.model, "instructions": INSTRUCTIONS,
+        let (model, _) = self.named(agent);
+        let mut body = json!({"model": model, "instructions": INSTRUCTIONS,
             "input": [plan::item(json!({"role": "user", "content": text}))],
             "stream": true, "store": false});
-        if models::known(&self.model).efforts.contains(&"low") {
+        if models::known(model).efforts.contains(&"low") {
             body["reasoning"] = json!({"effort": "low"});
         }
         body.to_string()
@@ -91,7 +92,7 @@ impl OpenAi {
         let got = self.tape.post(&self.endpoint, body, &flag, &mut |_| {});
         let read = got.and_then(|got| {
             let (read, arrived) = read(&got);
-            self.note(arrived);
+            self.note(agent, arrived);
             read
         });
         let used = read.as_ref().map(|reply| reply.used).unwrap_or_default();

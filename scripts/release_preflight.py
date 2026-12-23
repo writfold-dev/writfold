@@ -233,6 +233,86 @@ def check_subsumes(c: Context) -> Check:
                  else "; ".join(left))
 
 
+# What a `total` theorem is about, read from its source (dev.88: two claims
+# named a loop's theorem, and tauten found that after 30 minutes).
+DECLARES = re.compile(r"^(?:@\[[^\]]*\]\s*)?(?:(?:private|protected|noncomputable)\s+)*(?:theorem|lemma)\s+([\w.']+)")
+
+
+def lean_statements(source: str) -> dict[str, str]:
+    """Each theorem of a Lean source by its full name, with the text after
+    the name: namespaces are followed, comments are not read."""
+    source = re.sub(r"/-.*?-/", "", source, flags=re.S)
+    lines = [line.split("--")[0] for line in source.splitlines()]
+    scopes: list[tuple[str, str]] = []  # (kind, name)
+    found: dict[str, str] = {}
+    for at, line in enumerate(lines):
+        word = line.split()
+        if word[:1] in (["namespace"], ["section"]):
+            scopes.append((word[0], word[1] if len(word) > 1 else ""))
+        elif word[:1] == ["end"] and scopes:
+            scopes.pop()
+        elif named := DECLARES.match(line):
+            spaces = [name for kind, name in scopes if kind == "namespace"]
+            found[".".join([*spaces, named[1]])] = "\n".join([line[named.end():], *lines[at + 1:at + 60]])
+    return found
+
+
+def triple_head(statement: str) -> str | None:
+    """The name applied in the conclusion's triple, `head args ⦃ … ⦄`; None
+    when the text does not show one."""
+    depth, start = 0, None
+    for at, char in enumerate(statement):
+        if statement.startswith(":=", at) and depth == 0:
+            return None
+        if char == "⦃" and depth == 0 and start is not None:
+            word = statement[start:at].split()
+            return word[0] if word and re.fullmatch(r"[\w.']+", word[0]) else None
+        if char in "([{⦃⟨":
+            depth += 1
+        elif char in ")]}⦄⟩":
+            depth -= 1
+        elif depth == 0 and (char == "→" or (char == ":" and start is None) or (char == "," and start is not None)):
+            start = at + 1
+    return None
+
+
+def total_subjects(claims: list[dict], statements: dict[str, str]) -> tuple[list[str], list[str]]:
+    """For each claim with a `total` theorem: those whose triple is about
+    another function than the claim's `lean`, and those the text does not
+    decide."""
+    wrong, undecided = [], []
+    for claim in claims:
+        total, lean = claim.get("total"), claim.get("lean", "")
+        if not total:
+            continue
+        head = triple_head(statements[total]) if total in statements else None
+        name = lean.rsplit(".", 1)[-1]
+        if head is not None and (lean == head or lean.endswith("." + head)):
+            continue
+        if head is not None and ("." in head or re.fullmatch(re.escape(name) + r"_loop\d*", head)):
+            wrong.append(f"{total} is about `{head}`, not `{lean}`: `total` names a triple about the claim's "
+                         "function, not about its loop")
+        else:
+            undecided.append(total)
+    return wrong, undecided
+
+
+def check_totals(c: Context) -> Check:
+    """Each claim's `total` theorem states a triple about its own function."""
+    claims = tomllib.loads((c.root / "proofs/claims.toml").read_text()).get("claim", [])
+    statements: dict[str, str] = {}
+    for file in sorted((c.root / "proofs").rglob("*.lean")):
+        if not {"Extracted", ".lake"} & set(file.relative_to(c.root).parts):
+            statements.update(lean_statements(file.read_text()))
+    wrong, undecided = total_subjects(claims, statements)
+    if wrong:
+        return Check("claim-total", False, "; ".join(wrong))
+    if undecided:
+        return Check("claim-total", True, f"the text does not decide {len(undecided)} claim(s), tauten will: "
+                     + ", ".join(undecided[:5]) + (" …" if len(undecided) > 5 else ""), warn=True)
+    return Check("claim-total", True, "every total theorem states a triple about its claim's function")
+
+
 def cargo_version(root: Path) -> str:
     found = re.search(r'^version = "([^"]+)"', (root / "Cargo.toml").read_text(), re.M)
     return found.group(1) if found else ""
@@ -456,6 +536,7 @@ CHECKS = [
     ("claims-coverage", command_check("claims-coverage", [sys.executable, "laws/claims_coverage.py"],
                                       "every required theorem claimed")),
     ("tauten-version", check_tauten_version), ("tauten-check", check_tauten), ("claim-subsumes", check_subsumes),
+    ("claim-total", check_totals),
     ("no-ignored-test", check_ignored),
     ("xtask-quality", check_xtask), ("images", check_images), ("proofs-image", check_proofs_image),
     ("storage", check_storage), ("site", check_site),
