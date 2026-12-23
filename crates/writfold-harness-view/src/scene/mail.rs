@@ -89,6 +89,7 @@ impl Scene {
                 self.push(block(place, BlockKind::Notice, text, false));
             }
             View::AgentAdded { .. }
+            | View::AgentModel { .. }
             | View::AgentStatus { .. }
             | View::Prompt { .. }
             | View::Text { .. }

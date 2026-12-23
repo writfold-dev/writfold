@@ -18,7 +18,7 @@ use writfold_harness::{event::Spent, id::AgentId};
 /// The cells of the context meter, and under [`WIDE`] columns.
 const METER: (usize, usize) = (24, 12);
 /// The most of an agent's name a table keeps.
-const NAME: usize = 20;
+const NAME: usize = 36;
 /// The cells between two columns where there is room.
 const GAP: usize = 4;
 const NONE_YET: &str = "no request yet this session";
@@ -42,7 +42,7 @@ pub(super) fn rows(scene: &Scene, about: &About, room: Room) -> Vec<Line> {
         "as the provider reported it",
     ];
     out.push(heading("This session", &by.map(str::to_owned), room));
-    table(&mut out, &asked, room);
+    table(&mut out, scene, &asked, room);
     out.push(blank());
     sign_in(&mut out, about, room);
     out
@@ -288,7 +288,7 @@ fn marked(out: &mut Vec<Line>, mut line: Line, short_of: bool, room: Room) {
     }
 }
 
-fn table(out: &mut Vec<Line>, asked: &[&AgentRow], room: Room) {
+fn table(out: &mut Vec<Line>, scene: &Scene, asked: &[&AgentRow], room: Room) {
     let cached = room.width >= WIDE;
     let entries: Vec<Entry> = (asked.iter())
         .map(|row| {
@@ -296,12 +296,25 @@ fn table(out: &mut Vec<Line>, asked: &[&AgentRow], room: Room) {
                 None => Tone::Strong,
                 Some(_) => Tone::Amber,
             };
-            let name = crate::decide::escape(&row.name);
+            let mut name = crate::decide::escape(&row.name);
+            if let Some(choice) = scene.model_of(row.agent) {
+                name = format!("{name}  {}", crate::scene::models::tag(choice));
+            }
             entry((name, tone), &row.spent, cached)
         })
         .collect();
     let sum = entry(("reported".to_owned(), Tone::Dim), &summed(asked), cached);
+    // A plan's limits are counted per model (#877, #961).
+    let by_model: Vec<Entry> = (scene.by_model.iter())
+        .map(|(id, spent)| {
+            let name = format!("on {}", crate::decide::escape(id));
+            entry((name, Tone::Dim), spent, cached)
+        })
+        .collect();
+    let several = by_model.len() > 1;
     let mut all = entries;
+    all.extend(by_model.into_iter().filter(|_| several));
+    let per_model = all.len().saturating_sub(asked.len());
     all.push(sum);
     let columns = Columns::fitted(&all, room);
     let heads = columns.heads.map(|head| (head, Tone::Dim));
@@ -309,6 +322,7 @@ fn table(out: &mut Vec<Line>, asked: &[&AgentRow], room: Room) {
     let Some((sum, entries)) = all.split_last().filter(|_| !asked.is_empty()) else {
         return said(out, Tone::Dim, NONE_YET, room);
     };
+    let (entries, by_model) = entries.split_at(entries.len().saturating_sub(per_model));
     for entry in entries {
         let numbers = entry.numbers.each_ref().map(|n| (n.as_str(), Tone::Plain));
         let line = columns.line((&entry.name.0, entry.name.1), numbers, room);
@@ -321,6 +335,11 @@ fn table(out: &mut Vec<Line>, asked: &[&AgentRow], room: Room) {
     let numbers = sum.numbers.each_ref().map(|n| (n.as_str(), Tone::Plain));
     let line = columns.line((&sum.name.0, sum.name.1), numbers, room);
     marked(out, line, false, room);
+    for entry in by_model {
+        let numbers = entry.numbers.each_ref().map(|n| (n.as_str(), Tone::Dim));
+        let line = columns.line((&entry.name.0, entry.name.1), numbers, room);
+        marked(out, line, entry.short_of, room);
+    }
 }
 
 fn sign_in(out: &mut Vec<Line>, about: &About, room: Room) {

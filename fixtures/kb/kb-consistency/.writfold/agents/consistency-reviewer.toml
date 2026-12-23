@@ -1,4 +1,4 @@
-schema = "writfold-agent-profile/1"
+schema = "writfold-agent-profile/2"
 id = "consistency-reviewer"
 skills = ["kb-consistency"]
 tools = ["kb.read"]

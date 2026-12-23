@@ -29,4 +29,9 @@ pub enum Step {
     Auth(crate::login::Task),
     /// `/login`: the loop opens the box.
     Login,
+    /// Subagents may use this model from now on, or may not (#1010).
+    Allow {
+        id: String,
+        on: bool,
+    },
 }

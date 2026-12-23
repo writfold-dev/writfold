@@ -254,6 +254,9 @@ fn the_lists_match_their_golden_frames() -> Result<(), Box<dyn std::error::Error
         efforts,
     };
     let models = Models {
+        whole: false,
+        allowed: Vec::new(),
+        removed: Vec::new(),
         header: "models · enter chooses · esc closes".into(),
         all: vec![
             model("one", Some(1_050_000), &["low", "high"]),
