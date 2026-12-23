@@ -18,14 +18,11 @@ mod bytes;
 pub mod folders;
 mod inventory;
 mod keep;
-#[cfg_attr(
-    not(test),
-    expect(dead_code, reason = "the tool that starts one is wired next (#989)")
-)]
 mod leave;
 mod said;
 pub(crate) mod sandbox;
 pub mod stops;
+pub mod tasks;
 mod unknown;
 
 use super::retain::Retained;
@@ -292,6 +289,11 @@ impl Tool for Run {
     }
 
     fn run(&self, call: &Call, progress: &mut dyn FnMut(&str)) -> Outcome {
+        // A call to leave one running is the host of tasks' to answer: one
+        // that reaches here was never offered, and does not run.
+        if writfold_harness::standings::lasting(call) {
+            return failed("error: this session leaves no command running".into());
+        }
         let want = match args::parse(&call.args) {
             Ok(want) => want,
             Err(why) => return failed(why),

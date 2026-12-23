@@ -74,7 +74,7 @@ pub fn parse(args: &str) -> Result<Asked, String> {
     if let Some(key) = object.keys().find(|key| {
         !matches!(
             key.as_str(),
-            "write" | "read" | "network" | "outside" | "why" | "timeout_s"
+            "write" | "read" | "network" | "outside" | "why" | "timeout_s" | "background"
         )
     }) {
         return Err(format!("error: unknown argument \"{key}\""));
@@ -85,6 +85,13 @@ pub fn parse(args: &str) -> Result<Asked, String> {
             .as_bool()
             .ok_or_else(|| format!("error: \"{key}\" must be true or false")),
     };
+    if flag("background")?
+        && object
+            .get("timeout_s")
+            .is_some_and(|value| !value.is_null())
+    {
+        return Err("error: \"timeout_s\" is for a command that is waited for: a task has the session's limit".into());
+    }
     let timeout = match object.get("timeout_s").filter(|value| !value.is_null()) {
         None => DEFAULT_TIMEOUT_S,
         Some(value) => value

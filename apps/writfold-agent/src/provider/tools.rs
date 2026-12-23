@@ -18,6 +18,7 @@ pub struct Decoded {
 pub mod again;
 mod ask;
 mod fleet;
+mod lasting;
 
 fn function(name: &str, about: &str, properties: &Value, required: &[&str]) -> Value {
     json!({"type": "function", "name": name, "description": about, "strict": false,
@@ -27,7 +28,15 @@ fn function(name: &str, about: &str, properties: &Value, required: &[&str]) -> V
 
 /// The tool list sent with every request, in a fixed order.
 pub fn definitions() -> Vec<Value> {
+    declarations(crate::tools::run::tasks::LASTING)
+}
+
+/// The list, with background tasks in it or not (#989).
+fn declarations(lasting: bool) -> Vec<Value> {
     let mut list = session_tools();
+    if lasting {
+        lasting::declare(&mut list);
+    }
     list.push(ask::definition());
     list.push(report());
     list.extend(fleet::definitions());
@@ -156,6 +165,18 @@ fn string(value: &Value, key: &str) -> Result<String, String> {
         .ok_or_else(|| format!("argument {key:?} is missing or not a string"))
 }
 
+/// A `task` call: its number, then what it asks.
+fn task_args(value: &Value) -> Result<(String, String), String> {
+    let id = value["id"]
+        .as_u64()
+        .ok_or("task: \"id\" is a task's number")?;
+    let mut rest = value.clone();
+    if let Some(rest) = rest.as_object_mut() {
+        rest.remove("id");
+    }
+    Ok((id.to_string(), rest.to_string()))
+}
+
 /// A `read`'s range, with `plain` after it when the bytes are asked for.
 fn read_args(value: &Value) -> Result<String, String> {
     let range = value["range"].as_str().unwrap_or("");
@@ -276,6 +297,7 @@ pub fn decode(name: &str, arguments: &str) -> Result<Decoded, String> {
         "mail" => ("mail", Kind::Mail),
         "adopt" => ("adopt", Kind::Write),
         "report" => ("report", Kind::Report),
+        "task" if crate::tools::run::tasks::LASTING => ("task", Kind::Read),
         other => return Err(format!("no tool named {other:?}")),
     };
     // The arguments a tool takes are the properties it was declared with,
@@ -304,6 +326,7 @@ pub fn decode(name: &str, arguments: &str) -> Result<Decoded, String> {
         "mail" => fleet::mail(&value)?,
         "adopt" => fleet::adopt(&value)?,
         "report" => report_args(&value)?,
+        "task" => task_args(&value)?,
         _ => (string(&value, "id")?, String::new()),
     };
     Ok(Decoded {

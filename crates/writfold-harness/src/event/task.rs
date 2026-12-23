@@ -45,6 +45,9 @@ pub enum TaskFact {
     /// The running call `call` asks to read task `id`, or with `stop` to
     /// end it.
     Ask { call: CallId, id: u64, stop: bool },
+    /// The result of the running call `call` says how task `id` ended: once
+    /// it is released to the task's owner, the end is told.
+    Heard { call: CallId, id: u64 },
     /// The command exited and its output is at its end, or `whole` is false.
     Exited { id: u64, code: i32, whole: bool },
     /// The task's start could not be carried out, and why.

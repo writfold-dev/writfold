@@ -1,7 +1,9 @@
 //! What the driver does for the journal and the policy when the engine
 //! releases a call, ends a child or loads a skill for one (#527, #531).
-use super::{Driver, Ports};
+use super::{Aside, Driver, Ports, missing};
+use crate::engine::Engine;
 use crate::event::{Event, TaskFact, TaskOrder, View};
+use crate::tool::Call;
 
 impl Driver {
     /// A call was released: its line is written, or kept here with no journal.
@@ -44,9 +46,16 @@ impl Driver {
     /// Carry out an order about a background task. A task starts only when
     /// its start is on disk; one that cannot start has exited.
     pub(super) fn task(&mut self, order: &TaskOrder, ports: &mut Ports<'_>, shown: &mut Vec<View>) {
+        let answered = match order {
+            TaskOrder::Start { call, .. }
+            | TaskOrder::Show { call, .. }
+            | TaskOrder::Refused { call, .. } => Some(*call),
+            TaskOrder::Kill { .. } => None,
+        };
         let TaskOrder::Start { id, .. } = *order else {
             // Nothing runs that a refusal or a kill could not reach.
             ports.tools.task(order).ok();
+            self.answer_next(answered);
             return;
         };
         let durable = match ports.journal.as_deref_mut() {
@@ -60,6 +69,44 @@ impl Driver {
             });
             self.push(Event::Task(Box::new(TaskFact::NotStarted { id, why })));
         }
+        self.answer_next(answered);
+    }
+
+    /// The call that asked runs next, the engine's answer with the host.
+    fn answer_next(&mut self, answered: Option<crate::id::CallId>) {
+        if answered.is_some() && self.asking.as_ref().map(|call| call.id) == answered {
+            self.answered = self.asking.take();
+        }
+    }
+
+    /// A stopped call is not answered.
+    pub(super) fn forget_answer(&mut self, call: &Call) {
+        if (self.answered.as_ref()).is_some_and(|waiting| waiting.id == call.id) {
+            self.answered = None;
+        }
+    }
+
+    /// Run a call about a task, the engine having decided. What its result
+    /// says of a task's end is applied before the result is.
+    pub(super) fn answer(
+        &mut self,
+        call: &Call,
+        engine: &mut Engine,
+        ports: &mut Ports<'_>,
+        aside: Option<&mut Aside<'_>>,
+    ) {
+        // One tool answers for them all: the host's.
+        let outcome = match ports.tools.find("task") {
+            Some(tool) => self.ran((tool, call), engine, ports, aside),
+            None => missing(call),
+        };
+        for fact in ports.tools.task_facts() {
+            self.push(Event::Task(Box::new(fact)));
+        }
+        self.push(Event::ToolReturned {
+            call: call.id,
+            outcome,
+        });
     }
 
     /// A child ended: what the released lines say of it goes back as an event.
@@ -77,7 +124,7 @@ mod tests {
     use super::*;
     use crate::id::{AgentId, CallId};
     use crate::port::{Journal, Tools};
-    use crate::tool::{Call, Tool};
+    use crate::tool::Tool;
     use std::sync::Mutex;
 
     /// What happened, in order.

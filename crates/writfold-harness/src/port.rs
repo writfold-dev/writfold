@@ -220,6 +220,18 @@ pub trait Tools: Sync {
         Err("this host leaves no command running".into())
     }
 
+    /// Whether a call the engine let go is about a background task, and the
+    /// fact the engine is to decide before it runs, or why it cannot run.
+    fn task_fact(&self, _call: &Call) -> Option<Result<crate::event::TaskFact, String>> {
+        None
+    }
+
+    /// What happened to the tasks since the last time: exits, ages and ends
+    /// a result has said.
+    fn task_facts(&self) -> Vec<crate::event::TaskFact> {
+        Vec::new()
+    }
+
     /// Whether a call the model asked for needs the network without
     /// saying so in its arguments (a `kb gate run` of a gate that declares
     /// it, #456). The answer is journaled with the call and is never asked

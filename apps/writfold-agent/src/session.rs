@@ -18,6 +18,8 @@ use writfold_harness_view::markdown::Draw;
 use writfold_harness_view::{layout::Room, live::Composer, scene::Scene};
 
 mod opened;
+mod tool_set;
+pub(crate) use tool_set::tool_set;
 pub mod usage;
 pub(crate) use opened::journaled;
 
@@ -131,85 +133,6 @@ pub(crate) fn standings(at: &Where) -> io::Result<writfold_harness::standings::S
         at.kb.join(".writfold/harness.toml"),
     ];
     crate::standings::for_session(&files, home.as_deref()).map_err(io::Error::other)
-}
-
-pub(crate) fn tool_set(at: &Where, policy: &CorePolicy) -> tools::CoreTools {
-    let stops: Arc<tools::run::stops::Stops> = Arc::default();
-    let roots = policy.roots.clone();
-    let home = std::env::var_os("HOME").map(PathBuf::from);
-    roots.open(tool_roots(at), home, &at.cwd);
-    let kb = tools::Kb {
-        kb: at.kb.clone(),
-        cwd: at.cwd.clone(),
-        session: policy.session.clone(),
-        trees: policy.trees.clone(),
-        roots: roots.clone(),
-        approvals: Default::default(),
-        stops: stops.clone(),
-    };
-    let delivering = tools::Delivering {
-        kb: at.kb.clone(),
-        cwd: at.cwd.clone(),
-        session: policy.session.clone(),
-        clock: at.clock,
-        servers: crate::standings::servers(std::env::var_os("HOME").map(PathBuf::from).as_deref()),
-        limits: crate::mcp::Limits::default(),
-    };
-    let retained = (policy.ws.repo.as_ref())
-        .map(|repo| tools::Retained::in_git_dir(&repo.git_dir, &policy.session))
-        .unwrap_or_default();
-    let trees = policy.trees.clone();
-    tools::CoreTools {
-        web: tools::Web {
-            stops: stops.clone(),
-            ..web_tool(at, policy)
-        },
-        adopt: tools::Adopt {
-            tree: at.cwd.clone(),
-            trees: trees.clone(),
-            seen: policy.seen.clone(),
-        },
-        trees: trees.clone(),
-        read: tools::Read {
-            tree: at.cwd.clone(),
-            trees: trees.clone(),
-            seen: policy.seen.clone(),
-            retained: retained.clone(),
-            pins: tools::Pins::default(),
-        },
-        edit: tools::Edit {
-            kb: at.kb.clone(),
-            tree: at.cwd.clone(),
-            trees: trees.clone(),
-            seen: policy.seen.clone(),
-        },
-        search: tools::Search {
-            tree: at.cwd.clone(),
-            trees: trees.clone(),
-            stops: stops.clone(),
-        },
-        run: tools::Run {
-            tree: at.cwd.clone(),
-            trees: trees.clone(),
-            kb: at.kb.clone(),
-            held: tools::SESSION_GRANTS,
-            seen: policy.seen.clone(),
-            retained,
-            stops,
-            known: Default::default(),
-            roots,
-            approvals: Default::default(),
-            session: policy.session.clone(),
-        },
-        skill: tools::Skill {
-            skills: crate::skills::Skills::open(&at.kb, &at.cwd),
-            kb: kb.clone(),
-        },
-        report: report_tool(at, policy),
-        deliver: tools::Deliver(delivering.clone()),
-        publish: tools::Publish(delivering),
-        kb,
-    }
 }
 
 /// Run `script_file` in `at` and print the transcript to `out`. The

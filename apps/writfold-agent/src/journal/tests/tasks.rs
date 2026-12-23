@@ -25,6 +25,10 @@ pub(super) fn events() -> Vec<Event> {
             id: 1,
             stop: true,
         },
+        TaskFact::Heard {
+            call: CallId(8),
+            id: 1,
+        },
         TaskFact::Exited {
             id: 1,
             code: -1,

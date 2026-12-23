@@ -112,6 +112,11 @@ impl Engine {
                 self.task_start(call, wants, out);
             }
             TaskFact::Ask { call, id, stop } => self.task_ask(call, id, stop, out),
+            TaskFact::Heard { call, id } => {
+                if self.task_call(call).is_some() {
+                    self.tasks.tells.insert(call, id);
+                }
+            }
             TaskFact::Exited { id, code, whole } => {
                 self.task_event(task::Event::Exit { id, code, whole }, out);
             }
@@ -245,9 +250,6 @@ impl Engine {
             task::State::Ended(how) => Some(how),
         };
         let unstarted = held.unstarted.clone();
-        if ended.is_some() {
-            self.tasks.tells.insert(call, id);
-        }
         out.push(Command::Task(TaskOrder::Show {
             call,
             id,
