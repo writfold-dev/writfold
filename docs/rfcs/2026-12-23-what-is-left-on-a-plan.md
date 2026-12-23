@@ -89,13 +89,13 @@ is treated as a versioned interface that may change without notice:
 
 `/usage` opens on Overview, and Overview begins with **What is left**. It
 stands above the calendar, the session and the models in one column, and at
-the top of the left column in two. Frames: `docs/design/usage.md`, drawn
-with the providers' frames.
+the top of the left column in two. Frames:
+[`docs/design/providers.md`](../design/providers.md#usage) (PR #1113).
 
 ```text
   What is left     OpenAI · ChatGPT plan · Pro                    as Codex said · 23 Dec 14:02
-  5 hours   ▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▱▱▱▱   82% left   resets today 17:40
   weekly    ▰▰▰▰▰▰▰▰▰▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱   38% left   resets Fri 26 Dec 14:00
+  5 hours   ▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▱▱▱▱   82% left   resets today 17:40
   2 saved resets · the first expires 3 Jan
 ```
 
@@ -127,6 +127,9 @@ with the providers' frames.
   limit, each further one is a row with Codex's `limitName`. At 60 columns
   only the main limit's rows are kept and one line says how many more
   there are.
+- **The longest window stands first**, the week before the five hours.
+- **Today** follows the section: the day's tokens and requests, from the
+  record of use. `r` asks Codex again.
 
 ### Whose plan it is
 
@@ -148,7 +151,8 @@ use or a log.
 
 - When `/usage` opens, and when `/model` opens (for the figure beside a
   provider).
-- For the status box, at most once in five minutes, and only while the
+- When the operator presses `r` on `/usage`.
+- For the status line, at most once in five minutes, and only while the
   session's sign-in is a ChatGPT plan.
 - Never before a request, never between a prompt and its first request,
   never on the engine's thread. A request is not delayed by a millisecond.
@@ -195,12 +199,27 @@ No meter, no share, no reset. Three rows:
 Installed and not signed in: `Codex is installed and not signed in. Run:
 codex login`, and the page.
 
-### The status box
+### The status line
 
-The field of [#885](https://github.com/writfold-dev/writfold/issues/885)
-takes this source too. It now reads what is left: `weekly 8% left`, in the
-warning tone, when a window that has not ended has 10% or less left. It is
-the same threshold as before (90% used), said the way the screen says it.
+What is left is the figure the owner uses most, so the status line always
+holds it. This replaces the field of
+[#885](https://github.com/writfold-dev/writfold/issues/885).
+
+- The line shows what is left of the **longest stated window**, dim:
+  `weekly 38% left`.
+- **Amber from 20% left** or less. **Red when it is used up**, with its
+  reset: `weekly used up · resets Fri 14:00`.
+- When a shorter window has less than 20% left, that one is shown in its
+  place.
+- On a narrow line the dim form gives way first. The amber and red forms
+  are never dropped.
+- With nothing stated there is no field, and nothing is put in its place.
+
+### Two meters
+
+A meter of a limit shows what is left, and empties. The context meter
+shows what is used, and fills. Both stay; the word `left` or `used` always
+stands beside the number, and `docs/design/language.md` gains that rule.
 
 ### Spending a saved reset
 
@@ -218,7 +237,8 @@ Not built. It is filed with its rules, for the owner to ask for
 
 `/usage` begins with a new section. On a ChatGPT plan with Codex installed,
 `/usage` starts a `codex` process for at most five seconds. Limit rows say
-`left` where they said `used`. The status field's words change.
+`left` where they said `used`. The status line always holds what is left
+when something was stated.
 
 ## Proof obligations
 
@@ -305,7 +325,7 @@ In v0.6.0-dev.90, after #880 and #881:
    source: ask Codex, read tolerantly, stop it.
 2. [#1115](https://github.com/writfold-dev/writfold/issues/1115): the
    section first on `/usage`, the saved resets, whose plan it is, the
-   status field.
+   status line.
 
 Backlog: [#1116](https://github.com/writfold-dev/writfold/issues/1116),
 spending a saved reset.
@@ -331,3 +351,9 @@ slip, this goes with them.
   `left` and not `used`; `weekly` for a stated week; no meter without a
   statement; one process per question, five seconds, an empty folder;
   saved resets shown and not spent. The usage RFC's two findings stand.
+- 2026-12-23: after the owner saw the frames (PR #1113): the status line
+  always shows what is left of the longest stated window, dim; amber from
+  20% left; red when used up, with its reset; a shorter window under 20%
+  takes its place; on a narrow line only the dim form gives way. The
+  longest window stands first on `/usage`; a Today row follows; `r` asks
+  again. Both meters stay: left for limits, used for context.
