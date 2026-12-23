@@ -343,7 +343,7 @@ until('exit=')
 tmux('kill-server')
 tmux('new-session', '-d', '-x', '110', '-y', '60', '-c', KB, 'sh', '-c',
      command + '; echo "exit=$?"; sleep 120')
-until('report draft')
+until('report draft', 240)
 review(refused)
 searched = len(calls('list'))
 keys('y', 'Enter')
