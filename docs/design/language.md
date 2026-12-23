@@ -248,6 +248,9 @@ in [commands.md](commands.md#markdown), and the
   7. the effort;
   8. the model, cut from its end, then dropped.
 
+  The share left is dim, yellow from 20% left and red when used up, and a yellow or red one is never
+  dropped.
+
   `owes:`, `uncertain`, and a yellow or red share left with its reset are never dropped; where they
   alone do not fit, the line is cut at the edge. This list is the only place for the order. Step 4
   and the place of step 2 are planned with several providers; until then the way of paying goes
