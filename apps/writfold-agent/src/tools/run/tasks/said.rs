@@ -1,10 +1,10 @@
 //! What a call about a task asks, and what its result says.
-use super::{Host, WAIT, note};
+use super::{Host, WAIT, barred, note};
 use crate::tools::failed;
 use crate::tools::read::bound;
 use crate::tools::run::keep::{Drained, HEAD, TAIL};
-use writfold_core::native::task::How;
-use writfold_harness::event::TaskFact;
+use writfold_core::native::task::{How, Refusal};
+use writfold_harness::event::{TaskFact, Why};
 use writfold_harness::tool::{Call, Coverage, Outcome, Status};
 
 /// The number in `1` or `task:1`.
@@ -74,6 +74,30 @@ fn words(how: How) -> String {
     }
 }
 
+/// What a refused call is told.
+fn refused(why: Why) -> String {
+    match why {
+        Why::NoSuchTask => "error: there is no task of that number".into(),
+        Why::NotYours => "error: that task is not yours: an agent reads and stops its own tasks and its descendants'".into(),
+        Why::Start(why) => match why {
+            Refusal::Run(barred) => barred::said(barred),
+            Refusal::Outside => "not started: a task never leaves the sandbox\nnext: run it in the foreground".into(),
+            Refusal::Writes => "not started: a task writes only folders Git ignores, and this call names one to write\nnext: run it in the foreground".into(),
+            Refusal::OwnerEnded | Refusal::SessionEnded => "not started: no task starts in a session or an agent that has ended".into(),
+            Refusal::SessionFull | Refusal::AgentFull => FULL.into(),
+            Refusal::NoNumber => "not started: there is no task number left".into(),
+        },
+    }
+}
+
+const FULL: &str = "not started: the most tasks that run at once are running";
+
+/// The trailer's name for a result about task `id`.
+pub(super) fn named(id: u64, ended: Option<How>) -> String {
+    let state = if ended.is_some() { "ended" } else { "running" };
+    format!("task={id} state={state}")
+}
+
 /// What was written from byte `from` on, bounded as a command's output is.
 fn since(drained: &Drained, from: usize) -> String {
     let new = drained.total.saturating_sub(from);
@@ -101,6 +125,20 @@ fn since(drained: &Drained, from: usize) -> String {
 }
 
 impl Host {
+    /// A refusal; one past a limit names the tasks that run.
+    pub(super) fn refused(&self, why: Why) -> String {
+        let mut said = refused(why);
+        if said == FULL {
+            for (id, process) in &self.state().processes {
+                if process.exit.is_none() && !process.left.log().is_closed() {
+                    said.push_str(&format!("\ntask {id}: {}", process.command));
+                }
+            }
+            said.push_str("\nnext: stop one with `task`, or wait for one to end");
+        }
+        said
+    }
+
     /// Answer a `task` call or a `read task:N`.
     pub(super) fn shown(
         &self,
@@ -128,22 +166,29 @@ impl Host {
                 format!("task {id}: {state}\n"),
                 Status::Ok,
                 Coverage::Unknown,
-                None,
+                Some(named(id, ended)),
             );
         };
         let exit = process.exit;
         let ended = ended.or_else(|| exit.map(|(code, whole)| How::Exit { code, whole }));
-        let (new, total) = {
+        let (from, read) = process.read.get(&call.agent).copied().unwrap_or((0, 0));
+        let (new, total, newlines) = {
             let log = process.left.log();
-            let from = process.read.get(&call.agent).copied().unwrap_or(0);
-            (since(&log.drained, from), log.drained.total)
+            (since(&log.drained, from), log.drained.total, log.lines)
         };
-        process.read.insert(call.agent, total);
+        process.read.insert(call.agent, (total, newlines));
         // A `stop` and a `wait` that returns the end are the telling.
         if ended.is_some() && what != "read" {
             state.facts.push(TaskFact::Heard { call: call.id, id });
         }
-        let now = ended.map_or_else(|| "running".into(), words);
+        // Nothing of a running task is whole, nor of one that was cut off
+        // or of a read that leaves bytes out.
+        let shown_whole = total.saturating_sub(from) <= HEAD + TAIL;
+        let coverage = match ended {
+            Some(How::Exit { whole: true, .. }) if shown_whole => Coverage::Whole,
+            Some(_) | None => Coverage::Partial { left: 0 },
+        };
+        let status = status(id, ended, covered(read, newlines, &new));
         let body = if new.is_empty() {
             "no new output\n".to_owned()
         } else if new.ends_with('\n') {
@@ -151,15 +196,11 @@ impl Host {
         } else {
             format!("{new}\n")
         };
-        let coverage = match ended {
-            Some(_) => Coverage::Unknown,
-            None => Coverage::Partial { left: 0 },
-        };
         note(
-            format!("{body}task {id}: {now}\n"),
+            format!("{body}{status}"),
             Status::Ok,
             coverage,
-            None,
+            Some(named(id, ended)),
         )
     }
 
@@ -185,14 +226,39 @@ impl Host {
         if !plain {
             text = bound::gutter(&text, lines.first);
         }
-        if ended.is_none() && process.exit.is_none() {
-            text.push_str(&format!("\ntask {id}: running\n"));
+        if !text.ends_with('\n') {
+            text.push('\n');
         }
-        // A running task's output is never the whole of anything.
+        let ended = ended.or_else(|| (process.exit).map(|(code, whole)| How::Exit { code, whole }));
+        let last = (lines.first)
+            .saturating_add(lines.returned)
+            .saturating_sub(1)
+            .max(lines.first);
+        text.push_str(&status(id, ended, Some((lines.first, last))));
+        // What was kept is never known to be all that was written.
         let coverage = Coverage::Partial { left: 0 };
-        let source = format!("{}#L{}", call.subject, lines.first);
-        note(text, Status::Ok, coverage, Some(source))
+        note(text, Status::Ok, coverage, Some(named(id, ended)))
     }
+}
+
+/// The lines a `read` covers: from the first it had not seen whole.
+fn covered(read: u64, newlines: u64, new: &str) -> Option<(u64, u64)> {
+    if new.is_empty() {
+        return None;
+    }
+    let unended = u64::from(!new.ends_with('\n'));
+    Some((read.saturating_add(1), newlines.saturating_add(unended)))
+}
+
+/// A result's last line: the task, how it stands, and the lines shown.
+fn status(id: u64, ended: Option<How>, lines: Option<(u64, u64)>) -> String {
+    let now = ended.map_or_else(|| "running".into(), words);
+    let lines = match lines {
+        None => String::new(),
+        Some((first, last)) if first >= last => format!(" · line {first}"),
+        Some((first, last)) => format!(" · lines {first}-{last}"),
+    };
+    format!("task {id}: {now}{lines}\n")
 }
 
 #[cfg(test)]
@@ -213,5 +279,17 @@ mod tests {
         assert!(shown.len() < HEAD + TAIL + 100, "{}", shown.len());
         let from = drained.total - 3;
         assert_eq!(since(&drained, from), "xxx");
+    }
+
+    #[test]
+    fn a_read_says_the_lines_it_covers_and_reads_a_part_line_again() {
+        assert_eq!(covered(0, 2, "one\ntwo\n"), Some((1, 2)));
+        assert_eq!(covered(2, 2, "three, not ended"), Some((3, 3)));
+        assert_eq!(covered(2, 3, " yet\n"), Some((3, 3)));
+        assert_eq!(covered(3, 3, ""), None);
+        assert_eq!(
+            status(1, None, Some((1, 2))),
+            "task 1: running · lines 1-2\n"
+        );
     }
 }

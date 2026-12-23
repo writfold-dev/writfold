@@ -49,13 +49,23 @@ pub enum TaskFact {
     /// it is released to the task's owner, the end is told.
     Heard { call: CallId, id: u64 },
     /// The command exited and its output is at its end, or `whole` is false.
-    Exited { id: u64, code: i32, whole: bool },
+    Exited {
+        id: u64,
+        code: i32,
+        whole: bool,
+        /// How long it ran, and how many lines it wrote.
+        ran_s: u64,
+        lines: u64,
+    },
     /// The task's start could not be carried out, and why.
     NotStarted { id: u64, why: String },
     /// The operator's stop.
     Stop { id: u64 },
     /// How long the task has run, on a clock that does not jump.
     Clock { id: u64, ran_s: u64 },
+    /// The session is idle and nothing of the operator's is waiting: start
+    /// a turn if an end may wake the model.
+    Wake,
 }
 
 /// Why a call about a task is refused.

@@ -109,6 +109,15 @@ pub struct Outcome {
 impl Outcome {
     /// The trailer every result ends with, in Core's vocabulary.
     pub fn trailer(&self) -> String {
+        // A result about a task names it and its state (#989).
+        if let Some(task) = (self.receipt.source.as_deref()).filter(|s| s.starts_with("task=")) {
+            let coverage = match self.receipt.coverage {
+                Coverage::Whole => "complete",
+                Coverage::Partial { .. } => "partial",
+                Coverage::Unknown => "none",
+            };
+            return format!("# {task} coverage={coverage}");
+        }
         let coverage = match self.receipt.coverage {
             Coverage::Whole => "coverage=complete".to_owned(),
             Coverage::Partial { left } => format!("coverage=partial left={left}"),
@@ -121,12 +130,34 @@ impl Outcome {
 }
 
 impl Receipt {
+    /// `task=N state=S coverage=complete|partial|none`, after the `# `.
+    fn of_task(rest: &str) -> Option<Receipt> {
+        let (source, coverage) = rest.rsplit_once(" coverage=")?;
+        let coverage = match coverage {
+            "complete" => Coverage::Whole,
+            "partial" => Coverage::Partial { left: 0 },
+            "none" => Coverage::Unknown,
+            _ => return None,
+        };
+        let (id, state) = source.strip_prefix("task=")?.split_once(" state=")?;
+        let named = id.parse::<u64>().is_ok() && !state.is_empty() && !state.contains(' ');
+        named.then(|| Receipt {
+            record: None,
+            source: Some(source.to_owned()),
+            coverage,
+            lines: None,
+        })
+    }
+
     /// A trailer read back (`# coverage=complete|partial left=N|unknown
     /// source=S record=R`, the grammar [`Outcome::trailer`] writes); `None`
     /// for any other line. `source=none` and `record=unrecorded` read as
     /// absent. The line counts are not in the trailer.
     pub fn parse(line: &str) -> Option<Receipt> {
         let rest = line.strip_prefix("# ")?;
+        if rest.starts_with("task=") {
+            return Self::of_task(rest);
+        }
         let mut words = rest.split(' ');
         let coverage = match words.next()? {
             "coverage=complete" => Coverage::Whole,
@@ -247,5 +278,36 @@ mod tests {
                     .contains(&kind.event_kind())
             );
         }
+    }
+}
+
+#[cfg(test)]
+mod task_trailer {
+    use super::*;
+
+    #[test]
+    fn a_result_about_a_task_names_it_and_reads_back() {
+        for (coverage, word) in [
+            (Coverage::Unknown, "none"),
+            (Coverage::Partial { left: 0 }, "partial"),
+            (Coverage::Whole, "complete"),
+        ] {
+            let receipt = Receipt {
+                record: None,
+                source: Some("task=1 state=running".into()),
+                coverage,
+                lines: None,
+            };
+            let outcome = Outcome {
+                did: Vec::new(),
+                status: Status::Ok,
+                text: String::new(),
+                receipt: receipt.clone(),
+            };
+            let trailer = outcome.trailer();
+            assert_eq!(trailer, format!("# task=1 state=running coverage={word}"));
+            assert_eq!(Receipt::parse(&trailer), Some(receipt));
+        }
+        assert_eq!(Receipt::parse("# task=x state=running coverage=none"), None);
     }
 }

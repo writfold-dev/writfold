@@ -48,6 +48,9 @@ impl Engine {
         if self.phase(agent) != Some(Phase::Idle) {
             return;
         }
+        if agent == AgentId::MAIN {
+            self.operator_spoke();
+        }
         let text = message.text;
         out.push(Command::Show(View::Prompt {
             agent,
@@ -264,6 +267,9 @@ impl Engine {
 
     pub(super) fn ended(&mut self, agent: AgentId, how: Ended, out: &mut Vec<Command>) {
         out.push(Command::Show(View::TurnEnded { agent, how }));
+        if agent == AgentId::MAIN {
+            self.turn_over(how);
+        }
         self.drop_brought(agent);
         self.keep_owed(agent, how);
         // Before anything is sealed or reported: a child's tasks end with it.
@@ -296,6 +302,10 @@ impl Engine {
 
     fn report_end(&mut self, agent: AgentId, how: Ended, out: &mut Vec<Command>) {
         let broke = self.broke.remove(&agent);
+        let tasks = match agent {
+            AgentId::MAIN => Vec::new(),
+            child => self.told_tasks(child),
+        };
         let Some(state) = self.agents.get_mut(&agent) else {
             return;
         };
@@ -310,6 +320,7 @@ impl Engine {
         let spent = how == Ended::Interrupted && std::mem::take(&mut state.spent);
         let mut notes: Vec<String> = stopped.iter().map(super::report::stopped_note).collect();
         notes.extend(state.sealed.clone().filter(|note| !note.is_empty()));
+        notes.extend(tasks);
         // A child whose stop was still refused when its bound ran out says
         // what it still owed (#725): the parent reads it in the report.
         if how == Ended::Unsettled

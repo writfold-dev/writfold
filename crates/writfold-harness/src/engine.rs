@@ -481,6 +481,9 @@ impl Engine {
         }
         self.request_failed(agent, reason, out);
         self.interrupt(agent, out);
+        if agent == AgentId::MAIN {
+            self.turn_failed();
+        }
     }
 
     /// Give one input to an agent's turn and carry out what it answers.

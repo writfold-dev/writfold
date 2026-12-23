@@ -181,6 +181,9 @@ themselves.
   nothing starts until they press Enter; the note waits.
 - **Never with no operator.** A sitting a program drives ends with its
   turn, and its tasks with it.
+- **Never over the operator.** While there is text in the prompt box, or a
+  question, a list or a screen is open, the wake waits; what the operator
+  sends then carries the note.
 - Only a task of the main agent wakes. A child's tasks end with the
   child.
 - A woken turn is a turn: every rule, gate and stop applies, and it has
@@ -489,3 +492,7 @@ Each has a default, taken.
 - 2026-12-23: `How::NotStarted` added, for a start whose line cannot be
   written or whose process does not come up: an exit would say a program
   ran. Told on release of the starting call's result.
+- 2026-12-23: a wake waits while anything of the operator's is in the box
+  or open. A woken turn's request carries the note and no prompt, so a
+  rewind counts the operator's prompts and no other. The note reads
+  `[tasks] task 2 ended: ...`, one line each.

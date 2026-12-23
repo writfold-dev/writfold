@@ -2,6 +2,8 @@
 use super::*;
 use std::fs;
 
+mod tasks;
+
 fn file(dir: &Path, name: &str, body: &str) -> PathBuf {
     let path = dir.join(name);
     if let Some(parent) = path.parent() {

@@ -23,6 +23,7 @@ pub(super) fn encode(setup: &writfold_harness::event::Setup) -> Value {
         "servers": s.servers.iter().map(|x| json!([x.name, x.command])).collect::<Vec<_>>(),
         "never_outside": s.never_outside,
         "confirm": s.confirm, "ask_wait_s": s.ask_wait_s,
+        "tasks": [s.tasks.session, s.tasks.agent, s.tasks.hours, s.tasks.wakes, s.tasks.wake],
         "own_trees": setup.own_trees, "no_operator": setup.no_operator,
     })
 }
@@ -47,6 +48,29 @@ fn words_of(v: &Value) -> Result<Vec<String>, String> {
                 .ok_or("configure: not text".to_owned())
         })
         .collect()
+}
+
+/// `[tasks]` as journaled; a journal from before it had none of it said.
+fn tasks_of(v: &Value) -> Result<writfold_harness::standings::Tasks, String> {
+    if v.is_null() {
+        return Ok(Default::default());
+    }
+    let number = |at: usize| {
+        v[at]
+            .as_u64()
+            .ok_or("configure: a task setting is not a number")
+    };
+    let small =
+        |at| usize::try_from(number(at)?).map_err(|_| "configure: a task setting is too big");
+    Ok(writfold_harness::standings::Tasks {
+        session: small(0)?,
+        agent: small(1)?,
+        hours: number(2)?,
+        wakes: u32::try_from(number(3)?).map_err(|_| "configure: too many wakes")?,
+        wake: v[4]
+            .as_bool()
+            .ok_or("configure: wake is not true or false")?,
+    })
 }
 
 pub(super) fn decode(v: &Value) -> Result<writfold_harness::event::Setup, String> {
@@ -90,6 +114,7 @@ pub(super) fn decode(v: &Value) -> Result<writfold_harness::event::Setup, String
             never_outside,
             confirm: v["confirm"].as_bool().ok_or("configure: no confirm")?,
             ask_wait_s: v["ask_wait_s"].as_u64(),
+            tasks: tasks_of(&v["tasks"])?,
         },
         own_trees: v["own_trees"].as_bool().ok_or("configure: no own_trees")?,
         no_operator: v["no_operator"]

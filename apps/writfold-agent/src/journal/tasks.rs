@@ -21,8 +21,16 @@ pub(super) fn encode(fact: &TaskFact) -> Value {
             json!({"ask": {"call": call.0, "id": id, "stop": stop}})
         }
         TaskFact::Heard { call, id } => json!({"heard": {"call": call.0, "id": id}}),
-        TaskFact::Exited { id, code, whole } => {
-            json!({"exited": {"id": id, "code": code, "whole": whole}})
+        TaskFact::Wake => json!({"wake": {}}),
+        TaskFact::Exited {
+            id,
+            code,
+            whole,
+            ran_s,
+            lines,
+        } => {
+            json!({"exited": {"id": id, "code": code, "whole": whole,
+                "ran_s": ran_s, "lines": lines}})
         }
         TaskFact::NotStarted { id, why } => json!({"not_started": {"id": id, "why": why}}),
         TaskFact::Stop { id } => json!({"stop": {"id": id}}),
@@ -78,7 +86,10 @@ pub(super) fn decode(v: &Value) -> Result<TaskFact, String> {
                 .and_then(|code| i32::try_from(code).ok())
                 .ok_or("an exit without its code")?,
             whole: flag(v, "whole")?,
+            ran_s: number(v, "ran_s")?,
+            lines: number(v, "lines")?,
         },
+        "wake" => TaskFact::Wake,
         "not_started" => TaskFact::NotStarted {
             id: number(v, "id")?,
             why: text(v, "why")?,

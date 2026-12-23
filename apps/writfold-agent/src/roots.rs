@@ -50,6 +50,8 @@ pub struct Declared {
     pub effects: Vec<(String, String, usize)>,
     /// `[outside] never`: commands that never run outside the sandbox.
     pub never: Vec<String>,
+    /// `[tasks]` (#989): each key said, with its value and line.
+    pub tasks: Vec<(String, String, usize)>,
     /// `[ask] wait_s`: seconds a request waits for the operator, and its line.
     pub ask_wait: Option<(u64, usize)>,
     /// `[mcp.NAME]`: the servers the host may start to publish (#469). Only
@@ -112,7 +114,7 @@ impl Declared {
 
     /// The table a `[name]` line opens.
     fn table(&mut self, name: &str, line: usize) -> Result<&'static str, String> {
-        const TABLES: [&str; 11] = [
+        const TABLES: [&str; 12] = [
             "run",
             "effects",
             "outside",
@@ -124,6 +126,7 @@ impl Declared {
             "screen",
             "usage",
             "reports",
+            "tasks",
         ];
         if let Some(server) = name.strip_prefix("mcp.") {
             self.mcp.push(crate::mcp::Server::named(server, line));
@@ -261,6 +264,9 @@ pub fn parse(text: &str) -> Result<Declared, String> {
                 declared
                     .effects
                     .push((name.to_owned(), word.to_owned(), n + 1));
+            }
+            ("tasks", "session" | "agent" | "hours" | "wakes" | "wake") => {
+                declared.tasks.push((key.into(), value.into(), n + 1));
             }
             ("ask", "wait_s") => {
                 let seconds = value

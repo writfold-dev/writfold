@@ -11,7 +11,7 @@ use std::path::PathBuf;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::{Duration, Instant};
 use writfold_core::native::grants::Grants;
-use writfold_core::native::task::{How, Refusal};
+use writfold_core::native::task::{How, Limits};
 use writfold_harness::event::{Bounds, TaskFact, TaskOrder, Why};
 use writfold_harness::id::{AgentId, CallId};
 use writfold_harness::standings::lasting;
@@ -49,6 +49,7 @@ enum Answer {
 
 /// One task's process.
 struct Process {
+    command: String,
     /// Gone once its exit was taken or it was killed.
     left: Left,
     /// Its exit status and whether all its output was read.
@@ -56,8 +57,8 @@ struct Process {
     life_s: u64,
     /// Its age was reported.
     expired: bool,
-    /// The bytes each agent has read.
-    read: BTreeMap<AgentId, usize>,
+    /// The bytes and whole lines each agent has read.
+    read: BTreeMap<AgentId, (usize, u64)>,
 }
 
 #[derive(Default)]
@@ -67,6 +68,8 @@ struct State {
     asking: BTreeMap<CallId, Call>,
     answers: BTreeMap<CallId, Answer>,
     facts: Vec<TaskFact>,
+    /// The session's `[tasks]`, for the next start.
+    bounds: Bounds,
 }
 
 /// Where a task's command runs.
@@ -86,6 +89,21 @@ pub struct Host {
     /// [`LASTING`].
     pub on: bool,
     state: Mutex<State>,
+}
+
+impl Process {
+    /// Its exit, the first time it is seen.
+    fn exited(&mut self, id: u64) -> Option<TaskFact> {
+        let exit = self.left.poll(PATIENCE)?;
+        self.exit = Some((exit.code, exit.whole));
+        Some(TaskFact::Exited {
+            id,
+            code: exit.code,
+            whole: exit.whole,
+            ran_s: self.left.age().as_secs(),
+            lines: self.left.log().lines,
+        })
+    }
 }
 
 fn note(text: String, status: Status, coverage: Coverage, source: Option<String>) -> Outcome {
@@ -123,6 +141,17 @@ impl Host {
             on,
             state: Mutex::default(),
         }
+    }
+
+    /// Take the session's `[tasks]` for the starts that follow.
+    pub fn bound(&self, tasks: &writfold_harness::standings::Tasks) {
+        self.state().bounds = Bounds {
+            limits: Limits {
+                session: tasks.session,
+                agent: tasks.agent,
+            },
+            life_s: tasks.hours.saturating_mul(3600),
+        };
     }
 
     fn state(&self) -> MutexGuard<'_, State> {
@@ -174,7 +203,7 @@ impl Host {
             call: call.id,
             contained: sandbox::available(),
             ignored,
-            bounds: Bounds::default(),
+            bounds: self.state().bounds,
         })
     }
 
@@ -263,14 +292,16 @@ impl Host {
             session,
         );
         let left = Left::start(&command).map_err(|why| why.to_string())?;
+        let mut state = self.state();
         let process = Process {
+            command: line.to_owned(),
             left,
             exit: None,
-            life_s: Bounds::default().life_s,
+            life_s: state.bounds.life_s,
             expired: false,
             read: BTreeMap::new(),
         };
-        self.state().processes.insert(id, process);
+        state.processes.insert(id, process);
         Ok(())
     }
 
@@ -279,14 +310,7 @@ impl Host {
         let mut state = self.state();
         let state = &mut *state;
         for (&id, process) in &mut state.processes {
-            if let Some(exit) = process.left.poll(PATIENCE) {
-                process.exit = Some((exit.code, exit.whole));
-                state.facts.push(TaskFact::Exited {
-                    id,
-                    code: exit.code,
-                    whole: exit.whole,
-                });
-            }
+            state.facts.extend(process.exited(id));
             let ran_s = process.left.age().as_secs();
             if process.exit.is_none() && !process.expired && ran_s >= process.life_s {
                 process.expired = true;
@@ -309,14 +333,7 @@ impl Host {
                 let Some(process) = state.processes.get_mut(&id) else {
                     break;
                 };
-                if let Some(exit) = process.left.poll(PATIENCE) {
-                    process.exit = Some((exit.code, exit.whole));
-                    state.facts.push(TaskFact::Exited {
-                        id,
-                        code: exit.code,
-                        whole: exit.whole,
-                    });
-                }
+                state.facts.extend(process.exited(id));
                 let now = process.left.log().lines;
                 let wrote = *lines.get_or_insert(now) != now;
                 if wrote || process.exit.is_some() {
@@ -351,7 +368,7 @@ impl Tool for Host {
         };
         match answer {
             None => failed("error: the harness has no answer for this call".into()),
-            Some(Answer::Refused(why)) => failed(refused(why)),
+            Some(Answer::Refused(why)) => failed(self.refused(why)),
             Some(Answer::NotStarted(why)) => failed(format!("not started: {why}")),
             Some(Answer::Started {
                 id,
@@ -361,7 +378,7 @@ impl Tool for Host {
                 said::started(id, &call.subject, &writable, network),
                 Status::Ok,
                 Coverage::Unknown,
-                None,
+                Some(said::named(id, None)),
             ),
             Some(Answer::Show {
                 id,
@@ -369,21 +386,6 @@ impl Tool for Host {
                 unstarted,
             }) => self.shown(call, id, (ended, unstarted)),
         }
-    }
-}
-
-fn refused(why: Why) -> String {
-    match why {
-        Why::NoSuchTask => "error: there is no task of that number".into(),
-        Why::NotYours => "error: that task is not yours: an agent reads and stops its own tasks and its descendants'".into(),
-        Why::Start(why) => match why {
-            Refusal::Run(barred) => barred::said(barred),
-            Refusal::Outside => "not started: a task never leaves the sandbox\nnext: run it in the foreground".into(),
-            Refusal::Writes => "not started: a task writes only folders Git ignores, and this call names one to write\nnext: run it in the foreground".into(),
-            Refusal::OwnerEnded | Refusal::SessionEnded => "not started: no task starts in a session or an agent that has ended".into(),
-            Refusal::SessionFull | Refusal::AgentFull => "not started: the most tasks that run at once are running\nnext: stop one with `task`, or wait for one to end".into(),
-            Refusal::NoNumber => "not started: there is no task number left".into(),
-        },
     }
 }
 

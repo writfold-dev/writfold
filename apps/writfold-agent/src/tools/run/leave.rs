@@ -36,6 +36,13 @@ pub struct Log {
     closed: bool,
 }
 
+impl Log {
+    /// Nothing more is taken: the task was stopped or has ended.
+    pub fn is_closed(&self) -> bool {
+        self.closed
+    }
+}
+
 /// An exit, said once.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub struct Exit {

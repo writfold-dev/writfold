@@ -1,0 +1,157 @@
+//! What an agent is told of its tasks' ends, and the wake (#989). Whether
+//! an end is due, and whether it may start a turn, are `native::task`'s.
+use super::Held;
+use crate::engine::Engine;
+use crate::event::{Command, Released, View};
+use crate::id::AgentId;
+use crate::turn::{Ended, Input, Phase};
+use writfold_core::native::budget;
+use writfold_core::native::task::{self, How, Last, Quiet, Sitting, Stopper};
+
+/// `3 m 12 s`.
+fn span(seconds: u64) -> String {
+    let (hours, minutes, seconds) = (seconds / 3600, seconds / 60 % 60, seconds % 60);
+    match (hours, minutes) {
+        (0, 0) => format!("{seconds} s"),
+        (0, _) => format!("{minutes} m {seconds} s"),
+        _ => format!("{hours} h {minutes} m"),
+    }
+}
+
+/// The note's row for one ended task.
+fn row(held: &Held) -> Option<String> {
+    let task::State::Ended(how) = held.task.state else {
+        return None;
+    };
+    let id = held.task.id;
+    let took = held.took.map_or_else(String::new, |(ran_s, lines)| {
+        let s = if lines == 1 { "" } else { "s" };
+        format!(" after {} · {lines} line{s}", span(ran_s))
+    });
+    let how = match how {
+        How::Exit { code, whole } => {
+            let cut = if whole { "" } else { ", output may be missing" };
+            format!("ended: exit {code}{took}{cut}")
+        }
+        How::Stopped(Stopper::Operator) => "ended: stopped by the operator".to_owned(),
+        How::Stopped(Stopper::Agent(agent)) => format!("ended: stopped by agent {agent}"),
+        How::OwnerEnded => "ended: its agent ended".to_owned(),
+        How::SessionEnded => "ended with the session".to_owned(),
+        How::Limit => format!("ended: stopped at the {} hour limit", held.life_s / 3600),
+        How::Lost => {
+            return Some(format!(
+                "task {id} ({}) was running when the session ended. It is not running now.",
+                held.command
+            ));
+        }
+        How::NotStarted => {
+            let why = held.unstarted.as_deref().unwrap_or("no reason was kept");
+            return Some(format!("task {id} not started: {why}"));
+        }
+    };
+    let read = if held.gone {
+        String::new()
+    } else {
+        format!(" · read: task {{\"id\": {id}, \"do\": \"read\"}}")
+    };
+    Some(format!("task {id} {how}{read}"))
+}
+
+impl Engine {
+    /// The rows of the ends `agent` has not been told, which now it is.
+    pub(crate) fn told_tasks(&mut self, agent: AgentId) -> Vec<String> {
+        let reader = u64::from(agent.0);
+        let mut rows = Vec::new();
+        for held in &mut self.tasks.held {
+            if task::due(held.task, reader) {
+                rows.extend(row(held));
+                held.task = task::noted(held.task, reader);
+            }
+        }
+        rows
+    }
+
+    /// Put the ends `agent` has not heard of into the request that leaves,
+    /// after every result in it: one note however many.
+    pub(crate) fn note_tasks(
+        &mut self,
+        agent: AgentId,
+        released: &mut Vec<Released>,
+        out: &mut Vec<Command>,
+    ) {
+        let rows = self.told_tasks(agent);
+        if rows.is_empty() {
+            return;
+        }
+        let (source, text) = ("tasks".to_owned(), rows.join("\n"));
+        out.push(Command::Show(View::Injected {
+            agent,
+            source: source.clone(),
+            text: text.clone(),
+        }));
+        released.push(Released::Note { source, text });
+    }
+
+    /// The main agent's turn ended so.
+    pub(crate) fn turn_over(&mut self, how: Ended) {
+        self.tasks.last = Some(match how {
+            Ended::Interrupted => Last::Stopped,
+            Ended::Settled | Ended::Unsettled | Ended::Declined | Ended::Held => Last::ByItself,
+        });
+    }
+
+    /// The main agent's turn ended because its request failed.
+    pub(crate) fn turn_failed(&mut self) {
+        self.tasks.last = Some(Last::Failed);
+    }
+
+    /// The operator spoke: the wakes are counted again.
+    pub(crate) fn operator_spoke(&mut self) {
+        self.tasks.wakes = task::counted(self.tasks.wakes, true);
+    }
+
+    /// Whether an ended task may start a turn now. The host adds what only
+    /// it knows: that nothing of the operator's waits in its prompt box.
+    pub fn wake_due(&self) -> bool {
+        let Some(last) = self.tasks.last else {
+            return false;
+        };
+        let settings = self.standings.tasks;
+        let quiet = Quiet {
+            sitting: if self.no_operator {
+                Sitting::Headless
+            } else {
+                Sitting::Terminal
+            },
+            idle: self.phase(AgentId::MAIN) == Some(Phase::Idle)
+                && self.free()
+                && !self.tasks.over
+                && self.waiting().is_empty(),
+            last,
+            wakes: self.tasks.wakes,
+            limit: settings.wakes,
+            on: settings.wake,
+        };
+        (self.tasks.held.iter()).any(|held| task::wakes(held.task, quiet))
+    }
+
+    /// Start a turn whose prompt is the note: nothing of the operator's is
+    /// added to the conversation, and the request carries the note.
+    pub(super) fn task_wake(&mut self, out: &mut Vec<Command>) {
+        if !self.wake_due() {
+            return;
+        }
+        self.tasks.wakes = task::counted(self.tasks.wakes, false);
+        out.push(Command::Show(View::Notice {
+            agent: AgentId::MAIN,
+            text: "woken: a background task ended".to_owned(),
+        }));
+        let fuel = self.limits.root_fuel;
+        if let Some(state) = self.agents.get_mut(&AgentId::MAIN) {
+            state.prompt = None;
+            state.budget = budget::root(fuel, budget::DEFAULT_DEPTH);
+        }
+        let wait = self.fresh();
+        self.advance(AgentId::MAIN, Input::Prompt(wait), out);
+    }
+}
