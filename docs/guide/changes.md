@@ -10,6 +10,7 @@ A line marked **fix** changed an answer that was wrong; anything depending on th
 
 ## Unreleased
 
+- **fix: an asset's `verified_at` or `ttl` that cannot be read is `!unverifiable`** ([#942](https://github.com/writfold-dev/writfold/issues/942)). It read as fresh: no flag, and `stale` said nothing. `stale` now lists the asset with the value it could not read and counts it in `unverifiable`, so it exits 2.
 - **fix: a cut `kb` answer says in words that it was cut** ([#943](https://github.com/writfold-dev/writfold/issues/943)). A note counts the rows not shown and gives the cursor and the budget. `omitted=` in the last line alone was read as a whole list.
 - **`/usage` and `/model` run `codex`** ([#1114](https://github.com/writfold-dev/writfold/issues/1114)). On a ChatGPT plan, with OpenAI's Codex CLI on your `PATH`, one short `codex app-server` asks what is left of the plan. `[usage] ask = false` turns it off.
 - **You choose how much a report asks of you** ([#892](https://github.com/writfold-dev/writfold/issues/892)): `[effects] report = "ask"`, `"held"` or `"off"` in a harness file, and `[reports] deny` and `to` in your own. `/status` shows it.
