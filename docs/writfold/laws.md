@@ -4570,7 +4570,7 @@ named_write_never_starts (top a named ignored roster p id writable network) (w :
 ```
 
 - Implemented by: `native.task.writes`
-- Caught by: `task-law-named-written`
+- Caught by: `task-law-outside-starts`, `task-law-named-written`
 
 ### `Calculus.Task.task_tree_read_only`
 
@@ -4581,7 +4581,7 @@ task_tree_read_only {top a named ignored roster p id writable network} (h : star
 ```
 
 - Implemented by: `native.task.start`
-- Caught by: `task-law-tree-writable`
+- Caught by: `task-law-outside-starts`, `task-law-tree-writable`
 
 ### `Calculus.Task.limits_hold`
 
@@ -4592,7 +4592,7 @@ limits_hold {top a named ignored roster p id writable network} (h : start top a 
 ```
 
 - Implemented by: `native.task.running`, `native.task.start`
-- Caught by: `task-law-over-session-limit`, `task-law-over-agent-limit`
+- Caught by: `task-law-outside-starts`, `task-law-over-session-limit`, `task-law-over-agent-limit`
 
 ### `Calculus.Task.lower_never_raises`
 
@@ -4614,7 +4614,7 @@ no_start_after_end (top a named ignored roster p id writable network) (e : p.own
 ```
 
 - Implemented by: `native.task.start`
-- Caught by: `task-law-ended-owner-starts`
+- Caught by: `task-law-outside-starts`, `task-law-ended-owner-starts`
 
 ### `Calculus.Task.le_foldl_max`
 
@@ -4645,7 +4645,7 @@ number_fresh {top a named ignored roster p id writable network} (h : start top a
 ```
 
 - Implemented by: `native.task.start`
-- Caught by: `task-law-number-again`
+- Caught by: `task-law-highest-forgets`, `task-law-outside-starts`, `task-law-number-again`
 
 ### `Calculus.Task.ends_once`
 
@@ -4678,7 +4678,7 @@ stop_names_identity (t : Task) (k : Nat) (who : Stopper) (h : k ≠ t.id) : appl
 ```
 
 - Implemented by: `native.task.apply`
-- Caught by: `task-law-stop-by-place`
+- Caught by: `task-law-end-rewritten`, `task-law-stop-by-place`
 
 ### `Calculus.Task.only_own_or_below`
 
@@ -4700,7 +4700,7 @@ limit_ends_at_limit (t : Task) (id ran limit : Nat) (h : apply t (.clock id ran 
 ```
 
 - Implemented by: `native.task.apply`
-- Caught by: `task-law-clock-early`
+- Caught by: `task-law-end-rewritten`, `task-law-clock-early`
 
 ### `Calculus.Task.owner_end_ends`
 
@@ -4711,7 +4711,7 @@ owner_end_ends (t : Task) : takes (apply t (.ownerEnded t.owner)) = false
 ```
 
 - Implemented by: `native.task.apply`
-- Caught by: `task-law-owner-keeps`
+- Caught by: `task-law-end-rewritten`, `task-law-owner-keeps`
 
 ### `Calculus.Task.session_end_ends`
 
@@ -4722,7 +4722,7 @@ session_end_ends (t : Task) : takes (apply t .sessionEnded) = false
 ```
 
 - Implemented by: `native.task.apply`
-- Caught by: `task-law-session-keeps`
+- Caught by: `task-law-end-rewritten`, `task-law-session-keeps`
 
 ### `Calculus.Task.no_output_after_end`
 
@@ -4853,7 +4853,7 @@ Over any run of turns the wakes since the operator's last prompt stay within the
 wake_bounded (top limit : Nat) (turns : List Turn) : turns.foldl (turn top limit) 0 ≤ limit
 ```
 
-- Caught by: `task-law-wake-fourth`
+- Caught by: `task-law-count-reset`
 
 ### `Calculus.Task.takes_apply`
 
