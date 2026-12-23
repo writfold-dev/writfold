@@ -15,6 +15,9 @@ fn loaded_from(name: &str) -> bool {
 
 /// Whether `folder` holds what programs load beside a `bin`, not programs.
 pub(super) fn holds_no_program(folder: &Path) -> bool {
+    if folder.ends_with("lib/node_modules/npm/node_modules") {
+        return true;
+    }
     folder
         .file_name()
         .and_then(|name| name.to_str())
@@ -37,10 +40,20 @@ fn of_prefix(prefix: &Path) -> Vec<PathBuf> {
     all
 }
 
+/// What npm runs from inside its package (#1112). The package holds an
+/// `.npmrc` of npm's own, so neither it nor the `lib` around it is named.
+const NPM_PARTS: [&str; 5] = ["bin", "lib", "node_modules", "index.js", "package.json"];
+
+/// The folder of npm's package that `file` is in: `PREFIX/lib/node_modules/npm`.
+fn npm_of(file: &Path) -> Option<&Path> {
+    file.ancestors()
+        .find(|folder| folder.ends_with("lib/node_modules/npm"))
+}
+
 /// The folders to name beside those on the links of `file`: what its own
 /// `PREFIX` holds for it, and the `lib` beside a `bin` of `chain` that the
-/// program itself lies in. Each is a real folder, under home, and no
-/// `PREFIX` is home.
+/// program itself lies in; for npm, the parts of its package instead. Each
+/// is a real folder or file, under home, and no `PREFIX` is home.
 pub(super) fn beside(file: &Path, chain: &[PathBuf], home: &Path) -> Vec<PathBuf> {
     let home = std::fs::canonicalize(home).unwrap_or_else(|_| home.to_owned());
     let Ok(real) = std::fs::canonicalize(file) else {
@@ -54,14 +67,22 @@ pub(super) fn beside(file: &Path, chain: &[PathBuf], home: &Path) -> Vec<PathBuf
         .parent()
         .and_then(prefix_of)
         .map_or_else(Vec::new, |prefix| of_prefix(&prefix));
-    let around = chain.iter().filter_map(|bin| prefix_of(bin));
-    all.extend(
-        around
-            .map(|prefix| prefix.join("lib"))
-            .filter(|lib| real.starts_with(lib)),
-    );
+    match npm_of(&real).filter(|npm| npm.starts_with(&home)) {
+        Some(npm) => all.extend(NPM_PARTS.map(|part| npm.join(part))),
+        None => {
+            let around = chain.iter().filter_map(|bin| prefix_of(bin));
+            all.extend(
+                around
+                    .map(|prefix| prefix.join("lib"))
+                    .filter(|lib| real.starts_with(lib)),
+            );
+        }
+    }
     // Not through a link: what is named is what is shown.
-    all.retain(|folder| std::fs::symlink_metadata(folder).is_ok_and(|meta| meta.is_dir()));
+    let named = |meta: std::fs::Metadata| meta.is_dir() || meta.is_file();
+    all.retain(|folder| std::fs::symlink_metadata(folder).is_ok_and(named));
+    // A folder of the links is named already.
+    all.retain(|folder| !chain.contains(folder));
     all.sort();
     all.dedup();
     all

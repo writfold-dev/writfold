@@ -352,7 +352,6 @@ impl Tool for Run {
         let observed = self.attributed(mounts, (&before, cached), cut, call.id);
         if !open && matches!(ended, Ended::Exited(Some(code)) if code != 0) {
             text.push_str(&barred::no_sign_in(words.as_deref(), &roots));
-            text.push_str(&barred::no_npm(words.as_deref(), &roots, home.as_deref()));
             text.push_str(crate::roots::only_the_registry(&roots, &text).unwrap_or_default());
             if let Some(unloaded) = barred::unloaded(&text) {
                 let note = barred::library(call.id, unloaded, &self.roots);

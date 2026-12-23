@@ -333,11 +333,12 @@ above. A no is kept too, in `~/.config/writfold/refused-tool-roots`: delete
 its lines to be asked again. `esc` keeps nothing, so the next start asks. A
 later start asks only about a folder never answered, for example after your
 tool manager moved a program. With `--prompt` or a script nothing is asked or
-added. `npm` installed under your home does not run in commands yet, nor does
-a `node` that loads libraries from its own `lib`
-([#1112](https://github.com/writfold-dev/writfold/issues/1112)): the `lib` both
-need holds an `.npmrc` of npm's own, and a folder with such a file is never
-shown. The box says so, and a failed `npm` says it in its result. A yes looks at each folder
+added. npm keeps itself in `lib/node_modules/npm`, beside an `.npmrc` of its
+own, and a folder with such a file is never shown: the box names the parts npm
+runs from there (`bin`, `lib`, `node_modules`, `index.js`, `package.json`), so
+neither that `.npmrc` nor the rest of `lib` becomes readable. A `node` that
+loads libraries from its own `lib` does not run in commands yet
+([#1112](https://github.com/writfold-dev/writfold/issues/1112)). A yes looks at each folder
 again and names any it does not show. A folder that may not be shown is noted
 in `~/.config/writfold/left-tool-roots` and not walked again until the folder
 itself changes; delete its line to have it looked at anew. Where your `rustc`
