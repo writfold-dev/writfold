@@ -2,7 +2,7 @@
 rfc: "2026-12-23-background-tasks"
 title: "Background tasks: a command an agent leaves running, what it may touch, what the model is told, and when it ends"
 status: accepted
-implementation: not-started
+implementation: partial
 authors: [Fable]
 created: 2026-12-23
 updated: 2026-12-23
@@ -108,8 +108,13 @@ refused with `next: run it in the foreground`.
 - The box that asks about the call says so in its head (`run, and leave
   it running`) and names what the task may write and reach.
 - A session approval made for a command line that was not lasting never
-  covers a lasting one, and the other way round. A session approval of
-  folders or of a host covers what it covers today.
+  covers a lasting one, and the other way round.
+- A session approval of folders or of a host made for a lasting call also
+  covers a foreground one. One made for a foreground call never covers a
+  lasting one: a host opened for a call of seconds is not a host opened
+  for eight hours unwatched.
+- The box for a lasting call says that it lasts, so the operator knows
+  what the yes is for.
 - In auto mode a contained task that asks nothing but ignored folders
   starts without a question, as the same `run` would.
 - With no operator, a task that would ask is refused, as a `run` is.
@@ -148,6 +153,11 @@ refused with `next: run it in the foreground`.
   `[task 2 ended: exit 101 after 3 m 12 s · 96 lines · read: task {"id": 2, "do": "read"}]`
 - The note holds no output. Several ended tasks are one note with a row
   each.
+- **The owner's own call that returns the end is the telling**: its
+  `stop`, or a `wait` that returns because the task ended. A `wait` that
+  ran out of time is not. It counts once the result is released into the
+  conversation, also when the turn is stopped right after, and no note
+  follows.
 - **At a context cut** the digest lists the tasks that run, with their
   commands, as it keeps the loaded skills.
 - The session's instructions gain two sentences: what `background` is
@@ -157,6 +167,10 @@ refused with `next: run it in the foreground`.
 
 A task can end with no turn running. Claude Code wakes the model then.
 So does this harness, with bounds.
+
+Only a session whose operator types at a terminal is ever woken. A run of
+one prompt, a piped run and a sitting a program drives never wake by
+themselves.
 
 - When a task ends, no turn runs, and the last turn ended by itself, the
   host starts a turn whose prompt is the note above. The transcript shows
@@ -179,7 +193,9 @@ So does this harness, with bounds.
 ### A running task is not an outcome
 
 - **What is read from a running task is partial.** Its trailer is
-  `coverage=partial`, it never meets a `saw:` requirement, and it is
+  `coverage=partial`, it never meets a `saw:` requirement (the record
+  under it is `unknown`: a `part` record could meet a requirement for
+  some lines), and it is
   never gate credit (`run_never_credits` already says that of every
   command).
 - **The stop site is told.** The facts of a turn's end hold, for each
@@ -201,6 +217,19 @@ So does this harness, with bounds.
 | Its owner's end: a child that reports, fails or is stopped | `ended with <agent>`. The spawn's result names each such task and how to read it |
 | The session's end, or `/clear` | `ended with the session` |
 | Eight hours (`[tasks] hours`, at most 24) | `stopped at the 8 hour limit` |
+
+- **An exit is heard after its output.** The last lines are the ones that
+  matter (the error of a failed build). The host hands the end to the
+  kernel only when the output is at its end, or after a short bounded wait
+  where something the task left behind holds the pipe open; the end then
+  says that output may be missing.
+- **A stop is decided, then the process is killed**, so the kill's exit
+  never rewrites who stopped it. Bytes still in the pipe are dropped.
+- **The clock does not jump with the wall clock and counts the time the
+  machine sleeps** (`CLOCK_BOOTTIME` on Linux, `mach_continuous_time` on
+  macOS): a task left for eight hours has had eight hours, awake or not,
+  and ends at the first look after waking. The row shows the age the
+  kernel is given.
 
 - **Esc ends the turn, its calls and its children. It does not end the
   main agent's tasks.** A server that was left running on purpose should
@@ -224,6 +253,10 @@ running. For each task the journal shows as started and not ended:
 
 - one note with the first request: `[task 1 (npm run dev) was running
   when the session ended. It is not running now.]`;
+- every end that was never said is said then too, one with an end line as
+  well (a session that closed wrote "ended with the session", and the
+  model has to learn that its server is gone), and a child's, which no
+  longer exists, goes to the main agent;
 - it is counted with the uncertain calls when it could write or reach
   the network (`native::stopped::uncertain`), and not when it was bound
   read-only with no network;
@@ -274,12 +307,13 @@ Total functions, proved in `proofs/Calculus/Task.lean`, each linked by
 its `*_implements`.
 
 ```text
-start(call: Asked, admitted: run::Admit, lasting_cover: bool,
-      live: {agent, session}, limits) -> Start(Bound) | Refuse(Why)
-ends(task, event) -> Keep | End(How)        event = Exit | Stop(id) | OwnerEnded(agent) | SessionEnded | Clock
-tell(ended: Set<Id>, told: Set<Id>) -> Set<Id>
-cover(running: bool, run_cover) -> Cover
-wake(idle, untold, last_end, wakes, limit, operator, owner_is_main) -> Wake | Wait
+start(asked, named folders, ignored folders, roster, place) -> Started{id, writable, network} | Refused(why)
+apply(task, event) -> task      event = Exit | Stop(id) | OwnerEnded(agent) | SessionEnded | Clock
+due(task, reader) -> bool;  noted(task, reader) -> task
+resumed(task, owner_live) -> task
+cover(task, run_cover) -> Cover
+wakes(task, quiet) -> bool;  counted(wakes, by_operator) -> wakes
+may(actor, owner, above) -> bool
 ```
 
 | Law | Says |
@@ -287,7 +321,7 @@ wake(idle, untold, last_end, wakes, limit, operator, owner_is_main) -> Wake | Wa
 | `task_within_run` | `Start` only if `native::run::admit` admits the same call. A task reaches nothing its foreground `run` would not: same site, same rules |
 | `task_always_contained` | Never `Start` for a call that asked `outside`, or where containment is not available |
 | `task_tree_read_only` | The bound of a `Start` never holds the work tree or a named folder as writable; its writable places are a subset of the unobserved folders the host named |
-| `lasting_needs_its_own_yes` | A session cover made for a call that was not lasting never passes a lasting one (`native::approval`'s cover gains the bit, and `cover_same_reach` is restated with it) |
+| `lasting_needs_its_own_yes` | A command's session cover never passes between lasting and not lasting, either way; a folder or host cover made for a foreground call never passes a lasting one (`native::approval`'s covers gain the bit) |
 | `limits_hold` | `Start` only below both limits |
 | `stop_names_identity` | `Stop(k)` ends task `k` and no other; a number is never used twice |
 | `owner_end_ends` | `OwnerEnded(a)` ends every task `a` owns; `session_end_ends` every task |
@@ -436,3 +470,12 @@ Each has a default, taken.
   with its owner and the session; a bounded wake when idle; Esc does not
   end the main agent's tasks. Limits: 4 a session, 2 an agent, 8 hours,
   3 wakes. Laws and the model before the engine.
+- 2026-12-23: the yes for folders and hosts gains the bit too, in one
+  direction: a yes to a lasting call covers a foreground one, never the
+  other way round.
+- 2026-12-23: while the laws were written. The owner's `stop` or `wait`
+  that returns the end is its telling; every untold end is said after a
+  resume; an exit is heard after its output; the clock counts sleep; only
+  a terminal session is woken; a running task's record is `unknown`. The
+  kernel calls `run::admit` itself, so a task cannot be started on another
+  call's admission.

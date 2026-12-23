@@ -233,10 +233,10 @@ theorem approval_prefix_implements (words argv : Slice U64) :
 
 /-- Whether a session approval covers a call, for every reach, word list
 and command. -/
-theorem approval_covers_implements (g c : native.approval.Reach) (words : Slice U64)
+theorem approval_covers_implements (g c : native.approval.Reach) (gl l : Bool) (words : Slice U64)
     (argv : Option (Slice U64)) :
-    native.approval.covers g words c argv ⦃ b =>
-      b = Calculus.Approval.covers (approvalReachOf g) (words.val.map (·.val)) (approvalReachOf c)
+    native.approval.covers g gl words c l argv ⦃ b =>
+      b = Calculus.Approval.covers (approvalReachOf g) gl (words.val.map (·.val)) (approvalReachOf c) l
         (argv.map fun a => a.val.map (·.val)) ⦄ := by
   unfold native.approval.covers
   rcases argv with _ | a
@@ -249,10 +249,11 @@ theorem approval_covers_implements (g c : native.approval.Reach) (words : Slice 
       simp [WP.spec_ok, Calculus.Approval.covers, hw]
     · rename_i hb
       have hw : words.val ≠ [] := by simpa [he] using hb
-      cases g <;> cases c <;>
+      cases g <;> cases c <;> cases gl <;> cases l <;>
         first
         | (simp [WP.spec_ok, Calculus.Approval.covers, approvalReachOf, hw]; done)
-        | (apply WP.spec_mono (approval_prefix_implements words a); intro r hr
+        | (simp only [↓reduceIte, Bool.false_eq_true, reduceCtorEq]
+           apply WP.spec_mono (approval_prefix_implements words a); intro r hr
            simp [Calculus.Approval.covers, approvalReachOf, hw, hr])
 
 def folderOf (f : native.approval.Folder) : Calculus.Approval.Folder :=
@@ -334,32 +335,41 @@ theorem approval_within_implements (granted : Slice (alloc.vec.Vec U64)) (path :
   intro r hr
   simpa using hr
 
+/-- Whether one approved folder covers, as the model reads it. -/
+def heldFolder (granted stays : Slice (alloc.vec.Vec U64)) (lasting : Bool)
+    (f : Calculus.Approval.Folder) : Bool :=
+  Calculus.Approval.grantable f &&
+    (if lasting then Calculus.Approval.within (pathsOf stays) f.path
+     else Calculus.Approval.within (pathsOf granted) f.path ||
+       Calculus.Approval.within (pathsOf stays) f.path)
+
 /-- Whether the approved folders cover one folder. -/
-theorem approval_covered_implements (granted : Slice (alloc.vec.Vec U64))
-    (f : native.approval.Folder) :
-    native.approval.covered granted f ⦃ b =>
-      b = (Calculus.Approval.grantable (folderOf f) &&
-        Calculus.Approval.within (pathsOf granted) (folderOf f).path) ⦄ := by
+theorem approval_covered_implements (granted stays : Slice (alloc.vec.Vec U64))
+    (f : native.approval.Folder) (lasting : Bool) :
+    native.approval.covered granted stays f lasting ⦃ b =>
+      b = heldFolder granted stays lasting (folderOf f) ⦄ := by
   unfold native.approval.covered
   step with approval_grantable_implements as ⟨o, ho⟩
   unfold native.approval.within
-  step with approval_within_loop_spec as ⟨held, hh⟩
-  have hh' : held = Calculus.Approval.within (pathsOf granted) (folderOf f).path := by
-    simpa [alloc.vec.Vec.deref, folderOf] using hh
-  cases o <;> simp [WP.spec_ok, ← ho, ← hh']
+  step with approval_within_loop_spec as ⟨brief, hb⟩
+  step with approval_within_loop_spec as ⟨kept, hk⟩
+  have hb' : brief = Calculus.Approval.within (pathsOf granted) (folderOf f).path := by
+    simpa [alloc.vec.Vec.deref, folderOf] using hb
+  have hk' : kept = Calculus.Approval.within (pathsOf stays) (folderOf f).path := by
+    simpa [alloc.vec.Vec.deref, folderOf] using hk
+  unfold heldFolder
+  rw [← ho, ← hb', ← hk']
+  cases lasting <;> cases brief <;> cases o <;> simp [WP.spec_ok]
 
-theorem approval_covers_folders_loop_spec (granted : Slice (alloc.vec.Vec U64))
-    (asked : Slice native.approval.Folder) :
-    native.approval.covers_folders_loop granted asked true 0#usize ⦃ r =>
-      r = (asked.val.map folderOf).all (fun f =>
-        Calculus.Approval.grantable f && Calculus.Approval.within (pathsOf granted) f.path) ⦄ := by
+theorem approval_covers_folders_loop_spec (granted stays : Slice (alloc.vec.Vec U64))
+    (asked : Slice native.approval.Folder) (lasting : Bool) :
+    native.approval.covers_folders_loop granted stays asked lasting true 0#usize ⦃ r =>
+      r = (asked.val.map folderOf).all (heldFolder granted stays lasting) ⦄ := by
   unfold native.approval.covers_folders_loop
   apply loop.spec_decr_nat (fun p : Bool × Usize => asked.val.length - p.2.val)
     (fun p : Bool × Usize =>
-      (p.1 && ((asked.val.map folderOf).drop p.2.val).all (fun f =>
-        Calculus.Approval.grantable f && Calculus.Approval.within (pathsOf granted) f.path)) =
-      (asked.val.map folderOf).all (fun f =>
-        Calculus.Approval.grantable f && Calculus.Approval.within (pathsOf granted) f.path))
+      (p.1 && ((asked.val.map folderOf).drop p.2.val).all (heldFolder granted stays lasting)) =
+      (asked.val.map folderOf).all (heldFolder granted stays lasting))
   · rintro ⟨c, i⟩ inv
     unfold native.approval.covers_folders_loop.body
     dsimp only at inv ⊢
@@ -376,19 +386,24 @@ theorem approval_covers_folders_loop_spec (granted : Slice (alloc.vec.Vec U64))
   · simp
 
 /-- Whether the approved folders cover a call's folders, for every list. -/
-theorem approval_covers_folders_implements (granted : Slice (alloc.vec.Vec U64))
-    (asked : Slice native.approval.Folder) :
-    native.approval.covers_folders granted asked ⦃ b =>
-      b = Calculus.Approval.coversFolders (pathsOf granted) (asked.val.map folderOf) ⦄ := by
+theorem approval_covers_folders_implements (granted stays : Slice (alloc.vec.Vec U64))
+    (asked : Slice native.approval.Folder) (lasting : Bool) :
+    native.approval.covers_folders granted stays asked lasting ⦃ b =>
+      b = Calculus.Approval.coversFolders (pathsOf granted) (pathsOf stays) (asked.val.map folderOf)
+        lasting ⦄ := by
   unfold native.approval.covers_folders
   step as ⟨e, he⟩
   cases hem : e
   · have hne : asked.val ≠ [] := by
       intro h; simp_all
     simp only [Bool.false_eq_true, ↓reduceIte]
-    apply WP.spec_mono (approval_covers_folders_loop_spec granted asked)
+    apply WP.spec_mono (approval_covers_folders_loop_spec granted stays asked lasting)
     intro r hr
-    rw [hr]
+    have held : heldFolder granted stays lasting = fun f => Calculus.Approval.grantable f &&
+        (if lasting then Calculus.Approval.within (pathsOf stays) f.path
+         else Calculus.Approval.within (pathsOf granted) f.path ||
+           Calculus.Approval.within (pathsOf stays) f.path) := rfl
+    rw [hr, held]
     simp [Calculus.Approval.coversFolders, hne]
   · have hnil : asked.val = [] := by simpa [he] using hem
     simp [WP.spec_ok, Calculus.Approval.coversFolders, hnil]
@@ -434,15 +449,19 @@ theorem approval_named_implements (granted : Slice U64) (host : U64) :
   unfold native.approval.named
   exact approval_named_loop_spec granted host
 
-theorem approval_covers_hosts_loop_spec (granted asked : Slice U64) :
-    native.approval.covers_hosts_loop granted asked true 0#usize ⦃ r =>
-      r = (asked.val.map (·.val)).all (fun h => decide (h ∈ granted.val.map (·.val))) ⦄ := by
+/-- Whether an approved host covers, as the model reads it. -/
+def heldHost (granted stays : Slice U64) (lasting : Bool) (h : Nat) : Bool :=
+  if lasting then decide (h ∈ stays.val.map (·.val))
+  else decide (h ∈ granted.val.map (·.val)) || decide (h ∈ stays.val.map (·.val))
+
+theorem approval_covers_hosts_loop_spec (granted stays asked : Slice U64) (lasting : Bool) :
+    native.approval.covers_hosts_loop granted stays asked lasting true 0#usize ⦃ r =>
+      r = (asked.val.map (·.val)).all (heldHost granted stays lasting) ⦄ := by
   unfold native.approval.covers_hosts_loop
   apply loop.spec_decr_nat (fun p : Bool × Usize => asked.val.length - p.2.val)
     (fun p : Bool × Usize =>
-      (p.1 && ((asked.val.map (·.val)).drop p.2.val).all
-        (fun h => decide (h ∈ granted.val.map (·.val)))) =
-      (asked.val.map (·.val)).all (fun h => decide (h ∈ granted.val.map (·.val))))
+      (p.1 && ((asked.val.map (·.val)).drop p.2.val).all (heldHost granted stays lasting)) =
+      (asked.val.map (·.val)).all (heldHost granted stays lasting))
   · rintro ⟨c, i⟩ inv
     unfold native.approval.covers_hosts_loop.body
     dsimp only at inv ⊢
@@ -450,28 +469,38 @@ theorem approval_covers_hosts_loop_spec (granted asked : Slice U64) :
     · have hil : i.val < asked.val.length := by scalar_tac
       step as ⟨x, hx⟩
       unfold native.approval.named
-      step with approval_named_loop_spec as ⟨b, hb⟩
+      step with approval_named_loop_spec as ⟨brief, hb⟩
+      step with approval_named_loop_spec as ⟨kept, hk⟩
+      have held : heldHost granted stays lasting x.val =
+          (if lasting then kept else brief || kept) := by
+        unfold heldHost; rw [hb, hk]
       rw [← List.map_drop, List.drop_eq_getElem_cons hil, ← hx, List.map_cons, List.all_cons,
-        ← hb, List.map_drop] at inv
-      cases b <;> simp only [Bool.false_eq_true, ↓reduceIte, bind_tc_ok] <;>
-        step as ⟨j, hj⟩ <;> refine ⟨?_, by scalar_tac⟩ <;> simpa [hj] using inv
+        held, List.map_drop] at inv
+      cases lasting <;> cases brief <;> cases kept
+      all_goals simp only [Bool.false_eq_true, ↓reduceIte, Bool.or_self, Bool.or_false,
+        Bool.false_or, Bool.true_or, Bool.or_true, Std.bind_ok] at inv ⊢
+      all_goals (step as ⟨j, hj⟩; refine ⟨?_, by omega⟩; simpa only [hj, Bool.true_and, Bool.false_and, Bool.and_false, Bool.and_true] using inv)
     · rw [List.drop_of_length_le (by simp; scalar_tac)] at inv
       simpa [WP.spec_ok] using inv
   · simp
 
 /-- Whether the approved hosts cover a call's hosts, for every list. -/
-theorem approval_covers_hosts_implements (granted asked : Slice U64) :
-    native.approval.covers_hosts granted asked ⦃ b =>
-      b = Calculus.Approval.coversHosts (granted.val.map (·.val)) (asked.val.map (·.val)) ⦄ := by
+theorem approval_covers_hosts_implements (granted stays asked : Slice U64) (lasting : Bool) :
+    native.approval.covers_hosts granted stays asked lasting ⦃ b =>
+      b = Calculus.Approval.coversHosts (granted.val.map (·.val)) (stays.val.map (·.val))
+        (asked.val.map (·.val)) lasting ⦄ := by
   unfold native.approval.covers_hosts
   step as ⟨e, he⟩
   cases hem : e
   · have hne : asked.val ≠ [] := by
       intro h; simp_all
     simp only [Bool.false_eq_true, ↓reduceIte]
-    apply WP.spec_mono (approval_covers_hosts_loop_spec granted asked)
+    apply WP.spec_mono (approval_covers_hosts_loop_spec granted stays asked lasting)
     intro r hr
-    rw [hr]
+    have held : heldHost granted stays lasting = fun h =>
+        if lasting then decide (h ∈ stays.val.map (·.val))
+        else decide (h ∈ granted.val.map (·.val)) || decide (h ∈ stays.val.map (·.val)) := rfl
+    rw [hr, held]
     simp [Calculus.Approval.coversHosts, hne]
   · have hnil : asked.val = [] := by simpa [he] using hem
     simp [WP.spec_ok, Calculus.Approval.coversHosts, hnil]

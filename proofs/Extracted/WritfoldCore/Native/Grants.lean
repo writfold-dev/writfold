@@ -42,6 +42,97 @@ structure native.grants.Grants where
   commit : Bool
   ask : Bool
 
+/-- [writfold_core::native::grants::{impl core::fmt::Debug for writfold_core::native::grants::Grants}::fmt]:
+    Source: 'crates/writfold-core/src/native/grants.rs', lines 52:22-52:27
+    Visibility: public -/
+def native.grants.Grants.Insts.CoreFmtDebug.fmt
+  (self : native.grants.Grants) (f : core.fmt.Formatter) :
+  Result ((core.result.Result Unit core.fmt.Error) × core.fmt.Formatter)
+  := do
+  let dyn := Dyn.mk _ core.fmt.DebugBool self.read
+  let dyn1 := Dyn.mk _ core.fmt.DebugBool self.write
+  let dyn2 := Dyn.mk _ core.fmt.DebugBool self.shell
+  let dyn3 := Dyn.mk _ core.fmt.DebugBool self.network
+  let dyn4 := Dyn.mk _ core.fmt.DebugBool self.kb
+  let dyn5 := Dyn.mk _ core.fmt.DebugBool self.gate
+  let dyn6 := Dyn.mk _ core.fmt.DebugBool self.plan
+  let dyn7 := Dyn.mk _ core.fmt.DebugBool self.skill
+  let dyn8 := Dyn.mk _ core.fmt.DebugBool self.spawn
+  let dyn9 := Dyn.mk _ core.fmt.DebugBool self.mail
+  let dyn10 := Dyn.mk _ core.fmt.DebugBool self.deliver
+  let dyn11 := Dyn.mk _ core.fmt.DebugBool self.publish
+  let dyn12 := Dyn.mk _ core.fmt.DebugBool self.commit
+  let dyn13 := Dyn.mk _ (core.fmt.DebugShared core.fmt.DebugBool) self.ask
+  let values :=
+    Array.to_slice
+      (Array.make 14#usize [
+        dyn, dyn1, dyn2, dyn3, dyn4, dyn5, dyn6, dyn7, dyn8, dyn9, dyn10,
+        dyn11, dyn12, dyn13
+        ])
+  let s ←
+    lift (Array.to_slice
+      (Array.make 14#usize [
+        toStr "read", toStr "write", toStr "shell", toStr "network", toStr
+        "kb", toStr "gate", toStr "plan", toStr "skill", toStr "spawn", toStr
+        "mail", toStr "deliver", toStr "publish", toStr "commit", toStr "ask"
+        ]))
+  core.fmt.Formatter.debug_struct_fields_finish f (toStr "Grants") s values
+
+/-- Trait implementation: [writfold_core::native::grants::{impl core::fmt::Debug for writfold_core::native::grants::Grants}]
+    Source: 'crates/writfold-core/src/native/grants.rs', lines 52:22-52:27 -/
+@[reducible]
+def native.grants.Grants.Insts.CoreFmtDebug : core.fmt.Debug
+  native.grants.Grants := {
+  fmt := native.grants.Grants.Insts.CoreFmtDebug.fmt
+}
+
+/-- [writfold_core::native::grants::{impl core::cmp::PartialEq<writfold_core::native::grants::Grants> for writfold_core::native::grants::Grants}::eq]:
+    Source: 'crates/writfold-core/src/native/grants.rs', lines 52:33-52:42
+    Visibility: public -/
+def native.grants.Grants.Insts.CoreCmpPartialEqGrants.eq
+  (self : native.grants.Grants) (other : native.grants.Grants) :
+  Result Bool
+  := do
+  if self.read = other.read
+  then
+    if self.write = other.write
+    then
+      if self.shell = other.shell
+      then
+        if self.network = other.network
+        then
+          if self.kb = other.kb
+          then
+            if self.gate = other.gate
+            then
+              if self.plan = other.plan
+              then
+                if self.skill = other.skill
+                then
+                  if self.spawn = other.spawn
+                  then
+                    if self.mail = other.mail
+                    then
+                      if self.deliver = other.deliver
+                      then
+                        if self.publish = other.publish
+                        then
+                          if self.commit = other.commit
+                          then ok (self.ask = other.ask)
+                          else ok false
+                        else ok false
+                      else ok false
+                    else ok false
+                  else ok false
+                else ok false
+              else ok false
+            else ok false
+          else ok false
+        else ok false
+      else ok false
+    else ok false
+  else ok false
+
 /-- [writfold_core::native::grants::allows]:
     Source: 'crates/writfold-core/src/native/grants.rs', lines 71:0-88:1
     Visibility: public -/

@@ -59,7 +59,10 @@ impl Engine {
             .flat_map(|kept| kept.paths.iter().map(|path| components(path)))
             .collect();
         let asked: Vec<Folder> = call.shows.iter().map(folder).collect();
-        let cleared = approval::session_rungs(approval::covers_folders(&granted, &asked), false);
+        let cleared = approval::session_rungs(
+            approval::covers_folders(&granted, &[], &asked, false),
+            false,
+        );
         let grants = self.agents.get(&call.agent).map(|agent| agent.grants);
         self.approvals_count()
             && grants.is_some_and(|grants| approval::child_rungs(grants, cleared).folders)

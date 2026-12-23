@@ -2,7 +2,6 @@
 -- [writfold_core]
 module
 public import Aeneas
-public import Extracted.WritfoldCore.Types
 @[expose] public section
 open Aeneas Aeneas.Std Result ControlFlow Error
 set_option linter.dupNamespace false
@@ -38,14 +37,6 @@ inductive native.absent.Journaled where
 | Program : native.absent.Journaled
 | Person : native.absent.Journaled
 | Other : native.absent.Journaled
-
-/-- [writfold_core::native::absent::Start]
-    Source: 'crates/writfold-core/src/native/absent.rs', lines 107:0-110:1
-    Visibility: public -/
-@[discriminant isize]
-inductive native.absent.Start where
-| Go : native.absent.Start
-| Refuse : native.absent.Why → native.absent.Start
 
 /-- [writfold_core::native::absent::Giver]
     Source: 'crates/writfold-core/src/native/absent.rs', lines 129:0-135:1
