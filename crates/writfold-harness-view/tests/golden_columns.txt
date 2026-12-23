@@ -12,7 +12,7 @@
 --
   This session                                  requests and tokens, as the provider reported them
   agent                                   requests    tokens in    of them cached    tokens out
-  main                                           3
+  main                gpt-6.3-astra              3
     not reported
   reviewer            gpt-6.2-sol·high     3 of 20
     not reported
@@ -31,7 +31,7 @@
 --
   This session              requests and tokens, as the provider reported them
   agent                             requests tokens in of them cached tokens out
-  main                                     3
+  main                gpt-6.3-astra        3
     not reported
   reviewer            gpt-6.2…·high  3 of 20
     not reported
@@ -49,7 +49,7 @@
 --
 --
   agent                                  requests   in   out
-  main                                          3
+  main                gpt-6.3-astra             3
     not reported
   reviewer            gpt-6.2-sol·high    3 of 20
     not reported
@@ -69,7 +69,7 @@
 --
   This session                                  requests and tokens, as the provider reported them
   agent                                   requests    tokens in    of them cached    tokens out
-  main                                           3
+  main                gpt-6.3-astra              3
     not reported
   reviewer            gpt-6.2-sol·high     3 of 20
     not reported
@@ -88,7 +88,7 @@
 --
   This session              requests and tokens, as the provider reported them
   agent                             requests tokens in of them cached tokens out
-  main                                     3
+  main                gpt-6.3-astra        3
     not reported
   reviewer            gpt-6.2…·high  3 of 20
     not reported
@@ -106,7 +106,7 @@
 --
 --
   agent                                  requests   in   out
-  main                                          3
+  main                gpt-6.3-astra             3
     not reported
   reviewer            gpt-6.2-sol·high    3 of 20
     not reported
