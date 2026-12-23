@@ -68,6 +68,8 @@ pub struct OpenAi {
     history: history::History,
     /// The row every conversation starts with (#846).
     brief: Option<String>,
+    /// Tools the session does not offer (#892).
+    withheld: Vec<String>,
     cancels: Arc<Cancels>,
     tape: Tape,
     /// The request assembled for an agent and not yet sent: the exact
@@ -156,6 +158,7 @@ impl OpenAi {
             children: std::collections::BTreeMap::new(),
             history: history::History::default(),
             brief: None,
+            withheld: Vec::new(),
             cancels: Arc::default(),
             tape: Tape::Off,
             pending: std::collections::BTreeMap::new(),
@@ -185,11 +188,8 @@ impl OpenAi {
             .chain(items)
             .map(|wire| if self.plan { plan::item(wire) } else { wire })
             .collect();
-        let tools = if self.plan {
-            plan::tools(tools::definitions())
-        } else {
-            tools::definitions()
-        };
+        let tools = tools::offered(&self.withheld);
+        let tools = if self.plan { plan::tools(tools) } else { tools };
         let (model, effort) = self.named(agent);
         let mut body = json!({"model": model, "instructions": INSTRUCTIONS, "input": input,
                "tools": tools, "parallel_tool_calls": true,
@@ -297,6 +297,10 @@ impl Model for OpenAi {
             id: self.model.clone(),
             effort: self.effort.clone(),
         })
+    }
+
+    fn withhold(&mut self, tool: &str) {
+        self.withheld.push(tool.to_owned());
     }
 
     fn brief(&mut self, row: &str) {

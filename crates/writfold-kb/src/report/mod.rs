@@ -31,7 +31,7 @@ pub use gh::Gh;
 pub use host::{Class, Fault, keep_fault};
 pub use keep::{Kept, drafts_at, keep, keep_in, waiting};
 pub use posted::{LABEL, TRACKER, body, title};
-pub use prepared::{Prepared, prepare, verdict};
+pub use prepared::{Prepared, prepare, unread, verdict};
 pub use record::{Kind, Record, SCHEMA, Sighting, Source};
 pub use redact::{Known, Redaction, Redactor, redact, secret_shaped};
 pub use secret::{secret_values, sign_in_values};
@@ -53,3 +53,12 @@ pub fn denied(text: &str, deny: &Deny) -> Vec<Finding> {
 
 #[cfg(test)]
 mod tests;
+
+/// The operator's deny list for reports (#892): a `writfold-deny/1` file
+/// with `audience = "report"`. A file that is not there is an error.
+pub fn deny_list(path: &std::path::Path) -> std::result::Result<Deny, String> {
+    let text = std::fs::read_to_string(path).map_err(|why| format!("{}: {why}", path.display()))?;
+    let shown = path.display().to_string();
+    crate::deliver::config_check::deny("report", &shown, &text)
+        .map_err(|report| crate::error::KbError::Definition(Box::new(report)).to_string())
+}

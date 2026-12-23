@@ -57,7 +57,10 @@ impl CorePolicy {
         };
         let out = writfold_kb::hook::run("session-start", &input.to_string(), &env);
         let mut verdict = Verdict::pass();
-        let packet = start_packet(&out.stdout).map(|text| format!("{text}\n{REPORTING}"));
+        let packet = start_packet(&out.stdout).map(|text| match self.reports_off {
+            true => text,
+            false => format!("{text}\n{REPORTING}"),
+        });
         if let Some(text) = packet {
             let row = Injection {
                 source: "session-start".into(),

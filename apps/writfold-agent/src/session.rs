@@ -250,6 +250,10 @@ pub(crate) fn instruct(
     (model, policy): (&mut dyn Model, &mut CorePolicy),
 ) -> crate::instructions::Found {
     let found = crate::instructions::for_session(&at.cwd, at.instructions);
+    policy.reports_off = reports_off(at);
+    if policy.reports_off {
+        model.withhold("report");
+    }
     // Said once, before the conversation: a resumed one holds results that
     // may no longer be true. An edit needs a fresh read regardless.
     let resumed = (engine.applied() > 0).then_some(RESUMED);
@@ -272,12 +276,19 @@ pub(crate) fn instruct(
     found
 }
 
+/// Whether the harness files turn reports off (#892). Files that cannot be
+/// read refuse the session itself.
+pub(crate) fn reports_off(at: &Where) -> bool {
+    standings(at).is_ok_and(|s| s.report == writfold_core::native::approval::Standing::Off)
+}
+
 fn report_tool(at: &Where, policy: &CorePolicy) -> tools::Report {
     tools::Report {
         kb: at.kb.clone(),
         cwd: at.cwd.clone(),
         session: policy.session.clone(),
         clock: at.clock,
+        off: reports_off(at),
     }
 }
 

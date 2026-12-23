@@ -34,6 +34,13 @@ pub fn definitions() -> Vec<Value> {
     list
 }
 
+/// The list without the tools this session does not offer.
+pub fn offered(withheld: &[String]) -> Vec<Value> {
+    let mut list = definitions();
+    list.retain(|one| !(withheld.iter()).any(|name| one["name"] == name.as_str()));
+    list
+}
+
 /// The `report` tool: a draft about a fault of Writfold itself.
 fn report() -> Value {
     let text = |about: &str| json!({"type": "string", "description": about});

@@ -363,7 +363,10 @@ fn laid(block: &Block, room: Room, shown: (usize, bool)) -> Vec<Line> {
         BlockKind::Call => call(block, room, shown_rows, trailer, &mut out),
         BlockKind::Host => {
             head(&mut out, ("◆ ", Tone::Host), &block.head, room);
-            let count = match crate::scene::start::is_instructions(block) {
+            // A report's block is what left this machine, or why nothing
+            // did: none of it is folded away (#892).
+            let whole = block.head.starts_with("Report(");
+            let count = match whole || crate::scene::start::is_instructions(block) {
                 true => usize::MAX,
                 false => shown_rows,
             };

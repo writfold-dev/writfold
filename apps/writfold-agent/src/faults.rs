@@ -16,6 +16,8 @@ pub struct Place {
     pub cwd: PathBuf,
     pub session: String,
     pub clock: Option<i64>,
+    /// Reports are off (#892): the host drafts nothing.
+    pub off: bool,
 }
 
 impl Place {
@@ -25,6 +27,7 @@ impl Place {
             cwd: at.cwd.clone(),
             session: at.session.clone(),
             clock: at.clock,
+            off: crate::session::reports_off(at),
         }
     }
 }
@@ -58,7 +61,7 @@ fn about(file: &str) -> &str {
 /// Drafts the fault, or counts it; none where no draft can be kept.
 fn drafted(place: &Place, class: Class, (file, line): (&str, u32)) -> Option<Kept> {
     // A fault of the reports themselves would wait for its own lock.
-    if file.starts_with("crates/writfold-kb/src/report/") {
+    if place.off || file.starts_with("crates/writfold-kb/src/report/") {
         return None;
     }
     let fault = Fault::new(about(file), class, file, line)?;

@@ -16,6 +16,7 @@ fn place(name: &str) -> Result<(Dir, Place), Box<dyn std::error::Error>> {
         return Err("git init failed".into());
     }
     let place = Place {
+        off: false,
         cwd: kb.clone(),
         kb,
         session: "s-fault".to_owned(),

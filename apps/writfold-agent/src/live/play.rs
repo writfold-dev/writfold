@@ -233,7 +233,7 @@ impl Table<'_> {
             signin.poll(present, live);
             catalogue.poll(present);
             earlier.poll(present);
-            reports.poll(present);
+            reports.poll(present, (live, busy));
             reports.hear(present, &mut scene);
             present.copied(self.screen)?;
             looks.poll(present, &mut scene, self.screen, self.term.size())?;

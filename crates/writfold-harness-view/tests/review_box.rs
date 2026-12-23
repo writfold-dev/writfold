@@ -89,3 +89,49 @@ fn results() -> Scene {
 fn what_a_send_came_to_matches_its_golden_frames() -> Result<(), Box<dyn std::error::Error>> {
     golden("report_results", |room| transcript(&results(), room, None))
 }
+
+/// `held` (#892): the block of a post no one read, the line of a draft that
+/// waits, and the box of one with a hit on the deny list.
+fn held() -> Scene {
+    let mut scene = Scene::default();
+    let posted = [
+        "search: a second call returns fewer rows than its receipt says",
+        "about: search",
+        "kind: bug",
+        "",
+        "9 rows under the receipt `complete · 14 rows`.",
+        "",
+        "No person read this report before it was posted.",
+        "https://github.com/writfold-dev/writfold/issues/1204",
+        "complete \u{b7} posted by gh as you \u{b7} held by your file",
+    ]
+    .map(str::to_owned);
+    scene.reported("Report(sent 3fa9c1d2e07b44aa)", &posted);
+    let waits = [
+        "your deny list has a hit, so it waits for you: /reports 55aa90c1d2e3f405",
+        "complete \u{b7} nothing was posted",
+    ]
+    .map(str::to_owned);
+    scene.reported("Report(not sent 55aa90c1d2e3f405)", &waits);
+    scene
+}
+
+#[test]
+fn what_held_does_matches_its_golden_frames() -> Result<(), Box<dyn std::error::Error>> {
+    golden("report_held", |room| transcript(&held(), room, None))?;
+    golden("report_hit", |room| hit().paint(room, 60).lines)
+}
+
+/// The box of a draft with a hit on the deny list: no option posts it.
+fn hit() -> Review {
+    let mut hit = review();
+    hit.post = None;
+    hit.notes = vec![
+        ("deny list".to_owned(), "line 3: rule codename".to_owned()),
+        (
+            "without it".to_owned(),
+            "the draft stays on this machine".to_owned(),
+        ),
+    ];
+    hit
+}

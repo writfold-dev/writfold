@@ -94,6 +94,10 @@ impl Fake {
 }
 
 impl Tracker for Fake {
+    fn name(&self) -> &str {
+        crate::report::TRACKER
+    }
+
     fn find(&mut self, fingerprint: &str) -> std::result::Result<Option<String>, Unreached> {
         self.take(&format!("find {fingerprint}"))?;
         if self.rewords

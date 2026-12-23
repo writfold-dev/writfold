@@ -363,3 +363,63 @@ for row in open(f'{TRACKER}/calls').read().splitlines():
     if named != 'github.com/writfold-dev/writfold' and host != 'github.com':
         fail(f'a call without the host: {args}')
 print('ok   every call names github.com, whatever gh points at')
+
+# `held` and `off` (#892). The drafts are made under the session's own label,
+# as its report tool makes them.
+HARNESS = f"{os.environ['HOME']}/.config/writfold/harness.toml"
+
+
+def session(label, effects):
+    put(HARNESS, 'schema = "writfold-harness/1"\n[effects]\n' + effects
+        + '\n[reports]\ndeny = "report-deny.toml"\n')
+    tmux('new-session', '-d', '-x', '110', '-y', '60', '-c', KB, 'sh', '-c',
+         f'{command} --session {label}; echo "exit=$?"; sleep 120')
+    # The opening names the branch: the session is up, and has looked.
+    until('main', 240)
+
+
+def drafted_in(label, got):
+    os.environ['WRITFOLD_SESSION'] = label
+    try:
+        return drafted(got)
+    finally:
+        del os.environ['WRITFOLD_SESSION']
+
+
+os.remove(f'{KB}/.writfold/guards/no-posts.toml')
+run('git', 'add', '-A')
+run('git', '-c', 'user.name=t', '-c', 'user.email=t@example.invalid', 'commit', '-q', '-m', 'no rule')
+for kept in os.listdir(f'{KB}/.git/writfold/reports'):
+    os.remove(f'{KB}/.git/writfold/reports/{kept}')
+put(f"{os.environ['HOME']}/.config/writfold/report-deny.toml",
+    'schema = "writfold-deny/1"\naudience = "report"\nrules = ["codename: bluefin"]\n')
+made = len(calls('create'))
+session('s-held', 'report = "held"')
+clean = drafted_in('s-held', 'six rows short')
+until(f'Report(sent {clean})', 240)
+until('held by your file')
+until('six rows short')
+if len(calls('create')) != made + 1 or 'sent' not in state(clean):
+    fail(state(clean))
+print('ok   held: posted when idle, printed whole')
+
+hit = drafted_in('s-held', 'the bluefin rows are short')
+until(f'so it waits for you: /reports {hit}', 240)
+review(hit)
+until('line ')
+if 'Yes, post this report' in screen().split(f'Report(send {hit})')[-1]:
+    fail('a hit kept the first option')
+if len(calls('create')) != made + 1 or 'draft' not in state(hit):
+    fail(state(hit))
+tmux('kill-server')
+print('ok   held: a hit on the deny list waits, and the box offers no post')
+
+session('s-off', 'report = "off"')
+off = drafted_in('s-off', 'seven rows short')
+review_line(off)
+until('reports are off')
+time.sleep(1.5)
+if len(calls('create')) != made + 1 or 'draft' not in state(off):
+    fail(state(off))
+subprocess.call(['tmux', '-S', SOCK, 'kill-server'])
+print('ok   off: nothing is posted, and the box says so')

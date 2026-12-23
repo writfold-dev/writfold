@@ -56,6 +56,11 @@ pub fn prepare(drafts: &Drafts, id: &str, deny: &Deny) -> Result<Prepared> {
     Ok(bytes(existing(drafts, id)?, true, deny))
 }
 
+/// The same with the body as a post no person read first carries it (#892).
+pub fn unread(drafts: &Drafts, id: &str, deny: &Deny) -> Result<Prepared> {
+    Ok(bytes(existing(drafts, id)?, false, deny))
+}
+
 /// The kernel's verdict on a prepared draft; `answered` when an answer named
 /// its digest.
 #[must_use]

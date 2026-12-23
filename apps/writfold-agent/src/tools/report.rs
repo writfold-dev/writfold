@@ -20,6 +20,8 @@ pub struct Report {
     pub session: String,
     /// The session's clock, when it is not the machine's.
     pub clock: Option<i64>,
+    /// `[effects] report = "off"` (#892): nothing is drafted.
+    pub off: bool,
 }
 
 /// `2 report drafts wait · /reports`, or nothing when none does.
@@ -107,6 +109,11 @@ impl Tool for Report {
 
     fn run(&self, call: &Call, progress: &mut dyn FnMut(&str)) -> Outcome {
         let now = self.clock.unwrap_or_else(writfold_kb::time::now);
+        if self.off {
+            let why = "reports are off: a harness file says `report = \"off\"`\nnext: go on with your task";
+            progress(why);
+            return failed(why.to_owned());
+        }
         let kept = self.draft(&call.args).and_then(|draft| {
             keep_in(&self.kb, &self.cwd, &draft, now).map_err(|why| why.to_string())
         });

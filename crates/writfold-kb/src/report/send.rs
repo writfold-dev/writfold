@@ -28,6 +28,8 @@ pub enum Unreached {
 
 /// What the send asks of the tracker.
 pub trait Tracker {
+    /// `OWNER/NAME`, for an address the operator posts from.
+    fn name(&self) -> &str;
     /// The address of an issue, open or closed, whose body holds
     /// `fingerprint`, by the tracker's search. Nothing but the fingerprint is
     /// sent.
@@ -147,7 +149,7 @@ pub fn send(
             if from != State::Opened {
                 claim(State::Opened, None)?;
             }
-            let (address, whole) = address(&going.title, &going.body);
+            let (address, whole) = address(tracker.name(), &going.title, &going.body);
             return Ok(Sent::Browser { address, whole });
         }
         Err(why) => return Ok(Sent::Failed { why: said(&why) }),
@@ -237,7 +239,7 @@ const ADDRESS: usize = 8_000;
 
 /// The tracker's new-issue address with the title and body filled in, or
 /// with the title alone when that is too long; and whether it holds both.
-fn address(title: &str, body: &str) -> (String, bool) {
+fn address(tracker: &str, title: &str, body: &str) -> (String, bool) {
     let encoded = |text: &str| -> String {
         (text.bytes())
             .map(
@@ -250,7 +252,7 @@ fn address(title: &str, body: &str) -> (String, bool) {
     };
     let short = format!(
         "https://github.com/{}/issues/new?labels={}&title={}",
-        posted::TRACKER,
+        tracker,
         posted::LABEL,
         encoded(title)
     );

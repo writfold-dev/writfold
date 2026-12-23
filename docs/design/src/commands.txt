@@ -28,7 +28,7 @@ d   run            fix-timeout-default · step 2 of 4 · KB ~/kb
 d   policy         pinned at 9c41e07 · 3 guard rules · 1 delivery mode
 d   sandbox        bubblewrap · a filter on 41 system calls · 2 tool roots accepted
 d   instructions   ~/workspace/AGENTS.md · AGENTS.md
-d   standing       auto · change held · network asks · folders asks · web off · deliver asks · publish asks · outside asks
+d   standing       auto · change held · network asks · folders asks · web off · deliver asks · publish asks · outside asks · report asks
 =
 p ❯ █
 =

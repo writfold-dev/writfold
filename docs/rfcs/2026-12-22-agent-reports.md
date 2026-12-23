@@ -643,3 +643,9 @@ None blocks acceptance. Each has a default the owner can change.
 - 2026-12-23: review of the send (#890). The search now comes before
   `sending`, so a match needs no move out of it, and `Opened → Known` was
   added for a draft whose address was opened and never posted.
+- 2026-12-23: `held` and `off` landed (#892). Under `held` only a draft the
+  session itself made is posted, when no turn runs; a draft kept from an
+  earlier session waits, though the fault is seen again. A draft that still
+  asks says so in a block and opens no box of its own, so that a box never
+  takes the keys of a sentence being typed. No move was added for a sent
+  issue that was deleted: `sending → sent` by `kb reports sent` covers it.

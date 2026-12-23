@@ -1,7 +1,10 @@
 //! `/reports` on the loop's side (#890): the drafts listed under the prompt,
 //! the box that shows one as it would be posted, and what its answers do.
 mod edit;
+mod held;
 pub mod send;
+
+pub use held::Rules;
 
 use super::{Live, Msg};
 use crate::{
@@ -12,7 +15,6 @@ use crate::{
 use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::sync::mpsc::{Receiver, channel};
-use writfold_core::native::approval::Standing;
 use writfold_core::native::report::{State, Verdict, Why};
 use writfold_harness_view::{
     clock::Cause,
@@ -21,15 +23,19 @@ use writfold_harness_view::{
     scene::Scene,
     slash::Command,
 };
-use writfold_kb::{
-    deliver::config::Deny,
-    report::{self, Record},
-};
+use writfold_kb::report::{self, Record};
 
-/// What the session's thread is asked to do with a draft.
-pub enum Job {
+/// What the session's thread is asked to do with a draft, under which rules.
+pub struct Job {
+    pub what: What,
+    pub rules: Rules,
+}
+
+pub enum What {
     /// Post it: the operator approved the bytes with this digest.
     Post { id: String, digest: String },
+    /// Post it without a box, if `held` allows: the turn that made it ended.
+    Held { id: String },
     /// Look on the tracker for one a send left `sending`.
     Settle { id: String },
 }
@@ -47,15 +53,7 @@ pub struct Reports {
     read: bool,
     /// What the session's thread still owes an answer to.
     asked: Vec<Receiver<Said>>,
-}
-
-/// The operator's deny list for reports; none is configured yet (#892).
-fn deny() -> Deny {
-    Deny {
-        audience: "report".to_owned(),
-        path: None,
-        rules: Vec::new(),
-    }
+    held: held::Held,
 }
 
 /// `22 Dec 14:02` of `2026-12-22T14:02:11Z`.
@@ -152,13 +150,13 @@ fn how(through_gh: bool, note: &mut impl FnMut(&str, String)) {
 }
 
 /// The box of a draft, or why it has none.
-fn review(kb: &Path, cwd: &Path, id: &str) -> Result<Review, String> {
+fn review(kb: &Path, cwd: &Path, (id, rules): (&str, &Rules)) -> Result<Review, String> {
     let drafts = report::drafts_at(kb, cwd).map_err(|why| why.to_string())?;
-    let prepared = report::prepare(&drafts, id, &deny()).map_err(|why| why.to_string())?;
+    let prepared = report::prepare(&drafts, id, &rules.said.deny).map_err(|why| why.to_string())?;
     let record = &prepared.record;
     let mut notes = Vec::new();
     let mut note = |name: &str, says: String| notes.push((name.to_owned(), says));
-    let post = match report::verdict(&prepared, Standing::Ask, false) {
+    let post = match report::verdict(&prepared, rules.standing, false) {
         Verdict::Send | Verdict::Ask => {
             let through = report::Gh::default().signed_in();
             how(through, &mut note);
@@ -193,10 +191,7 @@ fn review(kb: &Path, cwd: &Path, id: &str) -> Result<Review, String> {
     Ok(Review {
         id: record.id.clone(),
         digest: prepared.digest.clone(),
-        question: format!(
-            "report: post this as a public issue on {}?",
-            report::TRACKER
-        ),
+        question: format!("report: post this as a public issue on {}?", rules.said.to),
         title: prepared.title,
         body: prepared.body,
         notes,
@@ -212,6 +207,7 @@ impl Reports {
             cwd: at.cwd.clone(),
             read: false,
             asked: Vec::new(),
+            held: held::Held::new(at),
         }
     }
 
@@ -227,15 +223,18 @@ impl Reports {
         });
     }
 
-    fn ask(&mut self, live: &Live, job: Job) {
+    fn ask(&mut self, live: &Live, what: What) {
+        let rules = self.held.rules.clone();
+        let job = Job { what, rules };
         let (to, from) = channel();
         if live.to.send(Msg::Report((job, to))).is_ok() {
             self.asked.push(from);
         }
     }
 
-    /// Read the drafts when the list opens.
-    pub fn poll(&mut self, present: &mut Present) {
+    /// Read the drafts when the list opens, and post what `held` posts.
+    pub fn poll(&mut self, present: &mut Present, (live, busy): (&Live, bool)) {
+        self.held(live, busy);
         let choosing = present.choosing_report();
         if choosing && !self.read {
             present.drafts = list(&self.kb, &self.cwd);
@@ -270,9 +269,9 @@ impl Reports {
             scene.note(&format!(
                 "report {id}: looking for it on the tracker\u{2026}"
             ));
-            self.ask(live, Job::Settle { id: id.to_owned() });
+            self.ask(live, What::Settle { id: id.to_owned() });
         } else {
-            match review(&self.kb, &self.cwd, id) {
+            match review(&self.kb, &self.cwd, (id, &self.held.rules)) {
                 Ok(review) => present.show_review(review),
                 Err(why) => scene.note(&writfold_harness_view::decide::escape(&why)),
             }
@@ -329,7 +328,7 @@ impl Reports {
                 let digest = review.digest.clone();
                 self.ask(
                     live,
-                    Job::Post {
+                    What::Post {
                         id: id.clone(),
                         digest,
                     },

@@ -414,3 +414,26 @@ fn two_drafts_of_one_fault_at_once_make_one_file() -> TestResult {
     assert_eq!(seen, Some(2));
     Ok(())
 }
+
+/// A send whose issue was deleted leaves its draft `sending`: the operator's
+/// word settles it (`Life.report`: sending to sent).
+#[test]
+fn a_draft_left_sending_is_settled_by_the_operators_word() -> TestResult {
+    let w = world()?;
+    let (_, out, _) = w.kb(&draft("s1", "two rows"))?;
+    let id = id_of(&out)?;
+    let file =
+        w.kb.join(".git/writfold/reports")
+            .join(format!("{id}.json"));
+    let record = std::fs::read_to_string(&file)?;
+    let sending = record.replace("\"state\": \"draft\"", "\"state\": \"sending\"");
+    assert_ne!(sending, record, "{record}");
+    std::fs::write(&file, sending)?;
+    let (code, _, why) = w.kb(&["reports", "drop", &id])?;
+    assert_ne!(code, 0, "a draft being sent is not dropped: {why}");
+    let at = "https://github.com/writfold-dev/writfold/issues/9";
+    let (code, said, why) = w.kb(&["reports", "sent", &id, "--ref", at])?;
+    assert_eq!(code, 0, "{why}");
+    assert!(said.contains("[sent]"), "{said}");
+    Ok(())
+}

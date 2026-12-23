@@ -17,12 +17,15 @@ const HOST: &str = "github.com";
 #[derive(Clone, Debug)]
 pub struct Gh {
     pub program: PathBuf,
+    /// `OWNER/NAME` on github.com.
+    pub tracker: String,
 }
 
 impl Default for Gh {
     fn default() -> Self {
         Gh {
             program: PathBuf::from("gh"),
+            tracker: TRACKER.to_owned(),
         }
     }
 }
@@ -31,19 +34,13 @@ fn failed(what: &str) -> Unreached {
     Unreached::Failed(what.to_owned())
 }
 
-/// `github.com/OWNER/NAME`.
-fn repo() -> String {
-    format!("{HOST}/{TRACKER}")
-}
-
-/// The address of one of the tracker's issues.
-fn ours(address: &str) -> bool {
-    address.starts_with(&format!("https://{}/issues/", repo()))
-}
-
 /// The first of `issues`, as `gh` printed them, that holds `fingerprint`;
 /// `field` names the address.
-fn holding(text: &str, field: &str, fingerprint: &str) -> Result<Option<String>, Unreached> {
+fn holding(
+    text: &str,
+    (field, ours): (&str, &str),
+    fingerprint: &str,
+) -> Result<Option<String>, Unreached> {
     let value: serde_json::Value = serde_json::from_str(text)
         .map_err(|e| Unreached::Failed(format!("gh's list is not JSON: {e}")))?;
     let Some(issues) = value.as_array() else {
@@ -52,11 +49,30 @@ fn holding(text: &str, field: &str, fingerprint: &str) -> Result<Option<String>,
     Ok((issues.iter())
         .filter(|issue| holds(issue["body"].as_str().unwrap_or_default(), fingerprint))
         .filter_map(|issue| issue[field].as_str())
-        .find(|address| ours(address))
+        .find(|address| address.starts_with(ours))
         .map(str::to_owned))
 }
 
 impl Gh {
+    /// The client, for the tracker `OWNER/NAME`.
+    #[must_use]
+    pub fn to(tracker: &str) -> Self {
+        Gh {
+            tracker: tracker.to_owned(),
+            ..Gh::default()
+        }
+    }
+
+    /// `github.com/OWNER/NAME`.
+    fn repo(&self) -> String {
+        format!("{HOST}/{}", self.tracker)
+    }
+
+    /// What the address of one of the tracker's issues starts with.
+    fn issues(&self) -> String {
+        format!("https://{}/issues/", self.repo())
+    }
+
     /// `gh`, pointed at the one host whatever the environment says.
     pub(super) fn command(&self) -> Command {
         let mut command = Command::new(&self.program);
@@ -137,9 +153,13 @@ impl Gh {
 }
 
 impl Tracker for Gh {
+    fn name(&self) -> &str {
+        &self.tracker
+    }
+
     fn find(&mut self, fingerprint: &str) -> Result<Option<String>, Unreached> {
         let query = format!("{fingerprint} in:body");
-        let repo = repo();
+        let repo = self.repo();
         let text = self.run(
             &[
                 "issue", "list", "--repo", &repo, "--state", "all", "--search", &query, "--json",
@@ -147,7 +167,7 @@ impl Tracker for Gh {
             ],
             None,
         )?;
-        holding(&text, "url", fingerprint)
+        holding(&text, ("url", &self.issues()), fingerprint)
     }
 
     /// The list of issues, not the search: those with the label, then all, in
@@ -155,10 +175,11 @@ impl Tracker for Gh {
     fn newest(&mut self, fingerprint: &str) -> Result<Option<String>, Unreached> {
         for label in [format!("&labels={LABEL}"), String::new()] {
             let path = format!(
-                "repos/{TRACKER}/issues?state=all&sort=created&direction=desc&per_page=100{label}"
+                "repos/{}/issues?state=all&sort=created&direction=desc&per_page=100{label}",
+                self.tracker
             );
             let text = self.run(&["api", "--hostname", HOST, &path], None)?;
-            if let Some(found) = holding(&text, "html_url", fingerprint)? {
+            if let Some(found) = holding(&text, ("html_url", &self.issues()), fingerprint)? {
                 return Ok(Some(found));
             }
         }
@@ -166,7 +187,7 @@ impl Tracker for Gh {
     }
 
     fn create(&mut self, title: &str, body: &str) -> Result<String, Unreached> {
-        let repo = repo();
+        let repo = self.repo();
         let text = self.run(
             &[
                 "issue",
@@ -184,13 +205,13 @@ impl Tracker for Gh {
         )?;
         (text.lines().rev())
             .map(str::trim)
-            .find(|line| ours(line))
+            .find(|line| line.starts_with(&self.issues()))
             .map(str::to_owned)
             .ok_or_else(|| failed("gh printed no address of the issue"))
     }
 
     fn read(&mut self, address: &str) -> Result<(String, String), Unreached> {
-        let repo = repo();
+        let repo = self.repo();
         let text = self.run(
             &[
                 "issue",

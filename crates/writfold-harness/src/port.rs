@@ -57,6 +57,10 @@ pub trait Model: Send {
     /// never drops it.
     fn brief(&mut self, _row: &str) {}
 
+    /// Leave `tool` out of the list the model is offered (#892). The host
+    /// refuses it all the same.
+    fn withhold(&mut self, _tool: &str) {}
+
     /// The model and effort the session is on; `None` for a model that has
     /// no names to choose.
     fn choice(&self) -> Option<crate::event::ModelChoice> {

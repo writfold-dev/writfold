@@ -424,9 +424,31 @@ The box shows the title and the body line for line as they would be posted, then
 
 **Posting** ([#890](https://github.com/writfold-dev/writfold/issues/890)) is the one way a draft leaves the machine, and only the box does it: no tool sends, and a `run` of `gh issue create` is asked as any network command is. It waits until no turn runs. The send is judged at the guard as `publish` with the subject `report ID`, so a rule with `tools = ["publish"]` refuses it. Then it is written to the session's journal and the tracker's issues are searched for the fingerprint, open and closed; nothing else of the draft is sent in that search, and a hit counts only when its body holds the fingerprint. A match marks the draft `known` and posts nothing. Otherwise the draft is marked `sending` and `gh issue create` runs, as you, outside the sandbox, with the title, the label `agent-report` and the bytes you approved on its standard input. Every call names `github.com`, and `GH_HOST` and `GH_REPO` are not handed on. The issue is read back; the block gives its address. If it does not read as what you approved, the block says so: compare it with `writfold kb reports show ID --posted`, then edit or close it on GitHub.
 
-A send that may have reached GitHub is never told as nothing posted. Only a `gh` that was not found, did not start or is not signed in puts the draft back; a timeout, a failed exit or no printed address leaves it `sending`, listed `not confirmed`. Opening such a draft posts nothing: it reads the address `gh` printed, or with none lists the newest issues and looks for the fingerprint. The draft is then `sent`, or waits again, or says `not found yet` and stays `sending` when the tracker cannot be read.
+A send that may have reached GitHub is never told as nothing posted. Only a `gh` that was not found, did not start or is not signed in puts the draft back; a timeout, a failed exit or no printed address leaves it `sending`, listed `not confirmed`. Opening such a draft posts nothing: it reads the address `gh` printed, or with none lists the newest issues and looks for the fingerprint. The draft is then `sent`, or waits again, or says `not found yet` and stays `sending` when the tracker cannot be read. An issue that was deleted can never be read: say what you know with `writfold kb reports sent ID --ref URL`.
 
 Without `gh`, or with `gh` not signed in (the box asks `gh` on this machine), option 1 reads **Open it in the browser, filled in**: you get the tracker's new-issue address with the title and body in it, and the draft is marked `opened`. Past 8,000 bytes the address holds the title alone, and the block says where to copy the text from.
+
+### How much you are asked
+
+`[effects] report` says it ([#892](https://github.com/writfold-dev/writfold/issues/892)), and `/status` shows it:
+
+- **`ask`**, the default: drafts are written, and each send is yours, in the box.
+- **`held`**: a draft the session makes is posted once no turn runs, with no box. A filter that knows shapes and names, not meanings, is all that read it: a private word it does not know is published. Only a draft of a fault that is Writfold's, with no hit on your deny list and no secret replaced, goes; the block prints the whole text and ends `held by your file`. A draft with a hit or a replaced secret waits for you, and the block says why. Drafts of earlier sessions are never posted so. Only your own file can say `held`.
+- **`off`**: the model is not offered `report`, the host drafts nothing and nothing is sent. `writfold kb report draft` still works.
+
+A project's `.writfold/harness.toml` can say `ask` or `off`, never `held`. `[reports]` is yours alone, and a project file that holds it refuses the session start:
+
+```toml
+# ~/.config/writfold/harness.toml
+schema = "writfold-harness/1"
+[effects]
+report = "held"
+[reports]
+deny = "report-deny.toml"   # beside this file; words that are never posted
+to = "owner/name"           # another tracker, for a fork
+```
+
+The deny list is a `writfold-deny/1` file with `audience = "report"` and `rules = ["name: pattern", …]`. A hit takes the first option out of the box, which names the line and the rule. A list that is missing or does not parse refuses the session start. The commands `kb reports show` prints name the default tracker: `to` is read by the harness.
 
 ## Modes and the two harness files
 
@@ -444,6 +466,7 @@ keeps it. A mode can only add questions.
 | `run` with `network` | asks | asks |
 | `run` with a folder outside the work tree | asks | asks |
 | Delivery check, publishing | asks | asks |
+| Posting a report draft ([`report`](#how-much-you-are-asked)) | asks | asks |
 | `run` with `outside` (no sandbox) | asks, never held | asks |
 
 A rule's deny is never a question, in either mode. With no operator (a

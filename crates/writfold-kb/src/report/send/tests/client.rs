@@ -31,7 +31,13 @@ fn stand_in(
     );
     std::fs::write(&program, script)?;
     std::fs::set_permissions(&program, std::fs::Permissions::from_mode(0o755))?;
-    Ok((crate::report::Gh { program }, seen))
+    Ok((
+        crate::report::Gh {
+            program,
+            ..Default::default()
+        },
+        seen,
+    ))
 }
 
 /// The real client's arguments, against a stand-in on disk.
@@ -85,6 +91,7 @@ fn gh_is_asked_for_the_one_tracker_and_reads_the_shown_bytes_from_its_input() ->
     );
     let mut missing = crate::report::Gh {
         program: dir.join("no-such-gh"),
+        ..Default::default()
     };
     assert_eq!(missing.find(ID), Err(Unreached::NoClient));
     Ok(())

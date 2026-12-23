@@ -12,10 +12,11 @@ use std::path::{Path, PathBuf};
 use writfold_core::native::approval::{Standing, effective, project_ok};
 use writfold_harness::event::ModelChoice;
 use writfold_harness::standings::Standings;
+use writfold_kb::deliver::config::Deny;
 
 /// The effects a file may name.
-const EFFECTS: [&str; 7] = [
-    "read", "change", "network", "folders", "deliver", "publish", "web",
+const EFFECTS: [&str; 8] = [
+    "read", "change", "network", "folders", "deliver", "publish", "web", "report",
 ];
 
 fn standing_of(word: &str) -> Standing {
@@ -37,6 +38,7 @@ pub fn defaults() -> Standings {
         deliver: Standing::Ask,
         publish: Standing::Ask,
         web: Standing::Ask,
+        report: Standing::Ask,
         web_operator: Vec::new(),
         web_project: None,
         servers: Vec::new(),
@@ -55,6 +57,7 @@ fn slot<'a>(standings: &'a mut Standings, name: &str) -> Option<&'a mut Standing
         "deliver" => Some(&mut standings.deliver),
         "publish" => Some(&mut standings.publish),
         "web" => Some(&mut standings.web),
+        "report" => Some(&mut standings.report),
         "outside" => Some(&mut standings.outside),
         _ => None,
     }
@@ -251,10 +254,54 @@ pub fn model(home: Option<&Path>, asked: Option<String>) -> (ModelChoice, Vec<St
     (ModelChoice { id, effort }, set.ids)
 }
 
+/// What the operator's own file says of reports (#892). A list that cannot
+/// be read or parsed is an error: nothing is posted past it unread.
+pub fn reports(home: Option<&Path>) -> Result<Reports, String> {
+    let mut reports = Reports::default();
+    let Some(home) = home else {
+        return Ok(reports);
+    };
+    let folder = home.join(".config/writfold");
+    let file = folder.join("harness.toml");
+    let Some((set, line)) = read(&file)?.and_then(|declared| declared.reports) else {
+        return Ok(reports);
+    };
+    if let Some(name) = set.deny {
+        reports.deny = writfold_kb::report::deny_list(&folder.join(&name))
+            .map_err(|why| format!("{}: line {line}: {why}", file.display()))?;
+    }
+    if let Some(to) = set.to {
+        reports.to = to;
+    }
+    Ok(reports)
+}
+
+/// The deny list and the tracker of reports.
+#[derive(Clone, Debug)]
+pub struct Reports {
+    pub deny: Deny,
+    pub to: String,
+}
+
+impl Default for Reports {
+    fn default() -> Self {
+        Reports {
+            deny: Deny {
+                audience: "report".to_owned(),
+                path: None,
+                rules: Vec::new(),
+            },
+            to: writfold_kb::report::TRACKER.to_owned(),
+        }
+    }
+}
+
 /// The session's standings. An error names the file and the line, and the
 /// session does not start.
 pub fn for_session(files: &[PathBuf], home: Option<&Path>) -> Result<Standings, String> {
     let mut standings = defaults();
+    // A list it names must read, or the session does not start.
+    reports(home)?;
     if let Some(home) = home {
         let mine = home.join(".config/writfold/harness.toml");
         if let Some(declared) = read(&mine)? {
