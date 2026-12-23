@@ -1,6 +1,7 @@
 //! Drafts at the ends of a session, reached through the engine and the
 //! driver with Core's policy, not by calling the policy's sites (#467).
 use super::*;
+use writfold_harness::turn::Ended;
 use writfold_harness::{
     drive::{Driver, Ports},
     engine::Engine,
