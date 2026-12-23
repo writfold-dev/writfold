@@ -3,6 +3,7 @@
 //! encoding is parsing and printing only, tested by round trip.
 use serde_json::{Value, json};
 use writfold_core::guard::Decision;
+use writfold_harness::event::Count;
 use writfold_harness::{
     event::Event,
     site::Verdict,
@@ -47,6 +48,7 @@ fn calls_json(calls: &[writfold_harness::event::Wanted]) -> Vec<Value> {
             if let (true, Value::Object(map)) = (want.net, &mut one) {
                 map.insert("net".into(), Value::Bool(true));
             }
+            super::shows::encode(&want.shows, &mut one);
             one
         })
         .collect()
@@ -147,9 +149,10 @@ pub fn applied(event: &Event) -> Value {
             answer,
             words,
             said,
+            folders,
             digest,
         } => json!({"operator_answer": {"request": request.0, "answer": answer_name(*answer),
-                    "words": words, "said": said, "digest": digest}}),
+                    "words": words, "said": said, "folders": folders, "digest": digest}}),
         Event::Compact { .. }
         | Event::Weighed { .. }
         | Event::Digested { .. }
@@ -164,6 +167,9 @@ pub fn applied(event: &Event) -> Value {
         Event::Mode(mode) => json!({"mode": mode_name(*mode)}),
         Event::Revoke { approval } => json!({"revoke": approval}),
         Event::ListApprovals => json!({"list_approvals": true}),
+        Event::Uncertain(count) => {
+            json!({"uncertain": matches!(count, Count::Dismissed)})
+        }
         Event::AuthChanged { mode } => json!({"auth_changed": auth_name(*mode)}),
         Event::Resumed => json!({"resumed": true}),
         Event::SessionStart => json!({"session_start": true}),

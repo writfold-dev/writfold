@@ -167,9 +167,15 @@ pub trait Policy {
         None
     }
 
+    /// After `call` returned (#956): a widening the operator may grant,
+    /// raised as a way out is.
+    fn after(&mut self, _agent: AgentId, _call: &Call) -> Option<crate::question::Question> {
+        None
+    }
+
     /// The operator chose `label` of a way out: carry it out and say what
     /// was done, in one line. Replay never carries a choice out.
-    fn settle(&mut self, _label: &str) -> String {
+    fn settle(&mut self, _about: &str, _label: &str) -> String {
         String::new()
     }
 }
@@ -189,6 +195,12 @@ pub trait Tools: Sync {
     /// again, so a replay does not depend on the host.
     fn needs_network(&self, _agent: AgentId, _tool: &str, _subject: &str) -> bool {
         false
+    }
+
+    /// The folders a call the model asked for wants shown, resolved by the
+    /// host (#981); journaled with the call, like [`Self::needs_network`].
+    fn shows(&self, _agent: AgentId, _tool: &str, _args: &str) -> Vec<crate::event::Shown> {
+        Vec::new()
     }
 
     /// The child's turn ended: seal its tree as a commit and say what it

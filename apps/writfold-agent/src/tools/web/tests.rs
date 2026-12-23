@@ -52,6 +52,7 @@ fn tool(name: &str, allow: Vec<String>) -> Result<(Dir, Web), String> {
 fn call(url: &str) -> Call {
     Call {
         net: true,
+        shows: Vec::new(),
         id: CallId(1),
         agent: AgentId(0),
         tool: "web".into(),

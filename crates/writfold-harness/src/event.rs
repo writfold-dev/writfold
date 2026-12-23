@@ -3,6 +3,9 @@
 //! [`Event`] is everything that can change session state. [`Command`] is
 //! everything the engine can cause. [`View`] is what a presentation is
 //! told; it carries no authority and nothing reads it back.
+mod count;
+pub use count::Count;
+
 use crate::{
     bus::Sender,
     engine::Permit,
@@ -24,6 +27,20 @@ pub struct Wanted {
     /// Journaled with the call, so a replay classifies it as the live
     /// session did without reading the definition again.
     pub net: bool,
+    /// The folders the call asks for beyond the work tree, as the host
+    /// resolved them when the call arrived (#981): links followed, and
+    /// whether each holds a sign-in. Journaled with the call, as `net` is.
+    /// Empty when it asks none, or when one cannot be resolved.
+    pub shows: Vec<Shown>,
+}
+
+/// One folder a call asks to have shown.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct Shown {
+    pub path: String,
+    pub write: bool,
+    /// The host takes it to hold a sign-in: never granted for a session.
+    pub signin: bool,
 }
 
 /// The host's configuration of a session (see [`Event::Configure`]).
@@ -173,6 +190,9 @@ pub enum Event {
         /// What the operator typed with a refusal ("no, and say what to do
         /// instead"): it reaches the model marked as the operator's.
         said: Option<String>,
+        /// Also show the folders the box offered, read-only, until the
+        /// session ends (#981). Nothing with a refusal.
+        folders: bool,
         /// The digest of the call the box showed (`View::Asked`'s
         /// detail): journaled with the answer, so an approval names the
         /// exact call, and an answer for other bytes changes nothing.
@@ -189,7 +209,7 @@ pub enum Event {
     /// a gate that do not reconcile, with the options that resolve them.
     /// It is raised as a request that no call waits on; the answer is
     /// [`Event::OperatorChose`], and [`Command::Settle`] carries the chosen
-    /// label out. At most one is open.
+    /// label out. At most one is open, and one grant of each folder (#956).
     WayOut { question: crate::question::Question },
     /// The operator loaded a skill for the main agent (#851): the host
     /// judged and recorded it, and its text goes out with the agent's next
@@ -198,6 +218,9 @@ pub enum Event {
     /// What the host did with a [`Command::Settle`], in one line the
     /// operator is shown.
     Settled { text: String },
+    /// What became of the count of uncertain calls (#972). Journaled and
+    /// replayed like any input.
+    Uncertain(Count),
     /// The operator switched the mode (`Shift+Tab`, #550). Journaled and
     /// replayed like any input.
     Mode(Mode),
@@ -222,8 +245,9 @@ pub enum Event {
         tally: crate::engine::report::Tally,
     },
     /// The session resumes from its journal: every request that was open
-    /// is closed and never shown again, and no session approval is in
-    /// force (`spec/HarnessAsk.tla`, `ReopenOnResume`, `KeepOnResume`).
+    /// is closed and never shown again, and no session approval by words is
+    /// in force (`spec/HarnessAsk.tla`, `ReopenOnResume`, `KeepOnResume`).
+    /// Folder approvals (#981) are kept.
     Resumed,
 }
 
@@ -362,10 +386,10 @@ pub enum Command {
         keep: usize,
         passed: usize,
     },
-    /// The operator chose `label` of a way out ([`Event::WayOut`]): the host
-    /// carries it out and answers with [`Event::Settled`]. Replay carries
-    /// nothing out.
-    Settle { label: String },
+    /// The operator chose `label` of a way out ([`Event::WayOut`]) whose
+    /// words were `about`: the host carries it out and answers with
+    /// [`Event::Settled`]. Replay carries nothing out.
+    Settle { about: String, label: String },
     /// Show the operator this request and answer it with
     /// [`Event::OperatorAnswer`]. It names the first of the queue: the next
     /// is commanded when the one in front is answered or withdrawn. A
@@ -446,6 +470,8 @@ pub enum Released {
 /// One change for a presentation to draw.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub enum View {
+    /// The count of uncertain calls was carried or ended (#972).
+    Uncertain(Count),
     /// What the operator typed that waits for the main agent's next request,
     /// oldest first: all of it, each time it changes (#872).
     Waiting {

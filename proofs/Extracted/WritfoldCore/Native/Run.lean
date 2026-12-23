@@ -26,7 +26,7 @@ set_option maxRecDepth 2048
 namespace writfold_core
 
 /-- [writfold_core::native::run::Reach]
-    Source: 'crates/writfold-core/src/native/run.rs', lines 71:0-76:1
+    Source: 'crates/writfold-core/src/native/run.rs', lines 74:0-79:1
     Visibility: public -/
 structure native.run.Reach where
   write : Bool
@@ -34,12 +34,22 @@ structure native.run.Reach where
   folders : Bool
   outside : Bool
 
+/-- [writfold_core::native::run::Approved]
+    Source: 'crates/writfold-core/src/native/run.rs', lines 84:0-89:1
+    Visibility: public -/
+structure native.run.Approved where
+  write : Bool
+  network : Bool
+  folders : Bool
+  outside : Bool
+
 /-- [writfold_core::native::run::admit]:
-    Source: 'crates/writfold-core/src/native/run.rs', lines 81:0-124:1
+    Source: 'crates/writfold-core/src/native/run.rs', lines 94:0-137:1
     Visibility: public -/
 def native.run.admit
   (worker : native.run.Worker) (held : native.grants.Grants)
-  (contained : guard.Fact) (asked : native.run.Reach) (approved : Bool) :
+  (contained : guard.Fact) (asked : native.run.Reach)
+  (approved : native.run.Approved) :
   Result native.run.Admission
   := do
   match worker with
@@ -51,21 +61,21 @@ def native.run.admit
     then
       if asked.outside
       then
-        if approved
+        if approved.outside
         then ok (native.run.Admission.Run true true asked.folders false)
         else ok (native.run.Admission.Refused native.run.Barred.Outside)
       else
         if asked.write
         then
-          if approved
+          if approved.write
           then
             if asked.network
             then
-              if approved
+              if approved.network
               then
                 if asked.folders
                 then
-                  if approved
+                  if approved.folders
                   then
                     match contained with
                     | guard.Fact.Met =>
@@ -97,7 +107,7 @@ def native.run.admit
                 then
                   if asked.folders
                   then
-                    if approved
+                    if approved.folders
                     then
                       match contained with
                       | guard.Fact.Met =>
@@ -128,7 +138,7 @@ def native.run.admit
             else
               if asked.folders
               then
-                if approved
+                if approved.folders
                 then
                   match contained with
                   | guard.Fact.Met =>
@@ -158,11 +168,11 @@ def native.run.admit
             then
               if asked.network
               then
-                if approved
+                if approved.network
                 then
                   if asked.folders
                   then
-                    if approved
+                    if approved.folders
                     then
                       match contained with
                       | guard.Fact.Met =>
@@ -195,7 +205,7 @@ def native.run.admit
                   then
                     if asked.folders
                     then
-                      if approved
+                      if approved.folders
                       then
                         match contained with
                         | guard.Fact.Met =>
@@ -226,7 +236,7 @@ def native.run.admit
               else
                 if asked.folders
                 then
-                  if approved
+                  if approved.folders
                   then
                     match contained with
                     | guard.Fact.Met =>
@@ -255,11 +265,11 @@ def native.run.admit
         else
           if asked.network
           then
-            if approved
+            if approved.network
             then
               if asked.folders
               then
-                if approved
+                if approved.folders
                 then
                   match contained with
                   | guard.Fact.Met =>
@@ -289,7 +299,7 @@ def native.run.admit
               then
                 if asked.folders
                 then
-                  if approved
+                  if approved.folders
                   then
                     match contained with
                     | guard.Fact.Met =>
@@ -318,7 +328,7 @@ def native.run.admit
           else
             if asked.folders
             then
-              if approved
+              if approved.folders
               then
                 match contained with
                 | guard.Fact.Met =>
@@ -343,7 +353,7 @@ def native.run.admit
     else ok (native.run.Admission.Refused native.run.Barred.NoShell)
 
 /-- [writfold_core::native::run::attribute]: loop body 0:
-    Source: 'crates/writfold-core/src/native/run.rs', lines 150:4-169:1
+    Source: 'crates/writfold-core/src/native/run.rs', lines 163:4-182:1
     Visibility: public -/
 @[rust_loop_body]
 def native.run.attribute_loop.body
@@ -375,7 +385,7 @@ def native.run.attribute_loop.body
     else ok (done native.run.Attribution.Unknown)
 
 /-- [writfold_core::native::run::attribute]: loop 0:
-    Source: 'crates/writfold-core/src/native/run.rs', lines 150:4-169:1
+    Source: 'crates/writfold-core/src/native/run.rs', lines 163:4-182:1
     Visibility: public -/
 @[rust_loop]
 def native.run.attribute_loop
@@ -388,7 +398,7 @@ def native.run.attribute_loop
     i
 
 /-- [writfold_core::native::run::attribute]:
-    Source: 'crates/writfold-core/src/native/run.rs', lines 148:0-169:1
+    Source: 'crates/writfold-core/src/native/run.rs', lines 161:0-182:1
     Visibility: public -/
 @[reducible]
 def native.run.attribute
@@ -398,7 +408,7 @@ def native.run.attribute
   native.run.attribute_loop changes complete write 0#usize
 
 /-- [writfold_core::native::run::gate_plan]:
-    Source: 'crates/writfold-core/src/native/run.rs', lines 210:0-238:1
+    Source: 'crates/writfold-core/src/native/run.rs', lines 223:0-251:1
     Visibility: public -/
 def native.run.gate_plan
   (door : native.run.Door) (available : Bool) (declared : Bool)
@@ -428,7 +438,7 @@ def native.run.gate_plan
     else ok native.run.Plan.Open
 
 /-- [writfold_core::native::run::credits]:
-    Source: 'crates/writfold-core/src/native/run.rs', lines 252:0-257:1
+    Source: 'crates/writfold-core/src/native/run.rs', lines 265:0-270:1
     Visibility: public -/
 def native.run.credits (origin : native.run.Producer) : Result Bool := do
   match origin with

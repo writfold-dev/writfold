@@ -121,6 +121,23 @@ fn effects(standings: &Standings, confirm: bool) -> String {
     format!("{mode} · {}", words.join(" · "))
 }
 
+/// One row for each uncertain call (#972), and how the count ends.
+fn unsure(scene: &Scene) -> Vec<Fact> {
+    let calls = scene.unsure().iter().map(|one| {
+        let when = if one.earlier {
+            " · from an earlier sitting"
+        } else {
+            ""
+        };
+        fact("uncertain", format!("#{} {}{when}", one.call.0, one.head))
+    });
+    let way = (scene.uncertain() > 0).then(|| {
+        let says = "look at what they may have changed, then /status clear ends the count";
+        fact("", says)
+    });
+    calls.chain(way).collect()
+}
+
 /// The rows of `/status`.
 pub fn status(scene: &Scene, stands: &Stands) -> (&'static str, Vec<Fact>) {
     let mut facts = vec![fact("signed in", stands.signed_in.as_str())];
@@ -142,6 +159,7 @@ pub fn status(scene: &Scene, stands: &Stands) -> (&'static str, Vec<Fact>) {
         session.push(plural(scene.uncertain(), "uncertain call"));
     }
     facts.push(fact("session", session.join(" · ")));
+    facts.extend(unsure(scene));
     let step = (stands.step).map_or_else(String::new, |(at, of)| format!(" · step {at} of {of}"));
     facts.push(fact(
         "run",
@@ -167,6 +185,14 @@ pub fn status(scene: &Scene, stands: &Stands) -> (&'static str, Vec<Fact>) {
     }
     let effects = effects(&stands.standings, scene.confirm);
     facts.push(fact("standing", effects));
+    let held: Vec<String> = (scene.approvals.iter())
+        .filter(|held| !held.once)
+        .map(|held| format!("{}  {}: {}", held.id, held.reach, held.words))
+        .collect();
+    if !held.is_empty() {
+        let held = held.join(" · ");
+        facts.push(fact("approved", format!("{held} · /forget N drops one")));
+    }
     for fact in &mut facts {
         fact.text = crate::decide::escape(&fact.text);
     }

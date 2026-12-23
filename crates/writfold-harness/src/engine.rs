@@ -58,6 +58,9 @@ mod turns;
 pub const STOP_LIMIT: u8 = 2;
 
 /// The trailer of a call that was running when its turn was interrupted.
+/// The trailer of a call stopped while it ran that could not have changed
+/// anything (#972, `native::stopped::uncertain`): only its output is lost.
+pub const STOPPED_READ: &str = "# stopped: the turn was interrupted while this call ran; it could not write, so only its output is unknown and nothing was recorded";
 pub const UNCERTAIN: &str = "# uncertain: the turn was interrupted while this call ran; whether it took effect is not known and nothing was recorded";
 
 /// What a main agent's prompt may spend on model requests, children's
@@ -163,6 +166,9 @@ pub(crate) struct Agent {
     pub last_text: String,
     /// Its text since its last released result: a child's report.
     pub tail: String,
+    /// The last words before a released result: what a stopped child had
+    /// said, when it said nothing since (#972).
+    pub said_before: String,
     /// What the engine counted of its calls, for its report.
     pub tally: report::Tally,
     /// Lines cut from its report, retained.
@@ -249,6 +255,8 @@ pub struct Engine {
     pub(crate) lit: Option<RequestId>,
     next_request: u64,
     pub(crate) approvals: Vec<ask::Approval>,
+    /// Folders kept shown for the session (#981).
+    pub(crate) kept: Vec<approvals::folders::Kept>,
     /// What was approved once, for the record (`/approvals`).
     pub(crate) once: Vec<crate::event::Granted>,
     next_approval: u64,
@@ -353,6 +361,7 @@ impl Engine {
             } => {
                 let one = Wanted {
                     net: false,
+                    shows: Vec::new(),
                     tool,
                     kind,
                     subject,
@@ -384,19 +393,14 @@ impl Engine {
             Event::Configure(setup) => self.configure(*setup),
             Event::SessionStart => self.session_start(&mut out),
             Event::SessionEnd { how } => self.session_end(how, &mut out),
-            Event::OperatorAnswer {
-                request,
-                answer,
-                words,
-                said,
-                digest,
-            } => self.operator_answer(request, answer, (words, said), &digest, &mut out),
+            given @ Event::OperatorAnswer { .. } => self.operator_answer(given, &mut out),
             Event::OperatorChose { request, choice } => {
                 self.operator_chose(request, &choice, &mut out)
             }
-            way @ (Event::WayOut { .. } | Event::Settled { .. } | Event::Loaded { .. }) => {
-                self.hosted(way, &mut out)
-            }
+            way @ (Event::WayOut { .. }
+            | Event::Settled { .. }
+            | Event::Loaded { .. }
+            | Event::Uncertain(_)) => self.hosted(way, &mut out),
             Event::Mode(mode) => self.set_mode(mode, &mut out),
             Event::Revoke { approval } => self.revoke(approval, &mut out),
             Event::ListApprovals => self.list_approvals(&mut out),

@@ -99,7 +99,7 @@ When the model ends its turn, the stop site asks the project's stop rules (`even
 status: ended with work owed; next: writfold kb find
 ```
 
-A checkpoint draft (`<KB git dir>/writfold/drafts/<session>.json`, Core's draft writer) is written at every stop with the turn's text, before a context cut, and when the session ends, with how it ended (`settled`, `unsettled`, `declined`, `held`, `interrupted`). A draft that cannot be written refuses the stop. A draft is never a checkpoint: `writfold kb checkpoint --from-draft` decides. A call that was running when a turn is interrupted is shown as uncertain, not done: nothing was recorded for it. An interrupted agent's children are interrupted with it, at every depth. Esc or a stop from the picker reaches the running command from the terminal's own thread, not through the engine (whose thread is blocked in the command): every command of the agent and of its descendants is stopped, the sandbox ends with all its descendants, and the tree is inventoried after the kill, so what it changed is reported as unknown. A stopped child's parent reads, as its spawn call's result, `stopped by the operator`, one row for each call that was running (`Run(...) was interrupted. Effects unknown. No result was recorded.`, written only for a call with an intent and no outcome), and the host's line `agent=NAME calls=N reads=R edits=E runs=X uncertain=U requests=USED/LIMIT tokens=T`, folded from the session journal's `released` lines (#527) and not from the child's words or the engine's own tally, with a receipt whose source is `agent:ID` and whose coverage is `unknown`. Every child's return carries that line. Every call whose result, refusal or stop reaches the model gets one `released` line in the journal, with its call id and agent, written before the child's report is made; the host then answers the engine with a `counted` event holding the fold of those lines for that agent, and the manifest is made from it. The engine's own tally is kept only as a cross-check: every engine test and a golden tape (`a_childs_manifest_is_the_fold_of_the_journals_released_lines`) assert the two agree, and replay needs no counting because `counted` is journaled. **A child's transcript** ([#527](https://github.com/writfold-dev/writfold/issues/527)): `read agent:<id> [La-Lb]` (the `id` is the `source=agent:<id>` of the return's receipt) returns rows of what that agent was asked, said, asked for, was refused and was given, folded from the session's journal in the order it was written: `prompt:`, `said:`, `asked:`, `refused: #call at site: reason` (the site's own words), `ran: #call tool subject`, `result: #call status: text` (at most 200 lines of one result; the rest is counted) and `interrupted by the operator`. Its receipt is the file's: `source=agent:<id>#La-Lb`, `coverage=complete` only for a read with no range that returned every row, otherwise `partial` with `left=` counting rows. The journal is the session's private one, so a parent can check a claim without a second spawn; an agent the journal holds nothing of is refused with the reason. The transcript is read as the journal is now, so a child still running shows what it has done so far.
+A checkpoint draft (`<KB git dir>/writfold/drafts/<session>.json`, Core's draft writer) is written at every stop with the turn's text, before a context cut, and when the session ends, with how it ended (`settled`, `unsettled`, `declined`, `held`, `interrupted`). A draft that cannot be written refuses the stop. A draft is never a checkpoint: `writfold kb checkpoint --from-draft` decides. A call that was running when a turn is interrupted is shown as uncertain, not done: nothing was recorded for it. A call that could not have changed anything is not uncertain ([#972](https://github.com/writfold-dev/writfold/issues/972), `native::stopped`, `Calculus.Stopped`): a `run` that asked for no write, not the network and not `outside`, and is no commit or push, a read, a search or a web fetch shows `interrupted · it could not write; output unknown` and is not counted. `/status` lists each uncertain call, says which are from an earlier sitting of a resumed session, and `/status clear` ends the count once you have looked. An interrupted agent's children are interrupted with it, at every depth. Esc or a stop from the picker reaches the running command from the terminal's own thread, not through the engine (whose thread is blocked in the command): every command of the agent and of its descendants is stopped, the sandbox ends with all its descendants, and the tree is inventoried after the kill, so what it changed is reported as unknown. A stopped child's parent reads, as its spawn call's result, `stopped by the operator`, one row for each call that was running (`Run(...) was interrupted. Effects unknown. No result was recorded.`, or `Run(...) was stopped. It could not write; only its output is unknown.`; written only for a call with an intent and no outcome), what the child had last said, and the host's line `agent=NAME calls=N reads=R edits=E runs=X uncertain=U requests=USED/LIMIT tokens=T`, folded from the session journal's `released` lines (#527) and not from the child's words or the engine's own tally, with a receipt whose source is `agent:ID` and whose coverage is `unknown`. Every child's return carries that line. Every call whose result, refusal or stop reaches the model gets one `released` line in the journal, with its call id and agent, written before the child's report is made; the host then answers the engine with a `counted` event holding the fold of those lines for that agent, and the manifest is made from it. The engine's own tally is kept only as a cross-check: every engine test and a golden tape (`a_childs_manifest_is_the_fold_of_the_journals_released_lines`) assert the two agree, and replay needs no counting because `counted` is journaled. **A child's transcript** ([#527](https://github.com/writfold-dev/writfold/issues/527)): `read agent:<id> [La-Lb]` (the `id` is the `source=agent:<id>` of the return's receipt) returns rows of what that agent was asked, said, asked for, was refused and was given, folded from the session's journal in the order it was written: `prompt:`, `said:`, `asked:`, `refused: #call at site: reason` (the site's own words), `ran: #call tool subject`, `result: #call status: text` (at most 200 lines of one result; the rest is counted) and `interrupted by the operator`. Its receipt is the file's: `source=agent:<id>#La-Lb`, `coverage=complete` only for a read with no range that returned every row, otherwise `partial` with `left=` counting rows. The journal is the session's private one, so a parent can check a claim without a second spawn; an agent the journal holds nothing of is refused with the reason. The transcript is read as the journal is now, so a child still running shows what it has done so far.
 
 ## Searching
 
@@ -197,7 +197,17 @@ home folder; the home folder itself, a folder that holds it and the root are nev
 bound). For the same reason a session does not start with one of these as its work
 tree, and no flag lifts that: start it inside a project.
 
-**One plain argv.** A command that is only words (no quoting, expansion, redirection, pipe, list, glob, comment, newline, leading assignment or word only a shell knows, such as `cd` or `exit`) runs without a shell: the words are the program and its arguments, so a session approval's prefix is matched against what runs. Anything else runs through `sh -c` and is approved once only. The parser is tested, not proved: a string it accepts splits into the same words under `sh` (`tools/run/tests/argv.rs`).
+**A limit of folder binds.** A folder is bound by path. The path is resolved
+when the call is judged and again just before the run, which refuses if the two
+differ. Between that last check and bubblewrap's bind the name is followed once
+more, so a link put there in that moment would be bound. Only something already
+running as the operator, outside this call's sandbox, could do that: your own
+programs, a process an approved `outside` run left behind, or a contained command
+of another session that may write there. A session runs one call at a time, and a
+contained command's processes end with it. Binding by descriptor closes it
+([#1002](https://github.com/writfold-dev/writfold/issues/1002)).
+
+**One plain argv.** A command that is only words (no quoting, expansion, redirection, pipe, list, glob, comment, newline, leading assignment or word only a shell knows, such as `cd` or `exit`) runs without a shell: the words are the program and its arguments, so a session approval's prefix is matched against what runs. Anything else runs through `sh -c`: its words are never remembered, so its network or `outside` is approved once. Folders it reads can be approved for the session whatever its shape ([below](#modes-and-the-two-harness-files)). The parser is tested, not proved: a string it accepts splits into the same words under `sh` (`tools/run/tests/argv.rs`).
 
 **An owed step.** When a site itself says `ask` (the question after two refusals for the same owed thing, #483), the request is of kind `owed`: the box says so, shows what is owed and the one next step, and offers once or no. There is no session form, a session approval of anything else does not pass it, and passing it meets nothing: the rule still refuses the next call it matches and the turn does not end settled until it is met (`approval_meets_nothing`, `passed_owed_not_settled`).
 
@@ -260,6 +270,29 @@ person. Until then each `run` result says so, with the command to accept.
 acceptance. A fetch that must write a registry is a request on the reach
 ladder, not a tool root.
 
+**A program under home that commands cannot see**
+([#956](https://github.com/writfold-dev/writfold/issues/956)). When a command
+names a program the sandbox does not have and your own `PATH` finds it under
+home, a box names the exact folder and asks whether to show it read-only in
+this project, until you remove it. It starts on No; `y` moves to Yes and Enter answers.
+Yes is kept in `~/.config/writfold/added-tool-roots`, one line of project and
+folder, and counts for the next command with no restart; the repository's
+file is not touched and cannot say yes for you. A folder is bound only after
+your yes for that folder, and a refused one never
+(`native::tool_root`, `Calculus.ToolRoot`). The folder is put on the
+sandbox's `PATH`. A program that is a link names every folder on the way.
+Your home folder, a folder that holds it or the work tree, and one that holds
+a sign-in are never offered. The sign-in places are the ones a session
+approval for folders reads, with what you added in `[run] signin`; for a root
+all of `~/.config` counts too, and so does a folder that would hold one that
+is not there yet, or one with a credential file in it. A kept folder that has since
+become one of these, or a link elsewhere, is not bound. Each folder is asked
+once in a session, and "not now" holds until it ends. With `--once` or in a
+script nothing is asked or written. The program found is looked at, never
+run. To take a folder back, delete its line. A folder shown this way has no
+sign-in: when `gh`, `cargo`, `rustc` or `rustup` run from a shown folder and
+fail, the result says so and names the variable that points them elsewhere.
+
 The tree is inventoried before and after; what changed is listed and
 attributed by the proved `native::run::attribute`, and a change the call
 had no right to make is a violation. A command that outlives its time is
@@ -285,7 +318,9 @@ work tree, and `/resume` lists only the sessions of the tree it is run in.
   transcript is shown again, and the model gets its conversation back, so
   the next request is the one the live session would have sent. A call with an intent and no return prints
   `uncertain: call N TOOL SUBJECT may have taken effect; it is not run
-  again`. A turn left in progress is closed by an interrupt. To try an
+  again`, or, when it could not have changed anything,
+  `stopped: call N TOOL SUBJECT could not write, only its output is
+  unknown; it is not run again`. A turn left in progress is closed by an interrupt. To try an
   uncertain call again, ask again: that is a new call.
 - A last line cut short by a crash is left out and said so. A damaged
   line anywhere else refuses the start: the history is unknown.
@@ -378,14 +413,46 @@ keeps it. A mode can only add questions.
 
 A rule's deny is never a question, in either mode. With no operator (a
 script or a pipe) a question is a refusal, and its `next:` line says
-`none without an operator`. A session approval is held only for the network
-and for `outside`, matched by a command prefix of at least two words.
+`none without an operator`.
 
-A call that needs more than one of these, such as the network and a folder, is
-one question that names each. It runs unasked only when all are held, one yes
-covers all of them, and a session approval of the network never covers a call
-that names a folder too. An approval covers a commit or a push only when its
-own words name it.
+A session approval is of one of two kinds. The network and `outside` are
+approved by a command prefix of at least two words, for one plain argv.
+**Folders to read** are approved by their paths, whatever the command is:
+
+- The box for a call that asks for folders has a checkbox "These folders:
+  show read-only", with the exact paths, links followed. Sent with Yes, it
+  keeps them until the session ends.
+- A later call is not asked for its folders when every one is an approved
+  folder or lies under one, and it only reads them. Its other needs are
+  asked as before, and the box says which folders are shown already.
+- A folder to write is asked every time. So is a folder that may hold a
+  sign-in: one that is, lies under or holds `~/.aws`, `~/.azure`,
+  `~/.cargo/credentials`, `~/.cargo/credentials.toml`, `~/.claude`,
+  `~/.claude.json`, `~/.codex`, `~/.config/age`, `~/.config/chromium`,
+  `~/.config/containers`, `~/.config/gcloud`, `~/.config/gh`,
+  `~/.config/git/credentials`, `~/.config/google-chrome`, `~/.config/hub`,
+  `~/.config/op`, `~/.config/sops`, `~/.config/writfold`, `~/.docker`,
+  `~/.gem/credentials`, `~/.git-credentials`, `~/.gnupg`, `~/.kube`,
+  `~/.local/share/keyrings`, `~/.m2/settings.xml`, `~/.mozilla`, `~/.netrc`,
+  `~/.npmrc`, `~/.password-store`, `~/.pgpass`, `~/.pypirc`, `~/.ssh` or
+  `~/.terraform.d`. One under `~/.config` counts under `$XDG_CONFIG_HOME` too.
+  `[run] signin = ["~/.config/tool"]` in your own harness file adds to the
+  list; nothing removes from it. The offer of a tool root reads the same
+  list, and bars more.
+- A call runs only if its folders still lead where they did when it was
+  judged, so a link swapped in later does not widen an approval.
+- A resume keeps folder approvals and says so in one row. They are in the
+  session's journal and in no other file. An approval by a command's words
+  ends at a resume. A child is covered only if its own
+  grants let it read.
+- `/status` and `/approvals` list the approvals with a number; `/forget N`
+  drops one.
+
+A call that needs more than one thing, such as the network and a folder, is
+one question that names each, with a row saying why it asks and, where there
+is no answer for the session, a row saying why not. It runs unasked only when
+each is held or approved, and one yes covers all of them. A commit or a push
+is covered only by words that name it.
 
 Two files can change a standing, both `schema = "writfold-harness/1"`:
 
@@ -460,8 +527,8 @@ exist is not sent; the harness says so and names `/help`.
 - Neither `/status` nor `/usage` spends a request, and the model sees neither.
 - `/approvals` lists the approvals given this session: those in force and those
   given once, each with the digest of the call the box showed.
-- `/approvals revoke N` ends a session approval: its command asks again. An
-  approval given once is spent and cannot be revoked.
+- `/approvals revoke N`, or `/forget N`, ends a session approval: it is asked
+  again. An approval given once is spent and cannot be revoked.
 - `/model` lists the models. Enter on one that takes an effort lists its
   efforts, and Esc goes back. `/model ID` and `/model ID EFFORT` choose without
   the list, for any ID. See [the model](#the-model).

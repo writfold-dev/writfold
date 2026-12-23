@@ -69,11 +69,11 @@ fn the_common_toolchains_still_work_under_the_filter() -> TestResult {
             continue;
         };
         let mut run = tool("toolchain")?;
-        run.roots = crate::roots::Roots {
+        run.roots = crate::roots::Shared::from(crate::roots::Roots {
             bind: vec![root.clone()],
             path: vec![root.join("bin")],
             ..Default::default()
-        };
+        });
         let out = run.run(&call(line, serde_json::json!({})), &mut |_| {});
         assert_eq!(out.status, Status::Ok, "{name}: {}", out.text);
         assert!(

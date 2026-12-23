@@ -35,6 +35,13 @@ fn facts(ask: &AskRow) -> Vec<(&'static str, Tone, String)> {
     if detail.rung.contains(" and ") {
         put("asks for", Tone::Warn, &detail.rung);
     }
+    for row in &detail.asks {
+        put("because", Tone::Plain, row);
+    }
+    if !detail.shown.is_empty() {
+        let shown = format!("{}: already shown this session", detail.shown.join(", "));
+        put("shown", Tone::Dim, &shown);
+    }
     let tone = if detail.rung.contains("no sandbox") {
         Tone::Warn
     } else {
@@ -51,7 +58,10 @@ fn facts(ask: &AskRow) -> Vec<(&'static str, Tone, String)> {
         );
     }
     put("without", Tone::Plain, &detail.without);
-    if !wider(ask) {
+    for row in &detail.once {
+        put("once", Tone::Dim, row);
+    }
+    if !wider(ask) && detail.offered.is_empty() && detail.once.is_empty() {
         put(
             "scope",
             Tone::Dim,

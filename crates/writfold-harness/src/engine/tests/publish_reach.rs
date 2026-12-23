@@ -100,6 +100,7 @@ fn the_box_for_an_mcp_publish_names_the_server_and_says_it_runs_outside() {
     };
     let call = |route: &str| crate::tool::Call {
         net: false,
+        shows: Vec::new(),
         id: CallId(1),
         agent: MAIN,
         tool: "publish".into(),

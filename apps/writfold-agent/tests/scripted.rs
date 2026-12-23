@@ -276,7 +276,7 @@ fn a_crash_after_an_intent_resumes_with_the_call_uncertain_and_never_rerun() -> 
         &said,
         &[
             "resumed ",
-            &format!("uncertain: call {first} read docs/rust.md"),
+            &format!("stopped: call {first} read docs/rust.md could not write"),
         ],
     );
     let after = std::fs::read_to_string(&at)?;

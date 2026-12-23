@@ -15,8 +15,14 @@
 (* refused without a box. An approval names one call and is spent by one   *)
 (* dispatch. An agent may be stopped while its request waits: its requests *)
 (* are withdrawn. The session may crash and resume: what was open or queued *)
-(* is closed, never shown again, and no session approval is in force after *)
-(* resume.                                                                 *)
+(* is closed, never shown again, and no session approval by a command's    *)
+(* words is in force after resume.                                         *)
+(*                                                                         *)
+(* "Session approval" here is the one by words (`session`). An approval of  *)
+(* read-only folders (#981, the approvals-by-reach RFC) is kept over a     *)
+(* resume, because its answer is replayed from the journal; it is not in   *)
+(* this model, and engine tests hold it                                    *)
+(* (`a_resume_keeps_the_folders_and_forget_drops_them`).                   *)
 (*                                                                         *)
 (* Mutants (each must fail): AnswerByPlace (an answer goes to whatever is  *)
 (* in front when it arrives), TakeAhead (an answer also drops every request *)
@@ -53,7 +59,7 @@ VARIABLES
   denied,     \* per agent: a rule denied its call
   approval,   \* per agent: an approval of its call is held
   disp,       \* per agent: how often its call was dispatched
-  session,    \* a session approval is in force
+  session,    \* a session approval by a command's words is in force
   closedSet,  \* ghost: requests open, queued or answered at some crash
   misapplied, \* ghost: an answer was applied to a request it did not name
   staleDropped, outOfOrder, withdrewOpen, closedByResume, \* ghost, for the probes
