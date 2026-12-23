@@ -21,7 +21,6 @@ import urllib.request
 import urllib.parse
 import subprocess
 import sys
-import tempfile
 import threading
 import time
 
@@ -36,7 +35,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 FIXTURES = os.path.join(HERE, '..', 'src', 'provider', 'fixtures')
 KEY = 'sk-test-LOGIN-SENTINEL-0123456789'
 CONFIG = None
-ROOT = tempfile.mkdtemp()
+ROOT = own_home.folder()
 KB = os.path.join(ROOT, 'kb')
 CONFIG = os.path.join(ROOT, 'cfg')
 AUTH = os.path.join(CONFIG, 'writfold', 'auth.json')

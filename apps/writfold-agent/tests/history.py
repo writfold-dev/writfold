@@ -10,7 +10,6 @@ import http.server
 import os
 import subprocess
 import sys
-import tempfile
 import threading
 import time
 
@@ -24,7 +23,7 @@ WRITFOLD = own_home.binary(2)
 HERE = os.path.dirname(os.path.abspath(__file__))
 FIXTURES = os.path.join(HERE, '..', 'src', 'provider', 'fixtures')
 KEY = 'sk-test-PTY-SENTINEL-0123456789'
-ROOT = tempfile.mkdtemp()
+ROOT = own_home.folder()
 KB = os.path.join(ROOT, 'kb')
 SOCK = os.path.join(ROOT, 's.sock')
 STREAMS = [open(os.path.join(FIXTURES, 'text.sse'), 'rb').read()]
