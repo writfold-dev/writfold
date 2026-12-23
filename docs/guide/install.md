@@ -8,7 +8,7 @@ curl -fsSL https://writfold.dev/install.sh | sh
 
 That installs `writfold`, the command you type, and `writfold-agent`, the coding agent it starts. Then go to a project, type `writfold`, and `/login` inside it signs in to OpenAI (or set `OPENAI_API_KEY`). [Starting the harness](harness.md#starting-it) says which KB and run it uses.
 
-The installer says what it will install before its first request, downloads each file from the GitHub release, and installs nothing until every file's SHA-256 matches the release's `.sha256` file and the checksum the installer carries for its version. The files go to `~/.local/bin`. It uses no sudo, edits no shell startup file and writes nothing under Claude Code's folder itself. On a first install on a terminal it asks one question, whether to add the Claude Code plugin (default: no).
+The installer says what it will install before its first request, downloads each file from the GitHub release, and installs nothing until every file's SHA-256 matches the release's `.sha256` file and the checksum the installer carries for its version. The files go to `~/.local/bin`. It uses no sudo, edits no shell startup file and writes nothing under Claude Code's folder itself. On a first install on a terminal it ends with one list of optional things, every row unticked: the Claude Code plugin (when `claude` is on `PATH`) and the crawler. Under the list, the focused row shows what ticking it would run, fetch and write. Space or the row's number ticks it, Enter goes on with what is ticked, and Esc adds nothing. The list is drawn by the `writfold-agent` that was just checked and installed; the script itself reads no key. Without a terminal, with `TERM=dumb`, `--yes` or `--core`, and with `--version` of a release whose agent has no list, nothing is asked and one row names the option for each thing.
 
 Running the same command again updates: every Writfold file there is moved to the same release, nothing is asked, and when they are already this release's nothing is downloaded.
 
@@ -18,10 +18,10 @@ Options go after `sh -s --`:
 |---|---|
 | `--dry-run` | Lists every address and path, and touches nothing |
 | `--core` | `writfold` alone: the project memory (`writfold kb`) and the hooks for Claude Code, without the agent |
-| `--plugin`, `--no-plugin` | Adds the Claude Code plugin without asking, or never asks |
+| `--plugin`, `--no-plugin` | Adds the Claude Code plugin without the list, or neither adds nor offers it |
 | `--crawl` | Also the [crawler](#the-crawler) |
 | `--version V`, `--prefix DIR` | Another release (checked against its own `.sha256` files only), another folder |
-| `--yes` | Asks nothing |
+| `--yes` | Shows no list |
 
 `--agent` and `WRITFOLD_AGENT=1`, from before the agent was part of every install, are still taken and change nothing.
 
