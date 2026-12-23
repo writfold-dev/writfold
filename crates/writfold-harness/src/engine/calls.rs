@@ -39,12 +39,7 @@ impl Engine {
         match output {
             BatchOutput::Opened => {
                 state.batch = next;
-                let spawns = wanted
-                    .iter()
-                    .filter(|want| want.kind == Kind::Spawn)
-                    .count();
-                let together = u64::try_from(spawns).unwrap_or(u64::MAX);
-                state.sharing = (state.budget.fuel, together);
+                state.sharing = (state.budget.fuel, spawns(&wanted));
             }
             BatchOutput::Oversized => {
                 let text = format!(
@@ -426,6 +421,12 @@ impl Engine {
         let wait = self.fresh();
         self.call_step(agent, pos, turn::Input::Returned(call, wait), out);
     }
+}
+
+/// How many of a step's calls start a child: they share what is left (#525).
+fn spawns(wanted: &[Wanted]) -> u64 {
+    let spawns = wanted.iter().filter(|want| want.kind == Kind::Spawn);
+    u64::try_from(spawns.count()).unwrap_or(u64::MAX)
 }
 
 /// The calls of a batch that are running.
