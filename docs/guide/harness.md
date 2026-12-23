@@ -299,6 +299,16 @@ program that is a link into the `lib` beside it, as `npm` is, names that
 program could not load a library, the result names the library and the box
 asks for the folder, so an earlier yes for `bin` alone is completed.
 Long folder names are cut in a box that would not otherwise fit.
+
+**The cargo registry.** `~/.cargo` is never shown: it holds `credentials.toml`,
+`credentials` and `config.toml`, each of which can hold a token. What can be
+shown is its `registry/index` and `registry/cache`, read-only, and then
+`CARGO_HOME` points there: in the sandbox that is an empty folder where cargo
+takes its lock and unpacks crates, so a command unpacks them again each time
+and nothing of yours is written. All of both folders is shown, not only what
+the `Cargo.lock` needs; an index names the registries you use. Git
+dependencies and a `[source]` replacement of your own cargo config do not
+work there, and the result says so.
 Your home folder, a folder that holds it or the work tree, and one that holds
 a sign-in are never offered. The sign-in places are the ones a session
 approval for folders reads, with what you added in `[run] signin`; for a root

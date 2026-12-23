@@ -246,7 +246,8 @@ fn bind(roots: &mut Roots, folder: PathBuf) {
     if roots.bind.contains(&folder) {
         return;
     }
-    if !loads::holds_no_program(&folder) {
+    cargo::point(roots, &folder);
+    if !loads::holds_no_program(&folder) && !cargo::is_registry(&folder) {
         roots.path.push(folder.clone());
     }
     // `fits` saw every entry and found no credential file.
@@ -318,6 +319,8 @@ fn keep(home: &Path, tree: &Path, folders: &[PathBuf]) -> std::io::Result<()> {
     Ok(())
 }
 
+mod cargo;
 mod loads;
+pub use cargo::only_the_registry;
 #[cfg(test)]
 mod tests;

@@ -400,3 +400,4 @@ mod session_env;
 
 mod library;
 mod measure;
+mod registry;

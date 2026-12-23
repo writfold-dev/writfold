@@ -106,6 +106,10 @@ pub(super) fn no_sign_in(words: Option<&[String]>, roots: &Roots) -> String {
     let Some(home) = std::env::var_os("HOME").map(PathBuf::from) else {
         return String::new();
     };
+    // It was told where to look, so it did not run without it.
+    if roots.env.iter().any(|(set, _)| set == variable) {
+        return String::new();
+    }
     match sandbox::find(name, &sandbox::dirs(roots)) {
         Some(file) if file.starts_with(&home) => format!(
             "\nnote: {name} ran from {}, and the home folder is hidden, so it had no sign-in or settings from there; `{variable}` under `[run] env` passes where it keeps them\n",

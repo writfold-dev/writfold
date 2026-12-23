@@ -61,6 +61,12 @@ fn a_row() -> TestResult {
         (dir, run)
     };
     // As a session opens them, so a failure says what it would say there.
+    // With `MEASURE_KEPT`, the folders are those kept as said yes to.
+    let roots = if var("MEASURE_KEPT") == "yes" {
+        Roots::default()
+    } else {
+        roots
+    };
     run.roots.open(roots, Some(home), &tree);
     run.roots.present(true);
     let network = var("MEASURE_NETWORK") == "yes";

@@ -25,7 +25,7 @@ mod reports;
 mod screen;
 pub mod signin;
 pub use at::At;
-pub use offer::{Met, Shared, shown};
+pub use offer::{Met, Shared, only_the_registry, shown};
 pub use reports::Tracker;
 pub use screen::Screen;
 

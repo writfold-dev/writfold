@@ -236,3 +236,9 @@ What a toolchain with `libexec` and a triple folder is offered: the box of
 - 2026-12-23, measured (#1061): a package store is not shown as one folder.
   Every layout passed with named folders under one entry, so `fit` is
   unchanged.
+- 2026-12-23: with the two folders shown, `CARGO_HOME` is their cargo home,
+  which in the sandbox is an empty folder of the hidden home: nothing else of
+  `~/.cargo` is there and nothing of the operator's is written. All of both
+  folders is shown, not only what `Cargo.lock` needs, since the folder names
+  are cargo's own. Git dependencies and the operator's own `[source]`
+  settings are [#1107](https://github.com/writfold-dev/writfold/issues/1107).

@@ -142,6 +142,25 @@ row "rust, rustup, proxies, toolchain, settings" "$crate" "$line" "$upbin:$tcs:$
 rm -rf "$crate/target"
 row "rust, rustup, and the toolchain's bin on PATH" "$crate" "$line" "$upbin:$tcs:$up/settings.toml:$two" "$upbin:$tc/bin" "$rup" ""
 rm -rf "$crate/target"
+# The product's own way: the folders kept as said yes to, and nothing else
+# told. `~/.cargo` holds three files with made-up secrets, and nothing under
+# the made-up cargo home may change.
+for secret in credentials.toml credentials config.toml; do
+  echo "# made-secret-$secret" > "$home/.cargo/$secret"
+done
+mkdir -p "$home/.config/writfold"
+for folder in "$rust/bin" "$rust/lib" "$rust/libexec" "$rust/x86_64-conda-linux-gnu" "$reg/index" "$reg/cache"; do
+  printf '%s\t%s\n' "$crate" "$folder"
+done > "$home/.config/writfold/added-tool-roots"
+touch "$made/before"
+export MEASURE_KEPT=yes
+row "rust, the registry's index and cache as kept" "$crate" "cargo build --offline" "" "$rust/bin" "" ""
+rm -rf "$crate/target"
+row "the three files of the cargo home" "$crate" 'cat "$CARGO_HOME"/credentials.toml "$CARGO_HOME"/credentials "$CARGO_HOME"/config.toml' "" "" "" ""
+unset MEASURE_KEPT
+echo "written under the made-up cargo home: $(find "$home/.cargo" -newer "$made/before" | wc -l)"
+rm "$home/.config/writfold/added-tool-roots" "$home/.cargo/credentials" "$home/.cargo/config.toml"
+
 row "rust, network, no registry" "$crate" "cargo build" "$all" "$rust/bin" "" "" yes
 rm -rf "$crate/target"
 
