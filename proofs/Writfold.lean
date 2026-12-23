@@ -178,3 +178,4 @@ import Writfold.Conform.Stopped
 import Writfold.Conform.Receipt
 import Writfold.Conform.Web
 import Writfold.Conform.Commit
+import Writfold.Conform.Report

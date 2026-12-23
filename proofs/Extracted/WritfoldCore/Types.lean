@@ -484,8 +484,40 @@ inductive native.receipt.Kept where
 | Whole : native.receipt.Kept
 | Partial : Std.U64 → native.receipt.Kept
 
+/-- [writfold_core::native::report::State]
+    Source: 'crates/writfold-core/src/native/report.rs', lines 17:0-28:1
+    Visibility: public -/
+@[discriminant isize]
+inductive native.report.State where
+| Draft : native.report.State
+| Sending : native.report.State
+| Opened : native.report.State
+| Sent : native.report.State
+| Known : native.report.State
+| Dropped : native.report.State
+
+/-- [writfold_core::native::report::Why]
+    Source: 'crates/writfold-core/src/native/report.rs', lines 46:0-54:1
+    Visibility: public -/
+@[discriminant isize]
+inductive native.report.Why where
+| Off : native.report.Why
+| NotOurs : native.report.Why
+| Denied : native.report.Why
+| Unresolved : native.report.Why
+| Closed : native.report.Why
+
+/-- [writfold_core::native::report::Verdict]
+    Source: 'crates/writfold-core/src/native/report.rs', lines 57:0-61:1
+    Visibility: public -/
+@[discriminant isize]
+inductive native.report.Verdict where
+| Send : native.report.Verdict
+| Ask : native.report.Verdict
+| Refuse : native.report.Why → native.report.Verdict
+
 /-- [writfold_core::native::run::Admission]
-    Source: 'crates/writfold-core/src/native/run.rs', lines 59:0-68:1
+    Source: 'crates/writfold-core/src/native/run.rs', lines 63:0-72:1
     Visibility: public -/
 @[discriminant isize]
 inductive native.run.Admission where
@@ -493,7 +525,7 @@ inductive native.run.Admission where
 | Refused : native.run.Barred → native.run.Admission
 
 /-- [writfold_core::native::run::Plan]
-    Source: 'crates/writfold-core/src/native/run.rs', lines 207:0-216:1
+    Source: 'crates/writfold-core/src/native/run.rs', lines 250:0-259:1
     Visibility: public -/
 @[discriminant isize]
 inductive native.run.Plan where
@@ -669,6 +701,16 @@ inductive subject.Pick where
 | Kb : subject.Pick
 | Nothing : subject.Pick
 
+/-- [writfold_core::target::Why]
+    Source: 'crates/writfold-core/src/target.rs', lines 63:0-68:1
+    Visibility: public -/
+@[discriminant isize]
+inductive target.Why where
+| NoRemoteNames : target.Why
+| Disagree : target.Why
+| NoDefaultBranch : target.Why
+| PinMissing : target.Why
+
 /-- [writfold_core::units::Moved]
     Source: 'crates/writfold-core/src/units.rs', lines 135:0-140:1
     Visibility: public -/
@@ -748,7 +790,7 @@ inductive verdict.recorded.Pick where
 | Recorded : Std.Usize → verdict.recorded.Pick
 
 /-- [writfold_core::vocab::End]
-    Source: 'crates/writfold-core/src/vocab.rs', lines 239:0-248:1
+    Source: 'crates/writfold-core/src/vocab.rs', lines 242:0-251:1
     Visibility: public -/
 @[discriminant isize]
 inductive vocab.End where
@@ -758,7 +800,7 @@ inductive vocab.End where
 | Missing : vocab.End
 
 /-- [writfold_core::vocab::Held]
-    Source: 'crates/writfold-core/src/vocab.rs', lines 336:0-347:1
+    Source: 'crates/writfold-core/src/vocab.rs', lines 339:0-350:1
     Visibility: public -/
 @[discriminant isize]
 inductive vocab.Held where

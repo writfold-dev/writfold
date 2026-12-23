@@ -83,6 +83,9 @@ inductive Thing where
   /-- An adoption of a done step's premise at a later revision (#327): a
   statement on the record beside the plan event it is about. -/
   | adoption
+  /-- A report about the tool, drafted on this machine and rewritten as it
+  moves (`Calculus.Life.report`, #878). -/
+  | report
   deriving DecidableEq, Repr
 
 namespace Thing
@@ -91,7 +94,7 @@ namespace Thing
 def all : List Thing :=
   [definition, subject, document, decision, investigation, ticket, run, planEvent, pin,
    invocation, candidate, receipt, statement, row, observation, post, event, index, scratch,
-   actor, adoption]
+   actor, adoption, report]
 
 /-- The role each sort plays. A definition is a plan, an actor an agent,
 a run and an event activities; everything else is an entity. -/
@@ -105,7 +108,7 @@ def role : Thing → Role
 def keeping : Thing → Keeping
   | definition | document => .authored
   | subject => .external
-  | decision | investigation | ticket | run => .rewritten
+  | decision | investigation | ticket | run | report => .rewritten
   | planEvent | pin | invocation | candidate | receipt | statement | row | observation
     | post | adoption => .createNew
   | event | scratch => .local
@@ -138,7 +141,7 @@ def names : Thing → List Thing
 
 /-- How far a sort is from the sorts that name nothing. -/
 def rank : Thing → Nat
-  | definition | subject | run | event | index | actor => 0
+  | definition | subject | run | event | index | actor | report => 0
   | document | pin | invocation | observation => 1
   | decision | investigation | ticket | scratch | candidate => 2
   | receipt | statement | post => 3
@@ -178,13 +181,14 @@ theorem evidence_never_rewritten :
 /-- The lifecycle a sort's state moves along (law T, `Calculus.Life`):
 none, a word Writfold does not judge (declared free), or a table. -/
 inductive Table where
-  | none | free | decision | run | candidate
+  | none | free | decision | run | candidate | report
   deriving DecidableEq, Repr
 
 def life : Thing → Table
   | decision => .decision
   | run => .run
   | candidate => .candidate
+  | report => .report
   | investigation | ticket => .free
   | _ => .none
 

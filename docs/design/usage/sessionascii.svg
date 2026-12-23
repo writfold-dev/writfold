@@ -8,11 +8,11 @@
 <text y="121" xml:space="preserve"><tspan x="18.0" fill="#918D84">  #.......................  4% used   41.2k tokens - a cut is due at 120k</tspan></text>
 <text y="165" xml:space="preserve"><tspan x="18.0" fill="#918D84">  This session                                  requests and tokens, as the provider reported them</tspan></text>
 <text y="187" xml:space="preserve"><tspan x="18.0" fill="#918D84">  agent       requests    tokens in    of them cached    tokens out</tspan></text>
-<text y="209" xml:space="preserve"><tspan x="18.0" fill="#918D84">  main              18       212.4k            180.1k          9.8k</tspan></text>
-<text y="231" xml:space="preserve"><tspan x="18.0" fill="#918D84">  reviewer     7 of 20        31.0k             24.2k          2.2k</tspan></text>
+<text y="209" xml:space="preserve"><tspan x="18.0" fill="#918D84">  main              18       212.4k      180.1k (85%)          9.8k</tspan></text>
+<text y="231" xml:space="preserve"><tspan x="18.0" fill="#918D84">  reviewer     7 of 20        31.0k       24.2k (78%)          2.2k</tspan></text>
 <text y="253" xml:space="preserve"><tspan x="18.0" fill="#918D84">  tester       2 of 20                                               not reported</tspan></text>
 <text y="275" xml:space="preserve"><tspan x="18.0" fill="#918D84">  -----------------------------------------------------------------</tspan></text>
-<text y="297" xml:space="preserve"><tspan x="18.0" fill="#918D84">  reported          27       243.4k            204.3k         12.0k</tspan></text>
+<text y="297" xml:space="preserve"><tspan x="18.0" fill="#918D84">  reported          27       243.4k      204.3k (84%)         12.0k</tspan></text>
 <text y="341" xml:space="preserve"><tspan x="18.0" fill="#918D84">  Sign-in</tspan></text>
 <text y="363" xml:space="preserve"><tspan x="18.0" fill="#918D84">  OpenAI - Using ChatGPT plan - see and limit its use at https://chatgpt.com/settings/usage</tspan></text>
 <text y="429" xml:space="preserve"><tspan x="18.0" fill="#918D84">usage - session - &lt;- -&gt; tab - esc or q back</tspan></text>

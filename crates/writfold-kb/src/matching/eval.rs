@@ -229,10 +229,14 @@ impl<'s, 'a> Evaluator<'s, 'a> {
         };
         let typed = match (self.vocab, rec.field("kind")) {
             (Some(v), Some(kind)) => match owner(&v.kinds, "", &kind) {
-                Owner::Read(hit) => typed_keys(v, hit.index).iter().any(|k| k == key),
-                _ => false,
+                Owner::Read(hit) => {
+                    let keys = typed_keys(v, hit.index);
+                    let found = keys.iter().find(|(k, _)| k == key);
+                    found.map_or(live::Typed::No, |(_, typed)| *typed)
+                }
+                _ => live::Typed::No,
             },
-            _ => false,
+            _ => live::Typed::No,
         };
         known(live::present(Some(raw), key, typed))
     }

@@ -93,7 +93,8 @@ impl Edit {
         let own_kb = self.trees.kb_for(call.agent, &self.tree, &self.kb);
         let kb = std::fs::canonicalize(&own_kb).unwrap_or(own_kb);
         // What the kernel would call this write once made.
-        if attribute(&[landed(inside, &tree, &kb)], true, true) == Attribution::Violation {
+        if attribute(&[landed(inside, &tree, &kb)], true, true, false).own == Attribution::Violation
+        {
             return Err(format!(
                 "refused: {subject} is in a reserved place (.git, .writfold/ or the KB) that no tool writes; policy and KB records change through `kb` verbs or a person"
             ));

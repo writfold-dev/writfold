@@ -40,6 +40,8 @@ fn used(input: u64, cached: Option<u64>, output: u64) -> Used {
         input: Some(input),
         cached,
         output: Some(output),
+        written: None,
+        after: None,
     }
 }
 
@@ -52,9 +54,15 @@ fn the_three_counts_are_kept_and_nothing_is_guessed() {
             "event: response.completed\ndata: {{\"type\":\"response.completed\",\"response\":{{{usage}}}}}\n\n"
         )
     };
-    let full = r#""usage":{"input_tokens":900,"input_tokens_details":{"cached_tokens":800},"output_tokens":20,"total_tokens":920}"#;
+    let full = r#""usage":{"input_tokens":900,"input_tokens_details":{"cached_tokens":800,"cache_write_tokens":64},"output_tokens":20,"total_tokens":920}"#;
     for (usage, want) in [
-        (full, used(900, Some(800), 20)),
+        (
+            full,
+            Used {
+                written: Some(64),
+                ..used(900, Some(800), 20)
+            },
+        ),
         ("", Used::default()),
         (
             r#""usage":{"output_tokens":7}"#,
@@ -107,6 +115,8 @@ fn a_text_response_becomes_usage_text_and_done() {
 fn a_call_response_becomes_one_complete_call() {
     let (base, _) = serve(vec![ok(CALL)]);
     let steps = model(base).next(AgentId::MAIN, &prompt("go"));
+    assert!(matches!(steps.first(), Some(ModelStep::Items { .. })));
+    let steps = &steps[1..];
     assert_eq!(steps.len(), 3);
     assert_eq!(steps[0], ModelStep::Usage(used(200, None, 40)));
     assert_eq!(steps[1], ModelStep::Text("Reading it.".into()));
@@ -148,6 +158,7 @@ fn failed_cut_and_incomplete_streams_run_no_call() {
 fn a_busy_provider_is_retried_once_and_a_bad_key_never_is() {
     let busy = Reply {
         status: 503,
+        head: String::new(),
         body: b"{}".to_vec(),
     };
     let (base, seen) = serve(vec![busy, ok(TEXT)]);
@@ -159,6 +170,7 @@ fn a_busy_provider_is_retried_once_and_a_bad_key_never_is() {
     let (base, seen) = serve(vec![
         Reply {
             status: 401,
+            head: String::new(),
             body: said.into_bytes(),
         },
         ok(TEXT),
@@ -306,13 +318,18 @@ fn stopping_one_streaming_child_leaves_the_other_untouched() {
     let (stopped, other) = (AgentId(1), AgentId(2));
     let post = |agent: AgentId, body: &'static str| {
         let (endpoint, flag) = (endpoint.clone(), cancels.flag(agent));
-        std::thread::spawn(move || endpoint.post(body, &flag).map(|got| got.body.len()))
+        std::thread::spawn(move || {
+            endpoint
+                .post(body, &flag)
+                .map(|got| got.body.len())
+                .map_err(|lost| lost.why)
+        })
     };
     let (first, second) = (post(stopped, "stuck"), post(other, "fine"));
     std::thread::sleep(std::time::Duration::from_millis(100));
     cancels.stop(stopped, &[stopped]);
     let began = std::time::Instant::now();
-    let first = first.join().unwrap_or(Err("panicked".into()));
+    let first = first.join().unwrap_or(Err("panicked".to_owned()));
     assert_eq!(first, Err("interrupted".to_owned()));
     assert!(began.elapsed() < std::time::Duration::from_secs(50));
     let second = second.join().unwrap_or(Err("panicked".into()));

@@ -25,6 +25,10 @@ pub enum Kind {
     /// A question to the operator (`ask`, #549). It has no adapter: the
     /// operator is its worker and the engine its host.
     Ask,
+    /// A report about the tool, drafted by the host on this machine
+    /// (`report`, #889). It writes one file outside the work tree and sends
+    /// nothing.
+    Report,
 }
 
 impl Kind {
@@ -36,7 +40,7 @@ impl Kind {
             Kind::Shell | Kind::Kb | Kind::Publish => "shell",
             Kind::Skill => "skill",
             Kind::Spawn => "spawn",
-            Kind::Mail | Kind::Deliver | Kind::Ask | Kind::Web => "tool",
+            Kind::Mail | Kind::Deliver | Kind::Ask | Kind::Web | Kind::Report => "tool",
         }
     }
 }
@@ -235,6 +239,7 @@ mod tests {
             Kind::Deliver,
             Kind::Publish,
             Kind::Web,
+            Kind::Report,
         ];
         for kind in kinds {
             assert!(

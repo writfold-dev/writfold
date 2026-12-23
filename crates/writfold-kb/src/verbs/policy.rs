@@ -192,6 +192,8 @@ pub fn policy(session: &Session<'_>, cwd: &Path) -> Result<Answer> {
     let root = &session.ws.root;
     let top = crate::defs::lint::enclosing(root, cwd);
     let mut answer = Answer::default();
+    // Listed whether or not a policy is configured.
+    report_settings_row(root, &mut answer.rows);
     let found = crate::gate::def::inventory(root, top.as_deref(), crate::gate::def::list);
     if found.complete() && !crate::gate::policy::configured(root, top.as_deref()) {
         answer.unknown = Some("no-policy");
@@ -352,6 +354,23 @@ fn run_policy_line(root: &Path, lines: &mut Vec<String>, rows: &mut Vec<Row>) {
         ),
         path: Some(crate::runs::policy::FILE.into()),
         line: Some(u32::try_from(found.line).unwrap_or(1)),
+        section: Some("policy"),
+        ..Row::default()
+    });
+}
+
+/// The KB's say over report drafts (`.writfold/reports.toml`, #888), listed
+/// when the file exists.
+fn report_settings_row(root: &Path, rows: &mut Vec<Row>) {
+    if !root.join(crate::report::SETTINGS).is_file() {
+        return;
+    }
+    rows.push(Row {
+        kind: "report-settings",
+        id: "reports".into(),
+        text: "whether this KB takes report drafts".into(),
+        path: Some(crate::report::SETTINGS.into()),
+        line: Some(1),
         section: Some("policy"),
         ..Row::default()
     });

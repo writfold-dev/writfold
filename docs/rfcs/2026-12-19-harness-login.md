@@ -5,7 +5,7 @@ status: accepted
 implementation: complete
 authors: [Claude]
 created: 2026-12-19
-updated: 2026-12-22
+updated: 2026-12-23
 issue: https://github.com/writfold-dev/writfold/issues/741
 milestone: "Harness 2"
 supersedes: []
@@ -335,3 +335,9 @@ requests, the screen and every file.
 - 2026-12-22: amended to OpenAI's documented route for open-source apps, which
   closes that question. Codex's client ID was not used: it is another
   product's registration.
+- 2026-12-23: amended by
+  [models from several providers](2026-12-23-models-from-several-providers.md):
+  `/login` becomes a screen that lists the providers with their state; a
+  key is checked with one request that spends nothing; `/logout` takes a
+  provider; the table of providers moves out of `auth.rs`. `pick` is
+  unchanged and is asked once for each provider.

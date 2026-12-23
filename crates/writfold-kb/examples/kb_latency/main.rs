@@ -48,7 +48,7 @@ fn main() -> Result {
     let mut args = std::env::args().skip(1);
     let records: usize = args.next().map_or(Ok(4000), |a| a.parse())?;
     let runs: usize = args.next().map_or(Ok(21), |a| a.parse())?;
-    let base = std::env::temp_dir().join(format!("writfold-kb-latency-{}", std::process::id()));
+    let base = writfold_runtime::testdir::Dir::new("kb-latency")?;
     let kb = base.join("kb");
     generate(&kb, records)?;
     git(&kb, &["init", "-q"])?;
@@ -80,12 +80,10 @@ fn main() -> Result {
             .map(|l| format!("  {l}\n"))
             .collect::<String>()
     );
-    let result = report(&request, runs)
+    report(&request, runs)
         .and_then(|()| refreshes(&kb, &request, runs))
         .and_then(|()| writes::writes(&kb, &request, runs))
-        .and_then(|()| hooks::hooks(&kb, runs));
-    std::fs::remove_dir_all(&base)?;
-    result
+        .and_then(|()| hooks::hooks(&kb, runs))
 }
 
 fn find(text: &str, signatures: bool) -> Verb {

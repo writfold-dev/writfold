@@ -16,7 +16,7 @@ regenerates this page in the same commit.
 
 ## Coverage
 
-`LAW_COVERAGE judged=376 declared_out=278 remainder=0 of 654`
+`LAW_COVERAGE judged=382 declared_out=279 remainder=0 of 661`
 
 *judged*: translated functions linked to a law; *declared_out*: functions the
 calculus is not about, with a reason; *remainder*: functions in neither, which
@@ -4510,38 +4510,113 @@ reach_cover_is_partial (worker : Worker) (held : Grants) (c : Tri) (w n f o cove
 - Implemented by: `native.run.admit`
 - Caught by: `run-law-open-unapproved`, `run-law-folder-unapproved`, `run-law-folders-clear-network`
 
-### `Calculus.Run.violation_survives_gap`
+### `Calculus.Run.could_not_exactly_when`
 
-A violating change is a violation even if the inventory is incomplete.
+A command could not have made a change exactly when it was contained, its sandbox did guard the place, and it was read-only for it: the call did not ask to write, or the place is reserved.
 
 ```lean
-violation_survives_gap (changes : List Landed) (complete write : Bool) (l : Landed) (hl : l ∈ changes) (hv : Violates write l) : attribution changes complete write = .violation
+could_not_exactly_when (contained write : Bool) (l : Landed) : could contained write l = false ↔ contained = true ∧ l ≠ .unguarded ∧ (write = false ∨ l = .reserved)
+```
+
+- Implemented by: `native.run.could`
+- Caught by: `run-law-contained-ignored`, `run-law-reserved-could`, `run-law-uncontained-set-aside`, `run-law-unguarded-set-aside`
+
+### `Calculus.Run.violation_survives_gap`
+
+A violating change the command could have made is a violation even if the inventory is incomplete.
+
+```lean
+violation_survives_gap (changes : List Landed) (complete write contained : Bool) (l : Landed) (hl : l ∈ changes) (hc : could contained write l = true) (hv : Violates write l) : (attributed changes complete write contained).own = .violation
+```
+
+- Implemented by: `native.run.attribute`, `native.run.violates`
+- Caught by: `run-law-elsewhere-counted`, `run-law-no-violation`
+
+### `Calculus.Run.unguarded_never_set_aside`
+
+A change where containment failed to guard is never set aside.
+
+```lean
+unguarded_never_set_aside (changes : List Landed) (complete write contained : Bool) (h : Landed.unguarded ∈ changes) : (attributed changes complete write contained).own = .violation
 ```
 
 - Implemented by: `native.run.attribute`
-- Caught by: `run-law-no-violation`
+- Caught by: `run-law-unguarded-set-aside`
 
 ### `Calculus.Run.readonly_root_never_written`
 
-A declared tool root is bound read-only and is `Landed.outside` to the call: a change observed there is a violation, whatever else was observed.
+A declared tool root is bound read-only and is `Landed.outside` to the call: for a call that may write, or runs uncontained, a change observed there is a violation, whatever else was observed.
 
 ```lean
-readonly_root_never_written (changes : List Landed) (complete write : Bool) (h : Landed.outside ∈ changes) : attribution changes complete write = .violation
+readonly_root_never_written (changes : List Landed) (complete write contained : Bool) (hw : write = true ∨ contained = false) (h : Landed.outside ∈ changes) : (attributed changes complete write contained).own = .violation
 ```
 
 - Implemented by: `native.run.attribute`
-- Caught by: `run-law-root-written`
+- Caught by: `run-law-root-written`, `run-law-uncontained-set-aside`
 
 ### `Calculus.Run.clean_needs_complete`
 
-A command is reported as having changed nothing only from a complete inventory with no change in it.
+A command is reported as having changed nothing only from a complete inventory with no change it could have made in it.
 
 ```lean
-clean_needs_complete (changes : List Landed) (complete write : Bool) (h : attribution changes complete write = .clean) : complete = true ∧ changes = []
+clean_needs_complete (changes : List Landed) (complete write contained : Bool) (h : (attributed changes complete write contained).own = .clean) : complete = true ∧ ∀ l ∈ changes, could contained write l = false
 ```
 
 - Implemented by: `native.run.attribute`
-- Caught by: `run-law-gap-clean`
+- Caught by: `run-law-elsewhere-counted`, `run-law-gap-clean`
+
+### `Calculus.Run.contained_readonly_never_violates`
+
+A contained command that did not ask to write is blamed for nothing: whatever changed meanwhile, it changed nothing, or what it did is unknown.
+
+```lean
+contained_readonly_never_violates (changes : List Landed) (complete : Bool) (h : Landed.unguarded ∉ changes) : (attributed changes complete false true).own = if complete then .clean else .unknown
+```
+
+- Implemented by: `native.run.attribute`
+- Caught by: `run-law-contained-ignored`, `run-law-elsewhere-counted`, `run-law-gap-clean`
+
+### `Calculus.Run.contained_reserved_set_aside`
+
+A change to a guarded reserved place is set aside for a contained command, a writer included: it is nothing of the command's and is counted as someone else's.
+
+```lean
+contained_reserved_set_aside (changes : List Landed) (complete write : Bool) (h : ∀ l ∈ changes, l = .reserved) : (attributed changes complete write true).own ≠ .violation ∧ (attributed changes complete write true).elsewhere = changes.length
+```
+
+- Implemented by: `native.run.attribute`
+- Caught by: `run-law-contained-ignored`, `run-law-elsewhere-counted`, `run-law-reserved-could`
+
+### `Calculus.Run.uncontained_as_before`
+
+Without containment nothing is set aside.
+
+```lean
+uncontained_as_before (changes : List Landed) (complete write : Bool) : attributed changes complete write false = ⟨attribution changes complete write, 0⟩
+```
+
+- Implemented by: `native.run.attribute`
+- Caught by: `run-law-uncontained-set-aside`, `run-law-aside-miscounted`
+
+### `Calculus.Run.split_length`
+
+A list splits into what a test keeps and what it does not, with nothing lost.
+
+```lean
+split_length {α : Type} (p : α → Bool) (l : List α) : (l.filter p).length + (l.filter (fun x => !p x)).length = l.length
+```
+
+
+### `Calculus.Run.elsewhere_never_counted`
+
+What is set aside is never in the command's count: the two add up to what was observed.
+
+```lean
+elsewhere_never_counted (changes : List Landed) (complete write contained : Bool) (n : Nat) (h : (attributed changes complete write contained).own = .changed n) : n + (attributed changes complete write contained).elsewhere = changes.length
+```
+
+- Implemented by: `native.run.attribute`
+- Caught by: `run-law-elsewhere-counted`, `run-law-aside-miscounted`, `run-law-gap-clean`
 
 ### `Calculus.Run.agent_never_open`
 
@@ -5623,6 +5698,131 @@ web_never_saw (recorded whole : Bool) : saw recorded whole = false
 - Implemented by: `native.web.saw`
 - Caught by: `web-law-saw`
 
+## When a report about the tool may be posted: never under off, never a fault that is not Writfold's or a text with a deny-list hit, once, and only on an answer where the standing asks
+
+From `proofs/Calculus/Report.lean`.
+
+### `Calculus.Report.report_off_never_sends`
+
+Off sends nothing and asks nothing.
+
+```lean
+report_off_never_sends (f : Facts) : sendable .off f = .refuse .off
+```
+
+- Implemented by: `native.report.sendable`
+- Caught by: `report-law-off-asks`
+
+### `Calculus.Report.report_send_iff`
+
+Everything a send takes: the report effect on, the fault Writfold's, no hit, a draft that was not sent, and an answer where the standing asks or a secret was replaced.
+
+```lean
+report_send_iff (s : Approval.Standing) (f : Facts) : sendable s f = .send ↔ s ≠ .off ∧ f.ours = true ∧ f.denied = false ∧ (f.state = .draft ∨ f.state = .opened) ∧ (s = .ask ∨ f.secret = true → f.answered = true)
+```
+
+- Implemented by: `native.report.sendable`
+- Caught by: `report-law-ask-sends`, `report-law-denied`, `report-law-not-ours`, `report-law-sending`, `report-law-twice`, `report-law-secret-held`
+
+### `Calculus.Report.report_ask_needs_answer`
+
+Where the standing asks, only an operator's answer about these bytes sends them.
+
+```lean
+report_ask_needs_answer (f : Facts) (h : sendable .ask f = .send) : f.answered = true
+```
+
+- Implemented by: `native.report.sendable`
+- Derived: report_send_iff at the ask standing: report-law-ask-sends breaks report_send_iff
+
+### `Calculus.Report.report_denied_never_sends`
+
+A draft with a hit on the deny list is never sent, under any standing and any answer.
+
+```lean
+report_denied_never_sends (s : Approval.Standing) (f : Facts) (h : f.denied = true) : sendable s f ≠ .send
+```
+
+- Implemented by: `native.report.sendable`
+- Derived: report_send_iff read forwards: report-law-denied breaks report_send_iff
+
+### `Calculus.Report.report_not_ours_never_sends`
+
+A fault of an MCP server or of the project is never sent.
+
+```lean
+report_not_ours_never_sends (s : Approval.Standing) (f : Facts) (h : f.ours = false) : sendable s f ≠ .send
+```
+
+- Implemented by: `native.report.sendable`
+- Derived: report_send_iff read forwards: report-law-not-ours breaks report_send_iff
+
+### `Calculus.Report.report_sent_once`
+
+Only a draft, or one opened for the operator, is sent.
+
+```lean
+report_sent_once (s : Approval.Standing) (f : Facts) (h : sendable s f = .send) : f.state = .draft ∨ f.state = .opened
+```
+
+- Implemented by: `native.report.sendable`
+- Derived: report_send_iff read forwards: report-law-twice and report-law-sending break report_send_iff
+
+### `Calculus.Report.report_sending_refuses`
+
+While an earlier send is unresolved nothing is posted: the host looks at the tracker first.
+
+```lean
+report_sending_refuses (s : Approval.Standing) (f : Facts) (h : f.state = .sending) : ∃ why, sendable s f = .refuse why
+```
+
+- Implemented by: `native.report.sendable`
+- Caught by: `report-law-off-asks`, `report-law-sending`
+
+### `Calculus.Report.report_held_asks_when_unsure`
+
+Held sends without an answer only a draft that is Writfold's, has no hit and had no secret replaced.
+
+```lean
+report_held_asks_when_unsure (f : Facts) (h : sendable .held f = .send) : f.ours = true ∧ f.denied = false ∧ (f.secret = true → f.answered = true)
+```
+
+- Implemented by: `native.report.sendable`
+- Derived: report_send_iff read forwards: report-law-not-ours, report-law-denied and report-law-secret-held break report_send_iff
+
+### `Calculus.Report.report_asks_only_unanswered`
+
+A question is put only where the standing asks or a secret was replaced, and nothing answered.
+
+```lean
+report_asks_only_unanswered (s : Approval.Standing) (f : Facts) (h : sendable s f = .ask) : (s = .ask ∨ f.secret = true) ∧ f.answered = false
+```
+
+- Implemented by: `native.report.sendable`
+- Caught by: `report-law-off-asks`
+
+### `Calculus.Report.report_answer_is_the_approvals`
+
+The answer that sends is one that passes an `ask` anywhere: once or for the session, never a refusal or silence.
+
+```lean
+report_answer_is_the_approvals (a : Option Approval.Answer) (f : Facts) (ha : f.answered = decide (Approval.settle .ask a = .pass)) (h : sendable .ask f = .send) : a = some .once ∨ a = some .session
+```
+
+- Implemented by: `native.report.sendable`
+- Derived: report_ask_needs_answer, so report_send_iff, with Approval.pass_needs_answer: report-law-ask-sends breaks report_send_iff
+
+### `Calculus.Report.report_send_is_a_move`
+
+A send is a move of the draft's lifecycle: from where it stands to `sending`, so that a crash during the post is on the record.
+
+```lean
+report_send_is_a_move (s : Approval.Standing) (f : Facts) (h : sendable s f = .send) : Life.report.way f.state .sending = .clean
+```
+
+- Implemented by: `native.report.sendable`
+- Caught by: `report-law-opened-unrecorded`
+
 ## What a commit made by the host may do: only with both grants, only paths of the work tree, only a new branch, and only held or answered for that very commit; it says nothing of a push
 
 From `proofs/Calculus/Commit.lean`.
@@ -6490,6 +6690,16 @@ Life.decision_never_past (s t : DecisionState) : Life.decision.way s t ≠ .past
 
 - Implemented by: `decision.step`
 - Caught by: `decision-edge-past`
+
+### `Calculus.Life.report_known_only_unsent`
+
+A draft is found already on the tracker only while it is not being sent: one being sent ends sent or back.
+
+```lean
+Life.report_known_only_unsent (s : ReportState) : Life.report.way s .known = .clean ↔ s = .draft ∨ s = .opened
+```
+
+- Caught by: `report-law-opened-unknown`, `report-law-sending-known`
 
 ### `Calculus.Life.reopen_never_clean`
 
@@ -7867,6 +8077,158 @@ typed_misfit_needs_read (s : Shape) (v : Seen) (a : Bool) (h : placed .yes (type
 ```
 
 - Derived: unread_value_never_misfit
+
+### `Calculus.any_eq_yes`
+
+Some one holds exactly when a witness is there.
+
+```lean
+any_eq_yes (ts : List Tri) : Tri.any ts = .yes ↔ .yes ∈ ts
+```
+
+- Caught by: `any-needs-all`
+
+### `Calculus.any_eq_no`
+
+Refused only when every one is refused.
+
+```lean
+any_eq_no (ts : List Tri) : Tri.any ts = .no ↔ ∀ t ∈ ts, t = .no
+```
+
+- Caught by: `any-needs-all`, `any-doubt-is-no`
+
+### `Calculus.valued_null`
+
+`null` fits exactly where the field allows it.
+
+```lean
+valued_null (n : Bool) (s : Shape) (a : Bool) : valued n s .null a = .yes ↔ n = true
+```
+
+- Implemented by: `vocab.value.valued`
+- Caught by: `null-fits-always`, `null-fits-never`
+
+### `Calculus.valued_conservative`
+
+On every other value the field is judged as before.
+
+```lean
+valued_conservative (n : Bool) (s : Shape) (v : Seen) (a : Bool) (h : v ≠ .null) : valued n s v a = typed s v a
+```
+
+- Implemented by: `vocab.value.valued`
+- Caught by: `nullable-widens`, `value-among-assumed`
+
+### `Calculus.valued_false`
+
+A field that does not say `null` is allowed is judged as before, `null` included.
+
+```lean
+valued_false (s : Shape) (v : Seen) (a : Bool) : valued false s v a = typed s v a
+```
+
+- Implemented by: `vocab.value.valued`
+- Caught by: `null-fits-always`, `value-among-assumed`
+
+### `Calculus.each_yes_iff`
+
+A list fits exactly when it is a list and every item fits.
+
+```lean
+each_yes_iff (l : Bool) (fs : List Tri) : each l fs = .yes ↔ l = true ∧ ∀ f ∈ fs, f = .yes
+```
+
+- Implemented by: `vocab.value.each`
+- Caught by: `each-ignores-bad-item`, `each-ignores-unread`, `each-empty-misfits`, `each-scalar-fits`
+
+### `Calculus.each_witness`
+
+One bad item decides, whatever was not read.
+
+```lean
+each_witness (l : Bool) (fs : List Tri) (hl : l = true) (h : Tri.no ∈ fs) : each l fs = .no
+```
+
+- Implemented by: `vocab.value.each`
+- Caught by: `each-ignores-bad-item`, `each-ignores-unread`
+
+### `Calculus.each_unread_never_fits`
+
+A list with an item that was not read never fits.
+
+```lean
+each_unread_never_fits (l : Bool) (fs : List Tri) (h : Tri.unknown ∈ fs) : each l fs ≠ .yes
+```
+
+- Implemented by: `vocab.value.each`
+- Caught by: `each-ignores-bad-item`, `each-ignores-unread`, `each-empty-misfits`, `each-scalar-fits`
+
+### `Calculus.each_scalar`
+
+A value that is no list does not fit a list.
+
+```lean
+each_scalar (fs : List Tri) : each false fs = .no
+```
+
+- Implemented by: `vocab.value.each`
+- Caught by: `each-scalar-fits`
+
+### `Calculus.paired_yes_iff`
+
+A link fits exactly when one pair takes both its ends.
+
+```lean
+paired_yes_iff (ps : List (Tri × Tri)) : paired ps = .yes ↔ ∃ p ∈ ps, p = (.yes, .yes)
+```
+
+- Implemented by: `vocab.value.paired`
+- Caught by: `paired-first-side-only`, `paired-unknown-fits`, `paired-any-side-misfits`
+
+### `Calculus.paired_no_iff`
+
+A link is a misfit exactly when every pair has a side that refuses it.
+
+```lean
+paired_no_iff (ps : List (Tri × Tri)) : paired ps = .no ↔ ∀ p ∈ ps, p.1 = .no ∨ p.2 = .no
+```
+
+- Implemented by: `vocab.value.paired`
+- Caught by: `paired-first-side-only`, `paired-unknown-fits`, `paired-any-side-misfits`
+
+### `Calculus.paired_product`
+
+A relation written as `from` and `to` and the same relation written as every pair of the two lists give one answer for every link.
+
+```lean
+paired_product (fs ts : List Tri) : paired (fs.flatMap fun f => ts.map fun t => (f, t)) = (Tri.any fs).and (Tri.any ts)
+```
+
+- Implemented by: `vocab.value.paired`
+- Caught by: `paired-first-side-only`, `paired-unknown-fits`, `paired-any-side-misfits`
+
+### `Calculus.paired_unknown_never_fits`
+
+An end that could not be told never makes a fit on its own: with every pair waiting on a side not told, the answer is not `yes`.
+
+```lean
+paired_unknown_never_fits (ps : List (Tri × Tri)) (h : ∀ p ∈ ps, p.1 = .unknown ∨ p.2 = .unknown) : paired ps ≠ .yes
+```
+
+- Implemented by: `vocab.value.paired`
+- Caught by: `paired-first-side-only`, `paired-unknown-fits`, `paired-any-side-misfits`
+
+### `Calculus.paired_never_misfit_unread`
+
+A pair with no side refusing is never told a misfit.
+
+```lean
+paired_never_misfit_unread (ps : List (Tri × Tri)) (p : Tri × Tri) (hp : p ∈ ps) (h1 : p.1 ≠ .no) (h2 : p.2 ≠ .no) : paired ps ≠ .no
+```
+
+- Implemented by: `vocab.value.paired`
+- Caught by: `paired-first-side-only`, `paired-unknown-fits`, `paired-any-side-misfits`
 
 ## Namespaces (law R): short and qualified names
 
@@ -10078,13 +10440,16 @@ historical_events_unchanged {slots : List (α × Bool)} {order : List Nat} (vali
 | `native.receipt.saw` | `Calculus.Cover.saw` | `Writfold.Core.Conform.saw_implements` |
 | `native.receipt.search_cover` | `Calculus.Cover.searchCover` | `Writfold.Core.Conform.search_cover_implements` |
 | `native.receipt.search_saw` | `Calculus.Cover.searchSaw` | `Writfold.Core.Conform.search_saw_implements` |
+| `native.report.sendable` | `Calculus.Report.sendable` | `Writfold.Core.Conform.report_sendable_implements` |
 | `native.retry.admit` | `Calculus.Retry.admit` | `Writfold.Core.Conform.retry_admit_implements` |
 | `native.retry.backoff` | `Calculus.Retry.backoff` | `Writfold.Core.Conform.retry_backoff_implements` |
 | `native.retry.safe_status` | `Calculus.Retry.safeStatus` | `Writfold.Core.Conform.retry_safe_status_implements` |
 | `native.run.admit` | `Calculus.Run.admit` | `Writfold.Core.Conform.run_admit_implements` |
-| `native.run.attribute` | `Calculus.Run.attribution` | `Writfold.Core.Conform.attribute_implements` |
+| `native.run.attribute` | `Calculus.Run.attributed` | `Writfold.Core.Conform.attribute_implements` |
+| `native.run.could` | `Calculus.Run.could` | `Writfold.Core.Conform.could_implements` |
 | `native.run.credits` | `Calculus.Run.credits` | `Writfold.Core.Conform.credits_implements` |
 | `native.run.gate_plan` | `Calculus.Run.gatePlan` | `Writfold.Core.Conform.gate_plan_implements` |
+| `native.run.violates` | `Calculus.Run.Violates` | `Writfold.Core.Conform.violates_spec` |
 | `native.session.opening` | `Calculus.Session.opening` | `Writfold.Core.Conform.session_opening_spec` |
 | `native.splice.batch.apply_all` | `Calculus.Splice.applyAll` | `Writfold.Core.Conform.apply_all_implements` |
 | `native.splice.batch.create` | `Calculus.Splice.create` | `Writfold.Core.Conform.create_implements` |
@@ -10212,6 +10577,9 @@ historical_events_unchanged {slots : List (α × Bool)} {order : List Nat} (vali
 | `vocab.present` | `Calculus.Instance.Held.present` | `Writfold.Core.Conform.present_implements` |
 | `vocab.scoped` | `Calculus.«scoped»` | `Writfold.Core.Conform.scoped_implements` |
 | `vocab.typed` | `Calculus.typed` | `Writfold.Core.Conform.typed_implements` |
+| `vocab.value.each` | `Calculus.each` | `Writfold.Core.Conform.each_fit_implements` |
+| `vocab.value.paired` | `Calculus.paired` | `Writfold.Core.Conform.paired_implements` |
+| `vocab.value.valued` | `Calculus.valued` | `Writfold.Core.Conform.valued_implements` |
 | `walk.chain` | `Calculus.chain` | `Writfold.Core.Conform.chain_implements` |
 | `walk.complete` | `Calculus.whole` | `Writfold.Core.Conform.walk_complete_implements` |
 | `walk.complete_within` | `Calculus.whole` | `Writfold.Core.Conform.walk_complete_within_implements` |
@@ -10244,6 +10612,7 @@ historical_events_unchanged {slots : List (α × Bool)} {order : List Nat} (vali
 | `guard.Fact` | `Calculus.Tri` | `factTri` (onto: `factTri_onto`) |
 | `instance.Endpoint` | `Calculus.Resolution` | `endpointOf` (onto: `endpointOf_onto`) |
 | `life.Way` | `Calculus.Way` | `lifeWayOf` (onto: `lifeWayOf_onto`) |
+| `native.report.State` | `Calculus.ReportState` | `reportStateOf` (onto: `reportStateOf_onto`) |
 | `passage.Passage` | `Calculus.Passage` | `passageOf` (onto: `passageOf_onto`) |
 | `policy.Close` | `Calculus.StepState` | `closeState` (onto: `closeState_onto`) |
 | `policy.How` | `Calculus.Class` | `howClass` (onto: `howClass_onto`) |
@@ -10530,7 +10899,8 @@ and the theorem that says what the absent key does.
 | `scope.segment` | glob matching of one segment (segment_iff) |
 | `scope.segments` | glob matching of a path (segments_iff) |
 | `scope.start` | the glob matcher's start cursor (start_spec) |
-| `site.block_again` | a bounded schedule for a blocking stop rule, not a judgment (block_again_spec, block_bounded) |
+| `site.block_again` | a bounded schedule for a blocking stop rule, not a judgment (block_again_spec, block_bounded, carried_not_blocked) |
+| `site.still_owed` | what a turn ends owing is reported: unmet and not blocking again, not a judgment (still_owed_spec, carried_still_reported) |
 | `store.basis` | which rule (head or pin) judges a store citation, from declaration flags (basis_pin_iff); the verdict it selects is linked through pinned |
 | `store.recorded` | whether a store's declaration lets a receipt stand in (code_recorded_iff); where one may is linked through use_recorded |
 | `target.agree_at` | inside choose_in; linked through it (agree_at_spec) |

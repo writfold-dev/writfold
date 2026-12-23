@@ -10,13 +10,14 @@ use writfold_harness::{
     tool::{Call, Coverage, Kind, Outcome, Status},
 };
 
-const KINDS: [(Kind, &str); 11] = [
+const KINDS: [(Kind, &str); 12] = [
     (Kind::Read, "read"),
     (Kind::Write, "write"),
     (Kind::Shell, "shell"),
     (Kind::Kb, "kb"),
     (Kind::Skill, "skill"),
     (Kind::Spawn, "spawn"),
+    (Kind::Report, "report"),
     (Kind::Mail, "mail"),
     (Kind::Deliver, "deliver"),
     (Kind::Publish, "publish"),
@@ -116,6 +117,9 @@ pub fn applied(event: &Event) -> Value {
         } => json!({"verdict": {"agent": agent.0, "site": site.name(), "consult": consult.0,
                     "call": call.map(|id| id.0), "verdict": verdict(said)}}),
         Event::ModelText { agent, text } => json!({"text": {"agent": agent.0, "text": text}}),
+        Event::ModelUsage { .. } | Event::ModelItems { .. } | Event::ItemsDropped { .. } => {
+            super::released::response(event)
+        }
         Event::ModelCall {
             agent,
             tool,
@@ -126,9 +130,6 @@ pub fn applied(event: &Event) -> Value {
                     "subject": subject, "args": args}}),
         Event::ModelCalls { agent, calls } => {
             json!({"calls": {"agent": agent.0, "calls": calls_json(calls)}})
-        }
-        Event::ModelUsage { agent, used } => {
-            json!({"usage": super::released::usage(agent.0, used)})
         }
         Event::ModelFailed { agent, reason } => {
             json!({"failed": {"agent": agent.0, "reason": reason}})

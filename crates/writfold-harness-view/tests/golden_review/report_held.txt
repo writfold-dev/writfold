@@ -1,0 +1,85 @@
+== 100 (13 rows)
+ |◆ Report(sent 3fa9c1d2e07b44aa)
+ :hhSSSSSS
+ |  ⎿ search: a second call returns fewer rows than its receipt says
+ :ffffdddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
+ |  ⎿ about: search
+ :ffffddddddddddddd
+ |  ⎿ kind: bug
+ :ffffddddddddd
+ |  ⎿ 
+ :ffff
+ |  ⎿ 9 rows under the receipt `complete · 14 rows`.
+ :ffffdddddddddddddddddddddddddddddddddddddddddddddd
+ |  ⎿ 
+ :ffff
+ |  ⎿ No person read this report before it was posted.
+ :ffffdddddddddddddddddddddddddddddddddddddddddddddddd
+ |  ⎿ https://github.com/writfold-dev/writfold/issues/1204
+ :ffffdddddddddddddddddddddddddddddddddddddddddddddddddddd
+ |  ⎿ complete · posted by gh as you · held by your file
+ :ffffdddddddddddddddddddddddddddddddddddddddddddddddddd
+ |◆ Report(not sent 55aa90c1d2e3f405)
+ :hhSSSSSS
+ |  ⎿ your deny list has a hit, so it waits for you: /reports 55aa90c1d2e3f405
+ :ffffdddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
+ |  ⎿ complete · nothing was posted
+ :ffffddddddddddddddddddddddddddddd
+== 59 (15 rows)
+ |◆ Report(sent 3fa9c1d2e07b44aa)
+ :hhSSSSSS
+ |  ⎿ search: a second call returns fewer rows than its
+ :ffffddddddddddddddddddddddddddddddddddddddddddddddddd
+ |    receipt says
+ :ffffdddddddddddd
+ |  ⎿ about: search
+ :ffffddddddddddddd
+ |  ⎿ kind: bug
+ :ffffddddddddd
+ |  ⎿ 
+ :ffff
+ |  ⎿ 9 rows under the receipt `complete · 14 rows`.
+ :ffffdddddddddddddddddddddddddddddddddddddddddddddd
+ |  ⎿ 
+ :ffff
+ |  ⎿ No person read this report before it was posted.
+ :ffffdddddddddddddddddddddddddddddddddddddddddddddddd
+ |  ⎿ https://github.com/writfold-dev/writfold/issues/1204
+ :ffffdddddddddddddddddddddddddddddddddddddddddddddddddddd
+ |  ⎿ complete · posted by gh as you · held by your file
+ :ffffdddddddddddddddddddddddddddddddddddddddddddddddddd
+ |◆ Report(not sent 55aa90c1d2e3f405)
+ :hhSSSSSS
+ |  ⎿ your deny list has a hit, so it waits for you: /reports
+ :ffffddddddddddddddddddddddddddddddddddddddddddddddddddddddd
+ |    55aa90c1d2e3f405
+ :ffffdddddddddddddddd
+ |  ⎿ complete · nothing was posted
+ :ffffddddddddddddddddddddddddddddd
+== 100 ascii (13 rows)
+ |+ Report(sent 3fa9c1d2e07b44aa)
+ :hhSSSSSS
+ |  | search: a second call returns fewer rows than its receipt says
+ :ffffdddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
+ |  | about: search
+ :ffffddddddddddddd
+ |  | kind: bug
+ :ffffddddddddd
+ |  | 
+ :ffff
+ |  | 9 rows under the receipt `complete - 14 rows`.
+ :ffffdddddddddddddddddddddddddddddddddddddddddddddd
+ |  | 
+ :ffff
+ |  | No person read this report before it was posted.
+ :ffffdddddddddddddddddddddddddddddddddddddddddddddddd
+ |  | https://github.com/writfold-dev/writfold/issues/1204
+ :ffffdddddddddddddddddddddddddddddddddddddddddddddddddddd
+ |  | complete - posted by gh as you - held by your file
+ :ffffdddddddddddddddddddddddddddddddddddddddddddddddddd
+ |+ Report(not sent 55aa90c1d2e3f405)
+ :hhSSSSSS
+ |  | your deny list has a hit, so it waits for you: /reports 55aa90c1d2e3f405
+ :ffffdddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
+ |  | complete - nothing was posted
+ :ffffddddddddddddddddddddddddddddd

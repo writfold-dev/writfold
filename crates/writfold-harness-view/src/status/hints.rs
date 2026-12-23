@@ -227,6 +227,7 @@ fn usage() -> Vec<Hint> {
         hint(&[Pressed::Scroll], "↑↓", "scroll"),
         hint(&[Pressed::Page], "pgup pgdn", "a page"),
         hint(&[Pressed::Ends], "g G", "the top, the end"),
+        hint(&[], "r", "asks again"),
         hint(&[Pressed::Close], "esc or q", "back"),
     ]
 }

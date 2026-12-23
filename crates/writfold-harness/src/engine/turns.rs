@@ -7,7 +7,6 @@ use crate::{
     event::{Command, Released, View},
     id::{AgentId, CallId, Consult},
     site::{Site, Verdict},
-    tool::Kind,
     turn::{Ended, Input, Output, Phase},
 };
 use writfold_core::{
@@ -23,22 +22,6 @@ pub(super) enum Refused {
     /// The stop site: the turn continues with what is owed.
     Stop,
     Other,
-}
-
-/// The site that judges a call before it runs.
-pub(super) fn gate(call: &crate::tool::Call) -> Site {
-    // A commit or a push typed into `run` is judged where a publish is.
-    if crate::standings::reaches(call).contains(&crate::standings::Reach::Publish) {
-        return Site::Publish;
-    }
-    match call.kind {
-        Kind::Skill => Site::SkillLoad,
-        Kind::Spawn => Site::SubagentStart,
-        Kind::Mail => Site::MailSend,
-        Kind::Deliver => Site::Deliver,
-        Kind::Publish => Site::Publish,
-        Kind::Read | Kind::Write | Kind::Shell | Kind::Kb | Kind::Ask | Kind::Web => Site::PreTool,
-    }
 }
 
 impl Engine {

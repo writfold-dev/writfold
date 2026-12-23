@@ -1,6 +1,32 @@
 //! The operator's date at a time: what a response is recorded under, written
 //! then, so a later change of time zone moves no old day.
-use std::process::{Command, Stdio};
+use std::{
+    process::{Command, Stdio},
+    sync::atomic::{AtomicI64, AtomicU64, Ordering},
+};
+
+/// The zone as last asked, for what must start no program: a paint.
+static ZONE: AtomicI64 = AtomicI64::new(0);
+/// When it was asked; 0 before the first time.
+static ASKED: AtomicU64 = AtomicU64::new(0);
+/// The least seconds between two questions for [`ZONE`].
+const AGAIN: u64 = 600;
+
+/// Ask [`zone`] for [`known_zone`], unless that was done lately. It starts a
+/// program, so it is never called from a paint.
+pub fn learn_zone() {
+    let now = crate::auth::now();
+    let asked = ASKED.load(Ordering::Relaxed);
+    if asked == 0 || now.saturating_sub(asked) >= AGAIN {
+        ZONE.store(zone(now), Ordering::Relaxed);
+        ASKED.store(now, Ordering::Relaxed);
+    }
+}
+
+/// The zone [`learn_zone`] last had; UTC before it was asked.
+pub fn known_zone() -> i64 {
+    ZONE.load(Ordering::Relaxed)
+}
 
 /// `2026-12-22`, in the operator's time zone, asked of `date`; in UTC where
 /// that cannot be had.
@@ -17,4 +43,31 @@ pub fn local(at: u64) -> String {
         .map(|text| text.trim().to_owned())
         .filter(|day| day.len() == 10);
     said.unwrap_or_else(|| writfold_kb::time::date(i64::try_from(at).unwrap_or(i64::MAX)))
+}
+
+/// The operator's seconds east of UTC at `at`, asked of `date`; none where
+/// that cannot be had, and times are then said in UTC.
+pub fn zone(at: u64) -> i64 {
+    let asked = Command::new("date")
+        .args(["-d", &format!("@{at}"), "+%z"])
+        .env("LC_ALL", "C")
+        .stdin(Stdio::null())
+        .stderr(Stdio::null())
+        .output();
+    let said = (asked.ok())
+        .filter(|out| out.status.success())
+        .and_then(|out| String::from_utf8(out.stdout).ok());
+    said.and_then(|text| offset(text.trim())).unwrap_or(0)
+}
+
+/// `+0530` in seconds.
+fn offset(text: &str) -> Option<i64> {
+    let (sign, digits) = text.split_at_checked(1)?;
+    let sign = match sign {
+        "+" => 1,
+        "-" => -1,
+        _ => return None,
+    };
+    let number: i64 = digits.parse().ok().filter(|_| digits.len() == 4)?;
+    Some(sign * (number / 100 * 3_600 + number % 100 * 60))
 }

@@ -72,9 +72,17 @@ pub fn stricter(a: Posture, b: Posture) -> Posture {
 }
 
 /// Whether a blocking stop rule blocks again: only while its requirement
-/// is unmet and it has blocked fewer than `limit` times this turn.
-pub fn block_again(unmet: bool, blocked: usize, limit: usize) -> bool {
-    unmet && blocked < limit
+/// is unmet, what it owes is not carried from an earlier turn
+/// (`native::turn::carried`), and it has blocked fewer than `limit` times
+/// this turn.
+pub fn block_again(unmet: bool, carried: bool, blocked: usize, limit: usize) -> bool {
+    unmet && !carried && blocked < limit
+}
+
+/// Whether a turn ends with a rule still owed, which is reported: unmet and
+/// not blocking again.
+pub fn still_owed(unmet: bool, again: bool) -> bool {
+    unmet && !again
 }
 
 #[cfg(test)]
@@ -133,9 +141,12 @@ mod tests {
 
     #[test]
     fn block_again_is_bounded() {
-        assert!(block_again(true, 0, 1));
-        assert!(!block_again(true, 1, 1));
-        assert!(!block_again(false, 0, 3));
-        assert!(!block_again(true, 0, 0));
+        assert!(block_again(true, false, 0, 1));
+        assert!(!block_again(true, false, 1, 1));
+        assert!(!block_again(false, false, 0, 3));
+        assert!(!block_again(true, false, 0, 0));
+        assert!(!block_again(true, true, 0, 8));
+        assert!(still_owed(true, false));
+        assert!(!still_owed(true, true) && !still_owed(false, false));
     }
 }

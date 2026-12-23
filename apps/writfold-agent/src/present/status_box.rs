@@ -12,6 +12,7 @@ use writfold_harness_view::{
     picker::Mode,
     scene::Scene,
     status::{self, Fields, Held},
+    usage::{self, asked::Account},
 };
 
 impl Present {
@@ -23,6 +24,31 @@ impl Present {
 
     pub fn on_plan(&self) -> bool {
         self.fields.plan
+    }
+
+    /// What is left of the session's provider: on a plan what Codex said,
+    /// else what the newest response stated.
+    fn standing(&self, scene: &Scene) -> Option<usage::Standing> {
+        let now = (self.now)();
+        let zone = crate::usage::day::known_zone();
+        if !self.on_plan() {
+            let (_, _, stated) = scene.limits.as_ref()?;
+            return usage::standing(&stated.windows, stated.at, now, zone);
+        }
+        // Not while a turn runs: never between a prompt and its request.
+        if !scene.working(AgentId::MAIN) {
+            self.codex.ask_again();
+        }
+        // The last numbers, until their window's reset time has passed.
+        let (at, said) = self.codex.stated()?;
+        // Another account's share is not the session's: the screen says whose.
+        let own = self.own.clone().map(Account);
+        if let (Some(own), Some(theirs)) = (&own, &said.account)
+            && !own.is(theirs)
+        {
+            return None;
+        }
+        usage::standing(&said.windows, at, now, zone)
     }
 
     /// Who has the keys, for the status box's hints.
@@ -93,6 +119,7 @@ impl Present {
             effort,
             owes: owes.map(str::to_owned),
             uncertain: scene.uncertain(),
+            left: self.standing(scene),
             ..self.fields.clone()
         };
         let held = self.held(scene, rows > 0);
@@ -199,5 +226,50 @@ mod tests {
         ];
         let seen: Vec<_> = seen.iter().map(|(top, due)| (top.as_str(), *due)).collect();
         assert_eq!(seen, want);
+    }
+
+    /// On a key the field follows the newest statement, whatever the share;
+    /// a window with no share or one that has ended gives none.
+    #[test]
+    fn what_is_left_is_always_on_the_box() {
+        use writfold_harness::event::{Resets, Stated, View, Window};
+        let mut scene = Scene::default();
+        let mut present = Present::new(Fields::default(), cells);
+        present.now = || 1_000;
+        let room = Room {
+            draw: writfold_harness_view::markdown::Draw::Full,
+            width: 100,
+            measure: cells,
+        };
+        let mut said = |window: Window| {
+            scene.apply(&View::Limits {
+                agent: AgentId::MAIN,
+                request: 1,
+                stated: Stated {
+                    at: 1_000,
+                    windows: vec![window],
+                },
+            });
+            present.status(&scene, "idle", 0, room)[1].text.clone()
+        };
+        let used = |used| Window {
+            name: "primary".into(),
+            length: Some(18_000),
+            used: Some(used),
+            ..Window::default()
+        };
+        assert!(said(used(4_000)).ends_with(" · 5 hours 60% left"));
+        assert!(said(used(9_000)).ends_with(" · 5 hours 10% left"));
+        let ended = Window {
+            resets: Some(Resets::At(1_000)),
+            ..used(9_900)
+        };
+        assert!(!said(ended).contains('%'));
+        let shareless = Window {
+            name: "tokens".into(),
+            resets: Some(Resets::After(60, "1m0s".into())),
+            ..Window::default()
+        };
+        assert!(!said(shareless).contains('%'));
     }
 }

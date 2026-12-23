@@ -87,7 +87,8 @@ impl Tally {
             | Kind::Deliver
             | Kind::Publish
             | Kind::Web
-            | Kind::Ask => {}
+            | Kind::Ask
+            | Kind::Report => {}
         }
         if status == Status::Lost {
             self.uncertain = bump(self.uncertain);

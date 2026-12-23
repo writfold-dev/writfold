@@ -92,6 +92,12 @@ impl Normal {
         }
     }
 
+    /// The id of a reference written in `from` that resolved to no single
+    /// declaration.
+    pub(super) fn failed_id(&self, (from, name): (&str, &str)) -> Option<usize> {
+        self.get(&format!("\u{0}{from}\u{0}{name}"))
+    }
+
     /// A name of its own for a reference that resolved to no single
     /// declaration: no qualified name holds a NUL, so it is no declaration's.
     fn failed_ref(&mut self, (from, name): (&str, &str), how: Failed) -> usize {
@@ -107,9 +113,9 @@ fn read_names<T>(ents: &[Ent<'_, T>]) -> Vec<String> {
 }
 
 fn shape(f: &FieldDecl) -> Shape {
-    match f.ty.value {
+    match f.element() {
         FieldType::String if f.allowed.is_some() => Shape::OneOf,
-        FieldType::String => Shape::Text,
+        FieldType::String | FieldType::Ref | FieldType::List => Shape::Text,
         FieldType::Integer => Shape::Int(
             f.minimum.as_ref().map(|n| n.value),
             f.maximum.as_ref().map(|n| n.value),
@@ -184,8 +190,8 @@ fn kind(
     }
 }
 
-fn ends(n: &mut Normal, ns: &str, side: &Option<Words>, kinds: Known<'_>) -> Option<Vec<usize>> {
-    let words = &side.as_ref()?.words;
+fn ends(n: &mut Normal, ns: &str, side: Option<&Words>, kinds: Known<'_>) -> Option<Vec<usize>> {
+    let words = &side?.words;
     Some(words.iter().map(|w| n.resolve((ns, w), kinds)).collect())
 }
 
@@ -196,10 +202,21 @@ fn relation(
 ) -> ontology::Relation {
     let r = e.decl;
     let lifecycle = (r.lifecycle.as_ref()).map(|l| n.resolve((e.ns(), l), lives));
+    // The sides of `pairs` hold each word once; two words may still be one
+    // kind, which is no fault here.
+    let mut side = |words: Option<&Words>| {
+        let mut ids = ends(n, e.ns(), words, kinds)?;
+        if r.pairs.is_some() {
+            let mut seen = std::collections::BTreeSet::new();
+            ids.retain(|id| seen.insert(*id));
+        }
+        Some(ids)
+    };
+    let (src, dst) = (side(r.left()), side(r.right()));
     ontology::Relation {
         name: n.id(&e.qname),
-        src: ends(n, e.ns(), &r.from, kinds),
-        dst: ends(n, e.ns(), &r.to, kinds),
+        src,
+        dst,
         lifecycle,
     }
 }

@@ -1,9 +1,18 @@
 //! An agent's row: how it is named, what it is doing, how long it has been
 //! at it.
 use super::{AgentRow, BlockKind, Scene};
-use writfold_harness::{event::Spent, id::AgentId};
+use writfold_harness::{event::Spent, id::AgentId, turn::Ended};
 
 impl Scene {
+    /// An agent's turn is over. After the main agent's the rows are
+    /// measured anew (#1130).
+    pub(super) fn agent_done(&mut self, agent: AgentId, how: Ended) {
+        if agent == AgentId::MAIN {
+            self.held.take();
+        }
+        self.turn_ended(agent, how);
+    }
+
     /// An agent joins. A second of one name under one parent is `name#2`,
     /// as in the address mail uses.
     pub(super) fn added(&mut self, agent: AgentId, parent: Option<AgentId>, name: &str) {

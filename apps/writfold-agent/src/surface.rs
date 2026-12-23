@@ -348,6 +348,7 @@ mod tests {
             approvals: &given,
             models: &models,
             sessions: &Default::default(),
+            drafts: &Default::default(),
             declared: &Default::default(),
             loaded: &Default::default(),
         };

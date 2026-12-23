@@ -118,7 +118,8 @@ fn effects(standings: &Standings, confirm: bool) -> String {
         Reach::Outside,
     ];
     let words = effects.map(|reach| format!("{} {}", reach.name(), standings.word(reach, confirm)));
-    format!("{mode} · {}", words.join(" · "))
+    let report = standings.report_word();
+    format!("{mode} · {} · report {report}", words.join(" · "))
 }
 
 /// One row for each uncertain call (#972), and how the count ends.

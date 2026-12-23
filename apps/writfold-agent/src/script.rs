@@ -33,6 +33,7 @@ pub(crate) fn kind(name: &str) -> Result<Kind, String> {
         "publish" => Kind::Publish,
         "web" => Kind::Web,
         "ask" => Kind::Ask,
+        "report" => Kind::Report,
         other => return Err(format!("unknown call kind {other:?}")),
     })
 }

@@ -2,6 +2,7 @@
 -- [writfold_core]
 module
 public import Aeneas
+public import Extracted.WritfoldCore.Types
 @[expose] public section
 open Aeneas Aeneas.Std Result ControlFlow Error
 set_option linter.dupNamespace false
@@ -39,16 +40,6 @@ inductive target.Names where
 inductive target.Tip where
 | At : Std.U32 → target.Tip
 | NoHead : target.Tip
-
-/-- [writfold_core::target::Why]
-    Source: 'crates/writfold-core/src/target.rs', lines 63:0-68:1
-    Visibility: public -/
-@[discriminant isize]
-inductive target.Why where
-| NoRemoteNames : target.Why
-| Disagree : target.Why
-| NoDefaultBranch : target.Why
-| PinMissing : target.Why
 
 /-- [writfold_core::target::Choice]
     Source: 'crates/writfold-core/src/target.rs', lines 72:0-80:1

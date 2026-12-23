@@ -6,8 +6,8 @@ use crossterm::terminal;
 use std::io::{self, Write};
 use std::sync::atomic::{AtomicBool, Ordering};
 
-const PASTE_ON: &str = "\x1b[?2004h";
-const PASTE_OFF: &str = "\x1b[?2004l";
+pub const PASTE_ON: &str = "\x1b[?2004h";
+pub const PASTE_OFF: &str = "\x1b[?2004l";
 /// Report presses (SGR coordinates): on only while agent rows show.
 pub const MOUSE_ON: &str = "\x1b[?1000h\x1b[?1006h";
 /// The same with motion while a button is down, for selecting.

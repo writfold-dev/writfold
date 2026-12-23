@@ -38,10 +38,12 @@ fn an_ignored_folder_is_named_and_a_write_into_it_is_not_called_no_change() -> T
     assert!(into.contains(NOT_OBSERVED), "{into}");
     // A folder asked for by itself is somewhere to write too.
     let folder = run.tree.join("target").display().to_string();
-    let args = serde_json::json!({"folders": [folder], "why": "a test"});
-    let by_folder = ask("echo 3 > target/debug/out", args);
+    let args = serde_json::json!({"write": [folder], "why": "a test"});
+    let asked = call("echo 3 > target/debug/out", args);
+    run.approve(&asked);
+    let by_folder = run.run(&asked, &mut |_| {}).text;
     assert!(
-        !by_folder.contains("changed nothing on disk"),
+        by_folder.contains("changed nothing outside the folders not observed\n"),
         "{by_folder}"
     );
     let edit = ask("echo b >> src/lib.rs", serde_json::json!({"write": true}));
@@ -58,6 +60,36 @@ fn an_ignored_folder_is_named_and_a_write_into_it_is_not_called_no_change() -> T
         made.contains("not observed: sub/target/, target/ (ignored by Git)"),
         "{made}"
     );
+    Ok(())
+}
+
+#[test]
+fn a_rewrite_with_the_same_bytes_is_counted_apart() -> TestResult {
+    if !contained() {
+        return Ok(());
+    }
+    let run = built("rewritten")?;
+    let ask = |line: &str| {
+        let args = serde_json::json!({"write": true});
+        run.run(&call(line, args), &mut |_| {}).text
+    };
+    let moved = "cp src/lib.rs src/new && mv src/new src/lib.rs";
+    let alone = ask(moved);
+    assert!(
+        alone.contains("changed nothing outside the folders not observed\n"),
+        "{alone}"
+    );
+    assert!(
+        alone.contains("1 file rewritten with the same bytes\n"),
+        "{alone}"
+    );
+    let beside = ask(&format!("{moved} && echo b > src/more.rs"));
+    assert!(beside.contains("changed 1 file: src/more.rs"), "{beside}");
+    assert!(
+        beside.contains("1 file rewritten with the same bytes\n"),
+        "{beside}"
+    );
+    assert_eq!(run.seen.generation(&run.tree.join("src/lib.rs")), 0);
     Ok(())
 }
 
@@ -125,6 +157,116 @@ fn measure_the_inventory_saving() -> TestResult {
         times[times.len() - 1],
         median * 2,
         median + cheap,
+    );
+    Ok(())
+}
+
+/// Run `line`, and have another program write `path` once it has started.
+fn beside(run: &Guarded<Run>, line: &str, args: serde_json::Value, path: &str) -> Outcome {
+    let file = run.tree.join(path);
+    let mut done = false;
+    run.run(
+        &call(&format!("echo go; sleep 0.5; {line}"), args),
+        &mut |_| {
+            if !done {
+                done = std::fs::write(&file, "another program\n").is_ok();
+            }
+        },
+    )
+}
+
+#[test]
+fn what_another_program_writes_is_never_the_contained_commands() -> TestResult {
+    if !contained() {
+        return Ok(());
+    }
+    let run = built("beside-read")?;
+    let read = beside(&run, "true", serde_json::json!({}), "src/lib.rs");
+    assert_eq!(read.status, Status::Ok, "{}", read.text);
+    assert!(
+        read.text.contains(
+            "\nchanged nothing on disk\nmeanwhile 1 path changed that this command could not write: src/lib.rs\n"
+        ),
+        "{}",
+        read.text
+    );
+    // A writer: its own file is listed and credited, `.git` is set aside.
+    let run = built("beside-write")?;
+    let write = serde_json::json!({"write": true});
+    let wrote = beside(&run, "echo x > src/new.rs", write, ".git/marker");
+    assert_eq!(wrote.status, Status::Ok, "{}", wrote.text);
+    assert!(
+        wrote.text.contains(
+            "\nchanged 1 file: src/new.rs\nmeanwhile 1 path changed that this command could not write: .git/marker\n"
+        ),
+        "{}",
+        wrote.text
+    );
+    let credited = run.seen.shell_taken(CallId(1)).and_then(|(_, files)| files);
+    assert_eq!(credited, Some(vec![run.tree.join("src/new.rs")]));
+    Ok(())
+}
+
+#[test]
+fn a_change_where_the_sandbox_guards_nothing_is_still_the_commands() -> TestResult {
+    if !contained() {
+        return Ok(());
+    }
+    // A nested repository's `.git` is writable in a tree that is.
+    let run = built("nested-git")?;
+    std::fs::create_dir_all(run.tree.join("vendor/.git")).map_err(|e| e.to_string())?;
+    let ask = |line: &str, args| run.run(&call(line, args), &mut |_| {});
+    let nested = ask(
+        "echo x > vendor/.git/hook",
+        serde_json::json!({"write": true}),
+    );
+    assert!(nested.text.contains("violation"), "{}", nested.text);
+    // So is a `.writfold/` that was not there to be bound.
+    let run = built("made-writfold")?;
+    std::fs::remove_dir_all(run.tree.join(".writfold")).map_err(|e| e.to_string())?;
+    let ask = |line: &str, args| run.run(&call(line, args), &mut |_| {});
+    let made = ask(
+        "mkdir .writfold && echo x > .writfold/harness.toml",
+        serde_json::json!({"write": true}),
+    );
+    assert!(made.text.contains("violation"), "{}", made.text);
+    // And a folder asked for by name, without a write of the tree.
+    let folder = run.tree.join("src").display().to_string();
+    let args = serde_json::json!({"write": [folder], "why": "a test"});
+    let asked = call("echo x > src/named.rs", args);
+    run.approve(&asked);
+    let named = run.run(&asked, &mut |_| {});
+    assert!(named.text.contains("violation"), "{}", named.text);
+    Ok(())
+}
+
+#[test]
+fn a_kb_below_a_folder_that_was_moved_is_not_guarded() -> TestResult {
+    let dir = Dir::new("run-guard").map_err(|e| e.to_string())?;
+    let tree = std::fs::canonicalize(&dir).map_err(|e| e.to_string())?;
+    let kb = tree.join("docs/kb");
+    std::fs::create_dir_all(&kb).map_err(|e| e.to_string())?;
+    std::fs::write(kb.join("record"), "x").map_err(|e| e.to_string())?;
+    let at = blame::Mounts {
+        tree: &tree,
+        kb: &kb,
+        contained: true,
+        write: true,
+        folders: &[],
+    };
+    let record = std::path::Path::new("docs/kb/record");
+    let before = inventory::whole(&tree, inventory::LIMIT);
+    let after = inventory::whole(&tree, inventory::LIMIT);
+    assert_eq!(
+        blame::place(record, &at, (&before, &after)),
+        Landed::Reserved
+    );
+    std::fs::rename(tree.join("docs"), tree.join("moved")).map_err(|e| e.to_string())?;
+    std::fs::create_dir_all(&kb).map_err(|e| e.to_string())?;
+    let after = inventory::whole(&tree, inventory::LIMIT);
+    assert_eq!(
+        blame::place(record, &at, (&before, &after)),
+        Landed::Unguarded
     );
     Ok(())
 }

@@ -7,7 +7,7 @@
 //! every one applied. Tested here: the arguments, the refusal text and the
 //! report.
 use super::{Edit, digest, hex, publish};
-use crate::tools::failed;
+use crate::tools::{failed, read::bound::guttered};
 use writfold_core::native::splice::Balk;
 use writfold_core::native::splice::batch::{Edited, Replace, apply_all};
 use writfold_harness::did::Did;
@@ -72,6 +72,11 @@ fn refusal(balk: Balk, path: &str, text: &[u8], list: &[Replace], at: usize) -> 
             format!("error: {which}`before` is empty; quote the exact text to replace")
         }
         Balk::Size => format!("error: {which}the result would be too large"),
+        // The numbers `read` shows are not the file's: they are not stripped
+        // here, the model quotes the lines again (#968).
+        Balk::Absent if std::str::from_utf8(before).is_ok_and(guttered) => format!(
+            "error: {which}`before` has the line numbers `read` shows, which are not in {path}; nothing was changed; next: quote the same lines without the number and `│` at the start of each"
+        ),
         Balk::Absent => format!(
             "error: {which}`before` occurs 0 times in {path}; nothing was changed; next: read {path} and quote it exactly"
         ),

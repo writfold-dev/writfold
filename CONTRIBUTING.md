@@ -66,6 +66,16 @@ A routine push to `main` requires no local proofs run, fresh
 A push is not evidence that a gate passed. Proofs before wiring and release
 qualification are separate requirements.
 
+### Where a build goes, and its size
+
+- **On your machine** (`cargo build`, `cargo test`): the checkout's own
+  `target/`, which goes when the checkout goes. It reaches tens of GB, mostly
+  debug information and incremental state. To keep it small:
+  `export CARGO_INCREMENTAL=0 CARGO_PROFILE_DEV_DEBUG=0 CARGO_PROFILE_TEST_DEBUG=0`.
+- **Gates**: a Docker volume for each checkout, with those three set
+  ([quality gate](docs/writfold/quality-gate.md)).
+- **Release build**: `~/.cache/writfold-release/target`.
+
 ### Checks you can run from a fresh clone
 
 With the toolchain that `rust-toolchain.toml` pins (Rust 1.98.0) and
@@ -123,7 +133,8 @@ A release has two binaries, `writfold` and `writfold-crawl`, built together by `
 `cut` runs `preflight` (every cheap refusal: clean tree on `main`, release
 notes, the milestone's open issues each closed by a commit about to be
 pushed, `gh` auth, rustfmt, mutant sites, spent amends, the laws page,
-claims coverage, the pinned `cargo-tauten`, `tauten-check`, that each kernel
+claims coverage, the pinned `cargo-tauten`, `tauten-check` (with a stale
+record, any error a claims run cannot clear still refuses), that each kernel
 function's claim subsumes its arithmetic and indexing findings, no `#[ignore]`,
 the xtask report, the admitted tools image and registry volume, the
 storage floors, the site checkout and a python with PIL), then `prepare`

@@ -6,7 +6,7 @@ implementation: not-started
 authors:
   - tknawara
 created: 2026-12-22
-updated: 2026-12-22
+updated: 2026-12-23
 issue: "https://github.com/writfold-dev/writfold/issues/934"
 milestone: "v0.6.0-dev.100"
 supersedes: []
@@ -485,3 +485,25 @@ stays declined and the growth rule loses its projection clause.
   declarations say it), `inverse` (reads from either end exist), a regular
   expression. The trip-wire fired and option D was declined again; the
   growth rule lost its projection clause.
+- 2026-12-23 (#938): `valued`, `each` and `paired` are proved before any
+  verb reads the keys. `Ontology.WF` and the proved checker do not change.
+  The field rules go into `sema`, where their neighbours are
+  (`vocab/sema_kind.rs` judges a field's `type`, `enum` and bounds against
+  each other and against the parent's): `format` on a non-string, `items`
+  without `list`, `to` without `ref`, an empty `to`, `required` naming a
+  nullable field, a subkind's field against its parent's, and a field's `to`
+  kind that nothing declares (the checker's fields have no ends). An empty
+  `pairs`, a pair written twice and a pair that is not two kind names go into
+  the reader and `sema`. A pair's kinds that nothing declares need no new
+  rule: `wf.rs` gives the checker the left kinds and the right kinds, each
+  once, as the relation's ends, and `endUndeclared` covers them, with parity
+  cases when the reader lands (#941).
+- 2026-12-23 (#940): a `ref` is judged on every row, `find` rows included.
+  A row's flags agree with `vocab check` (#382), and a lookup left out would
+  have a row say "fits" where the check says misfit. The cost falls only on
+  records whose kind declares a `ref`.
+- 2026-12-23 (#940): `owner` is a key `--field` does not take, so a ref is
+  given there under another key (`--field steward:string=NAME`).
+- 2026-12-23 (#941): `#end:from` and `#end:to` do not resolve on a relation
+  with `pairs`, and no `#pair:` part is added until asked. Its normal form
+  has `pairs` and no `from` or `to`.

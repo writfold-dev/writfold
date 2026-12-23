@@ -63,9 +63,63 @@ pub struct Shared {
     loaded: std::sync::Mutex<Option<String>>,
     /// What the file list and its names tell the input thread (#1043).
     pub at: super::at::Held,
+    /// A report's box is open: the reader looks in between keys whether the
+    /// terminal is wanted for an editor (#890).
+    editable: AtomicBool,
+    /// The loop wants the terminal, and whether the reader has let go of it.
+    lent: AtomicBool,
+    parked: AtomicBool,
 }
 
 impl Shared {
+    pub fn set_editable(&self, open: bool) {
+        self.editable.store(open, Ordering::SeqCst);
+    }
+
+    /// The reader's turn between two keys: whether it may block for the next
+    /// one (`None`), must look in again soon (`Some(false)`), or has let go
+    /// of the terminal (`Some(true)`).
+    pub fn waits(&self) -> Option<bool> {
+        let lent = self.lent.load(Ordering::SeqCst);
+        self.parked.store(lent, Ordering::SeqCst);
+        (lent || self.editable.load(Ordering::SeqCst)).then_some(lent)
+    }
+
+    /// The terminal's next event. While a report's box is open it waits in
+    /// short turns, so that an editor can have the terminal.
+    pub(super) fn next_event(&self) -> std::io::Result<crossterm::event::Event> {
+        use crossterm::event::{poll, read};
+        use std::time::Duration;
+        loop {
+            match self.waits() {
+                None => return read(),
+                Some(true) => std::thread::sleep(Duration::from_millis(10)),
+                Some(false) => {
+                    if poll(Duration::from_millis(50))? {
+                        return read();
+                    }
+                }
+            }
+        }
+    }
+
+    /// Take the terminal from the reader; false when it did not let go.
+    pub fn take_terminal(&self) -> bool {
+        self.lent.store(true, Ordering::SeqCst);
+        for _ in 0..100 {
+            if self.parked.load(Ordering::SeqCst) {
+                return true;
+            }
+            std::thread::sleep(std::time::Duration::from_millis(10));
+        }
+        self.return_terminal();
+        false
+    }
+
+    pub fn return_terminal(&self) {
+        self.lent.store(false, Ordering::SeqCst);
+    }
+
     /// The decision box has the keys, or not; and whether it is typing.
     pub fn set_box(&self, keys: bool, typing: bool) {
         self.boxed.store(keys, Ordering::Relaxed);

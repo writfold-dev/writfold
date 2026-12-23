@@ -111,6 +111,7 @@ public import Extracted.WritfoldCore.Native.Read
 public import Extracted.WritfoldCore.Native.Read.Types
 public import Extracted.WritfoldCore.Native.Receipt
 public import Extracted.WritfoldCore.Native.Receipt.Types
+public import Extracted.WritfoldCore.Native.Report
 public import Extracted.WritfoldCore.Native.Retry
 public import Extracted.WritfoldCore.Native.Retry.Types
 public import Extracted.WritfoldCore.Native.Run
@@ -196,4 +197,5 @@ public import Extracted.WritfoldCore.Verdict.Recorded
 public import Extracted.WritfoldCore.Verdict.Types
 public import Extracted.WritfoldCore.Vocab
 public import Extracted.WritfoldCore.Vocab.Types
+public import Extracted.WritfoldCore.Vocab.Value
 public import Extracted.WritfoldCore.Walk

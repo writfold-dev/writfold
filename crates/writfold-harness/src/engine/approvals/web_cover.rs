@@ -25,7 +25,8 @@ pub(crate) fn session_words(call: &Call) -> Option<Vec<String>> {
         | Kind::Mail
         | Kind::Deliver
         | Kind::Publish
-        | Kind::Ask => argv(call),
+        | Kind::Ask
+        | Kind::Report => argv(call),
     }
 }
 
@@ -44,7 +45,8 @@ impl Engine {
             | Kind::Mail
             | Kind::Deliver
             | Kind::Publish
-            | Kind::Ask => self.shell_covered(call),
+            | Kind::Ask
+            | Kind::Report => self.shell_covered(call),
         }
     }
 

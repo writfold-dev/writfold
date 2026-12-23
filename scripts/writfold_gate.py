@@ -2,10 +2,12 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import os
 from pathlib import Path
 import re
+import subprocess
 import sys
 import time
 
@@ -51,8 +53,15 @@ def environment(attempt: evidence.Attempt, image: str) -> dict:
     env.update(WRITFOLD_TOOL_IMAGE=image, WRITFOLD_ATTEMPT=str(attempt.directory),
                WRITFOLD_BUILD_CPUS=str(allocation["cpus"]),
                WRITFOLD_BUILD_MEMORY=str(allocation["memory_bytes"]),
-               WRITFOLD_BUILD_JOBS=str(allocation["cargo_jobs"]), PYTHONDONTWRITEBYTECODE="1")
+               WRITFOLD_BUILD_JOBS=str(allocation["cargo_jobs"]), PYTHONDONTWRITEBYTECODE="1",
+               WRITFOLD_WORKTREE=worktree_id(), WRITFOLD_WORKTREE_PATH=str(ROOT.resolve()))
     return env
+
+
+def worktree_id() -> str:
+    """Docker-volume-safe name for this checkout: its folder name plus a path hash."""
+    name = re.sub(r"[^a-z0-9_.-]+", "-", ROOT.resolve().name.lower()).strip("-.") or "root"
+    return f"{name[:40]}-{hashlib.sha256(str(ROOT.resolve()).encode()).hexdigest()[:8]}"
 
 
 def container(attempt: evidence.Attempt, service: str, image: str,
@@ -123,6 +132,46 @@ def playbook(args, attempt: evidence.Attempt, receipt: dict) -> None:
     receipt.update(playbook_commit=evidence.PLAYBOOK, playbook_path=str(path))
 
 
+def alone_names(text: str) -> list[str]:
+    """The groups the unit run's output says passed only alone (#1101). Such a
+    line counts only with the first failure's output in the same log."""
+    names = []
+    for line in re.findall(r"^unit: passed alone: (.+)$", text, re.M):
+        name = line.split(";")[0]
+        first = text.partition(f"     Running {name}\n")[2]
+        kept = first.partition(f"     Running {name}, alone, after it failed\n")
+        if not (kept[1] and kept[0].strip()):
+            raise ValueError(f"{name} passed alone, but its first failure is not recorded with its output")
+        names.append(name)
+    return names
+
+
+def alone_dir(root: Path) -> Path:
+    common = subprocess.run(["git", "rev-parse", "--git-common-dir"], cwd=root,
+                            capture_output=True, text=True, check=True).stdout.strip()
+    return (root / common / "writfold-passed-alone").resolve()
+
+
+def record_alone(root: Path, names: list[str]) -> None:
+    """Kept beside the repository for `scripts/release cut`, by commit. A later
+    run of the same commit adds to the record and never takes from it."""
+    head = subprocess.run(["git", "rev-parse", "HEAD"], cwd=root,
+                          capture_output=True, text=True, check=True).stdout.strip()
+    path = alone_dir(root) / f"{head}.json"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    held = json.loads(path.read_text()) if path.is_file() else []
+    path.write_text(json.dumps(sorted({*held, *names})) + "\n")
+
+
+def alone_on(root: Path, commits: list[str]) -> list[str] | None:
+    """The groups recorded for any of `commits`; None when none has a record."""
+    held = [alone_dir(root) / f"{commit}.json" for commit in commits]
+    held = [path for path in held if path.is_file()]
+    if not held:
+        return None
+    return sorted({name for path in held for name in json.loads(path.read_text())})
+
+
 def service_checks(args, attempt: evidence.Attempt, receipt: dict, image: str) -> list[dict]:
     service, backing = SERVICES[args.command]
     if not (ROOT / backing).is_file():
@@ -131,7 +180,15 @@ def service_checks(args, attempt: evidence.Attempt, receipt: dict, image: str) -
     if args.command == "build":
         command = ["cargo", "build", "--workspace", "--release", "--target", evidence.TARGET,
                    "--locked", "--offline", "--message-format=json"]
-    log = container(attempt, service, image, command)
+    try:
+        log = container(attempt, service, image, command)
+    finally:
+        if args.command == "unit":
+            # Also from a run that failed: what passed alone in it was seen.
+            said = "".join(Path(entry["path"]).read_text(errors="replace") for entry in attempt.logs
+                           if str(entry["path"]).endswith(".stdout.log"))
+            record_alone(ROOT, [line.split(";")[0]
+                                for line in re.findall(r"^unit: passed alone: (.+)$", said, re.M)])
     if args.command == "unit":
         stderr = Path(attempt.logs[-1]["path"]).read_text(errors="replace")
         text = log.read_text(errors="replace") + stderr
@@ -140,6 +197,10 @@ def service_checks(args, attempt: evidence.Attempt, receipt: dict, image: str) -
             raise ValueError("No executed Rust test counts found")
         counts = [sum(int(row[index]) for row in rows) for index in range(3)]
         receipt["skips"].extend([f"{counts[2]} ignored Rust tests"] if counts[2] else [])
+        # A group that failed and then passed alone (#1101) is never silent.
+        alone = alone_names(text)
+        if alone:
+            receipt["passed_alone"] = alone
         return [{"name": f"rust-test-{index}", "required": True, "status": state}
                 for count, state in zip(counts, ("pass", "fail", "skip")) for index in range(count)]
     if args.command == "build":

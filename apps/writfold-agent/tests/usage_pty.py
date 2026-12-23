@@ -17,7 +17,6 @@ import os
 import shutil
 import subprocess
 import sys
-import tempfile
 import threading
 import time
 
@@ -28,7 +27,7 @@ WRITFOLD = own_home.binary(2)
 HERE = os.path.dirname(os.path.abspath(__file__))
 FIXTURES = os.path.join(HERE, '..', 'src', 'provider', 'fixtures')
 KEY = 'sk-test-PTY-SENTINEL-0123456789'
-ROOT = tempfile.mkdtemp()
+ROOT = own_home.folder()
 KB = os.path.join(ROOT, 'kb')
 SOCK = os.path.join(ROOT, 's.sock')
 READ = open(os.path.join(FIXTURES, 'call.sse')).read()
@@ -317,14 +316,14 @@ def recorded():
 
 def differ(mode, plain, looked):
     """Both sessions' request bodies, kept and compared, then the failure."""
-    folder = tempfile.mkdtemp(prefix='writfold-usage-requests-')
+    folder = own_home.folder()
     for name, bodies in (('plain', plain), ('looked', looked)):
         with open(f'{folder}/{name}.json', 'w') as out:
             for body in bodies:
                 out.write(json.dumps(json.loads(body), indent=1) + '\n')
             out.write(f'{len(bodies)} requests\n')
     subprocess.call(['diff', '-u', f'{folder}/plain.json', f'{folder}/looked.json'])
-    print('FAIL:', f'{mode}: the requests are the same with and without /usage; see {folder}')
+    print('FAIL:', f'{mode}: the requests are the same with and without /usage; the diff is above')
     sys.exit(1)
 
 

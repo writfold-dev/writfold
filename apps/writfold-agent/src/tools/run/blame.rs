@@ -1,0 +1,134 @@
+//! Whose each observed change is (#954): what the command could have made,
+//! judged as its own, and what its containment rules out, told apart. The
+//! decision is the proved `native::run::could`; what was bound writable is
+//! the host's, and said here.
+use super::*;
+use std::path::Path;
+
+/// What one command changed, sorted.
+pub(super) struct Observed {
+    /// Its own changes, judged.
+    pub attributed: Attribution,
+    /// The paths it could have changed.
+    pub own: Vec<PathBuf>,
+    /// Those it could not.
+    pub elsewhere: Vec<PathBuf>,
+    /// The ignored folders that were not looked at.
+    pub unseen: Vec<PathBuf>,
+    /// The files written again with the bytes they had (#955).
+    pub same: usize,
+    /// Whether the tree before it was the last command's (#536).
+    pub cached: bool,
+}
+
+/// How the command was bound: the facts `bwrap` was given.
+#[derive(Clone, Copy)]
+pub(super) struct Mounts<'a> {
+    pub tree: &'a Path,
+    pub kb: &'a Path,
+    pub contained: bool,
+    pub write: bool,
+    /// The folders it asked to write by name.
+    pub folders: &'a [PathBuf],
+}
+
+/// Whether the reserved `path` was bound read-only: the sandbox binds only
+/// what exists when the command starts, a nested repository's `.git` it does
+/// not bind at all, and a folder above the KB can be renamed away.
+fn guarded(
+    path: &Path,
+    at: &Mounts<'_>,
+    (before, after): (&inventory::Inventory, &inventory::Inventory),
+) -> bool {
+    let there = |path: &Path| {
+        let entry = before.entries.get(path)?;
+        let link = entry.mode & 0o170_000 == 0o120_000;
+        (!link).then_some(entry.ino)
+    };
+    for name in [".git", ".writfold"] {
+        if path.starts_with(name) {
+            return there(Path::new(name)).is_some();
+        }
+    }
+    // The KB is bound over the whole tree from above it.
+    if at.tree.starts_with(at.kb) {
+        return at.tree != at.kb;
+    }
+    let Ok(kb) = at.kb.strip_prefix(at.tree) else {
+        return false;
+    };
+    path.starts_with(kb)
+        && (kb.ancestors())
+            .take_while(|over| !over.as_os_str().is_empty())
+            .all(|over| {
+                there(over).is_some_and(|ino| after.entries.get(over).is_some_and(|e| e.ino == ino))
+            })
+}
+
+/// Where a change at `path` landed, for this command.
+pub(super) fn place(
+    path: &Path,
+    at: &Mounts<'_>,
+    seen: (&inventory::Inventory, &inventory::Inventory),
+) -> Landed {
+    let named = (at.folders.iter()).any(|folder| at.tree.join(path).starts_with(folder));
+    match landed(path, at.tree, at.kb) {
+        Landed::Reserved if (at.write || named) && !guarded(path, at, seen) => Landed::Unguarded,
+        // Asked for by name without a write of the tree: writable, and not
+        // its to change.
+        Landed::Granted if !at.write && named => Landed::Unguarded,
+        place => place,
+    }
+}
+
+impl Run {
+    /// What the command changed in the tree, taken after the kill: never
+    /// claimed complete for a stopped command, and against a cached
+    /// inventory never attributed when someone else may have made a change
+    /// it could have made.
+    pub(super) fn attributed(
+        &self,
+        at: Mounts<'_>,
+        (before, cached): (&Arc<inventory::Inventory>, bool),
+        cut: bool,
+        (call, text): (CallId, &mut String),
+    ) -> Observed {
+        let after = Arc::new(inventory::take_after(at.tree, at.kb, before));
+        let mut changed = inventory::changed(before, &after);
+        let digests = &self.known.digests;
+        let same = digests.unchanged(at.tree, (before, &after), &mut changed);
+        let unseen = inventory::unseen(before, &after);
+        for path in &changed {
+            self.seen.moved(&at.tree.join(path));
+        }
+        self.known.keep(Arc::clone(&after), self.seen.writes());
+        let places: Vec<Landed> = (changed.iter())
+            .map(|path| place(path, &at, (before, &after)))
+            .collect();
+        let (own, elsewhere): (Vec<_>, Vec<_>) = (changed.into_iter().zip(&places))
+            .partition(|(_, place)| could(at.contained, at.write, **place));
+        let paths =
+            |half: Vec<(PathBuf, &Landed)>| half.into_iter().map(|(path, _)| path).collect();
+        let (own, elsewhere): (Vec<PathBuf>, Vec<PathBuf>) = (paths(own), paths(elsewhere));
+        let unowned = cached && !own.is_empty();
+        let exact = before.complete && after.complete && !cut && !unowned;
+        self.seen.shell_changed(call, (at.tree, &own), exact);
+        let judged = |places: &[Landed], exact| attribute(places, exact, at.write, at.contained);
+        let attributed = match unowned {
+            true => judged(&[], false),
+            false => judged(&places, exact),
+        }
+        .own;
+        if unowned {
+            text.push_str("\nthe tree differs from where the last command left it; the cause is unknown and is not attributed to this command\n");
+        }
+        Observed {
+            attributed,
+            own,
+            elsewhere,
+            unseen,
+            same,
+            cached,
+        }
+    }
+}

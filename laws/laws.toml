@@ -1061,10 +1061,27 @@ laws = [
 ]
 
 [[link]]
+function = "native.run.could"
+implements = "Calculus.Run.could"
+theorem = "Writfold.Core.Conform.could_implements"
+laws = ["Calculus.Run.could_not_exactly_when"]
+
+[[link]]
+function = "native.run.violates"
+implements = "Calculus.Run.Violates"
+theorem = "Writfold.Core.Conform.violates_spec"
+laws = ["Calculus.Run.violation_survives_gap"]
+
+[[link]]
 function = "native.run.attribute"
-implements = "Calculus.Run.attribution"
+implements = "Calculus.Run.attributed"
 theorem = "Writfold.Core.Conform.attribute_implements"
-laws = ["Calculus.Run.violation_survives_gap", "Calculus.Run.readonly_root_never_written", "Calculus.Run.clean_needs_complete"]
+laws = [
+  "Calculus.Run.violation_survives_gap", "Calculus.Run.readonly_root_never_written",
+  "Calculus.Run.clean_needs_complete", "Calculus.Run.contained_readonly_never_violates",
+  "Calculus.Run.uncontained_as_before", "Calculus.Run.elsewhere_never_counted",
+  "Calculus.Run.contained_reserved_set_aside", "Calculus.Run.unguarded_never_set_aside",
+]
 
 [[link]]
 function = "native.run.gate_plan"
@@ -1112,7 +1129,7 @@ why = "run::admit's answer, acted on by the supervisor and never stored as a wor
 
 [[local]]
 type = "native.run.Landed"
-why = "where one observed change landed, an input row of run::attribute; landedOf preserves all three"
+why = "where one observed change landed, an input row of run::attribute; landedOf preserves all four"
 
 [[local]]
 type = "native.run.Attribution"
@@ -1199,6 +1216,27 @@ function = "native.web.saw"
 implements = "Calculus.Web.saw"
 theorem = "Writfold.Core.Conform.web_saw_implements"
 laws = ["Calculus.Web.web_never_saw"]
+
+[[word]]
+type = "native.report.State"
+core = "Calculus.ReportState"
+abstraction = "reportStateOf"
+onto = "reportStateOf_onto"
+life = "Calculus.Life.report"
+
+[[local]]
+type = "native.report.Why"
+why = "why a draft is not sent: the reason the host writes beside the verdict, never a stored word; reportWhyOf maps all five"
+
+[[local]]
+type = "native.report.Verdict"
+why = "what the send kernel answers, acted on at once and never stored; reportVerdictOf maps all three"
+
+[[link]]
+function = "native.report.sendable"
+implements = "Calculus.Report.sendable"
+theorem = "Writfold.Core.Conform.report_sendable_implements"
+laws = ["Calculus.Report.report_off_never_sends", "Calculus.Report.report_send_iff", "Calculus.Report.report_ask_needs_answer", "Calculus.Report.report_denied_never_sends", "Calculus.Report.report_not_ours_never_sends", "Calculus.Report.report_sent_once", "Calculus.Report.report_sending_refuses", "Calculus.Report.report_held_asks_when_unsure", "Calculus.Report.report_asks_only_unanswered", "Calculus.Report.report_answer_is_the_approvals", "Calculus.Report.report_send_is_a_move"]
 
 [[link]]
 function = "native.commit.governing"
@@ -3296,7 +3334,11 @@ why = "what a stop rule spends of the turn's blocks; an audit rule spends none (
 
 [[out]]
 function = "site.block_again"
-why = "a bounded schedule for a blocking stop rule, not a judgment (block_again_spec, block_bounded)"
+why = "a bounded schedule for a blocking stop rule, not a judgment (block_again_spec, block_bounded, carried_not_blocked)"
+
+[[out]]
+function = "site.still_owed"
+why = "what a turn ends owing is reported: unmet and not blocking again, not a judgment (still_owed_spec, carried_still_reported)"
 
 [[local]]
 type = "delivery.outbound.Class"
@@ -3564,6 +3606,24 @@ theorem = "Writfold.Core.Conform.typed_implements"
 laws = ["Calculus.typed_no_coercion", "Calculus.typed_range", "Calculus.typed_enum", "Calculus.unread_value_untyped", "Calculus.unread_value_never_misfit"]
 
 [[link]]
+function = "vocab.value.valued"
+implements = "Calculus.valued"
+theorem = "Writfold.Core.Conform.valued_implements"
+laws = ["Calculus.valued_null", "Calculus.valued_conservative", "Calculus.valued_false"]
+
+[[link]]
+function = "vocab.value.each"
+implements = "Calculus.each"
+theorem = "Writfold.Core.Conform.each_fit_implements"
+laws = ["Calculus.each_yes_iff", "Calculus.each_witness", "Calculus.each_unread_never_fits", "Calculus.each_scalar"]
+
+[[link]]
+function = "vocab.value.paired"
+implements = "Calculus.paired"
+theorem = "Writfold.Core.Conform.paired_implements"
+laws = ["Calculus.paired_yes_iff", "Calculus.paired_no_iff", "Calculus.paired_product", "Calculus.paired_unknown_never_fits", "Calculus.paired_never_misfit_unread"]
+
+[[link]]
 function = "vocab.scoped"
 implements = "Calculus.«scoped»"
 theorem = "Writfold.Core.Conform.scoped_implements"
@@ -3583,7 +3643,7 @@ why = "whether no place has a given fit; the membership all is built from (absen
 
 [[sort]]
 sort = "Calculus.Thing.definition"
-schema = ["writfold-gate/1", "writfold-plan/1", "writfold-plan-required/1", "writfold-guard-rule/1", "writfold-guard-site/1", "writfold-flow/1", "writfold-harness/1", "writfold-delivery-mode/1", "writfold-deny/1", "writfold-guard/1", "writfold-prose-rules/1", "writfold-vale-profile/1", "writfold-tool/1", "writfold-skill/1", "writfold-agent-profile/2", "writfold-source/1", "writfold-repo/1", "writfold-store/1", "writfold-asset-catalog/1", "writfold-handoff/1", "writfold-run-policy/1", "writfold-asset-kind/1", "writfold-relation/1", "writfold-lifecycle/1", "writfold-links/1", "writfold-crawl/1"]
+schema = ["writfold-reports/1", "writfold-gate/1", "writfold-plan/1", "writfold-plan-required/1", "writfold-guard-rule/1", "writfold-guard-site/1", "writfold-flow/1", "writfold-harness/1", "writfold-delivery-mode/1", "writfold-deny/1", "writfold-guard/1", "writfold-prose-rules/1", "writfold-vale-profile/1", "writfold-tool/1", "writfold-skill/1", "writfold-agent-profile/2", "writfold-source/1", "writfold-repo/1", "writfold-store/1", "writfold-asset-catalog/1", "writfold-handoff/1", "writfold-run-policy/1", "writfold-asset-kind/1", "writfold-relation/1", "writfold-lifecycle/1", "writfold-links/1", "writfold-crawl/1"]
 prov = "prov:Plan"
 note = "a changed definition is a moved pin (3.1), never a transition; a plan template is also snapshotted into its run"
 
@@ -3605,6 +3665,13 @@ sort = "Calculus.Thing.investigation"
 schema = ["investigation"]
 prov = "prov:Entity"
 note = "status rewritten in place; concluded asks investigation::conclude"
+
+[[sort]]
+sort = "Calculus.Thing.report"
+life = "Calculus.Life.report"
+schema = ["writfold-report/1"]
+prov = "prov:Entity, outside every bundle: kept on this machine and never a fact"
+note = "a draft about the tool; rewritten in place as it moves"
 
 [[sort]]
 sort = "Calculus.Thing.ticket"

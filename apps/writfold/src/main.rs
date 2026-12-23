@@ -169,12 +169,16 @@ fn failure(message: &str) -> ExitCode {
 }
 
 #[cfg(test)]
+#[path = "../tests/scratch/mod.rs"]
+mod scratch;
+
+#[cfg(test)]
 mod tests {
     use super::*;
 
     #[test]
     fn the_agent_is_found_beside_us_then_on_the_path() -> Result<(), Box<dyn std::error::Error>> {
-        let root = env::temp_dir().join(format!("wf-launch-{}", std::process::id()));
+        let root = crate::scratch::Dir::new("launch-found")?;
         let (own, other) = (root.join("own"), root.join("other"));
         std::fs::create_dir_all(&own)?;
         std::fs::create_dir_all(&other)?;
@@ -190,7 +194,6 @@ mod tests {
             agent_path(Some(&own), Some(other.as_os_str())),
             Some(own.join(&name))
         );
-        std::fs::remove_dir_all(&root)?;
         Ok(())
     }
 }

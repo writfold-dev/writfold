@@ -56,6 +56,26 @@ pub(super) fn account<'a>(answer: &'a Answer, page: &Page) -> Delivery<'a> {
     delivery
 }
 
+impl Delivery<'_> {
+    /// A page that holds rows back says so in words, last among the notes:
+    /// the trailer's `omitted=` alone was read as a whole list (#943).
+    pub(super) fn cut(mut self, answer: &Answer, page: &Page, budget: usize) -> Self {
+        let omitted = answer.rows.len().saturating_sub(page.to);
+        if omitted == 0 {
+            return self;
+        }
+        let rows = if omitted == 1 { "row" } else { "rows" };
+        // No cursor when no row fits: only a larger budget gets further.
+        let on = (page.cursor.as_ref())
+            .map(|cursor| format!("continue with --cursor {cursor}, or "))
+            .unwrap_or_default();
+        self.notes.to_mut().push(format!(
+            "{omitted} more {rows} not shown: {on}raise --budget-tokens ({budget} now)"
+        ));
+        self
+    }
+}
+
 /// A source hint, never a clipped executable command. Untrusted IDs and
 /// paths must not inject terminal lines or consume unbounded trailer space.
 fn hint(value: &str) -> String {
