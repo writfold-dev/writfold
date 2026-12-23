@@ -143,11 +143,13 @@ fn table(past: &Past, room: Room) -> Vec<Line> {
 fn fact(out: &mut Vec<Line>, label: &str, text: &str, room: Room) {
     const LABEL: usize = 14;
     let width = room.width.saturating_sub(MARGIN * 2 + LABEL).max(10);
-    for (at, row) in layout::wrap(text, width, room.measure).iter().enumerate() {
+    for (at, (joins, row)) in layout::joined(text, width, room.measure).iter().enumerate() {
         let label = if at == 0 { label } else { "" };
         let mut line = Line::new(Tone::Plain, spaces(MARGIN));
         line.push(Tone::Dim, &format!("{label:<LABEL$}{row}"));
-        out.push(line);
+        // A row that goes on is under its text, not under the label.
+        let chrome = if at == 0 { MARGIN } else { MARGIN + LABEL };
+        out.push(line.laid(chrome, *joins));
     }
 }
 

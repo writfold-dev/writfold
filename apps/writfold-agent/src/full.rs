@@ -8,6 +8,7 @@
 use crate::{
     cursor::{HIDE_CURSOR, SHOW_CURSOR},
     inline::{self, BEGIN, CLEAR_ROW, END},
+    select::{Picking, Selection, Spot, Unit},
     theme::Theme,
 };
 use std::ops::Range;
@@ -19,28 +20,6 @@ use writfold_harness_view::{
 
 /// Rows the wheel moves.
 pub const WHEEL: usize = 3;
-
-/// A place in the transcript: a row, and a cell in it.
-#[derive(Clone, Copy, Debug, Eq, Ord, PartialEq, PartialOrd)]
-pub struct Spot {
-    pub row: usize,
-    pub cell: usize,
-}
-
-/// What a press takes with it: one cell, a word or a line.
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub enum Unit {
-    Cell,
-    Word,
-    Line,
-}
-
-#[derive(Clone, Copy, Debug)]
-struct Selection {
-    from: Spot,
-    to: Spot,
-    unit: Unit,
-}
 
 /// How the window moves.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -194,14 +173,9 @@ impl Full {
     /// A press on the screen starts a selection there. False where there is
     /// no transcript.
     pub fn press(&mut self, (row, cell): (usize, usize), unit: Unit) -> bool {
-        self.selection = self.at(row).map(|row| {
-            let spot = Spot { row, cell };
-            Selection {
-                from: spot,
-                to: spot,
-                unit,
-            }
-        });
+        self.selection = self
+            .at(row)
+            .map(|row| Selection::at(Spot { row, cell }, unit));
         self.selection.is_some()
     }
 
@@ -219,7 +193,7 @@ impl Full {
         let row = row.min(self.page().saturating_sub(1));
         let at = self.at(row).unwrap_or(0);
         if let Some(selection) = self.selection.as_mut() {
-            selection.to = Spot { row: at, cell };
+            selection.reach(Spot { row: at, cell });
         }
     }
 
@@ -230,63 +204,12 @@ impl Full {
 
     /// The cells of transcript row `index` that are selected.
     fn picked(&self, index: usize, measure: Measure) -> Option<Range<usize>> {
-        let picked = self.selection?;
-        // A press that did not move selects nothing.
-        if picked.unit == Unit::Cell && picked.from == picked.to {
-            return None;
-        }
-        let (first, last) = if picked.from <= picked.to {
-            (picked.from, picked.to)
-        } else {
-            (picked.to, picked.from)
-        };
-        if index < first.row || index > last.row {
-            return None;
-        }
-        let text = &self.row(index)?.text;
-        let width = text.chars().map(measure).sum::<usize>();
-        let (mut from, mut to) = (0, width);
-        if picked.unit != Unit::Line {
-            if index == first.row {
-                from = first.cell;
-            }
-            if index == last.row {
-                to = last.cell.saturating_add(1);
-            }
-        }
-        if picked.unit == Unit::Word {
-            if index == first.row {
-                from = word(text, first.cell, measure).start;
-            }
-            if index == last.row {
-                to = word(text, last.cell, measure).end;
-            }
-        }
-        let to = to.min(width);
-        (from < to).then_some(from..to)
+        self.selection?.cells(index, self.row(index)?, measure)
     }
 
-    /// The selected text, rows joined by line ends, without the spaces that
-    /// only fill a row. `None` when nothing is selected.
+    /// The selected text. `None` when nothing is selected.
     pub fn text(&self, measure: Measure) -> Option<String> {
-        let picked = self.selection?;
-        let first = picked.from.row.min(picked.to.row);
-        let last = picked.from.row.max(picked.to.row);
-        let rows: Vec<String> = (first..=last)
-            .map(
-                |index| match (self.row(index), self.picked(index, measure)) {
-                    (Some(line), Some(cells)) => {
-                        let part = slice(&line.text, &cells, measure);
-                        // The margin is the screen's, not the text's.
-                        let margin = if cells.start == 0 { "  " } else { "" };
-                        part.strip_prefix(margin).unwrap_or(&part).trim_end().into()
-                    }
-                    _ => String::new(),
-                },
-            )
-            .collect();
-        let text = rows.join("\n");
-        (!text.trim().is_empty()).then_some(text)
+        self.selection?.text(|index| self.row(index), measure)
     }
 }
 
@@ -368,14 +291,7 @@ impl Page {
             };
             inline::row(&mut out, line, theme);
             if let Some(cells) = &row.picked {
-                let text = slice(&line.text, cells, self.measure);
-                let text = if theme.ascii {
-                    writfold_harness_view::glyph::plain_text(&text).to_string()
-                } else {
-                    text
-                };
-                let column = cells.start.saturating_add(1);
-                out.push_str(&format!("\x1b[{column}G\x1b[7m{text}\x1b[0m"));
+                inline::reverse(&mut out, line, cells, (theme, self.measure));
             }
         }
         self.painted = view;
@@ -392,49 +308,21 @@ impl Page {
     }
 }
 
-/// The part of `text` that covers `cells`. A wide letter counts where it
-/// begins.
-pub fn slice(text: &str, cells: &Range<usize>, measure: Measure) -> String {
-    let mut at = 0_usize;
-    let mut out = String::new();
-    for letter in text.chars() {
-        let wide = measure(letter);
-        let inside = if wide == 0 {
-            !out.is_empty() && at <= cells.end
-        } else {
-            cells.contains(&at)
-        };
-        if inside {
-            out.push(letter);
-        }
-        at = at.saturating_add(wide);
+impl Picking for Page {
+    fn press(&mut self, at: (usize, usize), unit: Unit) -> bool {
+        self.text.press(at, unit)
     }
-    out
-}
 
-/// The cells of the word at `cell`: a path, a flag or a name is one word.
-/// A cell between words is itself.
-fn word(text: &str, cell: usize, measure: Measure) -> Range<usize> {
-    let part = |letter: char| letter.is_alphanumeric() || "_-./~+@%#=:".contains(letter);
-    let mut at = 0_usize;
-    let mut start = None;
-    for letter in text.chars() {
-        let end = at.saturating_add(measure(letter));
-        if part(letter) {
-            start.get_or_insert(at);
-        } else {
-            if let Some(from) = start.take().filter(|_| cell < at) {
-                return from..at;
-            }
-            if cell < end {
-                return at..end;
-            }
-        }
-        at = end;
+    fn drag(&mut self, at: (usize, usize)) {
+        self.text.drag(at);
     }
-    match start {
-        Some(from) if cell < at => from..at,
-        _ => cell..cell.saturating_add(1),
+
+    fn unpick(&mut self) -> bool {
+        self.text.unpick()
+    }
+
+    fn picked(&self, _: Measure) -> Option<String> {
+        self.text.text(self.measure)
     }
 }
 

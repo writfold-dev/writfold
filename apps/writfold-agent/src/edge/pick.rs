@@ -6,11 +6,29 @@
 //! through [`Shared`]: whether agent rows are shown (so `↓` on an empty
 //! prompt enters the list), and that the picker closed on its own because
 //! nothing is left to show.
+use super::Page;
 use crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
 use std::sync::atomic::{AtomicBool, AtomicU8, Ordering};
 use writfold_harness_view::decide;
 use writfold_harness_view::picker::Key;
 use writfold_harness_view::picker::Mode;
+
+/// The pager's keys, which an opened agent's screen shares.
+pub(super) fn page(key: &KeyEvent) -> Option<Page> {
+    if ctrl(key) == Some('o') {
+        return Some(Page::Close);
+    }
+    match key.code {
+        KeyCode::Esc | KeyCode::Char('q') => Some(Page::Close),
+        KeyCode::Up | KeyCode::Char('k') => Some(Page::Up),
+        KeyCode::Down | KeyCode::Char('j') => Some(Page::Down),
+        KeyCode::PageUp | KeyCode::Char('b') => Some(Page::Back),
+        KeyCode::PageDown | KeyCode::Char(' ') => Some(Page::Forward),
+        KeyCode::Home | KeyCode::Char('g') => Some(Page::Top),
+        KeyCode::End | KeyCode::Char('G') => Some(Page::Bottom),
+        _ => None,
+    }
+}
 
 /// What the loop tells the input thread about the picker.
 #[derive(Debug, Default)]

@@ -1,6 +1,6 @@
 //! Laying a block out into rows of a given width.
 use crate::{
-    line::{Fill, Line, Tone},
+    line::{Fill, Join, Line, Tone},
     markdown::Draw,
     result,
     scene::{Block, BlockKind, RUNS_LONG},
@@ -80,6 +80,30 @@ pub fn spans(text: &str, width: usize, measure: Measure) -> Vec<(usize, String)>
     rows
 }
 
+/// [`wrap`], with what stood in `text` between each row and the one above.
+pub fn joined(text: &str, width: usize, measure: Measure) -> Vec<(Join, String)> {
+    let mut end = None;
+    (spans(text, width, measure).into_iter())
+        .map(|(start, row)| {
+            let joins = match end {
+                None => Join::Break,
+                Some(end) => between(text, end, start),
+            };
+            end = Some(start.saturating_add(row.len()));
+            (joins, row)
+        })
+        .collect()
+}
+
+/// What stands in `text` from the end of a row to the start of the next.
+pub(crate) fn between(text: &str, end: usize, start: usize) -> Join {
+    match text.get(end..start) {
+        Some(gap) if gap.contains('\n') => Join::Break,
+        Some("") => Join::Cut,
+        _ => Join::Space,
+    }
+}
+
 /// `text` cut to `room.width` cells, with `…` where it was cut: for rows
 /// that must stay one row (status, footer).
 pub fn fit(text: &str, room: Room) -> String {
@@ -139,6 +163,8 @@ pub fn text_line(index: usize, row: &Line) -> Line {
     } else {
         Line::new(Tone::Plain, TEXT_GUTTERS.1)
     };
+    line.chrome = line.text.len().saturating_add(row.chrome);
+    line.joins = row.joins;
     for (tone, text) in row.runs() {
         line.push(tone, text);
     }
@@ -162,6 +188,8 @@ pub(crate) struct Look<'a> {
     pub(crate) gutter: Tone,
     pub(crate) tone: Tone,
     pub(crate) fill: Fill,
+    /// The bytes of `first` that are the layout's and not words.
+    pub(crate) chrome: usize,
 }
 
 impl<'a> Look<'a> {
@@ -172,6 +200,7 @@ impl<'a> Look<'a> {
             gutter,
             tone,
             fill: Fill::None,
+            chrome: first.len(),
         }
     }
 }
@@ -180,13 +209,14 @@ pub(crate) fn rows(out: &mut Vec<Line>, look: Look<'_>, text: &str, room: Room) 
     let inner = room
         .width
         .saturating_sub(look.first.chars().map(room.measure).sum());
-    for (index, row) in wrap(text, inner, room.measure).into_iter().enumerate() {
-        let (gutter, tone) = if index == 0 {
-            (look.first, look.gutter)
+    for (index, (joins, row)) in joined(text, inner, room.measure).into_iter().enumerate() {
+        let (gutter, tone, chrome) = if index == 0 {
+            (look.first, look.gutter, look.chrome)
         } else {
-            (look.rest, Tone::Faint)
+            (look.rest, Tone::Faint, look.rest.len())
         };
-        out.push(Line::parts(&[(tone, gutter), (look.tone, &row)]).filled(look.fill));
+        let line = Line::parts(&[(tone, gutter), (look.tone, &row)]).filled(look.fill);
+        out.push(line.laid(chrome, joins));
     }
 }
 
@@ -223,7 +253,8 @@ pub(crate) fn head(out: &mut Vec<Line>, glyph: (&str, Tone), text: &str, room: R
             (Tone::Strong, tool),
             (Tone::Plain, subject),
             (Tone::Dim, after),
-        ]);
+        ])
+        .laid(first.chrome, first.joins);
     }
 }
 

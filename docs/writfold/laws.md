@@ -4762,7 +4762,7 @@ approval_never_lifts_deny (a : Option Answer) : settle .deny a = .deny
 ```
 
 - Implemented by: `native.approval.settle`
-- Caught by: `approval-law-settle-deny-once`
+- Caught by: `approval-law-settle-deny-once`, `approval-law-settle-deny-session`
 
 ### `Calculus.Approval.pass_needs_answer`
 
@@ -4784,7 +4784,7 @@ settle_only_asks (d : Decision) (a : Option Answer) (h : d ≠ .ask) : settle d 
 ```
 
 - Implemented by: `native.approval.settle`
-- Caught by: `approval-law-settle-deny-once`
+- Caught by: `approval-law-settle-deny-once`, `approval-law-settle-deny-session`
 
 ### `Calculus.Approval.compound_never_covered`
 
@@ -4936,7 +4936,7 @@ outside_never_covered (worker : Run.Worker) (held : Grants.Grants) (c : Tri) (w 
 ```
 
 - Implemented by: `native.approval.session_rungs`
-- Caught by: `run-law-open-unapproved`, `approval-law-session-outside`
+- Caught by: `approval-law-session-outside`
 
 ### `Calculus.Approval.deny_never_lifted`
 
@@ -4947,7 +4947,7 @@ deny_never_lifted (held : Grants.Grants) (c : Tri) (w n f o folders hosts : Bool
 ```
 
 - Implemented by: `native.approval.session_rungs`
-- Caught by: `run-law-readonly-runs`
+- Caught by: `approval-law-settle-deny-session`
 
 ### `Calculus.Approval.child_cover_narrows`
 

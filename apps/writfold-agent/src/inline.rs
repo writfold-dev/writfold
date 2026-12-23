@@ -60,6 +60,24 @@ pub(crate) fn row(out: &mut String, line: &Line, theme: &Theme) {
     out.push_str("\x1b[0m");
 }
 
+/// Draw `cells` of the row just written again, reversed: what is selected
+/// reads on any fill and without colour.
+pub(crate) fn reverse(
+    out: &mut String,
+    line: &Line,
+    cells: &std::ops::Range<usize>,
+    (theme, measure): (&Theme, writfold_harness_view::layout::Measure),
+) {
+    let text = crate::select::slice(&line.text, cells, measure);
+    let text = if theme.ascii {
+        writfold_harness_view::glyph::plain_text(&text).to_string()
+    } else {
+        text
+    };
+    let column = cells.start.saturating_add(1);
+    out.push_str(&format!("\x1b[{column}G\x1b[7m{text}\x1b[0m"));
+}
+
 /// What the live region shows now, painted to `W`.
 pub struct Inline<W: Write> {
     sink: W,
