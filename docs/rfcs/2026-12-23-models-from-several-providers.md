@@ -650,3 +650,9 @@ For the owner; none blocks the work before it.
   with an API key. `allowed` holds every provider the operator chose for the
   session. `short` and its law were added: a narrow column that dropped the
   prefix from `openai/...` as an id would have named another provider.
+- 2026-12-23: with the naming (#1119), a screen and the text an agent reads
+  drop the session's provider's prefix wherever that reads back the same, not
+  only in a narrow column: a session with one provider shows what it showed
+  before, to the character. The name is in full where a second provider is in
+  play, in the journal and on the way to the adapter. The record of use keeps
+  its two fields, the provider and the id, which are the name in full.

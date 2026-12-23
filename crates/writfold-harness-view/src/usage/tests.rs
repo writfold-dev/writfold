@@ -126,6 +126,7 @@ fn past(dice: &mut Dice) -> Past {
 fn about(dice: &mut Dice) -> About {
     let page = "https://chatgpt.com/settings/usage".to_owned();
     About {
+        provider: "OpenAI",
         now: 0,
         zone: 0,
         key_page: None,

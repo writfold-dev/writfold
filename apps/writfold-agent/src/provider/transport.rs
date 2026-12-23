@@ -8,7 +8,7 @@ use super::{
     limits,
     retry::{self, Failure},
 };
-use crate::providers::key::Held;
+use crate::providers::key::{self, Held};
 use std::io::Read;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{self, RecvTimeoutError};
@@ -127,12 +127,6 @@ enum Msg {
     Failed(Failure, String),
 }
 
-fn host_is_local(base: &str) -> bool {
-    let rest = base.split("://").nth(1).unwrap_or("");
-    let host = rest.split(['/', ':']).next().unwrap_or("");
-    matches!(host, "localhost" | "127.0.0.1") || rest.starts_with("[::1]")
-}
-
 impl Endpoint {
     /// A test's endpoint: the key is for the base's own origin.
     #[cfg(test)]
@@ -149,14 +143,12 @@ impl Endpoint {
         }
     }
 
-    /// A key is sent over TLS, or to this machine, and nowhere else.
+    /// A key is sent over TLS, or to this machine, and nowhere else:
+    /// [`Held::authorize`] holds the same for every request.
     pub fn check(&self) -> Result<(), String> {
-        if self.base.starts_with("https://")
-            || (self.base.starts_with("http://") && host_is_local(&self.base))
-        {
-            Ok(())
-        } else {
-            Err("the base URL must be https (http only for this machine)".into())
+        match key::private(&self.base) {
+            true => Ok(()),
+            false => Err(key::UNSAFE.into()),
         }
     }
 
