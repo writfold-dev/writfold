@@ -204,7 +204,7 @@ fn what_it_does_not_say_is_said_in_words() -> TestResult {
         fake.ground(Duration::from_millis(300)),
     )));
     assert_eq!(version.as_deref(), Some("0.174.0"));
-    assert_eq!(words, "no answer in 300ms");
+    assert_eq!(words, "no answer in 0.3 s");
     assert!(!fake.left(), "a process is left");
 
     fs::remove_file(fake.at("bin/codex"))?;

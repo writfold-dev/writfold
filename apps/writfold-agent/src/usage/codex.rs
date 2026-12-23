@@ -304,7 +304,7 @@ impl Talk {
     }
 
     fn late(&self) -> Refused {
-        Refused::Gone(format!("no answer in {:?}", self.limit))
+        Refused::Gone(format!("no answer in {} s", self.limit.as_secs_f32()))
     }
 
     /// The result of one request. Anything else it says is passed over.
