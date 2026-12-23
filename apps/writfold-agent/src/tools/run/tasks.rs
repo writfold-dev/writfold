@@ -18,10 +18,9 @@ use writfold_harness::tool::{Call, Coverage, Kind, Outcome, Receipt, Rights, Sta
 
 mod said;
 
-/// Whether the model is offered background tasks. Off until the box that
-/// asks about one says that it lasts: nobody may start a lasting call from
-/// a box that does not say so (#989, step 4).
-pub(crate) const LASTING: bool = false;
+/// Whether the model is offered background tasks: a switch of its own, so
+/// that it can be turned off again.
+pub(crate) const LASTING: bool = true;
 
 /// A `wait` that names no time.
 const WAIT: u64 = 60;

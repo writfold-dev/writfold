@@ -30,6 +30,8 @@ fn examples() -> Vec<(&'static str, Value)> {
             json!({"command": "ls", "write": ["/tmp"], "read": ["/etc"], "network": true,
                    "outside": false, "why": "needed", "timeout_s": 5}),
         ),
+        ("run", json!({"command": "npm run dev", "background": true})),
+        ("task", json!({"id": 1, "do": "wait", "seconds": 5})),
         ("web", json!({"url": "https://example.org/page"})),
         ("kb", json!({"line": "find x"})),
         ("skill", json!({"id": "notes"})),
