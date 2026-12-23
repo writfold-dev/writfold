@@ -225,3 +225,20 @@ fn the_question_leaves_room_for_what_answers_it() {
         );
     }
 }
+
+/// A narrow row under an opened task keeps the way back, and an ended task
+/// is offered no stop.
+#[test]
+fn the_output_keeps_the_way_back_and_offers_no_stop_of_what_ended() {
+    let words = "task 3 · rows 1–11 of 11, following";
+    let row = |running, width| {
+        let hints = crate::status::hints(crate::status::Held::Output { running });
+        crate::status::doing(words, false, &hints, room(width)).text
+    };
+    for width in [60, 80, 100] {
+        assert!(row(true, width).contains("esc back"), "{width}");
+        assert!(!row(false, width).contains("x stop"), "{width}");
+    }
+    assert!(!row(true, 80).contains("tab next task"));
+    assert!(row(true, 100).contains("x stop · tab next task"));
+}

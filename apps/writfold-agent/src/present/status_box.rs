@@ -72,8 +72,12 @@ impl Present {
             _ if self.picker.mailing.is_some() => Held::Mail,
             Mode::List if matches!(self.picker.focus, Some(Item::Task(_))) => Held::Task,
             Mode::List => Held::List,
-            Mode::Open if matches!(self.picker.focus, Some(Item::Task(_))) => Held::Output,
-            Mode::Open => Held::Open,
+            Mode::Open => match self.picker.focus {
+                Some(Item::Task(id)) => Held::Output {
+                    running: (scene.tasks.iter()).any(|task| task.id == id && task.ended.is_none()),
+                },
+                _ => Held::Open,
+            },
             Mode::Off if self.surface.path_count() > 0 => Held::Paths {
                 count: self.surface.path_count(),
                 working: scene.working(AgentId::MAIN),

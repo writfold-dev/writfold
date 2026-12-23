@@ -70,12 +70,7 @@ pub fn hints(held: Held) -> Vec<Hint> {
             },
             hint(&[Pressed::Decline], "esc", "keeps it"),
         ],
-        Held::Output => vec![
-            hint(&[Pressed::Scroll], "↑↓", "scroll"),
-            hint(&[Pressed::Pick(Key::Tab)], "tab", "next task"),
-            hint(&[Pressed::Pick(Key::Stop)], "x", "stop"),
-            hint(&[Pressed::Pick(Key::Esc)], "esc", "back"),
-        ],
+        Held::Output { running } => output(running),
         Held::Mail => vec![
             hint(&[Pressed::Pick(Key::Send)], "enter", "send"),
             hint(
@@ -237,13 +232,28 @@ fn screens(held: Held) -> Vec<Hint> {
         | Held::Open
         | Held::Confirm
         | Held::ConfirmTask(_)
-        | Held::Output
+        | Held::Output { .. }
         | Held::Mail
         | Held::Decide(_)
         | Held::Files { .. }
         | Held::Paths { .. }
         | Held::Usage => Vec::new(),
     }
+}
+
+/// The keys of an opened task's output. The way back comes first, so that
+/// a narrow row keeps it; the next task goes first. An ended task has no
+/// stop.
+fn output(running: bool) -> Vec<Hint> {
+    let mut out = vec![
+        hint(&[Pressed::Pick(Key::Esc)], "esc", "back"),
+        hint(&[Pressed::Scroll], "↑↓", "scroll"),
+    ];
+    if running {
+        out.push(hint(&[Pressed::Pick(Key::Stop)], "x", "stop"));
+    }
+    out.push(hint(&[Pressed::Pick(Key::Tab)], "tab", "next task"));
+    out
 }
 
 /// The keys of the `/usage` screen. Its key line shows those that act now.

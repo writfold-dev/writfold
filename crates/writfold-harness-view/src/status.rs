@@ -315,8 +315,11 @@ pub enum Held {
     Confirm,
     /// A stop of this background task waits for `y`.
     ConfirmTask(u64),
-    /// A background task's output is open.
-    Output,
+    /// A background task's output is open; `running` while it can be
+    /// stopped.
+    Output {
+        running: bool,
+    },
     /// One line of mail is being written for an agent.
     Mail,
     /// The decision box has the keys (#551).
@@ -355,7 +358,7 @@ pub fn mode_of(held: Held) -> Mode {
         | Held::Pager
         | Held::Usage => Mode::Off,
         Held::List | Held::Task | Held::Confirm | Held::ConfirmTask(_) | Held::Mail => Mode::List,
-        Held::Open | Held::Output => Mode::Open,
+        Held::Open | Held::Output { .. } => Mode::Open,
     }
 }
 
