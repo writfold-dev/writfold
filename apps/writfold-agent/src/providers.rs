@@ -95,6 +95,9 @@ pub struct Provider {
     pub oauth: Option<OauthRow>,
     /// The ways in that work, the first offered first.
     pub sign_ins: &'static [SignIn],
+    /// The error codes under which a 401 says a key lacks a permission, not
+    /// that it is wrong: `/login` then asks whether to keep it.
+    pub scope_codes: &'static [&'static str],
 }
 
 pub const OPENAI: Provider = Provider {
@@ -129,6 +132,11 @@ pub const OPENAI: Provider = Provider {
             said: None,
         },
     ],
+    // `missing_scope` is what restricted keys are reported to get. It is not
+    // documented: https://developers.openai.com/api/docs/guides/error-codes
+    // (read 23 December 2026) lists a key without the endpoint's permissions
+    // under 401 and names no code.
+    scope_codes: &["missing_scope"],
 };
 
 /// The providers `/login` lists.

@@ -29,7 +29,7 @@ fn server(status: &str, body: String) -> std::io::Result<String> {
 fn asked(status: &str, body: &str) -> Result<Checked, String> {
     let base = server(status, body.to_owned()).map_err(|why| why.to_string())?;
     let held = Held::of(&OPENAI, Secret::new(KEY.to_owned())?, false, Some(&base));
-    Ok(check(&held, &base, PATIENCE))
+    Ok(check(&held, &base, PATIENCE, OPENAI.scope_codes))
 }
 
 /// A restricted key without `api.model.read` gets 403 from `GET /v1/models`
@@ -43,8 +43,22 @@ fn a_403_is_not_a_refused_key_and_says_what_the_provider_said_without_it() -> Re
         format!("{{\"error\":{{\"message\":\"Missing scopes: api.model.read\\n for {KEY}\"}}}}");
     assert_eq!(
         asked("403 Forbidden", &body)?,
-        Checked::Forbidden("Missing scopes: api.model.read for …".to_owned())
+        Checked::Forbidden {
+            code: 403,
+            said: "Missing scopes: api.model.read for …".to_owned()
+        }
     );
+    // A 401 asks only under a code of the row's.
+    let scope = r#"{"error":{"code":"missing_scope","message":"Missing scopes: x"}}"#;
+    assert_eq!(
+        asked("401 Unauthorized", scope)?,
+        Checked::Forbidden {
+            code: 401,
+            said: "Missing scopes: x".to_owned()
+        }
+    );
+    let wrong = r#"{"error":{"code":"invalid_api_key","message":"no"}}"#;
+    assert_eq!(asked("401 Unauthorized", wrong)?, Checked::Refused(401));
     assert_eq!(asked("401 Unauthorized", "{}")?, Checked::Refused(401));
     assert_eq!(
         asked("500 Oops", "{}")?,
@@ -60,7 +74,7 @@ fn a_403_is_not_a_refused_key_and_says_what_the_provider_said_without_it() -> Re
 #[test]
 fn a_key_is_not_sent_elsewhere_and_that_is_no_silence() -> Result<(), String> {
     let held = Held::of(&OPENAI, Secret::new(KEY.to_owned())?, false, None);
-    let elsewhere = check(&held, "https://elsewhere.invalid/v1", PATIENCE);
+    let elsewhere = check(&held, "https://elsewhere.invalid/v1", PATIENCE, &[]);
     assert!(matches!(elsewhere, Checked::Unsent(_)), "{elsewhere:?}");
     Ok(())
 }

@@ -123,12 +123,12 @@ impl Dialog {
                 ]);
             }
             Stage::SignOut => self.out_page(&mut page, card),
-            Stage::Forbidden { said, base } => {
+            Stage::Forbidden { code, said, base } => {
                 let host = host(base);
                 page.items.extend([
                     say(
                         Tone::Warn,
-                        format!("! {host} would not list its models for this key (403):"),
+                        format!("! {host} would not list its models for this key ({code}):"),
                     ),
                     say(Tone::Plain, said.clone()),
                     Item::Gap,

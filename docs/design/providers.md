@@ -137,7 +137,7 @@ Who refused, what was kept, and one next step. After a refused key the masked ro
 <a id="loginforbidden"></a>
 ## The list of models is not allowed
 
-**Built.** A 403 is not a refused key: a restricted key may make responses and not list models. What the provider said, then a question that starts on No.
+**Built.** A 403, or a 401 whose code says a permission is missing, is not a refused key: a restricted key may make responses and not list models. What the provider said, then a question that starts on No.
 
 OpenAI's rate limits page, read on 23 December 2026: a 403 from `GET /v1/models` for a missing `api.model.read` does not say the models cannot be used.
 

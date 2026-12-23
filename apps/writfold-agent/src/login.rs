@@ -96,6 +96,7 @@ enum Stage {
     SignOut,
     /// 403: what the provider said, and whether to keep the key.
     Forbidden {
+        code: u16,
         said: String,
         base: String,
     },
@@ -428,7 +429,8 @@ impl Dialog {
                     models: models.clone(),
                 });
             }
-            Checked::Forbidden(said) => self.go(Stage::Forbidden {
+            Checked::Forbidden { code, said } => self.go(Stage::Forbidden {
+                code: *code,
                 said: said.clone(),
                 base: base.to_owned(),
             }),

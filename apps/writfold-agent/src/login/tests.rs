@@ -239,7 +239,13 @@ fn a_403_asks_whether_to_keep_the_key_starting_on_no() {
         dialog.key(Key::Digit(3));
         dialog.key(Key::Digit(1));
         dialog.entered(Hidden::new("sk-x".into()));
-        dialog.checked(&Checked::Forbidden("Missing scopes".into()), base);
+        dialog.checked(
+            &Checked::Forbidden {
+                code: 403,
+                said: "Missing scopes".into(),
+            },
+            base,
+        );
         dialog
     };
     let mut asked = forbidden();
