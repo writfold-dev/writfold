@@ -48,6 +48,7 @@ fn past(read: Read, today: &str, kept: String) -> Past {
         unreported,
         torn: read.torn,
         kept,
+        stated: read.stated,
     }
 }
 

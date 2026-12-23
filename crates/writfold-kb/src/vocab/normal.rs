@@ -112,7 +112,7 @@ fn canonical(value: &Value, out: &mut String) {
     }
 }
 
-fn field(f: &FieldDecl, from: &str) -> Value {
+fn field(f: &FieldDecl, from: &str, (kinds, ns): (&Group<Kind>, &str)) -> Value {
     let allowed = f.allowed.as_ref().map(|list| {
         let one = |a: &crate::defs::Spanned<Allowed>| match &a.value {
             Allowed::Text(t) => json!(t),
@@ -120,10 +120,25 @@ fn field(f: &FieldDecl, from: &str) -> Value {
         };
         list.iter().map(one).collect::<Vec<_>>()
     });
-    json!({"key": f.key.value, "type": f.ty.value.word(),
+    let mut out = json!({"key": f.key.value, "type": f.ty.value.word(),
            "minimum": f.minimum.as_ref().map(|n| n.value),
            "maximum": f.maximum.as_ref().map(|n| n.value),
-           "enum": allowed, "from": from})
+           "enum": allowed, "from": from});
+    // Written only when declared, so that a vocabulary without them keeps
+    // its digests (#939).
+    if let Some(form) = &f.format {
+        out["format"] = json!(form.value.word());
+    }
+    if f.nullable.is_some() {
+        out["nullable"] = json!(true);
+    }
+    if let Some(items) = &f.items {
+        out["items"] = json!(items.value.word());
+    }
+    if f.to.is_some() {
+        out["to"] = ends(kinds, ns, &f.to);
+    }
+    out
 }
 
 /// How a kind's chain ends: `whole`, `cycle` (it returns to a kind it
@@ -150,7 +165,7 @@ fn kind(v: &Vocabulary, at: usize) -> Option<Value> {
                 .iter()
                 .map(|key| json!({"key": key, "from": from})),
         );
-        fields.extend(k.fields.iter().map(|f| field(f, &from)));
+        fields.extend((k.fields.iter()).map(|f| field(f, &from, (&v.kinds, &above.ns))));
         if let (None, Some(name)) = (&life, &k.lifecycle) {
             let name = qualified(&v.lifecycles, &above.ns, name);
             life = Some(json!({"name": name, "from": from}));
@@ -190,9 +205,22 @@ fn relation(v: &Vocabulary, file: &Parsed<Relation>, r: &Relation) -> Value {
     let life = (r.lifecycle.as_ref()).map(|l| qualified(&v.lifecycles, &file.ns, l));
     let mut entry = json!({
         "name": file.qname(), "builtin": false,
-        "from": ends(&v.kinds, &file.ns, &r.from), "to": ends(&v.kinds, &file.ns, &r.to),
         "each_from": r.each_from.as_ref().map(|e| e.value.word()), "lifecycle": life,
     });
+    // A relation with `pairs` has no `from` or `to` of its own (#941).
+    match &r.pairs {
+        Some(pairs) => {
+            let one = |k: &String| qualified(&v.kinds, &file.ns, k);
+            let list = pairs.list.iter();
+            entry["pairs"] = list
+                .map(|(a, b)| json!({"from": one(a), "to": one(b)}))
+                .collect();
+        }
+        None => {
+            entry["from"] = ends(&v.kinds, &file.ns, &r.from);
+            entry["to"] = ends(&v.kinds, &file.ns, &r.to);
+        }
+    }
     entry["def"] = json!(def(&entry));
     entry
 }

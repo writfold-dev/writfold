@@ -3,7 +3,7 @@
 use super::{Block, BlockKind, Fact, Scene, block};
 use crate::live::tokens;
 use writfold_harness::{
-    event::{Compacted, Spent},
+    event::{Compacted, Spent, View},
     id::AgentId,
 };
 
@@ -13,7 +13,27 @@ fn plural(count: usize, what: &str) -> String {
 }
 
 impl Scene {
-    pub(super) fn usage(&mut self, agent: AgentId, spent: Spent, context: Option<u64>) {
+    /// What a response counted, and the limits it stated.
+    pub(super) fn responded(&mut self, view: &View) {
+        if let View::Usage {
+            agent,
+            spent,
+            context,
+        } = view
+        {
+            self.usage(*agent, *spent, *context);
+        }
+        if let View::Limits {
+            agent,
+            request,
+            stated,
+        } = view
+        {
+            self.limits = Some((*agent, *request, stated.clone()));
+        }
+    }
+
+    fn usage(&mut self, agent: AgentId, spent: Spent, context: Option<u64>) {
         if let Some(row) = self.agents.iter_mut().find(|row| row.agent == agent) {
             row.tokens = spent.used.total;
             let before = std::mem::replace(&mut row.spent, spent);

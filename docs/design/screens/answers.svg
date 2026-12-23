@@ -3,15 +3,21 @@
 <rect width="876" height="300" rx="10" fill="#1A1917"/>
 <g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="14" fill="#E8E4DA">
 <text y="33" xml:space="preserve"><tspan x="18.0" fill="#5DBB74">●</tspan><tspan x="34.8" fill="#FAF8F2" font-weight="700">Run</tspan><tspan x="60.0" fill="#E8E4DA">(cargo fetch --locked)</tspan><tspan x="244.8" fill="#918D84"> · network, write ~/.cargo/registry</tspan></text>
-<text y="55" xml:space="preserve"><tspan x="34.8" fill="#66625B">⎿</tspan><tspan x="43.2" fill="#918D84"> exit 0 · 1.8 s · contained, with the network · changed: 3 files under ~/.cargo/registry</tspan></text>
-<text y="77" xml:space="preserve"><tspan x="34.8" fill="#66625B">⎿</tspan><tspan x="43.2" fill="#5DBB74"> complete · run:cargo@5c3e7b1 · approved for this session by you (#23) · #24</tspan></text>
+<path d="M38.2 42v11h5.0" fill="none" stroke="#66625B" stroke-width="1.3"/>
+<text y="55" xml:space="preserve"><tspan x="43.2" fill="#918D84"> exit 0 · 1.8 s · contained, with the network · changed: 3 files under ~/.cargo/registry</tspan></text>
+<path d="M38.2 64v11h5.0" fill="none" stroke="#66625B" stroke-width="1.3"/>
+<text y="77" xml:space="preserve"><tspan x="43.2" fill="#5DBB74"> complete · run:cargo@5c3e7b1 · approved for this session by you (#23) · #24</tspan></text>
 <text y="99" xml:space="preserve"><tspan x="18.0" fill="#5DBB74">●</tspan><tspan x="34.8" fill="#FAF8F2" font-weight="700">Run</tspan><tspan x="60.0" fill="#E8E4DA">(gh pr create --fill --base main)</tspan><tspan x="337.2" fill="#918D84"> · outside</tspan></text>
-<text y="121" xml:space="preserve"><tspan x="34.8" fill="#66625B">⎿</tspan><tspan x="43.2" fill="#918D84"> Creating pull request for fix/timeout-default into main: #212</tspan></text>
-<text y="143" xml:space="preserve"><tspan x="34.8" fill="#66625B">⎿</tspan><tspan x="43.2" fill="#918D84"> exit 0 · 2.1 s · outside the sandbox · changed in the work tree: nothing; elsewhere: not</tspan></text>
+<path d="M38.2 108v11h5.0" fill="none" stroke="#66625B" stroke-width="1.3"/>
+<text y="121" xml:space="preserve"><tspan x="43.2" fill="#918D84"> Creating pull request for fix/timeout-default into main: #212</tspan></text>
+<path d="M38.2 130v11h5.0" fill="none" stroke="#66625B" stroke-width="1.3"/>
+<text y="143" xml:space="preserve"><tspan x="43.2" fill="#918D84"> exit 0 · 2.1 s · outside the sandbox · changed in the work tree: nothing; elsewhere: not</tspan></text>
 <text y="165" xml:space="preserve"><tspan x="18.0" fill="#918D84">    observed</tspan></text>
-<text y="187" xml:space="preserve"><tspan x="34.8" fill="#66625B">⎿</tspan><tspan x="43.2" fill="#918D84"> exit 0 · changes not observed · approved once by you (#27) · #28</tspan></text>
+<path d="M38.2 174v11h5.0" fill="none" stroke="#66625B" stroke-width="1.3"/>
+<text y="187" xml:space="preserve"><tspan x="43.2" fill="#918D84"> exit 0 · changes not observed · approved once by you (#27) · #28</tspan></text>
 <text y="209" xml:space="preserve"><tspan x="18.0" fill="#FF6B80">●</tspan><tspan x="34.8" fill="#FAF8F2" font-weight="700">Run</tspan><tspan x="60.0" fill="#E8E4DA">(docker compose logs api | tail -n 40)</tspan><tspan x="379.2" fill="#918D84"> · outside</tspan></text>
-<text y="231" xml:space="preserve"><tspan x="34.8" fill="#66625B">⎿</tspan><tspan x="43.2" fill="#FF6B80"> ✗ refused by the operator</tspan></text>
+<path d="M38.2 218v11h5.0" fill="none" stroke="#66625B" stroke-width="1.3"/>
+<text y="231" xml:space="preserve"><tspan x="43.2" fill="#FF6B80"> ✗ refused by the operator</tspan></text>
 <text y="253" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">    the operator wrote: read logs/api.log instead</tspan></text>
 <text y="275" xml:space="preserve"><tspan x="18.0" fill="#E5B454">    next: none for this call; choose another call</tspan></text>
 </g>

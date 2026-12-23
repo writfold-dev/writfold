@@ -5,7 +5,7 @@ status: accepted
 implementation: not-started
 authors: [Fable]
 created: 2026-12-22
-updated: 2026-12-22
+updated: 2026-12-23
 issue: "https://github.com/writfold-dev/writfold/issues/977"
 milestone: "v0.6.0-dev.91"
 supersedes: []
@@ -100,10 +100,12 @@ the way down, as grants do not (`native::grants::child`).
 
 ### A second provider
 
-A model is named `provider:id`. A bare `id` means the session's provider.
-The list uses the same form. A child on another provider than its parent is
-out of scope until there is a second provider; the function's shape does not
-forbid it.
+A model is named `provider/id`. A bare `id` means the session's provider.
+The list uses the same form. (Amended 23 December 2026 by
+[models from several providers](2026-12-23-models-from-several-providers.md):
+the form was `provider:id`, never built. That RFC also decides a child on
+another provider than its parent: the provider must be allowed for the
+project, by the operator's yes.)
 
 ### `/model` while a turn runs
 
@@ -218,3 +220,8 @@ None blocks. Defaults set here, for the owner to change afterwards:
 - 2026-12-22: drafted from #974 and a drive of v0.6.0-dev.86. Accepted under
   the owner's accept-by-default rule and blanket approval; the owner reviews,
   amends or rejects afterwards.
+- 2026-12-23: amended by
+  [models from several providers](2026-12-23-models-from-several-providers.md):
+  a model is `provider/id`; a child may run on another provider when the
+  operator has allowed that provider for the project (`native::provider::goes`,
+  beside `choose`, which is unchanged).

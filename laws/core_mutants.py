@@ -1590,6 +1590,71 @@ CORE_MUTANTS = (
                "  | _, .unread, _ => .unknown",
                "  | _, .unread, _ => .no",
                ("Calculus.unread_value_untyped",)),
+    # law V (#938): `null` fits only where the field allows it
+    CoreMutant("null-fits-always", "Kinds.lean",
+               "  | .null => if nullable then .yes else .no",
+               "  | .null => .yes",
+               ("Calculus.valued_false", "Calculus.valued_null")),
+    # law V (#938): where the field allows `null`, it fits
+    CoreMutant("null-fits-never", "Kinds.lean",
+               "  | .null => if nullable then .yes else .no",
+               "  | .null => .no",
+               ("Calculus.valued_null",)),
+    # law V (#938): allowing `null` changes no other value
+    CoreMutant("nullable-widens", "Kinds.lean",
+               "  | v => typed s v a\n\n/-- At least",
+               "  | v => if nullable then .yes else typed s v a\n\n/-- At least",
+               ("Calculus.valued_conservative",)),
+    # law V (#938): a field judges a value as `typed` does
+    CoreMutant("value-among-assumed", "Kinds.lean",
+               "  | v => typed s v a\n\n/-- At least",
+               "  | v => typed s v true\n\n/-- At least",
+               ("Calculus.valued_conservative", "Calculus.valued_false")),
+    # law V (#938): one witness is enough
+    CoreMutant("any-needs-all", "Kinds.lean",
+               "  if .yes \u2208 ts then .yes else",
+               "  if ts.all (\u00b7 == .yes) then .yes else",
+               ("Calculus.any_eq_no", "Calculus.any_eq_yes")),
+    # law V (#938): a doubt is not a refusal
+    CoreMutant("any-doubt-is-no", "Kinds.lean",
+               " else if ts.all (\u00b7 == .no) then .no",
+               " else if ts.all (\u00b7 != .yes) then .no",
+               ("Calculus.any_eq_no",)),
+    # law V (#938): one bad item decides
+    CoreMutant("each-ignores-bad-item", "Kinds.lean",
+               "  if list then Tri.all items else .no",
+               "  if list then Tri.all (items.filter (\u00b7 != .no)) else .no",
+               ("Calculus.each_unread_never_fits", "Calculus.each_witness", "Calculus.each_yes_iff")),
+    # law V (#938): an item not read is not a fit
+    CoreMutant("each-ignores-unread", "Kinds.lean",
+               "  if list then Tri.all items else .no",
+               "  if list then Tri.all (items.filter (\u00b7 != .unknown)) else .no",
+               ("Calculus.each_unread_never_fits", "Calculus.each_witness", "Calculus.each_yes_iff")),
+    # law V (#938): an empty list fits
+    CoreMutant("each-empty-misfits", "Kinds.lean",
+               "  if list then Tri.all items else .no",
+               "  if list then (if items = [] then .no else Tri.all items) else .no",
+               ("Calculus.each_unread_never_fits", "Calculus.each_yes_iff")),
+    # law V (#938): a value that is no list does not fit
+    CoreMutant("each-scalar-fits", "Kinds.lean",
+               "  if list then Tri.all items else .no",
+               "  if list then Tri.all items else .yes",
+               ("Calculus.each_scalar", "Calculus.each_unread_never_fits", "Calculus.each_yes_iff")),
+    # law V (#938): a pair takes both ends
+    CoreMutant("paired-first-side-only", "Kinds.lean",
+               "  Tri.any (pairs.map fun p => p.1.and p.2)",
+               "  Tri.any (pairs.map fun p => p.1)",
+               ("Calculus.paired_never_misfit_unread", "Calculus.paired_no_iff", "Calculus.paired_product", "Calculus.paired_unknown_never_fits", "Calculus.paired_yes_iff")),
+    # law V (#938): a link not told is not a fit
+    CoreMutant("paired-unknown-fits", "Kinds.lean",
+               "  Tri.any (pairs.map fun p => p.1.and p.2)",
+               "  if Tri.any (pairs.map fun p => p.1.and p.2) = .unknown then .yes\n  else Tri.any (pairs.map fun p => p.1.and p.2)",
+               ("Calculus.paired_never_misfit_unread", "Calculus.paired_no_iff", "Calculus.paired_product", "Calculus.paired_unknown_never_fits", "Calculus.paired_yes_iff")),
+    # law V (#938): one pair refusing does not refuse the link
+    CoreMutant("paired-any-side-misfits", "Kinds.lean",
+               "  Tri.any (pairs.map fun p => p.1.and p.2)",
+               "  if pairs.any (fun p => p.1 == .no || p.2 == .no) then .no\n  else Tri.any (pairs.map fun p => p.1.and p.2)",
+               ("Calculus.paired_never_misfit_unread", "Calculus.paired_no_iff", "Calculus.paired_product", "Calculus.paired_unknown_never_fits", "Calculus.paired_yes_iff")),
     # law R over namespaces (#298): an ambiguity in the own namespace is never settled by the root
     CoreMutant("scoped-ambiguous-falls", "Namespaces.lean",
                "  | .none => root\n  | r => r",

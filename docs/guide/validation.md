@@ -91,6 +91,7 @@ More than three read `… found fresh: A @p:l, B @p:l, C @p:l (+N more)`. Rows, 
 | `!superseded→<id>` | a decision was replaced | follow the arrow |
 | `!successor-unknown` | a replaced decision's `superseded_by` chain has a gap, a branch, a cycle or more than 16 links, so no current successor can be told (from v0.6.0-dev.65) | fix the `superseded_by` field the line names |
 | `!past-ttl` | an asset's `verified_at` plus `ttl` has passed | verify the asset |
+| `!unverifiable` on an asset | its `verified_at` is not a date, or its `ttl` is not `<N>d`, `<N>h` or `none`; the row says which ([#942](https://github.com/writfold-dev/writfold/issues/942)). An asset without `verified_at` is not judged | write the value in one of those forms |
 | `!regression` | an investigation opened after its signature was marked fixed | the fix may not have held |
 
 Code citations are checked against local clones only ([below](#local-clones-kb-repos)).

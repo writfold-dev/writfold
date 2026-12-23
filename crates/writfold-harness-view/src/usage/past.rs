@@ -2,6 +2,7 @@
 //! from it, and why there are none. A day is a count of days since
 //! 1 January 1970, in the operator's own calendar.
 use std::collections::BTreeMap;
+use writfold_harness::event::Stated;
 
 /// A day's counts.
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
@@ -44,6 +45,8 @@ pub struct Past {
     pub torn: u64,
     /// Where it is kept, as the operator would type it.
     pub kept: String,
+    /// The newest limits stated, by sign-in: `plan` or `key`.
+    pub stated: BTreeMap<String, Stated>,
 }
 
 /// The record, as far as the host has it.

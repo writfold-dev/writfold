@@ -3,7 +3,7 @@
 //! `identity=` of the declarations. Without a vocabulary: unknown
 //! (`no-vocabulary`, exit 2). A definition that does not read is an
 //! `invalid` row with its diagnostics. Tested IO.
-use super::{Kind, Lifecycle, Relation, Vocabulary};
+use super::{FieldType, Kind, Lifecycle, Relation, Vocabulary};
 use crate::emit::{Answer, Row};
 use crate::error::Result;
 use crate::session::Session;
@@ -67,7 +67,20 @@ fn inherited(v: &Vocabulary, at: usize, own: &Kind) -> String {
 }
 
 fn fields(k: &Kind) -> String {
-    let one = |f: &super::FieldDecl| format!("{}:{}", f.key.value, f.ty.value.word());
+    let one = |f: &super::FieldDecl| {
+        let form = f.format.as_ref();
+        let form = form.map_or_else(String::new, |form| format!("({})", form.value.word()));
+        let null = if f.nullable.is_some() { "?" } else { "" };
+        let element = match (f.element(), &f.to) {
+            (FieldType::Ref, Some(to)) => format!("ref->{}", to.words.join("|")),
+            (element, _) => element.word().to_owned(),
+        };
+        let ty = match f.ty.value {
+            FieldType::List => format!("list({element})"),
+            _ => element,
+        };
+        format!("{}:{ty}{form}{null}", f.key.value)
+    };
     k.fields.iter().map(one).collect::<Vec<_>>().join(",")
 }
 
@@ -95,6 +108,10 @@ fn kind_row(v: &Vocabulary, at: usize, assets: usize) -> Option<Row> {
 }
 
 fn ends(r: &Relation) -> String {
+    if let Some(p) = &r.pairs {
+        let pairs = p.list.iter().map(|(a, b)| format!("{a} -> {b}"));
+        return pairs.collect::<Vec<_>>().join(", ");
+    }
     let side = |w: &Option<super::Words>| match w {
         Some(w) => w.words.join("|"),
         None => "any".to_owned(),
