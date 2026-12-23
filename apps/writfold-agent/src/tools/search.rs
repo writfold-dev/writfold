@@ -298,6 +298,7 @@ impl Search {
         if stop.load(Ordering::SeqCst) {
             return failed("stopped by the operator before it finished".into());
         }
-        said::outcome(&want, (&root, &tree), scan, (walked.cut, files.is_empty()))
+        let cut = walked.cut.map(|cut| (cut, walked.cut_in.as_str()));
+        said::outcome(&want, (&root, &tree), scan, (cut, files.is_empty()))
     }
 }

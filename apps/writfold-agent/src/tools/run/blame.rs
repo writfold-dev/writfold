@@ -19,6 +19,8 @@ pub(super) struct Observed {
     pub same: usize,
     /// Whether the tree before it was the last command's (#536).
     pub cached: bool,
+    /// Why the changes are unknown, said only when they are (#1065).
+    pub why: unknown::Why,
 }
 
 /// How the command was bound: the facts `bwrap` was given.
@@ -91,7 +93,7 @@ impl Run {
         at: Mounts<'_>,
         (before, cached): (&Arc<inventory::Inventory>, bool),
         cut: bool,
-        (call, text): (CallId, &mut String),
+        call: CallId,
     ) -> Observed {
         let after = Arc::new(inventory::take_after(at.tree, at.kb, before));
         let mut changed = inventory::changed(before, &after);
@@ -119,10 +121,8 @@ impl Run {
             false => judged(&places, exact),
         }
         .own;
-        if unowned {
-            text.push_str("\nthe tree differs from where the last command left it; the cause is unknown and is not attributed to this command\n");
-        }
         Observed {
+            why: unknown::Why::of(before, &after, cut),
             attributed,
             own,
             elsewhere,

@@ -244,6 +244,19 @@ Every `run` result that ran a command says what contains it in its last line (`.
 
 **What is not observed** ([#955](https://github.com/writfold-dev/writfold/issues/955)). The inventory leaves out the folders Git ignores whole: a folder that holds no tracked file and that itself matches an ignore rule, or whose own `.gitignore` is `*`. It is not descended, and the result of every command in a tree that has one says so (`not observed: target/, node_modules/ (ignored by Git)`, five names at most, then a count). A change inside one is not looked for: a command that could write (with `write`, a granted folder, or uncontained) and is seen to have changed nothing else is told `changed nothing outside the folders not observed`, never `changed nothing on disk`. Ignored files outside such a folder are still observed, as are `.git`, `.writfold/` and the KB. A folder that was walked before a command is walked after it, whatever the rules say by then. A tree that is in no repository is walked whole. The ignore rules are those of the repository (`.gitignore` files and `.git/info/exclude`); your global `core.excludesFile` is not read, so what only it ignores is observed. Git is asked without `core.fsmonitor`, hooks or `core.excludesFile`, so a repository's configuration cannot name a program to run or another file of rules; if it does not answer within 10 seconds, or fails, the result is `changes unknown`.
 
+When the changes of a command cannot be told, its result says `changes unknown:` with the cause, and the session's first such result also the step for it ([#1065](https://github.com/writfold-dev/writfold/issues/1065)):
+
+| cause | `next:` |
+|---|---|
+| the inventory stopped at 200,000 entries, in the folder that holds most of what it saw | ignore that folder in `.gitignore` if Git should not track it |
+| Git did not say what it ignores within 10 s | run the command again |
+| Git failed when asked what it ignores | run `git status` to see why |
+| an entry could not be read, named with the reason | ignore it if Git should not track it, else make it readable |
+| the command was stopped before it finished | see what it changed with `git status` |
+| the tree differs from where the last command left it | run the command again |
+
+A `search` that stops at its 200,000 entries or its 20 seconds names the folder it was in.
+
 **What a command's inventory costs** ([#536](https://github.com/writfold-dev/writfold/issues/536), [#955](https://github.com/writfold-dev/writfold/issues/955)). After each command `run` walks the work tree to find what the command changed. A read-only command runs in a tree bound read-only, so when the session has made no write since the last command, the last inventory stands for the tree before it and one walk is taken instead of two (a difference found later is never attributed to the command). Git is asked what it ignores once a command, and again only when a command made a folder. Measured with `measure_the_inventory` (`WRITFOLD_MEASURE_TREE=<tree> cargo test --release -p writfold-agent --bin writfold-agent -- --nocapture measure_the_inventory`) on a generated tree of 305,198 entries, 303,000 of them under ignored `target/` and `node_modules/`, on a machine with a load average of about 5 to 10, median of seven walks:
 
 | | Entries | One walk | Result |

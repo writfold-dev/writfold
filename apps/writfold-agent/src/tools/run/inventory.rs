@@ -7,10 +7,12 @@
 //! entries than the rest of the tree many times over. An inventory says which
 //! it left out, and a change there is not looked for.
 use super::super::ignored;
+use super::unknown::{self, Why};
 use std::collections::{BTreeMap, BTreeSet};
 use std::os::unix::fs::MetadataExt;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
+use std::time::Instant;
 
 /// More entries than this and the inventory is not complete.
 pub const LIMIT: usize = 200_000;
@@ -30,6 +32,8 @@ pub struct Entry {
 pub struct Inventory {
     pub entries: BTreeMap<PathBuf, Entry>,
     pub complete: bool,
+    /// The first thing it lacked, when it is not complete (#1065).
+    pub why: Option<Why>,
     /// The folders Git ignored when it was taken.
     asked: BTreeSet<PathBuf>,
     /// Those of them it met and did not descend.
@@ -40,7 +44,7 @@ pub struct Inventory {
 /// to it, without what is under the folders Git ignores, up to [`LIMIT`].
 #[cfg(test)]
 pub fn take(root: &Path, kb: &Path) -> Inventory {
-    before(root, ignored::folders(root, kb))
+    before(root, ask(root, kb))
 }
 
 /// The walk that left nothing out, as before #955, for the measurement.
@@ -49,13 +53,44 @@ pub fn whole(root: &Path, limit: usize) -> Inventory {
     walk(root, limit, &mut |_| false)
 }
 
+/// The walk of a tree with nothing ignored, up to `limit`.
+#[cfg(test)]
+pub fn walk_to(root: &Path, limit: usize) -> Inventory {
+    walk(root, limit, &mut |_| false)
+}
+
+/// The tree when Git did not answer.
+#[cfg(test)]
+pub fn silent(root: &Path, late: bool) -> Inventory {
+    before(root, Err(Why::GitSilent { late }))
+}
+
+/// The folders Git ignores, or why it did not say.
+fn ask(root: &Path, kb: &Path) -> Result<BTreeSet<PathBuf>, Why> {
+    let began = Instant::now();
+    ignored::folders(root, kb).ok_or_else(|| Why::GitSilent {
+        late: began.elapsed() >= ignored::PATIENCE,
+    })
+}
+
+/// What Git's silence leaves of an inventory: not complete, and that is the
+/// cause, whatever the walk then met with nothing left out.
+fn unanswered(out: &mut Inventory, why: Why) {
+    out.complete = false;
+    out.why = Some(why);
+}
+
 /// The tree before a command, given what Git answered. No answer is an
 /// inventory that is not complete, never one with nothing ignored.
-fn before(root: &Path, asked: Option<BTreeSet<PathBuf>>) -> Inventory {
-    let complete = asked.is_some();
-    let asked = asked.unwrap_or_default();
+fn before(root: &Path, asked: Result<BTreeSet<PathBuf>, Why>) -> Inventory {
+    let (asked, silent) = match asked {
+        Ok(asked) => (asked, None),
+        Err(why) => (BTreeSet::new(), Some(why)),
+    };
     let mut out = walk(root, LIMIT, &mut |path| asked.contains(path));
-    out.complete &= complete;
+    if let Some(why) = silent {
+        unanswered(&mut out, why);
+    }
     out.asked = asked;
     out
 }
@@ -64,7 +99,7 @@ fn before(root: &Path, asked: Option<BTreeSet<PathBuf>>) -> Inventory {
 /// whatever the ignore rules say now; one that was not there is left out if
 /// Git ignores it now, which is asked only when such a folder is met.
 pub fn take_after(root: &Path, kb: &Path, before: &Inventory) -> Inventory {
-    let mut fresh: Option<Option<BTreeSet<PathBuf>>> = None;
+    let mut fresh: Option<Result<BTreeSet<PathBuf>, Why>> = None;
     let mut out = walk(root, LIMIT, &mut |path| {
         if before.asked.contains(path) {
             return true;
@@ -72,13 +107,19 @@ pub fn take_after(root: &Path, kb: &Path, before: &Inventory) -> Inventory {
         if before.entries.contains_key(path) {
             return false;
         }
-        let now = fresh.get_or_insert_with(|| ignored::folders(root, kb));
-        now.as_ref().is_some_and(|now| now.contains(path))
+        let now = fresh.get_or_insert_with(|| ask(root, kb));
+        now.as_ref().is_ok_and(|now| now.contains(path))
     });
     out.asked = before.asked.clone();
     if let Some(now) = fresh {
-        out.complete &= now.is_some();
-        let new = now.unwrap_or_default().into_iter();
+        let new = match now {
+            Ok(new) => new,
+            Err(why) => {
+                unanswered(&mut out, why);
+                BTreeSet::new()
+            }
+        };
+        let new = new.into_iter();
         out.asked
             .extend(new.filter(|path| !before.entries.contains_key(path)));
     }
@@ -96,27 +137,42 @@ fn walk(root: &Path, limit: usize, leaves: &mut dyn FnMut(&Path) -> bool) -> Inv
     };
     let mut todo = vec![PathBuf::new()];
     while let Some(rel) = todo.pop() {
-        let Ok(listing) = std::fs::read_dir(root.join(&rel)) else {
-            out.complete = false;
-            continue;
+        let listing = match std::fs::read_dir(root.join(&rel)) {
+            Ok(listing) => listing,
+            Err(why) => {
+                unread(&mut out, &rel, &why);
+                continue;
+            }
         };
         for item in listing {
-            let Ok(item) = item else {
-                out.complete = false;
-                continue;
-            };
-            let Ok(meta) = item.metadata() else {
-                out.complete = false;
-                continue;
+            let item = match item {
+                Ok(item) => item,
+                Err(why) => {
+                    unread(&mut out, &rel, &why);
+                    continue;
+                }
             };
             let path = rel.join(item.file_name());
+            let meta = match item.metadata() {
+                Ok(meta) => meta,
+                Err(why) => {
+                    unread(&mut out, &path, &why);
+                    continue;
+                }
+            };
             let dir = meta.is_dir();
             if dir && leaves(&path) {
                 out.left_out.insert(path);
                 continue;
             }
             if out.entries.len() >= limit {
+                let (folder, under) = unknown::biggest(out.entries.keys());
                 out.complete = false;
+                out.why.get_or_insert(Why::Limit {
+                    limit,
+                    folder,
+                    under,
+                });
                 return out;
             }
             let entry = Entry {
@@ -133,6 +189,15 @@ fn walk(root: &Path, limit: usize, leaves: &mut dyn FnMut(&Path) -> bool) -> Inv
         }
     }
     out
+}
+
+/// Note that `path` could not be read.
+fn unread(out: &mut Inventory, path: &Path, why: &std::io::Error) {
+    out.complete = false;
+    out.why.get_or_insert_with(|| Why::Unreadable {
+        path: path.to_path_buf(),
+        why: why.kind().to_string(),
+    });
 }
 
 /// The folders either inventory left out, the outermost only.
@@ -178,6 +243,8 @@ pub struct Known {
     last: Mutex<Option<(Arc<Inventory>, u64)>>,
     /// What the files held, to tell a rewrite from a change (#955).
     pub digests: super::bytes::Digests,
+    /// A result of this session has said why changes were unknown, in full.
+    pub told: std::sync::atomic::AtomicBool,
 }
 
 impl Known {
@@ -191,14 +258,14 @@ impl Known {
         writes: u64,
         read_only: bool,
     ) -> (Arc<Inventory>, bool) {
-        let asked = ignored::folders(root, kb);
+        let asked = ask(root, kb);
         let last = self.last.lock().ok().and_then(|held| held.clone());
         match last {
             Some((inventory, at))
                 if read_only
                     && at == writes
                     && inventory.complete
-                    && asked.as_ref() == Some(&inventory.asked) =>
+                    && asked.as_ref().ok() == Some(&inventory.asked) =>
             {
                 (inventory, true)
             }

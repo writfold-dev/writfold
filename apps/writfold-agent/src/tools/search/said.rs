@@ -5,13 +5,14 @@ use crate::tools::read::pinned_at;
 use std::path::Path;
 use writfold_core::native::receipt::{Found, Skipped, search_cover};
 use writfold_harness::tool::{Coverage, Outcome, Receipt, Status};
+use writfold_harness_view::decide;
 
 /// The result: the rows, then what was looked at and the step for the rest.
 pub(super) fn outcome(
     want: &Asked,
     (root, tree): (&Path, &Path),
     scan: Scan,
-    (ended, none): (Option<walk::Cut>, bool),
+    (ended, none): (Option<(walk::Cut, &str)>, bool),
 ) -> Outcome {
     let shown_n = u64::try_from(scan.rows.len()).unwrap_or(u64::MAX);
     let cut = scan
@@ -56,16 +57,7 @@ pub(super) fn outcome(
         skipped.ignored,
         cut
     ));
-    let looked = match ended {
-        Some(walk::Cut::Entries(n)) => Some((n, "the most one search looks at")),
-        Some(walk::Cut::Time(n)) => Some((n, "the time one search has")),
-        Some(walk::Cut::Stopped) | None => None,
-    };
-    if let Some((entries, why)) = looked {
-        text.push_str(&format!(
-            "# not all of it was searched: it stopped after {entries} entries, {why}; folders nearest the top came first\nnext: search again with \"path\": a folder below {rel}\n"
-        ));
-    }
+    stopped_early(&mut text, ended, rel);
     if cut > 0 {
         text.push_str(&format!("next: search {}\n", rest(want, shown_n)));
     }
@@ -93,6 +85,24 @@ pub(super) fn outcome(
             lines: None,
         },
     }
+}
+
+/// What a walk that ended early says: how far it got, where it was and the
+/// step for the rest.
+fn stopped_early(text: &mut String, ended: Option<(walk::Cut, &str)>, rel: &str) {
+    let (entries, why, at) = match ended {
+        Some((walk::Cut::Entries(n), at)) => (n, "the most one search looks at", at),
+        Some((walk::Cut::Time(n), at)) => (n, "the time one search has", at),
+        Some((walk::Cut::Stopped, _)) | None => return,
+    };
+    // Where it was, when that was not the top of what was searched.
+    let at = match at {
+        "" => String::new(),
+        at => format!(", in {}/", decide::escape(at)),
+    };
+    text.push_str(&format!(
+        "# not all of it was searched: it stopped after {entries} entries, {why}{at}; folders nearest the top came first\nnext: search again with \"path\": a folder below {rel}\n"
+    ));
 }
 
 /// The arguments that go on where this result was cut, as the model gives

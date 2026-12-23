@@ -12,6 +12,7 @@ pub(super) fn plain(word: &str) -> String {
 pub(super) fn report(
     (ended, open, could_write, limit): (Ended, bool, bool, Duration),
     observed: &blame::Observed,
+    told: &std::sync::atomic::AtomicBool,
     text: &mut String,
 ) -> Outcome {
     let (attributed, changed, unseen) = (observed.attributed, &observed.own, &observed.unseen);
@@ -57,10 +58,7 @@ pub(super) fn report(
             did.push(files);
         }
         Attribution::Unknown => {
-            text.push_str(&format!(
-                "{}: the inventory of the work tree was incomplete\n",
-                Did::Unknown.words()
-            ));
+            text.push_str(&observed.why.lines(told));
             did.push(Did::Unknown);
         }
         Attribution::Violation => {

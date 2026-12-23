@@ -21,6 +21,7 @@ mod keep;
 mod said;
 pub(crate) mod sandbox;
 pub mod stops;
+mod unknown;
 
 use super::retain::Retained;
 use super::{failed, landed};
@@ -348,7 +349,7 @@ impl Tool for Run {
             folders: &more.write,
         };
         let cut = matches!(ended, Ended::Cancelled);
-        let observed = self.attributed(mounts, (&before, cached), cut, (call.id, &mut text));
+        let observed = self.attributed(mounts, (&before, cached), cut, call.id);
         if !open && matches!(ended, Ended::Exited(Some(code)) if code != 0) {
             text.push_str(&barred::no_sign_in(words.as_deref(), &roots));
             text.push_str(&barred::no_npm(words.as_deref(), &roots, home.as_deref()));
@@ -362,6 +363,7 @@ impl Tool for Run {
         said::report(
             (ended, open, write || !more.write.is_empty(), want.timeout),
             &observed,
+            &self.known.told,
             &mut text,
         )
     }
