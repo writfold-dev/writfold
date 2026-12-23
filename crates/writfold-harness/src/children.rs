@@ -44,6 +44,9 @@ pub struct Told {
     pub strict: bool,
     /// The models whose efforts are known. Any other may be asked any.
     pub takes: Vec<Takes>,
+    /// The providers' ids (#1119): a name is `provider/id` among them. A
+    /// journal from before has none, and its names are left as they are.
+    pub providers: Vec<String>,
 }
 
 /// What a `spawn` call or a profile names.
@@ -56,7 +59,10 @@ pub struct Ask<'a> {
 /// What a child runs on.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct Picked {
+    /// The model in full, as its requests name it.
     pub choice: ModelChoice,
+    /// The model as screens and the agent read it.
+    pub shown: String,
     pub source: Source,
     /// What the profile asked for and was not given, said in the result.
     pub dropped: Vec<String>,
@@ -71,7 +77,7 @@ impl Picked {
             Source::Session => "session",
         };
         let effort = self.choice.effort.as_deref().unwrap_or("default");
-        let mut line = format!("model={} effort={effort} source={source}", self.choice.id);
+        let mut line = format!("model={} effort={effort} source={source}", self.shown);
         for said in &self.dropped {
             line.push('\n');
             line.push_str(said);
@@ -143,9 +149,29 @@ impl Names {
 }
 
 impl Told {
-    /// What `id` takes by itself.
-    fn takes(&self, id: &str) -> Efforts {
-        let known = self.takes.iter().find(|one| one.id == id);
+    /// The provider of the session's choice; one from before has none of its
+    /// own and is the first.
+    pub fn provider(&self, session: &ModelChoice) -> String {
+        let first = self.providers.first().map_or("", String::as_str);
+        crate::names::read(&session.id, &self.providers, first).0
+    }
+
+    /// `name` in full, while `session` is the session's choice.
+    pub fn full(&self, session: &ModelChoice, name: &str) -> String {
+        crate::names::full(name, &self.providers, &self.provider(session))
+    }
+
+    /// `name` as screens and the agent read it.
+    pub fn shown(&self, session: &ModelChoice, name: &str) -> String {
+        crate::names::short(name, &self.providers, &self.provider(session))
+    }
+
+    /// What `id`, in full, takes by itself.
+    fn takes(&self, session: &ModelChoice, id: &str) -> Efforts {
+        let known = self
+            .takes
+            .iter()
+            .find(|one| self.full(session, &one.id) == id);
         match known {
             Some(known) => set_of(&known.efforts, true),
             None => set_of(&WORDS.map(|(name, _)| name.to_owned()), true),
@@ -153,28 +179,31 @@ impl Told {
     }
 
     /// A file's row: what the model takes, cut to the file's list.
-    fn row(&self, listed: &Listed, names: &mut Names) -> Row {
-        let takes = self.takes(&listed.id);
+    fn row(&self, session: &ModelChoice, listed: &Listed, names: &mut Names) -> Row {
+        let id = self.full(session, &listed.id);
+        let takes = self.takes(session, &id);
         let efforts = match &listed.efforts {
             Some(words) => model::both(takes, set_of(words, false)),
             None => takes,
         };
         Row {
-            model: names.number(&listed.id),
+            model: names.number(&id),
             efforts,
         }
     }
 
     /// The session, and the operator's list as the project's left it.
     fn allowed(&self, session: &ModelChoice, names: &mut Names) -> (Session, Vec<Row>) {
+        let id = self.full(session, &session.id);
         let mine = Session {
-            model: names.number(&session.id),
+            model: names.number(&id),
             effort: session.effort.as_deref().map_or(Stated::Unset, stated),
-            takes: self.takes(&session.id),
+            takes: self.takes(session, &id),
         };
-        let operator: Vec<Row> = self.operator.iter().map(|l| self.row(l, names)).collect();
+        let mut row = |l: &Listed| self.row(session, l, names);
+        let operator: Vec<Row> = self.operator.iter().map(&mut row).collect();
         let project: Option<Vec<Row>> =
-            (self.project.as_ref()).map(|list| list.iter().map(|l| self.row(l, names)).collect());
+            (self.project.as_ref()).map(|list| list.iter().map(&mut row).collect());
         let allowed = model::narrow(&operator, project.as_deref(), mine.model);
         (mine, allowed)
     }
@@ -190,7 +219,9 @@ impl Told {
         let mut names = Names::default();
         let (mine, allowed) = self.allowed(session, &mut names);
         let request = |ask: Ask<'_>, names: &mut Names| Request {
-            model: ask.model.map(|name| names.number(name)),
+            model: ask
+                .model
+                .map(|name| names.number(&self.full(session, name))),
             effort: ask.effort.map(stated),
         };
         let asked = request(spawn, &mut names);
@@ -204,6 +235,7 @@ impl Told {
                 dropped_effort,
             } => {
                 let id = names.name(model).to_owned();
+                let shown = self.shown(session, &id);
                 let effort = match effort {
                     Sent::Session => session.effort.clone(),
                     Sent::Unset => None,
@@ -212,17 +244,18 @@ impl Told {
                 let mut dropped = Vec::new();
                 if let Some(named) = profile.model.filter(|_| dropped_model) {
                     dropped.push(format!(
-                        "profile asked for {named}, which you do not allow for children; running on {id}"
+                        "profile asked for {named}, which you do not allow for children; running on {shown}"
                     ));
                 }
                 if let Some(named) = profile.effort.filter(|_| dropped_effort) {
                     let now = effort.as_deref().unwrap_or("default");
                     dropped.push(format!(
-                        "profile asked for the effort {named}, which {id} is not allowed here; running at {now}"
+                        "profile asked for the effort {named}, which {shown} is not allowed here; running at {now}"
                     ));
                 }
                 Ok(Picked {
                     choice: ModelChoice { id, effort },
+                    shown,
                     source,
                     dropped,
                 })
@@ -232,18 +265,24 @@ impl Told {
                 session: own,
                 others,
             } => {
-                let what = what(why, spawn, profile, &session.id);
-                let mut list = vec![format!("{} (the session's)", session.id)];
-                if let Some(words) = capped(self.takes(&session.id), own) {
-                    list = vec![format!("{} (the session's: {words})", session.id)];
+                let shown = self.shown(session, &session.id);
+                let what = what(why, spawn, profile, &shown);
+                let mine = self.takes(session, &self.full(session, &session.id));
+                let mut list = vec![format!("{shown} (the session's)")];
+                if let Some(words) = capped(mine, own) {
+                    list = vec![format!("{shown} (the session's: {words})")];
                 }
-                list.extend(
-                    others
-                        .iter()
-                        .map(|row| format!("{} ({})", names.name(row.model), words(row.efforts))),
-                );
+                list.extend(others.iter().map(|row| {
+                    let id = self.shown(session, names.name(row.model));
+                    format!("{id} ({})", words(row.efforts))
+                }));
+                let asked = spawn.model.or(profile.model);
+                let near = asked.and_then(|name| crate::names::near(name, &self.providers));
+                let meant = near.map_or_else(String::new, |(provider, id)| {
+                    format!("\n  there is no provider of that name: did you mean {provider}/{id}?")
+                });
                 Err(format!(
-                    "✗ refused at subagent-start: {what}\n  allowed: {}\n  next: spawn again with one of these, or with no model to use the session's",
+                    "✗ refused at subagent-start: {what}{meant}\n  allowed: {}\n  next: spawn again with one of these, or with no model to use the session's",
                     list.join(", ")
                 ))
             }
@@ -259,9 +298,10 @@ impl Told {
         rows.iter()
             .map(|row| {
                 let id = names.name(row.model).to_owned();
-                let listed = self.operator.iter().find(|one| one.id == id);
+                let mut lists = self.operator.iter();
+                let listed = lists.find(|one| self.full(session, &one.id) == id);
                 let note = listed.and_then(|one| one.note.clone());
-                (id, words(row.efforts), note)
+                (self.shown(session, &id), words(row.efforts), note)
             })
             .collect()
     }
@@ -280,7 +320,7 @@ impl Told {
         }
         let mut rows = vec![format!(
             "== MODELS A CHILD MAY RUN ON (`spawn` with `model` and `effort`; omit both for yours, {}) ==",
-            self.session.id
+            self.shown(&self.session, &self.session.id)
         )];
         rows.extend(offered.iter().take(MOST).map(|(id, efforts, note)| {
             let note = note.as_ref().map(|note| format!(": {note}"));

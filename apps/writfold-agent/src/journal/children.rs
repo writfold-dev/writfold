@@ -19,6 +19,7 @@ pub(super) fn encode(told: &Told) -> Value {
         "project": told.project.as_deref().map(listed),
         "strict": told.strict,
         "takes": told.takes.iter().map(takes).collect::<Vec<_>>(),
+        "providers": told.providers,
     })
 }
 
@@ -72,5 +73,9 @@ pub(super) fn decode(v: &Value) -> Result<Told, String> {
             .iter()
             .map(takes)
             .collect::<Result<_, _>>()?,
+        providers: match &v["providers"] {
+            Value::Null => Vec::new(),
+            said => words(said)?,
+        },
     })
 }

@@ -15,7 +15,7 @@
 //! Retry admission is a decision with a stated law (`retry.rs`); its Lean
 //! proof is filed as writfold-dev/writfold#541.
 use crate::cancels::Cancels;
-use crate::providers::{Provider, key::Held};
+use crate::providers::{self, Provider, key::Held};
 use serde_json::{Value, json};
 use std::sync::Arc;
 use writfold_harness::{
@@ -122,7 +122,8 @@ impl OpenAi {
         source: crate::auth::Source,
         signed_in: bool,
     ) -> Result<Self, String> {
-        let ModelChoice { id: model, effort } = choice;
+        let ModelChoice { id, effort } = choice;
+        let model = providers::wire(&id);
         if tape.replaying() {
             let key = Held::at(Secret::new("replay".to_owned())?, &[]);
             let endpoint = Endpoint::with("replay".to_owned(), key);

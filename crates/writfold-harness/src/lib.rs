@@ -28,6 +28,7 @@ pub mod id;
 pub mod instructions;
 pub mod intake;
 pub mod mock;
+pub mod names;
 pub mod port;
 pub mod profile;
 pub mod question;

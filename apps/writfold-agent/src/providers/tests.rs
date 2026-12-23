@@ -204,3 +204,41 @@ fn one_place_sets_the_header() -> TestResult {
     );
     Ok(())
 }
+
+/// `openai/x` and `x` are one model: a request's bytes are the same, the
+/// lists hold the full name, and an id with a `/` of its own is whole.
+#[test]
+fn a_name_in_full_and_bare_is_one_model() -> TestResult {
+    use writfold_harness::{event::ModelChoice, id::AgentId, port::Model};
+    for (typed, id) in [
+        ("gpt-6.3-astra", "gpt-6.3-astra"),
+        ("openai/gpt-6.3-astra", "gpt-6.3-astra"),
+        ("meta/llama", "meta/llama"),
+        ("openai/meta/llama", "meta/llama"),
+    ] {
+        assert_eq!((wire(typed), short(typed)), (id.to_owned(), id.to_owned()));
+        assert_eq!(full(typed), format!("openai/{id}"));
+        let key = Secret::new(KEY.into())?;
+        let endpoint = Endpoint::new("http://127.0.0.1:1/v1".into(), key);
+        let mut model = crate::provider::OpenAi::new(endpoint, "other".into());
+        let choice = ModelChoice {
+            id: typed.into(),
+            effort: None,
+        };
+        model.choose(AgentId::MAIN, &choice);
+        model.choose(AgentId(1), &choice);
+        for agent in [AgentId::MAIN, AgentId(1)] {
+            let body = model.body(agent);
+            assert!(body.contains(&format!("\"model\":\"{id}\"")), "{body}");
+        }
+    }
+    let session = ModelChoice {
+        id: "gpt-6.3-astra".into(),
+        effort: None,
+    };
+    let (told, _) = crate::child_models::told(None, &[], session);
+    assert_eq!(told.session.id, "openai/gpt-6.3-astra");
+    assert_eq!(told.providers, ["openai"]);
+    assert!(told.takes.iter().all(|one| one.id.starts_with("openai/")));
+    Ok(())
+}

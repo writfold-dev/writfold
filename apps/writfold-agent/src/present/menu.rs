@@ -142,11 +142,22 @@ impl Present {
 
     /// Why `/model` does not set `choice` unless insisted on.
     pub fn refusal(&self, choice: &ModelChoice) -> Option<String> {
+        let mut choice = choice.clone();
+        choice.id = crate::providers::short(&choice.id);
         let listed = self.models.all.iter().find(|one| one.id == choice.id);
+        let ids = crate::providers::ids();
+        let near = writfold_harness::names::near(&choice.id, &ids);
+        if let (None, Some((provider, id))) = (listed, near) {
+            return Some(format!(
+                "there is no provider of that name: did you mean {provider}/{id}? · not set; \
+                 /model {} --force uses it as it is",
+                choice.id
+            ));
+        }
         let known = listed
             .cloned()
             .unwrap_or_else(|| crate::providers::models::known(&choice.id));
-        models::refusal(&self.models, &known, choice)
+        models::refusal(&self.models, &known, &choice)
     }
 
     /// A submitted line: a command, a note saying why it is none, or a prompt.
