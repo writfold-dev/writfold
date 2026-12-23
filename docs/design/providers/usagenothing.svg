@@ -15,7 +15,7 @@
 <text y="187" xml:space="preserve"><tspan x="51.6" fill="#E5B454">next: run</tspan><tspan x="135.6" fill="#FAF8F2" font-weight="700">codex login</tspan><tspan x="228.0" fill="#E5B454">, then press r here</tspan></text>
 <text y="209" xml:space="preserve"><tspan x="51.6" fill="#918D84">or see</tspan><tspan x="118.8" fill="#A9B4F4">https://chatgpt.com/settings/usage</tspan></text>
 <text y="253" xml:space="preserve"><tspan x="34.8" fill="#FAF8F2" font-weight="700">Kimi Code</tspan><tspan x="118.8" fill="#918D84"> API key</tspan></text>
-<text y="275" xml:space="preserve"><tspan x="51.6" fill="#918D84">Kimi Code does not publish what is left. See</tspan><tspan x="438.0" fill="#A9B4F4">https://www.kimi.com/code/console</tspan></text>
+<text y="275" xml:space="preserve"><tspan x="51.6" fill="#918D84">Kimi Code does not publish what is left. See</tspan><tspan x="438.0" fill="#A9B4F4">https://www.kimi.ai/code/console</tspan></text>
 <text y="319" xml:space="preserve"><tspan x="34.8" fill="#FAF8F2" font-weight="700">Today</tspan><tspan x="102.0" fill="#FAF8F2" font-weight="700">40</tspan><tspan x="127.2" fill="#918D84">requests</tspan><tspan x="211.2" fill="#FAF8F2" font-weight="700">1.9M</tspan><tspan x="253.2" fill="#918D84">tokens</tspan><tspan x="320.4" fill="#918D84">OpenAI 33 · Kimi Code 7 requests</tspan></text>
 <text x="43.2" y="363" fill="#918D84" font-style="italic">Codex is not installed</text>
 <text y="385" xml:space="preserve"><tspan x="34.8" fill="#FAF8F2" font-weight="700">OpenAI</tspan><tspan x="93.6" fill="#918D84"> ChatGPT plan</tspan></text>

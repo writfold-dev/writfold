@@ -27,7 +27,7 @@ x   {ho:https://auth.openai.com/oauth/authorize?response_type=code&cl}{dim:…}
 x   {b:Login}{f: › }{b:Kimi Code}
 x {f:──────────────────────────────────────────────────────────────────────────────}
 
-x   {dim:made at}  {ho:https://www.kimi.com/code/console}
+x   {dim:made at}  {ho:https://www.kimi.ai/code/console}
 x   key  ••••••••••••••••••••••••••••••••█
 
 ## s3 | What it brings | planned | - | 78

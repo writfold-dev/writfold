@@ -35,7 +35,7 @@
 <text y="121" xml:space="preserve"><tspan x="34.8" fill="#A9B4F4">https://auth.openai.com/oauth/authorize?response_type=code&amp;cl</tspan><tspan x="547.2" fill="#918D84">…</tspan></text>
 <text y="165" xml:space="preserve"><tspan x="34.8" fill="#FAF8F2" font-weight="700">Login</tspan><tspan x="76.8" fill="#66625B"> › </tspan><tspan x="102.0" fill="#FAF8F2" font-weight="700">Kimi Code</tspan></text>
 <text y="187" xml:space="preserve"><tspan x="18.0" fill="#66625B">──────────────────────────────────────────────────────────────────────────────</tspan></text>
-<text y="231" xml:space="preserve"><tspan x="34.8" fill="#918D84">made at</tspan><tspan x="110.4" fill="#A9B4F4">https://www.kimi.com/code/console</tspan></text>
+<text y="231" xml:space="preserve"><tspan x="34.8" fill="#918D84">made at</tspan><tspan x="110.4" fill="#A9B4F4">https://www.kimi.ai/code/console</tspan></text>
 <text y="253" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  key  ••••••••••••••••••••••••••••••••█</tspan></text>
 </g>
 </svg>
