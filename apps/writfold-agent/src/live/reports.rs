@@ -146,7 +146,7 @@ fn how(through_gh: bool, note: &mut impl FnMut(&str, String)) {
     } else {
         note(
             "sends",
-            "nothing: gh is missing or not signed in; you get the tracker's new-issue address with this title and text in it".to_owned(),
+            "nothing: gh is missing or not signed in; you get the tracker's new-issue address with this title and, when it fits, the text".to_owned(),
         );
     }
 }

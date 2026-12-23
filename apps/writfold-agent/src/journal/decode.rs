@@ -2,10 +2,9 @@
 //! guessed at: the reader says where the journal stops being readable.
 use serde_json::Value;
 use writfold_core::{extent::Lines, guard::Decision};
-use writfold_harness::event::Count;
 use writfold_harness::{
     did::Did,
-    event::{Answer, Event, ModelChoice, Wanted},
+    event::{Answer, Count, Event, ModelChoice, Wanted},
     id::{AgentId, CallId, Consult, RequestId},
     site::{Injection, Parts, Site, Verdict},
     tool::{Coverage, Outcome, Receipt, Status},
@@ -28,8 +27,7 @@ pub enum Line {
     /// Where the session stood (#849).
     Stood(super::Stood),
     /// A call the journal left uncertain was reconciled to the receipt its
-    /// gate filed (#456). It changes no event: the call stays closed as
-    /// uncertain, and the line says what the ledger showed.
+    /// gate filed (#456). No event changes: the call stays closed uncertain.
     Reconciled {
         call: CallId,
         receipt: String,
@@ -246,8 +244,7 @@ fn event(body: &Value) -> Result<Event, String> {
     })
 }
 
-/// The events of the operator's decisions (#546), and the host's counts
-/// and seals.
+/// The operator's decisions (#546), and the host's counts and seals.
 fn operator(key: &str, v: &Value) -> Result<Option<Event>, String> {
     Ok(Some(match key {
         "counted" => Event::Counted {

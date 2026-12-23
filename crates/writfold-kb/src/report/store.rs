@@ -79,14 +79,6 @@ impl Drafts {
         out
     }
 
-    /// The body of a send, written for the client to read.
-    pub(super) fn body_file(&self, id: &str, body: &str) -> Result<PathBuf> {
-        let file = self.file(id)?.with_extension("body");
-        std::fs::create_dir_all(self.state.join("reports"))?;
-        std::fs::write(&file, body)?;
-        Ok(file)
-    }
-
     /// A file beside the draft `id`, holding `text`, for the operator's
     /// editor.
     pub fn scratch(&self, id: &str, text: &str) -> Result<PathBuf> {

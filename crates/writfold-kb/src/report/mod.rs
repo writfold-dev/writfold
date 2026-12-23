@@ -35,7 +35,7 @@ pub use prepared::{Prepared, prepare, verdict};
 pub use record::{Kind, Record, SCHEMA, Sighting, Source};
 pub use redact::{Known, Redaction, Redactor, redact, secret_shaped};
 pub use secret::{secret_values, sign_in_values};
-pub use send::{Sent, Tracker, Unreached, send, settle};
+pub use send::{Sent, Settled, Tracker, Unreached, send, settle};
 pub use settings::{SETTINGS, SETTINGS_SCHEMA};
 pub use store::Drafts;
 pub use verb::{CAP, Draft, ReportVerb, execute};

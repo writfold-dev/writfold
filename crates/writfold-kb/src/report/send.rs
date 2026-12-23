@@ -1,15 +1,16 @@
 //! The send of a draft (#890). Whether it may go is the proved kernel
 //! (`sendable`, through [`verdict`]) and nothing else; what goes is the bytes
-//! [`super::prepare`] shows,
-//! whose digest an operator's answer names. `sending` is on disk before
-//! anything leaves, and a draft is `sent` only once the issue has been read
-//! back. The tracker is a port: [`super::Gh`] is the real one.
+//! [`super::prepare`] shows, whose digest an operator's answer names. The
+//! tracker is searched while the draft still stands where it was; `sending`
+//! is on disk before anything leaves; a draft is `sent` only once the issue
+//! has been read back. Anything that may have reached the tracker stays
+//! `sending` until the tracker says. The tracker is a port: [`super::Gh`] is
+//! the real one.
 use super::posted;
 use super::prepared::{Prepared, bytes, existing, verdict};
 use super::store::Drafts;
 use crate::deliver::config::Deny;
 use crate::error::{KbError, Result};
-use std::path::Path;
 use writfold_core::native::approval::Standing;
 use writfold_core::native::report::{State, Verdict};
 
@@ -19,18 +20,31 @@ pub enum Unreached {
     /// No client, or one that is not signed in: nothing was asked of the
     /// tracker.
     NoClient,
+    /// The client did not start: nothing was asked of the tracker.
+    NotStarted(String),
+    /// It was asked, or may have been, and gave no answer to go by.
     Failed(String),
 }
 
 /// What the send asks of the tracker.
 pub trait Tracker {
-    /// The address of an issue, open or closed, that holds `fingerprint`.
-    /// Nothing but the fingerprint is sent.
+    /// The address of an issue, open or closed, whose body holds
+    /// `fingerprint`, by the tracker's search. Nothing but the fingerprint is
+    /// sent.
     fn find(&mut self, fingerprint: &str) -> std::result::Result<Option<String>, Unreached>;
-    /// Posts one issue with the body in `body`; its address.
-    fn create(&mut self, title: &str, body: &Path) -> std::result::Result<String, Unreached>;
+    /// The same among the newest issues, listed and not searched: a search
+    /// lags behind a new issue.
+    fn newest(&mut self, fingerprint: &str) -> std::result::Result<Option<String>, Unreached>;
+    /// Posts one issue with these bytes; its address.
+    fn create(&mut self, title: &str, body: &str) -> std::result::Result<String, Unreached>;
     /// The title and body the issue at `address` holds.
     fn read(&mut self, address: &str) -> std::result::Result<(String, String), Unreached>;
+}
+
+/// Whether an issue's body names this fault.
+pub(super) fn holds(body: &str, fingerprint: &str) -> bool {
+    body.split(|c: char| !c.is_ascii_alphanumeric())
+        .any(|word| word == fingerprint)
 }
 
 /// What a send came to.
@@ -38,23 +52,55 @@ pub trait Tracker {
 pub enum Sent {
     /// Posted, and read back as the bytes that were approved.
     Posted { issue: String },
+    /// Posted, and the issue does not read as what was approved.
+    Differs { issue: String },
     /// The tracker already held the fault; nothing was posted.
     Known { issue: String },
-    /// No client: the operator posts it from this address.
-    Browser { address: String },
-    /// Something left, and what became of it is not confirmed.
-    Unconfirmed { issue: String, why: String },
+    /// No client: the operator posts it from this address. `whole` when the
+    /// address holds the text too.
+    Browser { address: String, whole: bool },
+    /// Something left, or may have, and what became of it is not confirmed.
+    /// The draft stays `sending`.
+    Unconfirmed { issue: Option<String>, why: String },
     /// The kernel did not allow it; nothing left.
     Not(Verdict),
-    /// The tracker failed; nothing is recorded as posted.
+    /// Nothing left; nothing is recorded as posted.
     Failed { why: String },
 }
 
-/// Writes `state` (and the issue) to the draft, if it still stands at `from`.
-fn set(drafts: &Drafts, id: &str, from: State, state: State, issue: Option<&str>) -> Result<()> {
+/// What a look for a draft left `sending` found.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub enum Settled {
+    /// The tracker holds it: `sent`.
+    Sent { issue: String },
+    /// The tracker's newest issues were listed and none holds it: `draft`.
+    Waits,
+    /// It could not be told; the draft stays `sending`.
+    NotYet { why: String },
+    /// It was not waiting on a send.
+    Elsewhere,
+}
+
+/// Writes `state` (and the issue) to the draft, if it still stands at `from`
+/// and, where a digest is given, still reads as the bytes it names.
+fn set(
+    drafts: &Drafts,
+    id: &str,
+    (from, digest): (State, Option<&str>),
+    state: State,
+    issue: Option<&str>,
+) -> Result<()> {
     let _held = drafts.lock()?;
     let mut record = existing(drafts, id)?;
-    if record.state != from {
+    let changed = digest.is_some_and(|digest| {
+        let none = Deny {
+            audience: String::new(),
+            path: None,
+            rules: Vec::new(),
+        };
+        bytes(record.clone(), true, &none).digest != digest
+    });
+    if record.state != from || changed {
         return Err(KbError::Refused(format!(
             "report {id} was changed while it was being sent; look again"
         )));
@@ -67,7 +113,8 @@ fn set(drafts: &Drafts, id: &str, from: State, state: State, issue: Option<&str>
 }
 
 /// Sends the draft when the kernel allows it. `answer` is the digest an
-/// operator's answer named; an answer for other bytes is none.
+/// operator's answer named; an answer for other bytes is none. An `Err` is
+/// always from before anything left.
 pub fn send(
     drafts: &Drafts,
     id: &str,
@@ -79,102 +126,118 @@ pub fn send(
     let answered = answer == Some(shown.digest.as_str());
     let going = match answered {
         true => shown,
-        false => bytes(found, false, deny),
+        false => bytes(found.clone(), false, deny),
     };
     let allowed = verdict(&going, standing, answered);
     if allowed != Verdict::Send {
         return Ok(Sent::Not(allowed));
     }
-    // The body is the host's own file, written before the draft says so.
-    let file = drafts.body_file(id, &going.body)?;
-    let out = leave(drafts, (&going, &file), answered, tracker);
-    std::fs::remove_file(&file).ok();
-    out
-}
-
-/// The part of a send in which something leaves; `sending` stands for it.
-fn leave(
-    drafts: &Drafts,
-    (going, file): (&Prepared, &Path),
-    answered: bool,
-    tracker: &mut dyn Tracker,
-) -> Result<Sent> {
-    let id = going.record.id.as_str();
-    set(drafts, id, going.record.state, State::Sending, None)?;
-    let back = |state, issue| set(drafts, id, State::Sending, state, issue);
+    // What the claim compares with: the draft as it reads now.
+    let read = bytes(found, true, deny).digest;
+    let from = going.record.state;
+    let claim = |state, issue| set(drafts, id, (from, Some(read.as_str())), state, issue);
     match tracker.find(id) {
         Ok(Some(issue)) => {
-            back(State::Known, Some(issue.as_str()))?;
+            claim(State::Known, Some(issue.as_str()))?;
             return Ok(Sent::Known { issue });
         }
         Ok(None) => {}
         // The operator read it, so they may post it by hand.
         Err(Unreached::NoClient) if answered => {
-            back(State::Opened, None)?;
-            let address = address(&going.title, &going.body);
-            return Ok(Sent::Browser { address });
-        }
-        Err(why) => {
-            back(State::Draft, None)?;
-            return Ok(Sent::Failed { why: said(&why) });
-        }
-    }
-    let issue = match tracker.create(&going.title, file) {
-        Ok(issue) => issue,
-        Err(why) => {
-            back(State::Draft, None)?;
-            return Ok(Sent::Failed { why: said(&why) });
-        }
-    };
-    match tracker.read(&issue) {
-        Ok((title, body)) => {
-            back(State::Sent, Some(issue.as_str()))?;
-            // A tracker may end lines its own way.
-            let same = |a: &str, b: &str| a.replace('\r', "").trim_end() == b.trim_end();
-            match same(&title, &going.title) && same(&body, &going.body) {
-                true => Ok(Sent::Posted { issue }),
-                false => Ok(Sent::Unconfirmed {
-                    why: "the issue does not read as what was approved".to_owned(),
-                    issue,
-                }),
+            if from != State::Opened {
+                claim(State::Opened, None)?;
             }
+            let (address, whole) = address(&going.title, &going.body);
+            return Ok(Sent::Browser { address, whole });
         }
-        // Still `sending`: the next look searches the tracker first.
-        Err(why) => Ok(Sent::Unconfirmed {
-            why: format!("it could not be read back: {}", said(&why)),
-            issue,
-        }),
+        Err(why) => return Ok(Sent::Failed { why: said(&why) }),
     }
+    claim(State::Sending, None)?;
+    post(drafts, &going, tracker)
 }
 
-/// Settles a draft a crash or a failed read left `sending`, by looking at the
-/// tracker: `sent` when it is there, `draft` when it is not. Nothing is
-/// posted.
-pub fn settle(drafts: &Drafts, id: &str, tracker: &mut dyn Tracker) -> Result<State> {
+/// The part of a send in which something leaves; `sending` stands for it.
+fn post(drafts: &Drafts, going: &Prepared, tracker: &mut dyn Tracker) -> Result<Sent> {
+    let id = going.record.id.as_str();
+    let sending = (State::Sending, None);
+    let issue = match tracker.create(&going.title, &going.body) {
+        Ok(issue) => issue,
+        // Only what is certain to have asked nothing gives the draft back.
+        Err(why @ (Unreached::NoClient | Unreached::NotStarted(_))) => {
+            set(drafts, id, sending, State::Draft, None)?;
+            return Ok(Sent::Failed { why: said(&why) });
+        }
+        Err(why @ Unreached::Failed(_)) => {
+            return Ok(Sent::Unconfirmed {
+                issue: None,
+                why: said(&why),
+            });
+        }
+    };
+    let unsure = |why: String| Sent::Unconfirmed {
+        issue: Some(issue.clone()),
+        why,
+    };
+    // The address is kept first: it is what a later look reads.
+    if let Err(why) = set(drafts, id, sending, State::Sending, Some(&issue)) {
+        return Ok(unsure(why.to_string()));
+    }
+    let (title, body) = match tracker.read(&issue) {
+        Ok(read) => read,
+        Err(why) => return Ok(unsure(format!("it could not be read back: {}", said(&why)))),
+    };
+    if let Err(why) = set(drafts, id, sending, State::Sent, None) {
+        return Ok(unsure(why.to_string()));
+    }
+    // A tracker may end lines its own way.
+    let same = |a: &str, b: &str| a.replace('\r', "").trim_end() == b.trim_end();
+    Ok(
+        match same(&title, &going.title) && same(&body, &going.body) {
+            true => Sent::Posted { issue },
+            false => Sent::Differs { issue },
+        },
+    )
+}
+
+/// Settles a draft a send left `sending`, by looking at the tracker. Nothing
+/// is posted.
+pub fn settle(drafts: &Drafts, id: &str, tracker: &mut dyn Tracker) -> Result<Settled> {
     let record = existing(drafts, id)?;
     if record.state != State::Sending {
-        return Ok(record.state);
+        return Ok(Settled::Elsewhere);
     }
-    let found = tracker
-        .find(id)
-        .map_err(|why| KbError::Refused(format!("the tracker was not searched: {}", said(&why))))?;
-    let state = match found {
-        Some(_) => State::Sent,
-        None => State::Draft,
+    let found = match &record.issue {
+        // The tracker gave this address: only reading it can speak.
+        Some(issue) => tracker.read(issue).map(|_| Some(issue.clone())),
+        None => tracker.newest(id),
     };
-    set(drafts, id, State::Sending, state, found.as_deref())?;
-    Ok(state)
+    let sending = (State::Sending, None);
+    match found {
+        Ok(Some(issue)) => {
+            set(drafts, id, sending, State::Sent, Some(&issue))?;
+            Ok(Settled::Sent { issue })
+        }
+        Ok(None) => {
+            set(drafts, id, sending, State::Draft, None)?;
+            Ok(Settled::Waits)
+        }
+        Err(why) => Ok(Settled::NotYet { why: said(&why) }),
+    }
 }
 
 fn said(why: &Unreached) -> String {
     match why {
         Unreached::NoClient => "gh is missing or not signed in".to_owned(),
-        Unreached::Failed(why) => why.clone(),
+        Unreached::NotStarted(why) | Unreached::Failed(why) => why.clone(),
     }
 }
 
-/// The tracker's new-issue address with the title and body filled in.
-fn address(title: &str, body: &str) -> String {
+/// The longest address GitHub is given.
+const ADDRESS: usize = 8_000;
+
+/// The tracker's new-issue address with the title and body filled in, or
+/// with the title alone when that is too long; and whether it holds both.
+fn address(title: &str, body: &str) -> (String, bool) {
     let encoded = |text: &str| -> String {
         (text.bytes())
             .map(
@@ -185,13 +248,17 @@ fn address(title: &str, body: &str) -> String {
             )
             .collect()
     };
-    format!(
-        "https://github.com/{}/issues/new?labels={}&title={}&body={}",
+    let short = format!(
+        "https://github.com/{}/issues/new?labels={}&title={}",
         posted::TRACKER,
         posted::LABEL,
-        encoded(title),
-        encoded(body)
-    )
+        encoded(title)
+    );
+    let whole = format!("{short}&body={}", encoded(body));
+    match whole.len() <= ADDRESS {
+        true => (whole, true),
+        false => (short, false),
+    }
 }
 
 #[cfg(test)]

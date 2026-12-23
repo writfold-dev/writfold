@@ -288,7 +288,8 @@ person reads the text.
 - **On the tracker** the posted body carries the fingerprint. Before
   posting, the host searches the tracker's issues for it, open and closed.
   On a match nothing is posted, and the draft is marked with the issue.
-  The search sends the fingerprint and nothing else.
+  The search sends the fingerprint and nothing else. A hit counts only
+  when its body holds that fingerprint.
 
 ### Reviewing and sending, in the harness
 
@@ -339,9 +340,15 @@ Enter opens the box:
   and which rule.
 - **Sending** is judged at the `publish` site, with the kind `report`, so a
   guard rule can refuse it. The host then runs `gh issue create` for the
-  one tracker with the title, the body in a file it wrote, and the label
+  one tracker with the title, the body on its standard input, and the label
   `agent-report`: outside the sandbox, as the operator, with the network.
-  The box says so. The intent is journaled before the post.
+  The box says so. The intent is journaled before the post. Every call
+  names `github.com`, and `GH_HOST` and `GH_REPO` are not handed on, so a
+  `gh` set up for another server sends nothing there.
+- **A post that may have arrived** is not said to have failed. Only a `gh`
+  that was not found, did not start or is not signed in puts the draft
+  back to `draft`; a timeout, a signal, a failed exit or no printed address
+  leaves it `sending`, told as not confirmed.
 - **The result** is a host block with the issue's address, or with the
   issue that already holds the fault:
 
@@ -357,12 +364,15 @@ Enter opens the box:
 
 - **Without `gh`, or with `gh` not signed in,** option 1 reads `Open it in
   the browser, filled in`. The host prints the tracker's new-issue address
-  with the title and body in it, and the operator posts it there. The
+  with the title and body in it (the title alone past 8,000 bytes, with
+  where to copy the text from), and the operator posts it there. The
   draft is marked `opened`, not `sent`: the host saw no post.
 - **A crash between the post and the record** leaves the draft `sending`.
-  It is not posted again. The next review searches the tracker for the
-  fingerprint, and marks the draft `sent` if it is there and `draft` if it
-  is not.
+  It is not posted again. The draft keeps the address `gh` printed, and the
+  next review reads that. With no address it lists the newest issues (not
+  the search, which lags behind a new issue) and looks for the fingerprint
+  in their bodies: the draft is `sent` if one holds it, `draft` if the list
+  was read and none does, and stays `sending` if it was not read.
 - **A draft that is not Writfold's** (`source` `mcp` or `project`) has no
   option 1. The box says where it belongs: the server's author, or a KB
   proposal (below).
@@ -470,7 +480,9 @@ wired; `report_sendable_implements` proves the kernel is the same function:
   answer.
 - `Life.report` (law T): the moves are `Draft → Sending → Sent`, `Sending
   → Draft`, `Draft → Opened`, `Draft → Known`, `Draft → Dropped`, `Opened →
-  Sending`, `Opened → Sent`; nothing leaves `Sent`, `Known` or `Dropped`.
+  Sending`, `Opened → Sent`, `Opened → Known`; nothing leaves `Sent`, `Known`
+  or `Dropped`. `report_known_only_unsent`: `Known` is reached only from
+  `Draft` and `Opened`, so a match is looked for before `Sending`.
   `report_send_is_a_move`: every `Send` has a move to `Sending`, so the
   post of an opened draft is on the record like any other.
 
@@ -523,9 +535,9 @@ uncertain state is resolved by reading the tracker.
   call, the tracker search and the journal lines. It calls Core for the
   record, the redaction and the decision.
 - **Order of a send:** read the draft; compute the bytes and their digest;
-  `sendable`; the box, unless held; the `publish` site; journal the intent
-  and write `sending`; search the tracker; post; write `sent` with the
-  address; journal the outcome. A failure after the intent leaves
+  `sendable`; the box, unless held; the `publish` site; journal the intent;
+  search the tracker; write `sending`; post; keep the address; read it
+  back; write `sent`. A failure after the request may have left leaves
   `sending`.
 - **`gh` and nothing else.** An MCP route cannot carry an issue today: the
   host sends one field per MCP call
@@ -628,3 +640,6 @@ None blocks acceptance. Each has a default the owner can change.
   recover from after a crash.
 - 2026-12-23: under `held`, a draft from whose text a secret was replaced is
   asked about. A secret the filter caught says the text came near others.
+- 2026-12-23: review of the send (#890). The search now comes before
+  `sending`, so a match needs no move out of it, and `Opened → Known` was
+  added for a draft whose address was opened and never posted.

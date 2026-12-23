@@ -6,8 +6,10 @@ A draft made with `kb report draft` is listed under `/reports`; its box shows
 the bytes `kb reports show --posted` prints; it is kept, read in the pager,
 edited in the operator's editor, and dropped, with no request made and
 `gh` asked only whether it is signed in. Then, with a stub `gh` on the path and no other: posted (the bytes
-it got are the bytes shown), already on the tracker, `create` failing, a send
-a crash left unconfirmed, no sign-in, and a guard rule that refuses. Nothing
+it got are the bytes shown), already on the tracker, `create` failing after it
+was asked (never told as nothing posted), looked up by the list, no sign-in,
+and a guard rule that refuses. `GH_HOST` and `GH_REPO` point elsewhere and the
+stub checks that neither reaches it. Nothing
 reaches a real tracker. Everything, the home folder too, is in a temporary
 folder. Exits 1 on the first failure.
 """
@@ -39,6 +41,7 @@ HOMES = {
     'XDG_CACHE_HOME': f'{ROOT}/home/cache',
 }
 os.environ.update(HOMES)
+ELSEWHERE = {'GH_HOST': 'github.example', 'GH_REPO': 'someone/else'}
 
 
 class Handler(http.server.BaseHTTPRequestHandler):
@@ -123,7 +126,7 @@ put(EDITOR, '#!/bin/sh\nsed -i "s|^Nine rows under a whole receipt.|Eight rows, 
 ID = run(WRITFOLD, 'kb', 'reports', 'list').split('report ')[1].split()[0]
 POSTED = run(WRITFOLD, 'kb', 'reports', 'show', ID, '--posted')
 
-assignments = ' '.join(f'{name}={value}' for name, value in HOMES.items())
+assignments = ' '.join(f'{name}={value}' for name, value in (HOMES | ELSEWHERE).items())
 command = (f'{assignments} VISUAL={EDITOR} PATH="{BIN}:$PATH" OPENAI_API_KEY=sk-test-PTY-SENTINEL-0123456789 '
            f'OPENAI_BASE_URL={BASE} "{AGENT}" --kb "{KB}" --run {RUN}')
 tmux('new-session', '-d', '-x', '110', '-y', '60', '-c', KB, 'sh', '-c',
@@ -191,15 +194,23 @@ if os.path.exists(AT + '/signed-out'):
     sys.exit(4)
 def value(flag):
     return args[args.index(flag) + 1]
+if 'GH_HOST' in os.environ or 'GH_REPO' in os.environ:
+    open(AT + '/leaked', 'w').write('yes')
+found = open(AT + '/match').read() if os.path.exists(AT + '/match') else ''
 if args[:2] == ['issue', 'list']:
-    found = open(AT + '/match').read() if os.path.exists(AT + '/match') else ''
-    print(json.dumps([{{'url': found}}] if found else []))
+    words = 'fingerprint: ' + value('--search').split()[0]
+    print(json.dumps([{{'url': found, 'body': words}}] if found else []))
+elif args[0] == 'api':
+    body = open(AT + '/body').read()
+    print(json.dumps([{{'html_url': found, 'body': body}}] if found else []))
 elif args[:2] == ['issue', 'create']:
-    if os.path.exists(AT + '/refuse'):
-        sys.exit(1)
-    body = open(value('--body-file'), 'rb').read()
+    assert value('--body-file') == '-'
+    body = sys.stdin.buffer.read()
     open(AT + '/body', 'wb').write(body)
     open(AT + '/title', 'w').write(value('--title'))
+    # A failure after the request: the tracker has it all the same.
+    if os.path.exists(AT + '/refuse'):
+        sys.exit(1)
     journal = ''.join(open(f).read() for f in glob.glob({KB!r} + '/.git/writfold/journal/*') if os.path.isfile(f))
     open(AT + '/journaled', 'w').write('yes' if '"sending"' in journal else 'no')
     print('{ISSUES}/7')
@@ -281,32 +292,33 @@ failing = drafted('three rows short')
 flag('refuse', '')
 review(failing)
 keys('y', 'Enter')
+until(f'Report(not confirmed {failing})')
 until('gh exited 1')
-if 'draft' not in state(failing):
+if 'sending' not in json.load(open(f'{KB}/.git/writfold/reports/{failing}.json'))['state']:
     fail(state(failing))
 flag('refuse')
-print('ok   a failed post records nothing as posted')
+print('ok   a failed post is told as not confirmed, not as nothing posted')
 
-
-def left_sending(report):
-    path = f'{KB}/.git/writfold/reports/{report}.json'
-    record = json.load(open(path))
-    record['state'] = 'sending'
-    put(path, json.dumps(record))
-
-
-left_sending(failing)
 made = len(calls('create'))
+searched = len(calls('list'))
 review_line(failing)
 until('the draft waits again')
-left_sending(failing)
+flag('refuse', '')
+review(failing)
+keys('y', 'Enter')
+until('it may be on the tracker')
+made += 1
+searched += 1
+flag('refuse')
 flag('match', f'{ISSUES}/7')
 review_line(failing)
 until('the draft is marked sent')
 if len(calls('create')) != made or 'sent' not in state(failing):
     fail(state(failing))
+if len(calls('list')) != searched:
+    fail('the look after a send used the search')
 flag('match')
-print('ok   an unconfirmed send is looked up, not posted again')
+print('ok   an unconfirmed send is looked up in the list, not posted again')
 
 browser = drafted('four rows short')
 flag('signed-out', '')
@@ -346,3 +358,12 @@ if REQUESTS:
     fail(f'a model request was made: {REQUESTS}')
 subprocess.call(['tmux', '-S', SOCK, 'kill-server'])
 print('ok   a guard rule refuses the send before anything leaves')
+if os.path.exists(f'{TRACKER}/leaked'):
+    fail('gh was given GH_HOST or GH_REPO')
+for row in open(f'{TRACKER}/calls').read().splitlines():
+    args = json.loads(row)
+    named = args[args.index('--repo') + 1] if '--repo' in args else None
+    host = args[args.index('--hostname') + 1] if '--hostname' in args else None
+    if named != 'github.com/writfold-dev/writfold' and host != 'github.com':
+        fail(f'a call without the host: {args}')
+print('ok   every call names github.com, whatever gh points at')
