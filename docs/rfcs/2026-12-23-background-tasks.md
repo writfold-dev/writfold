@@ -217,7 +217,13 @@ themselves.
 | Its owner's end: a child that reports, fails or is stopped | `ended with <agent>`. The spawn's result names each such task and how to read it |
 | The session's end, or `/clear` | `ended with the session` |
 | Eight hours (`[tasks] hours`, at most 24) | `stopped at the 8 hour limit` |
+| A start that could not be carried out: its line not written, or no process | `not started: <why>` |
 
+- **A failed start** is taken only from a running task, ends it and frees
+  its place; its number stays used, and an exit that comes after changes
+  nothing. It is told when the starting call's result is released to the
+  owner, not before: after a crash or an interrupt in between it is noted
+  like any other end. It never wakes the model.
 - **An exit is heard after its output.** The last lines are the ones that
   matter (the error of a failed build). The host hands the end to the
   kernel only when the output is at its end, or after a short bounded wait
@@ -325,6 +331,7 @@ may(actor, owner, above) -> bool
 | `limits_hold` | `Start` only below both limits |
 | `stop_names_identity` | `Stop(k)` ends task `k` and no other; a number is never used twice |
 | `owner_end_ends` | `OwnerEnded(a)` ends every task `a` owns; `session_end_ends` every task |
+| `not_started_only_from_running`, `exit_after_not_started_changes_nothing`, `not_started_never_wakes` | A failed start ends a running task once, frees its place, and wakes nobody |
 | `told_once` | `tell` gives exactly the ended tasks not yet told; a task told is never given again |
 | `running_is_partial` | `cover` of a running task is never whole or complete, so with `unknown_never_saw` it never meets a `saw:` requirement |
 | `wake_bounded` | `Wake` only while `wakes < limit` |
@@ -363,7 +370,7 @@ wake, a crash, a resume.
 
 Mutants (each must fail): `KeepOnOwnerEnd`, `TellTwice`, `PushMidCall`,
 `StopByPlace`, `WakeUnbounded`, `WakeAfterStop`, `ResumeRunning`,
-`OutcomeWhileRunning`. Probe: a task that ends during an interrupt.
+`OutcomeWhileRunning`, `NotStartedCountsAsTold`. Probe: a task that ends during an interrupt.
 
 `spec/HarnessFleet.tla` is read against it: `NoOrphan` there is about
 agents and stays; a child's end now also ends its tasks, which is this
@@ -479,3 +486,6 @@ Each has a default, taken.
   a terminal session is woken; a running task's record is `unknown`. The
   kernel calls `run::admit` itself, so a task cannot be started on another
   call's admission.
+- 2026-12-23: `How::NotStarted` added, for a start whose line cannot be
+  written or whose process does not come up: an exit would say a program
+  ran. Told on release of the starting call's result.

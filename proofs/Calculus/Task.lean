@@ -29,6 +29,7 @@ inductive How where
   | sessionEnded
   | limit
   | lost
+  | notStarted
   deriving DecidableEq
 
 inductive State where
@@ -48,6 +49,7 @@ inductive Event where
   | stop (id : Nat) (by_ : Stopper)
   | ownerEnded (owner : Nat)
   | sessionEnded
+  | notStarted (id : Nat)
   | clock (id ran limit : Nat)
 
 /-- The state an event gives a running task. -/
@@ -56,6 +58,7 @@ def after (t : Task) : Event → State
   | .stop id who => if id = t.id then .ended (.stopped who) else .running
   | .ownerEnded owner => if owner = t.owner then .ended .ownerEnded else .running
   | .sessionEnded => .ended .sessionEnded
+  | .notStarted id => if id = t.id then .ended .notStarted else .running
   | .clock id ran limit => if id = t.id ∧ limit ≤ ran then .ended .limit else .running
 
 /-- A stop or an exit of another number gives a task nothing. -/
@@ -181,7 +184,7 @@ def waking (project operator : Bool) : Bool := project && operator
 /-- Whether this task's end may wake the model. -/
 def wakes (t : Task) (q : Quiet) : Bool :=
   q.on && decide (q.sitting = .terminal) && q.idle && decide (q.last = .byItself)
-    && decide (q.wakes < q.limit) && due t main
+    && decide (q.wakes < q.limit) && due t main && decide (t.state ≠ .ended .notStarted)
 
 /-- The count of wakes as a turn begins, up to the last number there is. -/
 def counted (top wakes : Nat) (byOperator : Bool) : Nat :=
@@ -440,6 +443,23 @@ theorem no_output_after_end (t : Task) (e : Event) (h : takes t = false) :
 
 /-! ## Saying it -/
 
+/-- A start that failed is heard only by a running task of that number: it
+ends it and frees its place. -/
+theorem not_started_only_from_running (t : Task) (id : Nat) :
+    (takes t = true → id = t.id →
+      (apply t (.notStarted id)).state = .ended .notStarted ∧
+      takes (apply t (.notStarted id)) = false) ∧
+    (takes t = false → apply t (.notStarted id) = t) ∧
+    (id ≠ t.id → apply t (.notStarted id) = t) := by
+  obtain ⟨tid, owner, state, told⟩ := t
+  cases state <;> simp_all [apply, after, takes]
+
+/-- An exit that comes after a start failed changes nothing. -/
+theorem exit_after_not_started_changes_nothing (t : Task) (h : takes t = true) (k : Nat)
+    (code : Int) (whole : Bool) :
+    apply (apply t (.notStarted t.id)) (.exit k code whole) = apply t (.notStarted t.id) :=
+  ends_once _ _ ((not_started_only_from_running t t.id).1 h rfl).2
+
 /-- A note is owed for an ended, untold task of the reader's and no other. -/
 theorem told_only_own (t : Task) (reader : Nat) (h : due t reader = true) :
     takes t = false ∧ t.told = false ∧ t.owner = reader := by
@@ -490,7 +510,7 @@ theorem wake_only_when_due (t : Task) (q : Quiet) (h : wakes t q = true) :
     q.on = true ∧ q.sitting = .terminal ∧ q.idle = true ∧ q.last = .byItself ∧ q.wakes < q.limit ∧
     takes t = false ∧ t.told = false ∧ t.owner = main := by
   simp only [wakes, Bool.and_eq_true, decide_eq_true_eq] at h
-  obtain ⟨⟨⟨⟨⟨h1, h2⟩, h3⟩, h4⟩, h5⟩, h6⟩ := h
+  obtain ⟨⟨⟨⟨⟨⟨h1, h2⟩, h3⟩, h4⟩, h5⟩, h6⟩, _⟩ := h
   have := told_only_own t main h6
   exact ⟨h1, h2, h3, h4, h5, this⟩
 
@@ -500,6 +520,11 @@ theorem wake_off (t : Task) (q : Quiet) (project operator : Bool) :
   refine ⟨fun h => by simp [wakes, h], fun h => ?_⟩
   simp only [waking, Bool.and_eq_true] at h
   exact h.2
+
+/-- The end of a start that failed wakes nobody. -/
+theorem not_started_never_wakes (t : Task) (q : Quiet) (h : t.state = .ended .notStarted) :
+    wakes t q = false := by
+  simp [wakes, h]
 
 /-- A woken turn never starts the count again. -/
 theorem woken_turn_keeps_count (top n : Nat) : n ≤ counted top n false := by

@@ -130,3 +130,27 @@ fn only_a_quiet_terminal_is_woken() {
     };
     assert!(!wakes(ended, driven));
 }
+
+/// A start that failed ends the task once: the exit of a process that did
+/// come up after all changes nothing, and nothing is woken.
+#[test]
+fn an_exit_after_a_start_that_failed_changes_nothing() {
+    let failed = apply(RUNNING, Event::NotStarted { id: RUNNING.id });
+    assert_eq!(failed.state, State::Ended(How::NotStarted));
+    assert!(!takes(failed) && !failed.told);
+    let exit = Event::Exit {
+        id: RUNNING.id,
+        code: 0,
+        whole: true,
+    };
+    assert_eq!(apply(failed, exit), failed);
+    let quiet = Quiet {
+        sitting: Sitting::Terminal,
+        idle: true,
+        last: Last::ByItself,
+        wakes: 0,
+        limit: 3,
+        on: true,
+    };
+    assert!(!wakes(resumed(failed, false), quiet));
+}

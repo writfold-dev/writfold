@@ -15,6 +15,9 @@
 //! - `ends_once`, `stop_names_identity`, `only_own_or_below`,
 //!   `limit_ends_at_limit`, `owner_end_ends`, `session_end_ends`,
 //!   `no_output_after_end`: a task takes one end, of its own.
+//! - `not_started_only_from_running`, `exit_after_not_started_changes_nothing`,
+//!   `not_started_never_wakes`: a start that failed ends the task once, frees
+//!   its place and wakes nobody.
 //! - `told_once`, `orphan_told_to_parent`, `resumed_never_live`: an end is
 //!   said once, and a task lost at a resume is never running or done.
 //! - `wake_bounded`, `woken_turn_keeps_count`, `wake_off`,
@@ -55,6 +58,8 @@ pub enum How {
     Limit,
     /// It was running when the process of the session ended.
     Lost,
+    /// The host could not carry its start out: nothing ran.
+    NotStarted,
 }
 
 /// Whether a task runs.
@@ -91,6 +96,11 @@ pub enum Event {
     },
     OwnerEnded(u64),
     SessionEnded,
+    /// The start could not be carried out: the line could not be written,
+    /// or the process did not come up.
+    NotStarted {
+        id: u64,
+    },
     /// How long the task has run, on a clock that does not jump.
     Clock {
         id: u64,
@@ -124,6 +134,13 @@ fn after(task: Task, event: Event) -> State {
             }
         }
         Event::SessionEnded => State::Ended(How::SessionEnded),
+        Event::NotStarted { id } => {
+            if id == task.id {
+                State::Ended(How::NotStarted)
+            } else {
+                State::Running
+            }
+        }
         Event::Clock { id, ran, limit } => {
             if id == task.id && ran >= limit {
                 State::Ended(How::Limit)
@@ -423,7 +440,12 @@ pub fn wakes(task: Task, quiet: Quiet) -> bool {
         Last::ByItself => true,
         Last::Stopped | Last::Failed => false,
     };
-    quiet.on && terminal && quiet.idle && finished && quiet.wakes < quiet.limit && due(task, MAIN)
+    // The call that asked is told that nothing ran: no turn is started for it.
+    let ran = match task.state {
+        State::Ended(How::NotStarted) => false,
+        State::Ended(_) | State::Running => true,
+    };
+    quiet.on && terminal && quiet.idle && finished && quiet.wakes < quiet.limit && due(task, MAIN) && ran
 }
 
 /// The count of wakes as a turn begins: only the operator's prompt starts

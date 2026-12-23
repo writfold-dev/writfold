@@ -13,12 +13,14 @@
 (* that output may be missing. A stop is decided before the kill. The end  *)
 (* line is written after the record ends, and a crash can fall between.    *)
 (* An end is said in a note with the owner's next request, by the result   *)
-(* of the owner's own stop or wait, or in the child's spawn result.        *)
+(* of the owner's own stop or wait, or in the child's spawn result. A      *)
+(* start whose process does not come up ends the task "not started", and   *)
+(* is told when the starting call's result is released, not before.        *)
 (*                                                                         *)
 (* Mutants (each must fail): KeepOnOwnerEnd, TellTwice, PushMidCall,       *)
 (* StopByPlace, WakeUnbounded, WakeAfterStop, ResumeRunning,               *)
 (* OutcomeWhileRunning, SecondEndWins, StartAfterOwnerEnd,                 *)
-(* DropOnChildReport, ExitBeforeDrained.                                   *)
+(* DropOnChildReport, ExitBeforeDrained, NotStartedCountsAsTold.           *)
 (* Probe EndsInInterrupt: a task ends while an interrupt is settling.      *)
 (***************************************************************************)
 EXTENDS Naturals, FiniteSets
@@ -26,7 +28,8 @@ EXTENDS Naturals, FiniteSets
 CONSTANTS MaxTasks, SessionLimit, AgentLimit, WakeLimit, MaxPrompts, MaxCrashes,
           KeepOnOwnerEnd, TellTwice, PushMidCall, StopByPlace, WakeUnbounded,
           WakeAfterStop, ResumeRunning, OutcomeWhileRunning, SecondEndWins,
-          StartAfterOwnerEnd, DropOnChildReport, ExitBeforeDrained
+          StartAfterOwnerEnd, DropOnChildReport, ExitBeforeDrained,
+          NotStartedCountsAsTold
 
 Agents == {"main", "kid"}
 Tasks == 1..MaxTasks
@@ -142,6 +145,23 @@ Refuse(a) ==
   /\ phase' = [phase EXCEPT ![a] = IF Live(a) THEN "ready" ELSE "idle"]
   /\ UNCHANGED <<sitting, sess, kid, esc, lastEnd, started, rec, how, owner, proc, pipe,
                  logged, lines, told, focus, wakes, prompts, crashes, ghost>>
+
+\* The start is admitted and its process does not come up. The call's result
+\* is still to be released: `Waited` releases it, and that tells the end.
+NotUp(a) ==
+  /\ sess = "up" /\ pending[a] = Starting /\ started < MaxTasks /\ Live(a)
+  /\ Cardinality(Running) < SessionLimit
+  /\ Cardinality(RunningFor(a)) < AgentLimit
+  /\ LET t == started + 1 IN
+     /\ started' = t
+     /\ rec' = [rec EXCEPT ![t] = "ended"]
+     /\ how' = [how EXCEPT ![t] = "notstarted"]
+     /\ owner' = [owner EXCEPT ![t] = a]
+     /\ proc' = [proc EXCEPT ![t] = "gone"]
+     /\ pending' = [pending EXCEPT ![a] = t]
+     /\ Say(IF NotStartedCountsAsTold THEN {t} ELSE {})
+  /\ UNCHANGED <<sitting, sess, kid, phase, esc, lastEnd, pipe, logged, lines, focus,
+                 wakes, prompts, crashes, ghost>>
 
 \* The agent's own `stop`: decided, then killed. Its result says the end.
 AgentStop(a, t) ==
@@ -315,8 +335,13 @@ Crash ==
   /\ pending' = [a \in Agents |-> NoCall]
   /\ kid' = IF kid = "off" THEN "off" ELSE "done"
   /\ esc' = FALSE /\ focus' = 0
+  \* A call that had not released its failed start: its owner never heard it.
+  /\ ghost' = ghost \cup
+       (IF \E a \in Agents : /\ pending[a] \in Tasks
+                             /\ how[pending[a]] = "notstarted" /\ told[pending[a]] > 0
+        THEN {"unheard"} ELSE {})
   /\ UNCHANGED <<sitting, lastEnd, started, owner, pipe, logged, lines, told, wakes,
-                 prompts, ghost>>
+                 prompts>>
 
 \* `native::task::resumed`: what ran is lost, and a gone child's ends are main's.
 Resume ==
@@ -335,7 +360,7 @@ Resume ==
 Next ==
   \/ Prompt \/ Spawn \/ KidEnd \/ TurnEnd \/ Esc \/ Settled \/ Confirm \/ Wake
   \/ Close \/ Crash \/ Resume
-  \/ \E a \in Agents : Request(a) \/ CallStart(a) \/ Admit(a) \/ Refuse(a) \/ Waited(a)
+  \/ \E a \in Agents : Request(a) \/ CallStart(a) \/ Admit(a) \/ NotUp(a) \/ Refuse(a) \/ Waited(a)
   \/ \E a \in Agents, t \in Tasks : AgentStop(a, t) \/ CallWait(a, t)
   \/ \E t \in Tasks : Focus(t) \/ Drain(t) \/ Exit(t) \/ Reap(t) \/ Kill(t) \/ Limit(t) \/ Log(t)
 
@@ -375,6 +400,7 @@ RunningNeverSettles == "outcome" \notin ghost
 ResumeNoneLive == "live" \notin ghost
 NothingDropped == "dropped" \notin ghost
 WholeMeansDrained == "cut" \notin ghost
+EndHeard == "unheard" \notin ghost
 
 \* Every end is said, or the session stops asking.
 EveryEndTold ==

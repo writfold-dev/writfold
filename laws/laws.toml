@@ -1042,7 +1042,7 @@ laws = ["Calculus.Task.after_names_identity"]
 function = "native.task.apply"
 implements = "Calculus.Task.apply"
 theorem = "Writfold.Core.Conform.task_apply_implements"
-laws = ["Calculus.Task.ends_once", "Calculus.Task.first_end_stands", "Calculus.Task.owner_end_ends", "Calculus.Task.session_end_ends", "Calculus.Task.stop_names_identity", "Calculus.Task.limit_ends_at_limit", "Calculus.Task.no_output_after_end"]
+laws = ["Calculus.Task.ends_once", "Calculus.Task.first_end_stands", "Calculus.Task.owner_end_ends", "Calculus.Task.session_end_ends", "Calculus.Task.stop_names_identity", "Calculus.Task.limit_ends_at_limit", "Calculus.Task.no_output_after_end", "Calculus.Task.not_started_only_from_running", "Calculus.Task.exit_after_not_started_changes_nothing"]
 
 [[link]]
 function = "native.task.takes"
@@ -1126,7 +1126,7 @@ laws = ["Calculus.Task.wake_off"]
 function = "native.task.wakes"
 implements = "Calculus.Task.wakes"
 theorem = "Writfold.Core.Conform.task_wakes_implements"
-laws = ["Calculus.Task.wake_only_when_due", "Calculus.Task.wake_off"]
+laws = ["Calculus.Task.wake_only_when_due", "Calculus.Task.wake_off", "Calculus.Task.not_started_never_wakes"]
 
 [[link]]
 function = "native.task.counted"

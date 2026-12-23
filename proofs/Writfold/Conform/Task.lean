@@ -26,6 +26,7 @@ def taskHowOf : native.task.How → Calculus.Task.How
   | .SessionEnded => .sessionEnded
   | .Limit => .limit
   | .Lost => .lost
+  | .NotStarted => .notStarted
 
 def taskStateOf : native.task.State → Calculus.Task.State
   | .Running => .running
@@ -39,6 +40,7 @@ def taskEventOf : native.task.Event → Calculus.Task.Event
   | .Stop id who => .stop id.val (taskStopperOf who)
   | .OwnerEnded owner => .ownerEnded owner.val
   | .SessionEnded => .sessionEnded
+  | .NotStarted id => .notStarted id.val
   | .Clock id ran limit => .clock id.val ran.val limit.val
 
 theorem task_u64_val (a b : U64) : a.val = b.val ↔ a = b :=
@@ -60,6 +62,9 @@ theorem task_after_implements (t : native.task.Task) (e : native.task.Event) :
       simp [WP.spec_ok, taskStateOf, taskHowOf, taskEventOf, taskOf, Calculus.Task.after, task_u64_val, h]
   | SessionEnded =>
     simp [WP.spec_ok, taskStateOf, taskHowOf, taskEventOf, Calculus.Task.after]
+  | NotStarted id =>
+    by_cases h : id = t.id <;>
+      simp [WP.spec_ok, taskStateOf, taskHowOf, taskEventOf, taskOf, Calculus.Task.after, task_u64_val, h]
   | Clock id ran limit =>
     by_cases h : id = t.id
     · by_cases hl : limit.val ≤ ran.val
@@ -474,6 +479,13 @@ theorem task_wakes_implements (t : native.task.Task) (q : native.task.Quiet) :
   rcases q with ⟨sitting, idle, last, wakes, limit, on⟩
   unfold native.task.wakes
   have hm : native.task.MAIN.val = Calculus.Task.main := by simp [native.task.MAIN, Calculus.Task.main]
+  have hran : (match t.state with
+      | native.task.State.Ended native.task.How.NotStarted => false
+      | _ => true) = decide ((taskOf t).state ≠ .ended .notStarted) := by
+    rcases t with ⟨id, owner, state, told⟩
+    cases state with
+    | Running => simp [taskOf, taskStateOf]
+    | Ended how => cases how <;> simp [taskOf, taskStateOf, taskHowOf]
   cases sitting <;> cases last <;> cases on <;> cases idle <;>
     simp [WP.spec_ok, Calculus.Task.wakes, taskQuietOf, taskSittingOf, taskLastOf]
   by_cases h : wakes.val < limit.val
