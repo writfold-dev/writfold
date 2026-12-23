@@ -222,6 +222,17 @@ x   {ok:✓ signed out of OpenAI · ended at OpenAI}
 x   {warn:! removed here; OpenAI did not confirm.} Disconnect the app at
 x     {ho:https://chatgpt.com/settings/usage}
 
+## loginasked | An agent asks while /login is open | built | On the list or a provider's first step the screen gives way to the box at once. While a sign-in is being typed, is in the browser or is being checked it stays, with this line, until that step ends or Esc. A failed check stays until a key.
+Nothing typed for this screen answers the box: what is read before the box takes keys is dropped, a paste that began before it whole. A result that came by itself is said over the prompt.
+x   {b:Login}{f: › }{b:Kimi Code}{f: › }{b:key}
+x {f:────────────────────────────────────────────────────────────────────────────────────────────────────}
+
+x   {warn:main is waiting for your answer}
+
+x   key  {dim:••••••••••••}{ac:█}  {dim:12 characters}
+
+x {dim:login · Kimi Code · enter checks it · ctrl+u clears · esc gives up}
+
 ## login80 | /login at eighty columns | planned | The narrow rule. | 80
 Whose sign-in it is moves to the second line.
 x   {b:Login}
