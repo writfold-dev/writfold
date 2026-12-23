@@ -7,7 +7,6 @@
 //! [`PASS_TIME`] of engine work before it paints, and sleeps on the queue
 //! with no timer when nothing is due, so an idle session wakes for nothing.
 use crate::editor::Draft;
-use crate::full::Move;
 use crate::queue::{Queue, Taken};
 use crate::recall::{Pending, Recall};
 use crossterm::event::{
@@ -16,8 +15,7 @@ use crossterm::event::{
 use pick::Shared;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
-use writfold_harness::intake::{Class, Merge};
-use writfold_harness_view::list;
+use writfold_harness::intake::Class;
 use writfold_harness_view::picker::{self, Key as PickKey, Mode, Picker};
 
 /// Engine events handled in one pass before the frame is painted.
@@ -26,98 +24,6 @@ pub const PASS_EVENTS: usize = 64;
 pub const PASS_TIME: Duration = Duration::from_millis(2);
 /// Input waiting to be handled. Lossless: a full queue blocks the reader.
 const QUEUE: usize = 256;
-
-/// A move in the output pager.
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub enum Page {
-    Open,
-    Close,
-    Up,
-    Down,
-    /// A screenful up.
-    Back,
-    /// A screenful down.
-    Forward,
-    Top,
-    Bottom,
-}
-
-/// The keys of the rewind list: Esc pressed twice on an empty prompt opens
-/// it, and while it is open these are the only keys.
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub enum Rewind {
-    Open,
-    Key(list::Key),
-    Close,
-}
-
-/// What the terminal said, in the loop's terms.
-#[derive(Clone, Debug, Eq, PartialEq)]
-pub enum Input {
-    /// The prompt as it now stands, and the cursor's byte offset in it.
-    Draft {
-        text: String,
-        cursor: usize,
-    },
-    /// The operator sent the prompt.
-    Submit(String),
-    /// Up on an empty prompt while messages wait (#872).
-    TakeBack,
-    /// Esc: stop what is running.
-    Interrupt,
-    /// Ctrl+C or Ctrl+D on an empty prompt: leave.
-    Quit,
-    /// The first Ctrl+C on an empty prompt: a second one leaves.
-    Arm,
-    /// The terminal changed size.
-    Resize,
-    /// A key while the output pager is open, or the key that opens it.
-    Page(Page),
-    /// A key of the `/usage` screen.
-    Screen(ScreenKey),
-    /// A key for the agent picker.
-    Pick(PickKey),
-    /// The line of mail being written, and the cursor's byte offset in it.
-    MailDraft {
-        text: String,
-        cursor: usize,
-    },
-    /// A key of the decision box, which has the keys while it is armed.
-    Box(writfold_harness_view::decide::Key),
-    /// Shift+Tab: switch between auto and confirm (#550).
-    Mode,
-    /// A key of the rewind list (#454).
-    Rewind(Rewind),
-    /// A key of the command menu, which has the keys while the prompt
-    /// begins with `/`.
-    Menu(writfold_harness_view::slash::Key),
-    /// A key of the login box's choosing and waiting stages.
-    Login(crate::login::Key),
-    /// The hidden key being typed: how many characters, never which.
-    Masked(usize),
-    /// Enter on the hidden key: the text, which prints as nothing.
-    Entered(crate::auth::Hidden),
-    /// A press of the left mouse button, in the terminal's cells, and when
-    /// it was read: presses in a row are counted by that, not by when the
-    /// presenter gets to them (#1143).
-    Click {
-        column: u16,
-        row: u16,
-        at: Instant,
-    },
-    /// The full screen's window, moved by a key or the wheel (#873).
-    Scroll(Move),
-    /// The pointer moved with the button down, and the button went up.
-    Drag {
-        column: u16,
-        row: u16,
-    },
-    Release,
-    /// Esc while text is being selected.
-    Unpick,
-    /// Ctrl+C while text is selected.
-    Copy,
-}
 
 /// The editor's side of the input thread: the prompt, and whether the
 /// pager has the keys.
@@ -445,14 +351,6 @@ fn reader(to: &Queue<Input>, shared: Arc<Shared>, recall: Recall) {
     }
 }
 
-/// An input is never merged (the reader sends every one as lossless); the
-/// trait only lets the queue hold it.
-impl Merge for Input {
-    fn merge(&mut self, later: Self) {
-        *self = later;
-    }
-}
-
 /// The loop's end of the input queue; dropping it closes the queue, which
 /// ends the reader's next send.
 pub struct Keys(Queue<Input>, Option<Pending>);
@@ -497,10 +395,12 @@ pub fn wait(from: &Keys, timeout: Option<Duration>) -> Option<Input> {
     }
 }
 
+mod input;
 mod lists;
 mod mouse;
 pub mod pick;
 mod screen;
+pub use input::{Input, Page, Rewind};
 pub use screen::ScreenKey;
 mod sign_in;
 #[cfg(test)]
