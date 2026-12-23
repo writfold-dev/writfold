@@ -234,7 +234,11 @@ fn key_page(typed: usize, said: &[(Tone, &str)]) -> Page {
 
 #[test]
 fn golden_a_pasted_key_and_the_checks_three_outcomes() -> TestResult {
-    let typed = key_page(48, &[(Tone::Dim, "keys are made in the Beta Console:")]);
+    let mut typed = key_page(48, &[(Tone::Dim, "Keys are made in the Beta Console:")]);
+    typed.items.insert(
+        1,
+        Item::Link("https://console.beta.invalid/keys".to_owned()),
+    );
     let checking = step(
         &["Login", "Beta Code"],
         vec![

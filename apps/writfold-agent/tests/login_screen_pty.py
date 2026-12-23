@@ -55,10 +55,12 @@ def calls(tool, args):
 
 
 EDIT = {'path': 'src/config.rs', 'before': '    let ms = 5;', 'after': '    let ms = 50;'}
-STREAMS = [READ.encode(), calls('edit', EDIT), open(os.path.join(FIXTURES, 'text.sse'), 'rb').read()]
+RUN_ARGS = {'command': 'echo ran', 'write': True}
+STREAMS = [READ.encode(), calls('edit', EDIT), calls('run', RUN_ARGS), open(os.path.join(FIXTURES, 'text.sse'), 'rb').read()]
 REQUESTS = []
-# The first response waits for the script.
+# The first response and the third wait for the script.
 ANSWER = threading.Event()
+AGAIN = threading.Event()
 
 
 class Handler(http.server.BaseHTTPRequestHandler):
@@ -72,6 +74,8 @@ class Handler(http.server.BaseHTTPRequestHandler):
         REQUESTS.append(self.rfile.read(length).decode())
         if len(REQUESTS) == 1:
             ANSWER.wait(60)
+        if len(REQUESTS) == 3:
+            AGAIN.wait(60)
         stream = STREAMS[min(len(REQUESTS), len(STREAMS)) - 1]
         self.send_response(200)
         self.send_header('Content-Type', 'text/event-stream')
@@ -198,10 +202,31 @@ if 'PASTED' in shown or 'SENTINEL' in shown:
     fail('a paste that began on the screen reached the prompt')
 print('ok   the screen gave way, and what was typed for it answered nothing')
 tmux('send-keys', 'y')
+# The same without bracketed paste: a key arrives as characters, one read at a
+# time, across the moment, and ends in Enter.
+for _ in range(80):
+    if len(REQUESTS) == 3:
+        break
+    time.sleep(0.25)
+login()
+for count, letter in enumerate('sk-proj-ynynynyn1234567890abcdefghij'):
+    if count == 5:
+        AGAIN.set()
+    tmux('send-keys', '-l', letter)
+    time.sleep(0.08)
+tmux('send-keys', 'Enter')
+time.sleep(2.0)
+shown = '\n'.join(screen())
+if 'run this call, once' not in shown or len(REQUESTS) != 3:
+    fail('a key typed across the moment answered the box')
+if 'sk-proj' in shown or 'abcdefghij' in shown:
+    fail('a key typed across the moment reached the prompt')
+print('ok   a key typed as characters across the moment answers nothing')
+tmux('send-keys', 'y')
 wait_for('Café is open.')
 if 'let ms = 50;' not in open(f'{KB}/src/config.rs').read():
     fail('the approved edit was not applied')
-for word in ('PASTED', BAD):
+for word in ('PASTED', 'sk-proj', BAD):
     journal = open(f'{KB}/.git/writfold/journal/session-s-screen.jsonl').read()
     if word in journal or any(word in body for body in REQUESTS):
         fail('what was typed for the screen reached the journal or the provider')

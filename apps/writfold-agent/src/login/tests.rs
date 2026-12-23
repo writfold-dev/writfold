@@ -230,3 +230,42 @@ fn the_browsers_page_shows_the_whole_link_and_takes_the_address_back_hidden() {
     assert!(!shown(&dialog).contains("SECRET"));
     assert_eq!(dialog.key(Key::Esc), Move::Do(Task::Cancel));
 }
+
+#[test]
+fn a_403_asks_whether_to_keep_the_key_starting_on_no() {
+    let base = "https://api.one.invalid/v1";
+    let forbidden = || {
+        let mut dialog = dialog();
+        dialog.key(Key::Digit(3));
+        dialog.key(Key::Digit(1));
+        dialog.entered(Hidden::new("sk-x".into()));
+        dialog.checked(&Checked::Forbidden("Missing scopes".into()), base);
+        dialog
+    };
+    let mut asked = forbidden();
+    assert!(shown(&asked).contains("Missing scopes"));
+    assert!(asked.busy() && asked.focus() == 0);
+    assert_eq!(asked.key(Key::Enter), Move::Do(Task::Keep(false)));
+    assert_eq!(forbidden().key(Key::Esc), Move::Do(Task::Keep(false)));
+    assert_eq!(forbidden().key(Key::Yes), Move::Do(Task::Keep(true)));
+    let mut unsent = forbidden();
+    unsent.checked(
+        &Checked::Unsent("this sign-in is not for that address".into()),
+        base,
+    );
+    assert!(shown(&unsent).contains("not for that address. Nothing was stored."));
+    assert_eq!(unsent.said(), None);
+}
+
+#[test]
+fn x_is_offered_only_where_something_can_be_signed_out() {
+    let keys = |held| {
+        Dialog::new(vec![card("alpha", held, Vec::new())], String::new())
+            .page()
+            .keys
+    };
+    assert!(keys(Held::Key)[0].contains("x signs out"));
+    for held in [Held::Nothing, Held::Environment("A_KEY".into())] {
+        assert!(!keys(held)[0].contains("x signs out"));
+    }
+}

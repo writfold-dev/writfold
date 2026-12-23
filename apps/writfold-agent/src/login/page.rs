@@ -77,7 +77,7 @@ impl Dialog {
                 }
             }
             Stage::Key { way, base, refused } => {
-                self.key_page(&mut page, card, (*way, base, *refused));
+                self.key_page(&mut page, card, (*way, base, refused.as_deref()));
             }
             Stage::Browser { link, url, opened } => {
                 page.crumbs.extend(browser_crumb(card));
@@ -123,6 +123,29 @@ impl Dialog {
                 ]);
             }
             Stage::SignOut => self.out_page(&mut page, card),
+            Stage::Forbidden { said, base } => {
+                let host = host(base);
+                page.items.extend([
+                    say(
+                        Tone::Warn,
+                        format!("! {host} would not list its models for this key (403):"),
+                    ),
+                    say(Tone::Plain, said.clone()),
+                    Item::Gap,
+                    say(
+                        Tone::Strong,
+                        "A restricted key may still make responses. Keep it, not checked?",
+                    ),
+                    Item::Gap,
+                    choice("No", "store nothing"),
+                    choice("Yes", "keep the key, not checked"),
+                ]);
+                let sends = if self.focus == 0 { "No" } else { "Yes" };
+                page.keys = keys(
+                    &name,
+                    &format!("↑↓ move · enter sends {sends} · y yes · n no · esc no"),
+                );
+            }
         }
         page
     }
@@ -136,24 +159,26 @@ impl Dialog {
             Tone::Dim,
             "A key in the environment wins over a stored sign-in.",
         ));
-        page.keys = vec![
-            "login · ↑↓ move · enter or a click opens · x signs out · esc back".to_owned(),
-            "login · ↑↓ move · enter or a click opens · esc back".to_owned(),
-        ];
+        let stored = |card: &Card| matches!(card.held, Held::Plan | Held::Key);
+        let out = self.cards.iter().any(stored);
+        let full = "login · ↑↓ move · enter or a click opens · x signs out · esc back";
+        let short = "login · ↑↓ move · enter or a click opens · esc back";
+        page.keys = [out.then_some(full), Some(short)]
+            .into_iter()
+            .flatten()
+            .map(str::to_owned)
+            .collect();
     }
 
-    fn key_page(&self, page: &mut Page, card: &Card, at: (usize, &str, Option<u16>)) {
+    fn key_page(&self, page: &mut Page, card: &Card, at: (usize, &str, Option<&str>)) {
         let (way, base, refused) = at;
         let way = card.ways.get(way);
         let host = host(base);
         page.crumbs.extend(way.map(|way| way.name.clone()));
         let made = way.and_then(|way| way.page.clone());
-        if let Some(code) = refused {
+        if let Some(why) = refused {
             page.items.extend([
-                say(
-                    Tone::Bad,
-                    format!("✗ {host} refused the key ({code}). Nothing was stored."),
-                ),
+                say(Tone::Bad, format!("✗ {why}. Nothing was stored.")),
                 say(
                     Tone::Warn,
                     "next: paste the whole key again, or make a new one",
@@ -163,7 +188,7 @@ impl Dialog {
         }
         if let Some(made) = made {
             page.items
-                .extend([say(Tone::Dim, "keys are made here:"), Item::Link(made)]);
+                .extend([say(Tone::Dim, "Keys are made here:"), Item::Link(made)]);
         }
         if let Held::Environment(name) = &card.held {
             page.items.push(say(

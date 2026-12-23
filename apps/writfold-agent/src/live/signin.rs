@@ -46,6 +46,8 @@ pub struct SignIn {
     cancel: Arc<AtomicBool>,
     /// Where an address pasted into the screen goes: the flow under way.
     paste: Option<Sender<String>>,
+    /// A sign-in that waits for the operator to say whether to keep it.
+    unchecked: Option<(Provider, Credential, String)>,
 }
 
 fn row(id: &str) -> Option<Provider> {
@@ -75,6 +77,7 @@ impl SignIn {
             attempt: 0,
             cancel: Arc::default(),
             paste: None,
+            unchecked: None,
         }
     }
 
@@ -150,6 +153,13 @@ impl SignIn {
                 let said = self.sign_out(&provider, present, live);
                 present.login_cards(self.cards());
                 present.login_told(said);
+            }
+            Task::Keep(keep) => {
+                let held = self.unchecked.take();
+                if let Some((row, credential, base)) = held.filter(|_| keep) {
+                    let silent = Checked::Silent("it would not list models".to_owned());
+                    self.settle((row, &credential, &base), &silent, present, live);
+                }
             }
             // The presentation's own: they reach no loop.
             Task::Copy(_) | Task::Open(_) | Task::Models => {}
@@ -233,7 +243,9 @@ impl SignIn {
     ) {
         let source = self.source.of(row);
         let models = match checked {
-            Checked::Refused(_) => return present.login_checked(checked, base),
+            Checked::Refused(_) | Checked::Unsent(_) | Checked::Forbidden(_) => {
+                return present.login_checked(checked, base);
+            }
             Checked::Models(models) => u64::try_from(models.len()).ok(),
             Checked::Silent(_) => None,
         };
@@ -287,7 +299,14 @@ impl SignIn {
                     credential,
                     base,
                     checked,
-                } => self.settle((row, &credential, &base), &checked, present, live),
+                } => {
+                    if let Checked::Forbidden(_) = checked {
+                        present.login_checked(&checked, &base);
+                        self.unchecked = Some((row, credential, base));
+                    } else {
+                        self.settle((row, &credential, &base), &checked, present, live);
+                    }
+                }
             }
         }
     }

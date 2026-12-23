@@ -25,7 +25,10 @@ impl Reader {
     /// reach neither the box nor the prompt.
     pub(super) fn hushed(&mut self, event: &Event) -> bool {
         let stage = self.shared.hush_stage();
-        if stage == 0 {
+        // Esc and Ctrl+C answer no box, and always work.
+        let stops = matches!(event, Event::Key(key)
+            if key.code == KeyCode::Esc || ctrl(key, 'c'));
+        if stage == 0 || (stage == 1 && stops) {
             return false;
         }
         let key = matches!(event, Event::Key(key) if key.kind != KeyEventKind::Release);

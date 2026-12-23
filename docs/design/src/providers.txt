@@ -177,6 +177,21 @@ x   {warn:next: go on, and the first request will tell; or open Kimi Code here t
 x   {err:✗ OpenAI did not sign you in: the request was turned down. Nothing was changed.}
 x   {warn:next: choose the plan again and allow it, or paste an API key}
 
+## loginforbidden | The list of models is not allowed | built | A 403 is not a refused key: a restricted key may make responses and not list models. What the provider said, then a question that starts on No.
+OpenAI's rate limits page, read on 23 December 2026: a 403 from `GET /v1/models` for a missing `api.model.read` does not say the models cannot be used.
+x   {b:Login}{f: › }{b:OpenAI}
+x {f:────────────────────────────────────────────────────────────────────────────────────────────────────}
+
+x   {warn:! api.openai.com would not list its models for this key (403):}
+x   Missing scopes: api.model.read
+
+x   {b:A restricted key may still make responses. Keep it, not checked?}
+
+x {focus}  {ac:❯} {dim:1}  {b:No}    {dim:store nothing}
+x     {dim:2}  Yes   {dim:keep the key, not checked}
+
+x {dim:login · OpenAI · ↑↓ move · enter sends No · y yes · n no · esc no}
+
 ## loginglm | Z.ai: the plan key and its limit | planned | What Z.ai says is from its usage policy, read on 23 December 2026.
 The pay-as-you-go key is first because it has no such limit. The plan key shows the note and the page it is from before any key is typed, and starts on "Not now".
 x   {b:Login}{f: › }{b:Z.ai (GLM)}

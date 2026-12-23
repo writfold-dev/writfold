@@ -46,6 +46,8 @@ pub enum Task {
     Open(String),
     /// Open `/model`.
     Models,
+    /// Keep the key the provider would not list models for, or store nothing.
+    Keep(bool),
 }
 
 /// What a key did to the screen.
@@ -71,7 +73,7 @@ enum Stage {
     Key {
         way: usize,
         base: String,
-        refused: Option<u16>,
+        refused: Option<String>,
     },
     Browser {
         link: String,
@@ -92,6 +94,11 @@ enum Stage {
     /// Stored, and not checked: why.
     Silent(String),
     SignOut,
+    /// 403: what the provider said, and whether to keep the key.
+    Forbidden {
+        said: String,
+        base: String,
+    },
 }
 
 pub struct Dialog {
@@ -160,7 +167,11 @@ impl Dialog {
         self.failed
             || matches!(
                 self.stage,
-                Stage::Key { .. } | Stage::Paste { .. } | Stage::Browser { .. } | Stage::Wait(_)
+                Stage::Key { .. }
+                    | Stage::Paste { .. }
+                    | Stage::Browser { .. }
+                    | Stage::Wait(_)
+                    | Stage::Forbidden { .. }
             )
     }
 
@@ -213,11 +224,15 @@ impl Dialog {
                 self.card = self.focus;
                 self.ask_out();
             }
-            Key::Yes if self.stage == Stage::SignOut => return self.choose(1),
-            Key::No if self.stage == Stage::SignOut => return self.choose(0),
+            Key::Yes if self.asks_yes_or_no() => return self.choose(1),
+            Key::No if self.asks_yes_or_no() => return self.choose(0),
             Key::SignOut | Key::Yes | Key::No => {}
         }
         Move::Stay
+    }
+
+    fn asks_yes_or_no(&self) -> bool {
+        matches!(self.stage, Stage::SignOut | Stage::Forbidden { .. })
     }
 
     fn back(&mut self) -> Move {
@@ -229,6 +244,7 @@ impl Dialog {
             }
             Stage::Notice { .. } | Stage::Place { .. } | Stage::Key { .. } => self.go(Stage::Ways),
             Stage::Ways | Stage::Works { .. } | Stage::Silent(_) | Stage::SignOut => self.list(),
+            Stage::Forbidden { .. } => return self.choose(0),
         }
         Move::Stay
     }
@@ -289,6 +305,15 @@ impl Dialog {
                 return Move::Do(Task::SignOut(provider));
             }
             Stage::SignOut => self.list(),
+            Stage::Forbidden { .. } => {
+                if at == 1 {
+                    self.go(Stage::Wait("storing…".to_owned()));
+                } else {
+                    self.go(Stage::Ways);
+                    self.note = Some("nothing was stored".to_owned());
+                }
+                return Move::Do(Task::Keep(at == 1));
+            }
             Stage::Key { .. } | Stage::Paste { .. } | Stage::Wait(_) => {}
         }
         Move::Stay
@@ -403,21 +428,32 @@ impl Dialog {
                     models: models.clone(),
                 });
             }
+            Checked::Forbidden(said) => self.go(Stage::Forbidden {
+                said: said.clone(),
+                base: base.to_owned(),
+            }),
+            Checked::Unsent(why) => self.refused(why.clone(), base),
             Checked::Refused(code) => {
-                self.failed = true;
-                let ways = self.here().map(|card| card.ways.as_slice());
-                let way = ways.and_then(|ways| ways.iter().position(|way| way.kind == Kind::Key));
-                self.go(Stage::Key {
-                    way: way.unwrap_or(0),
-                    base: base.to_owned(),
-                    refused: Some(*code),
-                });
+                let host = card::host(base);
+                self.refused(format!("{host} refused the key ({code})"), base);
             }
             Checked::Silent(why) => {
                 self.done = Some(format!("signed in to {name} · stored, not checked"));
                 self.go(Stage::Silent(why.clone()));
             }
         }
+    }
+
+    /// The masked row again, under why the last key was not taken.
+    fn refused(&mut self, why: String, base: &str) {
+        self.failed = true;
+        let ways = self.here().map(|card| card.ways.as_slice());
+        let way = ways.and_then(|ways| ways.iter().position(|way| way.kind == Kind::Key));
+        self.go(Stage::Key {
+            way: way.unwrap_or(0),
+            base: base.to_owned(),
+            refused: Some(why),
+        });
     }
 
     /// A step ended without a sign-in: back to the ways, saying why.

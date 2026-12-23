@@ -247,3 +247,62 @@ fn a_press_on_a_row_chooses_it() -> io::Result<()> {
     assert!(!session.open_now());
     Ok(())
 }
+
+impl Session {
+    /// A frame `ms` after the last.
+    fn after(&mut self, ms: u64) -> io::Result<()> {
+        self.now = self.now.saturating_add(ms);
+        self.present.clock.mark(Cause::Stream);
+        let (screen, scene) = (&mut self.screen, &self.scene);
+        self.present
+            .paint(self.now, screen, scene, SIZE, "idle")
+            .map(drop)
+    }
+}
+
+/// A terminal without bracketed paste sends a paste as plain keys over
+/// several reads: none of them, nor the Enter at its end, reaches the box.
+#[test]
+fn a_key_typed_one_character_at_a_time_across_the_moment_reaches_nothing() -> io::Result<()> {
+    let home = Tmp::new("screen-chars").map_err(io::Error::other)?;
+    let mut session = Session::open(home.path())?;
+    let mut reader = Reader::new(session.present.shared.clone());
+    session.ask();
+    session.after(100)?;
+    for letter in "sk-proj-abcdefghijklmnopqrstuvwxyz".chars() {
+        assert_eq!(
+            reader.read(key(KeyCode::Char(letter))),
+            Vec::new(),
+            "{letter}"
+        );
+        session.after(100)?;
+        assert!(!session.present.shared.boxed(), "{letter}");
+    }
+    assert_eq!(reader.read(key(KeyCode::Enter)), Vec::new());
+    session.after(2_000)?;
+    session.after(100)?;
+    assert!(session.present.shared.boxed());
+    Ok(())
+}
+
+#[test]
+fn a_held_key_does_not_lock_the_box_and_esc_and_ctrl_c_always_work() -> io::Result<()> {
+    let home = Tmp::new("screen-held").map_err(io::Error::other)?;
+    let mut session = Session::open(home.path())?;
+    let mut reader = Reader::new(session.present.shared.clone());
+    session.ask();
+    session.after(100)?;
+    assert!(!reader.read(key(KeyCode::Esc)).is_empty());
+    let stop = Event::Key(KeyEvent::new(KeyCode::Char('c'), KeyModifiers::CONTROL));
+    assert!(!reader.read(stop).is_empty());
+    let mut frames = 0_u32;
+    while !session.present.shared.boxed() && frames < 40 {
+        reader.read(key(KeyCode::Char('j')));
+        session.after(500)?;
+        frames = frames.saturating_add(1);
+    }
+    assert!(session.present.shared.boxed());
+    // Not before the cap: ten frames of half a second.
+    assert!(frames >= 10, "{frames}");
+    Ok(())
+}
