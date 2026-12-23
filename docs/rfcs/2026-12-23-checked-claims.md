@@ -1,18 +1,16 @@
 ---
 rfc: "2026-12-23-checked-claims"
 title: "Checked claims: what exists, two recipes, and controls for a command gate"
-status: draft
+status: accepted
 implementation: not-started
 authors: [Fable]
 created: 2026-12-23
 updated: 2026-12-23
-issue: null
-milestone: null
+issue: "https://github.com/writfold-dev/writfold/issues/1054"
+milestone: "v0.6.0-dev.94"
 supersedes: []
 superseded_by: []
-blocked_on:
-  - "The checker calibration of slice A, before any kernel of slice B is wired"
-  - "Owner question: the thresholds for going on to slice B, and whether the seeded-change trial is run"
+blocked_on: []
 ---
 
 # RFC: Checked claims
@@ -29,6 +27,12 @@ exists, proved, under the names Writfold already uses. It records that
 mapping, says what is not built and why, adds two recipes, and proposes one
 small key, `controls`, which is held until a measurement says it is worth a
 kernel.
+
+Accepted on 23 December 2026 under the owner's standing approval. What is
+accepted: the mapping, what is not built, and slice A. **Slice B is held:**
+its laws are stated here, and no kernel, key or receipt field is built
+until the calibration's line in the decision log says go
+([#1059](https://github.com/writfold-dev/writfold/issues/1059)).
 
 ## Summary
 
@@ -215,7 +219,7 @@ schema = "writfold-gate/1"
 id = "no-relative-timeout"
 version = 1
 class = "mechanical"
-argv = ["sh", "{gate}/check-with-controls.sh", "no-relative-timeout.controls", "--", "sh", "{gate}/no-relative-timeout.sh"]
+argv = ["sh", "{gate}/check-with-controls.sh", "{gate}/no-relative-timeout.controls", "{artifacts}/controls", "--", "sh", "{gate}/no-relative-timeout.sh"]
 timeout_seconds = 120
 scope = ["src/**"]
 inputs = ["no-relative-timeout.controls/"]
@@ -230,12 +234,19 @@ small tree in which the check must find something (`wrapped-call/`,
 1. runs the check on the subject. A status other than 0 is returned as it
    is: a failure stands (the check's own statuses must not include the
    wrapper's 3);
-2. copies each control to a private directory and runs the same command
-   there. It must exit with a status that is neither 0 nor one the wrapper
-   treats as "did not run";
+2. copies each control into the work directory it was given and runs the
+   same command with that copy as its working directory. The directory is
+   under `{artifacts}`, which is the one place a contained gate (one that
+   declares `outputs`) may write besides its outputs. The command must
+   exit with a status that is neither 0 nor one the wrapper treats as "did
+   not run";
 3. exits 0 only when every control was refused. A control that passed, a
    control that could not be run, or no control at all exits 3, which the
    definition lists in `unknown_exit`.
+
+The wrapper's last lines name each control and what happened to it
+(`control in-a-macro: not refused (exit 0)`), since the gate row shows a
+status and nothing else.
 
 The gate then reads `satisfied`, `failed` or `unknown` as any command gate
 does. The controls and both scripts are in the definition's digest, so
@@ -258,15 +269,41 @@ class = "mechanical"
 argv = ["sh", "{gate}/every-member.sh", "{gate}/callers-migrated.members", "{artifacts}/report.json", "--", "sh", "{gate}/callers-migrated-one.sh"]
 timeout_seconds = 1800
 scope = ["**", "!target/**"]
+inputs = ["callers-migrated.members"]
 retain = ["report.json"]
 unknown_exit = [2, 127]
 accept = ["satisfied"]
 ```
 
 The members file is the operator's list: build targets, configurations,
-services. The wrapper runs the per-member command once for each and keeps
-`report.json` with one row per member (`held`, `witness` with the command's
-last lines, or `unknown` with the reason). It exits:
+services. It is an `inputs` entry, so editing the list makes an earlier
+receipt `stale`. The wrapper runs the per-member command once for each. It
+runs every member and does not stop at the first failure, so one run names
+every witness.
+
+**The report names what was not examined, not only that something was
+not.** A report that says "2 unknown" sends its reader back to find out
+which; this one is for daily work, so:
+
+- `report.json` has one row per member, in the list's order: `held`;
+  `witness`, with the command's status and its last lines; or
+  `not examined`, with why (`could not be judged (exit 127)`,
+  `timed out after 60s`, `not reached`, `named twice in the list`).
+- It has a `not_examined` array of those names by themselves, the counts,
+  and the digest of the members file. It says what the universe was: the
+  members of that file, and nothing that is not listed.
+- It is written before the first member, with every member `not reached`,
+  and rewritten after each. A run that is killed leaves a report that
+  names what it did not reach.
+- The wrapper's last lines name them too, because a gate row shows a
+  status and not a file: a count line, then `witness: NAME (exit 1)` and
+  `not examined: NAME: REASON`, one line each; past twenty of a kind, the
+  first twenty, a count and the report's path.
+- A member's last lines are cut to twenty lines and 2 KiB, so the report
+  stays inside what `retain` keeps. Past that the names stay and the
+  lines go.
+
+It exits:
 
 | Case | Exit | The gate reads |
 |---|---|---|
@@ -399,7 +436,29 @@ there before the run.
 - **Time added:** wall time of one gate run with and without the wrapper,
   the median of five on an idle machine.
 
-**A seeded-change trial**, optional and an owner question, joined to
+**Thresholds** (settled 23 December 2026). Slice B goes on only when all
+five hold:
+
+1. at least a third of the applicable weakenings are silent: the weakened
+   checker still passes its real subject with no wrapper;
+2. the wrapper turns at least four in five of the silent ones `unknown`;
+3. no false reject;
+4. a gate with two controls takes at most three times its time without
+   them, plus one second;
+5. the wrapper is in use on three real gates of a working flow. This one
+   comes from use and not from the script; the decision-log line names
+   the gates.
+
+The review of the proposed thresholds found them sound and added two
+things. The fourth is new: the draft measured the time and set no bound on
+it. And the report states a limit: the controls and the weakenings have
+one author, and the controls are committed before the script that weakens.
+So the measurement bounds what controls catch when they are written with
+care. It says nothing of a check written to fool them, which is the
+receiver's ground.
+
+**A seeded-change trial** is not part of slice A (decided 23 December
+2026). It spends model calls and stays with
 [#406](https://github.com/writfold-dev/writfold/issues/406): ten past
 changes of this repository with a known later fix, each with a plausible
 wrong variant, expected results sealed before the run, one arm with
@@ -414,58 +473,48 @@ and run against the key, so the two must give the same standings.
 
 ## Rollout
 
-Each item is one issue. None is filed by this RFC.
+Tracker [#1054](https://github.com/writfold-dev/writfold/issues/1054).
 
-**Slice A (one release; needs no acceptance, being recipes and tests):**
+**Slice A**, in v0.6.0-dev.94. It touches no kernel:
 
-1. **Recipe: a check that shows it can refuse (`check-with-controls.sh`).**
-   The script, a definition in the guide, the rehearsal with its six
-   cases, the test. Guide: a section in [gates](../guide/gates.md) after
-   "An external checker as a gate".
-2. **Recipe: a check owed for every member of a list (`every-member.sh`).**
-   The script, the rehearsal with the four rows of the table, the test, a
-   kept `report.json`. Guide: a section in [research](../guide/research.md)
-   that states the universe and what a compiler can and cannot list.
-3. **Fixture for assertion review: unchanged bytes, changed behaviour.**
-   For [#444](https://github.com/writfold-dev/writfold/issues/444): a
-   packet in which a fresh citation of an unchanged function supports the
-   wrong conclusion, with the caller as the evidence that refutes it. A
-   fixture oracle outside product code, as that issue requires.
-4. **Calibration: do controls catch a weakened checker?** The script, the
-   thresholds written first, the report, and a decision-log line here that
-   says go or no go for slice B.
+1. [#1055](https://github.com/writfold-dev/writfold/issues/1055) **Recipe: a check that shows it can refuse
+   (`check-with-controls.sh`).** The script, a definition in the guide,
+   the rehearsal with its six cases, the test. Guide: a section in
+   [gates](../guide/gates.md) after "An external checker as a gate".
+2. [#1056](https://github.com/writfold-dev/writfold/issues/1056) **Recipe: a check owed for every member of a list
+   (`every-member.sh`).** The script, the rehearsal, the test, a kept
+   `report.json` that names each member not examined. Guide: a section in
+   [research](../guide/research.md) that states the universe and what a
+   compiler can and cannot list.
+3. [#1057](https://github.com/writfold-dev/writfold/issues/1057) **Fixture for assertion review: unchanged bytes,
+   changed behaviour.** For [#444](https://github.com/writfold-dev/writfold/issues/444): a packet in which a fresh
+   citation of an unchanged function supports the wrong conclusion, with
+   the caller as the evidence that refutes it. A fixture oracle outside
+   product code, as that issue requires.
+4. [#1058](https://github.com/writfold-dev/writfold/issues/1058) **Calibration.** The script, the thresholds written
+   first, the report, and a decision-log line here that says go or no go
+   for slice B. Needs item 1.
 
-**Slice B (a later release; only after item 4 says go, and in this order):**
+**Slice B, held:** one issue, [#1059](https://github.com/writfold-dev/writfold/issues/1059), blocked by #1058. If it
+is unheld it is built in this order, each its own change: the law
+(`proofs/Calculus/Control.lean`, its mutants, the laws page); the kernel
+`gate::control`, linked and proved, with its `laws/laws.toml` rows, the
+claims-register row and `proofs/claims.json`; the wiring of the key
+(parser and diagnostics, digest, the control runs, the receipt field, the
+shared reader, `gate verify`, the gate row and its JSON); the guide, and
+the rehearsal run against the key.
 
-5. **Laws: the word of a gate's controls (`Calculus.controls`,
-   `controlled`).** `proofs/Calculus/Control.lean`, the law mutants, the
-   laws page.
-6. **Kernel: `gate::control`, linked and proved.** The link theorem, the
-   core mutants, `laws/laws.toml` rows, the claims-register row,
-   `proofs/claims.json`.
-7. **Wire the `controls` key.** Parser and diagnostics, digest, the control
-   runs, the receipt field, the shared reader, `gate verify`, the gate row
-   and its JSON.
-8. **Guide and the rehearsal against the key.** The recipe's page says
-   which of the two to use.
-
-Depends on: nothing for slice A. Item 3 should land with or before #444.
-Slice B touches the gate runner that
-[#437](https://github.com/writfold-dev/writfold/issues/437) also touches;
-whichever is second rebases.
+Item 3 should land with or before #444. Slice B touches the gate runner
+that [#437](https://github.com/writfold-dev/writfold/issues/437) also touches; whichever is second rebases.
 
 ## Unresolved questions
 
-1. **Owner:** the thresholds for go. A proposal: at least a third of the
-   weakened checkers pass their subject without controls; controls turn at
-   least four in five of those `unknown`; no false reject; the wrapper is
-   in use on three real gates of a working flow.
-2. **Owner:** whether the seeded-change trial is run, since it spends
-   model calls, and on which harness.
-3. Whether a candidate gate's file controls are in the first cut of slice
-   B or follow it.
-4. The name. `controls` is the experimental word. `refuses` says what is
-   asked of each entry.
+1. Whether a candidate gate's file controls are in the first cut of slice
+   B or follow it. Decided if slice B is unheld.
+
+Settled on 23 December 2026: the thresholds (above); the seeded-change
+trial is not part of slice A; the key, if it is ever built, is named
+`controls`.
 
 ## Decision log
 
@@ -473,3 +522,19 @@ whichever is second rebases.
   `710d08d1`. Not accepted. Slice A is recipes and tests and may proceed as
   ordinary issues. Slice B is blocked on the calibration and on the owner's
   thresholds; no kernel, key or receipt field may be built on this draft.
+- 2026-12-23: Accepted under the owner's standing approval, after a second
+  review against the tree and the open issues. Its verdict stands: no
+  claim record, graph, verbs or strength labels. Slice A goes ahead in
+  v0.6.0-dev.94 (#1055 to #1058). **Slice B is held** behind the
+  calibration (#1059, blocked by #1058): this acceptance does not license
+  a kernel, a key or a receipt field. Settled: the proposed thresholds,
+  with a bound on added time; the trial with a model in the loop is not
+  part of slice A and stays with #406; the key's name, if built, is
+  `controls`.
+- 2026-12-23: Changed by the review. `every-member.sh` names each member
+  that was not examined, in the kept report and in its last lines, runs
+  every member, and writes the report as it goes so that a killed run
+  still names what it did not reach; the members file is an `inputs`
+  entry. `check-with-controls.sh` is given its work directory under
+  `{artifacts}`, since a contained gate can write nowhere else, and names
+  each control in its last lines.
