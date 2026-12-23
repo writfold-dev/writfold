@@ -4,7 +4,7 @@
 use super::{Draw, marks, marks::Index};
 use crate::{
     layout::{self, Room},
-    line::{Line, Tone},
+    line::{Join, Line, Tone},
 };
 use std::cell::Cell;
 
@@ -333,11 +333,17 @@ impl Laid {
     /// The line in rows, each with the byte of the source it starts at.
     pub(super) fn wrap(&self, room: Room) -> Vec<(usize, Line)> {
         let spans = layout::spans(&self.line.text, room.width, room.measure);
+        let mut above = None;
         (spans.into_iter())
             .map(|(start, row)| {
                 let source = self.source.get(start).copied().unwrap_or_default();
                 let end = start.saturating_add(row.len());
-                (source, self.part(start, end))
+                let mut part = self.part(start, end);
+                part.joins = above.map_or(Join::Break, |above| {
+                    layout::between(&self.line.text, above, start)
+                });
+                above = Some(end);
+                (source, part)
             })
             .collect()
     }

@@ -400,7 +400,9 @@ and a rule's deny stays a deny. -/
 theorem deny_never_lifted (held : Grants.Grants) (c : Tri) (w n f o folders hosts : Bool) :
     Run.admit .readOnly held c w n f o (sessionRungs folders hosts) = .refused .readOnly ∧
     settle .deny (if folders then some .session else none) = .deny := by
-  refine ⟨Run.readonly_never_runs _ _ _ _ _ _ _, approval_never_lifts_deny _⟩
+  -- From the definitions, not from the lemmas, so that a rule that lifted a
+  -- deny fails this law too.
+  refine ⟨by simp [Run.admit], by cases folders <;> simp [settle]⟩
 
 /-- A child gets of its parent's cleared rungs only what its own grants
 allow, and never more than its parent has. -/

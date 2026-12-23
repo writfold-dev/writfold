@@ -3,7 +3,7 @@
 use super::{Draw, Laying, Resume, inline};
 use crate::{
     layout::Room,
-    line::{Line, Tone},
+    line::{Join, Line, Tone},
 };
 
 /// A heading's level, and where its text starts.
@@ -67,7 +67,8 @@ impl Laying<'_> {
     pub(super) fn heading(&mut self, (at, end): (usize, usize), (level, text): (usize, usize)) {
         let resume = self.here();
         if !self.blank {
-            self.push(at, Line::new(Tone::Plain, ""), resume);
+            let blank = Line::new(Tone::Plain, "").laid(0, Join::Added);
+            self.push(at, blank, resume);
         }
         let full = self.room.draw == Draw::Full;
         let from = if full { at.saturating_add(text) } else { at };
@@ -84,6 +85,9 @@ impl Laying<'_> {
         }
         if level == 1 {
             self.ruled(at, widest, None);
+            if let Some(row) = self.out.last_mut() {
+                row.line.joins = Join::Added;
+            }
         }
     }
 
@@ -110,6 +114,7 @@ impl Laying<'_> {
             line.push(Tone::Faint, bar);
             line.push(Tone::Plain, " ");
         }
+        line.chrome = line.text.len();
         line
     }
 
@@ -140,6 +145,7 @@ impl Laying<'_> {
         };
         if text.is_empty() && resume.is_some() {
             let bars = Line::parts(&[(Tone::Faint, flow.first.text.trim_end())]);
+            let bars = bars.clone().laid(bars.text.len(), Join::Break);
             self.push(from.saturating_sub(start), bars, resume);
             return;
         }
@@ -177,7 +183,7 @@ impl Laying<'_> {
         };
         let flow = Flow {
             first: Line::new(Tone::Plain, mark),
-            rest: Line::new(Tone::Plain, " ".repeat(hang)),
+            rest: Line::new(Tone::Plain, " ".repeat(hang)).laid(hang, Join::Break),
             tone: Tone::Plain,
             on: Resume {
                 hang: Some(hang),
@@ -213,11 +219,18 @@ impl Laying<'_> {
             for (tone, text) in row.runs() {
                 line.push(tone, text);
             }
+            line.joins = match (first, resume) {
+                (true, Some(_)) => Join::Break,
+                (true, None) => self.carried,
+                (false, _) => row.joins,
+            };
+            let cut = line.joins == Join::Cut;
             let (start, resume) = match (first, resume) {
                 (true, Some(resume)) => (from.saturating_sub(skipped), Some(resume)),
                 _ => {
                     let safe = laid.safe(&text, start);
-                    (from.saturating_add(start), safe.then_some(flow.on))
+                    let on = Resume { cut, ..flow.on };
+                    (from.saturating_add(start), safe.then_some(on))
                 }
             };
             self.push(start, line, resume);

@@ -43,6 +43,7 @@ mod refusal;
 mod roots;
 mod script;
 mod seen;
+mod select;
 mod session;
 mod sessions;
 mod site_event;

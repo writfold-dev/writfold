@@ -8,12 +8,15 @@
 //! the cursor are the first rows of the whole text and the cursor is
 //! found by laying out only what precedes it.
 use crate::edge::{Input, Page};
-use writfold_harness_view::picker::Key as PickKey;
+use cells::hard_wrap;
 use writfold_harness_view::{
     layout::{Measure, Room},
     line::{Line, Tone},
     live::Frame,
+    picker::Key as PickKey,
 };
+
+mod cells;
 
 /// The most prompt rows shown; a longer prompt scrolls to its cursor.
 pub const PROMPT_ROWS: usize = 6;
@@ -52,7 +55,7 @@ pub enum Outcome {
         row: u16,
     },
     Release,
-    /// Copy what is selected, again.
+    Unpick,
     Copy,
 }
 
@@ -71,30 +74,6 @@ pub struct Surface {
     menu: Vec<Line>,
     /// The line of the running turn, above the prompt.
     working: Vec<Line>,
-}
-
-/// Rows of `text` no wider than `width` cells, cut by character.
-fn hard_wrap(text: &str, width: usize, measure: Measure) -> Vec<String> {
-    let width = width.max(1);
-    let mut rows = vec![String::new()];
-    let mut used = 0_usize;
-    for letter in text.chars() {
-        if letter == '\n' {
-            rows.push(String::new());
-            used = 0;
-            continue;
-        }
-        let wide = measure(letter);
-        if used.saturating_add(wide) > width && used > 0 {
-            rows.push(String::new());
-            used = 0;
-        }
-        if let Some(row) = rows.last_mut() {
-            row.push(letter);
-        }
-        used = used.saturating_add(wide);
-    }
-    rows
 }
 
 /// The cursor's row and column (in cells) in the wrapped text.
@@ -153,6 +132,7 @@ impl Surface {
             Input::Scroll(by) => Outcome::Scroll(by),
             Input::Drag { column, row } => Outcome::Drag { column, row },
             Input::Release => Outcome::Release,
+            Input::Unpick => Outcome::Unpick,
             Input::Copy => Outcome::Copy,
         }
     }

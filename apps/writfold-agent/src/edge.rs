@@ -110,6 +110,8 @@ pub enum Input {
         row: u16,
     },
     Release,
+    /// Esc while text is being selected.
+    Unpick,
     /// Ctrl+C while text is selected.
     Copy,
 }
@@ -136,6 +138,8 @@ pub struct Reader {
     /// The prompts sent before, recalled with Up and Down (#454).
     recall: Recall,
     mail: Draft,
+    /// A selection is being dragged: Esc drops it and does nothing else.
+    dragging: bool,
     /// The key typed in the login box. Never sent as text, never recalled.
     secret: Draft,
     shared: Arc<Shared>,
@@ -143,22 +147,6 @@ pub struct Reader {
 
 fn ctrl(key: &KeyEvent, letter: char) -> bool {
     key.modifiers.contains(KeyModifiers::CONTROL) && key.code == KeyCode::Char(letter)
-}
-
-fn page(key: &KeyEvent) -> Option<Page> {
-    if ctrl(key, 'o') {
-        return Some(Page::Close);
-    }
-    match key.code {
-        KeyCode::Esc | KeyCode::Char('q') => Some(Page::Close),
-        KeyCode::Up | KeyCode::Char('k') => Some(Page::Up),
-        KeyCode::Down | KeyCode::Char('j') => Some(Page::Down),
-        KeyCode::PageUp | KeyCode::Char('b') => Some(Page::Back),
-        KeyCode::PageDown | KeyCode::Char(' ') => Some(Page::Forward),
-        KeyCode::Home | KeyCode::Char('g') => Some(Page::Top),
-        KeyCode::End | KeyCode::Char('G') => Some(Page::Bottom),
-        _ => None,
-    }
 }
 
 impl Reader {
@@ -230,7 +218,7 @@ impl Reader {
             Mode::Open => match pick::open(key) {
                 Some(key) => Some(self.pick(Some(key))),
                 None => Some(
-                    page(key)
+                    pick::page(key)
                         .filter(|moved| *moved != Page::Close)
                         .map(Input::Page)
                         .into_iter()
@@ -271,7 +259,7 @@ impl Reader {
         }
         // While the pager reads, the keys are its, whatever the box says.
         if self.paging {
-            let moved = page(&key);
+            let moved = pick::page(&key);
             self.paging = moved != Some(Page::Close);
             return moved.map(Input::Page).into_iter().collect();
         }
@@ -400,6 +388,9 @@ impl Reader {
 
     /// What one terminal event means: none, one or two inputs.
     pub fn read(&mut self, event: Key) -> Vec<Input> {
+        if self.drops(&event) {
+            return vec![Input::Unpick];
+        }
         if self.shared.screen() {
             return self.under_screen(event);
         }
