@@ -10,7 +10,7 @@ A line marked **fix** changed an answer that was wrong; anything depending on th
 
 ## Unreleased
 
-- The agent rows stand in columns: a child's model, where it is not main's, has a column of its own and the words start in the same place on every row. Within a turn a column only grows ([#1130](https://github.com/writfold-dev/writfold/issues/1130)).
+- The agent rows stand in columns: a child's model, where it is not main's, has a column of its own and the words start in the same place on every row. In the table of `/usage`, main's row names the model of its last request. Within a turn a column only grows ([#1130](https://github.com/writfold-dev/writfold/issues/1130)).
 **In the harness**
 
 - **A picked path is seen** ([#1050](https://github.com/writfold-dev/writfold/issues/1050)). It has its own colour in the prompt and in the sent prompt, and the status box counts the paths that go with what you send.
