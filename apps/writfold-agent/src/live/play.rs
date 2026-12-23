@@ -191,6 +191,17 @@ impl Table<'_> {
         }
     }
 
+    /// What is on the screen before anything happens: the opening, and the
+    /// drafts that wait.
+    fn first_scene(&mut self, present: &mut Present, (live, at): (&Live, &Where)) -> Scene {
+        let mut scene = Scene::default();
+        scene.opened(&self.opening(present, (live, at)));
+        if let Some(line) = crate::tools::report::waits(&at.kb, &at.cwd) {
+            scene.note(&line);
+        }
+        scene
+    }
+
     /// One session's loop.
     fn drive(
         &mut self,
@@ -202,11 +213,7 @@ impl Table<'_> {
         let mut signin = SignIn::new(self.source.clone());
         let mut catalogue = Catalogue::new(self.source.clone(), self.ids.clone(), at);
         let looks = Looks::new();
-        let mut scene = Scene::default();
-        scene.opened(&self.opening(present, (live, at)));
-        if let Some(line) = crate::tools::report::waits(&at.kb, &at.cwd) {
-            scene.note(&line);
-        }
+        let mut scene = self.first_scene(present, (live, at));
         let (started, mut starting) = (Instant::now(), Starting::default());
         present.clock.mark(Cause::Input);
         let (mut busy, mut was_ms) = (false, 0);
