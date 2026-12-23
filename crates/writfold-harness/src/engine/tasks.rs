@@ -1,6 +1,7 @@
 //! The session's background tasks (#989): the roster, and each fact applied
 //! to it through `native::task`, which decides. Nothing here does.
 use super::Engine;
+use crate::detail::Lasting;
 use crate::event::{Bounds, Command, TaskFact, TaskOrder, View, Why};
 use crate::id::{AgentId, CallId};
 use crate::standings::{self, Reach as Rung, flag, listed};
@@ -85,6 +86,9 @@ pub struct Roster {
     /// How the main agent's last turn ended; none when no turn of this
     /// sitting has.
     last: Option<task::Last>,
+    /// What the host foresaw of calls that would leave a command running:
+    /// the folders and the life in seconds.
+    foreseen: BTreeMap<CallId, (Vec<String>, u64)>,
 }
 
 impl Roster {
@@ -108,6 +112,13 @@ impl Engine {
 
     pub(crate) fn task_fact(&mut self, fact: TaskFact, out: &mut Vec<Command>) {
         match fact {
+            TaskFact::Foreseen {
+                call,
+                writable,
+                life_s,
+            } => {
+                self.tasks.foreseen.insert(call, (writable, life_s));
+            }
             TaskFact::Start {
                 call,
                 contained,
@@ -159,6 +170,25 @@ impl Engine {
                 self.task_event(event, out);
             }
         }
+    }
+
+    /// What the box says of `call` when its command would keep running.
+    pub(super) fn lasting_box(&self, call: &Call) -> Option<Lasting> {
+        if !standings::lasting(call) {
+            return None;
+        }
+        let seen = self.tasks.foreseen.get(&call.id);
+        let writable = if flag(&call.args, "write") {
+            seen.map(|(folders, _)| folders.clone())
+        } else {
+            Some(Vec::new())
+        };
+        let hours = seen.map_or(self.standings.tasks.hours, |(_, life_s)| life_s / 3600);
+        Some(Lasting {
+            writable,
+            network: flag(&call.args, "network"),
+            hours,
+        })
     }
 
     fn task(&self, id: u64) -> Option<&Held> {
@@ -296,6 +326,7 @@ impl Engine {
 
     /// `call`'s result was released to `agent`: an end it said is told.
     pub(super) fn task_released(&mut self, agent: AgentId, call: CallId) {
+        self.tasks.foreseen.remove(&call);
         let Some(id) = self.tasks.tells.remove(&call) else {
             return;
         };

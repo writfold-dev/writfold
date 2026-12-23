@@ -187,18 +187,36 @@ impl Host {
         Some(fact)
     }
 
+    /// What the box about a lasting call names, before it is judged: the
+    /// ignored folders it would write and how long it may run.
+    pub fn foreseen(&self, call: &Call) -> Option<TaskFact> {
+        if !(self.on && call.tool == "run" && lasting(call)) {
+            return None;
+        }
+        let want = args::parse(&call.args).ok()?;
+        Some(TaskFact::Foreseen {
+            call: call.id,
+            writable: self.writable(call, want.write).ok()?,
+            life_s: self.state().bounds.life_s,
+        })
+    }
+
+    /// The ignored folders a task of `call`'s agent may write.
+    fn writable(&self, call: &Call, write: bool) -> Result<Vec<String>, String> {
+        if !write {
+            return Ok(Vec::new());
+        }
+        let tree = self.at.trees.root(call.agent, &self.at.tree)?;
+        let kb = self.at.trees.kb_for(call.agent, &self.at.tree, &self.at.kb);
+        Ok(ignored(&tree, &kb))
+    }
+
     fn start_fact(&self, call: &Call) -> Result<TaskFact, String> {
         let want = args::parse(&call.args)?;
         if needs_why(&want, self.at.held) && want.why.is_none() {
             return Err("error: a call that asks for more than the sandbox gives needs \"why\": one sentence, shown to the operator as your words\nnext: ask again with \"why\"".into());
         }
-        let tree = self.at.trees.root(call.agent, &self.at.tree)?;
-        let kb = self.at.trees.kb_for(call.agent, &self.at.tree, &self.at.kb);
-        let ignored = if want.write {
-            ignored(&tree, &kb)
-        } else {
-            Vec::new()
-        };
+        let ignored = self.writable(call, want.write)?;
         Ok(TaskFact::Start {
             call: call.id,
             contained: sandbox::available(),

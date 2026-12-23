@@ -128,6 +128,13 @@ impl Tools for CoreTools {
         }
     }
 
+    fn task_foreseen(
+        &self,
+        call: &writfold_harness::tool::Call,
+    ) -> Option<writfold_harness::event::TaskFact> {
+        self.tasks.foreseen(call)
+    }
+
     fn task_fact(
         &self,
         call: &writfold_harness::tool::Call,

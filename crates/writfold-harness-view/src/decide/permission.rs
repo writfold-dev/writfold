@@ -25,6 +25,9 @@ fn question_of_kind(ask: &AskRow) -> String {
             ask.tool
         );
     }
+    if ask.detail.lasting.is_some() {
+        return "wants to run, and leave it running".to_owned();
+    }
     match ask.detail.does.as_str() {
         "" => "wants to change the work tree".to_owned(),
         does => format!("wants to {does}"),
@@ -180,7 +183,11 @@ fn choices(draft: &Draft, ask: &AskRow, page: &mut Page) {
         } else {
             "for the network"
         };
-        let covers = format!("starts with `{}`, {reach}", draft.prefix(ask));
+        let left = match ask.detail.lasting {
+            Some(_) => ", left running",
+            None => "",
+        };
+        let covers = format!("starts with `{}`, {reach}{left}", draft.prefix(ask));
         let on = focused == Some(Row::Wider);
         checkbox((at, draft.ticked, on), ("This command  ", &covers), page);
         at = at.saturating_add(1);

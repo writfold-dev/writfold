@@ -9,6 +9,11 @@ use writfold_harness::{
 
 pub(super) fn encode(fact: &TaskFact) -> Value {
     match fact {
+        TaskFact::Foreseen {
+            call,
+            writable,
+            life_s,
+        } => json!({"foreseen": {"call": call.0, "writable": writable, "life_s": life_s}}),
         TaskFact::Start {
             call,
             contained,
@@ -46,13 +51,17 @@ fn count(v: &Value, key: &str) -> Result<usize, String> {
     usize::try_from(number(v, key)?).map_err(|why| why.to_string())
 }
 
-fn start(v: &Value) -> Result<TaskFact, String> {
-    let ignored = (v.get("ignored").and_then(Value::as_array))
-        .ok_or("a task start without its folders")?
+fn folders(v: &Value, key: &str) -> Result<Vec<String>, String> {
+    (v.get(key).and_then(Value::as_array))
+        .ok_or("a task line without its folders")?
         .iter()
         .map(|one| one.as_str().map(str::to_owned))
         .collect::<Option<Vec<_>>>()
-        .ok_or("a task's folder that is not a string")?;
+        .ok_or_else(|| "a task's folder that is not a string".to_owned())
+}
+
+fn start(v: &Value) -> Result<TaskFact, String> {
+    let ignored = folders(v, "ignored")?;
     Ok(TaskFact::Start {
         call: CallId(number(v, "call")?),
         contained: flag(v, "contained")?,
@@ -70,6 +79,11 @@ fn start(v: &Value) -> Result<TaskFact, String> {
 pub(super) fn decode(v: &Value) -> Result<TaskFact, String> {
     let (key, v) = (v.as_object().and_then(|map| map.iter().next())).ok_or("an empty task line")?;
     Ok(match key.as_str() {
+        "foreseen" => TaskFact::Foreseen {
+            call: CallId(number(v, "call")?),
+            writable: folders(v, "writable")?,
+            life_s: number(v, "life_s")?,
+        },
         "start" => start(v)?,
         "ask" => TaskFact::Ask {
             call: CallId(number(v, "call")?),

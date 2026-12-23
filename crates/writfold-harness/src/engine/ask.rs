@@ -172,6 +172,7 @@ impl Engine {
                     detail.shown = self.already_shown(&held);
                 }
                 detail.owed = owed;
+                detail.lasting = self.lasting_box(&held);
                 detail
             }),
         }));

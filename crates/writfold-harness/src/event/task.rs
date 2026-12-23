@@ -33,6 +33,14 @@ impl Default for Bounds {
 /// on disk before its process starts.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub enum TaskFact {
+    /// Said before the verdict of a call that would leave its command
+    /// running: what the box about it names.
+    Foreseen {
+        call: CallId,
+        /// The ignored folders it would write, and its life in seconds.
+        writable: Vec<String>,
+        life_s: u64,
+    },
     /// The running call `call` asks to leave its command running.
     Start {
         call: CallId,

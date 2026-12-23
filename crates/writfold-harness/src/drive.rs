@@ -223,6 +223,11 @@ impl Driver {
             shown.push(View::Owes { agent, what });
         }
         let refused = site == crate::site::Site::PreTool && wayout::refuses(verdict.decision);
+        // Before the verdict: the box it may raise names what was foreseen.
+        let before = call.filter(|_| site == crate::site::Site::PreTool);
+        if let Some(fact) = before.and_then(|call| ports.tools.task_foreseen(call)) {
+            self.push(Event::Task(Box::new(fact)));
+        }
         self.push(Event::Verdict {
             agent,
             site,

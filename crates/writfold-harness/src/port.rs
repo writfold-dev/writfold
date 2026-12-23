@@ -224,6 +224,12 @@ pub trait Tools: Sync {
         Err("this host leaves no command running".into())
     }
 
+    /// What the box about a call that would leave its command running has
+    /// to name, asked before its verdict is heard.
+    fn task_foreseen(&self, _call: &Call) -> Option<crate::event::TaskFact> {
+        None
+    }
+
     /// Whether a call the engine let go is about a background task, and the
     /// fact the engine is to decide before it runs, or why it cannot run.
     fn task_fact(&self, _call: &Call) -> Option<Result<crate::event::TaskFact, String>> {

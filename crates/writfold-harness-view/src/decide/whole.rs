@@ -60,6 +60,11 @@ pub fn whole(ask: &AskRow, who: &str, room: Room) -> Vec<Line> {
     if let Some(why) = &detail.why {
         titled("why (the agent's words)", &wrapped(why), &mut out, room);
     }
+    if let Some(kept) = &detail.lasting {
+        for (name, _, text) in super::facts::lasting(kept) {
+            titled(name, &wrapped(&text), &mut out, room);
+        }
+    }
     let owed = detail.owed.clone().unwrap_or_default();
     for (name, text) in [
         ("owed", owed.0),
