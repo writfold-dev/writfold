@@ -27,10 +27,10 @@ impl Engine {
         self.told = Some(Box::new(attach));
     }
 
-    /// The message `text` that just arrived, with what was told for it.
-    pub(super) fn arrived(&mut self, text: String) -> Waiting {
+    /// The operator sent `text`: it brings what was told for it.
+    pub(super) fn prompted(&mut self, agent: AgentId, text: String, out: &mut Vec<Command>) {
         let brings = self.told.take().filter(|one| one.text == text);
-        Waiting { text, brings }
+        self.prompt(agent, Waiting { text, brings }, out);
     }
 
     /// A prompt was released to `agent`: its calls wait for the request.
