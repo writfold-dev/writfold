@@ -4,8 +4,8 @@
 //! every `$ writfold` line on the page is a command the script runs (in
 //! order), every `writfold` command named in running text is one of those,
 //! and the output lines the page shows were printed.
+mod own_home;
 use std::path::Path;
-use std::process::Command;
 
 #[path = "scratch/mod.rs"]
 mod scratch;
@@ -31,7 +31,7 @@ fn rehearse() -> Result<String> {
     std::fs::create_dir_all(&bin)?;
     std::os::unix::fs::symlink(env!("CARGO_BIN_EXE_writfold"), bin.join("writfold"))?;
     let recipes = root().join("docs/guide/recipes");
-    let out = Command::new("sh")
+    let out = crate::own_home::command("sh")
         .arg(recipes.join("flow-health-rehearsal.sh"))
         .arg(scratch.join("run"))
         .env(

@@ -4,8 +4,9 @@
 //! environment. A commit from a shell with the marker and no session is
 //! refused; with no marker the word is met, with a line saying so, and the
 //! other requirements still hold; a session with a hole is refused.
+mod own_home;
 use std::path::Path;
-use std::process::{Command, Output};
+use std::process::Output;
 
 #[path = "scratch/mod.rs"]
 mod scratch;
@@ -22,10 +23,15 @@ fn kb(dir: &Path, rule: &str) -> Result {
         .nth(1)
         .and_then(|l| l.split('"').nth(1))
         .ok_or("id")?;
-    let git = |args: &[&str]| Command::new("git").args(args).current_dir(dir).output();
+    let git = |args: &[&str]| {
+        crate::own_home::command("git")
+            .args(args)
+            .current_dir(dir)
+            .output()
+    };
     std::fs::create_dir_all(dir)?;
     git(&["init", "-q", "-b", "main"])?;
-    let init = Command::new(env!("CARGO_BIN_EXE_writfold"))
+    let init = crate::own_home::command(env!("CARGO_BIN_EXE_writfold"))
         .args(["kb", "init", "--example", "vocabulary"])
         .current_dir(dir)
         .output()?;
@@ -36,7 +42,7 @@ fn kb(dir: &Path, rule: &str) -> Result {
 }
 
 fn commit(dir: &Path, extra: &[&str], env: &[(&str, &str)]) -> Result<Output> {
-    let mut cmd = Command::new(env!("CARGO_BIN_EXE_writfold"));
+    let mut cmd = crate::own_home::command(env!("CARGO_BIN_EXE_writfold"));
     cmd.args([
         "kb",
         "guard",

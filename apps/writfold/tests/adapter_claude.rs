@@ -6,8 +6,8 @@
 //! `adapter:claude-code@…`), never a check. Export refuses, rather than
 //! drops: an unknown key of the record, a tool with no mapping, a model
 //! hint Claude Code does not take; `--model` states a substitution.
+mod own_home;
 use std::path::{Path, PathBuf};
-use std::process::Command;
 
 #[path = "scratch/mod.rs"]
 mod scratch;
@@ -21,7 +21,7 @@ fn root() -> PathBuf {
 
 /// Run the rehearsal into `dir`; its whole output.
 fn rehearse(dir: &Path, bin: &Path) -> Result<String> {
-    let out = Command::new("sh")
+    let out = crate::own_home::command("sh")
         .arg(root().join("docs/guide/recipes/claude-code-rehearsal.sh"))
         .arg(dir)
         .env("PATH", path(bin))
@@ -46,7 +46,7 @@ fn path(bin: &Path) -> String {
 
 /// `claude_code.py export PKG [ARGS…]`: exit code and output.
 fn export(pkg: &Path, args: &[&str]) -> Result<(i32, String)> {
-    let out = Command::new("python3")
+    let out = crate::own_home::command("python3")
         .arg(root().join("plugins/writfold/adapter/claude_code.py"))
         .arg("export")
         .arg(pkg)

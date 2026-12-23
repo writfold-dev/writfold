@@ -16,7 +16,7 @@ fn tree(name: &str) -> Result<(Dir, PathBuf), String> {
         std::fs::create_dir_all(at.join(dir)).map_err(|e| e.to_string())?;
     }
     let init = std::process::Command::new("git")
-        .args(["init", "-q"])
+        .args(["init", "-q", "-b", "main"])
         .arg(at.path())
         .output()
         .map_err(|e| e.to_string())?;

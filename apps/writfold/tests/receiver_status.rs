@@ -1,13 +1,13 @@
 //! The offline half of #373: the actual wrapper, with local Git refs in
 //! place of the public upstream. No claim about GitHub dispatch or merging.
+mod own_home;
 use std::path::Path;
-use std::process::Command;
 
 type Result<T = ()> = std::result::Result<T, Box<dyn std::error::Error>>;
 
 fn rehearsal() -> Result<String> {
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
-    let output = Command::new("sh")
+    let output = crate::own_home::command("sh")
         .arg(root.join("docs/guide/recipes/receiver-status-rehearsal.sh"))
         .arg(env!("CARGO_BIN_EXE_writfold"))
         .env("GIT_ALLOW_PROTOCOL", "file")

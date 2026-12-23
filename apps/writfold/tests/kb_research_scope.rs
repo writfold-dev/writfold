@@ -5,8 +5,8 @@
 //! makes the receipt stale and the next run lists it; a clone without the
 //! kept manifest never reads it as met; a seed nothing references is an
 //! empty, complete manifest.
+mod own_home;
 use std::path::Path;
-use std::process::Command;
 
 #[path = "scratch/mod.rs"]
 mod scratch;
@@ -22,7 +22,7 @@ fn the_scope_gate_holds_only_a_complete_kept_walk() -> Result {
     std::fs::create_dir_all(&bin)?;
     std::os::unix::fs::symlink(env!("CARGO_BIN_EXE_writfold"), bin.join("writfold"))?;
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
-    let out = Command::new("sh")
+    let out = crate::own_home::command("sh")
         .arg(root.join("docs/guide/recipes/research-scope-rehearsal.sh"))
         .arg(&dir)
         .env(

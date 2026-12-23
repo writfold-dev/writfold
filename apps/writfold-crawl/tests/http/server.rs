@@ -3,7 +3,6 @@
 use std::io::{Read, Write};
 use std::net::{TcpListener, TcpStream};
 use std::path::PathBuf;
-use std::process::Command;
 use std::sync::{Arc, Mutex};
 use writfold_sources::snapshot::Report;
 
@@ -94,7 +93,7 @@ impl Dir {
         Ok(Self(p))
     }
     pub fn run(&self) -> Result<(i32, String), Box<dyn std::error::Error>> {
-        let out = Command::new(env!("CARGO_BIN_EXE_writfold-crawl"))
+        let out = crate::own_home::command(env!("CARGO_BIN_EXE_writfold-crawl"))
             .args(["run", "--config"])
             .arg(self.0.join("crawl.toml"))
             .arg("--store")
