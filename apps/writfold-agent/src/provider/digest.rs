@@ -2,7 +2,7 @@
 //! same model with no tools, the dropped part as text under a fixed
 //! instruction. It is words of the model's, never evidence, and the cut is
 //! made without it when it cannot be had.
-use super::{OpenAi, history::Item, plan, sse, stream, transport};
+use super::{OpenAi, history::Item, plan, sse, transport, wire::responses};
 use crate::providers::models;
 use serde_json::json;
 use writfold_harness::{
@@ -109,8 +109,8 @@ impl OpenAi {
     }
 }
 
-fn read(got: &transport::Got) -> (Result<stream::Reply, String>, Option<Used>) {
-    let (mut parser, mut reader) = (sse::Sse::default(), stream::Reader::default());
+fn read(got: &transport::Got) -> (Result<responses::Reply, String>, Option<Used>) {
+    let (mut parser, mut reader) = (sse::Sse::default(), responses::Reader::default());
     for frame in parser.feed(&got.body) {
         reader.frame(&frame);
     }

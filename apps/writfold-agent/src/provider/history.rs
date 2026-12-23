@@ -4,7 +4,7 @@
 //! so the same events always make the same request.
 use super::replayed::{self, Kept};
 use super::tools::again;
-use serde_json::{Value, json};
+use serde_json::Value;
 use std::collections::BTreeMap;
 use writfold_core::{native::compact, packet};
 use writfold_harness::{
@@ -76,29 +76,6 @@ impl Item {
     /// nor what an earlier cut left.
     fn goes(&self) -> bool {
         !matches!(self, Item::Prompt(_) | Item::Left(_))
-    }
-
-    pub fn wire(&self) -> Value {
-        match self {
-            Item::Prompt(text) | Item::User(text) | Item::Left(text) => {
-                json!({"role": "user", "content": text})
-            }
-            Item::Start(rows, at) => {
-                let (source, text) = rows.get(*at).cloned().unwrap_or_default();
-                json!({"role": "user", "content": format!("[{source}] {text}")})
-            }
-            Item::Said(text) => json!({"type": "message", "role": "assistant",
-                "content": [{"type": "output_text", "text": text}]}),
-            Item::Call {
-                id,
-                name,
-                arguments,
-            } => json!({"type": "function_call", "call_id": id, "name": name,
-                        "arguments": arguments}),
-            Item::Output { id, text } => {
-                json!({"type": "function_call_output", "call_id": id, "output": text})
-            }
-        }
     }
 }
 

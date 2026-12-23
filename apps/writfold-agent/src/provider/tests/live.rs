@@ -2,7 +2,7 @@
 //! painted text equals the reply's text however the stream is chunked, and
 //! on a stream that drips, words are seen before the response ends.
 use super::*;
-use crate::provider::{Endpoint, OpenAi, Secret, live::Tap, sse::Sse, stream::Reader};
+use crate::provider::{Endpoint, OpenAi, Secret, live::Tap, sse::Sse, wire::responses::Reader};
 use std::io::{Read, Write};
 use std::net::TcpListener;
 use std::sync::{Arc, Mutex, mpsc};

@@ -1,5 +1,5 @@
 use super::*;
-use crate::provider::{history::*, retry::*, sse::*, stream::*, tools};
+use crate::provider::{history::*, retry::*, sse::*, tools, wire::responses::*};
 use std::time::Duration;
 use writfold_harness::{
     event::Released,

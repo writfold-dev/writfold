@@ -16,7 +16,6 @@
 //! proof is filed as writfold-dev/writfold#541.
 use crate::cancels::Cancels;
 use crate::providers::{self, Provider, key::Held};
-use serde_json::{Value, json};
 use std::sync::Arc;
 use writfold_harness::{
     event::{ModelChoice, Released, Used},
@@ -36,10 +35,10 @@ mod replayed;
 mod reply;
 mod retry;
 mod sse;
-mod stream;
 mod tape;
 mod tools;
 mod transport;
+mod wire;
 
 #[cfg(test)]
 mod tests;
@@ -194,25 +193,6 @@ impl OpenAi {
     /// of a second, and no other agent's.
     pub fn canceller(&self) -> Arc<Cancels> {
         self.cancels.clone()
-    }
-
-    /// The request body for `agent`'s conversation as it stands.
-    pub fn body(&self, agent: AgentId) -> String {
-        let brief = (self.brief.iter()).map(|row| json!({"role": "developer", "content": row}));
-        let input: Vec<Value> = brief
-            .chain(self.history.wire(agent))
-            .map(|wire| if self.plan { plan::item(wire) } else { wire })
-            .collect();
-        let tools = tools::offered(&self.withheld);
-        let tools = if self.plan { plan::tools(tools) } else { tools };
-        let (model, effort) = self.named(agent);
-        let mut body = json!({"model": model, "instructions": INSTRUCTIONS, "input": input,
-               "tools": tools, "parallel_tool_calls": true,
-               "stream": true, "store": false});
-        if let Some(effort) = effort {
-            body["reasoning"] = json!({"effort": effort});
-        }
-        body.to_string()
     }
 
     /// How the next request is paid for, read before its bytes are built.
@@ -453,7 +433,7 @@ impl OpenAi {
                 return steps;
             }
         };
-        let (mut parser, mut reader) = (sse::Sse::default(), stream::Reader::default());
+        let (mut parser, mut reader) = (sse::Sse::default(), wire::responses::Reader::default());
         for frame in parser.feed(&got.body) {
             reader.frame(&frame);
         }

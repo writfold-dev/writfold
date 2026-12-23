@@ -4,9 +4,9 @@
 //! stream ended in a terminal event: a call is complete only at its
 //! `output_item.done`, and a stream that stops anywhere else is a failure
 //! that keeps its text and drops every call.
-use super::sse::Frame;
-use serde_json::Value;
-use writfold_harness::event::Used;
+use super::super::{INSTRUCTIONS, OpenAi, history::Item, plan, sse::Frame, tools};
+use serde_json::{Value, json};
+use writfold_harness::{event::Used, id::AgentId};
 
 /// One complete function call.
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -64,7 +64,7 @@ fn used(usage: &Value) -> Used {
 
 fn message(value: &Value) -> String {
     let code = value["code"].as_str().or(value["error"]["code"].as_str());
-    if let Some(advice) = code.and_then(super::plan::advice) {
+    if let Some(advice) = code.and_then(plan::advice) {
         return advice;
     }
     let said = value["message"]
@@ -192,5 +192,51 @@ pub fn words(frame: &Frame) -> (Option<String>, bool) {
         }
         "response.completed" | "response.incomplete" | "response.failed" | "error" => (None, true),
         _ => (None, false),
+    }
+}
+
+impl OpenAi {
+    /// The request body for `agent`'s conversation as it stands.
+    pub fn body(&self, agent: AgentId) -> String {
+        let brief = (self.brief.iter()).map(|row| json!({"role": "developer", "content": row}));
+        let input: Vec<Value> = brief
+            .chain(self.history.wire(agent))
+            .map(|wire| if self.plan { plan::item(wire) } else { wire })
+            .collect();
+        let tools = tools::offered(&self.withheld);
+        let tools = if self.plan { plan::tools(tools) } else { tools };
+        let (model, effort) = self.named(agent);
+        let mut body = json!({"model": model, "instructions": INSTRUCTIONS, "input": input,
+               "tools": tools, "parallel_tool_calls": true,
+               "stream": true, "store": false});
+        if let Some(effort) = effort {
+            body["reasoning"] = json!({"effort": effort});
+        }
+        body.to_string()
+    }
+}
+
+impl Item {
+    pub fn wire(&self) -> Value {
+        match self {
+            Item::Prompt(text) | Item::User(text) | Item::Left(text) => {
+                json!({"role": "user", "content": text})
+            }
+            Item::Start(rows, at) => {
+                let (source, text) = rows.get(*at).cloned().unwrap_or_default();
+                json!({"role": "user", "content": format!("[{source}] {text}")})
+            }
+            Item::Said(text) => json!({"type": "message", "role": "assistant",
+                "content": [{"type": "output_text", "text": text}]}),
+            Item::Call {
+                id,
+                name,
+                arguments,
+            } => json!({"type": "function_call", "call_id": id, "name": name,
+                        "arguments": arguments}),
+            Item::Output { id, text } => {
+                json!({"type": "function_call_output", "call_id": id, "output": text})
+            }
+        }
     }
 }
