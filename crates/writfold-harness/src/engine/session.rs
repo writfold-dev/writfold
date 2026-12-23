@@ -5,7 +5,7 @@
 //! turn: neither moves the turn kernel, and `session-end` cannot block.
 use super::Engine;
 use crate::{
-    event::{Command, ModelChoice, View},
+    event::{Command, View},
     id::{AgentId, Consult},
     site::{Site, Verdict},
     turn::Ended,
@@ -25,12 +25,6 @@ pub fn reason(how: Option<Ended>) -> &'static str {
 }
 
 impl Engine {
-    /// The operator chose the model: the adapter is told, and the screen.
-    pub(super) fn use_model(choice: ModelChoice, out: &mut Vec<Command>) {
-        out.push(Command::Use(choice.clone()));
-        out.push(Command::Show(View::Model(choice)));
-    }
-
     /// Ask a session site. The answer is [`Event::Verdict`] naming this
     /// consult; one that does not come by the deadline is undecided.
     pub(crate) fn session_site(

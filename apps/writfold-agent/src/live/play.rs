@@ -171,6 +171,7 @@ impl Table<'_> {
         let home = std::env::home_dir();
         Fields {
             model: Some(model.id.clone()),
+            effort: model.effort.clone(),
             session: Some(at.session.clone()),
             plan: self.source.plan(),
             folder: Some(escape(&crate::instructions::shown(
@@ -192,7 +193,7 @@ impl Table<'_> {
         mut earlier: Earlier,
     ) -> io::Result<Next> {
         let mut signin = SignIn::new(self.source.clone());
-        let mut catalogue = Catalogue::new(self.source.clone(), self.ids.clone());
+        let mut catalogue = Catalogue::new(self.source.clone(), self.ids.clone(), at);
         let looks = Looks::new();
         let mut scene = Scene::default();
         scene.opened(&self.opening(present, (live, at)));
@@ -258,6 +259,14 @@ impl Table<'_> {
                     }
                     return Ok(Next::Leave);
                 }
+                Step::Allow { id, on } => catalogue.allow(present, (&id, on), &scene, live),
+                Step::Slash(Command::Model(choice, force)) => {
+                    match present.refusal(&choice).filter(|_| !force) {
+                        Some(why) => scene.note(&escape(&why)),
+                        None => send(live, Event::Model(choice)),
+                    }
+                    present.clock.mark(Cause::Input);
+                }
                 step => act(step, live, &scene),
             }
         }
@@ -316,7 +325,7 @@ fn act(step: Step, live: &Live, scene: &Scene) {
         Step::Stop(agent) => return stop(live, scene, agent),
         Step::Interrupt => return stop(live, scene, AgentId::MAIN),
         // The loop's own.
-        Step::Continue | Step::Login | Step::Auth(_) | Step::Quit => return,
+        Step::Continue | Step::Login | Step::Auth(_) | Step::Allow { .. } | Step::Quit => return,
     };
     send(live, event);
 }
@@ -346,7 +355,7 @@ fn command_event(command: Command) -> Option<Event> {
         Command::Approvals => Some(Event::ListApprovals),
         Command::Dismiss => Some(Event::Uncertain(Count::Dismissed)),
         Command::Revoke(approval) => Some(Event::Revoke { approval }),
-        Command::Model(choice) => Some(Event::Model(choice)),
+        Command::Model(choice, _) => Some(Event::Model(choice)),
         Command::Compact(words) => Some(Event::Compact { asked: Some(words) }),
         // Signing in is the loop's own (`signin`); the engine gets only
         // the mode it changed to. Help and leaving are the presenter's.
@@ -369,7 +378,7 @@ fn command_event(command: Command) -> Option<Event> {
     }
 }
 
-fn send(live: &Live, event: Event) {
+pub(super) fn send(live: &Live, event: Event) {
     tell(live, Msg::Event(event));
 }
 

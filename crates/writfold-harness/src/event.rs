@@ -4,7 +4,11 @@
 //! everything the engine can cause. [`View`] is what a presentation is
 //! told; it carries no authority and nothing reads it back.
 mod count;
+mod model;
+mod tree;
 pub use count::Count;
+pub use model::ModelChoice;
+pub use tree::Tree;
 
 use crate::{
     bus::Sender,
@@ -136,6 +140,10 @@ pub enum Event {
     /// The agent profiles the project declares, told once before the
     /// session starts (#531). Journaled: a resume spawns the same children.
     Profiles(Vec<crate::profile::Profile>),
+    /// The session's model, the lists of models a child may run on and what
+    /// each takes (#975), told at each start. Journaled: a resume chooses
+    /// the same.
+    Children(Box<crate::children::Told>),
     /// The instruction files the host loaded for the model and the ones it
     /// left out (#846): names, sizes and digests, never their text.
     Instructions(crate::instructions::Told),
@@ -273,27 +281,6 @@ impl Used {
     }
 }
 
-/// The work tree against `HEAD` and its upstream, as Git last said.
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub enum Tree {
-    /// Not said yet, or there is nothing to ask.
-    Unknown,
-    /// Git took too long to count.
-    Uncounted,
-    Counted {
-        changed: u64,
-        ahead: u64,
-        behind: u64,
-    },
-}
-
-impl Default for Tree {
-    /// Nothing is said yet.
-    fn default() -> Self {
-        Tree::Unknown
-    }
-}
-
 /// What an agent has spent in this session: requests sent, and the sums of
 /// what the provider reported (#850).
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
@@ -318,14 +305,6 @@ impl Spent {
         plus(&mut self.used.cached, one.cached);
         plus(&mut self.used.output, one.output);
     }
-}
-
-/// A model and how hard it is asked to think: what a request names.
-#[derive(Clone, Debug, Default, Eq, PartialEq)]
-pub struct ModelChoice {
-    pub id: String,
-    /// The provider's word for the effort; none sends no such field.
-    pub effort: Option<String>,
 }
 
 pub use writfold_core::native::approval::{Answer, Mode};
@@ -418,8 +397,9 @@ pub enum Command {
     /// only tells the edge to stop the process, which ends its descendants
     /// with it. Not a result: nothing is recorded or released for it.
     Cancel { call: Call },
-    /// Requests name this model from now on. Not answered.
-    Use(ModelChoice),
+    /// `agent`'s requests name this model from now on: the main agent's
+    /// after `/model`, a child's from its start. Not answered.
+    Use { agent: AgentId, choice: ModelChoice },
     /// Tell the presentation.
     Show(View),
     /// A call was released (#527): the host journals one line for it,
@@ -508,6 +488,13 @@ pub enum View {
         to: String,
         text: String,
         reason: String,
+    },
+    /// The model `agent`'s requests name from here on (#976), and who
+    /// named it: a child's at its start, the main agent's when it changes.
+    AgentModel {
+        agent: AgentId,
+        choice: ModelChoice,
+        source: crate::children::Source,
     },
     AgentAdded {
         agent: AgentId,

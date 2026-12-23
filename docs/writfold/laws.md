@@ -3837,7 +3837,7 @@ taking_needs_all (theirs ownTree ended done baseAncestor clean : Bool) (h : taki
 ```
 
 - Implemented by: `native.fleet.taking`
-- Caught by: `fleet-law-taking-any-caller`, `fleet-law-taking-running`
+- Caught by: `fleet-law-adopt-moved`, `fleet-law-adopt-twice`, `fleet-law-taking-any-caller`, `fleet-law-taking-running`
 
 ### `Calculus.Fleet.only_the_parent_takes`
 
@@ -4530,7 +4530,7 @@ violation_survives_gap (changes : List Landed) (complete write contained : Bool)
 ```
 
 - Implemented by: `native.run.attribute`, `native.run.violates`
-- Caught by: `run-law-no-violation`
+- Caught by: `run-law-elsewhere-counted`, `run-law-no-violation`
 
 ### `Calculus.Run.unguarded_never_set_aside`
 
@@ -4552,7 +4552,7 @@ readonly_root_never_written (changes : List Landed) (complete write contained : 
 ```
 
 - Implemented by: `native.run.attribute`
-- Caught by: `run-law-root-written`
+- Caught by: `run-law-root-written`, `run-law-uncontained-set-aside`
 
 ### `Calculus.Run.clean_needs_complete`
 
@@ -4563,7 +4563,7 @@ clean_needs_complete (changes : List Landed) (complete write contained : Bool) (
 ```
 
 - Implemented by: `native.run.attribute`
-- Caught by: `run-law-gap-clean`
+- Caught by: `run-law-elsewhere-counted`, `run-law-gap-clean`
 
 ### `Calculus.Run.contained_readonly_never_violates`
 
@@ -4574,7 +4574,7 @@ contained_readonly_never_violates (changes : List Landed) (complete : Bool) (h :
 ```
 
 - Implemented by: `native.run.attribute`
-- Caught by: `run-law-contained-ignored`, `run-law-elsewhere-counted`
+- Caught by: `run-law-contained-ignored`, `run-law-elsewhere-counted`, `run-law-gap-clean`
 
 ### `Calculus.Run.contained_reserved_set_aside`
 
@@ -4585,7 +4585,7 @@ contained_reserved_set_aside (changes : List Landed) (complete write : Bool) (h 
 ```
 
 - Implemented by: `native.run.attribute`
-- Caught by: `run-law-contained-ignored`, `run-law-reserved-could`
+- Caught by: `run-law-contained-ignored`, `run-law-elsewhere-counted`, `run-law-reserved-could`
 
 ### `Calculus.Run.uncontained_as_before`
 
@@ -4616,7 +4616,7 @@ elsewhere_never_counted (changes : List Landed) (complete write contained : Bool
 ```
 
 - Implemented by: `native.run.attribute`
-- Caught by: `run-law-aside-miscounted`
+- Caught by: `run-law-elsewhere-counted`, `run-law-aside-miscounted`, `run-law-gap-clean`
 
 ### `Calculus.Run.agent_never_open`
 

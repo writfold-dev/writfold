@@ -325,6 +325,15 @@ theorem approval_within_loop_spec (granted : Slice (alloc.vec.Vec U64)) (path : 
       simpa [WP.spec_ok, Calculus.Approval.within] using inv
   · simp
 
+/-- Whether a path is a granted folder or lies under one, for every input. -/
+theorem approval_within_implements (granted : Slice (alloc.vec.Vec U64)) (path : Slice U64) :
+    native.approval.within granted path ⦃ r =>
+      r = Calculus.Approval.within (pathsOf granted) (path.val.map (·.val)) ⦄ := by
+  unfold native.approval.within
+  apply WP.spec_mono (approval_within_loop_spec granted path false)
+  intro r hr
+  simpa using hr
+
 /-- Whether the approved folders cover one folder. -/
 theorem approval_covered_implements (granted : Slice (alloc.vec.Vec U64))
     (f : native.approval.Folder) :
@@ -417,6 +426,13 @@ theorem approval_named_loop_spec (granted : Slice U64) (host : U64) :
     · rw [List.drop_of_length_le (by simp; scalar_tac)] at inv
       simpa [WP.spec_ok] using inv
   · simp
+
+/-- Whether a host is one of the approved, for every list. -/
+theorem approval_named_implements (granted : Slice U64) (host : U64) :
+    native.approval.named granted host ⦃ r =>
+      r = decide (host.val ∈ granted.val.map (·.val)) ⦄ := by
+  unfold native.approval.named
+  exact approval_named_loop_spec granted host
 
 theorem approval_covers_hosts_loop_spec (granted asked : Slice U64) :
     native.approval.covers_hosts_loop granted asked true 0#usize ⦃ r =>

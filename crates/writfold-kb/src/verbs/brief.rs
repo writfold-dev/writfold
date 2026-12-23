@@ -58,7 +58,12 @@ pub fn brief(session: &Session<'_>, home: &Home, budget: usize) -> Result<Answer
     answer.notes.extend(left);
     sections.push(("open", open(session, scope)?));
     sections.push(("decisions", decisions(session, scope)?));
-    sections.push(("commits", commits(session, scope, since.as_deref())?));
+    let since = since.as_deref().and_then(boundary);
+    let listed = commits(session, scope, since.as_deref())?;
+    if let Some(since) = since.filter(|_| !listed.is_empty()) {
+        answer.notes.push(format!("commits listed since {since}"));
+    }
+    sections.push(("commits", listed));
     let (stale, unchecked) = stale(session, scope)?;
     if !stale.is_empty() {
         answer.counts.push(("stale", stale.len()));
@@ -189,7 +194,6 @@ fn commits(session: &Session<'_>, scope: Option<&str>, since: Option<&str>) -> R
         Some(name) => format!("{}{name}", repo.prefix),
         None => repo.pathspec().to_owned(),
     };
-    let since = since.map(|s| s.get(..10).unwrap_or(s));
     let found = kb_log(
         git,
         repo.reads(),
@@ -210,6 +214,27 @@ fn commits(session: &Session<'_>, scope: Option<&str>, since: Option<&str>) -> R
         .collect())
 }
 
+/// What Git is told to list commits from: a recorded time that names its
+/// zone as it is, else midnight UTC of the recorded day. Git reads a bare
+/// date as that day at the time of day it is now, so none is passed.
+fn boundary(recorded: &str) -> Option<String> {
+    let shaped = |text: &str, shape: &str| {
+        text.len() == shape.len()
+            && (text.bytes().zip(shape.bytes())).all(|(byte, at)| match at {
+                b'0' => byte.is_ascii_digit(),
+                _ => byte == at,
+            })
+    };
+    let zoned = ["0000-00-00T00:00:00Z", "0000-00-00T00:00:00+00:00"]
+        .iter()
+        .any(|shape| shaped(recorded, shape));
+    if zoned {
+        return Some(recorded.to_owned());
+    }
+    let day = recorded.get(..10).filter(|day| shaped(day, "0000-00-00"))?;
+    Some(format!("{day}T00:00:00Z"))
+}
+
 fn stale(session: &Session<'_>, scope: Option<&str>) -> Result<(Vec<Row>, usize)> {
     let prefix = scope.map(|s| format!("{s}/")).unwrap_or_default();
     let mut statement = session.conn.prepare_cached(
@@ -219,4 +244,23 @@ fn stale(session: &Session<'_>, scope: Option<&str>) -> Result<(Vec<Row>, usize)
         .query_map([prefix], |r| r.get::<_, String>(0))?
         .collect::<rusqlite::Result<Vec<_>>>()?;
     cached_verdicts(session, &paths, 5)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::boundary;
+
+    #[test]
+    fn git_is_never_given_a_date_without_a_time_and_a_zone() {
+        let midnight = Some("2026-11-11T00:00:00Z".to_owned());
+        for recorded in ["2026-11-11", "2026-11-11T13:00:00", "2026-11-11 and after"] {
+            assert_eq!(boundary(recorded), midnight, "{recorded}");
+        }
+        for recorded in ["2026-11-11T13:00:05Z", "2026-11-11T13:00:05+00:00"] {
+            assert_eq!(boundary(recorded).as_deref(), Some(recorded));
+        }
+        for recorded in ["", "yesterday", "11-11-2026"] {
+            assert_eq!(boundary(recorded), None, "{recorded}");
+        }
+    }
 }

@@ -88,6 +88,10 @@ pub struct Present {
     rewind: Option<List>,
     login: Option<crate::login::Dialog>,
     note: Option<String>,
+    /// The model the list asks about before allowing it (#1010), and whether
+    /// the operator's file has a `children` list at all.
+    asking: Option<String>,
+    listed_children: bool,
     /// The context size at which a cut is asked for; zero for never (#560).
     pub cut_at: u64,
     /// The models `/model` lists, and the one a new session uses (#848).
@@ -157,6 +161,8 @@ impl Present {
             rewind: None,
             login: None,
             note: None,
+            asking: None,
+            listed_children: false,
             cut_at: 0,
             models: Models::default(),
             sessions: Sessions::default(),
@@ -209,6 +215,7 @@ impl Present {
             // The empty draft after Enter must not wipe what Enter said.
             if !text.is_empty() {
                 self.note = None;
+                self.asking = None;
             }
         }
         if let Some(text) = self.filled.take()

@@ -63,7 +63,7 @@ fn the_lists_name_what_cannot_be_used_and_why() -> TestResult {
     std::fs::write(at.join(".writfold/agents/bad.toml"), "not toml")?;
     std::fs::write(
         at.join(".writfold/agents/helper.toml"),
-        "schema = \"writfold-agent-profile/1\"\nid = \"helper\"\ndescription = \"d\"\nfuel = 7\ninstructions = \"Help.\"\n",
+        "schema = \"writfold-agent-profile/2\"\nid = \"helper\"\ndescription = \"d\"\nfuel = 7\ninstructions = \"Help.\"\n",
     )?;
     let listed = crate::skills::Skills::open(&at, &at).listed();
     let rows: Vec<_> = (listed.iter())

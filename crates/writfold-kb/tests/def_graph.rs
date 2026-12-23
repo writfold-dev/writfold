@@ -45,7 +45,7 @@ fn skill(id: &str, extra: &str) -> String {
 
 fn agent(id: &str, extra: &str) -> String {
     format!(
-        "schema = \"writfold-agent-profile/1\"\nid = \"{id}\"\n{extra}model = \"m\"\ninstructions = \"Do it.\"\n"
+        "schema = \"writfold-agent-profile/2\"\nid = \"{id}\"\n{extra}model = \"m\"\ninstructions = \"Do it.\"\n"
     )
 }
 

@@ -82,7 +82,7 @@ pub(crate) fn spent(scene: &Scene, row: &AgentRow) -> (Option<String>, Option<St
 }
 
 /// The lane, the glyph by state and the name, padded to the words.
-fn left(row: &AgentRow, depth: usize, focused: bool, room: Room) -> Line {
+fn left((row, model): (&AgentRow, Option<&str>), depth: usize, focused: bool, room: Room) -> Line {
     let mut line = Line::new(Tone::Accent, if focused { "❯ " } else { "  " });
     line.push(Tone::Plain, &"  ".repeat(depth));
     let (glyph, tone) = match (row.parent, row.active, row.ended) {
@@ -98,12 +98,21 @@ fn left(row: &AgentRow, depth: usize, focused: bool, room: Room) -> Line {
         (Some(_), _, _) => Tone::Amber,
     };
     line.push(name, &row.name);
+    if let Some(model) = model {
+        line.push(Tone::Plain, "  ");
+        line.push(Tone::Dim, model);
+    }
     let used = cells(&line.text, room);
     line.push(Tone::Plain, &spaces(WORDS.saturating_sub(used).max(1)));
     line
 }
 
-fn laid(scene: &Scene, row: &AgentRow, depth: usize, focused: bool, room: Room) -> Row {
+fn laid(
+    scene: &Scene,
+    row: &AgentRow,
+    (depth, focused, tagged): (usize, bool, bool),
+    room: Room,
+) -> Row {
     let (words, tone) = match scene.waiting_place(row.agent) {
         Some(place) => (waiting(place), Tone::Amber),
         None => (row.status.clone(), Tone::Dim),
@@ -111,7 +120,10 @@ fn laid(scene: &Scene, row: &AgentRow, depth: usize, focused: bool, room: Room) 
     let (time, used) = spent(scene, row);
     let requests = (row.spent.granted).map(|granted| format!("{}/{granted}", row.spent.requests));
     Row {
-        left: left(row, depth, focused, room),
+        left: {
+            let model = scene.other_model(row.agent).filter(|_| tagged);
+            left((row, model.as_deref()), depth, focused, room)
+        },
         flag: match row.mail {
             0 => String::new(),
             mail => format!("✉ {mail}"),
@@ -294,6 +306,30 @@ pub fn agent_rows(scene: &Scene, room: Room, focus: Option<AgentId>) -> Vec<Line
     agent_rows_with(scene, room, focus).0
 }
 
+/// The rows with their numbers' columns. A child's model is named where it
+/// takes no number's place and leaves the words readable (#976).
+fn fitted_rows(
+    scene: &Scene,
+    shown: &[(&AgentRow, usize, bool)],
+    sum: Option<&str>,
+    room: Room,
+) -> (Vec<Row>, Columns) {
+    let build = |tagged: bool| -> (Vec<Row>, Columns) {
+        let rows: Vec<Row> = (shown.iter())
+            .map(|(row, depth, focused)| laid(scene, row, (*depth, *focused, tagged), room))
+            .collect();
+        let columns = Columns::fitted(&rows, sum, room);
+        (rows, columns)
+    };
+    let (plain, named) = (build(false), build(true));
+    let whole = named.1.widths == plain.1.widths && named.1.word == plain.1.word;
+    if whole && named.1.legible(&named.0, room) {
+        named
+    } else {
+        plain
+    }
+}
+
 /// [`agent_rows`], and which agent each row is (none for the count line):
 /// what a press on a row means.
 pub fn agent_rows_with(
@@ -315,13 +351,13 @@ pub fn agent_rows_with(
         .saturating_sub(window)
         .min(roster.len().saturating_sub(window));
     let find = |agent: AgentId| scene.agents.iter().find(|row| row.agent == agent);
-    let (mut rows, mut hits, mut folded) = (Vec::new(), Vec::new(), Vec::new());
+    let (mut shown, mut hits, mut folded) = (Vec::new(), Vec::new(), Vec::new());
     for (place, (agent, depth)) in roster.iter().enumerate() {
         let Some(row) = find(*agent) else {
             continue;
         };
         if place >= first && place < first.saturating_add(window) {
-            rows.push(laid(scene, row, *depth, focus == Some(*agent), room));
+            shown.push((row, *depth, focus == Some(*agent)));
             hits.push(Some(*agent));
         } else {
             folded.push(row);
@@ -329,7 +365,7 @@ pub fn agent_rows_with(
     }
     let more = (!folded.is_empty()).then(|| Folded::of(scene, &folded));
     let sum = more.as_ref().and_then(|more| more.tokens.as_deref());
-    let columns = Columns::fitted(&rows, sum, room);
+    let (rows, columns) = fitted_rows(scene, &shown, sum, room);
     let mut out: Vec<Line> = (rows.into_iter())
         .map(|row| drawn(row, &columns, room))
         .collect();

@@ -291,7 +291,7 @@ fn accept(text: &str) -> TestResult {
         }
         "writfold-tool/1" => manifest(writfold_kb::agents::DefKind::Tool, text, &map),
         "writfold-skill/1" => manifest(writfold_kb::agents::DefKind::Skill, text, &map),
-        "writfold-agent-profile/1" => manifest(writfold_kb::agents::DefKind::Agent, text, &map),
+        "writfold-agent-profile/2" => manifest(writfold_kb::agents::DefKind::Agent, text, &map),
         schema @ ("writfold-asset-kind/1" | "writfold-relation/1" | "writfold-lifecycle/1") => {
             vocabulary(schema, text, &map)
         }
