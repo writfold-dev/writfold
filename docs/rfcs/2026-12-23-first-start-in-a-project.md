@@ -50,7 +50,7 @@ of what blocks real work.
 
 Since then #956 asks about a program's folder, and #981 keeps an answer
 for read-only folders for a session. Read against the code at
-`origin/join/89` (`apps/writfold-agent/src/roots/offer.rs`), four things
+`origin/join/89` (`apps/writfold-agent/src/roots/offer.rs`), five things
 remain:
 
 | Seen in the code | What it does to a person |
