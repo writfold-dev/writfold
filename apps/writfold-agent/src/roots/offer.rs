@@ -218,6 +218,7 @@ fn fits(folder: &Path, home: &Path, tree: &Path, roots: &Roots) -> bool {
     // With the operator's file unread, what they added is unknown.
     let sign_in = roots.problem.is_some()
         || bars_a_root(folder, home, &roots.signin)
+        || cargo::tells_a_sign_in(folder)
         || !credentials(folder).is_ok_and(|found| found.is_empty());
     plain
         && fit(

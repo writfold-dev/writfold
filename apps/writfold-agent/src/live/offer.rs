@@ -109,6 +109,12 @@ pub(super) fn box_of(first: &First, home: &Path) -> Offer {
         }
     }
     let left_out = first.left_out.iter().map(|folder| {
+        if folder.parent().is_some_and(|db| db.ends_with("git/db")) {
+            let folder = shown(folder, home);
+            return format!(
+                "{folder}, whose Git files name a URL with a sign-in. cargo cannot use it in commands."
+            );
+        }
         let bin = folder.with_file_name("bin");
         let npm = std::fs::canonicalize(bin.join("npm"));
         let says = if npm.is_ok_and(|real| real.starts_with(folder)) {
