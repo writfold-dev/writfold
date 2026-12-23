@@ -202,7 +202,7 @@ fn a_yes_counts_and_keeps_only_what_may_still_be_shown() -> TestResult {
 }
 
 #[test]
-fn a_left_out_lib_does_not_hide_the_bin_of_the_link_inside_it() -> TestResult {
+fn the_first_box_names_the_bin_of_npms_package_and_not_the_lib_around_it() -> TestResult {
     let at = at("first-inside")?;
     std::fs::write(at.tree.join("package.json"), "{}")?;
     let real = at.home.join("node/lib/node_modules/npm/bin/npm-cli.js");
@@ -215,7 +215,7 @@ fn a_left_out_lib_does_not_hide_the_bin_of_the_link_inside_it() -> TestResult {
         ..Machine::default()
     };
     let asked = session(&at, true).first(&machine).ok_or("asked")?;
-    assert_eq!(asked.left_out, [at.home.join("node/lib")]);
+    assert!(asked.left_out.is_empty(), "{:?}", asked.left_out);
     let inner = at.home.join("node/lib/node_modules/npm/bin");
     assert_eq!(asked.folders, [bin, inner]);
     Ok(())

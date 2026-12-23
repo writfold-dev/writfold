@@ -132,15 +132,15 @@ fn a_compiler_beside_the_program_names_libexec_and_the_c_libraries() -> TestResu
     Ok(())
 }
 
-/// `npm` is a link into `lib/node_modules`, and `node` needs `lib` itself.
+/// `yarn` is a link into `lib/node_modules`, and loads from `lib` itself.
 #[test]
 fn a_program_that_lies_in_the_lib_beside_its_link_names_that_lib() -> TestResult {
-    let at = at("npm")?;
+    let at = at("yarn")?;
     let prefix = at.home.join(".nvm/versions/node/v24");
-    program(&prefix.join("lib/node_modules/npm/bin/npm-cli.js"))?;
+    program(&prefix.join("lib/node_modules/yarn/bin/yarn.js"))?;
     std::fs::create_dir_all(prefix.join("bin"))?;
     let npm = prefix.join("bin/npm");
-    symlink("../lib/node_modules/npm/bin/npm-cli.js", &npm)?;
+    symlink("../lib/node_modules/yarn/bin/yarn.js", &npm)?;
     let shared = session(&at, true);
     let words = asked(&shared, 1, &npm).ok_or("asked")?;
     assert_eq!(
@@ -149,6 +149,65 @@ fn a_program_that_lies_in_the_lib_beside_its_link_names_that_lib() -> TestResult
     );
     shared.answer(&words, "Yes");
     assert_eq!(shared.now().bind, [prefix.join("bin"), prefix.join("lib")]);
+    Ok(())
+}
+
+/// npm's package holds an `.npmrc` of its own (#1112): the parts it runs
+/// from are named, and neither the package nor the `lib` around it.
+#[test]
+fn npm_names_the_parts_of_its_package_and_no_folder_with_its_npmrc() -> TestResult {
+    let at = at("npm")?;
+    let prefix = at.home.join(".nvm/versions/node/v24");
+    let package = prefix.join("lib/node_modules/npm");
+    program(&package.join("bin/npm-cli.js"))?;
+    for folder in ["lib", "node_modules"] {
+        std::fs::create_dir_all(package.join(folder))?;
+    }
+    for file in ["index.js", "package.json", ".npmrc"] {
+        std::fs::write(package.join(file), "made")?;
+    }
+    std::fs::create_dir_all(prefix.join("bin"))?;
+    let npm = prefix.join("bin/npm");
+    symlink("../lib/node_modules/npm/bin/npm-cli.js", &npm)?;
+    let shared = session(&at, true);
+    let words = asked(&shared, 1, &npm).ok_or("asked")?;
+    shared.answer(&words, "Yes");
+    let part = |name: &str| package.join(name);
+    let shown = [
+        prefix.join("bin"),
+        part("bin"),
+        part("index.js"),
+        part("lib"),
+        part("node_modules"),
+        part("package.json"),
+    ];
+    let roots = shared.now();
+    assert_eq!(roots.bind, shown, "{words}");
+    assert_eq!(roots.path, [prefix.join("bin"), part("bin")]);
+    let secret = part(".npmrc");
+    assert!(!roots.bind.iter().any(|bound| secret.starts_with(bound)));
+    Ok(())
+}
+
+/// A part that is a link, or holds a credential file, is not shown.
+#[test]
+fn a_part_of_npm_passes_the_same_checks_as_any_folder() -> TestResult {
+    let at = at("npm-bad")?;
+    let prefix = at.home.join("node");
+    let package = prefix.join("lib/node_modules/npm");
+    program(&package.join("bin/npm-cli.js"))?;
+    std::fs::create_dir_all(package.join("node_modules/dep"))?;
+    std::fs::write(package.join("node_modules/dep/.npmrc"), "made")?;
+    std::fs::create_dir_all(at.home.join(".ssh"))?;
+    std::fs::write(at.home.join(".ssh/id"), "made")?;
+    symlink(at.home.join(".ssh/id"), package.join("index.js"))?;
+    std::fs::create_dir_all(prefix.join("bin"))?;
+    let npm = prefix.join("bin/npm");
+    symlink("../lib/node_modules/npm/bin/npm-cli.js", &npm)?;
+    let shared = session(&at, true);
+    let words = asked(&shared, 1, &npm).ok_or("asked")?;
+    shared.answer(&words, "Yes");
+    assert_eq!(shared.now().bind, [prefix.join("bin"), package.join("bin")]);
     Ok(())
 }
 

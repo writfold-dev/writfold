@@ -1,7 +1,7 @@
 //! The words of a `run` that was refused, or whose program is not there.
 use super::sandbox;
 use crate::roots::{Met, Roots, Shared};
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 use writfold_core::native::run::Barred;
 use writfold_harness::id::CallId;
 
@@ -116,31 +116,6 @@ pub(super) fn no_sign_in(words: Option<&[String]>, roots: &Roots) -> String {
             crate::roots::shown(&file, &home)
         ),
         _ => String::new(),
-    }
-}
-
-/// `npm` installed under home keeps its own files in the `lib` beside it,
-/// which may not be shown (#1112): what is missing, in one line.
-pub(super) fn no_npm(words: Option<&[String]>, roots: &Roots, home: Option<&Path>) -> String {
-    let name = words.and_then(<[String]>::first);
-    let Some((name, home)) = name.filter(|n| *n == "npm" || *n == "npx").zip(home) else {
-        return String::new();
-    };
-    let home = std::fs::canonicalize(home).unwrap_or_else(|_| home.to_owned());
-    let real = sandbox::find(name, &sandbox::dirs(roots))
-        .and_then(|file| std::fs::canonicalize(file).ok());
-    let lib = real
-        .filter(|real| real.starts_with(&home))
-        .and_then(|real| {
-            let holds = |lib: &&Path| real.starts_with(lib.join("node_modules/npm"));
-            real.ancestors().find(holds).map(Path::to_owned)
-        });
-    match lib.filter(|lib| !roots.bind.iter().any(|shown| lib.starts_with(shown))) {
-        Some(lib) => format!(
-            "\nnote: {name} cannot run here yet: it needs files in {}, which is not shown to commands (writfold-dev/writfold#1112)\n",
-            crate::roots::shown(&lib, &home)
-        ),
-        None => String::new(),
     }
 }
 
