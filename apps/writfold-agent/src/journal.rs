@@ -332,16 +332,23 @@ impl Read {
 /// none. A line that ended and does not parse makes the whole history
 /// unknown: the journal is damaged, and resume refuses to guess.
 pub fn read(at: &Path) -> Result<Option<Read>, String> {
+    view(at).map_err(|why| match why {
+        Refused::Damaged(line, why) => format!("damaged at line {line}: {why}"),
+        Refused::Unreadable(why) => format!("{}: {why}", at.display()),
+        why @ Refused::Held => why.to_string(),
+    })
+}
+
+/// [`read`] with the refusal as it is: no lock is taken and nothing is
+/// written, so a session that runs is not disturbed; a line it is still
+/// writing is left out.
+pub fn view(at: &Path) -> Result<Option<Read>, Refused> {
     let bytes = match std::fs::read(at) {
         Ok(bytes) => bytes,
         Err(why) if why.kind() == ErrorKind::NotFound => return Ok(None),
-        Err(why) => return Err(format!("{}: {why}", at.display())),
+        Err(why) => return Err(Refused::Unreadable(why.to_string())),
     };
-    match judged(&bytes, false) {
-        Ok((read, _)) => Ok(Some(read)),
-        Err(Refused::Damaged(line, why)) => Err(format!("damaged at line {line}: {why}")),
-        Err(why) => Err(why.to_string()),
-    }
+    judged(&bytes, false).map(|(read, _)| Some(read))
 }
 
 /// Read a journal for the list, which opens nothing: refused while another
