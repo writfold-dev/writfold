@@ -1,5 +1,6 @@
 //! The stop site and checkpoint drafts (#467).
 use super::*;
+use writfold_harness::turn::Ended;
 
 const ASK_FIRST: &str = "schema = \"writfold-guard-rule/1\"\nid = \"ask-first\"\nevent = \"stop\"\nrequire = [\"saw:shell:writfold kb find\"]\naction = \"block\"\nlimit = 1\n";
 
