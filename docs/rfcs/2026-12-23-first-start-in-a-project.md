@@ -149,16 +149,53 @@ No kernel is added or changed.
 - The home in the KB decides nothing in Core: the record is written by an
   existing verb.
 
-## What is not known yet
+## What a build needs inside the sandbox (measured)
 
-Measured by #1061 before #1062 fixes its list: what `cargo build`,
-`cargo test`, `npm test` and `pytest` need inside the sandbox on the usual
-install layouts. Two questions wait for that table:
+Measured with [`measure.sh`](2026-12-23-first-start-in-a-project/measure.sh)
+at `2cfc73c5`, on x86-64 Linux 6.18 under WSL2 with bubblewrap: cargo 1.98.0,
+node 24.24.0, Python 3.13 (under home) and 3.14 (system). The toolchains are
+copied into a made-up home, in each layout, and every row runs through the
+`run` tool's own sandbox with the real home hidden. `PREFIX` is a toolchain's
+folder, `STORE` a package store's entry.
 
-1. Where a build's cache is written when the home folder is hidden: a
-   registry shown read-only with the build offline, or a writable place of
-   the project's own.
-2. Whether a package store must be shown as one folder (above).
+| Layout and command | Read-only folders it needed | Variables, `PATH` | #956 offered | With the `lib` of #1100 |
+|---|---|---|---|---|
+| Rust, `PREFIX/bin` + `lib`: `build`, `clippy` offline | `bin`, `lib`, `~/.cargo/registry/index`, `.../cache` | `CARGO_HOME` | `bin` | `bin`, `lib` |
+| Rust, the same: `test` offline (it links) | the above, `PREFIX/libexec`, `PREFIX/x86_64-conda-linux-gnu` | `CARGO_HOME` | `bin` | `bin`, `lib` |
+| Rust, links in `~/.local/bin` into a store | the above, `~/.local/bin` | `CARGO_HOME` | `~/.local/bin`, `STORE/bin` | and `STORE/lib` |
+| Rust, rustup: `test` offline | `~/.cargo/bin`, the toolchain's `bin`, `lib`, `libexec` and triple folder, `~/.rustup/settings.toml`, `registry/index` and `cache` | `CARGO_HOME`, `RUSTUP_HOME`; the toolchain's `bin` on `PATH` for its `cc` | `~/.cargo/bin` | `~/.cargo/bin` |
+| Rust, the network asked for, no registry | `bin`, `lib`, `libexec`, triple folder | none | | |
+| Node under nvm: `npm test` after `npm ci` | `PREFIX/bin`, `PREFIX/lib` | none | `bin`, `.../node_modules/npm/bin` | and `.../npm/lib`, which is not `PREFIX/lib`: fails |
+| Python, system: `pytest` in a virtual environment | none | none | nothing to offer | |
+| Python under home (uv's layout): the same | `PREFIX/bin`, `PREFIX/lib` | none | `bin` | `bin`, `lib` |
+
+What a command writes: the work tree (`target/`, `__pycache__`,
+`.pytest_cache`), which is the call's write grant. With the home folder
+hidden, `CARGO_HOME` is an empty writable place around the two shown folders,
+so cargo unpacks sources there again in every command.
+
+Not measured: a system node (this machine has none), a system `cc` (none
+here, so the rustup row links with the toolchain's own), git dependencies
+(`~/.cargo/git`), pyenv's shims, and the unpacking time of a large set of
+dependencies.
+
+### Failures whose message named no next step
+
+For [#1062](https://github.com/writfold-dev/writfold/issues/1062):
+
+| Missing | What the result said |
+|---|---|
+| The registry | `no matching package named ... found` |
+| `libexec` | `-fuse-linker-plugin, but liblto_plugin.so not found` |
+| The triple folder | `rust-lld: error: cannot open Scrt1.o` |
+| The toolchain's `bin` on `PATH` | ``linker `cc` not found`` |
+| rustup's settings and toolchain | `rustup could not choose a version of cargo to run` |
+| npm's own folders | `bwrap: execvp .../bin/npm: No such file or directory` |
+| A virtual environment's interpreter | `bwrap: execvp .venv/bin/python: No such file or directory` |
+| Its `lib` | `No module named 'encodings'` |
+
+Also: a loader failure carries the note about `CARGO_HOME`, which does not
+help there.
 
 ## Alternatives
 
@@ -178,8 +215,8 @@ a compiled project.
 
 ## Unresolved questions
 
-The two of "What is not known yet". Each is settled by a decision-log line
-when #1061's table is in.
+What a toolchain with `libexec` and a triple folder is offered: the box of
+[#1062](https://github.com/writfold-dev/writfold/issues/1062) decides it.
 
 ## Decision log
 
@@ -191,3 +228,11 @@ when #1061's table is in.
   A prefix can hold much that no program loads from, and two named folders
   are all a program needs to start
   ([#1100](https://github.com/writfold-dev/writfold/pull/1100)).
+- 2026-12-23, measured (#1061): a build's sources are unpacked in the
+  sandbox, and `registry/index` and `registry/cache` are shown read-only, not
+  the registry whole. A real registry held 107,070 entries, past the 50,000 a
+  root is checked within; the two folders held 3,579. `target/` stays in the
+  work tree.
+- 2026-12-23, measured (#1061): a package store is not shown as one folder.
+  Every layout passed with named folders under one entry, so `fit` is
+  unchanged.
