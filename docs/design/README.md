@@ -41,8 +41,7 @@ frames here are the readable form.
 | [approval.md](approval.md) | A proposal of 22 December 2026 for those boxes, not accepted yet ([#966](https://github.com/writfold-dev/writfold/issues/966)): a filled tab for each request, Yes / No / Other, checkboxes, a review before several answers are sent, the keys, 60 columns, without colour and ASCII, and the tab look that was not chosen |
 | [history.md](history.md) | The three layouts that were not chosen (Quiet, Workshop, Ledger), kept as history |
 | `src/*.txt` | The frames as text: one row per line, a tone letter then the text |
-| `screens/`, `commands/`, `agents/`, `status/`, `usage/`, `start/`, `select/`, `providers/`, `approval/`, `decisions/`, `history/` | The generated SVGs, one per frame |
-| `screens/`, `commands/`, `agents/`, `status/`, `usage/`, `start/`, `select/`, `paths/`, `approval/`, `decisions/`, `history/` | The generated SVGs, one per frame |
+| `screens/`, `commands/`, `agents/`, `status/`, `usage/`, `start/`, `select/`, `providers/`, `paths/`, `approval/`, `decisions/`, `history/` | The generated SVGs, one per frame |
 | [render.py](render.py) | Turns `src/*.txt` into the SVGs and the four pages; standard library only |
 
 ## The source format

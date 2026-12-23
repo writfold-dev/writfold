@@ -5,7 +5,7 @@ status: accepted
 implementation: partial
 authors: [Fable]
 created: 2026-12-22
-updated: 2026-12-22
+updated: 2026-12-23
 issue: "https://github.com/writfold-dev/writfold/issues/877"
 milestone: "v0.6.0-dev.90"
 supersedes: []
@@ -34,6 +34,15 @@ directions drawn: the **Overview is one page in two columns** from 96 columns
 ([frame](../design/usage.md#onepage)), and one column below that. Session and
 Models stay as tabs.
 
+Amended a fourth time on 23 December 2026 by
+[what is left on a ChatGPT plan](2026-12-23-what-is-left-on-a-plan.md): the
+Overview's first section is **What is left**; a row says the share left
+and not the share used; a stated week is labelled `weekly`; and for a
+ChatGPT plan the harness asks OpenAI's Codex CLI, when the operator has it.
+Where the text below says otherwise (`62% used`, `7 days`, "calls no
+endpoint to ask"), that RFC is the one to follow. The two findings of "What
+OpenAI states" stand as written.
+
 The frames are in [`docs/design/usage.md`](../design/usage.md).
 
 ## Summary
@@ -42,7 +51,8 @@ The frames are in [`docs/design/usage.md`](../design/usage.md).
   used, when it resets), `/usage` shows it as a row with a meter, and names
   the request that stated it. A limit, a share or a time that no response
   stated is not shown. The harness holds no table of plan allowances and
-  calls no endpoint to ask.
+  calls no endpoint of ChatGPT's to ask. (Amended 23 December 2026: it may
+  ask OpenAI's Codex CLI on the operator's machine.)
 - **One seam for providers.** A table with one row per provider and sign-in.
   A row is a pure function from a response's headers and its last stream
   event to a list of windows. OpenAI with an API key is the first row: its
@@ -667,3 +677,11 @@ None blocks acceptance. Each has a default the owner can change.
   [daily commands RFC](2026-12-22-daily-commands.md): `/usage` still
   computes no quota and infers no reset time, and now shows a limit and a
   reset time that a response stated.
+- 2026-12-23: amended by
+  [what is left on a ChatGPT plan](2026-12-23-what-is-left-on-a-plan.md).
+  The owner, on v0.6.0-dev.88: the screen shows much and not the number
+  used most, what is left and when it resets. What is left is now the
+  first section; rows say `left`; a stated week is `weekly`; Codex's
+  app-server is asked when present. OpenAI's pages were read again and say
+  what they said: no limit is stated on our route, and ChatGPT's backend
+  is not ours to call.
