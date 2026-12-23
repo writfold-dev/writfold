@@ -416,6 +416,12 @@ It is judged at `pre-tool` like any call, so a guard rule with `tools = ["report
 
 The host drafts one itself for a fault it sees without a model: a panic, and a journal that cannot be written ([#891](https://github.com/writfold-dev/writfold/issues/891)). Such a draft holds a tool's name or `harness`, the class of fault, the source file and line in Writfold, the version and the platform, and no message, argument or path of yours. It does not count in the model's five, `kb reports` marks it `host`, and a journal fault shows a `Report(drafted …)` block. A release build ends on a panic, so that draft is made as it ends, and the next session says it waits.
 
+## Reviewing a draft
+
+`/reports` lists the drafts of this KB under the prompt, newest first ([#890](https://github.com/writfold-dev/writfold/issues/890)). One that was sent, is on the tracker already or was dropped is an off row that says so. Enter opens the box of the others; `/reports ID` does it without the list.
+
+The box shows the title and the body line for line as they would be posted, then how they would be sent. A line wider than the box goes on in a row marked `┆`, and `Ctrl+O` shows the same text in the pager. A body taller than the screen is read with `↓`, and posting waits for its last row. The box starts on **No, keep the draft**: `n` and Esc keep it, `y` and `1` only move to the first option, and Enter posts. **No, and drop the draft** drops it. A draft whose fault is not Writfold's has no first option, and the box says where it belongs. A request from the agent comes first, and the box returns after it.
+
 ## Modes and the two harness files
 
 How much the operator is asked is a mode. **Auto** is the default: what a

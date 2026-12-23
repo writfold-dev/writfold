@@ -7,12 +7,14 @@
 //!
 //! [`redact`], [`fingerprint`] and [`denied`] are pure.
 mod about;
+mod change;
 mod find;
 mod fingerprint;
 mod host;
 mod keep;
 mod known;
 mod posted;
+mod prepared;
 mod record;
 mod redact;
 mod secret;
@@ -21,10 +23,12 @@ mod store;
 mod verb;
 
 pub use about::declared;
+pub use change::{drop_draft, reword};
 pub use fingerprint::fingerprint;
 pub use host::{Class, Fault, keep_fault};
-pub use keep::{Kept, keep, keep_in, waiting};
+pub use keep::{Kept, drafts_at, keep, keep_in, waiting};
 pub use posted::{TRACKER, body, title};
+pub use prepared::{Prepared, prepare, verdict};
 pub use record::{Kind, Record, SCHEMA, Sighting, Source};
 pub use redact::{Known, Redaction, Redactor, redact, secret_shaped};
 pub use secret::{secret_values, sign_in_values};

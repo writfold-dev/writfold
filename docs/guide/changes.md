@@ -10,6 +10,7 @@ A line marked **fix** changed an answer that was wrong; anything depending on th
 
 ## Unreleased
 
+- **`/reports` shows the report drafts and posts one you approve** ([#890](https://github.com/writfold-dev/writfold/issues/890)). The box shows the title and body exactly as they would be posted. You can post it, keep it, drop it, or edit it first.
 - **The harness drafts a report for its own faults** ([#891](https://github.com/writfold-dev/writfold/issues/891)): a panic, or a journal that cannot be written. The draft holds no text of yours and stays on your machine.
 - **The harness has a `report` tool** ([#889](https://github.com/writfold-dev/writfold/issues/889)). The model drafts a report about a fault of Writfold in one call; the draft stays on your machine. The model's tool list has one more tool, and the start packet is a few lines longer. A guard rule can deny the call.
 - **`writfold kb report draft` and `kb reports` draft a report about Writfold itself** ([#888](https://github.com/writfold-dev/writfold/issues/888)). A draft is redacted and kept in the KB's private Git directory; no verb sends it. A KB can refuse drafts with `.writfold/reports.toml`.

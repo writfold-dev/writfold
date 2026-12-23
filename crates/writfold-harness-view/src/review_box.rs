@@ -1,0 +1,207 @@
+//! The box that shows a report draft before it is posted (#890): the title
+//! and the body exactly as they would be posted, what happens, and four
+//! answers. It starts on keeping the draft, and posting waits until the last
+//! row of the body was on the screen.
+use crate::{
+    decide::{self, Key, Painted},
+    layout::{self, Room},
+    line::{Fill, Line, Tone},
+};
+
+/// The rows of the screen the box and the status lines take besides the
+/// body's window.
+const AROUND: usize = 16;
+/// The fewest body rows shown at once.
+const LEAST: usize = 3;
+/// The cells of a row's name.
+const NAME: usize = 12;
+
+/// What the operator chose.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum Choice {
+    Post,
+    Keep,
+    Drop,
+    Edit,
+}
+
+/// A draft under review.
+#[derive(Clone, Debug, Default)]
+pub struct Review {
+    pub id: String,
+    /// What an answer to post names.
+    pub digest: String,
+    /// The first row: what is asked.
+    pub question: String,
+    pub title: String,
+    pub body: String,
+    /// The host's rows under the body: a name and what it says.
+    pub notes: Vec<(String, String)>,
+    /// What option 1 reads; none where the draft cannot be posted.
+    pub post: Option<String>,
+    /// Where the reader is.
+    pub reading: Reading,
+}
+
+/// How far the body was read, and the focused answer.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct Reading {
+    focus: Option<usize>,
+    scroll: usize,
+    seen_end: bool,
+}
+
+impl Review {
+    fn options(&self) -> Vec<(Choice, &str)> {
+        let post = self.post.as_deref().map(|label| (Choice::Post, label));
+        let rest = [
+            (Choice::Keep, "No, keep the draft"),
+            (Choice::Drop, "No, and drop the draft"),
+            (Choice::Edit, "No, and edit it first"),
+        ];
+        post.into_iter().chain(rest).collect()
+    }
+
+    /// The focused option: keeping the draft until a key moves it.
+    fn at(&self) -> usize {
+        let keep = usize::from(self.post.is_some());
+        self.reading.focus.unwrap_or(keep)
+    }
+
+    fn chosen(&self, at: usize) -> Option<Choice> {
+        let (choice, _) = *self.options().get(at)?;
+        (choice != Choice::Post || self.reading.seen_end).then_some(choice)
+    }
+
+    fn on(&mut self, at: usize) {
+        if at < self.options().len() {
+            self.reading.focus = Some(at);
+        }
+    }
+
+    /// Take one key. `y` and `1` move to posting and never post by
+    /// themselves: what is public takes Enter.
+    pub fn key(&mut self, key: &Key) -> Option<Choice> {
+        match key {
+            Key::Enter => return self.chosen(self.at()),
+            Key::Esc | Key::No => return Some(Choice::Keep),
+            Key::Yes if self.post.is_some() => self.on(0),
+            Key::Digit(n) => self.on(usize::from(*n).wrapping_sub(1)),
+            Key::Up if self.at() > 0 => self.on(self.at().saturating_sub(1)),
+            Key::Up => self.reading.scroll = self.reading.scroll.saturating_sub(1),
+            Key::Down if !self.reading.seen_end => {
+                self.reading.scroll = self.reading.scroll.saturating_add(1)
+            }
+            Key::Down => self.on(self.at().saturating_add(1)),
+            Key::Click(at) if *at == self.at() => return self.chosen(*at),
+            Key::Click(at) => self.on(*at),
+            _ => {}
+        }
+        None
+    }
+
+    /// The box in `room` on a screen `height` rows high.
+    pub fn paint(&mut self, room: Room, height: usize) -> Painted {
+        let mut out = Painted::default();
+        let width = room.width.saturating_sub(3).max(1);
+        push(&mut out, room, head(&self.id));
+        push(&mut out, room, Line::new(Tone::Faint, "╭─ you asked"));
+        for row in layout::wrap(&self.question, width, room.measure) {
+            push(&mut out, room, gutter(&[(Tone::Strong, &row)]));
+        }
+        let named = width.saturating_sub(NAME);
+        for (index, row) in (decide::command_lines(&self.title, named, room.measure))
+            .iter()
+            .enumerate()
+        {
+            let name = if index == 0 { "title" } else { "" };
+            let name = format!("{name:<NAME$}");
+            push(
+                &mut out,
+                room,
+                gutter(&[(Tone::Dim, &name), (Tone::Strong, &row.text)]),
+            );
+        }
+        push(&mut out, room, Line::new(Tone::Faint, "│"));
+        self.paint_body(&mut out, room, (width, height));
+        push(&mut out, room, Line::new(Tone::Faint, "│"));
+        for (name, says) in &self.notes {
+            let rows = layout::wrap(&decide::escape(says), named, room.measure);
+            for (index, row) in rows.iter().enumerate() {
+                let name = if index == 0 { name.as_str() } else { "" };
+                let name = format!("{name:<NAME$}");
+                push(
+                    &mut out,
+                    room,
+                    gutter(&[(Tone::Dim, &name), (Tone::Plain, row)]),
+                );
+            }
+        }
+        for (at, (_, label)) in self.options().into_iter().enumerate() {
+            let focused = at == self.at();
+            let mark = if focused { "❯ " } else { "  " };
+            let text = format!("{}. {label}", at.saturating_add(1));
+            let line = gutter(&[(Tone::Accent, mark), (Tone::Strong, &text)]);
+            let line = if focused {
+                line.filled(Fill::Focus)
+            } else {
+                line
+            };
+            out.hits.push((out.lines.len(), at));
+            push(&mut out, room, line);
+        }
+        push(&mut out, room, Line::new(Tone::Faint, "╰─"));
+        out
+    }
+
+    /// The body's rows, through a window when they are more than the screen
+    /// holds. A row that only goes on from the one above says so.
+    fn paint_body(&mut self, out: &mut Painted, room: Room, (width, height): (usize, usize)) {
+        let rows = decide::command_lines(&self.body, width.saturating_sub(2), room.measure);
+        let window = height.saturating_sub(AROUND).max(LEAST);
+        self.reading.scroll = self.reading.scroll.min(rows.len().saturating_sub(window));
+        let end = self.reading.scroll.saturating_add(window).min(rows.len());
+        self.reading.seen_end |= end == rows.len();
+        for row in rows.iter().take(end).skip(self.reading.scroll) {
+            let lead = if row.wrapped { "┆ " } else { "  " };
+            push(
+                out,
+                room,
+                gutter(&[(Tone::Faint, lead), (Tone::Plain, &row.text)]),
+            );
+        }
+        if rows.len() > window {
+            let from = self.reading.scroll.saturating_add(1);
+            let rest = match self.reading.seen_end || self.post.is_none() {
+                true => String::new(),
+                false => ": ↓ shows the rest before you can post it".to_owned(),
+            };
+            let more = format!("rows {from}-{end} of {}{rest}", rows.len());
+            for row in layout::wrap(&more, width, room.measure) {
+                push(out, room, gutter(&[(Tone::Dim, &row)]));
+            }
+        }
+    }
+}
+
+fn head(id: &str) -> Line {
+    let mut line = Line::new(Tone::Accent, "● ");
+    line.push(Tone::Strong, "Report");
+    line.push(Tone::Plain, &format!("(send {id})"));
+    line
+}
+
+fn gutter(parts: &[(Tone, &str)]) -> Line {
+    let mut line = Line::new(Tone::Faint, "│  ");
+    for (tone, text) in parts {
+        line.push(*tone, text);
+    }
+    line
+}
+
+fn push(out: &mut Painted, room: Room, line: Line) {
+    out.lines.push(layout::fit_line(line, room));
+}
+
+#[cfg(test)]
+mod tests;

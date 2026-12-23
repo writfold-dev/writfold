@@ -394,6 +394,7 @@ mod looks;
 mod models;
 pub mod play;
 mod report;
+mod reports;
 mod sessions;
 mod signin;
 mod tree;

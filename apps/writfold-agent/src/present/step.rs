@@ -29,6 +29,8 @@ pub enum Step {
     Auth(crate::login::Task),
     /// `/login`: the loop opens the box.
     Login,
+    /// The box of a report draft was answered (#890).
+    Report(writfold_harness_view::review_box::Choice),
     /// Subagents may use this model from now on, or may not (#1010).
     Allow {
         id: String,

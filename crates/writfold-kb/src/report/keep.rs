@@ -80,6 +80,11 @@ pub fn waiting(kb: &Path, cwd: &Path) -> usize {
     })
 }
 
+/// The drafts of the KB at `kb`, for the harness's list and box.
+pub fn drafts_at(kb: &Path, cwd: &Path) -> Result<Drafts> {
+    drafts_of(&crate::workspace::discover(Some(kb), cwd)?)
+}
+
 pub(super) fn drafts_of(ws: &Workspace) -> Result<Drafts> {
     let state = proposal::state_of(ws).ok_or_else(|| {
         KbError::Refused(

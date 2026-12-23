@@ -18,7 +18,7 @@ F|❯ /help       the commands and the keys
  :aaaaaaaaaaaa
  |  /model      the model and its effort
  :aaaaaaaa
- |  … 7 more · type to filter
+ |  … 8 more · type to filter
  :ddddddddddddddddddddddddddd
 ######## 100
 == filtered (3 rows)
@@ -68,6 +68,20 @@ F|❯ 7f3a9c04  21 Dec 14:02  14 prompts  settled           Restore the 5 ms def
  :aaaaaaaaaa
  |  … 2 more · type to filter
  :ddddddddddddddddddddddddddd
+######## 100
+== reports (6 rows)
+ |  reports drafted here · enter reviews one · ctrl+o reads it whole · esc closes
+ :ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
+F|❯ 3fa9c1d2e07b44aa  22 Dec 14:02  search  bug       A second call returns fewer rows than it says
+ :aaaaaaaaaaaaaaaaaa
+ |  81c07be4a9913c55  22 Dec 13:40  run     friction  A refusal's next: names a flag run does not take
+ :aaaaaaaaaaaaaaaaaa
+ |  c2d90a161fd0b0c1  22 Dec 11:05  edit    bug       The tool returned an internal error
+ :aaaaaaaaaaaaaaaaaa
+ |  0b77e2aa5c1d9e02  sent as #1204
+ :aadddddddddddddddd  ddddddddddddd
+ |  55aa90c1d2e3f405  already on the tracker as #1187
+ :aadddddddddddddddd  ddddddddddddddddddddddddddddddd
 ######## 100
 == skills (4 rows)
  |  skills · enter loads for main · ctrl+o reads · esc closes
@@ -136,7 +150,7 @@ F|❯ /help       the commands and the keys
  :aaaaaaaaaaaa
  |  /model      the model and its effort
  :aaaaaaaa
- |  … 7 more · type to filter
+ |  … 8 more · type to filter
  :ddddddddddddddddddddddddddd
 ######## 60
 == filtered (3 rows)
@@ -186,6 +200,20 @@ F|❯ 7f3a9c04  21 Dec 14:02  14 prompts  settled           Res…
  :aaaaaaaaaa                                                 f
  |  … 2 more · type to filter
  :ddddddddddddddddddddddddddd
+######## 60
+== reports (6 rows)
+ |  reports drafted here · enter reviews one · ctrl+o reads i…
+ :dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddf
+F|❯ 3fa9c1d2e07b44aa  22 Dec 14:02  search  bug       A secon…
+ :aaaaaaaaaaaaaaaaaa                                         f
+ |  81c07be4a9913c55  22 Dec 13:40  run     friction  A refus…
+ :aaaaaaaaaaaaaaaaaa                                         f
+ |  c2d90a161fd0b0c1  22 Dec 11:05  edit    bug       The too…
+ :aaaaaaaaaaaaaaaaaa                                         f
+ |  0b77e2aa5c1d9e02  sent as #1204
+ :aadddddddddddddddd  ddddddddddddd
+ |  55aa90c1d2e3f405  already on the tracker as #1187
+ :aadddddddddddddddd  ddddddddddddddddddddddddddddddd
 ######## 60
 == skills (4 rows)
  |  skills · enter loads for main · ctrl+o reads · esc closes
@@ -254,7 +282,7 @@ F|> /help       the commands and the keys
  :aaaaaaaaaaaa
  |  /model      the model and its effort
  :aaaaaaaa
- |  ~ 7 more - type to filter
+ |  ~ 8 more - type to filter
  :ddddddddddddddddddddddddddd
 ######## 100 ascii
 == filtered (3 rows)
@@ -304,6 +332,20 @@ F|> 7f3a9c04  21 Dec 14:02  14 prompts  settled           Restore the 5 ms defau
  :aaaaaaaaaa
  |  ~ 2 more - type to filter
  :ddddddddddddddddddddddddddd
+######## 100 ascii
+== reports (6 rows)
+ |  reports drafted here - enter reviews one - ctrl+o reads it whole - esc closes
+ :ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
+F|> 3fa9c1d2e07b44aa  22 Dec 14:02  search  bug       A second call returns fewer rows than it says
+ :aaaaaaaaaaaaaaaaaa
+ |  81c07be4a9913c55  22 Dec 13:40  run     friction  A refusal's next: names a flag run does not take
+ :aaaaaaaaaaaaaaaaaa
+ |  c2d90a161fd0b0c1  22 Dec 11:05  edit    bug       The tool returned an internal error
+ :aaaaaaaaaaaaaaaaaa
+ |  0b77e2aa5c1d9e02  sent as #1204
+ :aadddddddddddddddd  ddddddddddddd
+ |  55aa90c1d2e3f405  already on the tracker as #1187
+ :aadddddddddddddddd  ddddddddddddddddddddddddddddddd
 ######## 100 ascii
 == skills (4 rows)
  |  skills - enter loads for main - ctrl+o reads - esc closes

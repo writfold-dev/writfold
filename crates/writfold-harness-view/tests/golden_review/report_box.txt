@@ -1,0 +1,229 @@
+== 100 (36 rows)
+ |● Report(send 3fa9c1d2e07b44aa)
+ :aaSSSSSS
+ |╭─ you asked
+ :ffffffffffff
+ |│  report: post this as a public issue on writfold-dev/writfold?
+ :fffSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
+ |│  title       search: a second call returns fewer rows than its receipt says
+ :fffddddddddddddSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
+ |│
+ :f
+ |│    about: search
+ :fffff
+ |│    kind: bug
+ :fffff
+ |│    version: writfold 0.6.0 · writfold-agent · gpt-6.3-astra · linux x86_64
+ :fffff
+ |│    fingerprint: 3fa9c1d2e07b44aa
+ :fffff
+ |│    seen: 2 times
+ :fffff
+ |│    
+ :fffff
+ |│    ### Expected
+ :fffff
+ |│    
+ :fffff
+ |│    ```text
+ :fffff
+ |│    The receipt said `complete · 14 rows`, so 14 rows.
+ :fffff
+ |│    ```
+ :fffff
+ |│    
+ :fffff
+ |│    ### Got
+ :fffff
+ |│    
+ :fffff
+ |│    ```text
+ :fffff
+ |│    9 rows under the receipt `complete · 14 rows`.
+ :fffff
+ |│    ```
+ :fffff
+ |│    
+ :fffff
+ |│    Replaced before posting: path 2.
+ :fffff
+ |│    
+ :fffff
+ |│    A person read this report before it was posted.
+ :fffff
+ |│    
+ :fffff
+ |│
+ :f
+ |│  sends       the title and the text above and nothing else, as you, through gh
+ :fffdddddddddddd
+ |│  first       the tracker is searched for the fingerprint; a match is not posted again
+ :fffdddddddddddd
+ |│  without it  the draft stays on this machine
+ :fffdddddddddddd
+ |│    1. Yes, post this report
+ :fffaaSSSSSSSSSSSSSSSSSSSSSSSS
+F|│  ❯ 2. No, keep the draft
+ :fffaaSSSSSSSSSSSSSSSSSSSSS
+ |│    3. No, and drop the draft
+ :fffaaSSSSSSSSSSSSSSSSSSSSSSSSS
+ |│    4. No, and edit it first
+ :fffaaSSSSSSSSSSSSSSSSSSSSSSSS
+ |╰─
+ :ff
+== 59 (41 rows)
+ |● Report(send 3fa9c1d2e07b44aa)
+ :aaSSSSSS
+ |╭─ you asked
+ :ffffffffffff
+ |│  report: post this as a public issue on
+ :fffSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
+ |│  writfold-dev/writfold?
+ :fffSSSSSSSSSSSSSSSSSSSSSS
+ |│  title       search: a second call returns fewer rows tha
+ :fffddddddddddddSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
+ |│              n its receipt says
+ :fffddddddddddddSSSSSSSSSSSSSSSSSS
+ |│
+ :f
+ |│    about: search
+ :fffff
+ |│    kind: bug
+ :fffff
+ |│    version: writfold 0.6.0 · writfold-agent · gpt-6.3-ast
+ :fffff
+ |│  ┆ ra · linux x86_64
+ :fffff
+ |│    fingerprint: 3fa9c1d2e07b44aa
+ :fffff
+ |│    seen: 2 times
+ :fffff
+ |│    
+ :fffff
+ |│    ### Expected
+ :fffff
+ |│    
+ :fffff
+ |│    ```text
+ :fffff
+ |│    The receipt said `complete · 14 rows`, so 14 rows.
+ :fffff
+ |│    ```
+ :fffff
+ |│    
+ :fffff
+ |│    ### Got
+ :fffff
+ |│    
+ :fffff
+ |│    ```text
+ :fffff
+ |│    9 rows under the receipt `complete · 14 rows`.
+ :fffff
+ |│    ```
+ :fffff
+ |│    
+ :fffff
+ |│    Replaced before posting: path 2.
+ :fffff
+ |│    
+ :fffff
+ |│    A person read this report before it was posted.
+ :fffff
+ |│    
+ :fffff
+ |│
+ :f
+ |│  sends       the title and the text above and nothing
+ :fffdddddddddddd
+ |│              else, as you, through gh
+ :fffdddddddddddd
+ |│  first       the tracker is searched for the fingerprint;
+ :fffdddddddddddd
+ |│              a match is not posted again
+ :fffdddddddddddd
+ |│  without it  the draft stays on this machine
+ :fffdddddddddddd
+ |│    1. Yes, post this report
+ :fffaaSSSSSSSSSSSSSSSSSSSSSSSS
+F|│  ❯ 2. No, keep the draft
+ :fffaaSSSSSSSSSSSSSSSSSSSSS
+ |│    3. No, and drop the draft
+ :fffaaSSSSSSSSSSSSSSSSSSSSSSSSS
+ |│    4. No, and edit it first
+ :fffaaSSSSSSSSSSSSSSSSSSSSSSSS
+ |╰─
+ :ff
+== 100 ascii (36 rows)
+ |* Report(send 3fa9c1d2e07b44aa)
+ :aaSSSSSS
+ |+- you asked
+ :ffffffffffff
+ ||  report: post this as a public issue on writfold-dev/writfold?
+ :fffSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
+ ||  title       search: a second call returns fewer rows than its receipt says
+ :fffddddddddddddSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
+ ||
+ :f
+ ||    about: search
+ :fffff
+ ||    kind: bug
+ :fffff
+ ||    version: writfold 0.6.0 - writfold-agent - gpt-6.3-astra - linux x86_64
+ :fffff
+ ||    fingerprint: 3fa9c1d2e07b44aa
+ :fffff
+ ||    seen: 2 times
+ :fffff
+ ||    
+ :fffff
+ ||    ### Expected
+ :fffff
+ ||    
+ :fffff
+ ||    ```text
+ :fffff
+ ||    The receipt said `complete - 14 rows`, so 14 rows.
+ :fffff
+ ||    ```
+ :fffff
+ ||    
+ :fffff
+ ||    ### Got
+ :fffff
+ ||    
+ :fffff
+ ||    ```text
+ :fffff
+ ||    9 rows under the receipt `complete - 14 rows`.
+ :fffff
+ ||    ```
+ :fffff
+ ||    
+ :fffff
+ ||    Replaced before posting: path 2.
+ :fffff
+ ||    
+ :fffff
+ ||    A person read this report before it was posted.
+ :fffff
+ ||    
+ :fffff
+ ||
+ :f
+ ||  sends       the title and the text above and nothing else, as you, through gh
+ :fffdddddddddddd
+ ||  first       the tracker is searched for the fingerprint; a match is not posted again
+ :fffdddddddddddd
+ ||  without it  the draft stays on this machine
+ :fffdddddddddddd
+ ||    1. Yes, post this report
+ :fffaaSSSSSSSSSSSSSSSSSSSSSSSS
+F||  > 2. No, keep the draft
+ :fffaaSSSSSSSSSSSSSSSSSSSSS
+ ||    3. No, and drop the draft
+ :fffaaSSSSSSSSSSSSSSSSSSSSSSSSS
+ ||    4. No, and edit it first
+ :fffaaSSSSSSSSSSSSSSSSSSSSSSSS
+ |+-
+ :ff

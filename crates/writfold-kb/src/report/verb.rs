@@ -177,7 +177,7 @@ fn existing(drafts: &Drafts, id: &str) -> Result<Record> {
 }
 
 /// Moves a draft along `Calculus.Life.report`, or refuses.
-fn moved(r: &mut Record, to: State) -> Result<()> {
+pub(super) fn moved(r: &mut Record, to: State) -> Result<()> {
     let listed = matches!(
         (r.state, to),
         (State::Draft, State::Opened | State::Dropped)
@@ -277,12 +277,8 @@ fn name(flag: &str, given: Option<&str>, or: &str, known: &Known) -> Result<Stri
     Ok(text.to_owned())
 }
 
-/// The draft, redacted; its fingerprint is its ID.
-pub(super) fn made(draft: &Draft, known: &Known, now: i64) -> Result<Record> {
-    let kind = Kind::of(&draft.kind)
-        .ok_or_else(|| KbError::Usage("--kind is bug, refusal, friction or docs".into()))?;
-    let source = Source::of(draft.source.as_deref().unwrap_or("builtin"))
-        .ok_or_else(|| KbError::Usage("--source is builtin, mcp or project".into()))?;
+/// The fields as given, each within what may be stored.
+pub(super) fn checked(draft: &Draft) -> Result<()> {
     let repro = draft.repro.as_deref().unwrap_or_default();
     for (flag, text, max, lines) in [
         ("about", draft.about.as_str(), NAME_CHARS, false),
@@ -296,6 +292,29 @@ pub(super) fn made(draft: &Draft, known: &Known, now: i64) -> Result<Record> {
             return Err(KbError::Refused(format!("--{flag} is empty")));
         }
     }
+    Ok(())
+}
+
+/// Refuses a draft that no longer waits.
+pub(super) fn waiting(r: &Record) -> Result<()> {
+    match r.state {
+        State::Draft => Ok(()),
+        other => Err(KbError::Refused(format!(
+            "report {} is {}; only a waiting draft can be changed",
+            r.id,
+            state_word(other)
+        ))),
+    }
+}
+
+/// The draft, redacted; its fingerprint is its ID.
+pub(super) fn made(draft: &Draft, known: &Known, now: i64) -> Result<Record> {
+    let kind = Kind::of(&draft.kind)
+        .ok_or_else(|| KbError::Usage("--kind is bug, refusal, friction or docs".into()))?;
+    let source = Source::of(draft.source.as_deref().unwrap_or("builtin"))
+        .ok_or_else(|| KbError::Usage("--source is builtin, mcp or project".into()))?;
+    checked(draft)?;
+    let repro = draft.repro.as_deref().unwrap_or_default();
     // A name Writfold does not declare goes into the title.
     let plain = |c: char| c.is_ascii_alphanumeric() || " ._-".contains(c);
     if !draft.about.chars().all(plain) {

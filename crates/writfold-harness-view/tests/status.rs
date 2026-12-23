@@ -1,6 +1,9 @@
 //! Golden frames of the status box (#560): its lines at 100, 80 and 60
 //! columns for idle, working, with agents, owing, with an uncertain call
 //! and in confirm mode. `WRITFOLD_BLESS=1` rewrites them.
+#[path = "fixtures/drafted.rs"]
+mod drafted;
+
 use std::path::PathBuf;
 use writfold_harness::event::Tree;
 use writfold_harness_view::{
@@ -267,9 +270,9 @@ fn the_lists_match_their_golden_frames() -> Result<(), Box<dyn std::error::Error
             effort: Some("high".into()),
         },
     };
-    let sessions = earlier();
-    let declared = declared();
+    let (sessions, declared, drafts) = (earlier(), declared(), drafted::drafted());
     let known = Known {
+        drafts: &drafts,
         approvals: &[],
         models: &models,
         sessions: &sessions,
@@ -298,6 +301,7 @@ fn the_lists_match_their_golden_frames() -> Result<(), Box<dyn std::error::Error
             ("models", menu("/model ")),
             ("efforts", menu("/model one ")),
             ("sessions", menu("/resume ")),
+            ("reports", menu("/reports ")),
             ("skills", menu("/skills ")),
             ("agents", menu("/agents ")),
             ("off row", List::default().lines(&long[..3], around, room)),

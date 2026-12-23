@@ -11,6 +11,7 @@ use crate::{
 };
 use crate::{
     declared::{self, Declared},
+    drafts::{self, Drafts},
     models::{self, Models},
     sessions::{self, Sessions},
 };
@@ -54,6 +55,10 @@ pub enum Command {
     Model(ModelChoice, bool),
     /// Open the list of earlier sessions.
     Sessions,
+    /// Open the list of report drafts (#890).
+    Reports,
+    /// Show this draft in its box.
+    Report(String),
     /// End this session and open this one (#849).
     Resume(String),
     /// End this session and start another.
@@ -69,7 +74,7 @@ pub enum Command {
 /// The commands, in the order the list shows them: those that only show
 /// something first, so Enter on a list nobody read changes nothing. A
 /// command that is not built is not here.
-const COMMANDS: [(&str, &str); 15] = [
+const COMMANDS: [(&str, &str); 16] = [
     ("/help", "the commands and the keys"),
     ("/status", "sign-in, model, run, policy and what is allowed"),
     ("/usage", "what the session used, on a screen of its own"),
@@ -81,6 +86,7 @@ const COMMANDS: [(&str, &str); 15] = [
     ("/skills", "the declared skills; enter loads one"),
     ("/agents", "the declared agent profiles"),
     ("/resume", "an earlier session of this work tree"),
+    ("/reports", "reports drafted here; enter reviews one"),
     ("/new", "end this session and start another"),
     ("/login", "sign in with ChatGPT or an API key"),
     ("/logout", "remove the stored sign-in"),
@@ -164,6 +170,8 @@ pub fn parse(line: &str) -> Result<Command, Refused> {
         ["/agents", id] => Ok(Command::Agent((*id).to_owned())),
         ["/resume" | "/sessions"] => Ok(Command::Sessions),
         ["/resume", id] => Ok(Command::Resume((*id).to_owned())),
+        ["/reports"] => Ok(Command::Reports),
+        ["/reports", id] => Ok(Command::Report((*id).to_owned())),
         // The hand knows it from elsewhere; nothing is cleared.
         ["/new" | "/clear"] => Ok(Command::New),
         ["/login"] => Ok(Command::Login),
@@ -189,6 +197,7 @@ pub struct Known<'a> {
     pub approvals: &'a [Granted],
     pub models: &'a Models,
     pub sessions: &'a Sessions,
+    pub drafts: &'a Drafts,
     pub declared: &'a Declared,
     /// The skills the main agent holds.
     pub loaded: &'a BTreeSet<String>,
@@ -204,6 +213,7 @@ pub fn rows(typed: &str, known: Known<'_>) -> (String, Vec<Row>) {
     let listed = models::rows(known.models, typed);
     if let Some(found) = listed
         .or_else(|| sessions::rows(known.sessions, typed))
+        .or_else(|| drafts::rows(known.drafts, typed))
         .or_else(|| declared::rows(known.declared, known.loaded, typed))
     {
         return found;

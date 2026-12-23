@@ -272,7 +272,12 @@ fn drive(term: &Terminal, screen: &mut Inline<Stdout>) -> io::Result<()> {
             continue;
         };
         match present.input(input, screen, &session.scene, size)? {
-            Step::Continue | Step::Mode(_) | Step::Slash(_) | Step::Rewind(_) | Step::Auth(_) => {}
+            Step::Continue
+            | Step::Mode(_)
+            | Step::Slash(_)
+            | Step::Rewind(_)
+            | Step::Report(_)
+            | Step::Auth(_) => {}
             Step::Login => present.say("the demo has no provider to sign in to".to_owned()),
             Step::Allow { .. } => present.say("the demo writes no files".to_owned()),
             Step::Answer(replies) => {
