@@ -302,7 +302,9 @@ Long folder names are cut in a box that would not otherwise fit.
 
 **At the first start in a project**
 ([#1062](https://github.com/writfold-dev/writfold/issues/1062)) one box asks
-for everything at once, before your first prompt. The programs are chosen by
+for everything at once. The folders are looked at while the session opens, and
+the box takes the prompt's place once the look is done and nothing else holds
+it: no request, no other box and nothing typed. The programs are chosen by
 the project's own files (`Cargo.toml`, `package.json`, `pyproject.toml`,
 `requirements.txt`, `.venv`; `rg`, `gh` and `writfold` always), looked for on
 your `PATH` and never run. The box names each program's folder and every
@@ -312,7 +314,10 @@ above. A no is kept too, in `~/.config/writfold/refused-tool-roots`: delete
 its lines to be asked again. `esc` keeps nothing, so the next start asks. A
 later start asks only about a folder never answered, for example after your
 tool manager moved a program. With `--prompt` or a script nothing is asked or
-added. With rustup, `settings.toml` and the toolchain the project names are
+added. A yes looks at each folder again and names any it does not show. A
+folder that may not be shown is noted in `~/.config/writfold/left-tool-roots`
+and not walked again until the folder itself changes; delete its line to have
+it looked at anew. With rustup, `settings.toml` and the toolchain the project names are
 among the folders, and `RUSTUP_HOME` is set; `CARGO_HOME` is set when the
 registry is shown.
 

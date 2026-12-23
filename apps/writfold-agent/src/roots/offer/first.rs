@@ -5,7 +5,10 @@
 //! run. Each folder is offered and bound by the same kernels as every tool
 //! root (`fit`, `offers`, `hear`, `binds`), one by one, and a no is kept as
 //! well as a yes, so a later start asks only about a folder never answered.
-use super::{Heard, Shared, State, beside_links, bind, fits, hear, keep, loads, offers};
+use super::{
+    Heard, Roots, Shared, beside_links, bind, fits, hear, keep, left, loads, offers, shown,
+};
+use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 
 /// What the first start asks about.
@@ -164,56 +167,89 @@ fn found(home: &Path, tree: &Path, machine: &Machine) -> First {
     all
 }
 
-/// Of what is new, what a yes can show and what it cannot.
-fn unanswered(state: &State, mut first: First, (home, tree): (&Path, &Path)) -> Option<First> {
-    let answered = |f: &PathBuf| state.roots.bind.contains(f) || state.heard.contains_key(f);
+/// The session's side of a look: what is shown and answered already.
+struct Known {
+    roots: Roots,
+    answered: BTreeSet<PathBuf>,
+}
+
+/// Of what is new, what a yes can show and what it cannot. The walks of
+/// `fits` run here without the session's lock.
+fn unanswered(known: &Known, mut first: First, (home, tree): (&Path, &Path)) -> Option<First> {
+    let answered = |f: &PathBuf| known.roots.bind.contains(f) || known.answered.contains(f);
     first.folders.retain(|folder| !answered(folder));
     let may = |folder: &PathBuf| {
-        let fit = fits(folder, home, tree, &state.roots);
-        offers(state.present, fit, Heard::Nothing)
+        let fit = !left::known(home, tree, folder) && fits(folder, home, tree, &known.roots);
+        // With the operator's own file unread nothing was looked at.
+        if !fit && known.roots.problem.is_none() {
+            left::keep(home, tree, folder);
+        }
+        offers(true, fit, Heard::Nothing)
     };
     let (folders, left_out) = first.folders.into_iter().partition(may);
     (first.folders, first.left_out) = (folders, left_out);
-    first.already = state.roots.bind.len();
-    (state.present && !first.folders.is_empty()).then_some(first)
+    first.already = known.roots.bind.len();
+    (!first.folders.is_empty()).then_some(first)
 }
 
 impl Shared {
     /// What the first start asks here; none when every folder the project's
-    /// programs need was answered, or there is no operator.
+    /// programs need was answered, or there is no operator. It reads much
+    /// of the disk, so a session does it beside its loop.
     pub fn first(&self, machine: &Machine) -> Option<First> {
-        let (home, tree) = self.with(|state| state.at.clone())?;
+        let (at, present, known) = self.with(|state| {
+            let known = Known {
+                roots: state.roots.clone(),
+                answered: state.heard.keys().cloned().collect(),
+            };
+            (state.at.clone(), state.present, known)
+        });
+        let (home, tree) = at.filter(|_| present)?;
         let home = std::fs::canonicalize(&home).unwrap_or(home);
-        let found = found(&home, &tree, machine);
-        self.with(|state| unanswered(state, found, (&home, &tree)))
+        unanswered(&known, found(&home, &tree, machine), (&home, &tree))
     }
 
-    /// Carry out the answer to the box, and say what was done.
+    /// Carry out the answer to the box, and say what was done. Each folder
+    /// is looked at again: one that may no longer be shown is neither bound
+    /// nor kept as a yes.
     pub fn answer_first(&self, asked: &First, yes: bool) -> String {
+        let at = self.with(|state| Some((state.at.clone()?, state.roots.clone())));
+        let Some(((home, tree), roots)) = at else {
+            return String::new();
+        };
+        let (bound, refused): (Vec<PathBuf>, Vec<PathBuf>) = (asked.folders.iter().cloned())
+            .partition(|folder| !yes || fits(folder, &home, &tree, &roots));
         self.with(|state| {
-            let Some((home, tree)) = state.at.clone() else {
-                return String::new();
-            };
             for folder in &asked.folders {
-                let heard = hear(Heard::Nothing, true, yes);
+                let heard = hear(Heard::Nothing, true, yes && bound.contains(folder));
                 state.heard.insert(folder.clone(), heard);
-                if yes && fits(folder, &home, &tree, &state.roots) {
-                    bind(&mut state.roots, folder.clone());
-                }
             }
-            let done = match yes {
-                true => format!(
-                    "{} folders shown read-only in this project until you remove them",
-                    asked.folders.len()
-                ),
-                false => {
-                    "Nothing was added, and this will not be asked again here. To be asked: delete the lines in ~/.config/writfold/refused-tool-roots.".to_owned()
-                }
-            };
-            match keep(&home, &tree, &asked.folders, yes) {
-                Ok(()) => done,
-                Err(why) => format!("{done}; it could not be kept: {why}"),
+            for folder in bound.iter().filter(|_| yes) {
+                bind(&mut state.roots, folder.clone());
             }
-        })
+        });
+        let done = match yes {
+            true => said(&bound, &refused, &home),
+            false => "Nothing was added, and this will not be asked again here. To be asked: delete the lines in ~/.config/writfold/refused-tool-roots.".to_owned(),
+        };
+        match keep(&home, &tree, &bound, yes) {
+            Ok(()) => done,
+            Err(why) => format!("{done}; it could not be kept: {why}"),
+        }
     }
+}
+
+/// What a yes did.
+fn said(bound: &[PathBuf], refused: &[PathBuf], home: &Path) -> String {
+    let shown_now = match bound.len() {
+        0 => "nothing was added".to_owned(),
+        1 => "1 folder shown read-only in this project until you remove it".to_owned(),
+        n => format!("{n} folders shown read-only in this project until you remove them"),
+    };
+    if refused.is_empty() {
+        return shown_now;
+    }
+    let names: Vec<String> = refused.iter().map(|f| shown(f, home)).collect();
+    let names = names.join(", ");
+    format!("{shown_now}; not shown, since it may no longer be: {names}")
 }

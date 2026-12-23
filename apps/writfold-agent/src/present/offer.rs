@@ -3,9 +3,26 @@
 use super::{Present, Size, Step};
 use writfold_harness_view::{decide::Key, layout::Room, offer_box::Offer, scene::Scene};
 
+/// How long after a key the box waits.
+const QUIET_MS: u64 = 500;
+
 impl Present {
     pub fn show_offer(&mut self, offer: Offer) {
         self.offer = Some(offer);
+    }
+
+    /// Whether the box may take the prompt's place now: no request, draft,
+    /// other box or screen is there, and no key was just pressed, so that
+    /// one typed for the prompt does not answer it.
+    pub fn free_for_offer(&self, scene: &Scene) -> bool {
+        scene.front().is_none()
+            && self.surface.draft_empty()
+            && self.review.is_none()
+            && self.login.is_none()
+            && self.rewind.is_none()
+            && self.pager.is_none()
+            && self.usage.is_none()
+            && self.ask.idle(QUIET_MS)
     }
 
     /// The box, taken away: it was answered.

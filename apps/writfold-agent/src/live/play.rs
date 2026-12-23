@@ -219,7 +219,7 @@ impl Table<'_> {
         let mut catalogue = Catalogue::new(self.source.clone(), self.ids.clone(), at);
         let looks = Looks::new();
         let (mut scene, mut reports) = self.first_scene(present, (live, at));
-        let mut first = FirstStart::open(live, present);
+        let mut first = FirstStart::look(live);
         let (started, mut starting) = (Instant::now(), Starting::default());
         present.clock.mark(Cause::Input);
         let (mut busy, mut was_ms) = (false, 0);
@@ -241,6 +241,7 @@ impl Table<'_> {
             let now_ms = u64::try_from(started.elapsed().as_millis()).unwrap_or(u64::MAX);
             starting.poll((present, &mut scene), live, now_ms);
             present.take_back(&mut scene);
+            first.poll(present, &scene);
             present.follow_turn(&mut scene, (was_ms, now_ms));
             was_ms = now_ms;
             let (width, height) = self.term.size();

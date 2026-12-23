@@ -1,6 +1,6 @@
 //! The question at the first start, on a made-up machine.
 use super::*;
-use crate::roots::Machine;
+use crate::roots::{First, Machine};
 
 fn folder(at: &At, path: &str) -> std::io::Result<PathBuf> {
     let folder = at.home.join(path);
@@ -134,5 +134,65 @@ fn a_project_file_says_nothing_about_what_is_offered() -> TestResult {
     std::fs::write(at.tree.join(".writfold/harness.toml"), file)?;
     let asked = session(&at, true).first(&machine).ok_or("asked")?;
     assert_eq!(asked.folders, expected(&at));
+    Ok(())
+}
+
+#[test]
+fn a_folder_left_out_is_looked_at_again_only_when_it_changed() -> TestResult {
+    let at = at("first-left")?;
+    let machine = machine(&at)?;
+    let lib = at.home.join("store/rust/lib");
+    folder(&at, "store/rust/lib/deep")?;
+    std::fs::write(lib.join("deep/.netrc"), "made")?;
+    let left = |asked: Option<First>| asked.map(|a| a.left_out);
+    let out = Some(vec![lib.clone()]);
+    assert_eq!(left(session(&at, true).first(&machine)), out);
+    // Gone from inside: the folder itself did not change, so no new walk.
+    std::fs::remove_file(lib.join("deep/.netrc"))?;
+    assert_eq!(left(session(&at, true).first(&machine)), out);
+    std::fs::write(lib.join("changed"), "")?;
+    assert_eq!(left(session(&at, true).first(&machine)), Some(Vec::new()));
+    Ok(())
+}
+
+#[test]
+fn a_yes_counts_and_keeps_only_what_may_still_be_shown() -> TestResult {
+    let at = at("first-late")?;
+    let machine = machine(&at)?;
+    let shared = session(&at, true);
+    let asked = shared.first(&machine).ok_or("asked")?;
+    // A sign-in appears while the box is open.
+    let lib = at.home.join("store/rust/lib");
+    std::fs::write(lib.join(".netrc"), "made")?;
+    let said = shared.answer_first(&asked, true);
+    let expected = "5 folders shown read-only in this project until you remove them; \
+                    not shown, since it may no longer be: ~/store/rust/lib";
+    assert_eq!(said, expected);
+    assert!(!shared.now().bind.contains(&lib));
+    assert!(!kept(&at).contains("store/rust/lib"), "not kept as a yes");
+    Ok(())
+}
+
+/// `cargo test --release ... -- --ignored --nocapture how_long_the_look_takes`
+#[test]
+#[ignore = "a measurement, not a check"]
+fn how_long_the_look_takes() -> TestResult {
+    let at = at("first-time")?;
+    let machine = machine(&at)?;
+    let fill = |path: &str, files: usize| -> std::io::Result<()> {
+        let into = folder(&at, path)?;
+        (0..files).try_for_each(|n| std::fs::write(into.join(format!("f{n}")), ""))
+    };
+    for path in ["store/rust/bin", "store/gh/bin", ".cargo/registry/index"] {
+        fill(path, 5_000)?;
+    }
+    fill(".cargo/registry/cache", 5_000)?;
+    fill(".local/bin", 5_000)?;
+    fill("store/rust/lib", 49_999)?;
+    for run in 1..=3 {
+        let from = std::time::Instant::now();
+        let asked = session(&at, true).first(&machine);
+        println!("run {run}: {:?}, asked {}", from.elapsed(), asked.is_some());
+    }
     Ok(())
 }

@@ -33,6 +33,13 @@ pub(super) struct Asking {
     pub now: u64,
 }
 
+impl Asking {
+    /// Whether no input came for `ms`.
+    pub fn idle(&self, ms: u64) -> bool {
+        self.now.saturating_sub(self.last_input) >= ms
+    }
+}
+
 impl Present {
     /// A key for the box: moving and typing answer nothing.
     pub(super) fn decide_key(&mut self, key: decide::Key, scene: &Scene) -> Step {
@@ -130,7 +137,7 @@ impl Present {
         ask: &writfold_harness_view::scene::AskRow,
         screen: &mut Inline<W>,
     ) -> io::Result<()> {
-        let idle = self.ask.now.saturating_sub(self.ask.last_input) >= IDLE_MS;
+        let idle = self.ask.idle(IDLE_MS);
         if !idle || std::env::var_os("WRITFOLD_BELL").is_some_and(|v| v == "0") {
             return Ok(());
         }

@@ -6,7 +6,10 @@ use crate::{
     present::Present,
     roots::{First, Machine, is_registry, shown},
 };
-use std::path::{Path, PathBuf};
+use std::{
+    path::{Path, PathBuf},
+    sync::mpsc::{self, Receiver, TryRecvError},
+};
 use writfold_harness_view::{
     clock::Cause,
     offer_box::{Choice, Offer},
@@ -16,20 +19,52 @@ use writfold_harness_view::{
 const ALSO: &str =
     "cargo finds its downloaded packages. Your cargo tokens and settings stay hidden.";
 
-/// What the box open now asks.
+/// The look for what to ask, and what the box open now asks.
 pub(super) struct FirstStart {
+    /// The answer of the thread that looks; none once it was taken.
+    looking: Option<Receiver<Option<First>>>,
+    /// Found, and waiting for the prompt's place to be free.
+    found: Option<First>,
     asked: Option<First>,
 }
 
 impl FirstStart {
-    /// Open the box, when there is something to ask.
-    pub fn open(live: &Live, present: &mut Present) -> Self {
-        let asked = live.facts.roots.first(&Machine::here());
-        if let Some(first) = &asked {
-            let home = std::env::var_os("HOME").map(PathBuf::from);
-            present.show_offer(box_of(first, &home.unwrap_or_default()));
+    /// Look on a thread: it walks folders, and the first frame and the keys
+    /// do not wait for it.
+    pub fn look(live: &Live) -> Self {
+        let (send, looking) = mpsc::channel();
+        let roots = live.facts.roots.clone();
+        std::thread::spawn(move || {
+            let found = roots.first(&Machine::here());
+            // A session that has been left takes no answer.
+            if send.send(found).is_err() {}
+        });
+        FirstStart {
+            looking: Some(looking),
+            found: None,
+            asked: None,
         }
-        FirstStart { asked }
+    }
+
+    /// Open the box once there is something to ask and nothing else holds
+    /// the prompt's place: not over a request, a draft or another box.
+    pub fn poll(&mut self, present: &mut Present, scene: &Scene) {
+        if let Some(looking) = &self.looking {
+            match looking.try_recv() {
+                Ok(found) => (self.found, self.looking) = (found, None),
+                Err(TryRecvError::Disconnected) => self.looking = None,
+                Err(TryRecvError::Empty) => {}
+            }
+        }
+        if self.found.is_none() || !present.free_for_offer(scene) {
+            return;
+        }
+        if let Some(first) = self.found.take() {
+            let home = std::env::var_os("HOME").map(PathBuf::from);
+            present.show_offer(box_of(&first, &home.unwrap_or_default()));
+            present.clock.mark(Cause::Input);
+            self.asked = Some(first);
+        }
     }
 
     pub fn answer(
