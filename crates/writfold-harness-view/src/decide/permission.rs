@@ -147,10 +147,13 @@ fn choices(draft: &Draft, ask: &AskRow, page: &mut Page) {
         "run this call, ",
         format!("and grant the {ticked} ticked below until the session ends"),
     );
-    let both = page.cells(once) + page.cells(&grant);
+    // The cells of short texts: nothing here saturates.
+    let both = page.cells(once).saturating_add(page.cells(&grant));
     if ticked == 0 {
         page.choice_text(0, on, &yes, (Tone::Dim, "run this call, once"));
-    } else if both <= page.width(2 + page.cells(&number) + page.cells(&label)) {
+    } else if both
+        <= page.width((page.cells(&number).saturating_add(page.cells(&label))).saturating_add(2))
+    {
         let [a, b] = yes;
         page.choice(0, on, &[a, b, (Tone::Dim, once), (Tone::Warn, &grant)]);
     } else {
@@ -180,7 +183,7 @@ fn choices(draft: &Draft, ask: &AskRow, page: &mut Page) {
         let covers = format!("starts with `{}`, {reach}", draft.prefix(ask));
         let on = focused == Some(Row::Wider);
         checkbox((at, draft.ticked, on), ("This command  ", &covers), page);
-        at += 1;
+        at = at.saturating_add(1);
     }
     if !folders.is_empty() {
         let paths: Vec<String> = folders.iter().map(|path| text::escape(path)).collect();
@@ -197,7 +200,7 @@ fn checkbox((at, ticked, on): (usize, bool, bool), (name, covers): (&str, &str),
         (Tone::Dim, "[ ] ")
     };
     let says = if on { Tone::Plain } else { Tone::Dim };
-    let number = format!("{}  ", at + 1);
+    let number = format!("{}  ", at.saturating_add(1));
     let head = [
         (Tone::Dim, number.as_str()),
         (tone, mark),
