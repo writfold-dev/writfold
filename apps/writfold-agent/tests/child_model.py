@@ -10,6 +10,7 @@ the main agent's next request has each spawn's words. Exits 1 on the first
 failure.
 """
 
+import atexit
 import http.server
 import json
 import os
@@ -31,6 +32,15 @@ TEXT = open(os.path.join(FIXTURES, 'text.sse'), 'r').read()
 PROMPT = 'split the work between two'
 REQUESTS = []
 ARGS = []
+
+
+def no_server():
+    """A run that fails leaves no tmux server, or the agent in it, behind."""
+    subprocess.run(['tmux', '-S', os.path.join(ROOT, 'tmux.sock'), 'kill-server'],
+                   capture_output=True, check=False)
+
+
+atexit.register(no_server)
 
 
 def spawns():
