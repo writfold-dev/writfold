@@ -1,0 +1,334 @@
+# Installing Writfold
+
+What a person sees from `curl -fsSL https://writfold.dev/install.sh | sh` to the first `writfold`. The decisions and their reasons are in the [install RFC](../rfcs/2026-12-23-one-install.md); the work is tracked in #1150. None of this is built: every frame is a plan. The frames are in the order they happen. What `writfold --help` and the agent's own messages say afterwards is #1153.
+
+**The idea.** One command with no flags installs Writfold: the command you type and the coding agent it starts. The screen says what it will install before it does anything, shows each file as it is checked, and ends with one next step. It asks one thing, after Writfold is installed: a list of optional things, each unticked.
+
+**Who draws what**
+
+- The script prints rows. It reads no key and never changes the terminal's mode, so it has nothing to restore.
+- The list is drawn by the agent the script has just checked and installed (`writfold-agent choose`). The script hands it the rows and gets back the ids that were ticked; every write is still the script's.
+- Where the list cannot be drawn (no terminal, `TERM=dumb`, Core alone, `--yes`) nothing is asked, and the row that says so names the flag for each thing.
+
+**What stays true**
+
+- Nothing is installed until every file of the step has matched its SHA-256. A file is written beside its place and renamed.
+- No sudo. No shell startup file is edited unless you tick the row that shows the line and the file.
+- The optional rows start unticked. Enter alone adds nothing, and so does Esc.
+- An update asks nothing. It updates the Writfold files that are there, and adds only the agent if that is missing.
+- `--dry-run` lists every address and every path, and touches nothing.
+- The last row is a receipt or one `next:` line.
+
+**The words**
+
+| On disk | In words | Typed by a person |
+|---|---|---|
+| `writfold` | the command; Core: project memory (`writfold kb`) and the hooks for Claude Code | yes |
+| `writfold-agent` | the coding agent that `writfold` starts | no |
+| `writfold-crawl` | the crawler: fetches pages into a snapshot store a KB can cite | only by those who crawl |
+
+**Keys of the list** (its last row shows the ones that act now)
+
+| Key | What it does |
+|---|---|
+| `↑` `↓` `j` `k` | Move between the rows |
+| `Space`, `1` to `9` | Tick or untick a row |
+| `Enter` | Go on with what is ticked. With nothing ticked it adds nothing |
+| `Esc`, `q` | Go on and add nothing |
+| `Ctrl+C` | Leave the installer. Writfold stays installed; nothing optional is added |
+
+## fresh | A fresh install | planned | The plan and the rows: #1152. Both files by default: #1151. Sizes from the release: #1154.
+The whole plan before the first request: where, from where, how it is checked, what is left alone, and the two files with their sizes. It asks nothing here. Typing the command is the yes; Ctrl+C leaves nothing behind.
+d $ curl -fsSL https://writfold.dev/install.sh | sh
+x {ho:◆} {b:Writfold} 0.6.0{dim: · install}
+d   ⎿ into ~/.local/bin, for you alone, without sudo · Linux x86_64 (WSL)
+d   ⎿ v0.6.0 from github.com/writfold-dev/writfold · nothing is installed until every SHA-256 matches
+d   ⎿ not touched: shell startup files, Claude Code, any other path · --dry-run lists every path
+
+x   {b:writfold}         11.3 MiB  {dim:the command you type; `writfold kb` is the project memory}
+x   {b:writfold-agent}   16.3 MiB  {dim:the coding agent that `writfold` starts}
+
+x {am:●} {b:writfold}         {am:▰}{f:▱▱▱▱▱▱▱} {dim:0.9 of 11.3 MiB}
+
+## progress | The files arrive | planned | A row a file, and the one that moves: #1152. The meter: #1161.
+One row for each file. The row of the file that is arriving is the only thing that moves. A file is green when it has matched the release's checksum and the one this installer carries. Then one receipt.
+x   {b:writfold}         11.3 MiB  {dim:the command you type; `writfold kb` is the project memory}
+x   {b:writfold-agent}   16.3 MiB  {dim:the coding agent that `writfold` starts}
+
+x {ok:●} {b:writfold}         {dim:verified · sha256 3cfe…a89c}
+x {am:●} {b:writfold-agent}   {am:▰▰▰▰▰}{f:▱▱▱} {dim:10.6 of 16.3 MiB}
+~ and when the second file has matched
+x {ok:●} {b:writfold}         {dim:verified · sha256 3cfe…a89c}
+x {ok:●} {b:writfold-agent}   {dim:verified · sha256 cafa…3514}
+g   ⎿ installed · 2 files · 27.6 MiB · both run from ~/.local/bin
+
+## list | The optional list | planned | The list and its keys: #1155. What the script offers and does: #1156. The PATH row: #1158.
+Writfold is installed by now, so a question nobody answers costs nothing. Every row is unticked. A row says what the thing is; under the list, the focused row says exactly what it would run and write. The last row says what Enter does now.
+x {ok:●} {b:writfold-agent}   {dim:verified · sha256 cafa…3514}
+g   ⎿ installed · 2 files · 27.6 MiB · both run from ~/.local/bin
+
+x {f:╭─ }{here:  ? Optional  }{>}{dim:nothing ticked}
+x {f:│}
+x {f:│}  {b:Writfold is installed. Add anything else?}
+x {f:│}  {dim:None of these is needed to start.}
+x {f:│}
+x {focus}{f:│}  {ac:❯} {dim:1}  {dim:[ ]} {b:Claude Code plugin  }hooks and skills, so Claude Code works under a project's rules
+x {f:│}    {dim:2}  {dim:[ ]} {b:The crawler         }{dim:fetches web pages into a snapshot store a KB can cite}
+x {f:│}    {dim:3}  {dim:[ ]} {b:PATH                }{dim:so that a new terminal finds `writfold`}
+x {f:│}
+x {f:│}  {dim:runs    $} {b:claude plugin marketplace add writfold-dev/writfold}
+x {f:│}  {dim:        $} {b:claude plugin install writfold@writfold}
+x {f:│}  {dim:writes  }Claude Code's own records under ~/.claude; this installer writes nothing there
+x {f:│}
+x {f:╰─ }{dim:↑↓ move · space or 1–3 tick · enter adds nothing · esc adds nothing}
+
+## listticked | Two rows ticked | planned | The count on the last row, and a row's exact line: #1155, #1158.
+A ticked row has its mark in the accent. The focus is on the PATH row, so the box shows the one line and the file it would be added to. Enter now says how many things it adds.
+x {f:╭─ }{here:  ? Optional  }{>}{dim:2 ticked}
+x {f:│}
+x {f:│}  {b:Writfold is installed. Add anything else?}
+x {f:│}  {dim:None of these is needed to start.}
+x {f:│}
+x {f:│}    {dim:1}  {ac:[x]} {b:Claude Code plugin  }{dim:hooks and skills, so Claude Code works under a project's rules}
+x {f:│}    {dim:2}  {dim:[ ]} {b:The crawler         }{dim:fetches web pages into a snapshot store a KB can cite}
+x {focus}{f:│}  {ac:❯} {dim:3}  {ac:[x]} {b:PATH                }so that a new terminal finds `writfold`
+x {f:│}
+x {f:│}  {dim:adds    }{b:export PATH="$HOME/.local/bin:$PATH"}  {dim:# added by the Writfold installer}
+x {f:│}  {dim:to      }the end of ~/.bashrc, once; nothing else in the file changes
+x {f:│}  {dim:why     }~/.local/bin is not on your PATH now
+x {f:│}
+x {f:╰─ }{dim:↑↓ move · space or 1–3 tick · enter adds 2 ticked · esc adds nothing}
+
+## done | Done | planned | The blocks after the answer, and the last rows: #1152, #1156.
+The box is gone. Each thing that was ticked is a block with a receipt that says who asked for it. The last rows name what is installed and give one next step.
+x {ok:●} {b:Claude Code plugin}
+d   ⎿ claude plugin marketplace add writfold-dev/writfold
+d   ⎿ claude plugin install writfold@writfold
+g   ⎿ added · Claude Code wrote under ~/.claude · ticked by you
+x {ok:●} {b:PATH}
+d   ⎿ export PATH="$HOME/.local/bin:$PATH"  # added by the Writfold installer
+g   ⎿ added · the last line of ~/.bashrc · ticked by you
+
+x {ho:◆} {b:Writfold} 0.6.0 is installed
+d   ⎿ ~/.local/bin/writfold · ~/.local/bin/writfold-agent · the Claude Code plugin
+y     next: open a new terminal, go to a project and type writfold, then /login
+
+## donenothing | Done, with nothing ticked | planned | What is said about PATH when no file was edited: #1152.
+Enter or Esc on the list adds nothing. The folder is not on PATH, so the last rows say so in the warning tone, and the next step starts with the line to type. The things that were not added are named once, with the flag for each.
+d   ⎿ nothing optional was added · later: the same command with -s -- --plugin, or --crawl
+
+x {ho:◆} {b:Writfold} 0.6.0 is installed
+d   ⎿ ~/.local/bin/writfold · ~/.local/bin/writfold-agent
+x   {f:⎿} {warn:~/.local/bin is not on your PATH, and no startup file was edited}
+y     next: export PATH="$HOME/.local/bin:$PATH"   then go to a project and type writfold, then /login
+
+## update | An update | planned | Short, and no question: #1151.
+The same command on a machine that has Writfold. It updates the Writfold files that are there, so they stay one release, adds nothing and asks nothing.
+d $ curl -fsSL https://writfold.dev/install.sh | sh
+x {ho:◆} {b:Writfold} 0.6.0 → 0.6.1{dim: · update}
+d   ⎿ updates the three Writfold files in ~/.local/bin · adds nothing · asks nothing
+x {ok:●} {b:writfold}         {dim:verified · sha256 91aa…0f3e}
+x {ok:●} {b:writfold-agent}   {dim:verified · sha256 5be1…c20a}
+x {ok:●} {b:writfold-crawl}   {dim:verified · sha256 77c0…19bd}
+g   ⎿ updated · 3 files · 0.6.0 → 0.6.1
+
+## current | Nothing to update | planned | No request is made when the files are this release's: #1151.
+The files there already have the checksums this installer carries. It says so and makes no request.
+d $ curl -fsSL https://writfold.dev/install.sh | sh
+x {ho:◆} {b:Writfold} 0.6.1 is already installed
+g   ⎿ current · the two files in ~/.local/bin are this release's, by SHA-256 · nothing was downloaded
+
+## plain | No terminal | planned | The same rows without colour, motion or a question: #1152, #1157.
+A build of a container image. The rows are the ones a terminal gets, written once each, with no escape sequence. Nothing is asked: one row names what was not offered and the flag for each. Running as root is said in the first row.
+~ RUN curl -fsSL https://writfold.dev/install.sh | sh
+x ◆ Writfold 0.6.0 · install
+x   ⎿ into /root/.local/bin, for root alone · Linux x86_64
+x   ⎿ v0.6.0 from github.com/writfold-dev/writfold · nothing is installed until every SHA-256 matches
+x   ⎿ not touched: shell startup files, Claude Code, any other path · --dry-run lists every path
+
+x   writfold         11.3 MiB  the command you type; `writfold kb` is the project memory
+x   writfold-agent   16.3 MiB  the coding agent that `writfold` starts
+
+x ● writfold         verified · sha256 3cfe…a89c
+x ● writfold-agent   verified · sha256 cafa…3514
+x   ⎿ installed · 2 files · 27.6 MiB · both run from /root/.local/bin
+x   ⎿ not asked, there is no terminal: the Claude Code plugin (--plugin) · the crawler (--crawl)
+
+x ◆ Writfold 0.6.0 is installed
+x   ⎿ /root/.local/bin/writfold · /root/.local/bin/writfold-agent
+x   ⎿ /root/.local/bin is not on PATH, and no startup file was edited
+x     next: export PATH="/root/.local/bin:$PATH"   then go to a project and type writfold, then /login
+
+## checksum | A checksum that does not match | planned | The refusal and its four parts: #1152. Nothing installed unless all verified: #1157.
+The second file is not the one the release describes. Nothing is installed, not even the first file, which did match. The refusal has the parts every refusal has: what and why in red, the facts, and one next step.
+x {ok:●} {b:writfold}         {dim:verified · sha256 3cfe…a89c}
+x {err:●} {b:writfold-agent}   {err:does not match}
+r   ⎿ ✗ not installed: writfold-agent is not the file release v0.6.0 describes
+x     {dim:expected}  cafaf422eb52070cd98619026a3bba2721dc35165196036fb6977c95563a3514
+x     {dim:received}  5d0e9b1f7a3c48e2b6d1f09a7c3e5b8d2f4a6c1e9b7d3f5a8c2e4b6d0f1a3c57
+d     expected is what this installer carries for v0.6.0, and what the release's .sha256 file says
+p     nothing was installed, and the downloads are deleted. Do not install this file by hand.
+y     next: run it again; if it fails again, report it at github.com/writfold-dev/writfold/issues
+
+## network | A download that fails | planned | The refusal names the address and what was left: #1152.
+The address is whole, so it can be tried by hand. A release that does not exist gets its own next step.
+x {err:●} {b:writfold}         {err:not downloaded}
+r   ⎿ ✗ not installed: the download failed (curl: could not resolve host github.com)
+d     https://github.com/writfold-dev/writfold/releases/download/v0.6.0/writfold-x86_64-linux-musl
+p     nothing was installed: ~/.local/bin is as it was
+y     next: check the network, then run the same command again
+
+## stopped | Ctrl+C | planned | An interrupt at any point before the receipt leaves nothing: #1157.
+The receipt says who stopped it and what is left, which is nothing. The two renames at the end are not interruptible, so the files there are never of two releases.
+x {ok:●} {b:writfold}         {dim:verified · sha256 3cfe…a89c}
+x {am:●} {b:writfold-agent}   {am:▰▰▰}{f:▱▱▱▱▱} {dim:6.2 of 16.3 MiB}
+p ^C
+x   {f:⎿} {am:stopped by you · nothing was installed · the downloads are deleted · ~/.local/bin is as it was}
+
+## narrow | Sixty columns | planned | The narrow rule: #1152. | 60
+The opening rows wrap by word under their gutter. A file's row keeps its name and its size; what it is goes to a row of its own. Nothing is cut.
+d $ curl -fsSL https://writfold.dev/install.sh | sh
+x {ho:◆} {b:Writfold} 0.6.0{dim: · install}
+d   ⎿ into ~/.local/bin, for you alone, without sudo · Linux x86_64 (WSL)
+d   ⎿ v0.6.0 from github.com/writfold-dev/writfold · nothing is installed until every SHA-256 matches
+d   ⎿ not touched: shell startup files, Claude Code, any other path · --dry-run lists every path
+
+x   {b:writfold}         11.3 MiB
+d     the command you type; `writfold kb` is the project memory
+x   {b:writfold-agent}   16.3 MiB
+d     the coding agent that `writfold` starts
+
+x {ok:●} {b:writfold}         {dim:verified · sha256 3cfe…a89c}
+x {am:●} {b:writfold-agent}   {am:▰▰▰▰▰}{f:▱▱▱} {dim:10.6 of 16.3 MiB}
+
+## narrowlist | The list at sixty columns | planned | The box wraps inside its left edge: #1155. | 60
+What a row is goes under its name. A command is never cut: it goes on behind the faint mark. The last row drops whole hints from the right.
+x {f:╭─ }{here:  ? Optional  }{>}{dim:nothing ticked}
+x {f:│}
+x {f:│}  {b:Writfold is installed. Add anything else?}
+x {f:│}  {dim:None of these is needed to start.}
+x {f:│}
+x {focus}{f:│}  {ac:❯} {dim:1}  {dim:[ ]} {b:Claude Code plugin}
+x {f:│}           hooks and skills, so Claude Code works under
+x {f:│}           a project's rules
+x {f:│}    {dim:2}  {dim:[ ]} {b:The crawler}
+x {f:│}           {dim:fetches web pages into a snapshot store a KB}
+x {f:│}           {dim:can cite}
+x {f:│}    {dim:3}  {dim:[ ]} {b:PATH}
+x {f:│}           {dim:so that a new terminal finds `writfold`}
+x {f:│}
+x {f:│}  {dim:runs    $} {b:claude plugin marketplace add}
+x {f:│}  {dim:        }{f:┆} {b:writfold-dev/writfold}
+x {f:│}  {dim:        $} {b:claude plugin install writfold@writfold}
+x {f:│}  {dim:writes  }Claude Code's own records under ~/.claude;
+x {f:│}  {dim:        }this installer writes nothing there
+x {f:│}
+x {f:╰─ }{dim:↑↓ move · space or 1–3 tick · enter adds nothing}
+
+## ascii | Without colour, in ASCII | planned | The glyph map as the harness has it: #1152, #1155.
+A terminal without UTF-8, or `WRITFOLD_ASCII=1`, with `NO_COLOR`. One ASCII cell for each glyph. The focus is its `>`, a tick its `[x]`, a verified file the word. Nothing here was said by colour.
+x $ curl -fsSL https://writfold.dev/install.sh | sh
+x + Writfold 0.6.0 - install
+x   | into ~/.local/bin, for you alone, without sudo - Linux x86_64 (WSL)
+x   | v0.6.0 from github.com/writfold-dev/writfold - nothing is installed until every SHA-256 matches
+x   | not touched: shell startup files, Claude Code, any other path - --dry-run lists every path
+
+x   writfold         11.3 MiB  the command you type; `writfold kb` is the project memory
+x   writfold-agent   16.3 MiB  the coding agent that `writfold` starts
+
+x * writfold         verified - sha256 3cfe~a89c
+x * writfold-agent   verified - sha256 cafa~3514
+x   | installed - 2 files - 27.6 MiB - both run from ~/.local/bin
+
+x +- [ ? Optional ]{>}1 ticked
+x |
+x |  Writfold is installed. Add anything else?
+x |  None of these is needed to start.
+x |
+x |    1  [x] Claude Code plugin  hooks and skills, so Claude Code works under a project's rules
+x |  > 2  [ ] The crawler         fetches web pages into a snapshot store a KB can cite
+x |
+x |  fetches  writfold-crawl, 2.9 MiB, checked by SHA-256 as the others were
+x |  writes   ~/.local/bin/writfold-crawl
+x |
+x +- up/down move - space or 1-2 tick - enter adds 1 ticked - esc adds nothing
+
+## dryrun | --dry-run: every path | planned | The plan names every address and path the run would touch: #1152, #1157.
+The short plan, then every address fetched, every checksum expected and every path written, in the order they are touched. A test holds the real run to this list.
+d $ curl -fsSL https://writfold.dev/install.sh | sh -s -- --dry-run
+x {ho:◆} {b:Writfold} 0.6.0{dim: · install · dry run}
+d   ⎿ into ~/.local/bin, for you alone, without sudo · Linux x86_64 (WSL)
+d   ⎿ v0.6.0 from github.com/writfold-dev/writfold · nothing is installed until every SHA-256 matches
+
+x   {b:writfold}         11.3 MiB  {dim:the command you type; `writfold kb` is the project memory}
+x   {b:writfold-agent}   16.3 MiB  {dim:the coding agent that `writfold` starts}
+
+x   {dim:fetches}  https://github.com/writfold-dev/writfold/releases/download/v0.6.0/
+x            writfold-x86_64-linux-musl{dim: and its .sha256}
+x            writfold-agent-x86_64-linux-musl{dim: and its .sha256}
+x   {dim:into}     /tmp/writfold-install.XXXXXX/{dim:, a new folder, removed when the installer exits}
+x   {dim:expects}  writfold        3cfee42c764a971abc1a9634afadcdd75fbe5a51721094eddc0743aba691a89c
+x            writfold-agent  cafaf422eb52070cd98619026a3bba2721dc35165196036fb6977c95563a3514
+x   {dim:writes}   ~/.local/bin/.writfold-install.XXXXXX{dim:, twice; renamed when both have matched to}
+x            ~/.local/bin/writfold        {dim:new · mode 755}
+x            ~/.local/bin/writfold-agent  {dim:new · mode 755}
+x   {dim:offers}   {dim:on a terminal, after the install, each only if you tick it:}
+x            Claude Code plugin  {dim:claude writes under ~/.claude}
+x            the crawler         ~/.local/bin/writfold-crawl{dim: · 2.9 MiB}
+x            PATH                {dim:one line at the end of ~/.bashrc}
+x   {dim:nothing else is read or written}
+g   ⎿ dry run · nothing was downloaded and nothing was written
+
+## core | Core alone, and an old command | planned | `--core`, and `--agent` as a word that is still taken: #1151.
+Core is `writfold` alone, for someone who wants the project memory and the hooks under Claude Code. It works without the agent. A command that still has `--agent` does not fail: the first row says the word is no longer needed, and the install goes on.
+d $ curl -fsSL https://writfold.dev/install.sh | sh -s -- --core --plugin
+x {ho:◆} {b:Writfold} 0.6.0{dim: · install · Core alone}
+d   ⎿ into ~/.local/bin, for you alone, without sudo · Linux x86_64 (WSL)
+d   ⎿ v0.6.0 from github.com/writfold-dev/writfold · nothing is installed until every SHA-256 matches
+
+x   {b:writfold}         11.3 MiB  {dim:project memory (`writfold kb`) and the hooks for Claude Code}
+
+x {ok:●} {b:writfold}         {dim:verified · sha256 3cfe…a89c}
+g   ⎿ installed · 1 file · 11.3 MiB · it runs from ~/.local/bin
+x {ok:●} {b:Claude Code plugin}
+g   ⎿ added · Claude Code wrote under ~/.claude · asked for with --plugin
+
+x {ho:◆} {b:Writfold Core} 0.6.0 is installed
+d   ⎿ without the coding agent: `writfold` alone prints its help · leave out --core to add it
+y     next: in a Git repository, type writfold kb init
+~ an old command
+d $ curl -fsSL https://writfold.dev/install.sh | sh -s -- --agent
+x {ho:◆} {b:Writfold} 0.6.0{dim: · install}
+d   ⎿ --agent is no longer needed: the agent is part of every install. Going on as without it.
+
+## uninstall | Uninstall | planned | What it removes and what it keeps: #1160.
+It removes the files the installer placed and nothing a person made. What it keeps is named with the command that removes it, so nothing is left behind unseen.
+d $ curl -fsSL https://writfold.dev/install.sh | sh -s -- --uninstall
+x {ho:◆} {b:Writfold} 0.6.1{dim: · uninstall}
+d   ⎿ removes from ~/.local/bin: writfold, writfold-agent, writfold-crawl
+d   ⎿ keeps what you made: your sign-in and settings, your KBs, the Claude Code plugin, the PATH line
+x {ok:●} {b:writfold}         {dim:removed}
+x {ok:●} {b:writfold-agent}   {dim:removed}
+x {ok:●} {b:writfold-crawl}   {dim:removed}
+g   ⎿ removed · 3 files · 30.5 MiB
+d   ⎿ kept · to remove them yourself:
+x       {dim:sign-in, settings}   rm -r ~/.config/writfold ~/.local/state/writfold
+x       {dim:the plugin}          claude plugin uninstall writfold@writfold
+x       {dim:the PATH line}       the line of ~/.bashrc marked "added by the Writfold installer"
+x       {dim:your KBs}            {dim:are yours and are not listed: ~/kb, and each project's own}
+
+## unsupported | A system it does not run on | planned | The refusals before anything is touched: #1152. Root and sudo: #1159.
+The checks that touch nothing come first. Each refusal says what it found, what Writfold ships, and one next step. Under sudo the files in your folder would belong to root, so that is refused too.
+d $ curl -fsSL https://writfold.dev/install.sh | sh
+x {ho:◆} {b:Writfold} 0.6.0{dim: · install}
+r   ⎿ ✗ not installed: this is macOS on arm64
+p     Writfold ships one build, for Linux on x86_64, which includes WSL2
+d     nothing was downloaded and nothing was written
+y     next: run the same command in a Linux x86_64 machine or container
+~ with sudo
+d $ curl -fsSL https://writfold.dev/install.sh | sudo sh
+x {ho:◆} {b:Writfold} 0.6.0{dim: · install}
+r   ⎿ ✗ not installed: running as root in /home/u, which belongs to u
+p     the files in /home/u/.local/bin would belong to root; this installer needs no sudo
+d     nothing was downloaded and nothing was written
+y     next: run the same command without sudo
