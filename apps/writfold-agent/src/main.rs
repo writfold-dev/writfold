@@ -1,4 +1,4 @@
-//! The harness's inline terminal. Plain `writfold-agent` opens the session
+//! The harness's inline terminal. Plain `writfold` starts it and it opens the session
 //! on the project's KB and run ([`start`]).
 //! `--demo` plays the harness scaffold with mocks and touches no project.
 //! `--script FILE` drives a scripted model through Core's real policy and
@@ -66,8 +66,8 @@ use std::{env, path::PathBuf, process::ExitCode};
 #[derive(Parser)]
 #[command(
     version,
-    about = "Writfold native terminal (development)",
-    after_help = "Start: run `writfold-agent` (or `writfold`) in a terminal. It opens the interactive session on your KB, ~/kb unless --kb or the project's .writfold/kb.toml (kb = \"path\") says otherwise, and on the run that is current here, or a new one. Sign in with /login in the session, or `writfold-agent login | logout | status`. Several open runs and none current: pick one with --run (list them with `writfold kb runs --open`)."
+    about = "The Writfold coding agent (started by `writfold`)",
+    after_help = "Start: run `writfold` in a terminal. It opens the interactive session on your KB, ~/kb unless --kb or the project's .writfold/kb.toml (kb = \"path\") says otherwise, and on the run that is current here, or a new one. Sign in with /login in the session, or `writfold login | logout | status`. Several open runs and none current: pick one with --run (list them with `writfold kb runs --open`)."
 )]
 struct Options {
     /// Project knowledge base (default: the project's `.writfold/kb.toml`
@@ -159,7 +159,7 @@ fn main() -> ExitCode {
         Ok(code) => ExitCode::from(code),
         Err(error) => {
             eprintln!(
-                "writfold-agent: {} (try --once for plain output)",
+                "writfold: {} (try --once for plain output)",
                 editor::clean(&error.to_string())
             );
             ExitCode::FAILURE

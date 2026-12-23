@@ -170,6 +170,13 @@ impl Source {
             })
     }
 
+    /// No key in the environment and nothing stored. A file that cannot be
+    /// read says so itself, so it does not count.
+    pub fn signed_out(&self) -> bool {
+        let stored = self.store.as_ref().map(|s| s.load(self.provider.id));
+        self.env_key().is_none() && matches!(stored, None | Some(Ok(None)))
+    }
+
     pub fn plan(&self) -> bool {
         self.env_key().is_none()
             && self.store.as_ref().is_some_and(|store| {
@@ -227,7 +234,7 @@ impl Source {
             (decide::Pick::Stored, _, Some(found)) => Ok(found.key().clone()),
             (decide::Pick::Refresh, ..) => self.renew(),
             _ => Err(format!(
-                "{} is not set and no one is signed in; run `writfold-agent login` or type /login",
+                "{} is not set and no one is signed in; run `writfold login` or type /login",
                 self.provider.env
             )),
         }

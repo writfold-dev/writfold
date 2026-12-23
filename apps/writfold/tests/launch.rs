@@ -1,5 +1,6 @@
-//! Plain `writfold` starts `writfold-agent` found next to it or on PATH;
-//! without one it says how to install it. Every subcommand is unchanged.
+//! `writfold` passes the session's words to the agent found next to it or on
+//! PATH, under the name `writfold` (#1153); without one it says how to install
+//! it. Core's own words do not start it.
 #![cfg(unix)]
 mod own_home;
 mod scratch;
@@ -10,7 +11,7 @@ type TestResult = Result<(), Box<dyn std::error::Error>>;
 
 /// Held for a whole test: one test writing an executable while another
 /// forks lets the child inherit the open file, and the exec fails with
-/// ETXTBSY ("Text file busy"). These four tests take turns.
+/// ETXTBSY ("Text file busy"). These tests take turns.
 static TURN: std::sync::Mutex<()> = std::sync::Mutex::new(());
 
 fn turn() -> std::sync::MutexGuard<'static, ()> {
@@ -73,16 +74,59 @@ fn plain_writfold_finds_the_agent_on_path() -> TestResult {
     Ok(())
 }
 
+/// The fake agent here is bash under the agent's name. It refuses what it is
+/// given, and its refusal starts with the name it was started under and names
+/// the word. A script could not tell: the kernel gives it its own path.
 #[test]
-fn without_the_agent_it_shows_help_and_how_to_install() -> TestResult {
+fn the_sessions_words_reach_the_agent_as_writfold() -> TestResult {
+    let _turn = turn();
+    let dir = folder("words")?;
+    let bin = link_of_binary(&dir)?;
+    std::os::unix::fs::symlink("/bin/bash", dir.join("writfold-agent"))?;
+    for (line, word) in [
+        (&["login"][..], "login"),
+        (&["logout"], "logout"),
+        (&["--model-id", "x"], "--model-id"),
+        (&["--resume"], "--resume"),
+    ] {
+        let out = crate::own_home::command(&bin)
+            .args(line)
+            .env("PATH", "")
+            .current_dir(&*dir)
+            .output()?;
+        let said = String::from_utf8_lossy(&out.stderr);
+        assert!(
+            said.starts_with(&format!("writfold: {word}: ")),
+            "{line:?}: {said}"
+        );
+    }
+    for line in [&["--help"][..], &["--version"], &["kb", "help"], &["kbb"]] {
+        let out = crate::own_home::command(&bin).args(line).output()?;
+        let said = String::from_utf8_lossy(&out.stdout);
+        assert!(!said.contains("GNU bash"), "{line:?}: {said}");
+    }
+    let typo = crate::own_home::command(&bin).arg("kbb").output()?;
+    let said = String::from_utf8_lossy(&typo.stderr);
+    assert!(said.contains("unrecognized subcommand"), "{said}");
+    Ok(())
+}
+
+#[test]
+fn without_the_agent_it_says_how_to_add_it() -> TestResult {
     let _turn = turn();
     let dir = folder("none")?;
     let bin = link_of_binary(&dir)?;
-    let out = crate::own_home::command(bin).env("PATH", "").output()?;
-    let said = String::from_utf8_lossy(&out.stderr);
-    assert!(!out.status.success());
-    assert!(said.contains("Usage"), "{said}");
-    assert!(said.contains("install.sh | sh -s -- --agent"), "{said}");
+    for line in [&[][..], &["login"], &["--resume"]] {
+        let out = crate::own_home::command(&bin)
+            .args(line)
+            .env("PATH", "")
+            .output()?;
+        let said = String::from_utf8_lossy(&out.stderr);
+        assert!(!out.status.success());
+        assert_eq!(said.lines().count(), 2, "{said}");
+        assert!(said.contains("Core alone"), "{said}");
+        assert!(said.ends_with("install.sh | sh\n"), "{said}");
+    }
     Ok(())
 }
 

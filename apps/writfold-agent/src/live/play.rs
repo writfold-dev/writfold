@@ -68,7 +68,7 @@ pub fn play(
     make: Maker<'_>,
     limit: u64,
     (model, ids): (ModelChoice, Vec<String>),
-    (source, record): (crate::auth::Source, crate::usage::Record),
+    (source, record, replayed): (crate::auth::Source, crate::usage::Record, bool),
 ) -> io::Result<u8> {
     // A session that cannot start says so on a plain terminal.
     let live = Live::spawn(at.clone(), make(model.clone()), limit)?;
@@ -80,6 +80,7 @@ pub fn play(
         limit,
         ids,
         source,
+        replayed,
         record,
         before: None,
         last: None,
@@ -111,6 +112,8 @@ struct Table<'a> {
     limit: u64,
     ids: Vec<String>,
     source: crate::auth::Source,
+    /// The provider's answers come from a recording: no sign-in is needed.
+    replayed: bool,
     /// The record of use, for what `/usage` says of it.
     record: crate::usage::Record,
     /// The session `/new` just left, for the first rows of the next.

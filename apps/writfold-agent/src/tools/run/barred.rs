@@ -6,7 +6,7 @@ use writfold_core::native::run::Barred;
 use writfold_harness::id::CallId;
 
 /// The way to a toolchain the sandbox hides.
-pub(super) const TOOL_ROOTS: &str = "next: tell the operator which folder the program needs: they list it under `[run] tools` in .writfold/harness.toml and start once with `writfold-agent --accept-tool-roots`";
+pub(super) const TOOL_ROOTS: &str = "next: tell the operator which folder the program needs: they list it under `[run] tools` in .writfold/harness.toml and start once with `writfold --accept-tool-roots`";
 
 /// A program the sandbox's path does not have (#907): where it is on this
 /// machine, if anywhere, and what would show it to a command (#956).

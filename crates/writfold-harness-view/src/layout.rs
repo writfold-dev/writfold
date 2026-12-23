@@ -384,7 +384,12 @@ fn laid(block: &Block, room: Room, shown: (usize, bool)) -> Vec<Line> {
             for row in last_lines(&block.body, count) {
                 rows(
                     &mut out,
-                    Look::new("  ⎿ ", "    ", Tone::Faint, Tone::Dim),
+                    Look::new(
+                        "  ⎿ ",
+                        "    ",
+                        Tone::Faint,
+                        crate::scene::opening_tone(&block.head, row),
+                    ),
                     row,
                     room,
                 );

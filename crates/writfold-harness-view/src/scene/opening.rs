@@ -2,10 +2,23 @@
 //! how the session is signed in, where it works, and two hints. A fact the
 //! host does not hold is left out.
 use super::{BlockKind, Scene, block};
+use crate::line::Tone;
 use writfold_harness::id::AgentId;
 
 /// The hints under a session's first rows. Each names what exists.
 pub const HINTS: &str = "/help for commands \u{b7} shift+tab asks before each change";
+
+/// The row of a session nobody is signed in to (#1153).
+pub const SIGNED_OUT: &str = "not signed in \u{b7} /login";
+
+/// The tone of one row under a session's first head, or under another host
+/// block: dim, but for the one that asks for a sign-in.
+pub(crate) fn tone(head: &str, row: &str) -> Tone {
+    match head.starts_with("Writfold ") && row == SIGNED_OUT {
+        true => Tone::Warn,
+        false => Tone::Dim,
+    }
+}
 
 /// What the host knows of a session that opens.
 #[derive(Clone, Debug, Default, Eq, PartialEq)]
@@ -14,6 +27,8 @@ pub struct Opening {
     pub model: String,
     /// Requests use the operator's ChatGPT plan.
     pub plan: bool,
+    /// Nobody is signed in: no request can be made yet.
+    pub signed_out: bool,
     /// The work tree, `~/` for the home folder.
     pub folder: String,
     pub branch: Option<String>,
@@ -46,6 +61,7 @@ impl Scene {
             .filter(|fact| !fact.is_empty())
             .collect();
         let mut rows = vec![facts.join(" \u{b7} ")];
+        rows.extend(with.signed_out.then(|| SIGNED_OUT.to_owned()));
         rows.extend(with.resumed.as_ref().map(|id| format!("resumed {id}")));
         rows.extend((with.left.as_ref()).map(|id| format!("left {id}; /resume finds it")));
         rows.extend(with.hints.then(|| HINTS.to_owned()));
