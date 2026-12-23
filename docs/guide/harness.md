@@ -391,6 +391,8 @@ Every result ends with one line the host writes after the tool returned:
 | `source=` | `path@COMMIT#La-Lb` for a read of a clean tracked file, `path@worktree#La-Lb` when the file differs from the commit, is untracked or is ignored; `ROOT@COMMIT` or `ROOT@worktree` for a `search`, naming the root searched; `kb:VERB` for a `kb` call; `none` |
 | `record=` | the ledger line written for the call (`ledger:SESSION#N`); a tool cannot supply it |
 
+**Line numbers** ([#968](https://github.com/writfold-dev/writfold/issues/968)). Each line of a `read` result stands after its number and `│`, right-aligned to the last number shown, so a line can be cited or quoted without a second search. The gutter is the host's and not the file's: the receipt, the digest and what counts as read are over the file's bytes, and `edit`'s `before` takes the text without it. A `before` in which every line has a gutter, and which the file does not hold, is refused with that step; it is never stripped in silence. `"plain": true` returns the bytes as they are. A retained result (`read result:<call>`) is numbered like a file; a child's transcript (`read agent:<id>`) and a skill's text are not.
+
 A `read` range that is not one (`9-5`, `L0`, words) or that starts after the file's last line is refused with a `next:` line naming the lines the file has; it is never read as the whole file. A `kb` line is split into words at blanks, with text in single or double quotes kept as one word (`kb find "timeout default"`); a quote left open is refused.
 
 What `read` may claim is the proved `native::receipt::cover` over the proved byte `extent`. A read whose coverage is unknown, or that failed, is recorded as a plain tool call and never meets a `saw:` requirement (`native::receipt::saw`).
