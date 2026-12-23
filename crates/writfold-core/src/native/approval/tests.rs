@@ -181,6 +181,26 @@ fn a_command_approval_never_passes_between_a_call_that_stays_and_one_that_does_n
     ));
 }
 
+/// Left running, a yes is met by the same words and by no longer command;
+/// for a call that ends it stays a prefix.
+#[test]
+fn a_lasting_approval_covers_only_the_same_words() {
+    let covered = |words: &[u64], lasting: bool| {
+        covers(
+            Reach::Network,
+            lasting,
+            words,
+            Reach::Network,
+            lasting,
+            Some(&[1, 2, 3]),
+        )
+    };
+    assert!(covered(&[1, 2], false));
+    assert!(!covered(&[1, 2], true));
+    assert!(covered(&[1, 2, 3], true));
+    assert!(!covered(&[1, 2, 4], true));
+}
+
 #[test]
 fn an_approval_never_clears_a_step_and_only_being_met_does() {
     for a in ANSWERS {

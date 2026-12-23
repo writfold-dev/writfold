@@ -109,6 +109,10 @@ refused with `next: run it in the foreground`.
   it running`) and names what the task may write and reach.
 - A session approval made for a command line that was not lasting never
   covers a lasting one, and the other way round.
+- A session approval of a lasting command line covers exactly that command
+  line, with no word more or less. A call that ends is covered by a word
+  prefix; under a prefix any script of a project (`npm run`) would run for
+  eight hours unwatched.
 - A session approval of folders or of a host made for a lasting call also
   covers a foreground one. One made for a foreground call never covers a
   lasting one: a host opened for a call of seconds is not a host opened
@@ -179,6 +183,8 @@ themselves.
   third, notes wait for the operator, and the row says so.
 - **Never after a stop.** If the operator ended the last turn with Esc,
   nothing starts until they press Enter; the note waits.
+- **Never for the operator's own stop.** A task they stopped from its row
+  wakes nobody: they know it ended. Its note goes with their next prompt.
 - **Never with no operator.** A sitting a program drives ends with its
   turn, and its tasks with it.
 - **Never over the operator.** While there is text in the prompt box, or a
@@ -331,6 +337,7 @@ may(actor, owner, above) -> bool
 | `task_always_contained` | Never `Start` for a call that asked `outside`, or where containment is not available |
 | `task_tree_read_only` | The bound of a `Start` never holds the work tree or a named folder as writable; its writable places are a subset of the unobserved folders the host named |
 | `lasting_needs_its_own_yes` | A command's session cover never passes between lasting and not lasting, either way; a folder or host cover made for a foreground call never passes a lasting one (`native::approval`'s covers gain the bit) |
+| `lasting_cover_same_words` | A lasting command cover is met only by the same words |
 | `limits_hold` | `Start` only below both limits |
 | `stop_names_identity` | `Stop(k)` ends task `k` and no other; a number is never used twice |
 | `owner_end_ends` | `OwnerEnded(a)` ends every task `a` owns; `session_end_ends` every task |
@@ -339,12 +346,14 @@ may(actor, owner, above) -> bool
 | `running_is_partial` | `cover` of a running task is never whole or complete, so with `unknown_never_saw` it never meets a `saw:` requirement |
 | `wake_bounded` | `Wake` only while `wakes < limit` |
 | `no_wake_after_stop` | Never `Wake` when the last turn was ended by the operator |
+| `operator_stop_never_wakes` | Never `Wake` for a task the operator stopped |
 | `wake_needs_operator`, `wake_needs_untold`, `wake_only_main` | Never `Wake` with no operator, with nothing untold, or for a child's task |
 
 Mutants, each killed by a named theorem: `Start` for `outside`; the tree
 writable; a foreground cover passing; a limit off by one; `Stop` by place
 in the list; a child's task kept after its owner; `tell` giving a told
-task; a running task covering whole; a fourth wake; a wake after a stop.
+task; a running task covering whole; a fourth wake; a wake after a stop; a wake for the operator's stop; a lasting
+cover by a prefix.
 
 `native::turn`, `native::batch` and `native::run::attribute` do not
 change. The starting call returns and is released by the laws that hold
@@ -366,14 +375,14 @@ wake, a crash, a resume.
 | `StopByIdentity` | The task ended by `y` is the one that was focused at `x`, or none if it has ended since |
 | `OneEnd` | A task has one end line, and its number is never used again |
 | `LimitsHold` | Never more than the agent's and the session's limits |
-| `WakeBounded`, `NoWakeAfterStop` | As the laws |
+| `WakeBounded`, `NoWakeAfterStop`, `NoWakeForOperatorStop` | As the laws |
 | `RunningNeverSettles` | No ended turn's record holds an outcome for a task that ran when it ended |
 | `ResumeNoneLive` | After a resume no task is live, and each open one is told once |
 | Liveness | Every ended task is told, if its owner makes another request; else it is in its parent's spawn result |
 
 Mutants (each must fail): `KeepOnOwnerEnd`, `TellTwice`, `PushMidCall`,
 `StopByPlace`, `WakeUnbounded`, `WakeAfterStop`, `ResumeRunning`,
-`OutcomeWhileRunning`, `NotStartedCountsAsTold`. Probe: a task that ends during an interrupt.
+`OutcomeWhileRunning`, `NotStartedCountsAsTold`, `WakeForOperatorStop`. Probe: a task that ends during an interrupt.
 
 `spec/HarnessFleet.tla` is read against it: `NoOrphan` there is about
 agents and stays; a child's end now also ends its tasks, which is this

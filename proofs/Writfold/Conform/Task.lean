@@ -479,13 +479,19 @@ theorem task_wakes_implements (t : native.task.Task) (q : native.task.Quiet) :
   rcases q with ⟨sitting, idle, last, wakes, limit, on⟩
   unfold native.task.wakes
   have hm : native.task.MAIN.val = Calculus.Task.main := by simp [native.task.MAIN, Calculus.Task.main]
-  have hran : (match t.state with
+  have hcalls : (match t.state with
       | native.task.State.Ended native.task.How.NotStarted => false
-      | _ => true) = decide ((taskOf t).state ≠ .ended .notStarted) := by
+      | native.task.State.Ended (native.task.How.Stopped native.task.Stopper.Operator) => false
+      | _ => true)
+        = (decide ((taskOf t).state ≠ .ended .notStarted)
+          && decide ((taskOf t).state ≠ .ended (.stopped .operator))) := by
     rcases t with ⟨id, owner, state, told⟩
     cases state with
     | Running => simp [taskOf, taskStateOf]
-    | Ended how => cases how <;> simp [taskOf, taskStateOf, taskHowOf]
+    | Ended how =>
+      cases how with
+      | Stopped by_ => cases by_ <;> simp [taskOf, taskStateOf, taskHowOf, taskStopperOf]
+      | _ => simp [taskOf, taskStateOf, taskHowOf]
   cases sitting <;> cases last <;> cases on <;> cases idle <;>
     simp [WP.spec_ok, Calculus.Task.wakes, taskQuietOf, taskSittingOf, taskLastOf]
   by_cases h : wakes.val < limit.val
@@ -493,7 +499,7 @@ theorem task_wakes_implements (t : native.task.Task) (q : native.task.Quiet) :
     simp only [this, h, ↓reduceIte, decide_true, Bool.true_and]
     apply WP.spec_mono (task_due_implements t native.task.MAIN)
     intro r hr
-    rw [hr, hm]
+    simp [hr, hm, hcalls, Bool.and_assoc]
   · have : ¬ wakes < limit := by scalar_tac
     simp [WP.spec_ok, this, h]
 
