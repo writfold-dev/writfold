@@ -642,6 +642,15 @@ record = false
 
 Deleting the folder loses the record and nothing else. A replayed recording of a provider adds no line.
 
+### What is left on a plan
+
+ChatGPT's sign-in states no limit to Writfold. OpenAI's own Codex CLI knows it, so on a plan `/usage` and `/model` ask the `codex` on your `PATH`, if you have one that is signed in (`codex login`). Writfold does not draw the answer yet (#1115).
+
+- One `codex app-server` is started for one question, in an empty folder under Writfold's state directory, and stopped with everything it started when it has answered, after five seconds, or when the session ends.
+- It is told nothing of your project or session: no prompt, path or session ID, no `WRITFOLD_*` variable and no `OPENAI_API_KEY`. It starts no thread, so no model is called and nothing is spent.
+- A `codex` inside the work tree or the knowledge base is never run.
+- With an API key it is not asked. To turn the asking off, say `ask = false` under `[usage]` in your own harness file or a project's; a project's file cannot turn it on.
+
 ## A refusal
 
 A refused call shows Core's reason, which names the rule, its file and what is owed, then one `next:` step:

@@ -129,6 +129,8 @@ pub struct Present {
     /// Requests carry an API key.
     keyed: bool,
     record: crate::usage::Record,
+    /// What is left on a plan is asked through this (#1114).
+    codex: crate::usage::codex::Codex,
 }
 
 /// What the pager shows.
@@ -190,6 +192,7 @@ impl Present {
             usage: None,
             keyed: false,
             record: Default::default(),
+            codex: Default::default(),
         }
     }
 
@@ -223,6 +226,11 @@ impl Present {
         self.ask.last_input = self.ask.now;
         self.ask.typing |= matches!(input, Input::Draft { .. } | Input::Submit(_));
         if let Input::Draft { text, .. } = &input {
+            // The models open: what is left stands beside their provider.
+            let word = writfold_harness_view::models::WORD;
+            if text.starts_with(word) && !self.surface.typed().starts_with(word) {
+                self.ask_left();
+            }
             self.menu.typed();
             // The empty draft after Enter must not wipe what Enter said.
             if !text.is_empty() {

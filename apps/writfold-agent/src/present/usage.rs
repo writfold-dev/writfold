@@ -146,6 +146,18 @@ impl Present {
         self.record = record;
     }
 
+    /// The session's way of asking what is left on a plan.
+    pub fn asks_codex(&mut self, codex: crate::usage::codex::Codex) {
+        self.codex = codex;
+    }
+
+    /// Ask what is left, on a plan only: an API key spends none.
+    pub(super) fn ask_left(&self) {
+        if self.on_plan() {
+            self.codex.ask();
+        }
+    }
+
     /// `/usage` opens the screen; every other step is the loop's.
     pub(super) fn viewed<W: Write>(
         &mut self,
@@ -155,6 +167,7 @@ impl Present {
         if step != Step::Slash(Command::Usage) {
             return Ok(step);
         }
+        self.ask_left();
         self.usage = Some(Open::new(self.record.clone()));
         self.shared.set_screen(true);
         screen.overlay(true)?;
