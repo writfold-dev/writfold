@@ -24,7 +24,7 @@ set_option maxRecDepth 2048
 namespace writfold_core
 
 /-- [writfold_core::vocab::value::valued]:
-    Source: 'crates/writfold-core/src/vocab/value.rs', lines 9:0-20:1
+    Source: 'crates/writfold-core/src/vocab/value.rs', lines 9:0-22:1
     Visibility: public -/
 def vocab.value.valued
   (nullable : Bool) (shape : vocab.Shape) (seen : vocab.Seen) (among : Bool) :
@@ -42,7 +42,7 @@ def vocab.value.valued
   | vocab.Seen.Unread => vocab.typed shape vocab.Seen.Unread among
 
 /-- [writfold_core::vocab::value::each]: loop body 0:
-    Source: 'crates/writfold-core/src/vocab/value.rs', lines 31:4-40:1
+    Source: 'crates/writfold-core/src/vocab/value.rs', lines 33:4-42:1
     Visibility: public -/
 @[rust_loop_body]
 def vocab.value.each_loop.body
@@ -67,7 +67,7 @@ def vocab.value.each_loop.body
     else ok (done guard.Fact.Met)
 
 /-- [writfold_core::vocab::value::each]: loop 0:
-    Source: 'crates/writfold-core/src/vocab/value.rs', lines 31:4-40:1
+    Source: 'crates/writfold-core/src/vocab/value.rs', lines 33:4-42:1
     Visibility: public -/
 @[rust_loop]
 def vocab.value.each_loop
@@ -79,7 +79,7 @@ def vocab.value.each_loop
     (unread, index)
 
 /-- [writfold_core::vocab::value::each]:
-    Source: 'crates/writfold-core/src/vocab/value.rs', lines 25:0-40:1
+    Source: 'crates/writfold-core/src/vocab/value.rs', lines 27:0-42:1
     Visibility: public -/
 def vocab.value.each
   (list : Bool) (items : Slice guard.Fact) : Result guard.Fact := do
@@ -88,7 +88,7 @@ def vocab.value.each
   else ok guard.Fact.Unmet
 
 /-- [writfold_core::vocab::value::paired]: loop body 0:
-    Source: 'crates/writfold-core/src/vocab/value.rs', lines 50:4-67:1
+    Source: 'crates/writfold-core/src/vocab/value.rs', lines 52:4-69:1
     Visibility: public -/
 @[rust_loop_body]
 def vocab.value.paired_loop.body
@@ -129,7 +129,7 @@ def vocab.value.paired_loop.body
     else ok (done guard.Fact.Unmet)
 
 /-- [writfold_core::vocab::value::paired]: loop 0:
-    Source: 'crates/writfold-core/src/vocab/value.rs', lines 50:4-67:1
+    Source: 'crates/writfold-core/src/vocab/value.rs', lines 52:4-69:1
     Visibility: public -/
 @[rust_loop]
 def vocab.value.paired_loop
@@ -142,7 +142,7 @@ def vocab.value.paired_loop
     («open», index)
 
 /-- [writfold_core::vocab::value::paired]:
-    Source: 'crates/writfold-core/src/vocab/value.rs', lines 47:0-67:1
+    Source: 'crates/writfold-core/src/vocab/value.rs', lines 49:0-69:1
     Visibility: public -/
 @[reducible]
 def vocab.value.paired
