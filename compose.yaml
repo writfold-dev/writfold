@@ -78,6 +78,12 @@ services:
       GIT_CONFIG_KEY_0: safe.directory
       GIT_CONFIG_VALUE_0: /work/writfold
       WRITFOLD_TEST_JOBS: ${WRITFOLD_TEST_JOBS:-4}
+    # The tests make many small repositories and fsync them; on a busy disk
+    # that made the gate three times slower and failed a test (#1101). Docker
+    # mounts a tmpfs noexec unless told otherwise, and tests run scripts they
+    # write there. What it holds counts against the container's memory.
+    tmpfs:
+      - /tmp:exec,mode=1777,size=4g
     command: [python3, scripts/unit_tests.py]
   reference:
     <<: *qualified-tools

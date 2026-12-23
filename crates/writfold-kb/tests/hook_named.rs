@@ -4,7 +4,7 @@
 mod support;
 
 use serde_json::{Value, json};
-use support::{NOW, TestResult, World, git, world};
+use support::{NOW, TestResult, World, git, indexed, world};
 use writfold_kb::hook::{HookEnv, run};
 
 fn start(w: &World) -> TestResult<String> {
@@ -16,6 +16,7 @@ fn start(w: &World) -> TestResult<String> {
         cwd: w.kb.clone(),
         now: Some(NOW),
     };
+    indexed(w)?;
     let out = run("session-start", &input.to_string(), &env);
     let value: Value = serde_json::from_str(&out.stdout)?;
     let text = value["hookSpecificOutput"]["additionalContext"]

@@ -199,6 +199,15 @@ pub fn world(overlays: &[&str]) -> TestResult<World> {
     })
 }
 
+/// Build the index before a test calls the `session-start` hook (#1101):
+/// the hook waits only so long for the brief, and a first build can pass
+/// that on a busy disk. The limit itself is tested through the binary
+/// (`apps/writfold/tests/kb_hook.rs`).
+pub fn indexed(w: &World) -> TestResult {
+    w.run(&w.request(Verb::IndexRebuild))?;
+    Ok(())
+}
+
 impl World {
     pub fn request(&self, verb: Verb) -> Request {
         Request {

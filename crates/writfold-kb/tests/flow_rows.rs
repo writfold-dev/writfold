@@ -6,7 +6,7 @@
 mod support;
 
 use serde_json::{Value, json};
-use support::{NOW, TestResult, World, world};
+use support::{NOW, TestResult, World, indexed, world};
 use writfold_kb::hook::{HookEnv, run};
 
 const FLOW: &str = "schema = \"writfold-flow/1\"\nid = \"change\"\ntitle = \"A change\"\n\n[[before]]\nid = \"push\"\ncommands = [\"git push\"]\nrequire = [\"run.current\"]\nsay = \"Nothing is pushed without a run.\"\n\n[[stop]]\nid = \"settle\"\nrequire = [\"saw:shell:cargo test\"]\nlimit = 1\n";
@@ -214,6 +214,7 @@ fn check_compares_the_marked_block_and_lint_warns_when_it_differs() -> TestResul
 #[test]
 fn the_start_packet_and_a_childs_start_carry_the_flow_text() -> TestResult {
     let w = world(&[])?;
+    indexed(&w)?;
     put(&w, FLOW)?;
     let start = fire(
         &w,
@@ -279,6 +280,7 @@ fn a_flow_row_names_what_it_requires_and_is_listed_by_policy_use() -> TestResult
 #[test]
 fn flows_alone_are_read_once_where_the_kb_root_is_the_repository_in_view() -> TestResult {
     let w = world(&[])?;
+    indexed(&w)?;
     let guards = w.kb.join(".writfold/guards");
     assert!(!guards.exists(), "the fixture has flows only");
     put(&w, FLOW)?;

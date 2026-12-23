@@ -7,7 +7,7 @@ mod support;
 
 use serde_json::{Value, json};
 use std::path::Path;
-use support::{NOW, TestResult, World, git, world};
+use support::{NOW, TestResult, World, git, indexed, world};
 use writfold_kb::hook::{HookEnv, HookOutput, run};
 
 const RULE: &str = "schema = \"writfold-guard-rule/1\"\nid = \"publish\"\nevent = \"stop\"\nrequire = [\"kb.published\"]\naction = \"block\"\nlimit = 5\n";
@@ -71,6 +71,7 @@ fn origin(w: &World) -> TestResult {
 #[test]
 fn a_stop_rule_blocks_until_the_kb_is_pushed() -> TestResult {
     let w = world(&[])?;
+    indexed(&w)?;
     put(&w.kb.join(".writfold/guards/publish.toml"), RULE)?;
     commit(&w, "publish rule")?;
     origin(&w)?;
@@ -106,6 +107,7 @@ fn a_stop_rule_blocks_until_the_kb_is_pushed() -> TestResult {
 #[test]
 fn no_upstream_and_an_unreadable_branch() -> TestResult {
     let w = world(&[])?;
+    indexed(&w)?;
     put(&w.kb.join(".writfold/guards/publish.toml"), RULE)?;
     commit(&w, "publish rule")?;
     // No remote at all: nothing at start, but the rule still refuses.

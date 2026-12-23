@@ -74,6 +74,9 @@ fn run(
         .env("XDG_CONFIG_HOME", root.join("home"))
         .env_remove("WRITFOLD_KB")
         .env_remove("CLAUDE_PLUGIN_OPTION_KB_ROOT")
+        // A first index build can pass the session-start limit on a busy disk
+        // (#1101); a test about the limit sets its own.
+        .env("WRITFOLD_HOOK_DEADLINE_MS", "600000")
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped());

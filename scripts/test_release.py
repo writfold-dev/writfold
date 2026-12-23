@@ -672,6 +672,96 @@ class TargetVolume(unittest.TestCase):
         self.assertIn("workstation.worktree: ${WRITFOLD_WORKTREE_PATH:-}", compose)
 
 
+class UnitGroups(unittest.TestCase):
+    """A failed test group runs once more alone, both runs kept (#1101)."""
+
+    def run_groups(self, second: dict[str, int]) -> tuple[int, str, str]:
+        import unit_tests
+        calls: dict[str, int] = {}
+
+        def fake(entry):
+            name = entry[0]
+            calls[name] = calls.get(name, 0) + 1
+            code = second.get(name, 0) if calls[name] > 1 else 101 if name in second else 0
+            word = "FAILED. 0 passed; 1 failed" if code else "ok. 1 passed; 0 failed"
+            return name, code, f"---- {name}_test stdout ----\ntest result: {word}; 0 ignored;\n"
+
+        found = [(name, Path(name), Path(".")) for name in ("a", "b")]
+        out, err = io.StringIO(), io.StringIO()
+        with mock.patch.object(unit_tests, "executables", lambda extra: found), \
+                mock.patch.object(unit_tests, "run", fake), \
+                mock.patch.object(unit_tests, "doctests", lambda extra: fake(("doctests",))), \
+                mock.patch.object(sys, "argv", ["unit_tests.py"]), \
+                contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+            code = unit_tests.main()
+        return code, out.getvalue(), err.getvalue()
+
+    def test_a_group_that_passes_alone_is_named_and_counted_once(self):
+        code, out, err = self.run_groups({"b": 0})
+        self.assertEqual(code, 0)
+        self.assertIn("unit: passed alone: b; first run exit 101, failing tests: b_test", out)
+        self.assertIn("test result (first run): FAILED", out)
+        self.assertEqual(out.count("test result: ok"), 3)
+        self.assertNotIn("test result: FAILED", out)
+        self.assertIn("unit: 3/3 test groups done", err)
+
+    def test_a_group_that_fails_twice_fails_the_run(self):
+        code, out, err = self.run_groups({"b": 101})
+        self.assertEqual(code, 101)
+        self.assertNotIn("passed alone", out)
+        self.assertIn("test result (first run): FAILED", out)
+        self.assertEqual(out.count("test result: FAILED"), 1)
+        self.assertIn("failed twice: b", err)
+
+    def test_the_gate_takes_passed_alone_only_with_the_first_failure(self):
+        import writfold_gate
+        said = "unit: passed alone: b; first run exit 101, failing tests: t\n"
+        kept = ("     Running b\ntest result (first run): FAILED\n"
+                "     Running b, alone, after it failed\ntest result: ok\n")
+        self.assertEqual(writfold_gate.alone_names(kept + said), ["b"])
+        for log in (said, "     Running b\n     Running b, alone, after it failed\n" + said):
+            with self.assertRaisesRegex(ValueError, "first failure is not recorded"):
+                writfold_gate.alone_names(log)
+
+    def test_the_cut_stops_until_each_group_has_an_issue(self):
+        import writfold_gate
+        with tempfile.TemporaryDirectory() as t:
+            tmp = Path(t)
+            cut = engine(tmp)
+            git = lambda *args: subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", *args],
+                                               cwd=cut.root, check=True, capture_output=True)
+            git("commit", "-q", "--allow-empty", "-m", f"release: v{cut.version}")
+            with self.assertRaisesRegex(cut_mod.StepFailed, "no unit run"):
+                cut_mod.do_known(cut)
+            writfold_gate.record_alone(cut.root, ["kb::hook (test)"])
+            # A later clean run of the same commit does not take it back.
+            writfold_gate.record_alone(cut.root, [])
+            git("commit", "-q", "--allow-empty", "-m", "claims")
+            writfold_gate.record_alone(cut.root, [])
+            with self.assertRaisesRegex(cut_mod.StepFailed, "--known 'kb::hook \\(test\\)=#N'"):
+                cut_mod.do_known(cut)
+            cut.known = {"kb::hook (test)": "#7"}
+            self.assertEqual(cut_mod.do_known(cut), "kb::hook (test) #7")
+            said: list[str] = []
+            with mock.patch.object(cut, "say", said.append):
+                cut.alone_summary()
+            self.assertEqual(said, ["unit: kb::hook (test) passed only alone (#7)"])
+
+    def test_the_cut_says_how_many_groups_are_done(self):
+        with tempfile.TemporaryDirectory() as t:
+            tmp = Path(t)
+            docker = tmp / "docker"
+            docker.write_text('#!/bin/sh\n[ "$1" = ps ] && echo c0ffee\n'
+                              '[ "$1" = logs ] && echo "unit: 7/9 test groups done" >&2\nexit 0\n')
+            docker.chmod(0o755)
+            cut = engine(tmp, docker=str(docker), every=0.05)
+            cut.where.lane = 0
+            said: list[str] = []
+            with mock.patch.object(cut, "say", said.append), cut.progress("unit"):
+                time.sleep(0.4)
+            self.assertEqual(said[0], "unit gate: 7/9 test groups done")
+
+
 class Assets(unittest.TestCase):
     """The release holds two static binaries, each with its checksum (#413)."""
 
