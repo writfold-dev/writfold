@@ -237,11 +237,6 @@ fn event(body: &Value) -> Result<Event, String> {
         "children" => Event::Children(Box::new(super::children::decode(v)?)),
         "instructions" => Event::Instructions(super::told::decode(v)?),
         "session_end" => Event::SessionEnd { how: ended_of(v)? },
-        "take_back" => Event::TakeBack,
-        "operator_mail" => Event::OperatorMail {
-            to: agent(v, "to")?,
-            text: text(v, "text")?,
-        },
         other => {
             return super::operator::operator(other, v)?
                 .ok_or_else(|| format!("unknown event {other:?}"));
