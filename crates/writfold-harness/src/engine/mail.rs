@@ -4,7 +4,10 @@
 //! becomes of mail when its recipient ends. Mail is data and carries no
 //! authority. The routing decision and the end-of-turn bounce are
 //! `native::mail` (proved); everything here is bookkeeping around them.
-use super::{Engine, Hold, Slot, steer::site_of};
+use super::{
+    Engine, Hold, Slot,
+    steer::{Waiting, site_of},
+};
 use crate::{
     bus::{Envelope, Refused, Sender},
     event::{Command, Released, View},
@@ -70,6 +73,7 @@ impl Engine {
             (Route::Queue | Route::Unknown, _) => return Err(format!("no agent at {address}")),
         };
         let envelope = Envelope {
+            brings: None,
             seq: self.applied(),
             from,
             to,
@@ -289,7 +293,7 @@ impl Engine {
             if site_of(&slot.envelope) == Site::PromptSubmit {
                 match slot.answer {
                     Some(Ok(())) => {
-                        let words = (agent, slot.envelope.text, slot.notes);
+                        let words = (slot.envelope, slot.notes);
                         self.steered(words, &mut released, out);
                     }
                     Some(Err(ref why)) => {
@@ -351,7 +355,11 @@ impl Engine {
             // the stop then gives all of them back.
             if site_of(&slot.envelope) == Site::PromptSubmit {
                 let at = at.min(self.waiting.len());
-                self.waiting.insert(at, slot.envelope.text);
+                let message = Waiting {
+                    text: slot.envelope.text,
+                    brings: slot.envelope.brings,
+                };
+                self.waiting.insert(at, message);
                 continue;
             }
             self.bounce(slot.envelope, "the turn was interrupted", out);

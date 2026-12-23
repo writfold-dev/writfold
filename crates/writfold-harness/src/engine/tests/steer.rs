@@ -277,7 +277,8 @@ fn a_resume_gives_back_what_waited() {
     for first in [prompt("one"), cut()] {
         let (mut engine, _) =
             crate::replay::replay([first.clone(), prompt("two"), prompt("three")]);
-        assert_eq!(engine.waiting, ["two", "three"], "after {first:?}");
+        let held: Vec<&str> = engine.waiting.iter().map(|one| one.text.as_str()).collect();
+        assert_eq!(held, ["two", "three"], "after {first:?}");
         let mut out = Vec::new();
         for event in crate::replay::close(&engine) {
             out.extend(engine.step(event));

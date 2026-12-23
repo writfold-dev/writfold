@@ -20,8 +20,9 @@ pub enum Said {
     Word(Option<Word>),
     /// A key that moves the focus.
     Move(list::Key),
-    /// Enter or Tab on the list: the loop answers with the row.
-    Take(Word),
+    /// Enter or Tab on the list: the loop answers with the row, under the
+    /// pick's number.
+    Take(Word, u64),
     /// A typed name the walk has not reached.
     LookUp(String),
     /// Rows for the list, from the names thread.
@@ -46,8 +47,8 @@ struct Told {
     complete: bool,
     /// Names looked up one by one, and the files each names.
     looked: BTreeMap<String, Vec<String>>,
-    /// The loop's answer to a pick: the row's path, or no row.
-    answer: Option<Option<String>>,
+    /// The loop's answer to a pick, with the number of the pick it is for.
+    answer: Option<(u64, Option<String>)>,
 }
 
 /// What the names thread and the loop tell the input thread.
@@ -70,12 +71,16 @@ impl Held {
         self.told(|told| told.looked.insert(name, files));
     }
 
-    pub fn answer(&self, path: Option<String>) {
-        self.told(|told| told.answer = Some(path));
+    /// The loop's answer to pick `asked`.
+    pub fn answer(&self, asked: u64, path: Option<String>) {
+        self.told(|told| told.answer = Some((asked, path)));
     }
 
-    pub fn take_answer(&self) -> Option<Option<String>> {
-        self.told(|told| told.answer.take())
+    /// The answer to pick `asked`. One for an earlier pick, which the reader
+    /// gave up on, is dropped.
+    pub fn take_answer(&self, asked: u64) -> Option<Option<String>> {
+        let held = self.told(|told| told.answer.take());
+        held.filter(|(of, _)| *of == asked).map(|(_, path)| path)
     }
 
     /// The files `letters` name, and whether nothing more can be found.
@@ -100,7 +105,7 @@ impl super::Keys {
 pub(super) fn answer(state: &mut Reader) -> Vec<Input> {
     let until = Instant::now() + KEPT;
     while Instant::now() < until {
-        if let Some(path) = state.shared.at.take_answer() {
+        if let Some(path) = state.shared.at.take_answer(state.listing.asked) {
             return state.answered(path);
         }
         std::thread::sleep(Duration::from_millis(1));
@@ -116,6 +121,8 @@ pub(super) struct Listing {
     said: Option<Word>,
     /// The word a pick waits on, and whether Enter asked for it.
     picking: Option<(Word, bool)>,
+    /// The picks asked for, which numbers them.
+    asked: u64,
     /// Typed names being looked up.
     looking: Vec<Word>,
 }
@@ -162,7 +169,8 @@ impl Reader {
                 }
                 let enter = key.code == KeyCode::Enter;
                 self.listing.picking = Some((word.clone(), enter));
-                Some(vec![said(Said::Take(word))])
+                self.listing.asked = self.listing.asked.wrapping_add(1);
+                Some(vec![said(Said::Take(word, self.listing.asked))])
             }
             _ => match listed(key)? {
                 list::Key::Enter => None,
