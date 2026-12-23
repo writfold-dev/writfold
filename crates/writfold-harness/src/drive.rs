@@ -247,7 +247,7 @@ impl Driver {
                 let asked = (site, agent, call.as_ref(), outcome.as_ref(), said);
                 self.consulted(asked, consult, ports, shown);
             }
-            Command::Use(choice) => ports.model.choose(&choice),
+            Command::Use { agent, choice } => ports.model.choose(agent, &choice),
             Command::Cut {
                 agent,
                 keep,

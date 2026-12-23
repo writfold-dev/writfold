@@ -35,7 +35,7 @@ where = ["crates/writfold-kb/src/proposal/mod.rs"]
 
 [[term]]
 term = "agent"
-meaning = "a profile: a definition (`writfold-agent-profile/1`, role plan) saying what a worker may be handed"
+meaning = "a profile: a definition (`writfold-agent-profile/2`, role plan) saying what a worker may be handed"
 where = ["crates/writfold-kb/src/agents/manifest.rs", "docs/guide/agents.md"]
 
 [[term]]

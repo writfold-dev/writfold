@@ -254,7 +254,8 @@ fn drive(
                 | Step::Mode(_)
                 | Step::Rewind(_)
                 | Step::Login
-                | Step::Auth(_) => {}
+                | Step::Auth(_)
+                | Step::Allow { .. } => {}
                 Step::Slash(command) => slashed(&mut scene, command),
                 Step::Answer(replies) => {
                     if let Some(log) = &decide {
@@ -304,7 +305,7 @@ fn slashed(scene: &mut Scene, command: writfold_harness_view::slash::Command) {
         | Command::Resume(_)
         | Command::New
         | Command::Models
-        | Command::Model(_) => "signing in is not part of the load test".to_owned(),
+        | Command::Model(..) => "signing in is not part of the load test".to_owned(),
     };
     scene.apply(&View::Notice {
         agent: AgentId::MAIN,

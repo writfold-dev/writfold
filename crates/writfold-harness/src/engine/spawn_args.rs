@@ -13,6 +13,9 @@ pub struct Options {
     pub own: bool,
     /// The effects it may ask the operator for, by name (#552).
     pub askable: Vec<String>,
+    /// The model and the effort it names for the child (#975).
+    pub model: Option<String>,
+    pub effort: Option<String>,
 }
 
 /// The options in `args`. A tree of its own implies write unless `write`
@@ -23,6 +26,8 @@ pub fn options(args: &str) -> Options {
         write: false,
         own: false,
         askable: Vec::new(),
+        model: None,
+        effort: None,
     };
     let trimmed = args.trim();
     let Some(body) = trimmed
@@ -31,8 +36,7 @@ pub fn options(args: &str) -> Options {
     else {
         return plain();
     };
-    let mut task = None;
-    let mut tree = None;
+    let mut texts = std::collections::BTreeMap::new();
     let mut write = None;
     let mut askable = Vec::new();
     let mut chars = body.chars().peekable();
@@ -69,11 +73,7 @@ pub fn options(args: &str) -> Options {
             let Some(text) = string(&mut chars) else {
                 return plain();
             };
-            match key.as_str() {
-                "task" => task = Some(text),
-                "tree" => tree = Some(text),
-                _ => {}
-            }
+            texts.insert(key, text);
         } else {
             let word: String =
                 std::iter::from_fn(|| chars.next_if(|c| c.is_alphanumeric())).collect();
@@ -85,12 +85,14 @@ pub fn options(args: &str) -> Options {
             }
         }
     }
-    let own = tree.as_deref() == Some("own");
+    let own = texts.get("tree").is_some_and(|tree| tree == "own");
     Options {
-        task: task.unwrap_or_default(),
+        task: texts.remove("task").unwrap_or_default(),
         write: write.unwrap_or(own),
         own,
         askable,
+        model: texts.remove("model"),
+        effort: texts.remove("effort"),
     }
 }
 
@@ -135,7 +137,9 @@ mod tests {
                 task: "review the diff".into(),
                 write: false,
                 own: false,
-                askable: Vec::new()
+                askable: Vec::new(),
+                model: None,
+                effort: None,
             }
         );
     }
@@ -147,6 +151,9 @@ mod tests {
         assert!(got.own && got.write);
         let got = options(r#"{"task":"x","write":true}"#);
         assert!(got.write && !got.own);
+        let got = options(r#"{"task":"x","model":"small","effort":"low"}"#);
+        assert_eq!(got.model.as_deref(), Some("small"));
+        assert_eq!(got.effort.as_deref(), Some("low"));
         let got = options(r#"{"task":"x","tree":"own","write":false}"#);
         assert!(got.own && !got.write);
     }
