@@ -111,6 +111,12 @@ pub(super) fn box_of(first: &First, home: &Path) -> Offer {
         }
     }
     let left_out = first.left_out.iter().map(|folder| {
+        if folder.parent().is_some_and(|db| db.ends_with("git/db")) {
+            let folder = shown(folder, home);
+            return format!(
+                "{folder}, whose Git files name a URL with a sign-in. cargo cannot use it in commands."
+            );
+        }
         let bin = folder.with_file_name("bin");
         let says = if bin.is_dir() {
             format!("Programs in {} may not start.", shown(&bin, home))
@@ -120,6 +126,10 @@ pub(super) fn box_of(first: &First, home: &Path) -> Offer {
         let folder = shown(folder, home);
         format!("{folder}, which may hold a sign-in. {says}")
     });
+    let untold = first.untold.iter().map(|folder| {
+        let folder = shown(folder, home);
+        format!("{folder}, whose repository cannot be told from its Git files. cargo cannot use it in commands.")
+    });
     Offer {
         programs: (programs.into_iter())
             .map(|(names, folder)| (names.join(", "), shown(folder, home)))
@@ -128,7 +138,7 @@ pub(super) fn box_of(first: &First, home: &Path) -> Offer {
         yes: groups::answer(&first.folders),
         already: first.already,
         also: (first.folders.iter().any(|f| is_registry(f))).then(|| ALSO.to_owned()),
-        left_out: left_out.collect(),
+        left_out: left_out.chain(untold).collect(),
         libraries: (first.folders.iter()).any(|f| named_library(f) && f.is_file()),
         ..Offer::default()
     }

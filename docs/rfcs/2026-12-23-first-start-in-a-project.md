@@ -242,3 +242,9 @@ What a toolchain with `libexec` and a triple folder is offered: the box of
   folders is shown, not only what `Cargo.lock` needs, since the folder names
   are cargo's own. Git dependencies and the operator's own `[source]`
   settings are [#1107](https://github.com/writfold-dev/writfold/issues/1107).
+- 2026-12-23 (#1107): git databases are shown one by one, `git/db/NAME-HASH`,
+  and only those `Cargo.lock` names, since each holds a whole repository. One
+  whose `FETCH_HEAD`, `config` or `packed-refs` names a URL with a sign-in is
+  never shown. Checked with a bind mount: cargo checks out into the empty
+  `CARGO_HOME` from a read-only database and builds offline. `[source]` stays
+  open.

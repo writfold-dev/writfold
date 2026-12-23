@@ -82,6 +82,29 @@ fn secrets_in(config: &str) -> Vec<String> {
     found
 }
 
+/// Whether `text` names a URL with a sign-in in it: a password, any user
+/// over HTTP, or a token in the query. A user name over SSH is not one. For
+/// a repository that is about to be shown, so the wider answer.
+pub fn names_a_sign_in(text: &str) -> bool {
+    let words = text.split(|c: char| c.is_whitespace() || c == '"' || c == '\'');
+    words
+        .filter_map(|word| word.split_once("://"))
+        .any(|(scheme, rest)| {
+            let host = rest.split(['/', '?', '#']).next().unwrap_or("");
+            let user = host.rsplit_once('@').map(|(user, _)| user);
+            let token = rest.split_once('?').is_some_and(|(_, query)| {
+                query.split('&').any(|part| {
+                    part.split_once('=')
+                        .is_some_and(|(key, _)| key.ends_with("token"))
+                })
+            });
+            token
+                || user.is_some_and(|user| {
+                    scheme.ends_with("http") || scheme.ends_with("https") || user.contains(':')
+                })
+        })
+}
+
 /// `scheme://user:secret@host`, or a token in the user's place over HTTP.
 fn holds_secret(url: &str) -> bool {
     let Some((scheme, rest)) = url.trim_matches('"').split_once("://") else {
@@ -165,6 +188,28 @@ mod tests {
             [remote \"user\"]\n\turl = https://me@host/r\n[remote \"path\"]\n\turl = https://host/a:b@c\n\
             [branch \"main\"]\n\turl = https://me:x@host/r\n";
         assert_eq!(secrets_in(config), ["origin", "token"]);
+    }
+
+    #[test]
+    fn a_url_with_a_sign_in_is_seen_in_git_files() {
+        for text in [
+            "4737f2e\t\thttps://me:hunter2@host/r.git",
+            "4737f2e\t\tbranch 'main' of https://me@host/r",
+            "\turl = \"https://ghp_0123456789abcdef0123@host/r\"",
+            "url = ssh://me:hunter2@host/r",
+            "https://host/r?private_token=abc",
+        ] {
+            assert!(names_a_sign_in(text), "{text}");
+        }
+        for text in [
+            "4737f2e\t\thttps://host/r.git",
+            "url = ssh://git@host/r",
+            "git@host:me/r.git",
+            "file:///tmp/a@b",
+            "[core]\n\tbare = true",
+        ] {
+            assert!(!names_a_sign_in(text), "{text}");
+        }
     }
 
     #[test]
