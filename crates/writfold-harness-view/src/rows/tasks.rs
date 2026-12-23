@@ -74,7 +74,8 @@ pub fn age(seconds: u64) -> String {
 }
 
 /// The right end of a row, the longest that leaves the command its cells.
-fn right(task: &TaskLine, left: usize, room: Room) -> String {
+/// `digits` is the width of the widest line count, so the counts line up.
+fn right(task: &TaskLine, (left, digits): (usize, usize), room: Room) -> String {
     let state = if task.ended.is_some() {
         "ran"
     } else {
@@ -84,8 +85,8 @@ fn right(task: &TaskLine, left: usize, room: Room) -> String {
     let count = task.lines;
     let word = if count == 1 { "line" } else { "lines" };
     let all = [
-        format!("{since} · {count} {word}"),
-        format!("{since} · {count}"),
+        format!("{since} · {count:>digits$} {word:<5}"),
+        format!("{since} · {count:>digits$}"),
         since,
     ];
     let fits = |text: &&String| left.saturating_add(cells(text, room)) <= room.width;
@@ -93,7 +94,7 @@ fn right(task: &TaskLine, left: usize, room: Room) -> String {
     chosen.cloned().unwrap_or_default()
 }
 
-fn row(task: &TaskLine, focused: bool, room: Room) -> Line {
+fn row(task: &TaskLine, (focused, digits): (bool, usize), room: Room) -> Line {
     let mut line = Line::new(Tone::Accent, if focused { "❯ " } else { "  " });
     let (glyph, tone) = match &task.ended {
         None => ("○ ", Tone::Faint),
@@ -107,7 +108,7 @@ fn row(task: &TaskLine, focused: bool, room: Room) -> Line {
         line.push(Tone::Faint, " · ");
     }
     let head = cells(&line.text, room);
-    let end = right(task, head.saturating_add(COMMAND + 2), room);
+    let end = right(task, (head.saturating_add(COMMAND + 2), digits), room);
     let width = room
         .width
         .saturating_sub(head)
@@ -129,7 +130,7 @@ fn row(task: &TaskLine, focused: bool, room: Room) -> Line {
 
 /// The last line a task wrote, under its row.
 fn last(task: &TaskLine, room: Room) -> Option<Line> {
-    let text = plain(&task.last);
+    let text = plain(&task.last).trim_start().to_owned();
     let line = Line::new(Tone::Faint, format!("      {text}"));
     (!text.is_empty()).then(|| layout::fit_line(line, room))
 }
@@ -147,10 +148,12 @@ pub(super) fn rows(
         .saturating_add(1)
         .saturating_sub(TASK_ROWS)
         .min(scene.tasks.len().saturating_sub(TASK_ROWS));
+    let counts = scene.tasks.iter().map(|task| task.lines.to_string().len());
+    let digits = counts.max().unwrap_or(0);
     let (mut out, mut hits) = (Vec::new(), Vec::new());
     for task in scene.tasks.iter().skip(first).take(TASK_ROWS) {
         let item = Item::Task(task.id);
-        out.push(row(task, focus == Some(item), room));
+        out.push(row(task, (focus == Some(item), digits), room));
         hits.push(Some(item));
         if let Some(line) = last(task, room) {
             out.push(line);
@@ -166,7 +169,7 @@ pub(super) fn rows(
         note(format!("    + {folded} more tasks · ↓ moves through them"));
     }
     if scene.unwoken {
-        note("    the note waits for your next prompt: no more waking by itself".to_owned());
+        note("    the note waits for your next prompt · no more waking".to_owned());
     }
     (out, hits)
 }
