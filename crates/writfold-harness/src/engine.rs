@@ -365,10 +365,7 @@ impl Engine {
         let mut out = Vec::new();
         match event {
             Event::Tick { now_ms } => self.tick(now_ms, &mut out),
-            Event::Prompt { agent, text } => {
-                let message = self.arrived(text);
-                self.prompt(agent, message, &mut out);
-            }
+            Event::Prompt { agent, text } => self.prompted(agent, text, &mut out),
             Event::Attach(attach) => self.told_attach(*attach),
             Event::Verdict {
                 agent,
