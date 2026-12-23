@@ -590,14 +590,14 @@ RFC's law and surface come first (#1071, #1074, #1075, #1076).
 
 | Issue | Under | What | Needs | Release |
 |---|---|---|---|---|
-| #NEW-A | #1077 | `spec/HarnessInbox.tla` and `native::absent::takes`, proved and called by nothing | #1071; proofs first | v0.6.0-dev.95 |
-| #NEW-B | #1077 | The inbox file; `send`, `wait`, `stop`; mail from a program to `main` | #NEW-A, #1074, #1075 | v0.6.0-dev.95 |
-| #NEW-C | #1077 | The fourteen mail cases as tests | #NEW-B | v0.6.0-dev.95 |
-| #NEW-D | #1078 | `native::relay`, `native::absent::waits` and `spec/HarnessAsk.tla` extended; proved and called by nothing | #NEW-A (one place in the proofs queue after it) | v0.6.0-dev.97 |
-| #NEW-E | #1078 | `[absent] wait_s`: a request waits, `wait` prints it whole, the time limit | #NEW-D, #NEW-B, #1076 | v0.6.0-dev.97 |
-| #NEW-F | #1078 | `approvals`: the operator answers in their own terminal | #NEW-E | v0.6.0-dev.97 |
-| #NEW-G | #1078 | `answer` and `[absent] relay`: passing on, for the closed list, recorded as through the program | #NEW-F | v0.6.0-dev.97 |
-| #NEW-H | #1077 | `send --to` a child's address, and the mail cases again against a child | #919, #NEW-C | v0.6.0-dev.99 |
+| [#1081](https://github.com/writfold-dev/writfold/issues/1081) | [#1077](https://github.com/writfold-dev/writfold/issues/1077) | `spec/HarnessInbox.tla` and `native::absent::takes`, proved and called by nothing | #1071; proofs first | v0.6.0-dev.95 |
+| [#1082](https://github.com/writfold-dev/writfold/issues/1082) | [#1077](https://github.com/writfold-dev/writfold/issues/1077) | The inbox file; `send`, `wait`, `stop`; mail from a program to `main` | #1081, #1074, #1075 | v0.6.0-dev.95 |
+| [#1083](https://github.com/writfold-dev/writfold/issues/1083) | [#1077](https://github.com/writfold-dev/writfold/issues/1077) | The fourteen mail cases as tests | #1082 | v0.6.0-dev.95 |
+| [#1084](https://github.com/writfold-dev/writfold/issues/1084) | [#1078](https://github.com/writfold-dev/writfold/issues/1078) | `native::relay`, `native::absent::waits` and `spec/HarnessAsk.tla` extended; proved and called by nothing | #1081 (one place in the proofs queue after it) | v0.6.0-dev.97 |
+| [#1085](https://github.com/writfold-dev/writfold/issues/1085) | [#1078](https://github.com/writfold-dev/writfold/issues/1078) | `[absent] wait_s`: a request waits, `wait` prints it whole, the time limit | #1084, #1082, #1076 | v0.6.0-dev.97 |
+| [#1086](https://github.com/writfold-dev/writfold/issues/1086) | [#1078](https://github.com/writfold-dev/writfold/issues/1078) | `approvals`: the operator answers in their own terminal | #1085 | v0.6.0-dev.97 |
+| [#1087](https://github.com/writfold-dev/writfold/issues/1087) | [#1078](https://github.com/writfold-dev/writfold/issues/1078) | `answer` and `[absent] relay`: passing on, for the closed list, recorded as through the program | #1086 | v0.6.0-dev.97 |
+| [#1088](https://github.com/writfold-dev/writfold/issues/1088) | [#1077](https://github.com/writfold-dev/writfold/issues/1077) | `send --to` a child's address, and the mail cases again against a child | #919, #1083 | v0.6.0-dev.99 |
 
 `approvals` comes before `answer` on purpose: the path on which the operator
 reads Writfold's own rows exists before the one on which they do not.
