@@ -3,14 +3,15 @@
 //! (`is_a`), each a place of law V; and the chain itself, untyped when it
 //! does not read to a root. A value's shape is read from the raw JSON
 //! (a boolean is not hidden, as it is from [`Rec::field`]) and judged by
-//! [`writfold_core::vocab::typed`]. Tested IO.
+//! [`writfold_core::vocab::valued`]: `null` where the field allows it, and
+//! [`writfold_core::vocab::typed`] for the rest. Tested IO.
 use super::places::{Place, dir};
 use super::{Allowed, Decl, FieldDecl, FieldType, Kind, Parsed, Vocabulary};
 use crate::index::query::Rec;
 use serde_json::Value;
 use writfold_core::account::search;
 use writfold_core::guard::Fact;
-use writfold_core::vocab::{Seen, Shape, placed, typed};
+use writfold_core::vocab::{Seen, Shape, placed, typed, valued};
 
 type Raw = Option<Value>;
 
@@ -93,22 +94,46 @@ pub(crate) fn seen(value: &Value) -> Seen {
 fn shape(f: &FieldDecl) -> Shape {
     let bound = |b: &Option<crate::defs::Spanned<i64>>| b.as_ref().map(|b| b.value);
     match f.ty.value {
-        FieldType::String if f.allowed.is_some() => Shape::OneOf,
+        FieldType::String if f.allowed.is_some() || f.format.is_some() => Shape::OneOf,
         FieldType::String => Shape::Text,
         FieldType::Integer => Shape::Int(bound(&f.minimum), bound(&f.maximum)),
         FieldType::Boolean => Shape::Bool,
     }
 }
 
+/// Whether a text is one the field takes: a word of its `enum` and of its
+/// `format`, whichever it declares.
+fn among(f: &FieldDecl, text: Option<&str>) -> bool {
+    let listed = f.allowed.as_ref().is_none_or(|all| {
+        all.iter().any(|a| match &a.value {
+            Allowed::Text(t) => Some(t.as_str()) == text,
+            Allowed::Int(_) => false,
+        })
+    });
+    let formed = f
+        .format
+        .as_ref()
+        .is_none_or(|form| text.is_some_and(|text| form.value.holds(text)));
+    listed && formed
+}
+
 /// What a field takes, in words.
 fn takes(f: &FieldDecl) -> String {
+    let null = if f.nullable.is_some() { " or null" } else { "" };
+    format!("{}{null}", takes_a_value(f))
+}
+
+fn takes_a_value(f: &FieldDecl) -> String {
     let list = || {
         let all = f.allowed.iter().flatten().map(|a| a.value.shown());
         all.collect::<Vec<_>>().join(", ")
     };
     let (low, high) = (&f.minimum, &f.maximum);
     match (f.ty.value, &f.allowed) {
-        (FieldType::String, None) => "a string".to_owned(),
+        (FieldType::String, None) => {
+            let form = f.format.as_ref().map(|form| form.value.takes());
+            form.unwrap_or("a string").to_owned()
+        }
         (FieldType::Boolean, _) => "true or false".to_owned(),
         (_, Some(_)) => format!("one of {}", list()),
         (FieldType::Integer, None) => match (low, high) {
@@ -135,11 +160,8 @@ fn fields(raw: &Raw, (kind, file): (&Kind, &Parsed<Kind>)) -> Vec<Place> {
             (_, None) => continue,
             (_, Some(v)) => (seen(v), v.as_str()),
         };
-        let among = f.allowed.iter().flatten().any(|a| match &a.value {
-            Allowed::Text(t) => Some(t.as_str()) == text,
-            Allowed::Int(_) => false,
-        });
-        let mut facts = vec![typed(&shape(f), &read, among)];
+        let nullable = f.nullable.is_some();
+        let mut facts = vec![valued(nullable, &shape(f), &read, among(f, text))];
         if let (Seen::Int(n), FieldType::Integer, Some(all)) = (read, f.ty.value, &f.allowed) {
             let hit = all.iter().any(|a| a.value == Allowed::Int(n));
             facts.push(typed(&Shape::OneOf, &Seen::Text, hit));

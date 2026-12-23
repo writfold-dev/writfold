@@ -23,6 +23,48 @@ error[value.conflict]: `minimum` 10 is above `maximum` 5 in field `size`
   = help: write a `minimum` of at most 5, or raise `maximum`
   = note: `maximum` is on line 7
 
+warning[value.conflict]: `required` names a nullable field; `null` never meets `required`
+ --> .writfold/vocabulary/kinds/forms.toml:4:13
+  |
+4 | required = ["due"]
+  |             ^^^^^ "due" is required and nullable
+  |
+  = help: remove `nullable`, or take the key out of `required`
+
+error[value.conflict]: `format` is of a string, and field `count` is `integer`
+ --> .writfold/vocabulary/kinds/forms.toml:8:10
+  |
+8 | format = "date"
+  |          ^^^^^^ not a string field
+  |
+  = help: remove `format`, or write type = "string"
+
+error[value.conflict]: field `due` has format `date`, and `enum` lists "soon"
+  --> .writfold/vocabulary/kinds/forms.toml:14:9
+   |
+14 | enum = ["soon"]
+   |         ^^^^^^ not a date (YYYY-MM-DD)
+   |
+   = help: change the value, or remove `format`
+
+error[value.conflict]: field `at` has `format` `date` here, and `format` `datetime` in kind "forms"
+ --> .writfold/vocabulary/kinds/later.toml:8:10
+  |
+8 | format = "date"
+  |          ^^^^^^ a subkind keeps its parent's format
+  |
+  = help: write format = "datetime"
+  = note: the parent declares the field at .writfold/vocabulary/kinds/forms.toml line 17
+
+error[value.conflict]: field `at` allows null here, and kind "forms" does not
+ --> .writfold/vocabulary/kinds/later.toml:9:12
+  |
+9 | nullable = true
+  |            ^^^^ wider than the parent
+  |
+  = help: remove `nullable`, or add it to the parent's table
+  = note: the parent declares the field at .writfold/vocabulary/kinds/forms.toml line 17
+
 error[value.conflict]: field `size` is `integer` but `enum` lists "small"
  --> .writfold/vocabulary/kinds/mismatch.toml:6:9
   |
@@ -164,4 +206,4 @@ error[ref.undefined]: lifecycle `svc` owes gate `review`, which is not defined
 11 | "planned -> retired" = ["gate:review"]
    |                          ^^^^^^^^^^^ no .writfold/gates/review.toml in the KB root or the repository
 
-17 errors, 4 warnings in 10 files
+21 errors, 5 warnings in 12 files

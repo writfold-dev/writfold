@@ -1,16 +1,16 @@
 //! The tables of the vocabulary schemas: which a schema takes
 //! ([`tables`]), and the `[field.<key>]` tables of a kind ([`fields`]):
-//! `type` (`string`, `integer` or `boolean`), `minimum`, `maximum` and
-//! `enum`. Every fault is reported at its position; what the fields mean
+//! `type` (`string`, `integer` or `boolean`), `minimum`, `maximum`,
+//! `enum`, `format` and `nullable`. Every fault is reported at its position; what the fields mean
 //! together (a parent's, a bound crossed) is [`super::sema`]'s. Tested,
 //! with a golden diagnostic per fault.
-use super::{Allowed, FieldDecl, FieldType};
+use super::{Allowed, FieldDecl, FieldType, Format};
 use crate::defs::{Check, Field, Slot, Spanned, Value};
 use writfold_core::diag::Span;
 use writfold_core::diag::suggest::{did_you_mean, suggest};
 
 /// The keys a `[field.<key>]` table may have.
-pub const KEYS: [&str; 4] = ["type", "minimum", "maximum", "enum"];
+pub const KEYS: [&str; 6] = ["type", "minimum", "maximum", "enum", "format", "nullable"];
 
 /// A table a schema takes: its first segment, how many segments its
 /// header has, and how to write it.
@@ -98,6 +98,12 @@ fn field(c: &mut Check<'_>, key: Spanned<String>, header: Span) -> Option<FieldD
     let minimum = bound(c, "minimum");
     let maximum = bound(c, "maximum");
     let allowed = allowed(c);
+    let format = format(c);
+    let nullable = match c.flag("nullable") {
+        Field::Absent => Some(None),
+        Field::Bad => None,
+        Field::Got(b) => Some(b.value.then_some(b.span)),
+    };
     Some(FieldDecl {
         key,
         header,
@@ -105,6 +111,8 @@ fn field(c: &mut Check<'_>, key: Spanned<String>, header: Span) -> Option<FieldD
         minimum: minimum?,
         maximum: maximum?,
         allowed: allowed?,
+        format: format?,
+        nullable: nullable?,
     })
 }
 
@@ -130,6 +138,25 @@ fn ty(c: &mut Check<'_>, header: Span) -> Option<Spanned<FieldType>> {
         value: ty,
         span: given.span,
     })
+}
+
+/// `format`: one of the three words; `Some(None)` when absent.
+fn format(c: &mut Check<'_>) -> Option<Option<Spanned<Format>>> {
+    let given = match c.text("format") {
+        Field::Absent => return Some(None),
+        Field::Bad => return None,
+        Field::Got(given) => given,
+    };
+    let Some(form) = Format::of(given.str()) else {
+        let why = format!("{:?} is not a format", given.str());
+        let set = Format::WORDS;
+        c.unknown_value(given.span, why, "not a format", given.str(), &set, '"');
+        return None;
+    };
+    Some(Some(Spanned {
+        value: form,
+        span: given.span,
+    }))
 }
 
 /// `minimum` or `maximum`: an integer; `Some(None)` when absent.

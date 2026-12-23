@@ -120,10 +120,19 @@ fn field(f: &FieldDecl, from: &str) -> Value {
         };
         list.iter().map(one).collect::<Vec<_>>()
     });
-    json!({"key": f.key.value, "type": f.ty.value.word(),
+    let mut out = json!({"key": f.key.value, "type": f.ty.value.word(),
            "minimum": f.minimum.as_ref().map(|n| n.value),
            "maximum": f.maximum.as_ref().map(|n| n.value),
-           "enum": allowed, "from": from})
+           "enum": allowed, "from": from});
+    // Written only when declared, so that a vocabulary without them keeps
+    // its digests (#939).
+    if let Some(form) = &f.format {
+        out["format"] = json!(form.value.word());
+    }
+    if f.nullable.is_some() {
+        out["nullable"] = json!(true);
+    }
+    out
 }
 
 /// How a kind's chain ends: `whole`, `cycle` (it returns to a kind it

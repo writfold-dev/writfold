@@ -63,6 +63,7 @@ pub fn decode(raw: &str) -> Out<String> {
 fn lexeme(raw: &str) -> Out<Tok> {
     match raw.starts_with(['"', '\'']) {
         true => Ok(string(raw, decode(raw)?)),
+        false if matches!(raw, "true" | "false") => Ok(word(raw)),
         false => {
             let digits: String = raw.chars().filter(|c| *c != '_').collect();
             digits

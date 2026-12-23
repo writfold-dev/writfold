@@ -63,6 +63,23 @@ pub fn files() -> Vec<(&'static str, String)> {
             "kinds/typo.toml",
             kind("typo", "[field.size]\ntype = \"integr\"\n"),
         ),
+        // `format` on an integer; an `enum` word not of the format; `required`
+        // naming a nullable field.
+        (
+            "kinds/forms.toml",
+            kind(
+                "forms",
+                "required = [\"due\"]\n\n[field.count]\ntype = \"integer\"\nformat = \"date\"\n\n[field.due]\ntype = \"string\"\nformat = \"date\"\nnullable = true\nenum = [\"soon\"]\n\n[field.at]\ntype = \"string\"\nformat = \"datetime\"\n",
+            ),
+        ),
+        // A subkind with another format, and `null` its parent does not allow.
+        (
+            "kinds/later.toml",
+            kind(
+                "later",
+                "is_a = \"forms\"\n\n[field.at]\ntype = \"string\"\nformat = \"date\"\nnullable = true\n",
+            ),
+        ),
         ("kinds/cluster.toml", kind("cluster", "")),
         // A kind no file declares.
         (

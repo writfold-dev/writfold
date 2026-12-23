@@ -118,3 +118,21 @@ error[key.unknown]: `[needs.deprecated]` is not a table of a lifecycle declarati
   |
   = help: write [needs]
 
+=== kind: unknown format
+error[value.unknown]: "dates" is not a format
+ --> kinds/service.toml:9:10
+  |
+9 | format = "dates"
+  |          ^^^^^^^ not a format
+  |
+  = help: did you mean "date"?
+
+=== kind: nullable that is not a boolean
+error[key.type]: `nullable` must be a boolean, and this is a string
+ --> kinds/service.toml:9:12
+  |
+9 | nullable = "true"
+  |            ^^^^^^ expected true or false
+  |
+  = help: write nullable = true, without quotes
+

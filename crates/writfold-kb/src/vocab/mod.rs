@@ -106,6 +106,66 @@ impl FieldType {
     }
 }
 
+/// The form a string's text must have (`format = "date"`, #939): the
+/// forms the KB itself writes, read by the parsers it already has. No
+/// clock is read.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum Format {
+    Date,
+    Datetime,
+    Duration,
+}
+
+impl Format {
+    pub const WORDS: [&'static str; 3] = ["date", "datetime", "duration"];
+
+    pub fn word(self) -> &'static str {
+        match self {
+            Format::Date => "date",
+            Format::Datetime => "datetime",
+            Format::Duration => "duration",
+        }
+    }
+
+    pub fn of(word: &str) -> Option<Self> {
+        match word {
+            "date" => Some(Format::Date),
+            "datetime" => Some(Format::Datetime),
+            "duration" => Some(Format::Duration),
+            _ => None,
+        }
+    }
+
+    /// What a text of this form is, in words.
+    pub fn takes(self) -> &'static str {
+        match self {
+            Format::Date => "a date (YYYY-MM-DD)",
+            Format::Datetime => "a datetime (YYYY-MM-DDTHH:MM:SSZ)",
+            Format::Duration => "a duration (<N>d or <N>h)",
+        }
+    }
+
+    /// Whether `text` has this form. The parsers also read looser texts
+    /// (a date before a time, space around it), so the shape is held here.
+    pub fn holds(self, text: &str) -> bool {
+        use writfold_sources::instant::{Ttl, parse, ttl};
+        let shaped = |like: &str| {
+            let fits = |(c, want): (u8, u8)| match want {
+                b'0' => c.is_ascii_digit(),
+                _ => c == want,
+            };
+            text.len() == like.len() && text.bytes().zip(like.bytes()).all(fits)
+        };
+        match self {
+            Format::Date => shaped("0000-00-00") && parse(text).is_some(),
+            Format::Datetime => shaped("0000-00-00T00:00:00Z") && parse(text).is_some(),
+            Format::Duration => {
+                text == text.trim() && matches!(ttl(Some(text)), Some(Ttl::Seconds(_)))
+            }
+        }
+    }
+}
+
 /// One value an `enum` lists: a string, or an integer.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub enum Allowed {
@@ -134,6 +194,10 @@ pub struct FieldDecl {
     pub maximum: Option<Spanned<i64>>,
     /// `enum`, with the span of each value; never empty.
     pub allowed: Option<Vec<Spanned<Allowed>>>,
+    /// `format`: the form a string's text has.
+    pub format: Option<Spanned<Format>>,
+    /// `nullable = true`, with where it says so.
+    pub nullable: Option<Span>,
 }
 
 /// How many records of the relation may start from one record

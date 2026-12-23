@@ -109,7 +109,7 @@ type = "string"
 enum = ["low", "medium", "high"]
 ```
 
-- **`is_a`** names the kind this one is a subkind of. **`[field.<key>]`** declares a key's `type` (`string`, `integer` or `boolean`) and, optionally, `minimum` and `maximum` (integers only) and `enum` (the values it may take).
+- **`is_a`** names the kind this one is a subkind of. **`[field.<key>]`** declares a key's `type` (`string`, `integer` or `boolean`) and, optionally, `minimum` and `maximum` (integers only), `enum` (the values it may take), `format` (strings only) and `nullable`.
 - **`each_from`** in a relation file is `"one"`, `"some"` or `"at-most-one"`: how many distinct targets a record of the `from` kinds has over the relation ([counted relations](#counted-relations)).
 - **`[needs]`** in a lifecycle file maps an edge, quoted, to what must hold before that change:
 
@@ -135,7 +135,20 @@ Built in v0.6.0-dev.44 ([#283](https://github.com/writfold-dev/writfold/issues/2
 - an asset of the subkind is also judged against each ancestor's `required` and `[field.*]` tables, and its state word against the lifecycle of the nearest kind above it that names one (a subkind that names a different lifecycle than an ancestor is a `value.conflict` for `kb lint`);
 - a chain that does not read to a root (a loop, a parent that is not declared, or one whose file did not read) leaves the asset `untyped`, never a misfit.
 
-A `[field.<key>]` table gives the key a `type`. A record that has the key is judged: its value must be that type, an integer inside `minimum` and `maximum`, a string among the `enum`. Nothing is converted: `"5"` is not an integer, `1.5` is not an integer, and `null` is no type. A record without the key is not judged by the field (a missing key is the job of `required`). With the example's service kind extended:
+A `[field.<key>]` table gives the key a `type`. A record that has the key is judged: its value must be that type, an integer inside `minimum` and `maximum`, a string among the `enum`. Nothing is converted: `"5"` is not an integer, `1.5` is not an integer, and `null` is no type unless the field says `nullable = true`. A record without the key is not judged by the field (a missing key is the job of `required`). 
+
+Two keys say more (from v0.6.0-dev.90, [#939](https://github.com/writfold-dev/writfold/issues/939)):
+
+```text
+[field.expires]
+type = "string"
+format = "date"       # "date" | "datetime" | "duration"; strings only
+nullable = true       # any type; default false
+```
+
+`format` holds the form of the text: `date` is `YYYY-MM-DD`, `datetime` is `YYYY-MM-DDTHH:MM:SSZ`, `duration` is `<N>d` or `<N>h`. Only the form is judged: no clock is read, so a date that has passed still fits. With `enum` too, the text must meet both. `nullable = true` lets the value be `null`; it changes nothing about presence, so `null` never meets `required`, and `kb lint` warns when `required` names a nullable field.
+
+With the example's service kind extended:
 
 ```text
 $ writfold kb vocab
@@ -150,7 +163,7 @@ asset harbor-api [active] Harbor API @inventory/assets/harbor-api.json:1 !vocab=
 # coverage=complete records=2/2 shown=1 omitted=0 vocabulary=misfit judged=2 fits=1 misfit=1 untyped=0 free=0 identity=4e9cf07ff619 kb=none index=rebuilt cursor=none q=343ca7b2744f
 ```
 
-The `required[workload]=owner` text says which ancestor a requirement came from. The place a misfit cites is the field's table in the kind file. `false` counts as a value for a key a field declares, so `required = ["live"]` is met by `"live": false` (before, a boolean read as absent for every key). A bound that no integer can meet across a kind and its parent (a `minimum` above the parent's `maximum`) is a warning (`value.unmeetable`), and a field a subkind redeclares keeps its parent's type and takes only values of the parent's `enum`.
+The `required[workload]=owner` text says which ancestor a requirement came from. The place a misfit cites is the field's table in the kind file. `false` counts as a value for a key a field declares, so `required = ["live"]` is met by `"live": false` (before, a boolean read as absent for every key). A bound that no integer can meet across a kind and its parent (a `minimum` above the parent's `maximum`) is a warning (`value.unmeetable`), and a field a subkind redeclares keeps its parent's type and `format`, takes only values of the parent's `enum`, and allows `null` only where the parent does.
 
 ## Counted relations
 
@@ -237,9 +250,11 @@ Built in v0.6.0-dev.44 ([#298](https://github.com/writfold-dev/writfold/issues/2
 | a gate whose argv is `find --where EXPR` and whose expression names a kind, relation or field nothing declares, or is not an expression (reported at the `argv` item; from v0.6.0-dev.50) | `ref.undefined`, `value.form` | error |
 | an `[invariants]` entry that names a state the lifecycle lacks; one the lifecycle's changes break, with a path (from v0.6.0-dev.50, [#297](https://github.com/writfold-dev/writfold/issues/297)) | `ref.undefined`; `value.conflict` | error |
 | an `is_a` loop, naming the whole loop | `ref.cycle` | error |
-| a subkind that gives a parent's field another `type`, or an `enum` value the parent does not allow | `value.conflict` | error |
+| a subkind that gives a parent's field another `type` or `format`, an `enum` value the parent does not allow, or `null` where the parent does not | `value.conflict` | error |
+| `format` on a field that is not a string, or an `enum` value that is not of the format | `value.conflict` | error |
+| `required` naming a nullable field | `value.conflict` | warning |
 | `minimum` above `maximum`; `enum` values that are not the field's `type`; a bound on a field that is not an integer | `value.conflict` | error |
-| an unknown field `type` or `each_from` (with the closest word offered) | `value.unknown` | error |
+| an unknown field `type`, `format` or `each_from` (with the closest word offered) | `value.unknown` | error |
 | a relation with `each_from` and no `from` (it judges every asset of every kind; built in v0.6.0-dev.46, [#321](https://github.com/writfold-dev/writfold/issues/321)) | `value.conflict` | warning |
 | `required` naming a key no `[field.*]` declares, in a kind that declares fields | `ref.undefined` | warning |
 

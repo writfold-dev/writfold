@@ -67,7 +67,12 @@ fn inherited(v: &Vocabulary, at: usize, own: &Kind) -> String {
 }
 
 fn fields(k: &Kind) -> String {
-    let one = |f: &super::FieldDecl| format!("{}:{}", f.key.value, f.ty.value.word());
+    let one = |f: &super::FieldDecl| {
+        let form = f.format.as_ref();
+        let form = form.map_or_else(String::new, |form| format!("({})", form.value.word()));
+        let null = if f.nullable.is_some() { "?" } else { "" };
+        format!("{}:{}{form}{null}", f.key.value, f.ty.value.word())
+    };
     k.fields.iter().map(one).collect::<Vec<_>>().join(",")
 }
 

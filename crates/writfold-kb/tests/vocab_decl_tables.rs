@@ -42,6 +42,23 @@ fn the_new_keys_are_read_into_the_declarations() -> TestResult {
     Ok(())
 }
 
+/// The faults of `format` and `nullable` (#939).
+fn formed_faults() -> Vec<(&'static str, &'static str, String)> {
+    let k = |from: &str, to: &str| KIND.replace(from, to);
+    vec![
+        (
+            "kind: unknown format",
+            "kind",
+            k("minimum = 0", "format = \"dates\""),
+        ),
+        (
+            "kind: nullable that is not a boolean",
+            "kind",
+            k("minimum = 0", "nullable = \"true\""),
+        ),
+    ]
+}
+
 fn faults() -> Vec<(&'static str, &'static str, String)> {
     let k = |from: &str, to: &str| KIND.replace(from, to);
     let l = |from: &str, to: &str| LIFE.replace(from, to);
@@ -118,7 +135,7 @@ fn faults() -> Vec<(&'static str, &'static str, String)> {
 #[test]
 fn each_fault_of_the_new_keys_is_reported_at_its_place() -> TestResult {
     let mut out = String::new();
-    for (title, which, text) in faults() {
+    for (title, which, text) in faults().into_iter().chain(formed_faults()) {
         let found = match which {
             "kind" => decl::kind(&text, "service", "kinds/service.toml").err(),
             "relation" => decl::relation(&text, "hosts", "relations/hosts.toml").err(),

@@ -77,6 +77,11 @@ fn each_mistake_is_reported_where_it_was_made() -> TestResult {
         format!("{v}/kinds/service.toml:12 error value.conflict"),
         format!("{v}/kinds/bounds.toml:6 error value.conflict"),
         // fields
+        format!("{v}/kinds/forms.toml:4 warning value.conflict"),
+        format!("{v}/kinds/forms.toml:8 error value.conflict"),
+        format!("{v}/kinds/forms.toml:14 error value.conflict"),
+        format!("{v}/kinds/later.toml:8 error value.conflict"),
+        format!("{v}/kinds/later.toml:9 error value.conflict"),
         format!("{v}/kinds/service.toml:5 warning ref.undefined"),
         format!("{v}/kinds/mismatch.toml:6 error value.conflict"),
         format!("{v}/kinds/mismatch.toml:10 error value.conflict"),
