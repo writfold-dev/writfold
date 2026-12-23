@@ -3,10 +3,11 @@
 //! failed write refuses every later intent.
 mod children;
 use super::*;
+use children::chose;
 use writfold_core::{extent::Lines, guard::Decision};
 use writfold_harness::question::Choice;
 use writfold_harness::{
-    event::{Answer, ModelChoice, Used, Wanted},
+    event::{Answer, Used, Wanted},
     id::{AgentId, Consult, RequestId},
     site::{Injection, Parts, Site, Verdict},
     tool::{Coverage, Kind, Outcome, Receipt, Status},
@@ -247,13 +248,6 @@ fn told() -> Event {
             digest: "sha256:ab".into(),
         }],
         skipped: vec![("CLAUDE.md".into(), "it is \"beside\"".into())],
-    })
-}
-
-fn chose(id: &str, effort: Option<&str>) -> Event {
-    Event::Model(ModelChoice {
-        id: id.into(),
-        effort: effort.map(str::to_owned),
     })
 }
 
