@@ -6691,6 +6691,16 @@ Life.decision_never_past (s t : DecisionState) : Life.decision.way s t ≠ .past
 - Implemented by: `decision.step`
 - Caught by: `decision-edge-past`
 
+### `Calculus.Life.report_known_only_unsent`
+
+A draft is found already on the tracker only while it is not being sent: one being sent ends sent or back.
+
+```lean
+Life.report_known_only_unsent (s : ReportState) : Life.report.way s .known = .clean ↔ s = .draft ∨ s = .opened
+```
+
+- Caught by: `report-law-opened-unknown`, `report-law-sending-known`
+
 ### `Calculus.Life.reopen_never_clean`
 
 A reopened run is never clean.

@@ -928,6 +928,7 @@ def claims : List Name := [
   ``Calculus.Life.firstOpen_le,
   ``Calculus.Life.cursor_never_back,
   ``Calculus.Life.decided_kept,
+  ``Calculus.Life.report_known_only_unsent,
   ``Calculus.Life.decision_never_past,
   ``Calculus.Life.reopen_never_clean,
   ``Calculus.Manner.rank_inj,
