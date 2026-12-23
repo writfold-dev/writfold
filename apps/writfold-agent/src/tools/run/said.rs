@@ -6,7 +6,7 @@ use writfold_harness_view::decide;
 /// did, which are also the first words of its receipt (#908).
 pub(super) fn report(
     (ended, open, could_write, limit): (Ended, bool, bool, Duration),
-    (attributed, changed, unseen): (Attribution, &[PathBuf], &[PathBuf]),
+    (attributed, changed, unseen, same): (Attribution, &[PathBuf], &[PathBuf], usize),
     text: &mut String,
 ) -> Outcome {
     let ended = match ended {
@@ -66,9 +66,7 @@ pub(super) fn report(
             status = Status::Error;
         }
     }
-    if !unseen.is_empty() {
-        text.push_str(&not_observed(unseen));
-    }
+    beside(unseen, same, text);
     if open {
         text.push_str(&format!(
             "{} outside the work tree: it ran outside the sandbox\n",
@@ -86,6 +84,18 @@ pub(super) fn report(
             lines: None,
         },
         did,
+    }
+}
+
+/// What stands beside the list of changes: the files written again with
+/// the bytes they had, and the folders not observed.
+fn beside(unseen: &[PathBuf], same: usize, text: &mut String) {
+    if same > 0 {
+        let files = if same == 1 { "file" } else { "files" };
+        text.push_str(&format!("{same} {files} rewritten with the same bytes\n"));
+    }
+    if !unseen.is_empty() {
+        text.push_str(&not_observed(unseen));
     }
 }
 

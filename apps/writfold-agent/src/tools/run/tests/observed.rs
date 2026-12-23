@@ -62,6 +62,36 @@ fn an_ignored_folder_is_named_and_a_write_into_it_is_not_called_no_change() -> T
 }
 
 #[test]
+fn a_rewrite_with_the_same_bytes_is_counted_apart() -> TestResult {
+    if !contained() {
+        return Ok(());
+    }
+    let run = built("rewritten")?;
+    let ask = |line: &str| {
+        let args = serde_json::json!({"write": true});
+        run.run(&call(line, args), &mut |_| {}).text
+    };
+    let moved = "cp src/lib.rs src/new && mv src/new src/lib.rs";
+    let alone = ask(moved);
+    assert!(
+        alone.contains("changed nothing outside the folders not observed\n"),
+        "{alone}"
+    );
+    assert!(
+        alone.contains("1 file rewritten with the same bytes\n"),
+        "{alone}"
+    );
+    let beside = ask(&format!("{moved} && echo b > src/more.rs"));
+    assert!(beside.contains("changed 1 file: src/more.rs"), "{beside}");
+    assert!(
+        beside.contains("1 file rewritten with the same bytes\n"),
+        "{beside}"
+    );
+    assert_eq!(run.seen.generation(&run.tree.join("src/lib.rs")), 0);
+    Ok(())
+}
+
+#[test]
 fn a_git_that_does_not_answer_leaves_the_changes_unknown() -> TestResult {
     if !contained() {
         return Ok(());

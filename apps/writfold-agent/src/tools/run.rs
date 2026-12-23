@@ -13,6 +13,7 @@
 //! descendant and returns an error, never nothing.
 pub(crate) mod args;
 mod barred;
+mod bytes;
 pub mod folders;
 mod inventory;
 mod keep;
@@ -319,6 +320,9 @@ impl Tool for Run {
             return failed(text);
         }
         let (before, cached) = self.known.before((&tree, &kb), self.seen.writes(), !write);
+        if write || open || !more.write.is_empty() {
+            self.known.digests.before(&tree, &before);
+        }
         let stop = self.stops.flag(call.id, call.agent);
         let command = launch(
             (open, write, network),
@@ -345,7 +349,7 @@ impl Tool for Run {
         self.roots_note(&mut text);
         said::report(
             (ended, open, write || !more.write.is_empty(), want.timeout),
-            (attributed.0, &attributed.1, &attributed.2),
+            (attributed.0, &attributed.1, &attributed.2, attributed.3),
             &mut text,
         )
     }
@@ -362,9 +366,10 @@ impl Run {
         (before, cached): (&Arc<inventory::Inventory>, bool),
         (cut, write): (bool, bool),
         (call, text): (CallId, &mut String),
-    ) -> (Attribution, Vec<PathBuf>, Vec<PathBuf>) {
+    ) -> (Attribution, Vec<PathBuf>, Vec<PathBuf>, usize) {
         let after = Arc::new(inventory::take_after(tree, kb, before));
-        let changed = inventory::changed(before, &after);
+        let mut changed = inventory::changed(before, &after);
+        let same = (self.known.digests).unchanged(tree, (before, &after), &mut changed);
         let unseen = inventory::unseen(before, &after);
         for path in &changed {
             self.seen.moved(&tree.join(path));
@@ -381,7 +386,7 @@ impl Run {
         if unowned {
             text.push_str("\nthe tree differs from where the last command left it; the cause is unknown and is not attributed to this command\n");
         }
-        (attributed, changed, unseen)
+        (attributed, changed, unseen, same)
     }
 }
 
