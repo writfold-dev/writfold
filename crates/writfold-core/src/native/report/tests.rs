@@ -15,13 +15,15 @@ fn over_every_standing_state_and_fact() {
     let (mut sent, mut asked) = (0, 0);
     for standing in [Standing::Held, Standing::Ask, Standing::Off] {
         for state in STATES {
-            for n in 0..8 {
+            for n in 0..16 {
                 let facts = Facts {
                     state,
                     ours: n & 1 != 0,
                     denied: n & 2 != 0,
                     answered: n & 4 != 0,
+                    secret: n & 8 != 0,
                 };
+                let needs_answer = standing == Standing::Ask || facts.secret;
                 let open = matches!(state, State::Draft | State::Opened);
                 let clean = standing != Standing::Off && facts.ours && !facts.denied && open;
                 let verdict = sendable(standing, &facts);
@@ -29,11 +31,11 @@ fn over_every_standing_state_and_fact() {
                     Verdict::Send => {
                         sent += 1;
                         assert!(clean, "{standing:?} {facts:?}");
-                        assert!(standing == Standing::Held || facts.answered, "{facts:?}");
+                        assert!(!needs_answer || facts.answered, "{standing:?} {facts:?}");
                     }
                     Verdict::Ask => {
                         asked += 1;
-                        assert!(clean && standing == Standing::Ask && !facts.answered);
+                        assert!(clean && needs_answer && !facts.answered);
                     }
                     Verdict::Refuse(why) => {
                         assert!(!clean, "{standing:?} {facts:?} {why:?}");
@@ -54,6 +56,7 @@ fn over_every_standing_state_and_fact() {
             }
         }
     }
-    // Held: two open states, either answer. Ask: two states, answered or not.
-    assert_eq!((sent, asked), (6, 2));
+    // In the two open states: held sends unless an unanswered secret; ask sends
+    // only what was answered.
+    assert_eq!((sent, asked), (10, 6));
 }
