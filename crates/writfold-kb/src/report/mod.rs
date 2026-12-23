@@ -6,9 +6,11 @@
 mod find;
 mod fingerprint;
 mod redact;
+mod secret;
 
 pub use fingerprint::fingerprint;
 pub use redact::{Known, Redaction, Redactor, redact, secret_shaped};
+pub use secret::{secret_values, sign_in_values};
 
 use crate::deliver::checks::{Finding, references};
 use crate::deliver::config::Deny;

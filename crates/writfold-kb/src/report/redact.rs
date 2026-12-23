@@ -1,9 +1,10 @@
 use super::find::{self, Hit};
+use super::secret;
 use std::collections::BTreeMap;
 
 /// What this machine knows to be private, built by the caller from the KB's
 /// index and Git. Redaction reads nothing itself.
-#[derive(Clone, Debug, Default)]
+#[derive(Clone, Default)]
 pub struct Known {
     /// Record IDs and aliases, asset names and the run's name.
     pub records: Vec<String>,
@@ -14,6 +15,23 @@ pub struct Known {
     pub names: Vec<String>,
     /// The home folder.
     pub home: Option<String>,
+    /// Values that are secrets on this machine: those of the environment's
+    /// secret names and of the stored sign-in ([`super::secret_values`]).
+    /// They are compared, and never stored or shown.
+    pub secrets: Vec<String>,
+}
+
+impl std::fmt::Debug for Known {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("Known")
+            .field("records", &self.records)
+            .field("branches", &self.branches)
+            .field("remotes", &self.remotes)
+            .field("names", &self.names)
+            .field("home", &self.home)
+            .field("secrets", &self.secrets.len())
+            .finish()
+    }
 }
 
 /// The redacted text and what was replaced, as kinds and counts. An
@@ -38,7 +56,7 @@ type Rule = (&'static str, fn(&str, &Known) -> Option<Hit>);
 
 /// The rules, in the order they are tried.
 const RULES: [Rule; 9] = [
-    ("secret", find::secret),
+    ("secret", secret::secret),
     ("url", find::url),
     ("path", find::path),
     ("known", find::known),
@@ -140,7 +158,7 @@ pub fn redact(text: &str, known: &Known) -> Redaction {
 /// Whether a word holds something shaped like a key or a token.
 #[must_use]
 pub fn secret_shaped(word: &str) -> bool {
-    find::secret(word, &Known::default()).is_some()
+    secret::secret(word, &Known::default()).is_some()
 }
 
 /// The text as stretches, each a placeholder (`true`) or not.

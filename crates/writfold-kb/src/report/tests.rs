@@ -9,6 +9,7 @@ fn known() -> Known {
         remotes: list(&["upstream-acme", "git@git.acme.example:pay/ledger.git"]),
         names: list(&["Jo Quill", "jo@acme.example", "jquill"]),
         home: Some("/home/jquill".to_owned()),
+        secrets: list(&["zq-env-value-91"]),
     }
 }
 
@@ -22,7 +23,7 @@ const SHAPES: &[(&str, &str, &str)] = &[
     (
         "secret",
         "Authorization: Bearer abcdef123456",
-        "Authorization: Bearer <secret>",
+        "Authorization: <secret>",
     ),
     ("secret", "x-api-key: hunter2hunter2", "x-api-key: <secret>"),
     ("secret", "password=hunter2 set", "password=<secret> set"),
@@ -98,6 +99,57 @@ const SHAPES: &[(&str, &str, &str)] = &[
         "opaque",
         "commit 9f3c2a7b1d4e5f60a1b2 broke",
         "commit <id> broke",
+    ),
+    (
+        "secret",
+        "value zq-env-value-91 echoed",
+        "value <secret> echoed",
+    ),
+    (
+        "secret",
+        "got -----BEGIN RSA PRIVATE KEY-----\nMIIEow\nab+/cd\n-----END RSA PRIVATE KEY----- then",
+        "got <secret> then",
+    ),
+    (
+        "secret",
+        "-----BEGIN PRIVATE KEY-----\nMIIEow and on",
+        "<secret>",
+    ),
+    (
+        "secret",
+        "wJalrXUtnFEMI/K7MDENG/bPxRfiCYzEXAMPLEKEY!",
+        "<secret>!",
+    ),
+    (
+        "secret",
+        "curl -H 'Cookie: sid=abc; t=1' x",
+        "curl -H 'Cookie: <secret>' x",
+    ),
+    (
+        "secret",
+        r#"{"password": "correct horse"}"#,
+        r#"{"password": "<secret>"}"#,
+    ),
+    (
+        "secret",
+        "DEPLOY_KEY=abc123 make",
+        "DEPLOY_KEY=<secret> make",
+    ),
+    (
+        "secret",
+        "run --password hunter2 now",
+        "run --password <secret> now",
+    ),
+    ("secret", "mysql -p s3cr3t!", "mysql -p <secret>!"),
+    (
+        "path",
+        "mkdir -p src/x and cargo test -p writfold-core",
+        "mkdir -p <path-1> and cargo test -p writfold-core",
+    ),
+    (
+        "plain",
+        "disk-usage and basic behaviour",
+        "disk-usage and basic behaviour",
     ),
 ];
 
@@ -240,6 +292,112 @@ fn the_fingerprint_is_the_fault_not_the_sighting() {
 fn the_recipe_is_pinned() {
     let got = "Rows  in <path-2.rs>: 14 of <record-3>";
     assert_eq!(fingerprint("search", "bug", got), "8353f0d321436e2a");
+}
+
+/// Secrets of every shape the rules name, made from a seed so that none is
+/// written here.
+fn secrets(seed: u64) -> Vec<String> {
+    let mut state = seed.wrapping_mul(0x9e37_79b9_7f4a_7c15) | 1;
+    let mut chars = |n: usize, from: &str| {
+        let from: Vec<char> = from.chars().collect();
+        (0..n)
+            .map(|_| {
+                state ^= state << 13;
+                state ^= state >> 7;
+                state ^= state << 17;
+                let at = state % u64::try_from(from.len()).unwrap_or(1);
+                from[usize::try_from(at).unwrap_or(0)]
+            })
+            .collect::<String>()
+    };
+    let low = "abcdefghijklmnopqrstuvwxyz";
+    let up = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+    let all = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
+    let mut out: Vec<String> = [
+        "sk-",
+        "ghp_",
+        "gho_",
+        "ghs_",
+        "ghr_",
+        "ghu_",
+        "github_pat_",
+        "glpat-",
+        "npm_",
+        "hf_",
+        "AIza",
+        "xoxa-",
+        "xoxb-",
+        "xoxp-",
+        "xoxr-",
+        "xapp-",
+        "sk_live_",
+        "rk_live_",
+        "pypi-",
+    ]
+    .iter()
+    .map(|p| format!("{p}{}", chars(32, all)))
+    .collect();
+    for prefix in ["AKIA", "ASIA"] {
+        out.push(format!("{prefix}{}", chars(16, up)));
+    }
+    // A cloud provider's secret: forty of base64, with its signs and no digit.
+    out.push(format!(
+        "{}{}/{}+{}",
+        chars(1, up),
+        chars(11, low),
+        chars(13, up),
+        chars(13, low)
+    ));
+    out.push(format!(
+        "-----BEGIN OPENSSH PRIVATE KEY-----\n{}/{}+{}\n-----END OPENSSH PRIVATE KEY-----",
+        chars(20, all),
+        chars(20, all),
+        chars(20, all)
+    ));
+    out
+}
+
+#[test]
+fn no_generated_secret_survives_where_it_is_written() {
+    let known = known();
+    for seed in 0..40 {
+        for secret in secrets(seed) {
+            // The body is what must not survive, whatever its wrapping.
+            let body = secret.lines().nth(1).unwrap_or(&secret);
+            for text in [
+                format!("it printed {secret} and stopped."),
+                format!("the key was {secret}."),
+                format!("{{\"note\": \"{secret}\", \"n\": 1}}"),
+                format!("export X={secret} && run"),
+                format!("curl -H 'X-Thing: {secret}' x"),
+                format!("GET https://api.acme.com/v1?q={secret}&n=1"),
+                format!("GET https://api.acme.com/hooks/{secret}"),
+                format!("({secret})"),
+            ] {
+                let once = redact(&text, &known).text;
+                assert!(!once.contains(body), "{text:?} -> {once:?}");
+                assert_eq!(redact(&once, &known).text, once, "{text:?}");
+            }
+        }
+    }
+}
+
+#[test]
+fn the_values_of_secret_names_are_compared() {
+    let pair = |n: &str, v: &str| (n.to_owned(), v.to_owned());
+    let vars = [
+        pair("ACME_TOKEN", "abcdef-123"),
+        pair("API_KEY", "short"),
+        pair("LANG", "en_GB.UTF-8"),
+    ];
+    assert_eq!(secret_values(vars.into_iter()), ["abcdef-123"]);
+    let file = r#"{"openai": {"kind": "chatgpt", "refresh_token": "rt-0000000"}}"#;
+    assert_eq!(sign_in_values(file), ["rt-0000000"]);
+    let known = Known {
+        secrets: vec!["rt-0000000".to_owned()],
+        ..Known::default()
+    };
+    assert!(!format!("{known:?}").contains("rt-0000000"));
 }
 
 #[test]
