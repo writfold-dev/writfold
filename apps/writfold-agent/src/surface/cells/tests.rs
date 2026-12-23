@@ -1,6 +1,7 @@
 use super::*;
 use crate::edge::Input;
 use crate::surface::Surface;
+use std::sync::atomic::{AtomicUsize, Ordering};
 use writfold_harness_view::{layout::Room, line::Line, live::Frame, markdown::Draw, status};
 
 fn wide(letter: char) -> usize {
@@ -40,12 +41,11 @@ fn the_cursor_is_on_the_row_its_byte_is_on() {
     assert_eq!((full.caret, full.rows.len()), ((1, 0), 2));
 }
 
-thread_local! {
-    static MEASURED: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
-}
+/// The calls of [`counted`], which one test makes.
+static MEASURED: AtomicUsize = AtomicUsize::new(0);
 
 fn counted(_: char) -> usize {
-    MEASURED.with(|count| count.set(count.get().saturating_add(1)));
+    MEASURED.fetch_add(1, Ordering::Relaxed);
     1
 }
 
@@ -56,7 +56,7 @@ fn a_full_prompt_of_spaces_is_measured_a_fixed_number_of_times() {
     let text = " ".repeat(8192);
     let laid = lay(&text, text.len(), 80, counted);
     assert_eq!(laid.rows.first().map(String::len), Some(80));
-    let measured = MEASURED.with(std::cell::Cell::get);
+    let measured = MEASURED.load(Ordering::Relaxed);
     assert!(measured <= 4 * text.len(), "{measured} measures");
 }
 
