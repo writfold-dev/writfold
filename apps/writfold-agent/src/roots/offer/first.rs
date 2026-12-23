@@ -58,7 +58,7 @@ fn rust(tree: &Path) -> bool {
 }
 
 /// The names the project's files call for.
-fn wanted(tree: &Path) -> Vec<&'static str> {
+pub fn wanted(tree: &Path) -> Vec<&'static str> {
     let mut all = Vec::new();
     if rust(tree) {
         all.extend(["cargo", "rustc", "rustfmt", "cargo-clippy"]);
@@ -266,10 +266,14 @@ impl Shared {
 
 /// What a yes did.
 fn said(bound: &[PathBuf], refused: &[PathBuf], home: &Path) -> String {
+    let what = match bound.iter().any(|path| path.is_file()) {
+        true => "folders and files",
+        false => "folders",
+    };
     let shown_now = match bound.len() {
         0 => "nothing was added".to_owned(),
         1 => "1 folder shown read-only in this project until you remove it".to_owned(),
-        n => format!("{n} folders shown read-only in this project until you remove them"),
+        n => format!("{n} {what} shown read-only in this project until you remove them"),
     };
     if refused.is_empty() {
         return shown_now;

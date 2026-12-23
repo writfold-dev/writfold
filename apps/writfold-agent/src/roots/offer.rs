@@ -217,6 +217,7 @@ fn fits(folder: &Path, home: &Path, tree: &Path, roots: &Roots) -> bool {
         .is_some_and(|s| !s.contains(char::is_control));
     // With the operator's file unread, what they added is unknown.
     let sign_in = roots.problem.is_some()
+        || (named_library(folder) && !stands(folder))
         || bars_a_root(folder, home, &roots.signin)
         || !credentials(folder).is_ok_and(|found| found.is_empty());
     plain
@@ -308,7 +309,7 @@ fn kept(home: &Path, tree: &Path, yes: bool) -> Vec<PathBuf> {
         .filter_map(|line| line.split_once('\t'))
         .filter(|(of, _)| Path::new(of) == tree)
         .map(|(_, folder)| PathBuf::from(folder))
-        .filter(|folder| std::fs::canonicalize(folder).is_ok_and(|real| real == *folder))
+        .filter(|folder| libs::stands(folder))
         .collect()
 }
 
@@ -336,9 +337,11 @@ fn keep(home: &Path, tree: &Path, folders: &[PathBuf], yes: bool) -> std::io::Re
 mod cargo;
 mod first;
 mod left;
+mod libs;
 mod loads;
 pub use cargo::is_registry;
 pub use cargo::only_the_registry;
-pub use first::{First, Machine};
+pub use first::{First, Machine, wanted};
+pub use libs::{named_library, stands};
 #[cfg(test)]
 mod tests;

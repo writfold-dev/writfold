@@ -72,6 +72,30 @@ x {f:╭─} ~/work/harbor-docs{f: · }{dim:main}{f: · }{dim:clean}{>}{f:s-2026
 x {f:│}  {ac:gpt-6.3-astra}{f: · }{dim:Using ChatGPT plan}{f: · }{dim:auto}
 x {f:╰─} {warn:» waiting for your answer}{dim: · ↑↓ move · enter choose · esc leave}
 
+## startoffer | The first start in a project | built | The one question: #1062. A node whose `lib` holds npm's `.npmrc`: #1112.
+Every folder a yes would show is listed, and nothing is left for later: this box is the only place that names everything. A folder is written once. Under it stands what of it is shown, when that is not all of it, each name faint. A long path wraps and is never cut. The box starts on No, and Yes waits until the last row was on the screen.
+h ● First start in this project
+x {f:│}  {b:Let commands in this project read these folders and library files?}
+x {f:│}  {dim:They can run and read what is there, and change nothing. The rest of your home folder stays}
+x {f:│}  {dim:hidden.}
+x {f:│}
+x {f:│}  {dim:programs    }node, npm   ~/.local/bin
+x {f:│}  {dim:folders     }~/.local/bin
+x {f:│}              ~/.local/share/tools/generations/54/bin
+x {f:│}              ~/.local/share/store/ab12cd34ef567890ab12cd34ef567890ab12cd34ef567890ab12cd34ef567890
+x {f:│}                bin
+x {f:│}                lib: only these 14 files{f:  libcares.so.2  libcrypto.so.3  libgcc_s.so.1}
+x {f:│}                   {f:libicudata.so.79  libicui18n.so.79  libicuuc.so.79  libnghttp2.so.14}
+x {f:│}                   {f:libnode.so.137  libsqlite3.so.0  libssl.so.3  libstdc++.so.6  libuv.so.1}
+x {f:│}                   {f:libz.so.1  libzstd.so.1}
+x {f:│}                lib/node_modules/npm: only{f:  bin  index.js  lib  node_modules  package.json}
+x {f:│}  {dim:to undo     }delete the path's line in ~/.config/writfold/added-tool-roots
+x {f:│}
+x {f:│}    {b:1. Yes, show these 6 folders and 16 files}
+x {f:│}  {ac:❯ }{b:2. No, show nothing}
+x {f:╰─}
+x    {dim:enter answers · esc asks again next time}
+
 ## starthome60 | Started in the home folder, at sixty columns | planned | The narrow rule of the list holds: #952, #847. | 60
 The refusal wraps under its gutter and is never cut. In the list the last prompt goes first, then the date; the folder and the branch stay.
 x {ho:◆} {b:Writfold} 0.6.0
