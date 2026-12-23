@@ -46,6 +46,7 @@ prints it.
 """
 from __future__ import annotations
 
+import contextlib
 from dataclasses import dataclass, field
 import datetime
 import json
@@ -252,10 +253,12 @@ class Cut:
     refs: str = ""
     trailers: list[str] = field(default_factory=list)
     no_push: bool = False
+    known: dict[str, str] = field(default_factory=dict)   # group that passed only alone -> its issue
     dry_run: bool = False
     kb: Path = KB
     grace: float = 10.0   # seconds between SIGINT, SIGTERM and SIGKILL of a stopped lane
     docker: str = "docker"
+    every: float = 60.0   # seconds between looks at the unit gate's progress
     records: list[dict] = field(default_factory=list)
     lock: threading.Lock = field(default_factory=threading.Lock)
 
@@ -390,6 +393,69 @@ class Cut:
             removed = self.stop_containers(lane)
             if removed:
                 self.say(f"removed container(s) of lane {lane + 1}: {' '.join(c[:12] for c in removed)}")
+
+    # Progress (#1101).
+
+    def progress_line(self, lane: int) -> str | None:
+        """The last `unit:` line the lane's container has printed, if any."""
+        try:
+            listed = subprocess.run([self.docker, "ps", "-q", "--filter", f"label={self.label(lane)}"],
+                                    capture_output=True, text=True, check=False, timeout=60).stdout.split()
+            for name in listed:
+                logs = subprocess.run([self.docker, "logs", "--tail", "400", name], capture_output=True,
+                                      text=True, errors="replace", check=False, timeout=60)
+                said = [line for line in (logs.stdout + logs.stderr).splitlines() if line.startswith("unit: ")]
+                if said:
+                    return said[-1].removeprefix("unit: ")
+        except (OSError, subprocess.TimeoutExpired):
+            pass
+        return None
+
+    @contextlib.contextmanager
+    def progress(self, gate: str):
+        """While the unit gate runs, say how many test groups are done, so
+        that slow and stuck can be told apart."""
+        lane = self.lane_index()
+        if gate != "unit" or lane is None:
+            yield
+            return
+        ended = threading.Event()
+
+        def watch() -> None:
+            last, since = None, time.monotonic()
+            while not ended.wait(self.every):
+                line = self.progress_line(lane)
+                if line is None:
+                    continue
+                if line != last:
+                    last, since = line, time.monotonic()
+                    self.say(f"unit gate: {line}")
+                elif time.monotonic() - since >= 10 * self.every:
+                    since = time.monotonic()
+                    self.say(f"unit gate: still at {line}")
+
+        watcher = threading.Thread(target=watch, daemon=True)
+        watcher.start()
+        try:
+            yield
+        finally:
+            ended.set()
+            watcher.join()
+
+    def passed_alone(self) -> list[str] | None:
+        """The test groups that passed only alone in any unit run from the
+        release commit to HEAD; None when no run is on record."""
+        import writfold_gate
+        release = self.release_commit()
+        if not release:
+            return None
+        commits = [release, *self.git("rev-list", f"{release}..HEAD").split()]
+        return writfold_gate.alone_on(self.root, commits)
+
+    def alone_summary(self) -> None:
+        for name in self.passed_alone() or []:
+            issue = self.known.get(name)
+            self.say(f"unit: {name} passed only alone" + (f" ({issue})" if issue else "; no issue given"))
 
     def git(self, *args: str, cwd: Path | None = None) -> str:
         done = subprocess.run(["git", *args], cwd=cwd or self.root, capture_output=True, text=True, check=False)
@@ -548,10 +614,12 @@ class Cut:
                 return self.stop()
         if not self.dry_run:
             print(table(self.records))
+            self.alone_summary()
         return 0
 
     def stop(self) -> int:
         print(table(self.records))
+        self.alone_summary()
         self.say(f"stopped; fix the failure and run `scripts/release cut {self.version}` again: "
                  "finished steps are skipped")
         return 1
@@ -711,7 +779,8 @@ def do_gate(gate: str):
         if cut.gate_status().get(gate) == "satisfied":
             return f"satisfied already, read by {binary}"
         touched = touch_tracked(cut.root)
-        cut.sh(gate, str(binary), "kb", "gate", "run", gate, "--kb", str(cut.kb))
+        with cut.progress(gate):
+            cut.sh(gate, str(binary), "kb", "gate", "run", gate, "--kb", str(cut.kb))
         state = cut.gate_status().get(gate, "absent")
         if state != "satisfied":
             raise StepFailed(f"{gate} ran but `gate status` says {state}")
@@ -837,6 +906,20 @@ def publish_done(cut: Cut) -> str | None:
     return f"{tag} is pushed at {gated[:12]} and released" if viewed else None
 
 
+def do_known(cut: Cut) -> str:
+    """No group that failed once is released without someone having looked (#1101)."""
+    names = cut.passed_alone()
+    if names is None:
+        raise StepFailed("no unit run since the release commit is on record, so whether a group "
+                         "passed only alone cannot be told; run the unit gate again")
+    left = [name for name in names if name not in cut.known]
+    if left:
+        asked = " ".join(f"--known '{name}=#N'" for name in left)
+        raise StepFailed(f"{len(left)} test group(s) passed only alone; read the first failure in the unit "
+                         f"gate's log, file it, and run the cut again with {asked}")
+    return ", ".join(f"{name} {cut.known[name]}" for name in names) or "no group passed only alone"
+
+
 def do_publish(cut: Cut) -> str:
     gated = cut.gated()
     if not gated:
@@ -907,6 +990,8 @@ def plan() -> list:
         step("quality", "the quality gate on the claims commit, from main", do_gate("quality"), gate_done("quality")),
         step("kb-commit", "commit the receipts in the KB", do_kb, kb_done),
         step("gates-commit", "the empty commit naming the receipts", do_gates_commit, gates_done),
+        step("passed-alone", "every test group that passed only alone has an issue", do_known, publish_done,
+             gated_before=False),
         step("publish", "tag, GitHub pre-release, download verified", do_publish, publish_done,
              gated_before=False, pushes=True),
         step("push", "git push origin main", do_push, push_done, gated_before=False, pushes=True),

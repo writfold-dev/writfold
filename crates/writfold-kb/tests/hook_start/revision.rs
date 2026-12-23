@@ -1,12 +1,13 @@
 //! Revision history competes with the summary for a bounded page.
 use super::{
-    HookOutput, PlanVerb, RUN, TestResult, Verb, hook, json, planned, planned_with, put, start,
-    state, world,
+    HookOutput, PlanVerb, RUN, TestResult, Verb, hook, indexed, json, planned, planned_with, put,
+    start, state, world,
 };
 
 #[test]
 fn compaction_without_a_plan_is_silent() -> TestResult {
     let w = world(&[])?;
+    indexed(&w)?;
     let input = json!({"session_id": "s-1", "source": "compact", "cwd": w.kb});
     let quiet = |out: HookOutput, why: &str| {
         assert_eq!(out.stdout, "", "{why}");

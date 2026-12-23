@@ -71,8 +71,8 @@ fn session_start_injects_what_the_hook_prints_and_opens_the_ledger() -> TestResu
         now: Some(AT),
         home: std::env::var_os("HOME").map(PathBuf::from),
     };
-    // Once to build the index, so both packets read it fresh.
-    writfold_kb::hook::run("session-start", &input.to_string(), &env);
+    // Built here, not by a first hook call: both packets read it fresh.
+    indexed(&at)?;
     let hook = writfold_kb::hook::run("session-start", &input.to_string(), &env);
     let printed = skill_sites::start_packet(&hook.stdout).ok_or("the hook printed no packet")?;
     let mut policy = CorePolicy::open(&at, &at, "s1", Some(AT))?;
