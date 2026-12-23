@@ -32,15 +32,7 @@ fn a_hold_that_runs_out_does_not_stop_the_reviewer() {
     let mut session = Session::start(false);
     let mut waiting = VecDeque::new();
     let mut clock = FrameClock::new(16);
-    let mut pace = Pace {
-        started: Instant::now(),
-        next_beat: Duration::ZERO,
-        hold: None,
-        skipped: Duration::ZERO,
-        spent: false,
-        ended: 0,
-        told_ms: 0,
-    };
+    let mut pace = Pace::new();
     let mut held = false;
     for _ in 0..100_000 {
         if pass(&mut session, &mut waiting, &mut clock, &mut pace) {

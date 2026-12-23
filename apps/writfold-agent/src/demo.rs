@@ -280,15 +280,7 @@ fn drive(term: &Terminal, screen: &mut Inline<Stdout>) -> io::Result<()> {
     let mut present = Present::new(place(), screen.theme().measure());
     present.draw = screen.theme().draw(true);
     let mut waiting = VecDeque::new();
-    let mut pace = Pace {
-        started: Instant::now(),
-        next_beat: Duration::ZERO,
-        hold: None,
-        skipped: Duration::ZERO,
-        spent: false,
-        ended: 0,
-        told_ms: 0,
-    };
+    let mut pace = Pace::new();
     if let Some(row) = term.cursor_row() {
         screen.starts_at(row, term.size().1);
     }

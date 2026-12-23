@@ -22,6 +22,18 @@ pub(super) struct Pace {
 }
 
 impl Pace {
+    pub(super) fn new() -> Pace {
+        Pace {
+            started: Instant::now(),
+            next_beat: Duration::ZERO,
+            hold: None,
+            skipped: Duration::ZERO,
+            spent: false,
+            ended: 0,
+            told_ms: 0,
+        }
+    }
+
     /// The engine's time: the wall clock without the time held.
     pub(super) fn now(&self) -> Duration {
         self.started.elapsed().saturating_sub(self.skipped)

@@ -112,6 +112,39 @@ fn child(reads: &[(&str, &str)], found: &str, tokens: u64) -> Vec<Vec<ModelStep>
     turns
 }
 
+/// The tester, the docs reader and the reviewer, in the order spawned.
+fn script_children(model: &mut ScriptedModel) {
+    model.script(
+        AgentId(1),
+        child(
+            &[("Finding the loader's tests.\n", "tests/slow.rs")],
+            "The loader's tests pass with the 5 ms default.\n",
+            9_100,
+        ),
+    );
+    model.script(
+        AgentId(2),
+        child(
+            &[("Searching the guideline.\n", "docs/rust.md")],
+            "The guideline asks for a tested fallback, and there is one.\n",
+            6_700,
+        ),
+    );
+    model.script(
+        AgentId(3),
+        child(
+            &[
+                ("Reading the changed lines.\n", "src/config.rs"),
+                ("Checking the guideline for fallbacks.\n", "docs/rust.md"),
+                ("Looking for other callers.\n", "src/config.rs"),
+                ("Reading the test that sets it.\n", "tests/slow.rs"),
+            ],
+            "An explicit TIMEOUT_MS still wins; only the fallback changed.\n",
+            18_400,
+        ),
+    );
+}
+
 fn build(asking: bool) -> ScriptedModel {
     let mut model = ScriptedModel::default();
     let edit = || {
@@ -170,35 +203,7 @@ fn build(asking: bool) -> ScriptedModel {
         ]);
     }
     model.script(AgentId::MAIN, turns);
-    model.script(
-        AgentId(1),
-        child(
-            &[("Finding the loader's tests.\n", "tests/slow.rs")],
-            "The loader's tests pass with the 5 ms default.\n",
-            9_100,
-        ),
-    );
-    model.script(
-        AgentId(2),
-        child(
-            &[("Searching the guideline.\n", "docs/rust.md")],
-            "The guideline asks for a tested fallback, and there is one.\n",
-            6_700,
-        ),
-    );
-    model.script(
-        AgentId(3),
-        child(
-            &[
-                ("Reading the changed lines.\n", "src/config.rs"),
-                ("Checking the guideline for fallbacks.\n", "docs/rust.md"),
-                ("Looking for other callers.\n", "src/config.rs"),
-                ("Reading the test that sets it.\n", "tests/slow.rs"),
-            ],
-            "An explicit TIMEOUT_MS still wins; only the fallback changed.\n",
-            18_400,
-        ),
-    );
+    script_children(&mut model);
     model
 }
 
