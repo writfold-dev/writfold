@@ -42,8 +42,8 @@ pub fn each(list: bool, items: &[Fact]) -> Fact {
 /// Whether a link's two ends fit one of a relation's pairs
 /// (`Calculus.paired`). Each pair holds whether the `from` kind and the
 /// `to` kind are under its two kinds. Met when some pair takes both;
-/// unmet when every pair has a side that is not met for certain, so no
-/// pairs is unmet; else not told.
+/// unmet when every pair has a side that is `Unmet`, so no pairs is
+/// unmet; else not told.
 pub fn paired(pairs: &[(Fact, Fact)]) -> Fact {
     let mut open = false;
     let mut index = 0;
