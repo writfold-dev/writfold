@@ -72,6 +72,8 @@ run('git', 'init', '-q')
 put(f'{KB}/inventory/assets/.gitkeep', '')
 put(f'{KB}/src/net/retry.rs', 'pub const RETRY_SENTINEL: u8 = 3;\n')
 put(f'{KB}/README.md', 'README_SENTINEL\n')
+DEEP = 'a_folder_with_a_long_name/another_folder/and_one_more_of_them/deep_leaf.rs'
+put(f'{KB}/{DEEP}', 'leaf\n')
 put(f'{KB}/secret/key.txt', 'DENIED_SENTINEL\n')
 put(f'{KB}/.writfold/guards/no-secrets.toml',
     'schema = "writfold-guard-rule/1"\nid = "no-secrets"\nevent = "pre-tool-use"\n'
@@ -134,12 +136,12 @@ def attached(body, path):
     return body.count(f'[attached with the prompt by the harness: read {path};')
 
 
-def start(*how):
+def start(*how, env=''):
     tmux('new-session', '-d', '-x', '110', '-y', '50', '-c', KB, 'sh', '-c',
-         f'OPENAI_API_KEY={KEY} OPENAI_BASE_URL={BASE} '
+         f'{env} OPENAI_API_KEY={KEY} OPENAI_BASE_URL={BASE} '
          f'"{AGENT}" --kb "{KB}" --run {RUN} {" ".join(how)} --model openai; '
          'echo "exit=$?"; sleep 120')
-    wait('the session is up', lambda rows: shows('» idle')(rows) or shows('» done')(rows))
+    wait('the session is up', lambda rows: any('· esc esc rewind' in r or '- esc esc rewind' in r or '» idle' in r or '> idle' in r for r in rows))
 
 
 def told(body):
@@ -230,6 +232,7 @@ tmux('send-keys', 'C-c')
 tmux('send-keys', 'C-c')
 wait('it leaves', shows('exit=0'))
 subprocess.call(['tmux', '-S', SOCK, 'kill-server'])
+time.sleep(0.5)
 put(f'{KB}/src/net/retry.rs', 'pub const RETRY_GONE: u8 = 5;\n')
 live = told(REQUESTS[-1][1])
 start('--resume', 's-at')
@@ -260,9 +263,9 @@ def frame(width, what, want):
 for width in (80, 60):
     tmux('resize-window', '-x', str(width))
     time.sleep(1)
-    keys('why @retr')
+    keys('why @retry')
     wait('the list opens', shows('❯ src/net/retry.rs'))
-    frame(width, 'the list', ['❯ why @retr', '  files · enter picks · esc closes', '❯ src/net/retry.rs'])
+    frame(width, 'the list', ['❯ why @retry', '  files · enter picks · esc closes', '❯ src/net/retry.rs'])
     tmux('send-keys', 'Enter')
     wait('the pick stands', shows('why @src/net/retry.rs'))
     time.sleep(0.5)
@@ -271,3 +274,18 @@ for width in (80, 60):
     time.sleep(0.5)
 
 subprocess.call(['tmux', '-S', SOCK, 'kill-server'])
+
+# A path too long for the row loses its front at a `/`; in ASCII what stands
+# for it is `...`, never `~`.
+for env, dots in (('', '…'), ('WRITFOLD_ASCII=1', '...')):
+    start('--session', 's-cut' if env else 's-deep', env=env)
+    tmux('resize-window', '-x', '60')
+    time.sleep(1)
+    keys('@deepleaf')
+    wait('the loose letters find the file', shows('deep_leaf.rs'))
+    print('\n'.join(row for row in screen() if 'deep_leaf' in row))
+    lane = '> ' if env else '❯ '
+    if not any(row.startswith(f'{lane}{dots}/') and row.endswith('/deep_leaf.rs') for row in screen()):
+        fail('the long path is not cut at a slash')
+    subprocess.call(['tmux', '-S', SOCK, 'kill-server'])
+    time.sleep(0.5)

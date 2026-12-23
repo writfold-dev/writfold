@@ -44,9 +44,9 @@
 <text y="165" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  docs/</tspan><tspan x="76.8" fill="#D97757">conf</tspan><tspan x="110.4" fill="#E8E4DA">ig.md</tspan></text>
 <text y="187" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  tests/</tspan><tspan x="85.2" fill="#D97757">conf</tspan><tspan x="118.8" fill="#E8E4DA">ig_file.rs</tspan></text>
 <text y="209" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  crates/harbor-client/src/</tspan><tspan x="244.8" fill="#D97757">conf</tspan><tspan x="278.4" fill="#E8E4DA">ig.rs</tspan></text>
-<text y="231" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  …/tests/fixtures/profiles/regional/eu-west/staging/overrides/2026/</tspan><tspan x="589.2" fill="#D97757">conf</tspan><tspan x="622.8" fill="#E8E4DA">ig.toml</tspan></text>
-<text y="253" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  crates/harbor-proxy/src/</tspan><tspan x="236.4" fill="#D97757">conf</tspan><tspan x="270.0" fill="#E8E4DA">ine.rs</tspan></text>
-<text y="275" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  crates/harbor-proxy/src/re</tspan><tspan x="253.2" fill="#D97757">conf</tspan><tspan x="286.8" fill="#E8E4DA">igure.rs</tspan></text>
+<text y="231" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  crates/harbor-proxy/src/</tspan><tspan x="236.4" fill="#D97757">conf</tspan><tspan x="270.0" fill="#E8E4DA">ine.rs</tspan></text>
+<text y="253" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  crates/harbor-proxy/src/re</tspan><tspan x="253.2" fill="#D97757">conf</tspan><tspan x="286.8" fill="#E8E4DA">igure.rs</tspan></text>
+<text y="275" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  …/tests/fixtures/profiles/regional/eu-west/staging/overrides/2026/</tspan><tspan x="589.2" fill="#D97757">conf</tspan><tspan x="622.8" fill="#E8E4DA">ig.toml</tspan></text>
 <text y="297" xml:space="preserve"><tspan x="18.0" fill="#918D84">  … 23 more · type to filter</tspan></text>
 <text y="319" xml:space="preserve"><tspan x="18.0" fill="#66625B">╭─</tspan><tspan x="34.8" fill="#E8E4DA"> ~/work/harbor</tspan><tspan x="152.4" fill="#66625B"> · </tspan><tspan x="177.6" fill="#918D84">fix/timeout-default</tspan><tspan x="337.2" fill="#66625B"> · </tspan><tspan x="362.4" fill="#918D84">2 changed</tspan><tspan x="732.0" fill="#66625B">s-20261223-a41c</tspan></text>
 <text y="341" xml:space="preserve"><tspan x="18.0" fill="#66625B">│</tspan><tspan x="43.2" fill="#D97757">gpt-6.3-astra</tspan><tspan x="152.4" fill="#66625B"> · </tspan><tspan x="177.6" fill="#918D84">Using ChatGPT plan</tspan><tspan x="328.8" fill="#66625B"> · </tspan><tspan x="354.0" fill="#918D84">auto</tspan><tspan x="387.6" fill="#66625B"> · </tspan><tspan x="412.8" fill="#918D84">ctx 18%</tspan><tspan x="480.0" fill="#E8B98A">▰▰</tspan><tspan x="496.8" fill="#66625B">▱▱▱▱▱▱</tspan></text>
@@ -222,9 +222,9 @@
 <text y="165" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  docs/</tspan><tspan x="76.8" fill="#D97757">conf</tspan><tspan x="110.4" fill="#E8E4DA">ig.md</tspan></text>
 <text y="187" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  tests/</tspan><tspan x="85.2" fill="#D97757">conf</tspan><tspan x="118.8" fill="#E8E4DA">ig_file.rs</tspan></text>
 <text y="209" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  crates/harbor-client/src/</tspan><tspan x="244.8" fill="#D97757">conf</tspan><tspan x="278.4" fill="#E8E4DA">ig.rs</tspan></text>
-<text y="231" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  …/regional/eu-west/staging/overrides/2026/</tspan><tspan x="387.6" fill="#D97757">conf</tspan><tspan x="421.2" fill="#E8E4DA">ig.toml</tspan></text>
-<text y="253" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  crates/harbor-proxy/src/</tspan><tspan x="236.4" fill="#D97757">conf</tspan><tspan x="270.0" fill="#E8E4DA">ine.rs</tspan></text>
-<text y="275" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  crates/harbor-proxy/src/re</tspan><tspan x="253.2" fill="#D97757">conf</tspan><tspan x="286.8" fill="#E8E4DA">igure.rs</tspan></text>
+<text y="231" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  crates/harbor-proxy/src/</tspan><tspan x="236.4" fill="#D97757">conf</tspan><tspan x="270.0" fill="#E8E4DA">ine.rs</tspan></text>
+<text y="253" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  crates/harbor-proxy/src/re</tspan><tspan x="253.2" fill="#D97757">conf</tspan><tspan x="286.8" fill="#E8E4DA">igure.rs</tspan></text>
+<text y="275" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  …/regional/eu-west/staging/overrides/2026/</tspan><tspan x="387.6" fill="#D97757">conf</tspan><tspan x="421.2" fill="#E8E4DA">ig.toml</tspan></text>
 <text y="297" xml:space="preserve"><tspan x="18.0" fill="#918D84">  … 23 more · type to filter</tspan></text>
 <text y="319" xml:space="preserve"><tspan x="18.0" fill="#66625B">╭─</tspan><tspan x="34.8" fill="#E8E4DA"> harbor</tspan><tspan x="93.6" fill="#66625B"> · </tspan><tspan x="118.8" fill="#918D84">fix/timeout-default</tspan><tspan x="278.4" fill="#66625B"> · </tspan><tspan x="303.6" fill="#918D84">2 changed</tspan></text>
 <text y="341" xml:space="preserve"><tspan x="18.0" fill="#66625B">│</tspan><tspan x="43.2" fill="#D97757">gpt-6.3-astra</tspan><tspan x="152.4" fill="#66625B"> · </tspan><tspan x="177.6" fill="#918D84">auto</tspan><tspan x="211.2" fill="#66625B"> · </tspan><tspan x="236.4" fill="#918D84">ctx 18%</tspan></text>
@@ -253,9 +253,9 @@
 <text y="165" xml:space="preserve"><tspan x="18.0" fill="#918D84">  docs/config.md</tspan></text>
 <text y="187" xml:space="preserve"><tspan x="18.0" fill="#918D84">  tests/config_file.rs</tspan></text>
 <text y="209" xml:space="preserve"><tspan x="18.0" fill="#918D84">  crates/harbor-client/src/config.rs</tspan></text>
-<text y="231" xml:space="preserve"><tspan x="18.0" fill="#918D84">  .../tests/fixtures/profiles/regional/eu-west/staging/overrides/2026/config.toml</tspan></text>
-<text y="253" xml:space="preserve"><tspan x="18.0" fill="#918D84">  crates/harbor-proxy/src/confine.rs</tspan></text>
-<text y="275" xml:space="preserve"><tspan x="18.0" fill="#918D84">  crates/harbor-proxy/src/reconfigure.rs</tspan></text>
+<text y="231" xml:space="preserve"><tspan x="18.0" fill="#918D84">  crates/harbor-proxy/src/confine.rs</tspan></text>
+<text y="253" xml:space="preserve"><tspan x="18.0" fill="#918D84">  crates/harbor-proxy/src/reconfigure.rs</tspan></text>
+<text y="275" xml:space="preserve"><tspan x="18.0" fill="#918D84">  .../tests/fixtures/profiles/regional/eu-west/staging/overrides/2026/config.toml</tspan></text>
 <text y="297" xml:space="preserve"><tspan x="18.0" fill="#918D84">  ... 23 more - type to filter</tspan></text>
 <text y="319" xml:space="preserve"><tspan x="18.0" fill="#918D84">+- ~/work/harbor - fix/timeout-default - 2 changed</tspan></text>
 <text y="341" xml:space="preserve"><tspan x="18.0" fill="#918D84">|  gpt-6.3-astra - Using ChatGPT plan - auto - ctx 18% ##......</tspan></text>

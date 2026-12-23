@@ -5,18 +5,15 @@
 //! ([`Picked::taken`]) or a name typed in full ([`Picked::typed`]). What is
 //! made here is then judged as a call by the proved kernels, so this is
 //! tested and not proved.
-use crate::{
-    layout::{self, Room},
-    line::{Line, Tone},
-    list::{self, Around, List, Row},
-};
 use std::collections::BTreeSet;
+
+mod files;
+mod rank;
+pub use files::{Files, Found};
+pub use rank::matching;
 
 /// The most paths one prompt carries: the calls of one model step.
 pub const MOST: usize = 8;
-
-/// The most rows kept for one word; the header says when there are more.
-const KEPT: usize = 200;
 
 /// The word at the cursor that begins with `@`: where its `@` is, and the
 /// letters after it.
@@ -117,120 +114,6 @@ pub fn named(files: &BTreeSet<String>, letters: &str) -> Vec<String> {
         .take(2)
         .cloned()
         .collect()
-}
-
-/// The files whose path holds `letters` as one run, whatever the case:
-/// those that hold it in the file's name first, then in path order; and how
-/// many there are in all.
-pub fn matching<'a>(
-    files: impl Iterator<Item = &'a String>,
-    letters: &str,
-) -> (Vec<String>, usize) {
-    let wanted = letters.to_lowercase();
-    let mut found: Vec<(bool, &String)> = files
-        .filter_map(|path| {
-            let lower = path.to_lowercase();
-            let name = lower.rsplit('/').next().unwrap_or_default();
-            (lower.contains(&wanted)).then(|| (!name.contains(&wanted), path))
-        })
-        .collect();
-    let all = found.len();
-    found.sort();
-    let rows = found.into_iter().take(KEPT).map(|(_, path)| path.clone());
-    (rows.collect(), all)
-}
-
-/// The rows for one word, as the names thread found them.
-#[derive(Clone, Debug, Default, Eq, PartialEq)]
-pub struct Found {
-    pub letters: String,
-    pub paths: Vec<String>,
-    /// How many files match; more than the rows kept of a large tree.
-    pub all: usize,
-    /// The walk has not ended: more may come.
-    pub listing: bool,
-}
-
-/// The list on the loop's side: the word, the last rows for it and the focus.
-#[derive(Debug, Default)]
-pub struct Files {
-    word: Option<Word>,
-    found: Found,
-    list: List,
-}
-
-impl Files {
-    /// The word as it now stands. True when rows have to be asked for.
-    pub fn now(&mut self, word: Option<Word>) -> bool {
-        let letters = |word: &Option<Word>| word.as_ref().map(|word| word.letters.clone());
-        let ask = word.is_some() && letters(&word) != letters(&self.word);
-        if word.as_ref().map(|word| word.at) != self.word.as_ref().map(|word| word.at) {
-            self.list = List::default();
-            self.found = Found::default();
-        }
-        self.word = word;
-        ask
-    }
-
-    /// Rows arrived. Those for letters that have changed since are dropped.
-    pub fn found(&mut self, found: Found) {
-        if (self.word.as_ref()).is_some_and(|word| word.letters == found.letters) {
-            self.found = found;
-        }
-    }
-
-    pub fn open(&self) -> bool {
-        self.word.is_some()
-    }
-
-    /// The rows are those of the word as it stands.
-    pub fn ready(&self) -> bool {
-        (self.word.as_ref()).is_some_and(|word| word.letters == self.found.letters)
-    }
-
-    fn rows(&self) -> Vec<Row> {
-        (self.found.paths.iter())
-            .map(|path| Row {
-                id: path.clone(),
-                label: path.clone(),
-                ..Row::default()
-            })
-            .collect()
-    }
-
-    /// The path of the row in focus.
-    pub fn focused(&self) -> Option<String> {
-        let rows = self.rows();
-        let at = self.list.at(&rows)?;
-        rows.get(at).map(|row| row.id.clone())
-    }
-
-    /// Move the focus.
-    pub fn key(&mut self, key: list::Key) {
-        let rows = self.rows();
-        self.list.key(key, &rows);
-    }
-
-    pub fn lines(&self, room: Room) -> Vec<Line> {
-        let Some(word) = &self.word else {
-            return Vec::new();
-        };
-        let rows = self.rows();
-        let mut header = String::from("files · enter picks · esc closes");
-        if self.found.listing {
-            header.push_str(" · listing…");
-        }
-        let around = Around {
-            header: Some(&header),
-            more: "type to filter",
-        };
-        let mut out = self.list.lines(&rows, around, room);
-        if rows.is_empty() && self.ready() && !self.found.listing {
-            let none = format!("  no file holds `{}` · enter sends", word.letters);
-            out.push(layout::fit_line(Line::new(Tone::Dim, none), room));
-        }
-        out
-    }
 }
 
 #[cfg(test)]

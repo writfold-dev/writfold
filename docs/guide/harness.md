@@ -516,8 +516,12 @@ The box takes no key until it has been on screen for a moment and you have pause
 ## Naming files with @
 
 Type `@` in the prompt and the files of the work tree are listed under it.
-What you type after it keeps the files whose path holds those letters,
-whatever the case, those that hold them in the file's name first. Up and
+What you type after it keeps the files that hold those letters, whatever
+the case, in four groups: the file's name holds them as one run, the path
+does, the name holds them in order, the path does. In a group the shorter
+path stands first. The matched letters are marked. A path too long for the
+row loses its front at a `/` (`…/net/retry.rs`, `...` in ASCII), so the
+file's name is whole. Up and
 Down move, Enter or Tab puts the file in the prompt and never sends it, and
 Esc closes the list, keeps the text and stops no turn. A name typed out in
 full and followed by a space, or sent, counts as picked when it names
@@ -536,7 +540,7 @@ the middle of a word are text. Ignored files are not listed. A name sent
 before the listing reached it goes as text, and the harness says so.
 
 Not built yet: folders (#1045), line ranges, paths outside the work tree,
-a bare `@` showing changed files first, ranking by loose letters (#1044),
+a bare `@` showing changed files first,
 a total byte limit for one prompt (#1048; each file is still cut as `read`
 cuts it) and a colour for a picked path (#1050).
 
