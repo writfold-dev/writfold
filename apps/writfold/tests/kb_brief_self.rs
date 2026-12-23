@@ -4,8 +4,8 @@
 //! open run up to its limit and counts the rest in a note naming
 //! `runs --open`; and `stale` with nothing stale says which citations it
 //! checked and found fresh.
+mod own_home;
 use std::path::{Path, PathBuf};
-use std::process::Command;
 
 type Result<T = ()> = std::result::Result<T, Box<dyn std::error::Error>>;
 
@@ -23,7 +23,7 @@ fn sh(dir: &Path, demo: &Demo, script: &str) -> Result<(String, i32)> {
         demo.0.join("bin").display(),
         std::env::var("PATH").unwrap_or_default()
     );
-    let out = Command::new("sh")
+    let out = crate::own_home::command("sh")
         .args(["-c", script])
         .current_dir(dir)
         .env("PATH", path)

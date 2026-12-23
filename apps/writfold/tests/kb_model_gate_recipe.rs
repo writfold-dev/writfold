@@ -4,8 +4,8 @@
 //! abstention read `unknown` and stay owed; a judged violation fails; only
 //! a judgment that the rubric is met satisfies the gate; an edited rubric
 //! makes it stale; a clone without the kept result never reads it as met.
+mod own_home;
 use std::path::Path;
-use std::process::Command;
 
 #[path = "scratch/mod.rs"]
 mod scratch;
@@ -21,7 +21,7 @@ fn only_a_judgment_that_the_rubric_is_met_satisfies_the_gate() -> Result {
     std::fs::create_dir_all(&bin)?;
     std::os::unix::fs::symlink(env!("CARGO_BIN_EXE_writfold"), bin.join("writfold"))?;
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
-    let out = Command::new("sh")
+    let out = crate::own_home::command("sh")
         .arg(root.join("docs/guide/recipes/model-gate.sh"))
         .arg(&dir)
         .arg(root.join("fixtures/model-gate/bin"))

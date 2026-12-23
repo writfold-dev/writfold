@@ -14,6 +14,7 @@ impl Present {
     /// Follow the main agent's turn: a frame is due at each beat of a
     /// running one, and one that ended leaves its line in the transcript.
     pub fn follow_turn(&mut self, scene: &mut Scene, (was_ms, now_ms): (u64, u64)) {
+        self.follow_sent(now_ms);
         if scene.clock(now_ms) {
             self.clock.mark(Cause::Stream);
         }
@@ -44,11 +45,12 @@ impl Present {
     /// The line of the running turn and its tip, under an empty row.
     pub(super) fn working(&self, scene: &Scene, now_ms: u64, room: Room) -> Vec<Line> {
         let Some(turn) = &self.turn else {
-            return Vec::new();
+            return self.sent_rows(room);
         };
         let mut rows = vec![Line::new(Tone::Plain, "")];
         rows.extend(turn.rows(scene, now_ms, (!self.how.motion, self.how.tips), room));
         rows.extend(working::waiting(&scene.waiting, room));
+        rows.extend(self.sent_rows(room));
         rows
     }
 

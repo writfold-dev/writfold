@@ -1,7 +1,8 @@
 //! Recorded loop exits survive a cold read of one KB commit (#429, #111).
+mod own_home;
 #[test]
 fn kb_exit_comparison() -> std::io::Result<()> {
-    let output = std::process::Command::new("python3")
+    let output = crate::own_home::command("python3")
         .args([
             "-I",
             "-B",

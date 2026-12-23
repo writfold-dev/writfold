@@ -6,10 +6,10 @@
 //! cannot be listed each leave it `unknown`, never `yes`, while the
 //! readers' fault is reported. A clean vocabulary is `yes`; one with a
 //! fault between files is `no`.
+mod own_home;
 use serde_json::Value;
 use std::fs;
 use std::path::{Path, PathBuf};
-use std::process::Command;
 
 type Result<T = (), E = Box<dyn std::error::Error>> = std::result::Result<T, E>;
 const WRITFOLD: &str = env!("CARGO_BIN_EXE_writfold");
@@ -43,7 +43,7 @@ fn kb(name: &str, files: &[(&str, &str)]) -> Result<Kb> {
 
 /// The exit code and the `well_formed` word of `kb vocab check --json`.
 fn check(kb: &Path) -> Result<(i32, String)> {
-    let out = Command::new(WRITFOLD)
+    let out = crate::own_home::command(WRITFOLD)
         .args(["kb", "vocab", "check", "--json", "--kb"])
         .arg(kb)
         .env("WRITFOLD_KB", kb)

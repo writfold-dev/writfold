@@ -5,8 +5,8 @@
 //! moves; an unread file makes `none` unknown; `@record` binds a query to
 //! one record, so a pass for another record is not a pass; and `kb lint`
 //! reads the queries and the gates a lifecycle needs.
+mod own_home;
 use std::path::Path;
-use std::process::Command;
 
 #[path = "scratch/mod.rs"]
 mod scratch;
@@ -66,7 +66,7 @@ fn a_query_with_an_expectation_is_a_gate_and_at_record_binds_it_to_a_record() ->
     std::fs::create_dir_all(&bin)?;
     std::os::unix::fs::symlink(env!("CARGO_BIN_EXE_writfold"), bin.join("writfold"))?;
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
-    let out = Command::new("sh")
+    let out = crate::own_home::command("sh")
         .arg(root.join("docs/guide/recipes/guardrail-gate.sh"))
         .arg(&dir)
         .env(

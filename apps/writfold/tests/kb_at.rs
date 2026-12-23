@@ -5,8 +5,8 @@
 //! never today's answer; a write verb, or `stale`, refuses the flag; and
 //! no citation verdict is shown as of a commit (law A), even where today's
 //! answer shows one.
+mod own_home;
 use std::path::{Path, PathBuf};
-use std::process::Command;
 
 type Result<T = ()> = std::result::Result<T, Box<dyn std::error::Error>>;
 
@@ -24,7 +24,7 @@ fn sh(dir: &Path, demo: &Demo, script: &str) -> Result<(String, i32)> {
         demo.0.join("bin").display(),
         std::env::var("PATH").unwrap_or_default()
     );
-    let out = Command::new("sh")
+    let out = crate::own_home::command("sh")
         .args(["-c", script])
         .current_dir(dir)
         .env("PATH", path)

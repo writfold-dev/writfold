@@ -5,7 +5,6 @@
 use std::io::{Read, Write};
 use std::net::TcpListener;
 use std::path::{Path, PathBuf};
-use std::process::Command;
 use writfold_runtime::testdir::Dir;
 
 type TestResult<T = ()> = Result<T, Box<dyn std::error::Error>>;
@@ -48,7 +47,7 @@ fn put(path: &Path, text: &str) -> TestResult {
 }
 
 fn git(dir: &Path, args: &[&str]) -> TestResult {
-    let ok = Command::new("git")
+    let ok = writfold_runtime::testdir::command("git")
         .arg("-C")
         .arg(dir)
         .args(["-c", "user.email=t@example.invalid", "-c", "user.name=t"])
@@ -111,7 +110,7 @@ fn agent(kb: &Path, run: &str, session: &str, origin: &str, script: &str) -> Tes
     )?;
     let file = kb.with_extension("script.json");
     put(&file, script)?;
-    let out = Command::new(env!("CARGO_BIN_EXE_writfold-agent"))
+    let out = writfold_runtime::testdir::command(env!("CARGO_BIN_EXE_writfold-agent"))
         .env("HOME", &home)
         .current_dir(kb)
         .arg("--kb")
@@ -244,7 +243,7 @@ fn with_an_attached_store_the_snapshot_is_committed_and_cited_as_a_pair() -> Tes
     // must hold the commit before it can be cited, and the result says so.
     let said = format!("{text}{journal}");
     assert!(said.contains("the copy is committed in scratch"), "{said}");
-    let log = Command::new("git")
+    let log = writfold_runtime::testdir::command("git")
         .arg("-C")
         .arg(&clone)
         .args(["log", "--oneline"])

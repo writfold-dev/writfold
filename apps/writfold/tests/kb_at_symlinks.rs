@@ -1,5 +1,6 @@
 //! Git stores a link's target text as a blob. Even when it is also a valid
 //! KB record, `--at` must not read it as one (#139, #422).
+mod own_home;
 mod second_clone;
 
 use second_clone::{Base, Result, put};
