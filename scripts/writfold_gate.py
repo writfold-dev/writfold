@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -51,8 +52,15 @@ def environment(attempt: evidence.Attempt, image: str) -> dict:
     env.update(WRITFOLD_TOOL_IMAGE=image, WRITFOLD_ATTEMPT=str(attempt.directory),
                WRITFOLD_BUILD_CPUS=str(allocation["cpus"]),
                WRITFOLD_BUILD_MEMORY=str(allocation["memory_bytes"]),
-               WRITFOLD_BUILD_JOBS=str(allocation["cargo_jobs"]), PYTHONDONTWRITEBYTECODE="1")
+               WRITFOLD_BUILD_JOBS=str(allocation["cargo_jobs"]), PYTHONDONTWRITEBYTECODE="1",
+               WRITFOLD_WORKTREE=worktree_id(), WRITFOLD_WORKTREE_PATH=str(ROOT.resolve()))
     return env
+
+
+def worktree_id() -> str:
+    """Docker-volume-safe name for this checkout: its folder name plus a path hash."""
+    name = re.sub(r"[^a-z0-9_.-]+", "-", ROOT.resolve().name.lower()).strip("-.") or "root"
+    return f"{name[:40]}-{hashlib.sha256(str(ROOT.resolve()).encode()).hexdigest()[:8]}"
 
 
 def container(attempt: evidence.Attempt, service: str, image: str,

@@ -564,8 +564,9 @@ def release_script(cut: Cut, root: Path | None = None) -> list[str]:
 
 
 def touch_tracked(root: Path) -> int:
-    """`git ls-files -z | xargs -0 touch` (AGENTS.md, before the gates): two
-    checkouts share one target volume. Read-only fixtures are left as they are."""
+    """`git ls-files -z | xargs -0 touch` (AGENTS.md, before the gates): cargo
+    trusts mtimes, and the checkout's target volume outlives the branch it
+    last built. Read-only fixtures are left as they are."""
     listed = subprocess.run(["git", "ls-files", "-z"], cwd=root, capture_output=True, check=True).stdout
     touched = 0
     for name in filter(None, listed.decode().split("\0")):

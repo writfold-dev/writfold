@@ -17,6 +17,7 @@ import sys
 import tempfile
 import time
 import unittest
+from unittest import mock
 
 sys.dont_write_bytecode = True
 HERE = Path(__file__).resolve().parent
@@ -616,6 +617,24 @@ def elf(*kinds: int) -> bytes:
     header[56:58] = len(kinds).to_bytes(2, "little")
     table = b"".join(k.to_bytes(4, "little") + bytes(52) for k in kinds)
     return bytes(header) + table
+
+
+class TargetVolume(unittest.TestCase):
+    def test_each_checkout_names_its_own_cache_and_labels_it_with_its_path(self):
+        import writfold_gate as gate
+        with tempfile.TemporaryDirectory() as scratch:
+            names = set()
+            for path in ("a/Claims Tree!", "b/Claims Tree!"):
+                root = Path(scratch) / path
+                root.mkdir(parents=True)
+                with mock.patch.object(gate, "ROOT", root):
+                    name = gate.worktree_id()
+                self.assertRegex(name, r"^claims-tree-[0-9a-f]{8}$")
+                names.add(name)
+            self.assertEqual(len(names), 2)
+        compose = (Path(__file__).resolve().parents[1] / "compose.yaml").read_text()
+        self.assertIn("name: writfold-${WRITFOLD_WORKTREE:-manual}-rust-1.98.0-target", compose)
+        self.assertIn("workstation.worktree: ${WRITFOLD_WORKTREE_PATH:-}", compose)
 
 
 class Assets(unittest.TestCase):

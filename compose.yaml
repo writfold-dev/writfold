@@ -11,6 +11,10 @@ x-qualified-tools: &qualified-tools
   init: true
   environment:
     CARGO_TARGET_DIR: /cache/target/rust-1.98.0
+    # Nothing reads either from a gate build, and they are most of a target's size.
+    CARGO_INCREMENTAL: "0"
+    CARGO_PROFILE_DEV_DEBUG: "0"
+    CARGO_PROFILE_TEST_DEBUG: "0"
     CARGO_BUILD_JOBS: ${WRITFOLD_BUILD_JOBS:-8}
     PYTHONDONTWRITEBYTECODE: "1"
     TERM: xterm-256color
@@ -63,6 +67,10 @@ services:
     # at a time (#93).
     environment:
       CARGO_TARGET_DIR: /cache/target/rust-1.98.0
+      # Nothing reads either from a gate build, and they are most of a target's size.
+      CARGO_INCREMENTAL: "0"
+      CARGO_PROFILE_DEV_DEBUG: "0"
+      CARGO_PROFILE_TEST_DEBUG: "0"
       CARGO_BUILD_JOBS: ${WRITFOLD_BUILD_JOBS:-8}
       PYTHONDONTWRITEBYTECODE: "1"
       TERM: xterm-256color
@@ -81,8 +89,13 @@ services:
     command: [cargo, build, --workspace, --release, --target, x86_64-unknown-linux-musl, --locked, --offline]
 
 volumes:
+  # One build cache per worktree: a single shared target grew to hundreds of GB.
+  # scripts/writfold_gate.py sets both variables; plain `docker compose` uses "manual".
+  # docker-tidy (workstation-ops) removes a volume once its worktree path is gone.
   cargo-target:
-    name: writfold-rust-1.98.0-target
+    name: writfold-${WRITFOLD_WORKTREE:-manual}-rust-1.98.0-target
+    labels:
+      workstation.worktree: ${WRITFOLD_WORKTREE_PATH:-}
   cargo-registry:
     name: writfold-rust-1.98.0-registry
   cargo-git:
