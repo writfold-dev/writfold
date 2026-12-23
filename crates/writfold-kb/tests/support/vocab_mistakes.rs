@@ -110,3 +110,28 @@ pub fn write(w: &World, files: &[(&str, String)]) -> TestResult {
     }
     Ok(())
 }
+
+/// The mistakes of `items` and `to` (#940).
+pub fn listed() -> Vec<(&'static str, String)> {
+    let kind = |name: &str, body: &str| {
+        format!("{HEAD}kind = \"{name}\"\ndescription = \"A {name}\"\n{body}")
+    };
+    vec![
+        // `items` on a string; `to` on a string; a `to` kind no file declares.
+        (
+            "kinds/lists.toml",
+            kind(
+                "lists",
+                "[field.one]\ntype = \"string\"\nitems = \"string\"\n\n[field.two]\ntype = \"string\"\nto = [\"cluster\"]\n\n[field.lead]\ntype = \"ref\"\nto = [\"clustre\"]\n\n[field.tags]\ntype = \"list\"\nitems = \"ref\"\nto = [\"cluster\"]\n\n[field.boss]\ntype = \"ref\"\nto = [\"cluster\"]\n",
+            ),
+        ),
+        // A subkind with other items, a `to` outside its parent's, and no `to`.
+        (
+            "kinds/listed.toml",
+            kind(
+                "listed",
+                "is_a = \"lists\"\n\n[field.tags]\ntype = \"list\"\nitems = \"string\"\n\n[field.boss]\ntype = \"ref\"\nto = [\"forms\"]\n\n[field.lead]\ntype = \"ref\"\n",
+            ),
+        ),
+    ]
+}

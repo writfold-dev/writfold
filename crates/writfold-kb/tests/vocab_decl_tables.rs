@@ -42,10 +42,21 @@ fn the_new_keys_are_read_into_the_declarations() -> TestResult {
     Ok(())
 }
 
-/// The faults of `format` and `nullable` (#939).
+/// The faults of `format`, `nullable` (#939), `items` and `to` (#940).
 fn formed_faults() -> Vec<(&'static str, &'static str, String)> {
     let k = |from: &str, to: &str| KIND.replace(from, to);
     vec![
+        (
+            "kind: a list of lists",
+            "kind",
+            k("minimum = 0", "items = \"list\""),
+        ),
+        ("kind: empty to", "kind", k("minimum = 0", "to = []")),
+        (
+            "kind: a list without items",
+            "kind",
+            k("type = \"integer\"", "type = \"list\""),
+        ),
         (
             "kind: unknown format",
             "kind",

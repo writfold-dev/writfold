@@ -65,6 +65,57 @@ error[value.conflict]: field `at` allows null here, and kind "forms" does not
   = help: remove `nullable`, or add it to the parent's table
   = note: the parent declares the field at .writfold/vocabulary/kinds/forms.toml line 17
 
+error[value.conflict]: field `tags` lists `string` here, and `ref` in kind "lists"
+ --> .writfold/vocabulary/kinds/listed.toml:8:9
+  |
+8 | items = "string"
+  |         ^^^^^^^^ a subkind keeps its parent's items
+  |
+  = help: write items = "ref"
+  = note: the parent declares the field at .writfold/vocabulary/kinds/lists.toml line 17
+
+error[value.conflict]: field `boss` takes kind "forms", which kind "lists" does not
+  --> .writfold/vocabulary/kinds/listed.toml:12:7
+   |
+12 | to = ["forms"]
+   |       ^^^^^^^ wider than the parent
+   |
+   = help: write kinds under cluster
+   = note: the parent declares the field at .writfold/vocabulary/kinds/lists.toml line 22
+
+error[value.conflict]: field `lead` takes any asset here, and kind "lists" narrows it with `to`
+  --> .writfold/vocabulary/kinds/listed.toml:15:8
+   |
+15 | type = "ref"
+   |        ^^^^^ wider than the parent
+   |
+   = help: write kinds under clustre
+   = note: the parent declares the field at .writfold/vocabulary/kinds/lists.toml line 13
+
+error[value.conflict]: `items` is of a list, and field `one` is `string`
+ --> .writfold/vocabulary/kinds/lists.toml:6:9
+  |
+6 | items = "string"
+  |         ^^^^^^^^ not a list field
+  |
+  = help: remove `items`, or write type = "list"
+
+error[value.conflict]: `to` is of a ref, and field `two` is `string`
+  --> .writfold/vocabulary/kinds/lists.toml:10:7
+   |
+10 | to = ["cluster"]
+   |       ^^^^^^^^^ not a ref field
+   |
+   = help: remove `to`, or write type = "ref"
+
+error[ref.undefined]: kind "clustre" is not defined
+  --> .writfold/vocabulary/kinds/lists.toml:14:7
+   |
+14 | to = ["clustre"]
+   |       ^^^^^^^^^ no .writfold/vocabulary/kinds/clustre.toml
+   |
+   = help: did you mean `cluster`?
+
 error[value.conflict]: field `size` is `integer` but `enum` lists "small"
  --> .writfold/vocabulary/kinds/mismatch.toml:6:9
   |
@@ -206,4 +257,4 @@ error[ref.undefined]: lifecycle `svc` owes gate `review`, which is not defined
 11 | "planned -> retired" = ["gate:review"]
    |                          ^^^^^^^^^^^ no .writfold/gates/review.toml in the KB root or the repository
 
-21 errors, 5 warnings in 12 files
+27 errors, 5 warnings in 14 files

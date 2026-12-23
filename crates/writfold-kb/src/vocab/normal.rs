@@ -112,7 +112,7 @@ fn canonical(value: &Value, out: &mut String) {
     }
 }
 
-fn field(f: &FieldDecl, from: &str) -> Value {
+fn field(f: &FieldDecl, from: &str, (kinds, ns): (&Group<Kind>, &str)) -> Value {
     let allowed = f.allowed.as_ref().map(|list| {
         let one = |a: &crate::defs::Spanned<Allowed>| match &a.value {
             Allowed::Text(t) => json!(t),
@@ -131,6 +131,12 @@ fn field(f: &FieldDecl, from: &str) -> Value {
     }
     if f.nullable.is_some() {
         out["nullable"] = json!(true);
+    }
+    if let Some(items) = &f.items {
+        out["items"] = json!(items.value.word());
+    }
+    if f.to.is_some() {
+        out["to"] = ends(kinds, ns, &f.to);
     }
     out
 }
@@ -159,7 +165,7 @@ fn kind(v: &Vocabulary, at: usize) -> Option<Value> {
                 .iter()
                 .map(|key| json!({"key": key, "from": from})),
         );
-        fields.extend(k.fields.iter().map(|f| field(f, &from)));
+        fields.extend((k.fields.iter()).map(|f| field(f, &from, (&v.kinds, &above.ns))));
         if let (None, Some(name)) = (&life, &k.lifecycle) {
             let name = qualified(&v.lifecycles, &above.ns, name);
             life = Some(json!({"name": name, "from": from}));

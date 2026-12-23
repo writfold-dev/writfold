@@ -28,12 +28,14 @@ pub mod normal;
 pub mod normal_life;
 mod parts;
 pub mod places;
+mod places_field;
 pub mod places_kind;
 pub mod places_rel;
 pub mod render;
 pub mod sema;
+pub mod sema_field;
 pub mod sema_invariant;
-pub mod sema_kind;
+mod sema_kind;
 pub mod sema_life;
 pub mod since;
 mod since_receipts;
@@ -83,16 +85,24 @@ pub enum FieldType {
     String,
     Integer,
     Boolean,
+    /// An array of `items` (#940).
+    List,
+    /// The name of an asset (#940).
+    Ref,
 }
 
 impl FieldType {
-    pub const WORDS: [&'static str; 3] = ["string", "integer", "boolean"];
+    pub const WORDS: [&'static str; 5] = ["string", "integer", "boolean", "list", "ref"];
+    /// What `items` may be: no list of lists.
+    pub const ITEMS: [&'static str; 4] = ["string", "integer", "boolean", "ref"];
 
     pub fn word(self) -> &'static str {
         match self {
             FieldType::String => "string",
             FieldType::Integer => "integer",
             FieldType::Boolean => "boolean",
+            FieldType::List => "list",
+            FieldType::Ref => "ref",
         }
     }
 
@@ -101,6 +111,8 @@ impl FieldType {
             "string" => Some(FieldType::String),
             "integer" => Some(FieldType::Integer),
             "boolean" => Some(FieldType::Boolean),
+            "list" => Some(FieldType::List),
+            "ref" => Some(FieldType::Ref),
             _ => None,
         }
     }
@@ -198,6 +210,21 @@ pub struct FieldDecl {
     pub format: Option<Spanned<Format>>,
     /// `nullable = true`, with where it says so.
     pub nullable: Option<Span>,
+    /// `items`: what each item of a list is; a list has it.
+    pub items: Option<Spanned<FieldType>>,
+    /// `to`: the kinds a `ref` may name; `None` is any asset.
+    pub to: Option<Words>,
+}
+
+impl FieldDecl {
+    /// What `enum`, `format`, the bounds and `to` speak of: each item of a
+    /// list, else the value.
+    pub fn element(&self) -> FieldType {
+        match (self.ty.value, &self.items) {
+            (FieldType::List, Some(items)) => items.value,
+            (ty, _) => ty,
+        }
+    }
 }
 
 /// How many records of the relation may start from one record

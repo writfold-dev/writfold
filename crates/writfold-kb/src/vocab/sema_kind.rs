@@ -15,6 +15,7 @@ pub(super) fn kind(s: &mut Sink<'_>, e: &Ent<'_, Kind>, cx: &Cx<'_, '_, '_>) {
     lifecycle_conflict(s, e, cx);
     for f in &k.fields {
         own(s, f);
+        super::sema_field::own(s, f, (e, input));
         inherited(s, f, (e, input));
     }
     required(s, e, input);
@@ -22,7 +23,7 @@ pub(super) fn kind(s: &mut Sink<'_>, e: &Ent<'_, Kind>, cx: &Cx<'_, '_, '_>) {
 
 /// The kinds `e` is a subkind of, nearest first; it stops at a name that
 /// is not declared, or that it has seen.
-fn ancestors<'i, 'a>(e: &Ent<'a, Kind>, input: &'i Input<'a>) -> Vec<&'i Ent<'a, Kind>> {
+pub(super) fn ancestors<'i, 'a>(e: &Ent<'a, Kind>, input: &'i Input<'a>) -> Vec<&'i Ent<'a, Kind>> {
     let mut out: Vec<&Ent<'_, Kind>> = Vec::new();
     let mut at = e.ns().to_owned();
     let mut next = e.decl.is_a.as_ref().map(|p| p.value.as_str());
@@ -130,7 +131,7 @@ fn word(ty: FieldType) -> String {
 /// What one field says of itself: `enum` values of its type, bounds on
 /// an integer, `minimum` not above `maximum`.
 fn own(s: &mut Sink<'_>, f: &FieldDecl) {
-    let ty = f.ty.value;
+    let ty = f.element();
     let key = &f.key.value;
     for a in f.allowed.iter().flatten() {
         let help = match (&a.value, ty) {
@@ -142,6 +143,7 @@ fn own(s: &mut Sink<'_>, f: &FieldDecl) {
             }
             (Allowed::Int(n), FieldType::String) => format!("write \"{n}\" in quotes"),
             (_, FieldType::Boolean) => "remove `enum`: a boolean is true or false".to_owned(),
+            (_, FieldType::Ref) => "remove `enum`: `to` says which assets fit".to_owned(),
             _ => "write integers, or change `type` to \"string\"".to_owned(),
         };
         let why = format!(
@@ -173,10 +175,10 @@ fn own(s: &mut Sink<'_>, f: &FieldDecl) {
 fn format(s: &mut Sink<'_>, f: &FieldDecl) {
     let Some(form) = &f.format else { return };
     let (key, word_of) = (&f.key.value, form.value.word());
-    if f.ty.value != FieldType::String {
+    if f.element() != FieldType::String {
         let why = format!(
             "`format` is of a string, and field `{key}` is {}",
-            word(f.ty.value)
+            word(f.element())
         );
         let d = s.push(Severity::Error, "value.conflict", Some(form.span), why);
         d.label = "not a string field".into();
@@ -222,6 +224,9 @@ fn inherited(s: &mut Sink<'_>, f: &FieldDecl, (e, input): (&Ent<'_, Kind>, &Inpu
         d.label = "a subkind keeps its parent's type".into();
         d.help = Some(format!("write type = \"{}\"", g.ty.value.word()));
         d.notes.push(format!("the parent declares it at {at}"));
+        return;
+    }
+    if !super::sema_field::inherited(s, f, (e, input), (g, parent, &at)) {
         return;
     }
     bounds(s, f, (g, pname, &at));

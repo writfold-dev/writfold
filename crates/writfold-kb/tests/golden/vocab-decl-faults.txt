@@ -118,6 +118,33 @@ error[key.unknown]: `[needs.deprecated]` is not a table of a lifecycle declarati
   |
   = help: write [needs]
 
+=== kind: a list of lists
+error[value.unknown]: "list" is not an item type
+ --> kinds/service.toml:9:9
+  |
+9 | items = "list"
+  |         ^^^^^^ not an item type
+  |
+  = note: one of string, integer, boolean or ref
+
+=== kind: empty to
+error[key.range]: `to` is empty
+ --> kinds/service.toml:9:6
+  |
+9 | to = []
+  |      ^^ empty
+  |
+  = help: write no `to` key for any
+
+=== kind: a list without items
+error[key.missing]: a list needs `items`
+ --> kinds/service.toml:8:8
+  |
+8 | type = "list"
+  |        ^^^^^^
+  |
+  = help: add a line: items = "string"
+
 === kind: unknown format
 error[value.unknown]: "dates" is not a format
  --> kinds/service.toml:9:10

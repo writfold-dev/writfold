@@ -200,7 +200,9 @@ KindKey       ::= "schema" "=" S("writfold-asset-kind/1")
                 | "lifecycle" "=" S(QName)
                 | "required" "=" "[" S(FieldKey)* "]"
 FieldTable    ::= "[" "field" "." FieldKey "]" FieldLine+
-FieldLine     ::= "type" "=" S("string" | "integer" | "boolean")
+FieldLine     ::= "type" "=" S("string" | "integer" | "boolean" | "list" | "ref")
+                | "items" "=" S("string" | "integer" | "boolean" | "ref") /* from v0.6.0-dev.90; a list has it */
+                | "to" "=" "[" S(QName)+ "]"                       /* from v0.6.0-dev.90; of a ref, none twice */
                 | "minimum" "=" Integer
                 | "maximum" "=" Integer
                 | "enum" "=" "[" ( String+ | Integer+ ) "]" /* none twice */
@@ -236,7 +238,7 @@ Via              ::= Sp* State Sp* "->" Sp* State Sp+ "via" Sp+ State Sp*
 
 An invariant's two ends are two different states (`value.form`), and none is written twice (`value.twice`). That every state is one of the lifecycle's is `ref.undefined`, at the invariant, and an invariant that names a state the lifecycle lacks is not judged. A broken invariant is an error, `value.conflict`, at its line, with a path of the written changes as witness; a lifecycle that did not read is not judged at all. `through` holds trivially when `z` is one of the two ends.
 
-A `[field.k]` needs `type`. `minimum` and `maximum` are inclusive and go with `integer` only. `format` goes with `string` only and every `enum` word has it; `nullable` goes with any type ([#939](https://github.com/writfold-dev/writfold/issues/939)). A `[needs]` value is read as any strings today; the planned form of a requirement is below. The well-formedness rules over a whole vocabulary (a declared parent, no cycle, bounds in order, a `[needs]` key that is an edge) are stated in Lean as `WF` and decided by `Calculus.Ontology.check`, proved sound and complete (dev.47, the [grammar RFC](../rfcs/2026-12-02-vocabulary-grammar-and-well-formedness.md)).
+A `[field.k]` needs `type`. `minimum` and `maximum` are inclusive and go with `integer` only. `format` goes with `string` only and every `enum` word has it; `nullable` goes with any type ([#939](https://github.com/writfold-dev/writfold/issues/939)). A list without `items` is `key.missing`; `items` goes with `list` only, and there `enum`, `format`, `minimum`, `maximum` and `to` speak of each item; `to` goes with a `ref` value or item, and names declared kinds ([#940](https://github.com/writfold-dev/writfold/issues/940)). A `[needs]` value is read as any strings today; the planned form of a requirement is below. The well-formedness rules over a whole vocabulary (a declared parent, no cycle, bounds in order, a `[needs]` key that is an edge) are stated in Lean as `WF` and decided by `Calculus.Ontology.check`, proved sound and complete (dev.47, the [grammar RFC](../rfcs/2026-12-02-vocabulary-grammar-and-well-formedness.md)).
 
 **Shipped in v0.6.0-dev.56** ([#331](https://github.com/writfold-dev/writfold/issues/331), [#336](https://github.com/writfold-dev/writfold/issues/336), [assurance RFC](../rfcs/2026-12-02-vocabulary-assurance-boundary.md#as-built-331-336-v060-dev56)). Every clause of `WF` is decided by the checker `writfold_core::ontology::check`, extracted from the shipped Rust and proved to return `check`'s faults (`wf_check_implements`): an empty answer is `WF` and every fault it returns holds. *Proved*, then, for the declarations that read: names declared once, a declared parent, a chain that ends at a root (no loop), a declared lifecycle and declared ends, field keys once, bounds in order, an `enum` not empty and without a word twice, one lifecycle along a chain, and a lifecycle's states, edges, `final` and `[needs]` keys. *Tested*: reading the files into the checker's input (the readers, which refuse a file for the per-file clauses before the checker sees it, and the resolution of a name in its namespace), the place and wording of each diagnostic, and the errors `WF` does not state (an `enum` value of another type than the field's, a bound on a field that is not an integer, a subkind's field of another type than its parent's or with a value its parent's `enum` does not allow); `crates/writfold-kb/tests/vocab_wf_parity.rs` holds them to the checker on generated vocabularies. The warnings are outside `WF` (an unreachable state, a dead end, an edge in both lists, `required` naming no field, `each_from` with no `from`, bounds a parent's leave empty). A lifecycle conflict is now said for each kind against the nearest kind above that names another lifecycle, not only against the nearest that names one (`fixtures/vocabulary-wf/life-conflict-far`).
 
@@ -364,7 +366,9 @@ Target    ::= Word | "rel:" Word | "@record"          /* @record: the record of 
         "required": {"type": "array", "items": {"type": "object", "properties": {"key": {"type": "string"}, "from": {"type": "string"}}}},
         "fields": {"type": "array", "items": {"type": "object", "properties": {
           "key": {"type": "string"},
-          "type": {"enum": ["string", "integer", "boolean"]},
+          "type": {"enum": ["string", "integer", "boolean", "list", "ref"]},
+          "items": {"enum": ["string", "integer", "boolean", "ref"]},
+          "to": {"type": "array", "items": {"type": "string"}},
           "minimum": {"type": ["integer", "null"]},
           "maximum": {"type": ["integer", "null"]},
           "enum": {"type": ["array", "null"], "items": {"type": ["string", "integer"]}},
@@ -440,6 +444,8 @@ Sources: [SHACL](https://www.w3.org/TR/shacl/) (W3C Recommendation, 2017), [RDFS
 | `FieldLine` | `type = "string" \| "integer" \| "boolean"` | `sh:datatype` `xsd:string`, `xsd:integer`, `xsd:boolean`; JSON Schema `type`. No coercion on either side: `"14"` is not `14` | `c07`, `m04` |
 | `FieldLine` | `minimum`, `maximum` | `sh:minInclusive`, `sh:maxInclusive`; JSON Schema `minimum`, `maximum`. A bound a subkind adds is conjoined with its parent's on both sides | `c08`, `m02`, `m05`, `m09` |
 | `FieldLine` | `enum` | `sh:in`; JSON Schema `enum` | `c11` |
+| `FieldLine` | `type = "list"`, `items` | JSON Schema `type: array` with `items` (from v0.6.0-dev.90) | (none) |
+| `FieldLine` | `type = "ref"`, `to` | `sh:class` on a property's value (from v0.6.0-dev.90); the resolution through IDs and other names is **Writfold only** | (none) |
 | `FieldLine` | `nullable` | JSON Schema `type: [T, "null"]` (from v0.6.0-dev.90) | (none) |
 | `FieldLine` | `format = "date" \| "datetime"` | JSON Schema `format: date`, `date-time`, narrowed to UTC with `Z` (from v0.6.0-dev.90) | (none) |
 | `FieldLine` | `format = "duration"` | **Writfold only**: `<N>d` and `<N>h` are the lifetimes of a citation, not ISO 8601 durations | (none) |

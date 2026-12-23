@@ -107,9 +107,9 @@ fn read_names<T>(ents: &[Ent<'_, T>]) -> Vec<String> {
 }
 
 fn shape(f: &FieldDecl) -> Shape {
-    match f.ty.value {
+    match f.element() {
         FieldType::String if f.allowed.is_some() => Shape::OneOf,
-        FieldType::String => Shape::Text,
+        FieldType::String | FieldType::Ref | FieldType::List => Shape::Text,
         FieldType::Integer => Shape::Int(
             f.minimum.as_ref().map(|n| n.value),
             f.maximum.as_ref().map(|n| n.value),

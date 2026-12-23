@@ -7,7 +7,7 @@ mod support;
 
 use std::path::Path;
 use support::vocab::{LIFE, put};
-use support::vocab_mistakes::{files, write};
+use support::vocab_mistakes::{files, listed, write};
 use support::{TestResult, World, world};
 use writfold_core::diag::{Report, Style, render};
 use writfold_kb::Verb;
@@ -54,6 +54,7 @@ fn places(report: &Report) -> Vec<String> {
 fn each_mistake_is_reported_where_it_was_made() -> TestResult {
     let w = world(&[])?;
     write(&w, &files())?;
+    write(&w, &listed())?;
     let (report, exit) = lint(&w, false)?;
     assert_eq!(exit, 2);
     golden("vocab-mistakes.txt", &render(&report, &Style::plain()))?;

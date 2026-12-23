@@ -109,7 +109,7 @@ type = "string"
 enum = ["low", "medium", "high"]
 ```
 
-- **`is_a`** names the kind this one is a subkind of. **`[field.<key>]`** declares a key's `type` (`string`, `integer` or `boolean`) and, optionally, `minimum` and `maximum` (integers only), `enum` (the values it may take), `format` (strings only) and `nullable`.
+- **`is_a`** names the kind this one is a subkind of. **`[field.<key>]`** declares a key's `type` (`string`, `integer` or `boolean`) and, optionally, `minimum` and `maximum` (integers only), `enum` (the values it may take), `format` (strings only), `nullable`, `items` (lists) and `to` (refs).
 - **`each_from`** in a relation file is `"one"`, `"some"` or `"at-most-one"`: how many distinct targets a record of the `from` kinds has over the relation ([counted relations](#counted-relations)).
 - **`[needs]`** in a lifecycle file maps an edge, quoted, to what must hold before that change:
 
@@ -148,6 +148,23 @@ nullable = true       # any type; default false
 
 `format` holds the form of the text: `date` is `YYYY-MM-DD`, `datetime` is `YYYY-MM-DDTHH:MM:SSZ`, `duration` is `<N>d` or `<N>h`. Only the form is judged: no clock is read, so a date that has passed still fits. With `enum` too, the text must meet both. `nullable = true` lets the value be `null`; it changes nothing about presence, so `null` never meets `required`, and `kb lint` warns when `required` names a nullable field.
 
+A list and a field that names an asset (from v0.6.0-dev.90, [#940](https://github.com/writfold-dev/writfold/issues/940)):
+
+```text
+[field.tags]
+type = "list"
+items = "string"        # "string" | "integer" | "boolean" | "ref"
+enum = ["frontend", "backend"]
+
+[field.steward]
+type = "ref"
+to = ["team"]           # kind names, as a relation's `to`; no key means any asset
+```
+
+A list's value is an array and every item is of `items`; `enum`, `format`, `minimum`, `maximum` and `to` speak of each item. An empty array fits, one bad item is a misfit and the line names it, and `[null]` is a misfit whatever `nullable` says (that is about the field). For `required` and `has:`, a list key is there when its array is not empty.
+
+A `ref` is read as a relationship's end is: an ID, else another name of exactly one asset. A kind under `to` fits and another kind is a misfit. Text that names no asset here, another name of two, or a kind that cannot be told is `untyped`, so a write of it is refused. A ref is checked and not walked: `context`, `impact`, `path`, `out:` and `in:` do not follow it. `--field` gives a ref as `steward:string=NAME`; it gives no list.
+
 With the example's service kind extended:
 
 ```text
@@ -163,7 +180,7 @@ asset harbor-api [active] Harbor API @inventory/assets/harbor-api.json:1 !vocab=
 # coverage=complete records=2/2 shown=1 omitted=0 vocabulary=misfit judged=2 fits=1 misfit=1 untyped=0 free=0 identity=4e9cf07ff619 kb=none index=rebuilt cursor=none q=343ca7b2744f
 ```
 
-The `required[workload]=owner` text says which ancestor a requirement came from. The place a misfit cites is the field's table in the kind file. `false` counts as a value for a key a field declares, so `required = ["live"]` is met by `"live": false` (before, a boolean read as absent for every key). A bound that no integer can meet across a kind and its parent (a `minimum` above the parent's `maximum`) is a warning (`value.unmeetable`), and a field a subkind redeclares keeps its parent's type and `format`, takes only values of the parent's `enum`, and allows `null` only where the parent does.
+The `required[workload]=owner` text says which ancestor a requirement came from. The place a misfit cites is the field's table in the kind file. `false` counts as a value for a key a field declares, so `required = ["live"]` is met by `"live": false` (before, a boolean read as absent for every key). A bound that no integer can meet across a kind and its parent (a `minimum` above the parent's `maximum`) is a warning (`value.unmeetable`), and a field a subkind redeclares keeps its parent's type and `format`, takes only values of the parent's `enum`, and allows `null` only where the parent does. It keeps a list's `items`, and its `to` kinds are under the parent's.
 
 ## Counted relations
 
@@ -253,8 +270,11 @@ Built in v0.6.0-dev.44 ([#298](https://github.com/writfold-dev/writfold/issues/2
 | a subkind that gives a parent's field another `type` or `format`, an `enum` value the parent does not allow, or `null` where the parent does not | `value.conflict` | error |
 | `format` on a field that is not a string, or an `enum` value that is not of the format | `value.conflict` | error |
 | `required` naming a nullable field | `value.conflict` | warning |
+| `items` without `list`, `to` without a ref, or a subkind with other `items` or a wider `to` | `value.conflict` | error |
+| a list without `items` | `key.missing` | error |
+| a `to` kind nothing declares | `ref.undefined` | error |
 | `minimum` above `maximum`; `enum` values that are not the field's `type`; a bound on a field that is not an integer | `value.conflict` | error |
-| an unknown field `type`, `format` or `each_from` (with the closest word offered) | `value.unknown` | error |
+| an unknown field `type`, `items`, `format` or `each_from` (with the closest word offered) | `value.unknown` | error |
 | a relation with `each_from` and no `from` (it judges every asset of every kind; built in v0.6.0-dev.46, [#321](https://github.com/writfold-dev/writfold/issues/321)) | `value.conflict` | warning |
 | `required` naming a key no `[field.*]` declares, in a kind that declares fields | `ref.undefined` | warning |
 

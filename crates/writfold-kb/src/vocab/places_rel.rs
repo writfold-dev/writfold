@@ -103,11 +103,7 @@ fn end_place(
         Owner::Absent => (search(true, false), None, dir(RELATIONS), ""),
     };
     let at = at_line(at, words);
-    let found = end_kind(conn, id);
-    let listed = match (&found, words) {
-        (Ok(kind), Some(w)) => listed_end(v, ns, w, kind),
-        _ => Fact::Unknown,
-    };
+    let (found, listed) = end_of((v, conn), ns, words, id);
     let fit = placed(declared, listed);
     let list = words.map(|w| w.words.join(", ")).unwrap_or_default();
     let (why, at) = match (&found, words) {
@@ -131,6 +127,22 @@ fn end_place(
         why,
         at,
     }
+}
+
+/// The kind of the asset `text` names, and whether `words` lists it: the
+/// one reading of a relationship's end and of a `ref` field's value (#940).
+pub(super) fn end_of(
+    (v, conn): (&Vocabulary, &Connection),
+    ns: &str,
+    words: Option<&Words>,
+    text: &str,
+) -> (Result<String, &'static str>, Fact) {
+    let found = end_kind(conn, text);
+    let listed = match (&found, words) {
+        (Ok(kind), Some(w)) => listed_end(v, ns, w, kind),
+        _ => Fact::Unknown,
+    };
+    (found, listed)
 }
 
 /// Whether an end's kind, or a kind above it, is one the relation lists

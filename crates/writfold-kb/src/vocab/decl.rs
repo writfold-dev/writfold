@@ -92,7 +92,7 @@ fn is_key(word: &str) -> bool {
 /// An array of words: each one passes `ok`, none twice. `Some(None)`
 /// when the key is absent; an empty array is `empty` (a fault where
 /// writing no key means "any").
-fn words(
+pub(super) fn words(
     c: &mut Check<'_>,
     key: &str,
     (ok, what): (fn(&str) -> bool, &str),
