@@ -165,6 +165,14 @@ class PreflightRules(unittest.TestCase):
             self.assertTrue(says("exit 0\n").ok)
             self.assertFalse(says("echo 'cargo-tauten not found'\nexit 2\n").ok)
 
+    def test_a_wait_told_on_stderr_does_not_reach_a_json_answer(self):
+        # cargo says "Blocking waiting for file lock" there (dev.88's third try).
+        wait = ["sh", "-c", "echo '{}'; echo Blocking >&2"]
+        self.assertEqual(pre.run(wait, Path("."), only_stdout=True), (0, "{}"))
+        self.assertEqual(pre.run(wait, Path(".")), (0, "{}\nBlocking"))
+        failed = ["sh", "-c", "echo why >&2; exit 3"]
+        self.assertEqual(pre.run(failed, Path("."), only_stdout=True), (3, "why"))
+
     def test_a_stale_record_excuses_only_what_the_claims_step_clears(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
