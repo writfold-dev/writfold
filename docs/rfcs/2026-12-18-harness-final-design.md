@@ -438,7 +438,11 @@ keys: `○ task 1  npm run dev -- --port 4010 … since 14:02 · 214 lines`.
 them (`N tasks`). A task shows the time of day it started and not a count
 of seconds: it outlives the turn, and a row that ticked would wake an idle
 session every second. Nothing runs in the background today, so nothing of
-this is built before #951.
+this is built before #951. (Decided 23 December 2026 by
+[background tasks](2026-12-23-background-tasks.md): Esc ends the turn and
+not the main agent's tasks, so the rows stand under an idle prompt; a
+task that ended while the session was idle may wake the model, at most
+three times.)
 
 **A child asks.** The box's head is the agent's address (`main/tester
 asks`), its right side `1 of 2`, and its last row names what is next in
