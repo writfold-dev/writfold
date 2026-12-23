@@ -489,7 +489,25 @@ lean = "writfold_core.native.run.attribute"
 theorems = ["Writfold.Core.Conform.attribute_implements"]
 total = "Writfold.Core.Conform.attribute_implements"
 subsumes = ["TAU-N001", "TAU-P003"]
-mutants = ["run-reserved-allowed", "run-gap-counts"]
+mutants = ["run-gap-counts", "run-elsewhere-counted"]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/native/run.rs"
+function = "violates"
+lean = "writfold_core.native.run.violates"
+theorems = ["Writfold.Core.Conform.violates_spec"]
+total = "Writfold.Core.Conform.violates_spec"
+mutants = ["run-reserved-allowed"]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/native/run.rs"
+function = "could"
+lean = "writfold_core.native.run.could"
+theorems = ["Writfold.Core.Conform.could_implements"]
+total = "Writfold.Core.Conform.could_implements"
+mutants = ["run-contained-ignored", "run-reserved-could", "run-uncontained-set-aside", "run-unguarded-set-aside"]
 
 [[claim]]
 crate = "writfold-core"

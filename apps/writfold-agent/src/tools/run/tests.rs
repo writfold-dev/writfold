@@ -376,9 +376,11 @@ fn a_change_made_between_two_commands_is_never_attributed_to_the_second() -> Tes
     let second = run.run(&call("true", serde_json::json!({})), &mut |_| {});
     assert_eq!(second.status, Status::Ok, "{}", second.text);
     assert!(!second.text.contains("violation"), "{}", second.text);
-    assert!(second.text.contains("cause is unknown"), "{}", second.text);
+    // It could not write there, so it is told as someone else's (#954).
     assert!(
-        !second.text.contains("changed nothing on disk"),
+        second.text.contains(
+            "since the last command, 1 path changed that this command could not write: src/outside.rs\n"
+        ),
         "{}",
         second.text
     );

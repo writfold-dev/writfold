@@ -485,7 +485,7 @@ inductive native.receipt.Kept where
 | Partial : Std.U64 → native.receipt.Kept
 
 /-- [writfold_core::native::run::Admission]
-    Source: 'crates/writfold-core/src/native/run.rs', lines 59:0-68:1
+    Source: 'crates/writfold-core/src/native/run.rs', lines 63:0-72:1
     Visibility: public -/
 @[discriminant isize]
 inductive native.run.Admission where
@@ -493,7 +493,7 @@ inductive native.run.Admission where
 | Refused : native.run.Barred → native.run.Admission
 
 /-- [writfold_core::native::run::Plan]
-    Source: 'crates/writfold-core/src/native/run.rs', lines 207:0-216:1
+    Source: 'crates/writfold-core/src/native/run.rs', lines 250:0-259:1
     Visibility: public -/
 @[discriminant isize]
 inductive native.run.Plan where

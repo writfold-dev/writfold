@@ -10,6 +10,7 @@ A line marked **fix** changed an answer that was wrong; anything depending on th
 
 ## Unreleased
 
+- **fix: a command is no longer blamed for what another program wrote while it ran** ([#954](https://github.com/writfold-dev/writfold/issues/954)). A change the sandbox rules out is listed apart (`meanwhile … could not write`), and is not a violation.
 - **fix: a tree with a build in it no longer ends every command `changes unknown`** ([#955](https://github.com/writfold-dev/writfold/issues/955)). Folders that Git ignores are not walked, and the result says which: `not observed: target/ (ignored by Git)`. A command that could write and changed nothing else says `changed nothing outside the folders not observed`. `search` counts an ignored folder once, not each file in it, and no longer reads your global `core.excludesFile`.
 - **A yes for read-only folders can hold for the session** (#981), for any shape of command. A folder that may hold a sign-in, and a folder to write, are asked every time. A resume keeps these approvals; `/forget N` drops one. The box says why it asks and why there is no session answer. A call that asks for a folder and the network can now have its network words remembered; they never cover the folder.
 - **fix: stopping a call that only reads no longer leaves an uncertain call behind.** A stopped `git log`, search or fetch says only its output is unknown. `/status` lists the calls that are uncertain, marks those from an earlier sitting, and `/status clear` ends the count. A stopped subagent's report keeps what it had last said (#972).

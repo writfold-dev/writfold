@@ -16,7 +16,7 @@ regenerates this page in the same commit.
 
 ## Coverage
 
-`LAW_COVERAGE judged=376 declared_out=278 remainder=0 of 654`
+`LAW_COVERAGE judged=378 declared_out=278 remainder=0 of 656`
 
 *judged*: translated functions linked to a law; *declared_out*: functions the
 calculus is not about, with a reason; *remainder*: functions in neither, which
@@ -4510,23 +4510,45 @@ reach_cover_is_partial (worker : Worker) (held : Grants) (c : Tri) (w n f o cove
 - Implemented by: `native.run.admit`
 - Caught by: `run-law-open-unapproved`, `run-law-folder-unapproved`, `run-law-folders-clear-network`
 
-### `Calculus.Run.violation_survives_gap`
+### `Calculus.Run.could_not_exactly_when`
 
-A violating change is a violation even if the inventory is incomplete.
+A command could not have made a change exactly when it was contained, its sandbox did guard the place, and it was read-only for it: the call did not ask to write, or the place is reserved.
 
 ```lean
-violation_survives_gap (changes : List Landed) (complete write : Bool) (l : Landed) (hl : l ∈ changes) (hv : Violates write l) : attribution changes complete write = .violation
+could_not_exactly_when (contained write : Bool) (l : Landed) : could contained write l = false ↔ contained = true ∧ l ≠ .unguarded ∧ (write = false ∨ l = .reserved)
+```
+
+- Implemented by: `native.run.could`
+- Caught by: `run-law-contained-ignored`, `run-law-reserved-could`, `run-law-uncontained-set-aside`, `run-law-unguarded-set-aside`
+
+### `Calculus.Run.violation_survives_gap`
+
+A violating change the command could have made is a violation even if the inventory is incomplete.
+
+```lean
+violation_survives_gap (changes : List Landed) (complete write contained : Bool) (l : Landed) (hl : l ∈ changes) (hc : could contained write l = true) (hv : Violates write l) : (attributed changes complete write contained).own = .violation
+```
+
+- Implemented by: `native.run.attribute`, `native.run.violates`
+- Caught by: `run-law-no-violation`
+
+### `Calculus.Run.unguarded_never_set_aside`
+
+A change where containment failed to guard is never set aside.
+
+```lean
+unguarded_never_set_aside (changes : List Landed) (complete write contained : Bool) (h : Landed.unguarded ∈ changes) : (attributed changes complete write contained).own = .violation
 ```
 
 - Implemented by: `native.run.attribute`
-- Caught by: `run-law-no-violation`
+- Caught by: `run-law-unguarded-set-aside`
 
 ### `Calculus.Run.readonly_root_never_written`
 
-A declared tool root is bound read-only and is `Landed.outside` to the call: a change observed there is a violation, whatever else was observed.
+A declared tool root is bound read-only and is `Landed.outside` to the call: for a call that may write, or runs uncontained, a change observed there is a violation, whatever else was observed.
 
 ```lean
-readonly_root_never_written (changes : List Landed) (complete write : Bool) (h : Landed.outside ∈ changes) : attribution changes complete write = .violation
+readonly_root_never_written (changes : List Landed) (complete write contained : Bool) (hw : write = true ∨ contained = false) (h : Landed.outside ∈ changes) : (attributed changes complete write contained).own = .violation
 ```
 
 - Implemented by: `native.run.attribute`
@@ -4534,14 +4556,67 @@ readonly_root_never_written (changes : List Landed) (complete write : Bool) (h :
 
 ### `Calculus.Run.clean_needs_complete`
 
-A command is reported as having changed nothing only from a complete inventory with no change in it.
+A command is reported as having changed nothing only from a complete inventory with no change it could have made in it.
 
 ```lean
-clean_needs_complete (changes : List Landed) (complete write : Bool) (h : attribution changes complete write = .clean) : complete = true ∧ changes = []
+clean_needs_complete (changes : List Landed) (complete write contained : Bool) (h : (attributed changes complete write contained).own = .clean) : complete = true ∧ ∀ l ∈ changes, could contained write l = false
 ```
 
 - Implemented by: `native.run.attribute`
 - Caught by: `run-law-gap-clean`
+
+### `Calculus.Run.contained_readonly_never_violates`
+
+A contained command that did not ask to write is blamed for nothing: whatever changed meanwhile, it changed nothing, or what it did is unknown.
+
+```lean
+contained_readonly_never_violates (changes : List Landed) (complete : Bool) (h : Landed.unguarded ∉ changes) : (attributed changes complete false true).own = if complete then .clean else .unknown
+```
+
+- Implemented by: `native.run.attribute`
+- Caught by: `run-law-contained-ignored`, `run-law-elsewhere-counted`
+
+### `Calculus.Run.contained_reserved_set_aside`
+
+A change to a guarded reserved place is set aside for a contained command, a writer included: it is nothing of the command's and is counted as someone else's.
+
+```lean
+contained_reserved_set_aside (changes : List Landed) (complete write : Bool) (h : ∀ l ∈ changes, l = .reserved) : (attributed changes complete write true).own ≠ .violation ∧ (attributed changes complete write true).elsewhere = changes.length
+```
+
+- Implemented by: `native.run.attribute`
+- Caught by: `run-law-contained-ignored`, `run-law-reserved-could`
+
+### `Calculus.Run.uncontained_as_before`
+
+Without containment nothing is set aside.
+
+```lean
+uncontained_as_before (changes : List Landed) (complete write : Bool) : attributed changes complete write false = ⟨attribution changes complete write, 0⟩
+```
+
+- Implemented by: `native.run.attribute`
+- Caught by: `run-law-uncontained-set-aside`, `run-law-aside-miscounted`
+
+### `Calculus.Run.split_length`
+
+A list splits into what a test keeps and what it does not, with nothing lost.
+
+```lean
+split_length {α : Type} (p : α → Bool) (l : List α) : (l.filter p).length + (l.filter (fun x => !p x)).length = l.length
+```
+
+
+### `Calculus.Run.elsewhere_never_counted`
+
+What is set aside is never in the command's count: the two add up to what was observed.
+
+```lean
+elsewhere_never_counted (changes : List Landed) (complete write contained : Bool) (n : Nat) (h : (attributed changes complete write contained).own = .changed n) : n + (attributed changes complete write contained).elsewhere = changes.length
+```
+
+- Implemented by: `native.run.attribute`
+- Caught by: `run-law-aside-miscounted`
 
 ### `Calculus.Run.agent_never_open`
 
@@ -10082,9 +10157,11 @@ historical_events_unchanged {slots : List (α × Bool)} {order : List Nat} (vali
 | `native.retry.backoff` | `Calculus.Retry.backoff` | `Writfold.Core.Conform.retry_backoff_implements` |
 | `native.retry.safe_status` | `Calculus.Retry.safeStatus` | `Writfold.Core.Conform.retry_safe_status_implements` |
 | `native.run.admit` | `Calculus.Run.admit` | `Writfold.Core.Conform.run_admit_implements` |
-| `native.run.attribute` | `Calculus.Run.attribution` | `Writfold.Core.Conform.attribute_implements` |
+| `native.run.attribute` | `Calculus.Run.attributed` | `Writfold.Core.Conform.attribute_implements` |
+| `native.run.could` | `Calculus.Run.could` | `Writfold.Core.Conform.could_implements` |
 | `native.run.credits` | `Calculus.Run.credits` | `Writfold.Core.Conform.credits_implements` |
 | `native.run.gate_plan` | `Calculus.Run.gatePlan` | `Writfold.Core.Conform.gate_plan_implements` |
+| `native.run.violates` | `Calculus.Run.Violates` | `Writfold.Core.Conform.violates_spec` |
 | `native.session.opening` | `Calculus.Session.opening` | `Writfold.Core.Conform.session_opening_spec` |
 | `native.splice.batch.apply_all` | `Calculus.Splice.applyAll` | `Writfold.Core.Conform.apply_all_implements` |
 | `native.splice.batch.create` | `Calculus.Splice.create` | `Writfold.Core.Conform.create_implements` |

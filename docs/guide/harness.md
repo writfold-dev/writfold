@@ -299,7 +299,16 @@ fail, the result says so and names the variable that points them elsewhere.
 
 The tree is inventoried before and after; what changed is listed and
 attributed by the proved `native::run::attribute`, and a change the call
-had no right to make is a violation. A command that outlives its time is
+had no right to make is a violation. A change its sandbox rules out (any
+change, for a contained command that may write nowhere; `.git`, `.writfold/`
+and the KB as the sandbox bound them, for one that may) is someone else's: it
+is listed on its own line, `meanwhile 1 path changed that this command could
+not write: src/lib.rs`, is no error and is not counted or credited to the
+call. Where the sandbox does not guard a place the call may not change (a
+nested repository's `.git`, a `.writfold/` that was not there when it
+started, a folder it asked to write without asking to write the tree), a
+change there is still the command's (`native::run::could`,
+[#954](https://github.com/writfold-dev/writfold/issues/954)). A command that outlives its time is
 stopped with every descendant and returns an error. A command's exit is
 never a gate result: gates run with `kb gate run`, which Core records.
 

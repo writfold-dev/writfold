@@ -1061,10 +1061,27 @@ laws = [
 ]
 
 [[link]]
+function = "native.run.could"
+implements = "Calculus.Run.could"
+theorem = "Writfold.Core.Conform.could_implements"
+laws = ["Calculus.Run.could_not_exactly_when"]
+
+[[link]]
+function = "native.run.violates"
+implements = "Calculus.Run.Violates"
+theorem = "Writfold.Core.Conform.violates_spec"
+laws = ["Calculus.Run.violation_survives_gap"]
+
+[[link]]
 function = "native.run.attribute"
-implements = "Calculus.Run.attribution"
+implements = "Calculus.Run.attributed"
 theorem = "Writfold.Core.Conform.attribute_implements"
-laws = ["Calculus.Run.violation_survives_gap", "Calculus.Run.readonly_root_never_written", "Calculus.Run.clean_needs_complete"]
+laws = [
+  "Calculus.Run.violation_survives_gap", "Calculus.Run.readonly_root_never_written",
+  "Calculus.Run.clean_needs_complete", "Calculus.Run.contained_readonly_never_violates",
+  "Calculus.Run.uncontained_as_before", "Calculus.Run.elsewhere_never_counted",
+  "Calculus.Run.contained_reserved_set_aside", "Calculus.Run.unguarded_never_set_aside",
+]
 
 [[link]]
 function = "native.run.gate_plan"
@@ -1112,7 +1129,7 @@ why = "run::admit's answer, acted on by the supervisor and never stored as a wor
 
 [[local]]
 type = "native.run.Landed"
-why = "where one observed change landed, an input row of run::attribute; landedOf preserves all three"
+why = "where one observed change landed, an input row of run::attribute; landedOf preserves all four"
 
 [[local]]
 type = "native.run.Attribution"
