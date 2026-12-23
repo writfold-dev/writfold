@@ -10,6 +10,7 @@ A line marked **fix** changed an answer that was wrong; anything depending on th
 
 ## Unreleased
 
+- **fix: a cut `kb` answer says in words that it was cut** ([#943](https://github.com/writfold-dev/writfold/issues/943)). A note counts the rows not shown and gives the cursor and the budget. `omitted=` in the last line alone was read as a whole list.
 - **`/usage` and `/model` run `codex`** ([#1114](https://github.com/writfold-dev/writfold/issues/1114)). On a ChatGPT plan, with OpenAI's Codex CLI on your `PATH`, one short `codex app-server` asks what is left of the plan. `[usage] ask = false` turns it off.
 - **You choose how much a report asks of you** ([#892](https://github.com/writfold-dev/writfold/issues/892)): `[effects] report = "ask"`, `"held"` or `"off"` in a harness file, and `[reports] deny` and `to` in your own. `/status` shows it.
 - **`/reports` shows the report drafts and posts one you approve** ([#890](https://github.com/writfold-dev/writfold/issues/890)). The box shows the title and body exactly as they would be posted. You can post it, keep it, drop it, or edit it first.
