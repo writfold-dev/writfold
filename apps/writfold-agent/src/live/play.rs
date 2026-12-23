@@ -204,7 +204,7 @@ impl Table<'_> {
         if let Some(line) = crate::tools::report::waits(&at.kb, &at.cwd) {
             scene.note(&line);
         }
-        (scene, Reports::new(at))
+        (scene, Reports::new(at, live.facts.reports.clone()))
     }
 
     /// One session's loop.

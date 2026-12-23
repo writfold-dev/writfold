@@ -3,6 +3,7 @@
 use super::{Reports, What};
 use crate::{live::Live, session::Where, standings};
 use std::collections::BTreeSet;
+use std::path::Path;
 use std::time::{Duration, Instant};
 use writfold_core::native::approval::Standing;
 use writfold_core::native::report::State;
@@ -19,14 +20,15 @@ pub struct Rules {
 }
 
 impl Rules {
-    /// The session's, read at its start: a file that cannot be read has
-    /// already refused it, so what is left is the default, which asks.
-    fn of(at: &Where) -> Self {
-        let home = std::env::var_os("HOME").map(std::path::PathBuf::from);
-        Rules {
-            standing: crate::session::standings(at).map_or(Standing::Ask, |s| s.report),
-            said: standings::reports(home.as_deref()).unwrap_or_default(),
-        }
+    /// The rules of a session, read once at its start. A list or a file that
+    /// cannot be read is an error, and the session does not start: there is
+    /// no default to fall back on that could not post what the operator's
+    /// own file would have held back.
+    pub fn read(standing: Standing, home: Option<&Path>) -> Result<Self, String> {
+        Ok(Rules {
+            standing,
+            said: standings::reports(home)?,
+        })
     }
 }
 
@@ -46,8 +48,7 @@ fn made_by(record: &Record, session: &str) -> bool {
 }
 
 impl Held {
-    pub(super) fn new(at: &Where) -> Self {
-        let rules = Rules::of(at);
+    pub(super) fn new(at: &Where, rules: Rules) -> Self {
         let drafts = (rules.standing == Standing::Held)
             .then(|| report::drafts_at(&at.kb, &at.cwd).ok())
             .flatten();
@@ -94,3 +95,6 @@ impl Reports {
         }
     }
 }
+
+#[cfg(test)]
+mod tests;

@@ -403,16 +403,28 @@ if len(calls('create')) != made + 1 or 'sent' not in state(clean):
     fail(state(clean))
 print('ok   held: posted when idle, printed whole')
 
+# The list is broken after the session has read it: what it held back it
+# still holds back, and nothing is asked of gh.
+put(f"{os.environ['HOME']}/.config/writfold/report-deny.toml", 'not a list')
+asked = len(open(f'{TRACKER}/calls').read().splitlines())
 hit = drafted_in('s-held', 'the bluefin rows are short')
 until(f'so it waits for you: /reports {hit}', 240)
 review(hit)
 until('line ')
 if 'Yes, post this report' in screen().split(f'Report(send {hit})')[-1]:
     fail('a hit kept the first option')
-if len(calls('create')) != made + 1 or 'draft' not in state(hit):
-    fail(state(hit))
+if len(open(f'{TRACKER}/calls').read().splitlines()) != asked or 'draft' not in state(hit):
+    fail(f'a draft the list held back reached gh: {state(hit)}')
 tmux('kill-server')
-print('ok   held: a hit on the deny list waits, and the box offers no post')
+print('ok   held: a hit waits, the box offers no post and gh is not run, the list broken since')
+tmux('new-session', '-d', '-x', '110', '-y', '60', '-c', KB, 'sh', '-c',
+     f'{command} --session s-broken; echo "exit=$?"; sleep 120')
+until('report-deny.toml', 240)
+until('exit=')
+tmux('kill-server')
+print('ok   a session does not start over a list that cannot be read')
+put(f"{os.environ['HOME']}/.config/writfold/report-deny.toml",
+    'schema = "writfold-deny/1"\naudience = "report"\nrules = ["codename: bluefin"]\n')
 
 session('s-off', 'report = "off"')
 off = drafted_in('s-off', 'seven rows short')

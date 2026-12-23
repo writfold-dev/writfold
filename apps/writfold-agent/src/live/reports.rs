@@ -201,13 +201,13 @@ fn review(kb: &Path, cwd: &Path, (id, rules): (&str, &Rules)) -> Result<Review, 
 }
 
 impl Reports {
-    pub fn new(at: &Where) -> Self {
+    pub fn new(at: &Where, rules: Rules) -> Self {
         Reports {
             kb: at.kb.clone(),
             cwd: at.cwd.clone(),
             read: false,
             asked: Vec::new(),
-            held: held::Held::new(at),
+            held: held::Held::new(at, rules),
         }
     }
 

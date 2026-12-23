@@ -276,10 +276,14 @@ pub(crate) fn instruct(
     found
 }
 
-/// Whether the harness files turn reports off (#892). Files that cannot be
-/// read refuse the session itself.
+/// Whether the harness files turn reports off (#892).
 pub(crate) fn reports_off(at: &Where) -> bool {
-    standings(at).is_ok_and(|s| s.report == writfold_core::native::approval::Standing::Off)
+    off(standings(at))
+}
+
+/// Off unless the files read and say otherwise: an error is never less strict.
+fn off(read: io::Result<writfold_harness::standings::Standings>) -> bool {
+    !read.is_ok_and(|s| s.report != writfold_core::native::approval::Standing::Off)
 }
 
 fn report_tool(at: &Where, policy: &CorePolicy) -> tools::Report {
@@ -440,5 +444,14 @@ fn web_tool(at: &Where, policy: &CorePolicy) -> tools::Web {
         clock: at.clock,
         timeout: writfold_fetch::config::TIMEOUT,
         stops: Arc::default(),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn harness_files_that_cannot_be_read_leave_reports_off() {
+        assert!(super::off(Err(std::io::Error::other("unreadable"))));
+        assert!(!super::off(Ok(crate::standings::defaults())));
     }
 }

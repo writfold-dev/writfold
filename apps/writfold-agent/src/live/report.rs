@@ -35,6 +35,8 @@ pub struct Facts {
     pub declared: Declared,
     /// The KB as the model's `kb` tool reads it, for `/kb`.
     pub kb: crate::tools::Kb,
+    /// What `report` may do here, as read at this start (#892).
+    pub reports: super::reports::Rules,
 }
 
 /// The facts of a session that has just started.
@@ -43,8 +45,12 @@ pub(super) fn facts(
     policy: &CorePolicy,
     set: &CoreTools,
     (found, resumed): (&instructions::Found, bool),
-) -> Facts {
+) -> Result<Facts, String> {
+    // Read at start as the engine was given them. No default stands in for
+    // what cannot be read: it would be looser than the operator's file.
+    let standings = session::standings(at).map_err(|why| why.to_string())?;
     let home = std::env::var_os("HOME").map(PathBuf::from);
+    let reports = super::reports::Rules::read(standings.report, home.as_deref())?;
     let pin = policy.pin_digest();
     let stands = Stands {
         session: at.session.clone(),
@@ -59,15 +65,15 @@ pub(super) fn facts(
         files: (found.told.files.iter())
             .map(|file| file.name.clone())
             .collect(),
-        // Read at start as the engine was given them.
-        standings: session::standings(at).unwrap_or_default(),
+        standings,
         ..Stands::default()
     };
-    Facts {
+    Ok(Facts {
         stands,
         declared: policy.declared(),
         kb: set.kb.clone(),
-    }
+        reports,
+    })
 }
 
 /// The open step of the run's plan and how many there are; none for a run
