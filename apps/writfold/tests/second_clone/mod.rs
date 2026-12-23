@@ -28,7 +28,7 @@ impl Base {
     }
 
     pub fn command(&self, program: &str, dir: &Path) -> Command {
-        let mut c = Command::new(program);
+        let mut c = crate::own_home::command(program);
         c.current_dir(dir)
             .env("HOME", &self.0)
             .env("XDG_CONFIG_HOME", &self.0)

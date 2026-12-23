@@ -30,7 +30,7 @@ fn told_world(name: &str) -> TestResult<(Dir, PathBuf, String)> {
 fn session(kb: &Path, run: &str, more: &[&str]) -> TestResult<String> {
     let home = kb.with_file_name("home");
     std::fs::create_dir_all(&home)?;
-    let out = Command::new(env!("CARGO_BIN_EXE_writfold-agent"))
+    let out = writfold_runtime::testdir::command(env!("CARGO_BIN_EXE_writfold-agent"))
         .env("TMPDIR", kb.with_file_name("tmp"))
         .env("HOME", &home)
         .env_remove("XDG_CONFIG_HOME")
@@ -69,7 +69,7 @@ fn the_load_is_shown_and_is_the_whole_read_a_rule_asks_for() -> TestResult {
     assert_eq!(first["path"], "AGENTS.md");
     assert_eq!(first["lines"]["returned"], first["lines"]["total"]);
     let journals = String::from_utf8(
-        Command::new("grep")
+        writfold_runtime::testdir::command("grep")
             .args(["-rl", "--include=*.json*", "plover"])
             .arg(kb.join(".git/writfold"))
             .output()?

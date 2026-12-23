@@ -1,7 +1,7 @@
 //! End to end on a fixed world: the binary, a config, a world file and a
 //! store in a temporary directory. No network, no live site.
+mod own_home;
 use std::path::{Path, PathBuf};
-use std::process::Command;
 use writfold_sources::snapshot::{Report, Snapshot};
 
 type Test = Result<(), Box<dyn std::error::Error>>;
@@ -41,7 +41,7 @@ const OK_LIMITS: &str =
     "{\"status\": 200, \"body\": \"ten per day\\n\", \"media_type\": \"text/plain\"}";
 
 fn run(d: &Dir, args: &[&str]) -> Result<(i32, String), Box<dyn std::error::Error>> {
-    let out = Command::new(env!("CARGO_BIN_EXE_writfold-crawl"))
+    let out = crate::own_home::command(env!("CARGO_BIN_EXE_writfold-crawl"))
         .args(["run", "--config"])
         .arg(d.path("crawl.toml"))
         .arg("--store")

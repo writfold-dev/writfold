@@ -13,7 +13,9 @@ import sys
 import tempfile
 import time
 
-AGENT = os.path.abspath(sys.argv[1])
+import own_home
+
+AGENT = own_home.binary(1)
 ROOT = tempfile.mkdtemp()
 
 

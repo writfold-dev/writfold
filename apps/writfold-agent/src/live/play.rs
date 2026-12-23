@@ -203,7 +203,7 @@ impl Table<'_> {
         loop {
             while let Ok(views) = live.views.try_recv() {
                 for view in &views {
-                    scene.apply(view);
+                    scene.apply(present.heard_of(view));
                 }
                 busy = scene.working(AgentId::MAIN);
                 present.clock.mark(Cause::Stream);
@@ -267,7 +267,7 @@ impl Table<'_> {
                     }
                     present.clock.mark(Cause::Input);
                 }
-                step => act(step, live, &scene),
+                step => act(present.sending(step, now_ms), live, &scene),
             }
         }
     }

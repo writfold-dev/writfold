@@ -3,8 +3,8 @@
 //! command the script runs (and every command it runs is on the page),
 //! every `writfold` command named in running text is one of those, and the
 //! output the page shows is what the script printed.
+mod own_home;
 use std::path::Path;
-use std::process::Command;
 
 #[path = "scratch/mod.rs"]
 mod scratch;
@@ -31,7 +31,7 @@ fn every_command_on_the_page_is_run_and_prints_what_the_page_shows() -> Result {
     std::fs::create_dir_all(&bin)?;
     std::os::unix::fs::symlink(env!("CARGO_BIN_EXE_writfold"), bin.join("writfold"))?;
     let script_path = root().join("docs/guide/recipes/migrate-rehearsal.sh");
-    let out = Command::new("sh")
+    let out = crate::own_home::command("sh")
         .arg(&script_path)
         .arg(scratch.join("run"))
         .env(

@@ -3,7 +3,6 @@
 //! digests from `sha256sum`, times from `date`).
 use super::{KIND, Result, Root, git, put};
 use std::path::PathBuf;
-use std::process::Command;
 
 pub const DIR: &str = ".writfold/checks/src";
 
@@ -56,7 +55,7 @@ pub fn only(w: &Root) -> Result<String> {
 }
 
 fn output(program: &str, args: &[&str], input: Option<&str>) -> Result<String> {
-    let mut command = Command::new(program);
+    let mut command = crate::own_home::command(program);
     command
         .args(args)
         .stdin(std::process::Stdio::piped())
