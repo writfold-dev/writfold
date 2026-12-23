@@ -249,6 +249,10 @@ implements = "Calculus.Provider.short"
 theorem = "Writfold.Core.Conform.provider_short_implements"
 laws = ["Calculus.Provider.short_round_trip"]
 
+[[local]]
+type = "native.provider.Goes"
+why = "the answer of provider::goes, what the host does with a request; providerGoesOf maps all three"
+
 [[out]]
 function = "native.provider.holds"
 why = "membership in a list, used inside attach and goes; provider_holds_spec proves it is list membership"
