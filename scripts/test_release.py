@@ -196,6 +196,47 @@ class PreflightRules(unittest.TestCase):
         self.assertEqual([(r.name, r.ok) for r in results], [("boom", False), ("fine", True)])
 
 
+class ClaimTotals(unittest.TestCase):
+    """The `claim-total` preflight check: the shape that stopped the first
+    dev.88 cut, a claim whose `total` is about its function's loop."""
+    SOURCE = """namespace Writfold.Core.Conform
+open writfold_core
+
+/-- The loop. -/
+theorem approval_within_loop_spec (granted : Slice (alloc.vec.Vec U64)) (path : Slice U64)
+    (found : Bool) :
+    native.approval.within_loop granted path found 0#usize ⦃ r =>
+      r = (found || Calculus.Approval.within (pathsOf granted) (path.val.map (·.val))) ⦄ := by
+  sorry
+
+theorem approval_within_implements (granted : Slice (alloc.vec.Vec U64)) (path : Slice U64)
+    (h : path.val.length < 8) :
+    native.approval.within granted path ⦃ r => r = true ⦄ := by
+  sorry
+
+theorem by_another_form : ∀ x, Total (native.approval.within x) := by
+  sorry
+end Writfold.Core.Conform
+"""
+
+    def decide(self, total: str) -> tuple[list[str], list[str]]:
+        claim = {"lean": "writfold_core.native.approval.within", "total": "Writfold.Core.Conform." + total}
+        return pre.total_subjects([claim], pre.lean_statements(self.SOURCE))
+
+    def test_a_loop_theorem_is_refused(self):
+        wrong, undecided = self.decide("approval_within_loop_spec")
+        self.assertEqual(undecided, [])
+        self.assertIn("is about `native.approval.within_loop`", wrong[0])
+
+    def test_a_triple_about_the_function_passes(self):
+        self.assertEqual(self.decide("approval_within_implements"), ([], []))
+
+    def test_what_the_text_does_not_show_is_said_and_not_refused(self):
+        for total in ("by_another_form", "not_in_any_file"):
+            wrong, undecided = self.decide(total)
+            self.assertEqual((wrong, len(undecided)), ([], 1), total)
+
+
 class CutRules(unittest.TestCase):
     STATUS = ("gate quality [{q}] mechanical pass exit=0 at writfold@abc\n"
               "  why: x\ngate unit [{u}] mechanical pass exit=0 at writfold@abc\n")
