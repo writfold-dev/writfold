@@ -1,4 +1,4 @@
-//! What OpenAI's Codex CLI answered about a ChatGPT plan (#1114): every part
+//! What the Codex CLI answered about a ChatGPT plan (#1114): every part
 //! is as it was stated, and a part that was not stated is absent.
 use std::fmt;
 use writfold_harness::event::Window;

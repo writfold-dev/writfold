@@ -19,6 +19,7 @@
 #![forbid(unsafe_code)]
 
 pub mod cache;
+pub mod choose;
 pub mod clock;
 pub mod damage;
 pub mod decide;
@@ -29,9 +30,12 @@ pub mod layout;
 pub mod line;
 pub mod list;
 pub mod live;
+pub mod login;
 pub mod markdown;
 pub mod models;
+pub mod offer_box;
 pub mod openview;
+pub mod paths;
 pub mod picker;
 pub mod refusal;
 pub mod report;

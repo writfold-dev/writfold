@@ -217,7 +217,12 @@ def execute(args, attempt: evidence.Attempt, receipt: dict) -> list[dict]:
     playbook(args, attempt, receipt)
     if args.command not in SERVICES and args.command != "bootstrap":
         raise ValueError(f"Gate producer is not implemented: {args.command}")
-    attempt.run([sys.executable, "scripts/writfold_preflight.py"])
+    try:
+        attempt.run([sys.executable, "scripts/writfold_preflight.py"])
+    finally:
+        # The room, or why it refused and what to do, before anything long (#1068).
+        if attempt.logs:
+            print(Path(attempt.logs[-1]["path"]).read_text(errors="replace").strip(), file=sys.stderr)
     if args.command == "bootstrap" and not args.tool_image:
         # Build is local; execution still requires the exact subsequently verified lock digest.
         attempt.run(compose() + ["--profile", "bootstrap", "build", "tools"],
@@ -321,3 +326,8 @@ def main() -> int:
     except (OSError, ValueError) as error:
         print(f"Cannot create/publish qualification attempt: {error}", file=sys.stderr)
         return 2
+
+
+if __name__ == "__main__":
+    # Run as a program it would do nothing and exit 0, which reads as a pass (#1141).
+    raise SystemExit("scripts/writfold_gate.py is a module: run scripts/gate")

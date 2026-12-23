@@ -15,12 +15,14 @@ fn the_demo_transcript_shows_a_refusal_its_fix_and_recorded_results() -> std::io
         "rule  .writfold/guards/guidelines-first.toml",
         "next: read docs/rust.md",
         "● Edit(src/config.rs)",
-        "● Spawn(reviewer)",
         "✗ refused at stop",
         "rule finish-with-gates: step fix owes gate unit [open]",
         "next: kb gate run unit",
         "● Kb(gate run unit)",
-        "● unit is satisfied on this change.",
+        "● Spawn(tester)",
+        "● Spawn(docs)",
+        "● Spawn(reviewer)",
+        "● unit is satisfied on this change and the three agree.",
     ];
     let mut rest: &str = &text;
     for line in wanted {

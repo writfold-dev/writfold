@@ -63,6 +63,7 @@ fn scene(seed: u64) -> Scene {
     scene.apply(&View::Prompt {
         agent: MAIN,
         text: "go".to_owned(),
+        places: Vec::new(),
     });
     scene.clock(0);
     let children = 1 + u32::try_from(dice.roll(6)).unwrap_or(0);
@@ -198,6 +199,7 @@ fn mains_time_and_tokens_are_its_turns() {
     let prompt = View::Prompt {
         agent: MAIN,
         text: "again".to_owned(),
+        places: Vec::new(),
     };
     scene.apply(&View::TurnEnded {
         agent: MAIN,

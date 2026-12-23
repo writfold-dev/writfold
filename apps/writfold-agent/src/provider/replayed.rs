@@ -4,7 +4,7 @@
 //! made it, which the mark beside it says. When those change, or the
 //! provider refuses what it is sent back, the items are dropped and the
 //! operator is told that the cached start ends there.
-use super::OpenAi;
+use super::Adapter;
 use serde_json::Value;
 use sha2::{Digest, Sha256};
 use writfold_harness::{id::AgentId, port::ModelStep};
@@ -31,20 +31,30 @@ fn parsed(item: &str) -> Option<Value> {
 
 /// Whether the items hold words of the model's.
 pub fn says(items: &[String]) -> bool {
-    (items.iter()).any(|item| parsed(item).is_some_and(|item| item["type"] == "message"))
+    (items.iter()).filter_map(|item| parsed(item)).any(|item| {
+        let said = item["content"]
+            .as_str()
+            .is_some_and(|said| !said.is_empty());
+        item["type"] == "message" || (item["role"] == "assistant" && said)
+    })
 }
 
 /// The calls among the items, as the provider named them: none unless they
 /// are `count`.
 pub fn calls(items: &[String], count: usize) -> Option<Vec<(String, String, String)>> {
-    let calls: Vec<_> = (items.iter())
-        .filter_map(|item| parsed(item))
-        .filter(|item| item["type"] == "function_call")
-        .map(|item| {
-            let field = |key: &str| item[key].as_str().unwrap_or_default().to_owned();
-            (field("call_id"), field("name"), field("arguments"))
-        })
-        .collect();
+    let field = |item: &Value, key: &str| item[key].as_str().unwrap_or_default().to_owned();
+    let mut calls = Vec::new();
+    for item in items.iter().filter_map(|item| parsed(item)) {
+        if item["type"] == "function_call" {
+            let named = field(&item, "name");
+            calls.push((field(&item, "call_id"), named, field(&item, "arguments")));
+        }
+        for one in item["tool_calls"].as_array().into_iter().flatten() {
+            let function = &one["function"];
+            let named = field(function, "name");
+            calls.push((field(one, "id"), named, field(function, "arguments")));
+        }
+    }
     (calls.len() == count).then_some(calls)
 }
 
@@ -75,7 +85,7 @@ fn refused(why: &str) -> bool {
             .any(|word| why.contains(word))
 }
 
-impl OpenAi {
+impl Adapter {
     /// The provider, the route, the model and the account a request is for.
     /// None when no one is signed in, and then no request is sent either.
     fn owner(&self, agent: AgentId) -> Option<String> {
@@ -85,7 +95,7 @@ impl OpenAi {
         }
         let account = match &self.source {
             Some(source) => source.account()?,
-            None => self.endpoint.key.reveal().to_owned(),
+            None => self.endpoint.key.secret().reveal().to_owned(),
         };
         let route = if self.plan { "plan" } else { "key" };
         Some(format!(

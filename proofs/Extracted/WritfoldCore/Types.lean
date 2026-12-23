@@ -291,6 +291,25 @@ inductive miss.Owner where
 | This : miss.Owner
 | Other : miss.Owner
 
+/-- [writfold_core::native::absent::Why]
+    Source: 'crates/writfold-core/src/native/absent.rs', lines 99:0-104:1
+    Visibility: public -/
+@[discriminant isize]
+inductive native.absent.Why where
+| HadOperator : native.absent.Why
+| Nested : native.absent.Why
+| NotAlone : native.absent.Why
+| PlanNotAllowed : native.absent.Why
+
+/-- [writfold_core::native::absent::Goes]
+    Source: 'crates/writfold-core/src/native/absent.rs', lines 154:0-161:1
+    Visibility: public -/
+@[discriminant isize]
+inductive native.absent.Goes where
+| Put : native.absent.Goes
+| Hand : native.absent.Goes
+| Unanswered : native.absent.Goes
+
 /-- [writfold_core::native::approval::Mode]
     Source: 'crates/writfold-core/src/native/approval.rs', lines 40:0-45:1
     Visibility: public -/
@@ -320,7 +339,7 @@ inductive native.approval.Standing where
 | Off : native.approval.Standing
 
 /-- [writfold_core::native::budget::Verdict]
-    Source: 'crates/writfold-core/src/native/budget.rs', lines 43:0-51:1
+    Source: 'crates/writfold-core/src/native/budget.rs', lines 47:0-57:1
     Visibility: public -/
 @[discriminant isize]
 inductive native.budget.Verdict where
@@ -328,6 +347,7 @@ inductive native.budget.Verdict where
 | NoDepth : native.budget.Verdict
 | Full : native.budget.Verdict
 | Overflow : native.budget.Verdict
+| NoRequests : native.budget.Verdict
 
 /-- [writfold_core::native::commit::Act]
     Source: 'crates/writfold-core/src/native/commit.rs', lines 32:0-39:1
@@ -447,6 +467,15 @@ inductive native.policy.Refusal where
 inductive native.policy.Need where
 | DeclaredSkill : native.policy.Need
 | Other : native.policy.Need
+
+/-- [writfold_core::native::provider::Goes]
+    Source: 'crates/writfold-core/src/native/provider.rs', lines 31:0-35:1
+    Visibility: public -/
+@[discriminant isize]
+inductive native.provider.Goes where
+| Send : native.provider.Goes
+| Ask : native.provider.Goes
+| Refuse : native.provider.Goes
 
 /-- [writfold_core::native::receipt::Found]
     Source: 'crates/writfold-core/src/native/receipt.rs', lines 73:0-76:1

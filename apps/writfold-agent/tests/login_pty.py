@@ -5,7 +5,8 @@
 Starts `writfold-agent --model openai` with no key anywhere, types /login,
 continues with ChatGPT against an issuer on this machine by following the
 short link, as a click does, and sends a prompt with the plan's token. Then it
-logs in with an API key (it must show as dots), sends a prompt with that, and
+pastes an API key (it must show as dots, is checked, and the row of the list
+says so), sends a prompt with that, and
 runs /status and /logout, which removes the credential and keeps the
 registration. Needs `openssl` to sign the test issuer's id token. The key must be nowhere
 on screen, in the project or in the journal; the file is mode 0600. Nothing
@@ -99,7 +100,8 @@ class Handler(http.server.BaseHTTPRequestHandler):
             self.end_headers()
         elif path == '/models':
             CATALOG.append(self.headers.get('Authorization'))
-            if len(CATALOG) == 1:
+            # The sign-in's check is answered; `/model`'s first read is not.
+            if len(CATALOG) == 2:
                 return self.send_error(503)
             self.answer({'models': MODELS})
         elif path == '/.well-known/openid-configuration':
@@ -214,12 +216,13 @@ time.sleep(1.0)
 tmux('send-keys', '-l', '/login')
 wait_for('sign in with ChatGPT or an API key')
 tmux('send-keys', 'Enter')
-wait_for('Sign in to OpenAI')
-wait_for('1. Continue with ChatGPT')
-wait_for('2. Use an API key')
-print('ok   the box lists the methods')
+wait_for_row('OpenAI ○ not signed in')
 tmux('send-keys', 'Enter')
-wait_for('paste the address it ends on')
+wait_for_row('1 Continue with ChatGPT')
+wait_for_row('2 Paste an API key')
+print('ok   the screen lists the provider and its ways in')
+tmux('send-keys', '1')
+wait_for('waiting for the browser')
 time.sleep(0.5)
 rows = [line.strip() for line in screen()]
 link = next((line for line in rows if line.startswith('http://127.0.0.1:') and '?' not in line), None)
@@ -234,14 +237,19 @@ except urllib.error.HTTPError as error:
         fail(f'a forged state got {error.code}')
 print('ok   the browser flow shows a short link and refuses a forged state')
 urllib.request.urlopen(link).read()
-wait_for('as me@example.invalid')
+wait_for('signed in · 2 models')
 if ASKED[0]['client_id'] != ['dynamic_agent_client'] or ASKED[0]['code_challenge_method'] != ['S256']:
     fail(f'not a first registration with PKCE: {ASKED[0]}')
 if 'chatgpt' not in open(AUTH).read():
     fail('the ChatGPT sign-in was not stored')
 if oct(os.stat(AUTH).st_mode & 0o777) != '0o600':
     fail('the file is not 0600')
-print('ok   the code was exchanged and the sign-in stored')
+print('ok   the code was exchanged, the sign-in checked and stored')
+tmux('send-keys', 'Escape')
+wait_for('me@example.invalid')
+tmux('send-keys', 'Escape')
+gone('A key in the environment wins')
+wait_for('signed in to OpenAI · 2 models')
 tmux('send-keys', '-l', 'Say hello.')
 tmux('send-keys', 'Enter')
 wait_for('Café is open.')
@@ -262,7 +270,7 @@ wait_for('models your plan offers')
 wait_for('window not known')
 if any('hidden-one' in line for line in screen()):
     fail('a hidden model is listed')
-if CATALOG != [f'Bearer {ACCESS}'] * 2:
+if CATALOG != [f'Bearer {ACCESS}'] * 3:
     fail(f'the catalogue was asked {len(CATALOG)} times')
 print('ok   the list is the plan\'s, and a failed read says so and is tried again')
 tmux('send-keys', '-l', 'gpt-6.2')
@@ -278,10 +286,12 @@ print('ok   a model and its effort are chosen in two steps')
 tmux('send-keys', '-l', '/login')
 wait_for('sign in with ChatGPT or an API key')
 tmux('send-keys', 'Enter')
-wait_for('Sign in to OpenAI')
+wait_for_row('OpenAI ● signed in ChatGPT plan')
+tmux('send-keys', 'Enter')
+wait_for_row('2 Paste an API key')
 tmux('send-keys', 'Down')
 tmux('send-keys', 'Enter')
-wait_for('input is hidden')
+wait_for('enter checks it')
 tmux('send-keys', '-l', KEY)
 time.sleep(0.5)
 text = '\n'.join(screen())
@@ -291,7 +301,13 @@ if '\u2022' * 10 not in text:
     fail('the key is not masked as dots')
 print('ok   the key is masked while typed')
 tmux('send-keys', 'Enter')
-wait_for('signed in with an API key')
+wait_for('the key works · 2 models')
+if KEY in '\n'.join(screen()) or CATALOG[-1] != f'Bearer {KEY}':
+    fail('the check shows the key, or did not carry it')
+tmux('send-keys', 'Escape')
+wait_for_row('OpenAI ● signed in API key …6789')
+tmux('send-keys', 'Escape')
+gone('A key in the environment wins')
 mode = oct(os.stat(AUTH).st_mode & 0o777)
 if mode != '0o600':
     fail(f'the credential file is mode {mode}')

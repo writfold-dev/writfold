@@ -90,14 +90,14 @@ fn a_path_that_would_split_a_line_is_not_written() -> TestResult {
     let folder = at.home.join("bin");
     for bad in ["a\nb", "a\tb", "a\rb"] {
         let odd = at.home.join(bad);
-        assert!(super::keep(&at.home, &odd, std::slice::from_ref(&folder)).is_err());
-        assert!(super::keep(&at.home, &at.tree, &[folder.clone(), odd]).is_err());
+        assert!(super::keep(&at.home, &odd, std::slice::from_ref(&folder), true).is_err());
+        assert!(super::keep(&at.home, &at.tree, &[folder.clone(), odd], true).is_err());
     }
     assert!(
         kept(&at).is_empty(),
         "nothing of a refused answer is written"
     );
-    super::keep(&at.home, &at.tree, std::slice::from_ref(&folder))?;
+    super::keep(&at.home, &at.tree, std::slice::from_ref(&folder), true)?;
     assert_eq!(kept(&at).lines().count(), 1);
     Ok(())
 }
@@ -214,3 +214,7 @@ fn the_question_is_the_hosts() {
     let asked = question("x?");
     assert!(asked.grant && asked.flaw().is_none());
 }
+
+mod beside;
+mod first;
+mod libs;

@@ -63,6 +63,36 @@ class ReleaseCard(unittest.TestCase):
                 stamp(patch, unsupported)
 
 
+class SiteStamp(unittest.TestCase):
+    NAMES = ["VERSION", "SHA256", "AGENT_SHA256", "CRAWL_SHA256", "SIZE", "AGENT_SIZE", "CRAWL_SIZE"]
+
+    def installer(self, names):
+        return "#!/bin/sh\n" + "".join(f'WRITFOLD_DEFAULT_{n}="old"\n' for n in names) + 'REPO="x"\n'
+
+    def test_exactly_seven_lines_are_stamped(self):
+        release = load_release()
+        before = self.installer(self.NAMES)
+        values = {f"WRITFOLD_DEFAULT_{n}": f"new-{n}" for n in self.NAMES}
+        after = release.stamp_installer(before, values).splitlines()
+        changed = [new for old, new in zip(before.splitlines(), after, strict=True) if old != new]
+        self.assertEqual(changed, [f'WRITFOLD_DEFAULT_{n}="new-{n}"' for n in self.NAMES])
+
+    def test_an_installer_without_a_size_line_is_refused(self):
+        release = load_release()
+        values = {f"WRITFOLD_DEFAULT_{n}": "1" for n in self.NAMES}
+        for missing in ("SIZE", "AGENT_SIZE", "CRAWL_SIZE"):
+            text = self.installer([n for n in self.NAMES if n != missing])
+            with self.assertRaisesRegex(SystemExit, f"WRITFOLD_DEFAULT_{missing}"):
+                release.stamp_installer(text, values)
+
+    def test_a_size_is_the_assets_and_a_missing_one_is_refused(self):
+        release = load_release()
+        assets = [{"name": "writfold-x86_64-linux-musl", "size": 11869040}]
+        self.assertEqual(release.asset_size(assets, "writfold-x86_64-linux-musl"), "11869040")
+        with self.assertRaises(SystemExit):
+            release.asset_size(assets, "writfold-agent-x86_64-linux-musl")
+
+
 class PreflightRules(unittest.TestCase):
     def test_closed_by_reads_every_number_on_a_closing_line(self):
         log = "feat: x\n\nCloses #12 #13\nRefs #14\nfixes #15\nResolved #16\n"
@@ -97,6 +127,17 @@ class PreflightRules(unittest.TestCase):
         self.assertEqual(len(lines), 1)
         self.assertIn("external", lines[0])
         self.assertIn(str(10 * 2**30) + " bytes", lines[0])
+
+    def test_room_is_said_and_a_refusal_names_the_step(self):
+        import writfold_preflight as gate_preflight
+        floors = {"state": 64 * 2**30}
+        self.assertEqual(gate_preflight.room_line({"state": 645 * 2**30}, floors),
+                         "room free: state 645 GiB (floor 64 GiB)")
+        refused = gate_preflight.refusal("insufficient state storage headroom", {"state": 52 * 2**30}, floors)
+        self.assertIn("state 52 GiB (floor 64 GiB)", refused)
+        self.assertIn("\nnext: free room", refused)
+        other = gate_preflight.refusal("Docker daemon ID differs", {"state": 645 * 2**30}, floors)
+        self.assertEqual(other, "Docker daemon ID differs")
 
     def test_ignored_tests(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -975,6 +1016,22 @@ class AtRisk(unittest.TestCase):
         with self.assertRaises(SystemExit) as stop:
             self.release.precheck("t", [], ["e1"])
         self.assertIn("the gate was not started", str(stop.exception))
+
+
+class Modules(unittest.TestCase):
+    """A script that is only imported must not exit 0 when run (#1141)."""
+
+    def test_a_module_run_directly_fails_and_names_the_entry_point(self):
+        for script in sorted(HERE.glob("*.py")):
+            guard = 'if __name__ == "__main__":'
+            self.assertIn(guard, script.read_text(), f"{script.name} run directly would exit 0")
+        entries = {"writfold_gate": "scripts/gate", "writfold_evidence": "scripts/gate",
+                   "release_cut": "scripts/release", "release_preflight": "scripts/release"}
+        for name, entry in entries.items():
+            run = subprocess.run([sys.executable, "-B", str(HERE / f"{name}.py")],
+                                 capture_output=True, text=True, check=False)
+            self.assertNotEqual(run.returncode, 0, name)
+            self.assertIn(f"run {entry}", run.stderr, name)
 
 
 if __name__ == "__main__":

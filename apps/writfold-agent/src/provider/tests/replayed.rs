@@ -2,7 +2,8 @@
 use super::loopback::{Reply, ok, serve};
 use super::prefix::{parts, response};
 use super::*;
-use crate::provider::{Endpoint, OpenAi, Secret, redact};
+use crate::provider::{Adapter, Endpoint, Secret, redact};
+use crate::providers::key::Held;
 use serde_json::{Value, json};
 use writfold_harness::{
     event::Released,
@@ -13,10 +14,10 @@ use writfold_harness::{
 type TestResult = Result<(), String>;
 const MAIN: AgentId = AgentId::MAIN;
 
-fn model(replies: Vec<Reply>) -> Result<(OpenAi, Asked), String> {
+fn model(replies: Vec<Reply>) -> Result<(Adapter, Asked), String> {
     let (base, seen) = serve(replies);
     let endpoint = Endpoint::new(base, Secret::new(KEY.into())?);
-    Ok((OpenAi::new(endpoint, "test-model".into()), Asked(seen)))
+    Ok((Adapter::new(endpoint, "test-model".into()), Asked(seen)))
 }
 
 struct Asked(std::sync::Arc<std::sync::Mutex<Vec<String>>>);
@@ -91,9 +92,14 @@ fn what_someone_else_made_is_dropped_and_said() -> TestResult {
         let mut moved = None;
         match change {
             "model" => model.model = "another-model".into(),
-            "account" => model.endpoint.key = Secret::new("sk-another-account".into())?,
+            "account" => {
+                let key = Secret::new("sk-another-account".into())?;
+                model.endpoint.key = Held::at(key, &[&model.endpoint.base]);
+            }
             _ => {
                 let (base, seen) = serve(vec![ok(TEXT)]);
+                let key = model.endpoint.key.secret().clone();
+                model.endpoint.key = Held::at(key, &[&base]);
                 model.endpoint.base = base;
                 moved = Some(Asked(seen));
             }

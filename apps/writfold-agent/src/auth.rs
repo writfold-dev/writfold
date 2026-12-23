@@ -1,7 +1,7 @@
 //! Signing in (RFC 2026-12-19-harness-login): where a request's key comes
 //! from. The environment's key first, then the credential `/login` stored;
 //! a ChatGPT sign-in is renewed when it is about to expire. A provider is a
-//! row of data ([`Provider`]) and one adapter; there is one row, OpenAI.
+//! row of [`crate::providers`] and one adapter; there is one row, OpenAI.
 //! A secret is a `Secret` everywhere here: it prints as nothing.
 use crate::provider::Secret;
 use credential::Credential;
@@ -14,6 +14,7 @@ use store::Store;
 pub mod b64;
 pub mod browser;
 pub mod callback;
+pub mod check;
 pub mod cli;
 pub mod credential;
 pub mod decide;
@@ -25,38 +26,7 @@ pub mod store;
 #[cfg(test)]
 pub(crate) mod tests;
 
-/// How a provider can be signed in to.
-#[derive(Clone, Copy, Debug)]
-pub struct OauthRow {
-    pub issuer: &'static str,
-    pub issuer_var: &'static str,
-}
-
-/// One provider: data, and nothing the engine sees.
-#[derive(Clone, Copy, Debug)]
-pub struct Provider {
-    pub id: &'static str,
-    pub name: &'static str,
-    /// The environment variable that holds its API key.
-    pub env: &'static str,
-    pub oauth: Option<OauthRow>,
-}
-
-pub const OPENAI: Provider = Provider {
-    id: "openai",
-    name: "OpenAI",
-    env: "OPENAI_API_KEY",
-    oauth: Some(OauthRow {
-        issuer: "https://auth.openai.com",
-        issuer_var: "WRITFOLD_OPENAI_OAUTH_ISSUER",
-    }),
-};
-
-/// The providers `/login` lists.
-pub const PROVIDERS: &[Provider] = &[OPENAI];
-
-/// Where the operator sees and limits what an app may use of their plan.
-pub const USAGE: &str = "https://chatgpt.com/settings/usage";
+pub use crate::providers::{OPENAI, PROVIDERS, Provider, USAGE};
 
 type Env = Arc<dyn Fn(&str) -> Option<String> + Send + Sync>;
 
@@ -109,6 +79,49 @@ impl Source {
         &self.provider
     }
 
+    /// The same file and environment, for another row of the table: what it
+    /// signs in or out touches no other row's credential.
+    pub fn of(&self, provider: Provider) -> Self {
+        Source {
+            provider,
+            ..self.clone()
+        }
+    }
+
+    /// The environment's value of `name`, when it is set to something.
+    pub fn var(&self, name: &str) -> Option<String> {
+        (self.env)(name)
+            .map(|text| text.trim().to_owned())
+            .filter(|text| !text.is_empty())
+    }
+
+    /// Where the list of models is asked: the address the operator's
+    /// environment names, else the row's own.
+    pub fn base(&self) -> String {
+        let named = self.var(self.provider.base_var);
+        named.unwrap_or_else(|| self.provider.base.to_owned())
+    }
+
+    /// The credential file's place, as the operator is told it.
+    pub fn file_path(&self) -> Option<String> {
+        self.store.as_ref().map(Store::shown)
+    }
+
+    /// What is stored for the row, if it can be read.
+    pub fn stored(&self) -> Option<Credential> {
+        self.store.as_ref()?.load(self.provider.id).ok().flatten()
+    }
+
+    /// What the last check of the stored sign-in came to.
+    pub fn checked(&self) -> Option<store::Check> {
+        self.store.as_ref()?.check(self.provider.id).ok().flatten()
+    }
+
+    /// Keep what a check came to.
+    pub fn keep_check(&self, check: Option<store::Check>) -> Result<(), String> {
+        self.file()?.set_check(self.provider.id, check)
+    }
+
     #[cfg(test)]
     pub fn store(&self) -> Option<&Store> {
         self.store.as_ref()
@@ -155,6 +168,13 @@ impl Source {
                     Ok(Some(Credential::ApiKey { .. }))
                 )
             })
+    }
+
+    /// No key in the environment and nothing stored. A file that cannot be
+    /// read says so itself, so it does not count.
+    pub fn signed_out(&self) -> bool {
+        let stored = self.store.as_ref().map(|s| s.load(self.provider.id));
+        self.env_key().is_none() && matches!(stored, None | Some(Ok(None)))
     }
 
     pub fn plan(&self) -> bool {
@@ -214,7 +234,7 @@ impl Source {
             (decide::Pick::Stored, _, Some(found)) => Ok(found.key().clone()),
             (decide::Pick::Refresh, ..) => self.renew(),
             _ => Err(format!(
-                "{} is not set and no one is signed in; run `writfold-agent login` or type /login",
+                "{} is not set and no one is signed in; run `writfold login` or type /login",
                 self.provider.env
             )),
         }
@@ -240,6 +260,8 @@ impl Source {
                 }
                 Err(why) if why.is_final() => {
                     store.remove_held(id)?;
+                    // `/login` says so until the operator signs in again.
+                    store.set_check_held(id, Some(store::Check::ended(now)))?;
                     Err(format!("the ChatGPT sign-in has ended; {again}"))
                 }
                 Err(why) => Err(format!(

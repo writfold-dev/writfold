@@ -218,6 +218,130 @@ why = "what happened to a batch: an input of batch::step, not a word; batchInput
 type = "native.batch.Output"
 why = "what the engine must do next: the answer of batch::step, not a stored word; batchOutputOf keeps every call"
 
+# Several providers (#1118): the host numbers origins and providers.
+[[link]]
+function = "native.provider.attach"
+implements = "Calculus.Provider.attach"
+theorem = "Writfold.Core.Conform.provider_attach_implements"
+laws = ["Calculus.Provider.key_goes_home", "Calculus.Provider.unknown_host_bare", "Calculus.Provider.others_host_bare"]
+
+[[link]]
+function = "native.provider.goes"
+implements = "Calculus.Provider.goes"
+theorem = "Writfold.Core.Conform.provider_goes_implements"
+laws = ["Calculus.Provider.allowed_goes", "Calculus.Provider.outside_asks_or_refuses"]
+
+[[link]]
+function = "native.provider.split"
+implements = "Calculus.Provider.split"
+theorem = "Writfold.Core.Conform.provider_split_implements"
+laws = ["Calculus.Provider.named_round_trip", "Calculus.Provider.bare_is_session", "Calculus.Provider.short_round_trip"]
+
+[[link]]
+function = "native.provider.show"
+implements = "Calculus.Provider.shown"
+theorem = "Writfold.Core.Conform.provider_show_implements"
+laws = ["Calculus.Provider.named_round_trip", "Calculus.Provider.bare_is_session"]
+
+[[link]]
+function = "native.provider.short"
+implements = "Calculus.Provider.short"
+theorem = "Writfold.Core.Conform.provider_short_implements"
+laws = ["Calculus.Provider.short_round_trip"]
+
+[[local]]
+type = "native.provider.Goes"
+why = "the answer of provider::goes, what the host does with a request; providerGoesOf maps all three"
+
+[[out]]
+function = "native.provider.holds"
+why = "membership in a list, used inside attach and goes; provider_holds_spec proves it is list membership"
+
+[[out]]
+function = "native.provider.slash"
+why = "the place of the first slash, used inside split and short; provider_slash_spec proves it"
+
+[[out]]
+function = "native.provider.heads"
+why = "whether a name heads a text, used inside find; provider_heads_spec proves it"
+
+[[out]]
+function = "native.provider.find"
+why = "the place of a known name, used inside split and short; provider_find_spec proves it"
+
+[[out]]
+function = "native.provider.rest"
+why = "a copy of a text from a place, used to build answers; provider_rest_spec proves it"
+
+# A sitting with no operator (#1071): nothing calls these yet.
+[[link]]
+function = "native.absent.seat"
+implements = "Calculus.Absent.seat"
+theorem = "Writfold.Core.Conform.absent_seat_implements"
+laws = ["Calculus.Absent.fold_person", "Calculus.Absent.program_only_when_said", "Calculus.Absent.a_person_stays"]
+
+[[link]]
+function = "native.absent.had_operator"
+implements = "Calculus.Absent.hadOperator"
+theorem = "Writfold.Core.Conform.absent_had_operator_implements"
+laws = ["Calculus.Absent.a_person_stays"]
+
+[[link]]
+function = "native.absent.start"
+implements = "Calculus.Absent.start"
+theorem = "Writfold.Core.Conform.absent_start_implements"
+laws = ["Calculus.Absent.continues_only_its_own", "Calculus.Absent.never_nested", "Calculus.Absent.write_needs_alone", "Calculus.Absent.plan_needs_word", "Calculus.Absent.plain_start_passes", "Calculus.Absent.first_reason_stable", "Calculus.Absent.a_person_stays"]
+
+[[link]]
+function = "native.absent.counts"
+implements = "Calculus.Absent.counts"
+theorem = "Writfold.Core.Conform.absent_counts_implements"
+laws = ["Calculus.Absent.no_operator_no_allowance", "Calculus.Absent.programs_yes_never_counts", "Calculus.Absent.approval_counts_iff"]
+
+[[link]]
+function = "native.absent.picks"
+implements = "Calculus.Absent.picks"
+theorem = "Writfold.Core.Conform.absent_picks_implements"
+laws = ["Calculus.Absent.bare_resume_stays_on_its_side"]
+
+[[link]]
+function = "native.absent.question"
+implements = "Calculus.Absent.question"
+theorem = "Writfold.Core.Conform.absent_question_implements"
+laws = ["Calculus.Absent.operator_is_asked", "Calculus.Absent.hand_needs_absence", "Calculus.Absent.hand_raises_nothing", "Calculus.Absent.handed_is_never_taken"]
+
+[[local]]
+type = "native.absent.Sat"
+why = "what a journal says of who sat at its session: folded from its lines, never a stored word; satOf maps all three"
+
+[[local]]
+type = "native.absent.Journaled"
+why = "one journal line as far as this matters, classed by the host; journaledOf maps all three"
+
+[[local]]
+type = "native.absent.Asked"
+why = "what an invocation asks, read from its flags; askedOf keeps both fields"
+
+[[local]]
+type = "native.absent.Found"
+why = "what the host found before the start; foundOf keeps every field"
+
+[[local]]
+type = "native.absent.Why"
+why = "why a sitting does not start, a reason printed by the host and never a KB word; whyOf maps all four"
+
+[[local]]
+type = "native.absent.Start"
+why = "the answer of absent::start; startOf keeps the reason"
+
+[[local]]
+type = "native.absent.Giver"
+why = "who gave a yes the journal holds, classed by the host; giverOf maps all three"
+
+[[local]]
+type = "native.absent.Goes"
+why = "the answer of absent::question; goesOf maps all three"
+
 [[link]]
 function = "native.model.efforts.both"
 implements = "Calculus.Model.both"
@@ -576,7 +700,16 @@ theorem = "Writfold.Core.Conform.budget_child_spec"
 laws = [
   "Calculus.Budget.budget_narrow", "Calculus.Budget.reserve_conserved",
   "Calculus.Budget.depth_bounded", "Calculus.Budget.fanout_bounded",
-  "Calculus.Budget.child_within_grant",
+  "Calculus.Budget.child_within_grant", "Calculus.Budget.granted_can_work",
+  "Calculus.Budget.parent_keeps_one",
+]
+
+[[link]]
+function = "native.budget.share"
+implements = "Calculus.Budget.share"
+theorem = "Writfold.Core.Conform.budget_share_spec"
+laws = [
+  "Calculus.Budget.shares_fit", "Calculus.Budget.parent_keeps_a_share",
 ]
 
 [[link]]
@@ -607,7 +740,7 @@ why = "one agent's budget, not a KB sort; budgetOf keeps every count and the ope
 
 [[local]]
 type = "native.budget.Verdict"
-why = "a spawn's answer, shown to the model and never stored; verdictOf maps all four"
+why = "a spawn's answer, shown to the model and never stored; verdictOf maps all five"
 
 [[out]]
 function = "native.turn.at"

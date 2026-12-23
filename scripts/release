@@ -232,6 +232,16 @@ def preflight(target: str | None, skip: set[str]) -> None:
         raise SystemExit(1)
 
 
+def room(step: str) -> None:
+    """Say how much room is free before a long step, and refuse below the
+    gate's floors (#1068). A cut reaches this hours after its preflight."""
+    import writfold_preflight
+    try:
+        say(writfold_preflight.check()["room"])
+    except (ValueError, OSError, ImportError, subprocess.SubprocessError) as error:
+        raise SystemExit(f"release: {step} not started: {error}")
+
+
 def claims(level: str, checked: bool = True) -> None:
     if level == "try":
         return try_first()
@@ -243,6 +253,7 @@ def claims(level: str, checked: bool = True) -> None:
     if left:
         raise SystemExit("release: remove the spent [[amend]] entries from proofs/claims.toml "
                          "(they excuse nothing against proofs/claims.json):\n  " + "\n  ".join(left))
+    room("claims")
     tauten = tauten_binary()
     sh("python3", "proofs/mutants.py", "--check-sites", capture=False)
     sh("python3", "laws/core_mutants.py", "--check-sites", capture=False)
@@ -561,35 +572,46 @@ def with_pil(argv: list[str]) -> None:
     os.execv(python, [python, str(Path(__file__).resolve()), *argv])
 
 
+# The files install.sh names, by the prefix of their lines in it.
+INSTALLER_ASSETS = (("", ASSET), ("AGENT_", AGENT_ASSET), ("CRAWL_", CRAWL_ASSET))
+
+
+def asset_size(assets: list[dict], name: str) -> str:
+    """The length in bytes the release holds for `name`."""
+    size = next((a.get("size") for a in assets if a.get("name") == name), None)
+    if not size:
+        raise SystemExit(f"release: the release has no size for {name}")
+    return str(size)
+
+
+def stamp_installer(text: str, values: dict[str, str]) -> str:
+    """install.sh with each `NAME="..."` line of `values` rewritten; a line
+    that is not there is refused, never skipped."""
+    for name, value in values.items():
+        text, count = re.subn(rf'^{name}="[^"]*"$', lambda _: f'{name}="{value}"', text, flags=re.M)
+        if count != 1:
+            raise SystemExit(f"release: install.sh has no single {name} line")
+    return text
+
+
 def site(directory: str | None) -> None:
     site_dir = Path(directory or SITE)
     current = version()
     tag = f"v{current}"
     release = json.loads(sh("gh", "release", "view", tag, "-R", REPO, "--json", "targetCommitish,assets"))
     commit = sh("git", "rev-parse", f"{tag}^{{commit}}")
+    values = {"WRITFOLD_DEFAULT_VERSION": current}
     with tempfile.TemporaryDirectory(prefix="writfold-site-") as scratch:
-        sh("gh", "release", "download", tag, "-R", REPO, "--pattern", f"{ASSET}.sha256", "--dir", scratch)
-        digest = (Path(scratch) / f"{ASSET}.sha256").read_text().split()[0]
-        sh("gh", "release", "download", tag, "-R", REPO, "--pattern", f"{AGENT_ASSET}.sha256", "--dir", scratch)
-        agent_digest = (Path(scratch) / f"{AGENT_ASSET}.sha256").read_text().split()[0]
-        sh("gh", "release", "download", tag, "-R", REPO, "--pattern", f"{CRAWL_ASSET}.sha256", "--dir", scratch)
-        crawl_digest = (Path(scratch) / f"{CRAWL_ASSET}.sha256").read_text().split()[0]
-    del release
+        for key, asset in INSTALLER_ASSETS:
+            sh("gh", "release", "download", tag, "-R", REPO, "--pattern", f"{asset}.sha256", "--dir", scratch)
+            values[f"WRITFOLD_DEFAULT_{key}SHA256"] = (Path(scratch) / f"{asset}.sha256").read_text().split()[0]
+            values[f"WRITFOLD_DEFAULT_{key}SIZE"] = asset_size(release["assets"], asset)
     install = site_dir / "install.sh"
-    text = install.read_text()
     # The version the committed site shows: a run stopped after stamping
     # install.sh must still redraw the og-image on the next one.
     shown = sh("git", "show", "HEAD:install.sh", cwd=site_dir)
     old = re.search(r'^WRITFOLD_DEFAULT_VERSION="([^"]+)"', shown, re.M).group(1)
-    text = re.sub(r'^WRITFOLD_DEFAULT_VERSION="[^"]+"', f'WRITFOLD_DEFAULT_VERSION="{current}"', text, flags=re.M)
-    text = re.sub(r'^WRITFOLD_DEFAULT_SHA256="[^"]+"', f'WRITFOLD_DEFAULT_SHA256="{digest}"', text, flags=re.M)
-    if not re.search(r'^WRITFOLD_DEFAULT_AGENT_SHA256="[^"]+"', text, re.M):
-        raise SystemExit(f"release: {install} has no WRITFOLD_DEFAULT_AGENT_SHA256 line")
-    text = re.sub(r'^WRITFOLD_DEFAULT_AGENT_SHA256="[^"]+"', f'WRITFOLD_DEFAULT_AGENT_SHA256="{agent_digest}"', text, flags=re.M)
-    if not re.search(r'^WRITFOLD_DEFAULT_CRAWL_SHA256="[^"]+"', text, re.M):
-        raise SystemExit(f"release: {install} has no WRITFOLD_DEFAULT_CRAWL_SHA256 line")
-    text = re.sub(r'^WRITFOLD_DEFAULT_CRAWL_SHA256="[^"]+"', f'WRITFOLD_DEFAULT_CRAWL_SHA256="{crawl_digest}"', text, flags=re.M)
-    install.write_text(text)
+    install.write_text(stamp_installer(install.read_text(), values))
     pages = site_dir / "scripts/build_pages.py"
     ptext = pages.read_text()
     if not re.search(r'^VERSION = "v[^"]+"$', ptext, re.M):
@@ -625,10 +647,12 @@ def site(directory: str | None) -> None:
         script = sh("curl", "-fsSL", "https://writfold.dev/install.sh")
         Path(scratch, "install.sh").write_text(script)
         sh("sh", "install.sh", "--no-plugin", "--prefix", scratch, cwd=Path(scratch))
-        shown = sh(str(Path(scratch) / "writfold"), "--version")
-    if current not in shown:
-        raise SystemExit(f"release: the live installer installed {shown!r}, not {current}")
-    say(f"site deployed at {head[:12]}; live installer installs {shown}")
+        # The regular install is both files (#1151); --version is each one's proof.
+        shown = [sh(str(Path(scratch) / name), "--version") for name in ("writfold", "writfold-agent")]
+    for said in shown:
+        if current not in said:
+            raise SystemExit(f"release: the live installer installed {said!r}, not {current}")
+    say(f"site deployed at {head[:12]}; live installer installs {' and '.join(said.splitlines()[0] for said in shown)}")
 
 
 def close() -> None:

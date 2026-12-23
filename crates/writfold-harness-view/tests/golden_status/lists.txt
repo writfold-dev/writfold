@@ -52,8 +52,8 @@ F|❯ default  the model's own; no effort is sent
  :ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
 F|❯ 7f3a9c04  21 Dec 14:02  14 prompts  settled           Restore the 5 ms default in src/config.rs
  :aaaaaaaaaa
- |  c41d07aa  21 Dec 14:02   3 prompts  1 uncertain call  Why does the loader fall back to 50?
- :aaaaaaaaaa
+ |  c41d07aa  21 Dec 14:02   3 prompts  1 uncertain call  (by a program) Why does the loader fall bac…
+ :aaaaaaaaaa                                                                                         f
  |  9d2f31b0  open in another terminal
  :aadddddddd  dddddddddddddddddddddddd
  |  55e0aa12  the journal is damaged at line 41
@@ -184,7 +184,7 @@ F|❯ default  the model's own; no effort is sent
  :dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddf
 F|❯ 7f3a9c04  21 Dec 14:02  14 prompts  settled           Res…
  :aaaaaaaaaa                                                 f
- |  c41d07aa  21 Dec 14:02   3 prompts  1 uncertain call  Why…
+ |  c41d07aa  21 Dec 14:02   3 prompts  1 uncertain call  (by…
  :aaaaaaaaaa                                                 f
  |  9d2f31b0  open in another terminal
  :aadddddddd  dddddddddddddddddddddddd
@@ -316,8 +316,8 @@ F|> default  the model's own; no effort is sent
  :ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
 F|> 7f3a9c04  21 Dec 14:02  14 prompts  settled           Restore the 5 ms default in src/config.rs
  :aaaaaaaaaa
- |  c41d07aa  21 Dec 14:02   3 prompts  1 uncertain call  Why does the loader fall back to 50?
- :aaaaaaaaaa
+ |  c41d07aa  21 Dec 14:02   3 prompts  1 uncertain call  (by a program) Why does the loader fall bac~
+ :aaaaaaaaaa                                                                                         f
  |  9d2f31b0  open in another terminal
  :aadddddddd  dddddddddddddddddddddddd
  |  55e0aa12  the journal is damaged at line 41

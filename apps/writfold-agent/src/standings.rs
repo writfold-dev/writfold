@@ -262,10 +262,13 @@ pub fn screen(home: Option<&Path>) -> crate::roots::Screen {
 /// `[model]`, else the default. The effort is the operator's when the model
 /// is.
 pub fn model(home: Option<&Path>, asked: Option<String>) -> (ModelChoice, Vec<String>) {
+    use crate::providers::short;
     let set = mine(home).model.map(|(set, _)| set).unwrap_or_default();
-    let effort = set.effort.filter(|_| asked.is_none() || asked == set.id);
-    let id = (asked.or(set.id)).unwrap_or_else(|| crate::provider::DEFAULT_MODEL.to_owned());
-    (ModelChoice { id, effort }, set.ids)
+    let (asked, named) = (asked.map(|id| short(&id)), set.id.map(|id| short(&id)));
+    let effort = set.effort.filter(|_| asked.is_none() || asked == named);
+    let id = (asked.or(named)).unwrap_or_else(|| crate::provider::DEFAULT_MODEL.to_owned());
+    let ids = set.ids.iter().map(|id| short(id)).collect();
+    (ModelChoice { id, effort }, ids)
 }
 
 /// What the operator's own file says of reports (#892). A list that cannot

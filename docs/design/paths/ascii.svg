@@ -12,9 +12,9 @@
 <text y="165" xml:space="preserve"><tspan x="18.0" fill="#918D84">  docs/config.md</tspan></text>
 <text y="187" xml:space="preserve"><tspan x="18.0" fill="#918D84">  tests/config_file.rs</tspan></text>
 <text y="209" xml:space="preserve"><tspan x="18.0" fill="#918D84">  crates/harbor-client/src/config.rs</tspan></text>
-<text y="231" xml:space="preserve"><tspan x="18.0" fill="#918D84">  .../tests/fixtures/profiles/regional/eu-west/staging/overrides/2026/config.toml</tspan></text>
-<text y="253" xml:space="preserve"><tspan x="18.0" fill="#918D84">  crates/harbor-proxy/src/confine.rs</tspan></text>
-<text y="275" xml:space="preserve"><tspan x="18.0" fill="#918D84">  crates/harbor-proxy/src/reconfigure.rs</tspan></text>
+<text y="231" xml:space="preserve"><tspan x="18.0" fill="#918D84">  crates/harbor-proxy/src/confine.rs</tspan></text>
+<text y="253" xml:space="preserve"><tspan x="18.0" fill="#918D84">  crates/harbor-proxy/src/reconfigure.rs</tspan></text>
+<text y="275" xml:space="preserve"><tspan x="18.0" fill="#918D84">  .../tests/fixtures/profiles/regional/eu-west/staging/overrides/2026/config.toml</tspan></text>
 <text y="297" xml:space="preserve"><tspan x="18.0" fill="#918D84">  ... 23 more - type to filter</tspan></text>
 <text y="319" xml:space="preserve"><tspan x="18.0" fill="#918D84">+- ~/work/harbor - fix/timeout-default - 2 changed</tspan></text>
 <text y="341" xml:space="preserve"><tspan x="18.0" fill="#918D84">|  gpt-6.3-astra - Using ChatGPT plan - auto - ctx 18% ##......</tspan></text>

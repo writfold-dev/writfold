@@ -11,9 +11,12 @@ impl Engine {
     pub(super) fn send_request(
         &mut self,
         agent: AgentId,
-        released: Vec<Released>,
+        mut released: Vec<Released>,
         out: &mut Vec<Command>,
     ) {
+        if self.reads_first(agent, &mut released, out) {
+            return;
+        }
         if let Some(state) = self.agents.get_mut(&agent) {
             state.used.requests = state.used.requests.saturating_add(1);
         }

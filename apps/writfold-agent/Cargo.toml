@@ -14,14 +14,19 @@ layer = "application"
 
 [dependencies]
 writfold-core = { path = "../../crates/writfold-core" }
+url = "2.5.9"
 writfold-kb = { path = "../../crates/writfold-kb" }
 writfold-app = { path = "../../crates/writfold-app" }
 writfold-runtime = { path = "../../crates/writfold-runtime" }
 writfold-harness = { path = "../../crates/writfold-harness" }
 writfold-harness-view = { path = "../../crates/writfold-harness-view" }
 writfold-fetch = { path = "../../crates/writfold-fetch" }
-# The group of the `codex` process `/usage` asks is stopped whole (#1114).
-rustix = { version = "=1.1.4", features = ["process"] }
+# The group of the `codex` process `/usage` asks is stopped whole (#1114);
+# `choose` waits on its terminal (#1155).
+rustix = { version = "=1.1.4", features = ["event", "pipe", "process", "stdio"] }
+# A hangup ends the session as leaving does (#1178), and `choose` gives the
+# terminal back on a signal (#1155); crossterm has it too.
+signal-hook = "=0.3.18"
 clap.workspace = true
 crossterm.workspace = true
 serde_json.workspace = true

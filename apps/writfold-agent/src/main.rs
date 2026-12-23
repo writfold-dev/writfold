@@ -1,4 +1,4 @@
-//! The harness's inline terminal. Plain `writfold-agent` opens the session
+//! The harness's inline terminal. Plain `writfold` starts it and it opens the session
 //! on the project's KB and run ([`start`]).
 //! `--demo` plays the harness scaffold with mocks and touches no project.
 //! `--script FILE` drives a scripted model through Core's real policy and
@@ -10,10 +10,12 @@ pub const VERSION: &str = env!("CARGO_PKG_VERSION");
 /// the operator or the machine (#875).
 pub const AGENT: &str = concat!("writfold/", env!("CARGO_PKG_VERSION"));
 
+mod absent;
 mod attempts;
 mod auth;
 mod cancels;
 mod child_models;
+mod choose;
 mod clipboard;
 mod core_policy;
 mod cursor;
@@ -33,11 +35,13 @@ mod load;
 mod login;
 mod look;
 mod mcp;
+mod names;
 mod pager;
 mod pin;
 mod present;
 mod profiles;
 mod provider;
+mod providers;
 mod queue;
 mod recall;
 mod refusal;
@@ -64,8 +68,8 @@ use std::{env, path::PathBuf, process::ExitCode};
 #[derive(Parser)]
 #[command(
     version,
-    about = "Writfold native terminal (development)",
-    after_help = "Start: run `writfold-agent` (or `writfold`) in a terminal. It opens the interactive session on your KB, ~/kb unless --kb or the project's .writfold/kb.toml (kb = \"path\") says otherwise, and on the run that is current here, or a new one. Sign in with /login in the session, or `writfold-agent login | logout | status`. Several open runs and none current: pick one with --run (list them with `writfold kb runs --open`)."
+    about = "The Writfold coding agent (started by `writfold`)",
+    after_help = "Start: run `writfold` in a terminal. It opens the interactive session on your KB, ~/kb unless --kb or the project's .writfold/kb.toml (kb = \"path\") says otherwise, and on the run that is current here, or a new one. Sign in with /login in the session, or `writfold login | logout | status`. Several open runs and none current: pick one with --run (list them with `writfold kb runs --open`)."
 )]
 struct Options {
     /// Project knowledge base (default: the project's `.writfold/kb.toml`
@@ -150,14 +154,18 @@ struct Options {
 }
 
 fn main() -> ExitCode {
-    if let Some(code) = auth::cli::main_with(&env::args().skip(1).collect::<Vec<_>>()) {
+    let args: Vec<String> = env::args().skip(1).collect();
+    if let Some(code) = choose::main_with(&args) {
+        return ExitCode::from(code);
+    }
+    if let Some(code) = auth::cli::main_with(&args) {
         return code;
     }
     match launch::start(Options::parse()) {
         Ok(code) => ExitCode::from(code),
         Err(error) => {
             eprintln!(
-                "writfold-agent: {} (try --once for plain output)",
+                "writfold: {} (try --once for plain output)",
                 editor::clean(&error.to_string())
             );
             ExitCode::FAILURE

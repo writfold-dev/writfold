@@ -4,6 +4,7 @@
 //! `counted` event holds the fold the manifest was made from, so replay
 //! needs no counting of its own.
 use serde_json::{Value, json};
+use writfold_harness::event::Attach;
 use writfold_harness::{
     engine::report::{How, Release, Tally},
     event::{Event, Stated},
@@ -93,6 +94,25 @@ pub(super) fn used(v: &Value) -> writfold_harness::event::Used {
         after: v["after"].as_u64(),
         output: v["output"].as_u64(),
     }
+}
+
+/// What a prompt brought with it (#1043).
+pub(super) fn attach(v: &Value) -> Result<Attach, String> {
+    let list =
+        |key: &str| (v[key].as_array()).ok_or_else(|| format!("an attach without its {key}"));
+    Ok(Attach {
+        text: (v["text"].as_str())
+            .ok_or("an attach without its text")?
+            .to_owned(),
+        reads: (list("reads")?.iter())
+            .map(super::decode::wanted)
+            .collect::<Result<_, _>>()?,
+        unlooked: (list("unlooked")?.iter())
+            .map(|name| name.as_str().map(str::to_owned))
+            .collect::<Option<_>>()
+            .ok_or("a name is not text")?,
+        places: serde_json::from_value(v["places"].clone()).map_err(|why| why.to_string())?,
+    })
 }
 
 /// The lines of a response's counts and of its output items (#912).

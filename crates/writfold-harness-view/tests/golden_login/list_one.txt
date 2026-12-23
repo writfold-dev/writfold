@@ -1,0 +1,75 @@
+######## 100
+  Login
+────────────────────────────────────────────────────────────────────────────────────────────────────
+
+  ❯ Alpha        ● signed in       API key       …0x9f
+    checked 23 Dec 14:02
+
+  A key in the environment wins over a stored sign-in.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+login · ↑↓ move · enter or a click opens · x signs out · esc back
+######## 80
+  Login
+────────────────────────────────────────────────────────────────────────────────
+
+  ❯ Alpha        ● signed in       API key
+    …0x9f · checked 23 Dec 14:02
+
+  A key in the environment wins over a stored sign-in.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+login · ↑↓ move · enter or a click opens · x signs out · esc back
+######## 60
+  Login
+────────────────────────────────────────────────────────────
+
+  ❯ Alpha        ● signed in
+    API key · …0x9f · checked 23 Dec 14:02
+
+  A key in the environment wins over a stored sign-in.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+login · ↑↓ move · enter or a click opens · esc back

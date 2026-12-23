@@ -33,6 +33,7 @@ mod text;
 mod whole;
 pub use draft::Draft;
 pub use foot::{Deciding, Enter};
+pub(crate) use paint::Page;
 pub use paint::Painted;
 pub use text::{command_lines, command_rows, escape};
 pub use whole::whole;

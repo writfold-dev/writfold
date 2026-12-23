@@ -21,6 +21,7 @@ pub(super) mod bound;
 mod pins;
 #[cfg(test)]
 mod tests;
+mod untext;
 
 use super::failed;
 use super::retain::{Retained, agent_of, call_of};
@@ -30,6 +31,7 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 use writfold_core::extent::Lines;
 use writfold_core::native::receipt::{Cover, cover};
+use writfold_harness::event::left_of;
 use writfold_harness::tool::{Call, Coverage, Kind, Outcome, Receipt, Status, Tool};
 
 pub struct Read {
@@ -138,6 +140,15 @@ impl Read {
     }
 }
 
+/// `line` on a line of its own after `text`.
+fn a_line_after(text: &mut String, line: &str) {
+    if !text.ends_with('\n') {
+        text.push('\n');
+    }
+    text.push_str(line);
+    text.push('\n');
+}
+
 impl Tool for Read {
     fn name(&self) -> &'static str {
         "read"
@@ -156,12 +167,26 @@ impl Tool for Read {
             Ok(loaded) => loaded,
             Err(why) => return failed(why),
         };
+        // The harness's own read for a prompt takes no range, has a total
+        // to stay under, and sends no file that is not text (#1048).
+        let left = left_of(&call.args);
+        let args = match left {
+            Some(_) => "",
+            None => call.args.as_str(),
+        };
+        if let Some(why) = left.and_then(|_| untext::why(&bytes)) {
+            return untext::outcome(why);
+        }
         let total = u64::try_from(bound::starts(&bytes).len()).unwrap_or(u64::MAX);
-        let (range, plain) = bound::form(&call.args);
+        let (range, plain) = bound::form(args);
         if let Some(why) = bound::misfit(&call.subject, range, total) {
             return failed(why);
         }
-        let (wanted, lines) = match bound::select(&bytes, &call.subject, range) {
+        let selected = match left {
+            Some(most) => bound::within(&bytes, &call.subject, range, most),
+            None => bound::select(&bytes, &call.subject, range),
+        };
+        let (wanted, lines) = match selected {
             Ok(selected) => selected,
             Err(why) => return failed(why),
         };
@@ -205,11 +230,7 @@ impl Tool for Read {
             && matches!(covered, Cover::Partial(_))
             && let Some(step) = bound::next(&call.subject, lines)
         {
-            if !text.ends_with('\n') {
-                text.push('\n');
-            }
-            text.push_str(&step);
-            text.push('\n');
+            a_line_after(&mut text, &step);
         }
         Outcome {
             did: Vec::new(),

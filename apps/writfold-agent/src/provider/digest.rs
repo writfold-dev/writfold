@@ -2,7 +2,8 @@
 //! same model with no tools, the dropped part as text under a fixed
 //! instruction. It is words of the model's, never evidence, and the cut is
 //! made without it when it cannot be had.
-use super::{OpenAi, history::Item, models, plan, sse, stream, transport};
+use super::{Adapter, history::Item, plan, transport, wire};
+use crate::providers::{models, wire::Wire};
 use serde_json::json;
 use writfold_harness::{
     event::{Digest, Used},
@@ -58,9 +59,14 @@ fn row(item: &Item) -> String {
     }
 }
 
-impl OpenAi {
+impl Adapter {
     /// The request for a summary of what a cut keeping `keep` drops.
-    pub(super) fn digest_body(&mut self, agent: AgentId, keep: usize, words: &str) -> String {
+    pub(super) fn digest_body(
+        &mut self,
+        agent: AgentId,
+        keep: usize,
+        words: &str,
+    ) -> Result<String, String> {
         self.settle_plan();
         let rows: Vec<String> = self.history.dropped(agent, keep).iter().map(row).collect();
         let asked = match words.trim() {
@@ -72,26 +78,41 @@ impl OpenAi {
             rows.join("\n\n")
         );
         let (model, _) = self.named(agent);
-        let mut body = json!({"model": model, "instructions": INSTRUCTIONS,
-            "input": [plan::item(json!({"role": "user", "content": text}))],
-            "stream": true, "store": false});
-        if models::known(model).efforts.contains(&"low") {
-            body["reasoning"] = json!({"effort": "low"});
+        let user = json!({"role": "user", "content": text});
+        match self.wire {
+            Wire::Responses => {
+                let mut body = json!({"model": model, "instructions": INSTRUCTIONS,
+                    "input": [plan::item(user)], "stream": true, "store": false});
+                if models::known(model).efforts.contains(&"low") {
+                    body["reasoning"] = json!({"effort": "low"});
+                }
+                Ok(body.to_string())
+            }
+            Wire::Chat(facts) => {
+                let ask = wire::Ask {
+                    model,
+                    // Our own choice for a summary, not the operator's: the
+                    // least where the model takes it, as above.
+                    effort: facts.efforts(model).contains(&"low").then_some("low"),
+                    instructions: INSTRUCTIONS,
+                };
+                let system = json!({"role": "system", "content": INSTRUCTIONS});
+                Ok(wire::chat::request(facts, &ask, vec![system, user])?.to_string())
+            }
         }
-        body.to_string()
     }
 
     pub(super) fn send_digest(&mut self, agent: AgentId, body: &str) -> Digest {
         if let Err(why) = self.rekey() {
             return Digest {
-                text: Err(self.endpoint.key.scrub(&why)),
+                text: Err(self.endpoint.key.secret().scrub(&why)),
                 used: None,
             };
         }
         let flag = self.cancels.flag(agent);
         let got = self.tape.post(&self.endpoint, body, &flag, &mut |_| {});
         let read = got.map_err(|lost| lost.why).and_then(|got| {
-            let (read, arrived) = read(&got);
+            let (read, arrived) = read(self.wire, &got);
             let stated = self.stated(&got.head, None);
             self.note(agent, arrived, stated.as_ref());
             read
@@ -102,23 +123,15 @@ impl OpenAi {
             text => Ok(short(text, LONGEST)),
         });
         Digest {
-            text: text.map_err(|why| self.endpoint.key.scrub(&why)),
+            text: text.map_err(|why| self.endpoint.key.secret().scrub(&why)),
             used: Some(used),
         }
     }
 }
 
-fn read(got: &transport::Got) -> (Result<stream::Reply, String>, Option<Used>) {
-    let (mut parser, mut reader) = (sse::Sse::default(), stream::Reader::default());
-    for frame in parser.feed(&got.body) {
-        reader.frame(&frame);
-    }
-    let cut = got
-        .cut
-        .clone()
-        .or_else(|| (parser.unfinished()).then(|| "the stream stopped inside a frame".to_owned()));
-    let arrived = reader.arrived();
-    (reader.finish(cut).map_err(|cut| cut.reason), arrived)
+fn read(form: Wire, got: &transport::Got) -> (Result<wire::Reply, String>, Option<Used>) {
+    let read = wire::read(form, &got.body, got.cut.as_deref());
+    (read.reply.map_err(|cut| cut.reason), read.arrived)
 }
 
 /// When a cut is due, in tokens of context: `WRITFOLD_COMPACT_AT`, else the

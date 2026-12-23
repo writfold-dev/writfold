@@ -101,7 +101,17 @@ fn a_git_that_does_not_answer_leaves_the_changes_unknown() -> TestResult {
     let run = built("unanswered")?;
     std::fs::write(run.tree.join(".git/config"), "[core\n").map_err(|e| e.to_string())?;
     let said = run.run(&call("true", serde_json::json!({})), &mut |_| {});
-    assert!(said.text.contains("changes unknown"), "{}", said.text);
+    let told = "changes unknown: Git failed when asked what it ignores\nnext: run `git status`";
+    assert!(said.text.contains(told), "{}", said.text);
+    // Later ones give the cause in one line.
+    let again = run.run(&call("true", serde_json::json!({})), &mut |_| {});
+    let line = "changes unknown: Git failed when asked what it ignores\n";
+    assert!(again.text.contains(line), "{}", again.text);
+    assert!(
+        !again.text.contains("next: run `git status`"),
+        "{}",
+        again.text
+    );
     Ok(())
 }
 

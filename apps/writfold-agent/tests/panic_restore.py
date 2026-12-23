@@ -46,6 +46,18 @@ def read_until(fd, wanted, seconds):
     return got
 
 
+def ended_by(pid, deadline):
+    """Whether `pid` ended by `deadline`. A process's files close before it
+    can be waited for, so one look after the terminal closes can be too
+    early on a busy machine (#1144)."""
+    while True:
+        if os.waitpid(pid, os.WNOHANG) != (0, 0):
+            return True
+        if time.time() >= deadline:
+            return False
+        time.sleep(0.01)
+
+
 def check(name, ok, shown=b''):
     print(('ok   ' if ok else 'FAIL ') + name)
     if not ok:
@@ -88,6 +100,26 @@ def leave():
     os.waitpid(pid, 0)
 
 
+def choose():
+    """`choose` holds the terminal by its own code: the same law."""
+    pid, fd = pty.fork()
+    if pid == 0:
+        os.execv(PROBE, [PROBE, 'choose'])
+    first = read_until(fd, b'ready', 10)
+    check('choose: paste markers on and the cursor hidden',
+          all(seq in first for seq in ENTER[:2]), first)
+    check('choose: raw mode is on', not cooked(fd), first)
+    after = read_until(fd, b'\x1b[?25h', 5)
+    time.sleep(0.2)
+    after += read_until(fd, b'never', 0.5)
+    check('choose: the process is still alive', os.waitpid(pid, os.WNOHANG) == (0, 0), after)
+    check('choose: paste markers off and the cursor shown',
+          b'\x1b[?2004l' in after and b'\x1b[?25h' in after, after)
+    check('choose: raw mode is off', cooked(fd), after)
+    os.kill(pid, 9)
+    os.waitpid(pid, 0)
+
+
 def faulted(mode):
     """A panic whose draft cannot be kept still ends the process promptly."""
     with tempfile.TemporaryDirectory() as kb:
@@ -98,9 +130,8 @@ def faulted(mode):
             os.execv(PROBE, [PROBE, mode, kb])
         began = time.time()
         after = read_until(fd, b'never', 8)
-        ended = os.waitpid(pid, os.WNOHANG)
-        check(f'{mode}: the process ended', ended != (0, 0), after)
-        check(f'{mode}: and promptly', time.time() - began < 9, after)
+        check(f'{mode}: the process ended', ended_by(pid, began + 9), after)
+        check(f'{mode}: and promptly', time.time() - began < 9.1, after)
         check(f'{mode}: the terminal is given back',
               all(seq in after for seq in RESTORE), after)
         check(f'{mode}: restored before the draft was begun',
@@ -116,6 +147,7 @@ def faulted(mode):
 
 worker()
 leave()
+choose()
 for mode in ('held', 'stuck', 'twice'):
     faulted(mode)
 print('panic restore: ok')

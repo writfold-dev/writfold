@@ -10,6 +10,7 @@
 //! that owes a skill ([`skill_sites`]). Nothing here evaluates a rule.
 use crate::{pin::Pin, refusal, site_event, skills::Skills, tools};
 use serde_json::{Map, Value};
+use skill_sites::skills_row;
 use std::collections::{BTreeMap, BTreeSet};
 use std::{path::Path, path::PathBuf, time::Instant};
 use stop_input::stop_input;
@@ -17,15 +18,13 @@ use writfold_core::guard::{Decision, Fact, combine};
 use writfold_core::native::policy::{escalate, judge};
 use writfold_core::site::{Basis, Posture};
 use writfold_harness::{
-    engine::STOP_LIMIT,
     id::AgentId,
     port::{Asked, Policy},
     question::Question,
     site::{Injection, Site, Verdict},
     tool::{Call, Kind, Outcome, Status},
-    turn::Ended,
 };
-use writfold_kb::{guard, guard::ledger, guard::site as guard_site, workspace::Workspace};
+use writfold_kb::{guard::ledger, guard::site as guard_site, workspace::Workspace};
 
 /// How many times the same refusal is shown before something owed is put
 /// to the operator (`escalate_asks_after`).
@@ -58,8 +57,10 @@ pub struct CorePolicy {
     pub(crate) roots: crate::roots::Shared,
     /// Rows that must survive a context cut.
     required: Vec<Injection>,
-    /// The skills the main agent holds, at the bytes it was given (#851).
+    /// The skills the main agent holds, at the digest it was given (#851).
     held: std::collections::BTreeMap<String, String>,
+    /// Which skills its conversation holds, as the views tell it (#1189).
+    holdings: holdings::Holdings,
     /// The instruction files of the project the model was given (#846).
     given: Vec<crate::instructions::Given>,
     /// The run the session is attached to: what `agent prepare` records in.
@@ -141,6 +142,7 @@ impl CorePolicy {
             roots: Default::default(),
             required: Vec::new(),
             held: Default::default(),
+            holdings: Default::default(),
             given: Vec::new(),
             run: None,
             started: false,
@@ -232,7 +234,7 @@ impl CorePolicy {
             );
         };
         let skill = site_event::skill_digest(call, outcome);
-        let line = site_event::ledger_line(self, agent, &event, skill);
+        let line = site_event::ledger_line(self, agent, &event, skill.clone());
         match ledger::append(&path, &line) {
             Ok(()) => {
                 self.recorded = self.recorded.saturating_add(1);
@@ -241,10 +243,13 @@ impl CorePolicy {
                 if let Some(done) =
                     outcome.filter(|done| call.kind == Kind::Skill && done.status == Status::Ok)
                 {
-                    let id = call.subject.trim();
-                    self.loaded_row(id, &done.text);
+                    // A cut is the main agent's: only its rows are kept.
                     if agent == 0 {
-                        self.held.insert(id.to_owned(), done.text.clone());
+                        let id = call.subject.trim();
+                        self.keep_row(skills_row(id, &done.text));
+                        if let Some(digest) = skill {
+                            self.held.insert(id.to_owned(), digest);
+                        }
                     }
                 }
                 Verdict::recorded(&format!("ledger:{}#{}", self.session, self.recorded))
@@ -257,122 +262,6 @@ impl CorePolicy {
                 "free the disk or fix the permissions of that file, then retry the call",
             ),
         }
-    }
-
-    /// The model wants to end its turn: the checkpoint draft, then Core's
-    /// stop rules, asked afresh each time, so a rule that is unmet always
-    /// refuses; the engine's `STOP_LIMIT` ends the turn `Unsettled`.
-    fn stop(&mut self, agent: u32, said: Option<&str>) -> Verdict {
-        let mut input = stop_input(&self.session, &self.cwd, said);
-        // A child's stop is judged as the actor it is (#725); the checkpoint
-        // draft is the main conversation's.
-        if agent == 0 {
-            if let Err(refused) = self.draft("stop", &input) {
-                return refused;
-            }
-        } else {
-            input.insert("agent_id".into(), Value::from(format!("agent-{agent}")));
-            if let Some(kind) = self.children.get(&agent) {
-                input.insert("agent_type".into(), Value::from(kind.as_str()));
-            }
-        }
-        match guard::stop_told(&self.ws, &input, &self.cwd, self.now()) {
-            Ok((out, rows)) => {
-                let value: Value = serde_json::from_str(&out.stdout).unwrap_or(Value::Null);
-                if let Some(reason) = value["reason"]
-                    .as_str()
-                    .filter(|_| value["decision"] == "block")
-                {
-                    let fix = refusal::said_next(reason)
-                        .unwrap_or_else(|| "meet what the reason names, then end the turn".into());
-                    let shown = refusal::bounded(&refusal::enforced(reason), STOP_LIMIT);
-                    let mut verdict = Verdict::deny(&shown, &fix);
-                    refusal::stopped(&rows, &self.cwd, &mut verdict);
-                    return verdict;
-                }
-                let mut verdict = Verdict::pass();
-                if let Some(text) = value["hookSpecificOutput"]["additionalContext"].as_str() {
-                    verdict.injected.push(writfold_harness::site::Injection {
-                        source: "stop".into(),
-                        text: text.to_owned(),
-                        required: false,
-                    });
-                }
-                verdict
-            }
-            Err(why) => Verdict::deny(
-                &format!("the stop rules could not be read: {why}; an undecided site never passes"),
-                "writfold kb lint",
-            ),
-        }
-    }
-
-    /// Core's checkpoint draft for `event`; a draft that cannot be written
-    /// refuses. A draft is never a checkpoint: `kb checkpoint` decides.
-    fn draft(&self, event: &str, input: &Map<String, Value>) -> Result<(), Verdict> {
-        writfold_kb::hook::draft(event, &self.ws, input, &self.cwd, self.now())
-            .map(|_| ())
-            .map_err(|why| {
-                Verdict::deny(
-                    &format!("the checkpoint draft was not written at {event}: {why}"),
-                    "put the KB under Git (git init) and free its Git directory",
-                )
-            })
-    }
-
-    /// The context is about to be cut: the ledger's cut and the draft.
-    fn pre_compact(&mut self) -> Verdict {
-        let input = event_input(
-            "PreCompact",
-            &self.session,
-            &self.cwd,
-            &[("trigger", "auto")],
-        );
-        if let Some(why) = ledger::cut_at_compact(&self.ws, &input, self.now()) {
-            return Verdict::deny(
-                &format!("the session ledger was not cut before the context cut: {why}"),
-                "free the disk or fix the permissions of the KB's Git directory",
-            );
-        }
-        match self.draft("pre-compact", &input) {
-            Ok(()) => Verdict::pass(),
-            Err(refused) => refused,
-        }
-    }
-
-    /// The session ends: the draft records why. `how` is the main turn's
-    /// end, when the host knows it.
-    pub fn end(&mut self, how: Option<Ended>) -> Verdict {
-        let reason = match how {
-            Some(Ended::Settled) => "settled",
-            Some(Ended::Unsettled) => "unsettled",
-            Some(Ended::Declined) => "declined",
-            Some(Ended::Held) => "held",
-            Some(Ended::Interrupted) => "interrupted",
-            None => "other",
-        };
-        let input = event_input(
-            "SessionEnd",
-            &self.session,
-            &self.cwd,
-            &[("reason", reason)],
-        );
-        match self.draft("session-end", &input) {
-            Ok(()) => Verdict::pass(),
-            Err(refused) => refused,
-        }
-    }
-}
-
-/// The main turn's end, as the engine's `session-end` consult words it.
-fn ended_of(said: Option<&str>) -> Option<Ended> {
-    match said {
-        Some("settled") => Some(Ended::Settled),
-        Some("unsettled") => Some(Ended::Unsettled),
-        Some("declined") => Some(Ended::Declined),
-        Some("held") => Some(Ended::Held),
-        Some("interrupted") => Some(Ended::Interrupted),
-        _ => None,
     }
 }
 
@@ -464,6 +353,7 @@ mod attempts_site;
 pub(crate) use attempts_site::kb_changes;
 mod bind_site;
 mod deliver_site;
+mod holdings;
 mod instructions_site;
 mod marks;
 mod prompt_site;
@@ -473,5 +363,7 @@ mod skill_sites;
 mod spawn_site;
 mod stands;
 mod stop_input;
+mod stop_site;
+use stop_site::ended_of;
 #[cfg(test)]
 mod tests;

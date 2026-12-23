@@ -4,6 +4,7 @@
 mod adapter;
 mod adversarial;
 mod brief;
+mod chat;
 mod compact;
 mod limits;
 mod live;
@@ -14,6 +15,7 @@ mod prefix;
 mod replayed;
 mod resume;
 mod schema;
+mod stopped;
 mod tape;
 mod wire;
 

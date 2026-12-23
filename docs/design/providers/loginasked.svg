@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="876" height="212" viewBox="0 0 876 212" role="img" aria-label="An agent asks while /login is open: Nothing typed for this screen answers the box: what is read before the box takes keys is dropped, a paste that began before it whole. A result that came by itself is said over the prompt.">
+<title>An agent asks while /login is open: Nothing typed for this screen answers the box: what is read before the box takes keys is dropped, a paste that began before it whole. A result that came by itself is said over the prompt.</title>
+<rect width="876" height="212" rx="10" fill="#1A1917"/>
+<g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="14" fill="#E8E4DA">
+<text y="33" xml:space="preserve"><tspan x="34.8" fill="#FAF8F2" font-weight="700">Login</tspan><tspan x="76.8" fill="#66625B"> › </tspan><tspan x="102.0" fill="#FAF8F2" font-weight="700">Kimi Code</tspan><tspan x="177.6" fill="#66625B"> › </tspan><tspan x="202.8" fill="#FAF8F2" font-weight="700">key</tspan></text>
+<text y="55" xml:space="preserve"><tspan x="18.0" fill="#66625B">────────────────────────────────────────────────────────────────────────────────────────────────────</tspan></text>
+<text y="99" xml:space="preserve"><tspan x="34.8" fill="#E5B454">main is waiting for your answer</tspan></text>
+<text y="143" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  key  </tspan><tspan x="76.8" fill="#918D84">••••••••••••</tspan><tspan x="177.6" fill="#D97757">█</tspan><tspan x="202.8" fill="#918D84">12 characters</tspan></text>
+<text y="187" xml:space="preserve"><tspan x="18.0" fill="#918D84">login · Kimi Code · enter checks it · ctrl+u clears · esc gives up</tspan></text>
+</g>
+</svg>

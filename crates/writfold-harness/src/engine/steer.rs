@@ -7,7 +7,7 @@
 use super::{Engine, Slot};
 use crate::{
     bus::{Envelope, Sender},
-    event::{Command, Released, View},
+    event::{Attach, Command, Released, View},
     id::AgentId,
     site::{Injection, Site, Verdict},
 };
@@ -26,6 +26,13 @@ pub(super) fn site_of(envelope: &Envelope) -> Site {
     }
 }
 
+/// A message that waits for a request, with what it brings.
+#[derive(Debug)]
+pub(crate) struct Waiting {
+    pub text: String,
+    pub brings: Option<Box<Attach>>,
+}
+
 impl Engine {
     /// Whether the main agent can take a prompt now.
     pub(super) fn free(&self) -> bool {
@@ -38,17 +45,18 @@ impl Engine {
     }
 
     /// Keep a message for the next request.
-    pub(super) fn wait(&mut self, text: String, out: &mut Vec<Command>) {
+    pub(super) fn wait(&mut self, message: Waiting, out: &mut Vec<Command>) {
         if self.waiting.len() >= LIMIT {
+            let text = message.text;
             out.push(Command::Show(View::GivenBack { text }));
             return;
         }
-        self.waiting.push_back(text);
+        self.waiting.push_back(message);
         self.show_waiting(out);
     }
 
     fn show_waiting(&self, out: &mut Vec<Command>) {
-        let texts = self.waiting.iter().cloned().collect();
+        let texts = self.waiting.iter().map(|one| one.text.clone()).collect();
         out.push(Command::Show(View::Waiting { texts }));
     }
 
@@ -56,11 +64,12 @@ impl Engine {
     pub(super) fn take_waiting(&mut self) -> Vec<Envelope> {
         let seq = self.applied();
         (self.waiting.drain(..))
-            .map(|text| Envelope {
+            .map(|message| Envelope {
                 seq,
                 from: Sender::Operator,
                 to: AgentId::MAIN,
-                text,
+                text: message.text,
+                brings: message.brings,
             })
             .collect()
     }
@@ -70,7 +79,7 @@ impl Engine {
         if self.waiting.is_empty() {
             return;
         }
-        let texts: Vec<String> = self.waiting.drain(..).collect();
+        let texts: Vec<String> = self.waiting.drain(..).map(|one| one.text).collect();
         self.show_waiting(out);
         let text = texts.join("\n\n");
         out.push(Command::Show(View::GivenBack { text }));
@@ -82,9 +91,9 @@ impl Engine {
         if !self.free() {
             return;
         }
-        if let Some(text) = self.waiting.pop_front() {
+        if let Some(message) = self.waiting.pop_front() {
             self.show_waiting(out);
-            self.prompt(AgentId::MAIN, text, out);
+            self.prompt(AgentId::MAIN, message, out);
         }
     }
 
@@ -92,18 +101,20 @@ impl Engine {
     /// the transcript and for a rewind, with what the site put beside it.
     pub(super) fn steered(
         &mut self,
-        (agent, text, notes): (AgentId, String, Vec<Injection>),
+        (envelope, notes): (Envelope, Vec<Injection>),
         released: &mut Vec<Released>,
         out: &mut Vec<Command>,
     ) {
+        let (agent, text) = (envelope.to, envelope.text);
         if let Some(state) = self.agents.get_mut(&agent) {
             state.prompts.push((text.clone(), true));
         }
         out.push(Command::Show(View::Prompt {
             agent,
             text: text.clone(),
+            places: super::attach::places(&envelope.brings),
         }));
-        released.push(Released::Prompt { text });
+        released.push(Released::Prompt { text: text.clone() });
         for row in notes {
             released.push(Released::Note {
                 source: row.source.clone(),
@@ -115,6 +126,7 @@ impl Engine {
                 text: row.text,
             }));
         }
+        self.brings_steered(agent, envelope.brings, released, out);
     }
 
     /// One that a rule refused: said as any refused prompt, and given back.

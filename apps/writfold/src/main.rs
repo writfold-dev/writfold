@@ -10,15 +10,28 @@ use std::{
     process::ExitCode,
 };
 
-/// `writfold`: `kb` takes the rest of the line as its own arguments (it
-/// parses them itself); clap handles `--help`, `--version`
-/// and a mistyped command (#55).
+/// What `writfold --help` says: what it is and what to type (#1153).
+const HELP: &str = "\
+Writfold: a coding agent for the terminal, with project memory in Git.
+
+  writfold                            a session in this project
+  writfold login | logout | status    your sign-in
+  writfold kb VERB                    the project memory; writfold kb help
+
+  writfold --resume [ID]              go on with an earlier session
+  writfold help session               the session's options
+  writfold --version
+";
+
+/// `writfold`: the session's words go to the agent ([`session_words`]); `kb`
+/// takes the rest of the line as its own arguments (it parses them itself);
+/// clap handles `--help`, `--version` and a mistyped command (#55).
 #[derive(clap::Parser)]
 #[command(
     name = "writfold",
     version = writfold_app::VERSION,
-    about = "Git-native project continuity for agents",
-    after_help = "With no arguments: the harness (writfold-agent). `writfold --resume [ID]` goes on with an earlier session.",
+    about = "A coding agent for the terminal, with project memory in Git",
+    override_help = HELP,
     disable_help_subcommand = true
 )]
 struct Cli {
@@ -44,10 +57,8 @@ fn main() -> ExitCode {
     else {
         return failure("arguments must be valid UTF-8");
     };
-    // Every other word is Core's: `writfold-agent` has the harness's options.
-    let rest = all.get(1..).unwrap_or_default();
-    if rest.first().is_none_or(|first| first == "--resume") {
-        return launch(rest);
+    if let Some(words) = session_words(all.get(1..).unwrap_or_default()) {
+        return launch(&words);
     }
     match <Cli as clap::Parser>::try_parse_from(&all) {
         Ok(Cli {
@@ -77,6 +88,21 @@ fn main() -> ExitCode {
     }
 }
 
+/// The words the agent is started with, when this line is the session's: no
+/// word, a sign-in verb, or an option that is not clap's here. `help session`
+/// asks the agent for its options. Every other line is Core's.
+fn session_words(rest: &[String]) -> Option<Vec<String>> {
+    let Some(first) = rest.first() else {
+        return Some(Vec::new());
+    };
+    let passed = matches!(first.as_str(), "login" | "logout" | "status")
+        || (first.starts_with("--") && !matches!(first.as_str(), "--help" | "--version"));
+    if passed {
+        return Some(rest.to_vec());
+    }
+    (rest == ["help", "session"]).then(|| vec!["--help".to_owned()])
+}
+
 /// Where the harness is installed: next to this executable, then on `PATH`.
 fn agent_path(own_dir: Option<&Path>, path: Option<&OsStr>) -> Option<PathBuf> {
     let name = format!("writfold-agent{}", env::consts::EXE_SUFFIX);
@@ -88,10 +114,13 @@ fn agent_path(own_dir: Option<&Path>, path: Option<&OsStr>) -> Option<PathBuf> {
         .find(|file| file.is_file())
 }
 
-const INSTALL: &str =
-    "install the harness with: curl -fsSL https://writfold.dev/install.sh | sh -s -- --agent";
+const CORE_ALONE: &str = "\
+writfold: this is Writfold Core alone: the coding agent is not installed.
+writfold: add it with: curl -fsSL https://writfold.dev/install.sh | sh
+";
 
-/// Plain `writfold` and `writfold --resume` start the harness; the Core CLI does not depend on it.
+/// Start the harness, under the name `writfold` so that its usage and errors
+/// say what the operator typed; the Core CLI does not depend on it.
 fn launch(args: &[String]) -> ExitCode {
     let own = env::current_exe().ok();
     let found = agent_path(
@@ -99,12 +128,11 @@ fn launch(args: &[String]) -> ExitCode {
         env::var_os("PATH").as_deref(),
     );
     let Some(agent) = found else {
-        let help = <Cli as clap::CommandFactory>::command().render_help();
         #[expect(
             clippy::let_underscore_must_use,
             reason = "stderr itself failed; nowhere to report"
         )]
-        let _ = write!(io::stderr().lock(), "{help}\n{INSTALL}\n");
+        let _ = io::stderr().lock().write_all(CORE_ALONE.as_bytes());
         return ExitCode::FAILURE;
     };
     let mut command = std::process::Command::new(&agent);
@@ -112,6 +140,7 @@ fn launch(args: &[String]) -> ExitCode {
     #[cfg(unix)]
     {
         use std::os::unix::process::CommandExt;
+        command.arg0("writfold");
         failure(&format!(
             "cannot start {}: {}",
             agent.display(),
@@ -175,6 +204,40 @@ mod scratch;
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_sessions_words_go_to_the_agent_and_cores_stay() {
+        let words =
+            |line: &str| -> Vec<String> { line.split_whitespace().map(str::to_owned).collect() };
+        for line in [
+            "",
+            "--resume",
+            "--resume s-1",
+            "--model-id x",
+            "login",
+            "logout --forget",
+            "status openai",
+            "--accept-tool-roots",
+        ] {
+            assert_eq!(session_words(&words(line)), Some(words(line)), "{line}");
+        }
+        assert_eq!(session_words(&words("help session")), Some(words("--help")));
+        for line in ["kb why x", "kbb", "--help", "--version", "-h", "-V", "help"] {
+            assert_eq!(session_words(&words(line)), None, "{line}");
+        }
+    }
+
+    #[test]
+    fn the_help_fits_a_screen_and_names_what_to_type() {
+        let help = <Cli as clap::CommandFactory>::command()
+            .render_help()
+            .to_string();
+        assert!(help.lines().count() <= 24, "{help}");
+        assert!(help.lines().all(|row| row.len() <= 80), "{help}");
+        for said in ["writfold ", "writfold login", "writfold kb"] {
+            assert!(help.contains(said), "{said}: {help}");
+        }
+    }
 
     #[test]
     fn the_agent_is_found_beside_us_then_on_the_path() -> Result<(), Box<dyn std::error::Error>> {

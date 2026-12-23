@@ -98,6 +98,8 @@ pub struct Stands {
     pub modes: usize,
     pub sandbox: String,
     pub roots: usize,
+    /// The folders under home shown to commands (#1062).
+    pub shown: Vec<String>,
     pub files: Vec<String>,
     pub standings: Standings,
     /// The models a child may name besides the session's, each with its
@@ -184,6 +186,11 @@ pub fn status(scene: &Scene, stands: &Stands) -> (&'static str, Vec<Fact>) {
         sandbox = format!("{sandbox} · {roots} accepted");
     }
     facts.push(fact("sandbox", sandbox));
+    if !stands.shown.is_empty() {
+        let undo = "to take one back, delete its line in ~/.config/writfold/added-tool-roots";
+        let shown = format!("{} · {undo}", stands.shown.join(" · "));
+        facts.push(fact("read-only", shown));
+    }
     if !stands.files.is_empty() {
         facts.push(fact("instructions", stands.files.join(" · ")));
     }

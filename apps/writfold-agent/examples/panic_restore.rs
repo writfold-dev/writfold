@@ -8,11 +8,14 @@
 //!
 //!     panic_restore worker   a thread panics; the hook must restore
 //!     panic_restore leave    `Terminal::leave`, the normal exit
+//!     panic_restore choose   `writfold-agent choose`'s list, then a panic
 //!     panic_restore held KB  the drafts' lock is held, then a panic: the
 //!                            hook that drafts (#891) gives up and the process
 //!                            ends
 //!     panic_restore stuck    drafting never returns; the process ends
 //!     panic_restore twice    drafting panics; the process ends
+#[path = "../src/choose/screen.rs"]
+mod choose_screen;
 #[path = "../src/cursor.rs"]
 mod cursor;
 #[path = "../src/faults/hook.rs"]
@@ -64,8 +67,40 @@ fn out_of_range() {
     let _ = rows[at];
 }
 
+/// The list's own hold on the terminal (#1155): painted, then a panic.
+fn choosing() {
+    let columns = choose_screen::size().map_or(80, |size| size.0);
+    let Ok(mut screen) = choose_screen::Screen::open() else {
+        say("no terminal\n");
+        std::process::exit(2);
+    };
+    let drawn = screen
+        .wait(Duration::from_millis(1))
+        .and_then(|_| screen.paint(&[("a row".to_owned(), 5)], columns))
+        .and_then(|()| screen.erase(columns));
+    if drawn.is_err() {
+        std::process::exit(2);
+    }
+    std::mem::forget(screen);
+    say("\r\nready\r\n");
+    let worker = std::thread::spawn(|| {
+        std::thread::sleep(Duration::from_millis(300));
+        out_of_range();
+    });
+    #[expect(
+        clippy::let_underscore_must_use,
+        reason = "the worker's panic payload is not needed here"
+    )]
+    let _ = worker.join();
+    std::thread::sleep(Duration::from_secs(30));
+}
+
 fn main() {
     let mode = std::env::args().nth(1).unwrap_or_default();
+    if mode == "choose" {
+        choosing();
+        return;
+    }
     let Ok(term) = terminal::Terminal::enter() else {
         say("no terminal\n");
         std::process::exit(2);

@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="876" height="322" viewBox="0 0 876 322" role="img" aria-label="Uninstall: It removes the files the installer placed and nothing a person made. What it keeps is named with the command that removes it, so nothing is left behind unseen.">
+<title>Uninstall: It removes the files the installer placed and nothing a person made. What it keeps is named with the command that removes it, so nothing is left behind unseen.</title>
+<rect width="876" height="322" rx="10" fill="#1A1917"/>
+<g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="14" fill="#E8E4DA">
+<text y="33" xml:space="preserve"><tspan x="18.0" fill="#918D84">$ curl -fsSL https://writfold.dev/install.sh | sh -s -- --uninstall</tspan></text>
+<text y="55" xml:space="preserve"><tspan x="18.0" fill="#A9B4F4">◆</tspan><tspan x="34.8" fill="#FAF8F2" font-weight="700">Writfold</tspan><tspan x="102.0" fill="#E8E4DA"> 0.6.1</tspan><tspan x="152.4" fill="#918D84"> · uninstall</tspan></text>
+<path d="M38.2 64v11h5.0" fill="none" stroke="#66625B" stroke-width="1.3"/>
+<text y="77" xml:space="preserve"><tspan x="43.2" fill="#918D84"> removes from ~/.local/bin: writfold, writfold-agent, writfold-crawl</tspan></text>
+<path d="M38.2 86v11h5.0" fill="none" stroke="#66625B" stroke-width="1.3"/>
+<text y="99" xml:space="preserve"><tspan x="43.2" fill="#918D84"> keeps what you made: your sign-in and settings, your KBs, the Claude Code plugin, the PATH line</tspan></text>
+<text y="121" xml:space="preserve"><tspan x="18.0" fill="#5DBB74">●</tspan><tspan x="34.8" fill="#FAF8F2" font-weight="700">writfold</tspan><tspan x="177.6" fill="#918D84">removed</tspan></text>
+<text y="143" xml:space="preserve"><tspan x="18.0" fill="#5DBB74">●</tspan><tspan x="34.8" fill="#FAF8F2" font-weight="700">writfold-agent</tspan><tspan x="177.6" fill="#918D84">removed</tspan></text>
+<text y="165" xml:space="preserve"><tspan x="18.0" fill="#5DBB74">●</tspan><tspan x="34.8" fill="#FAF8F2" font-weight="700">writfold-crawl</tspan><tspan x="177.6" fill="#918D84">removed</tspan></text>
+<path d="M38.2 174v11h5.0" fill="none" stroke="#66625B" stroke-width="1.3"/>
+<text y="187" xml:space="preserve"><tspan x="43.2" fill="#5DBB74"> removed · 3 files · 30.5 MiB</tspan></text>
+<path d="M38.2 196v11h5.0" fill="none" stroke="#66625B" stroke-width="1.3"/>
+<text y="209" xml:space="preserve"><tspan x="43.2" fill="#918D84"> kept · to remove them yourself:</tspan></text>
+<text y="231" xml:space="preserve"><tspan x="68.4" fill="#918D84">sign-in, settings</tspan><tspan x="211.2" fill="#E8E4DA">   rm -r ~/.config/writfold ~/.local/state/writfold</tspan></text>
+<text y="253" xml:space="preserve"><tspan x="68.4" fill="#918D84">the plugin</tspan><tspan x="152.4" fill="#E8E4DA">          claude plugin uninstall writfold@writfold</tspan></text>
+<text y="275" xml:space="preserve"><tspan x="68.4" fill="#918D84">the PATH line</tspan><tspan x="177.6" fill="#E8E4DA">       the line of ~/.bashrc marked &quot;added by the Writfold installer&quot;</tspan></text>
+<text y="297" xml:space="preserve"><tspan x="68.4" fill="#918D84">your KBs</tspan><tspan x="236.4" fill="#918D84">are yours and are not listed: ~/kb, and each project&#x27;s own</tspan></text>
+</g>
+</svg>

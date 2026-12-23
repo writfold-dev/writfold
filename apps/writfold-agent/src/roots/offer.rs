@@ -7,6 +7,10 @@
 //! holds a sign-in are never offered. The program found is looked at, never
 //! run. A repository's file has no part in this: the answers live in
 //! `~/.config/writfold/added-tool-roots`, each with the project it is for.
+//!
+//! A program may load from beside its folder (#1062, `loads`): those folders
+//! are named with it, never a whole `PREFIX`, never through a link, and
+//! never beside a `bin` of the home folder itself.
 use super::{Roots, credentials, signin::bars_a_root, state_dir};
 use std::collections::BTreeMap;
 use std::io::Write;
@@ -77,7 +81,12 @@ impl Shared {
             state.roots = roots;
             let Some(home) = home else { return };
             let tree = std::fs::canonicalize(tree).unwrap_or_else(|_| tree.to_owned());
-            for folder in kept(&home, &tree) {
+            for folder in kept(&home, &tree, false) {
+                state
+                    .heard
+                    .insert(folder, hear(Heard::Nothing, true, false));
+            }
+            for folder in kept(&home, &tree, true) {
                 let heard = hear(Heard::Nothing, true, true);
                 state.heard.insert(folder.clone(), heard);
                 if binds(fits(&folder, &home, &tree, &state.roots), heard) {
@@ -93,9 +102,12 @@ impl Shared {
         self.with(|state| state.present = present);
     }
 
-    /// The roots as they are now.
+    /// The roots as they are now. A git database that was shown and has a
+    /// sign-in since, by a later fetch, is not among them.
     pub fn now(&self) -> Roots {
-        self.with(|state| state.roots.clone())
+        let mut roots = self.with(|state| state.roots.clone());
+        roots.bind.retain(|folder| !cargo::tells_a_sign_in(folder));
+        roots
     }
 
     /// `call` named `name`, which the sandbox does not have and `file` on
@@ -105,17 +117,34 @@ impl Shared {
             let Some((home, tree)) = state.at.clone() else {
                 return Met::Nothing;
             };
-            let folders: Vec<PathBuf> = (folders(file, &home).into_iter())
-                .filter(|f| !f.starts_with(&tree) && !state.roots.path.contains(f))
+            let new = |f: &PathBuf| !f.starts_with(&tree) && !state.roots.bind.contains(f);
+            let chain: Vec<PathBuf> = folders(file, &home).into_iter().filter(&new).collect();
+            if !chain.iter().all(|f| fits(f, &home, &tree, &state.roots)) {
+                return Met::Nothing;
+            }
+            // A folder it loads from that may not be shown does not hide the rest.
+            let (loads, left_out): (Vec<PathBuf>, Vec<PathBuf>) =
+                (loads::beside(file, &chain, &home).into_iter())
+                    .filter(&new)
+                    .partition(|f| fits(f, &home, &tree, &state.roots));
+            // A folder of the links inside one of those is shown with it.
+            let chain: Vec<PathBuf> = (chain.into_iter())
+                .filter(|f| !loads.iter().any(|whole| f.starts_with(whole)))
                 .collect();
-            if folders.is_empty() || !folders.iter().all(|f| fits(f, &home, &tree, &state.roots)) {
+            let folders: Vec<PathBuf> = chain.iter().chain(&loads).cloned().collect();
+            if folders.is_empty() {
                 return Met::Nothing;
             }
             let heard = |f: &PathBuf| state.heard.get(f).copied().unwrap_or(Heard::Nothing);
             if !(folders.iter()).all(|f| offers(state.present, true, heard(f))) {
                 return Met::Hidden(folders);
             }
-            let words = words(name, &folders, &home);
+            let named = loads::Named {
+                chain: &chain,
+                loads: &loads,
+                left_out: &left_out,
+            };
+            let words = loads::words(name, named, &home);
             if question(&words).flaw().is_some() {
                 return Met::Hidden(folders);
             }
@@ -164,7 +193,7 @@ impl Shared {
             if shown.is_empty() {
                 return Some("nothing was added; commands see what they saw".to_owned());
             }
-            let saved = keep(&home, &tree, &shown);
+            let saved = keep(&home, &tree, &shown, true);
             let named = named(&shown, &home);
             for folder in shown {
                 bind(&mut state.roots, folder);
@@ -191,7 +220,9 @@ fn fits(folder: &Path, home: &Path, tree: &Path, roots: &Roots) -> bool {
         .is_some_and(|s| !s.contains(char::is_control));
     // With the operator's file unread, what they added is unknown.
     let sign_in = roots.problem.is_some()
+        || (named_library(folder) && !stands(folder))
         || bars_a_root(folder, home, &roots.signin)
+        || cargo::tells_a_sign_in(folder)
         || !credentials(folder).is_ok_and(|found| found.is_empty());
     plain
         && fit(
@@ -221,13 +252,24 @@ fn folders(file: &Path, home: &Path) -> Vec<PathBuf> {
     found
 }
 
+/// The folders under home on the links of `file`, and what it loads from
+/// beside them: what a box names for one program.
+fn beside_links(file: &Path, home: &Path) -> Vec<PathBuf> {
+    let mut all = folders(file, home);
+    all.extend(loads::beside(file, &all, home));
+    all
+}
+
 fn bind(roots: &mut Roots, folder: PathBuf) {
-    if roots.path.contains(&folder) {
+    if roots.bind.contains(&folder) {
         return;
     }
+    cargo::point(roots, &folder);
+    if !loads::holds_no_program(&folder) && !cargo::is_registry(&folder) && folder.is_dir() {
+        roots.path.push(folder.clone());
+    }
     // `fits` saw every entry and found no credential file.
-    roots.bind.push(folder.clone());
-    roots.path.push(folder);
+    roots.bind.push(folder);
 }
 
 /// A folder as the operator reads it.
@@ -244,22 +286,6 @@ fn named(folders: &[PathBuf], home: &Path) -> String {
     all.join(" and ")
 }
 
-fn words(name: &str, folders: &[PathBuf], home: &Path) -> String {
-    let ask = "read-only in this project, until you remove";
-    match folders {
-        [one] => format!(
-            "{name} is installed at {}, which commands cannot see. Show that folder {ask} it?",
-            shown(one, home)
-        ),
-        [first, rest @ ..] => format!(
-            "{name} is installed at {}, a link into {}; commands cannot see either. Show these folders {ask} them?",
-            shown(first, home),
-            named(rest, home)
-        ),
-        [] => String::new(),
-    }
-}
-
 fn question(words: &str) -> Question {
     let option = |label: &str, says: &str| (label.to_owned(), says.to_owned());
     Question {
@@ -274,25 +300,26 @@ fn question(words: &str) -> Question {
     }
 }
 
-fn file(home: &Path) -> PathBuf {
-    state_dir(home).join("added-tool-roots")
+fn file(home: &Path, yes: bool) -> PathBuf {
+    let name = if yes { "added" } else { "refused" };
+    state_dir(home).join(format!("{name}-tool-roots"))
 }
 
-/// The folders said yes to in `tree`: one `tree<TAB>folder` a line, and only
+/// The folders said yes to in `tree`, or said no to: one `tree<TAB>folder` a line, and only
 /// a folder that still is what its line names.
-fn kept(home: &Path, tree: &Path) -> Vec<PathBuf> {
-    let text = std::fs::read_to_string(file(home)).unwrap_or_default();
+fn kept(home: &Path, tree: &Path, yes: bool) -> Vec<PathBuf> {
+    let text = std::fs::read_to_string(file(home, yes)).unwrap_or_default();
     (text.lines())
         .filter_map(|line| line.split_once('\t'))
         .filter(|(of, _)| Path::new(of) == tree)
         .map(|(_, folder)| PathBuf::from(folder))
-        .filter(|folder| std::fs::canonicalize(folder).is_ok_and(|real| real == *folder))
+        .filter(|folder| libs::stands(folder))
         .collect()
 }
 
 /// One line of the file is one answer, so a path with a control character in
 /// it is not written.
-fn keep(home: &Path, tree: &Path, folders: &[PathBuf]) -> std::io::Result<()> {
+fn keep(home: &Path, tree: &Path, folders: &[PathBuf], yes: bool) -> std::io::Result<()> {
     let split = |path: &Path| path.to_string_lossy().chars().any(char::is_control);
     if split(tree) || folders.iter().any(|folder| split(folder)) {
         return Err(std::io::Error::new(
@@ -304,12 +331,21 @@ fn keep(home: &Path, tree: &Path, folders: &[PathBuf]) -> std::io::Result<()> {
     let mut out = std::fs::OpenOptions::new()
         .create(true)
         .append(true)
-        .open(file(home))?;
+        .open(file(home, yes))?;
     for folder in folders {
         writeln!(out, "{}\t{}", tree.display(), folder.display())?;
     }
     Ok(())
 }
 
+mod cargo;
+mod first;
+mod left;
+mod libs;
+mod loads;
+pub use cargo::is_registry;
+pub use cargo::only_the_registry;
+pub use first::{First, Machine, wanted};
+pub use libs::{named_library, stands};
 #[cfg(test)]
 mod tests;

@@ -6,15 +6,24 @@
 curl -fsSL https://writfold.dev/install.sh | sh
 ```
 
-It prints its plan, downloads the static binary from the GitHub release,
-checks its SHA-256, writes `~/.local/bin/writfold`, and asks before adding
-the Claude Code plugin. No sudo, no edits to shell startup files. Add `-s -- --dry-run` to see the plan without installing, or
-`-s -- --no-plugin` to skip the plugin.
+That installs `writfold`, the command you type, and `writfold-agent`, the coding agent it starts. Then go to a project, type `writfold`, and `/login` inside it signs in to OpenAI (or set `OPENAI_API_KEY`). [Starting the harness](harness.md#starting-it) says which KB and run it uses.
 
-Add `-s -- --agent` (or set `WRITFOLD_AGENT=1`) to also install the native harness, `writfold-agent`, next to `writfold`.
-It is downloaded and checked the same way (its release `.sha256` file, and the checksum the installer pins for its default version),
-and nothing is installed unless both binaries verify. The installer never asks about it: it is installed only when `--agent` is given. Then type `writfold` in a terminal: with no arguments it starts the harness, and `/login` inside it signs in to
-OpenAI (or set `OPENAI_API_KEY`). [Starting the harness](harness.md#starting-it) says which KB and run it uses.
+The installer says what it will install before its first request, downloads each file from the GitHub release, and installs nothing until every file's SHA-256 matches the release's `.sha256` file and the checksum the installer carries for its version. The files go to `~/.local/bin`. It uses no sudo, edits no shell startup file and writes nothing under Claude Code's folder itself. On a first install on a terminal it ends with one list of optional things, every row unticked: the Claude Code plugin (when `claude` is on `PATH`) and the crawler. Under the list, the focused row shows what ticking it would run, fetch and write. Space or the row's number ticks it, Enter goes on with what is ticked, and Esc adds nothing. The list is drawn by the `writfold-agent` that was just checked and installed; the script itself reads no key. Without a terminal, with `TERM=dumb`, `--yes` or `--core`, and with `--version` of a release whose agent has no list, nothing is asked and one row names the option for each thing.
+
+Running the same command again updates: every Writfold file there is moved to the same release, nothing is asked, and when they are already this release's nothing is downloaded.
+
+Options go after `sh -s --`:
+
+| Option | What it does |
+|---|---|
+| `--dry-run` | Lists every address and path, and touches nothing |
+| `--core` | `writfold` alone: the project memory (`writfold kb`) and the hooks for Claude Code, without the agent |
+| `--plugin`, `--no-plugin` | Adds the Claude Code plugin without the list, or neither adds nor offers it |
+| `--crawl` | Also the [crawler](#the-crawler) |
+| `--version V`, `--prefix DIR` | Another release (checked against its own `.sha256` files only), another folder |
+| `--yes` | Shows no list |
+
+`--agent` and `WRITFOLD_AGENT=1`, from before the agent was part of every install, are still taken and change nothing.
 
 Writfold is a preview for one person and their agents, working on local
 clones; its formats and commands may still change between previews
@@ -54,7 +63,7 @@ The binary is static (musl, rustls); Git is its one native dependency. Linux x86
 
 ## The crawler
 
-Each release also carries `writfold-crawl-x86_64-linux-musl`, the [crawler](../rfcs/2026-12-19-crawl-in-the-monorepo.md) that fetches pages into a snapshot store (`writfold-crawl run --config crawl.toml --store DIR --out DIR`). It is a second static binary of the same release with its own checksum, built from the same commit, so its snapshot format and citations are the ones that release's `writfold` reads. Add `-s -- --crawl` (or set `WRITFOLD_CRAWL=1`) to have the installer fetch it too. It is verified against its release `.sha256` file and the checksum the installer pins for its default version, with `--agent` and `--crawl` combinable, and nothing is installed unless every binary verifies. Or fetch it by hand the way `writfold` is fetched above:
+Each release also carries `writfold-crawl-x86_64-linux-musl`, the [crawler](../rfcs/2026-12-19-crawl-in-the-monorepo.md) that fetches pages into a snapshot store (`writfold-crawl run --config crawl.toml --store DIR --out DIR`). It is a second static binary of the same release with its own checksum, built from the same commit, so its snapshot format and citations are the ones that release's `writfold` reads. Add `-s -- --crawl` (or set `WRITFOLD_CRAWL=1`) to have the installer fetch it too. It is verified against its release `.sha256` file and the checksum the installer pins for its default version, and nothing is installed unless every binary verifies. Or fetch it by hand the way `writfold` is fetched above:
 
 ```sh
 curl -LO "$base/writfold-crawl-x86_64-linux-musl" -LO "$base/writfold-crawl-x86_64-linux-musl.sha256"
@@ -64,7 +73,7 @@ install -D -m 755 writfold-crawl-x86_64-linux-musl ~/.local/bin/writfold-crawl
 
 ## The harness
 
-The terminal harness is a third static binary of the same release, `writfold-agent-x86_64-linux-musl` ([#481](https://github.com/writfold-dev/writfold/issues/481)), with its own `.sha256`, built from the same commit by the same `scripts/release build`, and installed under the command name `writfold-agent` beside `writfold`. Core installs and works alone: the harness is not a dependency of `writfold`, and removing `writfold-agent` changes nothing about it. It shares Core's release train and version (`writfold-agent --version` and `writfold --version` agree), so the supported Core formats are those of the release it ships in: see [the format matrix](harness.md#which-core-formats-it-reads). The installer installs it with `--agent` (above); by hand:
+The terminal harness is a third static binary of the same release, `writfold-agent-x86_64-linux-musl` ([#481](https://github.com/writfold-dev/writfold/issues/481)), with its own `.sha256`, built from the same commit by the same `scripts/release build`, and installed under the file name `writfold-agent` beside `writfold`, which starts it. Core installs and works alone (`--core`): the harness is not a dependency of `writfold`, and removing `writfold-agent` changes nothing about Core. It shares Core's release train and version (both binaries report the same `--version`), so the supported Core formats are those of the release it ships in: see [the format matrix](harness.md#which-core-formats-it-reads). The installer installs it unless `--core` is given; by hand:
 
 ```sh
 curl -LO "$base/writfold-agent-x86_64-linux-musl" -LO "$base/writfold-agent-x86_64-linux-musl.sha256"

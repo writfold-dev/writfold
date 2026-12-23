@@ -13,6 +13,10 @@
 //! - `spent_never_requests`: with no fuel left, `spend` refuses.
 //! - `depth_bounded`, `fanout_bounded`: a spawn at depth zero, or with the
 //!   live-children limit reached, is refused.
+//! - `granted_can_work`: a granted child can make at least one request.
+//! - `parent_keeps_one`: a spawn leaves its parent at least one request.
+//! - `shares_fit`, `parent_keeps_a_share`, `order_does_not_matter`: the
+//!   spawns of one response share what the parent has ([`share`]).
 
 /// Model requests a child gets when nothing else is asked (owner, 18 December 2026).
 pub const DEFAULT_FUEL: u64 = 20;
@@ -48,6 +52,8 @@ pub enum Verdict {
     Full,
     /// Reserving would overflow the parent's account.
     Overflow,
+    /// The child would be given no request at all.
+    NoRequests,
 }
 
 /// A root's budget.
@@ -67,21 +73,38 @@ fn none() -> Budget {
     root(0, 0)
 }
 
-/// Reserve a child's budget out of the parent's: at most `asked` and at most
-/// what the parent has left. Returns the parent, the child and the verdict;
-/// a refusal changes nothing.
-pub fn child(parent: Budget, asked: u64, max_live: u8) -> (Budget, Budget, Verdict) {
+/// What each spawn of one response may be granted, of the `fuel` the parent
+/// held when the response arrived and the `together` spawns it asked for.
+/// The parent keeps one request, and a spawn that named no number counts it
+/// as one more sharer.
+pub fn share(fuel: u64, together: u64, named: bool) -> u64 {
+    let spare = if fuel == 0 { 0 } else { fuel - 1 };
+    if named {
+        let sharers = if together == 0 { 1 } else { together };
+        spare / sharers
+    } else if together == u64::MAX {
+        0
+    } else {
+        spare / (together + 1)
+    }
+}
+
+/// Reserve a child's budget out of the parent's: at most `asked`, at most
+/// its `cap` ([`share`]), and never the parent's last request. Returns the
+/// parent, the child and the verdict; a refusal changes nothing.
+pub fn child(parent: Budget, asked: u64, cap: u64, max_live: u8) -> (Budget, Budget, Verdict) {
     if parent.depth == 0 {
         return (parent, none(), Verdict::NoDepth);
     }
     if parent.live >= max_live {
         return (parent, none(), Verdict::Full);
     }
-    let grant = if asked < parent.fuel {
-        asked
-    } else {
-        parent.fuel
-    };
+    let spare = if parent.fuel == 0 { 0 } else { parent.fuel - 1 };
+    let allowed = if cap < spare { cap } else { spare };
+    let grant = if asked < allowed { asked } else { allowed };
+    if grant == 0 {
+        return (parent, none(), Verdict::NoRequests);
+    }
     if grant > u64::MAX - parent.reserved {
         return (parent, none(), Verdict::Overflow);
     }

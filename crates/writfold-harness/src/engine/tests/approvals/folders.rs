@@ -256,3 +256,14 @@ fn a_refusal_keeps_nothing_and_the_digest_names_the_folders() {
     });
     assert!(engine.kept_folders().is_empty());
 }
+
+/// With no operator no session approval counts, whatever the session holds
+/// (#1072): the call is refused, not run.
+#[test]
+fn with_no_operator_a_kept_folder_covers_nothing() {
+    let engine = kept();
+    let mut engine = engine.without_operator();
+    let out = judged(&mut engine, compound(1));
+    assert!(!ran(&out), "{out:?}");
+    assert!(detail(&out).is_none(), "and nothing is asked: {out:?}");
+}

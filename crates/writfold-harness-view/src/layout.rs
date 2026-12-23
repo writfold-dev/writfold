@@ -7,6 +7,8 @@ use crate::{
     working::lasted,
 };
 
+pub mod places;
+
 /// The display width of one character, supplied by the edge (the terminal
 /// decides it, not this crate).
 pub type Measure = fn(char) -> usize;
@@ -362,6 +364,7 @@ fn laid(block: &Block, room: Room, shown: (usize, bool)) -> Vec<Line> {
             let mut look = Look::new("❯ ", "  ", Tone::Dim, Tone::Strong);
             look.fill = Fill::Band;
             rows(&mut out, look, &block.head, room);
+            places::tone(&mut out, &block.head, &block.places);
         }
         BlockKind::Text => {
             let body = block.body.trim_end();
@@ -381,7 +384,12 @@ fn laid(block: &Block, room: Room, shown: (usize, bool)) -> Vec<Line> {
             for row in last_lines(&block.body, count) {
                 rows(
                     &mut out,
-                    Look::new("  ⎿ ", "    ", Tone::Faint, Tone::Dim),
+                    Look::new(
+                        "  ⎿ ",
+                        "    ",
+                        Tone::Faint,
+                        crate::scene::opening_tone(&block.head, row),
+                    ),
                     row,
                     room,
                 );

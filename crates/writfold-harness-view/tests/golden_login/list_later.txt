@@ -1,0 +1,75 @@
+######## 100
+  Login
+────────────────────────────────────────────────────────────────────────────────────────────────────
+
+  ❯ Alpha        ! sign-in ended   Alpha plan    a…@example.com
+    expired on 21 Dec, and Alpha did not renew it · enter signs in again
+
+    Beta Code    ● signed in       API key       …7f3a                               month 9% left
+    7 models · checked 23 Dec 13:58
+
+    Gamma (G)    ● environment key API key       GAMMA_API_KEY
+    set by the environment: unset it there to sign out · 5 models
+
+  A key in the environment wins over a stored sign-in.
+
+
+
+
+
+
+
+
+
+
+login · ↑↓ move · enter or a click opens · x signs out · esc back
+######## 80
+  Login
+────────────────────────────────────────────────────────────────────────────────
+
+  ❯ Alpha        ! sign-in ended   Alpha plan
+    a…@example.com · expired on 21 Dec, and Alpha did not renew it
+
+    Beta Code    ● signed in       API key                       month 9% left
+    …7f3a · 7 models · checked 23 Dec 13:58
+
+    Gamma (G)    ● environment key API key
+    GAMMA_API_KEY · set by the environment: unset it there to sign out
+
+  A key in the environment wins over a stored sign-in.
+
+
+
+
+
+
+
+
+
+
+login · ↑↓ move · enter or a click opens · x signs out · esc back
+######## 60
+  Login
+────────────────────────────────────────────────────────────
+
+  ❯ Alpha        ! sign-in ended
+    Alpha plan · a…@example.com
+
+    Beta Code    ● signed in                 month 9% left
+    API key · …7f3a · 7 models · checked 23 Dec 13:58
+
+    Gamma (G)    ● environment key
+    API key · GAMMA_API_KEY
+
+  A key in the environment wins over a stored sign-in.
+
+
+
+
+
+
+
+
+
+
+login · ↑↓ move · enter or a click opens · esc back

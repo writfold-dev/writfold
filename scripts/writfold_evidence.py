@@ -214,3 +214,8 @@ def verify_file(entry: dict) -> None:
         raise ValueError("Evidence must be an absolute, external regular file")
     if not path.is_file() or file_record(path) != entry:
         raise ValueError(f"Evidence bytes changed: {path}")
+
+
+if __name__ == "__main__":
+    # Run as a program it would do nothing and exit 0, which reads as a pass (#1141).
+    raise SystemExit("scripts/writfold_evidence.py is a module: run scripts/gate")

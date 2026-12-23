@@ -9,7 +9,7 @@ use std::sync::Arc;
 use writfold_harness::{
     drive::{Driver, Ports},
     engine::Engine,
-    event::{Command, Event, View},
+    event::{Event, View},
     id::AgentId,
     port::Model,
     turn::Ended,
@@ -20,6 +20,7 @@ use writfold_harness_view::{layout::Room, live::Composer, scene::Scene};
 mod opened;
 pub mod usage;
 pub(crate) use opened::journaled;
+use opened::shown;
 
 /// Where a session runs.
 #[derive(Clone)]
@@ -331,22 +332,22 @@ fn one_prompt(
         CorePolicy::open(&at.kb, &at.cwd, &at.session, at.clock).map_err(io::Error::other)?;
     policy.run = Some(at.run.clone());
     let set = tool_set(at, &policy);
+    let mut driver = Driver::default();
+    // Before anything is written for the session: it may be refused.
+    let (mut engine, first, mut file) = journaled(
+        &mut policy,
+        &at.session,
+        &mut driver,
+        (&mut *model, out, false),
+    )?;
     attach(&set.kb, &at.run).map_err(io::Error::other)?;
     let place = crate::faults::Place::of(at);
     crate::faults::watch(place.clone());
-    let mut driver = Driver::default();
-    let (mut engine, first, mut file) =
-        journaled(&policy, &at.session, &mut driver, (&mut *model, out))?;
     configure(&mut driver, at, &set, true)?; // a script has none to ask (#546)
     for line in exposed(&at.cwd) {
         writeln!(out, "{line}")?;
     }
-    let mut scene = Scene::default();
-    for command in first {
-        if let Command::Show(view) = command {
-            scene.apply(&view);
-        }
-    }
+    let mut scene = shown(first);
     instruct(at, &engine, &mut driver, (&mut *model, &mut policy));
     crate::profiles::tell((&at.kb, &at.cwd), &mut driver);
     driver.push(Event::SessionStart);

@@ -1010,3 +1010,8 @@ def default_refs(root: Path, version: str) -> str:
         return " ".join(f"#{i['number']}" for i in sorted(json.loads(done.stdout), key=lambda i: i["number"]))
     except ValueError:
         return ""
+
+
+if __name__ == "__main__":
+    # Run as a program it would do nothing and exit 0, which reads as a pass (#1141).
+    raise SystemExit("scripts/release_cut.py is a module: run scripts/release")

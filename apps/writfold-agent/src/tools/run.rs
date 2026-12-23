@@ -21,6 +21,7 @@ mod keep;
 mod said;
 pub(crate) mod sandbox;
 pub mod stops;
+mod unknown;
 
 use super::retain::Retained;
 use super::{failed, landed};
@@ -348,27 +349,54 @@ impl Tool for Run {
             folders: &more.write,
         };
         let cut = matches!(ended, Ended::Cancelled);
-        let observed = self.attributed(mounts, (&before, cached), cut, (call.id, &mut text));
+        let observed = self.attributed(mounts, (&before, cached), cut, call.id);
         if !open && matches!(ended, Ended::Exited(Some(code)) if code != 0) {
             text.push_str(&barred::no_sign_in(words.as_deref(), &roots));
+            text.push_str(crate::roots::only_the_registry(&roots, &text).unwrap_or_default());
+            if let Some(unloaded) = barred::unloaded(&text) {
+                let note = barred::library(call.id, unloaded, &self.roots);
+                text.push_str(&note);
+            }
+        }
+        if !open {
+            self.other_note(words.as_deref(), &tree, &mut text);
         }
         self.roots_note(&mut text);
         said::report(
             (ended, open, write || !more.write.is_empty(), want.timeout),
             &observed,
+            &self.known.told,
             &mut text,
         )
     }
 }
 
 impl Run {
+    /// A name a command starts that is not the file the operator's shell
+    /// starts (#1112): the program it named, and those a project's files
+    /// call for, which its own programs start by name.
+    fn other_note(&self, words: Option<&[String]>, tree: &std::path::Path, text: &mut String) {
+        let mut names = crate::roots::wanted(tree);
+        let named = words.and_then(<[String]>::first);
+        names.extend(named.map(String::as_str).filter(|name| !name.contains('/')));
+        names.sort_unstable();
+        names.dedup();
+        for (name, theirs, got) in self.roots.now().others(&names) {
+            text.push_str(&format!(
+                "\nnote: in a command `{name}` is {}, not {} as in your shell, which commands are not shown\nnext: tell the operator; the next start asks to show it\n",
+                got.display(),
+                theirs.display()
+            ));
+        }
+    }
+
     /// What the tool roots did or did not do, when it matters.
     fn roots_note(&self, text: &mut String) {
         let roots = self.roots.now();
         if let Some(why) = &roots.problem {
             text.push_str(&format!("\ntool roots: none bound: {why}\n"));
         } else if roots.waiting.is_some() {
-            text.push_str("\ntool roots: the project declares some and the operator has not accepted them, so nothing is bound\nnext: the operator runs `writfold-agent --kb DIR --run RUN --accept-tool-roots`\n");
+            text.push_str("\ntool roots: the project declares some and the operator has not accepted them, so nothing is bound\nnext: the operator runs `writfold --kb DIR --run RUN --accept-tool-roots`\n");
         }
     }
 }

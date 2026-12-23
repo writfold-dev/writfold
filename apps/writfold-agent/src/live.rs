@@ -125,7 +125,7 @@ pub(crate) fn panic_text(payload: &(dyn std::any::Any + Send)) -> &str {
         .unwrap_or("it gave no message")
 }
 
-/// What the host does about what happened: a rewind is told to the policy,
+/// What the host does about what happened: the policy follows it,
 /// the branch is said again after a call that may have moved it, and a
 /// journal that failed, which is Writfold's fault, is drafted (#891).
 fn follow(
@@ -138,9 +138,7 @@ fn follow(
         file.broke()
             .and_then(|at| crate::faults::journal(&place, at)),
     );
-    if (views.iter()).any(|view| matches!(view, View::Rewound { .. })) {
-        policy.rewound();
-    }
+    policy.saw(views);
     if (views.iter()).any(|view| matches!(view, View::CallFinished { .. })) {
         views.push(View::Branch(crate::start::branch(&at.cwd)));
     }
@@ -257,10 +255,16 @@ fn work(
 /// The words of a reply, painted as they arrive: views from the wire, never
 /// events, never journaled.
 fn sink(seen: &Sender<Vec<View>>) -> crate::provider::Sink {
-    let words = seen.clone();
-    Arc::new(move |agent, text| {
-        let text = text.to_owned();
-        drop(words.send(vec![View::Delta { agent, text }]));
+    let painted = seen.clone();
+    Arc::new(move |agent, heard| {
+        let view = match heard {
+            crate::provider::Heard::Words(words) => View::Delta {
+                agent,
+                text: words.to_owned(),
+            },
+            crate::provider::Heard::Resting(seconds) => View::Resting { agent, seconds },
+        };
+        drop(painted.send(vec![view]));
     })
 }
 
@@ -323,8 +327,12 @@ fn open(at: &Where, model: &mut dyn Model) -> io::Result<Opened> {
     session::attach(&set.kb, &at.run).map_err(io::Error::other)?;
     let mut driver = Driver::default();
     let mut found = Vec::new();
-    let (engine, mut first, file) =
-        session::journaled(&policy, &at.session, &mut driver, (model, &mut found))?;
+    let (engine, mut first, file) = session::journaled(
+        &mut policy,
+        &at.session,
+        &mut driver,
+        (model, &mut found, true),
+    )?;
     let found = String::from_utf8_lossy(&found);
     let lines = found.lines().map(str::to_owned);
     first.extend(lines.chain(session::exposed(&at.cwd)).map(|text| {
@@ -373,9 +381,10 @@ pub fn interactive(
     let made_from = source.clone();
     let record = at.record();
     let kept = record.clone();
+    let replayed = tape.replaying();
     let make =
         move |choice: ModelChoice| maker(choice, tape.clone(), made_from.clone(), record.clone());
-    play::play(at, &make, limit, (choice, ids), (source, kept))
+    play::play(at, &make, limit, (choice, ids), (source, kept, replayed))
 }
 
 /// How a session's thread makes its model.
@@ -386,7 +395,7 @@ fn maker(
     record: crate::usage::Record,
 ) -> Make {
     Box::new(move |sink| {
-        let mut model = crate::provider::OpenAi::from_source(choice, tape, source, false)?;
+        let mut model = crate::provider::Adapter::from_source(choice, tape, source, false)?;
         model.set_live(sink);
         model.set_record(record);
         let cancel = model.canceller();
@@ -400,6 +409,7 @@ fn maker(
 mod hear;
 mod looks;
 mod models;
+mod offer;
 pub mod play;
 mod report;
 mod reports;
