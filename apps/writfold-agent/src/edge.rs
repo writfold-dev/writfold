@@ -9,7 +9,7 @@
 use crate::editor::Draft;
 use crate::full::Move;
 use crate::queue::{Queue, Taken};
-use crate::recall::Recall;
+use crate::recall::{Pending, Recall};
 use crossterm::event::{
     Event as Key, KeyCode, KeyEvent, KeyEventKind, KeyModifiers, MouseButton, MouseEventKind,
 };
@@ -446,11 +446,17 @@ impl Merge for Input {
 
 /// The loop's end of the input queue; dropping it closes the queue, which
 /// ends the reader's next send.
-pub struct Keys(Queue<Input>);
+pub struct Keys(Queue<Input>, Option<Pending>);
+
+/// How long leaving waits for the history to be written.
+const KEPT: Duration = Duration::from_secs(2);
 
 impl Drop for Keys {
     fn drop(&mut self) {
         self.0.close();
+        if let Some(history) = &self.1 {
+            history.wait(KEPT);
+        }
     }
 }
 
@@ -463,9 +469,9 @@ pub fn input(shared: Arc<Shared>) -> Keys {
 /// The same, with the prompts of earlier sessions to recall (#454).
 pub fn input_with(shared: Arc<Shared>, recall: Recall) -> Keys {
     let queue = Queue::new(QUEUE);
-    let to = queue.clone();
+    let (to, history) = (queue.clone(), recall.pending());
     std::thread::spawn(move || reader(&to, shared, recall));
-    Keys(queue)
+    Keys(queue, history)
 }
 
 /// Wait for input until `timeout`, or with no timer at all when `None`.

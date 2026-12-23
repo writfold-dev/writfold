@@ -3,11 +3,11 @@
 //! `find`, `context`, a ticket and a proposed investigation, and every
 //! way an input can be incomplete, conflicting or unsafe, none of which
 //! prints a patch. Two clones give byte-identical patches.
+mod own_home;
 #[path = "catalog/support.rs"]
 mod support;
 
 use std::path::Path;
-use std::process::Command;
 use support::*;
 #[path = "scratch/mod.rs"]
 mod scratch;
@@ -228,7 +228,7 @@ fn the_documented_csv_export_feeds_a_catalog() -> Result {
     )?;
     let recipe =
         Path::new(env!("CARGO_MANIFEST_DIR")).join("../../docs/guide/recipes/csv-to-catalog.py");
-    let out = Command::new("python3")
+    let out = crate::own_home::command("python3")
         .arg(&recipe)
         .arg(k.0.join("exports/equipment.csv"))
         .output()?;

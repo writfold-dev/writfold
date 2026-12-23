@@ -7,7 +7,6 @@
 use std::io::{Read, Write};
 use std::net::TcpListener;
 use std::path::{Path, PathBuf};
-use std::process::Command;
 use std::sync::{Arc, Mutex};
 use writfold_runtime::testdir::Dir;
 
@@ -26,7 +25,7 @@ fn put(path: &Path, text: &str) -> TestResult {
 }
 
 fn git(dir: &Path, args: &[&str]) -> TestResult {
-    let status = Command::new("git")
+    let status = writfold_runtime::testdir::command("git")
         .arg("-C")
         .arg(dir)
         .args(["-c", "user.email=t@example.invalid", "-c", "user.name=t"])
@@ -124,7 +123,7 @@ fn serve(streams: Vec<&'static str>) -> TestResult<(String, Arc<Mutex<Vec<String
 }
 
 fn agent(kb: &Path, run: &str, base: &str, key: Option<&str>) -> TestResult<(String, i32)> {
-    let mut command = Command::new(env!("CARGO_BIN_EXE_writfold-agent"));
+    let mut command = writfold_runtime::testdir::command(env!("CARGO_BIN_EXE_writfold-agent"));
     command
         .env("TMPDIR", kb.with_file_name("tmp"))
         .current_dir(kb)

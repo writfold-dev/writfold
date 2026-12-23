@@ -247,7 +247,7 @@ fn a_repositorys_profile_is_spawned_and_an_undeclared_one_starts_nothing() -> Te
     let out = writfold_app::kb::main(&words, kb.clone());
     assert_eq!(out.code, 0, "{}{}", out.stdout, out.stderr);
     put(&script_of(&kb), NAMED)?;
-    let out = Command::new(env!("CARGO_BIN_EXE_writfold-agent"))
+    let out = writfold_runtime::testdir::command(env!("CARGO_BIN_EXE_writfold-agent"))
         .env("TMPDIR", kb.with_file_name("tmp"))
         .current_dir(&app)
         .arg("--kb")

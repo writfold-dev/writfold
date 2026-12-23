@@ -6,7 +6,6 @@
 //! a stop still owed after the limit ends unsettled, with its draft (#467).
 use serde_json::Value;
 use std::path::{Path, PathBuf};
-use std::process::Command;
 use writfold_runtime::testdir::Dir;
 
 type TestResult<T = ()> = Result<T, Box<dyn std::error::Error>>;
@@ -41,7 +40,7 @@ fn put(path: &Path, text: &str) -> TestResult {
 }
 
 fn git(dir: &Path, args: &[&str]) -> TestResult {
-    let status = Command::new("git")
+    let status = writfold_runtime::testdir::command("git")
         .arg("-C")
         .arg(dir)
         .args(["-c", "user.email=t@example.invalid", "-c", "user.name=t"])
@@ -98,24 +97,10 @@ fn world(name: &str) -> TestResult<(Dir, PathBuf, String)> {
     Ok((dir, kb, run))
 }
 
-/// The built agent with a home of the test's own, so that it neither reads
-/// nor writes the files of whoever runs the tests.
-fn program(kb: &Path) -> Command {
-    let home = kb.with_file_name("home");
-    let mut command = Command::new(env!("CARGO_BIN_EXE_writfold-agent"));
-    command
-        .env("TMPDIR", kb.with_file_name("tmp"))
-        .env("HOME", &home)
-        .env("XDG_CONFIG_HOME", home.join("config"))
-        .env("XDG_STATE_HOME", home.join("state"))
-        .env("XDG_DATA_HOME", home.join("data"))
-        .env("XDG_CACHE_HOME", home.join("cache"));
-    command
-}
-
 fn agent(kb: &Path, run: &str, session: &str) -> TestResult<(String, i32)> {
     let script = script_of(kb);
-    let out = program(kb)
+    let out = writfold_runtime::testdir::command(env!("CARGO_BIN_EXE_writfold-agent"))
+        .env("TMPDIR", kb.with_file_name("tmp"))
         .current_dir(kb)
         .arg("--kb")
         .arg(kb)

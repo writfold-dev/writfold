@@ -1,11 +1,12 @@
 //! The delivery guard judges every routed command of a line, through the
 //! real binary (#393): with no `unclassified` key, a ready post followed
 //! by a second routed post in the same line is refused for the second.
+mod own_home;
 use serde_json::Value;
 use std::fs;
 use std::io::Write;
 use std::path::{Path, PathBuf};
-use std::process::{Command, Stdio};
+use std::process::Stdio;
 
 type Result<T = (), E = Box<dyn std::error::Error>> = std::result::Result<T, E>;
 const WRITFOLD: &str = env!("CARGO_BIN_EXE_writfold");
@@ -25,7 +26,7 @@ impl Drop for Root {
 }
 
 fn git(kb: &Path, args: &[&str]) -> Result {
-    let ok = Command::new("git")
+    let ok = crate::own_home::command("git")
         .current_dir(kb)
         .env("GIT_CONFIG_GLOBAL", "/dev/null")
         .env("GIT_AUTHOR_NAME", "t")
@@ -88,7 +89,7 @@ fn kb() -> Result<(Root, PathBuf)> {
 
 /// Run the binary in `kb` with `stdin`; stdout.
 fn writfold(kb: &Path, args: &[&str], stdin: &str) -> Result<String> {
-    let mut child = Command::new(WRITFOLD)
+    let mut child = crate::own_home::command(WRITFOLD)
         .args(args)
         .current_dir(kb)
         .env("HOME", kb.join("../home"))

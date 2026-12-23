@@ -2,10 +2,11 @@
 //! hook hands the session's ID to later shell commands (`CLAUDE_ENV_FILE`),
 //! a verb run with `WRITFOLD_SESSION` writes and reads that session's
 //! pointer, and a shell without it reads the clone's shared pointer.
+mod own_home;
 use std::fs;
 use std::io::Write;
 use std::path::{Path, PathBuf};
-use std::process::{Command, Output, Stdio};
+use std::process::{Output, Stdio};
 
 type Result<T = (), E = Box<dyn std::error::Error>> = std::result::Result<T, E>;
 const WRITFOLD: &str = env!("CARGO_BIN_EXE_writfold");
@@ -38,7 +39,7 @@ fn kb(root: &Path) -> Result<PathBuf> {
         &["add", "-A"],
         &["-c", "commit.gpgsign=false", "commit", "-q", "-m", "kb"],
     ] {
-        let ok = Command::new("git")
+        let ok = crate::own_home::command("git")
             .current_dir(&kb)
             .env("GIT_CONFIG_GLOBAL", "/dev/null")
             .env("GIT_AUTHOR_NAME", "t")
@@ -57,7 +58,7 @@ fn kb(root: &Path) -> Result<PathBuf> {
 
 /// Run `writfold args` in `root` for `session` (none: a plain shell).
 fn run(root: &Path, args: &[&str], env: &[(&str, &str)], stdin: &str) -> Result<Output> {
-    let mut command = Command::new(WRITFOLD);
+    let mut command = crate::own_home::command(WRITFOLD);
     command
         .args(args)
         .current_dir(root)
