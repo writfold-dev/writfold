@@ -1,12 +1,12 @@
 //! A completed response, as the engine's steps.
-use super::{OpenAi, stream, tools};
+use super::{Adapter, tools, wire};
 use writfold_harness::{event::Used, id::AgentId, port::ModelStep};
 
-impl OpenAi {
+impl Adapter {
     /// A completed response as steps. A call the engine cannot take fails
     /// the whole response: nothing partial is run. The calls of one response
     /// are one step, started together and answered in the order written.
-    pub(super) fn steps(&mut self, agent: AgentId, reply: stream::Reply) -> Vec<ModelStep> {
+    pub(super) fn steps(&mut self, agent: AgentId, reply: wire::Reply) -> Vec<ModelStep> {
         let mut taken = Vec::new();
         for one in &reply.calls {
             if one.id.is_empty() {

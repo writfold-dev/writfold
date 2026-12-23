@@ -122,7 +122,12 @@ impl Turn {
             .ok()
             .and_then(|beat| SHAPES.get(beat.rem_euclid(SHAPES.len())).copied());
         let glyph = shape.filter(|_| !still).unwrap_or(STILL);
+        let resting;
         let word = match scene.phase() {
+            Phase::Resting(seconds) => {
+                resting = format!("The provider is busy, asking again in {seconds}s");
+                resting.as_str()
+            }
             Phase::Starting => "Starting",
             Phase::Asking => "Waiting for you",
             Phase::Running => "Working",

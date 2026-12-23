@@ -19,6 +19,7 @@ fn made_up(base: &'static str) -> Provider {
         base,
         base_var: "ACME_BASE_URL",
         oauth: None,
+        wire: super::wire::Wire::Responses,
     }
 }
 
@@ -225,7 +226,7 @@ fn a_name_in_full_and_bare_is_one_model() -> TestResult {
         assert_eq!(full(typed), format!("openai/{id}"));
         let key = Secret::new(KEY.into())?;
         let endpoint = Endpoint::new("http://127.0.0.1:1/v1".into(), key);
-        let mut model = crate::provider::OpenAi::new(endpoint, "other".into());
+        let mut model = crate::provider::Adapter::new(endpoint, "other".into());
         let choice = ModelChoice {
             id: typed.into(),
             effort: None,
@@ -233,7 +234,7 @@ fn a_name_in_full_and_bare_is_one_model() -> TestResult {
         model.choose(AgentId::MAIN, &choice);
         model.choose(AgentId(1), &choice);
         for agent in [AgentId::MAIN, AgentId(1)] {
-            let body = model.body(agent);
+            let body = model.body(agent).unwrap_or_default();
             assert!(body.contains(&format!("\"model\":\"{id}\"")), "{body}");
         }
     }
