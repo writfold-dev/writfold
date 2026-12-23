@@ -37,6 +37,19 @@ fn ask(text: &str, args: &str) -> Value {
     json!({"question": text, "options": options, "many": question.many, "typed": question.typed})
 }
 
+fn read(path: &str, args: &str) -> Value {
+    let (range, plain) = crate::tools::read::form(args);
+    let mut map = serde_json::Map::new();
+    map.insert("path".into(), json!(path));
+    if !range.is_empty() {
+        map.insert("range".into(), json!(range));
+    }
+    if plain {
+        map.insert("plain".into(), json!(true));
+    }
+    Value::Object(map)
+}
+
 /// The arguments of a call of `tool`, as JSON text.
 pub fn encode(tool: &str, subject: &str, args: &str) -> String {
     let with = |key: &str| {
@@ -45,8 +58,7 @@ pub fn encode(tool: &str, subject: &str, args: &str) -> String {
         Value::Object(map)
     };
     match tool {
-        "read" if args.is_empty() => json!({"path": subject}),
-        "read" => json!({"path": subject, "range": args}),
+        "read" => read(subject, args),
         "search" => match subject.strip_prefix("--paths ") {
             Some(glob) => {
                 let mut map = object(args);

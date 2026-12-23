@@ -17,6 +17,7 @@ A line marked **fix** changed an answer that was wrong; anything depending on th
 - **`/model` does what it says.** A choice made while a turn runs is used by that turn's next request; it waited for the turn to end. A running child keeps its model. A name your plan does not list, or an effort the model does not take, is refused at once; `--force` sets it anyway. The list shows each model's efforts, the status box the effort you set, and a request the provider refused ends `failed`, not `stopped by you` (#973).
 - **fix: `kb brief` lists the commits since the last checkpoint.** It gave Git the checkpoint's date without a time, which Git reads as that day at the time of day it is now, so commits of that day went missing. It now counts from the checkpoint's time, and says so in a note.
 - **Breaking: agent profiles are `writfold-agent-profile/2`.** Change the `schema` line of each file in `.writfold/agents/`.
+- **`read` shows line numbers** ([#968](https://github.com/writfold-dev/writfold/issues/968)): each line after its number and `│`. `"plain": true` returns the bytes as they are, and `edit` refuses a `before` pasted with the numbers.
 
 ## v0.6.0-dev.88
 

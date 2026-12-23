@@ -10,7 +10,7 @@ mod deliver;
 mod edit;
 mod ignored;
 pub(crate) mod kb;
-mod read;
+pub(crate) mod read;
 mod retain;
 pub(crate) mod run;
 mod search;
