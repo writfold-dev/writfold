@@ -164,3 +164,30 @@ fn a_real_elf_program_with_an_origin_runpath_loads_after_one_yes() -> TestResult
     assert!(ran.text.contains("loaded 7"), "{}", ran.text);
     Ok(())
 }
+
+#[test]
+fn an_npm_whose_own_files_are_not_shown_says_so_in_one_line() -> TestResult {
+    let (_dir, home, _) = made("run-npm")?;
+    let lib = home.join("node/lib");
+    let npm = lib.join("node_modules/npm/bin/npm-cli.js");
+    let bin = home.join("node/bin");
+    for folder in [npm.parent().ok_or("parent")?, &bin] {
+        std::fs::create_dir_all(folder).map_err(|e| e.to_string())?;
+    }
+    std::fs::write(&npm, "").map_err(|e| e.to_string())?;
+    std::fs::set_permissions(&npm, std::fs::Permissions::from_mode(0o755))
+        .map_err(|e| e.to_string())?;
+    std::os::unix::fs::symlink(&npm, bin.join("npm")).map_err(|e| e.to_string())?;
+    let mut roots = Roots {
+        bind: vec![bin.clone()],
+        path: vec![bin],
+        ..Roots::default()
+    };
+    let words = ["npm".to_owned(), "test".to_owned()];
+    let said = barred::no_npm(Some(&words), &roots, Some(&home));
+    let line = "\nnote: npm cannot run here yet: it needs files in ~/node/lib, which is not shown to commands (writfold-dev/writfold#1112)\n";
+    assert_eq!(said, line);
+    roots.bind.push(lib);
+    assert_eq!(barred::no_npm(Some(&words), &roots, Some(&home)), "");
+    Ok(())
+}

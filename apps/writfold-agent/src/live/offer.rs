@@ -97,12 +97,16 @@ pub(super) fn box_of(first: &First, home: &Path) -> Offer {
     }
     let left_out = first.left_out.iter().map(|folder| {
         let bin = folder.with_file_name("bin");
-        let who = match bin.is_dir() {
-            true => format!("Programs in {}", shown(&bin, home)),
-            false => "Programs that need it".to_owned(),
+        let npm = std::fs::canonicalize(bin.join("npm"));
+        let says = if npm.is_ok_and(|real| real.starts_with(folder)) {
+            "npm will not run in commands yet, nor a node that loads from there.".to_owned()
+        } else if bin.is_dir() {
+            format!("Programs in {} may not start.", shown(&bin, home))
+        } else {
+            "Programs that need it may not start.".to_owned()
         };
         let folder = shown(folder, home);
-        format!("{folder}, which may hold a sign-in. {who} may not start.")
+        format!("{folder}, which may hold a sign-in. {says}")
     });
     Offer {
         programs: (programs.into_iter())

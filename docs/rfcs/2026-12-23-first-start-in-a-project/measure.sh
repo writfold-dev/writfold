@@ -8,7 +8,8 @@
 #   bash docs/rfcs/2026-12-23-first-start-in-a-project/measure.sh
 #
 # With `accept` it runs the acceptance of #1062 instead of the table: in each
-# layout a first start, one yes at the box, and the measured commands.
+# layout a first start, one yes at the box, and the measured commands. The
+# node row fails until #1112.
 set -u
 repo=$(git rev-parse --show-toplevel)
 made=$repo/target/measure
