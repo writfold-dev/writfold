@@ -44,7 +44,7 @@ mod tests;
 
 pub use digest::due_at;
 pub use limits::key_page;
-pub use live::Sink;
+pub use live::{Heard, Sink};
 pub use tape::Tape;
 #[cfg(test)]
 pub(crate) use tape::redact;
@@ -378,7 +378,7 @@ impl Model for OpenAi {
             &self.endpoint,
             &body,
             &self.cancels.flag(agent),
-            &mut |bytes| tap.bytes(bytes),
+            &mut |tapped| tap.heard(tapped),
         );
         self.finish(agent, got)
     }
@@ -413,7 +413,7 @@ impl Model for OpenAi {
             pool::WIDTH,
             |(body, flag, mut tap, unfit)| match unfit {
                 Some(why) => Err(why.into()),
-                None => tape.post(endpoint, body, &flag, &mut |b| tap.bytes(b)),
+                None => tape.post(endpoint, body, &flag, &mut |tapped| tap.heard(tapped)),
             },
         )
         .into_iter()

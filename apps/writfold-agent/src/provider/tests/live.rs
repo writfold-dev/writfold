@@ -2,7 +2,9 @@
 //! painted text equals the reply's text however the stream is chunked, and
 //! on a stream that drips, words are seen before the response ends.
 use super::*;
-use crate::provider::{Endpoint, OpenAi, Secret, live::Tap, sse::Sse, wire::responses::Reader};
+use crate::provider::{
+    Endpoint, Heard, OpenAi, Secret, live::Tap, sse::Sse, wire::responses::Reader,
+};
 use std::io::{Read, Write};
 use std::net::TcpListener;
 use std::sync::{Arc, Mutex, mpsc};
@@ -15,7 +17,10 @@ fn painted(stream: &str, split: usize) -> (String, String) {
     let said = Arc::new(Mutex::new(String::new()));
     let sink = said.clone();
     let mut tap = Tap::new(
-        Some(Arc::new(move |_, words: &str| {
+        Some(Arc::new(move |_, heard: Heard<'_>| {
+            let Heard::Words(words) = heard else {
+                return;
+            };
             if let Ok(mut all) = sink.lock() {
                 all.push_str(words);
             }
@@ -50,7 +55,10 @@ fn the_painted_words_equal_the_reply_text_split_anywhere() {
         let said = Arc::new(Mutex::new(String::new()));
         let sink = said.clone();
         let mut tap = Tap::new(
-            Some(Arc::new(move |_, words: &str| {
+            Some(Arc::new(move |_, heard: Heard<'_>| {
+                let Heard::Words(words) = heard else {
+                    return;
+                };
                 if let Ok(mut all) = sink.lock() {
                     all.push_str(words);
                 }
@@ -118,7 +126,10 @@ fn a_drip_paints_words_before_the_response_ends_and_the_step_is_one_text() {
     let mut model = OpenAi::new(Endpoint::new(base, key), "test-model".into());
     let (words, seen) = mpsc::channel::<String>();
     let words = Mutex::new(words);
-    model.set_live(Arc::new(move |_, text| {
+    model.set_live(Arc::new(move |_, heard| {
+        let Heard::Words(text) = heard else {
+            return;
+        };
         if let Ok(tx) = words.lock() {
             let _ = tx.send(text.to_owned());
         }

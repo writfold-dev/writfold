@@ -81,6 +81,30 @@ fn the_word_is_what_the_turn_is_at() {
     assert_eq!(scene.phase(), Phase::Writing);
 }
 
+#[test]
+fn a_wait_for_a_busy_provider_is_said_until_it_is_over() {
+    let mut scene = scene();
+    let turn = Turn::began(&scene, 0, 0);
+    let line = |scene: &Scene| turn.rows(scene, 2_000, (true, false), ROOM)[0].text.clone();
+    let rest = |seconds| View::Resting {
+        agent: AgentId(1),
+        seconds,
+    };
+    scene.apply(&rest(5));
+    assert_eq!(
+        line(&scene),
+        "✻ The provider is busy, asking again in 5s… (2s)"
+    );
+    scene.apply(&rest(0));
+    assert_eq!(line(&scene), "✻ Thinking… (2s)");
+    scene.apply(&rest(5));
+    scene.apply(&View::TurnEnded {
+        agent: AgentId(1),
+        how: writfold_harness::turn::Ended::Interrupted,
+    });
+    assert_eq!(scene.phase(), Phase::Thinking, "an interrupt ends the wait");
+}
+
 /// A tip that names a command the list does not have would be a lie.
 #[test]
 fn every_command_a_tip_names_exists() {

@@ -2,7 +2,7 @@
 //! streams shaped as Kimi's and Z.ai's pages document them.
 use super::loopback::{Reply, ok, serve};
 use super::*;
-use crate::provider::{Endpoint, OpenAi, Secret, history::Item};
+use crate::provider::{Endpoint, Heard, OpenAi, Secret, history::Item};
 use crate::providers::{
     unoffered::{KIMI, ZAI},
     wire::{Chat, Wire},
@@ -566,4 +566,25 @@ fn a_session_under_policy_runs_the_same_over_both_wires() {
     let chat = run(on(vec![ok(CALL), ok(TEXT), ok(TEXT)], &KIMI).0);
     assert!(chat.0.len() > 4);
     assert_eq!(chat, responses);
+}
+
+/// The wait before a request is sent again is said, and its end.
+#[test]
+fn the_wait_to_ask_again_is_said() {
+    let body = json!({"error": {"code": "1302", "message": "Rate limit reached"}}).to_string();
+    let first = refused(429, "Retry-After: 1\r\n", &body);
+    let (mut model, _) = on(vec![first, ok(TEXT)], &ZAI);
+    let waits = Arc::new(Mutex::new(Vec::new()));
+    let log = waits.clone();
+    model.set_live(Arc::new(move |_, heard| {
+        if let (Heard::Resting(seconds), Ok(mut all)) = (heard, log.lock()) {
+            all.push(seconds);
+        }
+    }));
+    let steps = model.next(MAIN, &prompt("hi"));
+    assert_eq!(steps.last(), Some(&ModelStep::Done));
+    assert_eq!(
+        waits.lock().map(|all| all.clone()).unwrap_or_default(),
+        [1, 0]
+    );
 }

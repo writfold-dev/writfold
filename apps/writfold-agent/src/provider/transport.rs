@@ -100,6 +100,16 @@ pub struct Endpoint {
     pub chat: Option<&'static Chat>,
 }
 
+/// What the caller is told while a request is under way.
+#[derive(Clone, Copy, Debug)]
+pub enum Tapped<'a> {
+    /// The next bytes of the response.
+    Bytes(&'a [u8]),
+    /// A Chat Completions provider is busy: the request is sent again after
+    /// this long, and then nothing is waited for.
+    Wait(Duration),
+}
+
 /// A response's bytes, and how they ended.
 #[derive(Debug)]
 pub struct Got {
@@ -278,7 +288,7 @@ impl Endpoint {
         &self,
         body: &str,
         cancel: &AtomicBool,
-        tap: &mut dyn FnMut(&[u8]),
+        tap: &mut dyn FnMut(Tapped<'_>),
     ) -> Result<Got, Lost> {
         self.check()?;
         let mut made = 0u8;
@@ -293,7 +303,15 @@ impl Endpoint {
                     let Some(wait) = retry::admit(made, how, false) else {
                         return Err(lost);
                     };
+                    // Only the newer wire says it waits.
+                    let told = self.chat.is_some() && !wait.is_zero();
+                    if told {
+                        tap(Tapped::Wait(wait));
+                    }
                     nap(wait, cancel)?;
+                    if told {
+                        tap(Tapped::Wait(Duration::ZERO));
+                    }
                 }
             }
         }
@@ -305,7 +323,7 @@ impl Endpoint {
         &self,
         rx: &mpsc::Receiver<Msg>,
         cancel: &AtomicBool,
-        tap: &mut dyn FnMut(&[u8]),
+        tap: &mut dyn FnMut(Tapped<'_>),
     ) -> Result<Result<Got, (Failure, Lost)>, String> {
         let (begun, mut last) = (Instant::now(), Instant::now());
         let mut got = Got {
@@ -324,7 +342,7 @@ impl Endpoint {
                 Ok(Msg::Head(head)) => got.head = head,
                 Ok(Msg::Bytes(bytes)) => {
                     last = Instant::now();
-                    tap(&bytes);
+                    tap(Tapped::Bytes(&bytes));
                     got.body.extend_from_slice(&bytes);
                     if got.body.len() > self.limits.cap {
                         return Err("the response is too large".into());

@@ -48,6 +48,8 @@ pub enum Phase {
     Writing,
     /// The model has the turn and has said nothing yet.
     Thinking,
+    /// A busy provider is waited for before a request is sent again.
+    Resting(u64),
 }
 
 /// What a refusal block shows: where, why, the parts of Core's judged rows
@@ -171,6 +173,8 @@ pub struct Scene {
     pub waiting: Vec<String>,
     /// The start is taking a while (#927).
     pub starting: bool,
+    /// The seconds each agent's request waits to be sent again.
+    resting: std::collections::BTreeMap<AgentId, u64>,
     /// Words that were not sent, until the loop puts them in the editor.
     pub given_back: Option<String>,
     /// Each agent's last refused stop this turn: what an unsettled end
@@ -383,6 +387,9 @@ impl Scene {
         if !self.asks.is_empty() {
             return Phase::Asking;
         }
+        if let Some(seconds) = self.resting.values().max() {
+            return Phase::Resting(*seconds);
+        }
         let mut open = (self.blocks.iter().rev())
             .take_while(|block| block.kind != BlockKind::Prompt)
             .filter(|block| block.agent == AgentId::MAIN && block.open);
@@ -393,9 +400,18 @@ impl Scene {
         }
     }
 
+    fn rest(&mut self, agent: AgentId, seconds: u64) {
+        match seconds {
+            0 => self.resting.remove(&agent),
+            _ => self.resting.insert(agent, seconds),
+        };
+    }
+
     /// A turn ended: what is owed settles or is named in the status.
     fn turn_ended(&mut self, agent: AgentId, how: Ended) {
         self.close_text(agent);
+        // An interrupt ends a wait without a word.
+        self.resting.remove(&agent);
         if how == Ended::Settled {
             self.owed.retain(|(who, _)| *who != agent);
         }
@@ -487,6 +503,7 @@ impl Scene {
             View::Waiting { texts } => self.waiting.clone_from(texts),
             View::GivenBack { text } => self.gave_back(text),
             View::Delta { agent, text } => self.delta(*agent, text),
+            View::Resting { agent, seconds } => self.rest(*agent, *seconds),
             View::CallStarted {
                 agent,
                 call,

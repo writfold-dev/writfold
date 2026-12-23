@@ -10,7 +10,7 @@
 //! never in a recording.
 //! A response is kept as text (lossy for bytes that are not UTF-8).
 use super::limits::Head;
-use super::transport::{Endpoint, Got, Lost, Secret};
+use super::transport::{Endpoint, Got, Lost, Secret, Tapped};
 use serde_json::{Value, json};
 use std::io::Write;
 use std::path::Path;
@@ -113,7 +113,7 @@ impl Tape {
         endpoint: &Endpoint,
         body: &str,
         cancel: &AtomicBool,
-        tap: &mut dyn FnMut(&[u8]),
+        tap: &mut dyn FnMut(Tapped<'_>),
     ) -> Result<Got, Lost> {
         match self {
             Tape::Off => endpoint.post_tapped(body, cancel, tap),
