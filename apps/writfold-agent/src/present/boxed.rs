@@ -41,6 +41,17 @@ impl Asking {
 }
 
 impl Present {
+    /// A key for whichever box is in front.
+    pub(super) fn box_key(&mut self, key: decide::Key, scene: &Scene) -> Step {
+        if self.offering(scene) {
+            return self.offer_key(&key);
+        }
+        if self.reviewing(scene) {
+            return self.review_key(&key);
+        }
+        self.decide_key(key, scene)
+    }
+
     /// A key for the box: moving and typing answer nothing.
     pub(super) fn decide_key(&mut self, key: decide::Key, scene: &Scene) -> Step {
         let Some(boxed) = self.ask.boxed.as_mut() else {
