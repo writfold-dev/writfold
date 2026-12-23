@@ -79,3 +79,88 @@ fn a_loader_line_for_no_program_of_home_asks_nothing() {
     assert_eq!(note.as_deref(), Some(""));
     assert!(shared.ask_about(CallId(1)).is_none());
 }
+
+/// Build `PREFIX/bin/frob`, a real program that loads `PREFIX/lib/libfrob.so`
+/// through `$ORIGIN/../lib`. False where no compiler here links.
+fn compiled(prefix: &std::path::Path) -> Result<bool, String> {
+    let rustc = std::env::var_os("RUSTC").unwrap_or_else(|| "rustc".into());
+    // A toolchain that brings its own C compiler brings it beside itself.
+    let own = sandbox::find("rustc", &path_of_caller())
+        .and_then(|file| std::fs::canonicalize(file).ok())
+        .map(|file| file.with_file_name("cc"))
+        .filter(|cc| cc.exists());
+    let source = |name: &str, text: &str| {
+        let file = prefix.join(name);
+        std::fs::write(&file, text).map(|()| file)
+    };
+    let lib = source(
+        "frob.rs",
+        "#[unsafe(no_mangle)]\npub extern \"C\" fn part() -> i32 { 7 }\n",
+    )
+    .map_err(|e| e.to_string())?;
+    let main = source(
+        "main.rs",
+        "#[link(name = \"frob\")]\nunsafe extern \"C\" { safe fn part() -> i32; }\nfn main() { println!(\"loaded {}\", part()) }\n",
+    )
+    .map_err(|e| e.to_string())?;
+    let build = |args: &[&std::ffi::OsStr]| {
+        let mut command = std::process::Command::new(&rustc);
+        command.args(["--edition", "2024"]).args(args);
+        if let Some(cc) = &own {
+            command.arg(format!("-Clinker={}", cc.display()));
+        }
+        command.output().is_ok_and(|out| out.status.success())
+    };
+    let so = prefix.join("lib/libfrob.so");
+    let bin = prefix.join("bin/frob");
+    let from = format!("-Lnative={}", prefix.join("lib").display());
+    Ok(build(&[
+        "--crate-type=cdylib".as_ref(),
+        "--crate-name=frob".as_ref(),
+        "-o".as_ref(),
+        so.as_os_str(),
+        lib.as_os_str(),
+    ]) && build(&[
+        from.as_ref(),
+        "-Clink-arg=-Wl,-rpath,$ORIGIN/../lib".as_ref(),
+        "-o".as_ref(),
+        bin.as_os_str(),
+        main.as_os_str(),
+    ]))
+}
+
+fn path_of_caller() -> Vec<PathBuf> {
+    let own = std::env::var_os("PATH").unwrap_or_default();
+    std::env::split_paths(&own).collect()
+}
+
+#[test]
+fn a_real_elf_program_with_an_origin_runpath_loads_after_one_yes() -> TestResult {
+    let (_dir, home, prefix) = made("run-elf")?;
+    if !contained() {
+        return Ok(());
+    }
+    if !compiled(&prefix)? {
+        eprintln!("a_real_elf_program_with_an_origin_runpath skipped: no compiler here links");
+        return Ok(());
+    }
+    let run = tool("elf")?;
+    let roots = Roots {
+        bind: vec![prefix.join("bin")],
+        path: vec![prefix.join("bin")],
+        ..Roots::default()
+    };
+    run.roots.open(roots, Some(home), &run.tree);
+    run.roots.present(true);
+    let failed = run.run(&call("frob", serde_json::json!({})), &mut |_| {});
+    assert!(
+        failed.text.contains("could not load libfrob.so"),
+        "{}",
+        failed.text
+    );
+    let question = run.roots.ask_about(CallId(1)).ok_or("asked")?;
+    run.roots.answer(&question.text, "Yes");
+    let ran = run.run(&call("frob", serde_json::json!({})), &mut |_| {});
+    assert!(ran.text.contains("loaded 7"), "{}", ran.text);
+    Ok(())
+}
