@@ -36,8 +36,7 @@ pub fn crumb(scene: &Scene, agent: AgentId, room: Room) -> Line {
         .find(|row| row.agent == agent)
         .map_or((None, None), |row| rows::spent(scene, row));
     let numbers: Vec<String> = [time, used].into_iter().flatten().collect();
-    let cells = |text: &str| text.chars().map(room.measure).sum::<usize>();
-    let right = cells(&numbers.join(" · "));
+    let right = cells(&numbers.join(" · "), room);
     if right == 0 || room.width < right.saturating_mul(2) {
         return layout::fit_line(line, room);
     }
@@ -51,7 +50,7 @@ pub fn crumb(scene: &Scene, agent: AgentId, room: Room) -> Line {
     );
     let gap = room
         .width
-        .saturating_sub(cells(&line.text))
+        .saturating_sub(cells(&line.text, room))
         .saturating_sub(right);
     line.push(Tone::Plain, &" ".repeat(gap));
     for (at, number) in numbers.iter().enumerate() {
@@ -61,6 +60,13 @@ pub fn crumb(scene: &Scene, agent: AgentId, room: Room) -> Line {
         line.push(Tone::Dim, number);
     }
     line
+}
+
+/// The fewest cells a command is worth showing in.
+const SHOWN: usize = 6;
+
+fn cells(text: &str, room: Room) -> usize {
+    text.chars().map(room.measure).sum()
 }
 
 /// `main › task 1 · running 4m          214 lines`, above a task's output.
@@ -134,12 +140,27 @@ pub fn doing(name: &str, (from, end, following): (usize, usize, bool), total: us
 /// `stop tester? Run(cargo test) is running`, the agent fixed by identity
 /// at `x`. Nothing when the agent is gone.
 /// What the status line asks while a stop waits, for an agent or a task.
-pub fn asked_of(scene: &Scene, item: Item) -> Option<String> {
+/// A task's command is cut to what leaves the hint that follows on the row.
+pub fn asked_of(scene: &Scene, item: Item, room: Room) -> Option<String> {
     match item {
         Item::Agent(agent) => asked(scene, agent),
         Item::Task(id) => {
             let task = scene.tasks.iter().find(|task| task.id == id)?;
-            Some(format!("stop task {id}? {}", escape(&task.command)))
+            let question = format!("stop task {id}?");
+            // `╰─ » `, the question, a space, and ` · y stops task N · esc keeps it`.
+            let rest = format!("╰─ » {question}  · y stops task {id} · esc keeps it");
+            let left = room.width.saturating_sub(cells(&rest, room));
+            if left < SHOWN {
+                return Some(question);
+            }
+            let command = layout::fit(
+                &escape(&task.command),
+                Room {
+                    width: left,
+                    ..room
+                },
+            );
+            Some(format!("{question} {command}"))
         }
     }
 }

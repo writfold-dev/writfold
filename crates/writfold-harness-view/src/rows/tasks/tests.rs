@@ -209,3 +209,19 @@ fn an_opened_task_shows_its_output_harmless() {
     let none = crate::openview::task_output("true", "", room(40));
     assert!(none.iter().any(|line| line.text == "no output yet"));
 }
+
+/// However long the command, the hint of what `y` does stays on the row.
+#[test]
+fn the_question_leaves_room_for_what_answers_it() {
+    let scene = scene(None);
+    let hints = crate::status::hints(crate::status::Held::ConfirmTask(2));
+    for width in [60, 80, 100] {
+        let asked = crate::openview::asked_of(&scene, Item::Task(2), room(width));
+        let row = crate::status::doing(&asked.unwrap_or_default(), false, &hints, room(width));
+        assert!(
+            row.text.contains("stop task 2?") && row.text.ends_with("esc keeps it"),
+            "{width}: {:?}",
+            row.text
+        );
+    }
+}

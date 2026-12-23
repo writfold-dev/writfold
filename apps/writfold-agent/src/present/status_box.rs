@@ -88,7 +88,7 @@ impl Present {
     /// The status box: its fields as the scene says, then what the
     /// session is doing and the keys that act now.
     pub(super) fn status(&self, scene: &Scene, doing: &str, rows: usize, room: Room) -> [Line; 3] {
-        let asked = (self.picker.confirm).and_then(|item| openview::asked_of(scene, item));
+        let asked = (self.picker.confirm).and_then(|item| openview::asked_of(scene, item, room));
         let mailing = (self.picker.mailing)
             .and_then(|agent| scene.agents.iter().find(|row| row.agent == agent))
             .map(|row| format!("mail to {}", row.name));
