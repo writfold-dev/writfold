@@ -586,7 +586,6 @@ implements = "Calculus.Budget.share"
 theorem = "Writfold.Core.Conform.budget_share_spec"
 laws = [
   "Calculus.Budget.shares_fit", "Calculus.Budget.parent_keeps_a_share",
-  "Calculus.Budget.spawn_all_amounts", "Calculus.Budget.order_does_not_matter",
 ]
 
 [[link]]

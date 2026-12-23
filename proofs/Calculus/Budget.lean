@@ -191,8 +191,8 @@ theorem sum_le_of_each (l : List Nat) (c : Nat) (h : ∀ x ∈ l, x ≤ c) : l.s
 /-- All the spawns of a response together never take the parent's last
 request: what they are given adds up to less than it held. -/
 theorem shares_fit (fuel : Nat) (asks : List (Nat × Bool)) :
-    (asks.map (amount fuel asks.length)).sum ≤ fuel - 1 := by
-  have each : ∀ x ∈ asks.map (amount fuel asks.length),
+    (asks.map (fun a => min a.1 (share fuel asks.length a.2))).sum ≤ fuel - 1 := by
+  have each : ∀ x ∈ asks.map (fun a => min a.1 (share fuel asks.length a.2)),
       x ≤ (fuel - 1) / max asks.length 1 := by
     intro x hx
     obtain ⟨a, -, rfl⟩ := List.mem_map.mp hx
@@ -210,9 +210,10 @@ theorem shares_fit (fuel : Nat) (asks : List (Nat × Bool)) :
 much as any child it made in it. -/
 theorem parent_keeps_a_share (fuel : Nat) (asks : List (Nat × Bool)) (hf : 0 < fuel)
     (unnamed : ∀ a ∈ asks, a.2 = false) :
-    ∀ g ∈ asks.map (amount fuel asks.length),
-      g ≤ fuel - (asks.map (amount fuel asks.length)).sum := by
-  have each : ∀ x ∈ asks.map (amount fuel asks.length), x ≤ (fuel - 1) / (asks.length + 1) := by
+    ∀ g ∈ asks.map (fun a => min a.1 (share fuel asks.length a.2)),
+      g ≤ fuel - (asks.map (fun a => min a.1 (share fuel asks.length a.2))).sum := by
+  have each : ∀ x ∈ asks.map (fun a => min a.1 (share fuel asks.length a.2)),
+      x ≤ (fuel - 1) / (asks.length + 1) := by
     intro x hx
     obtain ⟨a, ha, rfl⟩ := List.mem_map.mp hx
     refine Nat.le_trans (Nat.min_le_right _ _) ?_
@@ -271,7 +272,7 @@ theorem order_does_not_matter (p : B) (maxLive : Nat) (asks other : List (Nat ×
     (hf : 0 < p.fuel) (ho : p.reserved + p.fuel ≤ fuelLimit) :
     (spawnAll p p.fuel asks.length maxLive asks).2.Perm
       (spawnAll p p.fuel asks.length maxLive other).2 := by
-  have fit := shares_fit p.fuel asks
+  have fit : (asks.map (amount p.fuel asks.length)).sum ≤ p.fuel - 1 := shares_fit p.fuel asks
   have perm := same.map (amount p.fuel asks.length)
   have total : (other.map (amount p.fuel asks.length)).sum =
       (asks.map (amount p.fuel asks.length)).sum := by

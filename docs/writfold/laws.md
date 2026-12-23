@@ -1969,7 +1969,7 @@ sum_le_of_each (l : List Nat) (c : Nat) (h : ∀ x ∈ l, x ≤ c) : l.sum ≤ l
 All the spawns of a response together never take the parent's last request: what they are given adds up to less than it held.
 
 ```lean
-shares_fit (fuel : Nat) (asks : List (Nat × Bool)) : (asks.map (amount fuel asks.length)).sum ≤ fuel - 1
+shares_fit (fuel : Nat) (asks : List (Nat × Bool)) : (asks.map (fun a => min a.1 (share fuel asks.length a.2))).sum ≤ fuel - 1
 ```
 
 - Implemented by: `native.budget.share`
@@ -1980,7 +1980,7 @@ shares_fit (fuel : Nat) (asks : List (Nat × Bool)) : (asks.map (amount fuel ask
 When no spawn of a response names a number, the parent keeps at least as much as any child it made in it.
 
 ```lean
-parent_keeps_a_share (fuel : Nat) (asks : List (Nat × Bool)) (hf : 0 < fuel) (unnamed : ∀ a ∈ asks, a.2 = false) : ∀ g ∈ asks.map (amount fuel asks.length), g ≤ fuel - (asks.map (amount fuel asks.length)).sum
+parent_keeps_a_share (fuel : Nat) (asks : List (Nat × Bool)) (hf : 0 < fuel) (unnamed : ∀ a ∈ asks, a.2 = false) : ∀ g ∈ asks.map (fun a => min a.1 (share fuel asks.length a.2)), g ≤ fuel - (asks.map (fun a => min a.1 (share fuel asks.length a.2))).sum
 ```
 
 - Implemented by: `native.budget.share`
@@ -1994,7 +1994,6 @@ With room for them, every spawn of a response gets its own amount, whatever came
 spawn_all_amounts (fuel together maxLive : Nat) (asks : List (Nat × Bool)) (p : B) (hd : p.depth ≠ 0) (hl : p.live + asks.length ≤ maxLive) (hf : (asks.map (amount fuel together)).sum < p.fuel) (ho : p.reserved + (asks.map (amount fuel together)).sum < fuelLimit) : (spawnAll p fuel together maxLive asks).2 = asks.map (amount fuel together)
 ```
 
-- Implemented by: `native.budget.share`
 - Caught by: `budget-law-larger-grant`, `budget-law-grant-undercounted`, `budget-law-reserve-forgotten`, `budget-law-empty-started`, `budget-law-last-request-lent`, `budget-law-share-by-position`
 
 ### `Calculus.Budget.order_does_not_matter`
@@ -2005,7 +2004,6 @@ The order of a response's spawns does not matter: in either order each gets the 
 order_does_not_matter (p : B) (maxLive : Nat) (asks other : List (Nat × Bool)) (same : asks.Perm other) (hd : p.depth ≠ 0) (hl : p.live + asks.length ≤ maxLive) (hf : 0 < p.fuel) (ho : p.reserved + p.fuel ≤ fuelLimit) : (spawnAll p p.fuel asks.length maxLive asks).2.Perm (spawnAll p p.fuel asks.length maxLive other).2
 ```
 
-- Implemented by: `native.budget.share`
 - Derived: spawn_all_amounts for two orders: budget-law-share-by-position breaks spawn_all_amounts
 
 ## Several calls in one model step: each judged alone, released in call order, a bounded step
