@@ -182,6 +182,15 @@ def wait_for(word, tries=60):
 
 
 
+def wait_for_row(words, tries=60):
+    """A table's row, whatever the columns' widths are (#1130)."""
+    for _ in range(tries):
+        time.sleep(0.25)
+        if any(words in ' '.join(line.split()) for line in screen()):
+            return
+    fail(f'never showed: {words}')
+
+
 def gone(word, tries=20):
     for _ in range(tries):
         time.sleep(0.25)
@@ -307,8 +316,8 @@ tmux('send-keys', 'Enter')
 wait_for('usage · overview')
 tmux('send-keys', '2')
 wait_for('usage · session · ← → tab · esc or q back')
-wait_for('reported                         2')
-wait_for('on gpt-6.2-sol                   1')
+wait_for_row('reported 2')
+wait_for_row('on gpt-6.2-sol 1')
 tmux('send-keys', 'Escape')
 time.sleep(0.5)
 tmux('send-keys', '-l', '/status')
