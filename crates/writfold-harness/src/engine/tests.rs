@@ -35,7 +35,7 @@ mod stopped;
 mod wayout;
 mod web_reach;
 
-// Test-only: the quality audit reads this file without its `cfg(test)` parent.
+// Test-only: the audit reads this file without its `cfg(test)` parent.
 #[cfg(test)]
 fn play() -> (
     Vec<View>,
@@ -177,7 +177,7 @@ fn a_blocked_stop_continues_the_turn_with_what_is_owed() {
 }
 
 /// The wait a set of commands asked a site under.
-// Test-only: the quality audit reads this file without its `cfg(test)` parent.
+// Test-only: the audit reads this file without its `cfg(test)` parent.
 #[cfg(test)]
 fn asked(commands: &[Command]) -> Option<Consult> {
     commands.iter().find_map(|command| match command {

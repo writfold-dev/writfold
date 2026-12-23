@@ -3,9 +3,12 @@
 //! opens, on a thread of its own, so typing never waits on it; it is the
 //! one list that asks the network. With an API key they are the provider's
 //! table, and nothing is asked. The operator's own `[model] ids` follow.
+use super::Live;
 use crate::{auth::Source, present::Present, provider};
 use std::sync::mpsc::{Receiver, TryRecvError, channel};
+use writfold_harness::event::Event;
 use writfold_harness_view::clock::Cause;
+use writfold_harness_view::scene::Scene;
 
 type Answer = Result<Vec<String>, String>;
 
@@ -23,29 +26,52 @@ pub struct Catalogue {
     state: State,
     /// Whether the rows are a plan's: another sign-in reads them again.
     plan: bool,
+    /// Where the lists of what subagents may use are.
+    files: crate::child_models::Files,
 }
 
-const KEYS: &str = "enter chooses · esc closes";
+const KEYS: &str = "enter chooses · ctrl+s subagents · esc closes";
 
 impl Catalogue {
-    pub fn new(source: Source, ids: Vec<String>) -> Self {
+    pub fn new(source: Source, ids: Vec<String>, at: &crate::session::Where) -> Self {
         Catalogue {
             source,
             ids,
             state: State::Unread,
             plan: false,
+            files: crate::child_models::Files::of(at),
         }
     }
 
-    fn show(&self, present: &mut Present, header: String, found: Vec<String>) {
+    fn show(&self, present: &mut Present, header: String, found: Vec<String>, whole: bool) {
         let mut all = found;
         for id in &self.ids {
             if !all.contains(id) {
                 all.push(id.clone());
             }
         }
-        present.offer(header, all.iter().map(|id| provider::models::known(id)));
+        present.offer(
+            header,
+            all.iter().map(|id| provider::models::known(id)),
+            whole,
+        );
+        present.marked(self.files.marks());
         present.clock.mark(Cause::Stream);
+    }
+
+    /// Allow or disallow `id` in the operator's file, and tell the session.
+    pub fn allow(&self, present: &mut Present, (id, on): (&str, bool), scene: &Scene, live: &Live) {
+        match self.files.allow(id, on) {
+            Ok(()) => {
+                let session = scene.model.clone();
+                let session = session.unwrap_or_else(|| present.models.used.clone());
+                let told = self.files.told(session).0;
+                super::play::send(live, Event::Children(Box::new(told)));
+            }
+            Err(why) => present.say(format!("not changed: {why}")),
+        }
+        present.marked(self.files.marks());
+        present.clock.mark(Cause::Input);
     }
 
     /// Read the models when the list is open and they are not read yet.
@@ -60,6 +86,7 @@ impl Catalogue {
                     present,
                     "reading the models your plan offers…".into(),
                     Vec::new(),
+                    false,
                 );
                 let (to, from) = channel();
                 let source = self.source.clone();
@@ -73,7 +100,8 @@ impl Catalogue {
                 self.state = State::Reading(from);
             }
             State::Unread if open => {
-                self.show(present, format!("models · {KEYS}"), provider::models::ids());
+                let ids = provider::models::ids();
+                self.show(present, format!("models · {KEYS}"), ids, false);
                 self.state = State::Read;
             }
             State::Reading(from) => {
@@ -84,12 +112,13 @@ impl Catalogue {
                 };
                 match answer {
                     Ok(found) => {
-                        self.show(present, format!("models your plan offers · {KEYS}"), found);
+                        let header = format!("models your plan offers · {KEYS}");
+                        self.show(present, header, found, true);
                         self.state = State::Read;
                     }
                     Err(why) => {
                         let header = format!("your plan's models could not be read: {why}");
-                        self.show(present, header, Vec::new());
+                        self.show(present, header, Vec::new(), false);
                         self.state = State::Failed;
                     }
                 }

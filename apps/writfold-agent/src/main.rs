@@ -13,6 +13,7 @@ pub const AGENT: &str = concat!("writfold/", env!("CARGO_PKG_VERSION"));
 mod attempts;
 mod auth;
 mod cancels;
+mod child_models;
 mod clipboard;
 mod core_policy;
 mod cursor;

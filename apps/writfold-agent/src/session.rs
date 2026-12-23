@@ -254,8 +254,10 @@ pub(crate) fn instruct(
     // may no longer be true. An edit needs a fresh read regardless.
     let resumed = (engine.applied() > 0).then_some(RESUMED);
     let declared = crate::declared::row(&policy.declared());
+    let models = crate::child_models::tell(at, driver, model);
     let row = (found.row.iter().map(String::as_str))
         .chain(declared.as_deref())
+        .chain(models.as_deref())
         .chain(resumed)
         .collect::<Vec<_>>()
         .join("\n\n");

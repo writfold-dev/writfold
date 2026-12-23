@@ -203,6 +203,7 @@ impl Engine {
             | Event::Revoke { .. }
             | Event::SessionStart
             | Event::Profiles(_)
+            | Event::Children(_)
             | Event::Instructions(_)
             | Event::Configure(_)
             | Event::Compact { .. }

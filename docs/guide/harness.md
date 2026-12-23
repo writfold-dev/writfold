@@ -28,7 +28,7 @@ The command is `writfold-agent`; Core stays `writfold` and installs alone. The h
 
 | Format | Read by the harness for |
 |---|---|
-| `writfold-agent-profile/1` | spawn by profile (#531) |
+| `writfold-agent-profile/2` | spawn by profile (#531) |
 | `writfold-guard-rule/1`, `writfold-guard-site/1`, `writfold-guard/1` | the policy at every site |
 | `writfold-harness/1` | the binding of a host's tool names |
 | `writfold-policy-pin/1` | the pinned policy |
@@ -239,6 +239,8 @@ interpreter of the program, and `ptrace` refused in a real sandbox with git, pyt
 still working), and the kernel and bubblewrap are trusted.
 The same sandbox, built by `writfold_runtime::contain`, contains a gate's command when `kb gate run` is called through the agent and the gate declares `outputs` ([gates](gates.md), [#456](https://github.com/writfold-dev/writfold/issues/456)); there the tree is read-only and only the declared outputs and `{artifacts}` are writable.
 Every `run` result that ran a command says what contains it in its last line (`... a seccomp denylist of N system calls (a denied call fails with EPERM); the kernel is still trusted`), so the fact is never only in this guide.
+
+**A rewrite with the same bytes** ([#955](https://github.com/writfold-dev/writfold/issues/955)). A file a command wrote again without changing it, as a test run does with its snapshots, is not listed as changed: the result says `11 files rewritten with the same bytes`. Before a command that could write, the harness digests the files it has no digest of yet; afterwards it digests again those whose time or inode alone moved. A file over 1 MiB, or past the 64 MiB one command reads, has no digest and is listed as changed, so the list can name too much and never too little.
 
 **What is not observed** ([#955](https://github.com/writfold-dev/writfold/issues/955)). The inventory leaves out the folders Git ignores whole: a folder that holds no tracked file and that itself matches an ignore rule, or whose own `.gitignore` is `*`. It is not descended, and the result of every command in a tree that has one says so (`not observed: target/, node_modules/ (ignored by Git)`, five names at most, then a count). A change inside one is not looked for: a command that could write (with `write`, a granted folder, or uncontained) and is seen to have changed nothing else is told `changed nothing outside the folders not observed`, never `changed nothing on disk`. Ignored files outside such a folder are still observed, as are `.git`, `.writfold/` and the KB. A folder that was walked before a command is walked after it, whatever the rules say by then. A tree that is in no repository is walked whole. The ignore rules are those of the repository (`.gitignore` files and `.git/info/exclude`); your global `core.excludesFile` is not read, so what only it ignores is observed. Git is asked without `core.fsmonitor`, hooks or `core.excludesFile`, so a repository's configuration cannot name a program to run or another file of rules; if it does not answer within 10 seconds, or fails, the result is `changes unknown`.
 
@@ -689,7 +691,9 @@ A table whose columns cannot each keep 8 cells (or their own width, if less) is 
 
 ### The model
 
-`/model` sets the model and its effort from the next request on, for the main agent and its children. The choice is journaled, so a resumed session keeps it. If the provider refuses the model, the next request fails with the provider's own words, and the choice stands until you make another.
+`/model` sets the model and its effort from the next request on. You may type it while a turn runs: the turn's next request already uses it. A child that is running keeps the model it started with, and a child started afterwards takes yours. The choice is journaled, so a resumed session keeps it, and the status box names the effort when it is not the model's own.
+
+A name your plan does not list is answered at once and not set, and so is an effort the model does not take. Add `--force` to set it anyway. The name is checked only once your plan's list has been read, which happens when `/model` first opens it. With an API key any name is taken. If the provider refuses a request, the turn ends `failed` with the provider's own words, and the choice stands until you make another.
 
 With a ChatGPT sign-in the list is what your plan offers, asked of the provider when the list first opens. If that fails, the header says why, and opening the list again asks again. With an API key the list is the models the harness knows, and nothing is asked. A model the harness does not know shows `window not known` and no efforts.
 
@@ -702,7 +706,38 @@ effort = "high"
 ids = ["another-model"]  # more rows for /model
 ```
 
-`--model-id` wins over the file, and `/model` wins over both. A project's file cannot name a model: a repository does not choose what you are billed for.
+`--model-id` wins over the file, and `/model` wins over both. A project's file cannot name the model of a session or add one for a child: a repository does not choose what you are billed for.
+
+#### A model for each child
+
+A `spawn` call and an agent profile may name the model and the effort a child runs on. You say which names are allowed, in your own `~/.config/writfold/harness.toml`:
+
+```toml
+[model]
+children = [
+  { id = "gpt-small", efforts = ["low", "medium"], note = "fast, for searches" },
+  { id = "gpt-main" },
+]
+```
+
+You do not have to write it by hand. In the `/model` list, `Ctrl+S` allows the model under the cursor for subagents, or disallows it, and the row says `subagents`. The first time, it asks and names the file. It changes only the `children` list and keeps your other lines and comments. A file it cannot read is left alone, and it says why. It never writes a project's file; a model the project's list removes says `removed by the project`. The change holds from the next spawn, and the model reads the new list with its next request.
+
+- A child may always run on the session's model. With no `children` list that is the only one, as before.
+- `efforts` caps what a child may ask of that model. Without it, any effort the model takes is allowed. `note` is one line the model reads.
+- A project's `.writfold/harness.toml` may hold a `children` list too. It can only remove models and efforts. A name your list lacks is not added, and the start says so.
+- The `spawn` call wins over the profile, and the profile over the session. The choice is made once, when the child starts, and it keeps it.
+- A name or an effort that the `spawn` call gives and you do not allow is refused before the child starts, with what is allowed. It costs no request.
+- A profile's name that you do not allow is not refused: the child runs on the session's model and the spawn's result says so. `strict = true` under `[model]` refuses it instead.
+- The spawn's result names what ran: `model=gpt-small effort=low source=spawn`.
+- If the provider refuses a child's model, the child ends and its report carries the provider's words.
+
+Where you see it:
+
+- A child on another model or effort than the main agent's has it after its name in the agent rows. A narrow terminal drops it before any number.
+- An opened child's first row says its model, effort and who named it.
+- `/usage` names the model on each agent's line. When more than one model was used, it adds each model's share.
+- `/status` lists what a child may use.
+- `/model` does not move a running child. A resumed session shows each child on the model it ran on: the choice is made again from the journal.
 
 ### Earlier sessions
 

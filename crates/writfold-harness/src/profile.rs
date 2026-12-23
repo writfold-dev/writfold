@@ -20,6 +20,10 @@ pub struct Profile {
     pub fuel: Option<u64>,
     /// It asks for a tree of its own.
     pub own: bool,
+    /// The model and the effort it asks to run on (#975). The operator's
+    /// list decides.
+    pub model: Option<String>,
+    pub effort: Option<String>,
     /// What its child may ask the operator for (#552); `None` leaves it to
     /// the spawn's own list. Met with the parent's own set, and narrowed
     /// further, never widened, by the spawn.

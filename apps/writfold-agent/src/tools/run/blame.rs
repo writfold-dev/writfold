@@ -15,6 +15,8 @@ pub(super) struct Observed {
     pub elsewhere: Vec<PathBuf>,
     /// The ignored folders that were not looked at.
     pub unseen: Vec<PathBuf>,
+    /// The files written again with the bytes they had (#955).
+    pub same: usize,
     /// Whether the tree before it was the last command's (#536).
     pub cached: bool,
 }
@@ -92,7 +94,9 @@ impl Run {
         (call, text): (CallId, &mut String),
     ) -> Observed {
         let after = Arc::new(inventory::take_after(at.tree, at.kb, before));
-        let changed = inventory::changed(before, &after);
+        let mut changed = inventory::changed(before, &after);
+        let digests = &self.known.digests;
+        let same = digests.unchanged(at.tree, (before, &after), &mut changed);
         let unseen = inventory::unseen(before, &after);
         for path in &changed {
             self.seen.moved(&at.tree.join(path));
@@ -123,6 +127,7 @@ impl Run {
             own,
             elsewhere,
             unseen,
+            same,
             cached,
         }
     }

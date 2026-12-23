@@ -14,6 +14,7 @@ fn room(width: usize) -> Room {
 
 fn full() -> Fields {
     Fields {
+        effort: None,
         model: Some("fable-5.2".into()),
         plan: false,
         folder: Some("~/work/harbor".into()),
@@ -331,4 +332,14 @@ fn the_pagers_row_fits_and_keeps_how_to_close_it() {
             .text
             .ends_with("the top, the end")
     );
+}
+
+#[test]
+fn a_set_effort_is_named_beside_the_model() {
+    let room = room(200);
+    let mut fields = full();
+    assert!(!facts(&fields, room).text.contains("effort"));
+    fields.effort = Some("low".into());
+    let line = facts(&fields, room).text;
+    assert!(line.contains("fable-5.2 · effort low"), "{line}");
 }

@@ -18,7 +18,7 @@ const SPAWNS: &str = r#"{"prompt": "Get it reviewed.",
 
 fn agent_toml(extra: &str) -> String {
     format!(
-        "schema = \"writfold-agent-profile/1\"\nid = \"reviewer\"\nskills = [\"verify-claims\"]\ntools = [\"repo.read\"]\n{extra}instructions = \"Review only the supplied change.\"\n"
+        "schema = \"writfold-agent-profile/2\"\nid = \"reviewer\"\nskills = [\"verify-claims\"]\ntools = [\"repo.read\"]\n{extra}instructions = \"Review only the supplied change.\"\n"
     )
 }
 
