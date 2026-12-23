@@ -5679,11 +5679,27 @@ lean = "writfold_core.site.block_again"
 theorems = [
   "Writfold.Core.Site.block_again_spec",
   "Writfold.Core.Site.block_bounded",
+  "Writfold.Core.Site.carried_not_blocked",
 ]
 total = "Writfold.Core.Site.block_again_spec"
 subsumes = ["TAU-N001", "TAU-P003"]
 mutants = [
   "block-ignores-limit",
+  "block-ignores-carried",
+]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/site.rs"
+function = "still_owed"
+lean = "writfold_core.site.still_owed"
+theorems = [
+  "Writfold.Core.Site.still_owed_spec",
+  "Writfold.Core.Site.carried_still_reported",
+]
+total = "Writfold.Core.Site.still_owed_spec"
+mutants = [
+  "carried-not-reported",
 ]
 
 [[claim]]

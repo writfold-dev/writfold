@@ -323,3 +323,72 @@ fn an_edit_in_an_excluded_repository_does_not_bring_the_rule_in() -> TestResult 
     assert!(out["decision"].is_null(), "{out}");
     Ok(())
 }
+
+/// What the last turn ended owing blocks no more in the next one (#932): it
+/// is told once, as context, until something brings the rule in again.
+#[test]
+fn an_obligation_carried_from_the_last_turn_does_not_block_again() -> TestResult {
+    let limit_one = format!("{RULE}action = \"block\"\n");
+    let w = ruled(&[("settle", &limit_one)])?;
+    let stop = |active: bool| fire(&w, "stop", json!({"stop_hook_active": active}));
+    let words = |out: &Value| out["hookSpecificOutput"]["additionalContext"].clone();
+    pre_post(&w, "Edit", "t1", json!({}));
+    assert_eq!(stop(false)["decision"], "block");
+    let spent = stop(true);
+    assert!(
+        spent["decision"].is_null() && words(&spent).is_null(),
+        "{spent}"
+    );
+    // The next turn does nothing that brings the rule in.
+    let next = stop(false);
+    assert!(next["decision"].is_null(), "{next}");
+    let told = words(&next);
+    let told = told.as_str().ok_or("the model is told")?;
+    assert!(
+        told.starts_with("still owed from an earlier turn: ") && told.contains("settle"),
+        "{told}"
+    );
+    let after = stop(false);
+    assert!(
+        after["decision"].is_null() && words(&after).is_null(),
+        "told once: {after}"
+    );
+    // Another call brings it in: what is owed is no longer only the old.
+    pre_post(&w, "Edit", "t2", json!({}));
+    assert_eq!(stop(false)["decision"], "block");
+    Ok(())
+}
+
+/// A rule without scope keys cannot tell one obligation from another, so it
+/// is never carried; a child's carried obligation is its own.
+#[test]
+fn carrying_needs_to_know_the_obligation_and_is_per_actor() -> TestResult {
+    let unscoped = "schema = \"writfold-guard-rule/1\"\nid = \"settle\"\nevent = \"stop\"\nrequire = [\"run.current\"]\naction = \"block\"\n";
+    let w = ruled(&[("settle", unscoped)])?;
+    let stop = |active: bool| fire(&w, "stop", json!({"stop_hook_active": active}));
+    assert_eq!(stop(false)["decision"], "block");
+    assert!(stop(true)["decision"].is_null());
+    assert_eq!(stop(false)["decision"], "block", "a new turn, as before");
+
+    let both = format!("{RULE}action = \"block\"\nagents = [\"*\"]\n");
+    let w = ruled(&[("settle", &both)])?;
+    let child = json!({"agent_id": "c1", "agent_type": "worker"});
+    let stop = |extra: &Value, active: bool| {
+        let mut event = extra.clone();
+        event["stop_hook_active"] = json!(active);
+        fire(&w, "subagent-stop", event)
+    };
+    pre_post(&w, "Edit", "t1", child.clone());
+    assert_eq!(stop(&child, false)["decision"], "block");
+    assert!(stop(&child, true)["decision"].is_null());
+    let again = stop(&child, false);
+    assert!(again["decision"].is_null(), "{again}");
+    assert_eq!(
+        again["hookSpecificOutput"]["hookEventName"], "SubagentStop",
+        "{again}"
+    );
+    // The main agent was never given its chance.
+    let main = fire(&w, "stop", json!({"stop_hook_active": false}));
+    assert_eq!(main["decision"], "block", "{main}");
+    Ok(())
+}

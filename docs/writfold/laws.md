@@ -16,7 +16,7 @@ regenerates this page in the same commit.
 
 ## Coverage
 
-`LAW_COVERAGE judged=378 declared_out=278 remainder=0 of 656`
+`LAW_COVERAGE judged=378 declared_out=279 remainder=0 of 657`
 
 *judged*: translated functions linked to a law; *declared_out*: functions the
 calculus is not about, with a reason; *remainder*: functions in neither, which
@@ -10607,7 +10607,8 @@ and the theorem that says what the absent key does.
 | `scope.segment` | glob matching of one segment (segment_iff) |
 | `scope.segments` | glob matching of a path (segments_iff) |
 | `scope.start` | the glob matcher's start cursor (start_spec) |
-| `site.block_again` | a bounded schedule for a blocking stop rule, not a judgment (block_again_spec, block_bounded) |
+| `site.block_again` | a bounded schedule for a blocking stop rule, not a judgment (block_again_spec, block_bounded, carried_not_blocked) |
+| `site.still_owed` | what a turn ends owing is reported: unmet and not blocking again, not a judgment (still_owed_spec, carried_still_reported) |
 | `store.basis` | which rule (head or pin) judges a store citation, from declaration flags (basis_pin_iff); the verdict it selects is linked through pinned |
 | `store.recorded` | whether a store's declaration lets a receipt stand in (code_recorded_iff); where one may is linked through use_recorded |
 | `target.agree_at` | inside choose_in; linked through it (agree_at_spec) |

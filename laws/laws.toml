@@ -3313,7 +3313,11 @@ why = "what a stop rule spends of the turn's blocks; an audit rule spends none (
 
 [[out]]
 function = "site.block_again"
-why = "a bounded schedule for a blocking stop rule, not a judgment (block_again_spec, block_bounded)"
+why = "a bounded schedule for a blocking stop rule, not a judgment (block_again_spec, block_bounded, carried_not_blocked)"
+
+[[out]]
+function = "site.still_owed"
+why = "what a turn ends owing is reported: unmet and not blocking again, not a judgment (still_owed_spec, carried_still_reported)"
 
 [[local]]
 type = "delivery.outbound.Class"

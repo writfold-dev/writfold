@@ -21,6 +21,8 @@ know how far they got with it (law S, `proofs/Calculus/Site.lean`).
   in any order.
 - `block_again_spec`, `block_bounded`: a blocking stop rule blocks only
   while its requirement is unmet, at most `limit` times.
+- `carried_not_blocked`, `carried_still_reported`: an obligation carried
+  from an earlier turn (#932) blocks no more and is still reported.
 -/
 
 open Aeneas Aeneas.Std Result
@@ -102,15 +104,35 @@ theorem stricter_open_left (a : site.Posture) :
     site.stricter .Open a ⦃ r => r = a ⦄ :=
   WP.spec_mono (stricter_spec .Open a) (fun r h => by rw [h]; cases a <;> rfl)
 
-theorem block_again_spec (u : Bool) (b l : Usize) :
-    site.block_again u b l ⦃ r => r = (u && decide (b.val < l.val)) ⦄ := by
+theorem block_again_spec (u c : Bool) (b l : Usize) :
+    site.block_again u c b l ⦃ r => r = (u && !c && decide (b.val < l.val)) ⦄ := by
   unfold site.block_again
-  cases u <;> simp
+  cases u <;> cases c <;> simp
 
 /-- At `limit` blocks a stop rule blocks no more. -/
-theorem block_bounded (u : Bool) (b l : Usize) (h : l.val ≤ b.val) :
-    site.block_again u b l ⦃ r => r = false ⦄ :=
-  WP.spec_mono (block_again_spec u b l) (fun r hr => by
-    rw [hr]; cases u <;> simp; omega)
+theorem block_bounded (u c : Bool) (b l : Usize) (h : l.val ≤ b.val) :
+    site.block_again u c b l ⦃ r => r = false ⦄ :=
+  WP.spec_mono (block_again_spec u c b l) (fun r hr => by
+    rw [hr]; cases u <;> cases c <;> simp; omega)
+
+/-- An obligation carried from an earlier turn blocks no more, whatever is
+left of the bound. -/
+theorem carried_not_blocked (u : Bool) (b l : Usize) :
+    site.block_again u true b l ⦃ r => r = false ⦄ :=
+  WP.spec_mono (block_again_spec u true b l) (fun r hr => by rw [hr]; cases u <;> rfl)
+
+theorem still_owed_spec (u again : Bool) :
+    site.still_owed u again ⦃ r => r = (u && !again) ⦄ := by
+  unfold site.still_owed
+  cases u <;> cases again <;> simp
+
+/-- What is owed and blocks no more is still reported: carrying is no way
+round a rule. -/
+theorem carried_still_reported (b l : Usize) :
+    (do
+      let again ← site.block_again true true b l
+      site.still_owed true again) ⦃ r => r = true ⦄ := by
+  unfold site.block_again site.still_owed
+  simp
 
 end Writfold.Core.Site

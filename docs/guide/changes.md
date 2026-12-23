@@ -10,6 +10,8 @@ A line marked **fix** changed an answer that was wrong; anything depending on th
 
 ## Unreleased
 
+- **fix: under a hook host a stop rule no longer blocks every turn for what the last one already ended owing** ([#932](https://github.com/writfold-dev/writfold/issues/932)). For a rule with scope keys, a turn that does nothing new to bring the rule in ends; the model is told once that it is still owed. A new call the rule takes blocks again.
+- `writfold kb agent`'s usage line no longer offers `view`, and `--from`, `--rel` and `--to` are refused for `agent` ([#988](https://github.com/writfold-dev/writfold/issues/988)).
 - **fix: a command is no longer blamed for what another program wrote while it ran** ([#954](https://github.com/writfold-dev/writfold/issues/954)). A change the sandbox rules out is listed apart (`meanwhile … could not write`), and is not a violation.
 - **fix: a tree with a build in it no longer ends every command `changes unknown`** ([#955](https://github.com/writfold-dev/writfold/issues/955)). Folders that Git ignores are not walked, and the result says which: `not observed: target/ (ignored by Git)`. A command that could write and changed nothing else says `changed nothing outside the folders not observed`. `search` counts an ignored folder once, not each file in it, and no longer reads your global `core.excludesFile`.
 
