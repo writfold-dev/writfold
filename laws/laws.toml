@@ -354,7 +354,7 @@ laws = ["Calculus.Approval.approval_never_lifts_deny", "Calculus.Approval.pass_n
 function = "native.approval.covers"
 implements = "Calculus.Approval.covers"
 theorem = "Writfold.Core.Conform.approval_covers_implements"
-laws = ["Calculus.Approval.compound_never_covered", "Calculus.Approval.cover_is_prefix", "Calculus.Approval.cover_same_reach", "Calculus.Approval.cover_includes_its_call", "Calculus.Approval.empty_covers_nothing"]
+laws = ["Calculus.Approval.compound_never_covered", "Calculus.Approval.cover_is_prefix", "Calculus.Approval.cover_same_reach", "Calculus.Approval.cover_includes_its_call", "Calculus.Approval.empty_covers_nothing", "Calculus.Approval.lasting_needs_its_own_yes"]
 
 [[link]]
 function = "native.approval.met_after"
@@ -390,13 +390,13 @@ laws = ["Calculus.Approval.secret_never_covered"]
 function = "native.approval.covers_folders"
 implements = "Calculus.Approval.coversFolders"
 theorem = "Writfold.Core.Conform.approval_covers_folders_implements"
-laws = ["Calculus.Approval.folders_cover_subset", "Calculus.Approval.folders_cover_read_only", "Calculus.Approval.secret_never_covered"]
+laws = ["Calculus.Approval.folders_cover_subset", "Calculus.Approval.folders_cover_read_only", "Calculus.Approval.secret_never_covered", "Calculus.Approval.folders_foreground_never_stays", "Calculus.Approval.folders_stays_covers_brief"]
 
 [[link]]
 function = "native.approval.covers_hosts"
 implements = "Calculus.Approval.coversHosts"
 theorem = "Writfold.Core.Conform.approval_covers_hosts_implements"
-laws = ["Calculus.Approval.hosts_cover_subset"]
+laws = ["Calculus.Approval.hosts_cover_subset", "Calculus.Approval.hosts_foreground_never_stays"]
 
 [[link]]
 function = "native.approval.declared"

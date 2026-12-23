@@ -108,8 +108,13 @@ refused with `next: run it in the foreground`.
 - The box that asks about the call says so in its head (`run, and leave
   it running`) and names what the task may write and reach.
 - A session approval made for a command line that was not lasting never
-  covers a lasting one, and the other way round. A session approval of
-  folders or of a host covers what it covers today.
+  covers a lasting one, and the other way round.
+- A session approval of folders or of a host made for a lasting call also
+  covers a foreground one. One made for a foreground call never covers a
+  lasting one: a host opened for a call of seconds is not a host opened
+  for eight hours unwatched.
+- The box for a lasting call says that it lasts, so the operator knows
+  what the yes is for.
 - In auto mode a contained task that asks nothing but ignored folders
   starts without a question, as the same `run` would.
 - With no operator, a task that would ask is refused, as a `run` is.
@@ -287,7 +292,7 @@ wake(idle, untold, last_end, wakes, limit, operator, owner_is_main) -> Wake | Wa
 | `task_within_run` | `Start` only if `native::run::admit` admits the same call. A task reaches nothing its foreground `run` would not: same site, same rules |
 | `task_always_contained` | Never `Start` for a call that asked `outside`, or where containment is not available |
 | `task_tree_read_only` | The bound of a `Start` never holds the work tree or a named folder as writable; its writable places are a subset of the unobserved folders the host named |
-| `lasting_needs_its_own_yes` | A session cover made for a call that was not lasting never passes a lasting one (`native::approval`'s cover gains the bit, and `cover_same_reach` is restated with it) |
+| `lasting_needs_its_own_yes` | A command's session cover never passes between lasting and not lasting, either way; a folder or host cover made for a foreground call never passes a lasting one (`native::approval`'s covers gain the bit) |
 | `limits_hold` | `Start` only below both limits |
 | `stop_names_identity` | `Stop(k)` ends task `k` and no other; a number is never used twice |
 | `owner_end_ends` | `OwnerEnded(a)` ends every task `a` owns; `session_end_ends` every task |
@@ -436,3 +441,6 @@ Each has a default, taken.
   with its owner and the session; a bounded wake when idle; Esc does not
   end the main agent's tasks. Limits: 4 a session, 2 an agent, 8 hours,
   3 wakes. Laws and the model before the engine.
+- 2026-12-23: the yes for folders and hosts gains the bit too, in one
+  direction: a yes to a lasting call covers a foreground one, never the
+  other way round.

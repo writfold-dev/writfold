@@ -4939,7 +4939,7 @@ settle_only_asks (d : Decision) (a : Option Answer) (h : d ≠ .ask) : settle d 
 A command that is not one plain argv is covered by no approval.
 
 ```lean
-compound_never_covered (g c : Reach) (words : List Nat) : covers g words c none = false
+compound_never_covered (g c : Reach) (gl l : Bool) (words : List Nat) : covers g gl words c l none = false
 ```
 
 - Implemented by: `native.approval.covers`
@@ -4950,7 +4950,7 @@ compound_never_covered (g c : Reach) (words : List Nat) : covers g words c none 
 With no session approval's words, nothing is covered.
 
 ```lean
-empty_covers_nothing (g c : Reach) (a : Option (List Nat)) : covers g [] c a = false
+empty_covers_nothing (g c : Reach) (gl l : Bool) (a : Option (List Nat)) : covers g gl [] c l a = false
 ```
 
 - Implemented by: `native.approval.covers`
@@ -4971,7 +4971,7 @@ isPrefix_iff (a b : List Nat) : isPrefix a b = true ↔ ∃ rest, b = a ++ rest
 An approval covers an argv only if its words are a non-empty prefix of it, word for word.
 
 ```lean
-cover_is_prefix (g c : Reach) (words argv : List Nat) (h : covers g words c (some argv) = true) : words ≠ [] ∧ ∃ rest, argv = words ++ rest
+cover_is_prefix (g c : Reach) (gl l : Bool) (words argv : List Nat) (h : covers g gl words c l (some argv) = true) : words ≠ [] ∧ ∃ rest, argv = words ++ rest
 ```
 
 - Implemented by: `native.approval.covers`
@@ -4982,11 +4982,22 @@ cover_is_prefix (g c : Reach) (words argv : List Nat) (h : covers g words c (som
 An approval covers only a call of the reach it was given for: network does not cover outside.
 
 ```lean
-cover_same_reach (g c : Reach) (words : List Nat) (argv : Option (List Nat)) (h : covers g words c argv = true) : g = c
+cover_same_reach (g c : Reach) (gl l : Bool) (words : List Nat) (argv : Option (List Nat)) (h : covers g gl words c l argv = true) : g = c
 ```
 
 - Implemented by: `native.approval.covers`
 - Caught by: `approval-law-cover-compound`, `approval-law-cover-reach`, `approval-law-cover-empty`
+
+### `Calculus.Approval.lasting_needs_its_own_yes`
+
+A command's approval never passes between a call that leaves it running and one that does not, either way.
+
+```lean
+lasting_needs_its_own_yes (g c : Reach) (gl l : Bool) (words : List Nat) (argv : Option (List Nat)) (h : covers g gl words c l argv = true) : gl = l
+```
+
+- Implemented by: `native.approval.covers`
+- Caught by: `approval-law-cover-lasting`
 
 ### `Calculus.Approval.isPrefix_take`
 
@@ -5003,7 +5014,7 @@ isPrefix_take (l : List Nat) (n : Nat) : isPrefix (l.take n) l = true
 The approval recorded from an answer on a call, its first `n ≥ 1` words, covers that call.
 
 ```lean
-cover_includes_its_call (g : Reach) (argv : List Nat) (n : Nat) (h : 0 < n) (hn : argv ≠ []) : covers g (argv.take n) g (some argv) = true
+cover_includes_its_call (g : Reach) (l : Bool) (argv : List Nat) (n : Nat) (h : 0 < n) (hn : argv ≠ []) : covers g l (argv.take n) g l (some argv) = true
 ```
 
 - Implemented by: `native.approval.covers`
@@ -5011,10 +5022,10 @@ cover_includes_its_call (g : Reach) (argv : List Nat) (n : Nat) (h : 0 < n) (hn 
 
 ### `Calculus.Approval.folders_cover_subset`
 
-Covered folders each lie under a granted one, by whole components.
+Covered folders each lie under an approved one, by whole components.
 
 ```lean
-folders_cover_subset (granted : List (List Nat)) (asked : List Folder) (h : coversFolders granted asked = true) : ∀ f ∈ asked, ∃ g ∈ granted, g ≠ [] ∧ ∃ rest, f.path = g ++ rest
+folders_cover_subset (granted stays : List (List Nat)) (asked : List Folder) (lasting : Bool) (h : coversFolders granted stays asked lasting = true) : ∀ f ∈ asked, ∃ g ∈ granted ++ stays, g ≠ [] ∧ ∃ rest, f.path = g ++ rest
 ```
 
 - Implemented by: `native.approval.covers_folders`
@@ -5025,7 +5036,7 @@ folders_cover_subset (granted : List (List Nat)) (asked : List Folder) (h : cove
 A call that asks to write any folder is never covered.
 
 ```lean
-folders_cover_read_only (granted : List (List Nat)) (asked : List Folder) (f : Folder) (hf : f ∈ asked) (hw : f.write = true) : coversFolders granted asked = false
+folders_cover_read_only (granted stays : List (List Nat)) (asked : List Folder) (lasting : Bool) (f : Folder) (hf : f ∈ asked) (hw : f.write = true) : coversFolders granted stays asked lasting = false
 ```
 
 - Implemented by: `native.approval.covers_folders`
@@ -5036,22 +5047,54 @@ folders_cover_read_only (granted : List (List Nat)) (asked : List Folder) (f : F
 A folder that holds a sign-in is never granted and never covered.
 
 ```lean
-secret_never_covered (granted : List (List Nat)) (asked : List Folder) (f : Folder) (hf : f ∈ asked) (hs : f.secret = true) : grantable f = false ∧ coversFolders granted asked = false
+secret_never_covered (granted stays : List (List Nat)) (asked : List Folder) (lasting : Bool) (f : Folder) (hf : f ∈ asked) (hs : f.secret = true) : grantable f = false ∧ coversFolders granted stays asked lasting = false
 ```
 
 - Implemented by: `native.approval.covers_folders`, `native.approval.grantable`
 - Caught by: `approval-law-folder-secret`
 
-### `Calculus.Approval.hosts_cover_subset`
+### `Calculus.Approval.folders_foreground_never_stays`
 
-Every covered host is a granted host, by equality.
+A yes to a foreground call never covers a folder for one left running.
 
 ```lean
-hosts_cover_subset (granted asked : List Nat) (h : coversHosts granted asked = true) : ∀ x ∈ asked, x ∈ granted
+folders_foreground_never_stays (granted stays : List (List Nat)) (asked : List Folder) : coversFolders granted stays asked true = coversFolders [] stays asked true
+```
+
+- Implemented by: `native.approval.covers_folders`
+- Caught by: `approval-law-folders-brief-stays`
+
+### `Calculus.Approval.folders_stays_covers_brief`
+
+A yes to a call left running covers its folders for a foreground one.
+
+```lean
+folders_stays_covers_brief (granted stays : List (List Nat)) (asked : List Folder) (h : coversFolders granted stays asked true = true) : coversFolders granted stays asked false = true
+```
+
+- Implemented by: `native.approval.covers_folders`
+
+### `Calculus.Approval.hosts_cover_subset`
+
+Every covered host is an approved host, by equality.
+
+```lean
+hosts_cover_subset (granted stays asked : List Nat) (lasting : Bool) (h : coversHosts granted stays asked lasting = true) : ∀ x ∈ asked, x ∈ granted ∨ x ∈ stays
 ```
 
 - Implemented by: `native.approval.covers_hosts`
 - Caught by: `approval-law-host-loose`
+
+### `Calculus.Approval.hosts_foreground_never_stays`
+
+A yes to a foreground call never covers a host for one left running.
+
+```lean
+hosts_foreground_never_stays (granted stays asked : List Nat) : coversHosts granted stays asked true = coversHosts [] stays asked true
+```
+
+- Implemented by: `native.approval.covers_hosts`
+- Caught by: `approval-law-hosts-brief-stays`
 
 ### `Calculus.Approval.declared_prefix_plain_only`
 
