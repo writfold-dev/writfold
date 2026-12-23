@@ -7,17 +7,24 @@ to the second, Esc returns to main, and the parent still gets both reports.
 Exits 1 on the first failure.
 """
 
+import ctypes
+import fcntl
 import http.server
 import json
 import os
 import subprocess
 import sys
 import tempfile
+import termios
 import threading
 import time
 
 # These look at the shell's scrollback; the full screen is full_pty.py's.
 os.environ['WRITFOLD_SCREEN'] = 'inline'
+# The tmux server daemonizes: as its reaper this test stays an ancestor of the
+# app, so Linux lets it read the app's threads and terminal when it fails.
+if sys.platform == 'linux':
+    ctypes.CDLL(None).prctl(36, 1)  # PR_SET_CHILD_SUBREAPER
 
 AGENT = os.path.abspath(sys.argv[1])
 WRITFOLD = os.path.abspath(sys.argv[2])
@@ -111,26 +118,61 @@ def screen():
     return tmux('capture-pane', '-p', '-S', '-200').splitlines()
 
 
-def evidence():
-    """What one screen cannot tell: whether the app was slow or stuck,
-    whether the engine got the prompt, and whether keys still reach it."""
-    print('requests:', len(REQUESTS))
-    path = f'{KB}/.git/writfold/journal/session-s-stream.jsonl'
-    journal = open(path).read() if os.path.exists(path) else ''
-    print('the journal holds "look at both":', 'look at both' in journal)
-    time.sleep(10)
-    print('--- ten seconds later')
-    print('\n'.join(screen()))
-    tmux('send-keys', '-l', 'x')
-    time.sleep(2)
-    print('--- after one more key')
-    print('\n'.join(screen()))
+def app_pid():
     pane = tmux('display-message', '-p', '#{pane_pid}').strip()
     kids = subprocess.run(['ps', '-o', 'pid=', '--ppid', pane], capture_output=True, text=True)
-    for pid in kids.stdout.split():
-        threads = subprocess.run(['ps', '-L', '-p', pid, '-o', 'pid,tid,stat,wchan:32,time,comm'],
-                                 capture_output=True, text=True)
-        print(threads.stdout)
+    return next(iter(kids.stdout.split()), pane)
+
+
+def proc(path):
+    try:
+        with open(path) as held:
+            return held.read().strip()
+    except OSError as why:
+        return f'unread: {why.strerror}'
+
+
+def threads(pid):
+    for tid in sorted(os.listdir(f'/proc/{pid}/task'), key=int):
+        task = f'/proc/{pid}/task/{tid}'
+        for name in ('comm', 'wchan', 'syscall', 'stat'):
+            print(f'{tid} {name}: {proc(f"{task}/{name}")}')
+
+
+def unread(pid):
+    """Bytes typed into the pane that the app has not read yet."""
+    tty = os.open(f'/proc/{pid}/fd/0', os.O_RDONLY | os.O_NOCTTY | os.O_NONBLOCK)
+    try:
+        held = fcntl.ioctl(tty, termios.FIONREAD, bytes(4))
+    finally:
+        os.close(tty)
+    return int.from_bytes(held, sys.byteorder)
+
+
+def look(when, pid):
+    print(f'--- {when}; unread bytes in the tty: {unread(pid)}')
+    print('\n'.join(screen()))
+
+
+def evidence():
+    """What one screen cannot tell: whether the app was slow or stuck, whether
+    Enter was read, and whether the engine got the prompt."""
+    print('requests:', len(REQUESTS))
+    path = f'{KB}/.git/writfold/journal/session-s-stream.jsonl'
+    print('the journal holds "look at both":', 'look at both' in proc(path))
+    pid = app_pid()
+    print('app:', pid)
+    print('unread bytes in the tty:', unread(pid))
+    threads(pid)
+    time.sleep(10)
+    look('ten seconds later', pid)
+    tmux('send-keys', 'Enter')
+    time.sleep(3)
+    look('after one more Enter', pid)
+    tmux('send-keys', '-l', 'x')
+    time.sleep(2)
+    look('after one more key', pid)
+    threads(pid)
 
 
 def fail(what):
