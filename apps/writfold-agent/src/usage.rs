@@ -6,8 +6,10 @@
 //!
 //! Nothing here reaches the engine or a request. A write that fails is kept
 //! for `/usage` to show, and the turn goes on.
+pub mod codex;
 pub mod day;
 pub mod fold;
+pub mod left;
 pub mod line;
 pub mod read;
 pub mod shown;

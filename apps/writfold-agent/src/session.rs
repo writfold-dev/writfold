@@ -90,10 +90,21 @@ impl Where {
     /// The record of use (#883), as the operator's harness file and this
     /// project's have it.
     pub(crate) fn record(&self) -> crate::usage::Record {
-        crate::usage::Record::open(&[
+        crate::usage::Record::open(&self.harness_files())
+    }
+
+    /// The way of asking what is left on a plan (#1114), as the same files
+    /// have it.
+    pub(crate) fn codex(&self) -> crate::usage::codex::Codex {
+        let trees = vec![self.cwd.clone(), self.kb.clone()];
+        crate::usage::codex::Codex::open(&self.harness_files(), trees)
+    }
+
+    fn harness_files(&self) -> [PathBuf; 2] {
+        [
             self.cwd.join(".writfold/harness.toml"),
             self.kb.join(".writfold/harness.toml"),
-        ])
+        ]
     }
 }
 

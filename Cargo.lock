@@ -1275,6 +1275,7 @@ dependencies = [
  "loom",
  "regex",
  "ring",
+ "rustix 1.1.4",
  "serde_json",
  "sha2",
  "unicode-segmentation",
