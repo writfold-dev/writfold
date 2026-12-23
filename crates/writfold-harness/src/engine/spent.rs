@@ -17,6 +17,10 @@ impl Engine {
         if let Some(state) = self.agents.get_mut(&agent) {
             state.used.requests = state.used.requests.saturating_add(1);
         }
+        // Before the count, so this request is counted on the model it names.
+        if agent == AgentId::MAIN {
+            self.say_model(out);
+        }
         self.show_spent(agent, out);
         out.push(Command::Request { agent, released });
     }

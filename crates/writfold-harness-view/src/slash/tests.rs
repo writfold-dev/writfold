@@ -158,3 +158,22 @@ fn help_names_the_version_every_command_and_the_keys() {
         assert!(text.contains(want), "{want}\n{text}");
     }
 }
+
+#[test]
+fn model_takes_an_effort_and_force_at_its_end() {
+    let set = |id: &str, effort: Option<&str>, force| {
+        let choice = writfold_harness::event::ModelChoice {
+            id: id.into(),
+            effort: effort.map(str::to_owned),
+        };
+        Ok(Command::Model(choice, force))
+    };
+    assert_eq!(parse("/model a"), set("a", None, false));
+    assert_eq!(parse("/model a high"), set("a", Some("high"), false));
+    assert_eq!(parse("/model a --force"), set("a", None, true));
+    assert_eq!(parse("/model a high --force"), set("a", Some("high"), true));
+    assert!(matches!(
+        parse("/model a high more"),
+        Err(Refused::Unknown(_))
+    ));
+}

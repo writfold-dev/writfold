@@ -3,7 +3,7 @@
 //! their site like any other, and their results are recorded and released
 //! the same way.
 use super::{Agent, Engine, Tree};
-use crate::profile::{Rows, effect_names, grants_named};
+use crate::profile::{Profile, Rows, effect_names, grants_named};
 use crate::{
     event::{Command, Released, Spent, View},
     id::{AgentId, CallId},
@@ -204,17 +204,7 @@ impl Engine {
             budget::Verdict::Overflow => Some("the request account is full"),
         };
         let mut options = super::spawn_args::options(&call.args);
-        let asks = match &profile {
-            Some(profile) => {
-                options.own |= profile.own;
-                options.write |= profile.asks.write || profile.own;
-                profile.asks
-            }
-            None => Grants {
-                write: false,
-                ..super::CHILD_ASKS
-            },
-        };
+        let asks = asked(&mut options, profile.as_ref());
         let parent_held = parent.grants;
         let lent = grants::lend(parent.grants, asks);
         let holder = self.holder(call.agent);
@@ -231,11 +221,19 @@ impl Engine {
             !parent.grants.write,
             self.own_trees && tree.is_some(),
         );
-        if let Some(why) = why {
-            let text = format!("not started: {why}");
-            self.returned(call.id, report(Status::Error, text), out);
-            return;
-        }
+        // Either refusal is made before the child starts: it costs no
+        // request and takes no budget.
+        let picked = match why {
+            Some(why) => Err(format!("not started: {why}")),
+            None => self.pick_model(&options, profile.as_ref()),
+        };
+        let picked = match picked {
+            Ok(picked) => picked,
+            Err(text) => {
+                self.returned(call.id, report(Status::Error, text), out);
+                return;
+            }
+        };
         let (kept, mut held) = lent.unwrap_or((super::CHILD_ASKS, super::CHILD_ASKS));
         held.write = matches!(admitted, Admit::Lend | Admit::Own);
         if let Some(parent) = self.agents.get_mut(&call.agent) {
@@ -254,6 +252,7 @@ impl Engine {
         }
         self.place(child, (admitted, tree), &mut shown);
         out.extend(shown);
+        let given = Self::name_model(child, picked, given, out);
         self.tell_parent(call, child, &given);
         let rows = profile.map(|profile| profile.rows).unwrap_or_default();
         self.start_rows(child, rows, out);
@@ -401,6 +400,21 @@ impl Engine {
         let mut outcome = reported(status, text, Some(from));
         outcome.receipt.coverage = coverage;
         self.returned(call, outcome, out);
+    }
+}
+
+/// What the child asks for: its profile's, or the plain child's.
+fn asked(options: &mut super::spawn_args::Options, profile: Option<&Profile>) -> Grants {
+    match profile {
+        Some(profile) => {
+            options.own |= profile.own;
+            options.write |= profile.asks.write || profile.own;
+            profile.asks
+        }
+        None => Grants {
+            write: false,
+            ..super::CHILD_ASKS
+        },
     }
 }
 

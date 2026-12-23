@@ -15,7 +15,12 @@ use writfold_harness::{
 fn during(event: &Event) -> bool {
     matches!(
         event,
-        Event::Mode(_) | Event::Prompt { .. } | Event::TakeBack | Event::OperatorMail { .. }
+        Event::Mode(_)
+            | Event::Model(_)
+            | Event::Children(_)
+            | Event::Prompt { .. }
+            | Event::TakeBack
+            | Event::OperatorMail { .. }
     )
 }
 

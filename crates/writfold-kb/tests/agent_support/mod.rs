@@ -13,7 +13,7 @@ use writfold_kb::plan::PlanVerb;
 
 pub const TOOL: &str = "schema = \"writfold-tool/1\"\nid = \"repo.read\"\n";
 pub const SKILL: &str = "schema = \"writfold-skill/1\"\nid = \"verify-claims\"\ntools = [\"repo.read\"]\nplan = \"claims-review\"\ninstructions = \"\"\"\nCheck each claim against the diff.\n\"\"\"\n";
-pub const AGENT: &str = "schema = \"writfold-agent-profile/1\"\nid = \"reviewer\"\nskills = [\"verify-claims\"]\ntools = [\"repo.read\"]\nmodel = \"reviewer\"\ninstructions = \"Review only the supplied change.\"\n";
+pub const AGENT: &str = "schema = \"writfold-agent-profile/2\"\nid = \"reviewer\"\nskills = [\"verify-claims\"]\ntools = [\"repo.read\"]\nmodel = \"reviewer\"\ninstructions = \"Review only the supplied change.\"\n";
 pub const PLAN: &str = "schema = \"writfold-plan/1\"\nname = \"claims-review\"\nsteps = [\n  \"review: deliver:pr-comment\",\n]\n";
 
 pub fn setup() -> TestResult<World> {

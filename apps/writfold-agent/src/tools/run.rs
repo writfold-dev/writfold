@@ -14,6 +14,7 @@
 pub(crate) mod args;
 mod barred;
 mod blame;
+mod bytes;
 pub mod folders;
 mod inventory;
 mod keep;
@@ -322,6 +323,9 @@ impl Tool for Run {
         // Only a command with nowhere to write can stand on the last walk.
         let reads = !write && more.write.is_empty();
         let (before, cached) = self.known.before((&tree, &kb), self.seen.writes(), reads);
+        if write || open || !more.write.is_empty() {
+            self.known.digests.before(&tree, &before);
+        }
         let stop = self.stops.flag(call.id, call.agent);
         let command = launch(
             (open, write, network),

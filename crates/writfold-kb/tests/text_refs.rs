@@ -166,7 +166,7 @@ fn a_skill_file_a_profile_file_and_a_gate_file_are_read_with_their_places() -> T
     put(
         &d,
         ".writfold/agents/boss.toml",
-        "schema = \"writfold-agent-profile/1\"\nid = \"boss\"\nmodel = \"m\"\ninstructions_file = \"docs/agent.md\"\n",
+        "schema = \"writfold-agent-profile/2\"\nid = \"boss\"\nmodel = \"m\"\ninstructions_file = \"docs/agent.md\"\n",
     )?;
     put(
         &d,

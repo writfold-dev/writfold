@@ -3837,7 +3837,7 @@ taking_needs_all (theirs ownTree ended done baseAncestor clean : Bool) (h : taki
 ```
 
 - Implemented by: `native.fleet.taking`
-- Caught by: `fleet-law-taking-any-caller`, `fleet-law-taking-running`
+- Caught by: `fleet-law-adopt-moved`, `fleet-law-adopt-twice`, `fleet-law-taking-any-caller`, `fleet-law-taking-running`
 
 ### `Calculus.Fleet.only_the_parent_takes`
 
