@@ -291,6 +291,16 @@ inductive miss.Owner where
 | This : miss.Owner
 | Other : miss.Owner
 
+/-- [writfold_core::native::absent::Why]
+    Source: 'crates/writfold-core/src/native/absent.rs', lines 99:0-104:1
+    Visibility: public -/
+@[discriminant isize]
+inductive native.absent.Why where
+| HadOperator : native.absent.Why
+| Nested : native.absent.Why
+| NotAlone : native.absent.Why
+| PlanNotAllowed : native.absent.Why
+
 /-- [writfold_core::native::approval::Mode]
     Source: 'crates/writfold-core/src/native/approval.rs', lines 40:0-45:1
     Visibility: public -/

@@ -3,6 +3,7 @@
 use crate::guard::{self, Decision, Fact};
 use crate::site::{self, Basis, Posture};
 
+pub mod absent;
 pub mod approval;
 pub mod asked;
 pub mod attempt;

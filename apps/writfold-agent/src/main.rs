@@ -10,6 +10,7 @@ pub const VERSION: &str = env!("CARGO_PKG_VERSION");
 /// the operator or the machine (#875).
 pub const AGENT: &str = concat!("writfold/", env!("CARGO_PKG_VERSION"));
 
+mod absent;
 mod attempts;
 mod auth;
 mod cancels;

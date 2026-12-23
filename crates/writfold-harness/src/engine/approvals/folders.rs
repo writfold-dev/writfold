@@ -9,7 +9,10 @@ use crate::{
     standings::{Reach, reaches},
     tool::Call,
 };
-use writfold_core::native::approval::{self, Folder, Standing};
+use writfold_core::native::{
+    absent::{self, Giver},
+    approval::{self, Folder, Standing},
+};
 
 /// Folders the operator let calls read until the session ends.
 #[derive(Debug)]
@@ -42,6 +45,13 @@ impl Engine {
         approval::standing(self.mode(), reach.class(), self.standings.declared(reach))
     }
 
+    /// Whether a session approval counts in this sitting: Core's proved
+    /// `native::absent::counts` (#1071). No journal line says who gave one,
+    /// and only an operator can give one here.
+    pub(super) fn approvals_count(&self) -> bool {
+        absent::counts(!self.no_operator, Giver::Unsaid)
+    }
+
     /// Whether a session approval covers every folder the call asks for,
     /// and the calling agent may read them.
     fn folders_covered(&self, call: &Call) -> bool {
@@ -51,7 +61,8 @@ impl Engine {
         let asked: Vec<Folder> = call.shows.iter().map(folder).collect();
         let cleared = approval::session_rungs(approval::covers_folders(&granted, &asked), false);
         let grants = self.agents.get(&call.agent).map(|agent| agent.grants);
-        grants.is_some_and(|grants| approval::child_rungs(grants, cleared).folders)
+        self.approvals_count()
+            && grants.is_some_and(|grants| approval::child_rungs(grants, cleared).folders)
     }
 
     /// What the call still reaches for: its folders drop out when they ask

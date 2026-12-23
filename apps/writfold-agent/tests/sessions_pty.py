@@ -243,6 +243,29 @@ SLOW.set()
 time.sleep(1)
 print('ok   /new waits for the turn')
 
+def program(extra):
+    """A `--prompt` turn: its exit code and what it printed."""
+    done = subprocess.run(['sh', '-c', command(f'--run {RUN} {extra}')], cwd=KB,
+                          stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+    return done.returncode, done.stdout
+
+
+REFUSED = 'was opened at a terminal; a sitting with no operator continues only its own sessions; next: start a new one'
+MET = 'A program had this session.'
+sent = len(REQUESTS)
+for flags in ('--resume', '--session'):
+    # The second session: a person had it, and nothing holds it now.
+    code, said = program(f'{flags} {fresh} --prompt hello')
+    if code != 2 or f'session {fresh} {REFUSED}' not in said or len(REQUESTS) != sent:
+        fail(f'{flags}: a program went on with a session a person had: {code} {said}')
+code, said = program('--session robot --prompt "Review it."')
+if code != 0:
+    fail(f'a program\'s own session did not start: {code} {said}')
+code, said = program('--resume --prompt "And the error path?"')
+if code != 0 or 'Review it.' not in REQUESTS[-1][1] or 'first thing' in REQUESTS[-1][1]:
+    fail(f'a program\'s bare --resume did not take its own: {code} {said}')
+print('ok   a program goes on with its own sessions only, by ID or bare')
+
 pid = subprocess.check_output(['pgrep', '-f', '--', f'{AGENT} --kb {KB} --run {RUN} --session first'],
                               text=True).split()
 for one in pid:
@@ -254,5 +277,22 @@ tmux('new-session', '-d', '-s', 'two', '-x', '110', '-y', '40', '-c', KB, 'sh', 
      'echo "exit=$?"; sleep 120')
 until_bar('two', 'first')
 until('two', 'Something slow.')
-print('ok   writfold --resume opens the last one, after its process was killed')
+print('ok   writfold --resume opens the last one a person had, after its process was killed')
+if MET in pane('two'):
+    fail('a person\'s own session was called a program\'s')
+line('two', '/resume')
+until('two', 'by a program')
+print('ok   the list marks the session only programs had')
+tmux('send-keys', '-t', 'two', '-l', 'robot')
+time.sleep(0.5)
+tmux('send-keys', '-t', 'two', 'Enter')
+until('two', MET)
+until_bar('two', 'robot')
+# Left without a prompt: the opening alone takes it.
+subprocess.call(['tmux', '-S', SOCK, 'kill-session', '-t', 'two'])
+time.sleep(1)
+code, said = program('--resume robot --prompt "Again?"')
+if code != 2 or f'session robot {REFUSED}' not in said:
+    fail(f'a session a person opened still went on: {code} {said}')
+print('ok   a person who opens a program\'s session is told, and the program is refused')
 subprocess.call(['tmux', '-S', SOCK, 'kill-server'])

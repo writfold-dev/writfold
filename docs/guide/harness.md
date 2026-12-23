@@ -932,7 +932,7 @@ Where you see it:
 
 ### Earlier sessions
 
-`writfold --resume` goes on with the last session of this work tree, and `--resume ID` with that one. In a session, `/resume` lists them, the last written first: the ID, when it was last written, how many prompts, how it ended and the first prompt. Type to filter by ID or prompt.
+`writfold --resume` goes on with the last session of this work tree, and `--resume ID` with that one. A turn run with `--prompt` has no operator: it goes on only with a session no person opened, and stops with exit 2 for any other; next: start a new one. A bare `--resume` stays on its side, so yours opens the last session you had. `/resume` marks a program's session `(by a program)`; once you open one you are told, and no program continues it. In a session, `/resume` lists them, the last written first: the ID, when it was last written, how many prompts, how it ended and the first prompt. Type to filter by ID or prompt.
 
 A session that cannot be opened is listed with the reason: it is open in another terminal, or its journal is damaged. One session has one terminal: a second start on the same ID is refused until the first has left. A killed process leaves nothing locked.
 

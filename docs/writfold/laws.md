@@ -16,7 +16,7 @@ regenerates this page in the same commit.
 
 ## Coverage
 
-`LAW_COVERAGE judged=388 declared_out=284 remainder=0 of 672`
+`LAW_COVERAGE judged=394 declared_out=284 remainder=0 of 678`
 
 *judged*: translated functions linked to a law; *declared_out*: functions the
 calculus is not about, with a reason; *remainder*: functions in neither, which
@@ -4545,6 +4545,206 @@ short_round_trip (known : List (List Nat)) (provider session : Nat) (name id : L
 
 - Implemented by: `native.provider.short`, `native.provider.split`
 - Caught by: `provider-law-short-drops`
+
+## A sitting with no operator: it goes on only with a session no person had, no program's yes is ever kept, and a question is handed on or left unanswered, never put
+
+From `proofs/Calculus/Absent.lean`.
+
+### `Calculus.Absent.continues_only_its_own`
+
+A start that goes on with a session finds one no person sat at.
+
+```lean
+continues_only_its_own (asked : Asked) (found : Found) (went : start asked found = .go) (resume : asked.resume = true) : found.hadOperator = false
+```
+
+- Implemented by: `native.absent.start`
+- Caught by: `absent-law-continues-any`
+
+### `Calculus.Absent.never_nested`
+
+Nothing starts inside a session's own command.
+
+```lean
+never_nested (asked : Asked) (found : Found) (nested : found.nested = true) : start asked found ≠ .go
+```
+
+- Implemented by: `native.absent.start`
+- Caught by: `absent-law-nested-starts`
+
+### `Calculus.Absent.write_needs_alone`
+
+A sitting that writes starts only alone in the work tree.
+
+```lean
+write_needs_alone (asked : Asked) (found : Found) (went : start asked found = .go) (write : asked.write = true) : found.othersOpen = false
+```
+
+- Implemented by: `native.absent.start`
+- Caught by: `absent-law-writes-beside`
+
+### `Calculus.Absent.plan_needs_word`
+
+A plan sign-in is used only where the operator's file allows it.
+
+```lean
+plan_needs_word (asked : Asked) (found : Found) (went : start asked found = .go) (plan : found.plan = true) : found.planAllowed = true
+```
+
+- Implemented by: `native.absent.start`
+- Caught by: `absent-law-plan-unasked`
+
+### `Calculus.Absent.plain_start_passes`
+
+With nothing found and nothing asked, the sitting starts.
+
+```lean
+plain_start_passes (resume : Bool) : start ⟨false, resume⟩ ⟨false, false, false, false, false⟩ = .go
+```
+
+- Implemented by: `native.absent.start`
+- Caught by: `absent-law-never-starts`
+
+### `Calculus.Absent.first_reason_stable`
+
+Each reason is given exactly when it holds and none before it does.
+
+```lean
+first_reason_stable (a : Asked) (f : Found) : (start a f = .refuse .hadOperator ↔ (a.resume && f.hadOperator) = true) ∧ (start a f = .refuse .nested ↔ (a.resume && f.hadOperator) = false ∧ f.nested = true) ∧ (start a f = .refuse .notAlone ↔ (a.resume && f.hadOperator) = false ∧ f.nested = false ∧ (a.write && f.othersOpen) = true) ∧ (start a f = .refuse .planNotAllowed ↔ (a.resume && f.hadOperator) = false ∧ f.nested = false ∧ (a.write && f.othersOpen) = false ∧ (f.plan && !f.planAllowed) = true)
+```
+
+- Implemented by: `native.absent.start`
+- Caught by: `absent-law-continues-any`, `absent-law-nested-starts`, `absent-law-writes-beside`, `absent-law-plan-unasked`, `absent-law-never-starts`
+
+### `Calculus.Absent.fold_person`
+
+Once a journal says a person sat, nothing written later changes that.
+
+```lean
+fold_person (lines : List Journaled) : lines.foldl seat .person = .person
+```
+
+- Implemented by: `native.absent.seat`
+- Caught by: `absent-law-person-forgotten`
+
+### `Calculus.Absent.fold_program`
+
+A program's journal stays one exactly while no person sits at it.
+
+```lean
+fold_program (lines : List Journaled) : lines.foldl seat .program = .program ↔ Journaled.person ∉ lines
+```
+
+
+### `Calculus.Absent.program_only_when_said`
+
+A journal is a program's only when its first mark says so and no later one says a person sat: silence counts as a person.
+
+```lean
+program_only_when_said (lines : List Journaled) : lines.foldl seat .unsaid = .program ↔ (∃ rest, lines = .program :: rest) ∧ Journaled.person ∉ lines
+```
+
+- Implemented by: `native.absent.seat`
+- Caught by: `absent-law-silence-continues`
+
+### `Calculus.Absent.a_person_stays`
+
+After a person sat, whatever is written later, no program goes on with the session.
+
+```lean
+a_person_stays (lines more : List Journaled) (sat : Journaled.person ∈ lines) (asked : Asked) (resume : asked.resume = true) (found : Found) (read : found.hadOperator = hadOperator ((lines ++ more).foldl seat .unsaid)) : start asked found = .refuse .hadOperator
+```
+
+- Implemented by: `native.absent.had_operator`, `native.absent.seat`, `native.absent.start`
+- Caught by: `absent-law-continues-any`
+
+### `Calculus.Absent.no_operator_no_allowance`
+
+With no operator, no session approval counts, whoever gave it.
+
+```lean
+no_operator_no_allowance (giver : Giver) : counts false giver = false
+```
+
+- Implemented by: `native.absent.counts`
+- Caught by: `absent-law-counts-for-nobody`
+
+### `Calculus.Absent.programs_yes_never_counts`
+
+What a program answered is never kept: no later sitting counts it, the sitting of a person who opens the session included.
+
+```lean
+programs_yes_never_counts (operator : Bool) : counts operator .program = false
+```
+
+- Implemented by: `native.absent.counts`
+- Caught by: `absent-law-giver-forgotten`
+
+### `Calculus.Absent.approval_counts_iff`
+
+Both directions: a session approval counts exactly when an operator sits now and it was not a program that gave it.
+
+```lean
+approval_counts_iff (operator : Bool) (giver : Giver) : counts operator giver = true ↔ operator = true ∧ giver ≠ .program
+```
+
+- Implemented by: `native.absent.counts`
+- Caught by: `absent-law-giver-forgotten`, `absent-law-counts-for-nobody`
+
+### `Calculus.Absent.bare_resume_stays_on_its_side`
+
+A resume with no id picks only a session of its own side.
+
+```lean
+bare_resume_stays_on_its_side (operator : Bool) (sat : Sat) : picks operator sat = true ↔ operator = hadOperator sat
+```
+
+- Implemented by: `native.absent.picks`
+- Caught by: `absent-law-picks-the-other-side`
+
+### `Calculus.Absent.operator_is_asked`
+
+With an operator a question is put to them, whoever started the sitting.
+
+```lean
+operator_is_asked (driven : Bool) : question true driven = .put
+```
+
+- Implemented by: `native.absent.question`
+- Caught by: `absent-law-hand-with-operator`
+
+### `Calculus.Absent.hand_needs_absence`
+
+A question is handed over only with no operator and a program calling.
+
+```lean
+hand_needs_absence (operator driven : Bool) (handed : question operator driven = .hand) : operator = false ∧ driven = true
+```
+
+- Implemented by: `native.absent.question`
+- Caught by: `absent-law-hand-with-operator`, `absent-law-hand-without-a-caller`
+
+### `Calculus.Absent.hand_raises_nothing`
+
+With no operator no question is put, so none is raised.
+
+```lean
+hand_raises_nothing (operator driven : Bool) (absent : operator = false) : question operator driven ≠ .put
+```
+
+- Implemented by: `native.absent.question`
+- Caught by: `absent-law-handed-is-put`
+
+### `Calculus.Absent.handed_is_never_taken`
+
+With `Calculus.Asked`: where a request is raised only for a question that is put, a sitting with no operator raises none, so no answer ever takes a handed question (`taken_were_raised`).
+
+```lean
+handed_is_never_taken (driven : Bool) (ops : List Calculus.Asked.Op) (only : ∀ r, Calculus.Asked.Op.raise r ∈ ops → question false driven = .put) : (Calculus.Asked.Run.init.exec ops).taken = []
+```
+
+- Implemented by: `native.absent.question`
+- Caught by: `absent-law-handed-is-put`
 
 ## Mail: an address names one live agent, and a finished agent bounces
 
@@ -10517,6 +10717,12 @@ historical_events_unchanged {slots : List (α × Bool)} {order : List Nat} (vali
 | `life.way_of` | `Calculus.Life.ofTable` | `Writfold.Core.Conform.way_of_implements` |
 | `listing.each` | `Calculus.Enumerates` | `Writfold.Core.Conform.each_implements` |
 | `miss.propose` | `Calculus.nameable` | `Writfold.Core.Conform.propose_implements` |
+| `native.absent.counts` | `Calculus.Absent.counts` | `Writfold.Core.Conform.absent_counts_implements` |
+| `native.absent.had_operator` | `Calculus.Absent.hadOperator` | `Writfold.Core.Conform.absent_had_operator_implements` |
+| `native.absent.picks` | `Calculus.Absent.picks` | `Writfold.Core.Conform.absent_picks_implements` |
+| `native.absent.question` | `Calculus.Absent.question` | `Writfold.Core.Conform.absent_question_implements` |
+| `native.absent.seat` | `Calculus.Absent.seat` | `Writfold.Core.Conform.absent_seat_implements` |
+| `native.absent.start` | `Calculus.Absent.start` | `Writfold.Core.Conform.absent_start_implements` |
 | `native.admit` | `Calculus.admitCall` | `Writfold.Core.Conform.admit_implements` |
 | `native.approval.approve` | `Calculus.Approval.approve` | `Writfold.Core.Conform.approval_approve_implements` |
 | `native.approval.child_rungs` | `Calculus.Approval.childRungs` | `Writfold.Core.Conform.approval_child_rungs_implements` |
