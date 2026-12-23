@@ -51,6 +51,7 @@ impl Present {
             // Settle the clock so the loop sleeps until the next frame.
             self.clock.painted(now_ms);
             self.pager = Some(pager);
+            self.stale = true;
             return Ok(None);
         }
         let rows = self.shown_rows(scene, room, only);
@@ -65,6 +66,7 @@ impl Present {
         self.pager = Some(pager);
         screen.raw(&shown)?;
         self.clock.painted(now_ms);
+        self.stale = false;
         (self.paged_at, self.page_key) = (Some(now_ms), false);
         Ok(Some(shown.len()))
     }
