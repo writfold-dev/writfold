@@ -165,6 +165,31 @@ class PreflightRules(unittest.TestCase):
             self.assertTrue(says("exit 0\n").ok)
             self.assertFalse(says("echo 'cargo-tauten not found'\nexit 2\n").ok)
 
+    def test_a_stale_record_excuses_only_what_the_claims_step_clears(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "scripts").mkdir()
+            (root / "toolchains.lock.json").write_text('{"artifacts": []}')
+            tool = root / "scripts/tauten-check"
+
+            def says(findings: list, code: int = 1) -> pre.Check:
+                out = "".join(f"echo '{json.dumps(f)}'\n" for f in findings)
+                tool.write_text(f"#!/bin/sh\n{out}exit {code}\n")
+                tool.chmod(0o755)
+                # No proofs/claims.json: the record is as stale as it gets.
+                return pre.check_tauten(pre.Context(root, "1.0.0", root))
+
+            stale = {"id": "TAU-R003", "file": "proofs/claims.json", "severity": "error"}
+            kernel = {"id": "TAU-N001", "file": "k.rs", "line": 2, "tier": "kernel", "severity": "error"}
+            core = {"id": "TAU-N001", "file": "v.rs", "line": 7, "tier": "core", "severity": "error"}
+            owed = says([stale, kernel])
+            self.assertTrue(owed.ok and owed.warn, owed.detail)
+            refused = says([stale, kernel, core])
+            self.assertFalse(refused.ok)
+            self.assertEqual(refused.detail, "exit 1: 1 error(s), first: TAU-N001 v.rs:7")
+            self.assertFalse(says([], code=2).ok)
+            self.assertFalse(says([]).ok)
+
     def test_xtask_errors(self):
         report = {"diagnostics": [{"severity": "error", "rule": "budget", "path": "x.rs", "line": 3},
                                   {"severity": "warning", "rule": "w"}]}
