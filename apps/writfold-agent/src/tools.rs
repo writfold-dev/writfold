@@ -8,6 +8,7 @@
 mod adopt;
 mod deliver;
 mod edit;
+mod ignored;
 pub(crate) mod kb;
 mod read;
 mod retain;

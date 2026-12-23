@@ -1,5 +1,5 @@
 //! Spawn by profile (#531): Core's agent profiles (`.writfold/agents/
-//! <id>.toml`, `writfold-agent-profile/1`) say what a child asks for, and
+//! <id>.toml`, `writfold-agent-profile/2`) say what a child asks for, and
 //! the proved kernel still narrows it (`profile_only_asks`). The host reads
 //! the declared profiles once, before the session starts, and tells the
 //! engine (`Event::Profiles`, journaled). A spawn of a declared profile is
@@ -98,6 +98,8 @@ pub fn declared(kb: &Path, cwd: &Path) -> Vec<Profile> {
             asks: asks_of(&def.tools),
             fuel: def.fuel,
             own: def.tree.as_deref() == Some("own"),
+            model: def.model.clone(),
+            effort: def.effort.clone(),
             askable: def.askable.as_ref().map(|names| {
                 grants_named(names.iter().map(String::as_str)).unwrap_or(asks_of(&[]))
             }),

@@ -1,10 +1,11 @@
 //! `writfold kb repos` through the real binary: clones found under the
 //! `$WRITFOLD_KB_REPOS` search roots (as `<name>` or `<org>/<name>`), the
 //! `--missing` filter, its exit codes and its argument checks.
+mod own_home;
 use serde_json::Value;
 use std::fs;
 use std::path::{Path, PathBuf};
-use std::process::{Command, Output};
+use std::process::Output;
 
 type Result<T = (), E = Box<dyn std::error::Error>> = std::result::Result<T, E>;
 const WRITFOLD: &str = env!("CARGO_BIN_EXE_writfold");
@@ -18,7 +19,7 @@ impl Drop for Root {
 }
 
 fn git(dir: &Path, args: &[&str]) -> Result<String> {
-    let output = Command::new("git")
+    let output = crate::own_home::command("git")
         .current_dir(dir)
         .env("GIT_CONFIG_GLOBAL", "/dev/null")
         .env("GIT_CONFIG_NOSYSTEM", "1")
@@ -82,7 +83,7 @@ fn world(name: &str) -> Result<Root> {
 }
 
 fn repos(root: &Path, args: &[&str], roots: Option<&Path>) -> Result<Output> {
-    let mut command = Command::new(WRITFOLD);
+    let mut command = crate::own_home::command(WRITFOLD);
     command
         .args(["kb", "repos", "--kb"])
         .arg(root.join("kb"))
@@ -162,7 +163,7 @@ fn arguments_are_checked() -> Result {
     let extra = repos(&r.0, &["ghost"], None)?;
     assert_eq!(extra.status.code(), Some(1));
     assert!(String::from_utf8(extra.stderr)?.contains("repos takes no arguments"));
-    let output = Command::new(WRITFOLD)
+    let output = crate::own_home::command(WRITFOLD)
         .args(["kb", "stale", "--missing"])
         .output()?;
     assert_eq!(output.status.code(), Some(1));

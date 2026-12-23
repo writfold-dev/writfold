@@ -1,5 +1,5 @@
 //! The scene: what the engine has shown so far, as blocks and agent rows.
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use writfold_harness::{
     did::Did,
     event::{Count, ModelChoice, Spent, View},
@@ -14,6 +14,7 @@ mod calls;
 pub use calls::RUNS_LONG;
 pub use calls::Unsure;
 mod mail;
+pub(crate) mod models;
 mod opening;
 pub use opening::Opening;
 mod reply;
@@ -148,6 +149,10 @@ pub struct Scene {
     pub approvals: Vec<writfold_harness::event::Granted>,
     /// The model the operator chose in this session, if any (#848).
     pub model: Option<ModelChoice>,
+    /// The model each agent's requests name, and who named it (#976).
+    models: BTreeMap<AgentId, (ModelChoice, writfold_harness::children::Source)>,
+    /// What was used on each model, by its ID.
+    pub by_model: BTreeMap<String, Spent>,
     /// The branch the work tree is on (#560).
     pub branch: Option<String>,
     /// How the work tree stands against `HEAD` (#949).
@@ -168,6 +173,8 @@ pub struct Scene {
     owed: Vec<(AgentId, String)>,
     /// The skills the main agent holds, by ID (`/skills`).
     pub loaded: BTreeSet<String>,
+    /// The agents whose last request failed, until their turn ends.
+    broke: BTreeSet<AgentId>,
     /// The requests that failed: whose, the number and why.
     pub failed: Vec<(AgentId, u64, String)>,
     /// Calls that were running when an interrupt, a stop or a resume
@@ -386,7 +393,11 @@ impl Scene {
             self.owed.retain(|(who, _)| *who != agent);
         }
         let owed = (self.owed.iter()).find(|(who, _)| *who == agent);
+        // A request the provider refused ends a turn as a stop does, and
+        // nobody stopped it.
+        let broke = self.broke.remove(&agent) && how == Ended::Interrupted;
         let status = match (how, owed) {
+            _ if broke => "failed".to_owned(),
             (Ended::Unsettled, Some((_, what))) => format!("{}; next: {what}", ended(how)),
             _ => ended(how).to_owned(),
         };
@@ -430,6 +441,11 @@ impl Scene {
     /// Apply one change from the engine.
     pub fn apply(&mut self, view: &View) {
         match view {
+            View::AgentModel {
+                agent,
+                choice,
+                source,
+            } => self.agent_model(*agent, choice, *source),
             View::AgentAdded {
                 agent,
                 parent,

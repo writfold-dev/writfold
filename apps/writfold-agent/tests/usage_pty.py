@@ -17,16 +17,17 @@ import os
 import shutil
 import subprocess
 import sys
-import tempfile
 import threading
 import time
 
-AGENT = os.path.abspath(sys.argv[1])
-WRITFOLD = os.path.abspath(sys.argv[2])
+import own_home
+
+AGENT = own_home.binary(1)
+WRITFOLD = own_home.binary(2)
 HERE = os.path.dirname(os.path.abspath(__file__))
 FIXTURES = os.path.join(HERE, '..', 'src', 'provider', 'fixtures')
 KEY = 'sk-test-PTY-SENTINEL-0123456789'
-ROOT = tempfile.mkdtemp()
+ROOT = own_home.folder()
 KB = os.path.join(ROOT, 'kb')
 SOCK = os.path.join(ROOT, 's.sock')
 READ = open(os.path.join(FIXTURES, 'call.sse')).read()
@@ -191,6 +192,12 @@ ENV = f'HOME={ROOT}/home OPENAI_API_KEY={KEY} OPENAI_BASE_URL={BASE}'
 MINE = f'{ROOT}/home/.config/writfold/harness.toml'
 
 
+def turn_over():
+    """The footer says `done` once a turn has ended. The mode word beside it
+    is there all along, and a `ctrl+d` while a turn runs leaves nothing."""
+    wait_for('» done')
+
+
 def to_session():
     """The screen opens on the Overview; `2` is this session."""
     wait_for('❯ Overview')
@@ -222,6 +229,7 @@ def session(mode, look, state=STATE):
     line('how is the door')
     asked(start + 1)
     wait_for('is open.')
+    turn_over()
     if look:
         before = settled()
         line('/usage')
@@ -277,8 +285,7 @@ def session(mode, look, state=STATE):
     wait_for('n no')  # its keys are named once it takes them
     keys('n', 'Enter')
     asked(start + 3)
-    wait_for('· confirm')
-    time.sleep(1.0)
+    turn_over()
     if look:
         line('/usage')
         wait_for('❯ Overview')
@@ -307,13 +314,27 @@ def recorded():
     return rows
 
 
+def differ(mode, plain, looked):
+    """Both sessions' request bodies, kept and compared, then the failure."""
+    folder = own_home.folder()
+    for name, bodies in (('plain', plain), ('looked', looked)):
+        with open(f'{folder}/{name}.json', 'w') as out:
+            for body in bodies:
+                out.write(json.dumps(json.loads(body), indent=1) + '\n')
+            out.write(f'{len(bodies)} requests\n')
+    subprocess.call(['diff', '-u', f'{folder}/plain.json', f'{folder}/looked.json'])
+    print('FAIL:', f'{mode}: the requests are the same with and without /usage; the diff is above')
+    sys.exit(1)
+
+
 os.environ.pop('WRITFOLD_SCREEN', None)
 for mode in ('full', 'inline'):
     plain = session(mode, False)
     looked = session(mode, True)
     looked_full = looked if mode == 'full' else looked_full
-    expect(len(plain) == 3 and plain == looked,
-           f'{mode}: the requests are the same with and without /usage')
+    if len(plain) != 3 or plain != looked:
+        differ(mode, plain, looked)
+    print('ok  ', f'{mode}: the requests are the same with and without /usage')
 
 rows = recorded()
 expect(len(rows) == 12 and all(json.loads(row)['via'] == 'key' for row in rows),

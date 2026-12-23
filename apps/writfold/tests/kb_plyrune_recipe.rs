@@ -4,8 +4,8 @@
 //! satisfies the gate; a changed requirement or a new in-scope file makes
 //! it stale; a fresh clone reads it from the committed evidence, and
 //! without that evidence never reads it as met.
+mod own_home;
 use std::path::Path;
-use std::process::Command;
 
 #[path = "scratch/mod.rs"]
 mod scratch;
@@ -21,7 +21,7 @@ fn only_a_kept_report_with_a_clean_exit_satisfies_the_gate() -> Result {
     std::fs::create_dir_all(&bin)?;
     std::os::unix::fs::symlink(env!("CARGO_BIN_EXE_writfold"), bin.join("writfold"))?;
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
-    let out = Command::new("sh")
+    let out = crate::own_home::command("sh")
         .arg(root.join("docs/guide/recipes/plyrune-rehearsal.sh"))
         .arg(&dir)
         .arg(root.join("fixtures/plyrune/bin"))

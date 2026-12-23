@@ -5,8 +5,8 @@
 //! history (law U): a shallow clone, a walk cut at its limit, an unread
 //! trailer or a KB outside Git say unknown; nothing derived is a link in
 //! the index; and `links.toml` declares the vocabulary.
+mod own_home;
 use std::path::PathBuf;
-use std::process::Command;
 
 type Result<T = ()> = std::result::Result<T, Box<dyn std::error::Error>>;
 
@@ -24,7 +24,7 @@ fn sh(demo: &Demo, dir: &str, script: &str) -> Result<(String, i32)> {
         demo.0.join("bin").display(),
         std::env::var("PATH").unwrap_or_default()
     );
-    let out = Command::new("sh")
+    let out = crate::own_home::command("sh")
         .args(["-c", script])
         .current_dir(demo.0.join(dir))
         .env("PATH", path)

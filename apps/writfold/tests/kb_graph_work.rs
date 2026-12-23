@@ -3,8 +3,8 @@
 //! small `WRITFOLD_KB_WORK` show what they reached, say they stopped, and
 //! never claim `coverage=complete`; with room to read everything they answer
 //! as before.
+mod own_home;
 use std::path::{Path, PathBuf};
-use std::process::Command;
 
 type Result<T = ()> = std::result::Result<T, Box<dyn std::error::Error>>;
 
@@ -17,7 +17,7 @@ impl Drop for Kb {
 }
 
 fn git(dir: &Path, args: &[&str]) -> Result {
-    let ok = Command::new("git")
+    let ok = crate::own_home::command("git")
         .current_dir(dir)
         .env("GIT_CONFIG_GLOBAL", "/dev/null")
         .env("GIT_AUTHOR_NAME", "t")
@@ -67,7 +67,7 @@ fn hub(n: usize) -> Result<Kb> {
 }
 
 fn kb(dir: &Path, args: &[&str], work: &str) -> Result<(String, i32)> {
-    let out = Command::new(env!("CARGO_BIN_EXE_writfold"))
+    let out = crate::own_home::command(env!("CARGO_BIN_EXE_writfold"))
         .arg("kb")
         .args(args)
         .current_dir(dir)

@@ -21,20 +21,21 @@ import urllib.request
 import urllib.parse
 import subprocess
 import sys
-import tempfile
 import threading
 import time
+
+import own_home
 
 # These look at the shell's scrollback; the full screen is full_pty.py's.
 os.environ['WRITFOLD_SCREEN'] = 'inline'
 
-AGENT = os.path.abspath(sys.argv[1])
-WRITFOLD = os.path.abspath(sys.argv[2])
+AGENT = own_home.binary(1)
+WRITFOLD = own_home.binary(2)
 HERE = os.path.dirname(os.path.abspath(__file__))
 FIXTURES = os.path.join(HERE, '..', 'src', 'provider', 'fixtures')
 KEY = 'sk-test-LOGIN-SENTINEL-0123456789'
 CONFIG = None
-ROOT = tempfile.mkdtemp()
+ROOT = own_home.folder()
 KB = os.path.join(ROOT, 'kb')
 CONFIG = os.path.join(ROOT, 'cfg')
 AUTH = os.path.join(CONFIG, 'writfold', 'auth.json')
@@ -258,7 +259,7 @@ tmux('send-keys', '-l', 'hi')
 time.sleep(0.5)
 tmux('send-keys', 'Enter')
 wait_for('model gpt-6.2-sol · effort high · from the next request')
-wait_for('│  gpt-6.2-sol · Using ChatGPT plan')
+wait_for('│  gpt-6.2-sol · effort high · Using ChatGPT plan')
 print('ok   a model and its effort are chosen in two steps')
 tmux('send-keys', '-l', '/login')
 wait_for('sign in with ChatGPT or an API key')
@@ -301,7 +302,8 @@ tmux('send-keys', 'Enter')
 wait_for('usage · overview')
 tmux('send-keys', '2')
 wait_for('usage · session · ← → tab · esc or q back')
-wait_for('reported           2')
+wait_for('reported                         2')
+wait_for('on gpt-6.2-sol                   1')
 tmux('send-keys', 'Escape')
 time.sleep(0.5)
 tmux('send-keys', '-l', '/status')

@@ -14,14 +14,15 @@ is shown as text; Other carries its words. Exits 1 on the first failure.
 import os
 import subprocess
 import sys
-import tempfile
 import time
+
+import own_home
 
 # These look at the shell's scrollback; the full screen is full_pty.py's.
 os.environ['WRITFOLD_SCREEN'] = 'inline'
 
-AGENT = os.path.abspath(sys.argv[1])
-ROOT = tempfile.mkdtemp()
+AGENT = own_home.binary(1)
+ROOT = own_home.folder()
 SOCK = os.path.join(ROOT, 'p.sock')
 LOG = os.path.join(ROOT, 'answers.log')
 

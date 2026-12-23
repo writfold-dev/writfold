@@ -129,7 +129,7 @@ fn definitions(kb: &Dir) -> TestResult {
         kb,
         ".writfold/agents/a1.toml",
         &def(
-            "writfold-agent-profile/1",
+            "writfold-agent-profile/2",
             "a1",
             "skills = [\"s1\", \"zz\", \"t1\"]\ntools = [\"t1\"]\nmodel = \"m\"\ninstructions = \"x\"\n",
         ),

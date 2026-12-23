@@ -36,12 +36,16 @@ class Check:
     warn: bool = False  # reported, never refuses
 
 
-def run(argv: list[str], cwd: Path, timeout: int = 120) -> tuple[int, str]:
-    """Exit status and combined output; 127 when it cannot start."""
+def run(argv: list[str], cwd: Path, timeout: int = 120, only_stdout: bool = False) -> tuple[int, str]:
+    """Exit status and combined output; 127 when it cannot start. With
+    `only_stdout`, a command that succeeds answers with its stdout alone:
+    cargo writes "Blocking waiting for file lock" to stderr, which is no JSON."""
     try:
         done = subprocess.run(argv, cwd=cwd, capture_output=True, text=True, timeout=timeout, check=False)
     except (OSError, subprocess.TimeoutExpired) as error:
         return 127, str(error)
+    if only_stdout and done.returncode == 0:
+        return 0, done.stdout.strip()
     return done.returncode, (done.stdout + done.stderr).strip()
 
 
@@ -233,6 +237,86 @@ def check_subsumes(c: Context) -> Check:
                  else "; ".join(left))
 
 
+# What a `total` theorem is about, read from its source (dev.88: two claims
+# named a loop's theorem, and tauten found that after 30 minutes).
+DECLARES = re.compile(r"^(?:@\[[^\]]*\]\s*)?(?:(?:private|protected|noncomputable)\s+)*(?:theorem|lemma)\s+([\w.']+)")
+
+
+def lean_statements(source: str) -> dict[str, str]:
+    """Each theorem of a Lean source by its full name, with the text after
+    the name: namespaces are followed, comments are not read."""
+    source = re.sub(r"/-.*?-/", "", source, flags=re.S)
+    lines = [line.split("--")[0] for line in source.splitlines()]
+    scopes: list[tuple[str, str]] = []  # (kind, name)
+    found: dict[str, str] = {}
+    for at, line in enumerate(lines):
+        word = line.split()
+        if word[:1] in (["namespace"], ["section"]):
+            scopes.append((word[0], word[1] if len(word) > 1 else ""))
+        elif word[:1] == ["end"] and scopes:
+            scopes.pop()
+        elif named := DECLARES.match(line):
+            spaces = [name for kind, name in scopes if kind == "namespace"]
+            found[".".join([*spaces, named[1]])] = "\n".join([line[named.end():], *lines[at + 1:at + 60]])
+    return found
+
+
+def triple_head(statement: str) -> str | None:
+    """The name applied in the conclusion's triple, `head args ⦃ … ⦄`; None
+    when the text does not show one."""
+    depth, start = 0, None
+    for at, char in enumerate(statement):
+        if statement.startswith(":=", at) and depth == 0:
+            return None
+        if char == "⦃" and depth == 0 and start is not None:
+            word = statement[start:at].split()
+            return word[0] if word and re.fullmatch(r"[\w.']+", word[0]) else None
+        if char in "([{⦃⟨":
+            depth += 1
+        elif char in ")]}⦄⟩":
+            depth -= 1
+        elif depth == 0 and (char == "→" or (char == ":" and start is None) or (char == "," and start is not None)):
+            start = at + 1
+    return None
+
+
+def total_subjects(claims: list[dict], statements: dict[str, str]) -> tuple[list[str], list[str]]:
+    """For each claim with a `total` theorem: those whose triple is about
+    another function than the claim's `lean`, and those the text does not
+    decide."""
+    wrong, undecided = [], []
+    for claim in claims:
+        total, lean = claim.get("total"), claim.get("lean", "")
+        if not total:
+            continue
+        head = triple_head(statements[total]) if total in statements else None
+        name = lean.rsplit(".", 1)[-1]
+        if head is not None and (lean == head or lean.endswith("." + head)):
+            continue
+        if head is not None and ("." in head or re.fullmatch(re.escape(name) + r"_loop\d*", head)):
+            wrong.append(f"{total} is about `{head}`, not `{lean}`: `total` names a triple about the claim's "
+                         "function, not about its loop")
+        else:
+            undecided.append(total)
+    return wrong, undecided
+
+
+def check_totals(c: Context) -> Check:
+    """Each claim's `total` theorem states a triple about its own function."""
+    claims = tomllib.loads((c.root / "proofs/claims.toml").read_text()).get("claim", [])
+    statements: dict[str, str] = {}
+    for file in sorted((c.root / "proofs").rglob("*.lean")):
+        if not {"Extracted", ".lake"} & set(file.relative_to(c.root).parts):
+            statements.update(lean_statements(file.read_text()))
+    wrong, undecided = total_subjects(claims, statements)
+    if wrong:
+        return Check("claim-total", False, "; ".join(wrong))
+    if undecided:
+        return Check("claim-total", True, f"the text does not decide {len(undecided)} claim(s), tauten will: "
+                     + ", ".join(undecided[:5]) + (" …" if len(undecided) > 5 else ""), warn=True)
+    return Check("claim-total", True, "every total theorem states a triple about its claim's function")
+
+
 def cargo_version(root: Path) -> str:
     found = re.search(r'^version = "([^"]+)"', (root / "Cargo.toml").read_text(), re.M)
     return found.group(1) if found else ""
@@ -313,11 +397,19 @@ def check_tauten_version(c: Context) -> Check:
     return Check("tauten-version", ok, f"{tauten}: {found}" + ("" if ok else f"; toolchains.lock.json pins {want}"))
 
 
+def owed_to_claims(finding: dict) -> bool:
+    """Whether a claims run can clear this error: the stale record itself,
+    or a kernel obligation its claim discharges (every claim is about the
+    kernel crate). No proof run clears anything else."""
+    return finding.get("id") == "TAU-R003" or finding.get("tier") == "kernel"
+
+
 def check_tauten(c: Context) -> Check:
     """`scripts/tauten-check`. When the record is older than the kernel, or
-    the version moved since it (tauten's record hashes Cargo.toml), a
-    failure is only reported: the claims step refreshes the record and
-    `cut` runs the check again after it."""
+    the version moved since it (tauten's record hashes Cargo.toml), the
+    errors the claims step clears are only reported, and `cut` runs the
+    check again after it. Any other error refuses here, in minutes and not
+    after the claims (dev.88 stopped there on 67 of them, six hours in)."""
     import tauten_step
     stale = tauten_step.stale_record(c.root, c.root / ".git")
     commit = None
@@ -335,9 +427,12 @@ def check_tauten(c: Context) -> Check:
     code, out = tauten_report(c)
     if code == 0:
         return Check("tauten-check", True, "no new error-level finding")
-    if moved:
+    found = [d for d in findings(out) if d.get("severity") == "error"]
+    left = [d for d in found if not owed_to_claims(d)]
+    if moved and code == 1 and found and not left:
         return Check("tauten-check", True, f"exit {code} with a record the claims step refreshes; checked again after it: {errors(out)}", warn=True)
-    return Check("tauten-check", False, f"exit {code}: {errors(out)}")
+    said = "\n".join(json.dumps(d) for d in left) if left else out
+    return Check("tauten-check", False, f"exit {code}: {errors(said)}")
 
 
 def check_ignored(c: Context) -> Check:
@@ -352,18 +447,19 @@ def check_xtask(c: Context) -> Check:
                      "--target-dir", str(target)], c.root, 600)
     if code != 0:
         return Check("xtask-quality", False, f"xtask build exit {code}: {tail(out)}")
-    code, meta = run(["cargo", "metadata", "--format-version", "1", "--all-features", "--offline", "--locked"], c.root)
+    code, meta = run(["cargo", "metadata", "--format-version", "1", "--all-features", "--offline", "--locked"], c.root,
+                     only_stdout=True)
     if code != 0:
-        return Check("xtask-quality", False, f"cargo metadata exit {code}")
+        return Check("xtask-quality", False, f"cargo metadata exit {code}: {tail(meta)}")
     metadata, report = target / "metadata.json", target / "report.json"
     metadata.write_text(meta)
     report.unlink(missing_ok=True)
-    run([str(target / "debug/writfold-xtask"), "quality", "--root", str(c.root), "--metadata", str(metadata),
+    _, said = run([str(target / "debug/writfold-xtask"), "quality", "--root", str(c.root), "--metadata", str(metadata),
          "--report", str(report)], c.root)
     try:
         errors = xtask_errors(json.loads(report.read_text()))
     except (OSError, ValueError) as error:
-        return Check("xtask-quality", False, f"no report: {error}")
+        return Check("xtask-quality", False, f"no report: {error}; {tail(said)}")
     return Check("xtask-quality", not errors, "no error-level finding" if not errors else "; ".join(errors[:5]))
 
 
@@ -456,6 +552,7 @@ CHECKS = [
     ("claims-coverage", command_check("claims-coverage", [sys.executable, "laws/claims_coverage.py"],
                                       "every required theorem claimed")),
     ("tauten-version", check_tauten_version), ("tauten-check", check_tauten), ("claim-subsumes", check_subsumes),
+    ("claim-total", check_totals),
     ("no-ignored-test", check_ignored),
     ("xtask-quality", check_xtask), ("images", check_images), ("proofs-image", check_proofs_image),
     ("storage", check_storage), ("site", check_site),

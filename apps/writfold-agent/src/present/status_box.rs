@@ -70,6 +70,10 @@ impl Present {
         };
         let chosen = scene.model.as_ref().map(|choice| choice.id.clone());
         let model = chosen.or_else(|| self.fields.model.clone());
+        let effort = match &scene.model {
+            Some(choice) => choice.effort.clone(),
+            None => self.fields.effort.clone(),
+        };
         let fields = Fields {
             branch: scene.branch.clone().or_else(|| self.fields.branch.clone()),
             tree: scene.tree,
@@ -79,6 +83,7 @@ impl Present {
             agents: (rows > 0).then_some(rows),
             confirm: scene.confirm,
             model,
+            effort,
             owes: owes.map(str::to_owned),
             uncertain: scene.uncertain(),
             ..self.fields.clone()

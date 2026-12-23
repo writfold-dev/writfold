@@ -23,6 +23,7 @@ use writfold_harness::{
     port::{Model, ModelStep},
 };
 
+mod chosen;
 mod digest;
 mod history;
 mod live;
@@ -62,6 +63,8 @@ pub struct OpenAi {
     pub model: String,
     /// How hard the model is asked to think; none leaves it to the model.
     pub effort: Option<String>,
+    /// What each running child's requests name instead (`chosen`).
+    children: std::collections::BTreeMap<AgentId, ModelChoice>,
     history: history::History,
     /// The row every conversation starts with (#846).
     brief: Option<String>,
@@ -150,6 +153,7 @@ impl OpenAi {
             endpoint,
             model,
             effort: None,
+            children: std::collections::BTreeMap::new(),
             history: history::History::default(),
             brief: None,
             cancels: Arc::default(),
@@ -186,10 +190,11 @@ impl OpenAi {
         } else {
             tools::definitions()
         };
-        let mut body = json!({"model": self.model, "instructions": INSTRUCTIONS, "input": input,
+        let (model, effort) = self.named(agent);
+        let mut body = json!({"model": model, "instructions": INSTRUCTIONS, "input": input,
                "tools": tools, "parallel_tool_calls": true,
                "stream": true, "store": false});
-        if let Some(effort) = &self.effort {
+        if let Some(effort) = effort {
             body["reasoning"] = json!({"effort": effort});
         }
         body.to_string()
@@ -205,21 +210,23 @@ impl OpenAi {
 
     /// A plan offers some models and not others: say which, when a request
     /// failed over its model.
-    fn over_model(&self, why: &str) -> Option<String> {
+    fn over_model(&self, agent: AgentId, why: &str) -> Option<String> {
         if !self.plan || self.tape.replaying() || !why.contains("model") {
             return None;
         }
         let offered = plan::offered(&self.endpoint.catalog().ok()?);
-        (!offered.is_empty() && !offered.contains(&self.model)).then(|| {
-            format!(
-                "{why}; your plan offers {}: choose one with /model",
-                offered.join(", ")
-            )
+        let (model, _) = self.named(agent);
+        (!offered.is_empty() && !offered.iter().any(|one| one == model)).then(|| {
+            let next = match agent {
+                AgentId::MAIN => ": choose one with /model",
+                _ => "",
+            };
+            format!("{why}; your plan offers {}{next}", offered.join(", "))
         })
     }
 
-    fn failed(&self, text: String, why: &str) -> Vec<ModelStep> {
-        let more = self.over_model(why);
+    fn failed(&self, agent: AgentId, text: String, why: &str) -> Vec<ModelStep> {
+        let more = self.over_model(agent, why);
         let why = more.as_deref().unwrap_or(why);
         let mut steps = Vec::new();
         if !text.is_empty() {
@@ -265,7 +272,7 @@ impl Model for OpenAi {
     }
 
     fn weigh(&mut self, agent: AgentId) -> Option<writfold_harness::event::Weight> {
-        let weight = self.history.weigh(agent, digest::room(&self.model));
+        let weight = self.history.weigh(agent, digest::room(self.named(agent).0));
         // Nothing was said yet, so there is nothing to drop.
         Some(weight.unwrap_or(writfold_harness::event::Weight {
             dropped: 0,
@@ -281,9 +288,15 @@ impl Model for OpenAi {
         self.send_digest(agent, bytes)
     }
 
-    fn choose(&mut self, choice: &ModelChoice) {
-        self.model = choice.id.clone();
-        self.effort = choice.effort.clone();
+    fn choose(&mut self, agent: AgentId, choice: &ModelChoice) {
+        self.keep(agent, choice);
+    }
+
+    fn choice(&self) -> Option<ModelChoice> {
+        Some(ModelChoice {
+            id: self.model.clone(),
+            effort: self.effort.clone(),
+        })
     }
 
     fn brief(&mut self, row: &str) {
@@ -314,7 +327,7 @@ impl Model for OpenAi {
     fn next(&mut self, agent: AgentId, released: &[Released]) -> Vec<ModelStep> {
         let body = self.request(agent, released);
         if let Err(why) = self.rekey() {
-            return self.failed(String::new(), &why);
+            return self.failed(agent, String::new(), &why);
         }
         let mut tap = live::Tap::new(self.live.clone(), agent);
         let got = self.tape.post(
@@ -339,7 +352,7 @@ impl Model for OpenAi {
         if let Err(why) = self.rekey() {
             return bodies
                 .iter()
-                .map(|_| self.failed(String::new(), &why))
+                .map(|(agent, _)| self.failed(*agent, String::new(), &why))
                 .collect();
         }
         // At most `POOL` requests are in flight, started in the order
@@ -382,13 +395,13 @@ impl OpenAi {
     fn finish(&mut self, agent: AgentId, got: Result<transport::Got, String>) -> Vec<ModelStep> {
         let got = match got {
             Ok(got) => got,
-            Err(why) => return self.failed(String::new(), &why),
+            Err(why) => return self.failed(agent, String::new(), &why),
         };
         let (mut parser, mut reader) = (sse::Sse::default(), stream::Reader::default());
         for frame in parser.feed(&got.body) {
             reader.frame(&frame);
         }
-        self.note(reader.arrived());
+        self.note(agent, reader.arrived());
         let cut = got.cut.or_else(|| {
             parser
                 .unfinished()
@@ -396,7 +409,7 @@ impl OpenAi {
         });
         match reader.finish(cut) {
             Ok(reply) => self.steps(agent, reply),
-            Err(cut) => self.failed(cut.text, &cut.reason),
+            Err(cut) => self.failed(agent, cut.text, &cut.reason),
         }
     }
 }
@@ -409,11 +422,11 @@ impl OpenAi {
         let mut taken = Vec::new();
         for one in &reply.calls {
             if one.id.is_empty() {
-                return self.failed(reply.text, "a tool call came without an ID");
+                return self.failed(agent, reply.text, "a tool call came without an ID");
             }
             match tools::decode(&one.name, &one.arguments) {
                 Ok(wire) => taken.push((one, wire)),
-                Err(why) => return self.failed(reply.text, &why),
+                Err(why) => return self.failed(agent, reply.text, &why),
             }
         }
         let said = (taken.iter())

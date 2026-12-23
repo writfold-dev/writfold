@@ -23,7 +23,7 @@ fn inspect_lists_the_references_in_text_and_lint_counts_them() -> TestResult {
     put(
         &w,
         ".writfold/agents/reviewer.toml",
-        "schema = \"writfold-agent-profile/1\"\nid = \"reviewer\"\nskills = [\"verify\"]\nmodel = \"m\"\ninstructions = \"Use `gate:unit`.\"\n",
+        "schema = \"writfold-agent-profile/2\"\nid = \"reviewer\"\nskills = [\"verify\"]\nmodel = \"m\"\ninstructions = \"Use `gate:unit`.\"\n",
     )?;
     let mut request = w.request(Verb::Agent(writfold_kb::agents::AgentVerb::Inspect(
         writfold_kb::agents::Inspect {

@@ -4,8 +4,11 @@
 //! file only the operator can read. A prompt that looks like it holds a
 //! secret (a key, a token, a private key, the value of a secret in the
 //! environment) is never written, and is dropped if it is found there.
-use std::io::Write;
-use std::path::{Path, PathBuf};
+use keep::{Change, Keeper};
+use std::path::Path;
+
+mod keep;
+pub use keep::Pending;
 
 /// The most prompts kept. The file is rewritten when it holds twice this.
 pub const CAP: usize = 500;
@@ -52,7 +55,7 @@ pub struct Recall {
     entries: Vec<String>,
     /// The entry on screen while browsing, and what was typed before.
     browsing: Option<(usize, String)>,
-    file: Option<PathBuf>,
+    keeper: Option<Keeper>,
     lines: usize,
 }
 
@@ -77,7 +80,7 @@ impl Recall {
         Recall {
             entries,
             browsing: None,
-            file: Some(file),
+            keeper: Some(Keeper::start(file)),
             lines,
         }
     }
@@ -116,6 +119,7 @@ impl Recall {
     }
 
     /// A prompt was sent: kept unless it repeats the last or looks secret.
+    /// The file is written on the keeper's thread, never here (#1032).
     pub fn remember(&mut self, text: &str) {
         self.browsing = None;
         let text = text.trim();
@@ -125,53 +129,21 @@ impl Recall {
         self.entries.push(text.to_owned());
         let extra = self.entries.len().saturating_sub(CAP);
         self.entries.drain(..extra);
-        let Some(file) = self.file.clone() else {
+        let Some(keeper) = &self.keeper else {
             return;
         };
         self.lines += 1;
-        #[expect(
-            clippy::let_underscore_must_use,
-            reason = "a note that cannot be kept is dropped; recall is best effort"
-        )]
-        let _ = if self.lines > CAP * 2 {
-            self.rewrite(&file)
+        if self.lines > CAP * 2 {
+            self.lines = self.entries.len();
+            keeper.tell(Change::Whole(self.entries.clone()));
         } else {
-            Self::append(&file, text)
-        };
+            keeper.tell(Change::Line(text.to_owned()));
+        }
     }
 
-    fn append(file: &Path, text: &str) -> std::io::Result<()> {
-        use std::os::unix::fs::OpenOptionsExt;
-        if let Some(dir) = file.parent() {
-            std::fs::create_dir_all(dir)?;
-        }
-        let mut out = std::fs::OpenOptions::new()
-            .create(true)
-            .append(true)
-            .mode(0o600)
-            .open(file)?;
-        writeln!(out, "{}", serde_json::to_string(text).unwrap_or_default())
-    }
-
-    /// Only the newest [`CAP`], in a new file moved into place.
-    fn rewrite(&mut self, file: &Path) -> std::io::Result<()> {
-        use std::os::unix::fs::OpenOptionsExt;
-        let extra = self.entries.len().saturating_sub(CAP);
-        self.entries.drain(..extra);
-        let temp = file.with_extension("new");
-        let mut out = std::fs::OpenOptions::new()
-            .create(true)
-            .write(true)
-            .truncate(true)
-            .mode(0o600)
-            .open(&temp)?;
-        for entry in &self.entries {
-            writeln!(out, "{}", serde_json::to_string(entry).unwrap_or_default())?;
-        }
-        out.sync_all()?;
-        std::fs::rename(&temp, file)?;
-        self.lines = self.entries.len();
-        Ok(())
+    /// What says when the file holds all that was sent.
+    pub fn pending(&self) -> Option<Pending> {
+        self.keeper.as_ref().map(|keeper| keeper.pending.clone())
     }
 }
 

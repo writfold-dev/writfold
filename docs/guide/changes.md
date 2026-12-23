@@ -8,6 +8,17 @@ This page is for someone pinned to one release who wants to upgrade on purpose. 
 
 A line marked **fix** changed an answer that was wrong; anything depending on the old answer was depending on the fault.
 
+## v0.6.0-dev.89
+
+- **fix: Enter no longer waits for the disk** ([#1032](https://github.com/writfold-dev/writfold/issues/1032)). The prompt history was written before the prompt was handed on, so on a slow disk the text stayed in the box. It is written on a thread of its own, and a prompt the session has not yet taken stands over the input, marked sent.
+- **fix: a tree with a build in it no longer ends every command `changes unknown`** ([#955](https://github.com/writfold-dev/writfold/issues/955)). Folders that Git ignores are not walked, and the result says which: `not observed: target/ (ignored by Git)`. A command that could write and changed nothing else says `changed nothing outside the folders not observed`. `search` counts an ignored folder once, not each file in it, and no longer reads your global `core.excludesFile`.
+- **A child can run on its own model.** `spawn` takes `model` and `effort`, and an agent profile's `model` is now used, with a new `effort` key. You list the allowed models under `[model] children` in your own harness file; with no list every child runs on the session's model, as before. See [a model for each child](harness.md#a-model-for-each-child) (#975).
+- **Allow a model for subagents from the list**: `Ctrl+S` in `/model`, no file to edit (#1010).
+- **You see which model a child ran on**: after its name in the agent rows when it differs from the main agent's, in the opened agent's first row, per agent and per model in `/usage`, and `/status` lists what a child may use (#976).
+- **`/model` does what it says.** A choice made while a turn runs is used by that turn's next request; it waited for the turn to end. A running child keeps its model. A name your plan does not list, or an effort the model does not take, is refused at once; `--force` sets it anyway. The list shows each model's efforts, the status box the effort you set, and a request the provider refused ends `failed`, not `stopped by you` (#973).
+- **fix: `kb brief` lists the commits since the last checkpoint.** It gave Git the checkpoint's date without a time, which Git reads as that day at the time of day it is now, so commits of that day went missing. It now counts from the checkpoint's time, and says so in a note.
+- **Breaking: agent profiles are `writfold-agent-profile/2`.** Change the `schema` line of each file in `.writfold/agents/`.
+
 ## v0.6.0-dev.88
 
 - **Security fix: a session no longer starts in your home folder.** Started there, or in a folder that holds it, the work tree was your home folder, so every contained command could read what the sandbox is meant to hide. It is refused, and says to start inside a project. A call can no longer ask for a folder that holds your home folder either (#936).

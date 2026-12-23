@@ -3,6 +3,7 @@
 //! not admit is a fault of the input. The plan is invalid, `catalog diff`
 //! prints no patch at all (not even for the rows that fit) and exits 3;
 //! with no vocabulary nothing is judged.
+mod own_home;
 #[path = "catalog/support.rs"]
 mod support;
 

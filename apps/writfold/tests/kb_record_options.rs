@@ -3,8 +3,8 @@
 //! leaves the KB and both proposal queues untouched, before or after the
 //! kind, for `record` and for `propose --local|--tracked`; valid calls keep
 //! every field; each kind's help shows only its own options.
+mod own_home;
 use std::path::{Path, PathBuf};
-use std::process::Command;
 
 type Result<T = ()> = std::result::Result<T, Box<dyn std::error::Error>>;
 const WRITFOLD: &str = env!("CARGO_BIN_EXE_writfold");
@@ -18,7 +18,7 @@ impl Drop for Kb {
 }
 
 fn git(dir: &Path, args: &[&str]) -> Result<String> {
-    let out = Command::new("git")
+    let out = crate::own_home::command("git")
         .current_dir(dir)
         .env("GIT_CONFIG_GLOBAL", "/dev/null")
         .env("GIT_AUTHOR_NAME", "t")
@@ -47,7 +47,7 @@ fn kb(name: &str) -> Result<Kb> {
 }
 
 fn kb_run(k: &Kb, args: &[&str]) -> Result<(String, i32)> {
-    let out = Command::new(WRITFOLD)
+    let out = crate::own_home::command(WRITFOLD)
         .arg("kb")
         .args(args)
         .current_dir(&k.0)

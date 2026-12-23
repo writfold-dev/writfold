@@ -1,10 +1,10 @@
 //! A second clone has the run history but no current pointer (#420).
 #[path = "kb_run_target/ids.rs"]
 mod ids;
+mod own_home;
 
 use serde_json::Value;
 use std::path::{Path, PathBuf};
-use std::process::Command;
 
 type Result<T = ()> = std::result::Result<T, Box<dyn std::error::Error>>;
 
@@ -25,7 +25,7 @@ impl Fixture {
             "sh" => "sh",
             _ => return Err("unexpected program".into()),
         };
-        let out = Command::new(bin)
+        let out = crate::own_home::command(bin)
             .current_dir(self.0.join(cwd))
             .env_clear()
             .env("HOME", &self.0)

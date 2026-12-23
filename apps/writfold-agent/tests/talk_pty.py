@@ -14,19 +14,20 @@ import json
 import os
 import subprocess
 import sys
-import tempfile
 import threading
 import time
+
+import own_home
 
 # These look at the shell's scrollback; the full screen is full_pty.py's.
 os.environ['WRITFOLD_SCREEN'] = 'inline'
 
-AGENT = os.path.abspath(sys.argv[1])
-WRITFOLD = os.path.abspath(sys.argv[2])
+AGENT = own_home.binary(1)
+WRITFOLD = own_home.binary(2)
 HERE = os.path.dirname(os.path.abspath(__file__))
 FIXTURES = os.path.join(HERE, '..', 'src', 'provider', 'fixtures')
 KEY = 'sk-test-PTY-SENTINEL-0123456789'
-ROOT = tempfile.mkdtemp()
+ROOT = own_home.folder()
 KB = os.path.join(ROOT, 'kb')
 SOCK = os.path.join(ROOT, 's.sock')
 TEXT = open(os.path.join(FIXTURES, 'text.sse'), 'r').read()

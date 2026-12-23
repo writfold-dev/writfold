@@ -1,6 +1,7 @@
 //! The network adapter against a local server: no real network is ever
 //! opened. Each test starts a server on 127.0.0.1, lists it in the config's
 //! allowlist and runs the real binary.
+mod own_home;
 #[path = "http/server.rs"]
 mod server;
 
