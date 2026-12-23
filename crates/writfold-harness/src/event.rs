@@ -4,7 +4,11 @@
 //! everything the engine can cause. [`View`] is what a presentation is
 //! told; it carries no authority and nothing reads it back.
 mod count;
+mod model;
+mod tree;
 pub use count::Count;
+pub use model::ModelChoice;
+pub use tree::Tree;
 
 use crate::{
     bus::Sender,
@@ -277,27 +281,6 @@ impl Used {
     }
 }
 
-/// The work tree against `HEAD` and its upstream, as Git last said.
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub enum Tree {
-    /// Not said yet, or there is nothing to ask.
-    Unknown,
-    /// Git took too long to count.
-    Uncounted,
-    Counted {
-        changed: u64,
-        ahead: u64,
-        behind: u64,
-    },
-}
-
-impl Default for Tree {
-    /// Nothing is said yet.
-    fn default() -> Self {
-        Tree::Unknown
-    }
-}
-
 /// What an agent has spent in this session: requests sent, and the sums of
 /// what the provider reported (#850).
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
@@ -322,14 +305,6 @@ impl Spent {
         plus(&mut self.used.cached, one.cached);
         plus(&mut self.used.output, one.output);
     }
-}
-
-/// A model and how hard it is asked to think: what a request names.
-#[derive(Clone, Debug, Default, Eq, PartialEq)]
-pub struct ModelChoice {
-    pub id: String,
-    /// The provider's word for the effort; none sends no such field.
-    pub effort: Option<String>,
 }
 
 pub use writfold_core::native::approval::{Answer, Mode};
