@@ -1,8 +1,7 @@
-//! The model provider at the edge (#454): OpenAI's Responses API behind
-//! the harness's one [`Model`] port. The engine never sees a network; it
-//! sees steps: text, at most one complete call, usage, and the end of the
-//! response or its failure. Another provider (Kimi, GLM) is another
-//! adapter of this one trait, built from [`Endpoint`] and a wire module.
+//! The model provider at the edge (#454), behind the harness's one [`Model`]
+//! port. The engine never sees a network; it sees steps: text, complete
+//! calls, usage, and the end of the response or its failure. A provider's
+//! row says which wire form it speaks ([`wire`]), and what of it is its own.
 //!
 //! The request is a function of what the engine released: the same events
 //! give the same bytes (`store: false`, the whole conversation each time,
@@ -15,7 +14,7 @@
 //! Retry admission is a decision with a stated law (`retry.rs`); its Lean
 //! proof is filed as writfold-dev/writfold#541.
 use crate::cancels::Cancels;
-use crate::providers::{self, Provider, key::Held};
+use crate::providers::{self, Provider, key::Held, wire::Wire};
 use std::sync::Arc;
 use writfold_harness::{
     event::{ModelChoice, Released, Used},
@@ -62,6 +61,7 @@ const INSTRUCTIONS: &str = "You are Writfold's agent working in a project's work
 /// OpenAI over HTTPS, one blocking request per model step.
 pub struct OpenAi {
     pub endpoint: Endpoint,
+    wire: Wire,
     pub model: String,
     /// How hard the model is asked to think; none leaves it to the model.
     pub effort: Option<String>,
@@ -140,6 +140,7 @@ impl OpenAi {
         let mut made = Self::new(endpoint, model);
         made.tape = tape;
         made.effort = effort;
+        made.speak(source.provider().wire);
         made.source = Some(source);
         Ok(made)
     }
@@ -166,6 +167,7 @@ impl OpenAi {
     pub fn new(endpoint: Endpoint, model: String) -> Self {
         OpenAi {
             endpoint,
+            wire: Wire::Responses,
             model,
             effort: None,
             children: std::collections::BTreeMap::new(),
@@ -184,6 +186,15 @@ impl OpenAi {
         }
     }
 
+    /// Requests and their streams in `wire`'s form.
+    pub fn speak(&mut self, wire: Wire) {
+        self.wire = wire;
+        (self.endpoint.path, self.endpoint.chat) = match wire {
+            Wire::Responses => ("/responses", None),
+            Wire::Chat(facts) => ("/chat/completions", Some(facts)),
+        };
+    }
+
     #[cfg(test)]
     pub(crate) fn set_tape(&mut self, tape: Tape) {
         self.tape = tape;
@@ -193,6 +204,32 @@ impl OpenAi {
     /// of a second, and no other agent's.
     pub fn canceller(&self) -> Arc<Cancels> {
         self.cancels.clone()
+    }
+
+    /// The request body for `agent`'s conversation as it stands.
+    pub fn body(&self, agent: AgentId) -> String {
+        let (model, effort) = self.named(agent);
+        let ask = wire::Ask {
+            model,
+            effort,
+            instructions: INSTRUCTIONS,
+        };
+        let (brief, tools) = (self.brief.as_deref(), tools::offered(&self.withheld));
+        let body = match self.wire {
+            Wire::Responses => {
+                wire::responses::body(&ask, self.plan, brief, self.history.wire(agent), tools)
+            }
+            Wire::Chat(facts) => {
+                wire::chat::body(facts, &ask, brief, self.history.pieces(agent), tools)
+            }
+        };
+        body.to_string()
+    }
+
+    /// Why `agent`'s request is not sent: an effort its model does not take.
+    fn unfit(&self, agent: AgentId) -> Option<String> {
+        let (model, effort) = self.named(agent);
+        wire::unfit(self.wire, model, effort)
     }
 
     /// How the next request is paid for, read before its bytes are built.
@@ -333,7 +370,10 @@ impl Model for OpenAi {
         if let Err(why) = self.rekey() {
             return self.failed(agent, String::new(), &why);
         }
-        let mut tap = live::Tap::new(self.live.clone(), agent);
+        if let Some(why) = self.unfit(agent) {
+            return self.failed(agent, String::new(), &why);
+        }
+        let mut tap = live::Tap::new(self.live.clone(), agent, self.wire);
         let got = self.tape.post(
             &self.endpoint,
             &body,
@@ -363,18 +403,22 @@ impl Model for OpenAi {
         // given, so a fleet of children is a queue, not a thread each.
         let jobs: Vec<_> = (bodies.iter())
             .map(|(agent, body)| {
-                let tap = live::Tap::new(self.live.clone(), *agent);
-                (body, self.cancels.flag(*agent), tap)
+                let tap = live::Tap::new(self.live.clone(), *agent, self.wire);
+                (body, self.cancels.flag(*agent), tap, self.unfit(*agent))
             })
             .collect();
         let (endpoint, tape) = (&self.endpoint, &self.tape);
-        let got: Vec<Result<transport::Got, transport::Lost>> =
-            pool::in_order(jobs, pool::WIDTH, |(body, flag, mut tap)| {
-                tape.post(endpoint, body, &flag, &mut |b| tap.bytes(b))
-            })
-            .into_iter()
-            .map(|done| done.unwrap_or_else(|| Err("the request failed".to_owned().into())))
-            .collect();
+        let got: Vec<Result<transport::Got, transport::Lost>> = pool::in_order(
+            jobs,
+            pool::WIDTH,
+            |(body, flag, mut tap, unfit)| match unfit {
+                Some(why) => Err(why.into()),
+                None => tape.post(endpoint, body, &flag, &mut |b| tap.bytes(b)),
+            },
+        )
+        .into_iter()
+        .map(|done| done.unwrap_or_else(|| Err("the request failed".to_owned().into())))
+        .collect();
         bodies
             .iter()
             .zip(got)
@@ -433,18 +477,10 @@ impl OpenAi {
                 return steps;
             }
         };
-        let (mut parser, mut reader) = (sse::Sse::default(), wire::responses::Reader::default());
-        for frame in parser.feed(&got.body) {
-            reader.frame(&frame);
-        }
-        let stated = self.stated(&got.head, reader.last());
-        self.note(agent, reader.arrived(), stated.as_ref());
-        let cut = got.cut.or_else(|| {
-            parser
-                .unfinished()
-                .then(|| "the stream stopped inside a frame".into())
-        });
-        match reader.finish(cut) {
+        let read = wire::read(self.wire, &got.body, got.cut.as_deref());
+        let stated = self.stated(&got.head, read.last.as_ref());
+        self.note(agent, read.arrived, stated.as_ref());
+        match read.reply {
             Ok(reply) => {
                 let mut steps = self.steps(agent, reply);
                 if let Some(stated) = stated {

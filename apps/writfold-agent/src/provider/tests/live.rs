@@ -21,6 +21,7 @@ fn painted(stream: &str, split: usize) -> (String, String) {
             }
         })),
         AgentId::MAIN,
+        crate::providers::wire::Wire::Responses,
     );
     let (mut parser, mut reader) = (Sse::default(), Reader::default());
     for piece in stream.as_bytes().chunks(split) {
@@ -55,6 +56,7 @@ fn the_painted_words_equal_the_reply_text_split_anywhere() {
                 }
             })),
             AgentId::MAIN,
+            crate::providers::wire::Wire::Responses,
         );
         tap.bytes(&bytes[..at]);
         tap.bytes(&bytes[at..]);

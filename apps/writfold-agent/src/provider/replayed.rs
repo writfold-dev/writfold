@@ -31,20 +31,30 @@ fn parsed(item: &str) -> Option<Value> {
 
 /// Whether the items hold words of the model's.
 pub fn says(items: &[String]) -> bool {
-    (items.iter()).any(|item| parsed(item).is_some_and(|item| item["type"] == "message"))
+    (items.iter()).filter_map(|item| parsed(item)).any(|item| {
+        let said = item["content"]
+            .as_str()
+            .is_some_and(|said| !said.is_empty());
+        item["type"] == "message" || (item["role"] == "assistant" && said)
+    })
 }
 
 /// The calls among the items, as the provider named them: none unless they
 /// are `count`.
 pub fn calls(items: &[String], count: usize) -> Option<Vec<(String, String, String)>> {
-    let calls: Vec<_> = (items.iter())
-        .filter_map(|item| parsed(item))
-        .filter(|item| item["type"] == "function_call")
-        .map(|item| {
-            let field = |key: &str| item[key].as_str().unwrap_or_default().to_owned();
-            (field("call_id"), field("name"), field("arguments"))
-        })
-        .collect();
+    let field = |item: &Value, key: &str| item[key].as_str().unwrap_or_default().to_owned();
+    let mut calls = Vec::new();
+    for item in items.iter().filter_map(|item| parsed(item)) {
+        if item["type"] == "function_call" {
+            let named = field(&item, "name");
+            calls.push((field(&item, "call_id"), named, field(&item, "arguments")));
+        }
+        for one in item["tool_calls"].as_array().into_iter().flatten() {
+            let function = &one["function"];
+            let named = field(function, "name");
+            calls.push((field(one, "id"), named, field(function, "arguments")));
+        }
+    }
     (calls.len() == count).then_some(calls)
 }
 

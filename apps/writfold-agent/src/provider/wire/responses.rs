@@ -4,35 +4,10 @@
 //! stream ended in a terminal event: a call is complete only at its
 //! `output_item.done`, and a stream that stops anywhere else is a failure
 //! that keeps its text and drops every call.
-use super::super::{INSTRUCTIONS, OpenAi, history::Item, plan, sse::Frame, tools};
+use super::super::{history::History, history::Item, history::Piece, plan, sse::Frame};
+use super::{Ask, Called, Cut, Read, Reply};
 use serde_json::{Value, json};
 use writfold_harness::{event::Used, id::AgentId};
-
-/// One complete function call.
-#[derive(Clone, Debug, Eq, PartialEq)]
-pub struct Called {
-    pub id: String,
-    pub name: String,
-    pub arguments: String,
-}
-
-/// A response that completed.
-#[derive(Clone, Debug, Default, Eq, PartialEq)]
-pub struct Reply {
-    pub text: String,
-    pub calls: Vec<Called>,
-    pub used: Used,
-    /// Every output item, in order, as it is sent back (#912): the
-    /// provider's JSON without `status`.
-    pub items: Vec<String>,
-}
-
-/// A response that did not: what it said before, and why it ended.
-#[derive(Clone, Debug, Eq, PartialEq)]
-pub struct Cut {
-    pub text: String,
-    pub reason: String,
-}
 
 #[derive(Debug, Default)]
 pub struct Reader {
@@ -195,24 +170,53 @@ pub fn words(frame: &Frame) -> (Option<String>, bool) {
     }
 }
 
-impl OpenAi {
-    /// The request body for `agent`'s conversation as it stands.
-    pub fn body(&self, agent: AgentId) -> String {
-        let brief = (self.brief.iter()).map(|row| json!({"role": "developer", "content": row}));
-        let input: Vec<Value> = brief
-            .chain(self.history.wire(agent))
-            .map(|wire| if self.plan { plan::item(wire) } else { wire })
-            .collect();
-        let tools = tools::offered(&self.withheld);
-        let tools = if self.plan { plan::tools(tools) } else { tools };
-        let (model, effort) = self.named(agent);
-        let mut body = json!({"model": model, "instructions": INSTRUCTIONS, "input": input,
-               "tools": tools, "parallel_tool_calls": true,
-               "stream": true, "store": false});
-        if let Some(effort) = effort {
-            body["reasoning"] = json!({"effort": effort});
+/// The body of a request, as a key's route takes it or, for a `plan`, with
+/// the tools grouped.
+pub fn body(
+    ask: &Ask<'_>,
+    plan: bool,
+    brief: Option<&str>,
+    history: Vec<Value>,
+    tools: Vec<Value>,
+) -> Value {
+    let brief = brief.map(|row| json!({"role": "developer", "content": row}));
+    let input: Vec<Value> = (brief.into_iter().chain(history))
+        .map(|wire| if plan { plan::item(wire) } else { wire })
+        .collect();
+    let tools = if plan { plan::tools(tools) } else { tools };
+    let mut body = json!({"model": ask.model, "instructions": ask.instructions, "input": input,
+           "tools": tools, "parallel_tool_calls": true,
+           "stream": true, "store": false});
+    if let Some(effort) = ask.effort {
+        body["reasoning"] = json!({"effort": effort});
+    }
+    body
+}
+
+pub fn read(frames: &[Frame], cut: Option<String>) -> Read {
+    let mut reader = Reader::default();
+    for frame in frames {
+        reader.frame(frame);
+    }
+    let (arrived, last) = (reader.arrived(), reader.last().cloned());
+    Read {
+        reply: reader.finish(cut),
+        arrived,
+        last,
+    }
+}
+
+impl History {
+    /// The conversation as it is sent in this form.
+    pub fn wire(&self, agent: AgentId) -> Vec<Value> {
+        let mut wire = Vec::new();
+        for piece in self.pieces(agent) {
+            match piece {
+                Piece::Item(item) => wire.push(item.wire()),
+                Piece::Kept(kept) => wire.extend(kept.wire()),
+            }
         }
-        body.to_string()
+        wire
     }
 }
 

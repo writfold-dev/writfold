@@ -2,8 +2,8 @@
 //! same model with no tools, the dropped part as text under a fixed
 //! instruction. It is words of the model's, never evidence, and the cut is
 //! made without it when it cannot be had.
-use super::{OpenAi, history::Item, plan, sse, transport, wire::responses};
-use crate::providers::models;
+use super::{OpenAi, history::Item, plan, transport, wire};
+use crate::providers::{models, wire::Wire};
 use serde_json::json;
 use writfold_harness::{
     event::{Digest, Used},
@@ -73,13 +73,26 @@ impl OpenAi {
             rows.join("\n\n")
         );
         let (model, _) = self.named(agent);
-        let mut body = json!({"model": model, "instructions": INSTRUCTIONS,
-            "input": [plan::item(json!({"role": "user", "content": text}))],
-            "stream": true, "store": false});
-        if models::known(model).efforts.contains(&"low") {
-            body["reasoning"] = json!({"effort": "low"});
+        let user = json!({"role": "user", "content": text});
+        match self.wire {
+            Wire::Responses => {
+                let mut body = json!({"model": model, "instructions": INSTRUCTIONS,
+                    "input": [plan::item(user)], "stream": true, "store": false});
+                if models::known(model).efforts.contains(&"low") {
+                    body["reasoning"] = json!({"effort": "low"});
+                }
+                body.to_string()
+            }
+            Wire::Chat(facts) => {
+                let ask = wire::Ask {
+                    model,
+                    effort: Some("low"),
+                    instructions: INSTRUCTIONS,
+                };
+                let system = json!({"role": "system", "content": INSTRUCTIONS});
+                wire::chat::request(facts, &ask, vec![system, user]).to_string()
+            }
         }
-        body.to_string()
     }
 
     pub(super) fn send_digest(&mut self, agent: AgentId, body: &str) -> Digest {
@@ -92,7 +105,7 @@ impl OpenAi {
         let flag = self.cancels.flag(agent);
         let got = self.tape.post(&self.endpoint, body, &flag, &mut |_| {});
         let read = got.map_err(|lost| lost.why).and_then(|got| {
-            let (read, arrived) = read(&got);
+            let (read, arrived) = read(self.wire, &got);
             let stated = self.stated(&got.head, None);
             self.note(agent, arrived, stated.as_ref());
             read
@@ -109,17 +122,9 @@ impl OpenAi {
     }
 }
 
-fn read(got: &transport::Got) -> (Result<responses::Reply, String>, Option<Used>) {
-    let (mut parser, mut reader) = (sse::Sse::default(), responses::Reader::default());
-    for frame in parser.feed(&got.body) {
-        reader.frame(&frame);
-    }
-    let cut = got
-        .cut
-        .clone()
-        .or_else(|| (parser.unfinished()).then(|| "the stream stopped inside a frame".to_owned()));
-    let arrived = reader.arrived();
-    (reader.finish(cut).map_err(|cut| cut.reason), arrived)
+fn read(form: Wire, got: &transport::Got) -> (Result<wire::Reply, String>, Option<Used>) {
+    let read = wire::read(form, &got.body, got.cut.as_deref());
+    (read.reply.map_err(|cut| cut.reason), read.arrived)
 }
 
 /// When a cut is due, in tokens of context: `WRITFOLD_COMPACT_AT`, else the

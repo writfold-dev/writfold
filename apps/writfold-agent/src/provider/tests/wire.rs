@@ -1,5 +1,11 @@
 use super::*;
-use crate::provider::{history::*, retry::*, sse::*, tools, wire::responses::*};
+use crate::provider::{
+    history::*,
+    retry::*,
+    sse::*,
+    tools,
+    wire::{Cut, Reply, responses::*},
+};
 use std::time::Duration;
 use writfold_harness::{
     event::Released,

@@ -5,7 +5,7 @@ use super::{
     OpenAi,
     limits::{self, Head},
 };
-use crate::usage::Record;
+use crate::{providers::wire::Wire, usage::Record};
 use serde_json::Value;
 use writfold_harness::{
     event::{Stated, Used},
@@ -28,6 +28,10 @@ impl OpenAi {
     /// The limits a response stated, read by the route's row; none when it
     /// stated none (#880).
     pub(super) fn stated(&self, head: &Head, last: Option<&Value>) -> Option<Stated> {
+        // The readers are of OpenAI's own headers.
+        if !matches!(self.wire, Wire::Responses) {
+            return None;
+        }
         let windows = (limits::reader(self.plan)?.read)(head, last);
         let at = crate::auth::now();
         (!windows.is_empty()).then_some(Stated { at, windows })

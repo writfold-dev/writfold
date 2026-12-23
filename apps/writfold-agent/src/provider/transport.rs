@@ -8,7 +8,10 @@ use super::{
     limits,
     retry::{self, Failure},
 };
-use crate::providers::key::{self, Held};
+use crate::providers::{
+    key::{self, Held},
+    wire::Chat,
+};
 use std::io::Read;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{self, RecvTimeoutError};
@@ -90,6 +93,11 @@ pub struct Endpoint {
     pub base: String,
     pub key: Held,
     pub limits: Limits,
+    /// Where under `base` a request is posted.
+    pub path: &'static str,
+    /// What a Chat Completions provider says of its limits: its 429 is final
+    /// unless it is one it documents as passing.
+    pub chat: Option<&'static Chat>,
 }
 
 /// A response's bytes, and how they ended.
@@ -140,6 +148,8 @@ impl Endpoint {
             base,
             key,
             limits: Limits::default(),
+            path: "/responses",
+            chat: None,
         }
     }
 
@@ -185,7 +195,7 @@ impl Endpoint {
             .timeout_write(Duration::from_secs(30))
             .redirects(0)
             .build();
-        let url = format!("{}/responses", self.base);
+        let url = format!("{}{}", self.base, self.path);
         let request = match self.key.authorize(agent.post(&url)) {
             Ok(request) => request,
             Err(why) => {
@@ -213,10 +223,13 @@ impl Endpoint {
                 let _ = tx.send(Msg::Head(kept(&response)));
                 let mut text = String::new();
                 let _ = response.into_reader().take(4096).read_to_string(&mut text);
-                let _ = tx.send(Msg::Failed(
-                    failure(code, &text, wait),
-                    summary(code, &text),
-                ));
+                let mut how = failure(code, &text, wait);
+                if let (Failure::Status { quota, .. }, Some(chat), 429) =
+                    (&mut how, self.chat, code)
+                {
+                    *quota |= !chat.passes(&text);
+                }
+                let _ = tx.send(Msg::Failed(how, summary(code, &text)));
                 return;
             }
             Err(ureq::Error::Transport(why)) => {

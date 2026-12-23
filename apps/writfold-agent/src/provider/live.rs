@@ -2,9 +2,10 @@
 //! the response is still coming (#454). A host-side view only: the engine
 //! still gets one text step when the response completes, the journal holds
 //! that and nothing else, and a replay never depends on how the stream was
-//! chunked. The words come from [`responses::words`], the same reading the
+//! chunked. The words come from [`wire::words`], the same reading the
 //! reply is made from, so what was painted equals the reply's text.
-use super::{sse::Sse, wire::responses};
+use super::{sse::Sse, wire};
+use crate::providers::wire::Wire;
 use std::sync::Arc;
 use writfold_harness::id::AgentId;
 
@@ -16,15 +17,17 @@ pub struct Tap {
     sink: Option<Sink>,
     agent: AgentId,
     sse: Sse,
+    form: Wire,
     ended: bool,
 }
 
 impl Tap {
-    pub fn new(sink: Option<Sink>, agent: AgentId) -> Self {
+    pub fn new(sink: Option<Sink>, agent: AgentId, form: Wire) -> Self {
         Tap {
             sink,
             agent,
             sse: Sse::default(),
+            form,
             ended: false,
         }
     }
@@ -40,7 +43,7 @@ impl Tap {
             if self.ended {
                 break;
             }
-            let (words, last) = responses::words(&frame);
+            let (words, last) = wire::words(self.form, &frame);
             said.extend(words);
             self.ended = last;
         }
