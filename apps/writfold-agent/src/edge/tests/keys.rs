@@ -111,3 +111,26 @@ fn a_line_of_mail_and_a_hidden_key_stay_one_line() {
     reader.read(key(KeyCode::Char('k')));
     assert_eq!(reader.read(ctrl_key('j')), [Input::Masked(1)]);
 }
+
+/// What is deleted in the hidden key's field goes with the field: neither
+/// the prompt nor a box opened again can put it back.
+#[test]
+fn a_secret_deleted_in_its_field_cannot_be_put_back() {
+    for leave in [key(KeyCode::Esc), ctrl_key('c'), key(KeyCode::Enter)] {
+        let mut reader = Reader::default();
+        reader.shared.set_login(2);
+        typed(&mut reader, "sk-test-not-a-key");
+        assert_eq!(reader.read(ctrl_key('u')), [Input::Masked(0)]);
+        reader.read(leave);
+        reader.shared.set_login(0);
+        assert_eq!(
+            reader.read(ctrl_key('y')),
+            [Input::Draft {
+                text: String::new(),
+                cursor: 0
+            }]
+        );
+        reader.shared.set_login(2);
+        assert_eq!(reader.read(ctrl_key('y')), [Input::Masked(0)]);
+    }
+}

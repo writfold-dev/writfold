@@ -79,8 +79,11 @@ pub(super) fn lay(text: &str, cursor: usize, width: usize, measure: Measure) -> 
     let mut rows: Vec<String> = (spans.iter())
         .map(|&(start, end)| {
             let mut shown = text.get(start..end).unwrap_or_default().to_owned();
-            while shown.ends_with(' ') && cells(&shown, measure) > width {
+            // The row is measured once: a prompt of spaces is one long row.
+            let mut wide = cells(&shown, measure);
+            while wide > width && shown.ends_with(' ') {
                 shown.pop();
+                wide = wide.saturating_sub(measure(' '));
             }
             shown
         })
