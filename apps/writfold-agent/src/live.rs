@@ -373,9 +373,10 @@ pub fn interactive(
     let made_from = source.clone();
     let record = at.record();
     let kept = record.clone();
+    let replayed = tape.replaying();
     let make =
         move |choice: ModelChoice| maker(choice, tape.clone(), made_from.clone(), record.clone());
-    play::play(at, &make, limit, (choice, ids), (source, kept))
+    play::play(at, &make, limit, (choice, ids), (source, kept, replayed))
 }
 
 /// How a session's thread makes its model.

@@ -85,6 +85,7 @@ impl Table<'_> {
                 false => present.models.used.id.clone(),
             },
             plan: self.source.plan(),
+            signed_out: !self.replayed && self.source.signed_out(),
             folder: crate::instructions::shown(&at.cwd, std::env::home_dir().as_deref()),
             branch: crate::start::branch(&at.cwd),
             resumed: resumed.then(|| at.session.clone()),

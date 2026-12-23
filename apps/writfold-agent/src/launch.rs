@@ -179,7 +179,7 @@ fn pick_up(options: &mut Options, kb: &Path, cwd: &Path) -> Result<(), String> {
 
 /// What the operator is told, and exit 2.
 fn refuse(why: &str) -> u8 {
-    eprintln!("writfold-agent: {why}");
+    eprintln!("writfold: {why}");
     2
 }
 

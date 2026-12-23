@@ -368,7 +368,7 @@ impl Run {
         if let Some(why) = &roots.problem {
             text.push_str(&format!("\ntool roots: none bound: {why}\n"));
         } else if roots.waiting.is_some() {
-            text.push_str("\ntool roots: the project declares some and the operator has not accepted them, so nothing is bound\nnext: the operator runs `writfold-agent --kb DIR --run RUN --accept-tool-roots`\n");
+            text.push_str("\ntool roots: the project declares some and the operator has not accepted them, so nothing is bound\nnext: the operator runs `writfold --kb DIR --run RUN --accept-tool-roots`\n");
         }
     }
 }

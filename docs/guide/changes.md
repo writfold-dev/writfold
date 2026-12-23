@@ -10,6 +10,8 @@ A line marked **fix** changed an answer that was wrong; anything depending on th
 
 ## Unreleased
 
+- **One install.** The installer's command with no flags now installs `writfold` and the harness; `--core` installs `writfold` alone, and `--agent` is taken and changes nothing. Over an install that has `writfold` alone, running it again adds the harness. There is no "Proceed?" question, an update asks nothing, a run that finds nothing to do downloads nothing, and `--plugin` with no `claude` on `PATH` now exits 1 ([#1151](https://github.com/writfold-dev/writfold/issues/1151), [#1152](https://github.com/writfold-dev/writfold/issues/1152)).
+- **One command to type.** `writfold` passes `login`, `logout`, `status` and `--` options to the harness, which then calls itself `writfold` in its usage and errors. Without the harness those words, and `writfold` alone, say that this is Core alone. `writfold --help` is new, and a session nobody is signed in to says so in its first rows ([#1153](https://github.com/writfold-dev/writfold/issues/1153)).
 - The agent rows stand in columns: a child's model, where it is not main's, has a column of its own and the words start in the same place on every row. In the table of `/usage`, main's row names the model of its last request. Within a turn a column only grows ([#1130](https://github.com/writfold-dev/writfold/issues/1130)).
 **In the harness**
 

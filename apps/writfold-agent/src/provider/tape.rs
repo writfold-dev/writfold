@@ -140,7 +140,7 @@ impl Tape {
                         if !lenient {
                             return Err(why.into());
                         }
-                        eprintln!("writfold-agent: replay: {why}");
+                        eprintln!("writfold: replay: {why}");
                         first
                     }
                 };

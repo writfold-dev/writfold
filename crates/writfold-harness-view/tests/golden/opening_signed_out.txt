@@ -1,0 +1,63 @@
+######## 100
+== scrollback (5 rows)
+ |◆ Writfold 0.6.0
+ :hh
+ |  ⎿ gpt-6.3-astra · ~/work/ledgerlite · fix/sign
+ :ffffdddddddddddddddddddddddddddddddddddddddddddd
+ |  ⎿ not signed in · /login
+ :ffffwwwwwwwwwwwwwwwwwwwwww
+ |  ⎿ /help for commands · shift+tab asks before each change
+ :ffffdddddddddddddddddddddddddddddddddddddddddddddddddddddd
+ |
+== live (0 rows)
+== pager (4 rows)
+ |◆ Writfold 0.6.0
+ :hh
+ |  ⎿ gpt-6.3-astra · ~/work/ledgerlite · fix/sign
+ :ffffdddddddddddddddddddddddddddddddddddddddddddd
+ |  ⎿ not signed in · /login
+ :ffffwwwwwwwwwwwwwwwwwwwwww
+ |  ⎿ /help for commands · shift+tab asks before each change
+ :ffffdddddddddddddddddddddddddddddddddddddddddddddddddddddd
+######## 60
+== scrollback (5 rows)
+ |◆ Writfold 0.6.0
+ :hh
+ |  ⎿ gpt-6.3-astra · ~/work/ledgerlite · fix/sign
+ :ffffdddddddddddddddddddddddddddddddddddddddddddd
+ |  ⎿ not signed in · /login
+ :ffffwwwwwwwwwwwwwwwwwwwwww
+ |  ⎿ /help for commands · shift+tab asks before each change
+ :ffffdddddddddddddddddddddddddddddddddddddddddddddddddddddd
+ |
+== live (0 rows)
+== pager (4 rows)
+ |◆ Writfold 0.6.0
+ :hh
+ |  ⎿ gpt-6.3-astra · ~/work/ledgerlite · fix/sign
+ :ffffdddddddddddddddddddddddddddddddddddddddddddd
+ |  ⎿ not signed in · /login
+ :ffffwwwwwwwwwwwwwwwwwwwwww
+ |  ⎿ /help for commands · shift+tab asks before each change
+ :ffffdddddddddddddddddddddddddddddddddddddddddddddddddddddd
+######## ascii
+== scrollback (5 rows)
+ |+ Writfold 0.6.0
+ :hh
+ |  | gpt-6.3-astra - ~/work/ledgerlite - fix/sign
+ :ffffdddddddddddddddddddddddddddddddddddddddddddd
+ |  | not signed in - /login
+ :ffffwwwwwwwwwwwwwwwwwwwwww
+ |  | /help for commands - shift+tab asks before each change
+ :ffffdddddddddddddddddddddddddddddddddddddddddddddddddddddd
+ |
+== live (0 rows)
+== pager (4 rows)
+ |+ Writfold 0.6.0
+ :hh
+ |  | gpt-6.3-astra - ~/work/ledgerlite - fix/sign
+ :ffffdddddddddddddddddddddddddddddddddddddddddddd
+ |  | not signed in - /login
+ :ffffwwwwwwwwwwwwwwwwwwwwww
+ |  | /help for commands - shift+tab asks before each change
+ :ffffdddddddddddddddddddddddddddddddddddddddddddddddddddddd
