@@ -15,18 +15,21 @@ fn plural(count: usize, what: &str) -> String {
 impl Scene {
     /// What a response counted, and the limits it stated.
     pub(super) fn responded(&mut self, view: &View) {
-        match view {
-            View::Usage {
-                agent,
-                spent,
-                context,
-            } => self.usage(*agent, *spent, *context),
-            View::Limits {
-                agent,
-                request,
-                stated,
-            } => self.limits = Some((*agent, *request, stated.clone())),
-            _ => {}
+        if let View::Usage {
+            agent,
+            spent,
+            context,
+        } = view
+        {
+            self.usage(*agent, *spent, *context);
+        }
+        if let View::Limits {
+            agent,
+            request,
+            stated,
+        } = view
+        {
+            self.limits = Some((*agent, *request, stated.clone()));
         }
     }
 

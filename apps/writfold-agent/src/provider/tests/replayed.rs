@@ -23,7 +23,7 @@ struct Asked(std::sync::Arc<std::sync::Mutex<Vec<String>>>);
 
 impl Asked {
     fn input(&self, n: usize) -> Result<Vec<Value>, String> {
-        let seen = self.0.lock().map_err(|_| "lock")?;
+        let seen = self.0.lock().map_err(|e| e.to_string())?;
         let (input, rest) = parts(seen.get(n).ok_or("no such request")?)?;
         let body: Value = serde_json::from_str(&(input + &rest)).map_err(|e| e.to_string())?;
         body["input"]

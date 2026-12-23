@@ -203,7 +203,7 @@ fn session(seed: u64) -> Result<(usize, usize), String> {
             since = Did::Went;
         }
     }
-    compare(&seen.lock().map_err(|_| "lock")?, &before)
+    compare(&seen.lock().map_err(|e| e.to_string())?, &before)
 }
 
 /// Each pair of neighbouring requests: how many were held to the property,

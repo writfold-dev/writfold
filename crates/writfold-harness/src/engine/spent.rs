@@ -30,16 +30,15 @@ impl Engine {
     /// What came with a response beside its words and calls: its counts
     /// and limits, its output items (read by no one here), and their end.
     pub(super) fn accounted(&mut self, event: Event, out: &mut Vec<Command>) {
-        match event {
-            Event::ModelUsage {
-                agent,
-                used,
-                stated,
-            } => self.usage(agent, used, stated, out),
-            Event::ItemsDropped { agent, why } => {
-                out.push(Command::Show(View::Notice { agent, text: why }));
-            }
-            _ => {}
+        if let Event::ModelUsage {
+            agent,
+            used,
+            stated,
+        } = event
+        {
+            self.usage(agent, used, stated, out);
+        } else if let Event::ItemsDropped { agent, why } = event {
+            out.push(Command::Show(View::Notice { agent, text: why }));
         }
     }
 

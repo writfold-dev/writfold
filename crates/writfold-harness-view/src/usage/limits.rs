@@ -30,7 +30,9 @@ fn fraction(window: &Window) -> Option<(u64, u64)> {
 /// A fraction in whole percents: `0%` and `100%` only of none and of all.
 pub(super) fn percents(part: u64, of: u64) -> u64 {
     let (part, of) = (u128::from(part), u128::from(of.max(1)));
-    let rounded = (part * 100 + of / 2) / of;
+    // A u64 by 100 and half of another fit in a u128, and `of` is not 0.
+    let scaled = part.saturating_mul(100).saturating_add(of.div_euclid(2));
+    let rounded = scaled.checked_div(of).unwrap_or(0);
     let rounded = u64::try_from(rounded).unwrap_or(100);
     match () {
         () if part == 0 => 0,
@@ -43,7 +45,10 @@ pub(super) fn percents(part: u64, of: u64) -> u64 {
 /// of all.
 fn filled(part: u64, of: u64, width: usize) -> usize {
     let (part, of) = (u128::from(part), u128::from(of.max(1)));
-    let rounded = (part * width as u128 + of / 2) / of;
+    // A u64 by a meter's few cells fits in a u128, and `of` is not 0.
+    let cells = u128::try_from(width).unwrap_or(u128::MAX);
+    let scaled = part.saturating_mul(cells).saturating_add(of.div_euclid(2));
+    let rounded = scaled.checked_div(of).unwrap_or(0);
     let rounded = usize::try_from(rounded).unwrap_or(width);
     match () {
         () if part == 0 => 0,
@@ -57,7 +62,12 @@ fn stamp(at: u64, zone: i64) -> String {
     let local = i64::try_from(at).unwrap_or(i64::MAX).saturating_add(zone);
     let seconds = local.rem_euclid(86_400);
     let day = date::short(local.div_euclid(86_400));
-    format!("{day} {:02}:{:02}", seconds / 3_600, seconds / 60 % 60)
+    // `seconds` is in 0..86_400.
+    let (hour, minute) = (
+        seconds.div_euclid(3_600),
+        seconds.div_euclid(60).rem_euclid(60),
+    );
+    format!("{day} {hour:02}:{minute:02}")
 }
 
 /// `5 hours` for a stated length, else the provider's name.
@@ -67,8 +77,10 @@ fn label(window: &Window) -> String {
     };
     let (count, unit) = [(86_400, "day"), (3_600, "hour"), (60, "minute")]
         .into_iter()
-        .find(|(size, _)| length >= *size && length % size == 0)
-        .map_or((length, "second"), |(size, unit)| (length / size, unit));
+        .find(|(size, _)| length >= *size && length.is_multiple_of(*size))
+        .map_or((length, "second"), |(size, unit)| {
+            (length.div_euclid(size), unit)
+        });
     let s = if count == 1 { "" } else { "s" };
     format!("{count} {unit}{s}")
 }
@@ -76,17 +88,18 @@ fn label(window: &Window) -> String {
 /// `9,412`, `840k`, `2M`: grouped in full below a hundred thousand.
 fn amount(count: u64) -> String {
     let short = |size: u64, unit: &str| {
-        let tenths = count / (size / 10);
-        match tenths % 10 {
-            0 => format!("{}{unit}", tenths / 10),
-            part => format!("{}.{part}{unit}", tenths / 10),
+        // `size` is a thousand or more, so neither divisor is 0.
+        let tenths = count.checked_div(size.div_euclid(10)).unwrap_or(0);
+        match tenths.rem_euclid(10) {
+            0 => format!("{}{unit}", tenths.div_euclid(10)),
+            part => format!("{}.{part}{unit}", tenths.div_euclid(10)),
         }
     };
     match count {
         1_000_000_000.. => short(1_000_000_000, "B"),
         1_000_000.. => short(1_000_000, "M"),
-        100_000.. => format!("{}k", count / 1_000),
-        1_000.. => format!("{},{:03}", count / 1_000, count % 1_000),
+        100_000.. => format!("{}k", count.div_euclid(1_000)),
+        1_000.. => format!("{},{:03}", count.div_euclid(1_000), count.rem_euclid(1_000)),
         _ => count.to_string(),
     }
 }
@@ -141,14 +154,19 @@ fn line(row: &Row, columns: Columns, room: Room) -> Line {
     if let Some((part, of)) = row.share {
         let filled = filled(part, of, columns.meter);
         line.push(Tone::Amber, &"▰".repeat(filled));
-        line.push(Tone::Faint, &"▱".repeat(columns.meter - filled));
+        line.push(
+            Tone::Faint,
+            &"▱".repeat(columns.meter.saturating_sub(filled)),
+        );
         line.push(Tone::Plain, "  ");
         line.push(Tone::Strong, &format!("{:>3}%", percents(part, of)));
         if columns.used {
             line.push(Tone::Dim, " used");
         }
     } else {
-        let blank = columns.meter + 6 + if columns.used { 5 } else { 0 };
+        // A meter is at most 24 cells.
+        let used = if columns.used { 5 } else { 0 };
+        let blank = columns.meter.saturating_add(6).saturating_add(used);
         line.push(Tone::Plain, &spaces(blank));
     }
     if columns.left > 0 {
@@ -175,7 +193,7 @@ fn dim(out: &mut Vec<Line>, indent: usize, text: &str, room: Room) {
 
 /// An ended window: when it was stated and when it ended, under its label.
 fn over(out: &mut Vec<Line>, row: &Row, text: &str, label: usize, room: Room) {
-    if label + cells(text, room) <= room.width {
+    if label.saturating_add(cells(text, room)) <= room.width {
         let mut line = Line::new(Tone::Plain, padded(&row.label, label, room));
         line.push(Tone::Dim, text);
         out.push(line);
@@ -221,7 +239,7 @@ fn table(out: &mut Vec<Line>, rows: &[Row], label: usize, screen: usize, room: R
                 };
                 out.push(line(&above, shortest, room));
                 if let Some(reset) = &row.reset {
-                    dim(out, label.min(room.width / 2), reset, room);
+                    dim(out, label.min(room.width.div_euclid(2)), reset, room);
                 }
             }
         }
@@ -254,7 +272,7 @@ fn stacked(out: &mut Vec<Line>, rows: &[Row], label: usize, room: Room) {
             .into_iter()
             .filter_map(Option::as_deref)
             .collect();
-        if label + cells(&both.join(" · "), room) <= room.width {
+        if label.saturating_add(cells(&both.join(" · "), room)) <= room.width {
             dim(out, label, &both.join(" · "), room);
         } else {
             for part in both {
@@ -315,7 +333,7 @@ fn heading(from: Option<&From<'_>>, about: &About, split: bool, room: Room) -> L
     };
     // A heading ends two cells inside the room it is given: the block's edge.
     let edged = Room {
-        width: room.width + MARGIN,
+        width: room.width.saturating_add(MARGIN),
         ..room
     };
     ended(Line::new(Tone::Strong, "Limits"), &right, edged)
@@ -328,7 +346,7 @@ fn refusal(out: &mut Vec<Line>, about: &About, room: Room) {
     };
     let head = crate::decide::escape(&format!("✗ request {request} of {name} refused:"));
     let words = crate::decide::escape(words);
-    if cells(&head, room) + 1 + cells(&words, room) <= room.width {
+    if (cells(&head, room).saturating_add(cells(&words, room))).saturating_add(1) <= room.width {
         let mut line = Line::new(Tone::Bad, head);
         line.push(Tone::Plain, &format!(" {words}"));
         out.push(line);
@@ -346,9 +364,13 @@ pub fn nearly(stated: &Stated, now: u64) -> Option<String> {
     let full = (stated.windows.iter())
         .filter(|window| ends(window, stated.at).is_none_or(|end| end > now))
         .filter_map(|window| Some((window, fraction(window)?)))
-        .filter(|(_, (part, of))| u128::from(*part) * 10 >= u128::from(*of) * 9);
+        // A u64 by 10, or by another u64, fits in a u128.
+        .filter(|(_, (part, of))| {
+            u128::from(*part).saturating_mul(10) >= u128::from(*of).saturating_mul(9)
+        });
     let (window, (part, of)) = full.max_by(|(_, a), (_, b)| {
-        (u128::from(a.0) * u128::from(b.1)).cmp(&(u128::from(b.0) * u128::from(a.1)))
+        let cross = |share: u64, of: u64| u128::from(share).saturating_mul(u128::from(of));
+        cross(a.0, b.1).cmp(&cross(b.0, a.1))
     })?;
     Some(format!("{} {}%", brief(window), percents(part, of)))
 }
@@ -358,8 +380,8 @@ fn brief(window: &Window) -> String {
     let short = window.length.and_then(|length| {
         [(86_400, "d"), (3_600, "h"), (60, "min")]
             .into_iter()
-            .find(|(size, _)| length >= *size && length % size == 0)
-            .map(|(size, unit)| format!("{} {unit}", length / size))
+            .find(|(size, _)| length >= *size && length.is_multiple_of(*size))
+            .map(|(size, unit)| format!("{} {unit}", length.div_euclid(size)))
     });
     short.unwrap_or_else(|| crate::decide::escape(&window.name))
 }
@@ -401,7 +423,7 @@ pub(super) fn rows(
                 .map(|row| cells(&row.label, room))
                 .max()
                 .unwrap_or(0)
-                + MARGIN;
+                .saturating_add(MARGIN);
             if split {
                 stacked(&mut out, &rows, label, room);
             } else {

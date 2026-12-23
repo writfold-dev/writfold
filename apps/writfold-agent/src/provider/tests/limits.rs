@@ -145,7 +145,7 @@ fn exchange(head: &str, tape: Tape) -> Result<(Vec<ModelStep>, String), String> 
     let say = |text: &str| [Released::Prompt { text: text.into() }];
     let steps = model.next(AgentId::MAIN, &say("one"));
     model.next(AgentId::MAIN, &say("two"));
-    let seen = seen.lock().map_err(|_| "lock")?;
+    let seen = seen.lock().map_err(|e| e.to_string())?;
     let next = seen.get(1).and_then(|raw| raw.split_once("\r\n\r\n"));
     Ok((steps, next.ok_or("no second request")?.1.to_owned()))
 }
