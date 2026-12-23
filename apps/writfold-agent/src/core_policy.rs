@@ -10,6 +10,7 @@
 //! that owes a skill ([`skill_sites`]). Nothing here evaluates a rule.
 use crate::{pin::Pin, refusal, site_event, tools};
 use serde_json::{Map, Value};
+use skill_sites::skills_row;
 use std::collections::{BTreeMap, BTreeSet};
 use std::{path::Path, path::PathBuf, time::Instant};
 use stop_input::stop_input;
@@ -59,8 +60,10 @@ pub struct CorePolicy {
     pub(crate) roots: crate::roots::Shared,
     /// Rows that must survive a context cut.
     required: Vec<Injection>,
-    /// The skills the main agent holds, at the bytes it was given (#851).
+    /// The skills the main agent holds, at the digest it was given (#851).
     held: std::collections::BTreeMap<String, String>,
+    /// Which skills its conversation holds, as the views tell it (#1189).
+    holdings: holdings::Holdings,
     /// The instruction files of the project the model was given (#846).
     given: Vec<crate::instructions::Given>,
     /// The run the session is attached to: what `agent prepare` records in.
@@ -144,6 +147,7 @@ impl CorePolicy {
             roots: Default::default(),
             required: Vec::new(),
             held: Default::default(),
+            holdings: Default::default(),
             given: Vec::new(),
             run: None,
             started: false,
@@ -232,7 +236,7 @@ impl CorePolicy {
             );
         };
         let skill = site_event::skill_digest(call, outcome);
-        let line = site_event::ledger_line(self, agent, &event, skill);
+        let line = site_event::ledger_line(self, agent, &event, skill.clone());
         match ledger::append(&path, &line) {
             Ok(()) => {
                 self.recorded = self.recorded.saturating_add(1);
@@ -241,10 +245,13 @@ impl CorePolicy {
                 if let Some(done) =
                     outcome.filter(|done| call.kind == Kind::Skill && done.status == Status::Ok)
                 {
-                    let id = call.subject.trim();
-                    self.loaded_row(id, &done.text);
+                    // A cut is the main agent's: only its rows are kept.
                     if agent == 0 {
-                        self.held.insert(id.to_owned(), done.text.clone());
+                        let id = call.subject.trim();
+                        self.keep_row(skills_row(id, &done.text));
+                        if let Some(digest) = skill {
+                            self.held.insert(id.to_owned(), digest);
+                        }
                     }
                 }
                 Verdict::recorded(&format!("ledger:{}#{}", self.session, self.recorded))
@@ -449,6 +456,7 @@ impl Policy for CorePolicy {
 mod attempts_site;
 mod bind_site;
 mod deliver_site;
+mod holdings;
 mod instructions_site;
 mod marks;
 mod prompt_site;

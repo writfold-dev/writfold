@@ -19,12 +19,13 @@ use writfold_core::site::{Basis, Posture};
 use writfold_harness::tool::Allowed;
 use writfold_harness::wants::{Act, Unread, Want};
 use writfold_harness::{
+    event::{Command, View},
     id::CallId,
     site::{Injection, Verdict},
     tool::{Call, Kind, Outcome, Status, perform},
 };
 use writfold_harness_view::declared::Declared;
-use writfold_kb::guard::{event, ledger, site::Sited};
+use writfold_kb::guard::{ledger, site::Sited};
 
 /// When the model is to draft a report (#889): the last lines of the start
 /// packet.
@@ -100,17 +101,44 @@ impl CorePolicy {
         .map_err(|e| format!("{}: {e}", path.display()))
     }
 
-    /// A resumed session: the skills the ledger says the main agent loaded
-    /// are required rows again (#868). A row here holds no text: a cut puts
-    /// back a skill's present bytes, and drops one it cannot load.
-    pub(crate) fn recall_skills(&mut self) {
-        let Some(path) = ledger::path(&self.ws, &self.session) else {
-            return;
-        };
-        for line in ledger::read(&path).lines {
-            if line.kind == Some(event::Kind::Skill) && line.actor == "main" {
-                self.loaded_row(&line.subject, "");
+    /// What the engine showed: the skills the conversation holds follow it,
+    /// and a rewind takes back the rows loaded after its point (#1189).
+    pub(crate) fn saw(&mut self, views: &[View]) {
+        for view in views {
+            if !self.holdings.saw(view) {
+                continue;
             }
+            let holdings = &self.holdings;
+            self.required.retain(|row| {
+                let skill = row.source.strip_prefix("skill:");
+                skill.is_none_or(|id| holdings.holds(id))
+            });
+            self.held.retain(|id, _| holdings.holds(id));
+        }
+    }
+
+    /// A resumed session: what the replay of its journal showed is followed
+    /// as the live session followed it (#868). A row here holds no text: a
+    /// cut puts back a skill's present bytes, and drops one it cannot load.
+    /// The digest each was given at is the ledger's.
+    pub(crate) fn recall(&mut self, replayed: &[Command]) {
+        let views = replayed.iter().filter_map(|command| {
+            let Command::Show(view) = command else {
+                return None;
+            };
+            Some(view.clone())
+        });
+        self.saw(&views.collect::<Vec<_>>());
+        let ids: Vec<String> = self.holdings.skills().map(str::to_owned).collect();
+        let lines = ledger::path(&self.ws, &self.session).map(|path| ledger::read(&path).lines);
+        for id in ids {
+            let digest = (lines.iter().flatten().rev())
+                .filter(|line| line.actor == "main" && line.subject == id)
+                .find_map(|line| line.digest.clone());
+            if let Some(digest) = digest {
+                self.held.insert(id.clone(), digest);
+            }
+            self.keep_row(skills_row(&id, ""));
         }
     }
 
@@ -207,17 +235,12 @@ impl CorePolicy {
             return Err(refused(judged));
         }
         let now = hosted_load(&self.skill, &load);
-        if now.status == Status::Ok && self.held.get(id) == Some(&now.text) {
+        let digest = crate::site_event::skill_digest(&load, Some(&now));
+        if digest.is_some_and(|digest| self.held.get(id) == Some(&digest)) {
             return Err(format!("skill {id} is already in the conversation"));
         }
         let row = self.host_load(0, &load, id).map_err(refused)?;
         Ok(row.text)
-    }
-
-    /// The conversation went back: what was loaded since may be gone from
-    /// it, so a skill can be loaded again.
-    pub(crate) fn rewound(&mut self) {
-        self.held.clear();
     }
 
     /// The skills and the agent profiles, as the session started with them.
@@ -312,7 +335,7 @@ impl CorePolicy {
         if recorded.decision != Decision::Pass {
             return Err(recorded);
         }
-        Ok(self.loaded_row(id, &done.text))
+        Ok(skills_row(id, &done.text))
     }
 
     /// A skill the host put in `agent`'s context at its start (#531): the
@@ -343,16 +366,19 @@ impl CorePolicy {
         Ok(())
     }
 
-    /// A loaded skill's text, kept as a required row.
-    pub(super) fn loaded_row(&mut self, id: &str, text: &str) -> Injection {
-        let row = Injection {
-            source: format!("skill:{id}"),
-            text: text.to_owned(),
-            required: true,
-        };
+    /// Keep `row` as the main agent's, to be put back after its cuts.
+    pub(super) fn keep_row(&mut self, row: Injection) {
         self.required.retain(|kept| kept.source != row.source);
-        self.required.push(row.clone());
-        row
+        self.required.push(row);
+    }
+}
+
+/// A loaded skill's text, as a row.
+pub(super) fn skills_row(id: &str, text: &str) -> Injection {
+    Injection {
+        source: format!("skill:{id}"),
+        text: text.to_owned(),
+        required: true,
     }
 }
 
