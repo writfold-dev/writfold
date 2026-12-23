@@ -17,6 +17,8 @@ pub struct First {
     pub folders: Vec<PathBuf>,
     /// What may not be shown.
     pub left_out: Vec<PathBuf>,
+    /// How many folders are shown already.
+    pub already: usize,
 }
 
 /// Where this machine keeps things.
@@ -172,6 +174,7 @@ fn unanswered(state: &State, mut first: First, (home, tree): (&Path, &Path)) -> 
     };
     let (folders, left_out) = first.folders.into_iter().partition(may);
     (first.folders, first.left_out) = (folders, left_out);
+    first.already = state.roots.bind.len();
     (state.present && !first.folders.is_empty()).then_some(first)
 }
 
@@ -204,7 +207,7 @@ impl Shared {
                     asked.folders.len()
                 ),
                 false => {
-                    "nothing was added, and these folders are not asked about again".to_owned()
+                    "Nothing was added, and this will not be asked again here. To be asked: delete the lines in ~/.config/writfold/refused-tool-roots.".to_owned()
                 }
             };
             match keep(&home, &tree, &asked.folders, yes) {

@@ -5,8 +5,8 @@
 //! while a turn runs is held by the engine's own prompt site, as in the
 //! demo; Esc stops the request in flight and the turn.
 use super::{
-    Live, Make, Msg, looks::Looks, models::Catalogue, report, reports::Reports, sessions::Earlier,
-    signin::SignIn,
+    Live, Make, Msg, looks::Looks, models::Catalogue, offer::FirstStart, report, reports::Reports,
+    sessions::Earlier, signin::SignIn,
 };
 use crate::{
     edge,
@@ -219,6 +219,7 @@ impl Table<'_> {
         let mut catalogue = Catalogue::new(self.source.clone(), self.ids.clone(), at);
         let looks = Looks::new();
         let (mut scene, mut reports) = self.first_scene(present, (live, at));
+        let mut first = FirstStart::open(live, present);
         let (started, mut starting) = (Instant::now(), Starting::default());
         present.clock.mark(Cause::Input);
         let (mut busy, mut was_ms) = (false, 0);
@@ -258,11 +259,7 @@ impl Table<'_> {
                 Step::Continue => {}
                 Step::Slash(Command::Logout) => signin.command(present, live),
                 Step::Slash(Command::Status) => {
-                    report::status(
-                        &mut scene,
-                        (present, &self.source),
-                        (at, &live.facts.stands),
-                    );
+                    report::status(&mut scene, (present, &self.source), (at, &live.facts));
                     present.clock.mark(Cause::Input);
                 }
                 Step::Slash(command @ (Command::New | Command::Resume(_))) => {
@@ -275,6 +272,7 @@ impl Table<'_> {
                 Step::Slash(Command::Kb(line)) => looks.kb(&live.facts.kb, line),
                 Step::Slash(Command::Load(id)) => tell(live, Msg::Load(id)),
                 Step::Login => signin.open(present),
+                Step::Offer(choice) => first.answer(choice, (present, &mut scene), live),
                 step @ (Step::Slash(Command::Report(_)) | Step::Report(_)) => {
                     reports.step(step, (present, self.screen), (&mut scene, live, busy));
                 }
@@ -367,6 +365,7 @@ fn act(step: Step, live: &Live, scene: &Scene) {
         | Step::Auth(_)
         | Step::Allow { .. }
         | Step::Report(_)
+        | Step::Offer(_)
         | Step::Quit => return,
     };
     send(live, event);

@@ -256,6 +256,7 @@ fn drive(
                 | Step::Login
                 | Step::Auth(_)
                 | Step::Report(_)
+                | Step::Offer(_)
                 | Step::Allow { .. } => {}
                 Step::Slash(command) => slashed(&mut scene, command),
                 Step::Answer(replies) => {

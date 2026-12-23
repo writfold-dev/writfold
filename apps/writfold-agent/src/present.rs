@@ -29,6 +29,7 @@ use writfold_harness_view::{
 mod agents;
 mod boxed;
 mod menu;
+mod offer;
 mod pointer;
 mod request;
 mod review;
@@ -103,6 +104,8 @@ pub struct Present {
     /// The report drafts `/reports` lists, and the one in its box (#890).
     pub drafts: writfold_harness_view::drafts::Drafts,
     review: Option<writfold_harness_view::review_box::Review>,
+    /// The box of the first start (#1062).
+    offer: Option<writfold_harness_view::offer_box::Offer>,
     /// What `/skills` and `/agents` list (#851).
     pub declared: Declared,
     /// Enter put this in the prompt: the empty draft that follows from the
@@ -174,6 +177,7 @@ impl Present {
             sessions: Sessions::default(),
             drafts: Default::default(),
             review: None,
+            offer: None,
             declared: Declared::default(),
             filled: None,
             showing: Showing::Transcript,
@@ -236,6 +240,7 @@ impl Present {
         let outcome = self.surface.take(input);
         self.typed(&outcome, screen);
         match outcome.clone() {
+            Outcome::Box(key) if self.offering(scene) => Ok(self.offer_key(&key)),
             Outcome::Box(key) if self.reviewing(scene) => Ok(self.review_key(&key)),
             Outcome::Box(key) => Ok(self.decide_key(key, scene)),
             Outcome::Menu(key) => {

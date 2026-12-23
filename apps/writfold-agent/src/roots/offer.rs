@@ -340,6 +340,7 @@ fn keep(home: &Path, tree: &Path, folders: &[PathBuf], yes: bool) -> std::io::Re
 mod cargo;
 mod first;
 mod loads;
+pub use cargo::is_registry;
 pub use cargo::only_the_registry;
 pub use first::{First, Machine};
 #[cfg(test)]

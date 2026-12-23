@@ -300,6 +300,22 @@ program could not load a library, the result names the library and the box
 asks for the folder, so an earlier yes for `bin` alone is completed.
 Long folder names are cut in a box that would not otherwise fit.
 
+**At the first start in a project**
+([#1062](https://github.com/writfold-dev/writfold/issues/1062)) one box asks
+for everything at once, before your first prompt. The programs are chosen by
+the project's own files (`Cargo.toml`, `package.json`, `pyproject.toml`,
+`requirements.txt`, `.venv`; `rg`, `gh` and `writfold` always), looked for on
+your `PATH` and never run. The box names each program's folder and every
+folder a yes would show, and it starts on No; `y` moves to Yes, which waits
+until the last row was on the screen, and Enter answers. A yes is kept as
+above. A no is kept too, in `~/.config/writfold/refused-tool-roots`: delete
+its lines to be asked again. `esc` keeps nothing, so the next start asks. A
+later start asks only about a folder never answered, for example after your
+tool manager moved a program. With `--prompt` or a script nothing is asked or
+added. With rustup, `settings.toml` and the toolchain the project names are
+among the folders, and `RUSTUP_HOME` is set; `CARGO_HOME` is set when the
+registry is shown.
+
 **The cargo registry.** `~/.cargo` is never shown: it holds `credentials.toml`,
 `credentials` and `config.toml`, each of which can hold a token. What can be
 shown is its `registry/index` and `registry/cache`, read-only, and then

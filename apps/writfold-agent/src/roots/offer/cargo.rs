@@ -22,7 +22,7 @@ fn home_of(folder: &Path) -> Option<PathBuf> {
 }
 
 /// Whether `folder` is one of the two, which holds no program.
-pub(super) fn is_registry(folder: &Path) -> bool {
+pub fn is_registry(folder: &Path) -> bool {
     home_of(folder).is_some()
 }
 
