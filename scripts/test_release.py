@@ -63,6 +63,36 @@ class ReleaseCard(unittest.TestCase):
                 stamp(patch, unsupported)
 
 
+class SiteStamp(unittest.TestCase):
+    NAMES = ["VERSION", "SHA256", "AGENT_SHA256", "CRAWL_SHA256", "SIZE", "AGENT_SIZE", "CRAWL_SIZE"]
+
+    def installer(self, names):
+        return "#!/bin/sh\n" + "".join(f'WRITFOLD_DEFAULT_{n}="old"\n' for n in names) + 'REPO="x"\n'
+
+    def test_exactly_seven_lines_are_stamped(self):
+        release = load_release()
+        before = self.installer(self.NAMES)
+        values = {f"WRITFOLD_DEFAULT_{n}": f"new-{n}" for n in self.NAMES}
+        after = release.stamp_installer(before, values).splitlines()
+        changed = [new for old, new in zip(before.splitlines(), after, strict=True) if old != new]
+        self.assertEqual(changed, [f'WRITFOLD_DEFAULT_{n}="new-{n}"' for n in self.NAMES])
+
+    def test_an_installer_without_a_size_line_is_refused(self):
+        release = load_release()
+        values = {f"WRITFOLD_DEFAULT_{n}": "1" for n in self.NAMES}
+        for missing in ("SIZE", "AGENT_SIZE", "CRAWL_SIZE"):
+            text = self.installer([n for n in self.NAMES if n != missing])
+            with self.assertRaisesRegex(SystemExit, f"WRITFOLD_DEFAULT_{missing}"):
+                release.stamp_installer(text, values)
+
+    def test_a_size_is_the_assets_and_a_missing_one_is_refused(self):
+        release = load_release()
+        assets = [{"name": "writfold-x86_64-linux-musl", "size": 11869040}]
+        self.assertEqual(release.asset_size(assets, "writfold-x86_64-linux-musl"), "11869040")
+        with self.assertRaises(SystemExit):
+            release.asset_size(assets, "writfold-agent-x86_64-linux-musl")
+
+
 class PreflightRules(unittest.TestCase):
     def test_closed_by_reads_every_number_on_a_closing_line(self):
         log = "feat: x\n\nCloses #12 #13\nRefs #14\nfixes #15\nResolved #16\n"
