@@ -29,6 +29,8 @@ pub struct Draft {
     marks: Vec<(usize, usize, Picked)>,
     /// The `@` Esc closed the list on.
     closed: Option<usize>,
+    /// What the last deletion took (#917).
+    killed: keys::Killed,
 }
 
 impl Draft {
@@ -123,6 +125,9 @@ impl Draft {
     }
 
     pub fn key(&mut self, key: KeyEvent) -> bool {
+        if let Some(edit) = keys::table(key) {
+            return self.apply(edit);
+        }
         match key.code {
             KeyCode::Char(c)
                 if !key
@@ -131,19 +136,14 @@ impl Draft {
             {
                 return self.put(&c.to_string(), false);
             }
-            KeyCode::Enter => return self.put("\n", false),
+            KeyCode::Enter => return self.enter(key),
             KeyCode::Up => self.vertical(false),
             KeyCode::Down => self.vertical(true),
-            KeyCode::Left => self.cursor = self.previous(),
-            KeyCode::Right => self.cursor = self.next(),
-            KeyCode::Home => self.cursor = 0,
-            KeyCode::End => self.cursor = self.text.len(),
             KeyCode::Backspace => {
                 let start = self.previous();
                 self.replace(start, self.cursor, "");
                 self.cursor = start;
             }
-            KeyCode::Delete => self.replace(self.cursor, self.next(), ""),
             KeyCode::Esc => *self = Self::default(),
             _ => {}
         }
@@ -151,6 +151,7 @@ impl Draft {
     }
 }
 
+mod keys;
 mod places;
 
 #[cfg(test)]

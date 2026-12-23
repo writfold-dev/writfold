@@ -4,13 +4,10 @@
 //! it out, so painting never waits on typing and typing never waits on
 //! painting.
 //!
-//! The prompt wraps by cell, not by word, so the rows of the text before
-//! the cursor are the first rows of the whole text and the cursor is
-//! found by laying out only what precedes it.
+//! The prompt wraps at a word ([`cells`]).
 use crate::edge::{Input, Page};
-use cells::hard_wrap;
 use writfold_harness_view::{
-    layout::{Measure, Room, places},
+    layout::{Room, places},
     line::{Line, Tone},
     live::Frame,
     picker::Key as PickKey,
@@ -76,20 +73,6 @@ pub struct Surface {
     menu: Vec<Line>,
     /// The line of the running turn, above the prompt.
     working: Vec<Line>,
-}
-
-/// The cursor's row and column (in cells) in the wrapped text.
-fn caret(before: &str, width: usize, measure: Measure) -> (usize, usize) {
-    let rows = hard_wrap(before, width, measure);
-    let row = rows.len().saturating_sub(1);
-    let column: usize = rows
-        .last()
-        .map_or(0, |last| last.chars().map(measure).sum());
-    if column >= width.max(1) {
-        (row.saturating_add(1), 0)
-    } else {
-        (row, column)
-    }
 }
 
 impl Surface {
@@ -231,12 +214,8 @@ impl Surface {
             Some((text, cursor)) => (text.as_str(), *cursor),
             None => (self.draft.as_str(), self.cursor),
         };
-        let mut rows = hard_wrap(draft, inner, measure);
-        let before = draft.get(..at).unwrap_or_default();
-        let (row, column) = caret(before, inner, measure);
-        if row >= rows.len() {
-            rows.push(String::new());
-        }
+        let cells::Rows { rows, caret } = cells::lay(draft, at, inner, measure);
+        let (row, column) = caret;
         let skip = row.saturating_add(1).saturating_sub(PROMPT_ROWS);
         let rule = Line::new(Tone::Faint, "─".repeat(width));
         let mut out = self.working.clone();
@@ -449,12 +428,6 @@ mod tests {
                 .nth(1)
                 .is_some_and(|l| l.text.starts_with("╰─"))
         );
-    }
-
-    #[test]
-    fn a_wide_letter_that_does_not_fit_moves_whole() {
-        assert_eq!(hard_wrap("abc界", 4, wide), ["abc", "界"]);
-        assert_eq!(hard_wrap("a\n\nb", 4, wide), ["a", "", "b"]);
     }
 
     #[test]

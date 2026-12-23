@@ -10,6 +10,7 @@ A line marked **fix** changed an answer that was wrong; anything depending on th
 
 ## Unreleased
 
+- **The prompt has a shell's editing keys** ([#917](https://github.com/writfold-dev/writfold/issues/917)). Ctrl+A, E, B, F, W, U, K and Y, Alt+B, F, D and Backspace, Ctrl+Left and Right, and a new line by Ctrl+J or `\` then Enter. Ctrl+D deletes under the cursor. A long line wraps at a word. **fix:** Home and End went to the ends of the whole prompt; they go to the ends of the line.
 - **A picked path is seen** ([#1050](https://github.com/writfold-dev/writfold/issues/1050)). It has its own colour in the prompt and in the sent prompt, and the status box counts the paths that go with what you send.
 - **A prompt's files bring at most 256 KiB** ([#1048](https://github.com/writfold-dev/writfold/issues/1048)). The file over the total is cut and says so, a later one is only named, and a picture or a file that is not text gives its path and size, not its bytes. A model's own `read` is unchanged.
 - **Folders under `@`** ([#1045](https://github.com/writfold-dev/writfold/issues/1045)). Tab goes into a folder, Enter picks it, and a picked folder gives the model its names by a `search` call, judged like any other.

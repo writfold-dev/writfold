@@ -1,26 +1,95 @@
-//! The prompt's rows, cut by cell and never by word.
+//! The prompt's rows: cut at a word, and inside one only when it is longer
+//! than the row (#917). Every byte but a line break stays on a row, so the
+//! cursor's place is a byte of one of them.
+use unicode_segmentation::UnicodeSegmentation;
 use writfold_harness_view::layout::Measure;
 
-/// Rows of `text` no wider than `width` cells, cut by character.
-pub(super) fn hard_wrap(text: &str, width: usize, measure: Measure) -> Vec<String> {
+fn cells(text: &str, measure: Measure) -> usize {
+    text.chars().map(measure).sum()
+}
+
+/// Where each row of `text` begins and ends, no wider than `width` cells but
+/// for the spaces a row may end with.
+fn spans(text: &str, width: usize, measure: Measure) -> Vec<(usize, usize)> {
     let width = width.max(1);
-    let mut rows = vec![String::new()];
-    let mut used = 0_usize;
-    for letter in text.chars() {
-        if letter == '\n' {
-            rows.push(String::new());
-            used = 0;
+    let mut out = Vec::new();
+    let (mut start, mut used) = (0_usize, 0_usize);
+    // Where the last word of the row begins, when a space stands before it.
+    let mut word = None;
+    let mut spaced = false;
+    for (at, grapheme) in text.grapheme_indices(true) {
+        let wide = cells(grapheme, measure);
+        if grapheme == "\n" {
+            out.push((start, at));
+            start = at.saturating_add(grapheme.len());
+            (used, word, spaced) = (0, None, false);
             continue;
         }
-        let wide = measure(letter);
-        if used.saturating_add(wide) > width && used > 0 {
-            rows.push(String::new());
-            used = 0;
+        // Spaces hang off the end of a row rather than begin the next.
+        if grapheme == " " {
+            used = used.saturating_add(wide);
+            spaced = true;
+            continue;
         }
-        if let Some(row) = rows.last_mut() {
-            row.push(letter);
+        if std::mem::take(&mut spaced) {
+            word = Some(at);
+        }
+        if used.saturating_add(wide) > width
+            && let Some(begun) = word.take()
+        {
+            out.push((start, begun));
+            start = begun;
+            used = cells(text.get(begun..at).unwrap_or_default(), measure);
+        }
+        if used.saturating_add(wide) > width && at > start {
+            out.push((start, at));
+            start = at;
+            used = 0;
         }
         used = used.saturating_add(wide);
     }
-    rows
+    out.push((start, text.len()));
+    out
 }
+
+/// The rows of a prompt, and where the cursor is in them.
+pub(super) struct Rows {
+    /// Each row as painted: the spaces that hang past `width` are not.
+    pub(super) rows: Vec<String>,
+    /// The cursor's row, and its column in cells.
+    pub(super) caret: (usize, usize),
+}
+
+/// Lay `text` out in `width` cells with the cursor before byte `cursor`.
+pub(super) fn lay(text: &str, cursor: usize, width: usize, measure: Measure) -> Rows {
+    let width = width.max(1);
+    let spans = spans(text, width, measure);
+    let row = (spans.iter())
+        .rposition(|&(start, _)| start <= cursor)
+        .unwrap_or_default();
+    let before = spans
+        .get(row)
+        .and_then(|&(start, _)| text.get(start..cursor));
+    let column = cells(before.unwrap_or_default(), measure);
+    let caret = if column >= width {
+        (row.saturating_add(1), 0)
+    } else {
+        (row, column)
+    };
+    let mut rows: Vec<String> = (spans.iter())
+        .map(|&(start, end)| {
+            let mut shown = text.get(start..end).unwrap_or_default().to_owned();
+            while shown.ends_with(' ') && cells(&shown, measure) > width {
+                shown.pop();
+            }
+            shown
+        })
+        .collect();
+    if caret.0 >= rows.len() {
+        rows.push(String::new());
+    }
+    Rows { rows, caret }
+}
+
+#[cfg(test)]
+mod tests;

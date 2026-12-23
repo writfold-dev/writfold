@@ -652,12 +652,26 @@ The same refusal of something owed is shown twice, then put to the operator as a
 | Key | What it does |
 |---|---|
 | Enter | send the prompt |
-| Alt+Enter | a new line in the prompt |
+| Alt+Enter, Ctrl+J, or `\` then Enter | a new line in the prompt; the `\` goes |
 | Esc | interrupt what is running; messages that wait go back to the prompt |
 | ↑ on an empty prompt | take back the messages that wait |
 | Ctrl+C | clear the prompt; on an empty prompt, leave |
-| Ctrl+D | on an empty prompt, leave |
+| Ctrl+D | delete the character under the cursor; on an empty prompt, leave |
 | Ctrl+O | the whole transcript, every agent's rows included, in a pager (↑↓ or j k, PgUp PgDn or b space, g G; Esc, q or Ctrl+O closes) |
+
+The prompt is edited with the keys of a shell's line editor. A line is one you wrote, however many rows the screen needs for it. A long line wraps at a word, and inside a word only when the word is longer than the row.
+
+| Key in the prompt | What it does |
+|---|---|
+| Ctrl+A, Home; Ctrl+E, End | to the start of the line; to its end |
+| Ctrl+B, ←; Ctrl+F, → | one character back; forward |
+| Alt+B, Ctrl+←; Alt+F, Ctrl+→ | one word back; forward. A word is letters, digits and `_` |
+| Ctrl+W | delete back to the last blank |
+| Alt+Backspace; Alt+D | delete the word before; after |
+| Ctrl+U; Ctrl+K | delete to the start of the line; to its end |
+| Ctrl+Y | put back what the last of those deleted, also after the prompt was sent or cleared |
+
+A path picked with `@` stays picked only whole: delete part of it and it is text. Deleted whole and put back, it is picked again. Some terminals send nothing of their own for Ctrl+← and Ctrl+→; use Alt+B and Alt+F there.
 
 A session takes the whole screen (#873). The prompt stays on the last rows and the transcript scrolls above it. When you leave, your shell's screen comes back with one line that says how to go on with the session.
 

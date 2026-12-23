@@ -39,13 +39,21 @@ impl Draft {
             (*from, *to) = at;
             true
         });
-        let text = &self.text;
-        self.marks.retain(|(_, to, _)| {
-            (text.get(*to..).and_then(|rest| rest.chars().next())).is_none_or(char::is_whitespace)
-        });
+        self.unglue();
         self.closed = (self.closed)
             .and_then(|at| moved((at, at.saturating_add(1)), edit))
             .map(|(at, _)| at);
+    }
+
+    /// A path with something else run on to it is no longer one.
+    pub(super) fn unglue(&mut self) {
+        let text = &self.text;
+        self.marks.retain(|(from, to, _)| {
+            let before = text.get(..*from).and_then(|head| head.chars().next_back());
+            let after = text.get(*to..).and_then(|rest| rest.chars().next());
+            before.is_none_or(|c| c.is_whitespace() || "\"'`([{".contains(c))
+                && after.is_none_or(char::is_whitespace)
+        });
     }
 
     /// The word the file list is for: an `@` word a key was typed in, that
@@ -108,7 +116,7 @@ impl Draft {
         self.mark(word.at, word.end(), picked);
     }
 
-    fn mark(&mut self, from: usize, to: usize, picked: Picked) {
+    pub(super) fn mark(&mut self, from: usize, to: usize, picked: Picked) {
         self.marks.retain(|(at, _, _)| *at != from);
         if self.marks.len() < paths::MOST {
             self.marks.push((from, to, picked));

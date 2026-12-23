@@ -1,6 +1,6 @@
 //! The keys of the lists under the prompt (#847), on the input thread: the
 //! commands and the prompts to rewind to.
-use super::{Draft, Input, Reader, Rewind};
+use super::{Input, Reader, Rewind};
 use crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
 use writfold_harness_view::list;
 
@@ -65,7 +65,7 @@ impl Reader {
                 let key = listed(key)?;
                 let mut out = vec![Input::Menu(Slash::List(key))];
                 if key == list::Key::Enter {
-                    self.draft = Draft::default();
+                    self.draft.clear();
                     out.push(self.draft());
                 }
                 Some(out)

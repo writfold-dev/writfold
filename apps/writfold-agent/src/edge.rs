@@ -190,7 +190,8 @@ impl Reader {
             let which = if ends { PickKey::Cancel } else { PickKey::Send };
             return vec![Input::Pick(which)];
         }
-        if key.code == KeyCode::Enter {
+        // One line: nothing starts another.
+        if key.code == KeyCode::Enter || ctrl(key, 'j') {
             return Vec::new();
         }
         self.mail.key(*key);
@@ -270,7 +271,7 @@ impl Reader {
             return vec![Input::Page(Page::Open)];
         }
         if let Some(text) = self.shared.take_loaded() {
-            self.draft = Draft::default();
+            self.draft.clear();
             self.draft.insert(&text);
             self.menu_closed = false;
         }
@@ -318,7 +319,7 @@ impl Reader {
             return vec![Input::Arm];
         }
         if ctrl(&key, 'c') {
-            self.draft = Draft::default();
+            self.draft.clear();
             return vec![self.draft()];
         }
         self.edit(key, (empty, was_armed))
@@ -332,13 +333,11 @@ impl Reader {
                 self.esc_armed = empty;
                 vec![Input::Interrupt]
             }
-            KeyCode::Enter if !key.modifiers.contains(KeyModifiers::ALT) => {
+            KeyCode::Enter
+                if !key.modifiers.contains(KeyModifiers::ALT) && !self.draft.continues() =>
+            {
                 let sent = self.submit();
                 sent.into_iter().chain([self.draft()]).collect()
-            }
-            KeyCode::Enter => {
-                self.draft.insert("\n");
-                vec![self.draft()]
             }
             _ => {
                 self.draft.key(key);
@@ -368,7 +367,7 @@ impl Reader {
                 return None;
             }
         }?;
-        self.draft = Draft::default();
+        self.draft.clear();
         self.draft.insert(&text);
         self.menu_closed = false;
         Some(vec![self.draft()])

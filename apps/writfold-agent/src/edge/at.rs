@@ -4,7 +4,7 @@
 //! no key is read in between, so what is typed meanwhile stands after it.
 //! A name typed in full is checked against the names already held; one the
 //! walk has not reached is looked up elsewhere and no key waits for it.
-use super::{Draft, Input, KEPT, Reader, lists::listed};
+use super::{Input, KEPT, Reader, lists::listed};
 use crate::queue::Queue;
 use crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
 use std::collections::{BTreeMap, BTreeSet};
@@ -230,7 +230,7 @@ impl Reader {
         }
         let brought = self.brought();
         self.recall.remember(&text);
-        self.draft = Draft::default();
+        self.draft.clear();
         brought.into_iter().chain([Input::Submit(text)]).collect()
     }
 
