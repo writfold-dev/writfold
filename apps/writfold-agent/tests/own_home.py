@@ -43,8 +43,10 @@ def _remove(made, owner):
         time.sleep(0.1)
 
 
-# Python skips `atexit` when a signal ends it; `sys.exit` does not.
-signal.signal(signal.SIGTERM, lambda *_: sys.exit(128 + signal.SIGTERM))
+# Python skips `atexit` when a signal ends it; `sys.exit` does not. SIGINT
+# already raises; nothing can be done about SIGKILL.
+for ending in (signal.SIGTERM, signal.SIGHUP):
+    signal.signal(ending, lambda number, _: sys.exit(128 + number))
 ROOT = folder('writfold-own-')
 for name in FOLDERS:
     os.environ[name] = os.path.join(ROOT, name)
