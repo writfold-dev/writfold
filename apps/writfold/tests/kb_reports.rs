@@ -2,6 +2,8 @@
 //! `curl` on the path are stubs that leave a mark: no verb here runs either,
 //! and no test can reach a tracker. That the binary links no network code is
 //! the dependency graph's rule (#412).
+mod own_home;
+
 use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::sync::atomic::{AtomicUsize, Ordering};
@@ -24,7 +26,7 @@ impl Drop for World {
 }
 
 fn git(dir: &Path, args: &[&str]) -> TestResult {
-    let out = Command::new("git")
+    let out = own_home::command("git")
         .current_dir(dir)
         .env("GIT_CONFIG_GLOBAL", "/dev/null")
         .env("GIT_AUTHOR_NAME", "t")
@@ -104,7 +106,7 @@ fn world() -> TestResult<World> {
 impl World {
     fn command(&self, args: &[&str]) -> Command {
         let path = std::env::var("PATH").unwrap_or_default();
-        let mut command = Command::new(env!("CARGO_BIN_EXE_writfold"));
+        let mut command = own_home::command(env!("CARGO_BIN_EXE_writfold"));
         command
             .arg("kb")
             .args(args)
