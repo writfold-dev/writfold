@@ -636,10 +636,12 @@ def site(directory: str | None) -> None:
         script = sh("curl", "-fsSL", "https://writfold.dev/install.sh")
         Path(scratch, "install.sh").write_text(script)
         sh("sh", "install.sh", "--no-plugin", "--prefix", scratch, cwd=Path(scratch))
-        shown = sh(str(Path(scratch) / "writfold"), "--version")
-    if current not in shown:
-        raise SystemExit(f"release: the live installer installed {shown!r}, not {current}")
-    say(f"site deployed at {head[:12]}; live installer installs {shown}")
+        # The regular install is both files (#1151); --version is each one's proof.
+        shown = [sh(str(Path(scratch) / name), "--version") for name in ("writfold", "writfold-agent")]
+    for said in shown:
+        if current not in said:
+            raise SystemExit(f"release: the live installer installed {said!r}, not {current}")
+    say(f"site deployed at {head[:12]}; live installer installs {' and '.join(said.splitlines()[0] for said in shown)}")
 
 
 def close() -> None:
