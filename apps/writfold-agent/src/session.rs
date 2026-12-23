@@ -176,6 +176,9 @@ pub(crate) fn configure(
 /// What the model of a resumed session is told (#849).
 const RESUMED: &str = "[This is a resumed session. The work tree may have changed since the earlier tool results in this conversation: read a file again before you rely on what it said.]";
 
+/// What a session that can leave a command running is told of it (#989).
+const TASKS: &str = "For a server, a watcher or a long test, give run \"background\": true: it returns at once with a task number, and the command runs on after your turn. A task's output never arrives by itself: read it, or wait for it, with the task tool.";
+
 /// Give the session its instruction files (#846): the row to the model, the
 /// project's to the policy (the ledger's lines), and to the engine what was
 /// given, unless there is nothing to say now and there was nothing before.
@@ -198,6 +201,7 @@ pub(crate) fn instruct(
     let row = (found.row.iter().map(String::as_str))
         .chain(declared.as_deref())
         .chain(models.as_deref())
+        .chain(crate::tools::run::tasks::LASTING.then_some(TASKS))
         .chain(resumed)
         .collect::<Vec<_>>()
         .join("\n\n");
