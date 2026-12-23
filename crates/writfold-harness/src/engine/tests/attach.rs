@@ -38,21 +38,7 @@ fn run(engine: &mut Engine, events: Vec<Event>, deny: &str) -> Vec<Command> {
                     ..
                 } => next.extend(engine.step(judged(*agent, *site, *consult, call, deny))),
                 Command::Dispatch { permit } => {
-                    let call = permit.call();
-                    next.extend(engine.step(Event::ToolReturned {
-                        call: call.id,
-                        outcome: Outcome {
-                            did: Vec::new(),
-                            status: Status::Ok,
-                            text: format!("bytes of {}", call.subject),
-                            receipt: Receipt {
-                                record: None,
-                                source: None,
-                                coverage: Coverage::Whole,
-                                lines: None,
-                            },
-                        },
-                    }));
+                    next.extend(engine.step(returned(permit.call())));
                 }
                 _ => {}
             }
@@ -61,6 +47,23 @@ fn run(engine: &mut Engine, events: Vec<Event>, deny: &str) -> Vec<Command> {
         todo = next;
     }
     all
+}
+
+fn returned(call: &crate::tool::Call) -> Event {
+    Event::ToolReturned {
+        call: call.id,
+        outcome: Outcome {
+            did: Vec::new(),
+            status: Status::Ok,
+            text: format!("bytes of {}", call.subject),
+            receipt: Receipt {
+                record: None,
+                source: None,
+                coverage: Coverage::Whole,
+                lines: None,
+            },
+        },
+    }
 }
 
 fn judged(
@@ -202,4 +205,98 @@ fn an_interrupted_prompt_leaves_nothing_for_the_same_words() {
         "",
     );
     assert_eq!(requests(&again), [["prompt same"]]);
+}
+
+/// Queue `waiting` during a turn, release it at the turn's next request with
+/// `prompt-submit` refusing the `refused`th of them, and give the files
+/// that went to the model.
+fn steered(waiting: Vec<Vec<Event>>, refused: Option<usize>) -> Vec<String> {
+    let (mut engine, _) = Engine::new();
+    let go = Event::Prompt {
+        agent: AgentId::MAIN,
+        text: "go".into(),
+    };
+    run(&mut engine, vec![go], "");
+    for event in waiting.into_iter().flatten() {
+        engine.step(event);
+    }
+    let call = Event::ModelCall {
+        agent: AgentId::MAIN,
+        tool: "read".into(),
+        kind: Kind::Read,
+        subject: "x".into(),
+        args: String::new(),
+    };
+    let done = Event::ModelDone {
+        agent: AgentId::MAIN,
+    };
+    let mut todo: Vec<Command> = [call, done]
+        .into_iter()
+        .flat_map(|event| engine.step(event))
+        .collect();
+    let (mut judged_prompts, mut attached) = (0, Vec::new());
+    while !todo.is_empty() {
+        let mut next = Vec::new();
+        for command in &todo {
+            match command {
+                Command::Consult {
+                    agent,
+                    site,
+                    consult,
+                    call,
+                    ..
+                } => {
+                    let mut verdict = judged(*agent, *site, *consult, call, "");
+                    if *site == Site::PromptSubmit {
+                        if refused == Some(judged_prompts)
+                            && let Event::Verdict { verdict, .. } = &mut verdict
+                        {
+                            *verdict = Verdict::deny("not this one", "rephrase");
+                        }
+                        judged_prompts += 1;
+                    }
+                    next.extend(engine.step(verdict));
+                }
+                Command::Dispatch { permit } => {
+                    next.extend(engine.step(returned(permit.call())));
+                }
+                Command::Request { released, .. } => {
+                    attached.extend(released.iter().filter_map(|one| match one {
+                        Released::Attached { path, .. } => Some(path.clone()),
+                        _ => None,
+                    }));
+                }
+                _ => {}
+            }
+        }
+        todo = next;
+    }
+    attached
+}
+
+/// Two messages with the same words keep their own files (#1043): neither
+/// takes, drops or hides the other's.
+#[test]
+fn the_same_words_queued_twice_each_bring_their_own_files() {
+    let pasted = || {
+        vec![Event::Prompt {
+            agent: AgentId::MAIN,
+            text: "same".into(),
+        }]
+    };
+    let with = |path| brings("same", &[path]);
+    assert_eq!(steered(vec![with("a"), with("b")], None), ["a", "b"]);
+    // One of the two is refused: the other keeps its file.
+    assert_eq!(steered(vec![with("a"), with("b")], Some(0)), ["b"]);
+    assert_eq!(steered(vec![with("a"), with("b")], Some(1)), ["a"]);
+    // A pasted twin takes nothing, before or after.
+    assert_eq!(
+        steered(vec![pasted(), with("a")], Some(1)),
+        Vec::<String>::new()
+    );
+    assert_eq!(
+        steered(vec![with("a"), pasted()], Some(0)),
+        Vec::<String>::new()
+    );
+    assert_eq!(steered(vec![pasted(), with("a")], Some(0)), ["a"]);
 }

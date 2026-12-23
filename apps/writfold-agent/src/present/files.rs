@@ -12,11 +12,12 @@ use writfold_harness_view::paths::{self, Files};
 pub struct Listed {
     pub list: Files,
     pub names: Option<Names>,
-    /// A pick waits for rows.
-    taking: bool,
+    /// The number of the pick that waits for rows.
+    taking: Option<u64>,
     brought: Option<(Vec<String>, Vec<String>)>,
-    /// What each prompt not yet sent to the engine brings, by its text.
-    held: Vec<Attach>,
+    /// What the prompt just submitted brings, until it is sent or queued
+    /// with it; the next input drops what nothing took.
+    next: Option<Attach>,
 }
 
 /// The harness's own call for a picked path: `read` for a file, and for a
@@ -46,7 +47,10 @@ impl Present {
     pub(super) fn files_input(&mut self, input: Input) -> Option<Input> {
         let said = match input {
             Input::File(said) => said,
-            other => return Some(other),
+            other => {
+                self.files.next = None;
+                return Some(other);
+            }
         };
         match said {
             Said::Word(word) => {
@@ -61,13 +65,13 @@ impl Present {
                 }
             }
             Said::Move(key) => self.files.list.key(key),
-            Said::Take(word) => {
+            Said::Take(word, asked) => {
                 if (self.files.list.now(Some(word.clone())))
                     && let Some(names) = &self.files.names
                 {
                     names.rows(word.letters, false);
                 }
-                self.files.taking = true;
+                self.files.taking = Some(asked);
                 self.answer_pick();
             }
             Said::LookUp(name) => {
@@ -91,23 +95,19 @@ impl Present {
     fn answer_pick(&mut self) {
         // With no names thread there is no row to wait for.
         let ready = self.files.list.ready() || self.files.names.is_none();
-        if self.files.taking && ready {
-            self.files.taking = false;
-            self.shared.at.answer(self.files.list.focused());
+        if ready && let Some(asked) = self.files.taking.take() {
+            self.shared.at.answer(asked, self.files.list.focused());
         }
     }
 
-    /// The prompt `text` is on its way: what it brings is kept with it.
+    /// The prompt `text` was submitted: what the input thread said it brings
+    /// is bound to this submission, not to its words.
     pub(super) fn brings(&mut self, text: &str) {
-        // The same words held from before bring nothing now.
-        self.files.held.retain(|one| one.text != text);
-        if let Some((paths, unlooked)) = self.files.brought.take() {
-            self.files.held.push(Attach {
-                text: text.to_owned(),
-                reads: paths.into_iter().map(call).collect(),
-                unlooked,
-            });
-        }
+        self.files.next = (self.files.brought.take()).map(|(paths, unlooked)| Attach {
+            text: text.to_owned(),
+            reads: paths.into_iter().map(call).collect(),
+            unlooked,
+        });
     }
 
     /// Start the names of the work tree `tree`.
@@ -119,9 +119,10 @@ impl Present {
         ));
     }
 
-    /// The event to send before the prompt `text`, when it brings anything.
+    /// The event to send before the prompt `text` that was just submitted,
+    /// when it brings anything.
     pub fn attaching(&mut self, text: &str) -> Option<Event> {
-        let at = self.files.held.iter().position(|one| one.text == text)?;
-        Some(Event::Attach(Box::new(self.files.held.remove(at))))
+        let attach = self.files.next.take().filter(|one| one.text == text)?;
+        Some(Event::Attach(Box::new(attach)))
     }
 }
