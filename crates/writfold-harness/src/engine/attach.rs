@@ -7,7 +7,7 @@ use super::{Engine, steer::Waiting};
 use crate::{
     event::{Attach, Command, PROMPT_BYTES, Released, View, Wanted, within},
     id::AgentId,
-    tool::{Coverage, Status},
+    tool::Status,
 };
 use writfold_core::native::batch;
 
@@ -134,10 +134,9 @@ impl super::Agent {
     pub(super) fn attached(&mut self, path: String, released: Released) -> Released {
         match released {
             Released::Result { call, outcome } if outcome.status == Status::Ok => {
-                // What is not text sends no byte of its file.
-                if outcome.receipt.coverage != Coverage::Unknown {
-                    self.left = self.left.saturating_sub(outcome.text.len());
-                }
+                // Counted by what is sent: for what is not text, the line
+                // that says so.
+                self.left = self.left.saturating_sub(outcome.text.len());
                 Released::Attached {
                     path,
                     call,

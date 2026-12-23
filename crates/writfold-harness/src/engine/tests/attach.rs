@@ -64,7 +64,12 @@ fn returned(call: &crate::tool::Call) -> Event {
             receipt: Receipt {
                 record: None,
                 source: None,
-                coverage: Coverage::Whole,
+                // A name ending in `/` stands for a listing: text that
+                // says nothing of how much it covers.
+                coverage: match call.subject.ends_with('/') {
+                    true => Coverage::Unknown,
+                    false => Coverage::Whole,
+                },
                 lines: None,
             },
         },
@@ -251,6 +256,20 @@ fn a_prompts_reads_share_its_bytes_and_the_next_prompt_starts_again() {
     );
     let (left, _) = given("two", &["big5"]);
     assert_eq!(left, [PROMPT_BYTES]);
+}
+
+/// The total is of what is sent, whatever the result says it covers.
+#[test]
+fn a_result_of_unknown_coverage_counts_by_its_text() {
+    let (mut engine, _) = Engine::new();
+    let commands = run(&mut engine, brings("one", &["big/", "big2"]), "");
+    let left: Vec<usize> = (commands.iter())
+        .filter_map(|command| match command {
+            Command::Dispatch { permit } => crate::event::left_of(&permit.call().args),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(left, [PROMPT_BYTES, PROMPT_BYTES - BIG]);
 }
 
 /// Queue `waiting` during a turn, release it at the turn's next request with
