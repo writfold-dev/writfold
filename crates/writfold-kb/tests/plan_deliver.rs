@@ -223,7 +223,7 @@ fn gates_projection_and_session_start() -> TestResult {
 
 mod helpers_hook {
     use super::helpers::{RUN, golden};
-    use super::support::{NOW, TestResult, World};
+    use super::support::{NOW, TestResult, World, indexed};
     use writfold_kb::hook::{HookEnv, run};
 
     /// The session-start context at the delivery step: the plan position
@@ -238,6 +238,7 @@ mod helpers_hook {
         };
         let input = serde_json::json!({"session_id": "s-new", "hook_event_name": "SessionStart",
                            "source": "startup", "cwd": w.code});
+        indexed(w)?;
         let out = run("session-start", &input.to_string(), &env);
         let value: serde_json::Value = serde_json::from_str(&out.stdout)?;
         let text = value["hookSpecificOutput"]["additionalContext"]

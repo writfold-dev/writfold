@@ -27,6 +27,42 @@ pub fn range(args: &str) -> Option<(u64, u64)> {
     (first >= 1 && last >= first).then(|| (first, last.saturating_sub(first).saturating_add(1)))
 }
 
+/// The range a `read`'s arguments name, and whether they ask for the bytes
+/// as they are: `plain` alone or after the range.
+pub fn form(args: &str) -> (&str, bool) {
+    let args = args.trim();
+    match args.strip_suffix("plain") {
+        Some(range) if range.is_empty() || range.ends_with(' ') => (range.trim_end(), true),
+        Some(_) | None => (args, false),
+    }
+}
+
+/// `text`, whose first line is line `first` of what was read, with each
+/// line's number before it: right-aligned to the last one's width, then
+/// `│`. The gutter is the host's: it is put on after the kernel has judged
+/// the reply against the bytes, and `edit` takes the text without it.
+pub fn gutter(text: &str, first: u64) -> String {
+    let count = u64::try_from(text.split_inclusive('\n').count()).unwrap_or(u64::MAX);
+    let width = first
+        .saturating_add(count.saturating_sub(1))
+        .to_string()
+        .len();
+    (text.split_inclusive('\n').zip(first..))
+        .map(|(line, number)| format!("{number:>width$}│{line}"))
+        .collect()
+}
+
+/// Whether every line of `text` starts as a line of [`gutter`] does.
+pub fn guttered(text: &str) -> bool {
+    !text.is_empty()
+        && text.lines().all(|line| {
+            line.split_once('│').is_some_and(|(number, _)| {
+                let digits = number.trim_start_matches(' ');
+                !digits.is_empty() && digits.bytes().all(|b| b.is_ascii_digit())
+            })
+        })
+}
+
 /// The byte offset each line starts at.
 pub fn starts(bytes: &[u8]) -> Vec<usize> {
     let mut out = vec![0];

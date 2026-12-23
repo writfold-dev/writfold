@@ -42,6 +42,7 @@ pub mod proposal;
 mod request;
 pub use request::{Request, Verb};
 pub mod published;
+pub mod report;
 pub mod revision;
 pub mod runs;
 pub mod seat;
@@ -98,6 +99,7 @@ pub fn run_as(request: &Request, session: Option<&str>) -> Result<Output> {
         Verb::Deliver(v) => return deliver::execute(&ws, request, v, now),
         Verb::Plan(v) => return plan::execute(&ws, request, v, now),
         Verb::Proposal(v) => return proposal::execute(&ws, request, v, now),
+        Verb::Report(v) => return report::execute(&ws, request, v, now),
         Verb::Checker(v) => return stale::checker::verb::execute(&ws, request, v, now),
         Verb::StaleRecord { scope } => {
             return stale::checker::record::execute(&ws, request, scope.as_deref(), now);

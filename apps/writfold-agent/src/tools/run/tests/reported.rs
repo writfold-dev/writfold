@@ -15,10 +15,11 @@ fn the_files_a_command_changed_are_left_for_the_post_tool_site_only_when_attribu
     );
     let taken = run.seen.shell_taken(CallId(1));
     assert_eq!(taken, Some((0, Some(vec![run.tree.join("src/new.rs")]))));
-    // A difference nobody here made is not this command's: unknown.
+    // A difference a command that only read could not have made: it wrote
+    // nothing (#954).
     std::fs::write(run.tree.join("src/outside.rs"), "x").map_err(|e| e.to_string())?;
     run.seen.shell_admitted(CallId(1), 0);
     run.run(&call("true", serde_json::json!({})), &mut |_| {});
-    assert_eq!(run.seen.shell_taken(CallId(1)), Some((0, None)));
+    assert_eq!(run.seen.shell_taken(CallId(1)), Some((0, Some(Vec::new()))));
     Ok(())
 }

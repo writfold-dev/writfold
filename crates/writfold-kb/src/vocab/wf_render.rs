@@ -148,6 +148,18 @@ pub fn relation(s: &mut Sink<'_>, cx: &Cx<'_, '_, '_>, at: usize, e: &Ent<'_, Re
             }
         }
     }
+    let paired = e.decl.pairs.iter().flat_map(|p| [&p.left, &p.right]);
+    for words in paired {
+        for (word, span) in words.words.iter().zip(&words.spans) {
+            let Some(id) = cx.n.failed_id((e.ns(), word)) else {
+                continue;
+            };
+            if cx.has(Fault::EndUndeclared(r.name, id)) {
+                let what = ("kind", word.as_str(), super::KINDS);
+                reference(s, cx, (id, Some(*span)), what, (e.ns(), &known));
+            }
+        }
+    }
     let mine = |f: &&Fault| match f {
         Fault::RelationTwice(x) | Fault::EndEmpty(x) | Fault::EndTwice(x, _) => *x == r.name,
         _ => false,

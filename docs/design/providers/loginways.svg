@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="876" height="234" viewBox="0 0 876 234" role="img" aria-label="OpenAI: a plan or a key: A provider opens on its ways in, each with who pays. Until one of them has finished, the present sign-in stays.">
+<title>OpenAI: a plan or a key: A provider opens on its ways in, each with who pays. Until one of them has finished, the present sign-in stays.</title>
+<rect width="876" height="234" rx="10" fill="#1A1917"/>
+<g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="14" fill="#E8E4DA">
+<rect x="12.0" y="128" width="852.0" height="22" rx="4" fill="#302E2A"/>
+<text y="33" xml:space="preserve"><tspan x="34.8" fill="#FAF8F2" font-weight="700">Login</tspan><tspan x="76.8" fill="#66625B"> › </tspan><tspan x="102.0" fill="#FAF8F2" font-weight="700">OpenAI</tspan></text>
+<text y="55" xml:space="preserve"><tspan x="18.0" fill="#66625B">────────────────────────────────────────────────────────────────────────────────────────────────────</tspan></text>
+<text y="99" xml:space="preserve"><tspan x="34.8" fill="#918D84">Signed in with your ChatGPT plan as a…@example.com. A provider has one sign-in at a time.</tspan></text>
+<text y="143" xml:space="preserve"><tspan x="34.8" fill="#D97757">❯</tspan><tspan x="51.6" fill="#918D84">1</tspan><tspan x="76.8" fill="#FAF8F2" font-weight="700">Continue with ChatGPT</tspan><tspan x="278.4" fill="#918D84">your plan · opens your browser</tspan></text>
+<text y="165" xml:space="preserve"><tspan x="51.6" fill="#918D84">2</tspan><tspan x="60.0" fill="#E8E4DA">  Paste an API key        </tspan><tspan x="278.4" fill="#918D84">pay as you go · takes the place of the plan here</tspan></text>
+<text y="209" xml:space="preserve"><tspan x="18.0" fill="#918D84">login · OpenAI · ↑↓ move · enter choose · esc back</tspan></text>
+</g>
+</svg>

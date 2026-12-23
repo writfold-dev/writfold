@@ -90,9 +90,10 @@ impl OpenAi {
         }
         let flag = self.cancels.flag(agent);
         let got = self.tape.post(&self.endpoint, body, &flag, &mut |_| {});
-        let read = got.and_then(|got| {
+        let read = got.map_err(|lost| lost.why).and_then(|got| {
             let (read, arrived) = read(&got);
-            self.note(agent, arrived);
+            let stated = self.stated(&got.head, None);
+            self.note(agent, arrived, stated.as_ref());
             read
         });
         let used = read.as_ref().map(|reply| reply.used).unwrap_or_default();

@@ -1,6 +1,6 @@
 //! The typed verb and the request that carries it.
 use crate::{
-    agents, catalog, deliver, delta, gate, guard, init, plan, proposal, stale, verbs, write,
+    agents, catalog, deliver, delta, gate, guard, init, plan, proposal, report, stale, verbs, write,
 };
 use std::path::PathBuf;
 
@@ -149,6 +149,9 @@ pub enum Verb {
     Plan(plan::PlanVerb),
     /// `propose …` and `proposals list|show|accept|drop` (the local queue).
     Proposal(proposal::ProposalVerb),
+    /// `report draft` and `reports list|show|drop|sent` (#878); none of them
+    /// sends.
+    Report(report::ReportVerb),
     /// `check [<project>|<path>]`: the existing checks composed.
     /// `lint [PATH…] [--repo DIR] [--deny-warnings]`: the files a person
     /// writes, every fault reported ([`defs::lint`]).

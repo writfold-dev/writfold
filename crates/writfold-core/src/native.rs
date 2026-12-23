@@ -20,6 +20,7 @@ pub mod instructions;
 pub mod mail;
 pub mod model;
 pub mod receipt;
+pub mod report;
 pub mod retry;
 pub mod run;
 pub mod session;

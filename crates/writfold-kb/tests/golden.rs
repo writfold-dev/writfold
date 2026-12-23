@@ -299,3 +299,41 @@ fn a_kb_outside_git_reads_with_no_pin() -> TestResult {
     assert!(text.starts_with("asset harbor-api [active]"));
     Ok(())
 }
+
+/// A page that holds rows back says so in a note, with the trailer's own
+/// count and cursor; a whole answer says nothing (#943).
+#[test]
+fn a_cut_page_says_in_words_what_it_holds_back() -> TestResult {
+    let w = world(&[])?;
+    for budget in [20, 120, writfold_kb::MAX_BUDGET] {
+        let mut request = w.request(context("harbor-api"));
+        request.budget = budget;
+        for json in [false, true] {
+            request.json = json;
+            let text = w.run(&request)?.0;
+            let (omitted, cursor, notes) = if json {
+                let value: serde_json::Value = serde_json::from_str(&text)?;
+                let trailer = &value["trailer"];
+                let omitted = trailer["omitted"].as_u64().ok_or("omitted")?;
+                let cursor = trailer["cursor"].as_str().map(str::to_owned);
+                (omitted, cursor, value["notes"].to_string())
+            } else {
+                let trailer = text.lines().last().ok_or("trailer")?;
+                let omitted = (trailer.split(' '))
+                    .find_map(|part| part.strip_prefix("omitted="))
+                    .ok_or("omitted")?
+                    .parse()?;
+                let notes = text.lines().filter(|l| l.starts_with("# note: "));
+                (omitted, cursor_of(&text), notes.collect())
+            };
+            let on = cursor.map(|c| format!("continue with --cursor {c}, or "));
+            let on = on.unwrap_or_default();
+            let want =
+                format!("{omitted} more rows not shown: {on}raise --budget-tokens ({budget} now)");
+            assert_eq!(notes.contains(&want), omitted > 0, "{text}");
+            assert_eq!(omitted == 0, budget == writfold_kb::MAX_BUDGET, "{text}");
+            assert_eq!(notes.contains("not shown"), omitted > 0, "{text}");
+        }
+    }
+    Ok(())
+}

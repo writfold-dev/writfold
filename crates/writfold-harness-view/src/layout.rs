@@ -111,11 +111,16 @@ pub fn fit(text: &str, room: Room) -> String {
     if full <= room.width {
         return text.to_owned();
     }
+    // The mark takes what the measure says; no room for a wide one, nothing.
+    let mark = (room.measure)('…');
+    if mark > room.width {
+        return String::new();
+    }
     let mut out = String::new();
     let mut used = 0_usize;
     for letter in text.chars() {
         let wide = (room.measure)(letter);
-        if used.saturating_add(wide).saturating_add(1) > room.width {
+        if used.saturating_add(wide).saturating_add(mark) > room.width {
             break;
         }
         out.push(letter);
@@ -132,18 +137,21 @@ pub fn fit_line(mut line: Line, room: Room) -> Line {
     if full <= room.width {
         return line;
     }
+    let mark = (room.measure)('…');
     let mut used = 0_usize;
     let mut cut = 0_usize;
     for (at, letter) in line.text.char_indices() {
         let wide = (room.measure)(letter);
-        if used.saturating_add(wide).saturating_add(1) > room.width {
+        if used.saturating_add(wide).saturating_add(mark) > room.width {
             break;
         }
         used = used.saturating_add(wide);
         cut = at.saturating_add(letter.len_utf8());
     }
     line.truncate(cut);
-    line.push(Tone::Faint, "…");
+    if mark <= room.width {
+        line.push(Tone::Faint, "…");
+    }
     line
 }
 
@@ -363,7 +371,10 @@ fn laid(block: &Block, room: Room, shown: (usize, bool)) -> Vec<Line> {
         BlockKind::Call => call(block, room, shown_rows, trailer, &mut out),
         BlockKind::Host => {
             head(&mut out, ("◆ ", Tone::Host), &block.head, room);
-            let count = match crate::scene::start::is_instructions(block) {
+            // A report's block is what left this machine, or why nothing
+            // did: none of it is folded away (#892).
+            let whole = block.head.starts_with("Report(");
+            let count = match whole || crate::scene::start::is_instructions(block) {
                 true => usize::MAX,
                 false => shown_rows,
             };

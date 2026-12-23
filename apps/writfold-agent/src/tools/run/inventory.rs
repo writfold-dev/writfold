@@ -174,7 +174,11 @@ pub fn changed(before: &Inventory, after: &Inventory) -> Vec<PathBuf> {
 /// last inventory stands for the tree before the command: one walk, after,
 /// instead of two. Anything else walks twice, as before.
 #[derive(Default)]
-pub struct Known(Mutex<Option<(Arc<Inventory>, u64)>>);
+pub struct Known {
+    last: Mutex<Option<(Arc<Inventory>, u64)>>,
+    /// What the files held, to tell a rewrite from a change (#955).
+    pub digests: super::bytes::Digests,
+}
 
 impl Known {
     /// The tree before a command: the last inventory when `read_only`, no
@@ -188,7 +192,7 @@ impl Known {
         read_only: bool,
     ) -> (Arc<Inventory>, bool) {
         let asked = ignored::folders(root, kb);
-        let last = self.0.lock().ok().and_then(|held| held.clone());
+        let last = self.last.lock().ok().and_then(|held| held.clone());
         match last {
             Some((inventory, at))
                 if read_only
@@ -204,7 +208,7 @@ impl Known {
 
     /// Remember the tree as the command left it.
     pub fn keep(&self, inventory: Arc<Inventory>, writes: u64) {
-        if let Ok(mut held) = self.0.lock() {
+        if let Ok(mut held) = self.last.lock() {
             *held = Some((inventory, writes));
         }
     }

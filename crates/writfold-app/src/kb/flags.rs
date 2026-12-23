@@ -1,7 +1,13 @@
 //! The flag names the write verbs accept: those that take a value and the switches.
 
 /// Flags that take a value.
-pub const VALUES: [&str; 67] = [
+pub const VALUES: [&str; 73] = [
+    "about",
+    "expected",
+    "got",
+    "repro",
+    "model",
+    "harness",
     "hooks",
     "cwd",
     "base",
@@ -72,7 +78,8 @@ pub const VALUES: [&str; 67] = [
 ];
 
 /// Flags without a value.
-pub const SWITCHES: [&str; 16] = [
+pub const SWITCHES: [&str; 17] = [
+    "posted",
     "each",
     "here",
     "deny-warnings",

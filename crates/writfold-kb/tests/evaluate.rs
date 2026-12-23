@@ -11,7 +11,7 @@ mod support;
 
 use serde_json::{Value, json};
 use std::path::Path;
-use support::{NOW, TestResult, World, world};
+use support::{NOW, TestResult, World, indexed, world};
 use writfold_kb::Verb;
 use writfold_kb::gate::statement::Kind;
 use writfold_kb::gate::{GateVerb, Say};
@@ -128,6 +128,7 @@ impl Log {
     fn unevaluated(&mut self) -> TestResult<String> {
         let input = json!({"session_id": "s-next", "hook_event_name": "SessionStart",
                            "source": "startup", "cwd": self.w.code});
+        indexed(&self.w)?;
         let out = run("session-start", &input.to_string(), &self.env());
         let lines = if out.stdout.is_empty() {
             String::new()

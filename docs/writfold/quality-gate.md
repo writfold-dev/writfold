@@ -16,6 +16,13 @@ scripts/gate quality --receipt /outside/the/checkout/quality.json
 scripts/gate unit --receipt /outside/the/checkout/unit.json
 ```
 
+Each checkout has its own cargo target volume,
+`writfold-<folder>-<8 hex of its path>-rust-1.98.0-target`, labelled
+`workstation.worktree=<path>`; the machine's daily tidy removes it once the
+path is gone (`docker compose` without the gate uses `manual`). The registry
+and Git caches are shared. So the first gate in a checkout builds from cold.
+Gate builds keep no incremental cache and no debug info.
+
 or, recording KB receipts, `writfold kb gate run quality|unit` with the
 definitions in `.writfold/gates/`; `writfold kb gate lines` prints the lines
 for the commit message. `scripts/gate` (`scripts/writfold_gate.py` with

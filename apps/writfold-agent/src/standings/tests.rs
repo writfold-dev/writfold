@@ -344,3 +344,67 @@ fn a_project_can_turn_the_record_of_use_off_and_never_on() {
     );
     assert!(for_session(&[off], Some(&home)).is_ok());
 }
+
+/// `held` for reports is the operator's word alone; a project's `off` wins.
+#[test]
+fn a_project_turns_reports_off_and_never_holds_them() {
+    let dir = scratch("report");
+    let home = dir.join("home");
+    assert_eq!(
+        for_session(&[], None).map(|s| s.report),
+        Ok(Standing::Ask),
+        "asks by default"
+    );
+    file(
+        &home,
+        ".config/writfold/harness.toml",
+        "[effects]\nreport = \"held\"\n",
+    );
+    let held = for_session(&[], Some(&home)).map(|s| s.report);
+    assert_eq!(held, Ok(Standing::Held));
+    let off = file(&dir, "off/harness.toml", "[effects]\nreport = \"off\"\n");
+    let got = for_session(&[off], Some(&home)).map(|s| s.report);
+    assert_eq!(got, Ok(Standing::Off));
+    for (name, body) in [
+        ("held", "[effects]\nreport = \"held\"\n"),
+        ("table", "[reports]\n"),
+        ("to", "[reports]\nto = \"a/b\"\n"),
+    ] {
+        let project = file(&dir, &format!("{name}/harness.toml"), body);
+        let refused = for_session(&[project], None);
+        assert!(
+            refused.as_ref().is_err_and(|why| why.contains("line ")),
+            "{name}: {refused:?}"
+        );
+    }
+}
+
+#[test]
+fn the_operators_deny_list_is_read_or_the_session_does_not_start() {
+    let dir = scratch("deny");
+    let home = dir.join("home");
+    file(
+        &home,
+        ".config/writfold/harness.toml",
+        "[reports]\ndeny = \"report-deny.toml\"\nto = \"fork/writfold\"\n",
+    );
+    let missing = for_session(&[], Some(&home));
+    assert!(
+        missing
+            .as_ref()
+            .is_err_and(|why| why.contains("report-deny.toml")),
+        "{missing:?}"
+    );
+    let list = home.join(".config/writfold/report-deny.toml");
+    let good =
+        "schema = \"writfold-deny/1\"\naudience = \"report\"\nrules = [\"codename: bluefin\"]\n";
+    assert!(fs::write(&list, good.replace("report\"", "tracker\"")).is_ok());
+    assert!(for_session(&[], Some(&home)).is_err(), "another audience");
+    assert!(fs::write(&list, good).is_ok());
+    assert!(for_session(&[], Some(&home)).is_ok());
+    let said = reports(Some(&home)).unwrap_or_default();
+    assert_eq!(
+        (said.to.as_str(), said.deny.rules.len()),
+        ("fork/writfold", 1)
+    );
+}

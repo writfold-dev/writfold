@@ -5,7 +5,7 @@
 Each step checks what it needs, does one thing, and says what it checked;
 steps are resumable (a step already done is reported and skipped).
 
-  scripts/release cut VERSION [--full] [--no-push] [--dry-run] [--refs '#a #b'] [--trailer LINE]... [--site DIR]
+  scripts/release cut VERSION [--full] [--no-push] [--dry-run] [--refs '#a #b'] [--trailer LINE]... [--site DIR] [--known GROUP=#N]...
                                          the whole release, resumable, with a step table
                                          (scripts/release_cut.py lists its steps)
   scripts/release status [VERSION]       the step table of a cut (default: Cargo.toml's version)
@@ -633,7 +633,9 @@ def site(directory: str | None) -> None:
 
 def close() -> None:
     title = f"v{version()}"
-    milestones = json.loads(sh("gh", "api", f"repos/{REPO}/milestones?state=all&per_page=100"))
+    # Every page: past a hundred milestones the first one lost dev.88's.
+    pages = json.loads(sh("gh", "api", "--paginate", "--slurp", f"repos/{REPO}/milestones?state=all&per_page=100"))
+    milestones = [m for page in pages for m in page]
     found = [m for m in milestones if m["title"] == title]
     if not found:
         raise SystemExit(f"release: no milestone {title}")
@@ -657,14 +659,20 @@ def cut(args: list[str]) -> int:
     parser.add_argument("--refs", help="issues the commits name (default: the milestone's)")
     parser.add_argument("--trailer", action="append", default=[], help="a line ending each commit message")
     parser.add_argument("--site", default=str(SITE))
+    parser.add_argument("--known", action="append", default=[], metavar="GROUP=#N",
+                        help="a test group that passed only alone, and the issue filed for it")
     opts = parser.parse_args(args)
     if not re.fullmatch(r"\d+\.\d+\.\d+(-[0-9A-Za-z.]+)?", opts.version):
         raise SystemExit(f"release: not a version: {opts.version}")
+    known = dict(given.rsplit("=", 1) if "=" in given else (given, "") for given in opts.known)
+    for group, issue in known.items():
+        if not re.fullmatch(r"#[0-9]+", issue):
+            raise SystemExit(f"release: --known wants GROUP=#N, not an issue for {group!r}: {issue!r}")
     refs = opts.refs if opts.refs is not None else release_cut.default_refs(ROOT, opts.version)
     run = release_cut.Cut(root=ROOT, version=opts.version, out=OUT, asset=ASSET, site=Path(opts.site),
                           extras=(CRAWL_ASSET, AGENT_ASSET),
                           level="full" if opts.full else "ship", refs=refs, trailers=opts.trailer,
-                          no_push=opts.no_push, dry_run=opts.dry_run)
+                          no_push=opts.no_push, dry_run=opts.dry_run, known=known)
     say(f"cut v{opts.version}: steps in {run.dir / 'steps.json'}" + (" (dry run)" if opts.dry_run else ""))
     return run.run(release_cut.plan())
 
