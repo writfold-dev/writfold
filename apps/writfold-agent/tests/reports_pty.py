@@ -4,7 +4,7 @@
 
 A draft made with `kb report draft` is listed under `/reports`; its box shows
 the bytes `kb reports show --posted` prints; it is kept, read in the pager,
-and dropped. No request is made and no `gh` is run. Everything, the home
+edited in the operator's editor, and dropped. No request is made and no `gh` is run. Everything, the home
 folder too, is in a temporary folder. Exits 1 on the first failure.
 """
 import http.server
@@ -111,11 +111,13 @@ def line(words):
     keys('Enter')
 
 
+EDITOR = f'{BIN}/edit'
+put(EDITOR, '#!/bin/sh\nsed -i "s|^Nine rows under a whole receipt.|Eight rows, from $HOME/private.rs.|" "$1"\n', 0o755)
 ID = run(WRITFOLD, 'kb', 'reports', 'list').split('report ')[1].split()[0]
 POSTED = run(WRITFOLD, 'kb', 'reports', 'show', ID, '--posted')
 
 assignments = ' '.join(f'{name}={value}' for name, value in HOMES.items())
-command = (f'{assignments} PATH="{BIN}:$PATH" OPENAI_API_KEY=sk-test-PTY-SENTINEL-0123456789 '
+command = (f'{assignments} VISUAL={EDITOR} PATH="{BIN}:$PATH" OPENAI_API_KEY=sk-test-PTY-SENTINEL-0123456789 '
            f'OPENAI_BASE_URL={BASE} "{AGENT}" --kb "{KB}" --run {RUN}')
 tmux('new-session', '-d', '-x', '110', '-y', '60', '-c', KB, 'sh', '-c',
      command + '; echo "exit=$?"; sleep 120')
@@ -144,6 +146,15 @@ line('/reports')
 until('enter reviews one')
 keys('Enter')
 until('No, keep the draft')
+keys('4', 'Enter')
+until('Eight rows, from')
+NEW = run(WRITFOLD, 'kb', 'reports', 'show', ID, '--posted')
+if 'Eight rows' not in NEW or f'{ROOT}/home/private.rs' in NEW or f'{ROOT}/home/private.rs' in screen():
+    fail(f'the edit was not redacted: {NEW}')
+for row in NEW.splitlines():
+    if row and row not in screen():
+        fail(f'the box does not show the new text: {row!r}')
+print('ok   edited, redacted again, and shown again')
 keys('3', 'Enter')
 until(f'report {ID} dropped')
 if 'dropped' not in run(WRITFOLD, 'kb', 'reports', 'list'):

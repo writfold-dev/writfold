@@ -1,9 +1,13 @@
 //! `/reports` on the loop's side (#890): the drafts listed under the prompt,
 //! the box that shows one as it would be posted, and what its answers do.
+mod edit;
+
 use crate::{
+    inline::Inline,
     present::{Present, Step},
     session::Where,
 };
+use std::io::Write;
 use std::path::{Path, PathBuf};
 use writfold_core::native::approval::Standing;
 use writfold_core::native::report::{State, Verdict, Why};
@@ -182,9 +186,15 @@ impl Reports {
     }
 
     /// `/reports ID` opens a box; an answer of the box acts.
-    pub fn step(&self, step: Step, present: &mut Present, scene: &mut Scene) {
+    pub fn step<W: Write>(
+        &self,
+        step: Step,
+        (present, screen): (&mut Present, &mut Inline<W>),
+        scene: &mut Scene,
+    ) {
         match step {
             Step::Slash(Command::Report(id)) => self.open(present, scene, &id),
+            Step::Report(Choice::Edit) => self.edit((present, screen), scene),
             Step::Report(choice) => self.choose(present, scene, choice),
             _ => {}
         }
@@ -197,6 +207,25 @@ impl Reports {
             Err(why) => scene.note(&writfold_harness_view::decide::escape(&why)),
         }
         present.clock.mark(Cause::Input);
+    }
+
+    /// The draft in the box, in the operator's editor; the box then shows
+    /// what it holds now.
+    fn edit<W: Write>(&self, (present, screen): (&mut Present, &mut Inline<W>), scene: &mut Scene) {
+        let Some(id) = present.reviewed().map(str::to_owned) else {
+            return;
+        };
+        let done = edit::editor().and_then(|editor| {
+            edit::edit((&self.kb, &self.cwd), &id, |file| {
+                let run = || edit::run(&editor, file);
+                present.lend(screen, run).map_err(|why| why.to_string())?
+            })
+        });
+        if let Err(why) = done {
+            let why = format!("report {id}: {why}");
+            scene.note(&writfold_harness_view::decide::escape(&why));
+        }
+        self.open(present, scene, &id);
     }
 
     /// What an answer of the box does.
@@ -215,7 +244,9 @@ impl Reports {
                     Err(why) => format!("report {id} was not dropped: {why}"),
                 }
             }
-            Choice::Post | Choice::Edit => format!("report {id}: not built yet; nothing was sent"),
+            Choice::Post => format!("report {id}: not built yet; nothing was sent"),
+            // The editor's, above.
+            Choice::Edit => return,
         };
         scene.note(&writfold_harness_view::decide::escape(&said));
         present.clock.mark(Cause::Input);

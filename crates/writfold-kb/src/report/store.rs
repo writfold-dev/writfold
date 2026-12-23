@@ -79,6 +79,15 @@ impl Drafts {
         out
     }
 
+    /// A file beside the draft `id`, holding `text`, for the operator's
+    /// editor.
+    pub fn scratch(&self, id: &str, text: &str) -> Result<PathBuf> {
+        let file = self.file(id)?.with_extension("edit");
+        std::fs::create_dir_all(self.state.join("reports"))?;
+        std::fs::write(&file, text)?;
+        Ok(file)
+    }
+
     /// Writes the draft whole, or not at all. The caller holds [`Self::lock`].
     pub fn save(&self, record: &Record) -> Result<()> {
         let file = self.file(&record.id)?;

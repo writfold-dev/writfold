@@ -11,7 +11,7 @@ use crate::full::Move;
 use crate::queue::{Queue, Taken};
 use crate::recall::Recall;
 use crossterm::event::{
-    self, Event as Key, KeyCode, KeyEvent, KeyEventKind, KeyModifiers, MouseButton, MouseEventKind,
+    Event as Key, KeyCode, KeyEvent, KeyEventKind, KeyModifiers, MouseButton, MouseEventKind,
 };
 use pick::Shared;
 use std::sync::Arc;
@@ -423,9 +423,9 @@ impl Reader {
 }
 
 fn reader(to: &Queue<Input>, shared: Arc<Shared>, recall: Recall) {
-    let mut state = Reader::new(shared);
+    let mut state = Reader::new(shared.clone());
     state.recall = recall;
-    while let Ok(event) = event::read() {
+    while let Ok(event) = shared.next_event() {
         for input in state.read(event) {
             // Lossless: a full queue makes the reader wait; a closed one
             // means the loop has gone.
