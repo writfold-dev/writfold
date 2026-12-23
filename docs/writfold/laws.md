@@ -4532,6 +4532,8 @@ Once a journal says a person sat, nothing written later changes that.
 fold_person (lines : List Journaled) : lines.foldl seat .person = .person
 ```
 
+- Implemented by: `native.absent.seat`
+- Caught by: `absent-law-person-forgotten`
 
 ### `Calculus.Absent.fold_program`
 
@@ -4551,7 +4553,7 @@ program_only_when_said (lines : List Journaled) : lines.foldl seat .unsaid = .pr
 ```
 
 - Implemented by: `native.absent.seat`
-- Caught by: `absent-law-silence-continues`, `absent-law-person-forgotten`
+- Caught by: `absent-law-silence-continues`
 
 ### `Calculus.Absent.a_person_stays`
 
@@ -4562,7 +4564,7 @@ a_person_stays (lines more : List Journaled) (sat : Journaled.person ∈ lines) 
 ```
 
 - Implemented by: `native.absent.had_operator`, `native.absent.seat`, `native.absent.start`
-- Caught by: `absent-law-person-forgotten`, `absent-law-continues-any`
+- Caught by: `absent-law-continues-any`
 
 ### `Calculus.Absent.no_operator_no_allowance`
 
@@ -4573,6 +4575,7 @@ no_operator_no_allowance (giver : Giver) : counts false giver = false
 ```
 
 - Implemented by: `native.absent.counts`
+- Caught by: `absent-law-counts-for-nobody`
 
 ### `Calculus.Absent.programs_yes_never_counts`
 
@@ -4594,7 +4597,7 @@ approval_counts_iff (operator : Bool) (giver : Giver) : counts operator giver = 
 ```
 
 - Implemented by: `native.absent.counts`
-- Caught by: `absent-law-giver-forgotten`
+- Caught by: `absent-law-giver-forgotten`, `absent-law-counts-for-nobody`
 
 ### `Calculus.Absent.bare_resume_stays_on_its_side`
 
@@ -4627,6 +4630,7 @@ hand_needs_absence (operator driven : Bool) (handed : question operator driven =
 ```
 
 - Implemented by: `native.absent.question`
+- Caught by: `absent-law-hand-with-operator`, `absent-law-hand-without-a-caller`
 
 ### `Calculus.Absent.hand_raises_nothing`
 

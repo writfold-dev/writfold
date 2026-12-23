@@ -548,6 +548,7 @@ def claims : List Name := [
   ``Writfold.Core.Conform.search_cover_implements,
   ``Writfold.Core.Conform.search_saw_implements,
   -- A sitting with no operator (#1071)
+  ``Calculus.Absent.fold_person,
   ``Calculus.Absent.program_only_when_said,
   ``Calculus.Absent.a_person_stays,
   ``Calculus.Absent.continues_only_its_own,

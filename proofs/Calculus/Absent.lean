@@ -196,8 +196,9 @@ a handed question (`taken_were_raised`). -/
 theorem handed_is_never_taken (driven : Bool) (ops : List Calculus.Asked.Op)
     (only : ∀ r, Calculus.Asked.Op.raise r ∈ ops → question false driven = .put) :
     (Calculus.Asked.Run.init.exec ops).taken = [] := by
-  have none : ∀ r, Calculus.Asked.Op.raise r ∉ ops := fun r there =>
-    hand_raises_nothing false driven rfl (only r there)
+  have none : ∀ r, Calculus.Asked.Op.raise r ∉ ops := fun r there => by
+    have put := only r there
+    cases driven <;> simp [question] at put
   have kept : ∀ (l : List Calculus.Asked.Op) (s : Calculus.Asked.Run),
       (∀ r, Calculus.Asked.Op.raise r ∉ l) → (s.exec l).raised = s.raised := by
     intro l

@@ -223,7 +223,7 @@ why = "what the engine must do next: the answer of batch::step, not a stored wor
 function = "native.absent.seat"
 implements = "Calculus.Absent.seat"
 theorem = "Writfold.Core.Conform.absent_seat_implements"
-laws = ["Calculus.Absent.program_only_when_said", "Calculus.Absent.a_person_stays"]
+laws = ["Calculus.Absent.fold_person", "Calculus.Absent.program_only_when_said", "Calculus.Absent.a_person_stays"]
 
 [[link]]
 function = "native.absent.had_operator"
