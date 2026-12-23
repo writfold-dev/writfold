@@ -41,7 +41,13 @@ fn admission_laws_over_every_input() {
                         folders: ask_bits & 4 != 0,
                         outside: ask_bits & 8 != 0,
                     };
-                    for approved in [false, true] {
+                    for yes in 0..16u8 {
+                        let approved = Approved {
+                            write: yes & 1 != 0,
+                            network: yes & 2 != 0,
+                            folders: yes & 4 != 0,
+                            outside: yes & 8 != 0,
+                        };
                         let got = admit(worker, held, contained, asked, approved);
                         let inputs = (worker, held, contained, asked, approved);
                         assert!(lawful(got, inputs), "{got:?} for {inputs:?}");
@@ -57,11 +63,11 @@ fn lawful(got: Admission, (worker, held, contained, asked, approved): Inputs) ->
     let allowed = worker == Worker::Writer
         && held.shell
         && if asked.outside {
-            approved
+            approved.outside
         } else {
-            (!asked.write || held.write || approved)
-                && (!asked.network || held.network || approved)
-                && (!asked.folders || approved)
+            (!asked.write || held.write || approved.write)
+                && (!asked.network || held.network || approved.network)
+                && (!asked.folders || approved.folders)
                 && contained == Fact::Met
         };
     let Admission::Run {
@@ -80,11 +86,11 @@ fn lawful(got: Admission, (worker, held, contained, asked, approved): Inputs) ->
     };
     allowed
         && (write, network, folders) == reach
-        && (k || (asked.outside && approved))
+        && (k || (asked.outside && approved.outside))
         && (asked.outside || (k && contained == Fact::Met))
 }
 
-type Inputs = (Worker, Grants, Fact, Reach, bool);
+type Inputs = (Worker, Grants, Fact, Reach, Approved);
 
 fn lists(n: usize) -> Vec<Vec<Landed>> {
     let mut out = Vec::from([Vec::new()]);

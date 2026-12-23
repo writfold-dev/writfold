@@ -91,6 +91,7 @@ fn a_web_call_is_a_web_reach_and_a_network_effect() {
         subject: "https://example.org/a".into(),
         args: String::new(),
         net: false,
+        shows: Vec::new(),
     };
     assert_eq!(reaches(&call), [Reach::Web]);
     assert_eq!(
@@ -143,6 +144,7 @@ fn a_listed_origin_asks_and_a_session_answer_holds_exactly_that_origin() {
         answer: Answer::Session,
         words: 2,
         said: None,
+        folders: false,
         digest,
     });
     assert_eq!(dispatched(&out).len(), 1, "the answer lets it run");

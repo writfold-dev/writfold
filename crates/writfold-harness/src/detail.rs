@@ -31,12 +31,24 @@ pub struct Detail {
     /// Set when the request is of kind `owed`: the site's reason and its
     /// one next step. Such a request has once and no, and no session form.
     pub owed: Option<(String, Option<String>)>,
+    /// Why it asks, a row for each thing asked (#981).
+    pub asks: Vec<String>,
+    /// Why something here has no answer for the session.
+    pub once: Vec<String>,
+    /// The folders an answer for the session would keep shown, read-only.
+    pub offered: Vec<String>,
+    /// Folders the call asks for that a session approval already shows.
+    pub shown: Vec<String>,
 }
 
 /// The detail of a call that asks the operator; `digest` is the host's
 /// digest of the call.
 pub fn of(call: &Call, digest: String) -> Detail {
-    let all = reaches(call);
+    of_reaching(call, digest, &reaches(call))
+}
+
+/// [`of`] for what is left to ask of a call: `all` are those reaches.
+pub fn of_reaching(call: &Call, digest: String, all: &[Reach]) -> Detail {
     let rungs: Vec<Rung> = all.iter().filter_map(|reach| rung(*reach, call)).collect();
     // What a call may write in the tree is said beside a rung, not as one.
     let named = |part: fn(&Rung) -> &'static str| -> Vec<&'static str> {
@@ -52,14 +64,33 @@ pub fn of(call: &Call, digest: String) -> Detail {
         rung: named(|rung| rung.name).join(" and "),
         does: listed(&rungs),
         why: string(&call.args, "why"),
-        read: strings(&call.args, "read"),
-        write: strings(&call.args, "write"),
+        read: folders(call, all, "read"),
+        write: folders(call, all, "write"),
         change: change(call),
         adds: every(|rung| rung.adds),
         without: every(|rung| rung.without),
         digest,
         owed: None,
+        asks: Vec::new(),
+        once: Vec::new(),
+        offered: Vec::new(),
+        shown: Vec::new(),
     }
+}
+
+/// The folders the box names for `key`: as the host resolved them, else as
+/// the call wrote them. None when the folders are not among what is asked.
+fn folders(call: &Call, all: &[Reach], key: &str) -> Vec<String> {
+    if !all.contains(&Reach::Folders) {
+        return Vec::new();
+    }
+    if call.shows.is_empty() {
+        return strings(&call.args, key);
+    }
+    (call.shows.iter())
+        .filter(|shown| shown.write == (key == "write"))
+        .map(|shown| shown.path.clone())
+        .collect()
 }
 
 /// `use the network, reach folders beyond the work tree and publish`.
@@ -276,6 +307,7 @@ mod tests {
     fn run(args: &str) -> Call {
         Call {
             net: false,
+            shows: Vec::new(),
             id: CallId(1),
             agent: AgentId::MAIN,
             tool: "run".into(),

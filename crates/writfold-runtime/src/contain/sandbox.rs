@@ -183,7 +183,10 @@ pub fn command(spec: &Spec<'_>) -> Command {
         .arg(tree)
         .arg(tree);
     for (folders, flag) in [(&spec.more.read, "--ro-bind"), (&spec.more.write, "--bind")] {
-        for folder in folders {
+        // A tool root is bound already, with its credential files covered:
+        // a second bind to read would uncover them.
+        let again = |folder: &&PathBuf| flag == "--ro-bind" && tools.bind.contains(folder);
+        for folder in folders.iter().filter(|folder| !again(folder)) {
             cmd.arg(flag).arg(folder).arg(folder);
         }
     }
@@ -217,4 +220,44 @@ pub fn command(spec: &Spec<'_>) -> Command {
         .stdout(Stdio::piped())
         .stderr(Stdio::piped());
     cmd
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{Folders, Spec, Tools, command};
+    use std::path::{Path, PathBuf};
+
+    /// A folder that is a tool root and a call's folder to read is bound
+    /// once, so the cover over its credential files stays (#956, #981).
+    #[test]
+    fn a_tool_root_is_not_bound_again_to_be_read() {
+        let (tree, folder) = (Path::new("/w/tree"), PathBuf::from("/h/tool"));
+        let more = Folders {
+            read: vec![folder.clone(), "/h/other".into()],
+            write: Vec::new(),
+        };
+        let tools = Tools {
+            bind: vec![folder.clone()],
+            ..Tools::default()
+        };
+        let made = command(&Spec {
+            tree,
+            kb: tree,
+            write: false,
+            network: false,
+            more: &more,
+            outputs: &[],
+            tools: &tools,
+            cwd: tree,
+            env: &[],
+            argv: &["true".to_owned()],
+        });
+        let args: Vec<_> = made.get_args().collect();
+        let binds = |of: &str| {
+            let three = |a: &&[&std::ffi::OsStr]| a[0] == "--ro-bind" && a[1] == of && a[2] == of;
+            args.windows(3).filter(three).count()
+        };
+        assert_eq!(binds("/h/tool"), 1);
+        assert_eq!(binds("/h/other"), 1);
+    }
 }

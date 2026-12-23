@@ -11,6 +11,14 @@ impl Driver {
             self.push(Event::WayOut { question });
         }
     }
+
+    /// After `call` returned: ask the host whether what it met is something
+    /// the operator may widen (#956).
+    pub(super) fn offered(&mut self, agent: AgentId, call: &Call, ports: &mut Ports<'_>) {
+        if let Some(question) = ports.policy.after(agent, call) {
+            self.push(Event::WayOut { question });
+        }
+    }
 }
 
 /// Whether a verdict refuses.
@@ -58,10 +66,11 @@ mod tests {
                 ],
                 many: false,
                 typed: false,
+                grant: false,
             })
         }
 
-        fn settle(&mut self, label: &str) -> String {
+        fn settle(&mut self, _about: &str, label: &str) -> String {
             self.settled.push(label.to_owned());
             format!("did: {label}")
         }

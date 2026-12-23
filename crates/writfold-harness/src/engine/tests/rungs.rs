@@ -16,6 +16,7 @@ const MAIN: AgentId = AgentId::MAIN;
 fn run(subject: &str, args: &str) -> Wanted {
     Wanted {
         net: false,
+        shows: Vec::new(),
         tool: "run".into(),
         kind: Kind::Shell,
         subject: subject.into(),
@@ -149,15 +150,15 @@ fn covered(first: &str, first_args: &str, second: &str, second_args: &str) -> bo
     !asked(&out)
 }
 
-/// The session form is offered only where an approval can be held for all
-/// the call asks.
+/// The session form by words is offered for the network or no sandbox. A
+/// folder beside them has its own form (#981); alone it offers no words.
 #[test]
-fn a_session_form_is_offered_only_without_a_folder() {
+fn a_session_form_by_words_is_for_the_network_or_no_sandbox() {
     for (subject, args, offered) in [
         ("gh api user", r#"{"network":true}"#, true),
         ("gh api user", r#"{"network":true,"write":true}"#, true),
         ("make all", r#"{"outside":true}"#, true),
-        ("gh api user", r#"{"network":true,"read":["/x"]}"#, false),
+        ("gh api user", r#"{"network":true,"read":["/x"]}"#, true),
         ("git push origin", r#"{"outside":true}"#, true),
         ("git push origin", "{}", false),
         ("git push origin", r#"{"outside":true,"read":["/x"]}"#, true),
@@ -180,6 +181,19 @@ fn a_push_outside_the_sandbox_is_judged_at_publish() {
     let (site, out) = judged(&mut engine, run("git push", r#"{"outside":true}"#));
     assert_eq!(site, Some(Site::Publish));
     assert!(asked(&out));
+}
+
+/// Words approved for the network beside a folder cover no folder.
+#[test]
+fn words_approved_beside_a_folder_leave_the_folder_asked() {
+    let both = r#"{"network":true,"read":["/x"]}"#;
+    assert!(!covered("gh api user", both, "gh api repos", both));
+    assert!(covered(
+        "gh api user",
+        both,
+        "gh api repos",
+        r#"{"network":true}"#
+    ));
 }
 
 /// Confirm asks before a command that may write, and not before one that

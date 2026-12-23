@@ -373,6 +373,7 @@ impl Present {
         let to = (!self.hits.is_empty()).then_some(to.as_str());
         screen.paint(self.surface.frame(frame, room, bar, agents, to))?;
         self.clock.painted(now_ms);
+        self.draw_again();
         Ok(Some(screen.last_bytes))
     }
 

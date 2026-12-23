@@ -119,6 +119,7 @@ impl Engine {
                 deadline: None,
                 last_text: String::new(),
                 tail: String::new(),
+                said_before: String::new(),
                 tally: Default::default(),
                 cut: String::new(),
                 used: Spent {

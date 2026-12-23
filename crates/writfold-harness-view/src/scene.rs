@@ -2,7 +2,7 @@
 use std::collections::BTreeSet;
 use writfold_harness::{
     did::Did,
-    event::{ModelChoice, Spent, View},
+    event::{Count, ModelChoice, Spent, View},
     id::{AgentId, CallId},
     site::{Parts, Site},
     turn::Ended,
@@ -12,6 +12,7 @@ mod agents;
 mod asks;
 mod calls;
 pub use calls::RUNS_LONG;
+pub use calls::Unsure;
 mod mail;
 mod opening;
 pub use opening::Opening;
@@ -173,7 +174,7 @@ pub struct Scene {
     pub failed: Vec<(AgentId, u64, String)>,
     /// Calls that were running when an interrupt, a stop or a resume
     /// ended them: an intent and no outcome.
-    uncertain: usize,
+    uncertain: Vec<Unsure>,
     /// The edge's clock, and when the main agent's turn began by it.
     now_ms: u64,
     turn_since: Option<u64>,
@@ -341,7 +342,20 @@ impl Scene {
 
     /// How many calls ended without an outcome.
     pub fn uncertain(&self) -> usize {
-        self.uncertain
+        self.uncertain.len()
+    }
+
+    /// Those calls, for `/status`.
+    pub fn unsure(&self) -> &[Unsure] {
+        &self.uncertain
+    }
+
+    /// The count was carried into this sitting, or ended (#972).
+    fn counted(&mut self, count: Count) {
+        match count {
+            Count::Carried => self.uncertain.iter_mut().for_each(|one| one.earlier = true),
+            Count::Dismissed => self.uncertain.clear(),
+        }
     }
 
     /// Whether the agent has a turn at work now.
@@ -442,6 +456,7 @@ impl Scene {
             } => self.request_failed(*agent, *request, reason),
             // A ref name may hold any character Git allows: shown escaped.
             View::Model(choice) => self.chose(choice),
+            View::Uncertain(count) => self.counted(*count),
             View::Tree(tree) => self.tree = *tree,
             View::Branch(name) => self.branch = name.as_deref().map(crate::decide::escape),
             View::MailQueued { .. }

@@ -24,6 +24,8 @@ pub enum Command {
     Help,
     /// Say how the session is signed in: never a secret.
     Status,
+    /// `/status clear`: the uncertain calls were looked at (#972).
+    Dismiss,
     /// What the session used, as the provider reported it.
     Usage,
     /// Cut the context now, with words for the summary.
@@ -137,8 +139,14 @@ pub fn parse(line: &str) -> Result<Command, Refused> {
     match words.as_slice() {
         ["/help"] => Ok(Command::Help),
         ["/status"] => Ok(Command::Status),
+        ["/status", "clear"] => Ok(Command::Dismiss),
         ["/usage" | "/cost"] => Ok(Command::Usage),
         ["/approvals"] => Ok(Command::Approvals),
+        ["/forget", id] => id
+            .parse()
+            .ok()
+            .map(Command::Revoke)
+            .ok_or_else(|| Refused::Unknown(format!("/forget {id}: a number is needed"))),
         ["/approvals", "revoke", id] => {
             id.parse().ok().map(Command::Revoke).ok_or_else(|| {
                 Refused::Unknown(format!("/approvals revoke {id}: a number is needed"))

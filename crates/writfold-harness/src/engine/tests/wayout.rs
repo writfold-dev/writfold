@@ -21,6 +21,7 @@ fn way() -> Question {
         ],
         many: false,
         typed: false,
+        grant: false,
     }
 }
 
@@ -36,7 +37,7 @@ fn asked(commands: &[Command]) -> Vec<RequestId> {
 fn settled(commands: &[Command]) -> Vec<String> {
     (commands.iter())
         .filter_map(|command| match command {
-            Command::Settle { label } => Some(label.clone()),
+            Command::Settle { label, .. } => Some(label.clone()),
             _ => None,
         })
         .collect()
@@ -113,4 +114,53 @@ fn what_the_host_did_is_shown_as_a_notice() {
         c,
         Command::Show(View::Notice { text, .. }) if text.contains("nothing was run")
     )));
+}
+
+fn grant(folder: &str) -> Question {
+    Question {
+        text: format!("Show {folder} to commands?"),
+        options: vec![
+            ("Yes".into(), "add it".into()),
+            ("No".into(), "not now".into()),
+        ],
+        many: false,
+        typed: false,
+        grant: true,
+    }
+}
+
+#[test]
+fn each_folder_is_asked_in_its_own_tab_and_its_answer_names_it() {
+    let mut engine = started();
+    let out = engine.step(Event::WayOut {
+        question: grant("a"),
+    });
+    assert!(out.iter().any(|c| matches!(
+        c,
+        Command::Show(View::Asked { tool, .. }) if tool == "roots"
+    )));
+    engine.step(Event::WayOut {
+        question: grant("a"),
+    });
+    engine.step(Event::WayOut {
+        question: grant("b"),
+    });
+    engine.step(Event::WayOut { question: way() });
+    assert_eq!(engine.waiting().len(), 3, "the same folder once");
+    let out = engine.step(Event::OperatorChose {
+        request: RequestId(2),
+        choice: Choice::Picks(vec![1]),
+    });
+    assert!(out.iter().any(|c| matches!(
+        c,
+        Command::Settle { about, label } if about == "Show b to commands?" && label == "Yes"
+    )));
+}
+
+#[test]
+fn a_grant_travels_in_a_questions_arguments() {
+    let q = grant("a");
+    assert_eq!(Question::parse(&q.text, &q.encode()), Some(q.clone()));
+    let plain = Question { grant: false, ..q };
+    assert_eq!(Question::parse(&plain.text, &plain.encode()), Some(plain));
 }

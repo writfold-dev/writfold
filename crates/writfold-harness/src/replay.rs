@@ -89,6 +89,7 @@ impl Memory {
                     subject: subject.clone(),
                     args: args.clone(),
                     net: false,
+                    shows: Vec::new(),
                 };
                 self.close(*agent, &[call], model);
             }
@@ -127,6 +128,7 @@ impl Memory {
             | Event::Mode(..)
             | Event::Revoke { .. }
             | Event::ListApprovals
+            | Event::Uncertain(_)
             | Event::AuthChanged { .. }
             | Event::Model(..)
             | Event::Counted { .. }
@@ -200,8 +202,8 @@ pub fn uncertain(intents: &[CallId], events: &[Event]) -> Vec<CallId> {
 }
 
 /// The events that close what the journal left open: the resume (no
-/// request to the operator is shown again, no session approval is in
-/// force), when either is held, the messages that waited given back to the
+/// request to the operator is shown again, no session approval by words is
+/// in force), when either is held, the messages that waited given back to the
 /// operator, then one interrupt per agent whose turn is not idle.
 pub fn close(engine: &Engine) -> Vec<Event> {
     let mut events = Vec::new();

@@ -123,7 +123,8 @@ A release has two binaries, `writfold` and `writfold-crawl`, built together by `
 `cut` runs `preflight` (every cheap refusal: clean tree on `main`, release
 notes, the milestone's open issues each closed by a commit about to be
 pushed, `gh` auth, rustfmt, mutant sites, spent amends, the laws page,
-claims coverage, the pinned `cargo-tauten`, `tauten-check`, no `#[ignore]`,
+claims coverage, the pinned `cargo-tauten`, `tauten-check`, that each kernel
+function's claim subsumes its arithmetic and indexing findings, no `#[ignore]`,
 the xtask report, the admitted tools image and registry volume, the
 storage floors, the site checkout and a python with PIL), then `prepare`
 and the release commit; then, side by side, `claims` (in a detached

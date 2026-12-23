@@ -85,6 +85,7 @@ fn the_ask_receipt_is_clear_and_names_no_question() {
                         answer: writfold_harness::event::Answer::Once,
                         words: 0,
                         said: None,
+                        folders: false,
                         digest: detail.digest.clone(),
                     });
                 }
@@ -210,6 +211,7 @@ fn a_late_answer_is_recorded_not_expired() {
                         answer: writfold_harness::event::Answer::Once,
                         words: 0,
                         said: None,
+                        folders: false,
                         digest: detail.digest,
                     };
                     answered(&mut session, answer, 61_000);

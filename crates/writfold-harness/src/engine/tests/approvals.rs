@@ -7,6 +7,8 @@ use crate::id::{AgentId, CallId};
 use crate::site::Verdict;
 use crate::tool::Kind;
 
+mod folders;
+
 const MAIN: AgentId = AgentId::MAIN;
 
 fn notices(out: &[Command]) -> Vec<String> {
@@ -37,6 +39,7 @@ fn the_approvals_are_listed_with_their_digests_and_a_revoke_says_what_it_did() {
     );
     let digest = engine.digest.of(&crate::tool::Call {
         net: false,
+        shows: Vec::new(),
         id: CallId(1),
         agent: MAIN,
         tool: "shell".into(),

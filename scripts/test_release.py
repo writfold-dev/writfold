@@ -115,6 +115,56 @@ class PreflightRules(unittest.TestCase):
         with self.assertRaises(SystemExit):
             release.product_tag()
 
+    def test_a_kernel_finding_its_claim_does_not_subsume_is_named_with_the_line_to_add(self):
+        source = "\n".join([
+            "fn paths_flaw(paths: &[u8]) -> bool {",   # 1
+            "    paths[0] == 0",                        # 2
+            "}",
+            "",
+            "impl Standing {",
+            "    pub fn met(self) -> u8 {",             # 6
+            "        self.0 + 1",                       # 7
+            "    }",
+            "}",
+        ])
+        def claim(function, **more):
+            return {"file": "k.rs", "function": function, "total": "T", **more}
+        def finding(rule, line, tier="kernel", severity="error"):
+            return {"id": rule, "file": "k.rs", "line": line, "tier": tier, "severity": severity}
+        both = [finding("TAU-P003", 2), finding("TAU-N001", 2, severity="warning"), finding("TAU-N001", 7)]
+        said = pre.unsubsumed(both, [claim("paths_flaw"), claim("Standing::met", subsumes=["TAU-N001"])],
+                              lambda _: source)
+        self.assertEqual(said, ['k.rs: `paths_flaw`: add to its claim in proofs/claims.toml: '
+                                'subsumes = ["TAU-N001", "TAU-P003"]'])
+        # Claims that subsume pass, however stale the record that reports the
+        # findings; other rules and other tiers are not this check's.
+        covered = [claim("paths_flaw", subsumes=["TAU-N001", "TAU-P003"]),
+                   claim("Standing::met", subsumes=["TAU-N001"])]
+        others = [finding("TAU-D001", 2), finding("TAU-P003", 7, tier="edge")]
+        self.assertEqual(pre.unsubsumed(both + others, covered, lambda _: source), [])
+        self.assertIn("has no [[claim]]", pre.unsubsumed([finding("TAU-P003", 2)], [], lambda _: source)[0])
+
+    def test_the_subsumes_check_reads_the_report_and_refuses_none(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "scripts").mkdir()
+            (root / "proofs").mkdir()
+            (root / "k.rs").write_text("fn paths_flaw(p: &[u8]) -> u8 {\n    p[0]\n}\n")
+            (root / "proofs/claims.toml").write_text(
+                '[[claim]]\nfile = "k.rs"\nfunction = "paths_flaw"\ntotal = "T"\n')
+            tool = root / "scripts/tauten-check"
+
+            def says(body: str) -> pre.Check:
+                tool.write_text("#!/bin/sh\n" + body)
+                tool.chmod(0o755)
+                return pre.check_subsumes(pre.Context(root, "1.0.0", root))
+
+            found = says("""echo '{"id":"TAU-P003","file":"k.rs","line":2,"tier":"kernel","severity":"error"}'\nexit 1\n""")
+            self.assertFalse(found.ok)
+            self.assertIn('k.rs: `paths_flaw`: add to its claim', found.detail)
+            self.assertTrue(says("exit 0\n").ok)
+            self.assertFalse(says("echo 'cargo-tauten not found'\nexit 2\n").ok)
+
     def test_xtask_errors(self):
         report = {"diagnostics": [{"severity": "error", "rule": "budget", "path": "x.rs", "line": 3},
                                   {"severity": "warning", "rule": "w"}]}

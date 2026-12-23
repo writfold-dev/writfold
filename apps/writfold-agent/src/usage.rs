@@ -27,7 +27,7 @@ use writfold_harness::event::Used;
 use writfold_harness_view::usage::Record as Shown;
 
 /// The first line of every file of the record.
-const HEADER: &str = "{\"schema\":\"writfold-usage/1\"}";
+const HEADER: &str = r#"{"schema":"writfold-usage/1"}"#;
 
 /// The record, shared by the thread that writes and the screen that reads.
 #[derive(Clone, Default)]

@@ -128,7 +128,7 @@ fn a_crash_after_intent_leaves_the_call_uncertain_and_resume_never_runs_it() {
     assert!(dispatched(&after).is_empty());
     assert!(after.iter().any(|command| matches!(
         command,
-        Command::Show(View::CallFinished { trailer, .. }) if trailer.contains("uncertain")
+        Command::Show(View::CallFinished { trailer, .. }) if trailer == crate::engine::STOPPED_READ
     )));
     assert!(close(&engine).is_empty());
 }

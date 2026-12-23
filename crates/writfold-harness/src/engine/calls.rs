@@ -19,9 +19,9 @@ use writfold_core::{
 /// The batch kernel's input and answer, named apart from the turn's.
 use batch::{Input as BatchInput, Output as BatchOutput};
 
-/// The trailer of a call that was running when its turn was interrupted.
-use super::UNCERTAIN;
 use super::report::{How, Release};
+/// The trailer of a call that was running when its turn was interrupted.
+use super::{STOPPED_READ, UNCERTAIN};
 
 /// How many calls one model step may hold (`batch_bounded`).
 const LIMIT: usize = batch::MAX_CALLS;
@@ -87,6 +87,7 @@ impl Engine {
                         subject: want.subject,
                         args: want.args,
                         net: want.net,
+                        shows: want.shows,
                     },
                     outcome: None,
                     refusal: None,
@@ -216,17 +217,18 @@ impl Engine {
         state.turn = crate::turn::IDLE;
         state.deadline = None;
         for held in running {
-            state.tally.stop();
+            let unsure = super::report::unsettled(&held);
+            state.tally.stop(unsure);
             out.push(Command::Release(Release {
                 agent,
                 call: held.id,
                 kind: held.kind,
-                how: How::Stopped,
+                how: if unsure { How::Stopped } else { How::Cut },
             }));
             out.push(Command::Show(View::CallFinished {
                 call: held.id,
                 status: Status::Error,
-                trailer: UNCERTAIN.to_owned(),
+                trailer: if unsure { UNCERTAIN } else { STOPPED_READ }.to_owned(),
                 did: Vec::new(),
             }));
             state.stopped.push(held.clone());

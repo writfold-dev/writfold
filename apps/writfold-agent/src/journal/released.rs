@@ -18,6 +18,7 @@ pub fn encode(release: &Release) -> Value {
         How::Result(Status::Lost) => "lost",
         How::Refused => "refused",
         How::Stopped => "stopped",
+        How::Cut => "cut",
     };
     json!({"released": {"agent": release.agent.0, "call": release.call.0,
                         "kind": super::codec::kind_name(release.kind), "how": how}})
@@ -34,6 +35,7 @@ pub fn decode(v: &Value) -> Result<Release, String> {
         Some("lost") => How::Result(Status::Lost),
         Some("refused") => How::Refused,
         Some("stopped") => How::Stopped,
+        Some("cut") => How::Cut,
         other => return Err(format!("released: unknown how {other:?}")),
     };
     Ok(Release {
@@ -126,6 +128,7 @@ mod tests {
             (1, How::Result(Status::Ok)),
             (2, How::Refused),
             (3, How::Stopped),
+            (4, How::Cut),
         ] {
             journal.released(&Release {
                 agent,
@@ -140,7 +143,7 @@ mod tests {
         assert_eq!(again.counts(agent), before);
         assert_eq!(
             (before.calls, before.reads, before.refused, before.uncertain),
-            (3, 1, 1, 1)
+            (4, 1, 1, 1)
         );
         assert_eq!(again.counts(AgentId(9)), Tally::default());
         Ok(())
