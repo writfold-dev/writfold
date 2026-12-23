@@ -10,6 +10,8 @@ A line marked **fix** changed an answer that was wrong; anything depending on th
 
 ## Unreleased
 
+- **fix: `read agent:N` has every call the subagent asked for** ([#1191](https://github.com/writfold-dev/writfold/issues/1191)), its own spawns included, the parent's later messages, and a line naming its profile.
+- **fix: `read agent:N` opens with the task** the subagent was given ([#1110](https://github.com/writfold-dev/writfold/issues/1110)).
 - **The first start in a project asks once for the tools it needs** ([#1062](https://github.com/writfold-dev/writfold/issues/1062)): one box names every folder, and one yes lets Rust and Python commands build and test. `npm` under home does not run yet ([#1112](https://github.com/writfold-dev/writfold/issues/1112)). `esc` asks again next time.
 - **A shown cargo registry works** ([#1062](https://github.com/writfold-dev/writfold/issues/1062)): with its `index` and `cache` shown, `cargo build --offline` runs in the sandbox, without `~/.cargo` and its token files.
 - **A toolchain with its own compiler can link** ([#1062](https://github.com/writfold-dev/writfold/issues/1062)): the box names `libexec` and the C library folder beside a `bin` that holds `cc`.
