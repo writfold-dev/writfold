@@ -20,6 +20,8 @@ pub struct First {
     pub folders: Vec<PathBuf>,
     /// What may not be shown.
     pub left_out: Vec<PathBuf>,
+    /// Git databases whose repository cannot be told, so none is shown.
+    pub untold: Vec<PathBuf>,
     /// How many folders are shown already.
     pub already: usize,
 }
@@ -126,21 +128,25 @@ fn launcher(machine: &Machine) -> bool {
 /// What a Rust project needs beside its programs: the registry's index and
 /// cache, the git databases its lock file names, and where rustup is the launcher its settings and the toolchain's
 /// folders.
-fn of_rust(home: &Path, tree: &Path, machine: &Machine) -> Vec<PathBuf> {
+fn of_rust(home: &Path, tree: &Path, machine: &Machine) -> (Vec<PathBuf>, Vec<PathBuf>) {
     let under = |set: &Option<PathBuf>, name| set.clone().unwrap_or_else(|| home.join(name));
     let cargo = under(&machine.cargo_home, ".cargo");
     let registry = cargo.join("registry");
     let mut all = vec![registry.join("index"), registry.join("cache")];
-    all.extend(super::cargo::databases(&cargo, tree));
+    let (databases, untold) = super::cargo::databases(&cargo, tree);
+    all.extend(databases);
     let rustup = under(&machine.rustup_home, ".rustup");
     if let Some(chain) = toolchain(&rustup, tree).filter(|_| launcher(machine)) {
         all.push(rustup.join("settings.toml"));
         all.extend(beside_links(&chain.join("bin/rustc"), home));
     }
-    (all.iter())
-        .filter_map(|path| std::fs::canonicalize(path).ok())
-        .filter(|path| path.starts_with(home))
-        .collect()
+    let under_home = |all: Vec<PathBuf>| {
+        (all.iter())
+            .filter_map(|path| std::fs::canonicalize(path).ok())
+            .filter(|path| path.starts_with(home))
+            .collect()
+    };
+    (under_home(all), under_home(untold))
 }
 
 /// Every program of the project that is under home, and what each needs.
@@ -164,7 +170,9 @@ fn found(home: &Path, tree: &Path, machine: &Machine) -> First {
         folders.extend(needs);
     }
     if rust(tree) {
-        folders.extend(of_rust(home, tree, machine));
+        let (needs, untold) = of_rust(home, tree, machine);
+        folders.extend(needs);
+        all.untold = untold;
     }
     folders.sort();
     folders.dedup();

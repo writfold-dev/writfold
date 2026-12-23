@@ -127,6 +127,10 @@ pub(super) fn box_of(first: &First, home: &Path) -> Offer {
         let folder = shown(folder, home);
         format!("{folder}, which may hold a sign-in. {says}")
     });
+    let untold = first.untold.iter().map(|folder| {
+        let folder = shown(folder, home);
+        format!("{folder}, whose repository cannot be told from its Git files. cargo cannot use it in commands.")
+    });
     Offer {
         programs: (programs.into_iter())
             .map(|(names, folder)| (names.join(", "), shown(folder, home)))
@@ -134,7 +138,7 @@ pub(super) fn box_of(first: &First, home: &Path) -> Offer {
         folders: first.folders.iter().map(|f| shown(f, home)).collect(),
         already: first.already,
         also: (first.folders.iter().any(|f| is_registry(f))).then(|| ALSO.to_owned()),
-        left_out: left_out.collect(),
+        left_out: left_out.chain(untold).collect(),
         ..Offer::default()
     }
 }

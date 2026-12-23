@@ -102,9 +102,12 @@ impl Shared {
         self.with(|state| state.present = present);
     }
 
-    /// The roots as they are now.
+    /// The roots as they are now. A git database that was shown and has a
+    /// sign-in since, by a later fetch, is not among them.
     pub fn now(&self) -> Roots {
-        self.with(|state| state.roots.clone())
+        let mut roots = self.with(|state| state.roots.clone());
+        roots.bind.retain(|folder| !cargo::tells_a_sign_in(folder));
+        roots
     }
 
     /// `call` named `name`, which the sandbox does not have and `file` on
