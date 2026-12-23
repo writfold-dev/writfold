@@ -101,33 +101,24 @@ pub fn lines(block: &Block, room: Room) -> Vec<Line> {
         Some((_, owes)) => (format!("{indent}owes  "), without_next(owes)),
         None => (indent.to_owned(), without_next(&refusal.reason)),
     };
-    let hang = " ".repeat(label.chars().count());
-    layout::rows(
-        &mut out,
-        Look::new(&label, &hang, Tone::Plain, Tone::Plain),
-        &text,
-        room,
-    );
+    named(&mut out, (&label, indent), Tone::Plain, &text, room);
     if let Some(file) = parts.and_then(|parts| parts.file.as_ref()) {
         let label = format!("{indent}rule  ");
-        let hang = " ".repeat(label.chars().count());
-        layout::rows(
-            &mut out,
-            Look::new(&label, &hang, Tone::Dim, Tone::Dim),
-            file,
-            room,
-        );
+        named(&mut out, (&label, indent), Tone::Dim, file, room);
     }
     let fix = refusal.fix.as_deref().unwrap_or("none named");
     let label = format!("{indent}next: ");
-    let hang = " ".repeat(label.chars().count());
-    layout::rows(
-        &mut out,
-        Look::new(&label, &hang, Tone::Warn, Tone::Warn),
-        fix,
-        room,
-    );
+    named(&mut out, (&label, indent), Tone::Warn, fix, room);
     out
+}
+
+/// A part under its name. The indent before the name is the layout's; the
+/// name is words, and a copy keeps it.
+fn named(out: &mut Vec<Line>, (label, indent): (&str, &str), tone: Tone, text: &str, room: Room) {
+    let hang = " ".repeat(label.chars().count());
+    let mut look = Look::new(label, &hang, tone, tone);
+    look.chrome = indent.len();
+    layout::rows(out, look, text, room);
 }
 
 #[cfg(test)]

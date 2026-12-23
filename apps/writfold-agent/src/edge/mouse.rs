@@ -2,7 +2,9 @@
 //! (#873).
 use super::{Input, Page, Reader};
 use crate::full::{Move, WHEEL};
-use crossterm::event::{KeyCode, KeyEvent, KeyModifiers, MouseButton, MouseEvent, MouseEventKind};
+use crossterm::event::{
+    Event, KeyCode, KeyEvent, KeyEventKind, KeyModifiers, MouseButton, MouseEvent, MouseEventKind,
+};
 use writfold_harness_view::picker::Mode;
 
 /// The keys that move the full screen's window, whoever has the others.
@@ -18,8 +20,18 @@ pub(super) fn scrolls(key: &KeyEvent) -> Option<Move> {
 }
 
 impl Reader {
+    /// Esc while a selection is dragged drops it, and does nothing else: it
+    /// does not stop the turn.
+    pub(super) fn drops(&mut self, event: &Event) -> bool {
+        let esc = matches!(event, Event::Key(key)
+            if key.code == KeyCode::Esc && key.kind != KeyEventKind::Release);
+        let drops = self.dragging && esc;
+        self.dragging &= !drops;
+        drops
+    }
+
     /// The wheel, a drag and its end. The pager scrolls with the wheel too.
-    pub(super) fn mouse(&self, mouse: MouseEvent) -> Vec<Input> {
+    pub(super) fn mouse(&mut self, mouse: MouseEvent) -> Vec<Input> {
         let (up, paging) = (
             mouse.kind == MouseEventKind::ScrollUp,
             self.paging || self.pick.mode == Mode::Open,
@@ -30,11 +42,17 @@ impl Reader {
             }
             MouseEventKind::ScrollUp => vec![Input::Scroll(Move::Up(WHEEL))],
             MouseEventKind::ScrollDown => vec![Input::Scroll(Move::Down(WHEEL))],
-            MouseEventKind::Drag(MouseButton::Left) => vec![Input::Drag {
-                column: mouse.column,
-                row: mouse.row,
-            }],
-            MouseEventKind::Up(MouseButton::Left) => vec![Input::Release],
+            MouseEventKind::Drag(MouseButton::Left) => {
+                self.dragging = true;
+                vec![Input::Drag {
+                    column: mouse.column,
+                    row: mouse.row,
+                }]
+            }
+            MouseEventKind::Up(MouseButton::Left) => {
+                self.dragging = false;
+                vec![Input::Release]
+            }
             _ => Vec::new(),
         }
     }

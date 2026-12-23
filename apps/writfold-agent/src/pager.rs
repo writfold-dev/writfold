@@ -7,15 +7,23 @@
 //! so leaving it gives the inline surface back exactly as it was.
 use crate::edge::Page;
 use crate::inline::{self, BEGIN, CLEAR_ROW, END};
+use crate::select::{Pane, Picking, Unit};
 use crate::theme::Theme;
 use writfold_harness_view::line::Line;
-use writfold_harness_view::{layout::Room, status};
+use writfold_harness_view::{
+    layout::{Measure, Room},
+    status::{self, Copying},
+};
 
 /// Where the pager is in the transcript.
 #[derive(Debug, Default)]
 pub struct Pager {
     /// The first row shown. Starts at the end, where the work is.
     top: Option<usize>,
+    /// The rows last painted, and what is selected in them.
+    pane: Pane,
+    /// Where a selection stopped the view from following the end.
+    pinned: Option<usize>,
 }
 
 impl Pager {
@@ -42,27 +50,36 @@ impl Pager {
         (top, top.saturating_add(page).min(total), top == last)
     }
 
+    /// Row `index` of the pane, and its selected cells reversed.
+    fn row(&self, out: &mut String, index: usize, (theme, measure): (&Theme, Measure)) {
+        match self.pane.rows().get(index) {
+            Some(line) => {
+                inline::row(out, line, theme);
+                if let Some(cells) = self.pane.cells(index, measure) {
+                    inline::reverse(out, line, &cells, (theme, measure));
+                }
+            }
+            None => out.push_str(CLEAR_ROW),
+        }
+    }
+
     /// An opened agent's screen: the breadcrumb, a window of `rows`, then
     /// the chrome (`below`) fixed at the bottom where it was inline.
     pub fn open_screen(
-        &self,
-        crumb: &Line,
-        rows: &[Line],
-        below: &[Line],
-        height: usize,
+        &mut self,
+        (crumb, rows, below): (&Line, Vec<Line>, &[Line]),
+        (room, height): (Room, usize),
         theme: &Theme,
     ) -> String {
         let page = height.saturating_sub(below.len()).saturating_sub(1).max(1);
         let (top, _, _) = self.window(rows.len(), page);
+        self.pane.painted(rows, (1, page), top);
         let mut out = String::from(BEGIN);
         out.push_str("\x1b[H");
         inline::row(&mut out, crumb, theme);
         out.push_str("\r\n");
         for index in top..top.saturating_add(page) {
-            match rows.get(index) {
-                Some(line) => inline::row(&mut out, line, theme),
-                None => out.push_str(CLEAR_ROW),
-            }
+            self.row(&mut out, index, (theme, room.measure));
             out.push_str("\r\n");
         }
         for (at, line) in below.iter().enumerate() {
@@ -75,32 +92,74 @@ impl Pager {
         out
     }
 
-    /// One screen of `rows` of `height` rows, with a last row that begins with `what`.
+    /// One screen of `rows` of `height` rows, with a last row that begins
+    /// with `what`, or with how a copy went.
     pub fn screen(
-        &self,
-        (what, rows): (&str, &[Line]),
+        &mut self,
+        (what, rows, copying): (&str, Vec<Line>, Option<&Copying>),
         (room, height): (Room, usize),
         theme: &Theme,
     ) -> String {
         let page = height.saturating_sub(1).max(1);
-        let last = rows.len().saturating_sub(page);
-        let top = self.top.unwrap_or(last).min(last);
+        let total = rows.len();
+        let (top, end, _) = self.window(total, page);
+        self.pane.painted(rows, (0, page), top);
         let mut out = String::from(BEGIN);
         out.push_str("\x1b[H");
         for index in top..top.saturating_add(page) {
-            match rows.get(index) {
-                Some(line) => inline::row(&mut out, line, theme),
-                None => out.push_str(CLEAR_ROW),
-            }
+            self.row(&mut out, index, (theme, room.measure));
             out.push_str("\r\n");
         }
-        let end = top.saturating_add(page).min(rows.len());
         let from = top.saturating_add(1).min(end);
-        let words = format!("{what} · rows {from}–{end} of {}", rows.len());
-        let status = status::paged(&words, room);
+        let words = format!("{what} · rows {from}–{end} of {total}");
+        let status = match copying {
+            Some(copying) => {
+                let hints = status::hints(status::Held::Pager);
+                status::copy_row(copying, ("", Some(&words)), &hints, room)
+            }
+            None => status::paged(&words, room),
+        };
         inline::row(&mut out, &status, theme);
         out.push_str(END);
         out
+    }
+}
+
+impl Picking for Pager {
+    fn press(&mut self, at: (usize, usize), unit: Unit) -> bool {
+        let hit = self.pane.press(at, unit);
+        // What is selected stays where it is while more arrives.
+        if hit && self.top.is_none() {
+            self.top = Some(self.pane.top());
+            self.pinned = self.top;
+        }
+        if !hit {
+            self.unpick();
+        }
+        hit
+    }
+
+    fn drag(&mut self, at: (usize, usize)) {
+        let mut pane = std::mem::take(&mut self.pane);
+        let (total, page) = (pane.rows().len(), pane.page());
+        pane.drag(at, |up| {
+            let key = if up { Page::Up } else { Page::Down };
+            self.moved(key, total, page);
+            self.window(total, page).0
+        });
+        self.pane = pane;
+    }
+
+    fn unpick(&mut self) -> bool {
+        // A view the selection alone held follows the end again.
+        if self.pinned.take().is_some_and(|at| self.top == Some(at)) {
+            self.top = None;
+        }
+        self.pane.unpick()
+    }
+
+    fn picked(&self, measure: Measure) -> Option<String> {
+        self.pane.text(measure)
     }
 }
 
@@ -128,7 +187,7 @@ mod tests {
         assert!(
             pager
                 .screen(
-                    ("output", &all),
+                    ("output", all.clone(), None),
                     (ROOM, 11),
                     &Theme::new(crate::theme::Depth::True, false)
                 )
@@ -138,7 +197,7 @@ mod tests {
         assert!(
             pager
                 .screen(
-                    ("output", &all),
+                    ("output", all.clone(), None),
                     (ROOM, 11),
                     &Theme::new(crate::theme::Depth::True, false)
                 )
@@ -148,7 +207,7 @@ mod tests {
         assert!(
             pager
                 .screen(
-                    ("output", &all),
+                    ("output", all.clone(), None),
                     (ROOM, 11),
                     &Theme::new(crate::theme::Depth::True, false)
                 )
@@ -158,7 +217,7 @@ mod tests {
         assert!(
             pager
                 .screen(
-                    ("output", &all),
+                    ("output", all.clone(), None),
                     (ROOM, 11),
                     &Theme::new(crate::theme::Depth::True, false)
                 )
@@ -169,7 +228,7 @@ mod tests {
         assert!(
             pager
                 .screen(
-                    ("output", &all),
+                    ("output", all.clone(), None),
                     (ROOM, 11),
                     &Theme::new(crate::theme::Depth::True, false)
                 )
@@ -180,10 +239,41 @@ mod tests {
     #[test]
     fn a_short_transcript_fits_and_pads() {
         let screen = Pager::default().screen(
-            ("output", &rows(2)),
+            ("output", rows(2), None),
             (ROOM, 6),
             &Theme::new(crate::theme::Depth::True, false),
         );
         assert!(screen.contains("row 0") && screen.contains("rows 1–2 of 2"));
+    }
+
+    /// A golden frame of the pager with a selection, at 100 and 60 columns:
+    /// the cells reversed, and how the copy went before the row count. A
+    /// view that followed the end stays put until the selection is gone.
+    #[test]
+    fn a_selection_in_the_pager_is_drawn_and_said_before_the_row_count() {
+        let theme = Theme::new(crate::theme::Depth::None, false);
+        for width in [100, 60] {
+            let room = Room { width, ..ROOM };
+            let mut pager = Pager::default();
+            pager.screen(("output", rows(9), None), (room, 4), &theme);
+            assert!(pager.press((0, 4), Unit::Cell));
+            pager.drag((1, 4));
+            assert_eq!(pager.picked(|_| 1).as_deref(), Some("6\nrow 7"));
+            let copying = Copying::Copied(status::Picked::of("6\nrow 7"), "xsel");
+            let out = pager.screen(("output", rows(12), Some(&copying)), (room, 4), &theme);
+            assert!(
+                out.contains("row 6\x1b[0m\x1b[5G\x1b[7m6\x1b[0m"),
+                "{out:?}"
+            );
+            assert!(
+                out.contains("row 7\x1b[0m\x1b[1G\x1b[7mrow 7\x1b[0m"),
+                "{out:?}"
+            );
+            let said = "✓ copied 2 lines, 6 characters · output · rows 7–9 of 12";
+            assert!(out.contains(said), "{out:?}");
+            assert!(pager.unpick());
+            let out = pager.screen(("output", rows(12), None), (room, 4), &theme);
+            assert!(out.contains("rows 10–12 of 12"), "{out:?}");
+        }
     }
 }

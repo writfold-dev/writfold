@@ -109,7 +109,9 @@ fn a_drag_past_the_top_takes_the_window_along() {
 #[test]
 fn a_copy_leaves_the_margin_and_keeps_the_texts_own_indent() {
     let mut full = Full::default();
-    let rows = lines(&["  fn a() {", "      b();", "  }"]);
+    let rows: Vec<Line> = (lines(&["  fn a() {", "      b();", "  }"]).into_iter())
+        .map(|row| row.laid(2, writfold_harness_view::line::Join::Break))
+        .collect();
     full.set(rows, Vec::new(), lines(&["❯ "]), 4);
     full.press((0, 2), Unit::Cell);
     full.drag((2, 2));
@@ -126,11 +128,12 @@ fn a_double_press_takes_a_word_and_a_triple_a_line() {
         assert_eq!(full.text(wide).as_deref(), Some(want), "cell {cell}");
     }
     full.press((0, 0), Unit::Line);
-    assert_eq!(full.text(wide).as_deref(), Some(text.trim_end()));
+    // A row's own spaces are the text's: a row is never padded.
+    assert_eq!(full.text(wide).as_deref(), Some(text));
 }
 
 /// A drag over the model's markdown copies what is drawn (#948): code
-/// without its ticks, a table's grid and a quote's bar.
+/// without its ticks and a table's grid; a quote's bar is left out.
 #[test]
 fn a_drag_over_drawn_markdown_copies_the_drawn_text() {
     use writfold_harness_view::{layout, markdown};
@@ -149,6 +152,113 @@ fn a_drag_over_drawn_markdown_copies_the_drawn_text() {
     full.set(drawn, Vec::new(), Vec::new(), rows);
     assert!(full.press((0, 2), Unit::Cell));
     full.drag((rows - 1, 39));
-    let want = "Run ls:\n\na │ b\n──┼──\nc │ d\n\n▎ quoted here";
+    let want = "Run ls:\n\na │ b\n──┼──\nc │ d\n\nquoted here";
     assert_eq!(full.text(wide).as_deref(), Some(want));
 }
+
+/// The rows of the screen, the selected cells between `[` and `]`.
+fn marked(full: &Full) -> Vec<String> {
+    (full.view(wide).into_iter())
+        .map(|row| {
+            let text = row.line.map(|line| line.text).unwrap_or_default();
+            let Some(cells) = row.picked else {
+                return text;
+            };
+            let part = |range| crate::select::slice(&text, &range, wide);
+            format!(
+                "{}[{}]{}",
+                part(0..cells.start),
+                part(cells.clone()),
+                part(cells.end..1_000)
+            )
+        })
+        .collect()
+}
+
+/// Golden frames: a selection while it is made across a code block, at 100
+/// and 60 columns. The gutters are not reversed, and a code line that goes
+/// on behind its gutter is one line of the copy.
+#[test]
+fn a_selection_across_a_code_block() {
+    use writfold_harness_view::{layout, markdown, status};
+    let text = "The default is set in `src/config.rs`:\n\n```rust\nlet limit = self\n    \
+                .timeout_ms\n    .map(Duration::from_millis)\n    .unwrap_or(DEFAULT) // five \
+                milliseconds, as the config file says it\n```";
+    for (width, want) in [(100, FRAME_100), (60, FRAME_60)] {
+        let room = layout::Room {
+            width,
+            measure: wide,
+            draw: markdown::Draw::Full,
+        };
+        let laid = markdown::rows(text, markdown::Resume::default(), true, true, room);
+        let drawn: Vec<Line> = (laid.iter().enumerate())
+            .map(|(index, row)| layout::text_line(index, &row.line))
+            .collect();
+        let height = drawn.len() + 1;
+        let mut full = Full::default();
+        full.set(drawn, Vec::new(), lines(&["❯ "]), height);
+        assert!(full.press((3, 0), Unit::Cell));
+        full.drag((height - 2, 99));
+        let copy = full.text(wide).unwrap_or_default();
+        let picked = status::Picked::of(&copy);
+        let selecting = status::Copying::Selecting(picked);
+        let mut frame = marked(&full);
+        frame.push(status::copy_row(&selecting, ("╰─ ", None), &[], room).text);
+        assert_eq!(frame.join("\n"), want, "at {width}");
+        assert_eq!(
+            copy,
+            "let limit = self\n    .timeout_ms\n    .map(Duration::from_millis)\n    \
+             .unwrap_or(DEFAULT) // five milliseconds, as the config file says it"
+        );
+    }
+}
+
+/// Without colour a selection is still reversed, and drawn in the ASCII of
+/// the rows under it.
+#[test]
+fn a_selection_without_colour_is_reversed() {
+    let mut page = Page::new(3, wide);
+    page.paint(
+        Frame {
+            commit: lines(&["│ one"]),
+            live: lines(&["❯ "]),
+            fixed: 1,
+            cursor: None,
+        },
+        &Theme::new(crate::theme::Depth::None, true),
+    );
+    page.text.press((1, 0), Unit::Line);
+    let out = page.paint(
+        Frame {
+            commit: Vec::new(),
+            live: lines(&["❯ "]),
+            fixed: 1,
+            cursor: None,
+        },
+        &Theme::new(crate::theme::Depth::None, true),
+    );
+    assert!(out.contains("\x1b[1G\x1b[7m| one\x1b[0m"), "{out:?}");
+}
+
+const FRAME_100: &str = "\
+● The default is set in src/config.rs:
+  
+  rust
+  │ [let limit = self]
+  │ [    .timeout_ms]
+  │ [    .map(Duration::from_millis)]
+  │ [    .unwrap_or(DEFAULT) // five milliseconds, as the config file says it]
+❯ 
+╰─ » selecting · 4 lines, 134 characters · let go to copy · esc drops it";
+
+const FRAME_60: &str = "\
+● The default is set in src/config.rs:
+  
+  rust
+  │ [let limit = self]
+  │ [    .timeout_ms]
+  │ [    .map(Duration::from_millis)]
+  │ [    .unwrap_or(DEFAULT) // five milliseconds, as the confi]
+  ┆ [g file says it]
+❯ 
+╰─ » selecting · 4 lines, 134 characters · let go to copy";

@@ -5,9 +5,12 @@
 A session takes the whole screen and keeps the prompt on the last rows. The
 wheel, PgUp and Ctrl+Home move the transcript and new rows do not; dragging,
 a double and a triple press select, and letting go copies; Ctrl+C with a
-selection copies and clears nothing; the pager and a resize give the screen
-back whole; leaving gives the shell's screen back and says how to go on.
-Exits 1 on the first failure.
+selection copies and clears nothing; the status box says how much is selected
+and how the copy went, in the pager too, and a program that fails is said
+until a key; the pager and a resize give the screen back whole; leaving gives the shell's screen back and says how to go on.
+No clipboard program of this machine is run: every name has a fake of the
+test's own first on the path, the Windows folders are off it, and nothing says
+this is WSL. Exits 1 on the first failure.
 """
 import http.server
 import json
@@ -154,12 +157,23 @@ def asked(count):
     fail(f'request {count} was never sent')
 
 
-# The clipboard is a program of this test's own, first on the path.
+# The clipboard is a program of this test's own, first on the path. Every
+# other name the harness knows is a fake that is noted if it is ever run.
 CLIP = f'{ROOT}/clip'
-put(f'{ROOT}/bin/xclip', f'#!/bin/sh\ncat > "{CLIP}.new" && mv "{CLIP}.new" "{CLIP}"\n')
-os.chmod(f'{ROOT}/bin/xclip', 0o755)
+BROKEN = f'{ROOT}/broken'
+STRAY = f'{ROOT}/stray'
+put(f'{ROOT}/bin/xclip', f'#!/bin/sh\nif [ -e "{BROKEN}" ]; then cat >/dev/null; '
+    f'echo "Error: no display here" >&2; exit 1; fi\ncat > "{CLIP}.$$" && mv "{CLIP}.$$" "{CLIP}"\n')
+for name in ('clip.exe', 'powershell.exe', 'wl-copy', 'pbcopy'):
+    put(f'{ROOT}/bin/{name}', f'#!/bin/sh\necho {name} >> "{STRAY}"\nexit 1\n')
+# Tried after xclip, so only while that one is broken.
+put(f'{ROOT}/bin/xsel', f'#!/bin/sh\n[ -e "{BROKEN}" ] || echo xsel >> "{STRAY}"\nexit 1\n')
+for name in os.listdir(f'{ROOT}/bin'):
+    os.chmod(f'{ROOT}/bin/{name}', 0o755)
 for name in ('WSL_DISTRO_NAME', 'WAYLAND_DISPLAY', 'SSH_CONNECTION', 'SSH_TTY', 'WRITFOLD_SCREEN'):
     os.environ.pop(name, None)
+PATH = ':'.join([f'{ROOT}/bin'] + [folder for folder in os.environ['PATH'].split(':')
+                                   if not folder.startswith('/mnt/')])
 
 
 def shown():
@@ -213,7 +227,7 @@ def prompt_at_the_bottom(rows):
 
 
 tmux('new-session', '-d', '-s', 'one', '-x', '100', '-y', '30', '-c', KB, 'sh', '-c',
-     'echo BEFORE; env -u TMUX DISPLAY=:9 PATH="' + ROOT + '/bin:$PATH" '
+     'echo BEFORE; env -u TMUX -u WSL_DISTRO_NAME -u WAYLAND_DISPLAY DISPLAY=:9 PATH="' + PATH + '" '
      + command(f'--run {RUN} --session s-full') + '; echo "exit=$?"; sleep 120')
 expect('the status box is on the last rows', prompt_at_the_bottom)
 if any('BEFORE' in row for row in shown()):
@@ -240,9 +254,36 @@ row, column = row_of('row 50')
 mouse(0, row, column)
 mouse(32, row, column + 10)
 mouse(32, row + 1, column + 5)
+expect('the status box counts while the button is held',
+       lambda rows: any('selecting · 2 lines, 32 characters · let go to copy' in r for r in rows))
+if os.path.exists(CLIP):
+    fail('copied while the button is held')
 mouse(0, row + 1, column + 5, 'm')
 copied('row 50 of src/a-b.rs:1 end\nrow 51')
-expect('it says so', lambda rows: any('copied ' in r for r in rows))
+expect('it says which program took it',
+       lambda rows: '✓ copied 2 lines, 32 characters · with xclip' in rows[-1])
+mouse(0, row, column)
+mouse(32, row, column + 10)
+expect('selecting again', lambda rows: 'selecting' in rows[-1])
+key('Escape')
+expect('esc drops it', lambda rows: 'selecting' not in rows[-1])
+mouse(0, row, column + 10, 'm')
+time.sleep(0.5)
+if os.path.exists(CLIP):
+    fail('a dropped selection was copied')
+put(BROKEN, '')
+mouse(0, row, column)
+mouse(32, row + 1, column + 5)
+mouse(0, row + 1, column + 5, 'm')
+failed = '✗ not copied: xclip: Error: no display here'
+expect('a failure says why', lambda rows: failed in rows[-1])
+time.sleep(4)
+if failed not in shown()[-1]:
+    fail('a failure must stay until a key')
+tmux('send-keys', '-t', 'one', '-l', 'x')
+expect('a key ends it', lambda rows: 'not copied' not in rows[-1])
+key('BSpace')
+os.remove(BROKEN)
 press(row, column + 12, 2)
 copied('src/a-b.rs:1')
 time.sleep(0.6)
@@ -258,12 +299,11 @@ os.remove(CLIP)
 print('ok   dragging, two and three presses select, and letting go copies')
 tmux('send-keys', '-t', 'one', '-l', 'half a thought')
 time.sleep(0.5)
+press(row, column + 12, 2)
+copied('src/a-b.rs:1')
 key('C-c')
-for _ in range(40):
-    if os.path.exists(CLIP):
-        break
-    time.sleep(0.25)
-if not os.path.exists(CLIP) or not any('half a thought' in r for r in shown()):
+copied('src/a-b.rs:1')
+if not any('half a thought' in r for r in shown()):
     fail('ctrl+c with a selection copies it and leaves the prompt')
 key('C-c')
 expect('the next ctrl+c is the prompt\'s', lambda rows: not any('half a thought' in r for r in rows))
@@ -271,6 +311,14 @@ print('ok   ctrl+c copies a selection first')
 
 key('C-o')
 expect('the pager opens', lambda rows: any('output · rows' in r for r in rows))
+row, column = row_of('row 50')
+mouse(0, row, column)
+mouse(32, row + 1, column + 5)
+expect('the pager counts too', lambda rows: any('selecting · 2 lines' in r for r in rows))
+mouse(0, row + 1, column + 5, 'm')
+copied('row 50 of src/a-b.rs:1 end\nrow 51')
+expect('the pager says it before its row count',
+       lambda rows: any('✓ copied 2 lines, 32 characters · output · rows' in r for r in rows))
 key('q')
 expect('and closes', prompt_at_the_bottom)
 tmux('resize-window', '-t', 'one', '-x', '70', '-y', '24')
@@ -291,4 +339,6 @@ after = tmux('capture-pane', '-p', '-t', 'one')
 if 'BEFORE' not in after or 'writfold --resume s-full' not in after or 'row 5' in after:
     fail('leaving gives the shell back and says how to go on')
 print('ok   leaving gives the shell back and says how to go on')
+if os.path.exists(STRAY):
+    fail(f'a program that should not run did: {open(STRAY).read()!r}')
 subprocess.call(['tmux', '-S', SOCK, 'kill-server'])
