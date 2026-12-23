@@ -75,6 +75,10 @@ impl Present {
     /// What the engine says ends a wait it names.
     pub fn heard_of<'a>(&mut self, view: &'a View) -> &'a View {
         self.sent.heard(view);
+        // A call may have made or removed files: the names are walked again.
+        if let (View::CallFinished { .. }, Some(names)) = (view, &self.files.names) {
+            names.changed();
+        }
         view
     }
 

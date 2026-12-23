@@ -18,6 +18,13 @@ pub(super) fn listed(key: &KeyEvent) -> Option<list::Key> {
 }
 
 impl Reader {
+    /// A key one of the lists under the prompt takes.
+    pub(super) fn under(&mut self, key: &KeyEvent) -> Option<Vec<Input>> {
+        (self.menu(key))
+            .or_else(|| self.files_key(key))
+            .or_else(|| self.recalled(key))
+    }
+
     /// A key while the rewind list is open: it moves, picks or closes.
     pub(super) fn rewinding(key: &KeyEvent) -> Vec<Input> {
         let which = match key.code {

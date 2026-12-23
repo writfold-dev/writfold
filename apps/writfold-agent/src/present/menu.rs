@@ -220,6 +220,19 @@ impl Present {
         if self.rewind.is_some() {
             return self.rewind_rows(scene, room);
         }
+        if self.files.list.open() {
+            let note = self
+                .note
+                .as_ref()
+                .map(|note| layout::fit_line(Line::new(Tone::Dim, format!("  {note}")), room));
+            return self
+                .files
+                .list
+                .lines(room)
+                .into_iter()
+                .chain(note)
+                .collect();
+        }
         let typed = self.surface.typed();
         let dim = |words: &str| {
             let line = Line::new(Tone::Dim, format!("  {words}"));

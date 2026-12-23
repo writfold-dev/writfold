@@ -1,0 +1,163 @@
+use super::*;
+use crossterm::event::Event as Terminal;
+
+const FILES: [&str; 3] = ["README.md", "src/net/retry.rs", "src/lru.rs"];
+
+fn reader(complete: bool) -> Reader {
+    let reader = Reader::default();
+    let files: BTreeSet<String> = FILES.map(str::to_owned).into();
+    reader.shared.at.walked(Arc::new(files), complete);
+    reader
+}
+
+fn key(reader: &mut Reader, code: KeyCode) -> Vec<Input> {
+    reader.read(Terminal::Key(KeyEvent::new(code, KeyModifiers::NONE)))
+}
+
+fn typed(reader: &mut Reader, text: &str) -> Vec<Input> {
+    text.chars()
+        .flat_map(|c| key(reader, KeyCode::Char(c)))
+        .collect()
+}
+
+fn paste(reader: &mut Reader, text: &str) -> Vec<Input> {
+    reader.read(Terminal::Paste(text.to_owned()))
+}
+
+/// The paths and the names not looked up that went with what was sent.
+fn brought(out: &[Input]) -> (Vec<String>, Vec<String>) {
+    out.iter()
+        .find_map(|input| match input {
+            Input::File(Said::Brought { paths, unlooked }) => {
+                Some((paths.clone(), unlooked.clone()))
+            }
+            _ => None,
+        })
+        .unwrap_or_default()
+}
+
+/// Enter with the loop saying no row: the prompt goes.
+fn send(reader: &mut Reader) -> Vec<Input> {
+    let mut out = key(reader, KeyCode::Enter);
+    if reader.waits_for_pick() {
+        out.extend(reader.answered(None));
+    }
+    out
+}
+
+#[test]
+fn a_typed_name_brings_its_file_and_a_pasted_or_closed_one_does_not() {
+    let mut r = reader(true);
+    typed(&mut r, "see @README.md now");
+    assert_eq!(brought(&send(&mut r)).0, ["README.md"]);
+    // Sent straight after the name, with no space.
+    typed(&mut r, "@src/net/retry.rs");
+    assert_eq!(brought(&send(&mut r)).0, ["src/net/retry.rs"]);
+    paste(&mut r, "see @README.md");
+    typed(&mut r, " ");
+    assert_eq!(brought(&send(&mut r)).0, Vec::<String>::new());
+    paste(&mut r, "@READ");
+    typed(&mut r, "ME.md ");
+    assert_eq!(brought(&send(&mut r)).0, Vec::<String>::new());
+    typed(&mut r, "@README.md");
+    key(&mut r, KeyCode::Esc);
+    typed(&mut r, " ");
+    assert_eq!(brought(&send(&mut r)).0, Vec::<String>::new());
+    typed(&mut r, "@lru_cache @types/node ");
+    assert_eq!(brought(&send(&mut r)), (Vec::new(), Vec::new()));
+    // A pasted word with a key in it: a row taken makes it a path.
+    paste(&mut r, "@README.m");
+    typed(&mut r, "d");
+    key(&mut r, KeyCode::Tab);
+    r.answered(Some("README.md".to_owned()));
+    assert_eq!(brought(&send(&mut r)).0, ["README.md"]);
+}
+
+#[test]
+fn a_name_the_walk_has_not_reached_is_looked_up_and_no_key_waits() {
+    let mut r = reader(false);
+    let out = typed(&mut r, "@new.rs ");
+    assert!(out.contains(&said(Said::LookUp("new.rs".to_owned()))));
+    assert!(!r.waits_for_pick());
+    // Sent before the answer: the word goes as text, and is named.
+    let out = send(&mut r);
+    assert_eq!(brought(&out), (Vec::new(), vec!["new.rs".to_owned()]));
+    // Answered before the send: the word is a path.
+    typed(&mut r, "@new.rs ");
+    r.shared
+        .at
+        .looked("new.rs".to_owned(), vec!["new.rs".to_owned()]);
+    typed(&mut r, "please");
+    assert_eq!(
+        brought(&send(&mut r)),
+        (vec!["new.rs".to_owned()], Vec::new())
+    );
+}
+
+#[test]
+fn a_pick_puts_its_path_where_the_word_stood_and_later_keys_after_it() {
+    let mut r = reader(true);
+    typed(&mut r, "a @ret");
+    let out = key(&mut r, KeyCode::Enter);
+    let word = Word {
+        at: 2,
+        letters: "ret".to_owned(),
+    };
+    assert_eq!(out, [said(Said::Take(word))]);
+    // No key is read until the answer, so these come after it.
+    assert!(r.waits_for_pick());
+    r.answered(Some("src/net/retry.rs".to_owned()));
+    typed(&mut r, "why");
+    assert_eq!(r.draft.text(), "a @src/net/retry.rs why");
+    assert_eq!(r.draft.paths(), ["src/net/retry.rs"]);
+    // An edit inside the path makes it text again.
+    for _ in 0..6 {
+        key(&mut r, KeyCode::Left);
+    }
+    typed(&mut r, "x");
+    assert_eq!(r.draft.paths(), Vec::<String>::new());
+}
+
+#[test]
+fn a_ninth_path_is_refused() {
+    let mut r = reader(true);
+    for _ in 0..paths::MOST {
+        typed(&mut r, "@README.md ");
+    }
+    typed(&mut r, "@READ");
+    assert!(key(&mut r, KeyCode::Tab).contains(&said(Said::Full)));
+    assert_eq!(r.draft.paths().len(), paths::MOST);
+    assert_eq!(paths::MOST, writfold_core::native::batch::MAX_CALLS);
+}
+
+/// Every path of a sent prompt was typed by keys or taken from a row,
+/// whatever the order of keys, pastes, recalls and Esc: what pastes alone
+/// build has none.
+#[test]
+fn pastes_and_recalls_alone_never_make_a_path() {
+    let pieces = [
+        "@README.md",
+        "@",
+        "READ",
+        "ME.md",
+        " ",
+        "x ",
+        "@src/lru.rs ",
+    ];
+    let mut seed = 7_u64;
+    for _ in 0..400 {
+        let mut r = reader(true);
+        for _ in 0..6 {
+            seed = seed.wrapping_mul(6_364_136_223_846_793_005).wrapping_add(1);
+            let pick = usize::try_from(seed >> 33).unwrap_or(0);
+            let piece = pieces.get(pick % pieces.len()).copied().unwrap_or(" ");
+            match pick % 3 {
+                0 | 1 => drop(paste(&mut r, piece)),
+                _ => drop(key(&mut r, KeyCode::Esc)),
+            }
+        }
+        // A space after it, which is the operator's key.
+        typed(&mut r, " ");
+        assert_eq!(r.draft.paths(), Vec::<String>::new(), "{}", r.draft.text());
+    }
+}

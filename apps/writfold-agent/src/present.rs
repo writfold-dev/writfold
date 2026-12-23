@@ -28,6 +28,7 @@ use writfold_harness_view::{
 
 mod agents;
 mod boxed;
+mod files;
 mod menu;
 mod pointer;
 mod request;
@@ -112,6 +113,8 @@ pub struct Present {
     turn: Option<Turn>,
     turns: usize,
     sent: sent::Sent,
+    /// The `@` list (#1043).
+    pub files: files::Listed,
     /// The presses, the copy under way and what it said.
     hand: pointer::Hand,
     /// The size the full screen was last painted for.
@@ -174,6 +177,7 @@ impl Present {
             reading: None,
             turn: None,
             sent: sent::Sent::default(),
+            files: files::Listed::default(),
             turns: 0,
             hand: pointer::Hand::default(),
             laid: (0, 0),
@@ -209,6 +213,10 @@ impl Present {
         size: Size,
     ) -> io::Result<Step> {
         self.clock.mark(Cause::Input);
+        // Rows from the names thread are no key of the operator's.
+        let Some(input) = self.files_input(input) else {
+            return Ok(Step::Continue);
+        };
         self.page_key = true;
         self.armed = false;
         self.ask.last_input = self.ask.now;
@@ -226,6 +234,9 @@ impl Present {
         {
             self.surface.load(&text);
             return Ok(Step::Continue);
+        }
+        if let Input::Submit(text) = &input {
+            self.brings(text);
         }
         let outcome = self.surface.take(input);
         self.typed(&outcome, screen);

@@ -1,0 +1,273 @@
+"""Files named with `@` in a real session (#1043), through tmux.
+
+    python3 at_paths.py path/to/writfold-agent path/to/writfold
+
+A row is picked and a name is typed in full: both files go to the model with
+their prompts, read by the harness. A pasted `@name`, a list closed with Esc
+and a file a rule denies send no byte of a file.
+"""
+import http.server
+import json
+import os
+import subprocess
+import sys
+import tempfile
+import threading
+import time
+
+import own_home
+
+# These look at the shell's scrollback; the full screen is full_pty.py's.
+os.environ['WRITFOLD_SCREEN'] = 'inline'
+
+AGENT = own_home.binary(1)
+WRITFOLD = own_home.binary(2)
+HERE = os.path.dirname(os.path.abspath(__file__))
+FIXTURES = os.path.join(HERE, '..', 'src', 'provider', 'fixtures')
+KEY = 'sk-test-PTY-SENTINEL-0123456789'
+ROOT = tempfile.mkdtemp()
+KB = os.path.join(ROOT, 'kb')
+SOCK = os.path.join(ROOT, 's.sock')
+STREAMS = [open(os.path.join(FIXTURES, 'text.sse'), 'rb').read()]
+REQUESTS = []
+SLOW = threading.Event()
+
+
+class Handler(http.server.BaseHTTPRequestHandler):
+    def do_POST(self):
+        length = int(self.headers.get('Content-Length', '0'))
+        REQUESTS.append((self.headers.get('Authorization'), self.rfile.read(length).decode()))
+        stream = STREAMS[min(len(REQUESTS), len(STREAMS)) - 1]
+        if SLOW.is_set():
+            # A turn long enough to queue a prompt in.
+            SLOW.clear()
+            time.sleep(6)
+        self.send_response(200)
+        self.send_header('Content-Type', 'text/event-stream')
+        self.send_header('Content-Length', str(len(stream)))
+        self.end_headers()
+        self.wfile.write(stream)
+
+    def log_message(self, *args):
+        pass
+
+
+server = http.server.ThreadingHTTPServer(('127.0.0.1', 0), Handler)
+threading.Thread(target=server.serve_forever, daemon=True).start()
+BASE = f'http://127.0.0.1:{server.server_address[1]}'
+
+
+def put(path, text):
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, 'w') as out:
+        out.write(text)
+
+
+def run(*cmd, cwd=KB):
+    return subprocess.check_output(cmd, cwd=cwd, text=True, stderr=subprocess.STDOUT)
+
+
+os.makedirs(KB)
+run('git', 'init', '-q')
+put(f'{KB}/inventory/assets/.gitkeep', '')
+put(f'{KB}/src/net/retry.rs', 'pub const RETRY_SENTINEL: u8 = 3;\n')
+put(f'{KB}/README.md', 'README_SENTINEL\n')
+put(f'{KB}/secret/key.txt', 'DENIED_SENTINEL\n')
+put(f'{KB}/.writfold/guards/no-secrets.toml',
+    'schema = "writfold-guard-rule/1"\nid = "no-secrets"\nevent = "pre-tool-use"\n'
+    'tools = ["read"]\npaths = ["secret/**"]\nrequire = ["never"]\naction = "deny"\n')
+run('git', 'add', '-A')
+run('git', '-c', 'user.name=t', '-c', 'user.email=t@example.invalid', 'commit', '-q', '-m', 'fixture')
+out = subprocess.check_output([WRITFOLD, 'kb', 'checkpoint', '--new-run', '--project', 'demo',
+                               '--task', 'review', '--note', 'start'], cwd=KB, text=True)
+RUN = next(word for word in out.split() if word.startswith('run-'))
+
+
+def tmux(*args):
+    return subprocess.check_output(['tmux', '-S', SOCK, '-f', '/dev/null', *args], text=True)
+
+
+def screen():
+    return tmux('capture-pane', '-p', '-S', '-200').splitlines()
+
+
+def fail(what):
+    print('FAIL:', what)
+    print('\n'.join(screen()))
+    subprocess.call(['tmux', '-S', SOCK, 'kill-server'])
+    sys.exit(1)
+
+
+def wait(what, holds, tries=240):
+    for _ in range(tries):
+        time.sleep(0.25)
+        if holds(screen()):
+            print('ok  ', what)
+            return
+    fail(what)
+
+
+def shows(text):
+    return lambda rows: any(text in row for row in rows)
+
+
+def keys(text):
+    tmux('send-keys', '-l', text)
+
+
+def paste(text):
+    tmux('set-buffer', text)
+    tmux('paste-buffer', '-p')
+
+
+def sent(what):
+    """Send the prompt and give the request it made."""
+    before = len(REQUESTS)
+    tmux('send-keys', 'Enter')
+    wait(what, lambda rows: len(REQUESTS) > before)
+    wait('the turn ended', shows('» done'))
+    time.sleep(0.5)
+    return REQUESTS[-1][1]
+
+
+def attached(body, path):
+    return body.count(f'[attached with the prompt by the harness: read {path};')
+
+
+def start(*how):
+    tmux('new-session', '-d', '-x', '110', '-y', '50', '-c', KB, 'sh', '-c',
+         f'OPENAI_API_KEY={KEY} OPENAI_BASE_URL={BASE} '
+         f'"{AGENT}" --kb "{KB}" --run {RUN} {" ".join(how)} --model openai; '
+         'echo "exit=$?"; sleep 120')
+    wait('the session is up', lambda rows: shows('» idle')(rows) or shows('» done')(rows))
+
+
+def told(body):
+    return json.loads(body)['input']
+
+
+start('--session', 's-at')
+
+keys('Explain @retr')
+wait('the list shows the file', shows('❯ src/net/retry.rs'))
+tmux('send-keys', 'Enter')
+wait('the pick stands in the prompt', shows('Explain @src/net/retry.rs'))
+if REQUESTS:
+    fail('Enter on a row sent the prompt')
+request = sent('a picked file is sent')
+if attached(request, 'src/net/retry.rs') != 1 or 'RETRY_SENTINEL' not in request \
+        or 'coverage=complete' not in request:
+    fail('the request lacks the picked file')
+
+keys('And @README.md too')
+request = sent('a name typed in full is sent')
+if attached(request, 'README.md') != 1 or 'README_SENTINEL' not in request:
+    fail('the typed name was not attached')
+
+paste('see @README.md')
+keys(' ')
+request = sent('a pasted name is sent')
+if attached(request, 'README.md') != 1:
+    fail('a pasted name read a file')
+
+keys('plain @README.md')
+wait('the list is open', shows('files · enter picks'))
+tmux('send-keys', 'Escape')
+wait('Esc closed it', lambda rows: not any('files · enter picks' in row for row in rows))
+keys(' ok')
+request = sent('a closed list is sent as text')
+if attached(request, 'README.md') != 1:
+    fail('a list closed with Esc attached its word')
+
+keys('open @key')
+wait('the list shows the denied file', shows('❯ secret/key.txt'))
+tmux('send-keys', 'Tab')
+wait('the pick stands', shows('open @secret/key.txt'))
+request = sent('a denied file is sent with its refusal')
+if '[not attached: secret/key.txt] refused:' not in request:
+    fail('the model was not told of the refusal')
+if any('DENIED_SENTINEL' in body for _, body in REQUESTS):
+    fail('a denied byte reached the model')
+for top in (ROOT, own_home.ROOT):
+    for folder, _, files in os.walk(top):
+        for name in files:
+            path = os.path.join(folder, name)
+            if '/secret/' in path or '/objects/' in path or not os.path.isfile(path):
+                continue
+            with open(path, 'rb') as file:
+                if b'DENIED_SENTINEL' in file.read():
+                    fail(f'a denied byte is kept in {path}')
+print('ok   no denied byte is kept')
+
+# A message typed during a turn: its file is read when it is released, with
+# what was written to it meanwhile.
+SLOW.set()
+keys('take your time')
+tmux('send-keys', 'Enter')
+wait('the slow turn runs', lambda rows: not SLOW.is_set())
+keys('then @retr')
+wait('the list opens over a turn', shows('❯ src/net/retry.rs'))
+tmux('send-keys', 'Enter')
+wait('the pick stands', shows('then @src/net/retry.rs'))
+tmux('send-keys', 'Enter')
+wait('it waits', shows('then @src/net/retry.rs'))
+put(f'{KB}/src/net/retry.rs', 'pub const RETRY_LATER: u8 = 4;\n')
+before = len(REQUESTS)
+wait('the queued message goes', lambda rows: len(REQUESTS) > before)
+wait('the turn ended', shows('» done'))
+time.sleep(0.5)
+if 'RETRY_LATER' not in REQUESTS[-1][1]:
+    fail('the file was not read at release')
+
+# Each request begins with the one before it.
+for (_, earlier), (_, later) in zip(REQUESTS, REQUESTS[1:]):
+    if told(later)[:len(told(earlier))] != told(earlier):
+        fail('an earlier input is not the start of the later one')
+print('ok   the input only grows')
+
+# A resumed session sends what the live one did, and reads no file again.
+tmux('send-keys', 'C-c')
+tmux('send-keys', 'C-c')
+wait('it leaves', shows('exit=0'))
+subprocess.call(['tmux', '-S', SOCK, 'kill-server'])
+put(f'{KB}/src/net/retry.rs', 'pub const RETRY_GONE: u8 = 5;\n')
+live = told(REQUESTS[-1][1])
+start('--resume', 's-at')
+keys('after the resume')
+request = sent('a resumed session sends')
+# A resumed session says first that it is one; the rest is as it was.
+if told(request)[1:len(live) + 1] != live or 'RETRY_GONE' in request:
+    fail('the resumed session did not send what the live one did')
+
+
+
+def foot():
+    """The prompt and what stands under it, down to the status box."""
+    rows = screen()
+    prompt = max(i for i, row in enumerate(rows) if row.startswith('❯') and i and rows[i - 1].startswith('─'))
+    box = next(i for i in range(prompt, len(rows)) if rows[i].startswith('╭'))
+    return [row.rstrip() for row in rows[prompt:box]]
+
+
+def frame(width, what, want):
+    print(f'--- {width} columns, {what}')
+    print('\n'.join(foot()))
+    rows = [row for row in foot() if not row.startswith('─') and row]
+    if rows != want:
+        fail(f'the frame at {width} is not {want}')
+
+
+for width in (80, 60):
+    tmux('resize-window', '-x', str(width))
+    time.sleep(1)
+    keys('why @retr')
+    wait('the list opens', shows('❯ src/net/retry.rs'))
+    frame(width, 'the list', ['❯ why @retr', '  files · enter picks · esc closes', '❯ src/net/retry.rs'])
+    tmux('send-keys', 'Enter')
+    wait('the pick stands', shows('why @src/net/retry.rs'))
+    time.sleep(0.5)
+    frame(width, 'picked', ['❯ why @src/net/retry.rs'])
+    tmux('send-keys', 'C-c')
+    time.sleep(0.5)
+
+subprocess.call(['tmux', '-S', SOCK, 'kill-server'])

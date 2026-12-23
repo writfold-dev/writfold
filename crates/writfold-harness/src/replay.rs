@@ -100,6 +100,7 @@ impl Memory {
             }
             Event::Tick { .. }
             | Event::Prompt { .. }
+            | Event::Attach(..)
             | Event::Verdict { .. }
             | Event::ModelUsage { .. }
             | Event::ToolOutput { .. }

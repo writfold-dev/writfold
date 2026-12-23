@@ -109,6 +109,8 @@ impl Surface {
                 Outcome::Repaint
             }
             Input::Submit(text) => Outcome::Submit(text),
+            // The file list's own, taken before an input gets here.
+            Input::File(_) => Outcome::Repaint,
             Input::TakeBack => Outcome::TakeBack,
             Input::Interrupt => Outcome::Interrupt,
             Input::Quit => Outcome::Quit,

@@ -156,7 +156,7 @@ fn site(name: &str) -> Result<Site, String> {
         .ok_or_else(|| format!("unknown site {name:?}"))
 }
 
-fn wanted(v: &Value) -> Result<Wanted, String> {
+pub(super) fn wanted(v: &Value) -> Result<Wanted, String> {
     Ok(Wanted {
         net: v.get("net").and_then(Value::as_bool).unwrap_or(false),
         tool: text(v, "tool")?,
@@ -179,6 +179,7 @@ fn event(body: &Value) -> Result<Event, String> {
             agent: agent(v, "agent")?,
             text: text(v, "text")?,
         },
+        "attach" => Event::Attach(Box::new(super::released::attach(v)?)),
         "verdict" => Event::Verdict {
             agent: agent(v, "agent")?,
             site: site(&text(v, "site")?)?,

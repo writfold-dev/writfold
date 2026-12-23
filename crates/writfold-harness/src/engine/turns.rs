@@ -128,9 +128,10 @@ impl Engine {
             | Phase::Settling(..) => return,
         };
         // The prompt reaches the model only once its site passed it.
-        let asked = state.prompt.take();
-        if let (true, Phase::Opening(_), Some(text)) = (passed, state.turn.phase, asked) {
-            state.released.push(Released::Prompt { text });
+        let opening = matches!(state.turn.phase, Phase::Opening(_));
+        let asked = state.prompt.take().filter(|_| opening);
+        if passed && let Some(text) = &asked {
+            state.released.push(Released::Prompt { text: text.clone() });
             if let Some(last) = state.prompts.last_mut() {
                 last.1 = true;
             }
@@ -139,6 +140,7 @@ impl Engine {
             state.owed = (!passed).then(|| verdict.fix.clone().unwrap_or(verdict.reason.clone()));
         }
         self.inject(agent, &verdict, out);
+        self.opened_with(agent, asked, passed, out);
         if !passed {
             self.explain(agent, site, refused, verdict, out);
         }
@@ -244,7 +246,11 @@ impl Engine {
             // The operator's word starts the allowance again, as a prompt does.
             state.budget = budget::root(self.limits.root_fuel, budget::DEFAULT_DEPTH);
         }
-        let (left, may) = budget::spend(state.budget);
+        // A request that waited behind a picked file was spent already.
+        let (left, may) = match std::mem::take(&mut state.paid) {
+            true => (state.budget, true),
+            false => budget::spend(state.budget),
+        };
         state.budget = left;
         if !may {
             state.spent = true;
@@ -271,6 +277,7 @@ impl Engine {
 
     pub(super) fn ended(&mut self, agent: AgentId, how: Ended, out: &mut Vec<Command>) {
         out.push(Command::Show(View::TurnEnded { agent, how }));
+        self.drop_brought(agent);
         self.keep_owed(agent, how);
         // A child with a tree of its own is sealed first: what it wrote
         // there becomes a commit its report names (#526).

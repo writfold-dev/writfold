@@ -82,6 +82,8 @@ pub enum Input {
         text: String,
         cursor: usize,
     },
+    /// What the file list and its names say (#1043).
+    File(at::Said),
     /// A key of the decision box, which has the keys while it is armed.
     Box(writfold_harness_view::decide::Key),
     /// Shift+Tab: switch between auto and confirm (#550).
@@ -143,6 +145,8 @@ pub struct Reader {
     /// The key typed in the login box. Never sent as text, never recalled.
     secret: Draft,
     shared: Arc<Shared>,
+    /// The file list (#1043).
+    listing: at::Listing,
 }
 
 fn ctrl(key: &KeyEvent, letter: char) -> bool {
@@ -243,16 +247,6 @@ impl Reader {
         }
     }
 
-    fn submit(&mut self) -> Option<Input> {
-        let text = self.draft.text().trim().to_owned();
-        if text.is_empty() {
-            return None;
-        }
-        self.recall.remember(&text);
-        self.draft = Draft::default();
-        Some(Input::Submit(text))
-    }
-
     fn key(&mut self, key: KeyEvent) -> Vec<Input> {
         if self.shared.take_paged() {
             self.paging = true;
@@ -292,13 +286,7 @@ impl Reader {
         }
         if self.pick.mode == Mode::Off
             && !self.mailing
-            && let Some(inputs) = self.menu(&key)
-        {
-            return inputs;
-        }
-        if self.pick.mode == Mode::Off
-            && !self.mailing
-            && let Some(inputs) = self.recalled(&key)
+            && let Some(inputs) = self.under(&key)
         {
             return inputs;
         }
@@ -386,8 +374,15 @@ impl Reader {
         Some(vec![self.draft()])
     }
 
-    /// What one terminal event means: none, one or two inputs.
+    /// What one terminal event means: the inputs, and the file list's word
+    /// when it changed.
     pub fn read(&mut self, event: Key) -> Vec<Input> {
+        let mut out = self.event(event);
+        self.say_word(&mut out);
+        out
+    }
+
+    fn event(&mut self, event: Key) -> Vec<Input> {
         if self.drops(&event) {
             return vec![Input::Unpick];
         }
@@ -425,8 +420,16 @@ impl Reader {
 fn reader(to: &Queue<Input>, shared: Arc<Shared>, recall: Recall) {
     let mut state = Reader::new(shared);
     state.recall = recall;
-    while let Ok(event) = event::read() {
-        for input in state.read(event) {
+    loop {
+        let inputs = if state.waits_for_pick() {
+            at::answer(&mut state)
+        } else {
+            match event::read() {
+                Ok(event) => state.read(event),
+                Err(_) => return,
+            }
+        };
+        for input in inputs {
             // Lossless: a full queue makes the reader wait; a closed one
             // means the loop has gone.
             if to.send(Class::Lossless, input).is_err() {
@@ -488,6 +491,7 @@ pub fn wait(from: &Keys, timeout: Option<Duration>) -> Option<Input> {
     }
 }
 
+pub mod at;
 mod lists;
 mod mouse;
 pub mod pick;

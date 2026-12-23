@@ -182,6 +182,7 @@ impl Engine {
             })),
             Event::Tick { .. }
             | Event::Prompt { .. }
+            | Event::Attach(..)
             | Event::Verdict { .. }
             | Event::ModelText { .. }
             | Event::ModelCall { .. }

@@ -71,6 +71,9 @@ impl Engine {
             return;
         }
         let texts: Vec<String> = self.waiting.drain(..).collect();
+        for text in &texts {
+            self.brings_nothing(text);
+        }
         self.show_waiting(out);
         let text = texts.join("\n\n");
         out.push(Command::Show(View::GivenBack { text }));
@@ -103,7 +106,7 @@ impl Engine {
             agent,
             text: text.clone(),
         }));
-        released.push(Released::Prompt { text });
+        released.push(Released::Prompt { text: text.clone() });
         for row in notes {
             released.push(Released::Note {
                 source: row.source.clone(),
@@ -115,6 +118,7 @@ impl Engine {
                 text: row.text,
             }));
         }
+        self.brings_steered(agent, &text, released, out);
     }
 
     /// One that a rule refused: said as any refused prompt, and given back.
@@ -132,6 +136,7 @@ impl Engine {
             verdict,
             out,
         );
+        self.brings_nothing(&text);
         out.push(Command::Show(View::GivenBack { text }));
     }
 }

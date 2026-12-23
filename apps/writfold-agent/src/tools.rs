@@ -13,7 +13,7 @@ pub(crate) mod kb;
 mod read;
 mod retain;
 pub(crate) mod run;
-mod search;
+pub(crate) mod search;
 mod skill;
 mod web;
 

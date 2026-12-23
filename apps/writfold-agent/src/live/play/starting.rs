@@ -2,7 +2,7 @@
 //! the state of the work tree, which can take long. Until it has answered
 //! the status says so, and a prompt that is sent stands over the input
 //! instead of vanishing into a worker that does not listen yet.
-use super::{Live, Present, Step, Table, Where, send};
+use super::{Live, Present, Step, Table, Where, act, send};
 use std::sync::atomic::Ordering;
 use writfold_harness::{event::Event, id::AgentId};
 use writfold_harness_view::{clock::Cause, scene::Scene};
@@ -43,6 +43,9 @@ impl Starting {
         }
         for text in std::mem::take(&mut scene.waiting) {
             let agent = AgentId::MAIN;
+            if let Some(attach) = present.attaching(&text) {
+                send(live, attach);
+            }
             send(live, Event::Prompt { agent, text });
         }
         present.clock.mark(Cause::Stream);
@@ -92,4 +95,18 @@ impl Table<'_> {
             hints: present.how.tips,
         }
     }
+}
+
+/// Send what a step asks of the engine, with what its prompt brings first.
+pub(super) fn send_on(
+    step: Step,
+    (present, live, scene): (&mut Present, &Live, &Scene),
+    now_ms: u64,
+) {
+    if let Step::Submit(text) = &step
+        && let Some(attach) = present.attaching(text)
+    {
+        send(live, attach);
+    }
+    act(present.sending(step, now_ms), live, scene);
 }

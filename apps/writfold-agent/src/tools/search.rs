@@ -13,7 +13,7 @@ mod said;
 mod scope;
 #[cfg(test)]
 mod tests;
-mod walk;
+pub(crate) mod walk;
 
 use super::failed;
 pub use scope::listing;

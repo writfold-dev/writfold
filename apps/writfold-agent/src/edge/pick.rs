@@ -61,6 +61,8 @@ pub struct Shared {
     screen: AtomicBool,
     /// A prompt the loop put in the editor, until the reader takes it.
     loaded: std::sync::Mutex<Option<String>>,
+    /// What the file list and its names tell the input thread (#1043).
+    pub at: super::at::Held,
 }
 
 impl Shared {
