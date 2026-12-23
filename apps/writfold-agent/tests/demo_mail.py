@@ -3,7 +3,7 @@
     python3 demo_mail.py path/to/writfold-agent
 
 Runs `writfold-agent --demo` in a tmux pane. The demo waits while the
-reviewer is at work: `Down m`, a line and Enter queue mail that the
+reviewer is at work: `Down Down Down m`, a line and Enter queue mail that the
 reviewer's next request carries; in a second run `x y` stops it. Exits 1 on
 the first failure.
 """
@@ -54,7 +54,9 @@ class Pane:
 
 
 mail = Pane('mail.sock')
-mail.keys('Down', 'm')
+for word in ('~/demo/loader', 'weekly 62% left', 'demo-small·low', 'demo-medium·high'):
+    mail.expect(mail.has(word), f'the demo shows {word}')
+mail.keys('Down', 'Down', 'Down', 'm')
 mail.keys('also check TIMEOUT_MS=-1', literal=True)
 mail.expect(mail.has('To reviewer ✉'), 'm opens a mail line for the reviewer')
 mail.keys('Enter', 'Enter')
@@ -65,7 +67,7 @@ mail.expect(mail.has('delivered with this request'), 'the second host block is s
 mail.tmux('kill-server')
 
 stop = Pane('stop.sock')
-stop.keys('Down', 'x')
+stop.keys('Down', 'Down', 'Down', 'x')
 stop.expect(stop.has('stop reviewer?'), 'x asks')
 stop.keys('y')
 time.sleep(2)

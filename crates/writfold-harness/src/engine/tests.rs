@@ -74,9 +74,9 @@ fn the_demo_ends_settled_for_the_children_and_then_the_parent() {
     assert_eq!(
         ends,
         [
+            (AgentId(1), Ended::Settled),
             (AgentId(2), Ended::Settled),
             (AgentId(3), Ended::Settled),
-            (AgentId(1), Ended::Settled),
             (AgentId::MAIN, Ended::Settled)
         ]
     );

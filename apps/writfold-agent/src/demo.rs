@@ -18,7 +18,7 @@ use std::{
 use writfold_harness::{
     drive::{Driver, Ports},
     engine::Engine,
-    event::{Command, Event, Tree, View},
+    event::{Command, Event, Tree, View, Window},
     id::AgentId,
     mock::{MockPolicy, MockTools, ScriptedModel, demo},
 };
@@ -28,6 +28,7 @@ use writfold_harness_view::{
     live::Composer,
     scene::Scene,
     status::Fields,
+    usage,
 };
 
 /// The status box's made-up place and way of paying: nothing of them is
@@ -37,9 +38,22 @@ fn place() -> Fields {
         folder: Some("~/demo/loader".into()),
         plan: true,
         ctx: Some(34),
+        left: left(),
         session: Some("demo".into()),
         ..Fields::default()
     }
+}
+
+/// A made-up weekly window with 62% of it left, at the story's own time.
+fn left() -> Option<usage::Standing> {
+    let weekly = Window {
+        name: "weekly".into(),
+        length: Some(604_800),
+        used: Some(3_800),
+        left: None,
+        resets: None,
+    };
+    usage::standing(&[weekly], 0, 0, 0)
 }
 
 /// The made-up work tree, with this many files changed.

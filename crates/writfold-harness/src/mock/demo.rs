@@ -4,7 +4,7 @@
 use super::{Canned, MockPolicy, MockTools, Owed, Reply, ScriptedModel};
 use crate::{
     children::{Listed, Told},
-    event::{ModelChoice, Stated, Used, Window},
+    event::{ModelChoice, Used},
     id::AgentId,
     port::ModelStep,
     site::Site,
@@ -94,20 +94,6 @@ fn used(input: u64, output: u64) -> ModelStep {
     })
 }
 
-/// A weekly limit with 62% of it left.
-fn limit() -> ModelStep {
-    ModelStep::Stated(Box::new(Stated {
-        at: 0,
-        windows: vec![Window {
-            name: "weekly".into(),
-            length: Some(604_800),
-            used: Some(3_800),
-            left: None,
-            resets: None,
-        }],
-    }))
-}
-
 fn spawn(name: &str, model: &str, effort: &str, task: &str) -> ModelStep {
     let args = format!(r#"{{"task":"{task}","model":"{model}","effort":"{effort}"}}"#);
     call("spawn", Kind::Spawn, name, &args)
@@ -139,7 +125,6 @@ fn build(asking: bool) -> ScriptedModel {
     let agreed = "unit is satisfied on this change and the three agree.\n";
     let mut turns = vec![
         vec![
-            limit(),
             text("The default lives in the config loader. Reading it first.\n"),
             call("read", Kind::Read, "src/config.rs", "lines 90-95"),
             used(38_200, 210),
@@ -159,14 +144,14 @@ fn build(asking: bool) -> ScriptedModel {
         vec![
             text("Running the gate, and having the change checked meanwhile.\n"),
             call("kb", Kind::Kb, "gate run unit", ""),
+            spawn("tester", "demo-small", "low", "Run the loader tests."),
+            spawn("docs", "demo-small", "medium", "Is the default documented?"),
             spawn(
                 "reviewer",
                 "demo-medium",
                 "high",
                 "Does an explicit override still win?",
             ),
-            spawn("tester", "demo-small", "low", "Run the loader tests."),
-            spawn("docs", "demo-small", "medium", "Is the default documented?"),
             used(52_800, 420),
         ],
         vec![text(agreed), used(61_400, 380), ModelStep::Done],
@@ -188,6 +173,22 @@ fn build(asking: bool) -> ScriptedModel {
     model.script(
         AgentId(1),
         child(
+            &[("Finding the loader's tests.\n", "tests/slow.rs")],
+            "The loader's tests pass with the 5 ms default.\n",
+            9_100,
+        ),
+    );
+    model.script(
+        AgentId(2),
+        child(
+            &[("Searching the guideline.\n", "docs/rust.md")],
+            "The guideline asks for a tested fallback, and there is one.\n",
+            6_700,
+        ),
+    );
+    model.script(
+        AgentId(3),
+        child(
             &[
                 ("Reading the changed lines.\n", "src/config.rs"),
                 ("Checking the guideline for fallbacks.\n", "docs/rust.md"),
@@ -196,22 +197,6 @@ fn build(asking: bool) -> ScriptedModel {
             ],
             "An explicit TIMEOUT_MS still wins; only the fallback changed.\n",
             18_400,
-        ),
-    );
-    model.script(
-        AgentId(2),
-        child(
-            &[("Finding the loader's tests.\n", "tests/slow.rs")],
-            "The loader's tests pass with the 5 ms default.\n",
-            9_100,
-        ),
-    );
-    model.script(
-        AgentId(3),
-        child(
-            &[("Searching the guideline.\n", "docs/rust.md")],
-            "The guideline asks for a tested fallback, and there is one.\n",
-            6_700,
         ),
     );
     model
