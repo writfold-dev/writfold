@@ -21,7 +21,9 @@ import sys
 import tempfile
 import time
 
-AGENT = os.path.abspath(sys.argv[1])
+import own_home
+
+AGENT = own_home.binary(1)
 KEYS = int(sys.argv[sys.argv.index('--keys') + 1]) if '--keys' in sys.argv else 150
 ROWS = 40
 TYPED = 'abcdefghij界klmnopqrs'

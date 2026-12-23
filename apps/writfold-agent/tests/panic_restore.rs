@@ -3,7 +3,6 @@
 //! pseudo-terminal check is `panic_restore.py`. Nothing in the shipped
 //! binary can panic on purpose.
 use std::path::PathBuf;
-use std::process::Command;
 
 fn probe() -> Option<PathBuf> {
     // target/debug/deps/<this test> -> target/debug/examples/panic_restore
@@ -23,7 +22,10 @@ fn the_terminal_is_restored_after_a_worker_thread_panics() {
         return;
     };
     let script = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/panic_restore.py");
-    let ran = Command::new("python3").arg(&script).arg(&probe).output();
+    let ran = writfold_runtime::testdir::command("python3")
+        .arg(&script)
+        .arg(&probe)
+        .output();
     let Ok(out) = ran else {
         eprintln!("panic_restore: python3 is not available; skipped");
         return;

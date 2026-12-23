@@ -2,11 +2,12 @@
 //! own `hooks.json` commands: a KB brief when everything is present, and
 //! exit 0 with empty stdout for every missing piece (no binary on PATH, no
 //! KB, no Git, unreadable input, no event).
+mod own_home;
 use serde_json::Value;
 use std::fs;
 use std::io::Write;
 use std::path::{Path, PathBuf};
-use std::process::{Command, Output, Stdio};
+use std::process::{Output, Stdio};
 
 type Result<T = (), E = Box<dyn std::error::Error>> = std::result::Result<T, E>;
 const WRITFOLD: &str = env!("CARGO_BIN_EXE_writfold");
@@ -40,7 +41,7 @@ fn kb(root: &Path) -> Result<PathBuf> {
         &["add", "-A"],
         &["-c", "commit.gpgsign=false", "commit", "-q", "-m", "kb"],
     ] {
-        let ok = Command::new("git")
+        let ok = crate::own_home::command("git")
             .current_dir(&kb)
             .env("GIT_CONFIG_GLOBAL", "/dev/null")
             .env("GIT_AUTHOR_NAME", "t")
@@ -65,7 +66,7 @@ fn run(
     env: &[(&str, &str)],
     stdin: &str,
 ) -> Result<Output> {
-    let mut command = Command::new(program);
+    let mut command = crate::own_home::command(program);
     command
         .args(args)
         .current_dir(root)

@@ -10,8 +10,8 @@
 //! added makes the scope stale, and once it runs again only the new units
 //! are owed; an edited member stales only its units, the edited seed all
 //! of them (#166).
+mod own_home;
 use std::path::Path;
-use std::process::Command;
 
 #[path = "scratch/mod.rs"]
 mod scratch;
@@ -27,7 +27,7 @@ fn rehearse() -> Result<String> {
     std::fs::create_dir_all(&bin)?;
     std::os::unix::fs::symlink(env!("CARGO_BIN_EXE_writfold"), bin.join("writfold"))?;
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
-    let out = Command::new("sh")
+    let out = crate::own_home::command("sh")
         .arg(root.join("docs/guide/recipes/kb-consistency-rehearsal.sh"))
         .arg(&dir)
         .env(

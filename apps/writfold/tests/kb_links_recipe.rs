@@ -3,9 +3,9 @@
 //! a wrong anchor and a line range past the end of a pinned file exit 1,
 //! and a link nobody checked exits 3, which the definition lists in
 //! `unknown_exit`, so a delivery check reads it `unknown`, never a pass.
+mod own_home;
 use std::fs;
 use std::path::{Path, PathBuf};
-use std::process::Command;
 
 type Result<T = ()> = std::result::Result<T, Box<dyn std::error::Error>>;
 
@@ -33,7 +33,7 @@ fn recipes() -> PathBuf {
 }
 
 fn git(dir: &Path, args: &[&str]) -> Result<String> {
-    let out = Command::new("git")
+    let out = crate::own_home::command("git")
         .current_dir(dir)
         .env("GIT_CONFIG_GLOBAL", "/dev/null")
         .env("GIT_AUTHOR_NAME", "t")
@@ -74,7 +74,7 @@ fn repo(name: &str) -> Result<Repo> {
 fn check(r: &Repo, draft: &str, env: &[(&str, &str)]) -> Result<(i32, String)> {
     let file = r.dir.join("draft.md");
     fs::write(&file, draft)?;
-    let out = Command::new("sh")
+    let out = crate::own_home::command("sh")
         .arg(recipes().join("links-check.sh"))
         .arg(&file)
         .current_dir(&r.dir)
@@ -182,7 +182,7 @@ fn a_checker_decides_the_absolute_urls() -> Result {
 
 /// The real binary: the recipe's own definition and script as a mode's gate.
 fn writfold(r: &Repo, args: &[&str]) -> Result<String> {
-    let out = Command::new(WRITFOLD)
+    let out = crate::own_home::command(WRITFOLD)
         .args(args)
         .current_dir(&r.dir)
         .env("HOME", r.dir.join("home"))

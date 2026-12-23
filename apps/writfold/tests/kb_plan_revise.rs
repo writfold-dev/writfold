@@ -1,7 +1,8 @@
 //! Reorder pending work without changing what the run owes (#110).
+mod own_home;
 #[test]
 fn kb_plan_revise() -> std::io::Result<()> {
-    let output = std::process::Command::new("python3")
+    let output = crate::own_home::command("python3")
         .args([
             "-I",
             "-B",

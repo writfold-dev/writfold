@@ -9,8 +9,8 @@
 //! protected ref, runs its gates itself into its own KB and judges that run;
 //! deleting the protected branch is refused; a push to another branch is not
 //! judged.
+mod own_home;
 use std::path::Path;
-use std::process::Command;
 
 #[path = "scratch/mod.rs"]
 mod scratch;
@@ -24,7 +24,7 @@ fn invalid_updates(dir: &Path) -> Result {
     let kb = dir.join("receiver-kb");
     let main = "refs/heads/main";
     let pin = |name| -> Result<String> {
-        let out = Command::new("git")
+        let out = crate::own_home::command("git")
             .current_dir(&repo)
             .args(["rev-parse", name])
             .output()?;
@@ -43,7 +43,7 @@ fn invalid_updates(dir: &Path) -> Result {
         ("refs/heads/main^0", &old, new.as_str()),
         ("refs/heads/missing", &old, new.as_str()),
     ] {
-        let out = Command::new(env!("CARGO_BIN_EXE_writfold"))
+        let out = crate::own_home::command(env!("CARGO_BIN_EXE_writfold"))
             .current_dir(&repo)
             .args(["kb", "handoff", "receive", "--kb"])
             .arg(&kb)
@@ -80,7 +80,7 @@ fn rehearse() -> Result<String> {
     std::fs::create_dir_all(&bin)?;
     std::os::unix::fs::symlink(env!("CARGO_BIN_EXE_writfold"), bin.join("writfold"))?;
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
-    let out = Command::new("sh")
+    let out = crate::own_home::command("sh")
         .arg(root.join("docs/guide/recipes/receiver-rehearsal.sh"))
         .arg(&dir)
         .env(
@@ -171,7 +171,7 @@ fn receive_requires_the_update_and_cannot_take_a_policy_or_run() -> Result {
         ("check", vec!["--old", "HEAD"], "--old"),
         ("check", vec!["--project", "service"], "--project"),
     ] {
-        let output = Command::new(env!("CARGO_BIN_EXE_writfold"))
+        let output = crate::own_home::command(env!("CARGO_BIN_EXE_writfold"))
             .args(["kb", "handoff", verb])
             .args(bad)
             .output()?;

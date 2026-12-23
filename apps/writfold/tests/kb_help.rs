@@ -1,12 +1,13 @@
 //! `writfold kb` help: the overview for `kb help` (and `--help` before any
 //! verb), a verb's own help for `kb <verb> --help` (#55); each printed
 //! once, to stdout, with exit 0. A usage error is exit 1, on stderr.
-use std::process::{Command, Output};
+mod own_home;
+use std::process::Output;
 
 type Result<T = ()> = std::result::Result<T, Box<dyn std::error::Error>>;
 
 fn writfold(args: &[&str]) -> Result<Output> {
-    Ok(Command::new(env!("CARGO_BIN_EXE_writfold"))
+    Ok(crate::own_home::command(env!("CARGO_BIN_EXE_writfold"))
         .args(args)
         .env_remove("WRITFOLD_KB")
         .env("NO_COLOR", "1")
