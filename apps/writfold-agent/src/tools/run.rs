@@ -18,6 +18,11 @@ mod bytes;
 pub mod folders;
 mod inventory;
 mod keep;
+#[cfg_attr(
+    not(test),
+    expect(dead_code, reason = "the tool that starts one is wired next (#989)")
+)]
+mod leave;
 mod said;
 pub(crate) mod sandbox;
 pub mod stops;
