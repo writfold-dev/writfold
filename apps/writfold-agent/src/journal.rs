@@ -17,6 +17,7 @@ mod children;
 mod codec;
 mod compaction;
 mod decode;
+mod operator;
 mod released;
 mod reporting;
 mod setup;

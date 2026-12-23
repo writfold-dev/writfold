@@ -33,6 +33,7 @@ mod noted;
 pub mod plan;
 mod pool;
 mod replayed;
+mod reply;
 mod retry;
 mod sse;
 mod stream;
@@ -462,53 +463,5 @@ impl OpenAi {
             }
             Err(cut) => self.failed(agent, cut.text, &cut.reason),
         }
-    }
-}
-
-impl OpenAi {
-    /// A completed response as steps. A call the engine cannot take fails
-    /// the whole response: nothing partial is run. The calls of one response
-    /// are one step, started together and answered in the order written.
-    fn steps(&mut self, agent: AgentId, reply: stream::Reply) -> Vec<ModelStep> {
-        let mut taken = Vec::new();
-        for one in &reply.calls {
-            if one.id.is_empty() {
-                return self.failed(agent, reply.text, "a tool call came without an ID");
-            }
-            match tools::decode(&one.name, &one.arguments) {
-                Ok(mut wire) => {
-                    // The model that reports is the host's to say.
-                    if wire.kind == writfold_harness::tool::Kind::Report {
-                        wire.args = tools::signed(&wire.args, self.named(agent).0);
-                    }
-                    taken.push((one, wire));
-                }
-                Err(why) => return self.failed(agent, reply.text, &why),
-            }
-        }
-        let said = (taken.iter())
-            .map(|(one, _)| (one.id.clone(), one.name.clone(), one.arguments.clone()))
-            .collect();
-        self.history.said(agent, &reply.text, said);
-        let mut steps = Vec::new();
-        steps.extend(self.kept(agent, reply.items));
-        let after = self.asked.get(&agent).and_then(|(_, after)| *after);
-        steps.push(ModelStep::Usage(Used {
-            after,
-            ..reply.used
-        }));
-        if !reply.text.is_empty() {
-            steps.push(ModelStep::Text(reply.text));
-        }
-        if taken.is_empty() {
-            steps.push(ModelStep::Done);
-        }
-        steps.extend(taken.into_iter().map(|(_, wire)| ModelStep::Call {
-            tool: wire.tool.to_owned(),
-            kind: wire.kind,
-            subject: wire.subject,
-            args: wire.args,
-        }));
-        steps
     }
 }
