@@ -9,6 +9,7 @@ use crate::{
     edge::ScreenKey,
     inline::{self, BEGIN, END, Inline},
     provider::{models, plan},
+    select::{Pane, Picking, Unit},
 };
 use std::{
     io::{self, Write},
@@ -16,15 +17,19 @@ use std::{
 };
 use writfold_harness_view::{
     clock::Cause,
+    layout::Measure,
     scene::Scene,
     slash::Command,
-    usage::{self, About, Cells, Reading, SignIn},
+    status,
+    usage::{self, About, Cells, Key, Reading, SignIn},
 };
 
 /// The screen while it is open.
 #[derive(Debug, Default)]
 pub(super) struct Open {
     reading: Reading,
+    /// The body last painted, and what is selected in it.
+    pane: Pane,
     /// The bytes last painted: a frame that changed nothing writes nothing.
     painted: String,
     /// The record of use, once it is read.
@@ -65,6 +70,29 @@ impl Open {
         }
         self.reading_record = None;
         true
+    }
+}
+
+impl Picking for Open {
+    fn press(&mut self, at: (usize, usize), unit: Unit) -> bool {
+        self.pane.press(at, unit)
+    }
+
+    fn drag(&mut self, at: (usize, usize)) {
+        let (reading, total, page) = (&mut self.reading, self.pane.rows().len(), self.pane.page());
+        self.pane.drag(at, |up| {
+            let key = if up { Key::Up } else { Key::Down };
+            reading.key(key, total, page);
+            reading.window(total, page).0
+        });
+    }
+
+    fn unpick(&mut self) -> bool {
+        self.pane.unpick()
+    }
+
+    fn picked(&self, measure: Measure) -> Option<String> {
+        self.pane.text(measure)
     }
 }
 
@@ -198,16 +226,30 @@ impl Present {
         self.mouse(true, screen)?;
         let about = self.about(scene, screen.theme().cells());
         let room = self.room(size);
+        let copying = self.hand.word();
         let Some(open) = self.usage.as_mut() else {
             return Ok(None);
         };
-        let rows = usage::screen(&open.reading, scene, &about, room, size.height);
+        let mut rows = usage::screen(&open.reading, scene, &about, room, size.height);
+        let body = usage::body(open.reading.tab(), scene, &about, room);
+        let page = usage::page(size.height);
+        let (top, _) = open.reading.window(body.len(), page);
+        // The tabs and the rule are above the body.
+        open.pane.painted(body, (2, page), top);
+        if let (Some(copying), Some(keys)) = (copying, rows.last_mut()) {
+            *keys = status::copy_row(&copying, ("", Some(keys.text.trim())), &[], room);
+        }
         let mut out = format!("{BEGIN}{HIDE_CURSOR}\x1b[H");
         for (at, line) in rows.iter().enumerate() {
             if at > 0 {
                 out.push_str("\r\n");
             }
             inline::row(&mut out, line, screen.theme());
+            let shown = at.checked_sub(2).filter(|shown| *shown < page);
+            let index = shown.map(|shown| top.saturating_add(shown));
+            if let Some(cells) = index.and_then(|index| open.pane.cells(index, room.measure)) {
+                inline::reverse(&mut out, line, &cells, (screen.theme(), room.measure));
+            }
         }
         out.push_str(END);
         if out == open.painted {

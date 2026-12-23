@@ -62,12 +62,9 @@ pub(crate) fn lines(out: &mut Vec<Line>, block: &Block, room: Room) {
             false => short,
         };
         let label = column(&fact.label, width, room);
-        layout::rows(
-            out,
-            Look::new(&label, &rest, Tone::Dim, Tone::Dim),
-            text,
-            room,
-        );
+        let mut look = Look::new(&label, &rest, Tone::Dim, Tone::Dim);
+        look.chrome = 2;
+        layout::rows(out, look, text, room);
     }
 }
 

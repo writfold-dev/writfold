@@ -57,10 +57,10 @@ pub(super) fn heading(title: &str, right: &[String], room: Room) -> Line {
 /// `text` wrapped by word under the margin.
 pub(super) fn said(out: &mut Vec<Line>, tone: Tone, text: &str, room: Room) {
     let width = room.width.saturating_sub(MARGIN.saturating_mul(2));
-    for row in layout::wrap(text, width, room.measure) {
+    for (joins, row) in layout::joined(text, width, room.measure) {
         let mut line = Line::new(Tone::Plain, spaces(MARGIN));
         line.push(tone, &row);
-        out.push(line);
+        out.push(line.laid(MARGIN, joins));
     }
 }
 

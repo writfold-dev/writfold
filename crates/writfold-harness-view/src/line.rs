@@ -58,6 +58,20 @@ pub enum Fill {
     Focus,
 }
 
+/// What stands between a row and the one above it in the text the rows
+/// were laid from, for a copy (#953).
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum Join {
+    /// A line end: the row starts a line of its own.
+    Break,
+    /// The space a wrap by word took.
+    Space,
+    /// Nothing: the row goes on where the one above was cut.
+    Cut,
+    /// The layout drew the whole row: it is never part of a copy.
+    Added,
+}
+
 /// One row of text no wider than the width it was laid out for.
 ///
 /// `tone` paints the text up to the first mark; each mark `(at, tone)`
@@ -68,6 +82,10 @@ pub struct Line {
     pub text: String,
     pub marks: Vec<(usize, Tone)>,
     pub fill: Fill,
+    /// Bytes at the start that the layout drew (a gutter, a bar, a child's
+    /// name, a hanging indent): never selected and never copied.
+    pub chrome: usize,
+    pub joins: Join,
 }
 
 impl Line {
@@ -77,7 +95,17 @@ impl Line {
             text: text.into(),
             marks: Vec::new(),
             fill: Fill::None,
+            chrome: 0,
+            joins: Join::Break,
         }
+    }
+
+    /// The row with `chrome` bytes of the layout's own at its start, going
+    /// on from the row above as `joins` says.
+    #[must_use]
+    pub fn laid(mut self, chrome: usize, joins: Join) -> Self {
+        (self.chrome, self.joins) = (chrome, joins);
+        self
     }
 
     /// A row made of parts, each in its own tone.

@@ -33,10 +33,10 @@ and the diagram in the RFC's "The frame".
 - **Closed blocks never change**; only the open block, the prompt and the status box repaint. Inline
   (`[screen] mode = "inline"`) closed blocks are written to the shell's scrollback once.
 - **Selecting copies**, and the status line says so. Selected cells are shown reversed, so they read
-  on any fill and without colour. (Planned, #953: the line counts while the button is held; after,
+  on any fill and without colour. The line counts while the button is held; after,
   it says `copied` when a program took the text and `sent` when only the terminal was asked, which
   cannot answer; a failure is red, says why and stays until a key. A copy holds the text without
-  the gutters around it, and a wrapped line is one line again. See [select.md](select.md).)
+  the gutters around it, and a wrapped line is one line again. See [select.md](select.md).
 - **The status box is three lines**, open on the right (#949): where
   the session is (the folder, the branch, `clean` or `N changed`, `ahead N`, `behind N`, and the
   session id at the right edge), then what it is (model, sign-in, mode, `ctx N%` with its meter,

@@ -15,8 +15,10 @@
 //! mode, the plan, the effort, then the model is cut, then dropped; `owes` and
 //! `uncertain` are never dropped. The third drops whole hints from the
 //! right; a hint is never cut in the middle.
+mod copy;
 mod hints;
 mod place;
+pub use copy::{Copying, Picked, copy_row};
 pub use hints::{hints, whole_request};
 pub use place::place;
 

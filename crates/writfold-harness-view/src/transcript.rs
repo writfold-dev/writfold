@@ -34,7 +34,9 @@ pub fn transcript(scene: &Scene, room: Room, only: Option<AgentId>) -> Vec<Line>
             measure: room.measure,
         };
         out.extend((layout::expanded(block, narrower).into_iter()).map(|line| {
-            let mut marked = Line::new(Tone::Faint, mark.as_str()).filled(line.fill);
+            let mut marked = Line::new(Tone::Faint, mark.as_str())
+                .filled(line.fill)
+                .laid(mark.len().saturating_add(line.chrome), line.joins);
             for (tone, text) in line.runs() {
                 marked.push(tone, text);
             }

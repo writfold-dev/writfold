@@ -1,8 +1,8 @@
 # Selecting and copying
 
-Dragging selects, letting go copies: that is built (#873). These frames are the feedback around it: what a selection looks like while it is made, what the status box says when the copy is done, what it says when the harness cannot know or the copy failed, and the same in the pager and in an opened agent, where selecting is off today. The work is #953. The rule in [language.md](language.md#the-frame): selected cells are reversed, so they read on any fill and without colour.
+Dragging selects, letting go copies (#873). These frames are the feedback around it (#953): what a selection looks like while it is made, what the status box says when the copy is done, what it says when the harness cannot know or the copy failed, and the same in the pager and in an opened agent. The rule in [language.md](language.md#the-frame): selected cells are reversed, so they read on any fill and without colour.
 
-## selecting | While a selection is made | planned | The words while the button is held: #953. Selecting itself: #873.
+## selecting | While a selection is made | built | The words while the button is held: #953. Selecting itself: #873.
 The selected cells are reversed, across tones and fills. While the button is held the status box counts what is selected and says what letting go does. Nothing is copied yet.
 x {ac:●} The default is set in {code:src/config.rs}:
 
@@ -19,7 +19,7 @@ x {f:╭─} ~/work/harbor{f: · }{dim:fix/timeout-default}{f: · }{dim:2 change
 x {f:│}  {ac:gpt-6.3-astra}{f: · }{dim:Using ChatGPT plan}{f: · }{dim:auto}{f: · }{dim:ctx 18%} {am:▰▰}{f:▱▱▱▱▱▱}
 x {f:╰─} {ac:» selecting}{dim: · 4 lines, 70 characters · let go to copy · esc drops it}
 
-## copied | After letting go | planned | What confirms a copy, and what is said when the harness cannot know: #953.
+## copied | After letting go | built | What confirms a copy, and what is said when the harness cannot know: #953.
 The selection stays reversed until the next key or press, so what was copied can be seen, and the status box says how it went. A clipboard program that took the text is "copied". A terminal that was asked to take it cannot answer, so that is "sent". A failure is red, says why and what to do, and stays until a key.
 x {ac:●} The default is set in {code:src/config.rs}:
 
@@ -46,7 +46,7 @@ x {f:╰─} {err:✗ not copied: no clipboard program was found, and 212 KB is 
 x {f:╰─} {err:✗ not copied: xclip: Error: Can't open display}{dim: · shift+drag selects in the terminal}
 ~ a selection of nothing (a press and no drag) says nothing
 
-## copiedtext | What a selection copies | planned | The text of a copy: #953. With markdown's second part: #948.
+## copiedtext | What a selection copies | built | The text of a copy: #953. With markdown's second part: #948.
 What is copied is the text, not the chrome around it. The gutter of a code block, a quote's bar, the gutter of a result and a child's name in the pager are left out, the spaces a row was padded with go, and a line that was wrapped by the layout is one line again.
 ~ on the screen
 x {ac:●} Run it with a longer limit, and keep the fixture off:
@@ -61,7 +61,7 @@ x   {f:▎} {dim:A fixture that is on hides the default.}
 p cargo test -p harbor timeout -- --test-threads 1 --nocapture --include-ignored --skip slow_parse --skip slow_resolve
 p HARBOR_FIXTURE=off cargo run -- check
 
-## selectpager | Selecting in the pager and in an opened agent | planned | Selecting where it is off today: #953.
+## selectpager | Selecting in the pager and in an opened agent | built | Selecting in the pager: #953.
 The same drag, the same reversed cells, and the pager's own line says how it went. Dragging past the first or last row scrolls. A child's name at the left of a pager row is not copied.
 p ❯ Review the change to src/config.rs. Does an explicit override still win?
 x {f:reviewer │} {ac:●} Reading the changed lines.
@@ -74,7 +74,7 @@ x {f:reviewer │}   {ok:⎿ complete · L90-L95 · ledger:read:src/config.rs}
 
 x {ok:✓ copied 3 lines, 72 characters}{dim: · output · rows 1–8 of 8 · ↑↓ j k · g G · esc or q closes}
 
-## selectascii | A selection without colour | planned | Reversed cells are an attribute, not a colour: #953.
+## selectascii | A selection without colour | built | Reversed cells are an attribute, not a colour: #953.
 With `NO_COLOR` the selection is still reversed, and the words are the same without their tone or their tick.
 d * The default is set in `src/config.rs`:
 
