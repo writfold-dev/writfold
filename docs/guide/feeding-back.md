@@ -174,7 +174,8 @@ writfold kb reports drop <id>
 writfold kb reports sent <id> --ref URL  # you posted it; Writfold records your word
 ```
 
-- **Redacted before it is stored.** Keys and sign-ins, paths, the KB's record IDs, aliases and asset names, the folder, branch and remote names of the repositories, your Git name and e-mail, your login, e-mail addresses, host names, addresses and long opaque IDs become placeholders. The filter knows shapes and names, not meanings: read the draft before you post it.
+- **Redacted before it is stored.** Keys, private key blocks and sign-ins (by their shape, and by the values of your environment's secret names and of the stored sign-in, which are compared and never stored), paths, the KB's record IDs, aliases and asset names, the folder, branch and remote names of the repositories, your Git name and e-mail, your login, e-mail addresses, host names, addresses and long opaque IDs become placeholders. The filter knows shapes and names, not meanings: read the draft before you post it.
+- **Nothing posts a draft by itself.** The `held` setting that is to come ([#892](https://github.com/writfold-dev/writfold/issues/892)) posts without a reader, over a filter that knows shapes and names and not meanings: a private word it does not recognise would be published.
 - **One draft per fault.** The ID is a fingerprint of what it is about, its kind and what came back. Drafting it again counts it.
 - **`--kind`** is `bug`, `refusal`, `friction` or `docs`. `--source mcp` or `project` marks a fault that is not Writfold's; `show` then offers no way to post it.
 - **Sizes.** The title is at most 100 characters, the other fields 600. A longer value is refused, not cut.

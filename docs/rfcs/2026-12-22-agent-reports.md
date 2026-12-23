@@ -382,10 +382,12 @@ to = "writfold-dev/writfold"  # for a fork that keeps its own tracker
 ```
 
 - **`ask`:** drafts are written; each send asks with the box.
-- **`held`:** a draft of a fault that is Writfold's, with no hit on the
-  deny list, is posted when its turn ends, without the box. It is printed
+- **`held`** posts without a reader, over a filter that knows shapes and
+  names and not meanings: a private word it does not recognise is published.
+  A draft of a fault that is Writfold's, with no hit on the deny list and no
+  secret replaced, is posted when its turn ends, without the box. It is printed
   whole in the transcript, with `held by your file` in its receipt. A draft
-  with a hit still asks. Only the operator's own file can say `held`.
+  with a hit, or with a secret replaced, still asks. Only the operator's own file can say `held`.
 - **`off`:** the tool is not offered, the host drafts nothing and nothing
   can be sent.
 - A project's `.writfold/harness.toml` may say `ask` or `off` and never
@@ -441,6 +443,8 @@ pub struct Facts {
     pub denied: bool,
     /// An operator's answer names the digest of exactly these bytes.
     pub answered: bool,
+    /// Redaction replaced a secret in the text.
+    pub secret: bool,
 }
 pub enum Verdict { Send, Ask, Refuse(Why) }
 pub fn sendable(standing: Standing, facts: &Facts) -> Verdict
@@ -458,11 +462,12 @@ wired; `report_sendable_implements` proves the kernel is the same function:
 - `report_sending_refuses`: from `Sending` the verdict is `Refuse`: the
   host must look at the tracker first.
 - `report_held_asks_when_unsure`: under `Held`, `Send` without an answer
-  only for a draft that is ours and not denied; otherwise `Ask` or
-  `Refuse`.
+  only for a draft that is ours, not denied and had no secret replaced;
+  otherwise `Ask` or `Refuse`.
 - `report_send_iff`: `Send` is exactly: not `Off`, ours, not denied, from
-  `Draft` or `Opened`, and answered where the standing is `Ask`.
-  `report_asks_only_unanswered`: `Ask` only under `Ask` with no answer.
+  `Draft` or `Opened`, and answered where the standing is `Ask` or a secret
+  was replaced. `report_asks_only_unanswered`: `Ask` only then, with no
+  answer.
 - `Life.report` (law T): the moves are `Draft → Sending → Sent`, `Sending
   → Draft`, `Draft → Opened`, `Draft → Known`, `Draft → Dropped`, `Opened →
   Sending`, `Opened → Sent`; nothing leaves `Sent`, `Known` or `Dropped`.
@@ -621,3 +626,5 @@ None blocks acceptance. Each has a default the owner can change.
   `Opened → Sending` was added to the lifecycle: the verdict allows a send
   from `Opened`, and without the move its post would have left no record to
   recover from after a crash.
+- 2026-12-23: under `held`, a draft from whose text a secret was replaced is
+  asked about. A secret the filter caught says the text came near others.

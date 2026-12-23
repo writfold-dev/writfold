@@ -2,7 +2,7 @@
 use super::record::{Kind, Record, Sighting, Source, state_word};
 use super::redact::{Known, Redactor};
 use super::store::Drafts;
-use super::{about, find, fingerprint, known, posted, settings};
+use super::{about, find, fingerprint, known, posted, secret, settings};
 use crate::emit::{Answer, Frame, More, Output, Row};
 use crate::error::{KbError, Result};
 use crate::session::Session;
@@ -17,7 +17,7 @@ const FIELD_CHARS: usize = 600;
 const NAME_CHARS: usize = 60;
 
 /// `report draft`, as given: nothing is redacted yet.
-#[derive(Clone, Debug, Default)]
+#[derive(Clone, Default)]
 pub struct Draft {
     pub about: String,
     pub kind: String,
@@ -32,6 +32,21 @@ pub struct Draft {
     /// The login name and the home folder, read by the binary, to redact.
     pub login: Option<String>,
     pub home: Option<String>,
+    /// The values that are secrets here, read by the binary
+    /// ([`super::secret_values`], [`super::sign_in_values`]); compared, never
+    /// stored.
+    pub secrets: Vec<String>,
+}
+
+/// The text as given may hold what redaction takes out, so none of it is
+/// shown.
+impl std::fmt::Debug for Draft {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("Draft")
+            .field("about", &self.about)
+            .field("kind", &self.kind)
+            .finish_non_exhaustive()
+    }
 }
 
 #[derive(Clone, Debug)]
@@ -244,7 +259,7 @@ fn name(flag: &str, given: Option<&str>, or: &str, known: &Known) -> Result<Stri
     let text = given.unwrap_or(or);
     let plain = |c: char| c.is_ascii_alphanumeric() || "._-".contains(c);
     fits(flag, text, NAME_CHARS, false)?;
-    let private = find::known(text, known).is_some() || find::secret(text, known).is_some();
+    let private = find::known(text, known).is_some() || secret::secret(text, known).is_some();
     if text.is_empty() || !text.chars().all(plain) || private {
         return Err(KbError::Refused(format!(
             "--{flag} is a plain name: letters, digits, `.`, `_` and `-`, and nothing of this project"
@@ -322,6 +337,7 @@ fn drafting(
     let mut known = known::gather(session, &request.cwd, draft.home.as_deref())?;
     known.names.extend(draft.login.clone());
     known.home.clone_from(&draft.home);
+    known.secrets.clone_from(&draft.secrets);
     let new = made(draft, &known, now)?;
     let _held = drafts.lock()?;
     let kept = match drafts.load(&new.id)? {

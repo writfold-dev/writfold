@@ -38,30 +38,9 @@ const TOP_LEVEL: [&str; 24] = [
     "internal", "io", "lan", "local", "net", "nl", "org", "test", "uk", "us", "xyz",
 ];
 
-/// How a key or a token starts.
-const SECRETS: [&str; 9] = [
-    "sk-",
-    "ghp_",
-    "gho_",
-    "ghs_",
-    "ghr_",
-    "ghu_",
-    "github_pat_",
-    "xoxb-",
-    "xoxp-",
-];
-
-/// Words after which the next word is a secret.
-const SCHEMES: [&str; 3] = ["bearer", "basic", "token"];
-
-/// Names whose value, after `:` or `=`, is a secret.
-const KEYS: [&str; 7] = [
-    "api-key", "api_key", "apikey", "password", "passwd", "secret", "token",
-];
-
 /// The words of a text with where each starts: what stands between spaces,
 /// quotes, brackets, `=`, commas, semicolons and bars.
-fn words(text: &str) -> impl Iterator<Item = (usize, &str)> {
+pub(super) fn words(text: &str) -> impl Iterator<Item = (usize, &str)> {
     let cut = |c: char| c.is_whitespace() || "\"'`()[]{}<>,;|=".contains(c);
     let mut at = 0;
     text.split_inclusive(cut).filter_map(move |part| {
@@ -73,7 +52,7 @@ fn words(text: &str) -> impl Iterator<Item = (usize, &str)> {
     })
 }
 
-fn hit(start: usize, text: &str, kind: &'static str) -> Hit {
+pub(super) fn hit(start: usize, text: &str, kind: &'static str) -> Hit {
     Hit {
         start,
         end: start + text.len(),
@@ -88,41 +67,6 @@ fn word(text: &str, kind: &'static str, is: impl Fn(&str) -> bool) -> Option<Hit
     words(text)
         .find(|w| is(w.1))
         .map(|(at, w)| hit(at, w, kind))
-}
-
-fn key_shaped(word: &str) -> bool {
-    SECRETS.iter().any(|s| word.contains(s))
-        || (word.starts_with("eyJ") && word.matches('.').count() == 2)
-        || (word.len() == 20
-            && word.starts_with("AKIA")
-            && word
-                .bytes()
-                .all(|b| b.is_ascii_uppercase() || b.is_ascii_digit()))
-}
-
-/// A key or a token by its shape, or by what stands before it.
-pub(super) fn secret(text: &str, _: &Known) -> Option<Hit> {
-    let mut before = String::new();
-    for (at, w) in words(text) {
-        let lower = w.to_lowercase();
-        let named = |k: &&str| before.ends_with(*k);
-        // `key: value` and `key=value`: the word before names the value.
-        let gap = text[..at].trim_end();
-        let assigned = (gap.ends_with(':') || gap.ends_with('=')) && KEYS.iter().any(named);
-        let schemed = SCHEMES.contains(&before.as_str()) && w.len() >= 8;
-        if key_shaped(w) || assigned && !SCHEMES.contains(&lower.as_str()) || schemed {
-            return Some(hit(at, w, "secret"));
-        }
-        // `key:value` in one word.
-        if let Some((name, value)) = w.split_once(':')
-            && !value.is_empty()
-            && KEYS.iter().any(|k| name.to_lowercase().ends_with(k))
-        {
-            return Some(hit(at + name.len() + 1, value, "secret"));
-        }
-        before = lower;
-    }
-    None
 }
 
 /// A URL or a Git remote: its sign-in is a secret; then a known remote is
@@ -184,7 +128,7 @@ fn filed(start: usize, word: &str) -> Hit {
     }
 }
 
-fn path_shaped(word: &str) -> bool {
+pub(super) fn path_shaped(word: &str) -> bool {
     let rooted = ["/", "~/", "./", "../", "\\\\"]
         .iter()
         .any(|p| word.starts_with(p));

@@ -82,6 +82,9 @@ fn world() -> TestResult<World> {
     git(&code, &["config", "user.email", "ada@vexley.test"])?;
     let url = "git@git.vexley.test:pay/ledger-core.git";
     git(&code, &["remote", "add", "vexley-upstream", url])?;
+    std::fs::create_dir_all(base.join(".config/writfold"))?;
+    let sign_in = r#"{"openai": {"refresh_token": "anotherplainword"}}"#;
+    std::fs::write(base.join(".config/writfold/auth.json"), sign_in)?;
     Ok(World { base, kb, code })
 }
 
@@ -97,6 +100,8 @@ impl World {
             .current_dir(&self.code)
             .env("HOME", &self.base)
             .env("USER", "avexley")
+            .env("ACME_DEPLOY_TOKEN", "plainwordvalue")
+            .env_remove("XDG_CONFIG_HOME")
             .env("GIT_CONFIG_GLOBAL", "/dev/null")
             .env_remove("WRITFOLD_SESSION")
             .env_remove("WRITFOLD_KB")
@@ -320,6 +325,8 @@ fn a_draft_holds_none_of_what_this_machine_knows() -> TestResult {
         "ada@vexley.test",
         "avexley",
         "zebra-payments",
+        "plainwordvalue",
+        "anotherplainword",
     ];
     let text = private.join(" , ");
     let got = format!("at {code}/src/ledger.rs: {text}");

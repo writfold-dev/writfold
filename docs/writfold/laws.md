@@ -5715,14 +5715,14 @@ report_off_never_sends (f : Facts) : sendable .off f = .refuse .off
 
 ### `Calculus.Report.report_send_iff`
 
-Everything a send takes: the report effect on, the fault Writfold's, no hit, a draft that was not sent, and an answer where the standing asks.
+Everything a send takes: the report effect on, the fault Writfold's, no hit, a draft that was not sent, and an answer where the standing asks or a secret was replaced.
 
 ```lean
-report_send_iff (s : Approval.Standing) (f : Facts) : sendable s f = .send ↔ s ≠ .off ∧ f.ours = true ∧ f.denied = false ∧ (f.state = .draft ∨ f.state = .opened) ∧ (s = .ask → f.answered = true)
+report_send_iff (s : Approval.Standing) (f : Facts) : sendable s f = .send ↔ s ≠ .off ∧ f.ours = true ∧ f.denied = false ∧ (f.state = .draft ∨ f.state = .opened) ∧ (s = .ask ∨ f.secret = true → f.answered = true)
 ```
 
 - Implemented by: `native.report.sendable`
-- Caught by: `report-law-ask-sends`, `report-law-denied`, `report-law-not-ours`, `report-law-sending`, `report-law-twice`
+- Caught by: `report-law-ask-sends`, `report-law-denied`, `report-law-not-ours`, `report-law-sending`, `report-law-twice`, `report-law-secret-held`
 
 ### `Calculus.Report.report_ask_needs_answer`
 
@@ -5781,21 +5781,21 @@ report_sending_refuses (s : Approval.Standing) (f : Facts) (h : f.state = .sendi
 
 ### `Calculus.Report.report_held_asks_when_unsure`
 
-Held sends without an answer only a draft that is Writfold's and has no hit.
+Held sends without an answer only a draft that is Writfold's, has no hit and had no secret replaced.
 
 ```lean
-report_held_asks_when_unsure (f : Facts) (h : sendable .held f = .send) : f.ours = true ∧ f.denied = false
+report_held_asks_when_unsure (f : Facts) (h : sendable .held f = .send) : f.ours = true ∧ f.denied = false ∧ (f.secret = true → f.answered = true)
 ```
 
 - Implemented by: `native.report.sendable`
-- Derived: report_send_iff read forwards: report-law-not-ours and report-law-denied break report_send_iff
+- Derived: report_send_iff read forwards: report-law-not-ours, report-law-denied and report-law-secret-held break report_send_iff
 
 ### `Calculus.Report.report_asks_only_unanswered`
 
-A question is put only where the standing asks and nothing answered.
+A question is put only where the standing asks or a secret was replaced, and nothing answered.
 
 ```lean
-report_asks_only_unanswered (s : Approval.Standing) (f : Facts) (h : sendable s f = .ask) : s = .ask ∧ f.answered = false
+report_asks_only_unanswered (s : Approval.Standing) (f : Facts) (h : sendable s f = .ask) : (s = .ask ∨ f.secret = true) ∧ f.answered = false
 ```
 
 - Implemented by: `native.report.sendable`
