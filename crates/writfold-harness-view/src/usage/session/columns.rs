@@ -1,5 +1,5 @@
-//! The columns of the Session tab's table: the agent's name, its model where
-//! it is not main's (#1130), then the numbers.
+//! The columns of the Session tab's table: the agent's name, the model of
+//! main and of each child that differs from it (#1130), then the numbers.
 use super::{
     super::{MARGIN, WIDE, cells, spaces},
     Entry,

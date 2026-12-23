@@ -10,7 +10,7 @@ A line marked **fix** changed an answer that was wrong; anything depending on th
 
 ## Unreleased
 
-- The agent rows stand in columns: a child's model, where it is not main's, has a column of its own and the words start in the same place on every row. Within a turn a column only grows ([#1130](https://github.com/writfold-dev/writfold/issues/1130)).
+- The agent rows stand in columns: a child's model, where it is not main's, has a column of its own and the words start in the same place on every row. In the table of `/usage`, main's row names the model of its last request. Within a turn a column only grows ([#1130](https://github.com/writfold-dev/writfold/issues/1130)).
 **In the harness**
 
 - **fix: the children of one response share the model requests left** ([#525](https://github.com/writfold-dev/writfold/issues/525)). The first child took all of a parent's requests, and later ones were started with none. Now each child gets an equal share, at most its 20, the parent keeps at least one (and as much as a child), and a spawn that would get none is refused. `spawn` takes `requests` for a child that needs more than its share.
