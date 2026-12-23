@@ -343,6 +343,7 @@ fn dir(name: &str) -> Result<(Dir, PathBuf), String> {
 fn call(subject: &str, args: &str) -> Call {
     Call {
         net: false,
+        shows: Vec::new(),
         id: CallId(9),
         agent: AgentId::MAIN,
         tool: "read".into(),

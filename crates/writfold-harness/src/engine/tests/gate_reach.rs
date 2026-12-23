@@ -29,6 +29,7 @@ fn asking_network() -> Setup {
 fn gate(net: bool) -> Wanted {
     Wanted {
         net,
+        shows: Vec::new(),
         ..want("kb", Kind::Kb, "gate run fetches")
     }
 }
@@ -129,6 +130,7 @@ fn an_approved_gate_replays_to_the_same_box_digest_and_dispatch() {
         answer: Answer::Once,
         words: 2,
         said: None,
+        folders: false,
         digest,
     });
     assert_eq!((asks(&session.all), dispatches(&session.all)), (1, 1));
@@ -149,6 +151,7 @@ fn a_wrong_digest_does_not_approve_the_gate() {
         answer: Answer::Once,
         words: 2,
         said: None,
+        folders: false,
         digest: "not the digest".into(),
     });
     assert_eq!(dispatches(&said(&out)), 0, "{out:?}");

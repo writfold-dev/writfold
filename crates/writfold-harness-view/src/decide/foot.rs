@@ -1,5 +1,5 @@
 //! The box's last row: the keys that act now, and what Enter does.
-use super::{Box, Draft, Tab, draft::Row, draft::careful, draft::rows};
+use super::{Box, Draft, Tab, draft::Row, draft::careful, draft::grant, draft::rows};
 use crate::{
     layout::Room,
     line::{Line, Tone},
@@ -72,8 +72,10 @@ fn question_enter(draft: &Draft, ask: &AskRow) -> Option<Enter> {
         Row::Option(_) if many => {
             (!draft.picked.is_empty()).then_some(Enter::Ticked(draft.picked.len()))
         }
+        Row::Option(0) if grant(ask) => Some(Enter::Yes),
+        Row::Option(_) if grant(ask) => Some(Enter::No),
         Row::Option(_) => Some(Enter::Answer),
-        Row::Yes | Row::No | Row::Wider => None,
+        Row::Yes | Row::No | Row::Wider | Row::Folders => None,
     }
 }
 
@@ -88,6 +90,8 @@ fn permission_enter(draft: &Draft, ask: &AskRow) -> Option<Enter> {
         }),
         Row::Wider if draft.ticked => Some(Enter::Untick),
         Row::Wider => Some(Enter::Tick),
+        Row::Folders if draft.folders => Some(Enter::Untick),
+        Row::Folders => Some(Enter::Tick),
         Row::Option(_) => None,
     }
 }
@@ -123,6 +127,14 @@ impl Box {
         };
         let row = draft.row(ask);
         let typing = draft.typing(ask);
+        if grant(ask) {
+            return Deciding {
+                enter: question_enter(draft, ask),
+                yes: (row != Some(Row::Option(0))).then_some(true),
+                no: true,
+                ..base
+            };
+        }
         if let Some(question) = &ask.question {
             let space = match row {
                 Some(Row::Option(at)) if question.many => Some(draft.picked.contains(&at)),
@@ -140,7 +152,11 @@ impl Box {
         let all = rows(ask);
         Deciding {
             typing,
-            space: (row == Some(Row::Wider)).then_some(draft.ticked),
+            space: match row {
+                Some(Row::Wider) => Some(draft.ticked),
+                Some(Row::Folders) => Some(draft.folders),
+                Some(Row::Option(_) | Row::Yes | Row::No | Row::Say) | None => None,
+            },
             words: all.contains(&Row::Wider),
             enter: permission_enter(draft, ask),
             yes: draft.seen_end.then_some(self.held || careful(ask)),

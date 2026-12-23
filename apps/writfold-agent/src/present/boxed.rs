@@ -97,10 +97,6 @@ impl Present {
         let done = boxed.drafts.iter().all(|draft| draft.sent());
         let keys = boxed.armed() && !done;
         self.shared.set_box(keys, boxed.typing(&scene.asks));
-        if !boxed.live() {
-            // It takes keys a while after its frame: keep drawing.
-            self.clock.mark(Cause::Stream);
-        }
         let name = |agent| scene.name(agent);
         let painted = boxed.paint(&scene.asks, &name, room);
         self.ask.drawn = Some(boxed.open);
@@ -108,6 +104,15 @@ impl Present {
         let rows = painted.lines.len();
         self.surface.set_box(Some(painted.lines));
         Ok(rows)
+    }
+
+    /// A box takes keys a while after its frame, so it is drawn again
+    /// until it does. Marked once the frame is painted: with no turn
+    /// running nothing else asks for one (#956).
+    pub(super) fn draw_again(&mut self) {
+        if self.ask.boxed.as_ref().is_some_and(|boxed| !boxed.live()) {
+            self.clock.mark(Cause::Stream);
+        }
     }
 
     /// The bell and the terminal's title when a box opens on a terminal

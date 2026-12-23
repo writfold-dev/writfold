@@ -20,6 +20,10 @@ pub struct Question {
     pub options: Vec<(String, String)>,
     pub many: bool,
     pub typed: bool,
+    /// The host's own question whose yes widens what commands see (#956):
+    /// its first option is yes, its second no, and the box starts on no.
+    /// An `ask` call cannot make one.
+    pub grant: bool,
 }
 
 /// What the operator answered.
@@ -37,6 +41,10 @@ impl Question {
     /// The call's arguments for this question.
     pub fn encode(&self) -> String {
         let mut out = format!("{}{FIELD}{}", u8::from(self.many), u8::from(self.typed));
+        if self.grant {
+            out.push(FIELD);
+            out.push('1');
+        }
         for (label, says) in &self.options {
             out.push(RECORD);
             out.push_str(label);
@@ -50,7 +58,11 @@ impl Question {
     /// arguments are not what [`Question::encode`] writes.
     pub fn parse(text: &str, args: &str) -> Option<Question> {
         let mut records = args.split(RECORD);
-        let (many, typed) = records.next()?.split_once(FIELD)?;
+        let mut flags = records.next()?.split(FIELD);
+        let (many, typed) = (flags.next()?, flags.next()?);
+        let grant = flags
+            .next()
+            .map_or(Some(false), |word| (word == "1").then_some(true))?;
         let flag = |word: &str| match word {
             "0" => Some(false),
             "1" => Some(true),
@@ -67,6 +79,7 @@ impl Question {
             options,
             many: flag(many)?,
             typed: flag(typed)?,
+            grant,
         })
     }
 
@@ -164,6 +177,7 @@ mod tests {
                 .collect(),
             many: false,
             typed: true,
+            grant: false,
         }
     }
 
@@ -211,6 +225,7 @@ mod tests {
         assert!(!many.accepts(&Choice::Picks(vec![2, 2])));
         let closed = Question {
             typed: false,
+            grant: false,
             ..question(2)
         };
         assert!(

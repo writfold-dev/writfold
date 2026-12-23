@@ -88,6 +88,8 @@ pub struct Reply {
     pub answer: Answer,
     /// How many leading words a session answer covers.
     pub words: usize,
+    /// Show the folders offered, read-only, until the session ends (#981).
+    pub folders: bool,
     /// What was typed with a refusal.
     pub said: Option<String>,
     /// For a question (#549): what was chosen. `answer` and `words` are

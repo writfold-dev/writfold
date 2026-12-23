@@ -2,7 +2,7 @@
 rfc: "2026-12-22-approvals-by-reach"
 title: "Approvals by reach: a session answer for folders and hosts, and a box that says why it asks"
 status: accepted
-implementation: not-started
+implementation: partial
 authors: [Fable]
 created: 2026-12-22
 updated: 2026-12-22
@@ -73,7 +73,9 @@ parent. No credential becomes readable by a contained command.
   asked once, each time.
 - A folder with `"write"` is never covered for the session.
 - The approval lives in the session's journal. A resume keeps it and says so
-  in one start row. It is not written to any file. Keeping a folder for good
+  in one start row. It is not written to any file. An approval by a
+  command's words still ends at a resume (`ResumeHoldsNothing`, which is
+  about those only). Keeping a folder for good
   is the tool-roots answer of
   [#956](https://github.com/writfold-dev/writfold/issues/956).
 - `/status` lists the session's approvals, and `/forget N` drops one.

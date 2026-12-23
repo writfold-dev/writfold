@@ -15,6 +15,8 @@ pub enum Row {
     Say,
     /// The checkbox "This command": wider than this call.
     Wider,
+    /// The checkbox "These folders": wider than this call too (#981).
+    Folders,
 }
 
 /// Whether "this command for the session" is offered: the command is one
@@ -36,7 +38,16 @@ pub fn rows(ask: &AskRow) -> Vec<Row> {
     if wider(ask) {
         rows.push(Row::Wider);
     }
+    if !ask.detail.offered.is_empty() {
+        rows.push(Row::Folders);
+    }
     rows
+}
+
+/// Whether this is the host's question whose yes widens what commands see
+/// (#956).
+pub fn grant(ask: &AskRow) -> bool {
+    ask.question.as_ref().is_some_and(|question| question.grant)
 }
 
 /// Whether one unconfirmed key must not approve this call: it runs outside
@@ -58,6 +69,8 @@ pub struct Draft {
     pub picked: Vec<usize>,
     /// "This command" is ticked.
     pub ticked: bool,
+    /// "These folders" is ticked.
+    pub folders: bool,
     pub scroll: usize,
     /// How many rows the command takes, as last laid out.
     pub(super) total: usize,
@@ -75,8 +88,12 @@ pub struct Draft {
 
 impl Draft {
     pub fn new(ask: &AskRow) -> Self {
-        // A question starts on its first row, a permission on No.
-        let no = rows(ask).iter().position(|row| *row == Row::No);
+        // A question starts on its first row; a permission on No, and so
+        // does a grant (#956), whose second option is its no.
+        let no = match grant(ask) {
+            true => Some(1),
+            false => rows(ask).iter().position(|row| *row == Row::No),
+        };
         Draft {
             request: ask.request,
             focus: no.unwrap_or(0),
@@ -84,6 +101,7 @@ impl Draft {
             typed: String::new(),
             picked: Vec::new(),
             ticked: false,
+            folders: false,
             scroll: 0,
             total: 0,
             seen_end: ask.question.is_some(),
@@ -150,6 +168,7 @@ impl Draft {
             request: self.request,
             answer,
             words: self.words.clamp(FIRST_WORDS, all.max(FIRST_WORDS)),
+            folders: false,
             said,
             choice: None,
             digest: ask.detail.digest.clone(),
@@ -163,7 +182,15 @@ impl Draft {
         } else {
             Answer::Once
         };
-        self.reply(ask, answer, None)
+        let mut reply = self.reply(ask, answer, None);
+        reply.folders = self.folders && !ask.detail.offered.is_empty();
+        reply
+    }
+
+    /// How many boxes are ticked.
+    pub(super) fn grants(&self, ask: &AskRow) -> usize {
+        let folders = self.folders && !ask.detail.offered.is_empty();
+        usize::from(self.ticked && wider(ask)) + usize::from(folders)
     }
 
     /// No. A tick is never sent with it.
@@ -183,6 +210,7 @@ impl Draft {
             request: self.request,
             answer: Answer::Refuse,
             words: 0,
+            folders: false,
             said: None,
             choice: Some(choice),
             digest: String::new(),

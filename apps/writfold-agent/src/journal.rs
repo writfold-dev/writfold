@@ -19,6 +19,7 @@ mod compaction;
 mod decode;
 mod released;
 mod setup;
+mod shows;
 mod stood;
 #[cfg(test)]
 mod tests;

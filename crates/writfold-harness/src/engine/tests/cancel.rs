@@ -108,12 +108,12 @@ fn stopping_a_child_cancels_its_running_call_and_tells_the_parent_what_is_known(
     assert_eq!(told.status, Status::Error);
     assert!(
         told.text.starts_with(
-            "stopped by the operator\nRun(cargo test -p harbor timeout) was interrupted. Effects unknown. No result was recorded.\n# agent=tester "
+            "stopped by the operator\nRun(cargo test -p harbor timeout) was stopped. It could not write; only its output is unknown.\n# agent=tester "
         ),
         "{}",
         told.text
     );
-    assert!(told.text.contains("uncertain=1"), "{}", told.text);
+    assert!(told.text.contains("uncertain=0"), "{}", told.text);
     // One manifest, and the coverage is the receipt's alone.
     assert_eq!(told.text.matches("# agent=").count(), 1, "{}", told.text);
     assert!(!told.text.contains("# coverage"), "{}", told.text);
@@ -232,4 +232,54 @@ fn a_childs_report_is_its_text_after_its_last_released_result() {
     );
     assert!(text.contains("runs=1"), "{text}");
     assert!(!text.contains("First I will"), "{text}");
+}
+
+#[test]
+fn a_stopped_call_that_could_write_is_counted_and_what_was_said_is_kept() {
+    let (mut engine, _) = Engine::new();
+    let child = with_child(&mut engine);
+    engine.step(Event::ModelText {
+        agent: child,
+        text: "The limit is set in src/config.rs.".into(),
+    });
+    // A result released after the words leaves no words since (#972).
+    let first = running(&mut engine, child, "cargo metadata");
+    let returned = must(
+        asked(&engine.step(Event::ToolReturned {
+            call: first,
+            outcome: done(),
+        })),
+        "the result was not recorded",
+    );
+    engine.step(pass(child, Site::PostTool, returned, Some(first)));
+    let judged = must(
+        asked(&engine.step(Event::ModelCall {
+            agent: child,
+            tool: "run".into(),
+            kind: Kind::Shell,
+            subject: "cargo fmt".into(),
+            args: r#"{"write":true}"#.into(),
+        })),
+        "the command was not judged",
+    );
+    let Some(Phase::Judging(call, _)) = engine.phase(child) else {
+        return;
+    };
+    engine.step(pass(child, Site::PreTool, judged, Some(call)));
+    let stopped = engine.step(Event::Interrupt { agent: child });
+    let told = (stopped.iter()).find_map(|command| match command {
+        Command::Consult {
+            site: Site::SubagentReturn,
+            outcome: Some(outcome),
+            ..
+        } => Some(outcome.text.clone()),
+        _ => None,
+    });
+    let told = told.unwrap_or_default();
+    assert!(told.contains("Effects unknown"), "{told}");
+    assert!(
+        told.contains("The limit is set in src/config.rs."),
+        "{told}"
+    );
+    assert!(told.contains("uncertain=1"), "{told}");
 }

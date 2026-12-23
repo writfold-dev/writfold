@@ -24,6 +24,8 @@ pub mod retry;
 pub mod run;
 pub mod session;
 pub mod splice;
+pub mod stopped;
+pub mod tool_root;
 pub mod web;
 
 /// Admission of one call of any kind (#464): the six prerequisites of

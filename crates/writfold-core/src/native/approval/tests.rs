@@ -155,3 +155,82 @@ fn a_project_file_may_not_declare_held() {
     assert!(!project_ok(Standing::Held));
     assert!(project_ok(Standing::Ask) && project_ok(Standing::Off));
 }
+
+fn folder(path: &[u64]) -> Folder {
+    Folder {
+        path: path.to_vec(),
+        write: false,
+        secret: false,
+    }
+}
+
+#[test]
+fn approved_folders_cover_what_lies_under_them_read_only() {
+    let granted = [alloc::vec![1, 2], alloc::vec![3]];
+    let covers = |asked: &[Folder]| covers_folders(&granted, asked);
+    assert!(covers(&[folder(&[1, 2])]));
+    assert!(covers(&[folder(&[1, 2, 9]), folder(&[3, 4])]));
+    assert!(!covers(&[folder(&[1])]), "a parent");
+    assert!(!covers(&[folder(&[1, 20])]), "a sibling");
+    assert!(!covers(&[folder(&[1, 2]), folder(&[4])]), "one of two");
+    assert!(!covers(&[]), "nothing asked");
+    for (write, secret) in [(true, false), (false, true)] {
+        let asked = Folder {
+            write,
+            secret,
+            ..folder(&[1, 2])
+        };
+        assert!(!grantable(&asked));
+        assert!(!covers(&[asked]));
+    }
+    assert!(
+        !covers_folders(&[Vec::new()], &[folder(&[1])]),
+        "no root grant"
+    );
+}
+
+#[test]
+fn hosts_are_covered_by_equality() {
+    assert!(covers_hosts(&[1, 2], &[2, 1, 2]));
+    assert!(!covers_hosts(&[1, 2], &[3]));
+    assert!(!covers_hosts(&[2], &[1]));
+    assert!(!covers_hosts(&[1], &[]));
+}
+
+#[test]
+fn a_declared_prefix_passes_one_plain_argv_only() {
+    assert!(declared(&[1, 2], Some(&[1, 2, 3])));
+    assert!(!declared(&[1, 2], Some(&[1, 3])));
+    assert!(!declared(&[], Some(&[1])));
+    assert!(!declared(&[1], None));
+}
+
+#[test]
+fn a_cover_clears_its_own_rung_and_a_child_gets_what_it_holds() {
+    let both = session_rungs(true, true);
+    assert!(both.folders && both.network && !both.write && !both.outside);
+    assert!(!session_rungs(true, false).network);
+    let none = Grants {
+        read: false,
+        write: false,
+        shell: true,
+        network: false,
+        kb: false,
+        gate: false,
+        plan: false,
+        skill: false,
+        spawn: false,
+        mail: false,
+        deliver: false,
+        publish: false,
+        commit: false,
+        ask: false,
+    };
+    assert_eq!(child_rungs(none, both), session_rungs(false, false));
+    let held = Grants {
+        read: true,
+        network: true,
+        ..none
+    };
+    assert_eq!(child_rungs(held, both), both);
+}
