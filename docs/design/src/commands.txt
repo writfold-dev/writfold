@@ -286,7 +286,8 @@ b │
 b │    A person read this report before it was posted.
 b │
 b │
-b │  sends       the title and the text above and nothing else, as you, through gh
+b │  sends       the title and the text above and nothing else, as you, through gh, outside the
+b │              sandbox with the network
 b │  first       the tracker is searched for the fingerprint; a match is not posted again
 b │  without it  the draft stays on this machine
 b │    1. Yes, post this report
@@ -298,15 +299,16 @@ o ~/work/harbor · fix/timeout-default · 2 changed
 s gpt-6.3-astra · Using ChatGPT plan · auto · ctx 9%
 t Report(send 3fa9c1d2e07b44aa) · ↑↓ move · enter confirm · y yes · n no · ctrl+o whole · esc no
 
-## reportsent | A report is sent, or is already known | planned | The host posts it and records the issue it became: #890.
+## reportsent | A report is sent, or is already known | built  | The host posts it and records the issue it became: #890.
 One host block with the issue. A fault that is already on the tracker is not posted twice: the draft is marked with the issue that holds it, and nothing leaves.
-h ◆ Report(sent 3fa9c1d2)
+h ◆ Report(sent 3fa9c1d2e07b44aa)
 d   ⎿ search: a second call returns fewer rows than its receipt says
 d   ⎿ https://github.com/writfold-dev/writfold/issues/1204
-g   ⎿ complete · posted by gh as you · approved once by you (#44) · #45
-h ◆ Report(not sent 55aa90c1)
-d   ⎿ already on the tracker as #1187, open: the fingerprint is the same
-g   ⎿ complete · nothing was posted · the draft is marked #1187 · #47
+g   ⎿ complete · posted by gh as you · approved once by you
+h ◆ Report(not sent 55aa90c1d2e3f405)
+d   ⎿ already on the tracker, with the same fingerprint:
+d     https://github.com/writfold-dev/writfold/issues/1187
+g   ⎿ complete · nothing was posted · the draft is marked with the issue
 =
 p ❯ █
 =
@@ -348,7 +350,8 @@ b │    A person read this report before it was posted.
 b │
 b │
 b │  sends       the title and the text above and nothing
-b │              else, as you, through gh
+b │              else, as you, through gh, outside the
+b │              sandbox with the network
 b │  first       the tracker is searched for the fingerprint;
 b │              a match is not posted again
 b │  without it  the draft stays on this machine
@@ -391,7 +394,8 @@ d |
 d |    A person read this report before it was posted.
 d |
 d |
-d |  sends       the title and the text above and nothing else, as you, through gh
+d |  sends       the title and the text above and nothing else, as you, through gh, outside the
+d |              sandbox with the network
 d |  first       the tracker is searched for the fingerprint; a match is not posted again
 d |  without it  the draft stays on this machine
 d |    1. Yes, post this report

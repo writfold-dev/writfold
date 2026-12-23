@@ -1,7 +1,9 @@
 //! `/reports` on the loop's side (#890): the drafts listed under the prompt,
 //! the box that shows one as it would be posted, and what its answers do.
 mod edit;
+pub mod send;
 
+use super::{Live, Msg};
 use crate::{
     inline::Inline,
     present::{Present, Step},
@@ -9,6 +11,7 @@ use crate::{
 };
 use std::io::Write;
 use std::path::{Path, PathBuf};
+use std::sync::mpsc::{Receiver, channel};
 use writfold_core::native::approval::Standing;
 use writfold_core::native::report::{State, Verdict, Why};
 use writfold_harness_view::{
@@ -23,11 +26,27 @@ use writfold_kb::{
     report::{self, Record},
 };
 
+/// What the session's thread is asked to do with a draft.
+pub enum Job {
+    /// Post it: the operator approved the bytes with this digest.
+    Post { id: String, digest: String },
+    /// Look on the tracker for one a send left `sending`.
+    Settle { id: String },
+}
+
+/// What came of it, as the block says it.
+pub struct Said {
+    pub head: String,
+    pub rows: Vec<String>,
+}
+
 /// Where the drafts are, and whether the open list was read.
 pub struct Reports {
     kb: PathBuf,
     cwd: PathBuf,
     read: bool,
+    /// What the session's thread still owes an answer to.
+    asked: Vec<Receiver<Said>>,
 }
 
 /// The operator's deny list for reports; none is configured yet (#892).
@@ -61,8 +80,7 @@ fn settled(record: &Record) -> Option<String> {
     });
     let issue = issue.unwrap_or_else(|| "an issue".to_owned());
     match record.state {
-        State::Draft | State::Opened => None,
-        State::Sending => Some("a send was not confirmed".to_owned()),
+        State::Draft | State::Opened | State::Sending => None,
         State::Sent => Some(format!("sent as {issue}")),
         State::Known => Some(format!("already on the tracker as {issue}")),
         State::Dropped => Some("dropped".to_owned()),
@@ -71,6 +89,7 @@ fn settled(record: &Record) -> Option<String> {
 
 fn listed(record: &Record) -> Listed {
     let right = match (record.by.as_str(), record.seen.len()) {
+        _ if record.state == State::Sending => "not confirmed".to_owned(),
         ("host", _) => "host".to_owned(),
         (_, 1) => String::new(),
         (_, 2) => "twice".to_owned(),
@@ -108,6 +127,30 @@ fn list(kb: &Path, cwd: &Path) -> Drafts {
     }
 }
 
+fn state(kb: &Path, cwd: &Path, id: &str) -> Option<State> {
+    let drafts = report::drafts_at(kb, cwd).ok()?;
+    Some(drafts.load(id).ok()??.state)
+}
+
+/// How the draft would go, with `gh` signed in or without it.
+fn how(through_gh: bool, note: &mut impl FnMut(&str, String)) {
+    if through_gh {
+        note(
+            "sends",
+            "the title and the text above and nothing else, as you, through gh, outside the sandbox with the network".to_owned(),
+        );
+        note(
+            "first",
+            "the tracker is searched for the fingerprint; a match is not posted again".to_owned(),
+        );
+    } else {
+        note(
+            "sends",
+            "nothing: gh is missing or not signed in; you get the tracker's new-issue address with this title and text in it".to_owned(),
+        );
+    }
+}
+
 /// The box of a draft, or why it has none.
 fn review(kb: &Path, cwd: &Path, id: &str) -> Result<Review, String> {
     let drafts = report::drafts_at(kb, cwd).map_err(|why| why.to_string())?;
@@ -117,16 +160,12 @@ fn review(kb: &Path, cwd: &Path, id: &str) -> Result<Review, String> {
     let mut note = |name: &str, says: String| notes.push((name.to_owned(), says));
     let post = match report::verdict(&prepared, Standing::Ask, false) {
         Verdict::Send | Verdict::Ask => {
-            note(
-                "sends",
-                "the title and the text above and nothing else, as you, through gh".to_owned(),
-            );
-            note(
-                "first",
-                "the tracker is searched for the fingerprint; a match is not posted again"
-                    .to_owned(),
-            );
-            Some("Yes, post this report".to_owned())
+            let through = report::Gh::default().signed_in();
+            how(through, &mut note);
+            Some(match through {
+                true => "Yes, post this report".to_owned(),
+                false => "Open it in the browser, filled in".to_owned(),
+            })
         }
         Verdict::Refuse(Why::NotOurs) => {
             let to = match record.source {
@@ -172,6 +211,26 @@ impl Reports {
             kb: at.kb.clone(),
             cwd: at.cwd.clone(),
             read: false,
+            asked: Vec::new(),
+        }
+    }
+
+    /// Say what a send came to, once it has.
+    pub fn hear(&mut self, present: &mut Present, scene: &mut Scene) {
+        self.asked.retain(|from| match from.try_recv() {
+            Ok(said) => {
+                scene.reported(&said.head, &said.rows);
+                present.clock.mark(Cause::Stream);
+                false
+            }
+            Err(why) => why == std::sync::mpsc::TryRecvError::Empty,
+        });
+    }
+
+    fn ask(&mut self, live: &Live, job: Job) {
+        let (to, from) = channel();
+        if live.to.send(Msg::Report((job, to))).is_ok() {
+            self.asked.push(from);
         }
     }
 
@@ -185,33 +244,50 @@ impl Reports {
         self.read = choosing;
     }
 
-    /// `/reports ID` opens a box; an answer of the box acts.
+    /// `/reports ID` opens a box; an answer of the box acts. A send waits
+    /// for no turn: while one runs it is refused, and the box stays.
     pub fn step<W: Write>(
-        &self,
+        &mut self,
         step: Step,
         (present, screen): (&mut Present, &mut Inline<W>),
-        scene: &mut Scene,
+        (scene, live, busy): (&mut Scene, &Live, bool),
     ) {
         match step {
-            Step::Slash(Command::Report(id)) => self.open(present, scene, &id),
-            Step::Report(Choice::Edit) => self.edit((present, screen), scene),
-            Step::Report(choice) => self.choose(present, scene, choice),
+            Step::Slash(Command::Report(id)) => self.open(present, scene, (live, &id)),
+            Step::Report(Choice::Edit) => self.edit((present, screen), scene, live),
+            Step::Report(Choice::Post) if busy => {
+                present.say("a turn is running: post it when it has ended".to_owned());
+            }
+            Step::Report(choice) => self.choose(present, scene, (live, choice)),
             _ => {}
         }
     }
 
-    /// Open the box on the draft `id`.
-    fn open(&self, present: &mut Present, scene: &mut Scene, id: &str) {
-        match review(&self.kb, &self.cwd, id) {
-            Ok(review) => present.show_review(review),
-            Err(why) => scene.note(&writfold_harness_view::decide::escape(&why)),
+    /// Open the box on the draft `id`; one a send left `sending` is looked
+    /// for on the tracker first.
+    fn open(&mut self, present: &mut Present, scene: &mut Scene, (live, id): (&Live, &str)) {
+        if state(&self.kb, &self.cwd, id) == Some(State::Sending) {
+            scene.note(&format!(
+                "report {id}: looking for it on the tracker\u{2026}"
+            ));
+            self.ask(live, Job::Settle { id: id.to_owned() });
+        } else {
+            match review(&self.kb, &self.cwd, id) {
+                Ok(review) => present.show_review(review),
+                Err(why) => scene.note(&writfold_harness_view::decide::escape(&why)),
+            }
         }
         present.clock.mark(Cause::Input);
     }
 
     /// The draft in the box, in the operator's editor; the box then shows
     /// what it holds now.
-    fn edit<W: Write>(&self, (present, screen): (&mut Present, &mut Inline<W>), scene: &mut Scene) {
+    fn edit<W: Write>(
+        &mut self,
+        (present, screen): (&mut Present, &mut Inline<W>),
+        scene: &mut Scene,
+        live: &Live,
+    ) {
         let Some(id) = present.reviewed().map(str::to_owned) else {
             return;
         };
@@ -225,11 +301,16 @@ impl Reports {
             let why = format!("report {id}: {why}");
             scene.note(&writfold_harness_view::decide::escape(&why));
         }
-        self.open(present, scene, &id);
+        self.open(present, scene, (live, &id));
     }
 
     /// What an answer of the box does.
-    fn choose(&self, present: &mut Present, scene: &mut Scene, choice: Choice) {
+    fn choose(
+        &mut self,
+        present: &mut Present,
+        scene: &mut Scene,
+        (live, choice): (&Live, Choice),
+    ) {
         let Some(review) = present.close_review() else {
             return;
         };
@@ -244,7 +325,17 @@ impl Reports {
                     Err(why) => format!("report {id} was not dropped: {why}"),
                 }
             }
-            Choice::Post => format!("report {id}: not built yet; nothing was sent"),
+            Choice::Post => {
+                let digest = review.digest.clone();
+                self.ask(
+                    live,
+                    Job::Post {
+                        id: id.clone(),
+                        digest,
+                    },
+                );
+                format!("report {id}: sending\u{2026}")
+            }
             // The editor's, above.
             Choice::Edit => return,
         };

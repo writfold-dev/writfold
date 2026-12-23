@@ -1,6 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="876" height="894" viewBox="0 0 876 894" role="img" aria-label="The report box without colour, in ASCII: The focus is its &gt;, and No is where it starts. Nothing in the box is said by colour.">
+<svg xmlns="http://www.w3.org/2000/svg" width="876" height="916" viewBox="0 0 876 916" role="img" aria-label="The report box without colour, in ASCII: The focus is its &gt;, and No is where it starts. Nothing in the box is said by colour.">
 <title>The report box without colour, in ASCII: The focus is its &gt;, and No is where it starts. Nothing in the box is said by colour.</title>
-<rect width="876" height="894" rx="10" fill="#1A1917"/>
+<rect width="876" height="916" rx="10" fill="#1A1917"/>
 <g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="14" fill="#E8E4DA">
 <text y="33" xml:space="preserve"><tspan x="18.0" fill="#918D84">* Report(send 3fa9c1d2e07b44aa)</tspan></text>
 <text y="55" xml:space="preserve"><tspan x="18.0" fill="#918D84">+- you asked</tspan></text>
@@ -30,16 +30,17 @@
 <text y="583" xml:space="preserve"><tspan x="18.0" fill="#918D84">|    A person read this report before it was posted.</tspan></text>
 <text y="605" xml:space="preserve"><tspan x="18.0" fill="#918D84">|</tspan></text>
 <text y="627" xml:space="preserve"><tspan x="18.0" fill="#918D84">|</tspan></text>
-<text y="649" xml:space="preserve"><tspan x="18.0" fill="#918D84">|  sends       the title and the text above and nothing else, as you, through gh</tspan></text>
-<text y="671" xml:space="preserve"><tspan x="18.0" fill="#918D84">|  first       the tracker is searched for the fingerprint; a match is not posted again</tspan></text>
-<text y="693" xml:space="preserve"><tspan x="18.0" fill="#918D84">|  without it  the draft stays on this machine</tspan></text>
-<text y="715" xml:space="preserve"><tspan x="18.0" fill="#918D84">|    1. Yes, post this report</tspan></text>
-<text y="737" xml:space="preserve"><tspan x="18.0" fill="#918D84">|  &gt; 2. No, keep the draft</tspan></text>
-<text y="759" xml:space="preserve"><tspan x="18.0" fill="#918D84">|    3. No, and drop the draft</tspan></text>
-<text y="781" xml:space="preserve"><tspan x="18.0" fill="#918D84">|    4. No, and edit it first</tspan></text>
-<text y="803" xml:space="preserve"><tspan x="18.0" fill="#918D84">+-</tspan></text>
-<text y="825" xml:space="preserve"><tspan x="18.0" fill="#918D84">+- ~/work/harbor - fix/timeout-default - 2 changed</tspan></text>
-<text y="847" xml:space="preserve"><tspan x="18.0" fill="#918D84">|  gpt-6.3-astra - Using ChatGPT plan - auto - ctx 9% #.......</tspan></text>
-<text y="869" xml:space="preserve"><tspan x="18.0" fill="#918D84">+- &gt; Report(send 3fa9c1d2e07b44aa) - up/down move - enter confirm - y yes - n no - esc no</tspan></text>
+<text y="649" xml:space="preserve"><tspan x="18.0" fill="#918D84">|  sends       the title and the text above and nothing else, as you, through gh, outside the</tspan></text>
+<text y="671" xml:space="preserve"><tspan x="18.0" fill="#918D84">|              sandbox with the network</tspan></text>
+<text y="693" xml:space="preserve"><tspan x="18.0" fill="#918D84">|  first       the tracker is searched for the fingerprint; a match is not posted again</tspan></text>
+<text y="715" xml:space="preserve"><tspan x="18.0" fill="#918D84">|  without it  the draft stays on this machine</tspan></text>
+<text y="737" xml:space="preserve"><tspan x="18.0" fill="#918D84">|    1. Yes, post this report</tspan></text>
+<text y="759" xml:space="preserve"><tspan x="18.0" fill="#918D84">|  &gt; 2. No, keep the draft</tspan></text>
+<text y="781" xml:space="preserve"><tspan x="18.0" fill="#918D84">|    3. No, and drop the draft</tspan></text>
+<text y="803" xml:space="preserve"><tspan x="18.0" fill="#918D84">|    4. No, and edit it first</tspan></text>
+<text y="825" xml:space="preserve"><tspan x="18.0" fill="#918D84">+-</tspan></text>
+<text y="847" xml:space="preserve"><tspan x="18.0" fill="#918D84">+- ~/work/harbor - fix/timeout-default - 2 changed</tspan></text>
+<text y="869" xml:space="preserve"><tspan x="18.0" fill="#918D84">|  gpt-6.3-astra - Using ChatGPT plan - auto - ctx 9% #.......</tspan></text>
+<text y="891" xml:space="preserve"><tspan x="18.0" fill="#918D84">+- &gt; Report(send 3fa9c1d2e07b44aa) - up/down move - enter confirm - y yes - n no - esc no</tspan></text>
 </g>
 </svg>

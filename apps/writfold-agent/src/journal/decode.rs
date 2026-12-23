@@ -24,6 +24,7 @@ pub enum Line {
         tool: String,
         subject: String,
     },
+    Report(super::reporting::Sending),
     /// Where the session stood (#849).
     Stood(super::Stood),
     /// A call the journal left uncertain was reconciled to the receipt its
@@ -360,6 +361,9 @@ pub fn line(raw: &str) -> Result<Line, String> {
     }
     if let Some(released) = value.get("released") {
         return super::released::decode(released).map(Line::Released);
+    }
+    if let Some(report) = value.get("report") {
+        return super::reporting::decode(report).map(Line::Report);
     }
     if let Some(stood) = value.get("stood") {
         return super::Stood::decode(stood).map(Line::Stood);

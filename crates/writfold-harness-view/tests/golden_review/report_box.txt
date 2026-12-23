@@ -1,4 +1,4 @@
-== 100 (36 rows)
+== 100 (37 rows)
  |● Report(send 3fa9c1d2e07b44aa)
  :aaSSSSSS
  |╭─ you asked
@@ -55,7 +55,9 @@
  :fffff
  |│
  :f
- |│  sends       the title and the text above and nothing else, as you, through gh
+ |│  sends       the title and the text above and nothing else, as you, through gh, outside the
+ :fffdddddddddddd
+ |│              sandbox with the network
  :fffdddddddddddd
  |│  first       the tracker is searched for the fingerprint; a match is not posted again
  :fffdddddddddddd
@@ -71,7 +73,7 @@ F|│  ❯ 2. No, keep the draft
  :fffaaSSSSSSSSSSSSSSSSSSSSSSSS
  |╰─
  :ff
-== 59 (41 rows)
+== 59 (42 rows)
  |● Report(send 3fa9c1d2e07b44aa)
  :aaSSSSSS
  |╭─ you asked
@@ -136,7 +138,9 @@ F|│  ❯ 2. No, keep the draft
  :f
  |│  sends       the title and the text above and nothing
  :fffdddddddddddd
- |│              else, as you, through gh
+ |│              else, as you, through gh, outside the
+ :fffdddddddddddd
+ |│              sandbox with the network
  :fffdddddddddddd
  |│  first       the tracker is searched for the fingerprint;
  :fffdddddddddddd
@@ -154,7 +158,7 @@ F|│  ❯ 2. No, keep the draft
  :fffaaSSSSSSSSSSSSSSSSSSSSSSSS
  |╰─
  :ff
-== 100 ascii (36 rows)
+== 100 ascii (37 rows)
  |* Report(send 3fa9c1d2e07b44aa)
  :aaSSSSSS
  |+- you asked
@@ -211,7 +215,9 @@ F|│  ❯ 2. No, keep the draft
  :fffff
  ||
  :f
- ||  sends       the title and the text above and nothing else, as you, through gh
+ ||  sends       the title and the text above and nothing else, as you, through gh, outside the
+ :fffdddddddddddd
+ ||              sandbox with the network
  :fffdddddddddddd
  ||  first       the tracker is searched for the fingerprint; a match is not posted again
  :fffdddddddddddd

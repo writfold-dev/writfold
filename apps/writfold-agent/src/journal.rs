@@ -18,6 +18,7 @@ mod codec;
 mod compaction;
 mod decode;
 mod released;
+mod reporting;
 mod setup;
 mod shows;
 mod stood;
@@ -187,6 +188,11 @@ impl FileJournal {
         Ok(())
     }
 
+    /// Say that a report is about to be sent, on the disk before it is.
+    pub fn report_sending(&mut self, id: &str, digest: &str) -> Result<(), String> {
+        self.write(&reporting::encode(id, digest), true)
+    }
+
     /// Where the journal first failed to be written, once.
     pub fn broke(&mut self) -> Option<&'static Location<'static>> {
         self.failed.take()
@@ -289,7 +295,7 @@ fn judged(bytes: &[u8], held: bool) -> Result<(Read, usize), Refused> {
     for line in rows.into_iter().flatten() {
         match &line {
             Line::Applied(event) => read.events.push(event.clone()),
-            Line::Released(_) | Line::Reconciled { .. } | Line::Stood(_) => {}
+            Line::Released(_) | Line::Reconciled { .. } | Line::Report(_) | Line::Stood(_) => {}
             Line::Intent {
                 call,
                 tool,

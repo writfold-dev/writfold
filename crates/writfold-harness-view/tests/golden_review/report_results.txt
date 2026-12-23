@@ -1,0 +1,55 @@
+== 100 (8 rows)
+ |◆ Report(sent 3fa9c1d2e07b44aa)
+ :hhSSSSSS
+ |  ⎿ search: a second call returns fewer rows than its receipt says
+ :ffffdddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
+ |  ⎿ https://github.com/writfold-dev/writfold/issues/1204
+ :ffffdddddddddddddddddddddddddddddddddddddddddddddddddddd
+ |  ⎿ complete · posted by gh as you · approved once by you
+ :ffffddddddddddddddddddddddddddddddddddddddddddddddddddddd
+ |◆ Report(not sent 55aa90c1d2e3f405)
+ :hhSSSSSS
+ |  ⎿ already on the tracker, with the same fingerprint:
+ :ffffdddddddddddddddddddddddddddddddddddddddddddddddddd
+ |    https://github.com/writfold-dev/writfold/issues/1187
+ :ffffdddddddddddddddddddddddddddddddddddddddddddddddddddd
+ |  ⎿ complete · nothing was posted · the draft is marked with the issue
+ :ffffdddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
+== 59 (10 rows)
+ |◆ Report(sent 3fa9c1d2e07b44aa)
+ :hhSSSSSS
+ |  ⎿ search: a second call returns fewer rows than its
+ :ffffddddddddddddddddddddddddddddddddddddddddddddddddd
+ |    receipt says
+ :ffffdddddddddddd
+ |  ⎿ https://github.com/writfold-dev/writfold/issues/1204
+ :ffffdddddddddddddddddddddddddddddddddddddddddddddddddddd
+ |  ⎿ complete · posted by gh as you · approved once by you
+ :ffffddddddddddddddddddddddddddddddddddddddddddddddddddddd
+ |◆ Report(not sent 55aa90c1d2e3f405)
+ :hhSSSSSS
+ |  ⎿ already on the tracker, with the same fingerprint:
+ :ffffdddddddddddddddddddddddddddddddddddddddddddddddddd
+ |    https://github.com/writfold-dev/writfold/issues/1187
+ :ffffdddddddddddddddddddddddddddddddddddddddddddddddddddd
+ |  ⎿ complete · nothing was posted · the draft is marked
+ :ffffddddddddddddddddddddddddddddddddddddddddddddddddddd
+ |    with the issue
+ :ffffdddddddddddddd
+== 100 ascii (8 rows)
+ |+ Report(sent 3fa9c1d2e07b44aa)
+ :hhSSSSSS
+ |  | search: a second call returns fewer rows than its receipt says
+ :ffffdddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
+ |  | https://github.com/writfold-dev/writfold/issues/1204
+ :ffffdddddddddddddddddddddddddddddddddddddddddddddddddddd
+ |  | complete - posted by gh as you - approved once by you
+ :ffffddddddddddddddddddddddddddddddddddddddddddddddddddddd
+ |+ Report(not sent 55aa90c1d2e3f405)
+ :hhSSSSSS
+ |  | already on the tracker, with the same fingerprint:
+ :ffffdddddddddddddddddddddddddddddddddddddddddddddddddd
+ |    https://github.com/writfold-dev/writfold/issues/1187
+ :ffffdddddddddddddddddddddddddddddddddddddddddddddddddddd
+ |  | complete - nothing was posted - the draft is marked with the issue
+ :ffffdddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd

@@ -39,7 +39,12 @@ fn it_shows_every_line_and_starts_on_keeping() {
     assert_eq!(review.key(&Key::Enter), Some(Choice::Keep));
     assert_eq!(review.key(&Key::Esc), Some(Choice::Keep));
     assert_eq!(review.key(&Key::No), Some(Choice::Keep));
-    assert_eq!(review.key(&Key::Yes), None, "y posts nothing by itself");
+    assert_eq!(review.key(&Key::Char('n')), Some(Choice::Keep));
+    assert_eq!(
+        review.key(&Key::Char('y')),
+        None,
+        "y posts nothing by itself"
+    );
     assert_eq!(review.key(&Key::Enter), Some(Choice::Post));
     assert_eq!(review.key(&Key::Digit(3)), None);
     assert_eq!(review.key(&Key::Enter), Some(Choice::Drop));

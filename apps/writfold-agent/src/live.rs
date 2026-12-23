@@ -31,11 +31,16 @@ use writfold_harness::{
 /// How long an idle worker waits before it lets the engine's clock move.
 const IDLE: Duration = Duration::from_millis(250);
 
+/// A job on a report draft, and where its answer goes.
+pub type Asked = (reports::Job, Sender<reports::Said>);
+
 /// What the terminal tells the worker.
 pub enum Msg {
     Event(Event),
     /// Load this skill for the main agent (#851).
     Load(String),
+    /// Send or settle a report draft, and say what came of it (#890).
+    Report(Asked),
     /// The session is over: close it through its own site.
     Quit,
 }
@@ -235,6 +240,7 @@ fn work(
         up.store(true, Ordering::SeqCst);
         match waited(later.pop_front(), &from, (&mut policy, &cancel)) {
             Next::Event(event) => driver.push(event),
+            Next::Report(asked) => reports::send::answer(asked, &at, &mut policy, &mut file),
             Next::Tick => {
                 let ms = u64::try_from(began.elapsed().as_millis()).unwrap_or(u64::MAX);
                 driver.beat(ms, &engine);
@@ -261,6 +267,7 @@ fn sink(seen: &Sender<Vec<View>>) -> crate::provider::Sink {
 /// What a quiet worker does next.
 enum Next {
     Event(Event),
+    Report(Asked),
     Tick,
     Over,
 }
@@ -279,6 +286,7 @@ fn waited(
             Next::Event(event)
         }
         Ok(Msg::Load(id)) => Next::Event(load(policy, id)),
+        Ok(Msg::Report(asked)) => Next::Report(asked),
         Ok(Msg::Quit) | Err(RecvTimeoutError::Disconnected) => Next::Over,
         Err(RecvTimeoutError::Timeout) => Next::Tick,
     }

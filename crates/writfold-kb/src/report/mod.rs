@@ -1,15 +1,16 @@
 //! Reports about the tool (#878, `docs/rfcs/2026-12-22-agent-reports.md`).
 //! A draft is one redacted file in the KB's private Git directory. The verbs
-//! draft, list, show, drop and mark one, and none of them sends anything:
-//! nothing here opens a connection. Tested, not proved; whether a draft may
-//! be posted is `writfold_core::native::report::sendable`, which the sender
-//! asks and no verb here does.
+//! draft, list, show, drop and mark one, and none of them sends anything.
+//! [`send`] is the one path to the tracker, for the harness's box. Tested,
+//! not proved; whether a draft may be posted is
+//! `writfold_core::native::report::sendable`, which it asks.
 //!
 //! [`redact`], [`fingerprint`] and [`denied`] are pure.
 mod about;
 mod change;
 mod find;
 mod fingerprint;
+mod gh;
 mod host;
 mod keep;
 mod known;
@@ -18,6 +19,7 @@ mod prepared;
 mod record;
 mod redact;
 mod secret;
+mod send;
 mod settings;
 mod store;
 mod verb;
@@ -25,13 +27,15 @@ mod verb;
 pub use about::declared;
 pub use change::{drop_draft, reword};
 pub use fingerprint::fingerprint;
+pub use gh::Gh;
 pub use host::{Class, Fault, keep_fault};
 pub use keep::{Kept, drafts_at, keep, keep_in, waiting};
-pub use posted::{TRACKER, body, title};
+pub use posted::{LABEL, TRACKER, body, title};
 pub use prepared::{Prepared, prepare, verdict};
 pub use record::{Kind, Record, SCHEMA, Sighting, Source};
 pub use redact::{Known, Redaction, Redactor, redact, secret_shaped};
 pub use secret::{secret_values, sign_in_values};
+pub use send::{Sent, Tracker, Unreached, send, settle};
 pub use settings::{SETTINGS, SETTINGS_SCHEMA};
 pub use store::Drafts;
 pub use verb::{CAP, Draft, ReportVerb, execute};

@@ -21,7 +21,7 @@ The commands of the composer and the screens they add, as planned in the [daily 
 | [A report is drafted](#reportcall) | built |
 | [/reports](#reports) | built |
 | [Permission: send a report](#reportbox) | built |
-| [A report is sent, or is already known](#reportsent) | planned |
+| [A report is sent, or is already known](#reportsent) | built |
 | [The report box at sixty columns](#reportbox60) | built |
 | [The report box without colour, in ASCII](#reportascii) | built |
 | [An answer with markdown, at eighty columns](#markdown) | built |
@@ -185,7 +185,7 @@ The title and the body, line for line as they would be posted, then what happens
 <a id="reportsent"></a>
 ## A report is sent, or is already known
 
-**Planned.** The host posts it and records the issue it became: [#890](https://github.com/writfold-dev/writfold/issues/890).
+**Built.** The host posts it and records the issue it became: [#890](https://github.com/writfold-dev/writfold/issues/890).
 
 One host block with the issue. A fault that is already on the tracker is not posted twice: the draft is marked with the issue that holds it, and nothing leaves.
 

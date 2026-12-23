@@ -4,10 +4,15 @@
 
 A draft made with `kb report draft` is listed under `/reports`; its box shows
 the bytes `kb reports show --posted` prints; it is kept, read in the pager,
-edited in the operator's editor, and dropped. No request is made and no `gh` is run. Everything, the home
-folder too, is in a temporary folder. Exits 1 on the first failure.
+edited in the operator's editor, and dropped, with no request made and
+`gh` asked only whether it is signed in. Then, with a stub `gh` on the path and no other: posted (the bytes
+it got are the bytes shown), already on the tracker, `create` failing, a send
+a crash left unconfirmed, no sign-in, and a guard rule that refuses. Nothing
+reaches a real tracker. Everything, the home folder too, is in a temporary
+folder. Exits 1 on the first failure.
 """
 import http.server
+import json
 import os
 import subprocess
 import sys
@@ -63,7 +68,9 @@ def run(*cmd):
 
 
 os.makedirs(KB)
-put(f'{BIN}/gh', f"#!/bin/sh\ntouch '{RAN}'\nexit 1\n", 0o755)
+# Opening a box asks `gh` whether it is signed in, on this machine only.
+# Anything else it is asked here is a failure.
+put(f'{BIN}/gh', f'#!/bin/sh\n[ "$1 $2" = "auth token" ] && exit 0\ntouch \'{RAN}\'\nexit 1\n', 0o755)
 run('git', 'init', '-q', '-b', 'main')
 put(f'{KB}/inventory/assets/.gitkeep', '')
 run('git', 'add', '-A')
@@ -165,5 +172,177 @@ print('ok   dropped, and the list says so')
 
 if REQUESTS or os.path.exists(RAN):
     fail(f'something left: {REQUESTS}, gh ran: {os.path.exists(RAN)}')
+print('ok   no request was made, and gh was asked for no issue')
+
+# From here a stub `gh` answers. It keeps what it was given and says what
+# the files in TRACKER tell it to.
+TRACKER = f'{ROOT}/tracker'
+ISSUES = 'https://github.com/writfold-dev/writfold/issues'
+os.makedirs(TRACKER)
+put(f'{BIN}/gh', f"""#!/usr/bin/env python3
+import glob, json, os, sys
+AT = {TRACKER!r}
+args = sys.argv[1:]
+with open(AT + '/calls', 'a') as out:
+    out.write(json.dumps(args) + '\\n')
+if args[:2] == ['auth', 'token']:
+    sys.exit(4 if os.path.exists(AT + '/signed-out') else 0)
+if os.path.exists(AT + '/signed-out'):
+    sys.exit(4)
+def value(flag):
+    return args[args.index(flag) + 1]
+if args[:2] == ['issue', 'list']:
+    found = open(AT + '/match').read() if os.path.exists(AT + '/match') else ''
+    print(json.dumps([{{'url': found}}] if found else []))
+elif args[:2] == ['issue', 'create']:
+    if os.path.exists(AT + '/refuse'):
+        sys.exit(1)
+    body = open(value('--body-file'), 'rb').read()
+    open(AT + '/body', 'wb').write(body)
+    open(AT + '/title', 'w').write(value('--title'))
+    journal = ''.join(open(f).read() for f in glob.glob({KB!r} + '/.git/writfold/journal/*') if os.path.isfile(f))
+    open(AT + '/journaled', 'w').write('yes' if '"sending"' in journal else 'no')
+    print('{ISSUES}/7')
+elif args[:2] == ['issue', 'view']:
+    print(json.dumps({{'title': open(AT + '/title').read(), 'body': open(AT + '/body').read()}}))
+""", 0o755)
+
+
+def drafted(got):
+    out = run(WRITFOLD, 'kb', 'report', 'draft', '--about', 'search', '--kind', 'bug',
+              '--title', f'About {got}', '--expected', 'Rows.', '--got', got)
+    return out.split('report ')[1].split()[0]
+
+
+def state(report):
+    listed = run(WRITFOLD, 'kb', 'reports', 'list')
+    return next(row for row in listed.splitlines() if report in row)
+
+
+def flag(name, text=None):
+    path = f'{TRACKER}/{name}'
+    if text is None:
+        if os.path.exists(path):
+            os.remove(path)
+    else:
+        put(path, text)
+
+
+def calls(verb):
+    path = f'{TRACKER}/calls'
+    rows = open(path).read().splitlines() if os.path.exists(path) else []
+    return [json.loads(row) for row in rows if json.loads(row)[:2] == ['issue', verb]]
+
+
+def review_line(report):
+    tmux('send-keys', '-N', '60', 'BSpace')
+    time.sleep(0.4)
+    line(f'/reports {report}')
+
+
+def review(report):
+    review_line(report)
+    until(f'Report(send {report})')
+
+
+posted = drafted('one row short')
+review(posted)
+wanted = run(WRITFOLD, 'kb', 'reports', 'show', posted, '--posted')
+keys('y')
+if calls('create'):
+    fail('y posted by itself')
+keys('Enter')
+until(f'Report(sent {posted})')
+until(f'{ISSUES}/7')
+if open(f'{TRACKER}/body').read() != wanted:
+    fail('gh did not get the bytes that were shown')
+if open(f'{TRACKER}/journaled').read() != 'yes':
+    fail('the send was not in the journal before the post')
+search = calls('list')[0]
+if search[search.index('--search') + 1] != f'{posted} in:body':
+    fail(f'the search sent more than the fingerprint: {search}')
+if 'sent' not in state(posted):
+    fail(state(posted))
+print('ok   posted: the bytes shown, journaled first, read back')
+
+known = drafted('two rows short')
+flag('match', f'{ISSUES}/3')
+made = len(calls('create'))
+review(known)
+keys('y', 'Enter')
+until(f'Report(not sent {known})')
+until('the same fingerprint')
+if len(calls('create')) != made or 'known' not in state(known):
+    fail(state(known))
+flag('match')
+print('ok   already on the tracker: marked, nothing posted')
+
+failing = drafted('three rows short')
+flag('refuse', '')
+review(failing)
+keys('y', 'Enter')
+until('gh exited 1')
+if 'draft' not in state(failing):
+    fail(state(failing))
+flag('refuse')
+print('ok   a failed post records nothing as posted')
+
+
+def left_sending(report):
+    path = f'{KB}/.git/writfold/reports/{report}.json'
+    record = json.load(open(path))
+    record['state'] = 'sending'
+    put(path, json.dumps(record))
+
+
+left_sending(failing)
+made = len(calls('create'))
+review_line(failing)
+until('the draft waits again')
+left_sending(failing)
+flag('match', f'{ISSUES}/7')
+review_line(failing)
+until('the draft is marked sent')
+if len(calls('create')) != made or 'sent' not in state(failing):
+    fail(state(failing))
+flag('match')
+print('ok   an unconfirmed send is looked up, not posted again')
+
+browser = drafted('four rows short')
+flag('signed-out', '')
+review(browser)
+until('Open it in the browser, filled in')
+keys('y', 'Enter')
+until('the draft is marked opened')
+until('issues/new?labels=agent-report')
+if 'opened' not in state(browser) or len(calls('create')) != made:
+    fail(state(browser))
+flag('signed-out')
+print('ok   without a sign-in: the address, and marked opened')
+
+# A label makes five drafts at most.
+os.remove(f'{KB}/.git/writfold/reports/{posted}.json')
+refused = drafted('five rows short')
+put(f'{KB}/.writfold/guards/no-posts.toml',
+    'schema = "writfold-guard-rule/1"\nid = "no-posts"\nevent = "pre-tool-use"\n'
+    'tools = ["publish"]\nrequire = ["never"]\naction = "deny"\ndescription = "nothing is posted here"\n')
+run('git', 'add', '-A')
+run('git', '-c', 'user.name=t', '-c', 'user.email=t@example.invalid', 'commit', '-q', '-m', 'rule')
+tmux('send-keys', 'C-c')
+time.sleep(0.4)
+tmux('send-keys', 'C-c')
+until('exit=')
+tmux('kill-server')
+tmux('new-session', '-d', '-x', '110', '-y', '60', '-c', KB, 'sh', '-c',
+     command + '; echo "exit=$?"; sleep 120')
+until('report draft')
+review(refused)
+searched = len(calls('list'))
+keys('y', 'Enter')
+until('a guard rule does not allow it')
+if len(calls('list')) != searched or 'draft' not in state(refused):
+    fail(f'a refused send reached gh: {state(refused)}')
+if REQUESTS:
+    fail(f'a model request was made: {REQUESTS}')
 subprocess.call(['tmux', '-S', SOCK, 'kill-server'])
-print('ok   no request was made and gh was never run')
+print('ok   a guard rule refuses the send before anything leaves')

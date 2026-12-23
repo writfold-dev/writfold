@@ -5,6 +5,9 @@ use super::record::Record;
 /// The one tracker a report is for.
 pub const TRACKER: &str = "writfold-dev/writfold";
 
+/// The label of a report's issue.
+pub const LABEL: &str = "agent-report";
+
 /// The issue's title.
 #[must_use]
 pub fn title(r: &Record) -> String {

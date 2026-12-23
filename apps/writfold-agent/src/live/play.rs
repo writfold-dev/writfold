@@ -234,6 +234,7 @@ impl Table<'_> {
             catalogue.poll(present);
             earlier.poll(present);
             reports.poll(present);
+            reports.hear(present, &mut scene);
             present.copied(self.screen)?;
             looks.poll(present, &mut scene, self.screen, self.term.size())?;
             let now_ms = u64::try_from(started.elapsed().as_millis()).unwrap_or(u64::MAX);
@@ -275,7 +276,7 @@ impl Table<'_> {
                 Step::Slash(Command::Load(id)) => tell(live, Msg::Load(id)),
                 Step::Login => signin.open(present),
                 step @ (Step::Slash(Command::Report(_)) | Step::Report(_)) => {
-                    reports.step(step, (present, self.screen), &mut scene);
+                    reports.step(step, (present, self.screen), (&mut scene, live, busy));
                 }
                 Step::Auth(task) => signin.task(task, present, live),
                 Step::Quit => {

@@ -84,8 +84,9 @@ impl Review {
     pub fn key(&mut self, key: &Key) -> Option<Choice> {
         match key {
             Key::Enter => return self.chosen(self.at()),
-            Key::Esc | Key::No => return Some(Choice::Keep),
-            Key::Yes if self.post.is_some() => self.on(0),
+            // The terminal sends letters; what they mean is the box's to say.
+            Key::Esc | Key::No | Key::Char('n') => return Some(Choice::Keep),
+            Key::Yes | Key::Char('y') if self.post.is_some() => self.on(0),
             Key::Digit(n) => self.on(usize::from(*n).wrapping_sub(1)),
             Key::Up if self.at() > 0 => self.on(self.at().saturating_sub(1)),
             Key::Up => self.reading.scroll = self.reading.scroll.saturating_sub(1),
