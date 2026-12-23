@@ -35,7 +35,7 @@ def call(index, ident, arguments) -> dict:
 def usual(path: str, body: dict | None) -> tuple:
     if path.endswith("/models"):
         return 200, {}, json.dumps({"data": [{"id": "kimi-for-coding", "context_length": 1048576}]})
-    if path.endswith("/usages"):
+    if path.endswith(("/usages", "/quota/limit")):
         return 200, {}, json.dumps({"limits": [{"used": "3", "resetTime": "2026-12-23T10:00:00Z"}]})
     if "read" in json.dumps(body["messages"]) and len(body["messages"]) == 1:
         return 200, {}, chunks({"reasoning_content": "private thought"}, call(0, "read:0", '{"path":'),
@@ -140,6 +140,27 @@ class Qualify(unittest.TestCase):
         returned = [body["messages"][1] for _, _, body in server.seen if body and len(body["messages"]) == 3]
         self.assertEqual([("reasoning_content" in one) for one in returned], [True, False])
         self.assertTrue(all("max_tokens" not in body for _, _, body in server.seen if body))
+
+    def test_zais_row_asks_its_own_way(self):
+        server = Server(usual)
+        self.addCleanup(server.close)
+        base = server.base.replace("/v1", "/api/coding/paas/v4")
+        args = ["--provider", "zai", "--key-file", str(self.key), "--base", base, "--out", str(self.out)]
+        done, said = self.ask(*args)
+        self.assertEqual(done.returncode, 1, "the plan's rule is agreed to first")
+        self.assertIn("Writfold is not on that list", said)
+        self.assertEqual(server.seen, [])
+        done, said = self.ask(*args, "--i-have-read-the-plan-rule")
+        self.keyless(said)
+        self.assertEqual(done.returncode, 0, said)
+        paths = [path for path, _, _ in server.seen]
+        self.assertEqual(len(paths), 10)
+        self.assertEqual(paths[8], "/api/monitor/usage/quota/limit")
+        self.assertEqual({path for path in paths[1:8]}, {"/api/coding/paas/v4/chat/completions"})
+        bodies = [body for _, _, body in server.seen if body]
+        self.assertTrue(all(body["tool_stream"] and body["model"] == "glm-5.3" for body in bodies))
+        self.assertTrue(all("stream_options" not in body and "max_tokens" not in body for body in bodies))
+        self.assertEqual([body.get("reasoning_effort") for body in bodies[-2:]], ["low", "ultra"])
 
     def test_a_server_that_says_the_key_back_is_not_repeated(self):
         server, done, said = self.against(hostile)

@@ -33,6 +33,24 @@ PROVIDERS = {
         "model": "kimi-for-coding",
         "effort_taken": "low",
         "effort_refused": "medium",
+        "extra": {"stream_options": {"include_usage": True}},
+        # Under the base. Undocumented.
+        "usages": "/usages",
+    },
+    "zai": {
+        # The Coding Plan's address. https://docs.z.ai/devpack/quick-start
+        "base": "https://api.z.ai/api/coding/paas/v4",
+        "model": "glm-5.3",
+        "effort_taken": "low",
+        "effort_refused": "ultra",
+        # https://docs.z.ai/api-reference/llm/chat-completion: arguments are
+        # streamed only when asked, no stream_options is documented.
+        "extra": {"tool_stream": True, "thinking": {"type": "enabled", "clear_thinking": False}},
+        # On the host, not under the base. Undocumented.
+        "usages": "//api/monitor/usage/quota/limit",
+        # https://docs.z.ai/devpack/usage-policy
+        "notice": "Z.ai limits the Coding Plan to the tools it lists. Writfold is not on that list, and Z.ai says "
+                  "use in other tools may restrict the plan's benefits. It is your account and your decision.",
     },
 }
 
@@ -85,12 +103,17 @@ class Asker:
         self.opener = urllib.request.build_opener(urllib.request.ProxyHandler({}), NoRedirect())
 
     def send(self, path: str, body: dict | None = None, key: str | None = None) -> tuple[int | None, str, str]:
-        """The status, the body and, where there is no status, the kind of failure."""
+        """The status, the body and, where there is no status, the kind of failure.
+        A path with two slashes is from the base's host, else under the base."""
         if self.made >= self.most:
             raise Stop(f"the {self.most} requests are made")
         self.made += 1
         data = None if body is None else json.dumps(body).encode()
-        request = urllib.request.Request(self.base + path, data=data)
+        address = self.base + path
+        if path.startswith("//"):
+            url = urllib.parse.urlsplit(self.base)
+            address = f"{url.scheme}://{url.netloc}{path[1:]}"
+        request = urllib.request.Request(address, data=data)
         request.add_header("User-Agent", self.agent)
         # Unredirected: a header that is never carried to another address.
         request.add_unredirected_header("Authorization", "Bearer " + (key or self.key))
@@ -272,8 +295,7 @@ def qualify(asker: Asker, clean: Clean, model: str, row: dict) -> list:
         found.append({"step": name, "status": status if status is not None else f"no answer ({why})", **more})
 
     def chat(name: str, messages: list, tools: bool, **more) -> Stream | None:
-        body = {"model": model, "messages": messages, "stream": True,
-                "stream_options": {"include_usage": True}, **more}
+        body = {"model": model, "messages": messages, "stream": True, **row["extra"], **more}
         if tools:
             body["tools"] = [TOOL]
         status, text, why = asker.send("/chat/completions", body)
@@ -315,7 +337,7 @@ def qualify(asker: Asker, clean: Clean, model: str, row: dict) -> list:
     for name, effort in (("effort", row["effort_taken"]), ("effort-other", row["effort_refused"])):
         chat(name, user("Reply with the single word: ok"), tools=False, reasoning_effort=effort)
 
-    status, text, why = asker.send("/usages")
+    status, text, why = asker.send(row["usages"])
     body = parsed(text)
     said("usages", status, why, error_of(clean, text) if status != 200 else {"body": clean.shape(body)})
 
@@ -354,6 +376,8 @@ def run(argv: list) -> int:
     parser.add_argument("--model", help="the model asked, where not the provider's usual one")
     parser.add_argument("--base", help="a server on this machine, for the tests")
     parser.add_argument("--out", help="where the report is written; else it is printed")
+    parser.add_argument("--i-have-read-the-plan-rule", action="store_true",
+                        help="required where the provider limits which tools may use the key")
     args = parser.parse_args(argv)
 
     row = PROVIDERS[args.provider]
@@ -366,8 +390,12 @@ def run(argv: list) -> int:
     print(f"{len(STEPS)} requests to {base}, model {model}, each once:")
     for at, (name, question) in enumerate(STEPS, 1):
         print(f"  {at:2}. {name}: {question}")
+    if "notice" in row:
+        print(row["notice"])
     if args.plan:
         return 0
+    if "notice" in row and not args.i_have_read_the_plan_rule:
+        raise Stop("--i-have-read-the-plan-rule is needed to use this key")
     if not args.key_file:
         raise Stop("--key-file is needed")
     key = read_key(args.key_file)
