@@ -90,18 +90,18 @@
   agent                             requests tokens in of them cached tokens out
   main                                     3
     not reported
-  reviewer            gpt-6…·high  3 of 20
+  reviewer            gpt-6.2…·high  3 of 20
     not reported
-  scout               kimi/k3.2-…  3 of 20
+  scout               kimi/k3.2-fl…  3 of 20
 ######## 60 ascii
-  ● main                waiting on 3 ag…       3.2k tokens
-    ○ reviewer          Read(src/config…3/20 · 3.2k tokens
-    ○ scout       kimi  Search(timeout_…3/20 · 3.2k tokens
+  ● main                waiting on 3 ag…         3.2k tokens
+    ○ reviewer          Read(src/config…  3/20 · 3.2k tokens
+    ○ scout       kimi  Search(timeout_…  3/20 · 3.2k tokens
     ○ docs        zai   writing           3/20 · 3.2k tokens
 --
-  ● main                waiting on 3 ag…       3.2k tokens
-    ○ reviewer          Read(src/config…3/20 · 3.2k tokens
-    ○ scout       kimi  Search(timeout_…3/20 · 3.2k tokens
+  ● main                waiting on 3 ag…         3.2k tokens
+    ○ reviewer          Read(src/config…  3/20 · 3.2k tokens
+    ○ scout       kimi  Search(timeout_…  3/20 · 3.2k tokens
     ✓ docs        zai   done              3/20 · 3.2k tokens
 --
 --
