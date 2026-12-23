@@ -25,7 +25,9 @@ mod reports;
 mod screen;
 pub mod signin;
 pub use at::At;
-pub use offer::{First, Machine, Met, Shared, is_registry, only_the_registry, shown};
+pub use offer::{
+    First, Machine, Met, Shared, is_registry, named_library, only_the_registry, shown,
+};
 pub use reports::Tracker;
 pub use screen::Screen;
 
@@ -375,7 +377,12 @@ impl Roots {
     /// What the shared sandbox binds.
     pub fn tools(&self) -> writfold_runtime::contain::Tools {
         writfold_runtime::contain::Tools {
-            bind: self.bind.clone(),
+            // A library file that is gone, or has become a link elsewhere,
+            // is not bound; the next start asks about what is new.
+            bind: (self.bind.iter())
+                .filter(|path| !offer::named_library(path) || offer::stands(path))
+                .cloned()
+                .collect(),
             masked: self.masked.clone(),
             path: self.path.clone(),
             env: self.env.clone(),

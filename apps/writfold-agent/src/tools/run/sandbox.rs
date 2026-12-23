@@ -41,7 +41,7 @@ impl<'a> Program<'a> {
             Program::Argv(words) => {
                 let mut out = words.to_vec();
                 if let Some(slot) = out.first_mut().filter(|first| !first.contains('/'))
-                    && let Some(file) = find(slot, &dirs(roots))
+                    && let Some(file) = shown(slot, &dirs(roots))
                 {
                     *slot = file.display().to_string();
                 }
@@ -60,6 +60,41 @@ pub fn dirs(roots: &crate::roots::Roots) -> Vec<PathBuf> {
 /// The first program called `name` in `dirs`.
 pub fn find(name: &str, dirs: &[PathBuf]) -> Option<PathBuf> {
     (dirs.iter().map(|dir| dir.join(name))).find(|file| is_program(file))
+}
+
+/// The program the sandbox starts: the first of that name whose links it
+/// can follow, else the first. A link that goes through a folder link, such
+/// as a tool manager's `current`, leads nowhere when only what the link
+/// stands for is shown (#1112).
+fn shown(name: &str, dirs: &[PathBuf]) -> Option<PathBuf> {
+    let direct = (dirs.iter().map(|dir| dir.join(name))).find(|f| is_program(f) && direct(f));
+    direct.or_else(|| find(name, dirs))
+}
+
+/// Whether no folder on the way of `file` or of what it links to is itself
+/// a link.
+fn direct(file: &Path) -> bool {
+    let mut at = file.to_owned();
+    for _ in 0..8 {
+        let Some(parent) = at.parent() else {
+            return false;
+        };
+        let parent: PathBuf = parent.components().collect();
+        let Ok(real) = std::fs::canonicalize(&parent) else {
+            return false;
+        };
+        // `..` is left to the file system, which reads it after the links
+        // before it.
+        let climbs = (parent.components()).any(|part| part == std::path::Component::ParentDir);
+        if !climbs && real != parent {
+            return false;
+        }
+        match std::fs::read_link(&at) {
+            Ok(to) => at = real.join(to),
+            Err(_) => return true,
+        }
+    }
+    false
 }
 
 /// Whether `file` is a program: a file with an execute bit.
@@ -117,4 +152,31 @@ pub fn command(
         env: &env,
         argv: &argv,
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::os::unix::fs::{PermissionsExt, symlink};
+
+    /// A program reached only through a folder link is passed over for one
+    /// the sandbox can follow (#1112).
+    #[test]
+    fn the_program_started_is_one_whose_links_the_sandbox_has() -> std::io::Result<()> {
+        let dir = writfold_runtime::testdir::Dir::new("sandbox-direct")?;
+        let root = std::fs::canonicalize(&dir)?;
+        let (store, near) = (root.join("store/bin"), root.join("near"));
+        std::fs::create_dir_all(&store)?;
+        std::fs::create_dir_all(&near)?;
+        std::fs::write(store.join("node"), "made")?;
+        let run = std::fs::Permissions::from_mode(0o755);
+        std::fs::set_permissions(store.join("node"), run)?;
+        symlink(root.join("store"), root.join("current"))?;
+        symlink(root.join("current/bin/node"), near.join("node"))?;
+        let dirs = [near.clone(), store.clone()];
+        assert_eq!(shown("node", &dirs), Some(store.join("node")));
+        // With no other, it is still the one named.
+        assert_eq!(shown("node", &dirs[..1]), Some(near.join("node")));
+        Ok(())
+    }
 }

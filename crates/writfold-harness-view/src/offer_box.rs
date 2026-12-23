@@ -36,6 +36,8 @@ pub struct Offer {
     pub also: Option<String>,
     /// What may not be shown, a sentence each.
     pub left_out: Vec<String>,
+    /// Single library files are among what a yes shows.
+    pub libraries: bool,
     /// Where the reader is.
     pub reading: Reading,
 }
@@ -173,7 +175,10 @@ impl Offer {
         let asked = [
             (
                 Tone::Strong,
-                "Let commands in this project read these folders?",
+                match self.libraries {
+                    true => "Let commands in this project read these folders and library files?",
+                    false => "Let commands in this project read these folders?",
+                },
             ),
             (
                 Tone::Dim,
@@ -208,6 +213,7 @@ impl Offer {
         }
         push(&mut out, room, Line::new(Tone::Faint, "│"));
         let yes = match self.folders.len() {
+            n if self.libraries => format!("Yes, show these {n}"),
             1 => "Yes, show this folder".to_owned(),
             n => format!("Yes, show these {n} folders"),
         };
