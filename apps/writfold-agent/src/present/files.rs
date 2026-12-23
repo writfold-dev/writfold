@@ -7,6 +7,9 @@ use writfold_harness::event::{Attach, Event, Wanted};
 use writfold_harness::tool::Kind;
 use writfold_harness_view::paths::{self, Files};
 
+/// The paths, the names not looked up, and the paths' places.
+type Brought = (Vec<String>, Vec<String>, Vec<(usize, usize)>);
+
 /// The list, its names and what the next prompt brings.
 #[derive(Default)]
 pub struct Listed {
@@ -14,7 +17,7 @@ pub struct Listed {
     pub names: Option<Names>,
     /// The number of the pick that waits for rows.
     taking: Option<u64>,
-    brought: Option<(Vec<String>, Vec<String>)>,
+    brought: Option<Brought>,
     /// What the prompt just submitted brings, until it is sent or queued
     /// with it; the next input drops what nothing took.
     next: Option<Attach>,
@@ -83,7 +86,12 @@ impl Present {
                 self.files.list.found(found);
                 self.answer_pick();
             }
-            Said::Brought { paths, unlooked } => self.files.brought = Some((paths, unlooked)),
+            Said::Brought {
+                paths,
+                unlooked,
+                places,
+            } => self.files.brought = Some((paths, unlooked, places)),
+            Said::Marks(places) => self.surface.set_paths(places),
             Said::Full => {
                 self.note = Some(format!("a prompt carries {} files at most", paths::MOST));
             }
@@ -103,10 +111,11 @@ impl Present {
     /// The prompt `text` was submitted: what the input thread said it brings
     /// is bound to this submission, not to its words.
     pub(super) fn brings(&mut self, text: &str) {
-        self.files.next = (self.files.brought.take()).map(|(paths, unlooked)| Attach {
+        self.files.next = (self.files.brought.take()).map(|(paths, unlooked, places)| Attach {
             text: text.to_owned(),
             reads: paths.into_iter().map(call).collect(),
             unlooked,
+            places,
         });
     }
 

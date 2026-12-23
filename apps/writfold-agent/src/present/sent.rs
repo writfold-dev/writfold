@@ -28,7 +28,7 @@ impl Sent {
 
     fn heard(&mut self, view: &View) {
         match view {
-            View::Prompt { agent, text } if *agent == AgentId::MAIN => {
+            View::Prompt { agent, text, .. } if *agent == AgentId::MAIN => {
                 if let Some(at) = self.texts.iter().position(|(sent, _)| sent == text) {
                     self.texts.remove(at);
                 }
@@ -106,6 +106,7 @@ mod tests {
         View::Prompt {
             agent: AgentId::MAIN,
             text: text.into(),
+            places: Vec::new(),
         }
     }
 

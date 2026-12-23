@@ -103,6 +103,7 @@ fn brings(text: &str, paths: &[&str]) -> Vec<Event> {
             text: text.to_owned(),
             reads: paths.iter().map(|path| read(path)).collect(),
             unlooked: Vec::new(),
+            places: Vec::new(),
         })),
         Event::Prompt {
             agent: AgentId::MAIN,

@@ -136,6 +136,22 @@ def paste(text):
     tmux('paste-buffer', '-p')
 
 
+HOST = ('38;2;169;180;244', '\x1b[94m')
+
+
+def toned(word):
+    """The rows holding `word`, each with whether its last occurrence there
+    starts in the host tone."""
+    rows = tmux('capture-pane', '-p', '-e').splitlines()
+    found = []
+    for row in rows:
+        at = row.rfind(word)
+        if at >= 0:
+            escape = row[:at].rfind('\x1b[')
+            found.append(any(code in row[escape:at] for code in HOST))
+    return found
+
+
 def foot_rows():
     rows = screen()
     return [row.rstrip() for row in rows[-20:] if row.strip()]
@@ -356,9 +372,48 @@ for width in (80, 60):
     wait('the pick stands', shows('why @src/net/retry.rs'))
     time.sleep(0.5)
     frame(width, 'picked', ['❯ why @src/net/retry.rs'])
+    status = [row for row in screen() if row.startswith('╰─')][-1]
+    print(status)
+    if not status.startswith('╰─ » done · 1 path goes with it · alt+enter a new line') \
+            and not status.startswith('╰─ » idle · 1 path goes with it · alt+enter a new line'):
+        fail(f'the status box at {width} does not count the path')
+    if toned('@src/net/retry.rs')[-1:] != [True]:
+        fail('the picked path is not in the host tone')
     tmux('send-keys', 'C-c')
     time.sleep(0.5)
 
+# Pasted, it is text: not toned, not counted. One edit and Enter on the row
+# makes it a path, in the prompt and once sent; the pasted twin stays plain.
+paste('say @README.md or @README.m')
+wait('the pasted words stand', shows('or @README.m'))
+if any('path goes' in row for row in screen()) or toned('@README.m')[-1:] != [False]:
+    fail('a pasted word is taken for a path')
+keys('d')
+wait('the edit opens the list', shows('files · enter picks'))
+tmux('send-keys', 'Enter')
+wait('the row makes it a path', shows('1 path goes with it'))
+line = [row for row in tmux('capture-pane', '-p', '-e').splitlines() if 'say ' in row][-1]
+if any(code in line.split(' or ')[0] for code in HOST) or toned('@README.md')[-1:] != [True]:
+    fail(f'the tone is not on the picked word alone: {line!r}')
+sent('the prompt with one picked path goes')
+line = [row for row in tmux('capture-pane', '-p', '-e', '-S', '-200').splitlines() if 'say ' in row and 'or ' in row][-1]
+before, after = line.split(' or ', 1)
+if any(code in before for code in HOST) or not any(code in after for code in HOST):
+    fail(f'the sent prompt is not toned as typed: {line!r}')
+if any('path goes' in row for row in screen()[-6:]):
+    fail('the count stays after the prompt went')
+
+subprocess.call(['tmux', '-S', SOCK, 'kill-server'])
+time.sleep(0.5)
+
+# With no colour the count is the sign, and the path is not marked.
+start('--session', 's-mono', env='NO_COLOR=1')
+keys('why @retry')
+wait('the list opens', shows('src/net/retry.rs'))
+tmux('send-keys', 'Enter')
+wait('the count is drawn with no colour', shows('1 path goes with it'))
+if toned('@src/net/retry.rs')[-1:] != [False]:
+    fail('a path is coloured under NO_COLOR')
 subprocess.call(['tmux', '-S', SOCK, 'kill-server'])
 time.sleep(0.5)
 
@@ -374,5 +429,11 @@ for env, dots in (('', '…'), ('WRITFOLD_ASCII=1', '...')):
     lane = '> ' if env else '❯ '
     if not any(row.startswith(f'{lane}{dots}/') and row.endswith('/deep_leaf.rs') for row in screen()):
         fail('the long path is not cut at a slash')
+    tmux('send-keys', 'Enter')
+    wait('the count is in the status box', shows('1 path goes with it'))
+    status = [row for row in screen() if '1 path goes with it' in row][-1]
+    print(status)
+    if env and not (status.startswith('+- > ') and ' - 1 path goes with it - ' in status and status.isascii()):
+        fail('the ASCII status box does not count the path')
     subprocess.call(['tmux', '-S', SOCK, 'kill-server'])
     time.sleep(0.5)

@@ -554,9 +554,14 @@ file that is not text sends no byte of itself, only what it is and its size.
 A file that has gone by the time the prompt is sent is said to be. The
 prompt is sent in every case.
 
+A picked path is drawn in the colour of what the harness does itself, in the
+prompt and in the sent prompt, and the status box says how many go with it
+(`2 paths go with it`). With no colour the count is the sign. A pasted
+`@README.md` is plain and not counted. A key typed inside a picked path makes
+it text again and opens the list on that word.
+
 Not built yet: line ranges, paths outside the work tree,
-a bare `@` showing changed files first
-and a colour for a picked path (#1050).
+and a bare `@` showing changed files first.
 
 ## Commands in the composer
 

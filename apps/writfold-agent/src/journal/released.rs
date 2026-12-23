@@ -98,6 +98,7 @@ pub(super) fn attach(v: &Value) -> Result<Attach, String> {
             .map(|name| name.as_str().map(str::to_owned))
             .collect::<Option<_>>()
             .ok_or("a name is not text")?,
+        places: serde_json::from_value(v["places"].clone()).map_err(|why| why.to_string())?,
     })
 }
 

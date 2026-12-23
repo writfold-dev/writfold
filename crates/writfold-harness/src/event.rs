@@ -504,6 +504,8 @@ pub enum View {
     Prompt {
         agent: AgentId,
         text: String,
+        /// Where it names a picked path (#1050).
+        places: Vec<(usize, usize)>,
     },
     Text {
         agent: AgentId,

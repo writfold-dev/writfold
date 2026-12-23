@@ -20,7 +20,7 @@ screens use the same hexes.
 | `Good` | `--t-ok` | A call that returned, `complete`, a finished child | `#5DBB74` |
 | `Bad` | `--t-err` | A failed or refused call, `✗`, a removed diff row's mark | `#FF6B80` |
 | `Warn` | `--t-warn` | `next:`, `owes:`, `N uncertain calls`, a box that stops you | `#E5B454` |
-| `Host` | `--t-host` | What the harness did itself: `◆` | `#A9B4F4` |
+| `Host` | `--t-host` | What the harness did itself (`◆`), or will do when the prompt is sent (a picked path) | `#A9B4F4` |
 | `Amber` | `--t-amber` | A running call, a child's name, a `partial` receipt, the meter's filled cells | `#E8B98A` |
 
 ### Three tones for the model's text

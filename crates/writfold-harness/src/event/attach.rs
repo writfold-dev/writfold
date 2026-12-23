@@ -12,6 +12,9 @@ pub struct Attach {
     /// Names typed in full that could not be looked up before the prompt
     /// was sent: they went as text, and the model is told.
     pub unlooked: Vec<String>,
+    /// Where the prompt names its picked paths, as byte ranges of `text`,
+    /// for the transcript (#1050). Nothing decides by them.
+    pub places: Vec<(usize, usize)>,
 }
 
 /// The most bytes the files of one prompt bring, all together (#1048).

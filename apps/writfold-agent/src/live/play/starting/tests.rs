@@ -17,6 +17,7 @@ fn a_queued_prompt_keeps_what_it_brings_and_a_twin_takes_nothing() -> std::io::R
     let mut starting = Starting::default();
     let brought = |path: &str| {
         Input::File(Said::Brought {
+            places: Vec::new(),
             paths: vec![path.to_owned()],
             unlooked: Vec::new(),
         })

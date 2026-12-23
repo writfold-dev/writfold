@@ -69,6 +69,7 @@ impl Engine {
         out.push(Command::Show(View::Prompt {
             agent,
             text: text.clone(),
+            places: super::attach::places(&message.brings),
         }));
         if let Some(state) = self.agents.get_mut(&agent) {
             state.prompts.push((text.clone(), false));

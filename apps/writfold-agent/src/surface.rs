@@ -10,7 +10,7 @@
 use crate::edge::{Input, Page};
 use cells::hard_wrap;
 use writfold_harness_view::{
-    layout::{Measure, Room},
+    layout::{Measure, Room, places},
     line::{Line, Tone},
     live::Frame,
     picker::Key as PickKey,
@@ -63,6 +63,8 @@ pub enum Outcome {
 #[derive(Debug, Default)]
 pub struct Surface {
     draft: String,
+    /// Where the draft names picked paths (#1050).
+    paths: Vec<(usize, usize)>,
     cursor: usize,
     /// The line of mail being written: it takes the prompt's place, and
     /// the draft to main waits underneath.
@@ -93,6 +95,15 @@ fn caret(before: &str, width: usize, measure: Measure) -> (usize, usize) {
 impl Surface {
     pub fn new() -> Self {
         Surface::default()
+    }
+
+    pub fn set_paths(&mut self, places: Vec<(usize, usize)>) {
+        self.paths = places;
+    }
+
+    /// How many paths the draft names.
+    pub fn path_count(&self) -> usize {
+        self.paths.len()
     }
 
     /// Whether nothing is typed.
@@ -231,6 +242,7 @@ impl Surface {
         let mut out = self.working.clone();
         out.push(rule.clone());
         let top = out.len();
+        let mut laid = Vec::new();
         for (index, text) in rows.into_iter().enumerate().skip(skip).take(PROMPT_ROWS) {
             let mut line = Line::new(Tone::Accent, if index == 0 { "❯ " } else { "  " });
             if index == 0 && !lead.is_empty() {
@@ -238,9 +250,16 @@ impl Surface {
             } else {
                 line.push(Tone::Plain, &" ".repeat(rest.chars().map(measure).sum()));
             }
+            line.chrome = line.text.len();
             line.push(Tone::Plain, &text);
-            out.push(line);
+            laid.push(line);
         }
+        // Mail to an agent brings nothing: its words are not toned.
+        if self.mail.is_none() {
+            places::tone(&mut laid, draft, &self.paths);
+        }
+        // The prompt's rows carry no chrome of their own to the screen.
+        out.extend(laid.into_iter().map(|line| Line { chrome: 0, ..line }));
         out.push(rule);
         out.extend(self.menu.iter().cloned());
         out.extend(status);

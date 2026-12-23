@@ -14,6 +14,11 @@ use writfold_core::native::batch;
 /// Why a path is not read once its prompt's bytes are used.
 const USED: &str = "the 256 KiB of this prompt are used";
 
+/// Where the prompt of `brings` names its paths.
+pub(super) fn places(brings: &Option<Box<Attach>>) -> Vec<(usize, usize)> {
+    (brings.as_ref()).map_or_else(Vec::new, |attach| attach.places.clone())
+}
+
 impl Engine {
     /// What the prompt that follows brings: it is bound to that prompt when
     /// it arrives, by place and not by its words.

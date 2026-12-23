@@ -112,6 +112,7 @@ impl Engine {
         out.push(Command::Show(View::Prompt {
             agent,
             text: text.clone(),
+            places: super::attach::places(&envelope.brings),
         }));
         released.push(Released::Prompt { text: text.clone() });
         for row in notes {

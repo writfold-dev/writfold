@@ -28,6 +28,7 @@ fn an_unsettled_end_keeps_what_is_owed() {
     scene.apply(&View::Prompt {
         agent: main,
         text: "go".into(),
+        places: Vec::new(),
     });
     scene.apply(&refused_stop(main, "writfold kb find"));
     scene.apply(&refused_stop(main, "writfold kb gate run unit"));
@@ -43,6 +44,7 @@ fn an_unsettled_end_keeps_what_is_owed() {
     scene.apply(&View::Prompt {
         agent: main,
         text: "again".into(),
+        places: Vec::new(),
     });
     scene.apply(&View::TurnEnded {
         agent: main,
@@ -65,6 +67,7 @@ fn the_scene_counts_uncertain_calls_and_keeps_what_is_owed() {
     scene.apply(&View::Prompt {
         agent: main,
         text: "go".into(),
+        places: Vec::new(),
     });
     assert!(scene.working(main));
     scene.apply(&View::CallStarted {
@@ -112,6 +115,7 @@ fn running(agent: AgentId) -> Scene {
     scene.apply(&View::Prompt {
         agent,
         text: "go".into(),
+        places: Vec::new(),
     });
     scene
 }
@@ -252,6 +256,7 @@ fn output_keeps_its_rows_and_a_finished_call_leaves_the_status() {
     scene.apply(&View::Prompt {
         agent: main,
         text: "go".into(),
+        places: Vec::new(),
     });
     scene.started(main, call, "run", "make");
     scene.output(call, "one\n");

@@ -31,9 +31,12 @@ pub enum Said {
     Brought {
         paths: Vec<String>,
         unlooked: Vec<String>,
+        places: Vec<(usize, usize)>,
     },
     /// A ninth path was asked for.
     Full,
+    /// Where the draft names its picked paths, each time that changes.
+    Marks(Vec<(usize, usize)>),
 }
 
 fn said(said: Said) -> Input {
@@ -119,6 +122,8 @@ pub(super) fn answer(state: &mut Reader) -> Vec<Input> {
 pub(super) struct Listing {
     /// The word as the loop was last told of it.
     said: Option<Word>,
+    /// The paths' places as the loop was last told of them.
+    marked: Vec<(usize, usize)>,
     /// The word a pick waits on, and whether Enter asked for it.
     picking: Option<(Word, bool)>,
     /// The picks asked for, which numbers them.
@@ -138,8 +143,14 @@ impl Reader {
         self.listing.picking.is_some()
     }
 
-    /// Tell the loop of the word when it changed.
+    /// Tell the loop of the word, and of where the paths stand, when either
+    /// changed.
     pub(super) fn say_word(&mut self, out: &mut Vec<Input>) {
+        let marked = self.draft.places();
+        if marked != self.listing.marked {
+            self.listing.marked.clone_from(&marked);
+            out.push(said(Said::Marks(marked)));
+        }
         let word = self.listed_word();
         if word != self.listing.said {
             self.listing.said.clone_from(&word);
@@ -285,8 +296,18 @@ impl Reader {
             .map(|word| word.letters)
             .collect();
         let paths = self.draft.paths();
+        // The prompt is sent trimmed: the places are of what is sent.
+        let text = self.draft.text();
+        let cut = text.len().saturating_sub(text.trim_start().len());
+        let places = (self.draft.places().into_iter())
+            .map(|(a, b)| (a.saturating_sub(cut), b.saturating_sub(cut)))
+            .collect();
         let some = !paths.is_empty() || !unlooked.is_empty();
-        some.then_some(said(Said::Brought { paths, unlooked }))
+        some.then_some(said(Said::Brought {
+            paths,
+            unlooked,
+            places,
+        }))
     }
 }
 

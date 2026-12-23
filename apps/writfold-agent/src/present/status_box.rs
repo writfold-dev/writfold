@@ -42,6 +42,10 @@ impl Present {
             _ if self.picker.mailing.is_some() => Held::Mail,
             Mode::List => Held::List,
             Mode::Open => Held::Open,
+            Mode::Off if self.surface.path_count() > 0 => Held::Paths {
+                count: self.surface.path_count(),
+                working: scene.working(AgentId::MAIN),
+            },
             Mode::Off => Held::Prompt {
                 working: scene.working(AgentId::MAIN),
                 rows: rows && self.surface.draft_empty(),

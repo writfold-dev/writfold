@@ -121,6 +121,11 @@ impl Draft {
         self.marks.len() >= paths::MOST
     }
 
+    /// Where the text names its paths, as byte ranges.
+    pub fn places(&self) -> Vec<(usize, usize)> {
+        (self.marks.iter()).map(|&(a, b, _)| (a, b)).collect()
+    }
+
     /// The prompt's paths, in order.
     pub fn paths(&self) -> Vec<String> {
         (self.marks.iter())

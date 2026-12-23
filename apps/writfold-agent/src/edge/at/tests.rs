@@ -28,9 +28,9 @@ fn paste(reader: &mut Reader, text: &str) -> Vec<Input> {
 fn brought(out: &[Input]) -> (Vec<String>, Vec<String>) {
     out.iter()
         .find_map(|input| match input {
-            Input::File(Said::Brought { paths, unlooked }) => {
-                Some((paths.clone(), unlooked.clone()))
-            }
+            Input::File(Said::Brought {
+                paths, unlooked, ..
+            }) => Some((paths.clone(), unlooked.clone())),
             _ => None,
         })
         .unwrap_or_default()
@@ -204,4 +204,32 @@ fn a_late_answer_picks_nothing_for_the_next_word() {
     answer(&mut r);
     assert_eq!(r.draft.text(), "@ret @lr");
     assert_eq!(r.draft.paths(), Vec::<String>::new());
+}
+
+/// The loop is told where the paths stand, for the tone and the count
+/// (#1050): a pasted word is not one, and an edited one stops being one.
+#[test]
+fn the_loop_is_told_where_the_paths_stand() {
+    let marks = |out: &[Input]| {
+        out.iter().rev().find_map(|input| match input {
+            Input::File(Said::Marks(places)) => Some(places.clone()),
+            _ => None,
+        })
+    };
+    let mut r = reader(true);
+    assert_eq!(marks(&paste(&mut r, " @README.md and ")), None);
+    let out = typed(&mut r, "@src/lru.rs ");
+    assert_eq!(marks(&out), Some(vec![(16, 27)]));
+    // What goes with the prompt names them in the trimmed text.
+    let sent = send(&mut r);
+    let places = sent.iter().find_map(|input| match input {
+        Input::File(Said::Brought { places, .. }) => Some(places.clone()),
+        _ => None,
+    });
+    assert_eq!(places, Some(vec![(15, 26)]));
+    assert_eq!(marks(&sent), Some(Vec::new()));
+    typed(&mut r, "@src/lru.rs ");
+    key(&mut r, KeyCode::Left);
+    let edited = key(&mut r, KeyCode::Backspace);
+    assert_eq!(marks(&edited), Some(Vec::new()));
 }
