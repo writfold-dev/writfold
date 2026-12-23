@@ -24,7 +24,7 @@ fn a_policy_that_cannot_be_read_starts_no_turn() -> TestResult {
 fn a_missing_kb_starts_no_turn_and_names_the_place() -> TestResult {
     let (_dir, kb, run) = world("nokb")?;
     let gone = kb.join("no-such-kb");
-    let out = Command::new(env!("CARGO_BIN_EXE_writfold-agent"))
+    let out = writfold_runtime::testdir::command(env!("CARGO_BIN_EXE_writfold-agent"))
         .env("TMPDIR", kb.with_file_name("tmp"))
         .current_dir(&kb)
         .arg("--kb")

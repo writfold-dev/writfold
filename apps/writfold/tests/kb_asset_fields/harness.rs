@@ -36,7 +36,7 @@ impl Kb {
     }
 
     fn command(&self, program: &str) -> Result<Command> {
-        let mut cmd = Command::new(program);
+        let mut cmd = crate::own_home::command(program);
         cmd.current_dir(&self.repo)
             .env_clear()
             .env("PATH", std::env::var("PATH")?)

@@ -6,8 +6,8 @@
 //! owed too; a deleted file is a member; a change outside the scope owes
 //! nothing, covered only with `empty = "allowed"`; a base that does not
 //! resolve is `partial` and gives no units.
+mod own_home;
 use std::path::Path;
-use std::process::Command;
 
 #[path = "scratch/mod.rs"]
 mod scratch;
@@ -24,7 +24,7 @@ fn rehearse() -> Result<String> {
     std::fs::create_dir_all(&bin)?;
     std::os::unix::fs::symlink(env!("CARGO_BIN_EXE_writfold"), bin.join("writfold"))?;
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
-    let out = Command::new("sh")
+    let out = crate::own_home::command("sh")
         .arg(root.join("docs/guide/recipes/changed-scope-rehearsal.sh"))
         .arg(&dir)
         .env(

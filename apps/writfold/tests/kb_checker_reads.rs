@@ -5,6 +5,7 @@
 //! token from its checker, refused when the checker writes an undeclared
 //! field.
 mod checker;
+mod own_home;
 
 use checker::{RUN, Result, cached_rows, kb, run, world};
 

@@ -2,11 +2,12 @@
 //! PreToolUse command (#184): the strict shim blocks with writfold off
 //! PATH while the default one passes, and under a closed posture an event
 //! not decided by the deadline gets the posture's decision.
+mod own_home;
 use serde_json::Value;
 use std::fs;
 use std::io::Write;
 use std::path::{Path, PathBuf};
-use std::process::{Command, Output, Stdio};
+use std::process::{Output, Stdio};
 
 type Result<T = (), E = Box<dyn std::error::Error>> = std::result::Result<T, E>;
 const WRITFOLD: &str = env!("CARGO_BIN_EXE_writfold");
@@ -43,7 +44,7 @@ fn run(
     env: &[(&str, &str)],
     stdin: &str,
 ) -> Result<Output> {
-    let mut command = Command::new(program);
+    let mut command = crate::own_home::command(program);
     command
         .args(args)
         .current_dir(root)
