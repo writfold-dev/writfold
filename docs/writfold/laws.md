@@ -3994,7 +3994,7 @@ plan_needs_ask_and_parent (parent asked kept kid : Grants) (h : lend parent aske
 ```
 
 - Implemented by: `native.grants.lend`
-- Caught by: `grants-law-ask-ignored`
+- Caught by: `grants-law-join`, `grants-law-ask-ignored`
 
 ### `Calculus.Grants.lend_narrow`
 
@@ -4005,7 +4005,7 @@ lend_narrow (parent asked kept kid : Grants) (h : lend parent asked = some (kept
 ```
 
 - Implemented by: `native.grants.lend`
-- Caught by: `grants-law-plan-copied`, `grants-law-ask-ignored`
+- Caught by: `grants-law-join`, `grants-law-plan-copied`, `grants-law-ask-ignored`
 
 ### `Calculus.Grants.lend_then_give_back`
 
@@ -4016,7 +4016,7 @@ lend_then_give_back (parent asked kept kid : Grants) (h : lend parent asked = so
 ```
 
 - Implemented by: `native.grants.give_back`, `native.grants.lend`
-- Caught by: `grants-law-give-back-forgets`, `grants-law-ask-ignored`
+- Caught by: `grants-law-join`, `grants-law-give-back-forgets`, `grants-law-ask-ignored`
 
 ### `Calculus.Grants.askable_narrow`
 
@@ -4048,7 +4048,7 @@ request_within_askable (askable : Grants) (e : Effect) (h : requestWithin .ask a
 ```
 
 - Implemented by: `native.grants.request_within`
-- Caught by: `grants-law-request-ignores`
+- Caught by: `grants-law-within-ignores`, `grants-law-request-ignores`
 
 ### `Calculus.Grants.request_outside_denied`
 
@@ -4059,7 +4059,7 @@ request_outside_denied (site : Decision) (askable : Grants) (e : Effect) (h : as
 ```
 
 - Implemented by: `native.grants.request_within`
-- Caught by: `grants-law-request-ignores`
+- Caught by: `grants-law-within-ignores`, `grants-law-request-ignores`
 
 ### `Calculus.Grants.ask_needs_ask`
 
