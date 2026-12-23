@@ -81,8 +81,10 @@ at the project's own files to see what it is:
 
 Each is found on the operator's own `PATH` and looked at, never run. For
 each the host collects every folder on its chain of links, and its install
-prefix: when the program is `PREFIX/bin/NAME` and `PREFIX/lib` exists,
-`PREFIX`. The caches and variables come from the measured table.
+libraries: when the program is `PREFIX/bin/NAME` and `PREFIX/lib` exists,
+`PREFIX/bin` and `PREFIX/lib`, never `PREFIX`. A `lib` that is a link, or
+beside a `bin` of the home folder itself, is not one of them. The caches and
+variables come from the measured table.
 
 One box then names each program and where it is, and lists every exact
 folder that would be shown read-only, each once. It starts on No.
@@ -133,9 +135,9 @@ No kernel is added or changed.
 - **One answer for several folders** is what `answer` already does for a
   link and its target. The box names every folder, so the yes is a yes for
   each exact folder.
-- **An install prefix** is one more folder through the same kernels. A
-  prefix that holds the home folder, the work tree or a sign-in is unfit
-  like any other.
+- **The `lib` beside a `bin`** is one more folder through the same kernels.
+  One that holds a sign-in is unfit like any other, and `PREFIX` itself is
+  never a candidate.
 - **Asked again after an update** is `asked_once` read the right way: the
   new folder has no answer yet.
 - **Tested and unproved:** finding the project's kind, resolving a
@@ -185,3 +187,7 @@ when #1061's table is in.
   at the first start, by the host, for exact folders; the operator's yes,
   kept; no kernel change; the measurement first. The repository's home in
   the KB is offered in a box of its own.
+- 2026-12-23: the box shows `PREFIX/bin` and `PREFIX/lib`, never `PREFIX`.
+  A prefix can hold much that no program loads from, and two named folders
+  are all a program needs to start
+  ([#1100](https://github.com/writfold-dev/writfold/pull/1100)).
