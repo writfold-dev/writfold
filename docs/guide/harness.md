@@ -569,7 +569,7 @@ Beside the tokens read from the provider's cache, the Session tab says their sha
 
 ### The record of use
 
-Each response of any agent adds one line to a file of yours, outside every repository: `$XDG_STATE_HOME/writfold/usage/YYYY-MM.jsonl`, else `~/.local/state/writfold/usage/`. The folder is readable by you alone. A line holds the time, the date where you are, the provider, how you were signed in (`plan` or `key`), the model, and the tokens the provider reported: in, of them cached, and out. A count it did not report is left out, not written as zero. No line holds a path, a repository, a session, a prompt, an account or a key.
+Each response of any agent adds one line to a file of yours, outside every repository: `$XDG_STATE_HOME/writfold/usage/YYYY-MM.jsonl`, else `~/.local/state/writfold/usage/`. The folder is readable by you alone. A line holds the time, the date where you are, the provider, how you were signed in (`plan` or `key`), the model, and the tokens the provider reported: in, of them cached, and out; with an API key, also the limits the response stated in its headers. A count it did not report is left out, not written as zero. No line holds a path, a repository, a session, a prompt, an account or a key.
 
 - **Several sessions** write the same file. Each line is one append, so lines do not mix. Where one session looked while another was writing, there may be an empty line, which is passed over.
 - **A crash in the middle of a write** can leave half a line. It is skipped and counted, and the next response starts on a line of its own.

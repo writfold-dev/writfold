@@ -21,6 +21,8 @@ pub enum ModelStep {
     /// Tokens the provider reported for this response. Order does not
     /// matter: it is accounting, not a turn input.
     Usage(crate::event::Used),
+    /// The limits this response stated; before its [`ModelStep::Usage`].
+    Stated(Box<crate::event::Stated>),
     /// The response failed or ended early. No call from it is run; the turn
     /// is interrupted, never settled.
     Failed(String),

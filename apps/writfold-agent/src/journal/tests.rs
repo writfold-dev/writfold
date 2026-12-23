@@ -2,8 +2,10 @@
 //! line is left out, a damaged line makes the history unknown, and a
 //! failed write refuses every later intent.
 mod children;
+mod stated;
 use super::*;
 use children::chose;
+use stated::{stated, usage};
 use writfold_core::{extent::Lines, guard::Decision};
 use writfold_harness::question::Choice;
 use writfold_harness::{
@@ -75,16 +77,6 @@ fn loaded() -> Event {
         skill: "rust".into(),
         text: "Borrow.\n".into(),
     }
-}
-
-/// The cached count was not reported.
-fn usage(agent: AgentId) -> Event {
-    let used = Used {
-        input: Some(40),
-        output: Some(2),
-        ..Used::of(42)
-    };
-    Event::ModelUsage { agent, used }
 }
 
 fn answers() -> Vec<Event> {
@@ -200,6 +192,7 @@ fn every_kind() -> Vec<Event> {
         },
         batch(agent),
         usage(agent),
+        stated(agent),
         loaded(),
         Event::ModelFailed {
             agent,

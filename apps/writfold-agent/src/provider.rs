@@ -26,6 +26,7 @@ use writfold_harness::{
 mod chosen;
 mod digest;
 mod history;
+mod limits;
 mod live;
 pub mod models;
 mod noted;
@@ -423,14 +424,21 @@ impl OpenAi {
         for frame in parser.feed(&got.body) {
             reader.frame(&frame);
         }
-        self.note(agent, reader.arrived());
+        let stated = self.stated(&got.head, reader.last());
+        self.note(agent, reader.arrived(), stated.as_ref());
         let cut = got.cut.or_else(|| {
             parser
                 .unfinished()
                 .then(|| "the stream stopped inside a frame".into())
         });
         match reader.finish(cut) {
-            Ok(reply) => self.steps(agent, reply),
+            Ok(reply) => {
+                let mut steps = self.steps(agent, reply);
+                if let Some(stated) = stated {
+                    steps.insert(0, ModelStep::Stated(Box::new(stated)));
+                }
+                steps
+            }
             Err(cut) => self.failed(agent, cut.text, &cut.reason),
         }
     }

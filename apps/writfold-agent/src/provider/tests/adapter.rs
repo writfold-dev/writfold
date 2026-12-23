@@ -158,6 +158,7 @@ fn failed_cut_and_incomplete_streams_run_no_call() {
 fn a_busy_provider_is_retried_once_and_a_bad_key_never_is() {
     let busy = Reply {
         status: 503,
+        head: String::new(),
         body: b"{}".to_vec(),
     };
     let (base, seen) = serve(vec![busy, ok(TEXT)]);
@@ -169,6 +170,7 @@ fn a_busy_provider_is_retried_once_and_a_bad_key_never_is() {
     let (base, seen) = serve(vec![
         Reply {
             status: 401,
+            head: String::new(),
             body: said.into_bytes(),
         },
         ok(TEXT),

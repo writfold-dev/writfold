@@ -119,6 +119,7 @@ fn what_someone_else_made_is_dropped_and_said() -> TestResult {
 fn a_refused_item_is_dropped_and_the_request_sent_once_more() -> TestResult {
     let refusal = || Reply {
         status: 400,
+        head: String::new(),
         body: br#"{"error":{"message":"The encrypted content could not be verified."}}"#.to_vec(),
     };
     let (mut model, asked) = model(vec![ok(&response(1, true, 0)), refusal(), refusal()])?;

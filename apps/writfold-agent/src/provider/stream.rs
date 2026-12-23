@@ -37,6 +37,8 @@ pub struct Cut {
 #[derive(Debug, Default)]
 pub struct Reader {
     arrived: Option<Used>,
+    /// The terminal event as it came, for the reader of limits.
+    last: Option<Value>,
     reply: Reply,
     /// Calls started and not yet done, by output index.
     open: Vec<usize>,
@@ -102,6 +104,7 @@ impl Reader {
                 }
             }
             "response.completed" => {
+                self.last = Some(value.clone());
                 self.reply.used = used(&value["response"]["usage"]);
                 self.arrived = Some(self.reply.used);
                 self.end = Some(if self.open.is_empty() {
@@ -142,6 +145,11 @@ impl Reader {
     /// nothing while none has, or where the stream was cut.
     pub fn arrived(&self) -> Option<Used> {
         self.arrived
+    }
+
+    /// The event that ended a completed response.
+    pub fn last(&self) -> Option<&Value> {
+        self.last.as_ref()
     }
 
     fn done(&mut self, index: Option<usize>, item: &Value) {

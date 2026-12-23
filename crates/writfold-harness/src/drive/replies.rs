@@ -107,6 +107,7 @@ impl Driver {
             .iter()
             .any(|step| matches!(step, ModelStep::Failed(_)));
         let mut wanted = Vec::new();
+        let mut said = None;
         let mut at = None;
         for step in steps {
             match step {
@@ -128,7 +129,12 @@ impl Driver {
                 }
                 ModelStep::Call { .. } => {}
                 ModelStep::Text(text) => self.push(Event::ModelText { agent, text }),
-                ModelStep::Usage(used) => self.push(Event::ModelUsage { agent, used }),
+                ModelStep::Stated(stated) => said = Some(stated),
+                ModelStep::Usage(used) => self.push(Event::ModelUsage {
+                    agent,
+                    used,
+                    stated: said.take(),
+                }),
                 ModelStep::Failed(reason) => self.push(Event::ModelFailed { agent, reason }),
                 ModelStep::Done => self.push(Event::ModelDone { agent }),
                 ModelStep::Items { items, mark } => {

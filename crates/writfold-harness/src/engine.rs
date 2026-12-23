@@ -383,7 +383,7 @@ impl Engine {
                 self.asked(agent, vec![one], &mut out);
             }
             Event::ModelCalls { agent, calls } => self.asked(agent, calls, &mut out),
-            Event::ModelUsage { agent, used } => self.usage(agent, used, &mut out),
+            Event::ModelUsage { agent, used, .. } => self.usage(agent, used, &mut out),
             Event::ModelFailed { agent, reason } => self.failed(agent, reason, &mut out),
             Event::ModelDone { agent } => self.done(agent, &mut out),
             output @ Event::ToolOutput { .. } => self.hosted(output, &mut out),

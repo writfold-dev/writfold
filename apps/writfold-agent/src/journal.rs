@@ -20,6 +20,7 @@ mod decode;
 mod released;
 mod setup;
 mod shows;
+pub(crate) mod stated;
 mod stood;
 #[cfg(test)]
 mod tests;

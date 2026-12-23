@@ -6,8 +6,10 @@
 //! Redaction runs on the way in and again on the way to the file: the API
 //! key, anything shaped like one, a bearer token, and every value of the
 //! environment that is long enough to be a secret rather than a word. No
-//! header is written at all, so `Authorization` is never in a recording.
+//! header is written but those that state limits, so `Authorization` is
+//! never in a recording.
 //! A response is kept as text (lossy for bytes that are not UTF-8).
+use super::limits::Head;
 use super::transport::{Endpoint, Got, Secret};
 use serde_json::{Value, json};
 use std::io::Write;
@@ -30,6 +32,7 @@ pub struct Exchange {
     request: String,
     response: String,
     cut: Option<String>,
+    head: Head,
     error: Option<String>,
     used: bool,
 }
@@ -67,6 +70,9 @@ impl Tape {
                 request,
                 response,
                 cut: text("cut"),
+                head: (value["head"].as_object().into_iter().flatten())
+                    .filter_map(|(name, said)| Some((name.clone(), said.as_str()?.to_owned())))
+                    .collect(),
                 error: text("error"),
                 used: false,
             });
@@ -144,6 +150,7 @@ impl Tape {
                     None => Ok(Got {
                         body: one.response.clone().into_bytes(),
                         cut: one.cut.clone(),
+                        head: one.head.clone(),
                     }),
                 }
             }
@@ -161,7 +168,10 @@ impl Tape {
         let line = match got {
             Ok(got) => json!({"request": clean(body),
                 "response": clean(&String::from_utf8_lossy(&got.body)),
-                "cut": got.cut.as_deref().map(clean)}),
+                "cut": got.cut.as_deref().map(clean),
+                "head": got.head.iter()
+                    .map(|(name, said)| (name.clone(), Value::from(clean(said))))
+                    .collect::<serde_json::Map<_, _>>()}),
             Err(why) => json!({"request": clean(body), "response": "", "error": clean(why)}),
         };
         if let Ok(mut file) = file.lock() {

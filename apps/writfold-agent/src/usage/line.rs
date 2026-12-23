@@ -2,7 +2,7 @@
 //! a day and model folded into one. A count the provider did not report is
 //! an absent key, so "not reported" and zero stay apart.
 use serde_json::{Map, Value};
-use writfold_harness::event::Used;
+use writfold_harness::event::{Stated, Used};
 
 /// The longest model name a line holds: the whole line stays far under
 /// 4 KiB.
@@ -31,7 +31,14 @@ pub struct Line {
 }
 
 impl Line {
-    pub fn response(at: u64, day: String, via: &str, model: &str, used: Used) -> Self {
+    pub fn response(
+        at: u64,
+        day: String,
+        via: &str,
+        model: &str,
+        used: Used,
+        stated: Option<&Stated>,
+    ) -> Self {
         Line {
             at,
             day,
@@ -44,7 +51,7 @@ impl Line {
             cached: used.cached,
             written: used.written,
             output: used.output,
-            stated: None,
+            stated: stated.map(crate::journal::stated::windows),
         }
     }
 

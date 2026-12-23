@@ -4,7 +4,10 @@
 //! which prints as nothing, and every message that leaves this module is
 //! scrubbed of it. Retries are decided by [`super::retry`] and only
 //! before a response byte arrived.
-use super::retry::{self, Failure};
+use super::{
+    limits,
+    retry::{self, Failure},
+};
 use std::io::Read;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{self, RecvTimeoutError};
@@ -91,9 +94,12 @@ pub struct Got {
     pub body: Vec<u8>,
     /// Why the body stops short of the connection's clean end, if it does.
     pub cut: Option<String>,
+    /// The headers that state limits ([`limits::KEPT`]), names lower case.
+    pub head: limits::Head,
 }
 
 enum Msg {
+    Head(limits::Head),
     Bytes(Vec<u8>),
     End,
     Cut(String),
@@ -205,6 +211,12 @@ impl Endpoint {
                 return;
             }
         };
+        let head = (response.headers_names().iter())
+            .map(|name| name.to_ascii_lowercase())
+            .filter(|name| name.starts_with(limits::KEPT))
+            .filter_map(|name| Some((name.clone(), response.header(&name)?.to_owned())))
+            .collect();
+        let _ = tx.send(Msg::Head(head));
         let mut reader = response.into_reader();
         let mut chunk = vec![0u8; 8192];
         loop {
@@ -268,6 +280,7 @@ impl Endpoint {
         let mut got = Got {
             body: Vec::new(),
             cut: None,
+            head: Vec::new(),
         };
         loop {
             if cancel.load(Ordering::Relaxed) {
@@ -277,6 +290,7 @@ impl Endpoint {
                 return Err("the provider took too long".into());
             }
             match rx.recv_timeout(POLL) {
+                Ok(Msg::Head(head)) => got.head = head,
                 Ok(Msg::Bytes(bytes)) => {
                     last = Instant::now();
                     tap(&bytes);

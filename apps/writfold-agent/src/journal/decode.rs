@@ -209,6 +209,7 @@ fn event(body: &Value) -> Result<Event, String> {
         "usage" => Event::ModelUsage {
             agent: agent(v, "agent")?,
             used: super::released::used(v),
+            stated: super::stated::read(v["arrived"].as_u64(), &v["stated"]).map(Box::new),
         },
         "failed" => Event::ModelFailed {
             agent: agent(v, "agent")?,

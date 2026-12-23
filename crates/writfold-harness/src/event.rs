@@ -4,9 +4,11 @@
 //! everything the engine can cause. [`View`] is what a presentation is
 //! told; it carries no authority and nothing reads it back.
 mod count;
+mod limits;
 mod model;
 mod tree;
 pub use count::Count;
+pub use limits::{Resets, Stated, Window};
 mod used;
 pub use model::ModelChoice;
 pub use tree::Tree;
@@ -119,7 +121,12 @@ pub enum Event {
     /// limit is refused whole.
     ModelCalls { agent: AgentId, calls: Vec<Wanted> },
     /// What the provider reported one response used.
-    ModelUsage { agent: AgentId, used: Used },
+    ModelUsage {
+        agent: AgentId,
+        used: Used,
+        /// The limits the response stated, and when it arrived (#880).
+        stated: Option<Box<Stated>>,
+    },
     /// The response failed or ended early; `reason` is safe to show.
     ModelFailed { agent: AgentId, reason: String },
     /// The model ended its turn.

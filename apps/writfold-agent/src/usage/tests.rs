@@ -21,7 +21,7 @@ fn used(input: Option<u64>, cached: Option<u64>, output: Option<u64>) -> Used {
 }
 
 fn line(at: u64, day: &str, model: &str, counts: Used) -> Line {
-    Line::response(at, day.to_owned(), "plan", model, counts)
+    Line::response(at, day.to_owned(), "plan", model, counts, None)
 }
 
 fn text(dir: &Path, month: &str) -> String {
@@ -67,7 +67,7 @@ fn the_place_is_the_state_directory_and_off_writes_nothing() {
     assert_eq!(place(None, Some(home)), fallback);
     assert_eq!(place(None, None), None);
     let off = Record::default();
-    off.add("key", "m", used(Some(1), None, Some(1)));
+    off.add("key", "m", used(Some(1), None, Some(1)), None);
     assert_eq!(off.failed(), None);
 }
 
