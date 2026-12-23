@@ -185,6 +185,7 @@ def waking (project operator : Bool) : Bool := project && operator
 def wakes (t : Task) (q : Quiet) : Bool :=
   q.on && decide (q.sitting = .terminal) && q.idle && decide (q.last = .byItself)
     && decide (q.wakes < q.limit) && due t main && decide (t.state ≠ .ended .notStarted)
+    && decide (t.state ≠ .ended (.stopped .operator))
 
 /-- The count of wakes as a turn begins, up to the last number there is. -/
 def counted (top wakes : Nat) (byOperator : Bool) : Nat :=
@@ -510,7 +511,7 @@ theorem wake_only_when_due (t : Task) (q : Quiet) (h : wakes t q = true) :
     q.on = true ∧ q.sitting = .terminal ∧ q.idle = true ∧ q.last = .byItself ∧ q.wakes < q.limit ∧
     takes t = false ∧ t.told = false ∧ t.owner = main := by
   simp only [wakes, Bool.and_eq_true, decide_eq_true_eq] at h
-  obtain ⟨⟨⟨⟨⟨⟨h1, h2⟩, h3⟩, h4⟩, h5⟩, h6⟩, _⟩ := h
+  obtain ⟨⟨⟨⟨⟨⟨⟨h1, h2⟩, h3⟩, h4⟩, h5⟩, h6⟩, _⟩, _⟩ := h
   have := told_only_own t main h6
   exact ⟨h1, h2, h3, h4, h5, this⟩
 
@@ -524,6 +525,11 @@ theorem wake_off (t : Task) (q : Quiet) (project operator : Bool) :
 /-- The end of a start that failed wakes nobody. -/
 theorem not_started_never_wakes (t : Task) (q : Quiet) (h : t.state = .ended .notStarted) :
     wakes t q = false := by
+  simp [wakes, h]
+
+/-- A task the operator stopped wakes nobody: they know it ended. -/
+theorem operator_stop_never_wakes (t : Task) (q : Quiet)
+    (h : t.state = .ended (.stopped .operator)) : wakes t q = false := by
   simp [wakes, h]
 
 /-- A woken turn never starts the count again. -/

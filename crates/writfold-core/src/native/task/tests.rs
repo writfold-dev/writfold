@@ -154,3 +154,25 @@ fn an_exit_after_a_start_that_failed_changes_nothing() {
     };
     assert!(!wakes(resumed(failed, false), quiet));
 }
+
+/// The operator knows what they stopped: its note waits for their prompt.
+/// An agent's stop of a task still untold is an end like any other.
+#[test]
+fn a_task_the_operator_stopped_wakes_nobody() {
+    let quiet = Quiet {
+        sitting: Sitting::Terminal,
+        idle: true,
+        last: Last::ByItself,
+        wakes: 0,
+        limit: 3,
+        on: true,
+    };
+    // A child's task left to the main agent, so that a wake is possible.
+    let stopped = |by| {
+        let event = Event::Stop { id: RUNNING.id, by };
+        resumed(apply(RUNNING, event), false)
+    };
+    let by_operator = stopped(Stopper::Operator);
+    assert!(due(by_operator, MAIN) && !wakes(by_operator, quiet));
+    assert!(wakes(stopped(Stopper::Agent(MAIN)), quiet));
+}

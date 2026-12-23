@@ -510,6 +510,9 @@ CORE_MUTANTS = (
                ("Calculus.Task.session_end_ends",)),
     CoreMutant("task-law-not-started-wakes", "Task.lean", " && decide (t.state ≠ .ended .notStarted)", "",
                ("Calculus.Task.not_started_never_wakes",)),
+    CoreMutant("task-law-operator-stop-wakes", "Task.lean", """
+    && decide (t.state ≠ .ended (.stopped .operator))""", "",
+               ("Calculus.Task.operator_stop_never_wakes",)),
     CoreMutant("task-law-not-started-runs", "Task.lean", "if id = t.id then .ended .notStarted else .running", ".running",
                ("Calculus.Task.exit_after_not_started_changes_nothing", "Calculus.Task.not_started_only_from_running",)),
     CoreMutant("task-law-clock-early", "Task.lean", "limit ≤ ran then", "limit ≤ ran + 1 then",
@@ -766,6 +769,8 @@ CORE_MUTANTS = (
                ("Calculus.Approval.cover_is_prefix", "Calculus.Approval.empty_covers_nothing")),
     CoreMutant("approval-law-cover-lasting", "Approval.lean", " && decide (grantedLasting = lasting)", "",
                ("Calculus.Approval.lasting_needs_its_own_yes",)),
+    CoreMutant("approval-law-cover-lasting-prefix", "Approval.lean", " && (!lasting || decide (words.length = a.length))", "",
+               ("Calculus.Approval.lasting_cover_same_words",)),
     CoreMutant("approval-law-folders-brief-stays", "Approval.lean",
                "(if lasting then within stays f.path else within granted f.path || within stays f.path)",
                "(within granted f.path || within stays f.path)",

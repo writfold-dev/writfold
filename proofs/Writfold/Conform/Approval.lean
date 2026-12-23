@@ -249,12 +249,16 @@ theorem approval_covers_implements (g c : native.approval.Reach) (gl l : Bool) (
       simp [WP.spec_ok, Calculus.Approval.covers, hw]
     · rename_i hb
       have hw : words.val ≠ [] := by simpa [he] using hb
-      cases g <;> cases c <;> cases gl <;> cases l <;>
-        first
-        | (simp [WP.spec_ok, Calculus.Approval.covers, approvalReachOf, hw]; done)
-        | (simp only [↓reduceIte, Bool.false_eq_true, reduceCtorEq]
-           apply WP.spec_mono (approval_prefix_implements words a); intro r hr
-           simp [Calculus.Approval.covers, approvalReachOf, hw, hr])
+      by_cases hn : words.val.length = a.val.length
+      all_goals
+        have hl : (Slice.len words = Slice.len a) ↔ words.val.length = a.val.length := by
+          constructor <;> intro e <;> scalar_tac
+        cases g <;> cases c <;> cases gl <;> cases l <;>
+          first
+          | (simp [WP.spec_ok, Calculus.Approval.covers, approvalReachOf, hw, hn, hl]; done)
+          | (simp only [↓reduceIte, Bool.false_eq_true, reduceCtorEq, hn, hl, decide_true, decide_false]
+             apply WP.spec_mono (approval_prefix_implements words a); intro r hr
+             simp [Calculus.Approval.covers, approvalReachOf, hw, hn, hr])
 
 def folderOf (f : native.approval.Folder) : Calculus.Approval.Folder :=
   ⟨f.path.val.map (·.val), f.write, f.secret⟩
