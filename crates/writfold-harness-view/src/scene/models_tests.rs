@@ -83,7 +83,7 @@ fn text(lines: &[crate::line::Line]) -> String {
 fn a_row_names_a_childs_model_only_when_it_differs_and_drops_it_first() {
     let scene = scene();
     let wide = text(&agent_rows(&scene, room(100), None));
-    assert!(wide.contains("scout  small·low"), "{wide}");
+    assert!(wide.contains("scout       small·low  thinking"), "{wide}");
     assert!(!wide.contains("twin  big"), "{wide}");
     assert!(!wide.contains("main  big"), "{wide}");
     let narrow = text(&agent_rows(&scene, room(34), None));
@@ -121,13 +121,16 @@ fn usage_counts_each_response_on_the_model_it_named() {
         &About::default(),
         room(100),
     ));
-    for line in [
-        "scout  small·low",
-        "main  next",
-        "on big",
-        "on next",
-        "on small",
-    ] {
+    for line in ["on big", "on next", "on small"] {
         assert!(shown.contains(line), "{line}: {shown}");
     }
+    // The model has a column of its own, empty for the main agent's (#1130).
+    let row = |name: &str| {
+        let found = shown
+            .lines()
+            .find(|line| line.trim_start().starts_with(name));
+        found.unwrap_or_default().to_owned()
+    };
+    assert!(row("scout").contains("small·low"), "{shown}");
+    assert!(!row("main").contains("next"), "{shown}");
 }
