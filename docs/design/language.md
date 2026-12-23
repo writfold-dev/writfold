@@ -76,6 +76,9 @@ Drawn in [agents.md](agents.md) and [status.md](status.md#tasks); the background
   - The model column holds what differs from main's model: `gpt-6.2-sol·high` on main's provider,
     `kimi/k3.2-flash` on another. The cell is empty for main, for an agent on main's model and
     effort, and for a task. The words start after the column on those rows too.
+    The table of `/usage` is a record, so there main's row names its model too, with the effort if one
+    is set: the model of its last request. A child's cell is empty there only when it ran on that
+    model and effort.
   - It is as wide as its longest name, at most 26 cells, with two cells after it. When no agent of
     the turn differs from main there is no column, and the rows are as they are without models.
   - A name that is too long loses the end of its id: `openai/gpt-6.3…·high`. The provider and the
