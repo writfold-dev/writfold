@@ -2,7 +2,7 @@
 //! same model with no tools, the dropped part as text under a fixed
 //! instruction. It is words of the model's, never evidence, and the cut is
 //! made without it when it cannot be had.
-use super::{OpenAi, history::Item, plan, transport, wire};
+use super::{Adapter, history::Item, plan, transport, wire};
 use crate::providers::{models, wire::Wire};
 use serde_json::json;
 use writfold_harness::{
@@ -59,7 +59,7 @@ fn row(item: &Item) -> String {
     }
 }
 
-impl OpenAi {
+impl Adapter {
     /// The request for a summary of what a cut keeping `keep` drops.
     pub(super) fn digest_body(
         &mut self,

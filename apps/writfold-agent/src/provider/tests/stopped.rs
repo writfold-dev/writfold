@@ -4,7 +4,7 @@
 use super::loopback::serve_by_content;
 use super::*;
 use crate::journal::FileJournal;
-use crate::provider::{Endpoint, OpenAi, Secret};
+use crate::provider::{Adapter, Endpoint, Secret};
 use crate::tools::{Adopt, Retained};
 use crate::trees::Trees;
 use std::path::{Path, PathBuf};
@@ -40,9 +40,9 @@ fn server() -> (String, Arc<super::loopback::Traffic>) {
     )
 }
 
-fn model(base: String) -> Result<OpenAi, String> {
+fn model(base: String) -> Result<Adapter, String> {
     let endpoint = Endpoint::new(base, Secret::new(KEY.into())?);
-    Ok(OpenAi::new(endpoint, "test-model".into()))
+    Ok(Adapter::new(endpoint, "test-model".into()))
 }
 
 fn tools() -> MockTools {
@@ -64,13 +64,13 @@ fn tools() -> MockTools {
 struct Session {
     engine: Engine,
     driver: Driver,
-    model: OpenAi,
+    model: Adapter,
     policy: MockPolicy,
     tools: Box<dyn Tools>,
 }
 
 impl Session {
-    fn new(engine: Engine, model: OpenAi) -> Self {
+    fn new(engine: Engine, model: Adapter) -> Self {
         Self {
             engine,
             driver: Driver::default(),

@@ -3,7 +3,7 @@
 //! on a stream that drips, words are seen before the response ends.
 use super::*;
 use crate::provider::{
-    Endpoint, Heard, OpenAi, Secret, live::Tap, sse::Sse, wire::responses::Reader,
+    Adapter, Endpoint, Heard, Secret, live::Tap, sse::Sse, wire::responses::Reader,
 };
 use std::io::{Read, Write};
 use std::net::TcpListener;
@@ -123,7 +123,7 @@ fn a_drip_paints_words_before_the_response_ends_and_the_step_is_one_text() {
     let (first, rest) = TEXT.split_at(at);
     let (base, go) = serve_in_two(first.to_owned(), rest.to_owned());
     let key = Secret::new(KEY.into()).unwrap_or_else(|_| std::process::abort());
-    let mut model = OpenAi::new(Endpoint::new(base, key), "test-model".into());
+    let mut model = Adapter::new(Endpoint::new(base, key), "test-model".into());
     let (words, seen) = mpsc::channel::<String>();
     let words = Mutex::new(words);
     model.set_live(Arc::new(move |_, heard| {

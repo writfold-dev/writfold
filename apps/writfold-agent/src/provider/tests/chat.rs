@@ -2,7 +2,7 @@
 //! streams shaped as Kimi's and Z.ai's pages document them.
 use super::loopback::{Reply, ok, serve};
 use super::*;
-use crate::provider::{Endpoint, Heard, OpenAi, Secret, history::Item};
+use crate::provider::{Adapter, Endpoint, Heard, Secret, history::Item};
 use crate::providers::{
     unoffered::{KIMI, ZAI},
     wire::{Chat, Wire},
@@ -27,15 +27,15 @@ const MAIN: AgentId = AgentId::MAIN;
 
 type Seen = Arc<Mutex<Vec<String>>>;
 
-fn speaking(base: String, facts: &'static Chat) -> OpenAi {
+fn speaking(base: String, facts: &'static Chat) -> Adapter {
     let key = Secret::new(KEY.into()).unwrap_or_else(|_| std::process::abort());
     let model = if facts.asks_usage { "k3" } else { "glm-5.4" };
-    let mut made = OpenAi::new(Endpoint::new(base, key), model.into());
+    let mut made = Adapter::new(Endpoint::new(base, key), model.into());
     made.speak(Wire::Chat(facts));
     made
 }
 
-fn on(replies: Vec<Reply>, facts: &'static Chat) -> (OpenAi, Seen) {
+fn on(replies: Vec<Reply>, facts: &'static Chat) -> (Adapter, Seen) {
     let (base, seen) = serve(replies);
     (speaking(base, facts), seen)
 }
@@ -515,7 +515,7 @@ fn a_summary_is_asked_for_with_no_tools() {
 /// for the kept items and the counts, and asks the policy the same things.
 #[test]
 fn a_session_under_policy_runs_the_same_over_both_wires() {
-    let run = |mut model: OpenAi| {
+    let run = |mut model: Adapter| {
         let tools = MockTools {
             tools: vec![Canned {
                 name: "read",
@@ -561,7 +561,7 @@ fn a_session_under_policy_runs_the_same_over_both_wires() {
     let responses = {
         let (base, _) = serve(vec![ok(super::CALL), ok(super::TEXT), ok(super::TEXT)]);
         let key = Secret::new(KEY.into()).unwrap_or_else(|_| std::process::abort());
-        run(OpenAi::new(Endpoint::new(base, key), "test-model".into()))
+        run(Adapter::new(Endpoint::new(base, key), "test-model".into()))
     };
     let chat = run(on(vec![ok(CALL), ok(TEXT), ok(TEXT)], &KIMI).0);
     assert!(chat.0.len() > 4);

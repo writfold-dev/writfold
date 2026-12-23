@@ -3,7 +3,7 @@
 //! its output, which the journal does not keep.
 use super::loopback::{ok, serve};
 use super::*;
-use crate::provider::{Endpoint, OpenAi, Secret};
+use crate::provider::{Adapter, Endpoint, Secret};
 use serde_json::{Value, json};
 use std::collections::BTreeMap;
 use writfold_harness::{
@@ -19,9 +19,9 @@ use writfold_harness::{
 type TestResult = Result<(), String>;
 const MAIN: AgentId = AgentId::MAIN;
 
-fn model(base: String) -> Result<OpenAi, String> {
+fn model(base: String) -> Result<Adapter, String> {
     let endpoint = Endpoint::new(base, Secret::new(KEY.into())?);
-    Ok(OpenAi::new(endpoint, "test-model".into()))
+    Ok(Adapter::new(endpoint, "test-model".into()))
 }
 
 fn tools() -> MockTools {
@@ -42,7 +42,7 @@ fn tools() -> MockTools {
 
 /// Run `events` one after another against `replies`; the model and what was
 /// journaled.
-fn live(replies: &[&str], events: Vec<Event>) -> Result<(OpenAi, Vec<Event>), String> {
+fn live(replies: &[&str], events: Vec<Event>) -> Result<(Adapter, Vec<Event>), String> {
     let (base, _) = serve(replies.iter().map(|body| ok(body)).collect());
     let mut model = model(base)?;
     let (mut engine, _) = Engine::new();
@@ -61,7 +61,7 @@ fn live(replies: &[&str], events: Vec<Event>) -> Result<(OpenAi, Vec<Event>), St
     Ok((model, journal.events))
 }
 
-fn resumed(events: Vec<Event>) -> Result<OpenAi, String> {
+fn resumed(events: Vec<Event>) -> Result<Adapter, String> {
     let mut fresh = model("http://127.0.0.1:1".into())?;
     let (engine, first) = Engine::new();
     replay_in(engine, first, events, &mut fresh);
@@ -70,7 +70,7 @@ fn resumed(events: Vec<Event>) -> Result<OpenAi, String> {
 
 /// The request, with each call ID replaced by its order of appearance and
 /// each call's arguments read, not compared as text.
-fn shape(model: &OpenAi) -> Result<Value, String> {
+fn shape(model: &Adapter) -> Result<Value, String> {
     let mut body: Value = serde_json::from_str(&model.body(MAIN)?).map_err(|e| e.to_string())?;
     let mut ids: BTreeMap<String, usize> = BTreeMap::new();
     for item in body["input"].as_array_mut().ok_or("no input")? {

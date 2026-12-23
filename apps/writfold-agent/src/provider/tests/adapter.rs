@@ -1,6 +1,6 @@
 use super::loopback::{Reply, ok, serve, serve_but_stick};
 use super::*;
-use crate::provider::{Endpoint, OpenAi, Secret};
+use crate::provider::{Adapter, Endpoint, Secret};
 use std::sync::atomic::Ordering;
 use writfold_harness::event::Used;
 use writfold_harness::{
@@ -13,9 +13,9 @@ use writfold_harness::{
     tool::{Coverage, Kind},
 };
 
-fn model(base: String) -> OpenAi {
+fn model(base: String) -> Adapter {
     let endpoint = Endpoint::new(base, key());
-    OpenAi::new(endpoint, "test-model".into())
+    Adapter::new(endpoint, "test-model".into())
 }
 
 fn key() -> Secret {

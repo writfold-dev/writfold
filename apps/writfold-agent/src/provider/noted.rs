@@ -2,7 +2,7 @@
 //! after the response has arrived and changes nothing of the step it makes:
 //! no request and no event is different with the record on or off.
 use super::{
-    OpenAi,
+    Adapter,
     limits::{self, Head},
 };
 use crate::{providers::wire::Wire, usage::Record};
@@ -12,7 +12,7 @@ use writfold_harness::{
     id::AgentId,
 };
 
-impl OpenAi {
+impl Adapter {
     /// Where responses are recorded. A replayed recording is not use.
     pub fn set_record(&mut self, record: Record) {
         self.record = (!self.tape.replaying()).then_some(record);

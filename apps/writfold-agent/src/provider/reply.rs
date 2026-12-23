@@ -1,8 +1,8 @@
 //! A completed response, as the engine's steps.
-use super::{OpenAi, tools, wire};
+use super::{Adapter, tools, wire};
 use writfold_harness::{event::Used, id::AgentId, port::ModelStep};
 
-impl OpenAi {
+impl Adapter {
     /// A completed response as steps. A call the engine cannot take fails
     /// the whole response: nothing partial is run. The calls of one response
     /// are one step, started together and answered in the order written.

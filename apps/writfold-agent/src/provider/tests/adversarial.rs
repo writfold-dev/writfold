@@ -4,7 +4,7 @@
 //! slow, silent, endless, huge or cut ends the turn without a call.
 use super::loopback::{Odd, ok, serve, serve_odd};
 use super::*;
-use crate::provider::{Endpoint, Limits, OpenAi, Secret};
+use crate::provider::{Adapter, Endpoint, Limits, Secret};
 use serde_json::{Value, json};
 use std::time::Duration;
 use writfold_harness::{
@@ -19,11 +19,11 @@ use writfold_harness::{
 
 const SENTINEL: &str = "SENTINEL-7f3a-not-for-the-wire";
 
-fn short(base: String, limits: Limits) -> OpenAi {
+fn short(base: String, limits: Limits) -> Adapter {
     let key = Secret::new(KEY.into()).unwrap_or_else(|_| std::process::abort());
     let mut endpoint = Endpoint::new(base, key);
     endpoint.limits = limits;
-    OpenAi::new(endpoint, "test-model".into())
+    Adapter::new(endpoint, "test-model".into())
 }
 
 fn prompt(text: &str) -> Vec<Released> {

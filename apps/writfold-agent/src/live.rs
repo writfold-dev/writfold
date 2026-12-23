@@ -392,7 +392,7 @@ fn maker(
     record: crate::usage::Record,
 ) -> Make {
     Box::new(move |sink| {
-        let mut model = crate::provider::OpenAi::from_source(choice, tape, source, false)?;
+        let mut model = crate::provider::Adapter::from_source(choice, tape, source, false)?;
         model.set_live(sink);
         model.set_record(record);
         let cancel = model.canceller();

@@ -4,7 +4,7 @@
 //! made it, which the mark beside it says. When those change, or the
 //! provider refuses what it is sent back, the items are dropped and the
 //! operator is told that the cached start ends there.
-use super::OpenAi;
+use super::Adapter;
 use serde_json::Value;
 use sha2::{Digest, Sha256};
 use writfold_harness::{id::AgentId, port::ModelStep};
@@ -85,7 +85,7 @@ fn refused(why: &str) -> bool {
             .any(|word| why.contains(word))
 }
 
-impl OpenAi {
+impl Adapter {
     /// The provider, the route, the model and the account a request is for.
     /// None when no one is signed in, and then no request is sent either.
     fn owner(&self, agent: AgentId) -> Option<String> {

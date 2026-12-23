@@ -280,7 +280,7 @@ fn one_prompt(
     let (choice, _) = standings::model(home.as_deref(), options.model_id.clone());
     let source = auth::Source::standard(auth::OPENAI, Some(root.clone()));
     let about = about(&choice.id, &source);
-    let mut model = provider::OpenAi::from_source(choice, tape, source, true)
+    let mut model = provider::Adapter::from_source(choice, tape, source, true)
         .map_err(|why| io::Error::other(format!("cannot start the model: {why}")))?;
     let at = session::Where {
         kb: root,
