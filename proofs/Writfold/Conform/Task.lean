@@ -493,8 +493,12 @@ theorem task_wakes_implements (t : native.task.Task) (q : native.task.Quiet) :
       simp only [this, h, ↓reduceIte, decide_true, Bool.true_and, Bool.and_true, Bool.and_false,
         Std.bind_ok]
       step with task_due_implements as ⟨d, hd⟩
-      rw [hm] at hd
-      cases d <;> simp [WP.spec_ok, ← hd]
+      -- The translation hands `due` the task rebuilt with the state it read.
+      all_goals
+        try rw [← hs] at hd
+        rw [hm] at hd
+        change d = Calculus.Task.due (taskOf t) Calculus.Task.main at hd
+        cases d <;> simp [WP.spec_ok, ← hd]
     · have : ¬ wakes < limit := by scalar_tac
       simp [WP.spec_ok, this, h]
 

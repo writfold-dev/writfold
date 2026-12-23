@@ -292,7 +292,7 @@ inductive miss.Owner where
 | Other : miss.Owner
 
 /-- [writfold_core::native::approval::Mode]
-    Source: 'crates/writfold-core/src/native/approval.rs', lines 43:0-48:1
+    Source: 'crates/writfold-core/src/native/approval.rs', lines 45:0-50:1
     Visibility: public -/
 @[discriminant isize]
 inductive native.approval.Mode where
@@ -300,7 +300,7 @@ inductive native.approval.Mode where
 | Confirm : native.approval.Mode
 
 /-- [writfold_core::native::approval::Class]
-    Source: 'crates/writfold-core/src/native/approval.rs', lines 52:0-63:1
+    Source: 'crates/writfold-core/src/native/approval.rs', lines 54:0-65:1
     Visibility: public -/
 @[discriminant isize]
 inductive native.approval.Class where
@@ -311,7 +311,7 @@ inductive native.approval.Class where
 | Outside : native.approval.Class
 
 /-- [writfold_core::native::approval::Standing]
-    Source: 'crates/writfold-core/src/native/approval.rs', lines 67:0-71:1
+    Source: 'crates/writfold-core/src/native/approval.rs', lines 69:0-73:1
     Visibility: public -/
 @[discriminant isize]
 inductive native.approval.Standing where
@@ -535,7 +535,7 @@ inductive native.run.Plan where
 | Refused : native.run.Shut → native.run.Plan
 
 /-- [writfold_core::native::task::Stopper]
-    Source: 'crates/writfold-core/src/native/task.rs', lines 38:0-41:1
+    Source: 'crates/writfold-core/src/native/task.rs', lines 43:0-46:1
     Visibility: public -/
 @[discriminant isize]
 inductive native.task.Stopper where
@@ -543,7 +543,7 @@ inductive native.task.Stopper where
 | Operator : native.task.Stopper
 
 /-- [writfold_core::native::task::How]
-    Source: 'crates/writfold-core/src/native/task.rs', lines 45:0-58:1
+    Source: 'crates/writfold-core/src/native/task.rs', lines 50:0-65:1
     Visibility: public -/
 @[discriminant isize]
 inductive native.task.How where
@@ -553,9 +553,10 @@ inductive native.task.How where
 | SessionEnded : native.task.How
 | Limit : native.task.How
 | Lost : native.task.How
+| NotStarted : native.task.How
 
 /-- [writfold_core::native::task::State]
-    Source: 'crates/writfold-core/src/native/task.rs', lines 62:0-65:1
+    Source: 'crates/writfold-core/src/native/task.rs', lines 69:0-72:1
     Visibility: public -/
 @[discriminant isize]
 inductive native.task.State where
@@ -563,7 +564,7 @@ inductive native.task.State where
 | Ended : native.task.How → native.task.State
 
 /-- [writfold_core::native::task::Event]
-    Source: 'crates/writfold-core/src/native/task.rs', lines 79:0-100:1
+    Source: 'crates/writfold-core/src/native/task.rs', lines 86:0-112:1
     Visibility: public -/
 @[discriminant isize]
 inductive native.task.Event where
@@ -571,10 +572,11 @@ inductive native.task.Event where
 | Stop : Std.U64 → native.task.Stopper → native.task.Event
 | OwnerEnded : Std.U64 → native.task.Event
 | SessionEnded : native.task.Event
+| NotStarted : Std.U64 → native.task.Event
 | Clock : Std.U64 → Std.U64 → Std.U64 → native.task.Event
 
 /-- [writfold_core::native::task::Refusal]
-    Source: 'crates/writfold-core/src/native/task.rs', lines 200:0-212:1
+    Source: 'crates/writfold-core/src/native/task.rs', lines 219:0-231:1
     Visibility: public -/
 @[discriminant isize]
 inductive native.task.Refusal where
@@ -588,7 +590,7 @@ inductive native.task.Refusal where
 | NoNumber : native.task.Refusal
 
 /-- [writfold_core::native::task::Start]
-    Source: 'crates/writfold-core/src/native/task.rs', lines 216:0-224:1
+    Source: 'crates/writfold-core/src/native/task.rs', lines 235:0-243:1
     Visibility: public -/
 @[discriminant isize]
 inductive native.task.Start where
@@ -596,7 +598,7 @@ inductive native.task.Start where
 | Refused : native.task.Refusal → native.task.Start
 
 /-- [writfold_core::native::task::Sitting]
-    Source: 'crates/writfold-core/src/native/task.rs', lines 381:0-388:1
+    Source: 'crates/writfold-core/src/native/task.rs', lines 400:0-407:1
     Visibility: public -/
 @[discriminant isize]
 inductive native.task.Sitting where
@@ -605,7 +607,7 @@ inductive native.task.Sitting where
 | Headless : native.task.Sitting
 
 /-- [writfold_core::native::task::Last]
-    Source: 'crates/writfold-core/src/native/task.rs', lines 392:0-396:1
+    Source: 'crates/writfold-core/src/native/task.rs', lines 411:0-415:1
     Visibility: public -/
 @[discriminant isize]
 inductive native.task.Last where
