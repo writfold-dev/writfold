@@ -63,7 +63,8 @@ impl Fault {
 }
 
 /// Stores the draft of a fault, or counts a sighting of its draft. It does
-/// not count in a session's five.
+/// not count in a session's five. It never waits for another writer: a held
+/// lock is no draft.
 pub fn keep_fault(kb: &Path, cwd: &Path, fault: &Fault, session: &str, now: i64) -> Result<Kept> {
     let ws = crate::workspace::discover(Some(kb), cwd)?;
     settings::drafting_allowed(&ws.root)?;
@@ -75,7 +76,7 @@ pub fn keep_fault(kb: &Path, cwd: &Path, fault: &Fault, session: &str, now: i64)
         at: time::stamp(now),
         writfold: env!("CARGO_PKG_VERSION").to_owned(),
     };
-    let _held = drafts.lock()?;
+    let _held = drafts.lock_at_once()?;
     if let Some(mut old) = drafts.load(&id)? {
         old.seen.push(seen);
         drafts.save(&old)?;

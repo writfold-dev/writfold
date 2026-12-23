@@ -8,13 +8,21 @@
 //!
 //!     panic_restore worker   a thread panics; the hook must restore
 //!     panic_restore leave    `Terminal::leave`, the normal exit
+//!     panic_restore held KB  the drafts' lock is held, then a panic: the
+//!                            hook that drafts (#891) gives up and the process
+//!                            ends
+//!     panic_restore stuck    drafting never returns; the process ends
+//!     panic_restore twice    drafting panics; the process ends
 #[path = "../src/cursor.rs"]
 mod cursor;
+#[path = "../src/faults/hook.rs"]
+mod hook;
 #[path = "../src/terminal.rs"]
 mod terminal;
 
 use std::io::Write;
 use std::time::Duration;
+use writfold_kb::report::{Class, Drafts, Fault, keep_fault};
 
 fn say(text: &str) {
     let mut out = std::io::stdout();
@@ -22,6 +30,38 @@ fn say(text: &str) {
     if wrote.is_err() {
         std::process::exit(2);
     }
+}
+
+/// Takes the drafts' lock, or has the drafting hang or panic, then panics on
+/// the main thread: what a fault does while its draft cannot be kept.
+fn faulted(mode: &str, kb: &std::path::Path) {
+    let held = (mode == "held")
+        .then(|| Drafts::new(&kb.join(".git/writfold")).lock().ok())
+        .flatten();
+    let (mode_, kb_) = (mode.to_owned(), kb.to_owned());
+    hook::install(move |file, line| match mode_.as_str() {
+        "stuck" => std::thread::sleep(Duration::from_secs(60)),
+        "twice" => out_of_range(),
+        _ => {
+            let fault = Fault::new("harness", Class::Panic, "apps/x.rs", line);
+            let kept = fault.map(|f| keep_fault(&kb_, &kb_, &f, "s-probe", 0));
+            say(&format!(
+                "\r\ndrafted {file} {}\r\n",
+                matches!(kept, Some(Ok(_)))
+            ));
+        }
+    });
+    say("\r\npanicking\r\n");
+    out_of_range();
+    drop(held);
+}
+
+/// An out-of-range index known only at run time: an ordinary panic, with no
+/// deliberate panic call anywhere.
+fn out_of_range() {
+    let rows = [1_u8, 2, 3];
+    let at = std::hint::black_box(rows.len()) + 2;
+    let _ = rows[at];
 }
 
 fn main() {
@@ -40,15 +80,16 @@ fn main() {
     say(&format!("\r\nready {columns}x{rows}\r\n"));
     match mode.as_str() {
         "leave" => term.leave(),
+        "held" | "stuck" | "twice" => {
+            std::mem::forget(term);
+            let kb = std::env::args().nth(2).unwrap_or_default();
+            faulted(&mode, std::path::Path::new(&kb));
+        }
         _ => {
             std::mem::forget(term);
             let worker = std::thread::spawn(|| {
                 std::thread::sleep(Duration::from_millis(300));
-                // An out-of-range index known only at run time: an ordinary
-                // panic, with no deliberate panic call anywhere.
-                let rows = [1_u8, 2, 3];
-                let at = std::hint::black_box(rows.len()) + 2;
-                let _ = rows[at];
+                out_of_range();
             });
             #[expect(
                 clippy::let_underscore_must_use,

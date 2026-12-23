@@ -29,6 +29,12 @@ impl Drafts {
         Lock::acquire(&self.state)
     }
 
+    /// The lock, unless another writer holds it for longer than a moment:
+    /// for a fault, which must not wait.
+    pub fn lock_at_once(&self) -> Result<Lock> {
+        Lock::within(&self.state, std::time::Duration::from_millis(200))
+    }
+
     fn file(&self, id: &str) -> Result<PathBuf> {
         let hex = |b: u8| b.is_ascii_digit() || (b'a'..=b'f').contains(&b);
         if id.len() != ID_LEN || !id.bytes().all(hex) {

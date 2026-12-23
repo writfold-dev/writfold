@@ -38,14 +38,12 @@ pub fn watch(place: Place) {
         *held = Some(place);
     }
     HOOK.call_once(|| {
-        let previous = std::panic::take_hook();
-        std::panic::set_hook(Box::new(move |info| {
-            previous(info);
+        hook::install(|file, line| {
             let place = PLACE.try_lock().ok().and_then(|held| held.clone());
-            if let (Some(place), Some(at)) = (place, info.location()) {
-                drafted(&place, Class::Panic, (at.file(), at.line()));
+            if let Some(place) = place {
+                drafted(&place, Class::Panic, (file, line));
             }
-        }));
+        });
     });
 }
 
@@ -79,5 +77,6 @@ pub fn journal(place: &Place, at: &Location<'_>) -> Option<View> {
     })
 }
 
+mod hook;
 #[cfg(test)]
 mod tests;
