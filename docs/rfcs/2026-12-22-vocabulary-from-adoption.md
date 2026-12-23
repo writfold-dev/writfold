@@ -6,7 +6,7 @@ implementation: not-started
 authors:
   - tknawara
 created: 2026-12-22
-updated: 2026-12-22
+updated: 2026-12-23
 issue: "https://github.com/writfold-dev/writfold/issues/934"
 milestone: "v0.6.0-dev.100"
 supersedes: []
@@ -498,3 +498,9 @@ stays declined and the growth rule loses its projection clause.
   rule: `wf.rs` gives the checker the left kinds and the right kinds, each
   once, as the relation's ends, and `endUndeclared` covers them, with parity
   cases when the reader lands (#941).
+- 2026-12-23 (#940): a `ref` is judged on every row, `find` rows included.
+  A row's flags agree with `vocab check` (#382), and a lookup left out would
+  have a row say "fits" where the check says misfit. The cost falls only on
+  records whose kind declares a `ref`.
+- 2026-12-23 (#940): `owner` is a key `--field` does not take, so a ref is
+  given there under another key (`--field steward:string=NAME`).
