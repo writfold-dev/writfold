@@ -29,6 +29,8 @@ pub enum Phase {
     Writing,
     /// The model has the turn and has said nothing yet.
     Thinking,
+    /// A busy provider is waited for before a request is sent again.
+    Resting(u64),
 }
 
 /// What a refusal block shows: where, why, the parts of Core's judged rows

@@ -1,6 +1,6 @@
 use super::loopback::{Reply, ok, serve, serve_but_stick};
 use super::*;
-use crate::provider::{Endpoint, OpenAi, Secret};
+use crate::provider::{Adapter, Endpoint, Secret};
 use std::sync::atomic::Ordering;
 use writfold_harness::event::Used;
 use writfold_harness::{
@@ -13,9 +13,9 @@ use writfold_harness::{
     tool::{Coverage, Kind},
 };
 
-fn model(base: String) -> OpenAi {
+fn model(base: String) -> Adapter {
     let endpoint = Endpoint::new(base, key());
-    OpenAi::new(endpoint, "test-model".into())
+    Adapter::new(endpoint, "test-model".into())
 }
 
 fn key() -> Secret {
@@ -302,7 +302,7 @@ fn the_request_is_the_same_bytes_for_the_same_releases() {
     let build = || {
         let mut adapter = model("http://127.0.0.1:1".into());
         adapter.history.release(AgentId::MAIN, &prompt("go"));
-        adapter.body(AgentId::MAIN)
+        adapter.body(AgentId::MAIN).unwrap_or_default()
     };
     assert_eq!(build(), build());
     assert!(build().starts_with(r#"{"input":[{"content":"go","role":"user"}],"instructions":"#));

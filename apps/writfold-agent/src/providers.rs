@@ -5,6 +5,9 @@
 
 pub mod key;
 pub mod models;
+#[cfg(test)]
+pub mod unoffered;
+pub mod wire;
 
 #[cfg(test)]
 mod tests;
@@ -98,6 +101,8 @@ pub struct Provider {
     /// The error codes under which a 401 says a key lacks a permission, not
     /// that it is wrong: `/login` then asks whether to keep it.
     pub scope_codes: &'static [&'static str],
+    /// The form of its requests and streams.
+    pub wire: wire::Wire,
 }
 
 pub const OPENAI: Provider = Provider {
@@ -137,6 +142,7 @@ pub const OPENAI: Provider = Provider {
     // (read 23 December 2026) lists a key without the endpoint's permissions
     // under 401 and names no code.
     scope_codes: &["missing_scope"],
+    wire: wire::Wire::Responses,
 };
 
 /// The providers `/login` lists.

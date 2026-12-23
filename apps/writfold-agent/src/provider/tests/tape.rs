@@ -1,15 +1,15 @@
 use super::loopback::{ok, serve};
 use super::*;
 use crate::provider::redact;
-use crate::provider::{Endpoint, OpenAi, Secret, Tape};
+use crate::provider::{Adapter, Endpoint, Secret, Tape};
 use writfold_harness::{
     id::AgentId,
     port::{Model, ModelStep},
 };
 
-fn model(base: String, tape: Tape) -> OpenAi {
+fn model(base: String, tape: Tape) -> Adapter {
     let key = Secret::new(KEY.into()).unwrap_or_else(|_| std::process::abort());
-    let mut model = OpenAi::new(Endpoint::new(base, key), "test-model".into());
+    let mut model = Adapter::new(Endpoint::new(base, key), "test-model".into());
     model.set_tape(tape);
     model
 }
@@ -59,7 +59,7 @@ fn a_recording_holds_no_key_and_no_environment_secret_and_replays_the_same_steps
     assert!(!text.to_lowercase().contains("authorization"));
     // A replay needs no key and no server.
     let replay = Tape::replay(&path).unwrap_or_else(|_| std::process::abort());
-    let mut again = OpenAi::from_env(Some("test-model".into()), replay)
+    let mut again = Adapter::from_env(Some("test-model".into()), replay)
         .unwrap_or_else(|_| std::process::abort());
     let steps = again.next(AgentId::MAIN, &prompt(&format!("my key is {KEY}")));
     assert_eq!(steps, live);
@@ -73,7 +73,7 @@ fn an_exchange_is_served_once_and_an_empty_tape_fails_the_step() {
     let tape = Tape::record(&path).unwrap_or_else(|_| std::process::abort());
     model(base, tape).next(AgentId::MAIN, &prompt("hi"));
     let replay = Tape::replay(&path).unwrap_or_else(|_| std::process::abort());
-    let mut again = OpenAi::from_env(Some("test-model".into()), replay)
+    let mut again = Adapter::from_env(Some("test-model".into()), replay)
         .unwrap_or_else(|_| std::process::abort());
     again.next(AgentId::MAIN, &prompt("hi"));
     let second = again.next(AgentId::MAIN, &prompt("again"));
@@ -119,7 +119,7 @@ fn a_changed_request_fails_strict_replay_naming_the_field_and_passes_lenient() {
     let tape = Tape::record(&path).unwrap_or_else(|_| std::process::abort());
     model(base, tape).next(AgentId::MAIN, &prompt("hi"));
     let strict = Tape::replay(&path).unwrap_or_else(|_| std::process::abort());
-    let mut again = OpenAi::from_env(Some("test-model".into()), strict)
+    let mut again = Adapter::from_env(Some("test-model".into()), strict)
         .unwrap_or_else(|_| std::process::abort());
     let steps = again.next(AgentId::MAIN, &prompt("a different prompt"));
     let Some(ModelStep::Failed(why)) = steps.last() else {
@@ -130,7 +130,7 @@ fn a_changed_request_fails_strict_replay_naming_the_field_and_passes_lenient() {
     let lenient = Tape::replay(&path)
         .unwrap_or_else(|_| std::process::abort())
         .lenient();
-    let mut again = OpenAi::from_env(Some("test-model".into()), lenient)
+    let mut again = Adapter::from_env(Some("test-model".into()), lenient)
         .unwrap_or_else(|_| std::process::abort());
     let steps = again.next(AgentId::MAIN, &prompt("a different prompt"));
     assert!(steps.contains(&ModelStep::Done), "{steps:?}");

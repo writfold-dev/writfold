@@ -57,6 +57,8 @@ pub struct Scene {
     pub waiting: Vec<String>,
     /// The start is taking a while (#927).
     pub starting: bool,
+    /// The seconds each agent's request waits to be sent again.
+    resting: std::collections::BTreeMap<AgentId, u64>,
     /// Words that were not sent, until the loop puts them in the editor.
     pub given_back: Option<String>,
     /// Each agent's last refused stop this turn: what an unsettled end
@@ -262,27 +264,11 @@ impl Scene {
         (self.agents.iter()).any(|row| row.agent == agent && row.active)
     }
 
-    /// What the main agent's turn is at, for the line over the prompt.
-    pub fn phase(&self) -> Phase {
-        if self.starting {
-            return Phase::Starting;
-        }
-        if !self.asks.is_empty() {
-            return Phase::Asking;
-        }
-        let mut open = (self.blocks.iter().rev())
-            .take_while(|block| block.kind != BlockKind::Prompt)
-            .filter(|block| block.agent == AgentId::MAIN && block.open);
-        match open.next().map(|block| block.kind) {
-            Some(BlockKind::Text) => Phase::Writing,
-            Some(BlockKind::Call) => Phase::Running,
-            _ => Phase::Thinking,
-        }
-    }
-
     /// A turn ended: what is owed settles or is named in the status.
     fn turn_ended(&mut self, agent: AgentId, how: Ended) {
         self.close_text(agent);
+        // An interrupt ends a wait without a word.
+        self.resting.remove(&agent);
         if how == Ended::Settled {
             self.owed.retain(|(who, _)| *who != agent);
         }
@@ -373,6 +359,7 @@ impl Scene {
             View::Waiting { texts } => self.waiting.clone_from(texts),
             View::GivenBack { text } => self.gave_back(text),
             View::Delta { agent, text } => self.delta(*agent, text),
+            View::Resting { agent, seconds } => self.rest(*agent, *seconds),
             View::CallStarted {
                 agent,
                 call,
@@ -404,6 +391,7 @@ impl Scene {
     }
 }
 
+mod phase;
 mod rewind;
 pub mod start;
 #[cfg(test)]

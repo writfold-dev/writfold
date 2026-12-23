@@ -2,7 +2,7 @@
 use super::loopback::{Reply, ok, serve};
 use super::prefix::{parts, response};
 use super::*;
-use crate::provider::{Endpoint, OpenAi, Secret, redact};
+use crate::provider::{Adapter, Endpoint, Secret, redact};
 use crate::providers::key::Held;
 use serde_json::{Value, json};
 use writfold_harness::{
@@ -14,10 +14,10 @@ use writfold_harness::{
 type TestResult = Result<(), String>;
 const MAIN: AgentId = AgentId::MAIN;
 
-fn model(replies: Vec<Reply>) -> Result<(OpenAi, Asked), String> {
+fn model(replies: Vec<Reply>) -> Result<(Adapter, Asked), String> {
     let (base, seen) = serve(replies);
     let endpoint = Endpoint::new(base, Secret::new(KEY.into())?);
-    Ok((OpenAi::new(endpoint, "test-model".into()), Asked(seen)))
+    Ok((Adapter::new(endpoint, "test-model".into()), Asked(seen)))
 }
 
 struct Asked(std::sync::Arc<std::sync::Mutex<Vec<String>>>);

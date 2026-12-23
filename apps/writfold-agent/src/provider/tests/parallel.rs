@@ -3,7 +3,7 @@
 //! time, and both reports come back to the parent, in the order written.
 use super::loopback::serve_by_content;
 use super::*;
-use crate::provider::{Endpoint, OpenAi, Secret};
+use crate::provider::{Adapter, Endpoint, Secret};
 use std::sync::atomic::Ordering;
 use writfold_harness::{
     drive::{Driver, Ports},
@@ -34,7 +34,7 @@ fn two_spawn_calls_in_one_response_start_two_children_at_once_and_both_reports_r
         ],
         std::time::Duration::from_millis(400),
     );
-    let mut adapter = OpenAi::new(Endpoint::new(base, key), "test-model".into());
+    let mut adapter = Adapter::new(Endpoint::new(base, key), "test-model".into());
     let (mut engine, _) = Engine::new();
     let (mut policy, mut journal) = (MockPolicy::default(), MemoryJournal::default());
     let tools = MockTools { tools: vec![] };
@@ -90,7 +90,7 @@ fn sixty_four_children_ready_together_are_at_most_eight_in_flight_and_start_in_o
         vec![("", saying("seen"))],
         std::time::Duration::from_millis(40),
     );
-    let mut adapter = OpenAi::new(Endpoint::new(base, key), "test-model".into());
+    let mut adapter = Adapter::new(Endpoint::new(base, key), "test-model".into());
     let asks: Vec<(AgentId, Vec<writfold_harness::event::Released>)> = (1..=64u32)
         .map(|n| {
             let prompt = writfold_harness::event::Released::Prompt {
