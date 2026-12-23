@@ -130,7 +130,7 @@ fn an_effort_the_model_does_not_take_sends_nothing() {
     model.choose(
         MAIN,
         &ModelChoice {
-            id: "kimi-for-coding".into(),
+            id: "kimi-for-coding-highspeed".into(),
             effort: Some("high".into()),
         },
     );

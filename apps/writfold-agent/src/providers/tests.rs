@@ -1,4 +1,5 @@
 use super::key::{Held, origin};
+use super::unoffered::KIMI_ROW;
 use super::*;
 use crate::provider::{Endpoint, Secret};
 use std::io::{Read, Write};
@@ -164,13 +165,15 @@ fn a_redirect_is_not_followed() -> TestResult {
 /// row's address has an origin.
 #[test]
 fn the_table_is_sound() {
-    for (place, row) in PROVIDERS.iter().enumerate() {
+    // With the rows not yet offered: offering one must not be what finds it.
+    let rows = [OPENAI, KIMI_ROW];
+    for (place, row) in rows.iter().enumerate() {
         assert!(
             !row.id.contains('/') && origin(row.base).is_some(),
             "{}",
             row.id
         );
-        for other in PROVIDERS.iter().skip(place + 1) {
+        for other in rows.iter().skip(place + 1) {
             assert!(row.id != other.id && origin(row.base) != origin(other.base));
         }
     }
@@ -311,4 +314,36 @@ fn a_user_part_is_not_the_host() -> TestResult {
     let request = ureq::AgentBuilder::new().build().get(address);
     assert!(held.authorize(request).is_err());
     Ok(())
+}
+
+/// Kimi's row before it is offered: its key is for the coding address of the
+/// international site, over TLS, and nowhere else; and nothing lists it.
+#[test]
+fn kimis_key_goes_to_its_coding_address_and_the_row_is_not_offered() -> TestResult {
+    let held = Held::of(&KIMI_ROW, Secret::new(KEY.into())?, false, None);
+    assert!(held.reaches("https://api.kimi.ai/coding/v1/chat/completions"));
+    for elsewhere in [
+        "http://api.kimi.ai/coding/v1",
+        "https://api.kimi.com/coding/v1",
+        "https://api.openai.com/v1",
+    ] {
+        assert!(!held.reaches(elsewhere), "{elsewhere}");
+    }
+    assert_eq!(KIMI_ROW.env, "KIMI_API_KEY");
+    assert!(PROVIDERS.iter().all(|row| row.id != KIMI_ROW.id));
+    assert!(!models::ids().iter().any(|id| id.starts_with('k')));
+    assert_eq!(models::known("k3").window, None);
+    Ok(())
+}
+
+/// What `/model` and `spawn` will read once the row is offered.
+#[test]
+fn kimis_models_have_their_windows_and_efforts() {
+    let rows = [OPENAI, KIMI_ROW];
+    let k3 = models::of(&rows, "k3");
+    assert_eq!(k3.window, Some(262_144));
+    assert_eq!(k3.efforts, ["low", "high", "max"]);
+    let highspeed = models::of(&rows, "kimi-for-coding-highspeed");
+    assert!(highspeed.window.is_some() && highspeed.efforts.is_empty());
+    assert_eq!(models::of(&rows, "gpt-6-luna").window, Some(1_050_000));
 }
