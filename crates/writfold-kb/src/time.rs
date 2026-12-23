@@ -2,7 +2,38 @@
 //! `verified_at + ttl`. The parsing and printing are `writfold_sources::instant`;
 //! this module adds the clock and the expiry rule.
 
+use writfold_core::verdict::{Observed, Verdict, observed};
 pub use writfold_sources::instant::{Ttl, date, parse, stamp, ttl};
+
+/// What an asset's `verified_at` and `ttl` say (#942).
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub enum Aged {
+    /// No `verified_at`: there is nothing to judge.
+    NotJudged,
+    Fresh,
+    Past,
+    /// A value could not be read, and why.
+    Unverifiable(String),
+}
+
+/// An asset is judged by the rule of a time citation, [`observed`]: a
+/// lifetime that cannot be read is unverifiable, never fresh.
+pub fn aged(verified: Option<&str>, ttl_text: Option<&str>, now: i64) -> Aged {
+    let Some(verified) = verified else {
+        return Aged::NotJudged;
+    };
+    let verdict = observed(Observed::Timed(expired(verified, ttl_text, now)));
+    if verdict == Verdict::Expired {
+        Aged::Past
+    } else if verdict == Verdict::Fresh {
+        Aged::Fresh
+    } else if parse(verified).is_none() {
+        Aged::Unverifiable(format!("verified_at {verified:?} is not a date"))
+    } else {
+        let ttl = ttl_text.unwrap_or_default();
+        Aged::Unverifiable(format!("ttl {ttl:?} is not <N>d, <N>h or none"))
+    }
+}
 
 /// Seconds since the epoch, now.
 pub fn now() -> i64 {

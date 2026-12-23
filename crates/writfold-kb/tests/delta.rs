@@ -7,7 +7,7 @@ mod support;
 use serde_json::{Value, json};
 use std::path::Path;
 use std::process::Command;
-use support::{NOW, TestResult, World, world};
+use support::{NOW, TestResult, World, indexed, world};
 use writfold_kb::Verb;
 use writfold_kb::delta::DeltaVerb;
 use writfold_kb::hook::{HookEnv, run};
@@ -174,6 +174,7 @@ fn start(w: &World, source: &str) {
 #[test]
 fn session_start_takes_the_sessions_mark_once() -> TestResult {
     let w = world(&[])?;
+    indexed(&w)?;
     let mark = w.kb.join(".git/writfold/marks/s-hook.json");
     start(&w, "startup");
     let first = std::fs::read_to_string(&mark)?;

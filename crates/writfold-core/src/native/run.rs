@@ -19,9 +19,13 @@
 //! - `contained_when_not_asked`: a call that did not ask for `outside` runs
 //!   contained or not at all; missing containment never becomes an open
 //!   run by itself.
-//! - `violation_survives_gap`: a change to a reserved place, outside the
-//!   granted tree, or by a command without write access, is a violation
-//!   even if the inventory is incomplete.
+//! - `violation_survives_gap`: a change the command could have made to a
+//!   reserved place, outside the granted tree, or without write access, is
+//!   a violation even if the inventory is incomplete.
+//! - `contained_readonly_never_violates`, `contained_reserved_set_aside`,
+//!   `elsewhere_never_counted`: what containment rules out is counted apart,
+//!   never as the command's; `unguarded_never_set_aside`,
+//!   `uncontained_as_before`: and nothing else is.
 //! - `clean_needs_complete`: a command is reported as having changed
 //!   nothing only from a complete inventory.
 //! - `agent_never_open`, `open_only_for_the_command_line`,
@@ -145,6 +149,9 @@ pub enum Landed {
     Outside,
     /// `.git`, the KB or `.writfold/`.
     Reserved,
+    /// A place the call may not change that its sandbox left writable all
+    /// the same, such as a nested repository's `.git`.
+    Unguarded,
 }
 
 /// What a command's changes say.
@@ -156,28 +163,64 @@ pub enum Attribution {
     Unknown,
 }
 
+/// What a command is told of the changes observed around it.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct Attributed {
+    /// Its own changes, judged.
+    pub own: Attribution,
+    /// How many changes it could not have made.
+    pub elsewhere: usize,
+}
+
+/// Whether the command could have made a change there. Containment binds
+/// read-only what a call may not change, `Unguarded` apart.
+pub fn could(contained: bool, write: bool, landed: Landed) -> bool {
+    if !contained {
+        return true;
+    }
+    match landed {
+        Landed::Unguarded => true,
+        Landed::Reserved => false,
+        Landed::Granted | Landed::Outside => write,
+    }
+}
+
+/// Whether a command was entitled to a change there.
+fn violates(write: bool, landed: Landed) -> bool {
+    match landed {
+        Landed::Granted => !write,
+        Landed::Outside | Landed::Reserved | Landed::Unguarded => true,
+    }
+}
+
 /// Attribute the changes observed around one command. `complete` says
 /// the before and after inventories were both whole.
-pub fn attribute(changes: &[Landed], complete: bool, write: bool) -> Attribution {
+pub fn attribute(changes: &[Landed], complete: bool, write: bool, contained: bool) -> Attributed {
     let mut i = 0;
+    let mut mine = 0;
+    let mut bad = false;
     while i < changes.len() {
-        match changes[i] {
-            Landed::Granted => {
-                if !write {
-                    return Attribution::Violation;
-                }
+        let landed = changes[i];
+        if could(contained, write, landed) {
+            mine += 1;
+            if violates(write, landed) {
+                bad = true;
             }
-            Landed::Outside | Landed::Reserved => return Attribution::Violation,
         }
         i += 1;
     }
-    if !complete {
-        return Attribution::Unknown;
-    }
-    if changes.is_empty() {
+    let own = if bad {
+        Attribution::Violation
+    } else if !complete {
+        Attribution::Unknown
+    } else if mine == 0 {
         Attribution::Clean
     } else {
-        Attribution::Changed(changes.len())
+        Attribution::Changed(mine)
+    };
+    Attributed {
+        own,
+        elsewhere: changes.len() - mine,
     }
 }
 

@@ -36,21 +36,24 @@ pub struct Judged {
     pub unknown: bool,
 }
 
-/// The lookup of an end's kind: the asset the written end names, as
-/// [`super::link_end::resolve`] reads it for the count (law R,
-/// `Calculus.Instance.KB.endKindOf`, #379), and its kind; or why it cannot
-/// be told.
-pub fn end_kind(conn: &Connection, text: &str) -> Result<String, &'static str> {
+/// The asset a written end names, as [`super::link_end::resolve`] reads it
+/// for the count (law R, `Calculus.Instance.KB.endKindOf`, #379), or why
+/// there is none.
+pub fn end_asset(conn: &Connection, text: &str) -> Result<Rec, &'static str> {
     let id = match super::link_end::resolve(conn, text) {
         Ok(super::link_end::From::One(id)) => id,
         Ok(super::link_end::From::Ambiguous(_)) => return Err("is another name of two records"),
         Ok(super::link_end::From::Missing(_)) | Err(_) => return Err("is not an asset in this KB"),
     };
-    let found = match crate::index::query::record(conn, &id) {
-        Ok(Some(rec)) if rec.kind == "asset" => rec,
-        _ => return Err("is not an asset in this KB"),
-    };
-    match kind_word(&found) {
+    match crate::index::query::record(conn, &id) {
+        Ok(Some(rec)) if rec.kind == "asset" => Ok(rec),
+        _ => Err("is not an asset in this KB"),
+    }
+}
+
+/// The kind of the asset a written end names, or why it cannot be told.
+pub fn end_kind(conn: &Connection, text: &str) -> Result<String, &'static str> {
+    match kind_word(&end_asset(conn, text)?) {
         Word::Text(kind) => Ok(kind),
         Word::Absent => Err("has no kind"),
         Word::Invalid => Err("has a kind that is not text"),
@@ -205,14 +208,14 @@ fn kind_place(v: &Vocabulary, written: &Word) -> Place {
 }
 
 /// Every place of an asset.
-fn asset(v: &Vocabulary, rec: &Rec) -> Vec<Place> {
+fn asset((v, conn): (&Vocabulary, &Connection), rec: &Rec) -> Vec<Place> {
     let written = kind_word(rec);
     let mut out = vec![kind_place(v, &written)];
     let word = written.text();
     let owner = word.as_deref().map(|w| owner(&v.kinds, "", w));
     let table = match &owner {
         Some(Owner::Read(hit)) => {
-            out.extend(super::places_kind::of(v, rec, hit.index));
+            out.extend(super::places_kind::of((v, conn), rec, hit.index));
             match v.lifecycle_of(hit.index) {
                 Some((name, ns)) => Table::of(v, ns, Some(name)),
                 None => Table::Builtin,
@@ -236,7 +239,7 @@ pub fn judge(v: &Vocabulary, conn: &Connection, rec: &Rec) -> Judged {
 pub fn judge_with(v: &Vocabulary, conn: &Connection, rec: &Rec, snap: Option<&Snapshot>) -> Judged {
     let places = match rec.kind.as_str() {
         "asset" => {
-            let mut places = asset(v, rec);
+            let mut places = asset((v, conn), rec);
             places.extend(snap.map(|s| counted::places(v, rec, s)).unwrap_or_default());
             places
         }

@@ -3,7 +3,7 @@ use super::*;
 use writfold_harness::event::{PROMPT_BYTES, within};
 
 /// The harness's reads for one prompt, over generated files and orders: the
-/// bytes of the files sent stay within the total, no line is cut, and every
+/// lines sent, with their numbers, stay within the total, no line is cut, and every
 /// receipt is what `cover` gives for the bytes returned (#1048).
 #[test]
 fn the_files_of_a_prompt_stay_within_its_total() -> Result<(), String> {
@@ -40,9 +40,10 @@ fn the_files_of_a_prompt_stay_within_its_total() -> Result<(), String> {
             let bytes = line
                 .len()
                 .saturating_mul(usize::try_from(lines.returned).unwrap_or(0));
-            sent += bytes;
-            assert!(bytes <= left, "{bytes} of {left}");
-            assert_eq!(out.text.get(..bytes), file.get(..bytes), "whole lines");
+            let numbered = bound::gutter(file.get(..bytes).ok_or("cut")?, 1);
+            sent += numbered.len();
+            assert!(numbered.len() <= left, "{} of {left}", numbered.len());
+            assert!(out.text.starts_with(&numbered), "whole lines");
             let whole = lines.returned == lines.total;
             assert_eq!(out.receipt.coverage == Coverage::Whole, whole);
             assert_eq!(out.text.contains("next: read"), !whole, "{name}");

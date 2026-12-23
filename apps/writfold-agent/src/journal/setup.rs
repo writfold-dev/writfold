@@ -17,7 +17,8 @@ pub(super) fn encode(setup: &writfold_harness::event::Setup) -> Value {
         "change": standing_word(s.change), "network": standing_word(s.network),
         "folders": standing_word(s.folders), "deliver": standing_word(s.deliver),
         "publish": standing_word(s.publish), "outside": standing_word(s.outside),
-        "web": standing_word(s.web), "web_operator": s.web_operator,
+        "web": standing_word(s.web), "report": standing_word(s.report),
+        "web_operator": s.web_operator,
         "web_project": s.web_project,
         "servers": s.servers.iter().map(|x| json!([x.name, x.command])).collect::<Vec<_>>(),
         "never_outside": s.never_outside,
@@ -79,6 +80,7 @@ pub(super) fn decode(v: &Value) -> Result<writfold_harness::event::Setup, String
             publish: standing_of(v, "publish")?,
             outside: standing_of(v, "outside")?,
             web: standing_of(v, "web")?,
+            report: standing_of(v, "report")?,
             web_operator: words_of(&v["web_operator"])?,
             web_project: match &v["web_project"] {
                 Value::Null => None,

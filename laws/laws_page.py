@@ -73,6 +73,7 @@ SECTIONS = {
     "Retry.lean": "Retrying a failed model request: only before the response, three attempts, only where the provider did not start the work",
     "Cover.lean": "What a read's result may claim: a gap stays a gap, a range is never the whole file",
     "Web.lean": "What a web fetch may do: the operator's list met with the project's only narrows, an approval covers exactly its origin, a web result is never a read",
+    "Report.lean": "When a report about the tool may be posted: never under off, never a fault that is not Writfold's or a text with a deny-list hit, once, and only on an answer where the standing asks",
     "Commit.lean": "What a commit made by the host may do: only with both grants, only paths of the work tree, only a new branch, and only held or answered for that very commit; it says nothing of a push",
     "Referent.lean": "Referents and the asset boundary (laws R and A)",
     "Knowledge.lean": "Knowledge: knowing more only refines",

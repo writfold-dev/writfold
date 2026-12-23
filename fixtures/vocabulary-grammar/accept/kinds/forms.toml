@@ -1,0 +1,17 @@
+schema = "writfold-asset-kind/1"
+kind = "forms"
+description = "A field with a form, and one that may be null"
+
+[field.expires]
+type = "string"
+format = "date"
+nullable = true
+
+[field.seen]
+type = "string"
+format = "datetime"
+nullable = false
+
+[field.window]
+type = "string"
+format = "duration"

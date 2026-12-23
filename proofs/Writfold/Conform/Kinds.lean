@@ -82,6 +82,107 @@ theorem typed_implements (s : vocab.Shape) (v : vocab.Seen) (a : Bool) :
   cases v <;> cases s <;>
     simp [Core.Vocab.typedOf, shapeOf, seenOf, Calculus.typed, inRange_of, factTri_ite] <;> (try rfl)
 
+/-! ## `valued`, `each`, `paired` (#938) -/
+
+theorem valued_implements (n : Bool) (s : vocab.Shape) (v : vocab.Seen) (a : Bool) :
+    vocab.value.valued n s v a ⦃ r => factTri r = Calculus.valued n (shapeOf s) (seenOf v) a ⦄ := by
+  apply WP.spec_mono (Core.Vocab.valued_spec n s v a)
+  intro r hr; subst hr
+  cases v <;> cases s <;> cases n <;>
+    simp [Core.Vocab.valuedOf, Core.Vocab.typedOf, shapeOf, seenOf, Calculus.valued,
+      Calculus.typed, inRange_of, factTri_ite] <;> (try rfl)
+
+theorem mem_factTri (xs : List guard.Fact) (f : guard.Fact) :
+    factTri f ∈ xs.map factTri ↔ f ∈ xs := by
+  constructor
+  · intro h
+    obtain ⟨g, hg, he⟩ := List.mem_map.mp h
+    have : g = f := by cases g <;> cases f <;> first | rfl | cases he
+    exact this ▸ hg
+  · intro h; exact List.mem_map.mpr ⟨f, h, rfl⟩
+
+theorem items_implements (xs : List guard.Fact) :
+    factTri (Core.Vocab.itemsOf xs) = Calculus.Tri.all (xs.map factTri) := by
+  have hno : Calculus.Tri.no ∈ xs.map factTri ↔ guard.Fact.Unmet ∈ xs := mem_factTri xs .Unmet
+  have hu : Calculus.Tri.unknown ∈ xs.map factTri ↔ guard.Fact.Unknown ∈ xs :=
+    mem_factTri xs .Unknown
+  unfold Core.Vocab.itemsOf
+  cases h : Calculus.Tri.all (xs.map factTri) with
+  | yes =>
+    have hy := (Calculus.Tri.all_eq_yes _).1 h
+    have h1 : guard.Fact.Unmet ∉ xs := fun m => Calculus.Tri.noConfusion (hy _ (hno.2 m))
+    have h2 : guard.Fact.Unknown ∉ xs := fun m => Calculus.Tri.noConfusion (hy _ (hu.2 m))
+    simp [h1, h2, factTri]
+  | no =>
+    have h1 := hno.1 ((Calculus.Tri.all_eq_no _).1 h)
+    simp [h1, factTri]
+  | unknown =>
+    have h1 : guard.Fact.Unmet ∉ xs := fun m => by
+      rw [(Calculus.Tri.all_eq_no _).2 (hno.2 m)] at h; cases h
+    have h2 : guard.Fact.Unknown ∈ xs := by
+      refine Classical.byContradiction fun m => ?_
+      have : Calculus.Tri.all (xs.map factTri) = .yes := by
+        refine (Calculus.Tri.all_eq_yes _).2 fun t ht => ?_
+        cases t with
+        | yes => rfl
+        | no => exact absurd (hno.1 ht) h1
+        | unknown => exact absurd (hu.1 ht) m
+      rw [this] at h; cases h
+    simp [h1, h2, factTri]
+
+theorem each_fit_implements (list : Bool) (xs : Slice guard.Fact) :
+    vocab.value.each list xs ⦃ r => factTri r = Calculus.each list (xs.val.map factTri) ⦄ := by
+  apply WP.spec_mono (Core.Vocab.each_spec list xs)
+  intro r hr; subst hr
+  cases list
+  · rfl
+  · simp [Core.Vocab.eachOf, Calculus.each, items_implements]
+
+/-- A pair of the kernel's facts as the calculus's pair. -/
+def pairTri (p : guard.Fact × guard.Fact) : Calculus.Tri × Calculus.Tri :=
+  (factTri p.1, factTri p.2)
+
+theorem paired_implements (ps : Slice (guard.Fact × guard.Fact)) :
+    vocab.value.paired ps ⦃ r => factTri r = Calculus.paired (ps.val.map pairTri) ⦄ := by
+  apply WP.spec_mono (Core.Vocab.paired_spec ps)
+  intro r hr; subst hr
+  have hyes : Calculus.paired (ps.val.map pairTri) = .yes ↔
+      (guard.Fact.Met, guard.Fact.Met) ∈ ps.val := by
+    rw [Calculus.paired_yes_iff]
+    constructor
+    · rintro ⟨p, hp, rfl⟩
+      obtain ⟨⟨a, b⟩, hm, he⟩ := List.mem_map.mp hp
+      cases a <;> cases b <;> simp [pairTri, factTri] at he
+      exact hm
+    · intro h; exact ⟨_, List.mem_map.mpr ⟨_, h, rfl⟩, rfl⟩
+  have hno : Calculus.paired (ps.val.map pairTri) = .no ↔
+      ps.val.any Core.Vocab.openPair = false := by
+    rw [Calculus.paired_no_iff, List.any_eq_false]
+    constructor
+    · intro h p hp
+      have := h _ (List.mem_map.mpr ⟨p, hp, rfl⟩)
+      obtain ⟨a, b⟩ := p
+      cases a <;> cases b <;> simp [pairTri, factTri, Core.Vocab.openPair] at this ⊢
+    · intro h t ht
+      obtain ⟨⟨a, b⟩, hm, rfl⟩ := List.mem_map.mp ht
+      have := h _ hm
+      cases a <;> cases b <;> simp [pairTri, factTri, Core.Vocab.openPair] at this ⊢
+  unfold Core.Vocab.pairedOf
+  cases h : Calculus.paired (ps.val.map pairTri) with
+  | yes => simp [hyes.1 h, factTri]
+  | no =>
+    have h1 : (guard.Fact.Met, guard.Fact.Met) ∉ ps.val := fun m => by
+      rw [hyes.2 m] at h; cases h
+    simp [h1, hno.1 h, factTri]
+  | unknown =>
+    have h1 : (guard.Fact.Met, guard.Fact.Met) ∉ ps.val := fun m => by
+      rw [hyes.2 m] at h; cases h
+    have h2 : ps.val.any Core.Vocab.openPair = true := by
+      cases hb : ps.val.any Core.Vocab.openPair with
+      | true => rfl
+      | false => rw [hno.2 hb] at h; cases h
+    simp [h1, h2, factTri]
+
 /-! ## `scoped` -/
 
 /-- The own namespace's candidates for a short name, one per declaration. -/

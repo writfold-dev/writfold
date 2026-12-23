@@ -1,4 +1,5 @@
 import Extracted.WritfoldCore.Vocab
+import Extracted.WritfoldCore.Vocab.Value
 import Extracted.WritfoldCore.Guard.Types
 import Extracted.WritfoldCore.Vocab.Types
 import Writfold.Account
@@ -16,6 +17,7 @@ open Aeneas Aeneas.Std Result
 open writfold_core
 
 deriving instance DecidableEq for writfold_core.vocab.Fit
+deriving instance DecidableEq for writfold_core.guard.Fact
 
 namespace Writfold.Core.Vocab
 
@@ -511,5 +513,125 @@ def fitIsOf (f w : vocab.Fit) : guard.Fact :=
 theorem fit_is_spec (f w : vocab.Fit) : vocab.fit_is f w ⦃ r => r = fitIsOf f w ⦄ := by
   unfold vocab.fit_is
   cases f <;> cases w <;> simp [vocab.rank, fitIsOf]
+
+/-- The table of `valued`. -/
+def valuedOf (n : Bool) (s : vocab.Shape) (v : vocab.Seen) (a : Bool) : guard.Fact :=
+  match v with
+  | .Null => if n then .Met else .Unmet
+  | v => typedOf s v a
+
+theorem valued_spec (n : Bool) (s : vocab.Shape) (v : vocab.Seen) (a : Bool) :
+    vocab.value.valued n s v a ⦃ r => r = valuedOf n s v a ⦄ := by
+  unfold vocab.value.valued
+  cases v
+  case Null => cases n <;> simp [valuedOf]
+  all_goals exact typed_spec _ _ _
+
+/-- The table of a list's items: one bad item, then one unread one. -/
+def itemsOf (xs : List guard.Fact) : guard.Fact :=
+  if .Unmet ∈ xs then .Unmet else if .Unknown ∈ xs then .Unknown else .Met
+
+theorem each_loop_spec (xs : Slice guard.Fact) (unread : Bool) (i : Usize)
+    (hi : i.val ≤ xs.val.length) (hno : .Unmet ∉ xs.val.take i.val)
+    (hu : unread = true ↔ .Unknown ∈ xs.val.take i.val) :
+    vocab.value.each_loop xs unread i ⦃ r => r = itemsOf xs.val ⦄ := by
+  unfold vocab.value.each_loop
+  apply loop.spec_decr_nat (fun x : Bool × Usize => xs.val.length - x.2.val)
+    (fun x : Bool × Usize => x.2.val ≤ xs.val.length ∧ .Unmet ∉ xs.val.take x.2.val ∧
+      (x.1 = true ↔ .Unknown ∈ xs.val.take x.2.val))
+  · rintro ⟨u, j⟩ ⟨hj, hn, hk⟩
+    dsimp only at hj hn hk ⊢
+    unfold vocab.value.each_loop.body
+    dsimp only
+    split
+    · rename_i hlt
+      have hlt' : j.val < xs.val.length := by scalar_tac
+      step as ⟨ f, hf ⟩
+      have htake : xs.val.take (j.val + 1) = xs.val.take j.val ++ [f] := by
+        rw [List.take_succ_eq_append_getElem hlt', hf]
+      cases f with
+      | Met =>
+        step as ⟨ j', hj' ⟩
+        have e : j'.val = j.val + 1 := by scalar_tac
+        refine ⟨by omega, ?_, ?_, by omega⟩ <;> simp [e, htake, hn, hk]
+      | Unmet =>
+        have : guard.Fact.Unmet ∈ xs.val := by rw [hf]; exact List.getElem_mem _
+        simp [itemsOf, this]
+      | Unknown =>
+        step as ⟨ j', hj' ⟩
+        have e : j'.val = j.val + 1 := by scalar_tac
+        refine ⟨by omega, ?_, ?_, by omega⟩ <;> simp [e, htake, hn]
+    · rename_i hge
+      have hall : xs.val.take j.val = xs.val := List.take_of_length_le (by scalar_tac)
+      rw [hall] at hn hk
+      split
+      · rename_i h
+        simp [itemsOf, hn, hk.1 h]
+      · rename_i h
+        have : guard.Fact.Unknown ∉ xs.val := fun m => h (hk.2 m)
+        simp [itemsOf, hn, this]
+  · exact ⟨hi, hno, hu⟩
+
+/-- The table of `each`. -/
+def eachOf (list : Bool) (xs : List guard.Fact) : guard.Fact :=
+  if list then itemsOf xs else .Unmet
+
+theorem each_spec (list : Bool) (xs : Slice guard.Fact) :
+    vocab.value.each list xs ⦃ r => r = eachOf list xs.val ⦄ := by
+  unfold vocab.value.each
+  cases list
+  · simp [eachOf]
+  · simp only [if_true, eachOf]
+    exact each_loop_spec xs false 0#usize (by simp) (by simp) (by simp)
+
+/-- A pair that could still take a link: neither side refuses it. -/
+def openPair (p : guard.Fact × guard.Fact) : Bool := p.1 != .Unmet && p.2 != .Unmet
+
+/-- The table of `paired`: a pair that takes both, else one still open. -/
+def pairedOf (ps : List (guard.Fact × guard.Fact)) : guard.Fact :=
+  if (.Met, .Met) ∈ ps then .Met else if ps.any openPair then .Unknown else .Unmet
+
+theorem paired_loop_spec (ps : Slice (guard.Fact × guard.Fact)) («open» : Bool) (i : Usize)
+    (hi : i.val ≤ ps.val.length) (hmet : (guard.Fact.Met, guard.Fact.Met) ∉ ps.val.take i.val)
+    (ho : «open» = (ps.val.take i.val).any openPair) :
+    vocab.value.paired_loop ps «open» i ⦃ r => r = pairedOf ps.val ⦄ := by
+  unfold vocab.value.paired_loop
+  apply loop.spec_decr_nat (fun x : Bool × Usize => ps.val.length - x.2.val)
+    (fun x : Bool × Usize => x.2.val ≤ ps.val.length ∧
+      (guard.Fact.Met, guard.Fact.Met) ∉ ps.val.take x.2.val ∧
+      x.1 = (ps.val.take x.2.val).any openPair)
+  · rintro ⟨o, j⟩ ⟨hj, hm, hk⟩
+    dsimp only at hj hm hk ⊢
+    unfold vocab.value.paired_loop.body
+    dsimp only
+    split
+    · rename_i hlt
+      have hlt' : j.val < ps.val.length := by scalar_tac
+      step as ⟨ p, hp ⟩
+      have htake : ps.val.take (j.val + 1) = ps.val.take j.val ++ [p] := by
+        rw [List.take_succ_eq_append_getElem hlt', hp]
+      obtain ⟨a, b⟩ := p
+      cases a <;> cases b <;> (try dsimp only) <;>
+        first
+        | (have : (guard.Fact.Met, guard.Fact.Met) ∈ ps.val := by
+             rw [hp]; exact List.getElem_mem _
+           simp [pairedOf, this]
+           done)
+        | ((try simp only [bind_tc_ok])
+           step as ⟨ j', hj' ⟩
+           have e : j'.val = j.val + 1 := by scalar_tac
+           refine ⟨by omega, ?_, ?_, by omega⟩ <;>
+             simp [e, htake, hm, hk, openPair, List.any_append])
+    · rename_i hge
+      have hall : ps.val.take j.val = ps.val := List.take_of_length_le (by scalar_tac)
+      rw [hall] at hm hk
+      subst hk
+      split <;> rename_i h <;> simp [pairedOf, hm, h]
+  · exact ⟨hi, hmet, ho⟩
+
+theorem paired_spec (ps : Slice (guard.Fact × guard.Fact)) :
+    vocab.value.paired ps ⦃ r => r = pairedOf ps.val ⦄ := by
+  unfold vocab.value.paired
+  exact paired_loop_spec ps false 0#usize (by simp) (by simp) (by simp)
 
 end Writfold.Core.Vocab
