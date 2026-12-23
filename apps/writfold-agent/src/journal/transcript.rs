@@ -45,7 +45,11 @@ pub fn of(lines: &[Line], agent: AgentId) -> Option<String> {
     let owners: HashMap<CallId, AgentId> = (lines.iter())
         .filter_map(|line| match line {
             Line::Intent { call, agent, .. } => Some((*call, *agent)),
-            Line::Applied(_) | Line::Released(_) | Line::Reconciled { .. } | Line::Stood(_) => None,
+            Line::Applied(_)
+            | Line::Released(_)
+            | Line::Reconciled { .. }
+            | Line::Report(_)
+            | Line::Stood(_) => None,
         })
         .collect();
     let mut out: Vec<String> = Vec::new();
@@ -132,6 +136,7 @@ fn row(out: &mut Vec<String>, line: &Line, agent: AgentId, owners: &HashMap<Call
         | Line::Released(_)
         | Line::Intent { .. }
         | Line::Reconciled { .. }
+        | Line::Report(_)
         | Line::Stood(_) => {}
     }
 }

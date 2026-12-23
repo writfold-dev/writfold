@@ -98,7 +98,12 @@ fn lists(n: usize) -> Vec<Vec<Landed>> {
     for _ in 0..n {
         let mut next = Vec::new();
         for l in &layer {
-            for p in [Landed::Granted, Landed::Outside, Landed::Reserved] {
+            for p in [
+                Landed::Granted,
+                Landed::Outside,
+                Landed::Reserved,
+                Landed::Unguarded,
+            ] {
                 let mut v: Vec<Landed> = l.clone();
                 v.push(p);
                 next.push(v);
@@ -113,20 +118,30 @@ fn lists(n: usize) -> Vec<Vec<Landed>> {
 #[test]
 fn attribution_over_every_short_list() {
     for changes in lists(4) {
-        for complete in [false, true] {
-            for write in [false, true] {
-                let bad = changes.iter().any(|p| *p != Landed::Granted || !write);
-                let expected = if bad {
-                    Attribution::Violation
-                } else if !complete {
-                    Attribution::Unknown
-                } else if changes.is_empty() {
-                    Attribution::Clean
-                } else {
-                    Attribution::Changed(changes.len())
-                };
-                assert_eq!(attribute(&changes, complete, write), expected);
-            }
+        for (complete, write, contained) in (0..8).map(|n| (n & 1 != 0, n & 2 != 0, n & 4 != 0)) {
+            // What containment binds read-only, the command did not change.
+            let mine: Vec<Landed> = (changes.iter().copied())
+                .filter(|p| match p {
+                    Landed::Unguarded => true,
+                    Landed::Reserved => !contained,
+                    Landed::Granted | Landed::Outside => !contained || write,
+                })
+                .collect();
+            let bad = mine.iter().any(|p| *p != Landed::Granted || !write);
+            let own = if bad {
+                Attribution::Violation
+            } else if !complete {
+                Attribution::Unknown
+            } else if mine.is_empty() {
+                Attribution::Clean
+            } else {
+                Attribution::Changed(mine.len())
+            };
+            let expected = Attributed {
+                own,
+                elsewhere: changes.len() - mine.len(),
+            };
+            assert_eq!(attribute(&changes, complete, write, contained), expected);
         }
     }
 }

@@ -1,10 +1,33 @@
-//! What a call does, for the grants (#478).
+//! What a call does, for the grants (#478), and the site that judges it.
 use super::Engine;
 use crate::{
     id::AgentId,
+    site::Site,
     tool::{Call, Kind},
 };
 use writfold_core::native::grants::{self, Class, Effect, Verb};
+
+/// The site that judges a call before it runs.
+pub(super) fn gate(call: &crate::tool::Call) -> Site {
+    // A commit or a push typed into `run` is judged where a publish is.
+    if crate::standings::reaches(call).contains(&crate::standings::Reach::Publish) {
+        return Site::Publish;
+    }
+    match call.kind {
+        Kind::Skill => Site::SkillLoad,
+        Kind::Spawn => Site::SubagentStart,
+        Kind::Mail => Site::MailSend,
+        Kind::Deliver => Site::Deliver,
+        Kind::Publish => Site::Publish,
+        Kind::Read
+        | Kind::Write
+        | Kind::Shell
+        | Kind::Kb
+        | Kind::Ask
+        | Kind::Web
+        | Kind::Report => Site::PreTool,
+    }
+}
 
 /// What a call does, for the grants: its kind's effect and, for `kb`, its
 /// verb's (the host's reading of a verb line; the kernel's is `effect_of`).
@@ -13,6 +36,11 @@ pub(crate) fn of(call: &Call) -> Effect {
     // lists it (#677); the host's reading, the grants' kernel is `allows`.
     if call.kind == Kind::Web {
         return Effect::Network;
+    }
+    // A draft is the host's file outside the work tree: whoever may read may
+    // report what they read (#889).
+    if call.kind == Kind::Report {
+        return Effect::Read;
     }
     let class = match call.kind {
         Kind::Read => Class::Read,
@@ -26,6 +54,7 @@ pub(crate) fn of(call: &Call) -> Effect {
         Kind::Deliver => Class::Deliver,
         Kind::Publish => Class::Publish,
         Kind::Web => Class::Ask,
+        Kind::Report => Class::Read,
     };
     let verb = match call.subject.split_whitespace().next() {
         Some("gate") => Verb::Gate,

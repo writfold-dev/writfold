@@ -27,15 +27,16 @@ Every screen of the harness as designed in the [final-design RFC](../rfcs/2026-1
 | 21 [Subagents](#agents) | partly built |
 | 22 [The agent list](#picker) | partly built |
 | 23 [An agent, opened](#opened) | partly built |
-| 24 [Mail](#mail) | partly built |
-| 25 [A child asks](#child) | planned |
-| 26 [Stopping a child](#stop) | partly built |
-| 27 [A stop's receipt](#stopped) | partly built |
-| 28 [Finishing](#finish) | partly built |
-| 29 [The pager](#pager) | partly built |
-| 30 [Resume](#resume) | partly built |
-| 31 [Sixty columns](#narrow) | partly built |
-| 32 [No colour, ASCII](#ascii) | partly built |
+| 24 [A limit nearly used](#limit) | built |
+| 25 [Mail](#mail) | partly built |
+| 26 [A child asks](#child) | planned |
+| 27 [Stopping a child](#stop) | partly built |
+| 28 [A stop's receipt](#stopped) | partly built |
+| 29 [Finishing](#finish) | partly built |
+| 30 [The pager](#pager) | partly built |
+| 31 [Resume](#resume) | partly built |
+| 32 [Sixty columns](#narrow) | partly built |
+| 33 [No colour, ASCII](#ascii) | partly built |
 
 <a id="launch"></a>
 ## 01. Launch
@@ -244,8 +245,17 @@ Enter swaps only the transcript. The prompt, status box and rows stay put, and t
 
 ![An agent, opened](screens/opened.svg)
 
+<a id="limit"></a>
+## 24. A limit nearly used
+
+**Built.** The status box's field: [#885](https://github.com/writfold-dev/writfold/issues/885).
+
+A window the newest response puts at 90% or more stands in yellow on the status box's second line, until a later response states less or the window resets.
+
+![A limit nearly used](screens/limit.svg)
+
 <a id="mail"></a>
-## 24. Mail
+## 25. Mail
 
 **Partly built.** The mail prompt, host block and row flag are built.
 
@@ -254,7 +264,7 @@ m readdresses the prompt for one line: Enter sends, Esc brings the draft back. M
 ![Mail](screens/mail.svg)
 
 <a id="child"></a>
-## 25. A child asks
+## 26. A child asks
 
 **Planned.** Open work: [#552](https://github.com/writfold-dev/writfold/issues/552), [#551](https://github.com/writfold-dev/writfold/issues/551).
 
@@ -263,7 +273,7 @@ A child's question goes to you, not to its waiting parent. The box names the age
 ![A child asks](screens/child.svg)
 
 <a id="stop"></a>
-## 26. Stopping a child
+## 27. Stopping a child
 
 **Partly built.** x then y is built. Ending the child's process: [#529](https://github.com/writfold-dev/writfold/issues/529).
 
@@ -272,7 +282,7 @@ x names the child and what it is running. Only y stops it. The target is the age
 ![Stopping a child](screens/stop.svg)
 
 <a id="stopped"></a>
-## 27. A stop's receipt
+## 28. A stop's receipt
 
 **Partly built.** The stopped row is built. The receipt line and the uncertain-call count: [#529](https://github.com/writfold-dev/writfold/issues/529), [#527](https://github.com/writfold-dev/writfold/issues/527).
 
@@ -281,7 +291,7 @@ y stops the reviewer: its row turns to a cross and says interrupted, and its tra
 ![A stop's receipt](screens/stopped.svg)
 
 <a id="finish"></a>
-## 28. Finishing
+## 29. Finishing
 
 **Partly built.** The stop site is built. The uncertain-call count: [#560](https://github.com/writfold-dev/writfold/issues/560).
 
@@ -290,7 +300,7 @@ y stops the reviewer: its row turns to a cross and says interrupted, and its tra
 ![Finishing](screens/finish.svg)
 
 <a id="pager"></a>
-## 29. The pager
+## 30. The pager
 
 **Partly built.** The screen is built.
 
@@ -299,7 +309,7 @@ Ctrl+O opens the whole transcript on the alternate screen: nothing folded, each 
 ![The pager](screens/pager.svg)
 
 <a id="resume"></a>
-## 30. Resume
+## 31. Resume
 
 **Partly built.** The journal is built. The look: [#560](https://github.com/writfold-dev/writfold/issues/560).
 
@@ -308,7 +318,7 @@ A call's intent is journaled before it runs. After a crash, an intent with no ou
 ![Resume](screens/resume.svg)
 
 <a id="narrow"></a>
-## 31. Sixty columns
+## 32. Sixty columns
 
 **Partly built.** Cut, never wrapped: built. What is dropped first: [#560](https://github.com/writfold-dev/writfold/issues/560). Drawn at 60 columns.
 
@@ -317,7 +327,7 @@ No chrome row wraps: the rules, the status box and the agent rows are cut to the
 ![Sixty columns](screens/narrow.svg)
 
 <a id="ascii"></a>
-## 32. No colour, ASCII
+## 33. No colour, ASCII
 
 **Partly built.** The glyph map and NO_COLOR are built.
 

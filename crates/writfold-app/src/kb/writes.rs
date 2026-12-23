@@ -61,6 +61,7 @@ pub fn allowed(verb: &str) -> &'static [&'static str] {
             "objects",
         ],
         "observe" => super::observe::FLAGS,
+        "report" | "reports" => super::reports::FLAGS,
         _ => super::proposals::allowed(verb),
     }
 }
@@ -95,6 +96,9 @@ pub fn runs_and_writes(
     common: &Common,
     positional: &[String],
 ) -> Option<Result<Verb, String>> {
+    if matches!(name, "report" | "reports") {
+        return Some(super::reports::verb(name, common, positional));
+    }
     Some(match (name, positional) {
         ("runs", []) if common.values.contains_key("idle") => super::lists::idle(common),
         ("runs", []) => Ok(Verb::Runs {

@@ -13,7 +13,6 @@ first failure.
 import os
 import subprocess
 import sys
-import tempfile
 import time
 
 import own_home
@@ -22,7 +21,7 @@ import own_home
 os.environ['WRITFOLD_SCREEN'] = 'inline'
 
 AGENT = own_home.binary(1)
-ROOT = tempfile.mkdtemp()
+ROOT = own_home.folder()
 SOCK = os.path.join(ROOT, 's.sock')
 LOG = os.path.join(ROOT, 'answers.log')
 

@@ -2,6 +2,7 @@
 //! over only what is new since the last request; the conversation is the
 //! adapter's, rebuilt only from those releases and the model's own replies,
 //! so the same events always make the same request.
+use super::replayed::{self, Kept};
 use super::tools::again;
 use serde_json::{Value, json};
 use std::collections::BTreeMap;
@@ -104,6 +105,8 @@ impl Item {
 #[derive(Debug, Default)]
 struct One {
     items: Vec<Item>,
+    /// The responses whose own output items are sent in place of ours.
+    kept: Vec<Kept>,
     /// The provider's IDs of the calls the engine has not answered yet, in
     /// the order written: the engine releases a step's calls in that order.
     awaiting: std::collections::VecDeque<String>,
@@ -191,6 +194,8 @@ impl History {
         };
         one.items.truncate(at);
         one.awaiting.clear();
+        let len = one.items.len();
+        one.kept.retain(|kept| kept.at + kept.covers <= len);
         true
     }
 
@@ -210,26 +215,96 @@ impl History {
         }
     }
 
-    /// Take back what an earlier process heard and was told (a resume). The
-    /// journal does not keep the provider's call IDs, so the calls get new
-    /// ones; an ID only pairs a call with its output.
+    /// Take back what an earlier process heard and was told (a resume).
+    /// Where the response's own items are journaled they give the calls
+    /// their IDs back, so the request has the bytes it had; else the calls
+    /// get new ones, an ID only pairing a call with its output.
     pub fn recall(&mut self, agent: AgentId, past: Past<'_>) {
         match past {
             Past::Released(released) => self.release(agent, released),
-            Past::Said { text, calls } => {
-                let calls = (calls.iter())
-                    .map(|call| {
-                        self.recalled += 1;
-                        (
-                            format!("call_resumed_{}", self.recalled),
-                            call.tool.clone(),
-                            again::encode(&call.tool, &call.subject, &call.args),
-                        )
-                    })
-                    .collect();
+            Past::Said { text, calls, items } => {
+                let own = items.and_then(|(items, _)| replayed::calls(items, calls.len()));
+                let whole = own.is_some().then_some(items).flatten();
+                let calls = own.unwrap_or_else(|| {
+                    (calls.iter())
+                        .map(|call| {
+                            self.recalled += 1;
+                            (
+                                format!("call_resumed_{}", self.recalled),
+                                call.tool.clone(),
+                                again::encode(&call.tool, &call.subject, &call.args),
+                            )
+                        })
+                        .collect()
+                });
                 self.said(agent, text, calls);
+                if let Some((items, mark)) = whole {
+                    self.keep(agent, items, mark);
+                }
+            }
+            Past::Dropped => {
+                self.drop_kept(agent, |_| true);
             }
         }
+    }
+
+    /// Send the response's own `items` in place of what [`History::said`]
+    /// just made of it. They are kept only when they account for all of it.
+    pub fn keep(&mut self, agent: AgentId, items: &[String], mark: &str) {
+        let Some(one) = self.agents.get_mut(&agent) else {
+            return;
+        };
+        let covers = (one.items.iter().rev())
+            .take_while(|item| matches!(item, Item::Call { .. }))
+            .count();
+        let said = one.items.len().checked_sub(covers + 1);
+        let said = replayed::says(items)
+            && said.is_some_and(|at| matches!(one.items.get(at), Some(Item::Said(_))));
+        let covers = covers + usize::from(said);
+        if covers == 0 || items.is_empty() {
+            return;
+        }
+        one.kept.push(Kept {
+            at: one.items.len() - covers,
+            covers,
+            mark: mark.to_owned(),
+            items: items.to_vec(),
+        });
+    }
+
+    /// Stop sending the items of each response `gone` picks: how many
+    /// items that was. What they said and called stays, in our own form.
+    pub fn drop_kept(&mut self, agent: AgentId, gone: impl Fn(&Kept) -> bool) -> usize {
+        let Some(one) = self.agents.get_mut(&agent) else {
+            return 0;
+        };
+        let count = (one.kept.iter().filter(|kept| gone(kept)))
+            .map(|kept| kept.items.len())
+            .sum();
+        one.kept.retain(|kept| !gone(kept));
+        count
+    }
+
+    /// The conversation as it is sent.
+    pub fn wire(&self, agent: AgentId) -> Vec<Value> {
+        let Some(one) = self.agents.get(&agent) else {
+            return Vec::new();
+        };
+        let mut wire = Vec::with_capacity(one.items.len());
+        let mut at = 0;
+        while let Some(item) = one.items.get(at) {
+            match one.kept.iter().find(|kept| kept.at == at) {
+                Some(kept) => {
+                    wire.extend(kept.wire());
+                    at += kept.covers;
+                }
+                None => {
+                    wire.push(item.wire());
+                    at += 1;
+                }
+            }
+        }
+        wire
     }
 
     /// What a cut would do now: the newest whole items that fit `room`
@@ -285,6 +360,9 @@ impl History {
                 left.extend(one.items.split_off(n));
                 let kept = left.len();
                 one.items = left;
+                // The start of the next request is new whatever is sent,
+                // and a response split by the cut cannot be sent whole.
+                one.kept.clear();
                 Cut::Done {
                     dropped: n.saturating_sub(prompts),
                     kept,
@@ -294,6 +372,7 @@ impl History {
         }
     }
 
+    #[cfg(test)]
     pub fn items(&self, agent: AgentId) -> &[Item] {
         self.agents.get(&agent).map_or(&[], |one| &one.items)
     }

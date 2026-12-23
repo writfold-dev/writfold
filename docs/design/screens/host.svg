@@ -5,14 +5,17 @@
 <rect x="51.6" y="172" width="806.4" height="22" rx="0" fill="#4B2328"/>
 <rect x="51.6" y="194" width="806.4" height="22" rx="0" fill="#1E3B28"/>
 <text y="33" xml:space="preserve"><tspan x="18.0" fill="#A9B4F4">◆</tspan><tspan x="34.8" fill="#FAF8F2" font-weight="700">Skill</tspan><tspan x="76.8" fill="#E8E4DA">(rust)</tspan><tspan x="127.2" fill="#918D84"> · loaded by the harness for rule rust-skill-first</tspan></text>
-<text y="55" xml:space="preserve"><tspan x="34.8" fill="#66625B">⎿</tspan><tspan x="43.2" fill="#5DBB74"> complete · .writfold/skills/rust.toml · digest 5be1…c20a · #10</tspan></text>
+<path d="M38.2 42v11h5.0" fill="none" stroke="#66625B" stroke-width="1.3"/>
+<text y="55" xml:space="preserve"><tspan x="43.2" fill="#5DBB74"> complete · .writfold/skills/rust.toml · digest 5be1…c20a · #10</tspan></text>
 <text y="77" xml:space="preserve"><tspan x="18.0" fill="#FF6B80">●</tspan><tspan x="34.8" fill="#FAF8F2" font-weight="700">Edit</tspan><tspan x="68.4" fill="#E8E4DA">(src/env.rs)</tspan></text>
-<text y="99" xml:space="preserve"><tspan x="34.8" fill="#66625B">⎿</tspan><tspan x="43.2" fill="#FF6B80"> ✗ refused at pre-tool, once, by rule rust-skill-first</tspan></text>
+<path d="M38.2 86v11h5.0" fill="none" stroke="#66625B" stroke-width="1.3"/>
+<text y="99" xml:space="preserve"><tspan x="43.2" fill="#FF6B80"> ✗ refused at pre-tool, once, by rule rust-skill-first</tspan></text>
 <text y="121" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">    owes  saw:skill:rust · the harness loaded it and it is now in the model&#x27;s context</tspan></text>
 <text y="143" xml:space="preserve"><tspan x="18.0" fill="#E5B454">    next: send the same call again</tspan></text>
 <text y="165" xml:space="preserve"><tspan x="18.0" fill="#5DBB74">●</tspan><tspan x="34.8" fill="#FAF8F2" font-weight="700">Edit</tspan><tspan x="68.4" fill="#E8E4DA">(src/env.rs)</tspan></text>
 <text y="187" xml:space="preserve"><tspan x="51.6" fill="#FFD3D4">41 -     let ms = raw.parse().unwrap();</tspan></text>
 <text y="209" xml:space="preserve"><tspan x="51.6" fill="#C9EFD2">41 +     let ms = raw.parse().context(&quot;TIMEOUT_MS&quot;)?;</tspan></text>
-<text y="231" xml:space="preserve"><tspan x="34.8" fill="#66625B">⎿</tspan><tspan x="43.2" fill="#5DBB74"> complete · L41 · 1 exact replacement · sha256 77b2…0c15 → 1e60…a9d4 · #11</tspan></text>
+<path d="M38.2 218v11h5.0" fill="none" stroke="#66625B" stroke-width="1.3"/>
+<text y="231" xml:space="preserve"><tspan x="43.2" fill="#5DBB74"> complete · L41 · 1 exact replacement · sha256 77b2…0c15 → 1e60…a9d4 · #11</tspan></text>
 </g>
 </svg>

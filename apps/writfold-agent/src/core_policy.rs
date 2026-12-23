@@ -11,8 +11,7 @@
 use crate::{pin::Pin, refusal, site_event, skills::Skills, tools};
 use serde_json::{Map, Value};
 use std::collections::{BTreeMap, BTreeSet};
-use std::path::{Path, PathBuf};
-use std::time::Instant;
+use std::{path::Path, path::PathBuf, time::Instant};
 use stop_input::stop_input;
 use writfold_core::guard::{Decision, Fact, combine};
 use writfold_core::native::policy::{escalate, judge};
@@ -26,8 +25,7 @@ use writfold_harness::{
     tool::{Call, Kind, Outcome, Status},
     turn::Ended,
 };
-use writfold_kb::guard::{self, ledger, site as guard_site};
-use writfold_kb::workspace::Workspace;
+use writfold_kb::{guard, guard::ledger, guard::site as guard_site, workspace::Workspace};
 
 /// How many times the same refusal is shown before something owed is put
 /// to the operator (`escalate_asks_after`).
@@ -67,6 +65,8 @@ pub struct CorePolicy {
     /// The run the session is attached to: what `agent prepare` records in.
     pub(crate) run: Option<String>,
     started: bool,
+    /// Reports are off (#892): the start packet does not speak of them.
+    pub reports_off: bool,
     /// The most rows a prompt's lookup injects; 0 is off (#473).
     lookup: usize,
     /// The lookup's wall-clock budget: the hook's [`writfold_kb::hook::prompt::BUDGET`].
@@ -144,6 +144,7 @@ impl CorePolicy {
             given: Vec::new(),
             run: None,
             started: false,
+            reports_off: false,
             lookup: writfold_kb::hook::prompt::limit_from(
                 std::env::var(LOOKUP_OPTION).ok().as_deref(),
             ),

@@ -391,7 +391,7 @@ fn a_retained_result_reads_with_its_own_receipt_and_is_never_a_file_witness() ->
     };
     let out = read.run(&call("result:4", "L5-L7"), &mut |_| {});
     assert_eq!(out.status, Status::Ok);
-    assert_eq!(out.text, "5\n6\n7\n");
+    assert_eq!(out.text, "5│5\n6│6\n7│7\n");
     assert_eq!(out.receipt.source.as_deref(), Some("result:4#L5-L7"));
     assert_eq!(out.receipt.coverage, Coverage::Partial { left: 2997 });
     seen.recorded(CallId(9));
@@ -413,3 +413,4 @@ fn a_retained_result_reads_with_its_own_receipt_and_is_never_a_file_witness() ->
 }
 
 mod agent;
+mod gutter;

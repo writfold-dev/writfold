@@ -241,10 +241,12 @@ fn the_context_is_what_the_last_response_reported_and_a_cut_empties_it() {
     engine.step(Event::ModelUsage {
         agent: AgentId::MAIN,
         used: crate::event::Used::of(900),
+        stated: None,
     });
     engine.step(Event::ModelUsage {
         agent: AgentId::MAIN,
         used: crate::event::Used::of(1_300),
+        stated: None,
     });
     assert_eq!(
         engine.context(AgentId::MAIN),
@@ -261,6 +263,7 @@ fn the_context_is_what_the_last_response_reported_and_a_cut_empties_it() {
     asked.step(Event::ModelUsage {
         agent: AgentId::MAIN,
         used: crate::event::Used::of(700),
+        stated: None,
     });
     asked.step(Event::Cut {
         agent: AgentId::MAIN,
@@ -290,6 +293,7 @@ fn a_cut_is_made_without_its_summary() {
     engine.step(Event::ModelUsage {
         agent: AgentId::MAIN,
         used: Used::of(900),
+        stated: None,
     });
     let asked = weighed(&mut engine, Some("keep the why"), 5);
     let pre = consult_of(&asked, Site::PreCompact).unwrap_or(Consult(0));

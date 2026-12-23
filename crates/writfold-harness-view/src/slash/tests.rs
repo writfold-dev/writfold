@@ -21,6 +21,7 @@ fn rows(typed: &str, approvals: &[Granted]) -> Vec<Row> {
         approvals,
         models: &models,
         sessions: &Sessions::default(),
+        drafts: &Default::default(),
         declared: &Default::default(),
         loaded: &Default::default(),
     };

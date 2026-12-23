@@ -63,6 +63,23 @@ pub fn files() -> Vec<(&'static str, String)> {
             "kinds/typo.toml",
             kind("typo", "[field.size]\ntype = \"integr\"\n"),
         ),
+        // `format` on an integer; an `enum` word not of the format; `required`
+        // naming a nullable field.
+        (
+            "kinds/forms.toml",
+            kind(
+                "forms",
+                "required = [\"due\"]\n\n[field.count]\ntype = \"integer\"\nformat = \"date\"\n\n[field.due]\ntype = \"string\"\nformat = \"date\"\nnullable = true\nenum = [\"soon\"]\n\n[field.at]\ntype = \"string\"\nformat = \"datetime\"\n",
+            ),
+        ),
+        // A subkind with another format, and `null` its parent does not allow.
+        (
+            "kinds/later.toml",
+            kind(
+                "later",
+                "is_a = \"forms\"\n\n[field.at]\ntype = \"string\"\nformat = \"date\"\nnullable = true\n",
+            ),
+        ),
         ("kinds/cluster.toml", kind("cluster", "")),
         // A kind no file declares.
         (
@@ -92,4 +109,37 @@ pub fn write(w: &World, files: &[(&str, String)]) -> TestResult {
         std::fs::write(full, text)?;
     }
     Ok(())
+}
+
+/// The mistakes of `items` and `to` (#940).
+pub fn listed() -> Vec<(&'static str, String)> {
+    let kind = |name: &str, body: &str| {
+        format!("{HEAD}kind = \"{name}\"\ndescription = \"A {name}\"\n{body}")
+    };
+    vec![
+        // `items` on a string; `to` on a string; a `to` kind no file declares.
+        (
+            "kinds/lists.toml",
+            kind(
+                "lists",
+                "[field.one]\ntype = \"string\"\nitems = \"string\"\n\n[field.two]\ntype = \"string\"\nto = [\"cluster\"]\n\n[field.lead]\ntype = \"ref\"\nto = [\"clustre\"]\n\n[field.tags]\ntype = \"list\"\nitems = \"ref\"\nto = [\"cluster\"]\n\n[field.boss]\ntype = \"ref\"\nto = [\"cluster\"]\n",
+            ),
+        ),
+        // A pair whose kinds no file declares.
+        (
+            "relations/needs.toml",
+            format!(
+                "schema = \"writfold-relation/1\"\nrelation = \"needs\"\ndescription = \"The needs\"\n{}",
+                "pairs = [\"clustre -> cluster\", \"cluster -> nothing\"]\n"
+            ),
+        ),
+        // A subkind with other items, a `to` outside its parent's, and no `to`.
+        (
+            "kinds/listed.toml",
+            kind(
+                "listed",
+                "is_a = \"lists\"\n\n[field.tags]\ntype = \"list\"\nitems = \"string\"\n\n[field.boss]\ntype = \"ref\"\nto = [\"forms\"]\n\n[field.lead]\ntype = \"ref\"\n",
+            ),
+        ),
+    ]
 }

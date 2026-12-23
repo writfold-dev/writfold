@@ -190,7 +190,8 @@ impl Draft {
     /// How many boxes are ticked.
     pub(super) fn grants(&self, ask: &AskRow) -> usize {
         let folders = self.folders && !ask.detail.offered.is_empty();
-        usize::from(self.ticked && wider(ask)) + usize::from(folders)
+        // At most 2, so nothing saturates.
+        usize::from(self.ticked && wider(ask)).saturating_add(usize::from(folders))
     }
 
     /// No. A tick is never sent with it.

@@ -10,13 +10,12 @@ the first failure.
 import os
 import subprocess
 import sys
-import tempfile
 import time
 
 import own_home
 
 AGENT = own_home.binary(1)
-ROOT = tempfile.mkdtemp()
+ROOT = own_home.folder()
 
 
 class Pane:

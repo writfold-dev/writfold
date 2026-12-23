@@ -4,7 +4,10 @@
 //! which prints as nothing, and every message that leaves this module is
 //! scrubbed of it. Retries are decided by [`super::retry`] and only
 //! before a response byte arrived.
-use super::retry::{self, Failure};
+use super::{
+    limits,
+    retry::{self, Failure},
+};
 use std::io::Read;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{self, RecvTimeoutError};
@@ -70,7 +73,10 @@ impl Secret {
     pub fn scrub(&self, text: &str) -> String {
         let text = text.replace(&self.0, "[key]");
         text.split(' ')
-            .map(|word| if word.contains("sk-") { "[key]" } else { word })
+            .map(|word| match writfold_kb::report::secret_shaped(word) {
+                true => "[key]",
+                false => word,
+            })
             .collect::<Vec<_>>()
             .join(" ")
     }
@@ -91,9 +97,29 @@ pub struct Got {
     pub body: Vec<u8>,
     /// Why the body stops short of the connection's clean end, if it does.
     pub cut: Option<String>,
+    /// The headers that state limits ([`limits::KEPT`]), names lower case.
+    pub head: limits::Head,
+}
+
+/// Why there is no response, with the headers that stated limits when the
+/// provider refused the request: a reached limit is when they matter.
+#[derive(Debug)]
+pub struct Lost {
+    pub why: String,
+    pub head: limits::Head,
+}
+
+impl From<String> for Lost {
+    fn from(why: String) -> Self {
+        Lost {
+            why,
+            head: Vec::new(),
+        }
+    }
 }
 
 enum Msg {
+    Head(limits::Head),
     Bytes(Vec<u8>),
     End,
     Cut(String),
@@ -182,6 +208,7 @@ impl Endpoint {
             }
             Err(ureq::Error::Status(code, response)) => {
                 let wait = response.header("retry-after").and_then(|s| s.parse().ok());
+                let _ = tx.send(Msg::Head(kept(&response)));
                 let mut text = String::new();
                 let _ = response.into_reader().take(4096).read_to_string(&mut text);
                 let _ = tx.send(Msg::Failed(
@@ -205,6 +232,7 @@ impl Endpoint {
                 return;
             }
         };
+        let _ = tx.send(Msg::Head(kept(&response)));
         let mut reader = response.into_reader();
         let mut chunk = vec![0u8; 8192];
         loop {
@@ -224,7 +252,7 @@ impl Endpoint {
 
     /// Send `body`; wait for the whole response, noticing `cancel`.
     #[cfg(test)]
-    pub fn post(&self, body: &str, cancel: &AtomicBool) -> Result<Got, String> {
+    pub fn post(&self, body: &str, cancel: &AtomicBool) -> Result<Got, Lost> {
         self.post_tapped(body, cancel, &mut |_| {})
     }
 
@@ -236,7 +264,7 @@ impl Endpoint {
         body: &str,
         cancel: &AtomicBool,
         tap: &mut dyn FnMut(&[u8]),
-    ) -> Result<Got, String> {
+    ) -> Result<Got, Lost> {
         self.check()?;
         let mut made = 0u8;
         loop {
@@ -246,9 +274,9 @@ impl Endpoint {
             std::thread::spawn(move || me.send(&text, &tx));
             match self.collect(&rx, cancel, tap)? {
                 Ok(got) => return Ok(got),
-                Err((how, why)) => {
+                Err((how, lost)) => {
                     let Some(wait) = retry::admit(made, how, false) else {
-                        return Err(why);
+                        return Err(lost);
                     };
                     nap(wait, cancel)?;
                 }
@@ -263,11 +291,12 @@ impl Endpoint {
         rx: &mpsc::Receiver<Msg>,
         cancel: &AtomicBool,
         tap: &mut dyn FnMut(&[u8]),
-    ) -> Result<Result<Got, (Failure, String)>, String> {
+    ) -> Result<Result<Got, (Failure, Lost)>, String> {
         let (begun, mut last) = (Instant::now(), Instant::now());
         let mut got = Got {
             body: Vec::new(),
             cut: None,
+            head: Vec::new(),
         };
         loop {
             if cancel.load(Ordering::Relaxed) {
@@ -277,6 +306,7 @@ impl Endpoint {
                 return Err("the provider took too long".into());
             }
             match rx.recv_timeout(POLL) {
+                Ok(Msg::Head(head)) => got.head = head,
                 Ok(Msg::Bytes(bytes)) => {
                     last = Instant::now();
                     tap(&bytes);
@@ -295,7 +325,11 @@ impl Endpoint {
                     if !got.body.is_empty() {
                         return Err(self.key.scrub(&why));
                     }
-                    return Ok(Err((how, self.key.scrub(&why))));
+                    let lost = Lost {
+                        why: self.key.scrub(&why),
+                        head: std::mem::take(&mut got.head),
+                    };
+                    return Ok(Err((how, lost)));
                 }
                 Err(RecvTimeoutError::Timeout) => {}
                 Err(RecvTimeoutError::Disconnected) => {
@@ -305,6 +339,15 @@ impl Endpoint {
             }
         }
     }
+}
+
+/// The headers of a response that state limits, and no other.
+fn kept(response: &ureq::Response) -> limits::Head {
+    (response.headers_names().iter())
+        .map(|name| name.to_ascii_lowercase())
+        .filter(|name| name.starts_with(limits::KEPT))
+        .filter_map(|name| Some((name.clone(), response.header(&name)?.to_owned())))
+        .collect()
 }
 
 fn nap(wait: Duration, cancel: &AtomicBool) -> Result<(), String> {

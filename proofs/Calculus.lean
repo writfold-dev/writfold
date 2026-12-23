@@ -57,6 +57,7 @@ import Calculus.Stopped
 import Calculus.Cover
 import Calculus.Web
 import Calculus.Commit
+import Calculus.Report
 import Calculus.OntologyCases
 import Calculus.Inputs
 import Calculus.Call

@@ -6,7 +6,8 @@
 <path d="M18 183.0h840" stroke="#3B3935"/>
 <rect x="12.0" y="216" width="852.0" height="22" rx="4" fill="#302E2A"/>
 <text y="33" xml:space="preserve"><tspan x="18.0" fill="#A9B4F4">◆</tspan><tspan x="34.8" fill="#FAF8F2" font-weight="700">Writfold</tspan><tspan x="102.0" fill="#E8E4DA"> 0.6.0</tspan></text>
-<text y="55" xml:space="preserve"><tspan x="34.8" fill="#66625B">⎿</tspan><tspan x="43.2" fill="#FF6B80"> ✗ not started: the work tree would be your home folder</tspan></text>
+<path d="M38.2 42v11h5.0" fill="none" stroke="#66625B" stroke-width="1.3"/>
+<text y="55" xml:space="preserve"><tspan x="43.2" fill="#FF6B80"> ✗ not started: the work tree would be your home folder</tspan></text>
 <text y="77" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">    rule  the sandbox hides the home folder, so it is never the tree an agent works in</tspan></text>
 <text y="99" xml:space="preserve"><tspan x="18.0" fill="#918D84">    here  /home/u</tspan></text>
 <text y="121" xml:space="preserve"><tspan x="18.0" fill="#E5B454">    next: type the folder of a project, or leave and start inside one: cd FOLDER &amp;&amp; writfold</tspan></text>

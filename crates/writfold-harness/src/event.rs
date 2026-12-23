@@ -3,13 +3,17 @@
 //! [`View`] is what a presentation is told: no authority, never read back.
 mod attach;
 mod count;
+mod limits;
 mod model;
 mod tree;
 mod wanted;
 pub use attach::{Attach, PROMPT_BYTES, left_of, within};
 pub use count::Count;
+pub use limits::{Resets, Stated, Window};
+mod used;
 pub use model::ModelChoice;
 pub use tree::Tree;
+pub use used::{Spent, Used};
 pub use wanted::Wanted;
 
 use crate::{
@@ -102,11 +106,27 @@ pub enum Event {
     /// limit is refused whole.
     ModelCalls { agent: AgentId, calls: Vec<Wanted> },
     /// What the provider reported one response used.
-    ModelUsage { agent: AgentId, used: Used },
+    ModelUsage {
+        agent: AgentId,
+        used: Used,
+        /// The limits the response stated, and when it arrived (#880).
+        stated: Option<Box<Stated>>,
+    },
     /// The response failed or ended early; `reason` is safe to show.
     ModelFailed { agent: AgentId, reason: String },
     /// The model ended its turn.
     ModelDone { agent: AgentId },
+    /// The response's output items as the provider sent them, to be sent
+    /// back to it (#912). Opaque: the engine reads none of it and no view
+    /// shows it. `mark` says which provider, account and model made them.
+    ModelItems {
+        agent: AgentId,
+        items: Vec<String>,
+        mark: String,
+    },
+    /// Output items the adapter had kept are not sent again, and why: the
+    /// cached start of this agent's requests ends before them.
+    ItemsDropped { agent: AgentId, why: String },
     /// A running tool produced output. May be coalesced.
     ToolOutput { call: CallId, chunk: String },
     /// A tool returned.
@@ -242,54 +262,6 @@ pub enum Event {
     /// in force (`spec/HarnessAsk.tla`, `ReopenOnResume`, `KeepOnResume`).
     /// Folder approvals (#981) are kept.
     Resumed,
-}
-
-/// What a provider reported one response used, in tokens. A count it did
-/// not report is none: nothing is estimated (#850).
-#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
-pub struct Used {
-    /// Input and output together: what the context held after it.
-    pub total: Option<u64>,
-    pub input: Option<u64>,
-    /// How much of the input was read from the provider's cache.
-    pub cached: Option<u64>,
-    pub output: Option<u64>,
-}
-
-impl Used {
-    /// A response of which only the total is known.
-    pub fn of(total: u64) -> Self {
-        Used {
-            total: Some(total),
-            ..Used::default()
-        }
-    }
-}
-
-/// What an agent has spent in this session: requests sent, and the sums of
-/// what the provider reported (#850).
-#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
-pub struct Spent {
-    pub requests: u64,
-    /// The requests a child was given; none for the main agent, whose
-    /// budget is a prompt's.
-    pub granted: Option<u64>,
-    pub used: Used,
-}
-
-impl Spent {
-    /// Add one response's counts. A sum is none until a response reports it.
-    pub fn add(&mut self, one: Used) {
-        let plus = |sum: &mut Option<u64>, count: Option<u64>| {
-            if let Some(count) = count {
-                *sum = Some(sum.unwrap_or(0).saturating_add(count));
-            }
-        };
-        plus(&mut self.used.total, one.total);
-        plus(&mut self.used.input, one.input);
-        plus(&mut self.used.cached, one.cached);
-        plus(&mut self.used.output, one.output);
-    }
 }
 
 pub use writfold_core::native::approval::{Answer, Mode};
@@ -556,6 +528,12 @@ pub enum View {
         agent: AgentId,
         spent: Spent,
         context: Option<u64>,
+    },
+    /// The limits the agent's request with this number stated (#880).
+    Limits {
+        agent: AgentId,
+        request: u64,
+        stated: Stated,
     },
     /// A skill the operator loaded for the main agent.
     Loaded {

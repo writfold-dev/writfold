@@ -6,15 +6,16 @@
 use super::names::Found;
 use super::sema::{Ent, Input, whence};
 use super::wf_render::Cx;
-use super::{Allowed, FieldDecl, FieldType, Kind};
+use super::{Allowed, FieldDecl, FieldType, Format, Kind};
 use crate::defs::{Sink, Spanned};
-use writfold_core::diag::Severity;
+use writfold_core::diag::{Severity, Span};
 
 pub(super) fn kind(s: &mut Sink<'_>, e: &Ent<'_, Kind>, cx: &Cx<'_, '_, '_>) {
     let (k, input) = (e.decl, cx.input);
     lifecycle_conflict(s, e, cx);
     for f in &k.fields {
         own(s, f);
+        super::sema_field::own(s, f, (e, input));
         inherited(s, f, (e, input));
     }
     required(s, e, input);
@@ -22,7 +23,7 @@ pub(super) fn kind(s: &mut Sink<'_>, e: &Ent<'_, Kind>, cx: &Cx<'_, '_, '_>) {
 
 /// The kinds `e` is a subkind of, nearest first; it stops at a name that
 /// is not declared, or that it has seen.
-fn ancestors<'i, 'a>(e: &Ent<'a, Kind>, input: &'i Input<'a>) -> Vec<&'i Ent<'a, Kind>> {
+pub(super) fn ancestors<'i, 'a>(e: &Ent<'a, Kind>, input: &'i Input<'a>) -> Vec<&'i Ent<'a, Kind>> {
     let mut out: Vec<&Ent<'_, Kind>> = Vec::new();
     let mut at = e.ns().to_owned();
     let mut next = e.decl.is_a.as_ref().map(|p| p.value.as_str());
@@ -130,7 +131,7 @@ fn word(ty: FieldType) -> String {
 /// What one field says of itself: `enum` values of its type, bounds on
 /// an integer, `minimum` not above `maximum`.
 fn own(s: &mut Sink<'_>, f: &FieldDecl) {
-    let ty = f.ty.value;
+    let ty = f.element();
     let key = &f.key.value;
     for a in f.allowed.iter().flatten() {
         let help = match (&a.value, ty) {
@@ -142,6 +143,7 @@ fn own(s: &mut Sink<'_>, f: &FieldDecl) {
             }
             (Allowed::Int(n), FieldType::String) => format!("write \"{n}\" in quotes"),
             (_, FieldType::Boolean) => "remove `enum`: a boolean is true or false".to_owned(),
+            (_, FieldType::Ref) => "remove `enum`: `to` says which assets fit".to_owned(),
             _ => "write integers, or change `type` to \"string\"".to_owned(),
         };
         let why = format!(
@@ -155,6 +157,7 @@ fn own(s: &mut Sink<'_>, f: &FieldDecl) {
         // One report a field: the one change fixes every value.
         break;
     }
+    format(s, f);
     for (name, bound) in [("minimum", &f.minimum), ("maximum", &f.maximum)] {
         if let (Some(b), false) = (bound, ty == FieldType::Integer) {
             let why = format!(
@@ -165,6 +168,37 @@ fn own(s: &mut Sink<'_>, f: &FieldDecl) {
             d.label = "not an integer field".into();
             d.help = Some(format!("remove `{name}`, or write type = \"integer\""));
         }
+    }
+}
+
+/// `format` goes with a string, and every `enum` word has it.
+fn format(s: &mut Sink<'_>, f: &FieldDecl) {
+    let Some(form) = &f.format else { return };
+    let (key, word_of) = (&f.key.value, form.value.word());
+    if f.element() != FieldType::String {
+        let why = format!(
+            "`format` is of a string, and field `{key}` is {}",
+            word(f.element())
+        );
+        let d = s.push(Severity::Error, "value.conflict", Some(form.span), why);
+        d.label = "not a string field".into();
+        d.help = Some("remove `format`, or write type = \"string\"".into());
+        return;
+    }
+    for a in f.allowed.iter().flatten() {
+        let Allowed::Text(text) = &a.value else {
+            continue;
+        };
+        if form.value.holds(text) {
+            continue;
+        }
+        let why = format!(
+            "field `{key}` has format `{word_of}`, and `enum` lists {}",
+            a.value.shown()
+        );
+        let d = s.push(Severity::Error, "value.conflict", Some(a.span), why);
+        d.label = format!("not {}", form.value.takes());
+        d.help = Some("change the value, or remove `format`".into());
     }
 }
 
@@ -192,7 +226,11 @@ fn inherited(s: &mut Sink<'_>, f: &FieldDecl, (e, input): (&Ent<'_, Kind>, &Inpu
         d.notes.push(format!("the parent declares it at {at}"));
         return;
     }
+    if !super::sema_field::inherited(s, f, (e, input), (g, parent, &at)) {
+        return;
+    }
     bounds(s, f, (g, pname, &at));
+    form_and_null(s, f, (g, pname, &at));
     let Some(theirs) = &g.allowed else { return };
     for a in f.allowed.iter().flatten().filter(|a| !listed(theirs, a)) {
         let all: Vec<String> = theirs.iter().map(|t| t.value.shown()).collect();
@@ -207,6 +245,41 @@ fn inherited(s: &mut Sink<'_>, f: &FieldDecl, (e, input): (&Ent<'_, Kind>, &Inpu
             all.join(", ")
         ));
         d.notes.push(format!("the parent's `enum` is at {at}"));
+    }
+}
+
+/// A subkind keeps its parent's `format`, and allows `null` only where the
+/// parent does: the parent's table still judges the value.
+fn form_and_null(s: &mut Sink<'_>, f: &FieldDecl, (g, pname, at): (&FieldDecl, &str, &str)) {
+    let key = &f.key.value;
+    let (mine, theirs) = (&f.format, &g.format);
+    if mine.as_ref().map(|m| m.value) != theirs.as_ref().map(|t| t.value) {
+        let span = mine.as_ref().map_or(f.header, |m| m.span);
+        let shown = |form: &Option<Spanned<Format>>| match form {
+            Some(form) => format!("`format` `{}`", form.value.word()),
+            None => "no `format`".to_owned(),
+        };
+        let why = format!(
+            "field `{key}` has {} here, and {} in kind {pname:?}",
+            shown(mine),
+            shown(theirs),
+        );
+        let d = s.push(Severity::Error, "value.conflict", Some(span), why);
+        d.label = "a subkind keeps its parent's format".into();
+        d.help = Some(match theirs {
+            Some(t) => format!("write format = \"{}\"", t.value.word()),
+            None => "remove `format`, or add it to the parent's table".into(),
+        });
+        d.notes
+            .push(format!("the parent declares the field at {at}"));
+    }
+    if let (Some(span), None) = (f.nullable, g.nullable) {
+        let why = format!("field `{key}` allows null here, and kind {pname:?} does not");
+        let d = s.push(Severity::Error, "value.conflict", Some(span), why);
+        d.label = "wider than the parent".into();
+        d.help = Some("remove `nullable`, or add it to the parent's table".into());
+        d.notes
+            .push(format!("the parent declares the field at {at}"));
     }
 }
 
@@ -248,6 +321,7 @@ fn listed(parent: &[Spanned<Allowed>], a: &Spanned<Allowed>) -> bool {
 /// fields (its own, or a parent's).
 fn required(s: &mut Sink<'_>, e: &Ent<'_, Kind>, input: &Input<'_>) {
     let k = e.decl;
+    nullable_required(s, e, input);
     let mut declared: Vec<&str> = k.fields.iter().map(|f| f.key.value.as_str()).collect();
     for p in ancestors(e, input) {
         declared.extend(p.decl.fields.iter().map(|f| f.key.value.as_str()));
@@ -273,5 +347,36 @@ fn required(s: &mut Sink<'_>, e: &Ent<'_, Kind>, input: &Input<'_>) {
         ) {
             d.notes.push(near);
         }
+    }
+}
+
+/// `required` naming a field that allows `null`, in either order along the
+/// chain: `null` never meets `required` (a warning).
+fn nullable_required(s: &mut Sink<'_>, e: &Ent<'_, Kind>, input: &Input<'_>) {
+    let above = ancestors(e, input);
+    let chain = || std::iter::once(e.decl).chain(above.iter().map(|p| p.decl));
+    let allows = |name: &String| {
+        chain().any(|k| {
+            let nullable = |f: &FieldDecl| f.key.value == *name && f.nullable.is_some();
+            k.fields.iter().any(nullable)
+        })
+    };
+    let own = e.decl.required.iter().zip(&e.decl.required_at);
+    let mut found: Vec<(&str, Span)> = own
+        .filter(|(name, _)| allows(name))
+        .map(|(name, span)| (name.as_str(), *span))
+        .collect();
+    for f in &e.decl.fields {
+        let name = &f.key.value;
+        let asked = above.iter().any(|p| p.decl.required.contains(name));
+        if let (Some(span), true) = (f.nullable, asked) {
+            found.push((name, span));
+        }
+    }
+    for (name, span) in found {
+        let why = "`required` names a nullable field; `null` never meets `required`".to_owned();
+        let d = s.push(Severity::Warning, "value.conflict", Some(span), why);
+        d.label = format!("{name:?} is required and nullable");
+        d.help = Some("remove `nullable`, or take the key out of `required`".into());
     }
 }

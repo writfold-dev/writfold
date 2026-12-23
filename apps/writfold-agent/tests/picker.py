@@ -11,7 +11,6 @@ a press on `main` returns. Exits 1 on the first failure.
 import os
 import subprocess
 import sys
-import tempfile
 import time
 
 import own_home
@@ -20,7 +19,7 @@ import own_home
 os.environ['WRITFOLD_SCREEN'] = 'inline'
 
 AGENT = own_home.binary(1)
-ROOT = tempfile.mkdtemp()
+ROOT = own_home.folder()
 SOCK = os.path.join(ROOT, 'p.sock')
 
 

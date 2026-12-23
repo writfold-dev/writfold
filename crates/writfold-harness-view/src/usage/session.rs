@@ -5,6 +5,7 @@
 //! word `tokens` from its headings, then closes its gaps, then cuts the
 //! agents' names.
 use super::{About, MARGIN, PLAN, SignIn, WIDE, cells, ended, spaces};
+use crate::rows::model::Named;
 use crate::{
     layout::{self, Room},
     line::{Line, Tone},
@@ -13,14 +14,15 @@ use crate::{
     scene::{AgentRow, Scene},
     status::percent,
 };
-use writfold_harness::{event::Spent, id::AgentId};
+mod columns;
+use columns::Columns;
+use writfold_harness::{
+    event::{Spent, Used},
+    id::AgentId,
+};
 
 /// The cells of the context meter, and under [`WIDE`] columns.
 const METER: (usize, usize) = (24, 12);
-/// The most of an agent's name a table keeps.
-const NAME: usize = 36;
-/// The cells between two columns where there is room.
-const GAP: usize = 4;
 const NONE_YET: &str = "no request yet this session";
 const UNREPORTED: &str = "not reported";
 
@@ -146,6 +148,8 @@ fn context(out: &mut Vec<Line>, scene: &Scene, about: &About, (none, room): (boo
 /// One row of the table before its cells have a column.
 struct Entry {
     name: (String, Tone),
+    /// The model, when the agent is a child on another than main's.
+    model: Option<Named>,
     /// Requests, tokens in, of them cached, tokens out.
     numbers: [String; 4],
     /// A count shown here that the provider did not report.
@@ -162,7 +166,16 @@ fn summed(asked: &[&AgentRow]) -> Spent {
     sum
 }
 
-fn entry(name: (String, Tone), spent: &Spent, cached: bool) -> Entry {
+/// The share of the input that was read from the cache, in whole percents:
+/// shown only where the provider reported both counts.
+fn share(used: Used) -> Option<u64> {
+    let (input, cached) = (used.input.filter(|input| *input > 0)?, used.cached?);
+    Some(super::windows::percents(cached.min(input), input))
+}
+
+/// `whole` is false for a sum that lacks some response's cached count: a
+/// share of it would read low.
+fn entry(name: (String, Tone), spent: &Spent, cached: bool, whole: bool) -> Entry {
     let used = spent.used;
     let number = |count: Option<u64>| count.map_or_else(String::new, short);
     let requests = match spent.granted {
@@ -173,96 +186,17 @@ fn entry(name: (String, Tone), spent: &Spent, cached: bool) -> Entry {
         used.input.is_none() || used.output.is_none() || (cached && used.cached.is_none());
     Entry {
         name,
+        model: None,
         numbers: [
             requests,
             number(used.input),
-            number(used.cached),
+            match share(used).filter(|_| whole) {
+                Some(share) => format!("{} ({share}%)", number(used.cached)),
+                None => number(used.cached),
+            },
             number(used.output),
         ],
         short_of: missing,
-    }
-}
-
-/// The columns as laid: the name's width, each number column's (zero for
-/// one that is dropped) and the gap before each.
-struct Columns {
-    name: usize,
-    numbers: [usize; 4],
-    gap: usize,
-    heads: [&'static str; 4],
-}
-
-impl Columns {
-    fn width(&self) -> usize {
-        let shown = self.numbers.iter().filter(|width| **width > 0);
-        let numbers = shown.map(|width| width.saturating_add(self.gap));
-        MARGIN
-            .saturating_add(self.name)
-            .saturating_add(numbers.sum())
-    }
-
-    fn fitted(entries: &[Entry], room: Room) -> Self {
-        let wide = room.width >= WIDE;
-        let heads = if wide {
-            ["requests", "tokens in", "of them cached", "tokens out"]
-        } else {
-            ["requests", "in", "", "out"]
-        };
-        let widest = |at: usize| {
-            let head = heads.get(at).map_or(0, |head| cells(head, room));
-            if head == 0 {
-                return 0;
-            }
-            (entries.iter())
-                .filter_map(|entry| entry.numbers.get(at))
-                .map(|number| cells(number, room))
-                .fold(head, usize::max)
-        };
-        let name = (entries.iter())
-            .map(|entry| cells(&entry.name.0, room))
-            .fold(cells("reported", room), usize::max)
-            .min(NAME);
-        let mut columns = Columns {
-            name,
-            numbers: [widest(0), widest(1), widest(2), widest(3)],
-            gap: GAP,
-            heads,
-        };
-        while columns.width() > room.width && columns.gap > 1 {
-            columns.gap = columns.gap.saturating_sub(1);
-        }
-        let over = columns.width().saturating_sub(room.width);
-        columns.name = columns.name.saturating_sub(over).max(2);
-        columns
-    }
-
-    /// `name` cut with `…` to the name column, and filled to it.
-    fn named(&self, name: &str, room: Room) -> String {
-        let mut text = layout::fit(
-            name,
-            Room {
-                width: self.name,
-                ..room
-            },
-        );
-        let blank = self.name.saturating_sub(cells(&text, room));
-        text.push_str(&spaces(blank));
-        text
-    }
-
-    /// One row: the name, then each number at the right of its column.
-    fn line(&self, name: (&str, Tone), numbers: [(&str, Tone); 4], room: Room) -> Line {
-        let mut line = Line::new(Tone::Plain, spaces(MARGIN));
-        line.push(name.1, &self.named(name.0, room));
-        for (width, (text, tone)) in self.numbers.into_iter().zip(numbers) {
-            if width == 0 {
-                continue;
-            }
-            let blank = width.saturating_sub(cells(text, room));
-            line.push(Tone::Plain, &spaces(blank.saturating_add(self.gap)));
-            line.push(tone, text);
-        }
-        line
     }
 }
 
@@ -296,19 +230,26 @@ fn table(out: &mut Vec<Line>, scene: &Scene, asked: &[&AgentRow], room: Room) {
                 None => Tone::Strong,
                 Some(_) => Tone::Amber,
             };
-            let mut name = crate::decide::escape(&row.name);
-            if let Some(choice) = scene.model_of(row.agent) {
-                name = format!("{name}  {}", crate::scene::models::tag(choice));
+            let name = crate::decide::escape(&row.name);
+            Entry {
+                model: Named::of(scene, row.agent),
+                ..entry((name, tone), &row.spent, cached, true)
             }
-            entry((name, tone), &row.spent, cached)
         })
         .collect();
-    let sum = entry(("reported".to_owned(), Tone::Dim), &summed(asked), cached);
+    let whole =
+        (asked.iter()).all(|row| row.spent.used.input.is_none() || row.spent.used.cached.is_some());
+    let sum = entry(
+        ("reported".to_owned(), Tone::Dim),
+        &summed(asked),
+        cached,
+        whole,
+    );
     // A plan's limits are counted per model (#877, #961).
     let by_model: Vec<Entry> = (scene.by_model.iter())
         .map(|(id, spent)| {
             let name = format!("on {}", crate::decide::escape(id));
-            entry((name, Tone::Dim), spent, cached)
+            entry((name, Tone::Dim), spent, cached, true)
         })
         .collect();
     let several = by_model.len() > 1;
@@ -325,7 +266,8 @@ fn table(out: &mut Vec<Line>, scene: &Scene, asked: &[&AgentRow], room: Room) {
     let (entries, by_model) = entries.split_at(entries.len().saturating_sub(per_model));
     for entry in entries {
         let numbers = entry.numbers.each_ref().map(|n| (n.as_str(), Tone::Plain));
-        let line = columns.line((&entry.name.0, entry.name.1), numbers, room);
+        let name = (entry.name.0.as_str(), entry.name.1);
+        let line = columns.row(name, entry.model.as_ref(), numbers, room);
         marked(out, line, entry.short_of, room);
     }
     let mut rule = Line::new(Tone::Plain, spaces(MARGIN));
@@ -339,6 +281,13 @@ fn table(out: &mut Vec<Line>, scene: &Scene, asked: &[&AgentRow], room: Room) {
         let numbers = entry.numbers.each_ref().map(|n| (n.as_str(), Tone::Dim));
         let line = columns.line((&entry.name.0, entry.name.1), numbers, room);
         marked(out, line, entry.short_of, room);
+    }
+    if let Some(written) = summed(asked).used.written {
+        let text = format!(
+            "{} of the tokens in were written to the cache",
+            short(written)
+        );
+        said(out, Tone::Dim, &text, room);
     }
 }
 

@@ -4,7 +4,7 @@
 mod support;
 
 use std::path::{Path, PathBuf};
-use support::{TestResult, World, world};
+use support::{TestResult, World, indexed, world};
 use writfold_kb::proposal::{self, ProposalVerb, Propose, Store};
 use writfold_kb::write::Write;
 use writfold_kb::write::record::Ticket;
@@ -236,6 +236,7 @@ fn resume_and_session_start_list_tracked_proposals() -> TestResult {
     };
     let (text, _) = run(&w, &w.kb, resume)?;
     assert_eq!(text.matches("!proposal !tracked").count(), 1, "{text}");
+    indexed(&w)?;
     let started = writfold_kb::hook::run(
         "session-start",
         &format!("{{\"cwd\": \"{}\"}}", w.base.display()),

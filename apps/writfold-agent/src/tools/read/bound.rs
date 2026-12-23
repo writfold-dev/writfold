@@ -27,6 +27,42 @@ pub fn range(args: &str) -> Option<(u64, u64)> {
     (first >= 1 && last >= first).then(|| (first, last.saturating_sub(first).saturating_add(1)))
 }
 
+/// The range a `read`'s arguments name, and whether they ask for the bytes
+/// as they are: `plain` alone or after the range.
+pub fn form(args: &str) -> (&str, bool) {
+    let args = args.trim();
+    match args.strip_suffix("plain") {
+        Some(range) if range.is_empty() || range.ends_with(' ') => (range.trim_end(), true),
+        Some(_) | None => (args, false),
+    }
+}
+
+/// `text`, whose first line is line `first` of what was read, with each
+/// line's number before it: right-aligned to the last one's width, then
+/// `│`. The gutter is the host's: it is put on after the kernel has judged
+/// the reply against the bytes, and `edit` takes the text without it.
+pub fn gutter(text: &str, first: u64) -> String {
+    let count = u64::try_from(text.split_inclusive('\n').count()).unwrap_or(u64::MAX);
+    let width = first
+        .saturating_add(count.saturating_sub(1))
+        .to_string()
+        .len();
+    (text.split_inclusive('\n').zip(first..))
+        .map(|(line, number)| format!("{number:>width$}│{line}"))
+        .collect()
+}
+
+/// Whether every line of `text` starts as a line of [`gutter`] does.
+pub fn guttered(text: &str) -> bool {
+    !text.is_empty()
+        && text.lines().all(|line| {
+            line.split_once('│').is_some_and(|(number, _)| {
+                let digits = number.trim_start_matches(' ');
+                !digits.is_empty() && digits.bytes().all(|b| b.is_ascii_digit())
+            })
+        })
+}
+
 /// The byte offset each line starts at.
 pub fn starts(bytes: &[u8]) -> Vec<usize> {
     let mut out = vec![0];
@@ -70,18 +106,32 @@ struct Limits {
     first: u64,
     lines: u64,
     bytes: usize,
+    /// The most bytes the reply's lines may be with their numbers, and what
+    /// a number adds to a line.
+    sent: usize,
+    number: usize,
 }
 
 /// The selected lines of `bytes`: their byte range and their line counts,
 /// or the refusal that names the next step. `name` is what a `next:` line
 /// reads.
 pub fn select(bytes: &[u8], name: &str, args: &str) -> Result<(Range, Lines), String> {
-    within(bytes, name, args, HARD_BYTES)
+    selected(bytes, name, args, None)
 }
 
-/// [`select`] with no more than `most` bytes, whatever the range allows:
-/// what is left of a prompt's total (#1048).
+/// [`select`] for a prompt's own read: the lines, numbered as they are sent,
+/// are no more than `most` bytes, which is what is left of the prompt's total
+/// (#1048).
 pub fn within(bytes: &[u8], name: &str, args: &str, most: usize) -> Result<(Range, Lines), String> {
+    selected(bytes, name, args, Some(most))
+}
+
+fn selected(
+    bytes: &[u8],
+    name: &str,
+    args: &str,
+    most: Option<usize>,
+) -> Result<(Range, Lines), String> {
     let lines = starts(bytes);
     let total = u64::try_from(lines.len()).unwrap_or(u64::MAX);
     let explicit = range(args);
@@ -105,10 +155,17 @@ pub fn within(bytes: &[u8], name: &str, args: &str, most: usize) -> Result<(Rang
     let limits = Limits {
         first,
         lines: count.min(max_lines),
-        bytes: max_bytes.min(most),
+        bytes: max_bytes,
+        sent: most.unwrap_or(usize::MAX),
+        // As wide as the last number the reply can have (`gutter`).
+        number: most.map_or(0, |_| {
+            let last = first.saturating_add(count.min(max_lines));
+            last.to_string().len().saturating_add('│'.len_utf8())
+        }),
     };
     let (taken, cut) = fit(&at, &limits);
-    if taken == 0 && count > 0 && most < max_bytes {
+    let fits_a_read = at(first.saturating_add(1)).saturating_sub(at(first)) <= max_bytes;
+    if taken == 0 && count > 0 && most.is_some() && fits_a_read {
         return Err(format!(
             "the 256 KiB of this prompt are used; next: read {name}"
         ));
@@ -151,7 +208,10 @@ fn fit(at: &dyn Fn(u64) -> usize, limits: &Limits) -> (u64, bool) {
     let mut taken = 0;
     while taken < limits.lines {
         let end = at(limits.first.saturating_add(taken).saturating_add(1));
-        if end.saturating_sub(begin) > limits.bytes {
+        let file = end.saturating_sub(begin);
+        let numbers = usize::try_from(taken.saturating_add(1)).unwrap_or(usize::MAX);
+        let sent = file.saturating_add(limits.number.saturating_mul(numbers));
+        if file > limits.bytes || sent > limits.sent {
             return (taken, true);
         }
         taken = taken.saturating_add(1);
