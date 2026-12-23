@@ -1,7 +1,8 @@
 //! Read accepted material and cached evidence independently (#422).
+mod own_home;
 #[test]
 fn decision_drift() -> std::io::Result<()> {
-    let output = std::process::Command::new("python3")
+    let output = crate::own_home::command("python3")
         .args([
             "-I",
             "-B",

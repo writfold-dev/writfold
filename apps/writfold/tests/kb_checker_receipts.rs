@@ -3,6 +3,7 @@
 //! newest statement first, strict about the file, never cached locally and
 //! never starting a checker.
 mod checker;
+mod own_home;
 
 use checker::receipts::{self, commit, files, max_age, reader, stamp};
 use checker::{RUN, Result, Root, cached_rows, kb, row, world};

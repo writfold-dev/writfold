@@ -1,6 +1,7 @@
 //! A catalog whose input is incomplete, conflicting or unsafe prints no
 //! patch (#86): `catalog diff` exits 3 with nothing on stdout, and
 //! `catalog check` exits 3 too.
+mod own_home;
 #[path = "catalog/support.rs"]
 mod support;
 

@@ -3,8 +3,8 @@
 //! `plan status`'s `next:` line, as a real agent would) until the plan is
 //! complete, or stops on a spent loop; the hard Stop hook blocks while a
 //! round is left and lets the turn end on a spent loop.
+mod own_home;
 use std::path::{Path, PathBuf};
-use std::process::Command;
 
 type Result<T = ()> = std::result::Result<T, Box<dyn std::error::Error>>;
 
@@ -42,7 +42,7 @@ fn sh(dir: &Path, demo: &Demo, args: &[&str]) -> Result<(String, i32)> {
         bin.display(),
         std::env::var("PATH").unwrap_or_default()
     );
-    let out = Command::new("sh")
+    let out = crate::own_home::command("sh")
         .args(args)
         .current_dir(dir)
         .env("PATH", path)

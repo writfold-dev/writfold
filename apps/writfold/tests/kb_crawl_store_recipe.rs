@@ -1,8 +1,8 @@
 //! Run the published crawl-store recipe (#414) against the offline stand-in.
 //! The gate's answer, the age of the source and the reachability of the
 //! stored copy are three different things.
+mod own_home;
 use std::path::Path;
-use std::process::Command;
 
 #[path = "scratch/mod.rs"]
 mod scratch;
@@ -17,7 +17,7 @@ fn rehearse() -> Result<String> {
     let bin = Path::new(env!("CARGO_BIN_EXE_writfold"))
         .parent()
         .ok_or("no binary directory")?;
-    let out = Command::new("sh")
+    let out = crate::own_home::command("sh")
         .arg(root.join("docs/guide/recipes/crawl-store.sh"))
         .arg(&dir)
         .env(

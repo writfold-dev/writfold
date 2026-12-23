@@ -3,6 +3,7 @@
 //! guard rules make a matched call ask (or deny) and let the agent's own
 //! ways through; the permissions block names each person-only command and
 //! edited path once.
+mod own_home;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
 
@@ -34,7 +35,7 @@ fn setup(name: &str) -> Result<Setup> {
 }
 
 fn command(s: &Setup, program: &str) -> Command {
-    let mut c = Command::new(program);
+    let mut c = crate::own_home::command(program);
     c.env(
         "PATH",
         format!(
