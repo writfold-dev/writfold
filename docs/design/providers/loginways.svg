@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="876" height="278" viewBox="0 0 876 278" role="img" aria-label="One provider: what can be done there: A provider opens on its own ways in. For one that is signed in, the screen starts on the row that changes nothing.">
+<title>One provider: what can be done there: A provider opens on its own ways in. For one that is signed in, the screen starts on the row that changes nothing.</title>
+<rect width="876" height="278" rx="10" fill="#1A1917"/>
+<g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="14" fill="#E8E4DA">
+<rect x="12.0" y="128" width="852.0" height="22" rx="4" fill="#302E2A"/>
+<text y="33" xml:space="preserve"><tspan x="34.8" fill="#FAF8F2" font-weight="700">Sign in</tspan><tspan x="93.6" fill="#66625B"> › </tspan><tspan x="118.8" fill="#FAF8F2" font-weight="700">OpenAI</tspan></text>
+<text y="55" xml:space="preserve"><tspan x="18.0" fill="#66625B">────────────────────────────────────────────────────────────────────────────────────────────────────</tspan></text>
+<text y="99" xml:space="preserve"><tspan x="34.8" fill="#918D84">You are signed in with your ChatGPT plan as you@example.org, since 2 Dec 2026.</tspan></text>
+<text y="143" xml:space="preserve"><tspan x="34.8" fill="#D97757">❯</tspan><tspan x="51.6" fill="#918D84">1</tspan><tspan x="76.8" fill="#FAF8F2" font-weight="700">Back to the providers</tspan></text>
+<text y="165" xml:space="preserve"><tspan x="51.6" fill="#918D84">2</tspan><tspan x="60.0" fill="#E8E4DA">  Sign in with ChatGPT again   </tspan><tspan x="320.4" fill="#918D84">opens your browser; replaces this sign-in</tspan></text>
+<text y="187" xml:space="preserve"><tspan x="51.6" fill="#918D84">3</tspan><tspan x="60.0" fill="#E8E4DA">  Add an API key               </tspan><tspan x="320.4" fill="#918D84">billed per token by OpenAI, apart from the plan</tspan></text>
+<text y="209" xml:space="preserve"><tspan x="51.6" fill="#918D84">4</tspan><tspan x="60.0" fill="#E8E4DA">  Sign out of the plan         </tspan><tspan x="320.4" fill="#918D84">removes the sign-in from this machine</tspan></text>
+<text y="253" xml:space="preserve"><tspan x="18.0" fill="#918D84">sign in · OpenAI · ↑↓ move · enter choose · 1-4 pick · esc back</tspan></text>
+</g>
+</svg>

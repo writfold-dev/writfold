@@ -1,0 +1,486 @@
+# Several providers: sign in, choose, use, and see what is left
+
+A proposal of 23 December 2026, drawn while its RFC is written; none of it is built. The frames stand in the order someone meets them. All names, numbers and dates are made up.
+
+## login | /login: the providers | planned | The screen replaces the box of today; its two ways to sign in to OpenAI stay as they are. | sheet
+One screen of its own, as `/usage` is. Every provider is always listed, with its state in words and a sign: signed in, sign-in expired, not signed in. Where a limit was stated, what is left of the week stands at the right edge. A row is two lines high, so it is easy to click; a click does what Enter does.
+x   {b:Sign in}{>}{dim:your sign-ins are kept on this machine}  
+x {f:────────────────────────────────────────────────────────────────────────────────────────────────────}
+
+x {focus}  {ac:❯} {b:OpenAI}          {ok:● signed in}           {dim:ChatGPT plan}    {>}weekly {b:38% left}  
+x {focus}    {dim:4 models · an API key can be added beside the plan}
+
+x     {b:Kimi Code}       {warn:! sign-in expired}     {dim:21 Dec}          {>}{dim:sign in again to use it}  
+x     {dim:Kimi plan · 2 models · nothing was lost: your choices are kept}
+
+x     {b:GLM by Z.ai}     {f:○} {dim:not signed in}                       
+x     {dim:a pay-as-you-go key, or the key of a GLM Coding Plan}
+
+
+x {dim:sign in · ↑↓ move · enter or a click opens · esc back}
+
+## loginways | One provider: what can be done there | planned | OpenAI has a plan and a key; both may be held, and `/model` lists them apart.
+A provider opens on its own ways in. For one that is signed in, the screen starts on the row that changes nothing.
+x   {b:Sign in}{f: › }{b:OpenAI}
+x {f:────────────────────────────────────────────────────────────────────────────────────────────────────}
+
+x   {dim:You are signed in with your ChatGPT plan as you@example.org, since 2 Dec 2026.}
+
+x {focus}  {ac:❯} {dim:1}  {b:Back to the providers}        
+x     {dim:2}  Sign in with ChatGPT again   {dim:opens your browser; replaces this sign-in}
+x     {dim:3}  Add an API key               {dim:billed per token by OpenAI, apart from the plan}
+x     {dim:4}  Sign out of the plan         {dim:removes the sign-in from this machine}
+
+x {dim:sign in · OpenAI · ↑↓ move · enter choose · 1-4 pick · esc back}
+
+## loginbrowser | The browser is open | planned | The local address and the pasted answer are the flow that is built. | sheet
+The harness opens the browser and shows the same link in full, never cut, in case it could not. Enter copies it. For a session over SSH the third row takes the address the browser ended on. Nothing here counts seconds.
+x   {b:Sign in}{f: › }{b:OpenAI}{f: › }{b:ChatGPT plan}
+x {f:────────────────────────────────────────────────────────────────────────────────────────────────────}
+
+x   Your browser is open at OpenAI. Finish there: this screen goes on by itself.
+
+x   {am:✻} {am:waiting for the browser}
+
+x   {dim:If no page opened, use this link. It is whole, and a click opens it:}
+x   {ho:https://auth.openai.com/oauth/authorize?response_type=code&client_id=app_EXAMPLE&redirect_uri=ht}
+x   {ho:tp%3A%2F%2F127.0.0.1%3A1455%2Fauth%2Fcallback&scope=openid%20profile%20email%20offline_access&co}
+x   {ho:de_challenge=E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM&code_challenge_method=S256&state=af0ifj}
+x   {ho:sldkj}
+
+x {focus}  {ac:❯} {dim:1}  {b:Copy the link}            {dim:in one piece}
+x     {dim:2}  Open the browser again   
+x     {dim:3}  Paste the address        {dim:if the browser is elsewhere}
+
+x {dim:sign in · OpenAI · ↑↓ move · enter choose · esc gives up, and nothing is changed}
+
+## logincode | A sign-in with a code | planned | Kimi's own tool signs in this way: a link with a code in it, then waiting.
+The same screen for a provider that gives a code. The code is large enough to compare, and the time it ends is a time of day. The link works from a phone, so there is nothing to paste back.
+x   {b:Sign in}{f: › }{b:Kimi Code}
+x {f:────────────────────────────────────────────────────────────────────────────────────────────────────}
+
+x   Your browser is open at Kimi. Check that the page shows this code, then allow it:
+
+x      {b:K W P T - 4 8 2 1}
+
+x   {am:✻} {am:waiting for Kimi}{dim: · the code works until 14:17}
+
+x   {dim:If no page opened, use this link, on this machine or on another:}
+x   {ho:https://www.kimi.ai/code/authorize_device?user_code=KWPT-4821}
+
+x {focus}  {ac:❯} {dim:1}  {b:Copy the link}            {dim:the code is in it}
+x     {dim:2}  Open the browser again   
+x     {dim:3}  Use an API key instead   {dim:billed per token by Kimi}
+
+x {dim:sign in · Kimi Code · ↑↓ move · enter choose · esc gives up, and nothing is changed}
+
+## loginkey | Paste a key | planned | A pasted key is hidden today as well.
+Where to get the key comes first, as a link. The key is never shown, only how many characters it has, so a paste that was cut can be seen. The screen says where the key is kept and the one host it is sent to.
+x   {b:Sign in}{f: › }{b:OpenAI}{f: › }{b:API key}
+x {f:────────────────────────────────────────────────────────────────────────────────────────────────────}
+
+x   {dim:make one at}  {ho:https://platform.openai.com/api-keys}
+x   {dim:OpenAI bills it per token. A ChatGPT plan does not pay for it.}
+
+x   {b:Your key}
+x   {ac:❯} •••••••••••••••••••••••••••••••••••••••••••••••••••█  {dim:51 characters}
+
+x   {dim:Kept in ~/.config/writfold/auth.json, which only you can read, and sent only to api.openai.com.}
+
+x {dim:sign in · OpenAI · enter checks it · ctrl+u clears · esc back}
+
+## loginchecking | Checking | planned | One request that costs nothing, before anything is kept.
+A key is tried before it is stored, and a sign-in that was started is not kept until the provider has answered. The screen says what is being asked, and of whom.
+x   {b:Sign in}{f: › }{b:OpenAI}{f: › }{b:API key}
+x {f:────────────────────────────────────────────────────────────────────────────────────────────────────}
+
+x   {am:✻} {am:checking the key}
+x   {dim:One request to api.openai.com for the models it may use. It costs no tokens.}
+
+x {dim:sign in · OpenAI · esc gives up, and the key is not kept}
+
+## logindone | Signed in, and what it brings | planned | The models and the limits are the provider's own answer; a line it did not state is left out. | sheet
+What was gained, at once: the models, and what is left of each window. The session does not change its model by itself: the first row goes back, the second opens `/model`.
+x   {b:Sign in}{f: › }{b:Kimi Code}
+x {f:────────────────────────────────────────────────────────────────────────────────────────────────────}
+
+x   {ok:✓ signed in to Kimi Code}{dim:  Kimi plan · you@example.org}
+
+x   {dim:models}      {b:kimi-k3}, kimi-k3-fast
+x   {dim:weekly}      {b:91% left}  {am:▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰}{f:▱▱}  {dim:resets Mon 28 Dec 06:00}
+x   {dim:5 hours}     {b:100% left}
+x   {dim:stated by}   {dim:Kimi, 23 Dec 14:03}
+
+x {focus}  {ac:❯} {dim:1}  {b:Back to the session}           {dim:it stays on gpt-6.3-astra}
+x     {dim:2}  Choose a model                {dim:opens /model at Kimi Code}
+x     {dim:3}  Sign in to another provider   
+
+x {dim:sign in · Kimi Code · ↑↓ move · enter choose · esc back to the session}
+
+## loginrefused | Refused, and what to do | planned | The parts of every refusal, in their order: what, why, next.
+Who refused and in which words, what did not change, and one next step. The provider's sentence is quoted, not explained away.
+x   {b:Sign in}{f: › }{b:OpenAI}{f: › }{b:API key}
+x {f:────────────────────────────────────────────────────────────────────────────────────────────────────}
+
+x   {err:✗ OpenAI refused the key}
+x   "Incorrect API key provided." 401, 23 Dec 14:06
+x   {dim:nothing was kept; the ChatGPT plan is still signed in}
+x   {warn:next: paste the whole key again, or make a new one at https://platform.openai.com/api-keys}
+
+x {focus}  {ac:❯} {dim:1}  {b:Paste a key again}       
+x     {dim:2}  Back to the providers   
+
+~ the browser came back without a yes
+x   {err:✗ not signed in: the request was turned down in the browser}
+x   {warn:next: choose the plan again and allow it, or use an API key}
+~ no answer from the provider
+x   {err:✗ not checked: api.openai.com did not answer in 20 s}
+x   {dim:the key was not kept}
+x   {warn:next: see that this machine is online, then try again}
+
+x {dim:sign in · OpenAI · ↑↓ move · enter choose · esc back}
+
+## loginglm | GLM: the plan key and its limit | planned | The sentence is from Z.ai's usage policy, read on 23 December 2026.
+The pay-as-you-go key is first because it always works. The plan key shows one sentence and the page it is from before any key is typed, and starts on "Not now". It is said once; choosing the plan key anyway is the operator's to decide.
+x   {b:Sign in}{f: › }{b:GLM by Z.ai}
+x {f:────────────────────────────────────────────────────────────────────────────────────────────────────}
+
+x {focus}  {ac:❯} {dim:1}  {b:Pay-as-you-go key}     {dim:billed per token by Z.ai · works in any tool}
+x     {dim:2}  GLM Coding Plan key   {dim:your plan · read the note first}
+
+~ after "GLM Coding Plan key"
+x   Z.ai limits this plan to the tools on its list, Writfold is not on it, and your plan's benefits
+x   may be restricted if you use it here.
+x   {dim:the policy}  {ho:https://docs.z.ai/devpack/usage-policy}
+
+x {focus}  {ac:❯} {dim:1}  {b:Not now}                           {dim:nothing is changed}
+x     {dim:2}  Use a pay-as-you-go key instead   {dim:billed per token, works in any tool}
+x     {dim:3}  Use the plan key anyway           {dim:you are asked for it next}
+
+x {dim:sign in · GLM by Z.ai · ↑↓ move · enter choose · esc not now}
+
+## loginout | Signing out of one | planned | `/logout` opens this screen at the provider; with one sign-in, at its question.
+One provider at a time, starting on No. It says what else would stop: a child on that provider, or the session itself, which then needs another model before the next prompt.
+x   {b:Sign in}{f: › }{b:Kimi Code}
+x {f:────────────────────────────────────────────────────────────────────────────────────────────────────}
+
+x   {b:Sign out of Kimi Code?}
+
+x   The sign-in is removed from this machine. Your Kimi plan is not touched.
+x   {warn:tester is running on kimi-k3: it stops at its next request.}
+
+x {focus}  {ac:❯} {dim:1}  {b:No}              {dim:stay signed in}
+x     {dim:2}  Yes, sign out   
+
+x {dim:sign in · Kimi Code · ↑↓ move · enter sends No · y yes · n no · esc no}
+
+~ and in the list afterwards
+x   {ok:✓ signed out of Kimi Code}{dim: · tester was stopped}
+
+## login80 | /login at eighty columns | planned | The narrow rule. | 80
+The place of the second fact goes; the state and what is left stay.
+x   {b:Sign in}{>}{dim:your sign-ins are kept on this machine}  
+x {f:────────────────────────────────────────────────────────────────────────────────}
+
+x {focus}  {ac:❯} {b:OpenAI}          {ok:● signed in}           {>}weekly {b:38% left}  
+x {focus}    {dim:4 models · an API key can be added beside the plan}
+
+x     {b:Kimi Code}       {warn:! sign-in expired}     {>}{dim:sign in again to use it}  
+x     {dim:Kimi plan · 2 models · nothing was lost: your choices are kept}
+
+x     {b:GLM by Z.ai}     {f:○} {dim:not signed in}       
+x     {dim:a pay-as-you-go key, or the key of a GLM Coding Plan}
+
+
+x {dim:sign in · ↑↓ move · enter or a click opens · esc back}
+
+~ the browser is open
+x   {b:Sign in}{f: › }{b:OpenAI}{f: › }{b:ChatGPT plan}
+x {f:────────────────────────────────────────────────────────────────────────────────}
+
+x   Your browser is open at OpenAI. Finish there: this screen goes on by itself.
+
+x   {am:✻} {am:waiting for the browser}
+
+x   {dim:If no page opened, use this link. It is whole, and a click opens it:}
+x   {ho:https://auth.openai.com/oauth/authorize?response_type=code&client_id=app_EXA}
+x   {ho:MPLE&redirect_uri=http%3A%2F%2F127.0.0.1%3A1455%2Fauth%2Fcallback&scope=open}
+x   {ho:id%20profile%20email%20offline_access&code_challenge=E9Melhoa2OwvFrEMTJguCHa}
+x   {ho:oeK1t8URWbuGJSstw-cM&code_challenge_method=S256&state=af0ifjsldkj}
+
+x {focus}  {ac:❯} {dim:1}  {b:Copy the link}            {dim:in one piece}
+x     {dim:2}  Open the browser again   
+x     {dim:3}  Paste the address        {dim:if the browser is elsewhere}
+
+x {dim:sign in · OpenAI · ↑↓ move · enter choose · esc gives up, and nothing is changed}
+
+## login60 | /login at sixty columns | planned | The narrow rule. | 60
+What is left moves to the second line. A link is broken by cell and never cut; `Copy the link` gives it in one piece.
+x   {b:Sign in}
+x {f:────────────────────────────────────────────────────────────}
+
+x {focus}  {ac:❯} {b:OpenAI}          {ok:● signed in}
+x {focus}    {dim:ChatGPT plan · 4 models}{>}{dim:38% left}  
+
+x     {b:Kimi Code}       {warn:! sign-in expired}
+x     {dim:Kimi plan, on 21 Dec · 2 models}
+
+x     {b:GLM by Z.ai}     {f:○} {dim:not signed in}
+x     {dim:a pay-as-you-go or a plan key}
+
+
+x {dim:sign in · ↑↓ move · enter or a click opens · esc back}
+~ the browser is open
+x   {b:Sign in}{f: › }{b:OpenAI}{f: › }{b:ChatGPT plan}
+x {f:────────────────────────────────────────────────────────────}
+
+x   Your browser is open at OpenAI. Finish there: this screen
+x   goes on by itself.
+
+x   {am:✻} {am:waiting for the browser}
+
+x   {dim:If no page opened, use this link. It is whole, and a click}
+x   {dim:opens it:}
+x   {ho:https://auth.openai.com/oauth/authorize?response_type=co}
+x   {ho:de&client_id=app_EXAMPLE&redirect_uri=http%3A%2F%2F127.0}
+x   {ho:.0.1%3A1455%2Fauth%2Fcallback&scope=openid%20profile%20e}
+x   {ho:mail%20offline_access&code_challenge=E9Melhoa2OwvFrEMTJg}
+x   {ho:uCHaoeK1t8URWbuGJSstw-cM&code_challenge_method=S256&stat}
+x   {ho:e=af0ifjsldkj}
+
+x {focus}  {ac:❯} {dim:1}  {b:Copy the link}            {dim:in one piece}
+x     {dim:2}  Open the browser again   
+x     {dim:3}  Paste the address        {dim:if the browser is elsewhere}
+
+x {dim:sign in · OpenAI · ↑↓ move · enter choose · esc gives up}
+
+## loginplain | /login without colour, and in ASCII | planned | `NO_COLOR` first, then `WRITFOLD_ASCII=1` as well.
+The states are words and signs, the focus is its arrow, so nothing is lost with the tones.
+d   Sign in                                                   your sign-ins are kept on this machine  
+d ────────────────────────────────────────────────────────────────────────────────────────────────────
+
+d     OpenAI          ● signed in           ChatGPT plan                             weekly 38% left  
+d     4 models · an API key can be added beside the plan
+
+d   ❯ Kimi Code       ! sign-in expired     21 Dec                           sign in again to use it  
+d     Kimi plan · 2 models · nothing was lost: your choices are kept
+
+d     GLM by Z.ai     ○ not signed in                       
+d     a pay-as-you-go key, or the key of a GLM Coding Plan
+
+
+d sign in · ↑↓ move · enter or a click opens · esc back
+~ ASCII
+d   Sign in                                                   your sign-ins are kept on this machine  
+d ----------------------------------------------------------------------------------------------------
+
+d     OpenAI          * signed in           ChatGPT plan                             weekly 38% left  
+d     4 models - an API key can be added beside the plan
+
+d   > Kimi Code       ! sign-in expired     21 Dec                           sign in again to use it  
+d     Kimi plan - 2 models - nothing was lost: your choices are kept
+
+d     GLM by Z.ai     o not signed in                       
+d     a pay-as-you-go key, or the key of a GLM Coding Plan
+
+
+d sign in - up/down move - enter or a click opens - esc back
+
+## usage | /usage: what is left, first | planned | This changes the Overview of [`/usage`](usage.md#overview): the limits were a small section at the left. | sheet
+What is left of every signed-in provider stands on top, the week before the five hours, as "38% left" and the day and time it comes back. The meter shows what is left, so it empties. Saved resets follow, with the first to expire. Each provider says who stated the numbers and when. Then today, and then the page as it was: the calendar, this session and the models.
+x   {b:Usage}     {ac:❯ }{b:Overview}     {dim:Session}     {dim:Models}{>}{dim:Wed 23 Dec 2026, 14:03}  
+x {f:────────────────────────────────────────────────────────────────────────────────────────────────────}
+
+x   {b:What is left}
+
+x   {b:OpenAI} {dim: ChatGPT plan}{>}{dim:stated by Codex · 14:02}  
+x     {dim:weekly}    {b:38% left}  {am:▰▰▰▰▰▰▰▰▰▰▰▰▰}{f:▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱}  {dim:resets Sun 27 Dec 09:00}
+x     {dim:5 hours}   {b:81% left}  {am:▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰}{f:▱▱▱▱▱▱}  {dim:resets today 17:40}
+x     {dim:saved}     {b:2 resets}  {dim:yours to use when you want · the first expires Mon 4 Jan}
+
+x   {b:Kimi Code} {dim: Kimi plan}{>}{dim:stated by Kimi · 13:58}  
+x     {dim:weekly}    {b:91% left}  {am:▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰}{f:▱▱▱}  {dim:resets Mon 28 Dec 06:00}
+x     {dim:5 hours}   {b:72% left}  {am:▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰}{f:▱▱▱▱▱▱▱▱▱▱}  {dim:resets today 16:15}
+
+x   {b:GLM by Z.ai} {dim: pay-as-you-go key}
+x     {dim:billed per token, so no window runs out · what it cost: https://z.ai/manage-apikey/billing}
+
+x   {b:Today}   {b:40} {dim:requests}  {b:1.9M} {dim:tokens}  {dim:OpenAI 31 · Kimi Code 7 · GLM 2 requests}
+
+x   {b:This session}                             {b:Activity}{dim:            24 weeks to 23 Dec · tokens by day}
+x   {dim:context}    41.2k of 1.05M · 4%           {dim:      Jul     Aug       Sep     Oct     Nov       Dec}
+x   {b:main}       18 requests · 212.4k in       {dim:Mon   }{f:·} {h2:▪} {am:■} {h1:▪} {h1:▪} {am:■} {am:■} {f:·} {h1:▪} {h1:▪} {h3:■} {f:·} {am:■} {h2:▪} {am:■} {f:·} {h1:▪} {f:·} {h1:▪} {f:·} {f:·} {am:■} {f:·} {h1:▪}
+x   {am:reviewer}   7 of 20 · 31.0k in            {dim:      }{h2:▪} {h1:▪} {h1:▪} {am:■} {h2:▪} {h2:▪} {h1:▪} {f:·} {h2:▪} {f:·} {h1:▪} {h1:▪} {am:■} {h2:▪} {h2:▪} {am:■} {h1:▪} {h2:▪} {h1:▪} {f:·} {h2:▪} {h1:▪} {h2:▪} {h1:▪}
+x   {am:tester}     2 of 20 · not reported        {dim:Wed   }{f:·} {f:·} {h2:▪} {h3:■} {h3:■} {f:·} {am:■} {h2:▪} {am:■} {h3:■} {h1:▪} {h2:▪} {f:·} {f:·} {h2:▪} {f:·} {h2:▪} {h1:▪} {f:·} {am:■} {h2:▪} {am:■} {h1:▪} {h1:▪}
+x                                            {dim:      }{h3:■} {f:·} {h1:▪} {f:·} {h3:■} {f:·} {h1:▪} {f:·} {am:■} {f:·} {h1:▪} {f:·} {h3:■} {f:·} {h2:▪} {h3:■} {f:·} {h3:■} {h2:▪} {f:·} {f:·} {h2:▪} {h1:▪}
+x   {b:By model}                                 {dim:Fri   }{h1:▪} {h1:▪} {h2:▪} {h1:▪} {h2:▪} {h2:▪} {h2:▪} {am:■} {h2:▪} {h2:▪} {h3:■} {h2:▪} {f:·} {h1:▪} {f:·} {f:·} {h2:▪} {f:·} {h2:▪} {h1:▪} {h2:▪} {f:·} {f:·}
+x   gpt-6.3-astra     195.8M   92%           {dim:      }{h1:▪} {f:·} {f:·} {h1:▪} {h1:▪} {h1:▪} {h3:■} {h3:■} {h2:▪} {f:·} {h1:▪} {f:·} {f:·} {h1:▪} {f:·} {h1:▪} {f:·} {h1:▪} {f:·} {h3:■} {f:·} {f:·} {f:·}
+x   kimi-k3            14.9M    7%           {dim:Sun   }{f:·} {f:·} {f:·} {h2:▪} {h2:▪} {f:·} {f:·} {f:·} {h2:▪} {f:·} {f:·} {f:·} {h2:▪} {h1:▪} {f:·} {h3:■} {am:■} {f:·} {f:·} {f:·} {h2:▪} {f:·} {h2:▪}
+x   glm-5.4             2.1M    1%
+x                                            {f:·} {dim:none}  {h1:▪} {dim:to 1.1M}  {h2:▪} {dim:to 2.2M}  {h3:■} {dim:to 3.3M}  {am:■} {dim:to 4.4M}
+
+x {dim:usage · overview · r asks again · ← → tab · ↑↓ scroll · esc back}
+
+## usageone | One provider | planned | The usual case. No other provider is advertised here; `/login` lists them.
+The same page with one block on top.
+x   {b:Usage}     {ac:❯ }{b:Overview}     {dim:Session}     {dim:Models}{>}{dim:Wed 23 Dec 2026, 14:03}  
+x {f:────────────────────────────────────────────────────────────────────────────────────────────────────}
+
+x   {b:What is left}
+
+x   {b:OpenAI} {dim: ChatGPT plan}{>}{dim:stated by Codex · 14:02}  
+x     {dim:weekly}    {b:38% left}  {am:▰▰▰▰▰▰▰▰▰▰▰▰▰}{f:▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱}  {dim:resets Sun 27 Dec 09:00}
+x     {dim:5 hours}   {b:81% left}  {am:▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰}{f:▱▱▱▱▱▱}  {dim:resets today 17:40}
+x     {dim:saved}     {b:2 resets}  {dim:yours to use when you want · the first expires Mon 4 Jan}
+
+x   {b:Today}   {b:40} {dim:requests}  {b:1.9M} {dim:tokens}  {dim:all of them OpenAI}
+
+x   {b:This session}                             {b:Activity}{dim:            24 weeks to 23 Dec · tokens by day}
+x   {dim:context}    41.2k of 1.05M · 4%           {dim:      Jul     Aug       Sep     Oct     Nov       Dec}
+x   {b:main}       18 requests · 212.4k in       {dim:Mon   }{f:·} {h2:▪} {am:■} {h1:▪} {h1:▪} {am:■} {am:■} {f:·} {h1:▪} {h1:▪} {h3:■} {f:·} {am:■} {h2:▪} {am:■} {f:·} {h1:▪} {f:·} {h1:▪} {f:·} {f:·} {am:■} {f:·} {h1:▪}
+x   {am:reviewer}   7 of 20 · 31.0k in            {dim:      }{h2:▪} {h1:▪} {h1:▪} {am:■} {h2:▪} {h2:▪} {h1:▪} {f:·} {h2:▪} {f:·} {h1:▪} {h1:▪} {am:■} {h2:▪} {h2:▪} {am:■} {h1:▪} {h2:▪} {h1:▪} {f:·} {h2:▪} {h1:▪} {h2:▪} {h1:▪}
+x   {am:tester}     2 of 20 · not reported        {dim:Wed   }{f:·} {f:·} {h2:▪} {h3:■} {h3:■} {f:·} {am:■} {h2:▪} {am:■} {h3:■} {h1:▪} {h2:▪} {f:·} {f:·} {h2:▪} {f:·} {h2:▪} {h1:▪} {f:·} {am:■} {h2:▪} {am:■} {h1:▪} {h1:▪}
+x                                            {dim:      }{h3:■} {f:·} {h1:▪} {f:·} {h3:■} {f:·} {h1:▪} {f:·} {am:■} {f:·} {h1:▪} {f:·} {h3:■} {f:·} {h2:▪} {h3:■} {f:·} {h3:■} {h2:▪} {f:·} {f:·} {h2:▪} {h1:▪}
+x   {b:By model}                                 {dim:Fri   }{h1:▪} {h1:▪} {h2:▪} {h1:▪} {h2:▪} {h2:▪} {h2:▪} {am:■} {h2:▪} {h2:▪} {h3:■} {h2:▪} {f:·} {h1:▪} {f:·} {f:·} {h2:▪} {f:·} {h2:▪} {h1:▪} {h2:▪} {f:·} {f:·}
+x   gpt-6.3-astra     195.8M   92%           {dim:      }{h1:▪} {f:·} {f:·} {h1:▪} {h1:▪} {h1:▪} {h3:■} {h3:■} {h2:▪} {f:·} {h1:▪} {f:·} {f:·} {h1:▪} {f:·} {h1:▪} {f:·} {h1:▪} {f:·} {h3:■} {f:·} {f:·} {f:·}
+x   gpt-6-luna         14.9M    7%           {dim:Sun   }{f:·} {f:·} {f:·} {h2:▪} {h2:▪} {f:·} {f:·} {f:·} {h2:▪} {f:·} {f:·} {f:·} {h2:▪} {h1:▪} {f:·} {h3:■} {am:■} {f:·} {f:·} {f:·} {h2:▪} {f:·} {h2:▪}
+x   gpt-6.1             2.1M    1%
+x                                            {f:·} {dim:none}  {h1:▪} {dim:to 1.1M}  {h2:▪} {dim:to 2.2M}  {h3:■} {dim:to 3.3M}  {am:■} {dim:to 4.4M}
+
+x {dim:usage · overview · r asks again · ← → tab · ↑↓ scroll · esc back}
+
+## usagenothing | Nothing was stated | planned | What stands in the place of the numbers, and never a guess.
+The first case has a next step and the page where the numbers are. The others say why there is no number. A number from before is shown with its age, and a window that has ended since draws no meter.
+x   {b:Usage}     {ac:❯ }{b:Overview}     {dim:Session}     {dim:Models}{>}{dim:Wed 23 Dec 2026, 14:03}  
+x {f:────────────────────────────────────────────────────────────────────────────────────────────────────}
+
+x   {b:What is left}
+
+x   {b:OpenAI} {dim: ChatGPT plan}
+x     {warn:not known: Codex is not signed in}
+x     {dim:OpenAI tells a plan's limits to its own tool, Codex, and Writfold asks that.}
+x     {warn:next: run `codex login` in a terminal, then press r here}
+x     {dim:or see}  {ho:https://chatgpt.com/settings/usage}
+
+x   {b:Today}   {b:40} {dim:requests}  {b:1.9M} {dim:tokens}  {dim:all of them OpenAI}
+~ Codex is not installed
+x   {b:OpenAI} {dim: ChatGPT plan}
+x     {warn:not known: Codex is not installed here}
+x     {dim:the numbers are at}  {ho:https://chatgpt.com/settings/usage}
+~ the provider did not answer; the last numbers are kept and dated
+x   {b:Kimi Code} {dim: Kimi plan}{>}{warn:no answer at 14:02} {dim:· stated by Kimi · yesterday 22:10}  
+x     {dim:weekly}    {b:91% left}  {am:▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰}{f:▱▱▱}  {dim:resets Mon 28 Dec 06:00}
+x     {dim:5 hours}   {dim:not known: that window ended today 01:15}
+
+## usagelow | Nearly used, and used up | planned | The threshold is the status line's: 20% or less is left. | sheet
+At 20% or less the number and its meter turn yellow, and the words stay the same. A window that is used up says when it comes back in place of a share. If a saved reset would help now, the row says where to use it: Writfold never spends one.
+~ nearly used
+x   {b:OpenAI} {dim: ChatGPT plan}{>}{dim:stated by Codex · 14:02}  
+x     {dim:weekly}    {warn:12% left}  {warn:▰▰▰▰}{f:▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱}  {dim:resets Sun 27 Dec 09:00}
+x     {dim:5 hours}   {b:64% left}  {am:▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰}{f:▱▱▱▱▱▱▱▱▱▱▱▱}  {dim:resets today 17:40}
+x     {dim:saved}     {b:2 resets}  {dim:yours to use when you want · the first expires Mon 4 Jan}
+~ used up
+x   {b:OpenAI} {dim: ChatGPT plan}{>}{dim:stated by Codex · 14:02}  
+x     {dim:weekly}     {warn:7% left}  {warn:▰▰}{f:▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱}  {dim:resets Sun 27 Dec 09:00}
+x     {dim:5 hours}    {err:used up}  {f:▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱}  {b:comes back today 17:40}
+x     {dim:saved}     {b:2 resets}  {dim:yours to use when you want · the first expires Mon 4 Jan}
+x     {warn:next: wait until 17:40, use a saved reset at https://chatgpt.com/settings/usage,}
+x     {warn:      or go on with another provider: /model}
+
+## usage80 | /usage at eighty columns | planned | The narrow rule. | 80
+The meter is shorter; the reset stays on the row. The rest stands in one column and scrolls.
+x   {b:Usage}     {ac:❯ }{b:Overview}     {dim:Session}     {dim:Models}{>}{dim:Wed 23 Dec 2026, 14:03}  
+x {f:────────────────────────────────────────────────────────────────────────────────}
+
+x   {b:What is left}
+
+x   {b:OpenAI} {dim: ChatGPT plan}{>}{dim:stated by Codex · 14:02}  
+x     {dim:weekly}    {b:38% left}  {am:▰▰▰▰▰▰▰▰}{f:▱▱▱▱▱▱▱▱▱▱▱▱}  {dim:resets Sun 27 Dec 09:00}
+x     {dim:5 hours}   {b:81% left}  {am:▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰}{f:▱▱▱▱}  {dim:resets today 17:40}
+x     {dim:saved}     {b:2 resets}  {dim:yours to use when you want · the first expires Mon 4 Jan}
+
+x   {b:Kimi Code} {dim: Kimi plan}{>}{dim:stated by Kimi · 13:58}  
+x     {dim:weekly}    {b:91% left}  {am:▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰}{f:▱▱}  {dim:resets Mon 28 Dec 06:00}
+x     {dim:5 hours}   {b:72% left}  {am:▰▰▰▰▰▰▰▰▰▰▰▰▰▰}{f:▱▱▱▱▱▱}  {dim:resets today 16:15}
+
+x   {b:GLM by Z.ai} {dim: pay-as-you-go key}
+x     {dim:billed per token, so no window runs out · what it cost:}
+x     {dim:https://z.ai/manage-apikey/billing}
+
+x   {b:Today}   {b:40} {dim:requests}  {b:1.9M} {dim:tokens}  {dim:OpenAI 31 · Kimi Code 7 · GLM 2 requests}
+
+x   {b:Activity}  {dim:24 weeks to 23 Dec · tokens by day}
+x   {dim:      Jul     Aug       Sep     Oct     Nov       Dec}
+x   {dim:Mon   }{f:·} {h2:▪} {am:■} {h1:▪} {h1:▪} {am:■} {am:■} {f:·} {h1:▪} {h1:▪} {h3:■} {f:·} {am:■} {h2:▪} {am:■} {f:·} {h1:▪} {f:·} {h1:▪} {f:·} {f:·} {am:■} {f:·} {h1:▪}
+x   {dim:      }{h2:▪} {h1:▪} {h1:▪} {am:■} {h2:▪} {h2:▪} {h1:▪} {f:·} {h2:▪} {f:·} {h1:▪} {h1:▪} {am:■} {h2:▪} {h2:▪} {am:■} {h1:▪} {h2:▪} {h1:▪} {f:·} {h2:▪} {h1:▪} {h2:▪} {h1:▪}
+x   {dim:Wed   }{f:·} {f:·} {h2:▪} {h3:■} {h3:■} {f:·} {am:■} {h2:▪} {am:■} {h3:■} {h1:▪} {h2:▪} {f:·} {f:·} {h2:▪} {f:·} {h2:▪} {h1:▪} {f:·} {am:■} {h2:▪} {am:■} {h1:▪} {h1:▪}
+x   {dim:      }{h3:■} {f:·} {h1:▪} {f:·} {h3:■} {f:·} {h1:▪} {f:·} {am:■} {f:·} {h1:▪} {f:·} {h3:■} {f:·} {h2:▪} {h3:■} {f:·} {h3:■} {h2:▪} {f:·} {f:·} {h2:▪} {h1:▪}
+x {dim:usage · overview · rows 1–26 of 45 · r asks again · ← → tab · esc back}
+
+## usage60 | /usage at sixty columns | planned | The narrow rule. | 60
+The word "resets" goes, not the time. Who stated it is cut to the name and the time.
+x   {b:Usage}     {ac:❯ }{b:Overview}     {dim:Session}     {dim:Models}
+x {f:────────────────────────────────────────────────────────────}
+
+x   {b:What is left}
+
+x   {b:OpenAI} {dim: ChatGPT plan}{>}{dim:Codex, 14:02}  
+x     {dim:weekly}    {b:38% left}  {am:▰▰▰▰▰}{f:▱▱▱▱▱▱▱▱▱}  {dim:Sun 27 Dec 09:00}
+x     {dim:5 hours}   {b:81% left}  {am:▰▰▰▰▰▰▰▰▰▰▰}{f:▱▱▱}  {dim:today 17:40}
+x     {dim:saved}     {b:2 resets}  {dim:the first expires Mon 4 Jan}
+
+x   {b:Kimi Code} {dim: Kimi plan}{>}{dim:Kimi, 13:58}  
+x     {dim:weekly}    {b:91% left}  {am:▰▰▰▰▰▰▰▰▰▰▰▰▰}{f:▱}  {dim:Mon 28 Dec 06:00}
+x     {dim:5 hours}   {b:72% left}  {am:▰▰▰▰▰▰▰▰▰▰}{f:▱▱▱▱}  {dim:today 16:15}
+
+x   {b:GLM by Z.ai} {dim: pay-as-you-go key}
+x     {dim:billed per token, so no window runs out · what it cost:}
+x     {dim:https://z.ai/manage-apikey/billing}
+
+x   {b:Today}   {b:40} {dim:requests}  {b:1.9M} {dim:tokens}
+x           {dim:OpenAI 31 · Kimi Code 7 · GLM 2}
+
+x   {b:Activity}  {dim:24 weeks to 23 Dec · tokens by day}
+x   {dim:      Jul     Aug       Sep     Oct     Nov       Dec}
+x   {dim:Mon   }{f:·} {h2:▪} {am:■} {h1:▪} {h1:▪} {am:■} {am:■} {f:·} {h1:▪} {h1:▪} {h3:■} {f:·} {am:■} {h2:▪} {am:■} {f:·} {h1:▪} {f:·} {h1:▪} {f:·} {f:·} {am:■} {f:·} {h1:▪}
+x   {dim:      }{h2:▪} {h1:▪} {h1:▪} {am:■} {h2:▪} {h2:▪} {h1:▪} {f:·} {h2:▪} {f:·} {h1:▪} {h1:▪} {am:■} {h2:▪} {h2:▪} {am:■} {h1:▪} {h2:▪} {h1:▪} {f:·} {h2:▪} {h1:▪} {h2:▪} {h1:▪}
+x   {dim:Wed   }{f:·} {f:·} {h2:▪} {h3:■} {h3:■} {f:·} {am:■} {h2:▪} {am:■} {h3:■} {h1:▪} {h2:▪} {f:·} {f:·} {h2:▪} {f:·} {h2:▪} {h1:▪} {f:·} {am:■} {h2:▪} {am:■} {h1:▪} {h1:▪}
+x   {dim:      }{h3:■} {f:·} {h1:▪} {f:·} {h3:■} {f:·} {h1:▪} {f:·} {am:■} {f:·} {h1:▪} {f:·} {h3:■} {f:·} {h2:▪} {h3:■} {f:·} {h3:■} {h2:▪} {f:·} {f:·} {h2:▪} {h1:▪}
+x {dim:usage · overview · rows 1–27 of 47 · r asks again · esc back}
+
+## usageplain | /usage without colour, and in ASCII | planned | `NO_COLOR` first, then `WRITFOLD_ASCII=1` as well.
+"Left" is a word on every row, so a meter that empties cannot be read the wrong way round.
+d   Usage     ❯ Overview     Session     Models                               Wed 23 Dec 2026, 14:03  
+d ────────────────────────────────────────────────────────────────────────────────────────────────────
+
+d   What is left
+
+d   OpenAI  ChatGPT plan                                                     stated by Codex · 14:02  
+d     weekly    38% left  ▰▰▰▰▰▰▰▰▰▰▰▰▰▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱  resets Sun 27 Dec 09:00
+d     5 hours   81% left  ▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▱▱▱▱▱▱  resets today 17:40
+d     saved     2 resets  yours to use when you want · the first expires Mon 4 Jan
+
+d   Kimi Code  Kimi plan                                                      stated by Kimi · 13:58  
+d     weekly    91% left  ▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▱▱▱  resets Mon 28 Dec 06:00
+d     5 hours   72% left  ▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▱▱▱▱▱▱▱▱▱▱  resets today 16:15
+
+d   GLM by Z.ai  pay-as-you-go key
+d     billed per token, so no window runs out · what it cost: https://z.ai/manage-apikey/billing
+
+d   Today   40 requests  1.9M tokens  OpenAI 31 · Kimi Code 7 · GLM 2 requests
+
+~ ASCII, nearly used
+d   Usage     > Overview     Session     Models                               Wed 23 Dec 2026, 14:03  
+d ----------------------------------------------------------------------------------------------------
+
+d   What is left
+
+d   OpenAI  ChatGPT plan                                                     stated by Codex - 14:02  
+d     weekly    12% left  ####..............................  resets Sun 27 Dec 09:00
+d     5 hours   64% left  ######################............  resets today 17:40
+d     saved     2 resets  yours to use when you want - the first expires Mon 4 Jan
+
+d   Kimi Code  Kimi plan                                                      stated by Kimi - 13:58  
+d     weekly    91% left  ###############################...  resets Mon 28 Dec 06:00
+d     5 hours   72% left  ########################..........  resets today 16:15
+

@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="876" height="190" viewBox="0 0 876 190" role="img" aria-label="Checking: A key is tried before it is stored, and a sign-in that was started is not kept until the provider has answered. The screen says what is being asked, and of whom.">
+<title>Checking: A key is tried before it is stored, and a sign-in that was started is not kept until the provider has answered. The screen says what is being asked, and of whom.</title>
+<rect width="876" height="190" rx="10" fill="#1A1917"/>
+<g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="14" fill="#E8E4DA">
+<text y="33" xml:space="preserve"><tspan x="34.8" fill="#FAF8F2" font-weight="700">Sign in</tspan><tspan x="93.6" fill="#66625B"> › </tspan><tspan x="118.8" fill="#FAF8F2" font-weight="700">OpenAI</tspan><tspan x="169.2" fill="#66625B"> › </tspan><tspan x="194.4" fill="#FAF8F2" font-weight="700">API key</tspan></text>
+<text y="55" xml:space="preserve"><tspan x="18.0" fill="#66625B">────────────────────────────────────────────────────────────────────────────────────────────────────</tspan></text>
+<text y="99" xml:space="preserve"><tspan x="34.8" fill="#E8B98A">✻</tspan><tspan x="51.6" fill="#E8B98A">checking the key</tspan></text>
+<text y="121" xml:space="preserve"><tspan x="34.8" fill="#918D84">One request to api.openai.com for the models it may use. It costs no tokens.</tspan></text>
+<text y="165" xml:space="preserve"><tspan x="18.0" fill="#918D84">sign in · OpenAI · esc gives up, and the key is not kept</tspan></text>
+</g>
+</svg>

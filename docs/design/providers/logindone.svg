@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="876" height="366" viewBox="0 0 876 366" role="img" aria-label="Signed in, and what it brings: What was gained, at once: the models, and what is left of each window. The session does not change its model by itself: the first row goes back, the second opens `/model`.">
+<title>Signed in, and what it brings: What was gained, at once: the models, and what is left of each window. The session does not change its model by itself: the first row goes back, the second opens `/model`.</title>
+<rect width="876" height="366" rx="10" fill="#1A1917"/>
+<g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="14" fill="#E8E4DA">
+<rect x="12.0" y="238" width="852.0" height="22" rx="4" fill="#302E2A"/>
+<text y="33" xml:space="preserve"><tspan x="34.8" fill="#FAF8F2" font-weight="700">Sign in</tspan><tspan x="93.6" fill="#66625B"> › </tspan><tspan x="118.8" fill="#FAF8F2" font-weight="700">Kimi Code</tspan></text>
+<text y="55" xml:space="preserve"><tspan x="18.0" fill="#66625B">────────────────────────────────────────────────────────────────────────────────────────────────────</tspan></text>
+<text y="99" xml:space="preserve"><tspan x="34.8" fill="#5DBB74">✓ signed in to Kimi Code</tspan><tspan x="236.4" fill="#918D84">  Kimi plan · you@example.org</tspan></text>
+<text y="143" xml:space="preserve"><tspan x="34.8" fill="#918D84">models</tspan><tspan x="135.6" fill="#FAF8F2" font-weight="700">kimi-k3</tspan><tspan x="194.4" fill="#E8E4DA">, kimi-k3-fast</tspan></text>
+<text y="165" xml:space="preserve"><tspan x="34.8" fill="#918D84">weekly</tspan><tspan x="135.6" fill="#FAF8F2" font-weight="700">91% left</tspan><tspan x="219.6" fill="#E8B98A">▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰</tspan><tspan x="404.4" fill="#66625B">▱▱</tspan><tspan x="438.0" fill="#918D84">resets Mon 28 Dec 06:00</tspan></text>
+<text y="187" xml:space="preserve"><tspan x="34.8" fill="#918D84">5 hours</tspan><tspan x="135.6" fill="#FAF8F2" font-weight="700">100% left</tspan></text>
+<text y="209" xml:space="preserve"><tspan x="34.8" fill="#918D84">stated by</tspan><tspan x="135.6" fill="#918D84">Kimi, 23 Dec 14:03</tspan></text>
+<text y="253" xml:space="preserve"><tspan x="34.8" fill="#D97757">❯</tspan><tspan x="51.6" fill="#918D84">1</tspan><tspan x="76.8" fill="#FAF8F2" font-weight="700">Back to the session</tspan><tspan x="328.8" fill="#918D84">it stays on gpt-6.3-astra</tspan></text>
+<text y="275" xml:space="preserve"><tspan x="51.6" fill="#918D84">2</tspan><tspan x="60.0" fill="#E8E4DA">  Choose a model                </tspan><tspan x="328.8" fill="#918D84">opens /model at Kimi Code</tspan></text>
+<text y="297" xml:space="preserve"><tspan x="51.6" fill="#918D84">3</tspan><tspan x="60.0" fill="#E8E4DA">  Sign in to another provider   </tspan></text>
+<text y="341" xml:space="preserve"><tspan x="18.0" fill="#918D84">sign in · Kimi Code · ↑↓ move · enter choose · esc back to the session</tspan></text>
+</g>
+</svg>

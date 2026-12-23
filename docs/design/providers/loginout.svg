@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="876" height="366" viewBox="0 0 876 366" role="img" aria-label="Signing out of one: One provider at a time, starting on No. It says what else would stop: a child on that provider, or the session itself, which then needs another model before the next prompt.">
+<title>Signing out of one: One provider at a time, starting on No. It says what else would stop: a child on that provider, or the session itself, which then needs another model before the next prompt.</title>
+<rect width="876" height="366" rx="10" fill="#1A1917"/>
+<g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="14" fill="#E8E4DA">
+<rect x="12.0" y="194" width="852.0" height="22" rx="4" fill="#302E2A"/>
+<path d="M18 315.0h17M262 315.0H858" stroke="#3B3935"/>
+<text y="33" xml:space="preserve"><tspan x="34.8" fill="#FAF8F2" font-weight="700">Sign in</tspan><tspan x="93.6" fill="#66625B"> › </tspan><tspan x="118.8" fill="#FAF8F2" font-weight="700">Kimi Code</tspan></text>
+<text y="55" xml:space="preserve"><tspan x="18.0" fill="#66625B">────────────────────────────────────────────────────────────────────────────────────────────────────</tspan></text>
+<text y="99" xml:space="preserve"><tspan x="34.8" fill="#FAF8F2" font-weight="700">Sign out of Kimi Code?</tspan></text>
+<text y="143" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  The sign-in is removed from this machine. Your Kimi plan is not touched.</tspan></text>
+<text y="165" xml:space="preserve"><tspan x="34.8" fill="#E5B454">tester is running on kimi-k3: it stops at its next request.</tspan></text>
+<text y="209" xml:space="preserve"><tspan x="34.8" fill="#D97757">❯</tspan><tspan x="51.6" fill="#918D84">1</tspan><tspan x="76.8" fill="#FAF8F2" font-weight="700">No</tspan><tspan x="211.2" fill="#918D84">stay signed in</tspan></text>
+<text y="231" xml:space="preserve"><tspan x="51.6" fill="#918D84">2</tspan><tspan x="60.0" fill="#E8E4DA">  Yes, sign out   </tspan></text>
+<text y="275" xml:space="preserve"><tspan x="18.0" fill="#918D84">sign in · Kimi Code · ↑↓ move · enter sends No · y yes · n no · esc no</tspan></text>
+<text x="43.2" y="319" fill="#918D84" font-style="italic">and in the list afterwards</text>
+<text y="341" xml:space="preserve"><tspan x="34.8" fill="#5DBB74">✓ signed out of Kimi Code</tspan><tspan x="244.8" fill="#918D84"> · tester was stopped</tspan></text>
+</g>
+</svg>

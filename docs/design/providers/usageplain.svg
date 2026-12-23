@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="876" height="762" viewBox="0 0 876 762" role="img" aria-label="/usage without colour, and in ASCII: &quot;Left&quot; is a word on every row, so a meter that empties cannot be read the wrong way round.">
+<title>/usage without colour, and in ASCII: &quot;Left&quot; is a word on every row, so a meter that empties cannot be read the wrong way round.</title>
+<rect width="876" height="762" rx="10" fill="#1A1917"/>
+<g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="14" fill="#E8E4DA">
+<path d="M18 447.0h17M194 447.0H858" stroke="#3B3935"/>
+<text y="33" xml:space="preserve"><tspan x="18.0" fill="#918D84">  Usage     ❯ Overview     Session     Models                               Wed 23 Dec 2026, 14:03  </tspan></text>
+<text y="55" xml:space="preserve"><tspan x="18.0" fill="#918D84">────────────────────────────────────────────────────────────────────────────────────────────────────</tspan></text>
+<text y="99" xml:space="preserve"><tspan x="18.0" fill="#918D84">  What is left</tspan></text>
+<text y="143" xml:space="preserve"><tspan x="18.0" fill="#918D84">  OpenAI  ChatGPT plan                                                     stated by Codex · 14:02  </tspan></text>
+<text y="165" xml:space="preserve"><tspan x="18.0" fill="#918D84">    weekly    38% left  ▰▰▰▰▰▰▰▰▰▰▰▰▰▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱  resets Sun 27 Dec 09:00</tspan></text>
+<text y="187" xml:space="preserve"><tspan x="18.0" fill="#918D84">    5 hours   81% left  ▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▱▱▱▱▱▱  resets today 17:40</tspan></text>
+<text y="209" xml:space="preserve"><tspan x="18.0" fill="#918D84">    saved     2 resets  yours to use when you want · the first expires Mon 4 Jan</tspan></text>
+<text y="253" xml:space="preserve"><tspan x="18.0" fill="#918D84">  Kimi Code  Kimi plan                                                      stated by Kimi · 13:58  </tspan></text>
+<text y="275" xml:space="preserve"><tspan x="18.0" fill="#918D84">    weekly    91% left  ▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▱▱▱  resets Mon 28 Dec 06:00</tspan></text>
+<text y="297" xml:space="preserve"><tspan x="18.0" fill="#918D84">    5 hours   72% left  ▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▱▱▱▱▱▱▱▱▱▱  resets today 16:15</tspan></text>
+<text y="341" xml:space="preserve"><tspan x="18.0" fill="#918D84">  GLM by Z.ai  pay-as-you-go key</tspan></text>
+<text y="363" xml:space="preserve"><tspan x="18.0" fill="#918D84">    billed per token, so no window runs out · what it cost: https://z.ai/manage-apikey/billing</tspan></text>
+<text y="407" xml:space="preserve"><tspan x="18.0" fill="#918D84">  Today   40 requests  1.9M tokens  OpenAI 31 · Kimi Code 7 · GLM 2 requests</tspan></text>
+<text x="43.2" y="451" fill="#918D84" font-style="italic">ASCII, nearly used</text>
+<text y="473" xml:space="preserve"><tspan x="18.0" fill="#918D84">  Usage     &gt; Overview     Session     Models                               Wed 23 Dec 2026, 14:03  </tspan></text>
+<text y="495" xml:space="preserve"><tspan x="18.0" fill="#918D84">----------------------------------------------------------------------------------------------------</tspan></text>
+<text y="539" xml:space="preserve"><tspan x="18.0" fill="#918D84">  What is left</tspan></text>
+<text y="583" xml:space="preserve"><tspan x="18.0" fill="#918D84">  OpenAI  ChatGPT plan                                                     stated by Codex - 14:02  </tspan></text>
+<text y="605" xml:space="preserve"><tspan x="18.0" fill="#918D84">    weekly    12% left  ####..............................  resets Sun 27 Dec 09:00</tspan></text>
+<text y="627" xml:space="preserve"><tspan x="18.0" fill="#918D84">    5 hours   64% left  ######################............  resets today 17:40</tspan></text>
+<text y="649" xml:space="preserve"><tspan x="18.0" fill="#918D84">    saved     2 resets  yours to use when you want - the first expires Mon 4 Jan</tspan></text>
+<text y="693" xml:space="preserve"><tspan x="18.0" fill="#918D84">  Kimi Code  Kimi plan                                                      stated by Kimi - 13:58  </tspan></text>
+<text y="715" xml:space="preserve"><tspan x="18.0" fill="#918D84">    weekly    91% left  ###############################...  resets Mon 28 Dec 06:00</tspan></text>
+<text y="737" xml:space="preserve"><tspan x="18.0" fill="#918D84">    5 hours   72% left  ########################..........  resets today 16:15</tspan></text>
+</g>
+</svg>
