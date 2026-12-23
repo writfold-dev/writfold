@@ -1,18 +1,20 @@
 //! What goes into the engine and what comes out.
-//!
-//! [`Event`] is everything that can change session state. [`Command`] is
-//! everything the engine can cause. [`View`] is what a presentation is
-//! told; it carries no authority and nothing reads it back.
+//! [`Event`] changes the session, [`Command`] is what the engine causes and
+//! [`View`] is what a presentation is told: no authority, never read back.
+mod attach;
 mod count;
 mod limits;
 mod model;
 mod tree;
+mod wanted;
+pub use attach::{Attach, PROMPT_BYTES, left_of, within};
 pub use count::Count;
 pub use limits::{Resets, Stated, Window};
 mod used;
 pub use model::ModelChoice;
 pub use tree::Tree;
 pub use used::{Spent, Used};
+pub use wanted::Wanted;
 
 use crate::{
     bus::Sender,
@@ -22,25 +24,6 @@ use crate::{
     tool::{Call, Kind, Outcome, Status},
     turn::Ended,
 };
-
-/// One call a model asked for, before the engine gave it an identity.
-#[derive(Clone, Debug, Eq, PartialEq)]
-pub struct Wanted {
-    pub tool: String,
-    pub kind: Kind,
-    pub subject: String,
-    pub args: String,
-    /// The host found the call needs the network, which its tool's name
-    /// and arguments do not say (a gate whose definition declares it).
-    /// Journaled with the call, so a replay classifies it as the live
-    /// session did without reading the definition again.
-    pub net: bool,
-    /// The folders the call asks for beyond the work tree, as the host
-    /// resolved them when the call arrived (#981): links followed, and
-    /// whether each holds a sign-in. Journaled with the call, as `net` is.
-    /// Empty when it asks none, or when one cannot be resolved.
-    pub shows: Vec<Shown>,
-}
 
 /// One folder a call asks to have shown.
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -96,6 +79,8 @@ pub enum Event {
     Tick { now_ms: u64 },
     /// The operator submitted a prompt to an agent.
     Prompt { agent: AgentId, text: String },
+    /// What the prompt that follows brings with it (#1043).
+    Attach(Box<Attach>),
     /// A site answered. `consult` names the wait it answers, as the
     /// [`Command::Consult`] gave it; an answer for any other wait changes
     /// nothing. `call` names the call it judged, if any.
@@ -417,6 +402,17 @@ pub enum Released {
     Prompt { text: String },
     /// Mail from another agent. Data, never an instruction.
     Mail { from: Sender, text: String },
+    /// A picked file read for the prompt before it (#1043), or refused.
+    Attached {
+        path: String,
+        call: CallId,
+        outcome: Outcome,
+    },
+    NotAttached {
+        path: String,
+        reason: String,
+        fix: Option<String>,
+    },
 }
 
 /// One change for a presentation to draw.
@@ -480,6 +476,8 @@ pub enum View {
     Prompt {
         agent: AgentId,
         text: String,
+        /// Where it names a picked path (#1050).
+        places: Vec<(usize, usize)>,
     },
     Text {
         agent: AgentId,

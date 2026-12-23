@@ -52,6 +52,8 @@ pub struct Reader {
     /// The key typed in the login box. Never sent as text, never recalled.
     secret: Draft,
     shared: Arc<Shared>,
+    /// The file list (#1043).
+    listing: at::Listing,
 }
 
 fn ctrl(key: &KeyEvent, letter: char) -> bool {
@@ -95,7 +97,8 @@ impl Reader {
             let which = if ends { PickKey::Cancel } else { PickKey::Send };
             return vec![Input::Pick(which)];
         }
-        if key.code == KeyCode::Enter {
+        // One line: nothing starts another.
+        if key.code == KeyCode::Enter || ctrl(key, 'j') {
             return Vec::new();
         }
         self.mail.key(*key);
@@ -152,16 +155,6 @@ impl Reader {
         }
     }
 
-    fn submit(&mut self) -> Option<Input> {
-        let text = self.draft.text().trim().to_owned();
-        if text.is_empty() {
-            return None;
-        }
-        self.recall.remember(&text);
-        self.draft = Draft::default();
-        Some(Input::Submit(text))
-    }
-
     fn key(&mut self, key: KeyEvent) -> Vec<Input> {
         if self.shared.take_paged() {
             self.paging = true;
@@ -185,7 +178,7 @@ impl Reader {
             return vec![Input::Page(Page::Open)];
         }
         if let Some(text) = self.shared.take_loaded() {
-            self.draft = Draft::default();
+            self.draft.clear();
             self.draft.insert(&text);
             self.menu_closed = false;
         }
@@ -201,13 +194,7 @@ impl Reader {
         }
         if self.pick.mode == Mode::Off
             && !self.mailing
-            && let Some(inputs) = self.menu(&key)
-        {
-            return inputs;
-        }
-        if self.pick.mode == Mode::Off
-            && !self.mailing
-            && let Some(inputs) = self.recalled(&key)
+            && let Some(inputs) = self.under(&key)
         {
             return inputs;
         }
@@ -239,7 +226,7 @@ impl Reader {
             return vec![Input::Arm];
         }
         if ctrl(&key, 'c') {
-            self.draft = Draft::default();
+            self.draft.clear();
             return vec![self.draft()];
         }
         self.edit(key, (empty, was_armed))
@@ -253,13 +240,11 @@ impl Reader {
                 self.esc_armed = empty;
                 vec![Input::Interrupt]
             }
-            KeyCode::Enter if !key.modifiers.contains(KeyModifiers::ALT) => {
+            KeyCode::Enter
+                if !key.modifiers.contains(KeyModifiers::ALT) && !self.draft.continues() =>
+            {
                 let sent = self.submit();
                 sent.into_iter().chain([self.draft()]).collect()
-            }
-            KeyCode::Enter => {
-                self.draft.insert("\n");
-                vec![self.draft()]
             }
             _ => {
                 self.draft.key(key);
@@ -289,19 +274,26 @@ impl Reader {
                 return None;
             }
         }?;
-        self.draft = Draft::default();
+        self.draft.clear();
         self.draft.insert(&text);
         self.menu_closed = false;
         Some(vec![self.draft()])
     }
 
-    /// What one terminal event means: none, one or two inputs.
+    /// What one terminal event means: the inputs, and the file list's word
+    /// when it changed.
     pub fn read(&mut self, event: Key) -> Vec<Input> {
         self.read_at(event, Instant::now())
     }
 
     /// [`Reader::read`], for an event read at `at`.
     pub(crate) fn read_at(&mut self, event: Key, at: Instant) -> Vec<Input> {
+        let mut out = self.event(event, at);
+        self.say_word(&mut out);
+        out
+    }
+
+    fn event(&mut self, event: Key, at: Instant) -> Vec<Input> {
         if self.drops(&event) {
             return vec![Input::Unpick];
         }
@@ -340,8 +332,16 @@ impl Reader {
 fn reader(to: &Queue<Input>, shared: Arc<Shared>, recall: Recall) {
     let mut state = Reader::new(shared.clone());
     state.recall = recall;
-    while let Ok(event) = shared.next_event() {
-        for input in state.read(event) {
+    loop {
+        let inputs = if state.waits_for_pick() {
+            at::answer(&mut state)
+        } else {
+            match shared.next_event() {
+                Ok(event) => state.read(event),
+                Err(_) => return,
+            }
+        };
+        for input in inputs {
             // Lossless: a full queue makes the reader wait; a closed one
             // means the loop has gone.
             if to.send(Class::Lossless, input).is_err() {
@@ -395,6 +395,7 @@ pub fn wait(from: &Keys, timeout: Option<Duration>) -> Option<Input> {
     }
 }
 
+pub mod at;
 mod input;
 mod lists;
 mod mouse;

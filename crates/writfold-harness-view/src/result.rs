@@ -264,6 +264,7 @@ mod tests {
             head: "Read(a.rs)".into(),
             body: String::new(),
             tail: tail.to_owned(),
+            places: Vec::new(),
             did: Vec::new(),
             failed: false,
             refusal: None,

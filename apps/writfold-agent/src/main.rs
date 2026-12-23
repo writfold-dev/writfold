@@ -33,6 +33,7 @@ mod load;
 mod login;
 mod look;
 mod mcp;
+mod names;
 mod pager;
 mod pin;
 mod present;

@@ -1,5 +1,5 @@
 //! What the terminal said, in the loop's terms: the inputs the reader sends.
-use super::ScreenKey;
+use super::{ScreenKey, at};
 use crate::full::Move;
 use std::time::Instant;
 use writfold_harness::intake::Merge;
@@ -61,6 +61,8 @@ pub enum Input {
         text: String,
         cursor: usize,
     },
+    /// What the file list and its names say (#1043).
+    File(at::Said),
     /// A key of the decision box, which has the keys while it is armed.
     Box(writfold_harness_view::decide::Key),
     /// Shift+Tab: switch between auto and confirm (#550).

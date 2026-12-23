@@ -62,6 +62,8 @@ pub fn hints(held: Held) -> Vec<Hint> {
             ),
         ],
         Held::Decide(boxed) => decide(boxed),
+        Held::Files { folder } => files(folder),
+        Held::Paths { count, working } => paths(count, working),
         Held::Menu | Held::Rewind | Held::Editing | Held::Pager => screens(held),
         Held::Usage => usage(),
         Held::Open => vec![
@@ -212,6 +214,8 @@ fn screens(held: Held) -> Vec<Hint> {
         | Held::Confirm
         | Held::Mail
         | Held::Decide(_)
+        | Held::Files { .. }
+        | Held::Paths { .. }
         | Held::Usage => Vec::new(),
     }
 }
@@ -226,4 +230,43 @@ fn usage() -> Vec<Hint> {
         hint(&[], "r", "asks again"),
         hint(&[Pressed::Close], "esc or q", "back"),
     ]
+}
+
+/// The keys of the file list; Tab says what it does on the row in focus.
+fn files(folder: bool) -> Vec<Hint> {
+    let tab = if folder { "go in" } else { "complete" };
+    vec![
+        hint(
+            &[Pressed::Menu(list::Key::Up), Pressed::Menu(list::Key::Down)],
+            "↑↓",
+            "move",
+        ),
+        hint(&[Pressed::Menu(list::Key::Enter)], "enter", "pick"),
+        hint(&[Pressed::Complete], "tab", tab),
+        hint(&[Pressed::Close], "esc", "close"),
+    ]
+}
+
+/// What a prompt with picked paths says: how many go with it, which with no
+/// colour is the only sign of them.
+fn paths(count: usize, working: bool) -> Vec<Hint> {
+    // One prompt names at most eight (`paths::MOST`).
+    const GO: [&str; 8] = [
+        "1 path goes with it",
+        "2 paths go with it",
+        "3 paths go with it",
+        "4 paths go with it",
+        "5 paths go with it",
+        "6 paths go with it",
+        "7 paths go with it",
+        "8 paths go with it",
+    ];
+    let go = GO.get(count.saturating_sub(1)).copied().unwrap_or("");
+    let mut out = vec![hint(&[], "", go)];
+    if working {
+        out.push(hint(&[Pressed::Interrupt], "esc", "interrupt"));
+    }
+    out.push(hint(&[Pressed::Newline], "alt+enter", "a new line"));
+    out.push(hint(&[Pressed::Clear], "ctrl+c", "clear"));
+    out
 }

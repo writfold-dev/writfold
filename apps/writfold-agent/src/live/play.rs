@@ -145,6 +145,7 @@ impl Table<'_> {
         });
         let keys = edge::input_with(present.shared.clone(), recall);
         loop {
+            present.names_of(at.cwd.clone(), &keys);
             present.models.used = model;
             present.cut_at = self.limit;
             present.declared = live.facts.declared.clone();
@@ -291,7 +292,7 @@ impl Table<'_> {
                 Step::Slash(Command::Model(choice, force)) => {
                     model(choice, force, (present, &mut scene), live);
                 }
-                step => act(present.sending(step, now_ms), live, &scene),
+                step => starting::send_on(step, (present, live, &scene), now_ms),
             }
         }
     }

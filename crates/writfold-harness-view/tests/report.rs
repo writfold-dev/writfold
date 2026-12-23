@@ -23,6 +23,7 @@ fn scene() -> Scene {
         scene.apply(&View::Prompt {
             agent: AgentId::MAIN,
             text: text.into(),
+            places: Vec::new(),
         });
     }
     scene

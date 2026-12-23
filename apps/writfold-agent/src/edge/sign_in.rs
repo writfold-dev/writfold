@@ -23,7 +23,9 @@ impl Reader {
                     text.text().trim().to_owned(),
                 ))];
             }
-            self.secret.key(*key);
+            if !ctrl(key, 'j') {
+                self.secret.key(*key);
+            }
             return vec![Input::Masked(self.secret.text().chars().count())];
         }
         if stage == 3 {

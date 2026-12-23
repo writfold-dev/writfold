@@ -28,6 +28,7 @@ fn block(kind: BlockKind, head: &str, body: &str) -> Block {
         head: head.to_owned(),
         body: body.to_owned(),
         tail: String::new(),
+        places: Vec::new(),
         did: Vec::new(),
         failed: false,
         refusal: None,

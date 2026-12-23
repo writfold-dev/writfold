@@ -4,11 +4,17 @@ use super::{BlockKind, Scene, block};
 use writfold_harness::id::AgentId;
 
 impl Scene {
-    /// A prompt was submitted: the main agent's are kept for a rewind.
-    pub(super) fn prompted(&mut self, agent: AgentId, text: &str) {
+    /// A prompt was submitted: it opens a turn, with its picked paths
+    /// toned. The main agent's are kept for a rewind.
+    pub(super) fn prompted(&mut self, agent: AgentId, text: &str, places: &[(usize, usize)]) {
+        self.owed.retain(|(who, _)| *who != agent);
         if agent == AgentId::MAIN {
             self.prompts.push(text.to_owned());
         }
+        let mut prompt = super::block(agent, BlockKind::Prompt, text.to_owned(), false);
+        prompt.places = places.to_vec();
+        self.push(prompt);
+        self.status(agent, "thinking".to_owned(), true);
     }
 
     /// The conversation went back to before prompt `keep`.

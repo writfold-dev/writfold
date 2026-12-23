@@ -12,6 +12,7 @@ mod any_order;
 mod approvals;
 mod ask;
 mod askable;
+mod attach;
 mod batch;
 mod cancel;
 mod carried;

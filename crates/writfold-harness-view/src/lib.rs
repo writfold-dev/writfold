@@ -33,6 +33,7 @@ pub mod markdown;
 pub mod models;
 pub mod offer_box;
 pub mod openview;
+pub mod paths;
 pub mod picker;
 pub mod refusal;
 pub mod report;

@@ -87,6 +87,8 @@ pub struct Block {
     pub body: String,
     /// The closing line: a result's trailer, a refusal's fix.
     pub tail: String,
+    /// Where a prompt names its picked paths (#1050).
+    pub places: Vec<(usize, usize)>,
     /// What a call did, as its tool stated it.
     pub did: Vec<Did>,
     pub failed: bool,
@@ -235,6 +237,7 @@ fn ended(how: Ended) -> &'static str {
 
 fn block(agent: AgentId, kind: BlockKind, head: String, open: bool) -> Block {
     Block {
+        places: Vec::new(),
         agent,
         kind,
         call: None,
@@ -477,12 +480,11 @@ impl Scene {
             | View::MailBounced { .. }
             | View::MailRefused { .. } => self.mail(view),
             View::AgentStatus { agent, status } => self.status(*agent, status.clone(), true),
-            View::Prompt { agent, text } => {
-                self.owed.retain(|(who, _)| who != agent);
-                self.prompted(*agent, text);
-                self.push(block(*agent, BlockKind::Prompt, text.clone(), false));
-                self.status(*agent, "thinking".to_owned(), true);
-            }
+            View::Prompt {
+                agent,
+                text,
+                places,
+            } => self.prompted(*agent, text, places),
             View::Text { agent, text } => self.text(*agent, text),
             View::Waiting { texts } => self.waiting.clone_from(texts),
             View::GivenBack { text } => self.gave_back(text),

@@ -2,7 +2,7 @@
 //! the state of the work tree, which can take long. Until it has answered
 //! the status says so, and a prompt that is sent stands over the input
 //! instead of vanishing into a worker that does not listen yet.
-use super::{Live, Present, Step, Table, Where, send};
+use super::{Live, Present, Step, Table, Where, act, send};
 use std::sync::atomic::Ordering;
 use writfold_harness::{event::Event, id::AgentId};
 use writfold_harness_view::{clock::Cause, scene::Scene};
@@ -16,6 +16,8 @@ pub(super) const REFUSED: &str = "the session is still starting; try again in a 
 #[derive(Default)]
 pub(super) struct Starting {
     over: bool,
+    /// What each waiting prompt brings (#1043), in their order.
+    brings: Vec<Option<Event>>,
 }
 
 impl Starting {
@@ -41,24 +43,39 @@ impl Starting {
             scene.starting = false;
             present.forget_turn();
         }
-        for text in std::mem::take(&mut scene.waiting) {
-            let agent = AgentId::MAIN;
-            send(live, Event::Prompt { agent, text });
+        for event in self.queued(std::mem::take(&mut scene.waiting)) {
+            send(live, event);
         }
         present.clock.mark(Cause::Stream);
+    }
+
+    /// The waiting prompts as they are sent, each after what it brings.
+    fn queued(&mut self, waiting: Vec<String>) -> Vec<Event> {
+        let mut brings = std::mem::take(&mut self.brings).into_iter();
+        let agent = AgentId::MAIN;
+        (waiting.into_iter())
+            .flat_map(|text| {
+                let attach = brings.next().flatten();
+                attach.into_iter().chain([Event::Prompt { agent, text }])
+            })
+            .collect()
     }
 
     /// The step, or none when it was the start's to take: a prompt waits
     /// here, in sight, and can be taken back.
     pub(super) fn take(
-        &self,
+        &mut self,
         step: Step,
         (present, scene): (&mut Present, &mut Scene),
     ) -> Option<Step> {
         match step {
-            Step::Submit(text) if !self.over => scene.waiting.push(text),
+            Step::Submit(text) if !self.over => {
+                self.brings.push(present.attaching(&text));
+                scene.waiting.push(text);
+            }
             Step::TakeBack if !self.over => {
                 let texts = std::mem::take(&mut scene.waiting);
+                self.brings.clear();
                 scene.given_back = (!texts.is_empty()).then(|| texts.join("\n\n"));
             }
             step => return Some(step),
@@ -93,3 +110,20 @@ impl Table<'_> {
         }
     }
 }
+
+/// Send what a step asks of the engine, with what its prompt brings first.
+pub(super) fn send_on(
+    step: Step,
+    (present, live, scene): (&mut Present, &Live, &Scene),
+    now_ms: u64,
+) {
+    if let Step::Submit(text) = &step
+        && let Some(attach) = present.attaching(text)
+    {
+        send(live, attach);
+    }
+    act(present.sending(step, now_ms), live, scene);
+}
+
+#[cfg(test)]
+mod tests;

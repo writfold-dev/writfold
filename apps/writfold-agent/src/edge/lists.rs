@@ -1,6 +1,6 @@
 //! The keys of the lists under the prompt (#847), on the input thread: the
 //! commands and the prompts to rewind to.
-use super::{Draft, Input, Reader, Rewind};
+use super::{Input, Reader, Rewind};
 use crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
 use writfold_harness_view::list;
 
@@ -18,6 +18,13 @@ pub(super) fn listed(key: &KeyEvent) -> Option<list::Key> {
 }
 
 impl Reader {
+    /// A key one of the lists under the prompt takes.
+    pub(super) fn under(&mut self, key: &KeyEvent) -> Option<Vec<Input>> {
+        (self.menu(key))
+            .or_else(|| self.files_key(key))
+            .or_else(|| self.recalled(key))
+    }
+
     /// A key while the rewind list is open: it moves, picks or closes.
     pub(super) fn rewinding(key: &KeyEvent) -> Vec<Input> {
         let which = match key.code {
@@ -58,7 +65,7 @@ impl Reader {
                 let key = listed(key)?;
                 let mut out = vec![Input::Menu(Slash::List(key))];
                 if key == list::Key::Enter {
-                    self.draft = Draft::default();
+                    self.draft.clear();
                     out.push(self.draft());
                 }
                 Some(out)

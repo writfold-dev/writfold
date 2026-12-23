@@ -632,6 +632,56 @@ The box takes no key until it has been on screen for a moment and you have pause
 | Esc | No on a permission, dismiss on a question; on Review, go back |
 | Ctrl+O | the whole request in the pager |
 
+## Naming files with @
+
+Type `@` in the prompt and the files of the work tree are listed under it.
+What you type after it keeps the files that hold those letters, whatever
+the case, in four groups: the file's name holds them as one run, the path
+does, the name holds them in order, the path does. In a group the shorter
+path stands first. The matched letters are marked. A path too long for the
+row loses its front at a `/` (`…/net/retry.rs`, `...` in ASCII), so the
+file's name is whole. Up and
+Down move, Enter or Tab puts the file in the prompt and never sends it, and
+Esc closes the list, keeps the text and stops no turn. A name typed out in
+full and followed by a space, or sent, counts as picked when it names
+exactly one file of the work tree.
+
+When the prompt goes to the model the harness reads each picked file with
+`read`, in the prompt's order, before the request. It is a call like any
+other: your rules judge it, a `deny` rule keeps every byte of the file out
+of the request and the journal, the transcript shows it and it has a
+receipt. A queued prompt reads its files when it is released. One prompt
+carries at most eight.
+
+Nothing else reads a file. A pasted or recalled `@name`, a word the list was
+closed on, a path that starts with `/` or `~` or holds `..`, and an `@` in
+the middle of a word are text. Ignored files are not listed. A name sent
+before the listing reached it goes as text, and the harness says so.
+
+A folder is a row that ends in `/`. Tab goes into it and the list shows
+what it holds; Enter picks the folder itself, and so does a space after its
+`/`. A folder typed out is read as it is on disk, ignored or not. A picked
+folder gives the model the names under it, by a `search` call that lists it,
+and no file's text. A long listing is cut as `search` cuts it and says so.
+A rule on `search` is judged by the folder's path.
+
+One prompt's files bring at most 256 KiB together, each no more than a
+`read` returns. The file that passes the total gives its first whole lines,
+says `partial` and ends with the `read` that goes on. A file after that is
+named and not read: `the 256 KiB of this prompt are used`. A picture or a
+file that is not text sends no byte of itself, only what it is and its size.
+A file that has gone by the time the prompt is sent is said to be. The
+prompt is sent in every case.
+
+A picked path is drawn in the colour of what the harness does itself, in the
+prompt and in the sent prompt, and the status box says how many go with it
+(`2 paths go with it`). With no colour the count is the sign. A pasted
+`@README.md` is plain and not counted. A key typed inside a picked path makes
+it text again and opens the list on that word.
+
+Not built yet: line ranges, paths outside the work tree,
+and a bare `@` showing changed files first.
+
 ## Commands in the composer
 
 Typing `/` opens the list of commands under the prompt. What you type filters
@@ -742,12 +792,26 @@ The same refusal of something owed is shown twice, then put to the operator as a
 | Key | What it does |
 |---|---|
 | Enter | send the prompt |
-| Alt+Enter | a new line in the prompt |
+| Alt+Enter, Ctrl+J, or `\` then Enter | a new line in the prompt; the `\` goes |
 | Esc | interrupt what is running; messages that wait go back to the prompt |
 | ↑ on an empty prompt | take back the messages that wait |
 | Ctrl+C | clear the prompt; on an empty prompt, leave |
-| Ctrl+D | on an empty prompt, leave |
+| Ctrl+D | delete the character under the cursor; on an empty prompt, leave |
 | Ctrl+O | the whole transcript, every agent's rows included, in a pager (↑↓ or j k, PgUp PgDn or b space, g G; Esc, q or Ctrl+O closes) |
+
+The prompt is edited with the keys of a shell's line editor. A line is one you wrote, however many rows the screen needs for it. A long line wraps at a word, and inside a word only when the word is longer than the row.
+
+| Key in the prompt | What it does |
+|---|---|
+| Ctrl+A, Home; Ctrl+E, End | to the start of the line; to its end |
+| Ctrl+B, ←; Ctrl+F, → | one character back; forward |
+| Alt+B, Ctrl+←; Alt+F, Ctrl+→ | one word back; forward. A word is letters, digits and `_` |
+| Ctrl+W | delete back to the last blank |
+| Alt+Backspace; Alt+D | delete the word before; after |
+| Ctrl+U; Ctrl+K | delete to the start of the line; to its end |
+| Ctrl+Y | put back what the last of those deleted, also after the prompt was sent or cleared |
+
+A path picked with `@` stays picked only whole: delete part of it and it is text. Deleted whole and put back, it is picked again. Some terminals send nothing of their own for Ctrl+← and Ctrl+→; use Alt+B and Alt+F there.
 
 A session takes the whole screen (#873). The prompt stays on the last rows and the transcript scrolls above it. When you leave, your shell's screen comes back with one line that says how to go on with the session.
 

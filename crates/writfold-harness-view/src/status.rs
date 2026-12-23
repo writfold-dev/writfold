@@ -285,7 +285,11 @@ pub struct Hint {
 impl Hint {
     /// The hint as the status line has it: `esc interrupt`.
     pub fn text(&self) -> String {
-        format!("{} {}", self.keys, self.does)
+        match self.keys {
+            // A fact beside the keys, with none of its own.
+            "" => self.does.to_owned(),
+            keys => format!("{keys} {}", self.does),
+        }
     }
 }
 
@@ -309,6 +313,15 @@ pub enum Held {
     Menu,
     /// The rewind list shows.
     Rewind,
+    /// The prompt names picked paths (#1050), and no list is open.
+    Paths {
+        count: usize,
+        working: bool,
+    },
+    /// The file list under `@` shows; `folder` when the focus is on one.
+    Files {
+        folder: bool,
+    },
     /// The prompt's editor: keys only `/help` names.
     Editing,
     /// The pager.
@@ -324,6 +337,8 @@ pub fn mode_of(held: Held) -> Mode {
         | Held::Decide(_)
         | Held::Menu
         | Held::Rewind
+        | Held::Files { .. }
+        | Held::Paths { .. }
         | Held::Editing
         | Held::Pager
         | Held::Usage => Mode::Off,

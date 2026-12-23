@@ -14,7 +14,7 @@ pub(crate) mod read;
 pub(crate) mod report;
 mod retain;
 pub(crate) mod run;
-mod search;
+pub(crate) mod search;
 mod skill;
 mod web;
 

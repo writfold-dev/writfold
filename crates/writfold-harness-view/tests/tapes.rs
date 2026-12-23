@@ -58,6 +58,7 @@ pub fn prompt(text: &str) -> Step {
     v(View::Prompt {
         agent: MAIN,
         text: text.into(),
+        places: Vec::new(),
     })
 }
 

@@ -24,11 +24,12 @@ impl Engine {
                 how: How::Refused,
             }));
             state.said();
-            state.released.push(Released::Refusal {
+            let refused = Released::Refusal {
                 call: id,
                 reason,
                 fix,
-            });
+            };
+            state.gives(refused);
         } else if let Some(outcome) = held.outcome.take() {
             out.push(Command::Show(View::CallFinished {
                 call: id,
@@ -44,12 +45,22 @@ impl Engine {
                 how: How::Result(outcome.status),
             }));
             state.said();
-            state.released.push(Released::Result { call: id, outcome });
+            state.gives(Released::Result { call: id, outcome });
         }
     }
 }
 
 impl super::Agent {
+    /// The next request carries `released`; for a call the harness made,
+    /// under the path it read.
+    fn gives(&mut self, released: Released) {
+        let released = match self.reading.take() {
+            Some(path) => self.attached(path, released),
+            None => released,
+        };
+        self.released.push(released);
+    }
+
     /// A result goes to the model: what was said before it is kept apart.
     fn said(&mut self) {
         if !self.tail.is_empty() {

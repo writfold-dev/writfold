@@ -23,6 +23,7 @@ mod adopt;
 mod agents;
 mod approvals;
 mod ask;
+mod attach;
 mod calls;
 mod carried;
 mod children;
@@ -161,6 +162,16 @@ pub(crate) struct Agent {
     pub spent: bool,
     /// What the next model request will carry.
     pub released: Vec<Released>,
+    /// The calls a released prompt still owes before its request (#1043).
+    pub reads: attach::Reads,
+    /// The path of the call the harness made that is in progress.
+    pub reading: Option<String>,
+    /// The request waiting behind those calls was spent already.
+    pub paid: bool,
+    /// The bytes its prompt's files may still bring (#1048).
+    pub left: usize,
+    /// What the prompt at `prompt-submit` brings.
+    pub prompt_brings: Option<Box<crate::event::Attach>>,
     /// When the site being waited on becomes undecided.
     pub deadline: Option<u64>,
     /// The agent's text for the whole turn (the stop site's draft).
@@ -242,7 +253,9 @@ pub struct Engine {
     pub(crate) agents: BTreeMap<AgentId, Agent>,
     pub(crate) mail: Mailboxes,
     /// What the operator typed while the main agent works (#872).
-    pub(crate) waiting: std::collections::VecDeque<String>,
+    pub(crate) waiting: std::collections::VecDeque<steer::Waiting>,
+    /// What was told for the prompt that comes next (#1043).
+    told: Option<Box<crate::event::Attach>>,
     /// Session sites asked and not yet answered: the site and its deadline.
     pub(crate) sessions: BTreeMap<Consult, (Site, u64)>,
     /// A compaction in progress (#457).
@@ -352,7 +365,8 @@ impl Engine {
         let mut out = Vec::new();
         match event {
             Event::Tick { now_ms } => self.tick(now_ms, &mut out),
-            Event::Prompt { agent, text } => self.prompt(agent, text, &mut out),
+            Event::Prompt { agent, text } => self.prompted(agent, text, &mut out),
+            Event::Attach(attach) => self.told_attach(*attach),
             Event::Verdict {
                 agent,
                 site,
