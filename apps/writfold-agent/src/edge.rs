@@ -391,6 +391,9 @@ impl Reader {
         if self.drops(&event) {
             return vec![Input::Unpick];
         }
+        if self.hushed(&event) {
+            return Vec::new();
+        }
         if self.shared.screen() {
             return self.under_screen(event);
         }

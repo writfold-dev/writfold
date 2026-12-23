@@ -14,6 +14,7 @@ use store::Store;
 pub mod b64;
 pub mod browser;
 pub mod callback;
+pub mod check;
 pub mod cli;
 pub mod credential;
 pub mod decide;
@@ -76,6 +77,49 @@ impl Source {
 
     pub fn provider(&self) -> &Provider {
         &self.provider
+    }
+
+    /// The same file and environment, for another row of the table: what it
+    /// signs in or out touches no other row's credential.
+    pub fn of(&self, provider: Provider) -> Self {
+        Source {
+            provider,
+            ..self.clone()
+        }
+    }
+
+    /// The environment's value of `name`, when it is set to something.
+    pub fn var(&self, name: &str) -> Option<String> {
+        (self.env)(name)
+            .map(|text| text.trim().to_owned())
+            .filter(|text| !text.is_empty())
+    }
+
+    /// Where the list of models is asked: the address the operator's
+    /// environment names, else the row's own.
+    pub fn base(&self) -> String {
+        let named = self.var(self.provider.base_var);
+        named.unwrap_or_else(|| self.provider.base.to_owned())
+    }
+
+    /// The credential file's place, as the operator is told it.
+    pub fn file_path(&self) -> Option<String> {
+        self.store.as_ref().map(Store::shown)
+    }
+
+    /// What is stored for the row, if it can be read.
+    pub fn stored(&self) -> Option<Credential> {
+        self.store.as_ref()?.load(self.provider.id).ok().flatten()
+    }
+
+    /// What the last check of the stored sign-in came to.
+    pub fn checked(&self) -> Option<store::Check> {
+        self.store.as_ref()?.check(self.provider.id).ok().flatten()
+    }
+
+    /// Keep what a check came to.
+    pub fn keep_check(&self, check: Option<store::Check>) -> Result<(), String> {
+        self.file()?.set_check(self.provider.id, check)
     }
 
     #[cfg(test)]
@@ -209,6 +253,8 @@ impl Source {
                 }
                 Err(why) if why.is_final() => {
                     store.remove_held(id)?;
+                    // `/login` says so until the operator signs in again.
+                    store.set_check_held(id, Some(store::Check::ended(now)))?;
                     Err(format!("the ChatGPT sign-in has ended; {again}"))
                 }
                 Err(why) => Err(format!(

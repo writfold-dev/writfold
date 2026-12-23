@@ -1,30 +1,100 @@
-//! The login box on the loop's side (RFC harness-login): opening it,
-//! its keys, and what the loop tells it back.
-use super::{Present, Step};
-use crate::auth::flow::Progress;
-use crate::login::{Dialog, Move, Task};
-use crate::surface::Outcome;
+//! `/login` on the loop's side (#1120): the screen on the alternate screen,
+//! its keys, what it gives way to and what the loop tells it back. Nothing
+//! pressed on it reaches an agent.
+use super::{Present, Size, Step};
+use crate::{
+    auth::{browser, check::Checked, flow::Progress},
+    cursor::HIDE_CURSOR,
+    inline::{self, BEGIN, END, Inline},
+    login::{Card, Dialog, Move, Task},
+    select::{Pane, Picking, Unit},
+    surface::Outcome,
+};
+use std::io::{self, Write};
+use writfold_harness_view::{layout::Measure, login, scene::Scene, status};
+
+/// The screen while it is open.
+pub(super) struct Open {
+    dialog: Dialog,
+    /// The rows last painted, and what is selected in them.
+    pane: Pane,
+    /// What a press on each row chooses.
+    hits: Vec<Option<usize>>,
+    /// The bytes last painted: a frame that changed nothing writes nothing.
+    painted: String,
+    /// The alternate screen is taken.
+    shown: bool,
+    /// The operator is done with it: the next frame gives it back.
+    closed: bool,
+}
+
+impl Picking for Open {
+    fn press(&mut self, at: (usize, usize), unit: Unit) -> bool {
+        self.pane.press(at, unit)
+    }
+
+    fn drag(&mut self, at: (usize, usize)) {
+        self.pane.drag(at, |_| 0);
+    }
+
+    fn unpick(&mut self) -> bool {
+        self.pane.unpick()
+    }
+
+    fn picked(&self, measure: Measure) -> Option<String> {
+        self.pane.text(measure)
+    }
+}
 
 impl Present {
-    /// `/login`: open the box.
-    pub fn open_login(&mut self, provider: &'static str) {
-        self.login = Some(Dialog::new(provider));
+    /// `/login`: open the screen.
+    pub fn open_login(&mut self, mut dialog: Dialog) {
+        dialog.model.clone_from(&self.models.used.id);
+        self.login = Some(Open {
+            dialog,
+            pane: Pane::default(),
+            hits: Vec::new(),
+            painted: String::new(),
+            shown: false,
+            closed: false,
+        });
         self.sync_login();
     }
 
-    /// The loop's answer after a sign-in ended: the box closes and says how.
-    pub fn login_done(&mut self, text: String) {
-        self.login = None;
-        self.note = Some(text);
+    fn dialog(&mut self, change: impl FnOnce(&mut Dialog)) {
+        if let Some(open) = self.login.as_mut() {
+            change(&mut open.dialog);
+        }
         self.sync_login();
+    }
+
+    /// The providers as they are now.
+    pub fn login_cards(&mut self, cards: Vec<Card>) {
+        self.dialog(|dialog| dialog.set_cards(cards));
     }
 
     /// A flow under way has something to show.
     pub fn login_progress(&mut self, progress: &Progress) {
-        if let Some(dialog) = self.login.as_mut() {
-            dialog.progress(progress);
-        }
-        self.sync_login();
+        self.dialog(|dialog| dialog.progress(progress));
+    }
+
+    /// The browser came back: the sign-in is being checked.
+    pub fn login_checking(&mut self, base: &str) {
+        self.dialog(|dialog| dialog.checking(base));
+    }
+
+    pub fn login_checked(&mut self, checked: &Checked, base: &str) {
+        self.dialog(|dialog| dialog.checked(checked, base));
+    }
+
+    /// A step ended without a sign-in.
+    pub fn login_failed(&mut self, why: String) {
+        self.dialog(|dialog| dialog.failed(why));
+    }
+
+    /// A sign-out was made.
+    pub fn login_told(&mut self, said: String) {
+        self.dialog(|dialog| dialog.told(said));
     }
 
     /// Say a line under the prompt: the answer of `/status` and `/logout`.
@@ -33,21 +103,34 @@ impl Present {
     }
 
     fn sync_login(&self) {
+        let open = self.login.as_ref().filter(|open| !open.closed);
         self.shared
-            .set_login(self.login.as_ref().map_or(0, Dialog::stage));
+            .set_login(open.map_or(0, |open| open.dialog.stage()));
     }
 
     fn moved(&mut self, moved: Move) -> Step {
         let step = match moved {
             Move::Stay => Step::Continue,
             Move::Close => {
-                self.login = None;
+                self.close_login();
                 Step::Continue
             }
-            Move::Do(Task::Cancel) => {
-                self.login = None;
-                self.note = Some("sign-in cancelled".to_owned());
-                Step::Auth(Task::Cancel)
+            Move::Do(Task::Copy(link)) => {
+                self.copy(link);
+                Step::Continue
+            }
+            Move::Do(Task::Open(url)) => {
+                // The program may take a while.
+                std::thread::spawn(move || browser::open(&url));
+                Step::Continue
+            }
+            Move::Do(Task::Models) => {
+                self.close_login();
+                let line = "/model ".to_owned();
+                self.surface.load(&line);
+                self.shared.load(line);
+                self.ask_left();
+                Step::Continue
             }
             Move::Do(task) => Step::Auth(task),
         };
@@ -55,20 +138,128 @@ impl Present {
         step
     }
 
+    /// Done with the screen: the next frame gives the terminal back.
+    fn close_login(&mut self) {
+        if let Some(open) = self.login.as_mut() {
+            self.note = open.dialog.said();
+            open.closed = true;
+        }
+        self.sync_login();
+    }
+
+    /// The screen gives way to a box. What is typed for it from here on
+    /// reaches neither the box nor the prompt, until the box takes keys.
+    fn give_way(&mut self) {
+        self.shared.hush();
+        self.close_login();
+    }
+
     /// A key, a count of typed letters, or the finished key.
-    pub(super) fn login_input(&mut self, outcome: &Outcome) -> Step {
-        let Some(dialog) = self.login.as_mut() else {
+    pub(super) fn login_input(&mut self, outcome: &Outcome, scene: &Scene) -> Step {
+        // Typed here as into the prompt: a box that opens waits it out (#970).
+        self.ask.typing = true;
+        let Some(open) = self.login.as_mut().filter(|open| !open.closed) else {
             return Step::Continue;
         };
+        // A failure that waited to be read: this key has read it.
+        if open.dialog.failed_unseen() && !scene.asks.is_empty() {
+            self.give_way();
+            return Step::Continue;
+        }
         let moved = match outcome.clone() {
-            Outcome::Login(key) => dialog.key(key),
+            Outcome::Login(key) => open.dialog.key(key),
             Outcome::Masked(count) => {
-                dialog.masked(count);
+                open.dialog.masked(count);
                 Move::Stay
             }
-            Outcome::Entered(text) => dialog.entered(text),
+            Outcome::Entered(text) => open.dialog.entered(text),
             _ => Move::Stay,
         };
         self.moved(moved)
+    }
+
+    /// A press on the screen: the row it names is chosen.
+    pub(super) fn click_login(&mut self, row: u16) -> Step {
+        self.ask.typing = true;
+        let Some(open) = self.login.as_mut().filter(|open| !open.closed) else {
+            return Step::Continue;
+        };
+        let hit = open.hits.get(usize::from(row)).copied().flatten();
+        let moved = hit.map_or(Move::Stay, |at| open.dialog.choose(at));
+        self.moved(moved)
+    }
+
+    /// The terminal changed size under the screen.
+    pub(super) fn login_resized(&mut self) -> bool {
+        let Some(open) = self.login.as_mut() else {
+            return false;
+        };
+        open.painted.clear();
+        true
+    }
+
+    /// Paint the screen if it is open: the bytes written. A request that
+    /// waits for the operator closes it, unless a sign-in is under way.
+    pub(super) fn paint_login<W: Write>(
+        &mut self,
+        screen: &mut Inline<W>,
+        scene: &Scene,
+        size: Size,
+    ) -> io::Result<Option<usize>> {
+        let asker = scene.front().map(|ask| scene.name(ask.agent));
+        let Some(open) = self.login.as_mut() else {
+            return Ok(None);
+        };
+        if asker.is_some() && !open.closed && !open.dialog.busy() {
+            self.give_way();
+        }
+        let Some(open) = self.login.as_mut() else {
+            return Ok(None);
+        };
+        if open.closed {
+            let shown = open.shown;
+            self.login = None;
+            if shown {
+                screen.overlay(false)?;
+            }
+            return Ok(None);
+        }
+        if !open.shown {
+            open.shown = true;
+            screen.overlay(true)?;
+        }
+        open.dialog.waiting(asker);
+        self.mouse(true, screen)?;
+        let room = self.room(size);
+        let copying = self.hand.word();
+        let Some(open) = self.login.as_mut() else {
+            return Ok(None);
+        };
+        let page = open.dialog.page();
+        let mut laid = login::screen(&page, open.dialog.focus(), room, size.height);
+        open.hits = std::mem::take(&mut laid.hits);
+        open.pane
+            .painted(laid.rows.clone(), (0, laid.rows.len()), 0);
+        if let (Some(copying), Some(keys)) = (copying, laid.rows.last_mut()) {
+            *keys = status::copy_row(&copying, ("", Some(keys.text.trim())), &[], room);
+        }
+        let mut out = format!("{BEGIN}{HIDE_CURSOR}\x1b[H");
+        for (at, line) in laid.rows.iter().enumerate() {
+            if at > 0 {
+                out.push_str("\r\n");
+            }
+            inline::row(&mut out, line, screen.theme());
+            if let Some(cells) = open.pane.cells(at, room.measure) {
+                inline::reverse(&mut out, line, &cells, (screen.theme(), room.measure));
+            }
+        }
+        out.push_str(END);
+        if out == open.painted {
+            return Ok(Some(0));
+        }
+        screen.raw(&out)?;
+        let bytes = out.len();
+        open.painted = out;
+        Ok(Some(bytes))
     }
 }

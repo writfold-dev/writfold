@@ -59,10 +59,13 @@ impl Present {
         size: Size,
         screen: &mut Inline<W>,
     ) -> io::Result<usize> {
-        if std::mem::take(&mut self.ask.typing) {
+        // Keys dropped on their way to the box count as typing too (#1120).
+        let hushed = self.shared.take_hushed();
+        if std::mem::take(&mut self.ask.typing) | hushed {
             self.ask.typed = Some(self.ask.now);
         }
         let Some(front) = scene.front() else {
+            self.shared.unhush();
             self.ask.boxed = None;
             self.ask.drawn = None;
             self.ask.hits.clear();
@@ -97,6 +100,9 @@ impl Present {
         let done = boxed.drafts.iter().all(|draft| draft.sent());
         let keys = boxed.armed() && !done;
         self.shared.set_box(keys, boxed.typing(&scene.asks));
+        if keys {
+            self.shared.unhush();
+        }
         let name = |agent| scene.name(agent);
         let painted = boxed.paint(&scene.asks, &name, room);
         self.ask.drawn = Some(boxed.open);

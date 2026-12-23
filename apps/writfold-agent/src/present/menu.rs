@@ -227,9 +227,6 @@ impl Present {
 
     /// The list's rows, or the note a command left.
     pub(super) fn menu_rows(&self, scene: &Scene, room: Room) -> Vec<Line> {
-        if let Some(dialog) = &self.login {
-            return dialog.rows(room);
-        }
         if self.rewind.is_some() {
             return self.rewind_rows(scene, room);
         }

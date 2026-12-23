@@ -49,6 +49,12 @@ pub struct Shared {
     /// The login box has the keys: 0 closed, 1 choosing, 2 typing a hidden
     /// key, 3 waiting for a sign-in (RFC harness-login).
     login: AtomicU8,
+    /// A screen gave way to a box (#1120): 1 keys, pastes and presses are
+    /// dropped; 2 the box takes keys, and a paste that comes before any key
+    /// is still dropped, for it began before the box; 0 neither.
+    hush: AtomicU8,
+    /// Something was dropped since the loop last asked.
+    hushed: AtomicBool,
     /// The loop opened the pager (`/help`), until the reader takes it.
     paged: AtomicBool,
     /// Messages wait for the next request: Up takes them back (#872).
@@ -162,7 +168,35 @@ impl Shared {
         self.rewinding.store(open, Ordering::Relaxed);
     }
 
-    /// Which stage the login box is in, or 0 when it is closed.
+    /// Drop what is typed until the box takes keys.
+    pub fn hush(&self) {
+        self.hush.store(1, Ordering::SeqCst);
+    }
+
+    /// The box takes keys, or there is none.
+    pub fn unhush(&self) {
+        // Only from 1: with no screen given way there is nothing to end.
+        let order = (Ordering::SeqCst, Ordering::SeqCst);
+        if self.hush.compare_exchange(1, 2, order.0, order.1).is_err() {}
+    }
+
+    pub fn hush_stage(&self) -> u8 {
+        self.hush.load(Ordering::SeqCst)
+    }
+
+    pub fn end_hush(&self) {
+        self.hush.store(0, Ordering::SeqCst);
+    }
+
+    pub fn note_hushed(&self) {
+        self.hushed.store(true, Ordering::SeqCst);
+    }
+
+    pub fn take_hushed(&self) -> bool {
+        self.hushed.swap(false, Ordering::SeqCst)
+    }
+
+    /// Which stage the login screen is in, or 0 when it is closed.
     pub fn set_login(&self, stage: u8) {
         self.login.store(stage, Ordering::Relaxed);
     }
