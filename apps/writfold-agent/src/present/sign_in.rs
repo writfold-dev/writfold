@@ -263,3 +263,6 @@ impl Present {
         Ok(Some(bytes))
     }
 }
+
+#[cfg(test)]
+mod tests;

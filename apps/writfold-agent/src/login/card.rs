@@ -2,14 +2,9 @@
 //! file: the row of the list and the ways to sign in. It reads no secret
 //! into anything that is shown but a key's last four characters.
 use crate::auth::{PROVIDERS, Source, credential::Credential};
+pub use crate::providers::Kind;
+use crate::providers::SignIn;
 use writfold_harness_view::login::{Provider as Row, State};
-
-/// How a way signs in.
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub enum Kind {
-    Browser,
-    Key,
-}
 
 /// What a provider says of a sign-in before it is taken.
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -88,29 +83,30 @@ pub fn when(at: u64, zone: i64) -> String {
     )
 }
 
+/// The row's ways in. A way with no places of its own goes to the row's
+/// address, or the one the operator's environment names.
 fn ways(source: &Source) -> Vec<Way> {
-    let provider = source.provider();
-    let key = Way {
-        kind: Kind::Key,
-        name: "key".to_owned(),
-        label: "Paste an API key".to_owned(),
-        note: "pay as you go".to_owned(),
-        page: Some("https://platform.openai.com/api-keys".to_owned()),
-        places: vec![(source.base(), String::new())],
-        notice: None,
-        said: None,
+    let owned = |text: &str| text.to_owned();
+    let way = |way: &SignIn| Way {
+        kind: way.kind,
+        name: owned(way.name),
+        label: owned(way.label),
+        note: owned(way.note),
+        page: way.page.map(owned),
+        places: match way.places {
+            [] => vec![(source.base(), String::new())],
+            places => (places.iter())
+                .map(|(base, which)| (owned(base), owned(which)))
+                .collect(),
+        },
+        notice: way.notice.map(|notice| Notice {
+            lines: notice.lines.iter().map(|line| owned(line)).collect(),
+            page: owned(notice.page),
+            instead: notice.instead,
+        }),
+        said: way.said.map(owned),
     };
-    let plan = provider.oauth.map(|_| Way {
-        kind: Kind::Browser,
-        name: "ChatGPT plan".to_owned(),
-        label: "Continue with ChatGPT".to_owned(),
-        note: "your plan · opens your browser".to_owned(),
-        page: None,
-        places: Vec::new(),
-        notice: None,
-        said: None,
-    });
-    plan.into_iter().chain([key]).collect()
+    source.provider().sign_ins.iter().map(way).collect()
 }
 
 /// The last four characters of a key, which tell one from another.
@@ -130,6 +126,7 @@ pub fn card(source: &Source, here: bool, zone: i64) -> Card {
     let ways = ways(source);
     let (stored, check) = (source.stored(), source.checked());
     let env = source.var(provider.env).is_some();
+    let browser = ways.iter().find(|way| way.kind == Kind::Browser);
     let (held, kind, whose) = match &stored {
         _ if env => (
             Held::Environment(provider.env.to_owned()),
@@ -139,7 +136,7 @@ pub fn card(source: &Source, here: bool, zone: i64) -> Card {
         Some(Credential::ApiKey { key }) => (Held::Key, "API key".to_owned(), tail(key.reveal())),
         Some(Credential::Chatgpt { client, .. }) => (
             Held::Plan,
-            "ChatGPT plan".to_owned(),
+            browser.map_or_else(String::new, |way| way.name.clone()),
             client.label.clone().unwrap_or_default(),
         ),
         None => (Held::Nothing, String::new(), String::new()),
@@ -160,8 +157,7 @@ pub fn card(source: &Source, here: bool, zone: i64) -> Card {
             detail.push("enter signs in again".to_owned());
         }
         Held::Nothing => {
-            let plan = ways.iter().find(|way| way.kind == Kind::Browser);
-            detail.push(match plan {
+            detail.push(match browser {
                 Some(way) => format!("your {}, or an API key", way.name),
                 None => "an API key".to_owned(),
             });
