@@ -29,12 +29,15 @@ HOME = os.path.join(ROOT, 'home')
 STATE = os.path.join(ROOT, 'state')
 SOCK = os.path.join(ROOT, 's.sock')
 REQUESTS = []
+# Whether a hung stand-in's child ran when each request arrived.
+ALIVE = []
 MINE, THEIRS = 'ada@example.invalid', 'bea@example.invalid'
 
 
 class Handler(http.server.BaseHTTPRequestHandler):
     def do_POST(self):
         length = int(self.headers.get('Content-Length', '0'))
+        ALIVE.append(alive('child'))
         REQUESTS.append(self.rfile.read(length).decode())
         self.send_response(200)
         self.send_header('Content-Type', 'text/event-stream')
@@ -202,8 +205,16 @@ if has('the plan Codex is signed in to'):
 if has(MINE) or has(MINE.upper()):
     fail('an address is shown whole')
 wait('opening it asked', lambda: runs() == 2)
-keys('r')
-wait('r asks again', lambda: runs() == 3)
+# The question that opening put may still be on its way, and `r` then asks
+# nothing: press it until it does.
+def asks_again():
+    if runs() < 3:
+        keys('r')
+        time.sleep(1.0)
+    return runs() >= 3
+
+
+wait('r asks again', asks_again)
 keys('Escape')
 record = open(f'{BIN}/record').read()
 if KB in record or 's-left' in record or 'ACCESS-SENTINEL' in record:
@@ -245,17 +256,31 @@ tmux('kill-server')
 time.sleep(0.5)
 
 # Codex hangs: the turn does not wait for it, and it does not outlive the
-# session.
+# session. A request that arrives while the hung process still runs did not
+# wait for it. On a loaded machine the five seconds of the limit can pass
+# first, which proves nothing either way: try again.
 put(f'{BIN}/hang', '')
-start('s-hang')
-wait('the session is up', lambda: has('esc esc rewind'))
-wait('codex is running', lambda: alive('child'))
-before = len(REQUESTS)
-line('hello again')
-wait('the turn does not wait', lambda: len(REQUESTS) > before and has('» done'), tries=12)
-if has('% left'):
-    fail('a number with nothing stated')
-keys('C-d')
-wait('the session ends', lambda: has('--resume s-hang') or has('exit=0'))
-wait('no process is left', lambda: not alive('child') and not alive('pid'))
-subprocess.call(['tmux', '-S', SOCK, 'kill-server'])
+for attempt in range(4):
+    for name in ('child', 'pid'):
+        if os.path.exists(f'{BIN}/{name}'):
+            os.remove(f'{BIN}/{name}')
+    start(f's-hang{attempt}')
+    wait('the session is up', lambda: has('esc esc rewind'))
+    wait('codex was run', lambda: os.path.exists(f'{BIN}/child'))
+    before = len(REQUESTS)
+    ALIVE.clear()
+    line('hello again')
+    wait('the turn ends', lambda: len(REQUESTS) > before and has('» done'))
+    if has('% left'):
+        fail('a number with nothing stated')
+    keys('C-d')
+    wait('the session ends', lambda: has(f'--resume s-hang{attempt}') or has('exit=0'))
+    wait('no process is left', lambda: not alive('child') and not alive('pid'))
+    tmux('kill-server')
+    time.sleep(0.5)
+    if ALIVE[0]:
+        print('ok   the turn did not wait for codex')
+        break
+else:
+    print('FAIL: every request waited until codex was stopped')
+    sys.exit(1)
