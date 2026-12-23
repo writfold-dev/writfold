@@ -1281,6 +1281,7 @@ dependencies = [
  "unicode-segmentation",
  "unicode-width",
  "ureq",
+ "url",
  "writfold-app",
  "writfold-core",
  "writfold-fetch",

@@ -38,6 +38,7 @@ mod pin;
 mod present;
 mod profiles;
 mod provider;
+mod providers;
 mod queue;
 mod recall;
 mod refusal;

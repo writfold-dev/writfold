@@ -52,7 +52,7 @@ impl Catalogue {
         }
         present.offer(
             header,
-            all.iter().map(|id| provider::models::known(id)),
+            all.iter().map(|id| crate::providers::models::known(id)),
             whole,
         );
         present.marked(self.files.marks());
@@ -100,7 +100,7 @@ impl Catalogue {
                 self.state = State::Reading(from);
             }
             State::Unread if open => {
-                let ids = provider::models::ids();
+                let ids = crate::providers::models::ids();
                 self.show(present, format!("models · {KEYS}"), ids, false);
                 self.state = State::Read;
             }

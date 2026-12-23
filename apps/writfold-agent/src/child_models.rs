@@ -1,7 +1,7 @@
 //! What the host tells the engine about children's models at each start
 //! (#975): the session's choice, the operator's `[model] children`, the
 //! project's, and the efforts each known model takes.
-use crate::{provider::models, roots::Declared};
+use crate::{providers::models, roots::Declared};
 use std::path::{Path, PathBuf};
 use writfold_harness::{
     children::{Listed, Takes, Told},

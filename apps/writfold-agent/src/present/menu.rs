@@ -4,7 +4,6 @@ use super::{Present, Showing, Size, Step};
 use crate::edge::Page;
 use crate::inline::Inline;
 use crate::pager::Pager;
-use crate::provider;
 use std::io::{self, Write};
 use writfold_harness::event::ModelChoice;
 use writfold_harness_view::{
@@ -94,7 +93,9 @@ impl Present {
         }
         // The model in use is always a row, whatever could be read.
         if !models.all.iter().any(|model| model.id == models.used.id) {
-            models.all.push(provider::models::known(&models.used.id));
+            models
+                .all
+                .push(crate::providers::models::known(&models.used.id));
         }
         let known = slash::Known {
             approvals: &scene.approvals,
@@ -144,7 +145,7 @@ impl Present {
         let listed = self.models.all.iter().find(|one| one.id == choice.id);
         let known = listed
             .cloned()
-            .unwrap_or_else(|| provider::models::known(&choice.id));
+            .unwrap_or_else(|| crate::providers::models::known(&choice.id));
         models::refusal(&self.models, &known, choice)
     }
 
