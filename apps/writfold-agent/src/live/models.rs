@@ -6,7 +6,7 @@
 use super::Live;
 use crate::{auth::Source, present::Present, provider};
 use std::sync::mpsc::{Receiver, TryRecvError, channel};
-use writfold_harness::event::Event;
+use writfold_harness::event::{Event, ModelChoice};
 use writfold_harness_view::clock::Cause;
 use writfold_harness_view::scene::Scene;
 
@@ -127,4 +127,10 @@ impl Catalogue {
             State::Unread | State::Read | State::Failed => {}
         }
     }
+}
+
+/// A choice as the journal holds it: its name in full.
+pub(super) fn model_event(mut choice: ModelChoice) -> Event {
+    choice.id = crate::providers::full(&choice.id);
+    Event::Model(choice)
 }
