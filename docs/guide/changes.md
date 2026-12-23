@@ -8,6 +8,10 @@ This page is for someone pinned to one release who wants to upgrade on purpose. 
 
 A line marked **fix** changed an answer that was wrong; anything depending on the old answer was depending on the fault.
 
+## Unreleased
+
+- **fix: `kb brief` lists the commits since the last checkpoint.** It gave Git the checkpoint's date without a time, which Git reads as that day at the time of day it is now, so commits of that day went missing. It now counts from the checkpoint's time, and says so in a note.
+
 ## v0.6.0-dev.88
 
 - **Security fix: a session no longer starts in your home folder.** Started there, or in a folder that holds it, the work tree was your home folder, so every contained command could read what the sandbox is meant to hide. It is refused, and says to start inside a project. A call can no longer ask for a folder that holds your home folder either (#936).

@@ -191,6 +191,12 @@ ENV = f'HOME={ROOT}/home OPENAI_API_KEY={KEY} OPENAI_BASE_URL={BASE}'
 MINE = f'{ROOT}/home/.config/writfold/harness.toml'
 
 
+def turn_over():
+    """The footer says `done` once a turn has ended. The mode word beside it
+    is there all along, and a `ctrl+d` while a turn runs leaves nothing."""
+    wait_for('» done')
+
+
 def to_session():
     """The screen opens on the Overview; `2` is this session."""
     wait_for('❯ Overview')
@@ -222,6 +228,7 @@ def session(mode, look, state=STATE):
     line('how is the door')
     asked(start + 1)
     wait_for('is open.')
+    turn_over()
     if look:
         before = settled()
         line('/usage')
@@ -277,8 +284,7 @@ def session(mode, look, state=STATE):
     wait_for('n no')  # its keys are named once it takes them
     keys('n', 'Enter')
     asked(start + 3)
-    wait_for('· confirm')
-    time.sleep(1.0)
+    turn_over()
     if look:
         line('/usage')
         wait_for('❯ Overview')
