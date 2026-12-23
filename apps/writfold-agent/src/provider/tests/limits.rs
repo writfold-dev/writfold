@@ -4,9 +4,13 @@ use super::*;
 use crate::provider::limits::{Head, READERS, reader};
 use crate::provider::{Endpoint, OpenAi, Secret, Tape};
 use writfold_harness::{
-    event::{Released, Resets, Used, Window},
+    drive::{Driver, Ports},
+    engine::Engine,
+    event::{Command, Event, Released, Resets, Used, View, Window},
     id::AgentId,
+    mock::{MemoryJournal, MockPolicy, MockTools},
     port::{Model, ModelStep},
+    replay::replay_in,
 };
 
 type TestResult = Result<(), String>;
@@ -214,5 +218,48 @@ fn a_refused_request_states_its_windows() -> TestResult {
         );
         assert_eq!(*used, Used::default(), "no token is counted");
     }
+    Ok(())
+}
+
+/// The screen of a replayed session is told what the live one was.
+#[test]
+fn a_replayed_journal_states_the_same_windows() -> TestResult {
+    let mut first = ok(TEXT);
+    first.head = "X-RateLimit-Reset-Tokens: 6m0s\r\n".to_owned();
+    let (base, _) = serve(vec![first]);
+    let endpoint = Endpoint::new(base, Secret::new(KEY.into())?);
+    let mut model = OpenAi::new(endpoint, "test-model".into());
+    let (mut engine, _) = Engine::new();
+    let (mut policy, mut journal) = (MockPolicy::default(), MemoryJournal::default());
+    let (tools, mut driver) = (MockTools { tools: Vec::new() }, Driver::default());
+    driver.push(Event::Prompt {
+        agent: AgentId::MAIN,
+        text: "one".into(),
+    });
+    let mut ports = Ports {
+        model: &mut model,
+        policy: &mut policy,
+        tools: &tools,
+        journal: Some(&mut journal),
+    };
+    driver.settle(&mut engine, &mut ports, 100);
+    let mut again = OpenAi::new(
+        Endpoint::new("replay".into(), Secret::new("replay".into())?),
+        "test-model".into(),
+    );
+    let (engine, commands) = Engine::new();
+    let (_, commands) = replay_in(engine, commands, journal.events, &mut again);
+    let told = commands.iter().find_map(|command| match command {
+        Command::Show(View::Limits {
+            request, stated, ..
+        }) => Some((*request, stated.windows.clone())),
+        _ => None,
+    });
+    let window = Window {
+        name: "tokens".into(),
+        resets: Some(Resets::After(360, "6m0s".into())),
+        ..Window::default()
+    };
+    assert_eq!(told, Some((1, vec![window])));
     Ok(())
 }

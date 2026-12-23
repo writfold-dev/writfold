@@ -533,6 +533,12 @@ pub enum View {
         spent: Spent,
         context: Option<u64>,
     },
+    /// The limits the agent's request with this number stated (#880).
+    Limits {
+        agent: AgentId,
+        request: u64,
+        stated: Stated,
+    },
     /// A skill the operator loaded for the main agent.
     Loaded {
         skill: String,

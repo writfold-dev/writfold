@@ -2,7 +2,7 @@
 //! From 96 columns the calendar stands at the right and the others at the
 //! left; below, the sections stand in one column.
 use super::{
-    About, MARGIN, PLAN, SignIn, cells, days, ended,
+    About, MARGIN, cells, days, ended, limits,
     models::{largest, padded, shares},
     past::{Record, nothing},
     session::short,
@@ -126,40 +126,6 @@ fn briefly(record: &Record) -> Option<&'static str> {
     })
 }
 
-/// What is true of limits without a reader of them (#881): a plan's
-/// responses state none, and those an API key's responses state are not
-/// read yet. No meter and no number is drawn.
-fn limits(about: &About, room: Room) -> Vec<Line> {
-    // A heading ends two cells inside the room it is given: the block's edge.
-    let edged = Room {
-        width: room.width + MARGIN,
-        ..room
-    };
-    // Beside the calendar the tab row already names the sign-in.
-    let how = match &about.sign_in {
-        Some(SignIn::Plan { .. }) if room.width > LEFT => vec![format!("OpenAI · {PLAN}")],
-        Some(SignIn::Key) if room.width > LEFT => vec!["OpenAI · API key".to_owned()],
-        _ => Vec::new(),
-    };
-    let mut out = vec![titled("Limits", &how, edged)];
-    match &about.sign_in {
-        Some(SignIn::Plan { page }) => {
-            let none = "OpenAI states no limit in its responses, so none is drawn.";
-            sentence(&mut out, Tone::Dim, none, room);
-            let yours = format!("Your plan's use, and this app's limit: {page}");
-            sentence(&mut out, Tone::Dim, &yours, room);
-        }
-        Some(SignIn::Key) => sentence(
-            &mut out,
-            Tone::Dim,
-            "OpenAI's limits are not read yet.",
-            room,
-        ),
-        None => sentence(&mut out, Tone::Dim, "not signed in · /login", room),
-    }
-    out
-}
-
 /// The models of the whole record, the most used first.
 fn by_model(record: &Record, room: Room) -> Vec<Line> {
     let mut out = vec![Line::new(Tone::Strong, "By model")];
@@ -221,7 +187,7 @@ pub(super) fn rows(scene: &Scene, about: &About, room: Room) -> Vec<Line> {
             width: LEFT - 1,
             ..room
         };
-        let mut left = limits(about, narrow);
+        let mut left = limits::rows(scene, about, (room.width, true), narrow);
         left.push(blank.clone());
         left.extend(this_session(scene, about, narrow));
         left.push(blank);
@@ -234,7 +200,7 @@ pub(super) fn rows(scene: &Scene, about: &About, room: Room) -> Vec<Line> {
         width: room.width.saturating_sub(MARGIN),
         ..room
     };
-    let mut sections = limits(about, inner);
+    let mut sections = limits::rows(scene, about, (room.width, false), inner);
     sections.push(blank.clone());
     sections.extend(activity(about, inner.width, room));
     sections.push(blank.clone());

@@ -166,19 +166,10 @@ fn summed(asked: &[&AgentRow]) -> Spent {
 }
 
 /// The share of the input that was read from the cache, in whole percents:
-/// shown only where the provider reported both counts. Neither `100%` nor
-/// `0%` is said of a count that is not all or nothing.
+/// shown only where the provider reported both counts.
 fn share(used: Used) -> Option<u64> {
     let (input, cached) = (used.input.filter(|input| *input > 0)?, used.cached?);
-    let percents = cached
-        .saturating_mul(100)
-        .saturating_add(input.div_euclid(2))
-        .checked_div(input)?;
-    Some(match () {
-        () if cached == 0 => 0,
-        () if cached >= input => 100,
-        () => percents.clamp(1, 99),
-    })
+    Some(super::limits::percents(cached.min(input), input))
 }
 
 /// `whole` is false for a sum that lacks some response's cached count: a

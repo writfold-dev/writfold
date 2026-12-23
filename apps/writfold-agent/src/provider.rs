@@ -44,6 +44,7 @@ mod transport;
 mod tests;
 
 pub use digest::due_at;
+pub use limits::key_page;
 pub use live::Sink;
 pub use tape::Tape;
 #[cfg(test)]

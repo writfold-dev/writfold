@@ -32,6 +32,8 @@ pub(super) struct Open {
     pane: Pane,
     /// The bytes last painted: a frame that changed nothing writes nothing.
     painted: String,
+    /// The operator's seconds east of UTC, asked when the screen opens.
+    zone: i64,
     /// The record of use, once it is read.
     record: usage::Record,
     /// The read, while it runs off this thread.
@@ -43,14 +45,16 @@ impl Open {
         // A record that is off has no file to read.
         if !record.keeps() {
             return Open {
+                zone: crate::usage::day::zone(crate::auth::now()),
                 record: record.shown(),
                 ..Open::default()
             };
         }
         let (send, receive) = mpsc::channel();
         // A screen closed before the read ends hears nothing: no harm.
-        std::thread::spawn(move || send.send(record.shown()));
+        std::thread::spawn(move || drop(send.send(record.shown())));
         Open {
+            zone: crate::usage::day::zone(crate::auth::now()),
             reading_record: Some(receive),
             ..Open::default()
         }
@@ -126,6 +130,9 @@ impl Present {
             unrecorded: self.record.failed(),
             record: (self.usage.as_ref()).map_or_else(Default::default, |open| open.record.clone()),
             cells,
+            now: crate::auth::now(),
+            zone: self.usage.as_ref().map_or(0, |open| open.zone),
+            key_page: crate::provider::key_page().map(str::to_owned),
         }
     }
 

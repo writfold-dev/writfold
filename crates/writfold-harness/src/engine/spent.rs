@@ -2,7 +2,7 @@
 //! provider reports them. Accounting only: no decision reads it.
 use super::Engine;
 use crate::{
-    event::{Command, Released, Used, View},
+    event::{Command, Event, Released, Stated, Used, View},
     id::AgentId,
 };
 
@@ -27,12 +27,41 @@ impl Engine {
 
     /// No turn input, so it counts in any phase. A response that reported
     /// nothing leaves what the context held as it was last reported.
-    pub(super) fn usage(&mut self, agent: AgentId, used: Used, out: &mut Vec<Command>) {
+    /// What came with a response beside its words and calls: its counts
+    /// and limits, its output items (read by no one here), and their end.
+    pub(super) fn accounted(&mut self, event: Event, out: &mut Vec<Command>) {
+        match event {
+            Event::ModelUsage {
+                agent,
+                used,
+                stated,
+            } => self.usage(agent, used, stated, out),
+            Event::ItemsDropped { agent, why } => {
+                out.push(Command::Show(View::Notice { agent, text: why }));
+            }
+            _ => {}
+        }
+    }
+
+    fn usage(
+        &mut self,
+        agent: AgentId,
+        used: Used,
+        stated: Option<Box<Stated>>,
+        out: &mut Vec<Command>,
+    ) {
         let Some(state) = self.agents.get_mut(&agent) else {
             return;
         };
         state.used.add(used);
         state.context = used.total.or(state.context);
+        if let Some(stated) = stated {
+            out.push(Command::Show(View::Limits {
+                agent,
+                request: state.used.requests,
+                stated: *stated,
+            }));
+        }
         self.show_spent(agent, out);
     }
 

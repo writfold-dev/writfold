@@ -17,6 +17,7 @@ use crate::{
 
 mod date;
 mod days;
+mod limits;
 mod models;
 mod overview;
 mod past;
@@ -152,6 +153,12 @@ pub struct About {
     pub record: Record,
     /// How a day's level is drawn.
     pub cells: Cells,
+    /// The time the frame is painted, in seconds since 1970, and the
+    /// operator's seconds east of UTC.
+    pub now: u64,
+    pub zone: i64,
+    /// Where the provider shows an API key's limits.
+    pub key_page: Option<String>,
 }
 
 /// The rows between the chrome, on a screen of `height` rows.

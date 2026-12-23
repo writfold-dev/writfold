@@ -14,9 +14,8 @@ pub const KEPT: &str = "x-ratelimit-";
 /// How one provider and sign-in states its limits.
 pub struct Reader {
     pub id: &'static str,
-    #[cfg_attr(not(test), expect(dead_code, reason = "the screen of #881 says it"))]
+    #[cfg_attr(not(test), expect(dead_code, reason = "only a test reads it yet"))]
     pub says: &'static str,
-    #[cfg_attr(not(test), expect(dead_code, reason = "the screen of #881 names it"))]
     pub page: Option<&'static str>,
     /// The response's headers and its last stream event in, windows out.
     pub read: fn(&Head, Option<&Value>) -> Vec<Window>,
@@ -44,6 +43,11 @@ pub const READERS: &[Reader] = &[OPENAI_KEY, OPENAI_PLAN];
 pub fn reader(plan: bool) -> Option<&'static Reader> {
     let id = if plan { "openai-plan" } else { "openai-key" };
     READERS.iter().find(|reader| reader.id == id)
+}
+
+/// Where OpenAI shows an API key's limits.
+pub fn key_page() -> Option<&'static str> {
+    reader(false)?.page
 }
 
 /// The `x-ratelimit-*` headers OpenAI documents for an API key.

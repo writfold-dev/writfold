@@ -2,6 +2,7 @@
 //! deliberate break that must fail it.
 use super::*;
 mod calendar;
+mod limits;
 mod shares;
 
 use writfold_harness::{
@@ -111,6 +112,7 @@ fn past(dice: &mut Dice) -> Past {
         })
         .collect();
     Past {
+        stated: Default::default(),
         today,
         days,
         first: (dice.roll(8) > 0).then_some(today - age),
@@ -124,6 +126,9 @@ fn past(dice: &mut Dice) -> Past {
 fn about(dice: &mut Dice) -> About {
     let page = "https://chatgpt.com/settings/usage".to_owned();
     About {
+        now: 0,
+        zone: 0,
+        key_page: None,
         model: Some("gpt-6.3-astra".into()),
         window: (dice.roll(3) > 0).then_some(1_050_000),
         cut_at: dice.roll(2).saturating_mul(120_000),
