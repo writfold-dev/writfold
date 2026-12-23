@@ -218,7 +218,10 @@ fn row(r: &Record) -> Row {
         id: r.id.clone(),
         status: Some(state_word(r.state).to_owned()),
         text: format!("{} · {}: {}", r.about, r.kind.word(), r.title),
-        flags: vec!["local".to_owned()],
+        flags: match r.by.as_str() {
+            "host" => vec!["local".to_owned(), "host".to_owned()],
+            _ => vec!["local".to_owned()],
+        },
         more: vec![More {
             label: "field",
             text: field,

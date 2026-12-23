@@ -304,6 +304,8 @@ fn one_prompt(
     policy.run = Some(at.run.clone());
     let set = tool_set(at, &policy);
     attach(&set.kb, &at.run).map_err(io::Error::other)?;
+    let place = crate::faults::Place::of(at);
+    crate::faults::watch(place.clone());
     let mut driver = Driver::default();
     let (mut engine, first, mut file) =
         journaled(&policy, &at.session, &mut driver, (&mut *model, out))?;
@@ -344,9 +346,13 @@ fn one_prompt(
             tools: &set,
             journal: Some(&mut file),
         };
-        let Some(views) = driver.pump(&mut engine, &mut ports) else {
+        let Some(mut views) = driver.pump(&mut engine, &mut ports) else {
             break frame.live;
         };
+        views.extend(
+            file.broke()
+                .and_then(|at| crate::faults::journal(&place, at)),
+        );
         for view in &views {
             if let View::TurnEnded { agent, how } = view
                 && *agent == AgentId::MAIN

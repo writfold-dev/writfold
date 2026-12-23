@@ -412,6 +412,8 @@ When a Writfold tool does something its description does not allow, the model, o
 
 It is judged at `pre-tool` like any call, so a guard rule with `tools = ["report"]` can deny it, and it does not ask in either mode: the host writes one file outside the work tree. A session and its children make at most five new drafts; the sixth is refused. When drafts wait for you, a session says how many as it starts and as it ends. A KB with `draft = false` in `.writfold/reports.toml` refuses the call.
 
+The host drafts one itself for a fault it sees without a model: a panic, and a journal that cannot be written ([#891](https://github.com/writfold-dev/writfold/issues/891)). Such a draft holds a tool's name or `harness`, the class of fault, the source file and line in Writfold, the version and the platform, and no message, argument or path of yours. It does not count in the model's five, `kb reports` marks it `host`, and a journal fault shows a `Report(drafted …)` block. A release build ends on a panic, so that draft is made as it ends, and the next session says it waits.
+
 ## Modes and the two harness files
 
 How much the operator is asked is a mode. **Auto** is the default: what a

@@ -21,6 +21,7 @@ mod demo;
 mod digest;
 mod edge;
 mod editor;
+mod faults;
 mod full;
 mod inline;
 mod instructions;

@@ -74,6 +74,18 @@ fn reported() -> Vec<Step> {
     ]
 }
 
+/// The host's block for a draft it made itself (#891).
+fn host_report() -> Vec<Step> {
+    vec![
+        prompt("go on"),
+        super::v(writfold_harness::event::View::Injected {
+            agent: MAIN,
+            source: "report:drafted 3fa9c1d2e4b07a55".into(),
+            text: "by the host \u{b7} kept on this machine, not sent \u{b7} /reports".into(),
+        }),
+    ]
+}
+
 /// The answer of the markdown frames (`docs/design/commands.md`).
 const MARKDOWN: &str = include_str!("answer.md");
 
@@ -86,6 +98,7 @@ pub fn answers() -> Vec<(&'static str, Vec<Step>)> {
     vec![
         ("receipts", receipts()),
         ("report_call", reported()),
+        ("report_host", host_report()),
         (
             "markdown",
             vec![

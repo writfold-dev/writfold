@@ -28,6 +28,7 @@ pub mod transcript;
 pub use decode::Line;
 use std::fs::{File, OpenOptions, TryLockError};
 use std::io::{ErrorKind, Read as _, Write};
+use std::panic::Location;
 use std::path::{Path, PathBuf};
 pub use stood::Stood;
 use writfold_core::native::session::{Opening, opening};
@@ -62,6 +63,8 @@ pub fn append_reconciled(at: &Path, call: CallId, receipt: &str) -> Result<(), S
 pub struct FileJournal {
     file: Locked,
     broken: Option<String>,
+    /// Where the write that broke it was asked for, until it is taken.
+    failed: Option<&'static Location<'static>>,
     /// The released lines in this file, which the manifest counts.
     released: Vec<writfold_harness::engine::report::Release>,
     /// Where the session last said it stood.
@@ -167,6 +170,7 @@ impl FileJournal {
         FileJournal {
             file: Locked(file),
             broken: None,
+            failed: None,
             released: Vec::new(),
             stood: None,
         }
@@ -182,12 +186,19 @@ impl FileJournal {
         Ok(())
     }
 
+    /// Where the journal first failed to be written, once.
+    pub fn broke(&mut self) -> Option<&'static Location<'static>> {
+        self.failed.take()
+    }
+
+    #[track_caller]
     fn write(&mut self, line: &serde_json::Value, sync: bool) -> Result<(), String> {
         if let Some(why) = &self.broken {
             return Err(format!("an earlier write failed: {why}"));
         }
         let mut bytes = line.to_string().into_bytes();
         bytes.push(b'\n');
+        let at = Location::caller();
         let written = self.file.0.write_all(&bytes).and_then(|()| {
             if sync {
                 self.file.0.sync_data()
@@ -198,6 +209,7 @@ impl FileJournal {
         written.map_err(|why| {
             let why = why.to_string();
             self.broken = Some(why.clone());
+            self.failed = Some(at);
             why
         })
     }

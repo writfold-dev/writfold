@@ -45,6 +45,8 @@ pub fn keep(
     }
     let label = draft.session.as_deref();
     let made = (drafts.all().iter())
+        // What the host drafted is not the model's five.
+        .filter(|r| r.by == "agent")
         .filter(|r| r.seen.first().and_then(|s| s.session.as_deref()) == label)
         .count();
     if made >= CAP {

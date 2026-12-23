@@ -121,13 +121,23 @@ pub(crate) fn panic_text(payload: &(dyn std::any::Any + Send)) -> &str {
 }
 
 /// What the host does about what happened: a rewind is told to the policy,
-/// and the branch is said again after a call that may have moved it.
-fn follow(views: &mut Vec<View>, cwd: &std::path::Path, policy: &mut CorePolicy) {
+/// the branch is said again after a call that may have moved it, and a
+/// journal that failed, which is Writfold's fault, is drafted (#891).
+fn follow(
+    views: &mut Vec<View>,
+    at: &Where,
+    (policy, file): (&mut CorePolicy, &mut crate::journal::FileJournal),
+) {
+    let place = crate::faults::Place::of(at);
+    views.extend(
+        file.broke()
+            .and_then(|at| crate::faults::journal(&place, at)),
+    );
     if (views.iter()).any(|view| matches!(view, View::Rewound { .. })) {
         policy.rewound();
     }
     if (views.iter()).any(|view| matches!(view, View::CallFinished { .. })) {
-        views.push(View::Branch(crate::start::branch(cwd)));
+        views.push(View::Branch(crate::start::branch(&at.cwd)));
     }
 }
 
@@ -205,7 +215,7 @@ fn work(
             later: &mut later,
         };
         if let Some(mut views) = ear.pump(&mut driver, &mut engine, &mut ports) {
-            follow(&mut views, &at.cwd, &mut policy);
+            follow(&mut views, &at, (&mut policy, &mut file));
             tree.follow(&views);
             if let Some(how) = main_ended(&views) {
                 ended = Some(how);
@@ -300,6 +310,7 @@ fn open(at: &Where, model: &mut dyn Model) -> io::Result<Opened> {
     let mut policy =
         CorePolicy::open(&at.kb, &at.cwd, &at.session, at.clock).map_err(io::Error::other)?;
     policy.run = Some(at.run.clone());
+    crate::faults::watch(crate::faults::Place::of(at));
     let set = session::tool_set(at, &policy);
     session::attach(&set.kb, &at.run).map_err(io::Error::other)?;
     let mut driver = Driver::default();
