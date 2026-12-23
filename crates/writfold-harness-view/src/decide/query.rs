@@ -24,7 +24,8 @@ fn choice(choice: &Choice<'_>, column: usize, on: bool, page: &mut Page) {
     };
     let says = if on { Tone::Plain } else { Tone::Dim };
     let name = choice.tone;
-    let indent = 2 + number.len() + mark.len();
+    // The marks of one row: nothing here saturates.
+    let indent = number.len().saturating_add(mark.len()).saturating_add(2);
     let width = page.width(indent);
     let cells = page.cells(choice.label);
     let beside = width.saturating_sub(column.saturating_add(2));
@@ -84,7 +85,7 @@ fn typed(draft: &Draft, question: &Question, at: usize, column: usize, page: &mu
         choice(&other, column, on, page);
         return;
     }
-    let width = page.width(12 + column);
+    let width = page.width(column.saturating_add(12));
     let mut rows = command_rows(&draft.typed, width, page.room.measure);
     if on && let Some(last) = rows.last_mut() {
         last.push('█');
@@ -116,7 +117,11 @@ fn typed(draft: &Draft, question: &Question, at: usize, column: usize, page: &mu
             (Tone::Plain, &first),
         ],
     );
-    let under = " ".repeat(2 + number.len() + box_mark.len() + column + 2);
+    let under = " ".repeat(
+        (number.len().saturating_add(box_mark.len()))
+            .saturating_add(column)
+            .saturating_add(4),
+    );
     for row in rows {
         page.row(&[(Tone::Plain, &under), (Tone::Plain, &row)]);
     }
@@ -170,7 +175,9 @@ pub(super) fn lines(
     let longest = (question.options.iter())
         .map(|(label, _)| page.cells(label))
         .max();
-    let column = longest.unwrap_or(0).clamp(5, page.width(0).max(10) / 2);
+    let column = longest
+        .unwrap_or(0)
+        .clamp(5, page.width(0).max(10).div_euclid(2));
     for (at, row) in rows(ask).into_iter().enumerate() {
         match row {
             Row::Option(index) => {

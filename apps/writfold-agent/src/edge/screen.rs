@@ -12,6 +12,8 @@ use writfold_harness_view::usage::Key;
 pub enum ScreenKey {
     Move(Key),
     Close,
+    /// `r`: ask what is left again.
+    Again,
 }
 
 fn moved(key: &KeyEvent) -> Option<Key> {
@@ -60,6 +62,9 @@ impl Reader {
             // The next key is the prompt's, before the loop has painted.
             self.shared.set_screen(false);
             return vec![Input::Screen(ScreenKey::Close)];
+        }
+        if key.code == KeyCode::Char('r') && key.modifiers.is_empty() {
+            return vec![Input::Screen(ScreenKey::Again)];
         }
         let moved = moved(key).map(|key| Input::Screen(ScreenKey::Move(key)));
         moved.into_iter().collect()

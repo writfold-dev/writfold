@@ -23,6 +23,7 @@ mod draft;
 mod facts;
 mod foot;
 mod keys;
+mod letters;
 mod paint;
 mod permission;
 mod query;

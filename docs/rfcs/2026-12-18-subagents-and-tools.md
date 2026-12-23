@@ -5,7 +5,7 @@ status: accepted
 implementation: in-progress
 authors: [Fable]
 created: 2026-12-18
-updated: 2026-12-18
+updated: 2026-12-23
 issue: "https://github.com/writfold-dev/writfold/issues/478"
 milestone: "v0.6.0-dev.99"
 supersedes: []
@@ -263,6 +263,42 @@ the operator`, one `Tool(subject) was interrupted. Effects unknown. No result
 was recorded.` row for each call that was running, then what the child had
 said. The scene counts the uncertain calls itself (#560). Only the operator stops a child: a parent is waiting, and needs no
 tool for it.
+
+### Amendment of 23 December 2026: a spawn that was stopped
+
+From field experience running agent flows
+([#1064](https://github.com/writfold-dev/writfold/issues/1064)). A turn
+was stopped while two children worked. They were stopped with it, as
+decided above. The parent was told for each spawn only what every
+interrupted call is told, mailed both children, learned that each had
+ended, and started both again. What each had done was in the journal the
+whole time.
+
+The rule stays: no child outlives the turn that asked for it. What changes
+is what the parent is told, and no tool is added.
+
+- The result of a spawn stopped by an interrupt names its child, its
+  number, that it was stopped with the turn, how many calls it had made,
+  and `read agent:N` for what it did. When the child had a tree of its own
+  with changes, it names `adopt` too.
+- A child that had reported before the turn was stopped: its report is the
+  spawn's result. A recorded report is never replaced by the words of an
+  interrupt.
+- The parent's next turn starts with one note listing the children the
+  stopped turn left: name, number, how each ended, and `read agent:N`. A
+  resumed session gives the same note.
+- Mail to an ended child bounces with that pointer.
+- The `read` tool's description says what `agent:N` reads.
+
+Not built, with the reason: a tool that lists children and one that waits
+on a child would repeat the note and `read agent:N`; a child that goes on
+after its parent's turn was stopped would undo "a stop stops", and work
+that outlives a turn is the subject of background tasks (#951).
+
+Nothing here is a decision: who ends with whom is unchanged, what may be
+adopted is `native::fleet`'s (`taking_needs_all`), and the order of
+release is `native::batch`'s. `spec/HarnessFleet.tla` keeps `NoOrphan` and
+`OneResult` as they are; the words of a result are not in the model.
 
 ## Journal and resume
 
@@ -557,3 +593,7 @@ fall to the safe default today and will be refused (#536).
   last row, not only from an empty prompt. An opened agent keeps the
   prompt, the status box and the agent rows on screen, under a breadcrumb.
   The mail flag is `✉ N`. Its acceptance checks are on #530.
+- 2026-12-23: Amended ("a spawn that was stopped", #1064): a stopped
+  spawn's result and the parent's next turn say what became of each child
+  and how to read what it did. No tool to list or wait on children; a stop
+  still ends them. Accepted under the owner's standing approval.

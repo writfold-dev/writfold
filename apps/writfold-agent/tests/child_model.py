@@ -16,7 +16,6 @@ import json
 import os
 import subprocess
 import sys
-import tempfile
 import threading
 
 import own_home
@@ -26,7 +25,7 @@ WRITFOLD = own_home.binary(2)
 HERE = os.path.dirname(os.path.abspath(__file__))
 FIXTURES = os.path.join(HERE, '..', 'src', 'provider', 'fixtures')
 KEY = 'sk-test-CHILD-SENTINEL-0123456789'
-ROOT = tempfile.mkdtemp()
+ROOT = own_home.folder()
 KB = os.path.join(ROOT, 'kb')
 HOME = os.path.join(ROOT, 'home')
 SPAWNS = open(os.path.join(FIXTURES, 'two_spawns.sse'), 'r').read()
@@ -186,8 +185,10 @@ env = dict(os.environ, HOME=HOME, OPENAI_API_KEY=KEY, OPENAI_BASE_URL=BASE,
 usage = subprocess.run([AGENT, '--kb', KB, '--model-id', 'later-model', '--session', 'named',
                         '--prompt', '/usage'], cwd=KB, env=env, text=True, capture_output=True,
                        timeout=120).stdout
-for words in ('alpha  small-model·low', 'main  big-model', 'on small-model', 'on big-model'):
-    if words not in usage:
+# Whatever the columns' widths are (#1130).
+rows = [' '.join(line.split()) for line in usage.splitlines()]
+for words in ('alpha small-model·low', 'main big-model', 'on small-model', 'on big-model'):
+    if not any(words in row for row in rows):
         fail(f'/usage of the resumed session does not say: {words}', usage)
 print('ok   the journal replays each child on the model it ran on, and /usage counts by model')
 

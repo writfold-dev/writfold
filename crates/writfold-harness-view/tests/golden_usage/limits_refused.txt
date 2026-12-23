@@ -1,0 +1,107 @@
+######## 100x22
+  Usage     ❯ Overview     Session     Models                   gpt-6.3-astra · Using ChatGPT plan
+────────────────────────────────────────────────────────────────────────────────────────────────────
+
+  What is left
+
+  ✗ request 19 of main refused: your ChatGPT plan's limit, or the one set for Writfold, is reached
+  OpenAI      ChatGPT plan
+    see https://chatgpt.com/settings/usage
+
+  Today       7 requests  2.2M tokens
+
+  This session                           Activity           2 weeks to 22 Dec 2026 · tokens by day
+  context    41.2k of 1.05M · 4%               Dec
+  main       18 requests · 212.4k in     Mon     ■
+                                                 ■
+  By model                               Wed
+  gpt-6.3-astra            195.8M   92%
+  gpt-6.3-astra-mini        14.9M    7%  Fri
+  gpt-6.1                    2.1M    1%        ▪
+                                         Sun   ·
+
+usage · overview · rows 1–19 of 27 · ← → tab · ↑↓ scroll · esc or q back
+######## 60x22
+  Usage     ❯ Overview     Session     Models
+────────────────────────────────────────────────────────────
+
+  What is left
+
+  ✗ request 19 of main refused:
+  your ChatGPT plan's limit, or the one set for Writfold, is
+  reached
+  OpenAI      ChatGPT plan
+    see https://chatgpt.com/settings/usage
+
+  Today       7 requests  2.2M tokens
+
+  Activity            2 weeks to 22 Dec 2026 · tokens by day
+        Dec
+  Mon     ■
+          ■
+  Wed
+
+  Fri
+        ▪
+rows 1–19 of 38 · esc or q back
+######## 100x22 ascii
+  Usage     > Overview     Session     Models                   gpt-6.3-astra - Using ChatGPT plan
+----------------------------------------------------------------------------------------------------
+
+  What is left
+
+  x request 19 of main refused: your ChatGPT plan's limit, or the one set for Writfold, is reached
+  OpenAI      ChatGPT plan
+    see https://chatgpt.com/settings/usage
+
+  Today       7 requests  2.2M tokens
+
+  This session                           Activity           2 weeks to 22 Dec 2026 - tokens by day
+  context    41.2k of 1.05M - 4%               Dec
+  main       18 requests - 212.4k in     Mon     #
+                                                 #
+  By model                               Wed
+  gpt-6.3-astra            195.8M   92%
+  gpt-6.3-astra-mini        14.9M    7%  Fri
+  gpt-6.1                    2.1M    1%        o
+                                         Sun   -
+
+usage - overview - rows 1-19 of 27 - <- -> tab - up/down scroll - esc or q back
+######## 90x14
+  Usage     ❯ Overview     Session     Models         gpt-6.3-astra · Using ChatGPT plan
+──────────────────────────────────────────────────────────────────────────────────────────
+
+  What is left
+
+  ✗ request 19 of main refused:
+  your ChatGPT plan's limit, or the one set for Writfold, is reached
+  OpenAI      ChatGPT plan
+    see https://chatgpt.com/settings/usage
+
+  Today       7 requests  2.2M tokens
+
+  Activity                   2 weeks to 22 Dec 2026 · tokens the provider reported, by day
+usage · overview · rows 1–11 of 33 · ← → tab · ↑↓ scroll · esc or q back
+######## 40x22
+  Usage   ❯ Overview   Session   Models
+────────────────────────────────────────
+
+  What is left
+
+  ✗ request 19 of main refused:
+  your ChatGPT plan's limit, or the one
+  set for Writfold, is reached
+  OpenAI      ChatGPT plan
+    see
+    https://chatgpt.com/settings/usage
+
+  Today       7 requests  2.2M tokens
+
+  Activity        2 weeks to 22 Dec 2026
+        Dec
+  Mon     ■
+          ■
+  Wed
+
+  Fri
+rows 1–19 of 46 · esc or q back

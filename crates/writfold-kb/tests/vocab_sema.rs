@@ -7,7 +7,7 @@ mod support;
 
 use std::path::Path;
 use support::vocab::{LIFE, put};
-use support::vocab_mistakes::{files, write};
+use support::vocab_mistakes::{files, listed, write};
 use support::{TestResult, World, world};
 use writfold_core::diag::{Report, Style, render};
 use writfold_kb::Verb;
@@ -54,6 +54,7 @@ fn places(report: &Report) -> Vec<String> {
 fn each_mistake_is_reported_where_it_was_made() -> TestResult {
     let w = world(&[])?;
     write(&w, &files())?;
+    write(&w, &listed())?;
     let (report, exit) = lint(&w, false)?;
     assert_eq!(exit, 2);
     golden("vocab-mistakes.txt", &render(&report, &Style::plain()))?;
@@ -77,6 +78,11 @@ fn each_mistake_is_reported_where_it_was_made() -> TestResult {
         format!("{v}/kinds/service.toml:12 error value.conflict"),
         format!("{v}/kinds/bounds.toml:6 error value.conflict"),
         // fields
+        format!("{v}/kinds/forms.toml:4 warning value.conflict"),
+        format!("{v}/kinds/forms.toml:8 error value.conflict"),
+        format!("{v}/kinds/forms.toml:14 error value.conflict"),
+        format!("{v}/kinds/later.toml:8 error value.conflict"),
+        format!("{v}/kinds/later.toml:9 error value.conflict"),
         format!("{v}/kinds/service.toml:5 warning ref.undefined"),
         format!("{v}/kinds/mismatch.toml:6 error value.conflict"),
         format!("{v}/kinds/mismatch.toml:10 error value.conflict"),

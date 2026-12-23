@@ -10,6 +10,7 @@ use std::{
     io,
     path::Path,
 };
+use writfold_harness::event::Stated;
 
 /// The days of 52 weeks.
 const SPAN: i64 = 52 * 7;
@@ -51,6 +52,8 @@ pub struct Read {
     pub first: Option<String>,
     /// The lines that were cut and could not be read.
     pub torn: u64,
+    /// The newest limits stated, by sign-in.
+    pub stated: BTreeMap<String, Stated>,
 }
 
 /// The first day of the 52 weeks that end with `today`.
@@ -70,6 +73,13 @@ impl Read {
         let model = self.models.entry(line.model.clone()).or_default();
         model.sums.add(line);
         model.days.insert(line.day.clone());
+        let said = (line.stated.as_ref())
+            .and_then(|windows| crate::journal::stated::read(Some(line.at), windows));
+        if let Some(said) = said
+            && (self.stated.get(&line.via)).is_none_or(|held| held.at <= said.at)
+        {
+            self.stated.insert(line.via.clone(), said);
+        }
     }
 }
 

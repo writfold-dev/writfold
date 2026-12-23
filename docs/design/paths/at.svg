@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="876" height="388" viewBox="0 0 876 388" role="img" aria-label="Just typed @: First the files most likely meant: the ones changed in the work tree, then the ones this session read or edited, newest first. Then the top of the project, folders before files. The right cell says why a row is there. Enter only puts a path in the prompt, so Enter on a list nobody read sends nothing.">
+<title>Just typed @: First the files most likely meant: the ones changed in the work tree, then the ones this session read or edited, newest first. Then the top of the project, folders before files. The right cell says why a row is there. Enter only puts a path in the prompt, so Enter on a list nobody read sends nothing.</title>
+<rect width="876" height="388" rx="10" fill="#1A1917"/>
+<g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="14" fill="#E8E4DA">
+<path d="M18 29.0h840" stroke="#3B3935"/>
+<path d="M18 73.0h840" stroke="#3B3935"/>
+<rect x="12.0" y="106" width="852.0" height="22" rx="4" fill="#302E2A"/>
+<text y="55" xml:space="preserve"><tspan x="18.0" fill="#D97757">❯</tspan><tspan x="26.4" fill="#E8E4DA"> Why does the default differ in @█</tspan></text>
+<text y="99" xml:space="preserve"><tspan x="18.0" fill="#918D84">  files · enter picks · esc closes</tspan></text>
+<text y="121" xml:space="preserve"><tspan x="18.0" fill="#D97757">❯</tspan><tspan x="26.4" fill="#FAF8F2"> src/config.rs     </tspan><tspan x="186.0" fill="#918D84">changed</tspan></text>
+<text y="143" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  tests/timeout.rs  </tspan><tspan x="186.0" fill="#918D84">changed</tspan></text>
+<text y="165" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  docs/timeouts.md  </tspan><tspan x="186.0" fill="#918D84">read in this session</tspan></text>
+<text y="187" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  docs/             </tspan><tspan x="186.0" fill="#918D84">folder</tspan></text>
+<text y="209" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  fixtures/         </tspan><tspan x="186.0" fill="#918D84">folder</tspan></text>
+<text y="231" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  src/              </tspan><tspan x="186.0" fill="#918D84">folder</tspan></text>
+<text y="253" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  tests/            </tspan><tspan x="186.0" fill="#918D84">folder</tspan></text>
+<text y="275" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  Cargo.toml</tspan></text>
+<text y="297" xml:space="preserve"><tspan x="18.0" fill="#918D84">  … 6 more · type to filter</tspan></text>
+<text y="319" xml:space="preserve"><tspan x="18.0" fill="#66625B">╭─</tspan><tspan x="34.8" fill="#E8E4DA"> ~/work/harbor</tspan><tspan x="152.4" fill="#66625B"> · </tspan><tspan x="177.6" fill="#918D84">fix/timeout-default</tspan><tspan x="337.2" fill="#66625B"> · </tspan><tspan x="362.4" fill="#918D84">2 changed</tspan><tspan x="732.0" fill="#66625B">s-20261223-a41c</tspan></text>
+<text y="341" xml:space="preserve"><tspan x="18.0" fill="#66625B">│</tspan><tspan x="43.2" fill="#D97757">gpt-6.3-astra</tspan><tspan x="152.4" fill="#66625B"> · </tspan><tspan x="177.6" fill="#918D84">Using ChatGPT plan</tspan><tspan x="328.8" fill="#66625B"> · </tspan><tspan x="354.0" fill="#918D84">auto</tspan><tspan x="387.6" fill="#66625B"> · </tspan><tspan x="412.8" fill="#918D84">ctx 18%</tspan><tspan x="480.0" fill="#E8B98A">▰▰</tspan><tspan x="496.8" fill="#66625B">▱▱▱▱▱▱</tspan></text>
+<text y="363" xml:space="preserve"><tspan x="18.0" fill="#66625B">╰─</tspan><tspan x="43.2" fill="#D97757">» idle</tspan><tspan x="93.6" fill="#918D84"> · ↑↓ move · enter pick · tab complete · esc close</tspan></text>
+</g>
+</svg>

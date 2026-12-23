@@ -274,7 +274,7 @@ impl<'a> Index<'a> {
             }
             Some(b']') if matches!(sought, Sought::Emphasis(_)) => match self.address(one) {
                 Address::Ends(end) => (end, false),
-                _ => (one, false),
+                Address::Open | Address::None => (one, false),
             },
             _ => (one, false),
         }
@@ -369,7 +369,7 @@ impl<'a> Index<'a> {
         match self.address(close.saturating_add(1)) {
             Address::Ends(end) if close > at.saturating_add(1) => Link::Whole { close, end, open },
             Address::Open => Link::Open,
-            _ => Link::None,
+            Address::Ends(_) | Address::None => Link::None,
         }
     }
 }

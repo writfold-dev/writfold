@@ -151,8 +151,13 @@ pub struct Scene {
     pub model: Option<ModelChoice>,
     /// The model each agent's requests name, and who named it (#976).
     models: BTreeMap<AgentId, (ModelChoice, writfold_harness::children::Source)>,
+    /// The newest statement of limits, with the agent and its request's
+    /// number (#881).
+    pub limits: Option<(AgentId, u64, writfold_harness::event::Stated)>,
     /// What was used on each model, by its ID.
     pub by_model: BTreeMap<String, Spent>,
+    /// The model of the main agent's last request that was counted (#1130).
+    main_ran: Option<ModelChoice>,
     /// The branch the work tree is on (#560).
     pub branch: Option<String>,
     /// How the work tree stands against `HEAD` (#949).
@@ -183,6 +188,8 @@ pub struct Scene {
     /// The edge's clock, and when the main agent's turn began by it.
     now_ms: u64,
     turn_since: Option<u64>,
+    /// What the agent rows were painted with this turn (#1130).
+    pub(crate) held: crate::rows::Painted,
 }
 
 fn title(tool: &str) -> String {
@@ -453,11 +460,7 @@ impl Scene {
             } => self.added(*agent, *parent, name),
             View::Owes { agent, what } => self.owes_now(*agent, what.as_deref()),
             View::Mode(mode) => self.confirm = *mode == writfold_harness::event::Mode::Confirm,
-            View::Usage {
-                agent,
-                spent,
-                context,
-            } => self.usage(*agent, *spent, *context),
+            View::Usage { .. } | View::Limits { .. } => self.responded(view),
             View::Loaded { skill, text } => self.operator_loaded(skill, text),
             View::RequestFailed {
                 agent,
@@ -506,7 +509,7 @@ impl Scene {
                 source,
                 text,
             } => self.injected(*agent, source, text),
-            View::TurnEnded { agent, how } => self.turn_ended(*agent, *how),
+            View::TurnEnded { agent, how } => self.agent_done(*agent, *how),
             View::Compacted { agent, cut } => self.compacted(*agent, cut),
             View::Rewound { agent, keep } => self.rewound(*agent, *keep),
             View::Asked { .. } | View::Closed { .. } => self.ask_view(view),

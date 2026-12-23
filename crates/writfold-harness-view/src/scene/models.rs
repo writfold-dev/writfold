@@ -7,15 +7,6 @@ use writfold_harness::{
     id::AgentId,
 };
 
-/// `id`, and the effort when one is asked.
-pub(crate) fn tag(choice: &ModelChoice) -> String {
-    let text = match &choice.effort {
-        Some(effort) => format!("{}·{effort}", choice.id),
-        None => choice.id.clone(),
-    };
-    crate::decide::escape(&text)
-}
-
 /// `after` less `before`: what one report added.
 fn added(after: Spent, before: Spent) -> Spent {
     let less = |after: Option<u64>, before: Option<u64>| {
@@ -65,12 +56,17 @@ impl Scene {
         }
     }
 
-    /// `gpt-small·low`, for a child that is not on the main agent's model
-    /// and effort.
-    pub(crate) fn other_model(&self, agent: AgentId) -> Option<String> {
+    /// The model of a child that is not on the main agent's model and
+    /// effort.
+    pub(crate) fn other_model(&self, agent: AgentId) -> Option<&ModelChoice> {
         let (choice, _) = self.models.get(&agent)?;
         let main = self.main_model()?;
-        (agent != AgentId::MAIN && choice != main).then(|| tag(choice))
+        (agent != AgentId::MAIN && choice != main).then_some(choice)
+    }
+
+    /// The model of the main agent's last request.
+    pub(crate) fn main_ran(&self) -> Option<&ModelChoice> {
+        self.main_ran.as_ref()
     }
 
     /// Count what a report added on the model the request named.
@@ -78,7 +74,11 @@ impl Scene {
         let Some((choice, _)) = self.models.get(&agent).or(self.models.get(&AgentId::MAIN)) else {
             return;
         };
+        let choice = choice.clone();
         let one = added(now, before);
+        if agent == AgentId::MAIN && one.requests > 0 {
+            self.main_ran = Some(choice.clone());
+        }
         let sum = self.by_model.entry(choice.id.clone()).or_default();
         sum.requests = sum.requests.saturating_add(one.requests);
         sum.add(one.used);

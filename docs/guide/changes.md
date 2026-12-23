@@ -11,15 +11,32 @@ A line marked **fix** changed an answer that was wrong; anything depending on th
 ## Unreleased
 
 - **A program that loads libraries from beside its folder now starts** ([#1062](https://github.com/writfold-dev/writfold/issues/1062)). For a program at `PREFIX/bin/NAME` under your home, the box names `PREFIX/lib` too, and a command that failed to load a library asks for it.
-- **You choose how much a report asks of you** ([#892](https://github.com/writfold-dev/writfold/issues/892)): `[effects] report = "ask"`, `"held"` or `"off"` in a harness file, and `[reports] deny` and `to` in your own. `/status` shows it.
-- **`/reports` shows the report drafts and posts one you approve** ([#890](https://github.com/writfold-dev/writfold/issues/890)). The box shows the title and body exactly as they would be posted. You can post it, keep it, drop it, or edit it first.
-- **The harness drafts a report for its own faults** ([#891](https://github.com/writfold-dev/writfold/issues/891)): a panic, or a journal that cannot be written. The draft holds no text of yours and stays on your machine.
-- **The harness has a `report` tool** ([#889](https://github.com/writfold-dev/writfold/issues/889)). The model drafts a report about a fault of Writfold in one call; the draft stays on your machine. The model's tool list has one more tool, and the start packet is a few lines longer. A guard rule can deny the call.
-- **`writfold kb report draft` and `kb reports` draft a report about Writfold itself** ([#888](https://github.com/writfold-dev/writfold/issues/888)). A draft is redacted and kept in the KB's private Git directory; no verb sends it. A KB can refuse drafts with `.writfold/reports.toml`.
-- **fix: under a hook host a stop rule no longer blocks every turn for what the last one already ended owing** ([#932](https://github.com/writfold-dev/writfold/issues/932)). For a rule with scope keys, a turn that does nothing new to bring the rule in ends; the model is told once that it is still owed. A new call the rule takes blocks again.
+
+## v0.6.0-dev.90
+
+- The agent rows stand in columns: a child's model, where it is not main's, has a column of its own and the words start in the same place on every row. In the table of `/usage`, main's row names the model of its last request. Within a turn a column only grows ([#1130](https://github.com/writfold-dev/writfold/issues/1130)).
+**In the harness**
+
+- **What is left of your plan.** On a ChatGPT plan, with OpenAI's Codex CLI on your `PATH`, `/usage` and `/model` run one short `codex app-server` and ask it. `[usage] ask = false` turns that off ([#1114](https://github.com/writfold-dev/writfold/issues/1114)).
+- **What is left stands first.** `/usage` opens with a row for each window, with a meter and the reset time, the resets saved, and on a ChatGPT plan what Codex said (`r` asks again). The status box always says the share left of the longest window, yellow from 20% and red when used up ([#1115](https://github.com/writfold-dev/writfold/issues/1115), [#885](https://github.com/writfold-dev/writfold/issues/885)).
+- **Stated limits.** With an API key, `/usage` draws each limit window the responses state, with the share used and the reset ([#880](https://github.com/writfold-dev/writfold/issues/880), [#881](https://github.com/writfold-dev/writfold/issues/881), [#885](https://github.com/writfold-dev/writfold/issues/885)).
+- **The model keeps its reasoning between requests.** Each response's output items, encrypted reasoning among them, are journaled and sent back to the provider, account and model that made them. A session journaled by this version is not read by an earlier one. After `/model` or a change of sign-in they are dropped, and the transcript says `cache break`. `/usage` says the cached share of the tokens in ([#912](https://github.com/writfold-dev/writfold/issues/912)).
+- **Reports about Writfold itself.** The model has a `report` tool, and the harness drafts one for its own faults: a panic, or a journal that cannot be written. A draft is redacted and stays on your machine. `/reports` shows the drafts; you read the exact title and body, then post, keep, edit or drop. `[effects] report` and `[reports] deny` and `to` set how much it asks of you, and `/status` shows it ([#888](https://github.com/writfold-dev/writfold/issues/888), [#889](https://github.com/writfold-dev/writfold/issues/889), [#890](https://github.com/writfold-dev/writfold/issues/890), [#891](https://github.com/writfold-dev/writfold/issues/891), [#892](https://github.com/writfold-dev/writfold/issues/892)). The model's tool list has one more tool.
+- **`read` numbers its lines**, so the model can name a line ([#968](https://github.com/writfold-dev/writfold/issues/968)).
+- **fix: a command is no longer blamed for what another program wrote while it ran.** A change the sandbox rules out is listed apart and is not a violation ([#954](https://github.com/writfold-dev/writfold/issues/954)).
+- **fix: a file rewritten with the same bytes is no longer counted as changed** ([#955](https://github.com/writfold-dev/writfold/issues/955)).
+
+**In the knowledge base**
+
+- **Vocabulary: pairs of end kinds, list fields, a field that names an asset, `null`, and the form of a text** (`date`, `datetime`, `duration`). A vocabulary without them is judged and identified as before. An older binary refuses the new keys, so roll the binary out before the files. See [the vocabulary guide](vocabulary.md) ([#939](https://github.com/writfold-dev/writfold/issues/939), [#940](https://github.com/writfold-dev/writfold/issues/940), [#941](https://github.com/writfold-dev/writfold/issues/941)).
+- **`writfold kb report draft` and `kb reports`** draft a report about Writfold and keep it in the KB's private Git directory; no verb sends it. A KB can refuse drafts with `.writfold/reports.toml` ([#888](https://github.com/writfold-dev/writfold/issues/888)).
+- **fix: an asset's `verified_at` or `ttl` that cannot be read is `!unverifiable`**, not fresh. `stale` lists it with the value and exits 2 ([#942](https://github.com/writfold-dev/writfold/issues/942)).
+- **fix: a cut `kb` answer says in words that it was cut**, with the rows not shown and the cursor ([#943](https://github.com/writfold-dev/writfold/issues/943)).
+- **fix: under a hook host a stop rule no longer blocks every turn** for what the last one already ended owing; a new call the rule takes blocks again ([#932](https://github.com/writfold-dev/writfold/issues/932)).
 - `writfold kb agent`'s usage line no longer offers `view`, and `--from`, `--rel` and `--to` are refused for `agent` ([#988](https://github.com/writfold-dev/writfold/issues/988)).
-- **fix: a command is no longer blamed for what another program wrote while it ran** ([#954](https://github.com/writfold-dev/writfold/issues/954)). A change the sandbox rules out is listed apart (`meanwhile … could not write`), and is not a violation.
-- **fix: a file rewritten with the same bytes is no longer counted as changed** ([#955](https://github.com/writfold-dev/writfold/issues/955)). The result says how many were rewritten.
+
+## v0.6.0-dev.89
+
 - **fix: Enter no longer waits for the disk** ([#1032](https://github.com/writfold-dev/writfold/issues/1032)). The prompt history was written before the prompt was handed on, so on a slow disk the text stayed in the box. It is written on a thread of its own, and a prompt the session has not yet taken stands over the input, marked sent.
 - **fix: a tree with a build in it no longer ends every command `changes unknown`** ([#955](https://github.com/writfold-dev/writfold/issues/955)). Folders that Git ignores are not walked, and the result says which: `not observed: target/ (ignored by Git)`. A command that could write and changed nothing else says `changed nothing outside the folders not observed`. `search` counts an ignored folder once, not each file in it, and no longer reads your global `core.excludesFile`.
 - **A child can run on its own model.** `spawn` takes `model` and `effort`, and an agent profile's `model` is now used, with a new `effort` key. You list the allowed models under `[model] children` in your own harness file; with no list every child runs on the session's model, as before. See [a model for each child](harness.md#a-model-for-each-child) (#975).
@@ -28,6 +45,7 @@ A line marked **fix** changed an answer that was wrong; anything depending on th
 - **`/model` does what it says.** A choice made while a turn runs is used by that turn's next request; it waited for the turn to end. A running child keeps its model. A name your plan does not list, or an effort the model does not take, is refused at once; `--force` sets it anyway. The list shows each model's efforts, the status box the effort you set, and a request the provider refused ends `failed`, not `stopped by you` (#973).
 - **fix: `kb brief` lists the commits since the last checkpoint.** It gave Git the checkpoint's date without a time, which Git reads as that day at the time of day it is now, so commits of that day went missing. It now counts from the checkpoint's time, and says so in a note.
 - **Breaking: agent profiles are `writfold-agent-profile/2`.** Change the `schema` line of each file in `.writfold/agents/`.
+- **`read` shows line numbers** ([#968](https://github.com/writfold-dev/writfold/issues/968)): each line after its number and `│`. `"plain": true` returns the bytes as they are, and `edit` refuses a `before` pasted with the numbers.
 
 ## v0.6.0-dev.88
 

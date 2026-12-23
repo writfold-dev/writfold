@@ -6,7 +6,7 @@
 mod support;
 
 use serde_json::json;
-use support::{NOW, TestResult, World, world};
+use support::{NOW, TestResult, World, indexed, world};
 use writfold_kb::hook::{HookEnv, run};
 
 const SAW: &str = "schema = \"writfold-guard-rule/1\"\nid = \"lookup\"\nevent = \"pre-tool-use\"\ncommands = [\"rg\"]\nrequire = [\"saw:shell:writfold kb find\"]\naction = \"deny\"\n";
@@ -34,6 +34,7 @@ fn ruled() -> TestResult<World> {
     let path = w.kb.join(".writfold/guards/lookup.toml");
     std::fs::create_dir_all(path.parent().ok_or("parent")?)?;
     std::fs::write(path, SAW)?;
+    indexed(&w)?;
     Ok(w)
 }
 

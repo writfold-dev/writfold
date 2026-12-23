@@ -8,6 +8,9 @@
 use crate::account::search;
 use crate::guard::Fact;
 
+mod value;
+pub use value::{each, paired, valued};
+
 /// What a vocabulary says of a word, or of a record.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Fit {
