@@ -33,6 +33,7 @@ mod pointer;
 mod request;
 mod rewind;
 mod screens;
+mod sent;
 mod sign_in;
 mod status_box;
 mod step;
@@ -110,6 +111,7 @@ pub struct Present {
     /// The turn that runs, and how many ran before it (#874).
     turn: Option<Turn>,
     turns: usize,
+    sent: sent::Sent,
     /// The presses, the copy under way and what it said.
     hand: pointer::Hand,
     /// The size the full screen was last painted for.
@@ -171,6 +173,7 @@ impl Present {
             showing: Showing::Transcript,
             reading: None,
             turn: None,
+            sent: sent::Sent::default(),
             turns: 0,
             hand: pointer::Hand::default(),
             laid: (0, 0),

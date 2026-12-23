@@ -149,7 +149,8 @@ fn a_draft_makes_no_connection() -> TestResult {
     let old = std::env::var_os("PATH").unwrap_or_default();
     let mut path = vec![bin];
     path.extend(std::env::split_paths(&old));
-    let out = super::program(&kb)
+    let out = writfold_runtime::testdir::command(env!("CARGO_BIN_EXE_writfold-agent"))
+        .env("TMPDIR", kb.with_file_name("tmp"))
         .env("PATH", std::env::join_paths(path)?)
         .env("HTTP_PROXY", &address)
         .env("HTTPS_PROXY", &address)

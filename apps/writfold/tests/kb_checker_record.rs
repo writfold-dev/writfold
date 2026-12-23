@@ -2,6 +2,7 @@
 //! recording clone writes check receipts and a reading clone, with no
 //! checker on `PATH` and no index, reads them, labelled `recorded`.
 mod checker;
+mod own_home;
 
 use checker::receipts::{self, commit, files, max_age, only, reader};
 use checker::{RUN, Result, Root, kb, row, world};

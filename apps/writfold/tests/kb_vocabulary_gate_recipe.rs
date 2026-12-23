@@ -3,8 +3,8 @@
 //! `kb init --example vocabulary` writes. A conforming KB satisfies it; an
 //! asset of a kind nobody declared fails it; an edit under
 //! `.writfold/vocabulary/` after a pass makes the receipt stale.
+mod own_home;
 use std::path::Path;
-use std::process::Command;
 
 #[path = "scratch/mod.rs"]
 mod scratch;
@@ -20,7 +20,7 @@ fn a_conforming_kb_passes_a_misfit_fails_and_an_edited_vocabulary_makes_it_stale
     std::fs::create_dir_all(&bin)?;
     std::os::unix::fs::symlink(env!("CARGO_BIN_EXE_writfold"), bin.join("writfold"))?;
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
-    let out = Command::new("sh")
+    let out = crate::own_home::command("sh")
         .arg(root.join("docs/guide/recipes/vocabulary-gate.sh"))
         .arg(&dir)
         .env(
