@@ -1,6 +1,9 @@
 //! The rows over many rosters and widths: the numbers are whole, they stand
 //! in columns, and nothing is wider than the terminal.
-use super::{columns::COUNTED, *};
+use super::{
+    columns::{COUNTED, Held},
+    *,
+};
 use writfold_harness::{
     children::Source,
     event::{ModelChoice, Spent, Used, View},

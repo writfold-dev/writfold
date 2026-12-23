@@ -4,6 +4,7 @@
 //! runs, and a narrower form once taken stays.
 use super::{Row, model};
 use crate::layout::Room;
+use std::{cell::Cell, ops::Deref};
 
 /// Where the words of a row start, unless a name needs more.
 pub(super) const WORDS: usize = 18;
@@ -57,6 +58,27 @@ impl crate::scene::Scene {
     /// measures them anew.
     pub fn measure_anew(&self) {
         self.held.take();
+    }
+}
+
+/// [`Held`] as the scene carries it. It is what was painted and not what
+/// happened, so two scenes that differ only here are equal.
+#[derive(Clone, Debug, Default)]
+pub(crate) struct Painted(Cell<Held>);
+
+impl PartialEq for Painted {
+    fn eq(&self, _: &Self) -> bool {
+        true
+    }
+}
+
+impl Eq for Painted {}
+
+impl Deref for Painted {
+    type Target = Cell<Held>;
+
+    fn deref(&self) -> &Cell<Held> {
+        &self.0
     }
 }
 

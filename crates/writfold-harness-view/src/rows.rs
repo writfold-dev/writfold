@@ -19,7 +19,7 @@ use crate::{
     scene::{AgentRow, Scene},
     working::lasted,
 };
-pub(crate) use columns::Held;
+pub(crate) use columns::Painted;
 use columns::{Columns, GAP, PART};
 use writfold_harness::{id::AgentId, turn::Ended};
 
@@ -330,6 +330,6 @@ impl Folded {
 }
 
 mod columns;
-mod model;
+pub(crate) mod model;
 #[cfg(test)]
 mod tests;

@@ -187,7 +187,7 @@ pub struct Scene {
     now_ms: u64,
     turn_since: Option<u64>,
     /// What the agent rows were painted with this turn (#1130).
-    pub(crate) held: std::cell::Cell<crate::rows::Held>,
+    pub(crate) held: crate::rows::Painted,
 }
 
 fn title(tool: &str) -> String {

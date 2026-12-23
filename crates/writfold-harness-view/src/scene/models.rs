@@ -7,15 +7,6 @@ use writfold_harness::{
     id::AgentId,
 };
 
-/// `id`, and the effort when one is asked.
-pub(crate) fn tag(choice: &ModelChoice) -> String {
-    let text = match &choice.effort {
-        Some(effort) => format!("{}·{effort}", choice.id),
-        None => choice.id.clone(),
-    };
-    crate::decide::escape(&text)
-}
-
 /// `after` less `before`: what one report added.
 fn added(after: Spent, before: Spent) -> Spent {
     let less = |after: Option<u64>, before: Option<u64>| {
