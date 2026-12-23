@@ -8,6 +8,10 @@ This page is for someone pinned to one release who wants to upgrade on purpose. 
 
 A line marked **fix** changed an answer that was wrong; anything depending on the old answer was depending on the fault.
 
+## Unreleased
+
+- **fix: a tree with a build in it no longer ends every command `changes unknown`** ([#955](https://github.com/writfold-dev/writfold/issues/955)). Folders that Git ignores are not walked, and the result says which: `not observed: target/ (ignored by Git)`. A command that could write and changed nothing else says `changed nothing outside the folders not observed`. `search` counts an ignored folder once, not each file in it, and no longer reads your global `core.excludesFile`.
+
 ## v0.6.0-dev.88
 
 - **Security fix: a session no longer starts in your home folder.** Started there, or in a folder that holds it, the work tree was your home folder, so every contained command could read what the sandbox is meant to hide. It is refused, and says to start inside a project. A call can no longer ask for a folder that holds your home folder either (#936).

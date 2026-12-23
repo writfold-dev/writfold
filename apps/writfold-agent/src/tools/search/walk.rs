@@ -1,13 +1,12 @@
 //! The files a search looks at (#533): the regular files under a root of
-//! the work tree, in sorted path order, with `.git` left out, the files Git
+//! the work tree, in sorted path order, with `.git` left out, what Git
 //! ignores counted but not read, and anything that is not a regular file or
 //! has a name that is not text counted as unreadable. Tested-only walking:
 //! what the counts mean for coverage is the proved
 //! `native::receipt::search_cover`.
+use super::super::ignored;
 use std::collections::{HashSet, VecDeque};
-use std::io::Read;
 use std::path::{Path, PathBuf};
-use std::process::{Command, Stdio};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, Instant};
 
@@ -59,7 +58,8 @@ pub enum Cut {
 pub struct Walked {
     /// Paths relative to the work tree, sorted.
     pub files: Vec<String>,
-    /// Files Git ignores, counted and not read.
+    /// Files and directories Git ignores, counted and not read; a directory
+    /// counts once, whatever it holds.
     pub ignored: u64,
     /// Entries that are not regular files, or whose names are not text.
     pub unreadable: u64,
@@ -72,37 +72,8 @@ pub struct Walked {
 /// ignored directory taken off. Empty outside a Git work tree, and when Git
 /// does not finish within the bounds.
 fn ignored_set(tree: &Path, bounds: &Bounds<'_>) -> HashSet<String> {
-    let started = Command::new("git")
-        .arg("-C")
-        .arg(tree)
-        .args(["ls-files", "-oi", "--exclude-standard", "--directory", "-z"])
-        .stdin(Stdio::null())
-        .stdout(Stdio::piped())
-        .stderr(Stdio::null())
-        .spawn();
-    let Ok(mut child) = started else {
-        return HashSet::new();
-    };
-    let rows = child.stdout.take().map(|mut out| {
-        std::thread::spawn(move || {
-            let mut rows = Vec::new();
-            out.read_to_end(&mut rows).map(|_| rows)
-        })
-    });
-    let ended = loop {
-        match child.try_wait() {
-            Ok(Some(status)) => break status.success(),
-            Ok(None) if bounds.over(0).is_none() => std::thread::sleep(Duration::from_millis(1)),
-            Ok(None) | Err(_) => {
-                child.kill().and_then(|()| child.wait()).ok();
-                break false;
-            }
-        }
-    };
-    let rows = rows.and_then(|reader| reader.join().ok()?.ok());
-    (rows.filter(|_| ended).unwrap_or_default())
-        .split(|byte| *byte == 0)
-        .filter(|row| !row.is_empty())
+    let rows = ignored::rows(tree, &|| bounds.over(0).is_some());
+    (rows.unwrap_or_default().iter())
         .map(|row| {
             let text = String::from_utf8_lossy(row);
             text.strip_suffix('/').unwrap_or(&text).to_owned()
@@ -120,9 +91,6 @@ struct Walk<'a> {
     depth: usize,
     /// A directory, its path in the tree and how deep it is.
     todo: VecDeque<(PathBuf, String, usize)>,
-    /// Directories Git ignores, whose files are only counted: last, so a
-    /// large build directory never hides the source.
-    aside: Vec<PathBuf>,
     out: Walked,
 }
 
@@ -134,34 +102,8 @@ impl Walk<'_> {
                 break;
             }
         }
-        if self.out.cut.is_none() {
-            self.count_ignored();
-        }
         self.out.files.sort_unstable();
         self.out
-    }
-
-    /// Count what lies in the ignored directories, up to the bounds: past
-    /// them the count is a lower one, and a search that skipped anything is
-    /// partial already.
-    fn count_ignored(&mut self) {
-        let mut seen = 0_usize;
-        while let Some(dir) = self.aside.pop() {
-            for entry in std::fs::read_dir(dir).into_iter().flatten().flatten() {
-                if self.bounds.over(seen).is_some() {
-                    self.out.ignored = self.out.ignored.max(1);
-                    return;
-                }
-                seen = seen.saturating_add(1);
-                match entry.file_type() {
-                    Ok(kind) if kind.is_dir() => self.aside.push(entry.path()),
-                    Ok(kind) if kind.is_file() => {
-                        self.out.ignored = self.out.ignored.saturating_add(1);
-                    }
-                    _ => {}
-                }
-            }
-        }
     }
 
     fn visit(&mut self, dir: &Path, rel: &str, depth: usize) -> Result<(), Cut> {
@@ -189,12 +131,9 @@ impl Walk<'_> {
             } else {
                 format!("{rel}/{name}")
             };
+            // An ignored directory counts once and is not descended (#955).
             if self.ignored.contains(&path) {
-                if kind.is_dir() {
-                    self.aside.push(entry.path());
-                } else {
-                    self.out.ignored = self.out.ignored.saturating_add(1);
-                }
+                self.out.ignored = self.out.ignored.saturating_add(1);
             } else if kind.is_dir() {
                 if depth < self.depth {
                     below.push((entry.path(), path, depth.saturating_add(1)));
@@ -241,7 +180,6 @@ pub fn files(tree: &Path, root: &Path, glob: Option<&str>, bounds: &Bounds<'_>) 
         bounds,
         depth: deepest(glob),
         todo: VecDeque::from([(root.to_path_buf(), rel.to_owned(), depth)]),
-        aside: Vec::new(),
         out: Walked::default(),
     }
     .run()

@@ -186,6 +186,15 @@ counts them; the two walks share the rule. No kernel changes: `complete`
 keeps its meaning over the universe that is walked, and the declared-out
 line is the remainder law U asks for.
 
+**The law of what is left out** (23 December 2026). A folder is left out only
+if it holds nothing tracked and Git ignores it whole: every file in it now,
+and any file written there later. A folder whose files merely all match a
+pattern today is walked. It is a property of Git's rules, not of a kernel, so
+it is held by a test over generated trees
+(`a_folder_left_out_holds_only_what_git_ignores_now_and_later`) rather than a
+proof. A command that could write and changed nothing elsewhere is not
+`changed nothing on disk`.
+
 ## Alternatives
 
 - *Prove only the decision and let the host build the edited bytes.* Rejected:

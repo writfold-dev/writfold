@@ -58,6 +58,8 @@ fn run(tool: &Search, subject: &str, args: serde_json::Value) -> Outcome {
 #[test]
 fn matches_come_in_sorted_path_and_file_order_with_ignored_files_counted_not_read() -> TestResult {
     let (_dir, found) = tree("basic")?;
+    // A second file under the ignored `out/`: the folder still counts once.
+    std::fs::write(found.join("out/more.txt"), "TODO generated\n").map_err(|e| e.to_string())?;
     let tool = Search {
         trees: Default::default(),
         stops: Default::default(),

@@ -318,7 +318,7 @@ impl Tool for Run {
             self.roots_note(&mut text);
             return failed(text);
         }
-        let (before, cached) = self.known.before(&tree, self.seen.writes(), !write);
+        let (before, cached) = self.known.before((&tree, &kb), self.seen.writes(), !write);
         let stop = self.stops.flag(call.id, call.agent);
         let command = launch(
             (open, write, network),
@@ -344,9 +344,8 @@ impl Tool for Run {
         }
         self.roots_note(&mut text);
         said::report(
-            (ended, open, want.timeout),
-            attributed.0,
-            &attributed.1,
+            (ended, open, write || !more.write.is_empty(), want.timeout),
+            (attributed.0, &attributed.1, &attributed.2),
             &mut text,
         )
     }
@@ -363,9 +362,10 @@ impl Run {
         (before, cached): (&Arc<inventory::Inventory>, bool),
         (cut, write): (bool, bool),
         (call, text): (CallId, &mut String),
-    ) -> (Attribution, Vec<PathBuf>) {
-        let after = Arc::new(inventory::take(tree));
+    ) -> (Attribution, Vec<PathBuf>, Vec<PathBuf>) {
+        let after = Arc::new(inventory::take_after(tree, kb, before));
         let changed = inventory::changed(before, &after);
+        let unseen = inventory::unseen(before, &after);
         for path in &changed {
             self.seen.moved(&tree.join(path));
         }
@@ -381,7 +381,7 @@ impl Run {
         if unowned {
             text.push_str("\nthe tree differs from where the last command left it; the cause is unknown and is not attributed to this command\n");
         }
-        (attributed, changed)
+        (attributed, changed, unseen)
     }
 }
 
