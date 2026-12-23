@@ -186,7 +186,7 @@ pub(super) fn lines(
         (1, "Keep editing", "back to the first request"),
     ] {
         let on = boxed.review_focus == at;
-        let number = format!("{}  ", at + 1);
+        let number = format!("{}  ", at.saturating_add(1));
         let label = format!("{label:<14}");
         let head = [(Tone::Dim, number.as_str()), (Tone::Strong, label.as_str())];
         let tone = if on { Tone::Plain } else { Tone::Dim };

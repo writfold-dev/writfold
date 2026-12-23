@@ -61,6 +61,9 @@ pub struct Declared {
     /// `[usage] record`: whether responses are added to the record of use,
     /// and the line (#883). A project file can only say `false`.
     pub record: Option<(bool, usize)>,
+    /// `[usage] ask`: whether the Codex CLI is asked what is left on a
+    /// plan, and the line (#1114). A project file can only say `false`.
+    pub ask: Option<(bool, usize)>,
     /// `[instructions] load`: whether instruction files are given to the
     /// model, and the line (#846). Only the operator's own file may say it.
     pub instructions: Option<(bool, usize)>,
@@ -131,12 +134,18 @@ impl Declared {
         known.ok_or_else(|| format!("`[{name}]` is not a table of this file"))
     }
 
-    /// `[usage] record` (#883).
-    fn record(&mut self, value: &str, line: usize) -> Result<(), String> {
+    /// A true-or-false key: `[usage] record` (#883) and `ask` (#1114), and
+    /// `[instructions] load` (#846).
+    fn switch(&mut self, key: &str, value: &str, line: usize) -> Result<(), String> {
         let on = value
             .parse::<bool>()
-            .map_err(|why| format!("`record` is true or false: {why}"))?;
-        self.record = Some((on, line));
+            .map_err(|why| format!("`{key}` is true or false: {why}"))?;
+        let set = match key {
+            "ask" => &mut self.ask,
+            "load" => &mut self.instructions,
+            _ => &mut self.record,
+        };
+        *set = Some((on, line));
         Ok(())
     }
 
@@ -280,14 +289,10 @@ pub fn parse(text: &str) -> Result<Declared, String> {
             ("compact", "at") => {
                 declared.compact = Some((At::read(value).map_err(|why| at(&why))?, n + 1));
             }
-            ("instructions", "load") => {
-                let load = value
-                    .parse::<bool>()
-                    .map_err(|why| at(&format!("`load` is true or false: {why}")))?;
-                declared.instructions = Some((load, n + 1));
+            ("usage", "record" | "ask") | ("instructions", "load") => {
+                (declared.switch(key, value, n + 1)).map_err(|why| at(&why))?
             }
             ("reports", key) => (declared.reports(key, value, n + 1)).map_err(|why| at(&why))?,
-            ("usage", "record") => declared.record(value, n + 1).map_err(|why| at(&why))?,
             ("outside", "never") => declared.never = strings(value).map_err(|why| at(&why))?,
             _ => return Err(at(&format!("`{key}` is not read here"))),
         }

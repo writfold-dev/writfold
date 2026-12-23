@@ -102,6 +102,8 @@ mod tests {
     use super::*;
     use std::process::Command;
 
+    use crate::testdir::Dir;
+
     type TestResult = Result<(), String>;
 
     fn git(cwd: &Path, args: &[&str]) -> TestResult {
@@ -119,23 +121,23 @@ mod tests {
         }
     }
 
-    fn scratch(name: &str) -> Result<PathBuf, String> {
-        let dir =
-            std::env::temp_dir().join(format!("writfold-gitdir-{}-{name}", std::process::id()));
-        let _ = std::fs::remove_dir_all(&dir);
-        std::fs::create_dir_all(dir.join("main")).map_err(|e| e.to_string())?;
-        let dir = std::fs::canonicalize(&dir).map_err(|e| e.to_string())?;
+    /// A repository under a folder that goes when the first value is
+    /// dropped, and that folder's real path.
+    fn scratch(name: &str) -> Result<(Dir, PathBuf), String> {
+        let held = Dir::new(&format!("gitdir-{name}")).map_err(|e| e.to_string())?;
+        std::fs::create_dir_all(held.join("main")).map_err(|e| e.to_string())?;
+        let dir = std::fs::canonicalize(&held).map_err(|e| e.to_string())?;
         git(&dir.join("main"), &["init", "-q"])?;
         git(
             &dir.join("main"),
             &["commit", "-q", "--allow-empty", "-m", "one"],
         )?;
-        Ok(dir)
+        Ok((held, dir))
     }
 
     #[test]
     fn a_worktree_and_a_submodule_name_their_directories_and_a_main_checkout_none() -> TestResult {
-        let dir = scratch("kinds")?;
+        let (_held, dir) = scratch("kinds")?;
         let main = dir.join("main");
         assert_eq!(outside(&main), Vec::<PathBuf>::new());
         git(&main, &["worktree", "add", "-q", "../side"])?;
@@ -152,7 +154,6 @@ mod tests {
             outside(&outer.join("inner")),
             [outer.join(".git/modules/inner")]
         );
-        let _ = std::fs::remove_dir_all(&dir);
         Ok(())
     }
 
@@ -168,7 +169,7 @@ mod tests {
 
     #[test]
     fn a_pointer_to_a_folder_that_does_not_name_this_tree_back_is_not_believed() -> TestResult {
-        let dir = scratch("forged")?;
+        let (_held, dir) = scratch("forged")?;
         let write = |path: PathBuf, text: String| {
             let _ = path.parent().map(std::fs::create_dir_all);
             std::fs::write(path, text).map_err(|e| e.to_string())
@@ -184,7 +185,6 @@ mod tests {
             write(tree.join(".git"), format!("gitdir: ../{target}\n"))?;
             assert_eq!(outside(&tree), Vec::<PathBuf>::new(), "{target}");
         }
-        let _ = std::fs::remove_dir_all(&dir);
         Ok(())
     }
 }

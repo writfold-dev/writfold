@@ -34,6 +34,7 @@ TAB = {
     'leaf': ('#262420', '#FAF8F2', True),
 }
 FONT = "ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace"
+SHEET = '#0F0E0D'  # the ground between the frames of a sheet
 CW, LH, PAD, SIZE = 8.4, 22, 18, 14  # cell width, row height, frame padding, font size
 
 # --- the row painter: tone letters to marked-up rows ------------------------------------------
@@ -130,7 +131,7 @@ def status(tone, text, width):
                 segs.append(('', field[:-1]))
             elif field.startswith('ctx ') and field.endswith('%'):
                 segs += [('', field + ' '), ('meter:' + field[4:-1], ' ' * 8)]
-            elif field.startswith('owes') or 'uncertain' in field:
+            elif field.startswith('owes') or 'uncertain' in field or field.endswith('%'):
                 segs.append(('warn', field))
             else:
                 segs.append(('ac' if field == 'confirm' else '', field))
@@ -261,6 +262,20 @@ def marked_up(text, width):
     return fill, out + e(text[at:])
 
 
+# A tone or fill mark. Only an `x` row reads them; one that any row would print is refused.
+TONE_MARKS = 'b sub em rev here wait yes no leaf dim f ac am ok err warn ho code h1 h2 h3'.split()
+UNREAD = re.compile(r'\{(?:%s):|\{(?:band|focus|leaf|leaffocus)\}' % '|'.join(TONE_MARKS))
+
+
+def unread(tone, text):
+    """The mark `text` would print as it is written, if any."""
+    if tone == 'x':
+        text = text[text.index('}') + 1:] if any(text.startswith(m) for m in FILLS) else text
+        text = SPAN.sub(lambda m: m[2] if m[1] in TONE_MARKS else m[0], text)
+    found = UNREAD.search(text) or (tone == 'x' and SPAN.search(text))
+    return found.group() if found else None
+
+
 def rows(lines, width=WIDTH):
     """Marked-up rows of a frame: (row class, markup); a blank line is (None, '')."""
     out = []
@@ -269,6 +284,8 @@ def rows(lines, width=WIDTH):
         if not line:
             out.append((None, ''))
             continue
+        if mark := unread(tone, text):
+            raise SystemExit(f'the mark {mark!r} is not read in the row {line!r}')
         if tone == '=':
             painted = [('hr', '')]
         elif tone == '~':
@@ -360,6 +377,10 @@ def svg(lines, width=WIDTH, title=''):
             if behind:
                 inset = 1 if behind[0] == PAL['fg'] else 0  # a tab fills its cells, a selection leaves a hair
                 back.append(f'<rect x="{x + col * CW:.1f}" y="{top + inset}" width="{len(data) * CW:.1f}" height="{LH - 2 * inset}" fill="{behind[0]}"/>')
+            for n, sign in enumerate(data):  # few fonts have this sign, so it is drawn
+                if sign == '⎿':
+                    text.append(f'<path d="M{x + (col + n + .4) * CW:.1f} {top + 2}v11h{CW * .6:.1f}" fill="none" stroke="{color}" stroke-width="1.3"/>')
+            data = data.replace('⎿', ' ')
             if data.strip():
                 weight = ' font-style="italic"' if bold == 'slant' else ' font-weight="700"' if bold else ''
                 spans.append(f'<tspan x="{x + col * CW:.1f}" fill="{color}"{weight}>{e(data)}</tspan>')
@@ -374,13 +395,56 @@ def svg(lines, width=WIDTH, title=''):
             + '\n'.join(back + text) + '\n</g>\n</svg>\n')
 
 
+def sheet(scenes, title, columns=2):
+    """One picture of several frames, each under its title, filled into the shortest column."""
+    gap, head, side = 28, 34, round(WIDTH * CW + 2 * PAD)
+    tall, parts = [gap] * columns, []
+    for s in scenes:
+        n = tall.index(min(tall))
+        x, y = gap + n * (side + gap), tall[n]
+        frame = svg(s['rows'], s['width'], s['title']).rstrip('\n')
+        h = int(re.search(r'height="(\d+)"', frame)[1])
+        parts.append(f'<text x="{x}" y="{y + 20}" font-family="{FONT}" font-size="16" font-weight="700" fill="{PAL["hi"]}">{e(s["title"])}</text>')
+        parts.append(frame.replace('<svg ', f'<svg x="{x}" y="{y + head}" ', 1))
+        tall[n] = y + head + h + gap
+    w, h = gap + columns * (side + gap), max(tall)
+    return (f'<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" viewBox="0 0 {w} {h}" role="img" aria-label="{e(title)}">\n'
+            f'<title>{e(title)}</title>\n<rect width="{w}" height="{h}" fill="{SHEET}"/>\n' + '\n'.join(parts) + '\n</svg>\n')
+
+
+def story(source, columns=2):
+    """`src/NAME.story.txt` as one picture: numbered moments in reading order, each with its sentence.
+    A title and an introduction, then scenes as `parse_screens` reads them."""
+    top = [line for line in source.read_text().split('\n## ')[0].split('\n') if line]
+    title, says, scenes = top[0].removeprefix('# '), top[1], parse_screens(source)
+    side = round(max(s['width'] for s in scenes) * CW + 2 * PAD)
+    gap, head, y = 40, 62, 128
+    label = lambda x, y, size, tone, text, bold='': f'<text x="{x}" y="{y}" font-family="{FONT}" font-size="{size}"{bold} fill="{PAL[tone]}">{e(text)}</text>'
+    heavy = ' font-weight="700"'
+    parts = [label(gap, 58, 28, 'hi', title, heavy), label(gap, 88, 16, 'dim', says)]
+    for at in range(0, len(scenes), columns):
+        tall = 0
+        for n, s in enumerate(scenes[at:at + columns]):
+            x = gap + n * (side + gap)
+            frame = svg(s['rows'], s['width'], s['title']).rstrip('\n')
+            tall = max(tall, int(re.search(r'height="(\d+)"', frame)[1]))
+            parts.append(label(x, y + 24, 30, 'ac', str(at + n + 1), heavy))
+            parts.append(label(x + 34, y + 14, 17, 'hi', s['title'], heavy))
+            parts.append(label(x + 34, y + 38, 14, 'dim', s['lede']))
+            parts.append(frame.replace('<svg ', f'<svg x="{x}" y="{y + head - 8}" ', 1))
+        y += head + tall + gap
+    w = gap + columns * (side + gap)
+    return (f'<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{y}" viewBox="0 0 {w} {y}" role="img" aria-label="{e(title)}">\n'
+            f'<title>{e(title)}</title>\n<rect width="{w}" height="{y}" fill="{SHEET}"/>\n' + '\n'.join(parts) + '\n</svg>\n')
+
+
 # --- sources ----------------------------------------------------------------------------------
 def linked(text):
-    return re.sub(r'#(\d+)', lambda m: f'[#{m[1]}]({ISSUES}{m[1]})', text)
+    return re.sub(r'(?<![\w`])#(\d+)', lambda m: f'[#{m[1]}]({ISSUES}{m[1]})', text)
 
 
 def parse_screens(path):
-    """Scenes: `## id | Title | state | caption [| COLUMNS] [| shot]`, a lede line, then rows."""
+    """Scenes: `## id | Title | state | caption [| COLUMNS] [| shot] [| sheet]`, a lede line, then rows."""
     out = []
     for block in re.split(r'^## ', path.read_text(), flags=re.M)[1:]:
         head, *body = block.split('\n')
@@ -389,7 +453,8 @@ def parse_screens(path):
         while rows_ and not rows_[-1]:
             rows_.pop()
         out.append(dict(id=id_, title=title, state=state, caption=caption, lede=body[0], rows=rows_,
-                        width=next((int(f) for f in flags if f.isdigit()), WIDTH), shot='shot' in flags))
+                        width=next((int(f) for f in flags if f.isdigit()), WIDTH), shot='shot' in flags,
+                        sheet='sheet' in flags))
     return out
 
 
@@ -446,8 +511,11 @@ def parse_history(path):
 
 # --- outputs ----------------------------------------------------------------------------------
 # Pages whose source starts with `# Title`, a blank line and an introduction, before its first scene.
-PAGES = [name for name in ('agents', 'status', 'usage', 'start', 'select', 'approval') if (HERE / f'src/{name}.txt').exists()]
+PAGES = [name for name in ('agents', 'status', 'usage', 'start', 'select', 'approval', 'paths') if (HERE / f'src/{name}.txt').exists()]
 STATE = {'built': 'built', 'partial': 'partly built', 'planned': 'planned'}
+
+
+PAGES += [name for name in ('providers',) if (HERE / f'src/{name}.txt').exists()]
 
 
 def write(files, path, text):
@@ -509,6 +577,11 @@ def build():
             page += [f'<a id="{s["id"]}"></a>', f'## {s["title"]}', '',
                      f'**{STATE[s["state"]].capitalize()}.** {linked(s["caption"])}{f" Drawn at {s['width']} columns." if s["width"] != WIDTH else ""}', '', s['lede'], '',
                      f'![{s["title"]}]({name}/{s["id"]}.svg)', '']
+        if (moments := HERE / f'src/{name}.story.txt').exists():
+            write(files, f'{name}/story.svg', story(moments))
+        chosen = [s for s in scenes if s['sheet']]
+        if chosen:
+            write(files, f'{name}/onepage.svg', sheet(chosen, f'{head[0].removeprefix("# ")}: the main frames'))
         write(files, f'{name}.md', '\n'.join(page))
     # decisions
     page = ['# The operator\'s boxes', '',

@@ -11,6 +11,6 @@
 <text y="209" xml:space="preserve"><tspan x="34.8" fill="#918D84">no request yet this session</tspan></text>
 <text y="253" xml:space="preserve"><tspan x="34.8" fill="#FAF8F2" font-weight="700">Sign-in</tspan></text>
 <text y="275" xml:space="preserve"><tspan x="34.8" fill="#918D84">OpenAI · Using ChatGPT plan · see and limit its use at https://chatgpt.com/settings/usage</tspan></text>
-<text y="385" xml:space="preserve"><tspan x="18.0" fill="#918D84">{dim:usage · session · ← → tab · esc or q back}</tspan></text>
+<text y="385" xml:space="preserve"><tspan x="18.0" fill="#918D84">usage · session · ← → tab · esc or q back</tspan></text>
 </g>
 </svg>

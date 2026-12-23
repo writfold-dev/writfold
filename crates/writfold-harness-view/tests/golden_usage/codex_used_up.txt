@@ -1,0 +1,76 @@
+######## 100x18
+  Usage     ❯ Overview     Session     Models                   gpt-6.3-astra · Using ChatGPT plan
+────────────────────────────────────────────────────────────────────────────────────────────────────
+
+  What is left
+
+  OpenAI      ChatGPT plan · Pro                                               as Codex said · 14:02
+    weekly        0% left   ▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱  resets Fri 25 Dec 14:02
+    5 hours       82% left  ▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▱▱▱▱▱▱  resets today 17:32
+    Spark weekly  95% left  ▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▱▱  resets Fri 25 Dec 14:02
+    saved         2 resets  the first expires 2 Jan
+    credits       12.50 left
+    next: use a saved reset in ChatGPT
+
+  Today       7 requests  2.2M tokens
+
+  This session                           Activity           2 weeks to 22 Dec 2026 · tokens by day
+  no request yet this session                  Dec
+usage · overview · rows 1–15 of 31 · ← → tab · ↑↓ scroll · r asks again · esc or q back
+######## 80x18
+  Usage     ❯ Overview     Session     Models                    gpt-6.3-astra
+────────────────────────────────────────────────────────────────────────────────
+
+  What is left
+
+  OpenAI      ChatGPT plan · Pro                           as Codex said · 14:02
+    weekly        0% left   ▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱  resets Fri 25 Dec 14:02
+    5 hours       82% left  ▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▱▱▱▱  resets today 17:32
+    Spark weekly  95% left  ▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▱  resets Fri 25 Dec 14:02
+    saved         2 resets  the first expires 2 Jan
+    credits       12.50 left
+    next: use a saved reset in ChatGPT
+
+  Today       7 requests  2.2M tokens
+
+  Activity         2 weeks to 22 Dec 2026 · tokens the provider reported, by day
+        Dec
+rows 1–15 of 39 · esc or q back
+######## 60x18
+  Usage     ❯ Overview     Session     Models
+────────────────────────────────────────────────────────────
+
+  What is left
+
+  OpenAI      ChatGPT plan · Pro       as Codex said · 14:02
+    weekly    0% left   ▱▱▱▱▱▱▱▱▱▱▱▱▱▱  Fri 25 Dec 14:02
+    5 hours   82% left  ▰▰▰▰▰▰▰▰▰▰▰▱▱▱  today 17:32
+    1 more limit on a wider screen
+    saved     2 resets  the first expires 2 Jan
+    credits   12.50 left
+    next: use a saved reset in ChatGPT
+
+  Today       7 requests  2.2M tokens
+
+  Activity            2 weeks to 22 Dec 2026 · tokens by day
+        Dec
+rows 1–15 of 39 · esc or q back
+######## 100x18 ascii
+  Usage     > Overview     Session     Models                   gpt-6.3-astra - Using ChatGPT plan
+----------------------------------------------------------------------------------------------------
+
+  What is left
+
+  OpenAI      ChatGPT plan - Pro                                               as Codex said - 14:02
+    weekly        0% left   ..................................  resets Fri 25 Dec 14:02
+    5 hours       82% left  ############################......  resets today 17:32
+    Spark weekly  95% left  ################################..  resets Fri 25 Dec 14:02
+    saved         2 resets  the first expires 2 Jan
+    credits       12.50 left
+    next: use a saved reset in ChatGPT
+
+  Today       7 requests  2.2M tokens
+
+  This session                           Activity           2 weeks to 22 Dec 2026 - tokens by day
+  no request yet this session                  Dec
+usage - overview - rows 1-15 of 31 - <- -> tab - up/down scroll - r asks again - esc or q back

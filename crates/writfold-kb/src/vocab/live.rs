@@ -85,10 +85,25 @@ pub fn held(value: Option<&Value>) -> Held {
     }
 }
 
-/// Whether `key` is there in a record's raw JSON. `typed`: a field of the
-/// record's kind chain declares the key, so `false` is a value.
-pub fn present(raw: Option<&Value>, key: &str, typed: bool) -> bool {
-    writfold_core::vocab::present(held(raw.and_then(|r| r.get(key))), typed)
+/// What the record's kind chain declares a key to be.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum Typed {
+    /// No field: `false` is no value.
+    No,
+    /// A field of one value.
+    Value,
+    /// A list field: a non-empty array of any items is there (#940).
+    List,
+}
+
+/// Whether `key` is there in a record's raw JSON.
+pub fn present(raw: Option<&Value>, key: &str, typed: Typed) -> bool {
+    let value = raw.and_then(|r| r.get(key));
+    let held = match (value, typed) {
+        (Some(Value::Array(items)), Typed::List) => Held::List(!items.is_empty()),
+        _ => held(value),
+    };
+    writfold_core::vocab::present(held, typed != Typed::No)
 }
 
 #[cfg(test)]
@@ -123,12 +138,14 @@ mod tests {
             "f": ["x"], "g": [1], "h": 0, "i": "x", "j": false});
         let raw = Some(&raw);
         for key in ["a", "b", "c", "d", "e", "g", "j", "missing"] {
-            assert!(!present(raw, key, false), "{key}");
+            assert!(!present(raw, key, Typed::No), "{key}");
         }
         for key in ["f", "h", "i"] {
-            assert!(present(raw, key, false), "{key}");
+            assert!(present(raw, key, Typed::No), "{key}");
         }
-        assert!(present(raw, "c", true) && present(raw, "j", true));
-        assert!(!present(None, "i", true));
+        assert!(present(raw, "c", Typed::Value) && present(raw, "j", Typed::Value));
+        assert!(!present(None, "i", Typed::Value));
+        // A list field takes items of any type (#940).
+        assert!(present(raw, "g", Typed::List) && !present(raw, "a", Typed::List));
     }
 }

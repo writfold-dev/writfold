@@ -224,9 +224,10 @@ pub fn report(
             cite_row(cite, checked, name),
         )?);
     }
-    let ttl = past_ttl(session, scope)?;
-    flagged += ttl.len();
-    rows.extend(ttl);
+    let assets = super::stale_assets::report(session, scope)?;
+    flagged += assets.past;
+    unverifiable += assets.unverifiable;
+    rows.extend(assets.rows);
     let regressions = regressions(session)?;
     flagged += regressions.len();
     rows.extend(regressions);
@@ -339,30 +340,6 @@ fn never_note(session: &Session<'_>, cites: &[Cite]) -> Result<Option<String>> {
         listed.join(", "),
         stale::kinds::DIR
     )))
-}
-
-/// Assets whose `verified_at + ttl` has passed.
-fn past_ttl(session: &Session<'_>, scope: Option<&str>) -> Result<Vec<Row>> {
-    let assets = query::records(&session.conn, "kind = 'asset' ORDER BY id", &[])?;
-    let project = scope.filter(|s| !s.contains('/'));
-    Ok(assets
-        .iter()
-        .filter(|rec| project.is_none_or(|p| rec.list("projects").iter().any(|q| q == p)))
-        .filter(|rec| {
-            rec.field("verified_at")
-                .and_then(|v| time::expired(&v, rec.field("ttl").as_deref(), session.now))
-                == Some(true)
-        })
-        .map(|rec| {
-            let mut row = record_row(session, rec);
-            row.text = format!(
-                "verified_at {} ttl {}",
-                rec.field("verified_at").unwrap_or_default(),
-                rec.field("ttl").unwrap_or_default()
-            );
-            row
-        })
-        .collect())
 }
 
 /// Investigations opened after a signature they cite was marked fixed.

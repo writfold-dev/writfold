@@ -199,9 +199,11 @@ fn a_years_record_is_read_off_the_screens_thread_and_drawn() -> io::Result<()> {
             input: Some(1_000 + back),
             cached: Some(10),
             output: Some(10),
+            written: None,
+            after: None,
         };
         for n in 0..40 {
-            let line = crate::usage::line::Line::response(n, day.clone(), "key", "m", used);
+            let line = crate::usage::line::Line::response(n, day.clone(), "key", "m", used, None);
             record.put(&line);
         }
     }

@@ -316,7 +316,7 @@ pub fn emit(answer: &Answer, frame: &Frame, scope: &Scope<'_>) -> Result<Output>
             None => omitted_by.push((name, 1)),
         }
     }
-    let delivered = delivery::account(answer, &page);
+    let delivered = delivery::account(answer, &page).cut(answer, &page, frame.budget);
     let partial = answer.partial
         || delivered.partial
         || answer.unknown.is_some()

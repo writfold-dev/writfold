@@ -32,7 +32,13 @@ pub(super) fn listing(entry: &Value, part: &Part) -> Vec<String> {
         Part::Field(_) => "fields",
         Part::State(_) => "states",
         Part::Edge(..) => "edges",
-        Part::End(_) => return vec!["from".to_owned(), "to".to_owned()],
+        Part::End(_) => {
+            // A relation with `pairs` has neither (#941).
+            let held = ["from", "to"]
+                .into_iter()
+                .filter(|k| entry.get(k).is_some());
+            return held.map(str::to_owned).collect();
+        }
     };
     let text = |i: &Value, key: &str| i[key].as_str().map(str::to_owned);
     let one = |i: &Value| match part {

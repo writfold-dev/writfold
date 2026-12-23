@@ -2042,6 +2042,36 @@ MUTANTS = (
            "        State::Landing => Some(needs(false, false, false, false, false)),\n"
            "        State::Regressed | State::Other => None,",
            ("Writfold.Core.Decision.step_spec",)),
+    # law V (#938): `null` fits exactly where the field allows it
+    Mutant("valued-null-always", "vocab/value.rs",
+           "            if nullable {\n                Fact::Met\n            } else {\n                Fact::Unmet\n            }",
+           "            Fact::Met",
+           ("Writfold.Core.Vocab.valued_spec",)),
+    # law V (#938): one bad item decides
+    Mutant("each-bad-item-skipped", "vocab/value.rs",
+           "            Fact::Unmet => return Fact::Unmet,\n            Fact::Unknown => unread = true,",
+           "            Fact::Unmet => {}\n            Fact::Unknown => unread = true,",
+           ("Writfold.Core.Vocab.each_loop_spec",)),
+    # law V (#938): an item that was not read is not a fit
+    Mutant("each-unread-fits", "vocab/value.rs",
+           "            Fact::Unknown => unread = true,",
+           "            Fact::Unknown => {}",
+           ("Writfold.Core.Vocab.each_loop_spec",)),
+    # law V (#938): a value that is no list does not fit a list
+    Mutant("each-no-list-fits", "vocab/value.rs",
+           "    if !list {\n        return Fact::Unmet;",
+           "    if !list {\n        return Fact::Met;",
+           ("Writfold.Core.Vocab.each_spec",)),
+    # law V (#938): a pair takes a link with both sides, not one
+    Mutant("paired-one-side", "vocab/value.rs",
+           "                Fact::Met => return Fact::Met,\n                Fact::Unknown => open = true,\n                Fact::Unmet => {}",
+           "                Fact::Met => return Fact::Met,\n                Fact::Unknown => open = true,\n                Fact::Unmet => return Fact::Met,",
+           ("Writfold.Core.Vocab.paired_loop_spec",)),
+    # law V (#938): a pair still open is not a misfit
+    Mutant("paired-open-forgotten", "vocab/value.rs",
+           "                Fact::Met | Fact::Unknown => open = true,",
+           "                Fact::Met | Fact::Unknown => {}",
+           ("Writfold.Core.Vocab.paired_loop_spec",)),
     # law V (#275): where nothing is declared, a word is free
     Mutant("silence-closes", "vocab.rs",
            "        Fact::Unmet => Fit::Free,",

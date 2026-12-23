@@ -325,3 +325,37 @@ fn goldens_of_the_example_and_of_no_vocabulary() -> TestResult {
     golden("vocab-normal-none.json", &text)?;
     Ok(())
 }
+
+/// `format` and `nullable` are written only where they are declared, so a
+/// vocabulary without them keeps every `def` and its identity (#939).
+#[test]
+fn a_vocabulary_without_format_or_nullable_keeps_its_digests() -> TestResult {
+    let at = writfold_runtime::testdir::Dir::new("normal-unformed")?;
+    let field = "[field.size]\ntype = \"string\"\n";
+    let plain = kind("thing", field);
+    tree(&at, &[("kinds/thing.toml", &plain)])?;
+    let before = document_of(&at)?;
+    assert_eq!(
+        before["identity"],
+        "ddea88f939aef50acac1fe0eed8258588b6c43b1a4f1e6948406220cea06dd10"
+    );
+    let off = kind("thing", &format!("{field}nullable = false\n"));
+    tree(&at, &[("kinds/thing.toml", &off)])?;
+    // The identity is of the files' bytes; the `def` is of what they declare.
+    assert_eq!(
+        document_of(&at)?["kinds"][0]["def"],
+        before["kinds"][0]["def"]
+    );
+    for (line, key) in [
+        ("nullable = true", "nullable"),
+        ("format = \"date\"", "format"),
+    ] {
+        let on = kind("thing", &format!("{field}{line}\n"));
+        tree(&at, &[("kinds/thing.toml", &on)])?;
+        let after = document_of(&at)?;
+        assert!(after["kinds"][0]["fields"][0].get(key).is_some(), "{key}");
+        assert_ne!(after["kinds"][0]["def"], before["kinds"][0]["def"], "{key}");
+    }
+    assert!(before["kinds"][0]["fields"][0].get("format").is_none());
+    Ok(())
+}

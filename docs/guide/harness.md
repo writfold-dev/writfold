@@ -441,6 +441,8 @@ Every result ends with one line the host writes after the tool returned:
 | `source=` | `path@COMMIT#La-Lb` for a read of a clean tracked file, `path@worktree#La-Lb` when the file differs from the commit, is untracked or is ignored; `ROOT@COMMIT` or `ROOT@worktree` for a `search`, naming the root searched; `kb:VERB` for a `kb` call; `none` |
 | `record=` | the ledger line written for the call (`ledger:SESSION#N`); a tool cannot supply it |
 
+**Line numbers** ([#968](https://github.com/writfold-dev/writfold/issues/968)). Each line of a `read` result stands after its number and `│`, right-aligned to the last number shown, so a line can be cited or quoted without a second search. The gutter is the host's and not the file's: the receipt, the digest and what counts as read are over the file's bytes, and `edit`'s `before` takes the text without it. A `before` in which every line has a gutter, and which the file does not hold, is refused with that step; it is never stripped in silence. `"plain": true` returns the bytes as they are. A retained result (`read result:<call>`) is numbered like a file; a child's transcript (`read agent:<id>`) and a skill's text are not.
+
 A `read` range that is not one (`9-5`, `L0`, words) or that starts after the file's last line is refused with a `next:` line naming the lines the file has; it is never read as the whole file. A `kb` line is split into words at blanks, with text in single or double quotes kept as one word (`kb find "timeout default"`); a quote left open is refused.
 
 What `read` may claim is the proved `native::receipt::cover` over the proved byte `extent`. A read whose coverage is unknown, or that failed, is recorded as a plain tool call and never meets a `saw:` requirement (`native::receipt::saw`).
@@ -659,17 +661,29 @@ exist is not sent; the harness says so and names `/help`.
 
 It has three tabs. `←` `→`, Tab, Shift+Tab and `1` `2` `3` choose one.
 
-- **Overview**, where it opens: the limits (on a ChatGPT plan, that OpenAI states none in its responses, with the page that shows them; with an API key, that the stated ones are not read yet; no meter is drawn), a calendar of your use by day, four figures under it, this session in a few rows and the record by model. From 96 columns they stand in two columns; narrower, in one that scrolls.
+- **Overview**, where it opens: what is left (below) and today's use across the top; then a calendar of your use by day, four figures under it, this session in a few rows and the record by model. From 96 columns those stand in two columns; narrower, in one that scrolls.
 - **Session**: the main agent's context (the share of the window in use and where a cut is due), a table with each agent's requests and tokens as the provider reported them, with their sums, and how you are signed in. A count the provider did not report is blank and the row says `not reported`.
 - **Models**: the whole record by model: each model's share of the tokens, its requests, the days it was used and its tokens in, cached and out; then what was not counted and where the record is.
 
+Beside the tokens read from the provider's cache, the Session tab says their share of the tokens in, for each agent and for their sum, where the provider reported the count. Where it also reports tokens written to the cache, a row under the table says them. The session's journal holds both, and for each response the seconds since that agent's previous request.
+
+**What goes back to the provider.** Each response's own output items, its reasoning among them, are sent back as they came with the next request, so the model goes on from its reasoning and the request starts with the one before it, byte for byte. The reasoning is encrypted by the provider: Writfold keeps it in the session's journal, never shows it, leaves it out of a `--record` recording, and sends it only to the provider, account and model that made it. After `/model` or a different sign-in those items are dropped and a row says `cache break`; a cut and a rewind also start anew. If the provider refuses an item, the row says so and the request is sent once more without them. A child starts with none of its parent's.
+
 `↑` `↓` or `j` `k`, PgUp, PgDn, `g`, `G` and the wheel scroll when the screen is short. `Esc`, `q` or `Ctrl+C` go back. Nothing you type there reaches the prompt. When an agent needs your answer the screen closes and shows the box. `--prompt /usage` prints the Session tab's rows. No price is shown. On a ChatGPT plan the Session tab names the page where OpenAI shows and limits your use, and repeats what the provider said if it refused a request for the limit.
+
+**What is left.** A row a window: the share **left**, a meter that empties as you use it, and when it starts again (`resets today 17:32`, `resets Fri 25 Dec 14:02`), then the resets you have saved and your credits, as far as each was stated. `weekly` is a window of seven days, and a window with a length of another kind is named by it (`5 hours`, `monthly`). The row above them says who stated the numbers and when. Nothing is guessed: `100% left` is said only when nothing was used, `0% left` only when all was, a window whose reset time has passed says so and draws no meter, and with no statement there is no number at all.
+
+- **On an API key** OpenAI states `requests` and `tokens` in its response headers (`as OpenAI stated them with request 18 of main`), with what is left of what. Before the first request of a session the newest statement in the record is shown, marked as from an earlier session.
+- **On a ChatGPT plan** its responses state no limit, so the numbers are Codex's (`as Codex said`, [below](#what-is-left-on-a-plan)). Without them the section says why and what to do: Codex is not installed (install it, then run `codex login`), is not signed in (`codex login`, then `r` here), did not answer, or is only found inside the project, where it is not run; the page where OpenAI shows your limits is named each time. A question that fails keeps the numbers of the last one that answered, with their time and the failure under them; the status line keeps its share until that window's reset time has passed. If Codex is signed in to another account than Writfold, the section says so, with both addresses shortened (`b…@example.com`), and the status line shows no share from Codex, since it is not this session's; addresses are compared without regard to case and written nowhere.
+- A request refused for a limit is quoted there. Under 80 columns the word `resets` goes, and limits for single models are left out.
+
+`r` on the screen asks Codex again. Under the section, `Today` counts today's requests and tokens from the record of use.
 
 **The calendar** counts the input and output tokens the provider reported for each day, for every agent of every session on this machine since the record began (below). A column is a week, Monday first, the newest at the right, 52 at most. A day's level is the quarter of the busiest day in view that it reached, and the legend says each quarter's bound in tokens. With colours it is a small or large square in four tones; in sixteen colours or with `NO_COLOR`, a bar of four heights; without UTF-8, a digit. `·` is a day with no use, and a blank is a day before the record began or one to come.
 
 ### The record of use
 
-Each response of any agent adds one line to a file of yours, outside every repository: `$XDG_STATE_HOME/writfold/usage/YYYY-MM.jsonl`, else `~/.local/state/writfold/usage/`. The folder is readable by you alone. A line holds the time, the date where you are, the provider, how you were signed in (`plan` or `key`), the model, and the tokens the provider reported: in, of them cached, and out. A count it did not report is left out, not written as zero. No line holds a path, a repository, a session, a prompt, an account or a key.
+Each response of any agent adds one line to a file of yours, outside every repository: `$XDG_STATE_HOME/writfold/usage/YYYY-MM.jsonl`, else `~/.local/state/writfold/usage/`. The folder is readable by you alone. A line holds the time, the date where you are, the provider, how you were signed in (`plan` or `key`), the model, and the tokens the provider reported: in, of them cached, and out; with an API key, also the limits the response stated in its headers. A count it did not report is left out, not written as zero. No line holds a path, a repository, a session, a prompt, an account or a key.
 
 - **Several sessions** write the same file. Each line is one append, so lines do not mix. Where one session looked while another was writing, there may be an empty line, which is passed over.
 - **A crash in the middle of a write** can leave half a line. It is skipped and counted, and the next response starts on a line of its own.
@@ -685,6 +699,15 @@ record = false
 ```
 
 Deleting the folder loses the record and nothing else. A replayed recording of a provider adds no line.
+
+### What is left on a plan
+
+ChatGPT's sign-in states no limit to Writfold. OpenAI's own Codex CLI knows it, so on a plan the status line, `/usage` and `/model` ask the `codex` on your `PATH`, if you have one that is signed in (`codex login`): when `/usage` opens, on `r` there, when `/model` is typed, and for the status line while no turn runs, at most once in five minutes.
+
+- One `codex app-server` is started for one question, in an empty folder under Writfold's state directory, and stopped with everything it started when it has answered, after five seconds, or when the session ends.
+- It is told nothing of your project or session: no prompt, path or session ID, no `WRITFOLD_*` variable and no `OPENAI_API_KEY`. It starts no thread, so no model is called and nothing is spent.
+- A `codex` inside the work tree or the knowledge base is never run.
+- With an API key it is not asked. To turn the asking off, say `ask = false` under `[usage]` in your own harness file or a project's; a project's file cannot turn it on.
 
 ## A refusal
 
@@ -818,7 +841,7 @@ You do not have to write it by hand. In the `/model` list, `Ctrl+S` allows the m
 
 Where you see it:
 
-- A child on another model or effort than the main agent's has it after its name in the agent rows. A narrow terminal drops it before any number.
+- The agent rows are a table: name, model, words, numbers. A child on another model or effort than the main agent's has it in the model column; the cell is empty for the others, and with none there is no column. The column is at most 26 cells: a longer name loses the end of its id (`openai/gpt-6.3…·high`). While the main agent's turn runs a column only grows, so nothing moves as agents end or the focus scrolls; the columns are measured again when the turn ends or the terminal is resized. A narrow terminal cuts the words first, then the id, then shows the provider alone, and drops the column before the request count. The Session tab of `/usage` has the same column, and there main's row names its model too: the one of its last request. A child's cell is empty only on that model and effort.
 - An opened child's first row says its model, effort and who named it.
 - `/usage` names the model on each agent's line. When more than one model was used, it adds each model's share.
 - `/status` lists what a child may use.
@@ -843,6 +866,8 @@ The first says where the session is: the folder, the branch (`detached at 4f2a91
 The second says the model, `Using ChatGPT plan` while requests use it, the mode, and how full the main agent's context is. After those come the agents, what the turn still owes and the calls whose effect is unknown. `ctx` is the size the last response reported, over the window OpenAI documents for the model, rounded up. It is absent before the first response, after a context cut until the next response, and for a model the harness has no window for.
 
 The third says what the session is doing and the keys that act now. Once the context reaches `WRITFOLD_COMPACT_AT` it says that a cut is due; the cut is made when the turn ends.
+
+The second line also says what is left of a limit, as `weekly 38% left`: the longest window stated, or a shorter one once less than 20% of it is left. It is dim, yellow from 20% left and red when used up, as `weekly 0% left, resets Sat 14:00`. On an API key it comes from the newest response. On a ChatGPT plan it comes from Codex ([what is left on a plan](#what-is-left-on-a-plan)), which the harness asks while no turn runs and at most once in five minutes. With nothing stated, or once a window's reset time has passed, the line says nothing.
 
 A narrow terminal drops fields in a fixed order. What is owed, what is uncertain and a warning are never dropped.
 

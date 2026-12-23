@@ -6,6 +6,7 @@
 use serde_json::{Value, json};
 use writfold_harness::{
     engine::report::{How, Release, Tally},
+    event::{Event, Stated},
     id::{AgentId, CallId},
     tool::Status,
 };
@@ -66,9 +67,19 @@ pub fn tally_of(v: &Value) -> Result<Tally, String> {
 }
 
 /// A usage line's body (#850); a count the provider did not report is null.
-pub(super) fn usage(agent: u32, used: &writfold_harness::event::Used) -> Value {
-    json!({"agent": agent, "tokens": used.total, "input": used.input,
-           "cached": used.cached, "output": used.output})
+pub(super) fn usage(
+    agent: u32,
+    used: &writfold_harness::event::Used,
+    stated: Option<&Stated>,
+) -> Value {
+    let mut line = json!({"agent": agent, "tokens": used.total, "input": used.input,
+           "cached": used.cached, "output": used.output,
+           "written": used.written, "after": used.after});
+    if let Some(stated) = stated {
+        line["arrived"] = stated.at.into();
+        line["stated"] = super::stated::windows(stated);
+    }
+    line
 }
 
 /// The tokens of one.
@@ -78,8 +89,53 @@ pub(super) fn used(v: &Value) -> writfold_harness::event::Used {
         total: v["tokens"].as_u64(),
         input: v["input"].as_u64(),
         cached: v["cached"].as_u64(),
+        written: v["written"].as_u64(),
+        after: v["after"].as_u64(),
         output: v["output"].as_u64(),
     }
+}
+
+/// The lines of a response's counts and of its output items (#912).
+pub(super) fn response(event: &Event) -> Value {
+    match event {
+        Event::ModelUsage {
+            agent,
+            used,
+            stated,
+        } => json!({"usage": usage(agent.0, used, stated.as_deref())}),
+        Event::ModelItems { agent, items, mark } => {
+            json!({"model_items": {"agent": agent.0, "items": items, "mark": mark}})
+        }
+        Event::ItemsDropped { agent, why } => {
+            json!({"items_dropped": {"agent": agent.0, "why": why}})
+        }
+        _ => Value::Null,
+    }
+}
+
+/// Either line of output items, read back.
+pub(super) fn replayed(key: &str, v: &Value, agent: AgentId) -> Result<Event, String> {
+    let text = |name: &str| {
+        let value = v[name].as_str().map(str::to_owned);
+        value.ok_or_else(|| format!("{key} without its {name}"))
+    };
+    if key == "items_dropped" {
+        return Ok(Event::ItemsDropped {
+            agent,
+            why: text("why")?,
+        });
+    }
+    let items = (v["items"].as_array())
+        .ok_or("output items without a list")?
+        .iter()
+        .map(|item| item.as_str().map(str::to_owned))
+        .collect::<Option<_>>()
+        .ok_or("an output item that is not text")?;
+    Ok(Event::ModelItems {
+        agent,
+        items,
+        mark: text("mark")?,
+    })
 }
 
 #[cfg(test)]
