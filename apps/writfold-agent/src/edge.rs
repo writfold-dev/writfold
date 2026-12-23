@@ -377,6 +377,7 @@ pub fn input(shared: Arc<Shared>) -> Keys {
 pub fn input_with(shared: Arc<Shared>, recall: Recall) -> Keys {
     let queue = Queue::new(QUEUE);
     let (to, history) = (queue.clone(), recall.pending());
+    gone::watch(queue.clone());
     std::thread::spawn(move || reader(&to, shared, recall));
     Keys(queue, history)
 }
@@ -396,6 +397,7 @@ pub fn wait(from: &Keys, timeout: Option<Duration>) -> Option<Input> {
 }
 
 pub mod at;
+mod gone;
 mod input;
 mod lists;
 mod mouse;
