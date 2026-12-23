@@ -22,6 +22,9 @@ pub struct Reply {
     pub text: String,
     pub calls: Vec<Called>,
     pub used: Used,
+    /// Every output item, in order, as it is sent back (#912): the
+    /// provider's JSON without `status`.
+    pub items: Vec<String>,
 }
 
 /// A response that did not: what it said before, and why it ended.
@@ -34,6 +37,8 @@ pub struct Cut {
 #[derive(Debug, Default)]
 pub struct Reader {
     arrived: Option<Used>,
+    /// The terminal event as it came, for the reader of limits.
+    last: Option<Value>,
     reply: Reply,
     /// Calls started and not yet done, by output index.
     open: Vec<usize>,
@@ -51,7 +56,9 @@ fn used(usage: &Value) -> Used {
         total: usage["total_tokens"].as_u64().or_else(parts),
         input,
         cached: usage["input_tokens_details"]["cached_tokens"].as_u64(),
+        written: usage["input_tokens_details"]["cache_write_tokens"].as_u64(),
         output,
+        after: None,
     }
 }
 
@@ -86,10 +93,18 @@ impl Reader {
             "response.output_item.added" if value["item"]["type"] == "function_call" => {
                 self.open.extend(index);
             }
-            "response.output_item.done" if value["item"]["type"] == "function_call" => {
-                self.done(index, &value["item"]);
+            "response.output_item.done" => {
+                let mut item = value["item"].clone();
+                if let Some(fields) = item.as_object_mut() {
+                    fields.remove("status");
+                    self.reply.items.push(item.to_string());
+                }
+                if value["item"]["type"] == "function_call" {
+                    self.done(index, &value["item"]);
+                }
             }
             "response.completed" => {
+                self.last = Some(value.clone());
                 self.reply.used = used(&value["response"]["usage"]);
                 self.arrived = Some(self.reply.used);
                 self.end = Some(if self.open.is_empty() {
@@ -130,6 +145,11 @@ impl Reader {
     /// nothing while none has, or where the stream was cut.
     pub fn arrived(&self) -> Option<Used> {
         self.arrived
+    }
+
+    /// The event that ended a completed response.
+    pub fn last(&self) -> Option<&Value> {
+        self.last.as_ref()
     }
 
     fn done(&mut self, index: Option<usize>, item: &Value) {

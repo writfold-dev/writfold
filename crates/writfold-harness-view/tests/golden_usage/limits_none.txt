@@ -1,0 +1,107 @@
+######## 100x22
+  Usage     ❯ Overview     Session     Models                   gpt-6.3-astra · Using ChatGPT plan
+────────────────────────────────────────────────────────────────────────────────────────────────────
+
+  What is left
+
+  OpenAI      ChatGPT plan
+    see https://chatgpt.com/settings/usage
+
+  Today       7 requests  2.2M tokens
+
+  This session                           Activity           2 weeks to 22 Dec 2026 · tokens by day
+  context    41.2k of 1.05M · 4%               Dec
+  main       18 requests · 212.4k in     Mon     ■
+                                                 ■
+  By model                               Wed
+  gpt-6.3-astra            195.8M   92%
+  gpt-6.3-astra-mini        14.9M    7%  Fri
+  gpt-6.1                    2.1M    1%        ▪
+                                         Sun   ·
+
+                                         · none  ▪ to 550.0k  ▪ to 1.1M  ■ to 1.6M  ■ to 2.2M
+usage · overview · rows 1–19 of 26 · ← → tab · ↑↓ scroll · esc or q back
+######## 60x22
+  Usage     ❯ Overview     Session     Models
+────────────────────────────────────────────────────────────
+
+  What is left
+
+  OpenAI      ChatGPT plan
+    see https://chatgpt.com/settings/usage
+
+  Today       7 requests  2.2M tokens
+
+  Activity            2 weeks to 22 Dec 2026 · tokens by day
+        Dec
+  Mon     ■
+          ■
+  Wed
+
+  Fri
+        ▪
+  Sun   ·
+
+  · none  ▪ to 550.0k  ▪ to 1.1M  ■ to 1.6M  ■ to 2.2M
+rows 1–19 of 35 · esc or q back
+######## 100x22 ascii
+  Usage     > Overview     Session     Models                   gpt-6.3-astra - Using ChatGPT plan
+----------------------------------------------------------------------------------------------------
+
+  What is left
+
+  OpenAI      ChatGPT plan
+    see https://chatgpt.com/settings/usage
+
+  Today       7 requests  2.2M tokens
+
+  This session                           Activity           2 weeks to 22 Dec 2026 - tokens by day
+  context    41.2k of 1.05M - 4%               Dec
+  main       18 requests - 212.4k in     Mon     #
+                                                 #
+  By model                               Wed
+  gpt-6.3-astra            195.8M   92%
+  gpt-6.3-astra-mini        14.9M    7%  Fri
+  gpt-6.1                    2.1M    1%        o
+                                         Sun   -
+
+                                         - none  o to 550.0k  o to 1.1M  # to 1.6M  # to 2.2M
+usage - overview - rows 1-19 of 26 - <- -> tab - up/down scroll - esc or q back
+######## 90x14
+  Usage     ❯ Overview     Session     Models         gpt-6.3-astra · Using ChatGPT plan
+──────────────────────────────────────────────────────────────────────────────────────────
+
+  What is left
+
+  OpenAI      ChatGPT plan
+    see https://chatgpt.com/settings/usage
+
+  Today       7 requests  2.2M tokens
+
+  Activity                   2 weeks to 22 Dec 2026 · tokens the provider reported, by day
+        Dec
+  Mon     ■
+usage · overview · rows 1–11 of 31 · ← → tab · ↑↓ scroll · esc or q back
+######## 40x22
+  Usage   ❯ Overview   Session   Models
+────────────────────────────────────────
+
+  What is left
+
+  OpenAI      ChatGPT plan
+    see
+    https://chatgpt.com/settings/usage
+
+  Today       7 requests  2.2M tokens
+
+  Activity        2 weeks to 22 Dec 2026
+        Dec
+  Mon     ■
+          ■
+  Wed
+
+  Fri
+        ▪
+  Sun   ·
+
+rows 1–19 of 43 · esc or q back

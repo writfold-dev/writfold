@@ -38,6 +38,20 @@ impl Rec {
         }
     }
 
+    /// A value that is judged, so one that is not text is not dropped as
+    /// [`Rec::field`] drops it (#942): absent, null and blank are none,
+    /// anything else is its text as written.
+    pub fn said(&self, key: &str) -> Option<String> {
+        let value: Value = serde_json::from_str(&self.extra).ok()?;
+        match value.get(key)? {
+            Value::Null => None,
+            Value::String(s) => (!s.trim().is_empty()).then(|| s.trim().to_owned()),
+            other @ (Value::Bool(_) | Value::Number(_) | Value::Array(_) | Value::Object(_)) => {
+                Some(other.to_string())
+            }
+        }
+    }
+
     /// A list field (`[a, b]` in front matter or a JSON array).
     pub fn list(&self, key: &str) -> Vec<String> {
         self.field(key).map(|v| list(&v)).unwrap_or_default()

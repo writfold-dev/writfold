@@ -103,6 +103,12 @@ fn refused_of_a_project(declared: &Declared, file: &Path) -> Result<(), String> 
             file.display()
         ));
     }
+    if let Some((true, line)) = declared.ask {
+        return Err(format!(
+            "{}: line {line}: a project file can only narrow: `[usage] ask = true` is refused (Codex is asked unless a file says `false`)",
+            file.display()
+        ));
+    }
     Ok(())
 }
 
@@ -227,6 +233,14 @@ pub fn loads_instructions(home: Option<&Path>) -> bool {
 /// false`.
 pub fn records(home: Option<&Path>, project: &[PathBuf]) -> bool {
     let off = |declared: &Declared| declared.record.is_some_and(|(on, _)| !on);
+    let narrowed = (project.iter()).any(|file| matches!(read(file), Ok(Some(said)) if off(&said)));
+    !off(&mine(home)) && !narrowed
+}
+
+/// Whether the Codex CLI is asked what is left on a plan (#1114): it is,
+/// unless the operator's own file or a project's says `[usage] ask = false`.
+pub fn asks(home: Option<&Path>, project: &[PathBuf]) -> bool {
+    let off = |declared: &Declared| declared.ask.is_some_and(|(on, _)| !on);
     let narrowed = (project.iter()).any(|file| matches!(read(file), Ok(Some(said)) if off(&said)));
     !off(&mine(home)) && !narrowed
 }

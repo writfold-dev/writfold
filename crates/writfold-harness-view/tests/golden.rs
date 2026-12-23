@@ -238,6 +238,9 @@ fn splitting_a_tape_changes_neither_the_final_frame_nor_the_committed_rows()
                 }
                 session.step(step);
             }
+            // The agent rows' columns are the one thing a paint leaves
+            // behind: they only grow within a turn (#1130).
+            session.scene.measure_anew();
             let split = session.shown(room(60));
             assert_eq!(split, whole, "seed {seed} cut {cut}");
         }

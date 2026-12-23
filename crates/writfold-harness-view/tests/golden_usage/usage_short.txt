@@ -7,13 +7,13 @@
 
   This session                                  requests and tokens, as the provider reported them
   agent       requests    tokens in    of them cached    tokens out
-  main              18       212.4k            180.1k          9.8k
-  reviewer     7 of 20        31.0k             24.2k          2.2k
+  main              18       212.4k      180.1k (85%)          9.8k
+  reviewer     7 of 20        31.0k       24.2k (78%)          2.2k
   tester       2 of 20                                               not reported
-  docs         4 of 20        18.0k              9.0k           700
-  build        3 of 20         9.1k              2.0k           410
+  docs         4 of 20        18.0k        9.0k (50%)           700
+  build        3 of 20         9.1k        2.0k (22%)           410
   ─────────────────────────────────────────────────────────────────
-  reported          34       270.5k            215.3k         13.1k
+  reported          34       270.5k      215.3k (80%)         13.1k
 usage · session · rows 1–13 of 16 · ← → tab · ↑↓ scroll · esc or q back
 ######## 100x16
   Usage       Overview   ❯ Session     Models                   gpt-6.3-astra · Using ChatGPT plan
@@ -23,13 +23,13 @@ usage · session · rows 1–13 of 16 · ← → tab · ↑↓ scroll · esc or 
 
   This session                                  requests and tokens, as the provider reported them
   agent       requests    tokens in    of them cached    tokens out
-  main              18       212.4k            180.1k          9.8k
-  reviewer     7 of 20        31.0k             24.2k          2.2k
+  main              18       212.4k      180.1k (85%)          9.8k
+  reviewer     7 of 20        31.0k       24.2k (78%)          2.2k
   tester       2 of 20                                               not reported
-  docs         4 of 20        18.0k              9.0k           700
-  build        3 of 20         9.1k              2.0k           410
+  docs         4 of 20        18.0k        9.0k (50%)           700
+  build        3 of 20         9.1k        2.0k (22%)           410
   ─────────────────────────────────────────────────────────────────
-  reported          34       270.5k            215.3k         13.1k
+  reported          34       270.5k      215.3k (80%)         13.1k
 
 usage · session · rows 2–14 of 16 · ← → tab · ↑↓ scroll · esc or q back
 ######## 100x16
@@ -38,13 +38,13 @@ usage · session · rows 2–14 of 16 · ← → tab · ↑↓ scroll · esc or 
 
   This session                                  requests and tokens, as the provider reported them
   agent       requests    tokens in    of them cached    tokens out
-  main              18       212.4k            180.1k          9.8k
-  reviewer     7 of 20        31.0k             24.2k          2.2k
+  main              18       212.4k      180.1k (85%)          9.8k
+  reviewer     7 of 20        31.0k       24.2k (78%)          2.2k
   tester       2 of 20                                               not reported
-  docs         4 of 20        18.0k              9.0k           700
-  build        3 of 20         9.1k              2.0k           410
+  docs         4 of 20        18.0k        9.0k (50%)           700
+  build        3 of 20         9.1k        2.0k (22%)           410
   ─────────────────────────────────────────────────────────────────
-  reported          34       270.5k            215.3k         13.1k
+  reported          34       270.5k      215.3k (80%)         13.1k
 
   Sign-in
   OpenAI · Using ChatGPT plan · see and limit its use at https://chatgpt.com/settings/usage

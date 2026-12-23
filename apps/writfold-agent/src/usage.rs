@@ -6,8 +6,10 @@
 //!
 //! Nothing here reaches the engine or a request. A write that fails is kept
 //! for `/usage` to show, and the turn goes on.
+pub mod codex;
 pub mod day;
 pub mod fold;
+pub mod left;
 pub mod line;
 pub mod read;
 pub mod shown;
@@ -23,7 +25,7 @@ use std::{
         atomic::{AtomicU64, Ordering},
     },
 };
-use writfold_harness::event::Used;
+use writfold_harness::event::{Stated, Used};
 use writfold_harness_view::usage::Record as Shown;
 
 /// The first line of every file of the record.
@@ -100,12 +102,19 @@ impl Record {
     }
 
     /// One response that arrived now.
-    pub fn add(&self, via: &str, model: &str, used: Used) {
+    pub fn add(&self, via: &str, model: &str, used: Used, stated: Option<&Stated>) {
         if self.dir.is_none() {
             return;
         }
         let now = crate::auth::now();
-        self.put(&Line::response(now, day::local(now), via, model, used));
+        self.put(&Line::response(
+            now,
+            day::local(now),
+            via,
+            model,
+            used,
+            stated,
+        ));
     }
 
     /// Append `line` to its month's file. The first of a run folds the old

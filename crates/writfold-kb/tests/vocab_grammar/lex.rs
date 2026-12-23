@@ -63,6 +63,7 @@ pub fn decode(raw: &str) -> Out<String> {
 fn lexeme(raw: &str) -> Out<Tok> {
     match raw.starts_with(['"', '\'']) {
         true => Ok(string(raw, decode(raw)?)),
+        false if matches!(raw, "true" | "false") => Ok(word(raw)),
         false => {
             let digits: String = raw.chars().filter(|c| *c != '_').collect();
             digits
@@ -127,6 +128,7 @@ fn entries(g: &Grammar, ch: &[Tok]) -> Out<(Vec<Tok>, BTreeSet<String>)> {
     let (mut scopes, mut top): (Vec<String>, BTreeSet<String>) = (Vec::new(), BTreeSet::new());
     let mut table: Option<(String, BTreeSet<String>)> = None;
     let mut done: Vec<(String, BTreeSet<String>)> = Vec::new();
+    let mut lists: BTreeSet<String> = BTreeSet::new();
     let mut at = skip(g, ch, 0);
     while at < ch.len() {
         if ch[at].raw == "[" {
@@ -180,6 +182,10 @@ fn entries(g: &Grammar, ch: &[Tok]) -> Out<(Vec<Tok>, BTreeSet<String>)> {
                 end
             }
         };
+        let listed = name == "type" && out.last().is_some_and(|t| t.dec.as_deref() == Some("list"));
+        if let (true, Some((head, _))) = (listed, &table) {
+            lists.insert(head.clone());
+        }
         at = skip(g, ch, at);
     }
     done.extend(table);
@@ -188,6 +194,12 @@ fn entries(g: &Grammar, ch: &[Tok]) -> Out<(Vec<Tok>, BTreeSet<String>)> {
         .find(|(h, keys)| h.starts_with("field.") && !keys.contains("type"))
     {
         return Err(format!("table {head} has no type"));
+    }
+    if done
+        .iter()
+        .any(|(h, keys)| lists.contains(h) && !keys.contains("items"))
+    {
+        return Err("a list has no items".into());
     }
     Ok((out, top))
 }
@@ -211,5 +223,7 @@ pub fn accepts(g: &Grammar, root: &str, source: &str) -> bool {
     let blank = toks.windows(3).any(|w| {
         w[0].raw == "description" && w[2].dec.as_ref().is_some_and(|d| d.trim().is_empty())
     });
-    keys_ok && !blank && g.accepts(root, &toks)
+    // `pairs` is written instead of `from` and `to`.
+    let both = top.contains("pairs") && (top.contains("from") || top.contains("to"));
+    keys_ok && !blank && !both && g.accepts(root, &toks)
 }

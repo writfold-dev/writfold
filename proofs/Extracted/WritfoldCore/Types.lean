@@ -790,7 +790,7 @@ inductive verdict.recorded.Pick where
 | Recorded : Std.Usize → verdict.recorded.Pick
 
 /-- [writfold_core::vocab::End]
-    Source: 'crates/writfold-core/src/vocab.rs', lines 239:0-248:1
+    Source: 'crates/writfold-core/src/vocab.rs', lines 242:0-251:1
     Visibility: public -/
 @[discriminant isize]
 inductive vocab.End where
@@ -800,7 +800,7 @@ inductive vocab.End where
 | Missing : vocab.End
 
 /-- [writfold_core::vocab::Held]
-    Source: 'crates/writfold-core/src/vocab.rs', lines 336:0-347:1
+    Source: 'crates/writfold-core/src/vocab.rs', lines 339:0-350:1
     Visibility: public -/
 @[discriminant isize]
 inductive vocab.Held where

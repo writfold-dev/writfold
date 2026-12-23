@@ -86,6 +86,7 @@ fn a_spent_plan_is_said_with_where_to_look_and_is_not_asked_again() -> TestResul
     let (base, seen) = serve(vec![
         Reply {
             status: 429,
+            head: String::new(),
             body: limit.into_bytes(),
         },
         ok(TEXT),
@@ -111,6 +112,7 @@ fn a_model_the_plan_does_not_offer_is_answered_with_the_ones_it_does() -> TestRe
     let (base, _) = serve(vec![
         Reply {
             status: 400,
+            head: String::new(),
             body: br#"{"detail":"The model is not supported"}"#.to_vec(),
         },
         ok(

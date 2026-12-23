@@ -1,0 +1,107 @@
+######## 100x22
+  Usage     ❯ Overview     Session     Models                       gpt-6.3-astra · OpenAI API key
+────────────────────────────────────────────────────────────────────────────────────────────────────
+
+  What is left
+
+  OpenAI      API key                     as OpenAI stated them in an earlier session · 21 Dec 22:10
+    5 hours   38% left  ▰▰▰▰▰▰▰▰▰▰▰▰▰▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱  resets today 17:40
+    weekly    82% left  ▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▱▱▱▱▱▱  resets Sun 27 Dec 09:00
+
+  Today       7 requests  2.2M tokens
+
+  This session                           Activity           2 weeks to 22 Dec 2026 · tokens by day
+  no request yet this session                  Dec
+                                         Mon     ■
+  By model                                       ■
+  gpt-6.3-astra            195.8M   92%  Wed
+  gpt-6.3-astra-mini        14.9M    7%
+  gpt-6.1                    2.1M    1%  Fri
+                                               ▪
+                                         Sun   ·
+
+usage · overview · rows 1–19 of 27 · ← → tab · ↑↓ scroll · esc or q back
+######## 60x22
+  Usage     ❯ Overview     Session     Models
+────────────────────────────────────────────────────────────
+
+  What is left
+
+  OpenAI      API key   in an earlier session · 21 Dec 22:10
+    5 hours   38% left  ▰▰▰▰▰▱▱▱▱▱▱▱▱▱  today 17:40
+    weekly    82% left  ▰▰▰▰▰▰▰▰▰▰▰▱▱▱  Sun 27 Dec 09:00
+
+  Today       7 requests  2.2M tokens
+
+  Activity            2 weeks to 22 Dec 2026 · tokens by day
+        Dec
+  Mon     ■
+          ■
+  Wed
+
+  Fri
+        ▪
+  Sun   ·
+
+rows 1–19 of 35 · esc or q back
+######## 100x22 ascii
+  Usage     > Overview     Session     Models                       gpt-6.3-astra - OpenAI API key
+----------------------------------------------------------------------------------------------------
+
+  What is left
+
+  OpenAI      API key                     as OpenAI stated them in an earlier session - 21 Dec 22:10
+    5 hours   38% left  #############.....................  resets today 17:40
+    weekly    82% left  ############################......  resets Sun 27 Dec 09:00
+
+  Today       7 requests  2.2M tokens
+
+  This session                           Activity           2 weeks to 22 Dec 2026 - tokens by day
+  no request yet this session                  Dec
+                                         Mon     #
+  By model                                       #
+  gpt-6.3-astra            195.8M   92%  Wed
+  gpt-6.3-astra-mini        14.9M    7%
+  gpt-6.1                    2.1M    1%  Fri
+                                               o
+                                         Sun   -
+
+usage - overview - rows 1-19 of 27 - <- -> tab - up/down scroll - esc or q back
+######## 90x14
+  Usage     ❯ Overview     Session     Models             gpt-6.3-astra · OpenAI API key
+──────────────────────────────────────────────────────────────────────────────────────────
+
+  What is left
+
+  OpenAI      API key           as OpenAI stated them in an earlier session · 21 Dec 22:10
+    5 hours   38% left  ▰▰▰▰▰▰▰▰▱▱▱▱▱▱▱▱▱▱▱▱  resets today 17:40
+    weekly    82% left  ▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▱▱▱▱  resets Sun 27 Dec 09:00
+
+  Today       7 requests  2.2M tokens
+
+  Activity                   2 weeks to 22 Dec 2026 · tokens the provider reported, by day
+        Dec
+usage · overview · rows 1–11 of 31 · ← → tab · ↑↓ scroll · esc or q back
+######## 40x22
+  Usage   ❯ Overview   Session   Models
+────────────────────────────────────────
+
+  What is left
+
+  OpenAI      API key       21 Dec 22:10
+    5 hours   38% left  today 17:40
+    weekly    82% left  Sun 27 Dec 09:00
+
+  Today       7 requests  2.2M tokens
+
+  Activity        2 weeks to 22 Dec 2026
+        Dec
+  Mon     ■
+          ■
+  Wed
+
+  Fri
+        ▪
+  Sun   ·
+
+rows 1–19 of 42 · esc or q back

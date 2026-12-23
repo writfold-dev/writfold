@@ -10,7 +10,10 @@ use writfold_harness::tool::Kind;
 /// Calls that are valid, together using every argument each tool declares.
 fn examples() -> Vec<(&'static str, Value)> {
     vec![
-        ("read", json!({"path": "a.rs", "range": "L1-L9"})),
+        (
+            "read",
+            json!({"path": "a.rs", "range": "L1-L9", "plain": false}),
+        ),
         (
             "search",
             json!({"pattern": "x", "path": "src", "glob": "*.rs", "limit": 5, "offset": 1, "regex": true}),
@@ -201,6 +204,11 @@ fn a_call_written_again_is_the_same_call() -> Result<(), String> {
     let mut more = examples();
     more.extend([
         ("read", json!({"path": "a.rs"})),
+        ("read", json!({"path": "a.rs", "plain": true})),
+        (
+            "read",
+            json!({"path": "a.rs", "range": "L1-L2", "plain": true}),
+        ),
         ("run", json!({"command": "ls"})),
         ("search", json!({"pattern": "--paths"})),
         (

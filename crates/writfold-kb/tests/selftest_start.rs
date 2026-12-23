@@ -5,7 +5,7 @@
 mod support;
 
 use serde_json::{Value, json};
-use support::{NOW, TestResult, World, world};
+use support::{NOW, TestResult, World, indexed, world};
 use writfold_kb::hook::{EVENTS, HookEnv, run};
 
 const SKILL: &str = "schema = \"writfold-guard-rule/1\"\nid = \"skills\"\nevent = \"pre-tool-use\"\ntools = [\"Skill\"]\nrequire = [\"run.current\"]\naction = \"deny\"\n";
@@ -45,6 +45,7 @@ fn ruled() -> TestResult<World> {
     std::fs::create_dir_all(rule.parent().ok_or("parent")?)?;
     std::fs::write(rule, SKILL)?;
     registrations(&w, None)?;
+    indexed(&w)?;
     Ok(w)
 }
 

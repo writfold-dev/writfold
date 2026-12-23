@@ -154,6 +154,7 @@ fn drive_two_calls() -> (Vec<String>, String) {
         matches!(
             first.as_slice(),
             [
+                ModelStep::Items { .. },
                 ModelStep::Usage(writfold_harness::event::Used {
                     total: Some(10),
                     ..

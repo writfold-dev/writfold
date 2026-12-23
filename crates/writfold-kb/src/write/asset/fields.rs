@@ -40,6 +40,8 @@ impl std::str::FromStr for AssetField {
                 _ => return Err(format!("--field {key} needs true or false")),
             },
             FieldType::String => Json::Text(text.to_owned()),
+            // A `ref` field takes a string; no list is given in argv (#940).
+            FieldType::List | FieldType::Ref => return Err(syntax.into()),
         };
         Ok(Self {
             key: key.to_owned(),
