@@ -22,6 +22,8 @@
 //!   said once, and a task lost at a resume is never running or done.
 //! - `wake_bounded`, `woken_turn_keeps_count`, `wake_off`,
 //!   `wake_only_when_due`: the model is woken within the bound.
+//! - `operator_stop_never_wakes`: a task the operator stopped wakes nobody;
+//!   its note goes with their next prompt.
 //! - `running_never_saw`: what is read of a running task is no witness.
 use super::approval::Folder;
 use super::grants::Grants;
@@ -440,12 +442,14 @@ pub fn wakes(task: Task, quiet: Quiet) -> bool {
         Last::ByItself => true,
         Last::Stopped | Last::Failed => false,
     };
-    // The call that asked is told that nothing ran: no turn is started for it.
-    let ran = match task.state {
+    // The call that asked is told that nothing ran, and the operator knows
+    // what they stopped: no turn is started for either.
+    let calls = match task.state {
         State::Ended(How::NotStarted) => false,
+        State::Ended(How::Stopped(Stopper::Operator)) => false,
         State::Ended(_) | State::Running => true,
     };
-    quiet.on && terminal && quiet.idle && finished && quiet.wakes < quiet.limit && due(task, MAIN) && ran
+    quiet.on && terminal && quiet.idle && finished && quiet.wakes < quiet.limit && due(task, MAIN) && calls
 }
 
 /// The count of wakes as a turn begins: only the operator's prompt starts
