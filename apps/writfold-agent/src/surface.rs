@@ -46,12 +46,8 @@ pub enum Outcome {
     Box(writfold_harness_view::decide::Key),
     Screen(crate::edge::ScreenKey),
     Mode,
-    Click {
-        column: u16,
-        row: u16,
-        /// When the input thread read it.
-        at: Instant,
-    },
+    /// A press: its column and row, and when the input thread read it.
+    Click((u16, u16, Instant)),
     Scroll(crate::full::Move),
     Drag {
         column: u16,
@@ -131,7 +127,7 @@ impl Surface {
                 self.mail = Some((text.clone(), cursor.min(text.len())));
                 Outcome::Repaint
             }
-            Input::Click { column, row, at } => Outcome::Click { column, row, at },
+            Input::Click { column, row, at } => Outcome::Click((column, row, at)),
             Input::Scroll(by) => Outcome::Scroll(by),
             Input::Drag { column, row } => Outcome::Drag { column, row },
             Input::Release => Outcome::Release,
