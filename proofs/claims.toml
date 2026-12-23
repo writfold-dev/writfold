@@ -605,7 +605,7 @@ function = "wakes"
 lean = "writfold_core.native.task.wakes"
 theorems = ["Writfold.Core.Conform.task_wakes_implements"]
 total = "Writfold.Core.Conform.task_wakes_implements"
-mutants = ["task-wakes-fourth", "task-wakes-after-stop", "task-wakes-driven"]
+mutants = ["task-wakes-fourth", "task-wakes-after-stop", "task-wakes-driven", "task-wakes-not-started", "task-wakes-operator-stop"]
 
 [[claim]]
 crate = "writfold-core"
@@ -1061,7 +1061,7 @@ function = "covers"
 lean = "writfold_core.native.approval.covers"
 theorems = ["Writfold.Core.Conform.approval_covers_implements", "Writfold.Core.Conform.approval_covers_total"]
 total = "Writfold.Core.Conform.approval_covers_total"
-mutants = ["approval-covers-ignores-reach", "approval-covers-no-argv"]
+mutants = ["approval-covers-ignores-reach", "approval-covers-no-argv", "approval-covers-longer-stays"]
 
 [[claim]]
 crate = "writfold-core"
