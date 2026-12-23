@@ -68,14 +68,7 @@ impl Dialog {
             Stage::List => self.list_page(&mut page),
             Stage::Ways => ways_page(&mut page, card),
             Stage::Notice { way } => notice_page(&mut page, card, *way),
-            Stage::Place { way } => {
-                page.items
-                    .extend([say(Tone::Strong, "Where is your account?"), Item::Gap]);
-                let places = card.ways.get(*way).map_or(&[][..], |way| &way.places[..]);
-                for (base, note) in places {
-                    page.items.push(choice(&host(base), note.clone()));
-                }
-            }
+            Stage::Place { way } => place_page(&mut page, card, *way),
             Stage::Key { way, base, refused } => {
                 self.key_page(&mut page, card, (*way, base, refused.as_deref()));
             }
@@ -85,69 +78,53 @@ impl Dialog {
             }
             Stage::Paste { .. } => {
                 page.crumbs.extend(browser_crumb(card));
-                page.items.extend([
-                    say(Tone::Plain, "Paste the whole address the browser ended on."),
-                    Item::Gap,
-                    Item::Masked {
-                        label: "address".to_owned(),
-                        typed: self.typed,
-                    },
-                ]);
-                page.keys = keys(&name, "enter finishes · ctrl+u clears · esc gives up");
+                self.paste_page(&mut page, &name);
             }
-            Stage::Wait(what) => {
-                page.items.push(say(Tone::Amber, format!("✻ {what}")));
-                if what.starts_with("checking") {
-                    page.items.push(say(
-                        Tone::Dim,
-                        "one request for its list of models; it spends nothing",
-                    ));
-                }
-                page.keys = keys(&name, "esc gives up");
-            }
+            Stage::Wait(what) => wait_page(&mut page, &name, what),
             Stage::Works { models } => self.works_page(&mut page, card, models),
-            Stage::Silent(why) => {
-                let at = card.ways.iter().find_map(|way| way.places.first());
-                let at = at.map_or_else(|| name.clone(), |(base, _)| host(base));
-                page.items.extend([
-                    say(
-                        Tone::Warn,
-                        format!("! {at} did not check it: {why}. Stored, not checked."),
-                    ),
-                    say(
-                        Tone::Warn,
-                        "next: go on, and the first request will tell; or sign in again here",
-                    ),
-                    Item::Gap,
-                    choice("Back to the providers", ""),
-                ]);
-            }
+            Stage::Silent(why) => silent_page(&mut page, card, why),
             Stage::SignOut => self.out_page(&mut page, card),
             Stage::Forbidden { code, said, base } => {
-                let host = host(base);
-                page.items.extend([
-                    say(
-                        Tone::Warn,
-                        format!("! {host} would not list its models for this key ({code}):"),
-                    ),
-                    say(Tone::Plain, said.clone()),
-                    Item::Gap,
-                    say(
-                        Tone::Strong,
-                        "A restricted key may still make responses. Keep it, not checked?",
-                    ),
-                    Item::Gap,
-                    choice("No", "store nothing"),
-                    choice("Yes", "keep the key, not checked"),
-                ]);
-                let sends = if self.focus == 0 { "No" } else { "Yes" };
-                page.keys = keys(
-                    &name,
-                    &format!("↑↓ move · enter sends {sends} · y yes · n no · esc no"),
-                );
+                self.forbidden_page(&mut page, &name, (*code, said, base));
             }
         }
         page
+    }
+
+    fn paste_page(&self, page: &mut Page, name: &str) {
+        page.items.extend([
+            say(Tone::Plain, "Paste the whole address the browser ended on."),
+            Item::Gap,
+            Item::Masked {
+                label: "address".to_owned(),
+                typed: self.typed,
+            },
+        ]);
+        page.keys = keys(name, "enter finishes · ctrl+u clears · esc gives up");
+    }
+
+    fn forbidden_page(&self, page: &mut Page, name: &str, (code, said, base): (u16, &str, &str)) {
+        let host = host(base);
+        page.items.extend([
+            say(
+                Tone::Warn,
+                format!("! {host} would not list its models for this key ({code}):"),
+            ),
+            say(Tone::Plain, said),
+            Item::Gap,
+            say(
+                Tone::Strong,
+                "A restricted key may still make responses. Keep it, not checked?",
+            ),
+            Item::Gap,
+            choice("No", "store nothing"),
+            choice("Yes", "keep the key, not checked"),
+        ]);
+        let sends = if self.focus == 0 { "No" } else { "Yes" };
+        page.keys = keys(
+            name,
+            &format!("↑↓ move · enter sends {sends} · y yes · n no · esc no"),
+        );
     }
 
     fn list_page(&self, page: &mut Page) {
@@ -278,6 +255,43 @@ impl Dialog {
             &format!("↑↓ move · enter sends {sends} · y yes · n no · esc no"),
         );
     }
+}
+
+fn place_page(page: &mut Page, card: &Card, way: usize) {
+    page.items
+        .extend([say(Tone::Strong, "Where is your account?"), Item::Gap]);
+    let places = card.ways.get(way).map_or(&[][..], |way| &way.places[..]);
+    for (base, note) in places {
+        page.items.push(choice(&host(base), note.clone()));
+    }
+}
+
+fn wait_page(page: &mut Page, name: &str, what: &str) {
+    page.items.push(say(Tone::Amber, format!("✻ {what}")));
+    if what.starts_with("checking") {
+        page.items.push(say(
+            Tone::Dim,
+            "one request for its list of models; it spends nothing",
+        ));
+    }
+    page.keys = keys(name, "esc gives up");
+}
+
+fn silent_page(page: &mut Page, card: &Card, why: &str) {
+    let at = card.ways.iter().find_map(|way| way.places.first());
+    let at = at.map_or_else(|| card.row.name.clone(), |(base, _)| host(base));
+    page.items.extend([
+        say(
+            Tone::Warn,
+            format!("! {at} did not check it: {why}. Stored, not checked."),
+        ),
+        say(
+            Tone::Warn,
+            "next: go on, and the first request will tell; or sign in again here",
+        ),
+        Item::Gap,
+        choice("Back to the providers", ""),
+    ]);
 }
 
 fn browser_crumb(card: &Card) -> Option<String> {

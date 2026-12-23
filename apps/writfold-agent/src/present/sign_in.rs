@@ -189,18 +189,37 @@ impl Present {
         self.moved(moved)
     }
 
-    /// The terminal changed size under the screen.
-    pub(super) fn login_resized(&mut self) -> bool {
+    /// The terminal changed size: under `/login` only its next frame is
+    /// painted whole, as under `/usage`.
+    pub(super) fn relaid<W: Write>(
+        &mut self,
+        screen: &mut Inline<W>,
+        height: usize,
+    ) -> io::Result<()> {
         let Some(open) = self.login.as_mut() else {
-            return false;
+            return self.resized(screen, height);
         };
         open.painted.clear();
-        true
+        screen.sized(height);
+        Ok(())
+    }
+
+    /// Paint `/login` or `/usage`, whichever is open: the bytes written.
+    pub(super) fn paint_screens<W: Write>(
+        &mut self,
+        screen: &mut Inline<W>,
+        scene: &Scene,
+        size: Size,
+    ) -> io::Result<Option<usize>> {
+        match self.paint_login(screen, scene, size)? {
+            Some(bytes) => Ok(Some(bytes)),
+            None => self.paint_usage(screen, scene, size),
+        }
     }
 
     /// Paint the screen if it is open: the bytes written. A request that
     /// waits for the operator closes it, unless a sign-in is under way.
-    pub(super) fn paint_login<W: Write>(
+    fn paint_login<W: Write>(
         &mut self,
         screen: &mut Inline<W>,
         scene: &Scene,

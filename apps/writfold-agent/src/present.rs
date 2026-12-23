@@ -287,13 +287,7 @@ impl Present {
                 self.armed = true;
                 Ok(Step::Continue)
             }
-            Outcome::Resized => {
-                if self.login_resized() {
-                    screen.sized(size.height);
-                    return Ok(Step::Continue);
-                }
-                self.resized(screen, size.height).map(|()| Step::Continue)
-            }
+            Outcome::Resized => self.relaid(screen, size.height).map(|()| Step::Continue),
             Outcome::Screen(key) => self.usage_key(key, screen, scene, size),
             Outcome::Page(Page::Open) => {
                 self.pager = Some(self.open_pager(scene, size));
@@ -336,11 +330,7 @@ impl Present {
             return Ok(None);
         }
         self.ask.now = now_ms;
-        let own = match self.paint_login(screen, scene, size)? {
-            Some(bytes) => Some(bytes),
-            None => self.paint_usage(screen, scene, size)?,
-        };
-        if let Some(bytes) = own {
+        if let Some(bytes) = self.paint_screens(screen, scene, size)? {
             self.clock.painted(now_ms);
             return Ok(Some(bytes));
         }
