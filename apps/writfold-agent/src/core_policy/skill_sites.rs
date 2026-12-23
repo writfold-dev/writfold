@@ -22,7 +22,7 @@ use writfold_harness::{
     tool::{Call, Kind, Status, Tool},
 };
 use writfold_harness_view::declared::Declared;
-use writfold_kb::guard::{ledger, site::Sited};
+use writfold_kb::guard::{event, ledger, site::Sited};
 
 /// When the model is to draft a report (#889): the last lines of the start
 /// packet.
@@ -84,6 +84,20 @@ impl CorePolicy {
             .open(&path))
         .map(|_| ())
         .map_err(|e| format!("{}: {e}", path.display()))
+    }
+
+    /// A resumed session: the skills the ledger says the main agent loaded
+    /// are required rows again (#868). A row here holds no text: a cut puts
+    /// back a skill's present bytes, and drops one it cannot load.
+    pub(crate) fn recall_skills(&mut self) {
+        let Some(path) = ledger::path(&self.ws, &self.session) else {
+            return;
+        };
+        for line in ledger::read(&path).lines {
+            if line.kind == Some(event::Kind::Skill) && line.actor == "main" {
+                self.loaded_row(&line.subject, "");
+            }
+        }
     }
 
     /// The context was cut: every required row again, and no read of a

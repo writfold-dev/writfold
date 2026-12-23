@@ -333,8 +333,12 @@ fn one_prompt(
     let set = tool_set(at, &policy);
     let mut driver = Driver::default();
     // Before anything is written for the session: it may be refused.
-    let (mut engine, first, mut file) =
-        journaled(&policy, &at.session, &mut driver, (&mut *model, out, false))?;
+    let (mut engine, first, mut file) = journaled(
+        &mut policy,
+        &at.session,
+        &mut driver,
+        (&mut *model, out, false),
+    )?;
     attach(&set.kb, &at.run).map_err(io::Error::other)?;
     let place = crate::faults::Place::of(at);
     crate::faults::watch(place.clone());

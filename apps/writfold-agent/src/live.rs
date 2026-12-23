@@ -323,8 +323,12 @@ fn open(at: &Where, model: &mut dyn Model) -> io::Result<Opened> {
     session::attach(&set.kb, &at.run).map_err(io::Error::other)?;
     let mut driver = Driver::default();
     let mut found = Vec::new();
-    let (engine, mut first, file) =
-        session::journaled(&policy, &at.session, &mut driver, (model, &mut found, true))?;
+    let (engine, mut first, file) = session::journaled(
+        &mut policy,
+        &at.session,
+        &mut driver,
+        (model, &mut found, true),
+    )?;
     let found = String::from_utf8_lossy(&found);
     let lines = found.lines().map(str::to_owned);
     first.extend(lines.chain(session::exposed(&at.cwd)).map(|text| {
