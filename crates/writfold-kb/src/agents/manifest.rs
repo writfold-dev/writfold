@@ -21,7 +21,7 @@ const SKILL_KEYS: [&str; 9] = [
     "instructions",
     "instructions_file",
 ];
-const AGENT_KEYS: [&str; 14] = [
+const AGENT_KEYS: [&str; 15] = [
     "called_by",
     "schema",
     "id",
@@ -30,6 +30,7 @@ const AGENT_KEYS: [&str; 14] = [
     "tools",
     "packet",
     "model",
+    "effort",
     "needs",
     "fuel",
     "tree",
@@ -279,13 +280,13 @@ pub fn check(
         DefKind::Skill | DefKind::Agent => needs(&mut c),
     };
     let (mut budget, mut place, mut asks) = (Some(None), Some(None), Some(None));
-    let (tools, skills, plan, packet, model, instructions) = match kind {
+    let (tools, skills, plan, packet, asked, instructions) = match kind {
         DefKind::Tool => (
             Some(Vec::new()),
             Some(Vec::new()),
             Some(None),
             Some(false),
-            Some(None),
+            (Some(None), Some(None)),
             Some(Instructions::None),
         ),
         DefKind::Skill => {
@@ -296,7 +297,7 @@ pub fn check(
                 Some(Vec::new()),
                 plan,
                 Some(false),
-                Some(None),
+                (Some(None), Some(None)),
                 instructions(&mut c, top),
             )
         }
@@ -304,7 +305,7 @@ pub fn check(
             let skills = ids(&mut c, "skills", DefKind::Skill);
             let tools = ids(&mut c, "tools", DefKind::Tool);
             let packet = packet(&mut c);
-            let model = optional(&mut c, "model");
+            let asked = (optional(&mut c, "model"), optional(&mut c, "effort"));
             budget = fuel(&mut c);
             place = tree(&mut c);
             asks = askable(&mut c);
@@ -313,7 +314,7 @@ pub fn check(
                 skills,
                 Some(None),
                 packet,
-                model,
+                asked,
                 instructions(&mut c, top),
             )
         }
@@ -328,7 +329,8 @@ pub fn check(
             skills: skills?,
             plan: plan?,
             packet: packet?,
-            model: model?,
+            model: asked.0?,
+            effort: asked.1?,
             needs: wants?,
             fuel: budget?,
             tree: place?,

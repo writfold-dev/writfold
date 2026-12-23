@@ -625,8 +625,8 @@ crate = "writfold-core"
 file = "crates/writfold-core/src/native/approval.rs"
 function = "within"
 lean = "writfold_core.native.approval.within"
-theorems = ["Writfold.Core.Conform.approval_within_loop_spec"]
-total = "Writfold.Core.Conform.approval_within_loop_spec"
+theorems = ["Writfold.Core.Conform.approval_within_implements", "Writfold.Core.Conform.approval_within_loop_spec"]
+total = "Writfold.Core.Conform.approval_within_implements"
 subsumes = ["TAU-N001", "TAU-P003"]
 mutants = ["approval-within-sibling"]
 
@@ -655,8 +655,8 @@ crate = "writfold-core"
 file = "crates/writfold-core/src/native/approval.rs"
 function = "named"
 lean = "writfold_core.native.approval.named"
-theorems = ["Writfold.Core.Conform.approval_named_loop_spec"]
-total = "Writfold.Core.Conform.approval_named_loop_spec"
+theorems = ["Writfold.Core.Conform.approval_named_implements", "Writfold.Core.Conform.approval_named_loop_spec"]
+total = "Writfold.Core.Conform.approval_named_implements"
 subsumes = ["TAU-N001", "TAU-P003"]
 mutants = ["approval-hosts-any"]
 

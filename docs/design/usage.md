@@ -71,7 +71,7 @@ One lit cell. The days before the record began are blank, not zero, and the scre
 
 **Built.** The screen and this tab: [#961](https://github.com/writfold-dev/writfold/issues/961).
 
-What this session used, by agent, in the provider's own numbers, with the numbers in columns. A count the provider did not report is left blank and said. The last row is the sum of what was reported.
+What this session used, by agent, in the provider's own numbers, with the numbers in columns. A count the provider did not report is left blank and said. Each line names the model, and when more than one was used, rows under the sum give each model's share: a plan's limits are counted per model (#976).
 
 ![/usage: Session](usage/session.svg)
 

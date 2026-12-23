@@ -7,7 +7,7 @@ use std::time::{Duration, Instant};
 const TOOL: &str = "schema = \"writfold-tool/1\"\nid = \"repo.read\"\n";
 const SKILL: &str = "schema = \"writfold-skill/1\"\nid = \"verify-claims\"\ntools = [\"repo.read\"]\nplan = \"claims-review\"\ninstructions = \"Check each claim.\\n\"\n";
 const PLAN: &str = "schema = \"writfold-plan/1\"\nname = \"claims-review\"\nsteps = [\n  \"review: deliver:pr-comment\",\n]\n";
-const AGENT: &str = "schema = \"writfold-agent-profile/1\"\nid = \"reviewer\"\nskills = [\"verify-claims\"]\ntools = [\"repo.read\"]\ninstructions = \"Review only the supplied change.\"\n";
+const AGENT: &str = "schema = \"writfold-agent-profile/2\"\nid = \"reviewer\"\nskills = [\"verify-claims\"]\ntools = [\"repo.read\"]\ninstructions = \"Review only the supplied change.\"\n";
 
 fn put(at: &Path, file: &str, text: &str) -> TestResult {
     let path = at.join(file);

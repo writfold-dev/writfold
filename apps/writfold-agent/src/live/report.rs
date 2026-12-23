@@ -11,6 +11,7 @@ use crate::{
     tools::CoreTools,
 };
 use std::path::{Path, PathBuf};
+use writfold_harness::event::ModelChoice;
 use writfold_harness_view::{
     declared::Declared,
     report::{self, Stands},
@@ -84,6 +85,18 @@ fn step(at: &Where) -> Option<(usize, usize)> {
     Some((open.saturating_add(1), loaded.graph.steps.len()))
 }
 
+/// `gpt-small (low, medium)`, for each model the operator's lists allow a
+/// child besides the session's.
+fn children(at: &Where, model: &ModelChoice) -> Vec<String> {
+    let home = std::env::var_os("HOME").map(std::path::PathBuf::from);
+    let projects = crate::child_models::projects(at);
+    let (told, _) = crate::child_models::told(home.as_deref(), &projects, model.clone());
+    let offered = told.offered(model).into_iter();
+    offered
+        .map(|(id, efforts, _)| format!("{id} ({efforts})"))
+        .collect()
+}
+
 /// `/status`.
 pub(super) fn status(
     scene: &mut Scene,
@@ -103,6 +116,7 @@ pub(super) fn status(
         known: models::known(&model.id),
         model: Some(model.clone()),
         step: step(at),
+        children: children(at, model),
         ..stands.clone()
     };
     let (title, facts) = report::status(scene, &stands);

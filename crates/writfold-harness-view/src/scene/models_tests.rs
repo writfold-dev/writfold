@@ -1,0 +1,131 @@
+use super::*;
+use crate::{
+    layout::Room,
+    rows::agent_rows,
+    usage::{self, About, Tab},
+};
+use writfold_harness::event::{Used, View};
+
+fn room(width: usize) -> Room {
+    Room {
+        draw: crate::markdown::Draw::Full,
+        width,
+        measure: |_| 1,
+    }
+}
+
+fn choice(id: &str, effort: Option<&str>) -> ModelChoice {
+    ModelChoice {
+        id: id.into(),
+        effort: effort.map(str::to_owned),
+    }
+}
+
+fn model(scene: &mut Scene, agent: u32, id: &str, effort: Option<&str>) {
+    scene.apply(&View::AgentModel {
+        agent: AgentId(agent),
+        choice: choice(id, effort),
+        source: Source::Spawn,
+    });
+}
+
+fn used(scene: &mut Scene, agent: u32, requests: u64, input: u64) {
+    scene.apply(&View::Usage {
+        agent: AgentId(agent),
+        spent: Spent {
+            requests,
+            granted: None,
+            used: Used {
+                total: Some(input),
+                input: Some(input),
+                cached: Some(0),
+                output: Some(1),
+            },
+        },
+        context: None,
+    });
+}
+
+/// `main` on `big`, `scout` on `small` at low, `twin` on main's.
+fn scene() -> Scene {
+    let mut scene = Scene::default();
+    let mut add = |agent: u32, parent, name: &str| {
+        scene.apply(&View::AgentAdded {
+            agent: AgentId(agent),
+            parent,
+            name: name.to_owned(),
+        });
+    };
+    add(0, None, "main");
+    add(1, Some(AgentId::MAIN), "scout");
+    add(2, Some(AgentId::MAIN), "twin");
+    model(&mut scene, 0, "big", None);
+    model(&mut scene, 1, "small", Some("low"));
+    model(&mut scene, 2, "big", None);
+    for agent in 0..3 {
+        scene.apply(&View::AgentStatus {
+            agent: AgentId(agent),
+            status: "thinking".to_owned(),
+        });
+        used(&mut scene, agent, 1, 100);
+    }
+    scene
+}
+
+fn text(lines: &[crate::line::Line]) -> String {
+    let rows: Vec<&str> = lines.iter().map(|line| line.text.trim_end()).collect();
+    rows.join("\n")
+}
+
+#[test]
+fn a_row_names_a_childs_model_only_when_it_differs_and_drops_it_first() {
+    let scene = scene();
+    let wide = text(&agent_rows(&scene, room(100), None));
+    assert!(wide.contains("scout  small·low"), "{wide}");
+    assert!(!wide.contains("twin  big"), "{wide}");
+    assert!(!wide.contains("main  big"), "{wide}");
+    let narrow = text(&agent_rows(&scene, room(34), None));
+    assert!(!narrow.contains("small·low"), "{narrow}");
+    assert!(narrow.contains("100"), "the numbers stay: {narrow}");
+}
+
+#[test]
+fn a_childs_first_row_says_its_model_and_who_named_it() {
+    let scene = scene();
+    let said: Vec<&str> = (scene.blocks.iter())
+        .filter(|block| block.agent == AgentId(1))
+        .map(|block| block.head.as_str())
+        .collect();
+    assert_eq!(said, ["model small · effort low · from the spawn"]);
+}
+
+#[test]
+fn usage_counts_each_response_on_the_model_it_named() {
+    let mut scene = scene();
+    // The operator moves the main agent: what it used before stays on `big`.
+    scene.apply(&View::Model(choice("next", None)));
+    model(&mut scene, 0, "next", None);
+    used(&mut scene, 0, 2, 150);
+    let sum = |id: &str| {
+        let spent = scene.by_model.get(id).copied().unwrap_or_default();
+        (spent.requests, spent.used.input)
+    };
+    assert_eq!(sum("big"), (2, Some(200)));
+    assert_eq!(sum("next"), (1, Some(50)));
+    assert_eq!(sum("small"), (1, Some(100)));
+    let shown = text(&usage::body(
+        Tab::Session,
+        &scene,
+        &About::default(),
+        room(100),
+    ));
+    for line in [
+        "scout  small·low",
+        "main  next",
+        "on big",
+        "on next",
+        "on small",
+    ] {
+        assert!(shown.contains(line), "{line}: {shown}");
+    }
+}
