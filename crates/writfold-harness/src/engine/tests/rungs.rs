@@ -1,0 +1,210 @@
+//! A call that needs several rungs at once (#969): asked about in one box,
+//! run by one yes, and never let through by an approval or a standing that
+//! covers only one of them.
+use super::ask::answer;
+use super::batch::{started, waits};
+use crate::engine::Engine;
+use crate::event::{Answer, Command, Event, Mode, View, Wanted};
+use crate::id::{AgentId, CallId};
+use crate::site::{Site, Verdict};
+use crate::standings::Standings;
+use crate::tool::Kind;
+use writfold_core::native::approval::Standing;
+
+const MAIN: AgentId = AgentId::MAIN;
+
+fn run(subject: &str, args: &str) -> Wanted {
+    Wanted {
+        net: false,
+        shows: Vec::new(),
+        tool: "run".into(),
+        kind: Kind::Shell,
+        subject: subject.into(),
+        args: args.into(),
+    }
+}
+
+/// The site that judged the call, and all the engine did after a pass.
+fn judged(engine: &mut Engine, call: Wanted) -> (Option<Site>, Vec<Command>) {
+    all_judged(engine, vec![call])
+}
+
+fn all_judged(engine: &mut Engine, calls: Vec<Wanted>) -> (Option<Site>, Vec<Command>) {
+    let mut out = engine.step(Event::ModelCalls { agent: MAIN, calls });
+    let mut judge = None;
+    for (agent, site, consult, call) in waits(&out) {
+        judge = Some(site);
+        out.extend(engine.step(Event::Verdict {
+            agent,
+            site,
+            consult,
+            call,
+            verdict: Verdict::pass(),
+        }));
+    }
+    (judge, out)
+}
+
+fn asked(out: &[Command]) -> bool {
+    out.iter().any(|c| matches!(c, Command::Ask { .. }))
+}
+
+/// Whether a call was dispatched, and if so whether it was cleared.
+fn dispatched(out: &[Command]) -> Option<bool> {
+    out.iter().find_map(|c| match c {
+        Command::Dispatch { permit } => Some(permit.cleared()),
+        _ => None,
+    })
+}
+
+fn refused(out: &[Command]) -> bool {
+    out.iter().any(|c| matches!(c, Command::Request { .. }))
+}
+
+fn with(network: Standing, folders: Standing, publish: Standing) -> Engine {
+    started().with_standings(Standings {
+        network,
+        folders,
+        publish,
+        ..Standings::default()
+    })
+}
+
+/// Every set of rungs under every standing of each: it runs unasked only
+/// when each is held, is refused when any is off, and otherwise one yes runs
+/// it, cleared for all it asked.
+#[test]
+fn a_call_runs_unasked_only_when_all_it_reaches_for_is_held() {
+    let each = [Standing::Held, Standing::Ask, Standing::Off];
+    for set in 1..8_u8 {
+        let has = |bit: u8| set & bit != 0;
+        let mut args = Vec::new();
+        if has(1) {
+            args.push(r#""network":true"#);
+        }
+        if has(2) {
+            args.push(r#""read":["/x"]"#);
+        }
+        let args = format!("{{{}}}", args.join(","));
+        let subject = if has(4) { "git push" } else { "make" };
+        for (network, folders, publish) in each
+            .iter()
+            .flat_map(|n| each.iter().map(move |f| (n, f)))
+            .flat_map(|(n, f)| each.iter().map(move |p| (*n, *f, *p)))
+        {
+            let mut engine = with(network, folders, publish);
+            let (_, out) = judged(&mut engine, run(subject, &args));
+            let needs: Vec<Standing> = [(1, network), (2, folders), (4, publish)]
+                .into_iter()
+                .filter(|(bit, _)| has(*bit))
+                .map(|(_, standing)| standing)
+                .collect();
+            let at = format!("{subject} {args} {network:?} {folders:?} {publish:?}");
+            let above = has(1) || has(2);
+            if needs.contains(&Standing::Off) {
+                assert!(refused(&out) && !asked(&out), "{at}: {out:?}");
+            } else if needs.contains(&Standing::Ask) {
+                assert!(asked(&out) && dispatched(&out).is_none(), "{at}: {out:?}");
+                let out = engine.step(answer(&engine, 1, Answer::Once));
+                assert_eq!(dispatched(&out), Some(above), "{at}: {out:?}");
+            } else {
+                assert_eq!(dispatched(&out), Some(above), "{at}: {out:?}");
+            }
+        }
+    }
+}
+
+/// An approval of a command with the network for the session does not cover
+/// the same command with a folder of home beside it.
+#[test]
+fn a_session_approval_for_the_network_does_not_cover_a_folder_too() {
+    let network = r#"{"network":true}"#;
+    let both = r#"{"network":true,"read":["~/.config/gh"]}"#;
+    assert!(covered("gh api user", network, "gh api user", network));
+    assert!(!covered("gh api user", network, "gh api user", both));
+}
+
+/// Words that do not name the push do not cover one.
+#[test]
+fn a_session_approval_covers_a_push_only_when_its_words_name_it() {
+    let outside = r#"{"outside":true}"#;
+    let to = |first, second| covered(first, outside, second, outside);
+    assert!(to("git push origin", "git push origin main"));
+    assert!(to("git -C sub log", "git -C sub status"));
+    assert!(!to("git -C sub log", "git -C sub push"));
+}
+
+/// Whether approving the first command for the session (its first two
+/// words) lets the second run with no question.
+fn covered(first: &str, first_args: &str, second: &str, second_args: &str) -> bool {
+    let mut engine = with(Standing::Ask, Standing::Ask, Standing::Ask);
+    judged(&mut engine, run(first, first_args));
+    engine.step(answer(&engine, 1, Answer::Session));
+    let mut out = engine.step(Event::ToolReturned {
+        call: CallId(1),
+        outcome: super::batch::ok("done"),
+    });
+    super::ask::pass_all(&mut engine, &mut out);
+    let (_, out) = judged(&mut engine, run(second, second_args));
+    assert!(asked(&out) != dispatched(&out).is_some());
+    !asked(&out)
+}
+
+/// The session form by words is offered for the network or no sandbox. A
+/// folder beside them has its own form (#981); alone it offers no words.
+#[test]
+fn a_session_form_by_words_is_for_the_network_or_no_sandbox() {
+    for (subject, args, offered) in [
+        ("gh api user", r#"{"network":true}"#, true),
+        ("gh api user", r#"{"network":true,"write":true}"#, true),
+        ("make all", r#"{"outside":true}"#, true),
+        ("gh api user", r#"{"network":true,"read":["/x"]}"#, true),
+        ("git push origin", r#"{"outside":true}"#, true),
+        ("git push origin", "{}", false),
+        ("git push origin", r#"{"outside":true,"read":["/x"]}"#, true),
+        ("make all", r#"{"read":["/x"]}"#, false),
+    ] {
+        let mut engine = with(Standing::Ask, Standing::Ask, Standing::Ask);
+        let (_, out) = judged(&mut engine, run(subject, args));
+        let form = out.iter().find_map(|c| match c {
+            Command::Show(View::Asked { argv, .. }) => Some(argv.is_some()),
+            _ => None,
+        });
+        assert_eq!(form, Some(offered), "{subject} {args}");
+    }
+}
+
+/// A push without the sandbox is still judged where a publish is.
+#[test]
+fn a_push_outside_the_sandbox_is_judged_at_publish() {
+    let mut engine = with(Standing::Ask, Standing::Ask, Standing::Ask);
+    let (site, out) = judged(&mut engine, run("git push", r#"{"outside":true}"#));
+    assert_eq!(site, Some(Site::Publish));
+    assert!(asked(&out));
+}
+
+/// Words approved for the network beside a folder cover no folder.
+#[test]
+fn words_approved_beside_a_folder_leave_the_folder_asked() {
+    let both = r#"{"network":true,"read":["/x"]}"#;
+    assert!(!covered("gh api user", both, "gh api repos", both));
+    assert!(covered(
+        "gh api user",
+        both,
+        "gh api repos",
+        r#"{"network":true}"#
+    ));
+}
+
+/// Confirm asks before a command that may write, and not before one that
+/// cannot (#971).
+#[test]
+fn confirm_asks_only_for_a_command_that_may_write() {
+    for (args, asks) in [("{}", false), (r#"{"write":true}"#, true)] {
+        let mut engine = with(Standing::Ask, Standing::Ask, Standing::Ask);
+        engine.step(Event::Mode(Mode::Confirm));
+        let (_, out) = judged(&mut engine, run("git status", args));
+        assert_eq!(asked(&out), asks, "{args}");
+        assert_eq!(dispatched(&out).is_some(), !asks, "{args}");
+    }
+}

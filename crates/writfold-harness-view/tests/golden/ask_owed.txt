@@ -8,29 +8,41 @@ B|❯ push it
  :aaggSSSS          dddddddd                                                          dd
  |    ○ tester      waiting for the operator                                   1/20 · 0s · 3.2k tokens
  :aa  ffmmmmmm      mmmmmmmmmmmmmmmmmmmmmmmm                                   ddddfffddfffddddddddddd
-== box (11 rows)
- |╭─ tester asks · 1 of 1
- :fffmmmmmm     ddddddddd
- |│ run: this step is owed and was refused twice. Let it pass once?
- :ff
- |│ $ git push origin main
- :ffSSSSSSSSSSSSSSSSSSSSSS
- |│ owed        the unit gate has not passed on this change
- :ffdddddddddddd
- |│ next        run `writfold kb gate run unit`
- :ffdddddddddddd
- |│ passing it  does not meet it: the rule still refuses the next call it matches, and the turn
- :ffdddddddddddd
- |│             does not end settled until it is met
- :ffdddddddddddd
- |│   1. Yes, this call, once
- :ffaa
-F|│ ❯ 2. No
- :ffaa
- |│   3. No, and say what to do instead
- :ffaa
- |╰─
- :ff
+== box (17 rows)
+ |╭─   ! tester · owed                                                                       1 request
+ :fffOOOOOOOOOOOOOOOOOOO                                                                     ddddddddd
+ |│
+ :f
+ |│  tester wants to run: this step is owed and was refused twice
+ :fffmmmmmmSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
+ |│
+ :f
+ |│  $ git push origin main
+ :fffddSSSSSSSSSSSSSSSSSSSS
+ |│
+ :f
+ |│  owed     the unit gate has not passed on this change
+ :fffddddddddd
+ |│  next     run `writfold kb gate run unit`
+ :fffddddddddd
+ |│  if yes   it is not met: the rule still refuses the next call it matches, and the turn does not
+ :fffddddddddd
+ |│           end settled until it is met
+ :fffddddddddd
+ |│  scope    only once: no wider approval can cover this call
+ :fffddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
+ |│
+ :f
+ |│    1  Yes     run this call, once
+ :fffaadddggggggggddddddddddddddddddd
+F|│  ❯ 2  No      do not run it
+ :fffaadddbbbbbbbb
+ |│    3  Other   do not run it, and say what to do instead
+ :fffaadddSSSSSSSSddddddddddddddddddddddddddddddddddddddddd
+ |│
+ :f
+ |╰─ ↑↓ move · enter sends No · y yes · n no · o other · esc no
+ :fffdddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
 == pager (2 rows)
 B|❯ push it
  :ddSSSSSSS
@@ -46,33 +58,45 @@ B|❯ push it
  :aaggSSSS          dddddddd                  dd
  |    ○ tester      waiting for the …  1/20 · 0s · 3.2k tokens
  :aa  ffmmmmmm      mmmmmmmmmmmmmmmmm  ddddfffddfffddddddddddd
-== box (13 rows)
- |╭─ tester asks · 1 of 1
- :fffmmmmmm     ddddddddd
- |│ run: this step is owed and was refused twice. Let it pass…
- :ff                                                         f
- |│ $ git push origin main
- :ffSSSSSSSSSSSSSSSSSSSSSS
- |│ owed        the unit gate has not passed on this
- :ffdddddddddddd
- |│             change
- :ffdddddddddddd
- |│ next        run `writfold kb gate run unit`
- :ffdddddddddddd
- |│ passing it  does not meet it: the rule still refuses
- :ffdddddddddddd
- |│             the next call it matches, and the turn
- :ffdddddddddddd
- |│             does not end settled until it is met
- :ffdddddddddddd
- |│   1. Yes, this call, once
- :ffaa
-F|│ ❯ 2. No
- :ffaa
- |│   3. No, and say what to do instead
- :ffaa
- |╰─
- :ff
+== box (19 rows)
+ |╭─   ! tester · owed                               1 request
+ :fffOOOOOOOOOOOOOOOOOOO                             ddddddddd
+ |│
+ :f
+ |│  tester wants to run: this step is owed and was refused
+ :fffmmmmmmSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
+ |│  twice
+ :fffSSSSS
+ |│
+ :f
+ |│  $ git push origin main
+ :fffddSSSSSSSSSSSSSSSSSSSS
+ |│
+ :f
+ |│  owed     the unit gate has not passed on this change
+ :fffddddddddd
+ |│  next     run `writfold kb gate run unit`
+ :fffddddddddd
+ |│  if yes   it is not met: the rule still refuses the next
+ :fffddddddddd
+ |│           call it matches, and the turn does not end
+ :fffddddddddd
+ |│           settled until it is met
+ :fffddddddddd
+ |│  scope    only once: no wider approval can cover this call
+ :fffddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
+ |│
+ :f
+ |│    1  Yes     run this call, once
+ :fffaadddggggggggddddddddddddddddddd
+F|│  ❯ 2  No      do not run it
+ :fffaadddbbbbbbbb
+ |│    3  Other   do not run it, and say what to do instead
+ :fffaadddSSSSSSSSddddddddddddddddddddddddddddddddddddddddd
+ |│
+ :f
+ |╰─ ↑↓ move · enter sends No · y yes · n no · o other
+ :fffddddddddddddddddddddddddddddddddddddddddddddddddd
 == pager (2 rows)
 B|❯ push it
  :ddSSSSSSS
@@ -88,29 +112,41 @@ B|> push it
  :aaggSSSS          dddddddd                                                          dd
  |    o tester      waiting for the operator                                   1/20 - 0s - 3.2k tokens
  :aa  ffmmmmmm      mmmmmmmmmmmmmmmmmmmmmmmm                                   ddddfffddfffddddddddddd
-== box (11 rows)
- |+- tester asks - 1 of 1
- :fffmmmmmm     ddddddddd
- || run: this step is owed and was refused twice. Let it pass once?
- :ff
- || $ git push origin main
- :ffSSSSSSSSSSSSSSSSSSSSSS
- || owed        the unit gate has not passed on this change
- :ffdddddddddddd
- || next        run `writfold kb gate run unit`
- :ffdddddddddddd
- || passing it  does not meet it: the rule still refuses the next call it matches, and the turn
- :ffdddddddddddd
- ||             does not end settled until it is met
- :ffdddddddddddd
- ||   1. Yes, this call, once
- :ffaa
-F|| > 2. No
- :ffaa
- ||   3. No, and say what to do instead
- :ffaa
- |+-
- :ff
+== box (17 rows)
+ |+-   ! tester - owed                                                                       1 request
+ :fffOOOOOOOOOOOOOOOOOOO                                                                     ddddddddd
+ ||
+ :f
+ ||  tester wants to run: this step is owed and was refused twice
+ :fffmmmmmmSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
+ ||
+ :f
+ ||  $ git push origin main
+ :fffddSSSSSSSSSSSSSSSSSSSS
+ ||
+ :f
+ ||  owed     the unit gate has not passed on this change
+ :fffddddddddd
+ ||  next     run `writfold kb gate run unit`
+ :fffddddddddd
+ ||  if yes   it is not met: the rule still refuses the next call it matches, and the turn does not
+ :fffddddddddd
+ ||           end settled until it is met
+ :fffddddddddd
+ ||  scope    only once: no wider approval can cover this call
+ :fffddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
+ ||
+ :f
+ ||    1  Yes     run this call, once
+ :fffaadddggggggggddddddddddddddddddd
+F||  > 2  No      do not run it
+ :fffaadddbbbbbbbb
+ ||    3  Other   do not run it, and say what to do instead
+ :fffaadddSSSSSSSSddddddddddddddddddddddddddddddddddddddddd
+ ||
+ :f
+ |+- up/down move - enter sends No - y yes - n no - o other - esc no
+ :fffddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
 == pager (2 rows)
 B|> push it
  :ddSSSSSSS

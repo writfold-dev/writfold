@@ -37,6 +37,7 @@ mod sign_in;
 mod status_box;
 mod step;
 mod turn;
+mod usage;
 
 pub use step::Step;
 
@@ -111,6 +112,11 @@ pub struct Present {
     laid: (usize, usize),
     /// How the terminal is used.
     pub how: crate::roots::Screen,
+    /// The `/usage` screen, while it is open (#961).
+    usage: Option<usage::Open>,
+    /// Requests carry an API key.
+    keyed: bool,
+    record: crate::usage::Record,
 }
 
 /// What the pager shows.
@@ -163,6 +169,9 @@ impl Present {
             hand: pointer::Hand::default(),
             laid: (0, 0),
             how: crate::roots::Screen::default(),
+            usage: None,
+            keyed: false,
+            record: Default::default(),
         }
     }
 
@@ -194,6 +203,7 @@ impl Present {
         self.page_key = true;
         self.armed = false;
         self.ask.last_input = self.ask.now;
+        self.ask.typing |= matches!(input, Input::Draft { .. } | Input::Submit(_));
         if let Input::Draft { text, .. } = &input {
             self.menu.typed();
             // The empty draft after Enter must not wipe what Enter said.
@@ -208,11 +218,12 @@ impl Present {
             return Ok(Step::Continue);
         }
         let outcome = self.surface.take(input);
+        self.typed(&outcome, screen);
         match outcome.clone() {
             Outcome::Box(key) => Ok(self.decide_key(key, scene)),
             Outcome::Menu(key) => {
                 let step = self.menu_key(key, scene);
-                self.helped(step, screen, size)
+                self.answered_here(step, screen, size)
             }
             Outcome::Rewind(key) => Ok(self.rewind_key(key, scene)),
             Outcome::Login(..) | Outcome::Masked(..) | Outcome::Entered(..) => {
@@ -221,7 +232,11 @@ impl Present {
             Outcome::Mode => Ok(Step::Mode(scene.mode_to_switch_to())),
             Outcome::Repaint => Ok(Step::Continue),
             Outcome::TakeBack => Ok(Step::TakeBack),
-            Outcome::Scroll(..) | Outcome::Drag { .. } | Outcome::Release | Outcome::Copy => {
+            Outcome::Scroll(..)
+            | Outcome::Drag { .. }
+            | Outcome::Release
+            | Outcome::Copy
+            | Outcome::Unpick => {
                 self.pointed(&outcome, screen);
                 Ok(Step::Continue)
             }
@@ -230,7 +245,7 @@ impl Present {
                     full.scroll(crate::full::Move::End);
                 }
                 let step = self.run_line(text);
-                self.helped(step, screen, size)
+                self.answered_here(step, screen, size)
             }
             Outcome::Interrupt => Ok(Step::Interrupt),
             Outcome::Quit => Ok(Step::Quit),
@@ -238,10 +253,8 @@ impl Present {
                 self.armed = true;
                 Ok(Step::Continue)
             }
-            Outcome::Resized => {
-                screen.sized(size.height);
-                screen.resized().map(|()| Step::Continue)
-            }
+            Outcome::Resized => self.resized(screen, size.height).map(|()| Step::Continue),
+            Outcome::Screen(key) => self.usage_key(key, screen, scene, size),
             Outcome::Page(Page::Open) => {
                 self.pager = Some(self.open_pager(scene, size));
                 screen.overlay(true).map(|()| Step::Continue)
@@ -254,19 +267,7 @@ impl Present {
             Outcome::Pick(key) => self.pick(key, screen, scene),
             Outcome::Click { column, row } => self.click((column, row), screen, scene, size),
             Outcome::Page(key) => {
-                let room = self.room(size);
-                let only = self.opened();
-                let total = self.pager_rows(scene, room, only).len();
-                if let Some(pager) = self.pager.as_mut() {
-                    // An opened agent has a breadcrumb above and the chrome
-                    // below; the output pager has one status row.
-                    let used = if only.is_some() {
-                        self.open_chrome.saturating_add(1)
-                    } else {
-                        1
-                    };
-                    pager.moved(key, total, size.height.saturating_sub(used).max(1));
-                }
+                self.paged(key, scene, size);
                 Ok(Step::Continue)
             }
         }
@@ -290,10 +291,15 @@ impl Present {
         doing: &str,
     ) -> io::Result<Option<usize>> {
         self.follow_size(screen, size);
+        self.hear_record();
         if !self.clock.due(now_ms) {
             return Ok(None);
         }
         self.ask.now = now_ms;
+        if let Some(bytes) = self.paint_usage(screen, scene, size)? {
+            self.clock.painted(now_ms);
+            return Ok(Some(bytes));
+        }
         let room = self.room(size);
         let rows = self.menu_rows(scene, room);
         self.surface.set_menu(rows);
@@ -305,38 +311,23 @@ impl Present {
             self.surface.take_mail();
             self.crossed(was, screen)?;
         }
-        let only = self.opened();
-        if let Some(pager) = self.pager.take() {
-            // The pager hides the box: no key may answer what is not seen.
-            self.shared.set_box(false, false);
-            self.surface.set_box(None);
-            self.ask.choices = None;
-            let recent = (self.paged_at).is_some_and(|at| now_ms.saturating_sub(at) < PAGER_MS);
-            if recent && !self.page_key {
-                // Settle the clock so the loop sleeps until the next frame.
-                self.clock.painted(now_ms);
-                self.pager = Some(pager);
-                return Ok(None);
-            }
-            let rows = self.pager_rows(scene, room, only);
-            let shown = match only {
-                Some(agent) => self.open_screen(&pager, scene, agent, &rows, (size, doing), screen),
-                None => pager.screen((self.shows(), &rows), (room, size.height), screen.theme()),
-            };
-            self.pager = Some(pager);
-            screen.raw(&shown)?;
-            self.clock.painted(now_ms);
-            (self.paged_at, self.page_key) = (Some(now_ms), false);
-            return Ok(Some(shown.len()));
+        if self.pager.is_some() {
+            return self.paint_pager(now_ms, screen, scene, size);
         }
         let focus = self.picker.focus.filter(|_| self.picker.mode == Mode::List);
         let (agents, hits) = agent_rows::agent_rows_with(scene, room, focus);
         self.hits = hits;
         self.mouse(!agents.is_empty(), screen)?;
-        let boxed = self.decide(scene, room, screen)?;
+        // The agent rows stand under the box: it has that much less.
+        let over = Size {
+            height: size.height.saturating_sub(agents.len()),
+            ..size
+        };
+        let boxed = self.decide(scene, room, over, screen)?;
         let working = self.working(scene, now_ms, room);
         let above = if boxed > 0 {
-            boxed.saturating_add(2)
+            // The status box under it is three rows.
+            boxed.saturating_add(3)
         } else {
             (PROMPT_ROWS.saturating_add(CHROME_ROWS)).saturating_add(working.len())
         };
@@ -354,6 +345,7 @@ impl Present {
         let to = (!self.hits.is_empty()).then_some(to.as_str());
         screen.paint(self.surface.frame(frame, room, bar, agents, to))?;
         self.clock.painted(now_ms);
+        self.draw_again();
         Ok(Some(screen.last_bytes))
     }
 
@@ -368,9 +360,9 @@ impl Present {
         }
     }
 
-    /// Whether the pager or the picker has the keys.
+    /// Whether the pager, the picker or `/usage` has the keys.
     pub fn paging(&self) -> bool {
-        self.pager.is_some() || self.picker.mode != Mode::Off
+        self.pager.is_some() || self.usage.is_some() || self.picker.mode != Mode::Off
     }
 }
 

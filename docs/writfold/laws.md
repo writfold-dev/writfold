@@ -16,7 +16,7 @@ regenerates this page in the same commit.
 
 ## Coverage
 
-`LAW_COVERAGE judged=349 declared_out=275 remainder=0 of 624`
+`LAW_COVERAGE judged=376 declared_out=278 remainder=0 of 654`
 
 *judged*: translated functions linked to a law; *declared_out*: functions the
 calculus is not about, with a reason; *remainder*: functions in neither, which
@@ -3994,7 +3994,7 @@ plan_needs_ask_and_parent (parent asked kept kid : Grants) (h : lend parent aske
 ```
 
 - Implemented by: `native.grants.lend`
-- Caught by: `grants-law-ask-ignored`
+- Caught by: `grants-law-join`, `grants-law-ask-ignored`
 
 ### `Calculus.Grants.lend_narrow`
 
@@ -4005,7 +4005,7 @@ lend_narrow (parent asked kept kid : Grants) (h : lend parent asked = some (kept
 ```
 
 - Implemented by: `native.grants.lend`
-- Caught by: `grants-law-plan-copied`, `grants-law-ask-ignored`
+- Caught by: `grants-law-join`, `grants-law-plan-copied`, `grants-law-ask-ignored`
 
 ### `Calculus.Grants.lend_then_give_back`
 
@@ -4016,7 +4016,7 @@ lend_then_give_back (parent asked kept kid : Grants) (h : lend parent asked = so
 ```
 
 - Implemented by: `native.grants.give_back`, `native.grants.lend`
-- Caught by: `grants-law-give-back-forgets`, `grants-law-ask-ignored`
+- Caught by: `grants-law-join`, `grants-law-give-back-forgets`, `grants-law-ask-ignored`
 
 ### `Calculus.Grants.askable_narrow`
 
@@ -4048,7 +4048,7 @@ request_within_askable (askable : Grants) (e : Effect) (h : requestWithin .ask a
 ```
 
 - Implemented by: `native.grants.request_within`
-- Caught by: `grants-law-request-ignores`
+- Caught by: `grants-law-within-ignores`, `grants-law-request-ignores`
 
 ### `Calculus.Grants.request_outside_denied`
 
@@ -4059,7 +4059,7 @@ request_outside_denied (site : Decision) (askable : Grants) (e : Effect) (h : as
 ```
 
 - Implemented by: `native.grants.request_within`
-- Caught by: `grants-law-request-ignores`
+- Caught by: `grants-law-within-ignores`, `grants-law-request-ignores`
 
 ### `Calculus.Grants.ask_needs_ask`
 
@@ -4092,6 +4092,294 @@ plan_effect_is_a_plan_verb (c : Class) (v : Verb) (h : effectOf c v = .plan) : c
 
 - Implemented by: `native.grants.effect_of`
 - Caught by: `grants-law-skill-is-plan`
+
+## Which model a child runs on: the most specific name the operator's list allows; a project only narrows; a refusal names the set
+
+From `proofs/Calculus/Model.lean`.
+
+### `Calculus.Model.both_exact`
+
+The meet allows what was stated exactly when both sides do.
+
+```lean
+both_exact (a b : Efforts) (w : Stated) : takes (both a b) w = true ↔ takes a w = true ∧ takes b w = true
+```
+
+- Implemented by: `native.model.efforts.both`, `native.model.efforts.takes`
+- Caught by: `model-law-project-joins`
+
+### `Calculus.Model.opens_iff`
+
+A set is open exactly when something stated is allowed by it.
+
+```lean
+opens_iff (set : Efforts) : opens set = true ↔ ∃ w, takes set w = true
+```
+
+- Implemented by: `native.model.efforts.open`
+- Caught by: `model-law-open-forgets-unset`
+
+### `Calculus.Model.row_mem`
+
+What the row of a model allows is a row of the list.
+
+```lean
+row_mem (rows : List Row) (m : Nat) (e : Efforts) (h : row rows m = some e) : ⟨m, e⟩ ∈ rows
+```
+
+- Implemented by: `native.model.row`
+- Caught by: `model-law-row-takes-all`
+
+### `Calculus.Model.kept_within`
+
+What a kept row allows, the operator's row it came from allows.
+
+```lean
+kept_within (r : Row) (project : Option (List Row)) (keep : Nat) (e : Efforts) (h : kept r project keep = some e) : Within e r.efforts
+```
+
+- Implemented by: `native.model.kept`
+- Caught by: `model-law-project-omission-keeps`, `model-law-kept-takes-all`
+
+### `Calculus.Model.row_narrow`
+
+What a narrowed list says of a model is what the operator's first row of it keeps: a project adds no row.
+
+```lean
+row_narrow (operator : List Row) (project : Option (List Row)) (keep m : Nat) : row (narrow operator project keep) m = (row operator m).bind fun e => kept ⟨m, e⟩ project keep
+```
+
+- Caught by: `model-law-project-omission-keeps`, `model-law-row-takes-all`
+
+### `Calculus.Model.project_never_widens`
+
+Narrowing by a project's list gives no model, and no effort of a model, that the operator's list did not give: a repository cannot widen what the operator allows, not even by leaving a model out.
+
+```lean
+project_never_widens (s : Session) (operator : List Row) (project : Option (List Row)) (m : Nat) (e : Efforts) (h : usable s (narrow operator project s.model) m = some e) : ∃ e', usable s operator m = some e' ∧ Within e e'
+```
+
+- Implemented by: `native.model.narrow`, `native.model.usable`
+- Caught by: `model-law-profile-name-widens`, `model-law-project-omission-keeps`, `model-law-own-ignores-the-row`
+
+### `Calculus.Model.project_only_keeps_named`
+
+A project that has a list leaves a child only the models it names, with no more efforts than it gives each: the session's model alone is not the project's to remove.
+
+```lean
+project_only_keeps_named (s : Session) (operator theirs : List Row) (m : Nat) (e : Efforts) (hm : m ≠ s.model) (h : usable s (narrow operator (some theirs) s.model) m = some e) : ∃ e', row theirs m = some e' ∧ Within e e'
+```
+
+- Implemented by: `native.model.narrow`, `native.model.usable`
+- Caught by: `model-law-profile-name-widens`, `model-law-project-joins`, `model-law-project-omission-keeps`
+
+### `Calculus.Model.own_is_usable`
+
+The session's model is always usable, with its row's cap or what it takes.
+
+```lean
+own_is_usable (s : Session) (allowed : List Row) : usable s allowed s.model = some (own s allowed)
+```
+
+- Implemented by: `native.model.own`, `native.model.usable`
+- Caught by: `model-law-own-ignores-the-row`
+
+### `Calculus.Model.usable_unlisted`
+
+A model that is not the session's and has no row is not one a child may have.
+
+```lean
+usable_unlisted (s : Session) (allowed : List Row) (m : Nat) (hm : m ≠ s.model) (hr : row allowed m = none) : usable s allowed m = none
+```
+
+- Implemented by: `native.model.usable`
+- Caught by: `model-law-profile-name-widens`
+
+### `Calculus.Model.inherited_keeps_the_session`
+
+The session's model, and any model that takes the session's effort, keeps the session's effort when nobody names one.
+
+```lean
+inherited_keeps_the_session (s : Session) (m : Nat) (set : Efforts) (h : m = s.model ∨ takes set s.effort = true) : inherited s m set = .session
+```
+
+- Implemented by: `native.model.inherited`
+- Caught by: `model-law-unnamed-states-none`
+
+### `Calculus.Model.profiles_only_its_model`
+
+A profile's effort is for the model the profile names, or for any where it names none.
+
+```lean
+profiles_only_its_model (p : Request) (m : Nat) (w : Stated) (h : profiles p m = some w) : p.effort = some w ∧ (p.model = none ∨ p.model = some m)
+```
+
+- Implemented by: `native.model.profiles`
+- Caught by: `model-law-profile-effort-strays`
+
+### `Calculus.Model.pickModel_usable`
+
+The model the decision takes is one a child may have, with the set it may be asked for.
+
+```lean
+pickModel_usable (spawn profile : Option Nat) (s : Session) (allowed : List Row) (strict : Bool) (m : Nat) (set : Efforts) (source : Source) (dropped : Bool) (h : pickModel spawn profile s allowed strict = .use m set source dropped) : usable s allowed m = some set
+```
+
+- Implemented by: `native.model.model`
+- Caught by: `model-law-spawn-replaced`, `model-law-own-ignores-the-row`, `model-law-picks-other-efforts`
+
+### `Calculus.Model.choose_use`
+
+A choice comes from the model half, with an effort of its set or an inherited one.
+
+```lean
+choose_use (spawn profile : Request) (s : Session) (allowed : List Row) (strict : Bool) (m : Nat) (effort : Sent) (source : Source) (dm de : Bool) (h : choose spawn profile s allowed strict = .use m effort source dm de) : ∃ set, pickModel spawn.model profile.model s allowed strict = .use m set source dm ∧ ((∃ w, takes set w = true ∧ effort = sent w) ∨ effort = inherited s m set)
+```
+
+- Caught by: `model-law-profile-over-spawn`, `model-law-effort-unchecked`
+
+### `Calculus.Model.never_outside_allowed`
+
+The model a child runs on is the session's or one the list allows.
+
+```lean
+never_outside_allowed (spawn profile : Request) (s : Session) (allowed : List Row) (strict : Bool) (m : Nat) (effort : Sent) (source : Source) (dm de : Bool) (h : choose spawn profile s allowed strict = .use m effort source dm de) : m = s.model ∨ ∃ r ∈ allowed, r.model = m ∧ opens r.efforts = true
+```
+
+- Implemented by: `native.model.choose`
+- Caught by: `model-law-profile-name-widens`
+
+### `Calculus.Model.takes_sent`
+
+A stated effort that is allowed is still allowed as sent.
+
+```lean
+takes_sent (set : Efforts) (s : Session) (w : Stated) (h : takes set w = true) : takes set (resolved s (sent w)) = true
+```
+
+- Implemented by: `native.model.sent`
+- Caught by: `model-law-sent-drops-the-word`
+
+### `Calculus.Model.takes_least`
+
+The least effort of an open set that allows no unstated one is allowed.
+
+```lean
+takes_least (set : Efforts) (s : Session) (ho : opens set = true) (hu : set.unset = false) : takes set (resolved s (least set)) = true
+```
+
+- Implemented by: `native.model.efforts.least`
+- Caught by: `model-law-least-ignores-the-set`
+
+### `Calculus.Model.effort_within`
+
+The effort a child states is one the list allows its model, or it is the session's own on the session's own model.
+
+```lean
+effort_within (spawn profile : Request) (s : Session) (allowed : List Row) (strict : Bool) (m : Nat) (effort : Sent) (source : Source) (dm de : Bool) (h : choose spawn profile s allowed strict = .use m effort source dm de) : ∃ set, usable s allowed m = some set ∧ (takes set (resolved s effort) = true ∨ (m = s.model ∧ effort = .session))
+```
+
+- Implemented by: `native.model.choose`, `native.model.efforts.takes`
+- Caught by: `model-law-profile-name-widens`, `model-law-unnamed-states-none`
+
+### `Calculus.Model.spawn_over_profile_over_session`
+
+The most specific name wins, and `source` says whose it was: the `spawn` call's, else the profile's where it is allowed, else the session's.
+
+```lean
+spawn_over_profile_over_session (spawn profile : Request) (s : Session) (allowed : List Row) (strict : Bool) (m : Nat) (effort : Sent) (source : Source) (dm de : Bool) (h : choose spawn profile s allowed strict = .use m effort source dm de) : (∀ x, spawn.model = some x → m = x ∧ source = .spawn) ∧ (∀ x, spawn.model = none → profile.model = some x → (usable s allowed x).isSome = true → m = x ∧ source = .profile) ∧ (spawn.model = none → (∀ x, profile.model = some x → usable s allowed x = none) → m = s.model ∧ source = .session) ∧ (∀ w, spawn.effort = some w → effort = sent w)
+```
+
+- Implemented by: `native.model.choose`
+- Caught by: `model-law-spawn-replaced`, `model-law-profile-over-spawn`, `model-law-effort-unchecked`
+
+### `Calculus.Model.inherit_when_unnamed`
+
+With no model and no effort named anywhere, a child runs on exactly the session's choice.
+
+```lean
+inherit_when_unnamed (s : Session) (allowed : List Row) (strict : Bool) : choose ⟨none, none⟩ ⟨none, none⟩ s allowed strict = .use s.model .session .session false false
+```
+
+- Implemented by: `native.model.choose`
+- Caught by: `model-law-unnamed-states-none`
+
+### `Calculus.Model.spawn_outside_refused`
+
+A `spawn` name that is not allowed is refused, never replaced.
+
+```lean
+spawn_outside_refused (spawn profile : Request) (s : Session) (allowed : List Row) (strict : Bool) (x : Nat) (hx : spawn.model = some x) (hu : usable s allowed x = none) : choose spawn profile s allowed strict = refusal .spawnModel s allowed
+```
+
+- Implemented by: `native.model.choose`, `native.model.refused`
+- Caught by: `model-law-spawn-replaced`, `model-law-profile-over-spawn`
+
+### `Calculus.Model.spawn_effort_refused`
+
+A `spawn` effort the model may not be asked for is refused, never replaced.
+
+```lean
+spawn_effort_refused (spawn profile : Request) (s : Session) (allowed : List Row) (strict : Bool) (m : Nat) (set : Efforts) (source : Source) (dropped : Bool) (w : Stated) (hp : pickModel spawn.model profile.model s allowed strict = .use m set source dropped) (hw : spawn.effort = some w) (ht : takes set w = false) : choose spawn profile s allowed strict = refusal .spawnEffort s allowed
+```
+
+- Implemented by: `native.model.choose`
+- Caught by: `model-law-profile-over-spawn`, `model-law-effort-unchecked`
+
+### `Calculus.Model.profile_outside_falls_back`
+
+A profile's name that is not allowed gives the session's choice, and says so: a repository's profile does not stop an operator who has no list.
+
+```lean
+profile_outside_falls_back (profile : Request) (s : Session) (allowed : List Row) (x : Nat) (hx : profile.model = some x) (hu : usable s allowed x = none) : choose ⟨none, none⟩ profile s allowed false = .use s.model .session .session true false
+```
+
+- Implemented by: `native.model.choose`
+- Caught by: `model-law-profile-over-spawn`, `model-law-strict-inverted`, `model-law-unnamed-states-none`, `model-law-profile-effort-strays`
+
+### `Calculus.Model.strict_refuses_a_profile`
+
+Where the operator is strict, a profile's name that is not allowed is refused.
+
+```lean
+strict_refuses_a_profile (spawn profile : Request) (s : Session) (allowed : List Row) (x : Nat) (hs : spawn.model = none) (hx : profile.model = some x) (hu : usable s allowed x = none) : choose spawn profile s allowed true = refusal .profileModel s allowed
+```
+
+- Implemented by: `native.model.choose`, `native.model.refused`
+- Caught by: `model-law-profile-over-spawn`, `model-law-strict-inverted`
+
+### `Calculus.Model.child_never_widens`
+
+What a grandchild is given, its parent could have been given: the set passed down only narrows.
+
+```lean
+child_never_widens (spawn profile : Request) (s : Session) (parent : List Row) (project : Option (List Row)) (strict : Bool) (m : Nat) (effort : Sent) (source : Source) (dm de : Bool) (h : choose spawn profile s (narrow parent project s.model) strict = .use m effort source dm de) : ∃ set, usable s parent m = some set ∧ (takes set (resolved s effort) = true ∨ (m = s.model ∧ effort = .session))
+```
+
+- Implemented by: `native.model.choose`, `native.model.narrow`
+- Derived: effort_within and project_never_widens: model-law-effort-unchecked breaks the first and model-law-project-joins the second
+
+### `Calculus.Model.others_exact`
+
+The names a refusal carries are exactly the allowed ones.
+
+```lean
+others_exact (s : Session) (allowed : List Row) (m : Nat) (e : Efforts) : ⟨m, e⟩ ∈ others s allowed ↔ m ≠ s.model ∧ usable s allowed m = some e
+```
+
+- Implemented by: `native.model.others`
+- Caught by: `model-law-profile-name-widens`, `model-law-names-only-the-session`
+
+### `Calculus.Model.refusal_names_the_set`
+
+A refusal carries what the session's model may be asked for and every other allowed model, and no other.
+
+```lean
+refusal_names_the_set (spawn profile : Request) (s : Session) (allowed : List Row) (strict : Bool) (why : Unallowed) (mine : Efforts) (names : List Row) (h : choose spawn profile s allowed strict = .refused why mine names) : usable s allowed s.model = some mine ∧ ∀ m e, ⟨m, e⟩ ∈ names ↔ m ≠ s.model ∧ usable s allowed m = some e
+```
+
+- Implemented by: `native.model.choose`
+- Caught by: `model-law-effort-unchecked`, `model-law-refusal-empty`, `model-law-own-ignores-the-row`
 
 ## Mail: an address names one live agent, and a finished agent bounces
 
@@ -4161,7 +4449,7 @@ From `proofs/Calculus/Run.lean`.
 A read-only worker never runs a command.
 
 ```lean
-readonly_never_runs (held : Grants) (c : Tri) (w n f o a : Bool) : admit .readOnly held c w n f o a = .refused .readOnly
+readonly_never_runs (held : Grants) (c : Tri) (w n f o : Bool) (a : Approved) : admit .readOnly held c w n f o a = .refused .readOnly
 ```
 
 - Implemented by: `native.run.admit`
@@ -4172,7 +4460,7 @@ readonly_never_runs (held : Grants) (c : Tri) (w n f o a : Bool) : admit .readOn
 A command runs only for a writer holding `shell`.
 
 ```lean
-run_within_grants (worker : Worker) (held : Grants) (c : Tri) (w n f o a w' n' f' k : Bool) (h : admit worker held c w n f o a = .run w' n' f' k) : worker = .writer ∧ held .shell = true
+run_within_grants (worker : Worker) (held : Grants) (c : Tri) (w n f o : Bool) (a : Approved) (w' n' f' k : Bool) (h : admit worker held c w n f o a = .run w' n' f' k) : worker = .writer ∧ held .shell = true
 ```
 
 - Implemented by: `native.run.admit`
@@ -4180,21 +4468,21 @@ run_within_grants (worker : Worker) (held : Grants) (c : Tri) (w n f o a w' n' f
 
 ### `Calculus.Run.reach_within_approval`
 
-Every part of the admitted reach is held or approved, and only what the call asked for is admitted.
+Every part of the admitted reach is held or approved for that rung, and only what the call asked for is admitted.
 
 ```lean
-reach_within_approval (worker : Worker) (held : Grants) (c : Tri) (w n f o a w' n' f' k : Bool) (h : admit worker held c w n f o a = .run w' n' f' k) : (w' = true → held .write = true ∨ a = true) ∧ (n' = true → held .network = true ∨ a = true) ∧ (f' = true → a = true) ∧ (w' = true → w = true ∨ o = true) ∧ (n' = true → n = true ∨ o = true) ∧ (f' = true → f = true)
+reach_within_approval (worker : Worker) (held : Grants) (c : Tri) (w n f o : Bool) (a : Approved) (w' n' f' k : Bool) (h : admit worker held c w n f o a = .run w' n' f' k) : (w' = true → held .write = true ∨ a.write = true ∨ (o = true ∧ a.outside = true)) ∧ (n' = true → held .network = true ∨ a.network = true ∨ (o = true ∧ a.outside = true)) ∧ (f' = true → a.folders = true ∨ (o = true ∧ a.outside = true)) ∧ (w' = true → w = true ∨ o = true) ∧ (n' = true → n = true ∨ o = true) ∧ (f' = true → f = true)
 ```
 
 - Implemented by: `native.run.admit`
-- Caught by: `run-law-open-unapproved`, `run-law-folder-unapproved`
+- Caught by: `run-law-open-unapproved`, `run-law-folder-unapproved`, `run-law-folders-clear-network`
 
 ### `Calculus.Run.uncontained_needs_approval`
 
-A command runs uncontained only when the call asked for `outside` and the operator approved it.
+A command runs uncontained only when the call asked for `outside` and the operator approved `outside`.
 
 ```lean
-uncontained_needs_approval (worker : Worker) (held : Grants) (c : Tri) (w n f o a w' n' f' k : Bool) (h : admit worker held c w n f o a = .run w' n' f' k) (hk : k = false) : o = true ∧ a = true
+uncontained_needs_approval (worker : Worker) (held : Grants) (c : Tri) (w n f o : Bool) (a : Approved) (w' n' f' k : Bool) (h : admit worker held c w n f o a = .run w' n' f' k) (hk : k = false) : o = true ∧ a.outside = true
 ```
 
 - Implemented by: `native.run.admit`
@@ -4205,11 +4493,22 @@ uncontained_needs_approval (worker : Worker) (held : Grants) (c : Tri) (w n f o 
 A call that did not ask for `outside` runs contained or not at all: missing containment never becomes an open run by itself.
 
 ```lean
-contained_when_not_asked (worker : Worker) (held : Grants) (c : Tri) (w n f a w' n' f' k : Bool) (h : admit worker held c w n f false a = .run w' n' f' k) : k = true ∧ c = .yes
+contained_when_not_asked (worker : Worker) (held : Grants) (c : Tri) (w n f : Bool) (a : Approved) (w' n' f' k : Bool) (h : admit worker held c w n f false a = .run w' n' f' k) : k = true ∧ c = .yes
 ```
 
 - Implemented by: `native.run.admit`
 - Caught by: `run-law-open-by-default`
+
+### `Calculus.Run.reach_cover_is_partial`
+
+A cover of the folders clears the folders rung and no other: a call that runs on it alone holds its write and its network itself, and stays inside.
+
+```lean
+reach_cover_is_partial (worker : Worker) (held : Grants) (c : Tri) (w n f o cover : Bool) (w' n' f' k : Bool) (h : admit worker held c w n f o ⟨false, false, cover, false⟩ = .run w' n' f' k) : (w' = true → held .write = true) ∧ (n' = true → held .network = true) ∧ o = false ∧ (f = true → cover = true)
+```
+
+- Implemented by: `native.run.admit`
+- Caught by: `run-law-open-unapproved`, `run-law-folder-unapproved`, `run-law-folders-clear-network`
 
 ### `Calculus.Run.violation_survives_gap`
 
@@ -4463,7 +4762,7 @@ approval_never_lifts_deny (a : Option Answer) : settle .deny a = .deny
 ```
 
 - Implemented by: `native.approval.settle`
-- Caught by: `approval-law-settle-deny-once`
+- Caught by: `approval-law-settle-deny-once`, `approval-law-settle-deny-session`
 
 ### `Calculus.Approval.pass_needs_answer`
 
@@ -4485,7 +4784,7 @@ settle_only_asks (d : Decision) (a : Option Answer) (h : d ≠ .ask) : settle d 
 ```
 
 - Implemented by: `native.approval.settle`
-- Caught by: `approval-law-settle-deny-once`
+- Caught by: `approval-law-settle-deny-once`, `approval-law-settle-deny-session`
 
 ### `Calculus.Approval.compound_never_covered`
 
@@ -4562,6 +4861,105 @@ cover_includes_its_call (g : Reach) (argv : List Nat) (n : Nat) (h : 0 < n) (hn 
 - Implemented by: `native.approval.covers`
 - Caught by: `approval-law-cover-fewer-words`
 
+### `Calculus.Approval.folders_cover_subset`
+
+Covered folders each lie under a granted one, by whole components.
+
+```lean
+folders_cover_subset (granted : List (List Nat)) (asked : List Folder) (h : coversFolders granted asked = true) : ∀ f ∈ asked, ∃ g ∈ granted, g ≠ [] ∧ ∃ rest, f.path = g ++ rest
+```
+
+- Implemented by: `native.approval.covers_folders`
+- Caught by: `approval-law-folder-sibling`
+
+### `Calculus.Approval.folders_cover_read_only`
+
+A call that asks to write any folder is never covered.
+
+```lean
+folders_cover_read_only (granted : List (List Nat)) (asked : List Folder) (f : Folder) (hf : f ∈ asked) (hw : f.write = true) : coversFolders granted asked = false
+```
+
+- Implemented by: `native.approval.covers_folders`
+- Caught by: `approval-law-folder-write`
+
+### `Calculus.Approval.secret_never_covered`
+
+A folder that holds a sign-in is never granted and never covered.
+
+```lean
+secret_never_covered (granted : List (List Nat)) (asked : List Folder) (f : Folder) (hf : f ∈ asked) (hs : f.secret = true) : grantable f = false ∧ coversFolders granted asked = false
+```
+
+- Implemented by: `native.approval.covers_folders`, `native.approval.grantable`
+- Caught by: `approval-law-folder-secret`
+
+### `Calculus.Approval.hosts_cover_subset`
+
+Every covered host is a granted host, by equality.
+
+```lean
+hosts_cover_subset (granted asked : List Nat) (h : coversHosts granted asked = true) : ∀ x ∈ asked, x ∈ granted
+```
+
+- Implemented by: `native.approval.covers_hosts`
+- Caught by: `approval-law-host-loose`
+
+### `Calculus.Approval.declared_prefix_plain_only`
+
+A declared prefix passes only one plain argv that begins with it.
+
+```lean
+declared_prefix_plain_only (words : List Nat) (argv : Option (List Nat)) (h : declared words argv = true) : ∃ a, argv = some a ∧ words ≠ [] ∧ ∃ rest, a = words ++ rest
+```
+
+- Implemented by: `native.approval.declared`
+- Caught by: `approval-law-declared-compound`
+
+### `Calculus.Approval.session_clears_its_rungs`
+
+The session's approvals of folders and hosts never clear a write.
+
+```lean
+session_clears_its_rungs (folders hosts : Bool) : (sessionRungs folders hosts).write = false ∧ (sessionRungs folders hosts).network = hosts ∧ (sessionRungs folders hosts).folders = folders
+```
+
+- Implemented by: `native.approval.session_rungs`
+- Caught by: `approval-law-session-writes`
+
+### `Calculus.Approval.outside_never_covered`
+
+No cover clears `outside`: a call that leaves the sandbox does not run on the session's approvals.
+
+```lean
+outside_never_covered (worker : Run.Worker) (held : Grants.Grants) (c : Tri) (w n f folders hosts : Bool) (w' n' f' k : Bool) : Run.admit worker held c w n f true (sessionRungs folders hosts) ≠ .run w' n' f' k
+```
+
+- Implemented by: `native.approval.session_rungs`
+- Caught by: `approval-law-session-outside`
+
+### `Calculus.Approval.deny_never_lifted`
+
+No cover lifts a deny: without a writer holding `shell` nothing runs, and a rule's deny stays a deny.
+
+```lean
+deny_never_lifted (held : Grants.Grants) (c : Tri) (w n f o folders hosts : Bool) : Run.admit .readOnly held c w n f o (sessionRungs folders hosts) = .refused .readOnly ∧ settle .deny (if folders then some .session else none) = .deny
+```
+
+- Implemented by: `native.approval.session_rungs`
+- Caught by: `approval-law-settle-deny-session`
+
+### `Calculus.Approval.child_cover_narrows`
+
+A child gets of its parent's cleared rungs only what its own grants allow, and never more than its parent has.
+
+```lean
+child_cover_narrows (child : Grants.Grants) (parent : Run.Approved) : ((childRungs child parent).write = true → parent.write = true ∧ child .write = true) ∧ ((childRungs child parent).network = true → parent.network = true ∧ child .network = true) ∧ ((childRungs child parent).folders = true → parent.folders = true ∧ child .read = true) ∧ (childRungs child parent).outside = false
+```
+
+- Implemented by: `native.approval.child_rungs`
+- Caught by: `approval-law-child-widens`
+
 ### `Calculus.Approval.approval_meets_nothing`
 
 An answer records no witness: the requirement is met after it exactly when it was before.
@@ -4621,16 +5019,37 @@ allowed_once_stays_owed (met : Bool) : settled (renew (approve .owing (some .onc
 
 From `proofs/Calculus/Asked.lean`.
 
-### `Calculus.Asked.answer_needs_front`
+### `Calculus.Asked.answer_cases`
 
-An answer takes a request only if it names the first in the queue; otherwise the queue is unchanged.
+What an answer does: nothing, or it cuts one request out of the queue, the first it takes.
 
 ```lean
-answer_needs_front (q : List Req) (id : Nat) : (∀ r, (answer q id).2 = some r → q.head? = some r ∧ takes (some r.id) id = true) ∧ ((answer q id).2 = none → (answer q id).1 = q)
+answer_cases (q : List Req) (id : Nat) (fits : Req → Bool) : answer q id fits = (q, none) ∨ ∃ before r after, q = before ++ r :: after ∧ answer q id fits = (before ++ after, some r) ∧ takes r.id id (fits r) = true
+```
+
+- Caught by: `asked-law-answer-reorders`, `asked-law-answer-keeps`
+
+### `Calculus.Asked.answer_takes_only_the_named`
+
+An answer takes a request only if it names it and is one for the call it was shown for; what is left is the queue without it, in the same order. Where the queue's identities differ, nothing left has that identity.
+
+```lean
+answer_takes_only_the_named (q : List Req) (id : Nat) (fits : Req → Bool) (r : Req) (h : (answer q id fits).2 = some r) : takes r.id id (fits r) = true ∧ r.id = id ∧ fits r = true ∧ (∃ before after, q = before ++ r :: after ∧ (answer q id fits).1 = before ++ after) ∧ ((q.map Req.id).Nodup → ∀ s ∈ (answer q id fits).1, s.id ≠ id)
 ```
 
 - Implemented by: `native.asked.takes`
-- Caught by: `asked-law-answer-any`
+- Caught by: `asked-law-answer-any`, `asked-law-answer-unfit`
+
+### `Calculus.Asked.unnamed_answer_changes_nothing`
+
+An answer that names no open request, or does not fit the one it names, changes nothing.
+
+```lean
+unnamed_answer_changes_nothing (q : List Req) (id : Nat) (fits : Req → Bool) (h : ∀ r ∈ q, r.id = id → fits r = false) : answer q id fits = (q, none) ∧ ∀ r ∈ q, takes r.id id (fits r) = false
+```
+
+- Implemented by: `native.asked.takes`
+- Caught by: `asked-law-answer-any`, `asked-law-answer-unfit`
 
 ### `Calculus.Asked.front_is_stable`
 
@@ -4651,7 +5070,7 @@ Each operation keeps the invariant.
 Run.inv_step (s : Run) (o : Op) (h : s.Inv) : (s.step o).Inv
 ```
 
-- Caught by: `asked-law-raise-front`, `asked-law-answer-keeps`
+- Caught by: `asked-law-raise-front`
 
 ### `Calculus.Asked.Run.inv_exec`
 
@@ -4661,7 +5080,7 @@ A whole list of operations keeps the invariant.
 Run.inv_exec (ops : List Op) : ∀ s : Run, s.Inv → (s.exec ops).Inv
 ```
 
-- Derived: inv_step over a list of operations, by induction: asked-law-raise-front and asked-law-answer-keeps break inv_step
+- Derived: inv_step over a list of operations, by induction: asked-law-raise-front breaks inv_step
 
 ### `Calculus.Asked.Run.inv_init`
 
@@ -4672,25 +5091,35 @@ Run.inv_init : Run.init.Inv
 ```
 
 
-### `Calculus.Asked.answered_in_queue_order`
+### `Calculus.Asked.taken_were_raised`
 
-In every trace, the requests taken by an answer are in the order they were raised.
+In every trace, every request taken by an answer was raised.
 
 ```lean
-answered_in_queue_order (ops : List Op) : List.Sublist ((Run.init.exec ops).taken) ((Run.init.exec ops).raised)
+taken_were_raised (ops : List Op) : ∀ r ∈ (Run.init.exec ops).taken, r ∈ (Run.init.exec ops).raised
 ```
 
-- Derived: inv_exec from the empty run: the taken requests are a thinning of the raised ones; asked-law-raise-front and asked-law-answer-keeps break inv_step
+- Derived: inv_exec from the empty run: the taken requests are part of a permutation of the raised ones; asked-law-raise-front breaks inv_step and asked-law-answer-keeps the answer_cases it rests on
+
+### `Calculus.Asked.waiting_in_raise_order`
+
+In every trace, what waits is in the order it was raised: an answer out of order moves nothing else.
+
+```lean
+waiting_in_raise_order (ops : List Op) : List.Sublist (Run.init.exec ops).queue (Run.init.exec ops).raised
+```
+
+- Derived: inv_exec from the empty run: the queue is a sublist of the raised; asked-law-raise-front breaks inv_step and asked-law-answer-reorders the answer_cases it rests on
 
 ### `Calculus.Asked.one_answer`
 
-Where identities are never reused, a request is taken at most once.
+Where identities are never reused, a request is taken at most once, and a taken one is not in the queue.
 
 ```lean
-one_answer (ops : List Op) (hnew : ((Run.init.exec ops).raised.map Req.id).Nodup) : ((Run.init.exec ops).taken.map Req.id).Nodup
+one_answer (ops : List Op) (hnew : ((Run.init.exec ops).raised.map Req.id).Nodup) : (((Run.init.exec ops).taken ++ (Run.init.exec ops).queue).map Req.id).Nodup
 ```
 
-- Derived: inv_exec from the empty run with List.Nodup over the sublist: a request taken twice would repeat an identity; asked-law-answer-keeps breaks inv_step
+- Derived: inv_exec from the empty run with List.Nodup over the permutation: a request taken twice would repeat an identity; asked-law-answer-keeps breaks the answer_cases it rests on
 
 ### `Calculus.Asked.withdraw_only_theirs`
 
@@ -4756,6 +5185,123 @@ answer_within_options (options : Nat) (many typed : Bool) (picks : List Nat) (le
 ```
 
 - Caught by: `asked-law-pick-past-last`, `asked-law-empty-choice`, `asked-law-typed-anywhere`
+
+## A call stopped while it ran: bound read-only, it is never uncertain about the tree
+
+From `proofs/Calculus/Stopped.lean`.
+
+### `Calculus.Stopped.read_only_never_uncertain`
+
+A call bound read-only is never uncertain about the tree: uncertainty then is only about what it reached beyond the machine.
+
+```lean
+read_only_never_uncertain (beyond : Bool) : uncertain false false beyond = beyond
+```
+
+- Implemented by: `native.stopped.uncertain`
+- Caught by: `stopped-law-read-only-uncertain`
+
+### `Calculus.Stopped.could_change_is_uncertain`
+
+A call that could write, or ran outside, is never taken for certain.
+
+```lean
+could_change_is_uncertain (write outside beyond : Bool) (h : write = true ∨ outside = true) : uncertain write outside beyond = true
+```
+
+- Implemented by: `native.stopped.uncertain`
+- Caught by: `stopped-law-write-certain`
+
+## A folder under home shown to commands: bound only after the operator's yes for that folder, a refused one never, and never home, the work tree's holder or a sign-in
+
+From `proofs/Calculus/ToolRoot.lean`.
+
+### `Calculus.ToolRoot.heard_yes`
+
+A yes heard after a history was said by it, about this folder, unless it was heard before.
+
+```lean
+heard_yes (folder : Nat) (answers : List (Nat × Bool)) : ∀ before, heardFrom folder before answers = .yes → before = .yes ∨ (folder, true) ∈ answers
+```
+
+- Caught by: `tool-root-law-hears-another`
+
+### `Calculus.ToolRoot.bound_needs_yes`
+
+A folder is bound only after the operator's yes for that exact folder.
+
+```lean
+bound_needs_yes (ok : Bool) (folder : Nat) (answers : List (Nat × Bool)) (h : binds ok (heardFrom folder .nothing answers) = true) : ok = true ∧ (folder, true) ∈ answers
+```
+
+- Implemented by: `native.tool_root.binds`, `native.tool_root.hear`
+- Caught by: `tool-root-law-binds-unasked`, `tool-root-law-binds-unfit`
+
+### `Calculus.ToolRoot.refused_never_bound`
+
+A refused folder is never bound: with no yes for it, whatever else was answered, it is not.
+
+```lean
+refused_never_bound (ok : Bool) (folder : Nat) (answers : List (Nat × Bool)) (h : (folder, true) ∉ answers) : binds ok (heardFrom folder .nothing answers) = false
+```
+
+- Implemented by: `native.tool_root.binds`, `native.tool_root.hear`
+- Derived: bound_needs_yes turned round: tool-root-law-binds-unasked breaks bound_needs_yes
+
+### `Calculus.ToolRoot.unfit_never_bound`
+
+An unfit folder is not bound, whatever was said.
+
+```lean
+unfit_never_bound (heard : Heard) : binds false heard = false
+```
+
+- Implemented by: `native.tool_root.binds`
+- Caught by: `tool-root-law-binds-unfit`
+
+### `Calculus.ToolRoot.unfit_never_offered`
+
+An unfit folder is not offered.
+
+```lean
+unfit_never_offered (present : Bool) (heard : Heard) : offers present false heard = false
+```
+
+- Implemented by: `native.tool_root.offers`
+- Caught by: `tool-root-law-offers-unfit`
+
+### `Calculus.ToolRoot.no_operator_never_offers`
+
+With no operator nothing is asked.
+
+```lean
+no_operator_never_offers (ok : Bool) (heard : Heard) : offers false ok heard = false
+```
+
+- Implemented by: `native.tool_root.offers`
+- Caught by: `tool-root-law-offers-alone`
+
+### `Calculus.ToolRoot.asked_once`
+
+Once there is an answer about a folder it is not offered again.
+
+```lean
+asked_once (present ok yes : Bool) (before : Heard) : offers present ok (hear before true yes) = false
+```
+
+- Implemented by: `native.tool_root.offers`
+- Caught by: `tool-root-law-asks-again`
+
+### `Calculus.ToolRoot.fit_iff`
+
+Home, the tree and a sign-in each make a folder unfit.
+
+```lean
+fit_iff (h t s : Bool) : fit h t s = true ↔ h = false ∧ t = false ∧ s = false
+```
+
+- Implemented by: `native.tool_root.fit`
+- Caught by: `tool-root-law-ignores-sign-in`
 
 ## Retrying a failed model request: only before the response, three attempts, only where the provider did not start the work
 
@@ -9446,13 +9992,19 @@ historical_events_unchanged {slots : List (α × Bool)} {order : List Nat} (vali
 | `miss.propose` | `Calculus.nameable` | `Writfold.Core.Conform.propose_implements` |
 | `native.admit` | `Calculus.admitCall` | `Writfold.Core.Conform.admit_implements` |
 | `native.approval.approve` | `Calculus.Approval.approve` | `Writfold.Core.Conform.approval_approve_implements` |
+| `native.approval.child_rungs` | `Calculus.Approval.childRungs` | `Writfold.Core.Conform.approval_child_rungs_implements` |
 | `native.approval.covers` | `Calculus.Approval.covers` | `Writfold.Core.Conform.approval_covers_implements` |
+| `native.approval.covers_folders` | `Calculus.Approval.coversFolders` | `Writfold.Core.Conform.approval_covers_folders_implements` |
+| `native.approval.covers_hosts` | `Calculus.Approval.coversHosts` | `Writfold.Core.Conform.approval_covers_hosts_implements` |
 | `native.approval.decision` | `Calculus.Approval.Standing.decision` | `Writfold.Core.Conform.approval_decision_implements` |
+| `native.approval.declared` | `Calculus.Approval.declared` | `Writfold.Core.Conform.approval_declared_implements` |
 | `native.approval.effective` | `Calculus.Approval.effective` | `Writfold.Core.Conform.approval_effective_implements` |
+| `native.approval.grantable` | `Calculus.Approval.grantable` | `Writfold.Core.Conform.approval_grantable_implements` |
 | `native.approval.met_after` | `Calculus.Approval.metAfter` | `Writfold.Core.Conform.approval_met_after_implements` |
 | `native.approval.need` | `Calculus.Approval.need` | `Writfold.Core.Conform.approval_need_implements` |
 | `native.approval.project_ok` | `Calculus.Approval.projectOk` | `Writfold.Core.Conform.approval_project_ok_implements` |
 | `native.approval.renew` | `Calculus.Approval.renew` | `Writfold.Core.Conform.approval_renew_implements` |
+| `native.approval.session_rungs` | `Calculus.Approval.sessionRungs` | `Writfold.Core.Conform.approval_session_rungs_implements` |
 | `native.approval.settle` | `Calculus.Approval.settle` | `Writfold.Core.Conform.approval_settle_implements` |
 | `native.approval.settled` | `Calculus.Approval.settled` | `Writfold.Core.Conform.approval_settled_implements` |
 | `native.approval.standing` | `Calculus.Approval.standing` | `Writfold.Core.Conform.approval_standing_implements` |
@@ -9496,6 +10048,22 @@ historical_events_unchanged {slots : List (α × Bool)} {order : List Nat} (vali
 | `native.instructions.plan` | `Calculus.Instructions.plan` | `Writfold.Core.Conform.instructions_plan_spec` |
 | `native.mail.at_end` | `Calculus.Mail.atEnd` | `Writfold.Core.Conform.at_end_implements` |
 | `native.mail.route` | `Calculus.Mail.route` | `Writfold.Core.Conform.route_implements` |
+| `native.model.choose` | `Calculus.Model.choose` | `Writfold.Core.Conform.model_choose_implements` |
+| `native.model.efforts.both` | `Calculus.Model.both` | `Writfold.Core.Conform.model_both_implements` |
+| `native.model.efforts.least` | `Calculus.Model.least` | `Writfold.Core.Conform.model_least_implements` |
+| `native.model.efforts.open` | `Calculus.Model.opens` | `Writfold.Core.Conform.model_open_implements` |
+| `native.model.efforts.takes` | `Calculus.Model.takes` | `Writfold.Core.Conform.model_takes_implements` |
+| `native.model.inherited` | `Calculus.Model.inherited` | `Writfold.Core.Conform.model_inherited_implements` |
+| `native.model.kept` | `Calculus.Model.kept` | `Writfold.Core.Conform.model_kept_implements` |
+| `native.model.model` | `Calculus.Model.pickModel` | `Writfold.Core.Conform.model_pick_implements` |
+| `native.model.narrow` | `Calculus.Model.narrow` | `Writfold.Core.Conform.model_narrow_implements` |
+| `native.model.others` | `Calculus.Model.others` | `Writfold.Core.Conform.model_others_implements` |
+| `native.model.own` | `Calculus.Model.own` | `Writfold.Core.Conform.model_own_implements` |
+| `native.model.profiles` | `Calculus.Model.profiles` | `Writfold.Core.Conform.model_profiles_implements` |
+| `native.model.refused` | `Calculus.Model.refusal` | `Writfold.Core.Conform.model_refused_implements` |
+| `native.model.row` | `Calculus.Model.row` | `Writfold.Core.Conform.model_row_implements` |
+| `native.model.sent` | `Calculus.Model.sent` | `Writfold.Core.Conform.model_sent_implements` |
+| `native.model.usable` | `Calculus.Model.usable` | `Writfold.Core.Conform.model_usable_implements` |
 | `native.policy.escalate` | `Calculus.SitePolicy.escalate` | `Writfold.Core.Conform.escalate_implements` |
 | `native.policy.host_satisfiable` | `Calculus.SitePolicy.hostSatisfiable` | `Writfold.Core.Conform.host_satisfiable_implements` |
 | `native.policy.judge` | `Calculus.SitePolicy.judge` | `Writfold.Core.Conform.site_judge_implements` |
@@ -9520,6 +10088,11 @@ historical_events_unchanged {slots : List (α × Bool)} {order : List Nat} (vali
 | `native.session.opening` | `Calculus.Session.opening` | `Writfold.Core.Conform.session_opening_spec` |
 | `native.splice.batch.apply_all` | `Calculus.Splice.applyAll` | `Writfold.Core.Conform.apply_all_implements` |
 | `native.splice.batch.create` | `Calculus.Splice.create` | `Writfold.Core.Conform.create_implements` |
+| `native.stopped.uncertain` | `Calculus.Stopped.uncertain` | `Writfold.Core.Conform.stopped_uncertain_implements` |
+| `native.tool_root.binds` | `Calculus.ToolRoot.binds` | `Writfold.Core.Conform.tool_root_binds_implements` |
+| `native.tool_root.fit` | `Calculus.ToolRoot.fit` | `Writfold.Core.Conform.tool_root_fit_implements` |
+| `native.tool_root.hear` | `Calculus.ToolRoot.hear` | `Writfold.Core.Conform.tool_root_hear_implements` |
+| `native.tool_root.offers` | `Calculus.ToolRoot.offers` | `Writfold.Core.Conform.tool_root_offers_implements` |
 | `native.turn.carried` | `Calculus.Turn.carried` | `Writfold.Core.Conform.turn_carried_implements` |
 | `native.turn.step` | `Calculus.Turn.step` | `Writfold.Core.Conform.step_implements` |
 | `native.web.allowed` | `Calculus.Web.allowed` | `Writfold.Core.Conform.web_allowed_implements` |
@@ -9804,7 +10377,10 @@ and the theorem that says what the absent key does.
 | `invoke.first_unmet` | names the lowest unmet need, the refusal's index; prepare decides (first_unmet_spec) |
 | `miss.accept` | whether an accepted alias proposal writes: miss::propose (linked) rechecked, under the target's pin, by cases over the owner (apply_iff, retry_iff) |
 | `miss.found` | the scan of the first five hits inside miss::propose, linked through it (found_spec) |
+| `native.approval.covered` | one folder of covers_folders; proved by approval_covered_implements |
+| `native.approval.named` | host equality over the grant; proved inside covers_hosts_implements (approval_named_loop_spec) |
 | `native.approval.prefix` | whether a session approval's words begin a command, covers' word comparison; proved inside covers_implements (approval_prefix_implements) |
+| `native.approval.within` | whether a path is a granted folder or lies under one by whole components; proved inside covers_folders_implements (approval_within_loop_spec) |
 | `native.asked.FEWEST_OPTIONS` | the fewest options an ask offers (2); shape compares against it and shape_bounds states the value |
 | `native.asked.MAX_QUESTION` | the longest question of an ask (300); shape compares against it and shape_bounds states the value |
 | `native.asked.MOST_OPTIONS` | the most options an ask offers (4); shape compares against it and shape_bounds states the value |

@@ -1,7 +1,8 @@
 //! The operator queue (#546), seen through the engine. The traces are the
 //! counterexamples of `spec/HarnessAsk.tla`'s mutants: an answer that goes
-//! to whatever is in front (`AnswerByPlace`), a new request that takes the
-//! front (`Preempt`), a request kept after its agent ended (`KeepOnStop`),
+//! to whatever is in front (`AnswerByPlace`), an answer that also drops the
+//! requests ahead of it (`TakeAhead`), a new request that takes the front
+//! (`Preempt`), a request kept after its agent ended (`KeepOnStop`),
 //! a request shown again after a resume (`ReopenOnResume`) and a session
 //! approval that survives one (`KeepOnResume`).
 use super::batch::{started, waits, want};
@@ -64,11 +65,12 @@ pub(super) fn answer(engine: &Engine, request: u64, answer: Answer) -> Event {
         answer,
         words: 2,
         said: None,
+        folders: false,
         digest,
     }
 }
 
-fn shown(commands: &[Command]) -> Vec<(RequestId, u64)> {
+pub(super) fn shown(commands: &[Command]) -> Vec<(RequestId, u64)> {
     (commands.iter())
         .filter_map(|command| match command {
             Command::Ask { request, call, .. } => Some((*request, call.id.0)),
@@ -77,7 +79,7 @@ fn shown(commands: &[Command]) -> Vec<(RequestId, u64)> {
         .collect()
 }
 
-fn dispatched(commands: &[Command]) -> Vec<CallId> {
+pub(super) fn dispatched(commands: &[Command]) -> Vec<CallId> {
     (commands.iter())
         .filter_map(|command| match command {
             Command::Dispatch { permit } => Some(permit.call().id),
@@ -86,7 +88,7 @@ fn dispatched(commands: &[Command]) -> Vec<CallId> {
         .collect()
 }
 
-fn closed(commands: &[Command]) -> Vec<(RequestId, Closure)> {
+pub(super) fn closed(commands: &[Command]) -> Vec<(RequestId, Closure)> {
     (commands.iter())
         .filter_map(|command| match command {
             Command::Show(View::Closed { request, how }) => Some((*request, *how)),
@@ -167,7 +169,7 @@ fn an_approved_calls_result_is_what_the_model_is_given() {
 }
 
 /// Judge everything `out` consults on as passing; what follows is added.
-fn pass_all(engine: &mut Engine, out: &mut Vec<Command>) {
+pub(super) fn pass_all(engine: &mut Engine, out: &mut Vec<Command>) {
     for (agent, site, consult, call) in waits(out) {
         out.extend(engine.step(Event::Verdict {
             agent,
@@ -221,27 +223,6 @@ fn a_refusal_gives_the_model_a_refusal_and_runs_nothing() {
             if released.iter().any(|r| matches!(r, Released::Refusal { call, .. } if *call == CallId(1))))
     });
     assert!(refused, "the model was not told: {out:?}");
-}
-
-#[test]
-fn an_answer_for_a_request_that_is_not_in_front_takes_nothing() {
-    // AnswerByPlace: the answer for the second goes to the first.
-    let mut engine = started();
-    let out = asked_shell(
-        &mut engine,
-        &["git push origin main", "npm publish --access public"],
-    );
-    assert_eq!(shown(&out), [(RequestId(1), 1)], "only the front is shown");
-    assert_eq!(engine.waiting(), [RequestId(1), RequestId(2)]);
-    let early = engine.step(answer(&engine, 2, Answer::Once));
-    assert!(early.is_empty(), "it took the front: {early:?}");
-    assert_eq!(engine.waiting(), [RequestId(1), RequestId(2)]);
-    let first = engine.step(answer(&engine, 1, Answer::Once));
-    assert_eq!(dispatched(&first), [CallId(1)]);
-    assert_eq!(shown(&first), [(RequestId(2), 2)], "the next is shown now");
-    let second = engine.step(answer(&engine, 2, Answer::Refuse));
-    assert!(dispatched(&second).is_empty());
-    assert!(engine.waiting().is_empty());
 }
 
 #[test]

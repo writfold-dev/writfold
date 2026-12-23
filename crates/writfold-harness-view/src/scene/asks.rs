@@ -80,6 +80,7 @@ impl Scene {
             | View::Branch(_)
             | View::Tree(_)
             | View::Model(_)
+            | View::Uncertain(_)
             | View::Injected { .. }
             | View::TurnEnded { .. }
             | View::Owes { .. }

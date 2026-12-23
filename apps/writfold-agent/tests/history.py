@@ -100,7 +100,7 @@ HISTORY = os.path.join(HOME, '.config/writfold/history')
 
 def start(session):
     tmux('new-session', '-d', '-x', '110', '-y', '40', '-c', KB, 'sh', '-c',
-         f'HOME={HOME} OPENAI_API_KEY={KEY} OPENAI_BASE_URL={BASE} '
+         f'HOME={HOME} OPENAI_API_KEY={KEY} OPENAI_BASE_URL={BASE} XDG_STATE_HOME={ROOT}/state '
          f'"{AGENT}" --kb "{KB}" --run {RUN} --session {session} --model openai; '
          'echo "exit=$?"; sleep 120')
     time.sleep(1.0)

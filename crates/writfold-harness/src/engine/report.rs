@@ -2,9 +2,12 @@
 //! child's own last words exactly, and a manifest the host writes from what
 //! it counted, never from the model. The claims it may make are the proved
 //! kernel's (`native::receipt::{report, report_cut}`).
-use crate::tool::{Coverage, Kind, Status};
+use crate::id::CallId;
+use crate::standings::{Reach, reaches};
+use crate::tool::{Call, Coverage, Kind, Status};
 use crate::turn::Ended;
 use writfold_core::native::receipt::{self, End, Kept, Standing};
+use writfold_core::native::stopped;
 
 /// The most bytes of a report's text kept; the rest is retained.
 pub const REPORT_LIMIT: usize = 16 * 1024;
@@ -18,6 +21,9 @@ pub enum How {
     Refused,
     /// It was running when the turn was stopped: its effect is unknown.
     Stopped,
+    /// It was running when the turn was stopped and could not have changed
+    /// anything (#972).
+    Cut,
 }
 
 /// One call's release. The host journals one of these per call, and the
@@ -62,7 +68,8 @@ impl Tally {
         match release.how {
             How::Result(status) => self.result(release.kind, status),
             How::Refused => self.refuse(),
-            How::Stopped => self.stop(),
+            How::Stopped => self.stop(true),
+            How::Cut => self.stop(false),
         }
     }
 
@@ -93,11 +100,48 @@ impl Tally {
         self.refused = bump(self.refused);
     }
 
-    /// A call was running when the turn was stopped: its effect is not known.
-    pub(crate) fn stop(&mut self) {
+    /// A call was running when the turn was stopped. `unsure`: whether it
+    /// may have changed something.
+    pub(crate) fn stop(&mut self, unsure: bool) {
         self.calls = bump(self.calls);
-        self.uncertain = bump(self.uncertain);
+        if unsure {
+            self.uncertain = bump(self.uncertain);
+        }
     }
+}
+
+/// Whether a call stopped while it ran may have changed something
+/// (#972): the proved `native::stopped::uncertain`, over what the call
+/// reaches for. The `kb` tool writes without asking to, so it may have.
+pub(crate) fn unsettled(call: &Call) -> bool {
+    let reached = reaches(call);
+    let has = |wanted: Reach| reached.contains(&wanted);
+    stopped::uncertain(
+        call.kind == Kind::Kb || has(Reach::Change),
+        has(Reach::Outside),
+        has(Reach::Network) || has(Reach::Publish) || has(Reach::Deliver),
+    )
+}
+
+impl super::Engine {
+    /// Whether `call`, running now, would be uncertain if it were stopped
+    /// (#972); a call the engine does not hold may have changed anything.
+    pub fn may_have_changed(&self, call: CallId) -> bool {
+        (self.agents.values().flat_map(|agent| &agent.calls))
+            .find(|held| held.call.id == call)
+            .is_none_or(|held| unsettled(&held.call))
+    }
+}
+
+/// What a report says of a call that was running when the turn was stopped.
+pub(crate) fn stopped_note(call: &Call) -> String {
+    let title = super::turns::title(&call.tool);
+    let what = if unsettled(call) {
+        "was interrupted. Effects unknown. No result was recorded."
+    } else {
+        "was stopped. It could not write; only its output is unknown."
+    };
+    format!("{title}({}) {what}", call.subject)
 }
 
 /// Everything a report is made from.

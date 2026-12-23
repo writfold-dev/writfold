@@ -12,6 +12,7 @@
 //! changes, so one session paints the same bytes for the same frame.
 use unicode_width::UnicodeWidthChar;
 use writfold_harness_view::markdown::Draw;
+use writfold_harness_view::usage::Cells;
 use writfold_harness_view::{
     glyph,
     layout::Measure,
@@ -27,7 +28,7 @@ pub enum Depth {
     True,
 }
 
-const TONES: [Tone; 10] = [
+const TONES: [Tone; 20] = [
     Tone::Plain,
     Tone::Dim,
     Tone::Faint,
@@ -37,7 +38,17 @@ const TONES: [Tone; 10] = [
     Tone::Warn,
     Tone::Host,
     Tone::Amber,
+    Tone::Heat1,
+    Tone::Heat2,
+    Tone::Heat3,
     Tone::Strong,
+    Tone::Code,
+    Tone::Subhead,
+    Tone::Slant,
+    Tone::TabOpen,
+    Tone::TabWait,
+    Tone::TabYes,
+    Tone::TabNo,
 ];
 
 const FILLS: [Fill; 5] = [
@@ -63,7 +74,57 @@ fn rgb(tone: Tone) -> Option<(u8, u8, u8)> {
         Tone::Warn => Some((0xE5, 0xB4, 0x54)),
         Tone::Host => Some((0xA9, 0xB4, 0xF4)),
         Tone::Amber => Some((0xE8, 0xB9, 0x8A)),
-        Tone::Strong => None,
+        Tone::Strong | Tone::Slant | Tone::TabOpen | Tone::TabWait | Tone::TabYes | Tone::TabNo => {
+            None
+        }
+        Tone::Code => Some((0x7C, 0xC4, 0xD0)),
+        Tone::Subhead => Some((0x91, 0x8D, 0x84)),
+        Tone::Heat1 => Some((0x6E, 0x54, 0x40)),
+        Tone::Heat2 => Some((0xA0, 0x76, 0x53)),
+        Tone::Heat3 => Some((0xC9, 0x9A, 0x6E)),
+    }
+}
+
+/// A tab's background and its text, or none for a tone that is not a tab's
+/// (docs/design/palette.md).
+fn tab_rgb(tone: Tone) -> Option<(Rgb, Rgb)> {
+    match tone {
+        Tone::TabOpen => Some(((0xD9, 0x77, 0x57), (0x1A, 0x19, 0x17))),
+        Tone::TabWait => Some(((0x3B, 0x38, 0x32), (0xE8, 0xE4, 0xDA))),
+        Tone::TabYes => Some(((0x1E, 0x3B, 0x28), (0xC9, 0xEF, 0xD2))),
+        Tone::TabNo => Some(((0x4B, 0x23, 0x28), (0xFF, 0xD3, 0xD4))),
+        Tone::Plain
+        | Tone::Dim
+        | Tone::Faint
+        | Tone::Accent
+        | Tone::Good
+        | Tone::Bad
+        | Tone::Warn
+        | Tone::Host
+        | Tone::Amber
+        | Tone::Heat1
+        | Tone::Heat2
+        | Tone::Heat3
+        | Tone::Code
+        | Tone::Subhead
+        | Tone::Slant
+        | Tone::Strong => None,
+    }
+}
+
+/// A tab's sequence: bold where it is open. Sixteen colours fill only the
+/// open one, black on yellow.
+fn tab(depth: Depth, tone: Tone, (ground, text): (Rgb, Rgb)) -> String {
+    let bold = if tone == Tone::TabOpen { "1" } else { "22" };
+    match depth {
+        Depth::None => String::new(),
+        Depth::Ansi16 if tone == Tone::TabOpen => "\x1b[1;30;43m".to_owned(),
+        Depth::Ansi16 => "\x1b[22;39m".to_owned(),
+        Depth::True | Depth::Ansi256 => format!(
+            "\x1b[{bold};{};{}m",
+            color(depth, 3, text),
+            color(depth, 4, ground)
+        ),
     }
 }
 
@@ -81,12 +142,16 @@ fn ansi16(tone: Tone) -> &'static str {
     match tone {
         Tone::Plain => "39",
         Tone::Dim | Tone::Faint => "90",
-        Tone::Accent | Tone::Amber => "33",
+        Tone::Accent | Tone::Amber | Tone::Heat1 | Tone::Heat2 | Tone::Heat3 => "33",
         Tone::Good => "32",
         Tone::Bad => "91",
         Tone::Warn => "93",
         Tone::Host => "94",
-        Tone::Strong => "39",
+        Tone::Strong | Tone::Slant | Tone::TabOpen | Tone::TabWait | Tone::TabYes | Tone::TabNo => {
+            "39"
+        }
+        Tone::Code => "36",
+        Tone::Subhead => "90",
     }
 }
 
@@ -136,6 +201,7 @@ pub struct Theme {
     /// A fill's background, then plain text's foreground on it.
     fills: Vec<(String, String)>,
     pub ascii: bool,
+    depth: Depth,
 }
 
 impl Theme {
@@ -143,7 +209,15 @@ impl Theme {
         let tones = TONES
             .iter()
             .map(|tone| {
-                let bold = if *tone == Tone::Strong { "1" } else { "22" };
+                if let Some(colours) = tab_rgb(*tone) {
+                    return tab(depth, *tone, colours);
+                }
+                let weight = match tone {
+                    Tone::Strong | Tone::Subhead => "1",
+                    // Slant is ended by the painter: no other tone sets it.
+                    Tone::Slant => "22;3",
+                    _ => "22",
+                };
                 let fg = match (depth, rgb(*tone)) {
                     (Depth::None, _) => return String::new(),
                     // Bold in the terminal's own foreground: bright white
@@ -153,7 +227,7 @@ impl Theme {
                     (_, None) => "39".to_owned(),
                     (_, Some(rgb)) => color(depth, 3, rgb),
                 };
-                format!("\x1b[{bold};{fg}m")
+                format!("\x1b[{weight};{fg}m")
             })
             .collect();
         let fills = FILLS
@@ -175,6 +249,7 @@ impl Theme {
             tones,
             fills,
             ascii,
+            depth,
         }
     }
 
@@ -203,8 +278,8 @@ impl Theme {
         Theme::new(depth, var("WRITFOLD_ASCII") == "1" || !utf8)
     }
 
-    /// How the model's markdown is drawn: without attributes the marks bold
-    /// would replace stay (#910).
+    /// How the model's markdown is drawn: without attributes the marks a
+    /// tone would replace stay (#910).
     pub fn draw(&self, markdown: bool) -> Draw {
         let bold = self.tones.iter().any(|tone| !tone.is_empty());
         match (markdown, bold) {
@@ -212,6 +287,21 @@ impl Theme {
             (true, false) => Draw::Marks,
             (true, true) => Draw::Full,
         }
+    }
+
+    /// How a day of the `/usage` calendar is drawn: tones only where four
+    /// steps of one hue can be told apart, and digits without UTF-8.
+    pub fn cells(&self) -> Cells {
+        match (self.ascii, self.depth) {
+            (true, _) => Cells::Digits,
+            (false, Depth::True | Depth::Ansi256) => Cells::Tones,
+            (false, Depth::Ansi16 | Depth::None) => Cells::Bars,
+        }
+    }
+
+    /// Whether nothing is coloured: a box then brackets its open tab.
+    pub fn colourless(&self) -> bool {
+        self.tones.iter().all(String::is_empty)
     }
 
     /// How this terminal measures a character: by what is painted.
@@ -280,6 +370,26 @@ mod tests {
     }
 
     #[test]
+    fn the_tones_of_the_models_text() {
+        let paint = |depth, tone| Theme::new(depth, false).tone(tone).to_owned();
+        assert_eq!(paint(Depth::True, Tone::Code), "\x1b[22;38;2;124;196;208m");
+        assert_eq!(paint(Depth::Ansi256, Tone::Code), "\x1b[22;38;5;116m");
+        assert_eq!(paint(Depth::Ansi16, Tone::Code), "\x1b[22;36m");
+        assert_eq!(
+            paint(Depth::True, Tone::Subhead),
+            "\x1b[1;38;2;145;141;132m"
+        );
+        assert_eq!(paint(Depth::True, Tone::Slant), "\x1b[22;3;39m");
+        assert_eq!(paint(Depth::None, Tone::Slant), "");
+    }
+
+    /// An emoji is two cells wherever a layout measures it (#948).
+    #[test]
+    fn an_emoji_is_two_cells() {
+        assert_eq!((cells('✅'), ascii_cells('✅')), (2, 2));
+    }
+
+    #[test]
     fn an_ascii_terminal_measures_what_it_paints() {
         assert_eq!(ascii_cells('↓'), 4);
         assert_eq!(ascii_cells('→'), 2);
@@ -287,5 +397,20 @@ mod tests {
         assert_eq!(ascii_cells('界'), 2);
         assert_eq!(Theme::new(Depth::None, true).text("↑↓ …"), "up/down ~");
         assert_eq!(Theme::new(Depth::None, false).text("↑↓ …"), "↑↓ …");
+    }
+
+    /// Sixteen colours and `NO_COLOR` draw bars, so no tone of heat is
+    /// folded into another; no UTF-8 draws digits (#884).
+    #[test]
+    fn a_day_is_drawn_by_what_the_terminal_can_tell_apart() {
+        for (depth, cells) in [
+            (Depth::True, Cells::Tones),
+            (Depth::Ansi256, Cells::Tones),
+            (Depth::Ansi16, Cells::Bars),
+            (Depth::None, Cells::Bars),
+        ] {
+            assert_eq!(Theme::new(depth, false).cells(), cells, "{depth:?}");
+            assert_eq!(Theme::new(depth, true).cells(), Cells::Digits);
+        }
     }
 }

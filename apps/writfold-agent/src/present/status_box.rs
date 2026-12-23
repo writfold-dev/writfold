@@ -28,9 +28,9 @@ impl Present {
     /// Who has the keys, for the status box's hints.
     fn held(&self, scene: &Scene, rows: bool) -> Held {
         if self.shared.boxed()
-            && let (Some(boxed), Some(ask)) = (&self.ask.boxed, scene.front())
+            && let Some(boxed) = &self.ask.boxed
         {
-            return Held::Decide(boxed.held(ask));
+            return Held::Decide(boxed.deciding(&scene.asks));
         }
         match self.picker.mode {
             _ if self.rewind.is_some() => Held::Rewind,
@@ -57,8 +57,9 @@ impl Present {
             .as_deref()
             .or(mailing.as_deref())
             .or(self.armed.then_some("ctrl+c again to exit"))
-            .or(self.hand.said())
             .unwrap_or(doing);
+        let copying =
+            (self.hand.word()).filter(|_| asked.is_none() && mailing.is_none() && !self.armed);
         let owes = scene.owes(AgentId::MAIN);
         let context = scene.context(AgentId::MAIN);
         let due = context.is_some_and(|used| compact::due(used, self.cut_at));
@@ -82,11 +83,32 @@ impl Present {
             uncertain: scene.uncertain(),
             ..self.fields.clone()
         };
-        let hints = status::hints(self.held(scene, rows > 0));
+        let held = self.held(scene, rows > 0);
+        // A box says its own keys on its last row: here, only where the
+        // whole request is, and how many wait.
+        let mut doing = doing;
+        let hints = if matches!(held, Held::Decide(_)) {
+            if scene.asks.len() > 1 {
+                doing = format!("{doing} · {} requests", scene.asks.len());
+                Vec::new()
+            } else {
+                vec![status::whole_request()]
+            }
+        } else {
+            status::hints(held)
+        };
+        let last = match &copying {
+            // An opened agent's row count stays after the word.
+            Some(copying) => {
+                let then = self.opened().map(|_| doing.as_str());
+                status::copy_row(copying, ("╰─ ", then), &hints, room)
+            }
+            None => status::doing(&doing, owes.is_some(), &hints, room),
+        };
         [
             status::place(&fields, room),
             status::facts(&fields, room),
-            status::doing(&doing, owes.is_some(), &hints, room),
+            last,
         ]
     }
 }

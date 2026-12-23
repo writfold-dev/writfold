@@ -1,38 +1,33 @@
 //! The operator queue (#546). Requests to the operator wait in one queue;
-//! the first is the one shown (`Command::Ask`), so at most one is open
-//! (`OneBox` in `spec/HarnessAsk.tla`). An answer is an event that names
-//! its request and takes it only if it is the one in front
-//! ([`asked::takes`], proved); a late answer, a second answer or an answer
-//! for any other request changes nothing (`AnswerIsFront`). A request is
-//! raised at the back ([`asked::raise_at`]); it leaves the queue by its
-//! answer, by its agent's end ([`asked::keeps`]) or at its deadline, and
-//! never reaches the front because another was raised (`FrontStable`).
+//! the box shows one tab for each (#966), the first first (`Command::Ask`).
+//! An answer is an event that names its request and takes that one,
+//! wherever it stands ([`asked::takes`], proved); a late answer, a second
+//! answer or an answer for other bytes changes nothing
+//! (`AnswerIsNamed` in `spec/HarnessAsk.tla`). A request is raised at the
+//! back ([`asked::raise_at`]); it leaves the queue by its answer, by its
+//! agent's end ([`asked::keeps`]) or at its deadline, and never reaches the
+//! front because another was raised (`FrontStable`).
 //! Which call a request answers, and what an answer does to it, are the
 //! turn kernel's (`Input::Answered`). A session approval is held in
 //! memory only: it is recorded with its answer, used through
 //! [`approval::covers`], and gone after a resume (`ResumeHoldsNothing`).
+//! An approval of folders (#981, [`super::approvals::folders`]) is not one
+//! of those: a resume replays its answer and keeps it.
 use super::approvals::web_cover::session_words;
-use super::questions::argv;
 use super::{
     Engine,
     turns::{Refused, gate},
 };
 /// The rungs a call can reach for, apart from the held `Reach`.
-use crate::standings::Reach as Rung;
 use crate::{
-    event::{Answer, Closure, Command, View},
+    event::{Answer, Closure, Command, Event, View},
     id::{AgentId, CallId, Consult, RequestId},
     site::Verdict,
     tool::{Call, Status},
     turn::{self, Phase},
 };
 use writfold_core::guard::Decision;
-use writfold_core::native::{
-    approval::{self, Reach},
-    asked,
-    batch::Slot,
-    grants,
-};
+use writfold_core::native::{approval::Reach, asked, batch::Slot, grants};
 
 const MIN_WORDS: usize = 2;
 
@@ -71,7 +66,7 @@ fn number(word: &str) -> u64 {
     hash
 }
 
-fn numbers(words: &[String]) -> Vec<u64> {
+pub(super) fn numbers(words: &[String]) -> Vec<u64> {
     words.iter().map(|word| number(word)).collect()
 }
 
@@ -166,8 +161,16 @@ impl Engine {
                 .and_then(|_| session_words(&held)),
             question: None,
             detail: Box::new({
-                let mut detail = crate::detail::of(&held, self.digest.of(&held));
+                let reaching = self.reaching(&held);
+                let mut detail =
+                    crate::detail::of_reaching(&held, self.digest.of(&held), &reaching);
                 crate::detail::publishing(&mut detail, &held, &self.standings);
+                if owed.is_none() {
+                    detail.asks = self.why_asked(&held);
+                    detail.once = self.why_once(&held);
+                    detail.offered = self.offered(&held);
+                    detail.shown = self.already_shown(&held);
+                }
                 detail.owed = owed;
                 detail
             }),
@@ -179,26 +182,28 @@ impl Engine {
     }
 
     /// The operator answered a request.
-    pub(crate) fn operator_answer(
-        &mut self,
-        request: RequestId,
-        answer: Answer,
-        (words, said): (usize, Option<String>),
-        digest: &str,
-        out: &mut Vec<Command>,
-    ) {
-        let front = (self.asks.first())
-            .filter(|open| open.question.is_none())
-            .map(|open| open.request.0);
-        if !asked::takes(front, request.0) {
+    pub(crate) fn operator_answer(&mut self, given: Event, out: &mut Vec<Command>) {
+        let Event::OperatorAnswer {
+            request,
+            answer,
+            words,
+            said,
+            folders,
+            digest,
+        } = given
+        else {
             return;
-        }
-        // An approval names the call the box showed: an answer for other
-        // bytes changes nothing.
-        if (self.asks.first()).is_some_and(|open| self.digest.of(&open.call) != digest) {
+        };
+        // An answer takes the request it names, and only if that request
+        // is a permission whose call is the one the box showed: an answer
+        // for other bytes changes nothing.
+        let Some(at) = self.asks.iter().position(|open| {
+            let fits = open.question.is_none() && self.digest.of(&open.call) == digest;
+            asked::takes(open.request.0, request.0, fits)
+        }) else {
             return;
-        }
-        let open = self.asks.remove(0);
+        };
+        let open = self.asks.remove(at);
         out.push(Command::Show(View::Closed {
             request,
             how: Closure::Answered,
@@ -213,6 +218,9 @@ impl Engine {
         // There is no session form of an owed step.
         if answer == Answer::Session && !owed {
             self.remember(&open.call, words, out);
+        }
+        if folders && allowed && !owed {
+            self.keep(&open.call, out);
         }
         if answer == Answer::Once {
             self.next_approval = self.next_approval.saturating_add(1);
@@ -245,7 +253,7 @@ impl Engine {
     }
 
     /// The session resumed: nothing that waited for the operator is shown
-    /// again and no session approval is in force.
+    /// again and no approval by words is in force; folders are kept.
     pub(crate) fn resumed(&mut self, out: &mut Vec<Command>) {
         for open in std::mem::take(&mut self.asks) {
             out.push(Command::Show(View::Closed {
@@ -365,27 +373,6 @@ impl Engine {
         out.push(Command::Show(View::Approvals {
             held: self.granted(),
         }));
-    }
-
-    /// The reach a session approval can be held for: the network or no
-    /// sandbox at all. A folder beyond the tree is approved once.
-    fn held_reach(call: &Call) -> Option<Reach> {
-        match crate::standings::reach_of(call) {
-            Rung::Network | Rung::Web => Some(Reach::Network),
-            Rung::Outside => Some(Reach::Outside),
-            Rung::Observe | Rung::Change | Rung::Folders | Rung::Deliver | Rung::Publish => None,
-        }
-    }
-
-    /// Whether a session approval covers the call.
-    pub(in crate::engine) fn shell_covered(&self, call: &Call) -> bool {
-        let (Some(words), Some(reach)) = (argv(call), Self::held_reach(call)) else {
-            return false;
-        };
-        let command = numbers(&words);
-        self.approvals
-            .iter()
-            .any(|held| approval::covers(held.reach, &numbers(&held.words), reach, Some(&command)))
     }
 
     /// Record a session approval of the leading words of the call's

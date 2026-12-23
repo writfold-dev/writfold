@@ -191,7 +191,7 @@ def gone(word, tries=20):
 
 tmux('new-session', '-d', '-x', '110', '-y', '40', '-c', KB, 'sh', '-c',
      f'env -u OPENAI_API_KEY DISPLAY= WAYLAND_DISPLAY= WSL_DISTRO_NAME= WSL_INTEROP= '
-     f'XDG_CONFIG_HOME="{CONFIG}" OPENAI_BASE_URL={BASE} '
+     f'XDG_CONFIG_HOME="{CONFIG}" OPENAI_BASE_URL={BASE} XDG_STATE_HOME={ROOT}/state '
      f'WRITFOLD_OPENAI_OAUTH_ISSUER={BASE} '
      f'"{AGENT}" --kb "{KB}" --run {RUN} --session s-login --model openai; '
      'echo "exit=$?"; sleep 120')
@@ -298,8 +298,12 @@ JOURNAL = f'{KB}/.git/writfold/journal/session-s-login.jsonl'
 before = open(JOURNAL).read()
 tmux('send-keys', '-l', '/usage')
 tmux('send-keys', 'Enter')
-wait_for('usage · as the provider reported it')
-wait_for('2 requests ·')
+wait_for('usage · overview')
+tmux('send-keys', '2')
+wait_for('usage · session · ← → tab · esc or q back')
+wait_for('reported           2')
+tmux('send-keys', 'Escape')
+time.sleep(0.5)
 tmux('send-keys', '-l', '/status')
 tmux('send-keys', 'Enter')
 wait_for('signed in  a stored API key')

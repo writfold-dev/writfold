@@ -116,7 +116,7 @@ def wait_for(word, tries=60):
 
 
 tmux('new-session', '-d', '-x', '100', '-y', '40', '-c', KB, 'sh', '-c',
-     f'OPENAI_API_KEY={KEY} OPENAI_BASE_URL={BASE} '
+     f'OPENAI_API_KEY={KEY} OPENAI_BASE_URL={BASE} XDG_STATE_HOME={ROOT}/state '
      f'"{AGENT}" --kb "{KB}" --run {RUN} --session s-view --model openai; '
      'echo "exit=$?"; sleep 120')
 time.sleep(1.0)

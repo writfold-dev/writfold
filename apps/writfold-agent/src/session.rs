@@ -18,6 +18,7 @@ use writfold_harness_view::markdown::Draw;
 use writfold_harness_view::{layout::Room, live::Composer, scene::Scene};
 
 mod opened;
+pub mod usage;
 pub(crate) use opened::journaled;
 
 /// Where a session runs.
@@ -49,6 +50,7 @@ pub(crate) fn attach(kb: &tools::Kb, run: &str) -> Result<(), String> {
     let line = format!("resume {run} --here");
     let call = writfold_harness::tool::Call {
         net: false,
+        shows: Vec::new(),
         id: writfold_harness::id::CallId(0),
         agent: AgentId::MAIN,
         tool: "kb".into(),
@@ -84,6 +86,17 @@ pub(crate) fn exposed(tree: &Path) -> Vec<String> {
 }
 
 /// The session's tools, sharing what the session read and wrote.
+impl Where {
+    /// The record of use (#883), as the operator's harness file and this
+    /// project's have it.
+    pub(crate) fn record(&self) -> crate::usage::Record {
+        crate::usage::Record::open(&[
+            self.cwd.join(".writfold/harness.toml"),
+            self.kb.join(".writfold/harness.toml"),
+        ])
+    }
+}
+
 /// The sandbox's tool roots: the project's list (under the policy pin) and
 /// the operator's own, resolved for this session (#548).
 fn tool_roots(at: &Where) -> crate::roots::Roots {
@@ -111,12 +124,15 @@ pub(crate) fn standings(at: &Where) -> io::Result<writfold_harness::standings::S
 
 pub(crate) fn tool_set(at: &Where, policy: &CorePolicy) -> tools::CoreTools {
     let stops: Arc<tools::run::stops::Stops> = Arc::default();
+    let roots = policy.roots.clone();
+    let home = std::env::var_os("HOME").map(PathBuf::from);
+    roots.open(tool_roots(at), home, &at.cwd);
     let kb = tools::Kb {
         kb: at.kb.clone(),
         cwd: at.cwd.clone(),
         session: policy.session.clone(),
         trees: policy.trees.clone(),
-        roots: tool_roots(at),
+        roots: roots.clone(),
         approvals: Default::default(),
         stops: stops.clone(),
     };
@@ -170,7 +186,7 @@ pub(crate) fn tool_set(at: &Where, policy: &CorePolicy) -> tools::CoreTools {
             retained,
             stops,
             known: Default::default(),
-            roots: tool_roots(at),
+            roots,
             approvals: Default::default(),
             session: policy.session.clone(),
         },
@@ -211,6 +227,7 @@ pub(crate) fn configure(
     set: &tools::CoreTools,
     no_operator: bool,
 ) -> io::Result<()> {
+    set.run.roots.present(!no_operator);
     driver.push(Event::Configure(Box::new(writfold_harness::event::Setup {
         standings: standings(at)?,
         own_trees: set.trees.can(),

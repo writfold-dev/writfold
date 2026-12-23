@@ -352,15 +352,24 @@ pub fn interactive(
         instructions,
     };
     let made_from = source.clone();
-    let make = move |choice: ModelChoice| maker(choice, tape.clone(), made_from.clone());
-    play::play(at, &make, limit, (choice, ids), source)
+    let record = at.record();
+    let kept = record.clone();
+    let make =
+        move |choice: ModelChoice| maker(choice, tape.clone(), made_from.clone(), record.clone());
+    play::play(at, &make, limit, (choice, ids), (source, kept))
 }
 
 /// How a session's thread makes its model.
-fn maker(choice: ModelChoice, tape: crate::provider::Tape, source: crate::auth::Source) -> Make {
+fn maker(
+    choice: ModelChoice,
+    tape: crate::provider::Tape,
+    source: crate::auth::Source,
+    record: crate::usage::Record,
+) -> Make {
     Box::new(move |sink| {
         let mut model = crate::provider::OpenAi::from_source(choice, tape, source, false)?;
         model.set_live(sink);
+        model.set_record(record);
         let cancel = model.canceller();
         Ok((
             Box::new(model) as Box<dyn writfold_harness::port::Model>,

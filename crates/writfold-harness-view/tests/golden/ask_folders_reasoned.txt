@@ -8,33 +8,43 @@ B|❯ push it
  :aaggSSSS          dddddddd                                                          dd
  |    ○ tester      waiting for the operator                                   1/20 · 0s · 3.2k tokens
  :aa  ffmmmmmm      mmmmmmmmmmmmmmmmmmmmmmmm                                   ddddfffddfffddddddddddd
-== box (13 rows)
- |╭─ tester asks · 1 of 1
- :fffmmmmmm     ddddddddd
- |│ run: this reaches folders beyond the work tree. Allow it?
- :ff
- |│ $ cargo doc
- :ffSSSSSSSSSSS
- |│ why         "the docs are built outside the tree" (the agent's words)
- :ffdddddddddddd
- |│ asks for    folders
- :ffdddddddddddd
- |│ reads       /usr/share/doc
- :ffdddddddddddd
- |│ writes      ~/out
- :ffdddddddddddd
- |│ adds        the folders named, bound at their own path
- :ffdddddddddddd
- |│ without it  the work tree only
- :ffdddddddddddd
- |│   1. Yes, this call, once
- :ffaa
-F|│ ❯ 2. No
- :ffaa
- |│   3. No, and say what to do instead
- :ffaa
- |╰─
- :ff
+== box (18 rows)
+ |╭─   ! tester · folders                                                                    1 request
+ :fffOOOOOOOOOOOOOOOOOOOOOO                                                                  ddddddddd
+ |│
+ :f
+ |│  tester wants to reach folders beyond the work tree
+ :fffmmmmmmSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
+ |│
+ :f
+ |│  $ cargo doc
+ :fffddSSSSSSSSS
+ |│
+ :f
+ |│  reaches  the folders named, bound at their own path
+ :fffddddddddd
+ |│  reads    /usr/share/doc
+ :fffddddddddd
+ |│  writes   ~/out
+ :fffddddddddd
+ |│  why      "the docs are built outside the tree" · the agent's words
+ :fffddddddddd
+ |│  without  no folder beyond the work tree
+ :fffddddddddd
+ |│  scope    only once: no wider approval can cover this call
+ :fffddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
+ |│
+ :f
+ |│    1  Yes     run this call, once
+ :fffaadddggggggggddddddddddddddddddd
+F|│  ❯ 2  No      do not run it
+ :fffaadddbbbbbbbb
+ |│    3  Other   do not run it, and say what to do instead
+ :fffaadddSSSSSSSSddddddddddddddddddddddddddddddddddddddddd
+ |│
+ :f
+ |╰─ ↑↓ move · enter sends No · y yes · n no · o other · esc no
+ :fffdddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
 == pager (2 rows)
 B|❯ push it
  :ddSSSSSSS
@@ -50,35 +60,45 @@ B|❯ push it
  :aaggSSSS          dddddddd                  dd
  |    ○ tester      waiting for the …  1/20 · 0s · 3.2k tokens
  :aa  ffmmmmmm      mmmmmmmmmmmmmmmmm  ddddfffddfffddddddddddd
-== box (14 rows)
- |╭─ tester asks · 1 of 1
- :fffmmmmmm     ddddddddd
- |│ run: this reaches folders beyond the work tree. Allow it?
- :ff
- |│ $ cargo doc
- :ffSSSSSSSSSSS
- |│ why         "the docs are built outside the tree" (the
- :ffdddddddddddd
- |│             agent's words)
- :ffdddddddddddd
- |│ asks for    folders
- :ffdddddddddddd
- |│ reads       /usr/share/doc
- :ffdddddddddddd
- |│ writes      ~/out
- :ffdddddddddddd
- |│ adds        the folders named, bound at their own path
- :ffdddddddddddd
- |│ without it  the work tree only
- :ffdddddddddddd
- |│   1. Yes, this call, once
- :ffaa
-F|│ ❯ 2. No
- :ffaa
- |│   3. No, and say what to do instead
- :ffaa
- |╰─
- :ff
+== box (19 rows)
+ |╭─   ! tester · folders                            1 request
+ :fffOOOOOOOOOOOOOOOOOOOOOO                          ddddddddd
+ |│
+ :f
+ |│  tester wants to reach folders beyond the work tree
+ :fffmmmmmmSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
+ |│
+ :f
+ |│  $ cargo doc
+ :fffddSSSSSSSSS
+ |│
+ :f
+ |│  reaches  the folders named, bound at their own path
+ :fffddddddddd
+ |│  reads    /usr/share/doc
+ :fffddddddddd
+ |│  writes   ~/out
+ :fffddddddddd
+ |│  why      "the docs are built outside the tree" · the
+ :fffddddddddd
+ |│           agent's words
+ :fffddddddddd
+ |│  without  no folder beyond the work tree
+ :fffddddddddd
+ |│  scope    only once: no wider approval can cover this call
+ :fffddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
+ |│
+ :f
+ |│    1  Yes     run this call, once
+ :fffaadddggggggggddddddddddddddddddd
+F|│  ❯ 2  No      do not run it
+ :fffaadddbbbbbbbb
+ |│    3  Other   do not run it, and say what to do instead
+ :fffaadddSSSSSSSSddddddddddddddddddddddddddddddddddddddddd
+ |│
+ :f
+ |╰─ ↑↓ move · enter sends No · y yes · n no · o other
+ :fffddddddddddddddddddddddddddddddddddddddddddddddddd
 == pager (2 rows)
 B|❯ push it
  :ddSSSSSSS
@@ -94,33 +114,43 @@ B|> push it
  :aaggSSSS          dddddddd                                                          dd
  |    o tester      waiting for the operator                                   1/20 - 0s - 3.2k tokens
  :aa  ffmmmmmm      mmmmmmmmmmmmmmmmmmmmmmmm                                   ddddfffddfffddddddddddd
-== box (13 rows)
- |+- tester asks - 1 of 1
- :fffmmmmmm     ddddddddd
- || run: this reaches folders beyond the work tree. Allow it?
- :ff
- || $ cargo doc
- :ffSSSSSSSSSSS
- || why         "the docs are built outside the tree" (the agent's words)
- :ffdddddddddddd
- || asks for    folders
- :ffdddddddddddd
- || reads       /usr/share/doc
- :ffdddddddddddd
- || writes      ~/out
- :ffdddddddddddd
- || adds        the folders named, bound at their own path
- :ffdddddddddddd
- || without it  the work tree only
- :ffdddddddddddd
- ||   1. Yes, this call, once
- :ffaa
-F|| > 2. No
- :ffaa
- ||   3. No, and say what to do instead
- :ffaa
- |+-
- :ff
+== box (18 rows)
+ |+-   ! tester - folders                                                                    1 request
+ :fffOOOOOOOOOOOOOOOOOOOOOO                                                                  ddddddddd
+ ||
+ :f
+ ||  tester wants to reach folders beyond the work tree
+ :fffmmmmmmSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
+ ||
+ :f
+ ||  $ cargo doc
+ :fffddSSSSSSSSS
+ ||
+ :f
+ ||  reaches  the folders named, bound at their own path
+ :fffddddddddd
+ ||  reads    /usr/share/doc
+ :fffddddddddd
+ ||  writes   ~/out
+ :fffddddddddd
+ ||  why      "the docs are built outside the tree" - the agent's words
+ :fffddddddddd
+ ||  without  no folder beyond the work tree
+ :fffddddddddd
+ ||  scope    only once: no wider approval can cover this call
+ :fffddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
+ ||
+ :f
+ ||    1  Yes     run this call, once
+ :fffaadddggggggggddddddddddddddddddd
+F||  > 2  No      do not run it
+ :fffaadddbbbbbbbb
+ ||    3  Other   do not run it, and say what to do instead
+ :fffaadddSSSSSSSSddddddddddddddddddddddddddddddddddddddddd
+ ||
+ :f
+ |+- up/down move - enter sends No - y yes - n no - o other - esc no
+ :fffddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
 == pager (2 rows)
 B|> push it
  :ddSSSSSSS

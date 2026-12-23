@@ -70,10 +70,14 @@ def prompt():
 
 tmux('new-session', '-d', '-x', '100', '-y', '40', AGENT, '--load-live', '60', '--load-decide', LOG)
 time.sleep(4.5)  # the decide mode raises its requests, and the approvals, at 3 s
-for _ in range(8):  # the four requests the mode raises are answered No
-    if not shown(' asks'):
+# The four requests the mode raises: each kept as No, then sent on Review.
+for _ in range(40):
+    if not shown('\u2191\u2193 move'):
         break
-    keys('Escape')
+    if shown('before you can submit'):
+        keys('Down')
+    else:
+        keys('Enter' if shown('Submit') else 'Escape')
 text('/')
 expect(shown('/help') and shown('the approvals given'), 'a slash opens the list')
 expect(shown('tab complete'), 'the status line names the keys of the list')

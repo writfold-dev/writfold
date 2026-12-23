@@ -1,20 +1,27 @@
 //! The approvals the operator can see and end (`/approvals`, #547): what
 //! is in force, what was given once, and a revoke of one in force.
+pub(super) mod folders;
 pub(super) mod web_cover;
-use super::Engine;
+use super::{Engine, ask::numbers, questions::argv};
+use crate::standings::Reach as Rung;
 use crate::{
     event::{Command, View},
     id::AgentId,
+    tool::Call,
 };
-use writfold_core::native::approval::Reach;
+use writfold_core::native::approval::{self, Reach};
 
 impl Engine {
     /// The operator revoked a session approval.
     pub(crate) fn revoke(&mut self, approval: u64, out: &mut Vec<Command>) {
         let known = self.approvals.iter().any(|held| held.id == approval);
         self.approvals.retain(|held| held.id != approval);
+        let folders = self.kept.iter().any(|kept| kept.id == approval);
+        self.kept.retain(|kept| kept.id != approval);
         let text = if known {
             format!("approval {approval} revoked: its command asks again")
+        } else if folders {
+            format!("approval {approval} revoked: its folders are asked again")
         } else if self.once.iter().any(|held| held.id == approval) {
             format!("approval {approval} was given once and is spent; nothing to revoke")
         } else {
@@ -42,6 +49,41 @@ impl Engine {
         }));
     }
 
+    /// The reach a session approval by words can be held for: the network,
+    /// or no sandbox at all. A commit or a push beside either is covered
+    /// only by words that name it ([`Self::shell_covered`]).
+    pub(super) fn held_reach(call: &Call) -> Option<Reach> {
+        let mut held = None;
+        for reach in crate::standings::reaches(call) {
+            match reach {
+                Rung::Network | Rung::Web => held = Some(Reach::Network),
+                Rung::Outside => held = Some(Reach::Outside),
+                Rung::Observe | Rung::Change | Rung::Publish => {}
+                // The folders have a session form of their own
+                // ([`Engine::offered`]); words never cover them.
+                Rung::Folders => {}
+                Rung::Deliver => return None,
+            }
+        }
+        held
+    }
+
+    /// Whether a session approval covers the call.
+    pub(in crate::engine) fn shell_covered(&self, call: &Call) -> bool {
+        let (Some(words), Some(reach)) = (argv(call), Self::held_reach(call)) else {
+            return false;
+        };
+        if !self.folders_clear(call) {
+            return false;
+        }
+        let command = numbers(&words);
+        let publishes = crate::standings::reaches(call).contains(&Rung::Publish);
+        self.approvals
+            .iter()
+            .filter(|held| !publishes || crate::standings::posts(&held.words.join(" ")))
+            .any(|held| approval::covers(held.reach, &numbers(&held.words), reach, Some(&command)))
+    }
+
     /// Every approval given: those in force, then those spent.
     pub(super) fn granted(&self) -> Vec<crate::event::Granted> {
         let session = self.approvals.iter().map(|held| crate::event::Granted {
@@ -54,7 +96,16 @@ impl Engine {
             words: held.words.join(" "),
             digest: held.digest.clone(),
         });
-        let mut all: Vec<_> = session.chain(self.once.iter().cloned()).collect();
+        let folders = self.kept.iter().map(|kept| crate::event::Granted {
+            id: kept.id,
+            once: false,
+            reach: "folders, read-only".to_owned(),
+            words: kept.paths.join(" "),
+            digest: kept.digest.clone(),
+        });
+        let mut all: Vec<_> = (session.chain(folders))
+            .chain(self.once.iter().cloned())
+            .collect();
         all.sort_by_key(|g| g.id);
         all
     }

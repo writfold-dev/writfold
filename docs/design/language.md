@@ -33,10 +33,10 @@ and the diagram in the RFC's "The frame".
 - **Closed blocks never change**; only the open block, the prompt and the status box repaint. Inline
   (`[screen] mode = "inline"`) closed blocks are written to the shell's scrollback once.
 - **Selecting copies**, and the status line says so. Selected cells are shown reversed, so they read
-  on any fill and without colour. (Planned, #953: the line counts while the button is held; after,
+  on any fill and without colour. The line counts while the button is held; after,
   it says `copied` when a program took the text and `sent` when only the terminal was asked, which
   cannot answer; a failure is red, says why and stays until a key. A copy holds the text without
-  the gutters around it, and a wrapped line is one line again. See [select.md](select.md).)
+  the gutters around it, and a wrapped line is one line again. See [select.md](select.md).
 - **The status box is three lines**, open on the right (#949): where
   the session is (the folder, the branch, `clean` or `N changed`, `ahead N`, `behind N`, and the
   session id at the right edge), then what it is (model, sign-in, mode, `ctx N%` with its meter,
@@ -50,7 +50,7 @@ and the diagram in the RFC's "The frame".
 - **The pager, an opened agent and `/usage` take the whole screen.** Leaving any of them gives the
   session back as it was: the transcript where it was scrolled, the draft and its cursor. A box
   that needs the operator closes `/usage` and is shown: a decision is never hidden behind a view.
-- **A screen has a tab row and a key line.** `/usage` (planned, #961): the first row is its name
+- **A screen has a tab row and a key line.** `/usage` (#961): the first row is its name
   and its tabs, the selected one bold behind `❯`; the last row lists the keys that act, as the
   pager's does. What is between them scrolls. A tab that has nothing to show is not listed.
 
@@ -129,6 +129,9 @@ takes the prompt's place; the draft is kept and comes back. See [decisions.md](d
   approved (`approved once by you (#N)`). A run outside the sandbox is never `complete`: what it
   changed outside the work tree was not observed.
 - **Open on the right**, like the status box: `╭─ title`, `│ rows`, `╰─ keys`.
+- **A row of filled tabs** is the box's title ([#966](https://github.com/writfold-dev/writfold/issues/966), [approval.md](approval.md)),
+  one per waiting request; a wider grant is a checkbox apart from Yes; several answers are reviewed
+  and sent together; the last row says what Enter does now.
 
 ## Colour means something
 
@@ -142,7 +145,7 @@ decoration; the table is in [palette.md](palette.md).
   chrome (gutters, rules, corners).
 - **Plain text keeps the terminal's own foreground** and bold is bold in that foreground, so a
   light terminal stays readable.
-- Fills mark rows, not words: the band behind a sent prompt or a focused row, green and red behind
+- Fills mark rows, not words (the box's tabs are the one exception): the band behind a sent prompt or a focused row, green and red behind
   a diff.
 - **Nothing is said by colour alone.** A refusal has its `✗`, a diff row its sign, the focus its
   `❯`, a receipt its coverage word, an owed thing the word `owes`. Inline code loses its backticks
@@ -152,8 +155,8 @@ Adding a tone needs an RFC change: the palette is closed on purpose.
 
 ## Meters and day cells
 
-Planned, in the [usage limits RFC](../rfcs/2026-12-22-usage-limits-and-activity.md); drawn in
-[usage.md](usage.md).
+From the [usage limits RFC](../rfcs/2026-12-22-usage-limits-and-activity.md); drawn in
+[usage.md](usage.md). The meters of a stated limit are planned (#881); the rest is built.
 
 - **A meter is `▰▱`**, amber on faint, as the context meter is. It shows a share the provider
   stated, or a share of counts the harness summed, and the row says which. No cell is lit at 0 and
@@ -174,17 +177,18 @@ Planned, in the [usage limits RFC](../rfcs/2026-12-22-usage-limits-and-activity.
 
 ## The model's text, and what a receipt leads with
 
-Planned, in the [markdown RFC](../rfcs/2026-12-22-markdown-in-the-transcript.md) and the
-[receipts RFC](../rfcs/2026-12-22-receipts-that-say-what-happened.md); the first is drawn in
-[commands.md](commands.md#markdown).
+From the [markdown RFC](../rfcs/2026-12-22-markdown-in-the-transcript.md), which is built and drawn
+in [commands.md](commands.md#markdown), and the
+[receipts RFC](../rfcs/2026-12-22-receipts-that-say-what-happened.md).
 
 - **Markdown is laid out, not decorated.** A heading and `**bold**` are bold and lose their marks.
   A fenced block keeps every space behind a faint `│` and is never wrapped by word; a row that is
-  cut goes on behind `┆`. There is no syntax colouring. That much is built (#910).
-- **Planned (#948):** inline code is in the `Code` tone and loses its backticks; `#` has a faint
-  rule under it, `##` is bold, `###` and deeper are bold and dim; `*emphasis*` is slanted; a quote
-  stands behind a faint `▎`; a link shows its address dim; a rule is a faint row; a table has a
-  faint grid (`│`, `─┼─`), honours its alignment marks and wraps a cell inside its column.
+  cut goes on behind `┆`. There is no syntax colouring.
+- **Each construct has its look** (#948): inline code is in the `Code` tone and loses its
+  backticks; `#` has a faint rule under it, `##` is bold, `###` and deeper are bold and dim;
+  `*emphasis*` is slanted; a quote stands behind a faint `▎`; a link shows its address dim; a rule
+  is a faint row; a table has a faint grid (`│`, `─┼─`), honours its alignment marks and wraps a
+  cell inside its column.
 - **Without attributes the marks stay.** `NO_COLOR` cannot draw bold, a slant or a tone, so `##`,
   `**`, `*` and the backticks are shown as written. The layout is the same.
 - **A construct is laid out when its end has arrived.** While an answer streams, an open mark and

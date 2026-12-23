@@ -23,7 +23,7 @@ impl Engine {
                 kind,
                 how: How::Refused,
             }));
-            state.tail.clear();
+            state.said();
             state.released.push(Released::Refusal {
                 call: id,
                 reason,
@@ -43,8 +43,17 @@ impl Engine {
                 kind,
                 how: How::Result(outcome.status),
             }));
-            state.tail.clear();
+            state.said();
             state.released.push(Released::Result { call: id, outcome });
+        }
+    }
+}
+
+impl super::Agent {
+    /// A result goes to the model: what was said before it is kept apart.
+    fn said(&mut self) {
+        if !self.tail.is_empty() {
+            self.said_before = std::mem::take(&mut self.tail);
         }
     }
 }

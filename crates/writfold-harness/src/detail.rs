@@ -3,15 +3,17 @@
 //! names, what the rung adds, and what the command would have had without
 //! it. Read from the call's compact-JSON arguments; nothing here decides.
 use crate::{
-    standings::{Reach, reach_of},
+    standings::{Reach, reaches},
     tool::Call,
 };
 
 /// What the box shows about one request.
 #[derive(Clone, Debug, Default, Eq, PartialEq)]
 pub struct Detail {
-    /// The rung, in words ("no sandbox", "the network", "folders").
+    /// The rungs, in words ("no sandbox", "the network and folders").
     pub rung: String,
+    /// What the call would do, as the box says it after "wants to".
+    pub does: String,
     /// The agent's `why`, shown as the agent's words.
     pub why: Option<String>,
     /// Folders named to read.
@@ -29,54 +31,147 @@ pub struct Detail {
     /// Set when the request is of kind `owed`: the site's reason and its
     /// one next step. Such a request has once and no, and no session form.
     pub owed: Option<(String, Option<String>)>,
+    /// Why it asks, a row for each thing asked (#981).
+    pub asks: Vec<String>,
+    /// Why something here has no answer for the session.
+    pub once: Vec<String>,
+    /// The folders an answer for the session would keep shown, read-only.
+    pub offered: Vec<String>,
+    /// Folders the call asks for that a session approval already shows.
+    pub shown: Vec<String>,
 }
 
 /// The detail of a call that asks the operator; `digest` is the host's
 /// digest of the call.
 pub fn of(call: &Call, digest: String) -> Detail {
-    let (rung, adds, without) = match reach_of(call) {
-        Reach::Outside => (
+    of_reaching(call, digest, &reaches(call))
+}
+
+/// [`of`] for what is left to ask of a call: `all` are those reaches.
+pub fn of_reaching(call: &Call, digest: String, all: &[Reach]) -> Detail {
+    let rungs: Vec<Rung> = all.iter().filter_map(|reach| rung(*reach, call)).collect();
+    // What a call may write in the tree is said beside a rung, not as one.
+    let named = |part: fn(&Rung) -> &'static str| -> Vec<&'static str> {
+        (rungs.iter())
+            .filter(|rung| rungs.len() == 1 || rung.name != TREE)
+            .map(part)
+            .collect()
+    };
+    let every = |part: fn(&Rung) -> &'static str| -> String {
+        rungs.iter().map(part).collect::<Vec<_>>().join("; ")
+    };
+    Detail {
+        rung: named(|rung| rung.name).join(" and "),
+        does: listed(&rungs),
+        why: string(&call.args, "why"),
+        read: folders(call, all, "read"),
+        write: folders(call, all, "write"),
+        change: change(call),
+        adds: every(|rung| rung.adds),
+        without: every(|rung| rung.without),
+        digest,
+        owed: None,
+        asks: Vec::new(),
+        once: Vec::new(),
+        offered: Vec::new(),
+        shown: Vec::new(),
+    }
+}
+
+/// The folders the box names for `key`: as the host resolved them, else as
+/// the call wrote them. None when the folders are not among what is asked.
+fn folders(call: &Call, all: &[Reach], key: &str) -> Vec<String> {
+    if !all.contains(&Reach::Folders) {
+        return Vec::new();
+    }
+    if call.shows.is_empty() {
+        return strings(&call.args, key);
+    }
+    (call.shows.iter())
+        .filter(|shown| shown.write == (key == "write"))
+        .map(|shown| shown.path.clone())
+        .collect()
+}
+
+/// `use the network, reach folders beyond the work tree and publish`.
+fn listed(rungs: &[Rung]) -> String {
+    let all: Vec<&str> = rungs.iter().map(|rung| rung.does).collect();
+    match all.split_last() {
+        Some((last, [])) => (*last).to_owned(),
+        Some((last, before)) => format!("{} and {last}", before.join(", ")),
+        None => String::new(),
+    }
+}
+
+/// How the box speaks of one reach.
+struct Rung {
+    name: &'static str,
+    does: &'static str,
+    adds: &'static str,
+    without: &'static str,
+}
+
+const TREE: &str = "the work tree";
+
+fn rung(reach: Reach, call: &Call) -> Option<Rung> {
+    let said = |name, does, adds, without| {
+        Some(Rung {
+            name,
+            does,
+            adds,
+            without,
+        })
+    };
+    match reach {
+        Reach::Outside => said(
             "no sandbox",
+            "run outside the sandbox",
             "everything you can do: your files, your network, your credentials",
             "a read-only system, a hidden home folder, no network, the work tree writable only by a write call",
         ),
-        Reach::Network => (
+        Reach::Network => said(
             "the network",
-            "network access, with the rest of the sandbox kept",
+            "use the network",
+            "network access",
             "no network",
         ),
-        Reach::Folders => (
+        Reach::Folders => said(
             "folders",
+            "reach folders beyond the work tree",
             "the folders named, bound at their own path",
-            "the work tree only",
+            "no folder beyond the work tree",
         ),
-        Reach::Web => (
+        Reach::Web => said(
             "a web page",
+            "read a web page",
             "one GET of this URL by the host through the crawler's fetch path: the origin's allowlist entry, robots.txt, size and time caps, redirects judged against the allowlist, no cookies and no credentials; the page is filed as a snapshot and its text comes back marked as untrusted",
             "no web access",
         ),
-        Reach::Publish => (
+        Reach::Publish => said(
             "publishing",
+            "publish",
             "a commit, a push or a post that leaves the work tree: the checked candidate's exact bytes, or the command as written",
             "nothing is sent",
         ),
-        Reach::Deliver => (
+        Reach::Deliver => said(
             "delivery",
+            "check a candidate for delivery",
             "checks a candidate and, if it is ready, lets it go to the host to send",
             "no candidate is checked",
         ),
-        Reach::Observe | Reach::Change => ("", "", ""),
-    };
-    Detail {
-        rung: rung.to_owned(),
-        why: string(&call.args, "why"),
-        read: strings(&call.args, "read"),
-        write: strings(&call.args, "write"),
-        change: change(call),
-        adds: adds.to_owned(),
-        without: without.to_owned(),
-        digest,
-        owed: None,
+        // An edit shows its rows instead, and a list of folders to write
+        // leaves the work tree read-only.
+        Reach::Change
+            if call.kind == crate::tool::Kind::Shell && strings(&call.args, "write").is_empty() =>
+        {
+            said(
+                TREE,
+                "change the work tree",
+                "writing in the work tree, except .git, .writfold/ and the KB",
+                "the work tree read-only",
+            )
+        }
+        Reach::Observe | Reach::Change => None,
     }
 }
 
@@ -121,7 +216,7 @@ fn every(args: &str, key: &str) -> Vec<String> {
 /// starts the operator's server, outside the sandbox and as the operator.
 /// `call.args` is the route; a tool route is `mcp__SERVER__TOOL`.
 pub fn publishing(detail: &mut Detail, call: &Call, standings: &crate::standings::Standings) {
-    if reach_of(call) != Reach::Publish || call.kind != crate::tool::Kind::Publish {
+    if call.kind != crate::tool::Kind::Publish {
         return;
     }
     let route = call.args.trim();
@@ -212,6 +307,7 @@ mod tests {
     fn run(args: &str) -> Call {
         Call {
             net: false,
+            shows: Vec::new(),
             id: CallId(1),
             agent: AgentId::MAIN,
             tool: "run".into(),
@@ -230,6 +326,7 @@ mod tests {
             "sha256:x".into(),
         );
         assert_eq!(d.rung, "folders");
+        assert!(!d.adds.contains("work tree"), "{d:?}");
         assert_eq!(d.read, ["/usr/share", "/opt/x"]);
         assert_eq!(d.write, ["~/out"]);
         assert_eq!(d.why.as_deref(), Some("it says \"hi\"\nthen builds"));
@@ -266,11 +363,31 @@ mod tests {
         for (args, rung) in [
             (r#"{"outside":true,"why":"x"}"#, "no sandbox"),
             (r#"{"network":true,"why":"x"}"#, "the network"),
+            (r#"{"write":true}"#, "the work tree"),
+            (
+                r#"{"network":true,"read":["~/.config/gh"],"write":true}"#,
+                "the network and folders",
+            ),
         ] {
             let d = of(&run(args), String::new());
             assert_eq!(d.rung, rung);
-            assert!(!d.adds.is_empty() && !d.without.is_empty());
+            assert!(!d.adds.is_empty() && !d.without.is_empty() && !d.does.is_empty());
         }
+        let both = of(
+            &run(r#"{"network":true,"read":["/x"],"write":true}"#),
+            String::new(),
+        );
+        for part in [
+            "network access",
+            "the folders named",
+            "writing in the work tree",
+        ] {
+            assert!(both.adds.contains(part), "{part}: {both:?}");
+        }
+        assert_eq!(
+            both.does,
+            "use the network, reach folders beyond the work tree and change the work tree"
+        );
         assert_eq!(of(&run("{}"), String::new()).why, None);
     }
 }

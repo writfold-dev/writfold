@@ -24,6 +24,8 @@ pub enum Command {
     Help,
     /// Say how the session is signed in: never a secret.
     Status,
+    /// `/status clear`: the uncertain calls were looked at (#972).
+    Dismiss,
     /// What the session used, as the provider reported it.
     Usage,
     /// Cut the context now, with words for the summary.
@@ -68,10 +70,7 @@ pub enum Command {
 const COMMANDS: [(&str, &str); 15] = [
     ("/help", "the commands and the keys"),
     ("/status", "sign-in, model, run, policy and what is allowed"),
-    (
-        "/usage",
-        "requests and tokens, as the provider reported them",
-    ),
+    ("/usage", "what the session used, on a screen of its own"),
     ("/diff", "the work tree against HEAD"),
     ("/kb", "ask the KB: /kb find WORDS, /kb runs --open"),
     ("/compact", "cut the context now, with a summary"),
@@ -120,8 +119,14 @@ pub fn parse(line: &str) -> Result<Command, Refused> {
     match words.as_slice() {
         ["/help"] => Ok(Command::Help),
         ["/status"] => Ok(Command::Status),
+        ["/status", "clear"] => Ok(Command::Dismiss),
         ["/usage" | "/cost"] => Ok(Command::Usage),
         ["/approvals"] => Ok(Command::Approvals),
+        ["/forget", id] => id
+            .parse()
+            .ok()
+            .map(Command::Revoke)
+            .ok_or_else(|| Refused::Unknown(format!("/forget {id}: a number is needed"))),
         ["/approvals", "revoke", id] => {
             id.parse().ok().map(Command::Revoke).ok_or_else(|| {
                 Refused::Unknown(format!("/approvals revoke {id}: a number is needed"))
@@ -339,7 +344,7 @@ pub fn help(version: &str) -> Vec<Line> {
 }
 
 /// The states whose keys `/help` lists, under the name of each.
-const KEYS: [(&str, &[Held]); 6] = [
+const KEYS: [(&str, &[Held]); 7] = [
     (
         "At the prompt",
         &[
@@ -359,6 +364,7 @@ const KEYS: [(&str, &[Held]); 6] = [
     ("In an opened agent", &[Held::Open]),
     ("In a box that asks you", &[Held::Decide(Deciding::ALL)]),
     ("In the pager", &[Held::Pager]),
+    ("On the /usage screen", &[Held::Usage]),
 ];
 
 fn rest(line: &str, command: &str) -> String {

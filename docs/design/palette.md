@@ -1,7 +1,7 @@
 # Palette
 
-The harness paints with ten tones and five fills; six more tones are planned: three for the
-model's text and three steps of heat for a day cell (below). The names are the code's (`Tone` and `Fill` in
+The harness paints with twenty tones and five fills. Three of the tones are for the model's
+text, three are the heat of a day cell and four are the tabs of the decision box (below). The names are the code's (`Tone` and `Fill` in
 [`line.rs`](../../crates/writfold-harness-view/src/line.rs)); a tone says what a part of a row
 means, and the terminal theme decides how it looks.
 
@@ -23,10 +23,10 @@ screens use the same hexes.
 | `Host` | `--t-host` | What the harness did itself: `◆` | `#A9B4F4` |
 | `Amber` | `--t-amber` | A running call, a child's name, a `partial` receipt, the meter's filled cells | `#E8B98A` |
 
-### Planned: three tones for the model's text
+### Three tones for the model's text
 
 Added by the [markdown RFC](../rfcs/2026-12-22-markdown-in-the-transcript.md) as amended on
-22 December 2026, and built with #948. One is a colour; two are the terminal's own text with an
+22 December 2026 and built with #948. One is a colour; two are the terminal's own text with an
 attribute, as `Strong` is.
 
 | Tone | Meaning | Paints |
@@ -40,10 +40,10 @@ harness (coral, periwinkle) and not something running (amber). It means "these a
 literal characters", and it is used nowhere else: not for a tool's subject, a path in a receipt or
 a command in a box, which have their own places.
 
-### Planned: three steps of heat
+### Three steps of heat
 
 Added by the [usage limits RFC](../rfcs/2026-12-22-usage-limits-and-activity.md) as amended on
-22 December 2026, and built with #884. A sequential ramp of one hue for the level of a day in the
+22 December 2026 (#884). A sequential ramp of one hue for the level of a day in the
 calendar of `/usage`; its top step is `Amber`, which already means "the meter's filled cells".
 
 | Tone | Meaning | Hex |
@@ -73,6 +73,23 @@ A fill is a background for a whole row; plain text on it takes the fill's own fo
 | `Focus` | The row the operator has focused (agent list, a box option) | `#302E2A` | `#E8E4DA` |
 | `Added` | A diff's added row | `#1E3B28` | `#C9EFD2` |
 | `Removed` | A diff's removed row | `#4B2328` | `#FFD3D4` |
+
+### Four fills for tabs
+
+For the [approval box](approval.md) ([#966](https://github.com/writfold-dev/writfold/issues/966)). These
+fills stand behind words, not behind a row: the label of a tab and two cells on each side.
+
+| Fill | Meaning | Background | Text on it | Contrast |
+|---|---|---|---|---|
+| `TabOpen` | The tab that is open | `#D97757` (`Accent`) | `#1A1917`, bold | 5.6:1 |
+| `TabWait` | A request with no answer yet, and Review | `#3B3832` | `#E8E4DA` | 9.2:1 |
+| `TabYes` | A kept yes, or an answered question | `#1E3B28` (as `Added`) | `#C9EFD2` | 9.8:1 |
+| `TabNo` | A kept no | `#4B2328` (as `Removed`) | `#FFD3D4` | 9.9:1 |
+
+Only the open tab is bright. A tab also has a sign (`!`, `?`, `✓`, `✗`), so the fill is never the
+only thing that says its state. In sixteen colours the open tab is black on yellow and the others
+have no fill. Without colour the open tab has square brackets. The panel of the direction that was
+not chosen (`#262420`) is in `render.py` only.
 
 ## Themes
 
@@ -104,7 +121,7 @@ use them for harness tones.
 | Tone and fill names, and what each means | `crates/writfold-harness-view/src/line.rs` (`Tone`, `Fill`) |
 | Hex values, 256 and 16-colour fallbacks, `NO_COLOR`, ASCII detection | `apps/writfold-agent/src/theme.rs` (`rgb`, `fill_rgb`, `ansi16`, `Theme::detect`) |
 | Glyphs and their ASCII map | `crates/writfold-harness-view/src/glyph.rs` |
-| The SVGs on these pages | `render.py` (`PAL`, `FILL`), kept equal to `theme.rs` |
+| The SVGs on these pages | `render.py` (`PAL`, `FILL`, `TAB`), kept equal to `theme.rs` |
 
 ## Checked against the website
 

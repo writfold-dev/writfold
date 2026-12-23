@@ -33,7 +33,7 @@ pub(crate) fn row(out: &mut String, line: &Line, theme: &Theme) {
     out.push_str(ground);
     for (tone, text) in line.runs() {
         out.push_str(theme.tone(tone));
-        if matches!(tone, Tone::Plain | Tone::Strong) {
+        if matches!(tone, Tone::Plain | Tone::Strong | Tone::Slant) {
             out.push_str(on_fill);
         }
         if theme.ascii {
@@ -41,12 +41,41 @@ pub(crate) fn row(out: &mut String, line: &Line, theme: &Theme) {
         } else {
             out.push_str(text);
         }
+        if tone == Tone::Slant && !theme.tone(tone).is_empty() {
+            out.push_str("\x1b[23m");
+        }
+        if matches!(
+            tone,
+            Tone::TabOpen | Tone::TabWait | Tone::TabYes | Tone::TabNo
+        ) {
+            // A tab's background ends with its padding.
+            out.push_str("\x1b[49m");
+            out.push_str(ground);
+        }
     }
     if !ground.is_empty() {
         // Erase to the row's end in the fill's colour.
         out.push_str("\x1b[K");
     }
     out.push_str("\x1b[0m");
+}
+
+/// Draw `cells` of the row just written again, reversed: what is selected
+/// reads on any fill and without colour.
+pub(crate) fn reverse(
+    out: &mut String,
+    line: &Line,
+    cells: &std::ops::Range<usize>,
+    (theme, measure): (&Theme, writfold_harness_view::layout::Measure),
+) {
+    let text = crate::select::slice(&line.text, cells, measure);
+    let text = if theme.ascii {
+        writfold_harness_view::glyph::plain_text(&text).to_string()
+    } else {
+        text
+    };
+    let column = cells.start.saturating_add(1);
+    out.push_str(&format!("\x1b[{column}G\x1b[7m{text}\x1b[0m"));
 }
 
 /// What the live region shows now, painted to `W`.

@@ -10,7 +10,7 @@
 use crate::tool::{Call, Kind};
 use writfold_core::native::approval::{Class, Mode, Standing, standing};
 
-/// What a call reaches for, the least rung of the ladder that would work.
+/// One thing a call reaches for.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum Reach {
     /// Reads, and anything that asks for nothing.
@@ -105,35 +105,66 @@ pub fn posts(command: &str) -> bool {
         })
 }
 
-/// What a call reaches for.
-pub fn reach_of(call: &Call) -> Reach {
+/// Whether a command may write in the work tree. Arguments that name
+/// `write` and do not say `false` count as asking to.
+fn writes(args: &str) -> bool {
+    args.contains("\"write\"") && !args.contains("\"write\":false")
+}
+
+/// Everything a call reaches for, never empty. A call may need several
+/// rungs at once; the operator is asked about all of them in one box, and
+/// one answer covers exactly those (#969).
+pub fn reaches(call: &Call) -> Vec<Reach> {
     match call.kind {
-        Kind::Write => Reach::Change,
-        Kind::Kb if call.net => Reach::Network,
-        Kind::Shell if flag(&call.args, "outside") => Reach::Outside,
-        // A commit or a push typed into `run` is a publish, asked about as
-        // one, whatever sandbox rung it also asks for.
-        Kind::Shell if posts(&call.subject) => Reach::Publish,
-        Kind::Shell if flag(&call.args, "network") => Reach::Network,
-        Kind::Shell if listed(&call.args, "read") || listed(&call.args, "write") => Reach::Folders,
-        // A contained command may change the work tree.
-        Kind::Shell => Reach::Change,
-        Kind::Deliver => Reach::Deliver,
-        Kind::Publish => Reach::Publish,
-        Kind::Web => Reach::Web,
+        Kind::Shell => shell(call),
+        Kind::Write => vec![Reach::Change],
+        Kind::Kb if call.net => vec![Reach::Network],
+        Kind::Deliver => vec![Reach::Deliver],
+        Kind::Publish => vec![Reach::Publish],
+        Kind::Web => vec![Reach::Web],
         Kind::Read | Kind::Kb | Kind::Skill | Kind::Spawn | Kind::Mail | Kind::Ask => {
-            Reach::Observe
+            vec![Reach::Observe]
         }
     }
+}
+
+fn shell(call: &Call) -> Vec<Reach> {
+    let mut all = Vec::new();
+    // A commit or a push typed into `run` is a publish, asked about as one,
+    // whatever sandbox rung it also asks for.
+    if posts(&call.subject) {
+        all.push(Reach::Publish);
+    }
+    if flag(&call.args, "outside") {
+        // No sandbox is every other rung at once.
+        all.push(Reach::Outside);
+        return all;
+    }
+    if flag(&call.args, "network") {
+        all.push(Reach::Network);
+    }
+    if listed(&call.args, "read") || listed(&call.args, "write") {
+        all.push(Reach::Folders);
+    }
+    if writes(&call.args) {
+        all.push(Reach::Change);
+    }
+    // The work tree is read-only for a command that did not ask to write.
+    if all.is_empty() {
+        all.push(Reach::Observe);
+    }
+    all
 }
 
 /// Whether a call asks for a rung above what a contained command has: the
 /// network, folders beyond the tree, or no sandbox at all.
 pub fn above_standing(call: &Call) -> bool {
-    matches!(
-        reach_of(call),
-        Reach::Network | Reach::Folders | Reach::Outside | Reach::Web
-    )
+    reaches(call).iter().any(|reach| {
+        matches!(
+            reach,
+            Reach::Network | Reach::Folders | Reach::Outside | Reach::Web
+        )
+    })
 }
 
 /// An MCP server the operator's file names.
@@ -264,6 +295,7 @@ mod tests {
     fn call(kind: Kind, subject: &str, args: &str) -> Call {
         Call {
             net: false,
+            shows: Vec::new(),
             id: CallId(1),
             agent: AgentId::MAIN,
             tool: "run".into(),
@@ -274,17 +306,43 @@ mod tests {
     }
 
     #[test]
-    fn a_calls_reach_is_the_least_rung_it_asks_for() {
-        let run = |args: &str| reach_of(&call(Kind::Shell, "cargo test", args));
-        assert_eq!(run(""), Reach::Change);
-        assert_eq!(run(r#"{"network":true,"why":"x"}"#), Reach::Network);
-        assert_eq!(run(r#"{"read":["~/.config/gh"]}"#), Reach::Folders);
-        assert_eq!(run(r#"{"read":[]}"#), Reach::Change);
-        assert_eq!(run(r#"{"network":true,"outside":true}"#), Reach::Outside);
-        assert_eq!(reach_of(&call(Kind::Read, "a.rs", "")), Reach::Observe);
-        assert_eq!(reach_of(&call(Kind::Write, "a.rs", "")), Reach::Change);
-        assert_eq!(reach_of(&call(Kind::Publish, "c", "r")), Reach::Publish);
-        assert_eq!(reach_of(&call(Kind::Ask, "q", "")), Reach::Observe);
+    fn a_call_is_read_as_everything_it_reaches_for() {
+        let run = |args: &str| reaches(&call(Kind::Shell, "cargo test", args));
+        assert_eq!(run(""), [Reach::Observe]);
+        assert_eq!(run(r#"{"write":false}"#), [Reach::Observe]);
+        assert_eq!(run(r#"{"why":"to \"write\" it"}"#), [Reach::Observe]);
+        assert_eq!(run(r#"{"write":true}"#), [Reach::Change]);
+        assert_eq!(run(r#"{"write": true}"#), [Reach::Change], "not compact");
+        assert_eq!(run(r#"{"network":true,"why":"x"}"#), [Reach::Network]);
+        assert_eq!(run(r#"{"read":["~/.config/gh"]}"#), [Reach::Folders]);
+        assert_eq!(run(r#"{"read":[]}"#), [Reach::Observe]);
+        assert_eq!(
+            run(r#"{"network":true,"read":["/x"],"write":true}"#),
+            [Reach::Network, Reach::Folders, Reach::Change]
+        );
+        assert_eq!(run(r#"{"network":true,"outside":true}"#), [Reach::Outside]);
+        let push = |args: &str| reaches(&call(Kind::Shell, "git push", args));
+        assert_eq!(
+            push(r#"{"outside":true}"#),
+            [Reach::Publish, Reach::Outside]
+        );
+        assert_eq!(
+            push(r#"{"network":true,"write":["/x/.git"]}"#),
+            [
+                Reach::Publish,
+                Reach::Network,
+                Reach::Folders,
+                Reach::Change
+            ]
+        );
+        for (kind, reach) in [
+            (Kind::Read, Reach::Observe),
+            (Kind::Write, Reach::Change),
+            (Kind::Publish, Reach::Publish),
+            (Kind::Ask, Reach::Observe),
+        ] {
+            assert_eq!(reaches(&call(kind, "a", "")), [reach]);
+        }
     }
 
     #[test]

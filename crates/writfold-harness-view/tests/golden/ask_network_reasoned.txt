@@ -8,29 +8,39 @@ B|❯ push it
  :aaggSSSS          dddddddd                                                          dd
  |    ○ tester      waiting for the operator                                   1/20 · 0s · 3.2k tokens
  :aa  ffmmmmmm      mmmmmmmmmmmmmmmmmmmmmmmm                                   ddddfffddfffddddddddddd
-== box (11 rows)
- |╭─ tester asks · 1 of 1
- :fffmmmmmm     ddddddddd
- |│ run: this needs the network. Allow it?
- :ff
- |│ $ curl -fsSLO https://example.org/schema.json
- :ffSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
- |│ why         "the schema is only published online" (the agent's words)
- :ffdddddddddddd
- |│ asks for    the network
- :ffdddddddddddd
- |│ adds        network access, with the rest of the sandbox kept
- :ffdddddddddddd
- |│ without it  no network
- :ffdddddddddddd
- |│   1. Yes, this call, once
- :ffaa
-F|│ ❯ 2. No
- :ffaa
- |│   3. No, and say what to do instead
- :ffaa
- |╰─
- :ff
+== box (16 rows)
+ |╭─   ! tester · network                                                                    1 request
+ :fffOOOOOOOOOOOOOOOOOOOOOO                                                                  ddddddddd
+ |│
+ :f
+ |│  tester wants to use the network
+ :fffmmmmmmSSSSSSSSSSSSSSSSSSSSSSSSS
+ |│
+ :f
+ |│  $ curl -fsSLO https://example.org/schema.json
+ :fffddSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
+ |│
+ :f
+ |│  reaches  network access
+ :fffddddddddd
+ |│  why      "the schema is only published online" · the agent's words
+ :fffddddddddd
+ |│  without  no network
+ :fffddddddddd
+ |│  scope    only once: no wider approval can cover this call
+ :fffddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
+ |│
+ :f
+ |│    1  Yes     run this call, once
+ :fffaadddggggggggddddddddddddddddddd
+F|│  ❯ 2  No      do not run it
+ :fffaadddbbbbbbbb
+ |│    3  Other   do not run it, and say what to do instead
+ :fffaadddSSSSSSSSddddddddddddddddddddddddddddddddddddddddd
+ |│
+ :f
+ |╰─ ↑↓ move · enter sends No · y yes · n no · o other · esc no
+ :fffdddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
 == pager (2 rows)
 B|❯ push it
  :ddSSSSSSS
@@ -46,33 +56,41 @@ B|❯ push it
  :aaggSSSS          dddddddd                  dd
  |    ○ tester      waiting for the …  1/20 · 0s · 3.2k tokens
  :aa  ffmmmmmm      mmmmmmmmmmmmmmmmm  ddddfffddfffddddddddddd
-== box (13 rows)
- |╭─ tester asks · 1 of 1
- :fffmmmmmm     ddddddddd
- |│ run: this needs the network. Allow it?
- :ff
- |│ $ curl -fsSLO https://example.org/schema.json
- :ffSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
- |│ why         "the schema is only published online" (the
- :ffdddddddddddd
- |│             agent's words)
- :ffdddddddddddd
- |│ asks for    the network
- :ffdddddddddddd
- |│ adds        network access, with the rest of the
- :ffdddddddddddd
- |│             sandbox kept
- :ffdddddddddddd
- |│ without it  no network
- :ffdddddddddddd
- |│   1. Yes, this call, once
- :ffaa
-F|│ ❯ 2. No
- :ffaa
- |│   3. No, and say what to do instead
- :ffaa
- |╰─
- :ff
+== box (17 rows)
+ |╭─   ! tester · network                            1 request
+ :fffOOOOOOOOOOOOOOOOOOOOOO                          ddddddddd
+ |│
+ :f
+ |│  tester wants to use the network
+ :fffmmmmmmSSSSSSSSSSSSSSSSSSSSSSSSS
+ |│
+ :f
+ |│  $ curl -fsSLO https://example.org/schema.json
+ :fffddSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
+ |│
+ :f
+ |│  reaches  network access
+ :fffddddddddd
+ |│  why      "the schema is only published online" · the
+ :fffddddddddd
+ |│           agent's words
+ :fffddddddddd
+ |│  without  no network
+ :fffddddddddd
+ |│  scope    only once: no wider approval can cover this call
+ :fffddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
+ |│
+ :f
+ |│    1  Yes     run this call, once
+ :fffaadddggggggggddddddddddddddddddd
+F|│  ❯ 2  No      do not run it
+ :fffaadddbbbbbbbb
+ |│    3  Other   do not run it, and say what to do instead
+ :fffaadddSSSSSSSSddddddddddddddddddddddddddddddddddddddddd
+ |│
+ :f
+ |╰─ ↑↓ move · enter sends No · y yes · n no · o other
+ :fffddddddddddddddddddddddddddddddddddddddddddddddddd
 == pager (2 rows)
 B|❯ push it
  :ddSSSSSSS
@@ -88,29 +106,39 @@ B|> push it
  :aaggSSSS          dddddddd                                                          dd
  |    o tester      waiting for the operator                                   1/20 - 0s - 3.2k tokens
  :aa  ffmmmmmm      mmmmmmmmmmmmmmmmmmmmmmmm                                   ddddfffddfffddddddddddd
-== box (11 rows)
- |+- tester asks - 1 of 1
- :fffmmmmmm     ddddddddd
- || run: this needs the network. Allow it?
- :ff
- || $ curl -fsSLO https://example.org/schema.json
- :ffSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
- || why         "the schema is only published online" (the agent's words)
- :ffdddddddddddd
- || asks for    the network
- :ffdddddddddddd
- || adds        network access, with the rest of the sandbox kept
- :ffdddddddddddd
- || without it  no network
- :ffdddddddddddd
- ||   1. Yes, this call, once
- :ffaa
-F|| > 2. No
- :ffaa
- ||   3. No, and say what to do instead
- :ffaa
- |+-
- :ff
+== box (16 rows)
+ |+-   ! tester - network                                                                    1 request
+ :fffOOOOOOOOOOOOOOOOOOOOOO                                                                  ddddddddd
+ ||
+ :f
+ ||  tester wants to use the network
+ :fffmmmmmmSSSSSSSSSSSSSSSSSSSSSSSSS
+ ||
+ :f
+ ||  $ curl -fsSLO https://example.org/schema.json
+ :fffddSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
+ ||
+ :f
+ ||  reaches  network access
+ :fffddddddddd
+ ||  why      "the schema is only published online" - the agent's words
+ :fffddddddddd
+ ||  without  no network
+ :fffddddddddd
+ ||  scope    only once: no wider approval can cover this call
+ :fffddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
+ ||
+ :f
+ ||    1  Yes     run this call, once
+ :fffaadddggggggggddddddddddddddddddd
+F||  > 2  No      do not run it
+ :fffaadddbbbbbbbb
+ ||    3  Other   do not run it, and say what to do instead
+ :fffaadddSSSSSSSSddddddddddddddddddddddddddddddddddddddddd
+ ||
+ :f
+ |+- up/down move - enter sends No - y yes - n no - o other - esc no
+ :fffddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
 == pager (2 rows)
 B|> push it
  :ddSSSSSSS

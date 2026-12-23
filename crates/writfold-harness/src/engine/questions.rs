@@ -10,7 +10,8 @@
 //! answer is its result, recorded at post-tool and released like any.
 use super::{Engine, ask::Open};
 use crate::did::Did;
-use crate::standings::{Reach, Standings, reach_of};
+use crate::event::Count;
+use crate::standings::{Reach, Standings};
 use crate::turn::Phase;
 use crate::{
     event::{Closure, Command, View},
@@ -47,6 +48,10 @@ impl Engine {
             let text = "ask: the call's arguments are not a question".to_owned();
             return self.returned(call.id, super::agents::report(Status::Error, text), out);
         };
+        if question.grant {
+            let text = "ask: only the host asks the operator to widen what commands see".to_owned();
+            return self.returned(call.id, super::agents::report(Status::Error, text), out);
+        }
         if let Some(flaw) = question.flaw() {
             let outcome = super::agents::report(Status::Error, format!("ask: {flaw}"));
             return self.returned(call.id, outcome, out);
@@ -91,23 +96,22 @@ impl Engine {
         }));
     }
 
-    /// The operator answered a question. Only the request in front is
-    /// taken (`answer_needs_front`), and only a choice that was offered;
-    /// anything else changes nothing.
+    /// The operator answered a question. The request the answer names is
+    /// taken (`answer_takes_only_the_named`), and only with a choice it
+    /// offered; anything else changes nothing.
     pub(crate) fn operator_chose(
         &mut self,
         request: RequestId,
         choice: &Choice,
         out: &mut Vec<Command>,
     ) {
-        let front = self.asks.first();
-        let offered = front
-            .and_then(|open| open.question.as_ref())
-            .is_some_and(|question| question.accepts(choice));
-        if !offered || !asked::takes(front.map(|open| open.request.0), request.0) {
+        let Some(at) = self.asks.iter().position(|open| {
+            let fits = (open.question.as_ref()).is_some_and(|question| question.accepts(choice));
+            asked::takes(open.request.0, request.0, fits)
+        }) else {
             return;
-        }
-        let open = self.asks.remove(0);
+        };
+        let open = self.asks.remove(at);
         out.push(Command::Show(View::Closed {
             request,
             how: Closure::Answered,
@@ -122,6 +126,7 @@ impl Engine {
                     .and_then(|pick| question.options.get(pick.saturating_sub(1)))
             {
                 out.push(Command::Settle {
+                    about: question.text.clone(),
                     label: label.0.clone(),
                 });
             }
@@ -166,6 +171,7 @@ impl Engine {
     pub(crate) fn hosted(&mut self, event: Event, out: &mut Vec<Command>) {
         match event {
             Event::WayOut { question } => self.way_out(question, out),
+            Event::Uncertain(count) => counted(count, out),
             Event::ToolOutput { call, chunk } => {
                 out.push(Command::Show(View::CallOutput { call, chunk }));
             }
@@ -213,11 +219,15 @@ impl Engine {
 
     /// Raise a way out (#456): a request no call waits on. With no operator
     /// there is no box, and the refusal that raised it says what to do. One
-    /// at a time: a second while one is open is the same question.
+    /// at a time: a second while one is open is the same question. A grant
+    /// (#956) is the same question only when its words are.
     pub(crate) fn way_out(&mut self, question: Question, out: &mut Vec<Command>) {
         if self.no_operator
             || question.flaw().is_some()
-            || (self.asks.iter()).any(|open| open.detached)
+            || (self.asks.iter())
+                .filter(|open| open.detached)
+                .filter_map(|open| open.question.as_ref())
+                .any(|open| open.grant == question.grant && (!open.grant || *open == question))
         {
             return;
         }
@@ -227,11 +237,12 @@ impl Engine {
         let call = Call {
             id: crate::id::CallId(0),
             agent: crate::id::AgentId::MAIN,
-            tool: "attempts".to_owned(),
+            tool: if question.grant { "roots" } else { "attempts" }.to_owned(),
             kind: crate::tool::Kind::Ask,
             subject: question.text.clone(),
             args: question.encode(),
             net: false,
+            shows: Vec::new(),
         };
         self.asks.insert(
             at,
@@ -303,8 +314,8 @@ impl Engine {
     /// What the call's standing makes of a site's verdict at pre-tool:
     /// `None` when it changes nothing.
     pub(crate) fn needed(&self, call: &Call, verdict: &Verdict) -> Option<Verdict> {
-        let reach = reach_of(call);
-        if reach == Reach::Outside
+        let reaches = self.reaching(call);
+        if reaches.contains(&Reach::Outside)
             && let Some(prefix) = self.standings.forbidden_outside(&call.subject)
         {
             return Some(Verdict::deny(
@@ -312,12 +323,12 @@ impl Engine {
                 "run it contained, or do without it",
             ));
         }
-        if reach == Reach::Web {
+        if reaches.contains(&Reach::Web) {
             return self
                 .web_refusal(call)
-                .or_else(|| self.stood(reach, verdict));
+                .or_else(|| self.stood(&reaches, verdict));
         }
-        self.stood(reach, verdict)
+        self.stood(&reaches, verdict)
     }
 
     /// A web call to an origin the lists do not allow, or to a URL with no
@@ -345,24 +356,41 @@ impl Engine {
         ))
     }
 
-    /// What the call's standing makes of a site's verdict.
-    fn stood(&self, reach: Reach, verdict: &Verdict) -> Option<Verdict> {
-        let stands = approval::standing(self.mode(), reach.class(), self.standings.declared(reach));
-        let decision = approval::need(verdict.decision, &[stands], !self.no_operator);
+    /// What the standings of all the call reaches for make of a site's
+    /// verdict: held only when each is.
+    fn stood(&self, reaches: &[Reach], verdict: &Verdict) -> Option<Verdict> {
+        let standing = |reach: &Reach| {
+            approval::standing(self.mode(), reach.class(), self.standings.declared(*reach))
+        };
+        let stands: Vec<Standing> = reaches.iter().map(standing).collect();
+        let decision = approval::need(verdict.decision, &stands, !self.no_operator);
         if decision == verdict.decision {
             return None;
         }
-        let what = reach.words();
-        let (reason, fix) = match (decision, stands) {
-            (Decision::Deny, Standing::Off) => (
-                format!("{what} is turned off for this session"),
+        let words = |of: Standing| {
+            let named: Vec<&str> = (reaches.iter().zip(&stands))
+                .filter(|(_, stands)| **stands == of)
+                .map(|(reach, _)| reach.words())
+                .collect();
+            named.join(" and ")
+        };
+        let off = words(Standing::Off);
+        let (reason, fix) = match decision {
+            Decision::Deny if !off.is_empty() => (
+                format!("{off} is turned off for this session"),
                 "do without it; the operator can turn it on in their own harness file",
             ),
-            (Decision::Deny, _) => (
-                format!("{what} needs the operator's approval and there is no operator"),
+            Decision::Deny => (
+                format!(
+                    "{} needs the operator's approval and there is no operator",
+                    words(Standing::Ask)
+                ),
                 "none without an operator",
             ),
-            _ => (format!("{what} needs the operator's approval"), ""),
+            Decision::Pass | Decision::Ask => (
+                format!("{} needs the operator's approval", words(Standing::Ask)),
+                "",
+            ),
         };
         let mut shown = Verdict::deny(&reason, fix);
         shown.decision = decision;
@@ -371,5 +399,16 @@ impl Engine {
             shown.fix = None;
         }
         Some(shown)
+    }
+}
+
+/// The count of uncertain calls was carried or ended (#972).
+fn counted(count: Count, out: &mut Vec<Command>) {
+    out.push(Command::Show(View::Uncertain(count)));
+    if count == Count::Dismissed {
+        out.push(Command::Show(View::Notice {
+            agent: crate::id::AgentId::MAIN,
+            text: "the count of uncertain calls is cleared".to_owned(),
+        }));
     }
 }

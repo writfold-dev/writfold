@@ -99,7 +99,7 @@ When the model ends its turn, the stop site asks the project's stop rules (`even
 status: ended with work owed; next: writfold kb find
 ```
 
-A checkpoint draft (`<KB git dir>/writfold/drafts/<session>.json`, Core's draft writer) is written at every stop with the turn's text, before a context cut, and when the session ends, with how it ended (`settled`, `unsettled`, `declined`, `held`, `interrupted`). A draft that cannot be written refuses the stop. A draft is never a checkpoint: `writfold kb checkpoint --from-draft` decides. A call that was running when a turn is interrupted is shown as uncertain, not done: nothing was recorded for it. An interrupted agent's children are interrupted with it, at every depth. Esc or a stop from the picker reaches the running command from the terminal's own thread, not through the engine (whose thread is blocked in the command): every command of the agent and of its descendants is stopped, the sandbox ends with all its descendants, and the tree is inventoried after the kill, so what it changed is reported as unknown. A stopped child's parent reads, as its spawn call's result, `stopped by the operator`, one row for each call that was running (`Run(...) was interrupted. Effects unknown. No result was recorded.`, written only for a call with an intent and no outcome), and the host's line `agent=NAME calls=N reads=R edits=E runs=X uncertain=U requests=USED/LIMIT tokens=T`, folded from the session journal's `released` lines (#527) and not from the child's words or the engine's own tally, with a receipt whose source is `agent:ID` and whose coverage is `unknown`. Every child's return carries that line. Every call whose result, refusal or stop reaches the model gets one `released` line in the journal, with its call id and agent, written before the child's report is made; the host then answers the engine with a `counted` event holding the fold of those lines for that agent, and the manifest is made from it. The engine's own tally is kept only as a cross-check: every engine test and a golden tape (`a_childs_manifest_is_the_fold_of_the_journals_released_lines`) assert the two agree, and replay needs no counting because `counted` is journaled. **A child's transcript** ([#527](https://github.com/writfold-dev/writfold/issues/527)): `read agent:<id> [La-Lb]` (the `id` is the `source=agent:<id>` of the return's receipt) returns rows of what that agent was asked, said, asked for, was refused and was given, folded from the session's journal in the order it was written: `prompt:`, `said:`, `asked:`, `refused: #call at site: reason` (the site's own words), `ran: #call tool subject`, `result: #call status: text` (at most 200 lines of one result; the rest is counted) and `interrupted by the operator`. Its receipt is the file's: `source=agent:<id>#La-Lb`, `coverage=complete` only for a read with no range that returned every row, otherwise `partial` with `left=` counting rows. The journal is the session's private one, so a parent can check a claim without a second spawn; an agent the journal holds nothing of is refused with the reason. The transcript is read as the journal is now, so a child still running shows what it has done so far.
+A checkpoint draft (`<KB git dir>/writfold/drafts/<session>.json`, Core's draft writer) is written at every stop with the turn's text, before a context cut, and when the session ends, with how it ended (`settled`, `unsettled`, `declined`, `held`, `interrupted`). A draft that cannot be written refuses the stop. A draft is never a checkpoint: `writfold kb checkpoint --from-draft` decides. A call that was running when a turn is interrupted is shown as uncertain, not done: nothing was recorded for it. A call that could not have changed anything is not uncertain ([#972](https://github.com/writfold-dev/writfold/issues/972), `native::stopped`, `Calculus.Stopped`): a `run` that asked for no write, not the network and not `outside`, and is no commit or push, a read, a search or a web fetch shows `interrupted · it could not write; output unknown` and is not counted. `/status` lists each uncertain call, says which are from an earlier sitting of a resumed session, and `/status clear` ends the count once you have looked. An interrupted agent's children are interrupted with it, at every depth. Esc or a stop from the picker reaches the running command from the terminal's own thread, not through the engine (whose thread is blocked in the command): every command of the agent and of its descendants is stopped, the sandbox ends with all its descendants, and the tree is inventoried after the kill, so what it changed is reported as unknown. A stopped child's parent reads, as its spawn call's result, `stopped by the operator`, one row for each call that was running (`Run(...) was interrupted. Effects unknown. No result was recorded.`, or `Run(...) was stopped. It could not write; only its output is unknown.`; written only for a call with an intent and no outcome), what the child had last said, and the host's line `agent=NAME calls=N reads=R edits=E runs=X uncertain=U requests=USED/LIMIT tokens=T`, folded from the session journal's `released` lines (#527) and not from the child's words or the engine's own tally, with a receipt whose source is `agent:ID` and whose coverage is `unknown`. Every child's return carries that line. Every call whose result, refusal or stop reaches the model gets one `released` line in the journal, with its call id and agent, written before the child's report is made; the host then answers the engine with a `counted` event holding the fold of those lines for that agent, and the manifest is made from it. The engine's own tally is kept only as a cross-check: every engine test and a golden tape (`a_childs_manifest_is_the_fold_of_the_journals_released_lines`) assert the two agree, and replay needs no counting because `counted` is journaled. **A child's transcript** ([#527](https://github.com/writfold-dev/writfold/issues/527)): `read agent:<id> [La-Lb]` (the `id` is the `source=agent:<id>` of the return's receipt) returns rows of what that agent was asked, said, asked for, was refused and was given, folded from the session's journal in the order it was written: `prompt:`, `said:`, `asked:`, `refused: #call at site: reason` (the site's own words), `ran: #call tool subject`, `result: #call status: text` (at most 200 lines of one result; the rest is counted) and `interrupted by the operator`. Its receipt is the file's: `source=agent:<id>#La-Lb`, `coverage=complete` only for a read with no range that returned every row, otherwise `partial` with `left=` counting rows. The journal is the session's private one, so a parent can check a claim without a second spawn; an agent the journal holds nothing of is refused with the reason. The transcript is read as the journal is now, so a child still running shows what it has done so far.
 
 ## Searching
 
@@ -182,7 +182,7 @@ without bubblewrap never turns `run` into an open run
 names the next rung in its `next:` line. The box shows the command, the agent's
 `why` as its words, the rung asked for, the folders named, what the rung adds
 and what the command would have had without it. The operator's approval is the
-box's answer (once, or for the session by command prefix); the engine
+box's answer (once, or for the session by command prefix, ticked under *Wider than this call* and sent only with Yes); the engine
 dispatches a call above standing only after it, or under a standing the
 operator holds in their own harness file, and the run spends that approval.
 The answer carries the digest of the call the box showed and is journaled
@@ -193,9 +193,21 @@ tree, in a process group of its own that is stopped at the timeout, and its
 result says it ran outside the sandbox, that changes elsewhere were not
 observed, and so is never complete.
 Folders are bound at their own path after they are resolved (`~/` is the
-home folder; the home folder itself and the root are never bound).
+home folder; the home folder itself, a folder that holds it and the root are never
+bound). For the same reason a session does not start with one of these as its work
+tree, and no flag lifts that: start it inside a project.
 
-**One plain argv.** A command that is only words (no quoting, expansion, redirection, pipe, list, glob, comment, newline, leading assignment or word only a shell knows, such as `cd` or `exit`) runs without a shell: the words are the program and its arguments, so a session approval's prefix is matched against what runs. Anything else runs through `sh -c` and is approved once only. The parser is tested, not proved: a string it accepts splits into the same words under `sh` (`tools/run/tests/argv.rs`).
+**A limit of folder binds.** A folder is bound by path. The path is resolved
+when the call is judged and again just before the run, which refuses if the two
+differ. Between that last check and bubblewrap's bind the name is followed once
+more, so a link put there in that moment would be bound. Only something already
+running as the operator, outside this call's sandbox, could do that: your own
+programs, a process an approved `outside` run left behind, or a contained command
+of another session that may write there. A session runs one call at a time, and a
+contained command's processes end with it. Binding by descriptor closes it
+([#1002](https://github.com/writfold-dev/writfold/issues/1002)).
+
+**One plain argv.** A command that is only words (no quoting, expansion, redirection, pipe, list, glob, comment, newline, leading assignment or word only a shell knows, such as `cd` or `exit`) runs without a shell: the words are the program and its arguments, so a session approval's prefix is matched against what runs. Anything else runs through `sh -c`: its words are never remembered, so its network or `outside` is approved once. Folders it reads can be approved for the session whatever its shape ([below](#modes-and-the-two-harness-files)). The parser is tested, not proved: a string it accepts splits into the same words under `sh` (`tools/run/tests/argv.rs`).
 
 **An owed step.** When a site itself says `ask` (the question after two refusals for the same owed thing, #483), the request is of kind `owed`: the box says so, shows what is owed and the one next step, and offers once or no. There is no session form, a session approval of anything else does not pass it, and passing it meets nothing: the rule still refuses the next call it matches and the turn does not end settled until it is met (`approval_meets_nothing`, `passed_owed_not_settled`).
 
@@ -258,6 +270,29 @@ person. Until then each `run` result says so, with the command to accept.
 acceptance. A fetch that must write a registry is a request on the reach
 ladder, not a tool root.
 
+**A program under home that commands cannot see**
+([#956](https://github.com/writfold-dev/writfold/issues/956)). When a command
+names a program the sandbox does not have and your own `PATH` finds it under
+home, a box names the exact folder and asks whether to show it read-only in
+this project, until you remove it. It starts on No; `y` moves to Yes and Enter answers.
+Yes is kept in `~/.config/writfold/added-tool-roots`, one line of project and
+folder, and counts for the next command with no restart; the repository's
+file is not touched and cannot say yes for you. A folder is bound only after
+your yes for that folder, and a refused one never
+(`native::tool_root`, `Calculus.ToolRoot`). The folder is put on the
+sandbox's `PATH`. A program that is a link names every folder on the way.
+Your home folder, a folder that holds it or the work tree, and one that holds
+a sign-in are never offered. The sign-in places are the ones a session
+approval for folders reads, with what you added in `[run] signin`; for a root
+all of `~/.config` counts too, and so does a folder that would hold one that
+is not there yet, or one with a credential file in it. A kept folder that has since
+become one of these, or a link elsewhere, is not bound. Each folder is asked
+once in a session, and "not now" holds until it ends. With `--once` or in a
+script nothing is asked or written. The program found is looked at, never
+run. To take a folder back, delete its line. A folder shown this way has no
+sign-in: when `gh`, `cargo`, `rustc` or `rustup` run from a shown folder and
+fail, the result says so and names the variable that points them elsewhere.
+
 The tree is inventoried before and after; what changed is listed and
 attributed by the proved `native::run::attribute`, and a change the call
 had no right to make is a violation. A command that outlives its time is
@@ -283,7 +318,9 @@ work tree, and `/resume` lists only the sessions of the tree it is run in.
   transcript is shown again, and the model gets its conversation back, so
   the next request is the one the live session would have sent. A call with an intent and no return prints
   `uncertain: call N TOOL SUBJECT may have taken effect; it is not run
-  again`. A turn left in progress is closed by an interrupt. To try an
+  again`, or, when it could not have changed anything,
+  `stopped: call N TOOL SUBJECT could not write, only its output is
+  unknown; it is not run again`. A turn left in progress is closed by an interrupt. To try an
   uncertain call again, ask again: that is a new call.
 - A last line cut short by a crash is left out and said so. A damaged
   line anywhere else refuses the start: the history is unknown.
@@ -347,7 +384,7 @@ What `read` may claim is the proved `native::receipt::cover` over the proved byt
 
 The model puts one question to the operator with `ask`: a question of at most 300 characters and two to four options, each with a label (distinct, at most 60 characters) and a line of at most 160 saying what it means. `many` lets the operator pick several; `typed` (on by default) adds a last row where an answer is typed. A call outside those bounds is refused whole and never repaired (the proved `native::asked::shape`).
 
-The call is judged at `pre-tool` like any other, so a rule can deny it. When it passes, the question joins the operator's queue behind any other request and is shown in the box, one at a time. The answer is the call's result:
+The call is judged at `pre-tool` like any other, so a rule can deny it. When it passes, the question joins the operator's queue behind any other request and is shown in the [decision box](#the-decision-box). The answer is the call's result:
 
 ```
 answered by the operator: 2. 5 ms, and 50 ms in tests
@@ -367,7 +404,8 @@ keeps it. A mode can only add questions.
 | Call | Auto | Confirm |
 | --- | --- | --- |
 | Reading, `kb`, skills, mail, `ask` | held | held |
-| An edit, or a contained `run` | held | asks |
+| A contained `run` that does not ask to write: the work tree is read-only for it | held | held |
+| An edit, or a contained `run` with `write` | held | asks |
 | `run` with `network` | asks | asks |
 | `run` with a folder outside the work tree | asks | asks |
 | Delivery check, publishing | asks | asks |
@@ -375,8 +413,46 @@ keeps it. A mode can only add questions.
 
 A rule's deny is never a question, in either mode. With no operator (a
 script or a pipe) a question is a refusal, and its `next:` line says
-`none without an operator`. A session approval is held only for the network
-and for `outside`, matched by a command prefix of at least two words.
+`none without an operator`.
+
+A session approval is of one of two kinds. The network and `outside` are
+approved by a command prefix of at least two words, for one plain argv.
+**Folders to read** are approved by their paths, whatever the command is:
+
+- The box for a call that asks for folders has a checkbox "These folders:
+  show read-only", with the exact paths, links followed. Sent with Yes, it
+  keeps them until the session ends.
+- A later call is not asked for its folders when every one is an approved
+  folder or lies under one, and it only reads them. Its other needs are
+  asked as before, and the box says which folders are shown already.
+- A folder to write is asked every time. So is a folder that may hold a
+  sign-in: one that is, lies under or holds `~/.aws`, `~/.azure`,
+  `~/.cargo/credentials`, `~/.cargo/credentials.toml`, `~/.claude`,
+  `~/.claude.json`, `~/.codex`, `~/.config/age`, `~/.config/chromium`,
+  `~/.config/containers`, `~/.config/gcloud`, `~/.config/gh`,
+  `~/.config/git/credentials`, `~/.config/google-chrome`, `~/.config/hub`,
+  `~/.config/op`, `~/.config/sops`, `~/.config/writfold`, `~/.docker`,
+  `~/.gem/credentials`, `~/.git-credentials`, `~/.gnupg`, `~/.kube`,
+  `~/.local/share/keyrings`, `~/.m2/settings.xml`, `~/.mozilla`, `~/.netrc`,
+  `~/.npmrc`, `~/.password-store`, `~/.pgpass`, `~/.pypirc`, `~/.ssh` or
+  `~/.terraform.d`. One under `~/.config` counts under `$XDG_CONFIG_HOME` too.
+  `[run] signin = ["~/.config/tool"]` in your own harness file adds to the
+  list; nothing removes from it. The offer of a tool root reads the same
+  list, and bars more.
+- A call runs only if its folders still lead where they did when it was
+  judged, so a link swapped in later does not widen an approval.
+- A resume keeps folder approvals and says so in one row. They are in the
+  session's journal and in no other file. An approval by a command's words
+  ends at a resume. A child is covered only if its own
+  grants let it read.
+- `/status` and `/approvals` list the approvals with a number; `/forget N`
+  drops one.
+
+A call that needs more than one thing, such as the network and a folder, is
+one question that names each, with a row saying why it asks and, where there
+is no answer for the session, a row saying why not. It runs unasked only when
+each is held or approved, and one yes covers all of them. A commit or a push
+is covered only by words that name it.
 
 Two files can change a standing, both `schema = "writfold-harness/1"`:
 
@@ -414,6 +490,25 @@ names the file and line.
 
 While a request waits, `Ctrl+O` opens it whole in the pager: the command in full at the pager's width, the agent's reason, the rung, every folder, what it adds, what the command would have had without it and the digest an answer names. Nothing there answers the request; `Ctrl+O` or Esc returns to the box with its focus kept.
 
+## The decision box
+
+When an agent needs you, the box takes the prompt's place. Each waiting request is a tab: who asks, what kind it is, and a sign (`!` a permission, `?` a question, `✓` and `✗` a kept answer). A permission shows the whole command, a line break of the command's own as a new row and a row that only wraps with `┆`, then what it reaches, why, and **Yes**, **No** and **Other** (no, with words for the agent). It opens on No, so Enter alone never approves. What is wider than this one call is a checkbox of its own, sent only with Yes. A question shows its options, with checkboxes where several can be picked.
+
+With one request, Enter sends the answer. When several wait as the box opens, each answer is kept in its tab and nothing is sent until **Submit** on the **Review** tab, which lists every command and decision. Requests may be answered in any order; each answer names its request. A request that arrives later adds a tab and changes neither the open one nor what Enter does.
+
+The box takes no key until it has been on screen for a moment and you have paused typing for a second: keys typed into the prompt as it opens stay in the prompt. Over a draft, a letter or a digit only moves the focus and Enter answers; so does `y` for a call outside the sandbox or a publish. A command taller than the box must be read to its last row before it can be allowed.
+
+| Key | What it does |
+|---|---|
+| ← →, Tab, Shift+Tab | the request to the left or right, or Review |
+| ↑ ↓, j k | the choices; on a long command or Review, scroll first |
+| Enter | what the last row says |
+| 1 to 9, Space | pick a choice, or tick a checkbox |
+| y, n, o | Yes, No, Other (type the words, then Enter) |
+| [ ] | on "This command": fewer or more words |
+| Esc | No on a permission, dismiss on a question; on Review, go back |
+| Ctrl+O | the whole request in the pager |
+
 ## Commands in the composer
 
 Typing `/` opens the list of commands under the prompt. What you type filters
@@ -428,12 +523,12 @@ exist is not sent; the harness says so and names `/help`.
 
 - `/help` opens the pager with the version, the commands and every key.
 - `/status` says where the session stands: how it is signed in, the model, the session and its run with the open step, the policy it is pinned to, what contains a command, the instruction files, and what is held, asked or off in this mode.
-- `/usage` (or `/cost`) says what the session used, in the numbers the provider reported: the size of the context and where a cut is due, then each agent's requests and tokens. What was not reported says so. It shows no price. On a ChatGPT plan it names the page with your limits, and repeats what the provider said if it refused a request for the limit.
-- Neither spends a request, and the model sees neither.
+- `/usage` (or `/cost`) opens [the usage screen](#the-usage-screen). Without a terminal, `--prompt /usage` (with `--session ID` for an earlier session) prints the same rows and sends nothing.
+- Neither `/status` nor `/usage` spends a request, and the model sees neither.
 - `/approvals` lists the approvals given this session: those in force and those
   given once, each with the digest of the call the box showed.
-- `/approvals revoke N` ends a session approval: its command asks again. An
-  approval given once is spent and cannot be revoked.
+- `/approvals revoke N`, or `/forget N`, ends a session approval: it is asked
+  again. An approval given once is spent and cannot be revoked.
 - `/model` lists the models. Enter on one that takes an effort lists its
   efforts, and Esc goes back. `/model ID` and `/model ID EFFORT` choose without
   the list, for any ID. See [the model](#the-model).
@@ -449,6 +544,39 @@ exist is not sent; the harness says so and names `/help`.
   [earlier sessions](#earlier-sessions).
 - `/login` and `/logout` are under [starting it](#starting-it).
 - `/quit` (or `/exit`) leaves, as `Ctrl+D` does.
+
+## The usage screen
+
+`/usage` takes the whole screen and `Esc` gives the session back as it was: the transcript where it was scrolled, and in inline mode your shell's scrollback untouched. The turn goes on behind it, and its numbers change as responses arrive.
+
+It has three tabs. `←` `→`, Tab, Shift+Tab and `1` `2` `3` choose one.
+
+- **Overview**, where it opens: the limits (on a ChatGPT plan, that OpenAI states none in its responses, with the page that shows them; with an API key, that the stated ones are not read yet; no meter is drawn), a calendar of your use by day, four figures under it, this session in a few rows and the record by model. From 96 columns they stand in two columns; narrower, in one that scrolls.
+- **Session**: the main agent's context (the share of the window in use and where a cut is due), a table with each agent's requests and tokens as the provider reported them, with their sums, and how you are signed in. A count the provider did not report is blank and the row says `not reported`.
+- **Models**: the whole record by model: each model's share of the tokens, its requests, the days it was used and its tokens in, cached and out; then what was not counted and where the record is.
+
+`↑` `↓` or `j` `k`, PgUp, PgDn, `g`, `G` and the wheel scroll when the screen is short. `Esc`, `q` or `Ctrl+C` go back. Nothing you type there reaches the prompt. When an agent needs your answer the screen closes and shows the box. `--prompt /usage` prints the Session tab's rows. No price is shown. On a ChatGPT plan the Session tab names the page where OpenAI shows and limits your use, and repeats what the provider said if it refused a request for the limit.
+
+**The calendar** counts the input and output tokens the provider reported for each day, for every agent of every session on this machine since the record began (below). A column is a week, Monday first, the newest at the right, 52 at most. A day's level is the quarter of the busiest day in view that it reached, and the legend says each quarter's bound in tokens. With colours it is a small or large square in four tones; in sixteen colours or with `NO_COLOR`, a bar of four heights; without UTF-8, a digit. `·` is a day with no use, and a blank is a day before the record began or one to come.
+
+### The record of use
+
+Each response of any agent adds one line to a file of yours, outside every repository: `$XDG_STATE_HOME/writfold/usage/YYYY-MM.jsonl`, else `~/.local/state/writfold/usage/`. The folder is readable by you alone. A line holds the time, the date where you are, the provider, how you were signed in (`plan` or `key`), the model, and the tokens the provider reported: in, of them cached, and out. A count it did not report is left out, not written as zero. No line holds a path, a repository, a session, a prompt, an account or a key.
+
+- **Several sessions** write the same file. Each line is one append, so lines do not mix. Where one session looked while another was writing, there may be an empty line, which is passed over.
+- **A crash in the middle of a write** can leave half a line. It is skipped and counted, and the next response starts on a line of its own.
+- **A write that fails** (a folder you cannot write, a full disk) stops nothing. `/usage` then says `days  not recorded:` and why.
+- **Old months** are rewritten once to one line for each day and model, with the same sums.
+- **To turn it off**, put this in `~/.config/writfold/harness.toml` or in a project's `.writfold/harness.toml`. A project's file cannot turn it on: `record = true` there refuses the start.
+
+```toml
+schema = "writfold-harness/1"
+
+[usage]
+record = false
+```
+
+Deleting the folder loses the record and nothing else. A replayed recording of a provider adds no line.
 
 ## A refusal
 
@@ -484,11 +612,20 @@ A session takes the whole screen (#873). The prompt stays on the last rows and t
 | wheel, PgUp, PgDn | move the transcript; new output does not move it back |
 | Ctrl+Home, Ctrl+End | the start, the end |
 | drag; two presses; three presses | select text; a word or a path; a line |
-| letting go | copies what is selected |
+| letting go | copies what is selected; the status box says how it went |
+| Esc while the button is held | drops the selection and copies nothing |
 | Ctrl+C with a selection | copies it and leaves the prompt as it is |
 | Shift+drag | the terminal's own selection |
 
-The copy goes to the clipboard of the machine you sit at: through PowerShell on WSL, `pbcopy`, `wl-copy`, `xclip` or `xsel`, tmux's buffer, or the terminal itself (OSC 52), which is the way used over SSH. The status line says how many characters were copied, or why not.
+The copy goes to the clipboard of the machine you sit at. The first of these that is there takes it: `pbcopy` on macOS; on WSL `clip.exe` (looked for under the Windows system folder too, when it is not on `PATH`), then `powershell.exe`; `wl-copy`; `xclip`; `xsel`. Where no such program is, and over SSH, the terminal is asked, through tmux's buffer or directly (OSC 52). The selection stays reversed until the next key or press, and the status box says how it went:
+
+| The status box says | What happened |
+| --- | --- |
+| `✓ copied 4 lines, 70 characters · with wl-copy` | that program took the text and ended well |
+| `✓ sent 4 lines, 70 characters to the terminal` | only the terminal was asked; it cannot answer, so this is not `copied`. If it is not there, Shift+drag selects in the terminal itself |
+| `✗ not copied: xclip: Error: Can't open display` | a program failed, did not end within 5 seconds, or there is none and the text is too long for the terminal. It stays until a key |
+
+A copy holds the text and not what is drawn around it: no gutter of a code block, a result or a quote, no child's name in the pager, and a line the screen wrapped is one line again. The text is passed to the program on standard input and is not logged. Selecting works the same in the pager, in an opened agent and on `/usage`; dragging past the first or last row scrolls.
 
 While a turn runs, a line over the prompt says how long it has taken and the tokens the provider has reported for it. When the turn ends, one line in the transcript says the time, the calls and the tokens. A command's output shows as it is printed.
 
@@ -511,6 +648,23 @@ A paste is one edit and never sends the prompt. The demo's model is scripted, so
 The terminal is given back on every exit path, including a panic on any thread: a panic hook restores the alternate screen, mouse and paste reporting, the cursor and raw mode before the panic message prints ([#453](https://github.com/writfold-dev/writfold/issues/453)). The check is not in the shipped binary: `apps/writfold-agent/examples/panic_restore.rs` builds the real `terminal.rs` into a probe (examples are not part of a release), a worker thread of which panics on an out-of-range index while `tests/panic_restore.py` holds it in a pseudo-terminal; the check reads the bytes written and the tty's mode while the process is still alive, so only the hook can have restored it. `cargo test -p writfold-agent` runs it (`tests/panic_restore.rs`); removing the hook from `terminal.rs` fails it.
 
 `writfold-agent --load-test SECONDS` runs the standard load headless and prints frame costs; `python3 apps/writfold-agent/tests/inline.py target/release/writfold-agent` runs it live in tmux and measures launch to first prompt and key to painted cell from outside.
+
+### The model's markdown
+
+An answer is laid out as it arrives. A construct is drawn once its end has arrived; until then it is shown as written.
+
+| You read | The model wrote |
+|---|---|
+| bold; a first-level heading with a rule under it, a third bold and dim | `**text**`; `#`, `##`, `###` |
+| slanted | `*text*` or `_text_`, around text that starts and ends with a letter or digit |
+| code in its own colour, without backticks | `` `text` `` |
+| text behind a bar, dim | `> text` |
+| the text, then the address dim | `[text](address)` |
+| a row across | `---`, `***` or `___` alone on a line |
+| the code behind a gutter, with its spaces | a fenced block |
+| a grid; a cell wraps in its column; `---:` and `:---:` align | a table |
+
+A table whose columns cannot each keep 8 cells (or their own width, if less) is shown as written. `~~text~~`, task boxes, images and HTML stay as written too, and so does a glob or a name such as `*.py` or `snake_case`. A selection copies the text as it is drawn, without gutters and wraps. With `NO_COLOR` or a dumb terminal nothing can be bold, slanted or coloured, so `#`, `**`, `*`, `_` and the backticks stay; the grid, the bar and the rows across are ASCII.
 
 ### The model
 

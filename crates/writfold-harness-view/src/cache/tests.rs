@@ -177,3 +177,37 @@ fn a_growing_answer_with_markdown_matches_a_whole_layout() {
         }
     }
 }
+
+/// Text whose last mark takes an earlier one back, so what was drawn
+/// without its marks gets them again: laid out as it grows, a character at
+/// a time.
+#[test]
+fn a_mark_taken_back_by_what_follows_is_laid_again() {
+    let cases = [
+        "2. ---``界*.py ```",
+        ":***- **a `b` c***",
+        "one two *three*four",
+        "a\n### \n# 界",
+        ">  [a b](u.r_l) \n```\n",
+        "   * `code` `**`code` **a `b`c-`",
+    ];
+    for (case, width) in cases.iter().flat_map(|case| [(case, 9), (case, 24)]) {
+        let room = Room {
+            width,
+            measure: wide,
+            draw: Draw::Full,
+        };
+        let mut cache = LineCache::default();
+        let ends = (case.char_indices().map(|(at, _)| at)).chain([case.len()]);
+        for (rev, end) in (0_u32..).zip(ends) {
+            let block = text_block(case.get(..end).unwrap_or_default(), rev);
+            let grown = cache.rows(0, &block, room).to_vec();
+            assert_eq!(
+                grown,
+                layout::lines(&block, room),
+                "{:?} at {width}",
+                block.body
+            );
+        }
+    }
+}

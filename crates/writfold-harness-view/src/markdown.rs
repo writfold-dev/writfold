@@ -1,5 +1,6 @@
-//! The model's markdown as rows (#910): headings, `**bold**`, inline code,
-//! fenced code, lists and tables. It is not a CommonMark parser: a line is
+//! The model's markdown as rows (#910, #948): headings, bold, emphasis,
+//! inline code, links, quotes, rules, fenced code, lists and tables. It is
+//! not a CommonMark parser: a line is
 //! what it starts as, and whatever is not in that list is prose, as written.
 //!
 //! A text is laid out while it arrives, and rows on screen must not move.
@@ -9,18 +10,20 @@
 //! the rest, and gets the rows of laying the whole text out.
 use crate::{
     layout::{self, Room},
-    line::{Line, Tone},
+    line::{Join, Line, Tone},
 };
 
+mod blocks;
 mod inline;
+mod marks;
 mod table;
 
 /// How much of markdown the terminal can show.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum Draw {
     Full,
-    /// No attributes (`NO_COLOR`, a dumb terminal): the marks bold would
-    /// replace stay.
+    /// No attributes (`NO_COLOR`, a dumb terminal): the marks that a
+    /// tone would replace stay.
     Marks,
     /// The text as it was written.
     Written,
@@ -41,6 +44,10 @@ pub struct Resume {
     fence: Option<Fence>,
     /// The row goes on with a paragraph, under this indent.
     hang: Option<usize>,
+    /// The row goes on with a quoted line, behind this many bars.
+    quote: usize,
+    /// The row above was cut inside a word.
+    cut: bool,
 }
 
 /// One row, where in the text it starts, and how to go on from there.
@@ -58,6 +65,8 @@ struct Laying<'a> {
     /// Whether the row above is blank, or there is none.
     blank: bool,
     ended: bool,
+    /// How a first row that goes on joins the one above.
+    carried: Join,
     out: Vec<Row>,
 }
 
@@ -71,12 +80,16 @@ pub fn rows(text: &str, from: Resume, blank: bool, ended: bool, room: Room) -> V
         fence: from.fence,
         blank,
         ended,
+        carried: if from.cut { Join::Cut } else { Join::Space },
         out: Vec::new(),
     };
     let mut at = 0_usize;
-    if let Some(hang) = from.hang {
+    if from.hang.is_some() || from.quote > 0 {
         let end = laying.line_end(0);
-        laying.prose((0, end), hang, None);
+        match from.hang {
+            Some(hang) => laying.prose((0, end), hang, None),
+            None => laying.quoted((0, end), from.quote, None),
+        }
         at = end.saturating_add(1);
     }
     while at <= text.len() {
@@ -111,26 +124,6 @@ fn closes(line: &str, fence: Fence) -> bool {
     line.chars().count() >= fence.count && line.chars().all(|c| c == fence.mark)
 }
 
-/// Where the text of a heading starts.
-fn heading(line: &str) -> Option<usize> {
-    let rest = line.trim_start_matches('#');
-    let level = line.len().saturating_sub(rest.len());
-    ((1..=6).contains(&level) && rest.starts_with(' ')).then(|| level.saturating_add(indent(rest)))
-}
-
-/// Where the text of a list item starts, after its mark.
-fn item(line: &str) -> Option<usize> {
-    let lead = indent(line);
-    let rest = line.get(lead..)?;
-    let digits = rest.bytes().take_while(u8::is_ascii_digit).count();
-    let mark = match rest.as_bytes().get(digits)? {
-        b'-' | b'*' | b'+' if digits == 0 => 1,
-        b'.' | b')' if (1..=9).contains(&digits) => digits.saturating_add(1),
-        _ => return None,
-    };
-    (rest.as_bytes().get(mark) == Some(&b' ')).then(|| lead.saturating_add(mark).saturating_add(1))
-}
-
 impl Laying<'_> {
     fn line_end(&self, at: usize) -> usize {
         (self.text.get(at..).and_then(|rest| rest.find('\n')))
@@ -145,7 +138,7 @@ impl Laying<'_> {
     fn here(&self) -> Option<Resume> {
         Some(Resume {
             fence: self.fence,
-            hang: None,
+            ..Resume::default()
         })
     }
 
@@ -184,7 +177,8 @@ impl Laying<'_> {
         if let Some((fence, language)) = opens(&line) {
             if !language.is_empty() {
                 let row = format!("{}{language}", " ".repeat(self.lead(fence.indent)));
-                let row = layout::fit_line(Line::new(Tone::Dim, row), self.room);
+                let row = Line::new(Tone::Dim, row).laid(self.lead(fence.indent), Join::Break);
+                let row = layout::fit_line(row, self.room);
                 self.push(at, row, self.here());
             }
             self.fence = Some(fence);
@@ -193,8 +187,17 @@ impl Laying<'_> {
         if line.trim_start().starts_with('|') {
             return self.pipes(at);
         }
-        if let Some(text) = heading(&line) {
-            self.heading((at, end), text);
+        if let Some(heading) = blocks::heading(&line) {
+            self.heading((at, end), heading);
+            return next;
+        }
+        // A rule ends with its line: until then the line may go on.
+        if blocks::rule(&line) && (self.ended || end < self.text.len()) {
+            self.ruled(at, self.room.width, self.here());
+            return next;
+        }
+        if let Some((depth, text)) = blocks::quote(&line) {
+            self.quoted((at.saturating_add(text), end), depth, self.here());
             return next;
         }
         self.prose((at, end), 0, self.here());
@@ -204,77 +207,6 @@ impl Laying<'_> {
     /// An indent that leaves at least half the width for what is indented.
     fn lead(&self, indent: usize) -> usize {
         indent.min(self.room.width.div_euclid(2))
-    }
-
-    /// One bold row, a blank one above it. Without attributes its `#`s stay.
-    fn heading(&mut self, (at, end): (usize, usize), text: usize) {
-        let resume = self.here();
-        if !self.blank {
-            self.push(at, Line::new(Tone::Plain, ""), resume);
-        }
-        let bold = self.room.draw == Draw::Full;
-        let from = if bold { at.saturating_add(text) } else { at };
-        let tone = if bold { Tone::Strong } else { Tone::Plain };
-        let laid = inline::lay(self.slice((from, end)), tone, self.room.draw);
-        for (index, (_, row)) in laid.wrap(self.room).into_iter().enumerate() {
-            self.push(at, row, resume.filter(|_| index == 0));
-        }
-    }
-
-    /// A paragraph's line or a list's item from `from` to `to`, wrapped by
-    /// word under its own start. `resume` is for its first row; `None` when
-    /// it goes on from an earlier row, which is `hang` in.
-    fn prose(&mut self, (from, to): (usize, usize), hang: usize, resume: Option<Resume>) {
-        let line = self.slice((from, to));
-        let written = self.room.draw == Draw::Written;
-        let starts = resume.is_some() && !written;
-        let (text, mark) = match item(line).filter(|_| starts) {
-            Some(text) => (text, line.get(..text).unwrap_or_default().to_owned()),
-            None if starts => (indent(line), " ".repeat(indent(line))),
-            None => (0, " ".repeat(hang)),
-        };
-        // `*` is drawn `-`, as the other marks of a list are.
-        let mark = match mark.trim_start().strip_prefix('*') {
-            Some(_) => mark.replacen('*', "-", 1),
-            None => mark,
-        };
-        let cells: usize = mark.chars().map(self.room.measure).sum();
-        let hang = self.lead(cells);
-        let mark = if hang < cells {
-            mark.trim_start()
-        } else {
-            &mark
-        };
-        let from = from.saturating_add(text);
-        let laid = inline::lay(self.slice((from, to)), Tone::Plain, self.room.draw);
-        let inner = Room {
-            width: self.room.width.saturating_sub(hang).max(1),
-            ..self.room
-        };
-        for (index, (start, row)) in laid.wrap(inner).into_iter().enumerate() {
-            let first = index == 0;
-            let lead = if first && resume.is_some() {
-                mark.to_owned()
-            } else {
-                " ".repeat(hang)
-            };
-            let mut line = Line::new(Tone::Plain, lead);
-            for (tone, text) in row.runs() {
-                line.push(tone, text);
-            }
-            let (start, resume) = match (first, resume) {
-                (true, Some(resume)) => (from.saturating_sub(text), Some(resume)),
-                _ => {
-                    let on = Resume {
-                        fence: None,
-                        hang: Some(hang),
-                    };
-                    let safe = laid.safe(start);
-                    (from.saturating_add(start), safe.then_some(on))
-                }
-            };
-            self.push(start, line, resume);
-        }
     }
 
     /// A row of a fenced block: its spaces kept, cut by cell and never by
@@ -288,11 +220,14 @@ impl Laying<'_> {
         let mut resume = self.here();
         for (index, row) in cells(&text, width, self.room.measure).iter().enumerate() {
             let gutter = if index == 0 { "│ " } else { "┆ " };
+            let joins = if index == 0 { Join::Break } else { Join::Cut };
+            let chrome = lead.len().saturating_add(gutter.len());
             let line = Line::parts(&[
                 (Tone::Plain, &lead),
                 (Tone::Faint, gutter),
                 (Tone::Plain, row),
-            ]);
+            ])
+            .laid(chrome, joins);
             self.push(at, line, resume.take());
         }
     }
@@ -320,6 +255,8 @@ impl Laying<'_> {
             }
             return next;
         }
+        // As written means every mark, ticks too.
+        let draw = std::mem::replace(&mut self.room.draw, Draw::Written);
         for range in lines {
             let from = self.out.len();
             self.prose(range, 0, self.here());
@@ -328,6 +265,7 @@ impl Laying<'_> {
                 row.resume = resume.take();
             }
         }
+        self.room.draw = draw;
         next
     }
 }

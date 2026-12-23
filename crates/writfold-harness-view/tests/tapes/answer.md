@@ -1,22 +1,31 @@
-## What changed
+# Why Auto still asks you ✅
 
-**The sign was wrong** in `ledgerlite/book.py`, in `Book.balance()`: both branches added the debit, so an income account read negative.
+`Shift+Tab` switches between **Auto** and **Confirm**. Neither is *unattended*: a call that leaves the sandbox asks in both.
 
-1. `balance()` subtracts the debit for an account whose normal side is credit.
-2. Two tests cover it:
-   - `test_income_balance`
-   - `test_liability_balance`
+## What each mode asks for
 
-Run them with:
+| Operation | Auto | Confirm | Held approvals |
+|---|---|---|---:|
+| Reading files | automatic | automatic | – |
+| Editing files | automatic | asks | 2 |
+| `run`, sandboxed | automatic | asks | 14 |
+| `push`, `gh pr create` | asks | asks | 0 |
 
-```bash
-python3 -m ledgerlite.cli book.json income 2026-01-01 2026-02-01
-for f in tests/test_*.py; do
-    python3 -m unittest "$f"
-done
+### What the guide says
+
+> An approval is held for one call, for one command line in this session, or not at all. A rule's deny is never a box.
+
+1. Answer the box once with **for this session**.
+2. Or write a rule, so nobody is asked:
+   - add `origin` to `allow` in `.writfold/harness.toml`
+   - [the fields are in the guide](https://writfold.dev/guide/harness.html)
+
+```toml
+[publish]
+allow = ["origin"]    # the remotes a push may name
 ```
 
-| Function | What it does |
-|---|---|
-| `split_row(line)` | Splits a CSV row into cells; a quoted cell may hold commas and doubled quotes. |
-| `join_row(cells)` | The inverse. It quotes a cell only when it must. |
+---
+
+- [x] the mode was read from the session, not guessed
+- [ ] the rule is not written yet

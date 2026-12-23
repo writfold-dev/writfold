@@ -11,7 +11,7 @@ naming every failed one.
 from __future__ import annotations
 
 from concurrent.futures import ThreadPoolExecutor
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 import json
 import os
 from pathlib import Path
@@ -19,6 +19,7 @@ import re
 import shutil
 import subprocess
 import sys
+import threading
 import tomllib
 
 REPO = "writfold-dev/writfold"
@@ -127,6 +128,61 @@ def pinned_tauten(root: Path) -> str | None:
     return next((t["version"] for t in lock.get("artifacts", []) if t.get("name") == "cargo-tauten"), None)
 
 
+# The obligations a claim's total theorem discharges when the claim says so.
+SUBSUMABLE = ("TAU-N001", "TAU-P003")
+FUNCTION = re.compile(r"^(\s*)(?:pub(?:\([^)]*\))?\s+)?(?:const\s+)?(?:unsafe\s+)?fn\s+(\w+)")
+IMPL = re.compile(r"^impl(?:<[^>]*>)?\s+(?:[\w:<>, ]+\s+for\s+)?(\w+)")
+
+
+def function_at(lines: list[str], line: int) -> str:
+    """The function around the 1-based `line`, as a claim names it:
+    `name`, or `Type::name` inside `impl Type`; empty outside any."""
+    for at in range(min(line, len(lines)) - 1, -1, -1):
+        found = FUNCTION.match(lines[at])
+        if not found:
+            continue
+        if found.group(1):
+            for above in reversed(lines[:at]):
+                if above[:1] not in ("", " ", "#", "/", "}"):
+                    holder = IMPL.match(above)
+                    return f"{holder.group(1)}::{found.group(2)}" if holder else found.group(2)
+        return found.group(2)
+    return ""
+
+
+def unsubsumed(findings: list[dict], claims: list[dict], source) -> list[str]:
+    """For each function of a kernel crate with a TAU-N001 or TAU-P003
+    finding its claim does not subsume: the file, the function and the line
+    to add. A finding open only because the record is stale is in a claim
+    that subsumes it, and is not named. `source(file)` gives the file's text."""
+    held = {(c["file"], c["function"]): c for c in claims}
+    missing: dict[tuple[str, str], set[str]] = {}
+    lines: dict[str, list[str]] = {}
+    for finding in findings:
+        if finding.get("tier") != "kernel" or finding.get("id") not in SUBSUMABLE:
+            continue
+        file = finding["file"]
+        if file not in lines:
+            lines[file] = source(file).splitlines()
+        name = function_at(lines[file], finding["line"])
+        claim = held.get((file, name))
+        if claim is None or finding["id"] not in claim.get("subsumes", []):
+            missing.setdefault((file, name), set()).add(finding["id"])
+    said = []
+    for (file, name), rules in sorted(missing.items()):
+        claim = held.get((file, name))
+        rules |= set((claim or {}).get("subsumes", []))
+        line = "subsumes = [" + ", ".join(f'"{rule}"' for rule in sorted(rules)) + "]"
+        where = f"{file}: `{name}`"
+        if claim is None:
+            said.append(f"{where} has no [[claim]] in proofs/claims.toml: add one with a total theorem and {line}")
+        elif "total" not in claim:
+            said.append(f"{where}: its claim names no total theorem: add `total` and {line}")
+        else:
+            said.append(f"{where}: add to its claim in proofs/claims.toml: {line}")
+    return said
+
+
 def pil_python(candidates: list[str], imports_pil) -> str | None:
     """The first interpreter that imports PIL (`release site` redraws the og-image with it)."""
     for candidate in candidates:
@@ -147,6 +203,34 @@ class Context:
     root: Path
     version: str
     site: Path
+    tauten: tuple[int, str] | None = None
+    tauten_lock: threading.Lock = field(default_factory=threading.Lock)
+
+
+def tauten_report(c: Context) -> tuple[int, str]:
+    """`scripts/tauten-check --format json`, run once for the checks that read it."""
+    with c.tauten_lock:
+        if c.tauten is None:
+            c.tauten = run([str(c.root / "scripts/tauten-check"), "--format", "json"], c.root, 600)
+        return c.tauten
+
+
+def findings(report: str) -> list[dict]:
+    """The findings in tauten's JSON output, one object to a line."""
+    return [json.loads(line) for line in report.splitlines() if line.startswith("{")]
+
+
+def check_subsumes(c: Context) -> Check:
+    """Every kernel arithmetic or indexing finding is subsumed by its
+    function's claim: otherwise the check after the claims run refuses it,
+    hours later. Read from claims.toml, so a stale record changes nothing."""
+    code, out = tauten_report(c)
+    if code not in (0, 1):
+        return Check("claim-subsumes", False, f"no tauten report, exit {code}: {tail(out)}")
+    claims = tomllib.loads((c.root / "proofs/claims.toml").read_text()).get("claim", [])
+    left = unsubsumed(findings(out), claims, lambda file: (c.root / file).read_text())
+    return Check("claim-subsumes", not left, "every kernel finding is subsumed by a claim" if not left
+                 else "; ".join(left))
 
 
 def cargo_version(root: Path) -> str:
@@ -212,6 +296,15 @@ def check_amends(c: Context) -> Check:
     return Check("amends", not left, "no spent [[amend]]" if not left else "spent, remove: " + "; ".join(left))
 
 
+def errors(report: str) -> str:
+    """The error-level findings of a report in a line; its tail when it has none."""
+    found = [f"{d.get('id')} {d.get('file')}:{d.get('line')}" for d in findings(report)
+             if d.get("severity") == "error"]
+    if not found:
+        return tail(report)
+    return f"{len(found)} error(s), first: " + ", ".join(found[:3])
+
+
 def check_tauten_version(c: Context) -> Check:
     tauten = os.environ.get("CARGO_TAUTEN") or shutil.which("cargo-tauten") or "cargo-tauten"
     want = pinned_tauten(c.root)
@@ -239,12 +332,12 @@ def check_tauten(c: Context) -> Check:
     # the claims step (a pin move), so its owed errors are expected too.
     moved = stale is not None or not commit or recorded_by != pinned_tauten(c.root) or run(
         ["git", "diff", "--quiet", commit, "HEAD", "--", "Cargo.toml"], c.root)[0] != 0
-    code, out = run([str(c.root / "scripts/tauten-check")], c.root, 600)
+    code, out = tauten_report(c)
     if code == 0:
         return Check("tauten-check", True, "no new error-level finding")
     if moved:
-        return Check("tauten-check", True, f"exit {code} with a record the claims step refreshes; checked again after it: {tail(out, 1)}", warn=True)
-    return Check("tauten-check", False, f"exit {code}: {tail(out)}")
+        return Check("tauten-check", True, f"exit {code} with a record the claims step refreshes; checked again after it: {errors(out)}", warn=True)
+    return Check("tauten-check", False, f"exit {code}: {errors(out)}")
 
 
 def check_ignored(c: Context) -> Check:
@@ -362,7 +455,8 @@ CHECKS = [
                                 "laws page, entities page and assurance table current")),
     ("claims-coverage", command_check("claims-coverage", [sys.executable, "laws/claims_coverage.py"],
                                       "every required theorem claimed")),
-    ("tauten-version", check_tauten_version), ("tauten-check", check_tauten), ("no-ignored-test", check_ignored),
+    ("tauten-version", check_tauten_version), ("tauten-check", check_tauten), ("claim-subsumes", check_subsumes),
+    ("no-ignored-test", check_ignored),
     ("xtask-quality", check_xtask), ("images", check_images), ("proofs-image", check_proofs_image),
     ("storage", check_storage), ("site", check_site),
 ]

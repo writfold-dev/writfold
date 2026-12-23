@@ -1,184 +1,197 @@
-//! A question's box (#549): the `ask` tool's options, one choice or
-//! several, and a typed answer. Focus starts on the first row. Digits pick
-//! a row (single choice: and confirm it; several: toggle it), Space toggles
-//! the focused row, Enter confirms the focused row or the toggled rows,
-//! Tab goes to the typed row, Esc dismisses. The same armed, one-box and
-//! named-request rules as a permission's box apply: the box is the one
-//! reducer.
-use super::{Box, Key, Reply, Row};
-use crate::{
-    layout::{self, Room},
-    line::{Fill, Line, Tone},
-    scene::AskRow,
-};
-use writfold_harness::{
-    event::Answer,
-    question::{Choice, Question},
-};
+//! A question's tab (#549): the `ask` tool's options, one choice or
+//! several, and Other where words may be typed. Nothing is cut: a long
+//! option wraps under itself.
+use super::{Box, Draft, draft::Row, draft::rows, facts::words, paint::Page, text::command_rows};
+use crate::{line::Tone, scene::AskRow};
+use writfold_harness::{id::AgentId, question::Question};
 
-/// The rows of a question: its options, then the typed row if offered.
-pub(super) fn rows(question: &Question) -> Vec<Row> {
-    let mut rows: Vec<Row> = (0..question.options.len()).map(Row::Option).collect();
-    if question.typed {
-        rows.push(Row::Say);
-    }
-    rows
+/// One row of a question: its mark, its label and what it says.
+struct Choice<'a> {
+    at: usize,
+    mark: Option<bool>,
+    label: &'a str,
+    says: &'a str,
+    /// The label's tone.
+    tone: Tone,
 }
 
-impl Box {
-    fn chose(&self, choice: Choice) -> Reply {
-        Reply {
-            request: self.request,
-            answer: Answer::Refuse,
-            words: 0,
-            said: None,
-            choice: Some(choice),
-            digest: String::new(),
-        }
+fn choice(choice: &Choice<'_>, column: usize, on: bool, page: &mut Page) {
+    let number = format!("{}  ", choice.at.saturating_add(1));
+    let (tone, mark) = match choice.mark {
+        None => (Tone::Dim, ""),
+        Some(true) => (Tone::Accent, "[x] "),
+        Some(false) => (Tone::Dim, "[ ] "),
+    };
+    let says = if on { Tone::Plain } else { Tone::Dim };
+    let name = choice.tone;
+    let indent = 2 + number.len() + mark.len();
+    let width = page.width(indent);
+    let cells = page.cells(choice.label);
+    let beside = width.saturating_sub(column.saturating_add(2));
+    // The label in its column with its words beside it, when both fit a
+    // useful width; else the words under the label.
+    let stacked = cells > column || beside < 12;
+    let mut labels = words(choice.label, width, page.room.measure).into_iter();
+    let first = labels.next().unwrap_or_default();
+    let mut told = words(
+        choice.says,
+        if stacked { width } else { beside },
+        page.room.measure,
+    )
+    .into_iter();
+    let (pad, lead) = if stacked {
+        (String::new(), String::new())
+    } else {
+        let pad = " ".repeat(column.saturating_sub(cells).saturating_add(2));
+        (pad, told.next().unwrap_or_default())
+    };
+    page.choice(
+        choice.at,
+        on,
+        &[
+            (Tone::Dim, &number),
+            (tone, mark),
+            (name, &first),
+            (says, &pad),
+            (says, &lead),
+        ],
+    );
+    let under = " ".repeat(indent);
+    for row in labels {
+        page.row(&[(Tone::Strong, &under), (Tone::Strong, &row)]);
     }
-
-    fn toggle(&mut self, index: usize) {
-        match self.picked.binary_search(&index) {
-            Ok(at) => {
-                self.picked.remove(at);
-            }
-            Err(at) => self.picked.insert(at, index),
-        }
+    let under = if stacked {
+        under
+    } else {
+        " ".repeat(indent.saturating_add(column).saturating_add(2))
+    };
+    for row in told.filter(|row| !row.is_empty()) {
+        page.row(&[(says, &under), (says, &row)]);
     }
+}
 
-    /// Confirm the row at `at`: an option is chosen (or, for several, the
-    /// toggled rows), the typed row gives its words if it has any.
-    fn confirm(&mut self, question: &Question, at: usize) -> Option<Reply> {
-        match *rows(question).get(at)? {
-            Row::Option(index) => {
-                let mut picks = if question.many && !self.picked.is_empty() {
-                    self.picked.clone()
-                } else {
-                    vec![index]
-                };
-                picks.sort_unstable();
-                let numbers = picks
-                    .into_iter()
-                    .map(|pick| pick.saturating_add(1))
-                    .collect();
-                Some(self.chose(Choice::Picks(numbers)))
-            }
-            Row::Once | Row::Session | Row::No | Row::Say => {
-                let text = self.typed.trim();
-                (!text.is_empty()).then(|| self.chose(Choice::Typed(text.to_owned())))
-            }
-        }
-    }
-
-    pub(super) fn ask_key(&mut self, key: Key, question: &Question) -> Option<Reply> {
-        let rows = rows(question);
-        let last = rows.len().saturating_sub(1);
-        let typing = rows.get(self.focus) == Some(&Row::Say);
-        match key {
-            Key::Esc => return Some(self.chose(Choice::Dismissed)),
-            Key::Up => self.focus = self.focus.saturating_sub(1),
-            Key::Down => self.focus = self.focus.saturating_add(1).min(last),
-            Key::Tab if question.typed => self.focus = last,
-            Key::Char(letter) if typing => self.typed.push(letter),
-            Key::Backspace if typing => {
-                self.typed.pop();
-            }
-            Key::Char(' ') if question.many => {
-                if let Some(Row::Option(index)) = rows.get(self.focus) {
-                    self.toggle(*index);
-                }
-            }
-            Key::Digit(n) => {
-                let at = usize::from(n).checked_sub(1)?;
-                match rows.get(at)? {
-                    Row::Option(index) if question.many => {
-                        self.focus = at;
-                        self.toggle(*index);
-                    }
-                    Row::Option(_) => {
-                        self.focus = at;
-                        return self.confirm(question, at);
-                    }
-                    Row::Once | Row::Session | Row::No | Row::Say => self.focus = at,
-                }
-            }
-            Key::Enter => return self.confirm(question, self.focus),
-            Key::Click(at) => {
-                if self.focus == at {
-                    return self.confirm(question, at);
-                }
-                if at <= last {
-                    self.focus = at;
-                }
-            }
-            Key::Tab
-            | Key::Char(_)
-            | Key::Backspace
-            | Key::Yes
-            | Key::No
-            | Key::Shorter
-            | Key::Longer => {}
-        }
-        None
-    }
-
-    pub(super) fn ask_lines(
-        &self,
-        ask: &AskRow,
-        question: &Question,
-        who: &str,
-        (at, of): (usize, usize),
-        room: Room,
-    ) -> Vec<Line> {
-        let fit = |line| layout::fit_line(line, room);
-        let mut head = Line::new(Tone::Faint, "╭─ ");
-        head.push(Tone::Amber, who);
-        head.push(Tone::Plain, " asks");
-        head.push(Tone::Dim, &format!(" · {at} of {of}"));
-        let mut out = vec![fit(head)];
-        let ruled = |tone, text: &str| {
-            let mut line = Line::new(Tone::Faint, "│ ");
-            line.push(tone, text);
-            fit(line)
+fn typed(draft: &Draft, question: &Question, at: usize, column: usize, page: &mut Page) {
+    let on = draft.focus == at;
+    let mark = (question.many).then(|| !draft.typed.trim().is_empty());
+    if !on && draft.typed.is_empty() {
+        let other = Choice {
+            at,
+            mark,
+            label: "Other",
+            says: "type an answer",
+            tone: Tone::Strong,
         };
-        let width = layout::text_width(room).saturating_sub(4).max(1);
-        for text in super::command_rows(&question.text, width, room.measure) {
-            out.push(ruled(Tone::Strong, &text));
+        choice(&other, column, on, page);
+        return;
+    }
+    let width = page.width(12 + column);
+    let mut rows = command_rows(&draft.typed, width, page.room.measure);
+    if on && let Some(last) = rows.last_mut() {
+        last.push('█');
+    }
+    let mut rows = rows.into_iter();
+    let other = Choice {
+        at,
+        mark,
+        label: "Other",
+        says: "",
+        tone: Tone::Strong,
+    };
+    let number = format!("{}  ", other.at.saturating_add(1));
+    let pad = " ".repeat(column.saturating_sub(5).saturating_add(2));
+    let box_mark = match other.mark {
+        None => "",
+        Some(true) => "[x] ",
+        Some(false) => "[ ] ",
+    };
+    let first = rows.next().unwrap_or_default();
+    page.choice(
+        at,
+        on,
+        &[
+            (Tone::Dim, &number),
+            (Tone::Dim, box_mark),
+            (Tone::Strong, "Other"),
+            (Tone::Plain, &pad),
+            (Tone::Plain, &first),
+        ],
+    );
+    let under = " ".repeat(2 + number.len() + box_mark.len() + column + 2);
+    for row in rows {
+        page.row(&[(Tone::Plain, &under), (Tone::Plain, &row)]);
+    }
+}
+
+/// Who asks, what, and how many may be picked.
+fn title(ask: &AskRow, question: &Question, name: &dyn Fn(AgentId) -> String, page: &mut Page) {
+    let who = name(ask.agent);
+    let tone = if ask.agent == AgentId::MAIN {
+        Tone::Strong
+    } else {
+        Tone::Amber
+    };
+    let text = format!("{who} asks: {}", question.text);
+    let width = page.width(0);
+    for (index, row) in words(&text, width, page.room.measure)
+        .into_iter()
+        .enumerate()
+    {
+        match row.strip_prefix(&who).filter(|_| index == 0) {
+            Some(rest) => page.row(&[(tone, &who), (Tone::Strong, rest)]),
+            None => page.row(&[(Tone::Strong, &row)]),
         }
-        for (position, row) in rows(question).into_iter().enumerate() {
-            let on = self.focus == position;
-            let mut line = Line::new(Tone::Faint, "│ ");
-            line.push(Tone::Accent, if on { "❯ " } else { "  " });
-            let number = position.saturating_add(1);
-            match row {
-                Row::Option(index) => {
-                    let Some((label, says)) = question.options.get(index) else {
-                        continue;
-                    };
-                    if question.many {
-                        let mark = if self.picked.contains(&index) {
-                            "[x] "
-                        } else {
-                            "[ ] "
-                        };
-                        line.push(Tone::Dim, mark);
-                    }
-                    line.push(Tone::Plain, &format!("{number}. {label}"));
-                    line.push(Tone::Dim, &format!(" · {says}"));
-                }
-                Row::Once | Row::Session | Row::No | Row::Say => {
-                    let shown = if on || !self.typed.is_empty() {
-                        format!("{number}. type an answer: {}_", self.typed)
-                    } else {
-                        format!("{number}. type an answer")
-                    };
-                    line.push(Tone::Plain, &shown);
-                }
+    }
+    let pick = if question.many {
+        "Pick any number."
+    } else {
+        "Pick one."
+    };
+    page.row(&[(Tone::Dim, pick)]);
+}
+
+pub(super) fn lines(
+    boxed: &Box,
+    ask: &AskRow,
+    question: &Question,
+    name: &dyn Fn(AgentId) -> String,
+    page: &mut Page,
+) {
+    let Some(draft) = boxed.draft() else {
+        return;
+    };
+    if question.grant {
+        for row in words(&question.text, page.width(0), page.room.measure) {
+            page.row(&[(Tone::Strong, &row)]);
+        }
+    } else {
+        title(ask, question, name, page);
+    }
+    page.gap();
+    let longest = (question.options.iter())
+        .map(|(label, _)| page.cells(label))
+        .max();
+    let column = longest.unwrap_or(0).clamp(5, page.width(0).max(10) / 2);
+    for (at, row) in rows(ask).into_iter().enumerate() {
+        match row {
+            Row::Option(index) => {
+                let Some((label, says)) = question.options.get(index) else {
+                    continue;
+                };
+                let option = Choice {
+                    at,
+                    mark: (question.many).then(|| draft.picked.contains(&index)),
+                    label,
+                    says,
+                    tone: match question.grant {
+                        true if index == 0 => Tone::Good,
+                        true => Tone::Bad,
+                        false => Tone::Strong,
+                    },
+                };
+                choice(&option, column, draft.focus == at, page);
             }
-            out.push(fit(if on { line.filled(Fill::Focus) } else { line }));
+            Row::Say => typed(draft, question, at, column, page),
+            Row::Yes | Row::No | Row::Wider | Row::Folders => {}
         }
-        let _ = ask;
-        out.push(fit(Line::new(Tone::Faint, "╰─")));
-        out
     }
 }

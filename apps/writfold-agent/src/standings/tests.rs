@@ -320,3 +320,27 @@ fn a_model_is_the_operators_to_choose() {
         assert!(why.starts_with("line 3:"), "{bad}: {why}");
     }
 }
+
+/// `[usage] record` (#883): the operator's file and a project's can turn the
+/// record off, and no project's file can turn it on.
+#[test]
+fn a_project_can_turn_the_record_of_use_off_and_never_on() {
+    let dir = scratch("usage");
+    let home = dir.path().join("home");
+    let off = file(&dir, "off/harness.toml", "[usage]\nrecord = false\n");
+    let on = file(&dir, "on/harness.toml", "[usage]\nrecord = true\n");
+    assert!(records(Some(&home), &[]));
+    assert!(!records(Some(&home), std::slice::from_ref(&off)));
+    file(
+        &home,
+        ".config/writfold/harness.toml",
+        "[usage]\nrecord = false\n",
+    );
+    assert!(!records(Some(&home), std::slice::from_ref(&on)));
+    let why = for_session(&[on], Some(&home)).err().unwrap_or_default();
+    assert!(
+        why.contains("line 3") && why.contains("record = true"),
+        "{why}"
+    );
+    assert!(for_session(&[off], Some(&home)).is_ok());
+}

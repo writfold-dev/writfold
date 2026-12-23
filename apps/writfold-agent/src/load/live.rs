@@ -80,6 +80,7 @@ fn raise_shots(scene: &mut Scene) {
             subject: subject.into(),
             args: args.into(),
             net: false,
+            shows: Vec::new(),
         };
         let mut detail = writfold_harness::detail::of(&call, crate::digest::of(&call));
         if owed {
@@ -149,6 +150,7 @@ fn raise(scene: &mut Scene) {
             question: None,
             detail: Box::new(Detail {
                 rung: "no sandbox".into(),
+                does: "run outside the sandbox".into(),
                 why: (place == 0).then(|| "the push needs the operator's credentials".to_owned()),
                 adds: "everything you can do: your files, your network, your credentials".into(),
                 without: "a read-only system, a hidden home folder, no network".into(),
@@ -166,6 +168,7 @@ fn raise(scene: &mut Scene) {
         ],
         many: false,
         typed: true,
+        grant: false,
     };
     scene.apply(&View::Asked {
         request: RequestId(4),
@@ -253,9 +256,11 @@ fn drive(
                 | Step::Login
                 | Step::Auth(_) => {}
                 Step::Slash(command) => slashed(&mut scene, command),
-                Step::Answer(reply) => {
+                Step::Answer(replies) => {
                     if let Some(log) = &decide {
-                        record(&mut scene, log, &reply);
+                        for reply in &replies {
+                            record(&mut scene, log, reply);
+                        }
                     }
                 }
                 Step::TakeBack | Step::Interrupt | Step::Quit => return Ok(()),
@@ -284,6 +289,7 @@ fn slashed(scene: &mut Scene, command: writfold_harness_view::slash::Command) {
         Command::Login
         | Command::Logout
         | Command::Status
+        | Command::Dismiss
         | Command::Usage
         | Command::Compact(_)
         | Command::Diff

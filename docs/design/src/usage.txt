@@ -1,276 +1,10 @@
 # /usage, the screen
 
-`/usage` opens a screen of its own, as Claude Code's does: the limits a provider stated, with meters and reset times; a calendar of use by day; this session by agent; and the record by model. Three tabs, each of which fits a terminal of 24 rows. Only figures a provider stated or the harness counted are drawn; nothing is guessed, and no endpoint is asked. The design is the [usage RFC](../rfcs/2026-12-22-usage-limits-and-activity.md) as amended on 22 December 2026; the rules for a meter and a day cell are in [language.md](language.md#meters-and-day-cells) and the four heat tones in [palette.md](palette.md). Tracker: #877. The screen and its Session tab: #961. The record: #883. The calendar and the Models tab: #884. The limits: #880, #881, #879, #882. The last frame is the direction that was not chosen.
+`/usage` opens a screen of its own, as Claude Code's does: the limits a provider stated, with meters and reset times; a calendar of use by day; this session by agent; and the record by model. Three tabs: an Overview of one page, this session by agent, and the record by model. Only figures a provider stated or the harness counted are drawn; nothing is guessed, and no endpoint is asked. The design is the [usage RFC](../rfcs/2026-12-22-usage-limits-and-activity.md) as amended on 22 December 2026; the rules for a meter and a day cell are in [language.md](language.md#meters-and-day-cells) and the four heat tones in [palette.md](palette.md). Tracker: #877. The screen and its Session tab: #961. The record: #883. The calendar and the Models tab: #884. The limits: #880, #881, #879, #882. The owner chose the Overview in two columns on 22 December 2026. The screen, its three tabs and the calendar are built; the limits are not, and the frames that show them say so.
 
-## overview | /usage: Overview, on a ChatGPT plan whose responses state their windows | planned | The screen: #961. The calendar: #884. The meters: #881. Drawn with windows only if a plan's responses state them: #879, #882.
-What is left and when it comes back, then when the tool was used. A window is named by the length the provider stated. A day is a square: its size and its tone are the quarter of the busiest day it reached, and the legend states the four bounds in tokens.
+## onepage | /usage: Overview, from 96 columns | partial | The screen, the calendar and the figures are built (the frame below this one); the limits have no reader and no meters: #880, #881.
+The page the screen opens on. Limits, this session and the models stand at the left, the calendar of use by day and its four figures at the right. Session and Models stay as tabs, with the numbers in full columns that this page has no room for. A section with nothing to show keeps its heading and says why in one row.
 x   {b:Usage}     {ac:❯} {b:Overview}     {dim:Session}     {dim:Models}{>}{dim:gpt-6.3-astra · Using ChatGPT plan}  
-x {f:────────────────────────────────────────────────────────────────────────────────────────────────────}
-
-x   {b:Limits}{>}{dim:as OpenAI stated them with request 18 of main · 22 Dec 14:02}  
-x   5 hours   {am:▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰}{f:▱▱▱▱▱▱▱▱▱}  {b:62%}{dim: used}   {dim:resets 22 Dec 17:40}
-x   7 days    {am:▰▰▰▰}{f:▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱}  {b:18%}{dim: used}   {dim:resets 27 Dec 09:00}
-x   {dim:the limit you set for this app is seen and changed at https://chatgpt.com/settings/usage}
-
-x   {b:Activity}{>}{dim:43 weeks to 22 Dec 2026 · tokens the provider reported, by day}  
-x         {dim:Mar     Apr     May       Jun     Jul     Aug       Sep     Oct     Nov       Dec}
-x   {dim:Mon}   {h2:▪} {h2:▪} {h1:▪} {h3:■} {h1:▪} {h1:▪} {h1:▪} {f:·} {h1:▪} {f:·} {f:·} {h1:▪} {h1:▪} {h2:▪} {am:■} {f:·} {h1:▪} {h3:■} {h1:▪} {f:·} {f:·} {f:·} {h1:▪} {h1:▪} {h3:■} {f:·} {h3:■} {f:·} {h1:▪} {h3:■} {h2:▪} {h3:■} {f:·} {h1:▪} {h2:▪} {f:·} {h1:▪} {f:·} {h1:▪} {h1:▪} {h1:▪} {h2:▪} {f:·}
-x   {dim:   }   {f:·} {h1:▪} {h1:▪} {f:·} {f:·} {h1:▪} {h1:▪} {h1:▪} {h1:▪} {h1:▪} {h1:▪} {h2:▪} {h1:▪} {h1:▪} {h2:▪} {f:·} {am:■} {h2:▪} {h3:■} {f:·} {h1:▪} {h1:▪} {h1:▪} {h1:▪} {h3:■} {h2:▪} {am:■} {h1:▪} {h2:▪} {h2:▪} {h2:▪} {h2:▪} {h1:▪} {h1:▪} {h1:▪} {h1:▪} {h2:▪} {h2:▪} {h1:▪} {h2:▪} {h2:▪} {f:·} {f:·}
-x   {dim:Wed}   {h1:▪} {f:·} {h1:▪} {h2:▪} {h1:▪} {f:·} {h1:▪} {f:·} {h1:▪} {f:·} {h1:▪} {h1:▪} {h2:▪} {h3:■} {h3:■} {h3:■} {f:·} {h1:▪} {h1:▪} {h2:▪} {h1:▪} {h3:■} {h1:▪} {h2:▪} {f:·} {f:·} {f:·} {h2:▪} {h3:■} {h2:▪} {h2:▪} {am:■} {h2:▪} {h1:▪} {h3:■} {f:·} {h1:▪} {h2:▪} {am:■} {h2:▪} {am:■} {h1:▪}
-x   {dim:   }   {h1:▪} {f:·} {h1:▪} {h1:▪} {h3:■} {h1:▪} {h1:▪} {h1:▪} {h1:▪} {h1:▪} {f:·} {h3:■} {h1:▪} {am:■} {h2:▪} {f:·} {h1:▪} {h2:▪} {f:·} {h1:▪} {h1:▪} {h3:■} {h2:▪} {h1:▪} {am:■} {am:■} {f:·} {h2:▪} {am:■} {h1:▪} {am:■} {f:·} {f:·} {h1:▪} {am:■} {am:■} {h3:■} {h1:▪} {f:·} {h3:■} {h3:■} {f:·}
-x   {dim:Fri}   {h2:▪} {h2:▪} {h1:▪} {h1:▪} {h3:■} {h1:▪} {h3:■} {f:·} {h3:■} {h2:▪} {h2:▪} {h1:▪} {f:·} {h2:▪} {h3:■} {h2:▪} {h2:▪} {h3:■} {h2:▪} {h3:■} {h2:▪} {h1:▪} {h2:▪} {h1:▪} {h1:▪} {h2:▪} {h3:■} {h3:■} {am:■} {am:■} {h1:▪} {h2:▪} {h3:■} {h2:▪} {am:■} {f:·} {h1:▪} {h1:▪} {h1:▪} {h1:▪} {f:·} {am:■}
-x   {dim:   }   {f:·} {h1:▪} {f:·} {f:·} {f:·} {h2:▪} {f:·} {h1:▪} {f:·} {f:·} {f:·} {f:·} {f:·} {f:·} {f:·} {f:·} {f:·} {f:·} {h1:▪} {f:·} {f:·} {f:·} {f:·} {f:·} {f:·} {h3:■} {f:·} {h3:■} {h1:▪} {am:■} {f:·} {h2:▪} {h1:▪} {f:·} {h3:■} {h1:▪} {f:·} {h2:▪} {f:·} {f:·} {f:·} {f:·}
-x   {dim:Sun}   {h1:▪} {f:·} {f:·} {f:·} {h2:▪} {h2:▪} {f:·} {f:·} {f:·} {h3:■} {f:·} {h1:▪} {f:·} {f:·} {f:·} {f:·} {f:·} {h1:▪} {f:·} {f:·} {f:·} {h1:▪} {f:·} {f:·} {f:·} {f:·} {f:·} {h1:▪} {f:·} {f:·} {f:·} {f:·} {h3:■} {f:·} {f:·} {f:·} {f:·} {f:·} {f:·} {f:·} {f:·} {f:·}
-
-x         {f:·} {dim:none}   {h1:▪} {dim:to 1.1M}   {h2:▪} {dim:to 2.2M}   {h3:■} {dim:to 3.3M}   {am:■} {dim:to 4.4M}{>}{dim:the record began 2 Mar}  
-
-x   {b:212.8M}                  {b:7,410}                   {b:171 of 296}              {b:4.4M}
-x   {dim:tokens}                  {dim:requests}                {dim:days with use}           {dim:busiest day, 16 Dec}
-
-d usage · overview · ←→ tab · ↑↓ scroll · esc or q back
-
-## overviewkey | Overview, with an API key | planned | The reader for an API key, whose headers are documented: #880. The meters: #881.
-A window is named by the provider's own word. The share is drawn because the provider gave both the limit and what is left; the reset is the length it gave, after the time on the heading row.
-x   {b:Usage}     {ac:❯} {b:Overview}     {dim:Session}     {dim:Models}{>}{dim:gpt-6.3-astra · OpenAI API key}  
-x {f:────────────────────────────────────────────────────────────────────────────────────────────────────}
-
-x   {b:Limits}{>}{dim:as OpenAI stated them with request 18 of main · 22 Dec 14:02}  
-x   requests  {am:▰}{f:▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱}  {b: 6%}{dim: used}   {dim:9,412 of 10,000 left}   {dim:resets 1s later}
-x   tokens    {am:▰▰▰▰▰▰▰▰▰▰▰▰▰▰}{f:▱▱▱▱▱▱▱▱▱▱}  {b:58%}{dim: used}   {dim:840k of 2M left}        {dim:resets 6m0s later}
-
-x   {b:Activity}{>}{dim:43 weeks to 22 Dec 2026 · tokens the provider reported, by day}  
-x         {dim:Mar     Apr     May       Jun     Jul     Aug       Sep     Oct     Nov       Dec}
-x   {dim:Mon}   {h2:▪} {h2:▪} {h1:▪} {h3:■} {h1:▪} {h1:▪} {h1:▪} {f:·} {h1:▪} {f:·} {f:·} {h1:▪} {h1:▪} {h2:▪} {am:■} {f:·} {h1:▪} {h3:■} {h1:▪} {f:·} {f:·} {f:·} {h1:▪} {h1:▪} {h3:■} {f:·} {h3:■} {f:·} {h1:▪} {h3:■} {h2:▪} {h3:■} {f:·} {h1:▪} {h2:▪} {f:·} {h1:▪} {f:·} {h1:▪} {h1:▪} {h1:▪} {h2:▪} {f:·}
-x   {dim:   }   {f:·} {h1:▪} {h1:▪} {f:·} {f:·} {h1:▪} {h1:▪} {h1:▪} {h1:▪} {h1:▪} {h1:▪} {h2:▪} {h1:▪} {h1:▪} {h2:▪} {f:·} {am:■} {h2:▪} {h3:■} {f:·} {h1:▪} {h1:▪} {h1:▪} {h1:▪} {h3:■} {h2:▪} {am:■} {h1:▪} {h2:▪} {h2:▪} {h2:▪} {h2:▪} {h1:▪} {h1:▪} {h1:▪} {h1:▪} {h2:▪} {h2:▪} {h1:▪} {h2:▪} {h2:▪} {f:·} {f:·}
-x   {dim:Wed}   {h1:▪} {f:·} {h1:▪} {h2:▪} {h1:▪} {f:·} {h1:▪} {f:·} {h1:▪} {f:·} {h1:▪} {h1:▪} {h2:▪} {h3:■} {h3:■} {h3:■} {f:·} {h1:▪} {h1:▪} {h2:▪} {h1:▪} {h3:■} {h1:▪} {h2:▪} {f:·} {f:·} {f:·} {h2:▪} {h3:■} {h2:▪} {h2:▪} {am:■} {h2:▪} {h1:▪} {h3:■} {f:·} {h1:▪} {h2:▪} {am:■} {h2:▪} {am:■} {h1:▪}
-x   {dim:   }   {h1:▪} {f:·} {h1:▪} {h1:▪} {h3:■} {h1:▪} {h1:▪} {h1:▪} {h1:▪} {h1:▪} {f:·} {h3:■} {h1:▪} {am:■} {h2:▪} {f:·} {h1:▪} {h2:▪} {f:·} {h1:▪} {h1:▪} {h3:■} {h2:▪} {h1:▪} {am:■} {am:■} {f:·} {h2:▪} {am:■} {h1:▪} {am:■} {f:·} {f:·} {h1:▪} {am:■} {am:■} {h3:■} {h1:▪} {f:·} {h3:■} {h3:■} {f:·}
-x   {dim:Fri}   {h2:▪} {h2:▪} {h1:▪} {h1:▪} {h3:■} {h1:▪} {h3:■} {f:·} {h3:■} {h2:▪} {h2:▪} {h1:▪} {f:·} {h2:▪} {h3:■} {h2:▪} {h2:▪} {h3:■} {h2:▪} {h3:■} {h2:▪} {h1:▪} {h2:▪} {h1:▪} {h1:▪} {h2:▪} {h3:■} {h3:■} {am:■} {am:■} {h1:▪} {h2:▪} {h3:■} {h2:▪} {am:■} {f:·} {h1:▪} {h1:▪} {h1:▪} {h1:▪} {f:·} {am:■}
-x   {dim:   }   {f:·} {h1:▪} {f:·} {f:·} {f:·} {h2:▪} {f:·} {h1:▪} {f:·} {f:·} {f:·} {f:·} {f:·} {f:·} {f:·} {f:·} {f:·} {f:·} {h1:▪} {f:·} {f:·} {f:·} {f:·} {f:·} {f:·} {h3:■} {f:·} {h3:■} {h1:▪} {am:■} {f:·} {h2:▪} {h1:▪} {f:·} {h3:■} {h1:▪} {f:·} {h2:▪} {f:·} {f:·} {f:·} {f:·}
-x   {dim:Sun}   {h1:▪} {f:·} {f:·} {f:·} {h2:▪} {h2:▪} {f:·} {f:·} {f:·} {h3:■} {f:·} {h1:▪} {f:·} {f:·} {f:·} {f:·} {f:·} {h1:▪} {f:·} {f:·} {f:·} {h1:▪} {f:·} {f:·} {f:·} {f:·} {f:·} {h1:▪} {f:·} {f:·} {f:·} {f:·} {h3:■} {f:·} {f:·} {f:·} {f:·} {f:·} {f:·} {f:·} {f:·} {f:·}
-
-x         {f:·} {dim:none}   {h1:▪} {dim:to 1.1M}   {h2:▪} {dim:to 2.2M}   {h3:■} {dim:to 3.3M}   {am:■} {dim:to 4.4M}{>}{dim:the record began 2 Mar}  
-
-x   {b:212.8M}                  {b:7,410}                   {b:171 of 296}              {b:4.4M}
-x   {dim:tokens}                  {dim:requests}                {dim:days with use}           {dim:busiest day, 16 Dec}
-
-d usage · overview · ←→ tab · ↑↓ scroll · esc or q back
-
-## overviewnone | Overview, when no limit was stated | planned | What a ChatGPT plan shows as OpenAI documents the route today: #881. Whether it can show more: #879.
-No meter is drawn from nothing. The section keeps its place and says in one sentence why it is empty and where the numbers are. A refusal for the limit repeats the provider's words.
-x   {b:Usage}     {ac:❯} {b:Overview}     {dim:Session}     {dim:Models}{>}{dim:gpt-6.3-astra · Using ChatGPT plan}  
-x {f:────────────────────────────────────────────────────────────────────────────────────────────────────}
-
-x   {b:Limits}{>}{dim:OpenAI · Using ChatGPT plan}  
-x   {dim:No response in this session stated a limit or a reset time, so none is drawn.}
-x   {dim:Your plan's use, and the limit you set for this app: https://chatgpt.com/settings/usage}
-
-x   {b:Activity}{>}{dim:43 weeks to 22 Dec 2026 · tokens the provider reported, by day}  
-x         {dim:Mar     Apr     May       Jun     Jul     Aug       Sep     Oct     Nov       Dec}
-x   {dim:Mon}   {h2:▪} {h2:▪} {h1:▪} {h3:■} {h1:▪} {h1:▪} {h1:▪} {f:·} {h1:▪} {f:·} {f:·} {h1:▪} {h1:▪} {h2:▪} {am:■} {f:·} {h1:▪} {h3:■} {h1:▪} {f:·} {f:·} {f:·} {h1:▪} {h1:▪} {h3:■} {f:·} {h3:■} {f:·} {h1:▪} {h3:■} {h2:▪} {h3:■} {f:·} {h1:▪} {h2:▪} {f:·} {h1:▪} {f:·} {h1:▪} {h1:▪} {h1:▪} {h2:▪} {f:·}
-x   {dim:   }   {f:·} {h1:▪} {h1:▪} {f:·} {f:·} {h1:▪} {h1:▪} {h1:▪} {h1:▪} {h1:▪} {h1:▪} {h2:▪} {h1:▪} {h1:▪} {h2:▪} {f:·} {am:■} {h2:▪} {h3:■} {f:·} {h1:▪} {h1:▪} {h1:▪} {h1:▪} {h3:■} {h2:▪} {am:■} {h1:▪} {h2:▪} {h2:▪} {h2:▪} {h2:▪} {h1:▪} {h1:▪} {h1:▪} {h1:▪} {h2:▪} {h2:▪} {h1:▪} {h2:▪} {h2:▪} {f:·} {f:·}
-x   {dim:Wed}   {h1:▪} {f:·} {h1:▪} {h2:▪} {h1:▪} {f:·} {h1:▪} {f:·} {h1:▪} {f:·} {h1:▪} {h1:▪} {h2:▪} {h3:■} {h3:■} {h3:■} {f:·} {h1:▪} {h1:▪} {h2:▪} {h1:▪} {h3:■} {h1:▪} {h2:▪} {f:·} {f:·} {f:·} {h2:▪} {h3:■} {h2:▪} {h2:▪} {am:■} {h2:▪} {h1:▪} {h3:■} {f:·} {h1:▪} {h2:▪} {am:■} {h2:▪} {am:■} {h1:▪}
-x   {dim:   }   {h1:▪} {f:·} {h1:▪} {h1:▪} {h3:■} {h1:▪} {h1:▪} {h1:▪} {h1:▪} {h1:▪} {f:·} {h3:■} {h1:▪} {am:■} {h2:▪} {f:·} {h1:▪} {h2:▪} {f:·} {h1:▪} {h1:▪} {h3:■} {h2:▪} {h1:▪} {am:■} {am:■} {f:·} {h2:▪} {am:■} {h1:▪} {am:■} {f:·} {f:·} {h1:▪} {am:■} {am:■} {h3:■} {h1:▪} {f:·} {h3:■} {h3:■} {f:·}
-x   {dim:Fri}   {h2:▪} {h2:▪} {h1:▪} {h1:▪} {h3:■} {h1:▪} {h3:■} {f:·} {h3:■} {h2:▪} {h2:▪} {h1:▪} {f:·} {h2:▪} {h3:■} {h2:▪} {h2:▪} {h3:■} {h2:▪} {h3:■} {h2:▪} {h1:▪} {h2:▪} {h1:▪} {h1:▪} {h2:▪} {h3:■} {h3:■} {am:■} {am:■} {h1:▪} {h2:▪} {h3:■} {h2:▪} {am:■} {f:·} {h1:▪} {h1:▪} {h1:▪} {h1:▪} {f:·} {am:■}
-x   {dim:   }   {f:·} {h1:▪} {f:·} {f:·} {f:·} {h2:▪} {f:·} {h1:▪} {f:·} {f:·} {f:·} {f:·} {f:·} {f:·} {f:·} {f:·} {f:·} {f:·} {h1:▪} {f:·} {f:·} {f:·} {f:·} {f:·} {f:·} {h3:■} {f:·} {h3:■} {h1:▪} {am:■} {f:·} {h2:▪} {h1:▪} {f:·} {h3:■} {h1:▪} {f:·} {h2:▪} {f:·} {f:·} {f:·} {f:·}
-x   {dim:Sun}   {h1:▪} {f:·} {f:·} {f:·} {h2:▪} {h2:▪} {f:·} {f:·} {f:·} {h3:■} {f:·} {h1:▪} {f:·} {f:·} {f:·} {f:·} {f:·} {h1:▪} {f:·} {f:·} {f:·} {h1:▪} {f:·} {f:·} {f:·} {f:·} {f:·} {h1:▪} {f:·} {f:·} {f:·} {f:·} {h3:■} {f:·} {f:·} {f:·} {f:·} {f:·} {f:·} {f:·} {f:·} {f:·}
-
-x         {f:·} {dim:none}   {h1:▪} {dim:to 1.1M}   {h2:▪} {dim:to 2.2M}   {h3:■} {dim:to 3.3M}   {am:■} {dim:to 4.4M}{>}{dim:the record began 2 Mar}  
-
-x   {b:212.8M}                  {b:7,410}                   {b:171 of 296}              {b:4.4M}
-x   {dim:tokens}                  {dim:requests}                {dim:days with use}           {dim:busiest day, 16 Dec}
-
-d usage · overview · ←→ tab · ↑↓ scroll · esc or q back
-
-~ after a request was refused for the limit
-x   {b:Limits}{>}{dim:OpenAI · Using ChatGPT plan}  
-x   {err:✗ request 19 of main refused:} your ChatGPT plan's limit, or the one set for Writfold, is reached
-x   {dim:No response stated when it resets. See https://chatgpt.com/settings/usage}
-
-~ a statement from an earlier session, one of whose windows has ended
-x   {b:Limits}{>}{dim:as OpenAI stated them in an earlier session · 21 Dec 22:10}  
-x   5 hours   {dim:stated 21 Dec 22:10 · that window ended 22 Dec 03:10}
-x   7 days    {am:▰▰▰▰}{f:▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱}  {b:17%}{dim: used}   {dim:resets 27 Dec 09:00}
-
-## overviewfirst | Overview, on the first day | planned | The first day of the record: #884. Without a limit: #881.
-One lit cell. The days before the record began are blank, not zero, and the screen says when it began. A lone day is the busiest day, so it is the top level.
-x   {b:Usage}     {ac:❯} {b:Overview}     {dim:Session}     {dim:Models}{>}{dim:gpt-6.3-astra · Using ChatGPT plan}  
-x {f:────────────────────────────────────────────────────────────────────────────────────────────────────}
-
-x   {b:Limits}{>}{dim:OpenAI · Using ChatGPT plan}  
-x   {dim:No response in this session stated a limit or a reset time, so none is drawn.}
-x   {dim:Your plan's use, and the limit you set for this app: https://chatgpt.com/settings/usage}
-
-x   {b:Activity}{>}{dim:since today, 22 Dec 2026 · tokens the provider reported, by day}  
-x         {dim:Dec}
-x   {dim:Mon}
-x   {dim:   }   {am:■}
-x   {dim:Wed}
-x   {dim:   }
-x   {dim:Fri}
-x   {dim:   }
-x   {dim:Sun}
-
-x         {f:·} {dim:none}   {h1:▪} {dim:to 31k}   {h2:▪} {dim:to 62k}   {h3:■} {dim:to 93k}   {am:■} {dim:to 124k}{>}{dim:the record began today}  
-
-x   {b:124.0k}                  {b:27}                      {b:1 of 1}                  {b:124.0k}
-x   {dim:tokens}                  {dim:requests}                {dim:days with use}           {dim:busiest day, 22 Dec}
-
-d usage · overview · ←→ tab · ↑↓ scroll · esc or q back
-
-## session | /usage: Session | planned | The screen, and this tab from what the harness holds today: #961.
-What this session used, by agent, in the provider's own numbers, with the numbers in columns. A count the provider did not report is left blank and said. The last row is the sum of what was reported.
-x   {b:Usage}       {dim:Overview}   {ac:❯} {b:Session}     {dim:Models}{>}{dim:gpt-6.3-astra · Using ChatGPT plan}  
-x {f:────────────────────────────────────────────────────────────────────────────────────────────────────}
-
-x   {b:Context}{>}{dim:main · gpt-6.3-astra · a window of 1.05M tokens}  
-x   {am:▰}{f:▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱}  {b:4%}{dim: used}   {dim:41.2k tokens · a cut is due at 120k}
-
-x   {b:This session}{>}{dim:requests and tokens, as the provider reported them}  
-x   {dim:agent}       {dim:requests}    {dim:tokens in}    {dim:of them cached}    {dim:tokens out}
-x   {b:main}              18       212.4k            180.1k          9.8k
-x   {am:reviewer}     7 of 20        31.0k             24.2k          2.2k
-x   {am:tester}       2 of 20                                                 {dim:not reported}
-x   {f:─────────────────────────────────────────────────────────────────────────────────}
-x   {dim:reported}          27       243.4k            204.3k         12.0k
-
-x   {b:Sign-in}
-x   {dim:OpenAI · Using ChatGPT plan · see and limit its use at https://chatgpt.com/settings/usage}
-
-d usage · session · ←→ tab · ↑↓ scroll · esc or q back
-
-## models | /usage: Models | planned | The record by model: #884. The record: #883.
-The whole record by model: each model's share of the tokens, then its requests, the days it was used and its tokens in and out. The requests a provider did not report are counted, and the record says where it is and what it holds.
-x   {b:Usage}       {dim:Overview}     {dim:Session}   {ac:❯} {b:Models}{>}{dim:since the record began, 2 Mar 2026}  
-x {f:────────────────────────────────────────────────────────────────────────────────────────────────────}
-
-x   {b:By model}{>}{dim:tokens the provider reported}  
-x   {dim:model}                {dim:share of tokens}          {dim:tokens}   {dim:requests}   {dim:days}       {dim:in}   {dim:cached}     {dim:out}
-x   {b:gpt-6.3-astra}        {am:▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰}{f:▱}   {b:92%}   195.8M      6,580    164   177.4M   155.2M   18.4M
-x   {b:gpt-6.3-astra-mini}   {am:▰}{f:▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱}    {b:7%}    14.9M        742     38    13.8M    10.7M    1.1M
-x   {b:gpt-6.1}              {am:▰}{f:▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱}    {b:1%}     2.1M         88      6     1.9M     0.4M    0.2M
-
-x   {b:The record}
-x   {dim:not counted   12 requests whose usage the provider did not report}
-x   {dim:kept in       ~/.local/state/writfold/usage · the day, the model and numbers, and nothing else}
-x   {dim:began         2 Mar 2026 · turn it off with [usage] record = false}
-
-d usage · models · ←→ tab · ↑↓ scroll · esc or q back
-
-## overview60 | Overview at sixty columns | planned | The narrow rule: #961, #881, #884. | 60
-The calendar shows as many weeks as fit, the newest at the right: twenty-six at sixty columns. The meter goes from twenty-four cells to twelve, the words around a number go, and the four figures stand two by two. A number, a reset time and a day are never cut.
-x   {b:Usage}     {ac:❯} {b:Overview}     {dim:Session}     {dim:Models}
-x {f:────────────────────────────────────────────────────────────}
-
-x   {b:Limits}{>}{dim:request 18 of main · 22 Dec 14:02}  
-x   5 hours   {am:▰▰▰▰▰▰▰}{f:▱▱▱▱▱}  {b:62%}{dim: used}   {dim:resets 22 Dec 17:40}
-x   7 days    {am:▰▰}{f:▱▱▱▱▱▱▱▱▱▱}  {b:18%}{dim: used}   {dim:resets 27 Dec 09:00}
-x   {dim:this app's own limit: https://chatgpt.com/settings/usage}
-
-x   {b:Activity}{>}{dim:26 weeks to 22 Dec · tokens by day}  
-x         {dim:Jul     Aug       Sep     Oct     Nov       Dec}
-x   {dim:Mon}   {h3:■} {h1:▪} {f:·} {f:·} {f:·} {h1:▪} {h1:▪} {h3:■} {f:·} {h3:■} {f:·} {h1:▪} {h3:■} {h2:▪} {h3:■} {f:·} {h1:▪} {h2:▪} {f:·} {h1:▪} {f:·} {h1:▪} {h1:▪} {h1:▪} {h2:▪} {f:·}
-x   {dim:   }   {h2:▪} {h3:■} {f:·} {h1:▪} {h1:▪} {h1:▪} {h1:▪} {h3:■} {h2:▪} {am:■} {h1:▪} {h2:▪} {h2:▪} {h2:▪} {h2:▪} {h1:▪} {h1:▪} {h1:▪} {h1:▪} {h2:▪} {h2:▪} {h1:▪} {h2:▪} {h2:▪} {f:·} {f:·}
-x   {dim:Wed}   {h1:▪} {h1:▪} {h2:▪} {h1:▪} {h3:■} {h1:▪} {h2:▪} {f:·} {f:·} {f:·} {h2:▪} {h3:■} {h2:▪} {h2:▪} {am:■} {h2:▪} {h1:▪} {h3:■} {f:·} {h1:▪} {h2:▪} {am:■} {h2:▪} {am:■} {h1:▪}
-x   {dim:   }   {h2:▪} {f:·} {h1:▪} {h1:▪} {h3:■} {h2:▪} {h1:▪} {am:■} {am:■} {f:·} {h2:▪} {am:■} {h1:▪} {am:■} {f:·} {f:·} {h1:▪} {am:■} {am:■} {h3:■} {h1:▪} {f:·} {h3:■} {h3:■} {f:·}
-x   {dim:Fri}   {h3:■} {h2:▪} {h3:■} {h2:▪} {h1:▪} {h2:▪} {h1:▪} {h1:▪} {h2:▪} {h3:■} {h3:■} {am:■} {am:■} {h1:▪} {h2:▪} {h3:■} {h2:▪} {am:■} {f:·} {h1:▪} {h1:▪} {h1:▪} {h1:▪} {f:·} {am:■}
-x   {dim:   }   {f:·} {h1:▪} {f:·} {f:·} {f:·} {f:·} {f:·} {f:·} {h3:■} {f:·} {h3:■} {h1:▪} {am:■} {f:·} {h2:▪} {h1:▪} {f:·} {h3:■} {h1:▪} {f:·} {h2:▪} {f:·} {f:·} {f:·} {f:·}
-x   {dim:Sun}   {h1:▪} {f:·} {f:·} {f:·} {h1:▪} {f:·} {f:·} {f:·} {f:·} {f:·} {h1:▪} {f:·} {f:·} {f:·} {f:·} {h3:■} {f:·} {f:·} {f:·} {f:·} {f:·} {f:·} {f:·} {f:·} {f:·}
-
-x   {f:·} {dim:none}  {h1:▪} {dim:to 1.1M}  {h2:▪} {dim:to 2.2M}  {h3:■} {dim:to 3.3M}  {am:■} {dim:to 4.4M}
-x   {dim:the record began 2 Mar}
-
-x   {b:212.8M}                      {b:7,410}
-x   {dim:tokens}                      {dim:requests}
-x   {b:171 of 296}                  {b:4.4M}
-x   {dim:days with use}               {dim:busiest day, 16 Dec}
-
-d usage · overview · ←→ tab · esc back
-
-## session60 | Session at sixty columns | planned | The narrow rule of the table: #961. | 60
-The cached column goes first, then the words in the headings. A number is never cut, and the columns stay right-aligned.
-x   {b:Usage}       {dim:Overview}   {ac:❯} {b:Session}     {dim:Models}
-x {f:────────────────────────────────────────────────────────────}
-
-x   {b:Context}{>}{dim:main · a window of 1.05M}  
-x   {am:▰}{f:▱▱▱▱▱▱▱▱▱▱▱}  {b:4%}{dim: used}   {dim:41.2k · a cut is due at 120k}
-
-x   {b:This session}{>}{dim:as the provider reported it}  
-x   {dim:agent}      {dim:requests}       {dim:in}     {dim:out}
-x   {b:main}             18   212.4k    9.8k
-x   {am:reviewer}    7 of 20    31.0k    2.2k
-x   {am:tester}      2 of 20                    {dim:not reported}
-x   {f:───────────────────────────────────────────────────}
-x   {dim:reported}         27   243.4k   12.0k
-
-x   {b:Sign-in}
-x   {dim:OpenAI · Using ChatGPT plan}
-x   {dim:https://chatgpt.com/settings/usage}
-
-d usage · session · ←→ tab · esc back
-
-## overviewascii | Overview without colour, in ASCII | planned | The glyph map of the meter and the day cells: #884, #881.
-The meter is # and . as the context meter is. A day is - for none and 1 to 4 for the quarter of the busiest day it reached, so the calendar reads as numbers. The selected tab is its >.
-d   Usage     > Overview     Session     Models                   gpt-6.3-astra - Using ChatGPT plan  
-d ----------------------------------------------------------------------------------------------------
-
-d   Limits                              as OpenAI stated them with request 18 of main - 22 Dec 14:02  
-d   5 hours   ###############.........  62% used   resets 22 Dec 17:40
-d   7 days    ####....................  18% used   resets 27 Dec 09:00
-d   the limit you set for this app is seen and changed at https://chatgpt.com/settings/usage
-
-d   Activity                          43 weeks to 22 Dec 2026 - tokens the provider reported, by day  
-d         Mar     Apr     May       Jun     Jul     Aug       Sep     Oct     Nov       Dec
-d   Mon   2 2 1 3 1 1 1 - 1 - - 1 1 2 4 - 1 3 1 - - - 1 1 3 - 3 - 1 3 2 3 - 1 2 - 1 - 1 1 1 2 -
-d         - 1 1 - - 1 1 1 1 1 1 2 1 1 2 - 4 2 3 - 1 1 1 1 3 2 4 1 2 2 2 2 1 1 1 1 2 2 1 2 2 - -
-d   Wed   1 - 1 2 1 - 1 - 1 - 1 1 2 3 3 3 - 1 1 2 1 3 1 2 - - - 2 3 2 2 4 2 1 3 - 1 2 4 2 4 1
-d         1 - 1 1 3 1 1 1 1 1 - 3 1 4 2 - 1 2 - 1 1 3 2 1 4 4 - 2 4 1 4 - - 1 4 4 3 1 - 3 3 -
-d   Fri   2 2 1 1 3 1 3 - 3 2 2 1 - 2 3 2 2 3 2 3 2 1 2 1 1 2 3 3 4 4 1 2 3 2 4 - 1 1 1 1 - 4
-d         - 1 - - - 2 - 1 - - - - - - - - - - 1 - - - - - - 3 - 3 1 4 - 2 1 - 3 1 - 2 - - - -
-d   Sun   1 - - - 2 2 - - - 3 - 1 - - - - - 1 - - - 1 - - - - - 1 - - - - 3 - - - - - - - - -
-
-d         - none  1 to 1.1M  2 to 2.2M  3 to 3.3M  4 to 4.4M                  the record began 2 Mar  
-
-d   212.8M                  7,410                   171 of 296              4.4M
-d   tokens                  requests                days with use           busiest day, 16 Dec
-
-d usage - overview - left/right tab - up/down scroll - esc or q back
-
-## cells | A day cell, by what the terminal can draw | planned | The three drawings of one level: #884.
-One Thursday row of twenty weeks, three ways. With tones, a square whose size says light or heavy and whose tone says the quarter. Without colour, or in sixteen colours, a bar whose height is the quarter. In ASCII, the digit. The level is never said by colour alone.
-~ 24-bit or 256 colours: two sizes and four tones
-x   {dim:Thu}   {h1:▪} {am:■} {am:■} {f:·} {h2:▪} {am:■} {h1:▪} {am:■} {f:·} {f:·} {h1:▪} {am:■} {am:■} {h3:■} {h1:▪} {f:·} {h3:■} {h3:■} {f:·}
-x         {f:·} {dim:none}   {h1:▪} {dim:to 1.1M}   {h2:▪} {dim:to 2.2M}   {h3:■} {dim:to 3.3M}   {am:■} {dim:to 4.4M}
-
-~ NO_COLOR, a dumb terminal or sixteen colours: four heights, one tone
-x   {dim:Thu}   {am:▁} {am:▇} {am:▇} {f:·} {am:▃} {am:▇} {am:▁} {am:▇} {f:·} {f:·} {am:▁} {am:▇} {am:▇} {am:▅} {am:▁} {f:·} {am:▅} {am:▅} {f:·}
-x         {f:·} {dim:none}   {am:▁} {dim:to 1.1M}   {am:▃} {dim:to 2.2M}   {am:▅} {dim:to 3.3M}   {am:▇} {dim:to 4.4M}
-
-~ a locale without UTF-8, or WRITFOLD_ASCII=1: digits
-d   Thu   1 4 4 - 2 4 1 4 - - 1 4 4 3 1 - 3 3 -
-d         - none  1 to 1.1M  2 to 2.2M  3 to 3.3M  4 to 4.4M
-
-## short | Overview on a terminal of sixteen rows | planned | Scrolling: #961.
-The tab row and the key line stay; what is between them scrolls. The key line says which rows are shown, as the pager does. Here the screen was scrolled to the calendar.
-x   {b:Usage}     {ac:❯} {b:Overview}     {dim:Session}     {dim:Models}{>}{dim:gpt-6.3-astra · Using ChatGPT plan}  
-x {f:────────────────────────────────────────────────────────────────────────────────────────────────────}
-x   {b:Activity}{>}{dim:43 weeks to 22 Dec 2026 · tokens the provider reported, by day}  
-x         {dim:Mar     Apr     May       Jun     Jul     Aug       Sep     Oct     Nov       Dec}
-x   {dim:Mon}   {h2:▪} {h2:▪} {h1:▪} {h3:■} {h1:▪} {h1:▪} {h1:▪} {f:·} {h1:▪} {f:·} {f:·} {h1:▪} {h1:▪} {h2:▪} {am:■} {f:·} {h1:▪} {h3:■} {h1:▪} {f:·} {f:·} {f:·} {h1:▪} {h1:▪} {h3:■} {f:·} {h3:■} {f:·} {h1:▪} {h3:■} {h2:▪} {h3:■} {f:·} {h1:▪} {h2:▪} {f:·} {h1:▪} {f:·} {h1:▪} {h1:▪} {h1:▪} {h2:▪} {f:·}
-x   {dim:   }   {f:·} {h1:▪} {h1:▪} {f:·} {f:·} {h1:▪} {h1:▪} {h1:▪} {h1:▪} {h1:▪} {h1:▪} {h2:▪} {h1:▪} {h1:▪} {h2:▪} {f:·} {am:■} {h2:▪} {h3:■} {f:·} {h1:▪} {h1:▪} {h1:▪} {h1:▪} {h3:■} {h2:▪} {am:■} {h1:▪} {h2:▪} {h2:▪} {h2:▪} {h2:▪} {h1:▪} {h1:▪} {h1:▪} {h1:▪} {h2:▪} {h2:▪} {h1:▪} {h2:▪} {h2:▪} {f:·} {f:·}
-x   {dim:Wed}   {h1:▪} {f:·} {h1:▪} {h2:▪} {h1:▪} {f:·} {h1:▪} {f:·} {h1:▪} {f:·} {h1:▪} {h1:▪} {h2:▪} {h3:■} {h3:■} {h3:■} {f:·} {h1:▪} {h1:▪} {h2:▪} {h1:▪} {h3:■} {h1:▪} {h2:▪} {f:·} {f:·} {f:·} {h2:▪} {h3:■} {h2:▪} {h2:▪} {am:■} {h2:▪} {h1:▪} {h3:■} {f:·} {h1:▪} {h2:▪} {am:■} {h2:▪} {am:■} {h1:▪}
-x   {dim:   }   {h1:▪} {f:·} {h1:▪} {h1:▪} {h3:■} {h1:▪} {h1:▪} {h1:▪} {h1:▪} {h1:▪} {f:·} {h3:■} {h1:▪} {am:■} {h2:▪} {f:·} {h1:▪} {h2:▪} {f:·} {h1:▪} {h1:▪} {h3:■} {h2:▪} {h1:▪} {am:■} {am:■} {f:·} {h2:▪} {am:■} {h1:▪} {am:■} {f:·} {f:·} {h1:▪} {am:■} {am:■} {h3:■} {h1:▪} {f:·} {h3:■} {h3:■} {f:·}
-x   {dim:Fri}   {h2:▪} {h2:▪} {h1:▪} {h1:▪} {h3:■} {h1:▪} {h3:■} {f:·} {h3:■} {h2:▪} {h2:▪} {h1:▪} {f:·} {h2:▪} {h3:■} {h2:▪} {h2:▪} {h3:■} {h2:▪} {h3:■} {h2:▪} {h1:▪} {h2:▪} {h1:▪} {h1:▪} {h2:▪} {h3:■} {h3:■} {am:■} {am:■} {h1:▪} {h2:▪} {h3:■} {h2:▪} {am:■} {f:·} {h1:▪} {h1:▪} {h1:▪} {h1:▪} {f:·} {am:■}
-x   {dim:   }   {f:·} {h1:▪} {f:·} {f:·} {f:·} {h2:▪} {f:·} {h1:▪} {f:·} {f:·} {f:·} {f:·} {f:·} {f:·} {f:·} {f:·} {f:·} {f:·} {h1:▪} {f:·} {f:·} {f:·} {f:·} {f:·} {f:·} {h3:■} {f:·} {h3:■} {h1:▪} {am:■} {f:·} {h2:▪} {h1:▪} {f:·} {h3:■} {h1:▪} {f:·} {h2:▪} {f:·} {f:·} {f:·} {f:·}
-x   {dim:Sun}   {h1:▪} {f:·} {f:·} {f:·} {h2:▪} {h2:▪} {f:·} {f:·} {f:·} {h3:■} {f:·} {h1:▪} {f:·} {f:·} {f:·} {f:·} {f:·} {h1:▪} {f:·} {f:·} {f:·} {h1:▪} {f:·} {f:·} {f:·} {f:·} {f:·} {h1:▪} {f:·} {f:·} {f:·} {f:·} {h3:■} {f:·} {f:·} {f:·} {f:·} {f:·} {f:·} {f:·} {f:·} {f:·}
-
-x         {f:·} {dim:none}   {h1:▪} {dim:to 1.1M}   {h2:▪} {dim:to 2.2M}   {h3:■} {dim:to 3.3M}   {am:■} {dim:to 4.4M}{>}{dim:the record began 2 Mar}  
-
-
-d usage · overview · rows 6–17 of 21 · ←→ tab · ↑↓ j k · PgUp PgDn · g G · esc or q back
-
-## onepage | Not chosen: one page in two columns | planned | Kept as the note of why not; nothing builds it.
-Everything at once: limits, the session and the models at the left, the calendar at the right. It was not chosen. At sixty columns it becomes one column of forty rows, with the calendar under the fold. Two grids side by side compete, a selection drags across both, and the session has no room for its numbers in columns.
-x   {b:Usage}{>}{dim:gpt-6.3-astra · Using ChatGPT plan}  
 x {f:────────────────────────────────────────────────────────────────────────────────────────────────────}
 
 x   {b:Limits}                                 {b:Activity}
@@ -290,4 +24,282 @@ x   gpt-6.3-astra       195.8M  92%        {b:4.4M} {dim:busiest, 16 Dec}
 x   gpt-6.3-astra-mini   14.9M   7%
 x   gpt-6.1               2.1M   1%
 
-d usage · ↑↓ scroll · esc or q back
+d usage · overview · ←→ tab · ↑↓ scroll · esc or q back
+
+## overview | /usage: Overview, as built | built | The calendar and the figures: #884. The limits section says what is true without a reader; meters are not built: #880, #881.
+The page the screen opens on today. From 96 columns the limits, this session and the models stand at the left, the calendar of use by day and its four figures at the right. The figures are made up.
+x   {b:Usage}     {ac:❯ }{b:Overview}     {dim:Session}     {dim:Models}                   {dim:gpt-6.3-astra · Using ChatGPT plan}
+x {f:────────────────────────────────────────────────────────────────────────────────────────────────────}
+x 
+x   {b:Limits}                                 {b:Activity}          {dim:25 weeks to 22 Dec 2026 · tokens by day}
+x   {dim:OpenAI states no limit in its}          {dim:      Jul     Aug       Sep     Oct     Nov       Dec}
+x   {dim:responses, so none is drawn.}           {dim:Mon   }{am:■} {h3:■} {h1:▪} {h1:▪} {h1:▪} {h2:▪} {h1:▪} {h2:▪} {h3:■} {h1:▪} {h2:▪} {f:·} {h1:▪} {h1:▪} {f:·} {h1:▪} {h1:▪} {am:■} {f:·} {h1:▪} {am:■} {h3:■} {am:■} {h1:▪} {am:■}
+x   {dim:Your plan's use, and this app's limit:}       {f:·} {h2:▪} {am:■} {f:·} {am:■} {f:·} {h1:▪} {f:·} {am:■} {am:■} {h3:■} {am:■} {h3:■} {h1:▪} {f:·} {am:■} {h3:■} {h1:▪} {am:■} {h3:■} {h1:▪} {h2:▪} {am:■} {h2:▪} {am:■}
+x   {dim:https://chatgpt.com/settings/usage}     {dim:Wed   }{h1:▪} {f:·} {f:·} {h3:■} {am:■} {am:■} {h1:▪} {h2:▪} {h1:▪} {f:·} {h1:▪} {f:·} {h3:■} {h3:■} {am:■} {h1:▪} {am:■} {h1:▪} {h2:▪} {am:■} {h2:▪} {h3:■} {h2:▪} {h1:▪}
+x                                                {am:■} {h1:▪} {h1:▪} {h3:■} {h2:▪} {f:·} {am:■} {h2:▪} {am:■} {h1:▪} {am:■} {am:■} {am:■} {h2:▪} {h1:▪} {h2:▪} {h1:▪} {h3:■} {h2:▪} {am:■} {h2:▪} {f:·} {h2:▪} {f:·}
+x   {b:This session}                           {dim:Fri   }{h1:▪} {h2:▪} {h2:▪} {h2:▪} {f:·} {h3:■} {h1:▪} {am:■} {am:■} {am:■} {h1:▪} {h1:▪} {f:·} {am:■} {h2:▪} {h1:▪} {f:·} {h1:▪} {f:·} {h1:▪} {h2:▪} {h1:▪} {am:■} {am:■}
+x   {dim:context    }41.2k of 1.05M · 4%               {f:·} {f:·} {h1:▪} {f:·} {h1:▪} {f:·} {f:·} {f:·} {f:·} {h1:▪} {h2:▪} {h2:▪} {f:·} {f:·} {f:·} {f:·} {f:·} {h2:▪} {f:·} {f:·} {h1:▪} {f:·} {f:·} {h1:▪}
+x   {b:main       }18 requests · 212.4k in     {dim:Sun   }{f:·} {f:·} {f:·} {f:·} {h2:▪} {f:·} {f:·} {h1:▪} {h1:▪} {f:·} {h2:▪} {f:·} {f:·} {f:·} {f:·} {f:·} {f:·} {f:·} {h2:▪} {f:·} {f:·} {h2:▪} {f:·} {f:·}
+x   {am:reviewer   }7 of 20 · 31.0k in
+x   {am:tester     }2 of 20 · not reported      {f:·} {dim:none}  {h1:▪} {dim:to 1.0M}  {h2:▪} {dim:to 2.1M}  {h3:■} {dim:to 3.2M}  {am:■} {dim:to 4.3M}
+x                                          {dim:the record began 2 Mar 2026}
+x   {b:By model}
+x   gpt-6.3-astra            195.8M   92%  {b:229.6M}                      {b:1,828}
+x   gpt-6.3-astra-mini        14.9M    7%  {dim:tokens}                      {dim:requests}
+x   gpt-6.1                    2.1M    1%
+x                                          {b:117 of 170}                  {b:4.3M}
+x                                          {dim:days with use}               {dim:busiest day, 3 Sep}
+x 
+x {dim:usage · overview · ← → tab · esc or q back}
+
+## overviewkey | The Limits section, with an API key | planned | The reader for an API key, whose headers are documented: #880. The meters: #881.
+A window is named by the provider's own word. The share is drawn because the provider gave both the limit and what is left; the reset is the length it gave, after the time on the heading row.
+
+x   {b:Limits}{>}{dim:as OpenAI stated them with request 18 of main · 22 Dec 14:02}  
+x   requests  {am:▰}{f:▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱}  {b: 6%}{dim: used}   {dim:9,412 of 10,000 left}   {dim:resets 1s later}
+x   tokens    {am:▰▰▰▰▰▰▰▰▰▰▰▰▰▰}{f:▱▱▱▱▱▱▱▱▱▱}  {b:58%}{dim: used}   {dim:840k of 2M left}        {dim:resets 6m0s later}
+
+## overviewnone | The Limits section, when no limit was stated | planned | Drawn today in shorter words (see the Overview as built); the rest: #881. Whether it can show more: #879.
+No meter is drawn from nothing. The section keeps its place and says in one sentence why it is empty and where the numbers are. A refusal for the limit repeats the provider's words.
+
+x   {b:Limits}{>}{dim:OpenAI · Using ChatGPT plan}  
+x   {dim:No response in this session stated a limit or a reset time, so none is drawn.}
+x   {dim:Your plan's use, and the limit you set for this app: https://chatgpt.com/settings/usage}
+
+~ after a request was refused for the limit
+x   {b:Limits}{>}{dim:OpenAI · Using ChatGPT plan}  
+x   {err:✗ request 19 of main refused:} your ChatGPT plan's limit, or the one set for Writfold, is reached
+x   {dim:No response stated when it resets. See https://chatgpt.com/settings/usage}
+
+~ a statement from an earlier session, one of whose windows has ended
+x   {b:Limits}{>}{dim:as OpenAI stated them in an earlier session · 21 Dec 22:10}  
+x   5 hours   {dim:stated 21 Dec 22:10 · that window ended 22 Dec 03:10}
+x   7 days    {am:▰▰▰▰}{f:▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱}  {b:17%}{dim: used}   {dim:resets 27 Dec 09:00}
+
+## overviewfirst | The calendar, on the first day | built | The first day of the record: #884.
+One lit cell. The days before the record began are blank, not zero, and the screen says when it began. A lone day is the busiest day, so it is the top level.
+x   {b:Usage}     {ac:❯ }{b:Overview}     {dim:Session}     {dim:Models}                   {dim:gpt-6.3-astra · Using ChatGPT plan}
+x {f:────────────────────────────────────────────────────────────────────────────────────────────────────}
+x 
+x   {b:Limits}                                 {b:Activity}         {dim:since today, 22 Dec 2026 · tokens by day}
+x   {dim:OpenAI states no limit in its}          {dim:      Dec}
+x   {dim:responses, so none is drawn.}           {dim:Mon}
+x   {dim:Your plan's use, and this app's limit:}       {am:■}
+x   {dim:https://chatgpt.com/settings/usage}     {dim:Wed}
+x 
+x   {b:This session}                           {dim:Fri}
+x   {dim:context    }41.2k of 1.05M · 4%
+x   {b:main       }18 requests · 212.4k in     {dim:Sun}
+x   {am:reviewer   }7 of 20 · 31.0k in
+x   {am:tester     }2 of 20 · not reported      {f:·} {dim:none}  {h1:▪} {dim:to 31.0k}  {h2:▪} {dim:to 62.0k}  {h3:■} {dim:to 93.0k}  {am:■} {dim:to 124.0k}
+x                                          {dim:the record began today}
+x   {b:By model}
+x   gpt-6.3-astra            124.0k  100%  {b:124.0k}                      {b:27}
+x                                          {dim:tokens}                      {dim:requests}
+x 
+x                                          {b:1 of 1}                      {b:124.0k}
+x                                          {dim:days with use}               {dim:busiest day, 22 Dec}
+x 
+x {dim:usage · overview · ← → tab · esc or q back}
+
+## session | /usage: Session | built | The screen and this tab: #961.
+What this session used, by agent, in the provider's own numbers, with the numbers in columns. A count the provider did not report is left blank and said. The last row is the sum of what was reported.
+x   {b:Usage}       {dim:Overview}   {ac:❯ }{b:Session}     {dim:Models}                   {dim:gpt-6.3-astra · Using ChatGPT plan}
+x {f:────────────────────────────────────────────────────────────────────────────────────────────────────}
+x
+x   {b:Context}                                          {dim:main · gpt-6.3-astra · a window of 1.05M tokens}
+x   {am:▰}{f:▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱}  {b:4%}{dim: used}   {dim:41.2k tokens · a cut is due at 120k}
+x
+x   {b:This session}                                  {dim:requests and tokens, as the provider reported them}
+x   {dim:agent   }    {dim:requests}    {dim:tokens in}    {dim:of them cached}    {dim:tokens out}
+x   {b:main    }          18       212.4k            180.1k          9.8k
+x   {am:reviewer}     7 of 20        31.0k             24.2k          2.2k
+x   {am:tester  }     2 of 20                                               {dim:not reported}
+x   {f:─────────────────────────────────────────────────────────────────}
+x   {dim:reported}          27       243.4k            204.3k         12.0k
+x
+x   {b:Sign-in}
+x   {dim:OpenAI · Using ChatGPT plan · see and limit its use at https://chatgpt.com/settings/usage}
+x
+x
+d {dim:usage · session · ← → tab · esc or q back}
+
+## models | /usage: Models | built | The record by model: #884. The record: #883.
+The whole record by model: each model's share of the tokens, then its requests, the days it was used and its tokens in and out. The requests a provider did not report are counted, and the record says where it is and what it holds.
+x   {b:Usage}       {dim:Overview}     {dim:Session}   {ac:❯ }{b:Models}                   {dim:gpt-6.3-astra · Using ChatGPT plan}
+x {f:────────────────────────────────────────────────────────────────────────────────────────────────────}
+x 
+x   {b:By model}                                                            {dim:tokens the provider reported}
+x   {dim:model               share                   tokens  requests  days      in  cached     out}
+x   {b:gpt-6.3-astra     }  {am:▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰}{f:▱}  {b: 92%}  195.8M     6,580   164  177.4M  155.2M   18.4M
+x   {b:gpt-6.3-astra-mini}  {am:▰▰}{f:▱▱▱▱▱▱▱▱▱▱▱▱▱▱}  {b:  7%}   14.9M       742    38   13.8M   10.7M    1.1M
+x   {b:gpt-6.1           }  {am:▰}{f:▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱}  {b:  1%}    2.1M        88     6    1.9M  400.0k  200.0k
+x 
+x   {b:The record}
+x   {dim:not counted   12 requests whose usage the provider did not report}
+x   {dim:kept in       ~/.local/state/writfold/usage · the day, the model and numbers, and nothing else}
+x   {dim:began         2 Mar 2026 · turn it off with [usage] record = false}
+x 
+x {dim:usage · models · ← → tab · esc or q back}
+
+## overview60 | Overview under 96 columns, drawn at sixty | built | The narrow rule: #961, #884. The limits stand first, without a reader yet: #880, #881. | 60
+Below 96 columns the same sections stand in one column, in the order limits, activity, this session, by model, and scroll. The calendar shows as many weeks as fit, the newest at the right: twenty-six at sixty columns. A number and a day are never cut.
+x   {b:Usage}     {ac:❯ }{b:Overview}     {dim:Session}     {dim:Models}
+x {f:────────────────────────────────────────────────────────────}
+x 
+x   {b:Limits}                         {dim:OpenAI · Using ChatGPT plan}
+x   {dim:OpenAI states no limit in its responses, so none is drawn.}
+x   {dim:Your plan's use, and this app's limit:}
+x   {dim:https://chatgpt.com/settings/usage}
+x 
+x   {b:Activity}           {dim:26 weeks to 22 Dec 2026 · tokens by day}
+x   {dim:        Jul     Aug       Sep     Oct     Nov       Dec}
+x   {dim:Mon   }{am:■} {am:■} {h3:■} {h1:▪} {h1:▪} {h1:▪} {h2:▪} {h1:▪} {h2:▪} {h3:■} {h1:▪} {h2:▪} {f:·} {h1:▪} {h1:▪} {f:·} {h1:▪} {h1:▪} {am:■} {f:·} {h1:▪} {am:■} {h3:■} {am:■} {h1:▪} {am:■}
+x         {h3:■} {f:·} {h2:▪} {am:■} {f:·} {am:■} {f:·} {h1:▪} {f:·} {am:■} {am:■} {h3:■} {am:■} {h3:■} {h1:▪} {f:·} {am:■} {h3:■} {h1:▪} {am:■} {h3:■} {h1:▪} {h2:▪} {am:■} {h2:▪} {am:■}
+x   {dim:Wed   }{am:■} {h1:▪} {f:·} {f:·} {h3:■} {am:■} {am:■} {h1:▪} {h2:▪} {h1:▪} {f:·} {h1:▪} {f:·} {h3:■} {h3:■} {am:■} {h1:▪} {am:■} {h1:▪} {h2:▪} {am:■} {h2:▪} {h3:■} {h2:▪} {h1:▪}
+x         {f:·} {am:■} {h1:▪} {h1:▪} {h3:■} {h2:▪} {f:·} {am:■} {h2:▪} {am:■} {h1:▪} {am:■} {am:■} {am:■} {h2:▪} {h1:▪} {h2:▪} {h1:▪} {h3:■} {h2:▪} {am:■} {h2:▪} {f:·} {h2:▪} {f:·}
+x   {dim:Fri   }{f:·} {h1:▪} {h2:▪} {h2:▪} {h2:▪} {f:·} {h3:■} {h1:▪} {am:■} {am:■} {am:■} {h1:▪} {h1:▪} {f:·} {am:■} {h2:▪} {h1:▪} {f:·} {h1:▪} {f:·} {h1:▪} {h2:▪} {h1:▪} {am:■} {am:■}
+x         {f:·} {f:·} {f:·} {h1:▪} {f:·} {h1:▪} {f:·} {f:·} {f:·} {f:·} {h1:▪} {h2:▪} {h2:▪} {f:·} {f:·} {f:·} {f:·} {f:·} {h2:▪} {f:·} {f:·} {h1:▪} {f:·} {f:·} {h1:▪}
+x   {dim:Sun   }{f:·} {f:·} {f:·} {f:·} {f:·} {h2:▪} {f:·} {f:·} {h1:▪} {h1:▪} {f:·} {h2:▪} {f:·} {f:·} {f:·} {f:·} {f:·} {f:·} {f:·} {h2:▪} {f:·} {f:·} {h2:▪} {f:·} {f:·}
+x 
+x   {f:·} {dim:none}  {h1:▪} {dim:to 1.0M}  {h2:▪} {dim:to 2.1M}  {h3:■} {dim:to 3.2M}  {am:■} {dim:to 4.3M}
+x   {dim:the record began 2 Mar 2026}
+x 
+x   {b:239.4M}                       {b:1,904}
+x   {dim:tokens}                       {dim:requests}
+x 
+x   {b:120 of 177}                   {b:4.3M}
+x   {dim:days with use}                {dim:busiest day, 3 Sep}
+x 
+x   {b:This session}
+x   {dim:context    }41.2k of 1.05M · 4%
+x   {b:main       }18 requests · 212.4k in
+x   {am:reviewer   }7 of 20 · 31.0k in
+x   {am:tester     }2 of 20 · not reported
+x 
+x   {b:By model}
+x   gpt-6.3-astra             195.8M   92%
+x   gpt-6.3-astra-mini         14.9M    7%
+x   gpt-6.1                     2.1M    1%
+x 
+x {dim:usage · overview · ← → tab · esc or q back}
+
+## overviewascii | Overview without UTF-8 | built | The three drawings of a day: #884.
+A day is its quarter as a digit, and a day with no use a dash. In sixteen colours or with `NO_COLOR` it is a bar of four heights.
+d   Usage     > Overview     Session     Models                   gpt-6.3-astra - Using ChatGPT plan
+d ----------------------------------------------------------------------------------------------------
+d 
+d   Limits                                 Activity          25 weeks to 22 Dec 2026 - tokens by day
+d   OpenAI states no limit in its                Jul     Aug       Sep     Oct     Nov       Dec
+d   responses, so none is drawn.           Mon   4 3 1 1 1 2 1 2 3 1 2 - 1 1 - 1 1 4 - 1 4 3 4 1 4
+d   Your plan's use, and this app's limit:       - 2 4 - 4 - 1 - 4 4 3 4 3 1 - 4 3 1 4 3 1 2 4 2 4
+d   https://chatgpt.com/settings/usage     Wed   1 - - 3 4 4 1 2 1 - 1 - 3 3 4 1 4 1 2 4 2 3 2 1
+d                                                4 1 1 3 2 - 4 2 4 1 4 4 4 2 1 2 1 3 2 4 2 - 2 -
+d   This session                           Fri   1 2 2 2 - 3 1 4 4 4 1 1 - 4 2 1 - 1 - 1 2 1 4 4
+d   context    41.2k of 1.05M - 4%               - - 1 - 1 - - - - 1 2 2 - - - - - 2 - - 1 - - 1
+d   main       18 requests - 212.4k in     Sun   - - - - 2 - - 1 1 - 2 - - - - - - - 2 - - 2 - -
+d   reviewer   7 of 20 - 31.0k in
+d   tester     2 of 20 - not reported      - none  1 to 1.0M  2 to 2.1M  3 to 3.2M  4 to 4.3M
+d                                          the record began 2 Mar 2026
+d   By model
+d   gpt-6.3-astra            195.8M   92%  229.6M                      1,828
+d   gpt-6.3-astra-mini        14.9M    7%  tokens                      requests
+d   gpt-6.1                    2.1M    1%
+d                                          117 of 170                  4.3M
+d                                          days with use               busiest day, 3 Sep
+d 
+d usage - overview - <- -> tab - esc or q back
+
+## session60 | Session at sixty columns | built | The narrow rule of the table: #961. | 60
+Under 80 columns the meter has twelve cells, the cached column goes and the headings lose `tokens`. A number is never cut, and the columns stay right-aligned.
+x   {b:Usage}       {dim:Overview}   {ac:❯ }{b:Session}     {dim:Models}
+x {f:────────────────────────────────────────────────────────────}
+x
+x   {b:Context}  {dim:main · gpt-6.3-astra · a window of 1.05M tokens}
+x   {am:▰}{f:▱▱▱▱▱▱▱▱▱▱▱}  {b:4%}{dim: used}   {dim:41.2k · a cut is due at 120k}
+x
+x   {b:This session}                 {dim:as the provider reported it}
+x   {dim:agent   }    {dim:requests}        {dim:in}      {dim:out}
+x   {b:main    }          18    212.4k     9.8k
+x   {am:reviewer}     7 of 20     31.0k     2.2k
+x   {am:tester  }     2 of 20                     {dim:not reported}
+x   {f:───────────────────────────────────────}
+x   {dim:reported}          27    243.4k    12.0k
+x
+x   {b:Sign-in}
+x   {dim:OpenAI · Using ChatGPT plan}
+x   {dim:https://chatgpt.com/settings/usage}
+x
+x
+d {dim:usage · session · ← → tab · esc or q back}
+
+## sessionfirst | Session, before the first request | built | The screen: #961.
+The tab keeps its shape and says under its headings that there is nothing yet. No zero is drawn for what was not counted.
+x   {b:Usage}       {dim:Overview}   {ac:❯ }{b:Session}     {dim:Models}                   {dim:gpt-6.3-astra · Using ChatGPT plan}
+x {f:────────────────────────────────────────────────────────────────────────────────────────────────────}
+x
+x   {b:Context}                                          {dim:main · gpt-6.3-astra · a window of 1.05M tokens}
+x   {dim:no request yet this session}
+x
+x   {b:This session}                                  {dim:requests and tokens, as the provider reported them}
+x   {dim:agent   }    {dim:requests}    {dim:tokens in}    {dim:of them cached}    {dim:tokens out}
+x   {dim:no request yet this session}
+x
+x   {b:Sign-in}
+x   {dim:OpenAI · Using ChatGPT plan · see and limit its use at https://chatgpt.com/settings/usage}
+x
+x
+x
+x
+d {dim:usage · session · ← → tab · esc or q back}
+
+## sessionascii | Session without colour, in ASCII | built | The screen: #961.
+The meter is # and . as the context meter is, and the selected tab is its >.
+d   Usage       Overview   > Session     Models                   gpt-6.3-astra - Using ChatGPT plan
+d ----------------------------------------------------------------------------------------------------
+d
+d   Context                                          main - gpt-6.3-astra - a window of 1.05M tokens
+d   #.......................  4% used   41.2k tokens - a cut is due at 120k
+d
+d   This session                                  requests and tokens, as the provider reported them
+d   agent       requests    tokens in    of them cached    tokens out
+d   main              18       212.4k            180.1k          9.8k
+d   reviewer     7 of 20        31.0k             24.2k          2.2k
+d   tester       2 of 20                                               not reported
+d   -----------------------------------------------------------------
+d   reported          27       243.4k            204.3k         12.0k
+d
+d   Sign-in
+d   OpenAI - Using ChatGPT plan - see and limit its use at https://chatgpt.com/settings/usage
+d
+d
+d usage - session - <- -> tab - esc or q back
+
+## cells | A day cell, by what the terminal can draw | built | The three drawings of one level: #884.
+One Thursday row of twenty weeks, three ways. With tones, a square whose size says light or heavy and whose tone says the quarter. Without colour, or in sixteen colours, a bar whose height is the quarter. In ASCII, the digit. The level is never said by colour alone.
+~ 24-bit or 256 colours: two sizes and four tones
+x   {dim:Thu}   {h1:▪} {am:■} {am:■} {f:·} {h2:▪} {am:■} {h1:▪} {am:■} {f:·} {f:·} {h1:▪} {am:■} {am:■} {h3:■} {h1:▪} {f:·} {h3:■} {h3:■} {f:·}
+x         {f:·} {dim:none}   {h1:▪} {dim:to 1.1M}   {h2:▪} {dim:to 2.2M}   {h3:■} {dim:to 3.3M}   {am:■} {dim:to 4.4M}
+
+~ NO_COLOR, a dumb terminal or sixteen colours: four heights, one tone
+x   {dim:Thu}   {am:▁} {am:▇} {am:▇} {f:·} {am:▃} {am:▇} {am:▁} {am:▇} {f:·} {f:·} {am:▁} {am:▇} {am:▇} {am:▅} {am:▁} {f:·} {am:▅} {am:▅} {f:·}
+x         {f:·} {dim:none}   {am:▁} {dim:to 1.1M}   {am:▃} {dim:to 2.2M}   {am:▅} {dim:to 3.3M}   {am:▇} {dim:to 4.4M}
+
+~ a locale without UTF-8, or WRITFOLD_ASCII=1: digits
+d   Thu   1 4 4 - 2 4 1 4 - - 1 4 4 3 1 - 3 3 -
+d         - none  1 to 1.1M  2 to 2.2M  3 to 3.3M  4 to 4.4M
+
+## short | Session on a short terminal | built | Scrolling: #961.
+The tab row and the key line stay; what is between them scrolls. The key line says which rows are shown, as the pager does, and names the scroll keys only while the body does not fit.
+x   {b:Usage}       {dim:Overview}   {ac:❯ }{b:Session}     {dim:Models}                   {dim:gpt-6.3-astra · Using ChatGPT plan}
+x {f:────────────────────────────────────────────────────────────────────────────────────────────────────}
+x
+x   {b:This session}                                  {dim:requests and tokens, as the provider reported them}
+x   {dim:agent   }    {dim:requests}    {dim:tokens in}    {dim:of them cached}    {dim:tokens out}
+x   {b:main    }          18       212.4k            180.1k          9.8k
+x   {am:reviewer}     7 of 20        31.0k             24.2k          2.2k
+x   {am:tester  }     2 of 20                                               {dim:not reported}
+x   {am:docs    }     4 of 20        18.0k              9.0k           700
+x   {f:─────────────────────────────────────────────────────────────────}
+x   {dim:reported}          31       261.4k            213.3k         12.7k
+d {dim:usage · session · rows 4–12 of 15 · ← → tab · ↑↓ scroll · esc or q back}

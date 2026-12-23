@@ -3,9 +3,10 @@ import Calculus.Word
 # The operator queue (#546)
 
 `docs/rfcs/2026-12-18-operator-decisions.md`, "The box". The engine holds
-one queue of requests to the operator. The first request is the one shown.
-A request is raised at the back; an answer takes a request only if it names
-the first; an agent's end withdraws that agent's requests and no others.
+one queue of requests to the operator. A request is raised at the back. An
+answer takes the open request it names, wherever that stands, and only it:
+the box shows one tab for each request, and they are answered in any order
+(#966). An agent's end withdraws that agent's requests and no others.
 Identities are host-assigned and never reused.
 -/
 namespace Calculus.Asked
@@ -15,11 +16,10 @@ structure Req where
   id : Nat
   agent : Nat
 
-/-- Whether an answer naming `id` takes the request in front. -/
-def takes (front : Option Nat) (id : Nat) : Bool :=
-  match front with
-  | some first => first == id
-  | none => false
+/-- Whether an answer naming `id` takes the queued request `entry`. `fits`
+says whether the answer is one for the call that request was shown for: the
+digest of a permission's call, or a choice its question offered. -/
+def takes (entry id : Nat) (fits : Bool) : Bool := entry == id && fits
 
 /-- Where a request raised onto a queue of `len` requests goes. -/
 def raiseAt (len : Nat) : Nat := len
@@ -31,34 +31,73 @@ def keeps (owner agent : Nat) : Bool := owner != agent
 def raise (q : List Req) (r : Req) : List Req :=
   q.take (raiseAt q.length) ++ [r] ++ q.drop (raiseAt q.length)
 
-/-- Answer: the request in front is taken if the answer names it. -/
-def answer (q : List Req) (id : Nat) : List Req × Option Req :=
+/-- Answer: the request the answer takes leaves the queue, wherever it is;
+the others stay, in their order. -/
+def answer (q : List Req) (id : Nat) (fits : Req → Bool) : List Req × Option Req :=
   match q with
   | [] => ([], none)
-  | r :: rest => if takes (some r.id) id then (rest, some r) else (r :: rest, none)
+  | r :: rest =>
+    if takes r.id id (fits r) then (rest, some r)
+    else (r :: (answer rest id fits).1, (answer rest id fits).2)
 
 /-- Withdraw: an agent's requests go; the others keep their order. -/
 def withdraw (q : List Req) (agent : Nat) : List Req :=
   q.filter (fun r => keeps r.agent agent)
 
-/-- An answer takes a request only if it names the first in the queue;
-otherwise the queue is unchanged. -/
-theorem answer_needs_front (q : List Req) (id : Nat) :
-    (∀ r, (answer q id).2 = some r → q.head? = some r ∧ takes (some r.id) id = true) ∧
-    ((answer q id).2 = none → (answer q id).1 = q) := by
-  cases q with
-  | nil => simp [answer]
-  | cons r rest =>
-    unfold answer
-    by_cases h : takes (some r.id) id = true
-    · simp only [h, ite_true]
-      refine ⟨?_, by simp⟩
-      intro s hs
-      have hsr : r = s := by simpa using hs
-      subst hsr
-      exact ⟨by simp, h⟩
-    · simp only [h]
-      exact ⟨by simp, fun _ => rfl⟩
+/-- What an answer does: nothing, or it cuts one request out of the queue,
+the first it takes. -/
+theorem answer_cases (q : List Req) (id : Nat) (fits : Req → Bool) :
+    answer q id fits = (q, none) ∨
+    ∃ before r after, q = before ++ r :: after ∧ answer q id fits = (before ++ after, some r) ∧
+      takes r.id id (fits r) = true := by
+  induction q with
+  | nil => exact .inl rfl
+  | cons r rest ih =>
+    by_cases h : takes r.id id (fits r) = true
+    · exact .inr ⟨[], r, rest, rfl, by simp [answer, h], h⟩
+    · rcases ih with hn | ⟨b, s, a, hq, ha, hs⟩
+      · exact .inl (by simp [answer, h, hn])
+      · exact .inr ⟨r :: b, s, a, by simp [hq], by simp [answer, h, ha], hs⟩
+
+/-- An answer takes a request only if it names it and is one for the call
+it was shown for; what is left is the queue without it, in the same order.
+Where the queue's identities differ, nothing left has that identity. -/
+theorem answer_takes_only_the_named (q : List Req) (id : Nat) (fits : Req → Bool) (r : Req)
+    (h : (answer q id fits).2 = some r) :
+    takes r.id id (fits r) = true ∧ r.id = id ∧ fits r = true ∧
+    (∃ before after, q = before ++ r :: after ∧ (answer q id fits).1 = before ++ after) ∧
+    ((q.map Req.id).Nodup → ∀ s ∈ (answer q id fits).1, s.id ≠ id) := by
+  rcases answer_cases q id fits with hn | ⟨b, s, a, hq, ha, hs⟩
+  · rw [hn] at h; simp at h
+  · have hsr : s = r := by rw [ha] at h; simpa using h
+    subst hsr
+    have took := hs
+    simp only [takes, Bool.and_eq_true, beq_iff_eq] at hs
+    refine ⟨took, hs.1, hs.2, ⟨b, a, hq, by rw [ha]⟩, ?_⟩
+    intro hnd t ht he
+    rw [ha] at ht
+    rw [hq, List.map_append, List.map_cons] at hnd
+    have hperm := (List.perm_middle (a := s.id) (l₁ := b.map Req.id) (l₂ := a.map Req.id))
+    have hout := (List.nodup_cons.1 (hperm.nodup_iff.1 hnd)).1
+    apply hout
+    rw [← List.map_append, hs.1, ← he]
+    exact List.mem_map_of_mem ht
+
+/-- An answer that names no open request, or does not fit the one it names,
+changes nothing. -/
+theorem unnamed_answer_changes_nothing (q : List Req) (id : Nat) (fits : Req → Bool)
+    (h : ∀ r ∈ q, r.id = id → fits r = false) :
+    answer q id fits = (q, none) ∧ ∀ r ∈ q, takes r.id id (fits r) = false := by
+  have none_taken : ∀ r ∈ q, takes r.id id (fits r) = false := by
+    intro r hr
+    by_cases he : r.id = id
+    · simp [takes, h r hr he]
+    · simp [takes, he]
+  refine ⟨?_, none_taken⟩
+  rcases answer_cases q id fits with hn | ⟨b, s, a, hq, _, hs⟩
+  · exact hn
+  · rw [none_taken s (by simp [hq])] at hs
+    exact absurd hs (by simp)
 
 /-- A request is raised at the back, so raising onto a non-empty queue
 leaves its first request first. -/
@@ -72,11 +111,11 @@ theorem front_is_stable (q : List Req) (r : Req) (h : q ≠ []) :
 /-- What the queue went through. -/
 inductive Op where
   | raise (r : Req)
-  | answer (id : Nat)
+  | answer (id : Nat) (fits : Req → Bool)
   | withdraw (agent : Nat)
 
 /-- A run: the queue, every request raised (in order), every request taken
-(in order). -/
+(in the order answered). -/
 structure Run where
   queue : List Req
   raised : List Req
@@ -84,42 +123,68 @@ structure Run where
 
 def Run.step (s : Run) : Op → Run
   | .raise r => { s with queue := raise s.queue r, raised := s.raised ++ [r] }
-  | .answer id =>
-    match (answer s.queue id).2 with
-    | some r => { s with queue := (answer s.queue id).1, taken := s.taken ++ [r] }
-    | none => s
+  | .answer id fits =>
+    { s with queue := (answer s.queue id fits).1,
+             taken := s.taken ++ (answer s.queue id fits).2.toList }
   | .withdraw a => { s with queue := withdraw s.queue a }
 
 def Run.exec (s : Run) (ops : List Op) : Run := ops.foldl Run.step s
 
 def Run.init : Run := { queue := [], raised := [], taken := [] }
 
-/-- Taken, then still queued, is always a thinning of what was raised, in
-order. -/
-def Run.Inv (s : Run) : Prop := List.Sublist (s.taken ++ s.queue) s.raised
+/-- What was taken, what still waits and some rest (the withdrawn) are what
+was raised, in some order; and what waits is in the order it was raised. -/
+def Run.Inv (s : Run) : Prop :=
+  (∃ gone, (s.taken ++ s.queue ++ gone).Perm s.raised) ∧ List.Sublist s.queue s.raised
 
 /-- Each operation keeps the invariant. -/
 theorem Run.inv_step (s : Run) (o : Op) (h : s.Inv) : (s.step o).Inv := by
-  unfold Run.Inv at *
+  obtain ⟨⟨gone, hp⟩, hs⟩ := h
   cases o with
   | raise r =>
-    simp only [Run.step, raise, raiseAt, List.take_length, List.drop_length, List.append_nil]
-    rw [← List.append_assoc]
-    exact h.append (List.Sublist.refl _)
-  | answer id =>
-    simp only [Run.step]
-    cases q : s.queue with
-    | nil => simpa [answer, q] using h
-    | cons r rest =>
-      by_cases ht : takes (some r.id) id = true
-      · simp only [answer, ht, ite_true]
-        rw [q] at h
-        simpa [List.append_assoc] using h
-      · simp only [answer, ht]
-        simpa [q] using h
+    have hq : raise s.queue r = s.queue ++ [r] := by
+      simp [raise, raiseAt, List.take_length, List.drop_length]
+    refine ⟨⟨gone, ?_⟩, ?_⟩
+    · show (s.taken ++ raise s.queue r ++ gone).Perm (s.raised ++ [r])
+      rw [hq]
+      have swap : (s.taken ++ (s.queue ++ [r]) ++ gone).Perm
+          (s.taken ++ s.queue ++ gone ++ [r]) := by
+        simp only [List.append_assoc]
+        exact ((List.perm_append_comm).append_left _).append_left _
+      exact swap.trans (hp.append_right _)
+    · show List.Sublist (raise s.queue r) (s.raised ++ [r])
+      rw [hq]
+      exact hs.append (List.Sublist.refl _)
+  | answer id fits =>
+    rcases answer_cases s.queue id fits with hn | ⟨b, r, a, hq, ha, _⟩
+    · refine ⟨⟨gone, ?_⟩, ?_⟩
+      · simpa [Run.step, hn] using hp
+      · simpa [Run.step, hn] using hs
+    · refine ⟨⟨gone, ?_⟩, ?_⟩
+      · show (s.taken ++ (answer s.queue id fits).2.toList ++ (answer s.queue id fits).1
+          ++ gone).Perm s.raised
+        rw [ha]
+        have moved : (s.taken ++ [r] ++ (b ++ a) ++ gone).Perm (s.taken ++ s.queue ++ gone) := by
+          rw [hq]
+          simp only [List.append_assoc, List.cons_append, List.nil_append]
+          exact (List.perm_middle.symm).append_left _
+        exact moved.trans hp
+      · show List.Sublist (answer s.queue id fits).1 s.raised
+        rw [ha]
+        rw [hq] at hs
+        exact ((List.Sublist.refl b).append (List.sublist_cons_self r a)).trans hs
   | withdraw a =>
-    simp only [Run.step, withdraw]
-    exact (List.filter_sublist).append_left _ |>.trans h
+    refine ⟨⟨s.queue.filter (fun r => !keeps r.agent a) ++ gone, ?_⟩, ?_⟩
+    · show (s.taken ++ withdraw s.queue a
+          ++ (s.queue.filter (fun r => !keeps r.agent a) ++ gone)).Perm s.raised
+      have split : (s.taken ++ withdraw s.queue a
+          ++ (s.queue.filter (fun r => !keeps r.agent a) ++ gone)).Perm
+          (s.taken ++ s.queue ++ gone) := by
+        have h := List.filter_append_perm (fun r => keeps r.agent a) s.queue
+        have h' := (h.append_right gone).append_left s.taken
+        simpa [withdraw, List.append_assoc] using h'
+      exact split.trans hp
+    · exact List.filter_sublist.trans hs
 
 /-- A whole list of operations keeps the invariant. -/
 theorem Run.inv_exec (ops : List Op) : ∀ s : Run, s.Inv → (s.exec ops).Inv := by
@@ -128,24 +193,31 @@ theorem Run.inv_exec (ops : List Op) : ∀ s : Run, s.Inv → (s.exec ops).Inv :
   | cons o rest ih => intro s h; exact ih _ (Run.inv_step s o h)
 
 /-- The empty run holds the invariant. -/
-theorem Run.inv_init : Run.init.Inv := by simp [Run.Inv, Run.init]
+theorem Run.inv_init : Run.init.Inv :=
+  ⟨⟨[], by simp [Run.init]⟩, by simp [Run.init]⟩
 
-/-- In every trace, the requests taken by an answer are in the order they
-were raised. -/
-theorem answered_in_queue_order (ops : List Op) :
-    List.Sublist ((Run.init.exec ops).taken) ((Run.init.exec ops).raised) := by
-  have h := Run.inv_exec ops _ Run.inv_init
-  exact (List.sublist_append_left _ _).trans h
+/-- In every trace, every request taken by an answer was raised. -/
+theorem taken_were_raised (ops : List Op) :
+    ∀ r ∈ (Run.init.exec ops).taken, r ∈ (Run.init.exec ops).raised := by
+  obtain ⟨⟨gone, hp⟩, _⟩ := Run.inv_exec ops _ Run.inv_init
+  intro r hr
+  exact hp.mem_iff.1 (List.mem_append_left _ (List.mem_append_left _ hr))
 
-/-- Where identities are never reused, a request is taken at most once. -/
+/-- In every trace, what waits is in the order it was raised: an answer out
+of order moves nothing else. -/
+theorem waiting_in_raise_order (ops : List Op) :
+    List.Sublist (Run.init.exec ops).queue (Run.init.exec ops).raised :=
+  (Run.inv_exec ops _ Run.inv_init).2
+
+/-- Where identities are never reused, a request is taken at most once, and
+a taken one is not in the queue. -/
 theorem one_answer (ops : List Op)
     (hnew : ((Run.init.exec ops).raised.map Req.id).Nodup) :
-    ((Run.init.exec ops).taken.map Req.id).Nodup := by
-  have h := Run.inv_exec ops _ Run.inv_init
-  have hn : ((Run.init.exec ops).taken ++ (Run.init.exec ops).queue).map Req.id |>.Nodup :=
-    hnew.sublist (h.map _)
+    (((Run.init.exec ops).taken ++ (Run.init.exec ops).queue).map Req.id).Nodup := by
+  obtain ⟨⟨gone, hp⟩, _⟩ := Run.inv_exec ops _ Run.inv_init
+  have hn := (hp.map Req.id).nodup_iff.2 hnew
   rw [List.map_append] at hn
-  exact (List.nodup_append.1 hn).1
+  exact hn.sublist (List.sublist_append_left _ _)
 
 /-- Withdrawing removes exactly one agent's requests and keeps the order of
 the rest. -/

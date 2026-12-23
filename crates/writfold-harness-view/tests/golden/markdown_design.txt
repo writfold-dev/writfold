@@ -1,0 +1,183 @@
+== 80 (35 rows)
+B|❯ why?
+ :ddSSSS
+ |● Why Auto still asks you ✅
+ :aaSSSSSSSSSSSSSSSSSSSSSSSSS
+ |  ──────────────────────────
+ :  ffffffffffffffffffffffffff
+ |  
+ |  Shift+Tab switches between Auto and Confirm. Neither is unattended: a call
+ :  ccccccccc                  SSSS     SSSSSSS             iiiiiiiiii
+ |  that leaves the sandbox asks in both.
+ |  
+ |  What each mode asks for
+ :  SSSSSSSSSSSSSSSSSSSSSSS
+ |  
+ |  Operation          │ Auto      │ Confirm   │ Held approvals
+ :  SSSSSSSSS          f SSSS      f SSSSSSS   f SSSSSSSSSSSSSS
+ |  ───────────────────┼───────────┼───────────┼───────────────
+ :  fffffffffffffffffffffffffffffffffffffffffffffffffffffffffff
+ |  Reading files      │ automatic │ automatic │              –
+ :                     f           f           f
+ |  Editing files      │ automatic │ asks      │              2
+ :                     f           f           f
+ |  run, sandboxed     │ automatic │ asks      │             14
+ :  ccc                f           f           f
+ |  push, gh pr create │ asks      │ asks      │              0
+ :  cccc  cccccccccccc f           f           f
+ |  
+ |  What the guide says
+ :  sssssssssssssssssss
+ |  
+ |  ▎ An approval is held for one call, for one command line in this session, or
+ :  f dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
+ |  ▎ not at all. A rule's deny is never a box.
+ :  f ddddddddddddddddddddddddddddddddddddddddd
+ |  
+ |  1. Answer the box once with for this session.
+ :                              SSSSSSSSSSSSSSSS
+ |  2. Or write a rule, so nobody is asked:
+ |     - add origin to allow in .writfold/harness.toml
+ :           cccccc    ccccc    cccccccccccccccccccccc
+ |     - the fields are in the guide https://writfold.dev/guide/harness.html
+ :                                   ddddddddddddddddddddddddddddddddddddddd
+ |  
+ |  toml
+ :  dddd
+ |  │ [publish]
+ :  ff
+ |  │ allow = ["origin"]    # the remotes a push may name
+ :  ff
+ |  
+ |  ──────────────────────────────────────────────────────────────────────────────
+ :  ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff
+ |  
+ |  - [x] the mode was read from the session, not guessed
+ |  - [ ] the rule is not written yet
+B|❯ thanks
+ :ddSSSSSS
+== 60 (41 rows)
+B|❯ why?
+ :ddSSSS
+ |● Why Auto still asks you ✅
+ :aaSSSSSSSSSSSSSSSSSSSSSSSSS
+ |  ──────────────────────────
+ :  ffffffffffffffffffffffffff
+ |  
+ |  Shift+Tab switches between Auto and Confirm. Neither is
+ :  ccccccccc                  SSSS     SSSSSSS
+ |  unattended: a call that leaves the sandbox asks in both.
+ :  iiiiiiiiii
+ |  
+ |  What each mode asks for
+ :  SSSSSSSSSSSSSSSSSSSSSSS
+ |  
+ |  Operation         │ Auto      │ Confirm   │ Held approvals
+ :  SSSSSSSSS         f SSSS      f SSSSSSS   f SSSSSSSSSSSSSS
+ |  ──────────────────┼───────────┼───────────┼───────────────
+ :  ffffffffffffffffffffffffffffffffffffffffffffffffffffffffff
+ |  Reading files     │ automatic │ automatic │              –
+ :                    f           f           f
+ |  ──────────────────┼───────────┼───────────┼───────────────
+ :  ffffffffffffffffffffffffffffffffffffffffffffffffffffffffff
+ |  Editing files     │ automatic │ asks      │              2
+ :                    f           f           f
+ |  ──────────────────┼───────────┼───────────┼───────────────
+ :  ffffffffffffffffffffffffffffffffffffffffffffffffffffffffff
+ |  run, sandboxed    │ automatic │ asks      │             14
+ :  ccc               f           f           f
+ |  ──────────────────┼───────────┼───────────┼───────────────
+ :  ffffffffffffffffffffffffffffffffffffffffffffffffffffffffff
+ |  push, gh pr       │ asks      │ asks      │              0
+ :  cccc  ccccc       f           f           f
+ |  create            │           │           │
+ :  cccccc            f           f           f
+ |  
+ |  What the guide says
+ :  sssssssssssssssssss
+ |  
+ |  ▎ An approval is held for one call, for one command line
+ :  f dddddddddddddddddddddddddddddddddddddddddddddddddddddd
+ |  ▎ in this session, or not at all. A rule's deny is never a
+ :  f dddddddddddddddddddddddddddddddddddddddddddddddddddddddd
+ |  ▎ box.
+ :  f dddd
+ |  
+ |  1. Answer the box once with for this session.
+ :                              SSSSSSSSSSSSSSSS
+ |  2. Or write a rule, so nobody is asked:
+ |     - add origin to allow in .writfold/harness.toml
+ :           cccccc    ccccc    cccccccccccccccccccccc
+ |     - the fields are in the guide
+ |       https://writfold.dev/guide/harness.html
+ :       ddddddddddddddddddddddddddddddddddddddd
+ |  
+ |  toml
+ :  dddd
+ |  │ [publish]
+ :  ff
+ |  │ allow = ["origin"]    # the remotes a push may name
+ :  ff
+ |  
+ |  ──────────────────────────────────────────────────────────
+ :  ffffffffffffffffffffffffffffffffffffffffffffffffffffffffff
+ |  
+ |  - [x] the mode was read from the session, not guessed
+ |  - [ ] the rule is not written yet
+B|❯ thanks
+ :ddSSSSSS
+== ascii (35 rows)
+B|> why?
+ :ddSSSS
+ |* # Why Auto still asks you ✅
+ :aa
+ |  ----------------------------
+ :  ffffffffffffffffffffffffffff
+ |  
+ |  `Shift+Tab` switches between **Auto** and **Confirm**. Neither is
+ :  f         f
+ |  *unattended*: a call that leaves the sandbox asks in both.
+ |  
+ |  ## What each mode asks for
+ |  
+ |  Operation              | Auto      | Confirm   | Held approvals
+ :                         f           f           f
+ |  -----------------------+-----------+-----------+---------------
+ :  fffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff
+ |  Reading files          | automatic | automatic |              -
+ :                         f           f           f
+ |  Editing files          | automatic | asks      |              2
+ :                         f           f           f
+ |  `run`, sandboxed       | automatic | asks      |             14
+ :  f   f                  f           f           f
+ |  `push`, `gh pr create` | asks      | asks      |              0
+ :  f    f  f            f f           f           f
+ |  
+ |  ### What the guide says
+ |  
+ |  > An approval is held for one call, for one command line in this session, or
+ :  f dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
+ |  > not at all. A rule's deny is never a box.
+ :  f ddddddddddddddddddddddddddddddddddddddddd
+ |  
+ |  1. Answer the box once with **for this session**.
+ |  2. Or write a rule, so nobody is asked:
+ |     - add `origin` to `allow` in `.writfold/harness.toml`
+ :           f      f    f     f    f                      f
+ |     - the fields are in the guide https://writfold.dev/guide/harness.html
+ :                                   ddddddddddddddddddddddddddddddddddddddd
+ |  
+ |  toml
+ :  dddd
+ |  | [publish]
+ :  ff
+ |  | allow = ["origin"]    # the remotes a push may name
+ :  ff
+ |  
+ |  ------------------------------------------------------------------------------
+ :  ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff
+ |  
+ |  - [x] the mode was read from the session, not guessed
+ |  - [ ] the rule is not written yet
+B|> thanks
+ :ddSSSSSS

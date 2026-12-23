@@ -6,7 +6,6 @@ The commands of the composer and the screens they add, as planned in the [daily 
 |---|---|
 | [The command list](#list) | partly built |
 | [/status](#status) | built |
-| [/usage](#usage) | built |
 | [/skills](#skills) | built |
 | [/model](#model) | built |
 | [/resume](#resume) | built |
@@ -23,10 +22,10 @@ The commands of the composer and the screens they add, as planned in the [daily 
 | [A report is sent, or is already known](#reportsent) | planned |
 | [The report box at sixty columns](#reportbox60) | planned |
 | [The report box without colour, in ASCII](#reportascii) | planned |
-| [An answer with markdown, at eighty columns](#markdown) | planned |
-| [The same answer at sixty columns](#markdown60) | planned |
-| [The same answer without colour, in ASCII](#markdownascii) | planned |
-| [An answer that is still arriving](#markdownstream) | planned |
+| [An answer with markdown, at eighty columns](#markdown) | built |
+| [The same answer at sixty columns](#markdown60) | built |
+| [The same answer without colour, in ASCII](#markdownascii) | built |
+| [An answer that is still arriving](#markdownstream) | built |
 
 <a id="list"></a>
 ## The command list
@@ -45,15 +44,6 @@ Typing / opens the list. More text filters it, ↑ ↓ move, Enter runs, Esc clo
 Each row is a fact the harness holds. A fact it does not hold is left out. No key or part of one is ever printed.
 
 ![/status](commands/status.svg)
-
-<a id="usage"></a>
-## /usage
-
-**Built.** What the session used, in the provider's own numbers: [#850](https://github.com/writfold-dev/writfold/issues/850). Replaced by a screen of its own, drawn in usage.md: [#961](https://github.com/writfold-dev/writfold/issues/961).
-
-Nothing here is an estimate. The harness holds no prices, computes no quota and never infers when a limit resets: on a plan it names the page where OpenAI shows that.
-
-![/usage](commands/usage.svg)
 
 <a id="skills"></a>
 ## /skills
@@ -202,7 +192,7 @@ The focus is its >, and No is where it starts. Nothing in the box is said by col
 <a id="markdown"></a>
 ## An answer with markdown, at eighty columns
 
-**Planned.** What is built: [#910](https://github.com/writfold-dev/writfold/issues/910). Code in its own tone, quotes, links, three levels of heading and a table with a grid: [#948](https://github.com/writfold-dev/writfold/issues/948). Drawn at 80 columns.
+**Built.** Headings, bold, fences and lists: [#910](https://github.com/writfold-dev/writfold/issues/910). Code in its own tone, quotes, links, three levels of heading and a table with a grid: [#948](https://github.com/writfold-dev/writfold/issues/948). Drawn at 80 columns.
 
 A first-level heading has a rule under it, a second is bold, a third is bold and dim. Inline code is in the code tone and loses its ticks. A quote stands behind a bar, a link shows its address dim, and a table has a faint grid, numbers at the right and cells that wrap inside their column.
 
@@ -211,7 +201,7 @@ A first-level heading has a rule under it, a second is bold, a third is bold and
 <a id="markdown60"></a>
 ## The same answer at sixty columns
 
-**Planned.** The narrow rule: [#948](https://github.com/writfold-dev/writfold/issues/948). Drawn at 60 columns.
+**Built.** The narrow rule: [#948](https://github.com/writfold-dev/writfold/issues/948). Drawn at 60 columns.
 
 Prose wraps by word under its own start. A table gives each column a share of the width and wraps a cell inside it; when a cell wrapped, a faint rule parts the rows. A code row that does not fit goes on behind `┆`.
 
@@ -220,7 +210,7 @@ Prose wraps by word under its own start. A table gives each column a share of th
 <a id="markdownascii"></a>
 ## The same answer without colour, in ASCII
 
-**Planned.** With no attribute to write, the marks stay as the model wrote them: [#948](https://github.com/writfold-dev/writfold/issues/948). Drawn at 80 columns.
+**Built.** With no attribute to write, the marks stay as the model wrote them: [#948](https://github.com/writfold-dev/writfold/issues/948). Drawn at 80 columns.
 
 `NO_COLOR` or a dumb terminal writes no escape sequence, so no tone, bold or slant can be drawn: `#`, `**`, `*` and the backticks are kept. The layout is the same: the grid is `|` and `+`, the quote stands behind `>`.
 
@@ -229,7 +219,7 @@ Prose wraps by word under its own start. A table gives each column a share of th
 <a id="markdownstream"></a>
 ## An answer that is still arriving
 
-**Planned.** Three moments of one answer. A construct is laid out when its end has arrived; until then it is shown as written: [#910](https://github.com/writfold-dev/writfold/issues/910), [#948](https://github.com/writfold-dev/writfold/issues/948). Drawn at 80 columns.
+**Built.** Three moments of one answer. A construct is laid out when its end has arrived; until then it is shown as written: [#910](https://github.com/writfold-dev/writfold/issues/910), [#948](https://github.com/writfold-dev/writfold/issues/948). Drawn at 80 columns.
 
 Only the open block is painted again, and a row that was laid out does not change when more text arrives after it. A quote and a fence are laid out row by row: neither needs an end. A table waits for its last row, because its widths depend on every row.
 

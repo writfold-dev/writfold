@@ -10,7 +10,10 @@
 //! - `run_within_grants`: a command runs only with `shell` granted, and
 //!   with write or network access exactly when it asked for it and holds it.
 //! - `reach_within_approval`: every part of the reach that was admitted
-//!   is held or approved, and only what the call asked for is admitted.
+//!   is held or approved for that rung, and only what the call asked for is
+//!   admitted.
+//! - `reach_cover_is_partial`: a session cover of the folders clears the
+//!   folders rung only; `outside_never_covered`: no cover clears `outside`.
 //! - `uncontained_needs_approval`: a command runs uncontained only when the
 //!   call asked for `outside` and the call was approved.
 //! - `contained_when_not_asked`: a call that did not ask for `outside` runs
@@ -75,15 +78,25 @@ pub struct Reach {
     pub outside: bool,
 }
 
-/// Whether a command may start and how. `approved` says the operator
-/// approved this exact call; it covers every part of the reach the agent
-/// does not already hold.
+/// What the operator approved, rung by rung: an answer for one rung is not
+/// an answer for another.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct Approved {
+    pub write: bool,
+    pub network: bool,
+    pub folders: bool,
+    pub outside: bool,
+}
+
+/// Whether a command may start and how. `approved` says, for each rung,
+/// whether the operator approved it for this call; a rung the agent neither
+/// holds nor has approved refuses the call with that rung's own reason.
 pub fn admit(
     worker: Worker,
     held: Grants,
     contained: Fact,
     asked: Reach,
-    approved: bool,
+    approved: Approved,
 ) -> Admission {
     if let Worker::ReadOnly = worker {
         return Admission::Refused(Barred::ReadOnly);
@@ -92,7 +105,7 @@ pub fn admit(
         return Admission::Refused(Barred::NoShell);
     }
     if asked.outside {
-        return if approved {
+        return if approved.outside {
             Admission::Run {
                 write: true,
                 network: true,
@@ -103,13 +116,13 @@ pub fn admit(
             Admission::Refused(Barred::Outside)
         };
     }
-    if asked.write && !approved && !grants::allows(held, Effect::Write) {
+    if asked.write && !approved.write && !grants::allows(held, Effect::Write) {
         return Admission::Refused(Barred::Write);
     }
-    if asked.network && !approved && !grants::allows(held, Effect::Network) {
+    if asked.network && !approved.network && !grants::allows(held, Effect::Network) {
         return Admission::Refused(Barred::Network);
     }
-    if asked.folders && !approved {
+    if asked.folders && !approved.folders {
         return Admission::Refused(Barred::Folder);
     }
     match contained {

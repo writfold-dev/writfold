@@ -34,6 +34,10 @@ pub enum Step {
     Ask(decide::Key),
     /// A frame was painted at this time, in milliseconds.
     Frame(u64),
+    /// The terminal shows no colour.
+    NoColour,
+    /// The prompt holds a draft.
+    Drafting,
 }
 
 /// Every character is one cell: a tape is laid out the same everywhere.
@@ -56,8 +60,12 @@ pub struct Session {
     pub scene: Scene,
     pub composer: Composer,
     pub picker: Picker,
-    /// The decision box of the request in front, if one is open.
+    /// The decision box, while a request waits.
     pub boxed: Option<decide::Box>,
+    /// The prompt holds a draft when a box opens.
+    pub drafting: bool,
+    /// No colour: a box brackets its open tab.
+    pub bare: bool,
     /// Every answer the box gave, in order.
     pub replies: Vec<Reply>,
     /// The terminal's room, once known: a box lays out its command by it.
@@ -90,18 +98,22 @@ impl Session {
                 self.sync_box();
             }
             Step::Opened(with) => self.scene.opened(with),
+            Step::NoColour => self.bare = true,
+            Step::Drafting => self.drafting = true,
             Step::Frame(ms) => {
                 self.scene.clock(*ms);
+                self.open_box();
                 if let Some(boxed) = self.boxed.as_mut() {
                     boxed.tick(*ms, true);
                 }
+                self.lay();
             }
             Step::Ask(key) => {
-                let reply = match (self.boxed.as_mut(), self.scene.front()) {
-                    (Some(boxed), Some(ask)) => boxed.key(key.clone(), ask),
-                    _ => None,
-                };
-                self.replies.extend(reply);
+                if let Some(boxed) = self.boxed.as_mut() {
+                    self.replies
+                        .extend(boxed.key(key.clone(), &self.scene.asks));
+                }
+                self.lay();
             }
             Step::Key(key) => {
                 let roster = self.roster();
@@ -112,21 +124,36 @@ impl Session {
         self.picker.settle(&roster);
     }
 
-    /// The box follows the request in front: a new one is a new box.
+    /// An open box follows the queue.
     fn sync_box(&mut self) {
-        let front = self.scene.front();
-        if self.boxed.as_ref().map(|b| b.request) != front.map(|ask| ask.request) {
-            self.boxed = front.map(|ask| decide::Box::new(ask.request, ask));
+        match self.boxed.as_mut() {
+            _ if self.scene.asks.is_empty() => self.boxed = None,
+            Some(boxed) => boxed.sync(&self.scene.asks),
+            None => {}
         }
-        if let (Some(boxed), Some(ask), Some(room)) = (self.boxed.as_mut(), front, self.room) {
-            boxed.laid(decide::total_rows(ask, room));
+        self.lay();
+    }
+
+    /// A box opens at the frame that first shows it, on all that wait.
+    fn open_box(&mut self) {
+        if self.boxed.is_none() && !self.scene.asks.is_empty() {
+            let mut boxed = decide::Box::new(&self.scene.asks, self.drafting);
+            boxed.bare = self.bare;
+            self.boxed = Some(boxed);
+        }
+        self.lay();
+    }
+
+    fn lay(&mut self) {
+        if let (Some(boxed), Some(room)) = (self.boxed.as_mut(), self.room) {
+            boxed.laid(&self.scene.asks, room);
         }
     }
 
     fn box_lines(&self, room: Room) -> Option<Vec<Line>> {
-        let (boxed, ask) = (self.boxed.as_ref()?, self.scene.front()?);
-        let who = self.scene.name(ask.agent);
-        Some(boxed.lines(ask, &who, (1, self.scene.asks.len()), room))
+        let boxed = self.boxed.as_ref()?;
+        let name = |agent| self.scene.name(agent);
+        Some(boxed.paint(&self.scene.asks, &name, room).lines)
     }
 
     fn roster(&self) -> Vec<AgentId> {
@@ -226,7 +253,17 @@ fn tone_letter(tone: Tone) -> char {
         Tone::Warn => 'w',
         Tone::Host => 'h',
         Tone::Amber => 'm',
+        Tone::Heat1 => '1',
+        Tone::Heat2 => '2',
+        Tone::Heat3 => '3',
         Tone::Strong => 'S',
+        Tone::Code => 'c',
+        Tone::Subhead => 's',
+        Tone::Slant => 'i',
+        Tone::TabOpen => 'O',
+        Tone::TabWait => 'W',
+        Tone::TabYes => 'Y',
+        Tone::TabNo => 'N',
     }
 }
 
@@ -243,7 +280,8 @@ fn fill_letter(fill: Fill) -> char {
 /// One row as text: a fill letter and `|`, then the text; then, when any
 /// of it is not plain, a second row of tone letters under each character
 /// (`d` dim, `f` faint, `a` accent, `g` good, `b` bad, `w` warn, `h` host,
-/// `m` amber, `S` strong).
+/// `m` amber, `1` `2` `3` the heat of a day, `S` strong, `c` code, `s` subhead, `i` slant;
+/// a tab's `O` open, `W` waiting, `Y` yes, `N` no).
 fn row(out: &mut String, line: &Line, ascii: bool) {
     let mut text = String::new();
     let mut tones = String::new();

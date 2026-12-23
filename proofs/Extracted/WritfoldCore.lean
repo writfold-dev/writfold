@@ -101,6 +101,10 @@ public import Extracted.WritfoldCore.Native.Instructions
 public import Extracted.WritfoldCore.Native.Instructions.Types
 public import Extracted.WritfoldCore.Native.Mail
 public import Extracted.WritfoldCore.Native.Mail.Types
+public import Extracted.WritfoldCore.Native.Model
+public import Extracted.WritfoldCore.Native.Model.Efforts
+public import Extracted.WritfoldCore.Native.Model.Efforts.Types
+public import Extracted.WritfoldCore.Native.Model.Types
 public import Extracted.WritfoldCore.Native.Policy
 public import Extracted.WritfoldCore.Native.Policy.Types
 public import Extracted.WritfoldCore.Native.Read
@@ -117,6 +121,9 @@ public import Extracted.WritfoldCore.Native.Splice
 public import Extracted.WritfoldCore.Native.Splice.Batch
 public import Extracted.WritfoldCore.Native.Splice.Batch.Types
 public import Extracted.WritfoldCore.Native.Splice.Types
+public import Extracted.WritfoldCore.Native.Stopped
+public import Extracted.WritfoldCore.Native.ToolRoot
+public import Extracted.WritfoldCore.Native.ToolRoot.Types
 public import Extracted.WritfoldCore.Native.Turn
 public import Extracted.WritfoldCore.Native.Turn.Types
 public import Extracted.WritfoldCore.Native.Types

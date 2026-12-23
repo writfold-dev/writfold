@@ -1,4 +1,6 @@
 //! The tapes: one per screen state the code can reach.
+#[path = "tapes/design.rs"]
+pub mod design;
 #[path = "tapes/receipts.rs"]
 mod receipts;
 #[path = "tapes/rows.rs"]
@@ -316,6 +318,8 @@ fn concat(parts: Vec<Vec<Step>>) -> Vec<Step> {
 
 #[path = "tapes/decide.rs"]
 mod decide;
+#[path = "tapes/folder.rs"]
+mod folder;
 #[path = "tapes/more.rs"]
 mod more;
 use more::other_refusals;
