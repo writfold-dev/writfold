@@ -1217,6 +1217,26 @@ implements = "Calculus.Web.saw"
 theorem = "Writfold.Core.Conform.web_saw_implements"
 laws = ["Calculus.Web.web_never_saw"]
 
+[[word]]
+type = "native.report.State"
+core = "Calculus.ReportState"
+abstraction = "reportStateOf"
+onto = "reportStateOf_onto"
+
+[[local]]
+type = "native.report.Why"
+why = "why a draft is not sent: the reason the host writes beside the verdict, never a stored word; reportWhyOf maps all five"
+
+[[local]]
+type = "native.report.Verdict"
+why = "what the send kernel answers, acted on at once and never stored; reportVerdictOf maps all three"
+
+[[link]]
+function = "native.report.sendable"
+implements = "Calculus.Report.sendable"
+theorem = "Writfold.Core.Conform.report_sendable_implements"
+laws = ["Calculus.Report.report_off_never_sends", "Calculus.Report.report_send_iff", "Calculus.Report.report_ask_needs_answer", "Calculus.Report.report_denied_never_sends", "Calculus.Report.report_not_ours_never_sends", "Calculus.Report.report_sent_once", "Calculus.Report.report_sending_refuses", "Calculus.Report.report_held_asks_when_unsure", "Calculus.Report.report_asks_only_unanswered", "Calculus.Report.report_answer_is_the_approvals", "Calculus.Report.report_send_is_a_move"]
+
 [[link]]
 function = "native.commit.governing"
 implements = "Calculus.Commit.governing"

@@ -361,6 +361,7 @@ start_from = [
     "writfold_core::native::receipt::report",
     "writfold_core::native::receipt::report_cut",
     "writfold_core::native::web",
+    "writfold_core::native::report::sendable",
     "writfold_core::native::commit::admit",
     "writfold_core::native::commit::covers",
     "writfold_core::native::commit::governing",

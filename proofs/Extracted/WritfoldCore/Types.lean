@@ -484,6 +484,38 @@ inductive native.receipt.Kept where
 | Whole : native.receipt.Kept
 | Partial : Std.U64 → native.receipt.Kept
 
+/-- [writfold_core::native::report::State]
+    Source: 'crates/writfold-core/src/native/report.rs', lines 16:0-27:1
+    Visibility: public -/
+@[discriminant isize]
+inductive native.report.State where
+| Draft : native.report.State
+| Sending : native.report.State
+| Opened : native.report.State
+| Sent : native.report.State
+| Known : native.report.State
+| Dropped : native.report.State
+
+/-- [writfold_core::native::report::Why]
+    Source: 'crates/writfold-core/src/native/report.rs', lines 43:0-51:1
+    Visibility: public -/
+@[discriminant isize]
+inductive native.report.Why where
+| Off : native.report.Why
+| NotOurs : native.report.Why
+| Denied : native.report.Why
+| Unresolved : native.report.Why
+| Closed : native.report.Why
+
+/-- [writfold_core::native::report::Verdict]
+    Source: 'crates/writfold-core/src/native/report.rs', lines 54:0-58:1
+    Visibility: public -/
+@[discriminant isize]
+inductive native.report.Verdict where
+| Send : native.report.Verdict
+| Ask : native.report.Verdict
+| Refuse : native.report.Why → native.report.Verdict
+
 /-- [writfold_core::native::run::Admission]
     Source: 'crates/writfold-core/src/native/run.rs', lines 63:0-72:1
     Visibility: public -/
@@ -668,6 +700,16 @@ inductive subject.Pick where
 | Recorded : subject.Pick
 | Kb : subject.Pick
 | Nothing : subject.Pick
+
+/-- [writfold_core::target::Why]
+    Source: 'crates/writfold-core/src/target.rs', lines 63:0-68:1
+    Visibility: public -/
+@[discriminant isize]
+inductive target.Why where
+| NoRemoteNames : target.Why
+| Disagree : target.Why
+| NoDefaultBranch : target.Why
+| PinMissing : target.Why
 
 /-- [writfold_core::units::Moved]
     Source: 'crates/writfold-core/src/units.rs', lines 135:0-140:1

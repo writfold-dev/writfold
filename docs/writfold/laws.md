@@ -16,7 +16,7 @@ regenerates this page in the same commit.
 
 ## Coverage
 
-`LAW_COVERAGE judged=378 declared_out=279 remainder=0 of 657`
+`LAW_COVERAGE judged=379 declared_out=279 remainder=0 of 658`
 
 *judged*: translated functions linked to a law; *declared_out*: functions the
 calculus is not about, with a reason; *remainder*: functions in neither, which
@@ -5698,6 +5698,131 @@ web_never_saw (recorded whole : Bool) : saw recorded whole = false
 - Implemented by: `native.web.saw`
 - Caught by: `web-law-saw`
 
+## When a report about the tool may be posted: never under off, never a fault that is not Writfold's or a text with a deny-list hit, once, and only on an answer where the standing asks
+
+From `proofs/Calculus/Report.lean`.
+
+### `Calculus.Report.report_off_never_sends`
+
+Off sends nothing and asks nothing.
+
+```lean
+report_off_never_sends (f : Facts) : sendable .off f = .refuse .off
+```
+
+- Implemented by: `native.report.sendable`
+- Caught by: `report-law-off-asks`
+
+### `Calculus.Report.report_send_iff`
+
+Everything a send takes: the report effect on, the fault Writfold's, no hit, a draft that was not sent, and an answer where the standing asks.
+
+```lean
+report_send_iff (s : Approval.Standing) (f : Facts) : sendable s f = .send ↔ s ≠ .off ∧ f.ours = true ∧ f.denied = false ∧ (f.state = .draft ∨ f.state = .opened) ∧ (s = .ask → f.answered = true)
+```
+
+- Implemented by: `native.report.sendable`
+- Caught by: `report-law-ask-sends`, `report-law-denied`, `report-law-not-ours`, `report-law-sending`, `report-law-twice`
+
+### `Calculus.Report.report_ask_needs_answer`
+
+Where the standing asks, only an operator's answer about these bytes sends them.
+
+```lean
+report_ask_needs_answer (f : Facts) (h : sendable .ask f = .send) : f.answered = true
+```
+
+- Implemented by: `native.report.sendable`
+- Derived: report_send_iff at the ask standing: report-law-ask-sends breaks report_send_iff
+
+### `Calculus.Report.report_denied_never_sends`
+
+A draft with a hit on the deny list is never sent, under any standing and any answer.
+
+```lean
+report_denied_never_sends (s : Approval.Standing) (f : Facts) (h : f.denied = true) : sendable s f ≠ .send
+```
+
+- Implemented by: `native.report.sendable`
+- Derived: report_send_iff read forwards: report-law-denied breaks report_send_iff
+
+### `Calculus.Report.report_not_ours_never_sends`
+
+A fault of an MCP server or of the project is never sent.
+
+```lean
+report_not_ours_never_sends (s : Approval.Standing) (f : Facts) (h : f.ours = false) : sendable s f ≠ .send
+```
+
+- Implemented by: `native.report.sendable`
+- Derived: report_send_iff read forwards: report-law-not-ours breaks report_send_iff
+
+### `Calculus.Report.report_sent_once`
+
+Only a draft, or one opened for the operator, is sent.
+
+```lean
+report_sent_once (s : Approval.Standing) (f : Facts) (h : sendable s f = .send) : f.state = .draft ∨ f.state = .opened
+```
+
+- Implemented by: `native.report.sendable`
+- Derived: report_send_iff read forwards: report-law-twice and report-law-sending break report_send_iff
+
+### `Calculus.Report.report_sending_refuses`
+
+While an earlier send is unresolved nothing is posted: the host looks at the tracker first.
+
+```lean
+report_sending_refuses (s : Approval.Standing) (f : Facts) (h : f.state = .sending) : ∃ why, sendable s f = .refuse why
+```
+
+- Implemented by: `native.report.sendable`
+- Caught by: `report-law-off-asks`, `report-law-sending`
+
+### `Calculus.Report.report_held_asks_when_unsure`
+
+Held sends without an answer only a draft that is Writfold's and has no hit.
+
+```lean
+report_held_asks_when_unsure (f : Facts) (h : sendable .held f = .send) : f.ours = true ∧ f.denied = false
+```
+
+- Implemented by: `native.report.sendable`
+- Derived: report_send_iff read forwards: report-law-not-ours and report-law-denied break report_send_iff
+
+### `Calculus.Report.report_asks_only_unanswered`
+
+A question is put only where the standing asks and nothing answered.
+
+```lean
+report_asks_only_unanswered (s : Approval.Standing) (f : Facts) (h : sendable s f = .ask) : s = .ask ∧ f.answered = false
+```
+
+- Implemented by: `native.report.sendable`
+- Caught by: `report-law-off-asks`
+
+### `Calculus.Report.report_answer_is_the_approvals`
+
+The answer that sends is one that passes an `ask` anywhere: once or for the session, never a refusal or silence.
+
+```lean
+report_answer_is_the_approvals (a : Option Approval.Answer) (f : Facts) (ha : f.answered = decide (Approval.settle .ask a = .pass)) (h : sendable .ask f = .send) : a = some .once ∨ a = some .session
+```
+
+- Implemented by: `native.report.sendable`
+- Derived: report_ask_needs_answer, so report_send_iff, with Approval.pass_needs_answer: report-law-ask-sends breaks report_send_iff
+
+### `Calculus.Report.report_send_is_a_move`
+
+A send is a move of the draft's lifecycle: from where it stands to `sending`, so that a crash during the post is on the record.
+
+```lean
+report_send_is_a_move (s : Approval.Standing) (f : Facts) (h : sendable s f = .send) : Life.report.way f.state .sending = .clean
+```
+
+- Implemented by: `native.report.sendable`
+- Caught by: `report-law-opened-unrecorded`
+
 ## What a commit made by the host may do: only with both grants, only paths of the work tree, only a new branch, and only held or answered for that very commit; it says nothing of a push
 
 From `proofs/Calculus/Commit.lean`.
@@ -10153,6 +10278,7 @@ historical_events_unchanged {slots : List (α × Bool)} {order : List Nat} (vali
 | `native.receipt.saw` | `Calculus.Cover.saw` | `Writfold.Core.Conform.saw_implements` |
 | `native.receipt.search_cover` | `Calculus.Cover.searchCover` | `Writfold.Core.Conform.search_cover_implements` |
 | `native.receipt.search_saw` | `Calculus.Cover.searchSaw` | `Writfold.Core.Conform.search_saw_implements` |
+| `native.report.sendable` | `Calculus.Report.sendable` | `Writfold.Core.Conform.report_sendable_implements` |
 | `native.retry.admit` | `Calculus.Retry.admit` | `Writfold.Core.Conform.retry_admit_implements` |
 | `native.retry.backoff` | `Calculus.Retry.backoff` | `Writfold.Core.Conform.retry_backoff_implements` |
 | `native.retry.safe_status` | `Calculus.Retry.safeStatus` | `Writfold.Core.Conform.retry_safe_status_implements` |
@@ -10321,6 +10447,7 @@ historical_events_unchanged {slots : List (α × Bool)} {order : List Nat} (vali
 | `guard.Fact` | `Calculus.Tri` | `factTri` (onto: `factTri_onto`) |
 | `instance.Endpoint` | `Calculus.Resolution` | `endpointOf` (onto: `endpointOf_onto`) |
 | `life.Way` | `Calculus.Way` | `lifeWayOf` (onto: `lifeWayOf_onto`) |
+| `native.report.State` | `Calculus.ReportState` | `reportStateOf` (onto: `reportStateOf_onto`) |
 | `passage.Passage` | `Calculus.Passage` | `passageOf` (onto: `passageOf_onto`) |
 | `policy.Close` | `Calculus.StepState` | `closeState` (onto: `closeState_onto`) |
 | `policy.How` | `Calculus.Class` | `howClass` (onto: `howClass_onto`) |

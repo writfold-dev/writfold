@@ -755,6 +755,15 @@ mutants = ["commit-without-write", "commit-without-grant"]
 
 [[claim]]
 crate = "writfold-core"
+file = "crates/writfold-core/src/native/report.rs"
+function = "sendable"
+lean = "writfold_core.native.report.sendable"
+theorems = ["Writfold.Core.Conform.report_sendable_implements"]
+total = "Writfold.Core.Conform.report_sendable_implements"
+mutants = ["report-denied-sends", "report-sending-is-draft"]
+
+[[claim]]
+crate = "writfold-core"
 file = "crates/writfold-core/src/native/web.rs"
 function = "allowed"
 lean = "writfold_core.native.web.allowed"

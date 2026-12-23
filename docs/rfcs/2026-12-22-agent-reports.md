@@ -2,10 +2,10 @@
 rfc: "2026-12-22-agent-reports"
 title: "Reports about the tool: an agent drafts one, the operator reads it and sends it"
 status: accepted
-implementation: not-started
+implementation: partial
 authors: [Fable]
 created: 2026-12-22
-updated: 2026-12-22
+updated: 2026-12-23
 issue: "https://github.com/writfold-dev/writfold/issues/878"
 milestone: "v0.6.0-dev.94"
 supersedes: []
@@ -446,26 +446,34 @@ pub enum Verdict { Send, Ask, Refuse(Why) }
 pub fn sendable(standing: Standing, facts: &Facts) -> Verdict
 ```
 
-**Theorems**, in Lean, before the kernel is wired:
+**Theorems**, in Lean (`proofs/Calculus/Report.lean`), before the kernel is
+wired; `report_sendable_implements` proves the kernel is the same function:
 
 - `report_off_never_sends`: under `Off` the verdict is `Refuse`.
 - `report_ask_needs_answer`: under `Ask`, `Send` only when `answered`.
 - `report_denied_never_sends`: with `denied`, never `Send`, under any
   standing and any answer.
 - `report_not_ours_never_sends`: without `ours`, never `Send`.
-- `report_sent_once`: `Send` only from `Draft` or `Opened`. From `Sending`
-  the verdict is `Refuse`: the host must look at the tracker first.
+- `report_sent_once`: `Send` only from `Draft` or `Opened`.
+- `report_sending_refuses`: from `Sending` the verdict is `Refuse`: the
+  host must look at the tracker first.
 - `report_held_asks_when_unsure`: under `Held`, `Send` without an answer
   only for a draft that is ours and not denied; otherwise `Ask` or
   `Refuse`.
+- `report_send_iff`: `Send` is exactly: not `Off`, ours, not denied, from
+  `Draft` or `Opened`, and answered where the standing is `Ask`.
+  `report_asks_only_unanswered`: `Ask` only under `Ask` with no answer.
 - `Life.report` (law T): the moves are `Draft → Sending → Sent`, `Sending
   → Draft`, `Draft → Opened`, `Draft → Known`, `Draft → Dropped`, `Opened →
-  Sent`; nothing leaves `Sent`, `Known` or `Dropped`.
+  Sending`, `Opened → Sent`; nothing leaves `Sent`, `Known` or `Dropped`.
+  `report_send_is_a_move`: every `Send` has a move to `Sending`, so the
+  post of an opened draft is on the record like any other.
 
 The standing is the existing `native::approval::effective`, so that a
 project never widens it is already proved; `report` joins the effects it
-covers. The kernel is linked to `Calculus.Approval.pass_needs_answer` in
-`laws/laws.toml`.
+covers. That the answer which sends is one that passes a question anywhere
+is `report_answer_is_the_approvals`, on
+`Calculus.Approval.pass_needs_answer`.
 
 **Mutants:** drop the `denied` test; treat `Sending` as `Draft`; let `Ask`
 send without an answer; let `Held` send a draft that is not ours.
@@ -518,8 +526,10 @@ uncertain state is resolved by reading the tracker.
   host sends one field per MCP call
   ([#469](https://github.com/writfold-dev/writfold/issues/469)) and an
   issue is a title and a body. `[mcp]` is not used here.
-- `writfold-report/1` gets its `[[sort]]` row and `Life.report` its
-  `[[word]]` row in `laws/laws.toml` in the commit that adds them.
+- `writfold-report/1` gets its `[[sort]]` row in `laws/laws.toml` in the
+  commit that adds it. The state's `[[word]]` row is there with the kernel
+  and names `Life.report` from that same commit, because a lifecycle must
+  be carried by a sort.
 
 ## Compatibility and reversibility
 
@@ -607,3 +617,7 @@ None blocks acceptance. Each has a default the owner can change.
 - 2026-12-22: oh my pi's reports go to a private collector, not to GitHub.
   This RFC sends them to the public tracker instead, and for that reason
   puts a person's reading before every send by default.
+- 2026-12-23: the send kernel and its laws landed, called by nothing (#886).
+  `Opened → Sending` was added to the lifecycle: the verdict allows a send
+  from `Opened`, and without the move its post would have left no record to
+  recover from after a crash.
