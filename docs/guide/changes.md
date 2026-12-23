@@ -8,6 +8,11 @@ This page is for someone pinned to one release who wants to upgrade on purpose. 
 
 A line marked **fix** changed an answer that was wrong; anything depending on the old answer was depending on the fault.
 
+## Unreleased
+
+- **The model keeps its reasoning between requests** ([#912](https://github.com/writfold-dev/writfold/issues/912)): each response's output items, encrypted reasoning among them, are journaled and sent back to the provider, account and model that made them. A session journaled by this version is not read by an earlier one. After `/model` or a change of sign-in they are dropped, and the transcript says `cache break`. A `--record` recording leaves the encrypted reasoning out.
+- **`/usage` says the cached share of the tokens in**, and the tokens written to the cache where the provider reports them. The journal's `usage` line also holds the seconds since the agent's previous request.
+
 ## v0.6.0-dev.88
 
 - **Security fix: a session no longer starts in your home folder.** Started there, or in a folder that holds it, the work tree was your home folder, so every contained command could read what the sandbox is meant to hide. It is refused, and says to start inside a project. A call can no longer ask for a folder that holds your home folder either (#936).

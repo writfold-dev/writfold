@@ -93,6 +93,16 @@ impl Driver {
     ) {
         // A failed response runs no call; the calls of one
         // response are one step, in the order written (#523).
+        if let Some(ModelStep::Again(why)) = steps.first() {
+            self.push(Event::ItemsDropped {
+                agent,
+                why: why.clone(),
+            });
+            // The same request again, built from what is left: it goes
+            // through the site again, and nothing new is released.
+            self.requests.push((agent, Vec::new()));
+            return;
+        }
         let failed = steps
             .iter()
             .any(|step| matches!(step, ModelStep::Failed(_)));
@@ -121,6 +131,11 @@ impl Driver {
                 ModelStep::Usage(used) => self.push(Event::ModelUsage { agent, used }),
                 ModelStep::Failed(reason) => self.push(Event::ModelFailed { agent, reason }),
                 ModelStep::Done => self.push(Event::ModelDone { agent }),
+                ModelStep::Items { items, mark } => {
+                    self.push(Event::ModelItems { agent, items, mark });
+                }
+                ModelStep::Dropped(why) => self.push(Event::ItemsDropped { agent, why }),
+                ModelStep::Again(_) => {}
             }
         }
         if let Some(at) = at {

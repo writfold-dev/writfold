@@ -223,8 +223,8 @@ fn differ(a: &Value, b: &Value, path: &mut String) -> bool {
     found
 }
 
-/// `text` with the key, key-shaped words, a bearer token and the long
-/// values of the environment taken out.
+/// `text` with the key, key-shaped words, a bearer token, the long values
+/// of the environment and the provider's opaque reasoning taken out.
 pub fn redact(text: &str, key: Option<&Secret>) -> String {
     let mut text = key.map_or_else(|| text.to_owned(), |key| key.hide(text));
     let mut values: Vec<String> = std::env::vars()
@@ -236,6 +236,7 @@ pub fn redact(text: &str, key: Option<&Secret>) -> String {
     for value in values {
         text = text.replace(&value, "[env]");
     }
+    let text = token_after(&text, "\"encrypted_content\":\"", false, |c| c != '"');
     let text = token_after(&text, "sk-", true, |c| {
         c.is_ascii_alphanumeric() || c == '-' || c == '_'
     });

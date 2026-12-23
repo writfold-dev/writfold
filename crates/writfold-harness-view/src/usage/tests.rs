@@ -2,6 +2,7 @@
 //! deliberate break that must fail it.
 use super::*;
 mod calendar;
+mod shares;
 
 use writfold_harness::{
     event::{Spent, Used, View},
@@ -66,6 +67,8 @@ fn session(dice: &mut Dice) -> (Scene, Vec<Spent>) {
                 input: dice.count(),
                 cached: dice.count(),
                 output: dice.count(),
+                written: None,
+                after: None,
             },
         };
         given.push(spent);
@@ -243,8 +246,10 @@ fn the_columns_line_up() {
             for line in table.iter().skip(1).filter(|line| !line.text.contains('─')) {
                 let words = ends(line, room);
                 for (at, (end, word)) in words.iter().enumerate() {
-                    let budget =
-                        word == "of" || words.get(at + 1).is_some_and(|(_, next)| next == "of");
+                    // `of` a child's budget, or the share after the count.
+                    let budget = word == "of"
+                        || (words.get(at + 1))
+                            .is_some_and(|(_, next)| next == "of" || next.starts_with('('));
                     let number = word.starts_with(|c: char| c.is_ascii_digit());
                     if *end > name && number && !budget {
                         assert!(columns.contains(end), "{width}: {word} in {:?}", line.text);
@@ -282,7 +287,9 @@ fn the_sum_row_is_the_sum_of_what_was_reported() {
         .collect();
         let rows = session::rows(&scene, &About::default(), room(100, wide));
         let last = table(&rows).last().map(|line| line.text.clone());
+        // The share is its own test.
         let got: Vec<String> = (last.unwrap_or_default().split_whitespace())
+            .filter(|word| !word.starts_with('('))
             .map(str::to_owned)
             .collect();
         assert_eq!(got, want);

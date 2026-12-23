@@ -8,11 +8,11 @@
 <text y="121" xml:space="preserve"><tspan x="34.8" fill="#E8B98A">▰</tspan><tspan x="43.2" fill="#66625B">▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱</tspan><tspan x="253.2" fill="#FAF8F2" font-weight="700">4%</tspan><tspan x="270.0" fill="#918D84"> used</tspan><tspan x="337.2" fill="#918D84">41.2k tokens · a cut is due at 120k</tspan></text>
 <text y="165" xml:space="preserve"><tspan x="34.8" fill="#FAF8F2" font-weight="700">This session</tspan><tspan x="421.2" fill="#918D84">requests and tokens, as the provider reported them</tspan></text>
 <text y="187" xml:space="preserve"><tspan x="34.8" fill="#918D84">agent   </tspan><tspan x="135.6" fill="#918D84">requests</tspan><tspan x="236.4" fill="#918D84">tokens in</tspan><tspan x="345.6" fill="#918D84">of them cached</tspan><tspan x="496.8" fill="#918D84">tokens out</tspan></text>
-<text y="209" xml:space="preserve"><tspan x="34.8" fill="#FAF8F2" font-weight="700">main    </tspan><tspan x="102.0" fill="#E8E4DA">          18       212.4k            180.1k          9.8k</tspan></text>
-<text y="231" xml:space="preserve"><tspan x="34.8" fill="#E8B98A">reviewer</tspan><tspan x="102.0" fill="#E8E4DA">     7 of 20        31.0k             24.2k          2.2k</tspan></text>
+<text y="209" xml:space="preserve"><tspan x="34.8" fill="#FAF8F2" font-weight="700">main    </tspan><tspan x="102.0" fill="#E8E4DA">          18       212.4k      180.1k (85%)          9.8k</tspan></text>
+<text y="231" xml:space="preserve"><tspan x="34.8" fill="#E8B98A">reviewer</tspan><tspan x="102.0" fill="#E8E4DA">     7 of 20        31.0k       24.2k (78%)          2.2k</tspan></text>
 <text y="253" xml:space="preserve"><tspan x="34.8" fill="#E8B98A">tester  </tspan><tspan x="102.0" fill="#E8E4DA">     2 of 20                                               </tspan><tspan x="597.6" fill="#918D84">not reported</tspan></text>
 <text y="275" xml:space="preserve"><tspan x="34.8" fill="#66625B">─────────────────────────────────────────────────────────────────</tspan></text>
-<text y="297" xml:space="preserve"><tspan x="34.8" fill="#918D84">reported</tspan><tspan x="102.0" fill="#E8E4DA">          27       243.4k            204.3k         12.0k</tspan></text>
+<text y="297" xml:space="preserve"><tspan x="34.8" fill="#918D84">reported</tspan><tspan x="102.0" fill="#E8E4DA">          27       243.4k      204.3k (84%)         12.0k</tspan></text>
 <text y="341" xml:space="preserve"><tspan x="34.8" fill="#FAF8F2" font-weight="700">Sign-in</tspan></text>
 <text y="363" xml:space="preserve"><tspan x="34.8" fill="#918D84">OpenAI · Using ChatGPT plan · see and limit its use at https://chatgpt.com/settings/usage</tspan></text>
 <text y="429" xml:space="preserve"><tspan x="18.0" fill="#918D84">{dim:usage · session · ← → tab · esc or q back}</tspan></text>

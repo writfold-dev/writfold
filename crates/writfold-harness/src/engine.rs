@@ -352,6 +352,10 @@ impl Engine {
                 verdict,
             } => self.verdict(agent, site, consult, call, verdict, &mut out),
             Event::ModelText { agent, text } => self.text(agent, text, &mut out),
+            Event::ModelItems { .. } => {}
+            Event::ItemsDropped { agent, why } => {
+                out.push(Command::Show(View::Notice { agent, text: why }));
+            }
             Event::ModelCall {
                 agent,
                 tool,

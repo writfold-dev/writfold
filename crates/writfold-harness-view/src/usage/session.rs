@@ -13,7 +13,10 @@ use crate::{
     scene::{AgentRow, Scene},
     status::percent,
 };
-use writfold_harness::{event::Spent, id::AgentId};
+use writfold_harness::{
+    event::{Spent, Used},
+    id::AgentId,
+};
 
 /// The cells of the context meter, and under [`WIDE`] columns.
 const METER: (usize, usize) = (24, 12);
@@ -162,7 +165,25 @@ fn summed(asked: &[&AgentRow]) -> Spent {
     sum
 }
 
-fn entry(name: (String, Tone), spent: &Spent, cached: bool) -> Entry {
+/// The share of the input that was read from the cache, in whole percents:
+/// shown only where the provider reported both counts. Neither `100%` nor
+/// `0%` is said of a count that is not all or nothing.
+fn share(used: Used) -> Option<u64> {
+    let (input, cached) = (used.input.filter(|input| *input > 0)?, used.cached?);
+    let percents = cached
+        .saturating_mul(100)
+        .saturating_add(input.div_euclid(2))
+        .checked_div(input)?;
+    Some(match () {
+        () if cached == 0 => 0,
+        () if cached >= input => 100,
+        () => percents.clamp(1, 99),
+    })
+}
+
+/// `whole` is false for a sum that lacks some response's cached count: a
+/// share of it would read low.
+fn entry(name: (String, Tone), spent: &Spent, cached: bool, whole: bool) -> Entry {
     let used = spent.used;
     let number = |count: Option<u64>| count.map_or_else(String::new, short);
     let requests = match spent.granted {
@@ -176,7 +197,10 @@ fn entry(name: (String, Tone), spent: &Spent, cached: bool) -> Entry {
         numbers: [
             requests,
             number(used.input),
-            number(used.cached),
+            match share(used).filter(|_| whole) {
+                Some(share) => format!("{} ({share}%)", number(used.cached)),
+                None => number(used.cached),
+            },
             number(used.output),
         ],
         short_of: missing,
@@ -297,10 +321,17 @@ fn table(out: &mut Vec<Line>, asked: &[&AgentRow], room: Room) {
                 Some(_) => Tone::Amber,
             };
             let name = crate::decide::escape(&row.name);
-            entry((name, tone), &row.spent, cached)
+            entry((name, tone), &row.spent, cached, true)
         })
         .collect();
-    let sum = entry(("reported".to_owned(), Tone::Dim), &summed(asked), cached);
+    let whole =
+        (asked.iter()).all(|row| row.spent.used.input.is_none() || row.spent.used.cached.is_some());
+    let sum = entry(
+        ("reported".to_owned(), Tone::Dim),
+        &summed(asked),
+        cached,
+        whole,
+    );
     let mut all = entries;
     all.push(sum);
     let columns = Columns::fitted(&all, room);
@@ -321,6 +352,13 @@ fn table(out: &mut Vec<Line>, asked: &[&AgentRow], room: Room) {
     let numbers = sum.numbers.each_ref().map(|n| (n.as_str(), Tone::Plain));
     let line = columns.line((&sum.name.0, sum.name.1), numbers, room);
     marked(out, line, false, room);
+    if let Some(written) = summed(asked).used.written {
+        let text = format!(
+            "{} of the tokens in were written to the cache",
+            short(written)
+        );
+        said(out, Tone::Dim, &text, room);
+    }
 }
 
 fn sign_in(out: &mut Vec<Line>, about: &About, room: Room) {

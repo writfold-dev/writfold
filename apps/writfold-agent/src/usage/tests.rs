@@ -15,6 +15,8 @@ fn used(input: Option<u64>, cached: Option<u64>, output: Option<u64>) -> Used {
         input,
         cached,
         output,
+        written: None,
+        after: None,
     }
 }
 

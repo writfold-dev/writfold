@@ -9,6 +9,8 @@ mod live;
 mod loopback;
 mod parallel;
 mod plan;
+mod prefix;
+mod replayed;
 mod resume;
 mod schema;
 mod tape;

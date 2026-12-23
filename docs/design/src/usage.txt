@@ -112,11 +112,11 @@ x   {am:▰}{f:▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱�
 x
 x   {b:This session}                                  {dim:requests and tokens, as the provider reported them}
 x   {dim:agent   }    {dim:requests}    {dim:tokens in}    {dim:of them cached}    {dim:tokens out}
-x   {b:main    }          18       212.4k            180.1k          9.8k
-x   {am:reviewer}     7 of 20        31.0k             24.2k          2.2k
+x   {b:main    }          18       212.4k      180.1k (85%)          9.8k
+x   {am:reviewer}     7 of 20        31.0k       24.2k (78%)          2.2k
 x   {am:tester  }     2 of 20                                               {dim:not reported}
 x   {f:─────────────────────────────────────────────────────────────────}
-x   {dim:reported}          27       243.4k            204.3k         12.0k
+x   {dim:reported}          27       243.4k      204.3k (84%)         12.0k
 x
 x   {b:Sign-in}
 x   {dim:OpenAI · Using ChatGPT plan · see and limit its use at https://chatgpt.com/settings/usage}
@@ -263,11 +263,11 @@ d   #.......................  4% used   41.2k tokens - a cut is due at 120k
 d
 d   This session                                  requests and tokens, as the provider reported them
 d   agent       requests    tokens in    of them cached    tokens out
-d   main              18       212.4k            180.1k          9.8k
-d   reviewer     7 of 20        31.0k             24.2k          2.2k
+d   main              18       212.4k      180.1k (85%)          9.8k
+d   reviewer     7 of 20        31.0k       24.2k (78%)          2.2k
 d   tester       2 of 20                                               not reported
 d   -----------------------------------------------------------------
-d   reported          27       243.4k            204.3k         12.0k
+d   reported          27       243.4k      204.3k (84%)         12.0k
 d
 d   Sign-in
 d   OpenAI - Using ChatGPT plan - see and limit its use at https://chatgpt.com/settings/usage
@@ -296,8 +296,8 @@ x {f:─────────────────────────
 x
 x   {b:This session}                                  {dim:requests and tokens, as the provider reported them}
 x   {dim:agent   }    {dim:requests}    {dim:tokens in}    {dim:of them cached}    {dim:tokens out}
-x   {b:main    }          18       212.4k            180.1k          9.8k
-x   {am:reviewer}     7 of 20        31.0k             24.2k          2.2k
+x   {b:main    }          18       212.4k      180.1k (85%)          9.8k
+x   {am:reviewer}     7 of 20        31.0k       24.2k (78%)          2.2k
 x   {am:tester  }     2 of 20                                               {dim:not reported}
 x   {am:docs    }     4 of 20        18.0k              9.0k           700
 x   {f:─────────────────────────────────────────────────────────────────}

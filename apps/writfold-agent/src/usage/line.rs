@@ -24,6 +24,7 @@ pub struct Line {
     pub unreported: u64,
     pub input: Option<u64>,
     pub cached: Option<u64>,
+    pub written: Option<u64>,
     pub output: Option<u64>,
     /// The limits the response stated (#880), kept as they were written.
     pub stated: Option<Value>,
@@ -41,6 +42,7 @@ impl Line {
             unreported: u64::from(used.input.is_none() && used.output.is_none()),
             input: used.input,
             cached: used.cached,
+            written: used.written,
             output: used.output,
             stated: None,
         }
@@ -68,6 +70,7 @@ impl Line {
         put("unreported", unreported.filter(|n| *n > 0).map(Value::from));
         put("in", self.input.map(Value::from));
         put("cached", self.cached.map(Value::from));
+        put("written", self.written.map(Value::from));
         put("out", self.output.map(Value::from));
         put("stated", self.stated.clone());
         Value::Object(keys).to_string()
@@ -94,6 +97,7 @@ impl Line {
             },
             input,
             cached: count("cached"),
+            written: count("written"),
             output,
             stated: value.get("stated").cloned(),
         })

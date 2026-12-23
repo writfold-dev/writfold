@@ -22,6 +22,9 @@ pub struct Reply {
     pub text: String,
     pub calls: Vec<Called>,
     pub used: Used,
+    /// Every output item, in order, as it is sent back (#912): the
+    /// provider's JSON without `status`.
+    pub items: Vec<String>,
 }
 
 /// A response that did not: what it said before, and why it ended.
@@ -51,7 +54,9 @@ fn used(usage: &Value) -> Used {
         total: usage["total_tokens"].as_u64().or_else(parts),
         input,
         cached: usage["input_tokens_details"]["cached_tokens"].as_u64(),
+        written: usage["input_tokens_details"]["cache_write_tokens"].as_u64(),
         output,
+        after: None,
     }
 }
 
@@ -86,8 +91,15 @@ impl Reader {
             "response.output_item.added" if value["item"]["type"] == "function_call" => {
                 self.open.extend(index);
             }
-            "response.output_item.done" if value["item"]["type"] == "function_call" => {
-                self.done(index, &value["item"]);
+            "response.output_item.done" => {
+                let mut item = value["item"].clone();
+                if let Some(fields) = item.as_object_mut() {
+                    fields.remove("status");
+                    self.reply.items.push(item.to_string());
+                }
+                if value["item"]["type"] == "function_call" {
+                    self.done(index, &value["item"]);
+                }
             }
             "response.completed" => {
                 self.reply.used = used(&value["response"]["usage"]);

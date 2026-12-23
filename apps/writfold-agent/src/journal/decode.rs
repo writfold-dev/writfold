@@ -205,6 +205,7 @@ fn event(body: &Value) -> Result<Event, String> {
                 .map(wanted)
                 .collect::<Result<_, _>>()?,
         },
+        "model_items" | "items_dropped" => super::released::replayed(key, v, agent(v, "agent")?)?,
         "usage" => Event::ModelUsage {
             agent: agent(v, "agent")?,
             used: super::released::used(v),

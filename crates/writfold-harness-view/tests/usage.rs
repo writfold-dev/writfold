@@ -44,6 +44,8 @@ fn scene(agents: &[Agent]) -> Scene {
             input: *input,
             cached: *cached,
             output: *output,
+            written: None,
+            after: None,
         };
         scene.apply(&View::Usage {
             agent,

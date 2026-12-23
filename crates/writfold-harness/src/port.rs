@@ -25,6 +25,16 @@ pub enum ModelStep {
     /// is interrupted, never settled.
     Failed(String),
     Done,
+    /// The response's output items, to be journaled with it (#912).
+    Items {
+        items: Vec<String>,
+        mark: String,
+    },
+    /// Kept items are not sent again, and why.
+    Dropped(String),
+    /// Nothing was answered: the kept items were refused and are gone.
+    /// The request is built again, asked of the site again and sent.
+    Again(String),
 }
 
 /// One thing that passed between the engine and a model in an earlier
@@ -34,7 +44,14 @@ pub enum Past<'a> {
     /// What a request carried to the model.
     Released(&'a [Released]),
     /// What a completed response said, with the calls it asked for.
-    Said { text: &'a str, calls: &'a [Wanted] },
+    Said {
+        text: &'a str,
+        calls: &'a [Wanted],
+        /// The response's output items and their mark, when journaled.
+        items: Option<(&'a [String], &'a str)>,
+    },
+    /// The agent's kept output items stopped being sent here.
+    Dropped,
 }
 
 /// A model. It sees only what was released to it.

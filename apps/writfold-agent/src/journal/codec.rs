@@ -114,6 +114,8 @@ pub fn applied(event: &Event) -> Value {
         } => json!({"verdict": {"agent": agent.0, "site": site.name(), "consult": consult.0,
                     "call": call.map(|id| id.0), "verdict": verdict(said)}}),
         Event::ModelText { agent, text } => json!({"text": {"agent": agent.0, "text": text}}),
+        Event::ModelItems { agent, items, mark } => super::released::items(agent.0, items, mark),
+        Event::ItemsDropped { agent, why } => super::released::dropped(agent.0, why),
         Event::ModelCall {
             agent,
             tool,
