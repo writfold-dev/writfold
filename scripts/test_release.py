@@ -7,6 +7,8 @@ gh, cargo or a gate. Run by the quality gate: python3 scripts/test_release.py
 """
 from __future__ import annotations
 
+import contextlib
+import io
 import importlib.machinery
 import importlib.util
 import json
@@ -767,6 +769,41 @@ class CoreMutants(unittest.TestCase):
             self.assertEqual(calls, [("python3", "laws/core_mutants.py", "--stale", "c0ffee")])
             release.sh = lambda *args, **_: ""
             self.assertEqual(release.core_mutants("ship"), "all")
+
+
+class CoreMutantFailure(unittest.TestCase):
+    """A failed core mutant keeps tauten from recording the claims: in the
+    first claims run of v0.6.0-dev.87 the gate failed on this line, and the
+    claims were recorded."""
+    LINE = ("FAIL core grants-law-join: expected ['Calculus.Grants.meet_exact'] to fail, got "
+            "['Calculus.Grants.lend_narrow', 'Calculus.Grants.meet_exact']\n")
+    STAGE = "[10278s] core mutants: those whose entry or calculus cone changed since the record\n"
+
+    def results(self, output: str, status: int) -> list[dict]:
+        path = HERE.parent / "proofs/tauten_gate.py"
+        spec = importlib.util.spec_from_file_location("tauten_gate", path)
+        gate = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(gate)
+        said = io.StringIO()
+        with contextlib.redirect_stdout(said):
+            gate.core_failure(output, status)
+        return [json.loads(line.removeprefix("TAUTEN-PROOFS ")) for line in said.getvalue().splitlines()]
+
+    def test_the_line_is_reported_and_the_record_is_refused(self):
+        mutant, refused = self.results(self.STAGE + self.LINE, 1)
+        self.assertEqual((mutant["mutant"], mutant["status"]), ("grants-law-join", "survived"))
+        self.assertIn("Calculus.Grants.lend_narrow", mutant["detail"])
+        # tauten writes no record when a stage named `preflight` is not ok.
+        self.assertEqual((refused["stage"], refused["status"]), ("preflight", "fail"))
+        self.assertIn("grants-law-join", refused["detail"])
+
+    def test_a_stage_that_fails_without_such_a_line_is_refused_too(self):
+        (refused,) = self.results(self.STAGE + "FAIL: calculus claims no core mutant names\n", 1)
+        self.assertEqual(refused["stage"], "preflight")
+
+    def test_nothing_is_refused_when_the_gate_passes_or_fails_earlier(self):
+        self.assertEqual(self.results(self.STAGE + "[9s] proofs gate: OK\n", 0), [])
+        self.assertEqual(self.results("FAIL run-x: unexpected failing theorems\n", 1), [])
 
 
 class AtRisk(unittest.TestCase):
