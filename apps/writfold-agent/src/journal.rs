@@ -24,6 +24,7 @@ mod setup;
 mod shows;
 pub(crate) mod stated;
 mod stood;
+mod tasks;
 #[cfg(test)]
 mod tests;
 mod told;
@@ -227,6 +228,13 @@ impl FileJournal {
 impl Journal for FileJournal {
     fn applied(&mut self, event: &Event) -> Result<(), String> {
         self.write(&codec::applied(event), false)
+    }
+
+    fn durable(&mut self) -> Result<(), String> {
+        if let Some(why) = &self.broken {
+            return Err(format!("an earlier write failed: {why}"));
+        }
+        self.file.0.sync_data().map_err(|why| why.to_string())
     }
 
     fn intent(&mut self, call: &Call) -> Result<(), String> {

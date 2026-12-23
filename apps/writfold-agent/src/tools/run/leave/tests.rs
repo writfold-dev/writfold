@@ -168,3 +168,51 @@ fn nothing_outlives_the_harness() -> TestResult {
     ended(&mut left, PATIENCE)?;
     Ok(())
 }
+
+/// The variable that makes [`a_harness_to_be_killed`] one: the line to leave
+/// running, in the sandbox when it starts with `contained:`.
+const LEAVE: &str = "WRITFOLD_TEST_LEAVE";
+
+/// Not a test of its own: [`the_harness_killed_takes_its_tasks_with_it`]
+/// runs it as another process, to be killed.
+#[test]
+fn a_harness_to_be_killed() -> TestResult {
+    let Ok(line) = std::env::var(LEAVE) else {
+        return Ok(());
+    };
+    let _held = match line.strip_prefix("contained:") {
+        Some(line) => contained(line)?.map(|(dir, left)| (Some(dir), left)),
+        None => Some((None, bare(&line)?)),
+    };
+    std::thread::sleep(Duration::from_secs(60));
+    Ok(())
+}
+
+/// SIGKILL: nothing of the harness runs again, so only the watcher (and, in
+/// a sandbox, the sandbox's end) can end the group. Within a second.
+#[test]
+fn the_harness_killed_takes_its_tasks_with_it() -> TestResult {
+    let this = std::env::current_exe().map_err(|why| why.to_string())?;
+    let mut lines = vec![(mark(4), format!("sleep {} & wait", mark(4)))];
+    if sandbox::available() {
+        let line = format!("contained:setsid sleep {} & sleep 600", mark(5));
+        lines.push((mark(5), line));
+    }
+    for (mark, line) in lines {
+        // The mark names this process, which the other one is not.
+        let mut harness = Command::new(&this)
+            .args(["--exact", "tools::run::leave::tests::a_harness_to_be_killed"])
+            .env(LEAVE, line)
+            .stdout(Stdio::null())
+            .spawn()
+            .map_err(|why| why.to_string())?;
+        let ran = until("it runs", || alive(&mark));
+        harness.kill().map_err(|why| why.to_string())?;
+        let killed = Instant::now();
+        harness.wait().map_err(|why| why.to_string())?;
+        ran?;
+        until("it is gone", || !alive(&mark))?;
+        assert!(killed.elapsed() < Duration::from_secs(1), "{mark}");
+    }
+    Ok(())
+}

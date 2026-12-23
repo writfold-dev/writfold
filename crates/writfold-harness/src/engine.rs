@@ -50,6 +50,7 @@ mod session;
 mod slots;
 pub mod spawn_args;
 mod spent;
+pub mod tasks;
 pub use agents::Permit;
 pub use session::reason as ended_word;
 mod turns;
@@ -242,6 +243,7 @@ pub struct Engine {
     next_call: u64,
     next_consult: u64,
     next_agent: u32,
+    tasks: tasks::Roster,
     /// Which agent each call belongs to.
     owners: BTreeMap<CallId, AgentId>,
     /// The instruction files the host said it loaded (#846).
@@ -440,6 +442,7 @@ impl Engine {
             Event::AuthChanged { .. } => {}
             Event::Resumed => self.resumed(&mut out),
             Event::Counted { agent, tally } => self.counted(agent, tally, &mut out),
+            Event::Task(fact) => self.task_fact(*fact, &mut out),
         }
         self.start_waiting(&mut out);
         self.tidy_asks(&mut out);

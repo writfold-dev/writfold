@@ -54,6 +54,7 @@ impl Engine {
 
     /// The edge closes the session, with how the main turn ended.
     pub(crate) fn session_end(&mut self, how: Option<Ended>, out: &mut Vec<Command>) {
+        self.end_tasks(out);
         self.session_site(Site::SessionEnd, Some(reason(how).to_owned()), out);
     }
 

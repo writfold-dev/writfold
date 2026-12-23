@@ -3,6 +3,7 @@
 //! failed write refuses every later intent.
 mod children;
 mod stated;
+mod tasks;
 use super::*;
 use children::chose;
 use stated::{stated, usage};
@@ -228,6 +229,7 @@ fn every_kind() -> Vec<Event> {
     .into_iter()
     .chain(answers())
     .chain(session_events())
+    .chain(tasks::events())
     .collect()
 }
 

@@ -1,0 +1,240 @@
+//! The session's background tasks (#989): the roster, and each fact applied
+//! to it through `native::task`, which decides. Nothing here does.
+use super::Engine;
+use crate::event::{Command, TaskFact, TaskOrder};
+use crate::id::{AgentId, CallId};
+use writfold_core::guard::Fact;
+use writfold_core::native::approval::Folder;
+use writfold_core::native::grants::Effect;
+use writfold_core::native::run::{Approved, Worker};
+use writfold_core::native::task::{self, Asked, Limits, Place, Start, Stopper};
+
+/// Tasks running at once, in the session and for one agent.
+pub const LIMITS: Limits = Limits {
+    session: 4,
+    agent: 2,
+};
+
+/// A task's life, in seconds.
+pub const LIFE_S: u64 = 8 * 60 * 60;
+
+/// One task of the session, running or ended.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct Held {
+    pub task: task::Task,
+    /// The call that started it, and its command line.
+    pub call: CallId,
+    pub command: String,
+    /// The ignored folders it may write.
+    pub writable: Vec<String>,
+    pub network: bool,
+}
+
+/// The session's tasks, in the order they started.
+#[derive(Clone, Debug, Default, Eq, PartialEq)]
+pub struct Roster {
+    held: Vec<Held>,
+    /// The session ended and has not resumed: no task starts.
+    over: bool,
+}
+
+impl Roster {
+    fn all(&self) -> Vec<task::Task> {
+        self.held.iter().map(|held| held.task).collect()
+    }
+}
+
+/// What a [`TaskFact::Start`] carries, besides its call.
+struct Wants {
+    asked: (bool, writfold_core::native::run::Reach, bool),
+    writes_named: bool,
+    ignored: Vec<String>,
+}
+
+impl Engine {
+    /// The session's tasks.
+    pub fn tasks(&self) -> &[Held] {
+        &self.tasks.held
+    }
+
+    pub(crate) fn task_fact(&mut self, fact: TaskFact, out: &mut Vec<Command>) {
+        match fact {
+            TaskFact::Start {
+                call,
+                contained,
+                reach,
+                approved,
+                writes_named,
+                ignored,
+            } => {
+                let wants = Wants {
+                    asked: (contained, reach, approved),
+                    writes_named,
+                    ignored,
+                };
+                self.task_start(call, wants, out);
+            }
+            TaskFact::Exited { id, code, whole } => {
+                self.task_event(task::Event::Exit { id, code, whole }, out);
+            }
+            TaskFact::Stop { id, by } => {
+                if self.may_stop(id, by) {
+                    let by = by.map_or(Stopper::Operator, |agent| {
+                        Stopper::Agent(u64::from(agent.0))
+                    });
+                    self.task_event(task::Event::Stop { id, by }, out);
+                }
+            }
+            TaskFact::Clock { id, ran_s } => {
+                let event = task::Event::Clock {
+                    id,
+                    ran: ran_s,
+                    limit: LIFE_S,
+                };
+                self.task_event(event, out);
+            }
+        }
+    }
+
+    /// The running call `call` asks to leave its command running.
+    fn task_start(&mut self, call: CallId, wants: Wants, out: &mut Vec<Command>) {
+        let owner = self.owners.get(&call).copied();
+        let Some((agent, pos)) = owner.and_then(|id| self.running_at(id, call)) else {
+            return;
+        };
+        if self.tasks.held.iter().any(|held| held.call == call) {
+            return;
+        }
+        let Some(state) = self.agents.get(&agent) else {
+            return;
+        };
+        let Some(command) = state.calls.get(pos).map(|held| held.call.subject.clone()) else {
+            return;
+        };
+        let (contained, reach, approved) = wants.asked;
+        let asked = Asked {
+            worker: Worker::Writer,
+            held: self.held_for(agent, Effect::Write),
+            contained: if contained { Fact::Met } else { Fact::Unmet },
+            reach,
+            approved: Approved {
+                write: approved,
+                network: approved,
+                folders: approved,
+                outside: approved,
+            },
+        };
+        let named = [Folder {
+            path: Vec::new(),
+            write: wants.writes_named,
+            secret: false,
+        }];
+        let ignored: Vec<u64> = (0..wants.ignored.len())
+            .filter_map(|at| u64::try_from(at).ok())
+            .collect();
+        let place = Place {
+            owner: u64::from(agent.0),
+            owner_live: !state.finished,
+            session_live: !self.tasks.over,
+            limits: LIMITS,
+        };
+        let order = match task::start(asked, &named, &ignored, &self.tasks.all(), place) {
+            Start::Refused(why) => TaskOrder::Refused { call, why },
+            Start::Started {
+                id,
+                writable,
+                network,
+            } => {
+                let writable: Vec<String> = writable
+                    .into_iter()
+                    .filter_map(|at| wants.ignored.get(usize::try_from(at).ok()?).cloned())
+                    .collect();
+                self.tasks.held.push(Held {
+                    task: task::Task {
+                        id,
+                        owner: place.owner,
+                        state: task::State::Running,
+                        told: false,
+                    },
+                    call,
+                    command: command.clone(),
+                    writable: writable.clone(),
+                    network,
+                });
+                TaskOrder::Start {
+                    call,
+                    id,
+                    command,
+                    writable,
+                    network,
+                }
+            }
+        };
+        out.push(Command::Task(order));
+    }
+
+    /// Whether `by` (the operator when `None`) may stop task `id`.
+    fn may_stop(&self, id: u64, by: Option<AgentId>) -> bool {
+        let Some(held) = self.tasks.held.iter().find(|held| held.task.id == id) else {
+            return false;
+        };
+        let Some(actor) = by else {
+            return true;
+        };
+        let parent = |agent: u64| {
+            let id = AgentId(u32::try_from(agent).ok()?);
+            let (parent, _) = self.agents.get(&id)?.parent?;
+            Some(u64::from(parent.0))
+        };
+        let above: Vec<u64> =
+            std::iter::successors(parent(held.task.owner), |&agent| parent(agent))
+                .take(self.agents.len())
+                .collect();
+        task::may(u64::from(actor.0), held.task.owner, &above)
+    }
+
+    /// Apply `event` to every task. One that ends by it, other than by its
+    /// own exit, is to be killed.
+    fn task_event(&mut self, event: task::Event, out: &mut Vec<Command>) {
+        let decided = !matches!(event, task::Event::Exit { .. });
+        for held in &mut self.tasks.held {
+            let running = task::takes(held.task);
+            held.task = task::apply(held.task, event);
+            if decided && running && !task::takes(held.task) {
+                out.push(Command::Task(TaskOrder::Kill { id: held.task.id }));
+            }
+        }
+    }
+
+    /// A child ended: its tasks end with it.
+    pub(super) fn end_tasks_of(&mut self, agent: AgentId, out: &mut Vec<Command>) {
+        if agent != AgentId::MAIN {
+            self.task_event(task::Event::OwnerEnded(u64::from(agent.0)), out);
+        }
+    }
+
+    /// The session closes: every task ends. A session that never had one
+    /// keeps nothing of it, and its resume says nothing new.
+    pub(super) fn end_tasks(&mut self, out: &mut Vec<Command>) {
+        self.tasks.over = !self.tasks.held.is_empty();
+        self.task_event(task::Event::SessionEnded, out);
+    }
+
+    /// The session resumes: what still ran is lost, and only the main agent
+    /// goes on, so a child's untold ends are its.
+    pub(super) fn resume_tasks(&mut self) {
+        self.tasks.over = false;
+        for held in &mut self.tasks.held {
+            let main = held.task.owner == u64::from(AgentId::MAIN.0);
+            held.task = task::resumed(held.task, main);
+        }
+    }
+
+    /// Whether a resume has something to close among the tasks.
+    pub(crate) fn tasks_left_open(&self) -> bool {
+        (self.tasks.held.iter()).any(|held| {
+            let main = held.task.owner == u64::from(AgentId::MAIN.0);
+            task::resumed(held.task, main) != held.task
+        }) || self.tasks.over
+    }
+}

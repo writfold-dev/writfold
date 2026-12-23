@@ -214,6 +214,12 @@ pub trait Tools: Sync {
     /// calls with the reason.
     fn grow(&self, _agent: AgentId, _number: u64) {}
 
+    /// Carry out an order about a background task (#989). A host that runs
+    /// none says so.
+    fn task(&self, _order: &crate::event::TaskOrder) -> Result<(), String> {
+        Err("this host leaves no command running".into())
+    }
+
     /// Whether a call the model asked for needs the network without
     /// saying so in its arguments (a `kb gate run` of a gate that declares
     /// it, #456). The answer is journaled with the call and is never asked
@@ -244,6 +250,13 @@ pub trait Journal {
     fn applied(&mut self, event: &Event) -> Result<(), String>;
     /// `call` is about to run: its intent is durable when this returns `Ok`.
     fn intent(&mut self, call: &Call) -> Result<(), String>;
+
+    /// Everything written so far is on disk. A journal that keeps nothing
+    /// has nothing to lose.
+    fn durable(&mut self) -> Result<(), String> {
+        Ok(())
+    }
+
     /// A call was released (#527): one line for it, with its call id. The
     /// manifest of a child's report counts these lines and nothing else.
     fn released(&mut self, release: &crate::engine::report::Release) -> Result<(), String>;
