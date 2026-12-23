@@ -1,9 +1,9 @@
 //! What a report can be about: the names the binary declares.
 
 /// The harness's tools.
-const TOOLS: [&str; 14] = [
-    "ask", "commit", "create", "deliver", "edit", "gate", "kb", "mail", "plan", "read", "run",
-    "search", "skill", "spawn",
+const TOOLS: [&str; 18] = [
+    "adopt", "ask", "commit", "create", "deliver", "edit", "gate", "kb", "mail", "plan", "publish",
+    "read", "report", "run", "search", "skill", "spawn", "web",
 ];
 
 /// Where a guard judges.
@@ -53,6 +53,12 @@ const VERBS: [&str; 34] = [
     "status",
     "vocab",
 ];
+
+/// Whether `about` is stored as it is written.
+#[must_use]
+pub fn declared(about: &str) -> bool {
+    resolve(about).1.is_none()
+}
 
 /// The name stored for `about`: itself when Writfold declares it, else
 /// `other`, with the name for the title.

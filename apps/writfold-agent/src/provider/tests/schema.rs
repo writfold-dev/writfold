@@ -255,3 +255,15 @@ fn a_reports_model_is_the_hosts_to_say() -> Result<(), String> {
     assert_eq!(decode("report", &again)?, call);
     Ok(())
 }
+
+/// A report about any tool of the harness is filed under its name (#889).
+#[test]
+fn every_tool_is_a_name_a_report_knows() {
+    for def in definitions() {
+        let name = def["name"].as_str().unwrap_or_default();
+        assert!(
+            writfold_kb::report::declared(name),
+            "{name}: not in report/about.rs"
+        );
+    }
+}

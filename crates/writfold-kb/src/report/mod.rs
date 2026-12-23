@@ -19,6 +19,7 @@ mod settings;
 mod store;
 mod verb;
 
+pub use about::declared;
 pub use fingerprint::fingerprint;
 pub use keep::{Kept, keep, keep_in, waiting};
 pub use posted::{TRACKER, body, title};
