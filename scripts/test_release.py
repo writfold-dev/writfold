@@ -758,7 +758,9 @@ class UnitGroups(unittest.TestCase):
             cut.where.lane = 0
             said: list[str] = []
             with mock.patch.object(cut, "say", said.append), cut.progress("unit"):
-                time.sleep(0.4)
+                until = time.monotonic() + 60  # a busy machine starts the fake docker late
+                while not said and time.monotonic() < until:
+                    time.sleep(0.05)
             self.assertEqual(said[0], "unit gate: 7/9 test groups done")
 
 
