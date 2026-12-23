@@ -2,6 +2,7 @@
 //! guards and plans judge the second clone, never the first one the
 //! run was started in (its recorded worktree). The recorded worktree is
 //! still the subject when the KB is kept in its own repository.
+mod own_home;
 
 mod second_clone;
 

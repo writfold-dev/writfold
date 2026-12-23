@@ -4,6 +4,7 @@
 //! document's exit is the worst part's; and the whole document for the
 //! `fixtures/kb/basic` run matches its golden (`WRITFOLD_BLESS=1` rewrites
 //! it).
+mod own_home;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
@@ -39,7 +40,7 @@ fn copy(from: &Path, to: &Path) -> Result {
 }
 
 fn command(dir: &Path, program: &str) -> Command {
-    let mut c = Command::new(program);
+    let mut c = crate::own_home::command(program);
     c.current_dir(dir)
         .env("HOME", dir)
         .env("GIT_CONFIG_GLOBAL", "/dev/null")

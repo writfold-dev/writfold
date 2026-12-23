@@ -1,4 +1,8 @@
 use super::*;
+use std::time::Duration;
+
+/// Far longer than a write takes.
+const WRITTEN: Duration = Duration::from_secs(60);
 
 fn home(name: &str) -> std::io::Result<writfold_runtime::testdir::Dir> {
     writfold_runtime::testdir::Dir::new(&format!("recall-{name}"))
@@ -64,6 +68,7 @@ fn prompts_persist_in_a_private_file_and_come_back_in_the_next_session() -> std:
     first.remember("fix the timeout\nand the retry");
     first.remember("a secret is sk-live-0123456789");
     first.remember("second");
+    assert!(first.pending().is_some_and(|p| p.wait(WRITTEN)));
     let file = dir.join(".config/writfold/history");
     use std::os::unix::fs::PermissionsExt;
     let mode = std::fs::metadata(&file)
@@ -102,11 +107,52 @@ fn a_secret_found_in_the_file_is_dropped_and_the_history_is_capped() -> std::io:
     for n in 0..(CAP * 2) {
         recall.remember(&format!("later {n}"));
     }
+    assert!(recall.pending().is_some_and(|p| p.wait(WRITTEN)));
     let kept = std::fs::read_to_string(&file)
         .unwrap_or_default()
         .lines()
         .count();
     assert!(kept <= CAP * 2, "{kept}");
     assert_eq!(recall.entries.len(), CAP);
+    Ok(())
+}
+
+/// A history that cannot be written to for now: a FIFO with no reader holds
+/// whoever opens it, as a stalled disk does.
+#[test]
+fn sending_a_prompt_does_not_wait_for_the_disk_and_the_order_is_kept() -> std::io::Result<()> {
+    let dir = home("stalled")?;
+    let file = dir.join(".config/writfold/history");
+    std::fs::create_dir_all(file.parent().unwrap_or(&dir))?;
+    let mut recall = Recall::open(&dir);
+    let made = writfold_runtime::testdir::command("mkfifo")
+        .arg(&file)
+        .status()?;
+    assert!(made.success());
+    let (sent, heard) = std::sync::mpsc::channel();
+    std::thread::spawn(move || {
+        recall.remember("one");
+        recall.remember("two");
+        drop(sent.send(recall));
+    });
+    let recall = heard
+        .recv_timeout(Duration::from_secs(20))
+        .map_err(std::io::Error::other)?;
+    let pending = recall.pending().unwrap_or_default();
+    // Leaving waits its short time and no longer.
+    assert!(!pending.wait(Duration::from_millis(50)));
+    // Open for both, so a writer between two reads loses nothing.
+    let mut from = std::io::BufReader::new(
+        std::fs::OpenOptions::new()
+            .read(true)
+            .write(true)
+            .open(&file)?,
+    );
+    let mut read = String::new();
+    for _ in 0..2 {
+        std::io::BufRead::read_line(&mut from, &mut read)?;
+    }
+    assert_eq!(read, "\"one\"\n\"two\"\n");
+    assert!(pending.wait(WRITTEN));
     Ok(())
 }

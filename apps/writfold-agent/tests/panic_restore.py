@@ -16,7 +16,9 @@ import sys
 import termios
 import time
 
-PROBE = os.path.abspath(sys.argv[1])
+import own_home
+
+PROBE = own_home.binary(1)
 ENTER = [b'\x1b[?2004h', b'\x1b[?25l', b'\x1b[?1000h\x1b[?1006h', b'\x1b[?1049h']
 # What a restore writes: overlay left, mouse and paste off, cursor shown.
 RESTORE = [b'\x1b[?1049l', b'\x1b[?1000l\x1b[?1006l', b'\x1b[?2004l', b'\x1b[?25h']

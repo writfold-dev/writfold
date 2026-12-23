@@ -5,7 +5,7 @@
     reason = "shared by several test binaries; each one uses only part of it"
 )]
 use std::path::{Path, PathBuf};
-use std::process::{Command, Output};
+use std::process::Output;
 
 pub type Result<T = ()> = std::result::Result<T, Box<dyn std::error::Error>>;
 pub const WRITFOLD: &str = env!("CARGO_BIN_EXE_writfold");
@@ -25,7 +25,7 @@ impl Drop for Kb {
 }
 
 pub fn git(dir: &Path, args: &[&str]) -> Result<Output> {
-    Ok(Command::new("git")
+    Ok(crate::own_home::command("git")
         .current_dir(dir)
         .env("GIT_CONFIG_GLOBAL", "/dev/null")
         .env("GIT_AUTHOR_NAME", "t")
@@ -68,7 +68,7 @@ pub fn commit(dir: &Path, message: &str) -> Result {
 }
 
 pub fn kb_run(dir: &Path, args: &[&str]) -> Result<(String, String, i32)> {
-    let out = Command::new(WRITFOLD)
+    let out = crate::own_home::command(WRITFOLD)
         .arg("kb")
         .args(args)
         .current_dir(dir)

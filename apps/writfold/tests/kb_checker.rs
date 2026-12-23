@@ -4,6 +4,7 @@
 //! `kb stale`, a hung checker killed at the deadline with nothing left
 //! running).
 mod checker;
+mod own_home;
 
 use checker::{Result, kb, row, world};
 use std::time::{Duration, Instant};

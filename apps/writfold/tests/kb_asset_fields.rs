@@ -5,6 +5,7 @@ mod arguments;
 mod guard;
 #[path = "kb_asset_fields/harness.rs"]
 mod harness;
+mod own_home;
 #[path = "kb_asset_fields/vocabulary.rs"]
 mod vocabulary;
 

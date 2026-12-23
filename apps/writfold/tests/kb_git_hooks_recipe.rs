@@ -2,8 +2,8 @@
 //! a commit and a push written three ways (plain, inside `sh -c` with a
 //! variable, from a script) get the same refusal, because Git runs its
 //! hook however the command was typed.
+mod own_home;
 use std::path::Path;
-use std::process::Command;
 
 #[path = "scratch/mod.rs"]
 mod scratch;
@@ -19,7 +19,7 @@ fn a_push_is_refused_the_same_whichever_way_it_is_written() -> Result {
     std::fs::create_dir_all(&bin)?;
     std::os::unix::fs::symlink(env!("CARGO_BIN_EXE_writfold"), bin.join("writfold"))?;
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
-    let out = Command::new("sh")
+    let out = crate::own_home::command("sh")
         .arg(root.join("docs/guide/recipes/git-hooks-rehearsal.sh"))
         .arg(&dir)
         .env(

@@ -3,8 +3,8 @@
 //! than one page holds, a run directory without `manifest.json`, a manifest
 //! outside `runs/<id>/`, one that does not parse, a duplicate `run_id`, a
 //! state other than `open` or `closed`, and IDs the other tool disagrees on.
+mod own_home;
 use std::path::{Path, PathBuf};
-use std::process::Command;
 
 type Result<T = ()> = std::result::Result<T, Box<dyn std::error::Error>>;
 
@@ -28,7 +28,7 @@ fn run(dir: &Path, demo: &Demo, program: &str, args: &[&str]) -> Result<(String,
         demo.0.join("bin").display(),
         std::env::var("PATH").unwrap_or_default()
     );
-    let out = Command::new(program)
+    let out = crate::own_home::command(program)
         .args(args)
         .current_dir(dir)
         .env("PATH", path)
