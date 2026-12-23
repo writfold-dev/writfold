@@ -320,7 +320,7 @@ inductive native.approval.Standing where
 | Off : native.approval.Standing
 
 /-- [writfold_core::native::budget::Verdict]
-    Source: 'crates/writfold-core/src/native/budget.rs', lines 43:0-51:1
+    Source: 'crates/writfold-core/src/native/budget.rs', lines 47:0-57:1
     Visibility: public -/
 @[discriminant isize]
 inductive native.budget.Verdict where
@@ -328,6 +328,7 @@ inductive native.budget.Verdict where
 | NoDepth : native.budget.Verdict
 | Full : native.budget.Verdict
 | Overflow : native.budget.Verdict
+| NoRequests : native.budget.Verdict
 
 /-- [writfold_core::native::commit::Act]
     Source: 'crates/writfold-core/src/native/commit.rs', lines 32:0-39:1

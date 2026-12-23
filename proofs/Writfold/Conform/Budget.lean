@@ -23,15 +23,60 @@ def verdictOf : native.budget.Verdict → Calculus.Budget.Verdict
   | .NoDepth => .noDepth
   | .Full => .full
   | .Overflow => .overflow
+  | .NoRequests => .noRequests
 
 theorem budget_none_spec : native.budget.none ⦃ b => budgetOf b = Calculus.Budget.root 0 0 ⦄ := by
   unfold native.budget.none native.budget.root
   simp [WP.spec_ok, budgetOf, Calculus.Budget.root]
 
-theorem budget_child_spec (p : native.budget.Budget) (asked : U64) (maxLive : U8) :
-    native.budget.child p asked maxLive ⦃ r =>
+theorem budget_share_spec (fuel together : U64) (named : Bool) :
+    native.budget.share fuel together named ⦃ r =>
+      r.val = Calculus.Budget.share fuel.val together.val named ⦄ := by
+  unfold native.budget.share
+  have hrm : U64.rMax = 18446744073709551615 := by
+    first | rfl | decide | simp [U64.rMax]
+  apply WP.spec_bind (Pₘ := fun s : U64 => s.val = fuel.val - 1)
+  · split
+    · have h0 : fuel.val = 0 := by scalar_tac
+      simp [WP.spec_ok, h0]
+    · have h0 : fuel.val ≠ 0 := by scalar_tac
+      step as ⟨i, hi⟩
+      scalar_tac
+  intro spare hv
+  by_cases n : named = true
+  · simp only [n, ite_true]
+    apply WP.spec_bind (Pₘ := fun s : U64 => s.val = max together.val 1)
+    · split
+      · have z0 : together.val = 0 := by scalar_tac
+        simp [WP.spec_ok, z0]
+      · have z0 : together.val ≠ 0 := by scalar_tac
+        simp only [WP.spec_ok]
+        omega
+    intro sharers hsh
+    have pos : sharers.val ≠ 0 := by omega
+    step as ⟨i, hi⟩
+    simp [Calculus.Budget.share, ← hsh, hi, hv]
+  · simp only [n, Bool.false_eq_true, ite_false]
+    by_cases top : together = core.num.U64.MAX
+    · have t : together.val = 18446744073709551615 := by
+        rw [top]; simp [core.num.U64.MAX, U64.rMax]
+      have small : fuel.val - 1 < together.val + 1 := by scalar_tac
+      simp only [top, ite_true, WP.spec_ok]
+      rw [← top]
+      simp [Calculus.Budget.share, Nat.div_eq_of_lt small]
+    · have t : together.val < 18446744073709551615 := by
+        have : together.val ≠ core.num.U64.MAX.val := fun h => top (by scalar_tac)
+        simp [core.num.U64.MAX, U64.rMax] at this
+        scalar_tac
+      simp only [top, ite_false]
+      step as ⟨i, hi⟩
+      step as ⟨q, hq⟩
+      simp [Calculus.Budget.share, hq, hi, hv]
+
+theorem budget_child_spec (p : native.budget.Budget) (asked cap : U64) (maxLive : U8) :
+    native.budget.child p asked cap maxLive ⦃ r =>
       (budgetOf r.1, budgetOf r.2.1, verdictOf r.2.2) =
-        Calculus.Budget.child (budgetOf p) asked.val maxLive.val ⦄ := by
+        Calculus.Budget.child (budgetOf p) asked.val cap.val maxLive.val ⦄ := by
   unfold native.budget.child
   have bd : (budgetOf p).depth = p.depth.val := rfl
   have bl : (budgetOf p).live = p.live.val := rfl
@@ -53,30 +98,51 @@ theorem budget_child_spec (p : native.budget.Budget) (asked : U64) (maxLive : U8
       try exact hb
     · have l1 : ¬maxLive.val ≤ p.live.val := by scalar_tac
       simp only [c2, ite_false]
-      obtain ⟨g, hgeq, hg⟩ : ∃ g : U64, (if asked < p.fuel then ok asked else ok p.fuel : Result U64) = ok g ∧
-          g.val = min asked.val p.fuel.val := by
-        by_cases c4 : asked < p.fuel
-        · exact ⟨asked, by simp [c4], by scalar_tac⟩
-        · exact ⟨p.fuel, by simp [c4], by scalar_tac⟩
-      simp only [hgeq, bind_ok]
       have hrm : U64.rMax = 18446744073709551615 := by
         first | rfl | decide | simp [U64.rMax]
-      step as ⟨i, hi⟩
-      split
-      · rename_i c3
+      apply WP.spec_bind (Pₘ := fun s : U64 => s.val = p.fuel.val - 1)
+      · split
+        · have h0 : p.fuel.val = 0 := by scalar_tac
+          simp [WP.spec_ok, h0]
+        · have h0 : p.fuel.val ≠ 0 := by scalar_tac
+          step as ⟨i, hi⟩
+          scalar_tac
+      intro spare hv
+      apply WP.spec_bind (Pₘ := fun a : U64 => a.val = min cap.val spare.val)
+      · split <;> simp only [WP.spec_ok] <;> scalar_tac
+      intro al hav
+      apply WP.spec_bind (Pₘ := fun a : U64 => a.val = min asked.val al.val)
+      · split <;> simp only [WP.spec_ok] <;> scalar_tac
+      intro g hg'
+      have hg : g.val = min asked.val (min cap.val (p.fuel.val - 1)) := by rw [hg', hav, hv]
+      by_cases z : g = 0#u64
+      · have z0 : min asked.val (min cap.val (p.fuel.val - 1)) = 0 := by rw [← hg]; scalar_tac
+        simp only [z, ite_true]
         step with budget_none_spec as ⟨b, hb⟩
-        have o1 : Calculus.Budget.fuelLimit ≤ p.reserved.val + min asked.val p.fuel.val := by
-          simp [Calculus.Budget.fuelLimit]; scalar_tac
-        simp [Calculus.Budget.child, verdictOf, bd, bl, br, bf, d1, l1, o1, hb]
+        simp [Calculus.Budget.child, verdictOf, bd, bl, bf, d1, l1, z0, hb]
         try exact hb
-      · rename_i c3
-        have o1 : ¬Calculus.Budget.fuelLimit ≤ p.reserved.val + min asked.val p.fuel.val := by
-          simp [Calculus.Budget.fuelLimit]; scalar_tac
-        step as ⟨i1, hi1⟩
-        step as ⟨i2, hi2⟩
-        step as ⟨i3, hi3⟩
-        step as ⟨i4, hi4⟩
-        simp [Calculus.Budget.child, verdictOf, budgetOf, d1, l1, o1, hi1, hi2, hi3, hi4, hg]
+      · have z0 : ¬min asked.val (min cap.val (p.fuel.val - 1)) = 0 := by
+          rw [← hg]; intro h; exact z (by scalar_tac)
+        simp only [z, ite_false]
+        step as ⟨i, hi⟩
+        split
+        · rename_i c3
+          step with budget_none_spec as ⟨b, hb⟩
+          have o1 : Calculus.Budget.fuelLimit ≤
+              p.reserved.val + min asked.val (min cap.val (p.fuel.val - 1)) := by
+            simp [Calculus.Budget.fuelLimit]; scalar_tac
+          simp [Calculus.Budget.child, verdictOf, bd, bl, br, bf, d1, l1, z0, o1, hb]
+          try exact hb
+        · rename_i c3
+          have o1 : ¬Calculus.Budget.fuelLimit ≤
+              p.reserved.val + min asked.val (min cap.val (p.fuel.val - 1)) := by
+            simp [Calculus.Budget.fuelLimit]; scalar_tac
+          have gle : g.val ≤ p.fuel.val := by rw [hg]; omega
+          step as ⟨i1, hi1⟩
+          step as ⟨i2, hi2⟩
+          step as ⟨i3, hi3⟩
+          step as ⟨i4, hi4⟩
+          simp [Calculus.Budget.child, verdictOf, budgetOf, d1, l1, z0, o1, hi1, hi2, hi3, hi4, hg]
 
 theorem budget_spend_spec (b : native.budget.Budget) :
     native.budget.spend b ⦃ r =>

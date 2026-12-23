@@ -16,7 +16,7 @@ regenerates this page in the same commit.
 
 ## Coverage
 
-`LAW_COVERAGE judged=382 declared_out=279 remainder=0 of 661`
+`LAW_COVERAGE judged=382 declared_out=279 remainder=1 of 662`
 
 *judged*: translated functions linked to a law; *declared_out*: functions the
 calculus is not about, with a reason; *remainder*: functions in neither, which
@@ -1852,7 +1852,7 @@ loaded_once (all : List Candidate) (most room : Nat) : ((loaded all (plan all mo
 - Implemented by: `native.instructions.plan`
 - Caught by: `instructions-law-farthest-first`
 
-## Budgets for children: narrowed fuel, reserved and refunded once, bounded depth and fan-out
+## Budgets for children: narrowed fuel, reserved and refunded once, shared between the spawns of one response, bounded depth and fan-out
 
 From `proofs/Calculus/Budget.lean`.
 
@@ -1861,7 +1861,7 @@ From `proofs/Calculus/Budget.lean`.
 A child's fuel is at most what was asked and at most what its parent had left, and its depth is one less than its parent's.
 
 ```lean
-budget_narrow (p : B) (asked maxLive : Nat) (h : (child p asked maxLive).2.2 = .granted) : (child p asked maxLive).2.1.fuel ≤ asked ∧ (child p asked maxLive).2.1.fuel ≤ p.fuel ∧ (child p asked maxLive).2.1.depth + 1 = p.depth
+budget_narrow (p : B) (asked cap maxLive : Nat) (h : (child p asked cap maxLive).2.2 = .granted) : (child p asked cap maxLive).2.1.fuel ≤ asked ∧ (child p asked cap maxLive).2.1.fuel ≤ cap ∧ (child p asked cap maxLive).2.1.fuel ≤ p.fuel ∧ (child p asked cap maxLive).2.1.depth + 1 = p.depth
 ```
 
 - Implemented by: `native.budget.child`
@@ -1872,11 +1872,11 @@ budget_narrow (p : B) (asked maxLive : Nat) (h : (child p asked maxLive).2.2 = .
 A spawn never gives the parent's account more than it held: its fuel plus what it reserves for live children is unchanged by a grant (and unchanged by a refusal).
 
 ```lean
-reserve_conserved (p : B) (asked maxLive : Nat) : (child p asked maxLive).1.fuel + (child p asked maxLive).1.reserved = p.fuel + p.reserved
+reserve_conserved (p : B) (asked cap maxLive : Nat) : (child p asked cap maxLive).1.fuel + (child p asked cap maxLive).1.reserved = p.fuel + p.reserved
 ```
 
 - Implemented by: `native.budget.child`
-- Caught by: `budget-law-reserve-forgotten`
+- Caught by: `budget-law-reserve-forgotten`, `budget-law-last-request-lent`
 
 ### `Calculus.Budget.refund_once`
 
@@ -1905,7 +1905,7 @@ spent_never_requests (b : B) : (b.fuel = 0 → (spend b).2 = false ∧ (spend b)
 A spawn at depth zero is refused and changes nothing.
 
 ```lean
-depth_bounded (p : B) (asked maxLive : Nat) (h : p.depth = 0) : (child p asked maxLive).2.2 = .noDepth ∧ (child p asked maxLive).1 = p
+depth_bounded (p : B) (asked cap maxLive : Nat) (h : p.depth = 0) : (child p asked cap maxLive).2.2 = .noDepth ∧ (child p asked cap maxLive).1 = p
 ```
 
 - Implemented by: `native.budget.child`
@@ -1916,7 +1916,7 @@ depth_bounded (p : B) (asked maxLive : Nat) (h : p.depth = 0) : (child p asked m
 A spawn with the live-children limit reached is refused and changes nothing.
 
 ```lean
-fanout_bounded (p : B) (asked maxLive : Nat) (h : maxLive ≤ p.live) (hd : p.depth ≠ 0) : (child p asked maxLive).2.2 = .full ∧ (child p asked maxLive).1 = p
+fanout_bounded (p : B) (asked cap maxLive : Nat) (h : maxLive ≤ p.live) (hd : p.depth ≠ 0) : (child p asked cap maxLive).2.2 = .full ∧ (child p asked cap maxLive).1 = p
 ```
 
 - Implemented by: `native.budget.child`
@@ -1927,11 +1927,80 @@ fanout_bounded (p : B) (asked maxLive : Nat) (h : maxLive ≤ p.live) (hd : p.de
 A granted child holds no more than it was granted.
 
 ```lean
-child_within_grant (p : B) (asked maxLive : Nat) : (child p asked maxLive).2.1.fuel ≤ (child p asked maxLive).2.1.granted
+child_within_grant (p : B) (asked cap maxLive : Nat) : (child p asked cap maxLive).2.1.fuel ≤ (child p asked cap maxLive).2.1.granted
 ```
 
 - Implemented by: `native.budget.child`
 - Caught by: `budget-law-grant-undercounted`
+
+### `Calculus.Budget.granted_can_work`
+
+A granted child can make at least one request: none is started that would be refused its first.
+
+```lean
+granted_can_work (p : B) (asked cap maxLive : Nat) (h : (child p asked cap maxLive).2.2 = .granted) : 1 ≤ (child p asked cap maxLive).2.1.fuel
+```
+
+- Caught by: `budget-law-empty-started`
+
+### `Calculus.Budget.parent_keeps_one`
+
+A spawn always leaves its parent at least one request.
+
+```lean
+parent_keeps_one (p : B) (asked cap maxLive : Nat) (h : (child p asked cap maxLive).2.2 = .granted) : 1 ≤ (child p asked cap maxLive).1.fuel
+```
+
+- Caught by: `budget-law-empty-started`, `budget-law-last-request-lent`
+
+### `Calculus.Budget.sum_le_of_each`
+
+A list of numbers, none above `c`, adds up to at most `c` for each.
+
+```lean
+sum_le_of_each (l : List Nat) (c : Nat) (h : ∀ x ∈ l, x ≤ c) : l.sum ≤ l.length * c
+```
+
+
+### `Calculus.Budget.shares_fit`
+
+All the spawns of a response together never take the parent's last request: what they are given adds up to less than it held.
+
+```lean
+shares_fit (fuel : Nat) (asks : List (Nat × Bool)) : (asks.map (amount fuel asks.length)).sum ≤ fuel - 1
+```
+
+- Caught by: `budget-law-share-undivided`
+
+### `Calculus.Budget.parent_keeps_a_share`
+
+When no spawn of a response names a number, the parent keeps at least as much as any child it made in it.
+
+```lean
+parent_keeps_a_share (fuel : Nat) (asks : List (Nat × Bool)) (hf : 0 < fuel) (unnamed : ∀ a ∈ asks, a.2 = false) : ∀ g ∈ asks.map (amount fuel asks.length), g ≤ fuel - (asks.map (amount fuel asks.length)).sum
+```
+
+- Caught by: `budget-law-parent-not-a-sharer`
+
+### `Calculus.Budget.spawn_all_amounts`
+
+With room for them, every spawn of a response gets its own amount, whatever came before it.
+
+```lean
+spawn_all_amounts (fuel together maxLive : Nat) (asks : List (Nat × Bool)) (p : B) (hd : p.depth ≠ 0) (hl : p.live + asks.length ≤ maxLive) (hf : (asks.map (amount fuel together)).sum < p.fuel) (ho : p.reserved + (asks.map (amount fuel together)).sum < fuelLimit) : (spawnAll p fuel together maxLive asks).2 = asks.map (amount fuel together)
+```
+
+- Caught by: `budget-law-larger-grant`, `budget-law-grant-undercounted`, `budget-law-reserve-forgotten`, `budget-law-empty-started`, `budget-law-last-request-lent`, `budget-law-share-by-position`
+
+### `Calculus.Budget.order_does_not_matter`
+
+The order of a response's spawns does not matter: in either order each gets the same, so what is granted is only reordered.
+
+```lean
+order_does_not_matter (p : B) (maxLive : Nat) (asks other : List (Nat × Bool)) (same : asks.Perm other) (hd : p.depth ≠ 0) (hl : p.live + asks.length ≤ maxLive) (hf : 0 < p.fuel) (ho : p.reserved + p.fuel ≤ fuelLimit) : (spawnAll p p.fuel asks.length maxLive asks).2.Perm (spawnAll p p.fuel asks.length maxLive other).2
+```
+
+- Derived: spawn_all_amounts for two orders: budget-law-share-by-position breaks spawn_all_amounts
 
 ## Several calls in one model step: each judged alone, released in call order, a bounded step
 

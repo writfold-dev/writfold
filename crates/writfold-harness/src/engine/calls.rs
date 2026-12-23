@@ -37,7 +37,15 @@ impl Engine {
         }
         let (next, output) = batch::step(state.batch, BatchInput::Open(wanted.len()), LIMIT);
         match output {
-            BatchOutput::Opened => state.batch = next,
+            BatchOutput::Opened => {
+                state.batch = next;
+                let spawns = wanted
+                    .iter()
+                    .filter(|want| want.kind == Kind::Spawn)
+                    .count();
+                let together = u64::try_from(spawns).unwrap_or(u64::MAX);
+                state.sharing = (state.budget.fuel, together);
+            }
             BatchOutput::Oversized => {
                 let text = format!(
                     "the step asked for {} calls; at most {LIMIT} are allowed and none was run",

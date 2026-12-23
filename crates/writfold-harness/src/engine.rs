@@ -152,6 +152,9 @@ pub(crate) struct Agent {
     pub calls: Vec<Held>,
     /// Model requests left, children and depth ([`budget`]).
     pub budget: Budget,
+    /// What it held when its last response arrived, and how many spawns
+    /// that response asked for together: what each of them may be granted.
+    pub(crate) sharing: (u64, u64),
     /// The effects it may have: its spawn's ask, met with its parent's
     /// ([`writfold_core::native::grants`]).
     pub grants: Grants,

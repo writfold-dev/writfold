@@ -15,12 +15,14 @@ pub(super) fn definitions() -> Vec<Value> {
     vec![
         super::function(
             "spawn",
-            "Start a child agent on one task and wait for its report. Several `spawn` calls in one response start their children at the same time, and each report comes back as that call's result. Give `profile` for one of the project's declared agent profiles, or `name` for a plain child you name yourself, and only one of them; give each child a different name. The child holds what its profile grants and never more than you hold. With no `tree` it only reads; `tree` \"shared\" lets it write in your tree (one writer at a time, refused while another holds it); `tree` \"own\" gives it a Git worktree of its own, sealed as one commit that you take with `adopt`.",
+            "Start a child agent on one task and wait for its report. Several `spawn` calls in one response start their children at the same time, and each report comes back as that call's result. The children of one response share the model requests you have left, and you keep at least one. Give `profile` for one of the project's declared agent profiles, or `name` for a plain child you name yourself, and only one of them; give each child a different name. The child holds what its profile grants and never more than you hold. With no `tree` it only reads; `tree` \"shared\" lets it write in your tree (one writer at a time, refused while another holds it); `tree` \"own\" gives it a Git worktree of its own, sealed as one commit that you take with `adopt`.",
             &json!({"profile": text("the ID of a declared agent profile"),
                     "name": text("a short name for a child with no profile"),
                     "model": text("the model the child runs on: one of those you were told a child may have, or your own; omit to use the session's"),
                     "effort": text("how hard that model thinks, such as `low`: one it is allowed; omit for the session's or the profile's"),
                     "prompt": text("the child's task, complete in itself: it sees nothing of this conversation"),
+                    "requests": {"type": "integer", "minimum": 1,
+                             "description": "how many model requests the child may make, when it needs more than its share, such as a child that starts children of its own; omit otherwise"},
                     "tree": {"type": "string", "enum": ["own", "shared"],
                              "description": "where the child may write; omit for a read-only child"},
                     "askable": {"type": "array", "items": {"type": "string"},
@@ -70,6 +72,13 @@ pub(super) fn spawn(value: &Value) -> Result<(String, String), String> {
         if value.get(key).is_some() {
             args.insert(key.into(), json!(super::string(value, key)?));
         }
+    }
+    if let Some(count) = value.get("requests") {
+        let count = count
+            .as_u64()
+            .filter(|count| *count > 0)
+            .ok_or("spawn: \"requests\" is a whole number of at least 1")?;
+        args.insert("requests".into(), json!(count));
     }
     if let Some(list) = value.get("askable") {
         let names = list

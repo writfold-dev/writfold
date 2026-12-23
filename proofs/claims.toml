@@ -1084,7 +1084,17 @@ lean = "writfold_core.native.budget.child"
 theorems = ["Writfold.Core.Conform.budget_child_spec"]
 total = "Writfold.Core.Conform.budget_child_spec"
 subsumes = ["TAU-N001", "TAU-P003"]
-mutants = ["budget-larger-grant", "budget-depth-ignored", "budget-fanout-ignored", "budget-reserve-forgotten"]
+mutants = ["budget-larger-grant", "budget-empty-started", "budget-depth-ignored", "budget-fanout-ignored", "budget-reserve-forgotten"]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/native/budget.rs"
+function = "share"
+lean = "writfold_core.native.budget.share"
+theorems = ["Writfold.Core.Conform.budget_share_spec"]
+total = "Writfold.Core.Conform.budget_share_spec"
+subsumes = ["TAU-N001", "TAU-P003"]
+mutants = ["budget-share-parent-not-a-sharer", "budget-share-undivided"]
 
 [[claim]]
 crate = "writfold-core"

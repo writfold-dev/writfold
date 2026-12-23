@@ -16,6 +16,8 @@ pub struct Options {
     /// The model and the effort it names for the child (#975).
     pub model: Option<String>,
     pub effort: Option<String>,
+    /// The model requests it names for the child (#525).
+    pub requests: Option<u64>,
 }
 
 /// The options in `args`. A tree of its own implies write unless `write`
@@ -28,6 +30,7 @@ pub fn options(args: &str) -> Options {
         askable: Vec::new(),
         model: None,
         effort: None,
+        requests: None,
     };
     let trimmed = args.trim();
     let Some(body) = trimmed
@@ -39,6 +42,7 @@ pub fn options(args: &str) -> Options {
     let mut texts = std::collections::BTreeMap::new();
     let mut write = None;
     let mut askable = Vec::new();
+    let mut requests = None;
     let mut chars = body.chars().peekable();
     loop {
         skip(&mut chars, |c| c.is_whitespace() || c == ',');
@@ -81,6 +85,9 @@ pub fn options(args: &str) -> Options {
                 ("write", "true") => write = Some(true),
                 ("write", "false") => write = Some(false),
                 (_, "true" | "false" | "null") => {}
+                ("requests", count) if count.parse::<u64>().is_ok() => {
+                    requests = count.parse().ok();
+                }
                 _ => return plain(),
             }
         }
@@ -93,6 +100,7 @@ pub fn options(args: &str) -> Options {
         askable,
         model: texts.remove("model"),
         effort: texts.remove("effort"),
+        requests,
     }
 }
 
@@ -140,6 +148,7 @@ mod tests {
                 askable: Vec::new(),
                 model: None,
                 effort: None,
+                requests: None,
             }
         );
     }
@@ -154,6 +163,8 @@ mod tests {
         let got = options(r#"{"task":"x","model":"small","effort":"low"}"#);
         assert_eq!(got.model.as_deref(), Some("small"));
         assert_eq!(got.effort.as_deref(), Some("low"));
+        let got = options(r#"{"task":"x","requests":40}"#);
+        assert_eq!((got.task.as_str(), got.requests), ("x", Some(40)));
         let got = options(r#"{"task":"x","tree":"own","write":false}"#);
         assert!(got.own && !got.write);
     }
