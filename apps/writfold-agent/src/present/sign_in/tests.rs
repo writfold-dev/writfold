@@ -230,3 +230,20 @@ fn a_step_that_ends_by_itself_says_so_over_the_prompt_as_the_box_opens() -> io::
     );
     Ok(())
 }
+
+/// A press on any row of a choice makes it, as Enter would.
+#[test]
+fn a_press_on_a_row_chooses_it() -> io::Result<()> {
+    let home = Tmp::new("screen-press").map_err(io::Error::other)?;
+    let mut session = Session::open(home.path())?;
+    // The breadcrumb, the rule and a blank row are over the provider's two.
+    session.input(Input::Click { column: 8, row: 4 })?;
+    session.paint()?;
+    assert_eq!(session.input(Input::Login(Key::Esc))?, Step::Continue);
+    session.paint()?;
+    assert!(session.open_now(), "Esc came back from the provider");
+    session.input(Input::Login(Key::Esc))?;
+    session.paint()?;
+    assert!(!session.open_now());
+    Ok(())
+}
