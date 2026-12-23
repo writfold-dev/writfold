@@ -3,6 +3,8 @@
 //! and in confirm mode. `WRITFOLD_BLESS=1` rewrites them.
 #[path = "fixtures/drafted.rs"]
 mod drafted;
+#[path = "status/limit.rs"]
+mod limit;
 
 use std::path::PathBuf;
 use writfold_harness::event::Tree;
@@ -223,8 +225,10 @@ fn every_state_paints_its_status_box() -> Result<(), Box<dyn std::error::Error>>
     };
     let places = (places().into_iter())
         .map(|(name, fields)| (format!("place_{name}"), fields, "idle", false, idle));
-    let states = (states().into_iter().chain([planned(), decision()]))
-        .map(|(name, fields, doing, owed, held)| (name.to_owned(), fields, doing, owed, held));
+    let states = (states()
+        .into_iter()
+        .chain([planned(), decision(), limit::nearly()]))
+    .map(|(name, fields, doing, owed, held)| (name.to_owned(), fields, doing, owed, held));
     for (name, fields, doing, owed, held) in states.chain(places) {
         let got = frames(&fields, doing, owed, held);
         let file = dir.join(format!("{name}.txt"));

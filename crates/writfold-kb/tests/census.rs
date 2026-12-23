@@ -6,7 +6,7 @@ mod support;
 
 use serde_json::json;
 use std::path::Path;
-use support::{NOW, TestResult, World, world};
+use support::{NOW, TestResult, World, indexed, world};
 use writfold_kb::hook::{HookEnv, run};
 
 const SKILL: &str = "schema = \"writfold-guard-rule/1\"\nid = \"skills\"\nevent = \"pre-tool-use\"\ntools = [\"Skill\"]\nrequire = [\"run.current\"]\naction = \"deny\"\n";
@@ -44,6 +44,7 @@ fn marks(w: &World, session: &str) -> TestResult<String> {
 fn ruled() -> TestResult<World> {
     let w = world(&[])?;
     put(&w.kb.join(".writfold/guards/skills.toml"), SKILL)?;
+    indexed(&w)?;
     Ok(w)
 }
 
@@ -138,6 +139,7 @@ fn guard_status_flags_the_current_session_s_hole() -> TestResult {
 #[test]
 fn nothing_is_written_where_no_guard_rule_applies() -> TestResult {
     let w = world(&[])?;
+    indexed(&w)?;
     fire(&w, "s1", "session-start", "SessionStart", "");
     fire(&w, "s1", "stop", "Stop", "");
     assert!(!w.kb.join(".git/writfold/seen/s1.seen").exists());

@@ -171,6 +171,27 @@ impl<'t> Check<'t> {
         }
     }
 
+    /// A boolean.
+    pub fn flag(&mut self, key: &str) -> Field<Spanned<bool>> {
+        let v = match self.slot(key) {
+            Field::Got(v) => v.clone(),
+            Field::Absent => return Field::Absent,
+            Field::Bad => return Field::Bad,
+        };
+        match &v.value {
+            Value::Bool(b) => Field::Got(Spanned {
+                value: *b,
+                span: v.span,
+            }),
+            Value::Str(_) | Value::Int(_) | Value::List(_) | Value::Ints(_) => {
+                let label = "expected true or false".into();
+                self.wrong(key, &v, "a boolean", label)
+                    .help(format!("write {key} = true, without quotes"));
+                Field::Bad
+            }
+        }
+    }
+
     pub fn int(&mut self, key: &str, (low, high): (i64, i64), typical: i64) -> Field<Spanned<i64>> {
         let v = match self.slot(key) {
             Field::Got(v) => v.clone(),

@@ -1,0 +1,4 @@
+schema = "writfold-relation/1"
+relation = "pairs"
+description = "Pairs of end kinds"
+pairs = ["repo -> repo", " service->team/api "]

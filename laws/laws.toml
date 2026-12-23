@@ -3606,6 +3606,24 @@ theorem = "Writfold.Core.Conform.typed_implements"
 laws = ["Calculus.typed_no_coercion", "Calculus.typed_range", "Calculus.typed_enum", "Calculus.unread_value_untyped", "Calculus.unread_value_never_misfit"]
 
 [[link]]
+function = "vocab.value.valued"
+implements = "Calculus.valued"
+theorem = "Writfold.Core.Conform.valued_implements"
+laws = ["Calculus.valued_null", "Calculus.valued_conservative", "Calculus.valued_false"]
+
+[[link]]
+function = "vocab.value.each"
+implements = "Calculus.each"
+theorem = "Writfold.Core.Conform.each_fit_implements"
+laws = ["Calculus.each_yes_iff", "Calculus.each_witness", "Calculus.each_unread_never_fits", "Calculus.each_scalar"]
+
+[[link]]
+function = "vocab.value.paired"
+implements = "Calculus.paired"
+theorem = "Writfold.Core.Conform.paired_implements"
+laws = ["Calculus.paired_yes_iff", "Calculus.paired_no_iff", "Calculus.paired_product", "Calculus.paired_unknown_never_fits", "Calculus.paired_never_misfit_unread"]
+
+[[link]]
 function = "vocab.scoped"
 implements = "Calculus.«scoped»"
 theorem = "Writfold.Core.Conform.scoped_implements"

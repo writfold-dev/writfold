@@ -2,7 +2,7 @@
 //! a day and model folded into one. A count the provider did not report is
 //! an absent key, so "not reported" and zero stay apart.
 use serde_json::{Map, Value};
-use writfold_harness::event::Used;
+use writfold_harness::event::{Stated, Used};
 
 /// The longest model name a line holds: the whole line stays far under
 /// 4 KiB.
@@ -24,13 +24,21 @@ pub struct Line {
     pub unreported: u64,
     pub input: Option<u64>,
     pub cached: Option<u64>,
+    pub written: Option<u64>,
     pub output: Option<u64>,
     /// The limits the response stated (#880), kept as they were written.
     pub stated: Option<Value>,
 }
 
 impl Line {
-    pub fn response(at: u64, day: String, via: &str, model: &str, used: Used) -> Self {
+    pub fn response(
+        at: u64,
+        day: String,
+        via: &str,
+        model: &str,
+        used: Used,
+        stated: Option<&Stated>,
+    ) -> Self {
         Line {
             at,
             day,
@@ -41,8 +49,9 @@ impl Line {
             unreported: u64::from(used.input.is_none() && used.output.is_none()),
             input: used.input,
             cached: used.cached,
+            written: used.written,
             output: used.output,
-            stated: None,
+            stated: stated.map(crate::journal::stated::windows),
         }
     }
 
@@ -68,6 +77,7 @@ impl Line {
         put("unreported", unreported.filter(|n| *n > 0).map(Value::from));
         put("in", self.input.map(Value::from));
         put("cached", self.cached.map(Value::from));
+        put("written", self.written.map(Value::from));
         put("out", self.output.map(Value::from));
         put("stated", self.stated.clone());
         Value::Object(keys).to_string()
@@ -94,6 +104,7 @@ impl Line {
             },
             input,
             cached: count("cached"),
+            written: count("written"),
             output,
             stated: value.get("stated").cloned(),
         })

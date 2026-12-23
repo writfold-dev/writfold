@@ -16,7 +16,7 @@ regenerates this page in the same commit.
 
 ## Coverage
 
-`LAW_COVERAGE judged=379 declared_out=279 remainder=0 of 658`
+`LAW_COVERAGE judged=382 declared_out=279 remainder=0 of 661`
 
 *judged*: translated functions linked to a law; *declared_out*: functions the
 calculus is not about, with a reason; *remainder*: functions in neither, which
@@ -8078,6 +8078,158 @@ typed_misfit_needs_read (s : Shape) (v : Seen) (a : Bool) (h : placed .yes (type
 
 - Derived: unread_value_never_misfit
 
+### `Calculus.any_eq_yes`
+
+Some one holds exactly when a witness is there.
+
+```lean
+any_eq_yes (ts : List Tri) : Tri.any ts = .yes ↔ .yes ∈ ts
+```
+
+- Caught by: `any-needs-all`
+
+### `Calculus.any_eq_no`
+
+Refused only when every one is refused.
+
+```lean
+any_eq_no (ts : List Tri) : Tri.any ts = .no ↔ ∀ t ∈ ts, t = .no
+```
+
+- Caught by: `any-needs-all`, `any-doubt-is-no`
+
+### `Calculus.valued_null`
+
+`null` fits exactly where the field allows it.
+
+```lean
+valued_null (n : Bool) (s : Shape) (a : Bool) : valued n s .null a = .yes ↔ n = true
+```
+
+- Implemented by: `vocab.value.valued`
+- Caught by: `null-fits-always`, `null-fits-never`
+
+### `Calculus.valued_conservative`
+
+On every other value the field is judged as before.
+
+```lean
+valued_conservative (n : Bool) (s : Shape) (v : Seen) (a : Bool) (h : v ≠ .null) : valued n s v a = typed s v a
+```
+
+- Implemented by: `vocab.value.valued`
+- Caught by: `nullable-widens`, `value-among-assumed`
+
+### `Calculus.valued_false`
+
+A field that does not say `null` is allowed is judged as before, `null` included.
+
+```lean
+valued_false (s : Shape) (v : Seen) (a : Bool) : valued false s v a = typed s v a
+```
+
+- Implemented by: `vocab.value.valued`
+- Caught by: `null-fits-always`, `value-among-assumed`
+
+### `Calculus.each_yes_iff`
+
+A list fits exactly when it is a list and every item fits.
+
+```lean
+each_yes_iff (l : Bool) (fs : List Tri) : each l fs = .yes ↔ l = true ∧ ∀ f ∈ fs, f = .yes
+```
+
+- Implemented by: `vocab.value.each`
+- Caught by: `each-ignores-bad-item`, `each-ignores-unread`, `each-empty-misfits`, `each-scalar-fits`
+
+### `Calculus.each_witness`
+
+One bad item decides, whatever was not read.
+
+```lean
+each_witness (l : Bool) (fs : List Tri) (hl : l = true) (h : Tri.no ∈ fs) : each l fs = .no
+```
+
+- Implemented by: `vocab.value.each`
+- Caught by: `each-ignores-bad-item`, `each-ignores-unread`
+
+### `Calculus.each_unread_never_fits`
+
+A list with an item that was not read never fits.
+
+```lean
+each_unread_never_fits (l : Bool) (fs : List Tri) (h : Tri.unknown ∈ fs) : each l fs ≠ .yes
+```
+
+- Implemented by: `vocab.value.each`
+- Caught by: `each-ignores-bad-item`, `each-ignores-unread`, `each-empty-misfits`, `each-scalar-fits`
+
+### `Calculus.each_scalar`
+
+A value that is no list does not fit a list.
+
+```lean
+each_scalar (fs : List Tri) : each false fs = .no
+```
+
+- Implemented by: `vocab.value.each`
+- Caught by: `each-scalar-fits`
+
+### `Calculus.paired_yes_iff`
+
+A link fits exactly when one pair takes both its ends.
+
+```lean
+paired_yes_iff (ps : List (Tri × Tri)) : paired ps = .yes ↔ ∃ p ∈ ps, p = (.yes, .yes)
+```
+
+- Implemented by: `vocab.value.paired`
+- Caught by: `paired-first-side-only`, `paired-unknown-fits`, `paired-any-side-misfits`
+
+### `Calculus.paired_no_iff`
+
+A link is a misfit exactly when every pair has a side that refuses it.
+
+```lean
+paired_no_iff (ps : List (Tri × Tri)) : paired ps = .no ↔ ∀ p ∈ ps, p.1 = .no ∨ p.2 = .no
+```
+
+- Implemented by: `vocab.value.paired`
+- Caught by: `paired-first-side-only`, `paired-unknown-fits`, `paired-any-side-misfits`
+
+### `Calculus.paired_product`
+
+A relation written as `from` and `to` and the same relation written as every pair of the two lists give one answer for every link.
+
+```lean
+paired_product (fs ts : List Tri) : paired (fs.flatMap fun f => ts.map fun t => (f, t)) = (Tri.any fs).and (Tri.any ts)
+```
+
+- Implemented by: `vocab.value.paired`
+- Caught by: `paired-first-side-only`, `paired-unknown-fits`, `paired-any-side-misfits`
+
+### `Calculus.paired_unknown_never_fits`
+
+An end that could not be told never makes a fit on its own: with every pair waiting on a side not told, the answer is not `yes`.
+
+```lean
+paired_unknown_never_fits (ps : List (Tri × Tri)) (h : ∀ p ∈ ps, p.1 = .unknown ∨ p.2 = .unknown) : paired ps ≠ .yes
+```
+
+- Implemented by: `vocab.value.paired`
+- Caught by: `paired-first-side-only`, `paired-unknown-fits`, `paired-any-side-misfits`
+
+### `Calculus.paired_never_misfit_unread`
+
+A pair with no side refusing is never told a misfit.
+
+```lean
+paired_never_misfit_unread (ps : List (Tri × Tri)) (p : Tri × Tri) (hp : p ∈ ps) (h1 : p.1 ≠ .no) (h2 : p.2 ≠ .no) : paired ps ≠ .no
+```
+
+- Implemented by: `vocab.value.paired`
+- Caught by: `paired-first-side-only`, `paired-unknown-fits`, `paired-any-side-misfits`
+
 ## Namespaces (law R): short and qualified names
 
 From `proofs/Calculus/Namespaces.lean`.
@@ -10425,6 +10577,9 @@ historical_events_unchanged {slots : List (α × Bool)} {order : List Nat} (vali
 | `vocab.present` | `Calculus.Instance.Held.present` | `Writfold.Core.Conform.present_implements` |
 | `vocab.scoped` | `Calculus.«scoped»` | `Writfold.Core.Conform.scoped_implements` |
 | `vocab.typed` | `Calculus.typed` | `Writfold.Core.Conform.typed_implements` |
+| `vocab.value.each` | `Calculus.each` | `Writfold.Core.Conform.each_fit_implements` |
+| `vocab.value.paired` | `Calculus.paired` | `Writfold.Core.Conform.paired_implements` |
+| `vocab.value.valued` | `Calculus.valued` | `Writfold.Core.Conform.valued_implements` |
 | `walk.chain` | `Calculus.chain` | `Writfold.Core.Conform.chain_implements` |
 | `walk.complete` | `Calculus.whole` | `Writfold.Core.Conform.walk_complete_implements` |
 | `walk.complete_within` | `Calculus.whole` | `Writfold.Core.Conform.walk_complete_within_implements` |

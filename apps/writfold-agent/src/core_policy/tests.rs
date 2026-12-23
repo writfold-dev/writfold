@@ -49,7 +49,26 @@ fn kb(name: &str) -> TestResult<(writfold_runtime::testdir::Dir, PathBuf)> {
         return Err("git init failed".into());
     }
     let canon = std::fs::canonicalize(&at)?;
+    indexed(&canon)?;
     Ok((at, canon))
+}
+
+/// Build the index of the KB at `at`: the session-start hook waits only so
+/// long for the brief, and a first build can pass that on a busy disk
+/// (#1101).
+fn indexed(at: &std::path::Path) -> TestResult {
+    writfold_kb::run(&writfold_kb::Request {
+        verb: writfold_kb::Verb::IndexRebuild,
+        kb: Some(at.to_path_buf()),
+        cwd: at.to_path_buf(),
+        budget: writfold_kb::DEFAULT_BUDGET,
+        cursor: None,
+        json: false,
+        now: None,
+        probe: writfold_kb::write::no_probe,
+        contain: Default::default(),
+    })?;
+    Ok(())
 }
 
 fn call(id: u64, tool: &str, kind: Kind, subject: &str) -> Call {

@@ -10,16 +10,32 @@ pub(super) fn civil(day: i64) -> (i64, u32, u32) {
     let shifted = day.saturating_add(719_468);
     let era = shifted.div_euclid(146_097);
     let of_era = shifted.rem_euclid(146_097);
-    let year_of_era = (of_era - of_era / 1_460 + of_era / 36_524 - of_era / 146_096) / 365;
-    let of_year = of_era - (365 * year_of_era + year_of_era / 4 - year_of_era / 100);
-    let shifted_month = (5 * of_year + 2) / 153;
-    let date = of_year - (153 * shifted_month + 2) / 5 + 1;
+    // `of_era` is in 0..146_097 and `era` within i64 by 146_097, so nothing
+    // below saturates; every `div_euclid` is of a number not below 0, where
+    // it is `/`.
+    let year_of_era = of_era
+        .saturating_sub(of_era.div_euclid(1_460))
+        .saturating_add(of_era.div_euclid(36_524))
+        .saturating_sub(of_era.div_euclid(146_096))
+        .div_euclid(365);
+    let before = year_of_era
+        .saturating_mul(365)
+        .saturating_add(year_of_era.div_euclid(4))
+        .saturating_sub(year_of_era.div_euclid(100));
+    let of_year = of_era.saturating_sub(before);
+    let shifted_month = of_year.saturating_mul(5).saturating_add(2).div_euclid(153);
+    let month_start = shifted_month.saturating_mul(153).saturating_add(2);
+    let date = of_year
+        .saturating_sub(month_start.div_euclid(5))
+        .saturating_add(1);
     let month = if shifted_month < 10 {
-        shifted_month + 3
+        shifted_month.saturating_add(3)
     } else {
-        shifted_month - 9
+        shifted_month.saturating_sub(9)
     };
-    let year = year_of_era + era * 400 + i64::from(month <= 2);
+    let year = year_of_era
+        .saturating_add(era.saturating_mul(400))
+        .saturating_add(i64::from(month <= 2));
     let small = |n: i64| u32::try_from(n).unwrap_or(1);
     (year, small(month), small(date))
 }

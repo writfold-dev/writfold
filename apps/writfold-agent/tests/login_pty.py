@@ -21,7 +21,6 @@ import urllib.request
 import urllib.parse
 import subprocess
 import sys
-import tempfile
 import threading
 import time
 
@@ -36,7 +35,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 FIXTURES = os.path.join(HERE, '..', 'src', 'provider', 'fixtures')
 KEY = 'sk-test-LOGIN-SENTINEL-0123456789'
 CONFIG = None
-ROOT = tempfile.mkdtemp()
+ROOT = own_home.folder()
 KB = os.path.join(ROOT, 'kb')
 CONFIG = os.path.join(ROOT, 'cfg')
 AUTH = os.path.join(CONFIG, 'writfold', 'auth.json')
@@ -183,6 +182,15 @@ def wait_for(word, tries=60):
 
 
 
+def wait_for_row(words, tries=60):
+    """A table's row, whatever the columns' widths are (#1130)."""
+    for _ in range(tries):
+        time.sleep(0.25)
+        if any(words in ' '.join(line.split()) for line in screen()):
+            return
+    fail(f'never showed: {words}')
+
+
 def gone(word, tries=20):
     for _ in range(tries):
         time.sleep(0.25)
@@ -191,8 +199,13 @@ def gone(word, tries=20):
     fail(f'still showing: {word}')
 
 
+# On a plan the harness asks `codex` what is left (#1115): never the
+# operator's own.
+put(f'{ROOT}/bin/codex', '#!/bin/sh\nexit 1\n')
+os.chmod(f'{ROOT}/bin/codex', 0o755)
+
 tmux('new-session', '-d', '-x', '110', '-y', '40', '-c', KB, 'sh', '-c',
-     f'env -u OPENAI_API_KEY DISPLAY= WAYLAND_DISPLAY= WSL_DISTRO_NAME= WSL_INTEROP= '
+     f'PATH="{ROOT}/bin:$PATH" env -u OPENAI_API_KEY DISPLAY= WAYLAND_DISPLAY= WSL_DISTRO_NAME= WSL_INTEROP= '
      f'XDG_CONFIG_HOME="{CONFIG}" OPENAI_BASE_URL={BASE} XDG_STATE_HOME={ROOT}/state '
      f'WRITFOLD_OPENAI_OAUTH_ISSUER={BASE} '
      f'"{AGENT}" --kb "{KB}" --run {RUN} --session s-login --model openai; '
@@ -303,8 +316,8 @@ tmux('send-keys', 'Enter')
 wait_for('usage · overview')
 tmux('send-keys', '2')
 wait_for('usage · session · ← → tab · esc or q back')
-wait_for('reported                         2')
-wait_for('on gpt-6.2-sol                   1')
+wait_for_row('reported 2')
+wait_for_row('on gpt-6.2-sol 1')
 tmux('send-keys', 'Escape')
 time.sleep(0.5)
 tmux('send-keys', '-l', '/status')

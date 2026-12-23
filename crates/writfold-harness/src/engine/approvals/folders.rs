@@ -133,8 +133,20 @@ impl Engine {
             .filter(|reach| self.stands(*reach) == Standing::Ask)
             .map(|reach| match reach {
                 Reach::Outside => format!("{}: always asked", reach.words()),
-                _ if confirm(reach) => format!("{}: confirm mode is on", reach.words()),
-                _ => format!("{}: your settings say it asks", reach.words()),
+                Reach::Observe
+                | Reach::Change
+                | Reach::Network
+                | Reach::Folders
+                | Reach::Deliver
+                | Reach::Publish
+                | Reach::Web => {
+                    let why = if confirm(reach) {
+                        "confirm mode is on"
+                    } else {
+                        "your settings say it asks"
+                    };
+                    format!("{}: {why}", reach.words())
+                }
             })
             .collect();
         if rows.is_empty() {

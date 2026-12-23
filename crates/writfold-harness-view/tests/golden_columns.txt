@@ -1,0 +1,114 @@
+######## 100
+  ● main                            waiting on 3 agents                                  3.2k tokens
+    ○ reviewer    gpt-6.2-sol·high  Read(src/config.rs)                           3/20 · 3.2k tokens
+    ○ scout       kimi/k3.2-flash   Search(timeout_ms)                            3/20 · 3.2k tokens
+    ○ docs        zai/glm-5.4·max   writing                                       3/20 · 3.2k tokens
+--
+  ● main                            waiting on 3 agents                                  3.2k tokens
+    ○ reviewer    gpt-6.2-sol·high  Read(src/config.rs)                           3/20 · 3.2k tokens
+    ○ scout       kimi/k3.2-flash   Search(timeout_ms)                            3/20 · 3.2k tokens
+    ✓ docs        zai/glm-5.4·max   done                                          3/20 · 3.2k tokens
+--
+--
+  This session                                  requests and tokens, as the provider reported them
+  agent                                   requests    tokens in    of them cached    tokens out
+  main                gpt-6.3-astra              3
+    not reported
+  reviewer            gpt-6.2-sol·high     3 of 20
+    not reported
+  scout               kimi/k3.2-flash      3 of 20
+######## 80
+  ● main                            waiting on 3 agents              3.2k tokens
+    ○ reviewer    gpt-6.2-sol·high  Read(src/config.rs)       3/20 · 3.2k tokens
+    ○ scout       kimi/k3.2-flash   Search(timeout_ms)        3/20 · 3.2k tokens
+    ○ docs        zai/glm-5.4·max   writing                   3/20 · 3.2k tokens
+--
+  ● main                            waiting on 3 agents              3.2k tokens
+    ○ reviewer    gpt-6.2-sol·high  Read(src/config.rs)       3/20 · 3.2k tokens
+    ○ scout       kimi/k3.2-flash   Search(timeout_ms)        3/20 · 3.2k tokens
+    ✓ docs        zai/glm-5.4·max   done                      3/20 · 3.2k tokens
+--
+--
+  This session              requests and tokens, as the provider reported them
+  agent                             requests tokens in of them cached tokens out
+  main                gpt-6.3-astra        3
+    not reported
+  reviewer            gpt-6.2…·high  3 of 20
+    not reported
+  scout               kimi/k3.2-fl…  3 of 20
+######## 60
+  ● main                waiting on 3 ag…         3.2k tokens
+    ○ reviewer          Read(src/config…  3/20 · 3.2k tokens
+    ○ scout       kimi  Search(timeout_…  3/20 · 3.2k tokens
+    ○ docs        zai   writing           3/20 · 3.2k tokens
+--
+  ● main                waiting on 3 ag…         3.2k tokens
+    ○ reviewer          Read(src/config…  3/20 · 3.2k tokens
+    ○ scout       kimi  Search(timeout_…  3/20 · 3.2k tokens
+    ✓ docs        zai   done              3/20 · 3.2k tokens
+--
+--
+  agent                                  requests   in   out
+  main                gpt-6.3-astra             3
+    not reported
+  reviewer            gpt-6.2-sol·high    3 of 20
+    not reported
+  scout               kimi/k3.2-flash     3 of 20
+    not reported
+######## 100 ascii
+  ● main                            waiting on 3 agents                                  3.2k tokens
+    ○ reviewer    gpt-6.2-sol·high  Read(src/config.rs)                           3/20 · 3.2k tokens
+    ○ scout       kimi/k3.2-flash   Search(timeout_ms)                            3/20 · 3.2k tokens
+    ○ docs        zai/glm-5.4·max   writing                                       3/20 · 3.2k tokens
+--
+  ● main                            waiting on 3 agents                                  3.2k tokens
+    ○ reviewer    gpt-6.2-sol·high  Read(src/config.rs)                           3/20 · 3.2k tokens
+    ○ scout       kimi/k3.2-flash   Search(timeout_ms)                            3/20 · 3.2k tokens
+    ✓ docs        zai/glm-5.4·max   done                                          3/20 · 3.2k tokens
+--
+--
+  This session                                  requests and tokens, as the provider reported them
+  agent                                   requests    tokens in    of them cached    tokens out
+  main                gpt-6.3-astra              3
+    not reported
+  reviewer            gpt-6.2-sol·high     3 of 20
+    not reported
+  scout               kimi/k3.2-flash      3 of 20
+######## 80 ascii
+  ● main                            waiting on 3 agents              3.2k tokens
+    ○ reviewer    gpt-6.2-sol·high  Read(src/config.rs)       3/20 · 3.2k tokens
+    ○ scout       kimi/k3.2-flash   Search(timeout_ms)        3/20 · 3.2k tokens
+    ○ docs        zai/glm-5.4·max   writing                   3/20 · 3.2k tokens
+--
+  ● main                            waiting on 3 agents              3.2k tokens
+    ○ reviewer    gpt-6.2-sol·high  Read(src/config.rs)       3/20 · 3.2k tokens
+    ○ scout       kimi/k3.2-flash   Search(timeout_ms)        3/20 · 3.2k tokens
+    ✓ docs        zai/glm-5.4·max   done                      3/20 · 3.2k tokens
+--
+--
+  This session              requests and tokens, as the provider reported them
+  agent                             requests tokens in of them cached tokens out
+  main                gpt-6.3-astra        3
+    not reported
+  reviewer            gpt-6.2…·high  3 of 20
+    not reported
+  scout               kimi/k3.2-fl…  3 of 20
+######## 60 ascii
+  ● main                waiting on 3 ag…         3.2k tokens
+    ○ reviewer          Read(src/config…  3/20 · 3.2k tokens
+    ○ scout       kimi  Search(timeout_…  3/20 · 3.2k tokens
+    ○ docs        zai   writing           3/20 · 3.2k tokens
+--
+  ● main                waiting on 3 ag…         3.2k tokens
+    ○ reviewer          Read(src/config…  3/20 · 3.2k tokens
+    ○ scout       kimi  Search(timeout_…  3/20 · 3.2k tokens
+    ✓ docs        zai   done              3/20 · 3.2k tokens
+--
+--
+  agent                                  requests   in   out
+  main                gpt-6.3-astra             3
+    not reported
+  reviewer            gpt-6.2-sol·high    3 of 20
+    not reported
+  scout               kimi/k3.2-flash     3 of 20
+    not reported

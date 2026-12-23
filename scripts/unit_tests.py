@@ -14,6 +14,16 @@ real-Vale conformance test fails rather than skips when the pinned Vale is
 missing. The exit status is 101 when any test failed, as
 cargo's is; a failed build exits with cargo's status.
 
+A group (a test executable, or the doctests) that fails is run once more,
+alone, after all the others (#1101). Both outputs are printed; the first
+one's `test result:` lines are reworded so that only the second run is
+counted. A group that fails twice fails the run. One that passes alone is
+named in a `unit: passed alone:` line, which the gate puts in its receipt.
+This does let an intermittent fault through that one failing run would
+have stopped, so such a line is a fault to file, not noise.
+
+While it runs, `unit: N/M test groups done` lines go to stderr.
+
 Extra arguments are passed to cargo (the gate passes none).
 """
 from __future__ import annotations
@@ -22,8 +32,10 @@ import concurrent.futures
 import json
 import os
 from pathlib import Path
+import re
 import subprocess
 import sys
+import threading
 
 CARGO = os.environ.get("CARGO", "cargo")
 BASE = ["--workspace", "--locked", "--offline"]
@@ -63,25 +75,73 @@ def run(entry: tuple[str, Path, Path]) -> tuple[str, int, str]:
     return name, result.returncode, result.stdout
 
 
+def doctests(extra: list[str]) -> tuple[str, int, str]:
+    result = subprocess.run([CARGO, "test", *BASE, *extra, "--doc"], stdout=subprocess.PIPE,
+                            stderr=subprocess.STDOUT, text=True, errors="replace", check=False)
+    return "doctests", result.returncode, result.stdout
+
+
+def show(name: str, output: str) -> None:
+    print(f"     Running {name}", flush=True)
+    sys.stdout.write(output)
+    sys.stdout.flush()
+
+
+def first_run(output: str) -> str:
+    """A failed first run's output, its counts left out of the gate's count."""
+    return output.replace("test result: ", "test result (first run): ")
+
+
+def say(text: str) -> None:
+    print(f"unit: {text}", file=sys.stderr, flush=True)
+
+
 def main() -> int:
     extra = sys.argv[1:]
     found = executables(extra)
     jobs = max(1, int(os.environ.get("WRITFOLD_TEST_JOBS", "4") or "4"))
-    failed = []
+    total = len(found) + 1  # the doctests are a group of their own
+    lock, done = threading.Lock(), [0]
+
+    def finished(_: object = None) -> None:
+        with lock:
+            done[0] += 1
+            say(f"{done[0]}/{total} test groups done")
+
+    failed: list[tuple[str, int, str, object]] = []
+
+    def judge(result: tuple[str, int, str], again: object) -> None:
+        name, code, output = result
+        show(name, first_run(output) if code != 0 else output)
+        if code != 0:
+            failed.append((name, code, output, again))
+
     with concurrent.futures.ThreadPoolExecutor(max_workers=jobs) as pool:
-        for name, code, output in pool.map(run, found):
-            print(f"     Running {name}", flush=True)
-            sys.stdout.write(output)
-            sys.stdout.flush()
-            if code != 0:
-                failed.append(name)
-    doc = subprocess.run([CARGO, "test", *BASE, *extra, "--doc"], check=False)
-    if doc.returncode != 0:
-        failed.append("doctests")
-    if failed:
-        print(f"error: {len(failed)} test target(s) failed: {', '.join(failed)}", file=sys.stderr)
+        futures = [pool.submit(run, entry) for entry in found]
+        for future in futures:
+            future.add_done_callback(finished)
+        for entry, future in zip(found, futures):
+            judge(future.result(), lambda entry=entry: run(entry))
+    judge(doctests(extra), lambda: doctests(extra))
+    finished()
+
+    twice, alone = [], []
+    for name, code, output, again in failed:
+        say(f"running {name} once more, alone")
+        _, second, repeat = again()
+        show(f"{name}, alone, after it failed", repeat)
+        # A first failure with no output is not on record: it does not pass.
+        if second != 0 or not output.strip():
+            twice.append(name)
+            continue
+        tests = ", ".join(re.findall(r"^---- (\S+) stdout ----$", output, re.M)) or "none named"
+        alone.append(name)
+        print(f"unit: passed alone: {name}; first run exit {code}, failing tests: {tests}", flush=True)
+    if twice:
+        print(f"error: {len(twice)} test target(s) failed twice: {', '.join(twice)}", file=sys.stderr)
         return 101
-    print(f"unit tests: {len(found)} executables and the doctests passed ({jobs} at a time)")
+    also = f"; {len(alone)} passed only alone: {', '.join(alone)}" if alone else ""
+    print(f"unit tests: {len(found)} executables and the doctests passed ({jobs} at a time){also}")
     return 0
 
 

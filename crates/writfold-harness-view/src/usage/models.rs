@@ -31,17 +31,20 @@ pub(super) fn shares(tokens: &[u64]) -> Vec<u64> {
     if total == 0 {
         return vec![0; tokens.len()];
     }
-    let exact: Vec<u128> = tokens.iter().map(|n| u128::from(*n) * 100).collect();
+    // A u64 by 100 fits in a u128, and `total` is not 0 here.
+    let exact: Vec<u128> = (tokens.iter())
+        .map(|n| u128::from(*n).saturating_mul(100))
+        .collect();
     let mut out: Vec<u64> = (exact.iter())
-        .map(|n| u64::try_from(n / total).unwrap_or(0))
+        .map(|n| u64::try_from(n.checked_div(total).unwrap_or(0)).unwrap_or(0))
         .collect();
     let mut order: Vec<usize> = (0..tokens.len()).collect();
-    order.sort_by_key(|at| std::cmp::Reverse(exact.get(*at).map(|n| n % total)));
+    order.sort_by_key(|at| std::cmp::Reverse(exact.get(*at).map(|n| n.checked_rem(total))));
     let given: u64 = out.iter().sum();
     let left = usize::try_from(100_u64.saturating_sub(given)).unwrap_or(0);
     for at in order.into_iter().take(left) {
         if let Some(share) = out.get_mut(at) {
-            *share += 1;
+            *share = share.saturating_add(1);
         }
     }
     out
@@ -95,20 +98,30 @@ fn table(past: &Past, room: Room) -> Vec<Line> {
             .map(|m| cells(&(column.of)(m), room))
             .fold(cells(column.head, room), usize::max)
     };
-    let numbers = |columns: &[Column]| -> usize { columns.iter().map(|c| width(c) + MARGIN).sum() };
-    let fixed = meter + 3 * MARGIN + 4;
+    // The cells of one table's row: no sum below saturates.
+    let numbers = |columns: &[Column]| -> usize {
+        (columns.iter())
+            .map(|c| width(c).saturating_add(MARGIN))
+            .sum()
+    };
+    let fixed = meter
+        .saturating_add(MARGIN.saturating_mul(3))
+        .saturating_add(4);
     let longest = (models.iter())
         .map(|m| cells(&crate::decide::escape(&m.name), room))
         .fold(cells("model", room), usize::max)
         .min(NAME);
-    while columns.len() > 1 && fixed + numbers(&columns) + longest.min(12) > room.width {
+    while columns.len() > 1
+        && (fixed.saturating_add(numbers(&columns))).saturating_add(longest.min(12)) > room.width
+    {
         columns.pop();
     }
-    let name = longest.min(room.width.saturating_sub(fixed + numbers(&columns)).max(5));
+    let taken = fixed.saturating_add(numbers(&columns));
+    let name = longest.min(room.width.saturating_sub(taken).max(5));
     let mut head = Line::new(Tone::Dim, padded("model", name, room));
     head.push(
         Tone::Dim,
-        &format!("  {}", padded("share", meter + 2 + 4, room)),
+        &format!("  {}", padded("share", meter.saturating_add(6), room)),
     );
     for column in &columns {
         head.push(

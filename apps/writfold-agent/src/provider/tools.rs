@@ -73,9 +73,10 @@ fn session_tools() -> Vec<Value> {
     vec![
         function(
             "read",
-            "Read lines of a file in the work tree.",
+            "Read lines of a file in the work tree. Each line is shown after its number and `│`: that gutter is not part of the file, and `edit`'s `before` takes the text without it.",
             &json!({"path": text("path relative to the work tree"),
-                    "range": text("optional lines, such as L10-L40")}),
+                    "range": text("optional lines, such as L10-L40"),
+                    "plain": {"type": "boolean", "description": "the bytes as they are, with no line numbers"}}),
             &["path"],
         ),
         function(
@@ -153,6 +154,21 @@ fn string(value: &Value, key: &str) -> Result<String, String> {
         .as_str()
         .map(str::to_owned)
         .ok_or_else(|| format!("argument {key:?} is missing or not a string"))
+}
+
+/// A `read`'s range, with `plain` after it when the bytes are asked for.
+fn read_args(value: &Value) -> Result<String, String> {
+    let range = value["range"].as_str().unwrap_or("");
+    let plain = match value.get("plain") {
+        None | Some(Value::Null) => false,
+        Some(Value::Bool(plain)) => *plain,
+        Some(_) => return Err("read: `plain` is true or false".into()),
+    };
+    Ok(match (range, plain) {
+        (range, false) => range.to_owned(),
+        ("", true) => "plain".to_owned(),
+        (range, true) => format!("{range} plain"),
+    })
 }
 
 /// The `edit` forms, exactly one: `before` and `after`, `edits`, or `create`.
@@ -268,9 +284,8 @@ pub fn decode(name: &str, arguments: &str) -> Result<Decoded, String> {
     if let Some(extra) = given.keys().find(|key| !allowed.contains(key)) {
         return Err(format!("{name}: unknown argument {extra:?}"));
     }
-    let optional = |key: &str| value[key].as_str().unwrap_or("").to_owned();
     let (subject, args) = match tool {
-        "read" => (string(&value, "path")?, optional("range")),
+        "read" => (string(&value, "path")?, read_args(&value)?),
         "search" => search_args(&value)?,
         "edit" => (string(&value, "path")?, edit_args(&value)?),
         "run" => {
