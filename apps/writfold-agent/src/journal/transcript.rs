@@ -12,8 +12,11 @@ use super::decode::Line;
 use std::collections::HashMap;
 use writfold_core::guard::Decision;
 use writfold_harness::{
-    event::Event,
+    engine::Engine,
+    event::{Command, Event, Released, View},
     id::{AgentId, CallId},
+    port::{Model, ModelStep},
+    replay::replay_in,
     tool::Status,
 };
 
@@ -57,6 +60,9 @@ pub fn of(lines: &[Line], agent: AgentId) -> Option<String> {
         })
         .collect();
     let mut out: Vec<String> = Vec::new();
+    if let Some(task) = task(lines, agent) {
+        rows(&mut out, "task from the parent: ", &task);
+    }
     let mut said = String::new();
     for line in lines {
         if let Line::Applied(Event::ModelText { agent: who, text }) = line {
@@ -84,6 +90,41 @@ pub fn of(lines: &[Line], agent: AgentId) -> Option<String> {
     let mut text = out.join("\n");
     text.push('\n');
     Some(text)
+}
+
+/// The task a subagent was given (#1110). It is no event of the journal:
+/// the engine makes it from the parent's spawn call, so it is read from
+/// the commands of a replay, which also reads it from an older journal.
+fn task(lines: &[Line], agent: AgentId) -> Option<String> {
+    if agent == AgentId::MAIN {
+        return None;
+    }
+    let events = lines.iter().filter_map(|line| match line {
+        Line::Applied(event) => Some(event.clone()),
+        Line::Released(_)
+        | Line::Intent { .. }
+        | Line::Reconciled { .. }
+        | Line::Report(_)
+        | Line::Stood(_) => None,
+    });
+    let (engine, first) = Engine::new();
+    let engine = engine.with_digest(crate::digest::of);
+    let (_, commands) = replay_in(engine, first, events, &mut Unheard);
+    commands.into_iter().find_map(|command| match command {
+        Command::Show(View::Prompt {
+            agent: who, text, ..
+        }) if who == agent => Some(text),
+        _ => None,
+    })
+}
+
+/// A model that keeps nothing of a replay.
+struct Unheard;
+
+impl Model for Unheard {
+    fn next(&mut self, _: AgentId, _: &[Released]) -> Vec<ModelStep> {
+        Vec::new()
+    }
 }
 
 /// The rows one journal line makes for `agent`, if it is one of its own.
