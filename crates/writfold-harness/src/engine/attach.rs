@@ -3,7 +3,7 @@
 //! to [`Engine::asked`] where a model's answer would arrive, so it is judged,
 //! recorded and released by the code every call takes, with no decision of
 //! its own here.
-use super::Engine;
+use super::{Engine, steer::Waiting};
 use crate::{
     event::{Attach, Command, Released, View, Wanted},
     id::AgentId,
@@ -11,20 +11,27 @@ use crate::{
 use writfold_core::native::batch;
 
 impl Engine {
-    /// Keep what a prompt brings until that prompt is released.
+    /// What the prompt that follows brings: it is bound to that prompt when
+    /// it arrives, by place and not by its words.
     pub(super) fn told_attach(&mut self, mut attach: Attach) {
         attach.reads.truncate(batch::MAX_CALLS);
-        self.brought.push(attach);
+        self.told = Some(Box::new(attach));
     }
 
-    /// The prompt `text` was released to `agent`: its calls wait for the
-    /// request.
-    pub(super) fn brings(&mut self, agent: AgentId, text: &str, out: &mut Vec<Command>) {
-        let Some(at) = self.brought.iter().position(|one| one.text == text) else {
-            return;
-        };
-        let attach = self.brought.remove(at);
-        let Some(state) = self.agents.get_mut(&agent) else {
+    /// The message `text` that just arrived, with what was told for it.
+    pub(super) fn arrived(&mut self, text: String) -> Waiting {
+        let brings = self.told.take().filter(|one| one.text == text);
+        Waiting { text, brings }
+    }
+
+    /// A prompt was released to `agent`: its calls wait for the request.
+    pub(super) fn brings(
+        &mut self,
+        agent: AgentId,
+        attach: Option<Box<Attach>>,
+        out: &mut Vec<Command>,
+    ) {
+        let (Some(attach), Some(state)) = (attach, self.agents.get_mut(&agent)) else {
             return;
         };
         for path in attach.unlooked {
@@ -40,17 +47,11 @@ impl Engine {
 
     /// The prompt that opened a turn was judged: what it brought waits for
     /// the request, or goes with a refused prompt.
-    pub(super) fn opened_with(
-        &mut self,
-        agent: AgentId,
-        asked: Option<String>,
-        passed: bool,
-        out: &mut Vec<Command>,
-    ) {
-        match asked {
-            Some(text) if passed => self.brings(agent, &text, out),
-            Some(text) => self.brings_nothing(&text),
-            None => {}
+    pub(super) fn opened_with(&mut self, agent: AgentId, passed: bool, out: &mut Vec<Command>) {
+        let state = self.agents.get_mut(&agent);
+        let brings = state.and_then(|state| state.prompt_brings.take());
+        if passed {
+            self.brings(agent, brings, out);
         }
     }
 
@@ -59,32 +60,23 @@ impl Engine {
     pub(super) fn brings_steered(
         &mut self,
         agent: AgentId,
-        text: &str,
+        attach: Option<Box<Attach>>,
         released: &mut Vec<Released>,
         out: &mut Vec<Command>,
     ) {
-        self.brings(agent, text, out);
+        self.brings(agent, attach, out);
         if let Some(state) = self.agents.get_mut(&agent) {
             released.append(&mut state.released);
         }
     }
 
-    /// The prompt `text` will not be sent as it was: what it brought goes.
-    pub(super) fn brings_nothing(&mut self, text: &str) {
-        self.brought.retain(|one| one.text != text);
-    }
-
-    /// The turn of `agent` ended: nothing it was still to read is read, for
-    /// it or for the same words sent again.
+    /// The turn of `agent` ended: nothing it was still to read is read.
     pub(super) fn drop_brought(&mut self, agent: AgentId) {
-        let Some(state) = self.agents.get_mut(&agent) else {
-            return;
-        };
-        state.reads.clear();
-        state.reading = None;
-        state.paid = false;
-        if let Some(text) = state.prompt.take() {
-            self.brings_nothing(&text);
+        if let Some(state) = self.agents.get_mut(&agent) {
+            state.reads.clear();
+            state.reading = None;
+            state.paid = false;
+            state.prompt_brings = None;
         }
     }
 
