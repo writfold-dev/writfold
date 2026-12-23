@@ -6,7 +6,7 @@ mod count;
 mod model;
 mod tree;
 mod wanted;
-pub use attach::Attach;
+pub use attach::{Attach, PROMPT_BYTES, left_of, within};
 pub use count::Count;
 pub use model::ModelChoice;
 pub use tree::Tree;

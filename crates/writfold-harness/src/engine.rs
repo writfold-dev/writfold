@@ -168,6 +168,8 @@ pub(crate) struct Agent {
     pub reading: Option<String>,
     /// The request waiting behind those calls was spent already.
     pub paid: bool,
+    /// The bytes its prompt's files may still bring (#1048).
+    pub left: usize,
     /// When the site being waited on becomes undecided.
     pub deadline: Option<u64>,
     /// The agent's text for the whole turn (the stop site's draft).

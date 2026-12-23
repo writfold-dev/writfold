@@ -148,7 +148,7 @@ impl History {
                 Released::NotAttached { path, reason, fix } => {
                     let next = fix.as_deref().map(|fix| format!("; next: {fix}"));
                     one.items.push(Item::User(format!(
-                        "[not attached: {path}] refused: {reason}{}",
+                        "[not attached: {path}] {reason}{}",
                         next.unwrap_or_default()
                     )));
                 }

@@ -20,6 +20,7 @@ mod bound;
 mod pins;
 #[cfg(test)]
 mod tests;
+mod untext;
 
 use super::failed;
 use super::retain::{Retained, agent_of, call_of};
@@ -28,6 +29,7 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 use writfold_core::extent::Lines;
 use writfold_core::native::receipt::{Cover, cover};
+use writfold_harness::event::left_of;
 use writfold_harness::tool::{Call, Coverage, Kind, Outcome, Receipt, Status, Tool};
 
 pub struct Read {
@@ -154,11 +156,24 @@ impl Tool for Read {
             Ok(loaded) => loaded,
             Err(why) => return failed(why),
         };
+        // The harness's own read for a prompt takes no range, has a total
+        // to stay under, and sends no file that is not text (#1048).
+        let left = left_of(&call.args);
+        let args = match left {
+            Some(_) => "",
+            None => call.args.as_str(),
+        };
+        if left.is_some()
+            && let Some(why) = untext::why(&bytes)
+        {
+            return untext::outcome(why);
+        }
         let total = u64::try_from(bound::starts(&bytes).len()).unwrap_or(u64::MAX);
-        if let Some(why) = bound::misfit(&call.subject, &call.args, total) {
+        if let Some(why) = bound::misfit(&call.subject, args, total) {
             return failed(why);
         }
-        let (wanted, lines) = match bound::select(&bytes, &call.subject, &call.args) {
+        let most = left.unwrap_or(bound::HARD_BYTES);
+        let (wanted, lines) = match bound::within(&bytes, &call.subject, args, most) {
             Ok(selected) => selected,
             Err(why) => return failed(why),
         };
@@ -194,7 +209,7 @@ impl Tool for Read {
                 wanted.begin..wanted.end,
             );
         }
-        if call.args.trim().is_empty()
+        if args.trim().is_empty()
             && matches!(covered, Cover::Partial(_))
             && let Some(step) = bound::next(&call.subject, lines)
         {

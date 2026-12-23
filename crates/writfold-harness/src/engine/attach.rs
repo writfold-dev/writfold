@@ -5,10 +5,14 @@
 //! its own here.
 use super::Engine;
 use crate::{
-    event::{Attach, Command, Released, View, Wanted},
+    event::{Attach, Command, PROMPT_BYTES, Released, View, Wanted, within},
     id::AgentId,
+    tool::{Coverage, Status},
 };
 use writfold_core::native::batch;
+
+/// Why a path is not read once its prompt's bytes are used.
+const USED: &str = "the 256 KiB of this prompt are used";
 
 impl Engine {
     /// Keep what a prompt brings until that prompt is released.
@@ -35,7 +39,8 @@ impl Engine {
             });
             out.push(Command::Show(View::Notice { agent, text }));
         }
-        state.reads.extend(attach.reads);
+        let reads = attach.reads.into_iter().enumerate();
+        state.reads.extend(reads.map(|(at, want)| (at == 0, want)));
     }
 
     /// The prompt that opened a turn was judged: what it brought waits for
@@ -89,7 +94,9 @@ impl Engine {
     }
 
     /// Before a request leaves, the next picked path is read. True when one
-    /// was asked for: the request waits for it, and is not spent twice.
+    /// was asked for: the request waits for it, and is not spent twice. A
+    /// path after the bytes of its prompt are used is not read, and the
+    /// request says so.
     pub(super) fn reads_first(
         &mut self,
         agent: AgentId,
@@ -99,40 +106,77 @@ impl Engine {
         let Some(state) = self.agents.get_mut(&agent) else {
             return false;
         };
-        let Some(want) = state.reads.pop_front() else {
-            return false;
-        };
-        // A folder's call is a listing, whose subject names it.
-        let path = want.subject.strip_prefix("--paths ");
-        state.reading = Some(path.unwrap_or(&want.subject).to_owned());
-        state.paid = true;
-        state.released = std::mem::take(released);
-        self.asked(agent, vec![want], out);
-        true
+        while let Some((first, mut want)) = state.reads.pop_front() {
+            if first {
+                state.left = PROMPT_BYTES;
+            }
+            // A folder's call is a listing, whose subject names it.
+            let path = want.subject.strip_prefix("--paths ");
+            let path = path.unwrap_or(&want.subject).to_owned();
+            if state.left == 0 {
+                let text = format!("not attached: {path}: {USED}");
+                out.push(Command::Show(View::Notice { agent, text }));
+                released.push(Released::NotAttached {
+                    reason: USED.to_owned(),
+                    fix: (want.tool == "read").then(|| format!("read {path}")),
+                    path,
+                });
+                continue;
+            }
+            if want.tool == "read" {
+                want.args = within(state.left);
+            }
+            state.reading = Some(path);
+            state.paid = true;
+            state.released = std::mem::take(released);
+            self.asked(agent, vec![want], out);
+            return true;
+        }
+        false
     }
 }
 
-/// What the model is given for the call the harness made for `path`.
-pub(super) fn attached(path: String, released: Released) -> Released {
-    match released {
-        Released::Result { call, outcome } => Released::Attached {
-            path,
-            call,
-            outcome,
-        },
-        Released::Refusal {
-            call: _,
-            reason,
-            fix,
-        } => Released::NotAttached { path, reason, fix },
-        other @ (Released::Note { .. }
-        | Released::Start { .. }
-        | Released::Prompt { .. }
-        | Released::Mail { .. }
-        | Released::Attached { .. }
-        | Released::NotAttached { .. }) => other,
+impl super::Agent {
+    /// What the model is given for the call the harness made for `path`,
+    /// counted against the bytes of its prompt.
+    pub(super) fn attached(&mut self, path: String, released: Released) -> Released {
+        match released {
+            Released::Result { call, outcome } if outcome.status == Status::Ok => {
+                // What is not text sends no byte of its file.
+                if outcome.receipt.coverage != Coverage::Unknown {
+                    self.left = self.left.saturating_sub(outcome.text.len());
+                }
+                Released::Attached {
+                    path,
+                    call,
+                    outcome,
+                }
+            }
+            // A call that failed says why in its own words.
+            Released::Result { call: _, outcome } => Released::NotAttached {
+                path,
+                reason: outcome.text.trim_end().to_owned(),
+                fix: None,
+            },
+            Released::Refusal {
+                call: _,
+                reason,
+                fix,
+            } => Released::NotAttached {
+                path,
+                reason: format!("refused: {reason}"),
+                fix,
+            },
+            other @ (Released::Note { .. }
+            | Released::Start { .. }
+            | Released::Prompt { .. }
+            | Released::Mail { .. }
+            | Released::Attached { .. }
+            | Released::NotAttached { .. }) => other,
+        }
     }
 }
 
-/// The calls a released prompt still owes.
-pub(super) type Reads = std::collections::VecDeque<Wanted>;
+/// The calls a released prompt still owes, each with whether it is the
+/// first of its prompt.
+pub(super) type Reads = std::collections::VecDeque<(bool, Wanted)>;

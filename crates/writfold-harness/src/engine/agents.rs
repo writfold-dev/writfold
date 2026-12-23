@@ -119,6 +119,7 @@ impl Engine {
                 reads: Default::default(),
                 reading: None,
                 paid: false,
+                left: 0,
                 deadline: None,
                 last_text: String::new(),
                 tail: String::new(),

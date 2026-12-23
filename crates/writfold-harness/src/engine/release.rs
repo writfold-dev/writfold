@@ -55,7 +55,7 @@ impl super::Agent {
     /// under the path it read.
     fn gives(&mut self, released: Released) {
         let released = match self.reading.take() {
-            Some(path) => super::attach::attached(path, released),
+            Some(path) => self.attached(path, released),
             None => released,
         };
         self.released.push(released);

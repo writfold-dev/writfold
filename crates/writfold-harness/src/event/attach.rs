@@ -13,3 +13,20 @@ pub struct Attach {
     /// was sent: they went as text, and the model is told.
     pub unlooked: Vec<String>,
 }
+
+/// The most bytes the files of one prompt bring, all together (#1048).
+pub const PROMPT_BYTES: usize = 256 * 1024;
+
+/// What marks the arguments of a `read` the harness makes for a prompt. No
+/// line range begins with it.
+const WITHIN: &str = "\u{1}within:";
+
+/// The arguments of the harness's own `read` with `left` bytes to fill.
+pub fn within(left: usize) -> String {
+    format!("{WITHIN}{left}")
+}
+
+/// The bytes left, when `args` are those of the harness's own `read`.
+pub fn left_of(args: &str) -> Option<usize> {
+    args.strip_prefix(WITHIN)?.parse().ok()
+}

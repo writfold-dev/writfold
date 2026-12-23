@@ -76,6 +76,12 @@ struct Limits {
 /// or the refusal that names the next step. `name` is what a `next:` line
 /// reads.
 pub fn select(bytes: &[u8], name: &str, args: &str) -> Result<(Range, Lines), String> {
+    within(bytes, name, args, HARD_BYTES)
+}
+
+/// [`select`] with no more than `most` bytes, whatever the range allows:
+/// what is left of a prompt's total (#1048).
+pub fn within(bytes: &[u8], name: &str, args: &str, most: usize) -> Result<(Range, Lines), String> {
     let lines = starts(bytes);
     let total = u64::try_from(lines.len()).unwrap_or(u64::MAX);
     let explicit = range(args);
@@ -99,9 +105,14 @@ pub fn select(bytes: &[u8], name: &str, args: &str) -> Result<(Range, Lines), St
     let limits = Limits {
         first,
         lines: count.min(max_lines),
-        bytes: max_bytes,
+        bytes: max_bytes.min(most),
     };
     let (taken, cut) = fit(&at, &limits);
+    if taken == 0 && count > 0 && most < max_bytes {
+        return Err(format!(
+            "the 256 KiB of this prompt are used; next: read {name}"
+        ));
+    }
     if taken == 0 && count > 0 {
         return Err(too_long(
             name,

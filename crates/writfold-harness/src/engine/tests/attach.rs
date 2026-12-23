@@ -2,11 +2,13 @@
 //! and recorded as any call, and read before the request its prompt goes in.
 use super::*;
 use crate::{
-    event::{Attach, Released, Wanted},
+    event::{Attach, PROMPT_BYTES, Released, Wanted},
     id::Consult,
     site::{Site, Verdict},
     tool::{Coverage, Outcome, Receipt},
 };
+
+const BIG: usize = 100 * 1024;
 
 fn read(path: &str) -> Wanted {
     Wanted {
@@ -44,7 +46,10 @@ fn run(engine: &mut Engine, events: Vec<Event>, deny: &str) -> Vec<Command> {
                         outcome: Outcome {
                             did: Vec::new(),
                             status: Status::Ok,
-                            text: format!("bytes of {}", call.subject),
+                            text: match call.subject.starts_with("big") {
+                                true => "x".repeat(BIG),
+                                false => format!("bytes of {}", call.subject),
+                            },
                             receipt: Receipt {
                                 record: None,
                                 source: None,
@@ -202,4 +207,41 @@ fn an_interrupted_prompt_leaves_nothing_for_the_same_words() {
         "",
     );
     assert_eq!(requests(&again), [["prompt same"]]);
+}
+
+/// The files of one prompt share 256 KiB: each read is told what is left,
+/// and a path after it is used up is named and not read (#1048).
+#[test]
+fn a_prompts_reads_share_its_bytes_and_the_next_prompt_starts_again() {
+    let (mut engine, _) = Engine::new();
+    let mut given = |text: &str, paths: &[&str]| {
+        let commands = run(&mut engine, brings(text, paths), "");
+        let left: Vec<usize> = (commands.iter())
+            .filter_map(|command| match command {
+                Command::Dispatch { permit } => crate::event::left_of(&permit.call().args),
+                _ => None,
+            })
+            .collect();
+        let said: Vec<String> = (requests(&commands).concat().iter())
+            .filter_map(|row| row.split(':').next().map(str::to_owned))
+            .collect();
+        (left, said)
+    };
+    let (left, said) = given("one", &["big1", "big2", "big3", "big4"]);
+    assert_eq!(
+        left,
+        [PROMPT_BYTES, PROMPT_BYTES - BIG, PROMPT_BYTES - 2 * BIG]
+    );
+    assert_eq!(
+        said,
+        [
+            "prompt one",
+            "attached big1",
+            "attached big2",
+            "attached big3",
+            "not attached big4",
+        ]
+    );
+    let (left, _) = given("two", &["big5"]);
+    assert_eq!(left, [PROMPT_BYTES]);
 }
