@@ -14,6 +14,10 @@ use crate::tool::Kind;
 use writfold_core::guard::Decision;
 use writfold_core::native::approval::Standing;
 
+/// A child's model (#975).
+#[path = "models.rs"]
+mod models;
+
 const MAIN: AgentId = AgentId::MAIN;
 
 fn wanted(tool: &str, kind: Kind, subject: &str, args: &str) -> Wanted {

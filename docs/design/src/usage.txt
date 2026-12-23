@@ -103,7 +103,7 @@ x
 x {dim:usage · overview · ← → tab · esc or q back}
 
 ## session | /usage: Session | built | The screen and this tab: #961.
-What this session used, by agent, in the provider's own numbers, with the numbers in columns. A count the provider did not report is left blank and said. The last row is the sum of what was reported.
+What this session used, by agent, in the provider's own numbers, with the numbers in columns. A count the provider did not report is left blank and said. Each line names the model, and when more than one was used, rows under the sum give each model's share: a plan's limits are counted per model (#976).
 x   {b:Usage}       {dim:Overview}   {ac:❯ }{b:Session}     {dim:Models}                   {dim:gpt-6.3-astra · Using ChatGPT plan}
 x {f:────────────────────────────────────────────────────────────────────────────────────────────────────}
 x
@@ -111,12 +111,14 @@ x   {b:Context}                                          {dim:main · gpt-6.3-as
 x   {am:▰}{f:▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱}  {b:4%}{dim: used}   {dim:41.2k tokens · a cut is due at 120k}
 x
 x   {b:This session}                                  {dim:requests and tokens, as the provider reported them}
-x   {dim:agent   }    {dim:requests}    {dim:tokens in}    {dim:of them cached}    {dim:tokens out}
-x   {b:main    }          18       212.4k      180.1k (85%)          9.8k
-x   {am:reviewer}     7 of 20        31.0k       24.2k (78%)          2.2k
-x   {am:tester  }     2 of 20                                               {dim:not reported}
-x   {f:─────────────────────────────────────────────────────────────────}
-x   {dim:reported}          27       243.4k      204.3k (84%)         12.0k
+x   {dim:agent                 }    {dim:requests}    {dim:tokens in}    {dim:of them cached}    {dim:tokens out}
+x   {b:main  gpt-6.3-astra    }          18       212.4k      180.1k (85%)          9.8k
+x   {am:reviewer  gpt-6.3-astra}     7 of 20        31.0k       24.2k (78%)          2.2k
+x   {am:tester  gpt-6-luna·low }     2 of 20                                               {dim:not reported}
+x   {f:──────────────────────────────────────────────────────────────────────────────}
+x   {dim:reported}                        27       243.4k      204.3k (84%)         12.0k
+x   {dim:on gpt-6-luna}                    2
+x   {dim:on gpt-6.3-astra}                25       243.4k      204.3k (84%)         12.0k
 x
 x   {b:Sign-in}
 x   {dim:OpenAI · Using ChatGPT plan · see and limit its use at https://chatgpt.com/settings/usage}
@@ -299,7 +301,7 @@ x   {dim:agent   }    {dim:requests}    {dim:tokens in}    {dim:of them cached} 
 x   {b:main    }          18       212.4k      180.1k (85%)          9.8k
 x   {am:reviewer}     7 of 20        31.0k       24.2k (78%)          2.2k
 x   {am:tester  }     2 of 20                                               {dim:not reported}
-x   {am:docs    }     4 of 20        18.0k              9.0k           700
+x   {am:docs    }     4 of 20        18.0k        9.0k (50%)           700
 x   {f:─────────────────────────────────────────────────────────────────}
-x   {dim:reported}          31       261.4k            213.3k         12.7k
+x   {dim:reported}          31       261.4k      213.3k (82%)         12.7k
 d {dim:usage · session · rows 4–12 of 15 · ← → tab · ↑↓ scroll · esc or q back}

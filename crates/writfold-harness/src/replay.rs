@@ -115,6 +115,7 @@ impl Memory {
             | Event::TakeBack
             | Event::SessionStart
             | Event::Profiles(..)
+            | Event::Children(..)
             | Event::Instructions(..)
             | Event::Configure(..)
             | Event::SessionEnd { .. }
@@ -175,7 +176,7 @@ impl Memory {
             Command::Weigh { agent } => {
                 model.weigh(*agent);
             }
-            Command::Use(choice) => model.choose(choice),
+            Command::Use { agent, choice } => model.choose(*agent, choice),
             Command::Consult { .. }
             | Command::Digest { .. }
             | Command::Settle { .. }

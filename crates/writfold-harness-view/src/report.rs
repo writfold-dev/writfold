@@ -100,6 +100,9 @@ pub struct Stands {
     pub roots: usize,
     pub files: Vec<String>,
     pub standings: Standings,
+    /// The models a child may name besides the session's, each with its
+    /// efforts (#976).
+    pub children: Vec<String>,
 }
 
 /// The standing of each effect in this mode.
@@ -146,6 +149,9 @@ pub fn status(scene: &Scene, stands: &Stands) -> (&'static str, Vec<Fact>) {
             .chain(window)
             .collect();
         facts.push(fact("model", parts.join(" · ")));
+    }
+    if !stands.children.is_empty() {
+        facts.push(fact("children may use", stands.children.join(" · ")));
     }
     let mut session = vec![
         stands.session.clone(),

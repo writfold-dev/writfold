@@ -2,7 +2,12 @@
 //! entry's kind, size, permissions and modification time. Comparing the
 //! two finds what the command changed. Tested-only observation; what a
 //! change means is the proved `native::run::attribute`.
-use std::collections::BTreeMap;
+//!
+//! The folders Git ignores are not descended (#955): a build holds more
+//! entries than the rest of the tree many times over. An inventory says which
+//! it left out, and a change there is not looked for.
+use super::super::ignored;
+use std::collections::{BTreeMap, BTreeSet};
 use std::os::unix::fs::MetadataExt;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
@@ -25,20 +30,69 @@ pub struct Entry {
 pub struct Inventory {
     pub entries: BTreeMap<PathBuf, Entry>,
     pub complete: bool,
+    /// The folders Git ignored when it was taken.
+    asked: BTreeSet<PathBuf>,
+    /// Those of them it met and did not descend.
+    pub left_out: BTreeSet<PathBuf>,
 }
 
-/// Every entry under `root`, by its path relative to `root`, up to `LIMIT`.
-pub fn take(root: &Path) -> Inventory {
-    take_within(root, LIMIT)
+/// The tree before a command: every entry under `root`, by its path relative
+/// to it, without what is under the folders Git ignores, up to [`LIMIT`].
+#[cfg(test)]
+pub fn take(root: &Path, kb: &Path) -> Inventory {
+    before(root, ignored::folders(root, kb))
 }
 
-/// The same, up to `limit` entries: past it the walk stops and the
-/// inventory says it is not complete, so a change is then of unknown
-/// cause, never silently missed (#456).
-pub fn take_within(root: &Path, limit: usize) -> Inventory {
+/// The walk that left nothing out, as before #955, for the measurement.
+#[cfg(test)]
+pub fn whole(root: &Path, limit: usize) -> Inventory {
+    walk(root, limit, &mut |_| false)
+}
+
+/// The tree before a command, given what Git answered. No answer is an
+/// inventory that is not complete, never one with nothing ignored.
+fn before(root: &Path, asked: Option<BTreeSet<PathBuf>>) -> Inventory {
+    let complete = asked.is_some();
+    let asked = asked.unwrap_or_default();
+    let mut out = walk(root, LIMIT, &mut |path| asked.contains(path));
+    out.complete &= complete;
+    out.asked = asked;
+    out
+}
+
+/// The tree after it. A folder that was walked before is walked again,
+/// whatever the ignore rules say now; one that was not there is left out if
+/// Git ignores it now, which is asked only when such a folder is met.
+pub fn take_after(root: &Path, kb: &Path, before: &Inventory) -> Inventory {
+    let mut fresh: Option<Option<BTreeSet<PathBuf>>> = None;
+    let mut out = walk(root, LIMIT, &mut |path| {
+        if before.asked.contains(path) {
+            return true;
+        }
+        if before.entries.contains_key(path) {
+            return false;
+        }
+        let now = fresh.get_or_insert_with(|| ignored::folders(root, kb));
+        now.as_ref().is_some_and(|now| now.contains(path))
+    });
+    out.asked = before.asked.clone();
+    if let Some(now) = fresh {
+        out.complete &= now.is_some();
+        let new = now.unwrap_or_default().into_iter();
+        out.asked
+            .extend(new.filter(|path| !before.entries.contains_key(path)));
+    }
+    out
+}
+
+/// Every entry under `root` up to `limit`: past it the walk stops and the
+/// inventory says it is not complete, so a change is then of unknown cause,
+/// never silently missed (#456). A folder `leaves` names is noted and
+/// neither listed nor descended.
+fn walk(root: &Path, limit: usize, leaves: &mut dyn FnMut(&Path) -> bool) -> Inventory {
     let mut out = Inventory {
-        entries: BTreeMap::new(),
         complete: true,
+        ..Inventory::default()
     };
     let mut todo = vec![PathBuf::new()];
     while let Some(rel) = todo.pop() {
@@ -55,12 +109,16 @@ pub fn take_within(root: &Path, limit: usize) -> Inventory {
                 out.complete = false;
                 continue;
             };
+            let path = rel.join(item.file_name());
+            let dir = meta.is_dir();
+            if dir && leaves(&path) {
+                out.left_out.insert(path);
+                continue;
+            }
             if out.entries.len() >= limit {
                 out.complete = false;
                 return out;
             }
-            let path = rel.join(item.file_name());
-            let dir = meta.is_dir();
             let entry = Entry {
                 dir,
                 len: if dir { 0 } else { meta.len() },
@@ -72,6 +130,18 @@ pub fn take_within(root: &Path, limit: usize) -> Inventory {
                 todo.push(path.clone());
             }
             out.entries.insert(path, entry);
+        }
+    }
+    out
+}
+
+/// The folders either inventory left out, the outermost only.
+pub fn unseen(before: &Inventory, after: &Inventory) -> Vec<PathBuf> {
+    let mut out: Vec<PathBuf> = Vec::new();
+    // In order, a folder comes right before what is under it.
+    for path in before.left_out.union(&after.left_out) {
+        if !out.last().is_some_and(|over| path.starts_with(over)) {
+            out.push(path.clone());
         }
     }
     out
@@ -107,17 +177,28 @@ pub fn changed(before: &Inventory, after: &Inventory) -> Vec<PathBuf> {
 pub struct Known(Mutex<Option<(Arc<Inventory>, u64)>>);
 
 impl Known {
-    /// The tree before a command: the last inventory when `read_only` and
-    /// no write was made since (`true`: a difference found later has an
-    /// unknown cause, since someone else may have made it between the two
-    /// commands), else a fresh walk (`false`).
-    pub fn before(&self, root: &Path, writes: u64, read_only: bool) -> (Arc<Inventory>, bool) {
+    /// The tree before a command: the last inventory when `read_only`, no
+    /// write was made since and Git ignores the same folders (`true`: a
+    /// difference found later has an unknown cause, since someone else may
+    /// have made it between the two commands), else a fresh walk (`false`).
+    pub fn before(
+        &self,
+        (root, kb): (&Path, &Path),
+        writes: u64,
+        read_only: bool,
+    ) -> (Arc<Inventory>, bool) {
+        let asked = ignored::folders(root, kb);
         let last = self.0.lock().ok().and_then(|held| held.clone());
         match last {
-            Some((inventory, at)) if read_only && at == writes && inventory.complete => {
+            Some((inventory, at))
+                if read_only
+                    && at == writes
+                    && inventory.complete
+                    && asked.as_ref() == Some(&inventory.asked) =>
+            {
                 (inventory, true)
             }
-            _ => (Arc::new(take(root)), false),
+            _ => (Arc::new(before(root, asked)), false),
         }
     }
 
@@ -141,13 +222,14 @@ mod tests {
         let Ok(root) = guard else { return };
         assert!(std::fs::write(root.join("a"), "x").is_ok());
         let known = Known::default();
-        let (first, cached) = known.before(&root, 0, true);
+        let at = (root.path(), root.path());
+        let (first, cached) = known.before(at, 0, true);
         assert!(!cached);
         known.keep(Arc::clone(&first), 0);
-        let (again, cached) = known.before(&root, 0, true);
+        let (again, cached) = known.before(at, 0, true);
         assert!(cached && Arc::ptr_eq(&first, &again));
-        assert!(!known.before(&root, 0, false).1, "a writer walks");
-        assert!(!known.before(&root, 1, true).1, "a write moved the tree");
+        assert!(!known.before(at, 0, false).1, "a writer walks");
+        assert!(!known.before(at, 1, true).1, "a write moved the tree");
     }
 
     fn tree(name: &str, files: usize) -> Result<Dir, std::io::Error> {
@@ -165,9 +247,9 @@ mod tests {
     #[test]
     fn a_walk_past_its_limit_stops_and_says_it_is_not_complete() -> Result<(), std::io::Error> {
         let root = tree("limit", 1_000)?;
-        let whole = take_within(&root, 100_000);
+        let whole = walk(&root, 100_000, &mut |_| false);
         assert!(whole.complete, "a tree under the limit is whole");
-        let cut = take_within(&root, 500);
+        let cut = walk(&root, 500, &mut |_| false);
         assert!(!cut.complete && cut.entries.len() <= 500);
         Ok(())
     }

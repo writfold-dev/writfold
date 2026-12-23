@@ -78,9 +78,10 @@ fn refused(why: &str) -> bool {
 impl OpenAi {
     /// The provider, the route, the model and the account a request is for.
     /// None when no one is signed in, and then no request is sent either.
-    fn owner(&self) -> Option<String> {
+    fn owner(&self, agent: AgentId) -> Option<String> {
+        let (model, _) = self.named(agent);
         if self.tape.replaying() {
-            return Some(format!("replay\n{}", self.model));
+            return Some(format!("replay\n{model}"));
         }
         let account = match &self.source {
             Some(source) => source.account()?,
@@ -88,15 +89,15 @@ impl OpenAi {
         };
         let route = if self.plan { "plan" } else { "key" };
         Some(format!(
-            "{}\n{route}\n{}\n{account}",
-            self.endpoint.base, self.model
+            "{}\n{route}\n{model}\n{account}",
+            self.endpoint.base
         ))
     }
 
     /// Before a request: items that someone else made are not sent to this
     /// one.
     pub(super) fn drop_foreign(&mut self, agent: AgentId) {
-        let Some(owner) = self.owner() else {
+        let Some(owner) = self.owner(agent) else {
             return;
         };
         let count = self
@@ -115,7 +116,7 @@ impl OpenAi {
         if items.is_empty() {
             return None;
         }
-        let mark = mark(&self.owner()?, &items);
+        let mark = mark(&self.owner(agent)?, &items);
         self.history.keep(agent, &items, &mark);
         Some(ModelStep::Items { items, mark })
     }
