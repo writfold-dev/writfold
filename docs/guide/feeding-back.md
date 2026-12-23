@@ -160,6 +160,27 @@ Many verifications are a person seeing something happen: a dashboard back to nor
 
 `applied` plus an attested checklist is the honest reading of that record: the change landed and people saw it work. `verified` means a passing check, and stays reserved for one.
 
+## Reports about Writfold itself
+
+A fault in a Writfold tool is not the project's to record: it belongs on Writfold's tracker, which is public. `report draft` writes it down on this machine and sends nothing.
+
+```sh
+writfold kb report draft --about "kb find" --kind bug \
+  --title "find --tickets leaves out the last row" \
+  --expected "3 rows, as records=3/3 says" --got "2 rows under shown=3"
+writfold kb reports                      # every draft and its state
+writfold kb reports show <id>            # the title and body as they would be posted
+writfold kb reports drop <id>
+writfold kb reports sent <id> --ref URL  # you posted it; Writfold records your word
+```
+
+- **Redacted before it is stored.** Keys and sign-ins, paths, the KB's record IDs, aliases and asset names, the folder, branch and remote names of the repositories, your Git name and e-mail, your login, e-mail addresses, host names, addresses and long opaque IDs become placeholders. The filter knows shapes and names, not meanings: read the draft before you post it.
+- **One draft per fault.** The ID is a fingerprint of what it is about, its kind and what came back. Drafting it again counts it.
+- **`--kind`** is `bug`, `refusal`, `friction` or `docs`. `--source mcp` or `project` marks a fault that is not Writfold's; `show` then offers no way to post it.
+- **Sizes.** The title is at most 100 characters, the other fields 600. A longer value is refused, not cut.
+- **At most five new drafts a session.**
+- **A KB can take none:** `.writfold/reports.toml` with `schema = "writfold-reports/1"` and `draft = false`.
+
 ## Proposals
 
 A proposal is a `record` call that has not been made yet. `propose` takes exactly the arguments of `record ticket|decision|link|investigation`, checks them as `record` would, writes no record, and queues the call: locally by default, or in the KB's work tree with `--tracked` (below):

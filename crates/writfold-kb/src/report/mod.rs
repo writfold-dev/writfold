@@ -1,14 +1,29 @@
 //! Reports about the tool (#878, `docs/rfcs/2026-12-22-agent-reports.md`).
-//! What is here is pure string work, tested and unproved: the redaction a
-//! report's text goes through before it is stored, the fingerprint that
-//! finds a fault again, and the operator's deny list matched against the
-//! redacted text. Nothing here reads a file or opens a connection.
+//! A draft is one redacted file in the KB's private Git directory. The verbs
+//! draft, list, show, drop and mark one, and none of them sends anything:
+//! nothing here opens a connection. Tested, not proved; whether a draft may
+//! be posted is `writfold_core::native::report::sendable`, which the sender
+//! asks and no verb here does.
+//!
+//! [`redact`], [`fingerprint`] and [`denied`] are pure.
+mod about;
 mod find;
 mod fingerprint;
+mod known;
+mod posted;
+mod record;
 mod redact;
+mod settings;
+mod store;
+mod verb;
 
 pub use fingerprint::fingerprint;
+pub use posted::{TRACKER, body, title};
+pub use record::{Kind, Record, SCHEMA, Sighting, Source};
 pub use redact::{Known, Redaction, Redactor, redact, secret_shaped};
+pub use settings::{SETTINGS, SETTINGS_SCHEMA};
+pub use store::Drafts;
+pub use verb::{CAP, Draft, ReportVerb, execute};
 
 use crate::deliver::checks::{Finding, references};
 use crate::deliver::config::Deny;

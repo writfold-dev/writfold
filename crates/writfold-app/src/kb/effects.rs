@@ -83,6 +83,11 @@ proposals list | never | yes | no | proposals list
 proposals show | never | yes | no | proposals show p1
 proposals accept | always | yes | no | - a write by design: it replays a record call
 proposals drop | with --tracked | yes | no | proposals drop p1
+report draft | never | yes | no | report draft --about harness --kind bug --title t --expected e --got g
+reports list | never | yes | no | reports list
+reports show | never | yes | no | reports show 6fd127da8bd32979
+reports drop | never | yes | no | reports drop 6fd127da8bd32979
+reports sent | never | yes | no | reports sent 6fd127da8bd32979 --ref x
 gate run | always | index | gate command | - a write by design: a receipt in the run
 gate status | never | index | no | gate status
 gate verify | never | index | gate command | - needs a receipt; it re-runs the recorded argv in a scratch work tree

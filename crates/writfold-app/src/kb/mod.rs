@@ -23,6 +23,7 @@ mod observe;
 mod plan;
 mod proposals;
 mod propose_alias;
+mod reports;
 mod selftest;
 mod set;
 mod shown;

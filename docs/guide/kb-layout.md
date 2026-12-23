@@ -511,6 +511,11 @@ Built in v0.6.0-dev.35 ([#230](https://github.com/writfold-dev/writfold/issues/2
 | `proposals show` | never | yes | no | `writfold kb proposals show p1` leaves `HEAD` and `git status` unchanged |
 | `proposals accept` | always | yes | no | declared out: a write by design: it replays a record call |
 | `proposals drop` | with --tracked | yes | no | `writfold kb proposals drop p1` leaves `HEAD` and `git status` unchanged |
+| `report draft` | never | yes | no | `writfold kb report draft --about harness --kind bug --title t --expected e --got g` leaves `HEAD` and `git status` unchanged |
+| `reports list` | never | yes | no | `writfold kb reports list` leaves `HEAD` and `git status` unchanged |
+| `reports show` | never | yes | no | `writfold kb reports show 6fd127da8bd32979` leaves `HEAD` and `git status` unchanged |
+| `reports drop` | never | yes | no | `writfold kb reports drop 6fd127da8bd32979` leaves `HEAD` and `git status` unchanged |
+| `reports sent` | never | yes | no | `writfold kb reports sent 6fd127da8bd32979 --ref x` leaves `HEAD` and `git status` unchanged |
 | `gate run` | always | index | gate command | declared out: a write by design: a receipt in the run |
 | `gate status` | never | index | no | `writfold kb gate status` leaves `HEAD` and `git status` unchanged |
 | `gate verify` | never | index | gate command | declared out: needs a receipt; it re-runs the recorded argv in a scratch work tree |
