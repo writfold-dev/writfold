@@ -1,6 +1,9 @@
 //! The `/usage` screen (#961) against golden frames. `WRITFOLD_BLESS=1
 //! cargo test -p writfold-harness-view --test usage` rewrites them; read the
 //! frames against docs/design/usage.md before committing.
+#[path = "usage/limits.rs"]
+mod limits;
+
 use std::path::PathBuf;
 use writfold_harness::{
     event::{Spent, Used, View},
@@ -44,6 +47,8 @@ fn scene(agents: &[Agent]) -> Scene {
             input: *input,
             cached: *cached,
             output: *output,
+            written: None,
+            after: None,
         };
         scene.apply(&View::Usage {
             agent,
@@ -70,6 +75,9 @@ fn about() -> About {
         unrecorded: None,
         record: Default::default(),
         cells: Default::default(),
+        now: 0,
+        zone: 0,
+        key_page: Some("https://platform.openai.com/settings/organization/limits".into()),
     }
 }
 
@@ -126,6 +134,7 @@ fn past(age: i64) -> Past {
         output,
     };
     Past {
+        stated: Default::default(),
         today: TODAY,
         days,
         first: Some(TODAY - age),
@@ -298,7 +307,10 @@ fn all() -> Vec<(&'static str, String)> {
 #[test]
 fn the_screen_matches_its_golden_frames() -> Result<(), Box<dyn std::error::Error>> {
     let dir = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/golden_usage");
-    for (name, got) in all().into_iter().chain(calendar_frames()) {
+    for (name, got) in (all().into_iter())
+        .chain(calendar_frames())
+        .chain(limits::frames())
+    {
         let file = dir.join(format!("{name}.txt"));
         if std::env::var_os("WRITFOLD_BLESS").is_some() {
             std::fs::create_dir_all(&dir)?;

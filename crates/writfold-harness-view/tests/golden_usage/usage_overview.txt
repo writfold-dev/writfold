@@ -3,23 +3,23 @@
 ────────────────────────────────────────────────────────────────────────────────────────────────────
 
   Limits                                 Activity          25 weeks to 22 Dec 2026 · tokens by day
-  OpenAI states no limit in its                Jul     Aug       Sep     Oct     Nov       Dec
-  responses, so none is drawn.           Mon   ▪ ■ ▪ · ■ ▪ ■ ■ ▪ ■ ▪ ▪ ■ ▪ · ■ ▪ ■ ■ ▪ ■ ▪ ▪ ■ ▪
-  Your plan's use, and this app's limit:       ▪ ■ ▪ ▪ ■ ▪ · ■ ▪ ■ ■ ▪ ■ ▪ ▪ ■ ▪ · ■ ▪ ■ ■ ▪ ■ ▪
-  https://chatgpt.com/settings/usage     Wed   ▪ ■ ■ ▪ ■ ▪ ▪ ■ ▪ · ■ ▪ ■ ■ ▪ ■ ▪ ▪ ■ ▪ · ■ ▪ ■
-                                               ▪ · ■ ▪ ■ ■ ▪ ■ ▪ ▪ ■ ▪ · ■ ▪ ■ ■ ▪ ■ ▪ ▪ ■ ▪ ·
-  This session                           Fri   ▪ ▪ ■ ▪ · ■ ▪ ■ ■ ▪ ■ ▪ ▪ ■ ▪ · ■ ▪ ■ ■ ▪ ■ ▪ ▪
-  context    41.2k of 1.05M · 4%               ■ ▪ ■ ▪ ▪ ■ ▪ · ■ ▪ ■ ■ ▪ ■ ▪ ▪ ■ ▪ · ■ ▪ ■ ■ ▪
-  main       18 requests · 212.4k in     Sun   · · · · · · · · · · · · · · · · · · · · · · · ·
-  reviewer   7 of 20 · 31.0k in
-  tester     2 of 20 · not reported      · none  ▪ to 1.1M  ▪ to 2.2M  ■ to 3.3M  ■ to 4.4M
-                                         the record began 2 Mar 2026
-  By model
-  gpt-6.3-astra            195.8M   92%  316.8M                      986
-  gpt-6.3-astra-mini        14.9M    7%  tokens                      requests
-  gpt-6.1                    2.1M    1%
-                                         133 of 170                  4.4M
-                                         days with use               busiest day, 16 Dec
+  No response in this session stated a         Jul     Aug       Sep     Oct     Nov       Dec
+  limit or a reset time, so none is      Mon   ▪ ■ ▪ · ■ ▪ ■ ■ ▪ ■ ▪ ▪ ■ ▪ · ■ ▪ ■ ■ ▪ ■ ▪ ▪ ■ ▪
+  drawn.                                       ▪ ■ ▪ ▪ ■ ▪ · ■ ▪ ■ ■ ▪ ■ ▪ ▪ ■ ▪ · ■ ▪ ■ ■ ▪ ■ ▪
+  Your plan's use, and the limit you set Wed   ▪ ■ ■ ▪ ■ ▪ ▪ ■ ▪ · ■ ▪ ■ ■ ▪ ■ ▪ ▪ ■ ▪ · ■ ▪ ■
+  for this app:                                ▪ · ■ ▪ ■ ■ ▪ ■ ▪ ▪ ■ ▪ · ■ ▪ ■ ■ ▪ ■ ▪ ▪ ■ ▪ ·
+  https://chatgpt.com/settings/usage     Fri   ▪ ▪ ■ ▪ · ■ ▪ ■ ■ ▪ ■ ▪ ▪ ■ ▪ · ■ ▪ ■ ■ ▪ ■ ▪ ▪
+                                               ■ ▪ ■ ▪ ▪ ■ ▪ · ■ ▪ ■ ■ ▪ ■ ▪ ▪ ■ ▪ · ■ ▪ ■ ■ ▪
+  This session                           Sun   · · · · · · · · · · · · · · · · · · · · · · · ·
+  context    41.2k of 1.05M · 4%
+  main       18 requests · 212.4k in     · none  ▪ to 1.1M  ▪ to 2.2M  ■ to 3.3M  ■ to 4.4M
+  reviewer   7 of 20 · 31.0k in          the record began 2 Mar 2026
+  tester     2 of 20 · not reported
+                                         316.8M                      986
+  By model                               tokens                      requests
+  gpt-6.3-astra            195.8M   92%
+  gpt-6.3-astra-mini        14.9M    7%  133 of 170                  4.4M
+  gpt-6.1                    2.1M    1%  days with use               busiest day, 16 Dec
 
 
 
@@ -34,23 +34,23 @@ usage · overview · ← → tab · esc or q back
 ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
   Limits                                 Activity                           43 weeks to 22 Dec 2026 · tokens the provider reported, by day
-  OpenAI states no limit in its                Mar       Apr     May     Jun       Jul     Aug       Sep     Oct     Nov       Dec
-  responses, so none is drawn.           Mon   ■ ▪ ■ ■ ▪ ■ ▪ ▪ ■ ▪ · ■ ▪ ■ ■ ▪ ■ ▪ ▪ ■ ▪ · ■ ▪ ■ ■ ▪ ■ ▪ ▪ ■ ▪ · ■ ▪ ■ ■ ▪ ■ ▪ ▪ ■ ▪
-  Your plan's use, and this app's limit:       ■ ▪ · ■ ▪ ■ ■ ▪ ■ ▪ ▪ ■ ▪ · ■ ▪ ■ ■ ▪ ■ ▪ ▪ ■ ▪ · ■ ▪ ■ ■ ▪ ■ ▪ ▪ ■ ▪ · ■ ▪ ■ ■ ▪ ■ ▪
-  https://chatgpt.com/settings/usage     Wed   ■ ▪ ▪ ■ ▪ · ■ ▪ ■ ■ ▪ ■ ▪ ▪ ■ ▪ · ■ ▪ ■ ■ ▪ ■ ▪ ▪ ■ ▪ · ■ ▪ ■ ■ ▪ ■ ▪ ▪ ■ ▪ · ■ ▪ ■
-                                               ■ ■ ▪ ■ ▪ ▪ ■ ▪ · ■ ▪ ■ ■ ▪ ■ ▪ ▪ ■ ▪ · ■ ▪ ■ ■ ▪ ■ ▪ ▪ ■ ▪ · ■ ▪ ■ ■ ▪ ■ ▪ ▪ ■ ▪ ·
-  This session                           Fri   · ■ ▪ ■ ■ ▪ ■ ▪ ▪ ■ ▪ · ■ ▪ ■ ■ ▪ ■ ▪ ▪ ■ ▪ · ■ ▪ ■ ■ ▪ ■ ▪ ▪ ■ ▪ · ■ ▪ ■ ■ ▪ ■ ▪ ▪
-  context    41.2k of 1.05M · 4%               ▪ ■ ▪ · ■ ▪ ■ ■ ▪ ■ ▪ ▪ ■ ▪ · ■ ▪ ■ ■ ▪ ■ ▪ ▪ ■ ▪ · ■ ▪ ■ ■ ▪ ■ ▪ ▪ ■ ▪ · ■ ▪ ■ ■ ▪
-  main       18 requests · 212.4k in     Sun   · · · · · · · · · · · · · · · · · · · · · · · · · · · · · · · · · · · · · · · · · ·
+  No response in this session stated a         Mar       Apr     May     Jun       Jul     Aug       Sep     Oct     Nov       Dec
+  limit or a reset time, so none is      Mon   ■ ▪ ■ ■ ▪ ■ ▪ ▪ ■ ▪ · ■ ▪ ■ ■ ▪ ■ ▪ ▪ ■ ▪ · ■ ▪ ■ ■ ▪ ■ ▪ ▪ ■ ▪ · ■ ▪ ■ ■ ▪ ■ ▪ ▪ ■ ▪
+  drawn.                                       ■ ▪ · ■ ▪ ■ ■ ▪ ■ ▪ ▪ ■ ▪ · ■ ▪ ■ ■ ▪ ■ ▪ ▪ ■ ▪ · ■ ▪ ■ ■ ▪ ■ ▪ ▪ ■ ▪ · ■ ▪ ■ ■ ▪ ■ ▪
+  Your plan's use, and the limit you set Wed   ■ ▪ ▪ ■ ▪ · ■ ▪ ■ ■ ▪ ■ ▪ ▪ ■ ▪ · ■ ▪ ■ ■ ▪ ■ ▪ ▪ ■ ▪ · ■ ▪ ■ ■ ▪ ■ ▪ ▪ ■ ▪ · ■ ▪ ■
+  for this app:                                ■ ■ ▪ ■ ▪ ▪ ■ ▪ · ■ ▪ ■ ■ ▪ ■ ▪ ▪ ■ ▪ · ■ ▪ ■ ■ ▪ ■ ▪ ▪ ■ ▪ · ■ ▪ ■ ■ ▪ ■ ▪ ▪ ■ ▪ ·
+  https://chatgpt.com/settings/usage     Fri   · ■ ▪ ■ ■ ▪ ■ ▪ ▪ ■ ▪ · ■ ▪ ■ ■ ▪ ■ ▪ ▪ ■ ▪ · ■ ▪ ■ ■ ▪ ■ ▪ ▪ ■ ▪ · ■ ▪ ■ ■ ▪ ■ ▪ ▪
+                                               ▪ ■ ▪ · ■ ▪ ■ ■ ▪ ■ ▪ ▪ ■ ▪ · ■ ▪ ■ ■ ▪ ■ ▪ ▪ ■ ▪ · ■ ▪ ■ ■ ▪ ■ ▪ ▪ ■ ▪ · ■ ▪ ■ ■ ▪
+  This session                           Sun   · · · · · · · · · · · · · · · · · · · · · · · · · · · · · · · · · · · · · · · · · ·
+  context    41.2k of 1.05M · 4%
+  main       18 requests · 212.4k in     · none  ▪ to 1.1M  ▪ to 2.2M  ■ to 3.3M  ■ to 4.4M                  the record began 2 Mar 2026
   reviewer   7 of 20 · 31.0k in
-  tester     2 of 20 · not reported      · none  ▪ to 1.1M  ▪ to 2.2M  ■ to 3.3M  ■ to 4.4M                  the record began 2 Mar 2026
-
-  By model                               561.0M                  1,737                   231 of 296              4.4M
-  gpt-6.3-astra            195.8M   92%  tokens                  requests                days with use           busiest day, 16 Dec
+  tester     2 of 20 · not reported      561.0M                  1,737                   231 of 296              4.4M
+                                         tokens                  requests                days with use           busiest day, 16 Dec
+  By model
+  gpt-6.3-astra            195.8M   92%
   gpt-6.3-astra-mini        14.9M    7%
   gpt-6.1                    2.1M    1%
-
-
 
 
 
@@ -65,8 +65,9 @@ usage · overview · ← → tab · esc or q back
 ────────────────────────────────────────────────────────────
 
   Limits                         OpenAI · Using ChatGPT plan
-  OpenAI states no limit in its responses, so none is drawn.
-  Your plan's use, and this app's limit:
+  No response in this session stated a limit or a reset
+  time, so none is drawn.
+  Your plan's use, and the limit you set for this app:
   https://chatgpt.com/settings/usage
 
   Activity           26 weeks to 22 Dec 2026 · tokens by day
@@ -109,30 +110,29 @@ usage · overview · ← → tab · esc or q back
 
 
 
-
 usage · overview · ← → tab · esc or q back
 ######## 100x30
   Usage     ❯ Overview     Session     Models                   gpt-6.3-astra · Using ChatGPT plan
 ────────────────────────────────────────────────────────────────────────────────────────────────────
 
   Limits                                 Activity          25 weeks to 22 Dec 2026 · tokens by day
-  OpenAI states no limit in its                Jul     Aug       Sep     Oct     Nov       Dec
-  responses, so none is drawn.           Mon   ▁ ▇ ▃ · ▅ ▃ ▇ ▅ ▁ ▇ ▃ ▁ ▇ ▃ · ▅ ▃ ▇ ▅ ▁ ▇ ▃ ▁ ▇ ▃
-  Your plan's use, and this app's limit:       ▁ ▇ ▃ ▁ ▇ ▃ · ▅ ▃ ▇ ▅ ▁ ▇ ▃ ▁ ▇ ▃ · ▅ ▃ ▇ ▅ ▁ ▇ ▃
-  https://chatgpt.com/settings/usage     Wed   ▃ ▇ ▅ ▁ ▇ ▃ ▁ ▇ ▃ · ▅ ▃ ▇ ▅ ▁ ▇ ▃ ▁ ▇ ▃ · ▅ ▃ ▇
-                                               ▃ · ▅ ▃ ▇ ▅ ▁ ▇ ▃ ▁ ▇ ▃ · ▅ ▃ ▇ ▅ ▁ ▇ ▃ ▁ ▇ ▃ ·
-  This session                           Fri   ▃ ▁ ▇ ▃ · ▅ ▃ ▇ ▅ ▁ ▇ ▃ ▁ ▇ ▃ · ▅ ▃ ▇ ▅ ▁ ▇ ▃ ▁
-  context    41.2k of 1.05M · 4%               ▅ ▁ ▇ ▃ ▁ ▇ ▃ · ▅ ▃ ▇ ▅ ▁ ▇ ▃ ▁ ▇ ▃ · ▅ ▃ ▇ ▅ ▁
-  main       18 requests · 212.4k in     Sun   · · · · · · · · · · · · · · · · · · · · · · · ·
-  reviewer   7 of 20 · 31.0k in
-  tester     2 of 20 · not reported      · none  ▁ to 1.1M  ▃ to 2.2M  ▅ to 3.3M  ▇ to 4.4M
-                                         the record began 2 Mar 2026
-  By model
-  gpt-6.3-astra            195.8M   92%  316.8M                      986
-  gpt-6.3-astra-mini        14.9M    7%  tokens                      requests
-  gpt-6.1                    2.1M    1%
-                                         133 of 170                  4.4M
-                                         days with use               busiest day, 16 Dec
+  No response in this session stated a         Jul     Aug       Sep     Oct     Nov       Dec
+  limit or a reset time, so none is      Mon   ▁ ▇ ▃ · ▅ ▃ ▇ ▅ ▁ ▇ ▃ ▁ ▇ ▃ · ▅ ▃ ▇ ▅ ▁ ▇ ▃ ▁ ▇ ▃
+  drawn.                                       ▁ ▇ ▃ ▁ ▇ ▃ · ▅ ▃ ▇ ▅ ▁ ▇ ▃ ▁ ▇ ▃ · ▅ ▃ ▇ ▅ ▁ ▇ ▃
+  Your plan's use, and the limit you set Wed   ▃ ▇ ▅ ▁ ▇ ▃ ▁ ▇ ▃ · ▅ ▃ ▇ ▅ ▁ ▇ ▃ ▁ ▇ ▃ · ▅ ▃ ▇
+  for this app:                                ▃ · ▅ ▃ ▇ ▅ ▁ ▇ ▃ ▁ ▇ ▃ · ▅ ▃ ▇ ▅ ▁ ▇ ▃ ▁ ▇ ▃ ·
+  https://chatgpt.com/settings/usage     Fri   ▃ ▁ ▇ ▃ · ▅ ▃ ▇ ▅ ▁ ▇ ▃ ▁ ▇ ▃ · ▅ ▃ ▇ ▅ ▁ ▇ ▃ ▁
+                                               ▅ ▁ ▇ ▃ ▁ ▇ ▃ · ▅ ▃ ▇ ▅ ▁ ▇ ▃ ▁ ▇ ▃ · ▅ ▃ ▇ ▅ ▁
+  This session                           Sun   · · · · · · · · · · · · · · · · · · · · · · · ·
+  context    41.2k of 1.05M · 4%
+  main       18 requests · 212.4k in     · none  ▁ to 1.1M  ▃ to 2.2M  ▅ to 3.3M  ▇ to 4.4M
+  reviewer   7 of 20 · 31.0k in          the record began 2 Mar 2026
+  tester     2 of 20 · not reported
+                                         316.8M                      986
+  By model                               tokens                      requests
+  gpt-6.3-astra            195.8M   92%
+  gpt-6.3-astra-mini        14.9M    7%  133 of 170                  4.4M
+  gpt-6.1                    2.1M    1%  days with use               busiest day, 16 Dec
 
 
 
@@ -147,23 +147,23 @@ usage · overview · ← → tab · esc or q back
 ----------------------------------------------------------------------------------------------------
 
   Limits                                 Activity          25 weeks to 22 Dec 2026 - tokens by day
-  OpenAI states no limit in its                Jul     Aug       Sep     Oct     Nov       Dec
-  responses, so none is drawn.           Mon   1 4 2 - 3 2 4 3 1 4 2 1 4 2 - 3 2 4 3 1 4 2 1 4 2
-  Your plan's use, and this app's limit:       1 4 2 1 4 2 - 3 2 4 3 1 4 2 1 4 2 - 3 2 4 3 1 4 2
-  https://chatgpt.com/settings/usage     Wed   2 4 3 1 4 2 1 4 2 - 3 2 4 3 1 4 2 1 4 2 - 3 2 4
-                                               2 - 3 2 4 3 1 4 2 1 4 2 - 3 2 4 3 1 4 2 1 4 2 -
-  This session                           Fri   2 1 4 2 - 3 2 4 3 1 4 2 1 4 2 - 3 2 4 3 1 4 2 1
-  context    41.2k of 1.05M - 4%               3 1 4 2 1 4 2 - 3 2 4 3 1 4 2 1 4 2 - 3 2 4 3 1
-  main       18 requests - 212.4k in     Sun   - - - - - - - - - - - - - - - - - - - - - - - -
-  reviewer   7 of 20 - 31.0k in
-  tester     2 of 20 - not reported      - none  1 to 1.1M  2 to 2.2M  3 to 3.3M  4 to 4.4M
-                                         the record began 2 Mar 2026
-  By model
-  gpt-6.3-astra            195.8M   92%  316.8M                      986
-  gpt-6.3-astra-mini        14.9M    7%  tokens                      requests
-  gpt-6.1                    2.1M    1%
-                                         133 of 170                  4.4M
-                                         days with use               busiest day, 16 Dec
+  No response in this session stated a         Jul     Aug       Sep     Oct     Nov       Dec
+  limit or a reset time, so none is      Mon   1 4 2 - 3 2 4 3 1 4 2 1 4 2 - 3 2 4 3 1 4 2 1 4 2
+  drawn.                                       1 4 2 1 4 2 - 3 2 4 3 1 4 2 1 4 2 - 3 2 4 3 1 4 2
+  Your plan's use, and the limit you set Wed   2 4 3 1 4 2 1 4 2 - 3 2 4 3 1 4 2 1 4 2 - 3 2 4
+  for this app:                                2 - 3 2 4 3 1 4 2 1 4 2 - 3 2 4 3 1 4 2 1 4 2 -
+  https://chatgpt.com/settings/usage     Fri   2 1 4 2 - 3 2 4 3 1 4 2 1 4 2 - 3 2 4 3 1 4 2 1
+                                               3 1 4 2 1 4 2 - 3 2 4 3 1 4 2 1 4 2 - 3 2 4 3 1
+  This session                           Sun   - - - - - - - - - - - - - - - - - - - - - - - -
+  context    41.2k of 1.05M - 4%
+  main       18 requests - 212.4k in     - none  1 to 1.1M  2 to 2.2M  3 to 3.3M  4 to 4.4M
+  reviewer   7 of 20 - 31.0k in          the record began 2 Mar 2026
+  tester     2 of 20 - not reported
+                                         316.8M                      986
+  By model                               tokens                      requests
+  gpt-6.3-astra            195.8M   92%
+  gpt-6.3-astra-mini        14.9M    7%  133 of 170                  4.4M
+  gpt-6.1                    2.1M    1%  days with use               busiest day, 16 Dec
 
 
 
@@ -178,23 +178,23 @@ usage - overview - <- -> tab - esc or q back
 ────────────────────────────────────────────────────────────────────────────────────────────────────
 
   Limits                                 Activity          25 weeks to 22 Dec 2026 · tokens by day
-  OpenAI's limits are not read yet.            Jul     Aug       Sep     Oct     Nov       Dec
-                                         Mon   ▪ ■ ▪ · ■ ▪ ■ ■ ▪ ■ ▪ ▪ ■ ▪ · ■ ▪ ■ ■ ▪ ■ ▪ ▪ ■ ▪
-  This session                                 ▪ ■ ▪ ▪ ■ ▪ · ■ ▪ ■ ■ ▪ ■ ▪ ▪ ■ ▪ · ■ ▪ ■ ■ ▪ ■ ▪
-  context    41.2k of 1.05M · 4%         Wed   ▪ ■ ■ ▪ ■ ▪ ▪ ■ ▪ · ■ ▪ ■ ■ ▪ ■ ▪ ▪ ■ ▪ · ■ ▪ ■
-  main       18 requests · 212.4k in           ▪ · ■ ▪ ■ ■ ▪ ■ ▪ ▪ ■ ▪ · ■ ▪ ■ ■ ▪ ■ ▪ ▪ ■ ▪ ·
-  reviewer   7 of 20 · 31.0k in          Fri   ▪ ▪ ■ ▪ · ■ ▪ ■ ■ ▪ ■ ▪ ▪ ■ ▪ · ■ ▪ ■ ■ ▪ ■ ▪ ▪
-  tester     2 of 20 · not reported            ■ ▪ ■ ▪ ▪ ■ ▪ · ■ ▪ ■ ■ ▪ ■ ▪ ▪ ■ ▪ · ■ ▪ ■ ■ ▪
-                                         Sun   · · · · · · · · · · · · · · · · · · · · · · · ·
-  By model
-  gpt-6.3-astra            195.8M   92%  · none  ▪ to 1.1M  ▪ to 2.2M  ■ to 3.3M  ■ to 4.4M
-  gpt-6.3-astra-mini        14.9M    7%  the record began 2 Mar 2026
-  gpt-6.1                    2.1M    1%
+  No response in this session stated a         Jul     Aug       Sep     Oct     Nov       Dec
+  limit or a reset time, so none is      Mon   ▪ ■ ▪ · ■ ▪ ■ ■ ▪ ■ ▪ ▪ ■ ▪ · ■ ▪ ■ ■ ▪ ■ ▪ ▪ ■ ▪
+  drawn.                                       ▪ ■ ▪ ▪ ■ ▪ · ■ ▪ ■ ■ ▪ ■ ▪ ▪ ■ ▪ · ■ ▪ ■ ■ ▪ ■ ▪
+  Your key's limits:                     Wed   ▪ ■ ■ ▪ ■ ▪ ▪ ■ ▪ · ■ ▪ ■ ■ ▪ ■ ▪ ▪ ■ ▪ · ■ ▪ ■
+  https://platform.openai.com/settings/o       ▪ · ■ ▪ ■ ■ ▪ ■ ▪ ▪ ■ ▪ · ■ ▪ ■ ■ ▪ ■ ▪ ▪ ■ ▪ ·
+  rganization/limits                     Fri   ▪ ▪ ■ ▪ · ■ ▪ ■ ■ ▪ ■ ▪ ▪ ■ ▪ · ■ ▪ ■ ■ ▪ ■ ▪ ▪
+                                               ■ ▪ ■ ▪ ▪ ■ ▪ · ■ ▪ ■ ■ ▪ ■ ▪ ▪ ■ ▪ · ■ ▪ ■ ■ ▪
+  This session                           Sun   · · · · · · · · · · · · · · · · · · · · · · · ·
+  context    41.2k of 1.05M · 4%
+  main       18 requests · 212.4k in     · none  ▪ to 1.1M  ▪ to 2.2M  ■ to 3.3M  ■ to 4.4M
+  reviewer   7 of 20 · 31.0k in          the record began 2 Mar 2026
+  tester     2 of 20 · not reported
                                          316.8M                      986
-                                         tokens                      requests
-
-                                         133 of 170                  4.4M
-                                         days with use               busiest day, 16 Dec
+  By model                               tokens                      requests
+  gpt-6.3-astra            195.8M   92%
+  gpt-6.3-astra-mini        14.9M    7%  133 of 170                  4.4M
+  gpt-6.1                    2.1M    1%  days with use               busiest day, 16 Dec
 
 
 
@@ -209,7 +209,10 @@ usage · overview · ← → tab · esc or q back
 ────────────────────────────────────────────────────────────
 
   Limits                                    OpenAI · API key
-  OpenAI's limits are not read yet.
+  No response in this session stated a limit or a reset
+  time, so none is drawn.
+  Your key's limits:
+  https://platform.openai.com/settings/organization/limits
 
   Activity           26 weeks to 22 Dec 2026 · tokens by day
           Jul     Aug       Sep     Oct     Nov       Dec
@@ -221,7 +224,4 @@ usage · overview · ← → tab · esc or q back
         ■ ■ ▪ ■ ▪ ▪ ■ ▪ · ■ ▪ ■ ■ ▪ ■ ▪ ▪ ■ ▪ · ■ ▪ ■ ■ ▪
   Sun   · · · · · · · · · · · · · · · · · · · · · · · · ·
 
-  · none  ▪ to 1.1M  ▪ to 2.2M  ■ to 3.3M  ■ to 4.4M
-  the record began 2 Mar 2026
-
-rows 1–17 of 33 · esc or q back
+rows 1–17 of 36 · esc or q back

@@ -218,6 +218,14 @@ journal.
   or a box, it shows that mode's keys instead.
 - Neither line wraps. See "Narrow terminals".
 
+**Amended 23 December 2026: a limit nearly used (#885).** When the newest
+statement of limits puts a window at 90% or more and that window has not
+ended, the second line gains `5 h 92%` in yellow after the agent count: the
+window's length, or else the provider's name for it, and the stated share.
+With several, the largest share. It goes when a later response states less,
+or once the reset time has passed, at the next frame drawn for another
+reason. No timer is added.
+
 **Amended 22 December 2026: the place line (#949).** The box has three
 lines:
 

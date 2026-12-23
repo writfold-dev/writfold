@@ -18,7 +18,7 @@ use crate::cancels::Cancels;
 use serde_json::{Value, json};
 use std::sync::Arc;
 use writfold_harness::{
-    event::{ModelChoice, Released},
+    event::{ModelChoice, Released, Used},
     id::AgentId,
     port::{Model, ModelStep},
 };
@@ -26,11 +26,13 @@ use writfold_harness::{
 mod chosen;
 mod digest;
 mod history;
+mod limits;
 mod live;
 pub mod models;
 mod noted;
 pub mod plan;
 mod pool;
+mod replayed;
 mod retry;
 mod sse;
 mod stream;
@@ -42,6 +44,7 @@ mod transport;
 mod tests;
 
 pub use digest::due_at;
+pub use limits::key_page;
 pub use live::Sink;
 pub use tape::Tape;
 #[cfg(test)]
@@ -81,6 +84,12 @@ pub struct OpenAi {
     source: Option<crate::auth::Source>,
     /// Requests use the operator's ChatGPT plan, as of the last one built.
     plan: bool,
+    /// What the operator is to be told with an agent's next reply: items
+    /// stopped being sent.
+    told: std::collections::BTreeMap<AgentId, String>,
+    /// When each agent's last request was built, and how long after the
+    /// one before it (#912).
+    asked: std::collections::BTreeMap<AgentId, (std::time::Instant, Option<u64>)>,
 }
 
 impl OpenAi {
@@ -163,6 +172,8 @@ impl OpenAi {
             record: None,
             source: None,
             plan: false,
+            told: std::collections::BTreeMap::new(),
+            asked: std::collections::BTreeMap::new(),
         }
     }
 
@@ -180,9 +191,8 @@ impl OpenAi {
     /// The request body for `agent`'s conversation as it stands.
     pub fn body(&self, agent: AgentId) -> String {
         let brief = (self.brief.iter()).map(|row| json!({"role": "developer", "content": row}));
-        let items = self.history.items(agent).iter().map(|item| item.wire());
         let input: Vec<Value> = brief
-            .chain(items)
+            .chain(self.history.wire(agent))
             .map(|wire| if self.plan { plan::item(wire) } else { wire })
             .collect();
         let tools = if self.plan {
@@ -308,9 +318,7 @@ impl Model for OpenAi {
     }
 
     fn assemble(&mut self, agent: AgentId, released: &[Released]) -> Option<String> {
-        self.history.release(agent, released);
-        self.settle_plan();
-        let body = self.body(agent);
+        let body = self.build(agent, released);
         self.pending.insert(agent, body.clone());
         Some(body)
     }
@@ -364,12 +372,12 @@ impl Model for OpenAi {
             })
             .collect();
         let (endpoint, tape) = (&self.endpoint, &self.tape);
-        let got: Vec<Result<transport::Got, String>> =
+        let got: Vec<Result<transport::Got, transport::Lost>> =
             pool::in_order(jobs, pool::WIDTH, |(body, flag, mut tap)| {
                 tape.post(endpoint, body, &flag, &mut |b| tap.bytes(b))
             })
             .into_iter()
-            .map(|done| done.unwrap_or_else(|| Err("the request failed".into())))
+            .map(|done| done.unwrap_or_else(|| Err("the request failed".to_owned().into())))
             .collect();
         bodies
             .iter()
@@ -386,29 +394,68 @@ impl OpenAi {
         if let Some(body) = self.pending.remove(&agent) {
             return body;
         }
+        self.build(agent, released)
+    }
+
+    fn build(&mut self, agent: AgentId, released: &[Released]) -> String {
         self.history.release(agent, released);
         self.settle_plan();
+        self.drop_foreign(agent);
+        let now = std::time::Instant::now();
+        let after = self
+            .asked
+            .get(&agent)
+            .map(|(then, _)| now.duration_since(*then).as_secs());
+        self.asked.insert(agent, (now, after));
         self.body(agent)
     }
 
     /// A response, or why there is none, as steps.
-    fn finish(&mut self, agent: AgentId, got: Result<transport::Got, String>) -> Vec<ModelStep> {
+    fn finish(
+        &mut self,
+        agent: AgentId,
+        got: Result<transport::Got, transport::Lost>,
+    ) -> Vec<ModelStep> {
+        let steps = self.read(agent, got);
+        self.after(agent, steps)
+    }
+
+    fn read(
+        &mut self,
+        agent: AgentId,
+        got: Result<transport::Got, transport::Lost>,
+    ) -> Vec<ModelStep> {
         let got = match got {
             Ok(got) => got,
-            Err(why) => return self.failed(agent, String::new(), &why),
+            Err(lost) => {
+                // A refusal for a limit is when its headers matter most.
+                let mut steps = self.failed(agent, String::new(), &lost.why);
+                if let Some(stated) = self.stated(&lost.head, None) {
+                    let used = ModelStep::Usage(Used::default());
+                    steps.splice(0..0, [ModelStep::Stated(Box::new(stated)), used]);
+                }
+                return steps;
+            }
         };
         let (mut parser, mut reader) = (sse::Sse::default(), stream::Reader::default());
         for frame in parser.feed(&got.body) {
             reader.frame(&frame);
         }
-        self.note(agent, reader.arrived());
+        let stated = self.stated(&got.head, reader.last());
+        self.note(agent, reader.arrived(), stated.as_ref());
         let cut = got.cut.or_else(|| {
             parser
                 .unfinished()
                 .then(|| "the stream stopped inside a frame".into())
         });
         match reader.finish(cut) {
-            Ok(reply) => self.steps(agent, reply),
+            Ok(reply) => {
+                let mut steps = self.steps(agent, reply);
+                if let Some(stated) = stated {
+                    steps.insert(0, ModelStep::Stated(Box::new(stated)));
+                }
+                steps
+            }
             Err(cut) => self.failed(agent, cut.text, &cut.reason),
         }
     }
@@ -433,7 +480,13 @@ impl OpenAi {
             .map(|(one, _)| (one.id.clone(), one.name.clone(), one.arguments.clone()))
             .collect();
         self.history.said(agent, &reply.text, said);
-        let mut steps = vec![ModelStep::Usage(reply.used)];
+        let mut steps = Vec::new();
+        steps.extend(self.kept(agent, reply.items));
+        let after = self.asked.get(&agent).and_then(|(_, after)| *after);
+        steps.push(ModelStep::Usage(Used {
+            after,
+            ..reply.used
+        }));
         if !reply.text.is_empty() {
             steps.push(ModelStep::Text(reply.text));
         }

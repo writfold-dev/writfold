@@ -1,0 +1,107 @@
+######## 100x22
+  Usage     ❯ Overview     Session     Models                   gpt-6.3-astra · Using ChatGPT plan
+────────────────────────────────────────────────────────────────────────────────────────────────────
+
+  Limits                    22 Dec 14:02 Activity           2 weeks to 22 Dec 2026 · tokens by day
+  stated with request 18 of main               Dec
+  5 hours                                Mon     ■
+    stated 22 Dec 14:02 · that window            ■
+    ended 22 Dec 17:40                   Wed
+  7 days   ▰▰▰▱▱▱▱▱▱▱▱▱▱▱▱▱   18%
+           resets 27 Dec 09:00           Fri
+  Your plan's use, and the limit you set       ▪
+  for this app:                          Sun   ·
+  https://chatgpt.com/settings/usage
+                                         · none  ▪ to 550.0k  ▪ to 1.1M  ■ to 1.6M  ■ to 2.2M
+  This session                           the record began 19 Dec 2026
+  context    41.2k of 1.05M · 4%
+  main       18 requests · 212.4k in     4.8M                        17
+                                         tokens                      requests
+  By model
+  gpt-6.3-astra            195.8M   92%  3 of 4                      2.2M
+  gpt-6.3-astra-mini        14.9M    7%  days with use               busiest day, 22 Dec
+usage · overview · rows 1–19 of 20 · ← → tab · ↑↓ scroll · esc or q back
+######## 60x22
+  Usage     ❯ Overview     Session     Models
+────────────────────────────────────────────────────────────
+
+  Limits                   request 18 of main · 22 Dec 14:02
+  5 hours
+    stated 22 Dec 14:02 · that window ended 22 Dec 17:40
+  7 days   ▰▰▱▱▱▱▱▱▱▱▱▱   18% used   resets 27 Dec 09:00
+  Your plan's use, and the limit you set for this app:
+  https://chatgpt.com/settings/usage
+
+  Activity            2 weeks to 22 Dec 2026 · tokens by day
+        Dec
+  Mon     ■
+          ■
+  Wed
+
+  Fri
+        ▪
+  Sun   ·
+
+  · none  ▪ to 550.0k  ▪ to 1.1M  ■ to 1.6M  ■ to 2.2M
+rows 1–19 of 35 · esc or q back
+######## 100x22 ascii
+  Usage     > Overview     Session     Models                   gpt-6.3-astra - Using ChatGPT plan
+----------------------------------------------------------------------------------------------------
+
+  Limits                    22 Dec 14:02 Activity           2 weeks to 22 Dec 2026 - tokens by day
+  stated with request 18 of main               Dec
+  5 hours                                Mon     #
+    stated 22 Dec 14:02 - that window            #
+    ended 22 Dec 17:40                   Wed
+  7 days   ###.............   18%
+           resets 27 Dec 09:00           Fri
+  Your plan's use, and the limit you set       o
+  for this app:                          Sun   -
+  https://chatgpt.com/settings/usage
+                                         - none  o to 550.0k  o to 1.1M  # to 1.6M  # to 2.2M
+  This session                           the record began 19 Dec 2026
+  context    41.2k of 1.05M - 4%
+  main       18 requests - 212.4k in     4.8M                        17
+                                         tokens                      requests
+  By model
+  gpt-6.3-astra            195.8M   92%  3 of 4                      2.2M
+  gpt-6.3-astra-mini        14.9M    7%  days with use               busiest day, 22 Dec
+usage - overview - rows 1-19 of 20 - <- -> tab - up/down scroll - esc or q back
+######## 90x14
+  Usage     ❯ Overview     Session     Models         gpt-6.3-astra · Using ChatGPT plan
+──────────────────────────────────────────────────────────────────────────────────────────
+
+  Limits                      as OpenAI stated them with request 18 of main · 22 Dec 14:02
+  5 hours  stated 22 Dec 14:02 · that window ended 22 Dec 17:40
+  7 days   ▰▰▰▰▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱   18% used   resets 27 Dec 09:00
+  Your plan's use, and the limit you set for this app: https://chatgpt.com/settings/usage
+
+  Activity                   2 weeks to 22 Dec 2026 · tokens the provider reported, by day
+        Dec
+  Mon     ■
+          ■
+  Wed
+usage · overview · rows 1–11 of 29 · ← → tab · ↑↓ scroll · esc or q back
+######## 40x22
+  Usage   ❯ Overview   Session   Models
+────────────────────────────────────────
+
+  Limits                    22 Dec 14:02
+  5 hours
+    stated 22 Dec 14:02 · that window
+    ended 22 Dec 17:40
+  7 days   ▰▰▱▱▱▱▱▱▱▱▱▱   18%
+           resets 27 Dec 09:00
+  Your plan's use, and the limit you set
+  for this app:
+  https://chatgpt.com/settings/usage
+
+  Activity        2 weeks to 22 Dec 2026
+        Dec
+  Mon     ■
+          ■
+  Wed
+
+  Fri
+        ▪
+rows 1–19 of 45 · esc or q back

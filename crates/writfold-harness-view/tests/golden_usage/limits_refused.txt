@@ -1,0 +1,107 @@
+######## 100x22
+  Usage     ❯ Overview     Session     Models                   gpt-6.3-astra · Using ChatGPT plan
+────────────────────────────────────────────────────────────────────────────────────────────────────
+
+  Limits                                 Activity           2 weeks to 22 Dec 2026 · tokens by day
+  ✗ request 19 of main refused:                Dec
+  your ChatGPT plan's limit, or the one  Mon     ■
+  set for Writfold, is reached                   ■
+  No response stated when it resets.     Wed
+  Your plan's use, and the limit you set
+  for this app:                          Fri
+  https://chatgpt.com/settings/usage           ▪
+                                         Sun   ·
+  This session
+  context    41.2k of 1.05M · 4%         · none  ▪ to 550.0k  ▪ to 1.1M  ■ to 1.6M  ■ to 2.2M
+  main       18 requests · 212.4k in     the record began 19 Dec 2026
+
+  By model                               4.8M                        17
+  gpt-6.3-astra            195.8M   92%  tokens                      requests
+  gpt-6.3-astra-mini        14.9M    7%
+  gpt-6.1                    2.1M    1%  3 of 4                      2.2M
+                                         days with use               busiest day, 22 Dec
+usage · overview · ← → tab · esc or q back
+######## 60x22
+  Usage     ❯ Overview     Session     Models
+────────────────────────────────────────────────────────────
+
+  Limits                         OpenAI · Using ChatGPT plan
+  ✗ request 19 of main refused:
+  your ChatGPT plan's limit, or the one set for Writfold, is
+  reached
+  No response stated when it resets.
+  Your plan's use, and the limit you set for this app:
+  https://chatgpt.com/settings/usage
+
+  Activity            2 weeks to 22 Dec 2026 · tokens by day
+        Dec
+  Mon     ■
+          ■
+  Wed
+
+  Fri
+        ▪
+  Sun   ·
+
+rows 1–19 of 36 · esc or q back
+######## 100x22 ascii
+  Usage     > Overview     Session     Models                   gpt-6.3-astra - Using ChatGPT plan
+----------------------------------------------------------------------------------------------------
+
+  Limits                                 Activity           2 weeks to 22 Dec 2026 - tokens by day
+  x request 19 of main refused:                Dec
+  your ChatGPT plan's limit, or the one  Mon     #
+  set for Writfold, is reached                   #
+  No response stated when it resets.     Wed
+  Your plan's use, and the limit you set
+  for this app:                          Fri
+  https://chatgpt.com/settings/usage           o
+                                         Sun   -
+  This session
+  context    41.2k of 1.05M - 4%         - none  o to 550.0k  o to 1.1M  # to 1.6M  # to 2.2M
+  main       18 requests - 212.4k in     the record began 19 Dec 2026
+
+  By model                               4.8M                        17
+  gpt-6.3-astra            195.8M   92%  tokens                      requests
+  gpt-6.3-astra-mini        14.9M    7%
+  gpt-6.1                    2.1M    1%  3 of 4                      2.2M
+                                         days with use               busiest day, 22 Dec
+usage - overview - <- -> tab - esc or q back
+######## 90x14
+  Usage     ❯ Overview     Session     Models         gpt-6.3-astra · Using ChatGPT plan
+──────────────────────────────────────────────────────────────────────────────────────────
+
+  Limits                                                       OpenAI · Using ChatGPT plan
+  ✗ request 19 of main refused:
+  your ChatGPT plan's limit, or the one set for Writfold, is reached
+  No response stated when it resets.
+  Your plan's use, and the limit you set for this app: https://chatgpt.com/settings/usage
+
+  Activity                   2 weeks to 22 Dec 2026 · tokens the provider reported, by day
+        Dec
+  Mon     ■
+          ■
+usage · overview · rows 1–11 of 30 · ← → tab · ↑↓ scroll · esc or q back
+######## 40x22
+  Usage   ❯ Overview   Session   Models
+────────────────────────────────────────
+
+  Limits     OpenAI · Using ChatGPT plan
+  ✗ request 19 of main refused:
+  your ChatGPT plan's limit, or the one
+  set for Writfold, is reached
+  No response stated when it resets.
+  Your plan's use, and the limit you set
+  for this app:
+  https://chatgpt.com/settings/usage
+
+  Activity        2 weeks to 22 Dec 2026
+        Dec
+  Mon     ■
+          ■
+  Wed
+
+  Fri
+        ▪
+  Sun   ·
+rows 1–19 of 44 · esc or q back

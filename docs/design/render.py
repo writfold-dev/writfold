@@ -130,7 +130,7 @@ def status(tone, text, width):
                 segs.append(('', field[:-1]))
             elif field.startswith('ctx ') and field.endswith('%'):
                 segs += [('', field + ' '), ('meter:' + field[4:-1], ' ' * 8)]
-            elif field.startswith('owes') or 'uncertain' in field:
+            elif field.startswith('owes') or 'uncertain' in field or field.endswith('%'):
                 segs.append(('warn', field))
             else:
                 segs.append(('ac' if field == 'confirm' else '', field))
@@ -261,6 +261,20 @@ def marked_up(text, width):
     return fill, out + e(text[at:])
 
 
+# A tone or fill mark. Only an `x` row reads them; one that any row would print is refused.
+TONE_MARKS = 'b sub em rev here wait yes no leaf dim f ac am ok err warn ho code h1 h2 h3'.split()
+UNREAD = re.compile(r'\{(?:%s):|\{(?:band|focus|leaf|leaffocus)\}' % '|'.join(TONE_MARKS))
+
+
+def unread(tone, text):
+    """The mark `text` would print as it is written, if any."""
+    if tone == 'x':
+        text = text[text.index('}') + 1:] if any(text.startswith(m) for m in FILLS) else text
+        text = SPAN.sub(lambda m: m[2] if m[1] in TONE_MARKS else m[0], text)
+    found = UNREAD.search(text) or (tone == 'x' and SPAN.search(text))
+    return found.group() if found else None
+
+
 def rows(lines, width=WIDTH):
     """Marked-up rows of a frame: (row class, markup); a blank line is (None, '')."""
     out = []
@@ -269,6 +283,8 @@ def rows(lines, width=WIDTH):
         if not line:
             out.append((None, ''))
             continue
+        if mark := unread(tone, text):
+            raise SystemExit(f'the mark {mark!r} is not read in the row {line!r}')
         if tone == '=':
             painted = [('hr', '')]
         elif tone == '~':

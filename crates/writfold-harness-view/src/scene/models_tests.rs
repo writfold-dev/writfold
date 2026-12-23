@@ -40,6 +40,8 @@ fn used(scene: &mut Scene, agent: u32, requests: u64, input: u64) {
                 input: Some(input),
                 cached: Some(0),
                 output: Some(1),
+                written: None,
+                after: None,
             },
         },
         context: None,

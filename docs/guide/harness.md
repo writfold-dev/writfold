@@ -555,17 +555,23 @@ exist is not sent; the harness says so and names `/help`.
 
 It has three tabs. `←` `→`, Tab, Shift+Tab and `1` `2` `3` choose one.
 
-- **Overview**, where it opens: the limits (on a ChatGPT plan, that OpenAI states none in its responses, with the page that shows them; with an API key, that the stated ones are not read yet; no meter is drawn), a calendar of your use by day, four figures under it, this session in a few rows and the record by model. From 96 columns they stand in two columns; narrower, in one that scrolls.
+- **Overview**, where it opens: the limits (below), a calendar of your use by day, four figures under it, this session in a few rows and the record by model. From 96 columns they stand in two columns; narrower, in one that scrolls.
 - **Session**: the main agent's context (the share of the window in use and where a cut is due), a table with each agent's requests and tokens as the provider reported them, with their sums, and how you are signed in. A count the provider did not report is blank and the row says `not reported`.
 - **Models**: the whole record by model: each model's share of the tokens, its requests, the days it was used and its tokens in, cached and out; then what was not counted and where the record is.
 
+Beside the tokens read from the provider's cache, the Session tab says their share of the tokens in, for each agent and for their sum, where the provider reported the count. Where it also reports tokens written to the cache, a row under the table says them. The session's journal holds both, and for each response the seconds since that agent's previous request.
+
+**What goes back to the provider.** Each response's own output items, its reasoning among them, are sent back as they came with the next request, so the model goes on from its reasoning and the request starts with the one before it, byte for byte. The reasoning is encrypted by the provider: Writfold keeps it in the session's journal, never shows it, leaves it out of a `--record` recording, and sends it only to the provider, account and model that made it. After `/model` or a different sign-in those items are dropped and a row says `cache break`; a cut and a rewind also start anew. If the provider refuses an item, the row says so and the request is sent once more without them. A child starts with none of its parent's.
+
 `↑` `↓` or `j` `k`, PgUp, PgDn, `g`, `G` and the wheel scroll when the screen is short. `Esc`, `q` or `Ctrl+C` go back. Nothing you type there reaches the prompt. When an agent needs your answer the screen closes and shows the box. `--prompt /usage` prints the Session tab's rows. No price is shown. On a ChatGPT plan the Session tab names the page where OpenAI shows and limits your use, and repeats what the provider said if it refused a request for the limit.
+
+**Limits.** A row for each window a response stated: a meter, the share used, what is left of what and when it starts again, as far as each was stated, under who stated them (`request 18 of main`, and the time). Nothing is guessed: a share is drawn only when it was given, or both the limit and what is left were, and a reset as a time only when a time was given. A window whose reset time has passed says so and draws no meter. Before the first request of a session the newest statement in the record is shown, marked as from an earlier session. With an API key OpenAI states `requests` and `tokens` in its response headers; on a ChatGPT plan its responses state no limit, and the section says so and names the page where the limits are. A request refused for a plan's limit is quoted there.
 
 **The calendar** counts the input and output tokens the provider reported for each day, for every agent of every session on this machine since the record began (below). A column is a week, Monday first, the newest at the right, 52 at most. A day's level is the quarter of the busiest day in view that it reached, and the legend says each quarter's bound in tokens. With colours it is a small or large square in four tones; in sixteen colours or with `NO_COLOR`, a bar of four heights; without UTF-8, a digit. `·` is a day with no use, and a blank is a day before the record began or one to come.
 
 ### The record of use
 
-Each response of any agent adds one line to a file of yours, outside every repository: `$XDG_STATE_HOME/writfold/usage/YYYY-MM.jsonl`, else `~/.local/state/writfold/usage/`. The folder is readable by you alone. A line holds the time, the date where you are, the provider, how you were signed in (`plan` or `key`), the model, and the tokens the provider reported: in, of them cached, and out. A count it did not report is left out, not written as zero. No line holds a path, a repository, a session, a prompt, an account or a key.
+Each response of any agent adds one line to a file of yours, outside every repository: `$XDG_STATE_HOME/writfold/usage/YYYY-MM.jsonl`, else `~/.local/state/writfold/usage/`. The folder is readable by you alone. A line holds the time, the date where you are, the provider, how you were signed in (`plan` or `key`), the model, and the tokens the provider reported: in, of them cached, and out; with an API key, also the limits the response stated in its headers. A count it did not report is left out, not written as zero. No line holds a path, a repository, a session, a prompt, an account or a key.
 
 - **Several sessions** write the same file. Each line is one append, so lines do not mix. Where one session looked while another was writing, there may be an empty line, which is passed over.
 - **A crash in the middle of a write** can leave half a line. It is skipped and counted, and the next response starts on a line of its own.
@@ -739,6 +745,8 @@ The first says where the session is: the folder, the branch (`detached at 4f2a91
 The second says the model, `Using ChatGPT plan` while requests use it, the mode, and how full the main agent's context is. After those come the agents, what the turn still owes and the calls whose effect is unknown. `ctx` is the size the last response reported, over the window OpenAI documents for the model, rounded up. It is absent before the first response, after a context cut until the next response, and for a model the harness has no window for.
 
 The third says what the session is doing and the keys that act now. Once the context reaches `WRITFOLD_COMPACT_AT` it says that a cut is due; the cut is made when the turn ends.
+
+When the newest statement of limits (see `/usage`) puts a window at 90% or more, the second line says which and how full, as `5 h 92%`, in yellow. It goes when a later response states less or the window's reset time has passed. A response that states no share, or none at all, never shows it, so on a ChatGPT plan it does not appear.
 
 A narrow terminal drops fields in a fixed order. What is owed, what is uncertain and a warning are never dropped.
 

@@ -176,6 +176,19 @@ impl Source {
         Ok(store)
     }
 
+    /// What tells one account from another: the key, or the issuer's name
+    /// for the signed-in account, which a renewed token keeps. It is never
+    /// written down, only digested with what it made (#912).
+    pub fn account(&self) -> Option<String> {
+        if let Some(key) = self.env_key() {
+            return Some(key);
+        }
+        match self.store.as_ref()?.load(self.provider.id).ok()?? {
+            Credential::ApiKey { key } => Some(key.reveal().to_owned()),
+            Credential::Chatgpt { client, .. } => Some(client.subject),
+        }
+    }
+
     /// The key for the next request, renewing a sign-in that is about to end.
     pub fn resolve(&self) -> Result<Secret, String> {
         let env = self.env_key();

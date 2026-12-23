@@ -12,6 +12,7 @@ use writfold_harness_view::{
     picker::Mode,
     scene::Scene,
     status::{self, Fields, Held},
+    usage,
 };
 
 impl Present {
@@ -86,6 +87,8 @@ impl Present {
             effort,
             owes: owes.map(str::to_owned),
             uncertain: scene.uncertain(),
+            limit: (scene.limits.as_ref())
+                .and_then(|(_, _, stated)| usage::nearly(stated, (self.now)())),
             ..self.fields.clone()
         };
         let held = self.held(scene, rows > 0);
@@ -192,5 +195,52 @@ mod tests {
         ];
         let seen: Vec<_> = seen.iter().map(|(top, due)| (top.as_str(), *due)).collect();
         assert_eq!(seen, want);
+    }
+
+    /// The field follows the newest statement: nothing at 89%, there at
+    /// 90%, gone at 40%, and never for a window with no share or one that
+    /// has ended.
+    #[test]
+    fn a_limit_nearly_used_is_on_the_box() {
+        use writfold_harness::event::{Resets, Stated, View, Window};
+        let mut scene = Scene::default();
+        let mut present = Present::new(Fields::default(), cells);
+        present.now = || 1_000;
+        let room = Room {
+            draw: writfold_harness_view::markdown::Draw::Full,
+            width: 100,
+            measure: cells,
+        };
+        let mut said = |window: Window| {
+            scene.apply(&View::Limits {
+                agent: AgentId::MAIN,
+                request: 1,
+                stated: Stated {
+                    at: 1_000,
+                    windows: vec![window],
+                },
+            });
+            present.status(&scene, "idle", 0, room)[1].text.clone()
+        };
+        let used = |used| Window {
+            name: "primary".into(),
+            length: Some(18_000),
+            used: Some(used),
+            ..Window::default()
+        };
+        assert!(!said(used(8_999)).contains('%'));
+        assert!(said(used(9_000)).ends_with(" · 5 h 90%"));
+        assert!(!said(used(4_000)).contains('%'));
+        let ended = Window {
+            resets: Some(Resets::At(1_000)),
+            ..used(9_900)
+        };
+        assert!(!said(ended).contains('%'));
+        let shareless = Window {
+            name: "tokens".into(),
+            resets: Some(Resets::After(60, "1m0s".into())),
+            ..Window::default()
+        };
+        assert!(!said(shareless).contains('%'));
     }
 }

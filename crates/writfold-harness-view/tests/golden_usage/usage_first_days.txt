@@ -3,20 +3,20 @@
 ────────────────────────────────────────────────────────────────────────────────────────────────────
 
   Limits                                 Activity         since today, 22 Dec 2026 · tokens by day
-  OpenAI states no limit in its                Dec
-  responses, so none is drawn.           Mon
-  Your plan's use, and this app's limit:       ■
-  https://chatgpt.com/settings/usage     Wed
+  No response in this session stated a         Dec
+  limit or a reset time, so none is      Mon
+  drawn.                                       ■
+  Your plan's use, and the limit you set Wed
+  for this app:
+  https://chatgpt.com/settings/usage     Fri
 
-  This session                           Fri
+  This session                           Sun
   no request yet this session
-                                         Sun
-  By model
-  gpt-6.3-astra            195.8M   92%  · none  ▪ to 550.0k  ▪ to 1.1M  ■ to 1.6M  ■ to 2.2M
-  gpt-6.3-astra-mini        14.9M    7%  the record began today
-  gpt-6.1                    2.1M    1%
-                                         2.2M                        7
-                                         tokens                      requests
+                                         · none  ▪ to 550.0k  ▪ to 1.1M  ■ to 1.6M  ■ to 2.2M
+  By model                               the record began today
+  gpt-6.3-astra            195.8M   92%
+  gpt-6.3-astra-mini        14.9M    7%  2.2M                        7
+  gpt-6.1                    2.1M    1%  tokens                      requests
 
                                          1 of 1                      2.2M
                                          days with use               busiest day, 22 Dec
@@ -28,8 +28,9 @@ usage · overview · ← → tab · esc or q back
 ────────────────────────────────────────────────────────────
 
   Limits                         OpenAI · Using ChatGPT plan
-  OpenAI states no limit in its responses, so none is drawn.
-  Your plan's use, and this app's limit:
+  No response in this session stated a limit or a reset
+  time, so none is drawn.
+  Your plan's use, and the limit you set for this app:
   https://chatgpt.com/settings/usage
 
   Activity            2 weeks to 22 Dec 2026 · tokens by day
@@ -58,16 +59,17 @@ usage · overview · ← → tab · esc or q back
   gpt-6.3-astra             195.8M   92%
   gpt-6.3-astra-mini         14.9M    7%
   gpt-6.1                     2.1M    1%
-
 usage · overview · ← → tab · esc or q back
 ######## 100x20
   Usage     ❯ Overview     Session     Models                   gpt-6.3-astra · Using ChatGPT plan
 ────────────────────────────────────────────────────────────────────────────────────────────────────
 
   Limits                                 Activity
-  OpenAI states no limit in its          The record is off ([usage] record = false), so none of it
-  responses, so none is drawn.           is drawn.
-  Your plan's use, and this app's limit:
+  No response in this session stated a   The record is off ([usage] record = false), so none of it
+  limit or a reset time, so none is      is drawn.
+  drawn.
+  Your plan's use, and the limit you set
+  for this app:
   https://chatgpt.com/settings/usage
 
   This session
@@ -75,8 +77,6 @@ usage · overview · ← → tab · esc or q back
 
   By model
   the record is off
-
-
 
 
 
