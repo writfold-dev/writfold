@@ -10,6 +10,7 @@
 //! and any other listening socket is covered ([`super::sockets`]). This is containment, not proof: the
 //! kernel and bubblewrap are trusted, not checked. A filter on system calls
 //! ([`super::seccomp`], #649) denies the ones a build never needs.
+use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 
@@ -140,6 +141,34 @@ fn bound(spec: &Spec<'_>) -> Vec<PathBuf> {
     all
 }
 
+/// The folder links that can be made, one for each path. One that cannot
+/// would fail the whole command, so it is left out: a link a bind goes
+/// through or holds is there already, and one outside an emptied place is
+/// the file system's own.
+fn links(spec: &Spec<'_>, hidden: &[PathBuf]) -> BTreeMap<PathBuf, PathBuf> {
+    let home = std::env::var_os("HOME").map(PathBuf::from);
+    let mut empty = hidden.to_vec();
+    empty.push(PathBuf::from("/tmp"));
+    empty.extend(home.map(|home| std::fs::canonicalize(&home).unwrap_or(home)));
+    let bound = bound(spec);
+    let free = |link: &PathBuf| {
+        empty
+            .iter()
+            .any(|place| link != place && link.starts_with(place))
+            && !(bound.iter()).any(|at| at.starts_with(link) || link.starts_with(at))
+    };
+    let mut made = BTreeMap::<PathBuf, PathBuf>::new();
+    // Sorted, a link below another follows it: that one is not made.
+    let mut asked: Vec<_> = spec.tools.links.iter().filter(|(at, _)| free(at)).collect();
+    asked.sort();
+    for (link, leads) in asked {
+        if !made.keys().any(|above| link.starts_with(above)) {
+            made.insert(link.clone(), leads.clone());
+        }
+    }
+    made
+}
+
 pub fn command(spec: &Spec<'_>) -> Command {
     let (tree, kb, tools) = (spec.tree, spec.kb, spec.tools);
     let mut cmd = Command::new("bwrap");
@@ -177,7 +206,7 @@ pub fn command(spec: &Spec<'_>) -> Command {
     for root in &tools.bind {
         cmd.arg("--ro-bind").arg(root).arg(root);
     }
-    for (link, leads) in &tools.links {
+    for (link, leads) in links(spec, &hidden) {
         cmd.arg("--symlink").arg(leads).arg(link);
     }
     // A credential file is bound over by the null device: it reads as empty.
