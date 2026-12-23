@@ -90,7 +90,9 @@ impl Engine {
             .map(|(id, _)| id.0)
             .max();
         match number {
-            Some(number) => format!("{address} has ended; what it did: read agent:{number}"),
+            Some(number) => {
+                format!("{address} has ended; nothing was queued. What it did: read agent:{number}")
+            }
             None => format!("{address} has ended; nothing was queued"),
         }
     }

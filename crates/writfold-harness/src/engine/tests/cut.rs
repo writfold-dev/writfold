@@ -146,7 +146,10 @@ fn mail_to_an_ended_child_says_where_to_read_what_it_did() {
         .unwrap_or_default();
     assert_eq!(
         why,
-        format!("main/one has ended; what it did: read agent:{}", kids[0].0)
+        format!(
+            "main/one has ended; nothing was queued. What it did: read agent:{}",
+            kids[0].0
+        )
     );
 }
 

@@ -126,8 +126,9 @@ impl Left {
     fn stopped(&self) -> String {
         let (name, number) = (&self.address, self.agent.0);
         let mut text = format!(
-            "stopped: the turn was interrupted while {name} (agent {number}) worked; it was stopped with the turn and made no report. It had made {} calls. What it did: read agent:{number}.",
-            self.calls
+            "stopped: the turn was interrupted while {name} (agent {number}) worked; it was stopped with the turn and made no report. It had made {} {}. What it did: read agent:{number}.",
+            self.calls,
+            if self.calls == 1 { "call" } else { "calls" }
         );
         if self.own_tree {
             text.push_str(&format!(" Its tree is kept: adopt {name}, or spawn again."));
