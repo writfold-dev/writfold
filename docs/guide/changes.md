@@ -57,6 +57,7 @@ A line marked **fix** changed an answer that was wrong; anything depending on th
 
 - **fix: a standard error that takes nothing no longer changes how `writfold-agent` ends** ([#1548](https://github.com/writfold-dev/writfold/issues/1548)). On a full device, a pipe nobody reads or a closed terminal, a refused start, a failed sign-in or a count's error ended with a panic and exit 101; the line is now dropped and the exit code is the usual one.
 
+- **fix: `read agent:N` has every call the subagent asked for** ([#1191](https://github.com/writfold-dev/writfold/issues/1191)), its own spawns included, the parent's later messages, and a line naming its profile.
 - **fix: `read agent:N` opens with the task** the subagent was given ([#1110](https://github.com/writfold-dev/writfold/issues/1110)).
 
 ## v0.6.0-dev.91.6
