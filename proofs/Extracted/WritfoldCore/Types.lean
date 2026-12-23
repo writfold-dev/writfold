@@ -485,7 +485,7 @@ inductive native.receipt.Kept where
 | Partial : Std.U64 → native.receipt.Kept
 
 /-- [writfold_core::native::report::State]
-    Source: 'crates/writfold-core/src/native/report.rs', lines 16:0-27:1
+    Source: 'crates/writfold-core/src/native/report.rs', lines 17:0-28:1
     Visibility: public -/
 @[discriminant isize]
 inductive native.report.State where
@@ -497,7 +497,7 @@ inductive native.report.State where
 | Dropped : native.report.State
 
 /-- [writfold_core::native::report::Why]
-    Source: 'crates/writfold-core/src/native/report.rs', lines 43:0-51:1
+    Source: 'crates/writfold-core/src/native/report.rs', lines 46:0-54:1
     Visibility: public -/
 @[discriminant isize]
 inductive native.report.Why where
@@ -508,7 +508,7 @@ inductive native.report.Why where
 | Closed : native.report.Why
 
 /-- [writfold_core::native::report::Verdict]
-    Source: 'crates/writfold-core/src/native/report.rs', lines 54:0-58:1
+    Source: 'crates/writfold-core/src/native/report.rs', lines 57:0-61:1
     Visibility: public -/
 @[discriminant isize]
 inductive native.report.Verdict where

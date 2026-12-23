@@ -7,11 +7,12 @@ import Calculus.Life
 one decision made about it is whether these bytes may leave the machine now.
 Off sends nothing. A fault of an MCP server or of the project, and a draft
 with a hit on the operator's deny list, are never sent, whatever is declared
-or answered. A draft is sent once: not while an earlier send is unresolved,
+or answered. A draft from whose text a secret was replaced is not posted
+without an answer, even where the operator's file holds `report`. A draft is sent once: not while an earlier send is unresolved,
 and never again when it is over. What is left is sent at once when the
 operator's file holds `report`, and only on their answer naming these bytes
-when it asks. Who the fault belongs to, the deny list and the digest are the
-host's facts.
+when it asks. Who the fault belongs to, the deny list, whether a secret was
+replaced and the digest are the host's facts.
 -/
 namespace Calculus.Report
 
@@ -24,6 +25,8 @@ structure Facts where
   denied : Bool
   /-- An operator's answer names the digest of exactly these bytes. -/
   answered : Bool
+  /-- Redaction replaced a secret in the text. -/
+  secret : Bool
   deriving DecidableEq
 
 inductive Why where
@@ -44,25 +47,28 @@ def sendable (s : Approval.Standing) (f : Facts) : Verdict :=
   else match f.state with
     | .sending => .refuse .unresolved
     | .sent | .known | .dropped => .refuse .closed
-    | .draft | .opened => if s = .ask ∧ f.answered = false then .ask else .send
+    | .draft | .opened =>
+      if (s = .ask ∨ f.secret = true) ∧ f.answered = false then .ask else .send
 
 /-- Off sends nothing and asks nothing. -/
 theorem report_off_never_sends (f : Facts) : sendable .off f = .refuse .off := by
   simp [sendable]
 
 /-- Everything a send takes: the report effect on, the fault Writfold's, no
-hit, a draft that was not sent, and an answer where the standing asks. -/
+hit, a draft that was not sent, and an answer where the standing asks or a
+secret was replaced. -/
 theorem report_send_iff (s : Approval.Standing) (f : Facts) :
     sendable s f = .send ↔
       s ≠ .off ∧ f.ours = true ∧ f.denied = false ∧
-        (f.state = .draft ∨ f.state = .opened) ∧ (s = .ask → f.answered = true) := by
-  rcases f with ⟨st, o, d, a⟩
-  cases s <;> cases st <;> cases o <;> cases d <;> cases a <;> simp [sendable]
+        (f.state = .draft ∨ f.state = .opened) ∧
+          (s = .ask ∨ f.secret = true → f.answered = true) := by
+  rcases f with ⟨st, o, d, a, c⟩
+  cases s <;> cases st <;> cases o <;> cases d <;> cases a <;> cases c <;> simp [sendable]
 
 /-- Where the standing asks, only an operator's answer about these bytes
 sends them. -/
 theorem report_ask_needs_answer (f : Facts) (h : sendable .ask f = .send) : f.answered = true :=
-  ((report_send_iff _ _).mp h).2.2.2.2 rfl
+  ((report_send_iff _ _).mp h).2.2.2.2 (.inl rfl)
 
 /-- A draft with a hit on the deny list is never sent, under any standing and
 any answer. -/
@@ -86,22 +92,23 @@ theorem report_sent_once (s : Approval.Standing) (f : Facts) (h : sendable s f =
 the tracker first. -/
 theorem report_sending_refuses (s : Approval.Standing) (f : Facts) (h : f.state = .sending) :
     ∃ why, sendable s f = .refuse why := by
-  rcases f with ⟨st, o, d, a⟩
+  rcases f with ⟨st, o, d, a, c⟩
   subst h
   cases s <;> cases o <;> cases d <;> simp [sendable]
 
-/-- Held sends without an answer only a draft that is Writfold's and has no
-hit. -/
+/-- Held sends without an answer only a draft that is Writfold's, has no hit
+and had no secret replaced. -/
 theorem report_held_asks_when_unsure (f : Facts) (h : sendable .held f = .send) :
-    f.ours = true ∧ f.denied = false :=
+    f.ours = true ∧ f.denied = false ∧ (f.secret = true → f.answered = true) :=
   let all := (report_send_iff _ _).mp h
-  ⟨all.2.1, all.2.2.1⟩
+  ⟨all.2.1, all.2.2.1, fun s => all.2.2.2.2 (.inr s)⟩
 
-/-- A question is put only where the standing asks and nothing answered. -/
+/-- A question is put only where the standing asks or a secret was replaced,
+and nothing answered. -/
 theorem report_asks_only_unanswered (s : Approval.Standing) (f : Facts)
-    (h : sendable s f = .ask) : s = .ask ∧ f.answered = false := by
-  rcases f with ⟨st, o, d, a⟩
-  cases s <;> cases st <;> cases o <;> cases d <;> cases a <;> simp_all [sendable]
+    (h : sendable s f = .ask) : (s = .ask ∨ f.secret = true) ∧ f.answered = false := by
+  rcases f with ⟨st, o, d, a, c⟩
+  cases s <;> cases st <;> cases o <;> cases d <;> cases a <;> cases c <;> simp_all [sendable]
 
 /-- The answer that sends is one that passes an `ask` anywhere: once or for
 the session, never a refusal or silence. -/

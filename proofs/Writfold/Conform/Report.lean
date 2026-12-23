@@ -23,7 +23,7 @@ def reportStateOf : native.report.State → Calculus.ReportState
   | .Dropped => .dropped
 
 def reportFactsOf (f : native.report.Facts) : Calculus.Report.Facts :=
-  ⟨reportStateOf f.state, f.ours, f.denied, f.answered⟩
+  ⟨reportStateOf f.state, f.ours, f.denied, f.answered, f.secret⟩
 
 def reportWhyOf : native.report.Why → Calculus.Report.Why
   | .Off => .off
@@ -47,8 +47,8 @@ facts, and never fails. -/
 theorem report_sendable_implements (s : native.approval.Standing) (f : native.report.Facts) :
     native.report.sendable s f ⦃ r =>
       reportVerdictOf r = Calculus.Report.sendable (approvalStandingOf s) (reportFactsOf f) ⦄ := by
-  rcases f with ⟨st, o, d, a⟩
-  cases s <;> cases st <;> cases o <;> cases d <;> cases a <;>
+  rcases f with ⟨st, o, d, a, c⟩
+  cases s <;> cases st <;> cases o <;> cases d <;> cases a <;> cases c <;>
     simp [native.report.sendable, approvalStandingOf, reportFactsOf, reportStateOf,
       reportVerdictOf, reportWhyOf, Calculus.Report.sendable]
 

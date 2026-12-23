@@ -1,7 +1,8 @@
 //! Whether a report about the tool may be posted now (#878,
 //! `proofs/Calculus/Report.lean`, `docs/rfcs/2026-12-22-agent-reports.md`).
-//! Nothing calls this yet. Whose fault it is, the deny list, the digest the
-//! operator's answer names and the post itself are the host's.
+//! Nothing calls this yet. Whose fault it is, the deny list, whether a secret
+//! was replaced, the digest the operator's answer names and the post itself are
+//! the host's.
 //!
 //! Laws (each a theorem in `Calculus.Report`, linked by
 //! `report_sendable_implements`): `report_off_never_sends`,
@@ -36,6 +37,8 @@ pub struct Facts {
     pub denied: bool,
     /// An operator's answer names the digest of exactly these bytes.
     pub answered: bool,
+    /// Redaction replaced a secret in the text.
+    pub secret: bool,
 }
 
 /// Why a draft is not sent.
@@ -73,6 +76,7 @@ pub fn sendable(standing: Standing, facts: &Facts) -> Verdict {
         State::Sending => Verdict::Refuse(Why::Unresolved),
         State::Sent | State::Known | State::Dropped => Verdict::Refuse(Why::Closed),
         State::Draft | State::Opened => match standing {
+            Standing::Held if facts.secret && !facts.answered => Verdict::Ask,
             Standing::Ask if !facts.answered => Verdict::Ask,
             Standing::Held | Standing::Ask => Verdict::Send,
             Standing::Off => Verdict::Refuse(Why::Off),

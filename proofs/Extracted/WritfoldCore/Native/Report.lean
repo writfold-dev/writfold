@@ -22,16 +22,17 @@ set_option maxRecDepth 2048
 namespace writfold_core
 
 /-- [writfold_core::native::report::Facts]
-    Source: 'crates/writfold-core/src/native/report.rs', lines 31:0-39:1
+    Source: 'crates/writfold-core/src/native/report.rs', lines 32:0-42:1
     Visibility: public -/
 structure native.report.Facts where
   state : native.report.State
   ours : Bool
   denied : Bool
   answered : Bool
+  secret : Bool
 
 /-- [writfold_core::native::report::sendable]:
-    Source: 'crates/writfold-core/src/native/report.rs', lines 62:0-81:1
+    Source: 'crates/writfold-core/src/native/report.rs', lines 65:0-85:1
     Visibility: public -/
 def native.report.sendable
   (standing : native.approval.Standing) (facts : native.report.Facts) :
@@ -45,10 +46,22 @@ def native.report.sendable
       then ok (native.report.Verdict.Refuse native.report.Why.Denied)
       else
         match facts.state with
-        | native.report.State.Draft => ok native.report.Verdict.Send
+        | native.report.State.Draft =>
+          if facts.secret
+          then
+            if facts.answered
+            then ok native.report.Verdict.Send
+            else ok native.report.Verdict.Ask
+          else ok native.report.Verdict.Send
         | native.report.State.Sending =>
           ok (native.report.Verdict.Refuse native.report.Why.Unresolved)
-        | native.report.State.Opened => ok native.report.Verdict.Send
+        | native.report.State.Opened =>
+          if facts.secret
+          then
+            if facts.answered
+            then ok native.report.Verdict.Send
+            else ok native.report.Verdict.Ask
+          else ok native.report.Verdict.Send
         | native.report.State.Sent =>
           ok (native.report.Verdict.Refuse native.report.Why.Closed)
         | native.report.State.Known =>
