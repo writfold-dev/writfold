@@ -35,12 +35,12 @@ frames here are the readable form.
 | [status.md](status.md) | The status box with its place line (folder, branch, changes), every state of that line, the box at 60 columns and in ASCII, and the rows of background tasks |
 | [start.md](start.md) | Starting in the wrong place: the refusal in the home folder with the list of projects, a folder that is not a repository, and a run that is about another checkout |
 | [select.md](select.md) | Selecting and copying: the selection, the words that confirm or refuse a copy, what a copy holds, and the pager |
-| [providers.md](providers.md) | A proposal of 23 December 2026, not built: several providers. `/login` as a screen with every provider, and `/usage` with what is left on top |
+| [providers.md](providers.md) | A proposal of 23 December 2026, not built: several providers. `/login` as a screen, `/model` by provider with the effort on the row, `/usage` with what is left on top, a subagent on another provider, and the status line; [one picture](providers/story.svg) tells it in eight moments, from `src/providers.story.txt` |
 | [decisions.md](decisions.md) | The operator's boxes: ask, permission, tool roots, auto mode, a child's request |
 | [approval.md](approval.md) | A proposal of 22 December 2026 for those boxes, not accepted yet ([#966](https://github.com/writfold-dev/writfold/issues/966)): a filled tab for each request, Yes / No / Other, checkboxes, a review before several answers are sent, the keys, 60 columns, without colour and ASCII, and the tab look that was not chosen |
 | [history.md](history.md) | The three layouts that were not chosen (Quiet, Workshop, Ledger), kept as history |
 | `src/*.txt` | The frames as text: one row per line, a tone letter then the text |
-| `screens/`, `commands/`, `agents/`, `status/`, `usage/`, `start/`, `select/`, `approval/`, `decisions/`, `history/` | The generated SVGs, one per frame |
+| `screens/`, `commands/`, `agents/`, `status/`, `usage/`, `start/`, `select/`, `providers/`, `approval/`, `decisions/`, `history/` | The generated SVGs, one per frame |
 | [render.py](render.py) | Turns `src/*.txt` into the SVGs and the four pages; standard library only |
 
 ## The source format

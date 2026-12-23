@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="708" height="806" viewBox="0 0 708 806" role="img" aria-label="Subagents at eighty columns: The words of a row are cut, then the model; the numbers stay.">
+<title>Subagents at eighty columns: The words of a row are cut, then the model; the numbers stay.</title>
+<rect width="708" height="806" rx="10" fill="#1A1917"/>
+<g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="14" fill="#E8E4DA">
+<rect x="43.2" y="84" width="210.0" height="22" fill="#D97757"/>
+<rect x="12.0" y="304" width="684.0" height="22" rx="4" fill="#302E2A"/>
+<path d="M18 491.0h17M102 491.0H690" stroke="#3B3935"/>
+<path d="M18 579.0h672" stroke="#3B3935"/>
+<path d="M18 623.0h672" stroke="#3B3935"/>
+<text y="33" xml:space="preserve"><tspan x="18.0" fill="#E8B98A">●</tspan><tspan x="34.8" fill="#FAF8F2" font-weight="700">Spawn</tspan><tspan x="76.8" fill="#E8E4DA">(scout)</tspan><tspan x="135.6" fill="#918D84"> · kimi/k3.2-flash</tspan></text>
+<text y="55" xml:space="preserve"><tspan x="34.8" fill="#66625B">⎿</tspan><tspan x="51.6" fill="#E8B98A">waits for your answer</tspan></text>
+<text y="99" xml:space="preserve"><tspan x="18.0" fill="#66625B">╭─ </tspan><tspan x="43.2" fill="#1A1917" font-weight="700">  ! main · new provider  </tspan><tspan x="614.4" fill="#918D84">1 request</tspan></text>
+<text y="121" xml:space="preserve"><tspan x="18.0" fill="#66625B">│</tspan></text>
+<text y="143" xml:space="preserve"><tspan x="18.0" fill="#66625B">│</tspan><tspan x="43.2" fill="#FAF8F2" font-weight="700">Send content of this project to Kimi Code?</tspan><tspan x="396.0" fill="#E8E4DA"> main wants to run scout there.</tspan></text>
+<text y="165" xml:space="preserve"><tspan x="18.0" fill="#66625B">│</tspan></text>
+<text y="187" xml:space="preserve"><tspan x="18.0" fill="#66625B">│</tspan><tspan x="43.2" fill="#918D84">model    </tspan><tspan x="118.8" fill="#E8E4DA">kimi/k3.2-flash</tspan><tspan x="244.8" fill="#918D84"> · API key · month 91% left</tspan></text>
+<text y="209" xml:space="preserve"><tspan x="18.0" fill="#66625B">│</tspan><tspan x="43.2" fill="#918D84">receives </tspan><tspan x="118.8" fill="#E8E4DA">what scout reads: files of this project, command output, its task</tspan></text>
+<text y="231" xml:space="preserve"><tspan x="18.0" fill="#66625B">│</tspan><tspan x="43.2" fill="#918D84">why      </tspan><tspan x="118.8" fill="#E8E4DA">&quot;a quick search over 40 files&quot;  </tspan><tspan x="387.6" fill="#918D84">the agent&#x27;s words</tspan></text>
+<text y="253" xml:space="preserve"><tspan x="18.0" fill="#66625B">│</tspan><tspan x="43.2" fill="#918D84">without  </tspan><tspan x="118.8" fill="#E8E4DA">scout is not started, and main is told why</tspan></text>
+<text y="275" xml:space="preserve"><tspan x="18.0" fill="#66625B">│</tspan></text>
+<text y="297" xml:space="preserve"><tspan x="18.0" fill="#66625B">│</tspan><tspan x="60.0" fill="#918D84">1</tspan><tspan x="85.2" fill="#5DBB74">Yes     </tspan><tspan x="152.4" fill="#918D84">for this session</tspan></text>
+<text y="319" xml:space="preserve"><tspan x="18.0" fill="#66625B">│</tspan><tspan x="43.2" fill="#D97757">❯</tspan><tspan x="60.0" fill="#918D84">2</tspan><tspan x="85.2" fill="#FF6B80">No      </tspan><tspan x="152.4" fill="#FAF8F2">do not send it</tspan></text>
+<text y="341" xml:space="preserve"><tspan x="18.0" fill="#66625B">│</tspan><tspan x="60.0" fill="#918D84">3</tspan><tspan x="85.2" fill="#FAF8F2" font-weight="700">Other   </tspan><tspan x="152.4" fill="#918D84">do not send it, and say what to do instead</tspan></text>
+<text y="363" xml:space="preserve"><tspan x="18.0" fill="#66625B">│</tspan></text>
+<text y="385" xml:space="preserve"><tspan x="18.0" fill="#66625B">│</tspan><tspan x="43.2" fill="#918D84">also, with Yes</tspan></text>
+<text y="407" xml:space="preserve"><tspan x="18.0" fill="#66625B">│</tspan><tspan x="60.0" fill="#918D84">4</tspan><tspan x="85.2" fill="#918D84">[ ]</tspan><tspan x="118.8" fill="#FAF8F2" font-weight="700">This project  </tspan><tspan x="236.4" fill="#918D84">children may use Kimi Code here from now on</tspan></text>
+<text y="429" xml:space="preserve"><tspan x="18.0" fill="#66625B">│</tspan></text>
+<text y="451" xml:space="preserve"><tspan x="18.0" fill="#66625B">╰─ </tspan><tspan x="43.2" fill="#918D84">↑↓ move · enter sends No · y yes · n no · o other · esc no</tspan></text>
+<text x="43.2" y="495" fill="#918D84" font-style="italic">at work</text>
+<text y="517" xml:space="preserve"><tspan x="18.0" fill="#E8B98A">●</tspan><tspan x="34.8" fill="#FAF8F2" font-weight="700">Spawn</tspan><tspan x="76.8" fill="#E8E4DA">(reviewer)</tspan><tspan x="160.8" fill="#918D84"> · gpt-6.2-sol · effort high</tspan></text>
+<text y="539" xml:space="preserve"><tspan x="18.0" fill="#E8B98A">●</tspan><tspan x="34.8" fill="#FAF8F2" font-weight="700">Spawn</tspan><tspan x="76.8" fill="#E8E4DA">(scout)</tspan><tspan x="135.6" fill="#918D84"> · kimi/k3.2-flash</tspan></text>
+<text y="561" xml:space="preserve"><tspan x="18.0" fill="#E8B98A">●</tspan><tspan x="34.8" fill="#FAF8F2" font-weight="700">Spawn</tspan><tspan x="76.8" fill="#E8E4DA">(docs)</tspan><tspan x="127.2" fill="#918D84"> · zai/glm-5.4 · effort max</tspan></text>
+<text y="605" xml:space="preserve"><tspan x="18.0" fill="#D97757">❯</tspan><tspan x="34.8" fill="#E8B98A">To main</tspan><tspan x="93.6" fill="#66625B"> │</tspan></text>
+<text y="649" xml:space="preserve"><tspan x="18.0" fill="#66625B">╭─</tspan><tspan x="34.8" fill="#E8E4DA"> ~/work/harbor</tspan><tspan x="152.4" fill="#66625B"> · </tspan><tspan x="177.6" fill="#918D84">fix/timeout-default</tspan><tspan x="337.2" fill="#66625B"> · </tspan><tspan x="362.4" fill="#918D84">2 changed</tspan><tspan x="564.0" fill="#66625B">s-20261223-a41c</tspan></text>
+<text y="671" xml:space="preserve"><tspan x="18.0" fill="#66625B">│</tspan><tspan x="43.2" fill="#D97757">gpt-6.3-astra</tspan><tspan x="152.4" fill="#66625B"> · </tspan><tspan x="177.6" fill="#918D84">Using ChatGPT plan</tspan><tspan x="328.8" fill="#66625B"> · </tspan><tspan x="354.0" fill="#918D84">auto</tspan><tspan x="387.6" fill="#66625B"> · </tspan><tspan x="412.8" fill="#918D84">ctx 18%</tspan><tspan x="471.6" fill="#66625B"> · </tspan><tspan x="496.8" fill="#918D84">4 agents</tspan></text>
+<text y="693" xml:space="preserve"><tspan x="18.0" fill="#66625B">╰─</tspan><tspan x="43.2" fill="#D97757">» waiting on 3 agents</tspan><tspan x="219.6" fill="#918D84"> · ↓ agents · esc interrupt · ctrl+o output</tspan></text>
+<text y="715" xml:space="preserve"><tspan x="34.8" fill="#5DBB74">●</tspan><tspan x="51.6" fill="#FAF8F2" font-weight="700">main</tspan><tspan x="169.2" fill="#918D84">waiting on 3 agents</tspan><tspan x="513.6" fill="#918D84">4m 12s</tspan><tspan x="564.0" fill="#66625B"> · </tspan><tspan x="589.2" fill="#918D84">19.4k tokens</tspan></text>
+<text y="737" xml:space="preserve"><tspan x="51.6" fill="#66625B">○</tspan><tspan x="68.4" fill="#E8B98A">reviewer</tspan><tspan x="169.2" fill="#918D84">gpt-6.2-sol·high  Read(sr…</tspan><tspan x="446.4" fill="#918D84"> 3/20</tspan><tspan x="488.4" fill="#66625B"> · </tspan><tspan x="513.6" fill="#918D84">   48s</tspan><tspan x="564.0" fill="#66625B"> · </tspan><tspan x="589.2" fill="#918D84"> 3.2k tokens</tspan></text>
+<text y="759" xml:space="preserve"><tspan x="51.6" fill="#66625B">○</tspan><tspan x="68.4" fill="#E8B98A">scout</tspan><tspan x="169.2" fill="#918D84">kimi/k3.2-flash  Search(t…</tspan><tspan x="446.4" fill="#918D84"> 9/20</tspan><tspan x="488.4" fill="#66625B"> · </tspan><tspan x="513.6" fill="#918D84">   31s</tspan><tspan x="564.0" fill="#66625B"> · </tspan><tspan x="589.2" fill="#918D84"> 8.8k tokens</tspan></text>
+<text y="781" xml:space="preserve"><tspan x="51.6" fill="#66625B">○</tspan><tspan x="68.4" fill="#E8B98A">docs</tspan><tspan x="169.2" fill="#918D84">zai/glm-5.4·max  writing</tspan><tspan x="446.4" fill="#918D84"> 2/10</tspan><tspan x="488.4" fill="#66625B"> · </tspan><tspan x="513.6" fill="#918D84">1m 05s</tspan><tspan x="564.0" fill="#66625B"> · </tspan><tspan x="589.2" fill="#918D84">12.4k tokens</tspan></text>
+</g>
+</svg>

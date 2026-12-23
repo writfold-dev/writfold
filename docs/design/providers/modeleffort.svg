@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="876" height="586" viewBox="0 0 876 586" role="img" aria-label="Choosing an effort, and filtering: Enter takes the model and the effort in brackets together. An effort that a model does not take is not there to choose. Typing filters over `provider/id`, so `kimi` is enough to see one provider.">
+<title>Choosing an effort, and filtering: Enter takes the model and the effort in brackets together. An effort that a model does not take is not there to choose. Typing filters over `provider/id`, so `kimi` is enough to see one provider.</title>
+<rect width="876" height="586" rx="10" fill="#1A1917"/>
+<g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="14" fill="#E8E4DA">
+<path d="M18 29.0h17M312 29.0H858" stroke="#3B3935"/>
+<path d="M18 51.0h840" stroke="#3B3935"/>
+<path d="M18 95.0h840" stroke="#3B3935"/>
+<rect x="12.0" y="172" width="852.0" height="22" rx="4" fill="#302E2A"/>
+<path d="M18 249.0h17M161 249.0H858" stroke="#3B3935"/>
+<path d="M18 271.0h840" stroke="#3B3935"/>
+<path d="M18 315.0h840" stroke="#3B3935"/>
+<rect x="12.0" y="370" width="852.0" height="22" rx="4" fill="#302E2A"/>
+<path d="M18 469.0h17M480 469.0H858" stroke="#3B3935"/>
+<path d="M18 491.0h840" stroke="#3B3935"/>
+<path d="M18 535.0h840" stroke="#3B3935"/>
+<rect x="12.0" y="546" width="852.0" height="22" rx="4" fill="#302E2A"/>
+<text x="43.2" y="33" fill="#918D84" font-style="italic">→ pressed twice on another model</text>
+<text y="77" xml:space="preserve"><tspan x="18.0" fill="#D97757">❯</tspan><tspan x="26.4" fill="#E8E4DA"> /model █</tspan></text>
+<text y="121" xml:space="preserve"><tspan x="18.0" fill="#918D84">  models · enter uses it from the next request · esc closes</tspan></text>
+<text y="143" xml:space="preserve"><tspan x="34.8" fill="#FAF8F2" font-weight="700">OpenAI</tspan><tspan x="93.6" fill="#918D84"> ChatGPT plan</tspan><tspan x="715.2" fill="#918D84">weekly </tspan><tspan x="774.0" fill="#FAF8F2" font-weight="700">38% left</tspan></text>
+<text y="165" xml:space="preserve"><tspan x="34.8" fill="#5DBB74">●</tspan><tspan x="43.2" fill="#E8E4DA"> gpt-6.3-astra  </tspan><tspan x="177.6" fill="#918D84"> 1.05M</tspan><tspan x="244.8" fill="#918D84">low–max</tspan><tspan x="345.6" fill="#918D84">images · tools · cache</tspan><tspan x="790.8" fill="#918D84">in use</tspan></text>
+<text y="187" xml:space="preserve"><tspan x="18.0" fill="#D97757">❯</tspan><tspan x="51.6" fill="#FAF8F2" font-weight="700">gpt-6.2-sol</tspan><tspan x="177.6" fill="#918D84">  400k</tspan><tspan x="244.8" fill="#918D84">low</tspan><tspan x="286.8" fill="#918D84">medium</tspan><tspan x="354.0" fill="#FAF8F2" font-weight="700">[high]</tspan><tspan x="765.6" fill="#918D84">subagents</tspan></text>
+<text y="209" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">    gpt-6-luna     </tspan><tspan x="177.6" fill="#918D84">  400k</tspan><tspan x="244.8" fill="#918D84">low–medium</tspan><tspan x="345.6" fill="#918D84">tools · cache</tspan><tspan x="765.6" fill="#918D84">subagents</tspan></text>
+<text x="43.2" y="253" fill="#918D84" font-style="italic">typing filters</text>
+<text y="297" xml:space="preserve"><tspan x="18.0" fill="#D97757">❯</tspan><tspan x="26.4" fill="#E8E4DA"> /model kimi█</tspan></text>
+<text y="341" xml:space="preserve"><tspan x="18.0" fill="#918D84">  models · enter uses it from the next request · esc closes</tspan></text>
+<text y="363" xml:space="preserve"><tspan x="34.8" fill="#FAF8F2" font-weight="700">Kimi Code</tspan><tspan x="118.8" fill="#918D84"> API key</tspan><tspan x="723.6" fill="#918D84">month </tspan><tspan x="774.0" fill="#FAF8F2" font-weight="700">91% left</tspan></text>
+<text y="385" xml:space="preserve"><tspan x="18.0" fill="#D97757">❯</tspan><tspan x="51.6" fill="#FAF8F2" font-weight="700">k3.1-pro</tspan><tspan x="177.6" fill="#918D84">  256k</tspan><tspan x="244.8" fill="#918D84">low</tspan><tspan x="286.8" fill="#FAF8F2" font-weight="700">[medium]</tspan><tspan x="370.8" fill="#918D84">high</tspan></text>
+<text y="407" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">    k3.2-flash     </tspan><tspan x="177.6" fill="#918D84">  256k</tspan><tspan x="244.8" fill="#918D84">·</tspan><tspan x="345.6" fill="#918D84">tools</tspan><tspan x="765.6" fill="#918D84">subagents</tspan></text>
+<text y="429" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">    k3             </tspan><tspan x="177.6" fill="#918D84">  128k</tspan><tspan x="244.8" fill="#918D84">·</tspan><tspan x="345.6" fill="#918D84">tools</tspan></text>
+<text x="43.2" y="473" fill="#918D84" font-style="italic">ctrl+s on a model: a child may run on it from now on</text>
+<text y="517" xml:space="preserve"><tspan x="18.0" fill="#D97757">❯</tspan><tspan x="26.4" fill="#E8E4DA"> /model kimi█</tspan></text>
+<text y="561" xml:space="preserve"><tspan x="18.0" fill="#D97757">❯</tspan><tspan x="51.6" fill="#FAF8F2" font-weight="700">k3</tspan><tspan x="177.6" fill="#918D84">  128k</tspan><tspan x="244.8" fill="#918D84">·</tspan><tspan x="345.6" fill="#918D84">tools</tspan><tspan x="748.8" fill="#5DBB74">✓ subagents</tspan></text>
+</g>
+</svg>

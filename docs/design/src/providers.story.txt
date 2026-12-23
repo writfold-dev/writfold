@@ -1,0 +1,107 @@
+# Several providers, from sign-in to what is left
+
+Eight moments, in the order someone meets them. A proposal; names and numbers are made up.
+
+## s1 | /login lists every provider | planned | - | 78
+Arrows, Enter or a click. The state is a word and a sign.
+x   {b:Login}
+x {f:──────────────────────────────────────────────────────────────────────────────}
+
+x     {b:OpenAI}       {ok:● signed in}       {dim:ChatGPT plan}  {>}weekly {b:38% left}  
+x     {dim:a…@example.com · 12 models · checked 23 Dec 14:02}
+
+x {focus}  {ac:❯} {b:Kimi Code}    {f:○} {dim:not signed in}   
+x {focus}    {dim:a key from the Kimi Code Console}
+
+x     {b:Z.ai (GLM)}   {f:○} {dim:not signed in}   
+x     {dim:an API key, pay as you go, or a GLM Coding Plan key}
+
+## s2 | Sign in: a browser or a key | planned | - | 78
+OpenAI opens your browser and shows the link. Kimi and Z.ai take a key.
+x   {b:Login}{f: › }{b:OpenAI}
+x {f:──────────────────────────────────────────────────────────────────────────────}
+
+x   {am:✻} {am:waiting for the browser…}
+x   {ho:https://auth.openai.com/oauth/authorize?response_type=code&cl}{dim:…}
+
+x   {b:Login}{f: › }{b:Kimi Code}
+x {f:──────────────────────────────────────────────────────────────────────────────}
+
+x   {dim:made at}  {ho:https://www.kimi.com/code/console}
+x   key  ••••••••••••••••••••••••••••••••█
+
+## s3 | What it brings | planned | - | 78
+The models, and what is left. The session keeps its model until you choose.
+x   {b:Login}{f: › }{b:Kimi Code}
+x {f:──────────────────────────────────────────────────────────────────────────────}
+
+x   {ok:✓ the key works · 7 models}
+
+x   {dim:month}      {b:91% left}  {am:▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰}{f:▱▱}  {dim:resets Fri 8 Jan 06:00}
+x   {dim:5 hours}   {b:100% left}  {am:▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰}
+
+x     {dim:1}  Back to the providers   
+x {focus}  {ac:❯} {dim:2}  {b:Choose a model}          {dim:opens /model at Kimi Code}
+
+## s4 | /model: all of them in one list | planned | - | 78
+What is left beside each provider; ← → sets the effort on the row.
+x {ac:❯} /model █
+
+x {dim:  models · enter uses it from the next request · esc closes}
+x   {b:OpenAI} {dim: ChatGPT plan}{>}{dim:weekly }{b:38% left}  
+x   {ok:●} gpt-6.3-astra  {dim: 1.05M}  {dim:low–max}     {>}{dim:in use}  
+x     gpt-6.2-sol    {dim:  400k}  {dim:low–high}    {>}{dim:subagents}  
+x     gpt-6-luna     {dim:  400k}  {dim:low–medium}  {>}{dim:subagents}  
+x   {b:Kimi Code} {dim: API key}{>}{dim:month }{b:91% left}  
+x {focus}{ac:❯}   {b:k3.1-pro}       {dim:  256k}  {dim:low}  {b:[medium]}  {dim:high}
+x     k3.2-flash     {dim:  256k}  {dim:·}           {>}{dim:subagents}  
+x     k3             {dim:  128k}  {dim:·}           
+x   {b:Z.ai (GLM)} {dim: not signed in}{>}{dim:enter opens /login}  
+
+## s5 | /usage: what is left comes first | planned | - | 78
+For every provider, with the reset, the saved resets, and who said it.
+x   {b:Usage}     {ac:❯ }{b:Overview}     {dim:Session}     {dim:Models}
+x {f:──────────────────────────────────────────────────────────────────────────────}
+
+x   {b:OpenAI} {dim: ChatGPT plan · Pro}{>}{dim:as Codex said · 14:02}  
+x     {dim:weekly}    {b:38% left}  {am:▰▰▰▰▰▰▰}{f:▱▱▱▱▱▱▱▱▱▱▱}  {dim:resets Sat 26 Dec 14:00}
+x     {dim:5 hours}   {b:82% left}  {am:▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰}{f:▱▱▱}  {dim:resets today 17:40}
+x     {dim:saved}     {b:2 resets}  {dim:the first expires 3 Jan}
+
+x   {b:Kimi Code} {dim: API key}{>}{dim:as Kimi answered · 13:58 (undocumented)}  
+x     {dim:month}     {b:91% left}  {am:▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰}{f:▱▱}  {dim:resets Fri 8 Jan 06:00}
+x     {dim:5 hours}   {b:72% left}  {am:▰▰▰▰▰▰▰▰▰▰▰▰▰}{f:▱▱▱▱▱}  {dim:resets today 16:15}
+
+## s6 | A subagent on another provider is asked about | planned | - | 78
+Once, in plain words, starting on No.
+x {f:╭─ }{here:  ! main · new provider  }
+x {f:│}
+x {f:│}  {b:Send content of this project to Kimi Code?} main wants scout there.
+x {f:│}
+x {f:│}  {dim:receives }what scout reads: files of this project, command output
+x {f:│}
+x {f:│}    {dim:1}  {ok:Yes     }{dim:for this session}
+x {focus}{f:│}  {ac:❯} {dim:2}  {err:No      }do not send it
+x {f:│}
+x {f:╰─ }{dim:↑↓ move · enter sends No · y yes · n no}
+
+## s7 | Several providers at work | planned | - | 78
+Each row says who does the work. The box says when little is left.
+x {f:╭─} ~/work/harbor{f: · }{dim:fix/timeout-default}{f: · }{dim:2 changed}{>}{f:s-20261223-a41c}
+x {f:│}  {ac:gpt-6.3-astra}{f: · }{dim:auto}{f: · }{dim:ctx 18%}{f: · }{dim:4 agents}{f: · }{warn:weekly 8% left}
+x {f:╰─} {ac:» waiting on 3 agents}{dim: · ↓ agents · esc interrupt}
+x   {ok:●} {b:main}          {dim:waiting on 3 agents}{>}{dim:4m 12s}{f: · }{dim:19.4k}
+x     {f:○} {am:reviewer}    {dim:gpt-6.2-sol·high  Read(sr…}{>}{dim: 3/20}{f: · }{dim:   48s}{f: · }{dim: 3.2k}
+x     {f:○} {am:scout}       {dim:kimi/k3.2-flash  Search(t…}{>}{dim: 9/20}{f: · }{dim:   31s}{f: · }{dim: 8.8k}
+x     {f:○} {am:docs}        {dim:gpt-6-luna·low  writing}{>}{dim: 2/10}{f: · }{dim:1m 05s}{f: · }{dim:12.4k}
+
+## s8 | Used up, and what next | planned | - | 78
+When it comes back, the resets you saved, and the way to go on now.
+x   {b:OpenAI} {dim: ChatGPT plan · Pro}{>}{dim:as Codex said · 14:02}  
+x     {dim:weekly}     {err:0% left}  {f:▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱}  {err:resets Sat 26 Dec 14:00}
+x     {dim:5 hours}   {b:64% left}  {am:▰▰▰▰▰▰▰▰▰▰▰▰}{f:▱▱▱▱▱▱}  {dim:resets today 17:40}
+x     {dim:saved}     {b:2 resets}  {dim:the first expires 3 Jan}
+x     {warn:next: use a saved reset, or another provider: /model}
+
+x {ho:◆} {b:Model}(kimi/k3.1-pro){dim: · effort medium · from the next request}
+x   {f:⎿} Kimi Code gets this session's messages, tool calls and results.

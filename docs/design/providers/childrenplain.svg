@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="876" height="982" viewBox="0 0 876 982" role="img" aria-label="Subagents without colour, and in ASCII: The open tab has brackets, the focus its arrow.">
+<title>Subagents without colour, and in ASCII: The open tab has brackets, the focus its arrow.</title>
+<rect width="876" height="982" rx="10" fill="#1A1917"/>
+<g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="14" fill="#E8E4DA">
+<path d="M18 491.0h17M85 491.0H858" stroke="#3B3935"/>
+<text y="33" xml:space="preserve"><tspan x="18.0" fill="#918D84">╭─ [ ! main · new provider ]                                                               1 request</tspan></text>
+<text y="55" xml:space="preserve"><tspan x="18.0" fill="#918D84">│</tspan></text>
+<text y="77" xml:space="preserve"><tspan x="18.0" fill="#918D84">│  Send content of this project to Kimi Code? main wants to run scout there.</tspan></text>
+<text y="99" xml:space="preserve"><tspan x="18.0" fill="#918D84">│</tspan></text>
+<text y="121" xml:space="preserve"><tspan x="18.0" fill="#918D84">│  model    kimi/k3.2-flash · API key · month 91% left</tspan></text>
+<text y="143" xml:space="preserve"><tspan x="18.0" fill="#918D84">│  receives what scout reads: files of this project, command output, its task</tspan></text>
+<text y="165" xml:space="preserve"><tspan x="18.0" fill="#918D84">│  why      &quot;a quick search over 40 files&quot;  the agent&#x27;s words</tspan></text>
+<text y="187" xml:space="preserve"><tspan x="18.0" fill="#918D84">│  without  scout is not started, and main is told why</tspan></text>
+<text y="209" xml:space="preserve"><tspan x="18.0" fill="#918D84">│</tspan></text>
+<text y="231" xml:space="preserve"><tspan x="18.0" fill="#918D84">│    1  Yes     for this session</tspan></text>
+<text y="253" xml:space="preserve"><tspan x="18.0" fill="#918D84">│  ❯ 2  No      do not send it</tspan></text>
+<text y="275" xml:space="preserve"><tspan x="18.0" fill="#918D84">│    3  Other   do not send it, and say what to do instead</tspan></text>
+<text y="297" xml:space="preserve"><tspan x="18.0" fill="#918D84">│</tspan></text>
+<text y="319" xml:space="preserve"><tspan x="18.0" fill="#918D84">│  also, with Yes</tspan></text>
+<text y="341" xml:space="preserve"><tspan x="18.0" fill="#918D84">│    4  [ ] This project  children may use Kimi Code here from now on</tspan></text>
+<text y="363" xml:space="preserve"><tspan x="18.0" fill="#918D84">│</tspan></text>
+<text y="385" xml:space="preserve"><tspan x="18.0" fill="#918D84">╰─ ↑↓ move · enter sends No · y yes · n no · o other · esc no</tspan></text>
+<text y="407" xml:space="preserve"><tspan x="18.0" fill="#918D84">  ● main          waiting on 3 agents                                          4m 12s · 19.4k tokens</tspan></text>
+<text y="429" xml:space="preserve"><tspan x="18.0" fill="#918D84">    ○ reviewer    gpt-6.2-sol·high  Read(src/config.rs)                 3/20 ·    48s ·  3.2k tokens</tspan></text>
+<text y="451" xml:space="preserve"><tspan x="18.0" fill="#918D84">    ○ scout       kimi/k3.2-flash  Search(timeout_ms)                   9/20 ·    31s ·  8.8k tokens</tspan></text>
+<text y="473" xml:space="preserve"><tspan x="18.0" fill="#918D84">    ○ docs        zai/glm-5.4·max  writing                              2/10 · 1m 05s · 12.4k tokens</tspan></text>
+<text x="43.2" y="495" fill="#918D84" font-style="italic">ASCII</text>
+<text y="517" xml:space="preserve"><tspan x="18.0" fill="#918D84">+- [ ! main - new provider ]                                                               1 request</tspan></text>
+<text y="539" xml:space="preserve"><tspan x="18.0" fill="#918D84">|</tspan></text>
+<text y="561" xml:space="preserve"><tspan x="18.0" fill="#918D84">|  Send content of this project to Kimi Code? main wants to run scout there.</tspan></text>
+<text y="583" xml:space="preserve"><tspan x="18.0" fill="#918D84">|</tspan></text>
+<text y="605" xml:space="preserve"><tspan x="18.0" fill="#918D84">|  model    kimi/k3.2-flash - API key - month 91% left</tspan></text>
+<text y="627" xml:space="preserve"><tspan x="18.0" fill="#918D84">|  receives what scout reads: files of this project, command output, its task</tspan></text>
+<text y="649" xml:space="preserve"><tspan x="18.0" fill="#918D84">|  why      &quot;a quick search over 40 files&quot;  the agent&#x27;s words</tspan></text>
+<text y="671" xml:space="preserve"><tspan x="18.0" fill="#918D84">|  without  scout is not started, and main is told why</tspan></text>
+<text y="693" xml:space="preserve"><tspan x="18.0" fill="#918D84">|</tspan></text>
+<text y="715" xml:space="preserve"><tspan x="18.0" fill="#918D84">|    1  Yes     for this session</tspan></text>
+<text y="737" xml:space="preserve"><tspan x="18.0" fill="#918D84">|  &gt; 2  No      do not send it</tspan></text>
+<text y="759" xml:space="preserve"><tspan x="18.0" fill="#918D84">|    3  Other   do not send it, and say what to do instead</tspan></text>
+<text y="781" xml:space="preserve"><tspan x="18.0" fill="#918D84">|</tspan></text>
+<text y="803" xml:space="preserve"><tspan x="18.0" fill="#918D84">|  also, with Yes</tspan></text>
+<text y="825" xml:space="preserve"><tspan x="18.0" fill="#918D84">|    4  [ ] This project  children may use Kimi Code here from now on</tspan></text>
+<text y="847" xml:space="preserve"><tspan x="18.0" fill="#918D84">|</tspan></text>
+<text y="869" xml:space="preserve"><tspan x="18.0" fill="#918D84">+- up/down move - enter sends No - y yes - n no - o other - esc no</tspan></text>
+<text y="891" xml:space="preserve"><tspan x="18.0" fill="#918D84">  * main          waiting on 3 agents                                          4m 12s - 19.4k tokens</tspan></text>
+<text y="913" xml:space="preserve"><tspan x="18.0" fill="#918D84">    o reviewer    gpt-6.2-sol-high  Read(src/config.rs)                 3/20 -    48s -  3.2k tokens</tspan></text>
+<text y="935" xml:space="preserve"><tspan x="18.0" fill="#918D84">    o scout       kimi/k3.2-flash  Search(timeout_ms)                   9/20 -    31s -  8.8k tokens</tspan></text>
+<text y="957" xml:space="preserve"><tspan x="18.0" fill="#918D84">    o docs        zai/glm-5.4-max  writing                              2/10 - 1m 05s - 12.4k tokens</tspan></text>
+</g>
+</svg>

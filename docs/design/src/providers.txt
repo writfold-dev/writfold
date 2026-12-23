@@ -1,8 +1,34 @@
 # Several providers: sign in, choose, use, and see what is left
 
-A proposal of 23 December 2026, drawn while its RFC is written; none of it is built. The frames stand in the order someone meets them. All names, numbers and dates are made up.
+A proposal of 23 December 2026 for working with OpenAI, Kimi Code and Z.ai (GLM) in one harness. None of it is built. The states and the words are the ones of the RFC "Models from several providers", which is written at the same time; where the two differ, the RFC wins. The frames stand in the order someone meets them. Names, accounts, models and numbers are made up.
 
-## login | /login: the providers | planned | Replaces the box of today. The states are the RFC's. | sheet
+![The story in eight moments](providers/story.svg)
+
+**One idea on every screen: what is left, and who says so.** It stands beside the provider in `/login`, `/model` and the box for a subagent, first in `/usage`, and on the status line only when it is nearly gone.
+
+- "38% left" is always the share that is left, never the share used, and the word stands beside the number.
+- It is a provider's statement (for a ChatGPT plan, what OpenAI's Codex CLI answers), with who said it and when. The harness works out none of it. Where nothing was stated, the screen says so and names the page to look at.
+- The meter shows what is left, so it empties.
+- A window has the length its provider gives it: a week and five hours at OpenAI, a month and five hours at Kimi.
+- A provider's content rule is said once, before the first key or the first request, on a choice that starts on the answer that sends nothing.
+
+**Where these frames go further than the RFC's list of states, or differ**
+
+| Frame | Drawn | The list has |
+|---|---|---|
+| [/model](#model) | The effort is chosen on the row with ← →; Enter takes both | A second list after Enter |
+| [What a key brings](#logindone) | The models and what is left, then a choice: back, or `/model` | A line, then back to the list |
+| [The box for a subagent](#childbox) | Yes for this session, No, Other, and a tick for this project, as the [built box](approval.md) has it | No, Yes for this session, Yes for this project |
+| [The status line](#status) | What is nearly used is never dropped, and a used-up window is red with its reset | The yellow field at 10% or less |
+| [/usage](#usage) | "Today" between what is left and the calendar; `r` asks again | Neither |
+
+**To settle**
+
+- [language.md](language.md#meters-and-day-cells) says a lit cell is what was used, and the context meter keeps to that. A meter of what is left is the opposite. Recommended: keep both, with "left" always beside this one, and write it into the rule.
+- The field of #885 says `5 h 92%`, the share used. It becomes `5 h 8% left`.
+- The address of the Kimi Code Console is to be checked against Kimi's documents.
+
+## login | /login: the providers | planned | Replaces the box of today. The states are the RFC's.
 A screen of its own, as `/usage` is. Every provider is always listed, with its state as a sign and words: here one signed in, one whose key is refused, one not signed in. What is left stands at the right edge where it was stated. A row is two lines high, so it is easy to click, and a click does what Enter does.
 x   {b:Login}
 x {f:────────────────────────────────────────────────────────────────────────────────────────────────────}
@@ -63,7 +89,7 @@ x     {dim:2}  Paste an API key        {dim:pay as you go · takes the place of 
 
 x {dim:login · OpenAI · ↑↓ move · enter choose · esc back}
 
-## loginbrowser | The browser is open | planned | The local address and the pasted answer are the flow that is built. | sheet
+## loginbrowser | The browser is open | planned | The local address and the pasted answer are the flow that is built.
 The harness opens the browser and shows the same link in full, never cut, in case it could not. Enter copies it. When the harness runs over SSH, the third row takes the address the browser ended on. Nothing here counts seconds.
 x   {b:Login}{f: › }{b:OpenAI}{f: › }{b:ChatGPT plan}
 x {f:────────────────────────────────────────────────────────────────────────────────────────────────────}
@@ -109,7 +135,7 @@ x   {dim:Writfold says it is Writfold in every request. Kimi's rules ask for tha
 
 x {dim:login · Kimi Code · enter checks it · ctrl+u clears · esc gives up}
 
-## logindone | Checking, and what it brings | planned | The check is the provider's own list of models. What is left is shown only if Kimi answered it. | sheet
+## logindone | Checking, and what it brings | planned | The check is the provider's own list of models. What is left is shown only if Kimi answered it.
 What was gained, at once: the models, and what is left of each window. The session does not change its model by itself: the first row goes back to the list, the second opens `/model`.
 x   {b:Login}{f: › }{b:Kimi Code}
 x {f:────────────────────────────────────────────────────────────────────────────────────────────────────}
@@ -329,7 +355,156 @@ d   A key in the environment wins over a stored sign-in.
 
 d login - up/down move - enter or a click opens - x signs out - esc back
 
-## usage | /usage: what is left, first | planned | This changes the Overview of [`/usage`](usage.md#overview): the limits were a small section at the left. | sheet
+## model | /model: every provider in one list | planned | This changes [the list that is built](commands.md#model): groups, what is left, and the effort on the row.
+One group for each provider that is signed in, with what is left of its tightest window at the right edge: that is what the choice often hangs on. The row in focus shows the efforts this model takes and ← → moves between them; the others show the range, and `·` is a model that takes none. `●` is the model in use. "subagents" marks what a child may run on, and Ctrl+S changes it. A provider that is not signed in is one row, and Enter on it opens `/login`.
+=
+x {ac:❯} /model █
+=
+x {dim:  models · enter uses it from the next request · esc closes}
+x   {b:OpenAI} {dim: ChatGPT plan}{>}{dim:weekly }{b:38% left}  
+x {focus}{ac:❯} {ok:●} {b:gpt-6.3-astra}  {dim: 1.05M}  {dim:low}  {dim:medium}  {b:[high]}  {dim:xhigh}  {dim:max}{>}{dim:in use}  
+x     gpt-6.2-sol    {dim:  400k}  {dim:low–high}    {dim:images · tools · cache}{>}{dim:subagents}  
+x     gpt-6-luna     {dim:  400k}  {dim:low–medium}  {dim:tools · cache}{>}{dim:subagents}  
+x   {b:Kimi Code} {dim: API key}{>}{dim:month }{b:91% left}  
+x     k3.1-pro       {dim:  256k}  {dim:low–high}    {dim:images · tools}
+x     k3.2-flash     {dim:  256k}  {dim:·}           {dim:tools}{>}{dim:subagents}  
+x     k3             {dim:  128k}  {dim:·}           {dim:tools}
+x   {b:Z.ai (GLM)} {dim: not signed in}{>}{dim:enter opens /login}  
+x {f:╭─} ~/work/harbor{f: · }{dim:fix/timeout-default}{f: · }{dim:2 changed}{>}{f:s-20261223-a41c}
+x {f:│}  {ac:gpt-6.3-astra}{f: · }{dim:Using ChatGPT plan}{f: · }{dim:auto}{f: · }{dim:ctx 18%} {am:▰▰}{f:▱▱▱▱▱▱}
+x {f:╰─} {ac:» idle}{dim: · ↑↓ move · ←→ effort · enter use · ctrl+s subagents · esc close}
+
+## modeleffort | Choosing an effort, and filtering | planned | Effort on the row takes the place of a second list after Enter.
+Enter takes the model and the effort in brackets together. An effort that a model does not take is not there to choose. Typing filters over `provider/id`, so `kimi` is enough to see one provider.
+~ → pressed twice on another model
+=
+x {ac:❯} /model █
+=
+x {dim:  models · enter uses it from the next request · esc closes}
+x   {b:OpenAI} {dim: ChatGPT plan}{>}{dim:weekly }{b:38% left}  
+x   {ok:●} gpt-6.3-astra  {dim: 1.05M}  {dim:low–max}     {dim:images · tools · cache}{>}{dim:in use}  
+x {focus}{ac:❯}   {b:gpt-6.2-sol}    {dim:  400k}  {dim:low}  {dim:medium}  {b:[high]}{>}{dim:subagents}  
+x     gpt-6-luna     {dim:  400k}  {dim:low–medium}  {dim:tools · cache}{>}{dim:subagents}  
+
+~ typing filters
+=
+x {ac:❯} /model kimi█
+=
+x {dim:  models · enter uses it from the next request · esc closes}
+x   {b:Kimi Code} {dim: API key}{>}{dim:month }{b:91% left}  
+x {focus}{ac:❯}   {b:k3.1-pro}       {dim:  256k}  {dim:low}  {b:[medium]}  {dim:high}
+x     k3.2-flash     {dim:  256k}  {dim:·}           {dim:tools}{>}{dim:subagents}  
+x     k3             {dim:  128k}  {dim:·}           {dim:tools}
+
+~ ctrl+s on a model: a child may run on it from now on
+=
+x {ac:❯} /model kimi█
+=
+x {focus}{ac:❯}   {b:k3}             {dim:  128k}  {dim:·}           {dim:tools}{>}{ok:✓ subagents}  
+
+## modelswitched | What the transcript says after a choice | planned | The words are the RFC's.
+One host row for a change inside a provider. A change to another provider says what that provider gets, what stays behind and that its cache starts empty. The first time in a project a box asks, and it starts on No.
+x {ho:◆} {b:Model}(openai/gpt-6.2-sol){dim: · effort high · from the next request}
+
+x {ho:◆} {b:Model}(kimi/k3.1-pro){dim: · effort medium · from the next request}
+x   {f:⎿} Kimi Code gets this session's messages, tool calls and results.
+x   {dim:  41 reasoning items stay with OpenAI. Nothing is cached there yet.}
+
+~ the session is too long for it
+x {err:●} {b:Model}(kimi/k3)
+x   {f:⎿} {err:✗ not switched: this session holds 310k tokens and kimi/k3 takes 128k}
+x     {warn:next: /compact first}
+
+~ the first time in this project
+x {f:╭─ }{here:  ! session · new provider  }{>}{dim:1 request}
+x {f:│}
+x {f:│}  {b:Send this session to Kimi Code?}
+x {f:│}
+x {f:│}  {dim:receives }the conversation so far, and what the agent reads from now on
+x {f:│}  {dim:model    }kimi/k3.1-pro · effort medium
+x {f:│}  {dim:without  }the session stays on openai/gpt-6.3-astra
+x {f:│}
+x {f:│}    {dim:1}  {ok:Yes     }{dim:send it, in this project}
+x {focus}{f:│}  {ac:❯} {dim:2}  {err:No      }stay on OpenAI
+x {f:│}
+x {f:╰─ }{dim:↑↓ move · enter sends No · y yes · n no · esc no}
+
+## model80 | /model at eighty columns | planned | The narrow rule. | 80
+What a model takes (images, tools, cache) goes first.
+=
+x {ac:❯} /model █
+=
+x {dim:  models · enter uses it from the next request · esc closes}
+x   {b:OpenAI} {dim: ChatGPT plan}{>}{dim:weekly }{b:38% left}  
+x {focus}{ac:❯} {ok:●} {b:gpt-6.3-astra}  {dim: 1.05M}  {dim:low}  {dim:medium}  {b:[high]}  {dim:xhigh}  {dim:max}{>}{dim:in use}  
+x     gpt-6.2-sol    {dim:  400k}  {dim:low–high}    {>}{dim:subagents}  
+x     gpt-6-luna     {dim:  400k}  {dim:low–medium}  {>}{dim:subagents}  
+x   {b:Kimi Code} {dim: API key}{>}{dim:month }{b:91% left}  
+x     k3.1-pro       {dim:  256k}  {dim:low–high}    
+x     k3.2-flash     {dim:  256k}  {dim:·}           {>}{dim:subagents}  
+x     k3             {dim:  128k}  {dim:·}           
+x   {b:Z.ai (GLM)} {dim: not signed in}{>}{dim:enter opens /login}  
+x {f:╭─} ~/work/harbor{f: · }{dim:fix/timeout-default}{f: · }{dim:2 changed}{>}{f:s-20261223-a41c}
+x {f:│}  {ac:gpt-6.3-astra}{f: · }{dim:Using ChatGPT plan}{f: · }{dim:auto}{f: · }{dim:ctx 18%}
+x {f:╰─} {ac:» idle}{dim: · ↑↓ move · ←→ effort · enter use · esc close}
+
+## model60 | /model at sixty columns | planned | The narrow rule. | 60
+The context goes too, and the efforts of the row in focus stand on a line of their own. What is left stays.
+=
+x {ac:❯} /model █
+=
+x {dim:  models · enter uses it · esc closes}
+x   {b:OpenAI} {dim: ChatGPT plan}{>}{dim:weekly }{b:38% left}  
+x {focus}{ac:❯} {ok:●} {b:gpt-6.3-astra}  {>}{dim:in use}  
+x {focus}    {dim:low}  {dim:medium}  {b:[high]}  {dim:xhigh}  {dim:max}
+x     gpt-6.2-sol    {dim:low–high}    {>}{dim:subagents}  
+x     gpt-6-luna     {dim:low–medium}  {>}{dim:subagents}  
+x   {b:Kimi Code} {dim: API key}{>}{dim:month }{b:91% left}  
+x     k3.1-pro       {dim:low–high}    
+x     k3.2-flash     {dim:·}           {>}{dim:subagents}  
+x     k3             {dim:·}           
+x   {b:Z.ai (GLM)} {dim: not signed in}{>}{dim:enter opens /login}  
+x {f:╭─} harbor{f: · }{dim:fix/timeout-default}{f: · }{dim:2 changed}
+x {f:│}  {ac:gpt-6.3-astra}{f: · }{dim:auto}{f: · }{dim:ctx 18%}
+x {f:╰─} {ac:» idle}{dim: · ↑↓ move · ←→ effort · enter use}
+
+## modelplain | /model without colour, and in ASCII | planned | `NO_COLOR` first, then `WRITFOLD_ASCII=1` as well.
+The chosen effort has brackets at every colour depth, so it reads here as well.
+d ────────────────────────────────────────────────────────────────────────────────────────────────────
+d ❯ /model █
+d ────────────────────────────────────────────────────────────────────────────────────────────────────
+d   models · enter uses it from the next request · esc closes
+d   OpenAI  ChatGPT plan                                                             weekly 38% left  
+d ❯ ● gpt-6.3-astra   1.05M  low  medium  [high]  xhigh  max                                  in use  
+d     gpt-6.2-sol      400k  low–high    images · tools · cache                            subagents  
+d     gpt-6-luna       400k  low–medium  tools · cache                                     subagents  
+d   Kimi Code  API key                                                                month 91% left  
+d     k3.1-pro         256k  low–high    images · tools
+d     k3.2-flash       256k  ·           tools                                             subagents  
+d     k3               128k  ·           tools
+d   Z.ai (GLM)  not signed in                                                     enter opens /login  
+d ╭─ ~/work/harbor · fix/timeout-default · 2 changed                                   s-20261223-a41c
+d │  gpt-6.3-astra · Using ChatGPT plan · auto · ctx 18% ▰▰▱▱▱▱▱▱
+d ╰─ » idle · ↑↓ move · ←→ effort · enter use · ctrl+s subagents · esc close
+~ ASCII
+d ----------------------------------------------------------------------------------------------------
+d > /model _
+d ----------------------------------------------------------------------------------------------------
+d   models - enter uses it from the next request - esc closes
+d   OpenAI  ChatGPT plan                                                             weekly 38% left  
+d > * gpt-6.3-astra   1.05M  low  medium  [high]  xhigh  max                                  in use  
+d     gpt-6.2-sol      400k  low-high    images - tools - cache                            subagents  
+d     gpt-6-luna       400k  low-medium  tools - cache                                     subagents  
+d   Kimi Code  API key                                                                month 91% left  
+d     k3.1-pro         256k  low-high    images - tools
+d     k3.2-flash       256k  -           tools                                             subagents  
+d     k3               128k  -           tools
+d   Z.ai (GLM)  not signed in                                                     enter opens /login  
+d +- ~/work/harbor - fix/timeout-default - 2 changed                                   s-20261223-a41c
+d |  gpt-6.3-astra - Using ChatGPT plan - auto - ctx 18% ##......
+d +- > idle - up/down move - <--> effort - enter use - ctrl+s subagents - esc close
+
+## usage | /usage: what is left, first | planned | This changes the Overview of [`/usage`](usage.md#overview): the limits were a small section at the left.
 What is left of every signed-in provider stands on top, the longest window before the five hours, as "38% left" and the day and time it comes back. The meter shows what is left, so it empties. Saved resets follow, with the first to expire. Each provider says who stated the numbers and when; the session's provider is first. Then today, and then the page as it was: the calendar, this session and the models.
 x   {b:Usage}     {ac:❯ }{b:Overview}     {dim:Session}     {dim:Models}{>}{dim:Wed 23 Dec 2026, 14:03}  
 x {f:────────────────────────────────────────────────────────────────────────────────────────────────────}
@@ -430,7 +605,7 @@ x   {b:OpenAI} {dim: ChatGPT plan · Pro}{>}{dim:as Codex said · 21 Dec 22:10}
 x     {dim:weekly}    {b:38% left}  {am:▰▰▰▰▰▰▰▰▰▰▰▰▰}{f:▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱}  {dim:resets Sat 26 Dec 14:00}
 x     {dim:5 hours}   {dim:stated 21 Dec 22:10 · that window ended 22 Dec 03:10}
 
-## usagelow | Nearly used, and used up | planned | 10% or less is left, as for the status line. | sheet
+## usagelow | Nearly used, and used up | planned | 10% or less is left, as for the status line.
 At 10% or less the number and its meter turn yellow. At nothing left the row is red, and its reset is when work can go on. Saved resets stand right under it, because that is when they matter; Writfold never spends one.
 ~ nearly used
 x   {b:OpenAI} {dim: ChatGPT plan · Pro}{>}{dim:as Codex said · 14:02}  
@@ -541,3 +716,230 @@ d   Kimi Code  API key                                       as Kimi answered - 
 d     month     91% left  ###############################...  resets Fri 8 Jan 06:00
 d     5 hours   72% left  ########################..........  resets today 16:15
 
+
+## childbox | A child on another provider, for the first time | planned | The box is the one that is [built](approval.md); the question is new.
+The model may name a provider for a child, and your files would go there. So the first time in a project it is asked, in plain words. It starts on No, Yes holds for this session, and the wider yes is a separate tick. With no operator present the answer is No.
+x {am:●} {b:Spawn}(scout){dim: · kimi/k3.2-flash}
+x   {f:⎿} {am:waits for your answer}
+
+x {f:╭─ }{here:  ! main · new provider  }{>}{dim:1 request}
+x {f:│}
+x {f:│}  {b:Send content of this project to Kimi Code?} main wants to run scout there.
+x {f:│}
+x {f:│}  {dim:model    }kimi/k3.2-flash{dim: · API key · month 91% left}
+x {f:│}  {dim:receives }what scout reads: files of this project, command output, its task
+x {f:│}  {dim:why      }"a quick search over 40 files"  {dim:the agent's words}
+x {f:│}  {dim:without  }scout is not started, and main is told why
+x {f:│}
+x {f:│}    {dim:1}  {ok:Yes     }{dim:for this session}
+x {focus}{f:│}  {ac:❯} {dim:2}  {err:No      }do not send it
+x {f:│}    {dim:3}  {b:Other   }{dim:do not send it, and say what to do instead}
+x {f:│}
+x {f:│}  {dim:also, with Yes}
+x {f:│}    {dim:4}  {dim:[ ]} {b:This project  }{dim:children may use Kimi Code here from now on}
+x {f:│}
+x {f:╰─ }{dim:↑↓ move · enter sends No · y yes · n no · o other · esc no}
+x {f:╭─} ~/work/harbor{f: · }{dim:fix/timeout-default}{f: · }{dim:2 changed}{>}{f:s-20261223-a41c}
+x {f:│}  {ac:gpt-6.3-astra}{f: · }{dim:Using ChatGPT plan}{f: · }{dim:auto}{f: · }{dim:ctx 18%} {am:▰▰}{f:▱▱▱▱▱▱}
+x {f:╰─} {ac:» waiting for you}
+
+## children | Agents on three providers | planned | Each row says the model where it is not main's, as [today](agents.md#rows).
+A child on main's provider shows the model alone; one on another provider has the provider in front, so it is seen who gets the work. The effort is after the model. The numbers keep their columns.
+x {am:●} {b:Spawn}(reviewer){dim: · gpt-6.2-sol · effort high}
+x {am:●} {b:Spawn}(scout){dim: · kimi/k3.2-flash}
+x {am:●} {b:Spawn}(docs){dim: · zai/glm-5.4 · effort max}
+=
+x {ac:❯} {am:To main}{f: │}
+=
+x {f:╭─} ~/work/harbor{f: · }{dim:fix/timeout-default}{f: · }{dim:2 changed}{>}{f:s-20261223-a41c}
+x {f:│}  {ac:gpt-6.3-astra}{f: · }{dim:Using ChatGPT plan}{f: · }{dim:auto}{f: · }{dim:ctx 18%} {am:▰▰}{f:▱▱▱▱▱▱}{f: · }{dim:4 agents}
+x {f:╰─} {ac:» waiting on 3 agents}{dim: · ↓ agents · esc interrupt · ctrl+o output}
+x   {ok:●} {b:main}          {dim:waiting on 3 agents}{>}{dim:4m 12s}{f: · }{dim:19.4k tokens}
+x     {f:○} {am:reviewer}    {dim:gpt-6.2-sol·high  Read(src/config.rs)}{>}{dim: 3/20}{f: · }{dim:   48s}{f: · }{dim: 3.2k tokens}
+x     {f:○} {am:scout}       {dim:kimi/k3.2-flash  Search(timeout_ms)}{>}{dim: 9/20}{f: · }{dim:   31s}{f: · }{dim: 8.8k tokens}
+x     {f:○} {am:docs}        {dim:zai/glm-5.4·max  writing}{>}{dim: 2/10}{f: · }{dim:1m 05s}{f: · }{dim:12.4k tokens}
+
+## childrensaid | When a child cannot run where it was asked to | planned | The words are the RFC's.
+A profile's wish that is not allowed falls back and says so. A name in the call that is not allowed is refused, with the names that are. A child whose provider ran out stops and says when it comes back; it is never moved to another provider on its own.
+x {ok:●} {b:Spawn}(docs){dim: · openai/gpt-6.3-astra}
+x   {f:⎿} {warn:profile asked for zai/glm-5.4, which you do not allow for children;}
+x     {warn:running on openai/gpt-6.3-astra}
+
+x {err:●} {b:Spawn}(scout){dim: · kimi/k9}
+x   {f:⎿} {err:✗ refused: kimi/k9 is not a model you allow for children}
+x     allowed  openai/gpt-6.3-astra (low–max) · kimi/k3.2-flash (·)
+x     {warn:next: name one of these, or allow it in /model with ctrl+s}
+
+x {err:●} {b:Spawn}(scout){dim: · kimi/k3.2-flash}
+x   {f:⎿} {err:✗ Kimi Code's 5-hour limit was reached; resets 16:15 · stopped after 6 calls}
+x     {warn:next: wait, or spawn it on another provider}
+
+~ its row, until main's turn ends
+x     {err:✗} {dim:scout}       {dim:kimi/k3.2-flash  limit reached, resets 16:15}{>}{dim: 6/20}{f: · }{dim:1m 12s}{f: · }{dim:18.0k tokens}
+
+## children80 | Subagents at eighty columns | planned | The narrow rule. | 80
+The words of a row are cut, then the model; the numbers stay.
+x {am:●} {b:Spawn}(scout){dim: · kimi/k3.2-flash}
+x   {f:⎿} {am:waits for your answer}
+
+x {f:╭─ }{here:  ! main · new provider  }{>}{dim:1 request}
+x {f:│}
+x {f:│}  {b:Send content of this project to Kimi Code?} main wants to run scout there.
+x {f:│}
+x {f:│}  {dim:model    }kimi/k3.2-flash{dim: · API key · month 91% left}
+x {f:│}  {dim:receives }what scout reads: files of this project, command output, its task
+x {f:│}  {dim:why      }"a quick search over 40 files"  {dim:the agent's words}
+x {f:│}  {dim:without  }scout is not started, and main is told why
+x {f:│}
+x {f:│}    {dim:1}  {ok:Yes     }{dim:for this session}
+x {focus}{f:│}  {ac:❯} {dim:2}  {err:No      }do not send it
+x {f:│}    {dim:3}  {b:Other   }{dim:do not send it, and say what to do instead}
+x {f:│}
+x {f:│}  {dim:also, with Yes}
+x {f:│}    {dim:4}  {dim:[ ]} {b:This project  }{dim:children may use Kimi Code here from now on}
+x {f:│}
+x {f:╰─ }{dim:↑↓ move · enter sends No · y yes · n no · o other · esc no}
+
+~ at work
+x {am:●} {b:Spawn}(reviewer){dim: · gpt-6.2-sol · effort high}
+x {am:●} {b:Spawn}(scout){dim: · kimi/k3.2-flash}
+x {am:●} {b:Spawn}(docs){dim: · zai/glm-5.4 · effort max}
+=
+x {ac:❯} {am:To main}{f: │}
+=
+x {f:╭─} ~/work/harbor{f: · }{dim:fix/timeout-default}{f: · }{dim:2 changed}{>}{f:s-20261223-a41c}
+x {f:│}  {ac:gpt-6.3-astra}{f: · }{dim:Using ChatGPT plan}{f: · }{dim:auto}{f: · }{dim:ctx 18%}{f: · }{dim:4 agents}
+x {f:╰─} {ac:» waiting on 3 agents}{dim: · ↓ agents · esc interrupt · ctrl+o output}
+x   {ok:●} {b:main}          {dim:waiting on 3 agents}{>}{dim:4m 12s}{f: · }{dim:19.4k tokens}
+x     {f:○} {am:reviewer}    {dim:gpt-6.2-sol·high  Read(sr…}{>}{dim: 3/20}{f: · }{dim:   48s}{f: · }{dim: 3.2k tokens}
+x     {f:○} {am:scout}       {dim:kimi/k3.2-flash  Search(t…}{>}{dim: 9/20}{f: · }{dim:   31s}{f: · }{dim: 8.8k tokens}
+x     {f:○} {am:docs}        {dim:zai/glm-5.4·max  writing}{>}{dim: 2/10}{f: · }{dim:1m 05s}{f: · }{dim:12.4k tokens}
+
+## children60 | Subagents at sixty columns | planned | The narrow rule. | 60
+Of a model on another provider the provider's short name stays, because it says who gets the work.
+x {am:●} {b:Spawn}(scout){dim: · kimi/k3.2-flash}
+x   {f:⎿} {am:waits for your answer}
+
+x {f:╭─ }{here:  ! main · new provider  }{>}{dim:1 request}
+x {f:│}
+x {f:│}  {b:Send content of this project to Kimi Code?}
+x {f:│}  main wants to run scout there.
+x {f:│}
+x {f:│}  {dim:model    }kimi/k3.2-flash
+x {f:│}  {dim:receives }files of this project that scout reads,
+x {f:│}  {dim:         }command output, its task
+x {f:│}  {dim:why      }"a quick search over 40 files"
+x {f:│}  {dim:without  }scout is not started
+x {f:│}
+x {f:│}    {dim:1}  {ok:Yes     }{dim:for this session}
+x {focus}{f:│}  {ac:❯} {dim:2}  {err:No      }do not send it
+x {f:│}    {dim:3}  {b:Other   }{dim:do not send it, and say what to do}
+x {f:│}
+x {f:│}  {dim:also, with Yes}
+x {f:│}    {dim:4}  {dim:[ ]} {b:This project  }{dim:from now on}
+x {f:│}
+x {f:╰─ }{dim:↑↓ move · enter sends No · y yes · n no · esc no}
+
+~ at work
+x {am:●} {b:Spawn}(reviewer){dim: · gpt-6.2-sol · effort high}
+x {am:●} {b:Spawn}(scout){dim: · kimi/k3.2-flash}
+x {am:●} {b:Spawn}(docs){dim: · zai/glm-5.4 · effort max}
+=
+x {ac:❯} {am:To main}{f: │}
+=
+x {f:╭─} harbor{f: · }{dim:fix/timeout-default}{f: · }{dim:2 changed}
+x {f:│}  {ac:gpt-6.3-astra}{f: · }{dim:auto}{f: · }{dim:ctx 18%}
+x {f:╰─} {ac:» waiting on 3 agents}{dim: · ↓ agents · esc interrupt}
+x   {ok:●} {b:main}          {dim:waiting on 3 …}{>}{dim:4m 12s}{f: · }{dim:19.4k}
+x     {f:○} {am:reviewer}    {dim:Read(src/conf…}{>}{dim: 3/20}{f: · }{dim:   48s}{f: · }{dim: 3.2k}
+x     {f:○} {am:scout}       {dim:kimi · Search…}{>}{dim: 9/20}{f: · }{dim:   31s}{f: · }{dim: 8.8k}
+x     {f:○} {am:docs}        {dim:zai · writing}{>}{dim: 2/10}{f: · }{dim:1m 05s}{f: · }{dim:12.4k}
+
+## childrenplain | Subagents without colour, and in ASCII | planned | `NO_COLOR` first, then `WRITFOLD_ASCII=1` as well.
+The open tab has brackets, the focus its arrow.
+d ╭─ [ ! main · new provider ]                                                               1 request
+d │
+d │  Send content of this project to Kimi Code? main wants to run scout there.
+d │
+d │  model    kimi/k3.2-flash · API key · month 91% left
+d │  receives what scout reads: files of this project, command output, its task
+d │  why      "a quick search over 40 files"  the agent's words
+d │  without  scout is not started, and main is told why
+d │
+d │    1  Yes     for this session
+d │  ❯ 2  No      do not send it
+d │    3  Other   do not send it, and say what to do instead
+d │
+d │  also, with Yes
+d │    4  [ ] This project  children may use Kimi Code here from now on
+d │
+d ╰─ ↑↓ move · enter sends No · y yes · n no · o other · esc no
+d   ● main          waiting on 3 agents                                          4m 12s · 19.4k tokens
+d     ○ reviewer    gpt-6.2-sol·high  Read(src/config.rs)                 3/20 ·    48s ·  3.2k tokens
+d     ○ scout       kimi/k3.2-flash  Search(timeout_ms)                   9/20 ·    31s ·  8.8k tokens
+d     ○ docs        zai/glm-5.4·max  writing                              2/10 · 1m 05s · 12.4k tokens
+~ ASCII
+d +- [ ! main - new provider ]                                                               1 request
+d |
+d |  Send content of this project to Kimi Code? main wants to run scout there.
+d |
+d |  model    kimi/k3.2-flash - API key - month 91% left
+d |  receives what scout reads: files of this project, command output, its task
+d |  why      "a quick search over 40 files"  the agent's words
+d |  without  scout is not started, and main is told why
+d |
+d |    1  Yes     for this session
+d |  > 2  No      do not send it
+d |    3  Other   do not send it, and say what to do instead
+d |
+d |  also, with Yes
+d |    4  [ ] This project  children may use Kimi Code here from now on
+d |
+d +- up/down move - enter sends No - y yes - n no - o other - esc no
+d   * main          waiting on 3 agents                                          4m 12s - 19.4k tokens
+d     o reviewer    gpt-6.2-sol-high  Read(src/config.rs)                 3/20 -    48s -  3.2k tokens
+d     o scout       kimi/k3.2-flash  Search(timeout_ms)                   9/20 -    31s -  8.8k tokens
+d     o docs        zai/glm-5.4-max  writing                              2/10 - 1m 05s - 12.4k tokens
+
+## status | The status line with several providers | planned | This changes the field of #885, which says what is used. The place in the box is the same.
+Nothing is added while there is enough left. On another provider the model has the provider in front. At 10% or less one field appears in yellow, "weekly 8% left", for the session's provider; a child's provider that runs low is named. Only the tightest is shown. At nothing left the field is red and says when it resets.
+~ enough left: as today
+x {f:╭─} ~/work/harbor{f: · }{dim:fix/timeout-default}{f: · }{dim:2 changed}{>}{f:s-20261223-a41c}
+x {f:│}  {ac:gpt-6.3-astra}{f: · }{dim:Using ChatGPT plan}{f: · }{dim:auto}{f: · }{dim:ctx 18%} {am:▰▰}{f:▱▱▱▱▱▱}
+x {f:╰─} {ac:» idle}{dim: · esc esc rewind · ctrl+o output · shift+tab mode}
+~ a model of another provider
+x {f:│}  {ac:kimi/k3.1-pro}{f: · }{dim:API key}{f: · }{dim:auto}{f: · }{dim:ctx 18%} {am:▰▰}{f:▱▱▱▱▱▱}
+~ 10% or less left at the session's provider
+x {f:│}  {ac:gpt-6.3-astra}{f: · }{dim:Using ChatGPT plan}{f: · }{dim:auto}{f: · }{dim:ctx 18%} {am:▰▰}{f:▱▱▱▱▱▱}{f: · }{warn:weekly 8% left}
+~ enough here, and little left where a child runs
+x {f:│}  {ac:gpt-6.3-astra}{f: · }{dim:Using ChatGPT plan}{f: · }{dim:auto}{f: · }{dim:ctx 18%}{f: · }{dim:4 agents}{f: · }{warn:kimi 5 h 6% left}
+~ used up
+x {f:│}  {ac:gpt-6.3-astra}{f: · }{dim:Using ChatGPT plan}{f: · }{dim:auto}{f: · }{dim:ctx 18%}{f: · }{err:weekly 0% left, resets Sat 14:00}
+~ everything at once: the meter gives way first
+x {f:│}  {ac:kimi/k3.1-pro}{f: · }{dim:API key}{f: · }{dim:auto}{f: · }{dim:ctx 62%}{f: · }{dim:4 agents}{f: · }{warn:month 8% left}{f: · }{warn:owes: kb gate run unit}
+
+## status80 | The status line at eighty columns | planned | The narrow rule. | 80
+The meter goes, then the sign-in, then the count of agents. What is nearly used is never dropped.
+x {f:╭─} ~/work/harbor{f: · }{dim:fix/timeout-default}{f: · }{dim:2 changed}{>}{f:s-20261223-a41c}
+x {f:│}  {ac:gpt-6.3-astra}{f: · }{dim:Using ChatGPT plan}{f: · }{dim:auto}{f: · }{dim:ctx 18%}{f: · }{warn:weekly 8% left}
+x {f:╰─} {ac:» idle}{dim: · esc esc rewind · ctrl+o output · shift+tab mode}
+~ with agents and something owed
+x {f:│}  {ac:gpt-6.3-astra}{f: · }{dim:auto}{f: · }{dim:ctx 18%}{f: · }{dim:4 agents}{f: · }{warn:weekly 8% left}{f: · }{warn:owes: unit}
+
+## status60 | The status line at sixty columns | planned | The narrow rule. | 60
+The same order.
+x {f:╭─} harbor{f: · }{dim:fix/timeout-default}{f: · }{dim:2 changed}
+x {f:│}  {ac:gpt-6.3-astra}{f: · }{dim:auto}{f: · }{dim:ctx 18%}{f: · }{warn:weekly 8% left}
+x {f:╰─} {ac:» idle}{dim: · esc esc rewind · ctrl+o output}
+~ another provider
+x {f:│}  {ac:kimi/k3.1-pro}{f: · }{dim:auto}{f: · }{dim:ctx 18%}{f: · }{warn:month 8% left}
+
+## statusplain | The status line without colour, and in ASCII | planned | `NO_COLOR` first, then `WRITFOLD_ASCII=1` as well.
+"left" and the number carry it.
+d ╭─ ~/work/harbor · fix/timeout-default · 2 changed                                   s-20261223-a41c
+d │  gpt-6.3-astra · Using ChatGPT plan · auto · ctx 18% ▰▰▱▱▱▱▱▱ · weekly 8% left
+d ╰─ » idle · esc esc rewind · ctrl+o output · shift+tab mode
+~ ASCII
+d +- ~/work/harbor - fix/timeout-default - 2 changed                                   s-20261223-a41c
+d |  gpt-6.3-astra - Using ChatGPT plan - auto - ctx 18% ##...... - weekly 8% left
+d +- > idle - esc esc rewind - ctrl+o output - shift+tab mode

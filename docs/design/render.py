@@ -392,6 +392,32 @@ def sheet(scenes, title, columns=2):
             f'<title>{e(title)}</title>\n<rect width="{w}" height="{h}" fill="{SHEET}"/>\n' + '\n'.join(parts) + '\n</svg>\n')
 
 
+def story(source, columns=2):
+    """`src/NAME.story.txt` as one picture: numbered moments in reading order, each with its sentence.
+    A title and an introduction, then scenes as `parse_screens` reads them."""
+    top = [line for line in source.read_text().split('\n## ')[0].split('\n') if line]
+    title, says, scenes = top[0].removeprefix('# '), top[1], parse_screens(source)
+    side = round(max(s['width'] for s in scenes) * CW + 2 * PAD)
+    gap, head, y = 40, 62, 128
+    label = lambda x, y, size, tone, text, bold='': f'<text x="{x}" y="{y}" font-family="{FONT}" font-size="{size}"{bold} fill="{PAL[tone]}">{e(text)}</text>'
+    heavy = ' font-weight="700"'
+    parts = [label(gap, 58, 28, 'hi', title, heavy), label(gap, 88, 16, 'dim', says)]
+    for at in range(0, len(scenes), columns):
+        tall = 0
+        for n, s in enumerate(scenes[at:at + columns]):
+            x = gap + n * (side + gap)
+            frame = svg(s['rows'], s['width'], s['title']).rstrip('\n')
+            tall = max(tall, int(re.search(r'height="(\d+)"', frame)[1]))
+            parts.append(label(x, y + 24, 30, 'ac', str(at + n + 1), heavy))
+            parts.append(label(x + 34, y + 14, 17, 'hi', s['title'], heavy))
+            parts.append(label(x + 34, y + 38, 14, 'dim', s['lede']))
+            parts.append(frame.replace('<svg ', f'<svg x="{x}" y="{y + head - 8}" ', 1))
+        y += head + tall + gap
+    w = gap + columns * (side + gap)
+    return (f'<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{y}" viewBox="0 0 {w} {y}" role="img" aria-label="{e(title)}">\n'
+            f'<title>{e(title)}</title>\n<rect width="{w}" height="{y}" fill="{SHEET}"/>\n' + '\n'.join(parts) + '\n</svg>\n')
+
+
 # --- sources ----------------------------------------------------------------------------------
 def linked(text):
     return re.sub(r'(?<![\w`])#(\d+)', lambda m: f'[#{m[1]}]({ISSUES}{m[1]})', text)
@@ -531,6 +557,8 @@ def build():
             page += [f'<a id="{s["id"]}"></a>', f'## {s["title"]}', '',
                      f'**{STATE[s["state"]].capitalize()}.** {linked(s["caption"])}{f" Drawn at {s['width']} columns." if s["width"] != WIDTH else ""}', '', s['lede'], '',
                      f'![{s["title"]}]({name}/{s["id"]}.svg)', '']
+        if (moments := HERE / f'src/{name}.story.txt').exists():
+            write(files, f'{name}/story.svg', story(moments))
         chosen = [s for s in scenes if s['sheet']]
         if chosen:
             write(files, f'{name}/onepage.svg', sheet(chosen, f'{head[0].removeprefix("# ")}: the main frames'))
