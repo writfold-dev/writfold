@@ -7,7 +7,7 @@
 <text y="33" xml:space="preserve"><tspan x="34.8" fill="#FAF8F2" font-weight="700">Login</tspan><tspan x="76.8" fill="#66625B"> › </tspan><tspan x="102.0" fill="#FAF8F2" font-weight="700">Kimi Code</tspan><tspan x="177.6" fill="#66625B"> › </tspan><tspan x="202.8" fill="#FAF8F2" font-weight="700">key</tspan></text>
 <text y="55" xml:space="preserve"><tspan x="18.0" fill="#66625B">────────────────────────────────────────────────────────────────────────────────────────────────────</tspan></text>
 <text y="99" xml:space="preserve"><tspan x="34.8" fill="#FF6B80">✗ api.kimi.ai refused the key (401). Nothing was stored.</tspan></text>
-<text y="121" xml:space="preserve"><tspan x="34.8" fill="#E5B454">next: paste the whole key again, or make a new one at https://www.kimi.ai/code/console</tspan></text>
+<text y="121" xml:space="preserve"><tspan x="34.8" fill="#E5B454">next: paste the whole key again, or make a new one at https://www.kimi.com/code/console</tspan></text>
 <text y="165" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  key  █</tspan></text>
 <text x="43.2" y="209" fill="#918D84" font-style="italic">no answer</text>
 <text y="231" xml:space="preserve"><tspan x="34.8" fill="#E5B454">! no answer from api.kimi.ai in 10 s. Stored, not checked.</tspan></text>

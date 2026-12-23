@@ -20,10 +20,10 @@
 <text y="341" xml:space="preserve"><tspan x="18.0" fill="#918D84">│    4  [ ] This project  children may use Kimi Code here from now on</tspan></text>
 <text y="363" xml:space="preserve"><tspan x="18.0" fill="#918D84">│</tspan></text>
 <text y="385" xml:space="preserve"><tspan x="18.0" fill="#918D84">╰─ ↑↓ move · enter sends No · y yes · n no · o other · esc no</tspan></text>
-<text y="407" xml:space="preserve"><tspan x="18.0" fill="#918D84">  ● main          waiting on 3 agents                                          4m 12s · 19.4k tokens</tspan></text>
+<text y="407" xml:space="preserve"><tspan x="18.0" fill="#918D84">  ● main                            waiting on 3 agents                        4m 12s · 19.4k tokens</tspan></text>
 <text y="429" xml:space="preserve"><tspan x="18.0" fill="#918D84">    ○ reviewer    gpt-6.2-sol·high  Read(src/config.rs)                 3/20 ·    48s ·  3.2k tokens</tspan></text>
-<text y="451" xml:space="preserve"><tspan x="18.0" fill="#918D84">    ○ scout       kimi/k3.2-flash  Search(timeout_ms)                   9/20 ·    31s ·  8.8k tokens</tspan></text>
-<text y="473" xml:space="preserve"><tspan x="18.0" fill="#918D84">    ○ docs        zai/glm-5.4·max  writing                              2/10 · 1m 05s · 12.4k tokens</tspan></text>
+<text y="451" xml:space="preserve"><tspan x="18.0" fill="#918D84">    ○ scout       kimi/k3.2-flash   Search(timeout_ms)                  9/20 ·    31s ·  8.8k tokens</tspan></text>
+<text y="473" xml:space="preserve"><tspan x="18.0" fill="#918D84">    ○ docs        zai/glm-5.4·max   writing                             2/10 · 1m 05s · 12.4k tokens</tspan></text>
 <text x="43.2" y="495" fill="#918D84" font-style="italic">ASCII</text>
 <text y="517" xml:space="preserve"><tspan x="18.0" fill="#918D84">+- [ ! main - new provider ]                                                               1 request</tspan></text>
 <text y="539" xml:space="preserve"><tspan x="18.0" fill="#918D84">|</tspan></text>
@@ -42,9 +42,9 @@
 <text y="825" xml:space="preserve"><tspan x="18.0" fill="#918D84">|    4  [ ] This project  children may use Kimi Code here from now on</tspan></text>
 <text y="847" xml:space="preserve"><tspan x="18.0" fill="#918D84">|</tspan></text>
 <text y="869" xml:space="preserve"><tspan x="18.0" fill="#918D84">+- up/down move - enter sends No - y yes - n no - o other - esc no</tspan></text>
-<text y="891" xml:space="preserve"><tspan x="18.0" fill="#918D84">  * main          waiting on 3 agents                                          4m 12s - 19.4k tokens</tspan></text>
+<text y="891" xml:space="preserve"><tspan x="18.0" fill="#918D84">  * main                            waiting on 3 agents                        4m 12s - 19.4k tokens</tspan></text>
 <text y="913" xml:space="preserve"><tspan x="18.0" fill="#918D84">    o reviewer    gpt-6.2-sol-high  Read(src/config.rs)                 3/20 -    48s -  3.2k tokens</tspan></text>
-<text y="935" xml:space="preserve"><tspan x="18.0" fill="#918D84">    o scout       kimi/k3.2-flash  Search(timeout_ms)                   9/20 -    31s -  8.8k tokens</tspan></text>
-<text y="957" xml:space="preserve"><tspan x="18.0" fill="#918D84">    o docs        zai/glm-5.4-max  writing                              2/10 - 1m 05s - 12.4k tokens</tspan></text>
+<text y="935" xml:space="preserve"><tspan x="18.0" fill="#918D84">    o scout       kimi/k3.2-flash   Search(timeout_ms)                  9/20 -    31s -  8.8k tokens</tspan></text>
+<text y="957" xml:space="preserve"><tspan x="18.0" fill="#918D84">    o docs        zai/glm-5.4-max   writing                             2/10 - 1m 05s - 12.4k tokens</tspan></text>
 </g>
 </svg>

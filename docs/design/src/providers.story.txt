@@ -27,7 +27,7 @@ x   {ho:https://auth.openai.com/oauth/authorize?response_type=code&cl}{dim:…}
 x   {b:Login}{f: › }{b:Kimi Code}
 x {f:──────────────────────────────────────────────────────────────────────────────}
 
-x   {dim:made at}  {ho:https://www.kimi.ai/code/console}
+x   {dim:made at}  {ho:https://www.kimi.com/code/console}
 x   key  ••••••••••••••••••••••••••••••••█
 
 ## s3 | What it brings | planned | - | 78
@@ -48,27 +48,27 @@ What is left beside each provider; ← → sets the effort on the row.
 x {ac:❯} /model █
 
 x {dim:  models · enter uses it from the next request · esc closes}
-x   {b:OpenAI} {dim: ChatGPT plan}{>}{dim:weekly }{b:38% left}  
+x   {b:OpenAI}      {dim:ChatGPT plan}{>}{dim:weekly }{b:38% left}  
 x   {ok:●} gpt-6.3-astra  {dim: 1.05M}  {dim:low–max}     {>}{dim:in use}  
 x     gpt-6.2-sol    {dim:  400k}  {dim:low–high}    {>}{dim:subagents}  
 x     gpt-6-luna     {dim:  400k}  {dim:low–medium}  {>}{dim:subagents}  
-x   {b:Kimi Code} {dim: API key}{>}{dim:month }{b:91% left}  
+x   {b:Kimi Code}   {dim:API key}{>}{dim:month }{b:91% left}  
 x {focus}{ac:❯}   {b:k3.1-pro}       {dim:  256k}  {dim:low}  {b:[medium]}  {dim:high}
 x     k3.2-flash     {dim:  256k}  {dim:·}           {>}{dim:subagents}  
 x     k3             {dim:  128k}  {dim:·}           
-x   {b:Z.ai (GLM)} {dim: not signed in}{>}{dim:enter opens /login}  
+x   {b:Z.ai (GLM)}  {dim:not signed in}{>}{dim:enter opens /login}  
 
 ## s5 | /usage: what is left comes first | planned | - | 78
 For every provider, with the reset, the saved resets, and who said it.
 x   {b:Usage}     {ac:❯ }{b:Overview}     {dim:Session}     {dim:Models}
 x {f:──────────────────────────────────────────────────────────────────────────────}
 
-x   {b:OpenAI} {dim: ChatGPT plan · Pro}{>}{dim:as Codex said · 14:02}  
+x   {b:OpenAI}      {dim:ChatGPT plan · Pro}{>}{dim:as Codex said · 14:02}  
 x     {dim:weekly}    {b:38% left}  {am:▰▰▰▰▰▰▰}{f:▱▱▱▱▱▱▱▱▱▱▱}  {dim:resets Sat 26 Dec 14:00}
 x     {dim:5 hours}   {b:82% left}  {am:▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰}{f:▱▱▱}  {dim:resets today 17:40}
 x     {dim:saved}     {b:2 resets}  {dim:the first expires 3 Jan}
 
-x   {b:Kimi Code} {dim: API key}{>}{dim:as Kimi answered · 13:58 (undocumented)}  
+x   {b:Kimi Code}   {dim:API key}{>}{dim:as Kimi answered · 13:58 (undocumented)}  
 x     {dim:month}     {b:91% left}  {am:▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰}{f:▱▱}  {dim:resets Fri 8 Jan 06:00}
 x     {dim:5 hours}   {b:72% left}  {am:▰▰▰▰▰▰▰▰▰▰▰▰▰}{f:▱▱▱▱▱}  {dim:resets today 16:15}
 
@@ -90,14 +90,14 @@ Each row says who does the work. What is left stays in sight.
 x {f:╭─} ~/work/harbor{f: · }{dim:fix/timeout-default}{f: · }{dim:2 changed}{>}{f:s-20261223-a41c}
 x {f:│}  {ac:gpt-6.3-astra}{f: · }{dim:auto}{f: · }{dim:ctx 18%}{f: · }{warn:weekly 12% left}{f: · }{dim:4 agents}
 x {f:╰─} {ac:» waiting on 3 agents}{dim: · ↓ agents · esc interrupt}
-x   {ok:●} {b:main}          {dim:waiting on 3 agents}{>}{dim:4m 12s}{f: · }{dim:19.4k}
-x     {f:○} {am:reviewer}    {dim:gpt-6.2-sol·high  Read(sr…}{>}{dim: 3/20}{f: · }{dim:   48s}{f: · }{dim: 3.2k}
-x     {f:○} {am:scout}       {dim:kimi/k3.2-flash  Search(t…}{>}{dim: 9/20}{f: · }{dim:   31s}{f: · }{dim: 8.8k}
-x     {f:○} {am:docs}        {dim:gpt-6-luna·low  writing}{>}{dim: 2/10}{f: · }{dim:1m 05s}{f: · }{dim:12.4k}
+x   {ok:●} {b:main}                            {dim:waiting on …}{>}       {dim:4m 12s}{f: · }{dim:19.4k tokens}
+x     {f:○} {am:reviewer}    {dim:gpt-6.2-sol·high}  {dim:Read(src/co…}{>}{dim:3/20}{f: · }{dim:   48s}{f: · }{dim: 3.2k tokens}
+x     {f:○} {am:scout}       {dim:kimi/k3.2-flash}   {dim:Search(time…}{>}{dim:9/20}{f: · }{dim:   31s}{f: · }{dim: 8.8k tokens}
+x     {f:○} {am:docs}        {dim:gpt-6-luna·low}    {dim:writing}{>}{dim:2/10}{f: · }{dim:1m 05s}{f: · }{dim:12.4k tokens}
 
 ## s8 | Used up, and what next | planned | - | 78
 When it comes back, the resets you saved, and the way to go on now.
-x   {b:OpenAI} {dim: ChatGPT plan · Pro}{>}{dim:as Codex said · 14:02}  
+x   {b:OpenAI}      {dim:ChatGPT plan · Pro}{>}{dim:as Codex said · 14:02}  
 x     {dim:weekly}     {err:0% left}  {f:▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱}  {err:resets Sat 26 Dec 14:00}
 x     {dim:5 hours}   {b:64% left}  {am:▰▰▰▰▰▰▰▰▰▰▰▰}{f:▱▱▱▱▱▱}  {dim:resets today 17:40}
 x     {dim:saved}     {b:2 resets}  {dim:the first expires 3 Jan}

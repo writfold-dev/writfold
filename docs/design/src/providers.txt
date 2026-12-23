@@ -24,6 +24,10 @@ A proposal of 23 December 2026 for working with OpenAI, Kimi Code and Z.ai (GLM)
 
 **Decided on 23 December 2026:** the context meter shows what is used and a limit's meter what is left; the rule is in [language.md](language.md#meters-and-day-cells). The status line's field is the share left, always.
 
+**To settle**
+
+- The address of the Kimi Code Console is to be checked against Kimi's documents.
+
 ## login | /login: the providers | planned | Replaces the box of today. The states are the RFC's.
 A screen of its own, as `/usage` is. Every provider is always listed, with its state as a sign and words: here one signed in, one whose key is refused, one not signed in. What is left stands at the right edge where it was stated. A row is two lines high, so it is easy to click, and a click does what Enter does.
 x   {b:Login}
@@ -106,7 +110,7 @@ x     {dim:3}  Paste the address        {dim:where the browser ended, if it is o
 
 x {dim:login · OpenAI · ↑↓ move · enter choose · esc gives up, and nothing is changed}
 
-## loginkey | Kimi Code: paste a key | planned | Kimi's documents give other tools a key from the Console, and no sign-in in a browser.
+## loginkey | Kimi Code: paste a key | planned | Kimi's documents give other tools a key from the Console, and no sign-in in a browser. The Console's address is to be checked when the RFC cites it.
 Kimi has two hosts, so that is asked first. Then where the key is made, as a link, and the masked row. The key is never shown, only how many characters it has, so a paste that was cut can be seen. The screen names the one host the key is sent to.
 x   {b:Login}{f: › }{b:Kimi Code}
 x {f:────────────────────────────────────────────────────────────────────────────────────────────────────}
@@ -122,7 +126,7 @@ x {dim:login · Kimi Code · ↑↓ move · enter choose · esc back}
 x   {b:Login}{f: › }{b:Kimi Code}{f: › }{b:key}
 x {f:────────────────────────────────────────────────────────────────────────────────────────────────────}
 
-x   {dim:keys are made in the Kimi Code Console:}  {ho:https://www.kimi.ai/code/console}
+x   {dim:keys are made in the Kimi Code Console:}  {ho:https://www.kimi.com/code/console}
 
 x   key  ••••••••••••••••••••••••••••••••••••••••••••••••█  {dim:48 characters}
 
@@ -162,7 +166,7 @@ x   {b:Login}{f: › }{b:Kimi Code}{f: › }{b:key}
 x {f:────────────────────────────────────────────────────────────────────────────────────────────────────}
 
 x   {err:✗ api.kimi.ai refused the key (401). Nothing was stored.}
-x   {warn:next: paste the whole key again, or make a new one at https://www.kimi.ai/code/console}
+x   {warn:next: paste the whole key again, or make a new one at https://www.kimi.com/code/console}
 
 x   key  █
 
@@ -357,15 +361,15 @@ One group for each provider that is signed in, with what is left of its tightest
 x {ac:❯} /model █
 =
 x {dim:  models · enter uses it from the next request · esc closes}
-x   {b:OpenAI} {dim: ChatGPT plan}{>}{dim:weekly }{b:38% left}  
+x   {b:OpenAI}      {dim:ChatGPT plan}{>}{dim:weekly }{b:38% left}  
 x {focus}{ac:❯} {ok:●} {b:gpt-6.3-astra}  {dim: 1.05M}  {dim:low}  {dim:medium}  {b:[high]}  {dim:xhigh}  {dim:max}{>}{dim:in use}  
 x     gpt-6.2-sol    {dim:  400k}  {dim:low–high}    {dim:images · tools · cache}{>}{dim:subagents}  
 x     gpt-6-luna     {dim:  400k}  {dim:low–medium}  {dim:tools · cache}{>}{dim:subagents}  
-x   {b:Kimi Code} {dim: API key}{>}{dim:month }{b:91% left}  
+x   {b:Kimi Code}   {dim:API key}{>}{dim:month }{b:91% left}  
 x     k3.1-pro       {dim:  256k}  {dim:low–high}    {dim:images · tools}
 x     k3.2-flash     {dim:  256k}  {dim:·}           {dim:tools}{>}{dim:subagents}  
 x     k3             {dim:  128k}  {dim:·}           {dim:tools}
-x   {b:Z.ai (GLM)} {dim: not signed in}{>}{dim:enter opens /login}  
+x   {b:Z.ai (GLM)}  {dim:not signed in}{>}{dim:enter opens /login}  
 x {f:╭─} ~/work/harbor{f: · }{dim:fix/timeout-default}{f: · }{dim:2 changed}{>}{f:s-20261223-a41c}
 x {f:│}  {ac:gpt-6.3-astra}{f: · }{dim:Using ChatGPT plan}{f: · }{dim:auto}{f: · }{dim:ctx 18%} {am:▰▰}{f:▱▱▱▱▱▱}{f: · }{dim:weekly 38% left}
 x {f:╰─} {ac:» idle}{dim: · ↑↓ move · ←→ effort · enter use · ctrl+s subagents · esc close}
@@ -377,7 +381,7 @@ Enter takes the model and the effort in brackets together. An effort that a mode
 x {ac:❯} /model █
 =
 x {dim:  models · enter uses it from the next request · esc closes}
-x   {b:OpenAI} {dim: ChatGPT plan}{>}{dim:weekly }{b:38% left}  
+x   {b:OpenAI}      {dim:ChatGPT plan}{>}{dim:weekly }{b:38% left}  
 x   {ok:●} gpt-6.3-astra  {dim: 1.05M}  {dim:low–max}     {dim:images · tools · cache}{>}{dim:in use}  
 x {focus}{ac:❯}   {b:gpt-6.2-sol}    {dim:  400k}  {dim:low}  {dim:medium}  {b:[high]}{>}{dim:subagents}  
 x     gpt-6-luna     {dim:  400k}  {dim:low–medium}  {dim:tools · cache}{>}{dim:subagents}  
@@ -387,7 +391,7 @@ x     gpt-6-luna     {dim:  400k}  {dim:low–medium}  {dim:tools · cache}{>}{d
 x {ac:❯} /model kimi█
 =
 x {dim:  models · enter uses it from the next request · esc closes}
-x   {b:Kimi Code} {dim: API key}{>}{dim:month }{b:91% left}  
+x   {b:Kimi Code}   {dim:API key}{>}{dim:month }{b:91% left}  
 x {focus}{ac:❯}   {b:k3.1-pro}       {dim:  256k}  {dim:low}  {b:[medium]}  {dim:high}
 x     k3.2-flash     {dim:  256k}  {dim:·}           {dim:tools}{>}{dim:subagents}  
 x     k3             {dim:  128k}  {dim:·}           {dim:tools}
@@ -431,15 +435,15 @@ What a model takes (images, tools, cache) goes first.
 x {ac:❯} /model █
 =
 x {dim:  models · enter uses it from the next request · esc closes}
-x   {b:OpenAI} {dim: ChatGPT plan}{>}{dim:weekly }{b:38% left}  
+x   {b:OpenAI}      {dim:ChatGPT plan}{>}{dim:weekly }{b:38% left}  
 x {focus}{ac:❯} {ok:●} {b:gpt-6.3-astra}  {dim: 1.05M}  {dim:low}  {dim:medium}  {b:[high]}  {dim:xhigh}  {dim:max}{>}{dim:in use}  
 x     gpt-6.2-sol    {dim:  400k}  {dim:low–high}    {>}{dim:subagents}  
 x     gpt-6-luna     {dim:  400k}  {dim:low–medium}  {>}{dim:subagents}  
-x   {b:Kimi Code} {dim: API key}{>}{dim:month }{b:91% left}  
+x   {b:Kimi Code}   {dim:API key}{>}{dim:month }{b:91% left}  
 x     k3.1-pro       {dim:  256k}  {dim:low–high}    
 x     k3.2-flash     {dim:  256k}  {dim:·}           {>}{dim:subagents}  
 x     k3             {dim:  128k}  {dim:·}           
-x   {b:Z.ai (GLM)} {dim: not signed in}{>}{dim:enter opens /login}  
+x   {b:Z.ai (GLM)}  {dim:not signed in}{>}{dim:enter opens /login}  
 x {f:╭─} ~/work/harbor{f: · }{dim:fix/timeout-default}{f: · }{dim:2 changed}{>}{f:s-20261223-a41c}
 x {f:│}  {ac:gpt-6.3-astra}{f: · }{dim:Using ChatGPT plan}{f: · }{dim:auto}{f: · }{dim:ctx 18%}{f: · }{dim:weekly 38% left}
 x {f:╰─} {ac:» idle}{dim: · ↑↓ move · ←→ effort · enter use · esc close}
@@ -450,16 +454,16 @@ The context goes too, and the efforts of the row in focus stand on a line of the
 x {ac:❯} /model █
 =
 x {dim:  models · enter uses it · esc closes}
-x   {b:OpenAI} {dim: ChatGPT plan}{>}{dim:weekly }{b:38% left}  
+x   {b:OpenAI}      {dim:ChatGPT plan}{>}{dim:weekly }{b:38% left}  
 x {focus}{ac:❯} {ok:●} {b:gpt-6.3-astra}  {>}{dim:in use}  
 x {focus}    {dim:low}  {dim:medium}  {b:[high]}  {dim:xhigh}  {dim:max}
 x     gpt-6.2-sol    {dim:low–high}    {>}{dim:subagents}  
 x     gpt-6-luna     {dim:low–medium}  {>}{dim:subagents}  
-x   {b:Kimi Code} {dim: API key}{>}{dim:month }{b:91% left}  
+x   {b:Kimi Code}   {dim:API key}{>}{dim:month }{b:91% left}  
 x     k3.1-pro       {dim:low–high}    
 x     k3.2-flash     {dim:·}           {>}{dim:subagents}  
 x     k3             {dim:·}           
-x   {b:Z.ai (GLM)} {dim: not signed in}{>}{dim:enter opens /login}  
+x   {b:Z.ai (GLM)}  {dim:not signed in}{>}{dim:enter opens /login}  
 x {f:╭─} harbor{f: · }{dim:fix/timeout-default}{f: · }{dim:2 changed}
 x {f:│}  {ac:gpt-6.3-astra}{f: · }{dim:auto}{f: · }{dim:ctx 18%}{f: · }{dim:weekly 38% left}
 x {f:╰─} {ac:» idle}{dim: · ↑↓ move · ←→ effort · enter use}
@@ -470,11 +474,11 @@ d ──────────────────────────
 d ❯ /model █
 d ────────────────────────────────────────────────────────────────────────────────────────────────────
 d   models · enter uses it from the next request · esc closes
-d   OpenAI  ChatGPT plan                                                             weekly 38% left  
+d   OpenAI      ChatGPT plan                                                         weekly 38% left  
 d ❯ ● gpt-6.3-astra   1.05M  low  medium  [high]  xhigh  max                                  in use  
 d     gpt-6.2-sol      400k  low–high    images · tools · cache                            subagents  
 d     gpt-6-luna       400k  low–medium  tools · cache                                     subagents  
-d   Kimi Code  API key                                                                month 91% left  
+d   Kimi Code   API key                                                               month 91% left  
 d     k3.1-pro         256k  low–high    images · tools
 d     k3.2-flash       256k  ·           tools                                             subagents  
 d     k3               128k  ·           tools
@@ -487,11 +491,11 @@ d ------------------------------------------------------------------------------
 d > /model _
 d ----------------------------------------------------------------------------------------------------
 d   models - enter uses it from the next request - esc closes
-d   OpenAI  ChatGPT plan                                                             weekly 38% left  
+d   OpenAI      ChatGPT plan                                                         weekly 38% left  
 d > * gpt-6.3-astra   1.05M  low  medium  [high]  xhigh  max                                  in use  
 d     gpt-6.2-sol      400k  low-high    images - tools - cache                            subagents  
 d     gpt-6-luna       400k  low-medium  tools - cache                                     subagents  
-d   Kimi Code  API key                                                                month 91% left  
+d   Kimi Code   API key                                                               month 91% left  
 d     k3.1-pro         256k  low-high    images - tools
 d     k3.2-flash       256k  -           tools                                             subagents  
 d     k3               128k  -           tools
@@ -507,16 +511,16 @@ x {f:─────────────────────────
 
 x   {b:What is left}
 
-x   {b:OpenAI} {dim: ChatGPT plan · Pro}{>}{dim:as Codex said · 14:02}  
+x   {b:OpenAI}      {dim:ChatGPT plan · Pro}{>}{dim:as Codex said · 14:02}  
 x     {dim:weekly}    {b:38% left}  {am:▰▰▰▰▰▰▰▰▰▰▰▰▰}{f:▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱}  {dim:resets Sat 26 Dec 14:00}
 x     {dim:5 hours}   {b:82% left}  {am:▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰}{f:▱▱▱▱▱▱}  {dim:resets today 17:40}
 x     {dim:saved}     {b:2 resets}  {dim:the first expires 3 Jan}
 
-x   {b:Kimi Code} {dim: API key}{>}{dim:as Kimi answered · 13:58 (undocumented)}  
+x   {b:Kimi Code}   {dim:API key}{>}{dim:as Kimi answered · 13:58 (undocumented)}  
 x     {dim:month}     {b:91% left}  {am:▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰}{f:▱▱▱}  {dim:resets Fri 8 Jan 06:00}
 x     {dim:5 hours}   {b:72% left}  {am:▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰}{f:▱▱▱▱▱▱▱▱▱▱}  {dim:resets today 16:15}
 
-x   {b:Z.ai (GLM)} {dim: API key, pay as you go}
+x   {b:Z.ai (GLM)}  {dim:API key, pay as you go}
 x     {dim:no window: billed per token. What it cost: https://z.ai/manage-apikey/billing}
 
 x   {b:Today}   {b:40} {dim:requests}  {b:1.9M} {dim:tokens}  {dim:OpenAI 31 · Kimi Code 7 · Z.ai 2 requests}
@@ -542,7 +546,7 @@ x {f:─────────────────────────
 
 x   {b:What is left}
 
-x   {b:OpenAI} {dim: ChatGPT plan · Pro}{>}{dim:as Codex said · 14:02}  
+x   {b:OpenAI}      {dim:ChatGPT plan · Pro}{>}{dim:as Codex said · 14:02}  
 x     {dim:weekly}    {b:38% left}  {am:▰▰▰▰▰▰▰▰▰▰▰▰▰}{f:▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱}  {dim:resets Sat 26 Dec 14:00}
 x     {dim:5 hours}   {b:82% left}  {am:▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰}{f:▱▱▱▱▱▱}  {dim:resets today 17:40}
 x     {dim:saved}     {b:2 resets}  {dim:the first expires 3 Jan}
@@ -570,46 +574,46 @@ x {f:─────────────────────────
 
 x   {b:What is left}
 
-x   {b:OpenAI} {dim: ChatGPT plan}
+x   {b:OpenAI}      {dim:ChatGPT plan}
 x     {warn:Codex is installed and not signed in.}
 x     {warn:next: run} {b:codex login}{warn:, then press r here}
 x     {dim:or see}  {ho:https://chatgpt.com/settings/usage}
 
-x   {b:Kimi Code} {dim: API key}
-x     {dim:Kimi Code does not publish what is left. See}  {ho:https://www.kimi.ai/code/console}
+x   {b:Kimi Code}   {dim:API key}
+x     {dim:Kimi Code does not publish what is left. See}  {ho:https://www.kimi.com/code/console}
 
 x   {b:Today}   {b:40} {dim:requests}  {b:1.9M} {dim:tokens}  {dim:OpenAI 33 · Kimi Code 7 requests}
 
 ~ Codex is not installed
-x   {b:OpenAI} {dim: ChatGPT plan}
+x   {b:OpenAI}      {dim:ChatGPT plan}
 x     {warn:OpenAI's Codex CLI knows what is left on a ChatGPT plan, and it is not installed.}
 x     {warn:next: install it, then run} {b:codex login}
 x     {dim:or see}  {ho:https://chatgpt.com/settings/usage}
 ~ while it is asked: at most five seconds
-x   {b:OpenAI} {dim: ChatGPT plan}
+x   {b:OpenAI}      {dim:ChatGPT plan}
 x     {dim:asking Codex…}
 ~ Codex did not say
-x   {b:OpenAI} {dim: ChatGPT plan}
+x   {b:OpenAI}      {dim:ChatGPT plan}
 x     {warn:Codex 0.174.0 did not say (no answer in 5 s).}
 x     {dim:see}  {ho:https://chatgpt.com/settings/usage}
 ~ Codex is signed in to another account: its numbers are drawn, and named as that account's
-x   {b:OpenAI} {dim: ChatGPT plan · Pro}{>}{dim:as Codex said · 14:02}  
+x   {b:OpenAI}      {dim:ChatGPT plan · Pro}{>}{dim:as Codex said · 14:02}  
 x     {warn:the plan Codex is signed in to: b…@example.com · Writfold is signed in as a…@example.com}
 x     {dim:weekly}    {b:38% left}  {am:▰▰▰▰▰▰▰▰▰▰▰▰▰}{f:▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱}  {dim:resets Sat 26 Dec 14:00}
 ~ an old statement, one of whose windows has ended
-x   {b:OpenAI} {dim: ChatGPT plan · Pro}{>}{dim:as Codex said · 21 Dec 22:10}  
+x   {b:OpenAI}      {dim:ChatGPT plan · Pro}{>}{dim:as Codex said · 21 Dec 22:10}  
 x     {dim:weekly}    {b:38% left}  {am:▰▰▰▰▰▰▰▰▰▰▰▰▰}{f:▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱}  {dim:resets Sat 26 Dec 14:00}
 x     {dim:5 hours}   {dim:stated 21 Dec 22:10 · that window ended 22 Dec 03:10}
 
 ## usagelow | Nearly used, and used up | planned | From 20% left, as on the status line.
 From 20% left the number and its meter turn yellow. At nothing left the row is red, and its reset is when work can go on. Saved resets stand right under it, because that is when they matter; Writfold never spends one.
 ~ nearly used
-x   {b:OpenAI} {dim: ChatGPT plan · Pro}{>}{dim:as Codex said · 14:02}  
+x   {b:OpenAI}      {dim:ChatGPT plan · Pro}{>}{dim:as Codex said · 14:02}  
 x     {dim:weekly}    {warn:12% left}  {warn:▰▰▰▰}{f:▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱}  {dim:resets Sat 26 Dec 14:00}
 x     {dim:5 hours}   {b:64% left}  {am:▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰}{f:▱▱▱▱▱▱▱▱▱▱▱▱}  {dim:resets today 17:40}
 x     {dim:saved}     {b:2 resets}  {dim:the first expires 3 Jan}
 ~ used up
-x   {b:OpenAI} {dim: ChatGPT plan · Pro}{>}{dim:as Codex said · 14:02}  
+x   {b:OpenAI}      {dim:ChatGPT plan · Pro}{>}{dim:as Codex said · 14:02}  
 x     {dim:weekly}     {err:0% left}  {f:▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱}  {err:resets Sat 26 Dec 14:00}
 x     {dim:5 hours}   {b:64% left}  {am:▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰}{f:▱▱▱▱▱▱▱▱▱▱▱▱}  {dim:resets today 17:40}
 x     {dim:saved}     {b:2 resets}  {dim:the first expires 3 Jan}
@@ -622,16 +626,16 @@ x {f:─────────────────────────
 
 x   {b:What is left}
 
-x   {b:OpenAI} {dim: ChatGPT plan · Pro}{>}{dim:as Codex said · 14:02}  
+x   {b:OpenAI}      {dim:ChatGPT plan · Pro}{>}{dim:as Codex said · 14:02}  
 x     {dim:weekly}    {b:38% left}  {am:▰▰▰▰▰▰▰▰}{f:▱▱▱▱▱▱▱▱▱▱▱▱}  {dim:resets Sat 26 Dec 14:00}
 x     {dim:5 hours}   {b:82% left}  {am:▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰}{f:▱▱▱▱}  {dim:resets today 17:40}
 x     {dim:saved}     {b:2 resets}  {dim:the first expires 3 Jan}
 
-x   {b:Kimi Code} {dim: API key}{>}{dim:as Kimi answered · 13:58 (undocumented)}  
+x   {b:Kimi Code}   {dim:API key}{>}{dim:as Kimi answered · 13:58 (undocumented)}  
 x     {dim:month}     {b:91% left}  {am:▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰}{f:▱▱}  {dim:resets Fri 8 Jan 06:00}
 x     {dim:5 hours}   {b:72% left}  {am:▰▰▰▰▰▰▰▰▰▰▰▰▰▰}{f:▱▱▱▱▱▱}  {dim:resets today 16:15}
 
-x   {b:Z.ai (GLM)} {dim: API key, pay as you go}
+x   {b:Z.ai (GLM)}  {dim:API key, pay as you go}
 x     {dim:no window: billed per token. What it cost:}
 x     {dim:https://z.ai/manage-apikey/billing}
 
@@ -652,16 +656,16 @@ x {f:─────────────────────────
 
 x   {b:What is left}
 
-x   {b:OpenAI} {dim: ChatGPT plan · Pro}{>}{dim:Codex, 14:02}  
+x   {b:OpenAI}      {dim:ChatGPT plan · Pro}{>}{dim:Codex, 14:02}  
 x     {dim:weekly}    {b:38% left}  {am:▰▰▰▰▰}{f:▱▱▱▱▱▱▱▱▱}  {dim:Sat 26 Dec 14:00}
 x     {dim:5 hours}   {b:82% left}  {am:▰▰▰▰▰▰▰▰▰▰▰}{f:▱▱▱}  {dim:today 17:40}
 x     {dim:saved}     {b:2 resets}  {dim:the first expires 3 Jan}
 
-x   {b:Kimi Code} {dim: API key}{>}{dim:Kimi, 13:58}  
+x   {b:Kimi Code}   {dim:API key}{>}{dim:Kimi, 13:58}  
 x     {dim:month}     {b:91% left}  {am:▰▰▰▰▰▰▰▰▰▰▰▰▰}{f:▱}  {dim:Fri 8 Jan 06:00}
 x     {dim:5 hours}   {b:72% left}  {am:▰▰▰▰▰▰▰▰▰▰}{f:▱▱▱▱}  {dim:today 16:15}
 
-x   {b:Z.ai (GLM)} {dim: API key, pay as you go}
+x   {b:Z.ai (GLM)}  {dim:API key, pay as you go}
 x     {dim:no window: billed per token. What it cost:}
 x     {dim:https://z.ai/manage-apikey/billing}
 
@@ -683,12 +687,12 @@ d ──────────────────────────
 
 d   What is left
 
-d   OpenAI  ChatGPT plan · Pro                                                 as Codex said · 14:02  
+d   OpenAI      ChatGPT plan · Pro                                             as Codex said · 14:02  
 d     weekly    38% left  ▰▰▰▰▰▰▰▰▰▰▰▰▰▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱  resets Sat 26 Dec 14:00
 d     5 hours   82% left  ▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▱▱▱▱▱▱  resets today 17:40
 d     saved     2 resets  the first expires 3 Jan
 
-d   Kimi Code  API key                                       as Kimi answered · 13:58 (undocumented)  
+d   Kimi Code   API key                                      as Kimi answered · 13:58 (undocumented)  
 d     month     91% left  ▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▱▱▱  resets Fri 8 Jan 06:00
 d     5 hours   72% left  ▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▱▱▱▱▱▱▱▱▱▱  resets today 16:15
 
@@ -703,12 +707,12 @@ d ------------------------------------------------------------------------------
 
 d   What is left
 
-d   OpenAI  ChatGPT plan - Pro                                                 as Codex said - 14:02  
+d   OpenAI      ChatGPT plan - Pro                                             as Codex said - 14:02  
 d     weekly    12% left  ####..............................  resets Sat 26 Dec 14:00
 d     5 hours   64% left  ######################............  resets today 17:40
 d     saved     2 resets  the first expires 3 Jan
 
-d   Kimi Code  API key                                       as Kimi answered - 13:58 (undocumented)  
+d   Kimi Code   API key                                      as Kimi answered - 13:58 (undocumented)  
 d     month     91% left  ###############################...  resets Fri 8 Jan 06:00
 d     5 hours   72% left  ########################..........  resets today 16:15
 
@@ -740,7 +744,7 @@ x {f:│}  {ac:gpt-6.3-astra}{f: · }{dim:Using ChatGPT plan}{f: · }{dim:auto}{
 x {f:╰─} {ac:» waiting for you}
 
 ## children | Agents on three providers | planned | Each row says the model where it is not main's, as [today](agents.md#rows).
-A child on main's provider shows the model alone; one on another provider has the provider in front, so it is seen who gets the work. The effort is after the model. The numbers keep their columns.
+A child on main's provider shows the model alone; one on another provider has the provider in front, so it is seen who gets the work. The effort is after the model. The rows are a table: name, model, activity and each number have one left or right edge.
 x {am:●} {b:Spawn}(reviewer){dim: · gpt-6.2-sol · effort high}
 x {am:●} {b:Spawn}(scout){dim: · kimi/k3.2-flash}
 x {am:●} {b:Spawn}(docs){dim: · zai/glm-5.4 · effort max}
@@ -750,10 +754,34 @@ x {ac:❯} {am:To main}{f: │}
 x {f:╭─} ~/work/harbor{f: · }{dim:fix/timeout-default}{f: · }{dim:2 changed}{>}{f:s-20261223-a41c}
 x {f:│}  {ac:gpt-6.3-astra}{f: · }{dim:Using ChatGPT plan}{f: · }{dim:auto}{f: · }{dim:ctx 18%} {am:▰▰}{f:▱▱▱▱▱▱}{f: · }{dim:weekly 38% left}{f: · }{dim:4 agents}
 x {f:╰─} {ac:» waiting on 3 agents}{dim: · ↓ agents · esc interrupt · ctrl+o output}
-x   {ok:●} {b:main}          {dim:waiting on 3 agents}{>}{dim:4m 12s}{f: · }{dim:19.4k tokens}
-x     {f:○} {am:reviewer}    {dim:gpt-6.2-sol·high  Read(src/config.rs)}{>}{dim: 3/20}{f: · }{dim:   48s}{f: · }{dim: 3.2k tokens}
-x     {f:○} {am:scout}       {dim:kimi/k3.2-flash  Search(timeout_ms)}{>}{dim: 9/20}{f: · }{dim:   31s}{f: · }{dim: 8.8k tokens}
-x     {f:○} {am:docs}        {dim:zai/glm-5.4·max  writing}{>}{dim: 2/10}{f: · }{dim:1m 05s}{f: · }{dim:12.4k tokens}
+x   {ok:●} {b:main}                            {dim:waiting on 3 agents}{>}       {dim:4m 12s}{f: · }{dim:19.4k tokens}
+x     {f:○} {am:reviewer}    {dim:gpt-6.2-sol·high}  {dim:Read(src/config.rs)}{>}{dim:3/20}{f: · }{dim:   48s}{f: · }{dim: 3.2k tokens}
+x     {f:○} {am:scout}       {dim:kimi/k3.2-flash}   {dim:Search(timeout_ms)}{>}{dim:9/20}{f: · }{dim:   31s}{f: · }{dim: 8.8k tokens}
+x     {f:○} {am:docs}        {dim:zai/glm-5.4·max}   {dim:writing}{>}{dim:2/10}{f: · }{dim:1m 05s}{f: · }{dim:12.4k tokens}
+
+## childrentasks | Agents and a task in one table | planned | The tasks are the ones of [status.md](status.md#tasksopen).
+A task has no model, so its cell is empty, as it is for an agent on main's model. Its start stands under the requests and the time, its lines under the tokens. The model column grows when a longer name starts and does not shrink before the turn ends, so the words move once at most for a spawn and never when an agent ends.
+x {f:╭─} ~/work/harbor{f: · }{dim:fix/timeout-default}{f: · }{dim:2 changed}{>}{f:s-20261223-a41c}
+x {f:│}  {ac:gpt-6.3-astra}{f: · }{dim:Using ChatGPT plan}{f: · }{dim:auto}{f: · }{dim:ctx 18%}{f: · }{dim:weekly 38% left}{f: · }{dim:3 agents}{f: · }{dim:1 task}
+x {f:╰─} {ac:» waiting on 2 agents}{dim: · ↓ agents and tasks · esc interrupt · ctrl+o output}
+x   {ok:●} {b:main}                           {dim:waiting on 2 agents}{>}       {dim:4m 12s}{f: · }{dim:19.4k tokens}
+x     {f:○} {am:reviewer}                     {dim:Read(src/config.rs)}{>}{dim:3/20}{f: · }{dim:   48s}{f: · }{dim: 3.2k tokens}
+x     {f:○} {am:scout}       {dim:kimi/k3.2-flash}  {dim:Search(timeout_ms)}{>}{dim:9/20}{f: · }{dim:   31s}{f: · }{dim: 8.8k tokens}
+x     {f:○} {am:task 1}                       {dim:cargo watch -x "test -p harbor"}{>}{dim:  since 14:31}{f: · }{dim: 1,880 lines}
+~ docs starts on a longer model: the column grows once, for every row
+x   {ok:●} {b:main}                              {dim:waiting on 3 agents}{>}       {dim:4m 12s}{f: · }{dim:19.4k tokens}
+x     {f:○} {am:reviewer}                        {dim:Read(src/config.rs)}{>}{dim:3/20}{f: · }{dim:   48s}{f: · }{dim: 3.2k tokens}
+x     {f:○} {am:scout}       {dim:kimi/k3.2-flash}     {dim:Search(timeout_ms)}{>}{dim:9/20}{f: · }{dim:   31s}{f: · }{dim: 8.8k tokens}
+x     {f:○} {am:docs}        {dim:zai/glm-5.4·medium}  {dim:writing}{>}{dim:2/10}{f: · }{dim:1m 05s}{f: · }{dim:12.4k tokens}
+x     {f:○} {am:task 1}                          {dim:cargo watch -x "test -p harbor"}{>}{dim:  since 14:31}{f: · }{dim: 1,880 lines}
+~ docs has ended: the words stay where they are
+x   {ok:●} {b:main}                              {dim:waiting on 2 agents}{>}        {dim:5m 02s}{f: · }{dim:21.0k tokens}
+x     {f:○} {am:reviewer}                        {dim:writing}{>}{dim: 5/20}{f: · }{dim:1m 38s}{f: · }{dim: 6.1k tokens}
+x     {f:○} {am:scout}       {dim:kimi/k3.2-flash}     {dim:thinking}{>}{dim:11/20}{f: · }{dim:1m 21s}{f: · }{dim:10.2k tokens}
+x     {ok:✓} {dim:docs}        {dim:zai/glm-5.4·medium}  {dim:done}{>}{dim: 2/10}{f: · }{dim:1m 05s}{f: · }{dim:12.4k tokens}
+x     {f:○} {am:task 1}                          {dim:cargo watch -x "test -p harbor"}{>}{dim:   since 14:31}{f: · }{dim: 1,880 lines}
+~ the turn has ended: the agents and their column go
+x     {f:○} {am:task 1}      {dim:cargo watch -x "test -p harbor"}{>}{dim:since 14:31}{f: · }{dim:1,880 lines}
 
 ## childrensaid | When a child cannot run where it was asked to | planned | The words are the RFC's.
 A profile's wish that is not allowed falls back and says so. A name in the call that is not allowed is refused, with the names that are. A child whose provider ran out stops and says when it comes back; it is never moved to another provider on its own.
@@ -771,10 +799,10 @@ x   {f:⎿} {err:✗ Kimi Code's 5-hour limit was reached; resets 16:15 · stopp
 x     {warn:next: wait, or spawn it on another provider}
 
 ~ its row, until main's turn ends
-x     {err:✗} {dim:scout}       {dim:kimi/k3.2-flash  limit reached, resets 16:15}{>}{dim: 6/20}{f: · }{dim:1m 12s}{f: · }{dim:18.0k tokens}
+x     {err:✗} {dim:scout}       {dim:kimi/k3.2-flash}  {dim:limit reached, resets 16:15}{>}{dim:6/20}{f: · }{dim:1m 12s}{f: · }{dim:18.0k tokens}
 
 ## children80 | Subagents at eighty columns | planned | The narrow rule. | 80
-The words of a row are cut, then the model; the numbers stay.
+The words of a row are cut to ten cells, then the model's id; the provider, the effort and the numbers stay.
 x {am:●} {b:Spawn}(scout){dim: · kimi/k3.2-flash}
 x   {f:⎿} {am:waits for your answer}
 
@@ -806,13 +834,16 @@ x {ac:❯} {am:To main}{f: │}
 x {f:╭─} ~/work/harbor{f: · }{dim:fix/timeout-default}{f: · }{dim:2 changed}{>}{f:s-20261223-a41c}
 x {f:│}  {ac:gpt-6.3-astra}{f: · }{dim:auto}{f: · }{dim:ctx 18%}{f: · }{dim:weekly 38% left}{f: · }{dim:4 agents}
 x {f:╰─} {ac:» waiting on 3 agents}{dim: · ↓ agents · esc interrupt · ctrl+o output}
-x   {ok:●} {b:main}          {dim:waiting on 3 agents}{>}{dim:4m 12s}{f: · }{dim:19.4k tokens}
-x     {f:○} {am:reviewer}    {dim:gpt-6.2-sol·high  Read(sr…}{>}{dim: 3/20}{f: · }{dim:   48s}{f: · }{dim: 3.2k tokens}
-x     {f:○} {am:scout}       {dim:kimi/k3.2-flash  Search(t…}{>}{dim: 9/20}{f: · }{dim:   31s}{f: · }{dim: 8.8k tokens}
-x     {f:○} {am:docs}        {dim:zai/glm-5.4·max  writing}{>}{dim: 2/10}{f: · }{dim:1m 05s}{f: · }{dim:12.4k tokens}
+x   {ok:●} {b:main}                            {dim:waiting on 3 …}{>}       {dim:4m 12s}{f: · }{dim:19.4k tokens}
+x     {f:○} {am:reviewer}    {dim:gpt-6.2-sol·high}  {dim:Read(src/conf…}{>}{dim:3/20}{f: · }{dim:   48s}{f: · }{dim: 3.2k tokens}
+x     {f:○} {am:scout}       {dim:kimi/k3.2-flash}   {dim:Search(timeou…}{>}{dim:9/20}{f: · }{dim:   31s}{f: · }{dim: 8.8k tokens}
+x     {f:○} {am:docs}        {dim:zai/glm-5.4·max}   {dim:writing}{>}{dim:2/10}{f: · }{dim:1m 05s}{f: · }{dim:12.4k tokens}
+~ a session on Kimi with a child on OpenAI: the id is cut
+x   {ok:●} {b:main}                                {dim:waiting o…}{>}       {dim:4m 12s}{f: · }{dim:19.4k tokens}
+x     {f:○} {am:reviewer}    {dim:openai/gpt-6.3…·high}  {dim:Read(src/…}{>}{dim:3/20}{f: · }{dim:   48s}{f: · }{dim: 3.2k tokens}
 
 ## children60 | Subagents at sixty columns | planned | The narrow rule. | 60
-Of a model on another provider the provider's short name stays, because it says who gets the work.
+The model column holds the provider alone, because it says who gets the work. Empty is main's provider: reviewer is on another model of it.
 x {am:●} {b:Spawn}(scout){dim: · kimi/k3.2-flash}
 x   {f:⎿} {am:waits for your answer}
 
@@ -846,10 +877,10 @@ x {ac:❯} {am:To main}{f: │}
 x {f:╭─} harbor{f: · }{dim:fix/timeout-default}{f: · }{dim:2 changed}
 x {f:│}  {ac:gpt-6.3-astra}{f: · }{dim:auto}{f: · }{dim:ctx 18%}{f: · }{dim:weekly 38% left}
 x {f:╰─} {ac:» waiting on 3 agents}{dim: · ↓ agents · esc interrupt}
-x   {ok:●} {b:main}          {dim:waiting on 3 …}{>}{dim:4m 12s}{f: · }{dim:19.4k}
-x     {f:○} {am:reviewer}    {dim:Read(src/conf…}{>}{dim: 3/20}{f: · }{dim:   48s}{f: · }{dim: 3.2k}
-x     {f:○} {am:scout}       {dim:kimi · Search…}{>}{dim: 9/20}{f: · }{dim:   31s}{f: · }{dim: 8.8k}
-x     {f:○} {am:docs}        {dim:zai · writing}{>}{dim: 2/10}{f: · }{dim:1m 05s}{f: · }{dim:12.4k}
+x   {ok:●} {b:main}                {dim:waiting on 3…}{>}       {dim:4m 12s}{f: · }{dim:19.4k}
+x     {f:○} {am:reviewer}          {dim:Read(src/con…}{>}{dim:3/20}{f: · }{dim:   48s}{f: · }{dim: 3.2k}
+x     {f:○} {am:scout}       {dim:kimi}  {dim:Search(timeo…}{>}{dim:9/20}{f: · }{dim:   31s}{f: · }{dim: 8.8k}
+x     {f:○} {am:docs}        {dim:zai}   {dim:writing}{>}{dim:2/10}{f: · }{dim:1m 05s}{f: · }{dim:12.4k}
 
 ## childrenplain | Subagents without colour, and in ASCII | planned | `NO_COLOR` first, then `WRITFOLD_ASCII=1` as well.
 The open tab has brackets, the focus its arrow.
@@ -870,10 +901,10 @@ d │  also, with Yes
 d │    4  [ ] This project  children may use Kimi Code here from now on
 d │
 d ╰─ ↑↓ move · enter sends No · y yes · n no · o other · esc no
-d   ● main          waiting on 3 agents                                          4m 12s · 19.4k tokens
+d   ● main                            waiting on 3 agents                        4m 12s · 19.4k tokens
 d     ○ reviewer    gpt-6.2-sol·high  Read(src/config.rs)                 3/20 ·    48s ·  3.2k tokens
-d     ○ scout       kimi/k3.2-flash  Search(timeout_ms)                   9/20 ·    31s ·  8.8k tokens
-d     ○ docs        zai/glm-5.4·max  writing                              2/10 · 1m 05s · 12.4k tokens
+d     ○ scout       kimi/k3.2-flash   Search(timeout_ms)                  9/20 ·    31s ·  8.8k tokens
+d     ○ docs        zai/glm-5.4·max   writing                             2/10 · 1m 05s · 12.4k tokens
 ~ ASCII
 d +- [ ! main - new provider ]                                                               1 request
 d |
@@ -892,10 +923,10 @@ d |  also, with Yes
 d |    4  [ ] This project  children may use Kimi Code here from now on
 d |
 d +- up/down move - enter sends No - y yes - n no - o other - esc no
-d   * main          waiting on 3 agents                                          4m 12s - 19.4k tokens
+d   * main                            waiting on 3 agents                        4m 12s - 19.4k tokens
 d     o reviewer    gpt-6.2-sol-high  Read(src/config.rs)                 3/20 -    48s -  3.2k tokens
-d     o scout       kimi/k3.2-flash  Search(timeout_ms)                   9/20 -    31s -  8.8k tokens
-d     o docs        zai/glm-5.4-max  writing                              2/10 - 1m 05s - 12.4k tokens
+d     o scout       kimi/k3.2-flash   Search(timeout_ms)                  9/20 -    31s -  8.8k tokens
+d     o docs        zai/glm-5.4-max   writing                             2/10 - 1m 05s - 12.4k tokens
 
 ## status | The status line: what is left, always | planned | This takes the place of the field of #885, which says what is used and only from 90%.
 What is left stands on the second line whenever it was stated: quiet, for the longest window of the session's provider. From 20% left it is yellow. A shorter window with less than 20% left takes its place, because that one ends the work first. At nothing left it is red, with its reset. Where nothing was stated there is no field. A model of another provider has the provider in front.

@@ -70,6 +70,27 @@ Drawn in [agents.md](agents.md) and [status.md](status.md#tasks); the background
 - **Mail that waits is a flag before the words** (`✉ 1 · `), so cutting the words never cuts it.
 - **The same pair, in the same order, wherever an agent's cost is shown**: the row, the first row
   of an opened agent, and the last row of a finished spawn in the transcript (`time · tokens`).
+- **The rows are a table** (planned; today the words start right after the model). Left to right:
+  glyph, name, model, words, numbers. Each column has one left edge on every row, the numbers one
+  right edge.
+  - The model column holds what differs from main's model: `gpt-6.2-sol·high` on main's provider,
+    `kimi/k3.2-flash` on another. The cell is empty for main, for an agent on main's model and
+    effort, and for a task. The words start after the column on those rows too.
+  - It is as wide as its longest name, at most 26 cells, with two cells after it. When no agent of
+    the turn differs from main there is no column, and the rows are as they are without models.
+  - A name that is too long loses the end of its id: `openai/gpt-6.3…·high`. The provider and the
+    effort stay; the effort goes only when fewer than three letters of the id would be left.
+  - **Widths only grow during a turn.** They are taken over every agent of the turn, also one that
+    ended or is folded, so nothing moves when an agent ends or the focus scrolls. A spawn with a
+    longer name moves the words once. The same holds for the number columns and for a narrower form
+    once taken (see [Widths](#widths)). They are measured anew when main's turn ends and when the
+    terminal changes its size.
+  - The name column is 12 cells, and wider when a name needs it.
+  - A task's start stands right-aligned under the requests and the time together, its lines under
+    the tokens. With no agent in the list the tasks have only their own columns.
+
+  Drawn in [providers.md](providers.md#children), with a task in
+  [providers.md](providers.md#childrentasks).
 - **A background task is a row of the same list**, after the agents: its number, the command, and
   at the right edge when it started and how many lines it has written. It shows a time of day, not
   a count of seconds, because it outlives the turn and an idle session paints nothing.
@@ -219,7 +240,7 @@ in [commands.md](commands.md#markdown), and the
 - **The facts line gives way in this order**, one step at a time, until it fits:
   1. the cells of the context meter (`ctx N%` stays);
   2. the way of paying: `Using ChatGPT plan`, `API key`;
-  3. the count of agents, who are listed right under the box;
+  3. the counts of agents and tasks, which are listed right under the box;
   4. the dim share left: `weekly 38% left`;
   5. `ctx N%`;
   6. the mode;
@@ -232,6 +253,14 @@ in [commands.md](commands.md#markdown), and the
   between the mode and the effort.
 - **An agent row gives up its words, not its numbers** (#947). The words are cut, then the word `tokens` goes, then the request count. The time and the
   token count are whole from 40 columns, and the mail flag at every width.
+- **With a model column (planned) the rows give way in this order**, the same step for all rows:
+  1. the words, down to 10 cells;
+  2. the model's id, until the column is 12 cells;
+  3. the column shows the provider alone (`kimi`), and an empty cell then means main's provider;
+     where every agent is on main's provider the column goes;
+  4. the words `tokens` and `lines`;
+  5. the column;
+  6. the request count, below 48 columns.
 - **A box wraps inside its left edge**, and a command is never cut: the operator must see all of
   what they approve.
 - **`NO_COLOR` or a dumb terminal** writes no escape sequence. **A non-UTF-8 locale or

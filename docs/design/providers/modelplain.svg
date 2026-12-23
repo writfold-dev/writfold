@@ -7,11 +7,11 @@
 <text y="55" xml:space="preserve"><tspan x="18.0" fill="#918D84">❯ /model █</tspan></text>
 <text y="77" xml:space="preserve"><tspan x="18.0" fill="#918D84">────────────────────────────────────────────────────────────────────────────────────────────────────</tspan></text>
 <text y="99" xml:space="preserve"><tspan x="18.0" fill="#918D84">  models · enter uses it from the next request · esc closes</tspan></text>
-<text y="121" xml:space="preserve"><tspan x="18.0" fill="#918D84">  OpenAI  ChatGPT plan                                                             weekly 38% left  </tspan></text>
+<text y="121" xml:space="preserve"><tspan x="18.0" fill="#918D84">  OpenAI      ChatGPT plan                                                         weekly 38% left  </tspan></text>
 <text y="143" xml:space="preserve"><tspan x="18.0" fill="#918D84">❯ ● gpt-6.3-astra   1.05M  low  medium  [high]  xhigh  max                                  in use  </tspan></text>
 <text y="165" xml:space="preserve"><tspan x="18.0" fill="#918D84">    gpt-6.2-sol      400k  low–high    images · tools · cache                            subagents  </tspan></text>
 <text y="187" xml:space="preserve"><tspan x="18.0" fill="#918D84">    gpt-6-luna       400k  low–medium  tools · cache                                     subagents  </tspan></text>
-<text y="209" xml:space="preserve"><tspan x="18.0" fill="#918D84">  Kimi Code  API key                                                                month 91% left  </tspan></text>
+<text y="209" xml:space="preserve"><tspan x="18.0" fill="#918D84">  Kimi Code   API key                                                               month 91% left  </tspan></text>
 <text y="231" xml:space="preserve"><tspan x="18.0" fill="#918D84">    k3.1-pro         256k  low–high    images · tools</tspan></text>
 <text y="253" xml:space="preserve"><tspan x="18.0" fill="#918D84">    k3.2-flash       256k  ·           tools                                             subagents  </tspan></text>
 <text y="275" xml:space="preserve"><tspan x="18.0" fill="#918D84">    k3               128k  ·           tools</tspan></text>
@@ -24,11 +24,11 @@
 <text y="429" xml:space="preserve"><tspan x="18.0" fill="#918D84">&gt; /model _</tspan></text>
 <text y="451" xml:space="preserve"><tspan x="18.0" fill="#918D84">----------------------------------------------------------------------------------------------------</tspan></text>
 <text y="473" xml:space="preserve"><tspan x="18.0" fill="#918D84">  models - enter uses it from the next request - esc closes</tspan></text>
-<text y="495" xml:space="preserve"><tspan x="18.0" fill="#918D84">  OpenAI  ChatGPT plan                                                             weekly 38% left  </tspan></text>
+<text y="495" xml:space="preserve"><tspan x="18.0" fill="#918D84">  OpenAI      ChatGPT plan                                                         weekly 38% left  </tspan></text>
 <text y="517" xml:space="preserve"><tspan x="18.0" fill="#918D84">&gt; * gpt-6.3-astra   1.05M  low  medium  [high]  xhigh  max                                  in use  </tspan></text>
 <text y="539" xml:space="preserve"><tspan x="18.0" fill="#918D84">    gpt-6.2-sol      400k  low-high    images - tools - cache                            subagents  </tspan></text>
 <text y="561" xml:space="preserve"><tspan x="18.0" fill="#918D84">    gpt-6-luna       400k  low-medium  tools - cache                                     subagents  </tspan></text>
-<text y="583" xml:space="preserve"><tspan x="18.0" fill="#918D84">  Kimi Code  API key                                                                month 91% left  </tspan></text>
+<text y="583" xml:space="preserve"><tspan x="18.0" fill="#918D84">  Kimi Code   API key                                                               month 91% left  </tspan></text>
 <text y="605" xml:space="preserve"><tspan x="18.0" fill="#918D84">    k3.1-pro         256k  low-high    images - tools</tspan></text>
 <text y="627" xml:space="preserve"><tspan x="18.0" fill="#918D84">    k3.2-flash       256k  -           tools                                             subagents  </tspan></text>
 <text y="649" xml:space="preserve"><tspan x="18.0" fill="#918D84">    k3               128k  -           tools</tspan></text>
