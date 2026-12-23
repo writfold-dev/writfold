@@ -128,7 +128,7 @@ pub(super) fn ambiguous(
 /// checker's, [`super::wf_render::relation`]).
 fn relation(s: &mut Sink<'_>, e: &Ent<'_, Relation>) {
     let r = e.decl;
-    if let (Some(each), None) = (&r.each_from, &r.from) {
+    if let (Some(each), None) = (&r.each_from, r.left()) {
         // No `from` means every asset of every kind is judged (#321).
         let why = format!(
             "relation {:?} has `each_from` and no `from`, so every asset of every kind is judged",

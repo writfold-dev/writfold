@@ -6523,6 +6523,55 @@ mutants = [
 
 [[claim]]
 crate = "writfold-core"
+file = "crates/writfold-core/src/vocab/value.rs"
+function = "valued"
+lean = "writfold_core.vocab.value.valued"
+theorems = [
+  "Writfold.Core.Conform.valued_implements",
+  "Writfold.Core.Vocab.valued_spec",
+]
+total = "Writfold.Core.Vocab.valued_spec"
+mutants = [
+  "valued-null-always",
+]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/vocab/value.rs"
+function = "each"
+lean = "writfold_core.vocab.value.each"
+theorems = [
+  "Writfold.Core.Conform.each_fit_implements",
+  "Writfold.Core.Vocab.each_loop_spec",
+  "Writfold.Core.Vocab.each_spec",
+]
+total = "Writfold.Core.Vocab.each_spec"
+subsumes = ["TAU-N001", "TAU-P003"]
+mutants = [
+  "each-bad-item-skipped",
+  "each-unread-fits",
+  "each-no-list-fits",
+]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/vocab/value.rs"
+function = "paired"
+lean = "writfold_core.vocab.value.paired"
+theorems = [
+  "Writfold.Core.Conform.paired_implements",
+  "Writfold.Core.Vocab.paired_loop_spec",
+  "Writfold.Core.Vocab.paired_spec",
+]
+total = "Writfold.Core.Vocab.paired_spec"
+subsumes = ["TAU-N001", "TAU-P003"]
+mutants = [
+  "paired-one-side",
+  "paired-open-forgotten",
+]
+
+[[claim]]
+crate = "writfold-core"
 file = "crates/writfold-core/src/vocab.rs"
 function = "absent"
 lean = "writfold_core.vocab.absent"

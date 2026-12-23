@@ -196,4 +196,5 @@ public import Extracted.WritfoldCore.Verdict.Recorded
 public import Extracted.WritfoldCore.Verdict.Types
 public import Extracted.WritfoldCore.Vocab
 public import Extracted.WritfoldCore.Vocab.Types
+public import Extracted.WritfoldCore.Vocab.Value
 public import Extracted.WritfoldCore.Walk

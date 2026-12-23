@@ -1,16 +1,18 @@
 //! The tables of the vocabulary schemas: which a schema takes
 //! ([`tables`]), and the `[field.<key>]` tables of a kind ([`fields`]):
-//! `type` (`string`, `integer` or `boolean`), `minimum`, `maximum` and
-//! `enum`. Every fault is reported at its position; what the fields mean
+//! `type` (`string`, `integer`, `boolean`, `list` or `ref`),
+//! `minimum`, `maximum`, `enum`, `format`, `nullable`, `items` and `to`. Every fault is reported at its position; what the fields mean
 //! together (a parent's, a bound crossed) is [`super::sema`]'s. Tested,
 //! with a golden diagnostic per fault.
-use super::{Allowed, FieldDecl, FieldType};
+use super::{Allowed, FieldDecl, FieldType, Format};
 use crate::defs::{Check, Field, Slot, Spanned, Value};
 use writfold_core::diag::Span;
 use writfold_core::diag::suggest::{did_you_mean, suggest};
 
 /// The keys a `[field.<key>]` table may have.
-pub const KEYS: [&str; 4] = ["type", "minimum", "maximum", "enum"];
+pub const KEYS: [&str; 8] = [
+    "type", "minimum", "maximum", "enum", "format", "nullable", "items", "to",
+];
 
 /// A table a schema takes: its first segment, how many segments its
 /// header has, and how to write it.
@@ -98,6 +100,15 @@ fn field(c: &mut Check<'_>, key: Spanned<String>, header: Span) -> Option<FieldD
     let minimum = bound(c, "minimum");
     let maximum = bound(c, "maximum");
     let allowed = allowed(c);
+    let format = format(c);
+    let nullable = match c.flag("nullable") {
+        Field::Absent => Some(None),
+        Field::Bad => None,
+        Field::Got(b) => Some(b.value.then_some(b.span)),
+    };
+    let items = items(c, ty.as_ref());
+    let ends: (fn(&str) -> bool, &str) = (super::names::is_qname, "a kind name");
+    let to = super::decl::words(c, "to", ends, false);
     Some(FieldDecl {
         key,
         header,
@@ -105,10 +116,14 @@ fn field(c: &mut Check<'_>, key: Spanned<String>, header: Span) -> Option<FieldD
         minimum: minimum?,
         maximum: maximum?,
         allowed: allowed?,
+        format: format?,
+        nullable: nullable?,
+        items: items?,
+        to: to?,
     })
 }
 
-/// `type`: required, one of the three words.
+/// `type`: required, one of the five words.
 fn ty(c: &mut Check<'_>, header: Span) -> Option<Spanned<FieldType>> {
     let given = match c.text("type") {
         Field::Absent => {
@@ -130,6 +145,54 @@ fn ty(c: &mut Check<'_>, header: Span) -> Option<Spanned<FieldType>> {
         value: ty,
         span: given.span,
     })
+}
+
+/// `items`: one of the four words, and a list has it; `Some(None)` when
+/// absent.
+fn items(c: &mut Check<'_>, ty: Option<&Spanned<FieldType>>) -> Option<Option<Spanned<FieldType>>> {
+    let given = match c.text("items") {
+        Field::Absent => {
+            let Some(ty) = ty.filter(|t| t.value == FieldType::List) else {
+                return Some(None);
+            };
+            let why = "a list needs `items`".to_owned();
+            c.error("key.missing", Some(ty.span), why)
+                .help("add a line: items = \"string\"".into());
+            return None;
+        }
+        Field::Bad => return None,
+        Field::Got(given) => given,
+    };
+    let of = FieldType::of(given.str()).filter(|t| *t != FieldType::List);
+    let Some(item) = of else {
+        let why = format!("{:?} is not an item type", given.str());
+        let set = FieldType::ITEMS;
+        c.unknown_value(given.span, why, "not an item type", given.str(), &set, '"');
+        return None;
+    };
+    Some(Some(Spanned {
+        value: item,
+        span: given.span,
+    }))
+}
+
+/// `format`: one of the three words; `Some(None)` when absent.
+fn format(c: &mut Check<'_>) -> Option<Option<Spanned<Format>>> {
+    let given = match c.text("format") {
+        Field::Absent => return Some(None),
+        Field::Bad => return None,
+        Field::Got(given) => given,
+    };
+    let Some(form) = Format::of(given.str()) else {
+        let why = format!("{:?} is not a format", given.str());
+        let set = Format::WORDS;
+        c.unknown_value(given.span, why, "not a format", given.str(), &set, '"');
+        return None;
+    };
+    Some(Some(Spanned {
+        value: form,
+        span: given.span,
+    }))
 }
 
 /// `minimum` or `maximum`: an integer; `Some(None)` when absent.

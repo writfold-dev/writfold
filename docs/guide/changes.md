@@ -8,6 +8,12 @@ This page is for someone pinned to one release who wants to upgrade on purpose. 
 
 A line marked **fix** changed an answer that was wrong; anything depending on the old answer was depending on the fault.
 
+## Unreleased
+
+- **A relation can name pairs of end kinds** ([#941](https://github.com/writfold-dev/writfold/issues/941)): `pairs = ["repo -> repo", "service -> service"]`, instead of `from` and `to`. A link no pair takes is a misfit at the place `ends`, and `record link` refuses it. See [relations](vocabulary.md#relations).
+- **List fields, and a field that names an asset** ([#940](https://github.com/writfold-dev/writfold/issues/940)): `type = "list"` with `items`, and `type = "ref"` with `to`. A ref is checked as a relationship's end is, and is not walked. See [subkinds and typed fields](vocabulary.md#subkinds-and-typed-fields).
+- **A field can allow `null` and hold the form of its text** ([#939](https://github.com/writfold-dev/writfold/issues/939)): `nullable = true`, and `format = "date"`, `"datetime"` or `"duration"` on a string. A vocabulary without them is judged and identified as before; an older binary refuses the new keys, so roll it out before the files. See [subkinds and typed fields](vocabulary.md#subkinds-and-typed-fields).
+
 ## v0.6.0-dev.89
 
 - **fix: Enter no longer waits for the disk** ([#1032](https://github.com/writfold-dev/writfold/issues/1032)). The prompt history was written before the prompt was handed on, so on a slow disk the text stayed in the box. It is written on a thread of its own, and a prompt the session has not yet taken stands over the input, marked sent.

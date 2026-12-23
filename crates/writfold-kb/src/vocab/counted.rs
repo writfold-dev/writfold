@@ -81,9 +81,9 @@ pub fn live(
 
 /// Whether an asset of kind `kind` is one the relation's `from` takes.
 fn applies((v, rel, ns): Rel<'_>, kind: Option<&str>) -> bool {
-    match (&rel.from, kind) {
+    match (rel.left(), kind) {
         (None, _) => true,
-        (Some(words), Some(k)) => listed_end(v, ns, words, k) == Fact::Met,
+        (Some(words), Some(k)) => listed_end(v, ns, &words.words, k) == Fact::Met,
         (Some(_), None) => false,
     }
 }

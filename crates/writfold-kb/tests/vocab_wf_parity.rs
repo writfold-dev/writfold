@@ -106,6 +106,26 @@ fn relation(r: &mut Rng, name: &str) -> String {
     out
 }
 
+/// A relation that says its ends as `pairs` (#941), a kind possibly on
+/// both sides, or said both short and qualified.
+fn paired(r: &mut Rng, name: &str) -> String {
+    let mut pairs = BTreeSet::new();
+    for _ in 0..=r.below(2) {
+        let from = reference(r, &KINDS, &["zz", "yy"]);
+        let to = reference(r, &KINDS, &["zz", "yy"]);
+        pairs.insert(format!("\"{from} -> {to}\""));
+    }
+    let list: Vec<String> = pairs.into_iter().collect();
+    let mut out = format!(
+        "schema = \"writfold-relation/1\"\nrelation = \"{name}\"\ndescription = \"r\"\npairs = [{}]\n",
+        list.join(", ")
+    );
+    if r.chance(40) {
+        out += &format!("lifecycle = \"{}\"\n", reference(r, &LIVES, &["lx"]));
+    }
+    out
+}
+
 fn lifecycle(r: &mut Rng, qname: &str) -> String {
     let short = qname.rsplit('/').next().unwrap_or(qname);
     let finals = r.chance(50);
@@ -150,7 +170,10 @@ fn write(root: &Path, r: &mut Rng) -> TestResult {
         put(format!("kinds/{q}.toml"), text)?;
     }
     for name in some(r, &["r1", "r2"], 50) {
-        let text = relation(r, name);
+        let text = match r.chance(40) {
+            true => paired(r, name),
+            false => relation(r, name),
+        };
         put(format!("relations/{name}.toml"), text)?;
     }
     for q in some(r, &LIVES, 90) {
