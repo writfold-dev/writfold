@@ -2,7 +2,8 @@
 //! one-prompt turn, the packet, or the interactive session on the KB and
 //! run [`crate::start`] chose.
 use super::{
-    Options, auth, demo, editor, live, load, provider, roots, session, sessions, standings, start,
+    Options, absent, auth, demo, editor, live, load, provider, roots, session, sessions, standings,
+    start,
 };
 use std::{
     env,
@@ -94,7 +95,8 @@ pub(crate) fn start(mut options: Options) -> io::Result<u8> {
     if options.accept_tool_roots {
         return roots::accept::ask(&root, &cwd);
     }
-    if let Err(why) = pick_up(&mut options, &root, &cwd) {
+    let operator = options.prompt.is_none() && options.script.is_none();
+    if let Err(why) = pick_up(&mut options, &root, &cwd, operator) {
         return Ok(refuse(&why));
     }
     let run = match start::run(options.run.clone(), &root, &cwd) {
@@ -120,7 +122,7 @@ pub(crate) fn start(mut options: Options) -> io::Result<u8> {
     }
     if let (true, Some(prompt)) = (wants_model, &options.prompt) {
         let tape = tape_of(&record, &replay, lenient).map_err(io::Error::other)?;
-        return one_prompt(&options, root, run, prompt.clone(), tape);
+        return refused(one_prompt(&options, root, run, prompt.clone(), tape));
     }
     if let Some(file) = &options.script {
         let at = session::Where {
@@ -131,8 +133,8 @@ pub(crate) fn start(mut options: Options) -> io::Result<u8> {
             clock: None,
             instructions: !options.no_instructions,
         };
-        let (code, _) = session::run(&at, file, &mut io::stdout().lock())?;
-        return Ok(code);
+        let ran = session::run(&at, file, &mut io::stdout().lock());
+        return refused(ran.map(|(code, _)| code));
     }
     let project = Project {
         root,
@@ -158,14 +160,15 @@ fn places() -> io::Result<(PathBuf, PathBuf)> {
 
 /// `--resume`: the session named, or the last written one that can be
 /// opened, on the run it was on. With none a new session starts, and says so.
-fn pick_up(options: &mut Options, kb: &Path, cwd: &Path) -> Result<(), String> {
+/// With no ID a person is given a person's and a program a program's (#1072).
+fn pick_up(options: &mut Options, kb: &Path, cwd: &Path, operator: bool) -> Result<(), String> {
     let Some(named) = options.resume.take() else {
         return Ok(());
     };
     let folder = sessions::Folder::of(kb, cwd)?;
     let found = match named {
         Some(id) => folder.check(&id).map(|run| Some((id, run)))?,
-        None => folder.latest(),
+        None => folder.latest(operator),
     };
     match found {
         Some((id, run)) => {
@@ -175,6 +178,20 @@ fn pick_up(options: &mut Options, kb: &Path, cwd: &Path) -> Result<(), String> {
         None => say("no earlier session in this work tree; this is a new one"),
     }
     Ok(())
+}
+
+/// A sitting that may not start is exit 2 with its one line.
+fn refused(ran: io::Result<u8>) -> io::Result<u8> {
+    match ran {
+        Err(why)
+            if why
+                .get_ref()
+                .is_some_and(|held| held.is::<absent::Refused>()) =>
+        {
+            Ok(refuse(&why.to_string()))
+        }
+        ran => ran,
+    }
 }
 
 /// What the operator is told, and exit 2.

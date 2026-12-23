@@ -34,6 +34,9 @@ impl Engine {
     /// Whether a session approval covers the call: a web call by its origin,
     /// anything else by its command's words.
     pub(in crate::engine) fn covered(&self, call: &Call) -> bool {
+        if !self.approvals_count() {
+            return false;
+        }
         match call.kind {
             Kind::Web => self.web_covered(call),
             Kind::Read

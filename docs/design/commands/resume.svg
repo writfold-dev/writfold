@@ -1,5 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="876" height="322" viewBox="0 0 876 322" role="img" aria-label="/resume: The list is the journal directory, read when it opens. A session that cannot be opened is an off row with its reason. Dates are the journal&#x27;s last write, never &quot;2 h ago&quot;.">
-<title>/resume: The list is the journal directory, read when it opens. A session that cannot be opened is an off row with its reason. Dates are the journal&#x27;s last write, never &quot;2 h ago&quot;.</title>
+<svg xmlns="http://www.w3.org/2000/svg" width="876" height="322" viewBox="0 0 876 322" role="img" aria-label="/resume: The list is the journal directory, read when it opens. A session that cannot be opened is an off row with its reason. Dates are the journal&#x27;s last write, never &quot;2 h ago&quot;. A session only programs sat at says `(by a program)`; opening it takes it from them (#1072).">
+<title>/resume: The list is the journal directory, read when it opens. A session that cannot be opened is an off row with its reason. Dates are the journal&#x27;s last write, never &quot;2 h ago&quot;. A session only programs sat at says `(by a program)`; opening it takes it from them (#1072).</title>
 <rect width="876" height="322" rx="10" fill="#1A1917"/>
 <g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="14" fill="#E8E4DA">
 <path d="M18 29.0h840" stroke="#3B3935"/>
@@ -8,7 +8,7 @@
 <text y="55" xml:space="preserve"><tspan x="18.0" fill="#D97757">❯</tspan><tspan x="26.4" fill="#E8E4DA"> /resume</tspan></text>
 <text y="99" xml:space="preserve"><tspan x="18.0" fill="#918D84">  sessions of this work tree · enter resumes · esc closes</tspan></text>
 <text y="121" xml:space="preserve"><tspan x="18.0" fill="#D97757">❯</tspan><tspan x="26.4" fill="#FAF8F2"> 7f3a9c04</tspan><tspan x="102.0" fill="#918D84">  21 Dec 14:02  14 prompts  settled           Restore the 5 ms default in src/config.rs</tspan></text>
-<text y="143" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  c41d07aa</tspan><tspan x="102.0" fill="#918D84">  21 Dec 09:40   3 prompts  1 uncertain call  Why does the loader fall back to 50?</tspan></text>
+<text y="143" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  c41d07aa</tspan><tspan x="102.0" fill="#918D84">  21 Dec 09:40   3 prompts  1 uncertain call  (by a program) Why does the loader…</tspan></text>
 <text y="165" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  a09b1201</tspan><tspan x="102.0" fill="#918D84">  20 Dec 18:11   9 prompts  interrupted       Add a test for the override</tspan></text>
 <text y="187" xml:space="preserve"><tspan x="34.8" fill="#918D84">9d2f31b0  open in another terminal</tspan></text>
 <text y="209" xml:space="preserve"><tspan x="34.8" fill="#918D84">55e0aa12  the journal is damaged at line 41</tspan></text>

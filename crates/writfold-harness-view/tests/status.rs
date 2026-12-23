@@ -382,6 +382,7 @@ fn earlier() -> writfold_harness_view::sessions::Sessions {
         first: first.map(str::to_owned),
         end: end.into(),
         off: off.map(str::to_owned),
+        program: id == "c41d07aa",
     };
     let mut all = vec![
         row(

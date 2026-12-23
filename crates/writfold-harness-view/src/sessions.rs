@@ -22,7 +22,12 @@ pub struct Session {
     pub end: String,
     /// Why it cannot be opened.
     pub off: Option<String>,
+    /// Only programs sat at it (#1072).
+    pub program: bool,
 }
+
+/// The mark of a session only programs had.
+const PROGRAM: &str = "(by a program) ";
 
 /// The sessions as read when the list opened.
 #[derive(Clone, Debug, Default, Eq, PartialEq)]
@@ -71,7 +76,9 @@ fn row(session: &Session, (digits, ends): (usize, usize)) -> Row {
             let s = if session.prompts == 1 { " " } else { "s" };
             let text = one_line(first);
             let (count, end) = (session.prompts, &session.end);
-            format!("  {count:>digits$} prompt{s}  {end:<ends$}  {text}")
+            // Before the prompt, so it takes no width from the other rows.
+            let mark = if session.program { PROGRAM } else { "" };
+            format!("  {count:>digits$} prompt{s}  {end:<ends$}  {mark}{text}")
         }
         None => String::new(),
     };
@@ -96,6 +103,7 @@ mod tests {
             first: first.map(str::to_owned),
             end: "settled".into(),
             off: None,
+            program: false,
         }
     }
 

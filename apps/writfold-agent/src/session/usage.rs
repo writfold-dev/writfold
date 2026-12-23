@@ -21,7 +21,7 @@ fn scene(at: &Where, model: &mut dyn Model, out: &mut impl Write) -> io::Result<
         .is_some_and(|repo| journal::path(&repo.git_dir, &at.session).exists());
     if written {
         let mut driver = Driver::default();
-        let (_, first, _) = journaled(&policy, &at.session, &mut driver, (model, out))?;
+        let (_, first, _) = journaled(&policy, &at.session, &mut driver, (model, out, false))?;
         for command in first {
             if let Command::Show(view) = command {
                 scene.apply(&view);

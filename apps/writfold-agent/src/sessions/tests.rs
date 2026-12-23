@@ -102,7 +102,10 @@ fn the_list_is_this_trees_sessions_the_last_written_first() -> TestResult {
         ]
     );
     assert_eq!(older, 0);
-    assert_eq!(folder.latest(), Some(("own".into(), "run-of-own".into())));
+    assert_eq!(
+        folder.latest(true),
+        Some(("own".into(), "run-of-own".into()))
+    );
     drop(held);
     assert_eq!(folder.check("held"), Ok("run-of-held".into()));
     Ok(())
@@ -129,7 +132,7 @@ fn a_session_that_cannot_be_opened_says_why() -> TestResult {
     ] {
         assert_eq!(folder.check(id), Err(want.to_owned()));
     }
-    assert_eq!(folder.latest(), None);
+    assert_eq!(folder.latest(true), None);
     Ok(())
 }
 
@@ -144,5 +147,63 @@ fn only_the_newest_are_listed_and_the_rest_are_counted() -> TestResult {
     assert_eq!(found.first().map(|row| row.id.as_str()), Some("s52"));
     // `date` gives `01 Jan 00:00`, or the time in UTC, saying so.
     assert!(found.iter().all(|row| row.when.len() >= 12), "{found:?}");
+    Ok(())
+}
+
+/// A sitting's own mark: whether an operator was there.
+fn sitting(operator: bool) -> Event {
+    Event::Configure(Box::new(writfold_harness::event::Setup {
+        standings: Default::default(),
+        own_trees: false,
+        no_operator: !operator,
+    }))
+}
+
+/// What a program that asks to go on with `id` is told, if it may not.
+fn refusal(folder: &Folder, id: &str) -> Result<Option<String>, String> {
+    let read = crate::journal::read(&folder.path(id))?.ok_or("no journal")?;
+    Ok(crate::absent::goes_on(id, &read.rows)
+        .err()
+        .map(|why| why.0))
+}
+
+#[test]
+fn a_program_goes_on_only_with_a_session_no_person_sat_at() -> TestResult {
+    let (_dir, folder) = folder("sessions-absent")?;
+    let program = [sitting(false), prompt("review"), end(None)];
+    write(&folder, ("program", "/w", 100), &program)?;
+    let person = [sitting(true), prompt("mine"), end(None)];
+    write(&folder, ("person", "/w", 200), &person)?;
+    // Opened at a terminal afterwards, and left without a word.
+    let taken = [sitting(false), prompt("review"), sitting(true)];
+    write(&folder, ("taken", "/w", 300), &taken)?;
+    // From before a sitting said who it was, and one that says nothing.
+    write(
+        &folder,
+        ("old", "/w", 50),
+        &[prompt("then"), sitting(false)],
+    )?;
+    write(&folder, ("silent", "/w", 60), &[])?;
+    assert_eq!(refusal(&folder, "program")?, None);
+    for id in ["person", "taken", "old", "silent"] {
+        let why = refusal(&folder, id)?.ok_or(format!("{id} goes on"))?;
+        assert_eq!(
+            why,
+            format!(
+                "session {id} was opened at a terminal; a sitting with no operator \
+                 continues only its own sessions; next: start a new one"
+            )
+        );
+    }
+    // A bare resume stays on its side, whatever was written last.
+    let last = |operator| folder.latest(operator).map(|(id, _)| id);
+    assert_eq!(last(true), Some("taken".into()));
+    assert_eq!(last(false), Some("program".into()));
+    let (rows, _) = folder.list("none");
+    let marked: Vec<&str> = (rows.iter())
+        .filter(|row| row.program)
+        .map(|row| row.id.as_str())
+        .collect();
+    assert_eq!(marked, ["program"]);
     Ok(())
 }
