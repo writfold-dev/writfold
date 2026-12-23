@@ -250,12 +250,8 @@ fn folders(file: &Path, home: &Path) -> Vec<PathBuf> {
 /// The folders under home on the links of `file`, and what it loads from
 /// beside them: what a box names for one program.
 fn beside_links(file: &Path, home: &Path) -> Vec<PathBuf> {
-    let chain = folders(file, home);
-    let loads = loads::beside(file, &chain, home);
-    let mut all: Vec<PathBuf> = (chain.into_iter())
-        .filter(|folder| !loads.iter().any(|whole| folder.starts_with(whole)))
-        .collect();
-    all.extend(loads);
+    let mut all = folders(file, home);
+    all.extend(loads::beside(file, &all, home));
     all
 }
 

@@ -6,6 +6,9 @@
 # to fill a registry and a virtual environment with public packages.
 #
 #   bash docs/rfcs/2026-12-23-first-start-in-a-project/measure.sh
+#
+# With `accept` it runs the acceptance of #1062 instead of the table: in each
+# layout a first start, one yes at the box, and the measured commands.
 set -u
 repo=$(git rev-parse --show-toplevel)
 made=$repo/target/measure
@@ -115,6 +118,26 @@ row() {
     cargo test -q -j2 -p writfold-agent --bin writfold-agent -- --ignored --exact tools::run::tests::measure::a_row --nocapture 2>&1) |
     sed -n '/^offered /p; /^<<<$/,/^>>>$/p' | sed "s#$home#~#g" | head -60
 }
+
+# name, tree, the operator's PATH, then the commands, a line each.
+accept() {
+  echo
+  echo "=== $1"
+  rm -rf "$home/.config/writfold" "$2/target"
+  (cd "$repo" && MEASURE_HOME=$home MEASURE_TREE=$2 MEASURE_PATH=$3 MEASURE_LINES=$4 \
+    cargo test -q -j2 -p writfold-agent --bin writfold-agent -- --ignored --exact tools::run::tests::measure::an_acceptance_row --nocapture 2>&1) |
+    sed -n '/^<<<$/,/^>>>$/p' | sed "s#$home#~#g" | head -60
+}
+if [ "${1:-}" = accept ]; then
+  cargo_lines=$'cargo build --offline\ncargo test --offline\ncargo clippy --offline'
+  accept "rust, a prefix in a store" "$crate" "$rust/bin" "$cargo_lines"
+  accept "rust, links into a store" "$crate" "$home/.local/bin" "$cargo_lines"
+  accept "rust, rustup" "$crate" "$upbin" "$cargo_lines"
+  accept "node, nvm" "$npm_project" "$nvm/bin" "npm test"
+  accept "python, system" "$home/work/py-system" /usr/bin $'.venv/bin/pytest -q\n.venv/bin/python -m pytest -q'
+  accept "python, uv" "$home/work/py-uv" "$uv/bin" ".venv/bin/python -m pytest -q"
+  exit 0
+fi
 
 bin=$home/.local/bin
 reg=$home/.cargo/registry

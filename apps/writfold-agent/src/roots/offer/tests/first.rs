@@ -111,17 +111,31 @@ fn rustup_adds_its_settings_and_the_toolchain_the_project_names() -> TestResult 
     folder(&at, ".rustup/toolchains/1.99.0-made-triple/bin")?;
     let settings = at.home.join(".rustup/settings.toml");
     std::fs::write(&settings, "default_toolchain = \"1.99.0\"\n")?;
+    // With no rustup launcher on the path, nothing of rustup is named.
+    assert_eq!(session(&at, true).first(&Machine::default()), None);
+    let proxies = at.home.join(".cargo/bin");
+    program(&proxies.join("rustup"))?;
+    symlink(proxies.join("rustup"), proxies.join("rustc"))?;
+    let machine = Machine {
+        path: vec![proxies.clone()],
+        ..Machine::default()
+    };
     let shared = session(&at, true);
-    let asked = shared.first(&Machine::default()).ok_or("asked")?;
+    let asked = shared.first(&machine).ok_or("asked")?;
     let chain = at.home.join(chain);
     assert_eq!(
         asked.folders,
-        [settings, chain.join("bin"), chain.join("lib")]
+        [
+            proxies.clone(),
+            settings,
+            chain.join("bin"),
+            chain.join("lib")
+        ]
     );
     shared.answer_first(&asked, true);
     let rustup = at.home.join(".rustup").display().to_string();
     assert_eq!(shared.now().env, [("RUSTUP_HOME".to_owned(), rustup)]);
-    assert_eq!(shared.now().path, [chain.join("bin")]);
+    assert_eq!(shared.now().path, [proxies, chain.join("bin")]);
     Ok(())
 }
 
@@ -170,6 +184,26 @@ fn a_yes_counts_and_keeps_only_what_may_still_be_shown() -> TestResult {
     assert_eq!(said, expected);
     assert!(!shared.now().bind.contains(&lib));
     assert!(!kept(&at).contains("store/rust/lib"), "not kept as a yes");
+    Ok(())
+}
+
+#[test]
+fn a_left_out_lib_does_not_hide_the_bin_of_the_link_inside_it() -> TestResult {
+    let at = at("first-inside")?;
+    std::fs::write(at.tree.join("package.json"), "{}")?;
+    let real = at.home.join("node/lib/node_modules/npm/bin/npm-cli.js");
+    program(&real)?;
+    std::fs::write(at.home.join("node/lib/node_modules/npm/.npmrc"), "made")?;
+    let bin = folder(&at, "node/bin")?;
+    symlink(&real, bin.join("npm"))?;
+    let machine = Machine {
+        path: vec![bin.clone()],
+        ..Machine::default()
+    };
+    let asked = session(&at, true).first(&machine).ok_or("asked")?;
+    assert_eq!(asked.left_out, [at.home.join("node/lib")]);
+    let inner = at.home.join("node/lib/node_modules/npm/bin");
+    assert_eq!(asked.folders, [bin, inner]);
     Ok(())
 }
 

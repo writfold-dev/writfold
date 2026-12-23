@@ -112,14 +112,26 @@ fn toolchain(rustup: &Path, tree: &Path) -> Option<PathBuf> {
     found.into_iter().next()
 }
 
+/// Whether the project's `rustc` or `cargo` is rustup's: rustup itself
+/// under that name, or with `rustup` beside it.
+fn launcher(machine: &Machine) -> bool {
+    let rustup = |file: PathBuf| file.with_file_name("rustup").is_file();
+    ["rustc", "cargo"].iter().any(|name| {
+        let found = crate::tools::run::sandbox::find(name, &machine.path);
+        let real = found.as_ref().and_then(|f| std::fs::canonicalize(f).ok());
+        found.is_some_and(rustup) || real.is_some_and(rustup)
+    })
+}
+
 /// What a Rust project needs beside its programs: the registry's index and
-/// cache, and with rustup its settings and the toolchain's folders.
+/// cache, and where rustup is the launcher its settings and the toolchain's
+/// folders.
 fn of_rust(home: &Path, tree: &Path, machine: &Machine) -> Vec<PathBuf> {
     let under = |set: &Option<PathBuf>, name| set.clone().unwrap_or_else(|| home.join(name));
     let registry = under(&machine.cargo_home, ".cargo").join("registry");
     let mut all = vec![registry.join("index"), registry.join("cache")];
     let rustup = under(&machine.rustup_home, ".rustup");
-    if let Some(chain) = toolchain(&rustup, tree) {
+    if let Some(chain) = toolchain(&rustup, tree).filter(|_| launcher(machine)) {
         all.push(rustup.join("settings.toml"));
         all.extend(beside_links(&chain.join("bin/rustc"), home));
     }
@@ -154,15 +166,6 @@ fn found(home: &Path, tree: &Path, machine: &Machine) -> First {
     }
     folders.sort();
     folders.dedup();
-    // One inside a folder that is loaded from is shown with it.
-    let whole = folders.clone();
-    let within = |folder: &PathBuf| {
-        let holds = |other: &&PathBuf| {
-            *other != folder && folder.starts_with(other) && loads::holds_no_program(other)
-        };
-        whole.iter().any(|other| holds(&other))
-    };
-    folders.retain(|folder| !within(folder));
     all.folders = folders;
     all
 }
@@ -186,8 +189,17 @@ fn unanswered(known: &Known, mut first: First, (home, tree): (&Path, &Path)) -> 
         }
         offers(true, fit, Heard::Nothing)
     };
-    let (folders, left_out) = first.folders.into_iter().partition(may);
-    (first.folders, first.left_out) = (folders, left_out);
+    let (folders, left_out): (Vec<PathBuf>, Vec<PathBuf>) =
+        first.folders.into_iter().partition(may);
+    // One inside a folder that is loaded from is shown with it. A folder
+    // left out takes nothing with it.
+    let within = |folder: &&PathBuf| {
+        folders.iter().any(|other| {
+            other != *folder && folder.starts_with(other) && loads::holds_no_program(other)
+        })
+    };
+    first.folders = (folders.iter().filter(|f| !within(f)).cloned()).collect();
+    first.left_out = left_out;
     first.already = known.roots.bind.len();
     (!first.folders.is_empty()).then_some(first)
 }

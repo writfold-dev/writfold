@@ -316,11 +316,13 @@ above. A no is kept too, in `~/.config/writfold/refused-tool-roots`: delete
 its lines to be asked again. `esc` keeps nothing, so the next start asks. A
 later start asks only about a folder never answered, for example after your
 tool manager moved a program. With `--prompt` or a script nothing is asked or
-added. A yes looks at each folder again and names any it does not show. A
-folder that may not be shown is noted in `~/.config/writfold/left-tool-roots`
-and not walked again until the folder itself changes; delete its line to have
-it looked at anew. With rustup, `settings.toml` and the toolchain the project names are
-among the folders, and `RUSTUP_HOME` is set; `CARGO_HOME` is set when the
+added. `npm` installed under home does not work yet: its `lib` holds an
+`.npmrc` of npm's own, so the box leaves it out. A yes looks at each folder
+again and names any it does not show. A folder that may not be shown is noted
+in `~/.config/writfold/left-tool-roots` and not walked again until the folder
+itself changes; delete its line to have it looked at anew. Where your `rustc`
+or `cargo` is rustup's, `settings.toml` and the toolchain the project names
+are among the folders, and `RUSTUP_HOME` is set; `CARGO_HOME` is set when the
 registry is shown.
 
 **The cargo registry.** `~/.cargo` is never shown: it holds `credentials.toml`,
