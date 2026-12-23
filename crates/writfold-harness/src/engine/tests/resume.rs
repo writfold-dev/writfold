@@ -31,6 +31,7 @@ fn setup() -> Setup {
         },
         own_trees: true,
         no_operator: false,
+        program_write: None,
     }
 }
 

@@ -23,6 +23,7 @@ fn asking_network() -> Setup {
         },
         own_trees: false,
         no_operator: false,
+        program_write: None,
     }
 }
 

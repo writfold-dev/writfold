@@ -42,6 +42,9 @@ pub struct Setup {
     pub own_trees: bool,
     /// No operator is at the terminal: a call that would ask is refused.
     pub no_operator: bool,
+    /// A program's `--prompt` started this sitting, and whether it asked to
+    /// write (#1074). `None`: every effect is granted.
+    pub program_write: Option<bool>,
 }
 
 /// One approval the operator gave: in force for the session, or spent on

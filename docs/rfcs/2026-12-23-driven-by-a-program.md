@@ -141,6 +141,9 @@ meet of what it asked and what the session holds.
 | nothing | reading, searching, read-only `kb` verbs, skills, a contained command that does not write |
 | `--write` | also an edit and a contained command that writes, in the work tree it was started in |
 
+Without `--write` delivering, publishing and a commit are withheld too, whatever
+their standing: each writes in the KB or the repository (amended for #1074).
+
 Nothing else can be asked for. The network, a folder outside the tree, `web`,
 delivering, publishing, a commit and an owed step keep their standing from the
 operator's and the project's files; where that standing is `ask`, the call is
@@ -266,6 +269,7 @@ Each is exit 2 with one line and a `next:`.
 | 5 | bounded: the request or time bound ended it (new) |
 | 6 | the provider refused for the plan's limit or the sign-in: do not call again (new) |
 | 7 | asked: standard output holds a question; answer with `--resume ID --prompt` (new) |
+| 8 | settled, but a change was refused for want of `--write`; the last line says how many calls (new) |
 
 ### The operator's file
 

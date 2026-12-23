@@ -10,10 +10,7 @@ use crate::{
 };
 use writfold_core::{
     guard::Decision,
-    native::{
-        batch::{self, Batch, Slot},
-        grants,
-    },
+    native::batch::{self, Batch, Slot},
 };
 
 /// The batch kernel's input and answer, named apart from the turn's.
@@ -331,31 +328,12 @@ impl Engine {
             return true;
         }
         // A call whose effect the agent does not hold is denied whatever
-        // the site said (`call_within_grants`).
-        let narrowed = match (phase, self.agents.get(&agent)) {
-            (Phase::Judging(..), Some(state)) => state.calls.get(pos).map(|held| {
-                let effect = super::effect::of(&held.call);
-                (
-                    grants::within(verdict.decision, self.held_for(agent, effect), effect),
-                    effect,
-                )
-            }),
+        // the site said.
+        let denied = match phase {
+            Phase::Judging(..) => self.narrowed(agent, pos, verdict),
             _ => None,
         };
-        let denied;
-        let verdict = match narrowed {
-            Some((decision, effect)) if decision != verdict.decision => {
-                denied = Verdict {
-                    decision,
-                    reason: format!("{effect:?} is not granted to this agent"),
-                    fix: None,
-                    parts: None,
-                    ..verdict.clone()
-                };
-                &denied
-            }
-            _ => verdict,
-        };
+        let verdict = denied.as_ref().unwrap_or(verdict);
         let needed = self.needed_at(agent, pos, phase, verdict);
         self.note_owed(agent, pos, phase, verdict);
         let verdict = needed.as_ref().unwrap_or(verdict);

@@ -117,6 +117,7 @@ fn configured() -> Event {
         },
         own_trees: true,
         no_operator: true,
+        program_write: Some(false),
     }))
 }
 

@@ -49,6 +49,9 @@ pub struct Kb {
     pub approvals: std::sync::Arc<std::sync::Mutex<std::collections::BTreeSet<u64>>>,
     /// Esc ends a gate's command as it ends a `run` (#871).
     pub stops: std::sync::Arc<super::run::stops::Stops>,
+    /// A program's sitting: only the verbs that read, as Core parsed them
+    /// (#1074).
+    pub reads_only: bool,
 }
 
 /// The coverage Core's own trailer states: `complete` is the whole of what
@@ -156,6 +159,11 @@ impl Kb {
             writfold_app::kb::args::Parsed::Refused(error) => return Err(error.to_string()),
             writfold_app::kb::args::Parsed::Help(text) => return Err(text.to_string()),
         };
+        if self.reads_only && !crate::look::reads(&request.verb) {
+            return Err(format!(
+                "refused: kb {verb} writes, and a sitting a program started writes nothing in the KB; next: none in this sitting"
+            ));
+        }
         request.kb = Some(self.kb.clone());
         // A gate's command through the agent is contained or not run (#456).
         request.contain = writfold_kb::gate::contain::Contain {

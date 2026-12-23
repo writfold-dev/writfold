@@ -1,6 +1,10 @@
 //! A session's journal, opened under its lock, and the engine resumed from
 //! it (#470, #849).
-use crate::{absent, core_policy::CorePolicy, journal};
+use crate::{
+    absent::{self, Sitting},
+    core_policy::CorePolicy,
+    journal,
+};
 use std::io::{self, Write};
 use std::path::Path;
 use writfold_core::native::absent::Sat;
@@ -15,7 +19,7 @@ pub(crate) fn journaled(
     policy: &mut CorePolicy,
     session: &str,
     driver: &mut Driver,
-    (model, out, operator): (&mut dyn Model, &mut impl Write, bool),
+    (model, out, sitting): (&mut dyn Model, &mut impl Write, Sitting),
 ) -> io::Result<(Engine, Vec<Command>, journal::FileJournal)> {
     let git_dir = (policy.ws.repo.as_ref())
         .map(|repo| repo.git_dir.clone())
@@ -40,21 +44,29 @@ pub(crate) fn journaled(
             at.display()
         );
         // With no operator, what cannot be read counts as a person's.
-        match operator {
+        match sitting.operator() {
             true => io::Error::other(why),
             false => io::Error::other(absent::Refused(why)),
         }
     })?;
     // Decided on what was read under the lock, before anything is written
     // or replayed (#1072).
-    if let Some(read) = &read {
-        if !operator {
-            absent::goes_on(session, &read.rows).map_err(io::Error::other)?;
-        } else if absent::sat(&read.rows) == Sat::Program {
+    let now = policy.stands();
+    let rows = read.as_ref().map(|read| &read.rows[..]);
+    if sitting.operator() {
+        if rows.is_some_and(|rows| absent::sat(rows) == Sat::Program) {
             writeln!(out, "{}", absent::MET)?;
         }
+    } else {
+        let others = || crate::sessions::others_open(&at, &now.tree);
+        if let Err(why) = absent::starts(session, rows, sitting, others) {
+            // An empty journal would count as a person's from now on.
+            if rows.is_none() {
+                std::fs::remove_file(&at)?;
+            }
+            return Err(io::Error::other(why));
+        }
     }
-    let now = policy.stands();
     let then = read.as_ref().and_then(|read| read.stood().cloned());
     let (engine, first) = match read {
         Some(read) => {

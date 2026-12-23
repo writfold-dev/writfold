@@ -40,6 +40,7 @@ pub mod report;
 mod rewind;
 mod steer;
 mod tree;
+pub use effect::{READ_ONLY, READ_ONLY_NEXT};
 pub use tree::Tree;
 mod running;
 mod said;
@@ -294,6 +295,8 @@ pub struct Engine {
     pub(crate) digest: crate::digest::Digester,
     /// No operator at the terminal (a script or a pipe): a question is refused.
     no_operator: bool,
+    /// [`crate::event::Setup::program_write`], as last configured.
+    program_write: Option<bool>,
     pub(crate) standings: crate::standings::Standings,
     /// What a child gets and how many may live at once: the owner's
     /// defaults, unless a load test asks for a larger fleet.

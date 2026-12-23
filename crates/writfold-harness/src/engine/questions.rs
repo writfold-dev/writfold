@@ -164,6 +164,7 @@ impl Engine {
         };
         self.own_trees = setup.own_trees;
         self.no_operator = setup.no_operator;
+        self.sit(setup.program_write);
     }
 
     /// A way out the host raised, or what it did with the operator's

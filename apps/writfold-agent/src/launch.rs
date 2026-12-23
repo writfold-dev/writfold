@@ -313,6 +313,10 @@ fn one_prompt(
         session::usage::print(&at, &mut model, &about, out)?;
         return Ok(0);
     }
-    let (code, _) = session::run_with(&at, prompt, &mut model, &mut io::stdout().lock())?;
+    let sitting = absent::Sitting::Program {
+        write: options.write,
+    };
+    let out = &mut io::stdout().lock();
+    let (code, _) = session::run_with(&at, prompt, &mut model, out, sitting)?;
     Ok(code)
 }

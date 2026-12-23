@@ -156,15 +156,19 @@ fn sitting(operator: bool) -> Event {
         standings: Default::default(),
         own_trees: false,
         no_operator: !operator,
+        program_write: None,
     }))
 }
 
 /// What a program that asks to go on with `id` is told, if it may not.
 fn refusal(folder: &Folder, id: &str) -> Result<Option<String>, String> {
     let read = crate::journal::read(&folder.path(id))?.ok_or("no journal")?;
-    Ok(crate::absent::goes_on(id, &read.rows)
-        .err()
-        .map(|why| why.0))
+    let sitting = crate::absent::Sitting::Script;
+    Ok(
+        crate::absent::starts(id, Some(&read.rows), sitting, || false)
+            .err()
+            .map(|why| why.0),
+    )
 }
 
 #[test]

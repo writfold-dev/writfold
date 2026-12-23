@@ -264,6 +264,7 @@ fn what_a_stopped_child_had_written_in_its_own_tree_is_adopted() -> TestResult {
         standings: Standings::default(),
         own_trees: true,
         no_operator: false,
+        program_write: None,
     })));
     session.driver.push(prompt("look at both"));
     session.run(&mut journal, true);
