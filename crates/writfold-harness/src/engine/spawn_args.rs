@@ -58,18 +58,9 @@ pub fn options(args: &str) -> Options {
         }
         skip(&mut chars, char::is_whitespace);
         if chars.peek() == Some(&'[') {
-            chars.next();
-            let mut names = Vec::new();
-            loop {
-                skip(&mut chars, |c| c.is_whitespace() || c == ',');
-                if chars.next_if_eq(&']').is_some() {
-                    break;
-                }
-                let Some(name) = string(&mut chars) else {
-                    return plain();
-                };
-                names.push(name);
-            }
+            let Some(names) = list(&mut chars) else {
+                return plain();
+            };
             if key == "askable" {
                 askable = names;
             }
@@ -101,6 +92,19 @@ pub fn options(args: &str) -> Options {
         model: texts.remove("model"),
         effort: texts.remove("effort"),
         requests,
+    }
+}
+
+/// A JSON array of strings, from its `[`; none if it is not one.
+fn list(chars: &mut std::iter::Peekable<std::str::Chars<'_>>) -> Option<Vec<String>> {
+    chars.next();
+    let mut names = Vec::new();
+    loop {
+        skip(chars, |c| c.is_whitespace() || c == ',');
+        if chars.next_if_eq(&']').is_some() {
+            return Some(names);
+        }
+        names.push(string(chars)?);
     }
 }
 

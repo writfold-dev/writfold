@@ -4,6 +4,7 @@
 //! it the operator's events and draws what comes back. A prompt typed
 //! while a turn runs is held by the engine's own prompt site, as in the
 //! demo; Esc stops the request in flight and the turn.
+use super::models::model_event;
 use super::{
     Live, Make, Msg, looks::Looks, models::Catalogue, report, reports::Reports, sessions::Earlier,
     signin::SignIn,
@@ -313,12 +314,6 @@ fn model(
         None => send(live, model_event(choice)),
     }
     present.clock.mark(Cause::Input);
-}
-
-/// A choice as the journal holds it: its name in full.
-fn model_event(mut choice: ModelChoice) -> Event {
-    choice.id = crate::providers::full(&choice.id);
-    Event::Model(choice)
 }
 
 /// The session `/new` or `/resume ID` opens, or why not now. It is looked at
