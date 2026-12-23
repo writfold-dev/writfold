@@ -192,6 +192,12 @@ impl Engine {
             return false;
         }
         if passed {
+            // No prompt row says it: without this the terminal thinks the
+            // turn is idle, and Esc and leaving would not stop it.
+            out.push(Command::Show(View::AgentStatus {
+                agent,
+                status: "thinking".to_owned(),
+            }));
             out.push(Command::Show(View::Notice {
                 agent,
                 text: "woken: a background task ended".to_owned(),

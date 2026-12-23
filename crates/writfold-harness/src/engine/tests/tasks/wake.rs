@@ -257,3 +257,15 @@ fn a_site_that_refuses_a_woken_turn_leaves_the_note_and_is_not_asked_again() {
     let sent = requests(&at.pass()).join("\n");
     assert!(sent.contains("task 1 ended: exit 0"), "{sent}");
 }
+
+#[test]
+fn a_woken_turn_is_shown_as_working_so_that_it_can_be_stopped() {
+    let mut at = waiting();
+    finish(&mut at);
+    let mut out = at.fact(TaskFact::Wake);
+    out.extend(at.pass());
+    let working = out.iter().any(|command| {
+        matches!(command, Command::Show(View::AgentStatus { agent, .. }) if *agent == MAIN)
+    });
+    assert!(working, "{out:?}");
+}
