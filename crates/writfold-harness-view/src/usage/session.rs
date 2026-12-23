@@ -148,7 +148,7 @@ fn context(out: &mut Vec<Line>, scene: &Scene, about: &About, (none, room): (boo
 /// One row of the table before its cells have a column.
 struct Entry {
     name: (String, Tone),
-    /// The model, when the agent is a child on another than main's.
+    /// The model: main's, or a child's that differs from it.
     model: Option<Named>,
     /// Requests, tokens in, of them cached, tokens out.
     numbers: [String; 4],
@@ -232,7 +232,7 @@ fn table(out: &mut Vec<Line>, scene: &Scene, asked: &[&AgentRow], room: Room) {
             };
             let name = crate::decide::escape(&row.name);
             Entry {
-                model: Named::of(scene, row.agent),
+                model: Named::recorded(scene, row.agent),
                 ..entry((name, tone), &row.spent, cached, true)
             }
         })

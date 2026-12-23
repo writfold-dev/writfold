@@ -10,7 +10,7 @@ pub(crate) const LEAST: usize = 12;
 /// The fewest letters of an id that keep the effort beside it.
 const KEPT: usize = 3;
 
-/// A model that is not the main agent's, ready to be drawn.
+/// A model ready to be drawn in its column.
 #[derive(Clone, Debug, Default, Eq, PartialEq)]
 pub(crate) struct Named {
     /// `kimi`, of `kimi/k3.2-flash`; empty where the id names none.
@@ -50,14 +50,31 @@ impl Named {
     pub(crate) fn of(scene: &Scene, agent: AgentId) -> Option<Self> {
         let choice = scene.other_model(agent)?;
         let main = scene.main_model()?;
+        Some(Named::beside(choice, provider(main)))
+    }
+
+    /// `agent`'s cell in the table of `/usage`, which is a record: main's row
+    /// names the model of its last request, and a child's is empty only on
+    /// that model and effort.
+    pub(crate) fn recorded(scene: &Scene, agent: AgentId) -> Option<Self> {
+        let main = scene.main_ran();
+        let choice = match agent {
+            AgentId::MAIN => main,
+            _ => scene.model_of(agent).filter(|choice| Some(*choice) != main),
+        }?;
+        Some(Named::beside(choice, main.map_or("", provider)))
+    }
+
+    /// `choice`, in a list whose main agent is on `main`'s provider.
+    fn beside(choice: &ModelChoice, main: &str) -> Self {
         let own = provider(choice);
         let id = (choice.id.split_once('/')).map_or(choice.id.as_str(), |(_, id)| id);
-        Some(Named {
+        Named {
             provider: crate::decide::escape(own),
             id: crate::decide::escape(id),
             effort: choice.effort.as_deref().map(crate::decide::escape),
-            elsewhere: own != provider(main),
-        })
+            elsewhere: own != main,
+        }
     }
 
     /// The provider alone: nothing for one on the main agent's.

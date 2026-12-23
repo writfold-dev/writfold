@@ -64,12 +64,21 @@ impl Scene {
         (agent != AgentId::MAIN && choice != main).then_some(choice)
     }
 
+    /// The model of the main agent's last request.
+    pub(crate) fn main_ran(&self) -> Option<&ModelChoice> {
+        self.main_ran.as_ref()
+    }
+
     /// Count what a report added on the model the request named.
     pub(super) fn count_on_model(&mut self, agent: AgentId, now: Spent, before: Spent) {
         let Some((choice, _)) = self.models.get(&agent).or(self.models.get(&AgentId::MAIN)) else {
             return;
         };
+        let choice = choice.clone();
         let one = added(now, before);
+        if agent == AgentId::MAIN && one.requests > 0 {
+            self.main_ran = Some(choice.clone());
+        }
         let sum = self.by_model.entry(choice.id.clone()).or_default();
         sum.requests = sum.requests.saturating_add(one.requests);
         sum.add(one.used);

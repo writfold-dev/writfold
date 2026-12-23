@@ -76,6 +76,11 @@ pub(super) fn operator(key: &str, v: &Value) -> Result<Option<Event>, String> {
             },
         },
         "resumed" => Event::Resumed,
+        "take_back" => Event::TakeBack,
+        "operator_mail" => Event::OperatorMail {
+            to: agent(v, "to")?,
+            text: text(v, "text")?,
+        },
         _ => return Ok(None),
     }))
 }
