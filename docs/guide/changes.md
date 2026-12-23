@@ -8,7 +8,7 @@ This page is for someone pinned to one release who wants to upgrade on purpose. 
 
 A line marked **fix** changed an answer that was wrong; anything depending on the old answer was depending on the fault.
 
-## Unreleased
+## v0.6.0-dev.90
 
 - The agent rows stand in columns: a child's model, where it is not main's, has a column of its own and the words start in the same place on every row. In the table of `/usage`, main's row names the model of its last request. Within a turn a column only grows ([#1130](https://github.com/writfold-dev/writfold/issues/1130)).
 **In the harness**
