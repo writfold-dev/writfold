@@ -4,8 +4,8 @@
 //! under a weakened definition and a gate the plan skipped; the receiver's
 //! own run, with the policy revision's definitions, is accepted; the landed
 //! decision reaches `applied` and `verified`.
+mod own_home;
 use std::path::Path;
-use std::process::Command;
 
 #[path = "scratch/mod.rs"]
 mod scratch;
@@ -22,7 +22,7 @@ fn the_receiver_refuses_the_authors_evidence_then_accepts_its_own() -> Result {
     std::os::unix::fs::symlink(env!("CARGO_BIN_EXE_writfold"), bin.join("writfold"))?;
     let recipe =
         Path::new(env!("CARGO_MANIFEST_DIR")).join("../../docs/guide/recipes/cutover-rehearsal.sh");
-    let out = Command::new("sh")
+    let out = crate::own_home::command("sh")
         .arg(&recipe)
         .arg(&dir)
         .env(

@@ -4,7 +4,6 @@
 //! typed into `run` is judged by the delivery guard, and a candidate that
 //! is already posted is refused.
 use std::path::{Path, PathBuf};
-use std::process::Command;
 use writfold_runtime::testdir::Dir;
 
 type TestResult<T = ()> = Result<T, Box<dyn std::error::Error>>;
@@ -21,7 +20,7 @@ fn put(path: &Path, text: &str) -> TestResult {
 }
 
 fn git(dir: &Path, args: &[&str]) -> TestResult {
-    let status = Command::new("git")
+    let status = writfold_runtime::testdir::command("git")
         .arg("-C")
         .arg(dir)
         .args(["-c", "user.email=t@example.invalid", "-c", "user.name=t"])
@@ -76,7 +75,10 @@ fn world_with(name: &str, route: &str) -> TestResult<(Dir, PathBuf, String, Stri
         .to_owned();
     let post = kb.join("post.sh");
     put(&post, "#!/bin/sh\nprintf '%s' \"$2\" > sent.txt\n")?;
-    Command::new("chmod").arg("+x").arg(&post).status()?;
+    writfold_runtime::testdir::command("chmod")
+        .arg("+x")
+        .arg(&post)
+        .status()?;
     put(&kb.join(".writfold/deliveries/slack-summary.toml"), MODE)?;
     put(
         &kb.join(".writfold/deliveries/guard.toml"),
@@ -142,7 +144,7 @@ fn agent_with(
             "schema = \"writfold-harness/1\"\n[effects]\ndeliver = \"held\"\npublish = \"held\"\n{extra}"
         ),
     )?;
-    let out = Command::new(env!("CARGO_BIN_EXE_writfold-agent"))
+    let out = writfold_runtime::testdir::command(env!("CARGO_BIN_EXE_writfold-agent"))
         .env("HOME", &home)
         .env("TMPDIR", kb.with_file_name("tmp"))
         .current_dir(kb)

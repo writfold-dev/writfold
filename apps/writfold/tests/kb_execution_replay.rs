@@ -1,7 +1,8 @@
 //! Read the same tracked execution trail in two independent clones (#421).
+mod own_home;
 #[test]
 fn execution_replay() -> std::io::Result<()> {
-    let output = std::process::Command::new("python3")
+    let output = crate::own_home::command("python3")
         .args([
             "-I",
             "-c",

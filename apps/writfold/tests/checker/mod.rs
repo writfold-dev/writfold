@@ -13,7 +13,7 @@ pub mod receipts;
 use std::fs;
 use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
-use std::process::{Command, Output, Stdio};
+use std::process::{Output, Stdio};
 
 pub type Result<T = (), E = Box<dyn std::error::Error>> = std::result::Result<T, E>;
 pub const WRITFOLD: &str = env!("CARGO_BIN_EXE_writfold");
@@ -92,7 +92,7 @@ pub fn put(path: &Path, text: &str) -> Result {
 }
 
 pub fn git(dir: &Path, args: &[&str]) -> Result {
-    let ok = Command::new("git")
+    let ok = crate::own_home::command("git")
         .current_dir(dir)
         .env("GIT_CONFIG_GLOBAL", "/dev/null")
         .env("GIT_AUTHOR_NAME", "t")
@@ -158,7 +158,7 @@ pub fn run(root: &Root, args: &[&str], env: &[(&str, &str)], stdin: &str) -> Res
         root.bin().display(),
         std::env::var("PATH").unwrap_or_default()
     );
-    let mut command = Command::new(WRITFOLD);
+    let mut command = crate::own_home::command(WRITFOLD);
     command
         .args(args)
         .current_dir(root.kb())
@@ -205,7 +205,7 @@ pub fn cached_rows(w: &Root) -> Result<Vec<u8>> {
         assert len(files)==1, files\n\
         db=sqlite3.connect('file:'+str(files[0])+'?mode=ro',uri=True)\n\
         print(json.dumps(db.execute('SELECT * FROM cite_checks ORDER BY path,ord').fetchall()))";
-    let out = std::process::Command::new("python3")
+    let out = crate::own_home::command("python3")
         .args(["-c", script])
         .arg(w.kb().join(".git"))
         .output()?;

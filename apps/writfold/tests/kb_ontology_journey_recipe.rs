@@ -11,8 +11,8 @@
 //! #327); the same
 //! judgments, pins and witnesses from a rebuilt index, a fresh clone and an
 //! earlier commit (stage 8).
+mod own_home;
 use std::path::Path;
-use std::process::Command;
 
 #[path = "scratch/mod.rs"]
 mod scratch;
@@ -145,7 +145,7 @@ fn the_journey_runs_on_the_built_binary_and_each_input_drifts_on_its_own() -> Re
     std::fs::create_dir_all(&bin)?;
     std::os::unix::fs::symlink(env!("CARGO_BIN_EXE_writfold"), bin.join("writfold"))?;
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
-    let out = Command::new("sh")
+    let out = crate::own_home::command("sh")
         .arg(root.join("docs/guide/recipes/ontology-journey.sh"))
         .arg(&dir)
         .env(

@@ -7,8 +7,8 @@
 //! original step relies on the record as it was), the record adopted for
 //! that step (allowed again), and the record edited again (a gate's
 //! `premises` stale, the push denied).
+mod own_home;
 use std::path::Path;
-use std::process::Command;
 
 #[path = "scratch/mod.rs"]
 mod scratch;
@@ -25,7 +25,7 @@ fn rehearse() -> Result<String> {
     std::fs::create_dir_all(&bin)?;
     std::os::unix::fs::symlink(env!("CARGO_BIN_EXE_writfold"), bin.join("writfold"))?;
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
-    let out = Command::new("sh")
+    let out = crate::own_home::command("sh")
         .arg(root.join("docs/guide/recipes/rescope-rehearsal.sh"))
         .arg(&dir)
         .env(

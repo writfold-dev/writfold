@@ -3,8 +3,9 @@
 //! does not resolve, a rule the PreToolUse matcher does not show and a
 //! required rule that did not load are findings; the probe writes
 //! nothing; exit 0 when whole, 2 on any finding.
+mod own_home;
 use std::path::{Path, PathBuf};
-use std::process::{Command, Output};
+use std::process::Output;
 
 #[path = "scratch/mod.rs"]
 mod scratch;
@@ -15,7 +16,7 @@ const WRITFOLD: &str = env!("CARGO_BIN_EXE_writfold");
 const RULE: &str = "schema = \"writfold-guard-rule/1\"\nid = \"forge\"\nevent = \"pre-tool-use\"\ntools = [\"mcp__forge__*\"]\nrequire = [\"run.current\"]\naction = \"deny\"\n";
 
 fn git(dir: &Path, args: &[&str]) -> Result {
-    let status = Command::new("git")
+    let status = crate::own_home::command("git")
         .arg("-C")
         .arg(dir)
         .args(["-c", "user.name=t", "-c", "user.email=t@example.invalid"])
@@ -66,7 +67,7 @@ fn world(dir: &Dir, skip: Option<&str>) -> Result<(PathBuf, PathBuf)> {
 }
 
 fn selftest(kb: &Path, hooks: &Path, extra: &[&str]) -> Result<Output> {
-    Ok(Command::new(WRITFOLD)
+    Ok(crate::own_home::command(WRITFOLD)
         .args(["kb", "guard", "selftest", "--hooks"])
         .arg(hooks)
         .arg("--kb")

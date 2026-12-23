@@ -3,6 +3,7 @@
 //! session-start count read a committed check receipt the
 //! way `stale --cached` does, start no checker, and write nothing.
 mod checker;
+mod own_home;
 
 use checker::receipts::{self, commit, max_age, reader};
 use checker::{Result, Root, cached_rows, kb, put, row, run, world};
@@ -122,7 +123,7 @@ fn a_second_clone_shows_the_committed_gone_before_any_local_check() -> Result {
 
 /// `git status --porcelain` of the KB.
 fn status(w: &Root) -> Result<String> {
-    let out = std::process::Command::new("git")
+    let out = crate::own_home::command("git")
         .args(["status", "--porcelain"])
         .current_dir(w.kb())
         .output()?;

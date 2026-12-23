@@ -19,6 +19,8 @@ import termios
 import threading
 import time
 
+import own_home
+
 # These look at the shell's scrollback; the full screen is full_pty.py's.
 os.environ['WRITFOLD_SCREEN'] = 'inline'
 # The tmux server daemonizes: as its reaper this test stays an ancestor of the
@@ -26,8 +28,8 @@ os.environ['WRITFOLD_SCREEN'] = 'inline'
 if sys.platform == 'linux':
     ctypes.CDLL(None).prctl(36, 1)  # PR_SET_CHILD_SUBREAPER
 
-AGENT = os.path.abspath(sys.argv[1])
-WRITFOLD = os.path.abspath(sys.argv[2])
+AGENT = own_home.binary(1)
+WRITFOLD = own_home.binary(2)
 HERE = os.path.dirname(os.path.abspath(__file__))
 FIXTURES = os.path.join(HERE, '..', 'src', 'provider', 'fixtures')
 KEY = 'sk-test-PTY-SENTINEL-0123456789'
