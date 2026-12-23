@@ -48,12 +48,25 @@ impl FirstStart {
 
     /// Open the box once there is something to ask and nothing else holds
     /// the prompt's place: not over a request, a draft or another box.
-    pub fn poll(&mut self, present: &mut Present, scene: &Scene) {
+    pub fn poll(&mut self, present: &mut Present, scene: &Scene, live: &Live) {
         if let Some(looking) = &self.looking {
             match looking.try_recv() {
                 Ok(found) => (self.found, self.looking) = (found, None),
                 Err(TryRecvError::Disconnected) => self.looking = None,
                 Err(TryRecvError::Empty) => {}
+            }
+        }
+        // A folder a command asked for while the box stood or waited is not
+        // asked about again: the box is drawn anew, or not at all.
+        let held = self.asked.as_ref().or(self.found.as_ref());
+        if let Some(held) = held {
+            let now = live.facts.roots.still(held.clone());
+            if now.as_ref() != Some(held) {
+                if self.asked.take().is_some() {
+                    present.close_offer();
+                    present.clock.mark(Cause::Input);
+                }
+                self.found = now;
             }
         }
         if self.found.is_none() || !present.free_for_offer(scene) {

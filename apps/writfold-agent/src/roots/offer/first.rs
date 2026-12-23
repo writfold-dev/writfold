@@ -221,6 +221,19 @@ impl Shared {
         unanswered(&known, found(&home, &tree, machine), (&home, &tree))
     }
 
+    /// What of `first` is still to ask: a look runs beside the session, and
+    /// a folder may have been answered for a command since.
+    pub fn still(&self, mut first: First) -> Option<First> {
+        self.with(|state| {
+            let answered =
+                |f: &PathBuf| state.roots.bind.contains(f) || state.heard.contains_key(f);
+            first.folders.retain(|folder| !answered(folder));
+            first.programs.retain(|(_, folder)| !answered(folder));
+            first.already = state.roots.bind.len();
+        });
+        (!first.folders.is_empty()).then_some(first)
+    }
+
     /// Carry out the answer to the box, and say what was done. Each folder
     /// is looked at again: one that may no longer be shown is neither bound
     /// nor kept as a yes.

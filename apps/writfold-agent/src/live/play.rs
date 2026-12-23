@@ -247,7 +247,7 @@ impl Table<'_> {
             let now_ms = u64::try_from(started.elapsed().as_millis()).unwrap_or(u64::MAX);
             starting.poll((present, &mut scene), live, now_ms);
             present.take_back(&mut scene);
-            first.poll(present, &scene);
+            first.poll(present, &scene, live);
             present.follow_turn(&mut scene, (was_ms, now_ms));
             was_ms = now_ms;
             let (width, height) = self.term.size();

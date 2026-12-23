@@ -68,6 +68,20 @@ fn one_yes_shows_every_folder_and_the_next_start_asks_nothing() -> TestResult {
     Ok(())
 }
 
+/// The look runs beside the session: what was answered for a command while
+/// it did is not asked about again.
+#[test]
+fn what_was_answered_after_the_look_is_not_asked() -> TestResult {
+    let at = at("first-since")?;
+    let machine = machine(&at)?;
+    let shared = session(&at, true);
+    let asked = shared.first(&machine).ok_or("asked")?;
+    assert_eq!(shared.still(asked.clone()), Some(asked.clone()));
+    shared.answer_first(&asked, true);
+    assert_eq!(shared.still(asked), None);
+    Ok(())
+}
+
 #[test]
 fn a_no_is_kept_and_a_session_with_no_operator_asks_nothing() -> TestResult {
     let at = at("first-no")?;
