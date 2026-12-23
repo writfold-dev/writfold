@@ -13,7 +13,19 @@ fn typed(key: Key) -> Key {
         Key::No => Key::Char('n'),
         Key::Other => Key::Char('o'),
         Key::Digit(n) => (char::from_digit(u32::from(n), 10)).map_or(Key::Digit(n), Key::Char),
-        other => other,
+        Key::Up
+        | Key::Down
+        | Key::Left
+        | Key::Right
+        | Key::Next
+        | Key::Prev
+        | Key::Enter
+        | Key::Esc
+        | Key::Char(_)
+        | Key::Backspace
+        | Key::Shorter
+        | Key::Longer
+        | Key::Click(_) => key,
     }
 }
 
@@ -27,7 +39,23 @@ fn meant(key: Key) -> Key {
         Key::Char('k') => Key::Up,
         Key::Char('[') => Key::Shorter,
         Key::Char(']') => Key::Longer,
-        other => other,
+        Key::Char(_)
+        | Key::Up
+        | Key::Down
+        | Key::Left
+        | Key::Right
+        | Key::Next
+        | Key::Prev
+        | Key::Digit(_)
+        | Key::Enter
+        | Key::Esc
+        | Key::Yes
+        | Key::No
+        | Key::Other
+        | Key::Backspace
+        | Key::Shorter
+        | Key::Longer
+        | Key::Click(_) => key,
     }
 }
 
@@ -91,7 +119,21 @@ impl Box {
                     None => self.permission_key(key, ask),
                 };
             }
-            _ => {}
+            Key::Up
+            | Key::Down
+            | Key::Left
+            | Key::Right
+            | Key::Digit(_)
+            | Key::Enter
+            | Key::Esc
+            | Key::Yes
+            | Key::No
+            | Key::Other
+            | Key::Char(_)
+            | Key::Backspace
+            | Key::Shorter
+            | Key::Longer
+            | Key::Click(_) => {}
         }
         Vec::new()
     }
@@ -231,7 +273,16 @@ impl Box {
                 };
                 draft.words = words.clamp(FIRST_WORDS, all);
             }
-            _ => {}
+            Key::Left
+            | Key::Right
+            | Key::Next
+            | Key::Prev
+            | Key::Digit(_)
+            | Key::Char(_)
+            | Key::Backspace
+            | Key::Shorter
+            | Key::Longer
+            | Key::Click(_) => {}
         }
         Vec::new()
     }
@@ -319,7 +370,18 @@ impl Box {
                     _ => {}
                 }
             }
-            _ => {}
+            Key::Left
+            | Key::Right
+            | Key::Next
+            | Key::Prev
+            | Key::Yes
+            | Key::No
+            | Key::Other
+            | Key::Char(_)
+            | Key::Backspace
+            | Key::Shorter
+            | Key::Longer
+            | Key::Click(_) => {}
         }
         Vec::new()
     }
@@ -365,7 +427,20 @@ impl Box {
                     return self.submit();
                 }
             }
-            _ => {}
+            Key::Left
+            | Key::Right
+            | Key::Next
+            | Key::Prev
+            | Key::Digit(_)
+            | Key::Enter
+            | Key::Yes
+            | Key::No
+            | Key::Other
+            | Key::Char(_)
+            | Key::Backspace
+            | Key::Shorter
+            | Key::Longer
+            | Key::Click(_) => {}
         }
         Vec::new()
     }

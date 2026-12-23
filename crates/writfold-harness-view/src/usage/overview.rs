@@ -38,12 +38,12 @@ fn activity(about: &About, width: usize, room: Room) -> Vec<Line> {
     let inner = Room { width, ..room };
     // A heading ends two cells inside the room it is given: the block's edge.
     let edged = Room {
-        width: width + MARGIN,
+        width: width.saturating_add(MARGIN),
         ..room
     };
     let right = match &about.record {
         Record::Read(past) => days::spanned(past, width),
-        _ => Vec::new(),
+        Record::Reading | Record::Off | Record::Unreadable(_) => Vec::new(),
     };
     let mut out = vec![titled("Activity", &right, edged)];
     if let Some(why) = &about.unrecorded {
@@ -63,7 +63,7 @@ fn activity(about: &About, width: usize, room: Room) -> Vec<Line> {
 /// A name in its column and what is said of it; on a narrow row, under it.
 fn named(out: &mut Vec<Line>, name: &str, tone: Tone, text: &str, room: Room) {
     let mut line = Line::new(tone, padded(name, NAME, room));
-    if NAME + cells(text, room) <= room.width {
+    if cells(text, room).saturating_add(NAME) <= room.width {
         line.push(Tone::Plain, text);
         out.push(line);
     } else {
@@ -132,7 +132,7 @@ fn briefly(record: &Record) -> Option<&'static str> {
 fn limits(about: &About, room: Room) -> Vec<Line> {
     // A heading ends two cells inside the room it is given: the block's edge.
     let edged = Room {
-        width: room.width + MARGIN,
+        width: room.width.saturating_add(MARGIN),
         ..room
     };
     // Beside the calendar the tab row already names the sign-in.

@@ -183,7 +183,8 @@ pub(super) fn row(boxed: &Box, asks: &[AskRow], room: Room) -> Line {
             text = text.replace("←→", "left/right");
         }
         let gap = if index > 0 { 3 } else { 0 };
-        let need = text.chars().map(room.measure).sum::<usize>() + gap;
+        // A hint is a few cells, so nothing saturates.
+        let need = (text.chars().map(room.measure).sum::<usize>()).saturating_add(gap);
         if used.saturating_add(need) > room.width {
             break;
         }
