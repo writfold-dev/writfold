@@ -32,6 +32,7 @@ mod resume;
 mod rungs;
 mod session;
 mod shares;
+mod shown;
 mod steer;
 mod stopped;
 mod wayout;
