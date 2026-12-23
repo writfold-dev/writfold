@@ -152,7 +152,10 @@ impl Engine {
                 self.raise(agent, pos, call, wait, out);
             }
             BatchOutput::Call(turn::Output::Dispatch(_)) => self.dispatch(agent, pos, out),
-            BatchOutput::Answered(_) => self.pump(agent, out),
+            BatchOutput::Answered(_) => {
+                self.show_answered(agent, pos, out);
+                self.pump(agent, out);
+            }
             // Everything else is the batch's own, never a call's.
             BatchOutput::Call(_)
             | BatchOutput::Reject
