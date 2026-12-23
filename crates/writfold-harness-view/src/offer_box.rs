@@ -46,6 +46,9 @@ pub struct Reading {
     focus: Option<usize>,
     scroll: usize,
     seen_end: bool,
+    /// Something was typed that is no answer: a prompt, maybe, so no letter
+    /// or Enter answers until an arrow or a press says the box is meant.
+    typing: bool,
 }
 
 impl Offer {
@@ -70,6 +73,20 @@ impl Offer {
 
     /// Take one key. No letter or digit answers by itself.
     pub fn key(&mut self, key: &Key) -> Option<Choice> {
+        match key {
+            Key::Up | Key::Down | Key::Click(_) => self.reading.typing = false,
+            Key::Yes | Key::No | Key::Char('y' | 'n') | Key::Digit(_) | Key::Enter
+                if self.reading.typing =>
+            {
+                return None;
+            }
+            Key::Char('y' | 'n') => {}
+            Key::Char(_) | Key::Backspace => {
+                self.reading.typing = true;
+                self.reading.focus = Some(1);
+            }
+            _ => {}
+        }
         match key {
             Key::Enter => return self.chosen(self.at()),
             Key::Esc => return Some(Choice::Later),
@@ -207,11 +224,11 @@ impl Offer {
             push(&mut out, room, line);
         }
         push(&mut out, room, Line::new(Tone::Faint, "╰─"));
-        for row in layout::wrap(
-            "enter answers · esc asks again next time",
-            width,
-            room.measure,
-        ) {
+        let hint = match self.reading.typing {
+            true => "typing does not answer: ↑ or ↓ first · esc asks again next time",
+            false => "enter answers · esc asks again next time",
+        };
+        for row in layout::wrap(hint, width, room.measure) {
             push(&mut out, room, Line::new(Tone::Dim, format!("   {row}")));
         }
         out

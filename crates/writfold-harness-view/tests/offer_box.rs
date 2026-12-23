@@ -89,3 +89,20 @@ fn it_starts_on_no_and_yes_waits_for_the_last_folder() {
     assert_eq!(offer.key(&Key::Char('n')), None, "n answers nothing alone");
     assert_eq!(offer.key(&Key::Enter), Some(Choice::No));
 }
+
+#[test]
+fn a_prompt_typed_into_the_box_answers_nothing() {
+    for typed in ["okay", "say yes", "fix issue 12", "why"] {
+        let mut offer = offer();
+        text(&mut offer, 80, 60);
+        for c in typed.chars() {
+            let key = c.to_digit(10).and_then(|n| u8::try_from(n).ok());
+            let key = key.map_or(Key::Char(c), Key::Digit);
+            assert_eq!(offer.key(&key), None, "{typed}");
+        }
+        assert_eq!(offer.key(&Key::Enter), None, "{typed}");
+        assert!(text(&mut offer, 80, 60).contains("typing does not answer"));
+        offer.key(&Key::Up);
+        assert_eq!(offer.key(&Key::Enter), Some(Choice::Yes), "{typed}");
+    }
+}

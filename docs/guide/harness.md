@@ -309,7 +309,9 @@ the project's own files (`Cargo.toml`, `package.json`, `pyproject.toml`,
 `requirements.txt`, `.venv`; `rg`, `gh` and `writfold` always), looked for on
 your `PATH` and never run. The box names each program's folder and every
 folder a yes would show, and it starts on No; `y` moves to Yes, which waits
-until the last row was on the screen, and Enter answers. A yes is kept as
+until the last row was on the screen, and Enter answers. Anything else typed
+puts it back on No and nothing answers until ↑ or ↓, so that a prompt typed
+into the box grants nothing. A yes is kept as
 above. A no is kept too, in `~/.config/writfold/refused-tool-roots`: delete
 its lines to be asked again. `esc` keeps nothing, so the next start asks. A
 later start asks only about a folder never answered, for example after your
