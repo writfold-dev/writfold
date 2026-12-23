@@ -166,3 +166,43 @@ fn a_stopped_child_with_a_tree_of_its_own_names_adopt() {
         "{rows:?}"
     );
 }
+
+/// The first child's report is released as soon as it fails, before the
+/// stop: it stays that spawn's result, and the note still lists the child.
+///
+/// `spec/HarnessFleet.tla` needs nothing for any of this: a stopped spawn's
+/// result there is the one word `stopped`, and it still is one result. What
+/// the words add (the number, the calls made, where to read) is text of
+/// that result, and the model has no next turn to carry a note into.
+#[test]
+fn a_child_that_failed_before_the_stop_is_listed_as_failed() {
+    let mut engine = started();
+    let kids = two_at_work(&mut engine);
+    let mut all = engine.step(Event::ModelFailed {
+        agent: kids[0],
+        reason: "the model is away".into(),
+    });
+    while let Some(agent) = all.iter().find_map(|command| match command {
+        Command::Count { agent } => Some(*agent),
+        _ => None,
+    }) {
+        all.retain(|command| !matches!(command, Command::Count { agent: a } if *a == agent));
+        all.extend(engine.step(Event::Counted {
+            agent,
+            tally: Default::default(),
+        }));
+    }
+    settle(&mut engine, all);
+    let rows = heard(&mut engine);
+    assert!(rows[0].contains("the model is away"), "{rows:?}");
+    assert!(rows[1].starts_with("stopped: "), "{rows:?}");
+    let listed = format!(
+        "main/one (agent {}) failed, read agent:{}",
+        kids[0].0, kids[0].0
+    );
+    assert!(
+        rows.iter()
+            .any(|r| r.starts_with("[stopped]") && r.contains(&listed)),
+        "{rows:?}"
+    );
+}
