@@ -1,6 +1,6 @@
 # Paths in the prompt
 
-Type `@`, get a list of files that narrows as you type, pick one: the path is in the prompt and the file goes to the model with it. This is a proposal of 23 December 2026. None of it is built, and there is no issue or RFC for it yet. It is the sibling of the [command list](commands.md#list): the same place under the prompt, the same eight rows, the same keys.
+Type `@`, get a list of files that narrows as you type, pick one: the path is in the prompt and the file goes to the model with it. Planned: none of it is built. The decisions are in the [RFC](../rfcs/2026-12-23-paths-in-the-prompt.md), accepted on 23 December 2026; where this page and the RFC differ, the RFC holds. It is the sibling of the [command list](commands.md#list): the same place under the prompt, the same eight rows, the same keys.
 
 ![The main frames on one sheet](paths/onepage.svg)
 
@@ -32,29 +32,30 @@ Claude Code also adds the `CLAUDE.md` files of the folders above a file named wi
 
 **What the design rests on**
 
-- The harness's own `Read` gives the limits (2,000 lines or 256 KiB), the receipt and the ledger row, and the search's walk gives the names (200,000 entries or 20 seconds). Both exist.
-- An attached file is judged at `pre-tool` as a `Read` is. If it were not, `@` would be a way around a rule.
-- A word is a path when it was picked, or when at sending it names a file or folder that exists. Typed and pasted paths therefore work without the list.
+- A path is made by a pick: Enter or Tab on a row, or a space after a word that is exactly a row's name. Nothing else makes one. A pasted `@~/notes.md`, a recalled prompt and a word the list was closed on with Esc are text, and no file is read for them. To make a pasted word a path, edit it: the list opens on it.
+- Each path is one call the harness makes when the prompt goes to the model: `read` for a file, `search` for a folder's names. The call is judged at `pre-tool`, recorded and given a receipt like any call of the model's, so a deny rule, a question and the ledger hold for it. Nothing reads a file beside that road.
+- The reads of one prompt go one at a time, in the prompt's order. `read` gives the limits (2,000 lines or 256 KiB a file), and the search's walk gives the names (200,000 entries or 20 seconds).
+- The names are walked once, away from the keys, and each letter narrows what is already held. No key waits for the disk.
+- What was attached stands after the prompt in the conversation and is never rewritten, so the start of a request stays as it was.
 - The words the model is told are the words in the transcript.
 
-**Open decisions**
+**Decided** (the RFC has the reasons)
 
-| # | Question | Recommended |
+| # | Question | Decided |
 |---|---|---|
-| 1 | Does the content go with the prompt, or only the path? | The content, as one `Read` by the harness. It saves a request and is what Claude Code does. Only the path when it is not text |
-| 2 | How much may one prompt attach? | Each file as a `Read` allows, and 256 KiB in all. Past that, the path only, and the row says so |
-| 3 | When is a file read? | When the message is sent to the model, so a queued one is not stale |
-| 4 | Does `Enter` on a list ever send? | No. One more `Enter` is cheaper than a prompt sent by mistake |
+| 1 | Does the content go with the prompt, or only the path? | The content, as one `read` call the harness makes. Only the path when it is not text |
+| 2 | How much may one prompt attach? | Eight paths and 256 KiB in all, each file as a `read` allows. The file that passes the total gives its first lines and says `partial`; a path after that gives its name only, and the row says so |
+| 3 | When is a file read? | When the prompt goes to the model, so a queued one is not stale |
+| 4 | Does `Enter` on a list ever send? | No |
 | 5 | What does a bare `@` list? | Changed files, then files this session read or edited, then the top of the project |
 | 6 | How are lines written? | `:10-40`, and `#10-40` is taken too |
 | 7 | How is an ignored file reached? | By typing its folder or its whole name. No setting, no extra key |
-| 8 | A path outside the project? | Ask when the prompt is sent, starting on No. No wider grant from this box |
+| 8 | A path outside the project? | The box that already asks about a folder outside the work tree, with its answers. It starts on No. There is no way back to the editor from it: the prompt is already sent |
 | 9 | A file that is gone or refused: is the prompt held back? | No. It is sent, and you and the model are both told |
-| 10 | Which tone has a picked path? | The host tone, periwinkle: the harness will act on it. This widens its meaning in [palette.md](palette.md) and adds no tone, but it needs the owner's yes |
-| 11 | Pictures? | Path only until a model request can carry one; then the same row says `complete` |
-| 12 | `@` in mail to a child agent? | Later. The first version is the prompt to main |
-
-**To settle when it is built:** in ASCII the harness writes `…` as `~` today. A path that lost its front would then start with `~/` and read as the home folder, so the list needs `...` there, as [the last frame](#ascii) draws it.
+| 10 | Which tone has a picked path? | The host tone, periwinkle. Its meaning in [palette.md](palette.md) widens to "what the harness did itself, or will do when the prompt is sent"; no tone is added |
+| 11 | Pictures? | Path only until a model request can carry one |
+| 12 | `@` in mail to a child agent? | Not planned yet. The prompt to main only |
+| 13 | In ASCII, how is a cut path written? | With `...` at its front. `…` is `~` there, and `~/src` would read as the home folder; this holds for every list that cuts a path |
 
 ## at | Just typed @ | planned | What stands in the list before any letter. Claude Code does not document what it lists here, so the order is ours. | sheet
 First the files most likely meant: the ones changed in the work tree, then the ones this session read or edited, newest first. Then the top of the project, folders before files. The right cell says why a row is there. Enter only puts a path in the prompt, so Enter on a list nobody read sends nothing.
@@ -245,7 +246,7 @@ x {f:│}  {ac:gpt-6.3-astra}{f: · }{dim:Using ChatGPT plan}{f: · }{dim:auto}{
 x {f:╰─} {ac:» idle}{dim: · alt+enter a new line · ctrl+c clear}
 
 ## sent | What the model was given | planned | Claude Code puts a file's content, and for a folder its listing, in the conversation. The same here, with a receipt for each. | sheet
-The sent prompt keeps its words. Under it one host block says what went with it: the harness read these, the model did not have to ask. Each row is the receipt a `Read` would have, with the coverage first. A folder gives the names in it, not what the files hold. Ctrl+O shows the text itself.
+The sent prompt keeps its words. Under it one host block says what went with it: the harness read these, the model did not have to ask. Each row is the receipt of the call the harness made, with the coverage first: a `read` for a file, a `search` for a folder, which gives the names in it and not what the files hold. Ctrl+O shows the text itself.
 x {band}{dim:❯} Why does {ho:@src/config.rs:88-96} disagree with {ho:@docs/timeouts.md}? The callers are in {ho:@src/net/}
 h ◆ Attached(3 paths) · read when the prompt was sent
 x   {f:⎿} src/config.rs:88-96     {am:partial · L88-L96 · 169 lines left · ledger:read:src/config.rs}
@@ -266,14 +267,13 @@ x {f:│}  {ac:gpt-6.3-astra}{f: · }{dim:Using ChatGPT plan}{f: · }{dim:auto}{
 x {f:╰─} {ac:» idle}{dim: · esc esc rewind · ctrl+o output · ctrl+c clear, twice to exit}
 
 ## sentnot | What could not go with it | planned | Claude Code sends only the path of a file its reader refuses, and leaves out what a deny rule matches. Saying each case in the transcript is ours. | sheet
-The prompt is always sent, and the model is told the same words as you. A file over the limit of a `Read` (2,000 lines or 256 KiB) gives its first part. An image or a file that is not text gives its path. A file that has gone is red. A word with a `/` that names nothing is said once, dim, because it may be a typing error. A rule's deny has the four parts every refusal has.
+The prompt is always sent, and the model is told the same words as you. A file over the limit of a `read` (2,000 lines or 256 KiB) gives its first part. An image or a file that is not text gives its path. A file that has gone is red. A word that was never picked, like `@types/node` here, is text: nothing is read and nothing is said. A rule's deny has the four parts every refusal has.
 x {band}{dim:❯} Compare {ho:@logs/run-0412.txt} with {ho:@docs/flow.png}, {ho:@fixtures/slow.bin} and {ho:@src/old.rs} for @types/node
 h ◆ Attached(1 of 4 paths) · read when the prompt was sent
 x   {f:⎿} logs/run-0412.txt     {am:partial · L1-L2000 · 11204 lines left · ledger:read:logs/run-0412.txt}
 x   {f:⎿} docs/flow.png         {dim:path only · an image, 48 KB: pictures are not sent to the model yet}
 x   {f:⎿} fixtures/slow.bin     {dim:path only · not text, 2.1 MB}
 x   {f:⎿} src/old.rs            {err:✗ not attached: the file is gone since you picked it}
-x   {f:⎿} @types/node           {dim:sent as typed: no such path here}
 
 ~ a rule denies the read
 x {band}{dim:❯} Is the key in {ho:@deploy/prod.env} still used?
@@ -283,8 +283,8 @@ p     a deployed key is never given to a model
 d     rule  .writfold/guards/secrets-stay-local.toml
 y     next: none for this file: ask about it without attaching it
 
-## outside | A path outside the project | planned | Claude Code takes absolute paths too. Asking first is ours: a pasted text can hold a path nobody meant to send.
-Typing `@~/`, `@/` or `@../` lists that folder; the names are for you and are not sent. Enter on the prompt then asks before the file is read. The box starts on No, and No sends the prompt with the path as text. A folder that was already allowed is not asked about again.
+## outside | A path outside the project | planned | Claude Code takes absolute paths too. Asking first is ours.
+Typing `@~/`, `@/` or `@../` lists that folder; the names are for you and are not sent. When the prompt goes to the model, the box that asks about a folder outside the work tree asks before the file is read. It starts on No, and No leaves the path as text. The prompt is already sent by then, so no answer goes back to the editor. A folder you allowed for the session is not asked about again; one that holds a sign-in is asked about each time.
 ~ the list, one folder at a time
 =
 x {ac:❯} Does it match @~/notes/li█
@@ -297,16 +297,16 @@ x {f:│}  {ac:gpt-6.3-astra}{f: · }{dim:Using ChatGPT plan}{f: · }{dim:auto}{
 x {f:╰─} {ac:» idle}{dim: · ↑↓ move · enter pick · tab complete · esc close}
 
 ~ after Enter on the prompt
-x {f:╭─ }{here:  ! prompt · file  }{>}{dim:1 request}
+x {f:╭─ }{here:  ? main · folder  }{>}{dim:1 request}
 x {f:│}
 x {f:│}  {b:Your prompt names a file outside the project. Give it to the model?}
 x {f:│}
 x {f:│}  {dim:reads    }~/notes/limits.md  {dim:38 lines}
 x {f:│}  {dim:without  }the prompt is sent with the path as text, and the model cannot read it
 x {f:│}
-x {f:│}    {dim:1}  {ok:Yes     }{dim:attach this file, once}
-x {focus}{f:│}  {ac:❯} {dim:2}  {err:No      }send the prompt without it
-x {f:│}    {dim:3}  {b:Back    }{dim:send nothing, and edit the prompt}
+x {f:│}    {dim:1}  {ok:Yes     }{dim:read this file, once}
+x {f:│}    {dim:2}  {ok:Yes     }{dim:and read ~/notes without asking, until this session ends}
+x {focus}{f:│}  {ac:❯} {dim:3}  {err:No      }the prompt goes without it
 x {f:│}
 x {f:╰─ }{dim:↑↓ move · enter sends No · y yes · n no · esc no}
 x {f:╭─} ~/work/harbor{f: · }{dim:fix/timeout-default}{f: · }{dim:2 changed}{>}{f:s-20261223-a41c}
