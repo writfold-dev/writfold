@@ -81,7 +81,12 @@ impl Shared {
             state.roots = roots;
             let Some(home) = home else { return };
             let tree = std::fs::canonicalize(tree).unwrap_or_else(|_| tree.to_owned());
-            for folder in kept(&home, &tree) {
+            for folder in kept(&home, &tree, false) {
+                state
+                    .heard
+                    .insert(folder, hear(Heard::Nothing, true, false));
+            }
+            for folder in kept(&home, &tree, true) {
                 let heard = hear(Heard::Nothing, true, true);
                 state.heard.insert(folder.clone(), heard);
                 if binds(fits(&folder, &home, &tree, &state.roots), heard) {
@@ -185,7 +190,7 @@ impl Shared {
             if shown.is_empty() {
                 return Some("nothing was added; commands see what they saw".to_owned());
             }
-            let saved = keep(&home, &tree, &shown);
+            let saved = keep(&home, &tree, &shown, true);
             let named = named(&shown, &home);
             for folder in shown {
                 bind(&mut state.roots, folder);
@@ -242,12 +247,24 @@ fn folders(file: &Path, home: &Path) -> Vec<PathBuf> {
     found
 }
 
+/// The folders under home on the links of `file`, and what it loads from
+/// beside them: what a box names for one program.
+fn beside_links(file: &Path, home: &Path) -> Vec<PathBuf> {
+    let chain = folders(file, home);
+    let loads = loads::beside(file, &chain, home);
+    let mut all: Vec<PathBuf> = (chain.into_iter())
+        .filter(|folder| !loads.iter().any(|whole| folder.starts_with(whole)))
+        .collect();
+    all.extend(loads);
+    all
+}
+
 fn bind(roots: &mut Roots, folder: PathBuf) {
     if roots.bind.contains(&folder) {
         return;
     }
     cargo::point(roots, &folder);
-    if !loads::holds_no_program(&folder) && !cargo::is_registry(&folder) {
+    if !loads::holds_no_program(&folder) && !cargo::is_registry(&folder) && folder.is_dir() {
         roots.path.push(folder.clone());
     }
     // `fits` saw every entry and found no credential file.
@@ -282,14 +299,15 @@ fn question(words: &str) -> Question {
     }
 }
 
-fn file(home: &Path) -> PathBuf {
-    state_dir(home).join("added-tool-roots")
+fn file(home: &Path, yes: bool) -> PathBuf {
+    let name = if yes { "added" } else { "refused" };
+    state_dir(home).join(format!("{name}-tool-roots"))
 }
 
-/// The folders said yes to in `tree`: one `tree<TAB>folder` a line, and only
+/// The folders said yes to in `tree`, or said no to: one `tree<TAB>folder` a line, and only
 /// a folder that still is what its line names.
-fn kept(home: &Path, tree: &Path) -> Vec<PathBuf> {
-    let text = std::fs::read_to_string(file(home)).unwrap_or_default();
+fn kept(home: &Path, tree: &Path, yes: bool) -> Vec<PathBuf> {
+    let text = std::fs::read_to_string(file(home, yes)).unwrap_or_default();
     (text.lines())
         .filter_map(|line| line.split_once('\t'))
         .filter(|(of, _)| Path::new(of) == tree)
@@ -300,7 +318,7 @@ fn kept(home: &Path, tree: &Path) -> Vec<PathBuf> {
 
 /// One line of the file is one answer, so a path with a control character in
 /// it is not written.
-fn keep(home: &Path, tree: &Path, folders: &[PathBuf]) -> std::io::Result<()> {
+fn keep(home: &Path, tree: &Path, folders: &[PathBuf], yes: bool) -> std::io::Result<()> {
     let split = |path: &Path| path.to_string_lossy().chars().any(char::is_control);
     if split(tree) || folders.iter().any(|folder| split(folder)) {
         return Err(std::io::Error::new(
@@ -312,7 +330,7 @@ fn keep(home: &Path, tree: &Path, folders: &[PathBuf]) -> std::io::Result<()> {
     let mut out = std::fs::OpenOptions::new()
         .create(true)
         .append(true)
-        .open(file(home))?;
+        .open(file(home, yes))?;
     for folder in folders {
         writeln!(out, "{}\t{}", tree.display(), folder.display())?;
     }
@@ -320,7 +338,9 @@ fn keep(home: &Path, tree: &Path, folders: &[PathBuf]) -> std::io::Result<()> {
 }
 
 mod cargo;
+mod first;
 mod loads;
 pub use cargo::only_the_registry;
+pub use first::{First, Machine};
 #[cfg(test)]
 mod tests;

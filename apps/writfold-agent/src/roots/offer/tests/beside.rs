@@ -50,7 +50,7 @@ fn the_lib_beside_the_real_program_is_named_and_shown_and_no_more() -> TestResul
 fn a_yes_from_before_asks_about_the_lib_alone() -> TestResult {
     let at = at("lib-later")?;
     let (link, bin, lib) = installed(&at)?;
-    super::super::keep(&at.home, &at.tree, &[at.home.join(".local/bin"), bin])?;
+    super::super::keep(&at.home, &at.tree, &[at.home.join(".local/bin"), bin], true)?;
     let shared = session(&at, true);
     let words = asked(&shared, 1, &link).ok_or("asked")?;
     assert!(

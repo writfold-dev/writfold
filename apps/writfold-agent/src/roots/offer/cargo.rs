@@ -30,13 +30,22 @@ pub(super) fn is_registry(folder: &Path) -> bool {
 /// `CARGO_HOME`, and not when a root shows the cargo home or what holds it:
 /// cargo could not write there.
 pub(super) fn point(roots: &mut Roots, folder: &Path) {
-    let Some(home) = home_of(folder) else { return };
-    let passed = roots.env.iter().any(|(name, _)| name == VARIABLE);
+    // Rustup is pointed the same way, by its settings file.
+    let rustup = (folder.ends_with("settings.toml"))
+        .then(|| folder.parent())
+        .flatten()
+        .filter(|rustup| rustup.join("toolchains").is_dir());
+    let (variable, home) = match (home_of(folder), rustup) {
+        (Some(cargo), _) => (VARIABLE, cargo),
+        (None, Some(rustup)) => ("RUSTUP_HOME", rustup.to_owned()),
+        (None, None) => return,
+    };
+    let passed = roots.env.iter().any(|(name, _)| name == variable);
     if passed || roots.bind.iter().any(|root| home.starts_with(root)) {
         return;
     }
     if let Some(home) = home.to_str() {
-        roots.env.push((VARIABLE.to_owned(), home.to_owned()));
+        roots.env.push((variable.to_owned(), home.to_owned()));
     }
 }
 
