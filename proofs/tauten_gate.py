@@ -30,6 +30,13 @@ After a passing build it also runs proofs/Total.lean, which lists the
 theorems of tauten's total shape (`∀ args, f args ⦃ _ ⦄`, no hypotheses), as
 `total` lines. Nothing here decides an outcome, and a stage that gate.sh did
 not reach is reported `fail`, never `ok`. The exit status is gate.sh's.
+
+A failed core mutant (laws/core_mutants.py) is reported as a `survived`
+mutant line, but no claim lists a core mutant and tauten records claims whose
+own mutants were killed, so the line alone would not stop a record. When the
+core mutant stage fails, a failed `preflight` stage is reported too: tauten
+then writes nothing and exits 1, and the record does not move past a core
+mutant that was not rejected.
 """
 from pathlib import Path
 import json
@@ -48,6 +55,9 @@ FILES = re.compile(r"^MUTANT-FILES (?P<name>\S+) (?P<json>\{.*\})$", re.M)
 KILLED = re.compile(r"^calibration: (?P<name>\S+) rejected by (?P<broken>.+)$", re.M)
 FAILED = re.compile(r"^FAIL (?P<name>[\w-]+): (?P<detail>.+)$", re.M)
 NOT_RUN = re.compile(r"^NOT-RUN ", re.M)
+CORE_FAILED = re.compile(r"^FAIL core (?P<name>[\w-]+): (?P<detail>.+)$", re.M)
+# The stamp gate.sh prints when the core mutant stage starts, the last one.
+CORE_STAGE = "] core mutants"
 # The stamp gate.sh prints when a stage starts, which means the one before passed.
 REACHED = {
     "extract": "drift check against proofs/Extracted",
@@ -79,6 +89,18 @@ def tools_report() -> None:
             emit(tool=name, identity=text)
 
 
+def core_failure(output: str, status: int) -> None:
+    """Report a failed core mutant stage, so that tauten records nothing."""
+    if status == 0 or CORE_STAGE not in output:
+        return
+    names = []
+    for match in CORE_FAILED.finditer(output):
+        names.append(match.group("name"))
+        emit(mutant=match.group("name"), status="survived", detail=match.group("detail"))
+    what = ", ".join(names) or "see the gate's output"
+    emit(stage="preflight", status="fail", detail=f"the core mutant stage failed: {what}")
+
+
 def main() -> int:
     tools_report()
     missing = [tool for tool in ("charon", "aeneas", "lake", "python3") if shutil.which(tool) is None]
@@ -98,6 +120,7 @@ def main() -> int:
         lines.append(line)
     status = gate.wait()
     output = "".join(lines)
+    core_failure(output, status)
 
     for stage, stamp in REACHED.items():
         reached = stamp in output
