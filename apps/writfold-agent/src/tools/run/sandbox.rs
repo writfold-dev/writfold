@@ -54,7 +54,7 @@ impl<'a> Program<'a> {
 /// The folders on the sandbox's own `PATH`, in order.
 pub fn dirs(roots: &crate::roots::Roots) -> Vec<PathBuf> {
     let standard = ["/usr/local/bin", "/usr/bin", "/bin"].map(PathBuf::from);
-    roots.tools().path.into_iter().chain(standard).collect()
+    roots.search_path().into_iter().chain(standard).collect()
 }
 
 /// The first program called `name` in `dirs`.
