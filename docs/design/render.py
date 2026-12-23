@@ -361,6 +361,10 @@ def svg(lines, width=WIDTH, title=''):
             if behind:
                 inset = 1 if behind[0] == PAL['fg'] else 0  # a tab fills its cells, a selection leaves a hair
                 back.append(f'<rect x="{x + col * CW:.1f}" y="{top + inset}" width="{len(data) * CW:.1f}" height="{LH - 2 * inset}" fill="{behind[0]}"/>')
+            for n, sign in enumerate(data):  # few fonts have this sign, so it is drawn
+                if sign == '⎿':
+                    text.append(f'<path d="M{x + (col + n + .4) * CW:.1f} {top + 2}v11h{CW * .6:.1f}" fill="none" stroke="{color}" stroke-width="1.3"/>')
+            data = data.replace('⎿', ' ')
             if data.strip():
                 weight = ' font-style="italic"' if bold == 'slant' else ' font-weight="700"' if bold else ''
                 spans.append(f'<tspan x="{x + col * CW:.1f}" fill="{color}"{weight}>{e(data)}</tspan>')

@@ -40,7 +40,7 @@ and the diagram in the RFC's "The frame".
 - **The status box is three lines**, open on the right (#949): where
   the session is (the folder, the branch, `clean` or `N changed`, `ahead N`, `behind N`, and the
   session id at the right edge), then what it is (model, sign-in, mode, `ctx N%` with its meter,
-  agents, tasks, `owes:`, uncertain calls), then what it is doing (`»`) and its live keys. No line
+  what is left of the provider's limit (planned), agents, tasks, `owes:`, uncertain calls), then what it is doing (`»`) and its live keys. No line
   wraps. See [status.md](status.md).
 - **The place is read, never watched.** The state of the work tree is read after a call that can
   change it and when a turn ends, with a limit of two seconds, and never on a timer. `clean` is
@@ -161,7 +161,16 @@ From the [usage limits RFC](../rfcs/2026-12-22-usage-limits-and-activity.md); dr
 - **A meter is `▰▱`**, amber on faint, as the context meter is. It shows a share the provider
   stated, or a share of counts the harness summed, and the row says which. No cell is lit at 0 and
   all are lit only at 100%, so the meter never says "empty" or "full" unless the number does.
-  Colour marks no threshold.
+  Colour marks no threshold, but for what is left (next).
+- **The context meter fills, a limit's meter empties.** The context meter shows what is used. The
+  meter of a provider's limit shows what is **left**, and the words `38% left` always stand beside
+  it, so the two are never told apart by the cells alone. From 20% left the number and the cells are
+  in the warning tone, and at 0% the row is red with its reset. Planned, as is the next rule; drawn
+  in [providers.md](providers.md#usage).
+- **What is left always stands on the status line**, when it was stated: dim, for the longest window
+  of the session's provider (`weekly 38% left`). A shorter window with less than 20% left takes its
+  place. On a narrow line the dim form gives way right after the context meter's cells; the
+  yellow and the red form never do ([providers.md](providers.md#status)).
 - **A day is one cell, and its level is always in its shape.** With tones: a square, small for
   the lower two quarters and large for the upper two, in four amber steps (`▪ ▪ ■ ■`). Without
   colour or in sixteen colours: a bar whose height is the quarter (`▁ ▃ ▅ ▇`). In ASCII: the digit
@@ -206,8 +215,10 @@ in [commands.md](commands.md#markdown), and the
   refusal's parts wrap and are never cut. The prompt wraps by cell.
 - **No chrome row wraps.** In the status box the place line drops the session id, ahead and behind,
   the folder down to its last name, then cuts the branch; the facts line drops the meter's cells
-  (`ctx N%` stays), then the agent count. `owes:`, `uncertain` and a warning are never dropped. The
-  last line drops whole hints from the right, never half a hint.
+  (`ctx N%` stays), then the agent count. Planned with several providers: the dim share left goes
+  right after the cells, then the agent count, then the sign-in, and `ctx N%` only for a red
+  `weekly 0% left` with its reset. `owes:`, `uncertain`, a warning, and a yellow or red share left
+  are never dropped. The last line drops whole hints from the right, never half a hint.
 - **An agent row gives up its words, not its numbers** (#947). The words are cut, then the word `tokens` goes, then the request count. The time and the
   token count are whole from 40 columns, and the mail flag at every width.
 - **A box wraps inside its left edge**, and a command is never cut: the operator must see all of

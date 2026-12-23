@@ -1,14 +1,16 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="876" height="190" viewBox="0 0 876 190" role="img" aria-label="The status line without colour, and in ASCII: &quot;left&quot; and the number carry it.">
-<title>The status line without colour, and in ASCII: &quot;left&quot; and the number carry it.</title>
-<rect width="876" height="190" rx="10" fill="#1A1917"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="876" height="234" viewBox="0 0 876 234" role="img" aria-label="The status line without colour, and in ASCII: &quot;left&quot; and the number carry it; used up also says when it resets.">
+<title>The status line without colour, and in ASCII: &quot;left&quot; and the number carry it; used up also says when it resets.</title>
+<rect width="876" height="234" rx="10" fill="#1A1917"/>
 <g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="14" fill="#E8E4DA">
-<path d="M18 95.0h17M85 95.0H858" stroke="#3B3935"/>
+<path d="M18 117.0h17M85 117.0H858" stroke="#3B3935"/>
 <text y="33" xml:space="preserve"><tspan x="18.0" fill="#918D84">╭─ ~/work/harbor · fix/timeout-default · 2 changed                                   s-20261223-a41c</tspan></text>
-<text y="55" xml:space="preserve"><tspan x="18.0" fill="#918D84">│  gpt-6.3-astra · Using ChatGPT plan · auto · ctx 18% ▰▰▱▱▱▱▱▱ · weekly 8% left</tspan></text>
+<text y="55" xml:space="preserve"><tspan x="18.0" fill="#918D84">│  gpt-6.3-astra · Using ChatGPT plan · auto · ctx 18% ▰▰▱▱▱▱▱▱ · weekly 12% left</tspan></text>
 <text y="77" xml:space="preserve"><tspan x="18.0" fill="#918D84">╰─ » idle · esc esc rewind · ctrl+o output · shift+tab mode</tspan></text>
-<text x="43.2" y="99" fill="#918D84" font-style="italic">ASCII</text>
-<text y="121" xml:space="preserve"><tspan x="18.0" fill="#918D84">+- ~/work/harbor - fix/timeout-default - 2 changed                                   s-20261223-a41c</tspan></text>
-<text y="143" xml:space="preserve"><tspan x="18.0" fill="#918D84">|  gpt-6.3-astra - Using ChatGPT plan - auto - ctx 18% ##...... - weekly 8% left</tspan></text>
-<text y="165" xml:space="preserve"><tspan x="18.0" fill="#918D84">+- &gt; idle - esc esc rewind - ctrl+o output - shift+tab mode</tspan></text>
+<text y="99" xml:space="preserve"><tspan x="18.0" fill="#918D84">│  gpt-6.3-astra · Using ChatGPT plan · auto · ctx 18% ▰▰▱▱▱▱▱▱ · weekly 0% left, resets Sat 14:00</tspan></text>
+<text x="43.2" y="121" fill="#918D84" font-style="italic">ASCII</text>
+<text y="143" xml:space="preserve"><tspan x="18.0" fill="#918D84">+- ~/work/harbor - fix/timeout-default - 2 changed                                   s-20261223-a41c</tspan></text>
+<text y="165" xml:space="preserve"><tspan x="18.0" fill="#918D84">|  gpt-6.3-astra - Using ChatGPT plan - auto - ctx 18% ##...... - weekly 12% left</tspan></text>
+<text y="187" xml:space="preserve"><tspan x="18.0" fill="#918D84">+- &gt; idle - esc esc rewind - ctrl+o output - shift+tab mode</tspan></text>
+<text y="209" xml:space="preserve"><tspan x="18.0" fill="#918D84">|  gpt-6.3-astra - Using ChatGPT plan - auto - ctx 18% ##...... - weekly 0% left, resets Sat 14:00</tspan></text>
 </g>
 </svg>

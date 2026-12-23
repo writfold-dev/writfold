@@ -5,12 +5,17 @@
 <path d="M18 183.0h840" stroke="#3B3935"/>
 <path d="M18 227.0h840" stroke="#3B3935"/>
 <text y="33" xml:space="preserve"><tspan x="18.0" fill="#A9B4F4">◆</tspan><tspan x="34.8" fill="#FAF8F2" font-weight="700">Report</tspan><tspan x="85.2" fill="#E8E4DA">(sent 3fa9c1d2)</tspan></text>
-<text y="55" xml:space="preserve"><tspan x="34.8" fill="#66625B">⎿</tspan><tspan x="43.2" fill="#918D84"> search: a second call returns fewer rows than its receipt says</tspan></text>
-<text y="77" xml:space="preserve"><tspan x="34.8" fill="#66625B">⎿</tspan><tspan x="43.2" fill="#918D84"> https://github.com/writfold-dev/writfold/issues/1204</tspan></text>
-<text y="99" xml:space="preserve"><tspan x="34.8" fill="#66625B">⎿</tspan><tspan x="43.2" fill="#5DBB74"> complete · posted by gh as you · approved once by you (#44) · #45</tspan></text>
+<path d="M38.2 42v11h5.0" fill="none" stroke="#66625B" stroke-width="1.3"/>
+<text y="55" xml:space="preserve"><tspan x="43.2" fill="#918D84"> search: a second call returns fewer rows than its receipt says</tspan></text>
+<path d="M38.2 64v11h5.0" fill="none" stroke="#66625B" stroke-width="1.3"/>
+<text y="77" xml:space="preserve"><tspan x="43.2" fill="#918D84"> https://github.com/writfold-dev/writfold/issues/1204</tspan></text>
+<path d="M38.2 86v11h5.0" fill="none" stroke="#66625B" stroke-width="1.3"/>
+<text y="99" xml:space="preserve"><tspan x="43.2" fill="#5DBB74"> complete · posted by gh as you · approved once by you (#44) · #45</tspan></text>
 <text y="121" xml:space="preserve"><tspan x="18.0" fill="#A9B4F4">◆</tspan><tspan x="34.8" fill="#FAF8F2" font-weight="700">Report</tspan><tspan x="85.2" fill="#E8E4DA">(not sent 55aa90c1)</tspan></text>
-<text y="143" xml:space="preserve"><tspan x="34.8" fill="#66625B">⎿</tspan><tspan x="43.2" fill="#918D84"> already on the tracker as #1187, open: the fingerprint is the same</tspan></text>
-<text y="165" xml:space="preserve"><tspan x="34.8" fill="#66625B">⎿</tspan><tspan x="43.2" fill="#5DBB74"> complete · nothing was posted · the draft is marked #1187 · #47</tspan></text>
+<path d="M38.2 130v11h5.0" fill="none" stroke="#66625B" stroke-width="1.3"/>
+<text y="143" xml:space="preserve"><tspan x="43.2" fill="#918D84"> already on the tracker as #1187, open: the fingerprint is the same</tspan></text>
+<path d="M38.2 152v11h5.0" fill="none" stroke="#66625B" stroke-width="1.3"/>
+<text y="165" xml:space="preserve"><tspan x="43.2" fill="#5DBB74"> complete · nothing was posted · the draft is marked #1187 · #47</tspan></text>
 <text y="209" xml:space="preserve"><tspan x="18.0" fill="#D97757">❯</tspan><tspan x="26.4" fill="#E8E4DA"> █</tspan></text>
 <text y="253" xml:space="preserve"><tspan x="18.0" fill="#66625B">╭─</tspan><tspan x="43.2" fill="#E8E4DA">~/work/harbor</tspan><tspan x="152.4" fill="#66625B"> · </tspan><tspan x="177.6" fill="#918D84">fix/timeout-default</tspan><tspan x="337.2" fill="#66625B"> · </tspan><tspan x="362.4" fill="#918D84">2 changed</tspan></text>
 <text y="275" xml:space="preserve"><tspan x="18.0" fill="#66625B">│  </tspan><tspan x="43.2" fill="#D97757">gpt-6.3-astra</tspan><tspan x="152.4" fill="#66625B"> · </tspan><tspan x="177.6" fill="#918D84">Using ChatGPT plan</tspan><tspan x="328.8" fill="#66625B"> · </tspan><tspan x="354.0" fill="#918D84">auto</tspan><tspan x="387.6" fill="#66625B"> · </tspan><tspan x="412.8" fill="#918D84">ctx 9% </tspan><tspan x="471.6" fill="#E8B98A">▰</tspan><tspan x="480.0" fill="#66625B">▱▱▱▱▱▱▱</tspan></text>

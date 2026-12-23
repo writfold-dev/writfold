@@ -1,6 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1502" height="1604" viewBox="0 0 1502 1604" role="img" aria-label="Several providers, from sign-in to what is left">
+<svg xmlns="http://www.w3.org/2000/svg" width="1502" height="1670" viewBox="0 0 1502 1670" role="img" aria-label="Several providers, from sign-in to what is left">
 <title>Several providers, from sign-in to what is left</title>
-<rect width="1502" height="1604" fill="#0F0E0D"/>
+<rect width="1502" height="1670" fill="#0F0E0D"/>
 <text x="40" y="58" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="28" font-weight="700" fill="#FAF8F2">Several providers, from sign-in to what is left</text>
 <text x="40" y="88" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="16" fill="#918D84">Eight moments, in the order someone meets them. A proposal; names and numbers are made up.</text>
 <text x="40" y="152" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="30" font-weight="700" fill="#D97757">1</text>
@@ -118,13 +118,13 @@
 </svg>
 <text x="40" y="1314" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="30" font-weight="700" fill="#D97757">7</text>
 <text x="74" y="1304" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="17" font-weight="700" fill="#FAF8F2">Several providers at work</text>
-<text x="74" y="1328" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="14" fill="#918D84">Each row says who does the work. The box says when little is left.</text>
+<text x="74" y="1328" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="14" fill="#918D84">Each row says who does the work. What is left stays in sight.</text>
 <svg x="40" y="1344" xmlns="http://www.w3.org/2000/svg" width="691" height="190" viewBox="0 0 691 190" role="img" aria-label="Several providers at work">
 <title>Several providers at work</title>
 <rect width="691" height="190" rx="10" fill="#1A1917"/>
 <g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="14" fill="#E8E4DA">
 <text y="33" xml:space="preserve"><tspan x="18.0" fill="#66625B">╭─</tspan><tspan x="34.8" fill="#E8E4DA"> ~/work/harbor</tspan><tspan x="152.4" fill="#66625B"> · </tspan><tspan x="177.6" fill="#918D84">fix/timeout-default</tspan><tspan x="337.2" fill="#66625B"> · </tspan><tspan x="362.4" fill="#918D84">2 changed</tspan><tspan x="547.2" fill="#66625B">s-20261223-a41c</tspan></text>
-<text y="55" xml:space="preserve"><tspan x="18.0" fill="#66625B">│</tspan><tspan x="43.2" fill="#D97757">gpt-6.3-astra</tspan><tspan x="152.4" fill="#66625B"> · </tspan><tspan x="177.6" fill="#918D84">auto</tspan><tspan x="211.2" fill="#66625B"> · </tspan><tspan x="236.4" fill="#918D84">ctx 18%</tspan><tspan x="295.2" fill="#66625B"> · </tspan><tspan x="320.4" fill="#918D84">4 agents</tspan><tspan x="387.6" fill="#66625B"> · </tspan><tspan x="412.8" fill="#E5B454">weekly 8% left</tspan></text>
+<text y="55" xml:space="preserve"><tspan x="18.0" fill="#66625B">│</tspan><tspan x="43.2" fill="#D97757">gpt-6.3-astra</tspan><tspan x="152.4" fill="#66625B"> · </tspan><tspan x="177.6" fill="#918D84">Using ChatGPT plan</tspan><tspan x="328.8" fill="#66625B"> · </tspan><tspan x="354.0" fill="#918D84">auto</tspan><tspan x="387.6" fill="#66625B"> · </tspan><tspan x="412.8" fill="#918D84">ctx 18%</tspan><tspan x="471.6" fill="#66625B"> · </tspan><tspan x="496.8" fill="#E5B454">weekly 12% left</tspan></text>
 <text y="77" xml:space="preserve"><tspan x="18.0" fill="#66625B">╰─</tspan><tspan x="43.2" fill="#D97757">» waiting on 3 agents</tspan><tspan x="219.6" fill="#918D84"> · ↓ agents · esc interrupt</tspan></text>
 <text y="99" xml:space="preserve"><tspan x="34.8" fill="#5DBB74">●</tspan><tspan x="51.6" fill="#FAF8F2" font-weight="700">main</tspan><tspan x="169.2" fill="#918D84">waiting on 3 agents</tspan><tspan x="555.6" fill="#918D84">4m 12s</tspan><tspan x="606.0" fill="#66625B"> · </tspan><tspan x="631.2" fill="#918D84">19.4k</tspan></text>
 <text y="121" xml:space="preserve"><tspan x="51.6" fill="#66625B">○</tspan><tspan x="68.4" fill="#E8B98A">reviewer</tspan><tspan x="169.2" fill="#918D84">gpt-6.2-sol·high  Read(sr…</tspan><tspan x="488.4" fill="#918D84"> 3/20</tspan><tspan x="530.4" fill="#66625B"> · </tspan><tspan x="555.6" fill="#918D84">   48s</tspan><tspan x="606.0" fill="#66625B"> · </tspan><tspan x="631.2" fill="#918D84"> 3.2k</tspan></text>
@@ -135,17 +135,20 @@
 <text x="771" y="1314" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="30" font-weight="700" fill="#D97757">8</text>
 <text x="805" y="1304" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="17" font-weight="700" fill="#FAF8F2">Used up, and what next</text>
 <text x="805" y="1328" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="14" fill="#918D84">When it comes back, the resets you saved, and the way to go on now.</text>
-<svg x="771" y="1344" xmlns="http://www.w3.org/2000/svg" width="691" height="212" viewBox="0 0 691 212" role="img" aria-label="Used up, and what next">
+<svg x="771" y="1344" xmlns="http://www.w3.org/2000/svg" width="691" height="278" viewBox="0 0 691 278" role="img" aria-label="Used up, and what next">
 <title>Used up, and what next</title>
-<rect width="691" height="212" rx="10" fill="#1A1917"/>
+<rect width="691" height="278" rx="10" fill="#1A1917"/>
 <g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="14" fill="#E8E4DA">
 <text y="33" xml:space="preserve"><tspan x="34.8" fill="#FAF8F2" font-weight="700">OpenAI</tspan><tspan x="93.6" fill="#918D84"> ChatGPT plan · Pro</tspan><tspan x="480.0" fill="#918D84">as Codex said · 14:02</tspan></text>
 <text y="55" xml:space="preserve"><tspan x="51.6" fill="#918D84">weekly</tspan><tspan x="144.0" fill="#FF6B80">0% left</tspan><tspan x="219.6" fill="#66625B">▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱</tspan><tspan x="387.6" fill="#FF6B80">resets Sat 26 Dec 14:00</tspan></text>
 <text y="77" xml:space="preserve"><tspan x="51.6" fill="#918D84">5 hours</tspan><tspan x="135.6" fill="#FAF8F2" font-weight="700">64% left</tspan><tspan x="219.6" fill="#E8B98A">▰▰▰▰▰▰▰▰▰▰▰▰</tspan><tspan x="320.4" fill="#66625B">▱▱▱▱▱▱</tspan><tspan x="387.6" fill="#918D84">resets today 17:40</tspan></text>
 <text y="99" xml:space="preserve"><tspan x="51.6" fill="#918D84">saved</tspan><tspan x="135.6" fill="#FAF8F2" font-weight="700">2 resets</tspan><tspan x="219.6" fill="#918D84">the first expires 3 Jan</tspan></text>
 <text y="121" xml:space="preserve"><tspan x="51.6" fill="#E5B454">next: use a saved reset, or another provider: /model</tspan></text>
-<text y="165" xml:space="preserve"><tspan x="18.0" fill="#A9B4F4">◆</tspan><tspan x="34.8" fill="#FAF8F2" font-weight="700">Model</tspan><tspan x="76.8" fill="#E8E4DA">(kimi/k3.1-pro)</tspan><tspan x="202.8" fill="#918D84"> · effort medium · from the next request</tspan></text>
-<text y="187" xml:space="preserve"><tspan x="34.8" fill="#66625B">⎿</tspan><tspan x="43.2" fill="#E8E4DA"> Kimi Code gets this session&#x27;s messages, tool calls and results.</tspan></text>
+<text y="165" xml:space="preserve"><tspan x="18.0" fill="#66625B">│</tspan><tspan x="43.2" fill="#D97757">gpt-6.3-astra</tspan><tspan x="152.4" fill="#66625B"> · </tspan><tspan x="177.6" fill="#918D84">auto</tspan><tspan x="211.2" fill="#66625B"> · </tspan><tspan x="236.4" fill="#918D84">ctx 18%</tspan><tspan x="295.2" fill="#66625B"> · </tspan><tspan x="320.4" fill="#FF6B80">weekly 0% left, resets Sat 14:00</tspan></text>
+<text y="209" xml:space="preserve"><tspan x="18.0" fill="#A9B4F4">◆</tspan><tspan x="34.8" fill="#FAF8F2" font-weight="700">Model</tspan><tspan x="76.8" fill="#E8E4DA">(kimi/k3.1-pro)</tspan><tspan x="202.8" fill="#918D84"> · effort medium · from the next request</tspan></text>
+<path d="M38.2 218v11h5.0" fill="none" stroke="#66625B" stroke-width="1.3"/>
+<text y="231" xml:space="preserve"><tspan x="43.2" fill="#E8E4DA"> Kimi Code gets this session&#x27;s messages, tool calls and results.</tspan></text>
+<text y="253" xml:space="preserve"><tspan x="18.0" fill="#66625B">│</tspan><tspan x="43.2" fill="#D97757">kimi/k3.1-pro</tspan><tspan x="152.4" fill="#66625B"> · </tspan><tspan x="177.6" fill="#918D84">API key</tspan><tspan x="236.4" fill="#66625B"> · </tspan><tspan x="261.6" fill="#918D84">auto</tspan><tspan x="295.2" fill="#66625B"> · </tspan><tspan x="320.4" fill="#918D84">ctx 18%</tspan><tspan x="387.6" fill="#E8B98A">▰▰</tspan><tspan x="404.4" fill="#66625B">▱▱▱▱▱▱</tspan><tspan x="454.8" fill="#66625B"> · </tspan><tspan x="480.0" fill="#918D84">month 91% left</tspan></text>
 </g>
 </svg>
 </svg>

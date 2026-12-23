@@ -17,7 +17,7 @@
 <text y="275" xml:space="preserve"><tspan x="18.0" fill="#918D84">    k3               128k  ·           tools</tspan></text>
 <text y="297" xml:space="preserve"><tspan x="18.0" fill="#918D84">  Z.ai (GLM)  not signed in                                                     enter opens /login  </tspan></text>
 <text y="319" xml:space="preserve"><tspan x="18.0" fill="#918D84">╭─ ~/work/harbor · fix/timeout-default · 2 changed                                   s-20261223-a41c</tspan></text>
-<text y="341" xml:space="preserve"><tspan x="18.0" fill="#918D84">│  gpt-6.3-astra · Using ChatGPT plan · auto · ctx 18% ▰▰▱▱▱▱▱▱</tspan></text>
+<text y="341" xml:space="preserve"><tspan x="18.0" fill="#918D84">│  gpt-6.3-astra · Using ChatGPT plan · auto · ctx 18% ▰▰▱▱▱▱▱▱ · weekly 38% left</tspan></text>
 <text y="363" xml:space="preserve"><tspan x="18.0" fill="#918D84">╰─ » idle · ↑↓ move · ←→ effort · enter use · ctrl+s subagents · esc close</tspan></text>
 <text x="43.2" y="385" fill="#918D84" font-style="italic">ASCII</text>
 <text y="407" xml:space="preserve"><tspan x="18.0" fill="#918D84">----------------------------------------------------------------------------------------------------</tspan></text>
@@ -34,7 +34,7 @@
 <text y="649" xml:space="preserve"><tspan x="18.0" fill="#918D84">    k3               128k  -           tools</tspan></text>
 <text y="671" xml:space="preserve"><tspan x="18.0" fill="#918D84">  Z.ai (GLM)  not signed in                                                     enter opens /login  </tspan></text>
 <text y="693" xml:space="preserve"><tspan x="18.0" fill="#918D84">+- ~/work/harbor - fix/timeout-default - 2 changed                                   s-20261223-a41c</tspan></text>
-<text y="715" xml:space="preserve"><tspan x="18.0" fill="#918D84">|  gpt-6.3-astra - Using ChatGPT plan - auto - ctx 18% ##......</tspan></text>
+<text y="715" xml:space="preserve"><tspan x="18.0" fill="#918D84">|  gpt-6.3-astra - Using ChatGPT plan - auto - ctx 18% ##...... - weekly 38% left</tspan></text>
 <text y="737" xml:space="preserve"><tspan x="18.0" fill="#918D84">+- &gt; idle - up/down move - &lt;--&gt; effort - enter use - ctrl+s subagents - esc close</tspan></text>
 </g>
 </svg>

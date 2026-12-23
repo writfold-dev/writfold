@@ -4,7 +4,7 @@ A proposal of 23 December 2026 for working with OpenAI, Kimi Code and Z.ai (GLM)
 
 ![The story in eight moments](providers/story.svg)
 
-**One idea on every screen: what is left, and who says so.** It stands beside the provider in `/login`, `/model` and the box for a subagent, first in `/usage`, and on the status line only when it is nearly gone.
+**One idea on every screen: what is left, and who says so.** It stands beside the provider in `/login`, `/model` and the box for a subagent, first in `/usage`, and always on the status line, quiet until 20% is left.
 
 - "38% left" is always the share that is left, never the share used, and the word stands beside the number.
 - It is a provider's statement (for a ChatGPT plan, what OpenAI's Codex CLI answers), with who said it and when. The harness works out none of it. Where nothing was stated, the screen says so and names the page to look at.
@@ -19,13 +19,13 @@ A proposal of 23 December 2026 for working with OpenAI, Kimi Code and Z.ai (GLM)
 | [/model](#model) | The effort is chosen on the row with ← →; Enter takes both | A second list after Enter |
 | [What a key brings](#logindone) | The models and what is left, then a choice: back, or `/model` | A line, then back to the list |
 | [The box for a subagent](#childbox) | Yes for this session, No, Other, and a tick for this project, as the [built box](approval.md) has it | No, Yes for this session, Yes for this project |
-| [The status line](#status) | What is nearly used is never dropped, and a used-up window is red with its reset | The yellow field at 10% or less |
+| [The status line](#status) | What is left always stands there, dim; yellow from 20% left, red with its reset when used up, and those two are never dropped | A yellow field at 10% or less |
 | [/usage](#usage) | "Today" between what is left and the calendar; `r` asks again | Neither |
+
+**Decided on 23 December 2026:** the context meter shows what is used and a limit's meter what is left; the rule is in [language.md](language.md#meters-and-day-cells). The status line's field is the share left, always.
 
 **To settle**
 
-- [language.md](language.md#meters-and-day-cells) says a lit cell is what was used, and the context meter keeps to that. A meter of what is left is the opposite. Recommended: keep both, with "left" always beside this one, and write it into the rule.
-- The field of #885 says `5 h 92%`, the share used. It becomes `5 h 8% left`.
 - The address of the Kimi Code Console is to be checked against Kimi's documents.
 
 ## login | /login: the providers | planned | Replaces the box of today. The states are the RFC's.
@@ -371,7 +371,7 @@ x     k3.2-flash     {dim:  256k}  {dim:·}           {dim:tools}{>}{dim:subagen
 x     k3             {dim:  128k}  {dim:·}           {dim:tools}
 x   {b:Z.ai (GLM)} {dim: not signed in}{>}{dim:enter opens /login}  
 x {f:╭─} ~/work/harbor{f: · }{dim:fix/timeout-default}{f: · }{dim:2 changed}{>}{f:s-20261223-a41c}
-x {f:│}  {ac:gpt-6.3-astra}{f: · }{dim:Using ChatGPT plan}{f: · }{dim:auto}{f: · }{dim:ctx 18%} {am:▰▰}{f:▱▱▱▱▱▱}
+x {f:│}  {ac:gpt-6.3-astra}{f: · }{dim:Using ChatGPT plan}{f: · }{dim:auto}{f: · }{dim:ctx 18%} {am:▰▰}{f:▱▱▱▱▱▱}{f: · }{dim:weekly 38% left}
 x {f:╰─} {ac:» idle}{dim: · ↑↓ move · ←→ effort · enter use · ctrl+s subagents · esc close}
 
 ## modeleffort | Choosing an effort, and filtering | planned | Effort on the row takes the place of a second list after Enter.
@@ -445,7 +445,7 @@ x     k3.2-flash     {dim:  256k}  {dim:·}           {>}{dim:subagents}
 x     k3             {dim:  128k}  {dim:·}           
 x   {b:Z.ai (GLM)} {dim: not signed in}{>}{dim:enter opens /login}  
 x {f:╭─} ~/work/harbor{f: · }{dim:fix/timeout-default}{f: · }{dim:2 changed}{>}{f:s-20261223-a41c}
-x {f:│}  {ac:gpt-6.3-astra}{f: · }{dim:Using ChatGPT plan}{f: · }{dim:auto}{f: · }{dim:ctx 18%}
+x {f:│}  {ac:gpt-6.3-astra}{f: · }{dim:Using ChatGPT plan}{f: · }{dim:auto}{f: · }{dim:ctx 18%}{f: · }{dim:weekly 38% left}
 x {f:╰─} {ac:» idle}{dim: · ↑↓ move · ←→ effort · enter use · esc close}
 
 ## model60 | /model at sixty columns | planned | The narrow rule. | 60
@@ -465,7 +465,7 @@ x     k3.2-flash     {dim:·}           {>}{dim:subagents}
 x     k3             {dim:·}           
 x   {b:Z.ai (GLM)} {dim: not signed in}{>}{dim:enter opens /login}  
 x {f:╭─} harbor{f: · }{dim:fix/timeout-default}{f: · }{dim:2 changed}
-x {f:│}  {ac:gpt-6.3-astra}{f: · }{dim:auto}{f: · }{dim:ctx 18%}
+x {f:│}  {ac:gpt-6.3-astra}{f: · }{dim:Using ChatGPT plan}{f: · }{dim:auto}{f: · }{dim:ctx 18%}
 x {f:╰─} {ac:» idle}{dim: · ↑↓ move · ←→ effort · enter use}
 
 ## modelplain | /model without colour, and in ASCII | planned | `NO_COLOR` first, then `WRITFOLD_ASCII=1` as well.
@@ -484,7 +484,7 @@ d     k3.2-flash       256k  ·           tools                                 
 d     k3               128k  ·           tools
 d   Z.ai (GLM)  not signed in                                                     enter opens /login  
 d ╭─ ~/work/harbor · fix/timeout-default · 2 changed                                   s-20261223-a41c
-d │  gpt-6.3-astra · Using ChatGPT plan · auto · ctx 18% ▰▰▱▱▱▱▱▱
+d │  gpt-6.3-astra · Using ChatGPT plan · auto · ctx 18% ▰▰▱▱▱▱▱▱ · weekly 38% left
 d ╰─ » idle · ↑↓ move · ←→ effort · enter use · ctrl+s subagents · esc close
 ~ ASCII
 d ----------------------------------------------------------------------------------------------------
@@ -501,7 +501,7 @@ d     k3.2-flash       256k  -           tools                                  
 d     k3               128k  -           tools
 d   Z.ai (GLM)  not signed in                                                     enter opens /login  
 d +- ~/work/harbor - fix/timeout-default - 2 changed                                   s-20261223-a41c
-d |  gpt-6.3-astra - Using ChatGPT plan - auto - ctx 18% ##......
+d |  gpt-6.3-astra - Using ChatGPT plan - auto - ctx 18% ##...... - weekly 38% left
 d +- > idle - up/down move - <--> effort - enter use - ctrl+s subagents - esc close
 
 ## usage | /usage: what is left, first | planned | This changes the Overview of [`/usage`](usage.md#overview): the limits were a small section at the left.
@@ -605,11 +605,11 @@ x   {b:OpenAI} {dim: ChatGPT plan · Pro}{>}{dim:as Codex said · 21 Dec 22:10}
 x     {dim:weekly}    {b:38% left}  {am:▰▰▰▰▰▰▰▰▰▰▰▰▰}{f:▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱}  {dim:resets Sat 26 Dec 14:00}
 x     {dim:5 hours}   {dim:stated 21 Dec 22:10 · that window ended 22 Dec 03:10}
 
-## usagelow | Nearly used, and used up | planned | 10% or less is left, as for the status line.
-At 10% or less the number and its meter turn yellow. At nothing left the row is red, and its reset is when work can go on. Saved resets stand right under it, because that is when they matter; Writfold never spends one.
+## usagelow | Nearly used, and used up | planned | From 20% left, as on the status line.
+From 20% left the number and its meter turn yellow. At nothing left the row is red, and its reset is when work can go on. Saved resets stand right under it, because that is when they matter; Writfold never spends one.
 ~ nearly used
 x   {b:OpenAI} {dim: ChatGPT plan · Pro}{>}{dim:as Codex said · 14:02}  
-x     {dim:weekly}     {warn:8% left}  {warn:▰▰▰}{f:▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱}  {dim:resets Sat 26 Dec 14:00}
+x     {dim:weekly}    {warn:12% left}  {warn:▰▰▰▰}{f:▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱}  {dim:resets Sat 26 Dec 14:00}
 x     {dim:5 hours}   {b:64% left}  {am:▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰}{f:▱▱▱▱▱▱▱▱▱▱▱▱}  {dim:resets today 17:40}
 x     {dim:saved}     {b:2 resets}  {dim:the first expires 3 Jan}
 ~ used up
@@ -708,7 +708,7 @@ d ------------------------------------------------------------------------------
 d   What is left
 
 d   OpenAI  ChatGPT plan - Pro                                                 as Codex said - 14:02  
-d     weekly     8% left  ###...............................  resets Sat 26 Dec 14:00
+d     weekly    12% left  ####..............................  resets Sat 26 Dec 14:00
 d     5 hours   64% left  ######################............  resets today 17:40
 d     saved     2 resets  the first expires 3 Jan
 
@@ -740,7 +740,7 @@ x {f:│}    {dim:4}  {dim:[ ]} {b:This project  }{dim:children may use Kimi Cod
 x {f:│}
 x {f:╰─ }{dim:↑↓ move · enter sends No · y yes · n no · o other · esc no}
 x {f:╭─} ~/work/harbor{f: · }{dim:fix/timeout-default}{f: · }{dim:2 changed}{>}{f:s-20261223-a41c}
-x {f:│}  {ac:gpt-6.3-astra}{f: · }{dim:Using ChatGPT plan}{f: · }{dim:auto}{f: · }{dim:ctx 18%} {am:▰▰}{f:▱▱▱▱▱▱}
+x {f:│}  {ac:gpt-6.3-astra}{f: · }{dim:Using ChatGPT plan}{f: · }{dim:auto}{f: · }{dim:ctx 18%} {am:▰▰}{f:▱▱▱▱▱▱}{f: · }{dim:weekly 38% left}
 x {f:╰─} {ac:» waiting for you}
 
 ## children | Agents on three providers | planned | Each row says the model where it is not main's, as [today](agents.md#rows).
@@ -752,7 +752,7 @@ x {am:●} {b:Spawn}(docs){dim: · zai/glm-5.4 · effort max}
 x {ac:❯} {am:To main}{f: │}
 =
 x {f:╭─} ~/work/harbor{f: · }{dim:fix/timeout-default}{f: · }{dim:2 changed}{>}{f:s-20261223-a41c}
-x {f:│}  {ac:gpt-6.3-astra}{f: · }{dim:Using ChatGPT plan}{f: · }{dim:auto}{f: · }{dim:ctx 18%} {am:▰▰}{f:▱▱▱▱▱▱}{f: · }{dim:4 agents}
+x {f:│}  {ac:gpt-6.3-astra}{f: · }{dim:Using ChatGPT plan}{f: · }{dim:auto}{f: · }{dim:ctx 18%} {am:▰▰}{f:▱▱▱▱▱▱}{f: · }{dim:weekly 38% left}{f: · }{dim:4 agents}
 x {f:╰─} {ac:» waiting on 3 agents}{dim: · ↓ agents · esc interrupt · ctrl+o output}
 x   {ok:●} {b:main}          {dim:waiting on 3 agents}{>}{dim:4m 12s}{f: · }{dim:19.4k tokens}
 x     {f:○} {am:reviewer}    {dim:gpt-6.2-sol·high  Read(src/config.rs)}{>}{dim: 3/20}{f: · }{dim:   48s}{f: · }{dim: 3.2k tokens}
@@ -848,7 +848,7 @@ x {am:●} {b:Spawn}(docs){dim: · zai/glm-5.4 · effort max}
 x {ac:❯} {am:To main}{f: │}
 =
 x {f:╭─} harbor{f: · }{dim:fix/timeout-default}{f: · }{dim:2 changed}
-x {f:│}  {ac:gpt-6.3-astra}{f: · }{dim:auto}{f: · }{dim:ctx 18%}
+x {f:│}  {ac:gpt-6.3-astra}{f: · }{dim:Using ChatGPT plan}{f: · }{dim:auto}{f: · }{dim:ctx 18%}
 x {f:╰─} {ac:» waiting on 3 agents}{dim: · ↓ agents · esc interrupt}
 x   {ok:●} {b:main}          {dim:waiting on 3 …}{>}{dim:4m 12s}{f: · }{dim:19.4k}
 x     {f:○} {am:reviewer}    {dim:Read(src/conf…}{>}{dim: 3/20}{f: · }{dim:   48s}{f: · }{dim: 3.2k}
@@ -901,45 +901,59 @@ d     o reviewer    gpt-6.2-sol-high  Read(src/config.rs)                 3/20 -
 d     o scout       kimi/k3.2-flash  Search(timeout_ms)                   9/20 -    31s -  8.8k tokens
 d     o docs        zai/glm-5.4-max  writing                              2/10 - 1m 05s - 12.4k tokens
 
-## status | The status line with several providers | planned | This changes the field of #885, which says what is used. The place in the box is the same.
-Nothing is added while there is enough left. On another provider the model has the provider in front. At 10% or less one field appears in yellow, "weekly 8% left", for the session's provider; a child's provider that runs low is named. Only the tightest is shown. At nothing left the field is red and says when it resets.
-~ enough left: as today
+## status | The status line: what is left, always | planned | This takes the place of the field of #885, which says what is used and only from 90%.
+What is left stands on the second line whenever it was stated: quiet, for the longest window of the session's provider. From 20% left it is yellow. A shorter window with less than 20% left takes its place, because that one ends the work first. At nothing left it is red, with its reset. Where nothing was stated there is no field. A model of another provider has the provider in front.
+~ enough left
 x {f:╭─} ~/work/harbor{f: · }{dim:fix/timeout-default}{f: · }{dim:2 changed}{>}{f:s-20261223-a41c}
-x {f:│}  {ac:gpt-6.3-astra}{f: · }{dim:Using ChatGPT plan}{f: · }{dim:auto}{f: · }{dim:ctx 18%} {am:▰▰}{f:▱▱▱▱▱▱}
+x {f:│}  {ac:gpt-6.3-astra}{f: · }{dim:Using ChatGPT plan}{f: · }{dim:auto}{f: · }{dim:ctx 18%} {am:▰▰}{f:▱▱▱▱▱▱}{f: · }{dim:weekly 38% left}
 x {f:╰─} {ac:» idle}{dim: · esc esc rewind · ctrl+o output · shift+tab mode}
-~ a model of another provider
-x {f:│}  {ac:kimi/k3.1-pro}{f: · }{dim:API key}{f: · }{dim:auto}{f: · }{dim:ctx 18%} {am:▰▰}{f:▱▱▱▱▱▱}
-~ 10% or less left at the session's provider
-x {f:│}  {ac:gpt-6.3-astra}{f: · }{dim:Using ChatGPT plan}{f: · }{dim:auto}{f: · }{dim:ctx 18%} {am:▰▰}{f:▱▱▱▱▱▱}{f: · }{warn:weekly 8% left}
-~ enough here, and little left where a child runs
-x {f:│}  {ac:gpt-6.3-astra}{f: · }{dim:Using ChatGPT plan}{f: · }{dim:auto}{f: · }{dim:ctx 18%}{f: · }{dim:4 agents}{f: · }{warn:kimi 5 h 6% left}
+~ a model of another provider: its own longest window
+x {f:│}  {ac:kimi/k3.1-pro}{f: · }{dim:API key}{f: · }{dim:auto}{f: · }{dim:ctx 18%} {am:▰▰}{f:▱▱▱▱▱▱}{f: · }{dim:month 91% left}
+~ from 20% left
+x {f:│}  {ac:gpt-6.3-astra}{f: · }{dim:Using ChatGPT plan}{f: · }{dim:auto}{f: · }{dim:ctx 18%} {am:▰▰}{f:▱▱▱▱▱▱}{f: · }{warn:weekly 12% left}
+~ the week is fine and the five hours are not
+x {f:│}  {ac:gpt-6.3-astra}{f: · }{dim:Using ChatGPT plan}{f: · }{dim:auto}{f: · }{dim:ctx 18%} {am:▰▰}{f:▱▱▱▱▱▱}{f: · }{warn:5 hours 9% left}
+~ enough here, and little left where a child runs: that provider is named
+x {f:│}  {ac:gpt-6.3-astra}{f: · }{dim:Using ChatGPT plan}{f: · }{dim:auto}{f: · }{dim:ctx 18%} {am:▰▰}{f:▱▱▱▱▱▱}{f: · }{warn:kimi 5 hours 6% left}{f: · }{dim:4 agents}
 ~ used up
-x {f:│}  {ac:gpt-6.3-astra}{f: · }{dim:Using ChatGPT plan}{f: · }{dim:auto}{f: · }{dim:ctx 18%}{f: · }{err:weekly 0% left, resets Sat 14:00}
-~ everything at once: the meter gives way first
-x {f:│}  {ac:kimi/k3.1-pro}{f: · }{dim:API key}{f: · }{dim:auto}{f: · }{dim:ctx 62%}{f: · }{dim:4 agents}{f: · }{warn:month 8% left}{f: · }{warn:owes: kb gate run unit}
+x {f:│}  {ac:gpt-6.3-astra}{f: · }{dim:Using ChatGPT plan}{f: · }{dim:auto}{f: · }{dim:ctx 18%} {am:▰▰}{f:▱▱▱▱▱▱}{f: · }{err:weekly 0% left, resets Sat 14:00}
+~ nothing was stated
+x {f:│}  {ac:gpt-6.3-astra}{f: · }{dim:Using ChatGPT plan}{f: · }{dim:auto}{f: · }{dim:ctx 18%} {am:▰▰}{f:▱▱▱▱▱▱}
+~ everything at once: the meter's cells and the agents give way
+x {f:│}  {ac:gpt-6.3-astra}{f: · }{dim:Using ChatGPT plan}{f: · }{dim:auto}{f: · }{dim:ctx 18%}{f: · }{warn:weekly 12% left}{f: · }{warn:owes: kb gate run unit}
 
 ## status80 | The status line at eighty columns | planned | The narrow rule. | 80
-The meter goes, then the sign-in, then the count of agents. What is nearly used is never dropped.
+The meter's cells go first, then the quiet form, then the count of agents, then the sign-in. Yellow and red never go.
 x {f:╭─} ~/work/harbor{f: · }{dim:fix/timeout-default}{f: · }{dim:2 changed}{>}{f:s-20261223-a41c}
-x {f:│}  {ac:gpt-6.3-astra}{f: · }{dim:Using ChatGPT plan}{f: · }{dim:auto}{f: · }{dim:ctx 18%}{f: · }{warn:weekly 8% left}
+x {f:│}  {ac:gpt-6.3-astra}{f: · }{dim:Using ChatGPT plan}{f: · }{dim:auto}{f: · }{dim:ctx 18%}{f: · }{dim:weekly 38% left}
 x {f:╰─} {ac:» idle}{dim: · esc esc rewind · ctrl+o output · shift+tab mode}
-~ with agents and something owed
-x {f:│}  {ac:gpt-6.3-astra}{f: · }{dim:auto}{f: · }{dim:ctx 18%}{f: · }{dim:4 agents}{f: · }{warn:weekly 8% left}{f: · }{warn:owes: unit}
+~ with agents and something owed the quiet form goes
+x {f:│}  {ac:gpt-6.3-astra}{f: · }{dim:Using ChatGPT plan}{f: · }{dim:auto}{f: · }{dim:ctx 18%}{f: · }{dim:4 agents}{f: · }{warn:owes: unit}
+~ and the yellow one stays
+x {f:│}  {ac:gpt-6.3-astra}{f: · }{dim:auto}{f: · }{dim:ctx 18%}{f: · }{warn:weekly 12% left}{f: · }{warn:owes: unit}
+~ used up
+x {f:│}  {ac:gpt-6.3-astra}{f: · }{dim:auto}{f: · }{dim:ctx 18%}{f: · }{err:weekly 0% left, resets Sat 14:00}
 
 ## status60 | The status line at sixty columns | planned | The narrow rule. | 60
-The same order.
+A plan's sign-in leaves no room for the quiet form; yellow and red take the place of the sign-in. Used up, with its reset, also takes the place of the context share.
 x {f:╭─} harbor{f: · }{dim:fix/timeout-default}{f: · }{dim:2 changed}
-x {f:│}  {ac:gpt-6.3-astra}{f: · }{dim:auto}{f: · }{dim:ctx 18%}{f: · }{warn:weekly 8% left}
+x {f:│}  {ac:gpt-6.3-astra}{f: · }{dim:Using ChatGPT plan}{f: · }{dim:auto}{f: · }{dim:ctx 18%}
 x {f:╰─} {ac:» idle}{dim: · esc esc rewind · ctrl+o output}
-~ another provider
-x {f:│}  {ac:kimi/k3.1-pro}{f: · }{dim:auto}{f: · }{dim:ctx 18%}{f: · }{warn:month 8% left}
+~ a shorter sign-in leaves room
+x {f:│}  {ac:kimi/k3.1-pro}{f: · }{dim:API key}{f: · }{dim:auto}{f: · }{dim:ctx 18%}{f: · }{dim:month 91% left}
+~ from 20% left
+x {f:│}  {ac:gpt-6.3-astra}{f: · }{dim:auto}{f: · }{dim:ctx 18%}{f: · }{warn:weekly 12% left}
+~ used up
+x {f:│}  {ac:gpt-6.3-astra}{f: · }{dim:auto}{f: · }{err:weekly 0% left, resets Sat 14:00}
 
 ## statusplain | The status line without colour, and in ASCII | planned | `NO_COLOR` first, then `WRITFOLD_ASCII=1` as well.
-"left" and the number carry it.
+"left" and the number carry it; used up also says when it resets.
 d ╭─ ~/work/harbor · fix/timeout-default · 2 changed                                   s-20261223-a41c
-d │  gpt-6.3-astra · Using ChatGPT plan · auto · ctx 18% ▰▰▱▱▱▱▱▱ · weekly 8% left
+d │  gpt-6.3-astra · Using ChatGPT plan · auto · ctx 18% ▰▰▱▱▱▱▱▱ · weekly 12% left
 d ╰─ » idle · esc esc rewind · ctrl+o output · shift+tab mode
+d │  gpt-6.3-astra · Using ChatGPT plan · auto · ctx 18% ▰▰▱▱▱▱▱▱ · weekly 0% left, resets Sat 14:00
 ~ ASCII
 d +- ~/work/harbor - fix/timeout-default - 2 changed                                   s-20261223-a41c
-d |  gpt-6.3-astra - Using ChatGPT plan - auto - ctx 18% ##...... - weekly 8% left
+d |  gpt-6.3-astra - Using ChatGPT plan - auto - ctx 18% ##...... - weekly 12% left
 d +- > idle - esc esc rewind - ctrl+o output - shift+tab mode
+d |  gpt-6.3-astra - Using ChatGPT plan - auto - ctx 18% ##...... - weekly 0% left, resets Sat 14:00

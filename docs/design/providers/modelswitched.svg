@@ -8,11 +8,13 @@
 <rect x="12.0" y="480" width="852.0" height="22" rx="4" fill="#302E2A"/>
 <text y="33" xml:space="preserve"><tspan x="18.0" fill="#A9B4F4">◆</tspan><tspan x="34.8" fill="#FAF8F2" font-weight="700">Model</tspan><tspan x="76.8" fill="#E8E4DA">(openai/gpt-6.2-sol)</tspan><tspan x="244.8" fill="#918D84"> · effort high · from the next request</tspan></text>
 <text y="77" xml:space="preserve"><tspan x="18.0" fill="#A9B4F4">◆</tspan><tspan x="34.8" fill="#FAF8F2" font-weight="700">Model</tspan><tspan x="76.8" fill="#E8E4DA">(kimi/k3.1-pro)</tspan><tspan x="202.8" fill="#918D84"> · effort medium · from the next request</tspan></text>
-<text y="99" xml:space="preserve"><tspan x="34.8" fill="#66625B">⎿</tspan><tspan x="43.2" fill="#E8E4DA"> Kimi Code gets this session&#x27;s messages, tool calls and results.</tspan></text>
+<path d="M38.2 86v11h5.0" fill="none" stroke="#66625B" stroke-width="1.3"/>
+<text y="99" xml:space="preserve"><tspan x="43.2" fill="#E8E4DA"> Kimi Code gets this session&#x27;s messages, tool calls and results.</tspan></text>
 <text y="121" xml:space="preserve"><tspan x="34.8" fill="#918D84">  41 reasoning items stay with OpenAI. Nothing is cached there yet.</tspan></text>
 <text x="43.2" y="165" fill="#918D84" font-style="italic">the session is too long for it</text>
 <text y="187" xml:space="preserve"><tspan x="18.0" fill="#FF6B80">●</tspan><tspan x="34.8" fill="#FAF8F2" font-weight="700">Model</tspan><tspan x="76.8" fill="#E8E4DA">(kimi/k3)</tspan></text>
-<text y="209" xml:space="preserve"><tspan x="34.8" fill="#66625B">⎿</tspan><tspan x="51.6" fill="#FF6B80">✗ not switched: this session holds 310k tokens and kimi/k3 takes 128k</tspan></text>
+<path d="M38.2 196v11h5.0" fill="none" stroke="#66625B" stroke-width="1.3"/>
+<text y="209" xml:space="preserve"><tspan x="51.6" fill="#FF6B80">✗ not switched: this session holds 310k tokens and kimi/k3 takes 128k</tspan></text>
 <text y="231" xml:space="preserve"><tspan x="51.6" fill="#E5B454">next: /compact first</tspan></text>
 <text x="43.2" y="275" fill="#918D84" font-style="italic">the first time in this project</text>
 <text y="297" xml:space="preserve"><tspan x="18.0" fill="#66625B">╭─ </tspan><tspan x="43.2" fill="#1A1917" font-weight="700">  ! session · new provider  </tspan><tspan x="782.4" fill="#918D84">1 request</tspan></text>
