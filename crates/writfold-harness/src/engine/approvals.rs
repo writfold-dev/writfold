@@ -3,7 +3,7 @@
 pub(super) mod folders;
 pub(super) mod web_cover;
 use super::{Engine, ask::numbers, questions::argv};
-use crate::standings::Reach as Rung;
+use crate::standings::{Reach as Rung, lasting};
 use crate::{
     event::{Command, View},
     id::AgentId,
@@ -84,10 +84,10 @@ impl Engine {
             .any(|held| {
                 approval::covers(
                     held.reach,
-                    false,
+                    held.lasting,
                     &numbers(&held.words),
                     reach,
-                    false,
+                    lasting(call),
                     Some(&command),
                 )
             })

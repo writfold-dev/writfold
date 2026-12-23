@@ -16,6 +16,7 @@
 use super::approvals::web_cover::session_words;
 use super::{Engine, effect::gate, turns::Refused};
 /// The rungs a call can reach for, apart from the held `Reach`.
+use crate::standings::lasting;
 use crate::{
     event::{Answer, Closure, Command, Event, View},
     id::{AgentId, CallId, Consult, RequestId},
@@ -48,6 +49,8 @@ pub(crate) struct Open {
 pub(crate) struct Approval {
     pub id: u64,
     pub reach: Reach,
+    /// Given for a call that left its command running: it covers no other.
+    pub lasting: bool,
     pub words: Vec<String>,
     pub digest: String,
 }
@@ -389,6 +392,7 @@ impl Engine {
         self.approvals.push(Approval {
             id: self.next_approval,
             reach,
+            lasting: lasting(call),
             words: prefix,
             digest: self.digest.of(call),
         });
