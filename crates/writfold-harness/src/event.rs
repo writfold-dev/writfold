@@ -3,6 +3,9 @@
 //! [`Event`] is everything that can change session state. [`Command`] is
 //! everything the engine can cause. [`View`] is what a presentation is
 //! told; it carries no authority and nothing reads it back.
+mod count;
+pub use count::Count;
+
 use crate::{
     bus::Sender,
     engine::Permit,
@@ -76,15 +79,6 @@ impl Granted {
             self.digest
         )
     }
-}
-
-/// What became of the count of uncertain calls (#972).
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub enum Count {
-    /// The session was resumed: what is counted is from an earlier sitting.
-    Carried,
-    /// The operator ended the count, having looked.
-    Dismissed,
 }
 
 /// One state change. The edge builds these; the engine never does IO.
