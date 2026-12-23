@@ -71,6 +71,14 @@ pub fn encode(tool: &str, subject: &str, args: &str) -> String {
         "run" => with("command"),
         "web" => json!({"url": subject}),
         "kb" => json!({"line": subject}),
+        "task" => {
+            let mut map = object(args);
+            map.insert(
+                "id".into(),
+                json!(subject.parse::<u64>().unwrap_or_default()),
+            );
+            Value::Object(map)
+        }
         "deliver" => json!({"candidate": subject}),
         "publish" => json!({"candidate": subject, "route": args}),
         "ask" => ask(subject, args),
