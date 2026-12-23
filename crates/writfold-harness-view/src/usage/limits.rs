@@ -5,8 +5,8 @@
 use super::{
     About, MARGIN, SignIn,
     asked::{Answer, Asked, Credits},
-    cells, date, ended,
-    windows::{Clock, Row, column, dim, named, stamp, table},
+    cells, ended,
+    windows::{Clock, Row, column, dim, expiry, named, stamp, table},
 };
 use crate::{
     layout::{self, Room},
@@ -139,16 +139,15 @@ fn masked(address: &str) -> String {
 }
 
 /// The saved resets and the credits, under the windows' names.
-fn extras(out: &mut Vec<Line>, said: &Asked, column: usize, zone: i64, room: Room) {
+fn extras(out: &mut Vec<Line>, said: &Asked, column: usize, clock: Clock, room: Room) {
     if let Some(saved) = &said.saved {
         let mut line = named("saved", column, room);
         let s = if saved.count == 1 { "" } else { "s" };
         line.push(Tone::Strong, &format!("{} reset{s}", saved.count));
         if let Some(expires) = saved.first_expires {
-            let day = i64::try_from(expires).unwrap_or(i64::MAX);
-            let day = day.saturating_add(zone).div_euclid(86_400);
+            let when = expiry(expires, clock.now, clock.zone);
             let first = if saved.count == 1 { "" } else { "the first " };
-            line.push(Tone::Dim, &format!("  {first}expires {}", date::short(day)));
+            line.push(Tone::Dim, &format!("  {first}expires {when}"));
         }
         out.push(layout::fit_line(line, room));
     }
@@ -226,7 +225,7 @@ fn stated_by_codex(
         let text = format!("{more} more limit{s} on a wider screen");
         dim(out, MARGIN, Tone::Dim, &text, room);
     }
-    extras(out, said, column(&main, room), about.zone, room);
+    extras(out, said, column(&main, room), clock, room);
     if used_up && said.saved.is_some() {
         let next = "next: use a saved reset in ChatGPT";
         dim(out, MARGIN, Tone::Warn, next, room);

@@ -15,6 +15,7 @@ A line marked **fix** changed an answer that was wrong; anything depending on th
 - **A toolchain with its own compiler can link** ([#1062](https://github.com/writfold-dev/writfold/issues/1062)): the box names `libexec` and the C library folder beside a `bin` that holds `cc`.
 - **A program that loads libraries from beside its folder now starts** ([#1062](https://github.com/writfold-dev/writfold/issues/1062)). For a program at `PREFIX/bin/NAME` under your home, the box names `PREFIX/lib` too, and a command that failed to load a library asks for it.
 - **fix: a double or triple click is no longer missed on a busy machine** ([#1143](https://github.com/writfold-dev/writfold/issues/1143)).
+- `/usage` says the hour of a saved reset that expires within a week ([#1146](https://github.com/writfold-dev/writfold/issues/1146)).
 
 ## v0.6.0-dev.90
 
