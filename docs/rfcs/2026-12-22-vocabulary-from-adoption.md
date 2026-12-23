@@ -504,3 +504,6 @@ stays declined and the growth rule loses its projection clause.
   records whose kind declares a `ref`.
 - 2026-12-23 (#940): `owner` is a key `--field` does not take, so a ref is
   given there under another key (`--field steward:string=NAME`).
+- 2026-12-23 (#941): `#end:from` and `#end:to` do not resolve on a relation
+  with `pairs`, and no `#pair:` part is added until asked. Its normal form
+  has `pairs` and no `from` or `to`.

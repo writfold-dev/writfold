@@ -108,6 +108,10 @@ fn kind_row(v: &Vocabulary, at: usize, assets: usize) -> Option<Row> {
 }
 
 fn ends(r: &Relation) -> String {
+    if let Some(p) = &r.pairs {
+        let pairs = p.list.iter().map(|(a, b)| format!("{a} -> {b}"));
+        return pairs.collect::<Vec<_>>().join(", ");
+    }
     let side = |w: &Option<super::Words>| match w {
         Some(w) => w.words.join("|"),
         None => "any".to_owned(),

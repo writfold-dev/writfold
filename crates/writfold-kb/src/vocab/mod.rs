@@ -18,6 +18,7 @@ pub mod decl_field;
 pub mod decl_invariants;
 pub mod decl_life;
 pub mod decl_needs;
+mod decl_pairs;
 pub mod link_end;
 pub mod listing;
 pub mod live;
@@ -282,6 +283,32 @@ pub struct Kind {
     pub at: Decl,
 }
 
+/// A relation's `pairs` (#941): the pairs of kinds a link's two ends may
+/// be, and the kinds of each side once.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct Pairs {
+    pub list: Vec<(String, String)>,
+    pub line: u32,
+    pub left: Words,
+    pub right: Words,
+}
+
+impl Relation {
+    /// The kinds a link may start at: `from`, or the left kinds of `pairs`.
+    pub fn left(&self) -> Option<&Words> {
+        self.pairs
+            .as_ref()
+            .map_or(self.from.as_ref(), |p| Some(&p.left))
+    }
+
+    /// The kinds a link may end at: `to`, or the right kinds of `pairs`.
+    pub fn right(&self) -> Option<&Words> {
+        self.pairs
+            .as_ref()
+            .map_or(self.to.as_ref(), |p| Some(&p.right))
+    }
+}
+
 /// A relation (`writfold-relation/1`): `None` for an end is "any kind".
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct Relation {
@@ -289,6 +316,8 @@ pub struct Relation {
     pub description: String,
     pub from: Option<Words>,
     pub to: Option<Words>,
+    /// `pairs`, written instead of `from` and `to`.
+    pub pairs: Option<Pairs>,
     pub lifecycle: Option<String>,
     pub lifecycle_at: Option<Span>,
     pub each_from: Option<Spanned<EachFrom>>,

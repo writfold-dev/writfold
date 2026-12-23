@@ -24,12 +24,13 @@ pub const KIND_KEYS: [&str; 6] = [
     "is_a",
 ];
 /// The keys a relation file may have.
-pub const RELATION_KEYS: [&str; 7] = [
+pub const RELATION_KEYS: [&str; 8] = [
     "schema",
     "relation",
     "description",
     "from",
     "to",
+    "pairs",
     "lifecycle",
     "each_from",
 ];
@@ -221,6 +222,7 @@ pub fn relation(text: &str, stem: &str, shown: &str) -> Result<Relation, Report>
     let ends: (fn(&str) -> bool, &str) = (is_qname, "a kind name");
     let from = words(&mut c, "from", ends, false);
     let to = words(&mut c, "to", ends, false);
+    let pairs = super::decl_pairs::pairs(&mut c);
     let lifecycle = lifecycle(&mut c);
     let at = Decl {
         path: shown.to_owned(),
@@ -233,6 +235,7 @@ pub fn relation(text: &str, stem: &str, shown: &str) -> Result<Relation, Report>
             description: description?,
             from: from?,
             to: to?,
+            pairs: pairs?,
             lifecycle_at: lifecycle.as_ref().map(|l| l.span),
             lifecycle: lifecycle.map(|l| l.value),
             each_from: each_from?,

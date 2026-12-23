@@ -3,14 +3,14 @@
 //! kind or relation names. Same shape as [`super::places`]: two
 //! `search` words per place, the kernel decides. Tested IO.
 use super::names::Found;
-use super::places::{Owner, Place, Word, dir, end_kind, names, owner, word};
+use super::places::{Hit, Owner, Place, Word, dir, end_kind, names, owner, word};
 use super::{Decl, LIFECYCLES, RELATIONS, Relation, Vocabulary, Words};
 use crate::index::query::Rec;
 use crate::write::record::LINK_TYPES;
 use rusqlite::Connection;
 use writfold_core::account::search;
 use writfold_core::guard::Fact;
-use writfold_core::vocab::{Fit, is_a, placed};
+use writfold_core::vocab::{Fit, is_a, paired, placed};
 
 /// The list a state word is judged against.
 pub enum Table<'a> {
@@ -129,6 +129,54 @@ fn end_place(
     }
 }
 
+/// The one place of both ends of a relation with `pairs` (#941): the
+/// kernel's `paired` over each pair's two facts. An end with no kind is not
+/// told, unless the other fits no pair.
+fn ends_place(
+    (v, conn): (&Vocabulary, &Connection),
+    (r, ty): (&Hit<'_, Relation>, &str),
+    (from, to): (&str, &str),
+) -> Option<Place> {
+    let pairs = r.pairs.as_ref()?;
+    let (left, right) = (end_kind(conn, from), end_kind(conn, to));
+    let side = |found: &Result<String, &str>, listed: &String| match found {
+        Ok(kind) => listed_end(v, r.ns, std::slice::from_ref(listed), kind),
+        Err(_) => Fact::Unknown,
+    };
+    let facts: Vec<(Fact, Fact)> = (pairs.list.iter())
+        .map(|(a, b)| (side(&left, a), side(&right, b)))
+        .collect();
+    let fit = placed(Fact::Met, paired(&facts));
+    let shown: Vec<String> = (pairs.list.iter())
+        .map(|(a, b)| format!("{a} -> {b}"))
+        .collect();
+    let said = |id: &str, found: &Result<String, &str>| match found {
+        Ok(kind) => format!("{id} is a {kind}"),
+        Err(reason) => format!("{id} {reason}"),
+    };
+    let word = format!("{from} -> {to}");
+    let found = match (&left, &right) {
+        (Ok(a), Ok(b)) => format!("is {a} -> {b}"),
+        _ => {
+            let how = match fit {
+                Fit::Misfit => "fits no pair",
+                _ => "cannot be told",
+            };
+            format!("{how}: {}, {}", said(from, &left), said(to, &right))
+        }
+    };
+    let why = format!("{ty} takes {}, and {word} {found}", shown.join(" or "));
+    let mut at = r.at.clone();
+    at.line = pairs.line;
+    Some(Place {
+        name: "ends",
+        word,
+        fit,
+        why,
+        at,
+    })
+}
+
 /// The kind of the asset `text` names, and whether `words` lists it: the
 /// one reading of a relationship's end and of a `ref` field's value (#940).
 pub(super) fn end_of(
@@ -139,7 +187,7 @@ pub(super) fn end_of(
 ) -> (Result<String, &'static str>, Fact) {
     let found = end_kind(conn, text);
     let listed = match (&found, words) {
-        (Ok(kind), Some(w)) => listed_end(v, ns, w, kind),
+        (Ok(kind), Some(w)) => listed_end(v, ns, &w.words, kind),
         _ => Fact::Unknown,
     };
     (found, listed)
@@ -148,10 +196,10 @@ pub(super) fn end_of(
 /// Whether an end's kind, or a kind above it, is one the relation lists
 /// (law V over `is_a`). A word that names no declared kind lists nothing;
 /// an ambiguous one may list it, so "no" is then not told.
-pub(super) fn listed_end(v: &Vocabulary, ns: &str, words: &Words, kind: &str) -> Fact {
+pub(super) fn listed_end(v: &Vocabulary, ns: &str, words: &[String], kind: &str) -> Fact {
     // A kind no file declares lists by its own name; "no" needs every kind
     // file read (law U, `Calculus.Instance.listed_end_no_needs_whole`, #384).
-    let by_name = || search(v.kinds.whole(), words.words.iter().any(|w| w == kind));
+    let by_name = || search(v.kinds.whole(), words.iter().any(|w| w == kind));
     let at = match v.kinds.find("", kind) {
         Found::One(at) => at,
         Found::Missing => return by_name(),
@@ -159,7 +207,7 @@ pub(super) fn listed_end(v: &Vocabulary, ns: &str, words: &Words, kind: &str) ->
     };
     let mut flags = vec![false; v.up().len()];
     let mut unsure = false;
-    for word in &words.words {
+    for word in words {
         match v.kinds.find(ns, word) {
             Found::One(i) => {
                 if let Some(flag) = flags.get_mut(i) {
@@ -220,8 +268,15 @@ pub fn relationship(v: &Vocabulary, conn: &Connection, rec: &Rec) -> Vec<Place> 
     };
     let rel = owner(&v.relations, "", &ty);
     let mut out = vec![type_place(v, &ty)];
-    out.push(end_place((v, conn), &rel, ("from", &from)));
-    out.push(end_place((v, conn), &rel, ("to", &to)));
+    match &rel {
+        Owner::Read(r) if r.pairs.is_some() => {
+            out.extend(ends_place((v, conn), (r, &ty), (&from, &to)));
+        }
+        _ => {
+            out.push(end_place((v, conn), &rel, ("from", &from)));
+            out.push(end_place((v, conn), &rel, ("to", &to)));
+        }
+    }
     let table = match &rel {
         Owner::Unread => Table::Unread,
         Owner::Read(r) => Table::of(v, r.ns, r.lifecycle.as_deref()),

@@ -217,8 +217,10 @@ RelationKey   ::= "schema" "=" S("writfold-relation/1")
                 | "description" "=" S(Line)
                 | "from" "=" "[" S(QName)+ "]"
                 | "to" "=" "[" S(QName)+ "]"
+                | "pairs" "=" "[" S(KindPair)+ "]"         /* from v0.6.0-dev.90; instead of from and to, none twice */
                 | "lifecycle" "=" S(QName)
                 | "each_from" "=" S("one" | "some" | "at-most-one")
+KindPair      ::= Sp* QName Sp* "->" Sp* QName Sp*
 
 LifecycleFile ::= LifeKey* NeedsTable? InvariantsTable?
 NeedsTable    ::= "[" "needs" "]" ( K(Edge) "=" "[" String+ "]" )*
@@ -379,12 +381,13 @@ Target    ::= Word | "rel:" Word | "@record"          /* @record: the record of 
         "at": {"type": "object", "properties": {"path": {"type": "string"}, "line": {"type": "integer"}}}}}},
     "relations": {"type": "array", "items": {
       "type": "object",
-      "required": ["name", "builtin", "from", "to", "each_from", "lifecycle", "def"],
+      "required": ["name", "builtin", "each_from", "lifecycle", "def"],
       "properties": {
         "name": {"type": "string"},
         "builtin": {"type": "boolean"},
         "from": {"type": ["array", "null"], "items": {"type": "string"}},
         "to": {"type": ["array", "null"], "items": {"type": "string"}},
+        "pairs": {"type": "array", "items": {"type": "object", "properties": {"from": {"type": "string"}, "to": {"type": "string"}}}},
         "each_from": {"enum": ["one", "some", "at-most-one", null]},
         "lifecycle": {"type": ["string", "null"]},
         "def": {"type": "string"}}}},
@@ -444,6 +447,7 @@ Sources: [SHACL](https://www.w3.org/TR/shacl/) (W3C Recommendation, 2017), [RDFS
 | `FieldLine` | `type = "string" \| "integer" \| "boolean"` | `sh:datatype` `xsd:string`, `xsd:integer`, `xsd:boolean`; JSON Schema `type`. No coercion on either side: `"14"` is not `14` | `c07`, `m04` |
 | `FieldLine` | `minimum`, `maximum` | `sh:minInclusive`, `sh:maxInclusive`; JSON Schema `minimum`, `maximum`. A bound a subkind adds is conjoined with its parent's on both sides | `c08`, `m02`, `m05`, `m09` |
 | `FieldLine` | `enum` | `sh:in`; JSON Schema `enum` | `c11` |
+| `RelationKey` | `pairs` | `sh:or` over shapes that put `sh:class` on both ends (from v0.6.0-dev.90) | (none) |
 | `FieldLine` | `type = "list"`, `items` | JSON Schema `type: array` with `items` (from v0.6.0-dev.90) | (none) |
 | `FieldLine` | `type = "ref"`, `to` | `sh:class` on a property's value (from v0.6.0-dev.90); the resolution through IDs and other names is **Writfold only** | (none) |
 | `FieldLine` | `nullable` | JSON Schema `type: [T, "null"]` (from v0.6.0-dev.90) | (none) |

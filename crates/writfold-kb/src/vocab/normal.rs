@@ -205,9 +205,22 @@ fn relation(v: &Vocabulary, file: &Parsed<Relation>, r: &Relation) -> Value {
     let life = (r.lifecycle.as_ref()).map(|l| qualified(&v.lifecycles, &file.ns, l));
     let mut entry = json!({
         "name": file.qname(), "builtin": false,
-        "from": ends(&v.kinds, &file.ns, &r.from), "to": ends(&v.kinds, &file.ns, &r.to),
         "each_from": r.each_from.as_ref().map(|e| e.value.word()), "lifecycle": life,
     });
+    // A relation with `pairs` has no `from` or `to` of its own (#941).
+    match &r.pairs {
+        Some(pairs) => {
+            let one = |k: &String| qualified(&v.kinds, &file.ns, k);
+            let list = pairs.list.iter();
+            entry["pairs"] = list
+                .map(|(a, b)| json!({"from": one(a), "to": one(b)}))
+                .collect();
+        }
+        None => {
+            entry["from"] = ends(&v.kinds, &file.ns, &r.from);
+            entry["to"] = ends(&v.kinds, &file.ns, &r.to);
+        }
+    }
     entry["def"] = json!(def(&entry));
     entry
 }

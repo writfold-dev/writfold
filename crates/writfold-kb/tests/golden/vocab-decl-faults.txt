@@ -163,3 +163,57 @@ error[key.type]: `nullable` must be a boolean, and this is a string
   |
   = help: write nullable = true, without quotes
 
+=== relation: pairs beside from and to
+error[key.not-here]: `from` is not written beside `pairs`
+ --> relations/hosts.toml:4:1
+  |
+4 | from = ["cluster"]
+  | ^^^^ `pairs` says both ends
+  |
+  = help: remove this line
+
+error[key.not-here]: `to` is not written beside `pairs`
+ --> relations/hosts.toml:5:1
+  |
+5 | to = ["service"]
+  | ^^ `pairs` says both ends
+  |
+  = help: remove this line
+
+2 errors in 1 file
+
+=== relation: empty pairs
+error[key.range]: `pairs` is empty
+ --> relations/hosts.toml:4:9
+  |
+4 | pairs = []
+  |         ^^ empty
+  |
+  = help: list at least one pair, or write `from` and `to`
+
+=== relation: a pair that is not two kind names
+error[value.form]: "cluster" is not a pair of kind names
+ --> relations/hosts.toml:4:10
+  |
+4 | pairs = ["cluster", "cluster -> Service"]
+  |          ^^^^^^^^^ not `kind -> kind`
+  |
+  = help: write a pair as "a -> b"
+
+error[value.form]: "cluster -> Service" is not a pair of kind names
+ --> relations/hosts.toml:4:21
+  |
+4 | pairs = ["cluster", "cluster -> Service"]
+  |                     ^^^^^^^^^^^^^^^^^^^^ not `kind -> kind`
+  |
+  = help: write a pair as "a -> b"
+
+2 errors in 1 file
+
+=== relation: a pair twice
+error[value.twice]: pair "cluster->service" is in `pairs` twice
+ --> relations/hosts.toml:4:32
+  |
+4 | pairs = ["cluster -> service", "cluster->service"]
+  |                                ^^^^^^^^^^^^^^^^^^ given again
+

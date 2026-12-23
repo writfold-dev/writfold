@@ -70,6 +70,30 @@ fn formed_faults() -> Vec<(&'static str, &'static str, String)> {
     ]
 }
 
+/// The faults of `pairs` (#941).
+fn paired_faults() -> Vec<(&'static str, &'static str, String)> {
+    let ends = "from = [\"cluster\"]\nto = [\"service\"]\n";
+    let p = |pairs: &str| RELATION.replace(ends, &format!("pairs = {pairs}\n"));
+    vec![
+        (
+            "relation: pairs beside from and to",
+            "relation",
+            RELATION.replace("each_from", "pairs = [\"cluster -> service\"]\neach_from"),
+        ),
+        ("relation: empty pairs", "relation", p("[]")),
+        (
+            "relation: a pair that is not two kind names",
+            "relation",
+            p("[\"cluster\", \"cluster -> Service\"]"),
+        ),
+        (
+            "relation: a pair twice",
+            "relation",
+            p("[\"cluster -> service\", \"cluster->service\"]"),
+        ),
+    ]
+}
+
 fn faults() -> Vec<(&'static str, &'static str, String)> {
     let k = |from: &str, to: &str| KIND.replace(from, to);
     let l = |from: &str, to: &str| LIFE.replace(from, to);
@@ -146,7 +170,11 @@ fn faults() -> Vec<(&'static str, &'static str, String)> {
 #[test]
 fn each_fault_of_the_new_keys_is_reported_at_its_place() -> TestResult {
     let mut out = String::new();
-    for (title, which, text) in faults().into_iter().chain(formed_faults()) {
+    for (title, which, text) in faults()
+        .into_iter()
+        .chain(formed_faults())
+        .chain(paired_faults())
+    {
         let found = match which {
             "kind" => decl::kind(&text, "service", "kinds/service.toml").err(),
             "relation" => decl::relation(&text, "hosts", "relations/hosts.toml").err(),

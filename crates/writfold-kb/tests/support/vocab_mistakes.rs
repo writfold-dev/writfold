@@ -125,6 +125,14 @@ pub fn listed() -> Vec<(&'static str, String)> {
                 "[field.one]\ntype = \"string\"\nitems = \"string\"\n\n[field.two]\ntype = \"string\"\nto = [\"cluster\"]\n\n[field.lead]\ntype = \"ref\"\nto = [\"clustre\"]\n\n[field.tags]\ntype = \"list\"\nitems = \"ref\"\nto = [\"cluster\"]\n\n[field.boss]\ntype = \"ref\"\nto = [\"cluster\"]\n",
             ),
         ),
+        // A pair whose kinds no file declares.
+        (
+            "relations/needs.toml",
+            format!(
+                "schema = \"writfold-relation/1\"\nrelation = \"needs\"\ndescription = \"The needs\"\n{}",
+                "pairs = [\"clustre -> cluster\", \"cluster -> nothing\"]\n"
+            ),
+        ),
         // A subkind with other items, a `to` outside its parent's, and no `to`.
         (
             "kinds/listed.toml",

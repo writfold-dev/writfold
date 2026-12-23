@@ -191,6 +191,22 @@ error[ref.undefined]: kind "clustre" is not defined
   |
   = help: did you mean `cluster`?
 
+error[ref.undefined]: kind "clustre" is not defined
+ --> .writfold/vocabulary/relations/needs.toml:4:10
+  |
+4 | pairs = ["clustre -> cluster", "cluster -> nothing"]
+  |          ^^^^^^^^^^^^^^^^^^^^ no .writfold/vocabulary/kinds/clustre.toml
+  |
+  = help: did you mean `cluster`?
+
+error[ref.undefined]: kind "nothing" is not defined
+ --> .writfold/vocabulary/relations/needs.toml:4:32
+  |
+4 | pairs = ["clustre -> cluster", "cluster -> nothing"]
+  |                                ^^^^^^^^^^^^^^^^^^^^ no .writfold/vocabulary/kinds/nothing.toml
+  |
+  = help: add .writfold/vocabulary/kinds/nothing.toml, or name one that exists
+
 error[value.unknown]: `each_from` "atmost-one" is not one of the three words
  --> .writfold/vocabulary/relations/owns.toml:6:13
   |
@@ -257,4 +273,4 @@ error[ref.undefined]: lifecycle `svc` owes gate `review`, which is not defined
 11 | "planned -> retired" = ["gate:review"]
    |                          ^^^^^^^^^^^ no .writfold/gates/review.toml in the KB root or the repository
 
-27 errors, 5 warnings in 14 files
+29 errors, 5 warnings in 15 files

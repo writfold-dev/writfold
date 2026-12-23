@@ -63,6 +63,17 @@ to = ["service", "database"]
 
 `from` and `to` list the kinds at each end. Write no key for "any kind"; an empty list is a fault. A relation may also name a `lifecycle` for the relationship's `status`.
 
+From v0.6.0-dev.90 ([#941](https://github.com/writfold-dev/writfold/issues/941)) a relation may say its ends as pairs instead. `from` and `to` are two independent lists, so a relation that joins repositories to repositories and services to services would also take a service to a repository:
+
+```toml
+schema = "writfold-relation/1"
+relation = "depends-on"
+description = "What a repository or a service needs to work"
+pairs = ["repo -> repo", "service -> service"]
+```
+
+A link fits when some pair takes both ends (the kind of the pair or one below it). `pairs` is written instead of `from` and `to`, and the two ends are one place, `ends`. An end whose kind cannot be told leaves the place `untyped`, unless the other end fits no pair, which is a misfit. `record link` refuses both. `each_from` asks every asset of a left kind. A `#end:from` or `#end:to` citation does not resolve on such a relation.
+
 ```toml
 # .writfold/vocabulary/relations/depends-on.toml
 schema = "writfold-relation/1"
@@ -256,7 +267,7 @@ Built in v0.6.0-dev.44 ([#298](https://github.com/writfold-dev/writfold/issues/2
 
 | Mistake | Code | Level |
 |---|---|---|
-| a `lifecycle`, a relation's `from` or `to`, or `is_a` that names a file that is not there (with the closest names offered) | `ref.undefined` | error |
+| a `lifecycle`, a relation's `from`, `to` or `pairs`, or `is_a` that names a file that is not there (with the closest names offered) | `ref.undefined` | error |
 | a file whose `kind`, `relation` or `lifecycle` is not its file name | `file.name` | error |
 | a state no edge reaches from the first state | `value.unreachable` | warning |
 | a state that is not `final` and has no edge out | `value.no-exit` | warning |
@@ -272,6 +283,8 @@ Built in v0.6.0-dev.44 ([#298](https://github.com/writfold-dev/writfold/issues/2
 | `required` naming a nullable field | `value.conflict` | warning |
 | `items` without `list`, `to` without a ref, or a subkind with other `items` or a wider `to` | `value.conflict` | error |
 | a list without `items` | `key.missing` | error |
+| `pairs` with `from` or `to` | `key.not-here` | error |
+| a pair that is not `kind -> kind`, or a pair twice; an empty `pairs` | `value.form`, `value.twice`, `key.range` | error |
 | a `to` kind nothing declares | `ref.undefined` | error |
 | `minimum` above `maximum`; `enum` values that are not the field's `type`; a bound on a field that is not an integer | `value.conflict` | error |
 | an unknown field `type`, `items`, `format` or `each_from` (with the closest word offered) | `value.unknown` | error |

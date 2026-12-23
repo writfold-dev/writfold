@@ -223,5 +223,7 @@ pub fn accepts(g: &Grammar, root: &str, source: &str) -> bool {
     let blank = toks.windows(3).any(|w| {
         w[0].raw == "description" && w[2].dec.as_ref().is_some_and(|d| d.trim().is_empty())
     });
-    keys_ok && !blank && g.accepts(root, &toks)
+    // `pairs` is written instead of `from` and `to`.
+    let both = top.contains("pairs") && (top.contains("from") || top.contains("to"));
+    keys_ok && !blank && !both && g.accepts(root, &toks)
 }
