@@ -15,7 +15,7 @@ use crossterm::event::{
 };
 use pick::Shared;
 use std::sync::Arc;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 use writfold_harness::intake::{Class, Merge};
 use writfold_harness_view::list;
 use writfold_harness_view::picker::{self, Key as PickKey, Mode, Picker};
@@ -97,10 +97,13 @@ pub enum Input {
     Masked(usize),
     /// Enter on the hidden key: the text, which prints as nothing.
     Entered(crate::auth::Hidden),
-    /// A press of the left mouse button, in the terminal's cells.
+    /// A press of the left mouse button, in the terminal's cells, and when
+    /// it was read: presses in a row are counted by that, not by when the
+    /// presenter gets to them (#1143).
     Click {
         column: u16,
         row: u16,
+        at: Instant,
     },
     /// The full screen's window, moved by a key or the wheel (#873).
     Scroll(Move),
@@ -388,11 +391,16 @@ impl Reader {
 
     /// What one terminal event means: none, one or two inputs.
     pub fn read(&mut self, event: Key) -> Vec<Input> {
+        self.read_at(event, Instant::now())
+    }
+
+    /// [`Reader::read`], for an event read at `at`.
+    pub(crate) fn read_at(&mut self, event: Key, at: Instant) -> Vec<Input> {
         if self.drops(&event) {
             return vec![Input::Unpick];
         }
         if self.shared.screen() {
-            return self.under_screen(event);
+            return self.under_screen(event, at);
         }
         match event {
             Key::Key(key) if key.kind != KeyEventKind::Release => self.key(key),
@@ -414,6 +422,7 @@ impl Reader {
                 vec![Input::Click {
                     column: mouse.column,
                     row: mouse.row,
+                    at,
                 }]
             }
             Key::Mouse(mouse) => self.mouse(mouse),

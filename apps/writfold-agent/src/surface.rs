@@ -9,6 +9,7 @@
 //! found by laying out only what precedes it.
 use crate::edge::{Input, Page};
 use cells::hard_wrap;
+use std::time::Instant;
 use writfold_harness_view::{
     layout::{Measure, Room},
     line::{Line, Tone},
@@ -48,6 +49,8 @@ pub enum Outcome {
     Click {
         column: u16,
         row: u16,
+        /// When the input thread read it.
+        at: Instant,
     },
     Scroll(crate::full::Move),
     Drag {
@@ -128,7 +131,7 @@ impl Surface {
                 self.mail = Some((text.clone(), cursor.min(text.len())));
                 Outcome::Repaint
             }
-            Input::Click { column, row } => Outcome::Click { column, row },
+            Input::Click { column, row, at } => Outcome::Click { column, row, at },
             Input::Scroll(by) => Outcome::Scroll(by),
             Input::Drag { column, row } => Outcome::Drag { column, row },
             Input::Release => Outcome::Release,

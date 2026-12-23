@@ -14,6 +14,7 @@ A line marked **fix** changed an answer that was wrong; anything depending on th
 - **A shown cargo registry works** ([#1062](https://github.com/writfold-dev/writfold/issues/1062)): with its `index` and `cache` shown, `cargo build --offline` runs in the sandbox, without `~/.cargo` and its token files.
 - **A toolchain with its own compiler can link** ([#1062](https://github.com/writfold-dev/writfold/issues/1062)): the box names `libexec` and the C library folder beside a `bin` that holds `cc`.
 - **A program that loads libraries from beside its folder now starts** ([#1062](https://github.com/writfold-dev/writfold/issues/1062)). For a program at `PREFIX/bin/NAME` under your home, the box names `PREFIX/lib` too, and a command that failed to load a library asks for it.
+- **fix: a double or triple click is no longer missed on a busy machine** ([#1143](https://github.com/writfold-dev/writfold/issues/1143)).
 
 ## v0.6.0-dev.90
 

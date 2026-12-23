@@ -47,10 +47,13 @@ impl Hand {
             .or_else(|| self.said.as_ref().map(|(_, word)| word.clone()))
     }
 
-    /// What a press here takes: the second in a row a word, the third a line.
+    /// What a press here, read at `now`, takes: the second in a row a word,
+    /// the third a line.
     fn press(&mut self, at: (u16, u16), now: Instant) -> Unit {
         let count = match self.last {
-            Some((when, place, count)) if place == at && now.duration_since(when) < AGAIN => {
+            Some((when, place, count))
+                if place == at && now.saturating_duration_since(when) < AGAIN =>
+            {
                 count.saturating_add(1)
             }
             _ => 1,
@@ -110,13 +113,13 @@ impl Present {
     /// and inline once what was written fills the screen.
     pub(super) fn click<W: Write>(
         &mut self,
-        (column, row): (u16, u16),
+        (column, row, read): (u16, u16, Instant),
         screen: &mut Inline<W>,
         scene: &Scene,
         size: Size,
     ) -> io::Result<Step> {
         if let Some(full) = screen.full.as_mut() {
-            let unit = self.hand.press((column, row), Instant::now());
+            let unit = self.hand.press((column, row), read);
             let target = picking(&mut self.usage, &mut self.pager, full);
             if target.press((row.into(), column.into()), unit) {
                 self.hand.selecting = target.picked(self.measure).map(|text| Picked::of(&text));
@@ -293,3 +296,6 @@ impl Present {
         })
     }
 }
+
+#[cfg(test)]
+mod tests;

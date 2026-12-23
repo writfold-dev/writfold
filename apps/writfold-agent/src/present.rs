@@ -304,7 +304,9 @@ impl Present {
                 screen.overlay(false).map(|()| Step::Continue)
             }
             Outcome::Pick(key) => self.pick(key, screen, scene),
-            Outcome::Click { column, row } => self.click((column, row), screen, scene, size),
+            Outcome::Click { column, row, at } => {
+                self.click((column, row, at), screen, scene, size)
+            }
             Outcome::Page(key) => {
                 self.paged(key, scene, size);
                 Ok(Step::Continue)
