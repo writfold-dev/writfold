@@ -31,11 +31,16 @@ use writfold_harness::{
 /// How long an idle worker waits before it lets the engine's clock move.
 const IDLE: Duration = Duration::from_millis(250);
 
+/// A job on a report draft, and where its answer goes.
+pub type Asked = (reports::Job, Sender<reports::Said>);
+
 /// What the terminal tells the worker.
 pub enum Msg {
     Event(Event),
     /// Load this skill for the main agent (#851).
     Load(String),
+    /// Send or settle a report draft, and say what came of it (#890).
+    Report(Asked),
     /// The session is over: close it through its own site.
     Quit,
 }
@@ -121,13 +126,23 @@ pub(crate) fn panic_text(payload: &(dyn std::any::Any + Send)) -> &str {
 }
 
 /// What the host does about what happened: a rewind is told to the policy,
-/// and the branch is said again after a call that may have moved it.
-fn follow(views: &mut Vec<View>, cwd: &std::path::Path, policy: &mut CorePolicy) {
+/// the branch is said again after a call that may have moved it, and a
+/// journal that failed, which is Writfold's fault, is drafted (#891).
+fn follow(
+    views: &mut Vec<View>,
+    at: &Where,
+    (policy, file): (&mut CorePolicy, &mut crate::journal::FileJournal),
+) {
+    let place = crate::faults::Place::of(at);
+    views.extend(
+        file.broke()
+            .and_then(|at| crate::faults::journal(&place, at)),
+    );
     if (views.iter()).any(|view| matches!(view, View::Rewound { .. })) {
         policy.rewound();
     }
     if (views.iter()).any(|view| matches!(view, View::CallFinished { .. })) {
-        views.push(View::Branch(crate::start::branch(cwd)));
+        views.push(View::Branch(crate::start::branch(&at.cwd)));
     }
 }
 
@@ -181,7 +196,7 @@ fn work(
     let mut tree = tree::Watch::over(&at.cwd, seen.clone());
     let mut told = session::instruct(&at, &engine, &mut driver, (&mut *model, &mut policy));
     let facts = report::facts(&at, &policy, &set, (&told, engine.applied() > 0));
-    let _ = ready.send(Ok((cancel.clone(), set.run.stops.clone(), facts)));
+    let _ = ready.send(facts.map(|facts| (cancel.clone(), set.run.stops.clone(), facts)));
     crate::profiles::tell((&at.kb, &at.cwd), &mut driver);
     driver.push(Event::SessionStart);
     let began = Instant::now();
@@ -205,7 +220,7 @@ fn work(
             later: &mut later,
         };
         if let Some(mut views) = ear.pump(&mut driver, &mut engine, &mut ports) {
-            follow(&mut views, &at.cwd, &mut policy);
+            follow(&mut views, &at, (&mut policy, &mut file));
             tree.follow(&views);
             if let Some(how) = main_ended(&views) {
                 ended = Some(how);
@@ -225,6 +240,7 @@ fn work(
         up.store(true, Ordering::SeqCst);
         match waited(later.pop_front(), &from, (&mut policy, &cancel)) {
             Next::Event(event) => driver.push(event),
+            Next::Report(asked) => reports::send::answer(asked, &at, &mut policy, &mut file),
             Next::Tick => {
                 let ms = u64::try_from(began.elapsed().as_millis()).unwrap_or(u64::MAX);
                 driver.beat(ms, &engine);
@@ -251,6 +267,7 @@ fn sink(seen: &Sender<Vec<View>>) -> crate::provider::Sink {
 /// What a quiet worker does next.
 enum Next {
     Event(Event),
+    Report(Asked),
     Tick,
     Over,
 }
@@ -269,6 +286,7 @@ fn waited(
             Next::Event(event)
         }
         Ok(Msg::Load(id)) => Next::Event(load(policy, id)),
+        Ok(Msg::Report(asked)) => Next::Report(asked),
         Ok(Msg::Quit) | Err(RecvTimeoutError::Disconnected) => Next::Over,
         Err(RecvTimeoutError::Timeout) => Next::Tick,
     }
@@ -300,6 +318,7 @@ fn open(at: &Where, model: &mut dyn Model) -> io::Result<Opened> {
     let mut policy =
         CorePolicy::open(&at.kb, &at.cwd, &at.session, at.clock).map_err(io::Error::other)?;
     policy.run = Some(at.run.clone());
+    crate::faults::watch(crate::faults::Place::of(at));
     let set = session::tool_set(at, &policy);
     session::attach(&set.kb, &at.run).map_err(io::Error::other)?;
     let mut driver = Driver::default();
@@ -383,6 +402,7 @@ mod looks;
 mod models;
 pub mod play;
 mod report;
+mod reports;
 mod sessions;
 mod signin;
 mod tree;

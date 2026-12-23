@@ -29,8 +29,32 @@ fn function(name: &str, about: &str, properties: &Value, required: &[&str]) -> V
 pub fn definitions() -> Vec<Value> {
     let mut list = session_tools();
     list.push(ask::definition());
+    list.push(report());
     list.extend(fleet::definitions());
     list
+}
+
+/// The list without the tools this session does not offer.
+pub fn offered(withheld: &[String]) -> Vec<Value> {
+    let mut list = definitions();
+    list.retain(|one| !(withheld.iter()).any(|name| one["name"] == name.as_str()));
+    list
+}
+
+/// The `report` tool: a draft about a fault of Writfold itself.
+fn report() -> Value {
+    let text = |about: &str| json!({"type": "string", "description": about});
+    function(
+        "report",
+        "Draft a report that a Writfold tool did something its description does not allow. Once per fault, then go on with your task. It is redacted and kept on this machine: nothing is sent, and the operator decides. Describe the tool's behaviour, not the project. A refusal by one of the project's rules is not a fault of the tool.",
+        &json!({"about": text("the tool, the kb verb or the site, such as `search` or `kb find`"),
+                "kind": {"type": "string", "enum": ["bug", "refusal", "friction", "docs"]},
+                "title": text("one line that says what is wrong, at most 100 characters"),
+                "expected": text("what the tool's description says should happen"),
+                "got": text("what happened instead"),
+                "repro": text("the smallest steps that show it")}),
+        &["about", "kind", "title", "expected", "got"],
+    )
 }
 
 /// The `web` tool: one page by URL.
@@ -49,9 +73,10 @@ fn session_tools() -> Vec<Value> {
     vec![
         function(
             "read",
-            "Read lines of a file in the work tree.",
+            "Read lines of a file in the work tree. Each line is shown after its number and `│`: that gutter is not part of the file, and `edit`'s `before` takes the text without it.",
             &json!({"path": text("path relative to the work tree"),
-                    "range": text("optional lines, such as L10-L40")}),
+                    "range": text("optional lines, such as L10-L40"),
+                    "plain": {"type": "boolean", "description": "the bytes as they are, with no line numbers"}}),
             &["path"],
         ),
         function(
@@ -131,6 +156,21 @@ fn string(value: &Value, key: &str) -> Result<String, String> {
         .ok_or_else(|| format!("argument {key:?} is missing or not a string"))
 }
 
+/// A `read`'s range, with `plain` after it when the bytes are asked for.
+fn read_args(value: &Value) -> Result<String, String> {
+    let range = value["range"].as_str().unwrap_or("");
+    let plain = match value.get("plain") {
+        None | Some(Value::Null) => false,
+        Some(Value::Bool(plain)) => *plain,
+        Some(_) => return Err("read: `plain` is true or false".into()),
+    };
+    Ok(match (range, plain) {
+        (range, false) => range.to_owned(),
+        ("", true) => "plain".to_owned(),
+        (range, true) => format!("{range} plain"),
+    })
+}
+
 /// The `edit` forms, exactly one: `before` and `after`, `edits`, or `create`.
 fn edit_args(value: &Value) -> Result<String, String> {
     let has = |key: &str| value.get(key).is_some();
@@ -159,6 +199,25 @@ fn edit_args(value: &Value) -> Result<String, String> {
         (false, false, true) => Ok(json!({"create": string(value, "create")?}).to_string()),
         _ => Err("edit: give `before` and `after`, or `edits`, or `create`, and only one".into()),
     }
+}
+
+/// A report's arguments with the model that made it.
+pub(super) fn signed(args: &str, model: &str) -> String {
+    let mut value: Value = serde_json::from_str(args).unwrap_or_default();
+    if let Some(map) = value.as_object_mut() {
+        map.insert("model".to_owned(), json!(model));
+    }
+    value.to_string()
+}
+
+/// A report: its subject is `ABOUT · KIND`, which a rule and the operator
+/// see; the rest is its arguments, as the tool reads them.
+fn report_args(value: &Value) -> Result<(String, String), String> {
+    for key in ["title", "expected", "got"] {
+        string(value, key)?;
+    }
+    let subject = format!("{} · {}", string(value, "about")?, string(value, "kind")?);
+    Ok((subject, value.to_string()))
 }
 
 /// A search: its subject is the pattern, or `--paths GLOB`; the rest is its
@@ -216,6 +275,7 @@ pub fn decode(name: &str, arguments: &str) -> Result<Decoded, String> {
         "spawn" => ("spawn", Kind::Spawn),
         "mail" => ("mail", Kind::Mail),
         "adopt" => ("adopt", Kind::Write),
+        "report" => ("report", Kind::Report),
         other => return Err(format!("no tool named {other:?}")),
     };
     // The arguments a tool takes are the properties it was declared with,
@@ -224,9 +284,8 @@ pub fn decode(name: &str, arguments: &str) -> Result<Decoded, String> {
     if let Some(extra) = given.keys().find(|key| !allowed.contains(key)) {
         return Err(format!("{name}: unknown argument {extra:?}"));
     }
-    let optional = |key: &str| value[key].as_str().unwrap_or("").to_owned();
     let (subject, args) = match tool {
-        "read" => (string(&value, "path")?, optional("range")),
+        "read" => (string(&value, "path")?, read_args(&value)?),
         "search" => search_args(&value)?,
         "edit" => (string(&value, "path")?, edit_args(&value)?),
         "run" => {
@@ -244,6 +303,7 @@ pub fn decode(name: &str, arguments: &str) -> Result<Decoded, String> {
         "spawn" => fleet::spawn(&value)?,
         "mail" => fleet::mail(&value)?,
         "adopt" => fleet::adopt(&value)?,
+        "report" => report_args(&value)?,
         _ => (string(&value, "id")?, String::new()),
     };
     Ok(Decoded {

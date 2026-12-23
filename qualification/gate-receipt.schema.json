@@ -31,6 +31,7 @@
     "clock": {"const": "time.time_ns / time.monotonic_ns"},
     "exit_code": {"type": ["integer", "null"]},
     "skips": {"type": "array", "items": {"type": "string"}},
+    "passed_alone": {"type": "array", "items": {"type": "string"}},
     "obligations": {"type": "object", "additionalProperties": false,
       "required": ["required", "passed", "failed", "skipped"],
       "properties": {

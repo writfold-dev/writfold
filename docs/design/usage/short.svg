@@ -6,12 +6,12 @@
 <text y="55" xml:space="preserve"><tspan x="18.0" fill="#66625B">────────────────────────────────────────────────────────────────────────────────────────────────────</tspan></text>
 <text y="99" xml:space="preserve"><tspan x="34.8" fill="#FAF8F2" font-weight="700">This session</tspan><tspan x="421.2" fill="#918D84">requests and tokens, as the provider reported them</tspan></text>
 <text y="121" xml:space="preserve"><tspan x="34.8" fill="#918D84">agent   </tspan><tspan x="135.6" fill="#918D84">requests</tspan><tspan x="236.4" fill="#918D84">tokens in</tspan><tspan x="345.6" fill="#918D84">of them cached</tspan><tspan x="496.8" fill="#918D84">tokens out</tspan></text>
-<text y="143" xml:space="preserve"><tspan x="34.8" fill="#FAF8F2" font-weight="700">main    </tspan><tspan x="102.0" fill="#E8E4DA">          18       212.4k            180.1k          9.8k</tspan></text>
-<text y="165" xml:space="preserve"><tspan x="34.8" fill="#E8B98A">reviewer</tspan><tspan x="102.0" fill="#E8E4DA">     7 of 20        31.0k             24.2k          2.2k</tspan></text>
+<text y="143" xml:space="preserve"><tspan x="34.8" fill="#FAF8F2" font-weight="700">main    </tspan><tspan x="102.0" fill="#E8E4DA">          18       212.4k      180.1k (85%)          9.8k</tspan></text>
+<text y="165" xml:space="preserve"><tspan x="34.8" fill="#E8B98A">reviewer</tspan><tspan x="102.0" fill="#E8E4DA">     7 of 20        31.0k       24.2k (78%)          2.2k</tspan></text>
 <text y="187" xml:space="preserve"><tspan x="34.8" fill="#E8B98A">tester  </tspan><tspan x="102.0" fill="#E8E4DA">     2 of 20                                               </tspan><tspan x="597.6" fill="#918D84">not reported</tspan></text>
-<text y="209" xml:space="preserve"><tspan x="34.8" fill="#E8B98A">docs    </tspan><tspan x="102.0" fill="#E8E4DA">     4 of 20        18.0k              9.0k           700</tspan></text>
+<text y="209" xml:space="preserve"><tspan x="34.8" fill="#E8B98A">docs    </tspan><tspan x="102.0" fill="#E8E4DA">     4 of 20        18.0k        9.0k (50%)           700</tspan></text>
 <text y="231" xml:space="preserve"><tspan x="34.8" fill="#66625B">─────────────────────────────────────────────────────────────────</tspan></text>
-<text y="253" xml:space="preserve"><tspan x="34.8" fill="#918D84">reported</tspan><tspan x="102.0" fill="#E8E4DA">          31       261.4k            213.3k         12.7k</tspan></text>
-<text y="275" xml:space="preserve"><tspan x="18.0" fill="#918D84">{dim:usage · session · rows 4–12 of 15 · ← → tab · ↑↓ scroll · esc or q back}</tspan></text>
+<text y="253" xml:space="preserve"><tspan x="34.8" fill="#918D84">reported</tspan><tspan x="102.0" fill="#E8E4DA">          31       261.4k      213.3k (82%)         12.7k</tspan></text>
+<text y="275" xml:space="preserve"><tspan x="18.0" fill="#918D84">usage · session · rows 4–12 of 15 · ← → tab · ↑↓ scroll · esc or q back</tspan></text>
 </g>
 </svg>

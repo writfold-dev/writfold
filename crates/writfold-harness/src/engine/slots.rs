@@ -1,6 +1,6 @@
 //! Where each call of a step is in its batch: the site it waits on and the
 //! token of its wait, read from the batch kernel's slots.
-use super::{Engine, turns::gate};
+use super::{Engine, effect::gate};
 use crate::{
     id::{AgentId, Consult},
     site::Site,

@@ -279,7 +279,16 @@ engine changes:
 That count starts again with each turn: it is read only when the hook
 input says `stop_hook_active`, which the first stop of a turn does not. So
 the same decision applies there, with less at stake (one more request a
-turn under the default limit). It is built apart (#932).
+turn under the default limit) (#932).
+
+The hook marks no end of a turn, so the end is read from what the stop does
+(23 December 2026): a stop that blocks continues the turn, and one that lets
+it end is its end. What an enforced rule then still owes is kept per actor in
+the session draft; a turn that ends owing nothing forgets. A later stop that
+owes only that blocks for none of it (`block_again` with `carried`:
+`carried_not_blocked`; `carried_still_reported`), and the model is told once,
+as context. One difference from the harness: a turn the operator interrupts
+asks no stop site, so what was kept stays.
 
 **What tells one obligation from another.** The rule's ID and the calls
 that brought it in, all of them, from the ledger. It is known only for a

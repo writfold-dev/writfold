@@ -12,7 +12,9 @@ Exits 1 on the first failure.
 import os
 import pty
 import select
+import subprocess
 import sys
+import tempfile
 import termios
 import time
 
@@ -86,6 +88,34 @@ def leave():
     os.waitpid(pid, 0)
 
 
+def faulted(mode):
+    """A panic whose draft cannot be kept still ends the process promptly."""
+    with tempfile.TemporaryDirectory() as kb:
+        os.makedirs(os.path.join(kb, 'inventory', 'assets'))
+        subprocess.run(['git', '-C', kb, 'init', '-q'], check=True)
+        pid, fd = pty.fork()
+        if pid == 0:
+            os.execv(PROBE, [PROBE, mode, kb])
+        began = time.time()
+        after = read_until(fd, b'never', 8)
+        ended = os.waitpid(pid, os.WNOHANG)
+        check(f'{mode}: the process ended', ended != (0, 0), after)
+        check(f'{mode}: and promptly', time.time() - began < 9, after)
+        check(f'{mode}: the terminal is given back',
+              all(seq in after for seq in RESTORE), after)
+        check(f'{mode}: restored before the draft was begun',
+              b'drafted' not in after or after.index(RESTORE[-1]) < after.index(b'drafted'),
+              after)
+        if mode == 'held':
+            check('held: the draft gave up on the lock, not on time',
+                  b'drafted' in after and b' false' in after.split(b'drafted', 1)[1], after)
+        reports = os.path.join(kb, '.git', 'writfold', 'reports')
+        check(f'{mode}: nothing was drafted', not os.path.exists(reports)
+              or not os.listdir(reports), after)
+
+
 worker()
 leave()
+for mode in ('held', 'stuck', 'twice'):
+    faulted(mode)
 print('panic restore: ok')

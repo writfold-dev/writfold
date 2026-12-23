@@ -23,6 +23,8 @@ mod observe;
 mod plan;
 mod proposals;
 mod propose_alias;
+mod reports;
+pub use reports::{secrets as private_values, who};
 mod selftest;
 mod set;
 mod shown;

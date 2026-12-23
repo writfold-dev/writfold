@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="876" height="564" viewBox="0 0 876 564" role="img" aria-label="What the transcript says after a choice: One host row for a change inside a provider. A change to another provider says what that provider gets, what stays behind and that its cache starts empty. The first time in a project a box asks, and it starts on No.">
+<title>What the transcript says after a choice: One host row for a change inside a provider. A change to another provider says what that provider gets, what stays behind and that its cache starts empty. The first time in a project a box asks, and it starts on No.</title>
+<rect width="876" height="564" rx="10" fill="#1A1917"/>
+<g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="14" fill="#E8E4DA">
+<path d="M18 161.0h17M295 161.0H858" stroke="#3B3935"/>
+<path d="M18 271.0h17M295 271.0H858" stroke="#3B3935"/>
+<rect x="43.2" y="282" width="235.2" height="22" fill="#D97757"/>
+<rect x="12.0" y="480" width="852.0" height="22" rx="4" fill="#302E2A"/>
+<text y="33" xml:space="preserve"><tspan x="18.0" fill="#A9B4F4">◆</tspan><tspan x="34.8" fill="#FAF8F2" font-weight="700">Model</tspan><tspan x="76.8" fill="#E8E4DA">(openai/gpt-6.2-sol)</tspan><tspan x="244.8" fill="#918D84"> · effort high · from the next request</tspan></text>
+<text y="77" xml:space="preserve"><tspan x="18.0" fill="#A9B4F4">◆</tspan><tspan x="34.8" fill="#FAF8F2" font-weight="700">Model</tspan><tspan x="76.8" fill="#E8E4DA">(kimi/k3.1-pro)</tspan><tspan x="202.8" fill="#918D84"> · effort medium · from the next request</tspan></text>
+<path d="M38.2 86v11h5.0" fill="none" stroke="#66625B" stroke-width="1.3"/>
+<text y="99" xml:space="preserve"><tspan x="43.2" fill="#E8E4DA"> Kimi Code gets this session&#x27;s messages, tool calls and results.</tspan></text>
+<text y="121" xml:space="preserve"><tspan x="34.8" fill="#918D84">  41 reasoning items stay with OpenAI. Nothing is cached there yet.</tspan></text>
+<text x="43.2" y="165" fill="#918D84" font-style="italic">the session is too long for it</text>
+<text y="187" xml:space="preserve"><tspan x="18.0" fill="#FF6B80">●</tspan><tspan x="34.8" fill="#FAF8F2" font-weight="700">Model</tspan><tspan x="76.8" fill="#E8E4DA">(kimi/k3)</tspan></text>
+<path d="M38.2 196v11h5.0" fill="none" stroke="#66625B" stroke-width="1.3"/>
+<text y="209" xml:space="preserve"><tspan x="51.6" fill="#FF6B80">✗ not switched: this session holds 310k tokens and kimi/k3 takes 128k</tspan></text>
+<text y="231" xml:space="preserve"><tspan x="51.6" fill="#E5B454">next: /compact first</tspan></text>
+<text x="43.2" y="275" fill="#918D84" font-style="italic">the first time in this project</text>
+<text y="297" xml:space="preserve"><tspan x="18.0" fill="#66625B">╭─ </tspan><tspan x="43.2" fill="#1A1917" font-weight="700">  ! session · new provider  </tspan><tspan x="782.4" fill="#918D84">1 request</tspan></text>
+<text y="319" xml:space="preserve"><tspan x="18.0" fill="#66625B">│</tspan></text>
+<text y="341" xml:space="preserve"><tspan x="18.0" fill="#66625B">│</tspan><tspan x="43.2" fill="#FAF8F2" font-weight="700">Send this session to Kimi Code?</tspan></text>
+<text y="363" xml:space="preserve"><tspan x="18.0" fill="#66625B">│</tspan></text>
+<text y="385" xml:space="preserve"><tspan x="18.0" fill="#66625B">│</tspan><tspan x="43.2" fill="#918D84">receives </tspan><tspan x="118.8" fill="#E8E4DA">the conversation so far, and what the agent reads from now on</tspan></text>
+<text y="407" xml:space="preserve"><tspan x="18.0" fill="#66625B">│</tspan><tspan x="43.2" fill="#918D84">model    </tspan><tspan x="118.8" fill="#E8E4DA">kimi/k3.1-pro · effort medium</tspan></text>
+<text y="429" xml:space="preserve"><tspan x="18.0" fill="#66625B">│</tspan><tspan x="43.2" fill="#918D84">without  </tspan><tspan x="118.8" fill="#E8E4DA">the session stays on openai/gpt-6.3-astra</tspan></text>
+<text y="451" xml:space="preserve"><tspan x="18.0" fill="#66625B">│</tspan></text>
+<text y="473" xml:space="preserve"><tspan x="18.0" fill="#66625B">│</tspan><tspan x="60.0" fill="#918D84">1</tspan><tspan x="85.2" fill="#5DBB74">Yes     </tspan><tspan x="152.4" fill="#918D84">send it, in this project</tspan></text>
+<text y="495" xml:space="preserve"><tspan x="18.0" fill="#66625B">│</tspan><tspan x="43.2" fill="#D97757">❯</tspan><tspan x="60.0" fill="#918D84">2</tspan><tspan x="85.2" fill="#FF6B80">No      </tspan><tspan x="152.4" fill="#FAF8F2">stay on OpenAI</tspan></text>
+<text y="517" xml:space="preserve"><tspan x="18.0" fill="#66625B">│</tspan></text>
+<text y="539" xml:space="preserve"><tspan x="18.0" fill="#66625B">╰─ </tspan><tspan x="43.2" fill="#918D84">↑↓ move · enter sends No · y yes · n no · esc no</tspan></text>
+</g>
+</svg>

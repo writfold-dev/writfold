@@ -146,6 +146,14 @@ proposals (record calls not yet made, in a local untracked queue; at most 10 per
   proposals [list] | proposals show|accept|drop <id>
                                    accept replays it through record (refused on a stale citation)
 
+reports about Writfold itself (redacted drafts on this machine; no verb sends one):
+  report draft --about A --kind bug|refusal|friction|docs --title T --expected E --got G
+                                   [--repro R] [--model M] [--harness H] [--source builtin|mcp|project]
+                                   [--session S]; at most 5 new drafts per session
+  reports [list] | reports show <id> [--posted] | reports drop <id>
+                                   show: the title and body as they would be posted
+  reports sent <id> --ref URL      record that you posted it
+
 gates (checks with pinned receipts; definitions in .writfold/gates/<id>.toml):
   gate run <id> [--run ID] [--repo DIR] [--record ID] [--base REV]
                                    run the command, record one receipt in the run (--record: about that KB record;

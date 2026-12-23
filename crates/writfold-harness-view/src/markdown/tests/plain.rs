@@ -285,8 +285,7 @@ fn address(text: &str, at: usize) -> Address {
     Address::Open
 }
 
-#[derive(Debug)]
-#[allow(dead_code, reason = "read only as its `Debug` text")]
+#[derive(Debug, Eq, PartialEq)]
 enum Link {
     /// Where its `]` is and the byte after its `)`; `open`: an open tick
     /// stands in its text.

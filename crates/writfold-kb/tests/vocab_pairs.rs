@@ -1,0 +1,210 @@
+//! A relation's `pairs` (#941): one place `ends` judged by
+//! `vocab::paired`, the write refused, `each_from` over the left kinds, and
+//! the same record fit as `from` and `to` written as every pair of them.
+mod support;
+
+use std::collections::BTreeSet;
+use support::vocab::{context, link, put_asset, put_kind, put_relation, row_of, verb};
+use support::{TestResult, World, world};
+use writfold_kb::Verb;
+use writfold_kb::stale::checker::verb::CheckerVerb;
+use writfold_kb::vocab::{load, normal};
+use writfold_kb::write::Write;
+use writfold_kb::write::record::Link;
+
+const PAIRS: &str = "pairs = [\"repo -> repo\", \"service -> service\"]\n";
+
+fn declared(relation: &str) -> TestResult<World> {
+    let w = world(&[])?;
+    // The fixture's own records are of kinds this vocabulary does not say.
+    for dir in ["inventory/assets", "inventory/relationships"] {
+        for entry in std::fs::read_dir(w.kb.join(dir))? {
+            std::fs::remove_file(entry?.path())?;
+        }
+    }
+    for (name, extra) in [("repo", ""), ("mono", "is_a = \"repo\"\n"), ("service", "")] {
+        put_kind(&w, name, extra)?;
+    }
+    for (id, kind) in [("repo-a", "repo"), ("mono-b", "mono"), ("svc-a", "service")] {
+        put_asset(&w, id, kind, "active")?;
+    }
+    put_asset(&w, "loose", "", "active")?;
+    put_relation(&w, "depends-on", relation)?;
+    Ok(w)
+}
+
+/// The fit flag of the one relationship `from -> to`, and its `vocab:`
+/// lines, from a link written by hand.
+fn judged(w: &World, from: &str, to: &str) -> TestResult<(Option<String>, Vec<String>)> {
+    link(w, "depends-on", from, to)?;
+    let (all, _) = verb(w, Verb::Vocab { check: true })?;
+    let mut lines = all.lines().skip_while(|l| !l.starts_with("relationship "));
+    let row = lines.next().unwrap_or("");
+    let flag = row.split(' ').find(|word| word.starts_with("!vocab="));
+    let said = lines.take_while(|l| l.starts_with("  vocab:"));
+    let said: Vec<String> = said.map(str::to_owned).collect();
+    let name = format!("inventory/relationships/depends-on__{from}__{to}.json");
+    std::fs::remove_file(w.kb.join(name))?;
+    Ok((flag.map(str::to_owned), said))
+}
+
+fn written(w: &World, from: &str, to: &str) -> TestResult<String> {
+    let ask = Write::Link(Link {
+        rel: "depends-on".into(),
+        from: from.into(),
+        to: to.into(),
+        ..Link::default()
+    });
+    match writfold_kb::run(&w.request(Verb::Write(ask))) {
+        Ok(_) => Ok("written".into()),
+        Err(e) if e.exit_code() == 3 => Ok(e.to_string()),
+        Err(e) => Err(e.into()),
+    }
+}
+
+#[test]
+fn a_link_no_pair_takes_is_a_misfit_and_is_not_written() -> TestResult {
+    let w = declared(PAIRS)?;
+    let words = "depends-on takes repo -> repo or service -> service, and svc-a -> repo-a is service -> repo";
+    let refused = written(&w, "svc-a", "repo-a")?;
+    assert!(refused.contains(words), "{refused}");
+    assert!(refused.contains("relations/depends-on.toml:4"), "{refused}");
+    let (flag, said) = judged(&w, "svc-a", "repo-a")?;
+    assert_eq!(flag.as_deref(), Some("!vocab=misfit"));
+    assert_eq!(said.len(), 1, "{said:?}");
+    assert!(said[0].contains(words), "{said:?}");
+    // A subkind at either end.
+    for (from, to) in [
+        ("mono-b", "repo-a"),
+        ("repo-a", "mono-b"),
+        ("svc-a", "svc-a"),
+    ] {
+        assert_eq!(judged(&w, from, to)?, (None, Vec::new()), "{from} {to}");
+    }
+    // An end with no kind is not told, unless the other fits no pair.
+    for from in ["repo-a", "gone", "loose"] {
+        let (flag, said) = judged(&w, from, "nowhere")?;
+        assert_eq!(flag.as_deref(), Some("!vocab=untyped"), "{from}: {said:?}");
+        assert!(said[0].contains("cannot be told: "), "{said:?}");
+    }
+    let (flag, _) = judged(&w, "loose", "repo-a")?;
+    assert_eq!(flag.as_deref(), Some("!vocab=untyped"));
+    put_asset(&w, "team-a", "team", "active")?;
+    put_kind(&w, "team", "")?;
+    let (flag, said) = judged(&w, "gone", "team-a")?;
+    assert_eq!(flag.as_deref(), Some("!vocab=misfit"), "{said:?}");
+    assert!(said[0].contains("fits no pair: gone"), "{said:?}");
+    let refused = written(&w, "repo-a", "loose")?;
+    assert!(refused.contains("cannot be told"), "{refused}");
+    assert_eq!(written(&w, "repo-a", "mono-b")?, "written");
+    Ok(())
+}
+
+/// The `vocab=` flag of every relationship that does not fit, by the file
+/// of its record.
+fn flags(w: &World) -> TestResult<BTreeSet<(String, String)>> {
+    let mut request = w.request(Verb::Vocab { check: true });
+    request.budget = writfold_kb::MAX_BUDGET;
+    let all = writfold_kb::run(&request)?.text;
+    assert!(all.contains("omitted=0"), "{all}");
+    let rows = all.lines().filter(|l| l.starts_with("relationship "));
+    Ok(rows
+        .filter_map(|row| {
+            let at = row.split(' ').find(|word| word.starts_with('@'))?;
+            let flag = row.split(' ').find(|word| word.starts_with("!vocab="))?;
+            Some((at.to_owned(), flag.to_owned()))
+        })
+        .collect())
+}
+
+/// `from = F`, `to = T` and every pair of `F` and `T` judge each link the
+/// same (`Calculus.paired_product`, at the reader).
+#[test]
+fn pairs_of_every_two_are_from_and_to() -> TestResult {
+    let kinds = ["repo", "mono", "service"];
+    let targets = ["repo-a", "mono-b", "svc-a", "loose", "gone"];
+    let lists: [&[usize]; 4] = [&[0], &[1], &[0, 2], &[1, 2]];
+    let w = declared("")?;
+    for from in targets {
+        for to in targets {
+            link(&w, "depends-on", from, to)?;
+        }
+    }
+    let quoted = |list: &[usize]| {
+        let words: Vec<String> = list.iter().map(|k| format!("\"{}\"", kinds[*k])).collect();
+        words.join(", ")
+    };
+    let mut seen = BTreeSet::new();
+    for f in lists {
+        for t in lists {
+            let pairs: Vec<String> = (f.iter())
+                .flat_map(|a| t.iter().map(move |b| (kinds[*a], kinds[*b])))
+                .map(|(a, b)| format!("\"{a} -> {b}\""))
+                .collect();
+            let apart = format!("from = [{}]\nto = [{}]\n", quoted(f), quoted(t));
+            put_relation(&w, "depends-on", &apart)?;
+            let left = flags(&w)?;
+            let together = format!("pairs = [{}]\n", pairs.join(", "));
+            put_relation(&w, "depends-on", &together)?;
+            assert_eq!(left, flags(&w)?, "{together}");
+            seen.extend(left.into_iter().map(|(_, flag)| flag));
+        }
+    }
+    // Misfit and untyped were both met, beside the links that fit.
+    assert_eq!(seen.len(), 2, "{seen:?}");
+    Ok(())
+}
+
+#[test]
+fn each_from_asks_the_left_kinds() -> TestResult {
+    let w = declared("pairs = [\"repo -> service\"]\neach_from = \"one\"\n")?;
+    let (all, _) = verb(&w, Verb::Vocab { check: true })?;
+    let asked = |id: &str| {
+        let row = all.lines().find(|l| l.starts_with(&format!("asset {id} ")));
+        row.is_some_and(|row| row.contains("!vocab=misfit"))
+    };
+    assert!(asked("repo-a") && asked("mono-b"), "{all}");
+    assert!(!asked("svc-a"), "{all}");
+    Ok(())
+}
+
+#[test]
+fn a_relation_with_pairs_is_listed_and_has_no_from() -> TestResult {
+    let w = declared(PAIRS)?;
+    let (text, _) = verb(&w, Verb::Vocab { check: false })?;
+    assert!(text.contains("repo -> repo, service -> service"), "{text}");
+    let vocabulary = load(&w.kb).ok_or("no vocabulary")?;
+    let body = normal::document(&vocabulary);
+    let relations = body["relations"].as_array().cloned().unwrap_or_default();
+    let entry = relations.iter().find(|r| r["name"] == "depends-on");
+    let entry = entry.ok_or("no depends-on")?;
+    assert_eq!(
+        entry["pairs"][0],
+        serde_json::json!({"from": "repo", "to": "repo"})
+    );
+    assert!(entry.get("from").is_none() && entry.get("to").is_none());
+    // A link's row is read through context too.
+    link(&w, "depends-on", "svc-a", "repo-a")?;
+    let (text, _) = context(&w, "svc-a")?;
+    assert!(!row_of(&text, "svc-a").is_empty(), "{text}");
+    Ok(())
+}
+
+/// `#end:from` and `#end:to` name nothing on a relation with `pairs`.
+#[test]
+fn an_end_of_a_relation_with_pairs_is_no_citation() -> TestResult {
+    let w = declared(PAIRS)?;
+    let make = |id: &str| {
+        let ask = Verb::Checker(CheckerVerb::Make {
+            kind: "vocab".into(),
+            fields: vec![("id".into(), id.into())],
+        });
+        w.run(&w.request(ask))
+    };
+    assert!(make("relation:depends-on").is_ok());
+    for end in ["from", "to"] {
+        let made = make(&format!("relation:depends-on#end:{end}"));
+        assert!(made.is_err(), "{made:?}");
+    }
+    Ok(())
+}

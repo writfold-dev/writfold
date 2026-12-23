@@ -1,15 +1,11 @@
 use super::*;
 use std::path::Path;
+use writfold_runtime::testdir::Dir;
 
 type TestResult = Result<(), Box<dyn std::error::Error>>;
 
-fn scratch(name: &str) -> Result<PathBuf, Box<dyn std::error::Error>> {
-    let dir = std::env::temp_dir().join(format!("wfa-start-{name}-{}", std::process::id()));
-    if dir.exists() {
-        std::fs::remove_dir_all(&dir)?;
-    }
-    std::fs::create_dir_all(&dir)?;
-    Ok(dir)
+fn scratch(name: &str) -> std::io::Result<Dir> {
+    Dir::new(&format!("start-{name}"))
 }
 
 fn git_init(dir: &Path) -> TestResult {
@@ -115,7 +111,7 @@ fn the_setting_line_is_read_plainly() {
     assert_eq!(setting_of("kb = x"), None);
 }
 
-fn fresh_kb(name: &str) -> Result<(PathBuf, PathBuf), Box<dyn std::error::Error>> {
+fn fresh_kb(name: &str) -> Result<(Dir, PathBuf), Box<dyn std::error::Error>> {
     let top = scratch(name)?;
     let root = top.join("kb");
     git_init(&root)?;
@@ -215,7 +211,7 @@ fn the_branch_is_read_as_it_stands() -> TestResult {
     let git = |args: &[&str]| -> TestResult {
         let done = Command::new("git")
             .arg("-C")
-            .arg(&dir)
+            .arg(&*dir)
             .args(["-c", "user.name=t", "-c", "user.email=t@example.invalid"])
             .args(args)
             .status()?;
@@ -232,7 +228,6 @@ fn the_branch_is_read_as_it_stands() -> TestResult {
     let short = branch(&dir).unwrap_or_default();
     let short = short.strip_prefix("detached at ").unwrap_or_default();
     assert!(short.len() >= 4 && short.chars().all(|c| c.is_ascii_hexdigit()));
-    std::fs::remove_dir_all(&dir)?;
     Ok(())
 }
 
@@ -244,7 +239,13 @@ fn a_tree_that_is_or_holds_home_is_refused_and_one_under_it_is_not() -> TestResu
     std::fs::create_dir_all(&project)?;
     let link = dir.join("link");
     std::os::unix::fs::symlink(&home, &link)?;
-    for refused in [&home, &dir.join("people"), &dir, &link, Path::new("/")] {
+    for refused in [
+        home.as_path(),
+        &dir.join("people"),
+        &dir,
+        &link,
+        Path::new("/"),
+    ] {
         let why = tree(refused, &home).err().unwrap_or_default();
         assert!(
             why.contains("home folder"),
@@ -260,6 +261,5 @@ fn a_tree_that_is_or_holds_home_is_refused_and_one_under_it_is_not() -> TestResu
     for taken in [&project, &home.join("src"), &dir.join("people/user")] {
         assert_eq!(tree(taken, &home), Ok(()), "{}", taken.display());
     }
-    std::fs::remove_dir_all(&dir)?;
     Ok(())
 }

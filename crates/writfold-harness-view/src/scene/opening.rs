@@ -25,6 +25,15 @@ pub struct Opening {
 }
 
 impl Scene {
+    /// A host block with these rows: what came of a report's send (#890).
+    pub fn reported(&mut self, head: &str, rows: &[String]) {
+        let rows: Vec<String> = rows.iter().map(|row| crate::decide::escape(row)).collect();
+        let mut fresh = block(AgentId::MAIN, BlockKind::Host, head.to_owned(), false);
+        fresh.lines = rows.len();
+        fresh.body = rows.join("\n");
+        self.push(fresh);
+    }
+
     /// Write the first rows, once.
     pub fn opened(&mut self, with: &Opening) {
         let facts = [

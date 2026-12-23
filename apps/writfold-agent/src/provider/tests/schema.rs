@@ -10,7 +10,10 @@ use writfold_harness::tool::Kind;
 /// Calls that are valid, together using every argument each tool declares.
 fn examples() -> Vec<(&'static str, Value)> {
     vec![
-        ("read", json!({"path": "a.rs", "range": "L1-L9"})),
+        (
+            "read",
+            json!({"path": "a.rs", "range": "L1-L9", "plain": false}),
+        ),
         (
             "search",
             json!({"pattern": "x", "path": "src", "glob": "*.rs", "limit": 5, "offset": 1, "regex": true}),
@@ -47,6 +50,11 @@ fn examples() -> Vec<(&'static str, Value)> {
         ),
         ("mail", json!({"to": "main/reviewer", "text": "hello"})),
         ("adopt", json!({"agent": "main/reviewer"})),
+        (
+            "report",
+            json!({"about": "search", "kind": "bug", "title": "t", "expected": "e", "got": "g",
+                   "repro": "r"}),
+        ),
     ]
 }
 
@@ -196,6 +204,11 @@ fn a_call_written_again_is_the_same_call() -> Result<(), String> {
     let mut more = examples();
     more.extend([
         ("read", json!({"path": "a.rs"})),
+        ("read", json!({"path": "a.rs", "plain": true})),
+        (
+            "read",
+            json!({"path": "a.rs", "range": "L1-L2", "plain": true}),
+        ),
         ("run", json!({"command": "ls"})),
         ("search", json!({"pattern": "--paths"})),
         (
@@ -237,4 +250,31 @@ fn the_time_of_a_command_and_the_globs_of_a_listing_are_described() {
         paths.contains("`*` is every file") && paths.contains("`src/` is one folder"),
         "{paths}"
     );
+}
+
+/// The host signs a report with the model that made it; the call written
+/// again does not say it.
+#[test]
+fn a_reports_model_is_the_hosts_to_say() -> Result<(), String> {
+    use crate::provider::tools::{again::encode, signed};
+    let written = json!({"about": "a", "kind": "bug", "title": "t", "expected": "e", "got": "g"});
+    let call = decode("report", &written.to_string())?;
+    let args = signed(&call.args, "model-9");
+    let value: Value = serde_json::from_str(&args).map_err(|e| e.to_string())?;
+    assert_eq!(value["model"], "model-9");
+    let again = encode("report", &call.subject, &args);
+    assert_eq!(decode("report", &again)?, call);
+    Ok(())
+}
+
+/// A report about any tool of the harness is filed under its name (#889).
+#[test]
+fn every_tool_is_a_name_a_report_knows() {
+    for def in definitions() {
+        let name = def["name"].as_str().unwrap_or_default();
+        assert!(
+            writfold_kb::report::declared(name),
+            "{name}: not in report/about.rs"
+        );
+    }
 }

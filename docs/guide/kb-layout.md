@@ -244,6 +244,14 @@ Every answer ends with one line:
 | `answer=unknown reason=…` | the KB has no answer; that is not evidence about the world |
 | `tracker` | `found`, `none` or `unknown`: whether the commits behind the record (`status`) or the KB's history (`uses <reference>`) name a tracker item; [below](#tracker-items-from-commit-trailers) |
 
+An answer that holds rows back also says so in words, last among its notes ([#943](https://github.com/writfold-dev/writfold/issues/943)):
+
+```text
+# note: 11 more rows not shown: continue with --cursor v2.2b35b6ce.3dbb1366.3.fb49d93a, or raise --budget-tokens (120 now)
+```
+
+With `cursor=none` no row fitted at that budget, so the note only says to raise it. `resume --packet` cuts its own rows and says so in its own note; there `omitted=0` and `required_omitted` and `optional_omitted` carry the counts.
+
 ## Answers as of a commit (`--at`)
 
 `brief`, `context`, `why`, `find`, `status`, `impact`, `path` and `uses` take `--at COMMIT` (from v0.6.0-dev.61, [#43](https://github.com/writfold-dev/writfold/issues/43); [RFC](../rfcs/2026-11-20-links-from-trailers-and-at-commit.md#as-built-v060-dev61-answers-as-of-a-commit)): the answer is the one the KB's files gave at that commit. `COMMIT` is anything Git names a commit by (`v1.2`, `main~3`, a hash). [Comparing loop starts](run-graph.md#compare-two-recorded-loop-exits) with `plan compare` **requires** `--at COMMIT`; no other `plan` command accepts it. The comparison also requires case-sensitive scratch storage so a different filename cannot satisfy a receipt reference. If refused (exit 3), point `TMPDIR` to a case-sensitive directory, such as `/tmp` on WSL.
@@ -511,6 +519,11 @@ Built in v0.6.0-dev.35 ([#230](https://github.com/writfold-dev/writfold/issues/2
 | `proposals show` | never | yes | no | `writfold kb proposals show p1` leaves `HEAD` and `git status` unchanged |
 | `proposals accept` | always | yes | no | declared out: a write by design: it replays a record call |
 | `proposals drop` | with --tracked | yes | no | `writfold kb proposals drop p1` leaves `HEAD` and `git status` unchanged |
+| `report draft` | never | yes | no | `writfold kb report draft --about harness --kind bug --title t --expected e --got g` leaves `HEAD` and `git status` unchanged |
+| `reports list` | never | yes | no | `writfold kb reports list` leaves `HEAD` and `git status` unchanged |
+| `reports show` | never | yes | no | `writfold kb reports show 6fd127da8bd32979` leaves `HEAD` and `git status` unchanged |
+| `reports drop` | never | yes | no | `writfold kb reports drop 6fd127da8bd32979` leaves `HEAD` and `git status` unchanged |
+| `reports sent` | never | yes | no | `writfold kb reports sent 6fd127da8bd32979 --ref x` leaves `HEAD` and `git status` unchanged |
 | `gate run` | always | index | gate command | declared out: a write by design: a receipt in the run |
 | `gate status` | never | index | no | `writfold kb gate status` leaves `HEAD` and `git status` unchanged |
 | `gate verify` | never | index | gate command | declared out: needs a receipt; it re-runs the recorded argv in a scratch work tree |

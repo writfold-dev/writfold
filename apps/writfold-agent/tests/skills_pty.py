@@ -15,7 +15,6 @@ import json
 import os
 import subprocess
 import sys
-import tempfile
 import time
 
 import own_home
@@ -25,7 +24,7 @@ os.environ['WRITFOLD_SCREEN'] = 'inline'
 
 AGENT = own_home.binary(1)
 WRITFOLD = own_home.binary(2)
-ROOT = tempfile.mkdtemp()
+ROOT = own_home.folder()
 KB = os.path.join(ROOT, 'kb')
 SOCK = os.path.join(ROOT, 's.sock')
 

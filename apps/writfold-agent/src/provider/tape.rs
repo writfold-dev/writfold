@@ -6,9 +6,11 @@
 //! Redaction runs on the way in and again on the way to the file: the API
 //! key, anything shaped like one, a bearer token, and every value of the
 //! environment that is long enough to be a secret rather than a word. No
-//! header is written at all, so `Authorization` is never in a recording.
+//! header is written but those that state limits, so `Authorization` is
+//! never in a recording.
 //! A response is kept as text (lossy for bytes that are not UTF-8).
-use super::transport::{Endpoint, Got, Secret};
+use super::limits::Head;
+use super::transport::{Endpoint, Got, Lost, Secret};
 use serde_json::{Value, json};
 use std::io::Write;
 use std::path::Path;
@@ -30,6 +32,7 @@ pub struct Exchange {
     request: String,
     response: String,
     cut: Option<String>,
+    head: Head,
     error: Option<String>,
     used: bool,
 }
@@ -67,6 +70,9 @@ impl Tape {
                 request,
                 response,
                 cut: text("cut"),
+                head: (value["head"].as_object().into_iter().flatten())
+                    .filter_map(|(name, said)| Some((name.clone(), said.as_str()?.to_owned())))
+                    .collect(),
                 error: text("error"),
                 used: false,
             });
@@ -108,7 +114,7 @@ impl Tape {
         body: &str,
         cancel: &AtomicBool,
         tap: &mut dyn FnMut(&[u8]),
-    ) -> Result<Got, String> {
+    ) -> Result<Got, Lost> {
         match self {
             Tape::Off => endpoint.post_tapped(body, cancel, tap),
             Tape::Record(file) => {
@@ -125,13 +131,14 @@ impl Tape {
                 let at = match all.iter().position(|e| !e.used && e.request == sent) {
                     Some(at) => at,
                     None => {
-                        let first = first.ok_or("the recording has no exchange left")?;
+                        let first =
+                            first.ok_or_else(|| "the recording has no exchange left".to_owned())?;
                         let why = format!(
                             "this request differs from the recording: {}",
                             first_difference(&all[first].request, &sent)
                         );
                         if !lenient {
-                            return Err(why);
+                            return Err(why.into());
                         }
                         eprintln!("writfold-agent: replay: {why}");
                         first
@@ -140,10 +147,14 @@ impl Tape {
                 let one = &mut all[at];
                 one.used = true;
                 match &one.error {
-                    Some(why) => Err(why.clone()),
+                    Some(why) => Err(Lost {
+                        why: why.clone(),
+                        head: one.head.clone(),
+                    }),
                     None => Ok(Got {
                         body: one.response.clone().into_bytes(),
                         cut: one.cut.clone(),
+                        head: one.head.clone(),
                     }),
                 }
             }
@@ -155,14 +166,16 @@ impl Tape {
         file: &Mutex<std::fs::File>,
         key: &Secret,
         body: &str,
-        got: &Result<Got, String>,
+        got: &Result<Got, Lost>,
     ) {
         let clean = |text: &str| redact(text, Some(key));
         let line = match got {
             Ok(got) => json!({"request": clean(body),
                 "response": clean(&String::from_utf8_lossy(&got.body)),
-                "cut": got.cut.as_deref().map(clean)}),
-            Err(why) => json!({"request": clean(body), "response": "", "error": clean(why)}),
+                "cut": got.cut.as_deref().map(clean),
+                "head": named(&got.head, clean)}),
+            Err(lost) => json!({"request": clean(body), "response": "",
+                "error": clean(&lost.why), "head": named(&lost.head, clean)}),
         };
         if let Ok(mut file) = file.lock() {
             #[expect(
@@ -172,6 +185,14 @@ impl Tape {
             let _ = writeln!(file, "{line}").and_then(|()| file.sync_data());
         }
     }
+}
+
+fn named(head: &Head, clean: impl Fn(&str) -> String) -> Value {
+    Value::Object(
+        (head.iter())
+            .map(|(name, said)| (name.clone(), clean(said).into()))
+            .collect(),
+    )
 }
 
 /// Where two request bodies first differ, as a path into the JSON
@@ -223,8 +244,8 @@ fn differ(a: &Value, b: &Value, path: &mut String) -> bool {
     found
 }
 
-/// `text` with the key, key-shaped words, a bearer token and the long
-/// values of the environment taken out.
+/// `text` with the key, key-shaped words, a bearer token, the long values
+/// of the environment and the provider's opaque reasoning taken out.
 pub fn redact(text: &str, key: Option<&Secret>) -> String {
     let mut text = key.map_or_else(|| text.to_owned(), |key| key.hide(text));
     let mut values: Vec<String> = std::env::vars()
@@ -236,6 +257,7 @@ pub fn redact(text: &str, key: Option<&Secret>) -> String {
     for value in values {
         text = text.replace(&value, "[env]");
     }
+    let text = token_after(&text, "\"encrypted_content\":\"", false, |c| c != '"');
     let text = token_after(&text, "sk-", true, |c| {
         c.is_ascii_alphanumeric() || c == '-' || c == '_'
     });

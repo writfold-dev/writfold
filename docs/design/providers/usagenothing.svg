@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="876" height="806" viewBox="0 0 876 806" role="img" aria-label="Nothing was stated: What stands in the place of the numbers. No meter and no guess: one next step where there is one, and always the page where the numbers are.">
+<title>Nothing was stated: What stands in the place of the numbers. No meter and no guess: one next step where there is one, and always the page where the numbers are.</title>
+<rect width="876" height="806" rx="10" fill="#1A1917"/>
+<g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="14" fill="#E8E4DA">
+<path d="M18 359.0h17M228 359.0H858" stroke="#3B3935"/>
+<path d="M18 469.0h17M371 469.0H858" stroke="#3B3935"/>
+<path d="M18 535.0h17M186 535.0H858" stroke="#3B3935"/>
+<path d="M18 623.0h17M791 623.0H858" stroke="#3B3935"/>
+<path d="M18 711.0h17M446 711.0H858" stroke="#3B3935"/>
+<text y="33" xml:space="preserve"><tspan x="34.8" fill="#FAF8F2" font-weight="700">Usage</tspan><tspan x="118.8" fill="#D97757">❯ </tspan><tspan x="135.6" fill="#FAF8F2" font-weight="700">Overview</tspan><tspan x="244.8" fill="#918D84">Session</tspan><tspan x="345.6" fill="#918D84">Models</tspan><tspan x="656.4" fill="#918D84">Wed 23 Dec 2026, 14:03</tspan></text>
+<text y="55" xml:space="preserve"><tspan x="18.0" fill="#66625B">────────────────────────────────────────────────────────────────────────────────────────────────────</tspan></text>
+<text y="99" xml:space="preserve"><tspan x="34.8" fill="#FAF8F2" font-weight="700">What is left</tspan></text>
+<text y="143" xml:space="preserve"><tspan x="34.8" fill="#FAF8F2" font-weight="700">OpenAI</tspan><tspan x="135.6" fill="#918D84">ChatGPT plan</tspan></text>
+<text y="165" xml:space="preserve"><tspan x="51.6" fill="#E5B454">Codex is installed and not signed in.</tspan></text>
+<text y="187" xml:space="preserve"><tspan x="51.6" fill="#E5B454">next: run</tspan><tspan x="135.6" fill="#FAF8F2" font-weight="700">codex login</tspan><tspan x="228.0" fill="#E5B454">, then press r here</tspan></text>
+<text y="209" xml:space="preserve"><tspan x="51.6" fill="#918D84">or see</tspan><tspan x="118.8" fill="#A9B4F4">https://chatgpt.com/settings/usage</tspan></text>
+<text y="253" xml:space="preserve"><tspan x="34.8" fill="#FAF8F2" font-weight="700">Kimi Code</tspan><tspan x="135.6" fill="#918D84">API key</tspan></text>
+<text y="275" xml:space="preserve"><tspan x="51.6" fill="#918D84">Kimi Code does not publish what is left. See</tspan><tspan x="438.0" fill="#A9B4F4">https://www.kimi.com/code/console</tspan></text>
+<text y="319" xml:space="preserve"><tspan x="34.8" fill="#FAF8F2" font-weight="700">Today</tspan><tspan x="102.0" fill="#FAF8F2" font-weight="700">40</tspan><tspan x="127.2" fill="#918D84">requests</tspan><tspan x="211.2" fill="#FAF8F2" font-weight="700">1.9M</tspan><tspan x="253.2" fill="#918D84">tokens</tspan><tspan x="320.4" fill="#918D84">OpenAI 33 · Kimi Code 7 requests</tspan></text>
+<text x="43.2" y="363" fill="#918D84" font-style="italic">Codex is not installed</text>
+<text y="385" xml:space="preserve"><tspan x="34.8" fill="#FAF8F2" font-weight="700">OpenAI</tspan><tspan x="135.6" fill="#918D84">ChatGPT plan</tspan></text>
+<text y="407" xml:space="preserve"><tspan x="51.6" fill="#E5B454">OpenAI&#x27;s Codex CLI knows what is left on a ChatGPT plan, and it is not installed.</tspan></text>
+<text y="429" xml:space="preserve"><tspan x="51.6" fill="#E5B454">next: install it, then run</tspan><tspan x="278.4" fill="#FAF8F2" font-weight="700">codex login</tspan></text>
+<text y="451" xml:space="preserve"><tspan x="51.6" fill="#918D84">or see</tspan><tspan x="118.8" fill="#A9B4F4">https://chatgpt.com/settings/usage</tspan></text>
+<text x="43.2" y="473" fill="#918D84" font-style="italic">while it is asked: at most five seconds</text>
+<text y="495" xml:space="preserve"><tspan x="34.8" fill="#FAF8F2" font-weight="700">OpenAI</tspan><tspan x="135.6" fill="#918D84">ChatGPT plan</tspan></text>
+<text y="517" xml:space="preserve"><tspan x="51.6" fill="#918D84">asking Codex…</tspan></text>
+<text x="43.2" y="539" fill="#918D84" font-style="italic">Codex did not say</text>
+<text y="561" xml:space="preserve"><tspan x="34.8" fill="#FAF8F2" font-weight="700">OpenAI</tspan><tspan x="135.6" fill="#918D84">ChatGPT plan</tspan></text>
+<text y="583" xml:space="preserve"><tspan x="51.6" fill="#E5B454">Codex 0.174.0 did not say (no answer in 5 s).</tspan></text>
+<text y="605" xml:space="preserve"><tspan x="51.6" fill="#918D84">see</tspan><tspan x="93.6" fill="#A9B4F4">https://chatgpt.com/settings/usage</tspan></text>
+<text x="43.2" y="627" fill="#918D84" font-style="italic">Codex is signed in to another account: its numbers are drawn, and named as that account&#x27;s</text>
+<text y="649" xml:space="preserve"><tspan x="34.8" fill="#FAF8F2" font-weight="700">OpenAI</tspan><tspan x="135.6" fill="#918D84">ChatGPT plan · Pro</tspan><tspan x="664.8" fill="#918D84">as Codex said · 14:02</tspan></text>
+<text y="671" xml:space="preserve"><tspan x="51.6" fill="#E5B454">the plan Codex is signed in to: b…@example.com · Writfold is signed in as a…@example.com</tspan></text>
+<text y="693" xml:space="preserve"><tspan x="51.6" fill="#918D84">weekly</tspan><tspan x="135.6" fill="#FAF8F2" font-weight="700">38% left</tspan><tspan x="219.6" fill="#E8B98A">▰▰▰▰▰▰▰▰▰▰▰▰▰</tspan><tspan x="328.8" fill="#66625B">▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱</tspan><tspan x="522.0" fill="#918D84">resets Sat 26 Dec 14:00</tspan></text>
+<text x="43.2" y="715" fill="#918D84" font-style="italic">an old statement, one of whose windows has ended</text>
+<text y="737" xml:space="preserve"><tspan x="34.8" fill="#FAF8F2" font-weight="700">OpenAI</tspan><tspan x="135.6" fill="#918D84">ChatGPT plan · Pro</tspan><tspan x="606.0" fill="#918D84">as Codex said · 21 Dec 22:10</tspan></text>
+<text y="759" xml:space="preserve"><tspan x="51.6" fill="#918D84">weekly</tspan><tspan x="135.6" fill="#FAF8F2" font-weight="700">38% left</tspan><tspan x="219.6" fill="#E8B98A">▰▰▰▰▰▰▰▰▰▰▰▰▰</tspan><tspan x="328.8" fill="#66625B">▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱</tspan><tspan x="522.0" fill="#918D84">resets Sat 26 Dec 14:00</tspan></text>
+<text y="781" xml:space="preserve"><tspan x="51.6" fill="#918D84">5 hours</tspan><tspan x="135.6" fill="#918D84">stated 21 Dec 22:10 · that window ended 22 Dec 03:10</tspan></text>
+</g>
+</svg>

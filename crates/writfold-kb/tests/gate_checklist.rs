@@ -142,6 +142,15 @@ fn an_ungrounded_reference_or_a_waiver_is_refused_at_write() -> TestResult {
         &["runs/nowhere.json"],
     ));
     assert!(why.contains("not grounded (unresolved)"), "{why}");
+    // A locator is a reference written in no file.
+    let why = refusal(cover(
+        &w,
+        "errors",
+        Outcome::Supported,
+        &["nowhere@0123456789:src/lib.rs"],
+    ));
+    assert!(why.contains("is not grounded (unverifiable"), "{why}");
+    assert!(!why.contains("weft"), "{why}");
     // A waiver is never evidence, whether cited as the gate or as its file.
     let say = GateVerb::Say(Say {
         kind: Kind::Waived,

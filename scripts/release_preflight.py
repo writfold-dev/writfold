@@ -36,12 +36,16 @@ class Check:
     warn: bool = False  # reported, never refuses
 
 
-def run(argv: list[str], cwd: Path, timeout: int = 120) -> tuple[int, str]:
-    """Exit status and combined output; 127 when it cannot start."""
+def run(argv: list[str], cwd: Path, timeout: int = 120, only_stdout: bool = False) -> tuple[int, str]:
+    """Exit status and combined output; 127 when it cannot start. With
+    `only_stdout`, a command that succeeds answers with its stdout alone:
+    cargo writes "Blocking waiting for file lock" to stderr, which is no JSON."""
     try:
         done = subprocess.run(argv, cwd=cwd, capture_output=True, text=True, timeout=timeout, check=False)
     except (OSError, subprocess.TimeoutExpired) as error:
         return 127, str(error)
+    if only_stdout and done.returncode == 0:
+        return 0, done.stdout.strip()
     return done.returncode, (done.stdout + done.stderr).strip()
 
 
@@ -393,11 +397,19 @@ def check_tauten_version(c: Context) -> Check:
     return Check("tauten-version", ok, f"{tauten}: {found}" + ("" if ok else f"; toolchains.lock.json pins {want}"))
 
 
+def owed_to_claims(finding: dict) -> bool:
+    """Whether a claims run can clear this error: the stale record itself,
+    or a kernel obligation its claim discharges (every claim is about the
+    kernel crate). No proof run clears anything else."""
+    return finding.get("id") == "TAU-R003" or finding.get("tier") == "kernel"
+
+
 def check_tauten(c: Context) -> Check:
     """`scripts/tauten-check`. When the record is older than the kernel, or
-    the version moved since it (tauten's record hashes Cargo.toml), a
-    failure is only reported: the claims step refreshes the record and
-    `cut` runs the check again after it."""
+    the version moved since it (tauten's record hashes Cargo.toml), the
+    errors the claims step clears are only reported, and `cut` runs the
+    check again after it. Any other error refuses here, in minutes and not
+    after the claims (dev.88 stopped there on 67 of them, six hours in)."""
     import tauten_step
     stale = tauten_step.stale_record(c.root, c.root / ".git")
     commit = None
@@ -415,9 +427,12 @@ def check_tauten(c: Context) -> Check:
     code, out = tauten_report(c)
     if code == 0:
         return Check("tauten-check", True, "no new error-level finding")
-    if moved:
+    found = [d for d in findings(out) if d.get("severity") == "error"]
+    left = [d for d in found if not owed_to_claims(d)]
+    if moved and code == 1 and found and not left:
         return Check("tauten-check", True, f"exit {code} with a record the claims step refreshes; checked again after it: {errors(out)}", warn=True)
-    return Check("tauten-check", False, f"exit {code}: {errors(out)}")
+    said = "\n".join(json.dumps(d) for d in left) if left else out
+    return Check("tauten-check", False, f"exit {code}: {errors(said)}")
 
 
 def check_ignored(c: Context) -> Check:
@@ -432,18 +447,19 @@ def check_xtask(c: Context) -> Check:
                      "--target-dir", str(target)], c.root, 600)
     if code != 0:
         return Check("xtask-quality", False, f"xtask build exit {code}: {tail(out)}")
-    code, meta = run(["cargo", "metadata", "--format-version", "1", "--all-features", "--offline", "--locked"], c.root)
+    code, meta = run(["cargo", "metadata", "--format-version", "1", "--all-features", "--offline", "--locked"], c.root,
+                     only_stdout=True)
     if code != 0:
-        return Check("xtask-quality", False, f"cargo metadata exit {code}")
+        return Check("xtask-quality", False, f"cargo metadata exit {code}: {tail(meta)}")
     metadata, report = target / "metadata.json", target / "report.json"
     metadata.write_text(meta)
     report.unlink(missing_ok=True)
-    run([str(target / "debug/writfold-xtask"), "quality", "--root", str(c.root), "--metadata", str(metadata),
+    _, said = run([str(target / "debug/writfold-xtask"), "quality", "--root", str(c.root), "--metadata", str(metadata),
          "--report", str(report)], c.root)
     try:
         errors = xtask_errors(json.loads(report.read_text()))
     except (OSError, ValueError) as error:
-        return Check("xtask-quality", False, f"no report: {error}")
+        return Check("xtask-quality", False, f"no report: {error}; {tail(said)}")
     return Check("xtask-quality", not errors, "no error-level finding" if not errors else "; ".join(errors[:5]))
 
 

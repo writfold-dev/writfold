@@ -491,6 +491,8 @@ tauten checks this only after the gate has run
 ([tauten#77](https://github.com/tauten-dev/tauten/issues/77)), so
 `scripts/release claims` checks it first.
 
+**A failed core mutant records nothing (23 December 2026).** tauten judges a claim by its own mutants, and no claim lists a core mutant, so in v0.6.0-dev.87's first claims run two `FAIL core` lines ended in a recorded proof, and `--stale` then named neither again. `proofs/tauten_gate.py` now reports each such line and fails a `preflight` stage, on which tauten writes nothing and exits 1.
+
 **One command (4 December 2026, #366 to #368).** `scripts/release cut VERSION`
 runs a release from `main`: `scripts/release preflight` first (the pinned
 cargo-tauten on `PATH`, `tauten-check`, the mutant sites, spent amends and
