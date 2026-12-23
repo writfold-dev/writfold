@@ -4,7 +4,7 @@
 //! moving it beside [`super::OPENAI`] and into [`super::PROVIDERS`], once a
 //! real key has answered every fact marked "to check"
 //! (`scripts/qualify_provider.py`).
-use super::{Provider, models::Model, wire::Chat, wire::Wire};
+use super::{Kind, Provider, SignIn, models::Model, wire::Chat, wire::Wire};
 
 const EFFORTS: &[&str] = &["low", "high", "max"];
 
@@ -40,6 +40,17 @@ pub const KIMI_ROW: Provider = Provider {
     base: "https://api.kimi.ai/coding/v1",
     base_var: "KIMI_BASE_URL",
     oauth: None,
+    sign_ins: &[SignIn {
+        kind: Kind::Key,
+        name: "key",
+        label: "Paste an API key",
+        note: "your plan",
+        page: None,
+        places: &[],
+        notice: None,
+        said: None,
+    }],
+    scope_codes: &[],
     wire: Wire::Chat(&KIMI),
 };
 

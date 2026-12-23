@@ -30,7 +30,7 @@ enum Told {
     Progress(Progress),
     Done(Result<Credential, Failed>),
     Checked {
-        row: Provider,
+        row: Box<Provider>,
         credential: Credential,
         base: String,
         checked: Checked,
@@ -179,7 +179,7 @@ impl SignIn {
             };
             let checked = check::check(&held, &base, check::PATIENCE, row.scope_codes);
             let told = Told::Checked {
-                row,
+                row: Box::new(row),
                 credential,
                 base,
                 checked,
@@ -302,9 +302,9 @@ impl SignIn {
                 } => {
                     if let Checked::Forbidden { .. } = checked {
                         present.login_checked(&checked, &base);
-                        self.unchecked = Some((row, credential, base));
+                        self.unchecked = Some((*row, credential, base));
                     } else {
-                        self.settle((row, &credential, &base), &checked, present, live);
+                        self.settle((*row, &credential, &base), &checked, present, live);
                     }
                 }
             }
