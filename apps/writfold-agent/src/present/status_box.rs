@@ -4,6 +4,7 @@ use super::Present;
 use crate::providers::models;
 use writfold_core::native::compact;
 use writfold_harness::id::AgentId;
+use writfold_harness_view::picker::Item;
 use writfold_harness_view::{
     clock::Cause,
     layout::Room,
@@ -66,6 +67,7 @@ impl Present {
             _ if self.login.is_none() && self.listing(scene) => Held::Menu,
             _ if self.picker.confirm.is_some() => Held::Confirm,
             _ if self.picker.mailing.is_some() => Held::Mail,
+            Mode::List if matches!(self.picker.focus, Some(Item::Task(_))) => Held::Task,
             Mode::List => Held::List,
             Mode::Open => Held::Open,
             Mode::Off if self.surface.path_count() > 0 => Held::Paths {
@@ -82,7 +84,7 @@ impl Present {
     /// The status box: its fields as the scene says, then what the
     /// session is doing and the keys that act now.
     pub(super) fn status(&self, scene: &Scene, doing: &str, rows: usize, room: Room) -> [Line; 3] {
-        let asked = (self.picker.confirm).and_then(|agent| openview::asked(scene, agent));
+        let asked = (self.picker.confirm).and_then(|item| openview::asked_of(scene, item));
         let mailing = (self.picker.mailing)
             .and_then(|agent| scene.agents.iter().find(|row| row.agent == agent))
             .map(|row| format!("mail to {}", row.name));
@@ -114,6 +116,7 @@ impl Present {
                 .and_then(|(used, window)| status::percent(used, window))
                 .or(self.fields.ctx),
             agents: (rows > 0).then_some(rows),
+            tasks: scene.running_tasks(),
             confirm: scene.confirm,
             model,
             effort,

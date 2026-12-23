@@ -338,6 +338,15 @@ impl Host {
         std::mem::take(&mut state.facts)
     }
 
+    /// What a row says of task `id`'s process: how long it has run, the
+    /// lines it wrote and the last of them.
+    pub fn seen(&self, id: u64) -> Option<(u64, u64, String)> {
+        let state = self.state();
+        let process = state.processes.get(&id)?;
+        let log = process.left.log();
+        Some((process.left.age().as_secs(), log.lines, log.last_line()))
+    }
+
     /// Wait until task `id` ends or writes a line, `seconds` pass, or the
     /// operator stops the call.
     fn wait(&self, call: &Call, id: u64, seconds: u64) {

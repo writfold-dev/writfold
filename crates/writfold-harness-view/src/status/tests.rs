@@ -14,6 +14,7 @@ fn room(width: usize) -> Room {
 
 fn full() -> Fields {
     Fields {
+        tasks: 0,
         effort: None,
         model: Some("fable-5.2".into()),
         plan: false,
@@ -201,6 +202,7 @@ fn at_every_width_neither_line_wraps_and_what_is_owed_is_whole() {
             full(),
             Fields {
                 uncertain: 0,
+                tasks: 0,
                 ..full()
             },
             Fields {

@@ -207,7 +207,9 @@ fn work(
     let began = Instant::now();
     // `later`: what the operator sent that waits for the turn to end.
     let (mut ended, mut closing, mut later) = (None, false, VecDeque::new());
+    let mut rows = tasks::Rows::default();
     loop {
+        rows.say(&engine, &set, &seen);
         while let Ok(msg) = from.try_recv() {
             hear(msg, &mut driver, &cancel, &mut later);
         }
@@ -245,11 +247,7 @@ fn work(
         match waited(later.pop_front(), &from, (&mut policy, &cancel)) {
             Next::Event(event) => driver.push(event),
             Next::Report(asked) => reports::send::answer(asked, &at, &mut policy, &mut file),
-            Next::Tick => {
-                let ms = u64::try_from(began.elapsed().as_millis()).unwrap_or(u64::MAX);
-                driver.beat(ms, &engine);
-                hear::rest(&mut driver, &engine, occupied.load(Ordering::SeqCst));
-            }
+            Next::Tick => hear::tick(&mut driver, &engine, (began, &occupied)),
             Next::Over => {
                 driver.push(Event::SessionEnd { how: ended });
                 closing = true;
@@ -414,6 +412,7 @@ mod report;
 mod reports;
 mod sessions;
 mod signin;
+mod tasks;
 mod tree;
 
 #[cfg(test)]

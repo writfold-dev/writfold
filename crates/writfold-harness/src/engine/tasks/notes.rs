@@ -166,6 +166,17 @@ impl Engine {
         (self.tasks.held.iter()).any(|held| task::wakes(held.task, quiet))
     }
 
+    /// Whether an end of the main agent's waits that wakes nothing because
+    /// it has woken as often as it may since the operator's last prompt.
+    pub fn wakes_spent(&self) -> bool {
+        let settings = self.standings.tasks;
+        let main = u64::from(AgentId::MAIN.0);
+        settings.wake
+            && !self.no_operator
+            && self.tasks.wakes >= settings.wakes
+            && (self.tasks.held.iter()).any(|held| task::due(held.task, main))
+    }
+
     /// Start a turn whose prompt is the note: nothing of the operator's is
     /// added to the conversation, and the request carries the note.
     pub(super) fn task_wake(&mut self, out: &mut Vec<Command>) {

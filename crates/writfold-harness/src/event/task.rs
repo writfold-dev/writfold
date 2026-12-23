@@ -115,3 +115,19 @@ pub enum TaskOrder {
         id: u64,
     },
 }
+
+/// One background task as its row is drawn. A host-side view only, like
+/// the branch: nothing of it reaches a request or the journal.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct TaskLine {
+    pub id: u64,
+    pub command: String,
+    /// How it ended, in words, and whether that is a success; none while
+    /// it runs.
+    pub ended: Option<(bool, String)>,
+    /// How long it has run, by the clock that bounds it, and its lines.
+    pub age_s: u64,
+    pub lines: u64,
+    /// The last line it wrote: untrusted bytes, escaped where drawn.
+    pub last: String,
+}

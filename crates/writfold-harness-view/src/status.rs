@@ -69,6 +69,8 @@ pub struct Fields {
     /// The context used, in percent.
     pub ctx: Option<u8>,
     pub agents: Option<usize>,
+    /// The background tasks that run.
+    pub tasks: usize,
     /// What is left of the session's provider (#1115).
     pub left: Option<crate::usage::Standing>,
     /// What the turn still owes.
@@ -179,6 +181,10 @@ fn laid(fields: &Fields, keep: Keep) -> Line {
     if let Some(agents) = fields.agents.filter(|_| keep.agents) {
         sep(&mut line);
         line.push(Tone::Dim, &plural(agents, "agent", "agents"));
+    }
+    if fields.tasks > 0 && keep.agents {
+        sep(&mut line);
+        line.push(Tone::Dim, &plural(fields.tasks, "task", "tasks"));
     }
     if let Some(owes) = &fields.owes {
         sep(&mut line);
@@ -302,6 +308,8 @@ pub enum Held {
         rows: bool,
     },
     List,
+    /// The list's focus is on a background task.
+    Task,
     Open,
     /// A stop waits for `y`.
     Confirm,
@@ -342,7 +350,7 @@ pub fn mode_of(held: Held) -> Mode {
         | Held::Editing
         | Held::Pager
         | Held::Usage => Mode::Off,
-        Held::List | Held::Confirm | Held::Mail => Mode::List,
+        Held::List | Held::Task | Held::Confirm | Held::Mail => Mode::List,
         Held::Open => Mode::Open,
     }
 }

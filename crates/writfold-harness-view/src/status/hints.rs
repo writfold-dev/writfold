@@ -49,6 +49,15 @@ pub fn hints(held: Held) -> Vec<Hint> {
             hint(&[Pressed::Pick(Key::Stop)], "x", "stop"),
             hint(&[Pressed::Pick(Key::Esc)], "esc", "back"),
         ],
+        Held::Task => vec![
+            hint(
+                &[Pressed::Pick(Key::Up), Pressed::Pick(Key::Down)],
+                "↑↓",
+                "move",
+            ),
+            hint(&[Pressed::Pick(Key::Stop)], "x", "stop"),
+            hint(&[Pressed::Pick(Key::Esc)], "esc", "back"),
+        ],
         Held::Confirm => vec![
             hint(&[Pressed::Confirm], "y", "stop"),
             hint(&[Pressed::Decline], "any other key", "keeps it"),
@@ -210,6 +219,7 @@ fn screens(held: Held) -> Vec<Hint> {
         ],
         Held::Prompt { .. }
         | Held::List
+        | Held::Task
         | Held::Open
         | Held::Confirm
         | Held::Mail

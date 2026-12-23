@@ -2,6 +2,7 @@
 //! above the same prompt, status box and agent rows the inline session
 //! has, so opening reads as a swap of the transcript alone. A breadcrumb
 //! row names where the operator is.
+use crate::{decide::escape, picker::Item};
 use crate::{
     layout::{self, Room},
     line::{Line, Tone},
@@ -72,6 +73,17 @@ pub fn doing(name: &str, (from, end, following): (usize, usize, bool), total: us
 /// What the second status line says while a stop waits for its answer:
 /// `stop tester? Run(cargo test) is running`, the agent fixed by identity
 /// at `x`. Nothing when the agent is gone.
+/// What the status line asks while a stop waits, for an agent or a task.
+pub fn asked_of(scene: &Scene, item: Item) -> Option<String> {
+    match item {
+        Item::Agent(agent) => asked(scene, agent),
+        Item::Task(id) => {
+            let task = scene.tasks.iter().find(|task| task.id == id)?;
+            Some(format!("stop task {id}? {}", escape(&task.command)))
+        }
+    }
+}
+
 pub fn asked(scene: &Scene, agent: AgentId) -> Option<String> {
     let row = scene.agents.iter().find(|row| row.agent == agent)?;
     Some(if row.active && row.status.contains('(') {

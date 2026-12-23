@@ -4,20 +4,21 @@ use crate::{inline::Inline, pager::Pager};
 use std::io::{self, Write};
 use writfold_harness::id::AgentId;
 use writfold_harness_view::{
-    picker::{self, Action, Key as PickKey, Mode},
+    picker::{self, Action, Item, Key as PickKey, Mode},
     scene::Scene,
 };
 
 impl Present {
     /// The agent whose transcript the picker has open.
     pub(super) fn opened(&self) -> Option<AgentId> {
-        self.picker.focus.filter(|_| self.picker.mode == Mode::Open)
+        let focus = self.picker.focus.and_then(Item::agent);
+        focus.filter(|_| self.picker.mode == Mode::Open)
     }
 
-    pub(super) fn roster(scene: &Scene) -> Vec<AgentId> {
+    pub(super) fn roster(scene: &Scene) -> Vec<Item> {
         picker::roster(scene)
             .into_iter()
-            .map(|(agent, _)| agent)
+            .map(|(item, _)| item)
             .collect()
     }
 
@@ -48,6 +49,17 @@ impl Present {
         let was = self.picker.mode;
         let action = self.picker.key(key, &Self::roster(scene));
         self.crossed(was, screen)?;
+        // The reader goes to an opened view on Enter and Ctrl+T; a task's
+        // row has none, so it is told where the picker stayed.
+        let opens = matches!(key, PickKey::Enter | PickKey::Jump);
+        if opens && self.picker.mode != Mode::Open {
+            self.shared.moved(self.picker.mode);
+        }
+        // Only what runs can be stopped.
+        let ended = |id| (scene.tasks.iter()).any(|task| task.id == id && task.ended.is_some());
+        if matches!(self.picker.confirm, Some(Item::Task(id)) if ended(id)) {
+            self.picker.confirm = None;
+        }
         if key == PickKey::Mail && self.picker.mailing.is_none() {
             // Refused (the root, or no one): the line the edge began goes.
             self.shared.refuse_mail();
@@ -61,6 +73,7 @@ impl Present {
         };
         Ok(match (action, line) {
             (Some(Action::Stop(agent)), _) => Step::Stop(agent),
+            (Some(Action::StopTask(id)), _) => Step::StopTask(id),
             (Some(Action::Mail(agent)), Some(text)) => Step::Mail(agent, text.trim().to_owned()),
             (Some(Action::Mail(_)) | None, _) => Step::Continue,
         })

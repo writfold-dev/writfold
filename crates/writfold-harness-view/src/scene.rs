@@ -11,6 +11,7 @@ use writfold_harness::{
 mod agents;
 mod asks;
 mod calls;
+mod tasks;
 pub use calls::RUNS_LONG;
 pub use calls::Unsure;
 mod mail;
@@ -161,6 +162,12 @@ pub struct Scene {
     pub by_model: BTreeMap<String, Spent>,
     /// The model of the main agent's last request that was counted (#1130).
     main_ran: Option<ModelChoice>,
+    /// The background tasks' rows, and whether an end waits that wakes
+    /// nothing (#989).
+    pub tasks: Vec<writfold_harness::event::TaskLine>,
+    pub unwoken: bool,
+    /// Ended tasks whose rows the operator's next prompt took away.
+    seen_tasks: BTreeSet<u64>,
     /// The branch the work tree is on (#560).
     pub branch: Option<String>,
     /// How the work tree stands against `HEAD` (#949).
@@ -467,6 +474,7 @@ impl Scene {
             View::Model(choice) => self.chose(choice),
             View::Uncertain(count) => self.counted(*count),
             View::Lost { call, head } => self.lost(*call, head),
+            View::Tasks { rows, unwoken } => self.task_rows(rows, *unwoken),
             View::Tree(tree) => self.tree = *tree,
             View::Branch(name) => self.branch = name.as_deref().map(crate::decide::escape),
             View::MailQueued { .. }

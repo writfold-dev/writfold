@@ -250,6 +250,7 @@ fn drive(
                 Step::Continue
                 | Step::Submit(_)
                 | Step::Stop(_)
+                | Step::StopTask(_)
                 | Step::Mail(..)
                 | Step::Mode(_)
                 | Step::Rewind(_)

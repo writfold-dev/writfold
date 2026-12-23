@@ -3,7 +3,13 @@ use super::{PAGER_MS, Present, Size};
 use crate::{edge::Page, inline::Inline, pager::Pager};
 use std::io::{self, Write};
 use writfold_harness::id::AgentId;
-use writfold_harness_view::{line::Line, openview, rows as agent_rows, scene::Scene};
+use writfold_harness_view::{
+    line::Line,
+    openview,
+    picker::{self, Item},
+    rows as agent_rows,
+    scene::Scene,
+};
 
 impl Present {
     /// A key or the wheel moved the pager.
@@ -74,14 +80,14 @@ impl Present {
         screen: &Inline<W>,
     ) -> String {
         let room = self.room(size);
-        let focus = Some(agent);
+        let focus = Some(Item::Agent(agent));
         let (agents, hits) = agent_rows::agent_rows_with(scene, room, focus);
         self.hits = hits;
         let name = (scene.agents.iter())
             .find(|row| row.agent == agent)
             .map_or("agent", |row| row.name.as_str());
         let to = self.addressee(scene);
-        let roster = Self::roster(scene).len();
+        let roster = picker::agents(scene).len();
         let rows_below = self
             .surface
             .chrome(

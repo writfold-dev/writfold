@@ -84,6 +84,7 @@ impl Scene {
             | View::Model(_)
             | View::Uncertain(_)
             | View::Lost { .. }
+            | View::Tasks { .. }
             | View::Injected { .. }
             | View::TurnEnded { .. }
             | View::Owes { .. }

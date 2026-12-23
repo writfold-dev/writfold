@@ -22,7 +22,7 @@ use std::io::{self, Stdout, Write};
 use std::sync::atomic::Ordering;
 use std::time::{Duration, Instant};
 use writfold_harness::{
-    event::{Event, Mode, ModelChoice},
+    event::{Event, Mode, ModelChoice, TaskFact},
     id::AgentId,
 };
 use writfold_harness_view::{
@@ -366,6 +366,7 @@ fn act(step: Step, live: &Live, scene: &Scene) {
             None => return,
         },
         Step::Stop(agent) => return stop(live, scene, agent),
+        Step::StopTask(id) => Event::Task(Box::new(TaskFact::Stop { id })),
         Step::Interrupt => return stop(live, scene, AgentId::MAIN),
         // The loop's own.
         Step::Continue
