@@ -340,6 +340,30 @@ fn refusal(out: &mut Vec<Line>, about: &About, room: Room) {
     }
 }
 
+/// The status box's field (#885): the window of the largest share among
+/// those at 90% or more that has not ended, by its short label.
+pub fn nearly(stated: &Stated, now: u64) -> Option<String> {
+    let full = (stated.windows.iter())
+        .filter(|window| ends(window, stated.at).is_none_or(|end| end > now))
+        .filter_map(|window| Some((window, fraction(window)?)))
+        .filter(|(_, (part, of))| u128::from(*part) * 10 >= u128::from(*of) * 9);
+    let (window, (part, of)) = full.max_by(|(_, a), (_, b)| {
+        (u128::from(a.0) * u128::from(b.1)).cmp(&(u128::from(b.0) * u128::from(a.1)))
+    })?;
+    Some(format!("{} {}%", brief(window), percents(part, of)))
+}
+
+/// `5 h` or `7 d` for a stated length, else the provider's name.
+fn brief(window: &Window) -> String {
+    let short = window.length.and_then(|length| {
+        [(86_400, "d"), (3_600, "h"), (60, "min")]
+            .into_iter()
+            .find(|(size, _)| length >= *size && length % size == 0)
+            .map(|(size, unit)| format!("{} {unit}", length / size))
+    });
+    short.unwrap_or_else(|| crate::decide::escape(&window.name))
+}
+
 /// The section, `room` wide, on a screen `screen` wide; `split` in the
 /// left of two columns.
 pub(super) fn rows(

@@ -746,6 +746,8 @@ The second says the model, `Using ChatGPT plan` while requests use it, the mode,
 
 The third says what the session is doing and the keys that act now. Once the context reaches `WRITFOLD_COMPACT_AT` it says that a cut is due; the cut is made when the turn ends.
 
+When the newest statement of limits (see `/usage`) puts a window at 90% or more, the second line says which and how full, as `5 h 92%`, in yellow. It goes when a later response states less or the window's reset time has passed. A response that states no share, or none at all, never shows it, so on a ChatGPT plan it does not appear.
+
 A narrow terminal drops fields in a fixed order. What is owed, what is uncertain and a warning are never dropped.
 
 ### The agent rows

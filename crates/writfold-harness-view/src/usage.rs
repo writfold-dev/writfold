@@ -25,6 +25,7 @@ mod session;
 #[cfg(test)]
 mod tests;
 
+pub use limits::nearly;
 pub use past::{ByModel, Cells, Day, Past, Record};
 
 /// Cells left free at the left of a row, and at the right of a heading.

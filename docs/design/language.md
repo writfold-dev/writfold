@@ -206,7 +206,8 @@ in [commands.md](commands.md#markdown), and the
   refusal's parts wrap and are never cut. The prompt wraps by cell.
 - **No chrome row wraps.** In the status box the place line drops the session id, ahead and behind,
   the folder down to its last name, then cuts the branch; the facts line drops the meter's cells
-  (`ctx N%` stays), then the agent count. `owes:`, `uncertain` and a warning are never dropped. The
+  (`ctx N%` stays), then the agent count together with a limit nearly used (`5 h 92%`, a window at
+  90% or more, #885). `owes:`, `uncertain` and a warning are never dropped. The
   last line drops whole hints from the right, never half a hint.
 - **An agent row gives up its words, not its numbers** (#947). The words are cut, then the word `tokens` goes, then the request count. The time and the
   token count are whole from 40 columns, and the mail flag at every width.

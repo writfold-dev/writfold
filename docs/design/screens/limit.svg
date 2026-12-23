@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="876" height="146" viewBox="0 0 876 146" role="img" aria-label="A limit nearly used: A window the newest response puts at 90% or more stands in yellow on the status box&#x27;s second line, until a later response states less or the window resets.">
+<title>A limit nearly used: A window the newest response puts at 90% or more stands in yellow on the status box&#x27;s second line, until a later response states less or the window resets.</title>
+<rect width="876" height="146" rx="10" fill="#1A1917"/>
+<g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="14" fill="#E8E4DA">
+<path d="M18 51.0h840" stroke="#3B3935"/>
+<text y="33" xml:space="preserve"><tspan x="18.0" fill="#D97757">❯</tspan><tspan x="26.4" fill="#E8E4DA"> █</tspan></text>
+<text y="77" xml:space="preserve"><tspan x="18.0" fill="#66625B">╭─</tspan><tspan x="43.2" fill="#E8E4DA">~/work/harbor</tspan><tspan x="152.4" fill="#66625B"> · </tspan><tspan x="177.6" fill="#918D84">fix/timeout-default</tspan><tspan x="337.2" fill="#66625B"> · </tspan><tspan x="362.4" fill="#918D84">2 changed</tspan><tspan x="740.4" fill="#66625B">session 7f3a9c</tspan></text>
+<text y="99" xml:space="preserve"><tspan x="18.0" fill="#66625B">│  </tspan><tspan x="43.2" fill="#D97757">gpt-6.3-astra</tspan><tspan x="152.4" fill="#66625B"> · </tspan><tspan x="177.6" fill="#918D84">auto</tspan><tspan x="211.2" fill="#66625B"> · </tspan><tspan x="236.4" fill="#918D84">ctx 7% </tspan><tspan x="295.2" fill="#E8B98A">▰</tspan><tspan x="303.6" fill="#66625B">▱▱▱▱▱▱▱</tspan><tspan x="362.4" fill="#66625B"> · </tspan><tspan x="387.6" fill="#918D84">{am:5 h 92%}</tspan></text>
+<text y="121" xml:space="preserve"><tspan x="18.0" fill="#66625B">╰─ </tspan><tspan x="43.2" fill="#D97757">» idle</tspan><tspan x="93.6" fill="#918D84"> · ctrl+o output · ctrl+c clear, twice to exit</tspan></text>
+</g>
+</svg>

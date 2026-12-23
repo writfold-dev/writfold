@@ -10,6 +10,7 @@ A line marked **fix** changed an answer that was wrong; anything depending on th
 
 ## Unreleased
 
+- The status box says when a stated limit is at 90% or more, as `5 h 92%`, until a later response states less or the window resets ([#885](https://github.com/writfold-dev/writfold/issues/885)).
 - **The limits a response states are recorded** ([#880](https://github.com/writfold-dev/writfold/issues/880)): with an API key, the `x-ratelimit-*` headers go into the journal's `usage` line, the record of use and a `--record` recording. The `/usage` Overview draws them, a row for each window with a meter, the share and the reset, and says when none was stated ([#881](https://github.com/writfold-dev/writfold/issues/881)).
 - **The model keeps its reasoning between requests** ([#912](https://github.com/writfold-dev/writfold/issues/912)): each response's output items, encrypted reasoning among them, are journaled and sent back to the provider, account and model that made them. A session journaled by this version is not read by an earlier one. After `/model` or a change of sign-in they are dropped, and the transcript says `cache break`. A `--record` recording leaves the encrypted reasoning out.
 - **`/usage` says the cached share of the tokens in**, and the tokens written to the cache where the provider reports them. The journal's `usage` line also holds the seconds since the agent's previous request.

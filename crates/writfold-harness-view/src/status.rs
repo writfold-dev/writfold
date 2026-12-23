@@ -11,7 +11,8 @@
 //! drops, in order, until it fits: the session id, ahead and behind, the
 //! folder's path (its last name stays), the branch (cut with `…`), the
 //! count of changes, the branch; a warning is never dropped. The second
-//! drops the meter's cells (`ctx N%` stays), the agent count, `ctx`, the
+//! drops the meter's cells (`ctx N%` stays), the agent count with a limit
+//! nearly used, `ctx`, the
 //! mode, the plan, the effort, then the model is cut, then dropped; `owes` and
 //! `uncertain` are never dropped. The third drops whole hints from the
 //! right; a hint is never cut in the middle.
@@ -67,6 +68,8 @@ pub struct Fields {
     /// The context used, in percent.
     pub ctx: Option<u8>,
     pub agents: Option<usize>,
+    /// A limit nearly used, as `5 h 92%` (#885).
+    pub limit: Option<String>,
     /// What the turn still owes.
     pub owes: Option<String>,
     /// Calls with an intent and no outcome.
@@ -161,6 +164,11 @@ fn laid(fields: &Fields, keep: Keep) -> Line {
     if let Some(agents) = fields.agents.filter(|_| keep.agents) {
         sep(&mut line);
         line.push(Tone::Dim, &plural(agents, "agent", "agents"));
+    }
+    // It goes with the agent count where the line is narrow.
+    if let Some(limit) = fields.limit.as_ref().filter(|_| keep.agents) {
+        sep(&mut line);
+        line.push(Tone::Warn, limit);
     }
     if let Some(owes) = &fields.owes {
         sep(&mut line);

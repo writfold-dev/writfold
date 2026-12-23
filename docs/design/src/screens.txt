@@ -362,6 +362,14 @@ t reviewer · rows 1–3 of 3, following · ↑↓ scroll · tab next agent · m
 x   {ok:●} {b:main}          {dim:waiting on reviewer}{>}       {dim:14s}{f: · }{dim:4.1k tokens}
 x {focus}{ac:❯}   {f:○} {am:reviewer}    {dim:Read(src/config.rs)}{>}{dim:1/20}{f: · }{dim: 9s}{f: · }{dim:1.2k tokens}
 
+## limit | A limit nearly used | built | The status box's field: #885.
+A window the newest response puts at 90% or more stands in yellow on the status box's second line, until a later response states less or the window resets.
+p ❯ █
+=
+o ~/work/harbor · fix/timeout-default · 2 changed{>}session 7f3a9c
+s gpt-6.3-astra · auto · ctx 7% · {am:5 h 92%}
+t idle · ctrl+o output · ctrl+c clear, twice to exit
+
 ## mail | Mail | partial | The mail prompt, host block and row flag are built. | shot
 m readdresses the prompt for one line: Enter sends, Esc brings the draft back. Mail rides the recipient's next request, so a host block and a row flag show where it waits.
 d main › reviewer · Read(src/config.rs)

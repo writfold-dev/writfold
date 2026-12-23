@@ -65,6 +65,8 @@ pub struct Present {
     paged_at: Option<u64>,
     page_key: bool,
     measure: Measure,
+    /// The time now, for what ends at a stated time (#885).
+    now: fn() -> u64,
     /// How the model's markdown is drawn here (#910).
     pub draw: Draw,
     /// What the status box's first line says that does not change.
@@ -149,6 +151,7 @@ impl Present {
             paged_at: None,
             page_key: false,
             measure,
+            now: crate::auth::now,
             draw: Draw::Full,
             picker: Picker::default(),
             armed: false,

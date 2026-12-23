@@ -28,6 +28,7 @@ fn full() -> Fields {
         confirm: true,
         ctx: Some(18),
         agents: Some(3),
+        limit: None,
         owes: Some("gate unit".into()),
         uncertain: 2,
         session: Some("s-20261218".into()),
@@ -342,4 +343,20 @@ fn a_set_effort_is_named_beside_the_model() {
     fields.effort = Some("low".into());
     let line = facts(&fields, room).text;
     assert!(line.contains("fable-5.2 · effort low"), "{line}");
+}
+
+/// The limit field is a warning that leaves with the agent count.
+#[test]
+fn a_limit_is_dropped_with_the_agent_count() {
+    let fields = Fields {
+        limit: Some("5 h 92%".into()),
+        ..full()
+    };
+    for width in 20..=200 {
+        let line = facts(&fields, room(width)).text;
+        let has = line.contains("5 h 92%");
+        assert_eq!(has, line.contains("3 agents"), "{width}: {line}");
+    }
+    let wide = facts(&fields, room(200));
+    assert!(wide.runs().any(|run| run == (Tone::Warn, "5 h 92%")));
 }
