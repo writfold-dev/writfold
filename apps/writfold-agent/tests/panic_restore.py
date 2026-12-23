@@ -100,6 +100,26 @@ def leave():
     os.waitpid(pid, 0)
 
 
+def choose():
+    """`choose` holds the terminal by its own code: the same law."""
+    pid, fd = pty.fork()
+    if pid == 0:
+        os.execv(PROBE, [PROBE, 'choose'])
+    first = read_until(fd, b'ready', 10)
+    check('choose: paste markers on and the cursor hidden',
+          all(seq in first for seq in ENTER[:2]), first)
+    check('choose: raw mode is on', not cooked(fd), first)
+    after = read_until(fd, b'\x1b[?25h', 5)
+    time.sleep(0.2)
+    after += read_until(fd, b'never', 0.5)
+    check('choose: the process is still alive', os.waitpid(pid, os.WNOHANG) == (0, 0), after)
+    check('choose: paste markers off and the cursor shown',
+          b'\x1b[?2004l' in after and b'\x1b[?25h' in after, after)
+    check('choose: raw mode is off', cooked(fd), after)
+    os.kill(pid, 9)
+    os.waitpid(pid, 0)
+
+
 def faulted(mode):
     """A panic whose draft cannot be kept still ends the process promptly."""
     with tempfile.TemporaryDirectory() as kb:
@@ -127,6 +147,7 @@ def faulted(mode):
 
 worker()
 leave()
+choose()
 for mode in ('held', 'stuck', 'twice'):
     faulted(mode)
 print('panic restore: ok')

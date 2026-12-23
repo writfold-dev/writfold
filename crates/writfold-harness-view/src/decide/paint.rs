@@ -16,7 +16,7 @@ pub struct Painted {
 }
 
 /// The rows being laid out.
-pub(super) struct Page {
+pub(crate) struct Page {
     pub room: Room,
     out: Painted,
     /// The blank rows, dropped when the box would not fit.
@@ -99,7 +99,7 @@ impl Page {
     }
 
     /// The rows, without the blank ones when more than `most`.
-    fn finish(mut self, most: Option<usize>) -> Painted {
+    pub(crate) fn finish(mut self, most: Option<usize>) -> Painted {
         if most.is_some_and(|most| self.out.lines.len() > most) {
             for &gap in self.gaps.iter().rev() {
                 self.out.lines.remove(gap);

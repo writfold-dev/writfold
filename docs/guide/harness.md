@@ -810,6 +810,18 @@ A refused call shows Core's reason, which names the rule, its file and what is o
 
 The same refusal of something owed is shown twice, then put to the operator as a question; a rule's own deny (`require = ["never"]`, a delivery denial) is never put to the operator. A change to any file under `.writfold/` during the session refuses every call and names the file.
 
+## A list for a script
+
+`writfold-agent choose` draws one list of checkboxes on the terminal and prints the ids that were ticked, one a line. The installer is to use it for its optional things ([#1155](https://github.com/writfold-dev/writfold/issues/1155)); it decides nothing and does nothing else, so it is not in `--help`.
+
+```text
+writfold-agent choose --title TEXT --lead TEXT [--note TEXT]
+    --row ID LABEL SAYS      one for each row, in order
+    [--does ID LABEL TEXT]   up to three for a row; TEXT from `$ ` on is a command
+```
+
+Every row starts unticked and no option ticks one. Space or a row's digit ticks it, Enter answers with what is ticked, Esc or `q` with nothing. Keys in the first 300 ms after it is drawn are dropped. It draws on `/dev/tty`, so standard output can be a pipe, and removes its rows when it ends. Exit 0 when answered, 130 on Ctrl+C (another signal: 128 and its number), 2 when it cannot draw (no terminal, `TERM=dumb`, under 40 columns, too few rows, or a fault in its arguments), with one line on standard error and nothing drawn.
+
 ## The terminal
 
 `writfold --demo` plays a scripted session with a made-up folder, branch, plan and three children on made-up models (the session's name is `demo`; nothing is read from the machine or sent). It plays inline: finished blocks go to the terminal's own scrollback, and only the live region below them is repainted.
