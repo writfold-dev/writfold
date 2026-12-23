@@ -111,9 +111,32 @@ def screen():
     return tmux('capture-pane', '-p', '-S', '-200').splitlines()
 
 
+def evidence():
+    """What one screen cannot tell: whether the app was slow or stuck,
+    whether the engine got the prompt, and whether keys still reach it."""
+    print('requests:', len(REQUESTS))
+    path = f'{KB}/.git/writfold/journal/session-s-stream.jsonl'
+    journal = open(path).read() if os.path.exists(path) else ''
+    print('the journal holds "look at both":', 'look at both' in journal)
+    time.sleep(10)
+    print('--- ten seconds later')
+    print('\n'.join(screen()))
+    tmux('send-keys', '-l', 'x')
+    time.sleep(2)
+    print('--- after one more key')
+    print('\n'.join(screen()))
+    pane = tmux('display-message', '-p', '#{pane_pid}').strip()
+    kids = subprocess.run(['ps', '-o', 'pid=', '--ppid', pane], capture_output=True, text=True)
+    for pid in kids.stdout.split():
+        threads = subprocess.run(['ps', '-L', '-p', pid, '-o', 'pid,tid,stat,wchan:32,time,comm'],
+                                 capture_output=True, text=True)
+        print(threads.stdout)
+
+
 def fail(what):
     print('FAIL:', what)
     print('\n'.join(screen()))
+    evidence()
     subprocess.call(['tmux', '-S', SOCK, 'kill-server'])
     sys.exit(1)
 
