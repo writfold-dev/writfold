@@ -1,7 +1,10 @@
 //! The rows over many rosters and widths: the numbers are whole, they stand
 //! in columns, and nothing is wider than the terminal.
-use super::*;
-use writfold_harness::event::{Spent, Used, View};
+use super::{columns::COUNTED, *};
+use writfold_harness::{
+    children::Source,
+    event::{ModelChoice, Spent, Used, View},
+};
 
 const MAIN: AgentId = AgentId::MAIN;
 
@@ -237,4 +240,178 @@ fn an_agent_is_named_as_mail_names_it() {
     }
     let names: Vec<_> = scene.agents.iter().map(|row| row.name.as_str()).collect();
     assert_eq!(names, ["main", "tester", "tester#2", "tester", "tester#3"]);
+}
+
+/// A model on each of some children: with and without a provider, long and
+/// short.
+fn modelled(seed: u64) -> Scene {
+    let mut scene = scene(seed);
+    let mut dice = Dice(seed.wrapping_mul(31).wrapping_add(7));
+    let ids = [
+        "openai/gpt-6.3-astra",
+        "openai/gpt-6.3-astra-mini-preview-2026",
+        "kimi/k3.2-flash",
+        "zai/glm-5.4",
+        "gpt-6.2-sol",
+    ];
+    let agents: Vec<AgentId> = scene.agents.iter().map(|row| row.agent).collect();
+    for agent in agents {
+        let pick = match agent {
+            MAIN => 0,
+            _ => usize::try_from(dice.roll(5)).unwrap_or(0),
+        };
+        scene.apply(&View::AgentModel {
+            agent,
+            choice: ModelChoice {
+                id: ids[pick].to_owned(),
+                effort: (dice.roll(2) == 0).then(|| "high".to_owned()),
+            },
+            source: Source::Spawn,
+        });
+    }
+    scene
+}
+
+/// The cell each row's words start in: its flag, or else its first word.
+fn starts(scene: &Scene, lines: &[Line]) -> Vec<usize> {
+    let words: Vec<String> = (scene.agents.iter())
+        .map(|row| row.status.clone())
+        .chain(["✉".to_owned()])
+        .collect();
+    (lines.iter())
+        .filter(|line| !line.text.contains("more agents"))
+        .filter_map(|line| {
+            (words.iter())
+                .filter_map(|word| {
+                    // Words may be cut: their first three letters stay.
+                    let head: String = word.chars().take(3).collect();
+                    line.text
+                        .find(&head)
+                        .map(|at| line.text[..at].chars().count())
+                })
+                .min()
+        })
+        .collect()
+}
+
+/// Every row's words start in the same cell, whoever has a model, at every
+/// width. Break: pad each row by its own model.
+#[test]
+fn every_rows_words_start_in_the_same_cell() {
+    let mut seen = 0;
+    for seed in 0..80 {
+        let scene = modelled(seed);
+        for width in 20..=200 {
+            scene.held.take();
+            let lines = agent_rows(&scene, room(width, one), None);
+            let at = starts(&scene, &lines);
+            assert!(
+                at.windows(2).all(|two| two.first() == two.get(1)),
+                "{seed} at {width}: {at:?}\n{}",
+                text(&lines)
+            );
+            seen += at.len();
+            for line in &lines {
+                assert!(line.text.chars().count() <= width, "{seed} at {width}");
+            }
+        }
+    }
+    assert!(seen > 10_000, "{seen}");
+}
+
+/// Over starts, ends and scrolls in one turn no column gets narrower, and a
+/// narrower form once taken stays. Break: measure the rows shown.
+#[test]
+fn no_column_gets_narrower_during_a_turn() {
+    for seed in 0..80 {
+        let mut scene = modelled(seed);
+        let mut dice = Dice(seed.wrapping_add(99));
+        for width in [48, 70, 100, 160] {
+            scene.held.take();
+            let mut last = None;
+            for step in 0..30 {
+                let agents: Vec<AgentId> = scene.agents.iter().map(|row| row.agent).collect();
+                let pick = usize::try_from(dice.roll(agents.len() as u64)).unwrap_or(0);
+                let agent = agents[pick];
+                match dice.roll(4) {
+                    0 if agent != MAIN => scene.apply(&View::TurnEnded {
+                        agent,
+                        how: Ended::Interrupted,
+                    }),
+                    1 => scene.apply(&usage(agent, dice.roll(40), Some(40), dice.roll(2_000_000))),
+                    2 => scene.apply(&View::AgentAdded {
+                        agent: AgentId(20 + step),
+                        parent: Some(MAIN),
+                        name: "x".repeat(1 + usize::try_from(dice.roll(14)).unwrap_or(0)),
+                    }),
+                    _ => {}
+                }
+                agent_rows(&scene, room(width, one), Some(agent));
+                let held = scene.held.get();
+                if let Some(last) = last {
+                    assert!(held.not_below(last), "{seed} at {width}: {last:?} {held:?}");
+                }
+                last = Some(held);
+            }
+        }
+    }
+}
+
+/// Main's turn ending and another width both measure anew. Break: keep what
+/// was held.
+#[test]
+fn the_columns_are_measured_anew_after_the_turn_and_on_a_resize() {
+    let mut scene = modelled(3);
+    agent_rows(&scene, room(100, one), None);
+    let first = scene.held.get();
+    assert_ne!(first, Held::default());
+    scene.apply(&View::TurnEnded {
+        agent: MAIN,
+        how: Ended::Settled,
+    });
+    assert_eq!(scene.held.get(), Held::default());
+    agent_rows(&scene, room(60, one), None);
+    let narrow = scene.held.get();
+    agent_rows(&scene, room(100, one), None);
+    assert_ne!(scene.held.get(), narrow);
+}
+
+/// The id loses its end before the effort or the provider does, and the
+/// effort goes only under three letters of the id. Break: cut the whole.
+#[test]
+fn a_long_model_name_loses_the_end_of_its_id() {
+    let mut scene = Scene::default();
+    for (agent, parent) in [(MAIN, None), (AgentId(1), Some(MAIN))] {
+        scene.apply(&View::AgentAdded {
+            agent,
+            parent,
+            name: "a".to_owned(),
+        });
+    }
+    let choice = |id: &str| ModelChoice {
+        id: id.to_owned(),
+        effort: Some("high".to_owned()),
+    };
+    for (agent, id) in [
+        (MAIN, "openai/main"),
+        (AgentId(1), "openai/gpt-6.3-astra-mini"),
+    ] {
+        scene.apply(&View::AgentModel {
+            agent,
+            choice: choice(id),
+            source: Source::Spawn,
+        });
+    }
+    let named = model::Named::of(&scene, AgentId(1)).unwrap_or_default();
+    let cut = |width| named.cut(width, room(100, one));
+    assert_eq!(cut(40), "openai/gpt-6.3-astra-mini·high");
+    assert_eq!(cut(26), "openai/gpt-6.3-astra…·high");
+    assert_eq!(cut(16), "openai/gpt…·high");
+    assert_eq!(cut(15), "openai/gpt-6.3…");
+    assert_eq!(cut(12), "openai/gpt-…");
+}
+
+fn text(lines: &[Line]) -> String {
+    let rows: Vec<&str> = lines.iter().map(|line| line.text.trim_end()).collect();
+    rows.join("\n")
 }

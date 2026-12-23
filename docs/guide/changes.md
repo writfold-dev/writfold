@@ -10,6 +10,7 @@ A line marked **fix** changed an answer that was wrong; anything depending on th
 
 ## Unreleased
 
+- The agent rows stand in columns: a child's model, where it is not main's, has a column of its own and the words start in the same place on every row. Within a turn a column only grows ([#1130](https://github.com/writfold-dev/writfold/issues/1130)).
 - **`/usage` and `/model` run `codex`** ([#1114](https://github.com/writfold-dev/writfold/issues/1114)). On a ChatGPT plan, with OpenAI's Codex CLI on your `PATH`, one short `codex app-server` asks what is left of the plan. `[usage] ask = false` turns it off.
 - `/usage` opens with what is left: a row a window with a meter and the reset time, the resets saved, and on a ChatGPT plan what Codex said (`r` asks again). The status box always says the share left of the longest window, yellow from 20% and red when used up ([#1115](https://github.com/writfold-dev/writfold/issues/1115), [#885](https://github.com/writfold-dev/writfold/issues/885)).
 - **The limits a response states are recorded** ([#880](https://github.com/writfold-dev/writfold/issues/880)): with an API key, the `x-ratelimit-*` headers go into the journal's `usage` line, the record of use and a `--record` recording. The `/usage` Overview draws them, a row for each window with a meter, the share and the reset, and says when none was stated ([#881](https://github.com/writfold-dev/writfold/issues/881)).

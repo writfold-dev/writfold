@@ -186,6 +186,8 @@ pub struct Scene {
     /// The edge's clock, and when the main agent's turn began by it.
     now_ms: u64,
     turn_since: Option<u64>,
+    /// What the agent rows were painted with this turn (#1130).
+    pub(crate) held: std::cell::Cell<crate::rows::Held>,
 }
 
 fn title(tool: &str) -> String {
@@ -505,7 +507,7 @@ impl Scene {
                 source,
                 text,
             } => self.injected(*agent, source, text),
-            View::TurnEnded { agent, how } => self.turn_ended(*agent, *how),
+            View::TurnEnded { agent, how } => self.agent_done(*agent, *how),
             View::Compacted { agent, cut } => self.compacted(*agent, cut),
             View::Rewound { agent, keep } => self.rewound(*agent, *keep),
             View::Asked { .. } | View::Closed { .. } => self.ask_view(view),

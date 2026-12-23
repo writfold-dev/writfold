@@ -65,12 +65,12 @@ impl Scene {
         }
     }
 
-    /// `gpt-small·low`, for a child that is not on the main agent's model
-    /// and effort.
-    pub(crate) fn other_model(&self, agent: AgentId) -> Option<String> {
+    /// The model of a child that is not on the main agent's model and
+    /// effort.
+    pub(crate) fn other_model(&self, agent: AgentId) -> Option<&ModelChoice> {
         let (choice, _) = self.models.get(&agent)?;
         let main = self.main_model()?;
-        (agent != AgentId::MAIN && choice != main).then(|| tag(choice))
+        (agent != AgentId::MAIN && choice != main).then_some(choice)
     }
 
     /// Count what a report added on the model the request named.

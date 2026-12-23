@@ -8,8 +8,9 @@
 //!
 //! Each number stands in a column as wide as its widest cell, and the
 //! numbers are the last thing a narrow row gives up: the words are cut
-//! first, then the word `tokens` goes, then the request count, then the
-//! words, and the name last.
+//! first, then the model's column, then the word `tokens` goes, then the
+//! request count, and the name last. The name, the model and the words start
+//! in the same cell on every row ([`columns`]).
 use crate::{
     layout::{self, Room},
     line::{Fill, Line, Tone},
@@ -18,27 +19,22 @@ use crate::{
     scene::{AgentRow, Scene},
     working::lasted,
 };
+pub(crate) use columns::Held;
+use columns::{Columns, GAP, PART};
 use writfold_harness::{id::AgentId, turn::Ended};
 
 /// The most agent rows shown; more active agents share one summary row,
 /// so a crowd never pushes the prompt off the screen.
 pub const AGENT_ROWS: usize = 4;
-/// Where the words of a row start.
-const WORDS: usize = 18;
-/// The cells between a row's words and its numbers, at least.
-const GAP: usize = 2;
-/// The words a row keeps before the word `tokens` goes.
-const LEGIBLE: usize = 10;
-/// From this width the request count is always whole.
-const COUNTED: usize = 48;
-/// The least of a name that is worth a number's place.
-const NAMED: usize = 6;
-const PART: &str = " · ";
 
 /// A row before its numbers have a column.
 struct Row {
-    /// The lane, the glyph and the name, up to the words.
+    /// The lane, the glyph and the name; the count line's words.
     left: Line,
+    /// The model, when it is not the main agent's.
+    model: Option<model::Named>,
+    /// The count line has no columns of its own.
+    spans: bool,
     /// `✉ 2`, while mail waits.
     flag: String,
     words: String,
@@ -46,14 +42,6 @@ struct Row {
     /// The request count, the time and the tokens, each when known.
     numbers: [Option<String>; 3],
     focused: bool,
-}
-
-/// Which numbers are shown, and how wide each column is.
-#[derive(Clone, Copy)]
-struct Columns {
-    widths: [usize; 3],
-    /// The tokens are followed by their word.
-    word: bool,
 }
 
 fn cells(text: &str, room: Room) -> usize {
@@ -81,8 +69,8 @@ pub(crate) fn spent(scene: &Scene, row: &AgentRow) -> (Option<String>, Option<St
     (scene.time_of(row).map(lasted), used.map(tokens))
 }
 
-/// The lane, the glyph by state and the name, padded to the words.
-fn left((row, model): (&AgentRow, Option<&str>), depth: usize, focused: bool, room: Room) -> Line {
+/// The lane, the glyph by state and the name.
+fn left(row: &AgentRow, depth: usize, focused: bool) -> Line {
     let mut line = Line::new(Tone::Accent, if focused { "❯ " } else { "  " });
     line.push(Tone::Plain, &"  ".repeat(depth));
     let (glyph, tone) = match (row.parent, row.active, row.ended) {
@@ -98,21 +86,10 @@ fn left((row, model): (&AgentRow, Option<&str>), depth: usize, focused: bool, ro
         (Some(_), _, _) => Tone::Amber,
     };
     line.push(name, &row.name);
-    if let Some(model) = model {
-        line.push(Tone::Plain, "  ");
-        line.push(Tone::Dim, model);
-    }
-    let used = cells(&line.text, room);
-    line.push(Tone::Plain, &spaces(WORDS.saturating_sub(used).max(1)));
     line
 }
 
-fn laid(
-    scene: &Scene,
-    row: &AgentRow,
-    (depth, focused, tagged): (usize, bool, bool),
-    room: Room,
-) -> Row {
+fn laid(scene: &Scene, row: &AgentRow, (depth, focused): (usize, bool)) -> Row {
     let (words, tone) = match scene.waiting_place(row.agent) {
         Some(place) => (waiting(place), Tone::Amber),
         None => (row.status.clone(), Tone::Dim),
@@ -120,10 +97,9 @@ fn laid(
     let (time, used) = spent(scene, row);
     let requests = (row.spent.granted).map(|granted| format!("{}/{granted}", row.spent.requests));
     Row {
-        left: {
-            let model = scene.other_model(row.agent).filter(|_| tagged);
-            left((row, model.as_deref()), depth, focused, room)
-        },
+        left: left(row, depth, focused),
+        model: model::Named::of(scene, row.agent),
+        spans: false,
         flag: match row.mail {
             0 => String::new(),
             mail => format!("✉ {mail}"),
@@ -136,89 +112,6 @@ fn laid(
 }
 
 impl Columns {
-    /// Every column the rows need; the folded agents' tokens count too.
-    fn all(rows: &[Row], folded: Option<&str>, room: Room) -> Self {
-        let widest = |at: usize| {
-            (rows
-                .iter()
-                .filter_map(|row| row.numbers.get(at)?.as_deref()))
-            .chain(folded.filter(|_| at == 2))
-            .map(|text| cells(text, room))
-            .max()
-            .unwrap_or(0)
-        };
-        Columns {
-            widths: [widest(0), widest(1), widest(2)],
-            word: true,
-        }
-    }
-
-    fn wordless(mut self, room: Room) -> Self {
-        let [_, _, used] = &mut self.widths;
-        *used = used.saturating_sub(cells(" tokens", room));
-        self.word = false;
-        self
-    }
-
-    fn without(mut self, at: usize) -> Self {
-        if let Some(width) = self.widths.get_mut(at) {
-            *width = 0;
-        }
-        self
-    }
-
-    /// The cells of the whole right side.
-    fn width(&self, room: Room) -> usize {
-        let shown = self.widths.iter().filter(|width| **width > 0).count();
-        (self.widths.iter().sum::<usize>())
-            .saturating_add(shown.saturating_sub(1).saturating_mul(cells(PART, room)))
-    }
-
-    /// The cells left for a row's words.
-    fn room_for(&self, row: &Row, room: Room) -> usize {
-        let flag = match (row.flag.is_empty(), row.words.is_empty()) {
-            (true, _) => 0,
-            (false, true) => cells(&row.flag, room),
-            (false, false) => cells(&row.flag, room).saturating_add(cells(PART, room)),
-        };
-        (room.width)
-            .saturating_sub(cells(&row.left.text, room))
-            .saturating_sub(flag)
-            .saturating_sub(self.width(room))
-            .saturating_sub(GAP)
-    }
-
-    /// Whether every row's words can still be read.
-    fn legible(&self, rows: &[Row], room: Room) -> bool {
-        (rows.iter()).all(|row| self.room_for(row, room) >= LEGIBLE.min(cells(&row.words, room)))
-    }
-
-    /// Whether every row's name keeps its first letters.
-    fn named(&self, rows: &[Row], room: Room) -> bool {
-        rows.iter().all(|row| {
-            let taken = self.width(room).saturating_add(cells(&row.flag, room));
-            room.width.saturating_sub(taken) >= NAMED.saturating_add(GAP)
-        })
-    }
-
-    /// What the rows can show at this width: the same for every row.
-    fn fitted(rows: &[Row], folded: Option<&str>, room: Room) -> Self {
-        let all = Columns::all(rows, folded, room);
-        if all.legible(rows, room) {
-            return all;
-        }
-        let mut now = all.wordless(room);
-        if room.width < COUNTED && !now.legible(rows, room) {
-            now = now.without(0);
-        }
-        for at in 0..3 {
-            if !now.named(rows, room) {
-                now = now.without(at);
-            }
-        }
-        now
-    }
-
     /// The numbers of one row, each right-aligned in its column.
     fn push(&self, line: &mut Line, numbers: &[Option<String>; 3], room: Room) {
         let mut before = false;
@@ -248,17 +141,44 @@ impl Columns {
     }
 }
 
+/// A row up to its flag and words: the name, cut to its column, and the
+/// model in its own, never past `kept` cells.
+fn placed(row: &Row, columns: &Columns, kept: usize, room: Room) -> Line {
+    let within = |width: usize| Room { width, ..room };
+    let pad = |line: &mut Line, to: usize| {
+        let used = cells(&line.text, room);
+        line.push(Tone::Plain, &spaces(to.saturating_sub(used)));
+    };
+    let name = columns.name.saturating_sub(1).min(kept);
+    let mut line = layout::fit_line(row.left.clone(), within(name));
+    pad(&mut line, columns.name.min(kept));
+    if columns.model > 0 {
+        let cell = columns.model.min(kept.saturating_sub(columns.name));
+        if cell > 0 {
+            line.push(
+                Tone::Dim,
+                &layout::fit(&columns.cell(row, room), within(cell)),
+            );
+        }
+        pad(&mut line, columns.words().min(kept));
+    }
+    line
+}
+
 /// One row: its name, its mail and its words, then its numbers at the
 /// right edge.
 fn drawn(row: Row, columns: &Columns, room: Room) -> Line {
-    let right = columns.width(room);
+    let right = columns.right(room);
     let within = |width: usize| Room { width, ..room };
     let kept = (room.width)
         .saturating_sub(right)
         .saturating_sub(if right > 0 { GAP } else { 0 })
         .saturating_sub(cells(&row.flag, room));
     let words = columns.room_for(&row, room);
-    let mut line = layout::fit_line(row.left, within(kept));
+    let mut line = match row.spans {
+        true => layout::fit_line(row.left, within(kept)),
+        false => placed(&row, columns, kept, room),
+    };
     line.push(Tone::Accent, &row.flag);
     if words > 0 && !row.words.is_empty() {
         if !row.flag.is_empty() {
@@ -306,30 +226,6 @@ pub fn agent_rows(scene: &Scene, room: Room, focus: Option<AgentId>) -> Vec<Line
     agent_rows_with(scene, room, focus).0
 }
 
-/// The rows with their numbers' columns. A child's model is named where it
-/// takes no number's place and leaves the words readable (#976).
-fn fitted_rows(
-    scene: &Scene,
-    shown: &[(&AgentRow, usize, bool)],
-    sum: Option<&str>,
-    room: Room,
-) -> (Vec<Row>, Columns) {
-    let build = |tagged: bool| -> (Vec<Row>, Columns) {
-        let rows: Vec<Row> = (shown.iter())
-            .map(|(row, depth, focused)| laid(scene, row, (*depth, *focused, tagged), room))
-            .collect();
-        let columns = Columns::fitted(&rows, sum, room);
-        (rows, columns)
-    };
-    let (plain, named) = (build(false), build(true));
-    let whole = named.1.widths == plain.1.widths && named.1.word == plain.1.word;
-    if whole && named.1.legible(&named.0, room) {
-        named
-    } else {
-        plain
-    }
-}
-
 /// [`agent_rows`], and which agent each row is (none for the count line):
 /// what a press on a row means.
 pub fn agent_rows_with(
@@ -351,13 +247,19 @@ pub fn agent_rows_with(
         .saturating_sub(window)
         .min(roster.len().saturating_sub(window));
     let find = |agent: AgentId| scene.agents.iter().find(|row| row.agent == agent);
-    let (mut shown, mut hits, mut folded) = (Vec::new(), Vec::new(), Vec::new());
+    let (mut every, mut hits, mut folded) = (Vec::new(), Vec::new(), Vec::new());
+    let mut shown = 0..0;
     for (place, (agent, depth)) in roster.iter().enumerate() {
         let Some(row) = find(*agent) else {
             continue;
         };
+        every.push(laid(scene, row, (*depth, focus == Some(*agent))));
         if place >= first && place < first.saturating_add(window) {
-            shown.push((row, *depth, focus == Some(*agent)));
+            let at = every.len();
+            shown = match shown.is_empty() {
+                true => at.saturating_sub(1)..at,
+                false => shown.start..at,
+            };
             hits.push(Some(*agent));
         } else {
             folded.push(row);
@@ -365,8 +267,14 @@ pub fn agent_rows_with(
     }
     let more = (!folded.is_empty()).then(|| Folded::of(scene, &folded));
     let sum = more.as_ref().and_then(|more| more.tokens.as_deref());
-    let (rows, columns) = fitted_rows(scene, &shown, sum, room);
-    let mut out: Vec<Line> = (rows.into_iter())
+    // Every agent is measured, the folded ones too: nothing moves as the
+    // focus scrolls.
+    let mut held = scene.held.get();
+    let columns = Columns::fitted(&every, sum, &mut held, room);
+    scene.held.set(held);
+    let mut out: Vec<Line> = (every.into_iter())
+        .skip(shown.start)
+        .take(shown.len())
         .map(|row| drawn(row, &columns, room))
         .collect();
     if let Some(more) = more {
@@ -409,6 +317,8 @@ impl Folded {
         words.push_str(" · ↓ moves through them");
         let row = Row {
             left: Line::new(Tone::Dim, words),
+            model: None,
+            spans: true,
             flag: String::new(),
             words: String::new(),
             tone: Tone::Dim,
@@ -419,5 +329,7 @@ impl Folded {
     }
 }
 
+mod columns;
+mod model;
 #[cfg(test)]
 mod tests;
