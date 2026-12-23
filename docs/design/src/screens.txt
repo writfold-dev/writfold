@@ -367,7 +367,7 @@ A window the newest response puts at 90% or more stands in yellow on the status 
 p ❯ █
 =
 o ~/work/harbor · fix/timeout-default · 2 changed{>}session 7f3a9c
-s gpt-6.3-astra · auto · ctx 7% · {am:5 h 92%}
+s gpt-6.3-astra · auto · ctx 7% · 5 h 92%
 t idle · ctrl+o output · ctrl+c clear, twice to exit
 
 ## mail | Mail | partial | The mail prompt, host block and row flag are built. | shot

@@ -128,7 +128,7 @@ x   {b:Sign-in}
 x   {dim:OpenAI · Using ChatGPT plan · see and limit its use at https://chatgpt.com/settings/usage}
 x
 x
-d {dim:usage · session · ← → tab · esc or q back}
+x {dim:usage · session · ← → tab · esc or q back}
 
 ## models | /usage: Models | built | The record by model: #884. The record: #883.
 The whole record by model: each model's share of the tokens, then its requests, the days it was used and its tokens in and out. The requests a provider did not report are counted, and the record says where it is and what it holds.
@@ -240,7 +240,7 @@ x   {dim:OpenAI · Using ChatGPT plan}
 x   {dim:https://chatgpt.com/settings/usage}
 x
 x
-d {dim:usage · session · ← → tab · esc or q back}
+x {dim:usage · session · ← → tab · esc or q back}
 
 ## sessionfirst | Session, before the first request | built | The screen: #961.
 The tab keeps its shape and says under its headings that there is nothing yet. No zero is drawn for what was not counted.
@@ -260,7 +260,7 @@ x
 x
 x
 x
-d {dim:usage · session · ← → tab · esc or q back}
+x {dim:usage · session · ← → tab · esc or q back}
 
 ## sessionascii | Session without colour, in ASCII | built | The screen: #961.
 The meter is # and . as the context meter is, and the selected tab is its >.
@@ -311,4 +311,4 @@ x   {am:tester  }     2 of 20                                               {dim
 x   {am:docs    }     4 of 20        18.0k        9.0k (50%)           700
 x   {f:─────────────────────────────────────────────────────────────────}
 x   {dim:reported}          31       261.4k      213.3k (82%)         12.7k
-d {dim:usage · session · rows 4–12 of 15 · ← → tab · ↑↓ scroll · esc or q back}
+x {dim:usage · session · rows 4–12 of 15 · ← → tab · ↑↓ scroll · esc or q back}
