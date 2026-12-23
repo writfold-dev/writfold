@@ -128,6 +128,7 @@ impl Codex {
         let (ground, state) = (ground.clone(), self.state.clone());
         std::thread::spawn(move || {
             let answer = ask(&ground, &state);
+            super::day::learn_zone();
             let mut state = held(&state);
             state.asking = false;
             state.answers = state.answers.saturating_add(1);

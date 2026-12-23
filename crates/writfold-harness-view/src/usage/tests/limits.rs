@@ -233,3 +233,23 @@ fn a_low_share_is_never_dropped() {
         assert!(narrow.last().is_some_and(|shown| *shown));
     }
 }
+
+/// A used-up window names its weekday within a week, and its date from seven
+/// days on. Break: always the weekday.
+#[test]
+fn a_far_reset_is_named_by_its_date() {
+    for (days, by_weekday) in [(1, true), (6, true), (7, false), (30, false)] {
+        let window = Window {
+            name: "month".into(),
+            used: Some(10_000),
+            resets: Some(Resets::At(NOW + days * 86_400)),
+            ..Window::default()
+        };
+        let said = standing(&[window], NOW, NOW, 0).map(|field| field.text);
+        let weekdays = ["Mon ", "Tue ", "Wed ", "Thu ", "Fri ", "Sat ", "Sun "];
+        let named = said
+            .as_deref()
+            .is_some_and(|text| weekdays.iter().any(|day| text.contains(day)));
+        assert_eq!(named, by_weekday, "{days}: {said:?}");
+    }
+}

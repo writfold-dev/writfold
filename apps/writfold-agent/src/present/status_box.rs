@@ -12,7 +12,7 @@ use writfold_harness_view::{
     picker::Mode,
     scene::Scene,
     status::{self, Fields, Held},
-    usage,
+    usage::{self, asked::Account},
 };
 
 impl Present {
@@ -30,7 +30,7 @@ impl Present {
     /// else what the newest response stated.
     fn standing(&self, scene: &Scene) -> Option<usage::Standing> {
         let now = (self.now)();
-        let zone = crate::usage::day::zone(now);
+        let zone = crate::usage::day::known_zone();
         if !self.on_plan() {
             let (_, _, stated) = scene.limits.as_ref()?;
             return usage::standing(&stated.windows, stated.at, now, zone);
@@ -41,6 +41,13 @@ impl Present {
         }
         // The last numbers, until their window's reset time has passed.
         let (at, said) = self.codex.stated()?;
+        // Another account's share is not the session's: the screen says whose.
+        let own = self.own.clone().map(Account);
+        if let (Some(own), Some(theirs)) = (&own, &said.account)
+            && !own.is(theirs)
+        {
+            return None;
+        }
         usage::standing(&said.windows, at, now, zone)
     }
 

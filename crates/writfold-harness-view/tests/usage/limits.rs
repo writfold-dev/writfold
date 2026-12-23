@@ -213,7 +213,10 @@ fn codex_frames() -> Vec<(&'static str, String)> {
             "codex_without",
             without
                 .into_iter()
-                .map(|answer| at(&codex(answer, own), (80, 14, false)))
+                .flat_map(|answer| {
+                    let about = codex(answer, own);
+                    [at(&about, (80, 14, false)), at(&about, (60, 14, false))]
+                })
                 .collect(),
         ),
     ]

@@ -149,6 +149,8 @@ impl Present {
 
     /// The session's way of asking what is left on a plan.
     pub fn asks_codex(&mut self, codex: crate::usage::codex::Codex) {
+        // The status line says times and starts no program to paint.
+        crate::usage::day::learn_zone();
         self.codex = codex;
     }
 

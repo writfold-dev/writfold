@@ -154,22 +154,51 @@ def start(session):
          'echo "exit=$?"; sleep 120')
 
 
+def account(email):
+    ANSWERS[2]['account']['email'] = email
+    put(f'{BIN}/2', json.dumps({'id': 2, 'result': ANSWERS[2]}) + '\n')
+
+
+def zones():
+    try:
+        return len(open(f'{BIN}/zones').read().splitlines())
+    except FileNotFoundError:
+        return 0
+
+
+# A paint starts no program: this `date` counts the times it is asked the zone.
+put(f'{BIN}/date', f'#!/bin/sh\ncase "$*" in *+%z*) echo z >>{BIN}/zones;; esac\n'
+    'PATH=/usr/bin:/bin exec date "$@"\n', 0o755)
 os.environ.pop('OPENAI_API_KEY', None)
+# One address, however it is written.
+account(MINE.upper())
 start('s-left')
 wait('the status line says what is left', lambda: has('· weekly 38% left'))
 print(next(row for row in screen() if 'weekly 38% left' in row))
 if runs() != 1:
     fail('one question for the status line')
+before = zones()
+if before == 0:
+    fail('the zone is asked when the session starts')
 line('hello')
 wait('the turn ends', lambda: has('» done'))
+for word in 'painted many times':
+    tmux('send-keys', '-l', word)
+    time.sleep(0.1)
+keys('C-c')
+if zones() != before:
+    fail(f'painting asked the zone {zones() - before} times')
+print('ok   no paint starts date')
 if runs() != 1:
     fail('the status line asks at most once in five minutes')
 line('/usage')
 wait('what is left is first', lambda: has('What is left') and has('38% left') and has('82% left'))
 print('\n'.join(screen()[:14]))
-if not (has('as Codex said') and has('2 resets') and has('b…@example.invalid') and has('a…@example.invalid')):
-    fail('the saved resets, who said it and whose plan it is')
-if has(MINE) or has(THEIRS):
+if not (has('as Codex said') and has('2 resets')):
+    fail('the saved resets and who said it')
+if has('the plan Codex is signed in to'):
+    fail('one address in other letters is taken for another account')
+if has(MINE) or has(MINE.upper()):
     fail('an address is shown whole')
 wait('opening it asked', lambda: runs() == 2)
 keys('r')
@@ -191,6 +220,26 @@ for folder, _, files in os.walk(ROOT):
         if MINE.encode() in body or THEIRS.encode() in body:
             fail(f'an address is in {folder}/{name}')
 print('ok   no address is written')
+tmux('kill-server')
+time.sleep(0.5)
+
+# Another account: the screen says whose, and the status line has no number.
+account(THEIRS)
+asked = runs()
+start('s-other')
+wait('codex answered', lambda: runs() == asked + 1)
+time.sleep(1.0)
+line('/usage')
+wait('the screen keeps its numbers', lambda: has('38% left'))
+if not (has('b…@example.invalid') and has('a…@example.invalid')) or has(THEIRS):
+    fail('whose plan it is, shortened')
+keys('Escape')
+wait('the session is back', lambda: has('esc esc rewind'))
+if has('% left'):
+    fail("another account's share is on the status line")
+print('ok   the status line has no number of another account')
+keys('C-d')
+wait('the session ends', lambda: has('--resume s-other') or has('exit=0'))
 tmux('kill-server')
 time.sleep(0.5)
 

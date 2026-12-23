@@ -13,6 +13,21 @@
   Today       7 requests  2.2M tokens
 
 rows 1–11 of 37 · esc or q back
+######## 60x14
+  Usage     ❯ Overview     Session     Models
+────────────────────────────────────────────────────────────
+
+  What is left
+
+  OpenAI      ChatGPT plan
+    OpenAI's Codex CLI knows what is left on a ChatGPT plan,
+    and it is not installed.
+    next: install it, then run codex login
+    or see https://chatgpt.com/settings/usage
+
+  Today       7 requests  2.2M tokens
+
+rows 1–11 of 37 · esc or q back
 ######## 80x14
   Usage     ❯ Overview     Session     Models                    gpt-6.3-astra
 ────────────────────────────────────────────────────────────────────────────────
@@ -28,6 +43,21 @@ rows 1–11 of 37 · esc or q back
 
   Activity         2 weeks to 22 Dec 2026 · tokens the provider reported, by day
 rows 1–11 of 36 · esc or q back
+######## 60x14
+  Usage     ❯ Overview     Session     Models
+────────────────────────────────────────────────────────────
+
+  What is left
+
+  OpenAI      ChatGPT plan
+    A codex was found inside the project, and it is not run.
+    next: install OpenAI's Codex CLI outside it, then run
+    codex login
+    or see https://chatgpt.com/settings/usage
+
+  Today       7 requests  2.2M tokens
+
+rows 1–11 of 37 · esc or q back
 ######## 80x14
   Usage     ❯ Overview     Session     Models                    gpt-6.3-astra
 ────────────────────────────────────────────────────────────────────────────────
@@ -42,6 +72,21 @@ rows 1–11 of 36 · esc or q back
   Today       7 requests  2.2M tokens
 
   Activity         2 weeks to 22 Dec 2026 · tokens the provider reported, by day
+rows 1–11 of 36 · esc or q back
+######## 60x14
+  Usage     ❯ Overview     Session     Models
+────────────────────────────────────────────────────────────
+
+  What is left
+
+  OpenAI      ChatGPT plan
+    Codex is installed and not signed in.
+    next: run codex login, then press r here
+    or see https://chatgpt.com/settings/usage
+
+  Today       7 requests  2.2M tokens
+
+  Activity            2 weeks to 22 Dec 2026 · tokens by day
 rows 1–11 of 36 · esc or q back
 ######## 80x14
   Usage     ❯ Overview     Session     Models                    gpt-6.3-astra
@@ -58,6 +103,21 @@ rows 1–11 of 36 · esc or q back
   Activity         2 weeks to 22 Dec 2026 · tokens the provider reported, by day
         Dec
 rows 1–11 of 35 · esc or q back
+######## 60x14
+  Usage     ❯ Overview     Session     Models
+────────────────────────────────────────────────────────────
+
+  What is left
+
+  OpenAI      ChatGPT plan
+    Codex 0.174.0 did not say (no answer in 5 s).
+    see https://chatgpt.com/settings/usage
+
+  Today       7 requests  2.2M tokens
+
+  Activity            2 weeks to 22 Dec 2026 · tokens by day
+        Dec
+rows 1–11 of 35 · esc or q back
 ######## 80x14
   Usage     ❯ Overview     Session     Models                    gpt-6.3-astra
 ────────────────────────────────────────────────────────────────────────────────
@@ -70,6 +130,21 @@ rows 1–11 of 35 · esc or q back
   Today       7 requests  2.2M tokens
 
   Activity         2 weeks to 22 Dec 2026 · tokens the provider reported, by day
+        Dec
+  Mon     ■
+rows 1–11 of 34 · esc or q back
+######## 60x14
+  Usage     ❯ Overview     Session     Models
+────────────────────────────────────────────────────────────
+
+  What is left
+
+  OpenAI      ChatGPT plan
+    asking Codex…
+
+  Today       7 requests  2.2M tokens
+
+  Activity            2 weeks to 22 Dec 2026 · tokens by day
         Dec
   Mon     ■
 rows 1–11 of 34 · esc or q back

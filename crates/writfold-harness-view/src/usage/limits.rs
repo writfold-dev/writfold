@@ -189,7 +189,7 @@ fn stated_by_codex(
     out.push(provider(plan.as_deref(), "ChatGPT plan", &right, room));
     let own = about.codex.as_ref().and_then(|codex| codex.own.as_ref());
     match (own, &said.account) {
-        (Some(own), Some(theirs)) if own != theirs => {
+        (Some(own), Some(theirs)) if !own.is(theirs) => {
             let text = format!(
                 "the plan Codex is signed in to: {} · Writfold is signed in as {}",
                 masked(&theirs.0),

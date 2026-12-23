@@ -11,6 +11,13 @@ pub const READ_AGAINST: &str = "codex-cli 0.174.0";
 #[derive(Clone, Eq, PartialEq)]
 pub struct Account(pub String);
 
+impl Account {
+    /// Whether both are one address, however it is written.
+    pub fn is(&self, other: &Account) -> bool {
+        self.0.to_lowercase() == other.0.to_lowercase()
+    }
+}
+
 impl fmt::Debug for Account {
     fn fmt(&self, out: &mut fmt::Formatter<'_>) -> fmt::Result {
         out.write_str("Account(..)")

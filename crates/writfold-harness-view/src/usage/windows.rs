@@ -359,7 +359,12 @@ pub fn standing(windows: &[Window], at: u64, now: u64, zone: i64) -> Option<Stan
         && let Some(end) = ends(window, at)
     {
         let (day, time) = local(end, zone);
-        text.push_str(&format!(", resets {} {time}", weekday(day)));
+        // A weekday names one day only within a week.
+        let day = match day.saturating_sub(local(now, zone).0) {
+            ..7 => weekday(day).to_owned(),
+            _ => date::short(day),
+        };
+        text.push_str(&format!(", resets {day} {time}"));
     }
     Some(Standing { text, mood })
 }
