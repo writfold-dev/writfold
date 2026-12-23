@@ -19,7 +19,7 @@ A proposal of 23 December 2026 for working with OpenAI, Kimi Code and Z.ai (GLM)
 | [/model](#model) | The effort is chosen on the row with ← →; Enter takes both | A second list after Enter |
 | [What a key brings](#logindone) | The models and what is left, then a choice: back, or `/model` | A line, then back to the list |
 | [The box for a subagent](#childbox) | Yes for this session, No, Other, and a tick for this project, as the [built box](approval.md) has it | No, Yes for this session, Yes for this project |
-| [The status line](#status) | What is left always stands there, dim; yellow from 20% left, red with its reset when used up, and those two are never dropped | A yellow field at 10% or less |
+| [The status line](#status) | What is left always stands there, dim; yellow from 20% left, red with its reset when used up, and those two are never dropped. On a narrow line the way of paying ("Using ChatGPT plan", "API key") gives way before it, and `ctx N%` gives way to the red form; [the whole order](language.md#widths) is one list | A yellow field at 10% or less |
 | [/usage](#usage) | "Today" between what is left and the calendar; `r` asks again | Neither |
 
 **Decided on 23 December 2026:** the context meter shows what is used and a limit's meter what is left; the rule is in [language.md](language.md#meters-and-day-cells). The status line's field is the share left, always.
@@ -361,7 +361,7 @@ What is left stands on the second line whenever it was stated: quiet, for the lo
 
 **Planned.** The narrow rule. Drawn at 80 columns.
 
-The meter's cells go first, then the quiet form, then the count of agents, then the sign-in. Yellow and red never go.
+The meter's cells go first, then the way of paying, then the quiet form, then the count of agents. Yellow and red never go. The whole order is one list in [language.md](language.md#widths).
 
 ![The status line at eighty columns](providers/status80.svg)
 
@@ -370,7 +370,7 @@ The meter's cells go first, then the quiet form, then the count of agents, then 
 
 **Planned.** The narrow rule. Drawn at 60 columns.
 
-A plan's sign-in leaves no room for the quiet form; yellow and red take the place of the sign-in. Used up, with its reset, also takes the place of the context share.
+The way of paying gives way to what is left. Used up, with its reset, also takes the place of the context share.
 
 ![The status line at sixty columns](providers/status60.svg)
 

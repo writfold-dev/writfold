@@ -169,8 +169,8 @@ From the [usage limits RFC](../rfcs/2026-12-22-usage-limits-and-activity.md); dr
   in [providers.md](providers.md#usage).
 - **What is left always stands on the status line**, when it was stated: dim, for the longest window
   of the session's provider (`weekly 38% left`). A shorter window with less than 20% left takes its
-  place. On a narrow line the dim form gives way right after the context meter's cells; the
-  yellow and the red form never do ([providers.md](providers.md#status)).
+  place. On a narrow line the dim form can give way, the yellow and the red form never do
+  ([the order](#widths), drawn in [providers.md](providers.md#status)).
 - **A day is one cell, and its level is always in its shape.** With tones: a square, small for
   the lower two quarters and large for the upper two, in four amber steps (`▪ ▪ ■ ■`). Without
   colour or in sixteen colours: a bar whose height is the quarter (`▁ ▃ ▅ ▇`). In ASCII: the digit
@@ -214,11 +214,22 @@ in [commands.md](commands.md#markdown), and the
 - **Drawn at 100 columns, holds at 60.** Transcript rows wrap by word under their own gutter; a
   refusal's parts wrap and are never cut. The prompt wraps by cell.
 - **No chrome row wraps.** In the status box the place line drops the session id, ahead and behind,
-  the folder down to its last name, then cuts the branch; the facts line drops the meter's cells
-  (`ctx N%` stays), then the agent count. Planned with several providers: the dim share left goes
-  right after the cells, then the agent count, then the sign-in, and `ctx N%` only for a red
-  `weekly 0% left` with its reset. `owes:`, `uncertain`, a warning, and a yellow or red share left
-  are never dropped. The last line drops whole hints from the right, never half a hint.
+  the folder down to its last name, then cuts the branch, and never drops a warning. The facts
+  line has its own order (next). The last line drops whole hints from the right, never half a hint.
+- **The facts line gives way in this order**, one step at a time, until it fits:
+  1. the cells of the context meter (`ctx N%` stays);
+  2. the way of paying: `Using ChatGPT plan`, `API key`;
+  3. the dim share left: `weekly 38% left`;
+  4. the count of agents;
+  5. `ctx N%`;
+  6. the mode;
+  7. the effort;
+  8. the model, cut from its end, then dropped.
+
+  `owes:`, `uncertain`, and a yellow or red share left with its reset are never dropped; where they
+  alone do not fit, the line is cut at the edge. This list is the only place for the order. Step 3
+  and the place of step 2 are planned with several providers; until then the way of paying goes
+  between the mode and the effort.
 - **An agent row gives up its words, not its numbers** (#947). The words are cut, then the word `tokens` goes, then the request count. The time and the
   token count are whole from 40 columns, and the mail flag at every width.
 - **A box wraps inside its left edge**, and a command is never cut: the operator must see all of

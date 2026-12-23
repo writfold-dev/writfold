@@ -88,7 +88,7 @@ x {f:╰─ }{dim:↑↓ move · enter sends No · y yes · n no}
 ## s7 | Several providers at work | planned | - | 78
 Each row says who does the work. What is left stays in sight.
 x {f:╭─} ~/work/harbor{f: · }{dim:fix/timeout-default}{f: · }{dim:2 changed}{>}{f:s-20261223-a41c}
-x {f:│}  {ac:gpt-6.3-astra}{f: · }{dim:Using ChatGPT plan}{f: · }{dim:auto}{f: · }{dim:ctx 18%}{f: · }{warn:weekly 12% left}
+x {f:│}  {ac:gpt-6.3-astra}{f: · }{dim:auto}{f: · }{dim:ctx 18%}{f: · }{warn:weekly 12% left}{f: · }{dim:4 agents}
 x {f:╰─} {ac:» waiting on 3 agents}{dim: · ↓ agents · esc interrupt}
 x   {ok:●} {b:main}          {dim:waiting on 3 agents}{>}{dim:4m 12s}{f: · }{dim:19.4k}
 x     {f:○} {am:reviewer}    {dim:gpt-6.2-sol·high  Read(sr…}{>}{dim: 3/20}{f: · }{dim:   48s}{f: · }{dim: 3.2k}
