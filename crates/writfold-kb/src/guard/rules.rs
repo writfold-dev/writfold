@@ -16,7 +16,7 @@ pub const SCHEMA: &str = "writfold-guard-rule/1";
 pub const DIR: &str = ".writfold/guards";
 /// The requirement names a rule may use; `gate:<id>` names one gate, and
 /// `saw:<kind>:<pattern>` an event the harness reported this session.
-pub const REQUIREMENTS: [&str; 20] = [
+pub const REQUIREMENTS: [&str; 21] = [
     "run.current",
     "invocation.prepared:<profile>",
     "never",
@@ -25,6 +25,7 @@ pub const REQUIREMENTS: [&str; 20] = [
     "checkpoint.fresh",
     "sites.whole",
     "run.closed-when-done",
+    "tasks.ended",
     "delivery.ready",
     "delivery.ready:<mode>",
     "gate:<id>",
@@ -112,6 +113,9 @@ pub enum Require {
     /// The session's own run finished its plan, a close would pass clean
     /// and the run is still open: unmet (#399, stop rules only).
     ClosedWhenDone,
+    /// The judged actor has no background task still running (#989, stop
+    /// rules only). A host that keeps none meets it.
+    TasksEnded,
     /// The plan's current step owes nothing.
     StepMet,
     /// `step.met`, or the current step is a spent loop (#79).
@@ -152,6 +156,7 @@ impl Require {
             Require::CheckpointFresh => "checkpoint.fresh".into(),
             Require::SitesWhole => "sites.whole".into(),
             Require::ClosedWhenDone => "run.closed-when-done".into(),
+            Require::TasksEnded => "tasks.ended".into(),
             Require::StepMet => "step.met".into(),
             Require::StepSettled => "step.settled".into(),
             Require::PlanFresh => "plan.fresh".into(),
@@ -170,6 +175,7 @@ impl Require {
             "checkpoint.fresh" => Some(Require::CheckpointFresh),
             "sites.whole" => Some(Require::SitesWhole),
             "run.closed-when-done" => Some(Require::ClosedWhenDone),
+            "tasks.ended" => Some(Require::TasksEnded),
             "delivery.ready" => Some(Require::DeliveryReady(None)),
             _ if text.starts_with("delivery.ready:") => text
                 .strip_prefix("delivery.ready:")

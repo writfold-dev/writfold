@@ -88,6 +88,10 @@ use writfold_core::guard::{Decision, Fact, Mode, Repeat, nudge_with, stop_join};
 /// The draft field that records this session's Stop nudge.
 pub const NUDGED: &str = "nudged";
 
+/// The key of a stop's input under which a host that keeps background tasks
+/// lists the judged actor's running ones, each as `task.running:<id>` (#989).
+pub const TASKS: &str = "writfold_tasks_running";
+
 /// Why a rule did not pass: its ID, description and what is owed.
 pub(crate) fn reason(rule: &Rule, owed: &[Owed], tail: &str) -> String {
     refused(rule, owed, tail, None, None)

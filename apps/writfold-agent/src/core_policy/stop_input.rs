@@ -1,7 +1,8 @@
-//! The hook input of a stop site.
+//! The hook input of a stop site, and the draft written from it.
 use super::event_input;
 use serde_json::{Map, Value};
 use std::path::Path;
+use writfold_harness::site::Verdict;
 
 /// The stop hook's input: never `stop_hook_active`, so Core blocks while
 /// a rule is unmet and the engine alone bounds the turn.
@@ -14,4 +15,28 @@ pub(super) fn stop_input(session: &str, cwd: &Path, said: Option<&str>) -> Map<S
         Value::from(said.unwrap_or("(no text this turn)")),
     );
     input
+}
+
+/// The facts of a turn's end (#989): `task.running:<id>` for each of the
+/// judged agent's background tasks that runs.
+pub(super) fn running(input: &mut Map<String, Value>, tasks: Option<&Vec<u64>>) {
+    if let Some(tasks) = tasks.filter(|tasks| !tasks.is_empty()) {
+        let facts = tasks.iter().map(|id| format!("task.running:{id}"));
+        input.insert(writfold_kb::guard::TASKS.into(), facts.collect());
+    }
+}
+
+impl super::CorePolicy {
+    /// Core's checkpoint draft for `event`; a draft that cannot be written
+    /// refuses. A draft is never a checkpoint: `kb checkpoint` decides.
+    pub(super) fn draft(&self, event: &str, input: &Map<String, Value>) -> Result<(), Verdict> {
+        writfold_kb::hook::draft(event, &self.ws, input, &self.cwd, self.now())
+            .map(|_| ())
+            .map_err(|why| {
+                Verdict::deny(
+                    &format!("the checkpoint draft was not written at {event}: {why}"),
+                    "put the KB under Git (git init) and free its Git directory",
+                )
+            })
+    }
 }

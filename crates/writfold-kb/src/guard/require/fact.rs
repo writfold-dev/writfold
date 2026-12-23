@@ -54,6 +54,7 @@ pub(super) fn fact(facts: &Facts, saw_keys: (Since, By), require: &Require) -> O
             Fact::Unmet,
             "this rule always takes its action (require = [\"never\"])".into(),
         ),
+        Require::TasksEnded => tasks_ended(&facts.running),
         Require::GatesMet => gates::met(facts),
         Require::Gate(id) => match &facts.gates {
             None => Owed::of(
@@ -75,4 +76,18 @@ pub(super) fn fact(facts: &Facts, saw_keys: (Since, By), require: &Require) -> O
             }
         },
     }
+}
+
+/// `tasks.ended` (#989): a host that keeps no tasks lists none.
+fn tasks_ended(running: &[String]) -> Owed {
+    let fact = if running.is_empty() {
+        Fact::Met
+    } else {
+        Fact::Unmet
+    };
+    let text = format!(
+        "a background task still runs ({}); stop it with the task tool, or wait for it",
+        running.join(", ")
+    );
+    Owed::of(fact, text)
 }

@@ -374,5 +374,6 @@ fn a_failed_start_is_told_when_the_calls_result_is_released() {
     assert!(!engine.tasks()[0].task.told, "a cut call told its agent");
 }
 
+mod cut;
 mod told;
 mod wake;

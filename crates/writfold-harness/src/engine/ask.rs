@@ -255,7 +255,7 @@ impl Engine {
     /// The session resumed: nothing that waited for the operator is shown
     /// again and no approval by words is in force; folders are kept.
     pub(crate) fn resumed(&mut self, out: &mut Vec<Command>) {
-        self.resume_tasks();
+        self.resume_tasks(out);
         for open in std::mem::take(&mut self.asks) {
             out.push(Command::Show(View::Closed {
                 request: open.request,

@@ -35,6 +35,7 @@ fn owes(ws: &Workspace, cwd: &Path, q: &Require) -> String {
         Require::StepSettled => "the current step settled".into(),
         Require::PlanFresh => "a fresh plan".into(),
         Require::ClosedWhenDone => "the finished run closed".into(),
+        Require::TasksEnded => "no task still running".into(),
         Require::SitesWhole => "a whole session (every site left its mark)".into(),
         Require::CheckpointFresh => "a checkpoint that covers the work".into(),
         Require::Published => "the KB published".into(),

@@ -32,6 +32,9 @@ pub struct Who {
     /// Whether the caller runs in an agent host's shell (#745): its marker
     /// is in the environment. Only `guard check` tells.
     pub shell: bool,
+    /// The actor's background tasks that run, as the host listed them
+    /// (#989): `task.running:<id>` each.
+    pub running: Vec<String>,
 }
 
 impl Who {
@@ -60,6 +63,11 @@ impl Who {
                 .get(crate::guard::event::AGENT_SHELL)
                 .and_then(Value::as_bool)
                 .unwrap_or(false),
+            running: (input.get(crate::guard::TASKS).and_then(Value::as_array))
+                .into_iter()
+                .flatten()
+                .filter_map(|fact| fact.as_str().map(str::to_owned))
+                .collect(),
         }
     }
 
@@ -72,6 +80,7 @@ impl Who {
             reports: None,
             read_lines: true,
             shell: false,
+            running: Vec::new(),
         }
     }
 }

@@ -4,6 +4,7 @@ use super::Held;
 use crate::engine::Engine;
 use crate::event::{Command, Released, View};
 use crate::id::AgentId;
+use crate::site::Injection;
 use crate::turn::{Ended, Input, Phase};
 use writfold_core::native::budget;
 use writfold_core::native::task::{self, How, Last, Quiet, Sitting, Stopper};
@@ -58,6 +59,36 @@ fn row(held: &Held) -> Option<String> {
 }
 
 impl Engine {
+    /// The numbers of the tasks of `agent` that run.
+    pub fn running_tasks(&self, agent: AgentId) -> Vec<u64> {
+        self.running_of(agent).map(|held| held.task.id).collect()
+    }
+
+    fn running_of(&self, agent: AgentId) -> impl Iterator<Item = &Held> {
+        let owner = u64::from(agent.0);
+        (self.tasks.held.iter())
+            .filter(move |held| held.task.owner == owner && task::takes(held.task))
+    }
+
+    /// What a context cut puts back of the tasks of `agent` that run: each
+    /// with its command; nothing when none does.
+    pub(crate) fn running_row(&self, agent: AgentId) -> Option<Injection> {
+        let rows: Vec<String> = (self.running_of(agent))
+            .map(|held| {
+                let id = held.task.id;
+                format!(
+                    "task {id} is running: {} · read: task {{\"id\": {id}, \"do\": \"read\"}}",
+                    held.command
+                )
+            })
+            .collect();
+        (!rows.is_empty()).then(|| Injection {
+            source: "tasks".to_owned(),
+            text: rows.join("\n"),
+            required: true,
+        })
+    }
+
     /// The rows of the ends `agent` has not been told, which now it is.
     pub(crate) fn told_tasks(&mut self, agent: AgentId) -> Vec<String> {
         let reader = u64::from(agent.0);

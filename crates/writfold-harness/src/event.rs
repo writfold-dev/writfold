@@ -557,6 +557,12 @@ pub enum View {
         request: u64,
         reason: String,
     },
+    /// A task of an earlier sitting that could write or reach the network:
+    /// how it ended is not known (#989).
+    Lost {
+        call: CallId,
+        head: String,
+    },
     /// The model the next request names.
     Model(ModelChoice),
     /// The branch the work tree is on, or `detached at 4f2a91c` (#560). A

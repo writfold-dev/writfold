@@ -5,7 +5,7 @@ use crate::defs::{Check, Spanned, Text};
 use writfold_core::diag::suggest::{did_you_mean, suggest};
 
 /// The requirement names without `gate:<id>`, for suggestions.
-const NAMED: [&str; 9] = [
+const NAMED: [&str; 10] = [
     "run.current",
     "gates.met",
     "step.met",
@@ -14,6 +14,7 @@ const NAMED: [&str; 9] = [
     "kb.published",
     "sites.whole",
     "run.closed-when-done",
+    "tasks.ended",
     "never",
 ];
 
@@ -49,7 +50,7 @@ pub fn requirements(c: &mut Check<'_>) -> Option<Vec<Require>> {
                 if let Some(help) = did_you_mean(&found, '"') {
                     d.help(help);
                 }
-                d.note("a rule may require run.current, kb.published, sites.whole, run.closed-when-done, never, invocation.prepared:<profile>, delivery.ready, delivery.ready:<mode>, gates.met, step.met, step.settled, plan.fresh, gate:<id>, saw:file.read:<glob>, saw:file.read.whole:<glob>, saw:shell:<words>, saw:skill:<name>, saw:spawn:<type> or saw:tool:<name>".into());
+                d.note("a rule may require run.current, kb.published, sites.whole, run.closed-when-done, tasks.ended, never, invocation.prepared:<profile>, delivery.ready, delivery.ready:<mode>, gates.met, step.met, step.settled, plan.fresh, gate:<id>, saw:file.read:<glob>, saw:file.read.whole:<glob>, saw:shell:<words>, saw:skill:<name>, saw:spawn:<type> or saw:tool:<name>".into());
                 ok = false;
             }
         }

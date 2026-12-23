@@ -171,6 +171,10 @@ pub trait Policy {
     /// a stop rule that names agent types judges its stop by this name.
     fn started(&mut self, _agent: AgentId, _kind: &str) {}
 
+    /// The background tasks of `agent` that run, said before its stop
+    /// site is consulted (#989): the facts `task.running:<id>`.
+    fn running(&mut self, _agent: AgentId, _tasks: &[u64]) {}
+
     /// A skill was put in `agent`'s context by the host, as a spawned
     /// profile's start does (#531): record it as that agent's own load.
     fn loaded(&mut self, _agent: AgentId, _skill: &str) -> Result<(), String> {

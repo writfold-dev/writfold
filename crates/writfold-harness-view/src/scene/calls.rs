@@ -3,6 +3,7 @@ use super::{Block, BlockKind, Scene, block, called};
 use writfold_harness::{
     did::Did,
     engine::UNCERTAIN,
+    event::Count,
     id::{AgentId, CallId},
     tool::Status,
 };
@@ -62,6 +63,23 @@ impl Scene {
             block.lines = block.lines.saturating_add(rows.split('\n').count());
             block.rev = block.rev.wrapping_add(1);
         }
+    }
+
+    /// The count was carried into this sitting, or ended (#972).
+    pub(super) fn counted(&mut self, count: Count) {
+        match count {
+            Count::Carried => self.uncertain.iter_mut().for_each(|one| one.earlier = true),
+            Count::Dismissed => self.uncertain.clear(),
+        }
+    }
+
+    /// A task of an earlier sitting whose end nobody saw (#989).
+    pub(super) fn lost(&mut self, call: CallId, head: &str) {
+        self.uncertain.push(Unsure {
+            call,
+            head: head.to_owned(),
+            earlier: true,
+        });
     }
 
     pub(super) fn finished(&mut self, call: CallId, status: Status, trailer: &str, did: &[Did]) {

@@ -239,6 +239,7 @@ fn need_of(require: &Require) -> Need {
         | Require::DeliveryReady(_)
         | Require::SitesWhole
         | Require::ClosedWhenDone
+        | Require::TasksEnded
         | Require::CheckpointFresh => Need::Nothing,
     }
 }

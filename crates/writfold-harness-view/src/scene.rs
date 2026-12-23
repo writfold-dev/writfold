@@ -2,7 +2,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 use writfold_harness::{
     did::Did,
-    event::{Count, ModelChoice, Spent, View},
+    event::{ModelChoice, Spent, View},
     id::{AgentId, CallId},
     site::{Parts, Site},
     turn::Ended,
@@ -366,14 +366,6 @@ impl Scene {
         &self.uncertain
     }
 
-    /// The count was carried into this sitting, or ended (#972).
-    fn counted(&mut self, count: Count) {
-        match count {
-            Count::Carried => self.uncertain.iter_mut().for_each(|one| one.earlier = true),
-            Count::Dismissed => self.uncertain.clear(),
-        }
-    }
-
     /// Whether the agent has a turn at work now.
     pub fn working(&self, agent: AgentId) -> bool {
         (self.agents.iter()).any(|row| row.agent == agent && row.active)
@@ -474,6 +466,7 @@ impl Scene {
             // A ref name may hold any character Git allows: shown escaped.
             View::Model(choice) => self.chose(choice),
             View::Uncertain(count) => self.counted(*count),
+            View::Lost { call, head } => self.lost(*call, head),
             View::Tree(tree) => self.tree = *tree,
             View::Branch(name) => self.branch = name.as_deref().map(crate::decide::escape),
             View::MailQueued { .. }

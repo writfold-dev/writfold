@@ -1,7 +1,7 @@
 //! The session's background tasks (#989): the roster, and each fact applied
 //! to it through `native::task`, which decides. Nothing here does.
 use super::Engine;
-use crate::event::{Bounds, Command, TaskFact, TaskOrder, Why};
+use crate::event::{Bounds, Command, TaskFact, TaskOrder, View, Why};
 use crate::id::{AgentId, CallId};
 use crate::standings::{self, Reach as Rung, flag, listed};
 use crate::tool::Call;
@@ -10,6 +10,7 @@ use writfold_core::guard::Fact;
 use writfold_core::native::approval::Folder;
 use writfold_core::native::grants::{Effect, Grants};
 use writfold_core::native::run::{Approved, Reach, Worker};
+use writfold_core::native::stopped;
 use writfold_core::native::task::{self, Asked, Place, Start, Stopper};
 
 /// What the call asks to reach, as its box reads its arguments.
@@ -346,12 +347,22 @@ impl Engine {
 
     /// The session resumes: what still ran is lost, and only the main agent
     /// goes on, so a child's untold ends are its.
-    pub(super) fn resume_tasks(&mut self) {
+    pub(super) fn resume_tasks(&mut self, out: &mut Vec<Command>) {
         self.tasks.over = false;
         for held in &mut self.tasks.held {
             let main = held.task.owner == u64::from(AgentId::MAIN.0);
+            let ran = task::takes(held.task);
             held.task = task::resumed(held.task, main);
             held.gone = true;
+            // A lost task that could write or reach the network is one of
+            // the things nobody knows the end of (#972).
+            let wrote = !held.writable.is_empty();
+            if ran && stopped::uncertain(wrote, false, held.network) {
+                out.push(Command::Show(View::Lost {
+                    call: held.call,
+                    head: format!("task {}: {}", held.task.id, held.command),
+                }));
+            }
         }
         // Nothing wakes before a turn of this sitting has ended.
         self.tasks.last = None;
