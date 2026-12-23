@@ -140,6 +140,15 @@ impl Read {
     }
 }
 
+/// `line` on a line of its own after `text`.
+fn a_line_after(text: &mut String, line: &str) {
+    if !text.ends_with('\n') {
+        text.push('\n');
+    }
+    text.push_str(line);
+    text.push('\n');
+}
+
 impl Tool for Read {
     fn name(&self) -> &'static str {
         "read"
@@ -221,11 +230,7 @@ impl Tool for Read {
             && matches!(covered, Cover::Partial(_))
             && let Some(step) = bound::next(&call.subject, lines)
         {
-            if !text.ends_with('\n') {
-                text.push('\n');
-            }
-            text.push_str(&step);
-            text.push('\n');
+            a_line_after(&mut text, &step);
         }
         Outcome {
             did: Vec::new(),
