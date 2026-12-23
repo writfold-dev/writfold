@@ -43,7 +43,7 @@ fn a_row() -> TestResult {
     };
     let home = PathBuf::from(var("MEASURE_HOME"));
     offered(&home, &tree);
-    let (_guard, mut run) = {
+    let (_guard, run) = {
         let (dir, _) = super::tree("measure")?;
         let run = Run {
             trees: Default::default(),

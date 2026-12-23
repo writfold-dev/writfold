@@ -29,7 +29,7 @@ fn the_lib_beside_the_real_program_is_named_and_shown_and_no_more() -> TestResul
     let words = asked(&shared, 1, &link).ok_or("asked")?;
     assert_eq!(
         words,
-        "gh is installed at ~/.local/bin, a link into ~/.local/share/store/012345678901.../bin; it loads from ~/.local/share/store/012345678901.../lib beside it. Show these folders read-only in this project, until you remove them?"
+        "gh is installed at ~/.local/bin, a link into ~/.local/share/store/0123456789012345678901234567890123456789012345678901234567890123/bin; it loads from lib beside it. Show these folders read-only in this project, until you remove them?"
     );
     shared.answer(&words, "Yes");
     let near = at.home.join(".local/bin");
@@ -92,5 +92,84 @@ fn a_lib_of_home_a_linked_lib_and_one_with_a_sign_in_are_not_shown() -> TestResu
         assert_eq!(shared.now().bind, [at.home.join(folder)], "{words}");
         std::fs::remove_file(at.home.join(".config/writfold/added-tool-roots"))?;
     }
+    Ok(())
+}
+
+/// A toolchain that brings its compiler: `bin` holds a `cc`.
+#[test]
+fn a_compiler_beside_the_program_names_libexec_and_the_c_libraries() -> TestResult {
+    let at = at("toolchain")?;
+    let (link, bin, lib) = installed(&at)?;
+    let prefix = at.home.join(STORE);
+    let triple = format!("{}-made-linux-gnu", std::env::consts::ARCH);
+    for more in ["libexec", triple.as_str(), "share", "other-linux-gnu"] {
+        std::fs::create_dir_all(prefix.join(more))?;
+    }
+    // With no `cc` the two are not looked for.
+    let without = session(&at, true);
+    let words = asked(&without, 1, &link).ok_or("asked")?;
+    assert!(!words.contains("libexec"), "{words}");
+    program(&bin.join("cc"))?;
+    let shared = session(&at, true);
+    let words = asked(&shared, 2, &link).ok_or("asked")?;
+    assert!(
+        words.contains(&format!(
+            "it loads from lib, libexec and {triple} beside it"
+        )),
+        "{words}"
+    );
+    shared.answer(&words, "Yes");
+    let near = at.home.join(".local/bin");
+    let shown = [
+        near.clone(),
+        bin.clone(),
+        lib,
+        prefix.join("libexec"),
+        prefix.join(&triple),
+    ];
+    assert_eq!(shared.now().bind, shown);
+    assert_eq!(shared.now().path, [near, bin]);
+    Ok(())
+}
+
+/// `npm` is a link into `lib/node_modules`, and `node` needs `lib` itself.
+#[test]
+fn a_program_that_lies_in_the_lib_beside_its_link_names_that_lib() -> TestResult {
+    let at = at("npm")?;
+    let prefix = at.home.join(".nvm/versions/node/v24");
+    program(&prefix.join("lib/node_modules/npm/bin/npm-cli.js"))?;
+    std::fs::create_dir_all(prefix.join("bin"))?;
+    let npm = prefix.join("bin/npm");
+    symlink("../lib/node_modules/npm/bin/npm-cli.js", &npm)?;
+    let shared = session(&at, true);
+    let words = asked(&shared, 1, &npm).ok_or("asked")?;
+    assert_eq!(
+        words,
+        "gh is installed at ~/.nvm/versions/node/v24/bin; it loads from lib beside it. Show these folders read-only in this project, until you remove them?"
+    );
+    shared.answer(&words, "Yes");
+    assert_eq!(shared.now().bind, [prefix.join("bin"), prefix.join("lib")]);
+    Ok(())
+}
+
+#[test]
+fn a_box_too_long_for_a_question_cuts_long_folder_names() -> TestResult {
+    let at = at("long")?;
+    let entry = at.home.join(STORE);
+    let inner = "0123456789012345678901234567890123456789";
+    let entry = entry.join(inner).join(inner);
+    let real = entry.join("bin/gh");
+    program(&real)?;
+    let link = at.home.join(".local/bin/gh");
+    std::fs::create_dir_all(at.home.join(".local/bin"))?;
+    symlink(&real, &link)?;
+    let shared = session(&at, true);
+    let words = asked(&shared, 1, &link).ok_or("asked")?;
+    assert!(
+        words.contains("/012345678901.../012345678901.../012345678901.../bin"),
+        "{words}"
+    );
+    shared.answer(&words, "Yes");
+    assert!(shared.now().bind.contains(&entry.join("bin")));
     Ok(())
 }

@@ -8,9 +8,9 @@
 //! run. A repository's file has no part in this: the answers live in
 //! `~/.config/writfold/added-tool-roots`, each with the project it is for.
 //!
-//! A program at `PREFIX/bin/NAME` may load from `PREFIX/lib` (#1062), so
-//! that one folder is named with it: never `PREFIX`, never a `lib` that is a
-//! link, and never the `lib` beside a `bin` of the home folder itself.
+//! A program may load from beside its folder (#1062, `loads`): those folders
+//! are named with it, never a whole `PREFIX`, never through a link, and
+//! never beside a `bin` of the home folder itself.
 use super::{Roots, credentials, signin::bars_a_root, state_dir};
 use std::collections::BTreeMap;
 use std::io::Write;
@@ -114,12 +114,16 @@ impl Shared {
             if !chain.iter().all(|f| fits(f, &home, &tree, &state.roots)) {
                 return Met::Nothing;
             }
-            // A `lib` that may not be shown does not hide the rest.
-            let (lib, left_out) = match beside(file, &home).filter(&new) {
-                Some(lib) if fits(&lib, &home, &tree, &state.roots) => (Some(lib), None),
-                other => (None, other),
-            };
-            let folders: Vec<PathBuf> = chain.iter().chain(&lib).cloned().collect();
+            // A folder it loads from that may not be shown does not hide the rest.
+            let (loads, left_out): (Vec<PathBuf>, Vec<PathBuf>) =
+                (loads::beside(file, &chain, &home).into_iter())
+                    .filter(&new)
+                    .partition(|f| fits(f, &home, &tree, &state.roots));
+            // A folder of the links inside one of those is shown with it.
+            let chain: Vec<PathBuf> = (chain.into_iter())
+                .filter(|f| !loads.iter().any(|whole| f.starts_with(whole)))
+                .collect();
+            let folders: Vec<PathBuf> = chain.iter().chain(&loads).cloned().collect();
             if folders.is_empty() {
                 return Met::Nothing;
             }
@@ -127,7 +131,12 @@ impl Shared {
             if !(folders.iter()).all(|f| offers(state.present, true, heard(f))) {
                 return Met::Hidden(folders);
             }
-            let words = words(name, (&chain, lib.as_deref(), left_out.as_deref()), &home);
+            let named = loads::Named {
+                chain: &chain,
+                loads: &loads,
+                left_out: &left_out,
+            };
+            let words = loads::words(name, named, &home);
             if question(&words).flaw().is_some() {
                 return Met::Hidden(folders);
             }
@@ -233,26 +242,11 @@ fn folders(file: &Path, home: &Path) -> Vec<PathBuf> {
     found
 }
 
-/// The folder a program at `PREFIX/bin/NAME` loads from: `PREFIX/lib`,
-/// where `file` ends after its links, under home and below a `PREFIX` that
-/// is not home.
-fn beside(file: &Path, home: &Path) -> Option<PathBuf> {
-    let home = std::fs::canonicalize(home).unwrap_or_else(|_| home.to_owned());
-    let real = std::fs::canonicalize(file).ok()?;
-    let bin = real.parent().filter(|bin| bin.ends_with("bin"))?;
-    let prefix = bin.parent().filter(|prefix| **prefix != home)?;
-    let lib = prefix.join("lib");
-    // Not through a link: what is named is what is shown.
-    let is_folder = std::fs::symlink_metadata(&lib).is_ok_and(|meta| meta.is_dir());
-    (is_folder && prefix.starts_with(&home)).then_some(lib)
-}
-
 fn bind(roots: &mut Roots, folder: PathBuf) {
     if roots.bind.contains(&folder) {
         return;
     }
-    // A `lib` beside a `bin` holds what programs load, not programs.
-    if !(folder.ends_with("lib") && folder.with_file_name("bin").is_dir()) {
+    if !loads::holds_no_program(&folder) {
         roots.path.push(folder.clone());
     }
     // `fits` saw every entry and found no credential file.
@@ -271,69 +265,6 @@ pub fn shown(folder: &Path, home: &Path) -> String {
 fn named(folders: &[PathBuf], home: &Path) -> String {
     let all: Vec<String> = folders.iter().map(|f| shown(f, home)).collect();
     all.join(" and ")
-}
-
-/// The box's words: the folders on the program's links, the folder beside it
-/// that it loads from, and one left out. Where the whole paths do not fit a
-/// question, long folder names are cut.
-fn words(
-    name: &str,
-    (chain, lib, left_out): (&[PathBuf], Option<&Path>, Option<&Path>),
-    home: &Path,
-) -> String {
-    let whole = |folder: &Path| shown(folder, home);
-    let full = worded(name, (chain, lib, left_out), &whole);
-    if question(&full).flaw().is_none() {
-        return full;
-    }
-    let cut = |folder: &Path| short(&shown(folder, home));
-    worded(name, (chain, lib, left_out), &cut)
-}
-
-/// `path` with each folder name past 24 characters cut to its first 12.
-fn short(path: &str) -> String {
-    let cut = |part: &str| match part.char_indices().nth(24) {
-        Some(_) => format!("{}...", part.chars().take(12).collect::<String>()),
-        None => part.to_owned(),
-    };
-    path.split('/').map(cut).collect::<Vec<_>>().join("/")
-}
-
-fn worded(
-    name: &str,
-    (chain, lib, left_out): (&[PathBuf], Option<&Path>, Option<&Path>),
-    shown: &dyn Fn(&Path) -> String,
-) -> String {
-    let ask = "read-only in this project, until you remove";
-    let named = |folders: &[PathBuf]| {
-        let all: Vec<String> = folders.iter().map(|f| shown(f)).collect();
-        all.join(" and ")
-    };
-    let left = left_out.map_or_else(String::new, |folder| {
-        format!(" {} may not be shown.", shown(folder))
-    });
-    let at = match chain {
-        [] => String::new(),
-        [one] => format!("{name} is installed at {}", shown(one)),
-        [first, rest @ ..] => format!(
-            "{name} is installed at {}, a link into {}",
-            shown(first),
-            named(rest)
-        ),
-    };
-    match (chain.len(), lib.map(shown)) {
-        (0, Some(lib)) => format!(
-            "{name} loads from {lib}, which commands cannot see. Show that folder {ask} it?"
-        ),
-        (_, Some(lib)) => {
-            format!("{at}; it loads from {lib} beside it. Show these folders {ask} them?")
-        }
-        (1, None) => format!("{at}, which commands cannot see.{left} Show that folder {ask} it?"),
-        (0, None) => String::new(),
-        (_, None) => {
-            format!("{at}; commands cannot see either.{left} Show these folders {ask} them?")
-        }
-    }
 }
 
 fn question(words: &str) -> Question {
@@ -387,5 +318,6 @@ fn keep(home: &Path, tree: &Path, folders: &[PathBuf]) -> std::io::Result<()> {
     Ok(())
 }
 
+mod loads;
 #[cfg(test)]
 mod tests;

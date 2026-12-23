@@ -145,7 +145,7 @@ No kernel is added or changed.
 - **Would need a law first:** showing a package store as one folder. A
   store is past the 50,000 entries within which a root is checked for
   credential files, so it would change what `fit` is told. It is not
-  decided here; #1061 says whether it is needed.
+  decided here; #1061 found that it is not needed.
 - The home in the KB decides nothing in Core: the record is written by an
   existing verb.
 

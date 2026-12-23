@@ -292,7 +292,10 @@ the box names that folder too and shows it read-only
 ([#1062](https://github.com/writfold-dev/writfold/issues/1062)). Only that
 folder: not `PREFIX`, not a `lib` that is a link, not the `lib` beside a `bin`
 of your home folder itself, and not one that may hold a sign-in, which the box
-says it left out. It is not put on `PATH`. When a command fails because a
+says it left out. Where `bin` holds a C compiler (`cc`), its `PREFIX/libexec`
+and `PREFIX/<cpu>-*-linux-gnu` are named too, without which it cannot link. A
+program that is a link into the `lib` beside it, as `npm` is, names that
+`lib`. It is not put on `PATH`. When a command fails because a
 program could not load a library, the result names the library and the box
 asks for the folder, so an earlier yes for `bin` alone is completed.
 Long folder names are cut in a box that would not otherwise fit.
