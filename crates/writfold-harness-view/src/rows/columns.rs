@@ -160,6 +160,27 @@ impl Columns {
         })
     }
 
+    /// The name column: what the names want, as far as the numbers that are
+    /// shown leave it.
+    fn named_within(&mut self, rows: &[Row], name: usize, room: Room) {
+        // A long name gives way before the others' words do.
+        let taken = self.words().saturating_sub(self.name);
+        let free = (room.width)
+            .saturating_sub(self.right(room))
+            .saturating_sub(GAP + LEGIBLE)
+            .saturating_sub(taken);
+        // And every row gives way to the widest flag, which is never cut.
+        let flag = (rows.iter())
+            .map(|row| cells(&row.flag, room))
+            .max()
+            .unwrap_or(0);
+        let flagged = (room.width)
+            .saturating_sub(self.right(room))
+            .saturating_sub(GAP)
+            .saturating_sub(flag);
+        self.name = name.min(free.max(WORDS)).min(flagged);
+    }
+
     /// The columns in `form`, from what the rows need and what was held.
     fn formed(rows: &[Row], held: &Held, form: u8, room: Room) -> Self {
         let mut widths = held.numbers;
@@ -189,22 +210,7 @@ impl Columns {
             widths,
             word: form < WORDLESS,
         };
-        // A long name gives way before the others' words do.
-        let taken = columns.words().saturating_sub(columns.name);
-        let free = (room.width)
-            .saturating_sub(columns.right(room))
-            .saturating_sub(GAP + LEGIBLE)
-            .saturating_sub(taken);
-        // And every row gives way to the widest flag, which is never cut.
-        let flag = (rows.iter())
-            .map(|row| cells(&row.flag, room))
-            .max()
-            .unwrap_or(0);
-        let flagged = (room.width)
-            .saturating_sub(columns.right(room))
-            .saturating_sub(GAP)
-            .saturating_sub(flag);
-        columns.name = columns.name.min(free.max(WORDS)).min(flagged);
+        columns.named_within(rows, held.name, room);
         columns
     }
 
@@ -255,6 +261,8 @@ impl Columns {
                 *width = 0;
             }
         }
+        // A number that went leaves the names its place.
+        columns.named_within(rows, held.name, room);
         columns
     }
 }

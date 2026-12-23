@@ -9,6 +9,8 @@ use writfold_harness::{
     event::{ModelChoice, Spent, Used, View},
 };
 
+mod gap;
+
 const MAIN: AgentId = AgentId::MAIN;
 
 fn one(_: char) -> usize {

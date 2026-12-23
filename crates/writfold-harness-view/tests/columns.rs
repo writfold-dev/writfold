@@ -12,19 +12,9 @@ use writfold_harness_view::{
     markdown::Draw,
     rows::agent_rows,
     scene::Scene,
+    tape::{ascii_cells, cells},
     usage::{self, About, Tab},
 };
-
-fn wide(_: char) -> usize {
-    1
-}
-
-fn ascii(c: char) -> usize {
-    match c {
-        '…' => 3,
-        _ => 1,
-    }
-}
 
 type Measure = fn(char) -> usize;
 type Agent = (
@@ -101,7 +91,7 @@ fn frames() -> String {
         key_page: None,
     };
     let mut out = String::new();
-    let measures: [(&str, Measure); 2] = [("", wide), (" ascii", ascii)];
+    let measures: [(&str, Measure); 2] = [("", cells), (" ascii", ascii_cells)];
     for (how, measure) in measures {
         for width in [100, 80, 60] {
             let room = Room {
