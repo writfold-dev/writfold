@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="876" height="124" viewBox="0 0 876 124" role="img" aria-label="Ctrl+C: The receipt says who stopped it and what is left, which is nothing. The two renames at the end are not interruptible, so the files there are never of two releases.">
+<title>Ctrl+C: The receipt says who stopped it and what is left, which is nothing. The two renames at the end are not interruptible, so the files there are never of two releases.</title>
+<rect width="876" height="124" rx="10" fill="#1A1917"/>
+<g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="14" fill="#E8E4DA">
+<text y="33" xml:space="preserve"><tspan x="18.0" fill="#5DBB74">●</tspan><tspan x="34.8" fill="#FAF8F2" font-weight="700">writfold</tspan><tspan x="177.6" fill="#918D84">verified · sha256 3cfe…a89c</tspan></text>
+<text y="55" xml:space="preserve"><tspan x="18.0" fill="#E8B98A">●</tspan><tspan x="34.8" fill="#FAF8F2" font-weight="700">writfold-agent</tspan><tspan x="177.6" fill="#E8B98A">▰▰▰</tspan><tspan x="202.8" fill="#66625B">▱▱▱▱▱</tspan><tspan x="253.2" fill="#918D84">6.2 of 16.3 MiB</tspan></text>
+<text y="77" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">^C</tspan></text>
+<text y="99" xml:space="preserve"><tspan x="34.8" fill="#66625B">⎿</tspan><tspan x="51.6" fill="#E8B98A">stopped by you · nothing was installed · the downloads are deleted · ~/.local/bin is as it was</tspan></text>
+</g>
+</svg>

@@ -446,7 +446,7 @@ def parse_history(path):
 
 # --- outputs ----------------------------------------------------------------------------------
 # Pages whose source starts with `# Title`, a blank line and an introduction, before its first scene.
-PAGES = [name for name in ('agents', 'status', 'usage', 'start', 'select', 'approval') if (HERE / f'src/{name}.txt').exists()]
+PAGES = [name for name in ('agents', 'status', 'usage', 'start', 'select', 'approval', 'install') if (HERE / f'src/{name}.txt').exists()]
 STATE = {'built': 'built', 'partial': 'partly built', 'planned': 'planned'}
 
 

@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="876" height="432" viewBox="0 0 876 432" role="img" aria-label="No terminal: A build of a container image. The rows are the ones a terminal gets, written once each, with no escape sequence. Nothing is asked: one row names what was not offered and the flag for each. Running as root is said in the first row.">
+<title>No terminal: A build of a container image. The rows are the ones a terminal gets, written once each, with no escape sequence. Nothing is asked: one row names what was not offered and the flag for each. Running as root is said in the first row.</title>
+<rect width="876" height="432" rx="10" fill="#1A1917"/>
+<g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="14" fill="#E8E4DA">
+<path d="M18 29.0h17M472 29.0H858" stroke="#3B3935"/>
+<text x="43.2" y="33" fill="#918D84" font-style="italic">RUN curl -fsSL https://writfold.dev/install.sh | sh</text>
+<text y="55" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">◆ Writfold 0.6.0 · install</tspan></text>
+<text y="77" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  ⎿ into /root/.local/bin, for root alone · Linux x86_64</tspan></text>
+<text y="99" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  ⎿ v0.6.0 from github.com/writfold-dev/writfold · nothing is installed until every SHA-256 matches</tspan></text>
+<text y="121" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  ⎿ not touched: shell startup files, Claude Code, any other path · --dry-run lists every path</tspan></text>
+<text y="165" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  writfold         11.3 MiB  the command you type; `writfold kb` is the project memory</tspan></text>
+<text y="187" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  writfold-agent   16.3 MiB  the coding agent that `writfold` starts</tspan></text>
+<text y="231" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">● writfold         verified · sha256 3cfe…a89c</tspan></text>
+<text y="253" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">● writfold-agent   verified · sha256 cafa…3514</tspan></text>
+<text y="275" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  ⎿ installed · 2 files · 27.6 MiB · both run from /root/.local/bin</tspan></text>
+<text y="297" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  ⎿ not asked, there is no terminal: the Claude Code plugin (--plugin) · the crawler (--crawl)</tspan></text>
+<text y="341" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">◆ Writfold 0.6.0 is installed</tspan></text>
+<text y="363" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  ⎿ /root/.local/bin/writfold · /root/.local/bin/writfold-agent</tspan></text>
+<text y="385" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  ⎿ /root/.local/bin is not on PATH, and no startup file was edited</tspan></text>
+<text y="407" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">    next: export PATH=&quot;/root/.local/bin:$PATH&quot;   then go to a project and type writfold, then /login</tspan></text>
+</g>
+</svg>

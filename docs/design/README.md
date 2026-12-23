@@ -37,9 +37,10 @@ frames here are the readable form.
 | [select.md](select.md) | Selecting and copying: the selection, the words that confirm or refuse a copy, what a copy holds, and the pager |
 | [decisions.md](decisions.md) | The operator's boxes: ask, permission, tool roots, auto mode, a child's request |
 | [approval.md](approval.md) | A proposal of 22 December 2026 for those boxes, not accepted yet ([#966](https://github.com/writfold-dev/writfold/issues/966)): a filled tab for each request, Yes / No / Other, checkboxes, a review before several answers are sent, the keys, 60 columns, without colour and ASCII, and the tab look that was not chosen |
+| [install.md](install.md) | The installer, planned ([#1150](https://github.com/writfold-dev/writfold/issues/1150)): the plan in one glance, a row a file, the list of optional things, the last rows with one next step, an update, no terminal, the refusals, 60 columns, ASCII, `--dry-run` and uninstall |
 | [history.md](history.md) | The three layouts that were not chosen (Quiet, Workshop, Ledger), kept as history |
 | `src/*.txt` | The frames as text: one row per line, a tone letter then the text |
-| `screens/`, `commands/`, `agents/`, `status/`, `usage/`, `start/`, `select/`, `approval/`, `decisions/`, `history/` | The generated SVGs, one per frame |
+| `screens/`, `commands/`, `agents/`, `status/`, `usage/`, `start/`, `select/`, `approval/`, `install/`, `decisions/`, `history/` | The generated SVGs, one per frame |
 | [render.py](render.py) | Turns `src/*.txt` into the SVGs and the four pages; standard library only |
 
 ## The source format
@@ -52,7 +53,7 @@ day cells (`▰` and `▁▃▅▇` amber, `▱` faint), `k` a row of the model'
 box, `x` a row written with its tones (`{dim:text}`, `{f:…}`, `{ac:…}`, `{am:…}`, `{ok:…}`, `{err:…}`, `{warn:…}`, `{ho:…}`, `{code:…}`, `{h1:…}` to `{h3:…}` the heat steps; `{b:…}` bold, `{sub:…}` bold and dim, `{em:…}` slanted, `{rev:…}` reversed; `{here:…}`, `{wait:…}`, `{yes:…}`, `{no:…}`, `{leaf:…}` a tab with its fill; `{>}` sends the rest to the right edge; a leading `{band}`, `{focus}`, `{leaf}` or `{leaffocus}` fills the row), `l` a row of the list under the prompt (`❯` the focused row, `-` one that cannot be picked; cells are
 parted by two spaces), `=` a rule, `~` a note that is not terminal output. The head of a row (`●`, `⎿`, `❯`, `✗`)
 decides which parts take which tone; `render.py` has the rules, and a row that cannot wrap fails
-the render. A page listed in `PAGES` of `render.py` (`agents`, `status`, `usage`, `start`, `select`, `approval`) carries its own title and introduction before its first scene. The SVGs use monospace text and no external fonts; each run is placed at its own cell
+the render. A page listed in `PAGES` of `render.py` (`agents`, `status`, `usage`, `start`, `select`, `approval`, `install`) carries its own title and introduction before its first scene. The SVGs use monospace text and no external fonts; each run is placed at its own cell
 so the columns line up in any monospace font.
 
 The mocks come from the writfold-dev website, where they were replaced by one screenshot. The

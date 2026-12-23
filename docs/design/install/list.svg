@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="876" height="410" viewBox="0 0 876 410" role="img" aria-label="The optional list: Writfold is installed by now, so a question nobody answers costs nothing. Every row is unticked. A row says what the thing is; under the list, the focused row says exactly what it would run and write. The last row says what Enter does now.">
+<title>The optional list: Writfold is installed by now, so a question nobody answers costs nothing. Every row is unticked. A row says what the thing is; under the list, the focused row says exactly what it would run and write. The last row says what Enter does now.</title>
+<rect width="876" height="410" rx="10" fill="#1A1917"/>
+<g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="14" fill="#E8E4DA">
+<rect x="43.2" y="84" width="117.6" height="22" fill="#D97757"/>
+<rect x="12.0" y="194" width="852.0" height="22" rx="4" fill="#302E2A"/>
+<text y="33" xml:space="preserve"><tspan x="18.0" fill="#5DBB74">●</tspan><tspan x="34.8" fill="#FAF8F2" font-weight="700">writfold-agent</tspan><tspan x="177.6" fill="#918D84">verified · sha256 cafa…3514</tspan></text>
+<text y="55" xml:space="preserve"><tspan x="34.8" fill="#66625B">⎿</tspan><tspan x="43.2" fill="#5DBB74"> installed · 2 files · 27.6 MiB · both run from ~/.local/bin</tspan></text>
+<text y="99" xml:space="preserve"><tspan x="18.0" fill="#66625B">╭─ </tspan><tspan x="43.2" fill="#1A1917" font-weight="700">  ? Optional  </tspan><tspan x="740.4" fill="#918D84">nothing ticked</tspan></text>
+<text y="121" xml:space="preserve"><tspan x="18.0" fill="#66625B">│</tspan></text>
+<text y="143" xml:space="preserve"><tspan x="18.0" fill="#66625B">│</tspan><tspan x="43.2" fill="#FAF8F2" font-weight="700">Writfold is installed. Add anything else?</tspan></text>
+<text y="165" xml:space="preserve"><tspan x="18.0" fill="#66625B">│</tspan><tspan x="43.2" fill="#918D84">None of these is needed to start.</tspan></text>
+<text y="187" xml:space="preserve"><tspan x="18.0" fill="#66625B">│</tspan></text>
+<text y="209" xml:space="preserve"><tspan x="18.0" fill="#66625B">│</tspan><tspan x="43.2" fill="#D97757">❯</tspan><tspan x="60.0" fill="#918D84">1</tspan><tspan x="85.2" fill="#918D84">[ ]</tspan><tspan x="118.8" fill="#FAF8F2" font-weight="700">Claude Code plugin  </tspan><tspan x="286.8" fill="#FAF8F2">hooks and skills, so Claude Code works under a project&#x27;s rules</tspan></text>
+<text y="231" xml:space="preserve"><tspan x="18.0" fill="#66625B">│</tspan><tspan x="60.0" fill="#918D84">2</tspan><tspan x="85.2" fill="#918D84">[ ]</tspan><tspan x="118.8" fill="#FAF8F2" font-weight="700">The crawler         </tspan><tspan x="286.8" fill="#918D84">fetches web pages into a snapshot store a KB can cite</tspan></text>
+<text y="253" xml:space="preserve"><tspan x="18.0" fill="#66625B">│</tspan><tspan x="60.0" fill="#918D84">3</tspan><tspan x="85.2" fill="#918D84">[ ]</tspan><tspan x="118.8" fill="#FAF8F2" font-weight="700">PATH                </tspan><tspan x="286.8" fill="#918D84">so that a new terminal finds `writfold`</tspan></text>
+<text y="275" xml:space="preserve"><tspan x="18.0" fill="#66625B">│</tspan></text>
+<text y="297" xml:space="preserve"><tspan x="18.0" fill="#66625B">│</tspan><tspan x="43.2" fill="#918D84">runs    $</tspan><tspan x="127.2" fill="#FAF8F2" font-weight="700">claude plugin marketplace add writfold-dev/writfold</tspan></text>
+<text y="319" xml:space="preserve"><tspan x="18.0" fill="#66625B">│</tspan><tspan x="43.2" fill="#918D84">        $</tspan><tspan x="127.2" fill="#FAF8F2" font-weight="700">claude plugin install writfold@writfold</tspan></text>
+<text y="341" xml:space="preserve"><tspan x="18.0" fill="#66625B">│</tspan><tspan x="43.2" fill="#918D84">writes  </tspan><tspan x="110.4" fill="#E8E4DA">Claude Code&#x27;s own records under ~/.claude; this installer writes nothing there</tspan></text>
+<text y="363" xml:space="preserve"><tspan x="18.0" fill="#66625B">│</tspan></text>
+<text y="385" xml:space="preserve"><tspan x="18.0" fill="#66625B">╰─ </tspan><tspan x="43.2" fill="#918D84">↑↓ move · space or 1–3 tick · enter adds nothing · esc adds nothing</tspan></text>
+</g>
+</svg>

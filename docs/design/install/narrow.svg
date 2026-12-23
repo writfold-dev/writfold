@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="540" height="410" viewBox="0 0 540 410" role="img" aria-label="Sixty columns: The opening rows wrap by word under their gutter. A file&#x27;s row keeps its name and its size; what it is goes to a row of its own. Nothing is cut.">
+<title>Sixty columns: The opening rows wrap by word under their gutter. A file&#x27;s row keeps its name and its size; what it is goes to a row of its own. Nothing is cut.</title>
+<rect width="540" height="410" rx="10" fill="#1A1917"/>
+<g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="14" fill="#E8E4DA">
+<text y="33" xml:space="preserve"><tspan x="18.0" fill="#918D84">$ curl -fsSL https://writfold.dev/install.sh | sh</tspan></text>
+<text y="55" xml:space="preserve"><tspan x="18.0" fill="#A9B4F4">◆</tspan><tspan x="34.8" fill="#FAF8F2" font-weight="700">Writfold</tspan><tspan x="102.0" fill="#E8E4DA"> 0.6.0</tspan><tspan x="152.4" fill="#918D84"> · install</tspan></text>
+<text y="77" xml:space="preserve"><tspan x="34.8" fill="#66625B">⎿</tspan><tspan x="43.2" fill="#918D84"> into ~/.local/bin, for you alone, without sudo · Linux</tspan></text>
+<text y="99" xml:space="preserve"><tspan x="18.0" fill="#918D84">    x86_64 (WSL)</tspan></text>
+<text y="121" xml:space="preserve"><tspan x="34.8" fill="#66625B">⎿</tspan><tspan x="43.2" fill="#918D84"> v0.6.0 from github.com/writfold-dev/writfold · nothing</tspan></text>
+<text y="143" xml:space="preserve"><tspan x="18.0" fill="#918D84">    is installed until every SHA-256 matches</tspan></text>
+<text y="165" xml:space="preserve"><tspan x="34.8" fill="#66625B">⎿</tspan><tspan x="43.2" fill="#918D84"> not touched: shell startup files, Claude Code, any other</tspan></text>
+<text y="187" xml:space="preserve"><tspan x="18.0" fill="#918D84">    path · --dry-run lists every path</tspan></text>
+<text y="231" xml:space="preserve"><tspan x="34.8" fill="#FAF8F2" font-weight="700">writfold</tspan><tspan x="102.0" fill="#E8E4DA">         11.3 MiB</tspan></text>
+<text y="253" xml:space="preserve"><tspan x="18.0" fill="#918D84">    the command you type; `writfold kb` is the project</tspan></text>
+<text y="275" xml:space="preserve"><tspan x="18.0" fill="#918D84">    memory</tspan></text>
+<text y="297" xml:space="preserve"><tspan x="34.8" fill="#FAF8F2" font-weight="700">writfold-agent</tspan><tspan x="152.4" fill="#E8E4DA">   16.3 MiB</tspan></text>
+<text y="319" xml:space="preserve"><tspan x="18.0" fill="#918D84">    the coding agent that `writfold` starts</tspan></text>
+<text y="363" xml:space="preserve"><tspan x="18.0" fill="#5DBB74">●</tspan><tspan x="34.8" fill="#FAF8F2" font-weight="700">writfold</tspan><tspan x="177.6" fill="#918D84">verified · sha256 3cfe…a89c</tspan></text>
+<text y="385" xml:space="preserve"><tspan x="18.0" fill="#E8B98A">●</tspan><tspan x="34.8" fill="#FAF8F2" font-weight="700">writfold-agent</tspan><tspan x="177.6" fill="#E8B98A">▰▰▰▰▰</tspan><tspan x="219.6" fill="#66625B">▱▱▱</tspan><tspan x="253.2" fill="#918D84">10.6 of 16.3 MiB</tspan></text>
+</g>
+</svg>

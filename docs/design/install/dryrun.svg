@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="876" height="542" viewBox="0 0 876 542" role="img" aria-label="--dry-run: every path: The short plan, then every address fetched, every checksum expected and every path written, in the order they are touched. A test holds the real run to this list.">
+<title>--dry-run: every path: The short plan, then every address fetched, every checksum expected and every path written, in the order they are touched. A test holds the real run to this list.</title>
+<rect width="876" height="542" rx="10" fill="#1A1917"/>
+<g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="14" fill="#E8E4DA">
+<text y="33" xml:space="preserve"><tspan x="18.0" fill="#918D84">$ curl -fsSL https://writfold.dev/install.sh | sh -s -- --dry-run</tspan></text>
+<text y="55" xml:space="preserve"><tspan x="18.0" fill="#A9B4F4">◆</tspan><tspan x="34.8" fill="#FAF8F2" font-weight="700">Writfold</tspan><tspan x="102.0" fill="#E8E4DA"> 0.6.0</tspan><tspan x="152.4" fill="#918D84"> · install · dry run</tspan></text>
+<text y="77" xml:space="preserve"><tspan x="34.8" fill="#66625B">⎿</tspan><tspan x="43.2" fill="#918D84"> into ~/.local/bin, for you alone, without sudo · Linux x86_64 (WSL)</tspan></text>
+<text y="99" xml:space="preserve"><tspan x="34.8" fill="#66625B">⎿</tspan><tspan x="43.2" fill="#918D84"> v0.6.0 from github.com/writfold-dev/writfold · nothing is installed until every SHA-256 matches</tspan></text>
+<text y="143" xml:space="preserve"><tspan x="34.8" fill="#FAF8F2" font-weight="700">writfold</tspan><tspan x="102.0" fill="#E8E4DA">         11.3 MiB  </tspan><tspan x="261.6" fill="#918D84">the command you type; `writfold kb` is the project memory</tspan></text>
+<text y="165" xml:space="preserve"><tspan x="34.8" fill="#FAF8F2" font-weight="700">writfold-agent</tspan><tspan x="152.4" fill="#E8E4DA">   16.3 MiB  </tspan><tspan x="261.6" fill="#918D84">the coding agent that `writfold` starts</tspan></text>
+<text y="209" xml:space="preserve"><tspan x="34.8" fill="#918D84">fetches</tspan><tspan x="93.6" fill="#E8E4DA">  https://github.com/writfold-dev/writfold/releases/download/v0.6.0/</tspan></text>
+<text y="231" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">           writfold-x86_64-linux-musl</tspan><tspan x="328.8" fill="#918D84"> and its .sha256</tspan></text>
+<text y="253" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">           writfold-agent-x86_64-linux-musl</tspan><tspan x="379.2" fill="#918D84"> and its .sha256</tspan></text>
+<text y="275" xml:space="preserve"><tspan x="34.8" fill="#918D84">into</tspan><tspan x="68.4" fill="#E8E4DA">     /tmp/writfold-install.XXXXXX/</tspan><tspan x="354.0" fill="#918D84">, a new folder, removed when the installer exits</tspan></text>
+<text y="297" xml:space="preserve"><tspan x="34.8" fill="#918D84">expects</tspan><tspan x="93.6" fill="#E8E4DA">  writfold        3cfee42c764a971abc1a9634afadcdd75fbe5a51721094eddc0743aba691a89c</tspan></text>
+<text y="319" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">           writfold-agent  cafaf422eb52070cd98619026a3bba2721dc35165196036fb6977c95563a3514</tspan></text>
+<text y="341" xml:space="preserve"><tspan x="34.8" fill="#918D84">writes</tspan><tspan x="85.2" fill="#E8E4DA">   ~/.local/bin/.writfold-install.XXXXXX</tspan><tspan x="421.2" fill="#918D84">, twice; renamed when both have matched to</tspan></text>
+<text y="363" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">           ~/.local/bin/writfold        </tspan><tspan x="354.0" fill="#918D84">new · mode 755</tspan></text>
+<text y="385" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">           ~/.local/bin/writfold-agent  </tspan><tspan x="354.0" fill="#918D84">new · mode 755</tspan></text>
+<text y="407" xml:space="preserve"><tspan x="34.8" fill="#918D84">offers</tspan><tspan x="110.4" fill="#918D84">on a terminal, after the install, each only if you tick it:</tspan></text>
+<text y="429" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">           Claude Code plugin  </tspan><tspan x="278.4" fill="#918D84">claude writes under ~/.claude</tspan></text>
+<text y="451" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">           the crawler         ~/.local/bin/writfold-crawl</tspan><tspan x="505.2" fill="#918D84"> · 2.9 MiB</tspan></text>
+<text y="473" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">           PATH                </tspan><tspan x="278.4" fill="#918D84">one line at the end of ~/.bashrc</tspan></text>
+<text y="495" xml:space="preserve"><tspan x="34.8" fill="#918D84">nothing else is read or written</tspan></text>
+<text y="517" xml:space="preserve"><tspan x="34.8" fill="#66625B">⎿</tspan><tspan x="43.2" fill="#5DBB74"> dry run · nothing was downloaded and nothing was written</tspan></text>
+</g>
+</svg>

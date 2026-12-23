@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="876" height="256" viewBox="0 0 876 256" role="img" aria-label="A fresh install: The whole plan before the first request: where, from where, how it is checked, what is left alone, and the two files with their sizes. It asks nothing here. Typing the command is the yes; Ctrl+C leaves nothing behind.">
+<title>A fresh install: The whole plan before the first request: where, from where, how it is checked, what is left alone, and the two files with their sizes. It asks nothing here. Typing the command is the yes; Ctrl+C leaves nothing behind.</title>
+<rect width="876" height="256" rx="10" fill="#1A1917"/>
+<g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="14" fill="#E8E4DA">
+<text y="33" xml:space="preserve"><tspan x="18.0" fill="#918D84">$ curl -fsSL https://writfold.dev/install.sh | sh</tspan></text>
+<text y="55" xml:space="preserve"><tspan x="18.0" fill="#A9B4F4">◆</tspan><tspan x="34.8" fill="#FAF8F2" font-weight="700">Writfold</tspan><tspan x="102.0" fill="#E8E4DA"> 0.6.0</tspan><tspan x="152.4" fill="#918D84"> · install</tspan></text>
+<text y="77" xml:space="preserve"><tspan x="34.8" fill="#66625B">⎿</tspan><tspan x="43.2" fill="#918D84"> into ~/.local/bin, for you alone, without sudo · Linux x86_64 (WSL)</tspan></text>
+<text y="99" xml:space="preserve"><tspan x="34.8" fill="#66625B">⎿</tspan><tspan x="43.2" fill="#918D84"> v0.6.0 from github.com/writfold-dev/writfold · nothing is installed until every SHA-256 matches</tspan></text>
+<text y="121" xml:space="preserve"><tspan x="34.8" fill="#66625B">⎿</tspan><tspan x="43.2" fill="#918D84"> not touched: shell startup files, Claude Code, any other path · --dry-run lists every path</tspan></text>
+<text y="165" xml:space="preserve"><tspan x="34.8" fill="#FAF8F2" font-weight="700">writfold</tspan><tspan x="102.0" fill="#E8E4DA">         11.3 MiB  </tspan><tspan x="261.6" fill="#918D84">the command you type; `writfold kb` is the project memory</tspan></text>
+<text y="187" xml:space="preserve"><tspan x="34.8" fill="#FAF8F2" font-weight="700">writfold-agent</tspan><tspan x="152.4" fill="#E8E4DA">   16.3 MiB  </tspan><tspan x="261.6" fill="#918D84">the coding agent that `writfold` starts</tspan></text>
+<text y="231" xml:space="preserve"><tspan x="18.0" fill="#E8B98A">●</tspan><tspan x="34.8" fill="#FAF8F2" font-weight="700">writfold</tspan><tspan x="177.6" fill="#E8B98A">▰</tspan><tspan x="186.0" fill="#66625B">▱▱▱▱▱▱▱</tspan><tspan x="253.2" fill="#918D84">0.9 of 11.3 MiB</tspan></text>
+</g>
+</svg>

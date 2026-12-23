@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="876" height="322" viewBox="0 0 876 322" role="img" aria-label="A system it does not run on: The checks that touch nothing come first. Each refusal says what it found, what Writfold ships, and one next step. Under sudo the files in your folder would belong to root, so that is refused too.">
+<title>A system it does not run on: The checks that touch nothing come first. Each refusal says what it found, what Writfold ships, and one next step. Under sudo the files in your folder would belong to root, so that is refused too.</title>
+<rect width="876" height="322" rx="10" fill="#1A1917"/>
+<g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="14" fill="#E8E4DA">
+<path d="M18 161.0h17M119 161.0H858" stroke="#3B3935"/>
+<text y="33" xml:space="preserve"><tspan x="18.0" fill="#918D84">$ curl -fsSL https://writfold.dev/install.sh | sh</tspan></text>
+<text y="55" xml:space="preserve"><tspan x="18.0" fill="#A9B4F4">◆</tspan><tspan x="34.8" fill="#FAF8F2" font-weight="700">Writfold</tspan><tspan x="102.0" fill="#E8E4DA"> 0.6.0</tspan><tspan x="152.4" fill="#918D84"> · install</tspan></text>
+<text y="77" xml:space="preserve"><tspan x="34.8" fill="#66625B">⎿</tspan><tspan x="43.2" fill="#FF6B80"> ✗ not installed: this is macOS on arm64</tspan></text>
+<text y="99" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">    Writfold ships one build, for Linux on x86_64, which includes WSL2</tspan></text>
+<text y="121" xml:space="preserve"><tspan x="18.0" fill="#918D84">    nothing was downloaded and nothing was written</tspan></text>
+<text y="143" xml:space="preserve"><tspan x="18.0" fill="#E5B454">    next: run the same command in a Linux x86_64 machine or container</tspan></text>
+<text x="43.2" y="165" fill="#918D84" font-style="italic">with sudo</text>
+<text y="187" xml:space="preserve"><tspan x="18.0" fill="#918D84">$ curl -fsSL https://writfold.dev/install.sh | sudo sh</tspan></text>
+<text y="209" xml:space="preserve"><tspan x="18.0" fill="#A9B4F4">◆</tspan><tspan x="34.8" fill="#FAF8F2" font-weight="700">Writfold</tspan><tspan x="102.0" fill="#E8E4DA"> 0.6.0</tspan><tspan x="152.4" fill="#918D84"> · install</tspan></text>
+<text y="231" xml:space="preserve"><tspan x="34.8" fill="#66625B">⎿</tspan><tspan x="43.2" fill="#FF6B80"> ✗ not installed: running as root in /home/u, which belongs to u</tspan></text>
+<text y="253" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">    the files in /home/u/.local/bin would belong to root; this installer needs no sudo</tspan></text>
+<text y="275" xml:space="preserve"><tspan x="18.0" fill="#918D84">    nothing was downloaded and nothing was written</tspan></text>
+<text y="297" xml:space="preserve"><tspan x="18.0" fill="#E5B454">    next: run the same command without sudo</tspan></text>
+</g>
+</svg>

@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="876" height="102" viewBox="0 0 876 102" role="img" aria-label="Nothing to update: The files there already have the checksums this installer carries. It says so and makes no request.">
+<title>Nothing to update: The files there already have the checksums this installer carries. It says so and makes no request.</title>
+<rect width="876" height="102" rx="10" fill="#1A1917"/>
+<g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="14" fill="#E8E4DA">
+<text y="33" xml:space="preserve"><tspan x="18.0" fill="#918D84">$ curl -fsSL https://writfold.dev/install.sh | sh</tspan></text>
+<text y="55" xml:space="preserve"><tspan x="18.0" fill="#A9B4F4">◆</tspan><tspan x="34.8" fill="#FAF8F2" font-weight="700">Writfold</tspan><tspan x="102.0" fill="#E8E4DA"> 0.6.1 is already installed</tspan></text>
+<text y="77" xml:space="preserve"><tspan x="34.8" fill="#66625B">⎿</tspan><tspan x="43.2" fill="#5DBB74"> current · the two files in ~/.local/bin are this release&#x27;s, by SHA-256 · nothing was downloaded</tspan></text>
+</g>
+</svg>
