@@ -633,7 +633,9 @@ def site(directory: str | None) -> None:
 
 def close() -> None:
     title = f"v{version()}"
-    milestones = json.loads(sh("gh", "api", f"repos/{REPO}/milestones?state=all&per_page=100"))
+    # Every page: past a hundred milestones the first one lost dev.88's.
+    pages = json.loads(sh("gh", "api", "--paginate", "--slurp", f"repos/{REPO}/milestones?state=all&per_page=100"))
+    milestones = [m for page in pages for m in page]
     found = [m for m in milestones if m["title"] == title]
     if not found:
         raise SystemExit(f"release: no milestone {title}")

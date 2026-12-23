@@ -8,7 +8,7 @@ This page is for someone pinned to one release who wants to upgrade on purpose. 
 
 A line marked **fix** changed an answer that was wrong; anything depending on the old answer was depending on the fault.
 
-## Unreleased
+## v0.6.0-dev.89
 
 - **fix: Enter no longer waits for the disk** ([#1032](https://github.com/writfold-dev/writfold/issues/1032)). The prompt history was written before the prompt was handed on, so on a slow disk the text stayed in the box. It is written on a thread of its own, and a prompt the session has not yet taken stands over the input, marked sent.
 - **fix: a tree with a build in it no longer ends every command `changes unknown`** ([#955](https://github.com/writfold-dev/writfold/issues/955)). Folders that Git ignores are not walked, and the result says which: `not observed: target/ (ignored by Git)`. A command that could write and changed nothing else says `changed nothing outside the folders not observed`. `search` counts an ignored folder once, not each file in it, and no longer reads your global `core.excludesFile`.

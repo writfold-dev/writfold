@@ -33,7 +33,8 @@ pub(super) fn level(tokens: u64, busiest: u64) -> usize {
 
 /// The most tokens a day of level `level` holds.
 pub(super) fn bound(level: usize, busiest: u64) -> u64 {
-    let part = u128::from(busiest).saturating_mul(level as u128) / 4;
+    let level = u128::try_from(level).unwrap_or(u128::MAX);
+    let part = u128::from(busiest).saturating_mul(level).div_euclid(4);
     u64::try_from(part).unwrap_or(u64::MAX)
 }
 
@@ -68,13 +69,15 @@ impl Span {
     /// As many weeks as fit in `width` cells, 52 at most, and no more than
     /// the record has.
     fn fitted(past: &Past, began: i64, width: usize) -> Self {
-        let fit = (width.saturating_sub(LABEL) / 2).clamp(1, YEAR);
+        let fit = (width.saturating_sub(LABEL).div_euclid(2)).clamp(1, YEAR);
         let now = date::monday(past.today);
-        let recorded = now.saturating_sub(date::monday(began)) / 7 + 1;
+        // Before 0 only for a record begun after today, and then `recorded`
+        // is at most 1 and made 1 below, however the division rounds.
+        let recorded = (now.saturating_sub(date::monday(began)).div_euclid(7)).saturating_add(1);
         let weeks = usize::try_from(recorded.max(1)).unwrap_or(1).min(fit);
         let back = i64::try_from(weeks.saturating_sub(1)).unwrap_or(0);
         Span {
-            from: now.saturating_sub(back * 7),
+            from: now.saturating_sub(back.saturating_mul(7)),
             weeks,
             began,
             today: past.today,
@@ -84,7 +87,9 @@ impl Span {
     /// The day in column `week`, row `weekday`.
     fn day(&self, week: usize, weekday: i64) -> i64 {
         let week = i64::try_from(week).unwrap_or(0);
-        self.from.saturating_add(week * 7 + weekday)
+        // At most 52 weeks: nothing here saturates.
+        self.from
+            .saturating_add(week.saturating_mul(7).saturating_add(weekday))
     }
 
     /// Whether the record knows of `day`.
@@ -105,9 +110,9 @@ fn months(span: &Span, width: usize) -> Line {
     let mut text = String::new();
     for week in 0..span.weeks {
         let monday = span.day(week, 0);
-        let at = LABEL.saturating_add(week * 2);
+        let at = LABEL.saturating_add(week.saturating_mul(2));
         // A month whose name has no room is not named.
-        if date::civil(monday).2 <= 7 && at + 3 <= width {
+        if date::civil(monday).2 <= 7 && at.saturating_add(3) <= width {
             text.push_str(&spaces(at.saturating_sub(text.len())));
             text.push_str(date::month(monday));
         }
@@ -151,8 +156,10 @@ fn legend(out: &mut Vec<Line>, span: &Span, (busiest, how): (u64, Cells), room: 
     items.extend((1..=levels).map(|at| item(at, format!("to {}", short(bound(at, busiest))))));
     let mut line = Line::new(Tone::Plain, "");
     for (glyph, tone, said) in items {
-        let need = cells(glyph, room) + 1 + cells(&said, room);
-        if !line.text.is_empty() && cells(&line.text, room) + 2 + need > room.width {
+        // The cells of a short line: no sum below saturates.
+        let need = (cells(glyph, room).saturating_add(cells(&said, room))).saturating_add(1);
+        let taken = cells(&line.text, room).saturating_add(need);
+        if !line.text.is_empty() && taken.saturating_add(2) > room.width {
             out.push(std::mem::replace(&mut line, Line::new(Tone::Plain, "")));
         }
         if !line.text.is_empty() {
@@ -168,7 +175,7 @@ fn legend(out: &mut Vec<Line>, span: &Span, (busiest, how): (u64, Cells), room: 
         format!("the record began {}", date::long(span.began))
     };
     let used = cells(&line.text, room);
-    if used + 4 + cells(&began, room) <= room.width {
+    if (used.saturating_add(cells(&began, room))).saturating_add(4) <= room.width {
         out.push(ended(line, &[began], room));
     } else {
         out.push(line);
@@ -181,7 +188,8 @@ pub(super) fn grouped(count: u64) -> String {
     let digits = count.to_string();
     let mut out = String::new();
     for (at, digit) in digits.chars().enumerate() {
-        if at > 0 && (digits.len() - at).is_multiple_of(3) {
+        // `at` is below the length.
+        if at > 0 && digits.len().saturating_sub(at).is_multiple_of(3) {
             out.push(',');
         }
         out.push(digit);
@@ -201,7 +209,8 @@ fn figures(out: &mut Vec<Line>, past: &Past, span: &Span, room: Room) {
         .known(past)
         .filter(|(_, held)| held.requests > 0)
         .count();
-    let recorded = (span.today - span.began.max(span.from) + 1).max(1);
+    let since = span.today.saturating_sub(span.began.max(span.from));
+    let recorded = since.saturating_add(1).max(1);
     let (most, when) = match busiest.filter(|(_, held)| held.tokens > 0) {
         Some((day, held)) => (short(held.tokens), format!(", {}", date::short(day))),
         None => ("none".to_owned(), String::new()),
@@ -220,9 +229,10 @@ fn figures(out: &mut Vec<Line>, past: &Past, span: &Span, room: Room) {
         .unwrap_or(0);
     let abreast = [4, 2]
         .into_iter()
-        .find(|n| room.width / n > widest)
+        .find(|n| room.width.div_euclid(*n) > widest)
         .unwrap_or(1);
-    let column = room.width / abreast;
+    // `abreast` is 1, 2 or 4.
+    let column = room.width.div_euclid(abreast);
     for (at, row) in four.chunks(abreast).enumerate() {
         if at > 0 {
             out.push(Line::new(Tone::Plain, ""));
@@ -230,7 +240,7 @@ fn figures(out: &mut Vec<Line>, past: &Past, span: &Span, room: Room) {
         let mut numbers = Line::new(Tone::Plain, "");
         let mut labels = Line::new(Tone::Plain, "");
         for (at, (number, label)) in row.iter().enumerate() {
-            let start = at * column;
+            let start = at.saturating_mul(column);
             numbers.push(
                 Tone::Plain,
                 &spaces(start.saturating_sub(cells(&numbers.text, room))),
