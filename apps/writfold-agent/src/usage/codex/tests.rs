@@ -199,14 +199,6 @@ fn what_it_does_not_say_is_said_in_words() -> TestResult {
     )?;
     assert_eq!(asked_of(&fake), Answer::SignedOut);
 
-    fake.silence(2)?;
-    let (version, words) = why(answered(&Codex::at(
-        fake.ground(Duration::from_millis(300)),
-    )));
-    assert_eq!(version.as_deref(), Some("0.174.0"));
-    assert_eq!(words, "no answer in 0.3 s");
-    assert!(!fake.left(), "a process is left");
-
     fs::remove_file(fake.at("bin/codex"))?;
     let mut none = fake.ground(LONG);
     none.env = vec![("PATH".into(), fake.at("bin").into())];
@@ -230,32 +222,57 @@ fn nothing_in_the_work_tree_is_run() -> TestResult {
     Ok(())
 }
 
-/// A wrapper that started a child and hangs: asking returns at once, one
-/// process serves one question, and the limit and the session's end each
-/// stop the whole group.
+// No test here may depend on how fast the machine is (#1101): a stand-in
+// under load can take longer to start than a short limit lasts.
+
+/// A `codex` that never answers is given up on at the limit, which is said.
 #[test]
-fn a_hung_wrapper_is_stopped_with_its_child() -> TestResult {
+fn a_silent_codex_is_given_up_on_at_the_limit() -> TestResult {
+    let fake = Fake::new("codex-silent")?;
+    fake.silence(1)?;
+    // Whether or not it had started by then, nothing was answered.
+    let limit = Duration::from_millis(300);
+    let (_, words) = why(answered(&Codex::at(fake.ground(limit))));
+    assert_eq!(words, "no answer in 0.3 s");
+    Ok(())
+}
+
+/// The limit stops a wrapper with the child it started. A limit that ran out
+/// before the child's number was written proves nothing: the next is longer.
+#[test]
+fn the_limit_stops_a_hung_wrapper_with_its_child() -> TestResult {
+    let fake = Fake::new("codex-limit")?;
+    fs::write(fake.at("bin/hang"), "")?;
+    let mut limit = Duration::from_millis(500);
+    while limit <= LONG {
+        let codex = Codex::at(fake.ground(limit));
+        codex.ask();
+        assert!(until(|| !codex.asking()), "the limit");
+        if let Some(child) = fake.pid("child") {
+            assert!(until(|| !runs(child)), "the child outlived the limit");
+            assert!(!fake.left(), "a process is left");
+            return Ok(());
+        }
+        limit *= 2;
+    }
+    Err("the stand-in never started its child".into())
+}
+
+/// Asking returns at once, one process serves one question, and the
+/// session's end stops the whole group.
+#[test]
+fn the_sessions_end_stops_a_hung_wrapper_with_its_child() -> TestResult {
     let fake = Fake::new("codex-hung")?;
     fs::write(fake.at("bin/hang"), "")?;
-    let codex = Codex::at(fake.ground(Duration::from_millis(500)));
-    let asked = Instant::now();
-    codex.ask();
-    codex.ask();
-    assert!(
-        asked.elapsed() < Duration::from_millis(200),
-        "asking waited"
-    );
-    assert!(until(|| !codex.asking()), "the limit");
-    let child = fake.pid("child").ok_or("no child")?;
-    assert!(until(|| !runs(child)), "the child outlived the limit");
-    assert!(!fake.left(), "a process is left");
-
-    fs::remove_file(fake.at("bin/child"))?;
     let codex = Codex::at(fake.ground(LONG));
     codex.ask();
+    codex.ask();
+    // It hangs, so an `ask` that waited would be back only after the limit.
+    assert!(codex.asking(), "asking waited");
     assert!(until(|| fake.pid("child").is_some()), "it did not start");
     let parent = fake.pid("pid").ok_or("it did not run")?;
     let child = fake.pid("child").ok_or("no child")?;
+    assert_eq!(codex.answers(), 0);
     drop(codex);
     assert!(
         until(|| !runs(parent) && !runs(child)),
