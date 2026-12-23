@@ -9,7 +9,7 @@ use std::sync::Arc;
 use writfold_harness::{
     drive::{Driver, Ports},
     engine::Engine,
-    event::{Command, Event, View},
+    event::{Event, View},
     id::AgentId,
     port::Model,
     turn::Ended,
@@ -20,6 +20,7 @@ use writfold_harness_view::{layout::Room, live::Composer, scene::Scene};
 mod opened;
 pub mod usage;
 pub(crate) use opened::journaled;
+use opened::shown;
 
 /// Where a session runs.
 #[derive(Clone)]
@@ -346,12 +347,7 @@ fn one_prompt(
     for line in exposed(&at.cwd) {
         writeln!(out, "{line}")?;
     }
-    let mut scene = Scene::default();
-    for command in first {
-        if let Command::Show(view) = command {
-            scene.apply(&view);
-        }
-    }
+    let mut scene = shown(first);
     instruct(at, &engine, &mut driver, (&mut *model, &mut policy));
     crate::profiles::tell((&at.kb, &at.cwd), &mut driver);
     driver.push(Event::SessionStart);
