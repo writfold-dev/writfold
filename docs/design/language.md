@@ -219,15 +219,15 @@ in [commands.md](commands.md#markdown), and the
 - **The facts line gives way in this order**, one step at a time, until it fits:
   1. the cells of the context meter (`ctx N%` stays);
   2. the way of paying: `Using ChatGPT plan`, `API key`;
-  3. the dim share left: `weekly 38% left`;
-  4. the count of agents;
+  3. the count of agents, who are listed right under the box;
+  4. the dim share left: `weekly 38% left`;
   5. `ctx N%`;
   6. the mode;
   7. the effort;
   8. the model, cut from its end, then dropped.
 
   `owes:`, `uncertain`, and a yellow or red share left with its reset are never dropped; where they
-  alone do not fit, the line is cut at the edge. This list is the only place for the order. Step 3
+  alone do not fit, the line is cut at the edge. This list is the only place for the order. Step 4
   and the place of step 2 are planned with several providers; until then the way of paying goes
   between the mode and the effort.
 - **An agent row gives up its words, not its numbers** (#947). The words are cut, then the word `tokens` goes, then the request count. The time and the

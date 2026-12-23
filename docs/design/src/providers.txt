@@ -19,7 +19,7 @@ A proposal of 23 December 2026 for working with OpenAI, Kimi Code and Z.ai (GLM)
 | [/model](#model) | The effort is chosen on the row with ← →; Enter takes both | A second list after Enter |
 | [What a key brings](#logindone) | The models and what is left, then a choice: back, or `/model` | A line, then back to the list |
 | [The box for a subagent](#childbox) | Yes for this session, No, Other, and a tick for this project, as the [built box](approval.md) has it | No, Yes for this session, Yes for this project |
-| [The status line](#status) | What is left always stands there, dim; yellow from 20% left, red with its reset when used up, and those two are never dropped. On a narrow line the way of paying ("Using ChatGPT plan", "API key") gives way before it, and `ctx N%` gives way to the red form; [the whole order](language.md#widths) is one list | A yellow field at 10% or less |
+| [The status line](#status) | What is left always stands there, dim; yellow from 20% left, red with its reset when used up, and those two are never dropped. On a narrow line the way of paying ("Using ChatGPT plan", "API key") and the count of agents give way before it, and `ctx N%` gives way to the red form; [the whole order](language.md#widths) is one list | A yellow field at 10% or less |
 | [/usage](#usage) | "Today" between what is left and the calendar; `r` asks again | Neither |
 
 **Decided on 23 December 2026:** the context meter shows what is used and a limit's meter what is left; the rule is in [language.md](language.md#meters-and-day-cells). The status line's field is the share left, always.
@@ -848,7 +848,7 @@ x {am:●} {b:Spawn}(docs){dim: · zai/glm-5.4 · effort max}
 x {ac:❯} {am:To main}{f: │}
 =
 x {f:╭─} harbor{f: · }{dim:fix/timeout-default}{f: · }{dim:2 changed}
-x {f:│}  {ac:gpt-6.3-astra}{f: · }{dim:auto}{f: · }{dim:ctx 18%}{f: · }{dim:4 agents}
+x {f:│}  {ac:gpt-6.3-astra}{f: · }{dim:auto}{f: · }{dim:ctx 18%}{f: · }{dim:weekly 38% left}
 x {f:╰─} {ac:» waiting on 3 agents}{dim: · ↓ agents · esc interrupt}
 x   {ok:●} {b:main}          {dim:waiting on 3 …}{>}{dim:4m 12s}{f: · }{dim:19.4k}
 x     {f:○} {am:reviewer}    {dim:Read(src/conf…}{>}{dim: 3/20}{f: · }{dim:   48s}{f: · }{dim: 3.2k}
@@ -923,7 +923,7 @@ x {f:│}  {ac:gpt-6.3-astra}{f: · }{dim:Using ChatGPT plan}{f: · }{dim:auto}{
 x {f:│}  {ac:gpt-6.3-astra}{f: · }{dim:auto}{f: · }{dim:ctx 18%}{f: · }{warn:weekly 12% left}{f: · }{dim:4 agents}{f: · }{warn:owes: kb gate run unit}
 
 ## status80 | The status line at eighty columns | planned | The narrow rule. | 80
-The meter's cells go first, then the way of paying, then the quiet form, then the count of agents. Yellow and red never go. The whole order is one list in [language.md](language.md#widths).
+The meter's cells go first, then the way of paying, then the count of agents, then the quiet form. Yellow and red never go.
 x {f:╭─} ~/work/harbor{f: · }{dim:fix/timeout-default}{f: · }{dim:2 changed}{>}{f:s-20261223-a41c}
 x {f:│}  {ac:gpt-6.3-astra}{f: · }{dim:Using ChatGPT plan}{f: · }{dim:auto}{f: · }{dim:ctx 18%}{f: · }{dim:weekly 38% left}
 x {f:╰─} {ac:» idle}{dim: · esc esc rewind · ctrl+o output · shift+tab mode}
@@ -941,8 +941,8 @@ x {f:│}  {ac:gpt-6.3-astra}{f: · }{dim:auto}{f: · }{dim:ctx 18%}{f: · }{dim
 x {f:╰─} {ac:» idle}{dim: · esc esc rewind · ctrl+o output}
 ~ a short way of paying stays
 x {f:│}  {ac:kimi/k3.1-pro}{f: · }{dim:API key}{f: · }{dim:auto}{f: · }{dim:ctx 18%}{f: · }{dim:month 91% left}
-~ with agents the quiet form goes
-x {f:│}  {ac:gpt-6.3-astra}{f: · }{dim:auto}{f: · }{dim:ctx 18%}{f: · }{dim:4 agents}
+~ with agents running, their count goes
+x {f:│}  {ac:gpt-6.3-astra}{f: · }{dim:auto}{f: · }{dim:ctx 18%}{f: · }{dim:weekly 38% left}
 ~ from 20% left
 x {f:│}  {ac:gpt-6.3-astra}{f: · }{dim:auto}{f: · }{dim:ctx 18%}{f: · }{warn:weekly 12% left}
 ~ used up
