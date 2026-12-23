@@ -19,6 +19,7 @@
 #![forbid(unsafe_code)]
 
 pub mod cache;
+pub mod choose;
 pub mod clock;
 pub mod damage;
 pub mod decide;

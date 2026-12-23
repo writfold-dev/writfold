@@ -1,0 +1,195 @@
+######## none ticked, 100
+╭─   ? Optional                                                                       nothing ticked
+│
+│  Writfold is installed. Add anything else?
+│  None of these is needed to start.
+│
+│  ❯ 1  [ ] Claude Code plugin  hooks and skills, so Claude Code works under a project's rules
+│    2  [ ] The crawler         fetches web pages into a snapshot store a KB can cite
+│
+│  runs    $ claude plugin marketplace add writfold-dev/writfold
+│          $ claude plugin install writfold@writfold
+│  writes  Claude Code's own records under ~/.claude; this installer writes nothing there
+│
+╰─ ↑↓ move · space or 1–2 tick · enter adds nothing · esc adds nothing
+######## none ticked, 80
+╭─   ? Optional                                                   nothing ticked
+│
+│  Writfold is installed. Add anything else?
+│  None of these is needed to start.
+│
+│  ❯ 1  [ ] Claude Code plugin  hooks and skills, so Claude Code works under a
+│                               project's rules
+│    2  [ ] The crawler         fetches web pages into a snapshot store a KB can
+│                               cite
+│
+│  runs    $ claude plugin marketplace add writfold-dev/writfold
+│          $ claude plugin install writfold@writfold
+│  writes  Claude Code's own records under ~/.claude; this installer writes
+│          nothing there
+│
+╰─ ↑↓ move · space or 1–2 tick · enter adds nothing · esc adds nothing
+######## none ticked, 60
+╭─   ? Optional                               nothing ticked
+│
+│  Writfold is installed. Add anything else?
+│  None of these is needed to start.
+│
+│  ❯ 1  [ ] Claude Code plugin
+│           hooks and skills, so Claude Code works under a
+│           project's rules
+│    2  [ ] The crawler
+│           fetches web pages into a snapshot store a KB can
+│           cite
+│
+│  runs    $ claude plugin marketplace add
+│          ┆ writfold-dev/writfold
+│          $ claude plugin install writfold@writfold
+│  writes  Claude Code's own records under ~/.claude; this
+│          installer writes nothing there
+│
+╰─ ↑↓ move · space or 1–2 tick · enter adds nothing
+######## none ticked, no colour, ascii
++- [ ? Optional ]                                                                     nothing ticked
+|
+|  Writfold is installed. Add anything else?
+|  None of these is needed to start.
+|
+|  > 1  [ ] Claude Code plugin  hooks and skills, so Claude Code works under a project's rules
+|    2  [ ] The crawler         fetches web pages into a snapshot store a KB can cite
+|
+|  runs    $ claude plugin marketplace add writfold-dev/writfold
+|          $ claude plugin install writfold@writfold
+|  writes  Claude Code's own records under ~/.claude; this installer writes nothing there
+|
++- up/down move - space or 1-2 tick - enter adds nothing - esc adds nothing
+######## one ticked, 100
+╭─   ? Optional                                                                             1 ticked
+│
+│  Writfold is installed. Add anything else?
+│  None of these is needed to start.
+│
+│  ❯ 1  [x] Claude Code plugin  hooks and skills, so Claude Code works under a project's rules
+│    2  [ ] The crawler         fetches web pages into a snapshot store a KB can cite
+│
+│  runs    $ claude plugin marketplace add writfold-dev/writfold
+│          $ claude plugin install writfold@writfold
+│  writes  Claude Code's own records under ~/.claude; this installer writes nothing there
+│
+╰─ ↑↓ move · space or 1–2 tick · enter adds 1 ticked · esc adds nothing
+######## one ticked, 80
+╭─   ? Optional                                                         1 ticked
+│
+│  Writfold is installed. Add anything else?
+│  None of these is needed to start.
+│
+│  ❯ 1  [x] Claude Code plugin  hooks and skills, so Claude Code works under a
+│                               project's rules
+│    2  [ ] The crawler         fetches web pages into a snapshot store a KB can
+│                               cite
+│
+│  runs    $ claude plugin marketplace add writfold-dev/writfold
+│          $ claude plugin install writfold@writfold
+│  writes  Claude Code's own records under ~/.claude; this installer writes
+│          nothing there
+│
+╰─ ↑↓ move · space or 1–2 tick · enter adds 1 ticked · esc adds nothing
+######## one ticked, 60
+╭─   ? Optional                                     1 ticked
+│
+│  Writfold is installed. Add anything else?
+│  None of these is needed to start.
+│
+│  ❯ 1  [x] Claude Code plugin
+│           hooks and skills, so Claude Code works under a
+│           project's rules
+│    2  [ ] The crawler
+│           fetches web pages into a snapshot store a KB can
+│           cite
+│
+│  runs    $ claude plugin marketplace add
+│          ┆ writfold-dev/writfold
+│          $ claude plugin install writfold@writfold
+│  writes  Claude Code's own records under ~/.claude; this
+│          installer writes nothing there
+│
+╰─ ↑↓ move · space or 1–2 tick · enter adds 1 ticked
+######## one ticked, no colour, ascii
++- [ ? Optional ]                                                                           1 ticked
+|
+|  Writfold is installed. Add anything else?
+|  None of these is needed to start.
+|
+|  > 1  [x] Claude Code plugin  hooks and skills, so Claude Code works under a project's rules
+|    2  [ ] The crawler         fetches web pages into a snapshot store a KB can cite
+|
+|  runs    $ claude plugin marketplace add writfold-dev/writfold
+|          $ claude plugin install writfold@writfold
+|  writes  Claude Code's own records under ~/.claude; this installer writes nothing there
+|
++- up/down move - space or 1-2 tick - enter adds 1 ticked - esc adds nothing
+######## all ticked, 100
+╭─   ? Optional                                                                             2 ticked
+│
+│  Writfold is installed. Add anything else?
+│  None of these is needed to start.
+│
+│    1  [x] Claude Code plugin  hooks and skills, so Claude Code works under a project's rules
+│  ❯ 2  [x] The crawler         fetches web pages into a snapshot store a KB can cite
+│
+│  fetches writfold-crawl, 2.9 MiB, checked by SHA-256 as the others were
+│  writes  ~/.local/bin/writfold-crawl
+│
+│
+╰─ ↑↓ move · space or 1–2 tick · enter adds 2 ticked · esc adds nothing
+######## all ticked, 80
+╭─   ? Optional                                                         2 ticked
+│
+│  Writfold is installed. Add anything else?
+│  None of these is needed to start.
+│
+│    1  [x] Claude Code plugin  hooks and skills, so Claude Code works under a
+│                               project's rules
+│  ❯ 2  [x] The crawler         fetches web pages into a snapshot store a KB can
+│                               cite
+│
+│  fetches writfold-crawl, 2.9 MiB, checked by SHA-256 as the others were
+│  writes  ~/.local/bin/writfold-crawl
+│
+│
+│
+╰─ ↑↓ move · space or 1–2 tick · enter adds 2 ticked · esc adds nothing
+######## all ticked, 60
+╭─   ? Optional                                     2 ticked
+│
+│  Writfold is installed. Add anything else?
+│  None of these is needed to start.
+│
+│    1  [x] Claude Code plugin
+│           hooks and skills, so Claude Code works under a
+│           project's rules
+│  ❯ 2  [x] The crawler
+│           fetches web pages into a snapshot store a KB can
+│           cite
+│
+│  fetches writfold-crawl, 2.9 MiB, checked by SHA-256 as
+│          the others were
+│  writes  ~/.local/bin/writfold-crawl
+│
+│
+│
+╰─ ↑↓ move · space or 1–2 tick · enter adds 2 ticked
+######## all ticked, no colour, ascii
++- [ ? Optional ]                                                                           2 ticked
+|
+|  Writfold is installed. Add anything else?
+|  None of these is needed to start.
+|
+|    1  [x] Claude Code plugin  hooks and skills, so Claude Code works under a project's rules
+|  > 2  [x] The crawler         fetches web pages into a snapshot store a KB can cite
+|
+|  fetches writfold-crawl, 2.9 MiB, checked by SHA-256 as the others were
+|  writes  ~/.local/bin/writfold-crawl
+|
+|
++- up/down move - space or 1-2 tick - enter adds 2 ticked - esc adds nothing
