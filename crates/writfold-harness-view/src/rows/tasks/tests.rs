@@ -242,3 +242,15 @@ fn the_output_keeps_the_way_back_and_offers_no_stop_of_what_ended() {
     assert!(!row(true, 80).contains("tab next task"));
     assert!(row(true, 100).contains("x stop · tab next task"));
 }
+
+/// In the list too, only a task that runs is offered a stop.
+#[test]
+fn an_ended_row_is_offered_no_stop() {
+    let row = |running| {
+        let hints = crate::status::hints(crate::status::Held::Task { running });
+        crate::status::doing("idle", false, &hints, room(80)).text
+    };
+    assert!(row(true).contains("enter open · x stop · esc back"));
+    assert!(row(false).contains("enter open · esc back"));
+    assert!(!row(false).contains("x stop"));
+}

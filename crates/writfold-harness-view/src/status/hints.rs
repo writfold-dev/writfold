@@ -50,15 +50,7 @@ pub fn hints(held: Held) -> Vec<Hint> {
             hint(&[Pressed::Pick(Key::Stop)], "x", "stop"),
             hint(&[Pressed::Pick(Key::Esc)], "esc", "back"),
         ],
-        Held::Task => vec![
-            hint(
-                &[Pressed::Pick(Key::Up), Pressed::Pick(Key::Down)],
-                "↑↓",
-                "move",
-            ),
-            hint(&[Pressed::Pick(Key::Stop)], "x", "stop"),
-            hint(&[Pressed::Pick(Key::Esc)], "esc", "back"),
-        ],
+        Held::Task { running } => task(running),
         Held::Confirm => vec![
             hint(&[Pressed::Confirm], "y", "stop"),
             hint(&[Pressed::Decline], "any other key", "keeps it"),
@@ -228,7 +220,7 @@ fn screens(held: Held) -> Vec<Hint> {
         ],
         Held::Prompt { .. }
         | Held::List
-        | Held::Task
+        | Held::Task { .. }
         | Held::Open
         | Held::Confirm
         | Held::ConfirmTask(_)
@@ -239,6 +231,23 @@ fn screens(held: Held) -> Vec<Hint> {
         | Held::Paths { .. }
         | Held::Usage => Vec::new(),
     }
+}
+
+/// The keys of the list with a task in focus: an ended one has no stop.
+fn task(running: bool) -> Vec<Hint> {
+    let mut out = vec![
+        hint(
+            &[Pressed::Pick(Key::Up), Pressed::Pick(Key::Down)],
+            "↑↓",
+            "move",
+        ),
+        hint(&[Pressed::Pick(Key::Enter)], "enter", "open"),
+    ];
+    if running {
+        out.push(hint(&[Pressed::Pick(Key::Stop)], "x", "stop"));
+    }
+    out.push(hint(&[Pressed::Pick(Key::Esc)], "esc", "back"));
+    out
 }
 
 /// The keys of an opened task's output. The way back comes first, so that

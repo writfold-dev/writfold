@@ -415,7 +415,7 @@ not.
 **The rows.** Each task has a row under the agent rows: its number, the command,
 whether it runs or how it ended in words, its age in whole minutes, its lines,
 and the last line it wrote. `↓` on an empty prompt enters the rows; `x` then `y`
-stops the one in focus, and a press focuses a row. `Enter` on a row opens what
+stops the one in focus while it runs, and a press focuses a row. `Enter` on a row opens what
 the task wrote, on the screen that opens a child's work: it follows new output,
 `Tab` goes to the next task, `x` then `y` stops it and `Esc` goes back. Of a long
 output the start and the end are kept, with what is between them counted. An

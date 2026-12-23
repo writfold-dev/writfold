@@ -308,8 +308,11 @@ pub enum Held {
         rows: bool,
     },
     List,
-    /// The list's focus is on a background task.
-    Task,
+    /// The list's focus is on a background task; `running` while it can be
+    /// stopped.
+    Task {
+        running: bool,
+    },
     Open,
     /// A stop waits for `y`.
     Confirm,
@@ -357,7 +360,9 @@ pub fn mode_of(held: Held) -> Mode {
         | Held::Editing
         | Held::Pager
         | Held::Usage => Mode::Off,
-        Held::List | Held::Task | Held::Confirm | Held::ConfirmTask(_) | Held::Mail => Mode::List,
+        Held::List | Held::Task { .. } | Held::Confirm | Held::ConfirmTask(_) | Held::Mail => {
+            Mode::List
+        }
         Held::Open | Held::Output { .. } => Mode::Open,
     }
 }

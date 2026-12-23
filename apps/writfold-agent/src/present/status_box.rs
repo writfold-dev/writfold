@@ -70,11 +70,15 @@ impl Present {
                 _ => Held::Confirm,
             },
             _ if self.picker.mailing.is_some() => Held::Mail,
-            Mode::List if matches!(self.picker.focus, Some(Item::Task(_))) => Held::Task,
-            Mode::List => Held::List,
+            Mode::List => match self.picker.focus {
+                Some(Item::Task(id)) => Held::Task {
+                    running: runs(scene, id),
+                },
+                _ => Held::List,
+            },
             Mode::Open => match self.picker.focus {
                 Some(Item::Task(id)) => Held::Output {
-                    running: (scene.tasks.iter()).any(|task| task.id == id && task.ended.is_none()),
+                    running: runs(scene, id),
                 },
                 _ => Held::Open,
             },
@@ -161,6 +165,11 @@ impl Present {
             last,
         ]
     }
+}
+
+/// Whether task `id` still runs, and so can be stopped.
+fn runs(scene: &Scene, id: u64) -> bool {
+    (scene.tasks.iter()).any(|task| task.id == id && task.ended.is_none())
 }
 
 #[cfg(test)]
