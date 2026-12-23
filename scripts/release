@@ -232,6 +232,16 @@ def preflight(target: str | None, skip: set[str]) -> None:
         raise SystemExit(1)
 
 
+def room(step: str) -> None:
+    """Say how much room is free before a long step, and refuse below the
+    gate's floors (#1068). A cut reaches this hours after its preflight."""
+    import writfold_preflight
+    try:
+        say(writfold_preflight.check()["room"])
+    except (ValueError, OSError, ImportError, subprocess.SubprocessError) as error:
+        raise SystemExit(f"release: {step} not started: {error}")
+
+
 def claims(level: str, checked: bool = True) -> None:
     if level == "try":
         return try_first()
@@ -243,6 +253,7 @@ def claims(level: str, checked: bool = True) -> None:
     if left:
         raise SystemExit("release: remove the spent [[amend]] entries from proofs/claims.toml "
                          "(they excuse nothing against proofs/claims.json):\n  " + "\n  ".join(left))
+    room("claims")
     tauten = tauten_binary()
     sh("python3", "proofs/mutants.py", "--check-sites", capture=False)
     sh("python3", "laws/core_mutants.py", "--check-sites", capture=False)

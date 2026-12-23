@@ -98,6 +98,17 @@ class PreflightRules(unittest.TestCase):
         self.assertIn("external", lines[0])
         self.assertIn(str(10 * 2**30) + " bytes", lines[0])
 
+    def test_room_is_said_and_a_refusal_names_the_step(self):
+        import writfold_preflight as gate_preflight
+        floors = {"state": 64 * 2**30}
+        self.assertEqual(gate_preflight.room_line({"state": 645 * 2**30}, floors),
+                         "room free: state 645 GiB (floor 64 GiB)")
+        refused = gate_preflight.refusal("insufficient state storage headroom", {"state": 52 * 2**30}, floors)
+        self.assertIn("state 52 GiB (floor 64 GiB)", refused)
+        self.assertIn("\nnext: free room", refused)
+        other = gate_preflight.refusal("Docker daemon ID differs", {"state": 645 * 2**30}, floors)
+        self.assertEqual(other, "Docker daemon ID differs")
+
     def test_ignored_tests(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
