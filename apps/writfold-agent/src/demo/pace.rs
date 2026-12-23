@@ -13,8 +13,12 @@ pub(super) struct Pace {
     /// Wall time spent holding: the engine's clock does not run during it,
     /// so no deadline passes while the operator reads.
     pub(super) skipped: Duration,
-    /// The session held once already: it holds at the first call only.
+    /// The session held once already.
     pub(super) spent: bool,
+    /// The children that have ended.
+    pub(super) ended: u8,
+    /// The story's time, which the screen shows.
+    pub(super) told_ms: u64,
 }
 
 impl Pace {

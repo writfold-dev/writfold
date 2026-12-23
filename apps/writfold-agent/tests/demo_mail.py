@@ -3,7 +3,7 @@
     python3 demo_mail.py path/to/writfold-agent
 
 Runs `writfold-agent --demo` in a tmux pane. The demo waits while the
-reviewer is at work: `Down Down m`, a line and Enter queue mail that the
+reviewer is at work: `Down m`, a line and Enter queue mail that the
 reviewer's next request carries; in a second run `x y` stops it. Exits 1 on
 the first failure.
 """
@@ -22,7 +22,13 @@ class Pane:
     def __init__(self, name):
         self.sock = os.path.join(ROOT, name)
         self.tmux('new-session', '-d', '-x', '100', '-y', '30', AGENT, '--demo')
-        time.sleep(9)
+        # The demo holds once two children are done and the reviewer works.
+        for _ in range(160):
+            time.sleep(0.25)
+            done = [line for line in self.screen() if '✓ tester' in line or '✓ docs' in line]
+            if len(done) == 2:
+                break
+        time.sleep(0.5)
 
     def tmux(self, *args):
         return subprocess.check_output(['tmux', '-S', self.sock, '-f', '/dev/null', *args], text=True)
@@ -48,7 +54,7 @@ class Pane:
 
 
 mail = Pane('mail.sock')
-mail.keys('Down', 'Down', 'm')
+mail.keys('Down', 'm')
 mail.keys('also check TIMEOUT_MS=-1', literal=True)
 mail.expect(mail.has('To reviewer ✉'), 'm opens a mail line for the reviewer')
 mail.keys('Enter', 'Enter')
@@ -59,7 +65,7 @@ mail.expect(mail.has('delivered with this request'), 'the second host block is s
 mail.tmux('kill-server')
 
 stop = Pane('stop.sock')
-stop.keys('Down', 'Down', 'x')
+stop.keys('Down', 'x')
 stop.expect(stop.has('stop reviewer?'), 'x asks')
 stop.keys('y')
 time.sleep(2)

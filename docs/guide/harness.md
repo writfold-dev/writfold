@@ -674,7 +674,7 @@ The same refusal of something owed is shown twice, then put to the operator as a
 
 ## The terminal
 
-`writfold-agent --demo` plays the scripted session inline: finished blocks go to the terminal's own scrollback, and only the live region below them is repainted.
+`writfold-agent --demo` plays a scripted session with a made-up folder, branch, plan and three children on made-up models (the session's name is `demo`; nothing is read from the machine or sent). It plays inline: finished blocks go to the terminal's own scrollback, and only the live region below them is repainted.
 
 | Key | What it does |
 |---|---|

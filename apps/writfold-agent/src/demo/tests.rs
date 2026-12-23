@@ -35,6 +35,8 @@ fn a_hold_that_runs_out_does_not_stop_the_reviewer() {
         hold: None,
         skipped: Duration::ZERO,
         spent: false,
+        ended: 0,
+        told_ms: 0,
     };
     let mut held = false;
     for _ in 0..100_000 {
