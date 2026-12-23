@@ -96,7 +96,18 @@ impl Review {
             Key::Down => self.on(self.at().saturating_add(1)),
             Key::Click(at) if *at == self.at() => return self.chosen(*at),
             Key::Click(at) => self.on(*at),
-            _ => {}
+            // This box has no tabs, no typed words and no second answer;
+            // `y` with nothing to post does nothing.
+            Key::Left
+            | Key::Right
+            | Key::Next
+            | Key::Prev
+            | Key::Other
+            | Key::Yes
+            | Key::Char(_)
+            | Key::Backspace
+            | Key::Shorter
+            | Key::Longer => {}
         }
         None
     }
