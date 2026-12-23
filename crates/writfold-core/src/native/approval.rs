@@ -23,6 +23,8 @@
 //! - `lasting_needs_its_own_yes`, `folders_foreground_never_stays`,
 //!   `hosts_foreground_never_stays`: a yes to a foreground call never
 //!   covers one left running.
+//! - `lasting_cover_same_words`: a yes to a command left running covers
+//!   only that command.
 //! - `folders_cover_subset`, `folders_cover_read_only`,
 //!   `secret_never_covered`: what a session approval of folders covers; a
 //!   folder lies under another by whole path components, never by letters.
@@ -175,7 +177,8 @@ fn prefix(words: &[u64], argv: &[u64]) -> bool {
 /// Whether a session approval (held for the reach `granted` and these `words`)
 /// covers a call of reach `call` whose command is `argv`, or is not one
 /// plain argv (`None`). `lasting` says each leaves its command running
-/// (#951): a yes for one kind never covers the other.
+/// (#951): a yes for one kind never covers the other, and one for a command
+/// left running covers that command alone, with no word more.
 pub fn covers(
     granted: Reach,
     granted_lasting: bool,
@@ -194,7 +197,9 @@ pub fn covers(
         (Reach::Network, Reach::Network) | (Reach::Outside, Reach::Outside) => true,
         (Reach::Network, Reach::Outside) | (Reach::Outside, Reach::Network) => false,
     };
-    same && granted_lasting == lasting && prefix(words, argv)
+    // Left running, a longer command would run for hours unwatched.
+    let whole = !lasting || words.len() == argv.len();
+    same && granted_lasting == lasting && whole && prefix(words, argv)
 }
 
 /// A folder a call asks to be shown, as the host read it: its path as

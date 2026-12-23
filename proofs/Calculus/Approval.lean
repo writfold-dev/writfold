@@ -97,14 +97,15 @@ def isPrefix : List Nat → List Nat → Bool
 
 /-- Whether a session approval (given for a reach and some words) covers a
 call of a reach whose command is `argv`, or is not one plain argv. `lasting`
-says each leaves its command running. -/
+says each leaves its command running: such a yes covers its own words and no
+longer command. -/
 def covers (granted : Reach) (grantedLasting : Bool) (words : List Nat) (call : Reach)
     (lasting : Bool) (argv : Option (List Nat)) : Bool :=
   match argv with
   | none => false
   | some a =>
     !words.isEmpty && decide (granted = call) && decide (grantedLasting = lasting)
-      && isPrefix words a
+      && (!lasting || decide (words.length = a.length)) && isPrefix words a
 
 /-- A folder a call asks to be shown: its path as components, whether it is
 asked for writing, and whether it may hold a sign-in. -/
@@ -336,15 +337,43 @@ theorem isPrefix_take (l : List Nat) (n : Nat) : isPrefix (l.take n) l = true :=
     | succ n => simp [isPrefix, ih]
 
 /-- The approval recorded from an answer on a call, its first `n ≥ 1` words,
-covers that call. -/
+covers that call: for a command left running, all of them. -/
 theorem cover_includes_its_call (g : Reach) (l : Bool) (argv : List Nat) (n : Nat) (h : 0 < n)
-    (hn : argv ≠ []) : covers g l (argv.take n) g l (some argv) = true := by
+    (hn : argv ≠ []) (hw : l = true → argv.length ≤ n) :
+    covers g l (argv.take n) g l (some argv) = true := by
   cases argv with
   | nil => exact absurd rfl hn
   | cons x xs =>
     cases n with
     | zero => omega
-    | succ n => simp [covers, isPrefix, isPrefix_take]
+    | succ n =>
+      cases l with
+      | false => simp [covers, isPrefix, isPrefix_take]
+      | true =>
+        have hx : xs.length ≤ n := by simpa using hw rfl
+        simp [covers, isPrefix, isPrefix_take, Nat.min_eq_right hx]
+
+/-- A prefix as long as the whole is the whole. -/
+theorem isPrefix_same_length (a b : List Nat) (h : isPrefix a b = true)
+    (n : a.length = b.length) : a = b := by
+  induction a generalizing b with
+  | nil =>
+    cases b with
+    | nil => rfl
+    | cons y ys => simp at n
+  | cons x xs ih =>
+    cases b with
+    | nil => simp [isPrefix] at h
+    | cons y ys =>
+      simp [isPrefix] at h
+      simp at n
+      rw [h.1, ih ys h.2 n]
+
+/-- A yes to a command left running is met only by the same words. -/
+theorem lasting_cover_same_words (g c : Reach) (gl : Bool) (words a : List Nat)
+    (h : covers g gl words c true (some a) = true) : words = a := by
+  simp [covers] at h
+  exact isPrefix_same_length words a h.2 h.1.2
 
 /-! ## What a session approval reaches -/
 
