@@ -62,6 +62,7 @@ pub fn hints(held: Held) -> Vec<Hint> {
             ),
         ],
         Held::Decide(boxed) => decide(boxed),
+        Held::Files { folder } => files(folder),
         Held::Menu | Held::Rewind | Held::Editing | Held::Pager => screens(held),
         Held::Usage => usage(),
         Held::Open => vec![
@@ -212,6 +213,7 @@ fn screens(held: Held) -> Vec<Hint> {
         | Held::Confirm
         | Held::Mail
         | Held::Decide(_)
+        | Held::Files { .. }
         | Held::Usage => Vec::new(),
     }
 }
@@ -224,5 +226,20 @@ fn usage() -> Vec<Hint> {
         hint(&[Pressed::Page], "pgup pgdn", "a page"),
         hint(&[Pressed::Ends], "g G", "the top, the end"),
         hint(&[Pressed::Close], "esc or q", "back"),
+    ]
+}
+
+/// The keys of the file list; Tab says what it does on the row in focus.
+fn files(folder: bool) -> Vec<Hint> {
+    let tab = if folder { "go in" } else { "complete" };
+    vec![
+        hint(
+            &[Pressed::Menu(list::Key::Up), Pressed::Menu(list::Key::Down)],
+            "↑↓",
+            "move",
+        ),
+        hint(&[Pressed::Menu(list::Key::Enter)], "enter", "pick"),
+        hint(&[Pressed::Complete], "tab", tab),
+        hint(&[Pressed::Close], "esc", "close"),
     ]
 }

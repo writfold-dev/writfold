@@ -74,6 +74,11 @@ put(f'{KB}/src/net/retry.rs', 'pub const RETRY_SENTINEL: u8 = 3;\n')
 put(f'{KB}/README.md', 'README_SENTINEL\n')
 DEEP = 'a_folder_with_a_long_name/another_folder/and_one_more_of_them/deep_leaf.rs'
 put(f'{KB}/{DEEP}', 'leaf\n')
+for n in range(130):
+    put(f'{KB}/many/entry_{n:03}.txt', 'MANY_SENTINEL\n')
+put(f'{KB}/.writfold/guards/no-secret-names.toml',
+    'schema = "writfold-guard-rule/1"\nid = "no-secret-names"\nevent = "pre-tool-use"\n'
+    'tools = ["search"]\npaths = ["secret", "secret/**"]\nrequire = ["never"]\naction = "deny"\n')
 put(f'{KB}/secret/key.txt', 'DENIED_SENTINEL\n')
 put(f'{KB}/.writfold/guards/no-secrets.toml',
     'schema = "writfold-guard-rule/1"\nid = "no-secrets"\nevent = "pre-tool-use"\n'
@@ -120,6 +125,11 @@ def keys(text):
 def paste(text):
     tmux('set-buffer', text)
     tmux('paste-buffer', '-p')
+
+
+def foot_rows():
+    rows = screen()
+    return [row.rstrip() for row in rows[-20:] if row.strip()]
 
 
 def sent(what):
@@ -200,6 +210,42 @@ for top in (ROOT, own_home.ROOT):
                 if b'DENIED_SENTINEL' in file.read():
                     fail(f'a denied byte is kept in {path}')
 print('ok   no denied byte is kept')
+
+# A folder: Tab goes in, a space or Enter picks it, and it gives its names.
+def last_attached():
+    items = [json.dumps(item) for item in told(REQUESTS[-1][1])]
+    return [item for item in items if 'attached' in item][-1]
+
+
+keys('list @net')
+wait('the folder is a row', shows('❯ src/net/'))
+wait('Tab is said to go in', shows('tab go in'))
+tmux('send-keys', 'Tab')
+wait('the list is inside', shows('❯ src/net/retry.rs'))
+wait('Tab is said to complete', shows('tab complete'))
+print('\n'.join(foot_rows()))
+keys(' ')
+sent('a folder is sent')
+item = last_attached()
+if 'names under src/net/' not in item or 'retry.rs' not in item or 'RETRY_SENTINEL' in item:
+    fail(f'the folder did not give its names alone: {item}')
+
+keys('and @many')
+wait('the large folder is a row', shows('❯ many/'))
+tmux('send-keys', 'Enter')
+wait('Enter picks the folder', shows('and @many/'))
+sent('a large folder is sent')
+item = last_attached()
+if 'names under many/' not in item or 'coverage=partial' not in item or 'MANY_SENTINEL' in item:
+    fail(f'a long listing is not partial: {item}')
+
+keys('what is in @secret')
+wait('the denied folder is a row', shows('❯ secret/'))
+tmux('send-keys', 'Enter')
+wait('the pick stands', shows('what is in @secret/'))
+sent('a denied folder is sent with its refusal')
+if '[not attached: secret/] refused:' not in REQUESTS[-1][1]:
+    fail('the model was not told of the refusal of the listing')
 
 # A message typed during a turn: its file is read when it is released, with
 # what was written to it meanwhile.

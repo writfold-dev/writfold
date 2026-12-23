@@ -539,7 +539,14 @@ closed on, a path that starts with `/` or `~` or holds `..`, and an `@` in
 the middle of a word are text. Ignored files are not listed. A name sent
 before the listing reached it goes as text, and the harness says so.
 
-Not built yet: folders (#1045), line ranges, paths outside the work tree,
+A folder is a row that ends in `/`. Tab goes into it and the list shows
+what it holds; Enter picks the folder itself, and so does a space after its
+`/`. A folder typed out is read as it is on disk, ignored or not. A picked
+folder gives the model the names under it, by a `search` call that lists it,
+and no file's text. A long listing is cut as `search` cuts it and says so.
+A rule on `search` is judged by the folder's path.
+
+Not built yet: line ranges, paths outside the work tree,
 a bare `@` showing changed files first,
 a total byte limit for one prompt (#1048; each file is still cut as `read`
 cuts it) and a colour for a picked path (#1050).

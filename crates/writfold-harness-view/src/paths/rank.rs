@@ -74,9 +74,11 @@ fn ordered(text: &str, wanted: &str, mut at: impl FnMut(usize, usize)) -> bool {
     })
 }
 
-/// Where the file's name begins.
+/// Where the last name begins; a folder's path ends with `/`, which is
+/// part of its name.
 fn name_at(path: &str) -> usize {
-    path.rfind('/').map_or(0, |slash| slash.saturating_add(1))
+    let name = path.strip_suffix('/').unwrap_or(path);
+    name.rfind('/').map_or(0, |slash| slash.saturating_add(1))
 }
 
 fn class(path: &str, letters: &str) -> Option<Class> {

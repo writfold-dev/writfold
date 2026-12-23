@@ -161,3 +161,31 @@ fn pastes_and_recalls_alone_never_make_a_path() {
         assert_eq!(r.draft.paths(), Vec::<String>::new(), "{}", r.draft.text());
     }
 }
+
+#[test]
+fn tab_goes_into_a_folder_and_only_enter_or_a_space_picks_it() {
+    let folder = |r: &mut Reader| {
+        let files: BTreeSet<String> = ["src/", "src/net/", "src/net/retry.rs"]
+            .map(str::to_owned)
+            .into();
+        r.shared.at.walked(Arc::new(files), true);
+    };
+    let mut r = Reader::default();
+    folder(&mut r);
+    typed(&mut r, "@net");
+    key(&mut r, KeyCode::Tab);
+    r.answered(Some("src/net/".to_owned()));
+    assert_eq!(r.draft.text(), "@src/net/");
+    assert_eq!(r.draft.paths(), Vec::<String>::new(), "Tab picks nothing");
+    assert!(r.draft.word().is_some(), "the list stays open");
+    // A space ends the path: the folder, as typed.
+    typed(&mut r, " ");
+    assert_eq!(r.draft.paths(), ["src/net/"]);
+    let mut r = Reader::default();
+    folder(&mut r);
+    typed(&mut r, "@net");
+    key(&mut r, KeyCode::Enter);
+    r.answered(Some("src/net/".to_owned()));
+    assert_eq!(r.draft.text(), "@src/net/ ");
+    assert_eq!(r.draft.paths(), ["src/net/"]);
+}

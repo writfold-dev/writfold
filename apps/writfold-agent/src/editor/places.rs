@@ -95,6 +95,14 @@ impl Draft {
         self.mark(word.at, to, picked);
     }
 
+    /// Tab on a folder's row: its path stands where `word` stood, as typed
+    /// text, and the list stays open on it.
+    pub fn go_into(&mut self, word: &Word, folder: &str) {
+        let with = format!("@{folder}");
+        self.replace(word.at, word.end(), &with);
+        self.cursor = word.at.saturating_add(with.len());
+    }
+
     /// The word typed in full at `word` is a path: its text stays.
     pub fn typed(&mut self, word: &Word, picked: Picked) {
         self.mark(word.at, word.end(), picked);

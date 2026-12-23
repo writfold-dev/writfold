@@ -183,7 +183,10 @@ impl Reader {
                 self.send()
             }
             Some(path) if self.draft.stands(&word) => {
-                self.draft.take(&word, Picked::taken(&path));
+                match !enter && path.ends_with('/') {
+                    true => self.draft.go_into(&word, &path),
+                    false => self.draft.take(&word, Picked::taken(&path)),
+                }
                 vec![self.draft()]
             }
             Some(_) => Vec::new(),

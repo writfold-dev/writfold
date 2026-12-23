@@ -19,14 +19,23 @@ pub struct Listed {
     held: Vec<Attach>,
 }
 
-/// The harness's own `read` of a picked path.
-fn read(path: String) -> Wanted {
-    Wanted {
-        tool: "read".to_owned(),
-        kind: Kind::Read,
+/// The harness's own call for a picked path: `read` for a file, and for a
+/// folder, which `read` refuses, a `search` that lists its names.
+fn call(path: String) -> Wanted {
+    let (tool, subject, args) = match path.strip_suffix('/') {
+        Some(folder) => (
+            "search",
+            format!("--paths {path}"),
+            serde_json::json!({"path": folder}).to_string(),
+        ),
         // `read` takes the lines wanted here: none, so the whole file.
-        args: String::new(),
-        subject: path,
+        None => ("read", path, String::new()),
+    };
+    Wanted {
+        tool: tool.to_owned(),
+        kind: Kind::Read,
+        args,
+        subject,
         net: false,
         shows: Vec::new(),
     }
@@ -95,7 +104,7 @@ impl Present {
         if let Some((paths, unlooked)) = self.files.brought.take() {
             self.files.held.push(Attach {
                 text: text.to_owned(),
-                reads: paths.into_iter().map(read).collect(),
+                reads: paths.into_iter().map(call).collect(),
                 unlooked,
             });
         }

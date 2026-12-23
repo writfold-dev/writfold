@@ -58,6 +58,7 @@ fn held(held: Held) -> Reader {
         Held::Usage => reader.shared.set_screen(true),
         Held::Menu => typed(&mut reader, "/"),
         Held::Editing => reader.recall.remember("sent before"),
+        Held::Files { .. } => typed(&mut reader, "@"),
         _ => {}
     }
     if held == Held::Open {
@@ -94,6 +95,8 @@ fn every_hint_names_a_key_that_acts_in_its_state() {
         Held::Decide(writfold_harness_view::decide::Deciding::ALL),
         Held::Menu,
         Held::Rewind,
+        Held::Files { folder: true },
+        Held::Files { folder: false },
         Held::Pager,
         Held::Editing,
         Held::Usage,

@@ -164,7 +164,7 @@ fn rows_for_letters_that_changed_are_dropped() {
         letters: letters.to_owned(),
         paths: vec![path.to_owned()],
         all: 1,
-        listing: false,
+        ..Found::default()
     };
     files.found(late("r", "old"));
     assert!(!files.ready() && files.focused().is_none());
@@ -206,5 +206,59 @@ fn the_list_says_when_nothing_matches_and_while_it_walks() {
     assert_eq!(
         listed("", true),
         ["  files · enter picks · esc closes · listing…"]
+    );
+}
+
+/// The design's `folder` frame: the folder's row, then what it holds.
+#[test]
+fn a_folder_is_a_row_and_inside_it_the_list_shows_what_it_holds() {
+    let listed = |letters: &str, folder: &str, paths: &[&str]| {
+        let mut files = Files::default();
+        files.now(Some(Word {
+            at: 0,
+            letters: letters.to_owned(),
+        }));
+        files.found(Found {
+            letters: letters.to_owned(),
+            folder: folder.to_owned(),
+            paths: paths.iter().map(|path| (*path).to_owned()).collect(),
+            all: paths.len(),
+            listing: false,
+        });
+        let room = Room {
+            draw: Draw::Full,
+            width: 100,
+            measure: one,
+        };
+        (files.lines(room).iter())
+            .map(|line| line.text.clone())
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(
+        listed("net", "", &["src/net/", "tests/net.rs", "docs/network.md"]),
+        [
+            "  files · enter picks · esc closes",
+            "❯ src/net/         folder",
+            "  tests/net.rs",
+            "  docs/network.md",
+        ]
+    );
+    let inside = [
+        "src/net/client/",
+        "src/net/pool/",
+        "src/net/mod.rs",
+        "src/net/retry.rs",
+        "src/net/tls.rs",
+    ];
+    assert_eq!(
+        listed("src/net/", "src/net/", &inside),
+        [
+            "  src/net/ · enter picks · esc closes",
+            "❯ src/net/client/   folder",
+            "  src/net/pool/     folder",
+            "  src/net/mod.rs",
+            "  src/net/retry.rs",
+            "  src/net/tls.rs",
+        ]
     );
 }

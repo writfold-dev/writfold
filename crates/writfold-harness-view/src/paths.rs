@@ -55,7 +55,7 @@ pub fn word(text: &str, cursor: usize) -> Option<Word> {
     })
 }
 
-/// A path the operator named.
+/// A file or folder the operator named; a folder's ends with `/`.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct Picked(String);
 
@@ -100,17 +100,21 @@ pub fn inside(letters: &str) -> bool {
         && !letters.split('/').any(|part| part == "..")
 }
 
-/// The files `letters` name: the one at that path, else (with no `/`) every
-/// file of that name.
-pub fn named(files: &BTreeSet<String>, letters: &str) -> Vec<String> {
-    if files.contains(letters) {
-        return vec![letters.to_owned()];
+/// The files and folders `letters` name: the one at that path, else (with
+/// no `/`) every one of that name. A folder's path ends with `/`.
+pub fn named(entries: &BTreeSet<String>, letters: &str) -> Vec<String> {
+    let folder = format!("{letters}/");
+    if let Some(path) = entries.get(letters).or_else(|| entries.get(&folder)) {
+        return vec![path.clone()];
     }
     if letters.contains('/') {
         return Vec::new();
     }
-    (files.iter())
-        .filter(|path| path.rsplit('/').next() == Some(letters))
+    (entries.iter())
+        .filter(|path| {
+            let name = path.strip_suffix('/').unwrap_or(path);
+            name.rsplit('/').next() == Some(letters)
+        })
         .take(2)
         .cloned()
         .collect()

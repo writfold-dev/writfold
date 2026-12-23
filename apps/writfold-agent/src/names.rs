@@ -12,6 +12,8 @@ use std::time::{Duration, Instant};
 use writfold_harness::intake::Class;
 use writfold_harness_view::paths::{self, Found};
 
+mod folder;
+
 /// How old the names may be when a list opens before they are walked again.
 const OLD: Duration = Duration::from_secs(30);
 
@@ -72,9 +74,21 @@ impl Held {
     }
 
     fn answer(&self) {
-        let (rows, all) = paths::matching(self.files.iter(), &self.letters);
+        // Inside a folder, what it holds; when nothing there matches, the
+        // letters are looked for in the whole tree.
+        let inside = (self.letters.rsplit_once('/'))
+            .filter(|(folder, _)| paths::inside(folder))
+            .and_then(|(folder, rest)| {
+                let (rows, all) = folder::rows(&self.tree, folder, rest)?;
+                (all > 0 || rest.is_empty()).then(|| (format!("{folder}/"), rows, all))
+            });
+        let (folder, rows, all) = inside.unwrap_or_else(|| {
+            let (rows, all) = paths::matching(self.files.iter(), &self.letters);
+            (String::new(), rows, all)
+        });
         let found = Found {
             letters: self.letters.clone(),
+            folder,
             paths: rows,
             all,
             listing: self.walking && self.files.is_empty(),
@@ -97,16 +111,15 @@ impl Held {
                 self.answer();
             }
             Ask::LookUp(name) => {
-                let found = self.tree.join(&name).is_file();
-                let files = found.then(|| name.clone()).into_iter().collect();
-                self.shared.at.looked(name, files);
+                let found = folder::named(&self.tree, &name);
+                self.shared.at.looked(name, found.into_iter().collect());
             }
             Ask::Changed => self.fresh = None,
             Ask::Walked(walked) => {
                 self.walking = false;
                 self.fresh = Some(Instant::now());
                 let complete = walked.cut.is_none();
-                self.files = Arc::new(walked.files.into_iter().collect());
+                self.files = Arc::new(folder::with_folders(walked.files));
                 self.shared.at.walked(self.files.clone(), complete);
                 self.answer();
             }

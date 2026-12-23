@@ -1,6 +1,6 @@
 # Paths in the prompt
 
-Type `@`, get a list of files that narrows as you type, pick one: the path is in the prompt and the file goes to the model with it. Partly built (#1043, #1044): files are listed, picked and typed in full, read by the harness for their prompt, and refused by a rule like any read. A frame marked partly built shows more than is drawn today: folders (#1045), the total limit (#1048) and the tone and count of a picked path (#1050) come later. The decisions are in the [RFC](../rfcs/2026-12-23-paths-in-the-prompt.md), accepted on 23 December 2026; where this page and the RFC differ, the RFC holds. It is the sibling of the [command list](commands.md#list): the same place under the prompt, the same eight rows, the same keys.
+Type `@`, get a list of files that narrows as you type, pick one: the path is in the prompt and the file goes to the model with it. Partly built (#1043, #1044, #1045): files are listed, picked and typed in full, read by the harness for their prompt, and refused by a rule like any read. A frame marked partly built shows more than is drawn today: the total limit (#1048) and the tone and count of a picked path (#1050) come later. The decisions are in the [RFC](../rfcs/2026-12-23-paths-in-the-prompt.md), accepted on 23 December 2026; where this page and the RFC differ, the RFC holds. It is the sibling of the [command list](commands.md#list): the same place under the prompt, the same eight rows, the same keys.
 
 ![The main frames on one sheet](paths/onepage.svg)
 
@@ -107,7 +107,7 @@ x {f:╭─} ~/work/harbor{f: · }{dim:fix/timeout-default}{f: · }{dim:2 change
 x {f:│}  {ac:gpt-6.3-astra}{f: · }{dim:Using ChatGPT plan}{f: · }{dim:auto}{f: · }{dim:ctx 18%} {am:▰▰}{f:▱▱▱▱▱▱}
 x {f:╰─} {ac:» idle}{dim: · ↑↓ move · enter pick · tab complete · esc close}
 
-## folder | A folder | planned | Claude Code: Tab completes the path, and a folder that is clicked is entered. That Enter picks the folder itself is our guess at the same habit. | sheet
+## folder | A folder | partial | Claude Code: Tab completes the path, and a folder that is clicked is entered. That Enter picks the folder itself is our guess at the same habit. | sheet
 A folder ends in `/`. Tab goes into it and the list stays open on what it holds; Enter picks the folder itself. Once inside, a space ends the path, so `@src/net/` and a space is the folder too. Backspace over the `/` goes back out. The last line of the status box says what Tab does on the row in focus.
 ~ Tab goes in, Enter picks src/net/ itself
 =

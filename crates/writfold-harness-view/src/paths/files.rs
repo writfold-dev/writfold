@@ -16,6 +16,9 @@ const NARROW: usize = 60;
 #[derive(Clone, Debug, Default, Eq, PartialEq)]
 pub struct Found {
     pub letters: String,
+    /// The folder the rows are the contents of; empty for the whole tree.
+    pub folder: String,
+    /// Paths; a folder's ends with `/`.
     pub paths: Vec<String>,
     /// How many files match; more than the rows kept of a large tree.
     pub all: usize,
@@ -65,6 +68,10 @@ impl Files {
             .map(|path| Row {
                 id: path.clone(),
                 label: path.clone(),
+                right: match path.ends_with('/') {
+                    true => "folder".to_owned(),
+                    false => String::new(),
+                },
                 ..Row::default()
             })
             .collect()
@@ -87,7 +94,11 @@ impl Files {
         let Some(word) = &self.word else {
             return Vec::new();
         };
-        let mut header = String::from("  files · enter picks · esc closes");
+        let of = match self.found.folder.as_str() {
+            "" => "files",
+            folder => folder,
+        };
+        let mut header = format!("  {of} · enter picks · esc closes");
         if self.found.listing {
             header.push_str(" · listing…");
         }
@@ -95,7 +106,12 @@ impl Files {
         let rows = self.rows();
         let more = self.found.all.saturating_sub(list::SHOWN);
         match self.list.at(&rows) {
-            Some(at) => out.extend(draw(&rows, at, &self.found.letters, more, room)),
+            Some(at) => {
+                // Inside a folder the letters after it are what matched.
+                let letters = self.found.letters.strip_prefix(&self.found.folder);
+                let letters = letters.unwrap_or(&self.found.letters);
+                out.extend(draw(&rows, at, letters, more, room));
+            }
             None if self.ready() && !self.found.listing => {
                 let none = format!("  no file holds `{}` · enter sends", word.letters);
                 out.push(layout::fit_line(Line::new(Tone::Dim, none), room));

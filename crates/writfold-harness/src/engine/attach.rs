@@ -102,7 +102,9 @@ impl Engine {
         let Some(want) = state.reads.pop_front() else {
             return false;
         };
-        state.reading = Some(want.subject.clone());
+        // A folder's call is a listing, whose subject names it.
+        let path = want.subject.strip_prefix("--paths ");
+        state.reading = Some(path.unwrap_or(&want.subject).to_owned());
         state.paid = true;
         state.released = std::mem::take(released);
         self.asked(agent, vec![want], out);

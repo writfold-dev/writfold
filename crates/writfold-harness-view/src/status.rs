@@ -289,6 +289,10 @@ pub enum Held {
     Menu,
     /// The rewind list shows.
     Rewind,
+    /// The file list under `@` shows; `folder` when the focus is on one.
+    Files {
+        folder: bool,
+    },
     /// The prompt's editor: keys only `/help` names.
     Editing,
     /// The pager.
@@ -304,6 +308,7 @@ pub fn mode_of(held: Held) -> Mode {
         | Held::Decide(_)
         | Held::Menu
         | Held::Rewind
+        | Held::Files { .. }
         | Held::Editing
         | Held::Pager
         | Held::Usage => Mode::Off,
