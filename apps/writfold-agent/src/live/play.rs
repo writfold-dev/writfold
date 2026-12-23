@@ -307,9 +307,15 @@ fn model(
 ) {
     match present.refusal(&choice).filter(|_| !force) {
         Some(why) => scene.note(&escape(&why)),
-        None => send(live, Event::Model(choice)),
+        None => send(live, model_event(choice)),
     }
     present.clock.mark(Cause::Input);
+}
+
+/// A choice as the journal holds it: its name in full.
+fn model_event(mut choice: ModelChoice) -> Event {
+    choice.id = crate::providers::full(&choice.id);
+    Event::Model(choice)
 }
 
 /// The session `/new` or `/resume ID` opens, or why not now. It is looked at
@@ -399,7 +405,7 @@ fn command_event(command: Command) -> Option<Event> {
         Command::Approvals => Some(Event::ListApprovals),
         Command::Dismiss => Some(Event::Uncertain(Count::Dismissed)),
         Command::Revoke(approval) => Some(Event::Revoke { approval }),
-        Command::Model(choice, _) => Some(Event::Model(choice)),
+        Command::Model(choice, _) => Some(model_event(choice)),
         Command::Compact(words) => Some(Event::Compact { asked: Some(words) }),
         // Signing in is the loop's own (`signin`); the engine gets only
         // the mode it changed to. Help and leaving are the presenter's.

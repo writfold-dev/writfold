@@ -37,8 +37,8 @@ use crate::{
 /// Cells of the context meter.
 const METER: usize = 8;
 
-/// The words OpenAI asks an app to show near the composer while it uses
-/// the operator's plan.
+/// The words the provider asks an app to show near the composer while it
+/// uses the operator's plan.
 const PLAN: &str = "Using ChatGPT plan";
 
 /// How full a window is, in percent, rounded up: it never reads emptier

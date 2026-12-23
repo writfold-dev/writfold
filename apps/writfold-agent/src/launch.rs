@@ -259,6 +259,7 @@ fn about(model: &str, source: &auth::Source) -> About {
         model,
     );
     About {
+        provider: source.provider().name,
         cut_at,
         model: Some(model.to_owned()),
         window: crate::providers::models::window(model),

@@ -45,8 +45,8 @@ impl Engine {
         if self.said_model.as_ref() == Some(now) {
             return;
         }
-        let choice = now.clone();
-        self.said_model = Some(choice.clone());
+        self.said_model = Some(now.clone());
+        let choice = self.shown_choice(now);
         out.push(Command::Show(View::AgentModel {
             agent: AgentId::MAIN,
             choice,
@@ -56,13 +56,27 @@ impl Engine {
 
     /// `/model`: the main agent's from its next request, and what a child
     /// started from now inherits.
-    pub(super) fn use_model(&mut self, choice: ModelChoice, out: &mut Vec<Command>) {
+    pub(super) fn use_model(&mut self, mut choice: ModelChoice, out: &mut Vec<Command>) {
+        if let Some(told) = self.children.as_ref() {
+            let session = self.chosen.as_ref().unwrap_or(&told.session);
+            choice.id = told.full(session, &choice.id);
+        }
         self.chosen = Some(choice.clone());
         out.push(Command::Use {
             agent: AgentId::MAIN,
             choice: choice.clone(),
         });
-        out.push(Command::Show(View::Model(choice)));
+        out.push(Command::Show(View::Model(self.shown_choice(&choice))));
+    }
+
+    /// A choice as screens read it: the session's provider is not named.
+    fn shown_choice(&self, choice: &ModelChoice) -> ModelChoice {
+        let mut shown = choice.clone();
+        if let Some(told) = self.children.as_ref() {
+            let session = self.chosen.as_ref().unwrap_or(&told.session);
+            shown.id = told.shown(session, &choice.id);
+        }
+        shown
     }
 
     /// Name the child's model to the view and the adapter, and add it to
@@ -79,7 +93,10 @@ impl Engine {
         let line = picked.line();
         out.push(Command::Show(View::AgentModel {
             agent: child,
-            choice: picked.choice.clone(),
+            choice: ModelChoice {
+                id: picked.shown,
+                effort: picked.choice.effort.clone(),
+            },
             source: picked.source,
         }));
         out.push(Command::Use {

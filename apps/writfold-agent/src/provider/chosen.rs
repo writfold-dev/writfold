@@ -2,6 +2,7 @@
 //! session's choice, except for a child, which keeps what was chosen for it
 //! at its start.
 use super::OpenAi;
+use crate::providers;
 use writfold_harness::{event::ModelChoice, id::AgentId};
 
 impl OpenAi {
@@ -9,10 +10,12 @@ impl OpenAi {
     /// start, which it keeps.
     pub(super) fn keep(&mut self, agent: AgentId, choice: &ModelChoice) {
         if agent == AgentId::MAIN {
-            self.model = choice.id.clone();
+            self.model = providers::wire(&choice.id);
             self.effort = choice.effort.clone();
         } else {
-            self.children.insert(agent, choice.clone());
+            let mut choice = choice.clone();
+            choice.id = providers::wire(&choice.id);
+            self.children.insert(agent, choice);
         }
     }
 

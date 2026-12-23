@@ -7,9 +7,24 @@ use crate::provider::Secret;
 use url::{Origin, Url};
 use writfold_core::native::provider::{Wear, attach};
 
+/// Said of an address that would carry a credential in the clear.
+pub const UNSAFE: &str = "the base URL must be https (http only for this machine)";
+
 /// The origin of an address, if it has one that can be compared.
 pub fn origin(address: &str) -> Option<Origin> {
     Some(Url::parse(address).ok()?.origin()).filter(Origin::is_tuple)
+}
+
+/// Whether what is sent to `address` cannot be read on the way: TLS, or
+/// this machine. No credential goes on a request for any other.
+pub fn private(address: &str) -> bool {
+    let Some(origin) = origin(address) else {
+        return false;
+    };
+    match &origin {
+        Origin::Tuple(scheme, ..) => scheme == "https" || (scheme == "http" && local(&origin)),
+        Origin::Opaque(_) => false,
+    }
 }
 
 /// Whether an origin is this machine's.
@@ -70,6 +85,9 @@ impl Held {
     /// Put the secret on `request`, or refuse the request: nothing is sent
     /// to an origin that is not the secret's own.
     pub fn authorize(&self, request: ureq::Request) -> Result<ureq::Request, String> {
+        if !private(request.url()) {
+            return Err(UNSAFE.to_owned());
+        }
         if !self.reaches(request.url()) {
             return Err("this sign-in is not for that address: nothing was sent".to_owned());
         }

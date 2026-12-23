@@ -9,6 +9,31 @@ pub mod models;
 #[cfg(test)]
 mod tests;
 
+use writfold_harness::names;
+
+/// The providers' ids, as names are read among them.
+pub fn ids() -> Vec<String> {
+    PROVIDERS.iter().map(|row| row.id.to_owned()).collect()
+}
+
+// The session's provider is the one row there is: the functions below read a
+// bare name as its.
+
+/// The id a request names: the second part of the name shown (#1118).
+pub fn wire(name: &str) -> String {
+    names::read(name, &ids(), OPENAI.id).1
+}
+
+/// The name in full.
+pub fn full(name: &str) -> String {
+    names::full(name, &ids(), OPENAI.id)
+}
+
+/// The name as a screen shows it.
+pub fn short(name: &str) -> String {
+    names::short(name, &ids(), OPENAI.id)
+}
+
 /// How a provider can be signed in to.
 #[derive(Clone, Copy, Debug)]
 pub struct OauthRow {

@@ -175,32 +175,139 @@ fn the_table_is_sound() {
     }
 }
 
+/// Every source file of a folder but the tests, with its text.
+fn sources(folder: &std::path::Path) -> Result<Vec<(String, String)>, String> {
+    let mut found = Vec::new();
+    let said = |why: std::io::Error| why.to_string();
+    for entry in std::fs::read_dir(folder).map_err(said)? {
+        let path = entry.map_err(said)?.path();
+        let name = path.to_string_lossy().into_owned();
+        if path.is_dir() {
+            if !name.ends_with("tests") {
+                found.extend(sources(&path)?);
+            }
+        } else if !name.ends_with("tests.rs") {
+            let text = std::fs::read_to_string(&path).map_err(said)?;
+            found.push((name, text));
+        }
+    }
+    Ok(found)
+}
+
 /// A credential goes on a request in `key` and nowhere else.
 #[test]
 fn one_place_sets_the_header() -> TestResult {
-    fn walk(folder: &std::path::Path, found: &mut Vec<String>) -> std::io::Result<()> {
-        for entry in std::fs::read_dir(folder)? {
-            let path = entry?.path();
-            let name = path.to_string_lossy().into_owned();
-            if path.is_dir() {
-                if !name.ends_with("tests") {
-                    walk(&path, found)?;
-                }
-            } else if !name.ends_with("tests.rs") {
-                let text = std::fs::read_to_string(&path)?;
-                if text.contains("\"Authorization\"") {
-                    found.push(name);
-                }
-            }
-        }
-        Ok(())
-    }
-    let mut found = Vec::new();
     let source = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("src");
-    walk(&source, &mut found).map_err(|e| e.to_string())?;
+    let found: Vec<String> = sources(&source)?
+        .into_iter()
+        .filter(|(_, text)| text.contains("\"Authorization\""))
+        .map(|(name, _)| name)
+        .collect();
     assert!(
         found.len() == 1 && found.iter().all(|one| one.ends_with("providers/key.rs")),
         "{found:?}"
     );
+    Ok(())
+}
+
+/// `openai/x` and `x` are one model: a request's bytes are the same, the
+/// lists hold the full name, and an id with a `/` of its own is whole.
+#[test]
+fn a_name_in_full_and_bare_is_one_model() -> TestResult {
+    use writfold_harness::{event::ModelChoice, id::AgentId, port::Model};
+    for (typed, id) in [
+        ("gpt-6.3-astra", "gpt-6.3-astra"),
+        ("openai/gpt-6.3-astra", "gpt-6.3-astra"),
+        ("meta/llama", "meta/llama"),
+        ("openai/meta/llama", "meta/llama"),
+    ] {
+        assert_eq!((wire(typed), short(typed)), (id.to_owned(), id.to_owned()));
+        assert_eq!(full(typed), format!("openai/{id}"));
+        let key = Secret::new(KEY.into())?;
+        let endpoint = Endpoint::new("http://127.0.0.1:1/v1".into(), key);
+        let mut model = crate::provider::OpenAi::new(endpoint, "other".into());
+        let choice = ModelChoice {
+            id: typed.into(),
+            effort: None,
+        };
+        model.choose(AgentId::MAIN, &choice);
+        model.choose(AgentId(1), &choice);
+        for agent in [AgentId::MAIN, AgentId(1)] {
+            let body = model.body(agent);
+            assert!(body.contains(&format!("\"model\":\"{id}\"")), "{body}");
+        }
+    }
+    let session = ModelChoice {
+        id: "gpt-6.3-astra".into(),
+        effort: None,
+    };
+    let (told, _) = crate::child_models::told(None, &[], session);
+    assert_eq!(told.session.id, "openai/gpt-6.3-astra");
+    assert_eq!(told.providers, ["openai"]);
+    assert!(told.takes.iter().all(|one| one.id.starts_with("openai/")));
+    Ok(())
+}
+
+/// No screen knows a provider by name: the view crate holds no row's id or
+/// name outside its tests; it is told them.
+#[test]
+fn no_view_file_names_a_provider() -> TestResult {
+    let view = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../crates/writfold-harness-view/src");
+    let mut found = Vec::new();
+    for (name, text) in sources(&view)? {
+        for row in PROVIDERS {
+            if text.contains(row.id) || text.contains(row.name) {
+                found.push(format!("{name}: {}", row.name));
+            }
+        }
+    }
+    assert!(found.is_empty(), "{found:?}");
+    Ok(())
+}
+
+/// No request carries a key in the clear off this machine, even to an origin
+/// that is the key's own: `authorize` holds it, not only `check`.
+#[test]
+fn no_key_in_the_clear_off_this_machine() -> TestResult {
+    let agent = ureq::AgentBuilder::new().build();
+    for address in [
+        "http://example.com/v1",
+        "http://localhost.example.com/v1",
+        "http://localhost:1@example.com/v1",
+        "ftp://localhost/v1",
+    ] {
+        let held = Held::at(Secret::new(KEY.into())?, &[address]);
+        let said = held.authorize(agent.get(address)).map(|_| ());
+        assert!(said.is_err(), "{address}");
+        let endpoint = Endpoint::new(address.to_owned(), Secret::new(KEY.into())?);
+        assert!(endpoint.check().is_err(), "{address}");
+    }
+    for address in [
+        "http://127.0.0.1:1/v1",
+        "http://[::1]:1/v1",
+        "http://LocalHost/v1",
+        "https://example.com/v1",
+    ] {
+        let held = Held::at(Secret::new(KEY.into())?, &[address]);
+        assert!(held.authorize(agent.get(address)).is_ok(), "{address}");
+        assert!(
+            Endpoint::new(address.to_owned(), Secret::new(KEY.into())?)
+                .check()
+                .is_ok()
+        );
+    }
+    Ok(())
+}
+
+/// An address whose user part reads like the provider's host is another
+/// host, and gets no plan token.
+#[test]
+fn a_user_part_is_not_the_host() -> TestResult {
+    let address = "https://api.openai.com@elsewhere.example/v1";
+    let held = Held::of(&OPENAI, Secret::new(KEY.into())?, true, Some(address));
+    assert!(!held.reaches(address));
+    let request = ureq::AgentBuilder::new().build().get(address);
+    assert!(held.authorize(request).is_err());
     Ok(())
 }

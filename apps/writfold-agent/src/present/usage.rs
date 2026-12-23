@@ -4,7 +4,7 @@
 //! reach an agent.
 use super::{Present, Size, Step};
 use crate::{
-    auth::USAGE,
+    auth::{OPENAI, USAGE},
     cursor::HIDE_CURSOR,
     edge::ScreenKey,
     inline::{self, BEGIN, END, Inline},
@@ -123,6 +123,7 @@ impl Present {
             self.keyed.then_some(SignIn::Key)
         };
         About {
+            provider: OPENAI.name,
             window: models::window(&used.id),
             model,
             cut_at: self.cut_at,
