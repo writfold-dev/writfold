@@ -387,6 +387,8 @@ impl Engine {
         if all.len() < MIN_WORDS {
             return;
         }
+        // Left running, the yes is for this command line and no other.
+        let words = if lasting(call) { all.len() } else { words };
         let take = words.clamp(MIN_WORDS, all.len());
         let prefix: Vec<String> = all.into_iter().take(take).collect();
         self.next_approval = self.next_approval.saturating_add(1);

@@ -152,6 +152,7 @@ impl Table<'_> {
             present.models.used = model;
             present.cut_at = self.limit;
             present.declared = live.facts.declared.clone();
+            present.tasks = Some(live.tasks.clone());
             let folder = crate::sessions::Folder::of(&at.kb, &at.cwd).map_err(io::Error::other)?;
             let earlier = Earlier::new(folder, at.session.clone());
             let played = self.drive(&keys, &mut present, (&live, &at), earlier);
@@ -253,6 +254,7 @@ impl Table<'_> {
             let (width, height) = self.term.size();
             let size = Size { width, height };
             let status = scene.doing(AgentId::MAIN);
+            present.follow_output();
             present.paint(now_ms, self.screen, &scene, size, &status)?;
             live.occupied.store(present.occupied(), Ordering::SeqCst);
             let wait = if busy { BUSY } else { QUIET };

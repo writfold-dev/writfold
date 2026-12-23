@@ -562,7 +562,8 @@ pub enum View {
     /// view only.
     Tasks {
         rows: Vec<TaskLine>,
-        unwoken: bool,
+        /// The wakes used up, when an end waits for that reason.
+        unwoken: Option<u32>,
     },
     /// A task of an earlier sitting that could write or reach the network:
     /// how it ended is not known (#989).

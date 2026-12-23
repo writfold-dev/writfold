@@ -122,7 +122,7 @@ pub enum TaskOrder {
 pub struct TaskLine {
     pub id: u64,
     pub command: String,
-    /// How it ended, in words, and whether that is a success; none while
+    /// How it ended, in words, and whether that is no failure; none while
     /// it runs.
     pub ended: Option<(bool, String)>,
     /// How long it has run, by the clock that bounds it, and its lines.

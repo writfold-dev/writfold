@@ -22,8 +22,11 @@ fn ended(held: &Held) -> Option<(bool, String)> {
     };
     let words = match how {
         How::Exit { code, .. } => return Some((code == 0, format!("exit {code}"))),
-        How::Stopped(Stopper::Operator) => "stopped by you".to_owned(),
-        How::Stopped(Stopper::Agent(by)) => format!("stopped by {}", agent(by)),
+        // Somebody meant it: no failure.
+        How::Stopped(Stopper::Operator) => return Some((true, "stopped by you".to_owned())),
+        How::Stopped(Stopper::Agent(by)) => {
+            return Some((true, format!("stopped by {}", agent(by))));
+        }
         How::OwnerEnded => format!("ended with {}", agent(held.task.owner)),
         How::SessionEnded => "ended with the session".to_owned(),
         How::Limit => format!("stopped at the {} hour limit", held.life_s / 3600),
@@ -60,7 +63,7 @@ pub(super) fn lines(engine: &Engine, set: &CoreTools) -> Vec<TaskLine> {
 
 /// What was last said, so that only a change is said.
 #[derive(Default)]
-pub(super) struct Rows(Vec<TaskLine>, bool);
+pub(super) struct Rows(Vec<TaskLine>, Option<u32>);
 
 impl Rows {
     pub(super) fn say(&mut self, engine: &Engine, set: &CoreTools, seen: &Sender<Vec<View>>) {

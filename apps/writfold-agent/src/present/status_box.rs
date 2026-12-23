@@ -65,10 +65,14 @@ impl Present {
                 folder: (self.files.list.focused()).is_some_and(|path| path.ends_with('/')),
             },
             _ if self.login.is_none() && self.listing(scene) => Held::Menu,
-            _ if self.picker.confirm.is_some() => Held::Confirm,
+            _ if self.picker.confirm.is_some() => match self.picker.confirm {
+                Some(Item::Task(id)) => Held::ConfirmTask(id),
+                _ => Held::Confirm,
+            },
             _ if self.picker.mailing.is_some() => Held::Mail,
             Mode::List if matches!(self.picker.focus, Some(Item::Task(_))) => Held::Task,
             Mode::List => Held::List,
+            Mode::Open if matches!(self.picker.focus, Some(Item::Task(_))) => Held::Output,
             Mode::Open => Held::Open,
             Mode::Off if self.surface.path_count() > 0 => Held::Paths {
                 count: self.surface.path_count(),

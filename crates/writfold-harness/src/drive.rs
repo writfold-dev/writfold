@@ -274,8 +274,10 @@ impl Driver {
                 said,
                 ..
             } => {
-                // The facts of a turn's end name the tasks that run (#989).
-                if site == crate::site::Site::Stop {
+                // The facts of a turn's end name the tasks that run, and so
+                // does what a stop would owe after a call (#989).
+                use crate::site::Site;
+                if matches!(site, Site::Stop | Site::PostTool | Site::SubagentReturn) {
                     ports.policy.running(agent, &engine.running_tasks(agent));
                 }
                 let said = said.as_deref();

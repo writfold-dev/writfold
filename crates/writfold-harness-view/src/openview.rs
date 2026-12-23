@@ -63,6 +63,66 @@ pub fn crumb(scene: &Scene, agent: AgentId, room: Room) -> Line {
     line
 }
 
+/// `main › task 1 · running 4m          214 lines`, above a task's output.
+pub fn task_crumb(scene: &Scene, id: u64, room: Room) -> Line {
+    let root = (scene.agents.iter())
+        .find(|row| row.parent.is_none())
+        .map_or("main", |row| row.name.as_str());
+    let mut line = Line::new(Tone::Dim, root);
+    line.push(Tone::Faint, " › ");
+    line.push(Tone::Amber, &format!("task {id}"));
+    if let Some(task) = scene.tasks.iter().find(|task| task.id == id) {
+        let age = rows::tasks::age(task.age_s);
+        let state = match &task.ended {
+            None => format!("running {age}"),
+            Some((_, how)) => format!("{how} · ran {age}"),
+        };
+        let lines = task.lines;
+        let s = if lines == 1 { "" } else { "s" };
+        line.push(Tone::Faint, " · ");
+        line.push(Tone::Dim, &format!("{state} · {lines} line{s}"));
+    }
+    layout::fit_line(line, room)
+}
+
+/// `text` in rows of at most `width` cells, cut between any two letters:
+/// a command's output keeps its spaces.
+fn chunked(text: &str, room: Room) -> Vec<String> {
+    let mut rows = vec![String::new()];
+    let mut used = 0_usize;
+    for letter in text.chars() {
+        let wide = (room.measure)(letter);
+        if used.saturating_add(wide) > room.width && used > 0 {
+            rows.push(String::new());
+            used = 0;
+        }
+        used = used.saturating_add(wide);
+        if let Some(row) = rows.last_mut() {
+            row.push(letter);
+        }
+    }
+    rows
+}
+
+/// A task's command and what it wrote. Both are untrusted: escape
+/// sequences are taken out and what is left is escaped, line by line.
+pub fn task_output(command: &str, output: &str, room: Room) -> Vec<Line> {
+    let line = |tone: Tone| move |text: String| Line::new(tone, text);
+    let mut out: Vec<Line> = chunked(&format!("$ {}", escape(command)), room)
+        .into_iter()
+        .map(line(Tone::Dim))
+        .collect();
+    out.push(Line::new(Tone::Plain, ""));
+    if output.is_empty() {
+        out.push(Line::new(Tone::Faint, "no output yet"));
+    }
+    for written in output.lines() {
+        let rows = chunked(&rows::tasks::plain(written), room).into_iter();
+        out.extend(rows.map(line(Tone::Plain)));
+    }
+    out
+}
+
 /// The second status line's words while an agent is open:
 /// `tester · rows 1–10 of 10, following`.
 pub fn doing(name: &str, (from, end, following): (usize, usize, bool), total: usize) -> String {

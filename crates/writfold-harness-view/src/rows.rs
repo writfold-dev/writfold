@@ -344,6 +344,6 @@ impl Folded {
 
 mod columns;
 pub(crate) mod model;
-mod tasks;
+pub(crate) mod tasks;
 #[cfg(test)]
 mod tests;

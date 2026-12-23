@@ -183,11 +183,10 @@ fn choices(draft: &Draft, ask: &AskRow, page: &mut Page) {
         } else {
             "for the network"
         };
-        let left = match ask.detail.lasting {
-            Some(_) => ", left running",
-            None => "",
+        let covers = match ask.detail.lasting {
+            Some(_) => format!("exactly this command, left running, {reach}"),
+            None => format!("starts with `{}`, {reach}", draft.prefix(ask)),
         };
-        let covers = format!("starts with `{}`, {reach}{left}", draft.prefix(ask));
         let on = focused == Some(Row::Wider);
         checkbox((at, draft.ticked, on), ("This command  ", &covers), page);
         at = at.saturating_add(1);

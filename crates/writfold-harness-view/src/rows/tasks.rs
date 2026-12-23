@@ -7,7 +7,8 @@
 //! ```
 //!
 //! The state is said in words, so no colour has to be seen. The command is
-//! cut first, then the word `lines` goes, then the count. Everything a task
+//! cut first, then the word `lines` goes, then the count, in every row
+//! alike. Everything a task
 //! wrote is untrusted: escape sequences are taken out and what is left is
 //! escaped.
 use super::cells;
@@ -73,32 +74,13 @@ pub fn age(seconds: u64) -> String {
     whole.trim_end_matches(" 00s").to_owned()
 }
 
-/// The right end of a row, the longest that leaves the command its cells.
-/// `digits` is the width of the widest line count, so the counts line up.
-fn right(task: &TaskLine, (left, digits): (usize, usize), room: Room) -> String {
-    let state = if task.ended.is_some() {
-        "ran"
-    } else {
-        "running"
-    };
-    let since = format!("{state} {}", age(task.age_s));
-    let count = task.lines;
-    let word = if count == 1 { "line" } else { "lines" };
-    let all = [
-        format!("{since} · {count:>digits$} {word:<5}"),
-        format!("{since} · {count:>digits$}"),
-        since,
-    ];
-    let fits = |text: &&String| left.saturating_add(cells(text, room)) <= room.width;
-    let chosen = all.iter().find(fits).or(all.last());
-    chosen.cloned().unwrap_or_default()
-}
-
-fn row(task: &TaskLine, (focused, digits): (bool, usize), room: Room) -> Line {
+/// What stands in a row before its command.
+fn head(task: &TaskLine, focused: bool) -> Line {
     let mut line = Line::new(Tone::Accent, if focused { "❯ " } else { "  " });
+    // Red is for a failure alone; what ended as it was meant to is neutral.
     let (glyph, tone) = match &task.ended {
         None => ("○ ", Tone::Faint),
-        Some((true, _)) => ("✓ ", Tone::Good),
+        Some((true, _)) => ("● ", Tone::Dim),
         Some((false, _)) => ("✗ ", Tone::Bad),
     };
     line.push(tone, glyph);
@@ -107,8 +89,45 @@ fn row(task: &TaskLine, (focused, digits): (bool, usize), room: Room) -> Line {
         line.push(tone, how);
         line.push(Tone::Faint, " · ");
     }
+    line
+}
+
+/// The forms of a row's right end, the longest first. `digits` is the width
+/// of the widest line count, so the counts line up.
+fn right(task: &TaskLine, digits: usize) -> [String; 3] {
+    let state = if task.ended.is_some() {
+        "ran"
+    } else {
+        "running"
+    };
+    let since = format!("{state} {}", age(task.age_s));
+    let count = task.lines;
+    let word = if count == 1 { "line" } else { "lines" };
+    [
+        format!("{since} · {count:>digits$} {word:<5}"),
+        format!("{since} · {count:>digits$}"),
+        since,
+    ]
+}
+
+/// The longest form that leaves every row's command its cells: one for all
+/// rows, so no row says less than the others.
+fn form(tasks: &[TaskLine], digits: usize, room: Room) -> usize {
+    let needs = |task: &TaskLine| {
+        let left = cells(&head(task, false).text, room).saturating_add(COMMAND + 2);
+        let fits = |end: &String| left.saturating_add(cells(end, room)) <= room.width;
+        right(task, digits).iter().position(fits).unwrap_or(2)
+    };
+    tasks.iter().map(needs).max().unwrap_or(0)
+}
+
+fn row(task: &TaskLine, (focused, digits, form): (bool, usize, usize), room: Room) -> Line {
+    let mut line = head(task, focused);
     let head = cells(&line.text, room);
-    let end = right(task, (head.saturating_add(COMMAND + 2), digits), room);
+    let end = right(task, digits)
+        .into_iter()
+        .nth(form)
+        .unwrap_or_default();
     let width = room
         .width
         .saturating_sub(head)
@@ -151,9 +170,10 @@ pub(super) fn rows(
     let counts = scene.tasks.iter().map(|task| task.lines.to_string().len());
     let digits = counts.max().unwrap_or(0);
     let (mut out, mut hits) = (Vec::new(), Vec::new());
+    let form = form(&scene.tasks, digits, room);
     for task in scene.tasks.iter().skip(first).take(TASK_ROWS) {
         let item = Item::Task(task.id);
-        out.push(row(task, (focus == Some(item), digits), room));
+        out.push(row(task, (focus == Some(item), digits, form), room));
         hits.push(Some(item));
         if let Some(line) = last(task, room) {
             out.push(line);
@@ -168,8 +188,17 @@ pub(super) fn rows(
     if folded > 0 {
         note(format!("    + {folded} more tasks · ↓ moves through them"));
     }
-    if scene.unwoken {
-        note("    the note waits for your next prompt · no more waking".to_owned());
+    if let Some(woken) = scene.unwoken {
+        let times = if woken == 1 { "time" } else { "times" };
+        let spent = format!("Writfold has woken {woken} {times}");
+        let next = "it tells the model with your next prompt";
+        let whole = format!("    {spent} · {next}");
+        if cells(&whole, room) <= room.width {
+            note(whole);
+        } else {
+            note(format!("    {spent}"));
+            note(format!("    {next}"));
+        }
     }
     (out, hits)
 }

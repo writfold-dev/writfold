@@ -168,15 +168,36 @@ impl Engine {
         (self.tasks.held.iter()).any(|held| task::wakes(held.task, quiet))
     }
 
-    /// Whether an end of the main agent's waits that wakes nothing because
-    /// it has woken as often as it may since the operator's last prompt.
-    pub fn wakes_spent(&self) -> bool {
+    /// How often the model was woken since the operator's last prompt, when
+    /// an end now waits that would wake it but for that: it has woken as
+    /// often as it may.
+    pub fn wakes_spent(&self) -> Option<u32> {
         let settings = self.standings.tasks;
-        let main = u64::from(AgentId::MAIN.0);
-        settings.wake
-            && !self.no_operator
-            && self.tasks.wakes >= settings.wakes
-            && (self.tasks.held.iter()).any(|held| task::due(held.task, main))
+        // As a quiet terminal with no wake yet would judge it.
+        let fresh = Quiet {
+            sitting: Sitting::Terminal,
+            idle: true,
+            last: Last::ByItself,
+            wakes: 0,
+            limit: 1,
+            on: settings.wake,
+        };
+        let spent = !self.no_operator && self.tasks.wakes >= settings.wakes;
+        let waits = (self.tasks.held.iter()).any(|held| task::wakes(held.task, fresh));
+        (spent && waits && self.tasks.wakes > 0).then_some(self.tasks.wakes)
+    }
+
+    /// The last row of a main turn that settled with tasks of its running.
+    pub(crate) fn still_running(&self, how: Ended, out: &mut Vec<Command>) {
+        let count = self.running_of(AgentId::MAIN).count();
+        if how != Ended::Settled || count == 0 {
+            return;
+        }
+        let s = if count == 1 { "" } else { "s" };
+        out.push(Command::Show(View::Notice {
+            agent: AgentId::MAIN,
+            text: format!("settled · {count} task{s} still running"),
+        }));
     }
 
     /// The prompt site answered `agent`'s opening turn. `true` when it

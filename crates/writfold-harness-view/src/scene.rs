@@ -165,7 +165,7 @@ pub struct Scene {
     /// The background tasks' rows, and whether an end waits that wakes
     /// nothing (#989).
     pub tasks: Vec<writfold_harness::event::TaskLine>,
-    pub unwoken: bool,
+    pub unwoken: Option<u32>,
     /// Ended tasks whose rows the operator's next prompt took away.
     seen_tasks: BTreeSet<u64>,
     /// The branch the work tree is on (#560).

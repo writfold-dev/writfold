@@ -100,7 +100,7 @@ pub(super) fn lasting(kept: &Lasting) -> [(&'static str, Tone, String); 3] {
     let (tone, network) = if kept.network {
         (
             Tone::Warn,
-            "yes: a port it opens can be reached from this machine",
+            "yes: the internet and whatever listens on this machine; a port it opens can be reached from this machine",
         )
     } else {
         (

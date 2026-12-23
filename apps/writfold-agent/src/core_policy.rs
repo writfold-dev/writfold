@@ -399,7 +399,8 @@ impl Policy for CorePolicy {
             let kind = self.children.get(&agent.0).map_or("", String::as_str);
             (id.as_str(), kind)
         });
-        let unmet = writfold_kb::guard::stop_owes_by(&self.ws, &self.cwd, self.now(), child);
+        let tasks = stop_input::facts(self.tasks.get(&agent.0));
+        let unmet = writfold_kb::guard::stop_owes_by(&self.ws, &self.cwd, self.now(), child, tasks);
         Some(unmet.map(|reason| {
             refusal::said_next(&reason).unwrap_or_else(|| refusal::enforced(&reason))
         }))

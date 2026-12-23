@@ -4,7 +4,8 @@
 
 The model starts a server and goes on working; the server dies while the
 session is idle and the note wakes the model, which starts two more. One is
-stopped from its row; the session is closed with the other running; nothing
+opened from its row and stopped there, which wakes nothing: its note goes
+with the next prompt. The session is closed with the other running; nothing
 of any is left. Skips while tasks are switched off. Exits 1 on the first
 failure.
 """
@@ -202,6 +203,7 @@ print('ok   it dies, and the note wakes the idle session')
 requests(6)
 wait_for('second is up')
 wait_for('third is up')
+wait_for('settled · 2 tasks still running')
 if not (alive(STOPPED) and alive(LEFT)):
     fail('the two servers do not run')
 # The rows: task 1, ended, then task 2.
@@ -209,8 +211,15 @@ time.sleep(1.0)
 tmux('send-keys', 'Down')
 tmux('send-keys', 'Down')
 wait_for('x stop')
+tmux('send-keys', 'Enter')
+wait_for('main › task 2')
+wait_for('task 2 · rows')
+if not any(line.strip() == 'second is up' for line in screen()):
+    fail('the opened task does not show its output')
+print('ok   Enter opens what a task wrote')
 tmux('send-keys', 'x')
 wait_for('stop task 2?')
+wait_for('y stops task 2 · esc keeps it')
 tmux('send-keys', 'y')
 wait_for('stopped by you')
 time.sleep(0.5)
@@ -218,8 +227,16 @@ if alive(STOPPED) or not alive(LEFT):
     fail('the stop did not end task 2 and only task 2')
 print('ok   one is stopped from its row, and only that one ends')
 tmux('send-keys', 'Escape')
-# The stop is told to the model, which is slow: leaving stops that turn too.
-requests(7)
+time.sleep(3)
+if len(REQUESTS) != 6:
+    fail("the operator's own stop woke the model")
+print('ok   the operator stops a task and nothing wakes')
+# Its note goes with the next prompt, to a model that is slow: leaving stops
+# that turn too.
+tmux('send-keys', '-l', 'what now')
+tmux('send-keys', 'Enter')
+if 'task 2 ended: stopped by the operator' not in requests(7):
+    fail('the next prompt does not carry the note of the stop')
 wait_for('esc interrupt')
 time.sleep(1.5)
 for _ in range(2):

@@ -392,8 +392,11 @@ without containment. The work tree is read-only to it. With `write` it may
 write only the folders at the top of the tree that Git ignores. `timeout_s` is
 refused. When a box asks about such a call its head is *run, and leave it
 running*, it names how long it may run, what it may write and whether it has the
-network, and it opens on **No**. A session approval of a command line that was
-not left running never covers one that is.
+network, and it opens on **No**. With the network it reaches the internet and
+whatever listens on this machine, and a port it opens can be reached from here.
+A session approval of a command line that was not left running never covers one
+that is, and one given for a command left running covers exactly that command
+line: not a longer one, and not another script of the same tool.
 
 `task {"id": 1, "do": "read"}` reads what it wrote since the last read; `wait`
 returns when it ends or writes a line, or after `seconds` (60, at most 600), so
@@ -412,16 +415,20 @@ not.
 **The rows.** Each task has a row under the agent rows: its number, the command,
 whether it runs or how it ended in words, its age in whole minutes, its lines,
 and the last line it wrote. `↓` on an empty prompt enters the rows; `x` then `y`
-stops the one in focus, and a press focuses a row. An ended row stays until your
-next prompt. Escape sequences in what a task wrote are taken out and control
+stops the one in focus, and a press focuses a row. `Enter` on a row opens what
+the task wrote, on the screen that opens a child's work: it follows new output,
+`Tab` goes to the next task, `x` then `y` stops it and `Esc` goes back. Of a long
+output the start and the end are kept, with what is between them counted. An
+ended row stays until your next prompt. Red and `✗` are for a failure alone; an
+exit 0 and a stop somebody asked for are neutral. Escape sequences in what a task wrote are taken out and control
 bytes are shown as text.
 
 **When it ends** the agent is told once, in a note with its next request. With
 no turn running, the harness starts one with that note, at most three times
-after your last prompt, never after you stopped a turn, never when a program
-drives the session, and not while you have text in the prompt or a box, list or
-screen open. After the third time a row says the note waits for your next
-prompt. If a rule refuses the woken turn nothing is shown and it is not tried
+after your last prompt, never after you stopped a turn, never for a task you
+stopped yourself, never when a program drives the session, and not while you
+have text in the prompt or a box, list or screen open. Those notes go with your
+next prompt. After the third time a row says so. If a rule refuses the woken turn nothing is shown and it is not tried
 again. `[tasks] wake = false` turns waking off.
 
 | `[tasks]` key | Default | |
@@ -432,7 +439,8 @@ again. `[tasks] wake = false` turns waking off.
 | `wakes` | 3 | wakes after your last prompt |
 | `wake` | true | |
 
-A project's file can lower each and cannot raise one. A stop rule that requires
+A project's file can lower each and cannot raise one. A turn that settles with
+tasks running says so in its last row: `settled · 2 tasks still running`. A stop rule that requires
 `tasks.ended` refuses a turn's end while the agent has a task running
 ([hooks](hooks.md)); the default flow does not.
 

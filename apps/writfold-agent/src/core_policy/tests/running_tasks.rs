@@ -24,7 +24,11 @@ fn a_stop_is_refused_while_a_task_runs_and_passes_when_none_does() -> TestResult
     assert_eq!(refused.decision, Decision::Deny, "{}", refused.reason);
     let why = &refused.reason;
     assert!(why.contains("task.running:1, task.running:3"), "{why}");
+    // The same is owed after a call, before any stop is tried.
+    let owed = policy.owes(AgentId::MAIN).flatten().unwrap_or_default();
+    assert!(owed.contains("task.running:1"), "{owed}");
     policy.running(AgentId::MAIN, &[]);
+    assert_eq!(policy.owes(AgentId::MAIN), Some(None));
     assert_eq!(stop(&mut policy).decision, Decision::Pass);
     Ok(())
 }

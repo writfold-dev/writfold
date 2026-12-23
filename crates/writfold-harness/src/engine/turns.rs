@@ -270,6 +270,7 @@ impl Engine {
         out.push(Command::Show(View::TurnEnded { agent, how }));
         if agent == AgentId::MAIN {
             self.turn_over(how);
+            self.still_running(how, out);
         }
         self.drop_brought(agent);
         self.keep_owed(agent, how);

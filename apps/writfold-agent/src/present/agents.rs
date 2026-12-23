@@ -2,17 +2,28 @@
 use super::{Present, Step};
 use crate::{inline::Inline, pager::Pager};
 use std::io::{self, Write};
-use writfold_harness::id::AgentId;
 use writfold_harness_view::{
+    clock::Cause,
     picker::{self, Action, Item, Key as PickKey, Mode},
     scene::Scene,
 };
 
 impl Present {
-    /// The agent whose transcript the picker has open.
-    pub(super) fn opened(&self) -> Option<AgentId> {
-        let focus = self.picker.focus.and_then(Item::agent);
-        focus.filter(|_| self.picker.mode == Mode::Open)
+    /// The row the picker has open: an agent's transcript or a task's output.
+    pub(super) fn opened(&self) -> Option<Item> {
+        self.picker.focus.filter(|_| self.picker.mode == Mode::Open)
+    }
+
+    /// An opened task's output grows with no view to say so.
+    pub fn follow_output(&mut self) {
+        let Some(Item::Task(id)) = self.opened() else {
+            return;
+        };
+        let written = self.tasks.as_ref().and_then(|tasks| tasks.written(id));
+        if written != self.written {
+            self.written = written;
+            self.clock.mark(Cause::Stream);
+        }
     }
 
     pub(super) fn roster(scene: &Scene) -> Vec<Item> {
@@ -49,8 +60,8 @@ impl Present {
         let was = self.picker.mode;
         let action = self.picker.key(key, &Self::roster(scene));
         self.crossed(was, screen)?;
-        // The reader goes to an opened view on Enter and Ctrl+T; a task's
-        // row has none, so it is told where the picker stayed.
+        // The reader goes to an opened view on Enter and Ctrl+T; where there
+        // was nothing to open, it is told where the picker stayed.
         let opens = matches!(key, PickKey::Enter | PickKey::Jump);
         if opens && self.picker.mode != Mode::Open {
             self.shared.moved(self.picker.mode);

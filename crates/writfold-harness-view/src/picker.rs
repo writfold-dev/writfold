@@ -209,15 +209,14 @@ impl Picker {
                 let next = (roster.iter().skip(after).chain(roster)).find(|item| item.child());
                 self.focus = next.or(roster.first()).copied();
             }
-            // A task's row opens nothing.
-            (Mode::List, Key::Enter) if self.focus.is_some_and(|item| item.agent().is_none()) => {
-                return None;
-            }
             (Mode::List, Key::Up) => self.focus = step(-1),
             (Mode::List, Key::Down) => self.focus = step(1),
             (Mode::Open, Key::Tab) => {
                 let after = at.map_or(0, |at| at.saturating_add(1));
-                let next = (roster.iter().skip(after).chain(roster)).find(|i| i.agent().is_some());
+                // The next of the same kind: an agent's or a task's.
+                let task = self.focus.is_some_and(|item| item.agent().is_none());
+                let next =
+                    (roster.iter().skip(after).chain(roster)).find(|i| i.agent().is_none() == task);
                 self.focus = next.copied();
             }
             (Mode::List | Mode::Open, Key::Stop) => self.confirm = self.focus,
@@ -272,7 +271,7 @@ impl Picker {
         }
         if item == Item::ROOT {
             *self = Picker::default();
-        } else if self.mode == Mode::List && self.focus == Some(item) && item.agent().is_some() {
+        } else if self.mode == Mode::List && self.focus == Some(item) {
             self.mode = Mode::Open;
         } else {
             self.mode = if self.mode == Mode::Open {

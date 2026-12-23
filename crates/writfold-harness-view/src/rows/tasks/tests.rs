@@ -28,7 +28,7 @@ fn task(id: u64, command: &str, ended: Option<(bool, &str)>) -> TaskLine {
     }
 }
 
-fn scene(unwoken: bool) -> Scene {
+fn scene(unwoken: Option<u32>) -> Scene {
     let mut scene = Scene::default();
     scene.apply(&View::Tasks {
         rows: vec![
@@ -49,7 +49,7 @@ fn drawn(scene: &Scene, width: usize, focus: Option<Item>) -> Vec<String> {
 
 #[test]
 fn a_row_says_its_state_in_words_at_every_width() {
-    let scene = scene(false);
+    let scene = scene(None);
     for width in [60, 80, 100] {
         let rows = drawn(&scene, width, None);
         assert_eq!(rows.len(), 6, "{width}: {rows:?}");
@@ -75,7 +75,7 @@ fn nothing_a_task_wrote_or_was_named_acts_on_the_terminal() {
     one.last = nasty.into();
     scene.apply(&View::Tasks {
         rows: vec![one],
-        unwoken: false,
+        unwoken: None,
     });
     for width in [60, 100] {
         for row in drawn(&scene, width, Some(Item::Task(1))) {
@@ -88,15 +88,25 @@ fn nothing_a_task_wrote_or_was_named_acts_on_the_terminal() {
 }
 
 #[test]
-fn a_task_is_stopped_by_identity_and_opens_nothing() {
-    let scene = scene(false);
+fn a_task_is_opened_and_stopped_by_identity() {
+    let scene = scene(None);
     let rows: Vec<Item> = roster(&scene).into_iter().map(|(item, _)| item).collect();
     let mut picker = Picker::default();
     assert_eq!(picker.key(Key::Down, &rows), None);
     assert_eq!(picker.focus, Some(Item::Task(1)));
     picker.key(Key::Down, &rows);
     picker.key(Key::Enter, &rows);
-    assert_eq!(picker.mode, Mode::List);
+    assert_eq!(
+        (picker.mode, picker.focus),
+        (Mode::Open, Some(Item::Task(2)))
+    );
+    picker.key(Key::Tab, &rows);
+    assert_eq!(picker.focus, Some(Item::Task(3)));
+    picker.key(Key::Tab, &rows);
+    assert_eq!(picker.focus, Some(Item::Task(1)));
+    picker.key(Key::Esc, &rows);
+    picker.key(Key::Down, &rows);
+    picker.key(Key::Down, &rows);
     picker.key(Key::Stop, &rows);
     // The rows move under the question: the target does not.
     let fewer = [Item::Task(2), Item::Task(3)];
@@ -107,7 +117,7 @@ fn a_task_is_stopped_by_identity_and_opens_nothing() {
     picker.key(Key::Click(Item::Task(3)), &fewer);
     assert_eq!(
         (picker.mode, picker.focus),
-        (Mode::List, Some(Item::Task(3)))
+        (Mode::Open, Some(Item::Task(3)))
     );
     picker.key(Key::Stop, &fewer);
     assert_eq!(picker.key(Key::Other, &fewer), None);
@@ -115,12 +125,16 @@ fn a_task_is_stopped_by_identity_and_opens_nothing() {
 
 #[test]
 fn the_spent_wakes_are_said_and_the_operators_prompt_clears_the_ends() {
-    let mut scene = scene(true);
+    let mut scene = scene(Some(3));
     let said = drawn(&scene, 60, None).join("\n");
+    assert!(said.contains("    Writfold has woken 3 times\n"), "{said}");
     assert!(
-        said.contains("the note waits for your next prompt"),
+        said.contains("it tells the model with your next prompt"),
         "{said}"
     );
+    let wide = drawn(&scene, 80, None).join("\n");
+    let row = "Writfold has woken 3 times · it tells the model with your next prompt";
+    assert!(wide.contains(row), "{wide}");
     scene.apply(&View::Prompt {
         agent: AgentId::MAIN,
         text: "go on".into(),
@@ -128,8 +142,70 @@ fn the_spent_wakes_are_said_and_the_operators_prompt_clears_the_ends() {
     });
     let after = drawn(&scene, 60, None).join("\n");
     assert!(
-        !after.contains("task 3") && !after.contains("waits"),
+        !after.contains("task 3") && !after.contains("woken"),
         "{after}"
     );
     assert_eq!(scene.running_tasks(), 2);
+}
+
+/// At a width where one row has no room for the whole right end, none says
+/// more than it.
+#[test]
+fn every_row_of_a_width_says_the_same_of_its_task() {
+    let mut scene = Scene::default();
+    let mut long = task(2, "cargo watch -x test", Some((false, "exit 101")));
+    long.age_s = 3_900;
+    scene.apply(&View::Tasks {
+        rows: vec![task(1, "npm run dev -- --port 4010", None), long],
+        unwoken: None,
+    });
+    for width in [60, 80, 100] {
+        let rows = drawn(&scene, width, None);
+        let counted = |row: &&String| row.contains("· 214");
+        let worded = |row: &&String| row.contains("214 lines");
+        let heads: Vec<&String> = rows.iter().filter(|row| row.contains("task ")).collect();
+        let counts = heads.iter().filter(|row| counted(row)).count();
+        let words = heads.iter().filter(|row| worded(row)).count();
+        assert!(counts == 0 || counts == 2, "{width}: {rows:?}");
+        assert!(words == 0 || words == 2, "{width}: {rows:?}");
+    }
+}
+
+/// Red and its cross are for a failure: an exit 0 and a stop are neither.
+#[test]
+fn an_end_that_is_no_failure_is_neutral() {
+    let mut scene = Scene::default();
+    scene.apply(&View::Tasks {
+        rows: vec![
+            task(1, "true", Some((true, "exit 0"))),
+            task(2, "sleep 9", Some((true, "stopped by you"))),
+            task(3, "false", Some((false, "exit 1"))),
+        ],
+        unwoken: None,
+    });
+    let rows = drawn(&scene, 80, None);
+    let marks: Vec<char> = (rows.iter())
+        .filter(|row| row.contains("task "))
+        .filter_map(|row| row.trim_start().chars().next())
+        .collect();
+    assert_eq!(marks, ['●', '●', '✗']);
+}
+
+/// What a task wrote is shown whole, with nothing in it left to act.
+#[test]
+fn an_opened_task_shows_its_output_harmless() {
+    let text = "\x1b]0;title\x07one\x1b[2J\n\u{9b}31m\u{202e}two\r\n\x1b]52;c;aGk=\x1b\\\x08\x07\n\
+                a line that is far longer than the forty cells this terminal has to show it in\n";
+    let rows = crate::openview::task_output("echo \x1b[2J", text, room(40));
+    let shown: Vec<&str> = rows.iter().map(|line| line.text.as_str()).collect();
+    for row in &shown {
+        let acts = |c: char| c.is_control() || ('\u{202a}'..='\u{202e}').contains(&c);
+        assert!(!row.chars().any(acts), "{row:?}");
+        assert!(row.chars().count() <= 40, "{row:?}");
+    }
+    let all = shown.join("");
+    assert!(all.contains("one") && all.contains("two"), "{all}");
+    assert!(all.contains("to show it in"), "{all}");
+    let none = crate::openview::task_output("true", "", room(40));
+    assert!(none.iter().any(|line| line.text == "no output yet"));
 }

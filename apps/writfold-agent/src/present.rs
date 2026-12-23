@@ -82,6 +82,11 @@ pub struct Present {
     hits: Vec<Option<Item>>,
     /// Rows the chrome takes below an opened agent's transcript.
     open_chrome: usize,
+    /// The tasks' processes, where an opened task's output is read; none in
+    /// a session that only plays one back.
+    pub tasks: Option<Arc<crate::tools::run::tasks::Host>>,
+    /// What the opened task had written when last looked at.
+    written: Option<usize>,
     /// Whether mouse reporting is on: only while agent rows show.
     mouse: bool,
     /// What the input thread is told about the picker.
@@ -175,6 +180,8 @@ impl Present {
             armed: false,
             hits: Vec::new(),
             open_chrome: 0,
+            tasks: None,
+            written: None,
             mouse: false,
             shared: Arc::default(),
             ask: boxed::Asking::default(),

@@ -156,18 +156,26 @@ impl Draft {
         let Some(argv) = &ask.argv else {
             return String::new();
         };
-        let take = self.words.clamp(FIRST_WORDS, argv.len().max(FIRST_WORDS));
-        (argv.iter().take(take).cloned())
+        (argv.iter().take(self.words_of(ask)).cloned())
             .collect::<Vec<_>>()
             .join(" ")
     }
 
+    /// How many words a session answer covers: of a command left running,
+    /// every one.
+    fn words_of(&self, ask: &AskRow) -> usize {
+        let all = ask.argv.as_ref().map_or(0, Vec::len).max(FIRST_WORDS);
+        match ask.detail.lasting {
+            Some(_) => all,
+            None => self.words.clamp(FIRST_WORDS, all),
+        }
+    }
+
     fn reply(&self, ask: &AskRow, answer: Answer, said: Option<String>) -> Reply {
-        let all = ask.argv.as_ref().map_or(0, Vec::len);
         Reply {
             request: self.request,
             answer,
-            words: self.words.clamp(FIRST_WORDS, all.max(FIRST_WORDS)),
+            words: self.words_of(ask),
             folders: false,
             said,
             choice: None,

@@ -157,7 +157,7 @@ impl Box {
                 Some(Row::Folders) => Some(draft.folders),
                 Some(Row::Option(_) | Row::Yes | Row::No | Row::Say) | None => None,
             },
-            words: all.contains(&Row::Wider),
+            words: all.contains(&Row::Wider) && ask.detail.lasting.is_none(),
             enter: permission_enter(draft, ask),
             yes: draft.seen_end.then_some(self.held || careful(ask)),
             no: true,

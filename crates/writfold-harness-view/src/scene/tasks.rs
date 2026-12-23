@@ -4,7 +4,7 @@ use super::Scene;
 use writfold_harness::event::TaskLine;
 
 impl Scene {
-    pub(super) fn task_rows(&mut self, rows: &[TaskLine], unwoken: bool) {
+    pub(super) fn task_rows(&mut self, rows: &[TaskLine], unwoken: Option<u32>) {
         self.tasks = (rows.iter())
             .filter(|task| !self.seen_tasks.contains(&task.id))
             .cloned()
@@ -17,7 +17,7 @@ impl Scene {
         let ended = self.tasks.iter().filter(|task| task.ended.is_some());
         self.seen_tasks.extend(ended.map(|task| task.id));
         self.tasks.retain(|task| task.ended.is_none());
-        self.unwoken = false;
+        self.unwoken = None;
     }
 
     /// How many tasks run.

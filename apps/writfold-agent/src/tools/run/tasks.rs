@@ -347,6 +347,23 @@ impl Host {
         Some((process.left.age().as_secs(), log.lines, log.last_line()))
     }
 
+    /// How many bytes task `id` has written, for a screen that follows it.
+    pub fn written(&self, id: u64) -> Option<usize> {
+        let state = self.state();
+        let process = state.processes.get(&id)?;
+        let total = process.left.log().drained.total;
+        Some(total)
+    }
+
+    /// What task `id` wrote, as the harness keeps it: its start and its end,
+    /// with what is between them counted.
+    pub fn output(&self, id: u64) -> Option<String> {
+        let state = self.state();
+        let process = state.processes.get(&id)?;
+        let shown = process.left.log().drained.shown().0;
+        Some(shown)
+    }
+
     /// Wait until task `id` ends or writes a line, `seconds` pass, or the
     /// operator stops the call.
     fn wait(&self, call: &Call, id: u64, seconds: u64) {

@@ -30,7 +30,7 @@ fn a_command_left_running_says_so_and_what_it_keeps_and_starts_on_no() {
         "main wants to run, and leave it running",
         "after this turn ends, for 8 hours at most",
         "only dist/ (ignored by Git)",
-        "yes: a port it opens can be reached from this machine",
+        "yes: the internet and whatever listens on this machine",
         "left running",
     ] {
         let said_so =

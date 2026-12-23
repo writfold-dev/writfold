@@ -5,12 +5,13 @@ use crate::{
     list,
     picker::Key,
 };
+use std::borrow::Cow;
 
 const fn hint(pressed: &'static [Pressed], keys: &'static str, does: &'static str) -> Hint {
     Hint {
         pressed,
         keys,
-        does,
+        does: Cow::Borrowed(does),
     }
 }
 
@@ -61,6 +62,19 @@ pub fn hints(held: Held) -> Vec<Hint> {
         Held::Confirm => vec![
             hint(&[Pressed::Confirm], "y", "stop"),
             hint(&[Pressed::Decline], "any other key", "keeps it"),
+        ],
+        Held::ConfirmTask(id) => vec![
+            Hint {
+                does: Cow::Owned(format!("stops task {id}")),
+                ..hint(&[Pressed::Confirm], "y", "")
+            },
+            hint(&[Pressed::Decline], "esc", "keeps it"),
+        ],
+        Held::Output => vec![
+            hint(&[Pressed::Scroll], "↑↓", "scroll"),
+            hint(&[Pressed::Pick(Key::Tab)], "tab", "next task"),
+            hint(&[Pressed::Pick(Key::Stop)], "x", "stop"),
+            hint(&[Pressed::Pick(Key::Esc)], "esc", "back"),
         ],
         Held::Mail => vec![
             hint(&[Pressed::Pick(Key::Send)], "enter", "send"),
@@ -146,7 +160,7 @@ fn decide(boxed: Deciding) -> Vec<Hint> {
         return out;
     }
     let first = boxed.tabs == Some(true);
-    let mut out: Vec<Hint> = tabs.filter(|_| first).into_iter().collect();
+    let mut out: Vec<Hint> = tabs.clone().filter(|_| first).into_iter().collect();
     out.push(press("↑↓", "move"));
     if let Some(ticked) = boxed.space {
         out.push(press("space", if ticked { "untick" } else { "tick" }));
@@ -222,6 +236,8 @@ fn screens(held: Held) -> Vec<Hint> {
         | Held::Task
         | Held::Open
         | Held::Confirm
+        | Held::ConfirmTask(_)
+        | Held::Output
         | Held::Mail
         | Held::Decide(_)
         | Held::Files { .. }

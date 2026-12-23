@@ -64,7 +64,7 @@ The same three lines. A warning is its words, so it reads without its tone.
 
 **Planned.** The count and the rows: [#950](https://github.com/writfold-dev/writfold/issues/950). Nothing runs in the background today; the engine part is [#951](https://github.com/writfold-dev/writfold/issues/951).
 
-A command the agent left running is a row under the agent rows: its number, the command, when it started and how much it has written. A time of day does not move, so an idle session with a task running paints nothing.
+A command the agent left running is a row under the agent rows: its number, the command, how long it has run and how much it has written. The age is in whole minutes, so an idle session with a task running paints at most once a minute.
 
 ![Background tasks](status/tasks.svg)
 

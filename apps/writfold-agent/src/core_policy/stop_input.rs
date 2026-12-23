@@ -20,10 +20,15 @@ pub(super) fn stop_input(session: &str, cwd: &Path, said: Option<&str>) -> Map<S
 /// The facts of a turn's end (#989): `task.running:<id>` for each of the
 /// judged agent's background tasks that runs.
 pub(super) fn running(input: &mut Map<String, Value>, tasks: Option<&Vec<u64>>) {
-    if let Some(tasks) = tasks.filter(|tasks| !tasks.is_empty()) {
-        let facts = tasks.iter().map(|id| format!("task.running:{id}"));
-        input.insert(writfold_kb::guard::TASKS.into(), facts.collect());
+    let facts = facts(tasks);
+    if !facts.is_empty() {
+        input.insert(writfold_kb::guard::TASKS.into(), facts.into());
     }
+}
+
+pub(super) fn facts(tasks: Option<&Vec<u64>>) -> Vec<String> {
+    let tasks = tasks.into_iter().flatten();
+    tasks.map(|id| format!("task.running:{id}")).collect()
 }
 
 impl super::CorePolicy {
