@@ -249,6 +249,10 @@ implements = "Calculus.Provider.short"
 theorem = "Writfold.Core.Conform.provider_short_implements"
 laws = ["Calculus.Provider.short_round_trip"]
 
+[[local]]
+type = "native.provider.Goes"
+why = "the answer of provider::goes, what the host does with a request; providerGoesOf maps all three"
+
 [[out]]
 function = "native.provider.holds"
 why = "membership in a list, used inside attach and goes; provider_holds_spec proves it is list membership"
@@ -1305,10 +1309,6 @@ why = "how the last turn ended; the harness's and not a KB word, mapped by taskL
 [[local]]
 type = "native.task.Quiet"
 why = "what a wake is judged on; the harness's and not a KB word, mapped by taskQuietOf"
-
-[[local]]
-type = "native.provider.Goes"
-why = "where one provider's request may go, the harness's and not a KB word"
 
 [[link]]
 function = "native.mail.route"
