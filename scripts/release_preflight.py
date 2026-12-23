@@ -212,10 +212,11 @@ class Context:
 
 
 def tauten_report(c: Context) -> tuple[int, str]:
-    """`scripts/tauten-check --format json`, run once for the checks that read it."""
+    """`scripts/tauten-check --format json`, run once for the checks that read it.
+    It took over ten minutes for dev.90; the limit is there for a check that hangs."""
     with c.tauten_lock:
         if c.tauten is None:
-            c.tauten = run([str(c.root / "scripts/tauten-check"), "--format", "json"], c.root, 600)
+            c.tauten = run([str(c.root / "scripts/tauten-check"), "--format", "json"], c.root, 3600)
         return c.tauten
 
 
