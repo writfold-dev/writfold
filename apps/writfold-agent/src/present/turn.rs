@@ -15,6 +15,7 @@ impl Present {
     /// running one, and one that ended leaves its line in the transcript.
     pub fn follow_turn(&mut self, scene: &mut Scene, (was_ms, now_ms): (u64, u64)) {
         self.follow_sent(now_ms);
+        self.follow_pager(now_ms);
         if scene.clock(now_ms) {
             self.clock.mark(Cause::Stream);
         }
