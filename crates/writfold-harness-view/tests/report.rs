@@ -51,6 +51,7 @@ fn stands() -> Stands {
         sandbox: "bubblewrap · a filter on 41 system calls".into(),
         roots: 2,
         files: vec!["~/workspace/AGENTS.md".into(), "AGENTS.md@4f2a91c".into()],
+        children: vec!["gpt-6-luna (low, medium)".into()],
         standings: Standings::default(),
     }
 }

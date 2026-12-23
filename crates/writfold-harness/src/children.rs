@@ -5,8 +5,9 @@
 //! session chooses the same). `native::model` decides; this file gives the
 //! names their numbers and words the answer.
 use crate::event::ModelChoice;
+pub use writfold_core::native::model::Source;
 use writfold_core::native::model::{
-    self, Chosen, Effort, Efforts, Request, Row, Sent, Session, Source, Stated, Unallowed,
+    self, Chosen, Effort, Efforts, Request, Row, Sent, Session, Stated, Unallowed,
 };
 
 #[cfg(test)]

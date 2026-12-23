@@ -488,6 +488,13 @@ pub enum View {
         text: String,
         reason: String,
     },
+    /// The model `agent`'s requests name from here on (#976), and who
+    /// named it: a child's at its start, the main agent's when it changes.
+    AgentModel {
+        agent: AgentId,
+        choice: ModelChoice,
+        source: crate::children::Source,
+    },
     AgentAdded {
         agent: AgentId,
         parent: Option<AgentId>,

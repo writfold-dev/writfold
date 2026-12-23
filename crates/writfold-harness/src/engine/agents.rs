@@ -251,17 +251,7 @@ impl Engine {
         }
         self.place(child, (admitted, tree), &mut shown);
         out.extend(shown);
-        let given = match picked {
-            Some(picked) => {
-                let line = picked.line();
-                out.push(Command::Use {
-                    agent: child,
-                    choice: picked.choice,
-                });
-                format!("{given}\n{line}")
-            }
-            None => given,
-        };
+        let given = Self::name_model(child, picked, given, out);
         self.tell_parent(call, child, &given);
         let rows = profile.map(|profile| profile.rows).unwrap_or_default();
         self.start_rows(child, rows, out);

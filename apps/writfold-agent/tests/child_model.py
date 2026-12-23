@@ -115,12 +115,12 @@ def named(who):
                   for kind, body in REQUESTS if kind == who)
 
 
-def session(args):
+def session(args, name):
     REQUESTS.clear()
     ARGS[:] = args
     env = dict(os.environ, HOME=HOME, OPENAI_API_KEY=KEY, OPENAI_BASE_URL=BASE,
                XDG_STATE_HOME=f'{ROOT}/state')
-    done = subprocess.run([AGENT, '--kb', KB, '--model-id', 'big-model', '--prompt', PROMPT],
+    done = subprocess.run([AGENT, '--kb', KB, '--model-id', 'big-model', '--session', name, '--prompt', PROMPT],
                           cwd=KB, env=env, text=True, capture_output=True, timeout=120)
     out = done.stdout + done.stderr
     if done.returncode != 0:
@@ -136,7 +136,7 @@ def spawn(name, **more):
 
 
 out, told = session([spawn('alpha', model='small-model', effort='low'),
-                     spawn('beta', model='huge-model')])
+                     spawn('beta', model='huge-model')], 'named')
 if named('child') != [('small-model', 'low')]:
     fail('the allowed child, and it alone, asks on its model', out)
 if named('main') != [('big-model', '')] * 2:
@@ -157,7 +157,7 @@ def profiled(name, prompt):
 
 
 out, told = session([profiled('scout', 'task-alpha: say what you found'),
-                     profiled('dear', 'task-beta: say what you found')])
+                     profiled('dear', 'task-beta: say what you found')], 'profiled')
 if named('child') != [('big-model', ''), ('small-model', 'low')]:
     fail('a profile runs on its model only where it is allowed', out)
 for words in ('model=small-model effort=low source=profile',
@@ -165,3 +165,16 @@ for words in ('model=small-model effort=low source=profile',
     if words not in told:
         fail(f'the parent was not told: {words}', told)
 print('ok   a profile\'s model is used where allowed, and said where not')
+
+
+# Read from the journal, with another model asked for now: each child is on
+# the model it ran on.
+env = dict(os.environ, HOME=HOME, OPENAI_API_KEY=KEY, OPENAI_BASE_URL=BASE,
+           XDG_STATE_HOME=f'{ROOT}/state')
+usage = subprocess.run([AGENT, '--kb', KB, '--model-id', 'later-model', '--session', 'named',
+                        '--prompt', '/usage'], cwd=KB, env=env, text=True, capture_output=True,
+                       timeout=120).stdout
+for words in ('alpha  small-model·low', 'main  big-model', 'on small-model', 'on big-model'):
+    if words not in usage:
+        fail(f'/usage of the resumed session does not say: {words}', usage)
+print('ok   the journal replays each child on the model it ran on, and /usage counts by model')

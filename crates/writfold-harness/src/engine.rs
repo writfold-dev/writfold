@@ -229,6 +229,8 @@ pub struct Engine {
     /// chose since.
     children: Option<crate::children::Told>,
     chosen: Option<crate::event::ModelChoice>,
+    /// The main agent's model as the view last heard it.
+    said_model: Option<crate::event::ModelChoice>,
     /// Why a child's model request failed, until its report says it.
     broke: BTreeMap<AgentId, String>,
     pub(crate) agents: BTreeMap<AgentId, Agent>,

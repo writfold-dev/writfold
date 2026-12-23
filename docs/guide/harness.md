@@ -630,6 +630,14 @@ children = [
 - The spawn's result names what ran: `model=gpt-small effort=low source=spawn`.
 - If the provider refuses a child's model, the child ends and its report carries the provider's words.
 
+Where you see it:
+
+- A child on another model or effort than the main agent's has it after its name in the agent rows. A narrow terminal drops it before any number.
+- An opened child's first row says its model, effort and who named it.
+- `/usage` names the model on each agent's line. When more than one model was used, it adds each model's share.
+- `/status` lists what a child may use.
+- `/model` does not move a running child. A resumed session shows each child on the model it ran on: the choice is made again from the journal.
+
 ### Earlier sessions
 
 `writfold --resume` goes on with the last session of this work tree, and `--resume ID` with that one. In a session, `/resume` lists them, the last written first: the ID, when it was last written, how many prompts, how it ended and the first prompt. Type to filter by ID or prompt.

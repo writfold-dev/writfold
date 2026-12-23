@@ -65,6 +65,7 @@ impl Scene {
             | View::MailBounced { .. }
             | View::MailRefused { .. }
             | View::AgentAdded { .. }
+            | View::AgentModel { .. }
             | View::AgentStatus { .. }
             | View::Prompt { .. }
             | View::Text { .. }

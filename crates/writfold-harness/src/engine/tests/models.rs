@@ -4,7 +4,7 @@ use crate::children::{Listed, Told};
 use crate::engine::Engine;
 use crate::engine::tests::batch::started;
 use crate::engine::tests::fleet::{settle, spawn_wanted};
-use crate::event::{Command, Event, ModelChoice};
+use crate::event::{Command, Event, ModelChoice, View};
 use crate::id::AgentId;
 
 fn choice(id: &str) -> ModelChoice {
@@ -106,4 +106,52 @@ fn a_childs_refused_request_is_its_report_with_the_providers_words() {
         "{said}"
     );
     assert!(!said.contains("stopped by the operator"), "{said}");
+}
+
+#[test]
+fn a_request_is_counted_after_the_view_hears_its_model() {
+    let mut engine = engine();
+    engine.step(Event::Model(choice("other")));
+    // The parent's next request follows its child's report.
+    let first = engine.step(Event::ModelCalls {
+        agent: AgentId::MAIN,
+        calls: vec![spawn_wanted("scout", "look")],
+    });
+    let (_, kids) = settle(&mut engine, first);
+    let failed = engine.step(Event::ModelFailed {
+        agent: kids[0],
+        reason: "gone".into(),
+    });
+    let (mut all, _) = settle(&mut engine, failed);
+    let counted = engine.step(Event::Counted {
+        agent: kids[0],
+        tally: Default::default(),
+    });
+    all.extend(settle(&mut engine, counted).0);
+    let at = |wanted: fn(&View) -> bool| {
+        all.iter()
+            .position(|command| matches!(command, Command::Show(view) if wanted(view)))
+    };
+    let said = at(|view| {
+        matches!(
+            view,
+            View::AgentModel {
+                agent: AgentId::MAIN,
+                ..
+            }
+        )
+    });
+    let counted = at(|view| {
+        matches!(
+            view,
+            View::Usage {
+                agent: AgentId::MAIN,
+                ..
+            }
+        )
+    });
+    assert!(
+        said.is_some() && said < counted,
+        "{said:?} {counted:?}: {all:?}"
+    );
 }

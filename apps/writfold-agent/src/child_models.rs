@@ -88,21 +88,23 @@ pub fn told(
     (told, notes)
 }
 
+/// The project harness files of this session, each once.
+pub fn projects(at: &crate::session::Where) -> Vec<PathBuf> {
+    let mut files = vec![
+        at.cwd.join(".writfold/harness.toml"),
+        at.kb.join(".writfold/harness.toml"),
+    ];
+    // In a KB that is its own repository both are one file.
+    files.dedup();
+    files
+}
+
 /// Tell the engine at this start, and give the row for the model. A model
 /// that has no choice of its own (a test's) tells nothing.
 pub fn tell(at: &crate::session::Where, driver: &mut Driver, model: &dyn Model) -> Option<String> {
     let session = model.choice()?;
     let home = std::env::var_os("HOME").map(PathBuf::from);
-    let projects = [
-        at.cwd.join(".writfold/harness.toml"),
-        at.kb.join(".writfold/harness.toml"),
-    ];
-    // In a KB that is its own repository both are one file.
-    let projects = match projects[0] == projects[1] {
-        true => &projects[..1],
-        false => &projects[..],
-    };
-    let (told, notes) = told(home.as_deref(), projects, session);
+    let (told, notes) = told(home.as_deref(), &projects(at), session);
     let row = row(&told);
     driver.push(Event::Children(Box::new(told)));
     for text in notes {

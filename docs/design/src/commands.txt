@@ -22,6 +22,7 @@ Each row is a fact the harness holds. A fact it does not hold is left out. No ke
 d · status
 d   signed in      Using ChatGPT plan as you · see and limit its use at https://chatgpt.com/settings/usage
 d   model          gpt-6.3-astra · effort medium · 1.05M window
+d   children may use  gpt-6-luna (low, medium)
 d   session        7f3a9c · resumed · 14 prompts · 1 uncertain call
 d   run            fix-timeout-default · step 2 of 4 · KB ~/kb
 d   policy         pinned at 9c41e07 · 3 guard rules · 1 delivery mode
