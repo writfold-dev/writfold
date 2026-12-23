@@ -18,7 +18,7 @@ use std::{
 use writfold_harness::{
     drive::{Driver, Ports},
     engine::Engine,
-    event::{Command, Event, View},
+    event::{Command, Event, Tree, View, Window},
     id::AgentId,
     mock::{MockPolicy, MockTools, ScriptedModel, demo},
 };
@@ -28,16 +28,63 @@ use writfold_harness_view::{
     live::Composer,
     scene::Scene,
     status::Fields,
+    usage,
 };
 
-/// The footer's first line: only what is known. The demo has no model,
-/// no project and no branch.
+/// The status box's made-up place and way of paying: nothing of them is
+/// read from the machine, and the session's name says it is a demo.
 fn place() -> Fields {
     Fields {
-        model: Some("scripted mock model".into()),
+        folder: Some("~/demo/loader".into()),
+        plan: true,
+        ctx: Some(34),
+        left: left(),
         session: Some("demo".into()),
         ..Fields::default()
     }
+}
+
+/// A made-up weekly window with 62% of it left, at the story's own time.
+fn left() -> Option<usage::Standing> {
+    let weekly = Window {
+        name: "weekly".into(),
+        length: Some(604_800),
+        used: Some(3_800),
+        left: None,
+        resets: None,
+    };
+    usage::standing(&[weekly], 0, 0, 0)
+}
+
+/// The made-up work tree, with this many files changed.
+fn changed(files: u64) -> View {
+    View::Tree(Tree::Counted {
+        changed: files,
+        ahead: 0,
+        behind: 0,
+    })
+}
+
+/// The time a view takes in the story, in milliseconds: the times on the
+/// screen come from the script alone, so every run shows the same ones.
+fn takes(view: &View) -> u64 {
+    match view {
+        View::Text { .. } => 180,
+        View::CallStarted { .. } => 2_300,
+        View::CallFinished { .. } => 4_100,
+        View::Refused { .. } => 900,
+        _ => 0,
+    }
+}
+
+/// Show `view`, and what the story's clock and work tree are after it.
+fn show(scene: &mut Scene, told_ms: &mut u64, view: &View) {
+    *told_ms = told_ms.saturating_add(takes(view));
+    scene.apply(view);
+    if matches!(view, View::CallFinished { trailer, .. } if trailer.contains("edit:")) {
+        scene.apply(&changed(1));
+    }
+    scene.clock(*told_ms);
 }
 /// The pace of the canned stream: one word, or one step, per beat.
 const BEAT: Duration = Duration::from_millis(24);
@@ -46,6 +93,9 @@ const PAUSE: Duration = Duration::from_millis(420);
 
 mod pace;
 use pace::{ARM, Pace};
+
+/// The children that end before the demo holds.
+const HELD_AFTER: u8 = 2;
 
 /// A session over the mocks.
 struct Session {
@@ -79,6 +129,13 @@ impl Session {
                 session.scene.apply(&view);
             }
         }
+        session
+            .scene
+            .apply(&View::Branch(Some("fix/timeout".into())));
+        session.scene.apply(&changed(0));
+        session
+            .driver
+            .push(Event::Children(Box::new(demo::models())));
         session.driver.push(Event::Prompt {
             agent: AgentId::MAIN,
             text: demo::PROMPT.to_owned(),
@@ -108,6 +165,7 @@ pub fn once(out: &mut impl Write) -> io::Result<u8> {
         width: 80,
         measure: theme.measure(),
     };
+    let mut told_ms = 0;
     let rest = loop {
         let frame = composer.compose(&session.scene, room, LIVE_ROWS);
         for line in frame.commit {
@@ -117,7 +175,7 @@ pub fn once(out: &mut impl Write) -> io::Result<u8> {
             break frame.live;
         };
         for view in &views {
-            session.scene.apply(view);
+            show(&mut session.scene, &mut told_ms, view);
         }
     };
     for line in rest {
@@ -169,15 +227,11 @@ fn pass(
             if pace.holding() {
                 return false;
             }
-            // The hold just ended: its time is not the engine's, so no
-            // deadline passed while the operator did nothing.
+            // The engine's time stands still while the script runs: the
+            // mocks answer at once, and a tick here would end a site by
+            // its deadline while earlier views are still being paced out.
+            // It moves when the operator answers a box.
             now = pace.now();
-            let now_ms = u64::try_from(now.as_millis()).unwrap_or(u64::MAX);
-            // Time enters the engine as an event through the driver's queue,
-            // like everything else, so what a tick causes is carried out.
-            if session.driver.has_events() {
-                session.driver.push_time(now_ms);
-            }
             match session.pump() {
                 Some(views) => views.into_iter().for_each(|view| pieces(view, waiting)),
                 None => return true,
@@ -185,13 +239,15 @@ fn pass(
         }
         if let Some(view) = waiting.pop_front() {
             pace.next_beat = now.saturating_add(if settles(&view) { PAUSE } else { BEAT });
-            if !pace.spent
-                && matches!(&view, View::CallStarted { agent, .. } if *agent != AgentId::MAIN)
-            {
+            // Two children are done and the reviewer still works.
+            if matches!(&view, View::TurnEnded { agent, .. } if *agent != AgentId::MAIN) {
+                pace.ended = pace.ended.saturating_add(1);
+            }
+            if !pace.spent && pace.ended >= HELD_AFTER {
                 pace.spent = true;
                 pace.hold = Some(pace.started.elapsed());
             }
-            session.scene.apply(&view);
+            show(&mut session.scene, &mut pace.told_ms, &view);
             clock.mark(Cause::Stream);
         }
     }
@@ -236,13 +292,7 @@ fn drive(term: &Terminal, screen: &mut Inline<Stdout>) -> io::Result<()> {
     let mut present = Present::new(place(), screen.theme().measure());
     present.draw = screen.theme().draw(true);
     let mut waiting = VecDeque::new();
-    let mut pace = Pace {
-        started: Instant::now(),
-        next_beat: Duration::ZERO,
-        hold: None,
-        skipped: Duration::ZERO,
-        spent: false,
-    };
+    let mut pace = Pace::new();
     if let Some(row) = term.cursor_row() {
         screen.starts_at(row, term.size().1);
     }

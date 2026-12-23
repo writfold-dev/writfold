@@ -119,7 +119,7 @@ impl Present {
             effort,
             owes: owes.map(str::to_owned),
             uncertain: scene.uncertain(),
-            left: self.standing(scene),
+            left: self.standing(scene).or_else(|| self.fields.left.clone()),
             ..self.fields.clone()
         };
         let held = self.held(scene, rows > 0);

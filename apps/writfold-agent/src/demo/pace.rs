@@ -13,11 +13,27 @@ pub(super) struct Pace {
     /// Wall time spent holding: the engine's clock does not run during it,
     /// so no deadline passes while the operator reads.
     pub(super) skipped: Duration,
-    /// The session held once already: it holds at the first call only.
+    /// The session held once already.
     pub(super) spent: bool,
+    /// The children that have ended.
+    pub(super) ended: u8,
+    /// The story's time, which the screen shows.
+    pub(super) told_ms: u64,
 }
 
 impl Pace {
+    pub(super) fn new() -> Pace {
+        Pace {
+            started: Instant::now(),
+            next_beat: Duration::ZERO,
+            hold: None,
+            skipped: Duration::ZERO,
+            spent: false,
+            ended: 0,
+            told_ms: 0,
+        }
+    }
+
     /// The engine's time: the wall clock without the time held.
     pub(super) fn now(&self) -> Duration {
         self.started.elapsed().saturating_sub(self.skipped)

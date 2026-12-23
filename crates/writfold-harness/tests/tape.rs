@@ -29,7 +29,8 @@ fn a_childs_manifest_is_the_fold_of_the_journals_released_lines() {
         journal: Some(&mut journal),
     };
     driver.settle(&mut engine, &mut ports, 10_000);
-    let child = AgentId(1);
+    // The reviewer, the last spawned: it makes several calls.
+    let child = AgentId(3);
     let tally = fold(&journal.releases, child);
     assert!(tally.calls >= 2, "{tally:?}");
     let counted: Vec<_> = (journal.events.iter())
