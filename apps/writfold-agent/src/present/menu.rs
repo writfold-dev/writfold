@@ -19,6 +19,21 @@ use writfold_harness_view::{
 };
 
 impl Present {
+    /// The prompt changed to `text`, before the surface takes it.
+    pub(super) fn drafted(&mut self, text: &str) {
+        // The models open: what is left stands beside their provider.
+        let word = writfold_harness_view::models::WORD;
+        if text.starts_with(word) && !self.surface.typed().starts_with(word) {
+            self.ask_left();
+        }
+        self.menu.typed();
+        // The empty draft after Enter must not wipe what Enter said.
+        if !text.is_empty() {
+            self.note = None;
+            self.asking = None;
+        }
+    }
+
     /// A key of the command list. Enter runs a line: a command, or a note
     /// saying why it is none.
     pub(super) fn menu_key(&mut self, key: slash::Key, scene: &Scene) -> Step {
