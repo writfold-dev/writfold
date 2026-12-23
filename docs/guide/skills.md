@@ -2,7 +2,7 @@
 
 > **Status:** the bundled `writfold:kb` skill is built in v0.3.0-dev.1; a skill that splices its plan template (`writfold kb plan use`) and the `writfold:evaluate` skill are built in v0.4.0-dev.1.
 
-A skill is a Markdown file of instructions that Claude Code loads when a task calls for it. Writfold ships two, and does not define a skill format of its own.
+A skill is a Markdown file of instructions that Claude Code loads when a task calls for it. Writfold ships three, and does not define a skill format of its own. The third, `writfold:second-opinion`, asks another model through `writfold --prompt` ([driven by another program](harness.md#driven-by-another-program)); it asks you before the first call.
 
 ## The bundled skill: `writfold:kb`
 

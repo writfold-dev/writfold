@@ -41,6 +41,58 @@ The regular install brings both: `writfold`, the command you type, and `writfold
 
 A file in a format outside its row is not half-read. Core's parser refuses it with its own message, and a profile in an unsupported format is not declared (a test pins this); the session starts no turn on a policy that does not parse. A harness and a Core of different releases are not a supported pair: install both from one release.
 
+## Driven by another program
+
+A script or another agent can run one turn with no terminal
+([#1073](https://github.com/writfold-dev/writfold/issues/1073)). Run it in the
+project's folder.
+
+```sh
+writfold --session review-retry-1 --prompt "Review the uncommitted change in this work tree. Read it with git diff HEAD. Change no file."
+writfold --resume review-retry-1 --prompt "Which test would show the first fault?"
+writfold --session review-retry-1 --prompt /usage
+```
+
+- **A session.** Without `--session` each turn is a new session, and its ID is
+  not printed. To go on, name it yourself: letters, digits, `-`, `_` and `.`,
+  at most 128. Take a new name for each subject, since a name used before goes
+  on with that session. `--resume` with no name takes the last session no
+  person opened, which may be another program's.
+- **The answer** is on standard output, not set apart yet: one row for each
+  call, the model's words, and a last line `status:`. A turn that goes on with
+  a session first says `resumed`.
+- **The third command** prints what the session used. It sends nothing.
+
+| Exit code | Means |
+|---|---|
+| 0 | settled |
+| 2 | not started: a person's session, a journal it cannot read, several open runs and none current, and the like |
+| 3 | unsettled: a stop still owed something |
+| 4 | held or declined |
+| 1 | anything else: it failed or was interrupted |
+
+**No operator is there.**
+
+- A call that would ask is refused, and the row says `none without an
+  operator`: the network, a folder outside the work tree, delivery and
+  publishing, and no sandbox.
+- A program goes on only with a session no person opened, and no approval a
+  person gave counts ([earlier sessions](#earlier-sessions)). Once a person
+  opens a program's session, no program goes on with it.
+- A question the model asks is answered `unanswered: no operator`.
+- **The turn is not read-only.** In auto mode an edit and a command that writes
+  go ahead ([modes](#modes-and-the-two-harness-files)), with nobody watching.
+  "Change no file" in the prompt is a request, not a guard. Look at
+  `git status` afterwards, or run it in a worktree of its own.
+- What your own harness file says `held` goes ahead too.
+
+A turn has at most 100 model requests and no limit of time: set one of your own.
+It uses your sign-in (your API key or your ChatGPT plan), and what the model
+reads goes to the provider. It joins the run that is current in the work tree.
+
+For Claude Code, the [Writfold plugin](install.md) has a skill,
+`writfold:second-opinion`, that says when to ask and how.
+
 ## A scripted session
 
 ```sh

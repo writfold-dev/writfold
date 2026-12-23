@@ -10,6 +10,7 @@ A line marked **fix** changed an answer that was wrong; anything depending on th
 
 ## Unreleased
 
+- **A guide for programs, and a `second-opinion` skill** ([#1073](https://github.com/writfold-dev/writfold/issues/1073)): the harness guide has a section "Driven by another program", and the Claude Code plugin has a skill, `writfold:second-opinion`, that asks another model through `writfold --prompt`. It asks you before the first call.
 - **fix: a context cut puts back only what the main conversation holds** ([#1189](https://github.com/writfold-dev/writfold/issues/1189)): not a subagent's skill, and not one a rewind took away, also after a resume.
 - **fix: a context cut after a resume keeps the skills** loaded before it ([#868](https://github.com/writfold-dev/writfold/issues/868)).
 - **fix: `read agent:N` has every call the subagent asked for** ([#1191](https://github.com/writfold-dev/writfold/issues/1191)), its own spawns included, the parent's later messages, and a line naming its profile.
