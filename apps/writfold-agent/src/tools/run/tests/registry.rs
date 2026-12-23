@@ -36,7 +36,7 @@ fn only_the_index_and_cache_are_shown_and_the_operators_home_is_not_written() ->
     let at = cargo.display().to_string();
     assert_eq!(shown.env, [("CARGO_HOME".to_owned(), at)]);
     let line = "cat \"$CARGO_HOME\"/registry/index/part \"$CARGO_HOME\"/registry/cache/part; for f in credentials.toml credentials config.toml; do cat \"$CARGO_HOME/$f\"; done; mkdir \"$CARGO_HOME\"/registry/src && echo unpacked";
-    let said = run.run(&call(line, serde_json::json!({})), &mut |_| {});
+    let said = run.run_given(&call(line, serde_json::json!({})), &mut |_| {});
     for seen in ["in the index", "in the cache", "unpacked"] {
         assert!(said.text.contains(seen), "{}", said.text);
     }

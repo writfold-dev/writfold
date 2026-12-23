@@ -146,6 +146,7 @@ pub(crate) fn tool_set(at: &Where, policy: &CorePolicy) -> tools::CoreTools {
         roots: roots.clone(),
         approvals: Default::default(),
         stops: stops.clone(),
+        given: Default::default(),
     };
     let delivering = tools::Delivering {
         kb: at.kb.clone(),
@@ -192,7 +193,7 @@ pub(crate) fn tool_set(at: &Where, policy: &CorePolicy) -> tools::CoreTools {
             tree: at.cwd.clone(),
             trees: trees.clone(),
             kb: at.kb.clone(),
-            held: tools::SESSION_GRANTS,
+            given: Default::default(),
             seen: policy.seen.clone(),
             retained,
             stops,

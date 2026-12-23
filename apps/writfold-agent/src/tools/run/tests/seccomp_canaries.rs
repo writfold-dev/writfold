@@ -4,7 +4,7 @@ use super::*;
 
 /// A line run in the sandbox: its status and text.
 fn sandboxed(name: &str, line: &str) -> Result<(Status, String), String> {
-    let out = tool(name)?.run(&call(line, serde_json::json!({})), &mut |_| {});
+    let out = tool(name)?.run_given(&call(line, serde_json::json!({})), &mut |_| {});
     Ok((out.status, out.text))
 }
 
@@ -74,7 +74,7 @@ fn the_common_toolchains_still_work_under_the_filter() -> TestResult {
             path: vec![root.join("bin")],
             ..Default::default()
         });
-        let out = run.run(&call(line, serde_json::json!({})), &mut |_| {});
+        let out = run.run_given(&call(line, serde_json::json!({})), &mut |_| {});
         assert_eq!(out.status, Status::Ok, "{name}: {}", out.text);
         assert!(
             !out.text.contains("Operation not permitted"),
