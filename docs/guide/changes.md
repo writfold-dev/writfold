@@ -10,6 +10,7 @@ A line marked **fix** changed an answer that was wrong; anything depending on th
 
 ## Unreleased
 
+- **fix: a cut `kb` answer says in words that it was cut** ([#943](https://github.com/writfold-dev/writfold/issues/943)). A note counts the rows not shown and gives the cursor and the budget. `omitted=` in the last line alone was read as a whole list.
 - **fix: a tree with a build in it no longer ends every command `changes unknown`** ([#955](https://github.com/writfold-dev/writfold/issues/955)). Folders that Git ignores are not walked, and the result says which: `not observed: target/ (ignored by Git)`. A command that could write and changed nothing else says `changed nothing outside the folders not observed`. `search` counts an ignored folder once, not each file in it, and no longer reads your global `core.excludesFile`.
 - **A child can run on its own model.** `spawn` takes `model` and `effort`, and an agent profile's `model` is now used, with a new `effort` key. You list the allowed models under `[model] children` in your own harness file; with no list every child runs on the session's model, as before. See [a model for each child](harness.md#a-model-for-each-child) (#975).
 - **Allow a model for subagents from the list**: `Ctrl+S` in `/model`, no file to edit (#1010).

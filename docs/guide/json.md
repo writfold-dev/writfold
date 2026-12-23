@@ -18,7 +18,7 @@ $ writfold kb why "batch ledger" --json
 | `writfold_kb` | integer | the envelope version, `1` today |
 | `verb` | string | the verb that answered (`why`, `stale` and so on) |
 | `rows` | array | the rows of this page, in the order the text form prints them |
-| `notes` | array of strings | the `# note:` lines of the text form |
+| `notes` | array of strings | the `# note:` lines of the text form; when `trailer.omitted` is not 0, the last one says so in words, with the cursor ([the trailer](kb-layout.md#the-trailer)) |
 | `trailer` | object | the trailer line, as fields |
 
 ## A row
