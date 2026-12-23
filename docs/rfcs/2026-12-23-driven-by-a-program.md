@@ -327,6 +327,31 @@ question(operator: bool, driven: bool) -> Put | Hand | Unanswered
     `Calculus.Asked` (`taken_were_raised`: what an answer took was raised)
     this gives the property that matters: a handed question can never be
     taken by an answer, so nothing a caller says is one.
+- **Three more, added with the proofs (#1071).**
+  - `seat(before: Sat, line: Journaled) -> Sat`, `Sat = Unsaid | Program |
+    Person`: what a journal says of who sat at its session. `had_operator` is
+    everything but `Program`. `program_only_when_said`: a journal is a
+    program's only when its first mark says so and no later one says a person
+    sat, so an empty journal, words before any mark and a journal from before
+    the mark count as a person's. `a_person_stays`: after a person sat, no
+    later line lets a program go on. An approval given from outside (#1078)
+    is not a sitting and changes neither.
+  - `counts(operator: bool, giver: Giver) -> bool`, `Giver = Person |
+    Program | Unsaid`: what a session approval is worth. It counts only when
+    an operator sits now and an operator gave it (`approval_counts_iff`).
+    What a program answered is for that one call and is never kept
+    (`programs_yes_never_counts`), a person who later opens the session
+    included. With no operator none counts (`no_operator_no_allowance`), so
+    the start check is not the only thing between a program and a person's
+    approvals. A line from before the mark was given by a person.
+  - `picks(operator: bool, sat: Sat) -> bool`: a `--resume` with no ID picks
+    only a session of its own side (`bare_resume_stays_on_its_side`).
+  - For #1072, tested and not proved: the start check reads the lines the
+    journal's exclusive lock returned, before anything is written; a
+    sitting's mark is journaled before anything a person says; a person who
+    names a program's session is told in one line, before the first prompt,
+    that a program had it and that no program can go on with it afterwards;
+    the program that comes back is refused with that reason and a next step.
 - **Mutants:** each check dropped (one theorem each); the order of two
   reasons swapped (`first_reason_stable`); always `Refuse`
   (`plain_start_passes`); `Hand` with an operator; `Hand` turned into `Put`.
@@ -503,3 +528,5 @@ gets a run of its own.
   answer is a prompt and never an answer of the operator's queue, held by
   laws that exist. The host line names calls refused for want of an
   operator. Messages to a running turn stay out, with the reason.
+- 2026-12-23: #1071: `seat`, `counts` with the giver of an approval and
+  `picks` added to the kernel; silence in a journal counts as a person.

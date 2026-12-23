@@ -9134,6 +9134,60 @@ mutants = ["stopped-write-certain", "stopped-read-only-uncertain"]
 
 [[claim]]
 crate = "writfold-core"
+file = "crates/writfold-core/src/native/absent.rs"
+function = "seat"
+lean = "writfold_core.native.absent.seat"
+theorems = ["Writfold.Core.Conform.absent_seat_implements"]
+total = "Writfold.Core.Conform.absent_seat_implements"
+mutants = ["absent-silence-is-a-program", "absent-person-forgotten"]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/native/absent.rs"
+function = "had_operator"
+lean = "writfold_core.native.absent.had_operator"
+theorems = ["Writfold.Core.Conform.absent_had_operator_implements"]
+total = "Writfold.Core.Conform.absent_had_operator_implements"
+mutants = ["absent-unsaid-continues"]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/native/absent.rs"
+function = "start"
+lean = "writfold_core.native.absent.start"
+theorems = ["Writfold.Core.Conform.absent_start_implements"]
+total = "Writfold.Core.Conform.absent_start_implements"
+mutants = ["absent-continues-any", "absent-nested-starts", "absent-writes-beside", "absent-plan-unasked", "absent-reasons-swapped", "absent-never-starts"]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/native/absent.rs"
+function = "counts"
+lean = "writfold_core.native.absent.counts"
+theorems = ["Writfold.Core.Conform.absent_counts_implements"]
+total = "Writfold.Core.Conform.absent_counts_implements"
+mutants = ["absent-giver-forgotten", "absent-counts-for-nobody"]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/native/absent.rs"
+function = "picks"
+lean = "writfold_core.native.absent.picks"
+theorems = ["Writfold.Core.Conform.absent_picks_implements"]
+total = "Writfold.Core.Conform.absent_picks_implements"
+mutants = ["absent-picks-the-other-side"]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/native/absent.rs"
+function = "question"
+lean = "writfold_core.native.absent.question"
+theorems = ["Writfold.Core.Conform.absent_question_implements"]
+total = "Writfold.Core.Conform.absent_question_implements"
+mutants = ["absent-hand-with-operator", "absent-handed-is-put"]
+
+[[claim]]
+crate = "writfold-core"
 file = "crates/writfold-core/src/native/asked.rs"
 function = "takes"
 lean = "writfold_core.native.asked.takes"

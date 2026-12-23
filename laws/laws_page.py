@@ -64,6 +64,7 @@ SECTIONS = {
     "Fleet.lean": "Fleet: one writer to a tree, fresh trees, a child's commit adopted once onto an unmoved base",
     "Grants.lean": "Grants: a subagent never holds what its parent lacks",
     "Model.lean": "Which model a child runs on: the most specific name the operator's list allows; a project only narrows; a refusal names the set",
+    "Absent.lean": "A sitting with no operator: it goes on only with a session no person had, no program's yes is ever kept, and a question is handed on or left unanswered, never put",
     "Mail.lean": "Mail: an address names one live agent, and a finished agent bounces",
     "Run.lean": "One supervised command: admission within grants, attribution, no credit from a process",
     "Approval.lean": "What proceeds, what asks, what an operator's answer can do: a mode only adds questions, a rule's deny stays, an owed step allowed once stays owed",

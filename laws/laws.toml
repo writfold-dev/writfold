@@ -218,6 +218,75 @@ why = "what happened to a batch: an input of batch::step, not a word; batchInput
 type = "native.batch.Output"
 why = "what the engine must do next: the answer of batch::step, not a stored word; batchOutputOf keeps every call"
 
+# A sitting with no operator (#1071): nothing calls these yet.
+[[link]]
+function = "native.absent.seat"
+implements = "Calculus.Absent.seat"
+theorem = "Writfold.Core.Conform.absent_seat_implements"
+laws = ["Calculus.Absent.program_only_when_said", "Calculus.Absent.a_person_stays"]
+
+[[link]]
+function = "native.absent.had_operator"
+implements = "Calculus.Absent.hadOperator"
+theorem = "Writfold.Core.Conform.absent_had_operator_implements"
+laws = ["Calculus.Absent.a_person_stays"]
+
+[[link]]
+function = "native.absent.start"
+implements = "Calculus.Absent.start"
+theorem = "Writfold.Core.Conform.absent_start_implements"
+laws = ["Calculus.Absent.continues_only_its_own", "Calculus.Absent.never_nested", "Calculus.Absent.write_needs_alone", "Calculus.Absent.plan_needs_word", "Calculus.Absent.plain_start_passes", "Calculus.Absent.first_reason_stable", "Calculus.Absent.a_person_stays"]
+
+[[link]]
+function = "native.absent.counts"
+implements = "Calculus.Absent.counts"
+theorem = "Writfold.Core.Conform.absent_counts_implements"
+laws = ["Calculus.Absent.no_operator_no_allowance", "Calculus.Absent.programs_yes_never_counts", "Calculus.Absent.approval_counts_iff"]
+
+[[link]]
+function = "native.absent.picks"
+implements = "Calculus.Absent.picks"
+theorem = "Writfold.Core.Conform.absent_picks_implements"
+laws = ["Calculus.Absent.bare_resume_stays_on_its_side"]
+
+[[link]]
+function = "native.absent.question"
+implements = "Calculus.Absent.question"
+theorem = "Writfold.Core.Conform.absent_question_implements"
+laws = ["Calculus.Absent.operator_is_asked", "Calculus.Absent.hand_needs_absence", "Calculus.Absent.hand_raises_nothing", "Calculus.Absent.handed_is_never_taken"]
+
+[[local]]
+type = "native.absent.Sat"
+why = "what a journal says of who sat at its session: folded from its lines, never a stored word; satOf maps all three"
+
+[[local]]
+type = "native.absent.Journaled"
+why = "one journal line as far as this matters, classed by the host; journaledOf maps all three"
+
+[[local]]
+type = "native.absent.Asked"
+why = "what an invocation asks, read from its flags; askedOf keeps both fields"
+
+[[local]]
+type = "native.absent.Found"
+why = "what the host found before the start; foundOf keeps every field"
+
+[[local]]
+type = "native.absent.Why"
+why = "why a sitting does not start, a reason printed by the host and never a KB word; whyOf maps all four"
+
+[[local]]
+type = "native.absent.Start"
+why = "the answer of absent::start; startOf keeps the reason"
+
+[[local]]
+type = "native.absent.Giver"
+why = "who gave a yes the journal holds, classed by the host; giverOf maps all three"
+
+[[local]]
+type = "native.absent.Goes"
+why = "the answer of absent::question; goesOf maps all three"
+
 [[link]]
 function = "native.model.efforts.both"
 implements = "Calculus.Model.both"

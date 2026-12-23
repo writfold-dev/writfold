@@ -26,9 +26,6 @@ def seat : Sat → Journaled → Sat
   | .unsaid, .program => .program
   | .unsaid, _ => .person
 
-/-- What a whole journal says. -/
-def record (lines : List Journaled) : Sat := lines.foldl seat .unsaid
-
 def hadOperator (sat : Sat) : Bool := sat != .program
 
 structure Asked where
@@ -77,6 +74,7 @@ inductive Goes where
 def question (operator driven : Bool) : Goes :=
   if operator then .put else if driven then .hand else .unanswered
 
+/-- A start that goes on with a session finds one no person sat at. -/
 theorem continues_only_its_own (asked : Asked) (found : Found)
     (went : start asked found = .go) (resume : asked.resume = true) :
     found.hadOperator = false := by
@@ -86,11 +84,13 @@ theorem continues_only_its_own (asked : Asked) (found : Found)
   · cases went
   · simp_all
 
+/-- Nothing starts inside a session's own command. -/
 theorem never_nested (asked : Asked) (found : Found) (nested : found.nested = true) :
     start asked found ≠ .go := by
   simp only [start, nested]
   split <;> simp
 
+/-- A sitting that writes starts only alone in the work tree. -/
 theorem write_needs_alone (asked : Asked) (found : Found)
     (went : start asked found = .go) (write : asked.write = true) :
     found.othersOpen = false := by
@@ -98,6 +98,7 @@ theorem write_needs_alone (asked : Asked) (found : Found)
   subst write
   cases r <;> cases h <;> cases n <;> cases o <;> cases p <;> cases a <;> simp [start] at *
 
+/-- A plan sign-in is used only where the operator's file allows it. -/
 theorem plan_needs_word (asked : Asked) (found : Found)
     (went : start asked found = .go) (plan : found.plan = true) :
     found.planAllowed = true := by
@@ -105,6 +106,7 @@ theorem plan_needs_word (asked : Asked) (found : Found)
   subst plan
   cases w <;> cases r <;> cases h <;> cases n <;> cases o <;> cases a <;> simp [start] at *
 
+/-- With nothing found and nothing asked, the sitting starts. -/
 theorem plain_start_passes (resume : Bool) :
     start ⟨false, resume⟩ ⟨false, false, false, false, false⟩ = .go := by
   cases resume <;> rfl
@@ -121,30 +123,33 @@ theorem first_reason_stable (a : Asked) (f : Found) :
   obtain ⟨w, r⟩ := a; obtain ⟨h, n, o, p, al⟩ := f
   cases w <;> cases r <;> cases h <;> cases n <;> cases o <;> cases p <;> cases al <;> decide
 
+/-- Once a journal says a person sat, nothing written later changes that. -/
 theorem fold_person (lines : List Journaled) : lines.foldl seat .person = .person := by
   induction lines with
   | nil => rfl
   | cons line rest ih => simpa [seat] using ih
 
+/-- A program's journal stays one exactly while no person sits at it. -/
 theorem fold_program (lines : List Journaled) :
     lines.foldl seat .program = .program ↔ Journaled.person ∉ lines := by
   induction lines with
   | nil => simp
   | cons line rest ih => cases line <;> simp [seat, ih, fold_person]
 
+/-- A journal is a program's only when its first mark says so and no later one says a person sat: silence counts as a person. -/
 theorem program_only_when_said (lines : List Journaled) :
-    record lines = .program ↔ (∃ rest, lines = .program :: rest) ∧ Journaled.person ∉ lines := by
+    lines.foldl seat .unsaid = .program ↔ (∃ rest, lines = .program :: rest) ∧ Journaled.person ∉ lines := by
   cases lines with
-  | nil => simp [record]
-  | cons line rest => cases line <;> simp [record, seat, fold_program, fold_person]
+  | nil => simp
+  | cons line rest => cases line <;> simp [seat, fold_program, fold_person]
 
 /-- After a person sat, whatever is written later, no program goes on with
 the session. -/
 theorem a_person_stays (lines more : List Journaled) (sat : Journaled.person ∈ lines)
     (asked : Asked) (resume : asked.resume = true) (found : Found)
-    (read : found.hadOperator = hadOperator (record (lines ++ more))) :
+    (read : found.hadOperator = hadOperator ((lines ++ more).foldl seat .unsaid)) :
     start asked found = .refuse .hadOperator := by
-  have said : record (lines ++ more) ≠ .program := by
+  have said : (lines ++ more).foldl seat .unsaid ≠ .program := by
     intro program
     have := ((program_only_when_said _).1 program).2
     exact this (List.mem_append_left _ sat)
@@ -152,6 +157,7 @@ theorem a_person_stays (lines more : List Journaled) (sat : Journaled.person ∈
     rw [read]; simpa [hadOperator] using said
   simp [start, resume, had]
 
+/-- With no operator, no session approval counts, whoever gave it. -/
 theorem no_operator_no_allowance (giver : Giver) : counts false giver = false := by
   cases giver <;> rfl
 
@@ -165,17 +171,21 @@ theorem approval_counts_iff (operator : Bool) (giver : Giver) :
     counts operator giver = true ↔ operator = true ∧ giver ≠ .program := by
   cases operator <;> cases giver <;> simp [counts]
 
+/-- A resume with no id picks only a session of its own side. -/
 theorem bare_resume_stays_on_its_side (operator : Bool) (sat : Sat) :
     picks operator sat = true ↔ operator = hadOperator sat := by
   simp [picks]
 
+/-- With an operator a question is put to them, whoever started the sitting. -/
 theorem operator_is_asked (driven : Bool) : question true driven = .put := by
   rfl
 
+/-- A question is handed over only with no operator and a program calling. -/
 theorem hand_needs_absence (operator driven : Bool) (handed : question operator driven = .hand) :
     operator = false ∧ driven = true := by
   cases operator <;> cases driven <;> simp [question] at *
 
+/-- With no operator no question is put, so none is raised. -/
 theorem hand_raises_nothing (operator driven : Bool) (absent : operator = false) :
     question operator driven ≠ .put := by
   subst absent; cases driven <;> simp [question]
