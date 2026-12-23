@@ -4,7 +4,7 @@
 use super::Live;
 use crate::{
     present::Present,
-    roots::{First, Machine, is_browsers, is_registry, shown},
+    roots::{First, Machine, is_browsers, is_registry, named_library, shown},
 };
 use std::{
     path::{Path, PathBuf},
@@ -123,10 +123,7 @@ pub(super) fn box_of(first: &First, home: &Path) -> Offer {
     }
     let left_out = first.left_out.iter().map(|folder| {
         let bin = folder.with_file_name("bin");
-        let npm = std::fs::canonicalize(bin.join("npm"));
-        let says = if npm.is_ok_and(|real| real.starts_with(folder)) {
-            "npm will not run in commands yet, nor a node that loads from there.".to_owned()
-        } else if bin.is_dir() {
+        let says = if bin.is_dir() {
             format!("Programs in {} may not start.", shown(&bin, home))
         } else {
             "Programs that need it may not start.".to_owned()
@@ -142,6 +139,7 @@ pub(super) fn box_of(first: &First, home: &Path) -> Offer {
         already: first.already,
         also: also(&first.folders),
         left_out: left_out.collect(),
+        libraries: (first.folders.iter()).any(|f| named_library(f) && f.is_file()),
         ..Offer::default()
     }
 }
