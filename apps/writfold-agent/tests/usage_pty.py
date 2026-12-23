@@ -307,13 +307,27 @@ def recorded():
     return rows
 
 
+def differ(mode, plain, looked):
+    """Both sessions' request bodies, kept and compared, then the failure."""
+    folder = tempfile.mkdtemp(prefix='writfold-usage-requests-')
+    for name, bodies in (('plain', plain), ('looked', looked)):
+        with open(f'{folder}/{name}.json', 'w') as out:
+            for body in bodies:
+                out.write(json.dumps(json.loads(body), indent=1) + '\n')
+            out.write(f'{len(bodies)} requests\n')
+    subprocess.call(['diff', '-u', f'{folder}/plain.json', f'{folder}/looked.json'])
+    print('FAIL:', f'{mode}: the requests are the same with and without /usage; see {folder}')
+    sys.exit(1)
+
+
 os.environ.pop('WRITFOLD_SCREEN', None)
 for mode in ('full', 'inline'):
     plain = session(mode, False)
     looked = session(mode, True)
     looked_full = looked if mode == 'full' else looked_full
-    expect(len(plain) == 3 and plain == looked,
-           f'{mode}: the requests are the same with and without /usage')
+    if len(plain) != 3 or plain != looked:
+        differ(mode, plain, looked)
+    print('ok  ', f'{mode}: the requests are the same with and without /usage')
 
 rows = recorded()
 expect(len(rows) == 12 and all(json.loads(row)['via'] == 'key' for row in rows),
