@@ -377,11 +377,10 @@ and the transcript.
 
 Tracker #1042. In v0.6.0-dev.91, in order: #1043 (the list, a pick, the
 file going with the prompt; useful alone), #1044 (order, marks, widths,
-ASCII), #1045 (folders), #1046 (a bare `@`, ignored files, a large tree),
-#1047 (lines, spaces), #1048 (the total, files that are not text), #1049
-(the transcript's block), #1050 (the tone and the count). In
-v0.6.0-dev.92: #1051 (taken back and recalled), #1052 (outside the work
-tree).
+ASCII), #1045 (folders), #1048 (the total, files that are not text), #1050
+(the tone and the count). In v0.6.0-dev.92: #1046 (a bare `@`, ignored
+files, a large tree), #1047 (lines, spaces), #1049 (the transcript's
+block), #1051 (taken back and recalled), #1052 (outside the work tree).
 
 #917 and #918 change the same files of the prompt and are planned after.
 
@@ -420,3 +419,6 @@ tree).
   names outside the work tree and a word closed with Esc never count. The
   constructor stays private, with this as its second caller, and the
   property test covers both.
+- 23 December 2026: #1046, #1047 and #1049 moved from v0.6.0-dev.91 to
+  dev.92, to make room for work that blocks building (#1061, #1062,
+  #1064). Nothing in them changed.
