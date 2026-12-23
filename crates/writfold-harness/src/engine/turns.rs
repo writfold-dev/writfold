@@ -131,7 +131,8 @@ impl Engine {
         }
         self.inject(agent, &verdict, out);
         self.opened_with(agent, passed && asked.is_some(), out);
-        if !passed {
+        let quietly = opening && self.wake_refused(agent, passed, out);
+        if !passed && !quietly {
             self.explain(agent, site, refused, verdict, out);
         }
         self.advance(agent, input, out);

@@ -86,6 +86,10 @@ pub struct Roster {
     /// How the main agent's last turn ended; none when no turn of this
     /// sitting has.
     last: Option<task::Last>,
+    /// A woken turn waits for its prompt site.
+    waking: bool,
+    /// A site refused a woken turn: nothing wakes until the operator speaks.
+    barred: bool,
     /// What the host foresaw of calls that would leave a command running:
     /// the folders and the life in seconds.
     foreseen: BTreeMap<CallId, (Vec<String>, u64)>,

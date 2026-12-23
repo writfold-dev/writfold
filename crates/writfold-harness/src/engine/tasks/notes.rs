@@ -139,12 +139,14 @@ impl Engine {
     /// The operator spoke: the wakes are counted again.
     pub(crate) fn operator_spoke(&mut self) {
         self.tasks.wakes = task::counted(self.tasks.wakes, true);
+        self.tasks.waking = false;
+        self.tasks.barred = false;
     }
 
     /// Whether an ended task may start a turn now. The host adds what only
     /// it knows: that nothing of the operator's waits in its prompt box.
     pub fn wake_due(&self) -> bool {
-        let Some(last) = self.tasks.last else {
+        let Some(last) = self.tasks.last.filter(|_| !self.tasks.barred) else {
             return false;
         };
         let settings = self.standings.tasks;
@@ -177,6 +179,28 @@ impl Engine {
             && (self.tasks.held.iter()).any(|held| task::due(held.task, main))
     }
 
+    /// The prompt site answered `agent`'s opening turn. `true` when it
+    /// refused a woken one, which is then said nothing of: the note stays
+    /// for the operator's next prompt, and nothing wakes before it.
+    pub(crate) fn wake_refused(
+        &mut self,
+        agent: AgentId,
+        passed: bool,
+        out: &mut Vec<Command>,
+    ) -> bool {
+        if agent != AgentId::MAIN || !std::mem::take(&mut self.tasks.waking) {
+            return false;
+        }
+        if passed {
+            out.push(Command::Show(View::Notice {
+                agent,
+                text: "woken: a background task ended".to_owned(),
+            }));
+        }
+        self.tasks.barred = !passed;
+        !passed
+    }
+
     /// Start a turn whose prompt is the note: nothing of the operator's is
     /// added to the conversation, and the request carries the note.
     pub(super) fn task_wake(&mut self, out: &mut Vec<Command>) {
@@ -184,10 +208,7 @@ impl Engine {
             return;
         }
         self.tasks.wakes = task::counted(self.tasks.wakes, false);
-        out.push(Command::Show(View::Notice {
-            agent: AgentId::MAIN,
-            text: "woken: a background task ended".to_owned(),
-        }));
+        self.tasks.waking = true;
         let fuel = self.limits.root_fuel;
         if let Some(state) = self.agents.get_mut(&AgentId::MAIN) {
             state.prompt = None;
