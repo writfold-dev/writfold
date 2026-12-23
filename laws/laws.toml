@@ -1033,6 +1033,160 @@ type = "native.grants.Verb"
 why = "what a kb call does, the harness's reading of a verb line and not a KB word; verbOf is onto"
 
 [[link]]
+function = "native.task.after"
+implements = "Calculus.Task.after"
+theorem = "Writfold.Core.Conform.task_after_implements"
+laws = ["Calculus.Task.after_names_identity"]
+
+[[link]]
+function = "native.task.apply"
+implements = "Calculus.Task.apply"
+theorem = "Writfold.Core.Conform.task_apply_implements"
+laws = ["Calculus.Task.ends_once", "Calculus.Task.first_end_stands", "Calculus.Task.owner_end_ends", "Calculus.Task.session_end_ends", "Calculus.Task.stop_names_identity", "Calculus.Task.limit_ends_at_limit", "Calculus.Task.no_output_after_end"]
+
+[[link]]
+function = "native.task.takes"
+implements = "Calculus.Task.takes"
+theorem = "Writfold.Core.Conform.task_takes_implements"
+laws = ["Calculus.Task.no_output_after_end", "Calculus.Task.ends_once"]
+
+[[link]]
+function = "native.task.may"
+implements = "Calculus.Task.may"
+theorem = "Writfold.Core.Conform.task_may_implements"
+laws = ["Calculus.Task.only_own_or_below"]
+
+[[link]]
+function = "native.task.lower"
+implements = "Calculus.Task.lower"
+theorem = "Writfold.Core.Conform.task_lower_implements"
+laws = ["Calculus.Task.lower_never_raises"]
+
+[[link]]
+function = "native.task.writes"
+implements = "Calculus.Task.writes"
+theorem = "Writfold.Core.Conform.task_writes_implements"
+laws = ["Calculus.Task.named_write_never_starts"]
+
+[[link]]
+function = "native.task.running"
+implements = "Calculus.Task.running"
+theorem = "Writfold.Core.Conform.task_running_implements"
+laws = ["Calculus.Task.limits_hold"]
+
+[[link]]
+function = "native.task.highest"
+implements = "Calculus.Task.highest"
+theorem = "Writfold.Core.Conform.task_highest_implements"
+laws = ["Calculus.Task.highest_bounds"]
+
+[[link]]
+function = "native.task.first"
+implements = "Calculus.Task.first"
+theorem = "Writfold.Core.Conform.task_first_implements"
+laws = ["Calculus.Task.first_within"]
+
+[[link]]
+function = "native.task.start"
+implements = "Calculus.Task.start"
+theorem = "Writfold.Core.Conform.task_start_implements"
+laws = ["Calculus.Task.task_within_run", "Calculus.Task.task_always_contained", "Calculus.Task.task_tree_read_only", "Calculus.Task.limits_hold", "Calculus.Task.no_start_after_end", "Calculus.Task.number_fresh"]
+
+[[link]]
+function = "native.task.due"
+implements = "Calculus.Task.due"
+theorem = "Writfold.Core.Conform.task_due_implements"
+laws = ["Calculus.Task.told_only_own", "Calculus.Task.told_once", "Calculus.Task.orphan_told_to_parent"]
+
+[[link]]
+function = "native.task.noted"
+implements = "Calculus.Task.noted"
+theorem = "Writfold.Core.Conform.task_noted_implements"
+laws = ["Calculus.Task.told_once", "Calculus.Task.told_stays"]
+
+[[link]]
+function = "native.task.resumed"
+implements = "Calculus.Task.resumed"
+theorem = "Writfold.Core.Conform.task_resumed_implements"
+laws = ["Calculus.Task.resumed_never_live", "Calculus.Task.gone_owner_leaves_main"]
+
+[[link]]
+function = "native.task.cover"
+implements = "Calculus.Task.cover"
+theorem = "Writfold.Core.Conform.task_cover_implements"
+laws = ["Calculus.Task.running_never_saw"]
+
+[[link]]
+function = "native.task.waking"
+implements = "Calculus.Task.waking"
+theorem = "Writfold.Core.Conform.task_waking_implements"
+laws = ["Calculus.Task.wake_off"]
+
+[[link]]
+function = "native.task.wakes"
+implements = "Calculus.Task.wakes"
+theorem = "Writfold.Core.Conform.task_wakes_implements"
+laws = ["Calculus.Task.wake_only_when_due", "Calculus.Task.wake_off"]
+
+[[link]]
+function = "native.task.counted"
+implements = "Calculus.Task.counted"
+theorem = "Writfold.Core.Conform.task_counted_implements"
+laws = ["Calculus.Task.woken_turn_keeps_count"]
+
+[[local]]
+type = "native.task.Stopper"
+why = "who stopped a task; the harness's and not a KB word, mapped by taskStopperOf"
+
+[[local]]
+type = "native.task.How"
+why = "how a task ended; the harness's and not a KB word, mapped by taskHowOf"
+
+[[local]]
+type = "native.task.State"
+why = "whether a task runs; the harness's and not a KB word, mapped by taskStateOf"
+
+[[local]]
+type = "native.task.Task"
+why = "one task as the journal holds it; the harness's and not a KB word, mapped by taskTaskOf"
+
+[[local]]
+type = "native.task.Event"
+why = "what can end a task; the harness's and not a KB word, mapped by taskEventOf"
+
+[[local]]
+type = "native.task.Asked"
+why = "what a start is asked with; the harness's and not a KB word, mapped by taskAskedOf"
+
+[[local]]
+type = "native.task.Limits"
+why = "how many tasks may run; the harness's and not a KB word, mapped by taskLimitsOf"
+
+[[local]]
+type = "native.task.Place"
+why = "where a start happens; the harness's and not a KB word, mapped by taskPlaceOf"
+
+[[local]]
+type = "native.task.Refusal"
+why = "why a task may not start; the harness's and not a KB word, mapped by taskRefusalOf"
+
+[[local]]
+type = "native.task.Start"
+why = "the answer to one start; the harness's and not a KB word, mapped by taskStartOf"
+
+[[local]]
+type = "native.task.Sitting"
+why = "who is at the other end of a session; the harness's and not a KB word, mapped by taskSittingOf"
+
+[[local]]
+type = "native.task.Last"
+why = "how the last turn ended; the harness's and not a KB word, mapped by taskLastOf"
+
+[[local]]
+type = "native.task.Quiet"
+why = "what a wake is judged on; the harness's and not a KB word, mapped by taskQuietOf"
+
+[[link]]
 function = "native.mail.route"
 implements = "Calculus.Mail.route"
 theorem = "Writfold.Core.Conform.route_implements"

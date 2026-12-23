@@ -465,6 +465,159 @@ mutants = ["mail-end-keeps"]
 
 [[claim]]
 crate = "writfold-core"
+file = "crates/writfold-core/src/native/task.rs"
+function = "after"
+lean = "writfold_core.native.task.after"
+theorems = ["Writfold.Core.Conform.task_after_implements"]
+total = "Writfold.Core.Conform.task_after_implements"
+mutants = ["task-after-exit-any"]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/native/task.rs"
+function = "apply"
+lean = "writfold_core.native.task.apply"
+theorems = ["Writfold.Core.Conform.task_apply_implements"]
+total = "Writfold.Core.Conform.task_apply_implements"
+mutants = ["task-apply-rewrites-end"]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/native/task.rs"
+function = "takes"
+lean = "writfold_core.native.task.takes"
+theorems = ["Writfold.Core.Conform.task_takes_implements"]
+total = "Writfold.Core.Conform.task_takes_implements"
+mutants = ["task-takes-ended"]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/native/task.rs"
+function = "may"
+lean = "writfold_core.native.task.may"
+theorems = ["Writfold.Core.Conform.task_may_implements", "Writfold.Core.Conform.task_may_loop_spec"]
+total = "Writfold.Core.Conform.task_may_implements"
+mutants = ["task-may-anyone", "task-may-no-ancestor"]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/native/task.rs"
+function = "lower"
+lean = "writfold_core.native.task.lower"
+theorems = ["Writfold.Core.Conform.task_lower_implements"]
+total = "Writfold.Core.Conform.task_lower_implements"
+mutants = ["task-lower-raises"]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/native/task.rs"
+function = "writes"
+lean = "writfold_core.native.task.writes"
+theorems = ["Writfold.Core.Conform.task_writes_implements", "Writfold.Core.Conform.task_writes_loop_spec"]
+total = "Writfold.Core.Conform.task_writes_implements"
+mutants = ["task-writes-none"]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/native/task.rs"
+function = "running"
+lean = "writfold_core.native.task.running"
+theorems = ["Writfold.Core.Conform.task_running_implements", "Writfold.Core.Conform.task_running_loop_spec"]
+total = "Writfold.Core.Conform.task_running_implements"
+mutants = ["task-running-ended"]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/native/task.rs"
+function = "highest"
+lean = "writfold_core.native.task.highest"
+theorems = ["Writfold.Core.Conform.task_highest_implements", "Writfold.Core.Conform.task_highest_loop_spec"]
+total = "Writfold.Core.Conform.task_highest_implements"
+mutants = ["task-highest-lowest"]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/native/task.rs"
+function = "first"
+lean = "writfold_core.native.task.first"
+theorems = ["Writfold.Core.Conform.task_first_implements", "Writfold.Core.Conform.task_first_loop_spec"]
+total = "Writfold.Core.Conform.task_first_implements"
+mutants = ["task-first-one-more"]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/native/task.rs"
+function = "start"
+lean = "writfold_core.native.task.start"
+theorems = ["Writfold.Core.Conform.task_start_implements"]
+total = "Writfold.Core.Conform.task_start_implements"
+mutants = ["task-start-outside", "task-start-at-limit", "task-start-agent-limit", "task-start-ended-owner", "task-start-number-again"]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/native/task.rs"
+function = "due"
+lean = "writfold_core.native.task.due"
+theorems = ["Writfold.Core.Conform.task_due_implements"]
+total = "Writfold.Core.Conform.task_due_implements"
+mutants = ["task-due-told"]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/native/task.rs"
+function = "noted"
+lean = "writfold_core.native.task.noted"
+theorems = ["Writfold.Core.Conform.task_noted_implements"]
+total = "Writfold.Core.Conform.task_noted_implements"
+mutants = ["task-noted-forgets"]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/native/task.rs"
+function = "resumed"
+lean = "writfold_core.native.task.resumed"
+theorems = ["Writfold.Core.Conform.task_resumed_implements"]
+total = "Writfold.Core.Conform.task_resumed_implements"
+mutants = ["task-resumed-running"]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/native/task.rs"
+function = "cover"
+lean = "writfold_core.native.task.cover"
+theorems = ["Writfold.Core.Conform.task_cover_implements"]
+total = "Writfold.Core.Conform.task_cover_implements"
+mutants = ["task-cover-running-whole"]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/native/task.rs"
+function = "waking"
+lean = "writfold_core.native.task.waking"
+theorems = ["Writfold.Core.Conform.task_waking_implements"]
+total = "Writfold.Core.Conform.task_waking_implements"
+mutants = ["task-waking-either"]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/native/task.rs"
+function = "wakes"
+lean = "writfold_core.native.task.wakes"
+theorems = ["Writfold.Core.Conform.task_wakes_implements"]
+total = "Writfold.Core.Conform.task_wakes_implements"
+mutants = ["task-wakes-fourth", "task-wakes-after-stop", "task-wakes-driven"]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/native/task.rs"
+function = "counted"
+lean = "writfold_core.native.task.counted"
+theorems = ["Writfold.Core.Conform.task_counted_implements"]
+total = "Writfold.Core.Conform.task_counted_implements"
+mutants = ["task-counted-woken-resets"]
+
+[[claim]]
+crate = "writfold-core"
 file = "crates/writfold-core/src/native/run.rs"
 function = "admit"
 lean = "writfold_core.native.run.admit"
