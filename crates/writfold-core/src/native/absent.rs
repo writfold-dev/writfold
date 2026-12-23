@@ -17,8 +17,9 @@
 //!   mark says so and no later one says a person sat there.
 //! - `a_person_stays`: once a person sat, no line takes it back, so no
 //!   program goes on with the session.
-//! - `no_operator_no_allowance`: with no operator, no session approval
-//!   counts, whatever a journal holds.
+//! - `no_operator_no_allowance`, `programs_yes_never_counts`,
+//!   `approval_counts_iff`: a session approval counts exactly when an
+//!   operator sits now and it was not a program that gave it.
 //! - `bare_resume_stays_on_its_side`: a `--resume` with no ID picks only a
 //!   session of its own side.
 //! - `operator_is_asked`, `hand_needs_absence`, `hand_raises_nothing`: a
@@ -38,7 +39,7 @@ pub enum Sat {
 
 /// One line of a journal, as far as this matters.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub enum Line {
+pub enum Journaled {
     /// A sitting with no operator says it began.
     Program,
     /// A sitting at a terminal says it began.
@@ -49,16 +50,16 @@ pub enum Line {
 
 /// What the journal says after `line`. Start from [`Sat::Unsaid`]. What
 /// happened before any sitting said who it was counts as a person's.
-pub fn seat(before: Sat, line: Line) -> Sat {
+pub fn seat(before: Sat, line: Journaled) -> Sat {
     match before {
         Sat::Person => Sat::Person,
         Sat::Program => match line {
-            Line::Person => Sat::Person,
-            Line::Program | Line::Other => Sat::Program,
+            Journaled::Person => Sat::Person,
+            Journaled::Program | Journaled::Other => Sat::Program,
         },
         Sat::Unsaid => match line {
-            Line::Program => Sat::Program,
-            Line::Person | Line::Other => Sat::Person,
+            Journaled::Program => Sat::Program,
+            Journaled::Person | Journaled::Other => Sat::Person,
         },
     }
 }
@@ -123,9 +124,23 @@ pub fn start(asked: Asked, found: Found) -> Start {
     }
 }
 
-/// Whether a session approval the journal holds counts in this sitting.
-pub fn counts(operator: bool, kept: bool) -> bool {
-    operator && kept
+/// Who gave a yes the journal holds.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum Giver {
+    Person,
+    /// Answered from a program's side: it was for that one call.
+    Program,
+    /// The line does not say: it is from before the mark, so a person's.
+    Unsaid,
+}
+
+/// Whether a session approval the journal holds counts in this sitting: an
+/// operator sits now, and it was not a program that gave it.
+pub fn counts(operator: bool, giver: Giver) -> bool {
+    match giver {
+        Giver::Person | Giver::Unsaid => operator,
+        Giver::Program => false,
+    }
 }
 
 /// Whether a `--resume` with no ID may pick a session: a person picks a
