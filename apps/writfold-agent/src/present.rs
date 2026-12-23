@@ -257,9 +257,7 @@ impl Present {
         let outcome = self.surface.take(input);
         self.typed(&outcome, screen);
         match outcome.clone() {
-            Outcome::Box(key) if self.offering(scene) => Ok(self.offer_key(&key)),
-            Outcome::Box(key) if self.reviewing(scene) => Ok(self.review_key(&key)),
-            Outcome::Box(key) => Ok(self.decide_key(key, scene)),
+            Outcome::Box(key) => Ok(self.box_key(key, scene)),
             Outcome::Menu(key) => {
                 let step = self.menu_key(key, scene);
                 self.answered_here(step, screen, size)
