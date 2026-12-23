@@ -13,15 +13,16 @@ import json
 import os
 import subprocess
 import sys
-import tempfile
 import threading
 import time
 
-AGENT = os.path.abspath(sys.argv[1])
-WRITFOLD = os.path.abspath(sys.argv[2])
+import own_home
+
+AGENT = own_home.binary(1)
+WRITFOLD = own_home.binary(2)
 HERE = os.path.dirname(os.path.abspath(__file__))
 TEXT = open(os.path.join(HERE, '..', 'src', 'provider', 'fixtures', 'text.sse'), 'rb').read()
-ROOT = tempfile.mkdtemp()
+ROOT = own_home.folder()
 KB = os.path.join(ROOT, 'kb')
 BIN = os.path.join(ROOT, 'bin')
 HOME = os.path.join(ROOT, 'home')
