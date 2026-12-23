@@ -40,7 +40,7 @@ and the diagram in the RFC's "The frame".
 - **The status box is three lines**, open on the right (#949): where
   the session is (the folder, the branch, `clean` or `N changed`, `ahead N`, `behind N`, and the
   session id at the right edge), then what it is (model, sign-in, mode, `ctx N%` with its meter,
-  agents, tasks, `owes:`, uncertain calls), then what it is doing (`»`) and its live keys. No line
+  what is left of the provider's limit (planned), agents, tasks, `owes:`, uncertain calls), then what it is doing (`»`) and its live keys. No line
   wraps. See [status.md](status.md).
 - **The place is read, never watched.** The state of the work tree is read after a call that can
   change it and when a turn ends, with a limit of two seconds, and never on a timer. `clean` is
@@ -70,6 +70,27 @@ Drawn in [agents.md](agents.md) and [status.md](status.md#tasks); the background
 - **Mail that waits is a flag before the words** (`✉ 1 · `), so cutting the words never cuts it.
 - **The same pair, in the same order, wherever an agent's cost is shown**: the row, the first row
   of an opened agent, and the last row of a finished spawn in the transcript (`time · tokens`).
+- **The rows are a table** (planned; today the words start right after the model). Left to right:
+  glyph, name, model, words, numbers. Each column has one left edge on every row, the numbers one
+  right edge.
+  - The model column holds what differs from main's model: `gpt-6.2-sol·high` on main's provider,
+    `kimi/k3.2-flash` on another. The cell is empty for main, for an agent on main's model and
+    effort, and for a task. The words start after the column on those rows too.
+  - It is as wide as its longest name, at most 26 cells, with two cells after it. When no agent of
+    the turn differs from main there is no column, and the rows are as they are without models.
+  - A name that is too long loses the end of its id: `openai/gpt-6.3…·high`. The provider and the
+    effort stay; the effort goes only when fewer than three letters of the id would be left.
+  - **Widths only grow during a turn.** They are taken over every agent of the turn, also one that
+    ended or is folded, so nothing moves when an agent ends or the focus scrolls. A spawn with a
+    longer name moves the words once. The same holds for the number columns and for a narrower form
+    once taken (see [Widths](#widths)). They are measured anew when main's turn ends and when the
+    terminal changes its size.
+  - The name column is 12 cells, and wider when a name needs it.
+  - A task's start stands right-aligned under the requests and the time together, its lines under
+    the tokens. With no agent in the list the tasks have only their own columns.
+
+  Drawn in [providers.md](providers.md#children), with a task in
+  [providers.md](providers.md#childrentasks).
 - **A background task is a row of the same list**, after the agents: its number, the command, and
   at the right edge when it started and how many lines it has written. It shows a time of day, not
   a count of seconds, because it outlives the turn and an idle session paints nothing.
@@ -156,12 +177,22 @@ Adding a tone needs an RFC change: the palette is closed on purpose.
 ## Meters and day cells
 
 From the [usage limits RFC](../rfcs/2026-12-22-usage-limits-and-activity.md); drawn in
-[usage.md](usage.md). The meters of a stated limit are planned (#881); the rest is built.
+[usage.md](usage.md). All of it is built.
 
 - **A meter is `▰▱`**, amber on faint, as the context meter is. It shows a share the provider
-  stated, or a share of counts the harness summed, and the row says which. No cell is lit at 0 and
+  stated, or a share of counts the harness summed, and the row says which. A limit's meter shows
+  what is **left** and empties (`38% left`); the context's shows what is used and fills. No cell is lit at 0 and
   all are lit only at 100%, so the meter never says "empty" or "full" unless the number does.
-  Colour marks no threshold.
+  Colour marks no threshold, but for what is left (next).
+- **The context meter fills, a limit's meter empties.** The context meter shows what is used. The
+  meter of a provider's limit shows what is **left**, and the words `38% left` always stand beside
+  it, so the two are never told apart by the cells alone. From 20% left the number and the cells are
+  in the warning tone, and at 0% the row is red with its reset. Planned, as is the next rule; drawn
+  in [providers.md](providers.md#usage).
+- **What is left always stands on the status line**, when it was stated: dim, for the longest window
+  of the session's provider (`weekly 38% left`). A shorter window with less than 20% left takes its
+  place. On a narrow line the dim form can give way, the yellow and the red form never do
+  ([the order](#widths), drawn in [providers.md](providers.md#status)).
 - **A day is one cell, and its level is always in its shape.** With tones: a square, small for
   the lower two quarters and large for the upper two, in four amber steps (`▪ ▪ ■ ■`). Without
   colour or in sixteen colours: a bar whose height is the quarter (`▁ ▃ ▅ ▇`). In ASCII: the digit
@@ -205,11 +236,35 @@ in [commands.md](commands.md#markdown), and the
 - **Drawn at 100 columns, holds at 60.** Transcript rows wrap by word under their own gutter; a
   refusal's parts wrap and are never cut. The prompt wraps by cell.
 - **No chrome row wraps.** In the status box the place line drops the session id, ahead and behind,
-  the folder down to its last name, then cuts the branch; the facts line drops the meter's cells
-  (`ctx N%` stays), then the agent count. `owes:`, `uncertain` and a warning are never dropped. The
-  last line drops whole hints from the right, never half a hint.
+  the folder down to its last name, then cuts the branch, and never drops a warning. The facts
+  line has its own order (next). The last line drops whole hints from the right, never half a hint.
+- **The facts line gives way in this order**, one step at a time, until it fits:
+  1. the cells of the context meter (`ctx N%` stays);
+  2. the way of paying: `Using ChatGPT plan`, `API key`;
+  3. the counts of agents and tasks, which are listed right under the box;
+  4. the dim share left: `weekly 38% left`;
+  5. `ctx N%`;
+  6. the mode;
+  7. the effort;
+  8. the model, cut from its end, then dropped.
+
+  The share left is dim, yellow from 20% left and red when used up, and a yellow or red one is never
+  dropped.
+
+  `owes:`, `uncertain`, and a yellow or red share left with its reset are never dropped; where they
+  alone do not fit, the line is cut at the edge. This list is the only place for the order. Step 4
+  and the place of step 2 are planned with several providers; until then the way of paying goes
+  between the mode and the effort.
 - **An agent row gives up its words, not its numbers** (#947). The words are cut, then the word `tokens` goes, then the request count. The time and the
   token count are whole from 40 columns, and the mail flag at every width.
+- **With a model column (planned) the rows give way in this order**, the same step for all rows:
+  1. the words, down to 10 cells;
+  2. the model's id, until the column is 12 cells;
+  3. the column shows the provider alone (`kimi`), and an empty cell then means main's provider;
+     where every agent is on main's provider the column goes;
+  4. the words `tokens` and `lines`;
+  5. the column;
+  6. the request count, below 48 columns.
 - **A box wraps inside its left edge**, and a command is never cut: the operator must see all of
   what they approve.
 - **`NO_COLOR` or a dumb terminal** writes no escape sequence. **A non-UTF-8 locale or

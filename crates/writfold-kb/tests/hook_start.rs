@@ -12,7 +12,7 @@ mod support;
 
 use serde_json::{Value, json};
 use std::path::Path;
-use support::{NOW, TestResult, World, git, world};
+use support::{NOW, TestResult, World, git, indexed, world};
 use writfold_kb::Verb;
 use writfold_kb::hook::{CONTEXT_LIMIT, HookEnv, HookOutput, run};
 use writfold_kb::plan::PlanVerb;
@@ -90,6 +90,7 @@ fn context(out: &HookOutput) -> TestResult<String> {
 fn start(w: &World, source: &str) -> TestResult<String> {
     let input = json!({"session_id": "s-new", "hook_event_name": "SessionStart",
                        "source": source, "cwd": w.code});
+    indexed(w)?;
     context(&hook(w, "session-start", &input))
 }
 

@@ -1,19 +1,53 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="876" height="344" viewBox="0 0 876 344" role="img" aria-label="The Limits section, when no limit was stated: No meter is drawn from nothing. The section keeps its place and says in one sentence why it is empty and where the numbers are. A refusal for the limit repeats the provider&#x27;s words.">
-<title>The Limits section, when no limit was stated: No meter is drawn from nothing. The section keeps its place and says in one sentence why it is empty and where the numbers are. A refusal for the limit repeats the provider&#x27;s words.</title>
-<rect width="876" height="344" rx="10" fill="#1A1917"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="876" height="1444" viewBox="0 0 876 1444" role="img" aria-label="What is left, when nothing was stated: No meter is drawn from nothing. The section keeps its place, says why it is empty and where the numbers are. A refusal for a limit repeats the provider&#x27;s words.">
+<title>What is left, when nothing was stated: No meter is drawn from nothing. The section keeps its place, says why it is empty and where the numbers are. A refusal for a limit repeats the provider&#x27;s words.</title>
+<rect width="876" height="1444" rx="10" fill="#1A1917"/>
 <g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="14" fill="#E8E4DA">
-<path d="M18 139.0h17M388 139.0H858" stroke="#3B3935"/>
-<path d="M18 249.0h17M606 249.0H858" stroke="#3B3935"/>
-<text y="55" xml:space="preserve"><tspan x="34.8" fill="#FAF8F2" font-weight="700">Limits</tspan><tspan x="614.4" fill="#918D84">OpenAI · Using ChatGPT plan</tspan></text>
-<text y="77" xml:space="preserve"><tspan x="34.8" fill="#918D84">No response in this session stated a limit or a reset time, so none is drawn.</tspan></text>
-<text y="99" xml:space="preserve"><tspan x="34.8" fill="#918D84">Your plan&#x27;s use, and the limit you set for this app: https://chatgpt.com/settings/usage</tspan></text>
-<text x="43.2" y="143" fill="#918D84" font-style="italic">after a request was refused for the limit</text>
-<text y="165" xml:space="preserve"><tspan x="34.8" fill="#FAF8F2" font-weight="700">Limits</tspan><tspan x="614.4" fill="#918D84">OpenAI · Using ChatGPT plan</tspan></text>
-<text y="187" xml:space="preserve"><tspan x="34.8" fill="#FF6B80">✗ request 19 of main refused:</tspan><tspan x="278.4" fill="#E8E4DA"> your ChatGPT plan&#x27;s limit, or the one set for Writfold, is reached</tspan></text>
-<text y="209" xml:space="preserve"><tspan x="34.8" fill="#918D84">No response stated when it resets. See https://chatgpt.com/settings/usage</tspan></text>
-<text x="43.2" y="253" fill="#918D84" font-style="italic">a statement from an earlier session, one of whose windows has ended</text>
-<text y="275" xml:space="preserve"><tspan x="34.8" fill="#FAF8F2" font-weight="700">Limits</tspan><tspan x="354.0" fill="#918D84">as OpenAI stated them in an earlier session · 21 Dec 22:10</tspan></text>
-<text y="297" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  5 hours   </tspan><tspan x="118.8" fill="#918D84">stated 21 Dec 22:10 · that window ended 22 Dec 03:10</tspan></text>
-<text y="319" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  7 days    </tspan><tspan x="118.8" fill="#E8B98A">▰▰▰▰</tspan><tspan x="152.4" fill="#66625B">▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱</tspan><tspan x="337.2" fill="#FAF8F2" font-weight="700">17%</tspan><tspan x="362.4" fill="#918D84"> used</tspan><tspan x="429.6" fill="#918D84">resets 27 Dec 09:00</tspan></text>
+<path d="M18 381.0h17M228 381.0H858" stroke="#3B3935"/>
+<path d="M18 667.0h17M211 667.0H858" stroke="#3B3935"/>
+<path d="M18 931.0h17M388 931.0H858" stroke="#3B3935"/>
+<path d="M18 1195.0h17M606 1195.0H858" stroke="#3B3935"/>
+<text y="55" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  Usage     ❯ Overview     Session     Models                    gpt-6.3-astra</tspan></text>
+<text y="77" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">────────────────────────────────────────────────────────────────────────────────</tspan></text>
+<text y="121" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  What is left</tspan></text>
+<text y="165" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  OpenAI      ChatGPT plan</tspan></text>
+<text y="187" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">    OpenAI&#x27;s Codex CLI knows what is left on a ChatGPT plan, and it is not</tspan></text>
+<text y="209" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">    installed.</tspan></text>
+<text y="231" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">    next: install it, then run codex login</tspan></text>
+<text y="253" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">    or see https://chatgpt.com/settings/usage</tspan></text>
+<text y="297" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  Today       7 requests  2.2M tokens</tspan></text>
+<text y="341" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">rows 1–11 of 37 · esc or q back</tspan></text>
+<text x="43.2" y="385" fill="#918D84" font-style="italic">Codex is not signed in</text>
+<text y="407" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  Usage     ❯ Overview     Session     Models                    gpt-6.3-astra</tspan></text>
+<text y="429" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">────────────────────────────────────────────────────────────────────────────────</tspan></text>
+<text y="473" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  What is left</tspan></text>
+<text y="517" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  OpenAI      ChatGPT plan</tspan></text>
+<text y="539" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">    Codex is installed and not signed in.</tspan></text>
+<text y="561" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">    next: run codex login, then press r here</tspan></text>
+<text y="583" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">    or see https://chatgpt.com/settings/usage</tspan></text>
+<text y="627" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  Today       7 requests  2.2M tokens</tspan></text>
+<text x="43.2" y="671" fill="#918D84" font-style="italic">Codex did not answer</text>
+<text y="693" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  Usage     ❯ Overview     Session     Models                    gpt-6.3-astra</tspan></text>
+<text y="715" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">────────────────────────────────────────────────────────────────────────────────</tspan></text>
+<text y="759" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  What is left</tspan></text>
+<text y="803" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  OpenAI      ChatGPT plan</tspan></text>
+<text y="825" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">    Codex 0.174.0 did not say (no answer in 5 s).</tspan></text>
+<text y="847" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">    see https://chatgpt.com/settings/usage</tspan></text>
+<text y="891" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  Today       7 requests  2.2M tokens</tspan></text>
+<text x="43.2" y="935" fill="#918D84" font-style="italic">after a request was refused for the limit</text>
+<text y="957" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  Usage     ❯ Overview     Session     Models                   gpt-6.3-astra · Using ChatGPT plan</tspan></text>
+<text y="979" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">────────────────────────────────────────────────────────────────────────────────────────────────────</tspan></text>
+<text y="1023" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  What is left</tspan></text>
+<text y="1067" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  ✗ request 19 of main refused: your ChatGPT plan&#x27;s limit, or the one set for Writfold, is reached</tspan></text>
+<text y="1089" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  OpenAI      ChatGPT plan</tspan></text>
+<text y="1111" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">    see https://chatgpt.com/settings/usage</tspan></text>
+<text y="1155" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  Today       7 requests  2.2M tokens</tspan></text>
+<text x="43.2" y="1199" fill="#918D84" font-style="italic">a statement from an earlier session, one of whose windows has ended</text>
+<text y="1221" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  Usage     ❯ Overview     Session     Models                       gpt-6.3-astra · OpenAI API key</tspan></text>
+<text y="1243" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">────────────────────────────────────────────────────────────────────────────────────────────────────</tspan></text>
+<text y="1287" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  What is left</tspan></text>
+<text y="1331" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  OpenAI      API key                   as OpenAI stated them with request 18 of main · 22 Dec 14:02</tspan></text>
+<text y="1353" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">    5 hours   stated 22 Dec 14:02 · that window ended 22 Dec 17:40</tspan></text>
+<text y="1375" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">    weekly    </tspan><tspan x="135.6" fill="#FAF8F2" font-weight="700">82% left</tspan><tspan x="219.6" fill="#E8B98A">▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰</tspan><tspan x="454.8" fill="#66625B">▱▱▱▱▱▱</tspan><tspan x="505.2" fill="#E8E4DA">  resets Sun 27 Dec 09:00</tspan></text>
+<text y="1419" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  Today       7 requests  2.2M tokens</tspan></text>
 </g>
 </svg>

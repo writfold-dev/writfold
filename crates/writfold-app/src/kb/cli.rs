@@ -40,6 +40,8 @@ pub const VERBS: &[&str] = &[
     "checker",
     "propose",
     "proposals",
+    "report",
+    "reports",
     "gate",
     "deliver",
     "plan",

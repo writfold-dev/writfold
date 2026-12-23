@@ -278,3 +278,9 @@ Those of "What is not documented". Each is a row of the probe's table.
   the gap since the agent's last request on each `usage` line, and the
   append-only property. Replaying every output item and moving the stable
   words first wait for a measurement with an API key (#990).
+- 23 December 2026: decision 3 is built in #912 without waiting for a
+  measurement, for its first reason (item 14). The items are sent back only
+  to the provider, account and model that made them, which a digest beside
+  each response says; on another, or a refusal, they are dropped, and a
+  refused request is sent once more without them. Decision 4 (the words
+  first in `input`) stays with #990.

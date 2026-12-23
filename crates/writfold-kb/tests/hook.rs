@@ -5,7 +5,7 @@ mod support;
 
 use serde_json::{Value, json};
 use std::path::{Path, PathBuf};
-use support::{NOW, TestResult, World, world};
+use support::{NOW, TestResult, World, indexed, world};
 use writfold_kb::Verb;
 use writfold_kb::hook::{CONTEXT_LIMIT, HookEnv, HookOutput, cap, run};
 use writfold_kb::write::Write;
@@ -75,6 +75,7 @@ fn draft(w: &World, session: &str) -> TestResult<Value> {
 #[test]
 fn session_start_injects_the_brief() -> TestResult {
     let w = world(&[])?;
+    indexed(&w)?;
     let out = hook(&w, "session-start", &start(&w.kb.join("harbor/log")));
     assert_eq!(out.stderr, "");
     golden("hook-session-start.txt", &context(&out)?)
@@ -83,6 +84,7 @@ fn session_start_injects_the_brief() -> TestResult {
 #[test]
 fn session_start_delivers_the_thirteenth_line_or_names_the_omission() -> TestResult {
     let w = world(&[])?;
+    indexed(&w)?;
     std::fs::write(state(&w).join("current-run"), format!("{RUN}\n"))?;
     let path = format!("runs/{RUN}/checkpoint.md");
     let stop = "STOP: migrations are blocked";
@@ -105,6 +107,7 @@ fn session_start_delivers_the_thirteenth_line_or_names_the_omission() -> TestRes
 #[test]
 fn drafts_from_stop_compaction_and_end_then_confirm() -> TestResult {
     let w = world(&[])?;
+    indexed(&w)?;
     std::fs::write(state(&w).join("current-run"), format!("{RUN}\n"))?;
     let pre = hook(
         &w,

@@ -121,15 +121,16 @@ pub fn attribute(changes: &[Landed], complete: bool, write: bool, contained: boo
 
 `could` is false exactly when the command was contained and the place was
 bound read-only for it: any place when it did not ask to write, and
-`Reserved` always. `own` is today's answer over the changes for which
+`Reserved` always (`Unguarded`, below, is neither). `own` is today's answer over the changes for which
 `could` holds; `elsewhere` counts the others.
 
 Laws (`proofs/Calculus/Run.lean`), to prove before any wiring:
 
-- `contained_readonly_never_violates`: contained and not `write` gives
-  `own ≠ .violation`, whatever changed.
+- `contained_readonly_never_violates`: contained, not `write` and no change
+  `Unguarded` gives `own` = clean (or unknown from a gap), whatever changed.
 - `contained_reserved_set_aside`: contained, and every change `Reserved`,
   gives `own ≠ .violation` and `elsewhere = changes.length`.
+- `unguarded_never_set_aside`: an `Unguarded` change is a violation.
 - `uncontained_as_before`: not contained gives `elsewhere = 0` and `own`
   equal to the answer of the function as it is today. A command that ran
   outside the sandbox is judged exactly as now.
@@ -143,7 +144,20 @@ Laws (`proofs/Calculus/Run.lean`), to prove before any wiring:
   write, a change to a tool root is set aside like any other.
 
 Mutants: `contained-ignored` (always judges as uncontained),
-`elsewhere-counted`, `reserved-could`, `uncontained-set-aside`.
+`elsewhere-counted`, `reserved-could`, `uncontained-set-aside`,
+`unguarded-set-aside`.
+
+**What the sandbox leaves writable** (found while wiring, 23 December 2026).
+"Read-only for it" is not the same as "reserved, or no write". Four places a
+call may not change are writable all the same, and `Reserved` or `Granted`
+alone would set a real violation aside: a nested repository's `.git` (only
+the top one is bound read-only); a `.git` or `.writfold/` that did not exist
+when the command started (nothing to bind); a KB below a folder the command
+renamed away; and a folder a call asked to write by name without asking to
+write the tree. The host says so with a fourth `Landed`, `Unguarded`: it
+`could`, and it is a violation. `Reserved` means a reserved place the sandbox
+did bind. A call with a folder to write never stands on the last command's
+inventory. The signatures above are as decided.
 
 **What the result says.** Changes set aside are still shown, on a line of
 their own, and never as the command's:

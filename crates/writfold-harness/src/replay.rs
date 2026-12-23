@@ -67,6 +67,7 @@ pub fn replay_in(
 #[derive(Default)]
 struct Memory {
     said: BTreeMap<AgentId, String>,
+    items: BTreeMap<AgentId, (Vec<String>, String)>,
 }
 
 impl Memory {
@@ -97,7 +98,12 @@ impl Memory {
             Event::ModelDone { agent } => self.close(*agent, &[], model),
             Event::ModelFailed { agent, .. } => {
                 self.said.remove(agent);
+                self.items.remove(agent);
             }
+            Event::ModelItems { agent, items, mark } => {
+                self.items.insert(*agent, (items.clone(), mark.clone()));
+            }
+            Event::ItemsDropped { agent, .. } => model.recall(*agent, Past::Dropped),
             Event::Tick { .. }
             | Event::Prompt { .. }
             | Event::Attach(..)
@@ -139,7 +145,14 @@ impl Memory {
 
     fn close(&mut self, agent: AgentId, calls: &[Wanted], model: &mut dyn Model) {
         let text = self.said.remove(&agent).unwrap_or_default();
-        model.recall(agent, Past::Said { text: &text, calls });
+        let held = self.items.remove(&agent);
+        let items = (held.as_ref()).map(|(items, mark)| (items.as_slice(), mark.as_str()));
+        let said = Past::Said {
+            text: &text,
+            calls,
+            items,
+        };
+        model.recall(agent, said);
     }
 
     /// What the engine told the model's adapter. The adapter's own answer
@@ -183,6 +196,8 @@ impl Memory {
     /// The journal stopped inside a response: its text was shown, so it is
     /// kept.
     fn end(&mut self, model: &mut dyn Model) {
+        // Items without the calls they asked for cannot be sent back.
+        self.items.clear();
         for agent in self.said.keys().copied().collect::<Vec<_>>() {
             self.close(agent, &[], model);
         }

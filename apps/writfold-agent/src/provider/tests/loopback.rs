@@ -6,12 +6,15 @@ use std::sync::{Arc, Mutex};
 
 pub struct Reply {
     pub status: u16,
+    /// Whole header lines beside the usual ones.
+    pub head: String,
     pub body: Vec<u8>,
 }
 
 pub fn ok(body: &str) -> Reply {
     Reply {
         status: 200,
+        head: String::new(),
         body: body.as_bytes().to_vec(),
     }
 }
@@ -45,8 +48,8 @@ pub fn serve(replies: Vec<Reply>) -> (String, Arc<Mutex<Vec<String>>>) {
                 log.push(String::from_utf8_lossy(&raw).into_owned());
             }
             let head = format!(
-                "HTTP/1.1 {} X\r\nContent-Type: text/event-stream\r\nConnection: close\r\n\r\n",
-                reply.status
+                "HTTP/1.1 {} X\r\nContent-Type: text/event-stream\r\nConnection: close\r\n{}\r\n",
+                reply.status, reply.head
             );
             let _ = socket.write_all(head.as_bytes());
             let _ = socket.write_all(&reply.body);

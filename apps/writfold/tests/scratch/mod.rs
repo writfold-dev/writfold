@@ -13,8 +13,14 @@ pub struct Dir(PathBuf);
 
 impl Dir {
     pub fn new(tag: &str) -> std::io::Result<Dir> {
+        Dir::under(&std::env::temp_dir(), tag)
+    }
+
+    /// The same, under `root`: for a test whose folder must share a file
+    /// system with something it links.
+    pub fn under(root: &Path, tag: &str) -> std::io::Result<Dir> {
         let n = NEXT.fetch_add(1, Ordering::Relaxed);
-        let at = std::env::temp_dir().join(format!("writfold-{tag}-{}-{n}", std::process::id()));
+        let at = root.join(format!("writfold-{tag}-{}-{n}", std::process::id()));
         let _ = std::fs::remove_dir_all(&at);
         std::fs::create_dir_all(&at)?;
         Ok(Dir(at))

@@ -113,9 +113,10 @@ theorem reach_cover_is_partial (worker : Worker) (held : Grants) (c : Tri)
   all_goals (try simp_all)
   all_goals (refine ⟨fun hw => ?_, fun hn => ?_⟩ <;> simp_all)
 
-/-- Where one observed change landed. -/
+/-- Where one observed change landed. `unguarded`: a place the call may not
+change that its sandbox left writable all the same. -/
 inductive Landed where
-  | granted | outside | reserved
+  | granted | outside | reserved | unguarded
   deriving DecidableEq
 
 inductive Attribution where
@@ -128,7 +129,7 @@ inductive Attribution where
 /-- A change the command was not entitled to make. -/
 def Violates (write : Bool) : Landed → Prop
   | .granted => write = false
-  | .outside | .reserved => True
+  | .outside | .reserved | .unguarded => True
 
 instance (write : Bool) (l : Landed) : Decidable (Violates write l) := by
   cases l <;> unfold Violates <;> infer_instance
@@ -140,29 +141,127 @@ def attribution (changes : List Landed) (complete write : Bool) : Attribution :=
   else if changes = [] then .clean
   else .changed changes.length
 
-/-- A violating change is a violation even if the inventory is incomplete. -/
-theorem violation_survives_gap (changes : List Landed) (complete write : Bool) (l : Landed)
-    (hl : l ∈ changes) (hv : Violates write l) : attribution changes complete write = .violation := by
-  have : changes.any (fun l => decide (Violates write l)) = true :=
-    List.any_eq_true.mpr ⟨l, hl, decide_eq_true hv⟩
-  simp [attribution, this]
+/-- Whether the command could have made a change there. Containment binds
+read-only what a call may not change, `unguarded` apart. -/
+def could (contained write : Bool) : Landed → Bool
+  | .unguarded => true
+  | .reserved => !contained
+  | .granted | .outside => !contained || write
+
+/-- A command could not have made a change exactly when it was contained,
+its sandbox did guard the place, and it was read-only for it: the call did not
+ask to write, or the place is reserved. -/
+theorem could_not_exactly_when (contained write : Bool) (l : Landed) :
+    could contained write l = false ↔
+      contained = true ∧ l ≠ .unguarded ∧ (write = false ∨ l = .reserved) := by
+  cases contained <;> cases write <;> cases l <;> simp [could]
+
+/-- What the command is told of: its own changes judged, and how many were
+made by someone else. -/
+structure Attributed where
+  own : Attribution
+  elsewhere : Nat
+  deriving DecidableEq
+
+def attributed (changes : List Landed) (complete write contained : Bool) : Attributed :=
+  ⟨attribution (changes.filter (could contained write)) complete write,
+    (changes.filter (fun l => !could contained write l)).length⟩
+
+/-- A violating change the command could have made is a violation even if
+the inventory is incomplete. -/
+theorem violation_survives_gap (changes : List Landed) (complete write contained : Bool)
+    (l : Landed) (hl : l ∈ changes) (hc : could contained write l = true)
+    (hv : Violates write l) : (attributed changes complete write contained).own = .violation := by
+  have : (changes.filter (could contained write)).any (fun l => decide (Violates write l)) = true :=
+    List.any_eq_true.mpr ⟨l, List.mem_filter.mpr ⟨hl, hc⟩, decide_eq_true hv⟩
+  simp [attributed, attribution, this]
+
+/-- A change where containment failed to guard is never set aside. -/
+theorem unguarded_never_set_aside (changes : List Landed) (complete write contained : Bool)
+    (h : Landed.unguarded ∈ changes) :
+    (attributed changes complete write contained).own = .violation :=
+  violation_survives_gap changes complete write contained .unguarded h rfl (by simp [Violates])
 
 /-- A declared tool root is bound read-only and is `Landed.outside` to the
-call: a change observed there is a violation, whatever else was observed. -/
-theorem readonly_root_never_written (changes : List Landed) (complete write : Bool)
-    (h : Landed.outside ∈ changes) : attribution changes complete write = .violation :=
-  violation_survives_gap changes complete write .outside h (by simp [Violates])
+call: for a call that may write, or runs uncontained, a change observed
+there is a violation, whatever else was observed. -/
+theorem readonly_root_never_written (changes : List Landed) (complete write contained : Bool)
+    (hw : write = true ∨ contained = false) (h : Landed.outside ∈ changes) :
+    (attributed changes complete write contained).own = .violation :=
+  violation_survives_gap changes complete write contained .outside h
+    (by rcases hw with rfl | rfl <;> simp [could]) (by simp [Violates])
 
 /-- A command is reported as having changed nothing only from a complete
-inventory with no change in it. -/
-theorem clean_needs_complete (changes : List Landed) (complete write : Bool)
-    (h : attribution changes complete write = .clean) : complete = true ∧ changes = [] := by
-  unfold attribution at h
+inventory with no change it could have made in it. -/
+theorem clean_needs_complete (changes : List Landed) (complete write contained : Bool)
+    (h : (attributed changes complete write contained).own = .clean) :
+    complete = true ∧ ∀ l ∈ changes, could contained write l = false := by
+  simp only [attributed, attribution] at h
   split at h; · cases h
   split at h; · cases h
   split at h
-  · rename_i _ hc hn; exact ⟨by simpa using hc, hn⟩
+  · rename_i _ hc hn
+    refine ⟨by simpa using hc, fun l hl => ?_⟩
+    simpa using List.filter_eq_nil_iff.mp hn l hl
   · cases h
+
+/-- A contained command that did not ask to write is blamed for nothing:
+whatever changed meanwhile, it changed nothing, or what it did is unknown. -/
+theorem contained_readonly_never_violates (changes : List Landed) (complete : Bool)
+    (h : Landed.unguarded ∉ changes) :
+    (attributed changes complete false true).own =
+      if complete then .clean else .unknown := by
+  have : changes.filter (could true false) = [] := by
+    refine List.filter_eq_nil_iff.mpr fun l hl => ?_
+    cases l
+    case unguarded => exact absurd hl h
+    all_goals simp [could]
+  cases complete <;> simp [attributed, attribution, this]
+
+/-- A change to a guarded reserved place is set aside for a contained
+command, a writer included: it is nothing of the command's and is counted as
+someone else's. -/
+theorem contained_reserved_set_aside (changes : List Landed) (complete write : Bool)
+    (h : ∀ l ∈ changes, l = .reserved) :
+    (attributed changes complete write true).own ≠ .violation ∧
+      (attributed changes complete write true).elsewhere = changes.length := by
+  have no : ∀ l ∈ changes, could true write l = false := by
+    intro l hl; rw [h l hl]; rfl
+  have own : changes.filter (could true write) = [] :=
+    List.filter_eq_nil_iff.mpr fun l hl => by simp [no l hl]
+  have other : changes.filter (fun l => !could true write l) = changes :=
+    List.filter_eq_self.mpr fun l hl => by simp [no l hl]
+  cases complete <;> simp [attributed, attribution, own, other]
+
+/-- Without containment nothing is set aside. -/
+theorem uncontained_as_before (changes : List Landed) (complete write : Bool) :
+    attributed changes complete write false = ⟨attribution changes complete write, 0⟩ := by
+  have all : ∀ l, could false write l = true := by intro l; cases l <;> rfl
+  have own : changes.filter (could false write) = changes :=
+    List.filter_eq_self.mpr fun l _ => all l
+  have none : changes.filter (fun l => !could false write l) = [] :=
+    List.filter_eq_nil_iff.mpr fun l _ => by simp [all]
+  simp [attributed, own, none]
+
+/-- A list splits into what a test keeps and what it does not, with nothing
+lost. -/
+theorem split_length {α : Type} (p : α → Bool) (l : List α) :
+    (l.filter p).length + (l.filter (fun x => !p x)).length = l.length := by
+  induction l with
+  | nil => rfl
+  | cons x rest ih => cases h : p x <;> simp [List.filter_cons, h] <;> omega
+
+/-- What is set aside is never in the command's count: the two add up to
+what was observed. -/
+theorem elsewhere_never_counted (changes : List Landed) (complete write contained : Bool) (n : Nat)
+    (h : (attributed changes complete write contained).own = .changed n) :
+    n + (attributed changes complete write contained).elsewhere = changes.length := by
+  simp only [attributed, attribution] at h ⊢
+  split at h; · cases h
+  split at h; · cases h
+  split at h; · cases h
+  cases h
+  exact split_length (could contained write) changes
 
 /-- Which door a gate's command is started from. -/
 inductive Door where

@@ -71,8 +71,8 @@ fn session_start_injects_what_the_hook_prints_and_opens_the_ledger() -> TestResu
         now: Some(AT),
         home: std::env::var_os("HOME").map(PathBuf::from),
     };
-    // Once to build the index, so both packets read it fresh.
-    writfold_kb::hook::run("session-start", &input.to_string(), &env);
+    // Built here, not by a first hook call: both packets read it fresh.
+    indexed(&at)?;
     let hook = writfold_kb::hook::run("session-start", &input.to_string(), &env);
     let printed = skill_sites::start_packet(&hook.stdout).ok_or("the hook printed no packet")?;
     let mut policy = CorePolicy::open(&at, &at, "s1", Some(AT))?;
@@ -83,7 +83,9 @@ fn session_start_injects_what_the_hook_prints_and_opens_the_ledger() -> TestResu
         .iter()
         .map(|row| row.text.as_str())
         .collect();
-    assert_eq!(texts, [printed.as_str()]);
+    // The hook's packet, then when to draft a report (#889).
+    let wanted = format!("{printed}\n{}", skill_sites::REPORTING);
+    assert_eq!(texts, [wanted.as_str()]);
     assert!(started.injected.iter().all(|row| row.required));
     let path = ledger::path(&policy.ws, "s1").ok_or("no ledger path")?;
     assert!(path.is_file(), "{} was not opened", path.display());

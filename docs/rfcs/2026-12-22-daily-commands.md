@@ -152,6 +152,7 @@ In menu order. *Runs while busy* means while a turn runs or a request waits.
 | `/kb WORDS` | block | one reading Core verb, for the operator | yes | [#857](https://github.com/writfold-dev/writfold/issues/857) |
 | `/approvals` | block | built | yes | |
 | `/model` | list | sets the model and its effort | yes; applies at the next request | [#848](https://github.com/writfold-dev/writfold/issues/848) |
+| `/reports` | list | report drafts; Enter shows one in its box | yes | [#890](https://github.com/writfold-dev/writfold/issues/890) |
 | `/resume` | list | ends this session, opens an earlier one | no | [#849](https://github.com/writfold-dev/writfold/issues/849) |
 | `/tree` | list | continues from before an earlier prompt | no | [#855](https://github.com/writfold-dev/writfold/issues/855) |
 | `/compact` | act | cuts the context now | no | [#854](https://github.com/writfold-dev/writfold/issues/854) |

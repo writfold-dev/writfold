@@ -26,6 +26,7 @@ mod policy_pin;
 pub mod repos;
 pub mod runs;
 pub mod stale;
+mod stale_assets;
 mod stale_fresh;
 pub mod status;
 pub mod timeline;
@@ -41,7 +42,7 @@ use crate::error::Result;
 use crate::index::query::{self, Edge, Rec};
 use crate::layout::Kind;
 use crate::session::Session;
-use crate::time;
+use crate::time::Aged;
 use rusqlite::OptionalExtension;
 
 /// Shared by every unknown answer.
@@ -110,11 +111,12 @@ pub fn record_row_with(
     judged: Option<&crate::vocab::places::Judged>,
 ) -> Row {
     let mut flags = Vec::new();
-    if rec.kind == "asset"
-        && let Some(verified) = rec.field("verified_at")
-        && time::expired(&verified, rec.field("ttl").as_deref(), session.now) == Some(true)
-    {
-        flags.push("past-ttl".to_owned());
+    if rec.kind == "asset" {
+        match stale_assets::aged(rec, session.now) {
+            Aged::Past => flags.push("past-ttl".to_owned()),
+            Aged::Unverifiable(_) => flags.push("unverifiable".to_owned()),
+            Aged::Fresh | Aged::NotJudged => {}
+        }
     }
     if let (Some(successor), Some("superseded")) =
         (rec.field("superseded_by"), rec.status.as_deref())

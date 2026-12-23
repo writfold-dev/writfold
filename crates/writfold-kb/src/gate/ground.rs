@@ -166,7 +166,8 @@ fn token(cx: &Context<'_, '_>, reference: &str, path: Option<&str>) -> Result<Re
         true => tokens(r),
         false => locator(r, 1).into_iter().collect(),
     };
-    let found_verdicts = verdicts(cx, read, path.unwrap_or("weft"))?;
+    // A reference written in no file is filed under itself.
+    let found_verdicts = verdicts(cx, read, path.unwrap_or(r))?;
     let not_fresh = (found_verdicts.iter())
         .filter(|c| c.verdict != Verdict::Fresh)
         .count();

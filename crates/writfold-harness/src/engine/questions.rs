@@ -185,6 +185,8 @@ impl Engine {
             | Event::Attach(..)
             | Event::Verdict { .. }
             | Event::ModelText { .. }
+            | Event::ModelItems { .. }
+            | Event::ItemsDropped { .. }
             | Event::ModelCall { .. }
             | Event::ModelCalls { .. }
             | Event::ModelUsage { .. }

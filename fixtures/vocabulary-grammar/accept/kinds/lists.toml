@@ -1,0 +1,21 @@
+schema = "writfold-asset-kind/1"
+kind = "lists"
+description = "Lists, and names of assets"
+
+[field.tags]
+type = "list"
+items = "string"
+enum = ["frontend", "backend"]
+
+[field.ports]
+type = "list"
+items = "integer"
+minimum = 1
+
+[field.steward]
+type = "ref"
+to = ["lists", "team/lead"]
+
+[field.after]
+type = "list"
+items = "ref"

@@ -21,10 +21,22 @@ pub enum ModelStep {
     /// Tokens the provider reported for this response. Order does not
     /// matter: it is accounting, not a turn input.
     Usage(crate::event::Used),
+    /// The limits this response stated; before its [`ModelStep::Usage`].
+    Stated(Box<crate::event::Stated>),
     /// The response failed or ended early. No call from it is run; the turn
     /// is interrupted, never settled.
     Failed(String),
     Done,
+    /// The response's output items, to be journaled with it (#912).
+    Items {
+        items: Vec<String>,
+        mark: String,
+    },
+    /// Kept items are not sent again, and why.
+    Dropped(String),
+    /// Nothing was answered: the kept items were refused and are gone.
+    /// The request is built again, asked of the site again and sent.
+    Again(String),
 }
 
 /// One thing that passed between the engine and a model in an earlier
@@ -34,7 +46,14 @@ pub enum Past<'a> {
     /// What a request carried to the model.
     Released(&'a [Released]),
     /// What a completed response said, with the calls it asked for.
-    Said { text: &'a str, calls: &'a [Wanted] },
+    Said {
+        text: &'a str,
+        calls: &'a [Wanted],
+        /// The response's output items and their mark, when journaled.
+        items: Option<(&'a [String], &'a str)>,
+    },
+    /// The agent's kept output items stopped being sent here.
+    Dropped,
 }
 
 /// A model. It sees only what was released to it.
@@ -56,6 +75,10 @@ pub trait Model: Send {
     /// files, as the host pinned them for this session. A cut or a rewind
     /// never drops it.
     fn brief(&mut self, _row: &str) {}
+
+    /// Leave `tool` out of the list the model is offered (#892). The host
+    /// refuses it all the same.
+    fn withhold(&mut self, _tool: &str) {}
 
     /// The model and effort the session is on; `None` for a model that has
     /// no names to choose.

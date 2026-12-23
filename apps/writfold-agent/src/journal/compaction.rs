@@ -16,7 +16,7 @@ pub(super) fn encode(event: &Event) -> Option<Value> {
     } else if let Event::Digested { agent, digest } = event {
         json!({"digested": {"agent": agent.0, "text": digest.text.as_ref().ok(),
                             "none": digest.text.as_ref().err(),
-                            "used": digest.used.map(|used| usage(agent.0, &used))}})
+                            "used": digest.used.map(|used| usage(agent.0, &used, None))}})
     } else if let Event::Cut { agent, cut } = event {
         let how = match cut {
             Cut::Done {

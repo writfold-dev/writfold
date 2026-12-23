@@ -68,7 +68,7 @@ impl Present {
             self.ask.hits.clear();
             self.surface.set_box(None);
             self.shared.set_box(false, false);
-            return Ok(0);
+            return Ok(self.paint_review(room, size));
         };
         if self.ask.boxed.is_none() {
             self.ring(scene, front, screen)?;

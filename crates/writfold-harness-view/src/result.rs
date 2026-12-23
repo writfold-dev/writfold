@@ -25,6 +25,9 @@ use writfold_harness::{
     tool::{Coverage, Receipt},
 };
 
+/// How the source of a `report` result starts: `report:<id>`.
+const DRAFT: &str = "report:";
+
 /// Cells of an edit row's line number.
 const NUMBER: usize = 6;
 
@@ -148,7 +151,12 @@ pub fn receipt(trailer: &str, did: &[Did], failed: bool, edit: bool) -> Option<(
     // A new file's extent is its lines, already said.
     let new = did.iter().any(|did| matches!(did, Did::Created { .. }));
     if let Some(source) = parsed.source.as_deref().filter(|_| !new && !answer) {
-        fields.push(extent(source).to_owned());
+        // A draft's source is the draft; what the operator needs is that it
+        // stayed, and where to read it.
+        match source.starts_with(DRAFT) {
+            true => fields.push("kept on this machine, not sent \u{b7} /reports".to_owned()),
+            false => fields.push(extent(source).to_owned()),
+        }
     }
     if let Coverage::Partial { left } = parsed.coverage {
         fields.push(format!("{left} {} left", plural(left)));
