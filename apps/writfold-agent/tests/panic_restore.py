@@ -46,6 +46,18 @@ def read_until(fd, wanted, seconds):
     return got
 
 
+def ended_by(pid, deadline):
+    """Whether `pid` ended by `deadline`. A process's files close before it
+    can be waited for, so one look after the terminal closes can be too
+    early on a busy machine (#1144)."""
+    while True:
+        if os.waitpid(pid, os.WNOHANG) != (0, 0):
+            return True
+        if time.time() >= deadline:
+            return False
+        time.sleep(0.01)
+
+
 def check(name, ok, shown=b''):
     print(('ok   ' if ok else 'FAIL ') + name)
     if not ok:
@@ -98,9 +110,8 @@ def faulted(mode):
             os.execv(PROBE, [PROBE, mode, kb])
         began = time.time()
         after = read_until(fd, b'never', 8)
-        ended = os.waitpid(pid, os.WNOHANG)
-        check(f'{mode}: the process ended', ended != (0, 0), after)
-        check(f'{mode}: and promptly', time.time() - began < 9, after)
+        check(f'{mode}: the process ended', ended_by(pid, began + 9), after)
+        check(f'{mode}: and promptly', time.time() - began < 9.1, after)
         check(f'{mode}: the terminal is given back',
               all(seq in after for seq in RESTORE), after)
         check(f'{mode}: restored before the draft was begun',

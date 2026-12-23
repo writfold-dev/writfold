@@ -33,7 +33,25 @@ pub(super) struct Asking {
     pub now: u64,
 }
 
+impl Asking {
+    /// Whether no input came for `ms`.
+    pub fn idle(&self, ms: u64) -> bool {
+        self.now.saturating_sub(self.last_input) >= ms
+    }
+}
+
 impl Present {
+    /// A key for whichever box is in front.
+    pub(super) fn box_key(&mut self, key: decide::Key, scene: &Scene) -> Step {
+        if self.offering(scene) {
+            return self.offer_key(&key);
+        }
+        if self.reviewing(scene) {
+            return self.review_key(&key);
+        }
+        self.decide_key(key, scene)
+    }
+
     /// A key for the box: moving and typing answer nothing.
     pub(super) fn decide_key(&mut self, key: decide::Key, scene: &Scene) -> Step {
         let Some(boxed) = self.ask.boxed.as_mut() else {
@@ -68,7 +86,13 @@ impl Present {
             self.ask.hits.clear();
             self.surface.set_box(None);
             self.shared.set_box(false, false);
-            return Ok(self.paint_review(room, size));
+            // The first start's box, then a report's.
+            let offered = self.paint_offer(room, size);
+            return Ok(if offered > 0 {
+                offered
+            } else {
+                self.paint_review(room, size)
+            });
         };
         if self.ask.boxed.is_none() {
             self.ring(scene, front, screen)?;
@@ -124,7 +148,7 @@ impl Present {
         ask: &writfold_harness_view::scene::AskRow,
         screen: &mut Inline<W>,
     ) -> io::Result<()> {
-        let idle = self.ask.now.saturating_sub(self.ask.last_input) >= IDLE_MS;
+        let idle = self.ask.idle(IDLE_MS);
         if !idle || std::env::var_os("WRITFOLD_BELL").is_some_and(|v| v == "0") {
             return Ok(());
         }

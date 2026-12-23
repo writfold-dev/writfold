@@ -31,6 +31,7 @@ pub mod list;
 pub mod live;
 pub mod markdown;
 pub mod models;
+pub mod offer_box;
 pub mod openview;
 pub mod picker;
 pub mod refusal;

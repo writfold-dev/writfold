@@ -1,0 +1,248 @@
+//! The box of the first start in a project (#1062): the programs found, every
+//! folder a yes would show, and three ways on. It starts on No, and Yes
+//! waits until the last row was on the screen. Every name is in full.
+use crate::{
+    decide::{self, Key, Painted},
+    layout::{self, Room},
+    line::{Fill, Line, Tone},
+};
+
+/// The rows of the screen the box and the status lines take besides the
+/// window.
+const AROUND: usize = 14;
+/// The fewest rows shown at once.
+const LEAST: usize = 3;
+/// The cells of a row's name.
+const NAME: usize = 12;
+
+/// What the operator chose. `Later` adds nothing and keeps nothing.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum Choice {
+    Yes,
+    No,
+    Later,
+}
+
+/// What the box says.
+#[derive(Clone, Debug, Default)]
+pub struct Offer {
+    /// The programs of one folder, and that folder.
+    pub programs: Vec<(String, String)>,
+    /// What a yes shows.
+    pub folders: Vec<String>,
+    /// How many folders are shown already.
+    pub already: usize,
+    /// What the registry brings, when it is among the folders.
+    pub also: Option<String>,
+    /// What may not be shown, a sentence each.
+    pub left_out: Vec<String>,
+    /// Where the reader is.
+    pub reading: Reading,
+}
+
+/// How far the rows were read, and the focused answer.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct Reading {
+    focus: Option<usize>,
+    scroll: usize,
+    seen_end: bool,
+    /// Something was typed that is no answer: a prompt, maybe, so no letter
+    /// or Enter answers until an arrow or a press says the box is meant.
+    typing: bool,
+}
+
+impl Offer {
+    /// The focused option: No until a key moves it.
+    fn at(&self) -> usize {
+        self.reading.focus.unwrap_or(1)
+    }
+
+    fn chosen(&self, at: usize) -> Option<Choice> {
+        match at {
+            0 if self.reading.seen_end => Some(Choice::Yes),
+            1 => Some(Choice::No),
+            _ => None,
+        }
+    }
+
+    fn on(&mut self, at: usize) {
+        if at < 2 {
+            self.reading.focus = Some(at);
+        }
+    }
+
+    /// Take one key. No letter or digit answers by itself.
+    pub fn key(&mut self, key: &Key) -> Option<Choice> {
+        match key {
+            Key::Up | Key::Down | Key::Click(_) => self.reading.typing = false,
+            Key::Yes | Key::No | Key::Char('y' | 'n') | Key::Digit(_) | Key::Enter
+                if self.reading.typing =>
+            {
+                return None;
+            }
+            Key::Char('y' | 'n') => {}
+            Key::Char(_) | Key::Backspace => {
+                self.reading.typing = true;
+                self.reading.focus = Some(1);
+            }
+            _ => {}
+        }
+        match key {
+            Key::Enter => return self.chosen(self.at()),
+            Key::Esc => return Some(Choice::Later),
+            // The terminal sends letters; what they mean is the box's to say.
+            Key::Yes | Key::Char('y') => self.on(0),
+            Key::No | Key::Char('n') => self.on(1),
+            Key::Digit(n) => self.on(usize::from(*n).wrapping_sub(1)),
+            Key::Up if self.at() > 0 => self.on(0),
+            Key::Up => self.reading.scroll = self.reading.scroll.saturating_sub(1),
+            Key::Down if !self.reading.seen_end => {
+                self.reading.scroll = self.reading.scroll.saturating_add(1);
+            }
+            Key::Down => self.on(1),
+            Key::Click(at) if *at == self.at() => return self.chosen(*at),
+            Key::Click(at) => self.on(*at),
+            Key::Left
+            | Key::Right
+            | Key::Next
+            | Key::Prev
+            | Key::Other
+            | Key::Char(_)
+            | Key::Backspace
+            | Key::Shorter
+            | Key::Longer => {}
+        }
+        None
+    }
+
+    /// The rows between the question and the answers.
+    fn rows(&self, width: usize, room: Room) -> Vec<Line> {
+        let named = width.saturating_sub(NAME).max(1);
+        let mut rows = Vec::new();
+        let mut put = |name: &str, value: &str, path: bool| {
+            let parts: Vec<(bool, String)> = if path {
+                (decide::command_lines(value, named, room.measure).into_iter())
+                    .map(|row| (row.wrapped, row.text))
+                    .collect()
+            } else {
+                let wrapped = layout::wrap(&decide::escape(value), named, room.measure);
+                wrapped.into_iter().map(|row| (false, row)).collect()
+            };
+            for (index, (wrapped, text)) in parts.into_iter().enumerate() {
+                let name = match (index, wrapped) {
+                    (0, _) => format!("{name:<NAME$}"),
+                    (_, true) => format!("{:>NAME$}", "┆ "),
+                    (_, false) => " ".repeat(NAME),
+                };
+                rows.push(gutter(&[(Tone::Dim, &name), (Tone::Plain, &text)]));
+            }
+        };
+        for (at, (names, folder)) in self.programs.iter().enumerate() {
+            let head = if at == 0 { "programs" } else { "" };
+            put(head, &format!("{names}   {folder}"), true);
+        }
+        for (at, folder) in self.folders.iter().enumerate() {
+            put(if at == 0 { "folders" } else { "" }, folder, true);
+        }
+        match self.already {
+            0 => {}
+            1 => put("already", "1 folder is shown already", false),
+            n => put("already", &format!("{n} folders are shown already"), false),
+        }
+        if let Some(also) = &self.also {
+            put("also", also, false);
+        }
+        for (at, says) in self.left_out.iter().enumerate() {
+            put(if at == 0 { "left out" } else { "" }, says, false);
+        }
+        put(
+            "to undo",
+            "delete the folder's line in ~/.config/writfold/added-tool-roots",
+            false,
+        );
+        rows
+    }
+
+    /// The box in `room` on a screen `height` rows high.
+    pub fn paint(&mut self, room: Room, height: usize) -> Painted {
+        let mut out = Painted::default();
+        let width = room.width.saturating_sub(3).max(1);
+        let mut head = Line::new(Tone::Accent, "● ");
+        head.push(Tone::Strong, "First start in this project");
+        push(&mut out, room, head);
+        let asked = [
+            (
+                Tone::Strong,
+                "Let commands in this project read these folders?",
+            ),
+            (
+                Tone::Dim,
+                "They can run and read what is there, and change nothing. The rest of your home folder stays hidden.",
+            ),
+        ];
+        for (tone, text) in asked {
+            for row in layout::wrap(text, width, room.measure) {
+                push(&mut out, room, gutter(&[(tone, &row)]));
+            }
+        }
+        push(&mut out, room, Line::new(Tone::Faint, "│"));
+        let rows = self.rows(width, room);
+        let window = height.saturating_sub(AROUND).max(LEAST);
+        self.reading.scroll = self.reading.scroll.min(rows.len().saturating_sub(window));
+        let end = self.reading.scroll.saturating_add(window).min(rows.len());
+        self.reading.seen_end |= end == rows.len();
+        let total = rows.len();
+        for row in rows.into_iter().take(end).skip(self.reading.scroll) {
+            push(&mut out, room, row);
+        }
+        if total > window {
+            let from = self.reading.scroll.saturating_add(1);
+            let rest = match self.reading.seen_end {
+                true => "",
+                false => ": ↓ shows the rest before you can say yes",
+            };
+            let more = format!("rows {from}-{end} of {total}{rest}");
+            for row in layout::wrap(&more, width, room.measure) {
+                push(&mut out, room, gutter(&[(Tone::Dim, &row)]));
+            }
+        }
+        push(&mut out, room, Line::new(Tone::Faint, "│"));
+        let yes = match self.folders.len() {
+            1 => "Yes, show this folder".to_owned(),
+            n => format!("Yes, show these {n} folders"),
+        };
+        for (at, label) in [yes.as_str(), "No, show nothing"].into_iter().enumerate() {
+            let focused = at == self.at();
+            let mark = if focused { "❯ " } else { "  " };
+            let text = format!("{}. {label}", at.saturating_add(1));
+            let line = gutter(&[(Tone::Accent, mark), (Tone::Strong, &text)]);
+            let line = match focused {
+                true => line.filled(Fill::Focus),
+                false => line,
+            };
+            out.hits.push((out.lines.len(), at));
+            push(&mut out, room, line);
+        }
+        push(&mut out, room, Line::new(Tone::Faint, "╰─"));
+        let hint = match self.reading.typing {
+            true => "typing does not answer: ↑ or ↓ first · esc asks again next time",
+            false => "enter answers · esc asks again next time",
+        };
+        for row in layout::wrap(hint, width, room.measure) {
+            push(&mut out, room, Line::new(Tone::Dim, format!("   {row}")));
+        }
+        out
+    }
+}
+
+fn gutter(parts: &[(Tone, &str)]) -> Line {
+    let mut line = Line::new(Tone::Faint, "│  ");
+    for (tone, text) in parts {
+        line.push(*tone, text);
+    }
+    line
+}
+
+fn push(out: &mut Painted, room: Room, line: Line) {
+    out.lines.push(layout::fit_line(line, room));
+}

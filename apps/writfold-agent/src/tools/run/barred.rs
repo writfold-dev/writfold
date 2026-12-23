@@ -1,7 +1,7 @@
 //! The words of a `run` that was refused, or whose program is not there.
 use super::sandbox;
 use crate::roots::{Met, Roots, Shared};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use writfold_core::native::run::Barred;
 use writfold_harness::id::CallId;
 
@@ -59,6 +59,41 @@ const HOMES: [(&str, &str); 4] = [
     ("rustup", "RUSTUP_HOME"),
 ];
 
+/// What the loader says for a library it cannot find.
+const UNLOADED: &str = ": error while loading shared libraries: ";
+
+/// The program and the library the first such line of a result names.
+pub(super) fn unloaded(text: &str) -> Option<(&str, &str)> {
+    text.lines().find_map(|line| {
+        let (program, rest) = line.split_once(UNLOADED)?;
+        let name = program.rsplit('/').next().filter(|name| !name.is_empty())?;
+        Some((name, rest.split_once(':')?.0))
+    })
+}
+
+/// A program that started and could not load a library (#1062): when it is
+/// installed under home, the folders that would show it, and the box.
+pub(super) fn library(call: CallId, (name, library): (&str, &str), shared: &Shared) -> String {
+    let roots = shared.now();
+    let own = std::env::var_os("PATH").unwrap_or_default();
+    let own: Vec<_> = std::env::split_paths(&own).collect();
+    let file = sandbox::find(name, &sandbox::dirs(&roots)).or_else(|| sandbox::find(name, &own));
+    let Some(file) = file else {
+        return String::new();
+    };
+    let next = match shared.met(call, name, &file) {
+        Met::Asking(folders) => format!(
+            "the operator is being asked to show {} to commands\nnext: run the same command again after other work, and tell the operator if it still fails",
+            listed(&folders)
+        ),
+        Met::Hidden(folders) => format!("commands cannot see {}\n{TOOL_ROOTS}", listed(&folders)),
+        Met::Nothing => return String::new(),
+    };
+    let name = crate::tools::run::said::plain(name);
+    let library = crate::tools::run::said::plain(library);
+    format!("\nnote: {name} started and could not load {library}; {next}\n")
+}
+
 /// What to add when a known program from a root under home failed: the home
 /// folder is hidden, so it ran without what it keeps there.
 pub(super) fn no_sign_in(words: Option<&[String]>, roots: &Roots) -> String {
@@ -71,12 +106,41 @@ pub(super) fn no_sign_in(words: Option<&[String]>, roots: &Roots) -> String {
     let Some(home) = std::env::var_os("HOME").map(PathBuf::from) else {
         return String::new();
     };
+    // It was told where to look, so it did not run without it.
+    if roots.env.iter().any(|(set, _)| set == variable) {
+        return String::new();
+    }
     match sandbox::find(name, &sandbox::dirs(roots)) {
         Some(file) if file.starts_with(&home) => format!(
             "\nnote: {name} ran from {}, and the home folder is hidden, so it had no sign-in or settings from there; `{variable}` under `[run] env` passes where it keeps them\n",
             crate::roots::shown(&file, &home)
         ),
         _ => String::new(),
+    }
+}
+
+/// `npm` installed under home keeps its own files in the `lib` beside it,
+/// which may not be shown (#1112): what is missing, in one line.
+pub(super) fn no_npm(words: Option<&[String]>, roots: &Roots, home: Option<&Path>) -> String {
+    let name = words.and_then(<[String]>::first);
+    let Some((name, home)) = name.filter(|n| *n == "npm" || *n == "npx").zip(home) else {
+        return String::new();
+    };
+    let home = std::fs::canonicalize(home).unwrap_or_else(|_| home.to_owned());
+    let real = sandbox::find(name, &sandbox::dirs(roots))
+        .and_then(|file| std::fs::canonicalize(file).ok());
+    let lib = real
+        .filter(|real| real.starts_with(&home))
+        .and_then(|real| {
+            let holds = |lib: &&Path| real.starts_with(lib.join("node_modules/npm"));
+            real.ancestors().find(holds).map(Path::to_owned)
+        });
+    match lib.filter(|lib| !roots.bind.iter().any(|shown| lib.starts_with(shown))) {
+        Some(lib) => format!(
+            "\nnote: {name} cannot run here yet: it needs files in {}, which is not shown to commands (writfold-dev/writfold#1112)\n",
+            crate::roots::shown(&lib, &home)
+        ),
+        None => String::new(),
     }
 }
 

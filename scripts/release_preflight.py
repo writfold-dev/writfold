@@ -490,19 +490,6 @@ def check_proofs_image(c: Context) -> Check:
                  "if its ID changes, a ship run asks for --full", warn=True)
 
 
-def observed_free() -> dict:
-    """Free bytes of the gate's three volumes, for the message only."""
-    free = {}
-    usage = os.statvfs(STATE if STATE.exists() else Path.home())
-    free["state"] = usage.f_bavail * usage.f_frsize
-    binding = json.loads((STATE / "storage.json").read_text())
-    for volume, drive in (("external", binding.get("drive_letter", "B")), ("system", "C")):
-        code, out = run(["powershell.exe", "-NoProfile", "-Command", f"(Get-PSDrive {drive}).Free"], Path("/"), 30)
-        if code == 0 and out.strip().isdigit():
-            free[volume] = int(out.strip())
-    return free
-
-
 def check_storage(c: Context) -> Check:
     """The gate's own admission (scripts/writfold_preflight.py); the numbers only explain a refusal."""
     import writfold_preflight
@@ -516,7 +503,7 @@ def check_storage(c: Context) -> Check:
         detail = str(error)
         try:
             floors = json.loads((STATE / "storage.json").read_text())["minimum_free_bytes"]
-            missing = headroom(observed_free(), floors)
+            missing = headroom(writfold_preflight.observed_free(STATE), floors)
             if missing:
                 detail += "; " + "; ".join(missing)
         except (OSError, ValueError, KeyError):
@@ -587,3 +574,8 @@ def report(results: list[Check]) -> list[str]:
     failed = [r.name for r in results if not r.ok]
     lines.append(f"preflight: refused: {', '.join(failed)}" if failed else f"preflight: {len(results)} checks passed")
     return lines
+
+
+if __name__ == "__main__":
+    # Run as a program it would do nothing and exit 0, which reads as a pass (#1141).
+    raise SystemExit("scripts/release_preflight.py is a module: run scripts/release")

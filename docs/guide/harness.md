@@ -244,6 +244,19 @@ Every `run` result that ran a command says what contains it in its last line (`.
 
 **What is not observed** ([#955](https://github.com/writfold-dev/writfold/issues/955)). The inventory leaves out the folders Git ignores whole: a folder that holds no tracked file and that itself matches an ignore rule, or whose own `.gitignore` is `*`. It is not descended, and the result of every command in a tree that has one says so (`not observed: target/, node_modules/ (ignored by Git)`, five names at most, then a count). A change inside one is not looked for: a command that could write (with `write`, a granted folder, or uncontained) and is seen to have changed nothing else is told `changed nothing outside the folders not observed`, never `changed nothing on disk`. Ignored files outside such a folder are still observed, as are `.git`, `.writfold/` and the KB. A folder that was walked before a command is walked after it, whatever the rules say by then. A tree that is in no repository is walked whole. The ignore rules are those of the repository (`.gitignore` files and `.git/info/exclude`); your global `core.excludesFile` is not read, so what only it ignores is observed. Git is asked without `core.fsmonitor`, hooks or `core.excludesFile`, so a repository's configuration cannot name a program to run or another file of rules; if it does not answer within 10 seconds, or fails, the result is `changes unknown`.
 
+When the changes of a command cannot be told, its result says `changes unknown:` with the cause, and the session's first such result also the step for it ([#1065](https://github.com/writfold-dev/writfold/issues/1065)):
+
+| cause | `next:` |
+|---|---|
+| the inventory stopped at 200,000 entries, in the folder that holds most of what it saw | ignore that folder in `.gitignore` if Git should not track it |
+| Git did not say what it ignores within 10 s | run the command again |
+| Git failed when asked what it ignores | run `git status` to see why |
+| an entry could not be read, named with the reason | ignore it if Git should not track it, else make it readable |
+| the command was stopped before it finished | see what it changed with `git status` |
+| the tree differs from where the last command left it | run the command again |
+
+A `search` that stops at its 200,000 entries or its 20 seconds names the folder it was in.
+
 **What a command's inventory costs** ([#536](https://github.com/writfold-dev/writfold/issues/536), [#955](https://github.com/writfold-dev/writfold/issues/955)). After each command `run` walks the work tree to find what the command changed. A read-only command runs in a tree bound read-only, so when the session has made no write since the last command, the last inventory stands for the tree before it and one walk is taken instead of two (a difference found later is never attributed to the command). Git is asked what it ignores once a command, and again only when a command made a folder. Measured with `measure_the_inventory` (`WRITFOLD_MEASURE_TREE=<tree> cargo test --release -p writfold-agent --bin writfold-agent -- --nocapture measure_the_inventory`) on a generated tree of 305,198 entries, 303,000 of them under ignored `target/` and `node_modules/`, on a machine with a load average of about 5 to 10, median of seven walks:
 
 | | Entries | One walk | Result |
@@ -287,6 +300,56 @@ file is not touched and cannot say yes for you. A folder is bound only after
 your yes for that folder, and a refused one never
 (`native::tool_root`, `Calculus.ToolRoot`). The folder is put on the
 sandbox's `PATH`. A program that is a link names every folder on the way.
+A program that ends at `PREFIX/bin/NAME` often loads from `PREFIX/lib`, so
+the box names that folder too and shows it read-only
+([#1062](https://github.com/writfold-dev/writfold/issues/1062)). Only that
+folder: not `PREFIX`, not a `lib` that is a link, not the `lib` beside a `bin`
+of your home folder itself, and not one that may hold a sign-in, which the box
+says it left out. Where `bin` holds a C compiler (`cc`), its `PREFIX/libexec`
+and `PREFIX/<cpu>-*-linux-gnu` are named too, without which it cannot link. A
+program that is a link into the `lib` beside it, as `npm` is, names that
+`lib`. It is not put on `PATH`. When a command fails because a
+program could not load a library, the result names the library and the box
+asks for the folder, so an earlier yes for `bin` alone is completed.
+Long folder names are cut in a box that would not otherwise fit.
+
+**At the first start in a project**
+([#1062](https://github.com/writfold-dev/writfold/issues/1062)) one box asks
+for everything at once. The folders are looked at while the session opens, and
+the box takes the prompt's place once the look is done and nothing else holds
+it: no request, no other box and nothing typed. The programs are chosen by
+the project's own files (`Cargo.toml`, `package.json`, `pyproject.toml`,
+`requirements.txt`, `.venv`; `rg`, `gh` and `writfold` always), looked for on
+your `PATH` and never run. The box names each program's folder and every
+folder a yes would show, and it starts on No; `y` moves to Yes, which waits
+until the last row was on the screen, and Enter answers. Anything else typed
+puts it back on No and nothing answers until ↑ or ↓, so that a prompt typed
+into the box grants nothing. A yes is kept as
+above. A no is kept too, in `~/.config/writfold/refused-tool-roots`: delete
+its lines to be asked again. `esc` keeps nothing, so the next start asks. A
+later start asks only about a folder never answered, for example after your
+tool manager moved a program. With `--prompt` or a script nothing is asked or
+added. `npm` installed under your home does not run in commands yet, nor does
+a `node` that loads libraries from its own `lib`
+([#1112](https://github.com/writfold-dev/writfold/issues/1112)): the `lib` both
+need holds an `.npmrc` of npm's own, and a folder with such a file is never
+shown. The box says so, and a failed `npm` says it in its result. A yes looks at each folder
+again and names any it does not show. A folder that may not be shown is noted
+in `~/.config/writfold/left-tool-roots` and not walked again until the folder
+itself changes; delete its line to have it looked at anew. Where your `rustc`
+or `cargo` is rustup's, `settings.toml` and the toolchain the project names
+are among the folders, and `RUSTUP_HOME` is set; `CARGO_HOME` is set when the
+registry is shown.
+
+**The cargo registry.** `~/.cargo` is never shown: it holds `credentials.toml`,
+`credentials` and `config.toml`, each of which can hold a token. What can be
+shown is its `registry/index` and `registry/cache`, read-only, and then
+`CARGO_HOME` points there: in the sandbox that is an empty folder where cargo
+takes its lock and unpacks crates, so a command unpacks them again each time
+and nothing of yours is written. All of both folders is shown, not only what
+the `Cargo.lock` needs; an index names the registries you use. Git
+dependencies and a `[source]` replacement of your own cargo config do not
+work there, and the result says so.
 Your home folder, a folder that holds it or the work tree, and one that holds
 a sign-in are never offered. The sign-in places are the ones a session
 approval for folders reads, with what you added in `[run] signin`; for a root
@@ -621,7 +684,7 @@ Beside the tokens read from the provider's cache, the Session tab says their sha
 
 `↑` `↓` or `j` `k`, PgUp, PgDn, `g`, `G` and the wheel scroll when the screen is short. `Esc`, `q` or `Ctrl+C` go back. Nothing you type there reaches the prompt. When an agent needs your answer the screen closes and shows the box. `--prompt /usage` prints the Session tab's rows. No price is shown. On a ChatGPT plan the Session tab names the page where OpenAI shows and limits your use, and repeats what the provider said if it refused a request for the limit.
 
-**What is left.** A row a window: the share **left**, a meter that empties as you use it, and when it starts again (`resets today 17:32`, `resets Fri 25 Dec 14:02`), then the resets you have saved and your credits, as far as each was stated. `weekly` is a window of seven days, and a window with a length of another kind is named by it (`5 hours`, `monthly`). The row above them says who stated the numbers and when. Nothing is guessed: `100% left` is said only when nothing was used, `0% left` only when all was, a window whose reset time has passed says so and draws no meter, and with no statement there is no number at all.
+**What is left.** A row a window: the share **left**, a meter that empties as you use it, and when it starts again (`resets today 17:32`, `resets Fri 25 Dec 14:02`), then the resets you have saved and your credits, as far as each was stated. A saved reset that expires within a week says its time too (`expires Sat 26 Dec 06:10`), one further off the day alone. `weekly` is a window of seven days, and a window with a length of another kind is named by it (`5 hours`, `monthly`). The row above them says who stated the numbers and when. Nothing is guessed: `100% left` is said only when nothing was used, `0% left` only when all was, a window whose reset time has passed says so and draws no meter, and with no statement there is no number at all.
 
 - **On an API key** OpenAI states `requests` and `tokens` in its response headers (`as OpenAI stated them with request 18 of main`), with what is left of what. Before the first request of a session the newest statement in the record is shown, marked as from an earlier session.
 - **On a ChatGPT plan** its responses state no limit, so the numbers are Codex's (`as Codex said`, [below](#what-is-left-on-a-plan)). Without them the section says why and what to do: Codex is not installed (install it, then run `codex login`), is not signed in (`codex login`, then `r` here), did not answer, or is only found inside the project, where it is not run; the page where OpenAI shows your limits is named each time. A question that fails keeps the numbers of the last one that answered, with their time and the failure under them; the status line keeps its share until that window's reset time has passed. If Codex is signed in to another account than Writfold, the section says so, with both addresses shortened (`b…@example.com`), and the status line shows no share from Codex, since it is not this session's; addresses are compared without regard to case and written nowhere.

@@ -37,6 +37,8 @@ pub struct Facts {
     pub kb: crate::tools::Kb,
     /// What `report` may do here, as read at this start (#892).
     pub reports: super::reports::Rules,
+    /// The session's tool roots, for the question at the first start.
+    pub roots: crate::roots::Shared,
 }
 
 /// The facts of a session that has just started.
@@ -62,6 +64,7 @@ pub(super) fn facts(
         modes: policy.modes().len(),
         sandbox: sandbox(),
         roots: set.run.roots.now().bind.len(),
+        shown: Vec::new(),
         files: (found.told.files.iter())
             .map(|file| file.name.clone())
             .collect(),
@@ -69,6 +72,7 @@ pub(super) fn facts(
         ..Stands::default()
     };
     Ok(Facts {
+        roots: set.run.roots.clone(),
         stands,
         declared: policy.declared(),
         kb: set.kb.clone(),
@@ -107,7 +111,7 @@ fn children(at: &Where, model: &ModelChoice) -> Vec<String> {
 pub(super) fn status(
     scene: &mut Scene,
     (present, source): (&Present, &Source),
-    (at, stands): (&Where, &Stands),
+    (at, facts): (&Where, &Facts),
 ) {
     let line = source.status();
     let signed_in = line
@@ -117,13 +121,23 @@ pub(super) fn status(
         .strip_prefix("signed in with ")
         .unwrap_or(signed_in);
     let model = (scene.model.as_ref()).unwrap_or(&present.models.used);
+    // Read now: a box may have added folders since the start.
+    let home = std::env::var_os("HOME")
+        .map(PathBuf::from)
+        .unwrap_or_default();
+    let bound = facts.roots.now().bind;
     let stands = Stands {
+        roots: bound.len(),
+        shown: bound
+            .iter()
+            .map(|f| crate::roots::shown(f, &home))
+            .collect(),
         signed_in: signed_in.to_owned(),
         known: models::known(&model.id),
         model: Some(model.clone()),
         step: step(at),
         children: children(at, model),
-        ..stands.clone()
+        ..facts.stands.clone()
     };
     let (title, facts) = report::status(scene, &stands);
     scene.report(title, facts);

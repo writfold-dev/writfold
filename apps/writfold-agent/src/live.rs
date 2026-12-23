@@ -400,6 +400,7 @@ fn maker(
 mod hear;
 mod looks;
 mod models;
+mod offer;
 pub mod play;
 mod report;
 mod reports;

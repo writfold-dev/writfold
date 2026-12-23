@@ -203,6 +203,18 @@ fn doing(scene: &Scene) -> String {
     scene.doing(AgentId::MAIN)
 }
 
+/// Every reply of one box, in order.
+fn answer_all(
+    session: &mut Session,
+    replies: Vec<writfold_harness_view::decide::Reply>,
+    at: Duration,
+) {
+    let now_ms = u64::try_from(at.as_millis()).unwrap_or(u64::MAX);
+    for reply in replies {
+        answered(session, crate::live::play::answer_event(reply), now_ms);
+    }
+}
+
 /// The operator's answer reaches the engine. The engine's time stood still
 /// while the box waited, so it moves first: the answer's own sites then
 /// get their deadlines from the time of the answer, not from before it.
@@ -277,14 +289,12 @@ fn drive(term: &Terminal, screen: &mut Inline<Stdout>) -> io::Result<()> {
             | Step::Slash(_)
             | Step::Rewind(_)
             | Step::Report(_)
+            | Step::Offer(_)
             | Step::Auth(_) => {}
             Step::Login => present.say("the demo has no provider to sign in to".to_owned()),
             Step::Allow { .. } => present.say("the demo writes no files".to_owned()),
             Step::Answer(replies) => {
-                let now_ms = u64::try_from(pace.now().as_millis()).unwrap_or(u64::MAX);
-                for reply in replies {
-                    answered(&mut session, crate::live::play::answer_event(reply), now_ms);
-                }
+                answer_all(&mut session, replies, pace.now());
                 pace.release();
                 done = false;
             }
@@ -292,8 +302,7 @@ fn drive(term: &Terminal, screen: &mut Inline<Stdout>) -> io::Result<()> {
             Step::Interrupt | Step::Quit => return Ok(()),
             Step::TakeBack => session.driver.push(Event::TakeBack),
             Step::Mail(agent, text) => {
-                // The operator's word, through the same queue: judged at
-                // mail-send, then carried by the child's next request.
+                // Judged at mail-send; the child's next request carries it.
                 session.driver.push(Event::OperatorMail { to: agent, text });
                 pace.release();
                 done = false;

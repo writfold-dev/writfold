@@ -8,6 +8,16 @@ This page is for someone pinned to one release who wants to upgrade on purpose. 
 
 A line marked **fix** changed an answer that was wrong; anything depending on the old answer was depending on the fault.
 
+## Unreleased
+
+- **The first start in a project asks once for the tools it needs** ([#1062](https://github.com/writfold-dev/writfold/issues/1062)): one box names every folder, and one yes lets Rust and Python commands build and test. `npm` under home does not run yet ([#1112](https://github.com/writfold-dev/writfold/issues/1112)). `esc` asks again next time.
+- **A shown cargo registry works** ([#1062](https://github.com/writfold-dev/writfold/issues/1062)): with its `index` and `cache` shown, `cargo build --offline` runs in the sandbox, without `~/.cargo` and its token files.
+- **A toolchain with its own compiler can link** ([#1062](https://github.com/writfold-dev/writfold/issues/1062)): the box names `libexec` and the C library folder beside a `bin` that holds `cc`.
+- **A program that loads libraries from beside its folder now starts** ([#1062](https://github.com/writfold-dev/writfold/issues/1062)). For a program at `PREFIX/bin/NAME` under your home, the box names `PREFIX/lib` too, and a command that failed to load a library asks for it.
+- **fix: a double or triple click is no longer missed on a busy machine** ([#1143](https://github.com/writfold-dev/writfold/issues/1143)).
+- `/usage` says the hour of a saved reset that expires within a week ([#1146](https://github.com/writfold-dev/writfold/issues/1146)).
+- `changes unknown` names its cause and a next step, and a `search` that stops early names the folder it was in ([#1065](https://github.com/writfold-dev/writfold/issues/1065)).
+
 ## v0.6.0-dev.90
 
 - The agent rows stand in columns: a child's model, where it is not main's, has a column of its own and the words start in the same place on every row. In the table of `/usage`, main's row names the model of its last request. Within a turn a column only grows ([#1130](https://github.com/writfold-dev/writfold/issues/1130)).

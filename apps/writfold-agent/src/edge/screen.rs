@@ -5,6 +5,7 @@ use crate::full::WHEEL;
 use crossterm::event::{
     Event, KeyCode, KeyEvent, KeyEventKind, KeyModifiers, MouseButton, MouseEvent, MouseEventKind,
 };
+use std::time::Instant;
 use writfold_harness_view::usage::Key;
 
 /// A key while the screen has the keys.
@@ -71,7 +72,7 @@ impl Reader {
     }
 
     /// One terminal event while the screen is open.
-    pub(super) fn under_screen(&mut self, event: Event) -> Vec<Input> {
+    pub(super) fn under_screen(&mut self, event: Event, at: Instant) -> Vec<Input> {
         match event {
             Event::Key(key) if key.kind != KeyEventKind::Release => self.screen_key(&key),
             // A press, a drag and its end select, as anywhere.
@@ -79,6 +80,7 @@ impl Reader {
                 MouseEventKind::Down(MouseButton::Left) => vec![Input::Click {
                     column: mouse.column,
                     row: mouse.row,
+                    at,
                 }],
                 MouseEventKind::Drag(MouseButton::Left) | MouseEventKind::Up(MouseButton::Left) => {
                     self.mouse(mouse)

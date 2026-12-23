@@ -1,0 +1,124 @@
+//! The one question at the first start in a project (#1062): asked of the
+//! session's tool roots, and its answer given back to them. Only a terminal
+//! session has it; with `--prompt` or a script nobody is asked.
+use super::Live;
+use crate::{
+    present::Present,
+    roots::{First, Machine, is_registry, shown},
+};
+use std::{
+    path::{Path, PathBuf},
+    sync::mpsc::{self, Receiver, TryRecvError},
+};
+use writfold_harness_view::{
+    clock::Cause,
+    offer_box::{Choice, Offer},
+    scene::Scene,
+};
+
+const ALSO: &str =
+    "cargo finds its downloaded packages. Your cargo tokens and settings stay hidden.";
+
+/// The look for what to ask, and what the box open now asks.
+pub(super) struct FirstStart {
+    /// The answer of the thread that looks; none once it was taken.
+    looking: Option<Receiver<Option<First>>>,
+    /// Found, and waiting for the prompt's place to be free.
+    found: Option<First>,
+    asked: Option<First>,
+}
+
+impl FirstStart {
+    /// Look on a thread: it walks folders, and the first frame and the keys
+    /// do not wait for it.
+    pub fn look(live: &Live) -> Self {
+        let (send, looking) = mpsc::channel();
+        let roots = live.facts.roots.clone();
+        std::thread::spawn(move || {
+            let found = roots.first(&Machine::here());
+            // A session that has been left takes no answer.
+            if send.send(found).is_err() {}
+        });
+        FirstStart {
+            looking: Some(looking),
+            found: None,
+            asked: None,
+        }
+    }
+
+    /// Open the box once there is something to ask and nothing else holds
+    /// the prompt's place: not over a request, a draft or another box.
+    pub fn poll(&mut self, present: &mut Present, scene: &Scene) {
+        if let Some(looking) = &self.looking {
+            match looking.try_recv() {
+                Ok(found) => (self.found, self.looking) = (found, None),
+                Err(TryRecvError::Disconnected) => self.looking = None,
+                Err(TryRecvError::Empty) => {}
+            }
+        }
+        if self.found.is_none() || !present.free_for_offer(scene) {
+            return;
+        }
+        if let Some(first) = self.found.take() {
+            let home = std::env::var_os("HOME").map(PathBuf::from);
+            present.show_offer(box_of(&first, &home.unwrap_or_default()));
+            present.clock.mark(Cause::Input);
+            self.asked = Some(first);
+        }
+    }
+
+    pub fn answer(
+        &mut self,
+        choice: Choice,
+        (present, scene): (&mut Present, &mut Scene),
+        live: &Live,
+    ) {
+        present.close_offer();
+        let Some(asked) = self.asked.take() else {
+            return;
+        };
+        // `Later` adds nothing and keeps nothing: the next start asks.
+        if choice != Choice::Later {
+            let said = live.facts.roots.answer_first(&asked, choice == Choice::Yes);
+            scene.note(&writfold_harness_view::decide::escape(&said));
+        }
+        present.clock.mark(Cause::Input);
+    }
+}
+
+/// The box's rows: programs of one folder share a line.
+pub(super) fn box_of(first: &First, home: &Path) -> Offer {
+    let mut programs: Vec<(Vec<&str>, &PathBuf)> = Vec::new();
+    for (name, folder) in &first.programs {
+        match programs.iter_mut().find(|(_, of)| *of == folder) {
+            Some((names, _)) => names.push(name),
+            None => programs.push((vec![name], folder)),
+        }
+    }
+    let left_out = first.left_out.iter().map(|folder| {
+        let bin = folder.with_file_name("bin");
+        let npm = std::fs::canonicalize(bin.join("npm"));
+        let says = if npm.is_ok_and(|real| real.starts_with(folder)) {
+            "npm will not run in commands yet, nor a node that loads from there.".to_owned()
+        } else if bin.is_dir() {
+            format!("Programs in {} may not start.", shown(&bin, home))
+        } else {
+            "Programs that need it may not start.".to_owned()
+        };
+        let folder = shown(folder, home);
+        format!("{folder}, which may hold a sign-in. {says}")
+    });
+    Offer {
+        programs: (programs.into_iter())
+            .map(|(names, folder)| (names.join(", "), shown(folder, home)))
+            .collect(),
+        folders: first.folders.iter().map(|f| shown(f, home)).collect(),
+        already: first.already,
+        also: (first.folders.iter().any(|f| is_registry(f))).then(|| ALSO.to_owned()),
+        left_out: left_out.collect(),
+        ..Offer::default()
+    }
+}
+
+#[cfg(test)]
+mod tests;
