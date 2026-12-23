@@ -57,6 +57,7 @@ A line marked **fix** changed an answer that was wrong; anything depending on th
 
 - **fix: a standard error that takes nothing no longer changes how `writfold-agent` ends** ([#1548](https://github.com/writfold-dev/writfold/issues/1548)). On a full device, a pipe nobody reads or a closed terminal, a refused start, a failed sign-in or a count's error ended with a panic and exit 101; the line is now dropped and the exit code is the usual one.
 
+- **fix: a context cut puts back only what the main conversation holds** ([#1189](https://github.com/writfold-dev/writfold/issues/1189)): not a subagent's skill, and not one a rewind took away, also after a resume.
 - **fix: a context cut after a resume keeps the skills** loaded before it ([#868](https://github.com/writfold-dev/writfold/issues/868)).
 
 ## v0.6.0-dev.91.6

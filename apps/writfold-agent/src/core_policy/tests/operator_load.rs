@@ -49,7 +49,10 @@ fn the_operators_load_counts_as_a_load() -> TestResult {
         said: None,
     });
     assert_eq!(passed.decision, Decision::Pass, "{}", passed.reason);
-    policy.rewound();
+    policy.saw(&[writfold_harness::event::View::Rewound {
+        agent: AgentId::MAIN,
+        keep: 0,
+    }]);
     policy.operator_load("notes")?;
     assert_eq!(skill_lines(&policy)?, 2);
     Ok(())

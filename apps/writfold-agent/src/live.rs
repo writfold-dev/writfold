@@ -132,7 +132,7 @@ pub(crate) fn panic_text(payload: &(dyn std::any::Any + Send)) -> &str {
         .unwrap_or("it gave no message")
 }
 
-/// What the host does about what happened: a rewind is told to the policy,
+/// What the host does about what happened: the policy follows it,
 /// the branch is said again after a call that may have moved it, and a
 /// journal that failed, which is Writfold's fault, is drafted (#891).
 fn follow(
@@ -148,9 +148,7 @@ fn follow(
     // What an answer of the operator's ended, and what open went on over,
     // is shown at once (#1542).
     views.append(&mut policy.attempts.shown);
-    if (views.iter()).any(|view| matches!(view, View::Rewound { .. })) {
-        policy.rewound();
-    }
+    policy.saw(views);
     if (views.iter()).any(|view| matches!(view, View::CallFinished { .. })) {
         views.push(View::Branch(crate::start::branch(&at.cwd)));
     }
