@@ -19,6 +19,8 @@ fn made_up(base: &'static str) -> Provider {
         base,
         base_var: "ACME_BASE_URL",
         oauth: None,
+        sign_ins: &[],
+        scope_codes: &[],
     }
 }
 

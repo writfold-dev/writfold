@@ -93,7 +93,7 @@ pub struct Present {
     menu: slash::Menu,
     /// The rewind list is open, on this prompt (#454).
     rewind: Option<List>,
-    login: Option<crate::login::Dialog>,
+    login: Option<sign_in::Open>,
     note: Option<String>,
     /// The model the list asks about before allowing it (#1010), and whether
     /// the operator's file has a `children` list at all.
@@ -266,7 +266,7 @@ impl Present {
             }
             Outcome::Rewind(key) => Ok(self.rewind_key(key, scene)),
             Outcome::Login(..) | Outcome::Masked(..) | Outcome::Entered(..) => {
-                Ok(self.login_input(&outcome))
+                Ok(self.login_input(&outcome, scene))
             }
             Outcome::Mode => Ok(Step::Mode(scene.mode_to_switch_to())),
             Outcome::Repaint => Ok(Step::Continue),
@@ -292,7 +292,7 @@ impl Present {
                 self.armed = true;
                 Ok(Step::Continue)
             }
-            Outcome::Resized => self.resized(screen, size.height).map(|()| Step::Continue),
+            Outcome::Resized => self.relaid(screen, size.height).map(|()| Step::Continue),
             Outcome::Screen(key) => self.usage_key(key, screen, scene, size),
             Outcome::Page(Page::Open) => {
                 self.pager = Some(self.open_pager(scene, size));
@@ -320,9 +320,10 @@ impl Present {
         }
     }
 
-    /// Whether the pager, the picker or `/usage` has the keys.
+    /// Whether a screen of its own, the pager or the picker has the keys.
     pub fn paging(&self) -> bool {
-        self.pager.is_some() || self.usage.is_some() || self.picker.mode != Mode::Off
+        let screens = self.login.is_some() || self.usage.is_some();
+        self.pager.is_some() || screens || self.picker.mode != Mode::Off
     }
 }
 

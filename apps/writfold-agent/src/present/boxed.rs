@@ -10,6 +10,10 @@ use writfold_harness_view::{
     scene::Scene,
 };
 
+/// The longest that keys dropped under a box keep it from taking any: a key
+/// held down does not lock it for ever.
+const HUSH_CAP_MS: u64 = 5_000;
+
 /// How long without a key makes a terminal idle for the bell.
 const IDLE_MS: u64 = 5_000;
 
@@ -29,6 +33,8 @@ pub(super) struct Asking {
     /// A key went to the prompt since the last frame, and when one did.
     pub typing: bool,
     typed: Option<u64>,
+    /// Since when a box that is shown has had its keys dropped.
+    hushed_since: Option<u64>,
     /// The loop's clock at the last paint.
     pub now: u64,
 }
@@ -68,6 +74,20 @@ impl Present {
         }
     }
 
+    /// Whether a key has gone elsewhere since the last frame: into the
+    /// prompt, or dropped because it was typed for a screen that gave way
+    /// (#1120). Either way the box waits for a quiet time (#970), and for
+    /// dropped keys no longer than [`HUSH_CAP_MS`] after it was shown.
+    fn typed_for_the_box(&mut self) -> bool {
+        let shown = self.ask.drawn.is_some() && self.shared.hush_stage() == 1;
+        let now = self.ask.now;
+        self.ask.hushed_since = shown.then(|| self.ask.hushed_since.unwrap_or(now));
+        let since = self.ask.hushed_since;
+        let capped = since.is_some_and(|at| now >= at.saturating_add(HUSH_CAP_MS));
+        let dropped = self.shared.take_hushed() && !capped;
+        std::mem::take(&mut self.ask.typing) | dropped
+    }
+
     /// Follow the requests that wait: the box, its keys, its rows. The rows
     /// it takes in the live region, none when no request waits.
     pub(super) fn decide<W: Write>(
@@ -77,10 +97,11 @@ impl Present {
         size: Size,
         screen: &mut Inline<W>,
     ) -> io::Result<usize> {
-        if std::mem::take(&mut self.ask.typing) {
+        if self.typed_for_the_box() {
             self.ask.typed = Some(self.ask.now);
         }
         let Some(front) = scene.front() else {
+            self.shared.unhush();
             self.ask.boxed = None;
             self.ask.drawn = None;
             self.ask.hits.clear();
@@ -121,6 +142,9 @@ impl Present {
         let done = boxed.drafts.iter().all(|draft| draft.sent());
         let keys = boxed.armed() && !done;
         self.shared.set_box(keys, boxed.typing(&scene.asks));
+        if keys {
+            self.shared.unhush();
+        }
         let name = |agent| scene.name(agent);
         let painted = boxed.paint(&scene.asks, &name, room);
         self.ask.drawn = Some(boxed.open);

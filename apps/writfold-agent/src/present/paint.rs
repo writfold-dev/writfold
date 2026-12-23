@@ -18,7 +18,7 @@ impl Present {
             return Ok(None);
         }
         self.ask.now = now_ms;
-        if let Some(bytes) = self.paint_usage(screen, scene, size)? {
+        if let Some(bytes) = self.paint_screens(screen, scene, size)? {
             self.clock.painted(now_ms);
             return Ok(Some(bytes));
         }

@@ -1,0 +1,75 @@
+######## 100
+  Login
+────────────────────────────────────────────────────────────────────────────────────────────────────
+
+  ❯ Alpha        ○ not signed in
+    your Alpha plan, or an API key
+
+    Beta Code    ○ not signed in
+    a key from the Beta Console
+
+    Gamma (G)    ○ not signed in
+    an API key, pay as you go, or a Gamma plan key
+
+  A key in the environment wins over a stored sign-in.
+
+
+
+
+
+
+
+
+
+
+login · ↑↓ move · enter or a click opens · x signs out · esc back
+######## 80
+  Login
+────────────────────────────────────────────────────────────────────────────────
+
+  ❯ Alpha        ○ not signed in
+    your Alpha plan, or an API key
+
+    Beta Code    ○ not signed in
+    a key from the Beta Console
+
+    Gamma (G)    ○ not signed in
+    an API key, pay as you go, or a Gamma plan key
+
+  A key in the environment wins over a stored sign-in.
+
+
+
+
+
+
+
+
+
+
+login · ↑↓ move · enter or a click opens · x signs out · esc back
+######## 60
+  Login
+────────────────────────────────────────────────────────────
+
+  ❯ Alpha        ○ not signed in
+    your Alpha plan, or an API key
+
+    Beta Code    ○ not signed in
+    a key from the Beta Console
+
+    Gamma (G)    ○ not signed in
+    an API key, pay as you go, or a Gamma plan key
+
+  A key in the environment wins over a stored sign-in.
+
+
+
+
+
+
+
+
+
+
+login · ↑↓ move · enter or a click opens · esc back

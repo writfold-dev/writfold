@@ -1,0 +1,75 @@
+######## 100
+  Login › Beta Code
+────────────────────────────────────────────────────────────────────────────────────────────────────
+
+  Sign out of Beta Code? The key is removed from this machine.
+
+  The session's model is on Beta Code. The next request will fail until you choose another model or
+  sign in again.
+
+  ❯ 1  No    stay signed in
+    2  Yes   sign out of Beta Code; the others stay
+
+
+
+
+
+
+
+
+
+
+
+
+
+login · Beta Code · ↑↓ move · enter sends No · y yes · n no · esc no
+######## 80
+  Login › Beta Code
+────────────────────────────────────────────────────────────────────────────────
+
+  Sign out of Beta Code? The key is removed from this machine.
+
+  The session's model is on Beta Code. The next request will fail until you
+  choose another model or sign in again.
+
+  ❯ 1  No    stay signed in
+    2  Yes   sign out of Beta Code; the others stay
+
+
+
+
+
+
+
+
+
+
+
+
+
+login · Beta Code · ↑↓ move · enter sends No · y yes · n no · esc no
+######## 60
+  Login › Beta Code
+────────────────────────────────────────────────────────────
+
+  Sign out of Beta Code? The key is removed from this
+  machine.
+
+  The session's model is on Beta Code. The next request will
+  fail until you choose another model or sign in again.
+
+  ❯ 1  No    stay signed in
+    2  Yes   sign out of Beta Code; the others stay
+
+
+
+
+
+
+
+
+
+
+
+
+login · Beta Code · ↑↓ move · enter sends No · y yes · n no…
