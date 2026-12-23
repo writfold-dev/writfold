@@ -9,6 +9,7 @@
 mod about;
 mod find;
 mod fingerprint;
+mod keep;
 mod known;
 mod posted;
 mod record;
@@ -19,6 +20,7 @@ mod store;
 mod verb;
 
 pub use fingerprint::fingerprint;
+pub use keep::{Kept, keep, keep_in, waiting};
 pub use posted::{TRACKER, body, title};
 pub use record::{Kind, Record, SCHEMA, Sighting, Source};
 pub use redact::{Known, Redaction, Redactor, redact, secret_shaped};

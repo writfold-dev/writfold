@@ -29,8 +29,25 @@ fn function(name: &str, about: &str, properties: &Value, required: &[&str]) -> V
 pub fn definitions() -> Vec<Value> {
     let mut list = session_tools();
     list.push(ask::definition());
+    list.push(report());
     list.extend(fleet::definitions());
     list
+}
+
+/// The `report` tool: a draft about a fault of Writfold itself.
+fn report() -> Value {
+    let text = |about: &str| json!({"type": "string", "description": about});
+    function(
+        "report",
+        "Draft a report that a Writfold tool did something its description does not allow. Once per fault, then go on with your task. It is redacted and kept on this machine: nothing is sent, and the operator decides. Describe the tool's behaviour, not the project. A refusal by one of the project's rules is not a fault of the tool.",
+        &json!({"about": text("the tool, the kb verb or the site, such as `search` or `kb find`"),
+                "kind": {"type": "string", "enum": ["bug", "refusal", "friction", "docs"]},
+                "title": text("one line that says what is wrong, at most 100 characters"),
+                "expected": text("what the tool's description says should happen"),
+                "got": text("what happened instead"),
+                "repro": text("the smallest steps that show it")}),
+        &["about", "kind", "title", "expected", "got"],
+    )
 }
 
 /// The `web` tool: one page by URL.
@@ -161,6 +178,25 @@ fn edit_args(value: &Value) -> Result<String, String> {
     }
 }
 
+/// A report's arguments with the model that made it.
+pub(super) fn signed(args: &str, model: &str) -> String {
+    let mut value: Value = serde_json::from_str(args).unwrap_or_default();
+    if let Some(map) = value.as_object_mut() {
+        map.insert("model".to_owned(), json!(model));
+    }
+    value.to_string()
+}
+
+/// A report: its subject is `ABOUT · KIND`, which a rule and the operator
+/// see; the rest is its arguments, as the tool reads them.
+fn report_args(value: &Value) -> Result<(String, String), String> {
+    for key in ["title", "expected", "got"] {
+        string(value, key)?;
+    }
+    let subject = format!("{} · {}", string(value, "about")?, string(value, "kind")?);
+    Ok((subject, value.to_string()))
+}
+
 /// A search: its subject is the pattern, or `--paths GLOB`; the rest is its
 /// arguments, as the tool reads them.
 fn search_args(value: &Value) -> Result<(String, String), String> {
@@ -216,6 +252,7 @@ pub fn decode(name: &str, arguments: &str) -> Result<Decoded, String> {
         "spawn" => ("spawn", Kind::Spawn),
         "mail" => ("mail", Kind::Mail),
         "adopt" => ("adopt", Kind::Write),
+        "report" => ("report", Kind::Report),
         other => return Err(format!("no tool named {other:?}")),
     };
     // The arguments a tool takes are the properties it was declared with,
@@ -244,6 +281,7 @@ pub fn decode(name: &str, arguments: &str) -> Result<Decoded, String> {
         "spawn" => fleet::spawn(&value)?,
         "mail" => fleet::mail(&value)?,
         "adopt" => fleet::adopt(&value)?,
+        "report" => report_args(&value)?,
         _ => (string(&value, "id")?, String::new()),
     };
     Ok(Decoded {

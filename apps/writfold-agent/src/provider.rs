@@ -412,7 +412,13 @@ impl OpenAi {
                 return self.failed(reply.text, "a tool call came without an ID");
             }
             match tools::decode(&one.name, &one.arguments) {
-                Ok(wire) => taken.push((one, wire)),
+                Ok(mut wire) => {
+                    // The model that reports is the host's to say.
+                    if wire.kind == writfold_harness::tool::Kind::Report {
+                        wire.args = tools::signed(&wire.args, &self.model);
+                    }
+                    taken.push((one, wire));
+                }
                 Err(why) => return self.failed(reply.text, &why),
             }
         }

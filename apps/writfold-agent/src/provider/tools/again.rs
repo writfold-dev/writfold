@@ -65,6 +65,12 @@ pub fn encode(tool: &str, subject: &str, args: &str) -> String {
         "spawn" => spawn(subject, args),
         "mail" => json!({"to": subject, "text": args}),
         "adopt" => json!({"agent": subject}),
+        "report" => {
+            // The host added the model; the model never says it.
+            let mut map = object(args);
+            map.remove("model");
+            Value::Object(map)
+        }
         _ => json!({"id": subject}),
     }
     .to_string()

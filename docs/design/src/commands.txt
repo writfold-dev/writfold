@@ -196,7 +196,7 @@ p untracked
 d   notes/timeout.md · 14 lines
 d diff · rows 1–12 of 12 · ↑↓ j k · PgUp PgDn · g G · esc or q closes
 
-## reportcall | A report is drafted | planned | The report tool writes a draft on this machine and sends nothing: #889. What a draft holds and how it is redacted: #887, #888.
+## reportcall | A report is drafted | built  | The report tool writes a draft on this machine and sends nothing (#889). What a draft holds and how it is redacted: #887, #888.
 The agent says which tool, what it expected and what it got, once, and carries on. The text is redacted before it is stored, and a second report of the same fault adds to the count. A refusal by one of your rules is not a fault of the tool.
 c ● Search("unwrap_or" in src)
 d   ⎿ src/config.rs:92 · src/loader.rs:14 · … 7 more

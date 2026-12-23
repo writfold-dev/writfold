@@ -194,6 +194,7 @@ pub(crate) fn tool_set(at: &Where, policy: &CorePolicy) -> tools::CoreTools {
             skills: crate::skills::Skills::open(&at.kb, &at.cwd),
             kb: kb.clone(),
         },
+        report: report_tool(at, policy),
         deliver: tools::Deliver(delivering.clone()),
         publish: tools::Publish(delivering),
         kb,
@@ -269,8 +270,30 @@ pub(crate) fn instruct(
     found
 }
 
-/// Run `prompt` against any model in `at`: the same session as a script's.
+fn report_tool(at: &Where, policy: &CorePolicy) -> tools::Report {
+    tools::Report {
+        kb: at.kb.clone(),
+        cwd: at.cwd.clone(),
+        session: policy.session.clone(),
+        clock: at.clock,
+    }
+}
+
+/// Run `prompt` against any model in `at`: the same session as a script's,
+/// with the report drafts that wait said before and after it.
 pub fn run_with(
+    at: &Where,
+    prompt: String,
+    model: &mut dyn Model,
+    out: &mut impl Write,
+) -> io::Result<(u8, CorePolicy)> {
+    waits(at, out)?;
+    let done = one_prompt(at, prompt, model, out)?;
+    waits(at, out)?;
+    Ok(done)
+}
+
+fn one_prompt(
     at: &Where,
     prompt: String,
     model: &mut dyn Model,
@@ -346,6 +369,14 @@ pub fn run_with(
     close(&mut driver, &mut engine, &mut ports, ended, out)?;
     file.stand(policy.stands()).map_err(io::Error::other)?;
     Ok((code(ended), policy))
+}
+
+/// How many report drafts wait for the operator, when any does (#889).
+fn waits(at: &Where, out: &mut impl Write) -> io::Result<()> {
+    match tools::report::waits(&at.kb, &at.cwd) {
+        Some(line) => writeln!(out, "{line}"),
+        None => Ok(()),
+    }
 }
 
 /// Close the session through its own site; what refuses it is shown.

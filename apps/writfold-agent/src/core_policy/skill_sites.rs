@@ -1,7 +1,8 @@
 //! Session start, skill loads and skills a call owes (#466).
 //!
-//! Session start injects exactly what `writfold kb hook session-start`
-//! prints (Core's hook, run in process) and opens the session ledger. A
+//! Session start injects what `writfold kb hook session-start` prints
+//! (Core's hook, run in process), then when to draft a report, and opens the
+//! session ledger. A
 //! `skill` call is judged at the skill-load site: an undeclared skill is
 //! refused with the declared ones, a declared one goes to Core's guard
 //! site like any call. A call refused only for `saw:skill:<id>` of
@@ -22,6 +23,10 @@ use writfold_harness::{
 };
 use writfold_harness_view::declared::Declared;
 use writfold_kb::guard::{ledger, site::Sited};
+
+/// When the model is to draft a report (#889): the last lines of the start
+/// packet.
+pub(super) const REPORTING: &str = "Reports: when a Writfold tool does something its description does not allow, draft a report with the `report` tool, once per fault, then go on. Describe the tool's behaviour, not this project. A refusal by one of the project's rules is not a fault of the tool.";
 
 /// Whether satisfying a prerequisite refuses the call once (the direction
 /// RFC's rule) rather than judging it again at once. The owner's open
@@ -52,7 +57,8 @@ impl CorePolicy {
         };
         let out = writfold_kb::hook::run("session-start", &input.to_string(), &env);
         let mut verdict = Verdict::pass();
-        if let Some(text) = start_packet(&out.stdout) {
+        let packet = start_packet(&out.stdout).map(|text| format!("{text}\n{REPORTING}"));
+        if let Some(text) = packet {
             let row = Injection {
                 source: "session-start".into(),
                 text,

@@ -386,6 +386,8 @@ mod instructions;
 mod modes;
 #[path = "scripted/profiles.rs"]
 mod profiles;
+#[path = "scripted/report.rs"]
+mod report;
 #[path = "scripted/skills.rs"]
 mod skills;
 

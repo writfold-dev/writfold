@@ -44,6 +44,11 @@ fn examples() -> Vec<(&'static str, Value)> {
         ("spawn", json!({"name": "reader", "prompt": "look"})),
         ("mail", json!({"to": "main/reviewer", "text": "hello"})),
         ("adopt", json!({"agent": "main/reviewer"})),
+        (
+            "report",
+            json!({"about": "search", "kind": "bug", "title": "t", "expected": "e", "got": "g",
+                   "repro": "r"}),
+        ),
     ]
 }
 
@@ -234,4 +239,19 @@ fn the_time_of_a_command_and_the_globs_of_a_listing_are_described() {
         paths.contains("`*` is every file") && paths.contains("`src/` is one folder"),
         "{paths}"
     );
+}
+
+/// The host signs a report with the model that made it; the call written
+/// again does not say it.
+#[test]
+fn a_reports_model_is_the_hosts_to_say() -> Result<(), String> {
+    use crate::provider::tools::{again::encode, signed};
+    let written = json!({"about": "a", "kind": "bug", "title": "t", "expected": "e", "got": "g"});
+    let call = decode("report", &written.to_string())?;
+    let args = signed(&call.args, "model-9");
+    let value: Value = serde_json::from_str(&args).map_err(|e| e.to_string())?;
+    assert_eq!(value["model"], "model-9");
+    let again = encode("report", &call.subject, &args);
+    assert_eq!(decode("report", &again)?, call);
+    Ok(())
 }

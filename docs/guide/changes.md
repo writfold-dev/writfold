@@ -10,6 +10,7 @@ A line marked **fix** changed an answer that was wrong; anything depending on th
 
 ## Unreleased
 
+- **The harness has a `report` tool** ([#889](https://github.com/writfold-dev/writfold/issues/889)). The model drafts a report about a fault of Writfold in one call; the draft stays on your machine. The model's tool list has one more tool, and the start packet is a few lines longer. A guard rule can deny the call.
 - **`writfold kb report draft` and `kb reports` draft a report about Writfold itself** ([#888](https://github.com/writfold-dev/writfold/issues/888)). A draft is redacted and kept in the KB's private Git directory; no verb sends it. A KB can refuse drafts with `.writfold/reports.toml`.
 - **fix: under a hook host a stop rule no longer blocks every turn for what the last one already ended owing** ([#932](https://github.com/writfold-dev/writfold/issues/932)). For a rule with scope keys, a turn that does nothing new to bring the rule in ends; the model is told once that it is still owed. A new call the rule takes blocks again.
 - `writfold kb agent`'s usage line no longer offers `view`, and `--from`, `--rel` and `--to` are refused for `agent` ([#988](https://github.com/writfold-dev/writfold/issues/988)).

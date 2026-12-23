@@ -58,6 +58,22 @@ fn receipts() -> Vec<Step> {
     steps
 }
 
+/// The block of a report draft (#889; `docs/design/commands.md#reportcall`).
+fn reported() -> Vec<Step> {
+    let rows = "A second call returns fewer rows than its receipt says\ndraft 3fa9c1d2e4b07a55 \u{b7} seen 2 times \u{b7} replaced: 2 paths, your home folder";
+    let trailer = "# coverage=complete source=report:3fa9c1d2e4b07a55 record=ledger:s-1#41";
+    vec![
+        prompt("count the unwraps"),
+        start(MAIN, 41, "report", "search \u{b7} bug"),
+        output(41, rows),
+        did(41, Status::Ok, trailer, &[]),
+        text(
+            MAIN,
+            "I noted the mismatch as a draft report. I will count the rows myself and go on.",
+        ),
+    ]
+}
+
 /// The answer of the markdown frames (`docs/design/commands.md`).
 const MARKDOWN: &str = include_str!("answer.md");
 
@@ -69,6 +85,7 @@ pub fn answers() -> Vec<(&'static str, Vec<Step>)> {
     let ask = || prompt("what changed?");
     vec![
         ("receipts", receipts()),
+        ("report_call", reported()),
         (
             "markdown",
             vec![

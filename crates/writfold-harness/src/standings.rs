@@ -122,7 +122,13 @@ pub fn reaches(call: &Call) -> Vec<Reach> {
         Kind::Deliver => vec![Reach::Deliver],
         Kind::Publish => vec![Reach::Publish],
         Kind::Web => vec![Reach::Web],
-        Kind::Read | Kind::Kb | Kind::Skill | Kind::Spawn | Kind::Mail | Kind::Ask => {
+        Kind::Read
+        | Kind::Kb
+        | Kind::Skill
+        | Kind::Spawn
+        | Kind::Mail
+        | Kind::Ask
+        | Kind::Report => {
             vec![Reach::Observe]
         }
     }

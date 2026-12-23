@@ -16,14 +16,14 @@ pub const FLAGS: &[&str] = &[
 const USAGE: &str = "usage: report draft --about A --kind bug|refusal|friction|docs --title T --expected E --got G [--repro R] | reports [list] | reports show ID [--posted] | reports drop ID | reports sent ID --ref URL";
 
 /// The login name and the home folder, which a draft must not hold.
-fn who() -> (Option<String>, Option<String>) {
+pub fn who() -> (Option<String>, Option<String>) {
     let read = |name: &str| std::env::var(name).ok().filter(|v| !v.is_empty());
     (read("USER"), read("HOME"))
 }
 
 /// What this machine holds that is secret: the environment's secret names and
 /// the harness's stored sign-in.
-fn secrets(home: Option<&str>) -> Vec<String> {
+pub fn secrets(home: Option<&str>) -> Vec<String> {
     let vars = std::env::vars_os()
         .filter_map(|(name, value)| Some((name.into_string().ok()?, value.into_string().ok()?)));
     let mut all = secret_values(vars);

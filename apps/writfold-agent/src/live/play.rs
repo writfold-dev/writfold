@@ -81,9 +81,10 @@ pub fn play(
         record,
         before: None,
         last: None,
+        waits: None,
     };
     let played = table.sessions((at, live, model), make);
-    let last = table.last.take();
+    let (last, waits) = (table.last.take(), table.waits.take());
     let finished = screen.finish().map(|_| ());
     term.leave();
     let code = played?;
@@ -94,6 +95,9 @@ pub fn play(
             io::stdout(),
             "session {session} · writfold --resume {session}"
         )?;
+    }
+    if let Some(line) = waits {
+        writeln!(io::stdout(), "{line}")?;
     }
     Ok(code)
 }
@@ -111,6 +115,8 @@ struct Table<'a> {
     before: Option<String>,
     /// The session that was open when the operator left the full screen.
     last: Option<String>,
+    /// The report drafts that waited when the operator left (#889).
+    waits: Option<String>,
 }
 
 impl Table<'_> {
@@ -149,6 +155,7 @@ impl Table<'_> {
             let ended = live.finish();
             let next = match played? {
                 Next::Leave => {
+                    self.waits = crate::tools::report::waits(&at.kb, &at.cwd);
                     self.last = how.full.then_some(at.session);
                     return Ok(crate::session::code(ended?));
                 }
@@ -196,6 +203,9 @@ impl Table<'_> {
         let looks = Looks::new();
         let mut scene = Scene::default();
         scene.opened(&self.opening(present, (live, at)));
+        if let Some(line) = crate::tools::report::waits(&at.kb, &at.cwd) {
+            scene.note(&line);
+        }
         let (started, mut starting) = (Instant::now(), Starting::default());
         present.clock.mark(Cause::Input);
         let (mut busy, mut was_ms) = (false, 0);

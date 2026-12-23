@@ -16,7 +16,7 @@ The commands of the composer and the screens they add, as planned in the [daily 
 | [Permission: a commit](#commitbox) | planned |
 | [A commit](#commit) | planned |
 | [/diff](#diff) | built |
-| [A report is drafted](#reportcall) | planned |
+| [A report is drafted](#reportcall) | built |
 | [/reports](#reports) | planned |
 | [Permission: send a report](#reportbox) | planned |
 | [A report is sent, or is already known](#reportsent) | planned |
@@ -138,7 +138,7 @@ Read by the host with external diff and textconv programs off. Nothing reaches t
 <a id="reportcall"></a>
 ## A report is drafted
 
-**Planned.** The report tool writes a draft on this machine and sends nothing: [#889](https://github.com/writfold-dev/writfold/issues/889). What a draft holds and how it is redacted: [#887](https://github.com/writfold-dev/writfold/issues/887), [#888](https://github.com/writfold-dev/writfold/issues/888).
+**Built.** The report tool writes a draft on this machine and sends nothing ([#889](https://github.com/writfold-dev/writfold/issues/889)). What a draft holds and how it is redacted: [#887](https://github.com/writfold-dev/writfold/issues/887), [#888](https://github.com/writfold-dev/writfold/issues/888).
 
 The agent says which tool, what it expected and what it got, once, and carries on. The text is redacted before it is stored, and a second report of the same fault adds to the count. A refusal by one of your rules is not a fault of the tool.
 

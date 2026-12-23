@@ -1,13 +1,14 @@
 //! `report draft` and `reports list|show|drop|sent`. Nothing here sends.
+use super::keep::{Kept, drafts_of, keep};
 use super::record::{Kind, Record, Sighting, Source, state_word};
 use super::redact::{Known, Redactor};
 use super::store::Drafts;
-use super::{about, find, fingerprint, known, posted, secret, settings};
+use super::{about, find, fingerprint, posted, secret};
 use crate::emit::{Answer, Frame, More, Output, Row};
 use crate::error::{KbError, Result};
 use crate::session::Session;
 use crate::workspace::{GitTool, Workspace};
-use crate::{Request, proposal, time};
+use crate::{Request, time};
 use writfold_core::native::report::State;
 
 /// The most new drafts one session label may make.
@@ -69,12 +70,7 @@ pub enum ReportVerb {
 
 /// Answers one report verb.
 pub fn execute(ws: &Workspace, request: &Request, verb: &ReportVerb, now: i64) -> Result<Output> {
-    let state = proposal::state_of(ws).ok_or_else(|| {
-        KbError::Refused(
-            "reports need a KB under Git (the drafts live in its Git directory)".into(),
-        )
-    })?;
-    let drafts = Drafts::new(&state);
+    let drafts = drafts_of(ws)?;
     let tool = GitTool::locate()?;
     let session = Session::open(ws, Some(&tool), false, now)?;
     let mut answer = Answer::default();
@@ -279,7 +275,7 @@ fn name(flag: &str, given: Option<&str>, or: &str, known: &Known) -> Result<Stri
 }
 
 /// The draft, redacted; its fingerprint is its ID.
-fn made(draft: &Draft, known: &Known, now: i64) -> Result<Record> {
+pub(super) fn made(draft: &Draft, known: &Known, now: i64) -> Result<Record> {
     let kind = Kind::of(&draft.kind)
         .ok_or_else(|| KbError::Usage("--kind is bug, refusal, friction or docs".into()))?;
     let source = Source::of(draft.source.as_deref().unwrap_or("builtin"))
@@ -350,38 +346,17 @@ fn drafting(
     now: i64,
     answer: &mut Answer,
 ) -> Result<()> {
-    settings::drafting_allowed(&session.ws.root)?;
-    let mut known = known::gather(session, &request.cwd, draft.home.as_deref())?;
-    known.names.extend(draft.login.clone());
-    known.home.clone_from(&draft.home);
-    known.secrets.clone_from(&draft.secrets);
-    let new = made(draft, &known, now)?;
-    let _held = drafts.lock()?;
-    let kept = match drafts.load(&new.id)? {
-        Some(mut old) => {
-            old.seen.extend(new.seen);
-            drafts.save(&old)?;
-            answer.notes.push(again(&old));
-            old
+    let Kept {
+        record: kept,
+        fresh,
+    } = keep(session, &request.cwd, drafts, draft, now)?;
+    answer.notes.push(match fresh {
+        true => {
+            "drafted on this machine; nothing was sent, and Writfold never sends one from this verb"
+                .to_owned()
         }
-        None => {
-            let label = draft.session.as_deref();
-            let made = (drafts.all().iter())
-                .filter(|r| r.seen.first().and_then(|s| s.session.as_deref()) == label)
-                .count();
-            if made >= CAP {
-                return Err(KbError::Refused(format!(
-                    "this session has drafted {CAP} reports, the most it may; tell the operator, who reads them with `writfold kb reports`"
-                )));
-            }
-            drafts.save(&new)?;
-            answer.notes.push(
-                "drafted on this machine; nothing was sent, and Writfold never sends one from this verb"
-                    .into(),
-            );
-            new
-        }
-    };
+        false => again(&kept),
+    });
     let mut drafted = row(&kept);
     drafted.more.push(More {
         label: "next",
