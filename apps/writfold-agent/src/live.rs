@@ -125,7 +125,7 @@ pub(crate) fn panic_text(payload: &(dyn std::any::Any + Send)) -> &str {
         .unwrap_or("it gave no message")
 }
 
-/// What the host does about what happened: a rewind is told to the policy,
+/// What the host does about what happened: the policy follows it,
 /// the branch is said again after a call that may have moved it, and a
 /// journal that failed, which is Writfold's fault, is drafted (#891).
 fn follow(
@@ -138,9 +138,7 @@ fn follow(
         file.broke()
             .and_then(|at| crate::faults::journal(&place, at)),
     );
-    if (views.iter()).any(|view| matches!(view, View::Rewound { .. })) {
-        policy.rewound();
-    }
+    policy.saw(views);
     if (views.iter()).any(|view| matches!(view, View::CallFinished { .. })) {
         views.push(View::Branch(crate::start::branch(&at.cwd)));
     }
@@ -323,8 +321,12 @@ fn open(at: &Where, model: &mut dyn Model) -> io::Result<Opened> {
     session::attach(&set.kb, &at.run).map_err(io::Error::other)?;
     let mut driver = Driver::default();
     let mut found = Vec::new();
-    let (engine, mut first, file) =
-        session::journaled(&policy, &at.session, &mut driver, (model, &mut found, true))?;
+    let (engine, mut first, file) = session::journaled(
+        &mut policy,
+        &at.session,
+        &mut driver,
+        (model, &mut found, true),
+    )?;
     let found = String::from_utf8_lossy(&found);
     let lines = found.lines().map(str::to_owned);
     first.extend(lines.chain(session::exposed(&at.cwd)).map(|text| {
