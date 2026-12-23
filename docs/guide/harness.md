@@ -287,6 +287,15 @@ file is not touched and cannot say yes for you. A folder is bound only after
 your yes for that folder, and a refused one never
 (`native::tool_root`, `Calculus.ToolRoot`). The folder is put on the
 sandbox's `PATH`. A program that is a link names every folder on the way.
+A program that ends at `PREFIX/bin/NAME` often loads from `PREFIX/lib`, so
+the box names that folder too and shows it read-only
+([#1062](https://github.com/writfold-dev/writfold/issues/1062)). Only that
+folder: not `PREFIX`, not a `lib` that is a link, not the `lib` beside a `bin`
+of your home folder itself, and not one that may hold a sign-in, which the box
+says it left out. It is not put on `PATH`. When a command fails because a
+program could not load a library, the result names the library and the box
+asks for the folder, so an earlier yes for `bin` alone is completed.
+Long folder names are cut in a box that would not otherwise fit.
 Your home folder, a folder that holds it or the work tree, and one that holds
 a sign-in are never offered. The sign-in places are the ones a session
 approval for folders reads, with what you added in `[run] signin`; for a root

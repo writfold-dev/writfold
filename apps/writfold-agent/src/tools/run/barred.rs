@@ -59,6 +59,41 @@ const HOMES: [(&str, &str); 4] = [
     ("rustup", "RUSTUP_HOME"),
 ];
 
+/// What the loader says for a library it cannot find.
+const UNLOADED: &str = ": error while loading shared libraries: ";
+
+/// The program and the library the first such line of a result names.
+pub(super) fn unloaded(text: &str) -> Option<(&str, &str)> {
+    text.lines().find_map(|line| {
+        let (program, rest) = line.split_once(UNLOADED)?;
+        let name = program.rsplit('/').next().filter(|name| !name.is_empty())?;
+        Some((name, rest.split_once(':')?.0))
+    })
+}
+
+/// A program that started and could not load a library (#1062): when it is
+/// installed under home, the folders that would show it, and the box.
+pub(super) fn library(call: CallId, (name, library): (&str, &str), shared: &Shared) -> String {
+    let roots = shared.now();
+    let own = std::env::var_os("PATH").unwrap_or_default();
+    let own: Vec<_> = std::env::split_paths(&own).collect();
+    let file = sandbox::find(name, &sandbox::dirs(&roots)).or_else(|| sandbox::find(name, &own));
+    let Some(file) = file else {
+        return String::new();
+    };
+    let next = match shared.met(call, name, &file) {
+        Met::Asking(folders) => format!(
+            "the operator is being asked to show {} to commands\nnext: run the same command again after other work, and tell the operator if it still fails",
+            listed(&folders)
+        ),
+        Met::Hidden(folders) => format!("commands cannot see {}\n{TOOL_ROOTS}", listed(&folders)),
+        Met::Nothing => return String::new(),
+    };
+    let name = crate::tools::run::said::plain(name);
+    let library = crate::tools::run::said::plain(library);
+    format!("\nnote: {name} started and could not load {library}; {next}\n")
+}
+
 /// What to add when a known program from a root under home failed: the home
 /// folder is hidden, so it ran without what it keeps there.
 pub(super) fn no_sign_in(words: Option<&[String]>, roots: &Roots) -> String {

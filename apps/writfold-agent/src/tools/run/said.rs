@@ -2,6 +2,11 @@
 use super::*;
 use writfold_harness_view::decide;
 
+/// A word of a command's output, with nothing in it that draws.
+pub(super) fn plain(word: &str) -> String {
+    decide::escape(word)
+}
+
 /// The result: what the command printed, then one line for each thing it
 /// did, which are also the first words of its receipt (#908).
 pub(super) fn report(
@@ -26,7 +31,8 @@ pub(super) fn report(
         _ => "\n",
     });
     // The shell's own word for a program it did not find.
-    if !open && ended == Did::Exit(Some(127)) {
+    // A loader that cannot load exits 127 too, and has its own note.
+    if !open && ended == Did::Exit(Some(127)) && barred::unloaded(text).is_none() {
         text.push_str("the shell did not find a program on the sandbox's path\n");
         text.push_str(barred::TOOL_ROOTS);
         text.push('\n');

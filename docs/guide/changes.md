@@ -10,6 +10,7 @@ A line marked **fix** changed an answer that was wrong; anything depending on th
 
 ## Unreleased
 
+- **A program that loads libraries from beside its folder now starts** ([#1062](https://github.com/writfold-dev/writfold/issues/1062)). For a program at `PREFIX/bin/NAME` under your home, the box names `PREFIX/lib` too, and a command that failed to load a library asks for it.
 - **You choose how much a report asks of you** ([#892](https://github.com/writfold-dev/writfold/issues/892)): `[effects] report = "ask"`, `"held"` or `"off"` in a harness file, and `[reports] deny` and `to` in your own. `/status` shows it.
 - **`/reports` shows the report drafts and posts one you approve** ([#890](https://github.com/writfold-dev/writfold/issues/890)). The box shows the title and body exactly as they would be posted. You can post it, keep it, drop it, or edit it first.
 - **The harness drafts a report for its own faults** ([#891](https://github.com/writfold-dev/writfold/issues/891)): a panic, or a journal that cannot be written. The draft holds no text of yours and stays on your machine.
