@@ -1,12 +1,12 @@
 //! What a `run` result says after the command's own output.
 use super::*;
+use writfold_harness_view::decide;
 
 /// The result: what the command printed, then one line for each thing it
 /// did, which are also the first words of its receipt (#908).
 pub(super) fn report(
-    (ended, open, limit): (Ended, bool, Duration),
-    attributed: Attribution,
-    changed: &[PathBuf],
+    (ended, open, could_write, limit): (Ended, bool, bool, Duration),
+    (attributed, changed, unseen): (Attribution, &[PathBuf], &[PathBuf]),
     text: &mut String,
 ) -> Outcome {
     let ended = match ended {
@@ -40,6 +40,10 @@ pub(super) fn report(
         .collect();
     let listed = listed.join(", ");
     match attributed {
+        // A command that could write may have written where no one looked.
+        Attribution::Clean if (could_write || open) && !unseen.is_empty() => {
+            text.push_str("changed nothing outside the folders not observed\n");
+        }
         Attribution::Clean => text.push_str("changed nothing on disk\n"),
         Attribution::Changed(_) => {
             let files = Did::Changed {
@@ -62,6 +66,9 @@ pub(super) fn report(
             status = Status::Error;
         }
     }
+    if !unseen.is_empty() {
+        text.push_str(&not_observed(unseen));
+    }
     if open {
         text.push_str(&format!(
             "{} outside the work tree: it ran outside the sandbox\n",
@@ -80,4 +87,21 @@ pub(super) fn report(
         },
         did,
     }
+}
+
+/// How many folders a result names before it only counts them.
+const NAMED: usize = 5;
+
+/// The one line that says what was declared out of the inventory (#955).
+fn not_observed(unseen: &[PathBuf]) -> String {
+    // A folder's name is shown with nothing in it that draws.
+    let named: Vec<String> = (unseen.iter().take(NAMED))
+        .map(|path| format!("{}/", decide::escape(&path.display().to_string())))
+        .collect();
+    let more = match unseen.len().saturating_sub(named.len()) {
+        0 => String::new(),
+        more => format!(" and {more} more"),
+    };
+    let named = named.join(", ");
+    format!("not observed: {named}{more} (ignored by Git)\n")
 }

@@ -113,7 +113,8 @@ at and names a wider glob. A search runs in process and is deterministic: files 
 order, at most `limit` matches (default 100, at most 1,000) from `offset`.
 Each match is `path#Ln: text`. The last lines say what was searched and what
 was not: files over 1 MiB, files that are not text, unreadable entries and
-files Git ignores are counted by reason and never shown; `.git` is not part
+what Git ignores is counted by reason and never shown (an ignored folder
+counts once and is not descended); `.git` is not part
 of the tree. By the proved `native::receipt::search_cover` the result is
 `coverage=complete` only when nothing was skipped or cut, otherwise
 `partial` with `left` counting files skipped plus matches cut, and a cut
@@ -239,14 +240,17 @@ still working), and the kernel and bubblewrap are trusted.
 The same sandbox, built by `writfold_runtime::contain`, contains a gate's command when `kb gate run` is called through the agent and the gate declares `outputs` ([gates](gates.md), [#456](https://github.com/writfold-dev/writfold/issues/456)); there the tree is read-only and only the declared outputs and `{artifacts}` are writable.
 Every `run` result that ran a command says what contains it in its last line (`... a seccomp denylist of N system calls (a denied call fails with EPERM); the kernel is still trusted`), so the fact is never only in this guide.
 
-**What a command's inventory costs** ([#536](https://github.com/writfold-dev/writfold/issues/536)). After each command `run` walks the work tree to find what the command changed. A read-only command runs in a tree bound read-only, so when the session has made no write since the last command, the last inventory stands for the tree before it and one walk is taken instead of two (a difference found later is never attributed to the command). Measured with `measure_the_inventory` (`WRITFOLD_MEASURE_TREE=<tree> cargo test -p writfold-agent --bin writfold-agent -- --ignored --nocapture measure_the_inventory`; debug build, `nice`, on a machine with a load average of about 20, so the absolute times are pessimistic and the ratio is the point), median of seven walks:
+**What is not observed** ([#955](https://github.com/writfold-dev/writfold/issues/955)). The inventory leaves out the folders Git ignores whole: a folder that holds no tracked file and that itself matches an ignore rule, or whose own `.gitignore` is `*`. It is not descended, and the result of every command in a tree that has one says so (`not observed: target/, node_modules/ (ignored by Git)`, five names at most, then a count). A change inside one is not looked for: a command that could write (with `write`, a granted folder, or uncontained) and is seen to have changed nothing else is told `changed nothing outside the folders not observed`, never `changed nothing on disk`. Ignored files outside such a folder are still observed, as are `.git`, `.writfold/` and the KB. A folder that was walked before a command is walked after it, whatever the rules say by then. A tree that is in no repository is walked whole. The ignore rules are those of the repository (`.gitignore` files and `.git/info/exclude`); your global `core.excludesFile` is not read, so what only it ignores is observed. Git is asked without `core.fsmonitor`, hooks or `core.excludesFile`, so a repository's configuration cannot name a program to run or another file of rules; if it does not answer within 10 seconds, or fails, the result is `changes unknown`.
 
-| Tree (with a built `target/`) | Entries | One walk | Before: two walks | After: one walk |
-|---|---|---|---|---|
-| a gripsack checkout | 75,301 | 349 ms | about 0.70 s | about 0.35 s |
-| the writfold checkout | 163,508 | 859 ms | about 1.72 s | about 0.86 s |
+**What a command's inventory costs** ([#536](https://github.com/writfold-dev/writfold/issues/536), [#955](https://github.com/writfold-dev/writfold/issues/955)). After each command `run` walks the work tree to find what the command changed. A read-only command runs in a tree bound read-only, so when the session has made no write since the last command, the last inventory stands for the tree before it and one walk is taken instead of two (a difference found later is never attributed to the command). Git is asked what it ignores once a command, and again only when a command made a folder. Measured with `measure_the_inventory` (`WRITFOLD_MEASURE_TREE=<tree> cargo test --release -p writfold-agent --bin writfold-agent -- --nocapture measure_the_inventory`) on a generated tree of 305,198 entries, 303,000 of them under ignored `target/` and `node_modules/`, on a machine with a load average of about 5 to 10, median of seven walks:
 
-The saving is one walk per read-only command, about half the cost, and the cached read of the last inventory costs microseconds. A tree over 200,000 entries still makes the result `unknown`.
+| | Entries | One walk | Result |
+|---|---|---|---|
+| nothing left out, stopped at the limit (as before) | 200,000 | 378 ms | `changes unknown` |
+| nothing left out, no limit | 305,198 | 568 ms | |
+| ignored folders left out | 2,136 | 8 ms | complete |
+
+A read-only command after another now costs one walk and about 7 ms to ask Git, where it cost two walks. A tree with more than 200,000 entries that Git does not ignore still makes the result `unknown`.
 
 **Tool roots** ([#548](https://github.com/writfold-dev/writfold/issues/548)).
 The sandbox hides the home folder and fixes `PATH`, so a toolchain installed
