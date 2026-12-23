@@ -10,6 +10,7 @@ A line marked **fix** changed an answer that was wrong; anything depending on th
 
 ## Unreleased
 
+- **A prompt's files bring at most 256 KiB** ([#1048](https://github.com/writfold-dev/writfold/issues/1048)). The file over the total is cut and says so, a later one is only named, and a picture or a file that is not text gives its path and size, not its bytes. A model's own `read` is unchanged.
 - **Folders under `@`** ([#1045](https://github.com/writfold-dev/writfold/issues/1045)). Tab goes into a folder, Enter picks it, and a picked folder gives the model its names by a `search` call, judged like any other.
 - **The file list finds loose letters and keeps the name** ([#1044](https://github.com/writfold-dev/writfold/issues/1044)). Names that hold the letters come first and are marked; a long path is cut at its front at a `/`. **fix:** in ASCII every list that cuts a path at its front writes `...`, not `~`, which read as the home folder.
 - **Name a file with `@`** ([#1043](https://github.com/writfold-dev/writfold/issues/1043)). Typing `@` lists the work tree's files; a picked one, or a name typed in full, is read by the harness when the prompt goes to the model, under the same rules as any read. A pasted `@name` stays text. See [naming files with @](harness.md#naming-files-with-).

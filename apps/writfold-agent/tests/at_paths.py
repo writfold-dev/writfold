@@ -72,6 +72,15 @@ run('git', 'init', '-q')
 put(f'{KB}/inventory/assets/.gitkeep', '')
 put(f'{KB}/src/net/retry.rs', 'pub const RETRY_SENTINEL: u8 = 3;\n')
 put(f'{KB}/README.md', 'README_SENTINEL\n')
+# Three files of 200 KiB, more than one prompt may bring; a picture and a
+# file that is not text.
+for n in (1, 2, 3):
+    put(f'{KB}/big{n}.txt', (f'BIG{n}' + 'x' * 995 + '\n') * 200)
+for name, data in (('flag.png', b'\x89PNG\r\n\x1a\nPICTURE_SENTINEL'),
+                   ('blob.bin', b'BINARY_SENTINEL\xff\x00')):
+    with open(f'{KB}/{name}', 'wb') as out:
+        out.write(data)
+put(f'{KB}/gone.txt', 'GONE_SENTINEL\n')
 DEEP = 'a_folder_with_a_long_name/another_folder/and_one_more_of_them/deep_leaf.rs'
 put(f'{KB}/{DEEP}', 'leaf\n')
 for n in range(130):
@@ -247,6 +256,37 @@ sent('a denied folder is sent with its refusal')
 if '[not attached: secret/] refused:' not in REQUESTS[-1][1]:
     fail('the model was not told of the refusal of the listing')
 
+# What one prompt may bring: the first file whole, the second in part, the
+# third named; no byte of a picture or a binary; a file that has gone.
+keys('@big1.txt @big2.txt @big3.txt ')
+request = sent('three large files are sent')
+items = [json.dumps(item) for item in told(request) if 'BIG' in json.dumps(item) or 'big3' in json.dumps(item)]
+whole = [item for item in items if 'read big1.txt;' in item]
+part = [item for item in items if 'read big2.txt;' in item]
+if not whole or 'coverage=complete' not in whole[-1]:
+    fail('the first file is not whole')
+if not part or 'coverage=partial' not in part[-1] or 'next: read big2.txt L' not in part[-1]:
+    fail('the second file is not cut with its next step')
+if '[not attached: big3.txt] the 256 KiB of this prompt are used; next: read big3.txt' not in request \
+        or 'BIG3x' in request:
+    fail('the third file was not only named')
+if sum(part[-1].count('x' * 995) for part in (whole, part)) > 263:
+    fail('more than 256 KiB went with one prompt')
+
+keys('@flag.png @blob.bin @gone.txt ')
+wait('the names are in the prompt', shows('@gone.txt'))
+os.remove(f'{KB}/gone.txt')
+request = sent('what is not text and what has gone are sent')
+if 'path only: an image' not in request or 'pictures are not sent to the model yet' not in request \
+        or 'path only: not text' not in request:
+    fail('the model was not told why only the paths came')
+if '[not attached: gone.txt] error:' not in request:
+    fail('the model was not told the file is gone')
+if any(word in body for _, body in REQUESTS for word in ('PICTURE_SENTINEL', 'BINARY_SENTINEL', 'GONE_SENTINEL')):
+    fail('a byte that should not be sent was sent')
+if any('within:' in row for row in screen()):
+    fail("the harness's own arguments show")
+
 # A message typed during a turn: its file is read when it is released, with
 # what was written to it meanwhile.
 SLOW.set()
@@ -320,6 +360,7 @@ for width in (80, 60):
     time.sleep(0.5)
 
 subprocess.call(['tmux', '-S', SOCK, 'kill-server'])
+time.sleep(0.5)
 
 # A path too long for the row loses its front at a `/`; in ASCII what stands
 # for it is `...`, never `~`.

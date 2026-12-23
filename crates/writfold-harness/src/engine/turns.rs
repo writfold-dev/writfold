@@ -2,6 +2,7 @@
 use super::Engine;
 use super::report::Counting;
 use super::report::Tally;
+use super::steer::Waiting;
 use crate::{
     event::{Command, Released, View},
     id::{AgentId, CallId, Consult},
@@ -56,14 +57,15 @@ impl Engine {
         }
     }
 
-    pub(crate) fn prompt(&mut self, agent: AgentId, text: String, out: &mut Vec<Command>) {
+    pub(super) fn prompt(&mut self, agent: AgentId, message: Waiting, out: &mut Vec<Command>) {
         if agent == AgentId::MAIN && !self.free() {
-            self.wait(text, out);
+            self.wait(message, out);
             return;
         }
         if self.phase(agent) != Some(Phase::Idle) {
             return;
         }
+        let text = message.text;
         out.push(Command::Show(View::Prompt {
             agent,
             text: text.clone(),
@@ -71,6 +73,7 @@ impl Engine {
         if let Some(state) = self.agents.get_mut(&agent) {
             state.prompts.push((text.clone(), false));
             state.prompt = Some(text);
+            state.prompt_brings = message.brings;
             if state.parent.is_none() {
                 // Each operator prompt starts the main agent's allowance
                 // again; a child's was granted at its spawn.
@@ -140,7 +143,7 @@ impl Engine {
             state.owed = (!passed).then(|| verdict.fix.clone().unwrap_or(verdict.reason.clone()));
         }
         self.inject(agent, &verdict, out);
-        self.opened_with(agent, asked, passed, out);
+        self.opened_with(agent, passed && asked.is_some(), out);
         if !passed {
             self.explain(agent, site, refused, verdict, out);
         }

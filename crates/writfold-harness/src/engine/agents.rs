@@ -120,6 +120,7 @@ impl Engine {
                 reading: None,
                 paid: false,
                 left: 0,
+                prompt_brings: None,
                 deadline: None,
                 last_text: String::new(),
                 tail: String::new(),
@@ -260,7 +261,11 @@ impl Engine {
         self.tell_parent(call, child, &given);
         let rows = profile.map(|profile| profile.rows).unwrap_or_default();
         self.start_rows(child, rows, out);
-        self.prompt(child, options.task, out);
+        let task = super::steer::Waiting {
+            text: options.task,
+            brings: None,
+        };
+        self.prompt(child, task, out);
     }
 
     /// Where the child works: the shared tree it was lent, or a tree of its

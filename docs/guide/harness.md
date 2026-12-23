@@ -546,10 +546,17 @@ folder gives the model the names under it, by a `search` call that lists it,
 and no file's text. A long listing is cut as `search` cuts it and says so.
 A rule on `search` is judged by the folder's path.
 
+One prompt's files bring at most 256 KiB together, each no more than a
+`read` returns. The file that passes the total gives its first whole lines,
+says `partial` and ends with the `read` that goes on. A file after that is
+named and not read: `the 256 KiB of this prompt are used`. A picture or a
+file that is not text sends no byte of itself, only what it is and its size.
+A file that has gone by the time the prompt is sent is said to be. The
+prompt is sent in every case.
+
 Not built yet: line ranges, paths outside the work tree,
-a bare `@` showing changed files first,
-a total byte limit for one prompt (#1048; each file is still cut as `read`
-cuts it) and a colour for a picked path (#1050).
+a bare `@` showing changed files first
+and a colour for a picked path (#1050).
 
 ## Commands in the composer
 

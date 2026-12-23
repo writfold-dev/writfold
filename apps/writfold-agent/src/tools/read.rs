@@ -163,17 +163,18 @@ impl Tool for Read {
             Some(_) => "",
             None => call.args.as_str(),
         };
-        if left.is_some()
-            && let Some(why) = untext::why(&bytes)
-        {
+        if let Some(why) = left.and_then(|_| untext::why(&bytes)) {
             return untext::outcome(why);
         }
         let total = u64::try_from(bound::starts(&bytes).len()).unwrap_or(u64::MAX);
         if let Some(why) = bound::misfit(&call.subject, args, total) {
             return failed(why);
         }
-        let most = left.unwrap_or(bound::HARD_BYTES);
-        let (wanted, lines) = match bound::within(&bytes, &call.subject, args, most) {
+        let selected = match left {
+            Some(most) => bound::within(&bytes, &call.subject, args, most),
+            None => bound::select(&bytes, &call.subject, args),
+        };
+        let (wanted, lines) = match selected {
             Ok(selected) => selected,
             Err(why) => return failed(why),
         };

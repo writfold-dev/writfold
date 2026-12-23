@@ -103,7 +103,7 @@ fn a_pick_puts_its_path_where_the_word_stood_and_later_keys_after_it() {
         at: 2,
         letters: "ret".to_owned(),
     };
-    assert_eq!(out, [said(Said::Take(word))]);
+    assert_eq!(out, [said(Said::Take(word, 1))]);
     // No key is read until the answer, so these come after it.
     assert!(r.waits_for_pick());
     r.answered(Some("src/net/retry.rs".to_owned()));
@@ -188,4 +188,20 @@ fn tab_goes_into_a_folder_and_only_enter_or_a_space_picks_it() {
     r.answered(Some("src/net/".to_owned()));
     assert_eq!(r.draft.text(), "@src/net/ ");
     assert_eq!(r.draft.paths(), ["src/net/"]);
+}
+
+/// The loop answers after the reader gave up: that answer is not the next
+/// pick's.
+#[test]
+fn a_late_answer_picks_nothing_for_the_next_word() {
+    let mut r = reader(true);
+    typed(&mut r, "@ret");
+    key(&mut r, KeyCode::Tab);
+    r.unanswered();
+    r.shared.at.answer(1, Some("src/net/retry.rs".to_owned()));
+    typed(&mut r, " @lr");
+    key(&mut r, KeyCode::Tab);
+    answer(&mut r);
+    assert_eq!(r.draft.text(), "@ret @lr");
+    assert_eq!(r.draft.paths(), Vec::<String>::new());
 }

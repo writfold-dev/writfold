@@ -25,6 +25,9 @@ pub struct Envelope {
     pub from: Sender,
     pub to: AgentId,
     pub text: String,
+    /// What the operator's message brings with it (#1043). It goes where
+    /// this one message goes, and is dropped with it.
+    pub brings: Option<Box<crate::event::Attach>>,
 }
 
 /// Why mail was not queued. A refusal is told to the sender.
@@ -83,6 +86,7 @@ mod tests {
 
     fn mail(seq: u64, to: u32) -> Envelope {
         Envelope {
+            brings: None,
             seq,
             from: Sender::Agent(AgentId(0)),
             to: AgentId(to),
