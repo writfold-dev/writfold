@@ -16,7 +16,7 @@ regenerates this page in the same commit.
 
 ## Coverage
 
-`LAW_COVERAGE judged=382 declared_out=279 remainder=1 of 662`
+`LAW_COVERAGE judged=383 declared_out=279 remainder=0 of 662`
 
 *judged*: translated functions linked to a law; *declared_out*: functions the
 calculus is not about, with a reason; *remainder*: functions in neither, which
@@ -1941,6 +1941,7 @@ A granted child can make at least one request: none is started that would be ref
 granted_can_work (p : B) (asked cap maxLive : Nat) (h : (child p asked cap maxLive).2.2 = .granted) : 1 ≤ (child p asked cap maxLive).2.1.fuel
 ```
 
+- Implemented by: `native.budget.child`
 - Caught by: `budget-law-empty-started`
 
 ### `Calculus.Budget.parent_keeps_one`
@@ -1951,6 +1952,7 @@ A spawn always leaves its parent at least one request.
 parent_keeps_one (p : B) (asked cap maxLive : Nat) (h : (child p asked cap maxLive).2.2 = .granted) : 1 ≤ (child p asked cap maxLive).1.fuel
 ```
 
+- Implemented by: `native.budget.child`
 - Caught by: `budget-law-empty-started`, `budget-law-last-request-lent`
 
 ### `Calculus.Budget.sum_le_of_each`
@@ -1970,6 +1972,7 @@ All the spawns of a response together never take the parent's last request: what
 shares_fit (fuel : Nat) (asks : List (Nat × Bool)) : (asks.map (amount fuel asks.length)).sum ≤ fuel - 1
 ```
 
+- Implemented by: `native.budget.share`
 - Caught by: `budget-law-share-undivided`
 
 ### `Calculus.Budget.parent_keeps_a_share`
@@ -1980,6 +1983,7 @@ When no spawn of a response names a number, the parent keeps at least as much as
 parent_keeps_a_share (fuel : Nat) (asks : List (Nat × Bool)) (hf : 0 < fuel) (unnamed : ∀ a ∈ asks, a.2 = false) : ∀ g ∈ asks.map (amount fuel asks.length), g ≤ fuel - (asks.map (amount fuel asks.length)).sum
 ```
 
+- Implemented by: `native.budget.share`
 - Caught by: `budget-law-parent-not-a-sharer`
 
 ### `Calculus.Budget.spawn_all_amounts`
@@ -1990,6 +1994,7 @@ With room for them, every spawn of a response gets its own amount, whatever came
 spawn_all_amounts (fuel together maxLive : Nat) (asks : List (Nat × Bool)) (p : B) (hd : p.depth ≠ 0) (hl : p.live + asks.length ≤ maxLive) (hf : (asks.map (amount fuel together)).sum < p.fuel) (ho : p.reserved + (asks.map (amount fuel together)).sum < fuelLimit) : (spawnAll p fuel together maxLive asks).2 = asks.map (amount fuel together)
 ```
 
+- Implemented by: `native.budget.share`
 - Caught by: `budget-law-larger-grant`, `budget-law-grant-undercounted`, `budget-law-reserve-forgotten`, `budget-law-empty-started`, `budget-law-last-request-lent`, `budget-law-share-by-position`
 
 ### `Calculus.Budget.order_does_not_matter`
@@ -2000,6 +2005,7 @@ The order of a response's spawns does not matter: in either order each gets the 
 order_does_not_matter (p : B) (maxLive : Nat) (asks other : List (Nat × Bool)) (same : asks.Perm other) (hd : p.depth ≠ 0) (hl : p.live + asks.length ≤ maxLive) (hf : 0 < p.fuel) (ho : p.reserved + p.fuel ≤ fuelLimit) : (spawnAll p p.fuel asks.length maxLive asks).2.Perm (spawnAll p p.fuel asks.length maxLive other).2
 ```
 
+- Implemented by: `native.budget.share`
 - Derived: spawn_all_amounts for two orders: budget-law-share-by-position breaks spawn_all_amounts
 
 ## Several calls in one model step: each judged alone, released in call order, a bounded step
@@ -10453,6 +10459,7 @@ historical_events_unchanged {slots : List (α × Bool)} {order : List Nat} (vali
 | `native.budget.child` | `Calculus.Budget.child` | `Writfold.Core.Conform.budget_child_spec` |
 | `native.budget.none` | `Calculus.Budget.root` | `Writfold.Core.Conform.budget_none_spec` |
 | `native.budget.refund` | `Calculus.Budget.refund` | `Writfold.Core.Conform.budget_refund_spec` |
+| `native.budget.share` | `Calculus.Budget.share` | `Writfold.Core.Conform.budget_share_spec` |
 | `native.budget.spend` | `Calculus.Budget.spend` | `Writfold.Core.Conform.budget_spend_spec` |
 | `native.called` | `Calculus.Native.called` | `Writfold.Core.Conform.called_implements` |
 | `native.commit.admit` | `Calculus.Commit.admit` | `Writfold.Core.Conform.commit_admit_implements` |

@@ -576,7 +576,17 @@ theorem = "Writfold.Core.Conform.budget_child_spec"
 laws = [
   "Calculus.Budget.budget_narrow", "Calculus.Budget.reserve_conserved",
   "Calculus.Budget.depth_bounded", "Calculus.Budget.fanout_bounded",
-  "Calculus.Budget.child_within_grant",
+  "Calculus.Budget.child_within_grant", "Calculus.Budget.granted_can_work",
+  "Calculus.Budget.parent_keeps_one",
+]
+
+[[link]]
+function = "native.budget.share"
+implements = "Calculus.Budget.share"
+theorem = "Writfold.Core.Conform.budget_share_spec"
+laws = [
+  "Calculus.Budget.shares_fit", "Calculus.Budget.parent_keeps_a_share",
+  "Calculus.Budget.spawn_all_amounts", "Calculus.Budget.order_does_not_matter",
 ]
 
 [[link]]
@@ -607,7 +617,7 @@ why = "one agent's budget, not a KB sort; budgetOf keeps every count and the ope
 
 [[local]]
 type = "native.budget.Verdict"
-why = "a spawn's answer, shown to the model and never stored; verdictOf maps all four"
+why = "a spawn's answer, shown to the model and never stored; verdictOf maps all five"
 
 [[out]]
 function = "native.turn.at"
