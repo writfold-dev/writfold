@@ -1,6 +1,8 @@
 //! The one question at the first start in a project (#1062): asked of the
 //! session's tool roots, and its answer given back to them. Only a terminal
 //! session has it; with `--prompt` or a script nobody is asked.
+mod groups;
+
 use super::Live;
 use crate::{
     present::Present,
@@ -122,7 +124,8 @@ pub(super) fn box_of(first: &First, home: &Path) -> Offer {
         programs: (programs.into_iter())
             .map(|(names, folder)| (names.join(", "), shown(folder, home)))
             .collect(),
-        folders: first.folders.iter().map(|f| shown(f, home)).collect(),
+        folders: groups::of(&first.folders, home),
+        yes: groups::answer(&first.folders),
         already: first.already,
         also: (first.folders.iter().any(|f| is_registry(f))).then(|| ALSO.to_owned()),
         left_out: left_out.collect(),

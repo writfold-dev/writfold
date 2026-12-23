@@ -58,7 +58,7 @@ fn rust(tree: &Path) -> bool {
 }
 
 /// The names the project's files call for.
-fn wanted(tree: &Path) -> Vec<&'static str> {
+pub fn wanted(tree: &Path) -> Vec<&'static str> {
     let mut all = Vec::new();
     if rust(tree) {
         all.extend(["cargo", "rustc", "rustfmt", "cargo-clippy"]);

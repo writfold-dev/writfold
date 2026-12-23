@@ -102,6 +102,8 @@ pub struct Tools {
     pub path: Vec<PathBuf>,
     /// Variables that pass through, with the values this process has.
     pub env: Vec<(String, String)>,
+    /// Folder links made again inside: where each stands, and where it leads.
+    pub links: Vec<(PathBuf, PathBuf)>,
 }
 
 /// One sandbox: the work tree and the KB, what is writable, and the
@@ -174,6 +176,9 @@ pub fn command(spec: &Spec<'_>) -> Command {
     }
     for root in &tools.bind {
         cmd.arg("--ro-bind").arg(root).arg(root);
+    }
+    for (link, leads) in &tools.links {
+        cmd.arg("--symlink").arg(leads).arg(link);
     }
     // A credential file is bound over by the null device: it reads as empty.
     for file in &tools.masked {
