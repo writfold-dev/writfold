@@ -393,11 +393,19 @@ def check_tauten_version(c: Context) -> Check:
     return Check("tauten-version", ok, f"{tauten}: {found}" + ("" if ok else f"; toolchains.lock.json pins {want}"))
 
 
+def owed_to_claims(finding: dict) -> bool:
+    """Whether a claims run can clear this error: the stale record itself,
+    or a kernel obligation its claim discharges (every claim is about the
+    kernel crate). No proof run clears anything else."""
+    return finding.get("id") == "TAU-R003" or finding.get("tier") == "kernel"
+
+
 def check_tauten(c: Context) -> Check:
     """`scripts/tauten-check`. When the record is older than the kernel, or
-    the version moved since it (tauten's record hashes Cargo.toml), a
-    failure is only reported: the claims step refreshes the record and
-    `cut` runs the check again after it."""
+    the version moved since it (tauten's record hashes Cargo.toml), the
+    errors the claims step clears are only reported, and `cut` runs the
+    check again after it. Any other error refuses here, in minutes and not
+    after the claims (dev.88 stopped there on 67 of them, six hours in)."""
     import tauten_step
     stale = tauten_step.stale_record(c.root, c.root / ".git")
     commit = None
@@ -415,9 +423,12 @@ def check_tauten(c: Context) -> Check:
     code, out = tauten_report(c)
     if code == 0:
         return Check("tauten-check", True, "no new error-level finding")
-    if moved:
+    found = [d for d in findings(out) if d.get("severity") == "error"]
+    left = [d for d in found if not owed_to_claims(d)]
+    if moved and code == 1 and found and not left:
         return Check("tauten-check", True, f"exit {code} with a record the claims step refreshes; checked again after it: {errors(out)}", warn=True)
-    return Check("tauten-check", False, f"exit {code}: {errors(out)}")
+    said = "\n".join(json.dumps(d) for d in left) if left else out
+    return Check("tauten-check", False, f"exit {code}: {errors(said)}")
 
 
 def check_ignored(c: Context) -> Check:
