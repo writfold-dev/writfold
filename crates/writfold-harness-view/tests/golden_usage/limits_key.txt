@@ -2,32 +2,36 @@
   Usage     ❯ Overview     Session     Models                       gpt-6.3-astra · OpenAI API key
 ────────────────────────────────────────────────────────────────────────────────────────────────────
 
-  Limits                    22 Dec 14:02 Activity           2 weeks to 22 Dec 2026 · tokens by day
-  stated with request 18 of main               Dec
-  requests  ▰▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱    6%       Mon     ■
-            9,412 of 10,000 left                 ■
-            resets 1s later              Wed
-  tokens    ▰▰▰▰▰▰▰▰▰▱▱▱▱▱▱▱   58%
-            840k of 2M left              Fri
-            resets 6m0s later                  ▪
-                                         Sun   ·
-  This session
-  context    41.2k of 1.05M · 4%         · none  ▪ to 550.0k  ▪ to 1.1M  ■ to 1.6M  ■ to 2.2M
-  main       18 requests · 212.4k in     the record began 19 Dec 2026
+  What is left
 
-  By model                               4.8M                        17
-  gpt-6.3-astra            195.8M   92%  tokens                      requests
-  gpt-6.3-astra-mini        14.9M    7%
-  gpt-6.1                    2.1M    1%  3 of 4                      2.2M
-                                         days with use               busiest day, 22 Dec
-usage · overview · ← → tab · esc or q back
+  OpenAI      API key                          as OpenAI stated them with request 18 of main · 14:02
+    requests  94% left  ▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▱▱  9,412 of 10,000  resets 1s later
+    tokens    42% left  ▰▰▰▰▰▰▰▰▰▰▰▰▰▰▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱  840k of 2M  resets 6m0s later
+
+  Today       7 requests  2.2M tokens
+
+  This session                           Activity           2 weeks to 22 Dec 2026 · tokens by day
+  context    41.2k of 1.05M · 4%               Dec
+  main       18 requests · 212.4k in     Mon     ■
+                                                 ■
+  By model                               Wed
+  gpt-6.3-astra            195.8M   92%
+  gpt-6.3-astra-mini        14.9M    7%  Fri
+  gpt-6.1                    2.1M    1%        ▪
+                                         Sun   ·
+
+usage · overview · rows 1–19 of 27 · ← → tab · ↑↓ scroll · esc or q back
 ######## 60x22
   Usage     ❯ Overview     Session     Models
 ────────────────────────────────────────────────────────────
 
-  Limits                   request 18 of main · 22 Dec 14:02
-  requests  ▰▱▱▱▱▱▱▱▱▱▱▱    6%   resets 1s later
-  tokens    ▰▰▰▰▰▰▰▱▱▱▱▱   58%   resets 6m0s later
+  What is left
+
+  OpenAI      API key             request 18 of main · 14:02
+    requests  94% left  ▰▰▰▰▰▰▰▰▰▰▰▰▰▱  1s later
+    tokens    42% left  ▰▰▰▰▰▰▱▱▱▱▱▱▱▱  6m0s later
+
+  Today       7 requests  2.2M tokens
 
   Activity            2 weeks to 22 Dec 2026 · tokens by day
         Dec
@@ -39,58 +43,56 @@ usage · overview · ← → tab · esc or q back
         ▪
   Sun   ·
 
-  · none  ▪ to 550.0k  ▪ to 1.1M  ■ to 1.6M  ■ to 2.2M
-  the record began 19 Dec 2026
-
-  4.8M                         17
-rows 1–19 of 32 · esc or q back
+rows 1–19 of 36 · esc or q back
 ######## 100x22 ascii
   Usage     > Overview     Session     Models                       gpt-6.3-astra - OpenAI API key
 ----------------------------------------------------------------------------------------------------
 
-  Limits                    22 Dec 14:02 Activity           2 weeks to 22 Dec 2026 - tokens by day
-  stated with request 18 of main               Dec
-  requests  #...............    6%       Mon     #
-            9,412 of 10,000 left                 #
-            resets 1s later              Wed
-  tokens    #########.......   58%
-            840k of 2M left              Fri
-            resets 6m0s later                  o
-                                         Sun   -
-  This session
-  context    41.2k of 1.05M - 4%         - none  o to 550.0k  o to 1.1M  # to 1.6M  # to 2.2M
-  main       18 requests - 212.4k in     the record began 19 Dec 2026
+  What is left
 
-  By model                               4.8M                        17
-  gpt-6.3-astra            195.8M   92%  tokens                      requests
-  gpt-6.3-astra-mini        14.9M    7%
-  gpt-6.1                    2.1M    1%  3 of 4                      2.2M
-                                         days with use               busiest day, 22 Dec
-usage - overview - <- -> tab - esc or q back
+  OpenAI      API key                          as OpenAI stated them with request 18 of main - 14:02
+    requests  94% left  ################################..  9,412 of 10,000  resets 1s later
+    tokens    42% left  ##############....................  840k of 2M  resets 6m0s later
+
+  Today       7 requests  2.2M tokens
+
+  This session                           Activity           2 weeks to 22 Dec 2026 - tokens by day
+  context    41.2k of 1.05M - 4%               Dec
+  main       18 requests - 212.4k in     Mon     #
+                                                 #
+  By model                               Wed
+  gpt-6.3-astra            195.8M   92%
+  gpt-6.3-astra-mini        14.9M    7%  Fri
+  gpt-6.1                    2.1M    1%        o
+                                         Sun   -
+
+usage - overview - rows 1-19 of 27 - <- -> tab - up/down scroll - esc or q back
 ######## 90x14
   Usage     ❯ Overview     Session     Models             gpt-6.3-astra · OpenAI API key
 ──────────────────────────────────────────────────────────────────────────────────────────
 
-  Limits                      as OpenAI stated them with request 18 of main · 22 Dec 14:02
-  requests  ▰▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱    6% used   9,412 of 10,000 left   resets 1s later
-  tokens    ▰▰▰▰▰▰▰▰▰▰▰▰▰▰▱▱▱▱▱▱▱▱▱▱   58% used   840k of 2M left        resets 6m0s later
+  What is left
+
+  OpenAI      API key                as OpenAI stated them with request 18 of main · 14:02
+    requests  94% left  ▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▱  9,412 of 10,000  resets 1s later
+    tokens    42% left  ▰▰▰▰▰▰▰▰▱▱▱▱▱▱▱▱▱▱▱▱  840k of 2M  resets 6m0s later
+
+  Today       7 requests  2.2M tokens
 
   Activity                   2 weeks to 22 Dec 2026 · tokens the provider reported, by day
         Dec
-  Mon     ■
-          ■
-  Wed
-
-usage · overview · rows 1–11 of 28 · ← → tab · ↑↓ scroll · esc or q back
+usage · overview · rows 1–11 of 32 · ← → tab · ↑↓ scroll · esc or q back
 ######## 40x22
   Usage   ❯ Overview   Session   Models
 ────────────────────────────────────────
 
-  Limits                    22 Dec 14:02
-  requests  ▰▱▱▱▱▱▱▱▱▱▱▱    6%
-            resets 1s later
-  tokens    ▰▰▰▰▰▰▰▱▱▱▱▱   58%
-            resets 6m0s later
+  What is left
+
+  OpenAI      API key              14:02
+    requests  94% left  1s later
+    tokens    42% left  6m0s later
+
+  Today       7 requests  2.2M tokens
 
   Activity        2 weeks to 22 Dec 2026
         Dec
@@ -102,6 +104,4 @@ usage · overview · rows 1–11 of 28 · ← → tab · ↑↓ scroll · esc or
         ▪
   Sun   ·
 
-  · none  ▪ to 550.0k  ▪ to 1.1M
-  ■ to 1.6M  ■ to 2.2M
-rows 1–19 of 41 · esc or q back
+rows 1–19 of 43 · esc or q back

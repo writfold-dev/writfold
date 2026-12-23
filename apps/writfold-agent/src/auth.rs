@@ -176,6 +176,15 @@ impl Source {
         Ok(store)
     }
 
+    /// The address of the signed-in ChatGPT account, to set beside Codex's
+    /// (#1115). No log or journal gets it.
+    pub fn address(&self) -> Option<String> {
+        match self.store.as_ref()?.load(self.provider.id).ok()?? {
+            Credential::ApiKey { .. } => None,
+            Credential::Chatgpt { client, .. } => client.label,
+        }
+    }
+
     /// What tells one account from another: the key, or the issuer's name
     /// for the signed-in account, which a renewed token keeps. It is never
     /// written down, only digested with what it made (#912).

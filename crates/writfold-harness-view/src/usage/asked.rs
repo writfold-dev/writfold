@@ -11,6 +11,13 @@ pub const READ_AGAINST: &str = "codex-cli 0.174.0";
 #[derive(Clone, Eq, PartialEq)]
 pub struct Account(pub String);
 
+impl Account {
+    /// Whether both are one address, however it is written.
+    pub fn is(&self, other: &Account) -> bool {
+        self.0.to_lowercase() == other.0.to_lowercase()
+    }
+}
+
 impl fmt::Debug for Account {
     fn fmt(&self, out: &mut fmt::Formatter<'_>) -> fmt::Result {
         out.write_str("Account(..)")
@@ -52,35 +59,13 @@ pub struct Asked {
 pub enum Answer {
     Stated(Box<Asked>),
     NotInstalled,
+    /// The only `codex` found is inside the work tree or the knowledge base,
+    /// where nothing is run.
+    Inside,
     SignedOut,
     /// It ran and did not say: its version, if it gave one, and why.
     Silent {
         version: Option<String>,
         why: String,
     },
-}
-
-impl Answer {
-    /// What to say in place of the numbers; none when there are numbers.
-    pub fn words(&self) -> Option<String> {
-        match self {
-            Answer::Stated(_) => None,
-            Answer::NotInstalled => Some(
-                "OpenAI's Codex CLI knows what is left on a ChatGPT plan, and it is not installed."
-                    .to_owned(),
-            ),
-            Answer::SignedOut => {
-                Some("Codex is installed and not signed in. Run: codex login".to_owned())
-            }
-            Answer::Silent { version, why } => {
-                let which = (version.as_ref())
-                    .map(|version| format!(" (codex-cli {})", crate::decide::escape(version)))
-                    .unwrap_or_default();
-                Some(format!(
-                    "Codex did not say{which}: {}",
-                    crate::decide::escape(why)
-                ))
-            }
-        }
-    }
 }

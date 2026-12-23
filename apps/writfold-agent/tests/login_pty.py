@@ -190,8 +190,13 @@ def gone(word, tries=20):
     fail(f'still showing: {word}')
 
 
+# On a plan the harness asks `codex` what is left (#1115): never the
+# operator's own.
+put(f'{ROOT}/bin/codex', '#!/bin/sh\nexit 1\n')
+os.chmod(f'{ROOT}/bin/codex', 0o755)
+
 tmux('new-session', '-d', '-x', '110', '-y', '40', '-c', KB, 'sh', '-c',
-     f'env -u OPENAI_API_KEY DISPLAY= WAYLAND_DISPLAY= WSL_DISTRO_NAME= WSL_INTEROP= '
+     f'PATH="{ROOT}/bin:$PATH" env -u OPENAI_API_KEY DISPLAY= WAYLAND_DISPLAY= WSL_DISTRO_NAME= WSL_INTEROP= '
      f'XDG_CONFIG_HOME="{CONFIG}" OPENAI_BASE_URL={BASE} XDG_STATE_HOME={ROOT}/state '
      f'WRITFOLD_OPENAI_OAUTH_ISSUER={BASE} '
      f'"{AGENT}" --kb "{KB}" --run {RUN} --session s-login --model openai; '

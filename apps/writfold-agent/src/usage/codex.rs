@@ -22,10 +22,12 @@ use std::{
     },
     time::{Duration, Instant},
 };
-use writfold_harness_view::usage::asked::Answer;
+use writfold_harness_view::usage::asked::{Answer, Asked};
 
 /// The time for the whole exchange.
 pub const LIMIT: Duration = Duration::from_secs(5);
+/// The least seconds between two questions for the status line.
+const AGAIN: u64 = 300;
 /// The longest line of an answer that is read.
 const LINE: u64 = 1 << 20;
 /// The most of an error's words that is kept.
@@ -56,9 +58,15 @@ struct State {
     /// The session ended.
     closed: bool,
     asking: bool,
+    /// When the last question was put.
+    asked: Option<u64>,
+    /// How many answers have arrived.
+    answers: u64,
     /// The group of the process that runs now.
     running: Option<Pid>,
     kept: Option<Kept>,
+    /// The newest answer that stated numbers, and when.
+    stated: Option<(u64, Box<Asked>)>,
 }
 
 /// The session's way of asking. Off by default.
@@ -115,27 +123,52 @@ impl Codex {
                 return;
             }
             state.asking = true;
+            state.asked = Some(crate::auth::now());
         }
         let (ground, state) = (ground.clone(), self.state.clone());
         std::thread::spawn(move || {
             let answer = ask(&ground, &state);
+            super::day::learn_zone();
             let mut state = held(&state);
             state.asking = false;
-            state.kept = Some(Kept {
-                at: crate::auth::now(),
-                answer,
-            });
+            state.answers = state.answers.saturating_add(1);
+            let at = crate::auth::now();
+            if let Answer::Stated(said) = &answer {
+                state.stated = Some((at, said.clone()));
+            }
+            state.kept = Some(Kept { at, answer });
         });
     }
 
+    /// Ask for the status line: at most once in [`AGAIN`] seconds.
+    pub fn ask_again(&self) {
+        let asked = held(&self.state).asked;
+        if asked.is_none_or(|at| crate::auth::now().saturating_sub(at) >= AGAIN) {
+            self.ask();
+        }
+    }
+
+    /// Whether Codex is asked at all.
+    pub fn on(&self) -> bool {
+        self.ground.is_some()
+    }
+
+    /// How many answers have arrived.
+    pub fn answers(&self) -> u64 {
+        held(&self.state).answers
+    }
+
     /// Whether a question is on its way.
-    #[cfg_attr(not(test), expect(dead_code, reason = "the screen is #1115"))]
     pub fn asking(&self) -> bool {
         held(&self.state).asking
     }
 
+    /// The newest numbers of this session: a later failure leaves them.
+    pub fn stated(&self) -> Option<(u64, Box<Asked>)> {
+        held(&self.state).stated.clone()
+    }
+
     /// The newest answer of this session.
-    #[cfg_attr(not(test), expect(dead_code, reason = "the screen is #1115"))]
     pub fn kept(&self) -> Option<Kept> {
         held(&self.state).kept.clone()
     }
@@ -169,15 +202,29 @@ fn search(ground: &Ground) -> Vec<PathBuf> {
         .collect()
 }
 
-fn find(ground: &Ground) -> Option<PathBuf> {
-    let runs = |path: &PathBuf| {
-        let file = fs::metadata(path);
-        file.is_ok_and(|file| file.is_file() && file.permissions().mode() & 0o111 != 0)
-    };
-    search(ground)
-        .into_iter()
+fn runs(path: &Path) -> bool {
+    let file = fs::metadata(path);
+    file.is_ok_and(|file| file.is_file() && file.permissions().mode() & 0o111 != 0)
+}
+
+/// The operator's `codex`, or what to say when there is none to run.
+fn find(ground: &Ground) -> Result<PathBuf, Answer> {
+    let outside = (search(ground).into_iter())
         .map(|dir| dir.join("codex"))
-        .find(|path| runs(path) && !inside(path, &ground.trees))
+        .find(|path| runs(path) && !inside(path, &ground.trees));
+    outside.ok_or_else(|| {
+        let path = (ground.env.iter()).find(|(name, _)| name == "PATH");
+        let planted = path.is_some_and(|(_, path)| {
+            std::env::split_paths(path)
+                .filter(|dir| dir.is_absolute())
+                .map(|dir| dir.join("codex"))
+                .any(|path| runs(&path) && inside(&path, &ground.trees))
+        });
+        match planted {
+            true => Answer::Inside,
+            false => Answer::NotInstalled,
+        }
+    })
 }
 
 /// Whether Codex gets this variable: none of the session's, and no key.
@@ -217,8 +264,9 @@ fn silent(why: impl Into<String>) -> Answer {
 
 /// One process for one question, gone when this returns.
 fn ask(ground: &Ground, state: &Mutex<State>) -> Answer {
-    let Some(program) = find(ground) else {
-        return Answer::NotInstalled;
+    let program = match find(ground) {
+        Ok(program) => program,
+        Err(answer) => return answer,
     };
     let until = Instant::now() + ground.limit;
     // The lock is held over the start, so that the session's end cannot fall

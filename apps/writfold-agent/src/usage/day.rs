@@ -1,6 +1,32 @@
 //! The operator's date at a time: what a response is recorded under, written
 //! then, so a later change of time zone moves no old day.
-use std::process::{Command, Stdio};
+use std::{
+    process::{Command, Stdio},
+    sync::atomic::{AtomicI64, AtomicU64, Ordering},
+};
+
+/// The zone as last asked, for what must start no program: a paint.
+static ZONE: AtomicI64 = AtomicI64::new(0);
+/// When it was asked; 0 before the first time.
+static ASKED: AtomicU64 = AtomicU64::new(0);
+/// The least seconds between two questions for [`ZONE`].
+const AGAIN: u64 = 600;
+
+/// Ask [`zone`] for [`known_zone`], unless that was done lately. It starts a
+/// program, so it is never called from a paint.
+pub fn learn_zone() {
+    let now = crate::auth::now();
+    let asked = ASKED.load(Ordering::Relaxed);
+    if asked == 0 || now.saturating_sub(asked) >= AGAIN {
+        ZONE.store(zone(now), Ordering::Relaxed);
+        ASKED.store(now, Ordering::Relaxed);
+    }
+}
+
+/// The zone [`learn_zone`] last had; UTC before it was asked.
+pub fn known_zone() -> i64 {
+    ZONE.load(Ordering::Relaxed)
+}
 
 /// `2026-12-22`, in the operator's time zone, asked of `date`; in UTC where
 /// that cannot be had.

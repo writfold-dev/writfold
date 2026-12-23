@@ -31,7 +31,7 @@ calendar has tones. What a figure may be has not changed.
 
 Amended a third time on 22 December 2026, after the owner saw both
 directions drawn: the **Overview is one page in two columns** from 96 columns
-([frame](../design/usage.md#onepage)), and one column below that. Session and
+([frame](../design/usage.md#overview)), and one column below that. Session and
 Models stay as tabs.
 
 Amended a fourth time on 23 December 2026 by
@@ -178,7 +178,7 @@ does. Frames: [`docs/design/usage.md`](../design/usage.md).
 
 From 96 columns the Overview is two columns: the limits, this session and
 the models at the left, the calendar and its figures at the right
-([frame](../design/usage.md#onepage)). Below 96 columns the same sections
+([frame](../design/usage.md#overview)). Below 96 columns the same sections
 stand in one column, in the order limits, activity, this session, by model,
 and scroll ([frame](../design/usage.md#overview60)). A section with nothing to
 show keeps its heading and says why in one row.

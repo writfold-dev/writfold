@@ -177,10 +177,11 @@ Adding a tone needs an RFC change: the palette is closed on purpose.
 ## Meters and day cells
 
 From the [usage limits RFC](../rfcs/2026-12-22-usage-limits-and-activity.md); drawn in
-[usage.md](usage.md). The meters of a stated limit are planned (#881); the rest is built.
+[usage.md](usage.md). All of it is built.
 
 - **A meter is `▰▱`**, amber on faint, as the context meter is. It shows a share the provider
-  stated, or a share of counts the harness summed, and the row says which. No cell is lit at 0 and
+  stated, or a share of counts the harness summed, and the row says which. A limit's meter shows
+  what is **left** and empties (`38% left`); the context's shows what is used and fills. No cell is lit at 0 and
   all are lit only at 100%, so the meter never says "empty" or "full" unless the number does.
   Colour marks no threshold, but for what is left (next).
 - **The context meter fills, a limit's meter empties.** The context meter shows what is used. The

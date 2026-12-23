@@ -78,6 +78,7 @@ fn about() -> About {
         now: 0,
         zone: 0,
         key_page: Some("https://platform.openai.com/settings/organization/limits".into()),
+        codex: None,
     }
 }
 

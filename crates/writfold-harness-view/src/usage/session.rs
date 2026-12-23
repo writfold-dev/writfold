@@ -169,7 +169,7 @@ fn summed(asked: &[&AgentRow]) -> Spent {
 /// shown only where the provider reported both counts.
 fn share(used: Used) -> Option<u64> {
     let (input, cached) = (used.input.filter(|input| *input > 0)?, used.cached?);
-    Some(super::limits::percents(cached.min(input), input))
+    Some(super::windows::percents(cached.min(input), input))
 }
 
 /// `whole` is false for a sum that lacks some response's cached count: a

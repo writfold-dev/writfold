@@ -131,6 +131,10 @@ pub struct Present {
     record: crate::usage::Record,
     /// What is left on a plan is asked through this (#1114).
     codex: crate::usage::codex::Codex,
+    /// The signed-in ChatGPT account's address.
+    own: Option<String>,
+    /// The answers of Codex already painted.
+    heard_left: u64,
 }
 
 /// What the pager shows.
@@ -193,6 +197,8 @@ impl Present {
             keyed: false,
             record: Default::default(),
             codex: Default::default(),
+            own: None,
+            heard_left: 0,
         }
     }
 

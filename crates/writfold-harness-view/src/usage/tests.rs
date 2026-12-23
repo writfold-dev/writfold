@@ -129,6 +129,7 @@ fn about(dice: &mut Dice) -> About {
         now: 0,
         zone: 0,
         key_page: None,
+        codex: None,
         model: Some("gpt-6.3-astra".into()),
         window: (dice.roll(3) > 0).then_some(1_050_000),
         cut_at: dice.roll(2).saturating_mul(120_000),

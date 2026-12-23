@@ -115,7 +115,7 @@ fn asked_of(fake: &Fake) -> Answer {
 fn why(answer: Answer) -> (Option<String>, String) {
     match answer {
         Answer::Silent { version, why } => (version, why),
-        other @ (Answer::Stated(_) | Answer::NotInstalled | Answer::SignedOut) => {
+        other @ (Answer::Stated(_) | Answer::NotInstalled | Answer::Inside | Answer::SignedOut) => {
             (None, format!("not silent: {other:?}"))
         }
     }
@@ -223,10 +223,10 @@ fn nothing_in_the_work_tree_is_run() -> TestResult {
     // A file of the project's own, as a clone would bring it.
     fs::copy(fake.at("bin/codex"), &planted)?;
     fs::remove_file(fake.at("bin/codex"))?;
-    assert_eq!(asked_of(&fake), Answer::NotInstalled);
+    assert_eq!(asked_of(&fake), Answer::Inside);
     // Nor by a link from outside into it.
     std::os::unix::fs::symlink(&planted, fake.at("bin/codex"))?;
-    assert_eq!(asked_of(&fake), Answer::NotInstalled);
+    assert_eq!(asked_of(&fake), Answer::Inside);
     Ok(())
 }
 
@@ -261,5 +261,23 @@ fn a_hung_wrapper_is_stopped_with_its_child() -> TestResult {
         until(|| !runs(parent) && !runs(child)),
         "something outlived the session"
     );
+    Ok(())
+}
+
+/// A question that fails leaves the numbers an earlier one stated, with
+/// their time. Break: keep only the newest answer.
+#[test]
+fn a_failed_question_keeps_the_numbers() -> TestResult {
+    let fake = Fake::new("codex-keeps")?;
+    let codex = Codex::at(fake.ground(LONG));
+    let first = answered(&codex);
+    let numbers = codex.stated().ok_or("nothing was stated")?;
+    assert_eq!(first, Answer::Stated(numbers.1.clone()));
+    fake.says(
+        3,
+        r#"{"id":3,"error":{"code":1,"message":"backend says no"}}"#,
+    )?;
+    assert_ne!(answered(&codex), first);
+    assert_eq!(codex.stated(), Some(numbers));
     Ok(())
 }
