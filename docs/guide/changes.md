@@ -10,6 +10,8 @@ A line marked **fix** changed an answer that was wrong; anything depending on th
 
 ## Unreleased
 
+- **fix: an asset's `verified_at` or `ttl` that cannot be read is `!unverifiable`** ([#942](https://github.com/writfold-dev/writfold/issues/942)). It read as fresh: no flag, and `stale` said nothing. `stale` now lists the asset with the value it could not read and counts it in `unverifiable`, so it exits 2.
+
 - **fix: Enter no longer waits for the disk** ([#1032](https://github.com/writfold-dev/writfold/issues/1032)). The prompt history was written before the prompt was handed on, so on a slow disk the text stayed in the box. It is written on a thread of its own, and a prompt the session has not yet taken stands over the input, marked sent.
 - **fix: a tree with a build in it no longer ends every command `changes unknown`** ([#955](https://github.com/writfold-dev/writfold/issues/955)). Folders that Git ignores are not walked, and the result says which: `not observed: target/ (ignored by Git)`. A command that could write and changed nothing else says `changed nothing outside the folders not observed`. `search` counts an ignored folder once, not each file in it, and no longer reads your global `core.excludesFile`.
 - **A child can run on its own model.** `spawn` takes `model` and `effort`, and an agent profile's `model` is now used, with a new `effort` key. You list the allowed models under `[model] children` in your own harness file; with no list every child runs on the session's model, as before. See [a model for each child](harness.md#a-model-for-each-child) (#975).
