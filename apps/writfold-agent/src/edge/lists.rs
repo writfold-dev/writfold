@@ -1,7 +1,7 @@
 //! The keys of the lists under the prompt (#847), on the input thread: the
 //! commands and the prompts to rewind to.
 use super::{Draft, Input, Reader, Rewind};
-use crossterm::event::{KeyCode, KeyEvent};
+use crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
 use writfold_harness_view::list;
 
 /// A key of a list under the prompt. Letters are text there, never keys.
@@ -33,11 +33,20 @@ impl Reader {
     /// A key the command list takes: only while the prompt is one line that
     /// begins as a command does and Esc has not closed the list.
     pub(super) fn menu(&mut self, key: &KeyEvent) -> Option<Vec<Input>> {
-        use writfold_harness_view::slash::{self, Key as Slash};
+        use writfold_harness_view::{
+            models,
+            slash::{self, Key as Slash},
+        };
         let text = self.draft.text();
         let begun = text.starts_with('/') && !text.contains('\n') && slash::commandlike(text);
         if self.menu_closed || !begun {
             return None;
+        }
+        // At the list of models, and not at one model's efforts.
+        let models = text.strip_prefix(models::WORD);
+        let listing = models.is_some_and(|rest| !rest.contains(' '));
+        if listing && key.modifiers == KeyModifiers::CONTROL && key.code == KeyCode::Char('s') {
+            return Some(vec![Input::Menu(Slash::Allow)]);
         }
         match key.code {
             KeyCode::Esc => {

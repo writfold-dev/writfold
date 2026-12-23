@@ -249,7 +249,7 @@ fn init_writes_the_agent_example_and_keeps_what_exists() -> TestResult {
         );
     }
     assert!(!dir.join("worker.sh").exists());
-    let mine = "schema = \"writfold-agent-profile/1\"\nid = \"reviewer\"\n# mine\n";
+    let mine = "schema = \"writfold-agent-profile/2\"\nid = \"reviewer\"\n# mine\n";
     std::fs::write(dir.join(".writfold/agents/reviewer.toml"), mine)?;
     let (text, exit) = init(&dir, Some("agent"), false)?;
     assert_eq!(exit, 0, "{text}");

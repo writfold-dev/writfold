@@ -39,7 +39,7 @@ fn kb_with(name: &str, schema: &str) -> Result<writfold_runtime::testdir::Dir, S
 /// out, never half-read (#481).
 #[test]
 fn a_profile_in_an_unsupported_format_is_not_declared() -> Result<(), String> {
-    let kb = kb_with("known", "writfold-agent-profile/1")?;
+    let kb = kb_with("known", "writfold-agent-profile/2")?;
     let known = declared(&kb, &kb);
     assert_eq!(
         known.iter().map(|p| p.id.as_str()).collect::<Vec<_>>(),
@@ -107,7 +107,7 @@ fn the_kbs_askable_effects_are_the_harnesss_effects() {
 
 #[test]
 fn a_profiles_askable_reaches_the_engines_profile() -> Result<(), String> {
-    let kb = kb_with("askable", "writfold-agent-profile/1")?;
+    let kb = kb_with("askable", "writfold-agent-profile/2")?;
     let path = kb.join(".writfold/agents/reviewer.toml");
     let text = std::fs::read_to_string(&path).map_err(|e| e.to_string())?;
     std::fs::write(
@@ -136,7 +136,7 @@ fn child_may_ask(extra: &str, named: &str, tag: &str) -> Result<Vec<&'static str
         port::ModelStep,
         tool::Kind,
     };
-    let kb = kb_with(tag, "writfold-agent-profile/1")?;
+    let kb = kb_with(tag, "writfold-agent-profile/2")?;
     let path = kb.join(".writfold/agents/reviewer.toml");
     let text = std::fs::read_to_string(&path).map_err(|e| e.to_string())?;
     std::fs::write(
@@ -206,9 +206,9 @@ fn a_profile_spawned_child_is_askable_by_its_profile_met_with_the_spawn() -> Res
 /// `kb lint` finds it.
 #[test]
 fn a_repositorys_profile_is_declared_as_lint_reads_it() -> Result<(), String> {
-    let kb = kb_with("empty-kb", "writfold-agent-profile/1")?;
+    let kb = kb_with("empty-kb", "writfold-agent-profile/2")?;
     std::fs::remove_dir_all(kb.join(".writfold/agents")).map_err(|e| e.to_string())?;
-    let repo = kb_with("repo", "writfold-agent-profile/1")?;
+    let repo = kb_with("repo", "writfold-agent-profile/2")?;
     let below = repo.join("src");
     let assets = kb.join("inventory/assets");
     for dir in [repo.join(".git"), below.clone(), assets] {

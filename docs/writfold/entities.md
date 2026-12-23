@@ -13,7 +13,7 @@ PROV reading is a mapping only: no verb reads it.
 
 | Sort | Role | Kept | May name | Schemas and kinds | PROV reading |
 |---|---|---|---|---|---|
-| `definition` | plan | authored | — | `writfold-gate/1`, `writfold-plan/1`, `writfold-plan-required/1`, `writfold-guard-rule/1`, `writfold-guard-site/1`, `writfold-flow/1`, `writfold-harness/1`, `writfold-delivery-mode/1`, `writfold-deny/1`, `writfold-guard/1`, `writfold-prose-rules/1`, `writfold-vale-profile/1`, `writfold-tool/1`, `writfold-skill/1`, `writfold-agent-profile/1`, `writfold-source/1`, `writfold-repo/1`, `writfold-store/1`, `writfold-asset-catalog/1`, `writfold-handoff/1`, `writfold-run-policy/1`, `writfold-asset-kind/1`, `writfold-relation/1`, `writfold-lifecycle/1`, `writfold-links/1`, `writfold-crawl/1` | prov:Plan |
+| `definition` | plan | authored | — | `writfold-gate/1`, `writfold-plan/1`, `writfold-plan-required/1`, `writfold-guard-rule/1`, `writfold-guard-site/1`, `writfold-flow/1`, `writfold-harness/1`, `writfold-delivery-mode/1`, `writfold-deny/1`, `writfold-guard/1`, `writfold-prose-rules/1`, `writfold-vale-profile/1`, `writfold-tool/1`, `writfold-skill/1`, `writfold-agent-profile/2`, `writfold-source/1`, `writfold-repo/1`, `writfold-store/1`, `writfold-asset-catalog/1`, `writfold-handoff/1`, `writfold-run-policy/1`, `writfold-asset-kind/1`, `writfold-relation/1`, `writfold-lifecycle/1`, `writfold-links/1`, `writfold-crawl/1` | prov:Plan |
 | `subject` | entity | external | — | — | — |
 | `document` | entity | authored | subject | `asset`, `relationship`, `dossier`, `signature`, `runbook`, `correction`, `project`, `log`, `evidence`, `doc` | prov:Entity; an edit is wasRevisionOf; a cited revision is a specializationOf the file |
 | `decision` | entity | rewritten | document, subject | `decision` | prov:Entity; superseded_by is dcterms:isReplacedBy |
@@ -80,7 +80,7 @@ One line per meaning of a word Writfold uses for more than one thing, from
 | `proposal` | the decision kind: `layout::Kind::Proposal`, whose KB kind word is `decision` and whose record id is `proposal/<id>` | `crates/writfold-kb/src/layout.rs`, `crates/writfold-kb/src/parse/document.rs` |
 | `proposal` | the `proposals/` tree: `proposals/<kind>/<date>-<slug>/proposal.md` (or the older flat file) | `crates/writfold-kb/src/layout.rs` |
 | `proposal` | `writfold-proposal/1`: a queued `record` call, kept as work in hand until it is taken or dropped, never a fact | `crates/writfold-kb/src/proposal/mod.rs` |
-| `agent` | a profile: a definition (`writfold-agent-profile/1`, role plan) saying what a worker may be handed | `crates/writfold-kb/src/agents/manifest.rs`, `docs/guide/agents.md` |
+| `agent` | a profile: a definition (`writfold-agent-profile/2`, role plan) saying what a worker may be handed | `crates/writfold-kb/src/agents/manifest.rs`, `docs/guide/agents.md` |
 | `agent` | an actor: a name some record reports (`--by`, `last_actor`, `executor`; role agent). Never a record of its own | `proofs/Calculus/Entity.lean` |
 | `state` | a run's key: `state` in `manifest.json` and the sidecar `writfold-run.json` (`open`, `closed`, any other word kept as written); indexed as the record's status | `crates/writfold-kb/src/runs.rs`, `crates/writfold-kb/src/parse/json.rs`, `runs::State` |
 | `status` | the state key of a decision, ticket, investigation, signature and relationship (a relationship's `status` defaults to `explicit`); a Markdown record's front matter or the JSON field | `crates/writfold-kb/src/parse/document.rs`, `crates/writfold-kb/src/parse/json.rs`, `decision::State` |

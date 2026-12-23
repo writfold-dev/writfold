@@ -17,6 +17,8 @@ use sha2::{Digest, Sha256};
 use std::path::{Path, PathBuf};
 use writfold_runtime::contain::holds_home;
 
+mod children;
+pub mod edit;
 mod offer;
 mod screen;
 pub mod signin;
@@ -61,6 +63,11 @@ pub struct Declared {
     /// `[model]`: the model of a new session, and the line (#848). Only
     /// the operator's own file may name one.
     pub model: Option<(ModelSetting, usize)>,
+    /// `[model] children` (#975): the models a child may run on. A
+    /// project's list can only remove.
+    pub children: Option<Vec<writfold_harness::children::Listed>>,
+    /// `[model] strict`, and its line. Only the operator's own file.
+    pub strict: Option<(bool, usize)>,
     /// `[compact] at`: when a cut is due, and the line (#854). Only the
     /// operator's own file may say it.
     pub compact: Option<(At, usize)>,
@@ -110,8 +117,9 @@ impl Declared {
         let model = self.model.as_ref().map(|(_, line)| ("`[model]`", *line));
         let compact = self.compact.map(|(_, line)| ("`[compact] at`", line));
         let screen = self.screen.map(|(_, line)| ("`[screen]`", line));
+        let strict = self.strict.map(|(_, line)| ("`[model] strict`", line));
         let signin = (self.signin.as_ref()).map(|(_, line)| ("`[run] signin`", *line));
-        load.or(model).or(compact).or(screen).or(signin)
+        load.or(model).or(compact).or(screen).or(strict).or(signin)
     }
 
     /// The table a `[name]` line opens.
@@ -146,7 +154,25 @@ impl Declared {
     }
 
     /// One line of `[model]`.
-    fn model(&mut self, key: &str, value: &str, line: usize) -> Result<(), String> {
+    fn model<'a>(
+        &mut self,
+        key: &str,
+        value: &str,
+        line: usize,
+        more: &mut impl Iterator<Item = (usize, &'a str)>,
+    ) -> Result<(), String> {
+        if key == "children" {
+            let list = children::gather(value, more)?;
+            self.children = Some(children::read(&list)?);
+            return Ok(());
+        }
+        if key == "strict" {
+            let on = value
+                .parse::<bool>()
+                .map_err(|why| format!("`strict` is true or false: {why}"))?;
+            self.strict = Some((on, line));
+            return Ok(());
+        }
         let (model, _) = self.model.get_or_insert((ModelSetting::default(), line));
         let one = || match strings(&format!("[{value}]"))?.as_slice() {
             [word] if !word.contains(char::is_whitespace) => Ok(Some(word.clone())),
@@ -205,7 +231,8 @@ fn strings(text: &str) -> Result<Vec<String>, String> {
 /// sandbox is not guessed at.
 pub fn parse(text: &str) -> Result<Declared, String> {
     let (mut declared, mut table, mut schema) = (Declared::default(), "", false);
-    for (n, raw) in text.lines().enumerate() {
+    let mut lines = text.lines().enumerate();
+    while let Some((n, raw)) = lines.next() {
         let line = raw.trim();
         let at = |why: &str| format!("line {}: {why}", n + 1);
         if line.is_empty() || line.starts_with('#') {
@@ -256,7 +283,7 @@ pub fn parse(text: &str) -> Result<Declared, String> {
                 declared.web_allow = Some((strings(value).map_err(|why| at(&why))?, n + 1));
             }
             ("model", key) => {
-                let set = declared.model(key, value, n + 1);
+                let set = declared.model(key, value, n + 1, &mut lines);
                 set.map_err(|why| at(&why))?;
             }
             ("screen", key) => {

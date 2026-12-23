@@ -16,8 +16,9 @@ impl Scene {
     pub(super) fn usage(&mut self, agent: AgentId, spent: Spent, context: Option<u64>) {
         if let Some(row) = self.agents.iter_mut().find(|row| row.agent == agent) {
             row.tokens = spent.used.total;
-            row.spent = spent;
+            let before = std::mem::replace(&mut row.spent, spent);
             row.context = context;
+            self.count_on_model(agent, spent, before);
         }
     }
 
@@ -89,6 +90,7 @@ impl Scene {
         let text = if reason == "interrupted" {
             reason.to_owned()
         } else {
+            self.broke.insert(agent);
             format!("the model's response failed: {reason}")
         };
         self.push(block(agent, BlockKind::Notice, text, false));

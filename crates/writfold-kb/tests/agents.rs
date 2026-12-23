@@ -12,7 +12,7 @@ const TOOL: &str =
     "schema = \"writfold-tool/1\"\nid = \"repo.read\"\ndescription = \"Read files.\"\n";
 const SKILL_A: &str = "schema = \"writfold-skill/1\"\nid = \"verify-claims\"\ntools = [\"repo.read\"]\ninstructions = \"\"\"\nCheck each claim against the diff.\n\"\"\"\n";
 const SKILL_B: &str = "schema = \"writfold-skill/1\"\nid = \"summarise\"\ninstructions_file = \"docs/summarise.md\"\n";
-const AGENT: &str = "schema = \"writfold-agent-profile/1\"\nid = \"reviewer\"\ndescription = \"Reviews claims.\"\nskills = [\"verify-claims\", \"summarise\"]\ntools = [\"repo.read\"]\npacket = \"required\"\nmodel = \"reviewer\"\ninstructions = \"\"\"\nReview only the supplied change.\n\"\"\"\ncalled_by = \"person\"\n";
+const AGENT: &str = "schema = \"writfold-agent-profile/2\"\nid = \"reviewer\"\ndescription = \"Reviews claims.\"\nskills = [\"verify-claims\", \"summarise\"]\ntools = [\"repo.read\"]\npacket = \"required\"\nmodel = \"reviewer\"\ninstructions = \"\"\"\nReview only the supplied change.\n\"\"\"\ncalled_by = \"person\"\n";
 
 fn put(w: &World, rel: &str, text: &str) -> TestResult {
     let path = w.kb.join(rel);

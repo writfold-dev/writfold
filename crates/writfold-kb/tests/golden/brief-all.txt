@@ -10,6 +10,7 @@ decision proposal/decision/2026-04-01-shard-ledger [draft] Shard the ledger by t
 decision proposal/decision/2026-03-02-batch-ledger-writes [accepted] Batch ledger writes in the API @proposals/decision/2026-03-02-batch-ledger-writes/proposal.md:5
   why: Group ledger writes into batches of up to 500 rows per transaction. @proposals/decision/2026-03-02-batch-ledger-writes/proposal.md:24
 commit d5db758bda80 2026-11-05 fixture KB
+# note: commits listed since 2026-11-03T16:00:00Z
 # note: 9 citation(s) have no cached verdict; run `writfold kb stale`
 # coverage=complete records=28/28 shown=9 omitted=0 kb=d5db758bda80 index=fresh cursor=none q=02d66dee3a09
 # exit=0

@@ -67,9 +67,7 @@ pub(super) fn report(
     if !observed.elsewhere.is_empty() {
         text.push_str(&by_another(&observed.elsewhere, observed.cached));
     }
-    if !unseen.is_empty() {
-        text.push_str(&not_observed(unseen));
-    }
+    beside(unseen, observed.same, text);
     if open {
         text.push_str(&format!(
             "{} outside the work tree: it ran outside the sandbox\n",
@@ -114,6 +112,18 @@ fn by_another(paths: &[PathBuf], cached: bool) -> String {
         "{when} {count} changed that this command could not write: {}\n",
         first(paths)
     )
+}
+
+/// What stands beside the list of changes: the files written again with
+/// the bytes they had, and the folders not observed.
+fn beside(unseen: &[PathBuf], same: usize, text: &mut String) {
+    if same > 0 {
+        let files = if same == 1 { "file" } else { "files" };
+        text.push_str(&format!("{same} {files} rewritten with the same bytes\n"));
+    }
+    if !unseen.is_empty() {
+        text.push_str(&not_observed(unseen));
+    }
 }
 
 /// How many folders a result names before it only counts them.
