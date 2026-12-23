@@ -34,6 +34,7 @@ TAB = {
     'leaf': ('#262420', '#FAF8F2', True),
 }
 FONT = "ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace"
+SHEET = '#0F0E0D'  # the ground between the frames of a sheet
 CW, LH, PAD, SIZE = 8.4, 22, 18, 14  # cell width, row height, frame padding, font size
 
 # --- the row painter: tone letters to marked-up rows ------------------------------------------
@@ -374,13 +375,30 @@ def svg(lines, width=WIDTH, title=''):
             + '\n'.join(back + text) + '\n</g>\n</svg>\n')
 
 
+def sheet(scenes, title, columns=2):
+    """One picture of several frames, each under its title, filled into the shortest column."""
+    gap, head, side = 28, 34, round(WIDTH * CW + 2 * PAD)
+    tall, parts = [gap] * columns, []
+    for s in scenes:
+        n = tall.index(min(tall))
+        x, y = gap + n * (side + gap), tall[n]
+        frame = svg(s['rows'], s['width'], s['title']).rstrip('\n')
+        h = int(re.search(r'height="(\d+)"', frame)[1])
+        parts.append(f'<text x="{x}" y="{y + 20}" font-family="{FONT}" font-size="16" font-weight="700" fill="{PAL["hi"]}">{e(s["title"])}</text>')
+        parts.append(frame.replace('<svg ', f'<svg x="{x}" y="{y + head}" ', 1))
+        tall[n] = y + head + h + gap
+    w, h = gap + columns * (side + gap), max(tall)
+    return (f'<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" viewBox="0 0 {w} {h}" role="img" aria-label="{e(title)}">\n'
+            f'<title>{e(title)}</title>\n<rect width="{w}" height="{h}" fill="{SHEET}"/>\n' + '\n'.join(parts) + '\n</svg>\n')
+
+
 # --- sources ----------------------------------------------------------------------------------
 def linked(text):
-    return re.sub(r'#(\d+)', lambda m: f'[#{m[1]}]({ISSUES}{m[1]})', text)
+    return re.sub(r'(?<![\w`])#(\d+)', lambda m: f'[#{m[1]}]({ISSUES}{m[1]})', text)
 
 
 def parse_screens(path):
-    """Scenes: `## id | Title | state | caption [| COLUMNS] [| shot]`, a lede line, then rows."""
+    """Scenes: `## id | Title | state | caption [| COLUMNS] [| shot] [| sheet]`, a lede line, then rows."""
     out = []
     for block in re.split(r'^## ', path.read_text(), flags=re.M)[1:]:
         head, *body = block.split('\n')
@@ -389,7 +407,8 @@ def parse_screens(path):
         while rows_ and not rows_[-1]:
             rows_.pop()
         out.append(dict(id=id_, title=title, state=state, caption=caption, lede=body[0], rows=rows_,
-                        width=next((int(f) for f in flags if f.isdigit()), WIDTH), shot='shot' in flags))
+                        width=next((int(f) for f in flags if f.isdigit()), WIDTH), shot='shot' in flags,
+                        sheet='sheet' in flags))
     return out
 
 
@@ -446,7 +465,7 @@ def parse_history(path):
 
 # --- outputs ----------------------------------------------------------------------------------
 # Pages whose source starts with `# Title`, a blank line and an introduction, before its first scene.
-PAGES = [name for name in ('agents', 'status', 'usage', 'start', 'select', 'approval') if (HERE / f'src/{name}.txt').exists()]
+PAGES = [name for name in ('agents', 'status', 'usage', 'start', 'select', 'approval', 'paths') if (HERE / f'src/{name}.txt').exists()]
 STATE = {'built': 'built', 'partial': 'partly built', 'planned': 'planned'}
 
 
@@ -509,6 +528,9 @@ def build():
             page += [f'<a id="{s["id"]}"></a>', f'## {s["title"]}', '',
                      f'**{STATE[s["state"]].capitalize()}.** {linked(s["caption"])}{f" Drawn at {s['width']} columns." if s["width"] != WIDTH else ""}', '', s['lede'], '',
                      f'![{s["title"]}]({name}/{s["id"]}.svg)', '']
+        chosen = [s for s in scenes if s['sheet']]
+        if chosen:
+            write(files, f'{name}/onepage.svg', sheet(chosen, f'{head[0].removeprefix("# ")}: the main frames'))
         write(files, f'{name}.md', '\n'.join(page))
     # decisions
     page = ['# The operator\'s boxes', '',

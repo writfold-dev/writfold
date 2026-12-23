@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="876" height="520" viewBox="0 0 876 520" role="img" aria-label="Without colour, in ASCII: The matched letters are not marked: the narrowing itself shows them. The focus is `&gt;`, a cut path starts with `...`, a folder ends in `/`, the right cell is a word, and the status box counts the paths. Nothing here is said by tone alone.">
+<title>Without colour, in ASCII: The matched letters are not marked: the narrowing itself shows them. The focus is `&gt;`, a cut path starts with `...`, a folder ends in `/`, the right cell is a word, and the status box counts the paths. Nothing here is said by tone alone.</title>
+<rect width="876" height="520" rx="10" fill="#1A1917"/>
+<g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="14" fill="#E8E4DA">
+<path d="M18 403.0h17M77 403.0H858" stroke="#3B3935"/>
+<text y="33" xml:space="preserve"><tspan x="18.0" fill="#918D84">---------------------------------------------------------------------------------------------------</tspan></text>
+<text y="55" xml:space="preserve"><tspan x="18.0" fill="#918D84">&gt; Why does the default differ in @conf_</tspan></text>
+<text y="77" xml:space="preserve"><tspan x="18.0" fill="#918D84">---------------------------------------------------------------------------------------------------</tspan></text>
+<text y="99" xml:space="preserve"><tspan x="18.0" fill="#918D84">  files - enter picks - esc closes</tspan></text>
+<text y="121" xml:space="preserve"><tspan x="18.0" fill="#918D84">&gt; src/config.rs                           changed</tspan></text>
+<text y="143" xml:space="preserve"><tspan x="18.0" fill="#918D84">  src/config/                             folder</tspan></text>
+<text y="165" xml:space="preserve"><tspan x="18.0" fill="#918D84">  docs/config.md</tspan></text>
+<text y="187" xml:space="preserve"><tspan x="18.0" fill="#918D84">  tests/config_file.rs</tspan></text>
+<text y="209" xml:space="preserve"><tspan x="18.0" fill="#918D84">  crates/harbor-client/src/config.rs</tspan></text>
+<text y="231" xml:space="preserve"><tspan x="18.0" fill="#918D84">  .../tests/fixtures/profiles/regional/eu-west/staging/overrides/2026/config.toml</tspan></text>
+<text y="253" xml:space="preserve"><tspan x="18.0" fill="#918D84">  crates/harbor-proxy/src/confine.rs</tspan></text>
+<text y="275" xml:space="preserve"><tspan x="18.0" fill="#918D84">  crates/harbor-proxy/src/reconfigure.rs</tspan></text>
+<text y="297" xml:space="preserve"><tspan x="18.0" fill="#918D84">  ... 23 more - type to filter</tspan></text>
+<text y="319" xml:space="preserve"><tspan x="18.0" fill="#918D84">+- ~/work/harbor - fix/timeout-default - 2 changed</tspan></text>
+<text y="341" xml:space="preserve"><tspan x="18.0" fill="#918D84">|  gpt-6.3-astra - Using ChatGPT plan - auto - ctx 18% ##......</tspan></text>
+<text y="363" xml:space="preserve"><tspan x="18.0" fill="#918D84">+- &gt; idle - up/down move - enter pick - tab complete - esc close</tspan></text>
+<text x="43.2" y="407" fill="#918D84" font-style="italic">sent</text>
+<text y="429" xml:space="preserve"><tspan x="18.0" fill="#918D84">&gt; Why does @src/config.rs:88-96 disagree with @src/old.rs?</tspan></text>
+<text y="451" xml:space="preserve"><tspan x="18.0" fill="#918D84">+ Attached(1 of 2 paths) - read when the prompt was sent</tspan></text>
+<text y="473" xml:space="preserve"><tspan x="18.0" fill="#918D84">  | src/config.rs:88-96  partial - L88-L96 - 169 lines left - ledger:read:src/config.rs</tspan></text>
+<text y="495" xml:space="preserve"><tspan x="18.0" fill="#918D84">  | src/old.rs           x not attached: the file is gone since you picked it</tspan></text>
+</g>
+</svg>

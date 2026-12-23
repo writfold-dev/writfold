@@ -1,0 +1,212 @@
+# Paths in the prompt
+
+Type `@`, get a list of files that narrows as you type, pick one: the path is in the prompt and the file goes to the model with it. This is a proposal of 23 December 2026. None of it is built, and there is no issue or RFC for it yet. It is the sibling of the [command list](commands.md#list): the same place under the prompt, the same eight rows, the same keys.
+
+![The main frames on one sheet](paths/onepage.svg)
+
+**Keys**
+
+| Key | In the file list | In the command list today |
+|---|---|---|
+| `↑` `↓`, `PgUp` `PgDn` | Move; the focus stays on its path when rows arrive | The same |
+| `Enter` | Put the path in the prompt. It never sends; with no row to pick it sends, as if the list were not there | Run the row; with no row, run what is typed |
+| `Tab` | On a file, the same as `Enter`. On a folder, go into it and keep the list open | Put the row in the prompt and run nothing |
+| `Esc` | Close the list, keep the text. It does not stop a running turn; the next `Esc` does | Close the list, keep the text |
+| a space | End the path and close the list. Inside `@"…"` it is a letter | |
+
+The rule both lists share: `Tab` only writes in the prompt, `Enter` does what the row is for, and `Esc` loses nothing.
+
+**From Claude Code, and not**
+
+| Behaviour | Where it is from |
+|---|---|
+| `@` opens a menu of files, `Tab` completes the path, `Esc` closes it, `↑` `↓` move | Its documentation ([workflows](https://code.claude.com/docs/en/common-workflows#reference-files-and-directories), [key bindings](https://code.claude.com/docs/en/keybindings#autocomplete-actions)) |
+| A file's content goes with the prompt, a folder gives its listing, several paths fit in one prompt, a path may be absolute | The same page |
+| Files that `.gitignore` matches are left out of the list by default | Its [settings](https://code.claude.com/docs/en/settings-reference#respectgitignore) |
+| A deny rule for reading holds for `@` too; for a file its reader refuses, the model gets only the path | Its [permissions](https://code.claude.com/docs/en/permissions#read-and-edit) and [Read tool](https://code.claude.com/docs/en/tools-reference#read-tool-behavior) |
+| A match in the file name stands over a match across folders; lines can be named, as `@file#10-12`; a clicked folder is entered | Its changelog |
+| `Enter` picks and does not send; quotes around a path with a space | Guessed: not found in those pages |
+| What a bare `@` lists, the right cell, the tone of a picked path, the notes when nothing matches, the receipts, the box for a path outside | Ours |
+
+Claude Code also adds the `CLAUDE.md` files of the folders above a file named with `@`. That is not proposed here.
+
+**What the design rests on**
+
+- The harness's own `Read` gives the limits (2,000 lines or 256 KiB), the receipt and the ledger row, and the search's walk gives the names (200,000 entries or 20 seconds). Both exist.
+- An attached file is judged at `pre-tool` as a `Read` is. If it were not, `@` would be a way around a rule.
+- A word is a path when it was picked, or when at sending it names a file or folder that exists. Typed and pasted paths therefore work without the list.
+- The words the model is told are the words in the transcript.
+
+**Open decisions**
+
+| # | Question | Recommended |
+|---|---|---|
+| 1 | Does the content go with the prompt, or only the path? | The content, as one `Read` by the harness. It saves a request and is what Claude Code does. Only the path when it is not text |
+| 2 | How much may one prompt attach? | Each file as a `Read` allows, and 256 KiB in all. Past that, the path only, and the row says so |
+| 3 | When is a file read? | When the message is sent to the model, so a queued one is not stale |
+| 4 | Does `Enter` on a list ever send? | No. One more `Enter` is cheaper than a prompt sent by mistake |
+| 5 | What does a bare `@` list? | Changed files, then files this session read or edited, then the top of the project |
+| 6 | How are lines written? | `:10-40`, and `#10-40` is taken too |
+| 7 | How is an ignored file reached? | By typing its folder or its whole name. No setting, no extra key |
+| 8 | A path outside the project? | Ask when the prompt is sent, starting on No. No wider grant from this box |
+| 9 | A file that is gone or refused: is the prompt held back? | No. It is sent, and you and the model are both told |
+| 10 | Which tone has a picked path? | The host tone, periwinkle: the harness will act on it. This widens its meaning in [palette.md](palette.md) and adds no tone, but it needs the owner's yes |
+| 11 | Pictures? | Path only until a model request can carry one; then the same row says `complete` |
+| 12 | `@` in mail to a child agent? | Later. The first version is the prompt to main |
+
+**To settle when it is built:** in ASCII the harness writes `…` as `~` today. A path that lost its front would then start with `~/` and read as the home folder, so the list needs `...` there, as [the last frame](#ascii) draws it.
+
+Generated by [`render.py`](render.py) from [`src/paths.txt`](src/paths.txt); do not edit the SVGs.
+
+| Screen | State |
+|---|---|
+| [Just typed @](#at) | planned |
+| [Letters narrow it](#letters) | planned |
+| [A folder](#folder) | planned |
+| [Nothing matches, and an ignored file](#nomatch) | planned |
+| [A very large repository](#listing) | planned |
+| [In the prompt](#picked) | planned |
+| [An @ that is not a path, and Esc](#notpath) | planned |
+| [What the model was given](#sent) | planned |
+| [What could not go with it](#sentnot) | planned |
+| [A path outside the project](#outside) | planned |
+| [While the agent works](#queued) | planned |
+| [At sixty columns](#at60) | planned |
+| [At eighty columns](#at80) | planned |
+| [At a hundred and twenty columns](#at120) | planned |
+| [Without colour, in ASCII](#ascii) | planned |
+
+<a id="at"></a>
+## Just typed @
+
+**Planned.** What stands in the list before any letter. Claude Code does not document what it lists here, so the order is ours.
+
+First the files most likely meant: the ones changed in the work tree, then the ones this session read or edited, newest first. Then the top of the project, folders before files. The right cell says why a row is there. Enter only puts a path in the prompt, so Enter on a list nobody read sends nothing.
+
+![Just typed @](paths/at.svg)
+
+<a id="letters"></a>
+## Letters narrow it
+
+**Planned.** Claude Code documents one ranking rule, followed here: a file whose name holds the letters stands over one that matches only across its folders.
+
+The matched letters are in the accent tone. A path with no room loses its front, at a `/`, so the file name is always whole. Eight rows show, and the last row counts the rest. The words at the right stand after the paths of up to half the width, so one long path does not push them away. Letters also match in order and not only as one run, after the paths that hold the run.
+
+![Letters narrow it](paths/letters.svg)
+
+<a id="folder"></a>
+## A folder
+
+**Planned.** Claude Code: Tab completes the path, and a folder that is clicked is entered. That Enter picks the folder itself is our guess at the same habit.
+
+A folder ends in `/`. Tab goes into it and the list stays open on what it holds; Enter picks the folder itself. Once inside, a space ends the path, so `@src/net/` and a space is the folder too. Backspace over the `/` goes back out. The last line of the status box says what Tab does on the row in focus.
+
+![A folder](paths/folder.svg)
+
+<a id="nomatch"></a>
+## Nothing matches, and an ignored file
+
+**Planned.** Claude Code leaves out what `.gitignore` matches, by default. Reaching an ignored file by typing its folder is ours.
+
+With no match there is no row to pick, so Enter sends what was typed, as it does under the command list. What Git ignores never stands among the matches; the note names what was left out, and does not look inside it. To reach one on purpose, type its folder with the `/`, or its whole name: the rows then say that Git ignores them.
+
+![Nothing matches, and an ignored file](paths/nomatch.svg)
+
+<a id="listing"></a>
+## A very large repository
+
+**Planned.** The limits are the ones of the harness's own search: 200,000 entries or 20 seconds. Claude Code documents no limit here.
+
+The list opens at once with what is known; the folders nearest the top come first. While names still arrive the header says so, and rows that arrive do not move the focus: it stays on its path. When a limit ends the listing, the header says that too, and a typed folder is read directly, whatever the listing reached.
+
+![A very large repository](paths/listing.svg)
+
+<a id="picked"></a>
+## In the prompt
+
+**Planned.** Several paths in one prompt, and lines of a file, are in Claude Code too; it writes the lines `#10-12`. We write `:10-40`, as compilers do, and take `#10-40` as well.
+
+A picked path is text, in the tone of what the harness does itself, with a space after it. Every letter can be edited; editing it opens the list again. The status box counts the paths, so the tone is not the only sign. A path with a space gets quotes. A `:` typed after a pick takes that space back, and the note says how many lines there are.
+
+![In the prompt](paths/picked.svg)
+
+<a id="notpath"></a>
+## An @ that is not a path, and Esc
+
+**Planned.** That Esc closes the menu and Tab accepts is Claude Code's documented binding. Where the list opens is our rule.
+
+The list opens at the start of the prompt or after a space, a quote or an opening bracket, and never for pasted text. So an email address never opens it. A decorator does, finds nothing and is sent as typed; a space or Esc ends the list. Esc keeps the text and the list stays closed for that word.
+
+![An @ that is not a path, and Esc](paths/notpath.svg)
+
+<a id="sent"></a>
+## What the model was given
+
+**Planned.** Claude Code puts a file's content, and for a folder its listing, in the conversation. The same here, with a receipt for each.
+
+The sent prompt keeps its words. Under it one host block says what went with it: the harness read these, the model did not have to ask. Each row is the receipt a `Read` would have, with the coverage first. A folder gives the names in it, not what the files hold. Ctrl+O shows the text itself.
+
+![What the model was given](paths/sent.svg)
+
+<a id="sentnot"></a>
+## What could not go with it
+
+**Planned.** Claude Code sends only the path of a file its reader refuses, and leaves out what a deny rule matches. Saying each case in the transcript is ours.
+
+The prompt is always sent, and the model is told the same words as you. A file over the limit of a `Read` (2,000 lines or 256 KiB) gives its first part. An image or a file that is not text gives its path. A file that has gone is red. A word with a `/` that names nothing is said once, dim, because it may be a typing error. A rule's deny has the four parts every refusal has.
+
+![What could not go with it](paths/sentnot.svg)
+
+<a id="outside"></a>
+## A path outside the project
+
+**Planned.** Claude Code takes absolute paths too. Asking first is ours: a pasted text can hold a path nobody meant to send.
+
+Typing `@~/`, `@/` or `@../` lists that folder; the names are for you and are not sent. Enter on the prompt then asks before the file is read. The box starts on No, and No sends the prompt with the path as text. A folder that was already allowed is not asked about again.
+
+![A path outside the project](paths/outside.svg)
+
+<a id="queued"></a>
+## While the agent works
+
+**Planned.** Queued messages go out as they do today, and Claude Code queues them too. Reading the file late is our choice.
+
+The list opens over a running turn as well. Its Esc closes the list and does not stop the turn; the next Esc does. A queued message stays dim, paths and all, and `↑` takes it back. Its files are read when it is sent, not when it is typed, so the model gets them as the turn left them.
+
+![While the agent works](paths/queued.svg)
+
+<a id="at60"></a>
+## At sixty columns
+
+**Planned.** The same list, narrow. Drawn at 60 columns.
+
+The right cell goes first, then the front of a path. The file name stays whole. No row wraps, and hints are dropped whole from the right.
+
+![At sixty columns](paths/at60.svg)
+
+<a id="at80"></a>
+## At eighty columns
+
+**Planned.** The same list at the usual width. Drawn at 80 columns.
+
+The right cell fits. The long path loses more of its front.
+
+![At eighty columns](paths/at80.svg)
+
+<a id="at120"></a>
+## At a hundred and twenty columns
+
+**Planned.** The same list, wide. Drawn at 120 columns.
+
+Every path is whole. The columns are not stretched to the edge.
+
+![At a hundred and twenty columns](paths/at120.svg)
+
+<a id="ascii"></a>
+## Without colour, in ASCII
+
+**Planned.** With `NO_COLOR` and `WRITFOLD_ASCII=1`.
+
+The matched letters are not marked: the narrowing itself shows them. The focus is `>`, a cut path starts with `...`, a folder ends in `/`, the right cell is a word, and the status box counts the paths. Nothing here is said by tone alone.
+
+![Without colour, in ASCII](paths/ascii.svg)
