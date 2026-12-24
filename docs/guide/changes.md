@@ -8,6 +8,20 @@ This page is for someone pinned to one release who wants to upgrade on purpose. 
 
 A line marked **fix** changed an answer that was wrong; anything depending on the old answer was depending on the fault.
 
+## v0.6.0-dev.90.1
+
+A small release for KBs that are large or that many agents share: `kb index verify` is faster, and one agent's check no longer holds up the others. Nothing else changes against v0.6.0-dev.90.
+
+### If many agents share one KB
+
+- **Update every machine that uses the KB.** One process on v0.6.0-dev.90 or older that runs `kb check` or `kb index verify` still holds up the others while it runs.
+- **If you cannot update yet,** do not run `kb check` or `kb index verify` while agents work. Run `writfold kb stale --cached` and `writfold kb gate status` instead: they do not hold the index for minutes.
+- **Leave `WRITFOLD_KB_VERIFY` unset** outside CI. With it, every refresh of the index is followed by a full verify.
+- **Run the full checks on a schedule,** for example each night: `writfold kb index verify` compares the whole index with a rebuild, and `writfold kb stale` asks the external checkers again. `writfold kb stale --cached` reads their recorded answers and starts none.
+- **An answer with `index=behind:<n>` in its last line is from before the newest change.** Another process was writing the index. Ask again if the change matters to you.
+
+### Fixed
+
 ## v0.6.0-dev.90
 
 - The agent rows stand in columns: a child's model, where it is not main's, has a column of its own and the words start in the same place on every row. In the table of `/usage`, main's row names the model of its last request. Within a turn a column only grows ([#1130](https://github.com/writfold-dev/writfold/issues/1130)).
