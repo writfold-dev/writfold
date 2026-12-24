@@ -165,9 +165,36 @@ Each follows from the vocabulary and is not a case of its own.
 - `edit`, `create`, `read` and `search` take a path beyond the work tree and
   ask: a folder to read once a session, a write every time or as a work
   folder. Today they refuse, and the model goes to `run` for the same file.
+  A path in a folder the session already shows is covered by that folder's
+  answer and asks nothing
+  ([#1316](https://github.com/writfold-dev/writfold/issues/1316)). This
+  amends the acceptance of
+  [#1052](https://github.com/writfold-dev/writfold/issues/1052), where a
+  model's `read` of an absolute path, of `../x` or through a link out of the
+  tree is "refused exactly as before".
+- So a model can raise a box for a folder that may hold a sign-in by asking
+  for it. That box starts on No, says what the folder is, and offers this
+  call only, never the session. It is the box a `run` with that folder
+  raises today.
+- A path the operator pastes or types after `@` is not a call. It still
+  reads nothing and asks nothing until it is chosen by its row
+  ([#1052](https://github.com/writfold-dev/writfold/issues/1052)); the
+  composer's rules are not changed here.
 - A child's model that is not on `[model] children` is asked about at first
-  use, as [#1125](https://github.com/writfold-dev/writfold/issues/1125)
-  decided for another provider.
+  use. Today it is refused.
+- A child on another provider than the session's is a second question, and
+  it is [#1125](https://github.com/writfold-dev/writfold/issues/1125)'s as
+  decided there: the company would receive what the child reads; the box
+  starts on No and has `Yes for this session` and a tick for this project.
+  It is the effect `Send`. Both must hold, the model and the provider, and
+  one box asks both. In `open` such a child starts with no question, and its
+  row names the company that receives the content; an explicit no in either
+  file still refuses it.
+- `kb stale` and `kb check` called by an agent start the installed checker
+  programs only where a free run is held, which is `open`. Elsewhere they
+  answer from the stored verdicts and say so in one line. Today they start
+  those programs with no sandbox and with the network in every mode
+  ([#1280](https://github.com/writfold-dev/writfold/issues/1280)).
 - A `why` is required of a call exactly when the operator is asked. Today
   `run` decides that from its own reading of the grants.
 
@@ -195,9 +222,10 @@ classes and every word a file can say. That is a test and not a proof.
 
 **Effect.** `Effect { act, at, name, call }`.
 
-- `Act`: `Read`, `Write`, `Run`, `Reach`, `Fetch`, `Commit`, `Push`,
+- `Act`: `Read`, `Write`, `Run`, `Reach`, `Fetch`, `Send`, `Commit`, `Push`,
   `Publish`, `Deliver`, `Report`, `Kb`, `Gate`, `Plan`, `Skill`, `Spawn`,
-  `Mail`, `Ask`. `Reach` is a command's network; `Fetch` is one page read by
+  `Mail`, `Ask`. `Send` is the project's content going to a model provider
+  that is not the session's. `Reach` is a command's network; `Fetch` is one page read by
   the `web` tool. They are two acts because a file names them apart
   (`network`, `web`) and because a command can do the first and not the
   second.
@@ -222,7 +250,7 @@ classes and every word a file can say. That is a test and not a proof.
   | `Write` | Change | Reserved | Beyond | Guarded |
   | `Run` | Within | Reserved | Beyond | Guarded |
   | `Commit` | Commit | Commit | Beyond | Guarded |
-  | `Reach`, `Fetch`, `Push`, `Publish`, `Deliver` | Beyond | Beyond | Beyond | Guarded |
+  | `Reach`, `Fetch`, `Send`, `Push`, `Publish`, `Deliver` | Beyond | Beyond | Beyond | Guarded |
   | `Report`, `Kb`, `Gate`, `Plan`, `Skill`, `Spawn`, `Mail`, `Ask` | Within | Within | Beyond | Guarded |
 
   `Far` is ordered `Within < Change < Commit < Beyond < Guarded < Reserved`.
@@ -284,8 +312,10 @@ the command runs in the sandbox, and the permit names who said no.
 
 Not implied, each for a reason:
 
-- `Fetch`: it is the `web` tool's act. A project's web list must not put
-  every command into the sandbox.
+- `Fetch` and `Send`: they are the host's own acts, a page read by the `web`
+  tool and a child's requests to its provider. A project's web list, or its
+  no to a provider, must not put every command into the sandbox. A project
+  that wants nothing to leave turns the network off as well.
 - `Kb`, `Skill`, `Spawn`, `Mail`, `Ask`, `Report`: only the engine performs
   them; a command has no handle on them. `Gate` and `Plan` are implied
   because a free command can run `writfold kb gate run` and `writfold kb
@@ -353,6 +383,7 @@ today's answers, so that each present law follows and its kernel can go.
 | `permit_is_need` | With the site's decision as a `rule` statement, the permit's word equals `approval::need`, except a rule's ask in `open` (question 1). | `rule_deny_stays`, `need_pass_iff`, `no_operator_never_asks`, `approval_never_lifts_deny`, `pass_needs_answer` |
 | `attenuate_is_within` | With `attenuate` of the acts the grants do not allow, the word is deny exactly where `grants::within` denies. | `meet_exact`, `grants_narrow`, `never_more_than_asked`, `narrow_trans`, `call_within_grants`, `child_cover_narrows`, `child_mode_at_most_parent` |
 | `listed_is_allowed` | With a `Hold` per origin the operator lists and a project's list as a `No` on all but its origins: pass exactly when `web::allowed`; deny exactly when the project leaves the origin out; otherwise ask. | `allowed_iff`, `allowed_never_widens`, `project_only_narrows` of `Calculus.Web` |
+| `send_is_goes` | With a `Hold` per provider allowed for the project, for a provider that is not the session's and in a mode that does not hold `Beyond`: pass, ask and deny exactly as `provider::goes` sends, asks and refuses. | `allowed_goes`, `outside_asks_or_refuses` of `Calculus.Provider` |
 
 `no_operator_no_web` is no longer true, on purpose.
 `outside_never_covered`, `session_clears_no_write_or_outside` and
@@ -424,10 +455,10 @@ with their `by`, the dropped ones, and a frozen copy of the list with
 |---|---|---|
 | `run` | `Run` at `Tree` with the command's words; `Write` at `Tree` with `write`; `Reach` with `network`; `Read` or `Write` at each named folder's place; `Commit` or `Push` when the command holds one; `Run` at `Guarded` with `"outside": true` | `Run` at `Guarded` |
 | `web` | `Fetch` at the origin | |
-| `kb` | `Kb` for a reading verb; `Gate`, and `Reach` when the gate declares the network, for `gate run`; `Plan` for `plan` and `checkpoint` | `Run` at `Guarded` for `gate run` |
+| `kb` | `Kb` for a reading verb; `Gate`, and `Reach` when the gate declares the network, for `gate run`; `Plan` for `plan` and `checkpoint` | `Run` at `Guarded` for `gate run`, and for `stale` and `check`, which start the installed checkers |
 | `edit`, `create` | `Write` at the path's place | |
 | `read`, `search` | `Read` at the path's place | |
-| `spawn` | `Spawn`, at `Beyond` with the model's name when it is on no list | |
+| `spawn` | `Spawn`, at `Beyond` with the model's name when it is on no list; `Send` with the provider's name when it is not the session's | |
 | `commit`, `deliver`, `publish`, `report`, `skill`, `mail`, `ask` | one effect of that act | |
 
 **No sandbox without a flag.** Only `Mode(open)` or an answer for that very
@@ -439,6 +470,21 @@ on an implied act and stays contained (`child_free_needs_all`). The merged
 contained run of a session whose file turns the network off, which the
 merged `open` lacks
 ([#1371](https://github.com/writfold-dev/writfold/issues/1371)).
+
+**A verb that starts a program.** `kb stale` and `kb check` are reading
+verbs that start the operator's `writfold-check-*` programs. Their `must`
+is `Kb`, which the stored verdicts can always answer. The checkers are a
+`would`: with a free run held they run as today; without it nothing is
+started, and the result says `from the stored verdicts: the checkers were
+not run`. A turn that only reads therefore starts no program, with no rule
+of its own. [#1280](https://github.com/writfold-dev/writfold/issues/1280)
+may add a middle form, the checkers in the sandbox with the network, as a
+second `would` (`Reach`).
+
+**What a box offers** is one table, `offers(effect)`, beside `remedy`: a
+`Guarded` effect offers this call only; a sign-in place and a `Send` start
+on No; a `Send` offers the session and a tick for this project. No tool and
+no box decides it for itself.
 
 **The five gaps** close by classification: an unlisted origin, an unlisted
 model, a path beyond the tree and a tool root are `Beyond` effects that
@@ -463,6 +509,9 @@ when it is.
 | A path beyond the tree | each file tool | the classifier, then `decide` |
 | The reserved places | each file tool; `run::violates` | `reserved()`; `violates` stays for what a command changed |
 | A child's model | `model.rs`, `engine/children.rs` | a `Hold` per listed model |
+| A child on another provider | `provider::goes`, a second decider at `spawn` | a `Hold` per provider allowed for the project, on the effect `Send` |
+| The checkers of `kb stale` and `kb check` | nowhere: started with no sandbox in every mode | a `would` free run |
+| What a box offers and where it starts | each box | `offers(effect)`, one table |
 | The root boxes | each offer | `decide` on the list |
 | Who said so | a sentence written at each site | `by`, and one table |
 
@@ -472,7 +521,7 @@ when it is.
   `approval::Reach`, `tool::Rights`, `Call.kind`, `Call.net`, `Call.shows`;
   later `run::Reach`, `run::Approved`, `grants::Effect`, `grants::Grants`.
 - **Functions in Core:** `approval::{standing, unsaid, worded, effective,
-  project_ok, decision, need}`, `web::allowed`; later
+  project_ok, decision, need}`, `web::allowed`, `provider::goes`; later
   `approval::{covers, covers_folders, covers_hosts, declared, session_rungs,
   child_rungs}`, `web::covers`, `run::gate_plan`, `grants::{allows, meet,
   child, askable_child, request_within, within, effect_of}`.
@@ -502,6 +551,22 @@ when it is.
 
   A project's file may have `[ask]`, `[never]` and `[only]`. A `[hold]` in
   it refuses the session start, as `held` does today.
+
+  The grammar has to carry what other issues would otherwise add as keys of
+  their own, so it has these from the start:
+
+  | Wanted by | Written as | Is |
+  |---|---|---|
+  | Folders kept for sessions started in one tree ([#1314](https://github.com/writfold-dev/writfold/issues/1314), its `[[kept]]`) | `[[hold]]` with `in = "~/work/site"` beside `scopes` | the table's statements are in the list only for a session started in that tree. Any of the four tables may be repeated with an `in` |
+  | A provider allowed for one project ([#1125](https://github.com/writfold-dev/writfold/issues/1125)) | `send:kimi` in such a table | a `Hold` on `Send` under that provider |
+  | Commands that pass with the network ([#983](https://github.com/writfold-dev/writfold/issues/983), its `[run] pass`) | `network:gh issue list` | a `Hold` on `Reach` for one plain command that begins with these words |
+  | A host under the network ([#982](https://github.com/writfold-dev/writfold/issues/982)) | `host:crates.io` | a `Hold` on `Reach` whose name is that host, asked of the permit per connection once the proxy runs |
+  | `outside:git push` | as written | matched as step (g) matches a `never`: against every invocation the command reader finds |
+
+  A name the host cannot read, such as a command the reader cannot follow,
+  lies under every `No` and `Ask` of its act and rung and under no `Hold`
+  with a name (`unknown_name_narrows`, in step (g); it is `might` used for
+  an effect as `bars` uses it for a free run).
 
 ### What could go wrong
 
@@ -615,17 +680,26 @@ a week.
 | Step | What | Size | Issue |
 |---|---|---|---|
 | a0 | The table test, from the present code | S | [#1348](https://github.com/writfold-dev/writfold/issues/1348) |
-| a1 | The kernel, proved, unwired, with the four bridges | M | [#1349](https://github.com/writfold-dev/writfold/issues/1349) |
-| a2 | The permit reaches every tool; `open`'s five gaps close. Four pull requests: the trait and the permit with today's answers; web and models; the file tools; gates and root boxes | L | [#1350](https://github.com/writfold-dev/writfold/issues/1350) |
+| a1 | The kernel, proved, unwired, with its bridges | M | [#1349](https://github.com/writfold-dev/writfold/issues/1349) |
+| a2 | The permit reaches every tool; `open`'s gaps close. Four pull requests: the trait and the permit with today's answers; web, models and providers; the file tools; gates, checkers and root boxes | L | [#1350](https://github.com/writfold-dev/writfold/issues/1350) |
 | b | Session answers by words, folders, hosts and origins become scopes of one `answer` | M | [#1351](https://github.com/writfold-dev/writfold/issues/1351) |
 | c | One proved function from a permit to a command's binds: `run::admit`, `Approved`, `gate_plan` | M | [#1352](https://github.com/writfold-dev/writfold/issues/1352) |
 | d | Grants become `attenuate`: `grants::Grants`, `askable`, `may_ask` | M | [#1353](https://github.com/writfold-dev/writfold/issues/1353) |
 | e | The harness file: `[hold]`, `[ask]`, `[never]`, `[only]`; `/mode` reads the statements | M | [#1354](https://github.com/writfold-dev/writfold/issues/1354) |
 | g | Honest classification: `never` through the command reader; loopback, link-local and private addresses are `Guarded` | S | [#1355](https://github.com/writfold-dev/writfold/issues/1355) |
 
-a0, a1 and a2 go out with v0.6.0-dev.91.2, on `join/91.2`. The hooks of
-other hosts call the same `decide` once a statement can be made from their
-policy; that is not planned here.
+By release, as planned on 24 December 2026:
+
+| Release | Holds | Proof run |
+|---|---|---|
+| v0.6.0-dev.91.2 | a0, a1, and the first two pull requests of a2. A free run barred by a `No` ([#1371](https://github.com/writfold-dev/writfold/issues/1371)) is a must of it | yes |
+| v0.6.0-dev.91.3 | the third and fourth pull requests of a2, with [#1280](https://github.com/writfold-dev/writfold/issues/1280) before the fourth; g | yes |
+| v0.6.0-dev.92 | nothing of this RFC | |
+| v0.6.0-dev.92.1 | b, c and d, in one proof run | yes |
+| v0.6.0-dev.92.2 | e, then [#1314](https://github.com/writfold-dev/writfold/issues/1314) in its grammar | no kernel changes |
+
+The hooks of other hosts call the same `decide` once a statement can be
+made from their policy; that is not planned here.
 
 ## Unresolved questions
 
@@ -667,6 +741,15 @@ None blocks. Defaults taken, for the owner to change:
   `open` and says so; the table test comes first; (a2) lands as four pull
   requests. Accepted under the owner's accept-by-default rule; the owner
   reviews, amends or rejects afterwards.
+- 2026-12-24: grooming of the open issues against this RFC brought four
+  points. A child on another provider is its own effect, `Send`, and
+  `provider::goes` becomes statements with a bridge; the RFC had folded
+  [#1125](https://github.com/writfold-dev/writfold/issues/1125) into the
+  question about a model, which is a different question. A model may raise
+  a box for a sign-in folder; that box starts on No and offers this call
+  only. `kb stale` and `kb check` start programs, so the checkers are a
+  `would` free run. The grammar of step (e) carries a tree, a command's
+  words and a host from the start. The releases are in "Rollout".
 - 2026-12-24: the table test, printed from the merged `open`, showed that a
   plain command there does what a file turns `off`
   ([#1371](https://github.com/writfold-dev/writfold/issues/1371)). Added:

@@ -1,7 +1,7 @@
 # The same kernel as authority.rs, run over random cases (no C linker on this machine).
 import random
-ACTS = ["read","write","run","reach","fetch","commit","push","publish","deliver","gate","plan","spawn"]
-# What a command with no sandbox can do and a sandbox prevents. Not here: fetch (the web tool's own act),
+ACTS = ["read","write","run","reach","fetch","send","commit","push","publish","deliver","gate","plan","spawn"]
+# What a command with no sandbox can do and a sandbox prevents. Not here: fetch and send (the host's own acts),
 # and the acts only the engine performs (kb, skill, spawn, mail, ask, report).
 IMPLIED_ACTS = ["read","write","reach","commit","push","publish","deliver","gate","plan"]
 # Never "reserved": a free command is the operator's own shell and git writes .git; reserved() speaks of
@@ -14,7 +14,7 @@ def far(act, at):
     if act == "read" and at in ("tree","reserved"): return WITHIN
     if act in ("write","run") and at == "reserved": return RESERVED
     if at == "guarded": return GUARDED
-    if act in ("publish","push","reach","fetch","deliver"): return BEYOND
+    if act in ("publish","push","reach","fetch","send","deliver"): return BEYOND
     if at == "beyond": return BEYOND
     if act == "commit": return COMMIT
     if act == "write": return CHANGE
@@ -158,4 +158,15 @@ p = permit(make(OPEN, [off], [], []), [plain], [freely])
 assert (p[0], len(p[1]), p[4]) == (H, 1, [(freely, ("own",))])
 p = permit(make(OPEN, [], [], []), [plain], [freely]); assert (len(p[1]), p[4]) == (2, [])
 p = permit(make(FLOW, [], [], []), [plain], [freely]); assert (p[0], len(p[1]), p[2], p[4]) == (H, 1, [], [])
+# A child on another provider: the project's content goes to a company. provider::goes as statements.
+def goes(to, session, allowed, operator): return H if to == session or to in allowed else (A if operator else R)
+for m in (CONFIRM, AUTO, FLOW):
+    for allowed in ([], [3], [3, 4]):
+        for to in (3, 4, 5):
+            for operator in (True, False):
+                holds = [own_file("hold", ("send", BEYOND, BEYOND, ("under", (p,)))) for p in allowed]
+                assert decide(make(m, holds, [], []), ("send", "beyond", (to,), 1), operator)[0] == goes(to, 9, allowed, operator)
+assert decide(make(OPEN, [], [], []), ("send", "beyond", (5,), 1)) == (H, ("mode", OPEN))
+assert decide(make(OPEN, [], [project("no", ("send", BEYOND, BEYOND, ("any",)))], []), ("send", "beyond", (5,), 1)) == (R, ("project",))
+assert decide(make(OPEN, [], [project("no", ("send", BEYOND, BEYOND, ("any",)))], []), freely) == (H, ("mode", OPEN)), "a no to a provider contains no command"
 print(n, "cases: every law held")

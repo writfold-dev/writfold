@@ -1,9 +1,9 @@
 // Throwaway sketch: do the types of the one-authority design work, and do the laws hold on a small universe?
 #![allow(dead_code)]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
-enum Act { Read, Write, Run, Reach, Fetch, Commit, Push, Publish, Deliver, Gate, Plan, Spawn }
-const ACTS: [Act; 12] = [Act::Read, Act::Write, Act::Run, Act::Reach, Act::Fetch, Act::Commit, Act::Push, Act::Publish, Act::Deliver, Act::Gate, Act::Plan, Act::Spawn];
-/// What a command with no sandbox can do and a sandbox prevents. Not here: Fetch (the web tool's own act) and
+enum Act { Read, Write, Run, Reach, Fetch, Send, Commit, Push, Publish, Deliver, Gate, Plan, Spawn }
+const ACTS: [Act; 13] = [Act::Read, Act::Write, Act::Run, Act::Reach, Act::Fetch, Act::Send, Act::Commit, Act::Push, Act::Publish, Act::Deliver, Act::Gate, Act::Plan, Act::Spawn];
+/// What a command with no sandbox can do and a sandbox prevents. Not here: Fetch and Send (the host's own acts) and
 /// the acts only the engine performs (Kb, Skill, Spawn, Mail, Ask, Report).
 const IMPLIED_ACTS: [Act; 9] = [Act::Read, Act::Write, Act::Reach, Act::Commit, Act::Push, Act::Publish, Act::Deliver, Act::Gate, Act::Plan];
 /// Never Reserved: a free command is the operator's own shell and git writes .git; `reserved()` speaks of
@@ -19,7 +19,7 @@ fn far(act: Act, at: At) -> Far {
         (Act::Read, At::Tree | At::Reserved) => Far::Within,
         (Act::Write | Act::Run, At::Reserved) => Far::Reserved,
         (_, At::Guarded) => Far::Guarded,
-        (Act::Publish | Act::Push | Act::Reach | Act::Fetch | Act::Deliver, _) => Far::Beyond,
+        (Act::Publish | Act::Push | Act::Reach | Act::Fetch | Act::Send | Act::Deliver, _) => Far::Beyond,
         (_, At::Beyond) => Far::Beyond,
         (Act::Commit, _) => Far::Commit,
         (Act::Write, At::Tree) => Far::Change,
@@ -170,10 +170,10 @@ impl Rng { fn next(&mut self, n: u64) -> u64 { self.0 ^= self.0 << 13; self.0 ^=
 const FARS: [Far; 6] = [Far::Within, Far::Change, Far::Commit, Far::Beyond, Far::Guarded, Far::Reserved];
 fn scope(r: &mut Rng) -> Scope {
     let (a, b) = (FARS[r.next(6) as usize], FARS[r.next(6) as usize]);
-    Scope { act: if r.next(3) == 0 { None } else { Some(ACTS[r.next(12) as usize]) }, lo: a.min(b), hi: a.max(b),
+    Scope { act: if r.next(3) == 0 { None } else { Some(ACTS[r.next(13) as usize]) }, lo: a.min(b), hi: a.max(b),
         name: match r.next(4) { 0 => Name::Any, 1 => Name::Under(vec![r.next(2)]), 2 => Name::But(vec![vec![r.next(2)]]), _ => Name::Call(r.next(2)) } }
 }
-fn effect(r: &mut Rng) -> Effect { Effect { act: ACTS[r.next(12) as usize], at: ATS[r.next(4) as usize], name: vec![r.next(2), r.next(2)], call: r.next(2) } }
+fn effect(r: &mut Rng) -> Effect { Effect { act: ACTS[r.next(13) as usize], at: ATS[r.next(4) as usize], name: vec![r.next(2), r.next(2)], call: r.next(2) } }
 const MODES: [Mode; 4] = [Mode::Confirm, Mode::Auto, Mode::Flow, Mode::Open];
 const WORDS: [Word; 3] = [Word::No, Word::Ask, Word::Hold];
 fn files(r: &mut Rng) -> (Vec<Said>, Vec<Said>, Vec<Said>) {
