@@ -11,6 +11,7 @@ mod rows;
 
 use crate::emit::Answer;
 use crate::error::{KbError, Result};
+use crate::gate::about::Asked;
 use crate::gate::status::{Filings, judge_gate};
 use crate::gate::subject::Snapshot;
 use crate::index::query::Rec;
@@ -92,7 +93,7 @@ pub fn check(
     session: &Session<'_>,
     rec: &Rec,
     (policy_rev, candidate_rev): (&str, &str),
-    (repo, base): (Option<&Path>, Option<&str>),
+    (repo, base, about): (Option<&Path>, Option<&str>, &[String]),
     cwd: &Path,
 ) -> Result<Answer> {
     let git = (session.git.as_ref()).ok_or_else(|| KbError::Refused("handoff needs Git".into()))?;
@@ -104,6 +105,8 @@ pub fn check(
     let required = policy::read(git, &subject, &policy_commit)?;
     let receiver = receiver_base(git, &subject, base, &candidate)?;
     let snapshot = crate::gate::subject::at_commit(git, &subject, candidate)?;
+    let gates = required.definitions.iter().flatten();
+    let asked = Asked::read(about, gates, "no required gate", (cwd, &subject.top))?;
     Ok(judge(
         session,
         rec,
@@ -111,7 +114,7 @@ pub fn check(
         snapshot,
         (&policy_commit, policy_rev),
         required,
-        (Call::Check, receiver.as_ref()),
+        (Call::Check, receiver.as_ref(), asked),
     ))
 }
 
@@ -138,7 +141,7 @@ fn judge(
     mut snapshot: Snapshot,
     policy: (&GitObjectId, &str),
     required: policy::Required,
-    (call, receiver): (Call, Option<&ReceiverBase>),
+    (call, receiver, asked): (Call, Option<&ReceiverBase>, Asked),
 ) -> Answer {
     let repo = subject.name.as_str();
     let scopes: Vec<String> = (required.definitions.iter().flatten())
@@ -147,7 +150,8 @@ fn judge(
     if let Some(git) = &session.git {
         snapshot.attach(git, session.ws, scopes.iter().map(String::as_str));
     }
-    let filings = Filings::read(&session.ws.root, &crate::runs::dir(rec), &rec.id);
+    let mut filings = Filings::read(&session.ws.root, &crate::runs::dir(rec), &rec.id);
+    filings.asked = asked;
     let valid = filings.parsed();
     let clock = crate::gate::pins::Clock::read(session);
     let mut judged = Vec::new();
@@ -177,9 +181,9 @@ fn judge(
                     true => writfold_core::gate::Standing::Attested,
                     false => one.standing,
                 };
-                let based = binds(declared, receiver, one.receipt.map(|(_, r)| r));
+                let based = based(declared, receiver, &one);
                 Judged {
-                    id: id.clone(),
+                    id: one.label(),
                     item: Item {
                         defined: true,
                         approved,
@@ -204,6 +208,24 @@ fn judge(
         origins::base(&mut answer, call, (&base.given, &base.commit));
     }
     answer
+}
+
+/// Whether the base of every receipt the gate stands on is the receiver's:
+/// the deciding one, and for a gate about several subjects each subject's
+/// that is asked about (#1215).
+fn based(
+    declared: bool,
+    receiver: Option<&ReceiverBase>,
+    one: &crate::gate::status::Judged<'_>,
+) -> bool {
+    let groups = one.subjects.iter().flat_map(|s| {
+        (s.groups.iter().enumerate())
+            .filter(|(i, g)| s.named.is_none_or(|n| n == *i) && g.withdrawn.is_none())
+    });
+    binds(declared, receiver, one.receipt.map(|(_, r)| r))
+        && groups
+            .filter_map(|(_, g)| g.judged.receipt)
+            .all(|(_, r)| binds(declared, receiver, Some(r)))
 }
 
 /// Whether the receipt's base is the receiver's
@@ -246,11 +268,17 @@ pub fn verb(
         run,
         repo,
         base,
+        about,
     } = verb
     else {
         return Err(KbError::Usage("not a handoff check".into()));
     };
-    let flags = (run.as_deref(), repo.as_deref(), base.as_deref());
+    let flags = (
+        run.as_deref(),
+        repo.as_deref(),
+        base.as_deref(),
+        about.as_slice(),
+    );
     answer(session, (policy, candidate), flags, cwd)
 }
 
@@ -259,11 +287,11 @@ pub fn verb(
 pub fn answer(
     session: &Session<'_>,
     (policy, candidate): (&str, &str),
-    (run, repo, base): (Option<&str>, Option<&Path>, Option<&str>),
+    (run, repo, base, about): (Option<&str>, Option<&Path>, Option<&str>, &[String]),
     cwd: &Path,
 ) -> Result<(Answer, &'static str, Vec<String>)> {
     let rec = crate::gate::target(session, run)?;
-    let answer = check(session, &rec, (policy, candidate), (repo, base), cwd)?;
+    let answer = check(session, &rec, (policy, candidate), (repo, base, about), cwd)?;
     let mut args = vec![policy.to_owned(), candidate.to_owned(), rec.id];
     args.extend(base.map(|b| format!("--base={b}")));
     Ok((answer, "handoff", args))

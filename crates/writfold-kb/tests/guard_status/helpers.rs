@@ -118,6 +118,7 @@ pub fn parity(w: &World, expected: &str) -> TestResult<Value> {
 
 pub fn check(w: &World, id: &str) -> TestResult<u8> {
     Ok(writfold_kb::run(&w.request(Verb::Gate(GateVerb::Run {
+        about: Vec::new(),
         id: id.into(),
         run: Some(RUN.into()),
         repo: Some(w.code.clone()),
@@ -129,6 +130,7 @@ pub fn check(w: &World, id: &str) -> TestResult<u8> {
 
 pub fn say(w: &World, kind: Kind, id: &str) -> TestResult {
     let output = writfold_kb::run(&w.request(Verb::Gate(GateVerb::Say(Say {
+        about: Vec::new(),
         kind,
         id: id.into(),
         text: "looked at it".into(),

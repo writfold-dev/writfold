@@ -67,7 +67,11 @@ pub fn verb(w: &World, verb: &str) -> PlanVerb {
             repo,
             premise: None,
         },
-        _ => PlanVerb::Advance { run, repo },
+        _ => PlanVerb::Advance {
+            about: Vec::new(),
+            run,
+            repo,
+        },
     }
 }
 
@@ -80,6 +84,7 @@ pub fn plan(w: &World, name: &str) -> TestResult<(String, u8)> {
 
 pub fn attest(w: &World) -> TestResult {
     let say = GateVerb::Say(Say {
+        about: Vec::new(),
         kind: Kind::Attested,
         id: "note".into(),
         text: "read".into(),

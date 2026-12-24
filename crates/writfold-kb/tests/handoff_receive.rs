@@ -366,3 +366,28 @@ fn the_receivers_base_is_handed_to_the_gates_that_declare_one_and_recorded() -> 
     );
     Ok(())
 }
+
+/// #1215: `handoff receive` is not given what a gate is about, so it does
+/// not run such a gate and the update is not accepted, though every other
+/// required gate passed.
+#[test]
+fn a_required_gate_about_something_named_is_not_run_and_not_accepted() -> TestResult {
+    let w = setup(&["unit", "other"])?;
+    for about in ["about = [\"pr\"]", "about_files = [\"pr\"]"] {
+        let other = gate("other", "true")
+            .replace("argv =", &format!("{about}\nargv ="))
+            .replace("\"true\"]", "\"true\", \"{about.pr}\"]");
+        put(&w.code.join(".writfold/gates/other.toml"), &other)?;
+        let r = update(&w)?;
+        let (text, exit) = w.run(&request(&w, &r))?;
+        assert_eq!(exit, 2, "{text}");
+        assert!(text.contains("received=no"), "{text}");
+        assert!(
+            text.contains("about-not-here: gate other is about something the caller names"),
+            "{text}"
+        );
+        git(&w.code, &["checkout", "-q", "main"])?;
+        git(&w.code, &["branch", "-qD", "candidate"])?;
+    }
+    Ok(())
+}

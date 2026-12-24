@@ -108,6 +108,7 @@ fn gate(w: &World, verb: GateVerb) -> TestResult<u8> {
 
 fn gate_run(w: &World, id: &str) -> TestResult<u8> {
     let verb = GateVerb::Run {
+        about: Vec::new(),
         id: id.into(),
         run: Some(RUN.into()),
         repo: Some(w.code.clone()),
@@ -119,6 +120,7 @@ fn gate_run(w: &World, id: &str) -> TestResult<u8> {
 
 fn say(w: &World, kind: Kind, id: &str) -> TestResult<u8> {
     let verb = GateVerb::Say(Say {
+        about: Vec::new(),
         kind,
         id: id.into(),
         text: "looked at it".into(),
@@ -282,7 +284,9 @@ fn a_malformed_rule_is_skipped_and_check_reports_it() -> TestResult {
             && out.stderr.contains("unknown action \"warn\""),
         "{out:?}"
     );
-    let (text, exit) = w.run(&w.request(Verb::Check { scope: None }))?;
+    let mut request = w.request(Verb::Check { scope: None });
+    request.cwd = w.code.clone();
+    let (text, exit) = w.run(&request)?;
     assert_ne!(exit, 0, "{text}");
     assert!(
         text.contains("check guards [attention] 1 guard rule files do not parse")
@@ -376,4 +380,45 @@ fn rule_files_refuse_what_they_cannot_mean() {
     ] {
         assert!(parse(&bad, "commit", path).is_err(), "accepted {bad:?}");
     }
+}
+
+/// A gate about something the caller names (#1215): `gates.met` has no way
+/// to name one, so it needs every subject and says which is not met.
+#[test]
+fn a_gate_about_several_subjects_is_named_with_the_one_that_is_not_met() -> TestResult {
+    let w = world(&[])?;
+    rule(&w.kb, "commit", COMMIT)?;
+    current(&w)?;
+    let about = UNIT.replace(
+        "argv = [\"true\"]",
+        "about = [\"pr\"]\nargv = [\"sh\", \"-c\", \"test \\\"$1\\\" != 12\", \"sh\", \"{about.pr}\"]",
+    );
+    gate_def(&w, "unit", &about)?;
+    let run_about = |pr: &str| {
+        gate(
+            &w,
+            GateVerb::Run {
+                about: vec![format!("pr={pr}")],
+                id: "unit".into(),
+                run: Some(RUN.into()),
+                repo: Some(w.code.clone()),
+                record: None,
+                base: None,
+            },
+        )
+    };
+    assert_eq!(run_about("12")?, 2);
+    assert_eq!(run_about("13")?, 0);
+    let reason = denied(&bash(&w, "git commit -m x"))?;
+    assert!(
+        reason.contains(
+            "gate unit about pr=12 [failed]; next: writfold kb gate run unit --about pr=12"
+        ),
+        "{reason}"
+    );
+    let mut request = w.request(Verb::Check { scope: None });
+    request.cwd = w.code.clone();
+    let (text, exit) = w.run(&request)?;
+    assert!(exit != 0 && text.contains("about pr=12"), "{exit}: {text}");
+    Ok(())
 }

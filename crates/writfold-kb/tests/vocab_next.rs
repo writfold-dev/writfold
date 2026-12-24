@@ -99,6 +99,7 @@ fn a_past_edge_needs_a_note() -> TestResult {
 
 fn record_run(w: &World) -> TestResult<(String, u8)> {
     let verb = GateVerb::Run {
+        about: Vec::new(),
         id: "decommission".into(),
         run: Some(RUN.into()),
         repo: Some(w.code.clone()),

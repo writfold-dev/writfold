@@ -24,6 +24,7 @@ fn define(w: &World, argv: &str) -> TestResult {
 
 fn run(w: &World) -> String {
     let verb = Verb::Gate(GateVerb::Run {
+        about: Vec::new(),
         id: "check".into(),
         run: Some(RUN.into()),
         repo: Some(w.code.clone()),

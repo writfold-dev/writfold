@@ -31,6 +31,7 @@ const COMMIT: &str = "schema = \"writfold-guard-rule/1\"\nid = \"commit\"\nevent
 
 fn say(w: &World, kind: Kind, id: &str, text: &str) -> TestResult {
     let verb = GateVerb::Say(Say {
+        about: Vec::new(),
         kind,
         id: id.into(),
         text: text.into(),
@@ -44,6 +45,7 @@ fn say(w: &World, kind: Kind, id: &str, text: &str) -> TestResult {
 
 fn run_gate(w: &World, id: &str) -> TestResult<(String, u8)> {
     let verb = GateVerb::Run {
+        about: Vec::new(),
         id: id.into(),
         run: Some(RUN.into()),
         repo: Some(w.code.clone()),

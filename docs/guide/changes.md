@@ -10,6 +10,7 @@ A line marked **fix** changed an answer that was wrong; anything depending on th
 
 ## Unreleased
 
+- A gate may say what each run is about, with `about` and `about_files` and `--about` ([#1215](https://github.com/writfold-dev/writfold/issues/1215)). Nothing changes for a gate without the keys.
 - **fix: a context cut puts back only what the main conversation holds** ([#1189](https://github.com/writfold-dev/writfold/issues/1189)): not a subagent's skill, and not one a rewind took away, also after a resume.
 - **fix: a context cut after a resume keeps the skills** loaded before it ([#868](https://github.com/writfold-dev/writfold/issues/868)).
 - **fix: `read agent:N` has every call the subagent asked for** ([#1191](https://github.com/writfold-dev/writfold/issues/1191)), its own spawns included, the parent's later messages, and a line naming its profile.

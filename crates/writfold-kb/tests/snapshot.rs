@@ -84,6 +84,7 @@ fn observed(w: &World) -> usize {
 /// `gate status --json` for the run.
 fn status_json(w: &World) -> TestResult<String> {
     let mut req = w.request(Verb::Gate(writfold_kb::gate::GateVerb::Status {
+        about: Vec::new(),
         run: Some(RUN.into()),
         repo: Some(w.code.clone()),
     }));

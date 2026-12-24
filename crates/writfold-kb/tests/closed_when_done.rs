@@ -43,6 +43,7 @@ fn ruled(plan: Option<&[&str]>) -> TestResult<World> {
 
 fn advance(w: &World) -> TestResult {
     let advance = PlanVerb::Advance {
+        about: Vec::new(),
         run: Some(RUN.into()),
         repo: Some(w.code.clone()),
     };

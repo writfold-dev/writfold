@@ -67,6 +67,7 @@ pub fn execute(w: &World, verb: Verb, expected: u8) -> TestResult<String> {
 
 pub fn gate(repo: &Path) -> Verb {
     Verb::Gate(GateVerb::Run {
+        about: Vec::new(),
         id: "fixed".into(),
         run: Some(RUN.into()),
         repo: Some(repo.into()),
@@ -85,6 +86,7 @@ pub fn again(repo: &Path) -> Verb {
 pub fn finish_body(w: &World) -> TestResult {
     for _ in 0..2 {
         let advance = PlanVerb::Advance {
+            about: Vec::new(),
             run: Some(RUN.into()),
             repo: Some(w.code.clone()),
         };

@@ -73,7 +73,11 @@ fn plan(w: &World, kb: &Path, command: &str) -> TestResult<(String, u8)> {
             run,
             repo: None,
         },
-        _ => PlanVerb::Advance { run, repo: None },
+        _ => PlanVerb::Advance {
+            about: Vec::new(),
+            run,
+            repo: None,
+        },
     };
     let mut request = w.request(Verb::Plan(verb));
     request.kb = Some(kb.to_path_buf());

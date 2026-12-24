@@ -53,7 +53,7 @@ pub const VERBS: &[&str] = &[
 const SHARED: [&str; 5] = ["kb", "budget-tokens", "cursor", "json", "color"];
 
 /// The flags that are typed fields of [`Common`] rather than write values.
-const FIELDS: [&str; 15] = [
+const FIELDS: [&str; 16] = [
     "all",
     "depth",
     "offline",
@@ -69,6 +69,7 @@ const FIELDS: [&str; 15] = [
     "missing",
     "need-blobs",
     "limit",
+    "about",
 ];
 
 /// Switches among [`FIELDS`] (the rest take a value).
@@ -100,7 +101,7 @@ fn shape(verb: &str, flag: &str) -> Shape {
         || (flag == "signatures" && !matches!(verb, "record" | "propose"));
     match () {
         () if switch => Shape::Switch,
-        () if matches!(flag, "field" | "step") => Shape::Repeat,
+        () if matches!(flag, "field" | "step" | "about") => Shape::Repeat,
         () if super::checkpoint::REPEATS.contains(&flag) => Shape::Repeat,
         () => Shape::Value,
     }
@@ -271,6 +272,7 @@ fn value_of(c: &mut Common, name: &str, value: String) -> Result<(), String> {
         }
         "field" => c.asset_fields.push(value),
         "step" => c.steps.push(value),
+        "about" => c.about.push(value),
         "project" => c.project = Some(value),
         "direction" => c.direction = Some(value),
         "include" => c.include = Some(value),

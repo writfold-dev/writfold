@@ -97,6 +97,11 @@ pub struct Definition {
     /// `outputs` and `network`: what the command may write and reach, so it
     /// runs contained ([`super::contain`], #456); `None` when not declared.
     pub contain: Option<super::contain::Cover>,
+    /// `about` and `about_files`: the names whose values a run is about
+    /// ([`super::about`], #1215), one line of text or a file each; empty
+    /// when not written.
+    pub about: Vec<String>,
+    pub about_files: Vec<String>,
     /// `premises`: the KB records the check is about, sorted
     /// ([`super::premises`], #326); empty when not written.
     pub premises: Vec<String>,
@@ -141,6 +146,11 @@ impl Definition {
     /// requirements over the run's own records.
     pub fn run_record(&self) -> bool {
         self.class == RUN_RECORD
+    }
+
+    /// Whether a run of it is about something the caller names (#1215).
+    pub fn declares_about(&self) -> bool {
+        !self.about.is_empty() || !self.about_files.is_empty()
     }
 
     /// Whether it judges delivery candidates rather than a repository.
@@ -198,6 +208,12 @@ pub fn digest(d: &Definition) -> String {
         canonical.push_str(&spec.canonical());
     }
     canonical.push_str(&super::unknown_exit::canonical(&d.unknown_exit));
+    if !d.about.is_empty() {
+        canonical.push_str(&format!("about={}\n", json(&d.about)));
+    }
+    if !d.about_files.is_empty() {
+        canonical.push_str(&format!("about_files={}\n", json(&d.about_files)));
+    }
     // Only when written, so a definition without it keeps its digest.
     if let Some(accept) = &d.accept {
         canonical.push_str(&format!("accept={}\n", json(accept)));

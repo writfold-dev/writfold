@@ -29,10 +29,7 @@ pub(super) fn say(
     else {
         return Err(KbError::Usage("not a statement".into()));
     };
-    let flag = match kind {
-        Kind::Attested => "--statement",
-        Kind::Waived => "--reason",
-    };
+    let (flag, verb) = words(*kind);
     let text = statement::check_text(flag, text)?;
     let by = statement::check_text("--by", by)?;
     let rec = open_run(session, run.as_deref(), true)?;
@@ -41,10 +38,7 @@ pub(super) fn say(
     let want = super::pick::Want {
         named: candidate.as_deref(),
         mode: mode.as_deref(),
-        verb: Some(match kind {
-            Kind::Attested => "deliver attest",
-            Kind::Waived => "deliver waive",
-        }),
+        verb: Some(verb),
     };
     let c = super::pick::pick(session, &rec, &cands, &want)?;
     let obligations = status::obligations(root, c)?;
@@ -88,6 +82,8 @@ pub(super) fn say(
         session: session.ws.seat.session.clone(),
         recorded: time::stamp(now),
         seq: statement::next_seq(&statement::filed(root, &c.dir, &rec.id), check),
+        about: None,
+        seen: Vec::new(),
     });
     let ops = [Op::Create {
         path: path.clone(),
@@ -95,6 +91,14 @@ pub(super) fn say(
     }];
     atomic::apply(root, state, &ops, probe)?;
     Ok((rec, c.id.clone(), path, ahead))
+}
+
+/// The flag that carries a statement's text, and the verb that writes it.
+fn words(kind: Kind) -> (&'static str, &'static str) {
+    match kind {
+        Kind::Attested => ("--statement", "deliver attest"),
+        Kind::Waived | Kind::Withdrawn => ("--reason", "deliver waive"),
+    }
 }
 
 /// A note when a mechanical or observed obligation of the candidate is not

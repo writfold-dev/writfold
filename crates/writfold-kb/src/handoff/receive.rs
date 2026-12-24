@@ -186,10 +186,17 @@ pub(crate) fn execute(ws: &Workspace, request: &Request, r: &Receive, now: i64) 
         }
         open_run(&session, request, &checkout, &r.protected)?
     };
+    let mut unrun = Vec::new();
     for (n, entry) in required.definitions.iter().enumerate() {
         let definition = entry
             .as_ref()
             .map_err(|why| KbError::Refused(why.clone()))?;
+        // A gate about something the caller names is not run here: nothing
+        // names it, so it has no receipt and is not accepted (#1215).
+        if definition.declares_about() {
+            unrun.push(not_here(&definition.id));
+            continue;
+        }
         if n != 0 {
             checkout.reset(&git, &mut scratch)?;
         }
@@ -203,15 +210,20 @@ pub(crate) fn execute(ws: &Workspace, request: &Request, r: &Receive, now: i64) 
     }
     let session = Session::open(ws, Some(&tool), false, now)?;
     let rec = gate::target(&session, Some(&run))?;
-    let answer = super::judge(
+    let mut answer = super::judge(
         &session,
         &rec,
         subject,
         snapshot,
         (&checkout.policy, &r.protected),
         required,
-        (origins::Call::Receive, receiver.as_ref()),
+        (
+            origins::Call::Receive,
+            receiver.as_ref(),
+            Default::default(),
+        ),
     );
+    answer.notes.extend(unrun);
     // Closed only now: a base is resolved again against the candidate's
     // objects while the receipts are judged (#507).
     scratch.close()?;
@@ -229,4 +241,10 @@ pub(crate) fn execute(ws: &Workspace, request: &Request, r: &Receive, now: i64) 
         json: request.json,
     };
     session.emit(&answer, &frame)
+}
+
+fn not_here(gate: &str) -> String {
+    format!(
+        "about-not-here: gate {gate} is about something the caller names, which handoff receive is not given"
+    )
 }

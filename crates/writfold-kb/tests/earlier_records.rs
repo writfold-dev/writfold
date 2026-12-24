@@ -21,6 +21,7 @@ fn gate(w: &World, verb: GateVerb, at: i64) -> TestResult<(String, u8)> {
 
 fn status(w: &World) -> TestResult<(String, u8)> {
     let verb = GateVerb::Status {
+        about: Vec::new(),
         run: Some(RUN.into()),
         repo: Some(w.code.clone()),
     };
@@ -75,6 +76,7 @@ fn a_gate_receipt_without_seq_is_invalid_and_counts_for_nothing() -> TestResult 
         "class = \"mechanical\"\nargv = [\"true\"]\ntimeout_seconds = 30\nscope = [\"src/**\"]\n",
     )?;
     let run = GateVerb::Run {
+        about: Vec::new(),
         id: "ok".into(),
         run: Some(RUN.into()),
         repo: Some(w.code.clone()),
@@ -98,6 +100,7 @@ fn a_gate_receipt_without_seq_is_invalid_and_counts_for_nothing() -> TestResult 
 
 fn attest(w: &World, text: &str, at: i64) -> TestResult<(String, u8)> {
     let verb = GateVerb::Say(Say {
+        about: Vec::new(),
         kind: Kind::Attested,
         id: "review".into(),
         text: text.into(),

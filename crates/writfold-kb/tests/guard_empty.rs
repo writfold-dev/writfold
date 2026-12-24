@@ -77,6 +77,7 @@ fn a_plan_naming_no_gate_is_not_met() -> TestResult {
     parity(&w, "deny")?;
     assert!(reason(&w)?.contains("no gate is owed here: the run's plan names none;"));
     let status = GateVerb::Status {
+        about: Vec::new(),
         run: None,
         repo: None,
     };
@@ -107,6 +108,7 @@ fn gate_lines_with_nothing_owed_say_so() -> TestResult {
     let w = world(&[])?;
     current(&w)?;
     let lines = GateVerb::Lines {
+        about: Vec::new(),
         run: None,
         repo: None,
     };
@@ -124,6 +126,7 @@ fn gate_lines_with_nothing_owed_say_so() -> TestResult {
 
 fn waive_kb(w: &World) -> TestResult<String> {
     let verb = GateVerb::Say(Say {
+        about: Vec::new(),
         kind: Kind::Waived,
         id: "kb-docs".into(),
         text: "docs only".into(),

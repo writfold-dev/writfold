@@ -68,7 +68,7 @@ pub(super) fn verify(
     tool: &GitTool,
     request: &Request,
     given: &str,
-    repo: Option<&Path>,
+    (repo, offered): (Option<&Path>, &[String]),
     now: i64,
 ) -> Result<Output> {
     if given.contains(&format!("/{}/", super::checklist::cover::DIR)) {
@@ -92,7 +92,23 @@ pub(super) fn verify(
     let moved = record_moved(ws, tool, &r, now);
     let how = super::contain::decide(request, r.cover.as_ref(), &r.gate)?;
     let starting = (how, &request.contain);
-    let (status, mut text, flag) = check(ws, &git, &git_dir, &r, (&run, stem), (now, starting))?;
+    let copies = super::run::local_dir(ws, &run, stem).map(|d| d.join(super::about_given::COPIES));
+    let handed = super::about::again(r.about.as_ref(), copies.as_deref(), offered, &request.cwd)?;
+    let (status, mut text, flag) = match &handed {
+        Some(handed) => check(
+            ws,
+            &git,
+            &git_dir,
+            &r,
+            (&run, stem),
+            (now, starting, handed),
+        )?,
+        None => (
+            "inconclusive",
+            "the bytes this receipt was about are not here".into(),
+            Some("unverifiable"),
+        ),
+    };
     let (status, flag) = match (moved, status) {
         (Some(note), "agree") => {
             text.push_str(&format!("; {note}"));
@@ -199,7 +215,7 @@ fn check(
     git_dir: &Path,
     r: &Receipt,
     (run, stem): (&str, &str),
-    (now, starting): (i64, Starting<'_>),
+    (now, starting, handed): (i64, Starting<'_>, &super::about::Given),
 ) -> Result<Checked> {
     let unverifiable = |why: String| Ok(("unverifiable", why, Some("unverifiable")));
     if r.class == super::def::RUN_RECORD {
@@ -223,7 +239,7 @@ fn check(
     };
     let outcome =
         super::verify_tree::with_worktree(&std::env::temp_dir(), (git, git_dir), &commit, |tree| {
-            rerun(ws, git, tree, r, (run, stem), (now, starting))
+            rerun(ws, git, tree, r, (run, stem), (now, starting, handed))
         });
     let (again, ended, ms, scope_same) = outcome?;
     let recorded = format!("recorded {} {}", r.outcome.name(), receipt::ended(r));
@@ -269,7 +285,7 @@ fn rerun(
     tree: &Path,
     r: &Receipt,
     (run, stem): (&str, &str),
-    (now, starting): (i64, Starting<'_>),
+    (now, starting, handed): (i64, Starting<'_>, &super::about::Given),
 ) -> Result<(Outcome, String, u64, bool)> {
     let linked = crate::workspace::find_repo(tree)?
         .ok_or_else(|| KbError::Refused("the verification worktree is not a work tree".into()))?;
@@ -291,6 +307,7 @@ fn rerun(
         .ok_or_else(|| KbError::Refused("gates need a KB under Git".into()))?;
     let artifacts = local.join("artifacts");
     std::fs::create_dir_all(&artifacts)?;
+    let placed = handed.place(&local)?;
     // `{gate}` is the definition's directory: in the verification worktree
     // for a repository definition (as of the recorded commit), in the KB
     // for a KB definition (as it stands now).
@@ -306,6 +323,7 @@ fn rerun(
         // The base commit the receipt recorded, not today's resolution.
         base: r.base.as_ref().map(|b| b.commit.as_str()),
         record: r.record.as_ref().map(|a| a.id.as_str()),
+        about: &placed,
     };
     let e = exec::execute(
         &r.gate,
@@ -322,7 +340,8 @@ fn rerun(
     let after = after.scoped(&patterns);
     // Judged again under the list the receipt recorded, never today's.
     let answered = writfold_core::gate::answered(e.ending, &r.unknown_exit);
-    let outcome = writfold_core::gate::outcome(e.ending, after != scoped, answered);
+    let moved = after != scoped || handed.changed(&local).is_some();
+    let outcome = writfold_core::gate::outcome(e.ending, moved, answered);
     let ended = match (e.exit_code, e.timed_out, &e.error) {
         (Some(code), _, _) => format!("exit={code}"),
         (_, true, _) => "timeout".into(),

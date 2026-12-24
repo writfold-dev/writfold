@@ -145,6 +145,7 @@ fn record_is_a_usage_error_outside_a_gate_run() -> TestResult {
 
 fn gate_run(w: &World, id: &str, record: Option<&str>) -> TestResult<(String, u8)> {
     let verb = GateVerb::Run {
+        about: Vec::new(),
         id: id.into(),
         run: Some(RUN.into()),
         repo: Some(w.code.clone()),
@@ -321,6 +322,7 @@ fn receipt_of(w: &World, gate: &str, record: &str) -> TestResult<String> {
 
 fn verify(w: &World, receipt: &str) -> TestResult<String> {
     let mut request = w.request(Verb::Gate(GateVerb::Verify {
+        about: Vec::new(),
         receipt: receipt.into(),
         repo: Some(w.code.clone()),
     }));

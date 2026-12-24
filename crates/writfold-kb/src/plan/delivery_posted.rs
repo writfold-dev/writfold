@@ -38,6 +38,7 @@ impl Deliveries {
         });
         Gate {
             accept: None,
+            about: None,
             id: format!("{POSTED}{mode}"),
             standing: Some(standing),
             waived: Vec::new(),

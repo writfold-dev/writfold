@@ -1,59 +1,103 @@
-//! One gate judged from the run's receipts: the receipts that are bound to
-//! the subject (a repository, or a KB record, #295) go to the gate kernel
-//! with the present definition and content, and the statements are counted
-//! beside them ([`super::status`] renders the result).
+//! One gate judged from a run's receipts and statements
+//! ([`super::status::Judged`]); the decisions are the kernel's.
+use super::about::{self, Binding};
 use super::def::Definition;
-use super::receipt::Receipt;
+use super::receipt::{self, Receipt};
 use super::statement;
-use super::status::{Filed, Filings, Judged};
-use writfold_core::gate::{Evidence, Recorded, standing};
+use super::status::{Filings, Judged};
+use writfold_core::gate::{Evidence, Recorded, State, standing, subject};
 
-/// Judge one gate from the run's receipts (in judging order) against the
-/// present `content`: the scope digest of a repository gate, the
-/// run-record digest of a run-record gate. Each receipt goes to the kernel
-/// with whether it is bound: filed in this run (it parsed), about `repo`,
-/// and intact (it parsed); one that is not counts as absent.
+/// The receipts of a run that decide nothing alone: every one that reads.
+pub(super) type Receipts<'a> = [(&'a receipt::Filed, &'a Receipt)];
+
+/// The repository judged, and the KB record when the subject is one (#295).
+pub(super) type On<'s> = (&'s str, Option<&'s super::record::About>);
+
+/// The clock the time pins read, and the premises as they stand now.
+pub(super) type Pins<'s> = (&'s super::pins::Clock, &'s super::premises::Present);
+
+/// Judge one command or attested gate on the repository named `repo` from
+/// the valid receipts and the statements, as `gate status` does. `content`
+/// is what a current receipt must have been taken on: the scope digest, or
+/// the run-record window digest. A gate that declares what a run is about
+/// (#1215) is judged subject by subject ([`super::group`]).
 pub fn judge_gate<'a>(
     definition: Definition,
-    valid: &[(&'a Filed, &'a Receipt)],
+    valid: &Receipts<'a>,
     filings: &'a Filings,
     repo: &str,
     content: &str,
-    (clock, present): (&super::pins::Clock, &super::premises::Present),
+    pins: Pins<'_>,
 ) -> Judged<'a> {
-    judge_gate_for(
-        definition,
-        valid,
-        filings,
-        (repo, None),
-        content,
-        (clock, present),
-    )
+    judge_gate_for(definition, valid, filings, (repo, None), content, pins)
 }
 
 /// [`judge_gate`] for a subject that is a KB record (#295) when `record`
-/// is given: only receipts about that record in those bytes are bound, and
-/// a repository judgment counts a record's receipts as absent.
+/// is `Some`: only that record's receipts, taken on those bytes of it, are
+/// bound ([`super::record::bound`]). Statements are about the repository
+/// content, never about a record.
 pub fn judge_gate_for<'a>(
     definition: Definition,
-    valid: &[(&'a Filed, &'a Receipt)],
+    valid: &Receipts<'a>,
     filings: &'a Filings,
-    (repo, record): (&str, Option<&super::record::About>),
+    on: On<'_>,
     content: &str,
-    (clock, present): (&super::pins::Clock, &super::premises::Present),
+    pins: Pins<'_>,
 ) -> Judged<'a> {
-    let mine: Vec<(&Filed, &Receipt)> = valid
+    let mine: Vec<(&receipt::Filed, &Receipt)> = valid
         .iter()
         .filter(|(_, r)| r.gate == definition.id)
         .copied()
         .collect();
+    if definition.declares_about() {
+        return super::group::judge(definition, &mine, filings, on, content, pins);
+    }
+    let binding = Binding::none();
+    judge_one(
+        definition,
+        &mine,
+        filings,
+        on,
+        content,
+        pins,
+        (&binding, &[]),
+    )
+}
+
+/// The name of the first file a reader gave whose bytes are not the ones
+/// the receipt recorded ([`writfold_core::gate::subject::fresh`]).
+fn other_file(r: &Receipt, offered: &[(String, String)]) -> Option<String> {
+    let recorded = r.about.as_ref().map(about::files).unwrap_or_default();
+    offered.iter().find_map(|(name, digest)| {
+        let one = [subject::File {
+            name: name.as_bytes().to_vec(),
+            digest: digest.as_bytes().to_vec(),
+        }];
+        (!subject::fresh(&recorded, &one)).then(|| name.clone())
+    })
+}
+
+/// Judge the gate's receipts `mine` against what `binding` binds: a gate
+/// with no `about`, or one subject of a gate that declares it.
+pub(super) fn judge_one<'a>(
+    definition: Definition,
+    mine: &Receipts<'a>,
+    filings: &'a Filings,
+    (repo, record): On<'_>,
+    content: &str,
+    (clock, present): Pins<'_>,
+    (binding, offered): (&Binding, &[(String, String)]),
+) -> Judged<'a> {
     let recorded: Vec<Recorded> = mine
         .iter()
         .map(|(_, r)| Recorded {
             outcome: r.outcome,
             definition: r.definition.as_bytes().to_vec(),
             content: r.scope.as_bytes().to_vec(),
-            bound: r.repo == repo && super::record::bound(record, r.record.as_ref()),
+            bound: binding.binds(
+                r.repo == repo && super::record::bound(record, r.record.as_ref()),
+                r.about.as_ref(),
+            ),
         })
         .collect();
     let stamps: Vec<&str> = mine.iter().map(|(_, r)| r.recorded.as_str()).collect();
@@ -62,28 +106,34 @@ pub fn judge_gate_for<'a>(
         .collect();
     let evidence: Vec<Evidence> =
         super::pins::evidence(&recorded, (&stamps, &premised), &definition, content, clock);
-    let (state, at) = writfold_core::gate::state(&evidence);
+    let (mut state, at) = writfold_core::gate::state(&evidence);
     let receipt = at.and_then(|i| mine.get(i).copied());
     let premises = at
         .filter(|i| *i < premised.len())
         .map(|i| premised.swap_remove(i))
         .unwrap_or_default();
+    let other_file = receipt.and_then(|(_, r)| other_file(r, offered));
+    if other_file.is_some() {
+        state = State::Stale;
+    }
     let statements = statement::summary(
         &filings.statements,
         &definition.id,
         repo,
-        &definition.digest,
-        content,
+        (&definition.digest, content),
+        binding,
     );
     Judged {
         same_definition: receipt.is_none_or(|(_, r)| r.definition == definition.digest),
         standing: standing(definition.attested(), state, statements.statements),
+        selected: at.and_then(|i| evidence.get(i).copied()),
         definition,
         state,
         receipt,
-        selected: at.and_then(|i| evidence.get(i).copied()),
         statements,
         checklist: None,
         premises,
+        other_file,
+        subjects: None,
     }
 }

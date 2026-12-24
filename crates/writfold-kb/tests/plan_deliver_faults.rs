@@ -70,6 +70,7 @@ fn a_gate_verb_refuses_a_delivery() -> TestResult {
     let w = fixture()?;
     let word = "deliver:pr-comment".to_owned();
     let say = |kind| Say {
+        about: Vec::new(),
         kind,
         id: word.clone(),
         text: "posted".into(),
@@ -78,6 +79,7 @@ fn a_gate_verb_refuses_a_delivery() -> TestResult {
         repo: Some(w.code.clone()),
     };
     let run = GateVerb::Run {
+        about: Vec::new(),
         id: word.clone(),
         run: Some(RUN.into()),
         repo: Some(w.code.clone()),
@@ -101,6 +103,7 @@ fn a_gate_verb_refuses_a_delivery() -> TestResult {
 
 fn gate_status(w: &World) -> TestResult<(String, u8)> {
     let verb = GateVerb::Status {
+        about: Vec::new(),
         run: Some(RUN.into()),
         repo: Some(w.code.clone()),
     };

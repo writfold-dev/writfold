@@ -46,6 +46,7 @@ fn advance(w: &World) -> TestResult<(String, u8)> {
     plan(
         w,
         PlanVerb::Advance {
+            about: Vec::new(),
             run: Some(RUN.into()),
             repo: Some(w.code.clone()),
         },
@@ -123,6 +124,7 @@ fn the_script_rubric_runs_to_completion_under_its_own_rules() -> TestResult {
         "# Ledger\n## Question\n",
     )?;
     let run = GateVerb::Run {
+        about: Vec::new(),
         id: "research-doc".into(),
         run: Some(RUN.into()),
         repo: Some(w.code.clone()),
@@ -141,6 +143,7 @@ fn the_script_rubric_runs_to_completion_under_its_own_rules() -> TestResult {
         "{text}"
     );
     let say = GateVerb::Say(Say {
+        about: Vec::new(),
         kind: Kind::Attested,
         id: "research-reviewed".into(),
         text: "read against the three questions".into(),

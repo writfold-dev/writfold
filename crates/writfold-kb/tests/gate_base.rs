@@ -38,6 +38,7 @@ fn run_with(w: &World, id: &str, base: Option<&str>, at: i64) -> TestResult<(Str
     gate(
         w,
         GateVerb::Run {
+            about: Vec::new(),
             id: id.into(),
             run: Some(RUN.into()),
             repo: Some(w.code.clone()),
@@ -62,6 +63,7 @@ fn refused(result: TestResult<(String, u8)>) -> String {
 
 fn status(w: &World, at: i64) -> TestResult<String> {
     let verb = GateVerb::Status {
+        about: Vec::new(),
         run: Some(RUN.into()),
         repo: Some(w.code.clone()),
     };
@@ -292,6 +294,7 @@ fn verify_reruns_at_the_recorded_base_not_todays() -> TestResult {
         .display()
         .to_string();
     let verify = GateVerb::Verify {
+        about: Vec::new(),
         receipt: given,
         repo: None,
     };

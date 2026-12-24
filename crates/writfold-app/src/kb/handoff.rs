@@ -5,7 +5,7 @@ use std::path::PathBuf;
 use writfold_kb::Verb;
 use writfold_kb::handoff::receive::Receive;
 
-const USAGE: &str = "usage: handoff check --policy REV --candidate REV [--run ID] [--repo DIR] [--base REV] | handoff receive --protected REF --old OLD --candidate NEW [--repo DIR] [--project NAME] [--objects DIR] [--base REV]";
+const USAGE: &str = "usage: handoff check --policy REV --candidate REV [--run ID] [--repo DIR] [--base REV] [--about NAME=VALUE]… | handoff receive --protected REF --old OLD --candidate NEW [--repo DIR] [--project NAME] [--objects DIR] [--base REV]";
 
 /// The typed `handoff` verb, or why the arguments do not name one.
 pub fn verb(common: &Common, positional: &[String]) -> Result<Verb, String> {
@@ -25,11 +25,15 @@ pub fn verb(common: &Common, positional: &[String]) -> Result<Verb, String> {
                 run: get(common, "run"),
                 repo: get(common, "repo").map(PathBuf::from),
                 base: get(common, "base"),
+                about: common.about.clone(),
             })
         }
         [receive] if receive == "receive" => {
             if common.cursor.is_some() {
                 return Err("handoff receive opens a fresh run; it cannot resume a cursor".into());
+            }
+            if !common.about.is_empty() {
+                return Err("handoff receive takes no --about yet: it does not accept a gate about something the caller names".into());
             }
             for wrong in ["policy", "run"] {
                 if get(common, wrong).is_some() {

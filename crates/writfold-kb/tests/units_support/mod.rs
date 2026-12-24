@@ -55,6 +55,7 @@ pub fn scope(w: &World) -> TestResult {
     let (text, exit) = gate(
         w,
         GateVerb::Run {
+            about: Vec::new(),
             id: "related-scope".into(),
             run: Some(RUN.into()),
             repo: Some(w.code.clone()),
@@ -70,6 +71,7 @@ pub fn status(w: &World) -> String {
     gate(
         w,
         GateVerb::Status {
+            about: Vec::new(),
             run: Some(RUN.into()),
             repo: Some(w.code.clone()),
         },

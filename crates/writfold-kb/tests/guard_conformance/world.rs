@@ -125,6 +125,7 @@ fn gate(w: &World, spec: &Value, top: PathBuf) -> TestResult {
         other => return Err(format!("gate standing {other:?}").into()),
     };
     let say = Say {
+        about: Vec::new(),
         kind,
         id,
         text: "looked at it".into(),
