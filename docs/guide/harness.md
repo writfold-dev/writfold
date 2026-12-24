@@ -43,8 +43,6 @@ A file in a format outside its row is not half-read. Core's parser refuses it wi
 
 ## Driven by another program
 
-## Driven by another program
-
 A script or another agent can run one turn with no terminal
 ([#1073](https://github.com/writfold-dev/writfold/issues/1073)). Run it in the
 project's folder.
