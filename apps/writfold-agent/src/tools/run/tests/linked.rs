@@ -48,7 +48,7 @@ fn git_reads_in_a_linked_worktree_and_nothing_there_can_be_written() -> TestResu
         c = common.display(),
         m = main_at.display()
     );
-    let out = run.run(
+    let out = run.run_given(
         &call(&line, serde_json::json!({"write": true})),
         &mut |_| {},
     );

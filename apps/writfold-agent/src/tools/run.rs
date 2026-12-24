@@ -39,16 +39,16 @@ use writfold_core::native::run::{
 };
 use writfold_harness::did::Did;
 use writfold_harness::id::CallId;
-use writfold_harness::tool::{Call, Coverage, Kind, Outcome, Receipt, Status, Tool};
+use writfold_harness::tool::{Call, Coverage, Kind, Outcome, Receipt, Rights, Status, Tool};
 
 pub struct Run {
     pub tree: PathBuf,
     /// Where each child works (#526).
     pub trees: crate::trees::Trees,
     pub kb: PathBuf,
-    /// What the session's agents hold. Which grants a session starts with
-    /// is the host's; subagents' grants are #478.
-    pub held: Grants,
+    /// What the engine gave each call that is about to run: its agent's own
+    /// grants (#1202). A call that was given none does not run.
+    pub given: std::sync::Mutex<std::collections::BTreeMap<u64, Rights>>,
     pub seen: Seen,
     /// Where output a call cut is kept, to be read as `result:<call>`.
     pub retained: Retained,
@@ -77,7 +77,12 @@ impl Run {
         } else {
             Fact::Unmet
         };
-        if needs_why(want, self.held) && want.why.is_none() {
+        let rights = self.given.lock().ok();
+        let Some(Rights { held, answered }) = rights.and_then(|mut given| given.remove(&call.id.0))
+        else {
+            return Err("error: not run: no rights were given for this call".into());
+        };
+        if needs_why(want, held) && want.why.is_none() {
             return Err("error: a call that asks for more than the sandbox gives needs \"why\": one sentence, shown to the operator as your words\nnext: ask again with \"why\"".into());
         }
         let reach = Reach {
@@ -86,15 +91,26 @@ impl Run {
             folders: want.names_folders(),
             outside: want.outside,
         };
-        // Today's one answer stands for every rung the call asked for.
-        let yes = self.approved(call);
+        // Cleared says a standing or an approval let the call's reach pass.
+        // Write is the agent's own, or the operator's yes to this very call.
+        // The network also needs the clearance, and leaving the sandbox is
+        // both at once.
+        let cleared = self.approved(call);
         let approved = Approved {
-            write: yes,
-            network: yes,
-            folders: yes,
-            outside: yes,
+            write: answered,
+            network: answered || (cleared && held.network),
+            folders: answered || cleared,
+            outside: answered || (cleared && held.write && held.network),
         };
-        match admit(Worker::Writer, self.held, contained, reach, approved) {
+        // Every agent that may use the shell may run a command; what it may
+        // change is its grants' word.
+        // The network is never the grant alone: a standing or the operator
+        // cleared it as well.
+        let held = Grants {
+            network: false,
+            ..held
+        };
+        match admit(Worker::Writer, held, contained, reach, approved) {
             Admission::Run {
                 write,
                 network,
@@ -118,7 +134,7 @@ fn needs_why(asked: &args::Asked, held: Grants) -> bool {
     use writfold_core::native::grants::{Effect, allows};
     asked.outside
         || asked.names_folders()
-        || (asked.network && !allows(held, Effect::Network))
+        || asked.network
         || (asked.write && !allows(held, Effect::Write))
 }
 
@@ -278,6 +294,12 @@ impl Tool for Run {
 
     fn cancel(&self, call: &Call) {
         self.stops.stop(call.id);
+    }
+
+    fn rights(&self, call: &Call, rights: Rights) {
+        if let Ok(mut given) = self.given.lock() {
+            given.insert(call.id.0, rights);
+        }
     }
 
     fn approve(&self, call: &Call) {

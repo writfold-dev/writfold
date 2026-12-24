@@ -94,6 +94,7 @@ impl Engine {
                     child_said: None,
                     child_status: None,
                     owed: None,
+                    answered: false,
                     deadline: None,
                 });
             }

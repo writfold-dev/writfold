@@ -8,7 +8,7 @@
 //! posture, `native::policy::escalate` decides what a repeated refusal
 //! becomes, `native::policy::prerequisite` what the host does for a call
 //! that owes a skill ([`skill_sites`]). Nothing here evaluates a rule.
-use crate::{pin::Pin, refusal, site_event, skills::Skills, tools};
+use crate::{pin::Pin, refusal, site_event, tools};
 use serde_json::{Map, Value};
 use skill_sites::skills_row;
 use std::collections::{BTreeMap, BTreeSet};
@@ -52,7 +52,7 @@ pub struct CorePolicy {
     refused: BTreeMap<String, usize>,
     recorded: usize,
     /// The `skill` tool, for skills the host loads itself.
-    skill: tools::Skill,
+    pub(crate) skill: tools::Skill,
     /// The tool roots, which an answer of the operator can add to (#956).
     pub(crate) roots: crate::roots::Shared,
     /// Rows that must survive a context cut.
@@ -116,19 +116,7 @@ impl CorePolicy {
         let trees = (ws.repo.as_ref())
             .map(|repo| crate::trees::Trees::new(cwd, &repo.git_dir, &id))
             .unwrap_or_default();
-        let skill = tools::Skill {
-            skills: Skills::open(&ws.root, cwd),
-            kb: tools::Kb {
-                reads_only: false,
-                kb: ws.root.clone(),
-                cwd: cwd.to_path_buf(),
-                session: id.clone(),
-                trees: trees.clone(),
-                roots: Default::default(),
-                approvals: Default::default(),
-                stops: Default::default(),
-            },
-        };
+        let skill = tools::Skill::of(&ws.root, cwd, &id, &trees);
         Ok(CorePolicy {
             ws,
             cwd: cwd.to_path_buf(),

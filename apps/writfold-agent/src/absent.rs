@@ -37,6 +37,11 @@ impl std::fmt::Display for Refused {
 
 impl std::error::Error for Refused {}
 
+/// Set on the commands this harness runs, beside `WRITFOLD_SESSION`. Claude
+/// Code's plugin exports that one too, and a program there may start a
+/// sitting; a command of a sitting here may not.
+pub const IN_COMMAND: &str = "WRITFOLD_AGENT_COMMAND";
+
 /// Who sits.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum Sitting {
@@ -73,7 +78,7 @@ pub fn starts(
     others_open: impl FnOnce() -> bool,
 ) -> Result<(), Refused> {
     let write = sitting.program_write() == Some(true);
-    let inside = (sitting.program_write()).and_then(|_| writfold_kb::seat::session_from_env());
+    let inside = (sitting.program_write()).and_then(|_| std::env::var(IN_COMMAND).ok());
     let asked = Asked {
         write,
         resume: rows.is_some(),
