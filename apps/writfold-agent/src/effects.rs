@@ -57,9 +57,11 @@ pub(crate) fn run(agent: AgentId, want: &Wanted, places: &dyn Places) -> Result<
     }
     must.extend(folders(agent, want, places));
     must.extend(beyond_sandbox(&asked, &want.subject));
+    // A call that asks for no sandbox already must have the free run.
+    let would = (!asked.outside).then(|| free(words));
     Ok(Wants {
         must,
-        would: vec![free(words)],
+        would: would.into_iter().collect(),
     })
 }
 

@@ -137,21 +137,21 @@ child, all     | confirm: asks; yes: held contained | auto: asks; yes: held cont
 child, no net  | confirm: asks; yes: held contained | auto: asks; yes: held contained | flow: asks; yes: held contained | open: held contained +write (ran in the sandbox: this agent was not given the network)
 
 == run outside
-effects        | Run Tree docker ps, Run Guarded docker ps | would Run Guarded docker ps
+effects        | Run Tree docker ps, Run Guarded docker ps
 nothing said   | confirm: asks; yes: held free +write +network | auto: asks; yes: held free +write +network | flow: asks; yes: held free +write +network | open: held free +write +network
 operator held  | confirm: asks; yes: held free +write +network | auto: asks; yes: held free +write +network | flow: asks; yes: held free +write +network | open: held free +write +network
 operator ask   | confirm: asks; yes: held free +write +network | auto: asks; yes: held free +write +network | flow: asks; yes: held free +write +network | open: held free +write +network
 operator off   | confirm: refused (running outside the sandbox is turned off for this) | auto: refused (running outside the sandbox is turned off for this) | flow: refused (running outside the sandbox is turned off for this) | open: refused (running outside the sandbox is turned off for this)
 project no     | confirm: refused (running outside the sandbox is turned off for this) | auto: refused (running outside the sandbox is turned off for this) | flow: refused (running outside the sandbox is turned off for this) | open: refused (running outside the sandbox is turned off for this)
-network off    | confirm: refused (running outside the sandbox is turned off for this) | auto: refused (running outside the sandbox is turned off for this) | flow: refused (running outside the sandbox is turned off for this) | open: refused (running outside the sandbox is turned off for this)
+network off    | confirm: refused (running outside the sandbox is refused: the network is) | auto: refused (running outside the sandbox is refused: the network is) | flow: refused (running outside the sandbox is refused: the network is) | open: refused (running outside the sandbox is refused: the network is)
 a child        | confirm: refused (this agent was not given write, so it has) | auto: refused (this agent was not given write, so it has) | flow: refused (this agent was not given write, so it has) | open: refused (this agent was not given write, so it has)
 writing child  | confirm: refused (this agent was not given commit, so it has) | auto: refused (this agent was not given commit, so it has) | flow: refused (this agent was not given commit, so it has) | open: refused (this agent was not given commit, so it has)
 no operator    | confirm: refused (running outside the sandbox needs the operator's approval and) | auto: refused (running outside the sandbox needs the operator's approval and) | flow: no such session | open: no such session
 rule denies    | confirm: refused (a rule of this policy says so) | auto: refused (a rule of this policy says so) | flow: refused (a rule of this policy says so) | open: refused (a rule of this policy says so)
 rule asks      | confirm: asks; yes: held free +write +network | auto: asks; yes: held free +write +network | flow: asks; yes: held free +write +network | open: asks; yes: held free +write +network
-change off     | confirm: refused (running outside the sandbox is turned off for this) | auto: refused (running outside the sandbox is turned off for this) | flow: refused (running outside the sandbox is turned off for this) | open: refused (running outside the sandbox is turned off for this)
-folders off    | confirm: refused (running outside the sandbox is turned off for this) | auto: refused (running outside the sandbox is turned off for this) | flow: refused (running outside the sandbox is turned off for this) | open: refused (running outside the sandbox is turned off for this)
-publish off    | confirm: refused (running outside the sandbox is turned off for this) | auto: refused (running outside the sandbox is turned off for this) | flow: refused (running outside the sandbox is turned off for this) | open: refused (running outside the sandbox is turned off for this)
+change off     | confirm: refused (running outside the sandbox is refused: changing the work) | auto: refused (running outside the sandbox is refused: changing the work) | flow: refused (running outside the sandbox is refused: changing the work) | open: refused (running outside the sandbox is refused: changing the work)
+folders off    | confirm: refused (running outside the sandbox is refused: a folder outside) | auto: refused (running outside the sandbox is refused: a folder outside) | flow: refused (running outside the sandbox is refused: a folder outside) | open: refused (running outside the sandbox is refused: a folder outside)
+publish off    | confirm: refused (running outside the sandbox is refused: publishing is turned) | auto: refused (running outside the sandbox is refused: publishing is turned) | flow: refused (running outside the sandbox is refused: publishing is turned) | open: refused (running outside the sandbox is refused: publishing is turned)
 child, all     | confirm: asks; yes: held free +write +network | auto: asks; yes: held free +write +network | flow: asks; yes: held free +write +network | open: held free +write +network
 child, no net  | confirm: refused (this agent was not given the network, so it) | auto: refused (this agent was not given the network, so it) | flow: refused (this agent was not given the network, so it) | open: refused (this agent was not given the network, so it)
 
@@ -175,7 +175,7 @@ child, all     | confirm: asks; yes: held contained | auto: asks; yes: held cont
 child, no net  | confirm: asks; yes: held contained | auto: asks; yes: held contained | flow: asks; yes: held contained | open: held contained +write (ran in the sandbox: this agent was not given the network)
 
 == run under a project's never
-effects        | Run Tree cargo publish, Run Guarded cargo publish | would Run Guarded cargo publish
+effects        | Run Tree cargo publish, Run Guarded cargo publish
 nothing said   | confirm: refused (the project says `cargo publish` never runs outside the) | auto: refused (the project says `cargo publish` never runs outside the) | flow: refused (the project says `cargo publish` never runs outside the) | open: refused (the project says `cargo publish` never runs outside the)
 operator held  | confirm: refused (the project says `cargo publish` never runs outside the) | auto: refused (the project says `cargo publish` never runs outside the) | flow: refused (the project says `cargo publish` never runs outside the) | open: refused (the project says `cargo publish` never runs outside the)
 operator ask   | confirm: refused (the project says `cargo publish` never runs outside the) | auto: refused (the project says `cargo publish` never runs outside the) | flow: refused (the project says `cargo publish` never runs outside the) | open: refused (the project says `cargo publish` never runs outside the)

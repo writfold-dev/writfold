@@ -171,6 +171,22 @@ impl Run {
     }
 }
 
+/// Whether the sandbox can be had here.
+fn containment() -> Fact {
+    if sandbox::available() {
+        Fact::Met
+    } else {
+        Fact::Unmet
+    }
+}
+
+/// What a `no` took from a command judged in open is said first.
+fn say_first(kept: Option<Kept>, text: &mut String) {
+    if let Some(why) = kept {
+        text.insert_str(0, &format!("{}\n", why.line()));
+    }
+}
+
 /// A rung above what the agent holds is asked with a reason.
 fn needs_why(asked: &args::Asked, held: Grants, worked: bool) -> bool {
     use writfold_core::native::grants::{Effect, allows};
@@ -229,13 +245,8 @@ impl Tool for Run {
             Ok(want) => want,
             Err(why) => return failed(why),
         };
-        let contained = if sandbox::available() {
-            Fact::Met
-        } else {
-            Fact::Unmet
-        };
         let kept = self.kept_in(call);
-        let (write, network, open) = match self.admitted(call, &want, contained) {
+        let (write, network, open) = match self.admitted(call, &want, containment()) {
             Ok(admitted) => admitted,
             Err(why) => return failed(why),
         };
@@ -302,10 +313,7 @@ impl Tool for Run {
         }
         self.roots_note(&mut text);
         self.lost_note(&mut text);
-        // What a `no` took from a command judged in open is said first.
-        if let Some(why) = kept {
-            text.insert_str(0, &format!("{}\n", why.line()));
-        }
+        say_first(kept, &mut text);
         said::report(
             (ended, open, write || !more.write.is_empty(), want.timeout),
             &observed,

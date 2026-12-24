@@ -379,7 +379,20 @@ impl Engine {
             named.join(" and ")
         };
         let off = words(Standing::Off);
+        // A command outside the sandbox is also refused by a `no` on what
+        // it could do there: say which, since nobody turned `outside` off.
+        let barred = (reaches.contains(&Reach::Outside)
+            && self.standings.declared(Reach::Outside) != Standing::Off)
+            .then(|| self.off_elsewhere())
+            .flatten();
         let (reason, fix) = match decision {
+            Decision::Deny if let Some(by) = barred => (
+                format!(
+                    "running outside the sandbox is refused: {} is turned off",
+                    by.words()
+                ),
+                "run it contained, or do without it",
+            ),
             Decision::Deny if !off.is_empty() => (
                 format!("{off} is turned off for this session"),
                 "do without it; the operator can turn it on in their own harness file",

@@ -170,10 +170,9 @@ pub struct Rights {
 }
 
 /// How a command runs in a call judged in open.
-#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum Open {
     /// Not judged in open: the call's own arguments say what it asks.
-    #[default]
     No,
     /// With no sandbox: no `no` speaks of anything it could do there.
     Free,

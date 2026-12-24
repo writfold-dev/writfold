@@ -47,9 +47,9 @@ fn effect(reach: Reach) -> Effect {
     }
 }
 
-/// A file's word about everything one reach does: from where the reach
-/// lies outwards, so that a word about folders says nothing of reading the
-/// tree. A word about publishing is one about pushing too.
+/// A file's word about everything one reach does: a `no` from where the
+/// reach lies outwards, so that a word about folders says nothing of reading
+/// the tree. A word about publishing is one about pushing too.
 fn said(reach: Reach, standing: Standing) -> Vec<Said> {
     let (act, at) = done(reach);
     let word = match standing {
@@ -66,10 +66,18 @@ fn said(reach: Reach, standing: Standing) -> Vec<Said> {
         acts.push(Act::Write);
     }
     let one = |act| {
+        let lo = authority::far(act, at);
+        // Only a `no` reaches outward: a hold or a question is about the
+        // reach's own rung, so that `change` says nothing of what lies
+        // beyond the tree.
+        let hi = match word {
+            Word::No => Far::Reserved,
+            Word::Ask | Word::Hold => lo,
+        };
         let scope = Scope {
             act: Some(act),
-            lo: authority::far(act, at),
-            hi: Far::Reserved,
+            lo,
+            hi,
             name: Name::Any,
             call: None,
         };
@@ -132,14 +140,20 @@ impl Engine {
             return Some(Kept::Never);
         }
         authority::bars(&self.authority_of(call.agent), call.id.0)?;
-        let off = DECLARED.into_iter().find(|reach| {
-            !matches!(reach, Reach::Web | Reach::Outside)
-                && self.standings.declared(*reach) == Standing::Off
-        });
+        let off = self.off_elsewhere();
         let lacking = || self.lacks(call.agent).first().map(|(_, what)| *what);
         Some(match off {
             Some(reach) => Kept::Off(reach.words()),
             None => Kept::Lacks(lacking().unwrap_or("every right")),
+        })
+    }
+
+    /// The reach a file turns off that a command with no sandbox could do
+    /// anyway, if any (#1371). Fetching a page is not one.
+    pub(super) fn off_elsewhere(&self) -> Option<Reach> {
+        DECLARED.into_iter().find(|reach| {
+            !matches!(reach, Reach::Web | Reach::Outside)
+                && self.standings.declared(*reach) == Standing::Off
         })
     }
 
@@ -200,6 +214,79 @@ mod tests {
                     assert_eq!(engine.stands(reach), was, "{mode:?} {reach:?} {word:?}");
                     // Reading the tree is held whatever a file says.
                     assert_eq!(engine.stands(Reach::Observe), Standing::Held);
+                }
+            }
+        }
+    }
+
+    /// One reach turned off and the rest at their defaults: only a command
+    /// outside the sandbox changes with it, and not for a web page (#1371).
+    #[test]
+    fn a_no_on_one_reach_bars_the_free_run_and_nothing_else() {
+        let off = Standing::Off;
+        let defaults = Standings::default;
+        let cases = [
+            (
+                Reach::Change,
+                Standings {
+                    change: off,
+                    ..defaults()
+                },
+            ),
+            (
+                Reach::Network,
+                Standings {
+                    network: off,
+                    ..defaults()
+                },
+            ),
+            (
+                Reach::Folders,
+                Standings {
+                    folders: off,
+                    ..defaults()
+                },
+            ),
+            (
+                Reach::Deliver,
+                Standings {
+                    deliver: off,
+                    ..defaults()
+                },
+            ),
+            (
+                Reach::Publish,
+                Standings {
+                    publish: off,
+                    ..defaults()
+                },
+            ),
+            (
+                Reach::Commit,
+                Standings {
+                    commit: off,
+                    ..defaults()
+                },
+            ),
+            (
+                Reach::Web,
+                Standings {
+                    web: off,
+                    ..defaults()
+                },
+            ),
+        ];
+        for mode in [Mode::Confirm, Mode::Auto, Mode::Flow, Mode::Open] {
+            for (turned, standings) in &cases {
+                let mut engine = Engine::new().0.with_standings(standings.clone());
+                engine.mode = Some(mode);
+                for reach in DECLARED {
+                    let word = Some(standings.declared(reach));
+                    let mut was = approval::standing(mode, reach.class(), word);
+                    if reach == Reach::Outside && *turned != Reach::Web {
+                        was = Standing::Off;
+                    }
+                    assert_eq!(engine.stands(reach), was, "{mode:?} {turned:?} {reach:?}");
                 }
             }
         }
