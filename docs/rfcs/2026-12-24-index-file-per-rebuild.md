@@ -1,7 +1,7 @@
 ---
 rfc: "2026-12-24-index-file-per-rebuild"
 title: "A file of its own for each rebuild of the index, found through a pointer: no database file is ever renamed over"
-status: draft
+status: accepted
 implementation: not-started
 authors:
   - fable
@@ -39,7 +39,8 @@ is the only thing replaced by rename. A journal's path then belongs to one
 file for ever. Versions with another schema or extractor get a pointer of
 their own, so two versions on one KB no longer rebuild one file back and
 forth, and an older version cannot damage a newer index or the other way
-round.
+round. One process at a time builds an index of a KB root; the others wait
+for it within a bound and use what it built.
 
 ## Proof obligations
 
@@ -61,7 +62,8 @@ the binary.
 |---|---|
 | `kb-index-<root>-<build>.current` | The pointer: one line, the name of the current index file. Replaced only by rename of a synced temporary. |
 | `kb-index-<root>-<build>.<gen>.sqlite` | An index. `<gen>` is `<unix nanoseconds, hex>-<pid>-<n>`, so a name is never used twice. Complete and synced before it gets this name. |
-| `.kb-rebuild-<pid>-<n>.tmp`, `.kb-pointer-<pid>-<n>.tmp` | A build, or a pointer, not yet in place. Swept when their process is gone, as now. |
+| `kb-index-<root>.build.lock` | The build lock: an advisory kernel lock, held by whoever builds an index of this root (a rebuild, a verify). Dropped by the kernel when its holder dies. Its one line names the holder for the waiters' message. |
+| `.kb-tmp-<what>-<pid>-<n>.tmp` | A build, a verify's copy, or a pointer, not yet in place. Made only by a holder of the build lock. The names of v0.6.0-dev.90.1 (`.kb-rebuild-…`) are not used, so that an older version's sweep does not take them. |
 | `kb-index-<root>.sqlite` | The index of v0.6.0-dev.90.1 and older. Never read, written or renamed by this design. |
 
 The pointer's line must be a bare file name of the form above for this
@@ -83,39 +85,62 @@ replaces the pointer meanwhile and unlinks that file, the process goes on
 reading it: the file is whole, nothing writes it any more, and no journal
 can ever appear at its name. Its answers are at the pin it states. A write
 to it is refused by SQLite (`SQLITE_READONLY_DBMOVED`), which a refresh
-takes as "resolve the pointer again", never as an error of the command.
+takes as "resolve the pointer again", never as an error of the command; a
+cache write at the end of a command (the verdicts of `stale`) is not saved
+and the answer says so.
 
 ## Building and putting in place
 
-1. Build into `.kb-rebuild-<pid>-<n>.tmp` and sync it, as now. Re-observe
-   the KB; if it moved, remove the temporary (`publish::derived`, as now).
-2. Rename the temporary to its own `kb-index-<root>-<build>.<gen>.sqlite`.
-   Nobody has opened it and no other file has had that name.
-3. Take the write lock of the file the pointer names now, if any
+0. Take the build lock, waiting at most 60 s
+   (`WRITFOLD_KB_BUILD_WAIT_MS`) for another holder. Past the bound the
+   command is refused and names the holder: its process id, what it does
+   and for how long. With the lock, read the pointer again: when an index
+   is there now, use it and build nothing. Sweep (below).
+1. Build into a temporary and sync it, as now. Re-observe the KB; if it
+   moved, remove the temporary (`publish::derived`, as now).
+2. Take the write lock of the file the pointer names now, if any
    (`BEGIN IMMEDIATE` on it, as #1221). That rolls a dead writer's journal
    back into its own file and keeps writers off it. If the lock cannot be
-   had within the bound, the new file is removed and the command refused.
-   Read the pointer again under the lock: if it names another file than the
-   one locked, release and repeat this step (bounded).
-4. Write the new name to `.kb-pointer-<pid>-<n>.tmp`, sync it, rename it
-   over the pointer, sync the directory.
-5. Unlink the previous index file, still holding its write lock, then
-   release.
+   had within 30 s, the build is removed and the command refused. Read the
+   pointer again under the lock: if it names another file than the one
+   locked, release and repeat this step (bounded).
+3. Take the write lock of the build itself (it makes no journal: nothing
+   is written under it) and rename the build to its own
+   `kb-index-<root>-<build>.<gen>.sqlite`. The lock is kept until step 5
+   is done: it is what tells a sweep that this file has an owner.
+4. Write the new name to a pointer temporary, sync it, rename it over the
+   pointer, sync the directory.
+5. Unlink the previous index file, still holding its write lock; release
+   both locks, then the build lock.
 
-A verify's repair is the same from step 2, and it already holds the lock of
-step 3 (it confirms the generation under it).
+A verify builds, so it holds the build lock for its whole run. Its repair
+is steps 3 to 5. It holds the write lock of the file it opened already,
+but holding a file's lock says nothing about the pointer, and SQLite does
+not check at `BEGIN IMMEDIATE` whether the file is still at its path. So
+the repair reads the pointer under that lock, as step 2 does: when it
+names another file, a newer index is in place, nothing is replaced, and
+the verb says the comparison is void (`live_moved` of
+`publish::repair`).
 
 **A file is only ever unlinked under its own write lock.** That is what
 makes it safe to unlink at once: no writer is in the middle of a write to
 it, and no journal is left for a reader of it to miss.
 
+**Nothing here asks whether a process id is alive.** A process id means
+nothing across process-id namespaces: an agent in a sandbox looks dead
+from outside, or looks like another program. Whether a file has an owner
+is asked of the kernel: the build lock for temporaries, the file's own
+write lock for an index file.
+
 ## A crash or kill at every step
 
 | The process stops | What is left | What the next command finds |
 |---|---|---|
-| during the build | a temporary | the old index, right at its pin; the temporary is swept |
-| after step 2 | a complete index file no pointer names | the old index; the file is swept |
-| during step 4, before the rename | a pointer temporary | the old index; both leftovers are swept |
+| during the build | a temporary; the build lock is free | the old index, right at its pin; the next builder sweeps the temporary |
+| holding the write lock of the current file (step 2) | nothing new; the lock went with the process | the old index |
+| holding the write lock of its own build, before it has its name (step 3) | a temporary | the old index; the temporary is swept |
+| after the build has its name, before the pointer (steps 3 to 4) | a complete index file no pointer names, its lock gone with the process | the old index; the file is swept, under its own lock |
+| during step 4, before the rename | a pointer temporary, and that file | the old index; both leftovers are swept |
 | after the rename, before the directory is synced | pointer new; after a power loss possibly the old one again | either pointer names a complete file, since the old file is not unlinked yet |
 | after step 4, before step 5 | the old file, no pointer names it | the new index; the old file is swept |
 | in the middle of a refresh (any time) | a journal beside the file it belongs to | SQLite rolls it back into that file at the next open, as now |
@@ -124,29 +149,45 @@ In every row the index is right at the pin it states, or absent.
 
 ## Two rebuilders at once
 
-Both build their own temporary and give it its own name. Each takes the
-lock of the file the pointer names and checks the pointer under it (step
-3), so they replace the pointer one after the other; the first one's file
-is unlinked by the second, under its lock. The pointer always names a
-complete file. (That two processes build the same thing side by side is a
-waste, not a fault; the one-refresher lock of the next change removes it:
-the second waits and finds the index current.)
+With the build lock there are none: the second waits, and finds the
+index the first built.
+
+The design does not rest on that. Where the file system has no locks the
+build lock is not had and two processes may build side by side. When a
+pointer names a file, each takes that file's write lock and reads the
+pointer under it (step 2), so they replace the pointer one after the
+other, and the first one's file is unlinked by the second, under its
+lock.
+
+**The first build** is the one case that is not serial without the build
+lock: there is no pointer, so there is no file whose lock to take. Two
+first builders each give their own whole file its own name and each
+rename a pointer into place; the pointer ends on one of them. The other
+file is named by no pointer: its builder, and any process that opened it
+meanwhile, go on with it, whole, and refresh it for themselves; nothing is
+unlinked by a first builder, so nothing is taken from under anyone. A
+later sweep removes it under its own write lock. No answer is wrong; one
+build is wasted.
 
 ## Sweeping
 
-A sweep runs where it runs now (before a build). It removes:
+Only a holder of the build lock sweeps, before it builds. Where the build
+lock cannot be had (a file system without locks), nothing is swept. It
+removes:
 
-- temporaries whose process is gone (as now);
+- every `.kb-tmp-*.tmp`: all of them are made under the build lock, which
+  this process holds, so each is a dead process's;
 - index files of this `<root>` and `<build>` that the pointer does not
-  name **and** whose `<pid>` is not a live process, each under its own write
-  lock; a file whose lock cannot be had at once is left for the next sweep.
-  A file somebody is still building has no index name yet (it is a
-  temporary), and between steps 2 and 4 its builder is alive, so it is
-  never taken;
+  name, each under its own write lock, asked for without waiting. A build
+  holds that lock from before its file has its name until the pointer
+  names it (step 3), so a file somebody is putting in place is never
+  taken; a file whose lock is busy is left for the next sweep;
 - for another `<build>`, and for the fixed-name index of older versions:
-  the pointer, the index files and their journals, when the index file was
+  the index file, its pointer and its journal, when the index file was
   last written more than 7 days ago, under its write lock. A version that
   is still in use writes its index at every refresh, so its files stay.
+  The temporaries of older versions (`.kb-rebuild-<pid>-<n>.tmp` and the
+  like) are left to those versions.
 
 ## The index of older versions
 
@@ -154,8 +195,10 @@ It is left where it is and never renamed: renaming it would take it from
 under the older version's processes, with the hazards above. It is not
 copied either: it lived under the unsafe regime and may be damaged in ways
 no cheap check finds. The first command of the new version in a work tree
-builds its own index once (79 s on the field KB of 9,872 files); one
-process builds and the others wait when the one-refresher lock is in.
+builds its own index once (79 s on the field KB of 9,872 files). With the
+build lock, twenty agents started at once after the upgrade make one
+build, not twenty: nineteen wait, are told after 60 s who is building and
+to run the command again, and then find the index.
 
 ## Disk use
 
@@ -209,11 +252,18 @@ On a generated KB (2,500 files, 10 MB, no real data):
 - **The pointer:** missing, empty, a path, a name of another root or build,
   a name of a file that is gone: each is "no index", one build, never an
   error. A pointer read between a swap's steps 4 and 5 opens a file.
-- **Two rebuilders** forced through step 3 in both orders (a seam before
-  the pointer is read under the lock): the pointer names a complete file and
-  one file is left.
-- **The sweep:** a file with a live builder's pid and no pointer is kept; a
-  dead one is removed; a file whose lock is held is kept.
+- **Two rebuilders** without the build lock: the second waits for the
+  write lock of the file the first put in place, and one file is left.
+  **Two first builders** without the build lock, in both orders: the
+  pointer names a complete file, the other file is whole and readable, and
+  a sweep removes it.
+- **The build lock:** a second builder waits and builds nothing when the
+  first leaves an index; past the bound it is refused with the holder's
+  line; a holder that is killed leaves the lock free.
+- **A repair** whose pointer moved under it replaces nothing.
+- **The sweep:** an index file whose write lock is held and that no
+  pointer names is kept; a free one is removed; with no build lock nothing
+  is swept.
 - **Two builds:** two binaries with different extractor names on one KB,
   alternating: no rebuild after each one's first.
 - **The stress mix** gets a long-lived reader: one process that keeps a
@@ -229,6 +279,12 @@ derived and local.
 
 ## Decision log
 
+- 2026-12-24: accepted by the owner, with: ownership of a file is asked
+  of the kernel (the build lock, a file's write lock) and never of a
+  process id; a repair reads the pointer under its lock; the first build
+  without the build lock is stated and tested; the build lock ships with
+  this change; a row in the crash table for a builder killed while it
+  holds the lock of its own new file.
 - 2026-12-24: drafted from #1221 and #1226. Considered and rejected: a lock
   held by the process that renames (cannot protect a reader of the old
   file, nor against an older version that renames); one read transaction
