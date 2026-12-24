@@ -235,7 +235,9 @@ until('does not take the effort hgih')
 
 # `/model`: the list and the slider under it, on one screen.
 tmux('send-keys', '-t', 'one', '-l', '/model ')
-until('· ↑↓ model · ←→ effort')
+until('←→ effort')
+if 'esc close enter set ↑↓ model ←→ effort ctrl+s subagents' not in facts():
+    fail(f'the status line does not name the keys of the list: {facts()}')
 until('Effort of gpt-6.3-astra')
 show('119x42, the models and the slider')
 tmux('resize-window', '-t', 'one', '-x', '60', '-y', '42')
