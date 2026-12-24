@@ -21,7 +21,7 @@ set_option maxRecDepth 2048
 namespace writfold_core
 
 /-- [writfold_core::native::approval::Answer]
-    Source: 'crates/writfold-core/src/native/approval.rs', lines 72:0-79:1
+    Source: 'crates/writfold-core/src/native/approval.rs', lines 75:0-82:1
     Visibility: public -/
 @[discriminant isize]
 inductive native.approval.Answer where
@@ -30,15 +30,26 @@ inductive native.approval.Answer where
 | Refuse : native.approval.Answer
 
 /-- [writfold_core::native::approval::Reach]
-    Source: 'crates/writfold-core/src/native/approval.rs', lines 83:0-86:1
+    Source: 'crates/writfold-core/src/native/approval.rs', lines 86:0-89:1
     Visibility: public -/
 @[discriminant isize]
 inductive native.approval.Reach where
 | Network : native.approval.Reach
 | Outside : native.approval.Reach
 
+/-- [writfold_core::native::approval::WorkBy]
+    Source: 'crates/writfold-core/src/native/approval.rs', lines 265:0-276:1
+    Visibility: public -/
+@[discriminant isize]
+inductive native.approval.WorkBy where
+| Flag : native.approval.WorkBy
+| Typed : native.approval.WorkBy
+| Box : native.approval.WorkBy
+| Project : native.approval.WorkBy
+| Call : native.approval.WorkBy
+
 /-- [writfold_core::native::approval::Owed]
-    Source: 'crates/writfold-core/src/native/approval.rs', lines 317:0-324:1
+    Source: 'crates/writfold-core/src/native/approval.rs', lines 397:0-404:1
     Visibility: public -/
 @[discriminant isize]
 inductive native.approval.Owed where

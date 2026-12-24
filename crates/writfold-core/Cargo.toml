@@ -350,6 +350,7 @@ start_from = [
     "writfold_core::native::run::attribute",
     "writfold_core::native::run::credits",
     "writfold_core::native::run::gate_plan",
+    "writfold_core::native::run::with_work",
     "writfold_core::native::retry::backoff",
     "writfold_core::native::retry::safe_status",
     "writfold_core::native::retry::admit",
