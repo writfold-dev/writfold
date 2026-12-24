@@ -19,6 +19,12 @@ unicode-width = "=0.2.0"
 rustix = { version = "=1.1.4", features = ["termios"] }
 clap.workspace = true
 
+# The musl build's allocator (#1211): jemalloc under C's own names, so SQLite's
+# allocations and Rust's go to it. musl's maps and unmaps made an index rebuild
+# spend a quarter of its CPU in the kernel. Other targets keep their libc's.
+[target.'cfg(target_env = "musl")'.dependencies]
+tikv-jemallocator = { version = "=0.8.0", default-features = false, features = ["unprefixed_malloc_on_supported_platforms"] }
+
 [dev-dependencies]
 serde_json.workspace = true
 
