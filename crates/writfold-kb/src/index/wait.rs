@@ -2,7 +2,8 @@
 //! and the one wait that a hook of the guard has for all of them (#1270).
 use super::busy::{BRIEF_WAIT, READ_WAIT};
 use rusqlite::Connection;
-use std::cell::Cell;
+use std::sync::{Mutex, PoisonError};
+use std::thread::ThreadId;
 use std::time::{Duration, Instant};
 
 /// How long one hook of the guard waits for the index, all its waits
@@ -19,10 +20,30 @@ use std::time::{Duration, Instant};
 /// was measured to keep readers out for up to 1.6 s.
 pub const GUARD_WAIT: Duration = Duration::from_secs(2);
 
-thread_local! {
-    /// What is left of [`GUARD_WAIT`] for the guard's hook this thread
-    /// runs; `None` when it runs none.
-    static LEFT: Cell<Option<Duration>> = const { Cell::new(None) };
+/// What is left of [`GUARD_WAIT`] for the guard's hook each thread runs;
+/// a thread that runs none has no entry. A hook is one thread, and a host
+/// that runs hooks in its own process runs several at once, so this is
+/// kept by thread. It is a list and not a `thread_local!`, whose body the
+/// quality check does not read; it has an entry only while a hook runs.
+struct Left(Mutex<Vec<(ThreadId, Duration)>>);
+
+static LEFT: Left = Left(Mutex::new(Vec::new()));
+
+impl Left {
+    fn get(&self) -> Option<Duration> {
+        let me = std::thread::current().id();
+        let all = self.0.lock().unwrap_or_else(PoisonError::into_inner);
+        all.iter().find(|(id, _)| *id == me).map(|(_, left)| *left)
+    }
+
+    fn set(&self, left: Option<Duration>) {
+        let me = std::thread::current().id();
+        let mut all = self.0.lock().unwrap_or_else(PoisonError::into_inner);
+        all.retain(|(id, _)| *id != me);
+        if let Some(left) = left {
+            all.push((me, left));
+        }
+    }
 }
 
 /// One hook of the guard on this thread, from [`Whole::begin`] until it is

@@ -323,17 +323,22 @@ pub fn against_rebuild(
         None => None,
         Some((copy, live)) => {
             meanwhile();
-            build_file(&temporary, inputs(&ws.root, listed(repo, git)?), snapshot)?;
+            let paths = listed(repo, git)?;
+            let seen = super::stat::take(&ws.root, &paths);
+            build_file(&temporary, inputs(&ws.root, paths), snapshot)?;
             let report = compare(&copy, &Connection::open(&temporary)?)?;
-            Some((report, live))
+            Some((report, live, seen))
         }
     };
     after_build();
-    let Some((mut report, live)) = compared else {
+    let Some((mut report, live, seen)) = compared else {
         return Ok(void());
     };
     let mismatch = report.first_difference().is_some();
-    let source_moved = super::observe(ws, repo, git)?.pin.digest != snapshot.pin.digest;
+    // Also moved: a file written and put back while the build read it
+    // (#1278), which no observation shows.
+    let source_moved = super::observe(ws, repo, git)?.pin.digest != snapshot.pin.digest
+        || !super::stat::written(&ws.root, &seen).is_empty();
     let mut locked = false;
     let live_moved = match mismatch {
         false => false,

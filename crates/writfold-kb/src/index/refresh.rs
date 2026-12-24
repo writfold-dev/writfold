@@ -121,23 +121,39 @@ fn changed(
 }
 
 /// Bring the index on `conn` to the snapshot `now`. `probe` is called
-/// with `derived` when every change is made and nothing is committed yet
-/// (a test reads the index there, as another process would).
+/// with `read` when the changed files are read and the KB is not yet
+/// observed again (a test puts a file back there), and with `derived`
+/// when every change is made and nothing is committed yet (a test reads
+/// the index there, as another process would).
 pub fn refresh(
+    conn: &mut Connection,
+    kb: (&Workspace, &Repo, &GitExecutable<'_>),
+    now: &Snapshot,
+    probe: &dyn Fn(&str),
+) -> Result<Outcome> {
+    refresh_also(conn, kb, now, &BTreeSet::new(), probe)
+}
+
+/// [`refresh`], which derives the files `also` again whatever the
+/// snapshots say of them: files that were written while a build read them
+/// ([`super::stat`]).
+pub fn refresh_also(
     conn: &mut Connection,
     (ws, repo, git): (&Workspace, &Repo, &GitExecutable<'_>),
     now: &Snapshot,
+    also: &BTreeSet<String>,
     probe: &dyn Fn(&str),
 ) -> Result<Outcome> {
     let Some(old) = stored(conn)? else {
         return Ok(Outcome::Rebuild);
     };
-    if old.pin.digest == now.pin.digest {
+    if old.pin.digest == now.pin.digest && also.is_empty() {
         return Ok(Outcome::Current);
     }
-    let Some(paths) = changed(repo, git, &old, now)? else {
+    let Some(mut paths) = changed(repo, git, &old, now)? else {
         return Ok(Outcome::Rebuild);
     };
+    paths.extend(also.iter().cloned());
     // Membership is decided by Git, exactly as a rebuild decides it.
     let members: BTreeSet<String> = if paths.is_empty() {
         BTreeSet::new()
@@ -152,7 +168,7 @@ pub fn refresh(
         Err(error) => return Err(error.into()),
     };
     // Another process may have refreshed while this one waited.
-    if stored(&tx)?.is_some_and(|s| s.pin.digest == now.pin.digest) {
+    if also.is_empty() && stored(&tx)?.is_some_and(|s| s.pin.digest == now.pin.digest) {
         return Ok(Outcome::Current);
     }
     // The changed pages stay in memory until the commit, so that readers
@@ -173,6 +189,7 @@ fn write(
     (paths, members): (&BTreeSet<String>, &BTreeSet<String>),
     probe: &dyn Fn(&str),
 ) -> Result<Outcome> {
+    let seen = super::stat::take(&ws.root, paths);
     let mut rederived: Vec<String> = Vec::new();
     let mut changed: Vec<bool> = Vec::new();
     let mut keyed: Vec<bool> = Vec::new();
@@ -211,10 +228,13 @@ fn write(
     if count > 0 {
         graph(&tx, count, (&rederived, &changed), &keyed)?;
     }
+    probe("read");
     // The files were read after the snapshot was observed. Store the
     // derivation only if the snapshot still holds, so a reader that reports
-    // this pin sees exactly its derivation (spec/KbWrite.tla, RecheckPin).
-    let moved = super::observe(ws, repo, git)?.pin.digest != now.pin.digest;
+    // this pin sees exactly its derivation (spec/KbWrite.tla, RecheckPin),
+    // and if no file was written and put back while it was read (#1278).
+    let moved = super::observe(ws, repo, git)?.pin.digest != now.pin.digest
+        || !super::stat::written(&ws.root, &seen).is_empty();
     if !matches!(derived(moved), Publish::Replace) {
         return Ok(Outcome::Moved(old.pin.clone(), paths.len()));
     }

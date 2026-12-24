@@ -4,7 +4,7 @@
 use super::place::{self, Place};
 use super::{
     IndexState, Opened, Pin, Snapshot, build, build_file, busy, inputs, listed, lock, observe,
-    refresh, schema, unpinned, verify, wait, walk,
+    refresh, schema, stat, unpinned, verify, wait, walk,
 };
 use crate::error::{KbError, Result};
 use crate::workspace::{Repo, Workspace};
@@ -23,9 +23,10 @@ pub fn open(ws: &Workspace, git: Option<&GitExecutable<'_>>, force: bool) -> Res
 /// [`open`]; `probe` is called with `opened` once the stored index is
 /// open and before it is refreshed (tests put a rebuild in place there),
 /// with `derived` when a refresh has made its changes and not yet
-/// committed them (tests read the index there), with `made` when a build
-/// is whole in its own file, and with `moved` each time the KB is found
-/// changed after that (tests edit the KB at both).
+/// committed them (tests read the index there), with `begun` when a build
+/// has its observation and has read no file yet, with `made` when it is
+/// whole in its own file, and with `moved` each time the KB is found
+/// changed after that (tests edit the KB at these).
 ///
 /// The KB may change while this runs (#1238). A build that finds it
 /// changed is brought to the new state in its own file ([`caught_up`]),
@@ -302,9 +303,13 @@ fn build(
 ) -> Result<Option<Opened>> {
     let temporary = place.temporary("rebuild");
     let _partial = super::partial::Partial(&temporary);
-    build_file(&temporary, inputs(&ws.root, listed(repo, git)?), &snapshot)?;
+    let paths = listed(repo, git)?;
+    let seen = stat::take(&ws.root, &paths);
+    probe("begun");
+    build_file(&temporary, inputs(&ws.root, paths), &snapshot)?;
     probe("made");
-    let Some(pin) = caught_up((ws, repo, git), &temporary, snapshot.pin, probe)? else {
+    let built = (temporary.as_path(), &seen);
+    let Some(pin) = caught_up((ws, repo, git), built, snapshot.pin, probe)? else {
         return Ok(None);
     };
     let file = place.put(&temporary, place::SWAP_WAIT)?;
@@ -321,8 +326,9 @@ fn build(
 const CATCH_UPS: usize = 5;
 
 /// The pin at which the build in `temporary` may be put in place: the pin
-/// it was built at when the KB is still there, else the pin a refresh
-/// brought it to (#1238). `None` when Git cannot compare the KB with what
+/// it was built at when the KB is still there and no file was written
+/// while it was read (`seen`, [`stat`]), else the pin a refresh brought it
+/// to (#1238). `None` when Git cannot compare the KB with what
 /// was built, and it has to be built again. Refused when the KB changed
 /// again during each of [`CATCH_UPS`] refreshes: another build of a minute
 /// would meet the same edits.
@@ -333,17 +339,25 @@ const CATCH_UPS: usize = 5;
 /// the files that differ between the two observations are derived again,
 /// and the refresh commits only if the KB is still as observed when it has
 /// read them (`publish::derived`, asked in [`refresh::refresh`]). The KB
-/// then has to hold still for one refresh. What is put in place is what
-/// the law allows: an index that names a pin, every file of it read
-/// between two observations that agree, the last of them the latest.
+/// then has to hold still for one refresh.
+///
+/// What is put in place names the last observation. A file the refresh
+/// derived again was read between that observation and the one before
+/// it. A file it did not touch was read during the build, between the
+/// first observation and the one after the build, which agree on that
+/// file, and its metadata was the same before and after (#1278): it was
+/// not written in between, so the bytes read are the bytes it has.
 fn caught_up(
     (ws, repo, git): (&Workspace, &Repo, &GitExecutable<'_>),
-    temporary: &Path,
+    (temporary, seen): (&Path, &stat::Taken),
     built: Pin,
     probe: &dyn Fn(&str),
 ) -> Result<Option<Pin>> {
     let mut now = observe(ws, repo, git)?;
-    if matches!(derived(now.pin.digest != built.digest), Publish::Replace) {
+    // After the observation: a file put back before it shows here.
+    let again = stat::written(&ws.root, seen);
+    let moved = now.pin.digest != built.digest || !again.is_empty();
+    if matches!(derived(moved), Publish::Replace) {
         return Ok(Some(built));
     }
     let mut conn = connect(temporary)?;
@@ -353,7 +367,7 @@ fn caught_up(
     conn.pragma_update(None, "journal_mode", "MEMORY")?;
     for _ in 0..CATCH_UPS {
         probe("moved");
-        match refresh::refresh(&mut conn, (ws, repo, git), &now, probe)? {
+        match refresh::refresh_also(&mut conn, (ws, repo, git), &now, &again, probe)? {
             refresh::Outcome::Done(_) | refresh::Outcome::Current => return Ok(Some(now.pin)),
             refresh::Outcome::Moved(..) => now = observe(ws, repo, git)?,
             // Git cannot compare the two states: build again. Nobody else

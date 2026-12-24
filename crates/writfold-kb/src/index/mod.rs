@@ -19,6 +19,7 @@ mod refresh;
 pub mod refs;
 pub mod schema;
 pub mod search;
+mod stat;
 pub mod sweep;
 pub mod verify;
 pub mod wait;
