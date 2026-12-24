@@ -190,6 +190,8 @@ CORE_MUTANTS = (
                'beginning e.name, none⟩⟩', ("Calculus.Authority.answer_is_exact", "Calculus.Authority.guarded_needs_answer_or_open",)),
     CoreMutant('authority-law-answer-any-name', "Authority.lean", 'beginning e.name, some e.call⟩⟩',
                '.any, some e.call⟩⟩', ("Calculus.Authority.answer_is_exact",)),
+    CoreMutant('authority-law-session-any-name', "Authority.lean", 'beginning (e.name.take n), none⟩⟩',
+               '.any, none⟩⟩', ("Calculus.Authority.answer_is_exact",)),
     CoreMutant('authority-law-answer-session-guarded', "Authority.lean", 'if Far.beyond.rank < e.far.rank then none',
                'if Far.reserved.rank < e.far.rank then none', ("Calculus.Authority.answer_is_exact", "Calculus.Authority.guarded_needs_answer_or_open",)),
     CoreMutant('authority-law-answer-every-act', "Authority.lean", '⟨some e.act, e.far, e.far, beginning e.name, some e.call⟩⟩',
