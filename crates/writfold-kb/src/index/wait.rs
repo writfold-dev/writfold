@@ -25,6 +25,11 @@ pub const GUARD_WAIT: Duration = Duration::from_secs(2);
 /// that runs hooks in its own process runs several at once, so this is
 /// kept by thread. It is a list and not a `thread_local!`, whose body the
 /// quality check does not read; it has an entry only while a hook runs.
+///
+/// A hook that panics drops its [`Whole`] as it unwinds, which takes its
+/// entry away. A lock that a panic poisoned is used as it is: nothing
+/// here can stop half way through a change to the list, so what is left
+/// is still counted, and no wait is without a bound.
 struct Left(Mutex<Vec<(ThreadId, Duration)>>);
 
 static LEFT: Left = Left(Mutex::new(Vec::new()));
@@ -212,6 +217,42 @@ mod tests {
         assert!(waited >= BRIEF_WAIT, "{waited:?}");
         assert!(waited < GUARD_WAIT, "{waited:?}");
         assert_eq!(brief(), BRIEF_WAIT, "less than half a second is left");
+        Ok(())
+    }
+
+    /// A hook that ends by a panic leaves no entry behind, and a lock
+    /// that a panic poisoned still counts what a hook has left.
+    #[test]
+    fn a_panic_leaves_no_entry_and_a_poisoned_lock_still_bounds() -> TestResult {
+        let entry = |id| {
+            let all = super::LEFT.0.lock().unwrap_or_else(|e| e.into_inner());
+            all.iter().any(|(thread, _)| *thread == id)
+        };
+        let hook = std::thread::spawn(|| {
+            let _whole = Whole::begin(true);
+            assert!(brief() > Duration::ZERO);
+            std::panic::resume_unwind(Box::new(std::thread::current().id()));
+        });
+        let ended = hook.join().err().ok_or("the hook did not panic")?;
+        let id = ended
+            .downcast::<std::thread::ThreadId>()
+            .map_err(|_| "no id")?;
+        assert!(!entry(*id), "the entry of a hook that panicked");
+        let poison = std::thread::spawn(|| {
+            let _held = super::LEFT.0.lock();
+            std::panic::resume_unwind(Box::new(()));
+        });
+        assert!(poison.join().is_err());
+        assert!(super::LEFT.0.is_poisoned());
+        let _whole = Whole::begin(true);
+        assert_eq!(brief(), BRIEF_WAIT);
+        spend(GUARD_WAIT);
+        assert_eq!(
+            brief(),
+            Duration::ZERO,
+            "nothing is left, and that is known"
+        );
+        assert!(!super::nap(0), "a wait without a bound");
         Ok(())
     }
 

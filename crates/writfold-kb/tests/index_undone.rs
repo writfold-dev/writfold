@@ -8,7 +8,7 @@
 //!
 //! The tests write at the seams of `index::open_probed` (`begun` and
 //! `made` around a build's reads, `opened` and `read` around a
-//! refresh's) and of `index_verify_with`.
+//! refresh's), of `index_verify_with` and of `index_check_with`.
 mod support;
 
 use std::cell::{Cell, RefCell};
@@ -137,4 +137,32 @@ fn a_file_changed_and_put_back_during_a_verify_repairs_nothing() -> TestResult {
     assert!(output.text.contains("moved"), "{}", output.text);
     assert_eq!(w.index()?, file, "the index was replaced");
     undo.sound(None)
+}
+
+/// `kb index check` derives the files again and compares: a file written
+/// while it does so makes the comparison void (`moved`), where it would
+/// have been a difference that the index does not have. The check has
+/// one seam, before it reads, so the file is written and written back
+/// there: its bytes are as before, and only its metadata tells.
+#[test]
+fn a_file_written_during_an_index_check_makes_it_void() -> TestResult {
+    let (w, file, _place) = built()?;
+    let path = w.kb.join(FILE);
+    let was = std::fs::read(&path)?;
+    let failed = RefCell::new(Vec::new());
+    let output = writfold_kb::index_check_with(&w.request(Verb::IndexCheck), &|| {
+        let done = std::fs::write(&path, MIDDLE).and_then(|()| std::fs::write(&path, &was));
+        if let Err(error) = done {
+            failed.borrow_mut().push(error.to_string());
+        }
+    })?;
+    assert_eq!(failed.into_inner(), Vec::<String>::new());
+    assert!(output.text.contains("moved"), "{}", output.text);
+    assert!(!output.text.contains("[differs]"), "{}", output.text);
+    assert_eq!(w.index()?, file);
+    // At rest the same check compares, and finds the index equal.
+    let (text, exit) = w.run(&w.request(Verb::IndexCheck))?;
+    assert_eq!(exit, 0, "{text}");
+    assert!(!text.contains("moved"), "{text}");
+    Ok(())
 }

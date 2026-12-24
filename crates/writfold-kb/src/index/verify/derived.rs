@@ -6,7 +6,7 @@
 use super::{Report, fulltext, generation, tables};
 use crate::error::Result;
 use crate::index::place::Place;
-use crate::index::{Snapshot, build, inputs, listed, observe, snapshot_meta};
+use crate::index::{Snapshot, build, inputs, listed, snapshot_meta};
 use crate::workspace::{Repo, Workspace};
 use rusqlite::Connection;
 use std::path::Path;
@@ -73,21 +73,20 @@ pub fn against_files(
         fulltext::copy_of(&index, &place.scratch("copy")).map(Some)
     })();
     index.execute_batch("COMMIT")?;
-    let compared = match taken? {
-        None => None,
-        Some(copy) => {
-            meanwhile();
-            let files = inputs(&ws.root, listed(repo, git)?);
-            let aside = place.scratch("check");
-            Some(compare(&copy, files, &snapshot_meta(snapshot), &aside)?)
-        }
+    let Some(copy) = taken? else {
+        return Ok(void());
     };
+    let paths = listed(repo, git)?;
+    let seen = super::super::stat::take(&ws.root, &paths);
+    meanwhile();
+    let aside = place.scratch("check");
+    let files = inputs(&ws.root, paths);
+    let report = compare(&copy, files, &snapshot_meta(snapshot), &aside)?;
     // The index that was copied is the one compared: a rebuild that
-    // replaced it meanwhile makes the comparison void.
-    let moved = observe(ws, repo, git)?.pin.digest != snapshot.pin.digest
+    // replaced it meanwhile makes the comparison void. So does a KB that
+    // moved, and a file written while it was read (#1278), which would
+    // show as a difference the index does not have.
+    let moved = super::source_moved((ws, repo, git), snapshot, &seen)?
         || place.current().as_deref() != Some(file);
-    Ok(match compared {
-        Some(report) if !moved => report,
-        Some(_) | None => void(),
-    })
+    Ok(if moved { void() } else { report })
 }
