@@ -21,20 +21,37 @@ pub enum Step {
     Rewind(Option<u64>),
 }
 
+/// Whether `step` is the mark with this number.
+fn numbered(step: Step, number: u64) -> bool {
+    match step {
+        Step::Mark { number: found, .. } => found == number,
+        Step::Line | Step::Rewind(_) => false,
+    }
+}
+
+/// Whether `step` is a mark for prompt `at`.
+fn placed(step: Step, at: u64) -> bool {
+    match step {
+        Step::Mark { at: found, .. } => found == at,
+        Step::Line | Step::Rewind(_) => false,
+    }
+}
+
 /// The first mark still held that carries `number`; the start when none
 /// does.
 fn marked(steps: &[Step], held: &[bool], number: u64) -> usize {
     let mut index = 0;
-    while index < held.len() && index < steps.len() {
-        if let Step::Mark { number: found, .. } = steps[index]
-            && found == number
-            && held[index]
-        {
-            return index;
-        }
+    while index < held.len()
+        && index < steps.len()
+        && !(held[index] && numbered(steps[index], number))
+    {
         index += 1;
     }
-    0
+    if index < held.len() && index < steps.len() {
+        index
+    } else {
+        0
+    }
 }
 
 /// `held`, with everything from `from` on taken back.
@@ -48,22 +65,31 @@ fn taken(held: &[bool], from: usize) -> Vec<bool> {
     left
 }
 
+/// `held` for the steps before `step`, and then for it.
+fn read(steps: &[Step], mut held: Vec<bool>, step: Step) -> Vec<bool> {
+    match step {
+        Step::Line | Step::Mark { .. } => {
+            held.push(true);
+            held
+        }
+        Step::Rewind(number) => {
+            let from = match number {
+                Some(number) => marked(steps, &held, number),
+                None => 0,
+            };
+            let mut left = taken(&held, from);
+            left.push(false);
+            left
+        }
+    }
+}
+
 /// For each step, whether no rewind took it back.
 pub fn held(steps: &[Step]) -> Vec<bool> {
     let mut held = Vec::new();
     let mut index = 0;
     while index < steps.len() {
-        match steps[index] {
-            Step::Line | Step::Mark { .. } => held.push(true),
-            Step::Rewind(number) => {
-                let from = match number {
-                    Some(number) => marked(steps, &held, number),
-                    None => 0,
-                };
-                held = taken(&held, from);
-                held.push(false);
-            }
-        }
+        held = read(steps, held, steps[index]);
         index += 1;
     }
     held
@@ -74,16 +100,22 @@ pub fn held(steps: &[Step]) -> Vec<bool> {
 pub fn named(steps: &[Step], at: u64) -> Option<u64> {
     let held = held(steps);
     let mut index = 0;
-    while index < steps.len() && index < held.len() {
-        if let Step::Mark { number, at: found } = steps[index]
-            && found == at
-            && held[index]
-        {
-            return Some(number);
-        }
+    while index < steps.len() && index < held.len() && !(held[index] && placed(steps[index], at)) {
         index += 1;
     }
-    None
+    if index < steps.len() && index < held.len() {
+        number_of(steps[index])
+    } else {
+        None
+    }
+}
+
+/// A mark's number.
+fn number_of(step: Step) -> Option<u64> {
+    match step {
+        Step::Mark { number, .. } => Some(number),
+        Step::Line | Step::Rewind(_) => None,
+    }
 }
 
 #[cfg(test)]

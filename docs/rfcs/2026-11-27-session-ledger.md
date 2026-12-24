@@ -274,9 +274,11 @@ another has a ledger of its own.
 
 **Proof.** `writfold_core::guard::rewind::held` and `named`, with
 `never_returns`, `found_only_shrinks` and `unnamed_takes_all`
-(`proofs/Calculus/Rewind.lean`); `spec/SessionLedger.tla` gains the turns,
-the rewind, `CreditIsHeld` and `NumbersUnique`. **Neither has been run
-yet**, and the kernel is not yet extracted or claimed.
+(`proofs/Calculus/Rewind.lean`), linked to the extracted kernel by
+`Writfold.Core.Conform.rewind_held_implements` and `rewind_named_implements`.
+`spec/SessionLedger.tla` gains the turns and the rewind, `CreditIsHeld` and
+`NumbersUnique`, checked in `spec/SessionLedger.rewind.cfg`. The kernel's
+mutants have not been calibrated yet.
 
 ## Compatibility and reversibility
 
@@ -345,4 +347,4 @@ format; #141 adds what was selected and emitted.
 - 2026-11-29: first slice wired (#186, v0.6.0-dev.34): the ledger, `kb guard record`, `saw:shell` and `saw:skill`, with the defaults `saw_since = "cut"` and `saw_by = "actor"` and no rule key for either yet; the keys, `saw:file.read`, `saw:spawn`, `saw:tool`, `agents` and `session` on statements stay for the second slice. An absent ledger file reads as a whole, empty ledger: nothing was reported in the session. The kind a call came through is unreported when the reporting binding's `reports` leaves it out; a call described by `guard check` flags vouches for every kind. The mission line of unresolved question 1 is left to the owner.
 - 2026-11-29 (#223): implementation `partial`: the ledger with `saw:shell` and `saw:skill` shipped in v0.6.0-dev.34; the second slice of #186 is left.
 - 2026-11-30: second slice wired (#186, v0.6.0-dev.36), no kernel change. `saw:file.read:<glob>` matches the glob against the read file's path in its repository, and a read is current only while the file's SHA-256 equals the one recorded with the line (a read of a file changed since is passed to `saw_fact` as not current and named: "but the file has changed since"); a read's subject is its absolute path, uncut. `saw:spawn:<type>` matches the spawn tool's `subagent_type`; `saw:tool:<name>` matches the tool name over every kind. `saw_since` (`cut`, `session`) and `saw_by` (`actor`, `session`) are refused on a rule with no `saw:`. `agents` is on pre-tool-use rules only (a stop rule is judged for the main conversation) and goes through the proved `guard::applies`: the type is the harness's `agent_type`, else `main` for a call with no `agent_id`; a subagent whose type is not told keeps the rule. Claude Code's hooks reference (checked 30 November 2026) sends `agent_type` on a subagent's calls and on a session started with `--agent`, and is silent on `agent_id` there. The guard log carries `actor` and `actor_type`. `session` is recorded, as given, on statements, cover rows and observations; `gate status` shows it.
-- 2026-12-24 (#1193): a rewind takes credit and never an obligation; `mark` and `rewind` lines. `implementation: partial` until the kernel is extracted and proved and the model is checked.
+- 2026-12-24 (#1193): a rewind takes credit and never an obligation; `mark` and `rewind` lines. `implementation: partial` until the kernel's mutants are calibrated.

@@ -1,10 +1,6 @@
 /-!
 # What a rewind takes back (#1193)
 
-NOT YET BUILT: written without a proof run, not imported by `Calculus` and
-not in `Audit.lean` or `claims.toml`. The conformance of the extracted
-`guard.rewind.held` to `held` below is owed with the first extraction.
-
 A rewind takes credit from an actor's ledger lines and gives none back:
 whatever is appended to a ledger, a line that was not credited is not
 credited afterwards (`never_returns`), so no requirement that was unmet
@@ -19,14 +15,16 @@ inductive Step where
   | rewind (named : Option Nat)
   deriving DecidableEq, Repr
 
+/-- Whether this is the mark with number `n`, still held. -/
+def numberedAt (n : Nat) (p : Step × Bool) : Bool :=
+  match p.1 with
+  | .mark m _ => m == n && p.2
+  | _ => false
+
 /-- The first mark still held that carries `n`; the start when none does. -/
 def marked (seen : List Step) (held : List Bool) (n : Nat) : Nat :=
-  match (seen.zip held).findIdx? (fun p =>
-      match p.1 with
-      | .mark m _ => m == n && p.2
-      | _ => false) with
-  | some i => i
-  | none => 0
+  let l := seen.zip held
+  if l.findIdx (numberedAt n) < l.length then l.findIdx (numberedAt n) else 0
 
 /-- `held`, with everything from `k` on taken back. -/
 def taken (held : List Bool) (k : Nat) : List Bool :=
@@ -49,14 +47,34 @@ def fold (seen : List Step) (held : List Bool) : List Step → List Bool
 /-- For each step, whether no rewind took it back. -/
 def held (steps : List Step) : List Bool := fold [] [] steps
 
+/-- Whether this is a mark for prompt `a`, still held. -/
+def placedAt (a : Nat) (p : Step × Bool) : Bool :=
+  match p.1 with
+  | .mark _ b => b == a && p.2
+  | _ => false
+
+/-- A mark's number. -/
+def numberOf : Step → Option Nat
+  | .mark n _ => some n
+  | _ => none
+
+/-- The number a rewind to prompt `a` names: that of the first mark still
+held for it. -/
+def named (steps : List Step) (a : Nat) : Option Nat :=
+  let l := steps.zip (held steps)
+  (l[l.findIdx (placedAt a)]?).bind (fun p => numberOf p.1)
+
+/-- Taking back keeps one answer for each line. -/
 theorem taken_length (h : List Bool) (k : Nat) : (taken h k).length = h.length := by
   simp [taken]
   omega
 
+/-- One more line, one more answer. -/
 theorem step_length (seen : List Step) (h : List Bool) (s : Step) :
     (step seen h s).length = h.length + 1 := by
   cases s <;> simp [step, taken_length]
 
+/-- Taking back credits nothing that was not credited. -/
 theorem taken_only_takes (h : List Bool) (k i : Nat) :
     (taken h k)[i]? = some true → h[i]? = some true := by
   unfold taken
@@ -69,6 +87,7 @@ theorem taken_only_takes (h : List Bool) (k i : Nat) :
   · rw [List.getElem?_append_right (by omega), List.getElem?_replicate] at hi
     split at hi <;> simp_all
 
+/-- Reading one more line credits no earlier one. -/
 theorem step_only_takes (seen : List Step) (h : List Bool) (s : Step) (i : Nat)
     (lt : i < h.length) : (step seen h s)[i]? = some true → h[i]? = some true := by
   cases s with
@@ -86,6 +105,7 @@ theorem step_only_takes (seen : List Step) (h : List Bool) (s : Step) (i : Nat)
     simp only [step] at hi
     rwa [List.getElem?_append_left lt] at hi
 
+/-- Nor does reading any number of them. -/
 theorem fold_only_takes (rest seen : List Step) (h : List Bool) (i : Nat) (lt : i < h.length) :
     (fold seen h rest)[i]? = some true → h[i]? = some true := by
   induction rest generalizing seen h with
@@ -95,6 +115,7 @@ theorem fold_only_takes (rest seen : List Step) (h : List Bool) (i : Nat) (lt : 
     have lt' : i < (step seen h s).length := by rw [step_length]; omega
     exact step_only_takes seen h s i lt (ih _ _ lt' hi)
 
+/-- Every line read has its answer. -/
 theorem fold_length (rest seen : List Step) (h : List Bool) :
     (fold seen h rest).length = h.length + rest.length := by
   induction rest generalizing seen h with
@@ -103,11 +124,22 @@ theorem fold_length (rest seen : List Step) (h : List Bool) :
     simp only [fold, ih, step_length, List.length_cons]
     omega
 
+/-- Reading two stretches is reading one, then the other. -/
 theorem fold_append (s t seen : List Step) (h : List Bool) :
     fold seen h (s ++ t) = fold (seen ++ s) (fold seen h s) t := by
   induction s generalizing seen h with
   | nil => simp [fold]
   | cons x xs ih => simp [fold, ih, List.append_assoc]
+
+/-- There is an answer for each step and no more. -/
+theorem held_length (s : List Step) : (held s).length = s.length := by
+  simp [held, fold_length]
+
+/-- The answers for one more step, from those before it. -/
+theorem held_snoc (s : List Step) (x : Step) : held (s ++ [x]) = step s (held s) x := by
+  unfold held
+  rw [fold_append]
+  simp [fold]
 
 /-- A line once taken back never returns, whatever is appended. -/
 theorem never_returns (s t : List Step) (i : Nat) (lt : i < s.length) :

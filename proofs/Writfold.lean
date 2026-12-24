@@ -64,6 +64,7 @@ import Writfold.Invoke
 import Writfold.Units
 import Writfold.Referent
 import Writfold.Target
+import Writfold.Conform.Rewind
 import Writfold.Conform.Words
 import Writfold.Conform.Links
 import Writfold.Conform.Referents

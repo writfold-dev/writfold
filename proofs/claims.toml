@@ -99,6 +99,49 @@ total = "Writfold.Core.Conform.host_satisfiable_implements"
 subsumes = ["TAU-N001", "TAU-P003"]
 mutants = ["policy-host-satisfies-other", "policy-host-satisfies-nothing"]
 
+# What a rewind takes back (#1193). The loops' `index + 1` is below a
+# slice's length and every index is checked first: the total theorems
+# discharge the additions and the indexes.
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/guard/rewind.rs"
+function = "held"
+lean = "writfold_core.guard.rewind.held"
+theorems = ["Writfold.Core.Conform.rewind_held_loop_spec", "Writfold.Core.Conform.rewind_read_implements", "Writfold.Core.Conform.rewind_held_implements"]
+total = "Writfold.Core.Conform.rewind_held_implements"
+subsumes = ["TAU-N001", "TAU-P003"]
+mutants = ["rewind-line-taken", "rewind-mark-taken", "rewind-keeps-itself"]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/guard/rewind.rs"
+function = "named"
+lean = "writfold_core.guard.rewind.named"
+theorems = ["Writfold.Core.Conform.rewind_named_loop_spec", "Writfold.Core.Conform.rewind_placed_spec", "Writfold.Core.Conform.rewind_named_implements"]
+total = "Writfold.Core.Conform.rewind_named_implements"
+subsumes = ["TAU-N001", "TAU-P003"]
+mutants = ["rewind-names-any-place", "rewind-names-nothing"]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/guard/rewind.rs"
+function = "marked"
+lean = "writfold_core.guard.rewind.marked"
+theorems = ["Writfold.Core.Conform.rewind_marked_loop_spec", "Writfold.Core.Conform.rewind_numbered_spec", "Writfold.Core.Conform.rewind_marked_implements"]
+total = "Writfold.Core.Conform.rewind_marked_implements"
+subsumes = ["TAU-N001", "TAU-P003"]
+mutants = ["rewind-marks-any-number", "rewind-unfound-is-end"]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/guard/rewind.rs"
+function = "taken"
+lean = "writfold_core.guard.rewind.taken"
+theorems = ["Writfold.Core.Conform.rewind_taken_loop_spec", "Writfold.Core.Conform.rewind_taken_implements"]
+total = "Writfold.Core.Conform.rewind_taken_implements"
+subsumes = ["TAU-N001", "TAU-P003"]
+mutants = ["rewind-takes-nothing"]
+
 # The loop's `index + 1` is below the slice's length: the total theorem
 # discharges the addition and the index.
 [[claim]]

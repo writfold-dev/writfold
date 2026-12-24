@@ -23,7 +23,7 @@ set_option maxRecDepth 2048
 namespace writfold_core
 
 /-- [writfold_core::guard::{impl core::fmt::Debug for writfold_core::guard::Fact}::fmt]:
-    Source: 'crates/writfold-core/src/guard.rs', lines 29:22-29:27
+    Source: 'crates/writfold-core/src/guard.rs', lines 30:22-30:27
     Visibility: public -/
 def guard.Fact.Insts.CoreFmtDebug.fmt
   (self : guard.Fact) (f : core.fmt.Formatter) :
@@ -35,14 +35,14 @@ def guard.Fact.Insts.CoreFmtDebug.fmt
   | guard.Fact.Unknown => core.fmt.Formatter.write_str f (toStr "Unknown")
 
 /-- Trait implementation: [writfold_core::guard::{impl core::fmt::Debug for writfold_core::guard::Fact}]
-    Source: 'crates/writfold-core/src/guard.rs', lines 29:22-29:27 -/
+    Source: 'crates/writfold-core/src/guard.rs', lines 30:22-30:27 -/
 @[reducible]
 def guard.Fact.Insts.CoreFmtDebug : core.fmt.Debug guard.Fact := {
   fmt := guard.Fact.Insts.CoreFmtDebug.fmt
 }
 
 /-- [writfold_core::guard::{impl core::cmp::PartialEq<writfold_core::guard::Fact> for writfold_core::guard::Fact}::eq]:
-    Source: 'crates/writfold-core/src/guard.rs', lines 29:33-29:42
+    Source: 'crates/writfold-core/src/guard.rs', lines 30:33-30:42
     Visibility: public -/
 def guard.Fact.Insts.CoreCmpPartialEqFact.eq
   (self : guard.Fact) (other : guard.Fact) : Result Bool := do
@@ -51,7 +51,7 @@ def guard.Fact.Insts.CoreCmpPartialEqFact.eq
   ok (self1 = other1)
 
 /-- [writfold_core::guard::met]:
-    Source: 'crates/writfold-core/src/guard.rs', lines 70:0-72:1
+    Source: 'crates/writfold-core/src/guard.rs', lines 71:0-73:1
     Visibility: public -/
 def guard.met (fact : guard.Fact) : Result Bool := do
   match fact with
@@ -60,7 +60,7 @@ def guard.met (fact : guard.Fact) : Result Bool := do
   | guard.Fact.Unknown => ok false
 
 /-- [writfold_core::guard::all_met]: loop body 0:
-    Source: 'crates/writfold-core/src/guard.rs', lines 77:4-84:1
+    Source: 'crates/writfold-core/src/guard.rs', lines 78:4-85:1
     Visibility: public -/
 @[rust_loop_body]
 def guard.all_met_loop.body
@@ -79,7 +79,7 @@ def guard.all_met_loop.body
   else ok (done true)
 
 /-- [writfold_core::guard::all_met]: loop 0:
-    Source: 'crates/writfold-core/src/guard.rs', lines 77:4-84:1
+    Source: 'crates/writfold-core/src/guard.rs', lines 78:4-85:1
     Visibility: public -/
 @[rust_loop]
 def guard.all_met_loop
@@ -89,14 +89,14 @@ def guard.all_met_loop
     i
 
 /-- [writfold_core::guard::all_met]:
-    Source: 'crates/writfold-core/src/guard.rs', lines 75:0-84:1
+    Source: 'crates/writfold-core/src/guard.rs', lines 76:0-85:1
     Visibility: public -/
 @[reducible]
 def guard.all_met (facts : Slice guard.Fact) : Result Bool := do
   guard.all_met_loop facts 0#usize
 
 /-- [writfold_core::guard::verdict]:
-    Source: 'crates/writfold-core/src/guard.rs', lines 88:0-96:1
+    Source: 'crates/writfold-core/src/guard.rs', lines 89:0-97:1
     Visibility: public -/
 def guard.verdict
   (met : Bool) (action : guard.Action) : Result guard.Decision := do
@@ -108,7 +108,7 @@ def guard.verdict
     | guard.Action.Ask => ok guard.Decision.Ask
 
 /-- [writfold_core::guard::decide]:
-    Source: 'crates/writfold-core/src/guard.rs', lines 100:0-105:1
+    Source: 'crates/writfold-core/src/guard.rs', lines 101:0-106:1
     Visibility: public -/
 def guard.decide
   (matched : Bool) (action : guard.Action) (facts : Slice guard.Fact) :
@@ -120,7 +120,7 @@ def guard.decide
   else ok guard.Decision.Pass
 
 /-- [writfold_core::guard::applies]:
-    Source: 'crates/writfold-core/src/guard.rs', lines 112:0-114:1
+    Source: 'crates/writfold-core/src/guard.rs', lines 113:0-115:1
     Visibility: public -/
 def guard.applies
   (included : guard.Fact) (excluded : guard.Fact) : Result Bool := do
@@ -140,7 +140,7 @@ def guard.applies
   ok (¬ b1)
 
 /-- [writfold_core::guard::combine]:
-    Source: 'crates/writfold-core/src/guard.rs', lines 118:0-126:1
+    Source: 'crates/writfold-core/src/guard.rs', lines 119:0-127:1
     Visibility: public -/
 def guard.combine
   (a : guard.Decision) (b : guard.Decision) : Result guard.Decision := do
@@ -178,7 +178,7 @@ def guard.combine
         else ok guard.Decision.Pass
 
 /-- [writfold_core::guard::mode_at]:
-    Source: 'crates/writfold-core/src/guard.rs', lines 159:0-176:1
+    Source: 'crates/writfold-core/src/guard.rs', lines 160:0-177:1
     Visibility: public -/
 def guard.mode_at
   (mode : guard.Mode) («until» : Option Std.U32) (today : Option Std.U32) :
@@ -198,7 +198,7 @@ def guard.mode_at
         else ok guard.Mode.Enforce
 
 /-- [writfold_core::guard::effect]:
-    Source: 'crates/writfold-core/src/guard.rs', lines 180:0-185:1
+    Source: 'crates/writfold-core/src/guard.rs', lines 181:0-186:1
     Visibility: public -/
 def guard.effect
   (mode : guard.Mode) (decided : guard.Decision) : Result guard.Decision := do
@@ -207,7 +207,7 @@ def guard.effect
   | guard.Mode.Audit => ok guard.Decision.Pass
 
 /-- [writfold_core::guard::stop_join]:
-    Source: 'crates/writfold-core/src/guard.rs', lines 194:0-199:1
+    Source: 'crates/writfold-core/src/guard.rs', lines 195:0-200:1
     Visibility: public -/
 def guard.stop_join
   (mode : guard.Mode) (here : Bool) (others : Bool) : Result Bool := do
@@ -218,7 +218,7 @@ def guard.stop_join
   | guard.Mode.Audit => ok others
 
 /-- [writfold_core::guard::stop_spend]:
-    Source: 'crates/writfold-core/src/guard.rs', lines 205:0-216:1
+    Source: 'crates/writfold-core/src/guard.rs', lines 206:0-217:1
     Visibility: public -/
 def guard.stop_spend
   (mode : guard.Mode) (here : Bool) (blocked : Std.Usize) :
@@ -234,7 +234,7 @@ def guard.stop_spend
   | guard.Mode.Audit => ok blocked
 
 /-- [writfold_core::guard::gates_fact]:
-    Source: 'crates/writfold-core/src/guard.rs', lines 222:0-228:1
+    Source: 'crates/writfold-core/src/guard.rs', lines 223:0-229:1
     Visibility: public -/
 def guard.gates_fact
   (owed : Std.Usize) (unmet : Std.Usize) (invalid : Std.Usize) :
@@ -250,7 +250,7 @@ def guard.gates_fact
   else ok guard.Fact.Unmet
 
 /-- [writfold_core::guard::nudge]:
-    Source: 'crates/writfold-core/src/guard.rs', lines 277:0-279:1
+    Source: 'crates/writfold-core/src/guard.rs', lines 278:0-280:1
     Visibility: public -/
 def guard.nudge
   (stop_hook_active : Bool) (already_nudged : Bool) (facts : Slice guard.Fact)
@@ -266,7 +266,7 @@ def guard.nudge
          ok (¬ b)
 
 /-- [writfold_core::guard::nudge_with]:
-    Source: 'crates/writfold-core/src/guard.rs', lines 261:0-272:1
+    Source: 'crates/writfold-core/src/guard.rs', lines 262:0-273:1
     Visibility: public -/
 def guard.nudge_with
   («repeat» : guard.Repeat) (stop_hook_active : Bool) (already_nudged : Bool)

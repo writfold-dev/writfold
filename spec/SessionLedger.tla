@@ -35,8 +35,10 @@
 (* credit since the cut; it never takes a cut line, and the stop scope     *)
 (* reads what it took.                                                    *)
 (*                                                                         *)
-(* Unrun since #1193 changed the model: CreditIsHeld, NumbersUnique and    *)
-(* the five rewind mutants have not been checked by TLC.                   *)
+(* Two configurations: `SessionLedger.cfg` has no turns (MaxPrompts = 0),  *)
+(* two actors and two events; `SessionLedger.rewind.cfg` and the rewind    *)
+(* mutants have turns, one actor and one event. Which actor's lines a      *)
+(* rewind takes is tested (`ledger_turns`), not checked here.              *)
 (*                                                                         *)
 (* Mutants of the rewind: RewindIgnored, MissingMarkKeeps, CutBeforeLine  *)
 (* and RewindDropsCut violate CreditIsHeld; ReuseNumbers violates         *)
@@ -187,7 +189,7 @@ Prompt(a, ok) ==
 \* A prompt its site refuses leaves a mark and no prompt: two marks may
 \* then say the same place, and the first held one is named.
 Refused(a) ==
-  /\ Room
+  /\ Room /\ Len(conv[a]) < MaxPrompts
   /\ LET line == Full("mark", a, "none", NextNumber, Len(conv[a]), TRUE)
      IN /\ file' = Append(file, line)
         /\ acked' = Append(acked, line)
@@ -305,10 +307,12 @@ UnmetIsTrue ==
 \* mark and no death leaves more credit than the model can answer for.
 CreditIsHeld == \A i \in 1..Len(file) : Credited(i) => i \in holds
 
-\* A number names one turn.
+\* A number names one turn, among the lines a reader can read: a torn mark's
+\* number is read by nobody.
 NumbersUnique ==
   \A i, j \in 1..Len(file) :
-    (file[i].k = "mark" /\ file[j].k = "mark" /\ file[i].n = file[j].n) => i = j
+    ( /\ file[i].ok /\ file[i].k = "mark" /\ file[j].ok /\ file[j].k = "mark"
+      /\ file[i].n = file[j].n ) => i = j
 
 \* Another actor's event never meets this actor's requirement.
 OwnActorOnly ==

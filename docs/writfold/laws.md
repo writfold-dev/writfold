@@ -16,7 +16,7 @@ regenerates this page in the same commit.
 
 ## Coverage
 
-`LAW_COVERAGE judged=411 declared_out=284 remainder=0 of 695`
+`LAW_COVERAGE judged=413 declared_out=290 remainder=0 of 703`
 
 *judged*: translated functions linked to a law; *declared_out*: functions the
 calculus is not about, with a reason; *remainder*: functions in neither, which
@@ -2470,6 +2470,121 @@ fresh_doubt_never_passes (a : Action) (reqs : List Tri) (ls : List Line) : admit
 
 - Implemented by: `guard.checkpoint.checkpoint_fresh`
 - Caught by: `checkpoint-law-partial-met`
+
+## A rewind takes credit and never gives it back: a line once taken stays taken (law S)
+
+From `proofs/Calculus/Rewind.lean`.
+
+### `Calculus.Rewind.taken_length`
+
+Taking back keeps one answer for each line.
+
+```lean
+taken_length (h : List Bool) (k : Nat) : (taken h k).length = h.length
+```
+
+
+### `Calculus.Rewind.step_length`
+
+One more line, one more answer.
+
+```lean
+step_length (seen : List Step) (h : List Bool) (s : Step) : (step seen h s).length = h.length + 1
+```
+
+
+### `Calculus.Rewind.taken_only_takes`
+
+Taking back credits nothing that was not credited.
+
+```lean
+taken_only_takes (h : List Bool) (k i : Nat) : (taken h k)[i]? = some true → h[i]? = some true
+```
+
+
+### `Calculus.Rewind.step_only_takes`
+
+Reading one more line credits no earlier one.
+
+```lean
+step_only_takes (seen : List Step) (h : List Bool) (s : Step) (i : Nat) (lt : i < h.length) : (step seen h s)[i]? = some true → h[i]? = some true
+```
+
+
+### `Calculus.Rewind.fold_only_takes`
+
+Nor does reading any number of them.
+
+```lean
+fold_only_takes (rest seen : List Step) (h : List Bool) (i : Nat) (lt : i < h.length) : (fold seen h rest)[i]? = some true → h[i]? = some true
+```
+
+
+### `Calculus.Rewind.fold_length`
+
+Every line read has its answer.
+
+```lean
+fold_length (rest seen : List Step) (h : List Bool) : (fold seen h rest).length = h.length + rest.length
+```
+
+
+### `Calculus.Rewind.fold_append`
+
+Reading two stretches is reading one, then the other.
+
+```lean
+fold_append (s t seen : List Step) (h : List Bool) : fold seen h (s ++ t) = fold (seen ++ s) (fold seen h s) t
+```
+
+
+### `Calculus.Rewind.held_length`
+
+There is an answer for each step and no more.
+
+```lean
+held_length (s : List Step) : (held s).length = s.length
+```
+
+
+### `Calculus.Rewind.held_snoc`
+
+The answers for one more step, from those before it.
+
+```lean
+held_snoc (s : List Step) (x : Step) : held (s ++ [x]) = step s (held s) x
+```
+
+
+### `Calculus.Rewind.never_returns`
+
+A line once taken back never returns, whatever is appended.
+
+```lean
+never_returns (s t : List Step) (i : Nat) (lt : i < s.length) : (held (s ++ t))[i]? = some true → (held s)[i]? = some true
+```
+
+- Implemented by: `guard.rewind.held`
+
+### `Calculus.Rewind.found_only_shrinks`
+
+Whatever a requirement looks for among the earlier lines, it finds no more of it after more is appended: taking back never meets anything.
+
+```lean
+found_only_shrinks (s t : List Step) (wanted : Nat → Prop) (found : ∃ i, i < s.length ∧ wanted i ∧ (held (s ++ t))[i]? = some true) : ∃ i, i < s.length ∧ wanted i ∧ (held s)[i]? = some true
+```
+
+- Implemented by: `guard.rewind.held`
+
+### `Calculus.Rewind.unnamed_takes_all`
+
+A rewind that names no mark takes everything before it.
+
+```lean
+unnamed_takes_all (s : List Step) (i : Nat) (lt : i < s.length) : (held (s ++ [.rewind none]))[i]? = some false
+```
+
+- Implemented by: `guard.rewind.held`
 
 ## A rule's kinds key: one rule file for every host; a host that cannot say keeps the rule (law 3.5)
 
@@ -11167,6 +11282,8 @@ historical_events_unchanged {slots : List (α × Bool)} {order : List Nat} (vali
 | `guard.require.saw_fact` | `Calculus.search` | `Writfold.Core.Conform.saw_fact_implements` |
 | `guard.require.settled_fact` | `Calculus.Tri.all` | `Writfold.Core.Conform.settled_fact_implements` |
 | `guard.require.step_fact` | `Calculus.Tri.all` | `Writfold.Core.Conform.step_fact_implements` |
+| `guard.rewind.held` | `Calculus.Rewind.held` | `Writfold.Core.Conform.rewind_held_implements` |
+| `guard.rewind.named` | `Calculus.Rewind.named` | `Writfold.Core.Conform.rewind_named_implements` |
 | `guard.stopscope.in_stop_scope` | `Calculus.StopScope.inScope` | `Writfold.Core.Conform.in_stop_scope_implements` |
 | `guard.stopscope.stop_scope` | `Calculus.StopScope.scopeFact` | `Writfold.Core.Conform.stop_scope_implements` |
 | `guard.verdict` | `Calculus.admit` | `Writfold.Core.Conform.guard_verdict_implements` |
@@ -11598,6 +11715,12 @@ and the theorem that says what the absent key does.
 | `graph.any` | the fold inside graph::plan, linked through it (any_spec) |
 | `ground.moved` | the comparison inside ground.cited, linked through it (moved_iff) |
 | `guard.call.logged` | whether a decision is written to the guard log; a record of the decision, not a decision (logged_iff) |
+| `guard.rewind.marked` | the search for the named mark, used inside read; rewind_marked_implements proves it is Calculus.Rewind.marked |
+| `guard.rewind.number_of` | a mark's number, used inside named; rewind_named_implements proves it |
+| `guard.rewind.numbered` | whether a step is the mark with a number, used inside marked; rewind_numbered_spec proves it |
+| `guard.rewind.placed` | whether a step is a mark for a prompt, used inside named; rewind_placed_spec proves it |
+| `guard.rewind.read` | one more step, used inside held; rewind_read_implements proves it is Calculus.Rewind.step |
+| `guard.rewind.taken` | what a rewind leaves of the answers, used inside read; rewind_taken_implements proves it is Calculus.Rewind.taken |
 | `guard.stop_join` | how a stop site joins its rules' judgements, audit ones adding nothing: a schedule over the stop's own decision, proved directly (stop_audit_never_blocks, stop_audit_changes_no_other_rule), not a judgment of a call |
 | `guard.stop_spend` | what a stop rule spends of the turn's blocks; an audit rule spends none (stop_audit_spends_nothing) |
 | `guard.stopscope.is_doubt` | whether one ledger line leaves the answer open, used inside stop_scope; is_doubt_spec proves it is Calculus.StopScope.isDoubt |
