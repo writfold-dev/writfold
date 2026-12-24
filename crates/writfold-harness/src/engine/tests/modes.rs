@@ -7,15 +7,12 @@ use super::batch::{started, waits};
 use super::children::pass;
 use crate::engine::Engine;
 use crate::engine::Permit;
-use crate::event::Answer;
 use crate::event::{Command, Event, Mode, Released, View, Wanted};
 use crate::id::AgentId;
-use crate::id::RequestId;
 use crate::site::Verdict;
 use crate::standings::Reach;
 use crate::standings::Standings;
 use crate::standings::Words;
-use crate::tool::Allowed;
 use crate::tool::Kind;
 use crate::tool::{Dropped, Kept};
 use crate::wants::{Act, At, Want, Wants};
@@ -28,7 +25,7 @@ mod models;
 
 const MAIN: AgentId = AgentId::MAIN;
 
-fn wanted(tool: &str, kind: Kind, subject: &str, args: &str) -> Wanted {
+pub(super) fn wanted(tool: &str, kind: Kind, subject: &str, args: &str) -> Wanted {
     Wanted {
         wants: None,
         net: false,
@@ -41,7 +38,7 @@ fn wanted(tool: &str, kind: Kind, subject: &str, args: &str) -> Wanted {
     }
 }
 
-fn read() -> Wanted {
+pub(super) fn read() -> Wanted {
     wanted("read", Kind::Read, "src/lib.rs", "")
 }
 
@@ -53,7 +50,7 @@ fn contained() -> Wanted {
     wanted("run", Kind::Shell, "cargo test", "{}")
 }
 
-fn outside() -> Wanted {
+pub(super) fn outside() -> Wanted {
     wanted(
         "run",
         Kind::Shell,
@@ -62,7 +59,7 @@ fn outside() -> Wanted {
     )
 }
 
-fn network() -> Wanted {
+pub(super) fn network() -> Wanted {
     wanted(
         "run",
         Kind::Shell,
@@ -72,7 +69,7 @@ fn network() -> Wanted {
 }
 
 /// What the engine did when the site passed (or answered `verdict`) for one call.
-fn judged(engine: &mut Engine, call: Wanted, verdict: Verdict) -> Vec<Command> {
+pub(super) fn judged(engine: &mut Engine, call: Wanted, verdict: Verdict) -> Vec<Command> {
     let out = engine.step(Event::ModelCalls {
         agent: MAIN,
         calls: vec![call],
@@ -90,11 +87,11 @@ fn judged(engine: &mut Engine, call: Wanted, verdict: Verdict) -> Vec<Command> {
     all
 }
 
-fn asked(out: &[Command]) -> bool {
+pub(super) fn asked(out: &[Command]) -> bool {
     out.iter().any(|c| matches!(c, Command::Ask { .. }))
 }
 
-fn ran(out: &[Command]) -> bool {
+pub(super) fn ran(out: &[Command]) -> bool {
     out.iter().any(|c| matches!(c, Command::Dispatch { .. }))
 }
 
@@ -110,7 +107,7 @@ fn refusal(out: &[Command]) -> Option<String> {
     })
 }
 
-fn asking() -> Engine {
+pub(super) fn asking() -> Engine {
     started().with_standings(Standings::default().says(&[
         (Reach::Network, Standing::Ask),
         (Reach::Folders, Standing::Ask),
@@ -254,7 +251,7 @@ fn the_mode_survives_the_hosts_standings_after_a_replay() {
 }
 
 /// An engine in open, as the operator's yes leaves it.
-fn opened(standings: Standings) -> Engine {
+pub(super) fn opened(standings: Standings) -> Engine {
     let mut engine = started().with_standings(standings);
     engine.step(Event::AllowOpen { keep: false });
     engine.step(Event::Mode(Mode::Open));
@@ -312,7 +309,7 @@ fn open_asks_nothing_and_still_holds_denies_off_and_never() {
 }
 
 /// A command with no sandbox to drop, as its tool says it.
-fn removes() -> Wanted {
+pub(super) fn removes() -> Wanted {
     let mut plain = wanted("run", Kind::Shell, "rm -r build", "{}");
     plain.wants = Some(Ok(Box::new(Wants {
         must: vec![Want::new(Act::Run, At::Tree, Vec::new())],
@@ -321,7 +318,7 @@ fn removes() -> Wanted {
     plain
 }
 
-fn permit(out: &[Command]) -> Option<&Permit> {
+pub(super) fn permit(out: &[Command]) -> Option<&Permit> {
     out.iter().find_map(|command| match command {
         Command::Dispatch { permit } => Some(permit),
         _ => None,
@@ -351,126 +348,6 @@ fn outside_off_alone_keeps_a_command_in_open_in_the_sandbox() {
             })
         ),
         "{dropped:?}"
-    );
-}
-
-/// Answer every site with a pass, those that follow too.
-fn passed(engine: &mut Engine, mut all: Vec<Command>) -> Vec<Command> {
-    let mut at = 0;
-    while at < all.len() {
-        for (agent, site, consult, call) in waits(&all[at..=at]) {
-            all.extend(engine.step(Event::Verdict {
-                agent,
-                site,
-                consult,
-                call,
-                verdict: Verdict::pass(),
-            }));
-        }
-        at += 1;
-    }
-    all
-}
-
-/// What a dispatched call makes of its start after the operator left open.
-fn left_open(engine: &mut Engine, call: Wanted) -> Option<Result<Allowed, String>> {
-    let out = judged(engine, call, Verdict::pass());
-    let permit = permit(&out)?;
-    engine.step(Event::Mode(Mode::Confirm));
-    Some(engine.at_start(permit.call(), permit.allowed()))
-}
-
-/// A call that has not started is judged again in the mode it starts in: it
-/// runs as any call there, or does not start where it would now ask.
-#[test]
-fn a_call_not_started_when_open_is_left_is_judged_again() {
-    let mut engine = opened(Standings::default());
-    let now = left_open(&mut engine, removes());
-    let allowed = now.and_then(Result::ok);
-    assert!(
-        allowed
-            .as_ref()
-            .is_some_and(|a| !a.free() && !a.open && a.dropped.is_empty()),
-        "{allowed:?}"
-    );
-    let silent = || Standings {
-        operator: Words::default(),
-        ..Standings::default()
-    };
-    let outside = wanted("run", Kind::Shell, "make", r#"{"outside":true}"#);
-    let secret = wanted("run", Kind::Shell, "cat key", r#"{"read":["~/.ssh"]}"#);
-    for call in [outside, secret, network()] {
-        let mut engine = opened(silent());
-        let now = left_open(&mut engine, call);
-        assert!(
-            now.as_ref()
-                .is_some_and(|n| n.as_ref().is_err_and(|why| why.contains("approval"))),
-            "{now:?}"
-        );
-    }
-}
-
-/// A rule asks, the operator leaves open, then says yes: the yes is for
-/// what was named, and the free run it never named is not taken with it.
-#[test]
-fn an_answer_given_after_leaving_open_holds_only_what_it_named() {
-    let mut engine = opened(Standings::default());
-    let mut ask = Verdict::deny("rule asks", "choose another call");
-    ask.decision = Decision::Ask;
-    ask.fix = None;
-    let out = judged(&mut engine, removes(), ask.clone());
-    assert!(
-        !asked(&out) && ran(&out),
-        "in open a rule's ask is held: {out:?}"
-    );
-    let mut engine = asking();
-    let out = judged(&mut engine, removes(), ask);
-    assert!(asked(&out), "{out:?}");
-    let digest = out.iter().find_map(|command| match command {
-        Command::Show(View::Asked { detail, .. }) => Some(detail.digest.clone()),
-        _ => None,
-    });
-    let out = engine.step(Event::OperatorAnswer {
-        request: RequestId(1),
-        answer: Answer::Once,
-        words: 0,
-        said: None,
-        folders: false,
-        digest: digest.unwrap_or_default(),
-    });
-    let allowed = permit(&out).map(Permit::allowed);
-    assert!(
-        allowed.is_some_and(|a| a.answered && !a.free()),
-        "{allowed:?}"
-    );
-}
-
-/// A child's call is judged again as any other.
-#[test]
-fn a_childs_call_not_started_when_open_is_left_is_judged_again() {
-    let mut engine = opened(Standings::default());
-    let spawn = engine.step(Event::ModelCalls {
-        agent: AgentId::MAIN,
-        calls: vec![wanted("spawn", Kind::Spawn, "reviewer", "{}")],
-    });
-    let spawned = passed(&mut engine, spawn);
-    let child = spawned.iter().find_map(|command| match command {
-        Command::Show(View::AgentAdded { agent, .. }) => Some(*agent),
-        _ => None,
-    });
-    let out = engine.step(Event::ModelCalls {
-        agent: child.unwrap_or(AgentId::MAIN),
-        calls: vec![removes()],
-    });
-    let out = passed(&mut engine, out);
-    let permit = permit(&out).filter(|p| p.call().agent != AgentId::MAIN);
-    assert!(permit.is_some(), "{out:?}");
-    engine.step(Event::Mode(Mode::Confirm));
-    let now = permit.map(|p| engine.at_start(p.call(), p.allowed()));
-    assert!(
-        now.as_ref()
-            .is_some_and(|n| n.as_ref().is_ok_and(|a| !a.free() && !a.open)),
-        "{now:?}"
     );
 }
 

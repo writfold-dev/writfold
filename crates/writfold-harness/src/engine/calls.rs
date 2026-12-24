@@ -8,7 +8,6 @@ use crate::{
     tool::{Call, Kind, Outcome, Status},
     turn::{self, Ended, Phase},
 };
-use writfold_core::native::approval::Mode;
 use writfold_core::{
     guard::Decision,
     native::{
@@ -82,30 +81,7 @@ impl Engine {
             self.owners.insert(id, agent);
             ids.push(id);
             if let Some(state) = self.agents.get_mut(&agent) {
-                state.calls.push(Held {
-                    call: Call {
-                        id,
-                        agent,
-                        tool: want.tool,
-                        kind: want.kind,
-                        subject: want.subject,
-                        args: want.args,
-                        net: want.net,
-                        shows: want.shows,
-                        commit: want.commit,
-                    },
-                    outcome: None,
-                    refusal: None,
-                    child_said: None,
-                    child_status: None,
-                    owed: None,
-                    answered: false,
-                    ruled: false,
-                    asked: Vec::new(),
-                    answers: Vec::new(),
-                    wants: want.wants,
-                    deadline: None,
-                });
+                state.calls.push(Held::new(id, agent, want));
             }
         }
         for (pos, id) in ids.into_iter().enumerate() {
@@ -308,25 +284,6 @@ impl Engine {
         }
     }
 
-    /// Keep whether a rule asks about the call now being judged; its words
-    /// when it does.
-    fn note_rule(
-        &mut self,
-        agent: AgentId,
-        pos: usize,
-        phase: Phase,
-        verdict: &Verdict,
-    ) -> Option<String> {
-        if !matches!(phase, Phase::Judging(..)) {
-            return None;
-        }
-        let asks = verdict.decision == Decision::Ask;
-        if let Some(held) = (self.agents.get_mut(&agent)).and_then(|s| s.calls.get_mut(pos)) {
-            held.ruled = asks;
-        }
-        asks.then(|| verdict.reason.clone())
-    }
-
     /// A site that itself says `ask` at pre-tool says something is owed
     /// and was refused twice: the request is of kind `owed`, and the
     /// reason and next step are kept for the box.
@@ -394,11 +351,7 @@ impl Engine {
         self.note_owed(agent, pos, phase, verdict);
         let verdict = needed.as_ref().unwrap_or(verdict);
         let passed = verdict.decision == Decision::Pass;
-        let open = self.mode() == Mode::Open;
-        if let Some(why) = ruled.filter(|_| passed && open) {
-            let text = format!("a rule asked about this call ({why}); open let it through");
-            out.push(Command::Show(View::Notice { agent, text }));
-        }
+        self.say_let_through(agent, ruled.filter(|_| passed), out);
         let input = match phase {
             Phase::Judging(_, wait) => turn::Input::Judged(wait, verdict.decision),
             Phase::Settling(done, _) if passed => {

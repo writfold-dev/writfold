@@ -2,9 +2,15 @@
 //! Core's `permit` with everything said about the session, and what a call
 //! is asked about, is refused, holds and loses is what `permit` returns.
 use super::{Engine, Held, ask::numbers};
+use crate::event::{Command, View, Wanted};
+use crate::id::{AgentId, CallId};
+use crate::site::Verdict;
 use crate::standings::{Reach, reach_of, reaches_in};
 use crate::tool::{Call, Kind};
+use crate::turn::Phase;
 use crate::wants::{Act, At, Want, Wants};
+use writfold_core::guard::Decision;
+use writfold_core::native::approval::Mode;
 use writfold_core::native::approval::Standing;
 use writfold_core::native::authority::{self, Effect, Far, Name, Permitted, Said, Scope, Word};
 
@@ -32,11 +38,94 @@ fn unlisted(listed: &[String]) -> Scope {
     }
 }
 
+impl Held {
+    /// The engine's record of a call that was just asked for.
+    pub(super) fn new(id: CallId, agent: AgentId, want: Wanted) -> Self {
+        Held {
+            call: Call {
+                id,
+                agent,
+                tool: want.tool,
+                kind: want.kind,
+                subject: want.subject,
+                args: want.args,
+                net: want.net,
+                shows: want.shows,
+                commit: want.commit,
+            },
+            outcome: None,
+            refusal: None,
+            child_said: None,
+            child_status: None,
+            owed: None,
+            answered: false,
+            ruled: false,
+            asked: Vec::new(),
+            answers: Vec::new(),
+            wants: want.wants,
+            deadline: None,
+        }
+    }
+}
+
 impl Engine {
     /// The engine's record of `call`, if it holds one.
     pub(super) fn record(&self, call: &Call) -> Option<&Held> {
         let state = self.agents.get(&call.agent)?;
         state.calls.iter().find(|held| held.call.id == call.id)
+    }
+
+    /// Keep what a box about to be raised asks, so that a yes to it names
+    /// exactly that.
+    pub(super) fn note_asks(&mut self, agent: AgentId, pos: usize, call: &Call) {
+        let asks = self.asks_of(call);
+        if let Some(record) = self.record_at(agent, pos) {
+            record.asked = asks;
+        }
+    }
+
+    /// A session approval answers what the call would be asked.
+    pub(super) fn grant(&mut self, agent: AgentId, pos: usize, call: &Call) {
+        let asks = self.asks_of(call);
+        if let Some(record) = self.record_at(agent, pos) {
+            record.answers = asks;
+        }
+    }
+
+    fn record_at(&mut self, agent: AgentId, pos: usize) -> Option<&mut Held> {
+        (self.agents.get_mut(&agent)).and_then(|state| state.calls.get_mut(pos))
+    }
+
+    /// Keep whether a rule asks about the call now being judged; its words
+    /// when it does.
+    pub(super) fn note_rule(
+        &mut self,
+        agent: AgentId,
+        pos: usize,
+        phase: Phase,
+        verdict: &Verdict,
+    ) -> Option<String> {
+        if !matches!(phase, Phase::Judging(..)) {
+            return None;
+        }
+        let asks = verdict.decision == Decision::Ask;
+        if let Some(held) = (self.agents.get_mut(&agent)).and_then(|s| s.calls.get_mut(pos)) {
+            held.ruled = asks;
+        }
+        asks.then(|| verdict.reason.clone())
+    }
+
+    /// In open a rule's `ask` is held: a quiet line says it was let through.
+    pub(super) fn say_let_through(
+        &self,
+        agent: AgentId,
+        rule: Option<String>,
+        out: &mut Vec<Command>,
+    ) {
+        if let Some(why) = rule.filter(|_| self.mode() == Mode::Open) {
+            let text = format!("a rule asked about this call ({why}); open let it through");
+            out.push(Command::Show(View::Notice { agent, text }));
+        }
     }
 
     /// What `call` does: what its tool declared, or for the calls the

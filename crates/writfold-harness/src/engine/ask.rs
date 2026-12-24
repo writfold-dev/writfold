@@ -24,7 +24,6 @@ use crate::{
     turn::{self, Phase},
 };
 use writfold_core::guard::Decision;
-use writfold_core::native::authority::Effect;
 use writfold_core::native::{approval::Reach, asked, batch::Slot, grants};
 
 const MIN_WORDS: usize = 2;
@@ -115,7 +114,7 @@ impl Engine {
         }
         // An approval of something else meets nothing owed.
         if owed.is_none() && self.covered(&held) {
-            self.grant(agent, pos, self.asks_of(&held));
+            self.grant(agent, pos, &held);
             out.push(Command::Show(View::Notice {
                 agent,
                 text: format!("call {} is covered by a session approval", call.0),
@@ -129,13 +128,7 @@ impl Engine {
             self.settle_call(agent, pos, consult, false, out);
             return;
         }
-        // What the box asks, so that a yes to it names exactly that.
-        let asks = self.asks_of(&held);
-        if let Some(record) =
-            (self.agents.get_mut(&agent)).and_then(|state| state.calls.get_mut(pos))
-        {
-            record.asked = asks;
-        }
+        self.note_asks(agent, pos, &held);
         self.next_request = self.next_request.saturating_add(1);
         let request = RequestId(self.next_request);
         let at = asked::raise_at(self.asks.len()).min(self.asks.len());
@@ -439,15 +432,6 @@ impl Engine {
                 Some(Slot::Live(Phase::Asking(_, wait))) if *wait == consult
             )
         })
-    }
-
-    /// A session approval answers what the call would be asked.
-    fn grant(&mut self, agent: AgentId, pos: usize, asks: Vec<Effect>) {
-        if let Some(record) =
-            (self.agents.get_mut(&agent)).and_then(|state| state.calls.get_mut(pos))
-        {
-            record.answers = asks;
-        }
     }
 
     fn settle_call(
