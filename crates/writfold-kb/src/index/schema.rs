@@ -172,35 +172,55 @@ pub const PHASE_B_EDGES: [&str; 4] = [
   ORDER BY r.path, r.ord",
 ];
 
+/// The rows of `refs`, among the files in `temp.affected`, that any of
+/// [`PHASE_B_EDGES`] could turn into an edge: a token that is a record ID or
+/// an alias, or has one of the prefixes. Most of what a file mentions may
+/// name nothing (#1331), and four statements would each read all of it.
+pub const EDGE_CANDIDATES: &str = "
+CREATE TEMP TABLE IF NOT EXISTS candidates(path TEXT, line INTEGER, ord INTEGER, src TEXT,
+  rel TEXT, token TEXT, origin TEXT, status TEXT, cite_ord INTEGER);
+DELETE FROM temp.candidates;
+INSERT INTO temp.candidates
+  SELECT r.path, r.line, r.ord, r.src, r.rel, r.token, r.origin, r.status, r.cite_ord
+  FROM main.refs r
+  WHERE r.path IN (SELECT path FROM temp.affected)
+    AND (r.token GLOB 'path:*' OR r.token GLOB 'code:*' OR r.token GLOB 'commit:*'
+         OR r.token GLOB 'pr:*' OR r.token GLOB 'kind:*' OR r.token GLOB 'relation:*'
+         OR r.token GLOB 'lifecycle:*'
+         OR EXISTS (SELECT 1 FROM records WHERE id = r.token)
+         OR r.token IN (SELECT alias FROM aliases));
+";
+
 /// [`PHASE_B_EDGES`] restricted to the files in `temp.affected`: their
-/// edges only (#59). Edges partition by `prov_path`, so the other files'
-/// edges are untouched and every conflict stays within one file.
+/// edges only (#59), read from [`EDGE_CANDIDATES`]. Edges partition by
+/// `prov_path`, so the other files' edges are untouched and every conflict
+/// stays within one file.
 pub const PHASE_B_EDGES_OF: [&str; 4] = [
     "INSERT OR IGNORE INTO edges
   SELECT r.src, r.rel, rec.id, r.origin, r.status, r.path, r.line, r.cite_ord
-  FROM refs r JOIN records rec ON rec.id = r.token
-  WHERE r.path IN (SELECT path FROM temp.affected) AND r.path NOT IN (SELECT path FROM dups) AND (r.origin <> 'mention' OR r.src <> rec.id)
+  FROM temp.candidates r JOIN records rec ON rec.id = r.token
+  WHERE r.path NOT IN (SELECT path FROM dups) AND (r.origin <> 'mention' OR r.src <> rec.id)
   ORDER BY r.path, r.ord, rec.id",
     "INSERT OR IGNORE INTO edges
   SELECT r.src, r.rel, a.id, r.origin, r.status, r.path, r.line, r.cite_ord
-  FROM refs r
+  FROM temp.candidates r
   JOIN (SELECT alias, min(record_id) AS id FROM aliases GROUP BY alias
         HAVING COUNT(DISTINCT record_id) = 1) a ON a.alias = r.token
-  WHERE r.path IN (SELECT path FROM temp.affected) AND r.path NOT IN (SELECT path FROM dups)
+  WHERE r.path NOT IN (SELECT path FROM dups)
     AND NOT EXISTS (SELECT 1 FROM records WHERE id = r.token)
     AND (r.origin <> 'mention' OR r.src <> a.id)
   ORDER BY r.path, r.ord",
     "INSERT OR IGNORE INTO edges
   SELECT r.src, r.rel, rec.id, r.origin, r.status, r.path, r.line, r.cite_ord
-  FROM refs r JOIN records rec ON rec.path = substr(r.token, 6)
-  WHERE r.token GLOB 'path:*' AND r.path IN (SELECT path FROM temp.affected) AND r.path NOT IN (SELECT path FROM dups)
+  FROM temp.candidates r JOIN records rec ON rec.path = substr(r.token, 6)
+  WHERE r.token GLOB 'path:*' AND r.path NOT IN (SELECT path FROM dups)
   ORDER BY r.path, r.ord, rec.id",
     "INSERT OR IGNORE INTO edges
   SELECT r.src, r.rel, r.token, r.origin, r.status, r.path, r.line, r.cite_ord
-  FROM refs r
+  FROM temp.candidates r
   WHERE (r.token GLOB 'code:*' OR r.token GLOB 'commit:*' OR r.token GLOB 'pr:*'
          OR (r.origin = 'cite' AND (r.token GLOB 'kind:*' OR r.token GLOB 'relation:*' OR r.token GLOB 'lifecycle:*')))
-    AND r.path IN (SELECT path FROM temp.affected) AND r.path NOT IN (SELECT path FROM dups)
+    AND r.path NOT IN (SELECT path FROM dups)
   ORDER BY r.path, r.ord",
 ];
 
