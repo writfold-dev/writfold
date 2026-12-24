@@ -23,6 +23,7 @@ pub use copy::{Copying, Picked, copy_row};
 pub use hints::{hints, whole_request};
 pub use place::place;
 
+use crate::markdown::Draw;
 use writfold_harness::event::Mode as Asked;
 use writfold_harness::event::Tree;
 
@@ -128,8 +129,11 @@ fn plural(count: usize, one: &str, many: &str) -> String {
 
 /// The second line under `keep`: the fields in their order,
 /// joined by ` · `.
-fn laid(fields: &Fields, keep: Keep) -> Line {
-    let mut line = Line::new(Tone::Faint, "│  ");
+fn laid(fields: &Fields, keep: Keep, bare: bool) -> Line {
+    let mode = fields.mode.unwrap_or(Asked::Auto);
+    // A filled mode brings its own cell of padding.
+    let filled = matches!(mode, Asked::Flow | Asked::Open);
+    let mut line = Line::new(Tone::Faint, if filled { "│ " } else { "│  " });
     let mut first = true;
     let mut sep = |line: &mut Line| {
         if !first {
@@ -138,7 +142,7 @@ fn laid(fields: &Fields, keep: Keep) -> Line {
         first = false;
     };
     sep(&mut line);
-    named(&mut line, fields.mode.unwrap_or(Asked::Auto), keep.words);
+    named(&mut line, mode, keep.words, bare);
     if let Some(model) = fields.model.as_ref().filter(|_| keep.model != Some(0)) {
         sep(&mut line);
         line.push(Tone::Accent, &cut(model, keep.model));
@@ -220,19 +224,25 @@ fn keeps(fields: &Fields) -> Vec<Keep> {
 }
 
 /// The mode's name and, where there is room, what it asks. The words of
-/// open are never dropped: they are what it says.
-fn named(line: &mut Line, mode: Asked, words: bool) {
+/// open are never dropped: they are what it says. A mode that asks less than
+/// the default stands on a fill, and in brackets where there is no colour.
+fn named(line: &mut Line, mode: Asked, words: bool, bare: bool) {
     let (tone, name, asks) = match mode {
         Asked::Confirm => (Tone::Accent, "confirm", "asks before every change"),
         Asked::Auto => (Tone::Dim, "auto", "asks beyond the work tree"),
-        Asked::Flow => (Tone::Accent, "flow", "asks to leave the sandbox"),
-        Asked::Open => (Tone::Warn, "OPEN", "no sandbox · nothing is asked"),
+        Asked::Flow => (Tone::TabWait, "flow", "asks to leave the sandbox"),
+        Asked::Open => (Tone::ModeOpen, "OPEN", "no sandbox · nothing is asked"),
     };
-    line.push(tone, name);
-    if words || mode == Asked::Open {
-        line.push(tone, " · ");
-        line.push(tone, asks);
-    }
+    let said = match words || mode == Asked::Open {
+        true => format!("{name} · {asks}"),
+        false => name.to_owned(),
+    };
+    let said = match (mode, bare) {
+        (Asked::Flow | Asked::Open, false) => format!(" {said} "),
+        (Asked::Flow | Asked::Open, true) => format!("[{said}]"),
+        (Asked::Confirm | Asked::Auto, _) => said,
+    };
+    line.push(tone, &said);
 }
 
 /// The box's second line for `room`: never wider than it.
@@ -240,12 +250,13 @@ pub fn facts(fields: &Fields, room: Room) -> Line {
     let keeps = keeps(fields);
     // One cell stays free at the right edge.
     let fits = |line: &Line| cells_of(&line.text, room) < room.width;
-    (keeps.iter().map(|keep| laid(fields, *keep)))
+    let bare = room.draw != Draw::Full;
+    (keeps.iter().map(|keep| laid(fields, *keep, bare)))
         .find(fits)
         .unwrap_or_else(|| {
             // Nothing fits (a width of a few cells): cut what is left.
             let least = keeps.last().copied().unwrap_or(ALL);
-            layout::fit_line(laid(fields, least), room)
+            layout::fit_line(laid(fields, least, bare), room)
         })
 }
 

@@ -96,6 +96,12 @@ pub(crate) fn start(mut options: Options) -> io::Result<u8> {
         return roots::accept::ask(&root, &cwd);
     }
     let operator = options.prompt.is_none() && options.script.is_none();
+    // Nothing looser than auto without a person at the terminal (#1298).
+    if !operator && options.asked_mode().is_some_and(looser_than_auto) {
+        return Ok(refuse(
+            "flow and open need a person at the terminal: not with --prompt or --script",
+        ));
+    }
     if let Err(why) = pick_up(&mut options, &root, &cwd, operator) {
         return Ok(refuse(&why));
     }
@@ -197,6 +203,11 @@ fn refused(ran: io::Result<u8>) -> io::Result<u8> {
 }
 
 /// What the operator is told, and exit 2.
+fn looser_than_auto(mode: writfold_core::native::approval::Mode) -> bool {
+    use writfold_core::native::approval::Mode;
+    matches!(mode, Mode::Flow | Mode::Open)
+}
+
 fn refuse(why: &str) -> u8 {
     eprintln!("writfold: {why}");
     2

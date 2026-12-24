@@ -264,6 +264,7 @@ fn tone_letter(tone: Tone) -> char {
         Tone::TabWait => 'W',
         Tone::TabYes => 'Y',
         Tone::TabNo => 'N',
+        Tone::ModeOpen => 'M',
     }
 }
 

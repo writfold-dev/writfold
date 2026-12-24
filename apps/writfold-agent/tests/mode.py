@@ -126,9 +126,9 @@ def wait_for(word, tries=60):
 
 
 
-def start(session, more=''):
-    tmux('new-session', '-d', '-x', '110', '-y', '40', '-c', KB, 'sh', '-c',
-         f'OPENAI_API_KEY={KEY} OPENAI_BASE_URL={BASE} XDG_STATE_HOME={ROOT}/state '
+def start(session, more='', env='', width=110):
+    tmux('new-session', '-d', '-x', str(width), '-y', '40', '-c', KB, 'sh', '-c',
+         f'{env} OPENAI_API_KEY={KEY} OPENAI_BASE_URL={BASE} XDG_STATE_HOME={ROOT}/state '
          f'"{AGENT}" --kb "{KB}" --run {RUN} --session {session} --model openai {more}; '
          'echo "exit=$?"; sleep 120')
     time.sleep(1.2)
@@ -266,12 +266,27 @@ os.remove(MINE)
 start('s-flag', '--open')
 wait_status('OPEN')
 wait_for('OPEN: commands run as you')
+if '── OPEN ──' not in shown():
+    fail('the frame of the prompt does not name OPEN')
+print('ok   the frame of the prompt names OPEN')
 shift_tab('confirm')
 shift_tab('auto')
 shift_tab('flow')
 shift_tab('OPEN')
 print('ok   --open starts in open and keeps it in the cycle')
 leave()
+
+# Narrow, without colour: the words are whole and brackets stand for the fill.
+start('s-bare', '--open', env='NO_COLOR=1', width=60)
+wait_for('[OPEN · no sandbox · nothing is asked]')
+print('ok   at sixty columns without colour OPEN keeps all its words')
+leave()
+refused = subprocess.run([AGENT, '--kb', KB, '--run', RUN, '--open', '--prompt', 'x'],
+                         cwd=KB, capture_output=True, text=True, stdin=subprocess.DEVNULL,
+                         env=dict(os.environ, OPENAI_API_KEY=KEY, OPENAI_BASE_URL=BASE))
+if refused.returncode != 2 or 'a person at the terminal' not in refused.stderr:
+    fail(f'--open with --prompt was not refused: {refused.returncode} {refused.stderr}')
+print('ok   --open is refused for a sitting a program drives')
 
 put(f'{KB}/.writfold/harness.toml', 'schema = "writfold-harness/1"\n[mode]\nmost = "auto"\n')
 start('s-ceiling')
