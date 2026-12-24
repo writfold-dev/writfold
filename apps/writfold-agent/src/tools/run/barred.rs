@@ -71,6 +71,20 @@ pub(super) fn unloaded(text: &str) -> Option<(&str, &str)> {
     })
 }
 
+/// What Chromium says when its own sandbox cannot start (#1317).
+const NO_BROWSER_SANDBOX: &str = "No usable sandbox!";
+
+/// The note for a browser that did not start for want of its own sandbox,
+/// which makes new namespaces that the filter refuses.
+pub(super) fn browser(text: &str) -> &'static str {
+    match text.contains(NO_BROWSER_SANDBOX) {
+        true => {
+            "\nnote: the browser's own sandbox needs new namespaces, which commands are not given; start it with --no-sandbox (Playwright and Puppeteer: the launch option that turns the Chromium sandbox off). This command is contained already: a page that took over the browser would have only what the command has\n"
+        }
+        false => "",
+    }
+}
+
 /// A program that started and could not load a library (#1062): when it is
 /// installed under home, the folders that would show it, and the box.
 pub(super) fn library(call: CallId, (name, library): (&str, &str), shared: &Shared) -> String {
