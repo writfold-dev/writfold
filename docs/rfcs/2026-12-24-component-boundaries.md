@@ -273,17 +273,17 @@ open while `index/` moves.
 
 | Step | What | Kind | May start | Must improve |
 |---|---|---|---|---|
-| 1 | the check and `boundaries.toml`, for every crate | new check | at once | exists; counts printed |
-| 2 | TLC, Kani and loom as lanes of `scripts/bounded` with a record | tooling | at once | 23 models, 7 Kani runs and the loom test run and recorded |
-| 3 | thin edges that touch no file of `index/`, `guard/`, `gate/` | mechanical | at once | `parse` leaves the cycle (37 to 36); edges against the best order 77 to 68 or fewer |
-| 4 | thin edges in `index`, `session`, `workspace`, `error`; `Request` without `Verb` | mechanical | after 90.6 (#1288, #1285, #1357 merged) | no module of `records` or `index` is in a cycle with a module above them; largest cycle 30 or fewer |
-| 5 | `records` as a crate of tier `core`, with Kani (this is #104) | mechanical, then findings | after 3 | 0 edges against; tauten errors on a planted `v[0]` |
-| 6 | `index` as a crate; its laws and models bound in `boundaries.toml` | mechanical | after 4 and 90.8, when no pull request on `index/` is open | check time after an edit above it, measured |
-| 7 | `guard` reads facts through one typed view (takes #1361; #1284's theorems) | semantic | after 6 | references from `guard` into `gate`, `plan`, `deliver`: 59 to 0 outside the view |
-| 8 | `guard` as a crate | mechanical | after 7 | the hook's binary path links no `plan` writer |
-| 9 | `kb` and `run` in one direction: `defs`, `verbs`, `write` divided by job | mechanical, several | after 6; beside 7 | references from `kb` to `run`: 232 to 0 |
-| 10 | `run` as a crate; then `gate` below `plan` and `deliver` | mechanical | after 9 | cycle of at most `plan` and `deliver` |
-| 11 | wiring tests: `laws/wiring.toml`, first the guard's and the gate's kernels | tests | after 1; grows with 7 and 9 | kernels called across a boundary without a witness: counted, then falling |
+| 1, #1389 | the check and `boundaries.toml`, for every crate | new check | at once | exists; counts printed |
+| 2, #1390 | TLC, Kani and loom as lanes of `scripts/bounded` with a record | tooling | at once | 23 models, 7 Kani runs and the loom test run and recorded |
+| 3, #1391 | thin edges that touch no file of `index/`, `guard/`, `gate/` | mechanical | at once | `parse` leaves the cycle (37 to 36); edges against the best order 77 to 68 or fewer |
+| 4, #1392 | thin edges in `index`, `session`, `workspace`, `error`; `Request` without `Verb` | mechanical | after 90.6 (#1288, #1285, #1357 merged) | no module of `records` or `index` is in a cycle with a module above them; largest cycle 30 or fewer |
+| 5, #104 | `records` as a crate of tier `core`, with Kani (this is #104) | mechanical, then findings | after 3 | 0 edges against; tauten errors on a planted `v[0]` |
+| 6, #1393 | `index` as a crate; its laws and models bound in `boundaries.toml` | mechanical | after 4 and 90.8, when no pull request on `index/` is open | check time after an edit above it, measured |
+| 7, #1394 | `guard` reads facts through one typed view (takes #1361; #1284's theorems) | semantic | after 6 | references from `guard` into `gate`, `plan`, `deliver`: 59 to 0 outside the view |
+| 8, #1395 | `guard` as a crate | mechanical | after 7 | the hook's binary path links no `plan` writer |
+| 9, #1395 | `kb` and `run` in one direction: `defs`, `verbs`, `write` divided by job | mechanical, several | after 6; beside 7 | references from `kb` to `run`: 232 to 0 |
+| 10, #1395 | `run` as a crate; then `gate` below `plan` and `deliver` | mechanical | after 9 | cycle of at most `plan` and `deliver` |
+| 11, #1396 | wiring tests: `laws/wiring.toml`, first the guard's and the gate's kernels | tests | after 1; grows with 7 and 9 | kernels called across a boundary without a witness: counted, then falling |
 
 **Stop rule.** After step 6, measure `cargo check` after an edit in `kb`
 (10 s today). If it is not shorter, no further crate is made: steps 7, 9
@@ -356,7 +356,7 @@ decision into `core` ride a release that has one.
 
 - **Later, after v0.6.0-dev.90.9** (#104, 24 December): leaves the cycle
   to grow by about 1,400 commits a month. Step 1 costs no rebase.
-- **Store, kb, govern as three crates in one step** (#1369): 232 and 56
+- **Store, kb, govern as three crates in one step** (#1369): 232 and 55
   references from `kb` upward would have to be cut in the same pull
   request as the move.
 - **Only crates, no check**: a crate boundary cannot be had before the
@@ -384,5 +384,6 @@ Owner questions, each with the recommendation taken until answered:
 
 ## Decision log
 
-- 2026-12-24: drafted. The owner set the order on the same day: speed
+- 2026-12-24: drafted; the steps filed as #1389 to #1396 and #104
+  (rewritten) in the milestone "Component boundaries". The owner set the order on the same day: speed
   until acceptable, then this, then v0.6.0-dev.92.
