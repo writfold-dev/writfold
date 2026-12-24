@@ -136,6 +136,7 @@ impl Memory {
             | Event::Mode(..)
             | Event::Revoke { .. }
             | Event::ListApprovals
+            | Event::Work(_)
             | Event::Uncertain(_)
             | Event::AuthChanged { .. }
             | Event::Model(..)
@@ -184,6 +185,7 @@ impl Memory {
             | Command::Settle { .. }
             | Command::Ask { .. }
             | Command::Tree { .. }
+            | Command::Work(..)
             | Command::Seal { .. }
             | Command::Dispatch { .. }
             | Command::Cancel { .. }

@@ -8,6 +8,7 @@ mod model;
 mod planned;
 mod tree;
 mod wanted;
+mod work;
 pub use attach::{Attach, PROMPT_BYTES, left_of, within};
 pub use count::Count;
 pub use limits::{Resets, Stated, Window};
@@ -17,6 +18,7 @@ pub use planned::PlannedCommit;
 pub use tree::Tree;
 pub use used::{Spent, Used};
 pub use wanted::Wanted;
+pub use work::{WorkAsk, WorkBy, WorkPlace};
 
 use crate::{
     bus::Sender,
@@ -34,6 +36,8 @@ pub struct Shown {
     pub write: bool,
     /// The host takes it to hold a sign-in: never granted for a session.
     pub signin: bool,
+    /// What the host found about it as a work folder (#1293).
+    pub place: WorkPlace,
 }
 
 /// The host's configuration of a session (see [`Event::Configure`]).
@@ -241,6 +245,8 @@ pub enum Event {
     Mode(Mode),
     /// The operator revoked a session approval (`/approvals`).
     Revoke { approval: u64 },
+    /// Something asked of the work folders (#1293).
+    Work(WorkAsk),
     /// The operator asked to see the approvals (`/approvals`): what is in
     /// force and what was given once, each with its digest.
     ListApprovals,
@@ -359,6 +365,9 @@ pub enum Command {
     /// `agent`'s requests name this model from now on: the main agent's
     /// after `/model`, a child's from its start. Not answered.
     Use { agent: AgentId, choice: ModelChoice },
+    /// The session's work folders are these from now on (#1293): the
+    /// host's tools take them as the work tree. Not answered.
+    Work(Vec<String>),
     /// Tell the presentation.
     Show(View),
     /// A call was released (#527): the host journals one line for it,
@@ -601,6 +610,10 @@ pub enum View {
     Closed {
         request: RequestId,
         how: Closure,
+    },
+    /// The work folders, as they are from now on (#1293).
+    Work {
+        folders: Vec<String>,
     },
     /// A session approval was recorded or revoked.
     Approvals {

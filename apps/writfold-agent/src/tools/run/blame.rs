@@ -23,6 +23,22 @@ pub(super) struct Observed {
     pub why: unknown::Why,
 }
 
+/// A work folder and what it held before the command.
+pub(super) type Before = (PathBuf, Arc<inventory::Inventory>);
+
+/// One command's changes over two places, judged as one: the worse word
+/// stands, and counts add up.
+fn worse(one: Attribution, other: Attribution) -> Attribution {
+    use Attribution::{Changed, Clean, Unknown, Violation};
+    match (one, other) {
+        (Violation, _) | (_, Violation) => Violation,
+        (Unknown, _) | (_, Unknown) => Unknown,
+        (Changed(a), Changed(b)) => Changed(a.saturating_add(b)),
+        (Changed(n), Clean) | (Clean, Changed(n)) => Changed(n),
+        (Clean, Clean) => Clean,
+    }
+}
+
 /// How the command was bound: the facts `bwrap` was given.
 #[derive(Clone, Copy)]
 pub(super) struct Mounts<'a> {
@@ -92,6 +108,7 @@ impl Run {
         &self,
         at: Mounts<'_>,
         (before, cached): (&Arc<inventory::Inventory>, bool),
+        beside: Vec<Before>,
         cut: bool,
         call: CallId,
     ) -> Observed {
@@ -113,14 +130,25 @@ impl Run {
             |half: Vec<(PathBuf, &Landed)>| half.into_iter().map(|(path, _)| path).collect();
         let (own, elsewhere): (Vec<PathBuf>, Vec<PathBuf>) = (paths(own), paths(elsewhere));
         let unowned = cached && !own.is_empty();
-        let exact = before.complete && after.complete && !cut && !unowned;
-        self.seen.shell_changed(call, (at.tree, &own), exact);
+        let mut exact = before.complete && after.complete && !cut && !unowned;
         let judged = |places: &[Landed], exact| attribute(places, exact, at.write, at.contained);
-        let attributed = match unowned {
+        let mut attributed = match unowned {
             true => judged(&[], false),
             false => judged(&places, exact),
         }
         .own;
+        let mut own: Vec<PathBuf> = own;
+        let (mut elsewhere, mut absolute) = (elsewhere, Vec::new());
+        absolute.extend(own.iter().map(|path| at.tree.join(path)));
+        for folder in beside {
+            let found = self.beside(at, folder, cut);
+            exact &= found.exact;
+            attributed = worse(attributed, found.attributed);
+            absolute.extend(found.own.iter().cloned());
+            own.extend(found.own);
+            elsewhere.extend(found.elsewhere);
+        }
+        (self.seen).shell_changed(call, (at.tree, &absolute), exact);
         Observed {
             why: unknown::Why::of(before, &after, cut),
             attributed,
@@ -131,4 +159,63 @@ impl Run {
             cached,
         }
     }
+
+    /// What each work folder holds before a command that may write.
+    pub(super) fn folders_before(
+        &self,
+        folders: &[PathBuf],
+        kb: &Path,
+        writes: bool,
+    ) -> Vec<Before> {
+        let held: Vec<Before> = (folders.iter())
+            .filter(|_| writes)
+            .map(|folder| {
+                let found = self.known.before((folder, kb), self.seen.writes(), false);
+                (folder.clone(), found.0)
+            })
+            .collect();
+        for (folder, before) in &held {
+            self.known.digests.before(folder, before);
+        }
+        held
+    }
+
+    /// The same over one work folder, its paths told whole.
+    fn beside(&self, at: Mounts<'_>, (folder, before): Before, cut: bool) -> Beside {
+        let at = Mounts {
+            tree: &folder,
+            ..at
+        };
+        let after = inventory::take_after(&folder, at.kb, &before);
+        let mut changed = inventory::changed(&before, &after);
+        (self.known.digests).unchanged(&folder, (&before, &after), &mut changed);
+        for path in &changed {
+            self.seen.moved(&folder.join(path));
+        }
+        let places: Vec<Landed> = (changed.iter())
+            .map(|path| place(path, &at, (&before, &after)))
+            .collect();
+        let exact = before.complete && after.complete && !cut;
+        let mut own = Vec::new();
+        let mut elsewhere = Vec::new();
+        for (path, landed) in changed.iter().zip(&places) {
+            match could(at.contained, at.write, *landed) {
+                true => own.push(folder.join(path)),
+                false => elsewhere.push(folder.join(path)),
+            }
+        }
+        Beside {
+            attributed: attribute(&places, exact, at.write, at.contained).own,
+            own,
+            elsewhere,
+            exact,
+        }
+    }
+}
+
+struct Beside {
+    attributed: Attribution,
+    own: Vec<PathBuf>,
+    elsewhere: Vec<PathBuf>,
+    exact: bool,
 }

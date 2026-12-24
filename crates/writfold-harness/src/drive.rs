@@ -271,6 +271,7 @@ impl Driver {
                 self.push(Event::Rewound { agent, keep, done });
             }
             Command::Tree { agent, number } => ports.tools.grow(agent, number),
+            Command::Work(folders) => ports.tools.work(&folders),
             Command::Seal { agent } => {
                 let note = ports.tools.seal(agent);
                 self.push(Event::Sealed { agent, note });

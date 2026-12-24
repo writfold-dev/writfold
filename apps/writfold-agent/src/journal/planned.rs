@@ -21,7 +21,7 @@ pub(super) fn encode(plan: Option<&PlannedCommit>, call: &mut Value) {
         .collect();
     map.insert(
         "commit".into(),
-        json!({"branch": plan.branch, "fresh": plan.fresh, "parent": plan.parent,
+        json!({"folder": plan.folder, "branch": plan.branch, "fresh": plan.fresh, "parent": plan.parent,
                "places": places, "files": plan.files, "hooks": plan.hooks,
                "barred": plan.barred}),
     );
@@ -44,6 +44,7 @@ fn one(value: &Value) -> Result<Box<PlannedCommit>, String> {
         })
         .collect::<Result<_, _>>()?;
     Ok(Box::new(PlannedCommit {
+        folder: serde_json::from_value(held("folder")).map_err(wrong)?,
         branch: serde_json::from_value(held("branch")).map_err(wrong)?,
         fresh: serde_json::from_value(held("fresh")).map_err(wrong)?,
         parent: serde_json::from_value(held("parent")).map_err(wrong)?,
@@ -61,6 +62,7 @@ mod tests {
     #[test]
     fn a_planned_commit_is_read_back_and_an_unknown_place_is_refused() -> Result<(), String> {
         let plan = PlannedCommit {
+            folder: Some("/r/docs".into()),
             branch: Some("fix/x".into()),
             fresh: Some((true, false)),
             parent: None,

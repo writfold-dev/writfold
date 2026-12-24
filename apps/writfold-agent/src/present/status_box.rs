@@ -110,6 +110,7 @@ impl Present {
         let fields = Fields {
             branch: scene.branch.clone().or_else(|| self.fields.branch.clone()),
             tree: scene.tree,
+            folders: scene.work.len(),
             ctx: (context.zip(model.as_deref().and_then(models::window)))
                 .and_then(|(used, window)| status::percent(used, window))
                 .or(self.fields.ctx),

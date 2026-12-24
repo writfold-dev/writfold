@@ -44,10 +44,16 @@ pub fn rows(ask: &AskRow) -> Vec<Row> {
     if lasting(ask) {
         rows.push(Row::Wider);
     }
-    if !ask.detail.offered.is_empty() {
+    if offers_folders(ask) {
         rows.push(Row::Folders);
     }
     rows
+}
+
+/// Whether the box has folders a yes can keep: to show read-only, or to
+/// work in (#1293).
+pub fn offers_folders(ask: &AskRow) -> bool {
+    !ask.detail.offered.is_empty() || !ask.detail.work.is_empty()
 }
 
 /// Whether this is the host's question whose yes widens what commands see
@@ -189,13 +195,13 @@ impl Draft {
             Answer::Once
         };
         let mut reply = self.reply(ask, answer, None);
-        reply.folders = self.folders && !ask.detail.offered.is_empty();
+        reply.folders = self.folders && offers_folders(ask);
         reply
     }
 
     /// How many boxes are ticked.
     pub(super) fn grants(&self, ask: &AskRow) -> usize {
-        let folders = self.folders && !ask.detail.offered.is_empty();
+        let folders = self.folders && offers_folders(ask);
         // At most 2, so nothing saturates.
         usize::from(self.ticked && lasting(ask)).saturating_add(usize::from(folders))
     }

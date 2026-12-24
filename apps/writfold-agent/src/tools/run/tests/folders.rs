@@ -10,7 +10,11 @@ type Out = Result<(), String>;
 /// The folders a call with these arguments carries: resolved when it arrived.
 pub(super) fn judged(args: &str) -> Vec<writfold_harness::event::Shown> {
     let home = std::env::var_os("HOME").map(PathBuf::from);
-    shown(args, home.as_deref(), &Default::default())
+    shown(
+        args,
+        (std::path::Path::new("/nonexistent"), home.as_deref()),
+        &Default::default(),
+    )
 }
 
 fn home() -> Result<(Dir, PathBuf), String> {
@@ -36,10 +40,14 @@ fn a_folder_that_is_holds_or_links_to_a_sign_in_is_marked() -> Out {
     };
     let signin = |name: &str| {
         let args = serde_json::json!({"read": [format!("~/{name}")]}).to_string();
-        shown(&args, Some(&home), &roots)
-            .iter()
-            .map(|folder| folder.signin)
-            .collect::<Vec<_>>()
+        shown(
+            &args,
+            (std::path::Path::new("/nonexistent"), Some(&home)),
+            &roots,
+        )
+        .iter()
+        .map(|folder| folder.signin)
+        .collect::<Vec<_>>()
     };
     for name in [
         ".ssh",
@@ -58,9 +66,17 @@ fn a_folder_that_is_holds_or_links_to_a_sign_in_is_marked() -> Out {
         problem: Some("unreadable".into()),
         ..Default::default()
     };
-    let other = shown(r#"{"read":["~/other"]}"#, Some(&home), &unread);
+    let other = shown(
+        r#"{"read":["~/other"]}"#,
+        (std::path::Path::new("/nonexistent"), Some(&home)),
+        &unread,
+    );
     assert!(other.iter().all(|folder| folder.signin), "{other:?}");
-    let gone = shown(r#"{"read":["~/lib","~/none"]}"#, Some(&home), &roots);
+    let gone = shown(
+        r#"{"read":["~/lib","~/none"]}"#,
+        (std::path::Path::new("/nonexistent"), Some(&home)),
+        &roots,
+    );
     assert!(
         gone.is_empty(),
         "one unresolved folder offers none: {gone:?}"
@@ -74,7 +90,11 @@ fn a_link_swapped_in_after_the_judgment_stops_the_run() -> Out {
     let args = r#"{"read":["~/lib/inner"],"why":"x"}"#;
     let mut asked = call("ls", serde_json::json!({}));
     asked.args = args.into();
-    asked.shows = shown(args, Some(&home), &Default::default());
+    asked.shows = shown(
+        args,
+        (std::path::Path::new("/nonexistent"), Some(&home)),
+        &Default::default(),
+    );
     assert_eq!(asked.shows.len(), 1);
     let now = || {
         let want = crate::tools::run::args::parse(args)?;
@@ -97,7 +117,11 @@ fn a_folder_that_dangled_when_judged_is_refused_at_the_run() -> Out {
     let args = r#"{"read":["~/later"],"why":"x"}"#;
     let mut asked = call("ls", serde_json::json!({}));
     asked.args = args.into();
-    asked.shows = shown(args, Some(&home), &Default::default());
+    asked.shows = shown(
+        args,
+        (std::path::Path::new("/nonexistent"), Some(&home)),
+        &Default::default(),
+    );
     assert!(asked.shows.is_empty(), "{:?}", asked.shows);
     std::fs::create_dir(home.join("not-yet")).map_err(|e| e.to_string())?;
     let want = crate::tools::run::args::parse(args)?;

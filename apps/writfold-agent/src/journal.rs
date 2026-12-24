@@ -29,6 +29,7 @@ mod stood;
 mod tests;
 mod told;
 pub mod transcript;
+mod work;
 
 pub use decode::Line;
 use std::fs::{File, OpenOptions, TryLockError};

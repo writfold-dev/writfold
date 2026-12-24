@@ -35,7 +35,7 @@ use supervise::{Ended, supervise};
 use writfold_core::guard::Fact;
 use writfold_core::native::grants::Grants;
 use writfold_core::native::run::{
-    Admission, Approved, Attribution, Landed, Reach, Worker, admit, attribute, could,
+    Admission, Approved, Attribution, Landed, Reach, Worker, admit, attribute, could, with_work,
 };
 use writfold_harness::did::Did;
 use writfold_harness::id::CallId;
@@ -52,6 +52,8 @@ pub struct Run {
     pub seen: Seen,
     /// Where output a call cut is kept, to be read as `result:<call>`.
     pub retained: Retained,
+    /// The work folders (#1293).
+    pub work: crate::work::Folders,
     /// Stop flags of the commands now running (#529).
     /// Shared, so the edge's supervisor thread can hold a handle while the
     /// driver's thread is blocked in `run`.
@@ -82,15 +84,23 @@ impl Run {
         else {
             return Err("error: not run: no rights were given for this call".into());
         };
-        if needs_why(want, held) && want.why.is_none() {
+        // What it asks to reach in a work folder is part of the tree.
+        let named = |paths: &[String]| paths.iter().all(|path| self.work.named(path).is_some());
+        let writes = want
+            .folders
+            .iter()
+            .any(|path| self.work.named(path).is_some());
+        let covered = want.names_folders() && named(&want.folders) && named(&want.read);
+        if needs_why(want, held, covered) && want.why.is_none() {
             return Err("error: a call that asks for more than the sandbox gives needs \"why\": one sentence, shown to the operator as your words\nnext: ask again with \"why\"".into());
         }
         let reach = Reach {
-            write: want.write,
+            write: want.write || writes,
             network: want.network,
             folders: want.names_folders(),
             outside: want.outside,
         };
+        let reach = with_work(reach, covered, writes);
         // Cleared says a standing or an approval let the call's reach pass.
         // Write is the agent's own, or the operator's yes to this very call.
         // The network also needs the clearance, and leaving the sandbox is
@@ -99,7 +109,7 @@ impl Run {
         let approved = Approved {
             write: answered,
             network: answered || (cleared && held.network),
-            folders: answered || cleared,
+            folders: answered || (cleared && (want.folders.is_empty() || held.write)),
             outside: answered || (cleared && held.write && held.network),
         };
         // Every agent that may use the shell may run a command; what it may
@@ -130,10 +140,10 @@ impl Run {
 }
 
 /// A rung above what the agent holds is asked with a reason.
-fn needs_why(asked: &args::Asked, held: Grants) -> bool {
+fn needs_why(asked: &args::Asked, held: Grants, worked: bool) -> bool {
     use writfold_core::native::grants::{Effect, allows};
     asked.outside
-        || asked.names_folders()
+        || (asked.names_folders() && !worked)
         || asked.network
         || (asked.write && !allows(held, Effect::Write))
 }
@@ -189,7 +199,7 @@ impl Tool for Run {
         };
         let home = std::env::var_os("HOME").map(PathBuf::from);
         let judged = |more| folders::as_judged(call, &more).map(|()| more);
-        let more = match folders::resolved(&want, home.as_deref()).and_then(judged) {
+        let mut more = match folders::resolved(&want, home.as_deref()).and_then(judged) {
             Ok(more) => more,
             Err(why) => return failed(why),
         };
@@ -213,12 +223,15 @@ impl Tool for Run {
             self.roots_note(&mut text);
             return failed(text);
         }
+        more.work = self.work.list();
         // Only a command with nowhere to write can stand on the last walk.
         let reads = !write && more.write.is_empty();
         let (before, cached) = self.known.before((&tree, &kb), self.seen.writes(), reads);
         if write || open || !more.write.is_empty() {
             self.known.digests.before(&tree, &before);
         }
+        // A work folder can change only under a command that writes.
+        let beside = self.folders_before(&more.work, &kb, write || open);
         let stop = self.stops.flag(call.id, call.agent);
         let command = launch(
             (open, write, network),
@@ -241,7 +254,7 @@ impl Tool for Run {
             folders: &more.write,
         };
         let cut = matches!(ended, Ended::Cancelled);
-        let observed = self.attributed(mounts, (&before, cached), cut, call.id);
+        let observed = self.attributed(mounts, (&before, cached), beside, cut, call.id);
         if !open && matches!(ended, Ended::Exited(Some(code)) if code != 0) {
             text.push_str(&barred::no_sign_in(words.as_deref(), &roots));
             text.push_str(crate::roots::only_the_registry(&roots, &text).unwrap_or_default());

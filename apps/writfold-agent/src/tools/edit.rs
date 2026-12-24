@@ -32,6 +32,8 @@ pub struct Edit {
     pub tree: PathBuf,
     /// Where each child works (#526).
     pub trees: crate::trees::Trees,
+    /// The work folders (#1293).
+    pub work: crate::work::Folders,
     /// The KB's root: reserved, like `.git` and `.writfold/`.
     pub kb: PathBuf,
     pub seen: Seen,
@@ -81,8 +83,17 @@ fn publish(file: &Path, bytes: &[u8], was: &[u8]) -> Result<(), String> {
 }
 
 impl Edit {
+    /// What `subject` is judged in: the work folder it names a path in,
+    /// else the agent's tree.
+    fn root_of(&self, call: &Call, subject: &str) -> Result<PathBuf, String> {
+        match self.work.named(subject) {
+            Some(folder) => Ok(folder),
+            None => self.trees.root(call.agent, &self.tree),
+        }
+    }
+
     fn file(&self, call: &Call, subject: &str) -> Result<PathBuf, String> {
-        let root = self.trees.root(call.agent, &self.tree)?;
+        let root = self.root_of(call, subject)?;
         let file =
             std::fs::canonicalize(root.join(subject)).map_err(|why| format!("{subject}: {why}"))?;
         let tree = std::fs::canonicalize(&root).map_err(|why| why.to_string())?;

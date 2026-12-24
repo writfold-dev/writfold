@@ -32,6 +32,7 @@ fn tree(name: &str) -> Result<(Dir, PathBuf), String> {
 fn tool(name: &str) -> Result<Guarded<Run>, String> {
     let (dir, tree) = tree(name)?;
     let run = Run {
+        work: Default::default(),
         trees: Default::default(),
         kb: tree.clone(),
         tree,
@@ -187,6 +188,7 @@ fn a_folder_an_approval_adds_is_bound_read_only_or_writable_as_asked() -> TestRe
     };
     let ((_look_guard, look), (_change_guard, change)) = (named("look")?, named("change")?);
     let more = sandbox::Folders {
+        work: Vec::new(),
         read: vec![look.clone()],
         write: vec![change.clone()],
     };

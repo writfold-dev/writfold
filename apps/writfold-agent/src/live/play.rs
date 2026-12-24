@@ -278,6 +278,7 @@ impl Table<'_> {
                 Step::Slash(Command::Diff) => looks.diff(&at.cwd),
                 Step::Slash(Command::Kb(line)) => looks.kb(&live.facts.kb, line),
                 Step::Slash(Command::Load(id)) => tell(live, Msg::Load(id)),
+                Step::Slash(Command::Work(words)) => tell(live, Msg::Work(words)),
                 Step::Login => signin.open(present),
                 Step::Offer(choice) => first.answer(choice, (present, &mut scene), live),
                 step @ (Step::Slash(Command::Report(_)) | Step::Report(_)) => {

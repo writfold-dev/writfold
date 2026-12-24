@@ -35,6 +35,9 @@ pub enum Command {
     Diff,
     /// One Core verb that reads, as typed after `/kb`.
     Kb(String),
+    /// The work folders (#1293), as typed after `/work`: nothing to list
+    /// them, a folder to add, or `drop N`.
+    Work(String),
     /// The list of declared skills.
     Skills,
     /// Load this one for the main agent.
@@ -74,7 +77,7 @@ pub enum Command {
 /// The commands, in the order the list shows them: those that only show
 /// something first, so Enter on a list nobody read changes nothing. A
 /// command that is not built is not here.
-const COMMANDS: [(&str, &str); 16] = [
+const COMMANDS: [(&str, &str); 17] = [
     ("/help", "the commands and the keys"),
     ("/status", "sign-in, model, run, policy and what is allowed"),
     ("/usage", "what the session used, on a screen of its own"),
@@ -83,6 +86,10 @@ const COMMANDS: [(&str, &str); 16] = [
     ("/compact", "cut the context now, with a summary"),
     ("/approvals", "the approvals given, with their digests"),
     ("/model", "the model and its effort"),
+    (
+        "/work",
+        "work folders: /work DIR adds one, /work drop N ends one",
+    ),
     ("/skills", "the declared skills; enter loads one"),
     ("/agents", "the declared agent profiles"),
     ("/resume", "an earlier session of this work tree"),
@@ -148,6 +155,7 @@ pub fn parse(line: &str) -> Result<Command, Refused> {
         ["/status", "clear"] => Ok(Command::Dismiss),
         ["/usage" | "/cost"] => Ok(Command::Usage),
         ["/approvals"] => Ok(Command::Approvals),
+        ["/work", ..] => Ok(Command::Work(rest(line, "/work"))),
         ["/forget", id] => id
             .parse()
             .ok()

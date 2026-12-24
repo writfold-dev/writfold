@@ -196,6 +196,10 @@ pub fn status(scene: &Scene, stands: &Stands) -> (&'static str, Vec<Fact>) {
     }
     let effects = effects(&stands.standings, scene.confirm);
     facts.push(fact("standing", effects));
+    if !scene.work.is_empty() {
+        let folders = scene.work.join(" · ");
+        facts.push(fact("work folders", format!("{folders} · /work")));
+    }
     let held: Vec<String> = (scene.approvals.iter())
         .filter(|held| !held.once)
         .map(|held| format!("{}  {}: {}", held.id, held.reach, held.words))

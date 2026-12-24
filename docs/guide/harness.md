@@ -392,9 +392,42 @@ be missing and gives that process's number. What an ended command left in its
 group is stopped two seconds after it. A command's exit is
 never a gate result: gates run with `kb gate run`, which Core records.
 
+## Work folders
+
+A work folder is a second folder the session treats as its work tree: a sibling
+repository or a linked worktree that the task also changes
+([#1293](https://github.com/writfold-dev/writfold/issues/1293),
+[RFC](../rfcs/2026-12-24-approval-modes.md)). There are three ways to add one:
+
+- `writfold --work DIR` when the session starts; give it more than once for
+  more folders;
+- `/work DIR` in the composer;
+- **Work in this folder** in the box of a command that asks to write a folder.
+  A yes without the tick writes it for that one command, as before.
+
+The path is kept with every link followed. A work folder is never your home
+folder or a folder that holds it, never a folder that holds the work tree,
+never a place that may hold a sign-in, and never a tool root. A project file
+cannot name one, and no call of a model adds one without your answer.
+
+From then on the folder is treated as the tree is. `read`, `edit` and `search`
+take full paths in it. A command reads it, writes it when the command may
+write, and is asked no `why` for it; what changed there is listed by full path
+and attributed like a change in the tree. Its `.git`, `.writfold/` and, for a
+linked worktree, its Git directories are read-only. `commit` takes full paths
+of one work folder at a time and commits in that folder's repository; "this
+branch" holds commits on that branch of that repository. A child works in a
+work folder itself, not in a copy of it.
+
+`/work` lists the folders and `/work drop N` ends one; its files stay as they
+are. The status line shows `+N folders`. The folders are in the session's
+journal: a resume keeps them, and drops one that is gone or now leads
+elsewhere, with a line that says so. Rewind takes back the conversation, not
+files, and leaves the folders as they are.
+
 ## Committing
 
-A contained command cannot write `.git`, so `git add` and `git commit` in `run` are refused before anyone is asked. The model calls `commit` instead ([#853](https://github.com/writfold-dev/writfold/issues/853), [RFC](../rfcs/2026-12-22-commit-from-the-session.md)): `message`, `paths` (files or folders of the work tree; a folder means every change under it) and, optionally, `branch`, a new branch made at `HEAD` and switched to first. There is no amend, rebase, reset or push.
+A contained command cannot write `.git`, so `git add` and `git commit` in `run` are refused before anyone is asked. The model calls `commit` instead ([#853](https://github.com/writfold-dev/writfold/issues/853), [RFC](../rfcs/2026-12-22-commit-from-the-session.md)): `message`, `paths` (files or folders of the work tree, or full paths in one [work folder](#work-folders); a folder means every change under it) and, optionally, `branch`, a new branch made at `HEAD` and switched to first. There is no amend, rebase, reset or push.
 
 The host plans the commit when the call arrives: each file with its added and removed lines, the branch, the parent and the hooks that exist. The call is judged at the `publish` site as the command `git commit`, so a guard rule or a `guard.toml` route written for `git commit` judges it too. Then `[effects] commit` applies: `ask` by default, `held` only in your own harness file, `off` or `ask` in a project's; confirm mode asks. The box shows the message whole, the files, the parent and the hooks. It starts on No. "This branch" holds commits on that branch until the session ends, and never answers a rule that asks. Whether a commit may be made is Core's proved `native::commit::admit`; what Git then does is tested, not proved.
 
@@ -728,6 +761,8 @@ exist is not sent; the harness says so and names `/help`.
 - `/status` says where the session stands: how it is signed in, the model, the session and its run with the open step, the policy it is pinned to, what contains a command, the instruction files, and what is held, asked or off in this mode.
 - `/usage` (or `/cost`) opens [the usage screen](#the-usage-screen). Without a terminal, `--prompt /usage` (with `--session ID` for an earlier session) prints the same rows and sends nothing.
 - Neither `/status` nor `/usage` spends a request, and the model sees neither.
+- `/work` lists the [work folders](#work-folders), `/work DIR` adds one and
+  `/work drop N` ends one.
 - `/approvals` lists the approvals given this session: those in force and those
   given once, each with the digest of the call the box showed.
 - `/approvals revoke N`, or `/forget N`, ends a session approval: it is asked

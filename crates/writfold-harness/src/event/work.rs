@@ -1,0 +1,22 @@
+//! What the host and the operator say about work folders (#1293).
+pub use writfold_core::native::approval::{WorkBy, WorkPlace};
+
+/// One thing asked of the session's work folders. Journaled and replayed
+/// like any input.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub enum WorkAsk {
+    /// Make `path` a work folder: `--work` or `/work`. `path` is canonical
+    /// and `place` is what the host found about it.
+    Add {
+        path: String,
+        place: WorkPlace,
+        by: WorkBy,
+    },
+    /// `/work drop N`.
+    Drop { id: u64 },
+    /// A resume found that a work folder no longer leads where it did, or
+    /// may no longer be one.
+    Gone { path: String },
+    /// `/work`.
+    List,
+}

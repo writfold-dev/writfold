@@ -222,6 +222,10 @@ pub trait Tools: Sync {
         false
     }
 
+    /// The session's work folders (#1293): the tools take them as the work
+    /// tree from now on.
+    fn work(&self, _folders: &[String]) {}
+
     /// The folders a call the model asked for wants shown, resolved by the
     /// host (#981); journaled with the call, like [`Self::needs_network`].
     fn shows(&self, _agent: AgentId, _tool: &str, _args: &str) -> Vec<crate::event::Shown> {

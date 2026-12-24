@@ -14,6 +14,7 @@ fn room(width: usize) -> Room {
 
 fn full() -> Fields {
     Fields {
+        folders: 0,
         effort: None,
         model: Some("fable-5.2".into()),
         plan: false,

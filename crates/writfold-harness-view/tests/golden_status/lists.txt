@@ -18,7 +18,7 @@ F|❯ /help       the commands and the keys
  :aaaaaaaaaaaa
  |  /model      the model and its effort
  :aaaaaaaa
- |  … 8 more · type to filter
+ |  … 9 more · type to filter
  :ddddddddddddddddddddddddddd
 ######## 100
 == filtered (3 rows)
@@ -150,7 +150,7 @@ F|❯ /help       the commands and the keys
  :aaaaaaaaaaaa
  |  /model      the model and its effort
  :aaaaaaaa
- |  … 8 more · type to filter
+ |  … 9 more · type to filter
  :ddddddddddddddddddddddddddd
 ######## 60
 == filtered (3 rows)
@@ -282,7 +282,7 @@ F|> /help       the commands and the keys
  :aaaaaaaaaaaa
  |  /model      the model and its effort
  :aaaaaaaa
- |  ~ 8 more - type to filter
+ |  ~ 9 more - type to filter
  :ddddddddddddddddddddddddddd
 ######## 100 ascii
 == filtered (3 rows)

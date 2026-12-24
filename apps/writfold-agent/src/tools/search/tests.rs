@@ -56,16 +56,22 @@ fn run(tool: &Search, subject: &str, args: serde_json::Value) -> Outcome {
     tool.run(&call(subject, args), &mut |_| {})
 }
 
+/// The search tool over `tree`.
+fn over(tree: PathBuf) -> Search {
+    Search {
+        work: Default::default(),
+        trees: Default::default(),
+        stops: Default::default(),
+        tree,
+    }
+}
+
 #[test]
 fn matches_come_in_sorted_path_and_file_order_with_ignored_files_counted_not_read() -> TestResult {
     let (_dir, found) = tree("basic")?;
     // A second file under the ignored `out/`: the folder still counts once.
     std::fs::write(found.join("out/more.txt"), "TODO generated\n").map_err(|e| e.to_string())?;
-    let tool = Search {
-        trees: Default::default(),
-        stops: Default::default(),
-        tree: found,
-    };
+    let tool = over(found);
     let out = run(&tool, "TODO", serde_json::json!({}));
     assert_eq!(out.status, Status::Ok, "{}", out.text);
     let rows: Vec<&str> = out.text.lines().take(3).collect();
@@ -97,11 +103,7 @@ fn a_search_with_nothing_skipped_or_cut_is_complete_and_any_gap_makes_it_partial
     let (_dir, root) = tree("complete")?;
     std::fs::remove_dir_all(root.join("out")).map_err(|e| e.to_string())?;
     std::fs::remove_file(root.join("run.log")).map_err(|e| e.to_string())?;
-    let tool = Search {
-        trees: Default::default(),
-        stops: Default::default(),
-        tree: root.clone(),
-    };
+    let tool = over(root.clone());
     let whole = run(&tool, "TODO", serde_json::json!({}));
     assert_eq!(whole.receipt.coverage, Coverage::Whole, "{}", whole.text);
     // A file that is not text is a counted gap.
@@ -120,11 +122,7 @@ fn a_search_with_nothing_skipped_or_cut_is_complete_and_any_gap_makes_it_partial
 #[test]
 fn a_cut_result_counts_what_it_left_and_ends_with_the_step_for_the_rest() -> TestResult {
     let (_dir, found) = tree("cut")?;
-    let tool = Search {
-        trees: Default::default(),
-        stops: Default::default(),
-        tree: found,
-    };
+    let tool = over(found);
     let first = run(&tool, "TODO", serde_json::json!({"limit": 2}));
     assert!(
         first.text.contains("2 of 3 matches shown"),
@@ -142,11 +140,7 @@ fn a_cut_result_counts_what_it_left_and_ends_with_the_step_for_the_rest() -> Tes
 #[test]
 fn literal_regex_glob_and_paths_modes() -> TestResult {
     let (_dir, found) = tree("modes")?;
-    let tool = Search {
-        trees: Default::default(),
-        stops: Default::default(),
-        tree: found,
-    };
+    let tool = over(found);
     // Literal: a regex metacharacter means itself.
     assert!(
         run(&tool, "fn main()", serde_json::json!({}))
@@ -213,11 +207,7 @@ fn a_listing_says_what_the_model_takes_it_to_say() -> TestResult {
             .map_err(|e| e.to_string())?;
         std::fs::write(file, "x = 1\n").map_err(|e| e.to_string())?;
     }
-    let tool = Search {
-        trees: Default::default(),
-        stops: Default::default(),
-        tree: root,
-    };
+    let tool = over(root);
     let list = |paths: &str, args| run(&tool, &format!("--paths {paths}"), args);
     let (all, inside) = (
         "README.md\nledgerlite.py\nledgerlite/a.py\nledgerlite/io/b.py\n",
@@ -247,7 +237,6 @@ fn a_listing_says_what_the_model_takes_it_to_say() -> TestResult {
     assert_eq!(cut.receipt.coverage, Coverage::Partial { left: 1 });
     let next = r#"next: search {"limit":3,"offset":3,"path":".","paths":"*"}"#;
     assert!(cut.text.trim_end().ends_with(next), "{}", cut.text);
-    // Nothing: how many files were looked at, and a wider glob.
     let none = list("ledgerlite/*.rs", serde_json::json!({}));
     assert!(
         none.text.contains("0 of 0 paths shown; looked at 3 files"),
@@ -290,11 +279,7 @@ fn search_budget() -> TestResult {
     let Some(dir) = std::env::var_os("WRITFOLD_SEARCH_TREE") else {
         return Ok(());
     };
-    let tool = Search {
-        trees: Default::default(),
-        stops: Default::default(),
-        tree: std::fs::canonicalize(dir).map_err(|e| e.to_string())?,
-    };
+    let tool = over(std::fs::canonicalize(dir).map_err(|e| e.to_string())?);
     let mut times = Vec::new();
     for _ in 0..21 {
         let start = std::time::Instant::now();
@@ -315,11 +300,7 @@ fn search_budget() -> TestResult {
 fn the_whole_file_precheck_never_changes_what_a_line_search_finds() -> TestResult {
     let (_dir, root) = tree("precheck")?;
     std::fs::write(root.join("crlf.txt"), "alpha\r\nbeta needle\r\n").map_err(|e| e.to_string())?;
-    let tool = Search {
-        trees: Default::default(),
-        stops: Default::default(),
-        tree: root,
-    };
+    let tool = over(root);
     let hit = run(&tool, "needle", serde_json::json!({"glob": "crlf.txt"}));
     assert!(
         hit.text.starts_with("crlf.txt#L2: beta needle\n"),
@@ -363,11 +344,7 @@ fn a_walk_is_bounded_goes_no_deeper_than_its_glob_and_can_be_stopped() -> TestRe
     assert!(cut.files.contains(&"src/a.rs".to_owned()));
     assert_eq!(cut, files(&root, &root, None, &few(45)));
     // Stopped, from before the search began.
-    let tool = Search {
-        trees: Default::default(),
-        stops: Default::default(),
-        tree: root,
-    };
+    let tool = over(root);
     tool.cancel(&call("TODO", serde_json::json!({})));
     let out = run(&tool, "TODO", serde_json::json!({}));
     assert_eq!(out.status, Status::Error);

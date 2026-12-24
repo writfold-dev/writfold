@@ -116,7 +116,12 @@ pub(crate) fn start(mut options: Options) -> io::Result<u8> {
         return live::interactive(
             root,
             run,
-            (model, options.session, !options.no_instructions),
+            (
+                model,
+                options.session,
+                !options.no_instructions,
+                options.work,
+            ),
             tape,
         );
     }
@@ -125,16 +130,7 @@ pub(crate) fn start(mut options: Options) -> io::Result<u8> {
         return refused(one_prompt(&options, root, run, prompt.clone(), tape));
     }
     if let Some(file) = &options.script {
-        let at = session::Where {
-            kb: root,
-            run,
-            cwd: env::current_dir()?,
-            session: options.session.clone().unwrap_or_else(fresh_session),
-            clock: None,
-            instructions: !options.no_instructions,
-        };
-        let ran = session::run(&at, file, &mut io::stdout().lock());
-        return refused(ran.map(|(code, _)| code));
+        return refused(scripted(&options, root, run, file));
     }
     let project = Project {
         root,
@@ -149,6 +145,21 @@ pub(crate) fn start(mut options: Options) -> io::Result<u8> {
     Err(io::Error::other(
         "nothing to do: use --once, --script, --prompt or no option for the session",
     ))
+}
+
+/// `--script`: the session a script drives, then exit.
+fn scripted(options: &Options, root: PathBuf, run: String, file: &Path) -> io::Result<u8> {
+    let at = session::Where {
+        kb: root,
+        run,
+        cwd: env::current_dir()?,
+        session: options.session.clone().unwrap_or_else(fresh_session),
+        clock: None,
+        instructions: !options.no_instructions,
+        work: options.work.clone(),
+    };
+    let ran = session::run(&at, file, &mut io::stdout().lock());
+    ran.map(|(code, _)| code)
 }
 
 /// The folder this was started in, and the home folder.
@@ -306,6 +317,7 @@ fn one_prompt(
         session: options.session.clone().unwrap_or_else(fresh_session),
         clock: None,
         instructions: !options.no_instructions,
+        work: options.work.clone(),
     };
     model.set_record(at.record());
     if slash::parse(&prompt) == Ok(slash::Command::Usage) {

@@ -4,12 +4,10 @@
 mod rows;
 
 use super::*;
-use writfold_harness::tool::Status;
-use writfold_harness::{id::AgentId, id::CallId};
+use writfold_harness::{id::AgentId, id::CallId, tool::Status};
 use writfold_runtime::testdir::Dir;
 
 type TestResult = Result<(), String>;
-
 fn tree(name: &str) -> Result<(Dir, PathBuf), String> {
     let at = Dir::new(&format!("edit-{name}")).map_err(|e| e.to_string())?;
     std::fs::create_dir_all(at.join("src")).map_err(|e| e.to_string())?;
@@ -24,6 +22,7 @@ fn tool(name: &str) -> Result<(Dir, Edit), String> {
     Ok((
         guard,
         Edit {
+            work: Default::default(),
             trees: Default::default(),
             kb: tree.clone(),
             tree,

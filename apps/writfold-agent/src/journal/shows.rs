@@ -5,8 +5,10 @@ use writfold_harness::event::Shown;
 /// Add `shows` to a call's object; nothing when it asks no folder.
 pub(super) fn encode(shows: &[Shown], call: &mut Value) {
     if let (false, Value::Object(map)) = (shows.is_empty(), call) {
-        let each = (shows.iter())
-            .map(|shown| json!({"path": shown.path, "write": shown.write, "signin": shown.signin}));
+        let each = (shows.iter()).map(|shown| {
+            json!({"path": shown.path, "write": shown.write, "signin": shown.signin,
+                    "place": super::work::place(shown.place)})
+        });
         map.insert("shows".into(), Value::Array(each.collect()));
     }
 }
@@ -26,6 +28,7 @@ fn one(value: &Value) -> Result<Shown, String> {
         path: path.ok_or("a shown folder's path")?.to_owned(),
         write: said("write")?,
         signin: said("signin")?,
+        place: super::work::found(value.get("place"))?,
     })
 }
 
@@ -39,6 +42,12 @@ mod tests {
             path: "/h/.rustup".into(),
             write: false,
             signin: true,
+            place: writfold_harness::event::WorkPlace {
+                holds_home: false,
+                holds_tree: false,
+                sign_in: true,
+                tool_root: false,
+            },
         }];
         let mut call = json!({});
         encode(&shows, &mut call);

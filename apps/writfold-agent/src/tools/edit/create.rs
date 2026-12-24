@@ -42,8 +42,10 @@ impl Edit {
     /// Where a new file at `subject` goes: inside the work tree, with no
     /// way out through `..` or a link, and not in a reserved place.
     fn new_place(&self, call: &Call, subject: &str) -> Result<std::path::PathBuf, String> {
-        let root = self.trees.root(call.agent, &self.tree)?;
+        let root = self.root_of(call, subject)?;
         let relative = Path::new(subject);
+        // A work folder's new file is named whole.
+        let relative = relative.strip_prefix(&root).unwrap_or(relative);
         let plain = relative
             .components()
             .all(|part| matches!(part, Component::Normal(_) | Component::CurDir));

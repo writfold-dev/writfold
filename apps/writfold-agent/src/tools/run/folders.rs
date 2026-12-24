@@ -18,12 +18,17 @@ pub fn resolved(want: &args::Asked, home: Option<&Path>) -> Result<sandbox::Fold
     Ok(sandbox::Folders {
         read: resolve(&want.read)?,
         write: resolve(&want.folders)?,
+        work: Vec::new(),
     })
 }
 
 /// What a call with these arguments asks to have shown. Empty when one
 /// folder cannot be resolved, so that nothing is covered or offered.
-pub fn shown(args: &str, home: Option<&Path>, roots: &crate::roots::Roots) -> Vec<Shown> {
+pub fn shown(
+    args: &str,
+    (tree, home): (&Path, Option<&Path>),
+    roots: &crate::roots::Roots,
+) -> Vec<Shown> {
     let Ok(more) = args::parse(args).and_then(|want| resolved(&want, home)) else {
         return Vec::new();
     };
@@ -37,6 +42,7 @@ pub fn shown(args: &str, home: Option<&Path>, roots: &crate::roots::Roots) -> Ve
             path: path.to_str()?.to_owned(),
             write,
             signin: unknown || holds_signin(path, &places),
+            place: crate::work::place(path, tree, home, roots),
         })
     });
     each.collect::<Option<Vec<_>>>().unwrap_or_default()

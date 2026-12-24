@@ -11,8 +11,7 @@ use writfold_harness::{
 mod agents;
 mod asks;
 mod calls;
-pub use calls::RUNS_LONG;
-pub use calls::Unsure;
+pub use calls::{RUNS_LONG, Unsure};
 mod mail;
 pub(crate) mod models;
 mod opening;
@@ -150,6 +149,8 @@ pub struct Scene {
     pub asks: Vec<AskRow>,
     /// The approvals given, those in force and those spent (`/approvals`).
     pub approvals: Vec<writfold_harness::event::Granted>,
+    /// The work folders besides the work tree (#1293).
+    pub work: Vec<String>,
     /// The model the operator chose in this session, if any (#848).
     pub model: Option<ModelChoice>,
     /// The model each agent's requests name, and who named it (#976).
@@ -516,7 +517,7 @@ impl Scene {
             View::Compacted { agent, cut } => self.compacted(*agent, cut),
             View::Rewound { agent, keep } => self.rewound(*agent, *keep),
             View::Asked { .. } | View::Closed { .. } => self.ask_view(view),
-            View::Approvals { held } => self.approvals.clone_from(held),
+            View::Approvals { .. } | View::Work { .. } => self.ask_view(view),
         }
     }
 }

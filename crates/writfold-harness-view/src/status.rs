@@ -64,6 +64,8 @@ pub struct Fields {
     /// None with a folder: it is not in a repository.
     pub branch: Option<String>,
     pub tree: Tree,
+    /// The work folders besides the work tree.
+    pub folders: usize,
     /// Confirm mode is on; otherwise the line says `auto` (#550).
     pub confirm: bool,
     /// The context used, in percent.

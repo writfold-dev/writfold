@@ -24,7 +24,7 @@ pub(crate) struct Kept {
 }
 
 /// A path as the proved kernel reads it: its components, interned.
-fn components(path: &str) -> Vec<u64> {
+pub(super) fn components(path: &str) -> Vec<u64> {
     let parts: Vec<String> = (path.split('/'))
         .filter(|part| !part.is_empty())
         .map(str::to_owned)
@@ -32,7 +32,7 @@ fn components(path: &str) -> Vec<u64> {
     numbers(&parts)
 }
 
-fn folder(shown: &Shown) -> Folder {
+pub(super) fn folder(shown: &Shown) -> Folder {
     Folder {
         path: components(&shown.path),
         write: shown.write,
@@ -57,8 +57,16 @@ impl Engine {
     fn folders_covered(&self, call: &Call) -> bool {
         let granted: Vec<Vec<u64>> = (self.kept.iter())
             .flat_map(|kept| kept.paths.iter().map(|path| components(path)))
+            .chain(self.work.iter().map(|work| components(&work.path)))
             .collect();
-        let asked: Vec<Folder> = call.shows.iter().map(folder).collect();
+        // A work folder covers reading and writing; what is left is read.
+        let asked: Vec<Folder> = (call.shows.iter())
+            .filter(|shown| !(shown.write && self.in_work(&[shown])))
+            .map(folder)
+            .collect();
+        if asked.is_empty() {
+            return !call.shows.is_empty();
+        }
         let cleared = approval::session_rungs(approval::covers_folders(&granted, &asked), false);
         let grants = self.agents.get(&call.agent).map(|agent| agent.grants);
         self.approvals_count()
@@ -70,11 +78,19 @@ impl Engine {
     /// is off stays off.
     pub(in crate::engine) fn reaching(&self, call: &Call) -> Vec<Reach> {
         let mut all = reaches(call);
-        if all.contains(&Reach::Folders)
-            && self.stands(Reach::Folders) == Standing::Ask
-            && self.folders_covered(call)
-        {
+        if !all.contains(&Reach::Folders) {
+            return all;
+        }
+        // Folders that are all work folders are the tree (`with_work`),
+        // whatever the folder rung stands at.
+        let worked =
+            !call.shows.is_empty() && (call.shows.iter()).all(|shown| self.in_work(&[shown]));
+        if worked || (self.stands(Reach::Folders) == Standing::Ask && self.folders_covered(call)) {
             all.retain(|reach| *reach != Reach::Folders);
+            // A write in a work folder is a write of the tree.
+            if call.shows.iter().any(|shown| shown.write) && !all.contains(&Reach::Change) {
+                all.push(Reach::Change);
+            }
             if all.is_empty() {
                 all.push(Reach::Observe);
             }
@@ -96,7 +112,8 @@ impl Engine {
         if !asks {
             return Vec::new();
         }
-        let grantable = |shown: &&Shown| approval::grantable(&folder(shown));
+        let grantable =
+            |shown: &&Shown| !self.in_work(&[*shown]) && approval::grantable(&folder(shown));
         let kept = call.shows.iter().filter(grantable);
         kept.map(|shown| shown.path.clone()).collect()
     }
@@ -174,8 +191,10 @@ impl Engine {
             .collect();
         let mut rows = Vec::new();
         if asked.contains(&Reach::Folders) {
-            for shown in &call.shows {
-                if shown.write {
+            for shown in call.shows.iter().filter(|shown| !self.in_work(&[*shown])) {
+                if shown.write && self.work_offered(call).contains(&shown.path) {
+                    continue;
+                } else if shown.write {
                     rows.push(format!(
                         "{}: a folder to write is asked every time",
                         shown.path

@@ -24,6 +24,12 @@ fn read(path: &str) -> Shown {
         path: path.into(),
         write: false,
         signin: false,
+        place: crate::event::WorkPlace {
+            holds_home: false,
+            holds_tree: false,
+            sign_in: false,
+            tool_root: false,
+        },
     }
 }
 
@@ -162,7 +168,7 @@ fn a_sibling_a_write_and_a_sign_in_are_still_asked() {
     };
     for (shows, once) in [
         (read("/h/.rustup-other"), None),
-        (write, Some("to write")),
+        (write, Some("work")),
         (signin, Some("sign-in")),
     ] {
         let mut engine = kept();
@@ -171,6 +177,11 @@ fn a_sibling_a_write_and_a_sign_in_are_still_asked() {
         assert!(detail(&out).is_some(), "it asks");
         match once {
             None => assert_eq!(shown.offered, [shows.path]),
+            // A folder to write is offered as a work folder (#1293).
+            Some("work") => {
+                assert!(shown.offered.is_empty(), "{shown:?}");
+                assert_eq!(shown.work, [shows.path]);
+            }
             Some(word) => {
                 assert!(shown.offered.is_empty(), "{shown:?}");
                 assert!(shown.once.iter().any(|row| row.contains(word)), "{shown:?}");
