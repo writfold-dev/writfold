@@ -16,7 +16,8 @@
 //! commit: readers were shut out for the whole refresh, and the refresh
 //! made a hundred syncs where it needs four.
 use super::build::{delete_file, digest, insert_file};
-use super::busy::{is_busy, write_waits};
+use super::busy::is_busy;
+use super::wait::write_waits;
 use super::{Pin, Snapshot, derive, input, listed, snapshot_meta};
 use crate::error::Result;
 use crate::layout::classify;

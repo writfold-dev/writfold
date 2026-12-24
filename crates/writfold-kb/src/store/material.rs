@@ -17,7 +17,7 @@
 //! Tested, not proved.
 use super::{Store, Stores};
 use crate::error::Result;
-use crate::index::busy;
+use crate::index::wait;
 use crate::stale::repos;
 use crate::workspace::{CANCELLED, Workspace, budgets};
 use rusqlite::{Connection, OptionalExtension};
@@ -329,8 +329,8 @@ fn cached(conn: &Connection, store: &str, commit: &str) -> Option<(Vec<Parsed>, 
 fn remember(conn: &Connection, store: &str, commit: &str, read: &(Vec<Parsed>, bool)) {
     // A write waits briefly: while it waits, new readers are kept out.
     // The reads after it wait as before: a command's longer, a hook's not.
-    let before = busy::reads_waited(conn);
-    if busy::write_waits(conn).is_err() || !tables(conn) {
+    let before = wait::reads_waited(conn);
+    if wait::write_waits(conn).is_err() || !tables(conn) {
         return;
     }
     let write = || -> rusqlite::Result<()> {
@@ -360,7 +360,7 @@ fn remember(conn: &Connection, store: &str, commit: &str, read: &(Vec<Parsed>, b
         clippy::let_underscore_must_use,
         reason = "setting a timeout on an open connection cannot fail usefully; reads would wait less"
     )]
-    let _ = busy::reads_wait_again(conn, before);
+    let _ = wait::reads_wait_again(conn, before);
 }
 
 #[cfg(test)]

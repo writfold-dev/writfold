@@ -140,7 +140,7 @@ pub fn run_with(event: &str, input: &str, env: &HookEnv, posture: Posture) -> Ho
     // The guard's hooks: their waits for the index together stay far
     // below the harness's timeout, which would let the call through.
     let guards = matches!(event, "pre-tool-use" | "stop" | "subagent-stop");
-    let _whole = crate::index::busy::Whole::begin(guards);
+    let _whole = crate::index::wait::Whole::begin(guards);
     // The event's session is the seat's ([`crate::seat`]); without a usable
     // one the seat keeps `$WRITFOLD_SESSION`.
     if let Some(id) = crate::seat::session_id(input.get("session_id").and_then(Value::as_str)) {

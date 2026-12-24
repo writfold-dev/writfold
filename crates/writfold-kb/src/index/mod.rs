@@ -21,6 +21,7 @@ pub mod schema;
 pub mod search;
 pub mod sweep;
 pub mod verify;
+pub mod wait;
 
 use crate::error::Result;
 use crate::layout::classify;

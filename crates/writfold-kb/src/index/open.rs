@@ -4,7 +4,7 @@
 use super::place::{self, Place};
 use super::{
     IndexState, Opened, Pin, Snapshot, build, build_file, busy, inputs, listed, lock, observe,
-    refresh, schema, unpinned, verify, walk,
+    refresh, schema, unpinned, verify, wait, walk,
 };
 use crate::error::{KbError, Result};
 use crate::workspace::{Repo, Workspace};
@@ -122,18 +122,18 @@ pub(crate) fn building(place: &Place, what: &str, ready: &dyn Fn() -> bool) -> R
 }
 
 /// A hook found no index it can use. It builds none: it waits
-/// [`busy::BRIEF_WAIT`] for a builder ([`busy::brief`]), and then says who
+/// [`busy::BRIEF_WAIT`] for a builder ([`wait::brief`]), and then says who
 /// builds, or that there is no index. `Ok` when the pointer names an
 /// index by then.
 fn unbuilt(place: &Place, there: &dyn Fn() -> bool) -> Result<()> {
-    let (wait, began) = (busy::brief(), std::time::Instant::now());
-    let watched = lock::watch(&place.build_lock(), wait, there);
-    busy::spend(began.elapsed());
+    let (brief, began) = (wait::brief(), std::time::Instant::now());
+    let watched = lock::watch(&place.build_lock(), brief, there);
+    wait::spend(began.elapsed());
     match watched {
         lock::Watched::Ready => Ok(()),
         lock::Watched::Held(holder) => Err(KbError::Building {
             holder,
-            waited: wait,
+            waited: brief,
         }),
         lock::Watched::Free if there() => Ok(()),
         lock::Watched::Free => Err(KbError::NoIndex {
@@ -195,7 +195,7 @@ fn stored(
             Err(error) => return Err(error),
         };
         // A write waited briefly; the answer's reads wait as readers do.
-        busy::reads_wait(&conn, ws.hook)?;
+        wait::reads_wait(&conn, ws.hook)?;
         return Ok(match outcome {
             refresh::Outcome::Current => {
                 Stored::Use(opened(conn, snapshot.pin.clone(), IndexState::Fresh))
@@ -467,7 +467,7 @@ enum Existing {
 
 /// The index at `file` when it was built by this schema and extractor,
 /// on a connection whose reads wait as a command's or as a `hook`'s
-/// ([`busy::reads_wait`]). A busy one is an error, never a reason to
+/// ([`wait::reads_wait`]). A busy one is an error, never a reason to
 /// rebuild ([`busy`]).
 fn existing(file: &Path, hook: bool) -> Result<Existing> {
     let conn = match connect(file) {
@@ -475,7 +475,7 @@ fn existing(file: &Path, hook: bool) -> Result<Existing> {
         Err(_) if !file.exists() => return Ok(Existing::Gone),
         Err(error) => return Err(error),
     };
-    busy::reads_wait(&conn, hook)?;
+    wait::reads_wait(&conn, hook)?;
     let read = |key: &str| -> rusqlite::Result<Option<String>> {
         conn.query_row("SELECT value FROM meta WHERE key = ?1", [key], |r| r.get(0))
             .optional()
