@@ -28,15 +28,15 @@
 //!   one plain argv and nothing else.
 //! - `session_clears_no_write_or_outside`, `child_cover_narrows`: the rungs
 //!   a session's approvals clear, and what of them a child gets.
-//! - `work_never_secret`, `work_never_holds`, `work_only_by_operator`,
-//!   `work_cover_subset`: which folder may be a work folder, who makes one,
-//!   and what it covers (#1292).
 //! - `approval_meets_nothing`, `passed_owed_not_settled`: an owed step the
 //!   operator allowed once stays owed until its rule passes by itself.
 use super::grants::Grants;
+
+mod work;
 use super::run::Approved;
 use crate::guard::{Decision, combine};
 use alloc::vec::Vec;
+pub use work::{WorkBy, WorkPlace, covers_work, grants_work, workable};
 
 /// How much the operator is asked.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -238,83 +238,6 @@ pub fn covers_folders(granted: &[Vec<u64>], asked: &[Folder]) -> bool {
     let mut index = 0;
     while index < asked.len() {
         if !covered(granted, &asked[index]) {
-            all = false;
-        }
-        index += 1;
-    }
-    all
-}
-
-/// What the host found about a folder that is to be a work folder: a
-/// second folder treated as the work tree (#1292). The root holds the work
-/// tree, so it is never one.
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub struct WorkPlace {
-    /// It is the home folder or holds it.
-    pub holds_home: bool,
-    /// It holds the work tree.
-    pub holds_tree: bool,
-    /// It is, holds or lies under a place a sign-in is kept.
-    pub sign_in: bool,
-    /// It is or lies under a tool root.
-    pub tool_root: bool,
-}
-
-/// Who says a folder is to be a work folder.
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub enum WorkBy {
-    /// `--work` at start.
-    Flag,
-    /// `/work` in the composer.
-    Typed,
-    /// The box of a call that named the folder to write.
-    Box,
-    /// A project's file.
-    Project,
-    /// The model's call.
-    Call,
-}
-
-/// Whether a folder may be a work folder at all.
-pub fn workable(place: WorkPlace) -> bool {
-    if place.holds_home || place.holds_tree {
-        return false;
-    }
-    !place.sign_in && !place.tool_root
-}
-
-/// Whether a folder becomes a work folder: only the operator makes one, by
-/// the flag, the command, or the box's answer for the session.
-pub fn grants_work(by: WorkBy, answer: Option<Answer>, place: WorkPlace) -> bool {
-    if !workable(place) {
-        return false;
-    }
-    match by {
-        WorkBy::Flag | WorkBy::Typed => true,
-        WorkBy::Box => match answer {
-            Some(Answer::Session) => true,
-            Some(Answer::Once | Answer::Refuse) | None => false,
-        },
-        WorkBy::Project | WorkBy::Call => false,
-    }
-}
-
-/// Whether this folder is a work folder or lies in one.
-fn in_work(granted: &[Vec<u64>], folder: &Folder) -> bool {
-    let held = within(granted, &folder.path);
-    if folder.secret { false } else { held }
-}
-
-/// Whether the session's work folders cover every folder a call names, for
-/// reading and for writing. A call that names none is not covered.
-pub fn covers_work(granted: &[Vec<u64>], asked: &[Folder]) -> bool {
-    if asked.is_empty() {
-        return false;
-    }
-    let mut all = true;
-    let mut index = 0;
-    while index < asked.len() {
-        if !in_work(granted, &asked[index]) {
             all = false;
         }
         index += 1;

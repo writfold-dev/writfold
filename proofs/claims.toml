@@ -691,36 +691,36 @@ mutants = ["approval-declared-compound"]
 
 [[claim]]
 crate = "writfold-core"
-file = "crates/writfold-core/src/native/approval.rs"
+file = "crates/writfold-core/src/native/approval/work.rs"
 function = "workable"
-lean = "writfold_core.native.approval.workable"
+lean = "writfold_core.native.approval.work.workable"
 theorems = ["Writfold.Core.Conform.approval_workable_implements"]
 total = "Writfold.Core.Conform.approval_workable_implements"
 mutants = ["approval-work-holds-tree"]
 
 [[claim]]
 crate = "writfold-core"
-file = "crates/writfold-core/src/native/approval.rs"
+file = "crates/writfold-core/src/native/approval/work.rs"
 function = "grants_work"
-lean = "writfold_core.native.approval.grants_work"
+lean = "writfold_core.native.approval.work.grants_work"
 theorems = ["Writfold.Core.Conform.approval_grants_work_implements"]
 total = "Writfold.Core.Conform.approval_grants_work_implements"
 mutants = ["approval-work-box-once"]
 
 [[claim]]
 crate = "writfold-core"
-file = "crates/writfold-core/src/native/approval.rs"
+file = "crates/writfold-core/src/native/approval/work.rs"
 function = "in_work"
-lean = "writfold_core.native.approval.in_work"
+lean = "writfold_core.native.approval.work.in_work"
 theorems = ["Writfold.Core.Conform.approval_in_work_implements"]
 total = "Writfold.Core.Conform.approval_in_work_implements"
 mutants = ["approval-work-secret"]
 
 [[claim]]
 crate = "writfold-core"
-file = "crates/writfold-core/src/native/approval.rs"
+file = "crates/writfold-core/src/native/approval/work.rs"
 function = "covers_work"
-lean = "writfold_core.native.approval.covers_work"
+lean = "writfold_core.native.approval.work.covers_work"
 theorems = ["Writfold.Core.Conform.approval_covers_work_implements", "Writfold.Core.Conform.approval_covers_work_loop_spec"]
 total = "Writfold.Core.Conform.approval_covers_work_implements"
 subsumes = ["TAU-N001", "TAU-P003"]

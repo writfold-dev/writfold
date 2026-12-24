@@ -37,19 +37,8 @@ inductive native.approval.Reach where
 | Network : native.approval.Reach
 | Outside : native.approval.Reach
 
-/-- [writfold_core::native::approval::WorkBy]
-    Source: 'crates/writfold-core/src/native/approval.rs', lines 265:0-276:1
-    Visibility: public -/
-@[discriminant isize]
-inductive native.approval.WorkBy where
-| Flag : native.approval.WorkBy
-| Typed : native.approval.WorkBy
-| Box : native.approval.WorkBy
-| Project : native.approval.WorkBy
-| Call : native.approval.WorkBy
-
 /-- [writfold_core::native::approval::Owed]
-    Source: 'crates/writfold-core/src/native/approval.rs', lines 397:0-404:1
+    Source: 'crates/writfold-core/src/native/approval.rs', lines 320:0-327:1
     Visibility: public -/
 @[discriminant isize]
 inductive native.approval.Owed where

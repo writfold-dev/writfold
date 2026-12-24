@@ -5367,50 +5367,6 @@ secret_never_covered (granted : List (List Nat)) (asked : List Folder) (f : Fold
 - Implemented by: `native.approval.covers_folders`, `native.approval.grantable`
 - Caught by: `approval-law-folder-secret`
 
-### `Calculus.Approval.work_never_holds`
-
-The home folder, a folder that holds it or the work tree (the root holds both), and a tool root are never work folders, whoever asks.
-
-```lean
-work_never_holds (by_ : WorkBy) (a : Option Answer) (p : WorkPlace) (h : p.holdsHome = true ∨ p.holdsTree = true ∨ p.toolRoot = true) : workable p = false ∧ grantsWork by_ a p = false
-```
-
-- Implemented by: `native.approval.grants_work`, `native.approval.workable`
-- Caught by: `approval-law-work-holds-tree`
-
-### `Calculus.Approval.work_never_secret`
-
-A folder that may hold a sign-in is never made a work folder and is never covered by one.
-
-```lean
-work_never_secret : (∀ (by_ : WorkBy) (a : Option Answer) (p : WorkPlace), p.signIn = true → workable p = false ∧ grantsWork by_ a p = false) ∧ (∀ (granted : List (List Nat)) (asked : List Folder) (f : Folder), f ∈ asked → f.secret = true → coversWork granted asked = false)
-```
-
-- Implemented by: `native.approval.covers_work`, `native.approval.grants_work`, `native.approval.workable`
-- Caught by: `approval-law-work-secret`, `approval-law-work-cover`
-
-### `Calculus.Approval.work_only_by_operator`
-
-A work folder comes from the start flag, the composer's command or the box's answer for the session: never from a project's file or a call.
-
-```lean
-work_only_by_operator (by_ : WorkBy) (a : Option Answer) (p : WorkPlace) (h : grantsWork by_ a p = true) : workable p = true ∧ (by_ = .flag ∨ by_ = .typed ∨ (by_ = .box ∧ a = some .session))
-```
-
-- Implemented by: `native.approval.grants_work`
-- Caught by: `approval-law-work-project`
-
-### `Calculus.Approval.work_cover_subset`
-
-A covered folder is a work folder or lies under one, by whole components.
-
-```lean
-work_cover_subset (granted : List (List Nat)) (asked : List Folder) (h : coversWork granted asked = true) : ∀ f ∈ asked, ∃ g ∈ granted, g ≠ [] ∧ ∃ rest, f.path = g ++ rest
-```
-
-- Implemented by: `native.approval.covers_work`
-- Caught by: `approval-law-folder-sibling`, `approval-law-work-cover`
-
 ### `Calculus.Approval.hosts_cover_subset`
 
 Every covered host is a granted host, by equality.
@@ -5531,6 +5487,54 @@ allowed_once_stays_owed (met : Bool) : settled (renew (approve .owing (some .onc
 
 - Implemented by: `native.approval.approve`
 - Caught by: `approval-law-approve-clears`, `approval-law-passed-settles`
+
+## Work folders: only the operator makes one, never of the home folder, a sign-in place or a tool root, and it covers only what lies in it
+
+From `proofs/Calculus/Work.lean`.
+
+### `Calculus.Approval.work_never_holds`
+
+The home folder, a folder that holds it or the work tree (the root holds both), and a tool root are never work folders, whoever asks.
+
+```lean
+work_never_holds (by_ : WorkBy) (a : Option Answer) (p : WorkPlace) (h : p.holdsHome = true ∨ p.holdsTree = true ∨ p.toolRoot = true) : workable p = false ∧ grantsWork by_ a p = false
+```
+
+- Implemented by: `native.approval.work.grants_work`, `native.approval.work.workable`
+- Caught by: `approval-law-work-holds-tree`
+
+### `Calculus.Approval.work_never_secret`
+
+A folder that may hold a sign-in is never made a work folder and is never covered by one.
+
+```lean
+work_never_secret : (∀ (by_ : WorkBy) (a : Option Answer) (p : WorkPlace), p.signIn = true → workable p = false ∧ grantsWork by_ a p = false) ∧ (∀ (granted : List (List Nat)) (asked : List Folder) (f : Folder), f ∈ asked → f.secret = true → coversWork granted asked = false)
+```
+
+- Implemented by: `native.approval.work.covers_work`, `native.approval.work.grants_work`, `native.approval.work.workable`
+- Caught by: `approval-law-work-secret`, `approval-law-work-cover`
+
+### `Calculus.Approval.work_only_by_operator`
+
+A work folder comes from the start flag, the composer's command or the box's answer for the session: never from a project's file or a call.
+
+```lean
+work_only_by_operator (by_ : WorkBy) (a : Option Answer) (p : WorkPlace) (h : grantsWork by_ a p = true) : workable p = true ∧ (by_ = .flag ∨ by_ = .typed ∨ (by_ = .box ∧ a = some .session))
+```
+
+- Implemented by: `native.approval.work.grants_work`
+- Caught by: `approval-law-work-project`
+
+### `Calculus.Approval.work_cover_subset`
+
+A covered folder is a work folder or lies under one, by whole components.
+
+```lean
+work_cover_subset (granted : List (List Nat)) (asked : List Folder) (h : coversWork granted asked = true) : ∀ f ∈ asked, ∃ g ∈ granted, g ≠ [] ∧ ∃ rest, f.path = g ++ rest
+```
+
+- Implemented by: `native.approval.work.covers_work`
+- Caught by: `approval-law-work-cover`
 
 ## The operator queue: an answer takes only the request in front, a raise never displaces the front, answers come in queue order, a request is taken once, an agent's end withdraws only its own
 
@@ -10806,12 +10810,10 @@ historical_events_unchanged {slots : List (α × Bool)} {order : List Nat} (vali
 | `native.approval.covers` | `Calculus.Approval.covers` | `Writfold.Core.Conform.approval_covers_implements` |
 | `native.approval.covers_folders` | `Calculus.Approval.coversFolders` | `Writfold.Core.Conform.approval_covers_folders_implements` |
 | `native.approval.covers_hosts` | `Calculus.Approval.coversHosts` | `Writfold.Core.Conform.approval_covers_hosts_implements` |
-| `native.approval.covers_work` | `Calculus.Approval.coversWork` | `Writfold.Core.Conform.approval_covers_work_implements` |
 | `native.approval.decision` | `Calculus.Approval.Standing.decision` | `Writfold.Core.Conform.approval_decision_implements` |
 | `native.approval.declared` | `Calculus.Approval.declared` | `Writfold.Core.Conform.approval_declared_implements` |
 | `native.approval.effective` | `Calculus.Approval.effective` | `Writfold.Core.Conform.approval_effective_implements` |
 | `native.approval.grantable` | `Calculus.Approval.grantable` | `Writfold.Core.Conform.approval_grantable_implements` |
-| `native.approval.grants_work` | `Calculus.Approval.grantsWork` | `Writfold.Core.Conform.approval_grants_work_implements` |
 | `native.approval.met_after` | `Calculus.Approval.metAfter` | `Writfold.Core.Conform.approval_met_after_implements` |
 | `native.approval.need` | `Calculus.Approval.need` | `Writfold.Core.Conform.approval_need_implements` |
 | `native.approval.project_ok` | `Calculus.Approval.projectOk` | `Writfold.Core.Conform.approval_project_ok_implements` |
@@ -10820,7 +10822,9 @@ historical_events_unchanged {slots : List (α × Bool)} {order : List Nat} (vali
 | `native.approval.settle` | `Calculus.Approval.settle` | `Writfold.Core.Conform.approval_settle_implements` |
 | `native.approval.settled` | `Calculus.Approval.settled` | `Writfold.Core.Conform.approval_settled_implements` |
 | `native.approval.standing` | `Calculus.Approval.standing` | `Writfold.Core.Conform.approval_standing_implements` |
-| `native.approval.workable` | `Calculus.Approval.workable` | `Writfold.Core.Conform.approval_workable_implements` |
+| `native.approval.work.covers_work` | `Calculus.Approval.coversWork` | `Writfold.Core.Conform.approval_covers_work_implements` |
+| `native.approval.work.grants_work` | `Calculus.Approval.grantsWork` | `Writfold.Core.Conform.approval_grants_work_implements` |
+| `native.approval.work.workable` | `Calculus.Approval.workable` | `Writfold.Core.Conform.approval_workable_implements` |
 | `native.asked.count_ok` | `Calculus.Asked.countOk` | `Writfold.Core.Conform.asked_count_ok_implements` |
 | `native.asked.keeps` | `Calculus.Asked.keeps` | `Writfold.Core.Conform.asked_keeps_implements` |
 | `native.asked.pick_ok` | `Calculus.Asked.pickOk` | `Writfold.Core.Conform.asked_pick_ok_implements` |
@@ -11205,10 +11209,10 @@ and the theorem that says what the absent key does.
 | `miss.accept` | whether an accepted alias proposal writes: miss::propose (linked) rechecked, under the target's pin, by cases over the owner (apply_iff, retry_iff) |
 | `miss.found` | the scan of the first five hits inside miss::propose, linked through it (found_spec) |
 | `native.approval.covered` | one folder of covers_folders; proved by approval_covered_implements |
-| `native.approval.in_work` | one folder of covers_work; proved by approval_in_work_implements |
 | `native.approval.named` | host equality over the grant; proved inside covers_hosts_implements (approval_named_loop_spec) |
 | `native.approval.prefix` | whether a session approval's words begin a command, covers' word comparison; proved inside covers_implements (approval_prefix_implements) |
 | `native.approval.within` | whether a path is a granted folder or lies under one by whole components; proved inside covers_folders_implements (approval_within_loop_spec) |
+| `native.approval.work.in_work` | one folder of covers_work; proved by approval_in_work_implements |
 | `native.asked.FEWEST_OPTIONS` | the fewest options an ask offers (2); shape compares against it and shape_bounds states the value |
 | `native.asked.MAX_QUESTION` | the longest question of an ask (300); shape compares against it and shape_bounds states the value |
 | `native.asked.MOST_OPTIONS` | the most options an ask offers (4); shape compares against it and shape_bounds states the value |

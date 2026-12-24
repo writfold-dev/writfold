@@ -517,25 +517,25 @@ theorem = "Writfold.Core.Conform.approval_covers_folders_implements"
 laws = ["Calculus.Approval.folders_cover_subset", "Calculus.Approval.folders_cover_read_only", "Calculus.Approval.secret_never_covered"]
 
 [[link]]
-function = "native.approval.workable"
+function = "native.approval.work.workable"
 implements = "Calculus.Approval.workable"
 theorem = "Writfold.Core.Conform.approval_workable_implements"
 laws = ["Calculus.Approval.work_never_holds", "Calculus.Approval.work_never_secret"]
 
 [[link]]
-function = "native.approval.grants_work"
+function = "native.approval.work.grants_work"
 implements = "Calculus.Approval.grantsWork"
 theorem = "Writfold.Core.Conform.approval_grants_work_implements"
 laws = ["Calculus.Approval.work_only_by_operator", "Calculus.Approval.work_never_holds", "Calculus.Approval.work_never_secret"]
 
 [[link]]
-function = "native.approval.covers_work"
+function = "native.approval.work.covers_work"
 implements = "Calculus.Approval.coversWork"
 theorem = "Writfold.Core.Conform.approval_covers_work_implements"
 laws = ["Calculus.Approval.work_cover_subset", "Calculus.Approval.work_never_secret"]
 
 [[out]]
-function = "native.approval.in_work"
+function = "native.approval.work.in_work"
 why = "one folder of covers_work; proved by approval_in_work_implements"
 
 [[link]]
@@ -595,11 +595,11 @@ type = "native.approval.Answer"
 why = "what the operator said to a question, recorded in the journal and never a KB word; answerOf maps all three"
 
 [[local]]
-type = "native.approval.WorkPlace"
+type = "native.approval.work.WorkPlace"
 why = "what the host found about a folder that is to be a work folder; workPlaceOf maps it"
 
 [[local]]
-type = "native.approval.WorkBy"
+type = "native.approval.work.WorkBy"
 why = "who says a folder is to be a work folder, known to the host and never a stored word; workByOf maps all five"
 
 [[local]]
