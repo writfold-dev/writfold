@@ -125,9 +125,9 @@ fn what_runs_is_what_the_words_name() -> TestResult {
     }
     let run = tool("plainrun")?;
     // Without a shell the `$` of a word never expands, and with one it does.
-    let plain = run.run(&call("echo a b", serde_json::json!({})), &mut |_| {});
+    let plain = run.run_given(&call("echo a b", serde_json::json!({})), &mut |_| {});
     assert!(plain.text.starts_with("a b\n"), "{}", plain.text);
-    let shell = run.run(&call("echo $((1+2))", serde_json::json!({})), &mut |_| {});
+    let shell = run.run_given(&call("echo $((1+2))", serde_json::json!({})), &mut |_| {});
     assert!(shell.text.starts_with("3\n"), "{}", shell.text);
     Ok(())
 }

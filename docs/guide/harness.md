@@ -184,7 +184,12 @@ call (`reach_within_approval`); an open run only when the call asked for
 did not ask for `outside` runs contained or not at all, so a machine
 without bubblewrap never turns `run` into an open run
 (`contained_when_not_asked`). A call never widens by itself: a refusal
-names the next rung in its `next:` line. The box shows the command, the agent's
+names the next rung in its `next:` line. What is held is the asking agent's
+own, at the moment the call is let go (#1202): a child without write does not
+write, nor does an agent whose shared tree a child holds, and a child without
+the network does not reach it under a standing that covers the session. The
+operator's yes in the box for that exact call still counts; the box names the
+asking agent. The box shows the command, the agent's
 `why` as its words, the rung asked for, the folders named, what the rung adds
 and what the command would have had without it. The operator's approval is the
 box's answer (once, or for the session by command prefix, ticked under *Wider than this call* and sent only with Yes); the engine
@@ -737,7 +742,7 @@ Beside the tokens read from the provider's cache, the Session tab says their sha
 
 **What goes back to the provider.** Each response's own output items, its reasoning among them, are sent back as they came with the next request, so the model goes on from its reasoning and the request starts with the one before it, byte for byte. The reasoning is encrypted by the provider: Writfold keeps it in the session's journal, never shows it, leaves it out of a `--record` recording, and sends it only to the provider, account and model that made it. After `/model` or a different sign-in those items are dropped and a row says `cache break`; a cut and a rewind also start anew. If the provider refuses an item, the row says so and the request is sent once more without them. A child starts with none of its parent's.
 
-`↑` `↓` or `j` `k`, PgUp, PgDn, `g`, `G` and the wheel scroll when the screen is short. `Esc`, `q` or `Ctrl+C` go back. Nothing you type there reaches the prompt. When an agent needs your answer the screen closes and shows the box. `--prompt /usage` prints the Session tab's rows. No price is shown. On a ChatGPT plan the Session tab names the page where OpenAI shows and limits your use, and repeats what the provider said if it refused a request for the limit.
+`↑` `↓` or `j` `k`, PgUp, PgDn, `g`, `G` and the wheel scroll when the screen is short. `Esc`, `q` or `Ctrl+C` go back. Nothing you type there reaches the prompt. When an agent needs your answer the screen closes and shows the box. `--prompt /usage` prints the Session tab's rows. It is a reading, not a turn: `--session ID` may name any session, a person's or one that is running, and nothing of it is written ([earlier sessions](#earlier-sessions)). No price is shown. On a ChatGPT plan the Session tab names the page where OpenAI shows and limits your use, and repeats what the provider said if it refused a request for the limit.
 
 **What is left.** A row a window: the share **left**, a meter that empties as you use it, and when it starts again (`resets today 17:32`, `resets Fri 25 Dec 14:02`), then the resets you have saved and your credits, as far as each was stated. A saved reset that expires within a week says its time too (`expires Sat 26 Dec 06:10`), one further off the day alone. `weekly` is a window of seven days, and a window with a length of another kind is named by it (`5 hours`, `monthly`). The row above them says who stated the numbers and when. Nothing is guessed: `100% left` is said only when nothing was used, `0% left` only when all was, a window whose reset time has passed says so and draws no meter, and with no statement there is no number at all.
 
@@ -933,7 +938,7 @@ Where you see it:
 
 ### Earlier sessions
 
-`writfold --resume` goes on with the last session of this work tree, and `--resume ID` with that one. A turn run with `--prompt` has no operator: it goes on only with a session no person opened, and stops with exit 2 for any other; next: start a new one. A bare `--resume` stays on its side, so yours opens the last session you had. `/resume` marks a program's session `(by a program)`; once you open one you are told, and no program continues it. In a session, `/resume` lists them, the last written first: the ID, when it was last written, how many prompts, how it ended and the first prompt. Type to filter by ID or prompt.
+`writfold --resume` goes on with the last session of this work tree, and `--resume ID` with that one. A turn run with `--prompt` has no operator: it goes on only with a session no person opened, and stops with exit 2 for any other; next: start a new one. `--prompt /usage` is no turn and is not held to this: it reads the session's journal without opening it and prints the usage alone, no prompt, path or approval. A bare `--resume` stays on its side, so yours opens the last session you had. `/resume` marks a program's session `(by a program)`; once you open one you are told, and no program continues it. In a session, `/resume` lists them, the last written first: the ID, when it was last written, how many prompts, how it ended and the first prompt. Type to filter by ID or prompt.
 
 A session that cannot be opened is listed with the reason: it is open in another terminal, or its journal is damaged. One session has one terminal: a second start on the same ID is refused until the first has left. A killed process leaves nothing locked.
 

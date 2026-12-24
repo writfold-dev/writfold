@@ -8,7 +8,7 @@ use crate::{
     engine::Engine,
     event::{Command, Event, View},
     port::{Asked, Journal, Model, Policy, Tools},
-    tool::{Call, Coverage, Outcome, Receipt, Status},
+    tool::{Call, Coverage, Outcome, Receipt, Rights, Status},
 };
 use std::collections::VecDeque;
 
@@ -50,7 +50,7 @@ pub struct Driver {
     /// Calls the engine let go that have not run yet. A call runs in the
     /// next step, so what the screen is told of its start is out first
     /// (#871).
-    runs: VecDeque<(Call, bool)>,
+    runs: VecDeque<(Call, bool, Rights)>,
     /// What an event applied beside running work asked for (`aside`).
     held: Vec<Command>,
     /// The last time sampled that the engine was not given.
@@ -143,8 +143,8 @@ impl Driver {
             self.carry_out(command, ports, &mut shown);
         }
         let stopped = matches!(self.queue.front(), Some(Event::Interrupt { .. }));
-        if !stopped && let Some((call, cleared)) = self.runs.pop_front() {
-            self.run((&call, cleared), engine, ports, aside);
+        if !stopped && let Some((call, cleared, rights)) = self.runs.pop_front() {
+            self.run((&call, cleared, rights), engine, ports, aside);
             return Some(shown);
         }
         let Some(event) = self.queue.pop_front() else {
@@ -286,8 +286,8 @@ impl Driver {
                 }
             }
             Command::Dispatch { permit } => {
-                self.runs
-                    .push_back((permit.call().clone(), permit.cleared()));
+                let run = (permit.call().clone(), permit.cleared(), permit.rights());
+                self.runs.push_back(run);
             }
             Command::Cancel { call } if self.waits(&call) => {}
             Command::Cancel { call } => {
@@ -302,7 +302,7 @@ impl Driver {
     /// and has no intent on record.
     fn waits(&mut self, call: &Call) -> bool {
         let before = self.runs.len();
-        self.runs.retain(|(waiting, _)| waiting.id != call.id);
+        self.runs.retain(|(waiting, ..)| waiting.id != call.id);
         let waited = self.runs.len() < before;
         if waited {
             self.push(Event::ToolReturned {
@@ -315,7 +315,7 @@ impl Driver {
 
     fn run(
         &mut self,
-        (call, cleared): (&Call, bool),
+        (call, cleared, rights): (&Call, bool, Rights),
         engine: &mut Engine,
         ports: &mut Ports<'_>,
         aside: Option<&mut Aside<'_>>,
@@ -336,6 +336,7 @@ impl Driver {
         let outcome = match tools.find(&call.tool) {
             // A tool whose declared kind is not the call's kind does not run.
             Some(tool) if tool.kind() == call.kind => {
+                tool.rights(call, rights);
                 if cleared {
                     tool.approve(call);
                 }

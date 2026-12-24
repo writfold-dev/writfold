@@ -118,6 +118,12 @@ writfold-agent --write --requests 60 --seconds 1800 --prompt - <task.md
   `asked` (below).
 - `--resume ID` and `--session ID` go on with a session, as today, when the
   law below allows it.
+- `--prompt /usage` is a reading, not a sitting, so the law is not asked and
+  does not change. It prints the usage of the session named, whoever sat at
+  it, and nothing else of it: no prompt, path or approval. It reads the
+  journal without opening it: no lock, nothing written or reconciled, nothing
+  run; a line a live session is still writing is left out, and a journal that
+  cannot be read is exit 2 naming the file.
 - A program's sitting always gets a run of its own: it never attaches to the
   run that is current in the work tree, so its checkpoints and receipts are
   not mixed into a person's.
