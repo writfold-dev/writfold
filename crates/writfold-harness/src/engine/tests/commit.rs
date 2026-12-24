@@ -13,6 +13,7 @@ const MAIN: AgentId = AgentId::MAIN;
 
 fn plan(branch: &str) -> PlannedCommit {
     PlannedCommit {
+        folder: None,
         branch: Some(branch.into()),
         fresh: None,
         parent: Some("4f2a91c0".into()),
@@ -245,6 +246,19 @@ fn a_commit_or_add_typed_into_run_is_refused_before_any_box() {
             "{command}: {out:?}"
         );
     }
+}
+
+#[test]
+fn in_open_a_commit_typed_into_run_runs() {
+    let mut engine = engine(Standing::Held);
+    engine.step(Event::AllowOpen { keep: false });
+    engine.step(Event::Mode(writfold_core::native::approval::Mode::Open));
+    let out = judged(
+        &mut engine,
+        want("run", Kind::Shell, "git commit -m done"),
+        Verdict::pass(),
+    );
+    assert!(dispatched(&out), "{out:?}");
 }
 
 #[test]

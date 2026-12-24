@@ -3,6 +3,7 @@
 //! decision is the proved `native::run::could`; what was bound writable is
 //! the host's, and said here.
 use super::*;
+use crate::{roots::Roots, work::Session};
 use std::path::Path;
 
 /// What one command changed, sorted.
@@ -23,6 +24,27 @@ pub(super) struct Observed {
     pub why: unknown::Why,
 }
 
+/// A work folder and what it held before the command.
+pub(super) type Before = (PathBuf, Arc<inventory::Inventory>);
+
+/// One command's changes over two places, judged as one: the worse word
+/// stands, and counts add up.
+fn worse(one: Attribution, other: Attribution) -> Attribution {
+    use Attribution::{Beside, Changed, Clean, Unknown, Violation};
+    match (one, other) {
+        (Violation, _) | (_, Violation) => Violation,
+        (Unknown, _) | (_, Unknown) => Unknown,
+        // Under a command that was not contained nothing is its own.
+        (Beside(a), Beside(b) | Changed(b)) | (Changed(a), Beside(b)) => {
+            Beside(a.saturating_add(b))
+        }
+        (Beside(n), Clean) | (Clean, Beside(n)) => Beside(n),
+        (Changed(a), Changed(b)) => Changed(a.saturating_add(b)),
+        (Changed(n), Clean) | (Clean, Changed(n)) => Changed(n),
+        (Clean, Clean) => Clean,
+    }
+}
+
 /// How the command was bound: the facts `bwrap` was given.
 #[derive(Clone, Copy)]
 pub(super) struct Mounts<'a> {
@@ -32,6 +54,15 @@ pub(super) struct Mounts<'a> {
     pub write: bool,
     /// The folders it asked to write by name.
     pub folders: &'a [PathBuf],
+}
+
+impl Mounts<'_> {
+    fn ran(&self) -> Ran {
+        match self.contained {
+            true => Ran::Contained,
+            false => Ran::Open,
+        }
+    }
 }
 
 /// Whether the reserved `path` was bound read-only: the sandbox binds only
@@ -92,6 +123,7 @@ impl Run {
         &self,
         at: Mounts<'_>,
         (before, cached): (&Arc<inventory::Inventory>, bool),
+        beside: Vec<Before>,
         cut: bool,
         call: CallId,
     ) -> Observed {
@@ -113,14 +145,26 @@ impl Run {
             |half: Vec<(PathBuf, &Landed)>| half.into_iter().map(|(path, _)| path).collect();
         let (own, elsewhere): (Vec<PathBuf>, Vec<PathBuf>) = (paths(own), paths(elsewhere));
         let unowned = cached && !own.is_empty();
-        let exact = before.complete && after.complete && !cut && !unowned;
-        self.seen.shell_changed(call, (at.tree, &own), exact);
-        let judged = |places: &[Landed], exact| attribute(places, exact, at.write, at.contained);
-        let attributed = match unowned {
+        let mut exact = before.complete && after.complete && !cut && !unowned;
+        let ran = at.ran();
+        let judged = |places: &[Landed], exact| attribute(places, exact, at.write, ran);
+        let mut attributed = match unowned {
             true => judged(&[], false),
             false => judged(&places, exact),
         }
         .own;
+        let mut own: Vec<PathBuf> = own;
+        let (mut elsewhere, mut absolute) = (elsewhere, Vec::new());
+        absolute.extend(own.iter().map(|path| at.tree.join(path)));
+        for folder in beside {
+            let found = self.beside(at, folder, cut);
+            exact &= found.exact;
+            attributed = worse(attributed, found.attributed);
+            absolute.extend(found.own.iter().cloned());
+            own.extend(found.own);
+            elsewhere.extend(found.elsewhere);
+        }
+        (self.seen).shell_changed(call, (at.tree, &absolute), exact);
         Observed {
             why: unknown::Why::of(before, &after, cut),
             attributed,
@@ -131,4 +175,92 @@ impl Run {
             cached,
         }
     }
+
+    /// The work folders this command is given: one that is gone or may no
+    /// longer be one is lost, and the command still runs (#1293).
+    pub(super) fn work_now(&self, home: Option<&Path>, roots: &Roots) -> Vec<PathBuf> {
+        let session = Session {
+            tree: &self.tree,
+            kb: &self.kb,
+            home,
+            roots,
+        };
+        for folder in self.work.list() {
+            if crate::work::stale(&folder, session) {
+                self.work.lose(&folder);
+            }
+        }
+        self.work.list()
+    }
+
+    /// What each work folder holds before a command that may write, and in
+    /// `more.keep` the repositories in them, which stay read-only. A folder
+    /// too big to look through is lost, and not bound.
+    pub(super) fn folders_before(
+        &self,
+        more: &mut sandbox::Folders,
+        kb: &Path,
+        writes: bool,
+    ) -> Vec<Before> {
+        let mut held = Vec::new();
+        for folder in more.work.clone().into_iter().filter(|_| writes) {
+            let (before, _) = self.known.before((&folder, kb), self.seen.writes(), false);
+            let repos = repos::of(&folder, &before);
+            if repos.cut {
+                self.work.lose(&folder);
+                more.work.retain(|kept| *kept != folder);
+                continue;
+            }
+            more.keep.extend(repos.keep);
+            self.known.digests.before(&folder, &before);
+            held.push((folder, before));
+        }
+        held
+    }
+
+    /// Say in a result which work folders were lost before the command.
+    pub(super) fn lost_note(&self, text: &mut String) {
+        for folder in self.work.pending() {
+            text.push_str(&format!("\nno longer a work folder: {folder}"));
+        }
+    }
+
+    /// The same over one work folder, its paths told whole.
+    fn beside(&self, at: Mounts<'_>, (folder, before): Before, cut: bool) -> Beside {
+        let at = Mounts {
+            tree: &folder,
+            ..at
+        };
+        let after = inventory::take_after(&folder, at.kb, &before);
+        let mut changed = inventory::changed(&before, &after);
+        (self.known.digests).unchanged(&folder, (&before, &after), &mut changed);
+        for path in &changed {
+            self.seen.moved(&folder.join(path));
+        }
+        let places: Vec<Landed> = (changed.iter())
+            .map(|path| place(path, &at, (&before, &after)))
+            .collect();
+        let exact = before.complete && after.complete && !cut;
+        let mut own = Vec::new();
+        let mut elsewhere = Vec::new();
+        for (path, landed) in changed.iter().zip(&places) {
+            match could(at.contained, at.write, *landed) {
+                true => own.push(folder.join(path)),
+                false => elsewhere.push(folder.join(path)),
+            }
+        }
+        Beside {
+            attributed: attribute(&places, exact, at.write, at.ran()).own,
+            own,
+            elsewhere,
+            exact,
+        }
+    }
+}
+
+struct Beside {
+    attributed: Attribution,
+    own: Vec<PathBuf>,
+    elsewhere: Vec<PathBuf>,
+    exact: bool,
 }

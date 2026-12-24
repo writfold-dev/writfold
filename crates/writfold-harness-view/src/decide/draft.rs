@@ -1,6 +1,9 @@
 //! What the box holds for one request: its focused row, what is ticked and
 //! typed, how far its command was read, and the answer kept for Review.
 use super::{FIRST_WORDS, Reply, WINDOW};
+
+/// The rows one notch of the wheel moves a command.
+const NOTCH: usize = 3;
 use crate::scene::AskRow;
 use writfold_harness::{event::Answer, id::RequestId, question::Choice};
 
@@ -44,10 +47,16 @@ pub fn rows(ask: &AskRow) -> Vec<Row> {
     if lasting(ask) {
         rows.push(Row::Wider);
     }
-    if !ask.detail.offered.is_empty() {
+    if offers_folders(ask) {
         rows.push(Row::Folders);
     }
     rows
+}
+
+/// Whether the box has folders a yes can keep: to show read-only, or to
+/// work in (#1293).
+pub fn offers_folders(ask: &AskRow) -> bool {
+    !ask.detail.offered.is_empty() || !ask.detail.work.is_empty()
 }
 
 /// Whether this is the host's question whose yes widens what commands see
@@ -78,8 +87,10 @@ pub struct Draft {
     /// "These folders" is ticked.
     pub folders: bool,
     pub scroll: usize,
-    /// How many rows the command takes, as last laid out.
+    /// How many rows the command takes, as last laid out, and how many of
+    /// them the screen has room for.
     pub(super) total: usize,
+    pub(super) window: usize,
     /// The command's last row has been on screen.
     pub seen_end: bool,
     /// The tab has been on screen.
@@ -110,6 +121,7 @@ impl Draft {
             folders: false,
             scroll: 0,
             total: 0,
+            window: WINDOW,
             seen_end: ask.question.is_some(),
             seen: false,
             kept: None,
@@ -133,19 +145,44 @@ impl Draft {
         self.row(ask) == Some(Row::Say)
     }
 
-    /// The command takes `total` rows at this width.
-    pub fn laid(&mut self, total: usize) {
-        self.total = total;
-        self.scroll = self.scroll.min(total.saturating_sub(WINDOW));
-        if self.scroll.saturating_add(WINDOW) >= total {
-            self.seen_end = true;
-        }
+    /// The command takes `total` rows and `window` of them show. Whether
+    /// that brought its last row on screen for the first time.
+    pub(super) fn laid(&mut self, total: usize, window: usize) -> bool {
+        (self.total, self.window) = (total, window);
+        self.scroll = self.scroll.min(total.saturating_sub(window));
+        self.shown_to(self.scroll.saturating_add(window))
     }
 
-    pub(super) fn scrolled(&mut self, by: isize) {
-        let most = self.total.saturating_sub(WINDOW);
-        self.scroll = self.scroll.saturating_add_signed(by).min(most);
-        self.laid(self.total);
+    /// The command was on screen up to row `end`: as [`Self::laid`].
+    pub(super) fn shown_to(&mut self, end: usize) -> bool {
+        let first = !self.seen_end && end >= self.total;
+        self.seen_end |= first;
+        first
+    }
+
+    /// Show the next rows of the command, or the ones before: as
+    /// [`Self::laid`].
+    pub(super) fn paged(&mut self, on: bool) -> bool {
+        let to = match on {
+            true => self.scroll.saturating_add(self.window),
+            false => self.scroll.saturating_sub(self.window),
+        };
+        self.scroll = to;
+        self.laid(self.total, self.window)
+    }
+
+    /// [`Self::paged`] by the rows of a notch of the wheel.
+    pub(super) fn rolled(&mut self, down: bool) -> bool {
+        self.scroll = match down {
+            true => self.scroll.saturating_add(NOTCH),
+            false => self.scroll.saturating_sub(NOTCH),
+        };
+        self.laid(self.total, self.window)
+    }
+
+    /// Rows of the command below the window.
+    pub(super) fn unshown(&self) -> usize {
+        (self.total).saturating_sub(self.scroll.saturating_add(self.window))
     }
 
     pub(super) fn toggle(&mut self, index: usize) {
@@ -189,13 +226,13 @@ impl Draft {
             Answer::Once
         };
         let mut reply = self.reply(ask, answer, None);
-        reply.folders = self.folders && !ask.detail.offered.is_empty();
+        reply.folders = self.folders && offers_folders(ask);
         reply
     }
 
     /// How many boxes are ticked.
     pub(super) fn grants(&self, ask: &AskRow) -> usize {
-        let folders = self.folders && !ask.detail.offered.is_empty();
+        let folders = self.folders && offers_folders(ask);
         // At most 2, so nothing saturates.
         usize::from(self.ticked && lasting(ask)).saturating_add(usize::from(folders))
     }

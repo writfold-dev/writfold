@@ -9,7 +9,9 @@ starts on No; a key typed before it takes keys answers nothing and stays in
 the prompt; over that draft a letter only moves; moving answers nothing;
 answers are kept, and nothing is sent before Submit on Review; a long
 command cannot be allowed before its last row was shown; an escaped command
-is shown as text; Other carries its words. Exits 1 on the first failure.
+is shown as text; Other carries its words. Then a script of 40 lines at 80x24
+and at 120x50: Up, Down and Enter mean what they mean on a short command, and
+no yes is taken before the last row (#1309). Exits 1 on the first failure.
 """
 import os
 import subprocess
@@ -100,14 +102,12 @@ expect(answers() == [] and focused('4  [ ] This command'), 'Down reaches the wid
 keys('Escape')
 expect(answers() == [] and shown('1 of 4 answered'), 'Esc keeps No; nothing is sent')
 expect(shown('--features some-long-feature'), 'the next tab is the long command')
-keys('y', 'Enter')
-expect(shown('1 of 4 answered') or shown('2 of 4 answered'), 'the long command is open or refused')
-if shown('2 of 4 answered'):
-    keys('Left')  # Enter was on No: go back and allow it
-keys(*['Down'] * 8)
+expect(shown('asked each time, unless you answer for this command'), 'and how often it asks')
+expect(not shown('after the last row'), 'on 40 rows of screen the whole of it is shown')
 keys('y', 'Enter')
 expect(shown('2 of 4 answered') and answers() == [], 'after reading it, Yes is kept')
 expect(shown('\\x1b[2J') and shown('\\u{202e}'), 'a command is shown with its control characters escaped')
+expect(shown('instead  make ~/src/harbor-sdk a work folder'), 'an outside box says what would do instead')
 keys('o')
 text('use git stash')
 keys('Enter')
@@ -118,7 +118,7 @@ expect(shown('4 answers are ready. Nothing has been sent.') and answers() == [],
 for _ in range(40):  # a Review taller than the terminal is read to its end
     if not shown('before you can submit'):
         break
-    keys('Down')
+    keys('NPage')
 keys('Enter')
 got = answers()
 expect(len(got) == 4, 'Submit sends the four')
@@ -127,5 +127,63 @@ expect(got[2].startswith('3 Refuse') and 'use git stash' in got[2], 'the words g
 expect(got[3] == '4 chose Picks([2])', 'and the pick with the question')
 expect(not shown('Review'), 'no box is left')
 expect(any('❯ To' in l and ' y' in l for l in screen()), 'the draft typed before the box came back with the prompt')
+tmux('kill-server')
+# The same rows on a narrow terminal, where they wrap.
+os.remove(LOG)
+tmux('new-session', '-d', '-x', '60', '-y', '40', AGENT, '--load-live', '90', '--load-decide', LOG)
+wait_for('Review')
+time.sleep(1.2)
+expect(shown('asked each time, unless you answer for this') and shown('│           command'), 'at 60 columns the scope row wraps whole')
+keys('Right', 'Right')
+expect(shown('instead  make ~/src/harbor-sdk a work folder'), 'and the instead row is shown')
+tmux('kill-server')
+
+
+def a_script(width, height):
+    """A 40-line here-document as the open request, on a screen of this size."""
+    os.environ['WRITFOLD_LOAD_SCRIPT'] = '40'
+    if os.path.exists(LOG):
+        os.remove(LOG)
+    time.sleep(0.5)  # the server killed before may still be leaving its socket
+    tmux('new-session', '-d', '-x', width, '-y', height, AGENT, '--load-live', '90', '--load-decide', LOG)
+    wait_for('Review')
+    time.sleep(1.2)
+    keys('Right')
+    time.sleep(0.6)
+
+
+def rows_shown():
+    return sum('step_' in line for line in screen())
+
+
+for width, height in [('80', '24'), ('120', '50')]:
+    size = f'{width}x{height}'
+    a_script(width, height)
+    expect(focused('2  No') and shown('after the last row'), f'{size}: Yes says why it is off')
+    first = rows_shown()
+    expect(first == 5 if height == '24' else first > 12, f'{size}: the window uses the height ({first} rows)')
+    keys('Up')
+    expect(focused('1  Yes'), f'{size}: Up moves to Yes')
+    keys('Down')
+    expect(focused('2  No'), f'{size}: Down moves to No')
+    keys('Up', 'Enter')
+    expect(focused('1  Yes') and not shown('step_01') and not shown('✓ agent-2'), f'{size}: Enter on Yes shows the next rows')
+    presses = 1
+    while shown('after the last row') and presses < 12:
+        keys('Enter')
+        presses += 1
+    expect(shown('step_40') and not shown('✓ agent-2'), f'{size}: {presses} presses reach the last row and answer nothing')
+    keys('Enter')
+    expect(shown('✓ agent-2'), f'{size}: then Enter keeps Yes')
+    tmux('kill-server')
+
+# Read in the pager, the command is read.
+a_script('80', '24')
+keys('C-o')
+keys('G')
+keys('C-o')
+expect(not shown('after the last row'), 'read to its end in the pager, Yes is on')
+keys('y', 'Enter')
+expect(shown('✓ agent-2'), 'and Enter keeps it')
 tmux('kill-server')
 print('decide: all ok')

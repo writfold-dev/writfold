@@ -16,10 +16,10 @@ F|❯ /help       the commands and the keys
  :aaaaaaaaaa
  |  /approvals  the approvals given, with their digests
  :aaaaaaaaaaaa
- |  /model      the model and its effort
- :aaaaaaaa
- |  … 8 more · type to filter
- :ddddddddddddddddddddddddddd
+ |  /mode       how much you are asked: confirm, auto, flow, open
+ :aaaaaaa
+ |  … 10 more · type to filter
+ :dddddddddddddddddddddddddddd
 ######## 100
 == filtered (3 rows)
  |  commands · enter runs · esc closes
@@ -148,10 +148,10 @@ F|❯ /help       the commands and the keys
  :aaaaaaaaaa
  |  /approvals  the approvals given, with their digests
  :aaaaaaaaaaaa
- |  /model      the model and its effort
- :aaaaaaaa
- |  … 8 more · type to filter
- :ddddddddddddddddddddddddddd
+ |  /mode       how much you are asked: confirm, auto, flow, …
+ :aaaaaaa                                                    f
+ |  … 10 more · type to filter
+ :dddddddddddddddddddddddddddd
 ######## 60
 == filtered (3 rows)
  |  commands · enter runs · esc closes
@@ -280,10 +280,10 @@ F|> /help       the commands and the keys
  :aaaaaaaaaa
  |  /approvals  the approvals given, with their digests
  :aaaaaaaaaaaa
- |  /model      the model and its effort
- :aaaaaaaa
- |  ~ 8 more - type to filter
- :ddddddddddddddddddddddddddd
+ |  /mode       how much you are asked: confirm, auto, flow, open
+ :aaaaaaa
+ |  ~ 10 more - type to filter
+ :dddddddddddddddddddddddddddd
 ######## 100 ascii
 == filtered (3 rows)
  |  commands - enter runs - esc closes

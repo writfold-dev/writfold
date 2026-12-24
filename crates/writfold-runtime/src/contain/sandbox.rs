@@ -38,6 +38,12 @@ fn keep(cmd: &mut Command, path: &Path) {
 pub struct Folders {
     pub read: Vec<std::path::PathBuf>,
     pub write: Vec<std::path::PathBuf>,
+    /// The work folders (#1293): as the tree, writable for a command that
+    /// may write, their Git directories and `.writfold/` read-only.
+    pub work: Vec<std::path::PathBuf>,
+    /// What inside the work folders stays read-only (#1293): the Git and
+    /// `.writfold/` folders of the repositories the host found in them.
+    pub keep: Vec<std::path::PathBuf>,
 }
 
 /// Whether `path` is the home folder, a folder that holds it or the file
@@ -115,6 +121,15 @@ impl Held {
         let number = FIRST.saturating_add(self.0.len()).to_string();
         cmd.arg(format!("{flag}-fd")).arg(number).arg(folder);
         self.0.push(folder.to_owned());
+    }
+
+    /// `place` kept read-only, if it exists. One that is itself a link is
+    /// bound by path: the descriptor would not be at its name.
+    fn keep(&mut self, cmd: &mut Command, place: &Path) {
+        match std::fs::symlink_metadata(place) {
+            Ok(found) if !found.is_symlink() => self.bind(cmd, "--ro-bind", place),
+            _ => keep(cmd, place),
+        }
     }
 
     /// The lines that open each folder, the script's first arguments, and
@@ -207,6 +222,10 @@ pub struct Spec<'a> {
 fn bound(spec: &Spec<'_>) -> Vec<PathBuf> {
     let mut all = vec![spec.tree.to_owned(), spec.kb.to_owned()];
     all.extend(super::gitdir::outside(spec.tree));
+    for folder in &spec.more.work {
+        all.push(folder.clone());
+        all.extend(super::gitdir::outside(folder));
+    }
     for more in [&spec.tools.bind, &spec.more.read, &spec.more.write] {
         all.extend(more.iter().cloned());
     }
@@ -214,8 +233,33 @@ fn bound(spec: &Spec<'_>) -> Vec<PathBuf> {
     all
 }
 
+/// The work folders, bound as the tree is, and what in them and in the tree
+/// stays read-only: `.git`, `.writfold/`, Git directories kept elsewhere and
+/// the KB.
+fn kept(cmd: &mut Command, held: &mut Held, spec: &Spec<'_>) {
+    let (tree, kb) = (spec.tree, spec.kb);
+    let flag = if spec.write { "--bind" } else { "--ro-bind" };
+    for folder in &spec.more.work {
+        held.bind(cmd, flag, folder);
+    }
+    let places = |folder: &Path| {
+        let named = [folder.join(".git"), folder.join(".writfold")];
+        named.into_iter().chain(super::gitdir::outside(folder))
+    };
+    for place in places(tree) {
+        keep(cmd, &place);
+    }
+    let inside = spec.more.work.iter().flat_map(|folder| places(folder));
+    for place in inside.chain(spec.more.keep.iter().cloned()) {
+        held.keep(cmd, &place);
+    }
+    if kb != tree {
+        keep(cmd, kb);
+    }
+}
+
 pub fn command(spec: &Spec<'_>) -> Command {
-    let (tree, kb, tools) = (spec.tree, spec.kb, spec.tools);
+    let (tree, tools) = (spec.tree, spec.tools);
     let mut cmd = Command::new("bwrap");
     cmd.args(["--die-with-parent", "--new-session", "--unshare-all"]);
     if spec.network {
@@ -267,15 +311,7 @@ pub fn command(spec: &Spec<'_>) -> Command {
             held.bind(&mut cmd, flag, folder);
         }
     }
-    keep(&mut cmd, &tree.join(".git"));
-    // A linked worktree's Git state is under another checkout (#845).
-    for dir in super::gitdir::outside(tree) {
-        keep(&mut cmd, &dir);
-    }
-    keep(&mut cmd, &tree.join(".writfold"));
-    if kb != tree {
-        keep(&mut cmd, kb);
-    }
+    kept(&mut cmd, &mut held, spec);
     for place in spec.outputs {
         cmd.arg("--bind").arg(place).arg(place);
     }

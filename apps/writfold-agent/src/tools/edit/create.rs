@@ -10,7 +10,7 @@ use super::{Edit, digest, hex};
 use crate::tools::{failed, landed};
 use std::io::Write;
 use std::path::{Component, Path};
-use writfold_core::native::run::{Attribution, attribute};
+use writfold_core::native::run::violates;
 use writfold_core::native::splice::batch::{Made, create};
 use writfold_harness::did::Did;
 use writfold_harness::tool::{Call, Coverage, Outcome, Receipt, Status};
@@ -42,8 +42,10 @@ impl Edit {
     /// Where a new file at `subject` goes: inside the work tree, with no
     /// way out through `..` or a link, and not in a reserved place.
     fn new_place(&self, call: &Call, subject: &str) -> Result<std::path::PathBuf, String> {
-        let root = self.trees.root(call.agent, &self.tree)?;
+        let root = self.root_of(call, subject)?;
         let relative = Path::new(subject);
+        // A work folder's new file is named whole.
+        let relative = relative.strip_prefix(&root).unwrap_or(relative);
         let plain = relative
             .components()
             .all(|part| matches!(part, Component::Normal(_) | Component::CurDir));
@@ -55,8 +57,8 @@ impl Edit {
         let tree = std::fs::canonicalize(&root).map_err(|why| why.to_string())?;
         let own_kb = self.trees.kb_for(call.agent, &self.tree, &self.kb);
         let kb = std::fs::canonicalize(&own_kb).unwrap_or(own_kb);
-        if attribute(&[landed(relative, &tree, &kb)], true, true, false).own
-            == Attribution::Violation
+        if violates(true, landed(relative, &tree, &kb))
+            || self.kept_in_folder(subject, &tree.join(relative), &kb)
         {
             return Err(format!(
                 "refused: {subject} is in a reserved place (.git, .writfold/ or the KB) that no tool writes; policy and KB records change through `kb` verbs or a person"

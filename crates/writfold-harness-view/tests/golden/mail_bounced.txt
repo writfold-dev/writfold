@@ -1,7 +1,10 @@
 ######## 100
-== scrollback (2 rows)
+== scrollback (4 rows)
 B|❯ go
  :ddSS
+ |
+ |· ✉ to tester: also cover TIMEOUT_MS=-1
+ :ddddddddddddddddddddddddddddddddddddddd
  |
 == live (2 rows)
  |  ● main          thinking
@@ -21,15 +24,15 @@ B|❯ go
  :hhSSSS                   ddddddddddddddddddddddddddddddddddddddddddddddddddddddd
  |  ⎿ also cover TIMEOUT_MS=-1
  :ffffdddddddddddddddddddddddd
- |│  auto · 2 agents
- :fffddddfffdddddddd
+ |│  auto · asks beyond the work tree · 2 agents
+ :fffddddddddddddddddddddddddddddddddfffdddddddd
  |╰─ » tester · rows 1–5 of 5, following · ↑↓ scroll · tab next agent · ctrl+t next child · m mail
  :fffaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaadddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
  |  ● main          thinking
  :aaggSSSS          dddddddd
 F|❯   ✗ tester      stopped by you                                                  1/20 · 3.2k tokens
  :aa  bbdddddd      dddddddddddddd                                                  ddddfffddddddddddd
-== pager (6 rows)
+== pager (7 rows)
 B|❯ go
  :ddSS
  |tester │ ● Run(cargo test -p harbor timeout)
@@ -38,14 +41,19 @@ B|❯ go
  :fffffffffhhSSSS                   ddddddddddddddddddddddddddddddddddddddddddddddd
  |tester │   ⎿ also cover TIMEOUT_MS=-1
  :fffffffffffffdddddddddddddddddddddddd
+ |· ✉ to tester: also cover TIMEOUT_MS=-1
+ :ddddddddddddddddddddddddddddddddddddddd
  |tester │ ◆ Mail(operator → tester) · returned: its recipient's turn ended before delivery
  :fffffffffhhSSSS                   ddddddddddddddddddddddddddddddddddddddddddddddddddddddd
  |tester │   ⎿ also cover TIMEOUT_MS=-1
  :fffffffffffffdddddddddddddddddddddddd
 ######## 60
-== scrollback (2 rows)
+== scrollback (4 rows)
 B|❯ go
  :ddSS
+ |
+ |· ✉ to tester: also cover TIMEOUT_MS=-1
+ :ddddddddddddddddddddddddddddddddddddddd
  |
 == live (2 rows)
  |  ● main          thinking
@@ -69,15 +77,15 @@ B|❯ go
  :ffddddddddddddddddddddd
  |  ⎿ also cover TIMEOUT_MS=-1
  :ffffdddddddddddddddddddddddd
- |│  auto · 2 agents
- :fffddddfffdddddddd
+ |│  auto · asks beyond the work tree · 2 agents
+ :fffddddddddddddddddddddddddddddddddfffdddddddd
  |╰─ » tester · rows 1–7 of 7, following · ↑↓ scroll
  :fffaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaadddddddddddd
  |  ● main          thinking
  :aaggSSSS          dddddddd
 F|❯   ✗ tester      stopped by you          1/20 · 3.2k tokens
  :aa  bbdddddd      dddddddddddddd          ddddfffddddddddddd
-== pager (8 rows)
+== pager (9 rows)
 B|❯ go
  :ddSS
  |tester │ ● Run(cargo test -p harbor timeout)
@@ -88,6 +96,8 @@ B|❯ go
  :fffffffffffddddddddddddddddddddd
  |tester │   ⎿ also cover TIMEOUT_MS=-1
  :fffffffffffffdddddddddddddddddddddddd
+ |· ✉ to tester: also cover TIMEOUT_MS=-1
+ :ddddddddddddddddddddddddddddddddddddddd
  |tester │ ◆ Mail(operator → tester) · returned: its
  :fffffffffhhSSSS                   dddddddddddddddd
  |tester │   recipient's turn ended before delivery
@@ -95,9 +105,12 @@ B|❯ go
  |tester │   ⎿ also cover TIMEOUT_MS=-1
  :fffffffffffffdddddddddddddddddddddddd
 ######## ascii
-== scrollback (2 rows)
+== scrollback (4 rows)
 B|> go
  :ddSS
+ |
+ |- @ to tester: also cover TIMEOUT_MS=-1
+ :ddddddddddddddddddddddddddddddddddddddd
  |
 == live (2 rows)
  |  * main          thinking
@@ -117,15 +130,15 @@ B|> go
  :hhSSSS                    ddddddddddddddddddddddddddddddddddddddddddddddddddddddd
  |  | also cover TIMEOUT_MS=-1
  :ffffdddddddddddddddddddddddd
- ||  auto - 2 agents
- :fffddddfffdddddddd
+ ||  auto - asks beyond the work tree - 2 agents
+ :fffddddddddddddddddddddddddddddddddfffdddddddd
  |+- > tester - rows 1-5 of 5, following - up/down scroll - tab next agent - ctrl+t next child
  :fffaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaadddddddddddddddddddddddddddddddddddddddddddddddddddddd
  |  * main          thinking
  :aaggSSSS          dddddddd
 F|>   x tester      stopped by you                                                  1/20 - 3.2k tokens
  :aa  bbdddddd      dddddddddddddd                                                  ddddfffddddddddddd
-== pager (6 rows)
+== pager (7 rows)
 B|> go
  :ddSS
  |tester | * Run(cargo test -p harbor timeout)
@@ -134,6 +147,8 @@ B|> go
  :fffffffffhhSSSS                    ddddddddddddddddddddddddddddddddddddddddddddddd
  |tester |   | also cover TIMEOUT_MS=-1
  :fffffffffffffdddddddddddddddddddddddd
+ |- @ to tester: also cover TIMEOUT_MS=-1
+ :ddddddddddddddddddddddddddddddddddddddd
  |tester | + Mail(operator -> tester) - returned: its recipient's turn ended before delivery
  :fffffffffhhSSSS                    ddddddddddddddddddddddddddddddddddddddddddddddddddddddd
  |tester |   | also cover TIMEOUT_MS=-1

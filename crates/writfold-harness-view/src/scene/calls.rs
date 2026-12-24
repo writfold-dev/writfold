@@ -1,9 +1,13 @@
 //! A call's block: it starts, its output streams in, it returns.
-use super::{Block, BlockKind, Scene, block, called};
+use super::{Block, BlockKind, Refusal, Scene, block, called, escape};
+use crate::drawn::{command, drawn, drawn_parts};
+use crate::layout::fold::one_line;
 use writfold_harness::{
     did::Did,
     engine::UNCERTAIN,
+    event::View,
     id::{AgentId, CallId},
+    site::Site,
     tool::Status,
 };
 
@@ -31,6 +35,7 @@ impl Scene {
     pub(super) fn started(&mut self, agent: AgentId, call: CallId, tool: &str, subject: &str) {
         let mut fresh = block(agent, BlockKind::Call, called(tool, subject), true);
         fresh.call = Some(call);
+        fresh.answer = self.answers.take(call);
         self.push(fresh);
         self.status(agent, self.at_work(agent), true);
     }
@@ -55,8 +60,8 @@ impl Scene {
 
     pub(super) fn output(&mut self, call: CallId, chunk: &str) {
         if let Some(block) = self.call(call) {
-            // Whole rows, with or without the last line end; tabs as spaces.
-            let rows = (chunk.strip_suffix('\n').unwrap_or(chunk)).replace('\t', "    ");
+            // Whole rows, with or without the last line end.
+            let rows = crate::drawn::output(chunk.strip_suffix('\n').unwrap_or(chunk));
             block.body.push_str(&rows);
             block.body.push('\n');
             block.lines = block.lines.saturating_add(rows.split('\n').count());
@@ -69,12 +74,12 @@ impl Scene {
             let head = self.call(call).map(|block| block.head.clone());
             self.uncertain.push(Unsure {
                 call,
-                head: head.unwrap_or_default(),
+                head: head.map_or_else(String::new, |head| one_line(&head)),
                 earlier: false,
             });
         }
         if let Some(block) = self.call(call) {
-            block.tail = trailer.to_owned();
+            block.tail = crate::drawn::drawn(trailer);
             block.failed = status != Status::Ok || did.iter().any(|did| did.failed());
             block.did = did.to_vec();
             block.open = false;
@@ -91,5 +96,45 @@ impl Scene {
                 self.status(agent, self.at_work(agent), true);
             }
         }
+    }
+
+    /// A refusal as the engine shows it.
+    pub(super) fn refused_view(&mut self, view: &View) {
+        let View::Refused {
+            agent,
+            site,
+            reason,
+            fix,
+            head,
+            parts,
+            call,
+        } = view
+        else {
+            return;
+        };
+        let shown = Refusal {
+            site: site.name().to_owned(),
+            reason: drawn(reason),
+            fix: fix.as_deref().map(drawn),
+            head: (head.as_ref()).map(|(tool, subject)| called(&escape(tool), &command(subject))),
+            parts: parts.clone().map(drawn_parts),
+        };
+        self.refused(*agent, *site, *call, shown);
+    }
+
+    /// A refusal: a stop's is what the turn still owes.
+    fn refused(&mut self, agent: AgentId, site: Site, call: Option<CallId>, shown: Refusal) {
+        if site == Site::Stop {
+            self.owed.retain(|(who, _)| *who != agent);
+            let owes = shown.parts.as_ref().and_then(|parts| parts.owes.clone());
+            // The next step is short; what is owed is whole in the refusal.
+            let what = shown.fix.clone().or(owes);
+            let what = what.unwrap_or_else(|| shown.reason.clone());
+            self.owed.push((agent, what));
+        }
+        let mut fresh = block(agent, BlockKind::Refusal, String::new(), false);
+        fresh.refusal = Some(shown);
+        fresh.answer = call.and_then(|call| self.answers.take(call));
+        self.push(fresh);
     }
 }

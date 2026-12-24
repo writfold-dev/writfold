@@ -153,8 +153,8 @@ applies is the proved `native::splice::batch::apply_all`:
   bytes it wrote, so a second edit of the same file needs no new read.
 - A reserved place is never edited: `.git` at any depth, `.writfold/` and
   the KB, whether named directly or through a link. The proved
-  `native::run::attribute` calls a change there a violation, and `edit`
-  asks it before writing. Policy and Git's configuration change through
+  `native::run::violates` says no writer may change it, and `edit` asks it
+  before writing. Policy and Git's configuration change through
   `kb` verbs or a person.
 
 The new bytes go to a temporary file beside the target, synced, then
@@ -201,7 +201,26 @@ terminal the call is refused with that line. An
 approved open run is not contained: it runs as the operator in the work
 tree, in a process group of its own that is stopped at the timeout, and its
 result says it ran outside the sandbox, that changes elsewhere were not
-observed, and so is never complete.
+observed, and so is never complete. Nothing observed tells its writes from
+another program's ([#1311](https://github.com/writfold-dev/writfold/issues/1311)),
+so no change is blamed on it or counted as its own, a reserved place's
+included: the result lists them as `changed while it ran, by it or by another
+program: .git/refs/heads/main (it was not contained)`, the status is no error
+on that account and the receipt says `changes not attributed`.
+
+`outside` is for what no sandbox can give: a service, a container engine, a
+desktop, a program of another system. The `run` description says so, and
+says to name folders in `read` or `write`, or to use the `commit` or
+`worktree` tool, instead. The box of an `outside` call says how often it
+asks (`asked each time, unless you answer for this command` for one plain
+command, else `asked every time`), and has a row `instead` where something
+smaller would do: a work folder when the call names one folder to write, a
+read when it names one to read, a tool when the line begins with a Git verb
+the host does. A refused `outside` call that named folders is answered with a
+`next:` line that names the smaller rung. `/status` counts the permission
+requests of the sitting by what each asked for
+([#1295](https://github.com/writfold-dev/writfold/issues/1295)).
+
 Folders are bound at their own path after they are resolved (`~/` is the
 home folder; the home folder itself, a folder that holds it and the root are never
 bound). For the same reason a session does not start with one of these as its work
@@ -209,16 +228,18 @@ tree, and no flag lifts that: start it inside a project.
 
 **Approved folders and tool roots are bound by descriptor.** A folder's path is
 resolved when the call is judged and again just before the run, which refuses if
-the two differ. Then the shell that starts bubblewrap opens each approved folder
-and each tool root, checks that what it opened is at the judged path, and hands
-bubblewrap the descriptor (`--ro-bind-fd`, `--bind-fd`). A link put at the name
-after that changes nothing, and one put there before it stops the run.
+the two differ. Then the shell that starts bubblewrap opens each approved
+folder, each tool root, each work folder and what is kept read-only inside one,
+checks that what it opened is at the judged path, and hands bubblewrap the
+descriptor (`--ro-bind-fd`, `--bind-fd`). A link put at the name after that
+changes nothing, and one put there before it stops the run.
 
 This needs bubblewrap 0.10 or later and `bash`. Without them those folders are
 bound by path, and so are the work tree, its `.git`, `.writfold/`, the KB and a
-gate's output folders on every machine: between the last check and the bind such
-a name is followed once more. Only something already running as the operator,
-outside this call's sandbox, could put a link there in that moment.
+gate's output folders on every machine (and a `.git` or `.writfold` in a work
+folder that is itself a link): between the last check and the bind such a name
+is followed once more. Only something already running as the operator, outside
+this call's sandbox, could put a link there in that moment.
 
 **One plain argv.** A command that is only words (no quoting, expansion, redirection, pipe, list, glob, comment, newline, leading assignment or word only a shell knows, such as `cd` or `exit`) runs without a shell: the words are the program and its arguments, so a session approval's prefix is matched against what runs. Anything else runs through `sh -c`: its words are never remembered, so its network or `outside` is approved once. Folders it reads can be approved for the session whatever its shape ([below](#modes-and-the-two-harness-files)). The parser is tested, not proved: a string it accepts splits into the same words under `sh` (`tools/run/tests/argv.rs`).
 
@@ -402,8 +423,8 @@ sign-in: when `gh`, `cargo`, `rustc` or `rustup` run from a shown folder and
 fail, the result says so and names the variable that points them elsewhere.
 
 The tree is inventoried before and after; what changed is listed and
-attributed by the proved `native::run::attribute`, and a change the call
-had no right to make is a violation. A change its sandbox rules out (any
+attributed by the proved `native::run::attribute`, and a change a contained
+call had no right to make is a violation. A change its sandbox rules out (any
 change, for a contained command that may write nowhere; `.git`, `.writfold/`
 and the KB as the sandbox bound them, for one that may) is someone else's: it
 is listed on its own line, `meanwhile 1 path changed that this command could
@@ -420,6 +441,55 @@ left the command's group and keeps its output open, the result says output may
 be missing and gives that process's number. What an ended command left in its
 group is stopped two seconds after it. A command's exit is
 never a gate result: gates run with `kb gate run`, which Core records.
+
+## Work folders
+
+A work folder is a second folder the session treats as its work tree: a sibling
+repository or a linked worktree that the task also changes
+([#1293](https://github.com/writfold-dev/writfold/issues/1293),
+[RFC](../rfcs/2026-12-24-approval-modes.md)). There are three ways to add one:
+
+- `writfold --work DIR` when the session starts; give it more than once for
+  more folders;
+- `/work DIR` in the composer;
+- **Work in this folder** in the box of a command that asks to write a folder.
+  A yes without the tick writes it for that one command, as before.
+
+The path is kept with every link followed. A work folder is never your home
+folder or a folder that holds it, never a folder that holds the work tree,
+never a place that may hold a sign-in, and never a tool root or a folder that
+holds one. It is never a `.git`, a `.writfold/`, a Git directory under another
+name (a bare repository, a linked worktree's own) or the KB, and never lies in
+one. A project file cannot name one, and no call of a model adds one without
+your answer.
+
+From then on the folder is treated as the tree is. `read`, `edit` and `search`
+take full paths in it. A command reads it, writes it when the command may
+write, and is asked no `why` for it; what changed there is listed by full path
+and attributed like a change in the tree. Its `.git`, `.writfold/` and, for a
+linked worktree, its Git directories are read-only.
+
+The same holds for every repository inside the folder: its `.git`, `.writfold/`
+and a bare repository are read-only, since their hooks and configuration name
+programs your own `git` would run. The box says how many there are. They are
+found by the listing the folder's changes are read from, so inside a folder
+Git ignores only that folder and its direct children are looked at: a
+repository deeper in a build folder is not found. A folder with more entries
+than that listing takes (200,000 outside what Git ignores) may be written by a
+yes for one command, and is not a work folder. A repository a command itself
+creates is read-only from the next command on. `commit` takes full paths
+of one work folder at a time and commits in that folder's repository; "this
+branch" holds commits on that branch of that repository. A child works in a
+work folder itself, not in a copy of it, also a child that has a tree of its
+own: with write it changes the folder directly, and a commit it may make there lands on the
+branch that is checked out in it. A child without write writes nothing there.
+
+`/work` lists the folders and `/work drop N` ends one; its files stay as they
+are. The status line shows `+N folders`. The folders are in the session's
+journal: a resume keeps them. A folder that is gone, now leads elsewhere or
+may no longer be one is dropped, at a resume or before the next command, with
+a line that says so; the command still runs. Rewind takes back the conversation, not
+files, and leaves the folders as they are.
 
 ## The web
 
@@ -471,7 +541,7 @@ The `schema` line is needed once in the file. The next session reads the list.
 
 ## Committing
 
-A contained command cannot write `.git`, so `git add` and `git commit` in `run` are refused before anyone is asked. The model calls `commit` instead ([#853](https://github.com/writfold-dev/writfold/issues/853), [RFC](../rfcs/2026-12-22-commit-from-the-session.md)): `message`, `paths` (files or folders of the work tree; a folder means every change under it) and, optionally, `branch`, a new branch made at `HEAD` and switched to first. There is no amend, rebase, reset or push.
+A contained command cannot write `.git`, so `git add` and `git commit` in `run` are refused before anyone is asked. The model calls `commit` instead ([#853](https://github.com/writfold-dev/writfold/issues/853), [RFC](../rfcs/2026-12-22-commit-from-the-session.md)): `message`, `paths` (files or folders of the work tree, or full paths in one [work folder](#work-folders); a folder means every change under it) and, optionally, `branch`, a new branch made at `HEAD` and switched to first. There is no amend, rebase, reset or push.
 
 The host plans the commit when the call arrives: each file with its added and removed lines, the branch, the parent and the hooks that exist. The call is judged at the `publish` site as the command `git commit`, so a guard rule or a `guard.toml` route written for `git commit` judges it too. Then `[effects] commit` applies: `ask` by default, `held` only in your own harness file, `off` or `ask` in a project's; confirm mode asks. The box shows the message whole, the files, the parent and the hooks. It starts on No. "This branch" holds commits on that branch until the session ends, and never answers a rule that asks. Whether a commit may be made is Core's proved `native::commit::admit`; what Git then does is tested, not proved.
 
@@ -623,27 +693,79 @@ The deny list is a `writfold-deny/1` file with `audience = "report"` and `rules 
 
 ## Modes and the two harness files
 
-How much the operator is asked is a mode. **Auto** is the default: what a
-standing holds proceeds, and nothing else does. **Confirm** also asks before
-every change. `Shift+Tab` switches between them; the status line names the
-mode when it is not auto, and the switch is journaled, so a resumed session
-keeps it. A mode can only add questions.
+How much you are asked is a **mode**. The status line names it first, with
+what it asks.
 
-| Call | Auto | Confirm |
+| Status line | What it means |
+| --- | --- |
+| `confirm · asks before every change` | every edit and every writing command is asked |
+| `auto · asks beyond the work tree` | the default: what a standing holds proceeds |
+| `flow · asks to leave the sandbox` | for now it asks what `auto` asks; fewer questions follow |
+| `OPEN · no sandbox · nothing is asked` | commands run as you, with no sandbox |
+
+`Shift+Tab` goes confirm, auto, flow and round; `/mode NAME` and
+`writfold --mode NAME` name one. A switch is journaled, answers no waiting
+request and stops no running call: the next call is judged in the new mode. A
+resume keeps confirm, auto and flow.
+
+| Call | confirm | auto and flow |
 | --- | --- | --- |
 | Reading, `kb`, skills, mail, `ask` | held | held |
 | A contained `run` that does not ask to write: the work tree is read-only for it | held | held |
-| An edit, or a contained `run` with `write` | held | asks |
+| An edit, or a contained `run` with `write` | asks | held |
 | `run` with `network` | asks | asks |
 | `run` with a folder outside the work tree | asks | asks |
 | Delivery check, publishing | asks | asks |
 | [`commit`](#committing) | asks | asks |
 | Posting a report draft ([`report`](#how-much-you-are-asked)) | asks | asks |
-| `run` with `outside` (no sandbox) | asks, never held | asks |
+| `run` with `outside` (no sandbox) | asks | asks, never held |
 
-A rule's deny is never a question, in either mode. With no operator (a
-script or a pipe) a question is a refusal, and its `next:` line says
-`none without an operator`.
+### Open
+
+In **open** there is no sandbox and no question: every command runs as you,
+with your files, the network and your sign-ins. **No way back:** changes to
+files stay, what was sent stays sent, and rewind takes back the conversation
+only. A command there can push by itself, so publishing is not asked either.
+Still refused: what a rule denies, what a harness file turns `off`, a command
+under `[outside] never`, and `edit` or `create` in the reserved places. A child
+that may not write or has no network stays contained.
+
+Only you can turn it on, in one of three ways:
+
+- `writfold --open` starts in it, and puts it into `Shift+Tab` for that run.
+- `/mode open` shows a box that says what open means. It starts on No. **Yes,
+  for this session** turns it on and makes it a fourth stop of `Shift+Tab`
+  until the session ends.
+- **Yes, and keep it in Shift+Tab from now on** also writes
+  `[mode] open_in_cycle = true` into your own file.
+
+No model, tool, child, project file or message can turn it on. A resume starts
+in auto and says `was open; now auto`. It is refused where a ceiling is lower,
+and with `--prompt` or `--script`. While it is on, the status line stands on
+the warning colour and the prompt's frame names it; without colour the words
+stand in square brackets.
+
+### Modes in the files
+
+Your own file, `~/.config/writfold/harness.toml`:
+
+```toml
+[mode]
+start = "flow"          # confirm | auto | flow; "open" starts in auto
+open_in_cycle = true    # written by the box's "keep it"
+
+[[mode.under]]          # a ceiling for sessions below a folder
+path = "~/clients"
+most = "auto"
+```
+
+A project's file may only set a ceiling, `[mode] most = "auto"`. A project
+file with another key of these refuses the session start.
+
+With no operator (a script or a pipe) a session is never looser than auto, a
+question is a refusal, and its `next:` line says `none without an operator`.
+
+A rule's deny is never a question, in any mode.
 
 A session approval is of one of two kinds. The network and `outside` are
 approved by a command prefix of at least two words, for one plain argv.
@@ -726,12 +848,13 @@ When an agent needs you, the box takes the prompt's place. Each waiting request 
 
 With one request, Enter sends the answer. When several wait as the box opens, each answer is kept in its tab and nothing is sent until **Submit** on the **Review** tab, which lists every command and decision. Requests may be answered in any order; each answer names its request. A request that arrives later adds a tab and changes neither the open one nor what Enter does.
 
-The box takes no key until it has been on screen for a moment and you have paused typing for a second: keys typed into the prompt as it opens stay in the prompt. Over a draft, a letter or a digit only moves the focus and Enter answers; so does `y` for a call outside the sandbox or a publish. A command taller than the box must be read to its last row before it can be allowed.
+The box takes no key until it has been on screen for a moment and you have paused typing for a second: keys typed into the prompt as it opens stay in the prompt. Over a draft, a letter or a digit only moves the focus and Enter answers; so does `y` for a call outside the sandbox or a publish. A command taller than the box must be read to its last row before it can be allowed: the box takes as many rows as the screen has, `PgDn`, `Space` and the wheel page the rest, and until then `y`, `1` and Enter on Yes show the next rows and answer nothing. Reading it in the pager (`Ctrl+O`) counts.
 
 | Key | What it does |
 |---|---|
 | ← →, Tab, Shift+Tab | the request to the left or right, or Review |
-| ↑ ↓, j k | the choices; on a long command or Review, scroll first |
+| ↑ ↓, j k | the choices; on Review, scroll first |
+| PgDn PgUp, Space, the wheel | page a command that is longer than its window |
 | Enter | what the last row says |
 | 1 to 9, Space | pick a choice, or tick a checkbox |
 | y, n, o | Yes, No, Other (type the words, then Enter) |
@@ -805,6 +928,8 @@ exist is not sent; the harness says so and names `/help`.
 - `/status` says where the session stands: how it is signed in, the model, the session and its run with the open step, the policy it is pinned to, what contains a command, the instruction files, and what is held, asked or off in this mode.
 - `/usage` (or `/cost`) opens [the usage screen](#the-usage-screen). Without a terminal, `--prompt /usage` (with `--session ID` for an earlier session) prints the same rows and sends nothing.
 - Neither `/status` nor `/usage` spends a request, and the model sees neither.
+- `/work` lists the [work folders](#work-folders), `/work DIR` adds one and
+  `/work drop N` ends one.
 - `/approvals` lists the approvals given this session: those in force and those
   given once, each with the digest of the call the box showed.
 - `/approvals revoke N`, or `/forget N`, ends a session approval: it is asked
@@ -1041,7 +1166,7 @@ A session that cannot be opened is listed with the reason: it is open in another
 
 The conversation, the mode and the model you chose come back. Session approvals do not. If the branch, `HEAD` or the policy changed while the session was closed, the start says so, and the model is told to read files again.
 
-`/resume` and `/new` end the session you are in first, as leaving does, and wait for no turn: while one runs, press Esc, then try again. `/new` keeps the model in use and confirm mode.
+`/resume` and `/new` end the session you are in first, as leaving does, and wait for no turn: while one runs, press Esc, then try again. `/new` keeps the model in use and confirm mode; it does not carry open.
 
 ### The status box
 

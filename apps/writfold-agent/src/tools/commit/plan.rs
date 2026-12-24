@@ -38,6 +38,7 @@ pub fn asked(args: &str) -> Option<Asked> {
 
 fn empty(barred: String) -> PlannedCommit {
     PlannedCommit {
+        folder: None,
         branch: None,
         fresh: None,
         parent: None,
@@ -102,6 +103,7 @@ fn planned(git: &mut Git, kb: &Path, asked: &Asked) -> Result<PlannedCommit, Str
         .chain(git.silenced().map(|name| format!("{name} (configured)")))
         .collect();
     Ok(PlannedCommit {
+        folder: None,
         branch,
         fresh,
         parent,

@@ -2,7 +2,7 @@
 <title>Shift+Tab: The switch leaves one row over the prompt and the new words on the status line. Press again and the same row changes. The draft is kept, and a switch never answers a request that waits.</title>
 <rect width="708" height="564" rx="10" fill="#1A1917"/>
 <g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="14" fill="#E8E4DA">
-<path d="M18 29.0h17M581 29.0H690" stroke="#3B3935"/>
+<path d="M18 29.0h17M1135 29.0H690" stroke="#3B3935"/>
 <path d="M18 73.0h672" stroke="#3B3935"/>
 <path d="M18 117.0h672" stroke="#3B3935"/>
 <path d="M18 249.0h672" stroke="#3B3935"/>
@@ -10,7 +10,7 @@
 <path d="M18 425.0h672" stroke="#3B3935"/>
 <path d="M18 469.0h672" stroke="#3B3935"/>
 <rect x="34.8" y="502" width="50.4" height="22" fill="#3B3832"/>
-<text x="43.2" y="33" fill="#918D84" font-style="italic">confirm, auto, flow, and confirm again; open is not in the cycle</text>
+<text x="43.2" y="33" fill="#918D84" font-style="italic">confirm, auto, flow, and confirm again; open joins the cycle once you allow it, and until then the row for flow names `/mode open`</text>
 <text y="55" xml:space="preserve"><tspan x="18.0" fill="#A9B4F4">◆</tspan><tspan x="26.4" fill="#E8E4DA"> mode: </tspan><tspan x="85.2" fill="#FAF8F2" font-weight="700">confirm</tspan><tspan x="144.0" fill="#E8E4DA">. Waiting requests still wait.</tspan></text>
 <text y="99" xml:space="preserve"><tspan x="18.0" fill="#D97757">❯</tspan><tspan x="26.4" fill="#E8E4DA"> Restore the 5 ms default█</tspan></text>
 <text y="143" xml:space="preserve"><tspan x="18.0" fill="#66625B">╭─</tspan><tspan x="34.8" fill="#E8E4DA"> ~/src/harbor</tspan><tspan x="144.0" fill="#66625B"> · </tspan><tspan x="169.2" fill="#918D84">fix/timeout-default</tspan><tspan x="328.8" fill="#66625B"> · </tspan><tspan x="354.0" fill="#918D84">2 changed</tspan><tspan x="564.0" fill="#66625B">s-20261224-a41c</tspan></text>

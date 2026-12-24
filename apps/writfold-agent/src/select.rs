@@ -6,6 +6,7 @@ use std::ops::Range;
 use writfold_harness_view::{
     layout::Measure,
     line::{Join, Line},
+    tab,
 };
 
 /// A place: a row, and a cell in it.
@@ -115,7 +116,8 @@ impl Selection {
                 }
             }
         }
-        out.filter(|text| !text.trim().is_empty())
+        out.map(|text| tab::restored(&text))
+            .filter(|text| !text.trim().is_empty())
     }
 }
 

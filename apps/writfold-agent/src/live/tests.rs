@@ -18,12 +18,14 @@ fn only_the_main_agents_turn_end_is_the_sessions() {
 #[test]
 fn a_model_that_cannot_be_made_stops_the_session_before_it_starts() {
     let at = Where {
+        work: Vec::new(),
         kb: std::env::temp_dir().join("writfold-live-none"),
         run: "run-0".into(),
         cwd: std::env::temp_dir(),
         session: "s".into(),
         clock: None,
         instructions: false,
+        mode: None,
     };
     let make: Make = Box::new(|_| Err("OPENAI_API_KEY is not set".into()));
     let started = Live::spawn(at, make, 0);

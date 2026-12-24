@@ -7,6 +7,9 @@
 //! its line. The effective standing is the stricter of the two, by Core's
 //! proved `approval::effective`. The operator's file may hold the network
 //! or publishing; neither file can hold `outside`.
+mod modes;
+pub use modes::{ModeFiles, modes};
+
 use crate::roots::{Declared, parse};
 use std::path::{Path, PathBuf};
 use writfold_core::native::approval::{Standing, effective, project_ok};
@@ -45,7 +48,7 @@ pub fn defaults() -> Standings {
         servers: Vec::new(),
         outside: Standing::Ask,
         never_outside: Vec::new(),
-        confirm: false,
+        modes: Default::default(),
         ask_wait_s: None,
     }
 }

@@ -2,15 +2,21 @@
 //! documentation (the Lean theorems hold for every length and word).
 use super::*;
 
-const MODES: [Mode; 2] = [Mode::Auto, Mode::Confirm];
-const CLASSES: [Class; 5] = [
+const MODES: [Mode; 4] = [Mode::Confirm, Mode::Auto, Mode::Flow, Mode::Open];
+const CLASSES: [Class; 6] = [
     Class::Observe,
     Class::Change,
     Class::Commit,
     Class::Reach,
     Class::Outside,
+    Class::Guarded,
 ];
-const STANDINGS: [Standing; 3] = [Standing::Held, Standing::Ask, Standing::Off];
+const WORDS: [Option<Standing>; 4] = [
+    None,
+    Some(Standing::Held),
+    Some(Standing::Ask),
+    Some(Standing::Off),
+];
 const DECISIONS: [Decision; 3] = [Decision::Pass, Decision::Ask, Decision::Deny];
 const ANSWERS: [Option<Answer>; 4] = [
     None,
@@ -28,17 +34,72 @@ fn strictness(d: Decision) -> u8 {
 }
 
 #[test]
-fn a_mode_only_adds_questions_and_outside_is_never_held() {
+fn every_mode_keeps_what_a_file_turns_off_and_what_it_says_asks() {
     for mode in MODES {
         for class in CLASSES {
-            for declared in STANDINGS {
-                let got = standing(mode, class, declared);
-                assert!(strictness(decision(got)) >= strictness(decision(declared)));
-                if class == Class::Outside {
-                    assert_ne!(decision(got), Decision::Pass);
+            assert_eq!(standing(mode, class, Some(Standing::Off)), Standing::Off);
+            let asks = standing(mode, class, Some(Standing::Ask));
+            if mode == Mode::Open {
+                assert_eq!(asks, Standing::Held);
+            } else {
+                assert_eq!(asks, Standing::Ask);
+            }
+        }
+    }
+}
+
+#[test]
+fn what_passes_in_a_mode_passes_in_a_looser_one() {
+    for (at, tighter) in MODES.iter().enumerate() {
+        for looser in MODES.iter().skip(at) {
+            for class in CLASSES {
+                for declared in WORDS {
+                    let tight = standing(*tighter, class, declared);
+                    let loose = standing(*looser, class, declared);
+                    assert!(strictness(decision(loose)) <= strictness(decision(tight)));
                 }
-                if mode == Mode::Auto && class != Class::Outside {
-                    assert_eq!(got, declared);
+            }
+        }
+    }
+}
+
+/// The RFC's table where no file says a word, a column a mode.
+#[test]
+fn a_mode_supplies_the_word_no_file_says() {
+    use Standing::{Ask, Held};
+    let rows = [
+        (Class::Observe, [Held, Held, Held, Held]),
+        (Class::Change, [Ask, Held, Held, Held]),
+        (Class::Commit, [Ask, Ask, Held, Held]),
+        (Class::Reach, [Ask, Ask, Ask, Held]),
+        (Class::Outside, [Ask, Ask, Ask, Held]),
+        (Class::Guarded, [Ask, Ask, Ask, Held]),
+    ];
+    for (class, row) in rows {
+        for (mode, want) in MODES.iter().zip(row) {
+            assert_eq!(standing(*mode, class, None), want, "{mode:?} {class:?}");
+        }
+    }
+}
+
+#[test]
+fn a_file_cannot_hold_leaving_the_sandbox_short_of_open() {
+    for class in [Class::Outside, Class::Guarded] {
+        for mode in [Mode::Confirm, Mode::Auto, Mode::Flow] {
+            assert_eq!(standing(mode, class, Some(Standing::Held)), Standing::Ask);
+        }
+    }
+}
+
+#[test]
+fn a_projects_word_only_narrows() {
+    for project in [None, Some(Standing::Ask), Some(Standing::Off)] {
+        for operator in WORDS {
+            for mode in MODES {
+                for class in CLASSES {
+                    let with = standing(mode, class, worded(project, operator));
+                    let without = standing(mode, class, operator);
+                    assert!(strictness(decision(with)) >= strictness(decision(without)));
                 }
             }
         }

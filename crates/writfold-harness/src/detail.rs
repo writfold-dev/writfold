@@ -26,6 +26,9 @@ pub struct Detail {
     pub adds: String,
     /// What the command would have had without it.
     pub without: String,
+    /// What would make an `outside` question unnecessary, where known
+    /// ([`crate::rung`]).
+    pub instead: String,
     /// The call's digest: what an approval names.
     pub digest: String,
     /// Set when the request is of kind `owed`: the site's reason and its
@@ -37,6 +40,10 @@ pub struct Detail {
     pub once: Vec<String>,
     /// The folders an answer for the session would keep shown, read-only.
     pub offered: Vec<String>,
+    /// The folders a yes with "work in this folder" would add (#1293).
+    pub work: Vec<String>,
+    /// The repositories inside those folders.
+    pub work_repos: u32,
     /// Folders the call asks for that a session approval already shows.
     pub shown: Vec<String>,
     /// What a `commit` call would make (#853).
@@ -80,11 +87,17 @@ pub fn of_reaching(call: &Call, digest: String, all: &[Reach]) -> Detail {
         change: change(call),
         adds: every(|rung| rung.adds),
         without: every(|rung| rung.without),
+        instead: match all.contains(&Reach::Outside) {
+            true => crate::rung::instead(call),
+            false => String::new(),
+        },
         digest,
         owed: None,
         asks: Vec::new(),
         once: Vec::new(),
         offered: Vec::new(),
+        work: Vec::new(),
+        work_repos: 0,
         shown: Vec::new(),
         commit: None,
     };
@@ -109,6 +122,9 @@ fn committing(detail: &mut Detail, call: &Call) {
         .map(|(path, lines)| format!("{path} {lines}"))
         .collect();
     let mut rows = vec![("files", files.join(" · "))];
+    if let Some(folder) = &plan.folder {
+        rows.push(("repository", folder.clone()));
+    }
     if plan.fresh.is_some() {
         let made = "new, made at the parent and switched to".to_owned();
         rows.push(("branch", made));
@@ -327,7 +343,7 @@ fn string(args: &str, key: &str) -> Option<String> {
     quoted(after(args, at.saturating_add(open.len()))).map(|(text, _)| text)
 }
 
-fn strings(args: &str, key: &str) -> Vec<String> {
+pub(crate) fn strings(args: &str, key: &str) -> Vec<String> {
     let open = format!("\"{key}\":[");
     let Some(at) = args.find(&open) else {
         return Vec::new();

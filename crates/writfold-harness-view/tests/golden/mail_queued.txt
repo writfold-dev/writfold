@@ -1,7 +1,10 @@
 ######## 100
-== scrollback (2 rows)
+== scrollback (4 rows)
 B|❯ go
  :ddSS
+ |
+ |· ✉ to tester: also cover TIMEOUT_MS=-1
+ :ddddddddddddddddddddddddddddddddddddddd
  |
 == live (2 rows)
  |  ● main          thinking
@@ -17,15 +20,15 @@ B|❯ go
  :hhSSSS                   ddddddddddddddddddddddddddddddddddddddddddddddd
  |  ⎿ also cover TIMEOUT_MS=-1
  :ffffdddddddddddddddddddddddd
- |│  auto · 2 agents
- :fffddddfffdddddddd
+ |│  auto · asks beyond the work tree · 2 agents
+ :fffddddddddddddddddddddddddddddddddfffdddddddd
  |╰─ » tester · rows 1–3 of 3, following · ↑↓ scroll · tab next agent · ctrl+t next child · m mail
  :fffaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaadddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
  |  ● main          thinking
  :aaggSSSS          dddddddd
 F|❯   ○ tester      ✉ 1 · Run(cargo test -p harbor timeout)                         1/20 · 3.2k tokens
  :aa  ffmmmmmm      aaafffddddddddddddddddddddddddddddddddd                         ddddfffddddddddddd
-== pager (4 rows)
+== pager (5 rows)
 B|❯ go
  :ddSS
  |tester │ ● Run(cargo test -p harbor timeout)
@@ -34,10 +37,15 @@ B|❯ go
  :fffffffffhhSSSS                   ddddddddddddddddddddddddddddddddddddddddddddddd
  |tester │   ⎿ also cover TIMEOUT_MS=-1
  :fffffffffffffdddddddddddddddddddddddd
+ |· ✉ to tester: also cover TIMEOUT_MS=-1
+ :ddddddddddddddddddddddddddddddddddddddd
 ######## 60
-== scrollback (2 rows)
+== scrollback (4 rows)
 B|❯ go
  :ddSS
+ |
+ |· ✉ to tester: also cover TIMEOUT_MS=-1
+ :ddddddddddddddddddddddddddddddddddddddd
  |
 == live (2 rows)
  |  ● main          thinking
@@ -55,15 +63,15 @@ B|❯ go
  :ffdddddddddddd
  |  ⎿ also cover TIMEOUT_MS=-1
  :ffffdddddddddddddddddddddddd
- |│  auto · 2 agents
- :fffddddfffdddddddd
+ |│  auto · asks beyond the work tree · 2 agents
+ :fffddddddddddddddddddddddddddddddddfffdddddddd
  |╰─ » tester · rows 1–4 of 4, following · ↑↓ scroll
  :fffaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaadddddddddddd
  |  ● main          thinking
  :aaggSSSS          dddddddd
 F|❯   ○ tester      ✉ 1 · Run(cargo test …  1/20 · 3.2k tokens
  :aa  ffmmmmmm      aaafffdddddddddddddddd  ddddfffddddddddddd
-== pager (5 rows)
+== pager (6 rows)
 B|❯ go
  :ddSS
  |tester │ ● Run(cargo test -p harbor timeout)
@@ -74,10 +82,15 @@ B|❯ go
  :fffffffffffddddddddddddddddddddd
  |tester │   ⎿ also cover TIMEOUT_MS=-1
  :fffffffffffffdddddddddddddddddddddddd
+ |· ✉ to tester: also cover TIMEOUT_MS=-1
+ :ddddddddddddddddddddddddddddddddddddddd
 ######## ascii
-== scrollback (2 rows)
+== scrollback (4 rows)
 B|> go
  :ddSS
+ |
+ |- @ to tester: also cover TIMEOUT_MS=-1
+ :ddddddddddddddddddddddddddddddddddddddd
  |
 == live (2 rows)
  |  * main          thinking
@@ -93,15 +106,15 @@ B|> go
  :hhSSSS                    ddddddddddddddddddddddddddddddddddddddddddddddd
  |  | also cover TIMEOUT_MS=-1
  :ffffdddddddddddddddddddddddd
- ||  auto - 2 agents
- :fffddddfffdddddddd
+ ||  auto - asks beyond the work tree - 2 agents
+ :fffddddddddddddddddddddddddddddddddfffdddddddd
  |+- > tester - rows 1-3 of 3, following - up/down scroll - tab next agent - ctrl+t next child
  :fffaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaadddddddddddddddddddddddddddddddddddddddddddddddddddddd
  |  * main          thinking
  :aaggSSSS          dddddddd
 F|>   o tester      @ 1 - Run(cargo test -p harbor timeout)                         1/20 - 3.2k tokens
  :aa  ffmmmmmm      aaafffddddddddddddddddddddddddddddddddd                         ddddfffddddddddddd
-== pager (4 rows)
+== pager (5 rows)
 B|> go
  :ddSS
  |tester | * Run(cargo test -p harbor timeout)
@@ -110,3 +123,5 @@ B|> go
  :fffffffffhhSSSS                    ddddddddddddddddddddddddddddddddddddddddddddddd
  |tester |   | also cover TIMEOUT_MS=-1
  :fffffffffffffdddddddddddddddddddddddd
+ |- @ to tester: also cover TIMEOUT_MS=-1
+ :ddddddddddddddddddddddddddddddddddddddd

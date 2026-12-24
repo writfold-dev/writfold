@@ -8,7 +8,7 @@
 <text y="33" xml:space="preserve"><tspan x="18.0" fill="#918D84">$ writfold --open</tspan></text>
 <text y="77" xml:space="preserve"><tspan x="18.0" fill="#1A1917" font-weight="700"> OPEN </tspan><tspan x="76.8" fill="#1D2320" font-weight="700">Commands run without a sandbox, and nothing is asked.</tspan></text>
 <text y="121" xml:space="preserve"><tspan x="34.8" fill="#918D84">not contained  </tspan><tspan x="160.8" fill="#1D2320">commands run as you: your files, the network, your sign-ins</tspan></text>
-<text y="143" xml:space="preserve"><tspan x="34.8" fill="#918D84">no way back    </tspan><tspan x="160.8" fill="#1D2320">rewind cannot undo a change outside the work tree, or what was sent</tspan></text>
+<text y="143" xml:space="preserve"><tspan x="34.8" fill="#918D84">no way back    </tspan><tspan x="160.8" fill="#1D2320">changes to files stay; rewind takes back the conversation only</tspan></text>
 <text y="165" xml:space="preserve"><tspan x="34.8" fill="#918D84">still refused  </tspan><tspan x="160.8" fill="#1D2320">what a rule denies, and what a harness file turns off</tspan></text>
 <text y="187" xml:space="preserve"><tspan x="34.8" fill="#918D84">until          </tspan><tspan x="160.8" fill="#1D2320">you leave; a resume starts in auto</tspan></text>
 <text y="231" xml:space="preserve"><tspan x="18.0" fill="#E5B454">──</tspan><tspan x="34.8" fill="#1A1917" font-weight="700"> OPEN </tspan><tspan x="85.2" fill="#E5B454">────────────────────────────────────────────────────────────────────────────────────────────────────────────────</tspan></text>

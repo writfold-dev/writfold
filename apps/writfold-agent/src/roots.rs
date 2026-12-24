@@ -20,11 +20,15 @@ use writfold_runtime::contain::holds_home;
 mod at;
 mod children;
 pub mod edit;
+mod kept;
+pub mod modes;
 mod offer;
 mod reports;
 mod screen;
 pub mod signin;
 pub use at::At;
+use kept::state_dir;
+pub use kept::{accept, accepted};
 pub use offer::{
     First, Machine, Met, Shared, is_browsers, is_registry, only_the_registry, point_browsers, shown,
 };
@@ -83,6 +87,8 @@ pub struct Declared {
     /// `[screen]`: how the terminal is used, and the line (#873, #874).
     /// Only the operator's own file may say it.
     pub screen: Option<(Screen, usize)>,
+    /// `[mode]` and `[[mode.under]]` (#1297).
+    pub mode: modes::ModeSaid,
     /// `[reports]` (#892): the deny list and the tracker, and the table's
     /// line. Only the operator's own file may say it.
     pub reports: Option<(Tracker, usize)>,
@@ -109,12 +115,15 @@ impl Declared {
         let strict = self.strict.map(|(_, line)| ("`[model] strict`", line));
         let signin = (self.signin.as_ref()).map(|(_, line)| ("`[run] signin`", *line));
         let reports = (self.reports.as_ref()).map(|(_, line)| ("`[reports]`", *line));
-        (load.or(model).or(compact).or(screen).or(strict).or(signin)).or(reports)
+        (load.or(model).or(compact).or(screen).or(strict).or(signin))
+            .or(reports)
+            .or_else(|| self.mode.operators_only())
     }
 
     /// The table a `[name]` line opens.
     fn table(&mut self, name: &str, line: usize) -> Result<&'static str, String> {
-        const TABLES: [&str; 11] = [
+        const TABLES: [&str; 12] = [
+            "mode",
             "run",
             "effects",
             "outside",
@@ -127,6 +136,10 @@ impl Declared {
             "usage",
             "reports",
         ];
+        // `[[mode.under]]`, its outer brackets already taken off.
+        if name == "[mode.under]" {
+            return Ok(self.mode.another(line));
+        }
         if let Some(server) = name.strip_prefix("mcp.") {
             self.mcp.push(crate::mcp::Server::named(server, line));
             return Ok("mcp");
@@ -295,6 +308,9 @@ pub fn parse(text: &str) -> Result<Declared, String> {
                 (declared.switch(key, value, n + 1)).map_err(|why| at(&why))?
             }
             ("reports", key) => (declared.reports(key, value, n + 1)).map_err(|why| at(&why))?,
+            ("mode" | "mode.under", key) => {
+                (declared.mode.said(table, (key, value), n + 1)).map_err(|why| at(&why))?;
+            }
             ("outside", "never") => declared.never = strings(value).map_err(|why| at(&why))?,
             _ => return Err(at(&format!("`{key}` is not read here"))),
         }
@@ -421,40 +437,14 @@ impl Roots {
     }
 }
 
-/// Where the operator's private state lives: `~/.config/writfold`.
-fn state_dir(home: &Path) -> PathBuf {
-    home.join(".config/writfold")
-}
-
-/// Whether the operator has accepted a list with this digest.
-pub fn accepted(home: &Path, digest: &str) -> bool {
-    std::fs::read_to_string(state_dir(home).join("accepted-tool-roots"))
-        .is_ok_and(|text| text.lines().any(|line| line.trim() == digest))
-}
-
-/// Record the operator's acceptance of a list.
-pub fn accept(home: &Path, digest: &str) -> std::io::Result<()> {
-    use std::io::Write;
-    let dir = state_dir(home);
-    std::fs::create_dir_all(&dir)?;
-    let mut file = std::fs::OpenOptions::new()
-        .create(true)
-        .append(true)
-        .open(dir.join("accepted-tool-roots"))?;
-    writeln!(file, "{digest}")
-}
-
 /// The roots a session in `tree` binds: the operator's own file, then the
 /// project's list when it was accepted. A list that cannot be read or
 /// resolved binds nothing and says why (`problem`).
 pub fn for_session(files: &[PathBuf], tree: &Path, home: &Path) -> Roots {
-    match gather(files, tree, home) {
-        Ok(roots) => roots,
-        Err(why) => Roots {
-            problem: Some(why),
-            ..Roots::default()
-        },
-    }
+    gather(files, tree, home).unwrap_or_else(|why| Roots {
+        problem: Some(why),
+        ..Roots::default()
+    })
 }
 
 fn gather(files: &[PathBuf], tree: &Path, home: &Path) -> Result<Roots, String> {

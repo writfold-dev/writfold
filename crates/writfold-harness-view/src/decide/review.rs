@@ -50,7 +50,13 @@ fn width_of(draft: &Draft, ask: &AskRow, reply: Option<&Reply>) -> Vec<(Tone, St
             draft.prefix(ask)
         ));
     }
-    if reply.folders {
+    if reply.folders && !ask.detail.work.is_empty() {
+        let paths = ask.detail.work.join(" ");
+        wider.push(format!(
+            "and wider: {paths} a work folder until the session ends"
+        ));
+    }
+    if reply.folders && !ask.detail.offered.is_empty() {
         let paths = ask.detail.offered.join(" ");
         wider.push(format!(
             "and wider: {paths} shown read-only until the session ends"
@@ -176,7 +182,7 @@ pub(super) fn lines(
         let rest = if boxed.review_read() {
             ""
         } else {
-            ": ↓ shows the rest before you can submit"
+            ": PgDn shows the rest before you can submit"
         };
         let more = format!("rows {}-{end} of {total}{rest}", from.saturating_add(1));
         for row in super::facts::words(&more, page.width(0), page.room.measure) {

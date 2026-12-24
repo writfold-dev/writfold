@@ -168,13 +168,12 @@ pub fn applied(event: &Event) -> Value {
         | Event::Instructions(_)
         | Event::Model(_)
         | Event::OperatorChose { .. }
+        | Event::Work(_)
+        | Event::Uncertain(_)
         | Event::SessionEnd { .. } => hosted(event),
-        Event::Mode(mode) => json!({"mode": mode_name(*mode)}),
+        Event::Mode(_) | Event::AllowOpen { .. } => moded(event),
         Event::Revoke { approval } => json!({"revoke": approval}),
         Event::ListApprovals => json!({"list_approvals": true}),
-        Event::Uncertain(count) => {
-            json!({"uncertain": matches!(count, Count::Dismissed)})
-        }
         Event::AuthChanged { mode } => json!({"auth_changed": auth_name(*mode)}),
         Event::Resumed => json!({"resumed": true}),
         Event::SessionStart => json!({"session_start": true}),
@@ -193,6 +192,9 @@ fn hosted(event: &Event) -> Value {
             json!({"way_out": {"text": question.text, "args": question.encode()}})
         }
         Event::Settled { text } => json!({"settled": text}),
+        Event::Uncertain(count) => {
+            json!({"uncertain": matches!(count, Count::Dismissed)})
+        }
         Event::Loaded { skill, text } => json!({"loaded": {"skill": skill, "text": text}}),
         Event::OperatorChose { request, choice } => {
             json!({"operator_chose": {"request": request.0, "choice": choice_json(choice)}})
@@ -202,6 +204,7 @@ fn hosted(event: &Event) -> Value {
         }
         Event::Model(choice) => json!({"model": {"id": choice.id, "effort": choice.effort}}),
         Event::Instructions(told) => json!({"instructions": super::told::encode(told)}),
+        Event::Work(ask) => json!({"work": super::work::encode(ask)}),
         _ => Value::Null,
     }
 }
@@ -241,11 +244,30 @@ fn choice_json(choice: &writfold_harness::question::Choice) -> Value {
     }
 }
 
-fn mode_name(mode: writfold_harness::event::Mode) -> &'static str {
+/// The line of the two events of the mode.
+fn moded(event: &Event) -> Value {
+    match event {
+        Event::Mode(mode) => json!({"mode": mode_name(*mode)}),
+        Event::AllowOpen { keep } => json!({"allow_open": keep}),
+        _ => Value::Null,
+    }
+}
+
+pub(crate) fn mode_name(mode: writfold_harness::event::Mode) -> &'static str {
     match mode {
         writfold_harness::event::Mode::Auto => "auto",
         writfold_harness::event::Mode::Confirm => "confirm",
+        writfold_harness::event::Mode::Flow => "flow",
+        writfold_harness::event::Mode::Open => "open",
     }
+}
+
+/// The mode a word of the journal or a file names.
+pub(super) fn mode_of(word: &str) -> Option<writfold_harness::event::Mode> {
+    use writfold_harness::event::Mode;
+    [Mode::Confirm, Mode::Auto, Mode::Flow, Mode::Open]
+        .into_iter()
+        .find(|mode| mode_name(*mode) == word)
 }
 
 fn auth_name(mode: writfold_harness::event::AuthMode) -> &'static str {

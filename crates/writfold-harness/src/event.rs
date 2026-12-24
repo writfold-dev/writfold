@@ -3,13 +3,16 @@
 //! [`View`] is what a presentation is told: no authority, never read back.
 mod attach;
 mod count;
+mod granted;
 mod limits;
 mod model;
 mod planned;
 mod tree;
 mod wanted;
+mod work;
 pub use attach::{Attach, PROMPT_BYTES, left_of, within};
 pub use count::Count;
+pub use granted::Granted;
 pub use limits::{Resets, Stated, Window};
 mod used;
 pub use model::ModelChoice;
@@ -17,6 +20,7 @@ pub use planned::PlannedCommit;
 pub use tree::Tree;
 pub use used::{Spent, Used};
 pub use wanted::Wanted;
+pub use work::{WorkAsk, WorkBy, WorkPlace};
 
 use crate::{
     bus::Sender,
@@ -34,6 +38,11 @@ pub struct Shown {
     pub write: bool,
     /// The host takes it to hold a sign-in: never granted for a session.
     pub signin: bool,
+    /// What the host found about it as a work folder (#1293).
+    pub place: WorkPlace,
+    /// The repositories inside a folder to write, whose Git state stays
+    /// read-only in a work folder.
+    pub repos: u32,
 }
 
 /// The host's configuration of a session (see [`Event::Configure`]).
@@ -44,34 +53,6 @@ pub struct Setup {
     pub own_trees: bool,
     /// No operator is at the terminal: a call that would ask is refused.
     pub no_operator: bool,
-}
-
-/// One approval the operator gave: in force for the session, or spent on
-/// one call (#547). The digest names the call the box showed.
-#[derive(Clone, Debug, Eq, PartialEq)]
-pub struct Granted {
-    pub id: u64,
-    /// Given once, for one call; not revocable, as it is spent.
-    pub once: bool,
-    /// What it reaches ("network", "no sandbox").
-    pub reach: String,
-    /// The command's leading words (a session approval), or its subject.
-    pub words: String,
-    pub digest: String,
-}
-
-impl Granted {
-    /// The line `/approvals` shows for it.
-    pub fn row(&self) -> String {
-        format!(
-            "{} {} {}: {} {}",
-            self.id,
-            if self.once { "once   " } else { "session" },
-            self.reach,
-            self.words,
-            self.digest
-        )
-    }
 }
 
 /// One state change. The edge builds these; the engine never does IO.
@@ -239,8 +220,13 @@ pub enum Event {
     /// The operator switched the mode (`Shift+Tab`, #550). Journaled and
     /// replayed like any input.
     Mode(Mode),
+    /// The operator said yes in the box that says what open means; `keep`
+    /// puts it in Shift+Tab for later sessions too (#1298).
+    AllowOpen { keep: bool },
     /// The operator revoked a session approval (`/approvals`).
     Revoke { approval: u64 },
+    /// Something asked of the work folders (#1293).
+    Work(WorkAsk),
     /// The operator asked to see the approvals (`/approvals`): what is in
     /// force and what was given once, each with its digest.
     ListApprovals,
@@ -267,6 +253,17 @@ pub enum Event {
 }
 
 pub use writfold_core::native::approval::{Answer, Mode};
+pub use writfold_core::native::mode::{next as next_mode, within as mode_within};
+
+/// What a presentation is told of the mode.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct ModeShown {
+    pub mode: Mode,
+    /// Open is one of Shift+Tab's stops.
+    pub cycle: bool,
+    /// The loosest mode this sitting may be in.
+    pub ceiling: Mode,
+}
 
 pub use crate::compaction::{Compacted, Cut, Digest, Weight};
 
@@ -359,6 +356,9 @@ pub enum Command {
     /// `agent`'s requests name this model from now on: the main agent's
     /// after `/model`, a child's from its start. Not answered.
     Use { agent: AgentId, choice: ModelChoice },
+    /// The session's work folders are these from now on (#1293): the
+    /// host's tools take them as the work tree. Not answered.
+    Work(Vec<String>),
     /// Tell the presentation.
     Show(View),
     /// A call was released (#527): the host journals one line for it,
@@ -595,12 +595,19 @@ pub enum View {
         agent: AgentId,
         what: Option<String>,
     },
-    /// The mode in force: shown when it is not auto.
-    Mode(Mode),
+    /// The mode in force, and where Shift+Tab may go from it.
+    Mode(ModeShown),
     /// A request to the operator is closed.
     Closed {
         request: RequestId,
         how: Closure,
+        /// A permission the operator answered: the answer, and their words
+        /// with a no.
+        answer: Option<(Answer, Option<String>)>,
+    },
+    /// The work folders, as they are from now on (#1293).
+    Work {
+        folders: Vec<String>,
     },
     /// A session approval was recorded or revoked.
     Approvals {

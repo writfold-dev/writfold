@@ -1,19 +1,26 @@
 //! The scene: what the engine has shown so far, as blocks and agent rows.
+use crate::{
+    decide::escape,
+    drawn::{command, drawn, reply},
+};
 use std::collections::{BTreeMap, BTreeSet};
 use writfold_harness::{
     did::Did,
     event::{Count, ModelChoice, Spent, View},
     id::{AgentId, CallId},
-    site::{Parts, Site},
+    site::Parts,
     turn::Ended,
 };
 
 mod agents;
 mod asks;
 mod calls;
+mod heads;
 pub use calls::RUNS_LONG;
 pub use calls::Unsure;
+use heads::{called, host_head};
 mod mail;
+pub mod mode;
 pub(crate) mod models;
 mod opening;
 pub(crate) use opening::tone as opening_tone;
@@ -97,6 +104,8 @@ pub struct Block {
     pub refusal: Option<Refusal>,
     /// The facts of a report, in order.
     pub facts: Vec<Fact>,
+    /// What the operator answered to the request about this call.
+    pub answer: Option<String>,
     /// Whether the block can still change. A closed block never reopens.
     pub open: bool,
     /// Bumped on every change, so a layout can be reused while it holds.
@@ -150,6 +159,8 @@ pub struct Scene {
     pub asks: Vec<AskRow>,
     /// The approvals given, those in force and those spent (`/approvals`).
     pub approvals: Vec<writfold_harness::event::Granted>,
+    /// The work folders besides the work tree (#1293).
+    pub work: Vec<String>,
     /// The model the operator chose in this session, if any (#848).
     pub model: Option<ModelChoice>,
     /// The model each agent's requests name, and who named it (#976).
@@ -165,8 +176,8 @@ pub struct Scene {
     pub branch: Option<String>,
     /// How the work tree stands against `HEAD` (#949).
     pub tree: writfold_harness::event::Tree,
-    /// Confirm mode is on (#550); the status line names it.
-    pub confirm: bool,
+    /// The mode in force and where Shift+Tab goes; the status line names it.
+    pub mode: Option<writfold_harness::event::ModeShown>,
     /// The prompts submitted to the main agent, in order: what a rewind
     /// offers (#454).
     pub prompts: Vec<String>,
@@ -185,45 +196,17 @@ pub struct Scene {
     broke: BTreeSet<AgentId>,
     /// The requests that failed: whose, the number and why.
     pub failed: Vec<(AgentId, u64, String)>,
-    /// Calls that were running when an interrupt, a stop or a resume
-    /// ended them: an intent and no outcome.
+    /// Calls running when a stop or a resume ended them: intent, no outcome.
     uncertain: Vec<Unsure>,
+    /// The calls asked about, by request, and the answers not yet on a block.
+    answers: asks::Answers,
+    /// The sitting's permission requests by number: the rung each asked for.
+    pub(crate) asked: BTreeMap<u64, String>,
     /// The edge's clock, and when the main agent's turn began by it.
     now_ms: u64,
     turn_since: Option<u64>,
     /// What the agent rows were painted with this turn (#1130).
     pub(crate) held: crate::rows::Painted,
-}
-
-fn title(tool: &str) -> String {
-    let mut letters = tool.chars();
-    letters.next().map_or_else(String::new, |first| {
-        first.to_uppercase().chain(letters).collect()
-    })
-}
-
-/// A call's head: `Run(ls)`. A listing's subject is the engine's own form;
-/// it is shown as the model gave it, `Search(paths: *)`.
-fn called(tool: &str, subject: &str) -> String {
-    match subject
-        .strip_prefix("--paths ")
-        .filter(|_| tool == "search")
-    {
-        Some(paths) => format!("{}(paths: {paths})", title(tool)),
-        None => format!("{}({subject})", title(tool)),
-    }
-}
-
-/// A host block's head from an injection's source: `skill:rust` reads
-/// `Skill(rust)`, `session-start` reads `Session(start)`.
-fn host_head(source: &str) -> String {
-    let split = source.split_once(':').or_else(|| source.split_once('-'));
-    match split {
-        Some((kind, rest)) if !kind.is_empty() && !rest.is_empty() => {
-            format!("{}({rest})", title(kind))
-        }
-        _ => title(source),
-    }
 }
 
 fn ended(how: Ended) -> &'static str {
@@ -248,6 +231,7 @@ fn block(agent: AgentId, kind: BlockKind, head: String, open: bool) -> Block {
         did: Vec::new(),
         failed: false,
         refusal: None,
+        answer: None,
         facts: Vec::new(),
         open,
         rev: 0,
@@ -290,6 +274,7 @@ impl Scene {
     }
 
     fn injected(&mut self, agent: AgentId, source: &str, text: &str) {
+        let (source, text) = (&escape(source), &drawn(text));
         self.holds(agent, source.strip_prefix("skill:"));
         let mut fresh = block(agent, BlockKind::Host, host_head(source), false);
         let told = (start::instructions(text))
@@ -332,21 +317,6 @@ impl Scene {
         if let Some(what) = what {
             self.owed.push((agent, what.to_owned()));
         }
-    }
-
-    /// A refusal: a stop's is what the turn still owes.
-    fn refused(&mut self, agent: AgentId, site: Site, shown: Refusal) {
-        if site == Site::Stop {
-            self.owed.retain(|(who, _)| *who != agent);
-            let owes = shown.parts.as_ref().and_then(|parts| parts.owes.clone());
-            // The next step is short; what is owed is whole in the refusal.
-            let what = shown.fix.clone().or(owes);
-            let what = what.unwrap_or_else(|| shown.reason.clone());
-            self.owed.push((agent, what));
-        }
-        let mut fresh = block(agent, BlockKind::Refusal, String::new(), false);
-        fresh.refusal = Some(shown);
-        self.push(fresh);
     }
 
     /// What the agent's turn still owes: the last refused stop's open
@@ -416,31 +386,6 @@ impl Scene {
         self.ended(agent, how);
     }
 
-    /// The context was cut (#457).
-    /// A refusal as the engine shows it.
-    fn refused_view(&mut self, view: &View) {
-        let View::Refused {
-            agent,
-            site,
-            reason,
-            fix,
-            head,
-            parts,
-            ..
-        } = view
-        else {
-            return;
-        };
-        let shown = Refusal {
-            site: site.name().to_owned(),
-            reason: reason.clone(),
-            fix: fix.clone(),
-            head: (head.as_ref()).map(|(tool, subject)| called(tool, subject)),
-            parts: parts.clone(),
-        };
-        self.refused(*agent, *site, shown);
-    }
-
     /// A message goes back to the editor, after one that already does.
     fn gave_back(&mut self, text: &str) {
         self.given_back = Some(match self.given_back.take() {
@@ -461,9 +406,11 @@ impl Scene {
                 agent,
                 parent,
                 name,
-            } => self.added(*agent, *parent, name),
-            View::Owes { agent, what } => self.owes_now(*agent, what.as_deref()),
-            View::Mode(mode) => self.confirm = *mode == writfold_harness::event::Mode::Confirm,
+            } => self.added(*agent, *parent, &escape(name)),
+            View::Owes { agent, what } => {
+                self.owes_now(*agent, what.as_deref().map(drawn).as_deref());
+            }
+            View::Mode(shown) => self.moded(*shown),
             View::Usage { .. } | View::Limits { .. } => self.responded(view),
             View::Loaded { skill, text } => self.operator_loaded(skill, text),
             View::RequestFailed {
@@ -475,27 +422,27 @@ impl Scene {
             View::Model(choice) => self.chose(choice),
             View::Uncertain(count) => self.counted(*count),
             View::Tree(tree) => self.tree = *tree,
-            View::Branch(name) => self.branch = name.as_deref().map(crate::decide::escape),
+            View::Branch(name) => self.branch = name.as_deref().map(escape),
             View::MailQueued { .. }
             | View::MailDelivered { .. }
             | View::MailBounced { .. }
             | View::MailRefused { .. } => self.mail(view),
-            View::AgentStatus { agent, status } => self.status(*agent, status.clone(), true),
+            View::AgentStatus { agent, status } => self.status(*agent, escape(status), true),
             View::Prompt {
                 agent,
                 text,
                 places,
             } => self.prompted(*agent, text, places),
-            View::Text { agent, text } => self.text(*agent, text),
-            View::Waiting { texts } => self.waiting.clone_from(texts),
+            View::Text { agent, text } => self.text(*agent, &reply(text)),
+            View::Waiting { texts } => self.waiting = texts.iter().map(|t| drawn(t)).collect(),
             View::GivenBack { text } => self.gave_back(text),
-            View::Delta { agent, text } => self.delta(*agent, text),
+            View::Delta { agent, text } => self.delta(*agent, &drawn(text)),
             View::CallStarted {
                 agent,
                 call,
                 tool,
                 subject,
-            } => self.started(*agent, *call, tool, &crate::decide::escape(subject)),
+            } => self.started(*agent, *call, &escape(tool), &command(subject)),
             View::CallOutput { call, chunk } => self.output(*call, chunk),
             View::CallFinished {
                 call,
@@ -505,7 +452,7 @@ impl Scene {
             } => self.finished(*call, *status, trailer, did),
             View::Refused { .. } => self.refused_view(view),
             View::Notice { agent, text } => {
-                self.push(block(*agent, BlockKind::Notice, text.clone(), false));
+                self.push(block(*agent, BlockKind::Notice, drawn(text), false));
             }
             View::Injected {
                 agent,
@@ -516,7 +463,7 @@ impl Scene {
             View::Compacted { agent, cut } => self.compacted(*agent, cut),
             View::Rewound { agent, keep } => self.rewound(*agent, *keep),
             View::Asked { .. } | View::Closed { .. } => self.ask_view(view),
-            View::Approvals { held } => self.approvals.clone_from(held),
+            View::Approvals { .. } | View::Work { .. } => self.ask_view(view),
         }
     }
 }

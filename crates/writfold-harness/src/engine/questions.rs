@@ -115,6 +115,7 @@ impl Engine {
         out.push(Command::Show(View::Closed {
             request,
             how: Closure::Answered,
+            answer: None,
         }));
         let Some(question) = open.question else {
             return;
@@ -156,12 +157,9 @@ impl Engine {
 
     /// Apply the host's journaled configuration ([`Event::Configure`]).
     pub(crate) fn configure(&mut self, setup: crate::event::Setup) {
-        let confirm = self.standings.confirm;
         self.ask_wait_ms = setup.standings.ask_wait_s.map(|s| s.saturating_mul(1000));
-        self.standings = Standings {
-            confirm,
-            ..setup.standings
-        };
+        self.standings = setup.standings;
+        self.sat();
         self.own_trees = setup.own_trees;
         self.no_operator = setup.no_operator;
     }
@@ -176,6 +174,7 @@ impl Engine {
                 out.push(Command::Show(View::CallOutput { call, chunk }));
             }
             Event::Loaded { skill, text } => self.operator_loaded(skill, text, out),
+            Event::Work(ask) => self.work_asked(ask, out),
             Event::Settled { text } => out.push(Command::Show(View::Notice {
                 agent: crate::id::AgentId::MAIN,
                 text,
@@ -213,6 +212,7 @@ impl Engine {
             | Event::Weighed { .. }
             | Event::Digested { .. }
             | Event::Mode(_)
+            | Event::AllowOpen { .. }
             | Event::ListApprovals
             | Event::AuthChanged { .. }
             | Event::Model(_)
@@ -275,28 +275,9 @@ impl Engine {
     }
     /// The standing of each effect, from the host's defaults and files.
     pub fn with_standings(mut self, standings: Standings) -> Self {
-        // A resumed session's mode, replayed from its journal, is kept.
-        let confirm = self.standings.confirm;
         self.ask_wait_ms = standings.ask_wait_s.map(|s| s.saturating_mul(1000));
-        self.standings = Standings {
-            confirm,
-            ..standings
-        };
+        self.standings = standings;
         self
-    }
-
-    /// The mode in force (a resumed session gets it back from its journal).
-    pub fn mode(&self) -> Mode {
-        if self.standings.confirm {
-            Mode::Confirm
-        } else {
-            Mode::Auto
-        }
-    }
-
-    pub(crate) fn set_mode(&mut self, mode: Mode, out: &mut Vec<Command>) {
-        self.standings.confirm = mode == Mode::Confirm;
-        out.push(Command::Show(View::Mode(mode)));
     }
 
     /// The call at `pos` of `agent`'s batch, judged at pre-tool (#550).
@@ -322,7 +303,10 @@ impl Engine {
         if call.kind == crate::tool::Kind::Commit {
             return self.commit_needed(call, verdict);
         }
-        if call.kind == crate::tool::Kind::Shell && crate::standings::commits_by_hand(&call.subject)
+        // In open the command runs with no sandbox and may write `.git`.
+        if call.kind == crate::tool::Kind::Shell
+            && self.mode() != Mode::Open
+            && crate::standings::commits_by_hand(&call.subject)
         {
             return Some(Verdict::deny(
                 "a contained command cannot write `.git`: a commit is made by the `commit` tool",
@@ -330,12 +314,16 @@ impl Engine {
             ));
         }
         let reaches = self.reaching(call);
-        if reaches.contains(&Reach::Outside)
-            && let Some(prefix) = self.standings.forbidden_outside(&call.subject)
-        {
+        // In open a shell command runs with no sandbox whatever it asks, so
+        // a project's `never` holds for every one.
+        let uncontained = reaches.contains(&Reach::Outside)
+            || (self.mode() == Mode::Open && call.kind == crate::tool::Kind::Shell);
+        if uncontained && let Some(prefix) = self.standings.forbidden_outside(&call.subject) {
             return Some(Verdict::deny(
                 &format!("the project says `{prefix}` never runs outside the sandbox"),
-                "run it contained, or do without it",
+                crate::rung::next(&call.args)
+                    .as_deref()
+                    .unwrap_or("run it contained, or do without it"),
             ));
         }
         if reaches.contains(&Reach::Web) {
@@ -375,7 +363,8 @@ impl Engine {
     /// verdict: held only when each is.
     fn stood(&self, reaches: &[Reach], verdict: &Verdict) -> Option<Verdict> {
         let standing = |reach: &Reach| {
-            approval::standing(self.mode(), reach.class(), self.standings.declared(*reach))
+            let declared = Some(self.standings.declared(*reach));
+            approval::standing(self.mode(), reach.class(), declared)
         };
         let stands: Vec<Standing> = reaches.iter().map(standing).collect();
         let decision = approval::need(verdict.decision, &stands, !self.no_operator);
