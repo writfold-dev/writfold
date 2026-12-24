@@ -1,8 +1,8 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="2192" height="7258" viewBox="0 0 2192 7258" role="img" aria-label="/effort: a slider for the effort of the model in use">
+<svg xmlns="http://www.w3.org/2000/svg" width="2192" height="7060" viewBox="0 0 2192 7060" role="img" aria-label="/effort: a slider for the effort of the model in use">
 <title>/effort: a slider for the effort of the model in use</title>
-<rect width="2192" height="7258" fill="#0F0E0D"/>
+<rect width="2192" height="7060" fill="#0F0E0D"/>
 <text x="40" y="62" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="28" font-weight="700" fill="#FAF8F2">/effort: a slider for the effort of the model in use</text>
-<text x="40" y="94" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="16" fill="#918D84">Mocks, not built. The first five parts show variant A, which is decided; part 6 compares it with B and C. Model names and figures are examples.</text>
+<text x="40" y="94" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="16" fill="#918D84">Built. The first five parts show variant A, which is decided; part 6 compares it with B and C. Model names and figures are examples.</text>
 <text x="40" y="158" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="30" font-weight="700" fill="#D97757">1</text>
 <text x="78" y="146" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="19" font-weight="700" fill="#FAF8F2">The slider</text>
 <text x="78" y="170" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="15" fill="#918D84">● is the level in use, ▼ the cursor. ← → move, enter sets, esc closes with nothing changed.</text>
@@ -341,43 +341,9 @@
 </svg>
 <text x="40" y="4960" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="30" font-weight="700" fill="#D97757">5</text>
 <text x="78" y="4948" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="19" font-weight="700" fill="#FAF8F2">The same slider in /model</text>
-<text x="78" y="4972" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="15" fill="#918D84">Left: the first step, in place of today&#x27;s second list. Right: decided, both on one screen.</text>
-<text x="40" y="5006" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="13" fill="#918D84">/model: the slider as the second step · 119 columns</text>
-<svg x="40" y="5016" xmlns="http://www.w3.org/2000/svg" width="1036" height="674" viewBox="0 0 1036 674" role="img" aria-label="/model: the slider as the second step">
-<title>/model: the slider as the second step</title>
-<rect width="1036" height="674" rx="10" fill="#1A1917"/>
-<g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="14" fill="#E8E4DA">
-<path d="M18 29.0h17M194 29.0H1018" stroke="#3B3935"/>
-<path d="M18 51.0h1000" stroke="#3B3935"/>
-<path d="M18 95.0h1000" stroke="#3B3935"/>
-<rect x="12.0" y="150" width="1011.6" height="22" rx="4" fill="#302E2A"/>
-<path d="M18 315.0h17M110 315.0H1018" stroke="#3B3935"/>
-<path d="M18 337.0h1000" stroke="#3B3935"/>
-<path d="M18 381.0h1000" stroke="#3B3935"/>
-<text x="43.2" y="33" fill="#918D84" font-style="italic">step one, as today</text>
-<text y="77" xml:space="preserve"><tspan x="18.0" fill="#D97757">❯</tspan><tspan x="26.4" fill="#E8E4DA"> /model █</tspan></text>
-<text y="121" xml:space="preserve"><tspan x="34.8" fill="#918D84">models your plan offers</tspan></text>
-<text y="143" xml:space="preserve"><tspan x="34.8" fill="#918D84">gpt-6.3-astra   </tspan><tspan x="169.2" fill="#918D84">1.05M window · low to max · now medium</tspan><tspan x="950.4" fill="#918D84">in use</tspan></text>
-<text y="165" xml:space="preserve"><tspan x="18.0" fill="#D97757">❯</tspan><tspan x="34.8" fill="#FAF8F2" font-weight="700">gpt-6.2-sol     </tspan><tspan x="169.2" fill="#918D84"> 400k window · low to high</tspan><tspan x="925.2" fill="#918D84">subagents</tspan></text>
-<text y="187" xml:space="preserve"><tspan x="34.8" fill="#918D84">gpt-6-luna      </tspan><tspan x="169.2" fill="#918D84"> 400k window</tspan></text>
-<text y="231" xml:space="preserve"><tspan x="18.0" fill="#66625B">╭─</tspan><tspan x="34.8" fill="#E8E4DA"> ~/src/harbor</tspan><tspan x="144.0" fill="#66625B"> · </tspan><tspan x="169.2" fill="#918D84">fix/timeout-default</tspan><tspan x="328.8" fill="#66625B"> · </tspan><tspan x="354.0" fill="#918D84">2 changed</tspan><tspan x="891.6" fill="#66625B">s-20261224-a41c</tspan></text>
-<text y="253" xml:space="preserve"><tspan x="18.0" fill="#66625B">│</tspan><tspan x="43.2" fill="#918D84">auto · asks beyond the work tree</tspan><tspan x="312.0" fill="#66625B"> · </tspan><tspan x="337.2" fill="#D97757">gpt-6.3-astra</tspan><tspan x="446.4" fill="#66625B"> · </tspan><tspan x="471.6" fill="#918D84">effort medium</tspan><tspan x="580.8" fill="#66625B"> · </tspan><tspan x="606.0" fill="#918D84">Using ChatGPT plan</tspan><tspan x="757.2" fill="#66625B"> · </tspan><tspan x="782.4" fill="#918D84">weekly 38% left</tspan><tspan x="908.4" fill="#66625B"> · </tspan><tspan x="933.6" fill="#918D84">ctx 18%</tspan></text>
-<text y="275" xml:space="preserve"><tspan x="18.0" fill="#66625B">╰─</tspan><tspan x="43.2" fill="#D97757">» idle</tspan><tspan x="93.6" fill="#918D84"> · ↑↓ move</tspan><tspan x="177.6" fill="#918D84"> · enter run</tspan><tspan x="278.4" fill="#918D84"> · tab complete</tspan><tspan x="404.4" fill="#918D84"> · esc close</tspan></text>
-<text x="43.2" y="319" fill="#918D84" font-style="italic">step two</text>
-<text y="363" xml:space="preserve"><tspan x="18.0" fill="#D97757">❯</tspan><tspan x="26.4" fill="#E8E4DA"> /model gpt-6.2-sol █</tspan></text>
-<text y="407" xml:space="preserve"><tspan x="34.8" fill="#FAF8F2" font-weight="700">Effort</tspan><tspan x="85.2" fill="#918D84"> of gpt-6.2-sol</tspan></text>
-<text y="451" xml:space="preserve"><tspan x="110.4" fill="#66625B">│</tspan><tspan x="135.6" fill="#918D84">faster,</tspan><tspan x="202.8" fill="#918D84">cheaper</tspan><tspan x="362.4" fill="#918D84">more</tspan><tspan x="404.4" fill="#918D84">thorough</tspan></text>
-<text y="473" xml:space="preserve"><tspan x="60.0" fill="#D97757">▼</tspan><tspan x="110.4" fill="#66625B">│</tspan></text>
-<text y="495" xml:space="preserve"><tspan x="60.0" fill="#D97757">○</tspan><tspan x="110.4" fill="#66625B">│</tspan><tspan x="144.0" fill="#918D84">○</tspan><tspan x="152.4" fill="#66625B">─────────────────</tspan><tspan x="295.2" fill="#918D84">○</tspan><tspan x="303.6" fill="#66625B">─────────────────</tspan><tspan x="446.4" fill="#918D84">○</tspan></text>
-<text y="517" xml:space="preserve"><tspan x="34.8" fill="#FAF8F2" font-weight="700">default</tspan><tspan x="110.4" fill="#66625B">│</tspan><tspan x="135.6" fill="#918D84">low</tspan><tspan x="278.4" fill="#918D84">medium</tspan><tspan x="438.0" fill="#918D84">high</tspan></text>
-<text y="561" xml:space="preserve"><tspan x="34.8" fill="#918D84">gpt-6.2-sol is not in use</tspan><tspan x="244.8" fill="#66625B"> · </tspan><tspan x="270.0" fill="#D97757">▼</tspan><tspan x="286.8" fill="#FAF8F2" font-weight="700">default</tspan><tspan x="345.6" fill="#918D84">: no effort is sent</tspan></text>
-<text y="605" xml:space="preserve"><tspan x="18.0" fill="#66625B">╭─</tspan><tspan x="34.8" fill="#E8E4DA"> ~/src/harbor</tspan><tspan x="144.0" fill="#66625B"> · </tspan><tspan x="169.2" fill="#918D84">fix/timeout-default</tspan><tspan x="328.8" fill="#66625B"> · </tspan><tspan x="354.0" fill="#918D84">2 changed</tspan><tspan x="891.6" fill="#66625B">s-20261224-a41c</tspan></text>
-<text y="627" xml:space="preserve"><tspan x="18.0" fill="#66625B">│</tspan><tspan x="43.2" fill="#918D84">auto · asks beyond the work tree</tspan><tspan x="312.0" fill="#66625B"> · </tspan><tspan x="337.2" fill="#D97757">gpt-6.3-astra</tspan><tspan x="446.4" fill="#66625B"> · </tspan><tspan x="471.6" fill="#918D84">effort medium</tspan><tspan x="580.8" fill="#66625B"> · </tspan><tspan x="606.0" fill="#918D84">Using ChatGPT plan</tspan><tspan x="757.2" fill="#66625B"> · </tspan><tspan x="782.4" fill="#918D84">weekly 38% left</tspan><tspan x="908.4" fill="#66625B"> · </tspan><tspan x="933.6" fill="#918D84">ctx 18%</tspan></text>
-<text y="649" xml:space="preserve"><tspan x="18.0" fill="#66625B">╰─</tspan><tspan x="43.2" fill="#D97757">» idle</tspan><tspan x="93.6" fill="#918D84"> · esc back</tspan><tspan x="186.0" fill="#918D84"> · enter set</tspan><tspan x="286.8" fill="#918D84"> · ←→ move</tspan></text>
-</g>
-</svg>
-<text x="1116" y="5006" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="13" fill="#918D84">/model: both on one screen · 119 columns</text>
-<svg x="1116" y="5016" xmlns="http://www.w3.org/2000/svg" width="1036" height="476" viewBox="0 0 1036 476" role="img" aria-label="/model: both on one screen">
+<text x="78" y="4972" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="15" fill="#918D84">The list and, under it, the slider of the model in focus.</text>
+<text x="40" y="5006" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="13" fill="#918D84">/model: both on one screen · 119 columns</text>
+<svg x="40" y="5016" xmlns="http://www.w3.org/2000/svg" width="1036" height="476" viewBox="0 0 1036 476" role="img" aria-label="/model: both on one screen">
 <title>/model: both on one screen</title>
 <rect width="1036" height="476" rx="10" fill="#1A1917"/>
 <g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="14" fill="#E8E4DA">
@@ -397,11 +363,11 @@
 <text y="363" xml:space="preserve"><tspan x="34.8" fill="#5DBB74">●</tspan><tspan x="43.2" fill="#E8E4DA"> medium</tspan><tspan x="102.0" fill="#918D84"> in use</tspan><tspan x="160.8" fill="#66625B"> · </tspan><tspan x="186.0" fill="#D97757">▼</tspan><tspan x="202.8" fill="#FAF8F2" font-weight="700">high</tspan><tspan x="236.4" fill="#918D84"> from the next request</tspan></text>
 <text y="407" xml:space="preserve"><tspan x="18.0" fill="#66625B">╭─</tspan><tspan x="34.8" fill="#E8E4DA"> ~/src/harbor</tspan><tspan x="144.0" fill="#66625B"> · </tspan><tspan x="169.2" fill="#918D84">fix/timeout-default</tspan><tspan x="328.8" fill="#66625B"> · </tspan><tspan x="354.0" fill="#918D84">2 changed</tspan><tspan x="891.6" fill="#66625B">s-20261224-a41c</tspan></text>
 <text y="429" xml:space="preserve"><tspan x="18.0" fill="#66625B">│</tspan><tspan x="43.2" fill="#918D84">auto · asks beyond the work tree</tspan><tspan x="312.0" fill="#66625B"> · </tspan><tspan x="337.2" fill="#D97757">gpt-6.3-astra</tspan><tspan x="446.4" fill="#66625B"> · </tspan><tspan x="471.6" fill="#918D84">effort medium</tspan><tspan x="580.8" fill="#66625B"> · </tspan><tspan x="606.0" fill="#918D84">Using ChatGPT plan</tspan><tspan x="757.2" fill="#66625B"> · </tspan><tspan x="782.4" fill="#918D84">weekly 38% left</tspan><tspan x="908.4" fill="#66625B"> · </tspan><tspan x="933.6" fill="#918D84">ctx 18%</tspan></text>
-<text y="451" xml:space="preserve"><tspan x="18.0" fill="#66625B">╰─</tspan><tspan x="43.2" fill="#D97757">» idle</tspan><tspan x="93.6" fill="#918D84"> · ↑↓ model</tspan><tspan x="186.0" fill="#918D84"> · ←→ effort</tspan><tspan x="286.8" fill="#918D84"> · enter set</tspan><tspan x="387.6" fill="#918D84"> · ctrl+s subagents</tspan><tspan x="547.2" fill="#918D84"> · esc close</tspan></text>
+<text y="451" xml:space="preserve"><tspan x="18.0" fill="#66625B">╰─</tspan><tspan x="43.2" fill="#D97757">» idle</tspan><tspan x="93.6" fill="#918D84"> · esc close</tspan><tspan x="194.4" fill="#918D84"> · enter set</tspan><tspan x="295.2" fill="#918D84"> · ↑↓ model</tspan><tspan x="387.6" fill="#918D84"> · ←→ effort</tspan><tspan x="488.4" fill="#918D84"> · ctrl+s subagents</tspan></text>
 </g>
 </svg>
-<text x="40" y="5732" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="13" fill="#918D84">/model: a model that takes no effort · 119 columns</text>
-<svg x="40" y="5742" xmlns="http://www.w3.org/2000/svg" width="1036" height="476" viewBox="0 0 1036 476" role="img" aria-label="/model: a model that takes no effort">
+<text x="1116" y="5006" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="13" fill="#918D84">/model: a model that takes no effort · 119 columns</text>
+<svg x="1116" y="5016" xmlns="http://www.w3.org/2000/svg" width="1036" height="476" viewBox="0 0 1036 476" role="img" aria-label="/model: a model that takes no effort">
 <title>/model: a model that takes no effort</title>
 <rect width="1036" height="476" rx="10" fill="#1A1917"/>
 <g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="14" fill="#E8E4DA">
@@ -416,11 +382,11 @@
 <text y="209" xml:space="preserve"><tspan x="34.8" fill="#918D84">gpt-6-luna takes no effort</tspan></text>
 <text y="407" xml:space="preserve"><tspan x="18.0" fill="#66625B">╭─</tspan><tspan x="34.8" fill="#E8E4DA"> ~/src/harbor</tspan><tspan x="144.0" fill="#66625B"> · </tspan><tspan x="169.2" fill="#918D84">fix/timeout-default</tspan><tspan x="328.8" fill="#66625B"> · </tspan><tspan x="354.0" fill="#918D84">2 changed</tspan><tspan x="891.6" fill="#66625B">s-20261224-a41c</tspan></text>
 <text y="429" xml:space="preserve"><tspan x="18.0" fill="#66625B">│</tspan><tspan x="43.2" fill="#918D84">auto · asks beyond the work tree</tspan><tspan x="312.0" fill="#66625B"> · </tspan><tspan x="337.2" fill="#D97757">gpt-6.3-astra</tspan><tspan x="446.4" fill="#66625B"> · </tspan><tspan x="471.6" fill="#918D84">effort medium</tspan><tspan x="580.8" fill="#66625B"> · </tspan><tspan x="606.0" fill="#918D84">Using ChatGPT plan</tspan><tspan x="757.2" fill="#66625B"> · </tspan><tspan x="782.4" fill="#918D84">weekly 38% left</tspan><tspan x="908.4" fill="#66625B"> · </tspan><tspan x="933.6" fill="#918D84">ctx 18%</tspan></text>
-<text y="451" xml:space="preserve"><tspan x="18.0" fill="#66625B">╰─</tspan><tspan x="43.2" fill="#D97757">» idle</tspan><tspan x="93.6" fill="#918D84"> · ↑↓ model</tspan><tspan x="186.0" fill="#918D84"> · enter set</tspan><tspan x="286.8" fill="#918D84"> · ctrl+s subagents</tspan><tspan x="446.4" fill="#918D84"> · esc close</tspan></text>
+<text y="451" xml:space="preserve"><tspan x="18.0" fill="#66625B">╰─</tspan><tspan x="43.2" fill="#D97757">» idle</tspan><tspan x="93.6" fill="#918D84"> · esc close</tspan><tspan x="194.4" fill="#918D84"> · enter set</tspan><tspan x="295.2" fill="#918D84"> · ↑↓ model</tspan><tspan x="387.6" fill="#918D84"> · ctrl+s subagents</tspan></text>
 </g>
 </svg>
-<text x="1116" y="5732" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="13" fill="#918D84">Where the track has no room · 119 columns</text>
-<svg x="1116" y="5742" xmlns="http://www.w3.org/2000/svg" width="1036" height="652" viewBox="0 0 1036 652" role="img" aria-label="Where the track has no room">
+<text x="40" y="5534" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="13" fill="#918D84">Where the track has no room · 119 columns</text>
+<svg x="40" y="5544" xmlns="http://www.w3.org/2000/svg" width="1036" height="652" viewBox="0 0 1036 652" role="img" aria-label="Where the track has no room">
 <title>Where the track has no room</title>
 <rect width="1036" height="652" rx="10" fill="#1A1917"/>
 <g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="14" fill="#E8E4DA">
@@ -450,14 +416,14 @@
 <text y="539" xml:space="preserve"><tspan x="34.8" fill="#5DBB74">●</tspan><tspan x="43.2" fill="#E8E4DA"> medium</tspan><tspan x="102.0" fill="#918D84"> in use</tspan><tspan x="160.8" fill="#66625B"> · </tspan><tspan x="186.0" fill="#FAF8F2" font-weight="700">[high]</tspan><tspan x="236.4" fill="#918D84"> from the next request</tspan></text>
 <text y="583" xml:space="preserve"><tspan x="18.0" fill="#66625B">╭─</tspan><tspan x="34.8" fill="#E8E4DA"> ~/src/harbor</tspan><tspan x="144.0" fill="#66625B"> · </tspan><tspan x="169.2" fill="#918D84">fix/timeout-default</tspan><tspan x="328.8" fill="#66625B"> · </tspan><tspan x="354.0" fill="#918D84">2 changed</tspan><tspan x="891.6" fill="#66625B">s-20261224-a41c</tspan></text>
 <text y="605" xml:space="preserve"><tspan x="18.0" fill="#66625B">│</tspan><tspan x="43.2" fill="#918D84">auto · asks beyond the work tree</tspan><tspan x="312.0" fill="#66625B"> · </tspan><tspan x="337.2" fill="#D97757">gpt-6.3-astra</tspan><tspan x="446.4" fill="#66625B"> · </tspan><tspan x="471.6" fill="#918D84">effort medium</tspan><tspan x="580.8" fill="#66625B"> · </tspan><tspan x="606.0" fill="#918D84">Using ChatGPT plan</tspan><tspan x="757.2" fill="#66625B"> · </tspan><tspan x="782.4" fill="#918D84">weekly 38% left</tspan><tspan x="908.4" fill="#66625B"> · </tspan><tspan x="933.6" fill="#918D84">ctx 18%</tspan></text>
-<text y="627" xml:space="preserve"><tspan x="18.0" fill="#66625B">╰─</tspan><tspan x="43.2" fill="#D97757">» idle</tspan><tspan x="93.6" fill="#918D84"> · ↑↓ model</tspan><tspan x="186.0" fill="#918D84"> · ←→ effort</tspan><tspan x="286.8" fill="#918D84"> · enter set</tspan><tspan x="387.6" fill="#918D84"> · ctrl+s subagents</tspan><tspan x="547.2" fill="#918D84"> · esc close</tspan></text>
+<text y="627" xml:space="preserve"><tspan x="18.0" fill="#66625B">╰─</tspan><tspan x="43.2" fill="#D97757">» idle</tspan><tspan x="93.6" fill="#918D84"> · esc close</tspan><tspan x="194.4" fill="#918D84"> · enter set</tspan><tspan x="295.2" fill="#918D84"> · ↑↓ model</tspan><tspan x="387.6" fill="#918D84"> · ←→ effort</tspan><tspan x="488.4" fill="#918D84"> · ctrl+s subagents</tspan></text>
 </g>
 </svg>
-<text x="40" y="6474" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="30" font-weight="700" fill="#D97757">6</text>
-<text x="78" y="6462" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="19" font-weight="700" fill="#FAF8F2">Three variants, side by side</text>
-<text x="78" y="6486" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="15" fill="#918D84">A is decided. B looks like a measured amount. C is used where A has no room.</text>
-<text x="40" y="6520" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="13" fill="#918D84">A, the track · 60 columns</text>
-<svg x="40" y="6530" xmlns="http://www.w3.org/2000/svg" width="540" height="674" viewBox="0 0 540 674" role="img" aria-label="A, the track">
+<text x="40" y="6276" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="30" font-weight="700" fill="#D97757">6</text>
+<text x="78" y="6264" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="19" font-weight="700" fill="#FAF8F2">Three variants, side by side</text>
+<text x="78" y="6288" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="15" fill="#918D84">A is decided. B looks like a measured amount. C is used where A has no room.</text>
+<text x="40" y="6322" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="13" fill="#918D84">A, the track · 60 columns</text>
+<svg x="40" y="6332" xmlns="http://www.w3.org/2000/svg" width="540" height="674" viewBox="0 0 540 674" role="img" aria-label="A, the track">
 <title>A, the track</title>
 <rect width="540" height="674" rx="10" fill="#1A1917"/>
 <g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="14" fill="#E8E4DA">
@@ -487,8 +453,8 @@
 <text y="649" xml:space="preserve"><tspan x="34.8" fill="#5DBB74">●</tspan><tspan x="43.2" fill="#E8E4DA"> medium</tspan><tspan x="102.0" fill="#918D84"> in use</tspan><tspan x="160.8" fill="#66625B"> · </tspan><tspan x="186.0" fill="#D97757">▼</tspan><tspan x="202.8" fill="#FAF8F2" font-weight="700">default</tspan><tspan x="261.6" fill="#918D84">: no effort is sent</tspan></text>
 </g>
 </svg>
-<text x="620" y="6520" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="13" fill="#918D84">B, the bar · 60 columns</text>
-<svg x="620" y="6530" xmlns="http://www.w3.org/2000/svg" width="540" height="674" viewBox="0 0 540 674" role="img" aria-label="B, the bar">
+<text x="620" y="6322" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="13" fill="#918D84">B, the bar · 60 columns</text>
+<svg x="620" y="6332" xmlns="http://www.w3.org/2000/svg" width="540" height="674" viewBox="0 0 540 674" role="img" aria-label="B, the bar">
 <title>B, the bar</title>
 <rect width="540" height="674" rx="10" fill="#1A1917"/>
 <g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="14" fill="#E8E4DA">
@@ -518,8 +484,8 @@
 <text y="649" xml:space="preserve"><tspan x="34.8" fill="#5DBB74">●</tspan><tspan x="43.2" fill="#E8E4DA"> medium</tspan><tspan x="102.0" fill="#918D84"> in use</tspan><tspan x="160.8" fill="#66625B"> · </tspan><tspan x="186.0" fill="#E8B98A">▰</tspan><tspan x="202.8" fill="#FAF8F2" font-weight="700">default</tspan><tspan x="261.6" fill="#918D84">: no effort is sent</tspan></text>
 </g>
 </svg>
-<text x="1200" y="6520" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="13" fill="#918D84">C, the words · 60 columns</text>
-<svg x="1200" y="6530" xmlns="http://www.w3.org/2000/svg" width="540" height="344" viewBox="0 0 540 344" role="img" aria-label="C, the words">
+<text x="1200" y="6322" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="13" fill="#918D84">C, the words · 60 columns</text>
+<svg x="1200" y="6332" xmlns="http://www.w3.org/2000/svg" width="540" height="344" viewBox="0 0 540 344" role="img" aria-label="C, the words">
 <title>C, the words</title>
 <rect width="540" height="344" rx="10" fill="#1A1917"/>
 <g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="14" fill="#E8E4DA">

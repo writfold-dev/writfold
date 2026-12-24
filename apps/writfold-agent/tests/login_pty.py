@@ -275,14 +275,16 @@ if CATALOG != [f'Bearer {ACCESS}'] * 3:
 print('ok   the list is the plan\'s, and a failed read says so and is tried again')
 tmux('send-keys', '-l', 'gpt-6.2')
 time.sleep(0.5)
-tmux('send-keys', 'Enter')
 wait_for('Effort of gpt-6.2-sol')
-tmux('send-keys', '-l', 'hi')
-time.sleep(0.5)
+for _ in range(8):
+    if any('▼ high' in line for line in screen()):
+        break
+    tmux('send-keys', 'Right')
+    time.sleep(0.3)
 tmux('send-keys', 'Enter')
 wait_for('model gpt-6.2-sol · effort high · from the next request')
 wait_for('│  auto · asks beyond the work tree · gpt-6.2-sol · effort high · Using ChatGPT plan')
-print('ok   a model and its effort are chosen in two steps')
+print('ok   a model and its effort are chosen on one screen')
 tmux('send-keys', '-l', '/login')
 wait_for('sign in with ChatGPT or an API key')
 tmux('send-keys', 'Enter')

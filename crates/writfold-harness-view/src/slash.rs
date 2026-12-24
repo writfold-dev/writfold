@@ -3,6 +3,7 @@
 //! surface, no command the model can see or call. Pure, so the list changes
 //! what the operator sees and nothing any agent sees.
 mod help;
+mod screen;
 use crate::{
     declared::{self, Declared},
     drafts::{self, Drafts},
@@ -316,17 +317,13 @@ pub enum Did {
     Allow(String),
 }
 
-/// The text of the list one step back, from a model's efforts to the models.
-fn up(typed: &str) -> Option<String> {
-    let rest = typed.strip_prefix(models::WORD)?;
-    rest.contains(' ').then(|| models::WORD.to_owned())
-}
-
 /// The state of the command list: the row in focus, and whether Esc closed
 /// it for the text as it stands.
 #[derive(Clone, Debug, Default, Eq, PartialEq)]
 pub struct Menu {
     list: List,
+    /// The cursor of the slider under the list of models.
+    level: List,
     closed: bool,
 }
 
@@ -357,13 +354,10 @@ impl Menu {
             return self.slid(key, (typed, head, letters), rows);
         }
         match key {
-            Key::Esc => match up(typed) {
-                Some(text) => Some(Did::Fill(text)),
-                None => {
-                    self.closed = true;
-                    None
-                }
-            },
+            Key::Esc => {
+                self.closed = true;
+                None
+            }
             Key::Tab => {
                 let row = rows.get(self.list.at(rows)?)?;
                 Some(Did::Fill(row.id.clone()))
@@ -376,10 +370,6 @@ impl Menu {
                 listed.then(|| Did::Allow(id.to_owned()))
             }
             Key::List(key) => match self.list.key(key, rows) {
-                // A model typed whole is chosen without its efforts.
-                Some(Pick::Row(run)) if run.ends_with(' ') && run.trim_end() != typed => {
-                    Some(Did::Fill(run))
-                }
                 Some(Pick::Row(run)) => Some(Did::Run(run.trim_end().to_owned())),
                 Some(Pick::Off(why)) => Some(Did::Say(why)),
                 None => (key == list::Key::Enter).then(|| Did::Run(typed.trim().to_owned())),

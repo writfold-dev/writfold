@@ -966,9 +966,10 @@ exist is not sent; the harness says so and names `/help`.
   given once, each with the digest of the call the box showed.
 - `/approvals revoke N`, or `/forget N`, ends a session approval: it is asked
   again. An approval given once is spent and cannot be revoked.
-- `/model` lists the models. Enter on one that takes an effort lists its
-  efforts, and Esc goes back. `/model ID` and `/model ID EFFORT` choose without
-  the list, for any ID. See [the model](#the-model).
+- `/model` lists the models, with the effort slider of the one in focus under
+  them: ↑ and ↓ choose the model, ← and → its effort, and Enter takes both.
+  `/model ID` and `/model ID EFFORT` choose without the list, for any ID. See
+  [the model](#the-model).
 - `/effort` sets how hard the model in use thinks. It opens a slider under the
   prompt; `/effort WORD` sets one without it. `/thinking` is read as `/effort`.
 - `/compact` cuts the context now, between turns, and `/compact WORDS` says what the summary should keep. A block shows what was dropped, kept and put back.
@@ -1145,6 +1146,8 @@ A table whose columns cannot each keep 8 cells (or their own width, if less) is 
 ### The model
 
 `/model` sets the model and its effort from the next request on. You may type it while a turn runs: the turn's next request already uses it. A child that is running keeps the model it started with, and a child started afterwards takes yours. The choice is journaled, so a resumed session keeps it, and the status box names the effort when it is not the model's own.
+
+In the `/model` list the slider under it is that of the model in focus. It starts on the level in use for the model in use and on `default` for another, and starts there again when you move to another model. Letters filter the list, and `Ctrl+S` allows the model for subagents.
 
 `/effort` sets the effort of the model in use alone. The slider has `default` and then the model's words: ← and → move the cursor, PgUp and PgDn go to the two ends, Enter sets the level and Esc closes. Letters stay text and move the cursor to the first level they begin, and Backspace corrects them. `●` is the level in use and `▼` the cursor. Where the terminal is under 60 columns, or fewer than eight rows would stay above the prompt, one row of words stands in its place with the cursor in brackets. It may be opened while a turn runs and interrupts nothing.
 

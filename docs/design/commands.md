@@ -61,7 +61,7 @@ The skills of Core's definition table, as pinned at session start. Ctrl+O reads 
 
 **Built.** The models this sign-in offers, and the effort: [#848](https://github.com/writfold-dev/writfold/issues/848).
 
-On a ChatGPT plan the rows are the account's own catalogue, read once when the list opens. Enter on a model that takes an effort shows its efforts as a second list. A name the plan's catalogue lacks, or an effort the model does not take, is answered at once and not set; `--force` sets it anyway. A choice made while a turn runs is used by the turn's next request; a child that is running keeps its model. The status box names the effort when it is not the model's own.
+On a ChatGPT plan the rows are the account's own catalogue, read once when the list opens. Under the list stands the effort slider of the model in focus ([/effort](effort.md#modelone)): ← → moves it and Enter takes the model and the level together. A name the plan's catalogue lacks, or an effort the model does not take, is answered at once and not set; `--force` sets it anyway. A choice made while a turn runs is used by the turn's next request; a child that is running keeps its model. The status box names the effort when it is not the model's own.
 
 ![/model](commands/model.svg)
 

@@ -8,6 +8,7 @@ use std::io::{self, Write};
 use writfold_harness::event::ModelChoice;
 use writfold_harness_view::{
     declared::{self, Def},
+    effort,
     layout::{self, Room},
     line::{Line, Tone},
     list::{self, Row},
@@ -49,7 +50,16 @@ impl Present {
                 return Step::Continue;
             }
         }
-        match self.menu.key(key, &typed, &rows) {
+        let did = if effort::listed(&typed) {
+            let line = self.menu.on(&rows);
+            let levels = line.map_or_else(Vec::new, |line| {
+                effort::levels(&self.models_now(scene), line)
+            });
+            self.menu.model_key(key, &typed, &rows, &levels)
+        } else {
+            self.menu.key(key, &typed, &rows)
+        };
+        match did {
             Some(Did::Allow(id)) => self.allow_key(id, scene),
             Some(Did::Run(line)) => self.run_line(line, scene),
             Some(Did::Fill(text)) => {
@@ -105,7 +115,7 @@ impl Present {
     }
 
     /// The rows for `typed` and their header.
-    fn found(&self, typed: &str, scene: &Scene) -> (String, Vec<Row>) {
+    pub(super) fn found(&self, typed: &str, scene: &Scene) -> (String, Vec<Row>) {
         let models = self.models_now(scene);
         let known = slash::Known {
             approvals: &scene.approvals,
@@ -192,7 +202,7 @@ impl Present {
                 self.chooses(command, scene)
             }
             Ok(slash::Command::Efforts) => {
-                self.fill(writfold_harness_view::effort::WORD.to_owned(), true);
+                self.fill(effort::WORD.to_owned(), true);
                 Step::Continue
             }
             Ok(slash::Command::Login) => Step::Login,
@@ -292,8 +302,7 @@ impl Present {
             layout::fit_line(line, room)
         };
         let shows = self.menu.shows(typed);
-        let listing = typed.strip_prefix(models::WORD);
-        let listing = shows && listing.is_some_and(|rest| !rest.contains(' '));
+        let listing = shows && effort::listed(typed);
         // A note takes the list's place, except at the models, where what
         // Ctrl+S said stands under the list it is about.
         if let Some(note) = self.note.as_ref().filter(|_| !listing) {
@@ -321,6 +330,7 @@ impl Present {
                 Some(note) => Some(dim(note)),
                 None => models::hint(&self.models).map(dim),
             });
+            lines.extend(self.under_models(scene, &rows, room, height));
         }
         lines
     }

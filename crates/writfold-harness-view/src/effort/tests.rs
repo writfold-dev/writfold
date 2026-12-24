@@ -1,5 +1,5 @@
 use super::*;
-use crate::{glyph, markdown::Draw, models::Efforts};
+use crate::{glyph, list, markdown::Draw, models::Efforts};
 
 const SCALES: [&[&str]; 6] = [
     &["high"],
@@ -255,4 +255,84 @@ fn a_model_without_a_slider_says_which_it_is() {
         models.all = vec![model];
         assert!(rows(&models, "/effort ").is_some_and(|(_, rows)| rows.is_empty()));
     }
+}
+
+fn listed_models(count: usize) -> Models {
+    let named = |n: usize| {
+        let words: &'static [&'static str] = match n {
+            1 => &[],
+            _ => &["low", "medium", "high"],
+        };
+        Known {
+            id: format!("model-{n}"),
+            ..model(words)
+        }
+    };
+    Models {
+        all: (0..count).map(named).collect(),
+        used: ModelChoice {
+            id: "model-0".into(),
+            effort: Some("high".into()),
+        },
+        ..Models::default()
+    }
+}
+
+/// The block under the list is as tall for a model without a slider, and the
+/// form counts the whole list: with 3 models the track needs 29 rows, with
+/// 12 it needs 35.
+#[test]
+fn the_slider_under_the_models_has_one_height_and_counts_the_list() {
+    for (count, track_from) in [(3, 29), (12, 35)] {
+        let models = listed_models(count);
+        for (height, tall) in [(track_from - 1, 3), (track_from, 8)] {
+            for line in ["/model model-0 ", "/model model-1"] {
+                let at = opened(&levels(&models, line));
+                let block = under(&models, line, at, room(100), height);
+                assert_eq!(block.len(), tall, "{count} {height} {line}");
+            }
+        }
+    }
+}
+
+/// The cursor under the list starts on the level in use, on `default` for a
+/// model that is not in use, and starts again on another model.
+#[test]
+fn another_model_starts_its_slider_again() {
+    use crate::slash::{Did, Key, Menu};
+    let models = listed_models(3);
+    let list = |typed: &str| crate::models::rows(&models, typed).map(|(_, rows)| rows);
+    let (mut menu, rows) = (Menu::default(), list("/model ").unwrap_or_default());
+    let at = |menu: &Menu| {
+        let levels = menu.on(&rows).map(|line| levels(&models, line));
+        let levels = levels.unwrap_or_default();
+        let at = menu.level(&levels);
+        at.and_then(|at| levels.get(at))
+            .map(|row| row.label.clone())
+    };
+    let press = |menu: &mut Menu, key| {
+        let levels = menu.on(&rows).map(|line| levels(&models, line));
+        menu.model_key(key, "/model ", &rows, &levels.unwrap_or_default())
+    };
+    let down = Key::List(list::Key::Down);
+    assert_eq!(at(&menu).as_deref(), Some("high"));
+    press(&mut menu, Key::Lower);
+    assert_eq!(at(&menu).as_deref(), Some("medium"));
+    press(&mut menu, down);
+    assert_eq!(at(&menu), None, "a model without a slider");
+    assert_eq!(
+        press(&mut menu, Key::List(list::Key::Enter)),
+        Some(Did::Run("/model model-1".into()))
+    );
+    press(&mut menu, down);
+    assert_eq!(at(&menu).as_deref(), Some("default"));
+    assert_eq!(
+        press(&mut menu, Key::List(list::Key::Enter)),
+        Some(Did::Run("/model model-2 default".into()))
+    );
+    press(&mut menu, Key::Higher);
+    assert_eq!(
+        press(&mut menu, Key::List(list::Key::Enter)),
+        Some(Did::Run("/model model-2 low".into()))
+    );
 }

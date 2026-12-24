@@ -1,6 +1,6 @@
 # /effort
 
-Mocks of 24 December 2026 for #1375, not built: a slider for the effort of the model in use. [One picture](effort/overview.svg) shows the chosen variant and the alternatives. The behaviour, the keys, the texts and the tests are in #1375; where this page and the issue differ, the issue wins.
+Mocks of 24 December 2026 for #1375, built except variant B, which is for comparison: a slider for the effort of a model. [One picture](effort/overview.svg) shows the chosen variant and the alternatives. The behaviour, the keys, the texts and the tests are in #1375; where this page and the issue differ, the issue wins.
 
 **Decided: variant A, the track**, and variant C, the words, where the track has no room. It reads as a slider at once, shows the level in use and the cursor also when both are on the same stop, and keeps `default` off the line. It has the same rows for every model, and all seven known levels fit in 60 columns.
 
@@ -333,39 +333,7 @@ x {f:│}  {dim:auto}{f: · }{ac:gpt-6.3-astra}{f: · }{dim:effort high}{f: · }
 ~ no room for form 1: form 2 before the effort goes
 x {f:│}  {dim:auto · network on}{f: · }{ac:gpt-6.3-astra}{dim:·high}{f: · }{dim:weekly 38% left}
 
-## modelstep | /model: the slider as the second step | built | The first pull request. Today a second list opens here; the slider takes its place, and the keys and the steps stay. | 119
-Enter on a model opens its slider, on the level in use when the model is in use and on `default` otherwise. Enter there sets the model and the level together. Esc goes back to the models.
-~ step one, as today
-=
-x {ac:❯} /model █
-=
-x   {dim:models your plan offers}
-x   {dim:gpt-6.3-astra   }{dim:1.05M window · low to max · now medium}{>}{dim:in use}  
-x {focus}{ac:❯} {b:gpt-6.2-sol     }{dim: 400k window · low to high}{>}{dim:subagents}  
-x   {dim:gpt-6-luna      }{dim: 400k window}
-
-x {f:╭─} ~/src/harbor{f: · }{dim:fix/timeout-default}{f: · }{dim:2 changed}{>}{f:s-20261224-a41c}
-x {f:│}  {dim:auto · asks beyond the work tree}{f: · }{ac:gpt-6.3-astra}{f: · }{dim:effort medium}{f: · }{dim:Using ChatGPT plan}{f: · }{dim:weekly 38% left}{f: · }{dim:ctx 18%}
-x {f:╰─} {ac:» idle}{dim: · ↑↓ move}{dim: · enter run}{dim: · tab complete}{dim: · esc close}
-
-~ step two
-=
-x {ac:❯} /model gpt-6.2-sol █
-=
-x   {b:Effort}{dim: of gpt-6.2-sol}
-
-x            {f:│}  {dim:faster,} {dim:cheaper}            {dim:more} {dim:thorough}
-x      {ac:▼}     {f:│}
-x      {ac:○}     {f:│}   {dim:○}{f:─────────────────}{dim:○}{f:─────────────────}{dim:○}
-x   {b:default}  {f:│}  {dim:low}              {dim:medium}             {dim:high}
-
-x   {dim:gpt-6.2-sol is not in use}{f: · }{ac:▼} {b:default}{dim:: no effort is sent}
-
-x {f:╭─} ~/src/harbor{f: · }{dim:fix/timeout-default}{f: · }{dim:2 changed}{>}{f:s-20261224-a41c}
-x {f:│}  {dim:auto · asks beyond the work tree}{f: · }{ac:gpt-6.3-astra}{f: · }{dim:effort medium}{f: · }{dim:Using ChatGPT plan}{f: · }{dim:weekly 38% left}{f: · }{dim:ctx 18%}
-x {f:╰─} {ac:» idle}{dim: · esc back}{dim: · enter set}{dim: · ←→ move}
-
-## modelone | /model: both on one screen | planned | Decided, as the second pull request. It is the plan of [providers.md](providers.md#model), where ← → sets the effort of the row in focus. | 119
+## modelone | /model: both on one screen | built | Decided. It is the plan of [providers.md](providers.md#model), where ← → sets the effort of the row in focus. | 119
 ↑ and ↓ choose the model, ← and → its level, and Enter takes both; there is no second step. The slider is that of the model in focus. It starts on the level in use for the model in use and on `default` for another, and it has the same height for every model, so the list never jumps.
 =
 x {ac:❯} /model █
@@ -386,9 +354,9 @@ x   {ok:●} medium{dim: in use}{f: · }{ac:▼} {b:high}{dim: from the next req
 
 x {f:╭─} ~/src/harbor{f: · }{dim:fix/timeout-default}{f: · }{dim:2 changed}{>}{f:s-20261224-a41c}
 x {f:│}  {dim:auto · asks beyond the work tree}{f: · }{ac:gpt-6.3-astra}{f: · }{dim:effort medium}{f: · }{dim:Using ChatGPT plan}{f: · }{dim:weekly 38% left}{f: · }{dim:ctx 18%}
-x {f:╰─} {ac:» idle}{dim: · ↑↓ model}{dim: · ←→ effort}{dim: · enter set}{dim: · ctrl+s subagents}{dim: · esc close}
+x {f:╰─} {ac:» idle}{dim: · esc close}{dim: · enter set}{dim: · ↑↓ model}{dim: · ←→ effort}{dim: · ctrl+s subagents}
 
-## modelnone | /model: a model that takes no effort | planned | The slider's rows stay, so nothing moves while ↑ and ↓ go through the models. | 119
+## modelnone | /model: a model that takes no effort | built | The slider's rows stay, so nothing moves while ↑ and ↓ go through the models. | 119
 ← and → do nothing here, and Enter takes the model alone.
 =
 x {ac:❯} /model █
@@ -409,7 +377,7 @@ x   {dim:gpt-6-luna takes no effort}
 
 x {f:╭─} ~/src/harbor{f: · }{dim:fix/timeout-default}{f: · }{dim:2 changed}{>}{f:s-20261224-a41c}
 x {f:│}  {dim:auto · asks beyond the work tree}{f: · }{ac:gpt-6.3-astra}{f: · }{dim:effort medium}{f: · }{dim:Using ChatGPT plan}{f: · }{dim:weekly 38% left}{f: · }{dim:ctx 18%}
-x {f:╰─} {ac:» idle}{dim: · ↑↓ model}{dim: · enter set}{dim: · ctrl+s subagents}{dim: · esc close}
+x {f:╰─} {ac:» idle}{dim: · esc close}{dim: · enter set}{dim: · ↑↓ model}{dim: · ctrl+s subagents}
 
 ## short | Where the track has no room | built | Variant C takes its place: three rows where the track has eight. | 119
 The track is drawn where the terminal is at least 60 columns wide and eight rows stay for the transcript above the prompt. Otherwise the words stand in one row, the cursor in brackets, and the keys are the same. The form does not change while the list is open and typed in.
@@ -440,7 +408,7 @@ x   {ok:●} medium{dim: in use}{f: · }{b:[high]}{dim: from the next request}
 
 x {f:╭─} ~/src/harbor{f: · }{dim:fix/timeout-default}{f: · }{dim:2 changed}{>}{f:s-20261224-a41c}
 x {f:│}  {dim:auto · asks beyond the work tree}{f: · }{ac:gpt-6.3-astra}{f: · }{dim:effort medium}{f: · }{dim:Using ChatGPT plan}{f: · }{dim:weekly 38% left}{f: · }{dim:ctx 18%}
-x {f:╰─} {ac:» idle}{dim: · ↑↓ model}{dim: · ←→ effort}{dim: · enter set}{dim: · ctrl+s subagents}{dim: · esc close}
+x {f:╰─} {ac:» idle}{dim: · esc close}{dim: · enter set}{dim: · ↑↓ model}{dim: · ←→ effort}{dim: · ctrl+s subagents}
 
 ## varianta | A, the track | built | Decided. | 60
 A line with a stop for each level. The level in use and the cursor have a sign each, so both can be seen at once, also on the same stop.

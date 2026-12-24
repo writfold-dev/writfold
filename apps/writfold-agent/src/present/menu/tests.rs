@@ -72,14 +72,14 @@ fn help_opens_the_pager_at_its_top_and_a_path_is_a_prompt() -> io::Result<()> {
     Ok(())
 }
 
-/// `/model` opens the models, Enter on one that takes an effort opens its
-/// slider, Esc goes back, ← → move and Enter there asks for both; a model
-/// typed whole is asked for as it is, listed or not.
+/// `/model` opens the models with the slider of the one in focus: ← → move
+/// its cursor and Enter asks for both. A model typed whole is asked for as
+/// it is, listed or not.
 #[test]
-fn a_model_is_chosen_in_two_steps_or_typed() -> io::Result<()> {
+fn a_model_and_its_effort_are_chosen_on_one_screen_or_typed() -> io::Result<()> {
     let size = Size {
         width: 80,
-        height: 24,
+        height: 40,
     };
     let (scene, mut screen) = (Scene::default(), Inline::new(Vec::new()));
     let mut present = Present::new(Fields::default(), cells);
@@ -99,12 +99,8 @@ fn a_model_is_chosen_in_two_steps_or_typed() -> io::Result<()> {
     present.surface.load("/model");
     assert_eq!(press(&mut present, enter)?, Step::Continue);
     assert!(present.choosing_model());
-    assert_eq!(press(&mut present, enter)?, Step::Continue);
-    assert_eq!(present.surface.typed(), "/model gpt-6-luna ");
-    press(&mut present, slash::Key::Esc)?;
-    assert_eq!(present.surface.typed(), "/model ");
-    press(&mut present, enter)?;
     press(&mut present, slash::Key::Higher)?;
+    assert_eq!(present.surface.typed(), "/model ");
     assert_eq!(
         press(&mut present, enter)?,
         chosen("gpt-6-luna", Some("none"))
@@ -206,20 +202,11 @@ fn the_slider_is_drawn_by_the_terminals_height() {
     };
     assert_eq!(present.menu_rows(&scene, room, 23).len(), 9);
     assert_eq!(present.menu_rows(&scene, room, 22).len(), 4);
-    assert_eq!(
-        present.sliding(&scene),
-        Some(Held::Slider {
-            levels: true,
-            back: false
-        })
-    );
+    assert_eq!(present.sliding(&scene), Some(Held::Slider { levels: true }));
     present.models.used.id = "a-third-model".into();
     assert_eq!(present.menu_rows(&scene, room, 42).len(), 2);
     assert_eq!(
         present.sliding(&scene),
-        Some(Held::Slider {
-            levels: false,
-            back: false
-        })
+        Some(Held::Slider { levels: false })
     );
 }

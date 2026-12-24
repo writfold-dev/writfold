@@ -1,4 +1,4 @@
-"""`/effort`, the slider, through tmux (#1375).
+"""`/effort`, the slider, and `/model` with it, through tmux (#1375).
 
     python3 effort_pty.py path/to/writfold-agent path/to/writfold [--show]
 
@@ -228,8 +228,26 @@ line('/effort default')
 until('◆ effort default · gpt-6.3-astra · from the next request')
 line('/effort hgih')
 until('does not take the effort hgih')
+
+# `/model`: the list and the slider under it, on one screen.
+line('/model ')
+until('· ↑↓ model · ←→ effort')
+until('Effort of gpt-6.3-astra')
+show('119x42, the models and the slider')
+tmux('resize-window', '-t', 'one', '-x', '60', '-y', '42')
+until('Effort of gpt-6.3-astra')
+show('60 columns, the models and the slider')
+tmux('resize-window', '-t', 'one', '-x', '119', '-y', '42')
+keys('Down')
+until('is not in use · ▼ default: no effort is sent')
+show('119x42, another model')
+keys('Up', 'Right', 'Right')
+until('▼ medium from the next request')
+keys('Enter')
+until('◆ effort medium · gpt-6.3-astra · from the next request')
+gone('Effort of')
 if KEY in screen():
     fail('the key is on the screen')
 
 subprocess.call(['tmux', '-S', SOCK, 'kill-server'])
-print('ok: /effort opens, moves, sets and closes')
+print('ok: /effort opens, moves, sets and closes; /model is one screen')
