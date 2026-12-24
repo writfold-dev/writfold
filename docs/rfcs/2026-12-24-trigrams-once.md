@@ -1,7 +1,7 @@
 ---
 rfc: "2026-12-24-trigrams-once"
 title: "The substring index holds each file's trigrams once: our own trigrams, no second copy of the text, and a table of names"
-status: draft
+status: accepted
 implementation: not-started
 authors: [Fable]
 created: 2026-12-24
@@ -58,7 +58,10 @@ touched, and no claim changes. The obligations below are met by tests in
 - `contains(f, t)` is `index::search::contains`: `fold(t)` is a contiguous
   part of `fold(f)`. It is the function the substring tier tests every
   candidate with today (`str::to_ascii_lowercase` on both sides, then
-  `str::contains`), and it stays the only test.
+  `str::contains`). The tier calls it through `holds`, which looks at a
+  field only up to its first NUL byte, as `LIKE` did (#1234); that stays
+  the only test. `holds(f, t)` implies `contains(f, t)`, so what Law 1
+  says of `contains` holds for it too.
 - `grams(x)`: the set of `fold(x)[i..i+3]` for every `i` from `0` to
   `len(x) - 3`. It is empty when `x` has fewer than three bytes.
   `index::grams` is the one implementation, used by the build and by the
@@ -95,7 +98,7 @@ three bytes.
 
 **Law 5 (the same rows).** For every text, the rows of the substring tier,
 their order and their `match:` lines are those of a plain search: every
-file tested with `contains` on its ID, its title and its body.
+file tested with `holds` on its ID, its title and its body.
 
 **Not claimed.** That our trigrams are FTS5's. For ASCII text they are the
 same set, and a test says so; for other text they are not, and need not
@@ -271,7 +274,7 @@ Tests, each required before the release:
    5; the test that finds a missed file). For generated KBs and for hard
    text, and for texts drawn from the files and texts in no file: the rows
    of `search::substring` are those of testing every file's ID, title and
-   body with `contains`, in the stated order. Hard text: characters of 2,
+   body with `holds`, in the stated order. Hard text: a NUL byte, characters of 2,
    3 and 4 bytes, every part of such a text from one character boundary
    to another, both ASCII cases, `%`, `_`, `\`, a quote, a line end, a
    field of exactly three bytes, one text in two fields of one file, and
@@ -331,3 +334,5 @@ None.
   characters; the test of the substring tier against a plain search is
   required; `index verify` gets a check that does not use `grams`; the
   stored normalized names stay out.
+- 2026-12-24: accepted. Added on review: the test of a candidate is
+  `holds` (nothing after a NUL byte), as v0.6.0-dev.90.2 ships it.
