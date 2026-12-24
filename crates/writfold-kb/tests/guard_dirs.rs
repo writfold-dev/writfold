@@ -37,6 +37,7 @@ fn two_repos() -> TestResult<(World, PathBuf)> {
     git(&other, &["add", "-A"])?;
     git(&other, &["commit", "-q", "-m", "other"])?;
     let verb = GateVerb::Run {
+        about: Vec::new(),
         id: "unit".into(),
         run: Some(RUN.into()),
         repo: Some(w.code.clone()),

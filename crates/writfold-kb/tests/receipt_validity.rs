@@ -37,6 +37,7 @@ fn setup(aged: bool) -> TestResult<World> {
 
 fn file(w: &World, now: i64, pass: bool) -> TestResult<String> {
     let mut req = w.request(Verb::Gate(GateVerb::Run {
+        about: Vec::new(),
         id: "unit".into(),
         run: Some(RUN.into()),
         repo: Some(w.code.clone()),
@@ -60,6 +61,7 @@ fn file(w: &World, now: i64, pass: bool) -> TestResult<String> {
 
 fn status(w: &World, now: i64) -> TestResult<String> {
     let mut req = w.request(Verb::Gate(GateVerb::Status {
+        about: Vec::new(),
         run: Some(RUN.into()),
         repo: Some(w.code.clone()),
     }));
@@ -69,6 +71,7 @@ fn status(w: &World, now: i64) -> TestResult<String> {
 
 fn handoff(w: &World, now: i64, policy: &str, accept: bool) -> TestResult {
     let mut req = w.request(Verb::Handoff {
+        about: Vec::new(),
         policy: policy.into(),
         candidate: "HEAD".into(),
         run: Some(RUN.into()),

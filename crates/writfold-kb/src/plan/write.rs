@@ -73,12 +73,13 @@ pub(super) fn advance(
     ws: &Workspace,
     tool: &GitTool,
     request: &Request,
-    (run, repo): (Option<&str>, Option<&std::path::Path>),
+    (run, repo, about): (Option<&str>, Option<&std::path::Path>, &[String]),
     now: i64,
 ) -> Result<Output> {
     let session = Session::open(ws, Some(tool), false, now)?;
-    let loaded = Loaded::open(&session, run, repo, &request.cwd)?;
+    let mut loaded = Loaded::open(&session, run, repo, &request.cwd)?;
     open_run(&loaded, &session)?;
+    loaded.ask(&session, about, &request.cwd)?;
     let graph = &loaded.graph;
     if !graph.planned() {
         return Err(KbError::Refused(format!(
@@ -262,6 +263,9 @@ fn done(
 ) -> Event {
     Event::Done(Done {
         node: step.path.clone(),
+        gates: (gates.iter())
+            .filter_map(|g| g.about.as_ref()?.done.clone())
+            .collect(),
         met: gates
             .iter()
             .map(|g| Met {

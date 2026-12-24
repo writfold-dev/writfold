@@ -100,6 +100,7 @@ fn assert_current(row: &Value) -> TestResult {
 
 fn same_items(w: &World, current: &Value) -> TestResult {
     let mut request = w.request(Verb::Gate(GateVerb::Status {
+        about: Vec::new(),
         run: Some(RUN.into()),
         repo: Some(w.code.clone()),
     }));

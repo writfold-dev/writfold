@@ -27,6 +27,7 @@ fn lines(w: &World) -> TestResult<String> {
     let (text, _) = gate(
         w,
         GateVerb::Lines {
+            about: Vec::new(),
             run: Some(RUN.into()),
             repo: Some(w.code.clone()),
         },

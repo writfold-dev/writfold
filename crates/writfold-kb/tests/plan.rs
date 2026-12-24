@@ -92,7 +92,11 @@ fn plan(w: &World, verb: &str) -> TestResult<(String, u8)> {
             run,
             repo,
         },
-        _ => PlanVerb::Advance { run, repo },
+        _ => PlanVerb::Advance {
+            about: Vec::new(),
+            run,
+            repo,
+        },
     };
     call(w, Verb::Plan(verb))
 }
@@ -101,6 +105,7 @@ fn gate(w: &World, id: &str) -> TestResult<(String, u8)> {
     call(
         w,
         Verb::Gate(GateVerb::Run {
+            about: Vec::new(),
             id: id.into(),
             run: Some(RUN.into()),
             repo: Some(w.code.clone()),
@@ -142,6 +147,7 @@ fn a_plan_is_walked_step_by_step() -> TestResult {
     let w = &owned;
     define(w)?;
     let gates = Verb::Gate(GateVerb::Status {
+        about: Vec::new(),
         run: Some(RUN.into()),
         repo: Some(w.code.clone()),
     });
@@ -228,6 +234,7 @@ fn stale_and_resume(w: &World) -> TestResult {
 /// the plan is complete and `kb check` shows its part.
 fn finish(w: &World) -> TestResult {
     let say = GateVerb::Say(Say {
+        about: Vec::new(),
         kind: Kind::Attested,
         id: "review".into(),
         text: "read the diff".into(),
@@ -270,6 +277,7 @@ fn receipt_order_is_seq_not_the_clock() -> TestResult {
         "schema = \"writfold-gate/1\"\nid = \"flaky\"\nversion = 1\nclass = \"observed\"\nargv = [\"test\", \"-e\", \"../flag\"]\ntimeout_seconds = 30\nscope = [\"src/ledger.rs\"]\n",
     )?;
     let mut request = w.request(Verb::Gate(GateVerb::Run {
+        about: Vec::new(),
         id: "flaky".into(),
         run: Some(RUN.into()),
         repo: Some(w.code.clone()),
@@ -282,6 +290,7 @@ fn receipt_order_is_seq_not_the_clock() -> TestResult {
     request.now = Some(NOW - 86_400);
     assert_eq!(w.run(&request)?.1, 0, "passes, with a clock a day behind");
     let status = Verb::Gate(GateVerb::Status {
+        about: Vec::new(),
         run: Some(RUN.into()),
         repo: Some(w.code.clone()),
     });

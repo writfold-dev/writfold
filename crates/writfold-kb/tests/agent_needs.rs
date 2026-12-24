@@ -22,6 +22,7 @@ fn gate(argv: &str) -> String {
 
 fn run_gate(w: &World) -> TestResult<u8> {
     Ok(writfold_kb::run(&w.request(Verb::Gate(GateVerb::Run {
+        about: Vec::new(),
         id: "unit".into(),
         run: Some(RUN.into()),
         repo: Some(w.code.clone()),
@@ -205,6 +206,7 @@ fn a_waived_need_stands_as_accept_says() -> TestResult {
     run_gate(&w)?;
     refused(&w, "pkg", "[failed]")?;
     let say = GateVerb::Say(writfold_kb::gate::Say {
+        about: Vec::new(),
         kind: writfold_kb::gate::statement::Kind::Waived,
         id: "unit".into(),
         text: "the suite is known broken upstream".into(),

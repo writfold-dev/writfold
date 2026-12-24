@@ -19,14 +19,7 @@ pub(super) fn status(session: &Session<'_>, loaded: &Loaded, gates: bool) -> Res
         ));
     }
     let judged = match &loaded.subject {
-        Some(subject) if gates => Some(judge::steps_detailed(
-            session,
-            &runs::dir(&loaded.rec),
-            &loaded.rec.id,
-            graph,
-            subject,
-            &loaded.records,
-        )?),
+        Some(subject) if gates => Some(judge::steps_detailed(session, loaded, subject)?),
         _ => loaded.judged(session)?,
     };
     if graph.tip.is_some() && !graph.pinned {

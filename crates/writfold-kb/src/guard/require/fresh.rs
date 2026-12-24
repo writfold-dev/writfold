@@ -196,6 +196,7 @@ mod tests {
             .collect();
         let done = Done {
             node: path.into(),
+            gates: Vec::new(),
             met: Vec::new(),
             premises: premised.iter().map(|j| j.recorded.clone()).collect(),
             records: Baseline::default(),

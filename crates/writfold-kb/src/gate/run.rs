@@ -75,6 +75,8 @@ struct Target<'a> {
     premises: &'a [crate::plan::premise::Recorded],
     /// The change base handed to the command and recorded (#507).
     base: Option<&'a super::base::Captured>,
+    /// What the run is about (`--about`, #1215).
+    about: Option<&'a super::about::Given>,
 }
 
 fn open_target(session: &Session<'_>, named: Option<&str>) -> Result<crate::index::query::Rec> {
@@ -88,12 +90,19 @@ fn open_target(session: &Session<'_>, named: Option<&str>) -> Result<crate::inde
     Ok(rec)
 }
 
+/// `--repo`, `--record` with `--base`, and the `--about` flags.
+type Given<'a> = (
+    Option<&'a Path>,
+    (Option<&'a str>, Option<&'a str>),
+    &'a [String],
+);
+
 pub(super) fn run(
     ws: &Workspace,
     tool: &GitTool,
     request: &Request,
     (named, id): (Option<&str>, &str),
-    (repo, (record, asked)): (Option<&Path>, (Option<&str>, Option<&str>)),
+    (repo, (record, asked), given): Given<'_>,
     now: i64,
 ) -> Result<Output> {
     let session = Session::open(ws, Some(tool), false, now)?;
@@ -112,6 +121,8 @@ pub(super) fn run(
             "gate {id} is a checklist: it runs nothing; record each item with gate cover {id} <item> supported REF…|not-applicable --reason TEXT --by WHO"
         )));
     }
+    // Read and checked before anything is captured: a refusal writes nothing.
+    let given = super::about::read(&definition, given, &request.cwd, &subject.top)?;
     let about = record
         .map(|named| super::record::read(&session, named))
         .transpose()?;
@@ -131,6 +142,7 @@ pub(super) fn run(
         record: about.as_ref().map(|(r, a)| (r.path.as_str(), a)),
         premises: &premises,
         base: base.as_ref(),
+        about: given.as_ref(),
     };
     if definition.run_record() {
         let window = Window::read(&session, &rec)?;
@@ -208,6 +220,7 @@ struct Done<'a> {
     evaluation: &'a exec::Evaluation,
     now: i64,
     record: Option<&'a super::record::About>,
+    about: Option<&'a super::about::Values>,
 }
 
 /// The gate's row as `gate status` now derives it, with what was recorded.
@@ -229,6 +242,9 @@ fn answer(
     let mut filed = status::Filings::read(&ws.root, &runs::dir(rec), &rec.id);
     if target.definition.run_record() {
         filed.owed.records = crate::plan::owed(&session, rec)?.records;
+    }
+    if let Some(values) = done.about {
+        filed.asked = super::about::Asked::one(done.id, super::about::texts(values));
     }
     let report = status::judge(&session, subject, &filed)?;
     let mut answer = Answer::default();
@@ -258,31 +274,17 @@ fn answer(
         ));
     }
     let e = done.evaluation;
+    let judged = report.gates.iter().find(|j| j.definition.id == done.id);
+    answer
+        .notes
+        .extend(judged.map_or_else(Vec::new, super::about_rows::moved_notes));
     answer.notes.push(format!(
         "recorded {} ({} in {} ms)",
         done.path,
         done.outcome.name(),
         e.duration_ms
     ));
-    if e.error.as_deref() == Some(super::exec::STOPPED) {
-        answer
-            .notes
-            .push("stopped by the operator before it ended: the outcome is unknown".into());
-    } else if let Some(why) = &e.error {
-        answer.notes.push(format!(
-            "the command did not run: {why}; install it, name it by path, or list a wrapper's status in unknown_exit"
-        ));
-    }
-    if e.timed_out {
-        answer
-            .notes
-            .push("the command ran past its timeout and was stopped".into());
-    }
-    if done.moved {
-        answer
-            .notes
-            .push("in-scope paths changed while the command ran: the outcome is unknown".into());
-    }
+    ended_notes(&mut answer.notes, &done);
     if let Some(local) = done.local {
         answer.notes.push(format!(
             "output tails and artifacts (local, untracked): {}",
@@ -299,6 +301,24 @@ fn answer(
         vec![done.id.to_owned(), rec.id.clone()],
     );
     session.emit(&answer, &frame)
+}
+
+/// What went wrong while the command ran.
+fn ended_notes(notes: &mut Vec<String>, done: &Done<'_>) {
+    let e = done.evaluation;
+    if e.error.as_deref() == Some(super::exec::STOPPED) {
+        notes.push("stopped by the operator before it ended: the outcome is unknown".into());
+    } else if let Some(why) = &e.error {
+        notes.push(format!(
+            "the command did not run: {why}; install it, name it by path, or list a wrapper's status in unknown_exit"
+        ));
+    }
+    if e.timed_out {
+        notes.push("the command ran past its timeout and was stopped".into());
+    }
+    if done.moved {
+        notes.push("in-scope paths changed while the command ran: the outcome is unknown".into());
+    }
 }
 
 /// The state of gate `id` for the record just run, and its row in place of

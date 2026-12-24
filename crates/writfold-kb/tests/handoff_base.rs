@@ -41,6 +41,7 @@ fn setup() -> TestResult<World> {
 
 fn run(w: &World, base: Option<&str>) -> TestResult {
     let mut req = w.request(Verb::Gate(GateVerb::Run {
+        about: Vec::new(),
         id: "unit".into(),
         run: Some(RUN.into()),
         repo: Some(w.code.clone()),
@@ -55,6 +56,7 @@ fn run(w: &World, base: Option<&str>) -> TestResult {
 
 fn check(w: &World, base: Option<&str>) -> TestResult<(String, u8)> {
     let mut req = w.request(Verb::Handoff {
+        about: Vec::new(),
         policy: "HEAD".into(),
         candidate: "HEAD".into(),
         run: Some(RUN.into()),
@@ -108,6 +110,7 @@ fn a_receiver_base_that_does_not_resolve_refuses_before_judging() -> TestResult 
     let w = setup()?;
     run(&w, None)?;
     let mut req = w.request(Verb::Handoff {
+        about: Vec::new(),
         policy: "HEAD".into(),
         candidate: "HEAD".into(),
         run: Some(RUN.into()),

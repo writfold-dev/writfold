@@ -31,6 +31,7 @@ mod detail;
 pub mod disorder;
 pub mod drift;
 pub mod event;
+mod event_about;
 pub mod fold;
 mod inventory;
 pub mod judge;
@@ -117,6 +118,8 @@ pub enum PlanVerb {
     Advance {
         run: Option<String>,
         repo: Option<PathBuf>,
+        /// `--about NAME=VALUE`, as given (#1215).
+        about: Vec<String>,
     },
     Skip {
         reason: String,
@@ -172,8 +175,9 @@ pub fn execute(ws: &Workspace, request: &Request, verb: &PlanVerb, now: i64) -> 
         PlanVerb::Again { run, repo } => {
             again::again(ws, &tool, request, (run.as_deref(), repo.as_deref()), now)
         }
-        PlanVerb::Advance { run, repo } => {
-            write::advance(ws, &tool, request, (run.as_deref(), repo.as_deref()), now)
+        PlanVerb::Advance { run, repo, about } => {
+            let at = (run.as_deref(), repo.as_deref(), about.as_slice());
+            write::advance(ws, &tool, request, at, now)
         }
         PlanVerb::Skip { .. } => write::skip(ws, &tool, request, verb, now),
         PlanVerb::Repin {
@@ -191,6 +195,8 @@ pub struct Loaded {
     pub subject: Option<Subject>,
     /// Spliced templates whose file has changed since.
     pub moved: Vec<moved::Moved>,
+    /// The subjects the reader named (`--about`, #1215).
+    pub asked: crate::gate::about::Asked,
 }
 
 impl Loaded {
@@ -216,7 +222,33 @@ impl Loaded {
             records,
             subject,
             moved,
+            asked: Default::default(),
         })
+    }
+
+    /// Resolve `--about` flags against the gates of the current step.
+    pub(crate) fn ask(
+        &mut self,
+        session: &Session<'_>,
+        about: &[String],
+        cwd: &Path,
+    ) -> Result<()> {
+        if about.is_empty() {
+            return Ok(());
+        }
+        let step = self.graph.current().and_then(|i| self.graph.steps.get(i));
+        let owed: &[String] = step.map_or(&[], |s| &s.gates);
+        let top = (self.subject.as_ref()).map_or(cwd, |s| s.top.as_path());
+        let repo = self.subject.as_ref().map(|s| s.top.as_path());
+        let mut gates = crate::gate::def::all(&session.ws.root, repo).0;
+        gates.retain(|d| owed.contains(&d.id));
+        self.asked = crate::gate::about::Asked::read(
+            about,
+            gates.iter(),
+            "no gate of this step",
+            (cwd, top),
+        )?;
+        Ok(())
     }
 
     /// Read gate evidence against the same fold and record window as the plan.
@@ -227,6 +259,7 @@ impl Loaded {
             &self.rec.id,
         );
         filings.owed = obligations(&self.graph, Some(&self.records));
+        filings.asked = self.asked.clone();
         filings
     }
 
@@ -235,16 +268,7 @@ impl Loaded {
         let Some(subject) = &self.subject else {
             return Ok(None);
         };
-        let run_dir = runs::dir(&self.rec);
-        judge::steps(
-            session,
-            &run_dir,
-            &self.rec.id,
-            &self.graph,
-            subject,
-            &self.records,
-        )
-        .map(Some)
+        judge::steps(session, self, subject).map(Some)
     }
 }
 

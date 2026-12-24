@@ -64,7 +64,11 @@ fn plan(w: &World, verb: &str, name: &str) -> TestResult<(String, u8)> {
             run,
             repo,
         },
-        _ => PlanVerb::Advance { run, repo },
+        _ => PlanVerb::Advance {
+            about: Vec::new(),
+            run,
+            repo,
+        },
     };
     call(w, Verb::Plan(verb))
 }
@@ -73,6 +77,7 @@ fn gate(w: &World, id: &str) -> TestResult<(String, u8)> {
     call(
         w,
         Verb::Gate(GateVerb::Run {
+            about: Vec::new(),
             id: id.into(),
             run: Some(RUN.into()),
             repo: Some(w.code.clone()),
@@ -125,6 +130,7 @@ fn required_start_and_end_steps_are_spliced_and_owed() -> TestResult {
         "{text}"
     );
     let say = GateVerb::Say(Say {
+        about: Vec::new(),
         kind: Kind::Attested,
         id: "reflection".into(),
         text: "the reflection covers outcome, surprises, evidence and the KB".into(),

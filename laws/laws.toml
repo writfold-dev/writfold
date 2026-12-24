@@ -3925,6 +3925,90 @@ implements = "Calculus.recordBound"
 theorem = "Writfold.Core.Conform.gate_bound_record_implements"
 laws = ["Calculus.record_receipt_other_never_bound", "Calculus.record_receipt_other_never_current", "Calculus.record_receipt_moved_never_current", "Calculus.record_unread_never_current", "Calculus.record_bound_same"]
 
+# --- #1214 what a gate run is about ---
+
+[[link]]
+function = "gate.subject.same"
+implements = "Calculus.sameAbout"
+theorem = "Writfold.Core.Conform.gate_about_same_implements"
+laws = ["Calculus.same_about_iff"]
+
+[[link]]
+function = "gate.subject.bound"
+implements = "Calculus.aboutBound"
+theorem = "Writfold.Core.Conform.gate_about_bound_implements"
+laws = ["Calculus.about_bound_iff", "Calculus.about_bound_is_record_bound", "Calculus.other_subject_never_about_bound", "Calculus.two_subjects_never_share", "Calculus.about_record_required", "Calculus.about_record_refused", "Calculus.about_only_withholds", "Calculus.no_about_unchanged"]
+
+[[link]]
+function = "gate.subject.fresh"
+implements = "Calculus.aboutFresh"
+theorem = "Writfold.Core.Conform.gate_about_fresh_implements"
+laws = ["Calculus.file_is_state", "Calculus.other_file_never_fresh"]
+
+[[link]]
+function = "gate.subject.withdrawn"
+implements = "Calculus.aboutWithdrawn"
+theorem = "Writfold.Core.Conform.gate_about_withdrawn_implements"
+laws = ["Calculus.unseen_receipt_spends_withdrawal", "Calculus.unread_receipt_spends_withdrawal", "Calculus.unbound_withdrawal_covers_nothing"]
+
+[[link]]
+function = "gate.subject.answer"
+implements = "Calculus.everySubject"
+theorem = "Writfold.Core.Conform.gate_about_answer_implements"
+laws = ["Calculus.every_subject_met_iff", "Calculus.every_subject_met_of_none_withdrawn", "Calculus.every_subject_unmet_named", "Calculus.every_subject_named_iff", "Calculus.withdrawal_never_meets", "Calculus.withdrawal_needs_another_met", "Calculus.every_subject_all_withdrawn_iff", "Calculus.every_subject_none_yet_iff"]
+
+[[out]]
+function = "gate.subject.names"
+why = "whether some recorded file has one name, used inside file_holds; names_spec proves it"
+
+[[out]]
+function = "gate.subject.other_bytes"
+why = "one recorded file against one given, used inside differs; other_bytes_spec proves it"
+
+[[out]]
+function = "gate.subject.differs"
+why = "whether some recorded file of a name has other bytes, used inside file_holds; differs_spec proves it"
+
+[[out]]
+function = "gate.subject.file_holds"
+why = "one given file against the recorded ones, used inside fresh; file_holds_spec proves it"
+
+[[out]]
+function = "gate.subject.among"
+why = "whether a withdrawal named one receipt, used inside saw_every; among_spec proves it"
+
+[[out]]
+function = "gate.subject.saw_every"
+why = "whether a withdrawal named every receipt, used inside withdrawn; saw_every_spec proves it"
+
+[[out]]
+function = "gate.subject.asked_unmet"
+why = "whether a subject is asked about and not met, used inside all_subjects; asked_unmet_spec proves it"
+
+[[out]]
+function = "gate.subject.some_asked"
+why = "whether a subject is not withdrawn, used inside all_subjects; some_asked_spec proves it"
+
+[[out]]
+function = "gate.subject.named_one"
+why = "the named branch of answer; named_one_spec proves it"
+
+[[out]]
+function = "gate.subject.all_subjects"
+why = "the unnamed branch of answer; all_subjects_spec proves it"
+
+[[local]]
+type = "gate.subject.Answer"
+why = "an answer with the place of the subject it names, not a stored word; aboutAnswerOf maps all four"
+
+[[default_out]]
+theorem = "Calculus.no_about_unchanged"
+why = "the unchanged side of about: no key is read yet (#1215 adds the key and its [[default]] row)"
+
+[[default_out]]
+theorem = "Writfold.Core.GateAbout.no_about_unchanged"
+why = "the unchanged side of about: no key is read yet (#1215 adds the key and its [[default]] row)"
+
 # --- #326 a gate's premises ---
 
 [[link]]

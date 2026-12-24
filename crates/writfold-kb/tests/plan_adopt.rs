@@ -37,7 +37,11 @@ fn plan(w: &World, verb: &str) -> TestResult<(String, u8)> {
             run,
             repo,
         },
-        "advance" => PlanVerb::Advance { run, repo },
+        "advance" => PlanVerb::Advance {
+            about: Vec::new(),
+            run,
+            repo,
+        },
         name => PlanVerb::Set {
             template: Some(name.into()),
             from: None,

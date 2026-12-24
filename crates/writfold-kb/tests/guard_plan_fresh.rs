@@ -48,6 +48,7 @@ fn set(w: &World, steps: &[&str]) -> TestResult {
 
 fn advance(w: &World) -> TestResult {
     let advance = PlanVerb::Advance {
+        about: Vec::new(),
         run: Some(RUN.into()),
         repo: Some(w.code.clone()),
     };

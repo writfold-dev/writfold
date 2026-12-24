@@ -110,6 +110,7 @@ fn gates(w: &World) -> TestResult {
     define(&w.kb, "owed", &["false"])?;
     for id in ["ok", "owed"] {
         let mut request = w.request(Verb::Gate(GateVerb::Run {
+            about: Vec::new(),
             id: id.into(),
             run: Some(RUN.into()),
             repo: Some(w.code.clone()),

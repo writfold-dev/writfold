@@ -145,6 +145,7 @@ fn nothing(w: &World, source: &str, searched: Option<&str>) -> TestResult<String
 /// `gate status` at `now`.
 fn status_at(w: &World, now: i64) -> TestResult<String> {
     let mut later = w.request(Verb::Gate(writfold_kb::gate::GateVerb::Status {
+        about: Vec::new(),
         run: Some(RUN.into()),
         repo: Some(w.code.clone()),
     }));
@@ -332,6 +333,7 @@ fn a_repo_scope_entry_stales_a_receipt_when_the_store_moves() -> TestResult {
     );
     let why = refusal(writfold_kb::run(&w.request(Verb::Gate(
         writfold_kb::gate::GateVerb::Run {
+            about: Vec::new(),
             id: "unit".into(),
             run: Some(RUN.into()),
             repo: Some(w.code.clone()),

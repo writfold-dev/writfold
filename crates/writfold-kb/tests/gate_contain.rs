@@ -39,6 +39,7 @@ fn refused(w: &World, id: &str, contain: Contain) -> TestResult<String> {
 
 fn request_for(w: &World, id: &str, contain: Contain) -> writfold_kb::Request {
     let mut request = w.request(Verb::Gate(GateVerb::Run {
+        about: Vec::new(),
         id: id.into(),
         run: Some(RUN.into()),
         repo: Some(w.code.clone()),
@@ -258,6 +259,7 @@ fn verifying_a_declared_gate_reruns_it_contained_and_an_undeclared_one_is_refuse
     let verify = |id: &str, contain: Contain| {
         let given = receipt_path(&w, id)?;
         let mut request = w.request(Verb::Gate(GateVerb::Verify {
+            about: Vec::new(),
             receipt: given,
             repo: None,
         }));
@@ -313,5 +315,44 @@ fn a_receipt_that_recorded_the_network_is_found_to_need_it_to_be_verified() -> T
         &w.base,
         "runs/nope/gates/none.json"
     ));
+    Ok(())
+}
+
+/// #1215: a contained gate reads the private copy of a `--about` file under
+/// the KB's Git directory and cannot write it, also when the KB is a linked
+/// work tree and that directory is outside it.
+#[test]
+fn a_contained_gate_reads_the_copy_of_a_file_and_cannot_write_it() -> TestResult {
+    if !writfold_runtime::contain::available() {
+        return Ok(());
+    }
+    for linked in [false, true] {
+        let mut w = world(&[])?;
+        if linked {
+            let at = w.base.join("kb-linked");
+            support::git(&w.kb, &["worktree", "add", "-q", &at.display().to_string()])?;
+            w.kb = at;
+        }
+        let script = "grep -q '^brief$' \"$1\" && ! (chmod u+w \"$1\") 2>/dev/null && ! (echo x >> \"$1\") 2>/dev/null";
+        let argv = serde_json::to_string(&["sh", "-c", script, "gate", "{about.brief}"])?;
+        let gates = w.kb.join(".writfold/gates");
+        std::fs::create_dir_all(&gates)?;
+        std::fs::write(
+            gates.join("reads.toml"),
+            format!(
+                "schema = \"writfold-gate/1\"\nid = \"reads\"\nversion = 1\nclass = \"mechanical\"\nabout_files = [\"brief\"]\nargv = {argv}\ntimeout_seconds = 60\nscope = [\"src/ledger.rs\"]\noutputs = []\n"
+            ),
+        )?;
+        std::fs::write(w.base.join("brief.md"), "brief\n")?;
+        let mut request = request_for(&w, "reads", Contain::default());
+        if let Verb::Gate(GateVerb::Run { about, .. }) = &mut request.verb {
+            about.push("brief=brief.md".into());
+        }
+        let (text, exit) = w.run(&request)?;
+        assert_eq!(exit, 0, "linked={linked}: {text}");
+        let r = receipt(&w, "reads")?;
+        assert_eq!(r["command"]["contained"], true, "{r}");
+        assert_eq!(r["result"]["subject_moved"], false, "{r}");
+    }
     Ok(())
 }

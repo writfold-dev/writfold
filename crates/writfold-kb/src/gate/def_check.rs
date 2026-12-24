@@ -9,7 +9,7 @@ use crate::defs::{Check, Field, Slot, Spanned, Text, Value};
 use std::path::Path;
 use writfold_core::diag::Report;
 
-const KEYS: [&str; 34] = [
+const KEYS: [&str; 36] = [
     "called_by",
     "items_from",
     "units",
@@ -44,6 +44,8 @@ const KEYS: [&str; 34] = [
     "base",
     "outputs",
     "network",
+    "about",
+    "about_files",
 ];
 const COMMON: [&str; 8] = [
     "called_by",
@@ -73,6 +75,8 @@ fn keys_for(class: Option<&str>) -> Vec<&'static str> {
             "base",
             "outputs",
             "network",
+            "about",
+            "about_files",
         ],
         Some("attested") => &["scope", "subject"],
         Some(RUN_RECORD) => &["require", "premises"],
@@ -245,6 +249,17 @@ fn instructions(c: &mut Check<'_>, dir: &Path) -> Option<Option<Instructions>> {
     }
 }
 
+/// The `class` as written, which says the keys a definition may have.
+fn written_class(c: &Check<'_>) -> Option<String> {
+    match c.doc.get("class").map(|e| &e.value) {
+        Some(Slot::Value(v)) => match &v.value {
+            Value::Str(t) => Some(t.text.clone()),
+            _ => None,
+        },
+        _ => None,
+    }
+}
+
 /// Parse and check one definition; every fault is in the report.
 pub fn check(
     text: &str,
@@ -254,13 +269,7 @@ pub fn check(
     file: &str,
 ) -> Result<Definition, Report> {
     let mut c = Check::read(file, text, "a gate definition");
-    let written = match c.doc.get("class").map(|e| &e.value) {
-        Some(Slot::Value(v)) => match &v.value {
-            Value::Str(t) => Some(t.text.clone()),
-            _ => None,
-        },
-        _ => None,
-    };
+    let written = written_class(&c);
     c.unknown_keys(&KEYS, &keys_for(written.as_deref()), "not a gate key");
     let class = class(&mut c);
     schema(&mut c, SCHEMA);
@@ -287,6 +296,8 @@ pub fn check(
     let base = super::base::check(&mut c, &class);
     let inputs = super::inputs::check(&mut c, &class, dir);
     let contain = super::contain::check(&mut c, &class);
+    let argv = command.as_ref().map(|(argv, ..)| argv.as_slice());
+    let about = super::def_about::check(&mut c, &class, argv);
     let files = command
         .as_ref()
         .and_then(|(argv, ..)| def_class::files(&mut c, argv, dir));
@@ -295,6 +306,7 @@ pub fn check(
         alone?;
         let id = id?.value.text;
         let premise_order = premises?;
+        let (about, about_files) = about?;
         let mut premises = premise_order.clone();
         premises.sort();
         Some(Definition {
@@ -317,6 +329,8 @@ pub fn check(
             accept: accept?,
             ages_as: ages_as?,
             retain: retain?,
+            about,
+            about_files,
             premises,
             base: base?,
             premise_order,

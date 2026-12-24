@@ -32,6 +32,7 @@ fn run(w: &World, id: &str) -> TestResult<(String, u8)> {
     gate(
         w,
         GateVerb::Run {
+            about: Vec::new(),
             id: id.into(),
             run: Some(RUN.into()),
             repo: Some(w.code.clone()),
@@ -45,6 +46,7 @@ fn state_of(w: &World, id: &str) -> TestResult<String> {
     let (text, _) = gate(
         w,
         GateVerb::Status {
+            about: Vec::new(),
             run: Some(RUN.into()),
             repo: Some(w.code.clone()),
         },
@@ -102,6 +104,7 @@ fn a_kept_report_is_bound_and_a_later_change_invalidates_it() -> TestResult {
     let (text, _) = gate(
         &w,
         GateVerb::Status {
+            about: Vec::new(),
             run: Some(RUN.into()),
             repo: Some(w.code.clone()),
         },
@@ -114,6 +117,7 @@ fn a_kept_report_is_bound_and_a_later_change_invalidates_it() -> TestResult {
     let (text, _) = gate(
         &w,
         GateVerb::Status {
+            about: Vec::new(),
             run: Some(RUN.into()),
             repo: Some(w.code.clone()),
         },

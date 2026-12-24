@@ -69,6 +69,7 @@ fn a_covered_checklist_stands_as_attested() -> TestResult {
     );
     assert!(!text.contains("[satisfied] checklist"), "{text}");
     let mut json = w.request(Verb::Gate(GateVerb::Status {
+        about: Vec::new(),
         run: Some(RUN.into()),
         repo: Some(w.code.clone()),
     }));
@@ -79,6 +80,7 @@ fn a_covered_checklist_stands_as_attested() -> TestResult {
     let (lines, exit) = gate(
         &w,
         GateVerb::Lines {
+            about: Vec::new(),
             run: Some(RUN.into()),
             repo: Some(w.code.clone()),
         },
@@ -153,6 +155,7 @@ fn an_ungrounded_reference_or_a_waiver_is_refused_at_write() -> TestResult {
     assert!(!why.contains("weft"), "{why}");
     // A waiver is never evidence, whether cited as the gate or as its file.
     let say = GateVerb::Say(Say {
+        about: Vec::new(),
         kind: Kind::Waived,
         id: "unit".into(),
         text: "not run on this host".into(),
@@ -300,6 +303,7 @@ fn attest_and_run_are_refused_and_waive_sets_the_gate_aside() -> TestResult {
     let w = world(&[])?;
     define(&w.kb)?;
     let run = GateVerb::Run {
+        about: Vec::new(),
         id: "review".into(),
         run: Some(RUN.into()),
         repo: Some(w.code.clone()),
@@ -313,6 +317,7 @@ fn attest_and_run_are_refused_and_waive_sets_the_gate_aside() -> TestResult {
     );
     let say = |kind: Kind, text: &str| {
         GateVerb::Say(Say {
+            about: Vec::new(),
             kind,
             id: "review".into(),
             text: text.into(),
@@ -367,7 +372,11 @@ fn a_plan_step_owing_a_checklist_advances_once_covered() -> TestResult {
                 run,
                 repo,
             },
-            _ => PlanVerb::Advance { run, repo },
+            _ => PlanVerb::Advance {
+                about: Vec::new(),
+                run,
+                repo,
+            },
         };
         w.run(&w.request(Verb::Plan(verb)))
     };
@@ -404,6 +413,7 @@ fn verify_answers_unverifiable_for_a_cover_row() -> TestResult {
     let (text, exit) = gate(
         &w,
         GateVerb::Verify {
+            about: Vec::new(),
             receipt: rel,
             repo: Some(w.code.clone()),
         },

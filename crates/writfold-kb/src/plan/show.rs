@@ -17,7 +17,7 @@ fn line(label: &'static str, text: String) -> More {
 pub fn listed(gates: &[&Gate]) -> String {
     let parts: Vec<String> = gates
         .iter()
-        .map(|g| format!("{} [{}]", g.id, g.display()))
+        .map(|g| format!("{} [{}]", g.label(), g.display()))
         .collect();
     parts.join(", ")
 }
@@ -92,6 +92,13 @@ fn owes(row: &mut Row, gates: &[Gate], run: &str) {
     if let Some(command) = owed.first().and_then(|g| next(g)) {
         row.more.push(line("next", command));
     }
+    let withdraw = owed
+        .first()
+        .and_then(|g| g.about.as_ref()?.withdraw.clone());
+    if let Some(command) = withdraw {
+        row.more
+            .push(line("or, when this run does not answer for it", command));
+    }
 }
 
 /// The `why:` of a stale done step: the gates, then the premises, that no
@@ -100,8 +107,9 @@ fn why(owed: &[&Gate], step: &Step) -> String {
     let premises = super::premise::unheld(step);
     if premises.is_empty() {
         return format!(
-            "no longer holds: {} (done stays done; list the gate again on a later step if it must hold there)",
-            listed(owed)
+            "no longer holds: {}{} (done stays done; list the gate again on a later step if it must hold there)",
+            listed(owed),
+            advanced(owed, step)
         );
     }
     let mut parts: Vec<String> = (!owed.is_empty())
@@ -110,9 +118,41 @@ fn why(owed: &[&Gate], step: &Step) -> String {
         .collect();
     parts.extend(premises);
     format!(
-        "no longer holds: {} (done stays done; list the gate or premise again on a later step if it must hold there)",
-        parts.join(", ")
+        "no longer holds: {}{} (done stays done; list the gate or premise again on a later step if it must hold there)",
+        parts.join(", "),
+        advanced(owed, step)
     )
+}
+
+/// Why a step advanced with `--about` (#1215) still owes: what it was
+/// advanced about, which the readers that name nothing do not stop at.
+fn advanced(owed: &[&Gate], step: &Step) -> String {
+    let named: Vec<String> = (step.done.iter().flat_map(|(_, done)| &done.gates))
+        .filter(|a| owed.iter().any(|g| g.id == a.gate))
+        .map(|a| format!("{} about {}", a.gate, super::detail::words(&a.about)))
+        .collect();
+    if named.is_empty() {
+        return String::new();
+    }
+    format!(
+        "; the step was advanced with {} named, and a reader that names nothing asks about every subject",
+        named.join(", ")
+    )
+}
+
+/// The two ways on for a done step that owes a subject: run the gate about
+/// it, or say the run does not answer for it.
+fn ways(row: &mut Row, owed: &[&Gate]) {
+    let Some(gate) = owed.iter().find(|g| g.about.is_some()) else {
+        return;
+    };
+    if let Some(command) = next(gate) {
+        row.more.push(line("next", command));
+    }
+    if let Some(command) = gate.about.as_ref().and_then(|a| a.withdraw.clone()) {
+        row.more
+            .push(line("or, when this run does not answer for it", command));
+    }
 }
 
 /// One step's row; `gates` is empty for steps not judged.
@@ -151,6 +191,7 @@ pub fn step_row(
         if super::premise::stale(step, &met, superseded) {
             row.flags.push("stale".into());
             row.more.push(line("why", why(&owed, step)));
+            ways(&mut row, &owed);
         }
         row.more
             .push(line("done", format!("recorded {}", done.recorded)));

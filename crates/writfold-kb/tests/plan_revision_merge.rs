@@ -100,7 +100,14 @@ fn unresolved(w: &World) -> TestResult {
         gates: true,
     };
     let (read, status_exit) = attempt(w, status)?;
-    let (write, advance_exit) = attempt(w, PlanVerb::Advance { run, repo })?;
+    let (write, advance_exit) = attempt(
+        w,
+        PlanVerb::Advance {
+            about: Vec::new(),
+            run,
+            repo,
+        },
+    )?;
     assert_eq!(
         (status_exit, advance_exit),
         (3, 3),

@@ -69,6 +69,7 @@ fn each_fact_that_does_not_hold_names_why() -> TestResult {
 fn a_waived_scope_gives_no_units() -> TestResult {
     let w = world()?;
     let say = GateVerb::Say(Say {
+        about: Vec::new(),
         kind: Kind::Waived,
         id: "related-scope".into(),
         text: "read them all myself".into(),

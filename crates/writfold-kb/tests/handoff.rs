@@ -51,6 +51,7 @@ fn policy(required: &str) -> TestResult<(World, String)> {
 
 fn handoff(w: &World, policy: &str, candidate: &str) -> TestResult<(String, u8)> {
     let mut request = w.request(Verb::Handoff {
+        about: Vec::new(),
         policy: policy.into(),
         candidate: candidate.into(),
         run: Some(RUN.into()),
@@ -288,6 +289,7 @@ fn check_keeps_strict_exits_and_names_every_origin_even_for_aliases() -> TestRes
     assert!(text.contains("required=given definitions=given procedure=given evidence=given"));
     assert!(text.contains("handoff=accepted received=unknown") && text.contains("nothing was run"));
     let mut request = w.request(Verb::Handoff {
+        about: Vec::new(),
         policy: rev,
         candidate: "HEAD".into(),
         run: None,
@@ -305,5 +307,73 @@ fn check_keeps_strict_exits_and_names_every_origin_even_for_aliases() -> TestRes
     assert_eq!(exit, 2, "{text}");
     assert!(refused(&text, "stale") && text.contains("handoff=refused received=no"));
     assert!(!text.contains("received=unknown"));
+    Ok(())
+}
+
+/// A gate about something the caller names (#1215): the receiver needs
+/// every subject, names the one that is not met, and a reader that names a
+/// subject judges that one alone.
+#[test]
+fn a_gate_about_several_subjects_is_accepted_only_when_each_passed() -> TestResult {
+    let (w, _) = policy("[\"unit\"]")?;
+    let about = gate(
+        "unit",
+        "[\"sh\", \"-c\", \"test \\\"$1\\\" != 12\", \"sh\", \"{about.pr}\"]",
+    )
+    .replace("argv =", "about = [\"pr\"]\nargv =");
+    let rev = commit(&w, &[(".writfold/gates/unit.toml", &about)], "about")?;
+    for (pr, exit) in [("12", 2), ("13", 0)] {
+        let mut request = w.request(Verb::Gate(writfold_kb::gate::GateVerb::Run {
+            about: vec![format!("pr={pr}")],
+            id: "unit".into(),
+            run: Some(RUN.into()),
+            repo: Some(w.code.clone()),
+            record: None,
+            base: None,
+        }));
+        request.cwd = w.code.clone();
+        assert_eq!(w.run(&request)?.1, exit);
+    }
+    let (text, exit) = handoff(&w, &rev, "HEAD")?;
+    assert_ne!(exit, 0, "{text}");
+    assert!(text.contains("unit about pr=12"), "{text}");
+    let mut request = w.request(Verb::Handoff {
+        about: vec!["pr=13".into()],
+        policy: rev.clone(),
+        candidate: "HEAD".into(),
+        run: Some(RUN.into()),
+        repo: Some(w.code.clone()),
+        base: None,
+    });
+    request.cwd = w.code.clone();
+    let (text, exit) = w.run(&request)?;
+    assert_eq!(exit, 0, "{text}");
+    Ok(())
+}
+
+/// #1215: the same refusal from `handoff check`.
+#[test]
+fn a_check_that_names_part_of_a_subject_is_refused() -> TestResult {
+    let (w, _) = policy("[\"unit\"]")?;
+    let about = gate("unit", "[\"true\", \"{about.pr}\", \"{about.lang}\"]")
+        .replace("argv =", "about = [\"pr\", \"lang\"]\nargv =");
+    let rev = commit(&w, &[(".writfold/gates/unit.toml", &about)], "about")?;
+    let mut request = w.request(Verb::Handoff {
+        about: vec!["pr=13".into()],
+        policy: rev,
+        candidate: "HEAD".into(),
+        run: Some(RUN.into()),
+        repo: Some(w.code.clone()),
+        base: None,
+    });
+    request.cwd = w.code.clone();
+    let text = match w.run(&request) {
+        Ok((text, _)) => text,
+        Err(error) => error.to_string(),
+    };
+    assert!(
+        text.contains("gate unit is about pr and lang: name lang too"),
+        "{text}"
+    );
     Ok(())
 }

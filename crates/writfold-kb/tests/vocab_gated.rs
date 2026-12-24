@@ -31,6 +31,7 @@ fn declared() -> TestResult<World> {
 
 fn record_run(w: &World, id: &str, record: Option<&str>) -> TestResult<(String, u8)> {
     let verb = GateVerb::Run {
+        about: Vec::new(),
         id: id.into(),
         run: Some(RUN.into()),
         repo: Some(w.code.clone()),
@@ -193,6 +194,7 @@ fn the_receipt_names_its_record_and_a_repository_receipt_does_not() -> TestResul
     assert_eq!(seen, (1, 1));
     // `gate lines` shows the record subject and never counts it as the repository's.
     let mut request = w.request(Verb::Gate(GateVerb::Lines {
+        about: Vec::new(),
         run: Some(RUN.into()),
         repo: Some(w.code.clone()),
     }));

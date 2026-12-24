@@ -152,6 +152,7 @@ fn an_ok_observation_whose_token_aged_is_not_fresh() -> TestResult {
     let fresh = observe(&w, look("ok", None), NOW)?;
     cover(&w, "perf", Outcome::Supported, &[&fresh])?;
     let mut later = w.request(Verb::Gate(writfold_kb::gate::GateVerb::Status {
+        about: Vec::new(),
         run: Some(RUN.into()),
         repo: Some(w.code.clone()),
     }));

@@ -26,6 +26,7 @@ fn run(w: &World) -> TestResult<(String, u8)> {
     gate(
         w,
         GateVerb::Run {
+            about: Vec::new(),
             id: "check".into(),
             run: Some(RUN.into()),
             repo: Some(w.code.clone()),
