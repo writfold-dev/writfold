@@ -93,7 +93,7 @@ def screen():
 def fail(what):
     print('FAIL:', what)
     print('\n'.join(screen()))
-    subprocess.call(['tmux', '-S', SOCK, 'kill-server'])
+    own_home.kill_server(SOCK)
     sys.exit(1)
 
 
@@ -205,4 +205,4 @@ FAIL.set()
 line('one', '/compact')
 until('one', 'no summary: ')
 print('ok   a summary that fails does not stop a cut')
-subprocess.call(['tmux', '-S', SOCK, 'kill-server'])
+own_home.kill_server(SOCK)

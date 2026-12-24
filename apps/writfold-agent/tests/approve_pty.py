@@ -113,7 +113,7 @@ def screen():
 def fail(what):
     print('FAIL:', what)
     print('\n'.join(screen()))
-    subprocess.call(['tmux', '-S', SOCK, 'kill-server'])
+    own_home.kill_server(SOCK)
     sys.exit(1)
 
 
@@ -222,5 +222,5 @@ if not any('    return 1' in line.partition('\u23bf')[2] or line.endswith('     
 if any('rows above' in line for line in screen()):
     fail('a block of an answered call is still open')
 print('ok   output keeps its indentation, and the transcript moves on')
-subprocess.call(['tmux', '-S', SOCK, 'kill-server'])
+own_home.kill_server(SOCK)
 print('approve: all ok')

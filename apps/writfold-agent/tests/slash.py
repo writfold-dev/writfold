@@ -50,7 +50,7 @@ def expect(ok, what):
     if not ok:
         print('FAIL:', what)
         print('\n'.join(screen(True)[-40:]))
-        tmux('kill-server')
+        own_home.kill_server(SOCK)
         sys.exit(1)
     print('ok  ', what)
 
@@ -109,5 +109,5 @@ expect(not shown('At the prompt') and prompt() == '', 'q closes it')
 text('/home/u/x.rs fails')
 expect(not shown('tab complete'), 'a path opens no list')
 keys('C-c')
-tmux('kill-server')
+own_home.kill_server(SOCK)
 print('all ok')

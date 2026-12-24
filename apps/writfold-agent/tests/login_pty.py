@@ -170,7 +170,7 @@ def screen():
 def fail(what):
     print('FAIL:', what)
     print('\n'.join(screen()))
-    subprocess.call(['tmux', '-S', SOCK, 'kill-server'])
+    own_home.kill_server(SOCK)
     shutil.rmtree(ROOT, ignore_errors=True)
     sys.exit(1)
 
@@ -381,5 +381,5 @@ for word in ('"auth_changed":"api_key"', '"auth_changed":"none"'):
     if word not in journal:
         fail(f'the journal has no {word}')
 print('ok   the journal says the mode changed, and only the mode')
-subprocess.call(['tmux', '-S', SOCK, 'kill-server'])
+own_home.kill_server(SOCK)
 shutil.rmtree(ROOT, ignore_errors=True)

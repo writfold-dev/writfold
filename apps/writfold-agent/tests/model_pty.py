@@ -111,7 +111,7 @@ def fail(what):
     print(screen())
     for who, answered, body in REQUESTS:
         print(who, answered, body.get('model'), body.get('reasoning'))
-    subprocess.call(['tmux', '-S', SOCK, 'kill-server'])
+    own_home.kill_server(SOCK)
     sys.exit(1)
 
 
@@ -198,5 +198,5 @@ if 'Stopped by you' in screen() or 'interrupted' in screen():
 if KEY in screen():
     fail('the key is on the screen')
 
-subprocess.call(['tmux', '-S', SOCK, 'kill-server'])
+own_home.kill_server(SOCK)
 print('ok: the model named while a turn runs')

@@ -90,7 +90,7 @@ def screen():
 def fail(what):
     print('FAIL:', what)
     print('\n'.join(screen()))
-    subprocess.call(['tmux', '-S', SOCK, 'kill-server'])
+    own_home.kill_server(SOCK)
     sys.exit(1)
 
 
@@ -341,4 +341,4 @@ if 'BEFORE' not in after or 'writfold --resume s-full' not in after or 'row 5' i
 print('ok   leaving gives the shell back and says how to go on')
 if os.path.exists(STRAY):
     fail(f'a program that should not run did: {open(STRAY).read()!r}')
-subprocess.call(['tmux', '-S', SOCK, 'kill-server'])
+own_home.kill_server(SOCK)
