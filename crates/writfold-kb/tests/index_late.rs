@@ -187,6 +187,7 @@ fn a_guard_hook_goes_on_while_the_kb_changes() -> TestResult {
     assert_eq!(opened.state, IndexState::Refreshed(1));
     assert_eq!(rounds.get(), 5, "a command has three");
     drop((opened, hook));
+    std::fs::write(path, "# Late\n\nThe word is movingword once more.\n")?;
     let before = pin(&file)?;
     let hook = Whole::begin(Some(Duration::from_millis(300)));
     assert_eq!(

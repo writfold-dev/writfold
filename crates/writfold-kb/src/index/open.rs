@@ -2,6 +2,7 @@
 //! or refreshed; or a build, by one process at a time, put in place as a
 //! file of its own ([`super::place`], [`super::lock`], #1226).
 use super::place::{self, Place};
+use super::rounds::{self, Round};
 use super::{
     IndexState, Opened, Pin, Snapshot, build, build_file, busy, inputs, listed, lock, observe,
     refresh, schema, stat, unpinned, verify, wait, walk,
@@ -35,10 +36,8 @@ pub fn open(ws: &Workspace, git: Option<&GitExecutable<'_>>, force: bool) -> Res
 /// the KB changed in every round answers from the stored index as it is,
 /// [`IndexState::Behind`].
 ///
-/// In a hook of the guard ([`wait::Whole`]) no index that is behind is an
-/// answer (#1272): the hook goes on, round after round, until its time
-/// for work is over, and then fails with [`KbError::FarBehind`], which
-/// says what kept the index behind.
+/// In a hook of the guard no index that is behind is an answer (#1272):
+/// [`rounds::go_on`].
 pub fn open_probed(
     ws: &Workspace,
     git: Option<&GitExecutable<'_>>,
@@ -56,65 +55,8 @@ pub fn open_probed(
         });
     };
     let place = Place::of(repo)?;
-    // A rule of the guard decides from no index that is behind: its hook
-    // goes on for its time, where a command gives up after three rounds
-    // and says that its answer is older (#1272).
-    let guard = wait::work_left().is_some();
-    let mut behind = None;
-    let mut rounds = 0;
-    loop {
-        match attempt(ws, repo, git, (&place, probe), force)? {
-            Round::Done(opened) if guard && matches!(opened.state, IndexState::Behind(_)) => {
-                behind = Some((opened, KeptBehind::Busy));
-                // Another process is writing the index: leave it time.
-                std::thread::sleep(AGAIN);
-            }
-            Round::Done(opened) => return Ok(*opened),
-            Round::Again(Some(stored)) => behind = Some((stored, KeptBehind::Moving)),
-            Round::Again(None) => {}
-        }
-        rounds += 1;
-        if if guard {
-            wait::overdue()
-        } else {
-            rounds >= ATTEMPTS
-        } {
-            break;
-        }
-    }
-    match behind {
-        Some((stored, kept)) if guard => {
-            let changed = match stored.state {
-                IndexState::Behind(changed) => changed,
-                _ => 0,
-            };
-            Err(KbError::FarBehind { changed, kept })
-        }
-        // A refresh lost to edits of the KB: the stored index is the
-        // derivation of the pin it names, and the answer says it is behind.
-        Some((stored, _)) => Ok(*stored),
-        None => Err(KbError::Refused(
-            "the KB or its index kept changing while the index was opened; run the command again"
-                .into(),
-        )),
-    }
+    rounds::go_on(&|| attempt(ws, repo, git, (&place, probe), force))
 }
-
-/// How long a hook of the guard leaves another process that is writing
-/// the index before it looks again.
-const AGAIN: Duration = Duration::from_millis(50);
-
-/// What one round gave.
-enum Round {
-    Done(Box<Opened>),
-    /// The KB moved meanwhile: observe again. After a refresh that lost,
-    /// with the stored index as it is, to answer from when no round is
-    /// left.
-    Again(Option<Box<Opened>>),
-}
-
-/// Observations before an invocation gives up on a moving KB.
-const ATTEMPTS: usize = 3;
 
 /// How long a command waits for another process that is building the
 /// index before it says who that is: longer than the longest build seen
@@ -450,7 +392,7 @@ pub fn replace_damaged(ws: &Workspace, git: &GitExecutable<'_>, bad: &Path) -> R
     if held.is_some() {
         place.sweep();
     }
-    for _ in 0..ATTEMPTS {
+    for _ in 0..rounds::ATTEMPTS {
         let snapshot = observe(ws, repo, git)?;
         if build(ws, repo, git, (&place, &|_| {}), snapshot)?.is_some() {
             return Ok(true);

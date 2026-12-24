@@ -4,7 +4,8 @@
 //! that is still at work then lets through what its rule refuses.
 //!
 //! Two things stand in for work that takes too long, and neither ever
-//! ends by itself: a Git that does not answer (a program that sleeps),
+//! ends by itself: a Git that does not answer (its own index is a pipe
+//! nobody writes, which Git waits to open),
 //! and a guard log that cannot be written (a pipe nobody reads). The
 //! first the hook ends itself, when its time for work is over, and says
 //! so; the second it cannot end, and answers at its deadline from what
@@ -14,7 +15,6 @@ mod own_home;
 use serde_json::Value;
 use std::fs;
 use std::io::Write;
-use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
 use std::process::{Output, Stdio};
 use std::time::{Duration, Instant};
@@ -64,7 +64,6 @@ fn root(name: &str, action: &str) -> Result<Root> {
     )]
     let _ = fs::remove_dir_all(&dir);
     fs::create_dir_all(dir.join("home"))?;
-    fs::create_dir_all(dir.join("bin"))?;
     let kb = dir.join("kb");
     fs::create_dir_all(kb.join("inventory/assets"))?;
     fs::create_dir_all(kb.join(".writfold/guards"))?;
@@ -80,9 +79,6 @@ fn root(name: &str, action: &str) -> Result<Root> {
         &kb,
         &["-c", "commit.gpgsign=false", "commit", "-q", "-m", "kb"],
     )?;
-    let asleep = dir.join("bin/git");
-    fs::write(&asleep, "#!/bin/sh\nexec sleep 600\n")?;
-    fs::set_permissions(&asleep, fs::Permissions::from_mode(0o755))?;
     let root = Root(fs::canonicalize(dir)?);
     let built = run(&root, &["kb", "brief"], &[], "")?;
     assert_eq!(built.status.code(), Some(0), "{}", text(&built.stderr));
@@ -169,6 +165,13 @@ fn hook(root: &Root, posture: &str, env: &[(&str, &str)], call: &Value) -> Resul
     })
 }
 
+/// A pipe nobody opens at the other end: whoever opens it waits.
+fn pipe(at: &Path) -> Result {
+    let made = std::process::Command::new("mkfifo").arg(at).status()?;
+    assert!(made.success(), "mkfifo");
+    Ok(())
+}
+
 fn bash(command: &str) -> Value {
     serde_json::json!({"tool_name": "Bash", "tool_input": {"command": command}})
 }
@@ -189,11 +192,18 @@ const TIMEOUT: Duration = Duration::from_secs(10);
 fn a_git_that_does_not_answer_ends_in_the_rules_action() -> Result {
     for action in ["deny", "ask"] {
         let r = root(&format!("git-{action}"), action)?;
-        let asleep = r.0.join("bin/git").display().to_string();
-        let env = [
-            ("WRITFOLD_GIT", asleep.as_str()),
-            ("WRITFOLD_HOOK_DEADLINE_MS", "4000"),
-        ];
+        // With a Git that answers the rule reads its fact.
+        let answered = hook(&r, "open", &[], &bash("git push"))?;
+        assert_eq!(answered.decision, action, "{}", answered.reason);
+        assert!(
+            !answered.reason.contains("cannot read the KB"),
+            "{}",
+            answered.reason
+        );
+        let index = r.0.join("kb/.git/index");
+        fs::remove_file(&index)?;
+        pipe(&index)?;
+        let env = [("WRITFOLD_HOOK_DEADLINE_MS", "4000")];
         for command in ["git push", "writfold kb brief"] {
             let late = hook(&r, "open", &env, &bash(command))?;
             assert_eq!(late.decision, action, "{command}: {}", late.reason);
@@ -224,14 +234,6 @@ fn a_git_that_does_not_answer_ends_in_the_rules_action() -> Result {
             "{:?}",
             unmatched.took
         );
-        // With a Git that answers the rule reads its fact.
-        let read = hook(&r, "open", &[], &bash("git push"))?;
-        assert_eq!(read.decision, action, "{}", read.reason);
-        assert!(
-            !read.reason.contains("cannot read the KB"),
-            "{}",
-            read.reason
-        );
     }
     Ok(())
 }
@@ -257,8 +259,7 @@ fn work_that_does_not_end_is_answered_at_the_deadline_with_the_rules_action() ->
             reason = "there is no log yet in a KB no hook has run in"
         )]
         let _ = fs::remove_file(&log);
-        let made = std::process::Command::new("mkfifo").arg(&log).status()?;
-        assert!(made.success(), "mkfifo");
+        pipe(&log)?;
         let env = [("WRITFOLD_HOOK_DEADLINE_MS", "1500")];
         let late = hook(&r, posture, &env, &bash("git push"))?;
         assert_eq!(
