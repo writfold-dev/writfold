@@ -14,13 +14,13 @@
 //! (docs/writfold/aeneas.md). The property tests below state the same
 //! properties for small inputs. Declared premises (#326), inputs (#116)
 //! and what a run is about (#1214) are [`premise`], [`input`] and
-//! [`mod@about`], each translated whole.
+//! [`subject`], each translated whole.
 
 use alloc::vec::Vec;
 
-pub mod about;
 pub mod base;
 pub mod premise;
+pub mod subject;
 
 /// How one evaluation ended.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]

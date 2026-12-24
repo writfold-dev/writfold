@@ -7960,9 +7960,9 @@ mutants = [
 
 [[claim]]
 crate = "writfold-core"
-file = "crates/writfold-core/src/gate/about.rs"
+file = "crates/writfold-core/src/gate/subject.rs"
 function = "same"
-lean = "writfold_core.gate.about.same"
+lean = "writfold_core.gate.subject.same"
 theorems = [
   "Writfold.Core.GateAbout.same_spec",
   "Writfold.Core.GateAbout.same_total",
@@ -7976,9 +7976,9 @@ mutants = [
 
 [[claim]]
 crate = "writfold-core"
-file = "crates/writfold-core/src/gate/about.rs"
+file = "crates/writfold-core/src/gate/subject.rs"
 function = "bound"
-lean = "writfold_core.gate.about.bound"
+lean = "writfold_core.gate.subject.bound"
 theorems = [
   "Writfold.Core.GateAbout.about_bound_iff",
   "Writfold.Core.GateAbout.bound_total",
@@ -8001,11 +8001,57 @@ mutants = [
 
 [[claim]]
 crate = "writfold-core"
-file = "crates/writfold-core/src/gate/about.rs"
-function = "file_holds"
-lean = "writfold_core.gate.about.file_holds"
+file = "crates/writfold-core/src/gate/subject.rs"
+function = "names"
+lean = "writfold_core.gate.subject.names"
 theorems = [
-  "Writfold.Core.GateAbout.file_holds_loop_spec",
+  "Writfold.Core.GateAbout.names_loop_spec",
+  "Writfold.Core.GateAbout.names_spec",
+  "Writfold.Core.GateAbout.names_total",
+]
+total = "Writfold.Core.GateAbout.names_total"
+subsumes = ["TAU-N001", "TAU-P003"]
+mutants = [
+  "about-name-missed",
+]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/gate/subject.rs"
+function = "other_bytes"
+lean = "writfold_core.gate.subject.other_bytes"
+theorems = [
+  "Writfold.Core.GateAbout.other_bytes_spec",
+  "Writfold.Core.GateAbout.other_bytes_total",
+]
+total = "Writfold.Core.GateAbout.other_bytes_total"
+subsumes = ["TAU-N001", "TAU-P003"]
+mutants = [
+  "about-same-bytes-differ",
+]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/gate/subject.rs"
+function = "differs"
+lean = "writfold_core.gate.subject.differs"
+theorems = [
+  "Writfold.Core.GateAbout.differs_loop_spec",
+  "Writfold.Core.GateAbout.differs_spec",
+  "Writfold.Core.GateAbout.differs_total",
+]
+total = "Writfold.Core.GateAbout.differs_total"
+subsumes = ["TAU-N001", "TAU-P003"]
+mutants = [
+  "about-difference-missed",
+]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/gate/subject.rs"
+function = "file_holds"
+lean = "writfold_core.gate.subject.file_holds"
+theorems = [
   "Writfold.Core.GateAbout.file_holds_spec",
   "Writfold.Core.GateAbout.file_holds_total",
 ]
@@ -8017,9 +8063,9 @@ mutants = [
 
 [[claim]]
 crate = "writfold-core"
-file = "crates/writfold-core/src/gate/about.rs"
+file = "crates/writfold-core/src/gate/subject.rs"
 function = "fresh"
-lean = "writfold_core.gate.about.fresh"
+lean = "writfold_core.gate.subject.fresh"
 theorems = [
   "Writfold.Core.GateAbout.fresh_loop_spec",
   "Writfold.Core.GateAbout.fresh_spec",
@@ -8037,9 +8083,9 @@ mutants = [
 
 [[claim]]
 crate = "writfold-core"
-file = "crates/writfold-core/src/gate/about.rs"
+file = "crates/writfold-core/src/gate/subject.rs"
 function = "among"
-lean = "writfold_core.gate.about.among"
+lean = "writfold_core.gate.subject.among"
 theorems = [
   "Writfold.Core.GateAbout.among_loop_spec",
   "Writfold.Core.GateAbout.among_spec",
@@ -8053,9 +8099,9 @@ mutants = [
 
 [[claim]]
 crate = "writfold-core"
-file = "crates/writfold-core/src/gate/about.rs"
+file = "crates/writfold-core/src/gate/subject.rs"
 function = "saw_every"
-lean = "writfold_core.gate.about.saw_every"
+lean = "writfold_core.gate.subject.saw_every"
 theorems = [
   "Writfold.Core.GateAbout.saw_every_loop_spec",
   "Writfold.Core.GateAbout.saw_every_spec",
@@ -8069,9 +8115,9 @@ mutants = [
 
 [[claim]]
 crate = "writfold-core"
-file = "crates/writfold-core/src/gate/about.rs"
+file = "crates/writfold-core/src/gate/subject.rs"
 function = "withdrawn"
-lean = "writfold_core.gate.about.withdrawn"
+lean = "writfold_core.gate.subject.withdrawn"
 theorems = [
   "Writfold.Core.GateAbout.withdrawn_spec",
   "Writfold.Core.GateAbout.withdrawn_total",
@@ -8088,9 +8134,9 @@ mutants = [
 
 [[claim]]
 crate = "writfold-core"
-file = "crates/writfold-core/src/gate/about.rs"
+file = "crates/writfold-core/src/gate/subject.rs"
 function = "asked_unmet"
-lean = "writfold_core.gate.about.asked_unmet"
+lean = "writfold_core.gate.subject.asked_unmet"
 theorems = [
   "Writfold.Core.GateAbout.asked_unmet_spec",
   "Writfold.Core.GateAbout.asked_unmet_total",
@@ -8103,9 +8149,9 @@ mutants = [
 
 [[claim]]
 crate = "writfold-core"
-file = "crates/writfold-core/src/gate/about.rs"
+file = "crates/writfold-core/src/gate/subject.rs"
 function = "some_asked"
-lean = "writfold_core.gate.about.some_asked"
+lean = "writfold_core.gate.subject.some_asked"
 theorems = [
   "Writfold.Core.GateAbout.some_asked_loop_spec",
   "Writfold.Core.GateAbout.some_asked_spec",
@@ -8120,9 +8166,9 @@ mutants = [
 
 [[claim]]
 crate = "writfold-core"
-file = "crates/writfold-core/src/gate/about.rs"
+file = "crates/writfold-core/src/gate/subject.rs"
 function = "named_one"
-lean = "writfold_core.gate.about.named_one"
+lean = "writfold_core.gate.subject.named_one"
 theorems = [
   "Writfold.Core.GateAbout.named_one_spec",
   "Writfold.Core.GateAbout.named_one_total",
@@ -8135,9 +8181,9 @@ mutants = [
 
 [[claim]]
 crate = "writfold-core"
-file = "crates/writfold-core/src/gate/about.rs"
+file = "crates/writfold-core/src/gate/subject.rs"
 function = "all_subjects"
-lean = "writfold_core.gate.about.all_subjects"
+lean = "writfold_core.gate.subject.all_subjects"
 theorems = [
   "Writfold.Core.GateAbout.all_subjects_loop_spec",
   "Writfold.Core.GateAbout.all_subjects_spec",
@@ -8155,9 +8201,9 @@ mutants = [
 
 [[claim]]
 crate = "writfold-core"
-file = "crates/writfold-core/src/gate/about.rs"
+file = "crates/writfold-core/src/gate/subject.rs"
 function = "answer"
-lean = "writfold_core.gate.about.answer"
+lean = "writfold_core.gate.subject.answer"
 theorems = [
   "Writfold.Core.GateAbout.answer_spec",
   "Writfold.Core.GateAbout.answer_total",

@@ -1,4 +1,4 @@
-//! The laws of `gate::about`, over every small input.
+//! The laws of `gate::subject`, over every small input.
 
 use super::{Answer, File, Subject, answer, bound, fresh, same, withdrawn};
 use crate::gate::bound_record;

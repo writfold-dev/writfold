@@ -18,12 +18,12 @@
 //!   names one and to a reader that names none.
 //!
 //! Nothing calls this module yet (#1215 does). In the Charon `start_from`
-//! list with [`super::about`]; `proofs/Writfold/GateAbout.lean` states the
+//! list beside [`super::about`]; `proofs/Writfold/GateAbout.lean` states the
 //! laws.
 
 use alloc::vec::Vec;
 
-/// One file given for a declared name, with the digest of its bytes (empty
+/// One file offered for a declared name, with the digest of its bytes (empty
 /// when they could not be read).
 pub struct File {
     pub name: Vec<u8>,
@@ -78,32 +78,44 @@ pub fn bound(
     super::bound(same_run, same_subject && about, intact)
 }
 
-/// Whether `recorded` names `given`, and holds its digest every time it
-/// does.
-fn file_holds(recorded: &[File], given: &File) -> bool {
-    let mut named = false;
-    let mut other = false;
+/// Whether some recorded file has this name.
+fn names(recorded: &[File], name: &[u8]) -> bool {
     let mut index = 0;
-    while index < recorded.len() {
-        if crate::bytes::same(&recorded[index].name, &given.name) {
-            named = true;
-            if !crate::bytes::same(&recorded[index].digest, &given.digest) {
-                other = true;
-            }
-        }
+    while index < recorded.len() && !crate::bytes::same(&recorded[index].name, name) {
         index += 1;
     }
-    named && !other && !given.digest.is_empty()
+    index < recorded.len()
+}
+
+/// Whether `recorded` holds other bytes under `offered`'s name.
+fn other_bytes(recorded: &File, offered: &File) -> bool {
+    crate::bytes::same(&recorded.name, &offered.name)
+        && !crate::bytes::same(&recorded.digest, &offered.digest)
+}
+
+/// Whether some recorded file of `offered`'s name has other bytes.
+fn differs(recorded: &[File], offered: &File) -> bool {
+    let mut index = 0;
+    while index < recorded.len() && !other_bytes(&recorded[index], offered) {
+        index += 1;
+    }
+    index < recorded.len()
+}
+
+/// Whether `recorded` names `offered`, and holds its digest every time it
+/// does.
+fn file_holds(recorded: &[File], offered: &File) -> bool {
+    !offered.digest.is_empty() && names(recorded, &offered.name) && !differs(recorded, offered)
 }
 
 /// Whether every file a reader gave has the digest the receipt recorded for
 /// that name. A reader that gives no file takes the recorded state.
-pub fn fresh(recorded: &[File], given: &[File]) -> bool {
+pub fn fresh(recorded: &[File], offered: &[File]) -> bool {
     let mut index = 0;
-    while index < given.len() && file_holds(recorded, &given[index]) {
+    while index < offered.len() && file_holds(recorded, &offered[index]) {
         index += 1;
     }
-    index >= given.len()
+    index >= offered.len()
 }
 
 /// Whether the withdrawal saw this receipt. A digest that could not be read

@@ -100,8 +100,8 @@ theorem no_about_unchanged (sameRun sameSubject intact : Bool) (wanted : List α
 
 /-- Whether every file a reader gave has the digest recorded for its name.
 A file is a name and a digest. -/
-def aboutFresh (recorded given : List (List α × List α)) : Bool :=
-  given.all fun g =>
+def aboutFresh (recorded offered : List (List α × List α)) : Bool :=
+  offered.all fun g =>
     recorded.any (fun r => decide (r.1 = g.1))
       && recorded.all (fun r => !decide (r.1 = g.1) || decide (r.2 = g.2))
       && !g.2.isEmpty
@@ -111,11 +111,11 @@ reader's question another one. -/
 theorem file_is_state (recorded : List (List α × List α)) : aboutFresh recorded [] = true := by
   simp [aboutFresh]
 
-/-- A given file whose digest is not the one recorded for its name is never
+/-- A offered file whose digest is not the one recorded for its name is never
 fresh. -/
-theorem other_file_never_fresh {recorded given : List (List α × List α)}
-    {name was is : List α} (hr : (name, was) ∈ recorded) (hg : (name, is) ∈ given)
-    (h : was ≠ is) : aboutFresh recorded given = false := by
+theorem other_file_never_fresh {recorded offered : List (List α × List α)}
+    {name was is : List α} (hr : (name, was) ∈ recorded) (hg : (name, is) ∈ offered)
+    (h : was ≠ is) : aboutFresh recorded offered = false := by
   rw [Bool.eq_false_iff]
   intro hf
   simp only [aboutFresh, List.all_eq_true, Bool.and_eq_true] at hf
@@ -167,7 +167,7 @@ inductive AboutAnswer where
   deriving DecidableEq
 
 /-- The place of the newest subject that is asked about and not met, in a
-list given oldest first. -/
+list offered oldest first. -/
 def newestOwed : List AboutStanding → Option Nat
   | [] => none
   | s :: rest =>
