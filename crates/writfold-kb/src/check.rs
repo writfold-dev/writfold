@@ -12,7 +12,7 @@
 use crate::emit::{Answer, Frame, More, Output, Row};
 use crate::error::Result;
 use crate::gate::GateVerb;
-use crate::look::Look;
+use crate::look::SharedLook;
 use crate::session::Session;
 use crate::workspace::{GitTool, Workspace};
 use crate::{Request, Verb, runs};
@@ -306,7 +306,7 @@ fn stale_command(scope: Option<&str>) -> String {
 
 /// Run one verb as its own invocation (plain text, default budget).
 pub(crate) fn sub(
-    (request, look): (&Request, &Look),
+    (request, look): (&Request, &SharedLook),
     area: &'static str,
     command: String,
     verb: Verb,

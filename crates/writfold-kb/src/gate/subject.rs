@@ -5,7 +5,7 @@
 //! Git would store, so committing those bytes later leaves the digest
 //! unchanged, and any edit, addition or removal in scope changes it.
 use crate::error::{KbError, Result};
-use crate::look::Look;
+use crate::look::SharedLook;
 use crate::stale::repos;
 use crate::workspace::{CANCELLED, Workspace, budgets, find_repo, is_root};
 use sha2::{Digest, Sha256};
@@ -156,7 +156,7 @@ pub fn snapshot(
 /// if it has ([`crate::look`]). A gate's run and verification use
 /// [`snapshot`], which shows that the tree moved.
 pub(crate) fn snapshot_held(
-    look: &Look,
+    look: &SharedLook,
     git: &GitExecutable<'_>,
     subject: &Subject,
     wanted: &dyn Fn(&str) -> bool,

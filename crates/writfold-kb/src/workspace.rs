@@ -63,7 +63,7 @@ pub struct Workspace {
     pub hook: bool,
     /// What this command has seen of the tree (#1228); shares nothing
     /// unless the command only reads.
-    pub look: crate::look::Look,
+    pub look: crate::look::SharedLook,
 }
 
 pub(crate) fn is_root(path: &Path) -> bool {
@@ -101,7 +101,7 @@ pub fn discover(explicit: Option<&Path>, cwd: &Path) -> Result<Workspace> {
         repo,
         seat: crate::seat::Seat::default(),
         hook: false,
-        look: crate::look::Look::default(),
+        look: crate::look::SharedLook::default(),
     };
     ws.seat = crate::seat::Seat::at(&ws, None, cwd);
     Ok(ws)
