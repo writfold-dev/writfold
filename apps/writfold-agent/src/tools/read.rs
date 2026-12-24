@@ -31,7 +31,6 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 use writfold_core::extent::Lines;
 use writfold_core::native::receipt::{Cover, cover};
-use writfold_harness::event::Wanted;
 use writfold_harness::event::left_of;
 use writfold_harness::id::AgentId;
 use writfold_harness::tool::{Call, Coverage, Kind, Outcome, Receipt, Status, Tool};
@@ -166,8 +165,8 @@ impl Tool for Read {
         Kind::Read
     }
 
-    fn effects(&self, agent: AgentId, want: &Wanted, places: &dyn Places) -> Result<Wants, String> {
-        Ok(crate::effects::read(agent, want, places))
+    fn effects(&self, agent: AgentId, want: &Call, places: &dyn Places) -> Result<Wants, String> {
+        Ok(crate::tools::effects::read(agent, want, places))
     }
 
     fn run(&self, call: &Call, _progress: &mut dyn FnMut(&str)) -> Outcome {

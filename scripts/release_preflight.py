@@ -532,6 +532,8 @@ CHECKS = [
     ("rustfmt", command_check("rustfmt", ["cargo", "fmt", "--all", "--check"], "formatted")),
     ("mutant-sites", command_check("mutant-sites", [sys.executable, "proofs/mutants.py", "--check-sites"],
                                    "every kernel mutant site matches once")),
+    ("claims-mutants", command_check("claims-mutants", [sys.executable, "scripts/claims_mutants.py", "--check"],
+                                     "claims.toml declares every mutant")),
     ("core-mutant-sites", command_check("core-mutant-sites", [sys.executable, "laws/core_mutants.py", "--check-sites"],
                                         "every core mutant site matches once")),
     ("amends", check_amends),

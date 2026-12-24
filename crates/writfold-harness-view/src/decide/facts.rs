@@ -3,7 +3,7 @@
 //! would have had without it, and why no wider approval is offered. Wrapped,
 //! never cut past [`MOST`] rows each; `Ctrl+O` shows them whole.
 use super::{
-    draft::{lasting, offers_folders},
+    draft::{lasting, offers_folders, wider},
     text::command_rows,
 };
 use crate::{
@@ -64,6 +64,7 @@ fn facts(ask: &AskRow) -> Vec<(&'static str, Tone, String)> {
         );
     }
     put("without", Tone::Plain, &detail.without);
+    put("instead", Tone::Plain, &detail.instead);
     for row in &detail.once {
         put("once", Tone::Dim, row);
     }
@@ -81,7 +82,15 @@ fn facts(ask: &AskRow) -> Vec<(&'static str, Tone, String)> {
         );
         put("work folder", Tone::Amber, &held);
     }
-    if !lasting(ask) && !offers_folders(ask) && detail.once.is_empty() {
+    // Outside is asked each time unless the operator answers for the words.
+    if detail.rung == "no sandbox" {
+        let scope = if wider(ask) {
+            "asked each time, unless you answer for this command"
+        } else {
+            "asked every time"
+        };
+        put("scope", Tone::Dim, scope);
+    } else if !lasting(ask) && !offers_folders(ask) && detail.once.is_empty() {
         put(
             "scope",
             Tone::Dim,

@@ -7,7 +7,6 @@
 use super::failed;
 use crate::{seen::Seen, trees::Trees};
 use std::path::PathBuf;
-use writfold_harness::event::Wanted;
 use writfold_harness::id::AgentId;
 use writfold_harness::tool::{Call, Coverage, Kind, Outcome, Receipt, Status, Tool};
 use writfold_harness::wants::{Places, Wants};
@@ -28,7 +27,7 @@ impl Tool for Adopt {
         Kind::Write
     }
 
-    fn effects(&self, _: AgentId, _: &Wanted, _: &dyn Places) -> Result<Wants, String> {
+    fn effects(&self, _: AgentId, _: &Call, _: &dyn Places) -> Result<Wants, String> {
         Ok(Wants::one(writfold_harness::wants::Act::Write))
     }
 

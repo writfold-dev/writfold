@@ -6,7 +6,6 @@
 //! guards, gates or receipts. Core's policy is wired at the edge (#452).
 use crate::{
     event::Released,
-    event::Wanted,
     id::AgentId,
     port::{Asked, Model, ModelStep, Policy, Tools},
     site::{Parts, Site, Verdict},
@@ -170,10 +169,10 @@ impl Tool for Canned {
         self.kind
     }
 
-    fn effects(&self, _: AgentId, _: &Wanted, _: &dyn Places) -> Result<Wants, String> {
+    fn effects(&self, _: AgentId, _: &Call, _: &dyn Places) -> Result<Wants, String> {
         Ok(Wants::one(match self.kind {
             Kind::Read => Act::Read,
-            Kind::Write => Act::Write,
+            Kind::Write | Kind::Worktree => Act::Write,
             Kind::Shell => Act::Run,
             Kind::Kb => Act::Kb,
             Kind::Skill => Act::Skill,

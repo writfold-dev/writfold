@@ -28,6 +28,12 @@ impl Scene {
     pub(super) fn moded(&mut self, shown: ModeShown) {
         let before = self.mode_in_force();
         self.mode = Some(shown);
+        // One switch is answered: with none left, the mode in force is where
+        // the next press counts from.
+        let counted = self.switching.get();
+        self.switching.set(
+            counted.and_then(|(to, left)| left.checked_sub(1).filter(|n| *n > 0).map(|n| (to, n))),
+        );
         if shown.mode == before {
             return;
         }
@@ -44,13 +50,14 @@ impl Scene {
         }
     }
 
-    /// Where Shift+Tab goes.
+    /// Where this press of Shift+Tab goes: a step on from the mode last
+    /// asked for while its answer is on the way, from the one in force
+    /// otherwise (#1358). The press is counted as sent.
     pub fn mode_to_switch_to(&self) -> Mode {
-        next_mode(
-            self.mode_in_force(),
-            self.open_in_cycle(),
-            self.mode_ceiling(),
-        )
+        let (from, left) = self.switching.get().unwrap_or((self.mode_in_force(), 0));
+        let to = next_mode(from, self.open_in_cycle(), self.mode_ceiling());
+        self.switching.set(Some((to, left.saturating_add(1))));
+        to
     }
 }
 
@@ -68,5 +75,35 @@ pub fn word(mode: Mode) -> &'static str {
         Mode::Auto => "auto",
         Mode::Flow => "flow",
         Mode::Open => "open",
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{Mode, ModeShown, Scene};
+
+    fn in_force(mode: Mode) -> ModeShown {
+        ModeShown {
+            mode,
+            ceiling: Mode::Open,
+            cycle: false,
+        }
+    }
+
+    /// #1358: two presses before the first answer are two steps.
+    #[test]
+    fn two_quick_presses_are_two_steps() {
+        let mut scene = Scene::default();
+        scene.moded(in_force(Mode::Confirm));
+        assert_eq!(scene.mode_to_switch_to(), Mode::Auto);
+        assert_eq!(scene.mode_to_switch_to(), Mode::Flow);
+        // The first answer does not take the count back a step.
+        scene.moded(in_force(Mode::Auto));
+        assert_eq!(scene.mode_to_switch_to(), Mode::Confirm);
+        scene.moded(in_force(Mode::Flow));
+        scene.moded(in_force(Mode::Confirm));
+        // All answered: the mode in force is what counts, whoever set it.
+        scene.moded(in_force(Mode::Flow));
+        assert_eq!(scene.mode_to_switch_to(), Mode::Confirm);
     }
 }

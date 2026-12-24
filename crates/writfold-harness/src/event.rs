@@ -3,6 +3,7 @@
 //! [`View`] is what a presentation is told: no authority, never read back.
 mod attach;
 mod count;
+mod granted;
 mod limits;
 mod model;
 mod planned;
@@ -11,10 +12,11 @@ mod wanted;
 mod work;
 pub use attach::{Attach, PROMPT_BYTES, left_of, within};
 pub use count::Count;
+pub use granted::Granted;
 pub use limits::{Resets, Stated, Window};
 mod used;
 pub use model::ModelChoice;
-pub use planned::PlannedCommit;
+pub use planned::{NewTree, PlannedCommit};
 pub use tree::Tree;
 pub use used::{Spent, Used};
 pub use wanted::{Said, Wanted};
@@ -51,34 +53,6 @@ pub struct Setup {
     pub own_trees: bool,
     /// No operator is at the terminal: a call that would ask is refused.
     pub no_operator: bool,
-}
-
-/// One approval the operator gave: in force for the session, or spent on
-/// one call (#547). The digest names the call the box showed.
-#[derive(Clone, Debug, Eq, PartialEq)]
-pub struct Granted {
-    pub id: u64,
-    /// Given once, for one call; not revocable, as it is spent.
-    pub once: bool,
-    /// What it reaches ("network", "no sandbox").
-    pub reach: String,
-    /// The command's leading words (a session approval), or its subject.
-    pub words: String,
-    pub digest: String,
-}
-
-impl Granted {
-    /// The line `/approvals` shows for it.
-    pub fn row(&self) -> String {
-        format!(
-            "{} {} {}: {} {}",
-            self.id,
-            if self.once { "once   " } else { "session" },
-            self.reach,
-            self.words,
-            self.digest
-        )
-    }
 }
 
 /// One state change. The edge builds these; the engine never does IO.
@@ -627,6 +601,9 @@ pub enum View {
     Closed {
         request: RequestId,
         how: Closure,
+        /// A permission the operator answered: the answer, and their words
+        /// with a no.
+        answer: Option<(Answer, Option<String>)>,
     },
     /// The work folders, as they are from now on (#1293).
     Work {

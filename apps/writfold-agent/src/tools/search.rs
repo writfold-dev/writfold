@@ -23,7 +23,6 @@ use std::sync::{
     Arc,
     atomic::{AtomicBool, Ordering},
 };
-use writfold_harness::event::Wanted;
 use writfold_harness::id::AgentId;
 use writfold_harness::tool::{Call, Kind, Outcome, Tool};
 use writfold_harness::wants::{Places, Wants};
@@ -227,8 +226,8 @@ impl Tool for Search {
         Kind::Read
     }
 
-    fn effects(&self, agent: AgentId, want: &Wanted, places: &dyn Places) -> Result<Wants, String> {
-        Ok(crate::effects::search(agent, want, places))
+    fn effects(&self, agent: AgentId, want: &Call, places: &dyn Places) -> Result<Wants, String> {
+        Ok(crate::tools::effects::search(agent, want, places))
     }
 
     fn cancel(&self, call: &Call) {

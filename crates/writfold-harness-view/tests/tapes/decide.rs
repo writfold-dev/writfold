@@ -30,6 +30,7 @@ fn closed(request: u64) -> Step {
     v(View::Closed {
         request: RequestId(request),
         how: Closure::Answered,
+        answer: None,
     })
 }
 

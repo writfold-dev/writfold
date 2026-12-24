@@ -1,8 +1,8 @@
 //! The files the cells are read from, and each tool's own admission.
 use super::Said;
 use super::rows::Row;
-use crate::effects::{self, Paths};
 use crate::seen::Seen;
+use crate::tools::effects::{self, Paths};
 use crate::tools::run::args;
 use std::path::PathBuf;
 use writfold_core::guard::Fact;
@@ -183,7 +183,7 @@ impl Place {
             trees: &trees,
             roots: &roots,
         };
-        let (agent, want) = (AgentId::MAIN, &row.wanted);
+        let (agent, want) = (AgentId::MAIN, &row.wanted.asked(AgentId::MAIN));
         let one = |act| Ok(Wants::one(act));
         let said = match want.tool.as_str() {
             "run" => effects::run(agent, want, &paths),

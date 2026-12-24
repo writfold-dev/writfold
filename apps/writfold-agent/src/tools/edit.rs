@@ -26,7 +26,6 @@ use crate::seen::{Seen, digest};
 use std::io::Write;
 use std::path::{Path, PathBuf};
 use writfold_core::native::run::violates;
-use writfold_harness::event::Wanted;
 use writfold_harness::id::AgentId;
 use writfold_harness::tool::{Call, Kind, Outcome, Status, Tool};
 use writfold_harness::wants::{Places, Wants};
@@ -131,8 +130,8 @@ impl Tool for Edit {
         Kind::Write
     }
 
-    fn effects(&self, agent: AgentId, want: &Wanted, places: &dyn Places) -> Result<Wants, String> {
-        Ok(crate::effects::edit(agent, want, places))
+    fn effects(&self, agent: AgentId, want: &Call, places: &dyn Places) -> Result<Wants, String> {
+        Ok(crate::tools::effects::edit(agent, want, places))
     }
 
     fn run(&self, call: &Call, progress: &mut dyn FnMut(&str)) -> Outcome {

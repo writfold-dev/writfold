@@ -724,6 +724,21 @@ Each has the default this RFC takes.
   the mode to the front of the facts line and changes the order in which
   the line gives way ("Widths", amended item). The share of the plan left
   outlasts the mode's words; the words of `OPEN` never shorten.
+- 2026-12-24: The owner, using the harness: the status box is not well
+  organized, it shows the command, and its parts have one colour and one
+  style. The owner chose three columns from the mocks of
+  [`statusline.md`](../design/statusline.md) (#1380). When it is built it
+  replaces "The status box", the facts line's order in "Narrow terminals"
+  and the amendment of the same day above: three rows without a frame,
+  left where the session is, in the middle how it runs, right what is
+  left; no command, no state word, no session id and no counts on it; the
+  keys in the terminal's own colour with `esc` first; one place for news.
+  Both shares say what is left, the context's as a share of the cut. What
+  each width shows depends on the width alone. The words of `OPEN` stand
+  from 80 columns and its yellow name at every width, which reverses
+  "never shorten". The model's name is bold and no longer `Accent`; the
+  mode and the effort take tones the palette has, and a light table of the
+  same tones is planned for a light terminal. No tone is added.
 - 2026-12-22: `/usage` becomes a screen of its own on the alternate
   screen, with tabs, a fifth owner of the keys beside the prompt, the
   agent list, the box and the pager

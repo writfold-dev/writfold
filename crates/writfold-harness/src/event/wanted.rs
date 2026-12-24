@@ -32,6 +32,22 @@ pub struct Wanted {
 pub type Said = Result<Box<Wants>, String>;
 
 impl Wanted {
+    /// The call as `agent`'s tool is asked about its effects, before the
+    /// engine gives it an identity.
+    pub fn asked(&self, agent: crate::id::AgentId) -> crate::tool::Call {
+        crate::tool::Call {
+            id: crate::id::CallId(0),
+            agent,
+            tool: self.tool.clone(),
+            kind: self.kind,
+            subject: self.subject.clone(),
+            args: self.args.clone(),
+            net: self.net,
+            shows: self.shows.clone(),
+            commit: self.commit.clone(),
+        }
+    }
+
     /// A call the host found nothing about.
     pub(crate) fn plain(tool: String, kind: Kind, subject: String, args: String) -> Self {
         Self {

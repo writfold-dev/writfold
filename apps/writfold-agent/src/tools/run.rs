@@ -42,7 +42,6 @@ use writfold_core::native::run::{
     with_work,
 };
 use writfold_harness::did::Did;
-use writfold_harness::event::Wanted;
 use writfold_harness::id::AgentId;
 use writfold_harness::id::CallId;
 use writfold_harness::tool::{
@@ -150,7 +149,7 @@ impl Run {
                 contained,
                 ..
             } => Ok((write, network, !contained)),
-            Admission::Refused(why) => Err(barred::said(why)),
+            Admission::Refused(why) => Err(barred::said(why, &call.args)),
         }
     }
 
@@ -220,8 +219,8 @@ impl Tool for Run {
         Kind::Shell
     }
 
-    fn effects(&self, agent: AgentId, want: &Wanted, places: &dyn Places) -> Result<Wants, String> {
-        crate::effects::run(agent, want, places)
+    fn effects(&self, agent: AgentId, want: &Call, places: &dyn Places) -> Result<Wants, String> {
+        crate::tools::effects::run(agent, want, places)
     }
 
     fn cancel(&self, call: &Call) {

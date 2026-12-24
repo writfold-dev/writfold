@@ -5,8 +5,8 @@ mod places;
 pub(crate) use places::Paths;
 
 use crate::tools::run::args;
-use writfold_harness::event::Wanted;
 use writfold_harness::id::AgentId;
+use writfold_harness::tool::Call;
 use writfold_harness::wants::{Act, At, Places, Want, Wants};
 
 /// The words of a command line, or the whole line where it has none.
@@ -36,7 +36,7 @@ fn beyond_sandbox(asked: &args::Asked, line: &str) -> Vec<Want> {
 }
 
 /// The folders the host resolved when the call arrived.
-fn folders(agent: AgentId, want: &Wanted, places: &dyn Places) -> Vec<Want> {
+fn folders(agent: AgentId, want: &Call, places: &dyn Places) -> Vec<Want> {
     let folder = |shown: &writfold_harness::event::Shown| {
         let act = if shown.write { Act::Write } else { Act::Read };
         let (at, name) = places.path(agent, &shown.path);
@@ -45,7 +45,7 @@ fn folders(agent: AgentId, want: &Wanted, places: &dyn Places) -> Vec<Want> {
     want.shows.iter().map(folder).collect()
 }
 
-pub(crate) fn run(agent: AgentId, want: &Wanted, places: &dyn Places) -> Result<Wants, String> {
+pub(crate) fn run(agent: AgentId, want: &Call, places: &dyn Places) -> Result<Wants, String> {
     let asked = args::parse(&want.args)?;
     let words = command(&want.subject);
     let mut must = vec![Want::new(Act::Run, At::Tree, words.clone())];
@@ -65,7 +65,7 @@ pub(crate) fn run(agent: AgentId, want: &Wanted, places: &dyn Places) -> Result<
     })
 }
 
-pub(crate) fn web(want: &Wanted) -> Result<Wants, String> {
+pub(crate) fn web(want: &Call) -> Result<Wants, String> {
     let url = want.subject.trim();
     let origin = writfold_harness::web::origin_of(url)
         .ok_or_else(|| format!("web: {url} is not an http or https address"))?;
@@ -101,7 +101,7 @@ impl crate::tools::Kb {
 
 /// A gate to run: its network when it declares one, and a free run when one
 /// is held.
-fn gate(want: &Wanted, gate: String) -> Wants {
+fn gate(want: &Call, gate: String) -> Wants {
     let mut must = vec![Want::new(Act::Gate, At::Tree, vec![gate.clone()])];
     if want.net {
         must.push(Want::new(Act::Reach, At::Beyond, vec![gate.clone()]));
@@ -114,7 +114,7 @@ fn gate(want: &Wanted, gate: String) -> Wants {
 
 /// `stale` and `check` start their checkers as they did, and are reading
 /// verbs here, until the checkers are contained (#1280).
-pub(crate) fn kb(want: &Wanted) -> Result<Wants, String> {
+pub(crate) fn kb(want: &Call) -> Result<Wants, String> {
     let words = crate::tools::kb_words(&want.subject)?;
     let word = |at: usize| words.get(at).map(String::as_str);
     Ok(match (word(0), word(1)) {
@@ -130,11 +130,11 @@ fn on_path(act: Act, agent: AgentId, path: &str, places: &dyn Places) -> Wants {
     Wants::must(vec![Want::new(act, at, name)])
 }
 
-pub(crate) fn edit(agent: AgentId, want: &Wanted, places: &dyn Places) -> Wants {
+pub(crate) fn edit(agent: AgentId, want: &Call, places: &dyn Places) -> Wants {
     on_path(Act::Write, agent, &want.subject, places)
 }
 
-pub(crate) fn read(agent: AgentId, want: &Wanted, places: &dyn Places) -> Wants {
+pub(crate) fn read(agent: AgentId, want: &Call, places: &dyn Places) -> Wants {
     // What a tool kept of this session is no path.
     if crate::tools::kept(&want.subject) {
         return Wants::one(Act::Read);
@@ -142,13 +142,13 @@ pub(crate) fn read(agent: AgentId, want: &Wanted, places: &dyn Places) -> Wants 
     on_path(Act::Read, agent, &want.subject, places)
 }
 
-pub(crate) fn search(agent: AgentId, want: &Wanted, places: &dyn Places) -> Wants {
+pub(crate) fn search(agent: AgentId, want: &Call, places: &dyn Places) -> Wants {
     let args: serde_json::Value = serde_json::from_str(&want.args).unwrap_or_default();
     let root = args["path"].as_str().unwrap_or(".");
     on_path(Act::Read, agent, root, places)
 }
 
-pub(crate) fn commit(want: &Wanted) -> Wants {
+pub(crate) fn commit(want: &Call) -> Wants {
     let branch = want.commit.as_ref().and_then(|plan| plan.branch.clone());
     let name = branch.into_iter().collect();
     Wants::must(vec![Want::new(Act::Commit, At::Tree, name)])

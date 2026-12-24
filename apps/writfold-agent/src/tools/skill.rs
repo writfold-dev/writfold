@@ -5,7 +5,6 @@
 //! `saw:skill:<id>` requirement reads.
 use super::{Kb, failed};
 use crate::skills::{Loaded, Skills};
-use writfold_harness::event::Wanted;
 use writfold_harness::id::AgentId;
 use writfold_harness::tool::{Call, Coverage, Kind, Outcome, Receipt, Status, Tool};
 use writfold_harness::wants::{Places, Wants};
@@ -88,7 +87,7 @@ impl Tool for Skill {
         Kind::Skill
     }
 
-    fn effects(&self, _: AgentId, _: &Wanted, _: &dyn Places) -> Result<Wants, String> {
+    fn effects(&self, _: AgentId, _: &Call, _: &dyn Places) -> Result<Wants, String> {
         Ok(Wants::one(writfold_harness::wants::Act::Skill))
     }
 

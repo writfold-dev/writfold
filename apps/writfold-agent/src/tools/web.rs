@@ -25,7 +25,6 @@ use std::sync::{
 use std::time::Duration;
 use writfold_fetch::snapshot::{SUFFIX, Snapshot};
 use writfold_fetch::{config, net::Net, run::Run, url};
-use writfold_harness::event::Wanted;
 use writfold_harness::id::AgentId;
 use writfold_harness::tool::{Call, Coverage, Kind, Outcome, Receipt, Status, Tool};
 use writfold_harness::wants::{Places, Wants};
@@ -223,8 +222,8 @@ impl Tool for Web {
         Kind::Web
     }
 
-    fn effects(&self, _: AgentId, want: &Wanted, _: &dyn Places) -> Result<Wants, String> {
-        crate::effects::web(want)
+    fn effects(&self, _: AgentId, want: &Call, _: &dyn Places) -> Result<Wants, String> {
+        crate::tools::effects::web(want)
     }
 
     fn cancel(&self, call: &Call) {

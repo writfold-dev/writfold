@@ -41,6 +41,7 @@ scope = [
   "proofs/**",
   "laws/**",
   "tauten-baseline.json",
+  "boundaries.toml",
   "docs/rfcs/**",
 ]
 description = "rustfmt, clippy and the xtask quality checks through scripts/gate"
