@@ -4,6 +4,8 @@
 //! this performs it. The Git commands are tested, not proved.
 mod git;
 mod plan;
+mod worktree;
+pub use worktree::Worktree;
 
 use super::failed;
 use git::{BOUND, Git, Program, operator_env};

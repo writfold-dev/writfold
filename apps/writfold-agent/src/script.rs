@@ -32,6 +32,7 @@ pub(crate) fn kind(name: &str) -> Result<Kind, String> {
         "deliver" => Kind::Deliver,
         "publish" => Kind::Publish,
         "commit" => Kind::Commit,
+        "worktree" => Kind::Worktree,
         "web" => Kind::Web,
         "ask" => Kind::Ask,
         "report" => Kind::Report,

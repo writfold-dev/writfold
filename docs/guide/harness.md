@@ -553,6 +553,38 @@ On yes the host runs Git as you, outside the sandbox: `git switch -c` when asked
 
 The result names the commit, its files and the hooks that did not run. It is `complete` only when the commit holds exactly the files that were shown. In a linked worktree the commit lands on that worktree's branch.
 
+## Worktrees
+
+`git worktree add` in `run` is refused before anyone is asked. The model calls
+`worktree` instead ([#1294](https://github.com/writfold-dev/writfold/issues/1294),
+[RFC](../rfcs/2026-12-24-approval-modes.md)): `branch`, a new branch; `path`, a
+new folder beside the repository (`../NAME`, or a full path); optionally `base`,
+a commit or a ref that is here (`HEAD` when left out), and `repository`, the full
+path of a [work folder](#work-folders) (left out, the work tree's repository).
+
+The box shows the repository, the branch, the base, the path and the hooks that
+will not run. It starts on No and has no answer for the session: every worktree
+is asked. A yes makes the worktree and makes the new folder a work folder, so
+`read`, `edit`, `run` and `commit` work in it by full paths with no further
+question about the folder. In `open` mode nothing is asked, and a
+`git worktree add` typed into `run` is not refused. The host runs `git worktree add` as you, with no
+hook and no file system monitor, and nothing else of Git. It removes no
+worktree and fetches nothing. A second later it refreshes the new tree's
+index once, so that a status there does not read every file again.
+
+No box is shown, and nothing is made, when:
+
+- the path exists, or is not beside the repository;
+- the branch exists or its name is not one Git takes;
+- the base is not a commit that is here;
+- the repository is not that of the work tree or of a work folder;
+- the Git configuration names a program that lies in the work tree, or one by a
+  relative path that the new folder would take from the base;
+- the new folder could not be a work folder, or the agent may not write.
+
+A rule for `git worktree add` judges the tool too, and `folders = "off"` or
+`change = "off"` in a harness file turns it off.
+
 ## The journal and resume
 
 Every session keeps a journal (#470): one JSON line per event the engine
