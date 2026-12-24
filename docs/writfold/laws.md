@@ -16,7 +16,7 @@ regenerates this page in the same commit.
 
 ## Coverage
 
-`LAW_COVERAGE judged=421 declared_out=304 remainder=0 of 725`
+`LAW_COVERAGE judged=422 declared_out=310 remainder=0 of 732`
 
 *judged*: translated functions linked to a law; *declared_out*: functions the
 calculus is not about, with a reason; *remainder*: functions in neither, which
@@ -6517,12 +6517,21 @@ strongest_named (l : List Said) (e : Effect) (h : 0 < top e l) : ∃ s ∈ l, co
 ```
 
 
+### `Calculus.Authority.found_word`
+
+What is found has that word.
+
+```lean
+found_word (l : List Said) (e : Effect) : (found l e).word = heard l e
+```
+
+
 ### `Calculus.Authority.decide_word`
 
 The decision is that word, denied where a question may not be put.
 
 ```lean
-decide_word (l : List Said) (e : Effect) (p m : Bool) : (decide' l e p m).word = if wordAt (top e l) = .ask ∧ (m = false ∨ p = false) then .deny else wordAt (top e l)
+decide_word (l : List Said) (e : Effect) (p m : Bool) : (decide' l e p m).word = if heard l e = .ask ∧ (m = false ∨ p = false) then .deny else heard l e
 ```
 
 - Caught by: `authority-law-absent-asks`
@@ -6532,7 +6541,43 @@ decide_word (l : List Said) (e : Effect) (p m : Bool) : (decide' l e p m).word =
 A list whose word is no looser decides no more loosely.
 
 ```lean
-loose_decide_le (l l' : List Said) (e : Effect) (p m m' : Bool) (hm : m' = true → m = true) (h : loose (wordAt (top e l')) ≤ loose (wordAt (top e l))) : loose (decide' l' e p m').word ≤ loose (decide' l e p m).word
+loose_decide_le (l l' : List Said) (e : Effect) (p m m' : Bool) (hm : m' = true → m = true) (h : loose (heard l' e) ≤ loose (heard l e)) : loose (decide' l' e p m').word ≤ loose (decide' l e p m).word
+```
+
+
+### `Calculus.Authority.heard_le`
+
+A list is no looser when it reaches no looser a word and bars at least as much.
+
+```lean
+heard_le (l l' : List Said) (e : Effect) (ht : loose (wordAt (top e l')) ≤ loose (wordAt (top e l))) (hb : (bars l e.call).isSome = true → (bars l' e.call).isSome = true) : loose (heard l' e) ≤ loose (heard l e)
+```
+
+
+### `Calculus.Authority.bars_within`
+
+More statements bar no less.
+
+```lean
+bars_within (l l' : List Said) (call : Nat) (h : ∀ s ∈ l, s ∈ l') (hb : (bars l call).isSome = true) : (bars l' call).isSome = true
+```
+
+
+### `Calculus.Authority.bars_without`
+
+Statements none of which is a no bar nothing more.
+
+```lean
+bars_without (ms l : List Said) (call : Nat) (h : ∀ s ∈ ms, s.word ≠ .no) : bars (ms ++ l) call = bars l call
+```
+
+
+### `Calculus.Authority.bars_named`
+
+Who bars is a covering no of the list.
+
+```lean
+bars_named (l : List Said) (call : Nat) (b : By) (h : bars l call = some b) : ∃ s ∈ l, s.word = .no ∧ s.by_ = b ∧ implies s.scope call = true
 ```
 
 
@@ -6560,10 +6605,10 @@ reserved_always_denied (l : List Said) (e : Effect) (p m : Bool) (h : reserved �
 
 ### `Calculus.Authority.open_refuses_only_by_no`
 
-In open nothing asks, and only a no refuses.
+In open nothing asks, and only a no refuses: one that covers the effect or, for a free run, bars it.
 
 ```lean
-open_refuses_only_by_no (l : List Said) (e : Effect) (hm : ∀ s ∈ mode .open, s ∈ l) (hr : reserved ∈ l) : (decide' l e true true).word ≠ .ask ∧ ((decide' l e true true).word = .deny → ∃ s ∈ l, s.word = .no ∧ s.by_ = (decide' l e true true).by_ ∧ covers s.scope e = true)
+open_refuses_only_by_no (l : List Said) (e : Effect) (hm : ∀ s ∈ mode .open, s ∈ l) (hr : reserved ∈ l) : (decide' l e true true).word ≠ .ask ∧ ((decide' l e true true).word = .deny → ∃ s ∈ l, s.word = .no ∧ s.by_ = (decide' l e true true).by_ ∧ (covers s.scope e = true ∨ (freeRun e.act e.place = true ∧ implies s.scope e.call = true)))
 ```
 
 - Implemented by: `native.authority.mode`
@@ -6719,29 +6764,58 @@ mode_monotone (tighter looser : Mode) (l : List Said) (e : Effect) (p m : Bool) 
 ```
 
 - Implemented by: `native.authority.mode`
-- Derived: top_mode on every rung: authority-law-flow-stops and authority-law-confirm-beyond break top_mode
+- Caught by: `authority-law-bar-only-a-pass`
 
 ### `Calculus.Authority.held_names_its_grant`
 
-A pass names a covering hold; a refusal names a covering no, or nobody to ask.
+A pass names a covering hold; a refusal names a no that covers the effect or bars it, or nobody to ask.
 
 ```lean
-held_names_its_grant (l : List Said) (e : Effect) (p m : Bool) : ((decide' l e p m).word = .pass → ∃ s ∈ l, s.word = .hold ∧ s.by_ = (decide' l e p m).by_ ∧ covers s.scope e = true) ∧ ((decide' l e p m).word = .deny → (∃ s ∈ l, s.word = .no ∧ s.by_ = (decide' l e p m).by_ ∧ covers s.scope e = true) ∨ (((decide' l e p m).by_ = .parent ∨ (decide' l e p m).by_ = .noOperator) ∧ (strongest l e).word = .ask))
+held_names_its_grant (l : List Said) (e : Effect) (p m : Bool) : ((decide' l e p m).word = .pass → ∃ s ∈ l, s.word = .hold ∧ s.by_ = (decide' l e p m).by_ ∧ covers s.scope e = true) ∧ ((decide' l e p m).word = .deny → (∃ s ∈ l, s.word = .no ∧ s.by_ = (decide' l e p m).by_ ∧ (covers s.scope e = true ∨ (freeRun e.act e.place = true ∧ implies s.scope e.call = true))) ∨ (((decide' l e p m).by_ = .parent ∨ (decide' l e p m).by_ = .noOperator) ∧ (found l e).word = .ask))
 ```
 
 - Implemented by: `native.authority.decide.decide`
-- Caught by: `authority-law-absent-asks`
+- Caught by: `authority-law-free-run-unbarred`, `authority-law-bar-only-a-pass`, `authority-law-absent-asks`
 
 ### `Calculus.Authority.guarded_needs_answer_or_open`
 
-What is guarded passes only in open, or by the answer to that very call.
+What is guarded passes only in open, or by the answer to that very call, over that act and nothing below.
 
 ```lean
-guarded_needs_answer_or_open (l : List Said) (e : Effect) (p m : Bool) (hl : ∀ s ∈ l, Made s) (hf : e.far = .guarded) (h : (decide' l e p m).word = .pass) : (decide' l e p m).by_ = .mode .open ∨ ∃ r, (decide' l e p m).by_ = .answer r ∧ ∃ s ∈ l, s.by_ = .answer r ∧ s.scope.name = .call e.call
+guarded_needs_answer_or_open (l : List Said) (e : Effect) (p m : Bool) (hl : ∀ s ∈ l, Made s) (hf : e.far = .guarded) (h : (decide' l e p m).word = .pass) : (decide' l e p m).by_ = .mode .open ∨ ∃ r, (decide' l e p m).by_ = .answer r ∧ ∃ s ∈ l, s.by_ = .answer r ∧ s.scope.act = some e.act ∧ s.scope.lo = .guarded ∧ s.scope.hi = .guarded ∧ s.scope.call = some e.call ∧ covers s.scope e = true
 ```
 
-- Implemented by: `native.authority.answer`, `native.authority.far`
-- Caught by: `authority-law-project-holds`, `authority-law-file-unclipped`, `authority-law-session-unclipped`
+- Implemented by: `native.authority.answer.answer`, `native.authority.far`
+- Caught by: `authority-law-project-holds`, `authority-law-file-unclipped`
+
+### `Calculus.Authority.prefix_take`
+
+A list begins with any of its own beginnings.
+
+```lean
+prefix_take (name : List Nat) (n : Nat) : Approval.isPrefix (name.take n) name = true
+```
+
+
+### `Calculus.Authority.beginning_names`
+
+The words an answer names cover the effect they were taken from.
+
+```lean
+beginning_names (e : Effect) (n : Nat) : named (beginning (e.name.take n)) e = true
+```
+
+
+### `Calculus.Authority.answer_is_exact`
+
+An answer covers what was asked about; whatever it covers has that act and that rung; one for a call covers only that call and names at or under the effect's; and none is made for the session above beyond.
+
+```lean
+answer_is_exact (r : Nat) (e : Effect) (w : Option Nat) : (∀ s, answer r e w = some s → covers s.scope e = true ∧ ∀ x, covers s.scope x = true → x.act = e.act ∧ x.far.rank = e.far.rank ∧ (w = none → x.call = e.call ∧ (e.name = [] ∨ Approval.isPrefix e.name x.name = true))) ∧ (w ≠ none → Far.beyond.rank < e.far.rank → answer r e w = none)
+```
+
+- Implemented by: `native.authority.answer.answer`
+- Caught by: `authority-law-answer-every-rung`
 
 ### `Calculus.Authority.no_operator_never_asks`
 
@@ -6785,6 +6859,15 @@ top_filed (d : Option Standing) (e : Effect) (h : e.far ≠ .reserved) : top e (
 
 - Caught by: `authority-law-file-unclipped`
 
+### `Calculus.Authority.filed_never_bars`
+
+A mode's statements bar nothing, and a file's word about an act bars no free run of that act.
+
+```lean
+filed_never_bars (md : Mode) (d : Option Standing) (e : Effect) : stopped (mode md ++ filed e.act d) e = false
+```
+
+
 ### `Calculus.Authority.decide_is_standing`
 
 A mode's statements with a file's word decide what `standing` decides, on every rung short of a reserved place.
@@ -6818,7 +6901,7 @@ top_sited (id : Nat) (site : Decision) (e : Effect) : top e (sited id e.call sit
 With the site's decision as a rule's statement, one effect's decision is the join of the site's and its standing's, with a question denied where nobody is present. The exception is a site that asks about what an answer or open already holds: that holds.
 
 ```lean
-decide_joins_site (l : List Said) (e : Effect) (id : Nat) (site : Decision) (p : Bool) (h : site ≠ .ask ∨ top e l ≠ 3) : (decide' (sited id e.call site ++ l) e p true).word = Approval.hold (Decision.join site (standingAt (top e l)).decision) p
+decide_joins_site (l : List Said) (e : Effect) (id : Nat) (site : Decision) (p : Bool) (h : site ≠ .ask ∨ top e l ≠ 3) (free : stopped (sited id e.call site ++ l) e = false) : (decide' (sited id e.call site ++ l) e p true).word = Approval.hold (Decision.join site (standingAt (top e l)).decision) p
 ```
 
 
@@ -6863,7 +6946,7 @@ join_assoc' (a b c : Decision) : Decision.join (Decision.join a b) c = Decision.
 A call's word is what `need` gives for the site's decision and the standings of what it must do, under the same exception.
 
 ```lean
-permit_is_need (l : List Said) (id call : Nat) (site : Decision) (e : Effect) (es would : List Effect) (p : Bool) (hc : ∀ x ∈ e :: es, x.call = call) (h : site ≠ .ask ∨ ∀ x ∈ e :: es, top x l ≠ 3) : (permit (sited id call site ++ l) (e :: es) would p true).word = Approval.need site ((e :: es).map fun x => standingAt (top x l)) p
+permit_is_need (l : List Said) (id call : Nat) (site : Decision) (e : Effect) (es would : List Effect) (p : Bool) (hc : ∀ x ∈ e :: es, x.call = call) (h : site ≠ .ask ∨ ∀ x ∈ e :: es, top x l ≠ 3) (free : ∀ x ∈ e :: es, stopped (sited id call site ++ l) x = false) : (permit (sited id call site ++ l) (e :: es) would p true).word = Approval.need site ((e :: es).map fun x => standingAt (top x l)) p
 ```
 
 - Derived: decide_word and top_le: authority-law-absent-asks breaks decide_word
@@ -6881,14 +6964,14 @@ no_answer_outside_open (md : Mode) (d : Option Standing) (e : Effect) (hm : md �
 
 ### `Calculus.Authority.attenuate_is_within`
 
-A child's statements refuse what its grants do not allow and change nothing else. A run past the sandbox is the one further refusal: it takes the rights to write and to reach.
+A child's statements refuse what its grants do not allow and change nothing else, for every effect but a free run of a child that lacks an act it implies.
 
 ```lean
-attenuate_is_within (l : List Said) (lacks : List Act) (held : Grants.Grants) (g : Grants.Effect) (e : Effect) (p m : Bool) (hg : e.act = actOf g) (hl : ∀ a, a ∈ lacks ↔ ∃ x, actOf x = a ∧ held x = false) (hr : e.act ≠ .run ∨ e.far.rank < Far.guarded.rank ∨ (held .write = true ∧ held .network = true)) : (decide' (l ++ attenuate lacks) e p m).word = Grants.within (decide' l e p m).word held g
+attenuate_is_within (l : List Said) (lacks : List Act) (held : Grants.Grants) (g : Grants.Effect) (e : Effect) (p m : Bool) (hg : e.act = actOf g) (hl : ∀ a, a ∈ lacks ↔ (∃ x, actOf x = a ∧ held x = false) ∨ (a = .fetch ∧ held .network = false)) (hr : freeRun e.act e.place = false ∨ ∀ a ∈ lacks, ∀ t, (a, t) ∉ implied) : (decide' (l ++ attenuate lacks) e p m).word = Grants.within (decide' l e p m).word held g
 ```
 
 - Implemented by: `native.authority.act_of`
-- Caught by: `authority-law-free-run`
+- Derived: lacking_is_denied, top_attained and actOf_injective: authority-law-child-lacks-less breaks lacking_is_denied
 
 ### `Calculus.Authority.under_one`
 
@@ -6904,7 +6987,7 @@ under_one (a b : Nat) : under [a] [b] = decide (a = b)
 What the operator's list reaches for one origin.
 
 ```lean
-top_listed (ops : List Nat) (o call : Nat) (place : At) (h : far .reach place = .beyond) : top ⟨.reach, place, [o], call⟩ (listed ops) = if o ∈ ops then 1 else 0
+top_listed (ops : List Nat) (o call : Nat) (place : At) (h : far .fetch place = .beyond) : top ⟨.fetch, place, [o], call⟩ (listed ops) = if o ∈ ops then 1 else 0
 ```
 
 
@@ -6917,6 +7000,66 @@ listed_is_allowed (md : Mode) (hm : md ≠ .open) (ops : List Nat) (proj : Optio
 ```
 
 - Derived: top_mode and decide_word: authority-law-confirm-beyond and authority-law-absent-asks break them
+
+### `Calculus.Authority.free_only_without_no`
+
+A free run that is not refused has no no about anything it implies.
+
+```lean
+free_only_without_no (l : List Said) (e : Effect) (p m : Bool) (free : freeRun e.act e.place = true) (h : (decide' l e p m).word ≠ .deny) : ∀ s ∈ l, s.word = .no → implies s.scope e.call = false
+```
+
+- Caught by: `authority-law-free-run-unbarred`, `authority-law-bar-only-a-pass`
+
+### `Calculus.Authority.reserved_never_contains`
+
+The reserved places bar no free run.
+
+```lean
+reserved_never_contains (call : Nat) : bars [reserved] call = none
+```
+
+- Implemented by: `native.authority.free.bars`
+- Caught by: `authority-law-reserved-implied`
+
+### `Calculus.Authority.open_runs_free`
+
+In open, with no other no and somebody to ask, a free run is free.
+
+```lean
+open_runs_free (l : List Said) (e : Effect) (m : Bool) (hm : ∀ s ∈ mode .open, s ∈ l) (only : ∀ s ∈ l, s.word = .no → s = reserved) (free : freeRun e.act e.place = true) : (decide' l e true m).word = .pass
+```
+
+- Caught by: `authority-law-reserved-implied`
+
+### `Calculus.Authority.child_free_needs_all`
+
+A child that lacks an act a free run implies has no free run.
+
+```lean
+child_free_needs_all (l : List Said) (lacks : List Act) (e : Effect) (p m : Bool) (a : Act) (t : At) (ha : a ∈ lacks) (hi : (a, t) ∈ implied) (free : freeRun e.act e.place = true) : (decide' (l ++ attenuate lacks) e p m).word = .deny
+```
+
+- Caught by: `authority-law-child-lacks-less`, `authority-law-free-run-unbarred`, `authority-law-bar-only-a-pass`
+
+### `Calculus.Authority.top_sends`
+
+What the operator's holds for providers reach for one of them.
+
+```lean
+top_sends (allowed : List Nat) (to call : Nat) : top ⟨.send, .beyond, [to], call⟩ (sends allowed) = if to ∈ allowed then 1 else 0
+```
+
+
+### `Calculus.Authority.send_is_goes`
+
+For a provider that is not the session's, in a mode that does not hold what is beyond, the statements decide what `goes` decides.
+
+```lean
+send_is_goes (md : Mode) (hm : md ≠ .open) (allowed : List Nat) (to session call : Nat) (other : to ≠ session) (operator : Bool) : (decide' (mode md ++ sends allowed) ⟨.send, .beyond, [to], call⟩ operator true).word = verdict (Provider.goes to session allowed operator)
+```
+
+- Caught by: `authority-law-send-guarded`
 
 ## What a web fetch may do: the operator's list met with the project's only narrows, an approval covers exactly its origin, a web result is never a read
 
@@ -11692,12 +11835,13 @@ historical_events_unchanged {slots : List (α × Bool)} {order : List Nat} (vali
 | `native.attempt.found` | `Calculus.Attempt.found` | `Writfold.Core.Conform.attempt_found_implements` |
 | `native.attempt.may_continue` | `Calculus.Attempt.mayContinue` | `Writfold.Core.Conform.attempt_may_continue_implements` |
 | `native.authority.act_of` | `Calculus.Authority.actOf` | `Writfold.Core.Conform.authority_act_of_implements` |
-| `native.authority.answer` | `Calculus.Authority.answer` | `Writfold.Core.Conform.authority_answer_implements` |
+| `native.authority.answer.answer` | `Calculus.Authority.answer` | `Writfold.Core.Conform.authority_answer_implements` |
 | `native.authority.attenuate` | `Calculus.Authority.attenuate` | `Writfold.Core.Conform.authority_attenuate_implements` |
 | `native.authority.decide.decide` | `Calculus.Authority.decide'` | `Writfold.Core.Conform.authority_decide_implements` |
 | `native.authority.decide.permit` | `Calculus.Authority.permit` | `Writfold.Core.Conform.authority_permit_implements` |
 | `native.authority.decide.word_of` | `Calculus.Authority.wordOf` | `Writfold.Core.Conform.authority_word_of_implements` |
 | `native.authority.far` | `Calculus.Authority.far` | `Writfold.Core.Conform.authority_far_implements` |
+| `native.authority.free.bars` | `Calculus.Authority.bars` | `Writfold.Core.Conform.authority_bars_implements` |
 | `native.authority.mode` | `Calculus.Authority.mode` | `Writfold.Core.Conform.authority_mode_implements` |
 | `native.authority.own_file` | `Calculus.Authority.ownFile` | `Writfold.Core.Conform.authority_own_file_implements` |
 | `native.authority.project` | `Calculus.Authority.project` | `Writfold.Core.Conform.authority_project_implements` |
@@ -12099,17 +12243,23 @@ and the theorem that says what the absent key does.
 | `native.authority.Said.impl.scope` | reads a statement's scope; authority_scope_implements proves it |
 | `native.authority.Said.impl.word` | reads a statement's private word; authority_word_implements proves it |
 | `native.authority.across` | a scope over every target, used inside the constructors; authority_across_implements proves it |
+| `native.authority.answer.beginning` | the targets beginning with some words, used inside answer; authority_beginning_implements proves it is Calculus.Authority.beginning |
+| `native.authority.answer.first` | the first words of a name, used inside answer; authority_first_loop_spec proves it takes them |
 | `native.authority.clip` | the bound on a hold, used inside own_file and answer; authority_clip_implements proves it is Calculus.Authority.clip |
 | `native.authority.decide.about` | the act's match, used inside covers; authority_about_implements proves it |
+| `native.authority.decide.barred` | a free run a no bars, used inside decide and permit; authority_barred_implements proves it is Calculus.Authority.barred |
 | `native.authority.decide.covers` | whether a scope is about an effect, used inside decide; authority_covers_implements proves it is Calculus.Authority.covers |
-| `native.authority.decide.none_of` | a name under none of a list, used inside covers; authority_none_of_loop_spec proves it |
+| `native.authority.decide.none_of` | a name under none of a list, used inside covers; authority_none_of_implements proves it |
 | `native.authority.decide.settled` | a question where none may be put, used inside decide; authority_settled_implements proves it |
 | `native.authority.decide.step` | one statement of the fold, used inside decide; authority_step_implements proves it is Calculus.Authority.step |
 | `native.authority.decide.strength` | a statement's strength, used inside decide; authority_strength_implements proves it is Calculus.Authority.strength |
 | `native.authority.decide.strongest` | the fold over the statements, used inside decide and permit; authority_strongest_implements proves it |
 | `native.authority.decide.under` | whole leading words, used inside covers; authority_under_implements proves it is Calculus.Authority.under |
-| `native.authority.holds` | membership of an act, used inside attenuate; authority_holds_loop_spec proves it |
-| `native.authority.number` | an act's number, compared inside holds and about; authority_number_implements proves it is one per act |
+| `native.authority.free.IMPLIED` | what a free run implies, a table read inside implies; authority_implied_implements proves it is Calculus.Authority.implied |
+| `native.authority.free.free_run` | whether an effect is a run past the sandbox to what is guarded, used inside barred; authority_free_run_implements proves it is Calculus.Authority.freeRun |
+| `native.authority.free.implies` | whether a scope might be about anything a free run implies, used inside bars; authority_implies_implements proves it is Calculus.Authority.implies |
+| `native.authority.free.might` | whether a scope could be about an act on a place, used inside implies; authority_might_implements proves it is Calculus.Authority.might |
+| `native.authority.number` | an act's number, compared inside about and might; authority_number_implements proves it is one per act |
 | `native.authority.rank` | a far's place in the order, compared inside clip and covers; authority_rank_implements proves it is Far.rank |
 | `native.batch.call` | batch::step for an event of one call; proved inside batch_step_implements (batch_call_spec) |
 | `native.batch.delegate` | batch::step moving one call by turn::step and landing it at its position; proved inside batch_step_implements (batch_delegate_spec) |

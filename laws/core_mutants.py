@@ -182,8 +182,6 @@ CORE_MUTANTS = (
                '  | .flow => .change\n', ("Calculus.Authority.top_mode",)),
     CoreMutant('authority-law-file-unclipped', "Authority.lean", 'if w = .hold then clip s .beyond else s',
                's', ("Calculus.Authority.guarded_needs_answer_or_open", "Calculus.Authority.own_file_stops_short", "Calculus.Authority.top_filed",)),
-    CoreMutant('authority-law-session-unclipped', "Authority.lean", '| some s => clip s .beyond',
-               '| some s => s', ("Calculus.Authority.guarded_needs_answer_or_open",)),
     CoreMutant('authority-law-would-asks', "Authority.lean", '  | .ask => p\n',
                '  | .ask => { p with asks := p.asks ++ [x.2] }\n', ("Calculus.Authority.would_keeps",)),
     CoreMutant('authority-law-absent-asks', "Authority.lean", 'else if d.word = .ask ∧ present = false then ⟨.deny, .noOperator⟩',
