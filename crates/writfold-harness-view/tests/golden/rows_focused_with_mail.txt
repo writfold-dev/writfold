@@ -107,7 +107,7 @@ B|scout │ ❯ look
  |tester │ ◆ Mail(operator → tester) · queued: delivered with
  :fffffffffhhSSSS                   ddddddddddddddddddddddddd
  |tester │   tester's next request
- :fffffffffff
+ :fffffffffffddddddddddddddddddddd
  |tester │   ⎿ run the slow ones too
  :fffffffffffffddddddddddddddddddddd
 ######## ascii

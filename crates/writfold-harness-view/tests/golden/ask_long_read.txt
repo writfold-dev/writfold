@@ -47,22 +47,18 @@ F|│  ❯ 4  [ ] This command  starts with `cargo test`, with the same reach
  :fffddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
 == replies (1 rows)
  |request 1: Once, 2 words, said None, chose None
-== pager (8 rows)
+== pager (6 rows)
 B|❯ push it
  :ddSSSSSSS
- |tester │ ● Shell(cargo test -p harbor --features some-long-feature-name --features
+ |tester │ ● Shell(cargo test -p harbor --features some-long-feature-name --features some-long-feature
  :fffffffffmmSSSSS
- |tester │   some-long-feature-name --features some-long-feature-name --features
+ |tester │ ┆ -name --features some-long-feature-name --features some-long-feature-name --features some
  :fffffffffff
- |tester │   some-long-feature-name --features some-long-feature-name --features
+ |tester │ ┆ -long-feature-name --features some-long-feature-name --features some-long-feature-name --
  :fffffffffff
- |tester │   some-long-feature-name --features some-long-feature-name --features
+ |tester │ ┆ features some-long-feature-name --features some-long-feature-name --features some-long-fe
  :fffffffffff
- |tester │   some-long-feature-name --features some-long-feature-name --features
- :fffffffffff
- |tester │   some-long-feature-name --features some-long-feature-name --features
- :fffffffffff
- |tester │   some-long-feature-name )
+ |tester │ ┆ ature-name --features some-long-feature-name --features some-long-feature-name )
  :fffffffffff
 ######## 60
 == scrollback (2 rows)
@@ -121,34 +117,26 @@ F|│  ❯ 4  [ ] This command  starts with `cargo test`, with the
  :fffddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
 == replies (1 rows)
  |request 1: Once, 2 words, said None, chose None
-== pager (14 rows)
+== pager (10 rows)
 B|❯ push it
  :ddSSSSSSS
- |tester │ ● Shell(cargo test -p harbor --features
+ |tester │ ● Shell(cargo test -p harbor --features some-long-f
  :fffffffffmmSSSSS
- |tester │   some-long-feature-name --features
+ |tester │ ┆ eature-name --features some-long-feature-name --f
  :fffffffffff
- |tester │   some-long-feature-name --features
+ |tester │ ┆ eatures some-long-feature-name --features some-lo
  :fffffffffff
- |tester │   some-long-feature-name --features
+ |tester │ ┆ ng-feature-name --features some-long-feature-name
  :fffffffffff
- |tester │   some-long-feature-name --features
+ |tester │ ┆  --features some-long-feature-name --features som
  :fffffffffff
- |tester │   some-long-feature-name --features
+ |tester │ ┆ e-long-feature-name --features some-long-feature-
  :fffffffffff
- |tester │   some-long-feature-name --features
+ |tester │ ┆ name --features some-long-feature-name --features
  :fffffffffff
- |tester │   some-long-feature-name --features
+ |tester │ ┆  some-long-feature-name --features some-long-feat
  :fffffffffff
- |tester │   some-long-feature-name --features
- :fffffffffff
- |tester │   some-long-feature-name --features
- :fffffffffff
- |tester │   some-long-feature-name --features
- :fffffffffff
- |tester │   some-long-feature-name --features
- :fffffffffff
- |tester │   some-long-feature-name )
+ |tester │ ┆ ure-name --features some-long-feature-name )
  :fffffffffff
 ######## ascii
 == scrollback (2 rows)
@@ -199,20 +187,16 @@ F||  > 4  [ ] This command  starts with `cargo test`, with the same reach
  :fffdddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
 == replies (1 rows)
  |request 1: Once, 2 words, said None, chose None
-== pager (8 rows)
+== pager (6 rows)
 B|> push it
  :ddSSSSSSS
- |tester | * Shell(cargo test -p harbor --features some-long-feature-name --features
+ |tester | * Shell(cargo test -p harbor --features some-long-feature-name --features some-long-feature
  :fffffffffmmSSSSS
- |tester |   some-long-feature-name --features some-long-feature-name --features
+ |tester | : -name --features some-long-feature-name --features some-long-feature-name --features some
  :fffffffffff
- |tester |   some-long-feature-name --features some-long-feature-name --features
+ |tester | : -long-feature-name --features some-long-feature-name --features some-long-feature-name --
  :fffffffffff
- |tester |   some-long-feature-name --features some-long-feature-name --features
+ |tester | : features some-long-feature-name --features some-long-feature-name --features some-long-fe
  :fffffffffff
- |tester |   some-long-feature-name --features some-long-feature-name --features
- :fffffffffff
- |tester |   some-long-feature-name --features some-long-feature-name --features
- :fffffffffff
- |tester |   some-long-feature-name )
+ |tester | : ature-name --features some-long-feature-name --features some-long-feature-name )
  :fffffffffff
