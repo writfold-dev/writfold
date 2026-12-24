@@ -43,6 +43,7 @@ start_from = [
     "writfold_core::gate::current",
     "writfold_core::gate::newest_bound",
     "writfold_core::gate::about",
+    "writfold_core::gate::subject",
     "writfold_core::gate::evidence",
     "writfold_core::gate::judge",
     "writfold_core::gate::state",

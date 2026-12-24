@@ -48,6 +48,7 @@ public import Extracted.WritfoldCore.Gate
 public import Extracted.WritfoldCore.Gate.Base
 public import Extracted.WritfoldCore.Gate.Input
 public import Extracted.WritfoldCore.Gate.Premise
+public import Extracted.WritfoldCore.Gate.Subject
 public import Extracted.WritfoldCore.Gate.Types
 public import Extracted.WritfoldCore.Graph
 public import Extracted.WritfoldCore.Ground
