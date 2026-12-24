@@ -253,13 +253,8 @@ impl Table<'_> {
             was_ms = now_ms;
             let (width, height) = self.term.size();
             let size = Size { width, height };
-            present.paint(
-                now_ms,
-                self.screen,
-                &scene,
-                size,
-                &scene.doing(AgentId::MAIN),
-            )?;
+            let status = scene.doing(AgentId::MAIN);
+            present.paint(now_ms, self.screen, &scene, size, &status)?;
             let wait = if busy { BUSY } else { QUIET };
             let Some(input) = edge::wait(keys, Some(wait)) else {
                 continue;
@@ -293,13 +288,7 @@ impl Table<'_> {
                     reports.step(step, (present, self.screen), (&mut scene, live, busy));
                 }
                 Step::Auth(task) => signin.task(task, present, live),
-                Step::Quit => {
-                    // Leaving does not wait for the turn: it is stopped.
-                    if busy {
-                        stop(live, &scene, AgentId::MAIN);
-                    }
-                    return Ok(Next::Leave);
-                }
+                Step::Quit => return Ok(leave(live, &scene, busy)),
                 Step::Allow { id, on } => catalogue.allow(present, (&id, on), &scene, live),
                 Step::Slash(Command::Model(choice, force)) => {
                     model(choice, force, (present, &mut scene), live);
@@ -350,6 +339,14 @@ fn open_next(
         run,
         model: model.clone(),
     })
+}
+
+/// Leaving does not wait for the turn: it is stopped.
+fn leave(live: &Live, scene: &Scene, busy: bool) -> Next {
+    if busy {
+        stop(live, scene, AgentId::MAIN);
+    }
+    Next::Leave
 }
 
 /// A step the engine takes.
