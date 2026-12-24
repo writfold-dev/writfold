@@ -92,10 +92,13 @@ and the answer says so.
 ## Building and putting in place
 
 0. Take the build lock, waiting at most 60 s
-   (`WRITFOLD_KB_BUILD_WAIT_MS`) for another holder. Past the bound the
-   command is refused and names the holder: its process id, what it does
-   and for how long. With the lock, read the pointer again: when an index
-   is there now, use it and build nothing. Sweep (below).
+   (`WRITFOLD_KB_BUILD_WAIT_MS`) for another holder. While it waits, the
+   command looks at the pointer: as soon as it names another file than
+   before, the wait is over and that index is used, so a command that only
+   needs an index does not queue behind the next builder. Past the bound
+   the command is refused and names the holder: its process id, what it
+   does and for how long. With the lock, read the pointer again: when an
+   index is there now, use it and build nothing. Sweep (below).
 1. Build into a temporary and sync it, as now. Re-observe the KB; if it
    moved, remove the temporary (`publish::derived`, as now).
 2. Take the write lock of the file the pointer names now, if any
@@ -140,7 +143,7 @@ write lock for an index file.
 | holding the write lock of the current file (step 2) | nothing new; the lock went with the process | the old index |
 | holding the write lock of its own build, before it has its name (step 3) | a temporary | the old index; the temporary is swept |
 | after the build has its name, before the pointer (steps 3 to 4) | a complete index file no pointer names, its lock gone with the process | the old index; the file is swept, under its own lock |
-| during step 4, before the rename | a pointer temporary, and that file | the old index; both leftovers are swept |
+| during step 4, after the pointer temporary is written and before its rename | a pointer temporary, and that file | the old index; both leftovers are swept |
 | after the rename, before the directory is synced | pointer new; after a power loss possibly the old one again | either pointer names a complete file, since the old file is not unlinked yet |
 | after step 4, before step 5 | the old file, no pointer names it | the new index; the old file is swept |
 | in the middle of a refresh (any time) | a journal beside the file it belongs to | SQLite rolls it back into that file at the next open, as now |
@@ -245,10 +248,15 @@ On a generated KB (2,500 files, 10 MB, no real data):
   Its second count equals its first, `integrity_check` on it is `ok`, and
   the writer's journal is still beside the writer's file. Fails on the
   rename of today, passes here. No timing.
-- **A crash at every step:** the test binary re-runs itself as a child that
-  rebuilds and aborts at the Nth probe, for every N until it completes (the
-  pattern of `tests/edit_faults.rs`); after each, a reading command answers
-  and `index verify` is equal.
+- **A crash at every step:** the test binary re-runs itself as a child
+  that puts a build in place and aborts after a named step (the build
+  locked, the file named, the pointer temporary written, the pointer
+  renamed, the old file unlinked), as `tests/gate_faults.rs` does; after
+  each, a reading command answers from an index that `index verify` finds
+  equal, and the next builder leaves one index file and nothing else.
+- **A refresh, and a `stale` save, of a file that was replaced** after it
+  was opened: the refresh goes on with the index the pointer names, the
+  save is given up and said; neither is an error.
 - **The pointer:** missing, empty, a path, a name of another root or build,
   a name of a file that is gone: each is "no index", one build, never an
   error. A pointer read between a swap's steps 4 and 5 opens a file.
@@ -257,9 +265,10 @@ On a generated KB (2,500 files, 10 MB, no real data):
   **Two first builders** without the build lock, in both orders: the
   pointer names a complete file, the other file is whole and readable, and
   a sweep removes it.
-- **The build lock:** a second builder waits and builds nothing when the
-  first leaves an index; past the bound it is refused with the holder's
-  line; a holder that is killed leaves the lock free.
+- **The build lock:** a second builder waits, builds nothing, and answers
+  as soon as the first has put an index in place, while the lock is still
+  held; past the bound it is refused with the holder's line; a lock whose
+  holder is gone is free.
 - **A repair** whose pointer moved under it replaces nothing.
 - **The sweep:** an index file whose write lock is held and that no
   pointer names is kept; a free one is removed; with no build lock nothing
@@ -279,6 +288,11 @@ derived and local.
 
 ## Decision log
 
+- 2026-12-24: from the prototype's stress runs: a command that waits for
+  the build lock ends its wait when the pointer names a new index (a
+  `find` had queued 51 s behind a verify and a rebuild that it did not
+  need); every fault of the design that was tried turns a test red (12
+  mutants, listed in the pull request of the change).
 - 2026-12-24: accepted by the owner, with: ownership of a file is asked
   of the kernel (the build lock, a file's write lock) and never of a
   process id; a repair reads the pointer under its lock; the first build
