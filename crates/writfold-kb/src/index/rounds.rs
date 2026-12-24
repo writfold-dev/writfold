@@ -104,7 +104,7 @@ mod tests {
     /// lost each of them.
     #[test]
     fn a_command_answers_behind_after_three_rounds() -> Result<()> {
-        let rounds = Cell::new(0);
+        let rounds = Cell::new(0_usize);
         let lost = || {
             rounds.set(rounds.get().saturating_add(1));
             Ok(Round::Again(Some(opened(IndexState::Behind(4))?)))
@@ -120,7 +120,7 @@ mod tests {
     #[test]
     fn a_guard_hook_goes_on_until_the_index_is_up_to_date() -> Result<()> {
         let _hook = Whole::begin(Some(Duration::from_secs(3600)));
-        let rounds = Cell::new(0);
+        let rounds = Cell::new(0_usize);
         let round = || {
             rounds.set(rounds.get().saturating_add(1));
             Ok(match rounds.get() {
@@ -151,7 +151,7 @@ mod tests {
             (IndexState::Behind(3), KeptBehind::Moving),
         ] {
             let _hook = Whole::begin(Some(Duration::from_millis(120)));
-            let rounds = Cell::new(0);
+            let rounds = Cell::new(0_usize);
             let round = || {
                 rounds.set(rounds.get().saturating_add(1));
                 match (rounds.get(), kept) {

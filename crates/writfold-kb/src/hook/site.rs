@@ -33,7 +33,9 @@ pub const DEADLINE_MS: u64 = 8_000;
 /// 5 s as it is registered. What is left is for undoing a refresh that
 /// was not done, for the decision and for its lines in the logs.
 pub fn work() -> std::time::Duration {
-    deadline(DEADLINE_MS) / 8 * 5
+    let whole = deadline(DEADLINE_MS);
+    let eighth = whole.checked_div(8);
+    eighth.and_then(|eighth| eighth.checked_mul(5)).unwrap_or(whole)
 }
 
 /// The deadline: `WRITFOLD_HOOK_DEADLINE_MS`, else `default` ms.
