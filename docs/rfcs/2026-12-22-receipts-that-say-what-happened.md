@@ -198,3 +198,8 @@ is for the builder to settle from what the tools already measure.
 
 - 22 December 2026: accepted under the owner's standing approval. A
   non-zero exit is red on the screen and is still not a gate result.
+- 24 December 2026 ([#985](https://github.com/writfold-dev/writfold/issues/985)):
+  an answered box leaves the answer on the call's own block (`you: yes,
+  once`) and no row naming a call by number; a stopped child's block says
+  `stopped by you`, or `stopped with its parent`; the time a box waited is
+  not counted as work.

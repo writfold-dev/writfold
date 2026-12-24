@@ -1,4 +1,5 @@
 use super::*;
+use writfold_harness::site::Site;
 
 use writfold_harness::{engine::UNCERTAIN, id::RequestId, tool::Status};
 
@@ -347,6 +348,7 @@ fn status_counts_the_requests_by_reach() {
         scene.apply(&View::Closed {
             request: RequestId(request),
             how: writfold_harness::event::Closure::Answered,
+            answer: None,
         });
     }
     let (_, facts) = crate::report::status(&scene, &crate::report::Stands::default());

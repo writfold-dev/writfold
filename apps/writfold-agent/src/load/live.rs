@@ -215,6 +215,7 @@ fn record(scene: &mut Scene, log: &std::path::Path, reply: &writfold_harness_vie
     scene.apply(&View::Closed {
         request: reply.request,
         how: Closure::Answered,
+        answer: None,
     });
 }
 

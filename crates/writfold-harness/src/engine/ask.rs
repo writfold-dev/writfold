@@ -174,10 +174,6 @@ impl Engine {
                 detail
             }),
         }));
-        out.push(Command::Show(View::Notice {
-            agent,
-            text: format!("call {} waits for the operator's answer", call.0),
-        }));
     }
 
     /// The operator answered a request.
@@ -206,6 +202,7 @@ impl Engine {
         out.push(Command::Show(View::Closed {
             request,
             how: Closure::Answered,
+            answer: Some((answer, said.clone())),
         }));
         let Some(pos) = self.asking_pos(open.agent, open.consult) else {
             return;
@@ -265,6 +262,7 @@ impl Engine {
             out.push(Command::Show(View::Closed {
                 request: open.request,
                 how: Closure::Resumed,
+                answer: None,
             }));
         }
         if !self.approvals.is_empty() || !self.commits.is_empty() {
@@ -289,6 +287,7 @@ impl Engine {
             out.push(Command::Show(View::Closed {
                 request,
                 how: Closure::Expired,
+                answer: None,
             }));
             if open.question.is_some() {
                 let text = "unanswered: the operator did not answer in time".to_owned();
@@ -348,6 +347,7 @@ impl Engine {
             out.push(Command::Show(View::Closed {
                 request,
                 how: Closure::Withdrawn,
+                answer: None,
             }));
         }
         let front = self.asks.first().map(|open| open.request);

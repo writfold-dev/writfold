@@ -91,7 +91,7 @@ pub(super) fn dispatched(commands: &[Command]) -> Vec<CallId> {
 pub(super) fn closed(commands: &[Command]) -> Vec<(RequestId, Closure)> {
     (commands.iter())
         .filter_map(|command| match command {
-            Command::Show(View::Closed { request, how }) => Some((*request, *how)),
+            Command::Show(View::Closed { request, how, .. }) => Some((*request, *how)),
             _ => None,
         })
         .collect()

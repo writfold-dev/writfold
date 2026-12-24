@@ -140,6 +140,27 @@ fn an_owed_step_is_a_request_of_its_own_kind_with_no_session_form() {
     );
 }
 
+/// An answered box leaves its answer with the closing of the request, and
+/// no row that names a call by number (#985).
+#[test]
+fn an_answered_request_closes_with_the_answer_and_no_waiting_row() {
+    let mut engine = started();
+    let raised = asked_shell(&mut engine, &["make deploy"]);
+    let out = engine.step(answer(&engine, 1, Answer::Refuse));
+    let said = notices(&raised).into_iter().chain(notices(&out));
+    assert!(said.into_iter().all(|row| !row.contains("waits for")));
+    let answered = out.iter().any(|command| {
+        matches!(
+            command,
+            Command::Show(View::Closed {
+                answer: Some((Answer::Refuse, None)),
+                ..
+            })
+        )
+    });
+    assert!(answered, "{out:?}");
+}
+
 /// The operator's no to an `outside` call that named folders says which
 /// smaller rung to ask for (#1295).
 #[test]

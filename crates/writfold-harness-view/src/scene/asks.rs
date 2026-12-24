@@ -2,7 +2,11 @@
 //! closed by the engine's views, in the engine's queue order, the first
 //! the one shown.
 use super::{BlockKind, Scene, block};
-use writfold_harness::{event::ModelChoice, event::View, id::AgentId, id::RequestId};
+use std::collections::BTreeMap;
+use writfold_harness::{
+    event::{Answer, ModelChoice, View},
+    id::{AgentId, CallId, RequestId},
+};
 
 /// One request waiting for the operator.
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -20,7 +24,52 @@ pub struct AskRow {
     pub detail: writfold_harness::detail::Detail,
 }
 
+/// The calls asked about, and what was answered for those with no block
+/// yet: a call starts only after its answer.
+#[derive(Clone, Debug, Default, Eq, PartialEq)]
+pub(super) struct Answers {
+    asked: BTreeMap<RequestId, CallId>,
+    given: BTreeMap<CallId, String>,
+}
+
+impl Answers {
+    pub(super) fn take(&mut self, call: CallId) -> Option<String> {
+        self.given.remove(&call)
+    }
+}
+
+/// `yes, once`, `no · "use the other branch"`, as the operator's row.
+fn said(answer: Answer, words: Option<&str>) -> String {
+    let said = match answer {
+        Answer::Once => "yes, once",
+        Answer::Session => "yes, for this session",
+        Answer::Refuse => "no",
+    };
+    match words.map(str::trim).filter(|words| !words.is_empty()) {
+        Some(words) => crate::decide::escape(&format!("you: {said} · \"{words}\"")),
+        None => format!("you: {said}"),
+    }
+}
+
 impl Scene {
+    /// The answer goes on the call's block, now or when it has one.
+    fn answered(&mut self, request: RequestId, answer: Option<&(Answer, Option<String>)>) {
+        let call = self.answers.asked.remove(&request);
+        let (Some(call), Some((answer, words))) = (call, answer) else {
+            return;
+        };
+        let row = said(*answer, words.as_deref());
+        match self.call(call) {
+            Some(block) => {
+                block.answer = Some(row);
+                block.rev = block.rev.wrapping_add(1);
+            }
+            None => {
+                self.answers.given.insert(call, row);
+            }
+        }
+    }
+
     /// The operator chose the model.
     pub(super) fn chose(&mut self, choice: &ModelChoice) {
         let effort = choice.effort.as_deref();
@@ -43,9 +92,10 @@ impl Scene {
                 argv,
                 question,
                 detail,
-                ..
+                call,
             } => {
                 if question.is_none() {
+                    self.answers.asked.insert(*request, *call);
                     self.asked.insert(request.0, detail.rung.clone());
                 }
                 let row = AskRow {
@@ -60,7 +110,12 @@ impl Scene {
                 let at = (*place).min(self.asks.len());
                 self.asks.insert(at, row);
             }
-            View::Closed { request, .. } => self.asks.retain(|row| row.request != *request),
+            View::Closed {
+                request, answer, ..
+            } => {
+                self.asks.retain(|row| row.request != *request);
+                self.answered(*request, answer.as_ref());
+            }
             View::Approvals { held } => self.approvals.clone_from(held),
             View::Work { folders } => self.work.clone_from(folders),
             View::MailQueued { .. }
