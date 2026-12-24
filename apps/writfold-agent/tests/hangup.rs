@@ -5,10 +5,17 @@ use std::path::PathBuf;
 #[test]
 fn a_session_whose_terminal_goes_away_leaves() {
     let script = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/hangup_pty.py");
-    let ran = writfold_runtime::testdir::command("python3")
+    let mut command = writfold_runtime::testdir::command("python3");
+    command
         .arg(&script)
-        .arg(env!("CARGO_BIN_EXE_writfold-agent"))
-        .output();
+        .arg(env!("CARGO_BIN_EXE_writfold-agent"));
+    if !writfold_runtime::contain::available() {
+        eprintln!(
+            "containment is unavailable here; run refuses, so the closes while a command runs are skipped"
+        );
+        command.arg("--no-commands");
+    }
+    let ran = command.output();
     let Ok(out) = ran else {
         eprintln!("hangup: python3 is not available; skipped");
         return;

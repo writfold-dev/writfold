@@ -1,12 +1,13 @@
 """A session whose terminal goes away leaves (#1178).
 
-    python3 hangup_pty.py path/to/writfold-agent
+    python3 hangup_pty.py path/to/writfold-agent [--no-commands]
 
 The pseudo-terminal's other side is closed, with `SIGHUP` as usual and
 ignored (as under `nohup`), at an idle prompt, while a command runs and while
 a reply streams; and `SIGHUP` alone. Each time the process ends within
 seconds, its command is stopped and the journal ends with `session-end`.
-Exits 1 on the first failure.
+Exits 1 on the first failure. `--no-commands` leaves out the scenes that need
+a command to run, for a host with no sandbox.
 """
 import fcntl
 import glob
@@ -134,6 +135,9 @@ class Session:
 
 
 def gone(name, kind, ignored=False, hangup=None):
+    if kind == 'command' and '--no-commands' in sys.argv:
+        print(f'skip {name}: no command runs without a sandbox')
+        return
     kb = own_home.folder()
     os.makedirs(os.path.join(kb, 'inventory', 'assets'))
     subprocess.run(['git', '-C', kb, 'init', '-q'], check=True)
