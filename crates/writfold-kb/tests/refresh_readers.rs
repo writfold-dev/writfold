@@ -8,19 +8,14 @@ mod support;
 
 use rusqlite::{Connection, OpenFlags};
 use std::time::Duration;
-use support::{TestResult, world};
+use support::TestResult;
+use support::index::{built, verify};
+use writfold_kb::index;
 use writfold_kb::workspace::{GitTool, discover};
-use writfold_kb::{Verb, index};
 
 #[test]
 fn a_reader_answers_while_a_refresh_of_a_large_file_is_in_flight() -> TestResult {
-    let w = world(&[])?;
-    w.run(&w.request(Verb::IndexStatus))?;
-    let file = std::fs::read_dir(w.kb.join(".git/writfold"))?
-        .flatten()
-        .map(|e| e.path())
-        .find(|p| p.extension().is_some_and(|e| e == "sqlite"))
-        .ok_or("no index")?;
+    let (w, file, _place) = built()?;
     let count = |conn: &Connection| conn.query_row("SELECT count(*) FROM files", [], |r| r.get(0));
     let before: i64 = count(&Connection::open(&file)?)?;
     // Far more changed pages than SQLite's default cache of 2 MiB holds.
@@ -52,7 +47,7 @@ fn a_reader_answers_while_a_refresh_of_a_large_file_is_in_flight() -> TestResult
     );
     assert_eq!(count(&opened.conn)?, before + 1);
     drop(opened);
-    let (text, exit) = w.run(&w.request(Verb::IndexVerify))?;
+    let (text, exit) = verify(&w)?;
     assert_eq!(exit, 0, "{text}");
     Ok(())
 }

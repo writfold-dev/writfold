@@ -29,11 +29,8 @@ pub fn planted_world() -> TestResult<(World, PathBuf)> {
     // The duplicate makes every answer partial, never failed.
     let (text, exit) = w.run(&w.request(Verb::IndexStatus))?;
     assert_eq!(exit, PARTIAL, "{text}");
-    let file = std::fs::read_dir(w.kb.join(".git/writfold"))?
-        .flatten()
-        .map(|e| e.path())
-        .find(|p| p.extension().is_some_and(|e| e == "sqlite"))
-        .ok_or("no index")?;
+    // A repair puts a file of its own in place: `w.index()` after one.
+    let file = w.index()?;
     Ok((w, file))
 }
 

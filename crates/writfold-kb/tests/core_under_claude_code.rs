@@ -151,6 +151,8 @@ fn settled(w: &World, prompt: &str, limit: usize) -> TestResult<Option<String>> 
 #[test]
 fn a_lookup_out_of_budget_says_so() -> TestResult {
     let w = world(&[])?;
+    // A hook builds no index (#1226, `hook_build.rs`).
+    support::indexed(&w)?;
     let ws = writfold_kb::workspace::discover(Some(&w.kb), &w.code)?;
     let none = std::time::Duration::ZERO;
     let cut = prompt::lookup_within(&ws, &w.code, NOW, ("tell me about harbor", 5), none)
@@ -178,6 +180,7 @@ fn the_prompt_lookup_is_off_by_default() -> TestResult {
 #[test]
 fn the_prompt_lookup_marks_its_rows_and_says_when_it_finds_nothing() -> TestResult {
     let w = world(&[])?;
+    support::indexed(&w)?;
     let found = settled(&w, "tell me about harbor and the ledger", 5)?.ok_or("no context")?;
     assert!(found.contains("lookup results"), "{found}");
     assert!(!found.contains("the KB has nothing"), "{found}");

@@ -66,7 +66,7 @@ fn delete_trigrams(tx: &Transaction<'_>, path: &str) -> rusqlite::Result<()> {
     let Some((row, id, title, body)) = found else {
         let parsed = "SELECT 1 FROM files WHERE path = ?1 AND parse_status = 'ok'";
         return match tx.prepare_cached(parsed)?.exists([path])? {
-            true => Err(super::search::missing(rusqlite::Error::QueryReturnedNoRows)),
+            true => Err(super::busy::missing_row("the table of names")),
             false => Ok(()),
         };
     };

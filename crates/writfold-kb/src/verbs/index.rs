@@ -9,6 +9,7 @@ use crate::index::{
 };
 use crate::session::Session;
 use crate::tmpdir::Tmp;
+use counts::counted;
 use rusqlite::{Connection, OptionalExtension};
 use std::path::Path;
 
@@ -40,6 +41,7 @@ pub fn status(session: &Session<'_>) -> Result<Answer> {
     }
     counts(session, &mut head)?;
     last_refresh(session, &mut head)?;
+    others(session, &mut head);
     answer.rows.push(head);
     let mut statement = session.conn.prepare(
         "SELECT f.path, f.kind, coalesce(f.parse_error, 'duplicate id ' || d.id, '') FROM files f \
@@ -127,17 +129,6 @@ fn runs_not_indexed(session: &Session<'_>, answer: &mut Answer) -> Result<()> {
     Ok(())
 }
 
-/// The edges that are authored or derived, and the mentions, in one pass.
-const EDGES: &str = "SELECT COUNT(*) FILTER (WHERE origin <> 'mention'), \
-                     COUNT(*) FILTER (WHERE origin = 'mention') FROM edges";
-
-/// References other than mentions that no edge came of, read from the index
-/// that holds them alone (#1259).
-const UNRESOLVED: &str = "SELECT COUNT(*) FROM refs INDEXED BY refs_authored \
-    WHERE origin <> 'mention' AND NOT EXISTS (SELECT 1 FROM edges e \
-    WHERE e.prov_path = refs.path AND e.prov_line = refs.line AND e.src = refs.src \
-    AND e.rel = refs.rel)";
-
 /// The `count:` lines of `index status`.
 fn counts(session: &Session<'_>, head: &mut Row) -> Result<()> {
     for (label, count) in counted(&session.conn)? {
@@ -148,22 +139,6 @@ fn counts(session: &Session<'_>, head: &mut Row) -> Result<()> {
         });
     }
     Ok(())
-}
-
-fn counted(index: &Connection) -> Result<[(&'static str, usize); 6]> {
-    let one = |sql: &str| index.query_row(sql, [], |r| r.get::<_, usize>(0));
-    let (edges, mentions) = index.query_row(EDGES, [], |r| Ok((r.get(0)?, r.get(1)?)))?;
-    Ok([
-        ("files", one("SELECT COUNT(*) FROM files")?),
-        (
-            "citations",
-            one("SELECT COUNT(*) FROM citations WHERE illustrative = 0")?,
-        ),
-        ("edges", edges),
-        ("mentions", mentions),
-        ("unresolved", one(UNRESOLVED)?),
-        ("cached-verdicts", one("SELECT COUNT(*) FROM cite_checks")?),
-    ])
 }
 
 /// The graph work of the last in-place refresh (#59), when there was one
@@ -187,13 +162,36 @@ fn last_refresh(session: &Session<'_>, head: &mut Row) -> Result<()> {
     Ok(())
 }
 
+/// The other index files of this KB root: another version's (each schema
+/// and extractor keeps its own), or one a killed process left. They cost
+/// disk and nothing else; a rebuild removes what nothing has written for
+/// seven days.
+fn others(session: &Session<'_>, head: &mut Row) {
+    let Some(place) = (session.ws.repo.as_ref()).and_then(|r| index::place::Place::of(r).ok())
+    else {
+        return;
+    };
+    for other in place.others() {
+        head.more.push(More {
+            label: "other-index",
+            text: format!(
+                "{} ({} KiB, last written {} h ago)",
+                other.name,
+                other.bytes / 1024,
+                other.idle / 3600
+            ),
+            ..More::default()
+        });
+    }
+}
+
 /// Rebuild the same snapshot and compare it with the index, table by
 /// table; a difference replaces the index with the rebuild and fails.
 pub fn verify(session: &Session<'_>, hooks: (&dyn Fn(), &dyn Fn())) -> Result<Answer> {
     let report = match (&session.ws.repo, &session.git, &session.file) {
         (Some(repo), Some(git), Some(file)) => {
             let snapshot = index::observe(session.ws, repo, git)?;
-            verify::against_rebuild(session.ws, repo, git, file, &snapshot, hooks)?
+            verify::against_rebuild(session.ws, repo, git, (file, None), &snapshot, hooks)?
         }
         _ => outside_git(session)?,
     };
@@ -445,5 +443,6 @@ fn framed(
 
 #[cfg(test)]
 mod count_tests;
+mod counts;
 #[cfg(test)]
 mod outside_tests;

@@ -8,7 +8,7 @@ mod support;
 
 use serde_json::{Value, json};
 use std::path::Path;
-use support::{NOW, TestResult, World, world};
+use support::{NOW, TestResult, World, ready};
 use writfold_kb::guard::rule_check;
 use writfold_kb::hook::{HookEnv, run};
 
@@ -55,7 +55,7 @@ const WAIVE: &str = "writfold kb gate waive unit --reason flaky --by tarek";
 
 #[test]
 fn an_ask_rule_on_never_asks_every_time() -> TestResult {
-    let w = world(&[])?;
+    let w = ready()?;
     rule(&w, "action = \"ask\"\n")?;
     assert_eq!(decision(&w, WAIVE, None), "ask");
     assert_eq!(decision(&w, WAIVE, None), "ask", "and again");
@@ -69,7 +69,7 @@ fn an_ask_rule_on_never_asks_every_time() -> TestResult {
 
 #[test]
 fn agents_narrow_it_to_every_actor_but_one() -> TestResult {
-    let w = world(&[])?;
+    let w = ready()?;
     rule(&w, "action = \"deny\"\nagents = [\"*\", \"!reviewer\"]\n")?;
     assert_eq!(decision(&w, WAIVE, Some("reviewer")), "pass");
     assert_eq!(decision(&w, WAIVE, Some("implementer")), "deny");
@@ -78,7 +78,7 @@ fn agents_narrow_it_to_every_actor_but_one() -> TestResult {
 
 #[test]
 fn audit_mode_logs_and_never_decides() -> TestResult {
-    let w = world(&[])?;
+    let w = ready()?;
     rule(
         &w,
         "action = \"deny\"\nmode = \"audit\"\naudit_until = \"2099-12-31\"\n",
@@ -103,7 +103,7 @@ fn a_stop_rule_cannot_require_never_and_a_bare_deny_is_warned() {
 
 #[test]
 fn kb_lint_warns_a_bare_never_deny() -> TestResult {
-    let w = world(&[])?;
+    let w = ready()?;
     put(
         &w.kb.join(".writfold/guards/d.toml"),
         "schema = \"writfold-guard-rule/1\"\nid = \"d\"\nevent = \"pre-tool-use\"\ncommands = [\"git push\"]\nrequire = [\"never\"]\naction = \"deny\"\n",

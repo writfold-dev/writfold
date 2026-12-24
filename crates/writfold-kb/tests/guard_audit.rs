@@ -7,7 +7,7 @@ mod support;
 
 use helpers::*;
 use serde_json::Value;
-use support::{TestResult, World, world};
+use support::{TestResult, World, ready};
 use writfold_kb::Verb;
 use writfold_kb::gate::statement::Kind;
 use writfold_kb::guard::GuardVerb;
@@ -57,7 +57,7 @@ fn audited(w: &World) -> TestResult {
 
 #[test]
 fn an_audit_rule_lets_the_call_through_and_logs_it() -> TestResult {
-    let w = world(&[])?;
+    let w = ready()?;
     audited(&w)?;
     let out = hook(&w, false, "s-audit");
     assert!(out.stdout.is_empty(), "{}", out.stdout);
@@ -92,7 +92,7 @@ fn an_audit_rule_lets_the_call_through_and_logs_it() -> TestResult {
 
 #[test]
 fn an_enforcing_rule_beside_an_audit_rule_decides_alone() -> TestResult {
-    let w = world(&[])?;
+    let w = ready()?;
     audited(&w)?;
     rule(
         &w.kb,
@@ -118,7 +118,7 @@ fn an_enforcing_rule_beside_an_audit_rule_decides_alone() -> TestResult {
 
 #[test]
 fn guard_status_flags_audit_and_waived() -> TestResult {
-    let w = world(&[])?;
+    let w = ready()?;
     audited(&w)?;
     let (answer, exit) = status(&w)?;
     let guard = row(&answer, "commit")?;
@@ -173,7 +173,7 @@ fn guard_status_flags_audit_and_waived() -> TestResult {
 
 #[test]
 fn guard_log_counts_the_current_version_and_suggests_enforcing() -> TestResult {
-    let w = world(&[])?;
+    let w = ready()?;
     audited(&w)?;
     // Never matched: !unmatched, exit 2.
     let (answer, exit) = guard_log(&w, None)?;
@@ -227,7 +227,7 @@ fn guard_log_counts_the_current_version_and_suggests_enforcing() -> TestResult {
 
 #[test]
 fn rotation_torn_lines_and_an_unwritable_log() -> TestResult {
-    let w = world(&[])?;
+    let w = ready()?;
     audited(&w)?;
     let path = w.kb.join(".git/writfold/guard-log.jsonl");
     std::fs::write(&path, vec![b'x'; 4 * 1024 * 1024])?;
@@ -278,7 +278,7 @@ fn mode_is_strict() {
 
 #[test]
 fn a_rules_first_match_in_a_session_is_logged_once_without_the_command() -> TestResult {
-    let w = world(&[])?;
+    let w = ready()?;
     rule(&w.kb, "commit", COMMIT)?;
     current(&w)?;
     definition(&w, "unit", UNIT)?;

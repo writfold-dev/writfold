@@ -7,13 +7,13 @@
 mod support;
 
 use serde_json::{Value, json};
-use support::{NOW, TestResult, World, world};
+use support::{NOW, TestResult, World, ready};
 use writfold_kb::hook::{HookEnv, run};
 
 const RULE: &str = "schema = \"writfold-guard-rule/1\"\nid = \"whole\"\nevent = \"stop\"\nrequire = [\"sites.whole\"]\naction = \"block\"\nlimit = 2\ndescription = \"a session in which a guard did not run says so\"\n";
 
 fn ruled() -> TestResult<World> {
-    let w = world(&[])?;
+    let w = ready()?;
     let path = w.kb.join(".writfold/guards/whole.toml");
     std::fs::create_dir_all(path.parent().ok_or("parent")?)?;
     std::fs::write(path, RULE)?;
@@ -126,7 +126,7 @@ fn a_binding_names_its_shell_marker_and_lint_checks_it() -> TestResult {
         binding::Binding::claude_code().shell_marker.as_deref(),
         Some("CLAUDECODE")
     );
-    let w = world(&[])?;
+    let w = ready()?;
     let path = w.kb.join(".writfold/harness/other.toml");
     std::fs::create_dir_all(path.parent().ok_or("parent")?)?;
     std::fs::write(path, good)?;

@@ -427,7 +427,12 @@ A ticket's ID is its `ticket:` field; a decision's is `proposal/` and its `id:`;
 Everything above is tracked text. Local state lives in the KB repository's Git directory under `writfold/` and is never committed:
 
 ```text
-kb-index-<hex>.sqlite   the derived index
+kb-index-<root>-<build>.current        one line: the name of the current index file
+kb-index-<root>-<build>.<gen>.sqlite   the derived index; each rebuild is a new file, and the old one is removed
+kb-index-<root>.build.lock             held by the one process that builds the index
+kb-index-<root>.sqlite                 the index of v0.6.0-dev.90.2 and older; removed by a rebuild once unused for 7 days
+.kb-tmp-*                              a build not yet in place; removed by the next process that builds
+.kb-scratch-*                          a check's own copy; removed by the check, else by a rebuild after 7 days
 current-run             the shared current-run pointer: the run last made current on this clone
 current-run.d/          a current run per session (session-<id>) and per work tree (tree-<hex>),
                         read before the shared pointer (hooks guide, "The current run")

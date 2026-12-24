@@ -1,6 +1,6 @@
 //! The counts of `index status` against the statements they replaced
 //! (#1259), and what each reads.
-use super::{EDGES, UNRESOLVED, counted};
+use super::counts::{EDGES, UNRESOLVED, counted};
 use crate::index::schema::ddl;
 use rusqlite::Connection;
 

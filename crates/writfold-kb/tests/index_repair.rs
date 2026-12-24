@@ -11,20 +11,10 @@ use std::path::{Path, PathBuf};
 use support::{TestResult, World, world};
 use writfold_kb::Verb;
 
-/// The live index file of the world's KB.
+/// The live index file of the world's KB: the one its pointer names. A
+/// repair puts a file of its own in place, so it is read at each use.
 fn index_file(w: &World) -> TestResult<PathBuf> {
-    let dir = w.kb.join(".git/writfold");
-    let found = std::fs::read_dir(&dir)?
-        .flatten()
-        .map(|e| e.path())
-        .find(|p| {
-            let name = p
-                .file_name()
-                .map(|n| n.to_string_lossy().into_owned())
-                .unwrap_or_default();
-            name.starts_with("kb-index-") && name.ends_with(".sqlite")
-        });
-    found.ok_or_else(|| format!("no index in {}", dir.display()).into())
+    w.index()
 }
 
 fn built() -> TestResult<(World, PathBuf)> {
@@ -73,7 +63,7 @@ fn verify_with(w: &World, between: &dyn Fn()) -> TestResult<(String, u8)> {
 fn a_corrupt_index_is_found_at_its_first_key_and_replaced() -> TestResult {
     let (w, file) = built()?;
     let sql = format!("SELECT path FROM files WHERE path = {VICTIM}");
-    let first: String = Connection::open(&file)?.query_row(&sql, [], |r| r.get(0))?;
+    let first: String = Connection::open(index_file(&w)?)?.query_row(&sql, [], |r| r.get(0))?;
     corrupt_first(&file)?;
     let (text, exit) = verify(&w)?;
     assert_eq!(exit, 1, "{text}");
@@ -82,11 +72,11 @@ fn a_corrupt_index_is_found_at_its_first_key_and_replaced() -> TestResult {
         "early: {text}"
     );
     assert!(text.contains("the rebuild replaced it"), "{text}");
-    assert_ne!(marker(&file)?, "corrupt");
+    assert_ne!(marker(&index_file(&w)?)?, "corrupt");
     let (text, exit) = verify(&w)?;
     assert_eq!(exit, 0, "repaired: {text}");
     // The last edge in canonical order: found there, not earlier.
-    let conn = Connection::open(&file)?;
+    let conn = Connection::open(index_file(&w)?)?;
     let key: (String, String, String, String, String, i64) = conn.query_row(
         "SELECT src, rel, dst, origin, prov_path, prov_line FROM edges ORDER BY src DESC, rel DESC, dst DESC, origin DESC, prov_path DESC, prov_line DESC LIMIT 1",
         [],
@@ -94,7 +84,7 @@ fn a_corrupt_index_is_found_at_its_first_key_and_replaced() -> TestResult {
     )?;
     drop(conn);
     let src = key.0.clone();
-    let update = Connection::open(&file)?;
+    let update = Connection::open(index_file(&w)?)?;
     update.execute(
         "UPDATE edges SET status = 'corrupt' WHERE src = ?1 AND rel = ?2 AND dst = ?3 AND origin = ?4 AND prov_path = ?5 AND prov_line = ?6",
         (&key.0, &key.1, &key.2, &key.3, &key.4, key.5),
@@ -128,11 +118,15 @@ fn an_edit_between_comparison_and_repair_replaces_nothing() -> TestResult {
         text.contains("moved while it was compared: nothing was replaced"),
         "{text}"
     );
-    assert_eq!(marker(&file)?, "corrupt", "the index was left alone");
+    assert_eq!(
+        marker(&index_file(&w)?)?,
+        "corrupt",
+        "the index was left alone"
+    );
     // Observed again, the corruption is still found and now repaired.
     let (text, exit) = verify(&w)?;
     assert_eq!(exit, 1, "{text}");
-    assert_ne!(marker(&file)?, "corrupt");
+    assert_ne!(marker(&index_file(&w)?)?, "corrupt");
     Ok(())
 }
 
@@ -151,7 +145,7 @@ fn a_commit_to_the_live_index_between_comparison_and_repair_replaces_nothing() -
     let (text, exit) = verify_with(&w, &between)?;
     assert_eq!(exit, 2, "{text}");
     assert!(text.contains("nothing was replaced"), "{text}");
-    assert_eq!(marker(&file)?, "corrupt");
+    assert_eq!(marker(&index_file(&w)?)?, "corrupt");
     Ok(())
 }
 
@@ -172,7 +166,7 @@ fn a_writer_that_keeps_the_index_stops_the_repair_and_leaves_no_file() -> TestRe
     assert_eq!(exit, 2, "{text}");
     assert!(text.contains("nothing was replaced"), "{text}");
     drop(holder);
-    assert_eq!(marker(&file)?, "corrupt");
+    assert_eq!(marker(&index_file(&w)?)?, "corrupt");
     let left = std::fs::read_dir(file.parent().ok_or("parent")?)?
         .flatten()
         .filter(|e| e.file_name().to_string_lossy().ends_with(".tmp"))
@@ -217,29 +211,33 @@ fn a_refresh_commits_while_verify_compares() -> TestResult {
 fn a_dead_process_temporary_file_is_swept() -> TestResult {
     let (w, file) = built()?;
     let dir = file.parent().ok_or("parent")?;
-    let dead = dir.join(".kb-verify-4194999.tmp");
-    let counted = dir.join(".kb-rebuild-4194999-7.tmp");
-    let other = dir.join(".kb-verify-notapid.tmp");
-    let odd = dir.join(".kb-verify-4194999-x.tmp");
+    // Every temporary of this design is made under the build lock, which
+    // the verify holds: what it finds is a dead process's, whatever its
+    // process id looks like from here (#1226).
+    let dead = dir.join(".kb-tmp-verify-4194999-0.tmp");
+    let counted = dir.join(".kb-tmp-rebuild-4194999-7.tmp");
+    let other = dir.join(".kb-verify-4194999.tmp");
+    let odd = dir.join("notes.tmp");
     std::fs::write(&dead, "left by a killed verify")?;
     std::fs::write(&counted, "left by a killed rebuild")?;
-    std::fs::write(&other, "not ours")?;
-    std::fs::write(&odd, "not ours either")?;
+    std::fs::write(&other, "an older version's: left to it")?;
+    std::fs::write(&odd, "not ours")?;
     let (text, exit) = verify(&w)?;
     assert_eq!(exit, 0, "{text}");
     assert!(!dead.exists(), "a dead process's file is swept");
     assert!(!counted.exists(), "a dead process's counted file is swept");
-    assert!(other.exists(), "a name that is not ours is left");
+    assert!(other.exists(), "an older version's temporary is left");
     assert!(odd.exists(), "a name that is not ours is left");
     Ok(())
 }
 
 /// Two rebuilds in one process, interleaved as two threads' `Session::open`
-/// can interleave them (#281): each builds its file, then each moves it
-/// over the index. Neither finds its file gone.
+/// can interleave them (#281): each builds its file, then each puts it in
+/// place. Neither finds its file gone.
 #[test]
 fn two_rebuilds_in_one_process_each_publish_their_own_file() -> TestResult {
-    let (_w, file) = built()?;
+    let (w, file) = built()?;
+    let place = writfold_kb::index::place::Place::beside(&file).ok_or("an index file name")?;
     let snapshot = writfold_kb::index::Snapshot {
         pin: writfold_kb::index::Pin {
             head: None,
@@ -248,18 +246,19 @@ fn two_rebuilds_in_one_process_each_publish_their_own_file() -> TestResult {
         },
         dirty: Vec::new(),
     };
-    let first = writfold_kb::index::temporary(&file, "rebuild");
+    let first = place.temporary("rebuild");
     writfold_kb::index::build_file(&first, std::iter::empty(), &snapshot)?;
-    let second = writfold_kb::index::temporary(&file, "rebuild");
+    let second = place.temporary("rebuild");
     writfold_kb::index::build_file(&second, std::iter::empty(), &snapshot)?;
-    writfold_kb::index::replace(&file, &first)?;
-    writfold_kb::index::replace(&file, &second)?;
+    let wait = std::time::Duration::from_millis(50);
+    let one = place.put(&first, wait)?;
+    let two = place.put(&second, wait)?;
     assert!(!first.exists() && !second.exists(), "both were moved");
-    let pin: String = Connection::open(&file)?.query_row(
-        "SELECT value FROM meta WHERE key = 'pin'",
-        [],
-        |r| r.get(0),
-    )?;
+    assert!(!one.exists() && two.exists(), "the first was replaced");
+    assert_eq!(index_file(&w)?, two);
+    let pin: String =
+        Connection::open(&two)?
+            .query_row("SELECT value FROM meta WHERE key = 'pin'", [], |r| r.get(0))?;
     assert_eq!(pin, "interleaved");
     Ok(())
 }

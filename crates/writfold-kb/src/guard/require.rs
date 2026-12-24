@@ -142,6 +142,9 @@ pub struct Context {
     /// The run the pointers name, with the pointer that chose it, and
     /// whether another run is open (asked only when a rule owes something).
     pub read: super::refusal::Read,
+    /// Nothing was read, because the KB has no index yet or one is being
+    /// built ([`super::unbuilt`]).
+    pub unbuilt: bool,
 }
 
 /// Evaluate every rule's requirements at `cwd`.
@@ -203,7 +206,7 @@ pub fn evaluate_at(
     groups: &[(Place, Vec<&Rule>)],
     who: &Who,
 ) -> Vec<(Evaluated, Context)> {
-    let unknown = |why: String| -> Vec<(Evaluated, Context)> {
+    let unknown = |why: String, unbuilt: bool| -> Vec<(Evaluated, Context)> {
         let all = |rules: &[&Rule]| -> Evaluated {
             rules
                 .iter()
@@ -219,16 +222,27 @@ pub fn evaluate_at(
         };
         groups
             .iter()
-            .map(|(_, rules)| (all(rules), Context::default()))
+            .map(|(_, rules)| {
+                let context = Context {
+                    unbuilt,
+                    ..Context::default()
+                };
+                (all(rules), context)
+            })
             .collect()
     };
     let tool = match GitTool::locate() {
         Ok(tool) => tool,
-        Err(e) => return unknown(format!("cannot read the KB ({e})")),
+        Err(e) => return unknown(format!("cannot read the KB ({e})"), false),
     };
     let session = match Session::open(ws, Some(&tool), false, now) {
         Ok(session) => session,
-        Err(e) => return unknown(format!("cannot read the KB ({e})")),
+        Err(e) => {
+            return match super::unbuilt::why(&e) {
+                Some(why) => unknown(why, true),
+                None => unknown(format!("cannot read the KB ({e})"), false),
+            };
+        }
     };
     groups
         .iter()
@@ -252,6 +266,7 @@ pub fn evaluate_at(
                     found: facts.found.clone(),
                     others_open,
                 },
+                unbuilt: false,
             };
             (evaluated, context)
         })

@@ -45,6 +45,7 @@ pub fn run(
         root: scratch.root.clone(),
         repo: None,
         seat: crate::seat::Seat::default(),
+        hook: ws.hook,
     };
     let mut session = Session::open(&at_ws, None, false, now)?;
     // The scratch walk sees regular files only. Index the links as unreadable

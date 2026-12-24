@@ -92,24 +92,24 @@ fn small_pages(file: &Path) -> TestResult {
 
 #[test]
 fn damage_to_the_trigram_index_alone_is_found() -> TestResult {
-    let (w, file) = planted_world()?;
-    small_pages(&file)?;
+    let (w, _file) = planted_world()?;
+    small_pages(&w.index()?)?;
     let text = clean(&w, "small pages are no difference")?;
     assert!(text.contains("check trigram-index [equal]"), "{text}");
     assert!(text.contains("check substring-probes [equal]"), "{text}");
-    let good = std::fs::read(&file)?;
-    let mut faults = damage(&open(&file)?)?;
+    let good = std::fs::read(w.index()?)?;
+    let mut faults = damage(&open(&w.index()?)?)?;
     faults.push(("other entries for one document", String::new()));
     let mut missed = Vec::new();
     for (name, sql) in faults {
-        let conn = open(&file)?;
+        let conn = open(&w.index()?)?;
         match sql.is_empty() {
             true => other_trigrams(&conn)?,
             false if sql.contains(';') => conn.execute_batch(&sql)?,
             false => assert!(conn.execute(&sql, [])? > 0, "{name}: {sql}"),
         }
         drop(conn);
-        let old = old_check_finds(&file, "tri")?;
+        let old = old_check_finds(&w.index()?, "tri")?;
         let got = verify(&w);
         println!("{name}: old={old} new={got:?}");
         // A database too damaged to read is an error, then as before.
@@ -120,7 +120,7 @@ fn damage_to_the_trigram_index_alone_is_found() -> TestResult {
             assert!(text.contains("the rebuild replaced it"), "{name}: {text}");
             clean(&w, &format!("{name}, repaired"))?;
         }
-        std::fs::write(&file, &good)?;
+        std::fs::write(w.index()?, &good)?;
     }
     assert!(
         missed.is_empty(),
@@ -133,8 +133,8 @@ fn damage_to_the_trigram_index_alone_is_found() -> TestResult {
 /// says so of the texts it asks, not only of the entries it compares.
 #[test]
 fn an_index_without_trigrams_fails_the_substring_probes() -> TestResult {
-    let (w, file) = planted_world()?;
-    open(&file)?.execute_batch("INSERT INTO tri(tri) VALUES ('delete-all')")?;
+    let (w, _file) = planted_world()?;
+    open(&w.index()?)?.execute_batch("INSERT INTO tri(tri) VALUES ('delete-all')")?;
     let (text, exit) = verify(&w)?;
     assert_eq!(exit, 1, "{text}");
     assert!(text.contains("check substring-probes [differs]"), "{text}");
@@ -148,7 +148,7 @@ fn an_index_without_trigrams_fails_the_substring_probes() -> TestResult {
 /// a rebuild, the totals of `tri` included.
 #[test]
 fn a_refresh_leaves_no_row_of_the_old_text() -> TestResult {
-    let (w, file) = planted_world()?;
+    let (w, _file) = planted_world()?;
     let notes = w.kb.join("harbor/planted");
     let only = "zqxjvkpw";
     std::fs::write(notes.join("note-001.md"), format!("# {only}\n"))?;
@@ -170,7 +170,7 @@ fn a_refresh_leaves_no_row_of_the_old_text() -> TestResult {
     std::fs::write(notes.join("note-003.md"), "a\n")?;
     let (text, _) = check(&w)?;
     assert!(!text.contains("[differs]"), "{text}");
-    let conn = open(&file)?;
+    let conn = open(&w.index()?)?;
     let count = |sql: &str| conn.query_row(sql, [], |r| r.get::<_, i64>(0));
     assert_eq!(
         count("SELECT count(*) FROM tri_docsize")?,
@@ -227,17 +227,24 @@ fn found(w: &World, text: &str) -> TestResult<(String, u8)> {
     }))
 }
 
-/// A word left on a rowid no file has: verify says so.
+/// A word left on a rowid no file has: verify says so, and a search that
+/// meets it takes the index for damaged and rebuilds it.
 #[test]
-fn a_word_left_on_a_row_of_no_file_is_found_by_verify() -> TestResult {
-    let (w, file) = planted_world()?;
+fn a_word_left_on_a_row_of_no_file_is_damage() -> TestResult {
+    let (w, _file) = planted_world()?;
     std::fs::write(w.kb.join("harbor/planted/note-001.md"), "# One\n\nqzj\n")?;
     check(&w)?;
-    short_delete(&w, &file, "note-001.md", "qzj")?;
+    short_delete(&w, &w.index()?, "note-001.md", "qzj")?;
     check(&w)?;
+    // The verify replaces the index, so the damage is put back for the search.
+    let good = std::fs::read(w.index()?)?;
     let (text, exit) = verify(&w)?;
     assert_eq!(exit, 1, "{text}");
     assert!(text.contains("check trigram-index [differs]"), "{text}");
+    std::fs::write(w.index()?, &good)?;
+    let (text, _) = found(&w, "qzj")?;
+    assert!(text.contains("index=rebuilt"), "{text}");
+    clean(&w, "rebuilt by the search")?;
     Ok(())
 }
 
@@ -245,14 +252,14 @@ fn a_word_left_on_a_row_of_no_file_is_found_by_verify() -> TestResult {
 /// candidate, which its stored text rejects.
 #[test]
 fn a_word_left_on_a_row_used_again_is_rejected_by_the_text() -> TestResult {
-    let (w, file) = planted_world()?;
+    let (w, _file) = planted_world()?;
     std::fs::write(w.kb.join("harbor/planted/zz-last.md"), "# Last\n\nqzj\n")?;
     check(&w)?;
-    let row = short_delete(&w, &file, "zz-last.md", "qzj")?;
+    let row = short_delete(&w, &w.index()?, "zz-last.md", "qzj")?;
     check(&w)?;
     std::fs::write(w.kb.join("harbor/planted/zz-next.md"), "# Next\n")?;
     check(&w)?;
-    let reused: i64 = open(&file)?.query_row(
+    let reused: i64 = open(&w.index()?)?.query_row(
         "SELECT row FROM names WHERE path = 'harbor/planted/zz-next.md'",
         [],
         |r| r.get(0),
@@ -273,15 +280,15 @@ fn a_word_left_on_a_row_used_again_is_rejected_by_the_text() -> TestResult {
 /// writes after one line is appended to one file.
 #[test]
 fn a_refresh_after_one_appended_line_writes_few_pages() -> TestResult {
-    let (w, file) = planted_world()?;
+    let (w, _file) = planted_world()?;
     let note = w.kb.join("harbor/planted/note-001.md");
-    let before = std::fs::read(&file)?;
+    let before = std::fs::read(w.index()?)?;
     let mut text = std::fs::read_to_string(&note)?;
     text.push_str("one more line\n");
     std::fs::write(&note, text)?;
     let (answer, _) = w.run(&w.request(Verb::IndexStatus))?;
     assert!(answer.contains("index=refreshed:1"), "{answer}");
-    let after = std::fs::read(&file)?;
+    let after = std::fs::read(w.index()?)?;
     let written = (after.chunks(4096).enumerate())
         .filter(|(n, page)| before.chunks(4096).nth(*n) != Some(*page))
         .count();
