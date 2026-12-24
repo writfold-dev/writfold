@@ -4,16 +4,16 @@
  :fff             fffdddddddddddddddddddfffdddddddddfffddddddd                              ffffffffff
  |│  fable-5.2 · auto · ctx 18% ▰▰▱▱▱▱▱▱
  :fffaaaaaaaaafffddddfffddddddd mmffffff
- |╰─ » tester asks to run a command · ←→ request · ↑↓ move · space tick · [ ] change the words
- :fffaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
+ |╰─ » tester asks to run a command · ←→ request · ↑↓ move · pgdn more · space tick
+ :fffaaaaaaaaaaaaaaaaaaaaaaaaaaaaaadddddddddddddddddddddddddddddddddddddddddddddddd
 ######## 80
 == status (3 rows)
  |╭─ ~/work/harbor · fix/timeout-default · 2 changed · ahead 1          s-20261218
  :fff             fffdddddddddddddddddddfffdddddddddfffddddddd          ffffffffff
  |│  fable-5.2 · auto · ctx 18% ▰▰▱▱▱▱▱▱
  :fffaaaaaaaaafffddddfffddddddd mmffffff
- |╰─ » tester asks to run a command · ←→ request · ↑↓ move · space tick
- :fffaaaaaaaaaaaaaaaaaaaaaaaaaaaaaadddddddddddddddddddddddddddddddddddd
+ |╰─ » tester asks to run a command · ←→ request · ↑↓ move · pgdn more
+ :fffaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaddddddddddddddddddddddddddddddddddd
 ######## 60
 == status (3 rows)
  |╭─ ~/work/harbor · fix/timeout-default · 2 changed · ahead 1
@@ -28,5 +28,5 @@
  :fff             fffdddddddddddddddddddfffdddddddddfffddddddd                              ffffffffff
  ||  fable-5.2 - auto - ctx 18% ##......
  :fffaaaaaaaaafffddddfffddddddd mmffffff
- |+- > tester asks to run a command - <--> request - up/down move - space tick - [ ] change the words
- :fffaaaaaaaaaaaaaaaaaaaaaaaaaaaaaadddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
+ |+- > tester asks to run a command - <--> request - up/down move - pgdn more - space tick
+ :fffaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaddddddddddddddddddddddddddddddddddddddddddddddddddddddd

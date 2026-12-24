@@ -5,6 +5,7 @@ use draft::Row;
 use writfold_harness::{id::AgentId, question::Question};
 
 mod grant;
+mod long;
 mod properties;
 mod several;
 
@@ -266,27 +267,6 @@ fn a_command_that_is_not_plain_offers_nothing_wider() {
     assert!(!draft::wider(&ask(1, "git push; rm -rf x", None)));
     assert!(!draft::wider(&ask(1, "ls", Some(&["ls"]))));
     assert!(draft::wider(&plain(1)));
-}
-
-#[test]
-fn a_long_command_is_read_to_its_last_row_before_it_can_be_allowed() {
-    let asks = [ask(1, &format!("echo {}", "word ".repeat(120)), None)];
-    let mut reader = Reader::new(&asks, false);
-    for key in [Key::Yes, Key::Digit(1)] {
-        assert_eq!(reader.press(key, &asks), [], "allowing waits for the end");
-    }
-    let mut steps = 0;
-    while !reader.boxed.draft().is_some_and(|d| d.seen_end) && steps < 100 {
-        reader.press(Key::Down, &asks);
-        steps += 1;
-    }
-    let replies = reader.press(Key::Yes, &asks);
-    assert_eq!(replies.first().map(|r| r.answer), Some(Answer::Once));
-    assert_eq!(
-        answered(&asks, &[Key::Esc]).len(),
-        1,
-        "refusing never waits"
-    );
 }
 
 #[test]

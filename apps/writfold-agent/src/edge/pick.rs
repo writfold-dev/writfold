@@ -42,6 +42,7 @@ pub struct Shared {
     mail_refused: AtomicBool,
     /// The decision box is open and armed: it has the keys (#551).
     boxed: AtomicBool,
+    long: AtomicBool,
     /// The box's focus is on its typed row: letters are text there.
     typing: AtomicBool,
     /// The rewind list is open: it has the keys (#454).
@@ -124,6 +125,16 @@ impl Shared {
 
     pub fn return_terminal(&self) {
         self.lent.store(false, Ordering::SeqCst);
+    }
+
+    /// The box's command is longer than its window, or not.
+    pub fn set_long(&self, long: bool) {
+        self.long.store(long, Ordering::Relaxed);
+    }
+
+    /// Whether the wheel is the box's command's.
+    pub fn long(&self) -> bool {
+        self.long.load(Ordering::Relaxed) && self.boxed()
     }
 
     /// The decision box has the keys, or not; and whether it is typing.
@@ -347,6 +358,8 @@ pub fn decide(key: &KeyEvent, typing: bool) -> Option<decide::Key> {
         KeyCode::Enter => Some(Box::Enter),
         KeyCode::Up => Some(Box::Up),
         KeyCode::Down => Some(Box::Down),
+        KeyCode::PageUp => Some(Box::PageUp),
+        KeyCode::PageDown => Some(Box::PageDown),
         KeyCode::Left => Some(Box::Left),
         KeyCode::Right => Some(Box::Right),
         KeyCode::Tab => Some(Box::Next),
