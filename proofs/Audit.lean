@@ -28,6 +28,10 @@ def claims : List Name := [
   -- One authority (#1291, #1349)
   ``Calculus.Authority.strength_le,
   ``Calculus.Authority.wordAt_strength,
+  ``Calculus.Authority.fold_spec,
+  ``Calculus.Authority.found_word,
+  ``Calculus.Authority.top_sends,
+  ``Calculus.Authority.would_holds,
   ``Calculus.Authority.top_mode,
   ``Calculus.Authority.made_hold,
   ``Calculus.Authority.own_file_stops_short,
