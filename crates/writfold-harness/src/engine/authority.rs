@@ -55,10 +55,10 @@ fn said(reach: Reach, standing: Standing) -> Vec<Said> {
         Standing::Ask => Word::Ask,
         Standing::Off => Word::No,
     };
-    let acts = match act {
-        Act::Publish => vec![Act::Publish, Act::Push],
-        act => vec![act],
-    };
+    let mut acts = vec![act];
+    if act == Act::Publish {
+        acts.push(Act::Push);
+    }
     let one = |act| {
         let scope = Scope {
             act: Some(act),
