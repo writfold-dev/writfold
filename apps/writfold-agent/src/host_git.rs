@@ -320,13 +320,68 @@ fn an_overlap_or_an_unprotected_place_is_not_adopted() -> TestResult {
 }
 
 #[test]
-fn a_session_with_no_record_is_told_why() -> TestResult {
-    let place = place("old")?;
-    plain(&place.tree, &["init", "-q"])?;
+fn a_session_with_no_record_keeps_an_ordinary_repository() -> TestResult {
+    let place = place("ordinary")?;
+    plain(&place.tree, &["init", "-q", "-b", "main"])?;
+    plain(&place.tree, &["commit", "-q", "--allow-empty", "-m", "one"])?;
+    for (key, value) in [
+        ("remote.origin.url", "git@example.invalid:o/r.git"),
+        ("remote.origin.fetch", "+refs/heads/*:refs/remotes/origin/*"),
+        ("branch.main.remote", "origin"),
+        ("branch.main.merge", "refs/heads/main"),
+        ("user.name", "t"),
+    ] {
+        plain(&place.tree, &["config", key, value])?;
+    }
     session(&place, &place.tree, true)?;
-    let why = host::refused(&place.tree).ok_or("trusted")?;
-    assert!(why.contains("kept no record"), "{why}");
+    assert_eq!(host::refused(&place.tree), None);
+    // Recorded, so it is the same at the next resume.
+    session(&place, &place.tree, true)?;
+    assert_eq!(host::refused(&place.tree), None);
+    // A linked worktree of it, as Git makes one, is ordinary too.
+    let side = place.tree.with_file_name("side");
+    plain(&place.tree, &["worktree", "add", "-q", "../side"])?;
+    session(&place, &side, true)?;
+    assert_eq!(host::refused(&side), None);
     Ok(())
+}
+
+#[test]
+fn a_session_with_no_record_is_told_why() -> TestResult {
+    for (name, key, value) in [
+        ("key", "core.sshCommand", "true"),
+        ("include", "include.path", "../x"),
+        ("worktree", "extensions.worktreeConfig", "true"),
+    ] {
+        let place = place(&format!("old-{name}"))?;
+        plain(&place.tree, &["init", "-q"])?;
+        plain(&place.tree, &["config", key, value])?;
+        if name == "worktree" {
+            plain(
+                &place.tree,
+                &["config", "--worktree", "filter.x.clean", "true"],
+            )?;
+        }
+        refused_as_unrecorded(&place).map_err(|why| format!("{name}: {why}"))?;
+    }
+    // A worktree's own configuration, though nothing says Git reads it.
+    let place = place("old-own")?;
+    plain(&place.tree, &["init", "-q"])?;
+    std::fs::write(
+        place.tree.join(".git/config.worktree"),
+        "[filter \"x\"]\n\tclean = true\n",
+    )
+    .map_err(text)?;
+    refused_as_unrecorded(&place)
+}
+
+fn refused_as_unrecorded(place: &Place) -> TestResult {
+    session(place, &place.tree, true)?;
+    let why = host::refused(&place.tree).ok_or("trusted")?;
+    match why.contains("kept no record") {
+        true => Ok(()),
+        false => Err(why),
+    }
 }
 
 /// The status line and `read`'s pin run no program from the work tree, even
