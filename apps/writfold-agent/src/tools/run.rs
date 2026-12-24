@@ -109,6 +109,7 @@ impl Run {
         let approved = Approved {
             write: answered,
             network: answered || (cleared && held.network),
+            // A folder to write beyond the tree is a write too.
             folders: answered || (cleared && (want.folders.is_empty() || held.write)),
             outside: answered || (cleared && held.write && held.network),
         };

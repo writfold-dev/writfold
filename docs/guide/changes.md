@@ -8,13 +8,16 @@ This page is for someone pinned to one release who wants to upgrade on purpose. 
 
 A line marked **fix** changed an answer that was wrong; anything depending on the old answer was depending on the fault.
 
-## Unreleased
+## v0.6.0-dev.91
+
+Install with one command, sign in on a screen of its own, and name files in the prompt with `@`. Commands that are stopped no longer hang a session, and a child runs commands only with its own rights. Everything of v0.6.0-dev.90.1 to 90.5 is in this version.
 
 ### Check these before you upgrade
 
 - **The installer's default is now the whole of Writfold.** With no flags it installs `writfold` and the harness. To install `writfold` alone, pass `--core`. Running it again over an install that has `writfold` alone adds the harness. It asks no "Proceed?" question, an update asks nothing, and a run with nothing to do downloads nothing. `--agent` is still accepted and does nothing. `--plugin` with no `claude` on your `PATH` now exits 1 ([#1151](https://github.com/writfold-dev/writfold/issues/1151), [#1152](https://github.com/writfold-dev/writfold/issues/1152)).
 - **Scripts that use `--prompt`: they can no longer continue a session you opened.** Such a turn continues only a session that no person has opened. For any other it stops with exit 2 and tells you to start a new one. A script that relied on your approvals in that session no longer has them. A bare `--resume` stays on its own side: yours opens your last session, a program's opens its own. `/resume` marks a program's session `(by a program)`, and once you open one, no program continues it. `--prompt /usage` still reads any session and writes nothing ([#1071](https://github.com/writfold-dev/writfold/issues/1071), [#1072](https://github.com/writfold-dev/writfold/issues/1072)).
 - **fix: a child now runs commands with its own rights only.** A child without write could write with `run {"write": true}`, and an agent without the network could reach it under a standing approval. Both are refused. A gate's declared network follows the same rule. If a child of yours is meant to write, give it write ([#1202](https://github.com/writfold-dev/writfold/issues/1202)).
+- **fix: a standing that covers folders no longer gives an agent without write a folder to write.** Such a child could write outside the work tree under it. It now asks you, and only your yes to that call counts ([#1202](https://github.com/writfold-dev/writfold/issues/1202)).
 - **The first start in a project asks once for the tools it needs.** One box names every folder, and one yes lets Rust and Python commands build and test, and `npm` installed under your home run. A node that loads libraries from its own folder does not run yet ([#1112](https://github.com/writfold-dev/writfold/issues/1112)). `esc` asks again next time ([#1062](https://github.com/writfold-dev/writfold/issues/1062)).
 
 ### New
@@ -37,6 +40,7 @@ A line marked **fix** changed an answer that was wrong; anything depending on th
 - **fix: a finished call no longer says it is running.** Each call shows how it ended as soon as it ends ([#1171](https://github.com/writfold-dev/writfold/issues/1171)).
 - **fix: the output pager (Ctrl+O) could keep missing the last lines of a turn** until you pressed a key.
 - **Builds in the sandbox work with more setups.** A shown cargo registry is enough for `cargo build --offline` without `~/.cargo` and its tokens, a toolchain with its own compiler can link, and a program that loads libraries from beside its folder starts ([#1062](https://github.com/writfold-dev/writfold/issues/1062)).
+- **fix: a long command is no longer dim from the middle of its first row.** A command that wrapped was dimmed from the last `)` of the first row on, and plain again below. It is now drawn in one tone, and only what follows the command is dim ([#1308](https://github.com/writfold-dev/writfold/issues/1308)).
 - **fix: a double or triple click is no longer missed on a busy machine** ([#1143](https://github.com/writfold-dev/writfold/issues/1143)).
 - **fix: an `http` base address could pass for one on this machine.** `http://localhost:1@example.com` was read as `localhost`, so a key would have gone unencrypted to `example.com`. Only your own environment could set such an address ([#1119](https://github.com/writfold-dev/writfold/issues/1119)).
 
