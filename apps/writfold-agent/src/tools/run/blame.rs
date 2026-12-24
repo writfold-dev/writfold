@@ -30,10 +30,15 @@ pub(super) type Before = (PathBuf, Arc<inventory::Inventory>);
 /// One command's changes over two places, judged as one: the worse word
 /// stands, and counts add up.
 fn worse(one: Attribution, other: Attribution) -> Attribution {
-    use Attribution::{Changed, Clean, Unknown, Violation};
+    use Attribution::{Beside, Changed, Clean, Unknown, Violation};
     match (one, other) {
         (Violation, _) | (_, Violation) => Violation,
         (Unknown, _) | (_, Unknown) => Unknown,
+        // Under a command that was not contained nothing is its own.
+        (Beside(a), Beside(b) | Changed(b)) | (Changed(a), Beside(b)) => {
+            Beside(a.saturating_add(b))
+        }
+        (Beside(n), Clean) | (Clean, Beside(n)) => Beside(n),
         (Changed(a), Changed(b)) => Changed(a.saturating_add(b)),
         (Changed(n), Clean) | (Clean, Changed(n)) => Changed(n),
         (Clean, Clean) => Clean,
@@ -49,6 +54,15 @@ pub(super) struct Mounts<'a> {
     pub write: bool,
     /// The folders it asked to write by name.
     pub folders: &'a [PathBuf],
+}
+
+impl Mounts<'_> {
+    fn ran(&self) -> Ran {
+        match self.contained {
+            true => Ran::Contained,
+            false => Ran::Open,
+        }
+    }
 }
 
 /// Whether the reserved `path` was bound read-only: the sandbox binds only
@@ -132,7 +146,8 @@ impl Run {
         let (own, elsewhere): (Vec<PathBuf>, Vec<PathBuf>) = (paths(own), paths(elsewhere));
         let unowned = cached && !own.is_empty();
         let mut exact = before.complete && after.complete && !cut && !unowned;
-        let judged = |places: &[Landed], exact| attribute(places, exact, at.write, at.contained);
+        let ran = at.ran();
+        let judged = |places: &[Landed], exact| attribute(places, exact, at.write, ran);
         let mut attributed = match unowned {
             true => judged(&[], false),
             false => judged(&places, exact),
@@ -235,7 +250,7 @@ impl Run {
             }
         }
         Beside {
-            attributed: attribute(&places, exact, at.write, at.contained).own,
+            attributed: attribute(&places, exact, at.write, at.ran()).own,
             own,
             elsewhere,
             exact,

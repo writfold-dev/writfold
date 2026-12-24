@@ -147,6 +147,15 @@ struct Options {
     /// session).
     #[arg(long)]
     no_instructions: bool,
+    /// Start in this mode: how much you are asked. `confirm` asks before
+    /// every change, `auto` beyond the work tree, `flow` to leave the
+    /// sandbox.
+    #[arg(long, value_name = "NAME", value_parser = ["confirm", "auto", "flow", "open"], conflicts_with = "open")]
+    mode: Option<String>,
+    /// Start with no sandbox and no questions: commands run as you, with your
+    /// files, network and sign-ins.
+    #[arg(long)]
+    open: bool,
     /// Go on with an earlier session of this work tree: the one named, or
     /// the last one. `/resume` in a session lists them.
     #[arg(long, value_name = "ID", num_args = 0..=1, conflicts_with_all = ["session", "script", "once", "demo"])]
@@ -158,6 +167,16 @@ struct Options {
     /// The session ID the ledger is kept under (default: a new one).
     #[arg(long)]
     session: Option<String>,
+}
+
+impl Options {
+    /// The mode the command line asks for, if any.
+    fn asked_mode(&self) -> Option<writfold_core::native::approval::Mode> {
+        match self.open {
+            true => Some(writfold_core::native::approval::Mode::Open),
+            false => self.mode.as_deref().and_then(roots::modes::named),
+        }
+    }
 }
 
 fn main() -> ExitCode {

@@ -1,7 +1,7 @@
 //! A permission's tab: who asks, the whole command, what it reaches, why,
 //! then Yes, No, Other, and apart from them what is wider than this call.
 use super::{
-    Box, Draft, WINDOW,
+    Box, Draft,
     draft::{Row, offers_folders, wider},
     facts,
     paint::Page,
@@ -60,7 +60,8 @@ fn title(ask: &AskRow, who: &str, main: bool, page: &mut Page) {
 fn command(draft: &Draft, ask: &AskRow, page: &mut Page) {
     let all = rows(ask, page.room);
     let shell = ask.detail.change.is_empty() && ask.detail.commit.is_none();
-    let shown = all.iter().enumerate().skip(draft.scroll).take(WINDOW);
+    let window = draft.window;
+    let shown = all.iter().enumerate().skip(draft.scroll).take(window);
     for (index, row) in shown {
         let (tone, lead) = match row {
             _ if row.wrapped => (Tone::Faint, "┆ "),
@@ -75,18 +76,11 @@ fn command(draft: &Draft, ask: &AskRow, page: &mut Page) {
         }
         page.push(line);
     }
-    if all.len() > WINDOW {
-        let end = draft.scroll.saturating_add(WINDOW).min(all.len());
+    if all.len() > window {
+        let end = draft.scroll.saturating_add(window).min(all.len());
         let from = draft.scroll.saturating_add(1);
-        let more = if draft.seen_end {
-            format!("  rows {from}-{end} of {}", all.len())
-        } else {
-            format!(
-                "  rows {from}-{end} of {}: ↓ shows the rest before you can allow it",
-                all.len()
-            )
-        };
-        for row in facts::words(more.trim_start(), page.width(2), page.room.measure) {
+        let more = format!("rows {from}-{end} of {}", all.len());
+        for row in facts::words(&more, page.width(2), page.room.measure) {
             page.row(&[(Tone::Dim, "  "), (Tone::Dim, &row)]);
         }
     }
@@ -138,7 +132,7 @@ fn choices(draft: &Draft, ask: &AskRow, page: &mut Page) {
     let can = if draft.seen_end {
         Tone::Good
     } else {
-        Tone::Dim
+        Tone::Warn
     };
     let yes = [(Tone::Dim, number.as_str()), (can, label.as_str())];
     let on = focused == Some(Row::Yes);
@@ -149,7 +143,15 @@ fn choices(draft: &Draft, ask: &AskRow, page: &mut Page) {
     );
     // The cells of short texts: nothing here saturates.
     let both = page.cells(once).saturating_add(page.cells(&grant));
-    if ticked == 0 {
+    if !draft.seen_end {
+        // Why Yes is off, and the key that goes on (#1309).
+        let next = draft.unshown().min(draft.window);
+        let says = format!(
+            "after the last row · PgDn shows {next} more of {}",
+            draft.total
+        );
+        page.choice_text(0, on, &yes, (Tone::Warn, &says));
+    } else if ticked == 0 {
         page.choice_text(0, on, &yes, (Tone::Dim, "run this call, once"));
     } else if both
         <= page.width((page.cells(&number).saturating_add(page.cells(&label))).saturating_add(2))
@@ -167,7 +169,6 @@ fn choices(draft: &Draft, ask: &AskRow, page: &mut Page) {
     other(draft, focused == Some(Row::Say), page);
     let folders = &ask.detail.offered;
     let branch = ask.detail.commit.as_ref().and_then(|c| c.branch.as_ref());
-    let work = &ask.detail.work;
     if !wider(ask) && !offers_folders(ask) && branch.is_none() {
         return;
     }
@@ -194,24 +195,30 @@ fn choices(draft: &Draft, ask: &AskRow, page: &mut Page) {
         at = at.saturating_add(1);
     }
     if offers_folders(ask) {
-        let on = focused == Some(Row::Folders);
-        let listed = |paths: &[String]| {
-            let paths: Vec<String> = paths.iter().map(|path| text::escape(path)).collect();
-            paths.join(" ")
-        };
-        let shows = format!("show read-only: {}", listed(folders));
-        let (name, covers) = if work.is_empty() {
-            ("These folders  ", shows)
-        } else if folders.is_empty() {
-            ("Work in this folder  ", listed(work))
-        } else {
-            (
-                "Work in this folder  ",
-                format!("{} · {shows}", listed(work)),
-            )
-        };
-        checkbox((at, draft.folders, on), (name, &covers), page);
+        folders_box(draft, ask, at, page);
     }
+}
+
+/// The box that keeps folders: shown read-only, or to work in (#1293).
+fn folders_box(draft: &Draft, ask: &AskRow, at: usize, page: &mut Page) {
+    let on = draft.row(ask) == Some(Row::Folders);
+    let listed = |paths: &[String]| {
+        let paths: Vec<String> = paths.iter().map(|path| text::escape(path)).collect();
+        paths.join(" ")
+    };
+    let (folders, work) = (&ask.detail.offered, &ask.detail.work);
+    let shows = format!("show read-only: {}", listed(folders));
+    let (name, covers) = if work.is_empty() {
+        ("These folders  ", shows)
+    } else if folders.is_empty() {
+        ("Work in this folder  ", listed(work))
+    } else {
+        (
+            "Work in this folder  ",
+            format!("{} · {shows}", listed(work)),
+        )
+    };
+    checkbox((at, draft.folders, on), (name, &covers), page);
 }
 
 fn checkbox((at, ticked, on): (usize, bool, bool), (name, covers): (&str, &str), page: &mut Page) {

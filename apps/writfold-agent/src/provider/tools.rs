@@ -123,7 +123,7 @@ fn session_tools() -> Vec<Value> {
         ),
         function(
             "run",
-            "Run one shell command in the work tree, contained by namespaces, a read-only file system and a system-call filter. The machine's services (docker, a session bus, a key agent) are not reachable inside; a command that needs one runs `outside`. A command's exit is not a gate result: gates run with `kb gate run`.",
+            "Run one shell command in the work tree, read by `sh`, not Bash (no `{a,b}`, `[[ ]]` or arrays; `bash -c` where Bash is wanted and installed). It is contained by namespaces, a read-only file system and a system-call filter. Inside the sandbox `~` and `$HOME` are an empty scratch folder, so name a folder by its full path. The machine's services (docker, a session bus, a key agent) are not reachable inside; a command that needs one runs `outside`. A command's exit is not a gate result: gates run with `kb gate run`.",
             &json!({"command": text("the command line"),
                     "write": {"description": "true: change the work tree; or a list of folders to change beyond it (a work folder the operator added needs no why)",
                               "anyOf": [{"type": "boolean"}, {"type": "array", "items": {"type": "string"}}]},

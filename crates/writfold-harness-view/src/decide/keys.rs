@@ -69,6 +69,9 @@ impl Box {
             }
             Key::Up
             | Key::Down
+            | Key::PageDown
+            | Key::PageUp
+            | Key::Wheel(_)
             | Key::Left
             | Key::Right
             | Key::Digit(_)
@@ -111,11 +114,13 @@ impl Box {
         let Some(draft) = self.draft_mut() else {
             return Vec::new();
         };
-        if !sure && (held || careful(ask)) {
-            draft.focus = 0;
+        // A yes over rows not read shows the next of them (#1309).
+        if !draft.seen_end && (sure || !held) {
+            self.page(true);
             return Vec::new();
         }
-        if !draft.seen_end {
+        if !sure && (held || careful(ask)) {
+            draft.focus = 0;
             return Vec::new();
         }
         let reply = draft.yes(ask);
@@ -172,8 +177,9 @@ impl Box {
             Key::No => return self.no(ask, false),
             Key::Yes => return self.yes(ask, false),
             Key::Enter => return self.confirm(ask),
-            Key::Up if !draft.seen_end => draft.scrolled(-1),
-            Key::Down if !draft.seen_end => draft.scrolled(1),
+            Key::PageDown => self.page(true),
+            Key::PageUp => self.page(false),
+            Key::Wheel(down) => self.roll(down),
             Key::Up => draft.focus = draft.focus.saturating_sub(1),
             Key::Down => draft.focus = draft.focus.saturating_add(1).min(last),
             Key::Other => draft.focus = 2,
@@ -187,6 +193,7 @@ impl Box {
             Key::Backspace if typing => {
                 draft.typed.pop();
             }
+            Key::Char(' ') => self.page(true),
             Key::Digit(n) if !typing => {
                 let Some((at, row)) = digit(n).and_then(|at| Some((at, *rows.get(at)?))) else {
                     return Vec::new();
@@ -318,7 +325,10 @@ impl Box {
                     _ => {}
                 }
             }
-            Key::Left
+            Key::PageDown
+            | Key::PageUp
+            | Key::Wheel(_)
+            | Key::Left
             | Key::Right
             | Key::Next
             | Key::Prev
@@ -352,20 +362,18 @@ impl Box {
 
     fn review_key(&mut self, key: Key) -> Vec<Reply> {
         match key {
-            // Down goes to the last row and then to the second choice; Up
-            // comes back the same way, so what was read can be read again.
-            Key::Down if self.review_scroll < self.review_max => {
-                self.review_scroll = self.review_scroll.saturating_add(1);
-            }
             Key::Down => self.review_focus = 1,
-            Key::Up if self.review_focus == 1 => self.review_focus = 0,
-            Key::Up => self.review_scroll = self.review_scroll.saturating_sub(1),
+            Key::Up => self.review_focus = 0,
+            Key::PageDown | Key::Char(' ') => self.page_review(true, self.review_window),
+            Key::PageUp => self.page_review(false, self.review_window),
+            Key::Wheel(down) => self.page_review(down, 1),
             Key::Esc => self.back(),
             Key::Digit(n) if self.held => self.review_focus = usize::from(n == 2),
             Key::Digit(1) if self.review_end => return self.submit(),
             Key::Digit(2) => self.back(),
             Key::Enter if self.review_focus == 1 => self.back(),
             Key::Enter if self.review_end => return self.submit(),
+            Key::Digit(1) | Key::Enter => self.page_review(true, self.review_window),
             Key::Click(at) if at < 2 => {
                 if self.review_focus != at {
                     self.review_focus = at;
@@ -380,7 +388,6 @@ impl Box {
             | Key::Next
             | Key::Prev
             | Key::Digit(_)
-            | Key::Enter
             | Key::Yes
             | Key::No
             | Key::Other

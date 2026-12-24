@@ -6,8 +6,8 @@
  :ffffdddddddddddddddddddddddddddddddddddddddddddd
  |  ⎿ not signed in · /login
  :ffffwwwwwwwwwwwwwwwwwwwwww
- |  ⎿ /help for commands · shift+tab asks before each change
- :ffffdddddddddddddddddddddddddddddddddddddddddddddddddddddd
+ |  ⎿ /help for commands · shift+tab changes how much you are asked
+ :ffffddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
  |
 == live (0 rows)
 == pager (4 rows)
@@ -17,29 +17,33 @@
  :ffffdddddddddddddddddddddddddddddddddddddddddddd
  |  ⎿ not signed in · /login
  :ffffwwwwwwwwwwwwwwwwwwwwww
- |  ⎿ /help for commands · shift+tab asks before each change
- :ffffdddddddddddddddddddddddddddddddddddddddddddddddddddddd
+ |  ⎿ /help for commands · shift+tab changes how much you are asked
+ :ffffddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
 ######## 60
-== scrollback (5 rows)
+== scrollback (6 rows)
  |◆ Writfold 0.6.0
  :hh
  |  ⎿ gpt-6.3-astra · ~/work/ledgerlite · fix/sign
  :ffffdddddddddddddddddddddddddddddddddddddddddddd
  |  ⎿ not signed in · /login
  :ffffwwwwwwwwwwwwwwwwwwwwww
- |  ⎿ /help for commands · shift+tab asks before each change
- :ffffdddddddddddddddddddddddddddddddddddddddddddddddddddddd
+ |  ⎿ /help for commands · shift+tab changes how much you are
+ :ffffddddddddddddddddddddddddddddddddddddddddddddddddddddddd
+ |    asked
+ :ffffddddd
  |
 == live (0 rows)
-== pager (4 rows)
+== pager (5 rows)
  |◆ Writfold 0.6.0
  :hh
  |  ⎿ gpt-6.3-astra · ~/work/ledgerlite · fix/sign
  :ffffdddddddddddddddddddddddddddddddddddddddddddd
  |  ⎿ not signed in · /login
  :ffffwwwwwwwwwwwwwwwwwwwwww
- |  ⎿ /help for commands · shift+tab asks before each change
- :ffffdddddddddddddddddddddddddddddddddddddddddddddddddddddd
+ |  ⎿ /help for commands · shift+tab changes how much you are
+ :ffffddddddddddddddddddddddddddddddddddddddddddddddddddddddd
+ |    asked
+ :ffffddddd
 ######## ascii
 == scrollback (5 rows)
  |+ Writfold 0.6.0
@@ -48,8 +52,8 @@
  :ffffdddddddddddddddddddddddddddddddddddddddddddd
  |  | not signed in - /login
  :ffffwwwwwwwwwwwwwwwwwwwwww
- |  | /help for commands - shift+tab asks before each change
- :ffffdddddddddddddddddddddddddddddddddddddddddddddddddddddd
+ |  | /help for commands - shift+tab changes how much you are asked
+ :ffffddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
  |
 == live (0 rows)
 == pager (4 rows)
@@ -59,5 +63,5 @@
  :ffffdddddddddddddddddddddddddddddddddddddddddddd
  |  | not signed in - /login
  :ffffwwwwwwwwwwwwwwwwwwwwww
- |  | /help for commands - shift+tab asks before each change
- :ffffdddddddddddddddddddddddddddddddddddddddddddddddddddddd
+ |  | /help for commands - shift+tab changes how much you are asked
+ :ffffddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd

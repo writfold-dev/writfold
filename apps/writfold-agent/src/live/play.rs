@@ -30,6 +30,7 @@ use writfold_harness_view::{
 };
 
 mod events;
+mod modes;
 mod starting;
 
 pub(crate) use events::answer_event;
@@ -281,17 +282,14 @@ impl Table<'_> {
                 Step::Slash(Command::Work(words)) => tell(live, Msg::Work(words)),
                 Step::Login => signin.open(present),
                 Step::Offer(choice) => first.answer(choice, (present, &mut scene), live),
+                step @ (Step::Slash(Command::Mode(_)) | Step::Opened(_)) => {
+                    modes::step(step, present, (&mut scene, live));
+                }
                 step @ (Step::Slash(Command::Report(_)) | Step::Report(_)) => {
                     reports.step(step, (present, self.screen), (&mut scene, live, busy));
                 }
                 Step::Auth(task) => signin.task(task, present, live),
-                Step::Quit => {
-                    // Leaving does not wait for the turn: it is stopped.
-                    if busy {
-                        stop(live, &scene, AgentId::MAIN);
-                    }
-                    return Ok(Next::Leave);
-                }
+                Step::Quit => return Ok(leave(live, &scene, busy)),
                 Step::Allow { id, on } => catalogue.allow(present, (&id, on), &scene, live),
                 Step::Slash(Command::Model(choice, force)) => {
                     model(choice, force, (present, &mut scene), live);
@@ -337,11 +335,19 @@ fn open_next(
     // choice is in its journal.
     let model = scene.model.as_ref().unwrap_or(&present.models.used);
     Ok(Opening {
-        confirm: run.is_none() && scene.confirm,
+        confirm: run.is_none() && scene.mode_in_force() == Mode::Confirm,
         session,
         run,
         model: model.clone(),
     })
+}
+
+/// Leaving does not wait for the turn: it is stopped.
+fn leave(live: &Live, scene: &Scene, busy: bool) -> Next {
+    if busy {
+        stop(live, scene, AgentId::MAIN);
+    }
+    Next::Leave
 }
 
 /// A step the engine takes.
@@ -374,6 +380,7 @@ fn act(step: Step, live: &Live, scene: &Scene) {
         | Step::Allow { .. }
         | Step::Report(_)
         | Step::Offer(_)
+        | Step::Opened(_)
         | Step::Quit => return,
     };
     send(live, event);

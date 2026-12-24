@@ -36,12 +36,15 @@ pub enum Tone {
     Slant,
     /// The open tab of a decision box, on its own fill, with its padding.
     TabOpen,
-    /// A tab with no answer yet, and Review.
+    /// A tab with no answer yet, and Review; the mode `flow`.
     TabWait,
     /// A tab whose answer is a kept yes, or an answered question.
     TabYes,
     /// A tab whose answer is a kept no.
     TabNo,
+    /// The mode without a sandbox, on the warning colour: nothing else has
+    /// this fill.
+    ModeOpen,
 }
 
 /// The background a whole row is painted on.

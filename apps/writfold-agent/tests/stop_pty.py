@@ -167,6 +167,8 @@ def allow(word):
 wait_status('auto')
 # The prompt takes keys once a mode change is seen.
 tmux('send-keys', 'BTab')
+time.sleep(0.6)
+tmux('send-keys', 'BTab')
 wait_status('confirm')
 tmux('send-keys', 'BTab')
 wait_status('auto')

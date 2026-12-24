@@ -57,6 +57,14 @@ pub(super) fn report(
             text.push_str(&format!("{}: {listed}\n", files.words()));
             did.push(files);
         }
+        // Not contained: nothing tells its writes from another program's
+        // (#1311), so they are told and nobody is blamed.
+        Attribution::Beside(_) => {
+            text.push_str(&format!(
+                "changed while it ran, by it or by another program: {listed} (it was not contained)\n"
+            ));
+            did.push(Did::Unattributed);
+        }
         Attribution::Unknown => {
             text.push_str(&observed.why.lines(told));
             did.push(Did::Unknown);

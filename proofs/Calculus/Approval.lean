@@ -24,14 +24,16 @@ inductive Standing where
   | held | ask | off
   deriving DecidableEq
 
+/-- From the mode that asks most to the one that asks nothing. -/
 inductive Mode where
-  | auto | confirm
+  | confirm | auto | flow | open
   deriving DecidableEq
 
 /-- Reading; changing the work tree inside the sandbox; one local commit
-made by the host; anything further that stays contained; anything outside. -/
+made by the host; anything further that stays contained; anything outside;
+a push to a default or protected branch, or a forced one. -/
 inductive Class where
-  | observe | change | commit | reach | outside
+  | observe | change | commit | reach | outside | guarded
   deriving DecidableEq
 
 inductive Answer where
@@ -62,13 +64,45 @@ def Standing.decision : Standing → Decision
   | .ask => .ask
   | .off => .deny
 
-/-- The effective standing: a mode may add a question, never remove one. -/
-def standing (m : Mode) (c : Class) (declared : Standing) : Standing :=
-  match c, m, declared with
-  | .outside, _, .held => .ask
-  | .change, .confirm, .held => .ask
-  | .commit, .confirm, .held => .ask
-  | _, _, s => s
+/-- A sandboxed mode's word where no file says one. -/
+def unsaid (m : Mode) (c : Class) : Standing :=
+  match c, m with
+  | .observe, _ => .held
+  | .change, .auto => .held
+  | .change, .flow => .held
+  | .commit, .flow => .held
+  | _, _ => .ask
+
+/-- The effective standing of what the files say, `none` where neither
+says a word. -/
+def standing (m : Mode) (c : Class) (declared : Option Standing) : Standing :=
+  match m, declared with
+  | _, some .off => .off
+  | .open, _ => .held
+  | _, some .ask => .ask
+  | _, some .held =>
+    match c, m with
+    | .outside, _ => .ask
+    | .guarded, _ => .ask
+    | .change, .confirm => .ask
+    | .commit, .confirm => .ask
+    | _, _ => .held
+  | _, none => unsaid m c
+
+/-- What the files say of an effect: the stricter where both speak, the one
+that speaks where only one does. -/
+def worded (project operator : Option Standing) : Option Standing :=
+  match project, operator with
+  | none, w => w
+  | some p, none => some p
+  | some p, some o => some (effective p o)
+
+/-- How loose a mode is. -/
+def Mode.rank : Mode → Nat
+  | .confirm => 0
+  | .auto => 1
+  | .flow => 2
+  | .open => 3
 
 /-- With no operator present a question is a deny. -/
 def hold (d : Decision) (present : Bool) : Decision :=
@@ -169,23 +203,72 @@ def metAfter (met : Bool) (_ : Option Answer) : Bool := met
 
 /-! ## Standing and need -/
 
-/-- In auto mode an effect inside the sandbox keeps its declared standing. -/
-theorem auto_is_standing (c : Class) (s : Standing) (h : c ≠ .outside) :
-    standing .auto c s = s := by
+/-- In auto mode an effect inside the sandbox keeps the standing a file
+declares. -/
+theorem auto_is_standing (c : Class) (s : Standing) (h : c ≠ .outside) (g : c ≠ .guarded) :
+    standing .auto c (some s) = s := by
   cases c <;> cases s <;> simp_all [standing]
 
-/-- A mode can only add questions. -/
-theorem mode_never_loosens (m : Mode) (c : Class) (s : Standing) :
-    Decision.join s.decision (standing m c s).decision = (standing m c s).decision := by
-  cases m <;> cases c <;> cases s <;> rfl
+/-- What passes in one mode passes in every looser one: a looser mode's
+standing is never the stricter. -/
+theorem mode_monotone (tighter looser : Mode) (c : Class) (d : Option Standing)
+    (h : tighter.rank ≤ looser.rank) :
+    (standing looser c d).rank ≤ (standing tighter c d).rank := by
+  rcases d with _ | s <;> (try cases s) <;> cases tighter <;> cases looser <;> cases c <;>
+    revert h <;> decide
 
-/-- Confirm mode asks about a commit that is held. -/
-theorem confirm_asks_commit : standing .confirm .commit .held = .ask := rfl
+/-- Confirm mode asks about a commit, whatever a file that holds it says. -/
+theorem confirm_asks_commit (d : Option Standing) : standing .confirm .commit d ≠ .held := by
+  rcases d with _ | s <;> (try cases s) <;> decide
 
-/-- `outside` is never held. -/
-theorem outside_always_asks (m : Mode) (s : Standing) :
-    (standing m .outside s).decision ≠ .pass := by
-  cases m <;> cases s <;> simp [standing, Standing.decision]
+/-- What a file turns off is off in every mode. -/
+theorem off_stays_off (m : Mode) (c : Class) : standing m c (some .off) = .off := by
+  cases m <;> rfl
+
+/-- What a file says is asked is asked in every mode but open. -/
+theorem ask_stays_ask (m : Mode) (c : Class) (h : m ≠ .open) :
+    standing m c (some .ask) = .ask := by
+  cases m <;> simp_all [standing]
+
+/-- Flow differs from auto only for a change and a commit. -/
+theorem flow_holds_only_contained (c : Class) (d : Option Standing)
+    (h : standing .flow c d ≠ standing .auto c d) : c = .change ∨ c = .commit := by
+  rcases d with _ | s <;> (try cases s) <;> cases c <;> revert h <;> decide
+
+/-- In no mode but open is anything further, the network among it, held
+unless a file says so. -/
+theorem network_needs_operator (m : Mode) (d : Option Standing)
+    (h : standing m .reach d = .held) : m = .open ∨ d = some .held := by
+  rcases d with _ | s <;> (try cases s) <;> cases m <;> revert h <;> decide
+
+/-- `outside` is held in open and in no other mode. -/
+theorem outside_always_asks (m : Mode) (d : Option Standing) (h : m ≠ .open) :
+    (standing m .outside d).decision ≠ .pass := by
+  rcases d with _ | s <;> (try cases s) <;> cases m <;> revert h <;> decide
+
+/-- A push to a default or protected branch, and a forced one, is asked in
+every mode but open. -/
+theorem protected_push_always_asks (m : Mode) (d : Option Standing) (h : m ≠ .open) :
+    (standing m .guarded d).decision ≠ .pass := by
+  rcases d with _ | s <;> (try cases s) <;> cases m <;> revert h <;> decide
+
+/-- Open asks nothing: only what a file turns off is not held. -/
+theorem open_holds_all_but_off (c : Class) (d : Option Standing) (h : d ≠ some .off) :
+    standing .open c d = .held := by
+  rcases d with _ | s <;> (try cases s) <;> simp_all [standing]
+
+/-- What a project's file says is heard, whatever the operator's says. -/
+theorem project_word_is_heard (m : Mode) (c : Class) (p : Standing) (o : Option Standing)
+    (h : p ≠ .held) : (standing m c (some p)).rank ≤ (standing m c (worded (some p) o)).rank := by
+  cases p <;> rcases o with _ | o <;> (try cases o) <;> cases m <;> cases c <;> revert h <;> decide
+
+/-- A project's word, which is never `held`, only narrows, whether or not
+the operator's file says a word. -/
+theorem project_word_only_narrows (m : Mode) (c : Class) (p o : Option Standing)
+    (h : p ≠ some .held) :
+    (standing m c o).rank ≤ (standing m c (worded p o)).rank := by
+  rcases p with _ | p <;> (try cases p) <;> rcases o with _ | o <;> (try cases o) <;>
+    cases m <;> cases c <;> revert h <;> decide
 
 /-- Whatever the project file says, the effective standing is at least as
 strict as the operator's and as the project's own, and is one of them. -/

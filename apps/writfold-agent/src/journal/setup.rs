@@ -1,5 +1,6 @@
 //! The host's configuration as a journal line (#456).
 use serde_json::{Value, json};
+use writfold_harness::standings::ModeSet;
 
 fn standing_word(standing: writfold_core::native::approval::Standing) -> &'static str {
     use writfold_core::native::approval::Standing;
@@ -23,9 +24,33 @@ pub(super) fn encode(setup: &writfold_harness::event::Setup) -> Value {
         "web_project": s.web_project,
         "servers": s.servers.iter().map(|x| json!([x.name, x.command])).collect::<Vec<_>>(),
         "never_outside": s.never_outside,
-        "confirm": s.confirm, "ask_wait_s": s.ask_wait_s,
+        "confirm": false, "ask_wait_s": s.ask_wait_s,
+        "modes": modes(&s.modes),
         "own_trees": setup.own_trees, "no_operator": setup.no_operator,
     })
+}
+
+fn modes(set: &ModeSet) -> Value {
+    json!({
+        "flag": set.flag.map(super::codec::mode_name),
+        "file": set.file.map(super::codec::mode_name),
+        "ceiling": super::codec::mode_name(set.ceiling),
+        "kept": set.kept,
+        "resumed": set.resumed,
+    })
+}
+
+/// A journal from before the four modes says nothing of them: its sitting
+/// goes on in the mode the journal reached.
+fn modes_of(v: &Value) -> ModeSet {
+    let mode = |key: &str| v[key].as_str().and_then(super::codec::mode_of);
+    ModeSet {
+        flag: mode("flag"),
+        file: mode("file"),
+        ceiling: mode("ceiling").unwrap_or(writfold_harness::event::Mode::Open),
+        kept: v["kept"].as_bool().unwrap_or(false),
+        resumed: v["resumed"].as_bool().unwrap_or(true),
+    }
 }
 
 fn standing_of(v: &Value, key: &str) -> Result<writfold_core::native::approval::Standing, String> {
@@ -90,7 +115,7 @@ pub(super) fn decode(v: &Value) -> Result<writfold_harness::event::Setup, String
             },
             servers,
             never_outside,
-            confirm: v["confirm"].as_bool().ok_or("configure: no confirm")?,
+            modes: modes_of(&v["modes"]),
             ask_wait_s: v["ask_wait_s"].as_u64(),
         },
         own_trees: v["own_trees"].as_bool().ok_or("configure: no own_trees")?,

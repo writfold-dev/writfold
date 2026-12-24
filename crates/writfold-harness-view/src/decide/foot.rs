@@ -18,6 +18,8 @@ pub enum Enter {
     Answer,
     /// Send or keep this many ticked options.
     Ticked(usize),
+    /// Show the next rows of the command: its Yes waits for them.
+    More,
     /// Send this many kept answers.
     Submit(usize),
     Back,
@@ -46,6 +48,8 @@ pub struct Deciding {
     pub no: bool,
     /// `o` goes to the typed words.
     pub other: bool,
+    /// Rows of the command are not read: `PgDn` shows them.
+    pub more: bool,
 }
 
 impl Deciding {
@@ -62,6 +66,7 @@ impl Deciding {
         yes: Some(false),
         no: true,
         other: true,
+        more: true,
     };
 }
 
@@ -81,7 +86,8 @@ fn question_enter(draft: &Draft, ask: &AskRow) -> Option<Enter> {
 
 fn permission_enter(draft: &Draft, ask: &AskRow) -> Option<Enter> {
     match draft.row(ask)? {
-        Row::Yes => draft.seen_end.then_some(Enter::Yes),
+        Row::Yes if draft.seen_end => Some(Enter::Yes),
+        Row::Yes => Some(Enter::More),
         Row::No => Some(Enter::No),
         Row::Say => Some(if draft.typed.trim().is_empty() {
             Enter::No
@@ -112,6 +118,7 @@ impl Box {
             yes: None,
             no: false,
             other: false,
+            more: false,
         };
         if self.open == Tab::Review {
             let ready = self.drafts.iter().filter(|d| d.kept.is_some()).count();
@@ -161,6 +168,7 @@ impl Box {
             yes: draft.seen_end.then_some(self.held || careful(ask)),
             no: true,
             other: !typing,
+            more: !draft.seen_end,
             ..base
         }
     }
