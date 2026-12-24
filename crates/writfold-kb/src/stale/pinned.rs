@@ -3,19 +3,22 @@
 //! the proved [`writfold_core::store::basis`] puts on the pin is judged
 //! at its own revision by [`writfold_core::store::pinned`], never at the
 //! store's head: one `cat-file --batch-check` for every cited commit and
-//! `rev:path`, and one `for-each-ref --contains` per distinct commit that
-//! is present. The rest of the store's citations are judged at head as for
+//! `rev:path`, and one walk that says which of the present commits no ref
+//! reaches, each of those confirmed with `for-each-ref --contains`. The rest of the store's citations are judged at head as for
 //! any repository.
 use super::{Checked, Cite, Verdict};
 use crate::error::Result;
 use crate::session::Session;
 use crate::store::{Freshness, Store};
 use crate::workspace::{CANCELLED, budgets};
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, HashSet};
 use std::path::{Path, PathBuf};
 use writfold_core::store::{self as kernel, AtPin, Basis, Commit};
 use writfold_core::verdict::Verdict as Kernel;
-use writfold_runtime::git::{GitExecutable, KbRepository, kb_anchored, kb_batch_check};
+use writfold_domain::GitObjectId;
+use writfold_runtime::git::{
+    GitExecutable, KbRepository, kb_anchored, kb_batch_check, kb_unreached,
+};
 
 /// A store's citations: the clone to read and those judged at head, or
 /// every citation answered when there is no clone to read.
@@ -81,6 +84,7 @@ pub fn check(
     dir: &Path,
     cites: &[Cite],
     members: &[usize],
+    together: bool,
 ) -> Result<Vec<(usize, Checked)>> {
     if super::repos::partial(dir) {
         // A partial clone may lack a cited blob that the store still holds.
@@ -118,6 +122,7 @@ pub fn check(
     }
     let answers = kb_batch_check(git, reads, &names, budgets()?, &CANCELLED)?;
     let mut anchored: BTreeMap<String, bool> = BTreeMap::new();
+    let unreached = unreached(git, reads, &answers, together)?;
     for (n, (index, rev)) in asked.iter().enumerate() {
         let commit = answers
             .get(2 * n)
@@ -130,7 +135,10 @@ pub fn check(
                 let reached = match anchored.get(rev) {
                     Some(known) => *known,
                     None => {
-                        let found = kb_anchored(git, reads, &id, budgets()?, &CANCELLED)?;
+                        let found = match &unreached {
+                            Some(listed) if !listed.contains(id.as_str()) => true,
+                            _ => kb_anchored(git, reads, &id, budgets()?, &CANCELLED)?,
+                        };
                         anchored.insert(rev.clone(), found);
                         found
                     }
@@ -157,6 +165,27 @@ pub fn check(
         out.push((*index, verdict(&commit, &at, rev)));
     }
     Ok(out)
+}
+
+/// The cited commits no ref reaches, from one walk; `None` when each is to
+/// be asked on its own. A commit the walk does not list is reached by a ref,
+/// and a listed one is asked on its own, which also settles a walk a skewed
+/// clock cut short.
+fn unreached(
+    git: &GitExecutable<'_>,
+    reads: KbRepository<'_>,
+    answers: &[Option<(GitObjectId, String)>],
+    together: bool,
+) -> Result<Option<HashSet<String>>> {
+    let present: Vec<GitObjectId> = (answers.iter().step_by(2).flatten())
+        .filter(|(_, kind)| kind == "commit")
+        .map(|(id, _)| id.clone())
+        .collect();
+    if !together || present.is_empty() {
+        return Ok(None);
+    }
+    let walked = kb_unreached(git, reads, &present, budgets()?, &CANCELLED);
+    Ok(walked.ok().map(|listed| listed.into_iter().collect()))
 }
 
 fn verdict(commit: &Commit, at: &AtPin, rev: &str) -> Checked {

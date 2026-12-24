@@ -46,7 +46,7 @@ The checker is found the way Git finds credential helpers: by name on `PATH`. Th
 
 ## Who runs it
 
-Only `writfold kb stale` (without `--offline` or `--cached`) runs the citation checks: one process per kind per run, with every token of that kind in one batch. This includes the stale part of `kb check`. Readers such as `gate status`, `gate cover`, `guard status`, guard rules, `why`, `brief`, the hooks and `proposals accept` use the verdict `stale` cached, or a newer usable committed receipt. A token `stale` has not checked yet reads `unverifiable: not-checked` there (unless a committed [check receipt](#sharing-verdicts-check-receipts) holds its verdict), so a gate cannot be covered by a citation nobody checked. The explicit `checker list` and `cite make --kind` operations start their checker for describe/make, not to refresh this verdict cache.
+Only `writfold kb stale` (without `--offline` or `--cached`) runs the citation checks: one process per kind per run, with every token of that kind in one batch ([side by side](#how-long-checking-takes)). This includes the stale part of `kb check`. Readers such as `gate status`, `gate cover`, `guard status`, guard rules, `why`, `brief`, the hooks and `proposals accept` use the verdict `stale` cached, or a newer usable committed receipt. A token `stale` has not checked yet reads `unverifiable: not-checked` there (unless a committed [check receipt](#sharing-verdicts-check-receipts) holds its verdict), so a gate cannot be covered by a citation nobody checked. The explicit `checker list` and `cite make --kind` operations start their checker for describe/make, not to refresh this verdict cache.
 
 `stale --cached` still checks Git-backed citations, but never starts an external checker or writes the `cite_checks` cache. It cannot be combined with `--offline`.
 
@@ -156,11 +156,25 @@ None of these failures can make a token fresh; each leaves the affected tokens `
 
 | What happened | Tokens affected |
 |---|---|
-| the deadline passed (60 s; `WRITFOLD_CHECKER_TIMEOUT` seconds overrides it), a non-zero exit, a signal | every token of the batch; the process group is stopped with TERM, then KILL, and nothing it started outlives it |
+| the checker's deadline passed (60 s; `WRITFOLD_CHECKER_TIMEOUT` seconds overrides it) or the bound for all checkers did, a non-zero exit, a signal | every token of the batch; the process group is stopped with TERM, then KILL, and nothing it started outlives it |
 | a line that is not a JSON object, has no `"v":1` or no string `id`, or answers an id never sent | every token of the batch |
 | `describe` speaks another protocol version, does not list the kind, or does not list `check` | every token of the batch |
 | no reply, more than one reply, an unknown status, `moved` without a valid range | that token |
 | a token whose `v=` is not in `token_versions` | that token, as `token-version (v=2; writfold-check-acme-src reads [1])` |
+
+### How long checking takes
+
+The checkers of different kinds run side by side, at most four processes at once. Kinds that name the same checker take turns, so one checker never runs twice at once. The Git verdicts are worked out meanwhile. The answer is the same in whatever order the checkers finish. `WRITFOLD_STALE_JOBS` (1 to 4) lowers the number; `1` makes `kb stale` run one process at a time, checkers first.
+
+All the checking of one `kb stale` has a bound too: `WRITFOLD_CHECKER_TOTAL_TIMEOUT` seconds (1 to 7200), by default twice the deadline of one checker, so 120 s. A checker still running then is stopped, and one not yet started is not started: its tokens are `unverifiable`, as after its own deadline. With the 2 s between TERM and KILL, the checking ends a few seconds after the bound at the latest.
+
+A note line names each checker asked:
+
+```text
+# note: checker acme-src (kind src): 12 tokens asked, 0.4 s, answered
+```
+
+It ends in `answered`, `timeout`, `failed` or `absent`. The seconds are the wall time of that checker's process and are recorded nowhere.
 
 ### Making a token: `cite make --kind`
 

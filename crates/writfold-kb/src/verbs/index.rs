@@ -10,6 +10,7 @@ use crate::index::{
 use crate::session::Session;
 use crate::tmpdir::Tmp;
 use counts::counted;
+use moved::{moved, unsettled};
 use rusqlite::{Connection, OptionalExtension};
 use std::path::Path;
 
@@ -321,22 +322,12 @@ fn tables(report: &Report, other: &'static str) -> Answer {
     answer
 }
 
-/// Say that a comparison claims nothing, if it moved.
-fn moved(moved: bool, answer: &mut Answer) -> bool {
-    if moved {
-        answer.partial = true;
-        answer.notes.push(
-            "the KB or the index moved while it was compared: nothing was replaced and nothing is claimed about the index; run it again".into(),
-        );
-    }
-    moved
-}
-
 fn render(report: &Report) -> Answer {
     let mut answer = tables(report, "rebuilt");
     answer.rows.push(trigram(&report.trigram));
     answer.rows.push(probes(&report.probes));
     if moved(report.moved, &mut answer) {
+        unsettled(&mut answer);
         return answer;
     }
     if let Some(difference) = report.first_difference() {
@@ -444,5 +435,6 @@ fn framed(
 #[cfg(test)]
 mod count_tests;
 mod counts;
+mod moved;
 #[cfg(test)]
 mod outside_tests;

@@ -118,6 +118,11 @@ fn an_edit_between_comparison_and_repair_replaces_nothing() -> TestResult {
         text.contains("moved while it was compared: nothing was replaced"),
         "{text}"
     );
+    // No row reads as damage: the tree moved under the comparison.
+    assert!(
+        text.contains("[moved]") && !text.contains("[differs]"),
+        "{text}"
+    );
     assert_eq!(
         marker(&index_file(&w)?)?,
         "corrupt",

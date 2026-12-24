@@ -10,10 +10,15 @@ A line marked **fix** changed an answer that was wrong; anything depending on th
 
 ## v0.6.0-dev.90.4
 
-The index holds each file's trigrams once, so it is smaller and takes less time to build and to refresh.
+The index holds each file's trigrams once, so it is smaller and takes less time to build and to refresh, and `kb stale` checks a KB with many cited repositories with far fewer processes.
+
+### Before you update
 
 - **The index has a new format. The first command after the update builds it once,** in each worktree.
 - **If many agents share a KB,** update every machine first, then build the index once in each worktree (`writfold kb index status`) before the agents start, so that no agent waits for it. A process of an older version does not read the new format; from v0.6.0-dev.90.3 each keeps to a file of its own and they no longer overwrite each other, so put v0.6.0-dev.90.3 or later on every machine.
+
+### Many agents on one KB
+
 - **The index can be built while agents edit the KB** ([#1238](https://github.com/writfold-dev/writfold/issues/1238)). Up to v0.6.0-dev.90.3 a build that ended on a KB that had changed meanwhile was thrown away and started again, three times at most, and then the command was refused with `the KB kept changing`. Now the finished build is brought up to date in its own file: the files that changed since it began are read again, as in any refresh, and the build is put in place if the KB held still for that one refresh. The answer says `index=rebuilt`. Only if the KB changed again during each of five such refreshes is the command refused, after one build and not three, with `the KB kept changing while its index was built: it changed again during each of 5 refreshes of the build`: run it again. You no longer need a quiet moment to build the index, to run `writfold kb index rebuild`, or to let a damaged index be rebuilt.
 - **A command is no longer refused with `the KB kept changing` when there is an index to answer from.** A refresh stores nothing when the KB changed while it read the changed files. After three such tries the command now answers from the index as it is and says `index=behind:<n>` in its last line, as it does when another process is writing the index: the answer is from before the newest changes, never a mixture. Ask again if they matter to you.
 - **fix** **A file that was changed and put back while the index was built or refreshed could stay in the index with the bytes it had in between** ([#1278](https://github.com/writfold-dev/writfold/issues/1278)). An edit undone, or a `git checkout` of another branch and back, during the minute a build takes left the KB as it was before and after, so the build was stored, with what it had read in the middle; `kb find` then answered from those bytes with `index=fresh`, and no refresh looked at the file again. A build and a refresh now compare each file's metadata before and after they read it, and read a file again that was written meanwhile. `kb index verify` and `kb index check` (and so `kb check`) do the same and say `moved`, where a verify could put a wrong build in place and a check could report a difference the index did not have. If you ran `kb index rebuild` or a first build while branches were switched in the KB, run `writfold kb index verify` once after this update: it finds such a file and repairs the index.
@@ -22,12 +27,28 @@ The index holds each file's trigrams once, so it is smaller and takes less time 
 - **What still passes in this version: a call whose guard hook runs into its timeout** ([#1272](https://github.com/writfold-dev/writfold/issues/1272), planned for v0.6.0-dev.90.5). The plugin registers the guard's hooks with a timeout of 10 seconds, and a harness lets a call through when its hook is ended there. The hook brings the index up to date before a rule reads its facts, and after a change to thousands of files (a large pull, a branch switch) that can take longer: on a generated KB of 2,500 files and 19 MB it took 5.5 s after a change to 1,500 files and 7.3 s after a change to all of them. A refresh that is ended stores nothing, so every guarded call can pass until a command has brought the index up to date. Until v0.6.0-dev.90.5:
   - **After a large pull, run `writfold kb brief` before the agents go on.**
   - **If such a call should be asked about or refused and not passed, set the plugin's `posture` option to `ask` or `deny`,** or put `--posture ask` or `--posture deny` on the command of the hook's registration. The hook then decides at 8 seconds (`WRITFOLD_HOOK_DEADLINE_MS`) with that posture. Under `deny` the agent's own `writfold kb brief` is refused then as well, so a person runs it. `posture` in the KB's `.writfold/guards.toml` alone does not give the hook this deadline: it is read by the work the deadline is meant to bound.
+- **While another process is writing the index, a guard may judge from an index that is a few edits old,** and so may pass or refuse a call on a fact that has just changed. It does the same after three refreshes that each met an edit. v0.6.0-dev.90.5 changes that: such a rule will count as not decided and take its action.
+
+### The index
+
 - **A build of the index takes less time, and a refresh after a change to a large file much less.** The substring index no longer keeps a second copy of the text of every file ([#1235](https://github.com/writfold-dev/writfold/issues/1235)). `kb find` gives the same rows in the same order. Measured against v0.6.0-dev.90.2 on two generated KBs of about 9,900 files and 215 MB of text, one with prose-like text and one with far more varied text, in CPU seconds: a build from nothing takes 10 s where it took 22, and 29 s where it took 48; a refresh after a line is added to a file of 13 MB takes 3 s where it took 6, and 1.5 s where it took 6; the index is 739 MB where it was 960, and 1,059 MB where it was 1,281.
 - **`kb index verify` and `kb index check` need less free disk,** as the index is smaller: about 2.7 times and 2.5 times the size of the index.
 - **`kb index verify` has one row more, `check substring-probes`,** and prints `table names` where it printed `table tri`. The probes search a few texts plainly in every file and ask the index for them, so a fault in how the index is made is found even though a rebuild would share it.
+- **`kb index verify` no longer prints `[differs]` when the KB changed while it compared.** Such a row reads `[moved]`: nothing is known to be wrong, so do not rebuild for it; run verify again.
 - **`kb index status` reads far less of a large index** to count unresolved references ([#1259](https://github.com/writfold-dev/writfold/issues/1259)). The counts are the same.
 - **`kb context` looks up the path of each file that mentions a record** and no longer reads the table of all paths for it.
 - **A refresh of a changed file writes far less.** The references of the file that are unchanged, or only moved, are no longer all removed and added again ([#1247](https://github.com/writfold-dev/writfold/issues/1247)). Answers are the same.
+
+### `kb stale`
+
+- **The external checkers run side by side,** at most four at once, where each waited for the one before it. The verdicts and their order are unchanged. Kinds naming one checker still take turns, and `WRITFOLD_STALE_JOBS=1` runs one process at a time, for different checkers that must not run together ([#1222](https://github.com/writfold-dev/writfold/issues/1222)).
+- **All the checking has a bound:** twice the deadline of one checker, 120 s by default, or `WRITFOLD_CHECKER_TOTAL_TIMEOUT`. A setup whose checkers need more than that together, side by side, now reads the ones cut off as `unverifiable`.
+- **A note line per checker** says its kind, how many tokens it was asked, how long it took and how it ended.
+- **A KB with many cited repositories starts about a third as many Git processes:** 273 where it started 867, over 90 repositories. In a full clone whose verdicts claim a change that is three for each repository, one more where a cited path is missing, however many commits are cited. Repositories are read side by side, at most four at once (`WRITFOLD_STALE_JOBS`). The verdicts, their order and what is saved are unchanged, in full, shallow, blobless and tree-less clones, and nothing is fetched ([#1212](https://github.com/writfold-dev/writfold/issues/1212)).
+
+### The agent
+
+- **fix: the model's `kb` tool writes no file.** `kb impact --manifest FILE` creates or replaces the file it names, and the agent counted it as a read: a model could overwrite any file you can write, with the list of members, and you were not asked. The tool refuses it now and names the shell command, which is asked about as any other. Every earlier version has this ([#1074](https://github.com/writfold-dev/writfold/issues/1074)).
 
 ## v0.6.0-dev.90.3
 
