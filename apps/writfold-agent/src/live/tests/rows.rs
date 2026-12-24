@@ -135,7 +135,10 @@ fn sit(world: &World, scripts: Vec<(u32, Vec<Vec<ModelStep>>)>) -> TestResult<Si
 impl Sitting {
     /// Send, and wait for the view that says it was done.
     fn send(&self, msg: Msg, done: impl Fn(&View) -> bool) -> TestResult<View> {
-        self.live.to.send(msg).map_err(|_| "the session is gone")?;
+        self.live
+            .to
+            .send(msg)
+            .map_err(|gone| format!("the session is gone: {gone}"))?;
         loop {
             let views = self.live.views.recv_timeout(Duration::from_secs(60))?;
             if let Some(view) = views.into_iter().find(&done) {
@@ -176,13 +179,20 @@ impl Sitting {
     /// Cut, say one more thing, and the skills the main agent was given
     /// after the cut.
     fn cut(&self) -> TestResult<Vec<String>> {
-        let before = self.notes.lock().map_err(|_| "poisoned")?.len();
+        let before = self
+            .notes
+            .lock()
+            .map_err(|why| format!("poisoned: {why}"))?
+            .len();
         let event = Event::Compact { asked: None };
         self.send(Msg::Event(event), |view| {
             matches!(view, View::Compacted { .. })
         })?;
         self.prompt("after the cut")?;
-        let notes = self.notes.lock().map_err(|_| "poisoned")?;
+        let notes = self
+            .notes
+            .lock()
+            .map_err(|why| format!("poisoned: {why}"))?;
         Ok((notes.iter().skip(before))
             .filter(|source| source.starts_with("skill:"))
             .cloned()

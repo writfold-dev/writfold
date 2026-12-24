@@ -132,10 +132,10 @@ fn draw(rows: &[Row], at: usize, letters: &str, more: usize, room: Room) -> Vec<
     let right = (rows.iter().map(|row| cells(&row.right, room)).max()).unwrap_or(0);
     let right_shown = right > 0 && room.width > NARROW;
     // The lane, and the gap before a right cell.
-    let taken = 2 + if right_shown {
-        right.saturating_add(2)
+    let taken = if right_shown {
+        right.saturating_add(4)
     } else {
-        0
+        2
     };
     let budget = room.width.saturating_sub(taken);
     // The right cells stand in one column, after the paths of up to half
