@@ -124,8 +124,9 @@ fn why(answer: Answer) -> (Option<String>, String) {
 #[test]
 fn it_answers_and_is_told_nothing_of_the_session() -> TestResult {
     let fake = Fake::new("codex-answers")?;
-    let Answer::Stated(said) = asked_of(&fake) else {
-        return Err("nothing was stated".into());
+    let answer = asked_of(&fake);
+    let Answer::Stated(said) = answer else {
+        return Err(format!("nothing was stated: {answer:?}").into());
     };
     assert_eq!(said.plan.as_deref(), Some("pro"));
     assert_eq!(said.windows.first().and_then(|w| w.used), Some(6_200));
@@ -288,7 +289,7 @@ fn a_failed_question_keeps_the_numbers() -> TestResult {
     let fake = Fake::new("codex-keeps")?;
     let codex = Codex::at(fake.ground(LONG));
     let first = answered(&codex);
-    let numbers = codex.stated().ok_or("nothing was stated")?;
+    let numbers = (codex.stated()).ok_or_else(|| format!("nothing was stated: {first:?}"))?;
     assert_eq!(first, Answer::Stated(numbers.1.clone()));
     fake.says(
         3,
