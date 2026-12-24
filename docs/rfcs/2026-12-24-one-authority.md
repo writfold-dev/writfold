@@ -166,8 +166,8 @@ Each follows from the vocabulary and is not a case of its own.
 
 A refusal's words. The three points above. In `open`: the five gaps closed,
 and a command under `never` contained instead of refused. Nothing in
-`confirm`, `auto` or `flow` passes that did not pass before; the table test
-below shows it cell by cell.
+`confirm`, `auto` or `flow` is held that was asked or refused before; the
+table test below shows it cell by cell.
 
 ## Proof obligations
 
