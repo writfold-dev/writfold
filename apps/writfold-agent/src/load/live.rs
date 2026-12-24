@@ -257,6 +257,7 @@ fn drive(
                 | Step::Auth(_)
                 | Step::Report(_)
                 | Step::Offer(_)
+                | Step::Opened(_)
                 | Step::Allow { .. } => {}
                 Step::Slash(command) => slashed(&mut scene, command),
                 Step::Answer(replies) => {
@@ -296,6 +297,7 @@ fn slashed(scene: &mut Scene, command: writfold_harness_view::slash::Command) {
         | Command::Usage
         | Command::Compact(_)
         | Command::Diff
+        | Command::Mode(_)
         | Command::Kb(_)
         | Command::Skills
         | Command::Load(_)

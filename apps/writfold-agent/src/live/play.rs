@@ -30,6 +30,7 @@ use writfold_harness_view::{
 };
 
 mod events;
+mod modes;
 mod starting;
 
 pub(crate) use events::answer_event;
@@ -280,6 +281,10 @@ impl Table<'_> {
                 Step::Slash(Command::Load(id)) => tell(live, Msg::Load(id)),
                 Step::Login => signin.open(present),
                 Step::Offer(choice) => first.answer(choice, (present, &mut scene), live),
+                Step::Slash(Command::Mode(wanted)) => {
+                    modes::command(wanted, present, (&mut scene, live));
+                }
+                Step::Opened(choice) => modes::opened(choice, present, (&mut scene, live)),
                 step @ (Step::Slash(Command::Report(_)) | Step::Report(_)) => {
                     reports.step(step, (present, self.screen), (&mut scene, live, busy));
                 }
@@ -336,7 +341,7 @@ fn open_next(
     // choice is in its journal.
     let model = scene.model.as_ref().unwrap_or(&present.models.used);
     Ok(Opening {
-        confirm: run.is_none() && scene.confirm,
+        confirm: run.is_none() && scene.mode_in_force() == Mode::Confirm,
         session,
         run,
         model: model.clone(),
@@ -373,6 +378,7 @@ fn act(step: Step, live: &Live, scene: &Scene) {
         | Step::Allow { .. }
         | Step::Report(_)
         | Step::Offer(_)
+        | Step::Opened(_)
         | Step::Quit => return,
     };
     send(live, event);

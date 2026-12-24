@@ -3,7 +3,7 @@
 //!
 //! ```text
 //! ╭─ folder · branch · clean | N changed · ahead N · behind N                 id
-//! │  model · Using ChatGPT plan · auto|confirm · ctx N% ▰▰▱▱▱▱▱▱ · N agents · owes: … · N uncertain calls
+//! │  mode · what it asks · model · Using ChatGPT plan · ctx N% ▰▰▱▱▱▱▱▱ · N agents · owes: … · N uncertain calls
 //! ╰─ » what it is doing · the keys that act now
 //! ```
 //!
@@ -23,6 +23,7 @@ pub use copy::{Copying, Picked, copy_row};
 pub use hints::{hints, whole_request};
 pub use place::place;
 
+use writfold_harness::event::Mode as Asked;
 use writfold_harness::event::Tree;
 
 use crate::usage::Mood;
@@ -64,8 +65,9 @@ pub struct Fields {
     /// None with a folder: it is not in a repository.
     pub branch: Option<String>,
     pub tree: Tree,
-    /// Confirm mode is on; otherwise the line says `auto` (#550).
-    pub confirm: bool,
+    /// The mode in force, none yet being auto: the line always names it,
+    /// first (#1297).
+    pub mode: Option<Asked>,
     /// The context used, in percent.
     pub ctx: Option<u8>,
     pub agents: Option<usize>,
@@ -86,7 +88,8 @@ struct Keep {
     left: bool,
     cells: bool,
     ctx: bool,
-    confirm: bool,
+    /// What the mode asks, in words; its name always stays.
+    words: bool,
     plan: bool,
     effort: bool,
     /// How many characters of the model, `None` for all of it.
@@ -98,7 +101,7 @@ const ALL: Keep = Keep {
     left: true,
     cells: true,
     ctx: true,
-    confirm: true,
+    words: true,
     plan: true,
     effort: true,
     model: None,
@@ -134,6 +137,8 @@ fn laid(fields: &Fields, keep: Keep) -> Line {
         }
         first = false;
     };
+    sep(&mut line);
+    named(&mut line, fields.mode.unwrap_or(Asked::Auto), keep.words);
     if let Some(model) = fields.model.as_ref().filter(|_| keep.model != Some(0)) {
         sep(&mut line);
         line.push(Tone::Accent, &cut(model, keep.model));
@@ -145,13 +150,6 @@ fn laid(fields: &Fields, keep: Keep) -> Line {
     if fields.plan && keep.plan {
         sep(&mut line);
         line.push(Tone::Dim, PLAN);
-    }
-    if keep.confirm {
-        sep(&mut line);
-        match fields.confirm {
-            true => line.push(Tone::Accent, "confirm"),
-            false => line.push(Tone::Dim, "auto"),
-        };
     }
     if let Some(ctx) = fields.ctx.filter(|_| keep.ctx) {
         sep(&mut line);
@@ -202,11 +200,9 @@ fn keeps(fields: &Fields) -> Vec<Keep> {
     out.push(keep);
     keep.agents = false;
     out.push(keep);
-    keep.left = false;
+    keep.words = false;
     out.push(keep);
     keep.ctx = false;
-    out.push(keep);
-    keep.confirm = false;
     out.push(keep);
     keep.effort = false;
     out.push(keep);
@@ -218,13 +214,32 @@ fn keeps(fields: &Fields) -> Vec<Keep> {
         keep.model = Some(chars);
         out.push(keep);
     }
+    keep.left = false;
+    out.push(keep);
     out
+}
+
+/// The mode's name and, where there is room, what it asks. The words of
+/// open are never dropped: they are what it says.
+fn named(line: &mut Line, mode: Asked, words: bool) {
+    let (tone, name, asks) = match mode {
+        Asked::Confirm => (Tone::Accent, "confirm", "asks before every change"),
+        Asked::Auto => (Tone::Dim, "auto", "asks beyond the work tree"),
+        Asked::Flow => (Tone::Accent, "flow", "asks to leave the sandbox"),
+        Asked::Open => (Tone::Warn, "OPEN", "no sandbox · nothing is asked"),
+    };
+    line.push(tone, name);
+    if words || mode == Asked::Open {
+        line.push(tone, " · ");
+        line.push(tone, asks);
+    }
 }
 
 /// The box's second line for `room`: never wider than it.
 pub fn facts(fields: &Fields, room: Room) -> Line {
     let keeps = keeps(fields);
-    let fits = |line: &Line| cells_of(&line.text, room) <= room.width;
+    // One cell stays free at the right edge.
+    let fits = |line: &Line| cells_of(&line.text, room) < room.width;
     (keeps.iter().map(|keep| laid(fields, *keep)))
         .find(fits)
         .unwrap_or_else(|| {
@@ -239,7 +254,7 @@ pub fn facts(fields: &Fields, room: Room) -> Line {
 pub enum Pressed {
     /// Esc at the prompt: interrupt what runs.
     Interrupt,
-    /// Shift+Tab: switch between auto and confirm.
+    /// Shift+Tab: the next mode.
     Mode,
     /// Ctrl+O: the pager.
     Output,

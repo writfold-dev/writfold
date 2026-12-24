@@ -334,7 +334,7 @@ fn open(at: &Where, model: &mut dyn Model) -> io::Result<Opened> {
         })
     }));
     first.push(Command::Show(View::Branch(crate::start::branch(&at.cwd))));
-    session::configure(&mut driver, at, &set, false)?;
+    session::configure(&mut driver, at, &set, (false, engine.applied() > 0))?;
     Ok((policy, set, driver, engine, file, first))
 }
 
@@ -343,7 +343,11 @@ fn open(at: &Where, model: &mut dyn Model) -> io::Result<Opened> {
 pub fn interactive(
     root: std::path::PathBuf,
     run: String,
-    ((choice, ids), session, instructions): ((ModelChoice, Vec<String>), Option<String>, bool),
+    ((choice, ids), session, (instructions, mode)): (
+        (ModelChoice, Vec<String>),
+        Option<String>,
+        (bool, Option<writfold_core::native::approval::Mode>),
+    ),
     tape: crate::provider::Tape,
 ) -> io::Result<u8> {
     if !std::io::IsTerminal::is_terminal(&io::stdin())
@@ -369,7 +373,11 @@ pub fn interactive(
         session: session.unwrap_or_else(crate::launch::fresh_session),
         clock: None,
         instructions,
+        mode,
     };
+    if let Some(why) = session::mode_refused(&at, true)? {
+        return Err(io::Error::other(why));
+    }
     let made_from = source.clone();
     let record = at.record();
     let kept = record.clone();

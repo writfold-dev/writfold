@@ -2,31 +2,31 @@
 == status (3 rows)
  |╭─ ~/work/harbor · fix/timeout-default · 2 changed · ahead 1                              s-20261218
  :fff             fffdddddddddddddddddddfffdddddddddfffddddddd                              ffffffffff
- |│  fable-5.2 · auto · ctx 18% ▰▰▱▱▱▱▱▱ · 3 agents
- :fffaaaaaaaaafffddddfffddddddd mmfffffffffdddddddd
+ |│  auto · asks beyond the work tree · fable-5.2 · ctx 18% ▰▰▱▱▱▱▱▱ · 3 agents
+ :fffddddddddddddddddddddddddddddddddfffaaaaaaaaafffddddddd mmfffffffffdddddddd
  |╰─ » waiting on 2 spawns · 19.4k tokens · ↓ agents · ctrl+t child · esc interrupt · ctrl+o output
  :fffaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaadddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
 ######## 80
 == status (3 rows)
  |╭─ ~/work/harbor · fix/timeout-default · 2 changed · ahead 1          s-20261218
  :fff             fffdddddddddddddddddddfffdddddddddfffddddddd          ffffffffff
- |│  fable-5.2 · auto · ctx 18% ▰▰▱▱▱▱▱▱ · 3 agents
- :fffaaaaaaaaafffddddfffddddddd mmfffffffffdddddddd
+ |│  auto · asks beyond the work tree · fable-5.2 · ctx 18% ▰▰▱▱▱▱▱▱ · 3 agents
+ :fffddddddddddddddddddddddddddddddddfffaaaaaaaaafffddddddd mmfffffffffdddddddd
  |╰─ » waiting on 2 spawns · 19.4k tokens · ↓ agents · ctrl+t child
  :fffaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaadddddddddddddddddddddddddd
 ######## 60
 == status (3 rows)
  |╭─ ~/work/harbor · fix/timeout-default · 2 changed · ahead 1
  :fff             fffdddddddddddddddddddfffdddddddddfffddddddd
- |│  fable-5.2 · auto · ctx 18% ▰▰▱▱▱▱▱▱ · 3 agents
- :fffaaaaaaaaafffddddfffddddddd mmfffffffffdddddddd
+ |│  auto · asks beyond the work tree · fable-5.2 · ctx 18%
+ :fffddddddddddddddddddddddddddddddddfffaaaaaaaaafffddddddd
  |╰─ » waiting on 2 spawns · 19.4k tokens · ↓ agents
  :fffaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaddddddddddd
 ######## ascii
 == status (3 rows)
  |+- ~/work/harbor - fix/timeout-default - 2 changed - ahead 1                              s-20261218
  :fff             fffdddddddddddddddddddfffdddddddddfffddddddd                              ffffffffff
- ||  fable-5.2 - auto - ctx 18% ##...... - 3 agents
- :fffaaaaaaaaafffddddfffddddddd mmfffffffffdddddddd
+ ||  auto - asks beyond the work tree - fable-5.2 - ctx 18% ##...... - 3 agents
+ :fffddddddddddddddddddddddddddddddddfffaaaaaaaaafffddddddd mmfffffffffdddddddd
  |+- > waiting on 2 spawns - 19.4k tokens - down agents - ctrl+t child - esc interrupt - ctrl+o output
  :fffaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd

@@ -49,13 +49,13 @@ pub(super) fn operator(key: &str, v: &Value) -> Result<Option<Event>, String> {
         "settled" => Event::Settled {
             text: v.as_str().ok_or("a settled without its text")?.to_owned(),
         },
-        "mode" => Event::Mode(match v.as_str() {
-            Some("auto") => writfold_harness::event::Mode::Auto,
-            Some("confirm") => writfold_harness::event::Mode::Confirm,
-            Some("flow") => writfold_harness::event::Mode::Flow,
-            Some("open") => writfold_harness::event::Mode::Open,
-            other => return Err(format!("unknown mode {other:?}")),
-        }),
+        "allow_open" => Event::AllowOpen {
+            keep: v.as_bool().ok_or("an allow_open without keep")?,
+        },
+        "mode" => Event::Mode(
+            (v.as_str().and_then(super::codec::mode_of))
+                .ok_or_else(|| format!("unknown mode {:?}", v.as_str()))?,
+        ),
         "revoke" => Event::Revoke {
             approval: v.as_u64().ok_or("a revoke without an approval")?,
         },

@@ -114,7 +114,7 @@ impl Present {
                 .and_then(|(used, window)| status::percent(used, window))
                 .or(self.fields.ctx),
             agents: (rows > 0).then_some(rows),
-            confirm: scene.confirm,
+            mode: Some(scene.mode_in_force()),
             model,
             effort,
             owes: owes.map(str::to_owned),
@@ -216,13 +216,31 @@ mod tests {
             ));
         }
         let want = [
-            ("╭─ | │  gpt-6-luna · auto", false),
-            ("╭─ fix/a | │  gpt-6-luna · auto", false),
-            ("╭─ fix/a | │  gpt-6-luna · auto · ctx 17% ▰▰▱▱▱▱▱▱", false),
-            ("╭─ fix/a | │  gpt-6-luna · auto · ctx 18% ▰▰▱▱▱▱▱▱", true),
-            ("╭─ fix/a | │  gpt-6-luna · auto", false),
-            ("╭─ | │  gpt-6-luna · auto", false),
-            ("╭─ | │  other · auto", false),
+            (
+                "╭─ | │  auto · asks beyond the work tree · gpt-6-luna",
+                false,
+            ),
+            (
+                "╭─ fix/a | │  auto · asks beyond the work tree · gpt-6-luna",
+                false,
+            ),
+            (
+                "╭─ fix/a | │  auto · asks beyond the work tree · gpt-6-luna · ctx 17% ▰▰▱▱▱▱▱▱",
+                false,
+            ),
+            (
+                "╭─ fix/a | │  auto · asks beyond the work tree · gpt-6-luna · ctx 18% ▰▰▱▱▱▱▱▱",
+                true,
+            ),
+            (
+                "╭─ fix/a | │  auto · asks beyond the work tree · gpt-6-luna",
+                false,
+            ),
+            (
+                "╭─ | │  auto · asks beyond the work tree · gpt-6-luna",
+                false,
+            ),
+            ("╭─ | │  auto · asks beyond the work tree · other", false),
         ];
         let seen: Vec<_> = seen.iter().map(|(top, due)| (top.as_str(), *due)).collect();
         assert_eq!(seen, want);

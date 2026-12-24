@@ -1,13 +1,16 @@
-"""The footer's mode and Shift+Tab (#550), through tmux.
+"""The four modes, Shift+Tab and the box of open (#1297, #1298), through tmux.
 
     python3 mode.py path/to/writfold-agent path/to/writfold
 
-A real session names its mode in the status line, `auto` to begin with.
-Shift+Tab switches to `confirm` and back; the footer names the key; each
-switch is a journaled event, so a replay holds it. Exits 1 on the first
-failure.
+A real session names its mode first on the status line, `auto` to begin
+with. Shift+Tab goes confirm, auto, flow; open is not a stop until the
+operator allows it. `/mode open` shows a box that starts on No; after a yes
+OPEN is a stop too, and a command then runs with no sandbox and no box. A
+kept yes is written into the operator's own file; `--open` starts in open;
+a file's `start = "open"` does not. Exits 1 on the first failure.
 """
 import http.server
+import json
 import os
 import subprocess
 import sys
@@ -27,7 +30,33 @@ KEY = 'sk-test-PTY-SENTINEL-0123456789'
 ROOT = own_home.folder()
 KB = os.path.join(ROOT, 'kb')
 SOCK = os.path.join(ROOT, 's.sock')
-STREAMS = [open(os.path.join(FIXTURES, 'text.sse'), 'rb').read()]
+READ = open(os.path.join(FIXTURES, 'call.sse')).read()
+TEXT = open(os.path.join(FIXTURES, 'text.sse'), 'rb').read()
+# Outside the work tree, and in /tmp, which a contained command has its own of.
+OUTSIDE = os.path.join(ROOT, 'outside.txt')
+
+
+def calls(tool, args):
+    """The recorded call, asking for `tool` with `args` in place of its read."""
+    rows = []
+    for event in READ.split('\n\n'):
+        if 'function_call_arguments.delta' in event:
+            continue
+        head, _, data = event.partition('data: ')
+        if not data:
+            continue
+        data = json.loads(data)
+        if 'arguments' in data:
+            data['arguments'] = json.dumps(args)
+        if data.get('item', {}).get('type') == 'function_call':
+            data['item']['name'] = tool
+            if data['item']['arguments']:
+                data['item']['arguments'] = json.dumps(args)
+        rows.append(f'{head}data: {json.dumps(data)}\n\n')
+    return ''.join(rows).encode()
+
+
+STREAMS = [calls('run', {'command': f'echo ran > {OUTSIDE}; echo wrote'}), TEXT]
 REQUESTS = []
 
 
@@ -95,46 +124,171 @@ def wait_for(word, tries=60):
     fail(f'never showed: {word}')
 
 
-tmux('new-session', '-d', '-x', '110', '-y', '40', '-c', KB, 'sh', '-c',
-     f'OPENAI_API_KEY={KEY} OPENAI_BASE_URL={BASE} XDG_STATE_HOME={ROOT}/state '
-     f'"{AGENT}" --kb "{KB}" --run {RUN} --session s-mode --model openai; '
-     'echo "exit=$?"; sleep 120')
-time.sleep(1.2)
+
+
+def start(session, more=''):
+    tmux('new-session', '-d', '-x', '110', '-y', '40', '-c', KB, 'sh', '-c',
+         f'OPENAI_API_KEY={KEY} OPENAI_BASE_URL={BASE} XDG_STATE_HOME={ROOT}/state '
+         f'"{AGENT}" --kb "{KB}" --run {RUN} --session {session} --model openai {more}; '
+         'echo "exit=$?"; sleep 120')
+    time.sleep(1.2)
+
+
+def leave():
+    tmux('send-keys', 'C-c')
+    tmux('send-keys', 'C-c')
+    wait_for('exit=')
+    subprocess.call(['tmux', '-S', SOCK, 'kill-server'])
+    time.sleep(0.3)
+
+
+def shown():
+    return '\n'.join(screen())
 
 
 def status():
-    return next((line for line in reversed(screen()) if line.startswith('│  ') and ('auto' in line or 'confirm' in line)), '')
+    """The facts line of the status box: the mode stands first on it."""
+    modes = ('│  auto', '│  confirm', '│  flow', '│  OPEN')
+    return next((line for line in reversed(screen()) if line.startswith(modes)), '')
 
 
 def wait_status(word):
     for _ in range(40):
         time.sleep(0.25)
-        if word in status():
+        if status().startswith(f'│  {word}'):
             return
     fail(f'the status line never showed {word}: {status()!r}')
 
 
-wait_status('auto')
-print('ok   the status line says auto')
-if 'shift+tab mode' not in '\n'.join(screen()):
+def shift_tab(to):
+    tmux('send-keys', 'BTab')
+    wait_status(to)
+
+
+def typed(words):
+    tmux('send-keys', '-l', words)
+    time.sleep(0.3)
+    tmux('send-keys', 'Enter')
+
+
+start('s-mode')
+wait_status('auto · asks beyond the work tree')
+print('ok   the status line starts with auto and what it asks')
+if 'shift+tab mode' not in shown():
     fail('the footer does not name shift+tab')
 print('ok   the footer names shift+tab')
-tmux('send-keys', 'BTab')
-wait_status('confirm')
-if 'auto' in status():
-    fail('both modes are shown')
-print('ok   shift+tab switches to confirm')
-tmux('send-keys', 'BTab')
+shift_tab('flow')
+wait_for('`/mode open` turns the sandbox off')
+print('ok   shift+tab goes to flow, which says how open is reached')
+shift_tab('confirm · asks before every change')
+shift_tab('auto')
+print('ok   three stops: open is not one yet')
+
+typed('/mode open')
+wait_for('Open: no sandbox, nothing is asked')
+for words in ('takes back the conversation only', '1. Yes, for this session',
+              '2. Yes, and keep it in Shift+Tab', '❯ 3. No'):
+    if words not in shown():
+        fail(f'the box does not show: {words}')
+tmux('send-keys', 'Enter')
+wait_for('open stays off')
 wait_status('auto')
-print('ok   and back to auto')
-tmux('send-keys', 'BTab')
-wait_status('confirm')
-tmux('send-keys', 'C-c')
-tmux('send-keys', 'C-c')
-wait_for('exit=')
+print('ok   the box starts on No, and No changes nothing')
+
+typed('/mode open')
+wait_for('Open: no sandbox')
+tmux('send-keys', 'Up')
+tmux('send-keys', 'Up')
+time.sleep(0.8)
+tmux('send-keys', 'Enter')
+wait_status('OPEN · no sandbox · nothing is asked')
+wait_for('OPEN: commands run as you')
+print('ok   a yes for the session turns open on and says what it gives up')
+shift_tab('confirm')
+shift_tab('auto')
+shift_tab('flow')
+shift_tab('OPEN')
+print('ok   and open is then a stop of shift+tab, with no box')
+
+typed('write it')
+wait_for('wrote')
+for _ in range(40):
+    if len(REQUESTS) >= 2:
+        break
+    time.sleep(0.25)
+if not os.path.exists(OUTSIDE):
+    fail('the command ran contained: the file outside is not there')
+if 'ran outside the sandbox' not in REQUESTS[-1][1]:
+    fail('the result does not say it ran outside the sandbox')
+print('ok   in open a command runs with no sandbox and no box')
+leave()
 journal = open(f'{KB}/.git/writfold/journal/session-s-mode.jsonl').read()
-if journal.count('"mode"') < 3:
-    fail('the journal does not hold the three mode switches')
-print('ok   the journal holds each switch')
+if '"allow_open":false' not in journal or journal.count('"mode"') < 7:
+    fail('the journal does not hold the yes and each switch')
+print('ok   the journal holds the yes and each switch')
+
+start('s-mode')
+wait_status('auto')
+wait_for('was open; now auto')
+shift_tab('flow')
+shift_tab('confirm')
+print('ok   a resume starts in auto, and the session yes is gone')
+typed('/mode auto')
+wait_status('auto')
+typed('/mode open')
+wait_for('Open: no sandbox')
+tmux('send-keys', 'Up')
+time.sleep(0.8)
+tmux('send-keys', 'Enter')
+wait_status('OPEN')
+leave()
+MINE = os.path.join(os.environ['HOME'], '.config', 'writfold', 'harness.toml')
+if 'open_in_cycle = true' not in open(MINE).read():
+    fail('the kept yes is not in the own file')
+print('ok   a kept yes is written into the own file')
+
+start('s-kept')
+wait_status('auto')
+shift_tab('flow')
+shift_tab('OPEN')
+shift_tab('confirm')
+print('ok   and a later session has four stops')
+leave()
+
+put(MINE, 'schema = "writfold-harness/1"\n[mode]\nstart = "open"\n')
+start('s-file')
+wait_status('auto')
+wait_for('open is only ever asked for')
+print('ok   a file does not start a session open, and says so')
+leave()
+
+os.remove(MINE)
+start('s-flag', '--open')
+wait_status('OPEN')
+wait_for('OPEN: commands run as you')
+shift_tab('confirm')
+shift_tab('auto')
+shift_tab('flow')
+shift_tab('OPEN')
+print('ok   --open starts in open and keeps it in the cycle')
+leave()
+
+put(f'{KB}/.writfold/harness.toml', 'schema = "writfold-harness/1"\n[mode]\nmost = "auto"\n')
+start('s-ceiling')
+wait_status('auto')
+shift_tab('confirm')
+wait_for('this project allows at most auto')
+typed('/mode open')
+time.sleep(0.8)
+if 'Open: no sandbox' in shown():
+    fail('the box shows under a ceiling')
+wait_status('confirm')
+print('ok   a project ceiling holds, and says so')
+leave()
+start('s-refused', '--open')
+wait_for('open is refused')
+wait_for('exit=')
+print('ok   and --open is refused at start')
 subprocess.call(['tmux', '-S', SOCK, 'kill-server'])
+server.shutdown()
 print('mode: all ok')

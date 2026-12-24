@@ -84,9 +84,9 @@ theorem mode_operator_implements (a : native.mode.Asker) :
   cases a <;> simp [native.mode.operator, WP.spec_ok, askerOf, Calculus.Mode.operator]
 
 @[step]
-theorem mode_in_cycle_implements (flag kept : Bool) :
-    native.mode.in_cycle flag kept ⦃ b => b = Calculus.Mode.inCycle flag kept ⦄ := by
-  cases flag <;> cases kept <;>
+theorem mode_in_cycle_implements (allowed kept : Bool) :
+    native.mode.in_cycle allowed kept ⦃ b => b = Calculus.Mode.inCycle allowed kept ⦄ := by
+  cases allowed <;> cases kept <;>
     simp [native.mode.in_cycle, WP.spec_ok, Calculus.Mode.inCycle]
 
 @[step]

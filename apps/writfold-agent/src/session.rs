@@ -6,6 +6,8 @@ use crate::{core_policy::CorePolicy, script, theme::Theme, tools};
 use std::io::{self, Write};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
+use writfold_core::native::mode;
+use writfold_harness::standings::ModeSet;
 use writfold_harness::{
     drive::{Driver, Ports},
     engine::Engine,
@@ -32,6 +34,8 @@ pub struct Where {
     pub clock: Option<i64>,
     /// Whether the model is given the instruction files (#846).
     pub instructions: bool,
+    /// `--mode NAME` or `--open`.
+    pub mode: Option<writfold_core::native::approval::Mode>,
 }
 
 /// The exit code for how the main turn ended: 0 settled, 3 unsettled (a
@@ -230,6 +234,42 @@ fn footer(out: &mut impl Write, scene: &Scene, theme: &Theme) -> io::Result<()> 
     Ok(())
 }
 
+/// What the harness files say of this folder's mode.
+pub(crate) fn mode_files(at: &Where) -> io::Result<crate::standings::ModeFiles> {
+    let home = std::env::var_os("HOME").map(PathBuf::from);
+    let files = [
+        at.cwd.join(".writfold/harness.toml"),
+        at.kb.join(".writfold/harness.toml"),
+    ];
+    crate::standings::modes(&files, home.as_deref(), &at.cwd).map_err(io::Error::other)
+}
+
+/// This sitting's word on the mode (#1297).
+fn sitting(at: &Where, present: bool, resumed: bool) -> io::Result<ModeSet> {
+    let files = mode_files(at)?;
+    Ok(ModeSet {
+        flag: at.mode,
+        file: files.start,
+        ceiling: mode::ceiling(files.folder, files.project, present),
+        kept: files.kept,
+        resumed,
+    })
+}
+
+/// Why a session with this flag may not start here, if it may not.
+pub(crate) fn mode_refused(at: &Where, present: bool) -> io::Result<Option<String>> {
+    let set = sitting(at, present, false)?;
+    if mode::start(set.flag, set.file, set.ceiling).is_some() {
+        return Ok(None);
+    }
+    let asked = set.flag.map_or("that mode", crate::journal::mode_name);
+    let most = crate::journal::mode_name(set.ceiling);
+    Ok(Some(match present {
+        true => format!("{asked} is refused: this folder or project allows at most {most}"),
+        false => format!("{asked} is refused: it needs a person at the terminal"),
+    }))
+}
+
 /// Tell the engine how this session is configured (#456): its standings, and
 /// whether children get trees of their own and an operator can be asked.
 /// It is an event, so the journal holds it and a resume replays it where it
@@ -238,11 +278,13 @@ pub(crate) fn configure(
     driver: &mut Driver,
     at: &Where,
     set: &tools::CoreTools,
-    no_operator: bool,
+    (no_operator, resumed): (bool, bool),
 ) -> io::Result<()> {
     set.run.roots.present(!no_operator);
+    let mut standings = standings(at)?;
+    standings.modes = sitting(at, !no_operator, resumed)?;
     driver.push(Event::Configure(Box::new(writfold_harness::event::Setup {
-        standings: standings(at)?,
+        standings,
         own_trees: set.trees.can(),
         no_operator,
     })));
@@ -339,7 +381,7 @@ fn one_prompt(
     attach(&set.kb, &at.run).map_err(io::Error::other)?;
     let place = crate::faults::Place::of(at);
     crate::faults::watch(place.clone());
-    configure(&mut driver, at, &set, true)?; // a script has none to ask (#546)
+    configure(&mut driver, at, &set, (true, engine.applied() > 0))?; // a script has none to ask (#546)
     for line in exposed(&at.cwd) {
         writeln!(out, "{line}")?;
     }

@@ -112,11 +112,12 @@ pub(crate) fn start(mut options: Options) -> io::Result<u8> {
         || (options.script.is_none() && !options.once);
     if wants_model && options.prompt.is_none() {
         let tape = tape_of(&record, &replay, lenient).map_err(io::Error::other)?;
+        let asked = options.asked_mode();
         let model = standings::model(Some(&home), options.model_id);
         return live::interactive(
             root,
             run,
-            (model, options.session, !options.no_instructions),
+            (model, options.session, (!options.no_instructions, asked)),
             tape,
         );
     }
@@ -132,6 +133,7 @@ pub(crate) fn start(mut options: Options) -> io::Result<u8> {
             session: options.session.clone().unwrap_or_else(fresh_session),
             clock: None,
             instructions: !options.no_instructions,
+            mode: options.asked_mode(),
         };
         let ran = session::run(&at, file, &mut io::stdout().lock());
         return refused(ran.map(|(code, _)| code));
@@ -306,6 +308,7 @@ fn one_prompt(
         session: options.session.clone().unwrap_or_else(fresh_session),
         clock: None,
         instructions: !options.no_instructions,
+        mode: options.asked_mode(),
     };
     model.set_record(at.record());
     if slash::parse(&prompt) == Ok(slash::Command::Usage) {

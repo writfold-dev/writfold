@@ -30,6 +30,7 @@ impl Given for Run {
     fn run_given(&self, call: &Call, progress: &mut dyn FnMut(&str)) -> Outcome {
         let answered = (self.approvals.lock()).is_ok_and(|yes| yes.contains(&call.id.0));
         let rights = Rights {
+            open: false,
             held: SESSION_GRANTS,
             answered,
         };

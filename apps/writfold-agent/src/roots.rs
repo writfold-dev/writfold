@@ -20,6 +20,7 @@ use writfold_runtime::contain::holds_home;
 mod at;
 mod children;
 pub mod edit;
+pub mod modes;
 mod offer;
 mod reports;
 mod screen;
@@ -81,6 +82,8 @@ pub struct Declared {
     /// `[screen]`: how the terminal is used, and the line (#873, #874).
     /// Only the operator's own file may say it.
     pub screen: Option<(Screen, usize)>,
+    /// `[mode]` and `[[mode.under]]` (#1297).
+    pub mode: modes::ModeSaid,
     /// `[reports]` (#892): the deny list and the tracker, and the table's
     /// line. Only the operator's own file may say it.
     pub reports: Option<(Tracker, usize)>,
@@ -107,12 +110,15 @@ impl Declared {
         let strict = self.strict.map(|(_, line)| ("`[model] strict`", line));
         let signin = (self.signin.as_ref()).map(|(_, line)| ("`[run] signin`", *line));
         let reports = (self.reports.as_ref()).map(|(_, line)| ("`[reports]`", *line));
-        (load.or(model).or(compact).or(screen).or(strict).or(signin)).or(reports)
+        (load.or(model).or(compact).or(screen).or(strict).or(signin))
+            .or(reports)
+            .or_else(|| self.mode.operators_only())
     }
 
     /// The table a `[name]` line opens.
     fn table(&mut self, name: &str, line: usize) -> Result<&'static str, String> {
-        const TABLES: [&str; 11] = [
+        const TABLES: [&str; 12] = [
+            "mode",
             "run",
             "effects",
             "outside",
@@ -234,6 +240,11 @@ pub fn parse(text: &str) -> Result<Declared, String> {
         if line.is_empty() || line.starts_with('#') {
             continue;
         }
+        if line == "[[mode.under]]" {
+            declared.mode.another(n + 1);
+            table = "mode.under";
+            continue;
+        }
         if let Some(name) = line
             .strip_prefix('[')
             .and_then(|rest| rest.strip_suffix(']'))
@@ -293,6 +304,10 @@ pub fn parse(text: &str) -> Result<Declared, String> {
                 (declared.switch(key, value, n + 1)).map_err(|why| at(&why))?
             }
             ("reports", key) => (declared.reports(key, value, n + 1)).map_err(|why| at(&why))?,
+            ("mode", key) => (declared.mode.line(key, value, n + 1)).map_err(|why| at(&why))?,
+            ("mode.under", key) => {
+                (declared.mode.under_line(key, value)).map_err(|why| at(&why))?;
+            }
             ("outside", "never") => declared.never = strings(value).map_err(|why| at(&why))?,
             _ => return Err(at(&format!("`{key}` is not read here"))),
         }
