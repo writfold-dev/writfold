@@ -236,7 +236,7 @@ mod tests {
         let ended = hook.join().err().ok_or("the hook did not panic")?;
         let id = ended
             .downcast::<std::thread::ThreadId>()
-            .map_err(|_| "no id")?;
+            .unwrap_or_else(|other| std::panic::resume_unwind(other));
         assert!(!entry(*id), "the entry of a hook that panicked");
         let poison = std::thread::spawn(|| {
             let _held = super::LEFT.0.lock();

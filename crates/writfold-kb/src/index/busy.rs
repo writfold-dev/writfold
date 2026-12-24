@@ -208,7 +208,7 @@ mod tests {
             stop.store(true, Ordering::Relaxed);
             undoing.join().map(|done| done.map(|()| failed))
         });
-        let failed = failed.map_err(|_| "the writer panicked")??;
+        let failed = failed.unwrap_or_else(|panic| std::panic::resume_unwind(panic))?;
         assert_eq!(failed, Vec::<String>::new());
         std::fs::remove_dir_all(&dir)?;
         Ok(())
