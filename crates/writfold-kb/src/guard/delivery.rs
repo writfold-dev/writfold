@@ -116,11 +116,7 @@ fn decide(ws: &Workspace, m: &Matched, (cwd, now): (&Path, i64)) -> Option<Strin
     let session = match Session::open(ws, Some(&tool), false, now) {
         Ok(session) => session,
         Err(e) => {
-            return Some(reason(
-                &unread,
-                &m.name,
-                format!("cannot read the KB ({e})"),
-            ));
+            return Some(reason(&unread, &m.name, super::unbuilt::unread(&e)));
         }
     };
     let found = crate::runs::found_at(&session, m.acts.as_deref().unwrap_or(cwd));
