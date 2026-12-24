@@ -24,12 +24,12 @@ fn an_approved_call_runs_its_rung_once_and_a_call_nobody_approved_does_not() -> 
     let line = format!("cat {}/there", folder.display());
     let args = serde_json::json!({"read": [folder.display().to_string()], "why": "look"});
     let asked = call(&line, args);
-    let refused = run.run(&asked, &mut |_| {});
+    let refused = run.run_given(&asked, &mut |_| {});
     assert_eq!(refused.status, Status::Error, "{}", refused.text);
     run.approve(&asked);
-    let ran = run.run(&asked, &mut |_| {});
+    let ran = run.run_given(&asked, &mut |_| {});
     assert!(ran.text.starts_with("x\n"), "{}", ran.text);
-    let again = run.run(&asked, &mut |_| {});
+    let again = run.run_given(&asked, &mut |_| {});
     assert_eq!(
         again.status,
         Status::Error,
@@ -52,7 +52,7 @@ fn an_approval_names_its_call() -> TestResult {
     let mut other = call(&line, args);
     other.id = CallId(2);
     run.approve(&call(&line, serde_json::json!({})));
-    let refused = run.run(&other, &mut |_| {});
+    let refused = run.run_given(&other, &mut |_| {});
     assert_eq!(refused.status, Status::Error, "{}", refused.text);
     Ok(())
 }
@@ -68,7 +68,7 @@ fn an_approved_open_run_says_it_was_not_contained_and_stops_every_descendant() -
         serde_json::json!({"outside": true, "why": "needs the login", "timeout_s": 1}),
     );
     run.approve(&asked);
-    let out = run.run(&asked, &mut |_| {});
+    let out = run.run_given(&asked, &mut |_| {});
     assert!(out.text.contains("here"), "{}", out.text);
     assert!(out.text.contains("timed out"), "{}", out.text);
     assert!(

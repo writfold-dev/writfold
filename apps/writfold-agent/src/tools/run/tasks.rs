@@ -10,12 +10,11 @@ use std::collections::BTreeMap;
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::{Duration, Instant};
-use writfold_core::native::grants::Grants;
 use writfold_core::native::task::{How, Refusal};
 use writfold_harness::event::{Bounds, TaskFact, TaskOrder, Why};
 use writfold_harness::id::{AgentId, CallId};
 use writfold_harness::standings::lasting;
-use writfold_harness::tool::{Call, Coverage, Kind, Outcome, Receipt, Status, Tool};
+use writfold_harness::tool::{Call, Coverage, Kind, Outcome, Receipt, Rights, Status, Tool};
 
 mod said;
 
@@ -76,7 +75,6 @@ pub struct Place {
     pub kb: PathBuf,
     pub roots: crate::roots::Shared,
     pub session: String,
-    pub held: Grants,
     pub stops: Arc<Stops>,
 }
 
@@ -131,12 +129,12 @@ impl Host {
 
     /// The fact a call about a task puts to the engine, `None` for any
     /// other call.
-    pub fn fact(&self, call: &Call) -> Option<Result<TaskFact, String>> {
+    pub fn fact(&self, call: &Call, rights: Rights) -> Option<Result<TaskFact, String>> {
         if !self.on {
             return None;
         }
         let fact = if call.tool == "run" && lasting(call) {
-            self.start_fact(call)
+            self.start_fact(call, rights)
         } else if call.tool == "task" {
             said::asked(&call.subject, &call.args).map(|(id, stop)| TaskFact::Ask {
                 call: call.id,
@@ -158,9 +156,9 @@ impl Host {
         Some(fact)
     }
 
-    fn start_fact(&self, call: &Call) -> Result<TaskFact, String> {
+    fn start_fact(&self, call: &Call, rights: Rights) -> Result<TaskFact, String> {
         let want = args::parse(&call.args)?;
-        if needs_why(&want, self.at.held) && want.why.is_none() {
+        if needs_why(&want, rights.held) && want.why.is_none() {
             return Err("error: a call that asks for more than the sandbox gives needs \"why\": one sentence, shown to the operator as your words\nnext: ask again with \"why\"".into());
         }
         let tree = self.at.trees.root(call.agent, &self.at.tree)?;

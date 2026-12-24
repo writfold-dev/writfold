@@ -17,6 +17,7 @@ pub(crate) fn tool_set(at: &Where, policy: &CorePolicy) -> tools::CoreTools {
         roots: roots.clone(),
         approvals: Default::default(),
         stops: stops.clone(),
+        given: Default::default(),
     };
     let delivering = tools::Delivering {
         kb: at.kb.clone(),
@@ -91,7 +92,6 @@ fn runners(
         kb: at.kb.clone(),
         roots: roots.clone(),
         session: policy.session.clone(),
-        held: tools::SESSION_GRANTS,
         stops: stops.clone(),
     };
     let tasks = tools::run::tasks::Host::new(place, tools::run::tasks::LASTING);
@@ -99,7 +99,7 @@ fn runners(
         tree: at.cwd.clone(),
         trees,
         kb: at.kb.clone(),
-        held: tools::SESSION_GRANTS,
+        given: Default::default(),
         seen: policy.seen.clone(),
         retained,
         stops: stops.clone(),

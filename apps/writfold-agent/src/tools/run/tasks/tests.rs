@@ -12,6 +12,7 @@ use writfold_harness::{
     mock::{MockPolicy, ScriptedModel},
     port::{ModelStep, Tools},
     replay,
+    tool::Rights,
     tool::{Call, Kind, Tool},
 };
 use writfold_runtime::testdir::Dir;
@@ -26,8 +27,8 @@ impl Tools for Only {
             .contains(&name)
             .then_some(&self.0 as &dyn Tool)
     }
-    fn task_fact(&self, call: &Call) -> Option<Result<TaskFact, String>> {
-        self.0.fact(call)
+    fn task_fact(&self, call: &Call, rights: Rights) -> Option<Result<TaskFact, String>> {
+        self.0.fact(call, rights)
     }
     fn task(&self, order: &TaskOrder) -> Result<(), String> {
         self.0.order(order)
@@ -60,7 +61,6 @@ fn host(tree: &std::path::Path) -> Host {
         kb: tree.to_owned(),
         roots: Default::default(),
         session: "s1".into(),
-        held: crate::tools::SESSION_GRANTS,
         stops: Arc::new(Stops::default()),
     };
     Host::new(at, true)

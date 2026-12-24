@@ -81,7 +81,10 @@ whether a finding is subsumed are tauten's decisions, proved in tauten.
 Tested and unproved here:
 - the quality step, by calibrations in `scripts/writfold_quality.py` (a
   planted finding fails; a kernel edit without a new record fails; the
-  clean tree passes);
+  clean tree passes). The step's check and the calibrations run side by
+  side, each calibration with its own copy and build directory, and the
+  planted findings are checked with `--package`, so the step takes about as
+  long as one check (#1199);
 - the claims pre-flight in `scripts/release` (weakened claims, mutant
   sites, spent amends), by its existing self-checks plus one per new
   refusal;

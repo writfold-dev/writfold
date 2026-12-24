@@ -3,13 +3,12 @@
 use super::Engine;
 use crate::event::{Bounds, Command, TaskFact, TaskOrder, Why};
 use crate::id::{AgentId, CallId};
-use crate::standings::{self, Reach as Rung, flag, listed};
+use crate::standings::{self, flag, listed};
 use crate::tool::Call;
 use std::collections::BTreeMap;
 use writfold_core::guard::Fact;
 use writfold_core::native::approval::Folder;
-use writfold_core::native::grants::{Effect, Grants};
-use writfold_core::native::run::{Approved, Reach, Worker};
+use writfold_core::native::run::Reach;
 use writfold_core::native::task::{self, Asked, Place, Start, Stopper};
 
 /// What the call asks to reach, as its box reads its arguments.
@@ -19,29 +18,6 @@ fn reach(call: &Call) -> Reach {
         network: flag(&call.args, "network"),
         folders: listed(&call.args, "read") || listed(&call.args, "write"),
         outside: flag(&call.args, "outside"),
-    }
-}
-
-/// What was approved of a call that runs, rung by rung: the rungs its box
-/// named, and nothing when none of them had to be cleared.
-fn approved(call: &Call) -> Approved {
-    let cleared = standings::above_standing(call);
-    let rungs = standings::reaches(call);
-    let named = |rung: Rung| cleared && rungs.contains(&rung);
-    Approved {
-        write: named(Rung::Change),
-        network: named(Rung::Network),
-        folders: named(Rung::Folders),
-        outside: named(Rung::Outside),
-    }
-}
-
-/// An agent never granted a write is a read-only worker.
-fn worker(grants: Grants) -> Worker {
-    if grants.write {
-        Worker::Writer
-    } else {
-        Worker::ReadOnly
     }
 }
 
@@ -144,11 +120,11 @@ impl Engine {
     }
 
     /// The running call with this number, and whose it is.
-    fn task_call(&self, call: CallId) -> Option<(AgentId, &Call)> {
+    fn task_call(&self, call: CallId) -> Option<(AgentId, usize, &Call)> {
         let owner = self.owners.get(&call).copied()?;
         let (agent, pos) = self.running_at(owner, call)?;
         let held = self.agents.get(&agent)?.calls.get(pos)?;
-        Some((agent, &held.call))
+        Some((agent, pos, &held.call))
     }
 
     /// The running call `call` asks to leave its command running.
@@ -156,23 +132,27 @@ impl Engine {
         if self.tasks.held.iter().any(|held| held.call == call) {
             return;
         }
-        let Some((agent, asking)) = self.task_call(call) else {
+        let Some((agent, pos, asking)) = self.task_call(call) else {
             return;
         };
         let Some(state) = self.agents.get(&agent) else {
             return;
         };
         let command = asking.subject.clone();
+        // The rights a foreground `run` of this call would be given, read
+        // the one way (#1202).
+        let cleared = standings::above_standing(asking);
+        let (worker, held, approved) = self.rights_at(agent, pos).admitted_on(cleared);
         let asked = Asked {
-            worker: worker(state.grants),
-            held: self.held_for(agent, Effect::Write),
+            worker,
+            held,
             contained: if wants.contained {
                 Fact::Met
             } else {
                 Fact::Unmet
             },
             reach: reach(asking),
-            approved: approved(asking),
+            approved,
         };
         let named = named(asking);
         let ignored: Vec<u64> = (0..wants.ignored.len())
@@ -226,7 +206,7 @@ impl Engine {
 
     /// The running call `call` asks to read task `id`, or to stop it.
     fn task_ask(&mut self, call: CallId, id: u64, stop: bool, out: &mut Vec<Command>) {
-        let Some((agent, _)) = self.task_call(call) else {
+        let Some((agent, ..)) = self.task_call(call) else {
             return;
         };
         let refused = match self.task(id).map(|held| held.task.owner) {
