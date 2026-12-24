@@ -44,9 +44,7 @@ verbs:
   stale [<project>|<path>] [--offline|--cached|--record]
                                    which citations have moved; --cached never starts a checker;
                                    --record writes the checkers' answers to .writfold/checks/
-                                   checkers run side by side, 4 at most (WRITFOLD_STALE_JOBS); each
-                                   has 60 s (WRITFOLD_CHECKER_TIMEOUT) and all of them together twice
-                                   that (WRITFOLD_CHECKER_TOTAL_TIMEOUT); past it: unverifiable
+                                   checkers run side by side, 60 s each, 120 s in all (WRITFOLD_CHECKER_*)
   repos [--missing|--need-blobs]   each cited repository: local, partial or missing, how its clone
                                    was found, its target commit, when it last fetched (exit 2 if missing);
                                    --need-blobs lists the blobs partial clones lack, dir<TAB>blob a line
