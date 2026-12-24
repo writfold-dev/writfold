@@ -33,7 +33,7 @@ pub const TIPS: [&str; 12] = [
     "/model sets the model and its effort from the next request",
     "/resume goes on with an earlier session of this work tree",
     "esc esc on an empty prompt goes back to before an earlier one",
-    "shift+tab asks you before each change, until you press it again",
+    "shift+tab goes from asking before every change to asking to leave the sandbox",
     "/skills lists the declared skills, and enter loads one",
     "/kb find WORDS asks the KB without the model",
     "/status shows the sign-in, the rules in force and what is allowed",

@@ -45,12 +45,22 @@ F|│  ❯ 2  No      do not run it
  :f
  |╰─ ↑↓ move · enter sends No · y yes · n no · o other · esc no
  :fffdddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
-== pager (3 rows)
+== pager (8 rows)
 B|❯ push it
  :ddSSSSSSS
- |tester │ ● Shell(cat > notes.md <<'END'\nfirst line\na written \n stays\n\nEND\ngit add notes.md &&
+ |tester │ ● Shell(cat > notes.md <<'END'
  :fffffffffmmSSSSS
- |tester │   git commit -m "notes: what the loader does when the file is not there")
+ |tester │   first line
+ :fffffffffff
+ |tester │   a written \n stays
+ :fffffffffff
+ |tester │   
+ :fffffffffff
+ |tester │   END
+ :fffffffffff
+ |tester │   git add notes.md && git commit -m "notes: what the loader does when the file is not there
+ :fffffffffff
+ |tester │ ┆ ")
  :fffffffffff
 ######## 60
 == scrollback (2 rows)
@@ -83,34 +93,40 @@ B|❯ push it
  :fffffSSS
  |│    git add notes.md && git commit -m "notes: what the load
  :fffffSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
- |│    rows 1-6 of 7: ↓ shows the rest before you can allow it
- :fffddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
+ |│    rows 1-6 of 7
+ :fffddddddddddddddd
  |│
  :f
  |│  scope    only once: no wider approval can cover this call
  :fffddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
  |│
  :f
- |│    1  Yes     run this call, once
- :fffaadddddddddddddddddddddddddddddd
+ |│    1  Yes     after the last row · PgDn shows 1 more of 7
+ :fffaadddwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww
 F|│  ❯ 2  No      do not run it
  :fffaadddbbbbbbbb
  |│    3  Other   do not run it, and say what to do instead
  :fffaadddSSSSSSSSddddddddddddddddddddddddddddddddddddddddd
  |│
  :f
- |╰─ ↑↓ move · enter sends No · n no · o other · esc no
- :fffdddddddddddddddddddddddddddddddddddddddddddddddddd
-== pager (5 rows)
+ |╰─ ↑↓ move · pgdn more · enter sends No · n no · o other
+ :fffddddddddddddddddddddddddddddddddddddddddddddddddddddd
+== pager (8 rows)
 B|❯ push it
  :ddSSSSSSS
- |tester │ ● Shell(cat > notes.md <<'END'\nfirst line\na
+ |tester │ ● Shell(cat > notes.md <<'END'
  :fffffffffmmSSSSS
- |tester │   written \n stays\n\nEND\ngit add notes.md && git
+ |tester │   first line
  :fffffffffff
- |tester │   commit -m "notes: what the loader does when the
+ |tester │   a written \n stays
  :fffffffffff
- |tester │   file is not there")
+ |tester │   
+ :fffffffffff
+ |tester │   END
+ :fffffffffff
+ |tester │   git add notes.md && git commit -m "notes: what th
+ :fffffffffff
+ |tester │ ┆ e loader does when the file is not there")
  :fffffffffff
 ######## ascii
 == scrollback (2 rows)
@@ -159,10 +175,20 @@ F||  > 2  No      do not run it
  :f
  |+- up/down move - enter sends No - y yes - n no - o other - esc no
  :fffddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
-== pager (3 rows)
+== pager (8 rows)
 B|> push it
  :ddSSSSSSS
- |tester | * Shell(cat > notes.md <<'END'\nfirst line\na written \n stays\n\nEND\ngit add notes.md &&
+ |tester | * Shell(cat > notes.md <<'END'
  :fffffffffmmSSSSS
- |tester |   git commit -m "notes: what the loader does when the file is not there")
+ |tester |   first line
+ :fffffffffff
+ |tester |   a written \n stays
+ :fffffffffff
+ |tester |   
+ :fffffffffff
+ |tester |   END
+ :fffffffffff
+ |tester |   git add notes.md && git commit -m "notes: what the loader does when the file is not there
+ :fffffffffff
+ |tester | : ")
  :fffffffffff

@@ -90,6 +90,7 @@ impl Engine {
         Rights {
             held: self.held_for(agent, Effect::Write),
             answered: held.is_some_and(|held| held.answered),
+            open: held.is_some_and(|held| held.open),
         }
     }
 }

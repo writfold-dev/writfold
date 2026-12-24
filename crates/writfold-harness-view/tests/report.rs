@@ -2,7 +2,7 @@
 //! columns. `WRITFOLD_BLESS=1` rewrites them; read the diff.
 use std::path::PathBuf;
 use writfold_harness::{
-    event::{Mode, ModelChoice, View},
+    event::{Mode, ModeShown, ModelChoice, View},
     id::AgentId,
     standings::Standings,
 };
@@ -86,7 +86,11 @@ fn the_reports_match_their_golden_frames() -> Result<(), Box<dyn std::error::Err
     let asked = scene();
     frame(&mut got, "status", report::status(&asked, &stands()));
     let mut confirm = Scene::default();
-    confirm.apply(&View::Mode(Mode::Confirm));
+    confirm.apply(&View::Mode(ModeShown {
+        mode: Mode::Confirm,
+        cycle: false,
+        ceiling: Mode::Open,
+    }));
     let bare = Stands {
         signed_in: "not signed in; type /login".into(),
         session: "s".into(),

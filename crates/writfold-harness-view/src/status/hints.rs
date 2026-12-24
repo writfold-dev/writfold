@@ -103,6 +103,7 @@ fn entered(enter: Enter, keeps: bool) -> &'static str {
         (Enter::Words, true) => "keeps No, with these words",
         (Enter::Tick, _) => "ticks",
         (Enter::Untick, _) => "unticks",
+        (Enter::More, _) => "shows more",
         (Enter::Answer, false) => "sends this answer",
         (Enter::Answer, true) => "keeps this answer",
         (Enter::Ticked(n), keeps) => (TICKED.get(usize::from(keeps)))
@@ -139,6 +140,9 @@ fn decide(boxed: Deciding) -> Vec<Hint> {
     let first = boxed.tabs == Some(true);
     let mut out: Vec<Hint> = tabs.filter(|_| first).into_iter().collect();
     out.push(press("↑↓", "move"));
+    if boxed.more {
+        out.push(press("pgdn", "more"));
+    }
     if let Some(ticked) = boxed.space {
         out.push(press("space", if ticked { "untick" } else { "tick" }));
     }

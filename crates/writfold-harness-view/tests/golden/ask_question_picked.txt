@@ -82,9 +82,9 @@ F|│  ❯ 2  5 ms, and 50 ms in tests  the old default
 == pager (3 rows)
 B|❯ pick it
  :ddSSSSSSS
- |tester │ ● Ask(Which default should the loader fall back
+ |tester │ ● Ask(Which default should the loader fall back to?
  :fffffffffmmSSS
- |tester │   to?)
+ |tester │ ┆ )
  :fffffffffff
 ######## ascii
 == scrollback (2 rows)
