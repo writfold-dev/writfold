@@ -5,7 +5,7 @@
 //!
 //! Laws (each a theorem in `Calculus.Work`, linked by `*_implements`):
 //! `work_never_secret`, `work_never_holds`, `work_only_by_operator`,
-//! `work_cover_subset`.
+//! `work_cover_subset`, `work_never_kept`.
 use super::{Answer, Folder, within};
 use alloc::vec::Vec;
 
@@ -20,8 +20,15 @@ pub struct WorkPlace {
     pub holds_tree: bool,
     /// It is, holds or lies under a place a sign-in is kept.
     pub sign_in: bool,
-    /// It is or lies under a tool root.
+    /// It is, holds or lies under a tool root: a bind of it would show what
+    /// the root has covered.
     pub tool_root: bool,
+    /// It is, or lies in, Git's state (`.git`, or a Git directory by any
+    /// name), `.writfold/` or the KB: what no tool may write.
+    pub reserved: bool,
+    /// The look for repositories in it was cut short, so what they would
+    /// need kept read-only is not all known.
+    pub unlooked: bool,
 }
 
 /// Who says a folder is to be a work folder.
@@ -42,6 +49,9 @@ pub enum WorkBy {
 /// Whether a folder may be a work folder at all.
 pub fn workable(place: WorkPlace) -> bool {
     if place.holds_home || place.holds_tree {
+        return false;
+    }
+    if place.reserved || place.unlooked {
         return false;
     }
     !place.sign_in && !place.tool_root
@@ -77,11 +87,11 @@ pub fn covers_work(granted: &[Vec<u64>], asked: &[Folder]) -> bool {
     }
     let mut all = true;
     let mut index = 0;
-    while index < asked.len() {
-        if !in_work(granted, &asked[index]) {
+    while let Some(folder) = asked.get(index) {
+        if !in_work(granted, folder) {
             all = false;
         }
-        index += 1;
+        index = index.saturating_add(1);
     }
     all
 }

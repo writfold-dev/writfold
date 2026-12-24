@@ -19,11 +19,13 @@ pub mod folders;
 mod group;
 mod inventory;
 mod keep;
+mod repos;
 mod said;
 pub(crate) mod sandbox;
 pub mod stops;
 mod supervise;
 mod unknown;
+pub(crate) use repos::repositories;
 
 use super::retain::Retained;
 use super::{failed, landed};
@@ -224,7 +226,7 @@ impl Tool for Run {
             self.roots_note(&mut text);
             return failed(text);
         }
-        more.work = self.work.list();
+        more.work = self.work_now(home.as_deref(), &roots);
         // Only a command with nowhere to write can stand on the last walk.
         let reads = !write && more.write.is_empty();
         let (before, cached) = self.known.before((&tree, &kb), self.seen.writes(), reads);
@@ -232,7 +234,7 @@ impl Tool for Run {
             self.known.digests.before(&tree, &before);
         }
         // A work folder can change only under a command that writes.
-        let beside = self.folders_before(&more.work, &kb, write || open);
+        let beside = self.folders_before(&mut more, &kb, write || open);
         let stop = self.stops.flag(call.id, call.agent);
         let command = launch(
             (open, write, network),
@@ -265,6 +267,7 @@ impl Tool for Run {
             }
         }
         self.roots_note(&mut text);
+        self.lost_note(&mut text);
         said::report(
             (ended, open, write || !more.write.is_empty(), want.timeout),
             &observed,

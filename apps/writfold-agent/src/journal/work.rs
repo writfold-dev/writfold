@@ -5,7 +5,8 @@ use writfold_harness::event::{WorkAsk, WorkBy, WorkPlace};
 
 pub(super) fn place(found: WorkPlace) -> Value {
     json!({"holds_home": found.holds_home, "holds_tree": found.holds_tree,
-        "sign_in": found.sign_in, "tool_root": found.tool_root})
+        "sign_in": found.sign_in, "tool_root": found.tool_root,
+        "reserved": found.reserved, "unlooked": found.unlooked})
 }
 
 /// A place as written; none of it where a journal is from before them, which
@@ -17,6 +18,8 @@ pub(super) fn found(value: Option<&Value>) -> Result<WorkPlace, String> {
             holds_tree: true,
             sign_in: true,
             tool_root: true,
+            reserved: true,
+            unlooked: true,
         });
     };
     let said = |key: &str| {
@@ -27,6 +30,8 @@ pub(super) fn found(value: Option<&Value>) -> Result<WorkPlace, String> {
         holds_tree: said("holds_tree")?,
         sign_in: said("sign_in")?,
         tool_root: said("tool_root")?,
+        reserved: said("reserved")?,
+        unlooked: said("unlooked")?,
     })
 }
 
@@ -98,6 +103,8 @@ mod tests {
             holds_tree: false,
             sign_in: true,
             tool_root: false,
+            reserved: false,
+            unlooked: false,
         };
         let add = |by| WorkAsk::Add {
             path: "/r/docs".into(),

@@ -115,8 +115,13 @@ pub(super) fn flagged(driver: &mut Driver, at: &Where, set: &tools::CoreTools) -
     let home = std::env::var_os("HOME").map(PathBuf::from);
     for named in &at.work {
         let roots = set.run.roots.now();
-        let found = (at.cwd.as_path(), home.as_deref(), &roots);
-        let ask = crate::work::added(named, WorkBy::Flag, found);
+        let session = crate::work::Session {
+            tree: &at.cwd,
+            kb: &at.kb,
+            home: home.as_deref(),
+            roots: &roots,
+        };
+        let ask = crate::work::added(named, WorkBy::Flag, session);
         driver.push(Event::Work(ask.map_err(io::Error::other)?));
     }
     Ok(())
@@ -134,7 +139,13 @@ pub(crate) fn resume_work(
     writfold_harness::port::Tools::work(set, &folders);
     let home = std::env::var_os("HOME").map(PathBuf::from);
     let roots = set.run.roots.now();
-    for ask in crate::work::gone(&folders, (&at.cwd, home.as_deref(), &roots)) {
+    let session = crate::work::Session {
+        tree: &at.cwd,
+        kb: &at.kb,
+        home: home.as_deref(),
+        roots: &roots,
+    };
+    for ask in crate::work::gone(&folders, session) {
         driver.push(Event::Work(ask));
     }
 }

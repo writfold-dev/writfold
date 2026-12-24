@@ -38,6 +38,9 @@ pub struct Shown {
     pub signin: bool,
     /// What the host found about it as a work folder (#1293).
     pub place: WorkPlace,
+    /// The repositories inside a folder to write, whose Git state stays
+    /// read-only in a work folder.
+    pub repos: u32,
 }
 
 /// The host's configuration of a session (see [`Event::Configure`]).

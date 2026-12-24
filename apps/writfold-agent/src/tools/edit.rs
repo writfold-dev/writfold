@@ -92,6 +92,12 @@ impl Edit {
         }
     }
 
+    /// In a work folder a reserved place is judged over the whole path
+    /// too, so no choice of folder moves it (#1293).
+    fn kept_in_folder(&self, subject: &str, file: &std::path::Path, kb: &std::path::Path) -> bool {
+        self.work.named(subject).is_some() && crate::work::reserved(file, &self.tree, kb)
+    }
+
     fn file(&self, call: &Call, subject: &str) -> Result<PathBuf, String> {
         let root = self.root_of(call, subject)?;
         let file =
@@ -105,6 +111,7 @@ impl Edit {
         let kb = std::fs::canonicalize(&own_kb).unwrap_or(own_kb);
         // What the kernel would call this write once made.
         if attribute(&[landed(inside, &tree, &kb)], true, true, false).own == Attribution::Violation
+            || self.kept_in_folder(subject, &file, &kb)
         {
             return Err(format!(
                 "refused: {subject} is in a reserved place (.git, .writfold/ or the KB) that no tool writes; policy and KB records change through `kb` verbs or a person"

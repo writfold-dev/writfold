@@ -39,6 +39,8 @@ pub struct Detail {
     pub offered: Vec<String>,
     /// The folders a yes with "work in this folder" would add (#1293).
     pub work: Vec<String>,
+    /// The repositories inside those folders.
+    pub work_repos: u32,
     /// Folders the call asks for that a session approval already shows.
     pub shown: Vec<String>,
     /// What a `commit` call would make (#853).
@@ -88,6 +90,7 @@ pub fn of_reaching(call: &Call, digest: String, all: &[Reach]) -> Detail {
         once: Vec::new(),
         offered: Vec::new(),
         work: Vec::new(),
+        work_repos: 0,
         shown: Vec::new(),
         commit: None,
     };

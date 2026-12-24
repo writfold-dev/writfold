@@ -308,7 +308,13 @@ fn work_typed(
 ) {
     let home = std::env::var_os("HOME").map(std::path::PathBuf::from);
     let roots = set.run.roots.now();
-    match crate::work::typed(words, (&at.cwd, home.as_deref(), &roots)) {
+    let session = crate::work::Session {
+        tree: &at.cwd,
+        kb: &at.kb,
+        home: home.as_deref(),
+        roots: &roots,
+    };
+    match crate::work::typed(words, session) {
         Ok(ask) => driver.push(Event::Work(ask)),
         Err(text) => {
             let notice = View::Notice {

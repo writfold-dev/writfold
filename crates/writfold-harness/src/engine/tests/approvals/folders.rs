@@ -29,7 +29,10 @@ fn read(path: &str) -> Shown {
             holds_tree: false,
             sign_in: false,
             tool_root: false,
+            reserved: false,
+            unlooked: false,
         },
+        repos: 0,
     }
 }
 

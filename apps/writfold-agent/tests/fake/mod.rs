@@ -8,12 +8,22 @@ type TestResult<T = ()> = Result<T, Box<dyn std::error::Error>>;
 
 pub type Seen = std::sync::Arc<std::sync::Mutex<Vec<String>>>;
 
+#[allow(dead_code, reason = "each test uses what it needs")]
 pub fn serve(streams: Vec<String>) -> TestResult<(String, Seen)> {
+    serve_with(streams, || {})
+}
+
+/// The same, with `first` done before the first answer.
+pub fn serve_with(
+    streams: Vec<String>,
+    first: impl FnOnce() + Send + 'static,
+) -> TestResult<(String, Seen)> {
     let listener = TcpListener::bind("127.0.0.1:0")?;
     let base = format!("http://{}", listener.local_addr()?);
     let seen = Seen::default();
     let log = seen.clone();
     std::thread::spawn(move || {
+        let mut first = Some(first);
         for stream in streams {
             let Ok((mut socket, _)) = listener.accept() else {
                 return;
@@ -28,6 +38,9 @@ pub fn serve(streams: Vec<String>) -> TestResult<(String, Seen)> {
             }
             if let Ok(mut log) = log.lock() {
                 log.push(String::from_utf8_lossy(&raw).into_owned());
+            }
+            if let Some(first) = first.take() {
+                first();
             }
             let head =
                 "HTTP/1.1 200 OK\r\nContent-Type: text/event-stream\r\nConnection: close\r\n\r\n";

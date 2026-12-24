@@ -5503,6 +5503,17 @@ work_never_holds (by_ : WorkBy) (a : Option Answer) (p : WorkPlace) (h : p.holds
 - Implemented by: `native.approval.work.grants_work`, `native.approval.work.workable`
 - Caught by: `approval-law-work-holds-tree`
 
+### `Calculus.Approval.work_never_kept`
+
+A place no tool may write (Git's state, `.writfold/`, the KB), or one the host could not look through, is never a work folder, whoever asks.
+
+```lean
+work_never_kept (by_ : WorkBy) (a : Option Answer) (p : WorkPlace) (h : p.reserved = true ∨ p.unlooked = true) : workable p = false ∧ grantsWork by_ a p = false
+```
+
+- Implemented by: `native.approval.work.grants_work`, `native.approval.work.workable`
+- Caught by: `approval-law-work-kept`
+
 ### `Calculus.Approval.work_never_secret`
 
 A folder that may hold a sign-in is never made a work folder and is never covered by one.

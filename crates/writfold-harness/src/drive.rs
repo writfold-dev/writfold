@@ -139,6 +139,9 @@ impl Driver {
         aside: Option<&mut Aside<'_>>,
     ) -> Option<Vec<View>> {
         let mut shown = Vec::new();
+        for path in ports.tools.lost_work() {
+            self.push(Event::Work(crate::event::WorkAsk::Gone { path }));
+        }
         for command in std::mem::take(&mut self.held) {
             self.carry_out(command, ports, &mut shown);
         }

@@ -41,6 +41,9 @@ pub struct Folders {
     /// The work folders (#1293): as the tree, writable for a command that
     /// may write, their Git directories and `.writfold/` read-only.
     pub work: Vec<std::path::PathBuf>,
+    /// What inside the work folders stays read-only (#1293): the Git and
+    /// `.writfold/` folders of the repositories the host found in them.
+    pub keep: Vec<std::path::PathBuf>,
 }
 
 /// Whether `path` is the home folder, a folder that holds it or the file
@@ -163,6 +166,9 @@ fn kept(cmd: &mut Command, spec: &Spec<'_>) {
             keep(cmd, &place);
         }
     }
+    for place in &spec.more.keep {
+        keep(cmd, place);
+    }
     if kb != tree {
         keep(cmd, kb);
     }
@@ -256,6 +262,7 @@ mod tests {
         let (tree, folder) = (Path::new("/w/tree"), PathBuf::from("/h/tool"));
         let more = Folders {
             work: Vec::new(),
+            keep: Vec::new(),
             read: vec![folder.clone(), "/h/other".into()],
             write: Vec::new(),
         };

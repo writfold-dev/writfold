@@ -2,11 +2,12 @@
 //! covers after, what a rewind leaves, and what a project or a child can
 //! never do.
 use super::batch::{ok, started, waits, want};
+use super::children::{pass, spawned};
 use crate::engine::Engine;
 use crate::event::{
     Answer, Command, Event, PlannedCommit, Shown, View, Wanted, WorkAsk, WorkBy, WorkPlace,
 };
-use crate::id::{AgentId, RequestId};
+use crate::id::{AgentId, CallId, RequestId};
 use crate::site::Verdict;
 use crate::standings::Standings;
 use crate::tool::Kind;
@@ -20,6 +21,8 @@ const FREE: WorkPlace = WorkPlace {
     holds_tree: false,
     sign_in: false,
     tool_root: false,
+    reserved: false,
+    unlooked: false,
 };
 
 fn shown(write: bool, place: WorkPlace) -> Shown {
@@ -28,6 +31,7 @@ fn shown(write: bool, place: WorkPlace) -> Shown {
         write,
         signin: false,
         place,
+        repos: 0,
     }
 }
 
@@ -226,6 +230,14 @@ fn no_project_file_and_no_model_call_adds_one_and_no_refused_place_is_one() {
             tool_root: true,
             ..FREE
         },
+        WorkPlace {
+            reserved: true,
+            ..FREE
+        },
+        WorkPlace {
+            unlooked: true,
+            ..FREE
+        },
     ] {
         for by in [WorkBy::Flag, WorkBy::Typed] {
             engine.step(add(by, place));
@@ -237,4 +249,42 @@ fn no_project_file_and_no_model_call_adds_one_and_no_refused_place_is_one() {
         finish(&mut engine, &ran);
     }
     assert!(engine.work_folders().is_empty());
+}
+
+/// A child without write gets none in a work folder, by `edit`, by
+/// `run {"write": true}` or by naming the folder.
+#[test]
+fn a_child_without_write_gets_none_in_a_work_folder() {
+    let mut engine = engine();
+    engine.step(Event::Work(WorkAsk::Add {
+        path: FOLDER.into(),
+        place: FREE,
+        by: WorkBy::Flag,
+    }));
+    if let Some(state) = engine.agents.get_mut(&MAIN) {
+        state.grants.write = false;
+    }
+    let child = spawned(&mut engine, MAIN, CallId(1));
+    let edit = want("edit", Kind::Write, &format!("{FOLDER}/a"));
+    let mut flag = want("run", Kind::Shell, "touch a");
+    flag.args = r#"{"write":true,"why":"build"}"#.into();
+    for wanted in [edit, flag, build(1, FREE)] {
+        let what = format!("{} {}", wanted.tool, wanted.args);
+        let mut out = engine.step(Event::ModelCalls {
+            agent: child,
+            calls: vec![wanted],
+        });
+        for (agent, site, wait, call) in waits(&out) {
+            out.extend(engine.step(pass(agent, site, wait, call)));
+        }
+        assert!(boxed(&out).is_none(), "{what}: {out:?}");
+        for command in &out {
+            if let Command::Dispatch { permit } = command {
+                assert!(!permit.rights().held.write, "{what}");
+                assert!(!permit.rights().answered, "{what}");
+                assert!(permit.call().kind == Kind::Shell, "{what}");
+            }
+        }
+        finish(&mut engine, &out);
+    }
 }

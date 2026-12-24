@@ -74,6 +74,13 @@ fn facts(ask: &AskRow) -> Vec<(&'static str, Tone, String)> {
             "once ticked, commands may write there as in the work tree, and what they change is listed; its .git stays read-only",
         );
     }
+    if detail.work_repos > 0 {
+        let held = format!(
+            "it holds {} repositories of its own; each stays read-only too",
+            detail.work_repos
+        );
+        put("work folder", Tone::Amber, &held);
+    }
     if !lasting(ask) && !offers_folders(ask) && detail.once.is_empty() {
         put(
             "scope",

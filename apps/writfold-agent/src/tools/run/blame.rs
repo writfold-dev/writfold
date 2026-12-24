@@ -3,6 +3,7 @@
 //! decision is the proved `native::run::could`; what was bound writable is
 //! the host's, and said here.
 use super::*;
+use crate::{roots::Roots, work::Session};
 use std::path::Path;
 
 /// What one command changed, sorted.
@@ -160,24 +161,53 @@ impl Run {
         }
     }
 
-    /// What each work folder holds before a command that may write.
+    /// The work folders this command is given: one that is gone or may no
+    /// longer be one is lost, and the command still runs (#1293).
+    pub(super) fn work_now(&self, home: Option<&Path>, roots: &Roots) -> Vec<PathBuf> {
+        let session = Session {
+            tree: &self.tree,
+            kb: &self.kb,
+            home,
+            roots,
+        };
+        for folder in self.work.list() {
+            if crate::work::stale(&folder, session) {
+                self.work.lose(&folder);
+            }
+        }
+        self.work.list()
+    }
+
+    /// What each work folder holds before a command that may write, and in
+    /// `more.keep` the repositories in them, which stay read-only. A folder
+    /// too big to look through is lost, and not bound.
     pub(super) fn folders_before(
         &self,
-        folders: &[PathBuf],
+        more: &mut sandbox::Folders,
         kb: &Path,
         writes: bool,
     ) -> Vec<Before> {
-        let held: Vec<Before> = (folders.iter())
-            .filter(|_| writes)
-            .map(|folder| {
-                let found = self.known.before((folder, kb), self.seen.writes(), false);
-                (folder.clone(), found.0)
-            })
-            .collect();
-        for (folder, before) in &held {
-            self.known.digests.before(folder, before);
+        let mut held = Vec::new();
+        for folder in more.work.clone().into_iter().filter(|_| writes) {
+            let (before, _) = self.known.before((&folder, kb), self.seen.writes(), false);
+            let repos = repos::of(&folder, &before);
+            if repos.cut {
+                self.work.lose(&folder);
+                more.work.retain(|kept| *kept != folder);
+                continue;
+            }
+            more.keep.extend(repos.keep);
+            self.known.digests.before(&folder, &before);
+            held.push((folder, before));
         }
         held
+    }
+
+    /// Say in a result which work folders were lost before the command.
+    pub(super) fn lost_note(&self, text: &mut String) {
+        for folder in self.work.pending() {
+            text.push_str(&format!("\nno longer a work folder: {folder}"));
+        }
     }
 
     /// The same over one work folder, its paths told whole.

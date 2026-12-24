@@ -59,6 +59,7 @@ impl Edit {
         let kb = std::fs::canonicalize(&own_kb).unwrap_or(own_kb);
         if attribute(&[landed(relative, &tree, &kb)], true, true, false).own
             == Attribution::Violation
+            || self.kept_in_folder(subject, &tree.join(relative), &kb)
         {
             return Err(format!(
                 "refused: {subject} is in a reserved place (.git, .writfold/ or the KB) that no tool writes; policy and KB records change through `kb` verbs or a person"

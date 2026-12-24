@@ -27,7 +27,11 @@ fn why_not(place: WorkPlace) -> &'static str {
     } else if place.sign_in {
         "it may hold a sign-in"
     } else if place.tool_root {
-        "it is a tool root"
+        "it is a tool root or holds one"
+    } else if place.reserved {
+        "it is Git's, `.writfold/` or the KB, which no tool writes"
+    } else if place.unlooked {
+        "it is too big to look through for the repositories in it"
     } else {
         "only you can add one"
     }
@@ -62,6 +66,15 @@ impl Engine {
         (call.shows.iter().filter(offered))
             .map(|shown| shown.path.clone())
             .collect()
+    }
+
+    /// Those folders, and the repositories inside them.
+    pub(in crate::engine) fn work_offer(&self, call: &Call) -> (Vec<String>, u32) {
+        let paths = self.work_offered(call);
+        let inside = (call.shows.iter())
+            .filter(|shown| paths.contains(&shown.path))
+            .fold(0_u32, |sum, shown| sum.saturating_add(shown.repos));
+        (paths, inside)
     }
 
     /// Add `path`, unless it is in a work folder already.
@@ -112,7 +125,9 @@ impl Engine {
             }
             WorkAsk::Gone { path } => {
                 self.work.retain(|folder| folder.path != path);
-                format!("{path} no longer leads where it did, so it is not a work folder any more")
+                format!(
+                    "{path} is gone, leads elsewhere or may not be one now, so it is not a work folder any more"
+                )
             }
             WorkAsk::List => {
                 let rows: Vec<String> = (self.work.iter())

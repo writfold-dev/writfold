@@ -166,7 +166,7 @@ impl Engine {
                     detail.asks = self.why_asked(&held);
                     detail.once = self.why_once(&held);
                     detail.offered = self.offered(&held);
-                    detail.work = self.work_offered(&held);
+                    (detail.work, detail.work_repos) = self.work_offer(&held);
                     detail.shown = self.already_shown(&held);
                 }
                 detail.owed = owed;

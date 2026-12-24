@@ -3,7 +3,7 @@
 //! another is read, edited, built in and committed to with no `outside`.
 mod fake;
 
-use fake::{calls, done, serve};
+use fake::{calls, done, serve_with};
 use std::path::{Path, PathBuf};
 use writfold_runtime::testdir::{Dir, command};
 
@@ -69,12 +69,22 @@ impl World {
     /// in which the model makes `asked` and then says Done. No operator is
     /// there: whatever would ask is refused and says so.
     fn session(&self, work: &[&Path], asked: &[(&str, serde_json::Value)]) -> TestResult<String> {
+        self.session_with(work, asked, || {})
+    }
+
+    /// The same, with `first` done before the model answers first.
+    fn session_with(
+        &self,
+        work: &[&Path],
+        asked: &[(&str, serde_json::Value)],
+        first: impl FnOnce() + Send + 'static,
+    ) -> TestResult<String> {
         let kb = self.dir.join("a");
         let mut streams: Vec<String> = (asked.iter())
             .map(|(name, arguments)| calls(name, &arguments.to_string()))
             .collect();
         streams.push(done());
-        let (base, seen) = serve(streams)?;
+        let (base, seen) = serve_with(streams, first)?;
         let mut session = command(env!("CARGO_BIN_EXE_writfold-agent"));
         session
             .env("TMPDIR", self.dir.join("tmp"))
@@ -187,5 +197,54 @@ fn the_home_folder_and_a_folder_holding_the_tree_are_refused_at_the_flag() -> Te
         "{text}"
     );
     assert!(!text.contains("now a work folder"), "{text}");
+    Ok(())
+}
+
+/// A repository inside a work folder keeps its hooks and configuration, and
+/// no command or edit writes them; `.git` itself is no work folder.
+#[test]
+fn a_repository_inside_the_folder_stays_read_only() -> TestResult {
+    let world = World::new("nested")?;
+    let inner = world.folder.join("inner");
+    std::fs::create_dir_all(&inner)?;
+    git(&inner, &["init", "-q", "-b", "main"])?;
+    let at = world.folder.display().to_string();
+    let own = world.dir.join("b/.git").display().to_string();
+    let command =
+        format!("cd '{at}' && touch inner/.git/hooks/pre-commit 2>/dev/null; echo ran > after");
+    let text = world.session(
+        &[&world.folder, Path::new(&own)],
+        &[(
+            "run",
+            serde_json::json!({"command": command, "write": [at]}),
+        )],
+    )?;
+    assert_eq!(world.read("after"), "ran\n", "{text}");
+    assert!(!inner.join(".git/hooks/pre-commit").exists(), "{text}");
+    assert!(text.contains("is not a work folder: it is Git's"), "{text}");
+    Ok(())
+}
+
+/// A work folder removed while the session runs is dropped, and the next
+/// command still runs.
+#[test]
+fn a_folder_removed_during_the_session_is_dropped_and_commands_run_on() -> TestResult {
+    let world = World::new("removed")?;
+    let gone = world.dir.join("going");
+    std::fs::create_dir_all(&gone)?;
+    let gone = std::fs::canonicalize(&gone)?;
+    let here = world.folder.display().to_string();
+    let asked = [(
+        "run",
+        serde_json::json!({"command": format!("echo ran > '{here}/after'"), "write": [here]}),
+    )];
+    // It goes once the session is up, before the model's first answer.
+    let text = world.session_with(&[&gone, &world.folder], &asked, {
+        let gone = gone.clone();
+        move || drop(std::fs::remove_dir(&gone))
+    })?;
+    assert_eq!(world.read("after"), "ran\n", "{text}");
+    assert!(text.contains("is gone, leads elsewhere"), "{text}");
+    assert_eq!(text.matches("now a work folder").count(), 2, "{text}");
     Ok(())
 }

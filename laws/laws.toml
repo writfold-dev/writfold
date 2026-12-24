@@ -520,13 +520,13 @@ laws = ["Calculus.Approval.folders_cover_subset", "Calculus.Approval.folders_cov
 function = "native.approval.work.workable"
 implements = "Calculus.Approval.workable"
 theorem = "Writfold.Core.Conform.approval_workable_implements"
-laws = ["Calculus.Approval.work_never_holds", "Calculus.Approval.work_never_secret"]
+laws = ["Calculus.Approval.work_never_holds", "Calculus.Approval.work_never_secret", "Calculus.Approval.work_never_kept"]
 
 [[link]]
 function = "native.approval.work.grants_work"
 implements = "Calculus.Approval.grantsWork"
 theorem = "Writfold.Core.Conform.approval_grants_work_implements"
-laws = ["Calculus.Approval.work_only_by_operator", "Calculus.Approval.work_never_holds", "Calculus.Approval.work_never_secret"]
+laws = ["Calculus.Approval.work_only_by_operator", "Calculus.Approval.work_never_holds", "Calculus.Approval.work_never_secret", "Calculus.Approval.work_never_kept"]
 
 [[link]]
 function = "native.approval.work.covers_work"

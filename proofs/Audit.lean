@@ -131,6 +131,7 @@ def claims : List Name := [
   ``Calculus.Approval.folders_cover_read_only,
   ``Calculus.Approval.secret_never_covered,
   ``Calculus.Approval.work_never_holds,
+  ``Calculus.Approval.work_never_kept,
   ``Calculus.Approval.work_never_secret,
   ``Calculus.Approval.work_only_by_operator,
   ``Calculus.Approval.work_cover_subset,

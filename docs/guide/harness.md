@@ -407,22 +407,38 @@ repository or a linked worktree that the task also changes
 
 The path is kept with every link followed. A work folder is never your home
 folder or a folder that holds it, never a folder that holds the work tree,
-never a place that may hold a sign-in, and never a tool root. A project file
-cannot name one, and no call of a model adds one without your answer.
+never a place that may hold a sign-in, and never a tool root or a folder that
+holds one. It is never a `.git`, a `.writfold/`, a Git directory under another
+name (a bare repository, a linked worktree's own) or the KB, and never lies in
+one. A project file cannot name one, and no call of a model adds one without
+your answer.
 
 From then on the folder is treated as the tree is. `read`, `edit` and `search`
 take full paths in it. A command reads it, writes it when the command may
 write, and is asked no `why` for it; what changed there is listed by full path
 and attributed like a change in the tree. Its `.git`, `.writfold/` and, for a
-linked worktree, its Git directories are read-only. `commit` takes full paths
+linked worktree, its Git directories are read-only.
+
+The same holds for every repository inside the folder: its `.git`, `.writfold/`
+and a bare repository are read-only, since their hooks and configuration name
+programs your own `git` would run. The box says how many there are. They are
+found by the listing the folder's changes are read from, so inside a folder
+Git ignores only that folder and its direct children are looked at: a
+repository deeper in a build folder is not found. A folder with more entries
+than that listing takes (200,000 outside what Git ignores) may be written by a
+yes for one command, and is not a work folder. A repository a command itself
+creates is read-only from the next command on. `commit` takes full paths
 of one work folder at a time and commits in that folder's repository; "this
 branch" holds commits on that branch of that repository. A child works in a
-work folder itself, not in a copy of it.
+work folder itself, not in a copy of it, also a child that has a tree of its
+own: with write it changes the folder directly, and a commit it may make there lands on the
+branch that is checked out in it. A child without write writes nothing there.
 
 `/work` lists the folders and `/work drop N` ends one; its files stay as they
 are. The status line shows `+N folders`. The folders are in the session's
-journal: a resume keeps them, and drops one that is gone or now leads
-elsewhere, with a line that says so. Rewind takes back the conversation, not
+journal: a resume keeps them. A folder that is gone, now leads elsewhere or
+may no longer be one is dropped, at a resume or before the next command, with
+a line that says so; the command still runs. Rewind takes back the conversation, not
 files, and leaves the folders as they are.
 
 ## Committing
