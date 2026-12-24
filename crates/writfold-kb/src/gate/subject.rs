@@ -5,6 +5,7 @@
 //! Git would store, so committing those bytes later leaves the digest
 //! unchanged, and any edit, addition or removal in scope changes it.
 use crate::error::{KbError, Result};
+use crate::look::SharedLook;
 use crate::stale::repos;
 use crate::workspace::{CANCELLED, Workspace, budgets, find_repo, is_root};
 use sha2::{Digest, Sha256};
@@ -14,7 +15,7 @@ use writfold_core::scope::in_scope;
 use writfold_core::subject::{Pick, pick};
 use writfold_domain::GitObjectId;
 use writfold_runtime::git::{
-    GitExecutable, KbRepository, gate_hash_paths, gate_ls_tree, kb_diff_tree, kb_status,
+    GitExecutable, KbRepository, KbStatus, gate_hash_paths, gate_ls_tree, kb_diff_tree, kb_status,
 };
 
 /// A located subject repository.
@@ -148,6 +149,28 @@ pub fn snapshot(
     wanted: &dyn Fn(&str) -> bool,
 ) -> Result<Snapshot> {
     let status = kb_status(git, subject.reads(), ".", budgets()?, &CANCELLED)?;
+    from_tree_state(git, subject, wanted, status)
+}
+
+/// [`snapshot`] for a command that only reads: the state it has already seen,
+/// if it has ([`crate::look`]). A gate's run and verification use
+/// [`snapshot`], which shows that the tree moved.
+pub(crate) fn snapshot_held(
+    look: &SharedLook,
+    git: &GitExecutable<'_>,
+    subject: &Subject,
+    wanted: &dyn Fn(&str) -> bool,
+) -> Result<Snapshot> {
+    let status = look.tree_state(git, subject.reads(), ".")?;
+    from_tree_state(git, subject, wanted, status)
+}
+
+fn from_tree_state(
+    git: &GitExecutable<'_>,
+    subject: &Subject,
+    wanted: &dyn Fn(&str) -> bool,
+    status: KbStatus,
+) -> Result<Snapshot> {
     let commit = status
         .head
         .ok_or_else(|| KbError::Refused(format!("{} has no commit yet", subject.top.display())))?;

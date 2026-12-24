@@ -9,16 +9,21 @@
 pub mod build;
 pub mod busy;
 pub mod derive;
+pub mod grams;
 pub mod lock;
 mod open;
 mod partial;
 pub mod place;
 pub mod query;
 mod refresh;
+pub mod refs;
 pub mod schema;
 pub mod search;
+mod space;
+mod stat;
 pub mod sweep;
 pub mod verify;
+pub mod wait;
 
 use crate::error::Result;
 use crate::layout::classify;
@@ -29,7 +34,7 @@ pub(crate) use open::{Building, building};
 use rusqlite::Connection;
 use sha2::{Digest, Sha256};
 use std::path::{Path, PathBuf};
-use writfold_runtime::git::{GitExecutable, kb_ls_files, kb_ls_ignored, kb_status};
+use writfold_runtime::git::{GitExecutable, KbStatus, kb_ls_files, kb_ls_ignored};
 
 /// The observed snapshot: HEAD (if any), the number of dirty KB inputs, and
 /// a digest binding both (the index pin and the cursor binding).
@@ -66,8 +71,9 @@ pub enum IndexState {
     /// Refreshed in place; the number of files re-derived.
     Refreshed(usize),
     Rebuilt,
-    /// The write lock was not free within 500 ms: the answer comes from
-    /// the stored index, this many changed paths behind.
+    /// The answer comes from the stored index, this many changed paths
+    /// behind: its write lock was not free within 500 ms, or the KB
+    /// changed again during each try to refresh it (#1238).
     Behind(usize),
     /// Built in memory from a commit's files for one `--at` answer
     /// ([`crate::at`]); the index file is not opened.
@@ -107,9 +113,24 @@ fn unpinned() -> Pin {
     }
 }
 
-/// HEAD and the digest of every dirty KB input, from one `status` spawn.
+/// HEAD and the digest of every dirty KB input, from one `status` spawn,
+/// asked now: what a recheck observes.
 pub fn observe(ws: &Workspace, repo: &Repo, git: &GitExecutable<'_>) -> Result<Snapshot> {
-    let status = kb_status(git, repo.reads(), repo.pathspec(), budgets()?, &CANCELLED)?;
+    let status = ws.look.tree_state_now(git, repo.reads(), repo.pathspec())?;
+    Ok(pin_from_status(ws, repo, status))
+}
+
+/// The observation a command starts from: the one it has already made, when
+/// it only reads ([`crate::look`]), else [`observe`].
+pub(crate) fn first_look(ws: &Workspace, repo: &Repo, git: &GitExecutable<'_>) -> Result<Snapshot> {
+    if let Some(seen) = ws.look.pin_held(repo.reads(), repo.pathspec()) {
+        return Ok(seen);
+    }
+    let status = ws.look.tree_state(git, repo.reads(), repo.pathspec())?;
+    Ok(pin_from_status(ws, repo, status))
+}
+
+fn pin_from_status(ws: &Workspace, repo: &Repo, status: KbStatus) -> Snapshot {
     let mut dirty = Vec::new();
     for entry in &status.dirty {
         let Some(path) = entry.path.strip_prefix(repo.prefix.as_str()) else {
@@ -132,7 +153,9 @@ pub fn observe(ws: &Workspace, repo: &Repo, git: &GitExecutable<'_>) -> Result<S
         dirty: dirty.len(),
         digest: hex(&Sha256::digest(material.as_bytes())),
     };
-    Ok(Snapshot { pin, dirty })
+    let snapshot = Snapshot { pin, dirty };
+    ws.look.hold_pin(repo.reads(), repo.pathspec(), &snapshot);
+    snapshot
 }
 
 /// The bytes the pin digest covers: HEAD, then each dirty input.
@@ -200,6 +223,16 @@ pub fn ignored(repo: &Repo, git: &GitExecutable<'_>) -> Result<Vec<String>> {
 /// Build `inputs` into the file `target` (replaced if present), reading
 /// them one at a time.
 pub fn build_file(
+    target: &Path,
+    inputs: impl IntoIterator<Item = Input>,
+    snapshot: &Snapshot,
+) -> Result<()> {
+    let dir = target.parent().unwrap_or(Path::new("."));
+    space::sort_beside(dir);
+    space::named(build_into(target, inputs, snapshot), dir)
+}
+
+fn build_into(
     target: &Path,
     inputs: impl IntoIterator<Item = Input>,
     snapshot: &Snapshot,

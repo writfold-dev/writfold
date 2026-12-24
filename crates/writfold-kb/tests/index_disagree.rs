@@ -4,7 +4,7 @@
 //! index is the evidence, whatever SQLite's check of the file says, and
 //! one process rebuilds, however many met it. SQLite's check does find a
 //! row missing from a full-text table; it does not find one missing from
-//! the table of paths, which is the case that needs the rule.
+//! the table of names, which is the case that needs the rule.
 mod support;
 
 use rusqlite::Connection;
@@ -97,26 +97,26 @@ fn a_row_missing_from_the_stored_text_costs_one_rebuild_and_the_answer_is_right(
     Ok(())
 }
 
-/// A row of the table of paths is lost. Every b-tree is sound and FTS5's
+/// A row of the table of names is lost. Every b-tree is sound and FTS5's
 /// own check does not look at that table, so SQLite's check says `ok`;
 /// `kb context` reads the paths of the runs that mention a record from it
 /// and meets a match without a row. The same error twice on the current
 /// index is the evidence: one rebuild, and the right answer.
 #[test]
-fn a_lost_row_of_paths_is_rebuilt_though_sqlites_check_is_clean() -> TestResult {
+fn a_lost_row_of_names_is_rebuilt_though_sqlites_check_is_clean() -> TestResult {
     let context = verbs()[2].clone();
     let w = world(&[])?;
     let (right, right_exit) = w.run(&w.request(context.clone()))?;
     let before = w.index()?;
-    let mentions = "path = (SELECT min(path) FROM text_rows WHERE path LIKE 'runs/%' AND row IN \
+    let mentions = "path = (SELECT min(path) FROM names WHERE path LIKE 'runs/%' AND row IN \
                     (SELECT rowid FROM fts WHERE fts MATCH '\"HBR-101\"'))";
-    drop_row(&w, "text_rows", mentions)?;
+    drop_row(&w, "names", mentions)?;
     assert_eq!(check(&w)?, "ok");
     let (text, exit) = w.run(&w.request(context.clone()))?;
     assert_eq!(exit, right_exit, "{text}");
     assert!(rebuilt(&text) && text.contains("index=rebuilt"), "{text}");
     assert!(
-        text.contains("a matched row is missing from the table of paths"),
+        text.contains("a matched row is missing from the table of names"),
         "{text}"
     );
     assert_eq!(answer(&text), answer(&right));
@@ -141,7 +141,7 @@ fn a_row_gone_from_one_table_alone_is_found_by_index_check() -> TestResult {
     let (text, exit) = w.run(&w.request(Verb::IndexStatus))?;
     assert_eq!(exit, 0, "{text}");
     let before = w.index()?;
-    let row = format!("rowid = (SELECT row FROM text_rows WHERE path = '{FILE}')");
+    let row = format!("rowid = (SELECT row FROM names WHERE path = '{FILE}')");
     drop_row(&w, "fts", &row)?;
     assert_eq!(check(&w)?, "ok");
     let (text, exit) = w.run(&w.request(Verb::IndexCheck))?;

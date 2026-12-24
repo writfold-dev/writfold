@@ -93,7 +93,7 @@ pub(super) fn lines(
 /// `; plan <word>` for a planned run. A skipped gate counts only as
 /// skipped.
 fn header(
-    report: &status::Report<'_>,
+    report: &status::GateReport<'_>,
     skipped: &dyn Fn(&status::Judged<'_>) -> bool,
     word: Option<&str>,
 ) -> String {

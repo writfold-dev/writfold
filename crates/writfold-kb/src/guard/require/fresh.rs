@@ -3,7 +3,7 @@
 use super::{Facts, Owed, Place, Waived};
 use crate::plan::fold::Step;
 use crate::plan::judge::Gate;
-use crate::plan::premise::{self, Judged, Now};
+use crate::plan::premise::{self, JudgedPremise, Now};
 use crate::plan::{Loaded, show};
 use crate::session::Session;
 use writfold_core::guard::Fact;
@@ -129,7 +129,7 @@ impl Account {
     }
 }
 
-fn told_premises<'a>(step: &'a Step, doubts: &mut Vec<String>) -> Vec<&'a Judged> {
+fn told_premises<'a>(step: &'a Step, doubts: &mut Vec<String>) -> Vec<&'a JudgedPremise> {
     let mut told = Vec::new();
     for recorded in step.done.iter().flat_map(|(_, d)| &d.premises) {
         match step.premised.iter().find(|j| &j.recorded == recorded) {
@@ -150,7 +150,7 @@ fn told_premises<'a>(step: &'a Step, doubts: &mut Vec<String>) -> Vec<&'a Judged
     told
 }
 
-fn witness(step: &Step, gates: &[Gate], told: &[&Judged]) -> String {
+fn witness(step: &Step, gates: &[Gate], told: &[&JudgedPremise]) -> String {
     let owed: Vec<_> = gates.iter().filter(|g| !g.met()).collect();
     let mut parts = Vec::new();
     if !owed.is_empty() {
@@ -176,14 +176,14 @@ fn witness(step: &Step, gates: &[Gate], told: &[&Judged]) -> String {
 
 #[cfg(test)]
 mod tests {
-    use super::{Account, Fact, Judged, Now, Pin, Step};
+    use super::{Account, Fact, JudgedPremise, Now, Pin, Step};
     use crate::plan::event::{Baseline, Done};
     use crate::plan::premise::Recorded;
 
     fn step(path: &str, pins: &[(&str, Now, Pin)]) -> Step {
         let premised: Vec<_> = pins
             .iter()
-            .map(|(id, now, pin)| Judged {
+            .map(|(id, now, pin)| JudgedPremise {
                 recorded: Recorded {
                     record: (*id).into(),
                     path: format!("{id}.md"),

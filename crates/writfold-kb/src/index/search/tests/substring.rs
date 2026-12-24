@@ -1,5 +1,6 @@
-//! `substring` against the three `LIKE` statements it replaced (#1234).
+//! The substring tier against a plain search of every file (#1235).
 use super::super::{Hit, holds, substring};
+use crate::index::build::Text;
 use crate::index::busy::unusable;
 use crate::index::schema::ddl;
 use rusqlite::Connection;
@@ -8,60 +9,66 @@ use std::collections::BTreeSet;
 
 type TestResult = Result<(), Box<dyn std::error::Error>>;
 
-/// The tier as it was: one `LIKE` over `tri` for the ID, the title and the
-/// body, escaped when the text holds `%`, `_` or a backslash.
-fn old(conn: &Connection, text: &str, limit: usize) -> rusqlite::Result<Vec<Hit>> {
+/// ID, path, title, body.
+type File = (String, String, Option<String>, String);
+
+/// What the tier must answer, from the files alone: every file tested with
+/// `holds` on its ID, then on its title, then on its body, each tier by ID
+/// and path.
+fn plain(files: &[File], text: &str, limit: usize) -> Vec<Hit> {
     if text.chars().count() < 3 {
-        return Ok(Vec::new());
+        return Vec::new();
     }
-    let escaped = text.contains(['%', '_', '\\']);
-    let mut pattern = String::from("%");
-    for c in text.chars() {
-        if matches!(c, '%' | '_' | '\\') {
-            pattern.push('\\');
-        }
-        pattern.push(c);
-    }
-    pattern.push('%');
-    let escape = if escaped { " ESCAPE '\\'" } else { "" };
+    let mut ordered: Vec<&File> = files.iter().collect();
+    ordered.sort_by(|a, b| (&a.0, &a.1).cmp(&(&b.0, &b.1)));
     let mut found = Vec::new();
     let mut seen = BTreeSet::new();
-    for column in ["id", "title", "body"] {
-        let sql = format!(
-            "SELECT id, title, path FROM tri WHERE {column} LIKE ?1{escape} ORDER BY id, path"
-        );
-        let mut statement = conn.prepare(&sql)?;
-        let mut rows = statement.query([&pattern])?;
-        while let Some(r) = rows.next()? {
-            let hit = Hit {
-                id: r.get(0)?,
-                title: r.get(1)?,
-                path: r.get(2)?,
+    for tier in 0..3 {
+        for (id, path, title, body) in &ordered {
+            let held = match tier {
+                0 => holds(id, text),
+                1 => title.as_deref().is_some_and(|t| holds(t, text)),
+                _ => holds(body, text),
             };
-            if found.len() < limit && seen.insert(hit.path.clone()) {
-                found.push(hit);
+            if held && found.len() < limit && seen.insert(path) {
+                found.push(Hit {
+                    id: id.clone(),
+                    title: title.clone(),
+                    path: path.clone(),
+                });
             }
         }
     }
-    Ok(found)
+    found
 }
 
-fn file(conn: &Connection, id: &str, path: &str, title: Option<&str>, body: &str) -> TestResult {
-    conn.execute(
-        "INSERT INTO tri (id, title, body, path) VALUES (?1, ?2, ?3, ?4)",
-        (id, title, body, path),
-    )?;
-    Ok(())
-}
-
-fn kb() -> Result<Connection, Box<dyn std::error::Error>> {
+fn index(files: &[File]) -> Result<Connection, Box<dyn std::error::Error>> {
     let conn = Connection::open_in_memory()?;
     conn.execute_batch(&ddl(true))?;
+    for (id, path, title, body) in files {
+        Text {
+            id,
+            path,
+            title: title.as_deref(),
+            summary: None,
+            body,
+        }
+        .insert(&conn, true)?;
+    }
+    Ok(conn)
+}
+
+fn entry(id: &str, path: &str, title: Option<&str>, body: &str) -> File {
+    (id.into(), path.into(), title.map(Into::into), body.into())
+}
+
+fn files() -> Vec<File> {
+    let mut files = Vec::new();
     for n in (0..60_usize).rev() {
         let title = (n % 7 != 0).then(|| format!("Ledger note {}", n % 3));
         let body = format!("{}flush the harbor {n}\n", "filler\n".repeat(n % 4));
         let (id, path) = (format!("SYN-{n}"), format!("notes/{n:02}.md"));
-        file(&conn, &id, &path, title.as_deref(), &body)?;
+        files.push((id, path, title, body));
     }
     for (id, path, title, body) in [
         ("twice", "twice/b.md", "Harbor", "one quartz\n"),
@@ -90,15 +97,44 @@ fn kb() -> Result<Connection, Box<dyn std::error::Error>> {
             "Plain",
             "before\0zebra crossing, before the harbor\n",
         ),
+        // A field of exactly three bytes, and one text in two fields.
+        ("qjx", "three.md", "é1", "vkw"),
+        ("wombat", "both.md", "Wombat", "a wombat\n"),
     ] {
-        file(&conn, id, path, Some(title), body)?;
+        files.push(entry(id, path, Some(title), body));
     }
-    Ok(conn)
+    files
+}
+
+/// The tier and the plain search answer alike; returns the number of rows.
+fn alike(
+    conn: &Connection,
+    files: &[File],
+    text: &str,
+    limit: usize,
+) -> Result<usize, Box<dyn std::error::Error>> {
+    let got = substring(conn, text, limit)?;
+    assert_eq!(got, plain(files, text, limit), "{text:?} {limit}");
+    Ok(got.len())
+}
+
+/// Every part of `text` from one character boundary to another, as
+/// it is and in both ASCII cases.
+fn parts(text: &str) -> Vec<String> {
+    let at: Vec<usize> = (text.char_indices().map(|(i, _)| i))
+        .chain([text.len()])
+        .collect();
+    let all = (at.iter().enumerate())
+        .flat_map(|(n, &from)| at.iter().skip(n + 1).map(move |&to| (from, to)));
+    all.filter_map(|(from, to)| text.get(from..to))
+        .flat_map(|p| [p.to_owned(), p.to_ascii_uppercase(), p.to_ascii_lowercase()])
+        .collect()
 }
 
 #[test]
-fn one_match_answers_as_the_three_statements_did() -> TestResult {
-    let conn = kb()?;
+fn the_tier_answers_as_a_plain_search_of_every_file() -> TestResult {
+    let files = files();
+    let conn = index(&files)?;
     let long = "flush the harbor ".repeat(200);
     let texts = [
         "SYN-5",
@@ -133,23 +169,24 @@ fn one_match_answers_as_the_three_statements_did() -> TestResult {
         "a*b",
         "a AND b",
         "NEAR(",
-        "ab",
-        "é",
-        "",
         "%",
         "_%_",
+        "qjx",
+        "é1",
+        "vkw",
+        "wombat",
+        "harbor 1\n",
+        "\nflush",
         &long,
     ];
-    let mut hits = 0;
+    let mut rows = 0;
     for text in texts {
         for limit in [0, 1, 3, 50, 100] {
-            let got = substring(&conn, text, limit)?;
-            assert_eq!(got, old(&conn, text, limit)?, "{text:?} {limit}");
-            hits += got.len();
+            rows += alike(&conn, &files, text, limit)?;
             assert!(conn.is_autocommit());
         }
     }
-    assert!(hits > 500, "{hits}");
+    assert!(rows > 500, "{rows}");
     let twice: Vec<String> = (substring(&conn, "twice", 2)?.into_iter())
         .map(|hit| hit.path)
         .collect();
@@ -160,39 +197,96 @@ fn one_match_answers_as_the_three_statements_did() -> TestResult {
     Ok(())
 }
 
+/// Fewer than three characters get nothing, however many bytes.
+#[test]
+fn a_text_of_two_characters_gets_no_rows() -> TestResult {
+    let files = vec![entry("abc", "a.md", Some("日本"), "é 日本 ab")];
+    let conn = index(&files)?;
+    for text in ["", "a", "é", "ab", "日本", "é "] {
+        assert!(substring(&conn, text, 5)?.is_empty(), "{text:?}");
+    }
+    assert_eq!(substring(&conn, "abc", 5)?.len(), 1);
+    assert_eq!(substring(&conn, "é 日", 5)?.len(), 1);
+    Ok(())
+}
+
+/// Generated KBs of a small alphabet, so that trigrams are shared and the
+/// index names files that do not hold the text.
+#[test]
+fn the_tier_answers_alike_on_generated_files() -> TestResult {
+    let alphabet: Vec<char> = "abAB é日\n_%".chars().collect();
+    let mut state = 0x9E37_79B9_7F4A_7C15_u64;
+    let mut text = |length: usize| -> String {
+        (0..length)
+            .map(|_| {
+                state ^= state << 13;
+                state ^= state >> 7;
+                state ^= state << 17;
+                let at = usize::try_from(state % 997).unwrap_or(0) % alphabet.len();
+                alphabet.get(at).copied().unwrap_or('a')
+            })
+            .collect()
+    };
+    let mut rows = 0;
+    for kb in 0..8 {
+        let files: Vec<File> = (0..40)
+            .map(|n| {
+                let id = format!("{}{}", text(3), n % 30);
+                (id, format!("{n}.md"), Some(text(5)), text(10 + n * 3))
+            })
+            .collect();
+        let conn = index(&files)?;
+        for asked in 0..120 {
+            // A part of a file's body, or a text that may be in none.
+            let body = files.get(asked % 40).map_or("", |f| f.3.as_str());
+            let part: String = body.chars().skip(asked % 7).take(3 + asked % 5).collect();
+            let query = if asked % 3 == 0 {
+                text(3 + (asked + kb) % 4)
+            } else {
+                part
+            };
+            rows += alike(&conn, &files, &query, 1 + asked % 20)?;
+        }
+    }
+    assert!(rows > 1000, "{rows}");
+    Ok(())
+}
+
 /// The work, counted. Every stored body here is longer than the connection
 /// allows a value, so loading one is an error: a miss loads no stored row,
 /// and hits of the ID or title that fill the rows load no body.
 #[test]
 fn a_body_is_read_only_by_the_body_tier() -> TestResult {
-    let conn = Connection::open_in_memory()?;
-    conn.execute_batch(&ddl(true))?;
     let long = format!("harbor {}", "filler ".repeat(3000));
-    for n in 0..50 {
-        let (id, path) = (format!("SYN-{n}"), format!("{n}.md"));
-        file(&conn, &id, &path, Some("Ledger_note"), &long)?;
-    }
+    let files: Vec<File> = (0..50)
+        .map(|n| {
+            entry(
+                &format!("SYN-{n}"),
+                &format!("{n}.md"),
+                Some("Ledger_note"),
+                &long,
+            )
+        })
+        .collect();
+    let conn = index(&files)?;
     conn.set_limit(Limit::SQLITE_LIMIT_LENGTH, 8000)?;
     for text in ["qqq", "a_b", "100%"] {
         assert!(substring(&conn, text, 3)?.is_empty());
     }
-    // The statements loaded bodies to test an ID, and every one to escape.
-    assert!(old(&conn, "a_b", 3).is_err());
-    assert!(old(&conn, "SYN-", 3).is_err());
     assert_eq!(substring(&conn, "SYN-", 3)?.len(), 3);
     assert_eq!(substring(&conn, "ledger_", 3)?.len(), 3);
     assert!(substring(&conn, "harbor", 3).is_err());
     assert!(conn.is_autocommit());
     // A miss reads no stored row at all: with none left it still answers.
-    conn.execute_batch("DELETE FROM tri_content")?;
+    conn.execute_batch("DELETE FROM names; DELETE FROM fts_content")?;
     assert!(substring(&conn, "qqq", 3)?.is_empty());
     Ok(())
 }
 
 #[test]
 fn a_matched_row_that_is_not_stored_is_damage() -> TestResult {
-    let conn = kb()?;
-    conn.execute_batch("DELETE FROM tri_content")?;
+    let conn = index(&files())?;
+    conn.execute_batch("DELETE FROM names")?;
     let error = substring(&conn, "harbor", 3).err().ok_or("answered")?;
     let crate::error::KbError::Sqlite(error) = error else {
         return Err(format!("{error:?}").into());
@@ -201,7 +295,7 @@ fn a_matched_row_that_is_not_stored_is_damage() -> TestResult {
     Ok(())
 }
 
-/// Text whose characters a tokenizer might fold or drop: Arabic with and
+/// Text of characters a fold might change or drop: Arabic with and
 /// without vowel marks, combining accents beside their composed forms,
 /// joiners, variation selectors and other marks of no width, dotted and
 /// dotless I, Japanese, emoji with modifiers, and code points SQLite's
@@ -217,72 +311,33 @@ const HARD: [&str; 8] = [
     "a\u{fffe}b\u{ffff}c\u{fffd}d \u{e000}\u{10fffd} \u{1}\u{7f}\t \"q\" 'r' (s*) ^t:u+v-",
 ];
 
-/// Every part of three to eight characters of every hard text, asked of the
-/// tier, finds what a plain search of every stored body finds.
+/// Every part of every hard text, from one character boundary to another, in
+/// both ASCII cases, finds what a plain search of every file finds: a
+/// missed file would fail here.
 #[test]
 fn every_part_of_hard_text_is_found_as_a_plain_search_finds_it() -> TestResult {
-    let conn = Connection::open_in_memory()?;
-    conn.execute_batch(&ddl(true))?;
-    for (n, body) in HARD.iter().enumerate() {
-        file(&conn, &format!("f{n}"), &format!("{n}.md"), None, body)?;
-    }
+    let files: Vec<File> = (HARD.iter().enumerate())
+        .map(|(n, body)| entry(&format!("f{n}"), &format!("{n}.md"), None, body))
+        .collect();
+    let conn = index(&files)?;
     let mut asked = 0;
-    let mut missed = Vec::new();
     for text in HARD {
-        let chars: Vec<char> = text.chars().collect();
-        for part in (3..=8).flat_map(|size| chars.windows(size)) {
-            let query: String = part.iter().collect();
-            let plain: Vec<String> = (HARD.iter().enumerate())
-                .filter(|(_, body)| holds(body, &query))
-                .map(|(n, _)| format!("{n}.md"))
-                .collect();
-            let got: Vec<String> = (substring(&conn, &query, HARD.len())?.into_iter())
-                .map(|hit| hit.path)
-                .collect();
-            if got != plain {
-                missed.push((query, plain, got));
-            }
+        for query in parts(text) {
+            alike(&conn, &files, &query, HARD.len())?;
             asked += 1;
         }
     }
-    assert!(missed.is_empty(), "{} of {asked}: {missed:?}", missed.len());
-    assert!(asked > 1400, "{asked}");
+    assert!(asked > 10_000, "{asked}");
     Ok(())
 }
 
-/// No character folds to nothing under this tokenizer: a window of three
-/// characters is one trigram, whatever they are. Every character of the two
-/// first planes, which hold all that SQLite's case folding changes.
+/// A long text is one question of thousands of terms joined by `AND`.
 #[test]
-fn every_character_makes_a_trigram() -> TestResult {
-    let conn = Connection::open_in_memory()?;
-    conn.execute_batch(&ddl(true))?;
-    let all: Vec<char> = ('\u{1}'..='\u{1ffff}').collect();
-    for chunk in all.chunks(4096) {
-        let body: String = chunk.iter().flat_map(|&c| ['q', c, 'z']).collect();
-        file(&conn, "all", "all.md", None, &body)?;
-    }
-    let mut found = conn.prepare("SELECT 1 FROM tri WHERE tri MATCH ?1 LIMIT 1")?;
-    // What a dropped character would leave is found by nothing.
-    assert!(!found.exists(["\"qz\""])?);
-    let none: Vec<char> = (all.iter().copied())
-        .filter(|&c| {
-            let window = format!(
-                "\"q{}z\"",
-                if c == '"' {
-                    "\"\"".into()
-                } else {
-                    c.to_string()
-                }
-            );
-            !matches!(found.exists([window]), Ok(true))
-        })
-        .collect();
-    assert!(
-        none.is_empty(),
-        "{} characters: {:?}",
-        none.len(),
-        none.get(..20)
-    );
+fn a_text_of_thousands_of_trigrams_is_one_question() -> TestResult {
+    let long: String = (0..800).map(|n| format!("{n:05}")).collect();
+    let files = vec![entry("long", "long.md", None, &long)];
+    let conn = index(&files)?;
+    assert_eq!(alike(&conn, &files, &long, 3)?, 1);
+    assert_eq!(alike(&conn, &files, &format!("{long}x"), 3)?, 0);
     Ok(())
 }

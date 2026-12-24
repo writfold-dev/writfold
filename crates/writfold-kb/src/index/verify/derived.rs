@@ -3,10 +3,10 @@
 //! uses, into a scratch database whose `fts` and `tri` are ordinary tables,
 //! and compared as a rebuild is. It says nothing about the entries of
 //! `tri`, and it repairs nothing.
-use super::{Report, fulltext, generation, tables};
+use super::{VerifyReport, fulltext, generation, tables};
 use crate::error::Result;
 use crate::index::place::Place;
-use crate::index::{Snapshot, build, inputs, listed, observe, snapshot_meta};
+use crate::index::{Snapshot, build, inputs, listed, snapshot_meta};
 use crate::workspace::{Repo, Workspace};
 use rusqlite::Connection;
 use std::path::Path;
@@ -20,12 +20,12 @@ pub fn compare(
     files: impl IntoIterator<Item = build::Input>,
     meta: &[(&str, String)],
     aside: &Path,
-) -> Result<Report> {
+) -> Result<VerifyReport> {
     let mut derived = fulltext::scratch(aside)?;
     build::build(&mut derived, files, meta, false)?;
-    let mut report = Report {
+    let mut report = VerifyReport {
         tables: tables(index, &derived)?,
-        ..Report::default()
+        ..VerifyReport::default()
     };
     report.integrity = fulltext::checked(index, "fts")?;
     Ok(report)
@@ -49,11 +49,25 @@ pub fn against_files(
     file: &Path,
     snapshot: &Snapshot,
     meanwhile: &dyn Fn(),
-) -> Result<Report> {
+) -> Result<VerifyReport> {
     let place = Place::of(repo)?;
-    let void = || Report {
+    super::super::space::sort_beside(place.dir());
+    let report = in_place(ws, repo, git, (&place, file), snapshot, meanwhile);
+    super::super::space::named(report, place.dir())
+}
+
+/// [`against_files`] in the index's place.
+fn in_place(
+    ws: &Workspace,
+    repo: &Repo,
+    git: &GitExecutable<'_>,
+    (place, file): (&Place, &Path),
+    snapshot: &Snapshot,
+    meanwhile: &dyn Fn(),
+) -> Result<VerifyReport> {
+    let void = || VerifyReport {
         moved: true,
-        ..Report::default()
+        ..VerifyReport::default()
     };
     if place.current().as_deref() != Some(file) {
         return Ok(void());
@@ -73,21 +87,20 @@ pub fn against_files(
         fulltext::copy_of(&index, &place.scratch("copy")).map(Some)
     })();
     index.execute_batch("COMMIT")?;
-    let compared = match taken? {
-        None => None,
-        Some(copy) => {
-            meanwhile();
-            let files = inputs(&ws.root, listed(repo, git)?);
-            let aside = place.scratch("check");
-            Some(compare(&copy, files, &snapshot_meta(snapshot), &aside)?)
-        }
+    let Some(copy) = taken? else {
+        return Ok(void());
     };
+    let paths = listed(repo, git)?;
+    let seen = super::super::stat::take(&ws.root, &paths);
+    meanwhile();
+    let aside = place.scratch("check");
+    let files = inputs(&ws.root, paths);
+    let report = compare(&copy, files, &snapshot_meta(snapshot), &aside)?;
     // The index that was copied is the one compared: a rebuild that
-    // replaced it meanwhile makes the comparison void.
-    let moved = observe(ws, repo, git)?.pin.digest != snapshot.pin.digest
+    // replaced it meanwhile makes the comparison void. So does a KB that
+    // moved, and a file written while it was read (#1278), which would
+    // show as a difference the index does not have.
+    let moved = super::source_moved((ws, repo, git), snapshot, &seen)?
         || place.current().as_deref() != Some(file);
-    Ok(match compared {
-        Some(report) if !moved => report,
-        Some(_) | None => void(),
-    })
+    Ok(if moved { void() } else { report })
 }

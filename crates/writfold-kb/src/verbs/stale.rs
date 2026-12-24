@@ -212,6 +212,9 @@ pub fn report(
         ("stale", flagged),
         ("unverifiable", unverifiable),
     ];
+    answer
+        .notes
+        .extend(judged.asked.iter().map(ToString::to_string));
     answer.notes.extend(judged.receipts.notes.iter().cloned());
     if let Some(note) = recorded_note(&mut recorded) {
         answer.counts.push(("recorded", recorded.len()));

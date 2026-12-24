@@ -58,6 +58,10 @@ pub use export::export_session;
 pub use start::{BRIEF_BUDGET, CONTEXT_LIMIT, DROP_ORDER, PLAN_BUDGET, Part, RESUME_BUDGET, fit};
 use writfold_core::site::Posture;
 
+/// The events at which guard rules decide: each has one wait for the
+/// index, all its waits together (#1270, [`crate::index::wait`]).
+const GUARDS: [&str; 3] = ["pre-tool-use", "stop", "subagent-stop"];
+
 pub const EVENTS: [&str; 11] = [
     "session-start",
     "user-prompt-submit",
@@ -104,6 +108,15 @@ pub fn run(event: &str, input: &str, env: &HookEnv) -> HookOutput {
     run_with(event, input, env, Posture::Open)
 }
 
+/// Mark `ws` as asked by a hook, and begin the one wait for the index
+/// that a hook of the guard has ([`GUARDS`]); it ends when the value is
+/// dropped.
+fn hooked(ws: &mut crate::workspace::Workspace, event: &str) -> crate::index::wait::Whole {
+    ws.hook = true;
+    ws.look = crate::look::SharedLook::for_hook_event(event);
+    crate::index::wait::Whole::begin(GUARDS.contains(&event))
+}
+
 /// Run one hook under the registration's posture (`--posture`, #184):
 /// under `ask` or `deny`, a pre-tool-use event that cannot be read or has
 /// no KB gets the posture's decision ([`site::undecided`]).
@@ -133,10 +146,9 @@ pub fn run_with(event: &str, input: &str, env: &HookEnv, posture: Posture) -> Ho
         Ok(ws) => ws,
         Err(error) => return failed(error.to_string()),
     };
-    // A hook has seconds: it builds no index and waits briefly for a
-    // builder (#1226). What a guard rule could not read is unknown, which
-    // takes the rule's action.
-    ws.hook = true;
+    // A hook has seconds: it builds no index and waits briefly (#1226,
+    // #1270). What a guard rule could not read takes the rule's action.
+    let _whole = hooked(&mut ws, event);
     // The event's session is the seat's ([`crate::seat`]); without a usable
     // one the seat keeps `$WRITFOLD_SESSION`.
     if let Some(id) = crate::seat::session_id(input.get("session_id").and_then(Value::as_str)) {
@@ -157,14 +169,7 @@ pub fn run_with(event: &str, input: &str, env: &HookEnv, posture: Posture) -> Ho
     let result = match event {
         "session-start" => {
             let source = input.get("source").and_then(Value::as_str);
-            // The session's mark for `delta --since-mark`; best effort.
-            if let Some(session) = input.get("session_id").and_then(Value::as_str) {
-                #[expect(
-                    clippy::let_underscore_must_use,
-                    reason = "best effort; must not block start"
-                )]
-                let _ = crate::delta::session_mark(&ws, session, now);
-            }
+            session_mark(&ws, &input, now);
             crate::guard::ledger::cut_at_start(&ws, &input, now, source);
             let line = selftest_start::check(&ws, &input, &cwd, &selftest_start::binary());
             selftest_start::with_line(start::session_start(&ws, &cwd, now, source), line)
@@ -192,6 +197,17 @@ pub fn run_with(event: &str, input: &str, env: &HookEnv, posture: Posture) -> Ho
         _ => record(event, &ws, &input, &cwd, now),
     };
     result.unwrap_or_else(quiet)
+}
+
+/// The session's mark for `delta --since-mark`; best effort.
+fn session_mark(ws: &Workspace, input: &Map<String, Value>, now: i64) {
+    if let Some(session) = input.get("session_id").and_then(Value::as_str) {
+        #[expect(
+            clippy::let_underscore_must_use,
+            reason = "best effort; must not block start"
+        )]
+        let _ = crate::delta::session_mark(ws, session, now);
+    }
 }
 
 /// `post-tool-use`: the call's mark and ledger line, the delivery
@@ -278,7 +294,7 @@ fn verb(
         probe: crate::write::no_probe,
         contain: Default::default(),
     };
-    let output = crate::run_hook(&request)?;
+    let output = crate::run_hook(&request, &ws.look)?;
     Ok(matches!(output.exit, 0 | 2).then_some(output.text))
 }
 

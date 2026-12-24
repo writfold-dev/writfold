@@ -40,6 +40,19 @@ pub fn why(error: &KbError) -> Option<String> {
     }
 }
 
+/// Why the KB could not be read, for every other reason. A busy index is
+/// said without the error's count of milliseconds: that is the wait of a
+/// command, and a hook of the guard waits two seconds in all (#1270,
+/// [`crate::index::wait::GUARD_WAIT`]).
+pub fn unread(error: &KbError) -> String {
+    match error {
+        KbError::Busy(_) => "cannot read the KB (its index is busy: another process is writing \
+                             it. Try again)"
+            .into(),
+        other => format!("cannot read the KB ({other})"),
+    }
+}
+
 /// Whether the call is the shell command [`BRIEF`] and nothing else.
 fn builds(input: &Map<String, Value>) -> bool {
     let command = input
