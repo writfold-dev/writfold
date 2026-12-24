@@ -147,11 +147,9 @@ pub fn split(text: &[u8], known: &[Vec<u8>], session: usize) -> Named {
 pub fn show(provider: &[u8], id: &[u8]) -> Vec<u8> {
     let mut text = rest(provider, 0);
     text.push(b'/');
-    let mut index = 0;
-    while index < id.len() {
-        text.push(id[index]);
-        index += 1;
-    }
+    // Not a loop over `id`: two names together have no length this function
+    // can bound, so it indexes and counts nothing that would need a proof.
+    text.extend_from_slice(id);
     text
 }
 

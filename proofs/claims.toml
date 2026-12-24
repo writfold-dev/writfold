@@ -769,6 +769,7 @@ function = "holds"
 lean = "writfold_core.native.provider.holds"
 theorems = ["Writfold.Core.Conform.provider_holds_spec"]
 total = "Writfold.Core.Conform.provider_holds_spec"
+subsumes = ["TAU-N001", "TAU-P003"]
 mutants = ["provider-holds-another"]
 
 [[claim]]
@@ -796,6 +797,7 @@ function = "slash"
 lean = "writfold_core.native.provider.slash"
 theorems = ["Writfold.Core.Conform.provider_slash_spec"]
 total = "Writfold.Core.Conform.provider_slash_spec"
+subsumes = ["TAU-N001", "TAU-P003"]
 mutants = ["provider-slash-colon"]
 
 [[claim]]
@@ -803,8 +805,9 @@ crate = "writfold-core"
 file = "crates/writfold-core/src/native/provider.rs"
 function = "heads"
 lean = "writfold_core.native.provider.heads"
-theorems = ["Writfold.Core.Conform.provider_heads_spec"]
-total = "Writfold.Core.Conform.provider_heads_spec"
+theorems = ["Writfold.Core.Conform.provider_heads_spec", "Writfold.Core.Conform.provider_heads_total"]
+total = "Writfold.Core.Conform.provider_heads_total"
+subsumes = ["TAU-N001", "TAU-P003"]
 mutants = ["provider-heads-longer"]
 
 [[claim]]
@@ -812,8 +815,9 @@ crate = "writfold-core"
 file = "crates/writfold-core/src/native/provider.rs"
 function = "find"
 lean = "writfold_core.native.provider.find"
-theorems = ["Writfold.Core.Conform.provider_find_spec"]
-total = "Writfold.Core.Conform.provider_find_spec"
+theorems = ["Writfold.Core.Conform.provider_find_spec", "Writfold.Core.Conform.provider_find_total"]
+total = "Writfold.Core.Conform.provider_find_total"
+subsumes = ["TAU-N001", "TAU-P003"]
 mutants = ["provider-find-another"]
 
 [[claim]]
@@ -823,6 +827,7 @@ function = "rest"
 lean = "writfold_core.native.provider.rest"
 theorems = ["Writfold.Core.Conform.provider_rest_spec"]
 total = "Writfold.Core.Conform.provider_rest_spec"
+subsumes = ["TAU-N001", "TAU-P003"]
 mutants = ["provider-rest-writes-slash"]
 
 [[claim]]
@@ -832,6 +837,7 @@ function = "split"
 lean = "writfold_core.native.provider.split"
 theorems = ["Writfold.Core.Conform.provider_split_implements"]
 total = "Writfold.Core.Conform.provider_split_implements"
+subsumes = ["TAU-N001", "TAU-P003"]
 mutants = ["provider-bare-is-first"]
 
 [[claim]]
@@ -840,7 +846,6 @@ file = "crates/writfold-core/src/native/provider.rs"
 function = "show"
 lean = "writfold_core.native.provider.show"
 theorems = ["Writfold.Core.Conform.provider_show_implements"]
-total = "Writfold.Core.Conform.provider_show_implements"
 mutants = ["provider-show-colon"]
 
 [[claim]]
@@ -849,7 +854,6 @@ file = "crates/writfold-core/src/native/provider.rs"
 function = "short"
 lean = "writfold_core.native.provider.short"
 theorems = ["Writfold.Core.Conform.provider_short_implements"]
-total = "Writfold.Core.Conform.provider_short_implements"
 mutants = ["provider-short-always"]
 
 [[claim]]

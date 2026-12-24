@@ -515,38 +515,8 @@ def native.provider.split
     let v ← native.provider.rest text 0#usize
     ok { provider := session, id := v }
 
-/-- [writfold_core::native::provider::show]: loop body 0:
-    Source: 'crates/writfold-core/src/native/provider.rs', lines 151:4-154:5
-    Visibility: public -/
-@[rust_loop_body]
-def native.provider.show_loop.body
-  (id : Slice Std.U8) (text : alloc.vec.Vec Std.U8) (index : Std.Usize) :
-  Result (ControlFlow ((alloc.vec.Vec Std.U8) × Std.Usize) (alloc.vec.Vec
-    Std.U8))
-  := do
-  let i := Slice.len id
-  if index < i
-  then
-    let i1 ← Slice.index_usize id index
-    let text1 ← alloc.vec.Vec.push text i1
-    let index1 ← index + 1#usize
-    ok (cont (text1, index1))
-  else ok (done text)
-
-/-- [writfold_core::native::provider::show]: loop 0:
-    Source: 'crates/writfold-core/src/native/provider.rs', lines 151:4-154:5
-    Visibility: public -/
-@[rust_loop]
-def native.provider.show_loop
-  (id : Slice Std.U8) (text : alloc.vec.Vec Std.U8) (index : Std.Usize) :
-  Result (alloc.vec.Vec Std.U8)
-  := do
-  loop
-    (fun (text1, index1) => native.provider.show_loop.body id text1 index1)
-    (text, index)
-
 /-- [writfold_core::native::provider::show]:
-    Source: 'crates/writfold-core/src/native/provider.rs', lines 147:0-156:1
+    Source: 'crates/writfold-core/src/native/provider.rs', lines 147:0-154:1
     Visibility: public -/
 def native.provider.show
   (provider : Slice Std.U8) (id : Slice Std.U8) :
@@ -554,10 +524,10 @@ def native.provider.show
   := do
   let text ← native.provider.rest provider 0#usize
   let text1 ← alloc.vec.Vec.push text 47#u8
-  native.provider.show_loop id text1 0#usize
+  alloc.vec.Vec.extend_from_slice core.clone.CloneU8 text1 id
 
 /-- [writfold_core::native::provider::short]:
-    Source: 'crates/writfold-core/src/native/provider.rs', lines 160:0-167:1
+    Source: 'crates/writfold-core/src/native/provider.rs', lines 158:0-165:1
     Visibility: public -/
 def native.provider.short
   (provider : Slice Std.U8) (id : Slice Std.U8)

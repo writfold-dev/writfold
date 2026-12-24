@@ -200,6 +200,19 @@ theorem provider_heads_spec (held text : Slice U8) (len : Usize)
           simp [WP.spec_ok, inv]
       · simp
 
+/-- `heads` never fails, whatever length it is asked about. -/
+theorem provider_heads_total (held text : Slice U8) (len : Usize) :
+    native.provider.heads held text len ⦃ _ => True ⦄ := by
+  by_cases fits : len.val ≤ text.val.length
+  · exact WP.spec_mono (provider_heads_spec held text len fits) (fun _ _ => trivial)
+  · unfold native.provider.heads
+    dsimp only
+    split
+    · simp [WP.spec_ok]
+    · split
+      · simp [WP.spec_ok]
+      · scalar_tac
+
 /-- The place of the first name that heads the text, or the number of them. -/
 theorem provider_find_spec (known : Slice (alloc.vec.Vec U8)) (text : Slice U8) (len : Usize)
     (fits : len.val ≤ text.val.length) :
@@ -251,6 +264,30 @@ theorem provider_find_spec (known : Slice (alloc.vec.Vec U8)) (text : Slice U8) 
     · have : i.val = known.val.length := by scalar_tac
       rw [List.drop_of_length_le (by simp [providerNamesOf]; omega)] at inv
       simpa [WP.spec_ok] using inv
+  · simp
+
+/-- `find` never fails, whatever length it is asked about. -/
+theorem provider_find_total (known : Slice (alloc.vec.Vec U8)) (text : Slice U8) (len : Usize) :
+    native.provider.find known text len ⦃ _ => True ⦄ := by
+  unfold native.provider.find native.provider.find_loop
+  apply loop.spec_decr_nat (fun i : Usize => known.val.length - i.val)
+    (fun i : Usize => i.val ≤ known.val.length)
+  · intro i le
+    unfold native.provider.find_loop.body
+    dsimp only
+    split
+    · have hil : i.val < known.val.length := by scalar_tac
+      step as ⟨held, hname⟩
+      apply WP.spec_bind (provider_heads_total _ text len)
+      intro b _
+      -- Either branch may return: the total holds whichever answer ends it.
+      split
+      all_goals first
+        | (simp [WP.spec_ok]; done)
+        | (step as ⟨j, hj⟩
+           repeat' constructor
+           all_goals scalar_tac)
+    · simp [WP.spec_ok]
   · simp
 
 /-- The text from a place on. -/
@@ -372,36 +409,15 @@ theorem provider_show_implements (provider id : Slice U8)
   intro head hhead
   have start : head.val = provider.val := by simpa using hhead
   step as ⟨text, htext⟩
-  unfold native.provider.show_loop
-  apply loop.spec_decr_nat
-    (fun p : alloc.vec.Vec U8 × Usize => id.val.length - p.2.val)
-    (fun p : alloc.vec.Vec U8 × Usize => p.2.val ≤ id.val.length ∧
-      p.1.val.length = provider.val.length + 1 + p.2.val ∧
-      p.1.val ++ id.val.drop p.2.val = provider.val ++ 47#u8 :: id.val)
-  · rintro ⟨out, i⟩ ⟨le, long, inv⟩
-    unfold native.provider.show_loop.body
-    dsimp only
-    split
-    · have hil : i.val < id.val.length := by scalar_tac
-      step as ⟨x, hx⟩
-      step as ⟨out1, hout⟩
-      step as ⟨j, hj⟩
-      have longer : out1.val.length = provider.val.length + 1 + j.val := by
-        have : out.val.length = provider.val.length + 1 + i.val := long
-        rw [hout, List.length_append, List.length_singleton]
-        omega
-      have still : out1.val ++ id.val.drop j.val = provider.val ++ 47#u8 :: id.val := by
-        rw [hout, hj, List.append_assoc]
-        rw [List.drop_eq_getElem_cons hil, ← hx] at inv
-        simpa using inv
-      repeat' constructor
-      all_goals first
-        | exact longer
-        | exact still
-        | scalar_tac
-    · rw [List.drop_of_length_le (by scalar_tac), List.append_nil] at inv
-      simp [WP.spec_ok, inv, providerBytesOf, Calculus.Provider.shown, Calculus.Provider.slash]
-  · simp [htext, start]
+  have room : text.length + id.length ≤ Usize.max := by
+    have : text.val.length = provider.val.length + 1 := by simp [htext, start]
+    scalar_tac
+  unfold alloc.vec.Vec.extend_from_slice
+  rw [dif_pos room]
+  apply WP.spec_bind (List.clone_spec (clone := core.clone.CloneU8.clone) (l := id.val)
+    (by intro x _; simp [core.clone.CloneU8, liftFun1]))
+  intro copied hcopied
+  simp [WP.spec_ok, htext, start, hcopied.1, providerBytesOf, Calculus.Provider.shown, Calculus.Provider.slash]
 
 theorem provider_short_implements (provider id : Slice U8)
     (known : Slice (alloc.vec.Vec U8)) (own : Bool)
