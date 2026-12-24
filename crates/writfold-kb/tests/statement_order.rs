@@ -18,6 +18,7 @@ fn gate(w: &World, verb: GateVerb, at: i64) -> TestResult<(String, u8)> {
 
 fn attest(w: &World, text: &str, at: i64) -> TestResult<(String, u8)> {
     let verb = GateVerb::Say(Say {
+        about: Vec::new(),
         kind: Kind::Attested,
         id: "review".into(),
         text: text.into(),
@@ -41,6 +42,7 @@ fn the_later_statement_stands_whatever_the_clock_said() -> TestResult {
     // The clock moved back ten minutes before the second statement.
     attest(&w, "read it again after the fix", NOW)?;
     let verb = GateVerb::Status {
+        about: Vec::new(),
         run: Some(RUN.into()),
         repo: Some(w.code.clone()),
     };

@@ -5,7 +5,7 @@
 //! records. A delivery (`deliver:<mode>`) is judged on its candidate
 //! ([`super::delivery`]). Only done steps and the current step are judged:
 //! later steps owe nothing yet.
-use super::fold::{Graph, Step};
+use super::fold::Step;
 use super::records::{self, Records};
 use super::until::Began;
 use crate::error::Result;
@@ -39,6 +39,55 @@ pub struct Gate {
     pub delivery: Option<super::delivery::Delivered>,
     /// The definition's `accept`, when written ([`crate::gate::def_accept`]).
     pub accept: Option<Vec<String>>,
+    /// For a gate that declares what a run is about (#1215).
+    pub about: Option<Box<About>>,
+}
+
+/// What a gate that declares `about` adds to a step's gate.
+pub struct About {
+    /// `review about pr=org/repo#12`: the subject that answers for it.
+    pub label: String,
+    /// The command that withdraws an unmet subject.
+    pub withdraw: Option<String>,
+    /// What the done event records, when a subject was named.
+    pub done: Option<super::event::AboutMet>,
+}
+
+fn about_of(j: &Judged<'_>, run: &str) -> Option<Box<About>> {
+    let subjects = j.subjects.as_ref()?;
+    let d = &j.definition;
+    let unmet = match subjects.answer {
+        writfold_core::gate::subject::Answer::Unmet(i) => subjects.groups.get(i),
+        _ => None,
+    };
+    let withdraw = unmet.filter(|_| !d.about.is_empty()).map(|g| {
+        format!(
+            "writfold kb gate withdraw {}{} --reason TEXT --by WHO {}",
+            d.id,
+            crate::gate::about::text_flags(d, &g.values),
+            crate::emit::run_arg(run)
+        )
+    });
+    let done = subjects.asked.as_ref().map(|asked| {
+        let not_met = (subjects.groups.iter().enumerate())
+            .filter(|(i, g)| Some(*i) != subjects.named && g.withdrawn.is_none() && !g.judged.met())
+            .map(|(_, g)| {
+                let text = crate::gate::about::texts(&g.values);
+                (text, crate::gate::policy::shown(&g.judged))
+            })
+            .collect();
+        super::event::AboutMet {
+            gate: d.id.clone(),
+            about: asked.clone(),
+            met_by: evidence(j).0,
+            not_met,
+        }
+    });
+    Some(Box::new(About {
+        label: j.label(),
+        withdraw,
+        done,
+    }))
 }
 
 impl Gate {
@@ -66,6 +115,11 @@ impl Gate {
 
     pub fn met(&self) -> bool {
         fact_met(&self.fact())
+    }
+
+    /// The gate by name, with the subject it is owed for (#1215).
+    pub fn label(&self) -> &str {
+        self.about.as_ref().map_or(&self.id, |a| &a.label)
     }
 
     pub fn shown(&self) -> &'static str {
@@ -126,6 +180,7 @@ fn undefined(id: &str) -> Gate {
         items: Vec::new(),
         delivery: None,
         accept: None,
+        about: None,
     }
 }
 
@@ -167,7 +222,7 @@ fn gate(j: &Judged<'_>, repo: &str, detail: bool, run: &str) -> Gate {
             .checklist
             .as_ref()
             .and_then(crate::gate::checklist::next)
-            .or_else(|| Some(status::command(d, run))),
+            .or_else(|| Some(status::command_with(d, j.owed_values(), run))),
         class: if detail {
             d.class.clone()
         } else {
@@ -187,6 +242,7 @@ fn gate(j: &Judged<'_>, repo: &str, detail: bool, run: &str) -> Gate {
             Vec::new()
         },
         delivery: None,
+        about: about_of(j, run),
     }
 }
 
@@ -196,41 +252,19 @@ fn gate(j: &Judged<'_>, repo: &str, detail: bool, run: &str) -> Gate {
 /// step's own window. Needs the subject for any gate to stand.
 pub fn steps(
     session: &Session<'_>,
-    run_dir: &str,
-    run: &str,
-    graph: &Graph,
+    loaded: &super::Loaded,
     subject: &Subject,
-    records: &Records,
 ) -> Result<Vec<Vec<Gate>>> {
-    judge_steps(
-        session,
-        run_dir,
-        run,
-        graph,
-        subject,
-        records,
-        View::Summary,
-    )
+    judge_steps(session, loaded, subject, View::Summary)
 }
 
 /// Like `steps`, with checklist continuations for detailed plan status.
 pub fn steps_detailed(
     session: &Session<'_>,
-    run_dir: &str,
-    run: &str,
-    graph: &Graph,
+    loaded: &super::Loaded,
     subject: &Subject,
-    records: &Records,
 ) -> Result<Vec<Vec<Gate>>> {
-    judge_steps(
-        session,
-        run_dir,
-        run,
-        graph,
-        subject,
-        records,
-        View::Detailed,
-    )
+    judge_steps(session, loaded, subject, View::Detailed)
 }
 
 enum View<'a> {
@@ -253,15 +287,7 @@ pub(super) fn exits(
     };
     let subject = loaded.subject.as_ref().ok_or_else(missing)?;
     let mut until = Vec::new();
-    let all = judge_steps(
-        session,
-        &crate::runs::dir(&loaded.rec),
-        &loaded.rec.id,
-        &loaded.graph,
-        subject,
-        &loaded.records,
-        View::Again(&mut until),
-    )?;
+    let all = judge_steps(session, loaded, subject, View::Again(&mut until))?;
     let gates = all.get(at).ok_or_else(missing)?;
     Ok((gates.iter().map(Gate::fact).collect(), until))
 }
@@ -292,16 +318,16 @@ fn window_gate(
 
 fn judge_steps(
     session: &Session<'_>,
-    run_dir: &str,
-    run: &str,
-    graph: &Graph,
+    loaded: &super::Loaded,
     subject: &Subject,
-    records: &Records,
     mut view: View<'_>,
 ) -> Result<Vec<Vec<Gate>>> {
     let detail = matches!(view, View::Detailed);
+    let (run_dir, run) = (&crate::runs::dir(&loaded.rec), loaded.rec.id.as_str());
+    let (graph, records) = (&loaded.graph, &loaded.records);
     let mut filings = Filings::read(&session.ws.root, run_dir, run);
     filings.owed.gates = Some(graph.gates());
+    filings.asked = loaded.asked.clone();
     let report = status::judge(session, subject, &filings)?;
     let root = &session.ws.root;
     let inventory = match view {

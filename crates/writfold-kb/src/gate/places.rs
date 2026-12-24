@@ -18,6 +18,10 @@
 //!   base of the gate's `base` revision and the judged commit. It needs the
 //!   key; the key needs it.
 //!
+//! - `{about.NAME}`: what this run is about ([`super::about`], #1215): a
+//!   value the caller gave as one line, or the path of a private copy of a
+//!   file it gave. The definition declares the name.
+//!
 //! Any other `{name}` of lower-case letters and `_` is refused, so a typo
 //! cannot pass through as text. Expansion is one pass: text a placeholder
 //! expands to is never expanded again. Nothing here runs anything: reading
@@ -30,6 +34,8 @@ pub const GATE: &str = "{gate}";
 pub const CANDIDATE: &str = "{candidate}";
 pub const SOURCE: &str = "{source}";
 pub const BASE: &str = "{base}";
+/// What [`used`] reports for any `{about.NAME}`.
+pub const ABOUT: &str = "{about}";
 const KNOWN: [&str; 5] = [ARTIFACTS, GATE, CANDIDATE, SOURCE, BASE];
 
 /// The values the placeholders expand to for one evaluation.
@@ -43,6 +49,15 @@ pub struct Places<'a> {
     /// The record a `gate run --record` is about, handed to the command as
     /// `WRITFOLD_RECORD` (#317).
     pub record: Option<&'a str>,
+    /// What each `{about.NAME}` expands to (#1215).
+    pub about: &'a [(String, String)],
+}
+
+/// The `NAME` of an `{about.NAME}` placeholder.
+pub fn about_name(text: &str) -> Option<&str> {
+    let name = text.strip_prefix("{about.")?.strip_suffix('}')?;
+    let slug = |b: u8| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'_';
+    (!name.is_empty() && name.bytes().all(slug)).then_some(name)
 }
 
 /// One placeholder found in an argument: its text and byte offset.
@@ -54,7 +69,8 @@ fn found(arg: &str) -> Vec<(usize, &str)> {
             break;
         };
         let name = &arg[open + 1..close];
-        if !name.is_empty() && name.bytes().all(|b| b.is_ascii_lowercase() || b == b'_') {
+        let word = !name.is_empty() && name.bytes().all(|b| b.is_ascii_lowercase() || b == b'_');
+        if word || about_name(&arg[open..=close]).is_some() {
             out.push((open, &arg[open..=close]));
             from = close + 1;
         } else {
@@ -64,10 +80,22 @@ fn found(arg: &str) -> Vec<(usize, &str)> {
     out
 }
 
+/// The names `arg` asks for with `{about.NAME}`.
+pub fn about_names(arg: &str) -> Vec<&str> {
+    found(arg)
+        .into_iter()
+        .filter_map(|(_, text)| about_name(text))
+        .collect()
+}
+
 /// The placeholders `arg` uses, or why it is refused.
 pub fn used(arg: &str) -> Result<Vec<&'static str>, String> {
     let mut out = Vec::new();
     for (at, text) in found(arg) {
+        if about_name(text).is_some() {
+            out.push(ABOUT);
+            continue;
+        }
         let Some(known) = KNOWN.iter().find(|k| **k == text) else {
             return Err(format!(
                 "{text} is not a placeholder (only {})",
@@ -168,6 +196,10 @@ pub fn expand(argv: &[String], places: &Places<'_>) -> Vec<String> {
         if text == BASE {
             return places.base.map(str::to_owned);
         }
+        if let Some(name) = about_name(text) {
+            let found = places.about.iter().find(|(n, _)| n == name);
+            return found.map(|(_, v)| v.clone());
+        }
         let path = match text {
             GATE => Some(places.gate),
             ARTIFACTS => places.artifacts,
@@ -220,18 +252,21 @@ mod tests {
             source: None,
             base: Some("91c2d0a41f3e"),
             record: None,
+            about: &[("pr".to_owned(), "org/repo#12 {gate}".to_owned())],
         };
         let argv = vec![
             "{gate}/a.sh".to_owned(),
             "--in={candidate}".to_owned(),
             "{artifacts}".to_owned(),
+            "--pr={about.pr}".to_owned(),
         ];
         assert_eq!(
             expand(&argv, &places),
             [
                 "/kb/.writfold/gates/a.sh",
                 "--in=/r/{gate}/candidate.md",
-                "{artifacts}"
+                "{artifacts}",
+                "--pr=org/repo#12 {gate}"
             ]
         );
         assert!(

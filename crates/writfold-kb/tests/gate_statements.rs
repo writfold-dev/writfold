@@ -33,6 +33,7 @@ fn say(
     text: &str,
 ) -> writfold_kb::error::Result<writfold_kb::emit::Output> {
     let verb = GateVerb::Say(Say {
+        about: Vec::new(),
         kind,
         id: id.into(),
         text: text.into(),
@@ -45,6 +46,7 @@ fn say(
 
 fn status(w: &World) -> TestResult<(String, u8)> {
     let verb = GateVerb::Status {
+        about: Vec::new(),
         run: Some(RUN.into()),
         repo: Some(w.code.clone()),
     };
@@ -65,6 +67,7 @@ fn attested_and_waived_gates_stand_as_themselves() -> TestResult {
         "schema = \"writfold-gate/1\"\nid = \"review\"\nversion = 1\nclass = \"attested\"\nscope = [\"src/**\"]\n",
     )?;
     let run = |id: &str| GateVerb::Run {
+        about: Vec::new(),
         id: id.into(),
         run: Some(RUN.into()),
         repo: Some(w.code.clone()),
@@ -144,6 +147,7 @@ fn shown_as_themselves(w: &World) -> TestResult {
     let (lines, exit) = gate(
         w,
         GateVerb::Lines {
+            about: Vec::new(),
             run: Some(RUN.into()),
             repo: Some(w.code.clone()),
         },
@@ -170,6 +174,7 @@ fn a_statement_written_in_a_session_names_it() -> TestResult {
         "schema = \"writfold-gate/1\"\nid = \"review\"\nversion = 1\nclass = \"attested\"\nscope = [\"src/**\"]\n",
     )?;
     let verb = GateVerb::Say(Say {
+        about: Vec::new(),
         kind: Kind::Attested,
         id: "review".into(),
         text: "read every call site".into(),

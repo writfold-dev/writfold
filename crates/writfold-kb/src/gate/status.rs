@@ -20,6 +20,8 @@ use writfold_runtime::git::GitExecutable;
 
 pub use super::judged::{judge_gate, judge_gate_for};
 pub use super::receipt::{Filed, filed};
+pub(super) use super::stale::stale_why;
+pub(crate) use super::stale::{command, command_with};
 
 /// What a run's plan does to its gates: which gates it owes (all defined
 /// gates when the run has no plan) and the run-record digest its
@@ -53,6 +55,8 @@ pub struct Filings {
     /// The resolved record ID, not a name inferred from its path.
     pub run: String,
     pub owed: Owed,
+    /// The subjects the reader named (`--about`, #1215).
+    pub asked: super::about::Asked,
 }
 
 impl Filings {
@@ -67,6 +71,7 @@ impl Filings {
             run_dir: run_dir.to_owned(),
             run: run.to_owned(),
             owed: Owed::default(),
+            asked: Default::default(),
         }
     }
 
@@ -141,6 +146,11 @@ pub struct Judged<'a> {
     pub checklist: Option<super::checklist::View<'a>>,
     /// The deciding receipt's premises, one per declared premise (#326).
     pub premises: super::premises::Premised,
+    /// A file the reader gave whose bytes are not the judged ones (#1215).
+    pub other_file: Option<String>,
+    /// Every subject, for a gate that declares what a run is about; the
+    /// fields above are then those of the one that answers for the gate.
+    pub subjects: Option<Box<super::group::Subjects<'a>>>,
 }
 
 /// The whole picture for one run and subject.
@@ -259,11 +269,6 @@ pub fn judge_plain<'a>(
     Ok((report, later))
 }
 
-fn short(text: &str) -> &str {
-    let text = text.strip_prefix("sha256:").unwrap_or(text);
-    text.get(..12).unwrap_or(text)
-}
-
 fn line(label: &'static str, text: String) -> More {
     More {
         label,
@@ -321,6 +326,17 @@ pub fn rows(
 ) -> Result<Vec<Row>> {
     let mut out = Vec::new();
     for judged in &report.gates {
+        if let Some(subjects) = &judged.subjects {
+            let of = (judged, &**subjects);
+            out.extend(super::about_rows::rows(
+                git,
+                subject,
+                report,
+                of,
+                &filings.run,
+            )?);
+            continue;
+        }
         let mut row = match &judged.checklist {
             Some(view) => super::checklist::row(subject, judged, view),
             None => gate_row(git, subject, report, judged, &filings.run)?,
@@ -361,7 +377,7 @@ pub fn rows(
     Ok(out)
 }
 
-fn gate_row(
+pub(super) fn gate_row(
     git: &GitExecutable<'_>,
     subject: &Subject,
     report: &Report<'_>,
@@ -410,67 +426,7 @@ fn gate_row(
             "a waiver exists, but for other content or another definition".into(),
         ));
     }
-    row.more.push(line("next", command(d, run)));
+    row.more
+        .push(line("next", command_with(d, judged.owed_values(), run)));
     Ok(row)
-}
-
-/// The gate and plan views must both address the judged run, not the local pointer.
-pub(crate) fn command(d: &Definition, run: &str) -> String {
-    let run = crate::emit::run_arg(run);
-    match d.attested() {
-        true => format!(
-            "writfold kb gate attest {} --statement TEXT --by WHO {run}",
-            d.id
-        ),
-        false => format!("writfold kb gate run {} {run}", d.id),
-    }
-}
-
-/// Why a stale receipt is stale: the definition changed, or which
-/// in-scope paths differ.
-fn stale_why(
-    git: &GitExecutable<'_>,
-    subject: &Subject,
-    report: &Report<'_>,
-    judged: &Judged<'_>,
-    r: &Receipt,
-) -> Result<String> {
-    if !judged.same_definition {
-        return Ok("the definition changed since this receipt".into());
-    }
-    if judged.definition.run_record() {
-        return Ok(
-            "the run's records changed since this receipt, or it is about another step".into(),
-        );
-    }
-    if let Some(why) = super::premises::why(&judged.premises) {
-        return Ok(why);
-    }
-    let patterns = judged.definition.patterns();
-    let present = report.snapshot.scoped(&patterns).digest;
-    if let Some(why) = super::pins::why(&judged.definition, &present, r) {
-        return Ok(why);
-    }
-    Ok(
-        match report
-            .snapshot
-            .changed_since(git, subject, &r.commit, &patterns)?
-        {
-            None => format!(
-                "in-scope paths changed; commit {} is not in this clone",
-                short(&r.commit)
-            ),
-            Some(paths) if paths.is_empty() => "in-scope content differs".into(),
-            Some(paths) => {
-                let first: Vec<&str> = paths.iter().take(5).map(String::as_str).collect();
-                let more = paths.len().saturating_sub(5);
-                let tail = if more > 0 {
-                    format!(" (+{more} more)")
-                } else {
-                    String::new()
-                };
-                format!("changed in scope: {}{tail}", first.join(", "))
-            }
-        },
-    )
 }

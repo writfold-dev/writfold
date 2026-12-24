@@ -46,6 +46,7 @@ fn backfill(w: &World, task: &str) -> TestResult {
     });
     success(call(w, Verb::Write(checkpoint))?);
     let gate = GateVerb::Run {
+        about: Vec::new(),
         id: "backfill".into(),
         run: Some(RUN.into()),
         repo: Some(w.code.clone()),

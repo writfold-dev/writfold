@@ -1,4 +1,5 @@
 //! `writfold kb plan`: arguments only; the run graph is in `writfold_kb::plan`.
+mod compare;
 mod revise;
 use super::args::Common;
 use super::writes::get;
@@ -6,7 +7,7 @@ use std::path::PathBuf;
 use writfold_kb::Verb;
 use writfold_kb::plan::{PlanVerb, Selection};
 
-pub const USAGE: &str = "usage: plan set <template>|--from FILE [--run ID] [--repo DIR] | plan use <template> [--again] [--run ID] [--repo DIR] | plan status [--run ID] [--repo DIR] [--gates] | plan revise --run ID --parent HASH --step PATH … --reason TEXT --by WHO [--repo DIR] | plan compare LOOP --gate G --round N --run ID --at COMMIT | plan again [--run ID] [--repo DIR] | plan advance [--run ID] [--repo DIR] | plan skip --reason TEXT --by WHO [--run ID] [--repo DIR] | plan repin --reason TEXT --by WHO [--step PATH --premise ID --revision REV] [--run ID] [--repo DIR]";
+pub const USAGE: &str = "usage: plan set <template>|--from FILE [--run ID] [--repo DIR] | plan use <template> [--again] [--run ID] [--repo DIR] | plan status [--run ID] [--repo DIR] [--gates] | plan revise --run ID --parent HASH --step PATH … --reason TEXT --by WHO [--repo DIR] | plan compare LOOP --gate G --round N --run ID --at COMMIT | plan again [--run ID] [--repo DIR] | plan advance [--run ID] [--repo DIR] [--about NAME=VALUE]… | plan skip --reason TEXT --by WHO [--run ID] [--repo DIR] | plan repin --reason TEXT --by WHO [--step PATH --premise ID --revision REV] [--run ID] [--repo DIR]";
 
 /// The plan verb, or why the arguments do not name one.
 pub fn verb(common: &Common, positional: &[String]) -> Result<Verb, String> {
@@ -22,7 +23,7 @@ pub fn verb(common: &Common, positional: &[String]) -> Result<Verb, String> {
         return Err("--parent belongs to plan revise".into());
     }
     if sub == Some("compare") {
-        return comparison(common, positional);
+        return compare::verb(common, positional);
     }
     if get(common, "gate").is_some() || get(common, "round").is_some() {
         return Err("--gate and --round belong to plan compare".into());
@@ -40,6 +41,9 @@ pub fn verb(common: &Common, positional: &[String]) -> Result<Verb, String> {
     }
     if (reason.is_some() || by.is_some()) && !matches!(sub, Some("skip" | "repin")) {
         return Err("--reason and --by belong to plan skip, plan repin and plan revise".into());
+    }
+    if !common.about.is_empty() && sub != Some("advance") {
+        return Err("--about belongs to plan advance".into());
     }
     let premise = selection(common, sub)?;
     let verb = match positional {
@@ -62,7 +66,7 @@ pub fn verb(common: &Common, positional: &[String]) -> Result<Verb, String> {
             repo,
         },
         [s] if s == "status" => PlanVerb::Status { run, repo, gates },
-        [s] if s == "advance" => PlanVerb::Advance { run, repo },
+        [s] if s == "advance" => advance(common, run, repo),
         [s] if s == "again" => PlanVerb::Again { run, repo },
         [s] if s == "skip" => PlanVerb::Skip {
             reason: reason.ok_or("plan skip needs --reason TEXT")?,
@@ -82,41 +86,9 @@ pub fn verb(common: &Common, positional: &[String]) -> Result<Verb, String> {
     Ok(Verb::Plan(verb))
 }
 
-fn comparison(common: &Common, args: &[String]) -> Result<Verb, String> {
-    use writfold_kb::plan::comparison::Query;
-    let [_, parent] = args else {
-        return Err(USAGE.into());
-    };
-    if !common.steps.is_empty()
-        || !common.switches.is_empty()
-        || common
-            .values
-            .keys()
-            .any(|k| !matches!(k.as_str(), "run" | "gate" | "round"))
-    {
-        return Err(USAGE.into());
-    }
-    if common.at.as_deref().is_none_or(str::is_empty) {
-        return Err("plan compare needs --at COMMIT".into());
-    }
-    let need = |name: &str| {
-        get(common, name)
-            .filter(|s| !s.is_empty())
-            .ok_or_else(|| format!("plan compare needs --{name}"))
-    };
-    let round = need("round")?
-        .parse::<u64>()
-        .ok()
-        .filter(|n| *n >= 2)
-        .ok_or("--round must be an integer of at least 2")?;
-    let query = Query {
-        parent: parent.clone(),
-        gate: need("gate")?,
-        run: need("run")?,
-        round,
-    };
-    query.validate().map_err(str::to_owned)?;
-    Ok(Verb::Plan(PlanVerb::Compare(query)))
+fn advance(common: &Common, run: Option<String>, repo: Option<std::path::PathBuf>) -> PlanVerb {
+    let about = common.about.clone();
+    PlanVerb::Advance { run, repo, about }
 }
 
 /// `plan repin --premise ID --step PATH --revision REV` (#327): all three

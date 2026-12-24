@@ -19,14 +19,19 @@ use writfold_core::policy::lines::Listed;
 pub(super) fn lines(
     session: &Session<'_>,
     rec: &Rec,
-    repo: Option<&Path>,
+    (repo, about): (Option<&Path>, &[String]),
     cwd: &Path,
 ) -> Result<Output> {
     let loaded = crate::plan::Loaded::open(session, Some(&rec.id), repo, cwd)?;
+    let unfound =
+        || KbError::Refused("no subject repository: run inside one, or pass --repo DIR".into());
+    let subject_top = (loaded.subject.as_ref())
+        .map(|s| s.top.clone())
+        .ok_or_else(unfound)?;
+    let mut loaded = loaded;
+    loaded.asked = super::ask(session, subject_top.as_path(), about, cwd)?;
     let Some(subject) = &loaded.subject else {
-        return Err(KbError::Refused(
-            "no subject repository: run inside one, or pass --repo DIR".into(),
-        ));
+        return Err(unfound());
     };
     let filings = loaded.filings(session);
     let report = status::judge(session, subject, &filings)?;
@@ -52,7 +57,7 @@ pub(super) fn lines(
                 format!("{}:", judged.definition.id),
                 w = width + 1
             ),
-            false => gate_line(judged, width),
+            false => gate_lines(judged, width),
         });
     }
     for line in plan.iter().flat_map(|p| &p.loops) {
@@ -117,6 +122,45 @@ fn header(
     };
     let word = word.map_or_else(String::new, |w| format!("; plan {w}"));
     format!("{tally}{word}")
+}
+
+/// A gate's `gate lines` lines: one, or one per subject shown (#1215).
+fn gate_lines(judged: &status::Judged<'_>, width: usize) -> String {
+    let Some(subjects) = &judged.subjects else {
+        return gate_line(judged, width);
+    };
+    let word = |values: &super::about::Values| match super::about::shown(&judged.definition, values)
+    {
+        shown if shown.is_empty() => String::new(),
+        shown => format!(" about {shown}"),
+    };
+    let (shown, hidden) = super::about_rows::listed(subjects);
+    if shown.is_empty() {
+        let asked = subjects.asked.as_ref().map(&word).unwrap_or_default();
+        return format!("{}{asked}\n", gate_line(judged, width).trim_end());
+    }
+    let mut out = String::new();
+    for group in shown {
+        let withdrawn = if group.withdrawn.is_some() {
+            " withdrawn"
+        } else {
+            ""
+        };
+        out.push_str(&format!(
+            "{}{}{withdrawn}\n",
+            gate_line(&group.judged, width).trim_end(),
+            word(&group.values)
+        ));
+    }
+    if hidden > 0 {
+        out.push_str(&format!(
+            "{:<w$} {}\n",
+            format!("{}:", judged.definition.id),
+            super::about_rows::more_met(hidden),
+            w = width + 1
+        ));
+    }
+    out
 }
 
 /// One `gate lines` line: the standing, then the receipt or statement.

@@ -16,6 +16,7 @@ pub(super) fn record(w: &World) -> TestResult {
             repo: Some(w.code.clone()),
         },
         PlanVerb::Advance {
+            about: Vec::new(),
             run: Some(RUN.into()),
             repo: Some(w.code.clone()),
         },

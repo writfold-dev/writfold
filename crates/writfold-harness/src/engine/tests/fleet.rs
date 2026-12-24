@@ -221,3 +221,43 @@ fn a_quoted_kb_verb_is_judged_as_the_tool_runs_it() {
         assert_eq!(judged, want, "{line}");
     }
 }
+
+/// A program's sitting holds no grant to mail, spawn, run a gate or write the
+/// plan, with `--write` or without it (#1074), and looks at gates. Without
+/// the flag it delivers, publishes and adopts nothing.
+#[test]
+fn a_programs_sitting_reaches_nothing_beyond_what_it_asked_for() {
+    for write in [false, true] {
+        let mut engine = started();
+        engine.step(Event::Configure(Box::new(crate::event::Setup {
+            standings: Default::default(),
+            own_trees: false,
+            no_operator: true,
+            program_write: Some(write),
+        })));
+        let refused = vec![
+            spawn("w", r#"{"task":"go"}"#),
+            want("send", Kind::Mail, "main/w"),
+            want("deliver", Kind::Deliver, "check"),
+            want("publish", Kind::Publish, "post"),
+            want("adopt", Kind::Write, "main/w"),
+            want("kb", Kind::Kb, "gate run unit"),
+            want("kb", Kind::Kb, "plan advance"),
+        ];
+        let (commands, kids) = step_of(&mut engine, refused);
+        assert!(kids.is_empty(), "write={write}");
+        let ran: Vec<&str> = (commands.iter())
+            .filter_map(|command| match command {
+                Command::Dispatch { permit } => Some(permit.call().subject.as_str()),
+                _ => None,
+            })
+            .collect();
+        // With `--write`, delivery and publishing keep their standing.
+        let may: &[&str] = if write { &["check", "post"] } else { &[] };
+        assert_eq!(ran, may, "write={write}: {commands:?}");
+        let looked = vec![want("kb", Kind::Kb, "gate status")];
+        let (commands, _) = step_of(&mut engine, looked);
+        let shown = format!("{commands:?}");
+        assert!(!shown.contains("is not granted"), "write={write}: {shown}");
+    }
+}

@@ -20,15 +20,6 @@ set_option maxRecDepth 2048
 
 namespace writfold_core
 
-/-- [writfold_core::native::approval::Answer]
-    Source: 'crates/writfold-core/src/native/approval.rs', lines 72:0-79:1
-    Visibility: public -/
-@[discriminant isize]
-inductive native.approval.Answer where
-| Once : native.approval.Answer
-| Session : native.approval.Answer
-| Refuse : native.approval.Answer
-
 /-- [writfold_core::native::approval::Reach]
     Source: 'crates/writfold-core/src/native/approval.rs', lines 83:0-86:1
     Visibility: public -/

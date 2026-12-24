@@ -82,7 +82,11 @@ impl Log {
                 run,
                 repo,
             },
-            _ => PlanVerb::Advance { run, repo },
+            _ => PlanVerb::Advance {
+                about: Vec::new(),
+                run,
+                repo,
+            },
         };
         let shown = format!("plan {verb} {name}");
         self.call(shown.trim_end(), Verb::Plan(typed))
@@ -90,6 +94,7 @@ impl Log {
 
     fn gate(&mut self, id: &str) -> TestResult<(String, u8)> {
         let verb = Verb::Gate(GateVerb::Run {
+            about: Vec::new(),
             id: id.into(),
             run: Some(RUN.into()),
             repo: Some(self.w.code.clone()),
@@ -111,6 +116,7 @@ impl Log {
 
     fn attest(&mut self) -> TestResult<(String, u8)> {
         let say = GateVerb::Say(Say {
+            about: Vec::new(),
             kind: Kind::Attested,
             id: "reflection".into(),
             text: "checked the entry against reflection.md: done, learned, change, backfilled"

@@ -100,8 +100,13 @@ pub fn judge<'a>(obligations: Vec<Obligation>, c: &Candidate, f: &'a Filings) ->
                 })
                 .collect();
             let (checked, at) = state(&evidence);
-            let statements =
-                statement::summary(&f.statements, &ob.name, &c.id, &ob.digest, &content);
+            let statements = statement::summary(
+                &f.statements,
+                &ob.name,
+                &c.id,
+                (&ob.digest, &content),
+                &crate::gate::about::Binding::none(),
+            );
             let attested = ob.class == "attested";
             Judged {
                 standing: standing(attested, checked, statements.statements),

@@ -93,6 +93,7 @@ pub fn advance(w: &World) -> TestResult<(String, u8)> {
     call(
         w,
         Verb::Plan(PlanVerb::Advance {
+            about: Vec::new(),
             run: Some(RUN.into()),
             repo: Some(w.code.clone()),
         }),

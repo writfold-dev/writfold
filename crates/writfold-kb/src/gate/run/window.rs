@@ -99,6 +99,7 @@ pub(super) fn record(
         record: None,
         premises: t.premises,
         base: None,
+        about: None,
     });
     publish(ws, request, (&path, bytes), vec![window.guard])?;
     let mut notes: Vec<String> = verdict.findings.clone();
@@ -107,6 +108,7 @@ pub(super) fn record(
         verdict.evidence
     ));
     let done = Done {
+        about: None,
         id: &t.definition.id,
         path: &path,
         local: None,

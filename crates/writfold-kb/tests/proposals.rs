@@ -344,6 +344,7 @@ fn check_composes_and_exits_with_the_worst() -> TestResult {
     support::git(&w.kb, &["commit", "-q", "-m", "no stale sources; one gate"])?;
     writfold_kb::runs::set_current(&queue(&w), RUN)?;
     let mut ran = w.request(Verb::Gate(GateVerb::Run {
+        about: Vec::new(),
         id: "pass".into(),
         run: None,
         repo: Some(w.code.clone()),

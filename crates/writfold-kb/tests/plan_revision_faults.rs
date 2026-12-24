@@ -26,6 +26,7 @@ const OTHER: [&str; 4] = ["work", "ship", "build", "check"];
 
 fn advance() -> Verb {
     Verb::Plan(PlanVerb::Advance {
+        about: Vec::new(),
         run: Some(RUN.into()),
         repo: None,
     })

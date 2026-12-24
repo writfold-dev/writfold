@@ -209,3 +209,33 @@ fn a_program_in_an_agents_shell_starts_and_a_skill_writes_no_plan() -> TestResul
     assert!(!plan.stdout.contains("look"), "{}{text}", plan.stdout);
     Ok(())
 }
+
+/// The verbs that read are a program's without `--write`, those of gates and
+/// plans too; `impact --manifest` writes a file and is refused, with or
+/// without the flag.
+#[test]
+fn a_programs_turn_reads_gates_and_plans_and_writes_no_manifest() -> TestResult {
+    use serde_json::json;
+    let (_dir, kb, run) = world("kb-reads")?;
+    let out = kb.with_file_name("members.json");
+    let manifest = format!("impact {run} --manifest {}", out.display());
+    for more in [&[][..], &["--write"][..]] {
+        let tries = asks(&[
+            ("kb", json!({"line": "gate status"})),
+            ("kb", json!({"line": "plan status"})),
+            ("kb", json!({"line": manifest})),
+        ]);
+        let (base, seen) = serve(vec![tries, TEXT])?;
+        let (text, code) = turn(&kb, &run, &base, more)?;
+        assert_eq!(code, 0, "{text}");
+        let sent = seen.lock().map(|l| l.clone()).unwrap_or_default();
+        let told = sent.get(1).ok_or("a second request")?;
+        assert!(!told.contains("is not granted"), "{told}");
+        assert!(
+            told.contains("kb: --manifest writes a file"),
+            "{more:?}: {told}"
+        );
+        assert!(!out.exists(), "{more:?}: {text}");
+    }
+    Ok(())
+}

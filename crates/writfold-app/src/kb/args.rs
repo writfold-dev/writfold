@@ -21,6 +21,8 @@ pub struct Common {
     pub asset_fields: Vec<String>,
     /// One path per `--step`, including repeats, in the order supplied.
     pub steps: Vec<String>,
+    /// One `--about NAME=VALUE` per occurrence, in order (#1215).
+    pub about: Vec<String>,
     pub project: Option<String>,
     pub signatures: bool,
     pub direction: Option<String>,
@@ -56,7 +58,9 @@ pub(crate) fn allowed(verb: &str) -> &'static [&'static str] {
     match verb {
         "brief" | "deliver" => &["all"],
         "context" => &["depth"],
-        "plan" => &["step"],
+        "plan" => &["step", "about"],
+        "gate" => &["about"],
+        "handoff" => &["project", "about"],
         "stale" => &["offline", "cached", "record"],
         "repos" => &["missing", "need-blobs"],
         "find" => &["kind", "project", "signatures", "limit"],
@@ -64,9 +68,15 @@ pub(crate) fn allowed(verb: &str) -> &'static [&'static str] {
         "impact" => &["depth", "direction", "include"],
         "path" => &["depth", "direction"],
         "record" => &["project", "kind", "field"],
-        "runs" | "checkpoint" | "propose" | "status" | "handoff" | "export" => &["project"],
+        "runs" | "checkpoint" | "propose" | "status" | "export" => &["project"],
         _ => &[],
     }
+}
+
+/// Whether `flag` of `verb` names a gate's subject (#1215). `report draft`
+/// has an `--about` of its own, which stays among its values.
+pub(crate) fn names_a_subject(verb: &str, flag: &str) -> bool {
+    flag == "about" && allowed(verb).contains(&flag)
 }
 
 fn check_flags(verb: &str, common: &Common) -> Result<(), String> {
@@ -87,6 +97,7 @@ fn check_flags(verb: &str, common: &Common) -> Result<(), String> {
         ("missing", common.missing),
         ("need-blobs", common.need_blobs),
         ("limit", common.limit.is_some()),
+        ("about", !common.about.is_empty()),
     ] {
         if set && !allowed.contains(&flag) {
             return Err(format!("--{flag} does not apply to {verb}"));

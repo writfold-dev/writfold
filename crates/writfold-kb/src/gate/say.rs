@@ -4,6 +4,7 @@
 //! which needs a reason, may set aside any gate. Neither makes a gate
 //! `satisfied`: they stand as `attested` and `waived`, and stop standing
 //! when the gate's definition or the content in its scope moves.
+use super::about::{self, Asked, Values};
 use super::statement::{self, Kind, Statement};
 use super::status::Filings;
 use super::{def, run, status, subject};
@@ -16,7 +17,8 @@ use crate::write::unique;
 use crate::{runs, time};
 use writfold_core::gate::Standing;
 
-/// One statement to record about a gate.
+/// One statement to record about a gate: `gate attest`, `gate waive` or
+/// `gate withdraw`.
 #[derive(Clone, Debug)]
 pub struct Say {
     pub kind: Kind,
@@ -25,6 +27,8 @@ pub struct Say {
     pub by: String,
     pub run: Option<String>,
     pub repo: Option<std::path::PathBuf>,
+    /// `--about NAME=VALUE`, as given (#1215).
+    pub about: Vec<String>,
 }
 
 pub(super) fn record(
@@ -36,7 +40,7 @@ pub(super) fn record(
 ) -> Result<Output> {
     let flag = match say.kind {
         Kind::Attested => "--statement",
-        Kind::Waived => "--reason",
+        Kind::Waived | Kind::Withdrawn => "--reason",
     };
     let text = statement::check_text(flag, &say.text)?;
     let by = statement::check_text("--by", &say.by)?;
@@ -51,6 +55,7 @@ pub(super) fn record(
         })?;
     let definition = def::find_repository(&ws.root, Some(&subject.top), &say.id)?;
     refuse(say, &definition, &subject, &rec.id)?;
+    let (about, seen) = named(&session, (say, &definition), (&rec, &subject))?;
     // A run-record gate's statement binds the run-record digest it is judged by.
     let window = definition
         .run_record()
@@ -86,6 +91,8 @@ pub(super) fn record(
             &statement::filed(&ws.root, &runs::dir(&rec), &rec.id),
             &say.id,
         ),
+        about: about.clone(),
+        seen,
     });
     let path = format!(
         "{}/{}/{}-{}.json",
@@ -100,10 +107,58 @@ pub(super) fn record(
         tool,
         request,
         (&rec, &subject),
-        (say, &definition),
+        (say, &definition, about),
         &path,
         now,
     )
+}
+
+/// The subject a waiver or a withdrawal is about and, for a withdrawal, the
+/// digests of the subject's receipts; or why it is refused (#1215).
+fn named(
+    session: &Session<'_>,
+    (say, definition): (&Say, &def::Definition),
+    (rec, subject): (&crate::index::query::Rec, &subject::Subject),
+) -> Result<(Option<Values>, Vec<String>)> {
+    let verb = match say.kind {
+        Kind::Attested => return Ok((None, Vec::new())),
+        Kind::Waived => "waive",
+        Kind::Withdrawn => "withdraw",
+    };
+    let Some(values) = about::stated(definition, &say.about, verb)? else {
+        return Ok((None, Vec::new()));
+    };
+    let mut filings = Filings::read(&session.ws.root, &runs::dir(rec), &rec.id);
+    filings.asked = Asked::one(&say.id, values.clone());
+    let report = status::judge(session, subject, &filings)?;
+    let group = (report.gates.iter())
+        .find(|j| j.definition.id == say.id)
+        .and_then(|j| j.subjects.as_ref())
+        .and_then(|s| s.named.and_then(|i| s.groups.get(i)));
+    let label = about::label(definition, &values);
+    if say.kind == Kind::Waived {
+        if group.is_some_and(|g| g.withdrawn.is_some()) {
+            return Err(KbError::Refused(format!(
+                "gate {} about {label} is withdrawn: run it again, or leave it withdrawn",
+                say.id
+            )));
+        }
+        return Ok((Some(values), Vec::new()));
+    }
+    if group.is_none() {
+        return Err(KbError::Refused(format!(
+            "run {} holds no receipt or waiver of gate {} about {label}: nothing to withdraw",
+            rec.id, say.id
+        )));
+    }
+    let wanted = about::subject_digest(definition, Some(&values));
+    let seen = (filings.valid(&subject.name).into_iter())
+        .filter(|(_, r)| {
+            r.gate == say.id && about::subject_digest(definition, r.about.as_ref()) == wanted
+        })
+        .map(|(_, r)| r.digest.clone())
+        .collect();
+    Ok((Some(values), seen))
 }
 
 /// The statements a gate's class or policy refuses.
@@ -138,7 +193,7 @@ fn answer(
     tool: &GitTool,
     request: &Request,
     (rec, subject): (&crate::index::query::Rec, &subject::Subject),
-    (say, definition): (&Say, &def::Definition),
+    (say, definition, about): (&Say, &def::Definition, Option<Values>),
     path: &str,
     now: i64,
 ) -> Result<Output> {
@@ -160,18 +215,23 @@ fn answer(
             Err(e) => return Err(e),
         }
     }
+    if let Some(values) = about {
+        filings.asked = Asked::one(&say.id, values);
+    }
     let report = status::judge(&session, subject, &filings)?;
     let wanted = match say.kind {
         Kind::Attested => Standing::Attested,
-        Kind::Waived => Standing::Waived,
+        Kind::Waived | Kind::Withdrawn => Standing::Waived,
     };
-    let own = super::own::staled(
-        ws,
-        subject,
-        &report,
-        (&say.id, Some(wanted)),
-        &[path.into()],
-    );
+    // A withdrawal meets nothing, so it has no standing that could move.
+    let own = say.kind != Kind::Withdrawn
+        && super::own::staled(
+            ws,
+            subject,
+            &report,
+            (&say.id, Some(wanted)),
+            &[path.into()],
+        );
     let mut answer = Answer {
         notes,
         rows: status::rows(git, subject, &report, &filings)?
@@ -193,6 +253,7 @@ fn answer(
     let verb = match say.kind {
         Kind::Attested => "gate-attest",
         Kind::Waived => "gate-waive",
+        Kind::Withdrawn => "gate-withdraw",
     };
     let frame = super::frame(request, verb, vec![say.id.clone(), rec.id.clone()]);
     session.emit(&answer, &frame)

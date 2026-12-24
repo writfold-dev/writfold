@@ -80,7 +80,11 @@ pub fn plan(w: &World, verb: &str, name: &str) -> TestResult<(String, u8)> {
             run,
             repo,
         },
-        _ => PlanVerb::Advance { run, repo },
+        _ => PlanVerb::Advance {
+            about: Vec::new(),
+            run,
+            repo,
+        },
     };
     w.run(&w.request(Verb::Plan(verb)))
 }

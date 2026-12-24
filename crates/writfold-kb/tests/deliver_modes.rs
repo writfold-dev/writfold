@@ -270,6 +270,7 @@ fn bad_modes_are_refused_when_loaded() -> TestResult {
     // A candidate gate is not run by gate run, nor attested by gate attest.
     for verb in [
         writfold_kb::gate::GateVerb::Run {
+            about: Vec::new(),
             id: "commit-format".into(),
             run: Some(RUN.into()),
             repo: Some(w.code.clone()),
@@ -277,6 +278,7 @@ fn bad_modes_are_refused_when_loaded() -> TestResult {
             base: None,
         },
         writfold_kb::gate::GateVerb::Say(writfold_kb::gate::Say {
+            about: Vec::new(),
             kind: Kind::Attested,
             id: "language-guidelines".into(),
             text: "read".into(),

@@ -16,6 +16,7 @@ use writfold_kb::write::status::SetStatus;
 
 fn gate(w: &World, id: &str, record: Option<&str>) -> Verb {
     Verb::Gate(GateVerb::Run {
+        about: Vec::new(),
         id: id.into(),
         run: Some(RUN.into()),
         repo: Some(w.code.clone()),
@@ -26,6 +27,7 @@ fn gate(w: &World, id: &str, record: Option<&str>) -> Verb {
 
 fn say(w: &World, id: &str, kind: Kind) -> Verb {
     Verb::Gate(GateVerb::Say(Say {
+        about: Vec::new(),
         id: id.into(),
         kind,
         text: "checked by hand".into(),
@@ -194,6 +196,7 @@ fn an_unresolved_route_does_not_block_repository_or_record_evidence() -> TestRes
     let old = parent(&w, ORIGINAL)?;
     check(&w.request(revise(&old, REVISED)), 0)?;
     let status = Verb::Gate(GateVerb::Status {
+        about: Vec::new(),
         run: Some(RUN.into()),
         repo: Some(w.code.clone()),
     });

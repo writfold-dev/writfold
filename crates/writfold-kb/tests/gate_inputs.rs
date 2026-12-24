@@ -54,6 +54,7 @@ fn run(w: &World) -> TestResult<(String, u8)> {
     gate(
         w,
         GateVerb::Run {
+            about: Vec::new(),
             id: "prose".into(),
             run: Some(RUN.into()),
             repo: Some(w.code.clone()),
@@ -67,6 +68,7 @@ fn status(w: &World) -> TestResult<String> {
     let (text, _) = gate(
         w,
         GateVerb::Status {
+            about: Vec::new(),
             run: Some(RUN.into()),
             repo: Some(w.code.clone()),
         },

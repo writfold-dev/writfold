@@ -50,6 +50,7 @@ fn complete() -> TestResult<World> {
     let w = passing()?;
     for _ in 0..2 {
         let advance = PlanVerb::Advance {
+            about: Vec::new(),
             run: Some(RUN.into()),
             repo: Some(w.code.clone()),
         };
@@ -124,6 +125,7 @@ fn plan_status_withholds_completion() -> TestResult {
 fn gate_status_cannot_certify_the_old_inventory() -> TestResult {
     let w = complete()?;
     let verb = Verb::Gate(GateVerb::Status {
+        about: Vec::new(),
         run: Some(RUN.into()),
         repo: Some(w.code.clone()),
     });
@@ -141,6 +143,7 @@ fn gate_status_cannot_certify_the_old_inventory() -> TestResult {
 fn gate_lines_cannot_supply_a_clean_commit_message() -> TestResult {
     let w = complete()?;
     let verb = Verb::Gate(GateVerb::Lines {
+        about: Vec::new(),
         run: Some(RUN.into()),
         repo: Some(w.code.clone()),
     });

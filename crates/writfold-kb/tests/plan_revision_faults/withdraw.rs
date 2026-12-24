@@ -37,6 +37,7 @@ fn unresolved_revision_blocks_withdrawal() -> TestResult {
 fn concurrent_advance_binds_the_candidate_before_withdrawal() -> TestResult {
     let (w, withdraw) = ready()?;
     let advance = Verb::Plan(PlanVerb::Advance {
+        about: Vec::new(),
         run: Some(RUN.into()),
         repo: Some(w.code.clone()),
     });
