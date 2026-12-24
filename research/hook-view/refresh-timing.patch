@@ -1,0 +1,36 @@
+diff --git a/crates/writfold-kb/src/index/refresh.rs b/crates/writfold-kb/src/index/refresh.rs
+index 0f7a571e2..b79277b58 100644
+--- a/crates/writfold-kb/src/index/refresh.rs
++++ b/crates/writfold-kb/src/index/refresh.rs
+@@ -154,6 +154,31 @@ pub fn refresh_also(
+     let Some(read) = to_read((repo, git), &old, now, also)? else {
+         return Ok(Outcome::Rebuild);
+     };
++    // THROWAWAY (research/architecture, never committed): the timing of a
++    // hook that takes no write lock and derives the changed files in memory.
++    if let Ok(mode) = std::env::var("ZZ_LENS") {
++        let (paths, members) = &read;
++        let mut parsed = 0usize;
++        for path in paths {
++            let fresh = members.contains(path).then(|| input(&ws.root, path.clone())).flatten();
++            let prior: Option<Vec<u8>> = conn
++                .prepare_cached("SELECT sha256 FROM files WHERE path = ?1")?
++                .query_row([path], |r| r.get(0))
++                .optional()?;
++            let Some(fresh) = fresh else { continue };
++            if fresh.bytes.is_ok() && Some(digest(&fresh.bytes)) == prior {
++                continue;
++            }
++            if mode == "parse" && let Ok(bytes) = &fresh.bytes {
++                let facts = crate::parse::parse(&fresh.path, fresh.kind, bytes);
++                parsed += facts.map(|f| f.references.len()).unwrap_or(0);
++            }
++        }
++        if std::env::var("ZZ_LENS_SAY").is_ok() {
++            eprintln!("zz_lens: {} paths, {parsed} references parsed", paths.len());
++        }
++        return Ok(Outcome::Current);
++    }
+     probe("stored");
+     // The commit waits for readers to leave and keeps new ones out meanwhile.
+     write_waits(conn)?;
