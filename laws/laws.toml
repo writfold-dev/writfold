@@ -517,6 +517,28 @@ theorem = "Writfold.Core.Conform.approval_covers_folders_implements"
 laws = ["Calculus.Approval.folders_cover_subset", "Calculus.Approval.folders_cover_read_only", "Calculus.Approval.secret_never_covered"]
 
 [[link]]
+function = "native.approval.work.workable"
+implements = "Calculus.Approval.workable"
+theorem = "Writfold.Core.Conform.approval_workable_implements"
+laws = ["Calculus.Approval.work_never_holds", "Calculus.Approval.work_never_secret"]
+
+[[link]]
+function = "native.approval.work.grants_work"
+implements = "Calculus.Approval.grantsWork"
+theorem = "Writfold.Core.Conform.approval_grants_work_implements"
+laws = ["Calculus.Approval.work_only_by_operator", "Calculus.Approval.work_never_holds", "Calculus.Approval.work_never_secret"]
+
+[[link]]
+function = "native.approval.work.covers_work"
+implements = "Calculus.Approval.coversWork"
+theorem = "Writfold.Core.Conform.approval_covers_work_implements"
+laws = ["Calculus.Approval.work_cover_subset", "Calculus.Approval.work_never_secret"]
+
+[[out]]
+function = "native.approval.work.in_work"
+why = "one folder of covers_work; proved by approval_in_work_implements"
+
+[[link]]
 function = "native.approval.covers_hosts"
 implements = "Calculus.Approval.coversHosts"
 theorem = "Writfold.Core.Conform.approval_covers_hosts_implements"
@@ -571,6 +593,14 @@ why = "an effect's standing, read from the operator's file and never a stored wo
 [[local]]
 type = "native.approval.Answer"
 why = "what the operator said to a question, recorded in the journal and never a KB word; answerOf maps all three"
+
+[[local]]
+type = "native.approval.work.WorkPlace"
+why = "what the host found about a folder that is to be a work folder; workPlaceOf maps it"
+
+[[local]]
+type = "native.approval.work.WorkBy"
+why = "who says a folder is to be a work folder, known to the host and never a stored word; workByOf maps all five"
 
 [[local]]
 type = "native.approval.Folder"
@@ -1215,6 +1245,12 @@ laws = [
   "Calculus.Run.uncontained_as_before", "Calculus.Run.elsewhere_never_counted",
   "Calculus.Run.contained_reserved_set_aside", "Calculus.Run.unguarded_never_set_aside",
 ]
+
+[[link]]
+function = "native.run.with_work"
+implements = "Calculus.Run.withWork"
+theorem = "Writfold.Core.Conform.run_with_work_implements"
+laws = ["Calculus.Run.work_clears_its_rung", "Calculus.Run.child_work_narrows", "Calculus.Run.work_reserved"]
 
 [[link]]
 function = "native.run.gate_plan"

@@ -16,7 +16,7 @@ regenerates this page in the same commit.
 
 ## Coverage
 
-`LAW_COVERAGE judged=394 declared_out=284 remainder=0 of 678`
+`LAW_COVERAGE judged=398 declared_out=285 remainder=0 of 683`
 
 *judged*: translated functions linked to a law; *declared_out*: functions the
 calculus is not about, with a reason; *remainder*: functions in neither, which
@@ -4809,6 +4809,28 @@ bounce_on_end (waiting : Nat) : (atEnd waiting).1 = waiting ∧ (atEnd waiting).
 
 From `proofs/Calculus/Run.lean`.
 
+### `Calculus.Run.work_clears_its_rung`
+
+A work folder clears the folders rung for what it covers and nothing else: the network and `outside` are as asked, and a write is added only for a write there.
+
+```lean
+work_clears_its_rung (r : Reach) (covered writes : Bool) : (withWork r covered writes).network = r.network ∧ (withWork r covered writes).outside = r.outside ∧ ((withWork r covered writes).write = true → r.write = true ∨ writes = true) ∧ (covered = false → withWork r covered writes = r) ∧ (covered = true → (withWork r covered writes).folders = false)
+```
+
+- Implemented by: `native.run.with_work`
+- Caught by: `run-law-work-network`
+
+### `Calculus.Run.child_work_narrows`
+
+An agent without write, and with no yes to the call, writes in no work folder.
+
+```lean
+child_work_narrows (worker : Worker) (held : Grants) (c : Tri) (r : Reach) (a : Approved) (w' n' f' k : Bool) (hw : held .write = false) (ha : a.write = false) (ho : r.outside = false) : admit worker held c (withWork r true true).write (withWork r true true).network (withWork r true true).folders (withWork r true true).outside a ≠ .run w' n' f' k
+```
+
+- Implemented by: `native.run.with_work`
+- Caught by: `run-law-work-unwritten`
+
 ### `Calculus.Run.readonly_never_runs`
 
 A read-only worker never runs a command.
@@ -4896,6 +4918,17 @@ violation_survives_gap (changes : List Landed) (complete write contained : Bool)
 
 - Implemented by: `native.run.attribute`, `native.run.violates`
 - Caught by: `run-law-elsewhere-counted`, `run-law-no-violation`
+
+### `Calculus.Run.work_reserved`
+
+A reserved place, in a work folder as in the tree: a contained command could not have changed it, and a change an uncontained one made is a violation.
+
+```lean
+work_reserved (r : Reach) (covered writes complete : Bool) : could true (withWork r covered writes).write .reserved = false ∧ (attributed [.reserved] complete (withWork r covered writes).write false).own = .violation
+```
+
+- Implemented by: `native.run.with_work`
+- Caught by: `run-law-contained-ignored`, `run-law-reserved-could`
 
 ### `Calculus.Run.unguarded_never_set_aside`
 
@@ -5454,6 +5487,54 @@ allowed_once_stays_owed (met : Bool) : settled (renew (approve .owing (some .onc
 
 - Implemented by: `native.approval.approve`
 - Caught by: `approval-law-approve-clears`, `approval-law-passed-settles`
+
+## Work folders: only the operator makes one, never of the home folder, a sign-in place or a tool root, and it covers only what lies in it
+
+From `proofs/Calculus/Work.lean`.
+
+### `Calculus.Approval.work_never_holds`
+
+The home folder, a folder that holds it or the work tree (the root holds both), and a tool root are never work folders, whoever asks.
+
+```lean
+work_never_holds (by_ : WorkBy) (a : Option Answer) (p : WorkPlace) (h : p.holdsHome = true ∨ p.holdsTree = true ∨ p.toolRoot = true) : workable p = false ∧ grantsWork by_ a p = false
+```
+
+- Implemented by: `native.approval.work.grants_work`, `native.approval.work.workable`
+- Caught by: `approval-law-work-holds-tree`
+
+### `Calculus.Approval.work_never_secret`
+
+A folder that may hold a sign-in is never made a work folder and is never covered by one.
+
+```lean
+work_never_secret : (∀ (by_ : WorkBy) (a : Option Answer) (p : WorkPlace), p.signIn = true → workable p = false ∧ grantsWork by_ a p = false) ∧ (∀ (granted : List (List Nat)) (asked : List Folder) (f : Folder), f ∈ asked → f.secret = true → coversWork granted asked = false)
+```
+
+- Implemented by: `native.approval.work.covers_work`, `native.approval.work.grants_work`, `native.approval.work.workable`
+- Caught by: `approval-law-work-secret`, `approval-law-work-cover`
+
+### `Calculus.Approval.work_only_by_operator`
+
+A work folder comes from the start flag, the composer's command or the box's answer for the session: never from a project's file or a call.
+
+```lean
+work_only_by_operator (by_ : WorkBy) (a : Option Answer) (p : WorkPlace) (h : grantsWork by_ a p = true) : workable p = true ∧ (by_ = .flag ∨ by_ = .typed ∨ (by_ = .box ∧ a = some .session))
+```
+
+- Implemented by: `native.approval.work.grants_work`
+- Caught by: `approval-law-work-project`
+
+### `Calculus.Approval.work_cover_subset`
+
+A covered folder is a work folder or lies under one, by whole components.
+
+```lean
+work_cover_subset (granted : List (List Nat)) (asked : List Folder) (h : coversWork granted asked = true) : ∀ f ∈ asked, ∃ g ∈ granted, g ≠ [] ∧ ∃ rest, f.path = g ++ rest
+```
+
+- Implemented by: `native.approval.work.covers_work`
+- Caught by: `approval-law-work-cover`
 
 ## The operator queue: an answer takes only the request in front, a raise never displaces the front, answers come in queue order, a request is taken once, an agent's end withdraws only its own
 
@@ -10741,6 +10822,9 @@ historical_events_unchanged {slots : List (α × Bool)} {order : List Nat} (vali
 | `native.approval.settle` | `Calculus.Approval.settle` | `Writfold.Core.Conform.approval_settle_implements` |
 | `native.approval.settled` | `Calculus.Approval.settled` | `Writfold.Core.Conform.approval_settled_implements` |
 | `native.approval.standing` | `Calculus.Approval.standing` | `Writfold.Core.Conform.approval_standing_implements` |
+| `native.approval.work.covers_work` | `Calculus.Approval.coversWork` | `Writfold.Core.Conform.approval_covers_work_implements` |
+| `native.approval.work.grants_work` | `Calculus.Approval.grantsWork` | `Writfold.Core.Conform.approval_grants_work_implements` |
+| `native.approval.work.workable` | `Calculus.Approval.workable` | `Writfold.Core.Conform.approval_workable_implements` |
 | `native.asked.count_ok` | `Calculus.Asked.countOk` | `Writfold.Core.Conform.asked_count_ok_implements` |
 | `native.asked.keeps` | `Calculus.Asked.keeps` | `Writfold.Core.Conform.asked_keeps_implements` |
 | `native.asked.pick_ok` | `Calculus.Asked.pickOk` | `Writfold.Core.Conform.asked_pick_ok_implements` |
@@ -10827,6 +10911,7 @@ historical_events_unchanged {slots : List (α × Bool)} {order : List Nat} (vali
 | `native.run.credits` | `Calculus.Run.credits` | `Writfold.Core.Conform.credits_implements` |
 | `native.run.gate_plan` | `Calculus.Run.gatePlan` | `Writfold.Core.Conform.gate_plan_implements` |
 | `native.run.violates` | `Calculus.Run.Violates` | `Writfold.Core.Conform.violates_spec` |
+| `native.run.with_work` | `Calculus.Run.withWork` | `Writfold.Core.Conform.run_with_work_implements` |
 | `native.session.opening` | `Calculus.Session.opening` | `Writfold.Core.Conform.session_opening_spec` |
 | `native.splice.batch.apply_all` | `Calculus.Splice.applyAll` | `Writfold.Core.Conform.apply_all_implements` |
 | `native.splice.batch.create` | `Calculus.Splice.create` | `Writfold.Core.Conform.create_implements` |
@@ -11127,6 +11212,7 @@ and the theorem that says what the absent key does.
 | `native.approval.named` | host equality over the grant; proved inside covers_hosts_implements (approval_named_loop_spec) |
 | `native.approval.prefix` | whether a session approval's words begin a command, covers' word comparison; proved inside covers_implements (approval_prefix_implements) |
 | `native.approval.within` | whether a path is a granted folder or lies under one by whole components; proved inside covers_folders_implements (approval_within_loop_spec) |
+| `native.approval.work.in_work` | one folder of covers_work; proved by approval_in_work_implements |
 | `native.asked.FEWEST_OPTIONS` | the fewest options an ask offers (2); shape compares against it and shape_bounds states the value |
 | `native.asked.MAX_QUESTION` | the longest question of an ask (300); shape compares against it and shape_bounds states the value |
 | `native.asked.MOST_OPTIONS` | the most options an ask offers (4); shape compares against it and shape_bounds states the value |

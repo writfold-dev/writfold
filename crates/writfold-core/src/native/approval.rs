@@ -31,9 +31,12 @@
 //! - `approval_meets_nothing`, `passed_owed_not_settled`: an owed step the
 //!   operator allowed once stays owed until its rule passes by itself.
 use super::grants::Grants;
+
+mod work;
 use super::run::Approved;
 use crate::guard::{Decision, combine};
 use alloc::vec::Vec;
+pub use work::{WorkBy, WorkPlace, covers_work, grants_work, workable};
 
 /// How much the operator is asked.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
