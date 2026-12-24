@@ -29,10 +29,10 @@ B|❯ push it
  :fffffSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
  |│
  :f
- |│    1  Yes     run this call, once
+F|│  ❯ 1  Yes     run this call, once
  :fffaadddggggggggddddddddddddddddddd
-F|│  ❯ 2  No      do not run it
- :fffaadddbbbbbbbb
+ |│    2  No      do not run it
+ :fffaadddbbbbbbbbddddddddddddd
  |│    3  Other   do not run it, and say what to do instead
  :fffaadddSSSSSSSSddddddddddddddddddddddddddddddddddddddddd
  |│
@@ -43,10 +43,8 @@ F|│  ❯ 2  No      do not run it
  :fffaadddddddSSSSSSSSSSSSSSddddddddddddddddddddddddddddddddddddddddddddd
  |│
  :f
- |╰─ ↑↓ move · enter sends No · y yes · n no · o other · esc no
- :fffdddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
-== replies (1 rows)
- |request 1: Once, 2 words, said None, chose None
+ |╰─ ↑↓ move · enter sends Yes · y yes · n no · o other · esc no
+ :fffddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
 == pager (8 rows)
 B|❯ push it
  :ddSSSSSSS
@@ -95,14 +93,14 @@ B|❯ push it
  :fffffSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
  |│  ┆ long-feature-name --features some-long-feature-name --f
  :fffffSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
- |│    rows 1-6 of 8: ↓ shows the rest before you can allow it
- :fffddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
+ |│    rows 1-6 of 8
+ :fffddddddddddddddd
  |│
  :f
- |│    1  Yes     run this call, once
- :fffaadddddddddddddddddddddddddddddd
-F|│  ❯ 2  No      do not run it
- :fffaadddbbbbbbbb
+F|│  ❯ 1  Yes     after the last row · PgDn shows 2 more of 8
+ :fffaadddwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww
+ |│    2  No      do not run it
+ :fffaadddbbbbbbbbddddddddddddd
  |│    3  Other   do not run it, and say what to do instead
  :fffaadddSSSSSSSSddddddddddddddddddddddddddddddddddddddddd
  |│
@@ -117,8 +115,8 @@ F|│  ❯ 2  No      do not run it
  :fffddddddddddddddddddddddddddddddddd
  |│
  :f
- |╰─ ↑↓ move · enter sends No · n no · o other · esc no
- :fffdddddddddddddddddddddddddddddddddddddddddddddddddd
+ |╰─ ↑↓ move · pgdn more · enter shows more · n no · o other
+ :fffddddddddddddddddddddddddddddddddddddddddddddddddddddddd
 == pager (14 rows)
 B|❯ push it
  :ddSSSSSSS
@@ -179,10 +177,10 @@ B|> push it
  :fffffSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
  ||
  :f
- ||    1  Yes     run this call, once
+F||  > 1  Yes     run this call, once
  :fffaadddggggggggddddddddddddddddddd
-F||  > 2  No      do not run it
- :fffaadddbbbbbbbb
+ ||    2  No      do not run it
+ :fffaadddbbbbbbbbddddddddddddd
  ||    3  Other   do not run it, and say what to do instead
  :fffaadddSSSSSSSSddddddddddddddddddddddddddddddddddddddddd
  ||
@@ -193,10 +191,8 @@ F||  > 2  No      do not run it
  :fffaadddddddSSSSSSSSSSSSSSddddddddddddddddddddddddddddddddddddddddddddd
  ||
  :f
- |+- up/down move - enter sends No - y yes - n no - o other - esc no
- :fffddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
-== replies (1 rows)
- |request 1: Once, 2 words, said None, chose None
+ |+- up/down move - enter sends Yes - y yes - n no - o other - esc no
+ :fffdddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
 == pager (8 rows)
 B|> push it
  :ddSSSSSSS

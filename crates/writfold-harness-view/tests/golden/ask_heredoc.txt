@@ -83,24 +83,24 @@ B|❯ push it
  :fffffSSS
  |│    git add notes.md && git commit -m "notes: what the load
  :fffffSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
- |│    rows 1-6 of 7: ↓ shows the rest before you can allow it
- :fffddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
+ |│    rows 1-6 of 7
+ :fffddddddddddddddd
  |│
  :f
  |│  scope    only once: no wider approval can cover this call
  :fffddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
  |│
  :f
- |│    1  Yes     run this call, once
- :fffaadddddddddddddddddddddddddddddd
+ |│    1  Yes     after the last row · PgDn shows 1 more of 7
+ :fffaadddwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww
 F|│  ❯ 2  No      do not run it
  :fffaadddbbbbbbbb
  |│    3  Other   do not run it, and say what to do instead
  :fffaadddSSSSSSSSddddddddddddddddddddddddddddddddddddddddd
  |│
  :f
- |╰─ ↑↓ move · enter sends No · n no · o other · esc no
- :fffdddddddddddddddddddddddddddddddddddddddddddddddddd
+ |╰─ ↑↓ move · pgdn more · enter sends No · n no · o other
+ :fffddddddddddddddddddddddddddddddddddddddddddddddddddddd
 == pager (5 rows)
 B|❯ push it
  :ddSSSSSSS

@@ -52,6 +52,7 @@ impl Present {
         let shown = match only {
             Some(agent) => self.open_screen(&mut pager, scene, agent, rows, size, screen),
             None => {
+                self.read_in_pager(&pager, scene, room, (rows.len(), size.height));
                 let copying = self.hand.word();
                 let last = (self.shows(), rows, copying.as_ref());
                 pager.screen(last, (room, size.height), screen.theme())

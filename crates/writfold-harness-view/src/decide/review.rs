@@ -169,7 +169,7 @@ pub(super) fn lines(
         let rest = if boxed.review_read() {
             ""
         } else {
-            ": ↓ shows the rest before you can submit"
+            ": PgDn shows the rest before you can submit"
         };
         let more = format!("rows {}-{end} of {total}{rest}", from.saturating_add(1));
         for row in super::facts::words(&more, page.width(0), page.room.measure) {
