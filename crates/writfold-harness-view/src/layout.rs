@@ -7,6 +7,9 @@ use crate::{
     working::lasted,
 };
 
+pub mod places;
+pub(crate) use head::head;
+
 /// The display width of one character, supplied by the edge (the terminal
 /// decides it, not this crate).
 pub type Measure = fn(char) -> usize;
@@ -228,44 +231,6 @@ pub(crate) fn rows(out: &mut Vec<Line>, look: Look<'_>, text: &str, room: Room) 
     }
 }
 
-/// A head row `● Tool(subject) rest`: the glyph in `glyph`, the tool's
-/// name bold, its subject plain, anything after it dim. A head that is
-/// not of that shape is plain after its glyph.
-pub(crate) fn head(out: &mut Vec<Line>, glyph: (&str, Tone), text: &str, room: Room) {
-    let start = out.len();
-    rows(
-        out,
-        Look::new(glyph.0, "  ", glyph.1, Tone::Plain),
-        text,
-        room,
-    );
-    let Some(first) = out.get_mut(start) else {
-        return;
-    };
-    let body = first
-        .text
-        .get(glyph.0.len()..)
-        .unwrap_or_default()
-        .to_owned();
-    let name = body
-        .find('(')
-        .filter(|at| *at > 0 && body.is_char_boundary(*at));
-    if let Some(open) = name {
-        let close = body
-            .rfind(')')
-            .map_or(body.len(), |at| at.saturating_add(1));
-        let (tool, rest) = body.split_at(open);
-        let (subject, after) = rest.split_at(close.saturating_sub(open).min(rest.len()));
-        *first = Line::parts(&[
-            (glyph.1, glyph.0),
-            (Tone::Strong, tool),
-            (Tone::Plain, subject),
-            (Tone::Dim, after),
-        ])
-        .laid(first.chrome, first.joins);
-    }
-}
-
 /// The width to lay out for and how to measure it.
 #[derive(Clone, Copy, Debug)]
 pub struct Room {
@@ -362,6 +327,7 @@ fn laid(block: &Block, room: Room, shown: (usize, bool)) -> Vec<Line> {
             let mut look = Look::new("❯ ", "  ", Tone::Dim, Tone::Strong);
             look.fill = Fill::Band;
             rows(&mut out, look, &block.head, room);
+            places::tone(&mut out, &block.head, &block.places);
         }
         BlockKind::Text => {
             let body = block.body.trim_end();
@@ -381,7 +347,12 @@ fn laid(block: &Block, room: Room, shown: (usize, bool)) -> Vec<Line> {
             for row in last_lines(&block.body, count) {
                 rows(
                     &mut out,
-                    Look::new("  ⎿ ", "    ", Tone::Faint, Tone::Dim),
+                    Look::new(
+                        "  ⎿ ",
+                        "    ",
+                        Tone::Faint,
+                        crate::scene::opening_tone(&block.head, row),
+                    ),
                     row,
                     room,
                 );
@@ -404,6 +375,7 @@ fn laid(block: &Block, room: Room, shown: (usize, bool)) -> Vec<Line> {
 
 #[cfg(any(test, kani))]
 mod bounded;
+mod head;
 
 #[cfg(test)]
 mod tests {

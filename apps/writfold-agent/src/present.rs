@@ -28,7 +28,10 @@ use writfold_harness_view::{
 
 mod agents;
 mod boxed;
+mod files;
 mod menu;
+mod offer;
+mod paint;
 mod pointer;
 mod request;
 mod review;
@@ -66,6 +69,8 @@ pub struct Present {
     /// transcript is laid out for it, so it does not follow at 60 frames.
     paged_at: Option<u64>,
     page_key: bool,
+    /// A change the pager did not paint, being too soon after its last.
+    stale: bool,
     measure: Measure,
     /// The time now, for what ends at a stated time (#885).
     now: fn() -> u64,
@@ -90,7 +95,7 @@ pub struct Present {
     menu: slash::Menu,
     /// The rewind list is open, on this prompt (#454).
     rewind: Option<List>,
-    login: Option<crate::login::Dialog>,
+    login: Option<sign_in::Open>,
     note: Option<String>,
     /// The model the list asks about before allowing it (#1010), and whether
     /// the operator's file has a `children` list at all.
@@ -105,6 +110,8 @@ pub struct Present {
     /// The report drafts `/reports` lists, and the one in its box (#890).
     pub drafts: writfold_harness_view::drafts::Drafts,
     review: Option<writfold_harness_view::review_box::Review>,
+    /// The box of the first start (#1062).
+    offer: Option<writfold_harness_view::offer_box::Offer>,
     /// What `/skills` and `/agents` list (#851).
     pub declared: Declared,
     /// Enter put this in the prompt: the empty draft that follows from the
@@ -118,6 +125,8 @@ pub struct Present {
     turn: Option<Turn>,
     turns: usize,
     sent: sent::Sent,
+    /// The `@` list (#1043).
+    pub files: files::Listed,
     /// The presses, the copy under way and what it said.
     hand: pointer::Hand,
     /// The size the full screen was last painted for.
@@ -162,6 +171,7 @@ impl Present {
             pager: None,
             paged_at: None,
             page_key: false,
+            stale: false,
             measure,
             now: crate::auth::now,
             draw: Draw::Full,
@@ -183,12 +193,14 @@ impl Present {
             sessions: Sessions::default(),
             drafts: Default::default(),
             review: None,
+            offer: None,
             declared: Declared::default(),
             filled: None,
             showing: Showing::Transcript,
             reading: None,
             turn: None,
             sent: sent::Sent::default(),
+            files: files::Listed::default(),
             turns: 0,
             hand: pointer::Hand::default(),
             laid: (0, 0),
@@ -227,22 +239,16 @@ impl Present {
         size: Size,
     ) -> io::Result<Step> {
         self.clock.mark(Cause::Input);
+        // Rows from the names thread are no key of the operator's.
+        let Some(input) = self.files_input(input) else {
+            return Ok(Step::Continue);
+        };
         self.page_key = true;
         self.armed = false;
         self.ask.last_input = self.ask.now;
         self.ask.typing |= matches!(input, Input::Draft { .. } | Input::Submit(_));
         if let Input::Draft { text, .. } = &input {
-            // The models open: what is left stands beside their provider.
-            let word = writfold_harness_view::models::WORD;
-            if text.starts_with(word) && !self.surface.typed().starts_with(word) {
-                self.ask_left();
-            }
-            self.menu.typed();
-            // The empty draft after Enter must not wipe what Enter said.
-            if !text.is_empty() {
-                self.note = None;
-                self.asking = None;
-            }
+            self.drafted(text);
         }
         if let Some(text) = self.filled.take()
             && matches!(&input, Input::Draft { text, .. } if text.is_empty())
@@ -250,18 +256,20 @@ impl Present {
             self.surface.load(&text);
             return Ok(Step::Continue);
         }
+        if let Input::Submit(text) = &input {
+            self.brings(text);
+        }
         let outcome = self.surface.take(input);
         self.typed(&outcome, screen);
         match outcome.clone() {
-            Outcome::Box(key) if self.reviewing(scene) => Ok(self.review_key(&key)),
-            Outcome::Box(key) => Ok(self.decide_key(key, scene)),
+            Outcome::Box(key) => Ok(self.box_key(key, scene)),
             Outcome::Menu(key) => {
                 let step = self.menu_key(key, scene);
                 self.answered_here(step, screen, size)
             }
             Outcome::Rewind(key) => Ok(self.rewind_key(key, scene)),
             Outcome::Login(..) | Outcome::Masked(..) | Outcome::Entered(..) => {
-                Ok(self.login_input(&outcome))
+                Ok(self.login_input(&outcome, scene))
             }
             Outcome::Mode => Ok(Step::Mode(scene.mode_to_switch_to())),
             Outcome::Repaint => Ok(Step::Continue),
@@ -287,7 +295,7 @@ impl Present {
                 self.armed = true;
                 Ok(Step::Continue)
             }
-            Outcome::Resized => self.resized(screen, size.height).map(|()| Step::Continue),
+            Outcome::Resized => self.relaid(screen, size.height).map(|()| Step::Continue),
             Outcome::Screen(key) => self.usage_key(key, screen, scene, size),
             Outcome::Page(Page::Open) => {
                 self.pager = Some(self.open_pager(scene, size));
@@ -299,7 +307,7 @@ impl Present {
                 screen.overlay(false).map(|()| Step::Continue)
             }
             Outcome::Pick(key) => self.pick(key, screen, scene),
-            Outcome::Click { column, row } => self.click((column, row), screen, scene, size),
+            Outcome::Click(press) => self.click(press, screen, scene, size),
             Outcome::Page(key) => {
                 self.paged(key, scene, size);
                 Ok(Step::Continue)
@@ -315,88 +323,10 @@ impl Present {
         }
     }
 
-    /// Paint if the clock says a frame is due. The bytes written, if any.
-    pub fn paint<W: Write>(
-        &mut self,
-        now_ms: u64,
-        screen: &mut Inline<W>,
-        scene: &Scene,
-        size: Size,
-        doing: &str,
-    ) -> io::Result<Option<usize>> {
-        self.follow_size(screen, size);
-        self.hear_record();
-        if !self.clock.due(now_ms) {
-            return Ok(None);
-        }
-        self.ask.now = now_ms;
-        if let Some(bytes) = self.paint_usage(screen, scene, size)? {
-            self.clock.painted(now_ms);
-            return Ok(Some(bytes));
-        }
-        let room = self.room(size);
-        let rows = self.menu_rows(scene, room);
-        self.surface.set_menu(rows);
-        let roster = Self::roster(scene);
-        self.shared.set_rows(!roster.is_empty());
-        let was = self.picker.mode;
-        if self.picker.settle(&roster) {
-            self.shared.close();
-            self.surface.take_mail();
-            self.crossed(was, screen)?;
-        }
-        if self.pager.is_some() {
-            return self.paint_pager(now_ms, screen, scene, size);
-        }
-        let focus = self.picker.focus.filter(|_| self.picker.mode == Mode::List);
-        let (agents, hits) = agent_rows::agent_rows_with(scene, room, focus);
-        self.hits = hits;
-        self.mouse(!agents.is_empty(), screen)?;
-        // The agent rows stand under the box: it has that much less.
-        let over = Size {
-            height: size.height.saturating_sub(agents.len()),
-            ..size
-        };
-        let boxed = self.decide(scene, room, over, screen)?;
-        let working = self.working(scene, now_ms, room);
-        let above = if boxed > 0 {
-            // The status box under it is three rows.
-            boxed.saturating_add(3)
-        } else {
-            (PROMPT_ROWS.saturating_add(CHROME_ROWS)).saturating_add(working.len())
-        };
-        self.surface.set_working(working);
-        let chrome = above.saturating_add(agents.len());
-        let rows = if screen.full.is_some() {
-            FULL_ROWS
-        } else {
-            LIVE_ROWS.min(size.height.saturating_sub(chrome).max(1))
-        };
-        let frame = self.composer.compose(scene, room, rows);
-        self.ask.top = frame.live.len();
-        let bar = self.status(scene, doing, roster.len(), room);
-        let to = self.addressee(scene);
-        let to = (!self.hits.is_empty()).then_some(to.as_str());
-        screen.paint(self.surface.frame(frame, room, bar, agents, to))?;
-        self.clock.painted(now_ms);
-        self.draw_again();
-        Ok(Some(screen.last_bytes))
-    }
-
-    /// Who the prompt is addressed to: the root, or the child a line of
-    /// mail is for (`tester ✉`).
-    fn addressee(&self, scene: &Scene) -> String {
-        match (self.picker.mailing)
-            .and_then(|agent| scene.agents.iter().find(|row| row.agent == agent))
-        {
-            Some(row) => format!("{} ✉", row.name),
-            None => Self::root(scene),
-        }
-    }
-
-    /// Whether the pager, the picker or `/usage` has the keys.
+    /// Whether a screen of its own, the pager or the picker has the keys.
     pub fn paging(&self) -> bool {
-        self.pager.is_some() || self.usage.is_some() || self.picker.mode != Mode::Off
+        let screens = self.login.is_some() || self.usage.is_some();
+        self.pager.is_some() || screens || self.picker.mode != Mode::Off
     }
 }
 

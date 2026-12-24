@@ -83,6 +83,8 @@ public import Extracted.WritfoldCore.Listing
 public import Extracted.WritfoldCore.Miss
 public import Extracted.WritfoldCore.Miss.Types
 public import Extracted.WritfoldCore.Native
+public import Extracted.WritfoldCore.Native.Absent
+public import Extracted.WritfoldCore.Native.Absent.Types
 public import Extracted.WritfoldCore.Native.Approval
 public import Extracted.WritfoldCore.Native.Approval.Types
 public import Extracted.WritfoldCore.Native.Asked
@@ -107,6 +109,8 @@ public import Extracted.WritfoldCore.Native.Model.Efforts.Types
 public import Extracted.WritfoldCore.Native.Model.Types
 public import Extracted.WritfoldCore.Native.Policy
 public import Extracted.WritfoldCore.Native.Policy.Types
+public import Extracted.WritfoldCore.Native.Provider
+public import Extracted.WritfoldCore.Native.Provider.Types
 public import Extracted.WritfoldCore.Native.Read
 public import Extracted.WritfoldCore.Native.Read.Types
 public import Extracted.WritfoldCore.Native.Receipt

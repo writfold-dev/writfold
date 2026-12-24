@@ -46,6 +46,7 @@ fn at_work() -> Vec<Step> {
         v(View::Prompt {
             agent: scout,
             text: "look".into(),
+            places: Vec::new(),
         }),
         Step::Frame(246_000),
         child(4, tester, "fixer"),

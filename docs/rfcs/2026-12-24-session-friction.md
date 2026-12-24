@@ -1,7 +1,7 @@
 ---
 rfc: "2026-12-24-session-friction"
 title: "After the modes: answers that are not given by mistake, a command that folds, and what is still asked"
-status: draft
+status: accepted
 implementation: not-started
 authors: [Fable]
 created: 2026-12-24
@@ -352,4 +352,5 @@ For the owner; a default is taken for each.
 
 - 2026-12-24: drafted from a reading of three days of field use, after the
   approval modes RFC was accepted and counted to the end of the session it
-  stopped in. A draft: not accepted, and nothing is built on it.
+  stopped in. A draft until the same day, then
+  accepted with the defaults of "Unresolved questions".

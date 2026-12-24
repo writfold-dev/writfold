@@ -7,7 +7,6 @@
 //! [`PASS_TIME`] of engine work before it paints, and sleeps on the queue
 //! with no timer when nothing is due, so an idle session wakes for nothing.
 use crate::editor::Draft;
-use crate::full::Move;
 use crate::queue::{Queue, Taken};
 use crate::recall::{Pending, Recall};
 use crossterm::event::{
@@ -15,9 +14,8 @@ use crossterm::event::{
 };
 use pick::Shared;
 use std::sync::Arc;
-use std::time::Duration;
-use writfold_harness::intake::{Class, Merge};
-use writfold_harness_view::list;
+use std::time::{Duration, Instant};
+use writfold_harness::intake::Class;
 use writfold_harness_view::picker::{self, Key as PickKey, Mode, Picker};
 
 /// Engine events handled in one pass before the frame is painted.
@@ -26,95 +24,6 @@ pub const PASS_EVENTS: usize = 64;
 pub const PASS_TIME: Duration = Duration::from_millis(2);
 /// Input waiting to be handled. Lossless: a full queue blocks the reader.
 const QUEUE: usize = 256;
-
-/// A move in the output pager.
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub enum Page {
-    Open,
-    Close,
-    Up,
-    Down,
-    /// A screenful up.
-    Back,
-    /// A screenful down.
-    Forward,
-    Top,
-    Bottom,
-}
-
-/// The keys of the rewind list: Esc pressed twice on an empty prompt opens
-/// it, and while it is open these are the only keys.
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub enum Rewind {
-    Open,
-    Key(list::Key),
-    Close,
-}
-
-/// What the terminal said, in the loop's terms.
-#[derive(Clone, Debug, Eq, PartialEq)]
-pub enum Input {
-    /// The prompt as it now stands, and the cursor's byte offset in it.
-    Draft {
-        text: String,
-        cursor: usize,
-    },
-    /// The operator sent the prompt.
-    Submit(String),
-    /// Up on an empty prompt while messages wait (#872).
-    TakeBack,
-    /// Esc: stop what is running.
-    Interrupt,
-    /// Ctrl+C or Ctrl+D on an empty prompt: leave.
-    Quit,
-    /// The first Ctrl+C on an empty prompt: a second one leaves.
-    Arm,
-    /// The terminal changed size.
-    Resize,
-    /// A key while the output pager is open, or the key that opens it.
-    Page(Page),
-    /// A key of the `/usage` screen.
-    Screen(ScreenKey),
-    /// A key for the agent picker.
-    Pick(PickKey),
-    /// The line of mail being written, and the cursor's byte offset in it.
-    MailDraft {
-        text: String,
-        cursor: usize,
-    },
-    /// A key of the decision box, which has the keys while it is armed.
-    Box(writfold_harness_view::decide::Key),
-    /// Shift+Tab: switch between auto and confirm (#550).
-    Mode,
-    /// A key of the rewind list (#454).
-    Rewind(Rewind),
-    /// A key of the command menu, which has the keys while the prompt
-    /// begins with `/`.
-    Menu(writfold_harness_view::slash::Key),
-    /// A key of the login box's choosing and waiting stages.
-    Login(crate::login::Key),
-    /// The hidden key being typed: how many characters, never which.
-    Masked(usize),
-    /// Enter on the hidden key: the text, which prints as nothing.
-    Entered(crate::auth::Hidden),
-    /// A press of the left mouse button, in the terminal's cells.
-    Click {
-        column: u16,
-        row: u16,
-    },
-    /// The full screen's window, moved by a key or the wheel (#873).
-    Scroll(Move),
-    /// The pointer moved with the button down, and the button went up.
-    Drag {
-        column: u16,
-        row: u16,
-    },
-    Release,
-    /// Esc while text is being selected.
-    Unpick,
-    /// Ctrl+C while text is selected.
-    Copy,
-}
 
 /// The editor's side of the input thread: the prompt, and whether the
 /// pager has the keys.
@@ -143,6 +52,8 @@ pub struct Reader {
     /// The key typed in the login box. Never sent as text, never recalled.
     secret: Draft,
     shared: Arc<Shared>,
+    /// The file list (#1043).
+    listing: at::Listing,
 }
 
 fn ctrl(key: &KeyEvent, letter: char) -> bool {
@@ -186,7 +97,8 @@ impl Reader {
             let which = if ends { PickKey::Cancel } else { PickKey::Send };
             return vec![Input::Pick(which)];
         }
-        if key.code == KeyCode::Enter {
+        // One line: nothing starts another.
+        if key.code == KeyCode::Enter || ctrl(key, 'j') {
             return Vec::new();
         }
         self.mail.key(*key);
@@ -243,16 +155,6 @@ impl Reader {
         }
     }
 
-    fn submit(&mut self) -> Option<Input> {
-        let text = self.draft.text().trim().to_owned();
-        if text.is_empty() {
-            return None;
-        }
-        self.recall.remember(&text);
-        self.draft = Draft::default();
-        Some(Input::Submit(text))
-    }
-
     fn key(&mut self, key: KeyEvent) -> Vec<Input> {
         if self.shared.take_paged() {
             self.paging = true;
@@ -276,7 +178,7 @@ impl Reader {
             return vec![Input::Page(Page::Open)];
         }
         if let Some(text) = self.shared.take_loaded() {
-            self.draft = Draft::default();
+            self.draft.clear();
             self.draft.insert(&text);
             self.menu_closed = false;
         }
@@ -292,13 +194,7 @@ impl Reader {
         }
         if self.pick.mode == Mode::Off
             && !self.mailing
-            && let Some(inputs) = self.menu(&key)
-        {
-            return inputs;
-        }
-        if self.pick.mode == Mode::Off
-            && !self.mailing
-            && let Some(inputs) = self.recalled(&key)
+            && let Some(inputs) = self.under(&key)
         {
             return inputs;
         }
@@ -330,7 +226,7 @@ impl Reader {
             return vec![Input::Arm];
         }
         if ctrl(&key, 'c') {
-            self.draft = Draft::default();
+            self.draft.clear();
             return vec![self.draft()];
         }
         self.edit(key, (empty, was_armed))
@@ -344,13 +240,11 @@ impl Reader {
                 self.esc_armed = empty;
                 vec![Input::Interrupt]
             }
-            KeyCode::Enter if !key.modifiers.contains(KeyModifiers::ALT) => {
+            KeyCode::Enter
+                if !key.modifiers.contains(KeyModifiers::ALT) && !self.draft.continues() =>
+            {
                 let sent = self.submit();
                 sent.into_iter().chain([self.draft()]).collect()
-            }
-            KeyCode::Enter => {
-                self.draft.insert("\n");
-                vec![self.draft()]
             }
             _ => {
                 self.draft.key(key);
@@ -380,19 +274,34 @@ impl Reader {
                 return None;
             }
         }?;
-        self.draft = Draft::default();
+        self.draft.clear();
         self.draft.insert(&text);
         self.menu_closed = false;
         Some(vec![self.draft()])
     }
 
-    /// What one terminal event means: none, one or two inputs.
+    /// What one terminal event means: the inputs, and the file list's word
+    /// when it changed.
     pub fn read(&mut self, event: Key) -> Vec<Input> {
+        self.read_at(event, Instant::now())
+    }
+
+    /// [`Reader::read`], for an event read at `at`.
+    pub(crate) fn read_at(&mut self, event: Key, at: Instant) -> Vec<Input> {
+        let mut out = self.event(event, at);
+        self.say_word(&mut out);
+        out
+    }
+
+    fn event(&mut self, event: Key, at: Instant) -> Vec<Input> {
         if self.drops(&event) {
             return vec![Input::Unpick];
         }
+        if self.hushed(&event) {
+            return Vec::new();
+        }
         if self.shared.screen() {
-            return self.under_screen(event);
+            return self.under_screen(event, at);
         }
         match event {
             Key::Key(key) if key.kind != KeyEventKind::Release => self.key(key),
@@ -414,6 +323,7 @@ impl Reader {
                 vec![Input::Click {
                     column: mouse.column,
                     row: mouse.row,
+                    at,
                 }]
             }
             Key::Mouse(mouse) => self.mouse(mouse),
@@ -425,22 +335,22 @@ impl Reader {
 fn reader(to: &Queue<Input>, shared: Arc<Shared>, recall: Recall) {
     let mut state = Reader::new(shared.clone());
     state.recall = recall;
-    while let Ok(event) = shared.next_event() {
-        for input in state.read(event) {
+    loop {
+        let inputs = if state.waits_for_pick() {
+            at::answer(&mut state)
+        } else {
+            match shared.next_event() {
+                Ok(event) => state.read(event),
+                Err(_) => return,
+            }
+        };
+        for input in inputs {
             // Lossless: a full queue makes the reader wait; a closed one
             // means the loop has gone.
             if to.send(Class::Lossless, input).is_err() {
                 return;
             }
         }
-    }
-}
-
-/// An input is never merged (the reader sends every one as lossless); the
-/// trait only lets the queue hold it.
-impl Merge for Input {
-    fn merge(&mut self, later: Self) {
-        *self = later;
     }
 }
 
@@ -470,6 +380,7 @@ pub fn input(shared: Arc<Shared>) -> Keys {
 pub fn input_with(shared: Arc<Shared>, recall: Recall) -> Keys {
     let queue = Queue::new(QUEUE);
     let (to, history) = (queue.clone(), recall.pending());
+    gone::watch(queue.clone());
     std::thread::spawn(move || reader(&to, shared, recall));
     Keys(queue, history)
 }
@@ -488,10 +399,14 @@ pub fn wait(from: &Keys, timeout: Option<Duration>) -> Option<Input> {
     }
 }
 
+pub mod at;
+mod gone;
+mod input;
 mod lists;
 mod mouse;
 pub mod pick;
 mod screen;
+pub use input::{Input, Page, Rewind};
 pub use screen::ScreenKey;
 mod sign_in;
 #[cfg(test)]

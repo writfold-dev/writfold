@@ -10,6 +10,38 @@ use std::path::{Path, PathBuf};
 
 const VERSION: u64 = 1;
 
+/// What the last check of a sign-in came to. It holds no secret.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct Check {
+    pub at: u64,
+    /// How many models the provider listed; none when it did not answer.
+    pub models: Option<u64>,
+    /// The sign-in ran out and could not be renewed.
+    pub ended: bool,
+}
+
+impl Check {
+    pub fn ended(at: u64) -> Self {
+        Check {
+            at,
+            models: None,
+            ended: true,
+        }
+    }
+
+    fn to_json(self) -> Value {
+        json!({"at": self.at, "models": self.models, "ended": self.ended})
+    }
+
+    fn from_json(value: &Value) -> Option<Self> {
+        Some(Check {
+            at: value.get("at")?.as_u64()?,
+            models: value.get("models").and_then(Value::as_u64),
+            ended: value.get("ended").and_then(Value::as_bool) == Some(true),
+        })
+    }
+}
+
 #[derive(Clone, Debug)]
 pub struct Store {
     path: PathBuf,
@@ -106,6 +138,31 @@ impl Store {
         }
     }
 
+    /// What the last check of `provider`'s sign-in came to.
+    pub fn check(&self, provider: &str) -> Result<Option<Check>, String> {
+        Ok(Check::from_json(&self.entry("checks", provider)?))
+    }
+
+    /// Keep it, or take it away. The caller holds the lock.
+    pub fn set_check_held(&self, provider: &str, check: Option<Check>) -> Result<(), String> {
+        let mut all = self.whole()?;
+        Self::set(&mut all, "checks", provider, check.map(Check::to_json));
+        self.write(all)
+    }
+
+    pub fn set_check(&self, provider: &str, check: Option<Check>) -> Result<(), String> {
+        self.locked(|| self.set_check_held(provider, check))
+    }
+
+    /// The file's path, with the home folder written `~`.
+    pub fn shown(&self) -> String {
+        let home = std::env::var_os("HOME").map(PathBuf::from);
+        match home.and_then(|home| self.path.strip_prefix(home).ok()) {
+            Some(rest) => format!("~/{}", rest.display()),
+            None => self.path.display().to_string(),
+        }
+    }
+
     /// This installation's registration with `provider`, kept over a sign-out.
     pub fn client(&self, provider: &str) -> Result<Option<Client>, String> {
         match self.entry("clients", provider)? {
@@ -155,7 +212,12 @@ impl Store {
     }
 
     pub fn save(&self, provider: &str, credential: &Credential) -> Result<(), String> {
-        self.locked(|| self.save_held(provider, credential))
+        self.locked(|| {
+            // A new sign-in has not been checked; a renewed one keeps what
+            // was known of it.
+            self.set_check_held(provider, None)?;
+            self.save_held(provider, credential)
+        })
     }
 
     /// Keep a registration whose sign-in cannot be used yet.
@@ -182,6 +244,7 @@ impl Store {
     pub fn remove_held(&self, provider: &str) -> Result<bool, String> {
         let mut all = self.whole()?;
         let had = Self::set(&mut all, "providers", provider, None);
+        Self::set(&mut all, "checks", provider, None);
         self.write(all)?;
         Ok(had)
     }
@@ -210,7 +273,7 @@ impl Store {
     fn write(&self, mut all: Map<String, Value>) -> Result<(), String> {
         let dir = (self.path.parent())
             .ok_or_else(|| "the credential path has no directory".to_owned())?;
-        for table in ["providers", "clients"] {
+        for table in ["providers", "clients", "checks"] {
             let empty = all
                 .get(table)
                 .and_then(Value::as_object)

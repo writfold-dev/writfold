@@ -115,6 +115,10 @@ playbook, so they cannot be run from a public clone. A pull request's checks
 above do not replace them, and they do not replace review. This repository
 has no public CI at present.
 
+A gate and `scripts/release claims` say how much room is free before they start
+anything long, and refuse below the floors of the operator's storage binding
+with a `next:` step.
+
 ### Cutting a pre-release (owner)
 
 The order comes from

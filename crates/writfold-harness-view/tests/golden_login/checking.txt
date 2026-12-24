@@ -1,0 +1,75 @@
+######## 100
+  Login › Beta Code
+────────────────────────────────────────────────────────────────────────────────────────────────────
+
+  ✻ checking with api.beta.invalid…
+  one request for its list of models; it spends nothing
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+login · Beta Code · esc gives up
+######## 80
+  Login › Beta Code
+────────────────────────────────────────────────────────────────────────────────
+
+  ✻ checking with api.beta.invalid…
+  one request for its list of models; it spends nothing
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+login · Beta Code · esc gives up
+######## 60
+  Login › Beta Code
+────────────────────────────────────────────────────────────
+
+  ✻ checking with api.beta.invalid…
+  one request for its list of models; it spends nothing
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+login · Beta Code · esc gives up

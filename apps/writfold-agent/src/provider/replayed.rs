@@ -85,7 +85,7 @@ impl OpenAi {
         }
         let account = match &self.source {
             Some(source) => source.account()?,
-            None => self.endpoint.key.reveal().to_owned(),
+            None => self.endpoint.key.secret().reveal().to_owned(),
         };
         let route = if self.plan { "plan" } else { "key" };
         Some(format!(

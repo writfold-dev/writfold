@@ -320,6 +320,7 @@ fn the_box_takes_the_keys_while_it_is_armed() {
 
 mod hints;
 mod jump;
+mod keys;
 mod menu;
 mod recall;
 mod rewind;

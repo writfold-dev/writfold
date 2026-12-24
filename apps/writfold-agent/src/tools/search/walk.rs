@@ -65,6 +65,8 @@ pub struct Walked {
     pub unreadable: u64,
     /// Set when there is more that was not looked at.
     pub cut: Option<Cut>,
+    /// The directory the walk was in when it was cut; empty at the top.
+    pub cut_in: String,
     seen: usize,
 }
 
@@ -99,6 +101,7 @@ impl Walk<'_> {
         while let Some((dir, rel, depth)) = self.todo.pop_front() {
             if let Err(cut) = self.visit(&dir, &rel, depth) {
                 self.out.cut = Some(cut);
+                self.out.cut_in = rel;
                 break;
             }
         }

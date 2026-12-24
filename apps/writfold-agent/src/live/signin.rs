@@ -1,15 +1,21 @@
 //! Signing in from inside a session (RFC harness-login): the loop's side of
-//! the login box. The slow part (the browser flow) runs on a thread of its own and reports through a channel the loop polls, so
-//! typing never waits on it. The file is written here, on the loop's
-//! thread; the engine is told only the mode, as an `AuthChanged` event.
+//! the `/login` screen. The slow parts, the browser flow and the check of a
+//! sign-in, run on threads of their own and report through a channel the
+//! loop polls, so typing never waits on them. The file is written here, on
+//! the loop's thread; the engine is told only the mode, as an `AuthChanged`
+//! event.
 use super::{Live, Msg};
 use crate::auth::{
     Source, browser, callback,
+    check::{self, Checked},
     credential::Credential,
     flow::{self, Failed, Hooks, Progress},
+    store::Check,
 };
-use crate::login::Task;
+use crate::login::{Dialog, Task, card};
 use crate::present::Present;
+use crate::provider::Secret;
+use crate::providers::{PROVIDERS, Provider, key::Held};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{Receiver, Sender, channel};
@@ -23,15 +29,29 @@ const WAIT: Duration = Duration::from_secs(300);
 enum Told {
     Progress(Progress),
     Done(Result<Credential, Failed>),
+    Checked {
+        row: Provider,
+        credential: Credential,
+        base: String,
+        checked: Checked,
+    },
 }
 
 pub struct SignIn {
     source: Source,
-    from: Receiver<Told>,
-    to: Sender<Told>,
+    from: Receiver<(u64, Told)>,
+    to: Sender<(u64, Told)>,
+    /// The attempt under way: what an earlier one says is not heard.
+    attempt: u64,
     cancel: Arc<AtomicBool>,
-    /// Where an address pasted into the box goes: the flow under way.
+    /// Where an address pasted into the screen goes: the flow under way.
     paste: Option<Sender<String>>,
+    /// A sign-in that waits for the operator to say whether to keep it.
+    unchecked: Option<(Provider, Credential, String)>,
+}
+
+fn row(id: &str) -> Option<Provider> {
+    PROVIDERS.iter().find(|row| row.id == id).copied()
 }
 
 impl SignIn {
@@ -54,65 +74,137 @@ impl SignIn {
             source,
             from,
             to,
+            attempt: 0,
             cancel: Arc::default(),
             paste: None,
+            unchecked: None,
         }
     }
 
-    /// `/login`: open the box.
-    pub fn open(&self, present: &mut Present) {
-        present.open_login(self.source.provider().name);
+    fn cards(&self) -> Vec<card::Card> {
+        let zone = crate::usage::day::zone(crate::auth::now());
+        card::cards(&self.source, self.source.provider().id, zone)
     }
 
-    /// `/logout`, answered under the prompt.
-    pub fn command(&self, present: &mut Present, live: &Live) {
-        let text = match self.source.sign_out() {
+    /// `/login`: open the screen.
+    pub fn open(&self, present: &mut Present) {
+        present.open_login(Dialog::new(self.cards(), String::new()));
+    }
+
+    /// Remove `id`'s sign-in, and no other's: what was done, in one line.
+    fn sign_out(&self, id: &str, present: &mut Present, live: &Live) -> String {
+        let Some(row) = row(id) else {
+            return "no such provider".to_owned();
+        };
+        match self.source.of(row).sign_out() {
             Ok((had, said)) => {
-                if had {
+                if had && row.id == self.source.provider().id {
                     self.changed(present, live, AuthMode::SignedOut);
                 }
                 said
             }
             Err(why) => why,
-        };
-        present.say(text);
+        }
     }
 
-    /// The box asked for work.
+    /// `/logout`, answered under the prompt.
+    pub fn command(&self, present: &mut Present, live: &Live) {
+        let said = self.sign_out(self.source.provider().id, present, live);
+        present.say(said);
+    }
+
+    /// The screen asked for work.
     pub fn task(&mut self, task: Task, present: &mut Present, live: &Live) {
         match task {
-            Task::Cancel => self.cancel.store(true, Ordering::Relaxed),
-            Task::Key(key) => match self.source.sign_in_key(key.reveal()) {
-                Ok(()) => {
-                    self.changed(present, live, AuthMode::ApiKey);
-                    present.login_done("signed in with an API key".to_owned());
+            Task::Cancel => {
+                self.cancel.store(true, Ordering::Relaxed);
+                self.attempt = self.attempt.saturating_add(1);
+            }
+            Task::Key {
+                provider,
+                base,
+                key,
+            } => {
+                let made = row(&provider)
+                    .ok_or_else(|| "no such provider".to_owned())
+                    .and_then(|row| Ok((row, Secret::new(key.reveal().trim().to_owned())?)));
+                match made {
+                    Ok((row, key)) => {
+                        self.attempt = self.attempt.saturating_add(1);
+                        self.check(row, Credential::ApiKey { key }, base);
+                    }
+                    Err(why) => present.login_failed(why),
                 }
-                Err(why) => present.login_done(why),
+            }
+            Task::Browser(provider) => match row(&provider) {
+                Some(row) => self.start(row, present),
+                None => present.login_failed("no such provider".to_owned()),
             },
-            Task::Chatgpt => self.start(present),
             Task::Pasted(text) => {
                 let sent = self
                     .paste
                     .as_ref()
                     .is_some_and(|to| to.send(text.reveal().to_owned()).is_ok());
                 if !sent {
-                    present.login_done("no sign-in is waiting; /login to start one".to_owned());
+                    present.login_failed("no sign-in is waiting; start one again".to_owned());
                 }
             }
+            Task::SignOut(provider) => {
+                let said = self.sign_out(&provider, present, live);
+                present.login_cards(self.cards());
+                present.login_told(said);
+            }
+            Task::Keep(keep) => {
+                let held = self.unchecked.take();
+                if let Some((row, credential, base)) = held.filter(|_| keep) {
+                    let silent = Checked::Silent("it would not list models".to_owned());
+                    self.settle((row, &credential, &base), &silent, present, live);
+                }
+            }
+            // The presentation's own: they reach no loop.
+            Task::Copy(_) | Task::Open(_) | Task::Models => {}
         }
     }
 
-    fn start(&mut self, present: &mut Present) {
-        let ready = (self.source.oauth()).and_then(|config| Ok((config, self.source.known()?)));
+    /// Ask the provider about `credential`, on a thread; nothing is stored
+    /// until it has not refused it.
+    fn check(&self, row: Provider, credential: Credential, base: String) {
+        let (to, attempt) = (self.to.clone(), self.attempt);
+        std::thread::spawn(move || {
+            let held = match &credential {
+                Credential::ApiKey { key } => Held::of(&row, key.clone(), false, Some(&base)),
+                Credential::Chatgpt { access, .. } => {
+                    Held::of(&row, access.clone(), true, Some(&base))
+                }
+            };
+            let checked = check::check(&held, &base, check::PATIENCE, row.scope_codes);
+            let told = Told::Checked {
+                row,
+                credential,
+                base,
+                checked,
+            };
+            #[expect(
+                clippy::let_underscore_must_use,
+                reason = "a closed channel means the receiver has gone, and there is no one left to tell"
+            )]
+            let _ = to.send((attempt, told));
+        });
+    }
+
+    fn start(&mut self, row: Provider, present: &mut Present) {
+        let source = self.source.of(row);
+        let ready = (source.oauth()).and_then(|config| Ok((config, source.known()?)));
         let (config, known) = match ready {
             Ok(ready) => ready,
-            Err(why) => return present.login_done(why),
+            Err(why) => return present.login_failed(why),
         };
         // A flag of its own: a flow that was cancelled stays cancelled.
         self.cancel = Arc::default();
-        let (pasted, from_box) = channel();
+        self.attempt = self.attempt.saturating_add(1);
+        let (pasted, from_screen) = channel();
         self.paste = Some(pasted);
-        let (to, cancel) = (self.to.clone(), self.cancel.clone());
+        let (to, cancel, attempt) = (self.to.clone(), self.cancel.clone(), self.attempt);
         std::thread::spawn(move || {
             let told = to.clone();
             let mut say = move |progress| {
@@ -120,9 +212,9 @@ impl SignIn {
                     clippy::let_underscore_must_use,
                     reason = "a closed channel means the receiver has gone, and there is no one left to tell"
                 )]
-                let _ = told.send(Told::Progress(progress));
+                let _ = told.send((attempt, Told::Progress(progress)));
             };
-            let mut paste = || from_box.try_recv().ok();
+            let mut paste = || from_screen.try_recv().ok();
             let mut hooks = Hooks {
                 say: &mut say,
                 cancel: &cancel,
@@ -137,18 +229,56 @@ impl SignIn {
                 clippy::let_underscore_must_use,
                 reason = "a closed channel means the receiver has gone, and there is no one left to tell"
             )]
-            let _ = to.send(Told::Done(done));
+            let _ = to.send((attempt, Told::Done(done)));
         });
     }
 
-    /// What the flow thread has said since the last look.
+    /// Store a sign-in the provider did not refuse, and say what came of it.
+    fn settle(
+        &self,
+        (row, credential, base): (Provider, &Credential, &str),
+        checked: &Checked,
+        present: &mut Present,
+        live: &Live,
+    ) {
+        let source = self.source.of(row);
+        let models = match checked {
+            Checked::Refused(_) | Checked::Unsent(_) | Checked::Forbidden { .. } => {
+                return present.login_checked(checked, base);
+            }
+            Checked::Models(models) => u64::try_from(models.len()).ok(),
+            Checked::Silent(_) => None,
+        };
+        let stored = source.sign_in(credential).and_then(|()| {
+            source.keep_check(Some(Check {
+                at: crate::auth::now(),
+                models,
+                ended: false,
+            }))
+        });
+        if let Err(why) = stored {
+            return present.login_failed(why);
+        }
+        if row.id == self.source.provider().id {
+            let mode = match credential {
+                Credential::ApiKey { .. } => AuthMode::ApiKey,
+                Credential::Chatgpt { .. } => AuthMode::Chatgpt,
+            };
+            self.changed(present, live, mode);
+        }
+        present.login_cards(self.cards());
+        present.login_checked(checked, base);
+    }
+
+    /// What the threads have said since the last look.
     pub fn poll(&mut self, present: &mut Present, live: &Live) {
-        while let Ok(told) = self.from.try_recv() {
+        while let Ok((attempt, told)) = self.from.try_recv() {
+            if attempt != self.attempt {
+                continue;
+            }
             present.clock.mark(Cause::Stream);
             match told {
                 Told::Progress(progress) => present.login_progress(&progress),
-                // The box is closed already, and may be open for another try.
-                Told::Done(Err(Failed::Cancelled)) => {}
                 Told::Done(Err(why)) => {
                     let mut said = why.to_string();
                     if let Failed::NoPlan(client) = &why
@@ -156,15 +286,27 @@ impl SignIn {
                     {
                         said = also;
                     }
-                    present.login_done(said);
+                    present.login_failed(said);
                 }
-                Told::Done(Ok(credential)) => match self.source.sign_in(&credential) {
-                    Ok(()) => {
-                        self.changed(present, live, AuthMode::Chatgpt);
-                        present.login_done(self.source.status());
+                Told::Done(Ok(credential)) => {
+                    let row = *self.source.provider();
+                    let base = self.source.base();
+                    present.login_checking(&base);
+                    self.check(row, credential, base);
+                }
+                Told::Checked {
+                    row,
+                    credential,
+                    base,
+                    checked,
+                } => {
+                    if let Checked::Forbidden { .. } = checked {
+                        present.login_checked(&checked, &base);
+                        self.unchecked = Some((row, credential, base));
+                    } else {
+                        self.settle((row, &credential, &base), &checked, present, live);
                     }
-                    Err(why) => present.login_done(why),
-                },
+                }
             }
         }
     }

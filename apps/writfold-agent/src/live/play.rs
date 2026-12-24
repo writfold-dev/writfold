@@ -4,9 +4,10 @@
 //! it the operator's events and draws what comes back. A prompt typed
 //! while a turn runs is held by the engine's own prompt site, as in the
 //! demo; Esc stops the request in flight and the turn.
+use super::models::model_event;
 use super::{
-    Live, Make, Msg, looks::Looks, models::Catalogue, report, reports::Reports, sessions::Earlier,
-    signin::SignIn,
+    Live, Make, Msg, looks::Looks, models::Catalogue, offer::FirstStart, report, reports::Reports,
+    sessions::Earlier, signin::SignIn,
 };
 use crate::{
     edge,
@@ -20,20 +21,19 @@ use starting::Starting;
 use std::io::{self, Stdout, Write};
 use std::sync::atomic::Ordering;
 use std::time::{Duration, Instant};
-use writfold_harness::event::Count;
 use writfold_harness::{
     event::{Event, Mode, ModelChoice},
     id::AgentId,
 };
 use writfold_harness_view::{
-    clock::Cause,
-    decide::{Reply, escape},
-    scene::Scene,
-    slash::Command,
-    status::Fields,
+    clock::Cause, decide::escape, scene::Scene, slash::Command, status::Fields,
 };
 
+mod events;
 mod starting;
+
+pub(crate) use events::answer_event;
+use events::command_event;
 
 /// How long the loop waits for a key while a turn runs, to draw what the
 /// worker sends in between.
@@ -67,7 +67,7 @@ pub fn play(
     make: Maker<'_>,
     limit: u64,
     (model, ids): (ModelChoice, Vec<String>),
-    (source, record): (crate::auth::Source, crate::usage::Record),
+    (source, record, replayed): (crate::auth::Source, crate::usage::Record, bool),
 ) -> io::Result<u8> {
     // A session that cannot start says so on a plain terminal.
     let live = Live::spawn(at.clone(), make(model.clone()), limit)?;
@@ -79,6 +79,7 @@ pub fn play(
         limit,
         ids,
         source,
+        replayed,
         record,
         before: None,
         last: None,
@@ -110,6 +111,8 @@ struct Table<'a> {
     limit: u64,
     ids: Vec<String>,
     source: crate::auth::Source,
+    /// The provider's answers come from a recording: no sign-in is needed.
+    replayed: bool,
     /// The record of use, for what `/usage` says of it.
     record: crate::usage::Record,
     /// The session `/new` just left, for the first rows of the next.
@@ -145,6 +148,7 @@ impl Table<'_> {
         });
         let keys = edge::input_with(present.shared.clone(), recall);
         loop {
+            present.names_of(at.cwd.clone(), &keys);
             present.models.used = model;
             present.cut_at = self.limit;
             present.declared = live.facts.declared.clone();
@@ -221,6 +225,7 @@ impl Table<'_> {
         let mut catalogue = Catalogue::new(self.source.clone(), self.ids.clone(), at);
         let looks = Looks::new();
         let (mut scene, mut reports) = self.first_scene(present, (live, at));
+        let mut first = FirstStart::look(live);
         let (started, mut starting) = (Instant::now(), Starting::default());
         present.clock.mark(Cause::Input);
         let (mut busy, mut was_ms) = (false, 0);
@@ -242,6 +247,7 @@ impl Table<'_> {
             let now_ms = u64::try_from(started.elapsed().as_millis()).unwrap_or(u64::MAX);
             starting.poll((present, &mut scene), live, now_ms);
             present.take_back(&mut scene);
+            first.poll(present, &scene, live);
             present.follow_turn(&mut scene, (was_ms, now_ms));
             was_ms = now_ms;
             let (width, height) = self.term.size();
@@ -260,11 +266,7 @@ impl Table<'_> {
                 Step::Continue => {}
                 Step::Slash(Command::Logout) => signin.command(present, live),
                 Step::Slash(Command::Status) => {
-                    report::status(
-                        &mut scene,
-                        (present, &self.source),
-                        (at, &live.facts.stands),
-                    );
+                    report::status(&mut scene, (present, &self.source), (at, &live.facts));
                     present.clock.mark(Cause::Input);
                 }
                 Step::Slash(command @ (Command::New | Command::Resume(_))) => {
@@ -277,6 +279,7 @@ impl Table<'_> {
                 Step::Slash(Command::Kb(line)) => looks.kb(&live.facts.kb, line),
                 Step::Slash(Command::Load(id)) => tell(live, Msg::Load(id)),
                 Step::Login => signin.open(present),
+                Step::Offer(choice) => first.answer(choice, (present, &mut scene), live),
                 step @ (Step::Slash(Command::Report(_)) | Step::Report(_)) => {
                     reports.step(step, (present, self.screen), (&mut scene, live, busy));
                 }
@@ -292,7 +295,7 @@ impl Table<'_> {
                 Step::Slash(Command::Model(choice, force)) => {
                     model(choice, force, (present, &mut scene), live);
                 }
-                step => act(present.sending(step, now_ms), live, &scene),
+                step => starting::send_on(step, (present, live, &scene), now_ms),
             }
         }
     }
@@ -307,7 +310,7 @@ fn model(
 ) {
     match present.refusal(&choice).filter(|_| !force) {
         Some(why) => scene.note(&escape(&why)),
-        None => send(live, Event::Model(choice)),
+        None => send(live, model_event(choice)),
     }
     present.clock.mark(Cause::Input);
 }
@@ -369,59 +372,10 @@ fn act(step: Step, live: &Live, scene: &Scene) {
         | Step::Auth(_)
         | Step::Allow { .. }
         | Step::Report(_)
+        | Step::Offer(_)
         | Step::Quit => return,
     };
     send(live, event);
-}
-
-/// What the operator answered, as the engine takes it: a choice for a
-/// question, an answer for a permission.
-pub(crate) fn answer_event(reply: Reply) -> Event {
-    match reply.choice {
-        Some(choice) => Event::OperatorChose {
-            request: reply.request,
-            choice,
-        },
-        None => Event::OperatorAnswer {
-            request: reply.request,
-            answer: reply.answer,
-            words: reply.words,
-            folders: reply.folders,
-            said: reply.said,
-            digest: reply.digest,
-        },
-    }
-}
-
-/// What a command of the composer is, as the engine takes it.
-fn command_event(command: Command) -> Option<Event> {
-    match command {
-        Command::Approvals => Some(Event::ListApprovals),
-        Command::Dismiss => Some(Event::Uncertain(Count::Dismissed)),
-        Command::Revoke(approval) => Some(Event::Revoke { approval }),
-        Command::Model(choice, _) => Some(Event::Model(choice)),
-        Command::Compact(words) => Some(Event::Compact { asked: Some(words) }),
-        // Signing in is the loop's own (`signin`); the engine gets only
-        // the mode it changed to. Help and leaving are the presenter's.
-        Command::Login
-        | Command::Logout
-        | Command::Status
-        | Command::Usage
-        | Command::Diff
-        | Command::Kb(_)
-        | Command::Skills
-        | Command::Load(_)
-        | Command::Agents
-        | Command::Agent(_)
-        | Command::Help
-        | Command::Quit
-        | Command::Models
-        | Command::Sessions
-        | Command::Reports
-        | Command::Report(_)
-        | Command::Resume(_)
-        | Command::New => None,
-    }
 }
 
 pub(super) fn send(live: &Live, event: Event) {

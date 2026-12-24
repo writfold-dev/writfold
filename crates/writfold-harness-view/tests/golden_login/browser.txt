@@ -1,0 +1,75 @@
+######## 100
+  Login › Alpha › Alpha plan
+────────────────────────────────────────────────────────────────────────────────────────────────────
+
+  Your browser is open at Alpha. Finish there: this screen goes on by itself.
+
+  ✻ waiting for the browser…
+
+  If no page opened, use this link:
+  https://auth.example.invalid/oauth/authorize?response_type=code&client_id=app_EXAMPLE&redirect_uri
+  =http%3A%2F%2F127.0.0.1%3A1455%2Fauth%2Fcallback&scope=openid%20profile%20email%20offline_access&c
+  ode_challenge=E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM&state=af0ifjsldkj
+
+  ❯ 1  Copy the link            in one piece
+    2  Open the browser again
+    3  Paste the address        where the browser ended, if it is on another machine
+
+
+
+
+
+
+
+
+login · Alpha · ↑↓ move · enter choose · esc gives up, and nothing is changed
+######## 80
+  Login › Alpha › Alpha plan
+────────────────────────────────────────────────────────────────────────────────
+
+  Your browser is open at Alpha. Finish there: this screen goes on by itself.
+
+  ✻ waiting for the browser…
+
+  If no page opened, use this link:
+  https://auth.example.invalid/oauth/authorize?response_type=code&client_id=app_
+  EXAMPLE&redirect_uri=http%3A%2F%2F127.0.0.1%3A1455%2Fauth%2Fcallback&scope=ope
+  nid%20profile%20email%20offline_access&code_challenge=E9Melhoa2OwvFrEMTJguCHao
+  eK1t8URWbuGJSstw-cM&state=af0ifjsldkj
+
+  ❯ 1  Copy the link            in one piece
+    2  Open the browser again
+    3  Paste the address
+
+
+
+
+
+
+
+login · Alpha · ↑↓ move · enter choose · esc gives up, and nothing is changed
+######## 60
+  Login › Alpha › Alpha plan
+────────────────────────────────────────────────────────────
+
+  Your browser is open at Alpha. Finish there: this screen
+  goes on by itself.
+
+  ✻ waiting for the browser…
+
+  If no page opened, use this link:
+  https://auth.example.invalid/oauth/authorize?response_type
+  =code&client_id=app_EXAMPLE&redirect_uri=http%3A%2F%2F127.
+  0.0.1%3A1455%2Fauth%2Fcallback&scope=openid%20profile%20em
+  ail%20offline_access&code_challenge=E9Melhoa2OwvFrEMTJguCH
+  aoeK1t8URWbuGJSstw-cM&state=af0ifjsldkj
+
+  ❯ 1  Copy the link            in one piece
+    2  Open the browser again
+    3  Paste the address
+
+
+
+
+
+login · Alpha · ↑↓ move · enter choose · esc gives up, and …

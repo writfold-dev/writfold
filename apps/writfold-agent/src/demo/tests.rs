@@ -3,6 +3,9 @@ use super::pace::HOLD;
 use super::*;
 use writfold_harness::{bus::Sender, turn::Ended};
 
+/// The reviewer is the last of the three children spawned.
+const REVIEWER: AgentId = AgentId(3);
+
 /// Run the session until the reviewer's first call starts (where the
 /// terminal demo holds), push `event`, run on, and return every view.
 fn with_event_at_the_hold(event: impl FnOnce(AgentId) -> Event) -> Vec<View> {
@@ -15,7 +18,7 @@ fn with_event_at_the_hold(event: impl FnOnce(AgentId) -> Event) -> Vec<View> {
             .any(|view| matches!(view, View::CallStarted { agent, .. } if *agent != AgentId::MAIN));
         seen.extend(views);
         if held && let Some(make) = event.take() {
-            session.driver.push(make(AgentId(1)));
+            session.driver.push(make(REVIEWER));
         }
     }
     seen
@@ -29,13 +32,7 @@ fn a_hold_that_runs_out_does_not_stop_the_reviewer() {
     let mut session = Session::start(false);
     let mut waiting = VecDeque::new();
     let mut clock = FrameClock::new(16);
-    let mut pace = Pace {
-        started: Instant::now(),
-        next_beat: Duration::ZERO,
-        hold: None,
-        skipped: Duration::ZERO,
-        spent: false,
-    };
+    let mut pace = Pace::new();
     let mut held = false;
     for _ in 0..100_000 {
         if pass(&mut session, &mut waiting, &mut clock, &mut pace) {
@@ -52,7 +49,7 @@ fn a_hold_that_runs_out_does_not_stop_the_reviewer() {
         .scene
         .agents
         .iter()
-        .find(|row| row.agent == AgentId(1));
+        .find(|row| row.agent == REVIEWER);
     let how = reviewer.and_then(|row| row.ended);
     assert_eq!(how, Some(Ended::Settled), "{reviewer:?}");
 }
@@ -143,7 +140,7 @@ fn mail_to_the_reviewer_is_queued_and_then_delivered() {
             mail.first(),
             Some(View::MailQueued {
                 from: Sender::Operator,
-                to: AgentId(1),
+                to: REVIEWER,
                 ..
             })
         ),
@@ -166,7 +163,7 @@ fn a_stopped_reviewer_ends_interrupted_and_the_session_goes_on() {
     assert!(views.iter().any(|view| matches!(
         view,
         View::TurnEnded {
-            agent: AgentId(1),
+            agent: REVIEWER,
             how: Ended::Interrupted
         }
     )));

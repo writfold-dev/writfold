@@ -1,5 +1,6 @@
 use crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
 use unicode_segmentation::UnicodeSegmentation;
+use writfold_harness_view::paths::{self, Picked, Word};
 
 // Never interpret terminal escapes, carriage returns or bidi overrides as UI.
 pub fn clean(text: &str) -> String {
@@ -22,6 +23,14 @@ pub fn clean(text: &str) -> String {
 pub struct Draft {
     text: String,
     cursor: usize,
+    /// The bytes no key typed: pasted, recalled or put there (#1043).
+    pasted: Vec<(usize, usize)>,
+    /// The words that are paths, each with its place.
+    marks: Vec<(usize, usize, Picked)>,
+    /// The `@` Esc closed the list on.
+    closed: Option<usize>,
+    /// What the last deletion took (#917).
+    killed: keys::Killed,
 }
 
 impl Draft {
@@ -46,13 +55,22 @@ impl Draft {
             .map_or(0, |(i, _)| i)
     }
 
+    /// Put text no key typed at the cursor.
     pub fn insert(&mut self, input: &str) -> bool {
+        self.put(input, true)
+    }
+
+    fn put(&mut self, input: &str, pasted: bool) -> bool {
         let text = clean(&input.replace("\r\n", "\n").replace('\r', "\n"));
         if self.text.len().saturating_add(text.len()) > 8192 {
             return false;
         }
-        self.text.insert_str(self.cursor, &text);
-        let end = self.cursor.saturating_add(text.len());
+        let start = self.cursor;
+        self.replace(start, start, &text);
+        if pasted && !text.is_empty() {
+            self.pasted.push((start, start.saturating_add(text.len())));
+        }
+        let end = start.saturating_add(text.len());
         // Inserting a joiner can combine the graphemes on both sides.
         self.cursor = self
             .text
@@ -107,33 +125,34 @@ impl Draft {
     }
 
     pub fn key(&mut self, key: KeyEvent) -> bool {
+        if let Some(edit) = keys::table(key) {
+            return self.apply(edit);
+        }
         match key.code {
             KeyCode::Char(c)
                 if !key
                     .modifiers
                     .intersects(KeyModifiers::CONTROL | KeyModifiers::ALT) =>
             {
-                return self.insert(&c.to_string());
+                return self.put(&c.to_string(), false);
             }
-            KeyCode::Enter => return self.insert("\n"),
+            KeyCode::Enter => return self.enter(key),
             KeyCode::Up => self.vertical(false),
             KeyCode::Down => self.vertical(true),
-            KeyCode::Left => self.cursor = self.previous(),
-            KeyCode::Right => self.cursor = self.next(),
-            KeyCode::Home => self.cursor = 0,
-            KeyCode::End => self.cursor = self.text.len(),
             KeyCode::Backspace => {
                 let start = self.previous();
-                self.text.replace_range(start..self.cursor, "");
+                self.replace(start, self.cursor, "");
                 self.cursor = start;
             }
-            KeyCode::Delete => self.text.replace_range(self.cursor..self.next(), ""),
             KeyCode::Esc => *self = Self::default(),
             _ => {}
         }
         true
     }
 }
+
+mod keys;
+mod places;
 
 #[cfg(test)]
 mod tests {

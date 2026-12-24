@@ -4,13 +4,11 @@
 //! it out, so painting never waits on typing and typing never waits on
 //! painting.
 //!
-//! The prompt wraps by cell, not by word, so the rows of the text before
-//! the cursor are the first rows of the whole text and the cursor is
-//! found by laying out only what precedes it.
+//! The prompt wraps at a word ([`cells`]).
 use crate::edge::{Input, Page};
-use cells::hard_wrap;
+use std::time::Instant;
 use writfold_harness_view::{
-    layout::{Measure, Room},
+    layout::{Room, places},
     line::{Line, Tone},
     live::Frame,
     picker::Key as PickKey,
@@ -45,10 +43,8 @@ pub enum Outcome {
     Box(writfold_harness_view::decide::Key),
     Screen(crate::edge::ScreenKey),
     Mode,
-    Click {
-        column: u16,
-        row: u16,
-    },
+    /// A press: its column and row, and when the input thread read it.
+    Click((u16, u16, Instant)),
     Scroll(crate::full::Move),
     Drag {
         column: u16,
@@ -63,6 +59,8 @@ pub enum Outcome {
 #[derive(Debug, Default)]
 pub struct Surface {
     draft: String,
+    /// Where the draft names picked paths (#1050).
+    paths: Vec<(usize, usize)>,
     cursor: usize,
     /// The line of mail being written: it takes the prompt's place, and
     /// the draft to main waits underneath.
@@ -76,23 +74,18 @@ pub struct Surface {
     working: Vec<Line>,
 }
 
-/// The cursor's row and column (in cells) in the wrapped text.
-fn caret(before: &str, width: usize, measure: Measure) -> (usize, usize) {
-    let rows = hard_wrap(before, width, measure);
-    let row = rows.len().saturating_sub(1);
-    let column: usize = rows
-        .last()
-        .map_or(0, |last| last.chars().map(measure).sum());
-    if column >= width.max(1) {
-        (row.saturating_add(1), 0)
-    } else {
-        (row, column)
-    }
-}
-
 impl Surface {
     pub fn new() -> Self {
         Surface::default()
+    }
+
+    pub fn set_paths(&mut self, places: Vec<(usize, usize)>) {
+        self.paths = places;
+    }
+
+    /// How many paths the draft names.
+    pub fn path_count(&self) -> usize {
+        self.paths.len()
     }
 
     /// Whether nothing is typed.
@@ -109,6 +102,8 @@ impl Surface {
                 Outcome::Repaint
             }
             Input::Submit(text) => Outcome::Submit(text),
+            // The file list's own, taken before an input gets here.
+            Input::File(_) => Outcome::Repaint,
             Input::TakeBack => Outcome::TakeBack,
             Input::Interrupt => Outcome::Interrupt,
             Input::Quit => Outcome::Quit,
@@ -128,7 +123,7 @@ impl Surface {
                 self.mail = Some((text.clone(), cursor.min(text.len())));
                 Outcome::Repaint
             }
-            Input::Click { column, row } => Outcome::Click { column, row },
+            Input::Click { column, row, at } => Outcome::Click((column, row, at)),
             Input::Scroll(by) => Outcome::Scroll(by),
             Input::Drag { column, row } => Outcome::Drag { column, row },
             Input::Release => Outcome::Release,
@@ -218,17 +213,14 @@ impl Surface {
             Some((text, cursor)) => (text.as_str(), *cursor),
             None => (self.draft.as_str(), self.cursor),
         };
-        let mut rows = hard_wrap(draft, inner, measure);
-        let before = draft.get(..at).unwrap_or_default();
-        let (row, column) = caret(before, inner, measure);
-        if row >= rows.len() {
-            rows.push(String::new());
-        }
+        let cells::Rows { rows, caret } = cells::lay(draft, at, inner, measure);
+        let (row, column) = caret;
         let skip = row.saturating_add(1).saturating_sub(PROMPT_ROWS);
         let rule = Line::new(Tone::Faint, "─".repeat(width));
         let mut out = self.working.clone();
         out.push(rule.clone());
         let top = out.len();
+        let mut laid = Vec::new();
         for (index, text) in rows.into_iter().enumerate().skip(skip).take(PROMPT_ROWS) {
             let mut line = Line::new(Tone::Accent, if index == 0 { "❯ " } else { "  " });
             if index == 0 && !lead.is_empty() {
@@ -236,9 +228,16 @@ impl Surface {
             } else {
                 line.push(Tone::Plain, &" ".repeat(rest.chars().map(measure).sum()));
             }
+            line.chrome = line.text.len();
             line.push(Tone::Plain, &text);
-            out.push(line);
+            laid.push(line);
         }
+        // Mail to an agent brings nothing: its words are not toned.
+        if self.mail.is_none() {
+            places::tone(&mut laid, draft, &self.paths);
+        }
+        // The prompt's rows carry no chrome of their own to the screen.
+        out.extend(laid.into_iter().map(|line| Line { chrome: 0, ..line }));
         out.push(rule);
         out.extend(self.menu.iter().cloned());
         out.extend(status);
@@ -429,12 +428,6 @@ mod tests {
                 .nth(1)
                 .is_some_and(|l| l.text.starts_with("╰─"))
         );
-    }
-
-    #[test]
-    fn a_wide_letter_that_does_not_fit_moves_whole() {
-        assert_eq!(hard_wrap("abc界", 4, wide), ["abc", "界"]);
-        assert_eq!(hard_wrap("a\n\nb", 4, wide), ["a", "", "b"]);
     }
 
     #[test]

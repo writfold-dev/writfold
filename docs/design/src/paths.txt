@@ -1,6 +1,6 @@
 # Paths in the prompt
 
-Type `@`, get a list of files that narrows as you type, pick one: the path is in the prompt and the file goes to the model with it. Planned: none of it is built. The decisions are in the [RFC](../rfcs/2026-12-23-paths-in-the-prompt.md), accepted on 23 December 2026; where this page and the RFC differ, the RFC holds. It is the sibling of the [command list](commands.md#list): the same place under the prompt, the same eight rows, the same keys.
+Type `@`, get a list of files that narrows as you type, pick one: the path is in the prompt and the file goes to the model with it. Partly built (#1043, #1044, #1045, #1048, #1050): files are listed, picked and typed in full, read by the harness for their prompt, and refused by a rule like any read. A frame marked partly built shows more than is drawn today: lines of a file and paths outside the work tree come later. The decisions are in the [RFC](../rfcs/2026-12-23-paths-in-the-prompt.md), accepted on 23 December 2026; where this page and the RFC differ, the RFC holds. It is the sibling of the [command list](commands.md#list): the same place under the prompt, the same eight rows, the same keys.
 
 ![The main frames on one sheet](paths/onepage.svg)
 
@@ -77,7 +77,7 @@ x {f:╭─} ~/work/harbor{f: · }{dim:fix/timeout-default}{f: · }{dim:2 change
 x {f:│}  {ac:gpt-6.3-astra}{f: · }{dim:Using ChatGPT plan}{f: · }{dim:auto}{f: · }{dim:ctx 18%} {am:▰▰}{f:▱▱▱▱▱▱}
 x {f:╰─} {ac:» idle}{dim: · ↑↓ move · enter pick · tab complete · esc close}
 
-## letters | Letters narrow it | planned | Claude Code documents one ranking rule, followed here: a file whose name holds the letters stands over one that matches only across its folders. | sheet
+## letters | Letters narrow it | partial | Claude Code documents one ranking rule, followed here: a file whose name holds the letters stands over one that matches only across its folders. | sheet
 The matched letters are in the accent tone. A path with no room loses its front, at a `/`, so the file name is always whole. Eight rows show, and the last row counts the rest. The words at the right stand after the paths of up to half the width, so one long path does not push them away. Letters also match in order and not only as one run, after the paths that hold the run.
 =
 x {ac:❯} Why does the default differ in @conf█
@@ -88,9 +88,9 @@ x   src/{ac:conf}ig/                             {dim:folder}
 x   docs/{ac:conf}ig.md
 x   tests/{ac:conf}ig_file.rs
 x   crates/harbor-client/src/{ac:conf}ig.rs
-x   …/tests/fixtures/profiles/regional/eu-west/staging/overrides/2026/{ac:conf}ig.toml
 x   crates/harbor-proxy/src/{ac:conf}ine.rs
 x   crates/harbor-proxy/src/re{ac:conf}igure.rs
+x   …/tests/fixtures/profiles/regional/eu-west/staging/overrides/2026/{ac:conf}ig.toml
 d   … 23 more · type to filter
 x {f:╭─} ~/work/harbor{f: · }{dim:fix/timeout-default}{f: · }{dim:2 changed}{>}{f:s-20261223-a41c}
 x {f:│}  {ac:gpt-6.3-astra}{f: · }{dim:Using ChatGPT plan}{f: · }{dim:auto}{f: · }{dim:ctx 18%} {am:▰▰}{f:▱▱▱▱▱▱}
@@ -107,7 +107,7 @@ x {f:╭─} ~/work/harbor{f: · }{dim:fix/timeout-default}{f: · }{dim:2 change
 x {f:│}  {ac:gpt-6.3-astra}{f: · }{dim:Using ChatGPT plan}{f: · }{dim:auto}{f: · }{dim:ctx 18%} {am:▰▰}{f:▱▱▱▱▱▱}
 x {f:╰─} {ac:» idle}{dim: · ↑↓ move · enter pick · tab complete · esc close}
 
-## folder | A folder | planned | Claude Code: Tab completes the path, and a folder that is clicked is entered. That Enter picks the folder itself is our guess at the same habit. | sheet
+## folder | A folder | partial | Claude Code: Tab completes the path, and a folder that is clicked is entered. That Enter picks the folder itself is our guess at the same habit. | sheet
 A folder ends in `/`. Tab goes into it and the list stays open on what it holds; Enter picks the folder itself. Once inside, a space ends the path, so `@src/net/` and a space is the folder too. Backspace over the `/` goes back out. The last line of the status box says what Tab does on the row in focus.
 ~ Tab goes in, Enter picks src/net/ itself
 =
@@ -192,7 +192,7 @@ x {f:╭─} ~/work/harbor{f: · }{dim:fix/timeout-default}{f: · }{dim:2 change
 x {f:│}  {ac:gpt-6.3-astra}{f: · }{dim:Using ChatGPT plan}{f: · }{dim:auto}{f: · }{dim:ctx 18%} {am:▰▰}{f:▱▱▱▱▱▱}
 x {f:╰─} {ac:» idle}{dim: · ↑↓ move · enter pick · tab complete · esc close}
 
-## picked | In the prompt | planned | Several paths in one prompt, and lines of a file, are in Claude Code too; it writes the lines `#10-12`. We write `:10-40`, as compilers do, and take `#10-40` as well. | sheet
+## picked | In the prompt | partial | Several paths in one prompt, and lines of a file, are in Claude Code too; it writes the lines `#10-12`. We write `:10-40`, as compilers do, and take `#10-40` as well. | sheet
 A picked path is text, in the tone of what the harness does itself, with a space after it. Every letter can be edited; editing it opens the list again. The status box counts the paths, so the tone is not the only sign. A path with a space gets quotes. A `:` typed after a pick takes that space back, and the note says how many lines there are.
 ~ one path
 =
@@ -219,7 +219,7 @@ x {f:╭─} ~/work/harbor{f: · }{dim:fix/timeout-default}{f: · }{dim:2 change
 x {f:│}  {ac:gpt-6.3-astra}{f: · }{dim:Using ChatGPT plan}{f: · }{dim:auto}{f: · }{dim:ctx 18%} {am:▰▰}{f:▱▱▱▱▱▱}
 x {f:╰─} {ac:» idle}{dim: · 1 path goes with it · alt+enter a new line · ctrl+c clear}
 
-## notpath | An @ that is not a path, and Esc | planned | That Esc closes the menu and Tab accepts is Claude Code's documented binding. Where the list opens is our rule.
+## notpath | An @ that is not a path, and Esc | partial | That Esc closes the menu and Tab accepts is Claude Code's documented binding. Where the list opens is our rule.
 The list opens at the start of the prompt or after a space, a quote or an opening bracket, and never for pasted text. So an email address never opens it. A decorator does, finds nothing and is sent as typed; a space or Esc ends the list. Esc keeps the text and the list stays closed for that word: after it `@config` is not a path, even when a file has that name.
 ~ inside a word: no list
 =
@@ -246,7 +246,7 @@ x {f:╭─} ~/work/harbor{f: · }{dim:fix/timeout-default}{f: · }{dim:2 change
 x {f:│}  {ac:gpt-6.3-astra}{f: · }{dim:Using ChatGPT plan}{f: · }{dim:auto}{f: · }{dim:ctx 18%} {am:▰▰}{f:▱▱▱▱▱▱}
 x {f:╰─} {ac:» idle}{dim: · alt+enter a new line · ctrl+c clear}
 
-## sent | What the model was given | planned | Claude Code puts a file's content, and for a folder its listing, in the conversation. The same here, with a receipt for each. | sheet
+## sent | What the model was given | partial | Claude Code puts a file's content, and for a folder its listing, in the conversation. The same here, with a receipt for each. | sheet
 The sent prompt keeps its words. Under it one host block says what went with it: the harness read these, the model did not have to ask. Each row is the receipt of the call the harness made, with the coverage first: a `read` for a file, a `search` for a folder, which gives the names in it and not what the files hold. Ctrl+O shows the text itself.
 x {band}{dim:❯} Why does {ho:@src/config.rs:88-96} disagree with {ho:@docs/timeouts.md}? The callers are in {ho:@src/net/}
 h ◆ Attached(3 paths) · read when the prompt was sent
@@ -267,7 +267,7 @@ x {f:╭─} ~/work/harbor{f: · }{dim:fix/timeout-default}{f: · }{dim:2 change
 x {f:│}  {ac:gpt-6.3-astra}{f: · }{dim:Using ChatGPT plan}{f: · }{dim:auto}{f: · }{dim:ctx 18%} {am:▰▰}{f:▱▱▱▱▱▱}
 x {f:╰─} {ac:» idle}{dim: · esc esc rewind · ctrl+o output · ctrl+c clear, twice to exit}
 
-## sentnot | What could not go with it | planned | Claude Code sends only the path of a file its reader refuses, and leaves out what a deny rule matches. Saying each case in the transcript is ours. | sheet
+## sentnot | What could not go with it | partial | Claude Code sends only the path of a file its reader refuses, and leaves out what a deny rule matches. Saying each case in the transcript is ours. | sheet
 The prompt is always sent, and the model is told the same words as you. A file over the limit of a `read` (2,000 lines or 256 KiB) gives its first part. An image or a file that is not text gives its path. A file that has gone is red. A word that names no file, like `@types/node` here, is text: nothing is read and nothing is said. A name typed in full and sent before it could be looked up is sent as text, and the row says so. A rule's deny has the four parts every refusal has.
 x {band}{dim:❯} Check {ho:@logs/run.txt}, {ho:@docs/flow.png}, {ho:@fixtures/slow.bin}, {ho:@src/old.rs}, @gen/api.rs for @types/node
 h ◆ Attached(1 of 4 paths) · read when the prompt was sent
@@ -315,7 +315,7 @@ x {f:╭─} ~/work/harbor{f: · }{dim:fix/timeout-default}{f: · }{dim:2 change
 x {f:│}  {ac:gpt-6.3-astra}{f: · }{dim:Using ChatGPT plan}{f: · }{dim:auto}{f: · }{dim:ctx 18%} {am:▰▰}{f:▱▱▱▱▱▱}
 x {f:╰─} {ac:» waiting for you}
 
-## queued | While the agent works | planned | Queued messages go out as they do today, and Claude Code queues them too. Reading the file late is our choice. | sheet
+## queued | While the agent works | partial | Queued messages go out as they do today, and Claude Code queues them too. Reading the file late is our choice. | sheet
 The list opens over a running turn as well. Its Esc closes the list and does not stop the turn; the next Esc does. A queued message stays dim, paths and all, and `↑` takes it back. Its files are read when it is sent, not when it is typed, so the model gets them as the turn left them.
 c ● Edit(src/config.rs)
 -       92 - .unwrap_or(50);
@@ -336,7 +336,7 @@ x {f:╭─} ~/work/harbor{f: · }{dim:fix/timeout-default}{f: · }{dim:2 change
 x {f:│}  {ac:gpt-6.3-astra}{f: · }{dim:Using ChatGPT plan}{f: · }{dim:auto}{f: · }{dim:ctx 18%} {am:▰▰}{f:▱▱▱▱▱▱}
 x {f:╰─} {ac:» thinking}{dim: · ↑↓ move · enter pick · tab complete · esc close}
 
-## at60 | At sixty columns | planned | The same list, narrow. | 60 | sheet
+## at60 | At sixty columns | partial | The same list, narrow. | 60 | sheet
 The right cell goes first, then the front of a path. The file name stays whole. No row wraps, and hints are dropped whole from the right.
 =
 x {ac:❯} Why does it differ in @conf█
@@ -347,9 +347,9 @@ x   src/{ac:conf}ig/
 x   docs/{ac:conf}ig.md
 x   tests/{ac:conf}ig_file.rs
 x   crates/harbor-client/src/{ac:conf}ig.rs
-x   …/regional/eu-west/staging/overrides/2026/{ac:conf}ig.toml
 x   crates/harbor-proxy/src/{ac:conf}ine.rs
 x   crates/harbor-proxy/src/re{ac:conf}igure.rs
+x   …/regional/eu-west/staging/overrides/2026/{ac:conf}ig.toml
 d   … 23 more · type to filter
 x {f:╭─} harbor{f: · }{dim:fix/timeout-default}{f: · }{dim:2 changed}
 x {f:│}  {ac:gpt-6.3-astra}{f: · }{dim:auto}{f: · }{dim:ctx 18%}
@@ -363,7 +363,7 @@ x     {am:partial · L88-L96 · 169 lines left}
 x   {f:⎿} docs/flow.png
 x     {dim:path only · an image, 48 KB: pictures are not sent yet}
 
-## at80 | At eighty columns | planned | The same list at the usual width. | 80
+## at80 | At eighty columns | partial | The same list at the usual width. | 80
 The right cell fits. The long path loses more of its front.
 =
 x {ac:❯} Why does the default differ in @conf█
@@ -374,15 +374,15 @@ x   src/{ac:conf}ig/                             {dim:folder}
 x   docs/{ac:conf}ig.md
 x   tests/{ac:conf}ig_file.rs
 x   crates/harbor-client/src/{ac:conf}ig.rs
-x   …/profiles/regional/eu-west/staging/overrides/2026/{ac:conf}ig.toml
 x   crates/harbor-proxy/src/{ac:conf}ine.rs
 x   crates/harbor-proxy/src/re{ac:conf}igure.rs
+x   …/profiles/regional/eu-west/staging/overrides/2026/{ac:conf}ig.toml
 d   … 23 more · type to filter
 x {f:╭─} ~/work/harbor{f: · }{dim:fix/timeout-default}{f: · }{dim:2 changed}{>}{f:s-20261223-a41c}
 x {f:│}  {ac:gpt-6.3-astra}{f: · }{dim:Using ChatGPT plan}{f: · }{dim:auto}{f: · }{dim:ctx 18%} {am:▰▰}{f:▱▱▱▱▱▱}
 x {f:╰─} {ac:» idle}{dim: · ↑↓ move · enter pick · tab complete · esc close}
 
-## at120 | At a hundred and twenty columns | planned | The same list, wide. | 120
+## at120 | At a hundred and twenty columns | partial | The same list, wide. | 120
 Every path is whole. The columns are not stretched to the edge.
 =
 x {ac:❯} Why does the default differ in @conf█
@@ -393,15 +393,15 @@ x   src/{ac:conf}ig/                             {dim:folder}
 x   docs/{ac:conf}ig.md
 x   tests/{ac:conf}ig_file.rs
 x   crates/harbor-client/src/{ac:conf}ig.rs
-x   crates/harbor-client/tests/fixtures/profiles/regional/eu-west/staging/overrides/2026/{ac:conf}ig.toml
 x   crates/harbor-proxy/src/{ac:conf}ine.rs
 x   crates/harbor-proxy/src/re{ac:conf}igure.rs
+x   crates/harbor-client/tests/fixtures/profiles/regional/eu-west/staging/overrides/2026/{ac:conf}ig.toml
 d   … 23 more · type to filter
 x {f:╭─} ~/work/harbor{f: · }{dim:fix/timeout-default}{f: · }{dim:2 changed}{>}{f:s-20261223-a41c}
 x {f:│}  {ac:gpt-6.3-astra}{f: · }{dim:Using ChatGPT plan}{f: · }{dim:auto}{f: · }{dim:ctx 18%} {am:▰▰}{f:▱▱▱▱▱▱}
 x {f:╰─} {ac:» idle}{dim: · ↑↓ move · enter pick · tab complete · esc close}
 
-## ascii | Without colour, in ASCII | planned | With `NO_COLOR` and `WRITFOLD_ASCII=1`. | sheet
+## ascii | Without colour, in ASCII | partial | With `NO_COLOR` and `WRITFOLD_ASCII=1`. | sheet
 The matched letters are not marked: the narrowing itself shows them. The focus is `>`, a cut path starts with `...`, a folder ends in `/`, the right cell is a word, and the status box counts the paths. Nothing here is said by tone alone.
 d ---------------------------------------------------------------------------------------------------
 d > Why does the default differ in @conf_
@@ -412,9 +412,9 @@ d   src/config/                             folder
 d   docs/config.md
 d   tests/config_file.rs
 d   crates/harbor-client/src/config.rs
-d   .../tests/fixtures/profiles/regional/eu-west/staging/overrides/2026/config.toml
 d   crates/harbor-proxy/src/confine.rs
 d   crates/harbor-proxy/src/reconfigure.rs
+d   .../tests/fixtures/profiles/regional/eu-west/staging/overrides/2026/config.toml
 d   ... 23 more - type to filter
 d +- ~/work/harbor - fix/timeout-default - 2 changed
 d |  gpt-6.3-astra - Using ChatGPT plan - auto - ctx 18% ##......

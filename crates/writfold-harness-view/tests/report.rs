@@ -23,6 +23,7 @@ fn scene() -> Scene {
         scene.apply(&View::Prompt {
             agent: AgentId::MAIN,
             text: text.into(),
+            places: Vec::new(),
         });
     }
     scene
@@ -50,6 +51,7 @@ fn stands() -> Stands {
         modes: 1,
         sandbox: "bubblewrap · a filter on 41 system calls".into(),
         roots: 2,
+        shown: Vec::new(),
         files: vec!["~/workspace/AGENTS.md".into(), "AGENTS.md@4f2a91c".into()],
         children: vec!["gpt-6-luna (low, medium)".into()],
         standings: Standings::default(),

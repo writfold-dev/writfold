@@ -98,6 +98,38 @@ class PreflightRules(unittest.TestCase):
         self.assertIn("external", lines[0])
         self.assertIn(str(10 * 2**30) + " bytes", lines[0])
 
+    def test_room_is_said_and_a_refusal_names_the_step(self):
+        import writfold_preflight as gate_preflight
+        floors = {"state": 64 * 2**30}
+        self.assertEqual(gate_preflight.room_line({"state": 645 * 2**30}, floors),
+                         "room free: state 645 GiB (floor 64 GiB)")
+        refused = gate_preflight.refusal("insufficient state storage headroom", {"state": 52 * 2**30}, floors)
+        self.assertIn("state 52 GiB (floor 64 GiB)", refused)
+        self.assertIn("\nnext: free room", refused)
+        other = gate_preflight.refusal("Docker daemon ID differs", {"state": 645 * 2**30}, floors)
+        self.assertEqual(other, "Docker daemon ID differs")
+
+    def test_the_claims_check_finds_ci_infra_from_a_detached_worktree_elsewhere(self):
+        import writfold_preflight as gate_preflight
+        with tempfile.TemporaryDirectory() as scratch:
+            tmp = Path(scratch).resolve()
+            (tmp / "work").mkdir()
+            main = repo(tmp / "work")
+            admission = tmp / "work/ci-infra/ci_infra/storage.py"
+            admission.parent.mkdir(parents=True)
+            admission.write_text("")
+            lane = tmp / "cache/cut-v1/claims-tree"
+            git(main, "worktree", "add", "-q", "--detach", str(lane))
+            env = {k: v for k, v in os.environ.items() if k != "WRITFOLD_CI_INFRA"}
+            env["WRITFOLD_CI_STATE"] = str(tmp / "no-state")
+            with mock.patch.dict(os.environ, env, clear=True), mock.patch.object(gate_preflight, "ROOT", lane):
+                # It gets past ci-infra to the next refusal; no Docker is asked.
+                with self.assertRaisesRegex(ValueError, "No operator storage binding"):
+                    gate_preflight.check()
+                self.assertEqual(gate_preflight.infrastructure_of(lane), tmp / "work/ci-infra")
+                os.environ["WRITFOLD_CI_INFRA"] = str(tmp / "set")
+                self.assertEqual(gate_preflight.infrastructure_of(lane), tmp / "set")
+
     def test_ignored_tests(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
@@ -1006,6 +1038,22 @@ class AtRisk(unittest.TestCase):
         with self.assertRaises(SystemExit) as stop:
             self.release.precheck("t", [], ["e1"])
         self.assertIn("the gate was not started", str(stop.exception))
+
+
+class Modules(unittest.TestCase):
+    """A script that is only imported must not exit 0 when run (#1141)."""
+
+    def test_a_module_run_directly_fails_and_names_the_entry_point(self):
+        for script in sorted(HERE.glob("*.py")):
+            guard = 'if __name__ == "__main__":'
+            self.assertIn(guard, script.read_text(), f"{script.name} run directly would exit 0")
+        entries = {"writfold_gate": "scripts/gate", "writfold_evidence": "scripts/gate",
+                   "release_cut": "scripts/release", "release_preflight": "scripts/release"}
+        for name, entry in entries.items():
+            run = subprocess.run([sys.executable, "-B", str(HERE / f"{name}.py")],
+                                 capture_output=True, text=True, check=False)
+            self.assertNotEqual(run.returncode, 0, name)
+            self.assertIn(f"run {entry}", run.stderr, name)
 
 
 if __name__ == "__main__":

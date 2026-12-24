@@ -38,7 +38,7 @@ impl std::fmt::Debug for Credential {
 }
 
 fn bad() -> String {
-    "the credential file is not one this version can read; run `writfold-agent logout`, then sign in again".to_owned()
+    "the credential file is not one this version can read; run `writfold logout`, then sign in again".to_owned()
 }
 
 impl Client {

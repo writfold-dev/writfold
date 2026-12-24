@@ -106,6 +106,8 @@ pub fn applied(event: &Event) -> Value {
     let body = match event {
         Event::Tick { now_ms } => json!({"tick": now_ms}),
         Event::Prompt { agent, text } => json!({"prompt": {"agent": agent.0, "text": text}}),
+        Event::Attach(attach) => json!({"attach": {"text": attach.text,
+            "reads": calls_json(&attach.reads), "unlooked": attach.unlooked, "places": attach.places}}),
         Event::Verdict {
             agent,
             site,

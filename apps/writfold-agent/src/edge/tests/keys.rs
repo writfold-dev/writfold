@@ -1,0 +1,136 @@
+//! The editing keys against the prompt's other keys (#917).
+use super::*;
+
+fn chord(code: KeyCode, modifiers: KeyModifiers) -> Key {
+    Key::Key(KeyEvent::new(code, modifiers))
+}
+
+/// Every key of the table reaches the editor, with agent rows shown and the
+/// screen full, where `Ctrl+T` and the scrolling keys are live: each one
+/// says the draft and nothing else.
+#[test]
+fn no_key_of_the_table_is_one_of_the_prompts_others() {
+    use KeyCode::{Backspace, Char, End, Enter, Home, Left, Right};
+    const NONE: KeyModifiers = KeyModifiers::NONE;
+    const CTRL: KeyModifiers = KeyModifiers::CONTROL;
+    const ALT: KeyModifiers = KeyModifiers::ALT;
+    let mut reader = Reader::default();
+    reader.shared.set_rows(true);
+    reader.shared.set_full(true);
+    typed(&mut reader, "one two");
+    let table = [
+        (Char('a'), CTRL),
+        (Home, NONE),
+        (Char('e'), CTRL),
+        (End, NONE),
+        (Char('b'), CTRL),
+        (Left, NONE),
+        (Char('f'), CTRL),
+        (Right, NONE),
+        (Char('b'), ALT),
+        (Left, CTRL),
+        (Char('f'), ALT),
+        (Right, CTRL),
+        (Char('w'), CTRL),
+        (Backspace, ALT),
+        (Char('d'), ALT),
+        (Char('u'), CTRL),
+        (Char('k'), CTRL),
+        (Char('y'), CTRL),
+        (Char('d'), CTRL),
+        (Enter, ALT),
+        (Char('j'), CTRL),
+    ];
+    for (code, modifiers) in table {
+        if reader.draft.text().is_empty() {
+            typed(&mut reader, "one two");
+        }
+        let said = reader.read(chord(code, modifiers));
+        assert!(
+            matches!(said.as_slice(), [Input::Draft { .. }]),
+            "{code:?} {modifiers:?}: {said:?}"
+        );
+    }
+    // The others are not the table's: the draft stands.
+    let draft = reader.draft.text().to_owned();
+    for (other, said) in [
+        (chord(KeyCode::BackTab, KeyModifiers::SHIFT), Input::Mode),
+        (ctrl_key('o'), Input::Page(Page::Open)),
+    ] {
+        assert_eq!(reader.read(other), [said]);
+        reader.paging = false;
+    }
+    assert_eq!(reader.read(ctrl_key('t')), [Input::Pick(PickKey::Jump)]);
+    assert_eq!(reader.draft.text(), draft);
+}
+
+#[test]
+fn a_backslash_and_enter_is_a_new_line_and_enter_alone_sends() {
+    let mut reader = Reader::default();
+    typed(&mut reader, "one\\");
+    assert_eq!(
+        reader.read(key(KeyCode::Enter)),
+        [Input::Draft {
+            text: "one\n".into(),
+            cursor: 4
+        }]
+    );
+    typed(&mut reader, "two");
+    assert!(
+        reader
+            .read(key(KeyCode::Enter))
+            .contains(&Input::Submit("one\ntwo".into()))
+    );
+}
+
+#[test]
+fn ctrl_d_deletes_and_on_an_empty_prompt_leaves() {
+    let mut reader = Reader::default();
+    typed(&mut reader, "ab");
+    reader.read(ctrl_key('a'));
+    assert_eq!(
+        reader.read(ctrl_key('d')),
+        [Input::Draft {
+            text: "b".into(),
+            cursor: 0
+        }]
+    );
+    reader.read(ctrl_key('d'));
+    assert_eq!(reader.read(ctrl_key('d')), [Input::Quit]);
+}
+
+#[test]
+fn a_line_of_mail_and_a_hidden_key_stay_one_line() {
+    let mut reader = Reader {
+        mailing: true,
+        ..Reader::default()
+    };
+    let new_line = KeyEvent::new(KeyCode::Char('j'), KeyModifiers::CONTROL);
+    assert!(reader.mail_key(&new_line).is_empty());
+    reader.shared.set_login(2);
+    reader.read(key(KeyCode::Char('k')));
+    assert_eq!(reader.read(ctrl_key('j')), [Input::Masked(1)]);
+}
+
+/// What is deleted in the hidden key's field goes with the field: neither
+/// the prompt nor a box opened again can put it back.
+#[test]
+fn a_secret_deleted_in_its_field_cannot_be_put_back() {
+    for leave in [key(KeyCode::Esc), ctrl_key('c'), key(KeyCode::Enter)] {
+        let mut reader = Reader::default();
+        reader.shared.set_login(2);
+        typed(&mut reader, "sk-test-not-a-key");
+        assert_eq!(reader.read(ctrl_key('u')), [Input::Masked(0)]);
+        reader.read(leave);
+        reader.shared.set_login(0);
+        assert_eq!(
+            reader.read(ctrl_key('y')),
+            [Input::Draft {
+                text: String::new(),
+                cursor: 0
+            }]
+        );
+        reader.shared.set_login(2);
+        assert_eq!(reader.read(ctrl_key('y')), [Input::Masked(0)]);
+    }
+}

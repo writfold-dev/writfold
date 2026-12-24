@@ -31,6 +31,8 @@ pub enum Step {
     Login,
     /// The box of a report draft was answered (#890).
     Report(writfold_harness_view::review_box::Choice),
+    /// An answer of the first start's box (#1062).
+    Offer(writfold_harness_view::offer_box::Choice),
     /// Subagents may use this model from now on, or may not (#1010).
     Allow {
         id: String,

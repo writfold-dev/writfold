@@ -4,7 +4,10 @@
 //! becomes of mail when its recipient ends. Mail is data and carries no
 //! authority. The routing decision and the end-of-turn bounce are
 //! `native::mail` (proved); everything here is bookkeeping around them.
-use super::{Engine, Hold, Slot, steer::site_of};
+use super::{
+    Engine, Hold, Slot,
+    steer::{Waiting, site_of},
+};
 use crate::{
     bus::{Envelope, Refused, Sender},
     event::{Command, Released, View},
@@ -66,10 +69,11 @@ impl Engine {
         let to = match (route, to) {
             (Route::Queue, Some(to)) => to,
             (Route::Ambiguous, _) => return Err(format!("{address} names more than one agent")),
-            (Route::Ended, _) => return Err(format!("{address} has ended; nothing was queued")),
+            (Route::Ended, _) => return Err(self.ended_address(address)),
             (Route::Queue | Route::Unknown, _) => return Err(format!("no agent at {address}")),
         };
         let envelope = Envelope {
+            brings: None,
             seq: self.applied(),
             from,
             to,
@@ -81,6 +85,20 @@ impl Engine {
         })?;
         self.shown.push(View::MailQueued { from, to, text });
         Ok(())
+    }
+
+    /// Mail to a child that ended says where to read what it did (#1064).
+    fn ended_address(&self, address: &str) -> String {
+        let number = (self.agents.iter())
+            .filter(|(_, state)| state.finished && state.address == address)
+            .map(|(id, _)| id.0)
+            .max();
+        match number {
+            Some(number) => {
+                format!("{address} has ended; nothing was queued. What it did: read agent:{number}")
+            }
+            None => format!("{address} has ended; nothing was queued"),
+        }
     }
 
     /// An agent's `mail` call: the subject is the address.
@@ -289,7 +307,7 @@ impl Engine {
             if site_of(&slot.envelope) == Site::PromptSubmit {
                 match slot.answer {
                     Some(Ok(())) => {
-                        let words = (agent, slot.envelope.text, slot.notes);
+                        let words = (slot.envelope, slot.notes);
                         self.steered(words, &mut released, out);
                     }
                     Some(Err(ref why)) => {
@@ -351,7 +369,11 @@ impl Engine {
             // the stop then gives all of them back.
             if site_of(&slot.envelope) == Site::PromptSubmit {
                 let at = at.min(self.waiting.len());
-                self.waiting.insert(at, slot.envelope.text);
+                let message = Waiting {
+                    text: slot.envelope.text,
+                    brings: slot.envelope.brings,
+                };
+                self.waiting.insert(at, message);
                 continue;
             }
             self.bounce(slot.envelope, "the turn was interrupted", out);

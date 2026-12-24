@@ -232,6 +232,16 @@ def preflight(target: str | None, skip: set[str]) -> None:
         raise SystemExit(1)
 
 
+def room(step: str) -> None:
+    """Say how much room is free before a long step, and refuse below the
+    gate's floors (#1068). A cut reaches this hours after its preflight."""
+    import writfold_preflight
+    try:
+        say(writfold_preflight.check()["room"])
+    except (ValueError, OSError, ImportError, subprocess.SubprocessError) as error:
+        raise SystemExit(f"release: {step} not started: {error}")
+
+
 def claims(level: str, checked: bool = True) -> None:
     if level == "try":
         return try_first()
@@ -243,6 +253,7 @@ def claims(level: str, checked: bool = True) -> None:
     if left:
         raise SystemExit("release: remove the spent [[amend]] entries from proofs/claims.toml "
                          "(they excuse nothing against proofs/claims.json):\n  " + "\n  ".join(left))
+    room("claims")
     tauten = tauten_binary()
     sh("python3", "proofs/mutants.py", "--check-sites", capture=False)
     sh("python3", "laws/core_mutants.py", "--check-sites", capture=False)
@@ -646,10 +657,12 @@ def site(directory: str | None) -> None:
         script = sh("curl", "-fsSL", "https://writfold.dev/install.sh")
         Path(scratch, "install.sh").write_text(script)
         sh("sh", "install.sh", "--no-plugin", "--prefix", scratch, cwd=Path(scratch))
-        shown = sh(str(Path(scratch) / "writfold"), "--version")
-    if current not in shown:
-        raise SystemExit(f"release: the live installer installed {shown!r}, not {current}")
-    say(f"site deployed at {head[:12]}; live installer installs {shown}")
+        # The regular install is both files (#1151); --version is each one's proof.
+        shown = [sh(str(Path(scratch) / name), "--version") for name in ("writfold", "writfold-agent")]
+    for said in shown:
+        if current not in said:
+            raise SystemExit(f"release: the live installer installed {said!r}, not {current}")
+    say(f"site deployed at {head[:12]}; live installer installs {' and '.join(said.splitlines()[0] for said in shown)}")
 
 
 def close() -> None:

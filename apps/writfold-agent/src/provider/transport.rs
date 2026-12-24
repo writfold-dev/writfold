@@ -8,6 +8,7 @@ use super::{
     limits,
     retry::{self, Failure},
 };
+use crate::providers::key::{self, Held};
 use std::io::Read;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{self, RecvTimeoutError};
@@ -87,7 +88,7 @@ impl Secret {
 pub struct Endpoint {
     /// Without a trailing slash: `https://api.openai.com/v1`.
     pub base: String,
-    pub key: Secret,
+    pub key: Held,
     pub limits: Limits,
 }
 
@@ -126,14 +127,15 @@ enum Msg {
     Failed(Failure, String),
 }
 
-fn host_is_local(base: &str) -> bool {
-    let rest = base.split("://").nth(1).unwrap_or("");
-    let host = rest.split(['/', ':']).next().unwrap_or("");
-    matches!(host, "localhost" | "127.0.0.1") || rest.starts_with("[::1]")
-}
-
 impl Endpoint {
+    /// A test's endpoint: the key is for the base's own origin.
+    #[cfg(test)]
     pub fn new(base: String, key: Secret) -> Self {
+        let key = Held::at(key, &[&base]);
+        Endpoint::with(base, key)
+    }
+
+    pub fn with(base: String, key: Held) -> Self {
         Endpoint {
             base,
             key,
@@ -141,18 +143,12 @@ impl Endpoint {
         }
     }
 
-    pub fn is_local(&self) -> bool {
-        host_is_local(&self.base)
-    }
-
-    /// A key is sent over TLS, or to this machine, and nowhere else.
+    /// A key is sent over TLS, or to this machine, and nowhere else:
+    /// [`Held::authorize`] holds the same for every request.
     pub fn check(&self) -> Result<(), String> {
-        if self.base.starts_with("https://")
-            || (self.base.starts_with("http://") && host_is_local(&self.base))
-        {
-            Ok(())
-        } else {
-            Err("the base URL must be https (http only for this machine)".into())
+        match key::private(&self.base) {
+            true => Ok(()),
+            false => Err(key::UNSAFE.into()),
         }
     }
 
@@ -160,14 +156,14 @@ impl Endpoint {
     /// only after a request failed over its model.
     pub fn catalog(&self) -> Result<serde_json::Value, String> {
         self.check()?;
-        let scrubbed = |why: String| self.key.scrub(&why);
-        let reply = ureq::AgentBuilder::new()
+        let scrubbed = |why: String| self.key.secret().scrub(&why);
+        let request = ureq::AgentBuilder::new()
             .user_agent(crate::AGENT)
             .timeout(Duration::from_secs(10))
             .redirects(0)
             .build()
-            .get(&format!("{}/models", self.base))
-            .set("Authorization", &format!("Bearer {}", self.key.0))
+            .get(&format!("{}/models", self.base));
+        let reply = (self.key.authorize(request)?)
             .call()
             .map_err(|e| scrubbed(e.to_string()))?;
         let mut text = String::new();
@@ -190,9 +186,14 @@ impl Endpoint {
             .redirects(0)
             .build();
         let url = format!("{}/responses", self.base);
-        let sent = agent
-            .post(&url)
-            .set("Authorization", &format!("Bearer {}", self.key.0))
+        let request = match self.key.authorize(agent.post(&url)) {
+            Ok(request) => request,
+            Err(why) => {
+                let _ = tx.send(Msg::Failed(Failure::Other, why));
+                return;
+            }
+        };
+        let sent = request
             .set("Content-Type", "application/json")
             .set("Accept", "text/event-stream")
             .send_string(body);
@@ -200,10 +201,11 @@ impl Endpoint {
             Ok(response) if response.status() == 200 => response,
             Ok(response) => {
                 let code = response.status();
-                let _ = tx.send(Msg::Failed(
-                    failure(code, "", None),
-                    format!("status {code}"),
-                ));
+                let why = match code {
+                    300..400 => format!("status {code}: a redirect, which is not followed"),
+                    _ => format!("status {code}"),
+                };
+                let _ = tx.send(Msg::Failed(failure(code, "", None), why));
                 return;
             }
             Err(ureq::Error::Status(code, response)) => {
@@ -323,10 +325,10 @@ impl Endpoint {
                 Ok(Msg::Failed(how, why)) => {
                     // After a byte, a failure is final whatever it is.
                     if !got.body.is_empty() {
-                        return Err(self.key.scrub(&why));
+                        return Err(self.key.secret().scrub(&why));
                     }
                     let lost = Lost {
-                        why: self.key.scrub(&why),
+                        why: self.key.secret().scrub(&why),
                         head: std::mem::take(&mut got.head),
                     };
                     return Ok(Err((how, lost)));

@@ -115,7 +115,9 @@ def idle_wakeups(root):
     """Context switches over five seconds of a session waiting for its operator."""
     pane = Pane(root, 100, ['--demo'])
     try:
-        time.sleep(8)
+        # The demo plays for about 13 s and then holds, with three children
+        # still shown, until about 39 s: measured in that hold.
+        time.sleep(18)
         pid = int(subprocess.check_output(['pgrep', '-n', '-f', f'{AGENT} --demo']))
         before = switches(pid)
         time.sleep(5)

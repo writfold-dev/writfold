@@ -597,3 +597,4 @@ fall to the safe default today and will be refused (#536).
   spawn's result and the parent's next turn say what became of each child
   and how to read what it did. No tool to list or wait on children; a stop
   still ends them. Accepted under the owner's standing approval.
+- 2026-12-23: the spawns of one response share what the parent has left (#525). A reservation took everything, so a second child was started with no request. The share is fixed when the response arrives: `(left - 1) / (spawns + 1)` for a spawn that names no `requests`, `(left - 1) / spawns` for one that does. What a sibling does not ask for stays with the parent. A spawn that would get none is refused. The defaults stay. Laws: `granted_can_work`, `parent_keeps_one`, `shares_fit`, `parent_keeps_a_share` (a response that names no number), `order_does_not_matter`.

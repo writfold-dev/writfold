@@ -28,7 +28,13 @@ fn openings() -> Vec<(&'static str, Vec<Step>)> {
         hints: false,
         ..new.clone()
     };
+    let out = writfold_harness_view::scene::Opening {
+        plan: false,
+        signed_out: true,
+        ..new.clone()
+    };
     vec![
+        ("opening_signed_out", vec![Step::Opened(out)]),
         ("opening", vec![Step::Opened(new), prompt("fix the sign")]),
         (
             "refusal_still_owed",

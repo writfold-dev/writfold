@@ -129,12 +129,20 @@ fn cells_of(text: &str, room: Room) -> usize {
     text.chars().map(room.measure).sum()
 }
 
+/// Whether rows are laid out for an ASCII terminal, which writes an arrow
+/// as a word.
+pub(crate) fn ascii(room: Room) -> bool {
+    (room.measure)('↓') > 1
+}
+
 /// A path with no room keeps its end, the file's name; anything else is cut
 /// at its end, with the row.
 fn path_end(text: &str, width: usize, room: Room) -> String {
+    // `…` is written as `~` in ASCII, which reads as the home folder.
+    let dots = if ascii(room) { "..." } else { "…" };
     let path = text.contains('/') && !text.contains(char::is_whitespace);
     let mut kept = text;
-    while path && cells_of(kept, room).saturating_add(1) > width {
+    while path && cells_of(kept, room).saturating_add(cells_of(dots, room)) > width {
         let mut rest = kept.chars();
         if rest.next().is_none() || cells_of(text, room) <= width {
             break;
@@ -142,7 +150,7 @@ fn path_end(text: &str, width: usize, room: Room) -> String {
         kept = rest.as_str();
     }
     match kept.len() < text.len() {
-        true => format!("…{kept}"),
+        true => format!("{dots}{kept}"),
         false => text.to_owned(),
     }
 }

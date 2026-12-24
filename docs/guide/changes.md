@@ -8,7 +8,7 @@ This page is for someone pinned to one release who wants to upgrade on purpose. 
 
 A line marked **fix** changed an answer that was wrong; anything depending on the old answer was depending on the fault.
 
-## v0.6.0-dev.90.6
+## v0.6.0-dev.91.2
 
 @@INTRO@@
 
@@ -24,6 +24,51 @@ A line marked **fix** changed an answer that was wrong; anything depending on th
   - **At 8 seconds `kb hook pre-tool-use` answers with what it has** (`WRITFOLD_HOOK_DEADLINE_MS`): a rule that matched and has not decided takes its action; a call no rule matches passes. Setting the posture at the registration is no longer needed for this, and `posture` in `.writfold/guards.toml` alone is now enough for an undecided event to be asked about or refused at the deadline.
   - If your rules refuse and Git or the disk is slow, calls that passed before are now asked about or refused, with the reason. That is the rule's action for a fact it could not read; before, the timeout hid it.
 - **fix** **A rule decides from the KB as it was at a moment after the call began** ([#1272](https://github.com/writfold-dev/writfold/issues/1272)). While another process was writing the index, or after three refreshes that each met an edit, a guard hook judged from the index as it was, however old, and did not say so: a rule could pass on a fact that had changed before the call was made. Now the hook goes on for its 5 seconds and takes the index when it is at one of the hook's own looks at the KB, or when its pin has changed twice in the same index file since the hook first read it (the second writer observed the KB after the hook began). The facts of the decision are read in one read transaction at that pin. An index that meets neither in the hook's time is not decided from: the rule takes its action, and `writfold kb brief` passes then as well. @@RATE@@
+## v0.6.0-dev.91.1
+
+### What to do
+
+- **Run `writfold kb index verify` once in each KB that several agents or processes use at the same time.** It compares the index with a rebuild and puts the rebuild in place when they differ; it exits 0 when they are equal. An index that had the fault below is repaired by that one command, and one that did not is left as it is.
+
+### Changes
+
+- **fix: an index could keep rows of an earlier state of a file under a newer pin, and answer from them as `index=fresh`** ([#1332](https://github.com/writfold-dev/writfold/issues/1332)). A refresh reads only the files that differ between the state the index is at and the KB. It worked that set out before it took the write lock, for which it waits up to half a second. When another process refreshed the index during that wait, and a file that one had read was put back to its committed bytes meanwhile (`git checkout -- file`, `git stash`, an undo), the waiting refresh did not read the file and stored the new state over the other's rows for it. `find`, `why` and a guard rule then saw the file as it was before it was put back, until the file changed again or `index verify` ran. The set is now worked out again inside the transaction when the index is no longer at the state read before. It needed two processes refreshing within the same half second and a file put back in between; no load run showed it. The model is [`spec/KbRefresh.tla`](../../spec/KbRefresh.tla).
+
+## v0.6.0-dev.91
+
+Install with one command, sign in on a screen of its own, and name files in the prompt with `@`. Commands that are stopped no longer hang a session, and a child runs commands only with its own rights. Everything of v0.6.0-dev.90.1 to 90.5 is in this version.
+
+### Check these before you upgrade
+
+- **The installer's default is now the whole of Writfold.** With no flags it installs `writfold` and the harness. To install `writfold` alone, pass `--core`. Running it again over an install that has `writfold` alone adds the harness. It asks no "Proceed?" question, an update asks nothing, and a run with nothing to do downloads nothing. `--agent` is still accepted and does nothing. `--plugin` with no `claude` on your `PATH` now exits 1 ([#1151](https://github.com/writfold-dev/writfold/issues/1151), [#1152](https://github.com/writfold-dev/writfold/issues/1152)).
+- **Scripts that use `--prompt`: they can no longer continue a session you opened.** Such a turn continues only a session that no person has opened. For any other it stops with exit 2 and tells you to start a new one. A script that relied on your approvals in that session no longer has them. A bare `--resume` stays on its own side: yours opens your last session, a program's opens its own. `/resume` marks a program's session `(by a program)`, and once you open one, no program continues it. `--prompt /usage` still reads any session and writes nothing ([#1071](https://github.com/writfold-dev/writfold/issues/1071), [#1072](https://github.com/writfold-dev/writfold/issues/1072)).
+- **fix: a child now runs commands with its own rights only.** A child without write could write with `run {"write": true}`, and an agent without the network could reach it under a standing approval. Both are refused. A gate's declared network follows the same rule. If a child of yours is meant to write, give it write ([#1202](https://github.com/writfold-dev/writfold/issues/1202)).
+- **fix: a standing that covers folders no longer gives an agent without write a folder to write.** Such a child could write outside the work tree under it. It now asks you, and only your yes to that call counts ([#1202](https://github.com/writfold-dev/writfold/issues/1202)).
+- **The first start in a project asks once for the tools it needs.** One box names every folder, and one yes lets Rust and Python commands build and test, and `npm` installed under your home run. A node that loads libraries from its own folder does not run yet ([#1112](https://github.com/writfold-dev/writfold/issues/1112)). `esc` asks again next time ([#1062](https://github.com/writfold-dev/writfold/issues/1062)).
+
+### New
+
+- **`/login` is a screen of its own.** It lists the providers, shows the whole browser link, checks a key before storing it and signs out of one provider. A refused key is no longer stored. A request that needs your answer is still shown first ([#1120](https://github.com/writfold-dev/writfold/issues/1120)).
+- **One command to type.** `writfold` passes `login`, `logout`, `status` and `--` options to the harness. A session with nobody signed in says so in its first rows. `writfold --help` is new ([#1153](https://github.com/writfold-dev/writfold/issues/1153)).
+- **Name a file with `@`.** Typing `@` lists the files of your work tree. The one you pick, or a name typed in full, is read when the prompt is sent, under the same rules as any read. A pasted `@name` stays text. Tab goes into a folder and Enter picks it. Loose letters find a file, a long path is cut at its front, and a picked path has its own colour and is counted in the status box. One prompt's files bring at most 256 KiB, and a picture or other file that is not text gives its path and size. See [naming files with @](harness.md#naming-files-with-) ([#1043](https://github.com/writfold-dev/writfold/issues/1043), [#1044](https://github.com/writfold-dev/writfold/issues/1044), [#1045](https://github.com/writfold-dev/writfold/issues/1045), [#1048](https://github.com/writfold-dev/writfold/issues/1048), [#1050](https://github.com/writfold-dev/writfold/issues/1050)).
+- **The prompt has a shell's editing keys.** Ctrl+A, E, B, F, W, U, K and Y, Alt+B, F, D and Backspace, Ctrl+Left and Right, and a new line by Ctrl+J or `\` then Enter. Ctrl+D deletes under the cursor. A long line wraps at a word. Home and End now go to the ends of the line, not of the whole prompt ([#917](https://github.com/writfold-dev/writfold/issues/917)).
+- A model may be written with its provider, as in `openai/gpt-6.3-astra`, wherever you name one. The bare name means the same. A key is sent only to its own provider's address, or for an API key the one `OPENAI_BASE_URL` names ([#1119](https://github.com/writfold-dev/writfold/issues/1119)).
+- `changes unknown` names its cause and a next step, and a `search` that stops early names the folder it was in ([#1065](https://github.com/writfold-dev/writfold/issues/1065)).
+- `/usage` gives the hour of a saved reset that expires within a week ([#1146](https://github.com/writfold-dev/writfold/issues/1146)).
+- `--demo` shows what a session looks like today: folder, branch, context meter, plan left and three children on their own models. All of it is made up ([#1148](https://github.com/writfold-dev/writfold/issues/1148)).
+
+### Fixed
+
+- **A command that was stopped, or timed out, can no longer hang the session** ([#1206](https://github.com/writfold-dev/writfold/issues/1206)). The call returns within two seconds of the bound. If a process still keeps its output open, the result says so and gives its number. What an ended command left running in its group is stopped two seconds later.
+- **fix: closing the terminal ends the session, also under `nohup`.** It could spin at a full processor core and leave the command it was running going ([#1178](https://github.com/writfold-dev/writfold/issues/1178)).
+- **fix: the children of one response share the model requests left.** The first child took them all and later ones started with none. Each now gets an equal share, at most 20, the parent keeps at least one, and a spawn that would get none is refused. `spawn` takes `requests` for a child that needs more ([#525](https://github.com/writfold-dev/writfold/issues/525)).
+- **fix: a stopped turn says what its children did.** A stopped child is named, with how many calls it made and `read agent:N` to see them. A report it had already made is its result ([#1064](https://github.com/writfold-dev/writfold/issues/1064)).
+- **fix: a finished call no longer says it is running.** Each call shows how it ended as soon as it ends ([#1171](https://github.com/writfold-dev/writfold/issues/1171)).
+- **fix: the output pager (Ctrl+O) could keep missing the last lines of a turn** until you pressed a key.
+- **Builds in the sandbox work with more setups.** A shown cargo registry is enough for `cargo build --offline` without `~/.cargo` and its tokens, a toolchain with its own compiler can link, and a program that loads libraries from beside its folder starts ([#1062](https://github.com/writfold-dev/writfold/issues/1062)).
+- **fix: a long command is no longer dim from the middle of its first row.** A command that wrapped was dimmed from the last `)` of the first row on, and plain again below. It is now drawn in one tone, and only what follows the command is dim ([#1308](https://github.com/writfold-dev/writfold/issues/1308)).
+- **fix: a double or triple click is no longer missed on a busy machine** ([#1143](https://github.com/writfold-dev/writfold/issues/1143)).
+- **fix: an `http` base address could pass for one on this machine.** `http://localhost:1@example.com` was read as `localhost`, so a key would have gone unencrypted to `example.com`. Only your own environment could set such an address ([#1119](https://github.com/writfold-dev/writfold/issues/1119)).
 
 ## v0.6.0-dev.90.5
 

@@ -7,6 +7,11 @@ and returned once at the child's end; spawn depth is one less at every
 spawn; live children are bounded. A spent budget refuses the next request,
 so the turn machine is never given a `Request`. Limits are numbers in the
 host's words: fuel is a 64-bit count, depth and live children are 8-bit.
+
+The spawns of one response share what the parent has. The share is fixed
+when the response arrives, so which of them is carried out first changes
+nothing; the parent keeps one request to read the reports with; and a spawn
+that would be given none is refused.
 -/
 namespace Calculus.Budget
 
@@ -28,18 +33,28 @@ def root (fuel depth : Nat) : B := ⟨fuel, fuel, 0, depth, 0, false⟩
 
 /-- A spawn's answer. -/
 inductive Verdict where
-  | granted | noDepth | full | overflow
+  | granted | noDepth | full | overflow | noRequests
   deriving DecidableEq
 
-/-- Reserve a child's budget out of the parent's: at most what was asked and
-at most what the parent has left; a refusal changes nothing. -/
-def child (p : B) (asked maxLive : Nat) : B × B × Verdict :=
+/-- What each spawn of one response may be granted, of the `fuel` the
+parent held when the response arrived and the `together` spawns it asked
+for. A spawn that named no number counts the parent as one more sharer. -/
+def share (fuel together : Nat) (named : Bool) : Nat :=
+  if named then (fuel - 1) / max together 1 else (fuel - 1) / (together + 1)
+
+/-- Reserve a child's budget out of the parent's: at most what was asked, at
+most the response's share, and never the parent's last request; a refusal
+changes nothing. -/
+def child (p : B) (asked cap maxLive : Nat) : B × B × Verdict :=
   if p.depth = 0 then (p, root 0 0, .noDepth)
   else if maxLive ≤ p.live then (p, root 0 0, .full)
-  else if fuelLimit ≤ p.reserved + min asked p.fuel then (p, root 0 0, .overflow)
-  else ({ p with fuel := p.fuel - min asked p.fuel, reserved := p.reserved + min asked p.fuel,
+  else if min asked (min cap (p.fuel - 1)) = 0 then (p, root 0 0, .noRequests)
+  else if fuelLimit ≤ p.reserved + min asked (min cap (p.fuel - 1)) then (p, root 0 0, .overflow)
+  else ({ p with fuel := p.fuel - min asked (min cap (p.fuel - 1)),
+                 reserved := p.reserved + min asked (min cap (p.fuel - 1)),
                  live := p.live + 1 },
-        ⟨min asked p.fuel, min asked p.fuel, 0, p.depth - 1, 0, true⟩, .granted)
+        ⟨min asked (min cap (p.fuel - 1)), min asked (min cap (p.fuel - 1)), 0,
+          p.depth - 1, 0, true⟩, .granted)
 
 /-- One model request: refused with no fuel left. -/
 def spend (b : B) : B × Bool :=
@@ -55,9 +70,11 @@ def refund (p k : B) : B × B × Bool :=
 
 /-- A child's fuel is at most what was asked and at most what its parent had
 left, and its depth is one less than its parent's. -/
-theorem budget_narrow (p : B) (asked maxLive : Nat) (h : (child p asked maxLive).2.2 = .granted) :
-    (child p asked maxLive).2.1.fuel ≤ asked ∧ (child p asked maxLive).2.1.fuel ≤ p.fuel ∧
-    (child p asked maxLive).2.1.depth + 1 = p.depth := by
+theorem budget_narrow (p : B) (asked cap maxLive : Nat)
+    (h : (child p asked cap maxLive).2.2 = .granted) :
+    (child p asked cap maxLive).2.1.fuel ≤ asked ∧ (child p asked cap maxLive).2.1.fuel ≤ cap ∧
+    (child p asked cap maxLive).2.1.fuel ≤ p.fuel ∧
+    (child p asked cap maxLive).2.1.depth + 1 = p.depth := by
   unfold child at h ⊢
   repeat' split at h
   all_goals first | (simp at h; done) | skip
@@ -68,8 +85,9 @@ theorem budget_narrow (p : B) (asked maxLive : Nat) (h : (child p asked maxLive)
 /-- A spawn never gives the parent's account more than it held: its fuel
 plus what it reserves for live children is unchanged by a grant (and
 unchanged by a refusal). -/
-theorem reserve_conserved (p : B) (asked maxLive : Nat) :
-    (child p asked maxLive).1.fuel + (child p asked maxLive).1.reserved = p.fuel + p.reserved := by
+theorem reserve_conserved (p : B) (asked cap maxLive : Nat) :
+    (child p asked cap maxLive).1.fuel + (child p asked cap maxLive).1.reserved =
+      p.fuel + p.reserved := by
   unfold child
   repeat' split
   all_goals simp_all
@@ -104,21 +122,164 @@ theorem spent_never_requests (b : B) :
   split <;> simp_all <;> omega
 
 /-- A spawn at depth zero is refused and changes nothing. -/
-theorem depth_bounded (p : B) (asked maxLive : Nat) (h : p.depth = 0) :
-    (child p asked maxLive).2.2 = .noDepth ∧ (child p asked maxLive).1 = p := by
+theorem depth_bounded (p : B) (asked cap maxLive : Nat) (h : p.depth = 0) :
+    (child p asked cap maxLive).2.2 = .noDepth ∧ (child p asked cap maxLive).1 = p := by
   simp [child, h]
 
 /-- A spawn with the live-children limit reached is refused and changes
 nothing. -/
-theorem fanout_bounded (p : B) (asked maxLive : Nat) (h : maxLive ≤ p.live) (hd : p.depth ≠ 0) :
-    (child p asked maxLive).2.2 = .full ∧ (child p asked maxLive).1 = p := by
+theorem fanout_bounded (p : B) (asked cap maxLive : Nat) (h : maxLive ≤ p.live)
+    (hd : p.depth ≠ 0) :
+    (child p asked cap maxLive).2.2 = .full ∧ (child p asked cap maxLive).1 = p := by
   simp [child, hd, h]
 
 /-- A granted child holds no more than it was granted. -/
-theorem child_within_grant (p : B) (asked maxLive : Nat) :
-    (child p asked maxLive).2.1.fuel ≤ (child p asked maxLive).2.1.granted := by
+theorem child_within_grant (p : B) (asked cap maxLive : Nat) :
+    (child p asked cap maxLive).2.1.fuel ≤ (child p asked cap maxLive).2.1.granted := by
   unfold child
   repeat' split
   all_goals simp_all [root]
+
+/-- A granted child can make at least one request: none is started that
+would be refused its first. -/
+theorem granted_can_work (p : B) (asked cap maxLive : Nat)
+    (h : (child p asked cap maxLive).2.2 = .granted) :
+    1 ≤ (child p asked cap maxLive).2.1.fuel := by
+  unfold child at h ⊢
+  repeat' split at h
+  all_goals first | (simp at h; done) | skip
+  repeat' split
+  all_goals simp_all
+  all_goals omega
+
+/-- A spawn always leaves its parent at least one request. -/
+theorem parent_keeps_one (p : B) (asked cap maxLive : Nat)
+    (h : (child p asked cap maxLive).2.2 = .granted) :
+    1 ≤ (child p asked cap maxLive).1.fuel := by
+  unfold child at h ⊢
+  repeat' split at h
+  all_goals first | (simp at h; done) | skip
+  repeat' split
+  all_goals simp_all
+  all_goals omega
+
+/-! ## The spawns of one response -/
+
+/-- What one spawn of a response gets: what it asks, `(asked, named)`, at
+most its share. -/
+def amount (fuel together : Nat) (a : Nat × Bool) : Nat := min a.1 (share fuel together a.2)
+
+/-- The spawns of one response, carried out one after another: the parent,
+and what each child holds (none for a refused one). -/
+def spawnAll (p : B) (fuel together maxLive : Nat) : List (Nat × Bool) → B × List Nat
+  | [] => (p, [])
+  | a :: rest =>
+    let one := child p a.1 (share fuel together a.2) maxLive
+    let after := spawnAll one.1 fuel together maxLive rest
+    (after.1, one.2.1.fuel :: after.2)
+
+/-- A list of numbers, none above `c`, adds up to at most `c` for each. -/
+theorem sum_le_of_each (l : List Nat) (c : Nat) (h : ∀ x ∈ l, x ≤ c) : l.sum ≤ l.length * c := by
+  induction l with
+  | nil => simp
+  | cons x rest ih =>
+    have hx := h x (by simp)
+    have hr := ih (fun y hy => h y (by simp [hy]))
+    simp only [List.sum_cons, List.length_cons, Nat.succ_mul]
+    omega
+
+/-- All the spawns of a response together never take the parent's last
+request: what they are given adds up to less than it held. -/
+theorem shares_fit (fuel : Nat) (asks : List (Nat × Bool)) :
+    (asks.map (fun a => min a.1 (share fuel asks.length a.2))).sum ≤ fuel - 1 := by
+  have each : ∀ x ∈ asks.map (fun a => min a.1 (share fuel asks.length a.2)),
+      x ≤ (fuel - 1) / max asks.length 1 := by
+    intro x hx
+    obtain ⟨a, -, rfl⟩ := List.mem_map.mp hx
+    refine Nat.le_trans (Nat.min_le_right _ _) ?_
+    unfold share
+    split
+    · exact Nat.le_refl _
+    · exact Nat.div_le_div_left (by omega) (by omega)
+  refine Nat.le_trans (sum_le_of_each _ _ each) ?_
+  rw [List.length_map]
+  refine Nat.le_trans (Nat.mul_le_mul_right _ (Nat.le_max_left _ 1)) ?_
+  exact Nat.mul_div_le _ _
+
+/-- When no spawn of a response names a number, the parent keeps at least as
+much as any child it made in it. -/
+theorem parent_keeps_a_share (fuel : Nat) (asks : List (Nat × Bool)) (hf : 0 < fuel)
+    (unnamed : ∀ a ∈ asks, a.2 = false) :
+    ∀ g ∈ asks.map (fun a => min a.1 (share fuel asks.length a.2)),
+      g ≤ fuel - (asks.map (fun a => min a.1 (share fuel asks.length a.2))).sum := by
+  have each : ∀ x ∈ asks.map (fun a => min a.1 (share fuel asks.length a.2)),
+      x ≤ (fuel - 1) / (asks.length + 1) := by
+    intro x hx
+    obtain ⟨a, ha, rfl⟩ := List.mem_map.mp hx
+    refine Nat.le_trans (Nat.min_le_right _ _) ?_
+    simp [share, unnamed a ha]
+  intro g hg
+  have hg' := each g hg
+  have hs := sum_le_of_each _ _ each
+  rw [List.length_map] at hs
+  have hq : (asks.length + 1) * ((fuel - 1) / (asks.length + 1)) ≤ fuel - 1 := Nat.mul_div_le _ _
+  rw [Nat.succ_mul] at hq
+  omega
+
+/-- With room for them, every spawn of a response gets its own amount,
+whatever came before it. -/
+theorem spawn_all_amounts (fuel together maxLive : Nat) (asks : List (Nat × Bool)) (p : B)
+    (hd : p.depth ≠ 0) (hl : p.live + asks.length ≤ maxLive)
+    (hf : (asks.map (amount fuel together)).sum < p.fuel)
+    (ho : p.reserved + (asks.map (amount fuel together)).sum < fuelLimit) :
+    (spawnAll p fuel together maxLive asks).2 = asks.map (amount fuel together) := by
+  induction asks generalizing p with
+  | nil => rfl
+  | cons a rest ih =>
+    simp only [List.map_cons, List.sum_cons, List.length_cons] at hf ho hl ⊢
+    have hm : min a.1 (min (share fuel together a.2) (p.fuel - 1)) = amount fuel together a := by
+      unfold amount at hf ⊢
+      omega
+    have live : ¬maxLive ≤ p.live := by omega
+    by_cases h0 : amount fuel together a = 0
+    · have one : child p a.1 (share fuel together a.2) maxLive = (p, root 0 0, .noRequests) := by
+        simp [child, hd, live, hm, h0]
+      simp only [spawnAll, one]
+      rw [ih p hd (by omega) (by omega) (by omega), h0]
+      rfl
+    · have fits : ¬fuelLimit ≤ p.reserved + amount fuel together a := by omega
+      have one : child p a.1 (share fuel together a.2) maxLive =
+          ({ p with fuel := p.fuel - amount fuel together a,
+                    reserved := p.reserved + amount fuel together a, live := p.live + 1 },
+            ⟨amount fuel together a, amount fuel together a, 0, p.depth - 1, 0, true⟩,
+            .granted) := by
+        simp [child, hd, live, hm, h0, fits]
+      simp only [spawnAll, one]
+      rw [ih]
+      · exact hd
+      · show p.live + 1 + rest.length ≤ maxLive
+        omega
+      · show (rest.map (amount fuel together)).sum < p.fuel - amount fuel together a
+        omega
+      · show p.reserved + amount fuel together a + (rest.map (amount fuel together)).sum
+          < fuelLimit
+        omega
+
+/-- The order of a response's spawns does not matter: in either order each
+gets the same, so what is granted is only reordered. -/
+theorem order_does_not_matter (p : B) (maxLive : Nat) (asks other : List (Nat × Bool))
+    (same : asks.Perm other) (hd : p.depth ≠ 0) (hl : p.live + asks.length ≤ maxLive)
+    (hf : 0 < p.fuel) (ho : p.reserved + p.fuel ≤ fuelLimit) :
+    (spawnAll p p.fuel asks.length maxLive asks).2.Perm
+      (spawnAll p p.fuel asks.length maxLive other).2 := by
+  have fit : (asks.map (amount p.fuel asks.length)).sum ≤ p.fuel - 1 := shares_fit p.fuel asks
+  have perm := same.map (amount p.fuel asks.length)
+  have total : (other.map (amount p.fuel asks.length)).sum =
+      (asks.map (amount p.fuel asks.length)).sum := by
+    exact (List.Perm.sum_nat perm).symm
+  rw [spawn_all_amounts p.fuel asks.length maxLive asks p hd hl (by omega) (by omega),
+    spawn_all_amounts p.fuel asks.length maxLive other p hd (by rw [← same.length_eq]; exact hl)
+      (by omega) (by omega)]
+  exact perm
 
 end Calculus.Budget

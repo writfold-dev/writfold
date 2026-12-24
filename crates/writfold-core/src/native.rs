@@ -3,6 +3,7 @@
 use crate::guard::{self, Decision, Fact};
 use crate::site::{self, Basis, Posture};
 
+pub mod absent;
 pub mod approval;
 pub mod asked;
 pub mod attempt;
@@ -19,6 +20,7 @@ pub mod grants;
 pub mod instructions;
 pub mod mail;
 pub mod model;
+pub mod provider;
 pub mod receipt;
 pub mod report;
 pub mod retry;
