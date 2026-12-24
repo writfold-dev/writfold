@@ -129,9 +129,9 @@
   tones Plain:  |Good:●|Plain: low|Dim: in use|Faint: · |Accent:▼|Plain: |Strong:high|Dim: from the next request
   ascii   * low in use - v high from the next request
 ## 2 levels, 60, Words
-  Effort of gpt-6.3-astra · faster, cheaper to more thorough
-  tones Plain:  |Strong:Effort|Dim: of gpt-6.3-astra · faster, cheaper to more thorough
-  ascii   Effort of gpt-6.3-astra - faster, cheaper to more thorough
+  Effort of gpt-6.3-astra · faster, cheaper to more thorou…
+  tones Plain:  |Strong:Effort|Dim: of gpt-6.3-astra · faster, cheaper to more thorou|Faint:…
+  ascii   Effort of gpt-6.3-astra - faster, cheaper to more thorou~
   default  │ ●low [high]
   tones Plain:  |Dim:default|Plain:  |Faint:│|Plain: |Good:●|Dim:low|Plain: |Strong:[high]
   ascii   default  | *low [high]
@@ -234,9 +234,9 @@
   tones Plain:  |Good:●|Plain: low|Dim: in use|Faint: · |Accent:▼|Plain: |Strong:medium|Dim: from the next request
   ascii   * low in use - v medium from the next request
 ## 3 levels, 60, Words
-  Effort of gpt-6.3-astra · faster, cheaper to more thorough
-  tones Plain:  |Strong:Effort|Dim: of gpt-6.3-astra · faster, cheaper to more thorough
-  ascii   Effort of gpt-6.3-astra - faster, cheaper to more thorough
+  Effort of gpt-6.3-astra · faster, cheaper to more thorou…
+  tones Plain:  |Strong:Effort|Dim: of gpt-6.3-astra · faster, cheaper to more thorou|Faint:…
+  ascii   Effort of gpt-6.3-astra - faster, cheaper to more thorou~
   default  │ ●low [medium] high 
   tones Plain:  |Dim:default|Plain:  |Faint:│|Plain: |Good:●|Dim:low|Plain: |Strong:[medium]|Plain: |Dim:high|Plain: 
   ascii   default  | *low [medium] high 
@@ -339,9 +339,9 @@
   tones Plain:  |Good:●|Plain: low|Dim: in use|Faint: · |Accent:▼|Plain: |Strong:medium|Dim: from the next request
   ascii   * low in use - v medium from the next request
 ## 5 levels, 60, Words
-  Effort of gpt-6.3-astra · faster, cheaper to more thorough
-  tones Plain:  |Strong:Effort|Dim: of gpt-6.3-astra · faster, cheaper to more thorough
-  ascii   Effort of gpt-6.3-astra - faster, cheaper to more thorough
+  Effort of gpt-6.3-astra · faster, cheaper to more thorou…
+  tones Plain:  |Strong:Effort|Dim: of gpt-6.3-astra · faster, cheaper to more thorou|Faint:…
+  ascii   Effort of gpt-6.3-astra - faster, cheaper to more thorou~
   default  │ ●low [medium] high  xhigh  max 
   tones Plain:  |Dim:default|Plain:  |Faint:│|Plain: |Good:●|Dim:low|Plain: |Strong:[medium]|Plain: |Dim:high|Plain:  |Dim:xhigh|Plain:  |Dim:max|Plain: 
   ascii   default  | *low [medium] high  xhigh  max 
@@ -444,9 +444,9 @@
   tones Plain:  |Good:●|Plain: none|Dim: in use|Faint: · |Accent:▼|Plain: |Strong:low|Dim: from the next request
   ascii   * none in use - v low from the next request
 ## 6 levels, 60, Words
-  Effort of gpt-6.3-astra · faster, cheaper to more thorough
-  tones Plain:  |Strong:Effort|Dim: of gpt-6.3-astra · faster, cheaper to more thorough
-  ascii   Effort of gpt-6.3-astra - faster, cheaper to more thorough
+  Effort of gpt-6.3-astra · faster, cheaper to more thorou…
+  tones Plain:  |Strong:Effort|Dim: of gpt-6.3-astra · faster, cheaper to more thorou|Faint:…
+  ascii   Effort of gpt-6.3-astra - faster, cheaper to more thorou~
   default  │ ●none [low] medium  high  xhigh  max 
   tones Plain:  |Dim:default|Plain:  |Faint:│|Plain: |Good:●|Dim:none|Plain: |Strong:[low]|Plain: |Dim:medium|Plain:  |Dim:high|Plain:  |Dim:xhigh|Plain:  |Dim:max|Plain: 
   ascii   default  | *none [low] medium  high  xhigh  max 
@@ -549,9 +549,9 @@
   tones Plain:  |Good:●|Plain: none|Dim: in use|Faint: · |Accent:▼|Plain: |Strong:minimal|Dim: from the next request
   ascii   * none in use - v minimal from the next request
 ## 7 levels, 60, Words
-  Effort of gpt-6.3-astra · faster, cheaper to more thorough
-  tones Plain:  |Strong:Effort|Dim: of gpt-6.3-astra · faster, cheaper to more thorough
-  ascii   Effort of gpt-6.3-astra - faster, cheaper to more thorough
+  Effort of gpt-6.3-astra · faster, cheaper to more thorou…
+  tones Plain:  |Strong:Effort|Dim: of gpt-6.3-astra · faster, cheaper to more thorou|Faint:…
+  ascii   Effort of gpt-6.3-astra - faster, cheaper to more thorou~
   default  │ ●none [minimal] low  medium  high  xhigh  max 
   tones Plain:  |Dim:default|Plain:  |Faint:│|Plain: |Good:●|Dim:none|Plain: |Strong:[minimal]|Plain: |Dim:low|Plain:  |Dim:medium|Plain:  |Dim:high|Plain:  |Dim:xhigh|Plain:  |Dim:max|Plain: 
   ascii   default  | *none [minimal] low  medium  high  xhigh  max 
