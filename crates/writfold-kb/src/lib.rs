@@ -33,6 +33,7 @@ pub mod hook;
 pub mod index;
 pub mod init;
 pub mod layout;
+mod look;
 pub mod matching;
 pub mod model;
 pub mod observe;
@@ -82,24 +83,64 @@ pub fn run(request: &Request) -> Result<Output> {
 /// [`run`] for a session (`$WRITFOLD_SESSION`, read by the binary): its
 /// own current-run pointer is read first and written with the others.
 pub fn run_as(request: &Request, session: Option<&str>) -> Result<Output> {
-    seated(request, session, false)
+    let look = match only_reads(&request.verb) {
+        true => look::SharedLook::for_reading_command(),
+        false => look::SharedLook::default(),
+    };
+    seated(request, session, (false, look))
 }
 
 /// [`run`] for a hook: it waits [`index::busy::BRIEF_WAIT`] for a builder
 /// of the index, builds none itself and repairs none, since a hook has
 /// seconds and a build may take longer. What it could not read it says
 /// ([`index::busy::why`]).
-pub(crate) fn run_hook(request: &Request) -> Result<Output> {
-    seated(request, None, true)
+pub(crate) fn run_hook(request: &Request, look: &look::SharedLook) -> Result<Output> {
+    seated(request, None, (true, look.clone()))
 }
 
-fn seated(request: &Request, session: Option<&str>, hook: bool) -> Result<Output> {
+/// [`run`] as a part of a command that only reads, which has seen what
+/// `look` holds (#1228).
+pub(crate) fn run_seeing(request: &Request, look: &look::SharedLook) -> Result<Output> {
+    seated(request, None, (false, look.clone()))
+}
+
+/// The verbs that write nothing into a tree they look at, so one
+/// observation serves all their parts (#1228). A verb not named here asks
+/// Git every time.
+fn only_reads(verb: &Verb) -> bool {
+    matches!(
+        verb,
+        Verb::Find { .. }
+            | Verb::Why { .. }
+            | Verb::Brief { .. }
+            | Verb::Context { .. }
+            | Verb::Status { .. }
+            | Verb::Resume { .. }
+            | Verb::Packet { .. }
+            | Verb::Impact { .. }
+            | Verb::Uses { .. }
+            | Verb::Timeline { .. }
+            | Verb::Path { .. }
+            | Verb::Runs { .. }
+            | Verb::Check { .. }
+            | Verb::Guard(guard::GuardVerb::Status)
+            | Verb::Gate(gate::GateVerb::Status { .. })
+            | Verb::Plan(plan::PlanVerb::Status { .. })
+    )
+}
+
+fn seated(
+    request: &Request,
+    session: Option<&str>,
+    (hook, look): (bool, look::SharedLook),
+) -> Result<Output> {
     if let Verb::Init(init) = &request.verb {
         return init::execute(init, &request.cwd, request.json);
     }
     let mut ws = workspace::discover(request.kb.as_deref(), &request.cwd)?;
     ws.seat.session = seat::session_id(session);
     ws.hook = hook;
+    ws.look = look;
     let now = request.now.unwrap_or_else(time::now);
     let (first, reads) = match routed(&ws, request, now) {
         Some(done) => (done, false),
@@ -173,6 +214,7 @@ fn read(
             drawn: None,
         });
     }
+    recover::counted(&session, &request.verb)?;
     let (mut answer, name, args) = answer(&session, request)?;
     answer
         .notes

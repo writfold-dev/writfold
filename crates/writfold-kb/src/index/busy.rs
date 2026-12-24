@@ -81,16 +81,44 @@ pub fn missing_row(table: &str) -> rusqlite::Error {
     )
 }
 
+/// How an [`uneven`] error begins.
+const UNEVEN: &str = "the index's tables hold different numbers of rows";
+
+/// Every file with full text has one row of `names`, one of `fts` and one of
+/// `tri`. A row lost from one of them leaves answers that look complete and
+/// are not (#1263): `find` and `why` do not meet the row that is not there,
+/// and a refresh may leave old text behind. So a reading command counts them
+/// before it answers from the stored index, in one statement and so of one state of the file,
+/// from the tables FTS5 keeps one row per entry in: counting `fts` itself
+/// reads all its text. A row with other text is for `index check`.
+pub fn uneven(conn: &Connection) -> rusqlite::Result<()> {
+    let (names, words, grams): (i64, i64, i64) = conn.query_row(
+        "SELECT (SELECT count(*) FROM names), (SELECT count(*) FROM fts_docsize), \
+         (SELECT count(*) FROM tri_docsize)",
+        [],
+        |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)),
+    )?;
+    if names == words && words == grams {
+        return Ok(());
+    }
+    Err(rusqlite::Error::SqliteFailure(
+        rusqlite::ffi::Error::new(rusqlite::ffi::SQLITE_CORRUPT),
+        Some(format!("{UNEVEN}: names={names} fts={words} tri={grams}")),
+    ))
+}
+
 /// Whether the error says that tables of the index disagree with each
 /// other: a row that a match names is missing ([`missing_row`], raised by
-/// us), or FTS5 found its own tables at odds (`SQLITE_CORRUPT_VTAB`).
+/// us), the tables are [`uneven`], or FTS5 found its own tables at odds (`SQLITE_CORRUPT_VTAB`).
 /// Each table can be sound in itself then, so SQLite's check of the file
 /// may pass over it.
 pub fn disagrees(error: &rusqlite::Error) -> bool {
     matches!(error, rusqlite::Error::SqliteFailure(failure, said)
-        if failure.extended_code == rusqlite::ffi::SQLITE_CORRUPT_VTAB
-            || (failure.code == ErrorCode::DatabaseCorrupt
-                && said.as_deref().is_some_and(|said| said.starts_with(MISSING_ROW))))
+    if failure.extended_code == rusqlite::ffi::SQLITE_CORRUPT_VTAB
+        || (failure.code == ErrorCode::DatabaseCorrupt
+            && said.as_deref().is_some_and(|said| {
+                said.starts_with(MISSING_ROW) || said.starts_with(UNEVEN)
+            })))
 }
 
 fn absent(message: &str) -> bool {

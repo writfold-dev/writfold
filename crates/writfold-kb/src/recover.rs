@@ -26,6 +26,7 @@
 //!    names `index rebuild`, and nothing more is rebuilt.
 use crate::error::{KbError, Result};
 use crate::guard::GuardVerb;
+use crate::session::Session;
 use crate::workspace::{GitTool, Workspace};
 use crate::{Output, Request, Verb, index, read, routed};
 
@@ -33,6 +34,18 @@ use crate::{Output, Request, Verb, index, read, routed};
 /// Git has no stored index: its own is built by every command.
 pub(crate) fn damaged(ws: &Workspace, error: &KbError) -> bool {
     ws.repo.is_some() && matches!(error, KbError::Sqlite(e) if index::busy::damaged(e))
+}
+
+/// Before a reading command answers from the stored index: its full-text
+/// tables and its table of names hold as many rows each, else it is damaged
+/// ([`index::busy::uneven`], #1263). `index verify` and `index check` compare
+/// for themselves and say where; a hook rebuilds nothing, so it does not look.
+pub(crate) fn counted(session: &Session<'_>, verb: &Verb) -> Result<()> {
+    let compares = matches!(verb, Verb::IndexVerify | Verb::IndexCheck);
+    if session.file.is_some() && !session.ws.hook && !compares {
+        index::busy::uneven(&session.conn)?;
+    }
+    Ok(())
 }
 
 /// Whether running the verb once more repeats nothing: it writes no file

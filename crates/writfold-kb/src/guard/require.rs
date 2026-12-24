@@ -338,7 +338,8 @@ fn gather(session: &Session<'_>, place: &Place, rules: &[&Rule], who: &Who) -> F
         facts.declared = Some(scope::declared_fact(&session.ws.root, s));
     }
     if wants(|q| matches!(q, Require::Published)) {
-        facts.published = session.ws.repo.as_ref().map(crate::published::read);
+        facts.published =
+            (session.ws.repo.as_ref()).map(|repo| crate::published::read(repo, &session.ws.look));
     }
     if wants(|q| matches!(q, Require::Saw(..) | Require::CheckpointFresh)) {
         let at = match place {
