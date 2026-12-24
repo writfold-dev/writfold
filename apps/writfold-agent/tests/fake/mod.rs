@@ -1,4 +1,5 @@
 //! A fake Responses API for the tests that drive a whole session.
+#![allow(dead_code, reason = "each test uses what it needs")]
 use std::{
     io::{Read, Write},
     net::TcpListener,
@@ -8,7 +9,6 @@ type TestResult<T = ()> = Result<T, Box<dyn std::error::Error>>;
 
 pub type Seen = std::sync::Arc<std::sync::Mutex<Vec<String>>>;
 
-#[allow(dead_code, reason = "each test uses what it needs")]
 pub fn serve(streams: Vec<String>) -> TestResult<(String, Seen)> {
     serve_with(streams, || {})
 }

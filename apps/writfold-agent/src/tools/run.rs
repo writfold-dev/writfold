@@ -259,13 +259,7 @@ impl Tool for Run {
         let cut = matches!(ended, Ended::Cancelled);
         let observed = self.attributed(mounts, (&before, cached), beside, cut, call.id);
         if !open && matches!(ended, Ended::Exited(Some(code)) if code != 0) {
-            text.push_str(barred::browser(&text));
-            text.push_str(&barred::no_sign_in(words.as_deref(), &roots));
-            text.push_str(crate::roots::only_the_registry(&roots, &text).unwrap_or_default());
-            if let Some(unloaded) = barred::unloaded(&text) {
-                let note = barred::library(call.id, unloaded, &self.roots);
-                text.push_str(&note);
-            }
+            self.why_it_failed(call, words.as_deref(), &roots, &mut text);
         }
         self.roots_note(&mut text);
         self.lost_note(&mut text);
@@ -279,6 +273,23 @@ impl Tool for Run {
 }
 
 impl Run {
+    /// What a contained command that failed may have met in the sandbox.
+    fn why_it_failed(
+        &self,
+        call: &Call,
+        words: Option<&[String]>,
+        roots: &crate::roots::Roots,
+        text: &mut String,
+    ) {
+        text.push_str(barred::browser(text));
+        text.push_str(&barred::no_sign_in(words, roots));
+        text.push_str(crate::roots::only_the_registry(roots, text).unwrap_or_default());
+        if let Some(unloaded) = barred::unloaded(text) {
+            let note = barred::library(call.id, unloaded, &self.roots);
+            text.push_str(&note);
+        }
+    }
+
     /// What the tool roots did or did not do, when it matters.
     fn roots_note(&self, text: &mut String) {
         let roots = self.roots.now();
