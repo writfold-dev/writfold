@@ -416,14 +416,44 @@ class FullSet(unittest.TestCase):
             self.assertIn("milestone", owed(end=True))
             self.assertIsNone(owed(full=True, end=True))
             out.mkdir()
-            (out / cut_mod.FULL_PENDING).write_text("c1\n")
-            self.assertIn("has not passed", owed())
-            self.assertIsNone(owed(full=True))
-            (out / cut_mod.FULL_PENDING).unlink()
+
+            def full_run(script: str) -> int:
+                with mock.patch.object(cut_mod.sys, "stdout", io.TextIOWrapper(io.BytesIO())):
+                    return cut_mod.full_run(["sh", "-c", script], root, out, dict(os.environ))
+
+            note = lambda: cut_mod.full_note(root, out)
+            # Stopped, or broken from outside: a full run is owed, and a ship
+            # cut goes on.
+            for script in ("echo 'FAIL m: expected [\'T\'] to fail, got []'; exit 1",
+                           "echo 'FAIL m: errors outside the theorem files: [\'x\']'; exit 1",
+                           "echo 'FAIL m: a step ran past its 600 s limit'; exit 1", "kill -9 $$"):
+                self.assertNotEqual(full_run(script), 0)
+                self.assertIsNone(owed(), script)
+                self.assertIn("is owed since 20", note())
+            first = (out / cut_mod.FULL_OWED).read_text()
+            full_run("exit 1")
+            self.assertEqual((out / cut_mod.FULL_OWED).read_text(), first)
+            self.assertIn(f"0 of {cut_mod.FULL_EVERY}", note())
+            # A verdict on a mutant blocks, even when the run is then killed.
+            for line in ("FAIL m-1: the proofs still build against the mutated kernel",
+                         "FAIL core m: the calculus still builds against the mutation",
+                         "FAIL m: unexpected failing theorems [\'T\']",
+                         "FAIL core m: expected [\'T\'] to fail, got [\'U\']"):
+                full_run(f'printf "%s\\n" "{line}" >&2; kill -9 $$')
+                self.assertIn("surviving or inexact", owed(), line)
+                self.assertIsNone(owed(full=True))
+                full_run("exit 1")  # an interrupted rerun does not lift it
+                self.assertIn("surviving or inexact", owed(), line)
+                self.assertEqual(full_run("true"), 0)
+                self.assertIsNone(owed())
+                self.assertIsNone(note())
             for number in range(3, 3 + cut_mod.FULL_EVERY):
                 self.assertIsNone(owed(), number)
                 self.release(root, "ship", number)
             self.assertIn("limit", owed())
+            full_run("exit 1")  # an owed run does not lift the limit
+            self.assertIn("limit", owed())
+            full_run("true")
             self.release(root, "full", 50)
             self.assertIsNone(owed())
 

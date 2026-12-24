@@ -12,6 +12,8 @@ The entries are generated from proofs/mutants.py, never edited by hand.
 
     python3 scripts/claims_mutants.py --write   rewrite the generated part
     python3 scripts/claims_mutants.py --check   fail on a missing, extra or changed entry
+
+After a merge that brought mutants: `--write`, and commit claims.toml.
 """
 from __future__ import annotations
 
@@ -69,7 +71,10 @@ def problems(text: str, mutants) -> list[str]:
 def rewrite(text: str, mutants) -> str:
     head, part, tail = split(text)
     if not part:
-        head = head.rstrip("\n") + "\n\n"
+        # Before the claims, which are added at the end of the file: the two
+        # then merge without a conflict.
+        head, claim, tail = text.partition("[[claim]]")
+        head, tail = head.rstrip("\n") + "\n\n", "\n" + claim + tail
     return head + render(mutants) + tail
 
 

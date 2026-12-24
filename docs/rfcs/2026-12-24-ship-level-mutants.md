@@ -65,7 +65,9 @@ in `proofs/claims.toml` without `direct`. So `scripts/claims_mutants.py`
 writes one such entry per kernel mutant, from `proofs/mutants.py`, into a
 marked part of `claims.toml`. tauten has no include for a second file. The
 entries are never edited by hand: quality, the preflight, the claims step and
-the release tests fail on a missing, extra or changed one. `mutants.py` still
+the release tests fail on a missing, extra or changed one. After a merge that
+brought mutants, one command and a commit:
+`python3 scripts/claims_mutants.py --write`. `mutants.py` still
 applies the mutants and refuses any unnamed failing theorem.
 
 The change cannot be made in `mutants.py`: it runs what tauten asks, and a
@@ -88,10 +90,14 @@ does not meet the full level. The wording is in
   dev release has a GitHub milestone of its own);
 - when no full record is in HEAD's history, or 10 releases recorded at ship
   level already follow the last one (`FULL_EVERY`);
-- while `full-run-not-passed` is in the release output directory. A full
-  claims run writes it before the gate and removes it when it passes, so a
-  carried mutant found inexact, like any other failure, blocks the next
-  release until a full run passes.
+- while `full-run-failed` is in the release output directory: a full claims
+  run writes it when a mutant survives or breaks other theorems than it names.
+
+A full run that was only stopped, or broke for an outside reason (a reboot, a
+full disk, a timeout, a build that failed with no theorem failing), blocks
+nothing: an urgent fix does not wait for it. It leaves `full-run-owed`, the cut
+says a full run is owed and since when, and the limit of 10 still counts. Only
+a full run that passes removes either file.
 
 A full record is one at the full level whose every result was observed at its
 commit. A full cut does not reuse a ship record of the same tree.
@@ -147,7 +153,8 @@ budget covers it, and the drift check does not read it.
 ## Not done
 
 A tauten switch in `[gate]` that leaves the cone out at ship level, so that
-the generated entries can go.
+the generated entries can go
+([tauten#197](https://github.com/tauten-dev/tauten/issues/197)).
 
 ## Decision log
 

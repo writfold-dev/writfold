@@ -658,9 +658,52 @@ def changed_files(root: Path) -> set[str]:
 # ship-level run carries the kills a change cannot have moved; every mutant is
 # run again, exactness included, at least this often.
 FULL_EVERY = 10
-# In the release output directory while a full claims run has not passed: one
-# that failed, or was stopped, leaves only a full release possible.
-FULL_PENDING = "full-run-not-passed"
+# Two marks in the release output directory, removed only by a full claims run
+# that passes. FULL_OWED: one was started and has not passed (stopped, or broke
+# for an outside reason); a cut says so and goes on. FULL_FAILED: a mutant
+# survived or was inexact; only a full release is possible.
+FULL_OWED = "full-run-owed"
+FULL_FAILED = "full-run-failed"
+# The lines of proofs/mutants.py and laws/core_mutants.py that are a verdict on a
+# mutant. A build that broke with no failing theorem ("got []"), errors outside
+# the theorem files, a timeout or a killed run are not one.
+VERDICT = re.compile(r"^FAIL (?:core )?[\w-]+: (?:the (?:proofs|calculus) still builds? |unexpected failing theorems "
+                     r"|expected \[.*\] to fail, got \[.+\])")
+
+
+def full_run(argv: list[str], root: Path, out: Path, env: dict) -> int:
+    """Run the full claims command `argv`, passing its output through and
+    keeping the two marks."""
+    head = subprocess.run(["git", "rev-parse", "HEAD"], cwd=root, capture_output=True, text=True,
+                          check=True).stdout.strip()
+    out.mkdir(parents=True, exist_ok=True)
+    owed, failed = out / FULL_OWED, out / FULL_FAILED
+    if not owed.exists():  # the oldest run that never passed says since when
+        owed.write_text(f"{datetime.datetime.now(datetime.timezone.utc):%Y-%m-%dT%H:%MZ} {head}\n")
+    sys.stdout.flush()
+    with subprocess.Popen(argv, cwd=root, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT) as process:
+        for line in process.stdout:
+            sys.stdout.buffer.write(line)
+            sys.stdout.buffer.flush()
+            text = line.decode(errors="replace").rstrip()
+            if VERDICT.match(text):  # written at once: the run may not end
+                with failed.open("a") as mark:
+                    mark.write(f"{head[:12]} {text}\n")
+    if process.returncode == 0:
+        owed.unlink(missing_ok=True)
+        failed.unlink(missing_ok=True)
+    return process.returncode
+
+
+def full_note(root: Path, out: Path) -> str | None:
+    """What a ship-level cut says while a full run is owed."""
+    try:
+        since, commit = (out / FULL_OWED).read_text().split()
+    except (OSError, ValueError):
+        return None
+    count = releases_since_full(root)
+    return (f"a full claims run is owed since {since} (started at {commit[:12]}, not finished); "
+            f"{count} of {FULL_EVERY} ship-level releases since the last full record")
 
 
 def is_full(record: str | None) -> bool:
@@ -698,9 +741,9 @@ def full_owed(root: Path, out: Path, version: str, full: bool, milestone_end: bo
         return f"v{version} is a stable tag: cut it with --full"
     if milestone_end:
         return "the last release of a milestone takes the full set: cut it with --full"
-    if (out / FULL_PENDING).exists():
-        return (f"a full claims run has not passed ({out / FULL_PENDING}): a mutant it found inexact blocks "
-                "the next release; fix it and cut with --full")
+    if (out / FULL_FAILED).exists():
+        return (f"a full claims run found a mutant surviving or inexact ({out / FULL_FAILED}): fix it and "
+                "cut with --full")
     since = releases_since_full(root)
     if since is None:
         return "no full claims record is in HEAD's history: cut with --full"
