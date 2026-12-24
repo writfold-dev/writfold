@@ -25,7 +25,7 @@ def journaledOf : native.absent.Journaled → Calculus.Absent.Journaled
 
 def askedOf (a : native.absent.Asked) : Calculus.Absent.Asked := ⟨a.write, a.resume⟩
 
-def foundOf (f : native.absent.Found) : Calculus.Absent.Found :=
+def foundSeatOf (f : native.absent.Found) : Calculus.Absent.Found :=
   ⟨f.had_operator, f.nested, f.others_open, f.plan, f.plan_allowed⟩
 
 def whyOf : native.absent.Why → Calculus.Absent.Why
@@ -63,11 +63,11 @@ theorem absent_had_operator_implements (sat : native.absent.Sat) :
 
 theorem absent_start_implements (asked : native.absent.Asked) (found : native.absent.Found) :
     native.absent.start asked found ⦃ started =>
-      startOf started = Calculus.Absent.start (askedOf asked) (foundOf found) ⦄ := by
+      startOf started = Calculus.Absent.start (askedOf asked) (foundSeatOf found) ⦄ := by
   obtain ⟨w, r⟩ := asked
   obtain ⟨h, n, o, p, a⟩ := found
   cases w <;> cases r <;> cases h <;> cases n <;> cases o <;> cases p <;> cases a <;>
-    simp [native.absent.start, WP.spec_ok, startOf, whyOf, askedOf, foundOf,
+    simp [native.absent.start, WP.spec_ok, startOf, whyOf, askedOf, foundSeatOf,
       Calculus.Absent.start]
 
 theorem absent_counts_implements (operator : Bool) (giver : native.absent.Giver) :

@@ -324,7 +324,7 @@ why = "what an invocation asks, read from its flags; askedOf keeps both fields"
 
 [[local]]
 type = "native.absent.Found"
-why = "what the host found before the start; foundOf keeps every field"
+why = "what the host found before the start; foundSeatOf keeps every field"
 
 [[local]]
 type = "native.absent.Why"
