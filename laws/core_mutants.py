@@ -539,7 +539,7 @@ CORE_MUTANTS = (
                "parent.network", ("Calculus.Approval.child_cover_narrows",)),
     CoreMutant("run-law-uncontained-judged", "Run.lean",
                "  if contained then attribution changes complete write else besides changes complete",
-               "  attribution changes complete write", ("Calculus.Run.uncontained_never_violates", "Calculus.Run.uncontained_never_owns", "Calculus.Run.uncontained_sets_nothing_aside", "Calculus.Run.clean_needs_complete", "Calculus.Run.elsewhere_never_counted")),
+               "  attribution changes complete write", ("Calculus.Run.clean_needs_complete", "Calculus.Run.elsewhere_never_counted", "Calculus.Run.uncontained_never_owns", "Calculus.Run.uncontained_never_violates", "Calculus.Run.uncontained_sets_nothing_aside", "Calculus.Run.work_reserved")),
     CoreMutant("run-law-contained-not-judged", "Run.lean",
                "  if contained then attribution changes complete write else besides changes complete",
                "  besides changes complete", ("Calculus.Run.contained_is_judged", "Calculus.Run.clean_needs_complete", "Calculus.Run.contained_readonly_never_violates", "Calculus.Run.contained_reserved_set_aside", "Calculus.Run.elsewhere_never_counted", "Calculus.Run.violation_survives_gap")),
