@@ -43,9 +43,39 @@ A file in a format outside its row is not half-read. Core's parser refuses it wi
 
 ## Driven by another program
 
-A turn run with `--prompt` has no operator. **It only reads, unless `--write`
-is given** ([#1074](https://github.com/writfold-dev/writfold/issues/1074)). This
-is what the turn is granted, not a request in the prompt:
+A script or another agent can run one turn with no terminal
+([#1073](https://github.com/writfold-dev/writfold/issues/1073)). Run it in the
+project's folder.
+
+```sh
+writfold --session review-retry-1 --prompt "Review the uncommitted change in this work tree. Read it with git diff HEAD."
+writfold --resume review-retry-1 --prompt "Which test would show the first fault?"
+writfold --session review-retry-1 --prompt /usage
+```
+
+- **A session.** Without `--session` each turn is a new session, and its ID is
+  not printed. To go on, name it yourself: letters, digits, `-`, `_` and `.`,
+  at most 128, not starting with a dot. Take a new name for each subject, since a name used before goes
+  on with that session. `--resume` with no name takes the last session no
+  person opened, which may be another program's.
+- **The answer** is on standard output, not set apart yet: one row for each
+  call, the model's words, and a line `status:`. A turn that goes on with a
+  session first says `resumed` and prints the conversation so far: the new
+  answer is after the last line that begins with `❯`, which is your prompt.
+- **The third command** prints what the session used. It sends nothing.
+
+| Exit code | Means |
+|---|---|
+| 0 | settled |
+| 2 | not started: a person's session, a journal it cannot read, several open runs and none current, and the like |
+| 3 | unsettled: a stop still owed something |
+| 4 | held or declined |
+| 8 | settled, but a change was refused for want of `--write`; the last line says how many calls |
+| 1 | anything else: it failed or was interrupted |
+
+**The turn only reads, unless `--write` is given**
+([#1074](https://github.com/writfold-dev/writfold/issues/1074)). This is what
+the turn is granted, not a request in the prompt:
 
 - Without `--write`: reading, searching, the `kb` verbs that read, skills and
   commands that do not write. An edit, a command that writes or asks to leave
@@ -54,11 +84,29 @@ is what the turn is granted, not a request in the prompt:
   started in. It starts only while no other session of that tree is open. The
   next turn does not inherit it.
 - With and without: no child agent, no mail, no `gate run`, and nothing written
-  in the KB by `kb`. A call that would ask you is refused.
-- It does not start inside a command of a session here. A shell of Claude Code is not one.
+  in the KB by `kb`.
 
-A turn that was refused a change for want of `--write` says so on its last line
-and exits 8.
+**No operator is there.**
+
+- A call that would ask is refused, and the row says `none without an
+  operator`: the network, a folder outside the work tree and the like.
+- A program goes on only with a session no person opened, and no approval a
+  person gave counts ([earlier sessions](#earlier-sessions)). Once a person
+  opens a program's session, no program goes on with it.
+- A question the model asks is answered `unanswered: no operator`.
+- What your own harness file says `held` goes ahead, within what the turn is
+  granted.
+- It does not start inside a command of a session here. A shell of Claude
+  Code is not one.
+
+A turn has at most 100 model requests and no limit of time: set one of your own.
+It uses your sign-in (your API key or your ChatGPT plan), and what the model
+reads goes to the provider. It joins the run that is current in the work tree.
+It reads your KB (`~/kb` unless the project names another); where there is none
+yet, the first turn makes it, and a run in it, also without `--write`.
+
+For Claude Code, the [Writfold plugin](install.md) has a skill,
+`writfold:second-opinion`, that says when to ask and how.
 
 ## A scripted session
 

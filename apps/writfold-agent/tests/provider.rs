@@ -281,6 +281,77 @@ fn usage_of_a_persons_session_is_read_and_nothing_is_written() -> TestResult {
     Ok(())
 }
 
+/// The `writfold` lines of the shell blocks in `doc`.
+fn shown(doc: &str) -> Vec<&str> {
+    let mut inside = false;
+    let mut lines = Vec::new();
+    for line in doc.lines() {
+        if line.starts_with("```") {
+            inside = line == "```sh";
+        } else if inside && line.starts_with("writfold ") {
+            lines.push(line);
+        }
+    }
+    lines
+}
+
+/// Every command of the guide's section for programs and of the
+/// `second-opinion` skill runs as written (#1073). `writfold` passes a line
+/// of `--` words on to `writfold-agent`, which stands for it here.
+#[test]
+fn the_commands_shown_to_programs_run_as_written() -> TestResult {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let guide = std::fs::read_to_string(root.join("docs/guide/harness.md"))?;
+    let section = guide
+        .split_once("\n## Driven by another program\n")
+        .and_then(|(_, rest)| rest.split_once("\n## "))
+        .map(|(section, _)| section)
+        .ok_or("the guide has no section for programs")?;
+    let skill =
+        std::fs::read_to_string(root.join("plugins/writfold/skills/second-opinion/SKILL.md"))?;
+    assert_eq!(shown(section), shown(&skill), "one set of commands");
+    for (name, commands) in [("guide", shown(section)), ("skill", shown(&skill))] {
+        assert_eq!(commands.len(), 3, "{name}: {commands:?}");
+        // The default KB is `~/kb`, and the project is a repository of its own.
+        let (dir, _, _) = world(&format!("shown-{name}"))?;
+        let project = dir.join("project");
+        std::fs::create_dir_all(&project)?;
+        git(&project, &["init", "-q"])?;
+        git(&project, &["commit", "-q", "--allow-empty", "-m", "start"])?;
+        let (base, seen) = serve(vec![TEXT, TEXT])?;
+        for (at, line) in commands.iter().enumerate() {
+            let out = writfold_runtime::testdir::command("sh")
+                .arg("-c")
+                .arg(format!("writfold() {{ \"$AGENT\" \"$@\"; }}\n{line}"))
+                .current_dir(&project)
+                .env("AGENT", env!("CARGO_BIN_EXE_writfold-agent"))
+                .env("HOME", &*dir)
+                .env("TMPDIR", dir.join("tmp"))
+                .env("XDG_CONFIG_HOME", "/nonexistent/writfold-test-config")
+                .env("XDG_STATE_HOME", dir.join("state"))
+                .env("OPENAI_API_KEY", KEY)
+                .env("OPENAI_BASE_URL", &base)
+                .output()?;
+            let text = String::from_utf8_lossy(&out.stdout).into_owned()
+                + &String::from_utf8_lossy(&out.stderr);
+            assert_eq!(out.status.code(), Some(0), "{name}: {line}\n{text}");
+            let said = if at == 2 {
+                "This session"
+            } else {
+                "Café is open."
+            };
+            assert!(text.contains(said), "{name}: {line}\n{text}");
+        }
+        let sent = seen.lock().map(|l| l.clone()).unwrap_or_default();
+        assert_eq!(sent.len(), 2, "{name}: /usage sends nothing");
+        assert!(
+            sent[1].contains("Review the uncommitted change"),
+            "{name}: the second turn went on with the first"
+        );
+    }
+    Ok(())
+}
+
 /// A stream in which the model asks for `calls`.
 fn asks(calls: &[(&str, serde_json::Value)]) -> &'static str {
     use serde_json::json;

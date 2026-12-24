@@ -145,7 +145,7 @@ fn plugin_skills_are_well_formed() -> Result {
         names.push(name);
     }
     names.sort();
-    assert_eq!(names, ["evaluate", "kb"]);
+    assert_eq!(names, ["evaluate", "kb", "second-opinion"]);
     Ok(())
 }
 
