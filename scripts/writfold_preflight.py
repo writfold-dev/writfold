@@ -48,8 +48,23 @@ def observed_free(state: Path) -> dict:
 
 
 
+def infrastructure_of(root: Path) -> Path:
+    """The operator's ci-infra: `WRITFOLD_CI_INFRA`, else the folder beside
+    `root`, else the one beside the main checkout that `root` is a worktree of
+    (a cut runs its claims step in a detached worktree elsewhere, #1326)."""
+    if named := os.environ.get("WRITFOLD_CI_INFRA"):
+        return Path(named).resolve()
+    beside = root.parent / "ci-infra"
+    if not (beside / "ci_infra/storage.py").is_file():
+        done = subprocess.run(["git", "rev-parse", "--path-format=absolute", "--git-common-dir"],
+                              cwd=root, capture_output=True, text=True, check=False)
+        if done.returncode == 0:
+            return (Path(done.stdout.strip()).parent.parent / "ci-infra").resolve()
+    return beside.resolve()
+
+
 def check() -> dict:
-    infrastructure = Path(os.environ.get("WRITFOLD_CI_INFRA", str(ROOT.parent / "ci-infra"))).resolve()
+    infrastructure = infrastructure_of(ROOT)
     state = Path(os.environ.get("WRITFOLD_CI_STATE", str(Path.home() / ".local/share/buildbot-ci"))).resolve()
     if not (infrastructure / "ci_infra/storage.py").is_file():
         raise ValueError("Existing ci_infra storage admission is unavailable; set WRITFOLD_CI_INFRA")
