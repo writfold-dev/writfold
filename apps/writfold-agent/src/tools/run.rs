@@ -16,22 +16,22 @@ mod barred;
 mod blame;
 mod bytes;
 pub mod folders;
+mod group;
 mod inventory;
 mod keep;
 mod said;
 pub(crate) mod sandbox;
 pub mod stops;
+mod supervise;
 mod unknown;
 
 use super::retain::Retained;
 use super::{failed, landed};
 use crate::seen::Seen;
 use std::path::PathBuf;
-use std::sync::{
-    Arc,
-    atomic::{AtomicBool, Ordering},
-};
-use std::time::{Duration, Instant};
+use std::sync::Arc;
+use std::time::Duration;
+use supervise::{Ended, supervise};
 use writfold_core::guard::Fact;
 use writfold_core::native::grants::Grants;
 use writfold_core::native::run::{
@@ -136,136 +136,6 @@ fn needs_why(asked: &args::Asked, held: Grants) -> bool {
         || asked.names_folders()
         || asked.network
         || (asked.write && !allows(held, Effect::Write))
-}
-
-/// How one contained process ended.
-enum Ended {
-    Exited(Option<i32>),
-    TimedOut,
-    /// The operator stopped it (#529).
-    Cancelled,
-    NotStarted(String),
-}
-
-/// How often rows reach the view while a command runs.
-const ROWS_EVERY: Duration = Duration::from_millis(100);
-
-/// Run the sandboxed command; stop it and its descendants at `timeout` or
-/// when the operator stops it. Output reaches `progress` as it is produced,
-/// coalesced: a view of the work, never the evidence. Output past what is
-/// shown is retained as `kept_as`'s result.
-fn supervise(
-    mut cmd: std::process::Command,
-    (timeout, stop): (Duration, &Arc<AtomicBool>),
-    kept_as: Option<(&Retained, CallId)>,
-    progress: &mut dyn FnMut(&str),
-) -> (Ended, String) {
-    let mut child = match cmd.spawn() {
-        Ok(child) => child,
-        Err(why) => return (Ended::NotStarted(why.to_string()), String::new()),
-    };
-    let (rows, seen) = std::sync::mpsc::sync_channel(64);
-    let out = child.stdout.take().map(|s| keep::drain(s, rows.clone()));
-    let err = child.stderr.take().map(|s| keep::drain(s, rows));
-    let (start, mut shown_at, mut batch) = (Instant::now(), Instant::now(), Vec::new());
-    // Whole rows: what follows the last line end waits for the rest of its
-    // row, or for the end.
-    let flush = |batch: &mut Vec<u8>, last: bool, progress: &mut dyn FnMut(&str)| {
-        let rows = if last {
-            batch.len()
-        } else {
-            (batch.iter().rposition(|byte| *byte == b'\n')).map_or(0, |at| at.saturating_add(1))
-        };
-        if rows > 0 {
-            let rows: Vec<u8> = batch.drain(..rows).collect();
-            progress(&String::from_utf8_lossy(&rows));
-        }
-    };
-    let ended = loop {
-        while let Ok(rows) = seen.try_recv() {
-            batch.extend_from_slice(&rows);
-        }
-        if shown_at.elapsed() >= ROWS_EVERY {
-            flush(&mut batch, false, progress);
-            shown_at = Instant::now();
-        }
-        match child.try_wait() {
-            Ok(Some(status)) => break Ended::Exited(status.code()),
-            Ok(None) if start.elapsed() >= timeout || stop.load(Ordering::SeqCst) => {
-                // The sandbox's process namespace ends with it: every
-                // descendant is stopped too.
-                #[expect(
-                    clippy::let_underscore_must_use,
-                    reason = "the timeout is reported; a child that already ended cannot be killed"
-                )]
-                let _ = child.kill();
-                stops::group(child.id());
-                #[expect(
-                    clippy::let_underscore_must_use,
-                    reason = "reaping only; the timeout is reported"
-                )]
-                let _ = child.wait();
-                break if stop.load(Ordering::SeqCst) {
-                    Ended::Cancelled
-                } else {
-                    Ended::TimedOut
-                };
-            }
-            Ok(None) => std::thread::sleep(Duration::from_millis(10)),
-            Err(why) => break Ended::NotStarted(why.to_string()),
-        }
-    };
-    let streams: Vec<(&str, keep::Drained)> = [("", out), ("stderr:\n", err)]
-        .into_iter()
-        .filter_map(|(name, handle)| Some((name, handle.map(std::thread::JoinHandle::join)?.ok()?)))
-        .collect();
-    while let Ok(rows) = seen.try_recv() {
-        batch.extend_from_slice(&rows);
-    }
-    flush(&mut batch, true, progress);
-    let text = shown(&streams, kept_as);
-    (ended, text)
-}
-
-/// The streams as the model sees them: the first and last of each, cut at
-/// line boundaries. If anything was cut, the whole of what was drained is
-/// kept as the call's result and the text says where; without a place to
-/// keep it, it only counts what is gone.
-fn shown(streams: &[(&str, keep::Drained)], kept_as: Option<(&Retained, CallId)>) -> String {
-    let (mut text, mut whole) = (String::new(), Vec::new());
-    let (mut hidden, mut lost) = (0_usize, 0_usize);
-    for (name, drained) in streams {
-        if drained.total == 0 {
-            continue;
-        }
-        let (part, left) = drained.shown();
-        text.push_str(name);
-        text.push_str(&part);
-        whole.extend_from_slice(name.as_bytes());
-        whole.extend_from_slice(&drained.first);
-        hidden = hidden.saturating_add(left);
-        lost = lost.saturating_add(drained.total.saturating_sub(drained.first.len()));
-    }
-    if hidden == 0 {
-        return text;
-    }
-    let call = kept_as.and_then(|(store, call)| store.keep(call, &whole).then_some(call));
-    match call {
-        Some(call) => {
-            text.push_str(&format!(
-                "\n[{hidden} bytes not shown; retained as result:{id}",
-                id = call.0
-            ));
-            if lost > 0 {
-                text.push_str(&format!(
-                    "; {lost} bytes past the retained limit were not kept"
-                ));
-            }
-            text.push_str(&format!("]\nnext: read result:{}\n", call.0));
-        }
-        None => text.push_str(&format!("\n[{hidden} bytes not kept]\n")),
-    }
-    text
 }
 
 /// The command to spawn: an approved open run as the operator in the work

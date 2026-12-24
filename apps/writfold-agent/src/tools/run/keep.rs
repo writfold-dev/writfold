@@ -7,6 +7,7 @@
 use super::super::retain::RETAIN;
 use std::collections::VecDeque;
 use std::sync::mpsc::SyncSender;
+use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
 pub const HEAD: usize = 16 * 1024;
 pub const TAIL: usize = 48 * 1024;
@@ -60,23 +61,62 @@ impl Drained {
     }
 }
 
+/// A stream being read on a thread of its own, which is never waited for
+/// without a bound (#1206).
+#[derive(Default)]
+struct Stream {
+    drained: Drained,
+    /// The pipe is at its end.
+    ended: bool,
+    /// Nothing more is taken: what was read has been said.
+    closed: bool,
+}
+
+/// One stream of a command, as far as it has been read.
+pub struct Reading(Arc<Mutex<Stream>>);
+
+impl Reading {
+    /// Whether the pipe is at its end: everything has been read.
+    pub fn ended(&self) -> bool {
+        locked(&self.0).ended
+    }
+
+    /// What was read, and take no more. A thread still reading keeps
+    /// nothing, and ends at its next read.
+    pub fn take(&self) -> Drained {
+        let mut stream = locked(&self.0);
+        stream.closed = true;
+        std::mem::take(&mut stream.drained)
+    }
+}
+
+fn locked(stream: &Mutex<Stream>) -> MutexGuard<'_, Stream> {
+    stream.lock().unwrap_or_else(PoisonError::into_inner)
+}
+
 /// Read a stream to its end, and offer what it reads to the view (`rows`:
 /// display only, dropped when the view is behind).
-pub fn drain(
-    mut stream: impl std::io::Read + Send + 'static,
-    rows: SyncSender<Vec<u8>>,
-) -> std::thread::JoinHandle<Drained> {
+pub fn drain(mut from: impl std::io::Read + Send + 'static, rows: SyncSender<Vec<u8>>) -> Reading {
+    let stream = Arc::new(Mutex::new(Stream::default()));
+    let filled = Arc::clone(&stream);
     std::thread::spawn(move || {
-        let (mut drained, mut chunk) = (Drained::default(), [0_u8; 8192]);
-        while let Ok(n) = stream.read(&mut chunk) {
-            let Some(read) = chunk.get(..n).filter(|read| !read.is_empty()) else {
-                break;
+        let mut chunk = [0_u8; 8192];
+        loop {
+            let read = match from.read(&mut chunk) {
+                Ok(n) => chunk.get(..n).unwrap_or(&[]),
+                Err(why) if why.kind() == std::io::ErrorKind::Interrupted => continue,
+                Err(_) => &[],
             };
-            drained.push(read);
+            let mut stream = locked(&filled);
+            if read.is_empty() || stream.closed {
+                stream.ended = read.is_empty();
+                return;
+            }
+            stream.drained.push(read);
             rows.try_send(read.to_vec()).ok();
         }
-        drained
-    })
+    });
+    Reading(stream)
 }
 
 #[cfg(test)]
