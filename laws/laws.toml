@@ -1524,13 +1524,35 @@ implements = "Calculus.Authority.permit"
 theorem = "Writfold.Core.Conform.authority_permit_implements"
 laws = ["Calculus.Authority.would_never_asks"]
 
+[[link]]
+function = "native.authority.free.bars"
+implements = "Calculus.Authority.bars"
+theorem = "Writfold.Core.Conform.authority_bars_implements"
+laws = ["Calculus.Authority.reserved_never_contains"]
+
+[[out]]
+function = "native.authority.free.free_run"
+why = "whether an effect is a run past the sandbox to what is guarded, used inside barred; authority_free_run_implements proves it is Calculus.Authority.freeRun"
+
+[[out]]
+function = "native.authority.free.might"
+why = "whether a scope could be about an act on a place, used inside implies; authority_might_implements proves it is Calculus.Authority.might"
+
+[[out]]
+function = "native.authority.free.implies"
+why = "whether a scope might be about anything a free run implies, used inside bars; authority_implies_implements proves it is Calculus.Authority.implies"
+
+[[out]]
+function = "native.authority.decide.barred"
+why = "a free run a no bars, used inside decide and permit; authority_barred_implements proves it is Calculus.Authority.barred"
+
 [[out]]
 function = "native.authority.rank"
 why = "a far's place in the order, compared inside clip and covers; authority_rank_implements proves it is Far.rank"
 
 [[out]]
 function = "native.authority.number"
-why = "an act's number, compared inside holds and about; authority_number_implements proves it is one per act"
+why = "an act's number, compared inside about and might; authority_number_implements proves it is one per act"
 
 [[out]]
 function = "native.authority.clip"
@@ -1539,10 +1561,6 @@ why = "the bound on a hold, used inside own_file and answer; authority_clip_impl
 [[out]]
 function = "native.authority.across"
 why = "a scope over every target, used inside the constructors; authority_across_implements proves it"
-
-[[out]]
-function = "native.authority.holds"
-why = "membership of an act, used inside attenuate; authority_holds_loop_spec proves it"
 
 [[out]]
 function = "native.authority.Said.impl.word"
@@ -1562,7 +1580,7 @@ why = "whole leading words, used inside covers; authority_under_implements prove
 
 [[out]]
 function = "native.authority.decide.none_of"
-why = "a name under none of a list, used inside covers; authority_none_of_loop_spec proves it"
+why = "a name under none of a list, used inside covers; authority_none_of_implements proves it"
 
 [[out]]
 function = "native.authority.decide.about"

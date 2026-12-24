@@ -184,3 +184,17 @@ fn a_no_about_anything_a_free_run_implies_keeps_it_in_the_sandbox() {
     assert!(might(page.scope(), Act::Fetch, At::Beyond, 1));
     assert!(free_run(Act::Run, At::Guarded));
 }
+
+#[test]
+fn content_goes_to_another_provider_by_a_hold_and_in_open() {
+    let send = effect(Act::Send, At::Beyond, &[7], 1);
+    let none = session(Mode::Auto, &[]);
+    assert_eq!(word(&none, &send).0, Decision::Ask);
+    let to = scope(Act::Send, Far::Beyond, Far::Beyond, Name::Under(vec![7]));
+    let allowed = session(Mode::Auto, &[own_file(Word::Hold, to)]);
+    assert_eq!(word(&allowed, &send), (Decision::Pass, By::OwnFile));
+    let other = effect(Act::Send, At::Beyond, &[8], 1);
+    assert_eq!(word(&allowed, &other).0, Decision::Ask);
+    let open = session(Mode::Open, &[]);
+    assert_eq!(word(&open, &other).0, Decision::Pass);
+}

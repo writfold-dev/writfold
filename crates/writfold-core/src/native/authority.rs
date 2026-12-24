@@ -55,6 +55,8 @@ pub enum Act {
     Reach,
     /// One page read by the web tool.
     Fetch,
+    /// The project's content going to a provider that is not the session's.
+    Send,
     Commit,
     Push,
     Publish,
@@ -111,7 +113,9 @@ pub fn far(act: Act, at: At) -> Far {
         (Act::Read, At::Reserved) => Far::Within,
         (Act::Write | Act::Run, At::Reserved) => Far::Reserved,
         (_, At::Guarded) => Far::Guarded,
-        (Act::Publish | Act::Push | Act::Reach | Act::Fetch | Act::Deliver, _) => Far::Beyond,
+        (Act::Publish | Act::Push | Act::Reach | Act::Fetch | Act::Send | Act::Deliver, _) => {
+            Far::Beyond
+        }
         (_, At::Beyond) => Far::Beyond,
         (Act::Commit, At::Tree | At::Reserved) => Far::Commit,
         (Act::Write, At::Tree) => Far::Change,
@@ -151,6 +155,7 @@ pub fn number(act: Act) -> u8 {
         Act::Mail => 14,
         Act::Ask => 15,
         Act::Fetch => 16,
+        Act::Send => 17,
     }
 }
 
