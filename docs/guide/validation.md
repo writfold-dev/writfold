@@ -248,6 +248,7 @@ check trigram-index [equal] documents=48 entries=21930
 - `index status` shows the pin and counts per record kind. Files Git ignores are outside the index's universe by the KB's own `.gitignore`: `ignored=N` in the trailer and a note naming the first (from v0.6.0-dev.35, #218).
 - An in-place refresh (any read after an edit) rewrites only the links of the files whose references changed; a changed record, alias or duplicate resolves every link again. `index status` shows which, as `last-refresh: files=N graph=skip|delta|whole edges-deleted=N edges-written=N` (from v0.6.0-dev.14).
 - `index verify` builds a second index from scratch and compares every table. Use it when an answer looks wrong. Both sides are streamed, one row at a time (from v0.6.0-dev.14; on a generated 2-million-edge KB its peak memory fell from 2.5 GB to 19 MB), and it needs disk beside the index for a copy of it, a second index and a copy of the trigram index. The live index is read-locked only while it is copied, so other processes read and refresh it while verify rebuilds and compares. `check fts-integrity` is FTS5's own `integrity-check` of the word index; `check trigram-index` compares the entries of the trigram index with the rebuild's, document by document, and checks its structure. Verify writes nothing to the live index unless it replaces it, and replaces it only if nothing was committed to it since the copy. A difference replaces the index only while the KB and the live index are both still where they were compared; if either moved meanwhile, nothing is replaced and the answer is partial (exit 2): run it again ([RFC](../rfcs/2026-11-21-streamed-verify-same-pin-repair.md)).
+- `index check` (from v0.6.0-dev.90.2) derives every file again, builds no full-text index, and compares every row of every table with the index, then runs `integrity-check` on a copy of the word index. It takes a fraction of a verify and repairs nothing: a difference is exit 1 and names `index verify`. It does not compare the entries of the trigram index, and says so in a `check trigram-index [skipped]` row with the last commit at which they were equal to a rebuild and the files re-derived since. `kb check` runs this.
 - `index rebuild` replaces the index. Deleting the file has the same effect; the next read rebuilds it.
 
 ## Gate evidence: `gate status` and `gate verify`
@@ -416,20 +417,22 @@ A count of runs from Writfold and a count from the tool it replaces can differ f
 
 ## All at once: `kb check`
 
-`kb check [<project>|<path>]` runs `stale` (for the scope given, else the whole KB), `index verify`, when a run is current `gate status` for it, and `lint`, and prints one row per area with that command's own trailer. An area that is not clean gets a `next:` line with the command that shows the detail:
+`kb check [<project>|<path>]` runs `stale` (for the scope given, else the whole KB), `index check`, when a run is current `gate status` for it, and `lint`, and prints one row per area with that command's own trailer. An area that is not clean gets a `next:` line with the command that shows the detail:
 
 ```text
 $ writfold kb check
 check stale [attention] # coverage=complete records=28/28 shown=8 omitted=0 checked=9 stale=8 unverifiable=0 kb=d5db758bda80 index=rebuilt cursor=none q=4b50c68a7933 !attention
   next: writfold kb stale
-check index [clean] # coverage=complete records=28/28 shown=13 omitted=0 kb=d5db758bda80 index=fresh cursor=none q=a5a6a505dff3
+check index [clean] # coverage=complete records=28/28 shown=14 omitted=0 kb=d5db758bda80 index=fresh cursor=none q=5c170da7a1f6
+check trigram-index [skipped] its entries are compared by index verify only; last equal to a rebuild at kb=d5db758bda80, 0 files re-derived since
+  next: writfold kb index verify
 check gates [skipped] no current run
   next: writfold kb gate status
 check definitions [clean] # coverage=complete files=0 clean=0 invalid=0 errors=0 warnings=0
-# coverage=complete records=28/28 shown=4 omitted=0 checks=3 not_clean=1 kb=d5db758bda80 index=fresh cursor=none q=2523ace45f1f
+# coverage=complete records=28/28 shown=5 omitted=0 checks=3 not_clean=1 kb=d5db758bda80 index=fresh cursor=none q=2523ace45f1f
 ```
 
-A `check definitions` row (built in v0.6.0-dev.2) carries `kb lint`'s trailer, with `next: writfold kb lint` when it is not clean, and `check guards` counts the guard rule files that do not parse. It exits with the worst of the codes: 0 only when all are clean, then 2, then 3, then 1. It writes nothing beyond what `index verify` writes. Delivery drafts are not included; `deliver status` reports them.
+A `check definitions` row (built in v0.6.0-dev.2) carries `kb lint`'s trailer, with `next: writfold kb lint` when it is not clean, and `check guards` counts the guard rule files that do not parse. It exits with the worst of the codes: 0 only when all are clean, then 2, then 3, then 1. It writes nothing but the scratch files of `index check`. Delivery drafts are not included; `deliver status` reports them.
 
 When the current run holds a plan, a fourth row, `check plan`, carries `plan status`'s trailer: `attention` when a done step is `!stale`, an event is invalid, or a merge left the plan out of order. In the last case the row also carries the flag, `!out-of-order`, `!two-plans` or `!repeated`, and the trailer counts `disorder=` ([run graph](run-graph.md#two-sessions-and-two-clones)).
 

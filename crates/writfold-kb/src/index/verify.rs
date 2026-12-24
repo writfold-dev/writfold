@@ -3,14 +3,15 @@
 //! the two full-text indexes ([`fulltext`]). Each table's
 //! canonical digest is SHA-256 over its rows' typed values. Both sides are
 //! streamed: two ordered cursors, one row each at a time (#58).
+pub mod derived;
 pub mod fulltext;
 
-use super::schema::CANONICAL;
+use super::schema::{CANONICAL, TRI_EQUAL, TRI_SINCE};
 use super::{Snapshot, build_file, hex, inputs, listed, replace_held};
 use crate::error::Result;
 use crate::workspace::{Repo, Workspace};
-use rusqlite::Connection;
 use rusqlite::types::ValueRef;
+use rusqlite::{Connection, OptionalExtension};
 use sha2::{Digest, Sha256};
 use std::path::Path;
 use writfold_core::publish::{Publish, Repair, repair};
@@ -148,14 +149,20 @@ fn table(
     })
 }
 
+/// Every derived table of `index` against that of `other`.
+fn tables(index: &Connection, other: &Connection) -> Result<Vec<Table>> {
+    let each = CANONICAL.into_iter();
+    each.map(|spec| table(index, other, spec)).collect()
+}
+
 /// Compare the derived tables of `index` with those of `rebuilt`, and the
 /// full-text indexes, through a scratch database at `aside`. `index` is a
 /// copy of the live index, or a private one: `fts`'s check writes to it.
 pub fn compare(index: &Connection, rebuilt: &Connection, aside: &Path) -> Result<Report> {
-    let mut report = Report::default();
-    for spec in CANONICAL {
-        report.tables.push(table(index, rebuilt, spec)?);
-    }
+    let mut report = Report {
+        tables: tables(index, rebuilt)?,
+        ..Report::default()
+    };
     let into = fulltext::scratch(aside)?;
     report.integrity = fulltext::checked(index, "fts")?;
     report.trigram = fulltext::trigram(index, rebuilt, &into)?;
@@ -178,6 +185,41 @@ fn lock_for_repair(index: &Connection) -> Result<bool> {
         Err(error) if super::busy::is_busy(&error) => Ok(false),
         Err(error) => Err(error.into()),
     }
+}
+
+/// Note that a verify found the index equal at `pin`: what `index check`
+/// says of the trigram entries. A write only when the note would change,
+/// and only if the index is still the one compared. It is no part of the
+/// comparison: a busy index, or one replaced meanwhile (which SQLite
+/// refuses to write), is left with its older note.
+fn confirmed(index: &Connection, compared: &(String, i64), pin: &str) -> Result<()> {
+    let said: (Option<String>, Option<String>) = (note(index, TRI_EQUAL)?, note(index, TRI_SINCE)?);
+    if said.0.as_deref() == Some(pin) && said.1.as_deref() == Some("0") {
+        return Ok(());
+    }
+    index.busy_timeout(super::busy::BRIEF_WAIT)?;
+    let written = (|| -> Result<()> {
+        index.execute_batch("BEGIN IMMEDIATE")?;
+        if generation(index)? == *compared {
+            for (key, value) in [(TRI_EQUAL, pin), (TRI_SINCE, "0")] {
+                index.execute(
+                    "INSERT OR REPLACE INTO meta(key, value) VALUES (?1, ?2)",
+                    (key, value),
+                )?;
+            }
+        }
+        Ok(index.execute_batch("COMMIT")?)
+    })();
+    if written.is_err() && !index.is_autocommit() {
+        index.execute_batch("ROLLBACK")?;
+    }
+    Ok(())
+}
+
+/// A `meta` value.
+pub fn note(index: &Connection, key: &str) -> Result<Option<String>> {
+    let found = index.query_row("SELECT value FROM meta WHERE key = ?1", [key], |r| r.get(0));
+    Ok(found.optional()?)
 }
 
 /// Copy the live index, which must be at the snapshot's pin, and compare
@@ -251,7 +293,12 @@ pub fn against_rebuild(
         // `locked` holds here: a repair is decided on a mismatch only, and
         // a mismatch takes the write lock above (#1221).
         Publish::Replace => replace_held(file, &temporary).map(|()| report.replaced = true),
-        Publish::Keep => std::fs::remove_file(&temporary).map_err(Into::into),
+        Publish::Keep => {
+            if !mismatch && !source_moved {
+                confirmed(index, &live, &snapshot.pin.label())?;
+            }
+            std::fs::remove_file(&temporary).map_err(Into::into)
+        }
         Publish::Retry => {
             report.moved = true;
             std::fs::remove_file(&temporary).map_err(Into::into)

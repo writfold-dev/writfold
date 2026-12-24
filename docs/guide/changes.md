@@ -8,6 +8,14 @@ This page is for someone pinned to one release who wants to upgrade on purpose. 
 
 A line marked **fix** changed an answer that was wrong; anything depending on the old answer was depending on the fault.
 
+## v0.6.0-dev.90.2
+
+`kb check` no longer rebuilds the index.
+
+### Fixed
+
+- **fix: `kb check` compares the index without rebuilding it.** Its `index` row now runs the new `writfold kb index check`, which derives every file again and compares every row, without building the two full-text indexes. The one thing it leaves out, the entries of the trigram index, is on a row of its own, `check trigram-index [skipped]`, which says when they were last compared and names `writfold kb index verify`, the command that compares them. A skipped row is not counted and does not change the exit code. Run `index verify` on a schedule ([#1209](https://github.com/writfold-dev/writfold/issues/1209)).
+
 ## v0.6.0-dev.90.1
 
 A small release for KBs that are large or that many agents share. A rebuild can no longer damage the index, `kb stale` and `kb index verify` are much faster, and one agent's check no longer holds up the others. Nothing else changes against v0.6.0-dev.90.

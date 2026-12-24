@@ -48,7 +48,8 @@ verbs:
                                    was found, its target commit, when it last fetched (exit 2 if missing);
                                    --need-blobs lists the blobs partial clones lack, dir<TAB>blob a line
   index status|rebuild|verify      what the derived index holds; rebuild it; check it equals a rebuild
-  check [<project>|<path>]         stale, index verify and the current run's gate status in one
+  index check                      compare every row with the files, in less time than verify
+  check [<project>|<path>]         stale, index check and the current run's gate status in one
                                    summary (the worst exit code of the three)
   export [--run ID] [--project P] [--repo DIR]
                                    one JSON document (writfold-export/2) of the --json answers a

@@ -1,9 +1,11 @@
 check stale [attention] # coverage=complete records=28/28 shown=8 omitted=0 checked=9 stale=8 unverifiable=0 kb=d5db758bda80 index=rebuilt cursor=none q=4b50c68a7933 !attention
   next: writfold kb stale
-check index [clean] # coverage=complete records=28/28 shown=14 omitted=0 kb=d5db758bda80 index=fresh cursor=none q=a5a6a505dff3
+check index [clean] # coverage=complete records=28/28 shown=14 omitted=0 kb=d5db758bda80 index=fresh cursor=none q=5c170da7a1f6
+check trigram-index [skipped] its entries are compared by index verify only; last equal to a rebuild at kb=d5db758bda80, 0 files re-derived since
+  next: writfold kb index verify
 check gates [skipped] no current run
   next: writfold kb gate status
 check definitions [clean] # coverage=complete files=0 clean=0 invalid=0 errors=0 warnings=0
 check use [clean] # coverage=complete records=28/28 shown=2 omitted=0 definitions=2 unreferenced=0 no_record=2 record_unknown=0 sources=whole kb=d5db758bda80 index=fresh cursor=none q=774feb5936cd
-# coverage=complete records=28/28 shown=5 omitted=0 checks=4 not_clean=1 kb=d5db758bda80 index=fresh cursor=none q=2523ace45f1f
+# coverage=complete records=28/28 shown=6 omitted=0 checks=4 not_clean=1 kb=d5db758bda80 index=fresh cursor=none q=2523ace45f1f
 # exit=2

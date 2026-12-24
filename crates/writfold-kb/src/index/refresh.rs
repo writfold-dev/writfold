@@ -181,6 +181,9 @@ pub fn refresh(
         tx.prepare_cached("INSERT OR REPLACE INTO meta(key, value) VALUES (?1, ?2)")?
             .execute((&key, &value))?;
     }
+    let since = "UPDATE meta SET value = CAST(value AS INTEGER) + ?1 WHERE key = ?2";
+    tx.prepare_cached(since)?
+        .execute((count, super::schema::TRI_SINCE))?;
     match tx.commit() {
         Ok(()) => Ok(Outcome::Done(count)),
         Err(error) if is_busy(&error) => Ok(Outcome::Behind(old.pin, paths.len())),
