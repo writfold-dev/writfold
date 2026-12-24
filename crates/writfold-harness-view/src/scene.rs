@@ -11,8 +11,7 @@ use writfold_harness::{
 mod agents;
 mod asks;
 mod calls;
-pub use calls::RUNS_LONG;
-pub use calls::Unsure;
+pub use calls::{RUNS_LONG, Unsure};
 mod mail;
 pub(crate) mod models;
 mod opening;
@@ -185,9 +184,9 @@ pub struct Scene {
     broke: BTreeSet<AgentId>,
     /// The requests that failed: whose, the number and why.
     pub failed: Vec<(AgentId, u64, String)>,
-    /// Calls that were running when an interrupt, a stop or a resume
-    /// ended them: an intent and no outcome.
+    /// Calls running when a stop or a resume ended them: intent, no outcome.
     uncertain: Vec<Unsure>,
+    pub(crate) asked: BTreeMap<u64, String>,
     /// The edge's clock, and when the main agent's turn began by it.
     now_ms: u64,
     turn_since: Option<u64>,

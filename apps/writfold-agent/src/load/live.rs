@@ -155,6 +155,10 @@ fn raise(scene: &mut Scene) {
                 why: (place == 0).then(|| "the push needs the operator's credentials".to_owned()),
                 adds: "everything you can do: your files, your network, your credentials".into(),
                 without: "a read-only system, a hidden home folder, no network".into(),
+                instead: match place {
+                    1 => "make ~/src/harbor-sdk a work folder".into(),
+                    _ => String::new(),
+                },
                 ..Detail::default()
             }),
         });

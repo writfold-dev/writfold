@@ -335,7 +335,9 @@ impl Engine {
         {
             return Some(Verdict::deny(
                 &format!("the project says `{prefix}` never runs outside the sandbox"),
-                "run it contained, or do without it",
+                crate::rung::next(&call.args)
+                    .as_deref()
+                    .unwrap_or("run it contained, or do without it"),
             ));
         }
         if reaches.contains(&Reach::Web) {

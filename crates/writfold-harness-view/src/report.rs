@@ -141,6 +141,20 @@ fn unsure(scene: &Scene) -> Vec<Fact> {
     calls.chain(way).collect()
 }
 
+/// The requests raised, counted by what each asked for.
+fn asked(scene: &Scene) -> Option<Fact> {
+    let mut reaches: std::collections::BTreeMap<&str, usize> = std::collections::BTreeMap::new();
+    for reach in (scene.asked.values()).flat_map(|rung| rung.split(" and ")) {
+        let count = reaches.entry(reach).or_default();
+        *count = count.saturating_add(1);
+    }
+    let counts = reaches.iter().map(|(reach, n)| format!("{reach} {n}"));
+    let all: Vec<String> = std::iter::once(plural(scene.asked.len(), "request"))
+        .chain(counts)
+        .collect();
+    (!scene.asked.is_empty()).then(|| fact("asked", all.join(" · ")))
+}
+
 /// The rows of `/status`.
 pub fn status(scene: &Scene, stands: &Stands) -> (&'static str, Vec<Fact>) {
     let mut facts = vec![fact("signed in", stands.signed_in.as_str())];
@@ -166,6 +180,7 @@ pub fn status(scene: &Scene, stands: &Stands) -> (&'static str, Vec<Fact>) {
     }
     facts.push(fact("session", session.join(" · ")));
     facts.extend(unsure(scene));
+    facts.extend(asked(scene));
     let step = (stands.step).map_or_else(String::new, |(at, of)| format!(" · step {at} of {of}"));
     facts.push(fact(
         "run",

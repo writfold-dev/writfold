@@ -45,6 +45,9 @@ impl Scene {
                 detail,
                 ..
             } => {
+                if question.is_none() {
+                    self.asked.insert(request.0, detail.rung.clone());
+                }
                 let row = AskRow {
                     request: *request,
                     agent: *agent,

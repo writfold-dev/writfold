@@ -2,7 +2,10 @@
 //! what the rung reaches, the folders, the agent's reason, what the command
 //! would have had without it, and why no wider approval is offered. Wrapped,
 //! never cut past [`MOST`] rows each; `Ctrl+O` shows them whole.
-use super::{draft::lasting, text::command_rows};
+use super::{
+    draft::{lasting, wider},
+    text::command_rows,
+};
 use crate::{
     layout::{self, Room},
     line::{Line, Tone},
@@ -61,10 +64,19 @@ fn facts(ask: &AskRow) -> Vec<(&'static str, Tone, String)> {
         );
     }
     put("without", Tone::Plain, &detail.without);
+    put("instead", Tone::Plain, &detail.instead);
     for row in &detail.once {
         put("once", Tone::Dim, row);
     }
-    if !lasting(ask) && detail.offered.is_empty() && detail.once.is_empty() {
+    // Outside is asked each time unless the operator answers for the words.
+    if detail.rung == "no sandbox" {
+        let scope = if wider(ask) {
+            "asked each time, unless you answer for this command"
+        } else {
+            "asked every time"
+        };
+        put("scope", Tone::Dim, scope);
+    } else if !lasting(ask) && detail.offered.is_empty() && detail.once.is_empty() {
         put(
             "scope",
             Tone::Dim,

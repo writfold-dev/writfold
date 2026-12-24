@@ -441,13 +441,13 @@ x {f:╭─ }{here:  ! main · outside  }{>}{dim:1 request}
 x {f:│}
 x {f:│}  {b:main wants to run a command outside the sandbox}
 x {f:│}
-x {f:│}  {dim:$} {b:git -C ~/src/harbor-docs commit -am "Say 5 ms in the guide"}
+x {f:│}  {dim:$} {b:git -C ~/src/harbor-docs worktree add ../harbor-docs-fix}
 x {f:│}
 x {f:│}  {dim:reaches  }{warn:everything your account can}: files, network and sign-ins
 x {f:│}  {dim:why      }"the sandbox cannot write to that repository"  {dim:the agent's words}
-x {f:│}  {dim:without  }it runs in the sandbox, and the commit fails
-x {f:│}  {dim:instead  }{ok:make ~/src/harbor-docs a work folder, and use the commit tool}
-x {f:│}  {dim:scope    }{dim:only once: a call outside the sandbox is asked every time}
+x {f:│}  {dim:without  }it runs in the sandbox, and the command fails
+x {f:│}  {dim:instead  }{ok:make ~/src/harbor-docs a work folder, and use the worktree tool}
+x {f:│}  {dim:scope    }{dim:asked every time}
 x {f:│}
 x {f:│}    {dim:1}  {ok:Yes     }{dim:run this call, once}
 x {focus}{f:│}  {ac:❯} {dim:2}  {err:No      }do not run it
@@ -465,13 +465,13 @@ x {f:╭─ }{here:  ! main · outside  }{>}{dim:1 request}
 x {f:│}
 x {f:│}  {b:main wants to run a command outside the sandbox}
 x {f:│}
-x {f:│}  {dim:$} {b:git -C ~/src/harbor-docs commit -am "Say 5 ms in the guide"}
+x {f:│}  {dim:$} {b:git -C ~/src/harbor-docs worktree add ../harbor-docs-fix}
 x {f:│}
 x {f:│}  {dim:reaches  }{warn:everything your account can}: files, network and sign-ins
 x {f:│}  {dim:why      }"the sandbox cannot write to that repository"  {dim:the agent's words}
-x {f:│}  {dim:without  }it runs in the sandbox, and the commit fails
-x {f:│}  {dim:instead  }{ok:make ~/src/harbor-docs a work folder, and use the commit tool}
-x {f:│}  {dim:scope    }{dim:only once: a call outside the sandbox is asked every time}
+x {f:│}  {dim:without  }it runs in the sandbox, and the command fails
+x {f:│}  {dim:instead  }{ok:make ~/src/harbor-docs a work folder, and use the worktree tool}
+x {f:│}  {dim:scope    }{dim:asked every time}
 x {f:│}
 x {f:│}    {dim:1}  {ok:Yes     }{dim:run this call, once}
 x {focus}{f:│}  {ac:❯} {dim:2}  {err:No      }do not run it

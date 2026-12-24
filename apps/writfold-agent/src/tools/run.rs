@@ -118,7 +118,7 @@ impl Run {
                 contained,
                 ..
             } => Ok((write, network, !contained)),
-            Admission::Refused(why) => Err(barred::said(why)),
+            Admission::Refused(why) => Err(barred::said(why, &call.args)),
         }
     }
 

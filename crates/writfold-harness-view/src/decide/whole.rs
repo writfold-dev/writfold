@@ -69,6 +69,7 @@ pub fn whole(ask: &AskRow, who: &str, room: Room) -> Vec<Line> {
         ("writes", detail.write.join("\n")),
         ("adds", detail.adds.clone()),
         ("without it", detail.without.clone()),
+        ("instead", detail.instead.clone()),
         ("digest (what an answer names)", detail.digest.clone()),
     ] {
         if text.is_empty() {
