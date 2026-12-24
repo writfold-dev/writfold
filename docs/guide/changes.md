@@ -22,6 +22,8 @@ A small release for KBs that are large or that many agents share: `kb index veri
 
 ### Fixed
 
+- **fix: `kb index verify` takes about one rebuild, and other processes can refresh the index while it runs.** The trigram index was checked by FTS5's `integrity-check`, which on large documents cost more than building it, twice. Its entries are now compared with the rebuild's, document by document, and its structure is checked on a copy. The output has a new row, `check trigram-index [equal|differs] documents=<n> entries=<n>`. Verify works on a copy of the index, taken under a read lock that lasts for the copy alone, and writes nothing to the index unless it replaces it. The copy and the rebuild need free disk beside the index, about twice its size ([#1209](https://github.com/writfold-dev/writfold/issues/1209)).
+
 ## v0.6.0-dev.90
 
 - The agent rows stand in columns: a child's model, where it is not main's, has a column of its own and the words start in the same place on every row. In the table of `/usage`, main's row names the model of its last request. Within a turn a column only grows ([#1130](https://github.com/writfold-dev/writfold/issues/1130)).

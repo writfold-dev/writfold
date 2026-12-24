@@ -11,5 +11,6 @@ table edges [equal] rows=40 sha256=e2496bf969f2
 table fts [equal] rows=28 sha256=ce2a3fbd5446
 table tri [equal] rows=28 sha256=ee35df7ef4ea
 check fts-integrity [ok]
-# coverage=complete records=28/28 shown=13 omitted=0 kb=d5db758bda80 index=rebuilt cursor=none q=a5a6a505dff3
+check trigram-index [equal] documents=28 entries=5875
+# coverage=complete records=28/28 shown=14 omitted=0 kb=d5db758bda80 index=rebuilt cursor=none q=a5a6a505dff3
 # exit=0

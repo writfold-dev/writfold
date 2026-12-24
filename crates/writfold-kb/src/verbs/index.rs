@@ -207,7 +207,7 @@ fn outside_git_in(base: &Path, root: &Path, current: &Connection) -> Result<Repo
     let mut rebuilt = Connection::open(dir.path().join("rebuild.sqlite"))?;
     rebuilt.execute_batch("PRAGMA journal_mode = OFF; PRAGMA synchronous = OFF;")?;
     build::build(&mut rebuilt, index::inputs(root, index::walk(root)?), &[])?;
-    verify::compare(current, &rebuilt)
+    verify::compare(current, &rebuilt, &dir.path().join("shape.sqlite"))
 }
 
 fn render(report: &Report) -> Answer {
@@ -239,17 +239,18 @@ fn render(report: &Report) -> Answer {
         kind: "check",
         id: "fts-integrity".into(),
         status: Some(
-            if report.integrity.is_empty() {
+            if report.integrity.is_none() {
                 "ok"
             } else {
                 "failed"
             }
             .to_owned(),
         ),
-        text: report.integrity.join("; "),
+        text: report.integrity.clone().unwrap_or_default(),
         ..Row::default()
     };
     answer.rows.push(integrity);
+    answer.rows.push(trigram(&report.trigram));
     if report.moved {
         answer.partial = true;
         answer.notes.push(
@@ -267,6 +268,29 @@ fn render(report: &Report) -> Answer {
         });
     }
     answer
+}
+
+/// The row of the trigram index's comparison.
+fn trigram(found: &verify::fulltext::Trigram) -> Row {
+    let status = match found.difference {
+        None => "equal",
+        Some(_) => "differs",
+    };
+    let mut row = Row {
+        kind: "check",
+        id: "trigram-index".into(),
+        status: Some(status.to_owned()),
+        text: format!("documents={} entries={}", found.documents, found.entries),
+        ..Row::default()
+    };
+    if let Some(difference) = &found.difference {
+        row.more.push(More {
+            label: "first-difference",
+            text: difference.clone(),
+            ..More::default()
+        });
+    }
+    row
 }
 
 /// `index verify` with `after_build` run once the shadow rebuild is built
