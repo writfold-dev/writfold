@@ -28,6 +28,7 @@ fn committing() -> Vec<Step> {
             ],
             hooks: vec!["pre-commit".into()],
             barred: None,
+            made: None,
         })),
         ..reaching("")
     };

@@ -32,6 +32,9 @@ pub enum Kind {
     /// (`report`, #889). It writes one file outside the work tree and sends
     /// nothing.
     Report,
+    /// A new branch and its worktree beside a repository, made by the host
+    /// (`worktree`, #1294); the operator is asked for each.
+    Worktree,
 }
 
 impl Kind {
@@ -40,7 +43,7 @@ impl Kind {
         match self {
             Kind::Read => "file.read",
             Kind::Write => "file.write",
-            Kind::Shell | Kind::Kb | Kind::Publish | Kind::Commit => "shell",
+            Kind::Shell | Kind::Kb | Kind::Publish | Kind::Commit | Kind::Worktree => "shell",
             Kind::Skill => "skill",
             Kind::Spawn => "spawn",
             Kind::Mail | Kind::Deliver | Kind::Ask | Kind::Web | Kind::Report => "tool",

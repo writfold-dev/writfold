@@ -425,6 +425,7 @@ impl Engine {
         {
             held.outcome = Some(outcome);
         }
+        self.made_worktree(agent, pos, out);
         let wait = self.fresh();
         self.call_step(agent, pos, turn::Input::Returned(call, wait), out);
     }

@@ -14,7 +14,7 @@ pub use count::Count;
 pub use limits::{Resets, Stated, Window};
 mod used;
 pub use model::ModelChoice;
-pub use planned::PlannedCommit;
+pub use planned::{NewTree, PlannedCommit};
 pub use tree::Tree;
 pub use used::{Spent, Used};
 pub use wanted::Wanted;

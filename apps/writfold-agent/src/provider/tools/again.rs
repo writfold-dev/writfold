@@ -78,7 +78,7 @@ pub fn encode(tool: &str, subject: &str, args: &str) -> String {
         "mail" => json!({"to": subject, "text": args}),
         "adopt" => json!({"agent": subject}),
         // The subject is the message's first line, which `args` holds whole.
-        "commit" => Value::Object(object(args)),
+        "commit" | "worktree" => Value::Object(object(args)),
         "report" => {
             // The host added the model; the model never says it.
             let mut map = object(args);

@@ -191,7 +191,8 @@ impl Engine {
             | Kind::Publish
             | Kind::Commit
             | Kind::Web
-            | Kind::Report => {
+            | Kind::Report
+            | Kind::Worktree => {
                 let rights = self.rights_at(agent, pos);
                 out.push(Command::Dispatch {
                     permit: Permit {

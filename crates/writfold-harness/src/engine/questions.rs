@@ -330,6 +330,16 @@ impl Engine {
                 "use the commit tool",
             ));
         }
+        if call.kind == crate::tool::Kind::Worktree {
+            return self.worktree_needed(call, verdict);
+        }
+        if call.kind == crate::tool::Kind::Shell && crate::standings::adds_a_worktree(&call.subject)
+        {
+            return Some(Verdict::deny(
+                "a contained command cannot write `.git`: a worktree is made by the `worktree` tool",
+                "use the worktree tool",
+            ));
+        }
         let reaches = self.reaching(call);
         if reaches.contains(&Reach::Outside)
             && let Some(prefix) = self.standings.forbidden_outside(&call.subject)

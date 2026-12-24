@@ -95,6 +95,7 @@ pub fn of_reaching(call: &Call, digest: String, all: &[Reach]) -> Detail {
         commit: None,
     };
     committing(&mut detail, call);
+    adding(&mut detail, call);
     detail
 }
 
@@ -133,6 +134,33 @@ fn committing(detail: &mut Detail, call: &Call) {
         branch: plan.branch.clone(),
         rows,
     });
+}
+
+/// A new worktree's box: the repository, the branch, the base and the path.
+fn adding(detail: &mut Detail, call: &Call) {
+    let Some(plan) = (call.commit.as_deref()).filter(|_| call.kind == crate::tool::Kind::Worktree)
+    else {
+        return;
+    };
+    let Some(made) = &plan.made else {
+        return;
+    };
+    let branch = plan.branch.clone().unwrap_or_default();
+    detail.rung = "a new worktree".to_owned();
+    detail.does = format!("make a new branch, {branch}, and its worktree");
+    detail.adds = "a folder beside the repository, which becomes a work folder".to_owned();
+    detail.without = "no worktree".to_owned();
+    let base = (plan.parent.as_deref()).map_or_else(String::new, |id| id.chars().take(7).collect());
+    let mut rows = vec![
+        ("repository", made.repository.clone()),
+        ("branch", format!("{branch}, new")),
+        ("base", format!("{} · {base}", made.base)),
+        ("path", made.path.clone()),
+    ];
+    if !plan.hooks.is_empty() {
+        rows.push(("hooks", format!("not run: {}", plan.hooks.join(", "))));
+    }
+    detail.commit = Some(CommitFacts { branch: None, rows });
 }
 
 /// The folders the box names for `key`: as the host resolved them, else as
