@@ -156,8 +156,18 @@ pub fn why(error: &KbError) -> String {
     match error {
         KbError::Busy(_) => "the index is busy (another process is writing it)".into(),
         KbError::Building { holder, .. } => format!("the index is being built by {holder}"),
-        KbError::NoIndex { again: false } => "there is no index yet, and a hook builds none".into(),
-        KbError::NoIndex { again: true } => {
+        KbError::NoIndex {
+            again: false,
+            takes: None,
+        } => "there is no index yet, and a hook builds none".into(),
+        KbError::NoIndex {
+            again: false,
+            takes: Some(bytes),
+        } => format!(
+            "there is no index yet, and a hook builds none (`writfold kb brief` {})",
+            crate::index::sibling::said(*bytes)
+        ),
+        KbError::NoIndex { again: true, .. } => {
             "the index has to be built again, and a hook builds none".into()
         }
         _ => "the index could not be read".into(),

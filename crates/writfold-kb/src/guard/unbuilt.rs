@@ -32,10 +32,20 @@ pub const BRIEF: &str = "writfold kb brief";
 pub fn why(error: &KbError) -> Option<String> {
     let by_itself = format!("Run `{BRIEF}` by itself, then try again");
     match error {
-        KbError::NoIndex { again: false } => Some(format!(
+        KbError::NoIndex {
+            again: false,
+            takes: None,
+        } => Some(format!(
             "cannot read the KB: there is no index yet. {by_itself}"
         )),
-        KbError::NoIndex { again: true } => Some(format!(
+        KbError::NoIndex {
+            again: false,
+            takes: Some(bytes),
+        } => Some(format!(
+            "cannot read the KB: there is no index yet. {by_itself}: that command {}",
+            crate::index::sibling::said(*bytes)
+        )),
+        KbError::NoIndex { again: true, .. } => Some(format!(
             "cannot read the KB: its index has to be built again. {by_itself}"
         )),
         KbError::Building { holder, .. } => Some(format!(

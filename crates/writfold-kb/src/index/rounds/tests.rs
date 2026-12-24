@@ -13,6 +13,7 @@ fn opened(state: IndexState) -> Result<Box<Opened>> {
         pin: unpinned(),
         state,
         file: None,
+        taken: None,
     }))
 }
 

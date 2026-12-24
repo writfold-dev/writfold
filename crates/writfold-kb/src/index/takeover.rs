@@ -14,7 +14,8 @@ use super::build::digest;
 use super::place::{self, Place};
 use super::sibling::{self, NotCopied, Sibling};
 use super::{
-    Opened, Snapshot, connect, input, listed, observe, partial::Partial, refresh, space, stat,
+    Opened, Snapshot, connect, input, listed, lock, observe, partial::Partial, refresh, space,
+    stat, wait,
 };
 use crate::error::{KbError, Result};
 use crate::index::{IndexState, busy};
@@ -30,6 +31,9 @@ const ROUNDS: usize = 3;
 
 /// The `meta` key that names the work tree an index was taken from.
 pub const TAKEN_FROM: &str = "taken_from";
+
+/// The threads that read the KB's files for the comparison, at most.
+const READERS: usize = 8;
 
 /// The room a refresh of the copy needs at least, beyond the copy.
 const REFRESH_ROOM: u64 = 64 << 20;
@@ -128,8 +132,40 @@ pub fn before_build(
     take(kb, (place, probe), snapshot, &Bounds::command())
 }
 
+/// A hook found no index it can use. It builds none: it waits
+/// [`busy::BRIEF_WAIT`] for a builder ([`wait::brief`]), and then says who
+/// builds, or that there is no index. `Ok` when the pointer names an
+/// index by then.
+pub(super) fn unbuilt(repo: &Repo, place: &Place, there: &dyn Fn() -> bool) -> Result<()> {
+    let (brief, began) = (wait::brief(), std::time::Instant::now());
+    let watched = lock::watch(&place.build_lock(), brief, there);
+    wait::spend(began.elapsed());
+    match watched {
+        lock::Watched::Ready => Ok(()),
+        lock::Watched::Held(holder) => Err(KbError::Building {
+            holder,
+            waited: brief,
+        }),
+        lock::Watched::Free if there() => Ok(()),
+        lock::Watched::Free => {
+            let again = place.current().is_some();
+            let takes = sibling::takes(repo).filter(|_| !again);
+            Err(KbError::NoIndex { again, takes })
+        }
+    }
+}
+
 /// Check the copy and refresh it to the KB's state: the pin it is at then
 /// and the files derived. `None`: it cannot be brought there.
+///
+/// The check is `integrity_check`, which also compares every SQLite index
+/// with its table. A lost or stale page can leave the two well formed and
+/// different: `quick_check` passes it, and neither the digests nor the
+/// refresh read an index against its table. A build writes without
+/// `fsync`, so a power cut can leave such a file behind.
+///
+/// It runs on a thread of its own, beside the first comparison of the
+/// digests: both only read, and nothing is written before both are done.
 fn brought(
     (ws, repo, git): (&Workspace, &Repo, &GitExecutable<'_>),
     temporary: &Path,
@@ -138,8 +174,13 @@ fn brought(
     probe: &dyn Fn(&str),
 ) -> Result<Option<(super::Pin, usize)>> {
     let mut conn = connect(temporary)?;
-    let said: String = conn.query_row("PRAGMA integrity_check(1)", [], |r| r.get(0))?;
-    if said != "ok" {
+    let (sound, first) = std::thread::scope(|scope| {
+        let check = scope.spawn(|| sound(temporary));
+        let first = look(&conn, (ws, repo, git));
+        (check.join(), first)
+    });
+    // The check speaks first: a damaged copy can fail the comparison too.
+    if !sound.unwrap_or_else(|panic| std::panic::resume_unwind(panic))? {
         return Ok(None);
     }
     // Only this process has the file, as with a build that catches up.
@@ -148,19 +189,21 @@ fn brought(
         "INSERT OR REPLACE INTO meta(key, value) VALUES (?1, ?2)",
         (TAKEN_FROM, from.tree.to_string_lossy()),
     )?;
+    let mut looked = Some(first?);
     let mut now = snapshot.clone();
     let mut derived = 0;
     for _ in 0..ROUNDS {
-        let paths = listed(repo, git)?;
-        let seen = stat::take(&ws.root, &paths);
-        let differ = differing(&conn, &ws.root, &paths)?;
+        let (seen, differ) = match looked.take() {
+            Some(first) => first,
+            None => look(&conn, (ws, repo, git))?,
+        };
         probe("compared");
         let outcome = refresh::refresh_also(&mut conn, (ws, repo, git), &now, &differ, &|_| {})?;
         match outcome {
-            refresh::Outcome::Done(count) => {
+            refresh::Outcome::Done(count, at) => {
                 derived += count;
                 if stat::written(&ws.root, &seen).is_empty() {
-                    return Ok(Some((now.pin, derived)));
+                    return Ok(Some((at.pin, derived)));
                 }
             }
             // Nothing was written, so the KB was not asked again.
@@ -171,11 +214,35 @@ fn brought(
                 }
             }
             refresh::Outcome::Moved(..) => {}
-            refresh::Outcome::Rebuild | refresh::Outcome::Behind(..) => break,
+            // The last two are of a guard's hook, which takes nothing over.
+            refresh::Outcome::Rebuild
+            | refresh::Outcome::Behind(..)
+            | refresh::Outcome::Many(..)
+            | refresh::Outcome::Late(_) => break,
         }
         now = observe(ws, repo, git)?;
     }
     Ok(None)
+}
+
+/// Whether SQLite finds nothing wrong in the file, on a connection of its
+/// own.
+fn sound(file: &Path) -> Result<bool> {
+    let conn = connect(file)?;
+    let said: String = conn.query_row("PRAGMA integrity_check(1)", [], |r| r.get(0))?;
+    Ok(said == "ok")
+}
+
+/// One look at the work tree for a refresh of the copy: its files'
+/// metadata, taken before they are read, and the paths that differ.
+fn look(
+    conn: &Connection,
+    (ws, repo, git): (&Workspace, &Repo, &GitExecutable<'_>),
+) -> Result<(stat::Taken, BTreeSet<String>)> {
+    let paths = listed(repo, git)?;
+    let seen = stat::take(&ws.root, &paths);
+    let differ = differing(conn, &ws.root, &paths)?;
+    Ok((seen, differ))
 }
 
 /// The paths whose bytes in the work tree are not what the index at
@@ -186,20 +253,39 @@ fn differing(conn: &Connection, root: &Path, paths: &[String]) -> Result<BTreeSe
     let mut held = statement
         .query_map([], |r| Ok((r.get(0)?, r.get(1)?)))?
         .collect::<rusqlite::Result<BTreeMap<String, Vec<u8>>>>()?;
-    let mut differ = BTreeSet::new();
-    for path in paths {
-        let fresh = input(root, path.clone());
-        let same = match (&fresh, held.remove(path)) {
-            (None, None) => true,
-            (Some(file), Some(stored)) => file.bytes.is_ok() && digest(&file.bytes) == stored,
-            _ => false,
-        };
-        if !same {
-            differ.insert(path.clone());
-        }
-    }
+    let each: Vec<(&String, Option<Vec<u8>>)> =
+        paths.iter().map(|path| (path, held.remove(path))).collect();
+    let readers = std::thread::available_parallelism().map_or(1, |n| n.get().min(READERS));
+    let part = each.len().div_ceil(readers).max(1);
+    let mut differ: BTreeSet<String> = std::thread::scope(|scope| {
+        let parts: Vec<_> = each
+            .chunks(part)
+            .map(|part| scope.spawn(move || apart(root, part)))
+            .collect();
+        parts
+            .into_iter()
+            .flat_map(|part| {
+                part.join()
+                    .unwrap_or_else(|panic| std::panic::resume_unwind(panic))
+            })
+            .collect()
+    });
     differ.extend(held.into_keys());
     Ok(differ)
+}
+
+/// Those of `part`, each with the digest the copy holds for it, whose
+/// bytes are others than that digest says.
+fn apart(root: &Path, part: &[(&String, Option<Vec<u8>>)]) -> Vec<String> {
+    let same = |path: &String, stored: Option<&Vec<u8>>| match (input(root, path.clone()), stored) {
+        (None, None) => true,
+        (Some(file), Some(stored)) => file.bytes.is_ok() && digest(&file.bytes) == *stored,
+        _ => false,
+    };
+    part.iter()
+        .filter(|(path, stored)| !same(path, stored.as_ref()))
+        .map(|(path, _)| (*path).clone())
+        .collect()
 }
 
 /// The work tree the index at `conn` was taken from, if it was.

@@ -12,6 +12,7 @@
 use super::busy;
 use super::place::Place;
 use super::schema::{EXTRACTOR, SCHEMA};
+use crate::workspace::Repo;
 use rusqlite::{Connection, OpenFlags, OptionalExtension};
 use std::fs::File;
 use std::io::Read;
@@ -143,6 +144,32 @@ pub fn choose(place: &Place, git_dir: &Path, head: Option<&str>) -> Option<Sibli
         }
     }
     found.into_iter().next()
+}
+
+/// The bytes of the index that a command in this work tree would take
+/// over, for the words of a hook that found none here: the one written
+/// last. Nothing is opened.
+pub fn takes(repo: &Repo) -> Option<u64> {
+    let place = Place::of(repo).ok()?;
+    let found = all(&place, &repo.git_dir);
+    found
+        .into_iter()
+        .max_by_key(|sibling| sibling.written)
+        .map(|sibling| sibling.bytes)
+}
+
+/// The bytes a takeover handles in a second, roughly: what its time is
+/// told from.
+const BYTES_PER_SECOND: u64 = 100 * 1000 * 1000;
+
+/// What a takeover of an index of `bytes` does and how long it takes, as
+/// the words after `writfold kb brief` or "that command".
+pub fn said(bytes: u64) -> String {
+    format!(
+        "takes over another work tree's index ({} MB) instead of building one, in about {} s",
+        bytes / 1_000_000,
+        bytes.div_ceil(BYTES_PER_SECOND).max(1)
+    )
 }
 
 /// Why nothing was copied.

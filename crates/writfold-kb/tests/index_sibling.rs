@@ -7,8 +7,9 @@ mod support;
 
 use rusqlite::Connection;
 use support::sibling::{append, commit, main_only};
-use support::{TestResult, git, indexed};
+use support::{NOW, TestResult, git, indexed};
 use writfold_kb::Verb;
+use writfold_kb::hook::{HookEnv, run as hook};
 use writfold_kb::index::place::Place;
 use writfold_kb::index::{self, sibling};
 
@@ -193,4 +194,79 @@ fn the_sibling_at_this_head_is_taken() -> TestResult {
         "{text}"
     );
     two.equal()
+}
+
+/// An index of SQLite that disagrees with its table, in a file that is
+/// well formed: `quick_check` passes it, the check of the copy does not.
+#[test]
+fn a_sibling_whose_index_disagrees_with_its_table_is_not_taken() -> TestResult {
+    let two = main_only()?;
+    let file = two.w.index()?;
+    // Change a table while SQLite does not know of one of its indexes.
+    let held = Connection::open(&file)?;
+    let (sql, root): (String, i64) = held.query_row(
+        "SELECT sql, rootpage FROM sqlite_master WHERE name = 'records_path'",
+        [],
+        |r| Ok((r.get(0)?, r.get(1)?)),
+    )?;
+    held.execute_batch(
+        "PRAGMA writable_schema = ON; DELETE FROM sqlite_master WHERE name = 'records_path'",
+    )?;
+    drop(held);
+    let held = Connection::open(&file)?;
+    let changed = held.execute(
+        "UPDATE records SET path = path || 'x' WHERE path = (SELECT max(path) FROM records)",
+        [],
+    )?;
+    assert!(changed > 0);
+    held.execute_batch("PRAGMA writable_schema = ON")?;
+    held.execute(
+        "INSERT INTO sqlite_master VALUES ('index', 'records_path', 'records', ?1, ?2)",
+        (root, sql),
+    )?;
+    drop(held);
+    let held = Connection::open(&file)?;
+    let check = |pragma: &str| held.query_row::<String, _, _>(pragma, [], |r| r.get(0));
+    assert_eq!(check("PRAGMA quick_check(1)")?, "ok");
+    assert_ne!(check("PRAGMA integrity_check(1)")?, "ok");
+    drop(held);
+    two.add("HEAD")?;
+    two.builds()
+}
+
+/// A guard hook in a work tree that has a sibling to take names the one
+/// command that takes it, and how long that takes; it copies nothing.
+#[test]
+fn a_guard_hook_names_the_command_that_takes_the_index_over() -> TestResult {
+    let two = main_only()?;
+    two.add("HEAD")?;
+    let rule = two.tree.join(".writfold/guards/shell.toml");
+    std::fs::create_dir_all(rule.parent().ok_or("a directory")?)?;
+    std::fs::write(
+        rule,
+        "schema = \"writfold-guard-rule/1\"\nid = \"shell\"\nevent = \"pre-tool-use\"\n\
+         tools = [\"Bash\"]\nrequire = [\"run.current\"]\naction = \"deny\"\n\
+         description = \"a shell only in a run\"\n",
+    )?;
+    let input = serde_json::json!({"session_id": "s1", "cwd": two.w.code.display().to_string(),
+        "hook_event_name": "PreToolUse", "tool_name": "Bash",
+        "tool_input": {"command": "true"}});
+    let env = HookEnv {
+        home: None,
+        kb: Some(two.tree.clone()),
+        cwd: two.w.base.clone(),
+        now: Some(NOW),
+    };
+    let out = hook("pre-tool-use", &input.to_string(), &env);
+    let said = "there is no index yet. Run `writfold kb brief` by itself, then try again: that \
+                command takes over another work tree's index (";
+    assert!(out.stdout.contains(said), "{}", out.stdout);
+    assert!(
+        out.stdout
+            .contains(") instead of building one, in about 1 s"),
+        "{}",
+        out.stdout
+    );
+    assert!(!two.names().iter().any(|n| n.ends_with(".current")));
+    Ok(())
 }

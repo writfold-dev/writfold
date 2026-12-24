@@ -170,6 +170,7 @@ fn plain(w: &World) -> TestResult<Opened> {
         pin: snapshot.pin,
         state: index::IndexState::Fresh,
         file: None,
+        taken: None,
     })
 }
 

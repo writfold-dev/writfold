@@ -65,6 +65,48 @@ fn a_writer_waits_for_the_copy() -> TestResult {
     Ok(())
 }
 
+/// The first command in the tree: whether it took the sibling over, and
+/// the state it answered from.
+fn first(tree: &Path, probe: &dyn Fn(&str)) -> Result<(bool, IndexState), String> {
+    let opened = || -> TestResult<(bool, IndexState)> {
+        let ws = discover(Some(tree), tree)?;
+        let tool = GitTool::locate()?;
+        let git = tool.admit()?;
+        let opened = index::open_probed(&ws, Some(&git), false, probe)?;
+        Ok((opened.taken.is_some(), opened.state))
+    };
+    opened().map_err(|error| error.to_string())
+}
+
+/// Two commands that find no index in the same new work tree: one holds
+/// the build lock and copies, the other waits for it and uses what it put
+/// there.
+#[test]
+fn of_two_commands_at_once_one_takes_and_the_other_waits_for_it() -> TestResult {
+    let two = main_only()?;
+    two.add("HEAD")?;
+    let other = RefCell::new(None);
+    let taken = first(&two.tree, &|step| {
+        if step == "copied" && other.borrow().is_none() {
+            let tree = two.tree.clone();
+            let second = std::thread::spawn(move || first(&tree, &|_| {}));
+            std::thread::sleep(Duration::from_millis(300));
+            assert!(!second.is_finished(), "it did not wait");
+            *other.borrow_mut() = Some(second);
+        }
+    })?;
+    assert_eq!(taken, (true, IndexState::Refreshed(0)));
+    let second = other.into_inner().ok_or("a second command")?;
+    let second = second
+        .join()
+        .unwrap_or_else(|panic| std::panic::resume_unwind(panic))?;
+    assert_eq!(second, (false, IndexState::Fresh));
+    let mut held = two.names();
+    held.retain(|n| n.ends_with(".sqlite"));
+    assert_eq!(held.len(), 1, "{held:?}");
+    two.equal()
+}
+
 #[test]
 fn a_disk_without_room_is_said_and_nothing_is_left() -> TestResult {
     let two = main_only()?;
