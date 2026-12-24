@@ -6,7 +6,7 @@
 pub mod fulltext;
 
 use super::schema::CANONICAL;
-use super::{Snapshot, build_file, hex, inputs, listed, replace};
+use super::{Snapshot, build_file, hex, inputs, listed, replace_held};
 use crate::error::Result;
 use crate::workspace::{Repo, Workspace};
 use rusqlite::Connection;
@@ -239,7 +239,9 @@ pub fn against_rebuild(
         live_moved,
     };
     let done = match repair(&found) {
-        Publish::Replace => replace(file, &temporary).map(|()| report.replaced = true),
+        // `locked` holds here: a repair is decided on a mismatch only, and
+        // a mismatch takes the write lock above (#1221).
+        Publish::Replace => replace_held(file, &temporary).map(|()| report.replaced = true),
         Publish::Keep => std::fs::remove_file(&temporary).map_err(Into::into),
         Publish::Retry => {
             report.moved = true;
