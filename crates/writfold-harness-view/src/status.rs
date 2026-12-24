@@ -205,12 +205,11 @@ pub fn lines(
 ) -> Vec<Line> {
     let columns = columns(room.width, height);
     let inside = room.width.saturating_sub(1);
-    let rows = match columns.form {
-        cells::Form::Row => vec![single(fields, held, asked, columns, room)],
-        _ => {
-            let [first, second] = above(fields, columns, room);
-            vec![first, second, last(fields, held, asked, columns, room)]
-        }
+    let rows = if columns.form == cells::Form::Row {
+        vec![single(fields, held, asked, columns, room)]
+    } else {
+        let [first, second] = above(fields, columns, room);
+        vec![first, second, last(fields, held, asked, columns, room)]
     };
     rows.into_iter().map(|row| row.done(inside)).collect()
 }
