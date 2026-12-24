@@ -17,6 +17,7 @@ use crate::{
     list::{self, Around, List, Pick, Row},
 };
 pub use help::help;
+pub use screen::Screen;
 use std::collections::BTreeSet;
 use writfold_harness::event::{Granted, ModelChoice};
 

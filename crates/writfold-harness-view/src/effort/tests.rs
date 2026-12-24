@@ -336,3 +336,67 @@ fn another_model_starts_its_slider_again() {
         Some(Did::Run("/model model-2 low".into()))
     );
 }
+
+/// The marked model and its effort are on the screen at every height, with
+/// what is left out counted; where they cannot be, the screen says so.
+#[test]
+fn a_short_terminal_keeps_the_marked_model_and_its_effort() {
+    use crate::slash::{Key, Menu};
+    for count in [3, 12] {
+        let models = listed_models(count);
+        let (_, rows) = crate::models::rows(&models, "/model ").unwrap_or_default();
+        for marked in [0, 1, count / 2, count - 1] {
+            let mut menu = Menu::default();
+            for _ in 0..marked {
+                menu.model_key(Key::List(list::Key::Down), "/model ", &rows, &[]);
+            }
+            for taken in [0, 3] {
+                for height in 1..=24 {
+                    for said in [None, Some("said")] {
+                        let at = format!("{count} {marked} {taken} {height} {said:?}");
+                        let listed = ("models", rows.as_slice());
+                        let screen = menu.screen(&models, listed, said, room(100), (height, taken));
+                        holds(&screen, (count, marked), height - taken.min(height), &at);
+                    }
+                }
+            }
+        }
+    }
+}
+
+fn holds(screen: &crate::slash::Screen, (count, marked): (usize, usize), left: usize, at: &str) {
+    let text: Vec<&str> = screen.lines.iter().map(|line| line.text.as_str()).collect();
+    let space = left.saturating_sub(7);
+    if screen.short {
+        assert!(space < 3, "{at}: {text:?}");
+        assert!(text.len() == 1 && text[0].contains("too short"), "{at}");
+        return;
+    }
+    assert!(text.len() <= space, "{at}: {} rows in {space}", text.len());
+    let own = format!("❯ model-{marked} ");
+    assert!(
+        text.iter().any(|row| row.starts_with(&own)),
+        "{at}: {text:?}"
+    );
+    let effort = match marked {
+        1 => "takes no effort",
+        0 => "[high]",
+        _ => "[default]",
+    };
+    assert!(
+        text.iter().any(|row| row.contains(effort)),
+        "{at}: {text:?}"
+    );
+    let listed = text
+        .iter()
+        .filter(|row| row.contains("model-") && row.contains("window"));
+    let hidden: usize = (text.iter())
+        .filter(|row| row.contains("type to filter"))
+        .flat_map(|row| row.split(" · "))
+        .filter_map(|part| {
+            let mut words = part.trim_start_matches("  … ").split(' ');
+            words.next().and_then(|word| word.parse::<usize>().ok())
+        })
+        .sum();
+    assert_eq!(listed.count() + hidden, count, "{at}: {text:?}");
+}

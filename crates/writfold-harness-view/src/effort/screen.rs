@@ -1,6 +1,6 @@
 //! `/model` in one screen (#1375): the list of models, and under it the
 //! slider of the model in focus, of one height whatever that model takes.
-use super::{Form, form, lines, rows, start, used_word};
+use super::{Form, form, lines, rows, start, used_word, without};
 use crate::{
     layout::Room,
     line::{Line, Tone},
@@ -61,6 +61,33 @@ pub fn under(
     };
     out.resize(tall, Line::new(Tone::Plain, ""));
     out
+}
+
+/// The rows of the slider a short terminal keeps, `kept` of its words form:
+/// the stops with the cursor in brackets first, then the row under them,
+/// then the title. A model without a slider has its sentence, and empty rows
+/// to the same height.
+pub(crate) fn short_under(
+    models: &Models,
+    line: &str,
+    at: Option<usize>,
+    room: Room,
+    kept: usize,
+) -> Vec<Line> {
+    // No rows are free here, so the form is the words.
+    let all = under(models, line, at, room, 0);
+    let id = line.strip_prefix(models::WORD).unwrap_or(line).trim_end();
+    let sentence = models.all.iter().find(|model| model.id == id);
+    let order: [usize; 3] = match sentence.and_then(|model| without(model, room)) {
+        Some(_) => [0, 1, 2],
+        None => [1, 2, 0],
+    };
+    let mut taken: Vec<usize> = order.into_iter().take(kept).collect();
+    taken.sort_unstable();
+    taken
+        .into_iter()
+        .filter_map(|at| all.get(at).cloned())
+        .collect()
 }
 
 /// Where the cursor of `levels` stands before a key has moved it: on the

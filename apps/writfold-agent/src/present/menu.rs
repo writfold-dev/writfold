@@ -40,6 +40,16 @@ impl Present {
         let typed = self.surface.typed().to_owned();
         let (_, rows) = self.found(&typed, scene);
         self.note = None;
+        // What Enter would take is not on the screen: it stays as it is.
+        if self.short.get() && effort::listed(&typed) && !rows.is_empty() && key != slash::Key::Esc
+        {
+            if key == slash::Key::List(list::Key::Enter) {
+                let menu = self.menu.clone();
+                self.fill(typed, true);
+                self.menu = menu;
+            }
+            return Step::Continue;
+        }
         // A question waits: the same key answers yes, and any other drops
         // it. Enter then does nothing: it must not choose the model.
         if let Some(id) = self.asking.take() {
@@ -81,8 +91,7 @@ impl Present {
     /// Ctrl+S on a model: disallow one that is allowed, allow one that is
     /// not, asking first where the file has never listed any.
     fn allow_key(&mut self, id: String, scene: &Scene) -> Step {
-        let used = scene.model.as_ref().unwrap_or(&self.models.used);
-        if id == used.id {
+        if id == self.in_use(scene).id {
             self.note = Some(format!(
                 "{id} is the session's model: subagents may always use it"
             ));
@@ -131,9 +140,7 @@ impl Present {
     /// The models as they stand: the one in use as the session says.
     pub(super) fn models_now(&self, scene: &Scene) -> models::Models {
         let mut models = self.models.clone();
-        if let Some(choice) = &scene.model {
-            models.used = choice.clone();
-        }
+        models.used = self.in_use(scene).clone();
         // The model in use is always a row, whatever could be read.
         if !models.all.iter().any(|model| model.id == models.used.id) {
             models
@@ -279,7 +286,14 @@ impl Present {
     }
 
     /// The list's rows, or the note a command left.
-    pub(super) fn menu_rows(&self, scene: &Scene, room: Room, height: usize) -> Vec<Line> {
+    /// `taken` are the rows a running turn and the agents have of `height`.
+    pub(super) fn menu_rows(
+        &self,
+        scene: &Scene,
+        room: Room,
+        (height, taken): (usize, usize),
+    ) -> Vec<Line> {
+        self.short.set(false);
         if self.rewind.is_some() {
             return self.rewind_rows(scene, room);
         }
@@ -324,15 +338,15 @@ impl Present {
             return lines;
         }
         let (header, rows) = self.found(typed, scene);
-        let mut lines = self.menu.lines((&header, &rows), room);
         if listing && !rows.is_empty() {
-            lines.extend(match &self.note {
-                Some(note) => Some(dim(note)),
-                None => models::hint(&self.models).map(dim),
-            });
-            lines.extend(self.under_models(scene, &rows, room, height));
+            let models = self.models_now(scene);
+            let listed = (header.as_str(), rows.as_slice());
+            let said = self.note.as_deref();
+            let screen = (self.menu).screen(&models, listed, said, room, (height, taken));
+            self.short.set(screen.short);
+            return screen.lines;
         }
-        lines
+        self.menu.lines((&header, &rows), room)
     }
 }
 

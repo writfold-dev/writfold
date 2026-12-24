@@ -156,7 +156,7 @@ How the line gives way is now [the status line design](statusline.md)’s, which
 
 **Built.** Decided. It is the plan of [providers.md](providers.md#model), where ← → sets the effort of the row in focus. Drawn at 119 columns.
 
-↑ and ↓ choose the model, ← and → its level, and Enter takes both; there is no second step. The slider is that of the model in focus. It starts on the level in use for the model in use and on `default` for another, and it has the same height for every model, so the list never jumps.
+↑ and ↓ choose the model, ← and → its level, and Enter takes both; there is no second step. The slider is that of the model in focus. It starts on the level in use for the model in use and on `default` for another, and it has the same height for every model, so the list never jumps. On a short terminal the slider has its rows first: the list shows the models around the marked one and counts those above and below, and where not even the marked model and its effort fit, one sentence says so and Enter changes nothing.
 
 ![/model: both on one screen](effort/modelone.svg)
 

@@ -147,6 +147,7 @@ fn a_typed_effort_is_a_choice_of_the_model_in_use() {
         "/model gpt-6-luna low",
         "/effort low --force",
     ] {
+        present.chosen.clear();
         let step = present.run_line(line.into(), &scene);
         let force = line.ends_with("--force");
         assert!(
@@ -155,10 +156,12 @@ fn a_typed_effort_is_a_choice_of_the_model_in_use() {
             "{line}: {step:?}"
         );
     }
+    present.chosen.clear();
     assert_eq!(
         present.run_line("/effort default".into(), &scene),
         chosen("gpt-6-luna", None)
     );
+    present.chosen.clear();
     assert_eq!(
         present.run_line("/model gpt-6-luna default".into(), &scene),
         chosen("gpt-6-luna", None)
@@ -169,6 +172,7 @@ fn a_typed_effort_is_a_choice_of_the_model_in_use() {
         "/model gpt-6-luna high",
     ] {
         present.note = None;
+        present.chosen.clear();
         assert_eq!(present.run_line(line.into(), &scene), Step::Continue);
         assert_eq!(
             present.note.as_deref(),
@@ -177,6 +181,7 @@ fn a_typed_effort_is_a_choice_of_the_model_in_use() {
         );
     }
     present.models.used.effort = None;
+    present.chosen.clear();
     assert_eq!(
         present.run_line("/effort default".into(), &scene),
         Step::Continue
@@ -200,13 +205,64 @@ fn the_slider_is_drawn_by_the_terminals_height() {
         width: 80,
         measure: cells,
     };
-    assert_eq!(present.menu_rows(&scene, room, 23).len(), 9);
-    assert_eq!(present.menu_rows(&scene, room, 22).len(), 4);
+    assert_eq!(present.menu_rows(&scene, room, (23, 0)).len(), 9);
+    assert_eq!(present.menu_rows(&scene, room, (22, 0)).len(), 4);
     assert_eq!(present.sliding(&scene), Some(Held::Slider { levels: true }));
     present.models.used.id = "a-third-model".into();
-    assert_eq!(present.menu_rows(&scene, room, 42).len(), 2);
+    assert_eq!(present.menu_rows(&scene, room, (42, 0)).len(), 2);
     assert_eq!(
         present.sliding(&scene),
         Some(Held::Slider { levels: false })
     );
+}
+
+/// Two choices before the session has said the first is in use (a session
+/// still starting): the second is compared with the first, so going back is
+/// a change and repeating it is none.
+#[test]
+fn a_second_quick_choice_is_compared_with_the_first() {
+    let scene = Scene::default();
+    let mut present = Present::new(Fields::default(), cells);
+    present.models.used = ModelChoice {
+        id: "gpt-6-luna".into(),
+        effort: Some("medium".into()),
+    };
+    let first = present.run_line("/effort high".into(), &scene);
+    assert_eq!(first, chosen("gpt-6-luna", Some("high")));
+    assert_eq!(
+        present.run_line("/effort high".into(), &scene),
+        Step::Continue
+    );
+    let back = present.run_line("/effort medium".into(), &scene);
+    assert_eq!(back, chosen("gpt-6-luna", Some("medium")));
+}
+
+/// On a screen too short to show the marked model and its effort, Enter and
+/// the arrows change nothing and the list stays.
+#[test]
+fn enter_changes_nothing_on_a_screen_too_short_to_choose() -> io::Result<()> {
+    let size = Size {
+        width: 80,
+        height: 8,
+    };
+    let (scene, mut screen) = (Scene::default(), Inline::new(Vec::new()));
+    let mut present = Present::new(Fields::default(), cells);
+    present.models.used.id = "gpt-6-luna".into();
+    present.models.all = vec![
+        crate::providers::models::known("gpt-6-luna"),
+        crate::providers::models::known("gpt-6.3-astra"),
+    ];
+    present.surface.load("/model ");
+    let room = present.room(size);
+    let rows = present.menu_rows(&scene, room, (size.height, 0));
+    assert!(
+        rows.len() == 1 && rows[0].text.contains("too short"),
+        "{rows:?}"
+    );
+    for key in [slash::Key::Higher, slash::Key::List(list::Key::Enter)] {
+        let step = present.input(Input::Menu(key), &mut screen, &scene, size)?;
+        assert_eq!(step, Step::Continue);
+    }
+    assert_eq!(present.surface.typed(), "/model ");
+    Ok(())
 }

@@ -13,8 +13,8 @@ use writfold_harness::event::ModelChoice;
 mod draw;
 pub use draw::lines;
 mod screen;
-pub(crate) use screen::opened;
 pub use screen::{levels, listed, under};
+pub(crate) use screen::{opened, short_under};
 
 /// The command word and the space the slider follows.
 pub const WORD: &str = "/effort ";
