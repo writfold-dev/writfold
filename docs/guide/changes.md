@@ -8,17 +8,6 @@ This page is for someone pinned to one release who wants to upgrade on purpose. 
 
 A line marked **fix** changed an answer that was wrong; anything depending on the old answer was depending on the fault.
 
-## v0.6.0-dev.90.2
-
-- A hook that does not get to read the index says so, and names the command
-  that looks. While another process was writing it, session start left out the
-  brief, the stale citations and the named records without a word, and the
-  prompt lookup said `the KB has nothing for:` about names it had not looked
-  up. Such silence or answer was not evidence that there was nothing: run
-  `writfold kb stale --cached` or `writfold kb find NAME` where it mattered.
-  Session start also no longer waits for the current run and the plan after the
-  brief found the index busy, which could pass the hook's own timeout.
-
 ## v0.6.0-dev.90.1
 
 A small release for KBs that are large or that many agents share. Damage to the index by a rebuild is much rarer, `kb stale` and `kb index verify` are much faster, and one agent's check no longer holds up the others. Nothing else changes against v0.6.0-dev.90.
@@ -38,7 +27,8 @@ A small release for KBs that are large or that many agents share. Damage to the 
 ### Fixed
 
 - **fix: a rebuild no longer replaces the index in the middle of another process's write.** A rebuild was renamed over the index at any moment. In the middle of another process's write, that write's journal was then rolled back into the new file, which was left malformed or, in places, silently older. A rebuild now waits until nobody writes, at most 30 s, and is refused after that with the index as it was ([#1221](https://github.com/writfold-dev/writfold/issues/1221)).
-- **fix: a busy index is no longer rebuilt.** A command that found the index locked for half a second took it for a missing one, rebuilt all of it and replaced the file. On a large KB that took more than a minute, often in several processes at once. A reader now waits up to 10 seconds and then says `index: busy`. The index is rebuilt only when it is missing, damaged or made by another version. Hooks still wait at most half a second, and then say less ([#1218](https://github.com/writfold-dev/writfold/issues/1218)).
+- **fix: a busy index is no longer rebuilt.** A command that found the index locked for half a second took it for a missing one, rebuilt all of it and replaced the file. On a large KB that took more than a minute, often in several processes at once. A reader now waits up to 10 seconds and then says `index: busy`. The index is rebuilt only when it is missing, damaged or made by another version. The prompt lookup waits at most half a second. Session start can wait up to 10 seconds for the brief ([#1218](https://github.com/writfold-dev/writfold/issues/1218)).
+- **fix: a hook that could not read the index says so.** With a busy index, session start says which parts it did not read (the brief, stale citations, named records) and which command shows them. The prompt lookup says `not looked up:` for names it did not look up. After a busy brief, session start does not ask for the current run and the plan, which could take longer than the hook may ([#1229](https://github.com/writfold-dev/writfold/issues/1229)).
 - **fix: `kb stale` no longer waits a minute for the disk, and no longer fails on a locked index.** It saved each verdict with a commit of its own: 1,300 citations were 1,300 locks of the index and 5,200 waits for the disk, more than 80 s where the check itself takes 0.03 s. It now saves them all in one. If another process holds the index, the answer is the same, and a note says that the verdicts were not saved. `kb check` runs it too ([#1220](https://github.com/writfold-dev/writfold/issues/1220)).
 - **fix: `kb index verify` is about three times faster on a large KB, and other processes can refresh the index while it runs.** The trigram index was checked by FTS5's `integrity-check`, which on large documents cost more than building it, twice. Its entries are now compared with the rebuild's, document by document, and its structure is checked on a copy. The output has a new row, `check trigram-index [equal|differs] documents=<n> entries=<n>`. Verify works on a copy of the index, taken under a read lock that lasts for the copy alone, and writes nothing to the index unless it replaces it. The copy and the rebuild need free disk beside the index, about two and a half times its size ([#1209](https://github.com/writfold-dev/writfold/issues/1209)).
 
