@@ -53,13 +53,18 @@ fn a_hook_out_of_time_stores_nothing_of_its_refresh() -> TestResult {
         }
         // The hook's time is over from the first time the seam is passed.
         let hook: RefCell<Option<Whole>> = RefCell::new(None);
+        let after = RefCell::new(Vec::new());
         let ended = open(&w, &|step| {
             let mut hook = hook.borrow_mut();
-            if step == seam && hook.is_none() {
+            if hook.is_some() {
+                after.borrow_mut().push(step.to_owned());
+            } else if step == seam {
                 *hook = Some(Whole::begin(Some(Duration::ZERO)));
             }
         });
         assert!(hook.borrow().is_some(), "{seam} was not passed");
+        // It stops there: no further file is read, nothing is derived.
+        assert_eq!(*after.borrow(), Vec::<String>::new(), "{seam}");
         match ended {
             Err(KbError::FarBehind { changed, kept }) => {
                 assert_eq!((changed, kept), (FILES.len(), KeptBehind::Slow), "{seam}");
