@@ -380,7 +380,9 @@ pub fn help(version: &str) -> Vec<Line> {
     section("Commands", commands.collect());
     for (title, states) in KEYS {
         let mut rows: Vec<(String, String)> = Vec::new();
-        for hint in states.iter().flat_map(|held| status::hints(*held)) {
+        let shown = states.iter().flat_map(|held| status::hints(*held));
+        let more = states.iter().flat_map(|held| status::help_only(*held));
+        for hint in shown.chain(more) {
             let row = (hint.keys.to_owned(), hint.does.to_owned());
             if !rows.contains(&row) {
                 rows.push(row);

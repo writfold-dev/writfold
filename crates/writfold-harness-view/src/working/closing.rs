@@ -25,7 +25,7 @@ pub(super) fn begins(how: Option<Ended>, broke: bool, time: &str) -> (String, bo
 }
 
 /// Whether a closing line tells of a turn that did not go well.
-pub(super) fn ill(words: &str) -> bool {
+pub(crate) fn ill(words: &str) -> bool {
     [FAILED, OWED, HELD]
         .iter()
         .any(|lead| words.starts_with(lead))
@@ -39,11 +39,7 @@ pub(crate) fn stressed(rows: &mut [Line], words: &str) {
         () if words.starts_with(HELD) => (usize::MAX, Tone::Bad),
         () => (FAILED.len(), Tone::Bad),
     };
-    let first = if length == usize::MAX {
-        rows.len()
-    } else {
-        1
-    };
+    let first = if length == usize::MAX { rows.len() } else { 1 };
     for row in rows.iter_mut().take(first) {
         // The words stand after the row's gutter.
         let at = row.chrome.min(row.text.len());

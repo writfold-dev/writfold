@@ -28,58 +28,63 @@ pub(super) fn drop_it() -> Hint {
 pub fn hints(held: Held) -> Vec<Hint> {
     match held {
         Held::Prompt { working, rows } => {
-            let mut out = Vec::new();
-            if rows {
-                out.push(hint(&[Pressed::Pick(Key::Down)], "↓", "agents"));
-                out.push(hint(&[Pressed::Pick(Key::Jump)], "ctrl+t", "child"));
-            }
-            if working {
-                out.push(hint(&[Pressed::Interrupt], "esc", "interrupt"));
-            } else {
-                out.push(hint(&[Pressed::Interrupt], "esc esc", "rewind"));
-            }
-            out.push(hint(&[Pressed::Output], "ctrl+o", "output"));
-            out.push(hint(&[Pressed::Clear], "ctrl+c", "clear, twice to exit"));
-            out.push(hint(&[Pressed::Mode], "shift+tab", "mode"));
+            let esc = match working {
+                true => hint(&[Pressed::Interrupt], "esc", "interrupt"),
+                false => hint(&[Pressed::Interrupt], "esc esc", "rewind"),
+            };
+            let mut out = vec![
+                esc,
+                hint(&[Pressed::Mode], "shift+tab", "mode"),
+                hint(&[Pressed::Output], "ctrl+o", "output"),
+            ];
+            // Last, so that no key moves when an agent starts.
+            out.extend(rows.then(|| hint(&[Pressed::Pick(Key::Down)], "↓", "agents")));
             out
         }
         Held::List => vec![
+            hint(&[Pressed::Pick(Key::Esc)], "esc", "back"),
+            hint(&[Pressed::Pick(Key::Enter)], "enter", "open"),
             hint(
                 &[Pressed::Pick(Key::Up), Pressed::Pick(Key::Down)],
                 "↑↓",
                 "move",
             ),
-            hint(&[Pressed::Pick(Key::Enter)], "enter", "open"),
             hint(&[Pressed::Pick(Key::Mail)], "m", "mail"),
             hint(&[Pressed::Pick(Key::Stop)], "x", "stop"),
-            hint(&[Pressed::Pick(Key::Esc)], "esc", "back"),
         ],
+        // Any key but `y` keeps the agent; the row names Esc.
         Held::Confirm => vec![
+            hint(&[Pressed::Decline, Pressed::Close], "esc", "keep"),
             hint(&[Pressed::Confirm], "y", "stop"),
-            hint(&[Pressed::Decline], "any other key", "keeps it"),
         ],
         Held::Mail => vec![
+            hint(&[Pressed::Pick(Key::Cancel)], "esc", "cancel"),
             hint(&[Pressed::Pick(Key::Send)], "enter", "send"),
-            hint(
-                &[Pressed::Pick(Key::Cancel)],
-                "esc",
-                "cancel: the draft to main comes back",
-            ),
         ],
         Held::Decide(boxed) => decide(boxed),
         Held::Files { folder } => files(folder),
-        Held::Paths { count, working } => paths(count, working),
+        Held::Paths { working, .. } => paths(working),
         Held::Menu | Held::Rewind | Held::Editing | Held::Pager => screens(held),
         Held::Usage => usage(),
         Held::Open => vec![
+            hint(&[Pressed::Pick(Key::Esc)], "esc", "back"),
             hint(&[Pressed::Scroll], "↑↓", "scroll"),
             hint(&[Pressed::Pick(Key::Tab)], "tab", "next agent"),
             hint(&[Pressed::Pick(Key::Jump)], "ctrl+t", "next child"),
             hint(&[Pressed::Pick(Key::Mail)], "m", "mail"),
             hint(&[Pressed::Pick(Key::Stop)], "x", "stop"),
-            hint(&[Pressed::Pick(Key::Esc)], "esc", "back"),
         ],
     }
+}
+
+/// The keys of a state that `/help` names and the status line does not.
+pub fn help_only(held: Held) -> Vec<Hint> {
+    let Held::Prompt { rows, .. } = held else {
+        return Vec::new();
+    };
+    let mut out = vec![hint(&[Pressed::Clear], "ctrl+c", "clear, twice to exit")];
+    out.extend(rows.then(|| hint(&[Pressed::Pick(Key::Jump)], "ctrl+t", "child")));
+    out
 }
 
 /// What Enter does in a box, in words. `keeps`: the answer is kept for
@@ -173,16 +178,22 @@ fn decide(boxed: Deciding) -> Vec<Hint> {
 fn screens(held: Held) -> Vec<Hint> {
     match held {
         Held::Menu => vec![
+            hint(&[Pressed::Close], "esc", "close"),
+            hint(&[Pressed::Menu(list::Key::Enter)], "enter", "run"),
             hint(
                 &[Pressed::Menu(list::Key::Up), Pressed::Menu(list::Key::Down)],
                 "↑↓",
                 "move",
             ),
-            hint(&[Pressed::Menu(list::Key::Enter)], "enter", "run"),
             hint(&[Pressed::Complete], "tab", "complete"),
-            hint(&[Pressed::Close], "esc", "close"),
         ],
         Held::Rewind => vec![
+            hint(&[Pressed::Close], "esc", "close"),
+            hint(
+                &[Pressed::Menu(list::Key::Enter)],
+                "enter",
+                "edit from there",
+            ),
             hint(
                 &[Pressed::Menu(list::Key::Up), Pressed::Menu(list::Key::Down)],
                 "↑↓",
@@ -196,12 +207,6 @@ fn screens(held: Held) -> Vec<Hint> {
                 "pgup pgdn",
                 "a page",
             ),
-            hint(
-                &[Pressed::Menu(list::Key::Enter)],
-                "enter",
-                "edit from there",
-            ),
-            hint(&[Pressed::Close], "esc", "close"),
         ],
         Held::Editing => vec![
             hint(&[Pressed::Newline], "alt+enter", "a new line"),
@@ -245,33 +250,21 @@ fn usage() -> Vec<Hint> {
 fn files(folder: bool) -> Vec<Hint> {
     let tab = if folder { "go in" } else { "complete" };
     vec![
+        hint(&[Pressed::Close], "esc", "close"),
+        hint(&[Pressed::Menu(list::Key::Enter)], "enter", "pick"),
         hint(
             &[Pressed::Menu(list::Key::Up), Pressed::Menu(list::Key::Down)],
             "↑↓",
             "move",
         ),
-        hint(&[Pressed::Menu(list::Key::Enter)], "enter", "pick"),
         hint(&[Pressed::Complete], "tab", tab),
-        hint(&[Pressed::Close], "esc", "close"),
     ]
 }
 
-/// What a prompt with picked paths says: how many go with it, which with no
-/// colour is the only sign of them.
-fn paths(count: usize, working: bool) -> Vec<Hint> {
-    // One prompt names at most eight (`paths::MOST`).
-    const GO: [&str; 8] = [
-        "1 path goes with it",
-        "2 paths go with it",
-        "3 paths go with it",
-        "4 paths go with it",
-        "5 paths go with it",
-        "6 paths go with it",
-        "7 paths go with it",
-        "8 paths go with it",
-    ];
-    let go = GO.get(count.saturating_sub(1)).copied().unwrap_or("");
-    let mut out = vec![hint(&[], "", go)];
+/// The keys of a prompt that names picked paths; how many go with it is said
+/// in the place for news.
+fn paths(working: bool) -> Vec<Hint> {
+    let mut out = Vec::new();
     if working {
         out.push(hint(&[Pressed::Interrupt], "esc", "interrupt"));
     }

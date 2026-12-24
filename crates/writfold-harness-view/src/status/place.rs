@@ -142,24 +142,25 @@ pub(super) fn draw(rows: (&mut Row, &mut Row), place: &Place, columns: Columns, 
     if let Some(path) = &place.folder {
         let name = wide(place.branch.as_deref().unwrap_or(""), measure);
         let more = wide(&place.more(), measure);
-        let rest = match place.warning() {
-            Some(words) => wide(words, measure).saturating_add(cells::PART),
+        let warned = place
+            .warning()
+            .map(|words| wide(words, measure).saturating_add(cells::PART));
+        // The whole path only beside the whole of what follows it.
+        let length = wide(path, measure);
+        let whole = match warned {
+            Some(words) => length.saturating_add(words) <= wide_room,
             None => {
-                let parts = [name, wide(&place.count(), measure), more];
-                (parts.iter().filter(|part| **part > 0))
-                    .map(|part| part.saturating_add(cells::PART))
-                    .fold(0, usize::saturating_add)
+                let count = wide(&place.count(), measure);
+                cells::whole_path(wide_room, length, name, count, more)
             }
         };
-        // The whole path only beside the whole of what follows it.
-        let whole = wide(path, measure).saturating_add(rest) <= wide_room;
         let shown = if whole {
             path.clone()
         } else {
             let last = path.trim_end_matches('/').rsplit('/').next();
             let last = last.filter(|last| !last.is_empty()).unwrap_or(path);
-            let most = match place.warning() {
-                Some(_) => wide_room.saturating_sub(rest),
+            let most = match warned {
+                Some(words) => wide_room.saturating_sub(words),
                 None => cells::beside_branch(wide_room, name, more),
             };
             cut(last, most, measure)

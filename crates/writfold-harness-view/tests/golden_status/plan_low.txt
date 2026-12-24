@@ -4,88 +4,88 @@
  :  ddddddSSSSSS                                                    gggg     ddddddddddddddddddddddddd                                                                   dddddd   w wwwwwwww   wfffffffff
  |  fix/timeout-default  2 changed                                  gpt-6.3-astra  medium                                                                                context    74% left   ▰▰▰▰▰▰▰▱▱▱
  :                       ddddddddd                                  SSSSSSSSSSSSS                                                                                        ddddddd       ddddd   mmmmmmmfff
- |  esc esc rewind   ctrl+o output   ctrl+c clear, twice to exit   shift+tab mode                                                                                        Using ChatGPT plan
- :         ddddddd         ddddddd         ddddddddddddddddddddd            ddddd                                                                                        dddddddddddddddddd
+ |  esc esc rewind   shift+tab mode   ctrl+o output                                                                                                                      Using ChatGPT plan
+ :         ddddddd            ddddd         ddddddd                                                                                                                      dddddddddddddddddd
 ######## 160
 == status (3 rows)
  |  ~/src/harbor                                                    auto     asks beyond the work tree                           weekly   ! 12% left   ▰▱▱▱▱▱▱▱▱▱
  :  ddddddSSSSSS                                                    gggg     ddddddddddddddddddddddddd                           dddddd   w wwwwwwww   wfffffffff
  |  fix/timeout-default  2 changed                                  gpt-6.3-astra  medium                                        context    74% left   ▰▰▰▰▰▰▰▱▱▱
  :                       ddddddddd                                  SSSSSSSSSSSSS                                                ddddddd       ddddd   mmmmmmmfff
- |  esc esc rewind   ctrl+o output   ctrl+c clear, twice to exit   shift+tab mode                                                Using ChatGPT plan
- :         ddddddd         ddddddd         ddddddddddddddddddddd            ddddd                                                dddddddddddddddddd
+ |  esc esc rewind   shift+tab mode   ctrl+o output                                                                              Using ChatGPT plan
+ :         ddddddd            ddddd         ddddddd                                                                              dddddddddddddddddd
 ######## 119
 == status (3 rows)
  |  ~/src/harbor                               auto     asks beyond the work tree       weekly   ! 12% left   ▰▱▱▱▱▱▱▱▱▱
  :  ddddddSSSSSS                               gggg     ddddddddddddddddddddddddd       dddddd   w wwwwwwww   wfffffffff
  |  fix/timeout-default  2 changed             gpt-6.3-astra  medium                    context    74% left   ▰▰▰▰▰▰▰▱▱▱
  :                       ddddddddd             SSSSSSSSSSSSS                            ddddddd       ddddd   mmmmmmmfff
- |  esc esc rewind   ctrl+o output   ctrl+c clear, twice to exit   shift+tab mode       Using ChatGPT plan
- :         ddddddd         ddddddd         ddddddddddddddddddddd            ddddd       dddddddddddddddddd
+ |  esc esc rewind   shift+tab mode   ctrl+o output                                     Using ChatGPT plan
+ :         ddddddd            ddddd         ddddddd                                     dddddddddddddddddd
 ######## 117
 == status (3 rows)
  |  ~/src/harbor                             auto     asks beyond the work tree       weekly   ! 12% left   ▰▱▱▱▱▱▱▱▱▱
  :  ddddddSSSSSS                             gggg     ddddddddddddddddddddddddd       dddddd   w wwwwwwww   wfffffffff
  |  fix/timeout-default  2 changed           gpt-6.3-astra  medium                    context    74% left   ▰▰▰▰▰▰▰▱▱▱
  :                       ddddddddd           SSSSSSSSSSSSS                            ddddddd       ddddd   mmmmmmmfff
- |  esc esc rewind   ctrl+o output   ctrl+c clear, twice to exit   shift+tab mode     Using ChatGPT plan
- :         ddddddd         ddddddd         ddddddddddddddddddddd            ddddd     dddddddddddddddddd
+ |  esc esc rewind   shift+tab mode   ctrl+o output                                   Using ChatGPT plan
+ :         ddddddd            ddddd         ddddddd                                   dddddddddddddddddd
 ######## 116
 == status (3 rows)
  |  ~/src/harbor                                         auto     asks beyond the work tree      weekly   ! 12% left
  :  ddddddSSSSSS                                         gggg     ddddddddddddddddddddddddd      dddddd   w wwwwwwww
  |  fix/timeout-default  2 changed                       gpt-6.3-astra  medium                   context    74% left
  :                       ddddddddd                       SSSSSSSSSSSSS                           ddddddd       ddddd
- |  esc esc rewind   ctrl+o output   ctrl+c clear, twice to exit   shift+tab mode                Using ChatGPT plan
- :         ddddddd         ddddddd         ddddddddddddddddddddd            ddddd                dddddddddddddddddd
+ |  esc esc rewind   shift+tab mode   ctrl+o output                                              Using ChatGPT plan
+ :         ddddddd            ddddd         ddddddd                                              dddddddddddddddddd
 ######## 96
 == status (3 rows)
  |  ~/src/harbor                     auto     asks beyond the work tree      weekly   ! 12% left
  :  ddddddSSSSSS                     gggg     ddddddddddddddddddddddddd      dddddd   w wwwwwwww
  |  fix/timeout-default  2 changed   gpt-6.3-astra  medium                   context    74% left
  :                       ddddddddd   SSSSSSSSSSSSS                           ddddddd       ddddd
- |  esc esc rewind   ctrl+c clear, twice to exit   shift+tab mode            Using ChatGPT plan
- :         ddddddd         ddddddddddddddddddddd            ddddd            dddddddddddddddddd
+ |  esc esc rewind   shift+tab mode   ctrl+o output                          Using ChatGPT plan
+ :         ddddddd            ddddd         ddddddd                          dddddddddddddddddd
 ######## 95
 == status (3 rows)
  |  ~/src/harbor                                    auto                    weekly   ! 12% left
  :  ddddddSSSSSS                                    gggg                    dddddd   w wwwwwwww
  |  fix/timeout-default  2 changed                  gpt-6.3-astra  medium   context    74% left
  :                       ddddddddd                  SSSSSSSSSSSSS           ddddddd       ddddd
- |  esc esc rewind   ctrl+c clear, twice to exit   shift+tab mode           Using ChatGPT plan
- :         ddddddd         ddddddddddddddddddddd            ddddd           dddddddddddddddddd
+ |  esc esc rewind   shift+tab mode   ctrl+o output                         Using ChatGPT plan
+ :         ddddddd            ddddd         ddddddd                         dddddddddddddddddd
 ######## 80
 == status (3 rows)
  |  ~/src/harbor                     auto                    weekly   ! 12% left
  :  ddddddSSSSSS                     gggg                    dddddd   w wwwwwwww
  |  fix/timeout-default  2 changed   gpt-6.3-astra  medium   context    74% left
  :                       ddddddddd   SSSSSSSSSSSSS           ddddddd       ddddd
- |  esc esc rewind   ctrl+c clear, twice to exit             Using ChatGPT plan
- :         ddddddd         ddddddddddddddddddddd             dddddddddddddddddd
+ |  esc esc rewind   shift+tab mode   ctrl+o output          Using ChatGPT plan
+ :         ddddddd            ddddd         ddddddd          dddddddddddddddddd
 ######## 79
 == status (3 rows)
  |  ~/src/harbor  fix/timeout-default  2 changed            weekly   ! 12% left
  :  ddddddSSSSSS                       ddddddddd            dddddd   w wwwwwwww
  |  auto     gpt-6.3-astra  medium                          context    74% left
  :  gggg     SSSSSSSSSSSSS                                  ddddddd       ddddd
- |  esc esc rewind   ctrl+c clear, twice to exit            Using ChatGPT plan
- :         ddddddd         ddddddddddddddddddddd            dddddddddddddddddd
+ |  esc esc rewind   shift+tab mode   ctrl+o output         Using ChatGPT plan
+ :         ddddddd            ddddd         ddddddd         dddddddddddddddddd
 ######## 60
 == status (3 rows)
  |  harbor  fix/timeout-…  2 changed     weekly   ! 12% left
  :  SSSSSS                 ddddddddd     dddddd   w wwwwwwww
  |  auto     gpt-6.3-astra  medium       context    74% left
  :  gggg     SSSSSSSSSSSSS               ddddddd       ddddd
- |  esc esc rewind                       Using ChatGPT plan
- :         ddddddd                       dddddddddddddddddd
+ |  esc esc rewind   shift+tab mode      Using ChatGPT plan
+ :         ddddddd            ddddd      dddddddddddddddddd
 ######## 59
 == status (3 rows)
  |  ~/src/harbor  fix/timeout-default  2 changed
  :  ddddddSSSSSS                       ddddddddd
  |  auto     gpt-6.3-astra  medium
  :  gggg     SSSSSSSSSSSSS
- |  esc esc rewind                      ! weekly 12% left
- :         ddddddd                      wwwwwwwwwwwwwwwww
+ |  esc esc rewind   shift+tab mode     ! weekly 12% left
+ :         ddddddd            ddddd     wwwwwwwwwwwwwwwww
 ######## 40
 == status (3 rows)
  |  harbor  fix/timeout-def…  2 changed
@@ -100,21 +100,21 @@
  :  ddddddSSSSSS                               gggg     ddddddddddddddddddddddddd       dddddd   w wwwwwwww   wfffffffff
  |  fix/timeout-default  2 changed             gpt-6.3-astra  medium                    context    74% left   #######...
  :                       ddddddddd             SSSSSSSSSSSSS                            ddddddd       ddddd   mmmmmmmfff
- |  esc esc rewind   ctrl+o output   ctrl+c clear, twice to exit   shift+tab mode       Using ChatGPT plan
- :         ddddddd         ddddddd         ddddddddddddddddddddd            ddddd       dddddddddddddddddd
+ |  esc esc rewind   shift+tab mode   ctrl+o output                                     Using ChatGPT plan
+ :         ddddddd            ddddd         ddddddd                                     dddddddddddddddddd
 ######## 80 ascii
 == status (3 rows)
  |  ~/src/harbor                     auto                    weekly   ! 12% left
  :  ddddddSSSSSS                     gggg                    dddddd   w wwwwwwww
  |  fix/timeout-default  2 changed   gpt-6.3-astra  medium   context    74% left
  :                       ddddddddd   SSSSSSSSSSSSS           ddddddd       ddddd
- |  esc esc rewind   ctrl+c clear, twice to exit             Using ChatGPT plan
- :         ddddddd         ddddddddddddddddddddd             dddddddddddddddddd
+ |  esc esc rewind   shift+tab mode   ctrl+o output          Using ChatGPT plan
+ :         ddddddd            ddddd         ddddddd          dddddddddddddddddd
 ######## 60 ascii
 == status (3 rows)
  |  harbor  fix/timeout-~  2 changed     weekly   ! 12% left
  :  SSSSSS                 ddddddddd     dddddd   w wwwwwwww
  |  auto     gpt-6.3-astra  medium       context    74% left
  :  gggg     SSSSSSSSSSSSS               ddddddd       ddddd
- |  esc esc rewind                       Using ChatGPT plan
- :         ddddddd                       dddddddddddddddddd
+ |  esc esc rewind   shift+tab mode      Using ChatGPT plan
+ :         ddddddd            ddddd      dddddddddddddddddd

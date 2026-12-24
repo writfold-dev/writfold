@@ -130,7 +130,7 @@ fn changes() -> Vec<(&'static str, Fields, Held)> {
         let context = Some(share("context", left));
         out.push(("context", Fields { context, ..base() }, IDLE));
     }
-    for changed in [0, 9, 999] {
+    for changed in [0, 9, 99] {
         let mut fields = base();
         fields.place.tree = counted(changed, 0, 0);
         out.push(("count", fields, IDLE));
@@ -166,6 +166,22 @@ fn a_value_that_changes_moves_nothing() {
                 assert_eq!(was, is, "{width} {name}: part {part}");
             }
         }
+    }
+}
+
+/// The count's third digit is the one change of a count that can move
+/// anything: below 80 columns, where the path no longer stands beside it,
+/// the folder is its last name from then on.
+#[test]
+fn only_a_third_digit_of_the_count_can_shorten_the_path() {
+    for width in 40..=200 {
+        let at = |changed| {
+            let mut fields = states::base();
+            fields.place.tree = counted(changed, 0, 0);
+            starts(&fields, IDLE, width).get(2).copied()
+        };
+        assert!(at(100) == at(999), "{width}");
+        assert!(width < 80 || at(99) == at(100), "{width}");
     }
 }
 

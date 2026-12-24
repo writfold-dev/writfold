@@ -269,11 +269,6 @@ fn pass(
     false
 }
 
-/// What the main agent is doing, for the footer.
-fn doing(scene: &Scene) -> String {
-    scene.doing(AgentId::MAIN)
-}
-
 /// Every reply of one box, in order.
 fn answer_all(
     session: &mut Session,
@@ -325,8 +320,7 @@ fn drive(term: &Terminal, screen: &mut Inline<Stdout>) -> io::Result<()> {
         let now_ms = u64::try_from(pace.started.elapsed().as_millis()).unwrap_or(u64::MAX);
         let (width, height) = term.size();
         let size = Size { width, height };
-        let status = doing(&session.scene);
-        present.paint(now_ms, screen, &session.scene, size, &status)?;
+        present.paint(now_ms, screen, &session.scene, size)?;
         if done && waiting.is_empty() && session.scene.asks.is_empty() && !present.paging() {
             return Ok(());
         }

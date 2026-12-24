@@ -352,18 +352,14 @@ mod tests {
             height: 30,
         };
         present.clock.mark(Cause::Input);
-        present.paint(0, &mut screen, &scene, was, "idle")?;
+        present.paint(0, &mut screen, &scene, was)?;
         present.input(Input::Resize, &mut screen, &scene, was)?;
         let now = Size {
             width: 70,
             height: 20,
         };
         let before = screen.last_bytes;
-        assert!(
-            present
-                .paint(1000, &mut screen, &scene, now, "idle")?
-                .is_some()
-        );
+        assert!(present.paint(1000, &mut screen, &scene, now)?.is_some());
         assert!(before > 0 && screen.last_bytes > 0);
         crate::terminal::overlay(false);
         let sink = String::from_utf8_lossy(&screen.finish()?).into_owned();

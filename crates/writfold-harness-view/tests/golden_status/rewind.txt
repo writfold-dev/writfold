@@ -4,88 +4,88 @@
  :  ddddddSSSSSS                                                    gggg     ddddddddddddddddddddddddd                                                                   dddddd        ddddd   mmmmffffff
  |  fix/timeout-default  2 changed                                  gpt-6.3-astra  medium                                                                                context    74% left   ▰▰▰▰▰▰▰▱▱▱
  :                       ddddddddd                                  SSSSSSSSSSSSS                                                                                        ddddddd       ddddd   mmmmmmmfff
- |  ↑↓ move   pgup pgdn a page   enter edit from there   esc close                                                                                                       Using ChatGPT plan
- :    ddddd            ddddddd        dddddddddddddddd      dddddd                                                                                                       dddddddddddddddddd
+ |  esc close        enter edit from there   ↑↓ move   pgup pgdn a page                                                                                                  Using ChatGPT plan
+ :     dddddd             dddddddddddddddd     ddddd            ddddddd                                                                                                  dddddddddddddddddd
 ######## 160
 == status (3 rows)
  |  ~/src/harbor                                                    auto     asks beyond the work tree                           weekly     38% left   ▰▰▰▰▱▱▱▱▱▱
  :  ddddddSSSSSS                                                    gggg     ddddddddddddddddddddddddd                           dddddd        ddddd   mmmmffffff
  |  fix/timeout-default  2 changed                                  gpt-6.3-astra  medium                                        context    74% left   ▰▰▰▰▰▰▰▱▱▱
  :                       ddddddddd                                  SSSSSSSSSSSSS                                                ddddddd       ddddd   mmmmmmmfff
- |  ↑↓ move   pgup pgdn a page   enter edit from there   esc close                                                               Using ChatGPT plan
- :    ddddd            ddddddd        dddddddddddddddd      dddddd                                                               dddddddddddddddddd
+ |  esc close        enter edit from there   ↑↓ move   pgup pgdn a page                                                          Using ChatGPT plan
+ :     dddddd             dddddddddddddddd     ddddd            ddddddd                                                          dddddddddddddddddd
 ######## 119
 == status (3 rows)
  |  ~/src/harbor                               auto     asks beyond the work tree       weekly     38% left   ▰▰▰▰▱▱▱▱▱▱
  :  ddddddSSSSSS                               gggg     ddddddddddddddddddddddddd       dddddd        ddddd   mmmmffffff
  |  fix/timeout-default  2 changed             gpt-6.3-astra  medium                    context    74% left   ▰▰▰▰▰▰▰▱▱▱
  :                       ddddddddd             SSSSSSSSSSSSS                            ddddddd       ddddd   mmmmmmmfff
- |  ↑↓ move   pgup pgdn a page   enter edit from there   esc close                      Using ChatGPT plan
- :    ddddd            ddddddd        dddddddddddddddd      dddddd                      dddddddddddddddddd
+ |  esc close        enter edit from there   ↑↓ move   pgup pgdn a page                 Using ChatGPT plan
+ :     dddddd             dddddddddddddddd     ddddd            ddddddd                 dddddddddddddddddd
 ######## 117
 == status (3 rows)
  |  ~/src/harbor                             auto     asks beyond the work tree       weekly     38% left   ▰▰▰▰▱▱▱▱▱▱
  :  ddddddSSSSSS                             gggg     ddddddddddddddddddddddddd       dddddd        ddddd   mmmmffffff
  |  fix/timeout-default  2 changed           gpt-6.3-astra  medium                    context    74% left   ▰▰▰▰▰▰▰▱▱▱
  :                       ddddddddd           SSSSSSSSSSSSS                            ddddddd       ddddd   mmmmmmmfff
- |  ↑↓ move   pgup pgdn a page   enter edit from there   esc close                    Using ChatGPT plan
- :    ddddd            ddddddd        dddddddddddddddd      dddddd                    dddddddddddddddddd
+ |  esc close        enter edit from there   ↑↓ move   pgup pgdn a page               Using ChatGPT plan
+ :     dddddd             dddddddddddddddd     ddddd            ddddddd               dddddddddddddddddd
 ######## 116
 == status (3 rows)
  |  ~/src/harbor                                         auto     asks beyond the work tree      weekly     38% left
  :  ddddddSSSSSS                                         gggg     ddddddddddddddddddddddddd      dddddd        ddddd
  |  fix/timeout-default  2 changed                       gpt-6.3-astra  medium                   context    74% left
  :                       ddddddddd                       SSSSSSSSSSSSS                           ddddddd       ddddd
- |  ↑↓ move   pgup pgdn a page   enter edit from there   esc close                               Using ChatGPT plan
- :    ddddd            ddddddd        dddddddddddddddd      dddddd                               dddddddddddddddddd
+ |  esc close        enter edit from there   ↑↓ move   pgup pgdn a page                          Using ChatGPT plan
+ :     dddddd             dddddddddddddddd     ddddd            ddddddd                          dddddddddddddddddd
 ######## 96
 == status (3 rows)
  |  ~/src/harbor                     auto     asks beyond the work tree      weekly     38% left
  :  ddddddSSSSSS                     gggg     ddddddddddddddddddddddddd      dddddd        ddddd
  |  fix/timeout-default  2 changed   gpt-6.3-astra  medium                   context    74% left
  :                       ddddddddd   SSSSSSSSSSSSS                           ddddddd       ddddd
- |  ↑↓ move   pgup pgdn a page   enter edit from there   esc close           Using ChatGPT plan
- :    ddddd            ddddddd        dddddddddddddddd      dddddd           dddddddddddddddddd
+ |  esc close        enter edit from there   ↑↓ move   pgup pgdn a page      Using ChatGPT plan
+ :     dddddd             dddddddddddddddd     ddddd            ddddddd      dddddddddddddddddd
 ######## 95
 == status (3 rows)
  |  ~/src/harbor                                    auto                    weekly     38% left
  :  ddddddSSSSSS                                    gggg                    dddddd        ddddd
  |  fix/timeout-default  2 changed                  gpt-6.3-astra  medium   context    74% left
  :                       ddddddddd                  SSSSSSSSSSSSS           ddddddd       ddddd
- |  ↑↓ move   pgup pgdn a page   enter edit from there   esc close          Using ChatGPT plan
- :    ddddd            ddddddd        dddddddddddddddd      dddddd          dddddddddddddddddd
+ |  esc close        enter edit from there   ↑↓ move   pgup pgdn a page     Using ChatGPT plan
+ :     dddddd             dddddddddddddddd     ddddd            ddddddd     dddddddddddddddddd
 ######## 80
 == status (3 rows)
  |  ~/src/harbor                     auto                    weekly     38% left
  :  ddddddSSSSSS                     gggg                    dddddd        ddddd
  |  fix/timeout-default  2 changed   gpt-6.3-astra  medium   context    74% left
  :                       ddddddddd   SSSSSSSSSSSSS           ddddddd       ddddd
- |  ↑↓ move   pgup pgdn a page   esc close                   Using ChatGPT plan
- :    ddddd            ddddddd      dddddd                   dddddddddddddddddd
+ |  esc close        enter edit from there   ↑↓ move         Using ChatGPT plan
+ :     dddddd             dddddddddddddddd     ddddd         dddddddddddddddddd
 ######## 79
 == status (3 rows)
  |  ~/src/harbor  fix/timeout-default  2 changed            weekly     38% left
  :  ddddddSSSSSS                       ddddddddd            dddddd        ddddd
  |  auto     gpt-6.3-astra  medium                          context    74% left
  :  gggg     SSSSSSSSSSSSS                                  ddddddd       ddddd
- |  ↑↓ move   pgup pgdn a page   esc close                  Using ChatGPT plan
- :    ddddd            ddddddd      dddddd                  dddddddddddddddddd
+ |  esc close        enter edit from there   ↑↓ move        Using ChatGPT plan
+ :     dddddd             dddddddddddddddd     ddddd        dddddddddddddddddd
 ######## 60
 == status (3 rows)
  |  harbor  fix/timeout-…  2 changed     weekly     38% left
  :  SSSSSS                 ddddddddd     dddddd        ddddd
  |  auto     gpt-6.3-astra  medium       context    74% left
  :  gggg     SSSSSSSSSSSSS               ddddddd       ddddd
- |  ↑↓ move   esc close                  Using ChatGPT plan
- :    ddddd      dddddd                  dddddddddddddddddd
+ |  esc close                            Using ChatGPT plan
+ :     dddddd                            dddddddddddddddddd
 ######## 59
 == status (3 rows)
  |  ~/src/harbor  fix/timeout-default  2 changed
  :  ddddddSSSSSS                       ddddddddd
  |  auto     gpt-6.3-astra  medium
  :  gggg     SSSSSSSSSSSSS
- |  ↑↓ move   esc close                 Using ChatGPT plan
- :    ddddd      dddddd                 dddddddddddddddddd
+ |  esc close                           Using ChatGPT plan
+ :     dddddd                           dddddddddddddddddd
 ######## 40
 == status (3 rows)
  |  harbor  fix/timeout-def…  2 changed
@@ -100,21 +100,21 @@
  :  ddddddSSSSSS                               gggg     ddddddddddddddddddddddddd       dddddd        ddddd   mmmmffffff
  |  fix/timeout-default  2 changed             gpt-6.3-astra  medium                    context    74% left   #######...
  :                       ddddddddd             SSSSSSSSSSSSS                            ddddddd       ddddd   mmmmmmmfff
- |  up/down move   pgup pgdn a page   enter edit from there   esc close                 Using ChatGPT plan
- :         ddddd            ddddddd        dddddddddddddddd      dddddd                 dddddddddddddddddd
+ |  esc close        enter edit from there   up/down move   pgup pgdn a page            Using ChatGPT plan
+ :     dddddd             dddddddddddddddd          ddddd            ddddddd            dddddddddddddddddd
 ######## 80 ascii
 == status (3 rows)
  |  ~/src/harbor                     auto                    weekly     38% left
  :  ddddddSSSSSS                     gggg                    dddddd        ddddd
  |  fix/timeout-default  2 changed   gpt-6.3-astra  medium   context    74% left
  :                       ddddddddd   SSSSSSSSSSSSS           ddddddd       ddddd
- |  up/down move   pgup pgdn a page   esc close              Using ChatGPT plan
- :         ddddd            ddddddd      dddddd              dddddddddddddddddd
+ |  esc close        enter edit from there   up/down move    Using ChatGPT plan
+ :     dddddd             dddddddddddddddd          ddddd    dddddddddddddddddd
 ######## 60 ascii
 == status (3 rows)
  |  harbor  fix/timeout-~  2 changed     weekly     38% left
  :  SSSSSS                 ddddddddd     dddddd        ddddd
  |  auto     gpt-6.3-astra  medium       context    74% left
  :  gggg     SSSSSSSSSSSSS               ddddddd       ddddd
- |  up/down move   esc close             Using ChatGPT plan
- :         ddddd      dddddd             dddddddddddddddddd
+ |  esc close                            Using ChatGPT plan
+ :     dddddd                            dddddddddddddddddd

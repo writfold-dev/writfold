@@ -252,7 +252,7 @@ fn drive(
         }
         let (width, height) = term.size();
         let size = Size { width, height };
-        present.paint(now, screen, &scene, size, "streaming")?;
+        present.paint(now, screen, &scene, size)?;
         let behind = applied < now;
         let sleep = if behind {
             Duration::ZERO

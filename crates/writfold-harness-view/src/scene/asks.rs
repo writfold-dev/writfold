@@ -157,20 +157,6 @@ impl Scene {
         self.asks.first()
     }
 
-    /// What an agent is doing, for the status line: the head of its last
-    /// call, and while its request waits for the operator, that.
-    pub fn doing(&self, agent: AgentId) -> String {
-        if self.starting {
-            return "starting".to_owned();
-        }
-        match self.waiting_place(agent) {
-            Some(place) => crate::rows::waiting(place),
-            None => (self.agents.iter())
-                .find(|row| row.agent == agent)
-                .map_or_else(|| "starting".to_owned(), |row| row.status.clone()),
-        }
-    }
-
     /// Where an agent's request stands: 0 is shown, 1 is second in line.
     pub fn waiting_place(&self, agent: AgentId) -> Option<usize> {
         self.asks.iter().position(|row| row.agent == agent)

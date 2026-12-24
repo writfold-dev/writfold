@@ -11,7 +11,7 @@ B|❯ go
  :aaggSSSS          dddddddd
  |    ✗ tester      stopped by you                                                  1/20 · 3.2k tokens
  :aa  bbdddddd      dddddddddddddd                                                  ddddfffddddddddddd
-== opened (10 rows)
+== opened (11 rows)
  |main › tester · stopped by you                                                           3.2k tokens
  :ddddfffmmmmmmfffdddddddddddddd                                                           ddddddddddd
  |● Run(cargo test -p harbor timeout)
@@ -24,10 +24,11 @@ B|❯ go
  :hhSSSS                   ddddddddddddddddddddddddddddddddddddddddddddddddddddddd
  |  ⎿ also cover TIMEOUT_MS=-1
  :ffffdddddddddddddddddddddddd
- |│  auto · asks beyond the work tree · 2 agents
- :fffddddddddddddddddddddddddddddddddfffdddddddd
- |╰─ » tester · rows 1–5 of 5, following · ↑↓ scroll · tab next agent · ctrl+t next child · m mail
- :fffaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaadddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
+ |                                       auto     asks beyond the work tree
+ :                                       gggg     ddddddddddddddddddddddddd
+ |  
+ |  esc back         ↑↓ scroll   tab next agent   ctrl+t next child   m mail     1–5 of 5
+ :     ddddd           ddddddd      ddddddddddd         ddddddddddd    ddddd     dddddddd
  |  ● main          thinking
  :aaggSSSS          dddddddd
 F|❯   ✗ tester      stopped by you                                                  1/20 · 3.2k tokens
@@ -60,7 +61,7 @@ B|❯ go
  :aaggSSSS          dddddddd
  |    ✗ tester      stopped by you          1/20 · 3.2k tokens
  :aa  bbdddddd      dddddddddddddd          ddddfffddddddddddd
-== opened (12 rows)
+== opened (13 rows)
  |main › tester · stopped by you                   3.2k tokens
  :ddddfffmmmmmmfffdddddddddddddd                   ddddddddddd
  |● Run(cargo test -p harbor timeout)
@@ -77,10 +78,11 @@ B|❯ go
  :ffddddddddddddddddddddd
  |  ⎿ also cover TIMEOUT_MS=-1
  :ffffdddddddddddddddddddddddd
- |│  auto · asks beyond the work tree · 2 agents
- :fffddddddddddddddddddddddddddddddddfffdddddddd
- |╰─ » tester · rows 1–7 of 7, following · ↑↓ scroll
- :fffaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaadddddddddddd
+ |  
+ |  auto
+ :  gggg
+ |  esc back         ↑↓ scroll           1–7 of 7
+ :     ddddd           ddddddd           dddddddd
  |  ● main          thinking
  :aaggSSSS          dddddddd
 F|❯   ✗ tester      stopped by you          1/20 · 3.2k tokens
@@ -117,7 +119,7 @@ B|> go
  :aaggSSSS          dddddddd
  |    x tester      stopped by you                                                  1/20 - 3.2k tokens
  :aa  bbdddddd      dddddddddddddd                                                  ddddfffddddddddddd
-== opened (10 rows)
+== opened (11 rows)
  |main > tester - stopped by you                                                           3.2k tokens
  :ddddfffmmmmmmfffdddddddddddddd                                                           ddddddddddd
  |* Run(cargo test -p harbor timeout)
@@ -130,10 +132,11 @@ B|> go
  :hhSSSS                    ddddddddddddddddddddddddddddddddddddddddddddddddddddddd
  |  | also cover TIMEOUT_MS=-1
  :ffffdddddddddddddddddddddddd
- ||  auto - asks beyond the work tree - 2 agents
- :fffddddddddddddddddddddddddddddddddfffdddddddd
- |+- > tester - rows 1-5 of 5, following - up/down scroll - tab next agent - ctrl+t next child
- :fffaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaadddddddddddddddddddddddddddddddddddddddddddddddddddddd
+ |                                       auto     asks beyond the work tree
+ :                                       gggg     ddddddddddddddddddddddddd
+ |  
+ |  esc back         up/down scroll   tab next agent   ctrl+t next child         1-5 of 5
+ :     ddddd                ddddddd      ddddddddddd         ddddddddddd         dddddddd
  |  * main          thinking
  :aaggSSSS          dddddddd
 F|>   x tester      stopped by you                                                  1/20 - 3.2k tokens

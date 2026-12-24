@@ -16,6 +16,7 @@ use crate::{
     scene::{BlockKind, Phase, Scene},
 };
 use std::collections::BTreeSet;
+use writfold_harness::id::AgentId;
 
 /// How long one shape of the glyph stays.
 pub const BEAT_MS: u64 = 120;
@@ -171,8 +172,9 @@ impl Turn {
         rows
     }
 
-    /// The words that close it: how long, its calls, the files its edits
-    /// changed and its tokens. What there was none of is not named.
+    /// The words that close it: how it ended and how long it took, how long
+    /// it waited for the operator, its calls, the files its edits changed
+    /// and its tokens. What there was none of is not named.
     pub fn closed(&self, scene: &Scene, now_ms: u64) -> String {
         let (time, used) = self.facts(scene, now_ms);
         let since = || scene.blocks.iter().skip(self.blocks);
@@ -193,7 +195,13 @@ impl Turn {
             count(files.len(), "file").map(|n| format!("{n} edited")),
             used,
         ];
-        let mut out = format!("Worked for {time}");
+        let main = scene.agents.iter().find(|row| row.agent == AgentId::MAIN);
+        let how = main.and_then(|row| row.ended);
+        let broke = main.is_some_and(|row| row.status == "failed");
+        let (mut out, facts) = closing::begins(how, broke, &time);
+        if !facts {
+            return out;
+        }
         let waited = self.waited(now_ms);
         if waited >= 1_000 {
             out.push_str(&format!(" · waited {} for you", lasted(waited)));
@@ -206,5 +214,7 @@ impl Turn {
     }
 }
 
+mod closing;
+pub(crate) use closing::{ill, stressed};
 #[cfg(test)]
 mod tests;

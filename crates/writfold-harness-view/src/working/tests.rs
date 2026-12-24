@@ -89,3 +89,53 @@ fn every_command_a_tip_names_exists() {
         assert!(slash::names().any(|name| name == word), "{tip}");
     }
 }
+
+/// The line says how the turn ended, and what did not go well stands out in
+/// the transcript.
+#[test]
+fn the_closing_line_says_how_the_turn_ended() {
+    use writfold_harness::turn::Ended;
+    let held = "Stopped after 2s: a result could not be recorded";
+    for (how, broke, want) in [
+        (Ended::Settled, false, "Worked for 2s"),
+        (Ended::Interrupted, false, "Stopped by you after 2s"),
+        (Ended::Interrupted, true, "Failed after 2s"),
+        (Ended::Unsettled, false, "Ended with work owed after 2s"),
+        (Ended::Declined, false, "Prompt refused"),
+        (Ended::Held, false, held),
+    ] {
+        let mut scene = scene();
+        let turn = Turn::began(&scene, 0, 0);
+        if broke {
+            scene.apply(&View::RequestFailed {
+                agent: AgentId::MAIN,
+                request: 1,
+                reason: "the server answered 500".into(),
+            });
+        }
+        scene.apply(&View::TurnEnded {
+            agent: AgentId::MAIN,
+            how,
+        });
+        let words = turn.closed(&scene, 2_000);
+        assert_eq!(words, want);
+        scene.closing_note(&words);
+        let last = scene.blocks.last();
+        let rows = last.map(|block| crate::layout::lines(block, ROOM));
+        let toned: Vec<(Tone, String)> = (rows.iter().flatten())
+            .flat_map(|row| row.runs())
+            .filter(|(tone, _)| matches!(tone, Tone::Bad | Tone::Warn))
+            .map(|(tone, text)| (tone, text.to_owned()))
+            .collect();
+        let stressed = match how {
+            _ if broke => Some((Tone::Bad, "Failed")),
+            Ended::Unsettled => Some((Tone::Warn, "Ended with work owed")),
+            Ended::Held => Some((Tone::Bad, held)),
+            Ended::Settled | Ended::Interrupted | Ended::Declined => None,
+        };
+        let stressed: Vec<(Tone, String)> = (stressed.into_iter())
+            .map(|(tone, text)| (tone, text.to_owned()))
+            .collect();
+        assert_eq!(toned, stressed, "{want}");
+    }
+}

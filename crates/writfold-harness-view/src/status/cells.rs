@@ -29,6 +29,8 @@ pub const KEY_GAP: usize = 3;
 pub const ESC: usize = 14;
 /// `999 changed`: the room a cut branch leaves for the count.
 const COUNT: usize = 11;
+/// `99 changed`.
+const FEW: usize = 10;
 
 /// Which columns there are: a function of the width alone.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -211,6 +213,16 @@ pub fn branch(room: usize, branch: usize, count: usize, folders: usize) -> usize
     }
     let kept = after(count.max(COUNT)).saturating_add(after(folders));
     room.saturating_sub(kept).min(branch)
+}
+
+/// Whether a folder's whole path of `path` cells stands beside all that
+/// follows it: the branch, the count and `+N folders`. Two digits of the
+/// count are kept free, so that the path does not change with them.
+pub fn whole_path(room: usize, path: usize, branch: usize, count: usize, folders: usize) -> bool {
+    let taken = (after(branch))
+        .saturating_add(after(count.max(FEW)))
+        .saturating_add(after(folders));
+    path.saturating_add(taken) <= room
 }
 
 /// The room of a folder that shares its row with a branch of `branch`

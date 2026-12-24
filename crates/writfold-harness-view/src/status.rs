@@ -23,7 +23,7 @@ mod row;
 mod share;
 pub use cells::{Columns, Form, Level, columns, form, left, level};
 pub use copy::{Copying, Picked, copy_row};
-pub use hints::{hints, whole_request};
+pub use hints::{help_only, hints, whole_request};
 pub use news::{News, OpenRows, Pay};
 pub use place::Place;
 pub use share::Share;

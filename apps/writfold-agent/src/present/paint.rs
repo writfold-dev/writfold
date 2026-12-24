@@ -13,7 +13,6 @@ impl Present {
         screen: &mut Inline<W>,
         scene: &Scene,
         size: Size,
-        doing: &str,
     ) -> io::Result<Option<usize>> {
         self.follow_size(screen, size);
         self.hear_record();

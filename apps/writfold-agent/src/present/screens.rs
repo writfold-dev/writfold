@@ -178,7 +178,7 @@ mod tests {
             present.input(Input::Page(Page::Open), &mut screen, &scene, SIZE)?;
         }
         present.clock.mark(Cause::Input);
-        present.paint(0, &mut screen, &scene, SIZE, "idle")?;
+        present.paint(0, &mut screen, &scene, SIZE)?;
         scene.apply(&View::Text {
             agent,
             text: "zebra-last-line".into(),
@@ -194,7 +194,7 @@ mod tests {
         let mut was = 0;
         for now in (100..3_000).step_by(30) {
             present.follow_turn(&mut scene, (was, now));
-            present.paint(now, &mut screen, &scene, SIZE, "idle")?;
+            present.paint(now, &mut screen, &scene, SIZE)?;
             was = now;
         }
         let open = present.pager.is_some();

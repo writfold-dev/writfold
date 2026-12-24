@@ -102,7 +102,7 @@ fn every_hint_names_a_key_that_acts_in_its_state() {
         Held::Usage,
     ];
     for state in states {
-        for hint in status::hints(state) {
+        for hint in [status::hints(state), status::help_only(state)].concat() {
             for what in hint.pressed {
                 let inputs = held(state).read(pressed(*what));
                 let acted = inputs.iter().any(|input| match input {
