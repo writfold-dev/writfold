@@ -233,6 +233,20 @@ fn bound(spec: &Spec<'_>) -> Vec<PathBuf> {
     all
 }
 
+/// What this sandbox can write is fenced first: the host runs Git there only
+/// in a repository that was there before ([`crate::git::host`]). An approved
+/// folder's `.git` is writable, so none found there is trusted.
+fn fenced(spec: &Spec<'_>) {
+    if spec.write {
+        for place in std::iter::once(spec.tree).chain(spec.more.work.iter().map(PathBuf::as_path)) {
+            crate::git::host::fence(place, true);
+        }
+    }
+    for place in spec.more.write.iter().chain(spec.outputs) {
+        crate::git::host::fence(place, false);
+    }
+}
+
 /// The work folders, bound as the tree is, and what in them and in the tree
 /// stays read-only: `.git`, `.writfold/`, Git directories kept elsewhere and
 /// the KB.
@@ -259,6 +273,7 @@ fn kept(cmd: &mut Command, held: &mut Held, spec: &Spec<'_>) {
 }
 
 pub fn command(spec: &Spec<'_>) -> Command {
+    fenced(spec);
     let (tree, tools) = (spec.tree, spec.tools);
     let mut cmd = Command::new("bwrap");
     cmd.args(["--die-with-parent", "--new-session", "--unshare-all"]);

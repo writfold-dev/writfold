@@ -17,6 +17,11 @@ pub struct Folders(Arc<Mutex<Vec<PathBuf>>>, Arc<Mutex<Vec<String>>>);
 
 impl Folders {
     pub fn set(&self, folders: &[String]) {
+        // Adding a folder is when the host may trust its repository
+        // (`writfold_runtime::git::host`); one fenced before keeps that.
+        for folder in folders {
+            writfold_runtime::git::host::fence(Path::new(folder), true);
+        }
         *self.lock() = folders.iter().map(PathBuf::from).collect();
     }
 

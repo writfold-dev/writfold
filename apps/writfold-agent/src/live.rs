@@ -456,7 +456,7 @@ mod report;
 mod reports;
 mod sessions;
 mod signin;
-mod tree;
+pub(crate) mod tree;
 
 #[cfg(test)]
 mod tests;

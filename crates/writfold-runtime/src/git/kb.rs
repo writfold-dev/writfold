@@ -74,6 +74,7 @@ pub(super) fn run(
         .ok_or(GitError::Malformed("deadline overflow"))?;
     let mut native = command::command(executable, repository.git_dir)?;
     if let Some(work_tree) = repository.work_tree {
+        command::allowed(repository.git_dir, Some(work_tree))?;
         native
             .current_dir(work_tree)
             .arg("--work-tree")
