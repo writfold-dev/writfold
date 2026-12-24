@@ -214,6 +214,7 @@ fn read(
             drawn: None,
         });
     }
+    recover::counted(&session, &request.verb)?;
     let (mut answer, name, args) = answer(&session, request)?;
     answer
         .notes

@@ -97,57 +97,78 @@ fn a_row_missing_from_the_stored_text_costs_one_rebuild_and_the_answer_is_right(
     Ok(())
 }
 
-/// A row of the table of names is lost. Every b-tree is sound and FTS5's
-/// own check does not look at that table, so SQLite's check says `ok`;
-/// `kb context` reads the paths of the runs that mention a record from it
-/// and meets a match without a row. The same error twice on the current
-/// index is the evidence: one rebuild, and the right answer.
+const UNEVEN: &str = "the index's tables hold different numbers of rows";
+
+/// A record's row is gone from the word table and still in the others, or
+/// from the trigram table, or from the table of names. Each table is sound,
+/// SQLite's check says `ok`, and `find` and `why` would answer without the
+/// record and look complete (#1263). The counts differ at open: one rebuild,
+/// and the right answer.
 #[test]
-fn a_lost_row_of_names_is_rebuilt_though_sqlites_check_is_clean() -> TestResult {
-    let context = verbs()[2].clone();
-    let w = world(&[])?;
-    let (right, right_exit) = w.run(&w.request(context.clone()))?;
-    let before = w.index()?;
-    let mentions = "path = (SELECT min(path) FROM names WHERE path LIKE 'runs/%' AND row IN \
-                    (SELECT rowid FROM fts WHERE fts MATCH '\"HBR-101\"'))";
-    drop_row(&w, "names", mentions)?;
-    assert_eq!(check(&w)?, "ok");
-    let (text, exit) = w.run(&w.request(context.clone()))?;
-    assert_eq!(exit, right_exit, "{text}");
-    assert!(rebuilt(&text) && text.contains("index=rebuilt"), "{text}");
-    assert!(
-        text.contains("a matched row is missing from the table of names"),
-        "{text}"
-    );
-    assert_eq!(answer(&text), answer(&right));
-    assert_ne!(w.index()?, before);
-    assert_eq!(index_files(&w)?.len(), 1);
-    let (text, exit) = w.run(&w.request(context))?;
-    assert_eq!(exit, right_exit, "{text}");
-    assert!(
-        !text.contains("damaged") && text.contains("index=fresh"),
-        "{text}"
-    );
+fn a_row_lost_from_one_table_alone_costs_one_rebuild() -> TestResult {
+    let row = format!("(SELECT row FROM names WHERE path = '{FILE}')");
+    let losses = [
+        format!("DELETE FROM fts WHERE rowid = {row}"),
+        format!("DELETE FROM tri_docsize WHERE id = {row}"),
+        format!("DELETE FROM names WHERE path = '{FILE}'"),
+    ];
+    for loss in losses {
+        for verb in verbs() {
+            let w = world(&[])?;
+            let (right, right_exit) = w.run(&w.request(verb.clone()))?;
+            let before = w.index()?;
+            assert_eq!(Connection::open(&before)?.execute(&loss, [])?, 1, "{loss}");
+            assert_eq!(check(&w)?, "ok", "{loss}");
+            // `index check` compares for itself: it says where, and repairs
+            // nothing.
+            if loss.starts_with("DELETE FROM fts ") {
+                let (text, exit) = w.run(&w.request(Verb::IndexCheck))?;
+                assert_eq!(exit, 1, "{text}");
+                assert!(text.contains("table fts [differs]"), "{text}");
+                assert_eq!(w.index()?, before, "a check rebuilt");
+            }
+            let (text, exit) = w.run(&w.request(verb.clone()))?;
+            assert_eq!(exit, right_exit, "{loss}: {text}");
+            assert!(rebuilt(&text) && text.contains(UNEVEN), "{loss}: {text}");
+            assert_eq!(answer(&text), answer(&right), "{loss}");
+            assert_ne!(w.index()?, before, "{loss}");
+            assert_eq!(index_files(&w)?.len(), 1, "{loss}");
+            let (text, exit) = w.run(&w.request(Verb::IndexCheck))?;
+            assert_eq!(exit, 0, "{loss}: {text}");
+        }
+    }
     Ok(())
 }
 
-/// A record's row is gone from the full-text table and still in the
-/// trigram table. Both tables are sound and no read meets an error, so
-/// no command can know: `index check` finds it by comparing, and a check
-/// rebuilds nothing.
+/// The row of names that a refresh needs is not there, though the counts
+/// agree, so that the open passes. The file is edited: the refresh cannot
+/// take the old text out, says the index is damaged and does not put the new
+/// text beside the old; one rebuild, and the old text is found no more
+/// (#1263).
 #[test]
-fn a_row_gone_from_one_table_alone_is_found_by_index_check() -> TestResult {
+fn a_refresh_that_finds_no_row_for_a_file_rebuilds_once() -> TestResult {
     let w = world(&[])?;
-    let (text, exit) = w.run(&w.request(Verb::IndexStatus))?;
-    assert_eq!(exit, 0, "{text}");
+    let find = |text: &str| Verb::Find {
+        text: text.to_owned(),
+        filter: Default::default(),
+        signatures: false,
+    };
+    let file = w.kb.join(FILE);
+    let old = std::fs::read_to_string(&file)?;
+    std::fs::write(&file, format!("{old}\nA quokkaledger was seen.\n"))?;
+    let (text, _) = w.run(&w.request(find("quokkaledger")))?;
+    assert!(text.contains(FILE), "{text}");
+    let lost = format!("UPDATE names SET path = 'elsewhere' WHERE path = '{FILE}'");
+    assert_eq!(Connection::open(w.index()?)?.execute(&lost, [])?, 1);
     let before = w.index()?;
-    let row = format!("rowid = (SELECT row FROM names WHERE path = '{FILE}')");
-    drop_row(&w, "fts", &row)?;
-    assert_eq!(check(&w)?, "ok");
+    std::fs::write(&file, old)?;
+    let (text, _) = w.run(&w.request(find("quokkaledger")))?;
+    assert!(rebuilt(&text), "{text}");
+    assert!(text.contains("the table of names"), "{text}");
+    assert!(text.contains("nothing matched"), "the old text: {text}");
+    assert_ne!(w.index()?, before);
     let (text, exit) = w.run(&w.request(Verb::IndexCheck))?;
-    assert_eq!(exit, 1, "{text}");
-    assert!(text.contains("table fts [differs]"), "{text}");
-    assert_eq!(w.index()?, before, "a check rebuilt");
+    assert_eq!(exit, 0, "{text}");
     Ok(())
 }
 
