@@ -171,9 +171,8 @@ changes is the part after the rows:
   anything.
 
 `kb check` no longer runs `index verify`. From v0.6.0-dev.90.2 (#1224) it
-is `index check` and then the full `stale` (which asks the external
-checkers, as before), `gate status` for a current run, and `lint`. The new
-verb, `writfold kb index check`, compares the index with a derivation of
+runs the full `stale` (which asks the external checkers, as before),
+`index check`, `gate status` for a current run, and `lint`. The new verb, `writfold kb index check`, compares the index with a derivation of
 every file without building a second index:
 
 - It builds every file's rows with the build's own code into a temporary
