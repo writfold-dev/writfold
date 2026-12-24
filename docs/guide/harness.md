@@ -207,20 +207,39 @@ so no change is blamed on it or counted as its own, a reserved place's
 included: the result lists them as `changed while it ran, by it or by another
 program: .git/refs/heads/main (it was not contained)`, the status is no error
 on that account and the receipt says `changes not attributed`.
+
+`outside` is for what no sandbox can give: a service, a container engine, a
+desktop, a program of another system. The `run` description says so, and
+says to name folders in `read` or `write`, or to use the `commit` or
+`worktree` tool, instead. The box of an `outside` call says how often it
+asks (`asked each time, unless you answer for this command` for one plain
+command, else `asked every time`), and has a row `instead` where something
+smaller would do: a work folder when the call names one folder to write, a
+read when it names one to read, a tool when the line begins with a Git verb
+the host does. A refused `outside` call that named folders is answered with a
+`next:` line that names the smaller rung. `/status` counts the permission
+requests of the sitting by what each asked for
+([#1295](https://github.com/writfold-dev/writfold/issues/1295)).
+
 Folders are bound at their own path after they are resolved (`~/` is the
 home folder; the home folder itself, a folder that holds it and the root are never
 bound). For the same reason a session does not start with one of these as its work
 tree, and no flag lifts that: start it inside a project.
 
-**A limit of folder binds.** A folder is bound by path. The path is resolved
-when the call is judged and again just before the run, which refuses if the two
-differ. Between that last check and bubblewrap's bind the name is followed once
-more, so a link put there in that moment would be bound. Only something already
-running as the operator, outside this call's sandbox, could do that: your own
-programs, a process an approved `outside` run left behind, or a contained command
-of another session that may write there. A session runs one call at a time, and a
-contained command's processes end with it. Binding by descriptor closes it
-([#1002](https://github.com/writfold-dev/writfold/issues/1002)).
+**Approved folders and tool roots are bound by descriptor.** A folder's path is
+resolved when the call is judged and again just before the run, which refuses if
+the two differ. Then the shell that starts bubblewrap opens each approved
+folder, each tool root, each work folder and what is kept read-only inside one,
+checks that what it opened is at the judged path, and hands bubblewrap the
+descriptor (`--ro-bind-fd`, `--bind-fd`). A link put at the name after that
+changes nothing, and one put there before it stops the run.
+
+This needs bubblewrap 0.10 or later and `bash`. Without them those folders are
+bound by path, and so are the work tree, its `.git`, `.writfold/`, the KB and a
+gate's output folders on every machine (and a `.git` or `.writfold` in a work
+folder that is itself a link): between the last check and the bind such a name
+is followed once more. Only something already running as the operator, outside
+this call's sandbox, could put a link there in that moment.
 
 **One plain argv.** A command that is only words (no quoting, expansion, redirection, pipe, list, glob, comment, newline, leading assignment or word only a shell knows, such as `cd` or `exit`) runs without a shell: the words are the program and its arguments, so a session approval's prefix is matched against what runs. Anything else runs through `sh -c`: its words are never remembered, so its network or `outside` is approved once. Folders it reads can be approved for the session whatever its shape ([below](#modes-and-the-two-harness-files)). The parser is tested, not proved: a string it accepts splits into the same words under `sh` (`tools/run/tests/argv.rs`).
 
@@ -533,6 +552,38 @@ On yes the host runs Git as you, outside the sandbox: `git switch -c` when asked
 - a path is outside the work tree, or in `.git`, `.writfold/` or the KB.
 
 The result names the commit, its files and the hooks that did not run. It is `complete` only when the commit holds exactly the files that were shown. In a linked worktree the commit lands on that worktree's branch.
+
+## Worktrees
+
+`git worktree add` in `run` is refused before anyone is asked. The model calls
+`worktree` instead ([#1294](https://github.com/writfold-dev/writfold/issues/1294),
+[RFC](../rfcs/2026-12-24-approval-modes.md)): `branch`, a new branch; `path`, a
+new folder beside the repository (`../NAME`, or a full path); optionally `base`,
+a commit or a ref that is here (`HEAD` when left out), and `repository`, the full
+path of a [work folder](#work-folders) (left out, the work tree's repository).
+
+The box shows the repository, the branch, the base, the path and the hooks that
+will not run. It starts on No and has no answer for the session: every worktree
+is asked. A yes makes the worktree and makes the new folder a work folder, so
+`read`, `edit`, `run` and `commit` work in it by full paths with no further
+question about the folder. In `open` mode nothing is asked, and a
+`git worktree add` typed into `run` is not refused. The host runs `git worktree add` as you, with no
+hook and no file system monitor, and nothing else of Git. It removes no
+worktree and fetches nothing. A second later it refreshes the new tree's
+index once, so that a status there does not read every file again.
+
+No box is shown, and nothing is made, when:
+
+- the path exists, or is not beside the repository;
+- the branch exists or its name is not one Git takes;
+- the base is not a commit that is here;
+- the repository is not that of the work tree or of a work folder;
+- the Git configuration names a program that lies in the work tree, or one by a
+  relative path that the new folder would take from the base;
+- the new folder could not be a work folder, or the agent may not write.
+
+A rule for `git worktree add` judges the tool too, and `folders = "off"` or
+`change = "off"` in a harness file turns it off.
 
 ## The journal and resume
 
@@ -885,7 +936,7 @@ A file that has gone by the time the prompt is sent is said to be. The
 prompt is sent in every case.
 
 A picked path is drawn in the colour of what the harness does itself, in the
-prompt and in the sent prompt, and the status box says how many go with it
+prompt and in the sent prompt, and the end of the status box's last row says how many go with it
 (`2 paths go with it`). With no colour the count is the sign. A pasted
 `@README.md` is plain and not counted. A key typed inside a picked path makes
 it text again and opens the list on that word.
@@ -918,6 +969,8 @@ exist is not sent; the harness says so and names `/help`.
 - `/model` lists the models. Enter on one that takes an effort lists its
   efforts, and Esc goes back. `/model ID` and `/model ID EFFORT` choose without
   the list, for any ID. See [the model](#the-model).
+- `/effort` sets how hard the model in use thinks. It opens a slider under the
+  prompt; `/effort WORD` sets one without it. `/thinking` is read as `/effort`.
 - `/compact` cuts the context now, between turns, and `/compact WORDS` says what the summary should keep. A block shows what was dropped, kept and put back.
 - `/diff` shows the work tree against `HEAD` in the pager, untracked files included. No external diff, `textconv` or filter program of the repository is run, so a file under a filter (Git LFS, say) is compared as it is on disk.
 - `/kb VERB …` asks the KB, for example `/kb find timeout`, `/kb runs --open` or `/kb gate status`. Only verbs that read are run. `/kb` alone lists them. The answer is yours: neither command adds anything to the model's context or to the ledger, so `/kb find` does not satisfy a rule that wants the agent to search.
@@ -1042,13 +1095,13 @@ The copy goes to the clipboard of the machine you sit at. The first of these tha
 
 | The status box says | What happened |
 | --- | --- |
-| `✓ copied 4 lines, 70 characters · with wl-copy` | that program took the text and ended well |
-| `✓ sent 4 lines, 70 characters to the terminal` | only the terminal was asked; it cannot answer, so this is not `copied`. If it is not there, Shift+drag selects in the terminal itself |
+| `✓ copied 4 lines` | that program took the text and ended well |
+| `✓ sent 4 lines` | only the terminal was asked; it cannot answer, so this is not `copied`. If it is not there, Shift+drag selects in the terminal itself |
 | `✗ not copied: xclip: Error: Can't open display` | a program failed, did not end within 5 seconds, or there is none and the text is too long for the terminal. It stays until a key |
 
 A copy holds the text and not what is drawn around it: no gutter of a code block, a result or a quote, no child's name in the pager, and a line the screen wrapped is one line again. The text is passed to the program on standard input and is not logged. Selecting works the same in the pager, in an opened agent and on `/usage`; dragging past the first or last row scrolls.
 
-While a turn runs, a line over the prompt says how long it has taken and the tokens the provider has reported for it. When the turn ends, one line in the transcript says the time, the calls and the tokens. A command's output shows as it is printed.
+While a turn runs, a line over the prompt says how long it has taken and the tokens the provider has reported for it. When the turn ends, one line in the transcript says how it ended, the time, how long it waited for you, the calls and the tokens. A command's output shows as it is printed.
 
 You can type while it works. The message stands over the prompt and goes with the turn's next request, after the results the model is waiting for, so it can change what happens next. If the turn ends first, the message starts the next one. If you press Esc, it goes back to the prompt and nothing runs until you press Enter. At most 32 wait.
 
@@ -1092,6 +1145,10 @@ A table whose columns cannot each keep 8 cells (or their own width, if less) is 
 ### The model
 
 `/model` sets the model and its effort from the next request on. You may type it while a turn runs: the turn's next request already uses it. A child that is running keeps the model it started with, and a child started afterwards takes yours. The choice is journaled, so a resumed session keeps it, and the status box names the effort when it is not the model's own.
+
+`/effort` sets the effort of the model in use alone. The slider has `default` and then the model's words: ← and → move the cursor, PgUp and PgDn go to the two ends, Enter sets the level and Esc closes. Letters stay text and move the cursor to the first level they begin, and Backspace corrects them. `●` is the level in use and `▼` the cursor. Where the terminal is under 60 columns, or fewer than eight rows would stay above the prompt, one row of words stands in its place with the cursor in brackets. It may be opened while a turn runs and interrupts nothing.
+
+`default` sends no effort, so the provider's own applies; `none` is the provider's word for no reasoning. Another model starts on `default`: a word is not carried from one model to another. `/model ID` for the model in use keeps its effort. The choice is the session's: `/new` and `/resume` keep it, and a new start does not remember it. A model that takes no effort says so, and for one whose efforts are not known `/effort WORD` sends any word a provider names.
 
 A name your plan does not list is answered at once and not set, and so is an effort the model does not take. Add `--force` to set it anyway. The name is checked only once your plan's list has been read, which happens when `/model` first opens it. With an API key any name is taken. If the provider refuses a request, the turn ends `failed` with the provider's own words, and the choice stands until you make another.
 
@@ -1151,17 +1208,27 @@ The conversation, the mode and the model you chose come back. Session approvals 
 
 ### The status box
 
-Three lines under the prompt.
+Three rows under the prompt, in three columns. On the left where the session is, in the middle how it runs, on the right what is left:
 
-The first says where the session is: the folder, the branch (`detached at 4f2a91c` when none is checked out), `clean` or `N changed` (the paths `git status` lists), and `ahead N` and `behind N` against the upstream as you last fetched it; the harness never fetches for this. The session's ID is at the right edge. A folder that is no repository, or your home folder, is said there in yellow. Git is asked when the session starts, after a call that can change the work tree and when a turn ends, never on a timer, so a change you make elsewhere shows after the next call or turn. In a tree where Git takes longer than two seconds the line says `changes not counted`.
+```text
+  ~/src/harbor                               auto     asks beyond the work tree       weekly     38% left   ▰▰▰▰▱▱▱▱▱▱
+  fix/timeout-default  2 changed             gpt-6.3-astra  medium                    context    74% left   ▰▰▰▰▰▰▰▱▱▱
+  esc esc rewind   shift+tab mode   ctrl+o output                                     Using ChatGPT plan
+```
 
-The second says the model, `Using ChatGPT plan` while requests use it, the mode, and how full the main agent's context is. After those come the agents, what the turn still owes and the calls whose effect is unknown. `ctx` is the size the last response reported, over the window OpenAI documents for the model, rounded up. It is absent before the first response, after a context cut until the next response, and for a model the harness has no window for.
+**Where.** The folder, the branch (`detached at 4f2a91c` when none is checked out), `clean` or `N changed` (the paths `git status` lists), and `ahead N` and `behind N` against the upstream as you last fetched it; the harness never fetches for this. A folder that is no repository, or your home folder, is said there in yellow. Git is asked when the session starts, after a call that can change the work tree and when a turn ends, never on a timer, so a change you make elsewhere shows after the next call or turn. In a tree where Git takes longer than two seconds the line says `changes not counted`. The session's ID is in `/status` and `/resume`.
 
-The third says what the session is doing and the keys that act now. Once the context reaches `WRITFOLD_COMPACT_AT` it says that a cut is due; the cut is made when the turn ends.
+**How.** The mode's name and what it asks, then the model and its effort. `flow` and `open` stand on a fill, `[flow]` and `[OPEN]` without colour. The effort is named only when it is not the model's own.
 
-The second line also says what is left of a limit, as `weekly 38% left`: the longest window stated, or a shorter one once less than 20% of it is left. It is dim, yellow from 20% left and red when used up, as `weekly 0% left, resets Sat 14:00`. On an API key it comes from the newest response. On a ChatGPT plan it comes from Codex ([what is left on a plan](#what-is-left-on-a-plan)), which the harness asks while no turn runs and at most once in five minutes. With nothing stated, or once a window's reset time has passed, the line says nothing.
+**What is left.** Both numbers say what is left. `weekly 38% left` is the longest window of your limit, or a shorter one once less than 20% of it is left. On an API key it comes from the newest response; on a ChatGPT plan from Codex ([what is left on a plan](#what-is-left-on-a-plan)), which the harness asks while no turn runs and at most once in five minutes. `context 74% left` is what is left before the context is cut (`WRITFOLD_COMPACT_AT`), or of the model's window where no cut is set; the cut is made when the turn ends. From 20% left a `!` stands before the number and both are yellow, from 5% red. At 0%, where the meters are (from 117 columns), the line says in the meter's place when the limit starts again (`until Sat 14:00`) or `a cut is due`. A number that is not known is left out.
 
-A narrow terminal drops fields in a fixed order. What is owed, what is uncertain and a warning are never dropped.
+**The keys** that act now stand at the left of the last row, `esc` first and always in the same cells. `/help` lists them all.
+
+**News** stands at the right end of the last row: `ctrl+c again to exit`, a copy, how many paths go with the prompt, work that is owed or calls whose effect is not known (`/status` names them), and otherwise how requests are paid for (`Using ChatGPT plan`, `API key`).
+
+The line does not say what the session is doing: the working line over the prompt, the calls in the transcript and the agent rows say that. The line that closes a turn says how it ended (`Worked for`, `Stopped by you after`, `Failed after`, `Ended with work owed after`).
+
+A value that changes moves nothing: every part has its own cells, and what shows depends on the terminal's width alone. From 117 columns all of it; below 117 the meters go; below 96 the words of the mode; below 80 the mode and the model go under the folder; below 60 the two numbers go, and a low one is said in the place for news. The mode's name, a low number and `esc` stay.
 
 ### The agent rows
 

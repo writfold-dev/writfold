@@ -24,7 +24,6 @@ use writfold_harness_view::{clock::Cause, scene::Scene, status::Fields};
 fn place() -> Fields {
     Fields {
         model: Some("load test".into()),
-        session: Some("16 agents streaming, one tool flooding".into()),
         ..Fields::default()
     }
 }
@@ -164,6 +163,10 @@ fn raise(scene: &mut Scene) {
                 why: (place == 0).then(|| "the push needs the operator's credentials".to_owned()),
                 adds: "everything you can do: your files, your network, your credentials".into(),
                 without: "a read-only system, a hidden home folder, no network".into(),
+                instead: match place {
+                    2 => "make ~/src/harbor-sdk a work folder".into(),
+                    _ => String::new(),
+                },
                 ..Detail::default()
             }),
         });
@@ -211,6 +214,7 @@ fn record(scene: &mut Scene, log: &std::path::Path, reply: &writfold_harness_vie
     scene.apply(&View::Closed {
         request: reply.request,
         how: Closure::Answered,
+        answer: None,
     });
 }
 
@@ -248,7 +252,7 @@ fn drive(
         }
         let (width, height) = term.size();
         let size = Size { width, height };
-        present.paint(now, screen, &scene, size, "streaming")?;
+        present.paint(now, screen, &scene, size)?;
         let behind = applied < now;
         let sleep = if behind {
             Duration::ZERO
@@ -322,7 +326,9 @@ fn slashed(scene: &mut Scene, command: writfold_harness_view::slash::Command) {
         | Command::Resume(_)
         | Command::New
         | Command::Models
-        | Command::Model(..) => "signing in is not part of the load test".to_owned(),
+        | Command::Model(..)
+        | Command::Efforts
+        | Command::Effort { .. } => "signing in is not part of the load test".to_owned(),
     };
     scene.apply(&View::Notice {
         agent: AgentId::MAIN,

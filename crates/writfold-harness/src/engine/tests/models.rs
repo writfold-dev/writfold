@@ -243,3 +243,34 @@ fn a_name_is_full_to_the_adapter_and_bare_on_screen() {
         "{said}"
     );
 }
+
+/// `/effort` is `Event::Model`: a child started afterwards runs at the new
+/// effort, and one that runs keeps what its spawn reported.
+#[test]
+fn a_child_takes_the_effort_set_before_its_start_and_a_running_one_keeps_its_own() {
+    let at = |word: &str| ModelChoice {
+        effort: Some(word.into()),
+        ..choice("big")
+    };
+    let used = |shown: &[Command]| -> Vec<(AgentId, Option<String>)> {
+        (shown.iter())
+            .filter_map(|command| match command {
+                Command::Use { agent, choice } => Some((*agent, choice.effort.clone())),
+                _ => None,
+            })
+            .collect()
+    };
+    let mut engine = engine();
+    engine.step(Event::Model(at("low")));
+    let spawn = |engine: &mut Engine| {
+        let first = engine.step(Event::ModelCalls {
+            agent: AgentId::MAIN,
+            calls: vec![spawn_wanted("scout", "look")],
+        });
+        settle(engine, first)
+    };
+    let (shown, kids) = spawn(&mut engine);
+    assert_eq!(used(&shown), [(kids[0], Some("low".to_owned()))]);
+    let changed = engine.step(Event::Model(at("high")));
+    assert_eq!(used(&changed), [(AgentId::MAIN, Some("high".to_owned()))]);
+}

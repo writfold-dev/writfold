@@ -37,21 +37,15 @@ and the diagram in the RFC's "The frame".
   it says `copied` when a program took the text and `sent` when only the terminal was asked, which
   cannot answer; a failure is red, says why and stays until a key. A copy holds the text without
   the gutters around it, and a wrapped line is one line again. See [select.md](select.md).
-- **The status box is three lines**, open on the right (#949): where
-  the session is (the folder, the branch, `clean` or `N changed`, `ahead N`, `behind N`, and the
-  session id at the right edge), then what it is (model, sign-in, mode, `ctx N%` with its meter,
-  what is left of the provider's limit (planned), agents, tasks, `owes:`, uncertain calls), then what it is doing (`»`) and its live keys. No line
-  wraps. See [status.md](status.md).
-- **Planned ([#1380](https://github.com/writfold-dev/writfold/issues/1380)): the status line is three
-  rows in three columns, without a frame.** Left where the session is (the folder, the branch, the
-  changes), in the middle how it runs (the mode and what it asks, the model and its effort), right
-  what is left (of the plan, and of the context before a cut). The third row has the keys that act
-  now and, at its right end, one place for news. It says nothing a row over or under it says: not
-  what the session is doing, no command, no count of agents, no session id. Every part has its own
-  cells, so a value that changes moves nothing. Drawn in [statusline.md](statusline.md), which has
-  the widths and the list of news; when it is built it replaces the item above and
-  [status.md](status.md).
-- **How a turn ended is said by the line that closes it** (planned with #1380): `Worked for 1m 42s`,
+- **The status line is three rows in three columns, without a frame**
+  ([#1380](https://github.com/writfold-dev/writfold/issues/1380)). Left where the session is (the
+  folder, the branch, the changes), in the middle how it runs (the mode and what it asks, the model
+  and its effort), right what is left (of the plan, and of the context before a cut). The third row
+  has the keys that act now and, at its right end, one place for news. It says nothing a row over or
+  under it says: not what the session is doing, no command, no count of agents, no session id. Every
+  part has its own cells, so a value that changes moves nothing. Drawn in
+  [statusline.md](statusline.md), which has the widths and the list of news.
+- **How a turn ended is said by the line that closes it**: `Worked for 1m 42s`,
   `Stopped by you after 1m 42s`, `Failed after 1m 42s`, `Ended with work owed after 1m 42s`.
 - **The place is read, never watched.** The state of the work tree is read after a call that can
   change it and when a turn ends, with a limit of two seconds, and never on a timer. `clean` is
@@ -186,8 +180,7 @@ Ten tones for meaning, three for the model's text and three steps of heat for a 
 decoration; the table is in [palette.md](palette.md).
 
 - **Accent (coral)** is the harness's own voice: the prompt `❯`, the model's text bullet, `»`.
-- **On the status line a tone names a level** (planned with
-  [#1380](https://github.com/writfold-dev/writfold/issues/1380)): the mode is periwinkle for
+- **On the status line a tone names a level**: the mode is periwinkle for
   `confirm`, green for `auto`, the grey fill for `flow` and the yellow fill for `OPEN`; the effort is
   dim, plain, amber and coral as it rises; a share is yellow and then red as it runs low. The word or
   the `!` says the same without colour. The model's name is bold and no longer coral.
@@ -215,21 +208,19 @@ From the [usage limits RFC](../rfcs/2026-12-22-usage-limits-and-activity.md); dr
   what is **left** and empties (`38% left`); the context's shows what is used and fills. No cell is lit at 0 and
   all are lit only at 100%, so the meter never says "empty" or "full" unless the number does.
   Colour marks no threshold, but for what is left (next).
-- **On the status line both shares say what is left** (planned with
-  [#1380](https://github.com/writfold-dev/writfold/issues/1380); it replaces the next rule there):
-  `weekly 38% left` and `context 74% left`, both meters empty, both are yellow from 20% left and red
-  from 5%, with a `!` before the number. The context's share is of the cut, or of the window where no
-  cut is set; at 0% the next request cuts it. One glance must not have to know which meter runs which
-  way.
-- **The context meter fills, a limit's meter empties.** The context meter shows what is used. The
-  meter of a provider's limit shows what is **left**, and the words `38% left` always stand beside
-  it, so the two are never told apart by the cells alone. From 20% left the number and the cells are
-  in the warning tone, and at 0% the row is red with its reset. Planned, as is the next rule; drawn
-  in [providers.md](providers.md#usage).
-- **What is left always stands on the status line**, when it was stated: dim, for the longest window
-  of the session's provider (`weekly 38% left`). A shorter window with less than 20% left takes its
-  place. On a narrow line the dim form can give way, the yellow and the red form never do
-  ([the order](#widths), drawn in [providers.md](providers.md#status)).
+- **On the status line both shares say what is left**: `weekly 38% left` and `context 74% left`,
+  both meters empty, both are yellow from 20% left and red from 5%, with a `!` before the number. The
+  context's share is of the cut, or of the window where no cut is set; at 0% the next request cuts it.
+  One glance must not have to know which meter runs which way.
+- **In `/usage` the context meter fills, a limit's meter empties.** The meter of a provider's limit
+  shows what is **left**, and the words `38% left` always stand beside it, so the two are never told
+  apart by the cells alone. From 20% left the number and the cells are in the warning tone, and at 0%
+  the row is red with its reset. Planned, as is the next rule; drawn in
+  [providers.md](providers.md#usage).
+- **What is left stands on the status line**, when it was stated: for the longest window of the
+  session's provider (`weekly 38% left`). A shorter window with less than 20% left takes its place.
+  Below 60 columns only a low one shows, in the place for news (drawn in
+  [statusline.md](statusline.md)).
 - **A day is one cell, and its level is always in its shape.** With tones: a square, small for
   the lower two quarters and large for the upper two, in four amber steps (`▪ ▪ ■ ■`). Without
   colour or in sixteen colours: a bar whose height is the quarter (`▁ ▃ ▅ ▇`). In ASCII: the digit
@@ -272,40 +263,14 @@ in [commands.md](commands.md#markdown), and the
 
 - **Drawn at 100 columns, holds at 60.** Transcript rows wrap by word under their own gutter; a
   refusal's parts wrap and are never cut. The prompt wraps by cell.
-- **No chrome row wraps.** In the status box the place line drops the session id, ahead and behind,
-  the folder down to its last name, then cuts the branch, and never drops a warning. The facts
-  line has its own order (next). The last line drops whole hints from the right, never half a hint.
-- **Planned with [#1380](https://github.com/writfold-dev/writfold/issues/1380), the three columns
-  give way by the width alone**, and this replaces the three items that follow: from 117 columns
-  everything; below 117 no meters; below 96 no words of the mode (`no sandbox` and `network on`
-  stay); below 80 the mode and the model go under the place; below 60 the two shares have no rows and
-  a low one stands in the place for news; with fewer than 14 rows the line is one row. Never dropped
-  at any width: the name of the mode, a low share with its `!`, and `! work is owed`. `no sandbox`
-  and `network on` stand from 80 columns always, and below where the place for news is free; the
-  yellow ground of `OPEN` says the mode at every width. The table is in
-  [statusline.md](statusline.md).
-- **The mode stands first on the facts line** (planned with the [approval modes](modes.md); today it
-  stands after the way of paying), as its name and the words that say what it asks.
-- **The facts line gives way in this order**, one step at a time, until it fits with one cell free at
-  the edge:
-  1. the cells of the context meter (`ctx N%` stays);
-  2. the way of paying: `Using ChatGPT plan`, `API key`;
-  3. the counts of agents and tasks, which are listed right under the box;
-  4. the words of the mode: its name stays, and `network on`;
-  5. `ctx N%`;
-  6. the effort;
-  7. the model, cut from its end, then dropped;
-  8. the dim share left: `weekly 38% left`.
-
-  The share left is dim, yellow from 20% left and red when used up, and a yellow or red one is never
-  dropped.
-
-  The name of the mode, `network on`, `owes:`, `uncertain`, and a yellow or red share left with its
-  reset are never dropped; where they alone do not fit, the line is cut at the edge. The mode without a
-  sandbox keeps all its words, `OPEN · no sandbox · nothing is asked`: step 4 does not touch them. This
-  list is the only place for the order. It is planned with the approval modes and several providers;
-  until then the dim share left goes after step 3, then `ctx N%`, the mode, the way of paying, the
-  effort and the model.
+- **No chrome row wraps.** The status line's three columns give way by the width alone
+  ([#1380](https://github.com/writfold-dev/writfold/issues/1380)): from 117 columns everything; below
+  117 no meters; below 96 no words of the mode (`no sandbox` and `network on` stay); below 80 the
+  mode and the model go under the place; below 60 the two shares have no rows and a low one stands in
+  the place for news. With fewer than 14 rows the line is to be one row (planned). Never dropped from
+  40 columns: the name of the mode, a low share with its `!`, and `esc`. `no sandbox` and
+  `network on` stand from 80 columns always, and below where the place for news is free; the yellow
+  ground of `OPEN` says the mode at every width. The table is in [statusline.md](statusline.md).
 - **An agent row gives up its words, not its numbers** (#947). The words are cut, then the word `tokens` goes, then the request count. The time and the
   token count are whole from 40 columns, and the mail flag at every width.
 - **With a model column (planned) the rows give way in this order**, the same step for all rows:
@@ -329,8 +294,8 @@ One owner has the keys at a time: the prompt, the agent list (which includes an 
 box, the pager, or a screen (`/usage`). The table is in the RFC's "Keys". The habits to keep:
 
 - `Esc` interrupts at the prompt and goes back everywhere else; `q` also goes back.
-- **A row of keys names `esc` first** (planned with
-  [#1380](https://github.com/writfold-dev/writfold/issues/1380)), then `enter`, then the keys that
+- **A row of keys names `esc` first** ([#1380](https://github.com/writfold-dev/writfold/issues/1380);
+  the pager's, `/usage`'s and a box's rows are planned), then `enter`, then the keys that
   move, then the rest. The key is in the terminal's own colour and what it does is dim, with three
   cells between two pairs and no dots. The same act has the same word wherever it is named:
   `esc interrupt` while a turn runs, `esc close` for a list or a slider under the prompt, `esc back`

@@ -76,7 +76,7 @@ impl OpenAi {
         let mut body = json!({"model": model, "instructions": INSTRUCTIONS,
             "input": [plan::item(json!({"role": "user", "content": text}))],
             "stream": true, "store": false});
-        if models::known(model).efforts.contains(&"low") {
+        if models::known(model).efforts.words().contains(&"low") {
             body["reasoning"] = json!({"effort": "low"});
         }
         body.to_string()

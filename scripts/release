@@ -5,20 +5,25 @@
 Each step checks what it needs, does one thing, and says what it checked;
 steps are resumable (a step already done is reported and skipped).
 
-  scripts/release cut VERSION [--full] [--no-push] [--dry-run] [--refs '#a #b'] [--trailer LINE]... [--site DIR] [--known GROUP=#N]...
+  scripts/release cut VERSION [--full] [--milestone-end] [--no-push] [--dry-run] [--refs '#a #b'] [--trailer LINE]... [--site DIR] [--known GROUP=#N]...
                                          the whole release, resumable, with a step table
                                          (scripts/release_cut.py lists its steps)
+                                         Without --full it is refused for a stable version, with
+                                         --milestone-end, after 10 ship-level releases, and after a
+                                         full claims run that found a mutant surviving or inexact; a full
+                                         run only stopped or broken is said to be owed (#365)
   scripts/release status [VERSION]       the step table of a cut (default: Cargo.toml's version)
   scripts/release preflight [VERSION] [--skip a,b]
                                          every cheap refusal before the long step; fixes nothing
   scripts/release prepare 0.6.0-dev.16   bump Cargo.toml, Cargo.lock and README
   scripts/release claims [--full] [--no-preflight]
                                          the preflight, a spent [[amend]] or a drifted mutant site,
-                                         then `cargo tauten proofs --level ship` (--full: every mutant);
+                                         then `cargo tauten proofs --level ship` (--full: every mutant),
+                                         whose gate runs the touched core mutants before the kernel ones;
                                          new and changed mutants first, then those a change newly
                                          exposes a Lean file to, stopping on a failure; when an existing
                                          file is newly exposed, those are tried before the gate (#401)
-  scripts/release claims --try           only the new and changed mutants and those an existing file is
+  scripts/release claims --try           only the stale core mutants, the new and changed ones and those an existing file is
                                          newly exposed to, through `cargo tauten proofs try --mutants a b c`
                                          (records nothing; tauten refuses an unknown name)
   scripts/release build COMMIT           the musl binaries (writfold, writfold-crawl, writfold-agent) + a .sha256 each, from a
@@ -174,18 +179,27 @@ def at_risk() -> tuple[list[str], list[str], list[str]]:
     return changed, existing, fresh
 
 
-def try_mutants(tauten: str, names: list[str]) -> int:
+def try_mutants(tauten: str, names: list[str], core: str = "none") -> int:
     """`cargo tauten proofs try --mutants a b c` (#401). Since cargo-tauten
     0.9.0 `--mutants` takes names separated by spaces or commas and refuses
     (exit 2, before the gate) a name no claim lists and no `[[mutant]]`
-    declares; these are passed space-separated. The core mutants are not
-    run: no claim names one."""
+    declares; these are passed space-separated. No claim names a core mutant:
+    `core` (WRITFOLD_CORE_MUTANTS) says which of them the gate runs, before the
+    kernel mutants."""
     result = subprocess.run([tauten, "tauten", "proofs", "try", "--mutants", *names], cwd=ROOT, check=False,
-                            env=dict(os.environ, WRITFOLD_CORE_MUTANTS="none"))
+                            env=dict(os.environ, WRITFOLD_CORE_MUTANTS=core))
     return result.returncode
 
 
-def precheck(tauten: str, changed: list[str], existing: list[str]) -> None:
+def stale_core(core: str) -> str:
+    """What `core` (core_mutants) names, for a line of output."""
+    if core in ("all", "none"):
+        return f"core mutants: {core}"
+    names = core.split(",")
+    return f"{len(names)} stale core mutant(s): {' '.join(names)}"
+
+
+def precheck(tauten: str, changed: list[str], existing: list[str], core: str = "none") -> None:
     """Before the gate (#401): when a change since the record newly exposes
     an existing Lean file to some mutant, try those mutants and the new and
     changed ones alone, so that every misfit (a theorem breaking that the
@@ -197,26 +211,34 @@ def precheck(tauten: str, changed: list[str], existing: list[str]) -> None:
         return
     say(f"pre-check: {len(existing)} mutant(s) under which an existing file is newly elaborated, "
         f"{len(changed)} new or changed: trying them before the gate (records nothing)")
+    say(f"pre-check: first {stale_core(core)}")
     started = time.monotonic()
-    if code := try_mutants(tauten, changed + existing):
+    if code := try_mutants(tauten, changed + existing, core):
         raise SystemExit(f"release: the pre-check failed (`cargo tauten proofs try` exited {code}): fix the "
                          "expected lists of the mutants it names and run again; the gate was not started")
     say(f"pre-check passed in {int(time.monotonic() - started)} s")
 
 
 def try_first() -> None:
-    """`claims --try` (#364, #401): the mutants new or changed since the
-    record and those an existing file is newly elaborated under, through
-    `cargo tauten proofs try`, on the working tree. Records nothing; for
-    before the release commit."""
+    """`claims --try` (#364, #401): the core mutants stale since the record,
+    then the mutants new or changed since it and those an existing file is
+    newly elaborated under, through `cargo tauten proofs try`, on the working
+    tree. Records nothing; for before the release commit."""
     tauten = tauten_binary()
     changed, existing, _ = at_risk()
-    if not changed + existing:
-        say("no mutant is new or changed since the record, and no existing file is newly elaborated "
-            "under one: nothing to try")
+    names = changed + existing
+    core = core_mutants("ship")
+    if not names and core == "none":
+        say("no mutant is new or changed since the record, no core mutant is stale and no existing file "
+            "is newly elaborated under one: nothing to try")
         return
-    say(f"trying {' '.join(changed + existing)}")
-    if code := try_mutants(tauten, changed + existing):
+    if not names:
+        # `proofs try` wants a kernel mutant: one carries the gate to the core ones.
+        plan = tomllib.loads((ROOT / "proofs/claims.toml").read_text())
+        names = [n for c in plan.get("claim", []) for n in c.get("mutants", [])][:1]
+    say(f"trying {stale_core(core)}")
+    say(f"then {' '.join(names)}")
+    if code := try_mutants(tauten, names, core):
         raise SystemExit(f"release: `cargo tauten proofs try` exited {code}")
 
 
@@ -257,6 +279,7 @@ def claims(level: str, checked: bool = True) -> None:
     tauten = tauten_binary()
     sh("python3", "proofs/mutants.py", "--check-sites", capture=False)
     sh("python3", "laws/core_mutants.py", "--check-sites", capture=False)
+    sh("python3", "scripts/claims_mutants.py", "--check", capture=False)
     say("no amend is spent; every mutant site matches once")
     # Before the gate starts (#362): each Lean file changed since the record,
     # with the number of mutants whose import cone holds it.
@@ -283,16 +306,17 @@ def claims(level: str, checked: bool = True) -> None:
         count = sum(line.startswith("  run ") for line in plan.stdout.splitlines())
     say(f"{count} mutants to run, about {count * SECONDS_PER_MUTANT // 60} min at {SECONDS_PER_MUTANT} s each")
     changed, existing, fresh = at_risk()
-    precheck(tauten, changed, existing)
+    precheck(tauten, changed, existing, core)
     first = ",".join(changed + existing + fresh)
     say(f"first, stopping the gate on a failure: {len(changed)} new or changed, {len(existing)} under which "
         f"an existing file is newly elaborated, {len(fresh)} under which a new file is: {first or 'none'}")
     args = [tauten, "tauten", "proofs"] + (["--level", "ship"] if level == "ship" else [])
     started = time.monotonic()
-    result = subprocess.run(args, cwd=ROOT, check=False,
-                            env=dict(os.environ, WRITFOLD_CORE_MUTANTS=core, WRITFOLD_MUTANTS_FIRST=first))
-    if result.returncode != 0:
-        raise SystemExit(f"release: {' '.join(args)} exited {result.returncode}")
+    env = dict(os.environ, WRITFOLD_CORE_MUTANTS=core, WRITFOLD_MUTANTS_FIRST=first)
+    code = release_cut.full_run(args, ROOT, OUT, env) if level == "full" else \
+        subprocess.run(args, cwd=ROOT, check=False, env=env).returncode
+    if code != 0:
+        raise SystemExit(f"release: {' '.join(args)} exited {code}")
     say(f"claims recorded in {int(time.monotonic() - started)} s; commit proofs/claims.json")
 
 
@@ -687,7 +711,10 @@ def cut(args: list[str]) -> int:
     import argparse
     parser = argparse.ArgumentParser(prog="scripts/release cut")
     parser.add_argument("version")
-    parser.add_argument("--full", action="store_true", help="claims at the full level (a stable tag)")
+    parser.add_argument("--full", action="store_true",
+                        help="claims at the full level: every mutant (a stable tag, a milestone's last release)")
+    parser.add_argument("--milestone-end", action="store_true",
+                        help="the last release of a milestone: refused without --full")
     parser.add_argument("--no-push", action="store_true", help="stop after the gates commit, before publish")
     parser.add_argument("--dry-run", action="store_true", help="say what each step would do; change nothing")
     parser.add_argument("--refs", help="issues the commits name (default: the milestone's)")
@@ -702,6 +729,10 @@ def cut(args: list[str]) -> int:
     for group, issue in known.items():
         if not re.fullmatch(r"#[0-9]+", issue):
             raise SystemExit(f"release: --known wants GROUP=#N, not an issue for {group!r}: {issue!r}")
+    if owed := release_cut.full_owed(ROOT, OUT, opts.version, opts.full, opts.milestone_end):
+        raise SystemExit(f"release: {owed}")
+    if not opts.full and (note := release_cut.full_note(ROOT, OUT)):
+        say(note)
     refs = opts.refs if opts.refs is not None else release_cut.default_refs(ROOT, opts.version)
     run = release_cut.Cut(root=ROOT, version=opts.version, out=OUT, asset=ASSET, site=Path(opts.site),
                           extras=(CRAWL_ASSET, AGENT_ASSET),

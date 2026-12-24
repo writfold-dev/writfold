@@ -101,6 +101,15 @@ impl Scene {
         ));
     }
 
+    /// The line that closes a turn. One that did not go well is marked so
+    /// that its first words are toned.
+    pub fn closing_note(&mut self, words: &str) {
+        self.note(words);
+        if let Some(block) = self.blocks.last_mut() {
+            block.failed = crate::closing::ill(words);
+        }
+    }
+
     /// The tokens an agent's context holds, as far as its model has said.
     pub fn context(&self, agent: AgentId) -> Option<u64> {
         (self.agents.iter()).find(|row| row.agent == agent)?.context

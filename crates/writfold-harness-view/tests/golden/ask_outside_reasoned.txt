@@ -29,8 +29,8 @@ B|❯ push it
  :fffddddddddd
  |│           write call
  :fffddddddddd
- |│  scope    only once: no wider approval can cover this call
- :fffddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
+ |│  scope    asked every time
+ :fffddddddddddddddddddddddddd
  |│
  :f
  |│    1  Yes     run this call, once
@@ -85,8 +85,8 @@ B|❯ push it
  :fffddddddddd
  |│           call
  :fffddddddddd
- |│  scope    only once: no wider approval can cover this call
- :fffddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
+ |│  scope    asked every time
+ :fffddddddddddddddddddddddddd
  |│
  :f
  |│    1  Yes     run this call, once
@@ -135,8 +135,8 @@ B|> push it
  :fffddddddddd
  ||           write call
  :fffddddddddd
- ||  scope    only once: no wider approval can cover this call
- :fffddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
+ ||  scope    asked every time
+ :fffddddddddddddddddddddddddd
  ||
  :f
  ||    1  Yes     run this call, once

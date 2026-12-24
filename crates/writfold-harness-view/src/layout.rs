@@ -256,6 +256,7 @@ fn call(block: &Block, room: Room, shown_rows: usize, trailer: bool, out: &mut V
     };
     let form = form((shown_rows, trailer));
     fold::call_head(out, ("● ", glyph), &block.head, room, form);
+    answer(block, room, out);
     let shown = last_lines(&block.body, shown_rows);
     let hidden = block.lines.saturating_sub(shown.len());
     if hidden > 0 {
@@ -292,6 +293,18 @@ fn call(block: &Block, room: Room, shown_rows: usize, trailer: bool, out: &mut V
         out.push(Line::parts(&[(Tone::Faint, "  ⎿ "), (Tone::Dim, &time)]));
     }
     result::closing(block, room, trailer, out);
+}
+
+/// What the operator answered about this call.
+fn answer(block: &Block, room: Room, out: &mut Vec<Line>) {
+    if let Some(said) = &block.answer {
+        rows(
+            out,
+            Look::new("  ⎿ ", "    ", Tone::Faint, Tone::Dim),
+            said,
+            room,
+        );
+    }
 }
 
 /// The last `count` lines of a call's output, oldest first, found from
@@ -375,7 +388,10 @@ fn laid(block: &Block, room: Room, shown: (usize, bool)) -> Vec<Line> {
             }
             crate::scene::start::closing(block, room, trailer, &mut out);
         }
-        BlockKind::Refusal => out.extend(crate::refusal::lines(block, room, form(shown))),
+        BlockKind::Refusal => {
+            out.extend(crate::refusal::lines(block, room, form(shown)));
+            answer(block, room, &mut out);
+        }
         BlockKind::Notice => {
             rows(
                 &mut out,
@@ -383,7 +399,11 @@ fn laid(block: &Block, room: Room, shown: (usize, bool)) -> Vec<Line> {
                 &block.head,
                 room,
             );
+            if block.failed {
+                crate::closing::stressed(&mut out, &block.head);
+            }
         }
+        BlockKind::Chosen => head::chosen(&mut out, &block.head, room),
         BlockKind::Report => crate::report::lines(&mut out, block, room),
     }
     out

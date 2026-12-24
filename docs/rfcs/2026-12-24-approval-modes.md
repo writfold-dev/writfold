@@ -165,7 +165,7 @@ The description of `run` says, in this order: reading elsewhere is `read`;
 writing elsewhere is `write`, which the operator can make a work folder; a
 commit is `commit`; a worktree is `worktree`; `outside` is for what no
 sandbox can give (a service, a container engine, a desktop, a program of
-another system) and is asked every time. A refusal names the smaller rung in
+another system) and is asked. A refusal names the smaller rung in
 its `next:` line.
 
 ### The modes
@@ -185,8 +185,12 @@ asks.
 | A push of a branch the session made | asks | asks | once per branch | held |
 | A push to a default or protected branch; a forced push | every time | every time | every time | held |
 | Publishing: a post, a report | asks | asks | asks | held |
-| `outside` | every time | every time | every time | held |
+| `outside` | every time, or once for a command you answered for | every time, or once for a command you answered for | every time, or once for a command you answered for | held |
 | Status line | `confirm · asks before every change` | `auto · asks beyond the work tree` | `flow · asks to leave the sandbox` | `OPEN · no sandbox · nothing is asked` |
+
+The operator's answer by words stands as before: "yes, and do not ask again"
+for the words of one plain command covers that command outside the sandbox
+for the session.
 
 The mode stands first on the facts line of the status box, as its name and
 the words that say what it asks. When the line is narrow the words give way
