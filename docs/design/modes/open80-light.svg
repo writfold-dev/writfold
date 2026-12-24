@@ -5,7 +5,7 @@
 <rect x="18.0" y="62" width="50.4" height="22" fill="#E5B454"/>
 <rect x="34.8" y="216" width="50.4" height="22" fill="#E5B454"/>
 <rect x="34.8" y="304" width="319.2" height="22" fill="#E5B454"/>
-<text y="33" xml:space="preserve"><tspan x="18.0" fill="#918D84">$ writfold-agent --open</tspan></text>
+<text y="33" xml:space="preserve"><tspan x="18.0" fill="#918D84">$ writfold --open</tspan></text>
 <text y="77" xml:space="preserve"><tspan x="18.0" fill="#1A1917" font-weight="700"> OPEN </tspan><tspan x="76.8" fill="#1D2320" font-weight="700">Commands run without a sandbox, and nothing is asked.</tspan></text>
 <text y="121" xml:space="preserve"><tspan x="34.8" fill="#918D84">not contained  </tspan><tspan x="160.8" fill="#1D2320">commands run as you: your files, the network, your sign-ins</tspan></text>
 <text y="143" xml:space="preserve"><tspan x="34.8" fill="#918D84">no way back    </tspan><tspan x="160.8" fill="#1D2320">rewind cannot undo changes elsewhere, or what was sent</tspan></text>
@@ -15,7 +15,7 @@
 <text y="253" xml:space="preserve"><tspan x="18.0" fill="#D97757">❯</tspan><tspan x="26.4" fill="#1D2320"> █</tspan></text>
 <text y="275" xml:space="preserve"><tspan x="18.0" fill="#E5B454">────────────────────────────────────────────────────────────────────────────────</tspan></text>
 <text y="297" xml:space="preserve"><tspan x="18.0" fill="#66625B">╭─</tspan><tspan x="34.8" fill="#1D2320"> ~/src/harbor</tspan><tspan x="144.0" fill="#66625B"> · </tspan><tspan x="169.2" fill="#918D84">fix/timeout-default</tspan><tspan x="328.8" fill="#66625B"> · </tspan><tspan x="354.0" fill="#918D84">2 changed</tspan><tspan x="564.0" fill="#66625B">s-20261224-a41c</tspan></text>
-<text y="319" xml:space="preserve"><tspan x="18.0" fill="#66625B">│</tspan><tspan x="34.8" fill="#1A1917" font-weight="700"> OPEN · no sandbox · nothing is asked </tspan><tspan x="354.0" fill="#66625B"> · </tspan><tspan x="379.2" fill="#D97757">gpt-6.3-astra</tspan><tspan x="488.4" fill="#66625B"> · </tspan><tspan x="513.6" fill="#918D84">ctx 18%</tspan></text>
+<text y="319" xml:space="preserve"><tspan x="18.0" fill="#66625B">│</tspan><tspan x="34.8" fill="#1A1917" font-weight="700"> OPEN · no sandbox · nothing is asked </tspan><tspan x="354.0" fill="#66625B"> · </tspan><tspan x="379.2" fill="#D97757">gpt-6.3-astra</tspan><tspan x="488.4" fill="#66625B"> · </tspan><tspan x="513.6" fill="#918D84">weekly 38% left</tspan></text>
 <text y="341" xml:space="preserve"><tspan x="18.0" fill="#66625B">╰─</tspan><tspan x="43.2" fill="#D97757">» idle</tspan><tspan x="93.6" fill="#918D84"> · esc esc rewind</tspan><tspan x="236.4" fill="#918D84"> · ctrl+o output</tspan><tspan x="370.8" fill="#918D84"> · ctrl+c clear, twice to exit</tspan></text>
 </g>
 </svg>

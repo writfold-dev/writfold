@@ -41,7 +41,7 @@ Only from the start flag, in sight all the time, and never kept by a resume.
 @ open120 open80
 @ resume120 resume80
 
-## Not in the behaviour design yet
+## Later: not in the behaviour design yet
 A question that waits while the work goes on, and a record of what ran unasked.
 @ waiting120 waiting80
 @ ran120 ran80

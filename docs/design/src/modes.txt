@@ -1,28 +1,27 @@
 # How much the agent asks
 
-A proposal of 24 December 2026, not built and not accepted: how you see and change how much the agent asks. It extends the [approval box](approval.md), the [status box](status.md) and the full screen of [`/usage`](usage.md); none of them is replaced. [One picture](modes/overview.svg) shows every screen at 120 and 80 columns, and the main ones on a light terminal. The behaviour is designed apart from this page.
+A proposal of 24 December 2026, not built: how you see and change how much the agent asks. It extends the [approval box](approval.md), the [status box](status.md) and the full screen of [`/usage`](usage.md); none of them is replaced. [One picture](modes/overview.svg) shows every screen at 120 and 80 columns, and the main ones on a light terminal. The behaviour is designed apart from this page.
 
 **The idea.** Fewer questions come from two things. A **work folder** is added with one answer and is then treated as the work tree. A **mode** says what is asked: <<m1>>, <<m2>>, <<m3>>, <<m4>>. The first three are one key apart; <<m4>> needs a start flag.
 
 **The reasons**
 
-- **The mode stands first on the status line and says what it asks**, in every mode. Today it is one word in the middle of the line.
+- **The mode stands first on the status line and says what it asks**, where there is room. Today it is one word in the middle of the line.
 - **A fill only where less is asked than by default.** Grey for <<m3>>, the warning colour for <<m4^>>. Its words stand on the yellow, dark, because yellow words are weak on a light terminal. Without colour a fill becomes brackets.
 - **`/mode` names who decided**: the mode, you, your file or the project's file. So a call that still asks is explained where you can change it.
 - **Boxes keep their shape.** The new ones have the same rows, the same three answers and the same start on No.
 - **The outside box says how to avoid itself.** It can never be answered for the session, so the way out is a work folder or a tool of Writfold.
 
-**What gives way when the status line is narrow**, one step at a time: the cells of the context meter, the way of paying, the counts of agents and tasks, the dim share left, `ctx N%`, the effort, the model. The words of the mode go last, and those of <<m4^>> never go. With `network on` the line fits 80 columns: it keeps the model and `ctx 18%`, and drops the cells, the way of paying and `weekly 38% left`. A yellow or red share left, `owes:` and uncertain calls are never dropped, as today; beside them the words of the other modes are cut to the mode's name and `network on`.
+**On a narrow status line** the words of the mode give way before the weekly share left: at 80 columns <<m1>> and <<m3>> show their name, and `network on` if it is. The words are then in `/mode` and in the row a switch leaves. `<<m4^>> · no sandbox · nothing is asked` is never shortened; there the context goes first. The whole order is in [language.md](language.md#widths).
 
-**What it would change in the rules**
+**Rules accepted with this page** (24 December 2026, planned as the screens are): the order in [language.md](language.md#widths), and the yellow fill for <<m4^>> alone in [palette.md](palette.md#one-fill-for-the-open-mode).
 
-- [language.md](language.md#widths): the order above. Today the mode is step 6 of 8.
-- [palette.md](palette.md#four-fills-for-tabs): one fill more, `Warn` behind dark words, for <<m4^>> alone.
+**Accepted for a later slice**: a question that waits while the work goes on, and the record of what ran unasked with its undo. Their frames say "not in the behaviour design yet" until that slice is written.
 
 **Names.** The names of the modes stand once, in `MODES` of [`render.py`](render.py). The sources hold a mark for each, so a rename is one change and the columns follow. A longer name that no longer fits a status line stops the renderer, which names the row.
 
 ## status120 | The status line in the four modes | planned | The order in which the line gives way is in the reasons above. | 120 | light
-The mode stands first and always says what it asks. <<m3>> has a grey fill, because it asks less than the default. <<m4^>> has the warning colour as its ground and in the frame of the prompt, and is in capitals. Work folders are counted on the place line.
+The mode stands first and says what it asks, as long as there is room; on a narrow line its name is enough. <<m3>> has a grey fill, because it asks less than the default. <<m4^>> has the warning colour as its ground and in the frame of the prompt, and is in capitals. Work folders are counted on the place line.
 =
 p ❯ █
 =
@@ -62,12 +61,12 @@ x {f:│}  {b:<<m2>>}{dim: (project allows no more)}{f: · }{ac:gpt-6.3-astra}{f
 x {f:╰─} {ac:» idle}{dim: · shift+tab mode}{dim: · esc esc rewind}{dim: · ctrl+o output}{dim: · ctrl+c clear, twice to exit}
 
 ## status80 | The status line in the four modes | planned | The order in which the line gives way is in the reasons above. | 80 | light
-The mode stands first and always says what it asks. <<m3>> has a grey fill, because it asks less than the default. <<m4^>> has the warning colour as its ground and in the frame of the prompt, and is in capitals. Work folders are counted on the place line.
+The mode stands first and says what it asks, as long as there is room; on a narrow line its name is enough. <<m3>> has a grey fill, because it asks less than the default. <<m4^>> has the warning colour as its ground and in the frame of the prompt, and is in capitals. Work folders are counted on the place line.
 =
 p ❯ █
 =
 x {f:╭─} ~/src/harbor{f: · }{dim:fix/timeout-default}{f: · }{dim:2 changed}{f: · }{dim:+2 folders}{>}{f:s-20261224-a41c}
-x {f:│}  {b:<<m1>>}{dim: · asks before every change}{f: · }{ac:gpt-6.3-astra}{f: · }{dim:ctx 18%}
+x {f:│}  {b:<<m1>>}{f: · }{ac:gpt-6.3-astra}{f: · }{dim:weekly 38% left}{f: · }{dim:ctx 18%}
 x {f:╰─} {ac:» idle}{dim: · shift+tab mode}{dim: · esc esc rewind}{dim: · ctrl+o output}
 
 =
@@ -81,19 +80,19 @@ x {f:╰─} {ac:» idle}{dim: · shift+tab mode}{dim: · esc esc rewind}{dim: �
 p ❯ █
 =
 x {f:╭─} ~/src/harbor{f: · }{dim:fix/timeout-default}{f: · }{dim:2 changed}{f: · }{dim:+2 folders}{>}{f:s-20261224-a41c}
-x {f:│} {wait: <<m3>> }{dim: · asks to leave the sandbox}{f: · }{ac:gpt-6.3-astra}{f: · }{dim:weekly 38% left}{f: · }{dim:ctx 18%}
+x {f:│} {wait: <<m3>> }{f: · }{ac:gpt-6.3-astra}{f: · }{dim:weekly 38% left}{f: · }{dim:ctx 18%}
 x {f:╰─} {ac:» idle}{dim: · shift+tab mode}{dim: · esc esc rewind}{dim: · ctrl+o output}
 
 x {warn:──}{open: <<m4^>> }{warn:────────────────────────────────────────────────────────────────────────}
 p ❯ █
 x {warn:────────────────────────────────────────────────────────────────────────────────}
 x {f:╭─} ~/src/harbor{f: · }{dim:fix/timeout-default}{f: · }{dim:2 changed}{f: · }{dim:+2 folders}{>}{f:s-20261224-a41c}
-x {f:│} {open: <<m4^>> · no sandbox · nothing is asked }{f: · }{ac:gpt-6.3-astra}{f: · }{dim:ctx 18%}
+x {f:│} {open: <<m4^>> · no sandbox · nothing is asked }{f: · }{ac:gpt-6.3-astra}{f: · }{dim:weekly 38% left}
 x {f:╰─} {ac:» idle}{dim: · esc esc rewind}{dim: · ctrl+o output}{dim: · ctrl+c clear, twice to exit}
 
 ~ <<m3>>, after you allowed the network for this session
 x {f:╭─} ~/src/harbor{f: · }{dim:fix/timeout-default}{f: · }{dim:2 changed}{f: · }{dim:+2 folders}{>}{f:s-20261224-a41c}
-x {f:│} {wait: <<m3>> }{dim: · network on · asks to leave the sandbox}{f: · }{ac:gpt-6.3-astra}{f: · }{dim:ctx 18%}
+x {f:│} {wait: <<m3>> }{dim: · network on}{f: · }{ac:gpt-6.3-astra}{f: · }{dim:weekly 38% left}{f: · }{dim:ctx 18%}
 x {f:╰─} {ac:» idle}{dim: · shift+tab mode}{dim: · esc esc rewind}{dim: · ctrl+o output}
 
 ~ a project with a ceiling
@@ -101,47 +100,47 @@ x {f:╭─} ~/src/harbor{f: · }{dim:fix/timeout-default}{f: · }{dim:2 changed
 x {f:│}  {b:<<m2>>}{dim: (project allows no more)}{f: · }{ac:gpt-6.3-astra}{f: · }{dim:weekly 38% left}{f: · }{dim:ctx 18%}
 x {f:╰─} {ac:» idle}{dim: · shift+tab mode}{dim: · esc esc rewind}{dim: · ctrl+o output}
 
-## status60 | The modes at sixty columns | planned | The words of the mode outlast the rest of the line. | 60
-The share left and the context give way first, then the model. The words of the mode stay whole.
+## status60 | The modes at sixty columns | planned | The order in which the line gives way is that of language.md. | 60
+The words of the mode go before the share left; its name and `network on` stay. <<m4^>> keeps its words and gives up the context and the model instead.
 x {f:╭─} ~/src/harbor{f: · }{dim:fix/timeout-default}{f: · }{dim:2 changed}
-x {f:│}  {b:<<m1>>}{dim: · asks before every change}{f: · }{ac:gpt-6.3-astra}
+x {f:│}  {b:<<m1>>}{f: · }{ac:gpt-6.3-astra}{f: · }{dim:weekly 38% left}{f: · }{dim:ctx 18%}
 x {f:╰─} {ac:» idle}{dim: · shift+tab mode}{dim: · esc esc rewind}{dim: · ctrl+o output}
 
 x {f:╭─} ~/src/harbor{f: · }{dim:fix/timeout-default}{f: · }{dim:2 changed}
-x {f:│}  {b:<<m2>>}{dim: · asks beyond the work tree}{f: · }{ac:gpt-6.3-astra}
+x {f:│}  {b:<<m2>>}{f: · }{ac:gpt-6.3-astra}{f: · }{dim:weekly 38% left}{f: · }{dim:ctx 18%}
 x {f:╰─} {ac:» idle}{dim: · shift+tab mode}{dim: · esc esc rewind}{dim: · ctrl+o output}
 
 x {f:╭─} ~/src/harbor{f: · }{dim:fix/timeout-default}{f: · }{dim:2 changed}
-x {f:│} {wait: <<m3>> }{dim: · asks to leave the sandbox}{f: · }{ac:gpt-6.3-astra}
+x {f:│} {wait: <<m3>> }{f: · }{ac:gpt-6.3-astra}{f: · }{dim:weekly 38% left}{f: · }{dim:ctx 18%}
 x {f:╰─} {ac:» idle}{dim: · shift+tab mode}{dim: · esc esc rewind}{dim: · ctrl+o output}
 
 x {f:╭─} ~/src/harbor{f: · }{dim:fix/timeout-default}{f: · }{dim:2 changed}
-x {f:│} {wait: <<m3>> }{dim: · network on · asks to leave the sandbox}
+x {f:│} {wait: <<m3>> }{dim: · network on}{f: · }{ac:gpt-6.3-astra}{f: · }{dim:weekly 38% left}
 x {f:╰─} {ac:» idle}{dim: · shift+tab mode}{dim: · esc esc rewind}{dim: · ctrl+o output}
 
 x {f:╭─} ~/src/harbor{f: · }{dim:fix/timeout-default}{f: · }{dim:2 changed}
-x {f:│} {open: <<m4^>> · no sandbox · nothing is asked }{f: · }{ac:gpt-6.3-astra}
+x {f:│} {open: <<m4^>> · no sandbox · nothing is asked }{f: · }{dim:weekly 38% left}
 x {f:╰─} {ac:» idle}{dim: · esc esc rewind}{dim: · ctrl+o output}
 
 ## ascii60 | The modes without colour, in ASCII | planned | Brackets stand where the fill was, as on the tabs of the box. | 60
-The words carry the mode. <<m4^>> is also in capitals and in the frame of the prompt.
+The name carries the mode. <<m4^>> is also in capitals, keeps its words and stands in the frame of the prompt.
 x +- ~/src/harbor - fix/timeout-default - 2 changed
-x |  <<m1>> - asks before every change - gpt-6.3-astra
+x |  <<m1>> - gpt-6.3-astra - weekly 38% left - ctx 18%
 x +- > idle - shift+tab mode - esc esc rewind
 
 x +- ~/src/harbor - fix/timeout-default - 2 changed
-x |  <<m2>> - asks beyond the work tree - gpt-6.3-astra
+x |  <<m2>> - gpt-6.3-astra - weekly 38% left - ctx 18%
 x +- > idle - shift+tab mode - esc esc rewind
 
 x +- ~/src/harbor - fix/timeout-default - 2 changed
-x | [<<m3>>] - asks to leave the sandbox - gpt-6.3-astra
+x | [<<m3>>] - gpt-6.3-astra - weekly 38% left - ctx 18%
 x +- > idle - shift+tab mode - esc esc rewind
 
 x --[<<m4^>>]----------------------------------------------------
 x > _
 x ------------------------------------------------------------
 x +- ~/src/harbor - fix/timeout-default - 2 changed
-x | [<<m4^>>] - no sandbox - nothing is asked - gpt-6.3-astra
+x | [<<m4^>> - no sandbox - nothing is asked] - weekly 38% left
 x +- > idle - esc esc rewind
 
 ## switch120 | Shift+Tab | planned | One row for a switch, however often you press. | 120
@@ -179,7 +178,7 @@ x {ho:◆} mode: {b:<<m1>>}. Waiting requests still wait.
 p ❯ Restore the 5 ms default█
 =
 x {f:╭─} ~/src/harbor{f: · }{dim:fix/timeout-default}{f: · }{dim:2 changed}{>}{f:s-20261224-a41c}
-x {f:│}  {b:<<m1>>}{dim: · asks before every change}{f: · }{ac:gpt-6.3-astra}{f: · }{dim:ctx 18%}
+x {f:│}  {b:<<m1>>}{f: · }{ac:gpt-6.3-astra}{f: · }{dim:weekly 38% left}{f: · }{dim:ctx 18%}
 x {f:╰─} {ac:» idle}{dim: · shift+tab mode}{dim: · esc esc rewind}{dim: · ctrl+o output}
 
 x {ho:◆} mode: {b:<<m2>>}. Waiting requests still wait.
@@ -195,7 +194,7 @@ x {ho:◆} mode: {b:<<m3>>}. Waiting requests still wait.
 p ❯ Restore the 5 ms default█
 =
 x {f:╭─} ~/src/harbor{f: · }{dim:fix/timeout-default}{f: · }{dim:2 changed}{>}{f:s-20261224-a41c}
-x {f:│} {wait: <<m3>> }{dim: · asks to leave the sandbox}{f: · }{ac:gpt-6.3-astra}{f: · }{dim:weekly 38% left}{f: · }{dim:ctx 18%}
+x {f:│} {wait: <<m3>> }{f: · }{ac:gpt-6.3-astra}{f: · }{dim:weekly 38% left}{f: · }{dim:ctx 18%}
 x {f:╰─} {ac:» idle}{dim: · shift+tab mode}{dim: · esc esc rewind}{dim: · ctrl+o output}
 
 ## mode120 | /mode | planned | A full screen, as `/usage` is. | 120 | light
@@ -230,15 +229,15 @@ x   {b:<<m2,10>>}{dim:asks beyond the work tree}
 x {focus}{ac:❯} {b:<<m3,10>>}asks to leave the sandbox{>}{ok:● now}  
 x   {dim:<<m4,10>>no sandbox · nothing is asked}{>}{dim:start with --open}  
 
-x   {b:In <<m3>>}       {dim:now}                                           {dim:set by}
-x   change        {ok:✓} runs                                        {dim:the mode}
-x   commit        {ok:✓} runs, on this machine                       {dim:the mode}
-x   network       {ok:✓} runs, any host                              {dim:you, at 14:02}
-x   folders       {warn:!} asks once; one with a sign-in, every time   {dim:the mode}
-x   work folders  {ok:✓} 2 added run; a new one asks once            {dim:the mode}
-x   push          {warn:!} asks once a branch; main, force: always     {dim:the mode}
-x   publish       {err:✗} never                                       {dim:the project's file}
-x   outside       {warn:!} asks every time; never `rm`                 {dim:every mode}
+x   {b:In <<m3>>}       {dim:now}                                          {dim:set by}
+x   change        {ok:✓} runs                                       {dim:the mode}
+x   commit        {ok:✓} runs, on this machine                      {dim:the mode}
+x   network       {ok:✓} runs, any host                             {dim:you, at 14:02}
+x   folders       {warn:!} asks once; one with a sign-in, every time  {dim:the mode}
+x   work folders  {ok:✓} 2 added run; a new one asks once           {dim:the mode}
+x   push          {warn:!} asks once a branch; main, force: always    {dim:the mode}
+x   publish       {err:✗} never                                      {dim:the project's file}
+x   outside       {warn:!} asks every time; never `rm`                {dim:every mode}
 
 x {dim:mode · ↑↓ move · enter use it · esc or q back}
 
@@ -533,7 +532,7 @@ x {f:│}
 x {f:╰─ }{dim:↑↓ move · enter sends No · y to Yes · n no · o other · esc no}
 
 x {f:╭─} ~/src/harbor{f: · }{dim:fix/timeout-default}{f: · }{dim:2 changed}{>}{f:s-20261224-a41c}
-x {f:│} {wait: <<m3>> }{dim: · asks to leave the sandbox}{f: · }{ac:gpt-6.3-astra}{f: · }{dim:weekly 38% left}{f: · }{dim:ctx 18%}
+x {f:│} {wait: <<m3>> }{f: · }{ac:gpt-6.3-astra}{f: · }{dim:weekly 38% left}{f: · }{dim:ctx 18%}
 x {f:╰─} {ac:» waiting for you}{dim: · ctrl+o the whole request}
 
 ## network120 | The network for this session | planned | The first form. In <<m3>> the network is off until you answer this once. | 120 | light
@@ -588,12 +587,12 @@ x {f:│}
 x {f:╰─ }{dim:↑↓ move · enter sends No · y to Yes · n no · o other · esc no}
 
 x {f:╭─} ~/src/harbor{f: · }{dim:fix/timeout-default}{f: · }{dim:2 changed}{>}{f:s-20261224-a41c}
-x {f:│} {wait: <<m3>> }{dim: · asks to leave the sandbox}{f: · }{ac:gpt-6.3-astra}{f: · }{dim:weekly 38% left}{f: · }{dim:ctx 18%}
+x {f:│} {wait: <<m3>> }{f: · }{ac:gpt-6.3-astra}{f: · }{dim:weekly 38% left}{f: · }{dim:ctx 18%}
 x {f:╰─} {ac:» waiting for you}{dim: · ctrl+o the whole request}
 
 ~ after Yes
 x {f:╭─} ~/src/harbor{f: · }{dim:fix/timeout-default}{f: · }{dim:2 changed}{>}{f:s-20261224-a41c}
-x {f:│} {wait: <<m3>> }{dim: · network on · asks to leave the sandbox}{f: · }{ac:gpt-6.3-astra}{f: · }{dim:ctx 18%}
+x {f:│} {wait: <<m3>> }{dim: · network on}{f: · }{ac:gpt-6.3-astra}{f: · }{dim:weekly 38% left}{f: · }{dim:ctx 18%}
 x {f:╰─} {ac:» working}{dim: · esc interrupt}{dim: · ctrl+o output}
 
 ## host120 | A host by name | planned | The later form, once the network can be opened by host. | 120
@@ -643,7 +642,7 @@ x {f:│}
 x {f:╰─ }{dim:↑↓ move · enter sends No · y to Yes · n no · o other · esc no}
 
 x {f:╭─} ~/src/harbor{f: · }{dim:fix/timeout-default}{f: · }{dim:2 changed}{>}{f:s-20261224-a41c}
-x {f:│} {wait: <<m3>> }{dim: · asks to leave the sandbox}{f: · }{ac:gpt-6.3-astra}{f: · }{dim:weekly 38% left}{f: · }{dim:ctx 18%}
+x {f:│} {wait: <<m3>> }{f: · }{ac:gpt-6.3-astra}{f: · }{dim:weekly 38% left}{f: · }{dim:ctx 18%}
 x {f:╰─} {ac:» waiting for you}{dim: · ctrl+o the whole request}
 
 ## together120 | Several requests, one yes for a kind | planned | The Review tab of today, with a row for each kind that has a session answer. | 120 | light
@@ -697,12 +696,12 @@ x {f:│}
 x {f:╰─ }{dim:↑↓ move · enter marks 3 as Yes · 6 submit · esc back, nothing sent}
 
 x {f:╭─} ~/src/harbor{f: · }{dim:fix/timeout-default}{f: · }{dim:2 changed}{>}{f:s-20261224-a41c}
-x {f:│} {wait: <<m3>> }{dim: · asks to leave the sandbox}{f: · }{ac:gpt-6.3-astra}{f: · }{dim:weekly 38% left}{f: · }{dim:ctx 18%}
+x {f:│} {wait: <<m3>> }{f: · }{ac:gpt-6.3-astra}{f: · }{dim:weekly 38% left}{f: · }{dim:ctx 18%}
 x {f:╰─} {ac:» waiting for you}{dim: · 4 requests}{dim: · ctrl+o the whole request}
 
 ## open120 | An <<m4>> session starts | planned | Only from `--open`. There is no box: the flag is the answer. | 120 | light
 One notice: what is not contained, and what rewind cannot take back. After it the frame of the prompt and the status line carry the mode for as long as it lasts.
-d $ writfold-agent --open
+d $ writfold --open
 
 x {open: <<m4^>> } {b:Commands run without a sandbox, and nothing is asked.}
 
@@ -720,7 +719,7 @@ x {f:╰─} {ac:» idle}{dim: · esc esc rewind}{dim: · ctrl+o output}{dim: ·
 
 ## open80 | An <<m4>> session starts | planned | Only from `--open`. There is no box: the flag is the answer. | 80 | light
 One notice: what is not contained, and what rewind cannot take back. After it the frame of the prompt and the status line carry the mode for as long as it lasts.
-d $ writfold-agent --open
+d $ writfold --open
 
 x {open: <<m4^>> } {b:Commands run without a sandbox, and nothing is asked.}
 
@@ -733,12 +732,12 @@ x {warn:──}{open: <<m4^>> }{warn:──────────────�
 p ❯ █
 x {warn:────────────────────────────────────────────────────────────────────────────────}
 x {f:╭─} ~/src/harbor{f: · }{dim:fix/timeout-default}{f: · }{dim:2 changed}{>}{f:s-20261224-a41c}
-x {f:│} {open: <<m4^>> · no sandbox · nothing is asked }{f: · }{ac:gpt-6.3-astra}{f: · }{dim:ctx 18%}
+x {f:│} {open: <<m4^>> · no sandbox · nothing is asked }{f: · }{ac:gpt-6.3-astra}{f: · }{dim:weekly 38% left}
 x {f:╰─} {ac:» idle}{dim: · esc esc rewind}{dim: · ctrl+o output}{dim: · ctrl+c clear, twice to exit}
 
 ## resume120 | An <<m4>> session, resumed | planned | A resume without the flag never keeps the mode. | 120
 One row says what changed and how to get it back.
-d $ writfold-agent --resume s-20261224-a41c
+d $ writfold --resume s-20261224-a41c
 
 x {ho:◆} {b:resumed}{dim: · 14 prompts · last used 24 Dec 14:10}
 x {ho:◆} was <<m4>>; now {b:<<m2>>}{dim: · start with --open to have it again}
@@ -752,7 +751,7 @@ x {f:╰─} {ac:» idle}{dim: · shift+tab mode}{dim: · esc esc rewind}{dim: �
 
 ## resume80 | An <<m4>> session, resumed | planned | A resume without the flag never keeps the mode. | 80
 One row says what changed and how to get it back.
-d $ writfold-agent --resume s-20261224-a41c
+d $ writfold --resume s-20261224-a41c
 
 x {ho:◆} {b:resumed}{dim: · 14 prompts · last used 24 Dec 14:10}
 x {ho:◆} was <<m4>>; now {b:<<m2>>}{dim: · start with --open to have it again}
@@ -781,7 +780,7 @@ x {wait:  ! main · push  } {wait:  ? docs · question  }  {dim:2 wait for you �
 p ❯ █
 =
 x {f:╭─} ~/src/harbor{f: · }{dim:fix/timeout-default}{f: · }{dim:2 changed}{>}{f:s-20261224-a41c}
-x {f:│} {wait: <<m3>> }{dim: · asks to leave the sandbox}{f: · }{ac:gpt-6.3-astra}{f: · }{dim:Using ChatGPT plan}{f: · }{dim:weekly 38% left}{f: · }{dim:ctx 18%} {am:▰▰}{f:▱▱▱▱▱▱}{f: · }{dim:1 agent}
+x {f:│} {wait: <<m3>> }{dim: · asks to leave the sandbox}{f: · }{ac:gpt-6.3-astra}{f: · }{dim:Using ChatGPT plan}{f: · }{dim:weekly 38% left}{f: · }{dim:ctx 18%}{f: · }{dim:1 agent}
 x {f:╰─} {ac:» working}{dim: · tab answer}{dim: · esc interrupt}{dim: · ctrl+o output}
 x   {ok:●} {b:main}          {dim:Run(cargo test -p harbor)}{>}{dim:4m 12s}{f: · }{dim:19.4k tokens}
 x     {f:○} {am:docs        }{am:waiting for the operator}{>}{dim:   48s}{f: · }{dim: 3.2k tokens}
@@ -803,7 +802,7 @@ x {wait:  ! main · push  } {wait:  ? docs · question  }  {dim:2 wait for you �
 p ❯ █
 =
 x {f:╭─} ~/src/harbor{f: · }{dim:fix/timeout-default}{f: · }{dim:2 changed}{>}{f:s-20261224-a41c}
-x {f:│} {wait: <<m3>> }{dim: · asks to leave the sandbox}{f: · }{ac:gpt-6.3-astra}{f: · }{dim:weekly 38% left}{f: · }{dim:ctx 18%}
+x {f:│} {wait: <<m3>> }{f: · }{ac:gpt-6.3-astra}{f: · }{dim:weekly 38% left}{f: · }{dim:ctx 18%}
 x {f:╰─} {ac:» working}{dim: · tab answer}{dim: · esc interrupt}{dim: · ctrl+o output}
 x   {ok:●} {b:main}          {dim:Run(cargo test -p harbor)}{>}{dim:4m 12s}{f: · }{dim:19.4k tokens}
 x     {f:○} {am:docs        }{am:waiting for the operator}{>}{dim:   48s}{f: · }{dim: 3.2k tokens}
@@ -831,7 +830,7 @@ x {ho:◆} {b:8 ran unasked}{dim: · 4 changes · 3 network · 1 commit · }/mod
 p ❯ █
 =
 x {f:╭─} ~/src/harbor{f: · }{dim:fix/timeout-default}{f: · }{dim:2 changed}{>}{f:s-20261224-a41c}
-x {f:│} {wait: <<m3>> }{dim: · network on · asks to leave the sandbox}{f: · }{ac:gpt-6.3-astra}{f: · }{dim:ctx 18%}
+x {f:│} {wait: <<m3>> }{dim: · network on}{f: · }{ac:gpt-6.3-astra}{f: · }{dim:weekly 38% left}{f: · }{dim:ctx 18%}
 x {f:╰─} {ac:» idle}{dim: · shift+tab mode}{dim: · esc esc rewind}{dim: · ctrl+o output}
 
 ## ranlist120 | What ran unasked: the list | planned | Not in the behaviour design yet. It would be a second tab of `/mode`. | 120
