@@ -17,11 +17,9 @@ use writfold_harness::{
 use writfold_harness_view::markdown::Draw;
 use writfold_harness_view::{layout::Room, live::Composer, scene::Scene};
 
-mod moded;
+pub(crate) mod moded;
 mod opened;
 pub mod usage;
-pub(crate) use moded::mode_refused;
-use moded::sitting;
 pub(crate) use opened::journaled;
 
 /// Where a session runs.
@@ -246,8 +244,7 @@ pub(crate) fn configure(
     (no_operator, resumed): (bool, bool),
 ) -> io::Result<()> {
     set.run.roots.present(!no_operator);
-    let mut standings = standings(at)?;
-    standings.modes = sitting(at, !no_operator, resumed)?;
+    let standings = moded::standings(at, !no_operator, resumed)?;
     driver.push(Event::Configure(Box::new(writfold_harness::event::Setup {
         standings,
         own_trees: set.trees.can(),

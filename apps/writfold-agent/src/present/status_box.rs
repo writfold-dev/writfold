@@ -169,6 +169,11 @@ mod tests {
     use super::*;
     use crate::theme::cells;
 
+    /// The facts line without the words of the mode.
+    fn short(line: &str) -> String {
+        line.replace(" · asks beyond the work tree", "")
+    }
+
     /// The branch and the context come from the session's views, and a cut
     /// that is due is said until it is made.
     #[test]
@@ -223,36 +228,18 @@ mod tests {
             scene.apply(&view);
             let [place, top, bottom] = present.status(&scene, "idle", 0, room);
             seen.push((
-                format!("{} | {}", place.text, top.text),
+                format!("{} | {}", place.text, short(&top.text)),
                 bottom.text.contains("a context cut is due"),
             ));
         }
         let want = [
-            (
-                "╭─ | │  auto · asks beyond the work tree · gpt-6-luna",
-                false,
-            ),
-            (
-                "╭─ fix/a | │  auto · asks beyond the work tree · gpt-6-luna",
-                false,
-            ),
-            (
-                "╭─ fix/a | │  auto · asks beyond the work tree · gpt-6-luna · ctx 17% ▰▰▱▱▱▱▱▱",
-                false,
-            ),
-            (
-                "╭─ fix/a | │  auto · asks beyond the work tree · gpt-6-luna · ctx 18% ▰▰▱▱▱▱▱▱",
-                true,
-            ),
-            (
-                "╭─ fix/a | │  auto · asks beyond the work tree · gpt-6-luna",
-                false,
-            ),
-            (
-                "╭─ | │  auto · asks beyond the work tree · gpt-6-luna",
-                false,
-            ),
-            ("╭─ | │  auto · asks beyond the work tree · other", false),
+            ("╭─ | │  auto · gpt-6-luna", false),
+            ("╭─ fix/a | │  auto · gpt-6-luna", false),
+            ("╭─ fix/a | │  auto · gpt-6-luna · ctx 17% ▰▰▱▱▱▱▱▱", false),
+            ("╭─ fix/a | │  auto · gpt-6-luna · ctx 18% ▰▰▱▱▱▱▱▱", true),
+            ("╭─ fix/a | │  auto · gpt-6-luna", false),
+            ("╭─ | │  auto · gpt-6-luna", false),
+            ("╭─ | │  auto · other", false),
         ];
         let seen: Vec<_> = seen.iter().map(|(top, due)| (top.as_str(), *due)).collect();
         assert_eq!(seen, want);

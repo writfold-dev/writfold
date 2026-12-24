@@ -379,7 +379,7 @@ pub fn interactive(
         instructions,
         mode,
     };
-    if let Some(why) = session::mode_refused(&at, true)? {
+    if let Some(why) = session::moded::mode_refused(&at, true)? {
         return Err(io::Error::other(why));
     }
     let made_from = source.clone();

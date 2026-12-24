@@ -3,7 +3,7 @@
 use super::Where;
 use std::{io, path::PathBuf};
 use writfold_core::native::mode;
-use writfold_harness::standings::ModeSet;
+use writfold_harness::standings::{ModeSet, Standings};
 
 /// What the harness files say of this folder's mode.
 fn mode_files(at: &Where) -> io::Result<crate::standings::ModeFiles> {
@@ -16,7 +16,7 @@ fn mode_files(at: &Where) -> io::Result<crate::standings::ModeFiles> {
 }
 
 /// This sitting's word on the mode (#1297).
-pub(super) fn sitting(at: &Where, present: bool, resumed: bool) -> io::Result<ModeSet> {
+fn sitting(at: &Where, present: bool, resumed: bool) -> io::Result<ModeSet> {
     let files = mode_files(at)?;
     Ok(ModeSet {
         flag: at.mode,
@@ -28,6 +28,13 @@ pub(super) fn sitting(at: &Where, present: bool, resumed: bool) -> io::Result<Mo
 }
 
 /// Why a session with this flag may not start here, if it may not.
+/// The standings of this sitting, the mode's word with them.
+pub(super) fn standings(at: &Where, present: bool, resumed: bool) -> io::Result<Standings> {
+    let mut standings = super::standings(at)?;
+    standings.modes = sitting(at, present, resumed)?;
+    Ok(standings)
+}
+
 pub(crate) fn mode_refused(at: &Where, present: bool) -> io::Result<Option<String>> {
     let set = sitting(at, present, false)?;
     if mode::start(set.flag, set.file, set.ceiling).is_some() {

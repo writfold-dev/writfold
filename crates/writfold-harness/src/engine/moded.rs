@@ -88,10 +88,10 @@ impl Engine {
 
     /// One of the operator's two events of the mode.
     pub(super) fn switched(&mut self, event: Event, out: &mut Vec<Command>) {
-        match event {
-            Event::Mode(mode) => self.set_mode(mode, out),
-            Event::AllowOpen { keep } => self.allow_open(keep, out),
-            _ => {}
+        if let Event::Mode(mode) = event {
+            self.set_mode(mode, out);
+        } else if let Event::AllowOpen { keep } = event {
+            self.allow_open(keep, out);
         }
     }
 

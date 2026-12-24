@@ -253,8 +253,13 @@ impl Table<'_> {
             was_ms = now_ms;
             let (width, height) = self.term.size();
             let size = Size { width, height };
-            let status = scene.doing(AgentId::MAIN);
-            present.paint(now_ms, self.screen, &scene, size, &status)?;
+            present.paint(
+                now_ms,
+                self.screen,
+                &scene,
+                size,
+                &scene.doing(AgentId::MAIN),
+            )?;
             let wait = if busy { BUSY } else { QUIET };
             let Some(input) = edge::wait(keys, Some(wait)) else {
                 continue;

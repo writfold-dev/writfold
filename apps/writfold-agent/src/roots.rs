@@ -131,6 +131,10 @@ impl Declared {
             "usage",
             "reports",
         ];
+        // `[[mode.under]]`, its outer brackets already taken off.
+        if name == "[mode.under]" {
+            return Ok(self.mode.another(line));
+        }
         if let Some(server) = name.strip_prefix("mcp.") {
             self.mcp.push(crate::mcp::Server::named(server, line));
             return Ok("mcp");
@@ -238,10 +242,6 @@ pub fn parse(text: &str) -> Result<Declared, String> {
         let line = raw.trim();
         let at = |why: &str| format!("line {}: {why}", n + 1);
         if line.is_empty() || line.starts_with('#') {
-            continue;
-        }
-        if line == "[[mode.under]]" {
-            table = declared.mode.another(n + 1);
             continue;
         }
         if let Some(name) = line
