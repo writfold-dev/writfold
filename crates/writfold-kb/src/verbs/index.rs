@@ -181,11 +181,11 @@ fn last_refresh(session: &Session<'_>, head: &mut Row) -> Result<()> {
 
 /// Rebuild the same snapshot and compare it with the index, table by
 /// table; a difference replaces the index with the rebuild and fails.
-pub fn verify(session: &Session<'_>, after_build: &dyn Fn()) -> Result<Answer> {
+pub fn verify(session: &Session<'_>, hooks: (&dyn Fn(), &dyn Fn())) -> Result<Answer> {
     let report = match (&session.ws.repo, &session.git, &session.file) {
         (Some(repo), Some(git), Some(file)) => {
             let snapshot = index::observe(session.ws, repo, git)?;
-            verify::against_rebuild(session.ws, repo, git, file, &snapshot, after_build)?
+            verify::against_rebuild(session.ws, repo, git, file, &snapshot, hooks)?
         }
         _ => outside_git(session)?,
     };
@@ -293,11 +293,12 @@ fn trigram(found: &verify::fulltext::Trigram) -> Row {
     row
 }
 
-/// `index verify` with `after_build` run once the shadow rebuild is built
-/// and before it is compared: tests interleave a second writer there
-/// (#58). The verb itself runs nothing there.
+/// `index verify` with `meanwhile` run once the live index is copied and
+/// `after_build` once the copy is compared with the rebuild: tests
+/// interleave a second writer there (#58). The verb runs nothing there.
 pub fn index_verify_with(
     request: &crate::Request,
+    meanwhile: &dyn Fn(),
     after_build: &dyn Fn(),
 ) -> Result<crate::emit::Output> {
     let ws = crate::workspace::discover(request.kb.as_deref(), &request.cwd)?;
@@ -307,7 +308,7 @@ pub fn index_verify_with(
         None => None,
     };
     let session = crate::session::Session::open(&ws, tool.as_ref(), false, now)?;
-    let answer = verify(&session, after_build)?;
+    let answer = verify(&session, (meanwhile, after_build))?;
     let frame = crate::emit::Frame {
         verb: "index-verify".into(),
         args: Vec::new(),

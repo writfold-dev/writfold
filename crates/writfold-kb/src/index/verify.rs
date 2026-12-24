@@ -149,15 +149,15 @@ fn table(
 }
 
 /// Compare the derived tables of `index` with those of `rebuilt`, and the
-/// full-text indexes, through a scratch database at `aside`. Reads `index`
-/// only: the caller's read transaction is the one state compared.
+/// full-text indexes, through a scratch database at `aside`. `index` is a
+/// copy of the live index, or a private one: `fts`'s check writes to it.
 pub fn compare(index: &Connection, rebuilt: &Connection, aside: &Path) -> Result<Report> {
     let mut report = Report::default();
     for spec in CANONICAL {
         report.tables.push(table(index, rebuilt, spec)?);
     }
     let into = fulltext::scratch(aside)?;
-    report.integrity = fulltext::checked(index, &into, "fts", false)?;
+    report.integrity = fulltext::checked(index, "fts")?;
     report.trigram = fulltext::trigram(index, rebuilt, &into)?;
     Ok(report)
 }
@@ -170,45 +170,53 @@ fn generation(conn: &Connection) -> Result<(String, i64)> {
     Ok((pin, version))
 }
 
-/// Rebuild the snapshot into a temporary file beside `file` and compare it
-/// with the live index, inside one read transaction, so every live table
-/// is one generation; the live index must be at the snapshot's pin. On a
+/// Copy the live index, which must be at the snapshot's pin, and compare
+/// the copy with a rebuild of the snapshot in a temporary file beside
+/// `file`. The live index is read-locked for the copy only, so other
+/// processes refresh it while the rebuild is made and compared. On a
 /// mismatch the rebuild replaces the index only as
 /// [`writfold_core::publish::repair`] decides: the KB still at the pin and
-/// the live index still the generation compared, confirmed under the write
-/// lock (spec/KbRepair.tla). `after_build` runs once the shadow is built
-/// and compared, before anything is re-checked (tests interleave a second
-/// writer there: an edit to the KB, or a commit to the live index, which
-/// the comparison's read transaction kept out until then).
+/// the live index still the generation copied, confirmed under the write
+/// lock (spec/KbRepair.tla). `meanwhile` runs once the copy is taken and
+/// `after_build` once it is compared, before anything is re-checked (tests
+/// interleave a second writer there).
 pub fn against_rebuild(
     ws: &Workspace,
     repo: &Repo,
     git: &GitExecutable<'_>,
     file: &Path,
     snapshot: &Snapshot,
-    after_build: &dyn Fn(),
+    (meanwhile, after_build): (&dyn Fn(), &dyn Fn()),
 ) -> Result<Report> {
     let temporary = super::temporary(file, "verify");
     super::sweep(file);
-    // Its own connection: the comparison's read transaction and the
-    // repair's write lock end with it, whatever the caller's connection
-    // holds; SQLite's data version is per connection, which is what the
-    // generation check needs.
+    // Its own connection: the repair's write lock ends with it, whatever
+    // the caller's connection holds, and SQLite's data version is per
+    // connection, which is what the generation check needs.
     let index = &super::connect(file)?;
     index.execute_batch("BEGIN DEFERRED")?;
-    let compared = (|| -> Result<Option<(Report, (String, i64))>> {
+    let taken = (|| -> Result<Option<(Connection, (String, i64))>> {
+        // The first read takes the lock the copy is made under.
         let live = generation(index)?;
         if live.0 != snapshot.pin.digest {
             return Ok(None);
         }
-        build_file(&temporary, inputs(&ws.root, listed(repo, git)?), snapshot)?;
-        let aside = super::temporary(file, "shape");
-        let report = compare(index, &Connection::open(&temporary)?, &aside)?;
-        Ok(Some((report, live)))
+        let copy = fulltext::copy_of(index, &super::temporary(file, "copy"))?;
+        Ok(Some((copy, live)))
     })();
     index.execute_batch("COMMIT")?;
+    let compared = match taken? {
+        None => None,
+        Some((copy, live)) => {
+            meanwhile();
+            build_file(&temporary, inputs(&ws.root, listed(repo, git)?), snapshot)?;
+            let aside = super::temporary(file, "shape");
+            let report = compare(&copy, &Connection::open(&temporary)?, &aside)?;
+            Some((report, live))
+        }
+    };
     after_build();
-    let Some((mut report, live)) = compared? else {
+    let Some((mut report, live)) = compared else {
         return Ok(Report {
             moved: true,
             ..Report::default()
