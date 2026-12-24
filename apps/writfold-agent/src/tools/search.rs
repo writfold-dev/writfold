@@ -25,6 +25,7 @@ use std::sync::{
 };
 use writfold_harness::event::Wanted;
 use writfold_harness::id::AgentId;
+use writfold_harness::tool::Allowed;
 use writfold_harness::tool::{Call, Kind, Outcome, Tool};
 use writfold_harness::wants::{Places, Wants};
 
@@ -235,7 +236,7 @@ impl Tool for Search {
         self.stops.stop(call.id);
     }
 
-    fn run(&self, call: &Call, _progress: &mut dyn FnMut(&str)) -> Outcome {
+    fn run(&self, call: &Call, _: &Allowed, _progress: &mut dyn FnMut(&str)) -> Outcome {
         let stop = self.stops.flag(call.id, call.agent);
         let outcome = self.search(call, &stop);
         self.stops.done(call.id);

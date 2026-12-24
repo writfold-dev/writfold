@@ -176,6 +176,33 @@ pub struct Allowed {
 }
 
 impl Allowed {
+    /// What a call the engine did not dispatch holds: nothing, and no grant.
+    /// The host's own verbs run with it.
+    pub fn none() -> Self {
+        Allowed {
+            held: Vec::new(),
+            dropped: Vec::new(),
+            agent: Grants {
+                read: false,
+                write: false,
+                shell: false,
+                network: false,
+                kb: false,
+                gate: false,
+                plan: false,
+                skill: false,
+                spawn: false,
+                mail: false,
+                deliver: false,
+                publish: false,
+                commit: false,
+                ask: false,
+            },
+            answered: false,
+            open: false,
+        }
+    }
+
     /// Whether an effect of `act` at `at` is held.
     pub fn holds(&self, act: Act, at: At) -> bool {
         (self.held.iter()).any(|want| want.act == act && want.at == at)
@@ -238,26 +265,17 @@ pub trait Tool: Sync {
     /// host calls it once, when the model's call arrives; an `Err` is why
     /// the call cannot be read, and is its refusal.
     fn effects(&self, agent: AgentId, want: &Wanted, places: &dyn Places) -> Result<Wants, String>;
-    /// Run the call. `progress` receives output as it is produced; it is a
-    /// view of the work, never the evidence.
-    fn run(&self, call: &Call, progress: &mut dyn FnMut(&str)) -> Outcome;
+    /// Run the call with what it was judged to hold. There is no default
+    /// and no other way in, so every tool has the permit in its hand.
+    /// `progress` receives output as it is produced; it is a view of the
+    /// work, never the evidence.
+    fn run(&self, call: &Call, allowed: &Allowed, progress: &mut dyn FnMut(&str)) -> Outcome;
     /// The operator stopped the call while it ran (#529): end the work it
     /// started, every descendant included. Called from the edge's
     /// supervisor, possibly while [`Tool::run`] is blocked on another
     /// thread, so it takes `&self` and must not wait for `run`. A tool with
     /// nothing running has nothing to do.
     fn cancel(&self, _call: &Call) {}
-    /// Run a call the engine dispatched, with what it was judged to hold. A
-    /// tool whose effect that bounds overrides this, and refuses
-    /// [`Tool::run`]; any other has no use for it.
-    fn run_allowed(
-        &self,
-        call: &Call,
-        _granted: &Allowed,
-        progress: &mut dyn FnMut(&str),
-    ) -> Outcome {
-        self.run(call, progress)
-    }
 }
 
 #[cfg(test)]

@@ -27,6 +27,7 @@ use writfold_fetch::snapshot::{SUFFIX, Snapshot};
 use writfold_fetch::{config, net::Net, run::Run, url};
 use writfold_harness::event::Wanted;
 use writfold_harness::id::AgentId;
+use writfold_harness::tool::Allowed;
 use writfold_harness::tool::{Call, Coverage, Kind, Outcome, Receipt, Status, Tool};
 use writfold_harness::wants::{Places, Wants};
 
@@ -231,7 +232,7 @@ impl Tool for Web {
         self.stops.stop(call.id);
     }
 
-    fn run(&self, call: &Call, _progress: &mut dyn FnMut(&str)) -> Outcome {
+    fn run(&self, call: &Call, _: &Allowed, _progress: &mut dyn FnMut(&str)) -> Outcome {
         let key = match url::key(call.subject.trim()) {
             Ok(key) => key,
             Err(why) => return failed(format!("web: {why}")),

@@ -197,16 +197,7 @@ impl Tool for Run {
         self.stops.stop(call.id);
     }
 
-    fn run(&self, _call: &Call, _progress: &mut dyn FnMut(&str)) -> Outcome {
-        failed("error: not run: a command runs only as the engine dispatched it".into())
-    }
-
-    fn run_allowed(
-        &self,
-        call: &Call,
-        allowed: &Allowed,
-        progress: &mut dyn FnMut(&str),
-    ) -> Outcome {
+    fn run(&self, call: &Call, allowed: &Allowed, progress: &mut dyn FnMut(&str)) -> Outcome {
         let want = match args::parse(&call.args) {
             Ok(want) => want,
             Err(why) => return failed(why),

@@ -249,17 +249,7 @@ impl Tool for Kb {
         self.stops.stop(call.id);
     }
 
-    /// The host's own verbs: nothing was judged, so no gate has the network.
-    fn run(&self, call: &Call, _progress: &mut dyn FnMut(&str)) -> Outcome {
-        self.verb(call, false)
-    }
-
-    fn run_allowed(
-        &self,
-        call: &Call,
-        allowed: &Allowed,
-        _progress: &mut dyn FnMut(&str),
-    ) -> Outcome {
+    fn run(&self, call: &Call, allowed: &Allowed, _progress: &mut dyn FnMut(&str)) -> Outcome {
         self.verb(call, network_approved(allowed))
     }
 }
@@ -356,7 +346,7 @@ mod network_tests {
                 subject: line.clone(),
                 args: String::new(),
             };
-            let done = Tool::run(&kb, &call, &mut |_| {});
+            let done = Tool::run(&kb, &call, &Allowed::none(), &mut |_| {});
             let now = std::fs::read_to_string(&out).map_err(|e| e.to_string())?;
             assert_eq!(now, "kept", "{line}: {}", done.text);
             assert!(done.text.contains("writes a file"), "{line}: {}", done.text);

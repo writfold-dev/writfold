@@ -26,7 +26,7 @@ impl Tool for Slow {
         Ok(Wants::default())
     }
 
-    fn run(&self, _call: &Call, progress: &mut dyn FnMut(&str)) -> Outcome {
+    fn run(&self, _call: &Call, _: &Allowed, progress: &mut dyn FnMut(&str)) -> Outcome {
         progress("building\n");
         let told = (self.0.lock().ok()).map(|told| told.recv_timeout(Duration::from_secs(20)));
         let ok = matches!(told, Some(Ok(()) | Err(RecvTimeoutError::Disconnected)));

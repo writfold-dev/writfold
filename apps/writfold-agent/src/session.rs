@@ -65,7 +65,12 @@ pub(crate) fn attach(kb: &tools::Kb, run: &str) -> Result<(), String> {
         subject: line,
         args: String::new(),
     };
-    let done = writfold_harness::tool::Tool::run(kb, &call, &mut |_| {});
+    let done = writfold_harness::tool::Tool::run(
+        kb,
+        &call,
+        &writfold_harness::tool::Allowed::none(),
+        &mut |_| {},
+    );
     // Core answers an unknown or closed run as a read with an exit trailer
     // (`# exit=2`), which is not an attachment: the session must not go on
     // against whatever run happens to be current.

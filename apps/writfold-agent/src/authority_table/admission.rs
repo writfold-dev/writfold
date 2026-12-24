@@ -12,6 +12,7 @@ use writfold_harness::engine::Permit;
 use writfold_harness::event::Shown;
 use writfold_harness::id::AgentId;
 use writfold_harness::standings::Standings;
+use writfold_harness::tool::Allowed;
 use writfold_harness::tool::{Status, Tool};
 use writfold_harness::wants::{Act, Want, Wants};
 use writfold_runtime::testdir::Dir;
@@ -279,7 +280,7 @@ impl Place {
 
     /// The file tools decide as they run: ran over the folders of this test.
     fn ran(&self, tool: &dyn Tool, call: &writfold_harness::tool::Call) -> String {
-        let outcome = tool.run(call, &mut |_| {});
+        let outcome = tool.run(call, &Allowed::none(), &mut |_| {});
         let created = self.beyond.join("there-new");
         if created.exists() {
             // The next cell creates it again.

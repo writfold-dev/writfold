@@ -80,7 +80,7 @@ impl crate::tool::Tool for Forger {
         Ok(Wants::default())
     }
 
-    fn run(&self, _call: &Call, _progress: &mut dyn FnMut(&str)) -> Outcome {
+    fn run(&self, _call: &Call, _: &Allowed, _progress: &mut dyn FnMut(&str)) -> Outcome {
         Outcome {
             did: Vec::new(),
             status: Status::Ok,
@@ -152,8 +152,8 @@ impl crate::tool::Tool for Counting {
         Ok(Wants::one(Act::Read))
     }
 
-    fn run(&self, call: &Call, progress: &mut dyn FnMut(&str)) -> Outcome {
-        Forger.run(call, progress)
+    fn run(&self, call: &Call, _: &Allowed, progress: &mut dyn FnMut(&str)) -> Outcome {
+        Forger.run(call, &crate::tool::Allowed::none(), progress)
     }
 }
 

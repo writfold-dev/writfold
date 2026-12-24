@@ -4,6 +4,7 @@
 //! with no provider, no repository and no KB. **The policy here is not
 //! Writfold's**: it refuses what its table says and knows nothing of
 //! guards, gates or receipts. Core's policy is wired at the edge (#452).
+use crate::tool::Allowed;
 use crate::{
     event::Released,
     event::Wanted,
@@ -188,7 +189,7 @@ impl Tool for Canned {
         }))
     }
 
-    fn run(&self, call: &Call, progress: &mut dyn FnMut(&str)) -> Outcome {
+    fn run(&self, call: &Call, _: &Allowed, progress: &mut dyn FnMut(&str)) -> Outcome {
         let reply = self
             .replies
             .iter()

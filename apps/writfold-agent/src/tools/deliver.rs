@@ -13,6 +13,7 @@ use std::path::PathBuf;
 use std::process::{Command, Stdio};
 use writfold_harness::event::Wanted;
 use writfold_harness::id::AgentId;
+use writfold_harness::tool::Allowed;
 use writfold_harness::tool::{Call, Coverage, Kind, Outcome, Receipt, Status, Tool};
 use writfold_harness::wants::{Places, Wants};
 use writfold_kb::deliver::host::{self, Planned, Via};
@@ -66,7 +67,7 @@ impl Tool for Deliver {
         Ok(Wants::one(writfold_harness::wants::Act::Deliver))
     }
 
-    fn run(&self, call: &Call, _progress: &mut dyn FnMut(&str)) -> Outcome {
+    fn run(&self, call: &Call, _: &Allowed, _progress: &mut dyn FnMut(&str)) -> Outcome {
         let id = call.subject.trim();
         let at = &self.0;
         let checked = writfold_kb::deliver::site::check(
@@ -177,7 +178,7 @@ impl Tool for Publish {
         Ok(Wants::one(writfold_harness::wants::Act::Publish))
     }
 
-    fn run(&self, call: &Call, _progress: &mut dyn FnMut(&str)) -> Outcome {
+    fn run(&self, call: &Call, _: &Allowed, _progress: &mut dyn FnMut(&str)) -> Outcome {
         let at = &self.0;
         let named = (call.subject.trim(), call.args.trim());
         let mut perform = |planned: &Planned| send(planned, at);

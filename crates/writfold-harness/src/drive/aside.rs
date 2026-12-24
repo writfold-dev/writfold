@@ -110,7 +110,7 @@ impl Driver {
         aside: Option<&mut Aside<'_>>,
     ) -> Outcome {
         let work = |rows: &mpsc::Sender<Event>| {
-            tool.run_allowed(call, allowed, &mut |chunk| {
+            tool.run(call, allowed, &mut |chunk| {
                 let event = Event::ToolOutput {
                     call: call.id,
                     chunk: chunk.to_owned(),
