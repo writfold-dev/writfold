@@ -17,7 +17,7 @@ use rusqlite::Connection;
 use rusqlite::types::Value;
 use std::cell::{Cell, RefCell};
 use std::time::Duration;
-use support::edits::{Rng, keyed, step, write};
+use support::edits::{Rng, asset, keyed, step, write};
 use support::index::built;
 use support::{TestResult, World, world};
 use writfold_kb::Verb;
@@ -196,6 +196,41 @@ fn a_table_outside_the_view_cannot_be_read_through_it() -> TestResult {
         count("SELECT count(*) FROM main.files")?,
     );
     assert_eq!(through, behind + 1, "the new file is in the view only");
+    Ok(())
+}
+
+/// The cases of the key tables that a random sequence may not reach: a
+/// later claimant of an ID gives no alias, and a project that a file
+/// claims without a title has its README's heading.
+#[test]
+fn a_later_claimant_gives_no_alias_and_a_claimed_project_has_its_readmes_heading() -> TestResult {
+    let (w, _file, _place) = built()?;
+    let status = "---\nphase: build\nowner: team-quay\n---\n\nNo heading here.\n";
+    for (path, text) in [
+        (
+            "inventory/assets/gen-asset-1.json",
+            &*asset(1, "first-only"),
+        ),
+        ("inventory/assets/zz-second-1.json", &*asset(1, "dup-only")),
+        ("pier0/README.md", "# Pier Zero\n\nA project.\n"),
+        ("pier0/STATUS.md", status),
+    ] {
+        write(&w.kb, path, text)?;
+    }
+    let opened = view(&w, &|_| {})?.ok_or("no view")?;
+    equal(&w, &opened, "the keys")?;
+    let found = |sql: &str| rows(&opened.conn, sql).map(|rows| rows.len());
+    assert_eq!(
+        found("SELECT 1 FROM aliases WHERE alias = 'first-only'")?,
+        1
+    );
+    assert_eq!(found("SELECT 1 FROM aliases WHERE alias = 'dup-only'")?, 0);
+    assert_eq!(
+        found("SELECT 1 FROM dups WHERE path LIKE '%zz-second-1.json'")?,
+        1
+    );
+    let titled = "SELECT 1 FROM records WHERE id = 'project:pier0' AND title = 'Pier Zero' AND path = 'pier0/STATUS.md'";
+    assert_eq!(found(titled)?, 1);
     Ok(())
 }
 
