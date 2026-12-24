@@ -23,8 +23,10 @@ pub struct Commit {
     pub kb: PathBuf,
     /// Where each child works (#526).
     pub trees: crate::trees::Trees,
-    /// The Git the host runs, and its environment.
-    pub git: Program,
+    /// The work folders (#1293): each is committed to as the tree is.
+    pub work: crate::work::Folders,
+    /// The operator's environment, which Git is found in.
+    pub env: Vec<(OsString, OsString)>,
     /// The longest one Git command may take.
     pub bound: Duration,
 }
@@ -55,34 +57,60 @@ impl Commit {
         trees: crate::trees::Trees,
         env: Vec<(OsString, OsString)>,
     ) -> Self {
-        let git = Program::found(env, &writable(&tree, &trees));
         Self {
             tree,
             kb,
             trees,
-            git,
+            work: crate::work::Folders::default(),
+            env,
             bound: BOUND,
+        }
+    }
+
+    /// The Git to run now: one no session can write, a work folder too.
+    fn program(&self) -> Program {
+        let mut places = writable(&self.tree, &self.trees);
+        places.extend(self.work.list());
+        Program::found(self.env.clone(), &places)
+    }
+
+    /// Where a call commits: the work folder its absolute paths lie in,
+    /// else the agent's tree.
+    fn place_of(
+        &self,
+        agent: AgentId,
+        asked: &plan::Asked,
+    ) -> Result<(PathBuf, Option<PathBuf>), String> {
+        let folder = asked.paths.iter().find_map(|path| self.work.named(path));
+        match folder {
+            Some(folder) => Ok((folder.clone(), Some(folder))),
+            None => Ok((self.trees.root(agent, &self.tree)?, None)),
         }
     }
 
     /// What the call would make, as things are now.
     pub fn planned(&self, agent: AgentId, args: &str) -> Option<PlannedCommit> {
         let asked = plan::asked(args)?;
-        let at = self.trees.root(agent, &self.tree).ok()?;
-        let mut git = self.git.at(&at, self.bound);
-        Some(plan::plan(&mut git, &self.kb, &asked))
+        let (at, folder) = self.place_of(agent, &asked).ok()?;
+        let program = self.program();
+        let mut git = program.at(&at, self.bound);
+        let mut plan = plan::plan(&mut git, &self.kb, &asked);
+        plan.folder = folder.map(|folder| folder.display().to_string());
+        Some(plan)
     }
 
     /// Make the commit that was shown; the outcome, or why nothing was.
     fn make(&self, call: &Call) -> Result<Outcome, String> {
         let asked = plan::asked(&call.args).ok_or("the arguments are not readable")?;
         let shown = call.commit.as_deref().ok_or("the commit was not planned")?;
-        let at = self.trees.root(call.agent, &self.tree)?;
-        let mut git = self.git.at(&at, self.bound);
+        let (at, folder) = self.place_of(call.agent, &asked)?;
+        let program = self.program();
+        let mut git = program.at(&at, self.bound);
         if let Some(why) = &shown.barred {
             return Err(why.clone());
         }
-        let now = plan::plan(&mut git, &self.kb, &asked);
+        let mut now = plan::plan(&mut git, &self.kb, &asked);
+        now.folder = folder.map(|folder| folder.display().to_string());
         if now != *shown {
             return Err(now.barred.unwrap_or_else(|| {
                 "HEAD or the files changed since this commit was shown; call commit again"

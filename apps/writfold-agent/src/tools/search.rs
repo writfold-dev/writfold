@@ -37,6 +37,8 @@ pub struct Search {
     pub tree: PathBuf,
     /// Where each child works (#526).
     pub trees: crate::trees::Trees,
+    /// The work folders (#1293).
+    pub work: crate::work::Folders,
     /// Esc reaches a search the way it reaches a command (#871).
     pub stops: Arc<super::run::stops::Stops>,
 }
@@ -237,7 +239,11 @@ impl Tool for Search {
 impl Search {
     fn search(&self, call: &Call, stop: &AtomicBool) -> Outcome {
         let want = asked(call);
-        let root = match self.trees.root(call.agent, &self.tree) {
+        let folder = self.work.named(&want.root);
+        let root = match folder
+            .clone()
+            .map_or_else(|| self.trees.root(call.agent, &self.tree), Ok)
+        {
             Ok(root) => root,
             Err(why) => return failed(why),
         };

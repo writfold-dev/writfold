@@ -32,6 +32,7 @@ fn a_childs_transcript_reads_from_the_journal_with_its_own_receipt() -> Result<(
         args: String::new(),
     })?;
     let read = Read {
+        work: Default::default(),
         tree: tree.clone(),
         trees: Default::default(),
         seen: crate::seen::Seen::default(),

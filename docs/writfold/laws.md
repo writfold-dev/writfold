@@ -5813,6 +5813,17 @@ work_never_holds (by_ : WorkBy) (a : Option Answer) (p : WorkPlace) (h : p.holds
 - Implemented by: `native.approval.work.grants_work`, `native.approval.work.workable`
 - Caught by: `approval-law-work-holds-tree`
 
+### `Calculus.Approval.work_never_kept`
+
+A place no tool may write (Git's state, `.writfold/`, the KB), or one the host could not look through, is never a work folder, whoever asks.
+
+```lean
+work_never_kept (by_ : WorkBy) (a : Option Answer) (p : WorkPlace) (h : p.reserved = true ∨ p.unlooked = true) : workable p = false ∧ grantsWork by_ a p = false
+```
+
+- Implemented by: `native.approval.work.grants_work`, `native.approval.work.workable`
+- Caught by: `approval-law-work-kept`
+
 ### `Calculus.Approval.work_never_secret`
 
 A folder that may hold a sign-in is never made a work folder and is never covered by one.
@@ -6413,6 +6424,7 @@ Nothing is stronger than a no.
 strength_le (s : Said) : strength s ≤ 4
 ```
 
+- Caught by: `authority-law-answer-over-no`
 
 ### `Calculus.Authority.wordAt_strength`
 
@@ -6422,6 +6434,7 @@ A strength gives its statement's word.
 wordAt_strength (s : Said) : wordAt (strength s) = wordOf s.word
 ```
 
+- Caught by: `authority-law-answer-over-no`
 
 ### `Calculus.Authority.strength_four`
 
@@ -6512,6 +6525,7 @@ The decision is that word, denied where a question may not be put.
 decide_word (l : List Said) (e : Effect) (p m : Bool) : (decide' l e p m).word = if wordAt (top e l) = .ask ∧ (m = false ∨ p = false) then .deny else wordAt (top e l)
 ```
 
+- Caught by: `authority-law-absent-asks`
 
 ### `Calculus.Authority.loose_decide_le`
 
@@ -6531,6 +6545,7 @@ no_dominates (l : List Said) (e : Effect) (p m : Bool) (s : Said) (h : s ∈ l) 
 ```
 
 - Implemented by: `native.authority.decide.decide`
+- Derived: strength_four and top_le, which stands on strength_le: authority-law-answer-over-no breaks strength_le
 
 ### `Calculus.Authority.reserved_always_denied`
 
@@ -6541,6 +6556,7 @@ reserved_always_denied (l : List Said) (e : Effect) (p m : Bool) (h : reserved �
 ```
 
 - Implemented by: `native.authority.far`, `native.authority.reserved`
+- Derived: no_dominates of the reserved statement: authority-law-answer-over-no breaks what no_dominates stands on
 
 ### `Calculus.Authority.open_refuses_only_by_no`
 
@@ -6551,6 +6567,7 @@ open_refuses_only_by_no (l : List Said) (e : Effect) (hm : ∀ s ∈ mode .open,
 ```
 
 - Implemented by: `native.authority.mode`
+- Caught by: `authority-law-open-yields`
 
 ### `Calculus.Authority.noes_only_narrow`
 
@@ -6560,6 +6577,7 @@ Statements that are all noes only take away, whether or not the one who is bound
 noes_only_narrow (l ns : List Said) (e : Effect) (p m m' : Bool) (hm : m' = true → m = true) (hn : ∀ s ∈ ns, s.word = .no) : loose (decide' (l ++ ns) e p m').word ≤ loose (decide' l e p m).word
 ```
 
+- Derived: strength_four and top_le: authority-law-answer-over-no breaks what they stand on
 
 ### `Calculus.Authority.attenuate_noes`
 
@@ -6579,6 +6597,7 @@ attenuate_narrows (l : List Said) (lacks : List Act) (e : Effect) (p m m' : Bool
 ```
 
 - Implemented by: `native.authority.attenuate`
+- Derived: noes_only_narrow over attenuate_noes: authority-law-answer-over-no
 
 ### `Calculus.Authority.attenuate_trans`
 
@@ -6589,6 +6608,7 @@ attenuate_trans (l : List Said) (a b : List Act) (e : Effect) (p m : Bool) : loo
 ```
 
 - Implemented by: `native.authority.attenuate`
+- Derived: attenuate_narrows twice: authority-law-answer-over-no
 
 ### `Calculus.Authority.lacking_is_denied`
 
@@ -6599,6 +6619,7 @@ lacking_is_denied (l : List Said) (lacks : List Act) (e : Effect) (p m : Bool) (
 ```
 
 - Implemented by: `native.authority.attenuate`
+- Caught by: `authority-law-child-lacks-less`
 
 ### `Calculus.Authority.no_holds_only_narrow`
 
@@ -6618,6 +6639,7 @@ project_only_narrows (l ps : List Said) (e : Effect) (p m : Bool) (hp : ∀ s �
 ```
 
 - Implemented by: `native.authority.project`
+- Caught by: `authority-law-project-holds`
 
 ### `Calculus.Authority.clip_hi`
 
@@ -6646,6 +6668,7 @@ own_file_stops_short (sc : Scope) (e : Effect) (h : Far.beyond.rank < e.far.rank
 ```
 
 - Implemented by: `native.authority.own_file`
+- Caught by: `authority-law-file-unclipped`
 
 ### `Calculus.Authority.rule_covers_its_call`
 
@@ -6665,6 +6688,7 @@ A made hold is by the operator's own file, a mode or an answer.
 made_hold (s : Said) (h : Made s) (hw : s.word = .hold) : s.by_ = .ownFile ∨ (∃ m, s.by_ = .mode m) ∨ (∃ r, s.by_ = .answer r)
 ```
 
+- Caught by: `authority-law-project-holds`
 
 ### `Calculus.Authority.only_operator_widens`
 
@@ -6674,6 +6698,7 @@ Only the operator widens: a statement the list would be stricter without is a ho
 only_operator_widens (a b : List Said) (x : Said) (e : Effect) (p m : Bool) (hx : Made x) (h : loose (decide' (a ++ b) e p m).word < loose (decide' (a ++ x :: b) e p m).word) : x.word = .hold ∧ (x.by_ = .ownFile ∨ (∃ md, x.by_ = .mode md) ∨ (∃ r, x.by_ = .answer r))
 ```
 
+- Derived: no_holds_only_narrow and made_hold: authority-law-project-holds breaks made_hold
 
 ### `Calculus.Authority.top_mode`
 
@@ -6683,6 +6708,7 @@ What each mode reaches on each rung.
 top_mode (md : Mode) (e : Effect) : top e (mode md) = modeTop md e.far
 ```
 
+- Caught by: `authority-law-open-yields`, `authority-law-confirm-beyond`, `authority-law-flow-stops`
 
 ### `Calculus.Authority.mode_monotone`
 
@@ -6693,6 +6719,7 @@ mode_monotone (tighter looser : Mode) (l : List Said) (e : Effect) (p m : Bool) 
 ```
 
 - Implemented by: `native.authority.mode`
+- Derived: top_mode on every rung: authority-law-flow-stops and authority-law-confirm-beyond break top_mode
 
 ### `Calculus.Authority.held_names_its_grant`
 
@@ -6703,6 +6730,7 @@ held_names_its_grant (l : List Said) (e : Effect) (p m : Bool) : ((decide' l e p
 ```
 
 - Implemented by: `native.authority.decide.decide`
+- Caught by: `authority-law-absent-asks`
 
 ### `Calculus.Authority.guarded_needs_answer_or_open`
 
@@ -6713,6 +6741,7 @@ guarded_needs_answer_or_open (l : List Said) (e : Effect) (p m : Bool) (hl : ∀
 ```
 
 - Implemented by: `native.authority.answer`, `native.authority.far`
+- Caught by: `authority-law-project-holds`, `authority-law-file-unclipped`, `authority-law-session-unclipped`
 
 ### `Calculus.Authority.no_operator_never_asks`
 
@@ -6723,6 +6752,7 @@ no_operator_never_asks (l : List Said) (e : Effect) (m : Bool) : (decide' l e fa
 ```
 
 - Implemented by: `native.authority.decide.decide`
+- Derived: decide_word: authority-law-absent-asks breaks it
 
 ### `Calculus.Authority.would_keeps`
 
@@ -6732,6 +6762,7 @@ What a call would use leaves its word, questions and refusal.
 would_keeps (l : List Said) (p : Permitted) (xs : List (Effect × Nat)) : let r
 ```
 
+- Caught by: `authority-law-would-asks`
 
 ### `Calculus.Authority.would_never_asks`
 
@@ -6742,6 +6773,7 @@ would_never_asks (l : List Said) (must would : List Effect) (p m : Bool) : (perm
 ```
 
 - Implemented by: `native.authority.decide.permit`
+- Derived: would_keeps: authority-law-would-asks breaks it
 
 ### `Calculus.Authority.top_filed`
 
@@ -6751,6 +6783,7 @@ What a file's word reaches on each rung short of a reserved place.
 top_filed (d : Option Standing) (e : Effect) (h : e.far ≠ .reserved) : top e (filed e.act d) = filedTop d e.far
 ```
 
+- Caught by: `authority-law-file-unclipped`
 
 ### `Calculus.Authority.decide_is_standing`
 
@@ -6760,6 +6793,7 @@ A mode's statements with a file's word decide what `standing` decides, on every 
 decide_is_standing (md : Mode) (d : Option Standing) (e : Effect) (h : e.far ≠ .reserved) : (decide' (mode md ++ filed e.act d) e true true).word = (Approval.standing md (classOf e.far) d).decision
 ```
 
+- Derived: top_mode and top_filed: authority-law-flow-stops and authority-law-file-unclipped break them
 
 ### `Calculus.Authority.standingAt_decision`
 
@@ -6832,6 +6866,7 @@ A call's word is what `need` gives for the site's decision and the standings of 
 permit_is_need (l : List Said) (id call : Nat) (site : Decision) (e : Effect) (es would : List Effect) (p : Bool) (hc : ∀ x ∈ e :: es, x.call = call) (h : site ≠ .ask ∨ ∀ x ∈ e :: es, top x l ≠ 3) : (permit (sited id call site ++ l) (e :: es) would p true).word = Approval.need site ((e :: es).map fun x => standingAt (top x l)) p
 ```
 
+- Derived: decide_word and top_le: authority-law-absent-asks breaks decide_word
 
 ### `Calculus.Authority.no_answer_outside_open`
 
@@ -6842,6 +6877,7 @@ no_answer_outside_open (md : Mode) (d : Option Standing) (e : Effect) (hm : md �
 ```
 
 - Implemented by: `native.authority.mode`
+- Derived: top_mode and top_filed: authority-law-open-yields and authority-law-file-unclipped break them
 
 ### `Calculus.Authority.attenuate_is_within`
 
@@ -6852,6 +6888,7 @@ attenuate_is_within (l : List Said) (lacks : List Act) (held : Grants.Grants) (g
 ```
 
 - Implemented by: `native.authority.act_of`
+- Caught by: `authority-law-free-run`
 
 ### `Calculus.Authority.under_one`
 
@@ -6879,6 +6916,7 @@ With the operator's and the project's lists as statements, outside open, a fetch
 listed_is_allowed (md : Mode) (hm : md ≠ .open) (ops : List Nat) (proj : Option (List Nat)) (o call : Nat) : let e : Effect
 ```
 
+- Derived: top_mode and decide_word: authority-law-confirm-beyond and authority-law-absent-asks break them
 
 ## What a web fetch may do: the operator's list met with the project's only narrows, an approval covers exactly its origin, a web result is never a read
 

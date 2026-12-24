@@ -294,9 +294,12 @@ pub struct Engine {
     pub(crate) commits: Vec<approvals::commits::Branch>,
     /// Folders kept shown for the session (#981).
     pub(crate) kept: Vec<approvals::folders::Kept>,
+    /// The work folders (#1293).
+    pub(crate) work: Vec<approvals::work::Folder>,
     /// What was approved once, for the record (`/approvals`).
     pub(crate) once: Vec<crate::event::Granted>,
     next_approval: u64,
+    next_work: u64,
     /// How long a request may wait; none waits for ever.
     ask_wait_ms: Option<u64>,
     /// The host's digest of a call (#547).
@@ -400,18 +403,11 @@ impl Engine {
                 kind,
                 subject,
                 args,
-            } => {
-                let one = Wanted {
-                    net: false,
-                    shows: Vec::new(),
-                    commit: None,
-                    tool,
-                    kind,
-                    subject,
-                    args,
-                };
-                self.asked(agent, vec![one], &mut out);
-            }
+            } => self.asked(
+                agent,
+                vec![Wanted::plain(tool, kind, subject, args)],
+                &mut out,
+            ),
             Event::ModelCalls { agent, calls } => self.asked(agent, calls, &mut out),
             Event::ModelUsage { .. } | Event::ModelItems { .. } | Event::ItemsDropped { .. } => {
                 self.accounted(event, &mut out)
@@ -446,7 +442,8 @@ impl Engine {
             way @ (Event::WayOut { .. }
             | Event::Settled { .. }
             | Event::Loaded { .. }
-            | Event::Uncertain(_)) => self.hosted(way, &mut out),
+            | Event::Uncertain(_)
+            | Event::Work(_)) => self.hosted(way, &mut out),
             given @ (Event::Mode(_) | Event::AllowOpen { .. }) => self.switched(given, &mut out),
             Event::Revoke { approval } => self.revoke(approval, &mut out),
             Event::ListApprovals => self.list_approvals(&mut out),

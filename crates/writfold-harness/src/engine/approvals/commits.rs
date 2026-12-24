@@ -19,6 +19,9 @@ use writfold_core::native::{
 #[derive(Debug)]
 pub(crate) struct Branch {
     pub id: u64,
+    /// The work folder it is for; `None` for the work tree (#1293). A
+    /// branch of one repository is not the branch of another.
+    pub folder: Option<String>,
     pub name: String,
     pub digest: String,
 }
@@ -29,7 +32,10 @@ impl Branch {
             id: self.id,
             once: false,
             reach: "commits".to_owned(),
-            words: format!("on {}", self.name),
+            words: match &self.folder {
+                Some(folder) => format!("on {} in {folder}", self.name),
+                None => format!("on {}", self.name),
+            },
             digest: self.digest.clone(),
         }
     }
@@ -39,6 +45,11 @@ impl Branch {
 /// same name and for no other.
 fn named(name: &str) -> u64 {
     numbers(&[name.to_owned()]).first().copied().unwrap_or(0)
+}
+
+/// A branch of one repository, as one number.
+fn on(folder: Option<&str>, branch: &str) -> u64 {
+    named(&format!("{}\0{branch}", folder.unwrap_or_default()))
 }
 
 /// The site's verdict with another decision and its words.
@@ -122,10 +133,12 @@ impl Engine {
         }
         let mut held = self.held_for(call.agent, Effect::Commit);
         held.write = self.held_for(call.agent, Effect::Write).write;
-        let branch = plan.branch.as_deref().map(named);
+        let folder = plan.folder.as_deref();
+        let branch = plan.branch.as_deref().map(|name| on(folder, name));
         let approval = (self.commits.iter())
-            .find(|held| Some(named(&held.name)) == branch)
-            .map(|held| Approval::Session(named(&held.name)));
+            .map(|held| on(held.folder.as_deref(), &held.name))
+            .find(|held| Some(*held) == branch)
+            .map(Approval::Session);
         let asked = commit::Call {
             fresh: (plan.fresh).map(|(well_formed, exists)| Fresh {
                 well_formed,
@@ -164,12 +177,16 @@ impl Engine {
         if call.kind != Kind::Commit {
             return;
         }
-        let Some(name) = call.commit.as_ref().and_then(|plan| plan.branch.clone()) else {
+        let planned = call.commit.as_ref();
+        let Some((folder, name)) =
+            planned.and_then(|plan| Some((plan.folder.clone(), plan.branch.clone()?)))
+        else {
             return;
         };
         self.next_approval = self.next_approval.saturating_add(1);
         self.commits.push(Branch {
             id: self.next_approval,
+            folder,
             name,
             digest: self.digest.of(call),
         });
