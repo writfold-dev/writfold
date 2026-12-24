@@ -16,7 +16,7 @@ regenerates this page in the same commit.
 
 ## Coverage
 
-`LAW_COVERAGE judged=394 declared_out=284 remainder=0 of 678`
+`LAW_COVERAGE judged=405 declared_out=287 remainder=0 of 692`
 
 *judged*: translated functions linked to a law; *declared_out*: functions the
 calculus is not about, with a reason; *remainder*: functions in neither, which
@@ -4888,21 +4888,21 @@ could_not_exactly_when (contained write : Bool) (l : Landed) : could contained w
 
 ### `Calculus.Run.violation_survives_gap`
 
-A violating change the command could have made is a violation even if the inventory is incomplete.
+A violating change a contained command could have made is a violation even if the inventory is incomplete.
 
 ```lean
-violation_survives_gap (changes : List Landed) (complete write contained : Bool) (l : Landed) (hl : l ∈ changes) (hc : could contained write l = true) (hv : Violates write l) : (attributed changes complete write contained).own = .violation
+violation_survives_gap (changes : List Landed) (complete write : Bool) (l : Landed) (hl : l ∈ changes) (hc : could true write l = true) (hv : Violates write l) : (attributed changes complete write true).own = .violation
 ```
 
 - Implemented by: `native.run.attribute`, `native.run.violates`
-- Caught by: `run-law-elsewhere-counted`, `run-law-no-violation`
+- Caught by: `run-law-contained-not-judged`, `run-law-elsewhere-counted`, `run-law-no-violation`
 
 ### `Calculus.Run.unguarded_never_set_aside`
 
 A change where containment failed to guard is never set aside.
 
 ```lean
-unguarded_never_set_aside (changes : List Landed) (complete write contained : Bool) (h : Landed.unguarded ∈ changes) : (attributed changes complete write contained).own = .violation
+unguarded_never_set_aside (changes : List Landed) (complete write : Bool) (h : Landed.unguarded ∈ changes) : (attributed changes complete write true).own = .violation
 ```
 
 - Implemented by: `native.run.attribute`
@@ -4910,14 +4910,14 @@ unguarded_never_set_aside (changes : List Landed) (complete write contained : Bo
 
 ### `Calculus.Run.readonly_root_never_written`
 
-A declared tool root is bound read-only and is `Landed.outside` to the call: for a call that may write, or runs uncontained, a change observed there is a violation, whatever else was observed.
+A declared tool root is bound read-only and is `Landed.outside` to the call: for a contained call that may write, a change observed there is a violation, whatever else was observed.
 
 ```lean
-readonly_root_never_written (changes : List Landed) (complete write contained : Bool) (hw : write = true ∨ contained = false) (h : Landed.outside ∈ changes) : (attributed changes complete write contained).own = .violation
+readonly_root_never_written (changes : List Landed) (complete : Bool) (h : Landed.outside ∈ changes) : (attributed changes complete true true).own = .violation
 ```
 
 - Implemented by: `native.run.attribute`
-- Caught by: `run-law-root-written`, `run-law-uncontained-set-aside`
+- Caught by: `run-law-root-written`
 
 ### `Calculus.Run.clean_needs_complete`
 
@@ -4928,7 +4928,7 @@ clean_needs_complete (changes : List Landed) (complete write contained : Bool) (
 ```
 
 - Implemented by: `native.run.attribute`
-- Caught by: `run-law-elsewhere-counted`, `run-law-gap-clean`
+- Caught by: `run-law-uncontained-judged`, `run-law-contained-not-judged`, `run-law-elsewhere-counted`, `run-law-gap-clean`
 
 ### `Calculus.Run.contained_readonly_never_violates`
 
@@ -4939,7 +4939,7 @@ contained_readonly_never_violates (changes : List Landed) (complete : Bool) (h :
 ```
 
 - Implemented by: `native.run.attribute`
-- Caught by: `run-law-contained-ignored`, `run-law-elsewhere-counted`, `run-law-gap-clean`
+- Caught by: `run-law-contained-not-judged`, `run-law-contained-ignored`, `run-law-elsewhere-counted`, `run-law-gap-clean`
 
 ### `Calculus.Run.contained_reserved_set_aside`
 
@@ -4950,18 +4950,62 @@ contained_reserved_set_aside (changes : List Landed) (complete write : Bool) (h 
 ```
 
 - Implemented by: `native.run.attribute`
-- Caught by: `run-law-contained-ignored`, `run-law-elsewhere-counted`, `run-law-reserved-could`
+- Caught by: `run-law-contained-not-judged`, `run-law-contained-ignored`, `run-law-elsewhere-counted`, `run-law-reserved-could`
 
-### `Calculus.Run.uncontained_as_before`
+### `Calculus.Run.uncontained_sets_nothing_aside`
 
-Without containment nothing is set aside.
+Without containment the command could have made every change: each is told, and none is set aside as another's.
 
 ```lean
-uncontained_as_before (changes : List Landed) (complete write : Bool) : attributed changes complete write false = ⟨attribution changes complete write, 0⟩
+uncontained_sets_nothing_aside (changes : List Landed) (complete write : Bool) : attributed changes complete write false = ⟨besides changes complete, 0⟩
 ```
 
 - Implemented by: `native.run.attribute`
-- Caught by: `run-law-uncontained-set-aside`, `run-law-aside-miscounted`
+- Caught by: `run-law-uncontained-judged`, `run-law-uncontained-set-aside`, `run-law-aside-miscounted`
+
+### `Calculus.Run.uncontained_never_violates`
+
+A command that was not contained is never called a violator.
+
+```lean
+uncontained_never_violates (changes : List Landed) (complete write : Bool) : (attributed changes complete write false).own ≠ .violation
+```
+
+- Implemented by: `native.run.attribute`
+- Caught by: `run-law-uncontained-judged`, `run-law-uncontained-set-aside`
+
+### `Calculus.Run.uncontained_never_owns`
+
+Nothing is counted as its own: with a whole inventory it is nothing, or every change, a reserved place's included, told as beside it.
+
+```lean
+uncontained_never_owns (changes : List Landed) (complete write : Bool) : (∀ n, (attributed changes complete write false).own ≠ .changed n) ∧ (complete = true → (attributed changes complete write false).own = if changes = [] then .clean else .beside changes.length)
+```
+
+- Implemented by: `native.run.attribute`
+- Caught by: `run-law-uncontained-judged`, `run-law-uncontained-set-aside`
+
+### `Calculus.Run.contained_is_judged`
+
+A contained command is judged by the changes it could have made.
+
+```lean
+contained_is_judged (changes : List Landed) (complete write : Bool) : attributed changes complete write true = ⟨attribution (changes.filter (could true write)) complete write, (changes.filter (fun l => !could true write l)).length⟩
+```
+
+- Implemented by: `native.run.attribute`
+- Caught by: `run-law-contained-not-judged`, `run-law-elsewhere-counted`, `run-law-aside-miscounted`
+
+### `Calculus.Run.barred_for_every_writer`
+
+What no writer may write is every place but the granted tree. It takes no word about how anything ran: the file tools refuse by it.
+
+```lean
+barred_for_every_writer (l : Landed) : Violates true l ↔ l ≠ .granted
+```
+
+- Implemented by: `native.run.violates`
+- Caught by: `run-law-granted-barred`, `run-law-root-written`
 
 ### `Calculus.Run.split_length`
 
@@ -4981,7 +5025,7 @@ elsewhere_never_counted (changes : List Landed) (complete write contained : Bool
 ```
 
 - Implemented by: `native.run.attribute`
-- Caught by: `run-law-elsewhere-counted`, `run-law-aside-miscounted`, `run-law-gap-clean`
+- Caught by: `run-law-uncontained-judged`, `run-law-contained-not-judged`, `run-law-elsewhere-counted`, `run-law-aside-miscounted`, `run-law-gap-clean`
 
 ### `Calculus.Run.agent_never_open`
 
@@ -5077,47 +5121,135 @@ From `proofs/Calculus/Approval.lean`.
 
 ### `Calculus.Approval.auto_is_standing`
 
-In auto mode an effect inside the sandbox keeps its declared standing.
+In auto mode an effect inside the sandbox keeps the standing a file declares.
 
 ```lean
-auto_is_standing (c : Class) (s : Standing) (h : c ≠ .outside) : standing .auto c s = s
+auto_is_standing (c : Class) (s : Standing) (h : c ≠ .outside) (g : c ≠ .guarded) : standing .auto c (some s) = s
 ```
 
 - Implemented by: `native.approval.standing`
 - Caught by: `approval-law-auto-asks`
 
-### `Calculus.Approval.mode_never_loosens`
+### `Calculus.Approval.mode_monotone`
 
-A mode can only add questions.
+What passes in one mode passes in every looser one: a looser mode's standing is never the stricter.
 
 ```lean
-mode_never_loosens (m : Mode) (c : Class) (s : Standing) : Decision.join s.decision (standing m c s).decision = (standing m c s).decision
+mode_monotone (tighter looser : Mode) (c : Class) (d : Option Standing) (h : tighter.rank ≤ looser.rank) : (standing looser c d).rank ≤ (standing tighter c d).rank
 ```
 
-- Implemented by: `native.approval.decision`, `native.approval.standing`
-- Caught by: `approval-law-mode-loosens`
+- Implemented by: `native.approval.standing`
+- Caught by: `approval-law-confirm-holds-commit`, `approval-law-mode-loosens`, `approval-law-open-asks`
 
 ### `Calculus.Approval.confirm_asks_commit`
 
-Confirm mode asks about a commit that is held.
+Confirm mode asks about a commit, whatever a file that holds it says.
 
 ```lean
-confirm_asks_commit : standing .confirm .commit .held = .ask
+confirm_asks_commit (d : Option Standing) : standing .confirm .commit d ≠ .held
 ```
 
 - Implemented by: `native.approval.standing`
 - Caught by: `approval-law-confirm-holds-commit`
 
-### `Calculus.Approval.outside_always_asks`
+### `Calculus.Approval.off_stays_off`
 
-`outside` is never held.
+What a file turns off is off in every mode.
 
 ```lean
-outside_always_asks (m : Mode) (s : Standing) : (standing m .outside s).decision ≠ .pass
+off_stays_off (m : Mode) (c : Class) : standing m c (some .off) = .off
+```
+
+- Implemented by: `native.approval.standing`
+- Caught by: `approval-law-off-runs`
+
+### `Calculus.Approval.ask_stays_ask`
+
+What a file says is asked is asked in every mode but open.
+
+```lean
+ask_stays_ask (m : Mode) (c : Class) (h : m ≠ .open) : standing m c (some .ask) = .ask
+```
+
+- Implemented by: `native.approval.standing`
+- Caught by: `approval-law-flow-ignores-ask`
+
+### `Calculus.Approval.flow_holds_only_contained`
+
+Flow differs from auto only for a change and a commit.
+
+```lean
+flow_holds_only_contained (c : Class) (d : Option Standing) (h : standing .flow c d ≠ standing .auto c d) : c = .change ∨ c = .commit
+```
+
+- Implemented by: `native.approval.standing`
+- Caught by: `approval-law-mode-loosens`, `approval-law-flow-ignores-ask`, `approval-law-flow-holds-reading-the-network`
+
+### `Calculus.Approval.network_needs_operator`
+
+In no mode but open is anything further, the network among it, held unless a file says so.
+
+```lean
+network_needs_operator (m : Mode) (d : Option Standing) (h : standing m .reach d = .held) : m = .open ∨ d = some .held
+```
+
+- Implemented by: `native.approval.standing`
+- Caught by: `approval-law-mode-loosens`, `approval-law-flow-ignores-ask`, `approval-law-flow-holds-reading-the-network`
+
+### `Calculus.Approval.outside_always_asks`
+
+`outside` is held in open and in no other mode.
+
+```lean
+outside_always_asks (m : Mode) (d : Option Standing) (h : m ≠ .open) : (standing m .outside d).decision ≠ .pass
 ```
 
 - Implemented by: `native.approval.decision`, `native.approval.standing`
-- Caught by: `approval-law-outside-held`, `approval-law-ask-passes`
+- Caught by: `approval-law-outside-held`, `approval-law-ask-passes`, `approval-law-flow-ignores-ask`
+
+### `Calculus.Approval.protected_push_always_asks`
+
+A push to a default or protected branch, and a forced one, is asked in every mode but open.
+
+```lean
+protected_push_always_asks (m : Mode) (d : Option Standing) (h : m ≠ .open) : (standing m .guarded d).decision ≠ .pass
+```
+
+- Implemented by: `native.approval.decision`, `native.approval.standing`
+- Caught by: `approval-law-flow-ignores-ask`, `approval-law-guarded-held`
+
+### `Calculus.Approval.open_holds_all_but_off`
+
+Open asks nothing: only what a file turns off is not held.
+
+```lean
+open_holds_all_but_off (c : Class) (d : Option Standing) (h : d ≠ some .off) : standing .open c d = .held
+```
+
+- Implemented by: `native.approval.standing`
+- Caught by: `approval-law-open-asks`
+
+### `Calculus.Approval.project_word_is_heard`
+
+What a project's file says is heard, whatever the operator's says.
+
+```lean
+project_word_is_heard (m : Mode) (c : Class) (p : Standing) (o : Option Standing) (h : p ≠ .held) : (standing m c (some p)).rank ≤ (standing m c (worded (some p) o)).rank
+```
+
+- Implemented by: `native.approval.worded`
+- Caught by: `approval-law-worded-project-unheard`
+
+### `Calculus.Approval.project_word_only_narrows`
+
+A project's word, which is never `held`, only narrows, whether or not the operator's file says a word.
+
+```lean
+project_word_only_narrows (m : Mode) (c : Class) (p o : Option Standing) (h : p ≠ some .held) : (standing m c o).rank ≤ (standing m c (worded p o)).rank
+```
+
+- Implemented by: `native.approval.worded`
+- Caught by: `approval-law-flow-ignores-ask`
 
 ### `Calculus.Approval.project_never_widens`
 
@@ -5454,6 +5586,184 @@ allowed_once_stays_owed (met : Bool) : settled (renew (approve .owing (some .onc
 
 - Implemented by: `native.approval.approve`
 - Caught by: `approval-law-approve-clears`, `approval-law-passed-settles`
+
+## Which mode a session may be in, and who may change it
+
+From `proofs/Calculus/Mode.lean`.
+
+### `Calculus.Mode.stricter_le_left`
+
+The stricter of two asks at least as much as the first.
+
+```lean
+stricter_le_left (a b : Mode) : (stricter a b).rank ≤ a.rank
+```
+
+- Implemented by: `native.mode.stricter`
+- Caught by: `mode-law-stricter-is-looser`
+
+### `Calculus.Mode.stricter_le_right`
+
+The stricter of two asks at least as much as the second.
+
+```lean
+stricter_le_right (a b : Mode) : (stricter a b).rank ≤ b.rank
+```
+
+- Implemented by: `native.mode.stricter`
+- Caught by: `mode-law-stricter-is-looser`
+
+### `Calculus.Mode.lowered_le`
+
+A word only lowers a ceiling.
+
+```lean
+lowered_le (most : Mode) (w : Option Mode) : (lowered most w).rank ≤ most.rank
+```
+
+
+### `Calculus.Mode.ceiling_under_what_is_said`
+
+The ceiling in force is never looser than the folder's or the project's.
+
+```lean
+ceiling_under_what_is_said (folder project : Option Mode) (present : Bool) (m : Mode) (h : folder = some m ∨ project = some m) : (ceiling folder project present).rank ≤ m.rank
+```
+
+- Implemented by: `native.mode.ceiling`
+- Caught by: `mode-law-project-raises-ceiling`
+
+### `Calculus.Mode.ceiling_holds`
+
+No start, resume, key or switch leaves a session looser than its ceiling.
+
+```lean
+ceiling_holds (most m : Mode) : (∀ flag file, start flag file most = some m → m.rank ≤ most.rank) ∧ (∀ was flag, resume was flag most = some m → m.rank ≤ most.rank) ∧ (∀ current openInCycle, (next current openInCycle most).rank ≤ most.rank) ∧ (∀ wanted who unlocked answer, switch wanted who unlocked answer most = .to m → m.rank ≤ most.rank)
+```
+
+- Implemented by: `native.mode.next`, `native.mode.resume`, `native.mode.start`, `native.mode.switch`
+- Caught by: `mode-law-stricter-is-looser`, `mode-law-key-passes-ceiling`, `mode-law-switch-ignores-ceiling`
+
+### `Calculus.Mode.project_mode_only_narrows`
+
+A project's word only lowers the ceiling.
+
+```lean
+project_mode_only_narrows (folder : Option Mode) (p : Mode) (present : Bool) : (ceiling folder (some p) present).rank ≤ (ceiling folder none present).rank
+```
+
+- Implemented by: `native.mode.ceiling`
+- Caught by: `mode-law-project-raises-ceiling`
+
+### `Calculus.Mode.absent_at_most_auto`
+
+With no person at the terminal the ceiling is auto at most.
+
+```lean
+absent_at_most_auto (folder project : Option Mode) : (ceiling folder project false).rank ≤ Mode.auto.rank
+```
+
+- Implemented by: `native.mode.ceiling`
+- Caught by: `mode-law-project-raises-ceiling`, `mode-law-absent-unbounded`
+
+### `Calculus.Mode.only_keep_writes`
+
+Only "keep it" writes into the operator's file.
+
+```lean
+only_keep_writes (a : OpenAnswer) : keeps a = true ↔ a = .keep
+```
+
+- Implemented by: `native.mode.keeps`
+- Caught by: `mode-law-session-keeps`
+
+### `Calculus.Mode.operator_iff`
+
+The operator is heard by four ways and no other.
+
+```lean
+operator_iff (a : Asker) : operator a = true ↔ a = .key ∨ a = .command ∨ a = .flag ∨ a = .ownFile
+```
+
+- Implemented by: `native.mode.operator`
+- Caught by: `mode-law-model-switches`, `mode-law-tool-switches`, `mode-law-child-switches`, `mode-law-project-switches`, `mode-law-peer-switches`
+
+### `Calculus.Mode.switch_needs_operator`
+
+Only the operator switches.
+
+```lean
+switch_needs_operator (wanted : Mode) (who : Asker) (unlocked : Bool) (answer : Option OpenAnswer) (most m : Mode) (h : switch wanted who unlocked answer most = .to m) : (who = .key ∨ who = .command ∨ who = .flag ∨ who = .ownFile) ∧ m = wanted
+```
+
+- Implemented by: `native.mode.switch`
+- Caught by: `mode-law-model-switches`, `mode-law-tool-switches`, `mode-law-child-switches`, `mode-law-project-switches`, `mode-law-peer-switches`
+
+### `Calculus.Mode.open_needs_unlock`
+
+A switch opens only for the operator, where open is allowed, and only where it was unlocked or the operator said yes to the box.
+
+```lean
+open_needs_unlock (who : Asker) (unlocked : Bool) (answer : Option OpenAnswer) (most : Mode) (h : switch .open who unlocked answer most = .to .open) : (who = .key ∨ who = .command ∨ who = .flag ∨ who = .ownFile) ∧ most = .open ∧ (unlocked = true ∨ answer = some .session ∨ answer = some .keep)
+```
+
+- Implemented by: `native.mode.switch`
+- Caught by: `mode-law-model-switches`, `mode-law-tool-switches`, `mode-law-child-switches`, `mode-law-project-switches`, `mode-law-peer-switches`, `mode-law-switch-opens-locked`
+
+### `Calculus.Mode.key_never_unlocks`
+
+Shift+Tab reaches open only when it is one of its stops.
+
+```lean
+key_never_unlocks (current most : Mode) (openInCycle : Bool) (h : next current openInCycle most = .open) : openInCycle = true
+```
+
+- Implemented by: `native.mode.next`
+- Caught by: `mode-law-key-reaches-open`
+
+### `Calculus.Mode.cycle_needs_allowance`
+
+A key reaches open only after the operator allowed it: open is one of Shift+Tab's stops only where they allowed it in this session or their own file keeps it.
+
+```lean
+cycle_needs_allowance (allowed kept : Bool) (current most : Mode) (h : next current (inCycle allowed kept) most = .open) : allowed = true ∨ kept = true
+```
+
+- Implemented by: `native.mode.in_cycle`
+- Caught by: `mode-law-cycle-always`
+
+### `Calculus.Mode.open_starts_by_flag`
+
+A session starts open only by the flag: no file starts it there.
+
+```lean
+open_starts_by_flag (flag file : Option Mode) (most : Mode) (h : start flag file most = some .open) : flag = some .open
+```
+
+- Implemented by: `native.mode.start`
+- Caught by: `mode-law-stricter-is-looser`, `mode-law-file-starts-open`
+
+### `Calculus.Mode.resume_never_open`
+
+A resume is open only by the flag given again.
+
+```lean
+resume_never_open (was : Mode) (flag : Option Mode) (most : Mode) (h : resume was flag most = some .open) : flag = some .open
+```
+
+- Implemented by: `native.mode.resume`
+- Caught by: `mode-law-stricter-is-looser`, `mode-law-resume-keeps-open`
+
+### `Calculus.Mode.child_mode_at_most_parent`
+
+A child is never looser than its session.
+
+```lean
+child_mode_at_most_parent (session : Mode) : (childMode session).rank ≤ session.rank
+```
+
+- Implemented by: `native.mode.child_mode`
+- Caught by: `mode-law-child-looser`
 
 ## The operator queue: an answer takes only the request in front, a raise never displaces the front, answers come in queue order, a request is taken once, an agent's end withdraws only its own
 
@@ -10741,6 +11051,7 @@ historical_events_unchanged {slots : List (α × Bool)} {order : List Nat} (vali
 | `native.approval.settle` | `Calculus.Approval.settle` | `Writfold.Core.Conform.approval_settle_implements` |
 | `native.approval.settled` | `Calculus.Approval.settled` | `Writfold.Core.Conform.approval_settled_implements` |
 | `native.approval.standing` | `Calculus.Approval.standing` | `Writfold.Core.Conform.approval_standing_implements` |
+| `native.approval.worded` | `Calculus.Approval.worded` | `Writfold.Core.Conform.approval_worded_implements` |
 | `native.asked.count_ok` | `Calculus.Asked.countOk` | `Writfold.Core.Conform.asked_count_ok_implements` |
 | `native.asked.keeps` | `Calculus.Asked.keeps` | `Writfold.Core.Conform.asked_keeps_implements` |
 | `native.asked.pick_ok` | `Calculus.Asked.pickOk` | `Writfold.Core.Conform.asked_pick_ok_implements` |
@@ -10782,6 +11093,16 @@ historical_events_unchanged {slots : List (α × Bool)} {order : List Nat} (vali
 | `native.instructions.plan` | `Calculus.Instructions.plan` | `Writfold.Core.Conform.instructions_plan_spec` |
 | `native.mail.at_end` | `Calculus.Mail.atEnd` | `Writfold.Core.Conform.at_end_implements` |
 | `native.mail.route` | `Calculus.Mail.route` | `Writfold.Core.Conform.route_implements` |
+| `native.mode.ceiling` | `Calculus.Mode.ceiling` | `Writfold.Core.Conform.mode_ceiling_implements` |
+| `native.mode.child_mode` | `Calculus.Mode.childMode` | `Writfold.Core.Conform.mode_child_mode_implements` |
+| `native.mode.in_cycle` | `Calculus.Mode.inCycle` | `Writfold.Core.Conform.mode_in_cycle_implements` |
+| `native.mode.keeps` | `Calculus.Mode.keeps` | `Writfold.Core.Conform.mode_keeps_implements` |
+| `native.mode.next` | `Calculus.Mode.next` | `Writfold.Core.Conform.mode_next_implements` |
+| `native.mode.operator` | `Calculus.Mode.operator` | `Writfold.Core.Conform.mode_operator_implements` |
+| `native.mode.resume` | `Calculus.Mode.resume` | `Writfold.Core.Conform.mode_resume_implements` |
+| `native.mode.start` | `Calculus.Mode.start` | `Writfold.Core.Conform.mode_start_implements` |
+| `native.mode.stricter` | `Calculus.Mode.stricter` | `Writfold.Core.Conform.mode_stricter_implements` |
+| `native.mode.switch` | `Calculus.Mode.switch` | `Writfold.Core.Conform.mode_switch_implements` |
 | `native.model.choose` | `Calculus.Model.choose` | `Writfold.Core.Conform.model_choose_implements` |
 | `native.model.efforts.both` | `Calculus.Model.both` | `Writfold.Core.Conform.model_both_implements` |
 | `native.model.efforts.least` | `Calculus.Model.least` | `Writfold.Core.Conform.model_least_implements` |
@@ -11126,6 +11447,7 @@ and the theorem that says what the absent key does.
 | `native.approval.covered` | one folder of covers_folders; proved by approval_covered_implements |
 | `native.approval.named` | host equality over the grant; proved inside covers_hosts_implements (approval_named_loop_spec) |
 | `native.approval.prefix` | whether a session approval's words begin a command, covers' word comparison; proved inside covers_implements (approval_prefix_implements) |
+| `native.approval.unsaid` | a sandboxed mode's word where no file says one; proved inside standing_implements (approval_unsaid_implements) |
 | `native.approval.within` | whether a path is a granted folder or lies under one by whole components; proved inside covers_folders_implements (approval_within_loop_spec) |
 | `native.asked.FEWEST_OPTIONS` | the fewest options an ask offers (2); shape compares against it and shape_bounds states the value |
 | `native.asked.MAX_QUESTION` | the longest question of an ask (300); shape compares against it and shape_bounds states the value |
@@ -11148,6 +11470,8 @@ and the theorem that says what the absent key does.
 | `native.instructions.is_agents` | whether a name is AGENTS.md, a match on one variant; proved by instructions_is_agents_spec and used inside plan |
 | `native.instructions.judge` | the answer for one candidate; proved by instructions_judge_spec and used inside plan |
 | `native.instructions.placed` | what a candidate's place answers; proved by instructions_placed_spec and used inside plan |
+| `native.mode.rank` | the order of the modes; proved inside every law of native.mode (mode_rank_implements) |
+| `native.mode.within` | whether a mode is under a ceiling; proved inside next, switch and start (mode_within_implements) |
 | `native.provider.find` | the place of a known name, used inside split and short; provider_find_spec proves it |
 | `native.provider.heads` | whether a name heads a text, used inside find; provider_heads_spec proves it |
 | `native.provider.holds` | membership in a list, used inside attach and goes; provider_holds_spec proves it is list membership |

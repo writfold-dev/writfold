@@ -127,21 +127,24 @@ fn attribution_over_every_short_list() {
                     Landed::Granted | Landed::Outside => !contained || write,
                 })
                 .collect();
-            let bad = mine.iter().any(|p| *p != Landed::Granted || !write);
+            let bad = contained && mine.iter().any(|p| *p != Landed::Granted || !write);
             let own = if bad {
                 Attribution::Violation
             } else if !complete {
                 Attribution::Unknown
             } else if mine.is_empty() {
                 Attribution::Clean
-            } else {
+            } else if contained {
                 Attribution::Changed(mine.len())
+            } else {
+                Attribution::Beside(mine.len())
             };
             let expected = Attributed {
                 own,
                 elsewhere: changes.len() - mine.len(),
             };
-            assert_eq!(attribute(&changes, complete, write, contained), expected);
+            let ran = if contained { Ran::Contained } else { Ran::Open };
+            assert_eq!(attribute(&changes, complete, write, ran), expected);
         }
     }
 }

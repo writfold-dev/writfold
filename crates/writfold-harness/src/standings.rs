@@ -180,6 +180,36 @@ pub struct Server {
     pub command: Vec<String>,
 }
 
+/// What one sitting says of the mode (#1297): the command line's word, the
+/// operator's file's, the ceiling and whether the session goes on from an
+/// earlier sitting. It is journaled with the rest of the configuration, so
+/// a replay reaches the same mode.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct ModeSet {
+    /// `--mode NAME` or `--open`.
+    pub flag: Option<Mode>,
+    /// `[mode] start` of the operator's own file.
+    pub file: Option<Mode>,
+    /// The loosest mode this sitting may be in.
+    pub ceiling: Mode,
+    /// The operator's own file keeps open in Shift+Tab.
+    pub kept: bool,
+    /// The session goes on from an earlier sitting.
+    pub resumed: bool,
+}
+
+impl Default for ModeSet {
+    fn default() -> Self {
+        ModeSet {
+            flag: None,
+            file: None,
+            ceiling: Mode::Open,
+            kept: false,
+            resumed: false,
+        }
+    }
+}
+
 /// The standing of each effect for a session.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct Standings {
@@ -205,8 +235,8 @@ pub struct Standings {
     pub servers: Vec<Server>,
     /// Commands (as leading words) a project says never run outside.
     pub never_outside: Vec<Vec<String>>,
-    /// Confirm mode is on: the operator switched it, and it is journaled.
-    pub confirm: bool,
+    /// What this sitting says of the session's mode.
+    pub modes: ModeSet,
     /// How long a request waits for the operator, in seconds (`[ask]
     /// wait_s`); none waits for ever.
     pub ask_wait_s: Option<u64>,
@@ -223,8 +253,7 @@ impl Standings {
     }
 
     /// How an effect stands in a mode, as the kernel gives it, in a word.
-    pub fn word(&self, reach: Reach, confirm: bool) -> &'static str {
-        let mode = if confirm { Mode::Confirm } else { Mode::Auto };
+    pub fn word(&self, reach: Reach, mode: Mode) -> &'static str {
         let declared = match reach {
             Reach::Observe => Standing::Held,
             Reach::Change => self.change,
@@ -237,7 +266,7 @@ impl Standings {
             Reach::Web if self.web_operator.is_empty() => Standing::Off,
             Reach::Web => self.web,
         };
-        match standing(mode, reach.class(), declared) {
+        match standing(mode, reach.class(), Some(declared)) {
             Standing::Held => "held",
             Standing::Ask => "asks",
             Standing::Off => "off",
@@ -263,7 +292,7 @@ impl Default for Standings {
             servers: Vec::new(),
             outside: Standing::Ask,
             never_outside: Vec::new(),
-            confirm: false,
+            modes: ModeSet::default(),
             ask_wait_s: None,
         }
     }

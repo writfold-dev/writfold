@@ -311,15 +311,17 @@ inductive native.absent.Goes where
 | Unanswered : native.absent.Goes
 
 /-- [writfold_core::native::approval::Mode]
-    Source: 'crates/writfold-core/src/native/approval.rs', lines 40:0-45:1
+    Source: 'crates/writfold-core/src/native/approval.rs', lines 51:0-60:1
     Visibility: public -/
 @[discriminant isize]
 inductive native.approval.Mode where
-| Auto : native.approval.Mode
 | Confirm : native.approval.Mode
+| Auto : native.approval.Mode
+| Flow : native.approval.Mode
+| Open : native.approval.Mode
 
 /-- [writfold_core::native::approval::Class]
-    Source: 'crates/writfold-core/src/native/approval.rs', lines 49:0-60:1
+    Source: 'crates/writfold-core/src/native/approval.rs', lines 64:0-77:1
     Visibility: public -/
 @[discriminant isize]
 inductive native.approval.Class where
@@ -328,9 +330,10 @@ inductive native.approval.Class where
 | Commit : native.approval.Class
 | Reach : native.approval.Class
 | Outside : native.approval.Class
+| Guarded : native.approval.Class
 
 /-- [writfold_core::native::approval::Standing]
-    Source: 'crates/writfold-core/src/native/approval.rs', lines 64:0-68:1
+    Source: 'crates/writfold-core/src/native/approval.rs', lines 81:0-85:1
     Visibility: public -/
 @[discriminant isize]
 inductive native.approval.Standing where
@@ -546,7 +549,7 @@ inductive native.report.Verdict where
 | Refuse : native.report.Why → native.report.Verdict
 
 /-- [writfold_core::native::run::Admission]
-    Source: 'crates/writfold-core/src/native/run.rs', lines 63:0-72:1
+    Source: 'crates/writfold-core/src/native/run.rs', lines 70:0-79:1
     Visibility: public -/
 @[discriminant isize]
 inductive native.run.Admission where
@@ -554,7 +557,7 @@ inductive native.run.Admission where
 | Refused : native.run.Barred → native.run.Admission
 
 /-- [writfold_core::native::run::Plan]
-    Source: 'crates/writfold-core/src/native/run.rs', lines 250:0-259:1
+    Source: 'crates/writfold-core/src/native/run.rs', lines 276:0-285:1
     Visibility: public -/
 @[discriminant isize]
 inductive native.run.Plan where

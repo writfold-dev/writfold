@@ -153,33 +153,40 @@ impl Files {
         }
     }
 
-    /// Change `[model] children` in the operator's own file, and no other:
-    /// the file is written whole beside itself and moved into place.
+    /// Change `[model] children` in the operator's own file, and no other.
     pub fn allow(&self, id: &str, on: bool) -> Result<(), String> {
         let file = self.mine().ok_or("there is no home folder")?;
-        // A linked file is written where it lives, so the link stays.
-        let file = std::fs::canonicalize(&file).unwrap_or(file);
-        let said = |why: std::io::Error| format!("{}: {why}", file.display());
-        let held = match std::fs::read_to_string(&file) {
-            Ok(text) => Some(text),
-            Err(why) if why.kind() == std::io::ErrorKind::NotFound => None,
-            Err(why) => return Err(said(why)),
-        };
-        let text = held
-            .as_deref()
-            .unwrap_or("schema = \"writfold-harness/1\"\n");
-        let out = crate::roots::edit::allow(text, id, on)
-            .map_err(|why| format!("{}: {why}", file.display()))?;
-        if let Some(folder) = file.parent() {
-            std::fs::create_dir_all(folder).map_err(said)?;
-        }
-        let beside = file.with_extension("toml.new");
-        std::fs::write(&beside, out).map_err(said)?;
-        if let Ok(before) = std::fs::metadata(&file) {
-            std::fs::set_permissions(&beside, before.permissions()).map_err(said)?;
-        }
-        std::fs::rename(&beside, &file).map_err(said)
+        rewrite(&file, |text| crate::roots::edit::allow(text, id, on))
     }
+}
+
+/// Change the operator's own `file` by `change`: it is written whole beside
+/// itself and moved into place, and a file that is not there is begun.
+pub fn rewrite(
+    file: &Path,
+    change: impl FnOnce(&str) -> Result<String, String>,
+) -> Result<(), String> {
+    // A linked file is written where it lives, so the link stays.
+    let file = std::fs::canonicalize(file).unwrap_or_else(|_| file.to_path_buf());
+    let said = |why: std::io::Error| format!("{}: {why}", file.display());
+    let held = match std::fs::read_to_string(&file) {
+        Ok(text) => Some(text),
+        Err(why) if why.kind() == std::io::ErrorKind::NotFound => None,
+        Err(why) => return Err(said(why)),
+    };
+    let text = held
+        .as_deref()
+        .unwrap_or("schema = \"writfold-harness/1\"\n");
+    let out = change(text).map_err(|why| format!("{}: {why}", file.display()))?;
+    if let Some(folder) = file.parent() {
+        std::fs::create_dir_all(folder).map_err(said)?;
+    }
+    let beside = file.with_extension("toml.new");
+    std::fs::write(&beside, out).map_err(said)?;
+    if let Ok(before) = std::fs::metadata(&file) {
+        std::fs::set_permissions(&beside, before.permissions()).map_err(said)?;
+    }
+    std::fs::rename(&beside, &file).map_err(said)
 }
 
 /// The project harness files of this session, each once.

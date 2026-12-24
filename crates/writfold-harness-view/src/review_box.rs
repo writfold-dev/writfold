@@ -49,9 +49,29 @@ pub struct Reading {
     focus: Option<usize>,
     scroll: usize,
     seen_end: bool,
+    /// The rows shown and the rows there are, as last painted.
+    window: usize,
+    total: usize,
+}
+
+impl Reading {
+    /// Move the window by `rows`; the paint clamps it.
+    fn moved(&mut self, down: bool, rows: usize) {
+        let to = match down {
+            true => self.scroll.saturating_add(rows),
+            false => self.scroll.saturating_sub(rows),
+        };
+        self.scroll = to.min(self.total.saturating_sub(self.window));
+    }
 }
 
 impl Review {
+    /// Whether the rows are longer than their window: the wheel is then
+    /// this box's.
+    pub fn long(&self) -> bool {
+        self.reading.total > self.reading.window
+    }
+
     fn options(&self) -> Vec<(Choice, &str)> {
         let post = self.post.as_deref().map(|label| (Choice::Post, label));
         let rest = [
@@ -88,12 +108,12 @@ impl Review {
             Key::Esc | Key::No | Key::Char('n') => return Some(Choice::Keep),
             Key::Yes | Key::Char('y') if self.post.is_some() => self.on(0),
             Key::Digit(n) => self.on(usize::from(*n).wrapping_sub(1)),
-            Key::Up if self.at() > 0 => self.on(self.at().saturating_sub(1)),
-            Key::Up => self.reading.scroll = self.reading.scroll.saturating_sub(1),
-            Key::Down if !self.reading.seen_end => {
-                self.reading.scroll = self.reading.scroll.saturating_add(1)
-            }
+            Key::Up => self.on(self.at().saturating_sub(1)),
             Key::Down => self.on(self.at().saturating_add(1)),
+            Key::PageDown => self.reading.moved(true, self.reading.window),
+            Key::PageUp => self.reading.moved(false, self.reading.window),
+            Key::Wheel(down) => self.reading.moved(*down, 1),
+            Key::Char(' ') => self.reading.moved(true, self.reading.window),
             Key::Click(at) if *at == self.at() => return self.chosen(*at),
             Key::Click(at) => self.on(*at),
             // This box has no tabs, no typed words and no second answer;
@@ -174,6 +194,7 @@ impl Review {
         self.reading.scroll = self.reading.scroll.min(rows.len().saturating_sub(window));
         let end = self.reading.scroll.saturating_add(window).min(rows.len());
         self.reading.seen_end |= end == rows.len();
+        (self.reading.window, self.reading.total) = (window, rows.len());
         for row in rows.iter().take(end).skip(self.reading.scroll) {
             let lead = if row.wrapped { "┆ " } else { "  " };
             push(
@@ -186,7 +207,7 @@ impl Review {
             let from = self.reading.scroll.saturating_add(1);
             let rest = match self.reading.seen_end || self.post.is_none() {
                 true => String::new(),
-                false => ": ↓ shows the rest before you can post it".to_owned(),
+                false => ": PgDn shows the rest before you can post it".to_owned(),
             };
             let more = format!("rows {from}-{end} of {}{rest}", rows.len());
             for row in layout::wrap(&more, width, room.measure) {

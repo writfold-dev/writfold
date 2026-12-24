@@ -96,7 +96,9 @@ pub(crate) fn start(mut options: Options) -> io::Result<u8> {
         return roots::accept::ask(&root, &cwd);
     }
     let operator = options.prompt.is_none() && options.script.is_none();
-    if let Err(why) = pick_up(&mut options, &root, &cwd, operator) {
+    let picked =
+        attended(&options, operator).and_then(|()| pick_up(&mut options, &root, &cwd, operator));
+    if let Err(why) = picked {
         return Ok(refuse(&why));
     }
     let run = match start::run(options.run.clone(), &root, &cwd) {
@@ -112,11 +114,12 @@ pub(crate) fn start(mut options: Options) -> io::Result<u8> {
         || (options.script.is_none() && !options.once);
     if wants_model && options.prompt.is_none() {
         let tape = tape_of(&record, &replay, lenient).map_err(io::Error::other)?;
+        let asked = options.asked_mode();
         let model = standings::model(Some(&home), options.model_id);
         return live::interactive(
             root,
             run,
-            (model, options.session, !options.no_instructions),
+            (model, options.session, (!options.no_instructions, asked)),
             tape,
         );
     }
@@ -125,16 +128,7 @@ pub(crate) fn start(mut options: Options) -> io::Result<u8> {
         return refused(one_prompt(&options, root, run, prompt.clone(), tape));
     }
     if let Some(file) = &options.script {
-        let at = session::Where {
-            kb: root,
-            run,
-            cwd: env::current_dir()?,
-            session: options.session.clone().unwrap_or_else(fresh_session),
-            clock: None,
-            instructions: !options.no_instructions,
-        };
-        let ran = session::run(&at, file, &mut io::stdout().lock());
-        return refused(ran.map(|(code, _)| code));
+        return scripted(&options, root, run, file);
     }
     let project = Project {
         root,
@@ -195,6 +189,37 @@ fn refused(ran: io::Result<u8>) -> io::Result<u8> {
 }
 
 /// What the operator is told, and exit 2.
+/// Nothing looser than auto without a person at the terminal (#1298).
+fn attended(options: &Options, operator: bool) -> Result<(), String> {
+    use writfold_core::native::approval::Mode;
+    match options.asked_mode() {
+        Some(Mode::Flow | Mode::Open) if !operator => Err(
+            "flow and open need a person at the terminal: not with --prompt or --script".to_owned(),
+        ),
+        _ => Ok(()),
+    }
+}
+
+/// The session of a `--script` file.
+fn scripted(
+    options: &Options,
+    root: PathBuf,
+    run: String,
+    file: &std::path::Path,
+) -> io::Result<u8> {
+    let at = session::Where {
+        kb: root,
+        run,
+        cwd: env::current_dir()?,
+        session: options.session.clone().unwrap_or_else(fresh_session),
+        clock: None,
+        instructions: !options.no_instructions,
+        mode: options.asked_mode(),
+    };
+    let ran = session::run(&at, file, &mut io::stdout().lock());
+    refused(ran.map(|(code, _)| code))
+}
+
 fn refuse(why: &str) -> u8 {
     eprintln!("writfold: {why}");
     2
@@ -306,6 +331,7 @@ fn one_prompt(
         session: options.session.clone().unwrap_or_else(fresh_session),
         clock: None,
         instructions: !options.no_instructions,
+        mode: options.asked_mode(),
     };
     model.set_record(at.record());
     if slash::parse(&prompt) == Ok(slash::Command::Usage) {

@@ -49,6 +49,9 @@ impl Asking {
 impl Present {
     /// A key for whichever box is in front.
     pub(super) fn box_key(&mut self, key: decide::Key, scene: &Scene) -> Step {
+        if self.opening(scene) {
+            return self.open_box_key(&key);
+        }
         if self.offering(scene) {
             return self.offer_key(&key);
         }
@@ -107,7 +110,11 @@ impl Present {
             self.ask.hits.clear();
             self.surface.set_box(None);
             self.shared.set_box(false, false);
-            // The first start's box, then a report's.
+            // The box of open, the first start's, then a report's.
+            let open = self.paint_open_box(room);
+            if open > 0 {
+                return Ok(open);
+            }
             let offered = self.paint_offer(room, size);
             return Ok(if offered > 0 {
                 offered
@@ -142,6 +149,7 @@ impl Present {
         let done = boxed.drafts.iter().all(|draft| draft.sent());
         let keys = boxed.armed() && !done;
         self.shared.set_box(keys, boxed.typing(&scene.asks));
+        self.shared.set_long(boxed.long());
         if keys {
             self.shared.unhush();
         }

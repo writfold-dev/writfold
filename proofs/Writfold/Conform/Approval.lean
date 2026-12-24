@@ -19,8 +19,10 @@ open writfold_core
 namespace Writfold.Core.Conform
 
 def approvalModeOf : native.approval.Mode → Calculus.Approval.Mode
-  | .Auto => .auto
   | .Confirm => .confirm
+  | .Auto => .auto
+  | .Flow => .flow
+  | .Open => .open
 
 def approvalClassOf : native.approval.Class → Calculus.Approval.Class
   | .Observe => .observe
@@ -28,6 +30,7 @@ def approvalClassOf : native.approval.Class → Calculus.Approval.Class
   | .Commit => .commit
   | .Reach => .reach
   | .Outside => .outside
+  | .Guarded => .guarded
 
 def approvalStandingOf : native.approval.Standing → Calculus.Approval.Standing
   | .Held => .held
@@ -50,11 +53,11 @@ def approvalOwedOf : native.approval.Owed → Calculus.Approval.Owed
 
 theorem approvalModeOf_onto (m : Calculus.Approval.Mode) : ∃ r, approvalModeOf r = m := by
   cases m
-  exacts [⟨.Auto, rfl⟩, ⟨.Confirm, rfl⟩]
+  exacts [⟨.Confirm, rfl⟩, ⟨.Auto, rfl⟩, ⟨.Flow, rfl⟩, ⟨.Open, rfl⟩]
 
 theorem approvalClassOf_onto (c : Calculus.Approval.Class) : ∃ r, approvalClassOf r = c := by
   cases c
-  exacts [⟨.Observe, rfl⟩, ⟨.Change, rfl⟩, ⟨.Commit, rfl⟩, ⟨.Reach, rfl⟩, ⟨.Outside, rfl⟩]
+  exacts [⟨.Observe, rfl⟩, ⟨.Change, rfl⟩, ⟨.Commit, rfl⟩, ⟨.Reach, rfl⟩, ⟨.Outside, rfl⟩, ⟨.Guarded, rfl⟩]
 
 theorem approvalStandingOf_onto (s : Calculus.Approval.Standing) :
     ∃ r, approvalStandingOf r = s := by
@@ -73,17 +76,27 @@ theorem approvalOwedOf_onto (a : Calculus.Approval.Owed) : ∃ r, approvalOwedOf
   cases a
   exacts [⟨.Clear, rfl⟩, ⟨.Owing, rfl⟩, ⟨.Passed, rfl⟩]
 
-/-- The effective standing, for every mode, class and declared standing. -/
+/-- A sandboxed mode's word where no file says one. -/
+@[step]
+theorem approval_unsaid_implements (m : native.approval.Mode) (c : native.approval.Class) :
+    native.approval.unsaid m c ⦃ r =>
+      approvalStandingOf r = Calculus.Approval.unsaid (approvalModeOf m) (approvalClassOf c) ⦄ := by
+  unfold native.approval.unsaid
+  cases m <;> cases c <;>
+    simp [WP.spec_ok, approvalStandingOf, approvalModeOf, approvalClassOf,
+      Calculus.Approval.unsaid]
+
+/-- The effective standing, for every mode, class and word of the files. -/
 @[step]
 theorem approval_standing_implements (m : native.approval.Mode) (c : native.approval.Class)
-    (s : native.approval.Standing) :
+    (s : Option native.approval.Standing) :
     native.approval.standing m c s ⦃ r =>
       approvalStandingOf r = Calculus.Approval.standing (approvalModeOf m) (approvalClassOf c)
-        (approvalStandingOf s) ⦄ := by
+        (s.map approvalStandingOf) ⦄ := by
   unfold native.approval.standing
-  cases m <;> cases c <;> cases s <;>
+  rcases s with _ | s <;> (try cases s) <;> cases m <;> cases c <;>
     simp [WP.spec_ok, approvalStandingOf, approvalModeOf, approvalClassOf,
-      Calculus.Approval.standing]
+      Calculus.Approval.standing, Calculus.Approval.unsaid, native.approval.unsaid]
 
 /-- The standing when a project and the operator each say one. -/
 @[step]
@@ -94,6 +107,17 @@ theorem approval_effective_implements (p o : native.approval.Standing) :
   unfold native.approval.effective
   cases p <;> cases o <;>
     simp [WP.spec_ok, approvalStandingOf, Calculus.Approval.effective, Calculus.Approval.Standing.rank]
+
+/-- What the files say of an effect. -/
+@[step]
+theorem approval_worded_implements (p o : Option native.approval.Standing) :
+    native.approval.worded p o ⦃ r =>
+      r.map approvalStandingOf = Calculus.Approval.worded (p.map approvalStandingOf)
+        (o.map approvalStandingOf) ⦄ := by
+  unfold native.approval.worded
+  rcases p with _ | p <;> (try cases p) <;> rcases o with _ | o <;> (try cases o) <;>
+    simp [WP.spec_ok, approvalStandingOf, Calculus.Approval.worded, native.approval.effective,
+      Calculus.Approval.effective, Calculus.Approval.Standing.rank]
 
 /-- Whether a project file may declare a standing. -/
 @[step]
