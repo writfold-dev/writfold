@@ -8,6 +8,10 @@ This page is for someone pinned to one release who wants to upgrade on purpose. 
 
 A line marked **fix** changed an answer that was wrong; anything depending on the old answer was depending on the fault.
 
+## v0.6.0-dev.90.4
+
+- **A refresh of a changed file writes far less.** The references of the file that are unchanged, or only moved, are no longer all removed and added again ([#1247](https://github.com/writfold-dev/writfold/issues/1247)). Answers are the same.
+
 ## v0.6.0-dev.90.2
 
 The second small release for KBs that are large or that many agents share. A change to a large file no longer keeps the other agents waiting while the index is refreshed, `kb check` no longer rebuilds the index, and `kb find` and `kb why` read much less of it.

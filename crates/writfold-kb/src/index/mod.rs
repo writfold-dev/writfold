@@ -11,6 +11,7 @@ pub mod derive;
 mod partial;
 pub mod query;
 mod refresh;
+pub mod refs;
 pub mod schema;
 pub mod search;
 mod swap;

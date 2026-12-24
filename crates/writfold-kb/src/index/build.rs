@@ -42,7 +42,7 @@ pub fn build(
     tx.commit()
 }
 
-/// Remove every Phase A row of `path`.
+/// Remove the Phase A rows of `path`, those of `refs` aside.
 pub fn delete_file(tx: &Transaction<'_>, path: &str) -> rusqlite::Result<()> {
     for sql in DELETE_FILE {
         tx.prepare_cached(sql)?.execute([path])?;
@@ -88,8 +88,9 @@ pub fn insert_file(tx: &Transaction<'_>, input: Input) -> rusqlite::Result<()> {
             &error,
             &heading,
         ))?;
-    if status == "ok" {
-        insert_facts(tx, &path, facts)?;
+    match status {
+        "ok" => insert_facts(tx, &path, facts)?,
+        _ => super::refs::replace(tx, &path, &[])?,
     }
     Ok(())
 }
@@ -107,12 +108,7 @@ fn insert_facts(tx: &Transaction<'_>, path: &str, facts: Facts) -> rusqlite::Res
                 .execute((&path, &alias, &origin))?;
         }
     }
-    for (ord, r) in facts.references.iter().enumerate() {
-        tx.prepare_cached("INSERT INTO refs VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)")?
-            .execute((
-                &path, &r.line, &ord, &r.src, &r.rel, &r.token, &r.origin, &r.status, &r.cite,
-            ))?;
-    }
+    super::refs::replace(tx, path, &facts.references)?;
     for (ord, section) in facts.sections.iter().enumerate() {
         tx.prepare_cached("INSERT INTO sections VALUES (?1, ?2, ?3, ?4, ?5)")?
             .execute((&path, &ord, &section.name, &section.first, &section.last))?;

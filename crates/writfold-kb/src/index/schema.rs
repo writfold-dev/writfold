@@ -99,8 +99,9 @@ pub fn ddl(full_text: bool) -> String {
     [TABLES, text, ACCESS].concat()
 }
 
-/// Phase A rows of one file, deleted before it is re-derived.
-pub const DELETE_FILE: [&str; 9] = [
+/// Phase A rows of one file, deleted before it is re-derived; those of `refs`
+/// are written where they differ ([`super::refs::replace`]).
+pub const DELETE_FILE: [&str; 8] = [
     "DELETE FROM fts WHERE rowid = (SELECT row FROM text_rows WHERE path = ?1)",
     "DELETE FROM tri WHERE rowid = (SELECT row FROM text_rows WHERE path = ?1)",
     "DELETE FROM text_rows WHERE path = ?1",
@@ -109,7 +110,6 @@ pub const DELETE_FILE: [&str; 9] = [
     "DELETE FROM claim_aliases WHERE path = ?1",
     "DELETE FROM sections WHERE path = ?1",
     "DELETE FROM citations WHERE path = ?1",
-    "DELETE FROM refs WHERE path = ?1",
 ];
 
 /// Phase B, before project synthesis: each claimed ID goes to the first
