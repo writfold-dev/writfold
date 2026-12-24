@@ -28,7 +28,6 @@ use super::retain::{Retained, agent_of, call_of};
 pub use bound::form;
 pub use pins::Pins;
 use std::path::{Path, PathBuf};
-use std::process::Command;
 use writfold_core::extent::Lines;
 use writfold_core::native::receipt::{Cover, cover};
 use writfold_harness::event::left_of;
@@ -51,12 +50,20 @@ pub struct Read {
 /// is taken literally (no pathspec magic), and an ignored file is listed,
 /// so only a file the commit holds at these bytes is pinned to it.
 pub(crate) fn pinned_at(tree: &Path, path: &str) -> String {
+    pinned_if(writfold_runtime::git::host::reads_safely(tree), tree, path)
+}
+
+/// [`pinned_at`] for a caller that asked once, for all its files, whether
+/// reading the tree runs no program from it.
+pub(crate) fn pinned_if(safe: bool, tree: &Path, path: &str) -> String {
+    if !safe {
+        return "worktree".to_owned();
+    }
     let git = |args: &[&str]| {
-        Command::new("git")
-            .arg("--no-optional-locks")
-            .arg("--literal-pathspecs")
-            .arg("-C")
-            .arg(tree)
+        writfold_runtime::git::host::command(tree)
+            .ok()?
+            .args(["--no-optional-locks", "--literal-pathspecs"])
+            .args(["-c", "core.fsmonitor=false"])
             .args(args)
             .output()
             .ok()

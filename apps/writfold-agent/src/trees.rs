@@ -8,10 +8,10 @@
 //! removing the worktree and the Git plumbing are tested, not proved.
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
-use std::process::Command;
 use std::sync::{Arc, Mutex};
 use writfold_core::native::fleet::{self, Adopt};
 use writfold_harness::id::AgentId;
+use writfold_runtime::git::host;
 
 /// What a child's tree came to when its turn ended.
 #[derive(Clone, Debug, Default)]
@@ -48,10 +48,10 @@ struct Inner {
 pub struct Trees(Arc<Mutex<Inner>>);
 
 fn git(dir: &Path, args: &[&str]) -> Result<String, String> {
-    let out = Command::new("git")
-        .arg("-C")
-        .arg(dir)
+    let out = host::command(dir)?
         .args([
+            "-c",
+            "core.fsmonitor=false",
             "-c",
             "core.hooksPath=/dev/null",
             "-c",
@@ -125,10 +125,9 @@ fn snapshot(main: &Path) -> Result<(String, String), String> {
 
 /// `git` with a temporary index in place of the real one.
 fn indexed(dir: &Path, index: &str, args: &[&str]) -> Result<String, String> {
-    let out = Command::new("git")
-        .arg("-C")
-        .arg(dir)
+    let out = host::command(dir)?
         .env("GIT_INDEX_FILE", index)
+        .args(["-c", "core.fsmonitor=false"])
         .args(["-c", "core.hooksPath=/dev/null"])
         .args(args)
         .output()
@@ -315,15 +314,13 @@ impl Trees {
                 );
             }
         }
-        let patch = Command::new("git")
-            .arg("-C")
-            .arg(&path)
+        let patch = host::command(&path)?
+            .args(["-c", "core.fsmonitor=false"])
             .args(["diff", "--binary", &base, &commit])
             .output()
             .map_err(|why| why.to_string())?;
-        let mut apply = Command::new("git")
-            .arg("-C")
-            .arg(main)
+        let mut apply = host::command(main)?
+            .args(["-c", "core.fsmonitor=false"])
             .args(["apply", "--whitespace=nowarn"])
             .stdin(std::process::Stdio::piped())
             .stderr(std::process::Stdio::piped())

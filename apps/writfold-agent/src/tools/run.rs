@@ -232,6 +232,12 @@ impl Tool for Run {
             self.known.digests.before(&tree, &before);
         }
         let stop = self.stops.flag(call.id, call.agent);
+        // What can write where while this runs, or that it is outside and
+        // what it makes is the operator's (`writfold_runtime::git::host`).
+        let outside = open.then(writfold_runtime::git::host::outside);
+        let writable = write.then_some(&tree).into_iter().chain(&more.write);
+        let writable: Vec<_> = writable.cloned().collect();
+        let writing = (!open).then(|| writfold_runtime::git::host::writing(&writable));
         let command = launch(
             (open, write, network),
             (&tree, &kb, program),
@@ -245,6 +251,7 @@ impl Tool for Run {
             progress,
         );
         self.stops.done(call.id);
+        drop((writing, outside));
         let mounts = blame::Mounts {
             tree: &tree,
             kb: &kb,

@@ -82,8 +82,8 @@ pub(crate) fn top_level(cwd: &Path) -> Option<PathBuf> {
 
 /// One line of what Git says of `cwd`, if it says anything.
 fn git(cwd: &Path, args: &[&str]) -> Option<String> {
-    let mut command = Command::new("git");
-    command.arg("--no-optional-locks").arg("-C").arg(cwd);
+    let mut command = writfold_runtime::git::host::command(cwd).ok()?;
+    command.args(["--no-optional-locks", "-c", "core.fsmonitor=false"]);
     let out = command.args(args).output().ok()?;
     let said = String::from_utf8_lossy(&out.stdout).trim().to_owned();
     (out.status.success() && !said.is_empty()).then_some(said)

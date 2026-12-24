@@ -22,7 +22,9 @@ pub use adopt::Adopt;
 pub use deliver::{Deliver, Publish, Where as Delivering};
 pub use edit::Edit;
 pub use kb::Kb;
+#[cfg(test)]
 pub(crate) use read::pinned_at;
+pub(crate) use read::pinned_if;
 pub use read::{Pins, Read};
 pub use report::Report;
 pub use retain::Retained;
@@ -131,4 +133,17 @@ impl Tools for CoreTools {
     fn seal(&self, agent: writfold_harness::id::AgentId) -> String {
         self.trees.seal(agent)
     }
+}
+
+#[cfg(test)]
+pub(crate) fn ignored_folders(
+    tree: &std::path::Path,
+    kb: &std::path::Path,
+) -> Option<std::collections::BTreeSet<std::path::PathBuf>> {
+    ignored::folders(tree, kb)
+}
+
+#[cfg(test)]
+pub(crate) fn ignored_rows(tree: &std::path::Path) -> Option<Vec<Vec<u8>>> {
+    ignored::rows(tree, &|| false)
 }
