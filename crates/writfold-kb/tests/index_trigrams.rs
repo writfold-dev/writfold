@@ -8,7 +8,10 @@ mod support;
 use planted::{check, clean, old_check_finds, open, other_trigrams, planted_world, verify};
 use rusqlite::{Connection, OptionalExtension};
 use std::path::Path;
-use support::TestResult;
+use support::{TestResult, World};
+use writfold_kb::Verb;
+use writfold_kb::index::grams;
+use writfold_kb::verbs::find::Filter;
 
 /// The `rowid` of a `tri_data` row: a leaf page, or a doclist-index page.
 fn page(conn: &Connection, doclist_index: i64) -> TestResult<i64> {
@@ -76,7 +79,7 @@ fn small_pages(file: &Path) -> TestResult {
         .collect::<rusqlite::Result<_>>()?;
     for (row, id, title, body) in files {
         let title = title.unwrap_or_default();
-        let grams = writfold_kb::index::grams::words(&[&id, &title, &body]);
+        let grams = grams::words(&[&id, &title, &body]);
         tx.execute(
             "INSERT INTO tri(rowid, grams) VALUES (?1, ?2)",
             (row, grams),
@@ -150,9 +153,16 @@ fn a_refresh_leaves_no_row_of_the_old_text() -> TestResult {
     let only = "zqxjvkpw";
     std::fs::write(notes.join("note-001.md"), format!("# {only}\n"))?;
     std::fs::write(notes.join("note-002.md"), format!("# Two {only}\n"))?;
+    // A NUL in a body: the words to remove are those of the whole text,
+    // past where a search stops reading it.
+    let nul = format!("# Nul\n\nbefore\0after {only}\n");
+    std::fs::write(notes.join("note-005.md"), &nul)?;
+    std::fs::write(notes.join("note-006.md"), &nul)?;
     check(&w)?;
     std::fs::write(notes.join("note-001.md"), "# Edited\n")?;
     std::fs::remove_file(notes.join("note-002.md"))?;
+    std::fs::write(notes.join("note-005.md"), "# Nul\n\nbefore\0changed\n")?;
+    std::fs::remove_file(notes.join("note-006.md"))?;
     check(&w)?;
     std::fs::write(notes.join("note-003.md"), "")?;
     std::fs::rename(notes.join("note-004.md"), notes.join("renamed.md"))?;
@@ -170,7 +180,7 @@ fn a_refresh_leaves_no_row_of_the_old_text() -> TestResult {
         count("SELECT count(*) FROM tri_docsize WHERE id NOT IN (SELECT row FROM names)")?,
         0
     );
-    let gone = writfold_kb::index::grams::expression(only).ok_or("no expression")?;
+    let gone = grams::expression(only).ok_or("no expression")?;
     let found: i64 =
         conn.query_row("SELECT count(*) FROM tri WHERE tri MATCH ?1", [gone], |r| {
             r.get(0)
@@ -179,5 +189,110 @@ fn a_refresh_leaves_no_row_of_the_old_text() -> TestResult {
     drop(conn);
     let text = clean(&w, "after several refreshes")?;
     assert!(text.contains("check trigram-index [equal]"), "{text}");
+    Ok(())
+}
+
+/// What a delete given one word too few leaves, planted on the file at
+/// `name`: its rows gone, and that word still an entry of its rowid. The
+/// file is then removed. Returns the rowid.
+fn short_delete(w: &World, index: &Path, name: &str, left: &str) -> TestResult<i64> {
+    let path = format!("harbor/planted/{name}");
+    let conn = open(index)?;
+    let (row, id, title, body): (i64, String, Option<String>, String) = conn.query_row(
+        "SELECT n.row, n.id, n.title, f.c3 FROM names n JOIN fts_content f ON f.id = n.row \
+         WHERE n.path = ?1",
+        [&path],
+        |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?)),
+    )?;
+    let had = grams::words(&[&id, &title.unwrap_or_default(), &body]);
+    let word = grams::words(&[left]);
+    assert!(had.contains(&word), "{had}");
+    conn.execute(
+        "INSERT INTO tri(tri, rowid, grams) VALUES ('delete', ?1, ?2)",
+        (row, had.replace(&word, "")),
+    )?;
+    conn.execute("DELETE FROM fts WHERE rowid = ?1", [row])?;
+    conn.execute("DELETE FROM names WHERE row = ?1", [row])?;
+    conn.execute("DELETE FROM files WHERE path = ?1", [&path])?;
+    conn.execute("DELETE FROM sections WHERE path = ?1", [&path])?;
+    std::fs::remove_file(w.kb.join(&path))?;
+    Ok(row)
+}
+
+fn found(w: &World, text: &str) -> TestResult<(String, u8)> {
+    w.run(&w.request(Verb::Find {
+        text: text.into(),
+        filter: Filter::default(),
+        signatures: false,
+    }))
+}
+
+/// A word left on a rowid no file has: verify says so, and a search that
+/// meets it takes the index for damaged and rebuilds it.
+#[test]
+fn a_word_left_on_a_row_of_no_file_is_damage() -> TestResult {
+    let (w, file) = planted_world()?;
+    std::fs::write(w.kb.join("harbor/planted/note-001.md"), "# One\n\nqzj\n")?;
+    check(&w)?;
+    short_delete(&w, &file, "note-001.md", "qzj")?;
+    check(&w)?;
+    let good = std::fs::read(&file)?;
+    let (text, exit) = verify(&w)?;
+    assert_eq!(exit, 1, "{text}");
+    assert!(text.contains("check trigram-index [differs]"), "{text}");
+    std::fs::write(&file, &good)?;
+    let (text, _) = found(&w, "qzj")?;
+    assert!(text.contains("index=rebuilt"), "{text}");
+    clean(&w, "rebuilt by the search")?;
+    Ok(())
+}
+
+/// The same word on a rowid that another file then takes only names a
+/// candidate, which its stored text rejects.
+#[test]
+fn a_word_left_on_a_row_used_again_is_rejected_by_the_text() -> TestResult {
+    let (w, file) = planted_world()?;
+    std::fs::write(w.kb.join("harbor/planted/zz-last.md"), "# Last\n\nqzj\n")?;
+    check(&w)?;
+    let row = short_delete(&w, &file, "zz-last.md", "qzj")?;
+    check(&w)?;
+    std::fs::write(w.kb.join("harbor/planted/zz-next.md"), "# Next\n")?;
+    check(&w)?;
+    let reused: i64 = open(&file)?.query_row(
+        "SELECT row FROM names WHERE path = 'harbor/planted/zz-next.md'",
+        [],
+        |r| r.get(0),
+    )?;
+    assert_eq!(reused, row);
+    let (text, _) = found(&w, "qzj")?;
+    assert!(
+        !text.contains("index=rebuilt") && !text.contains("zz-next"),
+        "{text}"
+    );
+    let (text, exit) = verify(&w)?;
+    assert_eq!(exit, 1, "{text}");
+    assert!(text.contains("check trigram-index [differs]"), "{text}");
+    Ok(())
+}
+
+/// Counted work (#1235, test 10): the pages of the index file a refresh
+/// writes after one line is appended to one file.
+#[test]
+fn a_refresh_after_one_appended_line_writes_few_pages() -> TestResult {
+    let (w, file) = planted_world()?;
+    let note = w.kb.join("harbor/planted/note-001.md");
+    let before = std::fs::read(&file)?;
+    let mut text = std::fs::read_to_string(&note)?;
+    text.push_str("one more line\n");
+    std::fs::write(&note, text)?;
+    let (answer, _) = w.run(&w.request(Verb::IndexStatus))?;
+    assert!(answer.contains("index=refreshed:1"), "{answer}");
+    let after = std::fs::read(&file)?;
+    let written = (after.chunks(4096).enumerate())
+        .filter(|(n, page)| before.chunks(4096).nth(*n) != Some(*page))
+        .count();
+    let pages = after.len() / 4096;
+    println!("written={written} of {pages}");
+    assert!(written <= 48, "{written} of {pages}");
     Ok(())
 }

@@ -118,7 +118,7 @@ fn alike(
     Ok(got.len())
 }
 
-/// Every seventh part of `text` from one character boundary to another, as
+/// Every part of `text` from one character boundary to another, as
 /// it is and in both ASCII cases.
 fn parts(text: &str) -> Vec<String> {
     let at: Vec<usize> = (text.char_indices().map(|(i, _)| i))

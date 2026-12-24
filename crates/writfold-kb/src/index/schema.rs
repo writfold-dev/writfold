@@ -61,6 +61,9 @@ CREATE INDEX edges_dst ON edges(dst, src, rel, origin, prov_path, prov_line);
 CREATE INDEX edges_prov ON edges(prov_path);
 -- A key change finds the files whose tokens now resolve differently (#65).
 CREATE INDEX refs_token ON refs(token);
+-- The few references that are not mentions, so that `index status` counts
+-- the unresolved ones without reading the mentions (#1259).
+CREATE INDEX refs_authored ON refs(path, line, src, rel, origin) WHERE origin <> 'mention';
 ";
 
 /// The full-text tables, as a rebuild and the live index hold them.

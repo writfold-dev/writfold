@@ -1,4 +1,5 @@
 //! `find`'s ranked rows, edit distances and typo candidates.
+mod counted;
 mod ranked;
 mod rows;
 mod substring;

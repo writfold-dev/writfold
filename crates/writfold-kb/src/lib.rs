@@ -117,7 +117,27 @@ pub fn run_as(request: &Request, session: Option<&str>) -> Result<Output> {
         None => None,
     };
     let rebuild = matches!(request.verb, Verb::IndexRebuild);
-    let session = Session::open(&ws, tool.as_ref(), rebuild, now)?;
+    let found = indexed(&ws, request, tool.as_ref(), (rebuild, now));
+    // A read that meets damage the open did not (a matched row that is not
+    // stored) rebuilds the index and is asked once more. Check and verify
+    // are left to say what they found.
+    let reports = matches!(request.verb, Verb::IndexCheck | Verb::IndexVerify);
+    match found {
+        Err(error) if !rebuild && !reports && index::busy::damaged(&error) => {
+            indexed(&ws, request, tool.as_ref(), (true, now))
+        }
+        found => found,
+    }
+}
+
+/// Open the index, rebuilding it when `open.0` is set, answer and render.
+fn indexed(
+    ws: &workspace::Workspace,
+    request: &Request,
+    tool: Option<&workspace::GitTool>,
+    (rebuild, now): (bool, i64),
+) -> Result<Output> {
+    let session = Session::open(ws, tool, rebuild, now)?;
     if let Verb::Repos {
         need_blobs: true, ..
     } = request.verb

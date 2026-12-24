@@ -127,29 +127,20 @@ fn runs_not_indexed(session: &Session<'_>, answer: &mut Answer) -> Result<()> {
     Ok(())
 }
 
+/// The edges that are authored or derived, and the mentions, in one pass.
+const EDGES: &str = "SELECT COUNT(*) FILTER (WHERE origin <> 'mention'), \
+                     COUNT(*) FILTER (WHERE origin = 'mention') FROM edges";
+
+/// References other than mentions that no edge came of, read from the index
+/// that holds them alone (#1259).
+const UNRESOLVED: &str = "SELECT COUNT(*) FROM refs INDEXED BY refs_authored \
+    WHERE origin <> 'mention' AND NOT EXISTS (SELECT 1 FROM edges e \
+    WHERE e.prov_path = refs.path AND e.prov_line = refs.line AND e.src = refs.src \
+    AND e.rel = refs.rel)";
+
 /// The `count:` lines of `index status`.
 fn counts(session: &Session<'_>, head: &mut Row) -> Result<()> {
-    for (label, sql) in [
-        ("files", "SELECT COUNT(*) FROM files"),
-        (
-            "citations",
-            "SELECT COUNT(*) FROM citations WHERE illustrative = 0",
-        ),
-        (
-            "edges",
-            "SELECT COUNT(*) FROM edges WHERE origin <> 'mention'",
-        ),
-        (
-            "mentions",
-            "SELECT COUNT(*) FROM edges WHERE origin = 'mention'",
-        ),
-        (
-            "unresolved",
-            "SELECT COUNT(*) FROM refs WHERE origin <> 'mention' AND NOT EXISTS (SELECT 1 FROM edges e WHERE e.prov_path = refs.path AND e.prov_line = refs.line AND e.src = refs.src AND e.rel = refs.rel)",
-        ),
-        ("cached-verdicts", "SELECT COUNT(*) FROM cite_checks"),
-    ] {
-        let count: usize = session.conn.query_row(sql, [], |r| r.get(0))?;
+    for (label, count) in counted(&session.conn)? {
         head.more.push(More {
             label: "count",
             text: format!("{label}={count}"),
@@ -157,6 +148,22 @@ fn counts(session: &Session<'_>, head: &mut Row) -> Result<()> {
         });
     }
     Ok(())
+}
+
+fn counted(index: &Connection) -> Result<[(&'static str, usize); 6]> {
+    let one = |sql: &str| index.query_row(sql, [], |r| r.get::<_, usize>(0));
+    let (edges, mentions) = index.query_row(EDGES, [], |r| Ok((r.get(0)?, r.get(1)?)))?;
+    Ok([
+        ("files", one("SELECT COUNT(*) FROM files")?),
+        (
+            "citations",
+            one("SELECT COUNT(*) FROM citations WHERE illustrative = 0")?,
+        ),
+        ("edges", edges),
+        ("mentions", mentions),
+        ("unresolved", one(UNRESOLVED)?),
+        ("cached-verdicts", one("SELECT COUNT(*) FROM cite_checks")?),
+    ])
 }
 
 /// The graph work of the last in-place refresh (#59), when there was one
@@ -436,5 +443,7 @@ fn framed(
     session.emit(answer, &frame)
 }
 
+#[cfg(test)]
+mod count_tests;
 #[cfg(test)]
 mod outside_tests;
