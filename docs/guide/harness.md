@@ -532,26 +532,78 @@ The deny list is a `writfold-deny/1` file with `audience = "report"` and `rules 
 
 ## Modes and the two harness files
 
-How much the operator is asked is a mode. **Auto** is the default: what a
-standing holds proceeds, and nothing else does. **Confirm** also asks before
-every change. `Shift+Tab` switches between them; the status line names the
-mode when it is not auto, and the switch is journaled, so a resumed session
-keeps it. A mode can only add questions.
+How much you are asked is a **mode**. The status line names it first, with
+what it asks.
 
-| Call | Auto | Confirm |
+| Status line | What it means |
+| --- | --- |
+| `confirm · asks before every change` | every edit and every writing command is asked |
+| `auto · asks beyond the work tree` | the default: what a standing holds proceeds |
+| `flow · asks to leave the sandbox` | for now it asks what `auto` asks; fewer questions follow |
+| `OPEN · no sandbox · nothing is asked` | commands run as you, with no sandbox |
+
+`Shift+Tab` goes confirm, auto, flow and round; `/mode NAME` and
+`writfold --mode NAME` name one. A switch is journaled, answers no waiting
+request and stops no running call: the next call is judged in the new mode. A
+resume keeps confirm, auto and flow.
+
+| Call | confirm | auto and flow |
 | --- | --- | --- |
 | Reading, `kb`, skills, mail, `ask` | held | held |
 | A contained `run` that does not ask to write: the work tree is read-only for it | held | held |
-| An edit, or a contained `run` with `write` | held | asks |
+| An edit, or a contained `run` with `write` | asks | held |
 | `run` with `network` | asks | asks |
 | `run` with a folder outside the work tree | asks | asks |
 | Delivery check, publishing | asks | asks |
 | Posting a report draft ([`report`](#how-much-you-are-asked)) | asks | asks |
-| `run` with `outside` (no sandbox) | asks, never held | asks |
+| `run` with `outside` (no sandbox) | asks | asks, never held |
 
-A rule's deny is never a question, in either mode. With no operator (a
-script or a pipe) a question is a refusal, and its `next:` line says
-`none without an operator`.
+### Open
+
+In **open** there is no sandbox and no question: every command runs as you,
+with your files, the network and your sign-ins. **No way back:** changes to
+files stay, what was sent stays sent, and rewind takes back the conversation
+only. A command there can push by itself, so publishing is not asked either.
+Still refused: what a rule denies, what a harness file turns `off`, a command
+under `[outside] never`, and `edit` or `create` in the reserved places. A child
+that may not write or has no network stays contained.
+
+Only you can turn it on, in one of three ways:
+
+- `writfold --open` starts in it, and puts it into `Shift+Tab` for that run.
+- `/mode open` shows a box that says what open means. It starts on No. **Yes,
+  for this session** turns it on and makes it a fourth stop of `Shift+Tab`
+  until the session ends.
+- **Yes, and keep it in Shift+Tab from now on** also writes
+  `[mode] open_in_cycle = true` into your own file.
+
+No model, tool, child, project file or message can turn it on. A resume starts
+in auto and says `was open; now auto`. It is refused where a ceiling is lower,
+and with `--prompt` or `--script`. While it is on, the status line stands on
+the warning colour and the prompt's frame names it; without colour the words
+stand in square brackets.
+
+### Modes in the files
+
+Your own file, `~/.config/writfold/harness.toml`:
+
+```toml
+[mode]
+start = "flow"          # confirm | auto | flow; "open" starts in auto
+open_in_cycle = true    # written by the box's "keep it"
+
+[[mode.under]]          # a ceiling for sessions below a folder
+path = "~/clients"
+most = "auto"
+```
+
+A project's file may only set a ceiling, `[mode] most = "auto"`. A project
+file with another key of these refuses the session start.
+
+With no operator (a script or a pipe) a session is never looser than auto, a
+question is a refusal, and its `next:` line says `none without an operator`.
+
+A rule's deny is never a question, in any mode.
 
 A session approval is of one of two kinds. The network and `outside` are
 approved by a command prefix of at least two words, for one plain argv.
@@ -949,7 +1001,7 @@ A session that cannot be opened is listed with the reason: it is open in another
 
 The conversation, the mode and the model you chose come back. Session approvals do not. If the branch, `HEAD` or the policy changed while the session was closed, the start says so, and the model is told to read files again.
 
-`/resume` and `/new` end the session you are in first, as leaving does, and wait for no turn: while one runs, press Esc, then try again. `/new` keeps the model in use and confirm mode.
+`/resume` and `/new` end the session you are in first, as leaving does, and wait for no turn: while one runs, press Esc, then try again. `/new` keeps the model in use and confirm mode; it does not carry open.
 
 ### The status box
 
