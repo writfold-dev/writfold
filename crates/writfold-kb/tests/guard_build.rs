@@ -223,17 +223,18 @@ fn a_busy_index_is_no_reason_to_let_the_command_through() -> TestResult {
         "{reason}"
     );
     assert!(!reason.contains("10000 ms"), "{reason}");
-    // Two seconds, and not the ten of a command, which is the hook's own
-    // timeout: a hook that times out lets the call through (#1270).
-    assert!(began.elapsed() < Duration::from_secs(5), "the hook waited");
+    // The hook's five seconds for its work, and not the ten of a command,
+    // which is the hook's own timeout: a hook that times out lets the
+    // call through (#1270, #1272).
+    assert!(began.elapsed() < Duration::from_secs(8), "the hook waited");
     drop(writer);
     assert_eq!(index_files(&w)?.len(), 1, "the guard rebuilt");
     Ok(())
 }
 
 /// Another process keeps the index through a whole call of the hook, a
-/// call in four directories under two rules: the hook waits its two
-/// seconds once and refuses (#1270). The harness would let the call
+/// call in four directories under two rules: the hook waits its five
+/// seconds once and refuses (#1270, #1272). The harness would let the call
 /// through at ten. That every wait of a hook comes out of the one is
 /// tested where the wait is kept (`index::wait`).
 #[test]
@@ -262,11 +263,11 @@ fn the_waits_of_one_guard_hook_are_bounded_together() -> TestResult {
     assert!(reason.contains("its index is busy"), "{reason}");
     println!("the hook took {took:?}");
     assert!(
-        took >= Duration::from_millis(1500),
+        took >= Duration::from_millis(4500),
         "it did not wait: {took:?}"
     );
     assert!(
-        took < Duration::from_secs(5),
+        took < Duration::from_secs(8),
         "more than one wait: {took:?}"
     );
     Ok(())
