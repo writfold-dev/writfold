@@ -11,7 +11,7 @@ description: "Get a second opinion from a model that Claude Code cannot run, thr
 
 Ask your user once in the task, and wait for a yes. Say that the call:
 
-- sends text of this project to the model's provider,
+- sends text of this project and of their KB to the model's provider,
 - spends their API key or their plan.
 
 The turn only reads. **Never add `--write`**, and use no option that is not shown here.
@@ -36,11 +36,11 @@ The first asks, the second goes on with the same session, the third prints what 
 
 - Say in the prompt what to read: file names, or the Git command. Do not paste a large diff into the line.
 - Always name your session. A bare `--resume` can take another program's.
-- A turn can take minutes: allow it fifteen before you give up.
+- A turn can take many minutes, longer than a command in the foreground may run: start it in the background and wait for it to end.
 
 ## The result
 
-Standard output holds one row for each call the model made, its words, and a line `status:`. The answer is its words above that line.
+Standard output holds one row for each call the model made, its words, and a line `status:`. The answer is its words above that line. A turn that goes on with a session prints the earlier conversation first: the new answer is after the last line that begins with `❯`.
 
 | Exit code | Means |
 |---|---|

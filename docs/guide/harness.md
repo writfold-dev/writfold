@@ -55,12 +55,13 @@ writfold --session review-retry-1 --prompt /usage
 
 - **A session.** Without `--session` each turn is a new session, and its ID is
   not printed. To go on, name it yourself: letters, digits, `-`, `_` and `.`,
-  at most 128. Take a new name for each subject, since a name used before goes
+  at most 128, not starting with a dot. Take a new name for each subject, since a name used before goes
   on with that session. `--resume` with no name takes the last session no
   person opened, which may be another program's.
 - **The answer** is on standard output, not set apart yet: one row for each
   call, the model's words, and a line `status:`. A turn that goes on with a
-  session first says `resumed`.
+  session first says `resumed` and prints the conversation so far: the new
+  answer is after the last line that begins with `❯`, which is your prompt.
 - **The third command** prints what the session used. It sends nothing.
 
 | Exit code | Means |
@@ -101,6 +102,8 @@ the turn is granted, not a request in the prompt:
 A turn has at most 100 model requests and no limit of time: set one of your own.
 It uses your sign-in (your API key or your ChatGPT plan), and what the model
 reads goes to the provider. It joins the run that is current in the work tree.
+It reads your KB (`~/kb` unless the project names another); where there is none
+yet, the first turn makes it, and a run in it, also without `--write`.
 
 For Claude Code, the [Writfold plugin](install.md) has a skill,
 `writfold:second-opinion`, that says when to ask and how.
