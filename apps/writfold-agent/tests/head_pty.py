@@ -133,7 +133,7 @@ def wait_for(word, tries=60):
 
 tmux('new-session', '-d', '-x', '80', '-y', '40', '-c', KB, 'sh', '-c',
      f'OPENAI_API_KEY={KEY} OPENAI_BASE_URL={BASE} XDG_STATE_HOME={ROOT}/state '
-     f'"{AGENT}" --kb "{KB}" --run {RUN_ID} --session s-head --model openai; '
+     f'"{AGENT}" --kb "{KB}" --run {RUN_ID} --session s-head --model openai --mode confirm; '
      'echo "exit=$?"; sleep 120')
 PIPE = os.path.join(ROOT, 'bytes')
 tmux('pipe-pane', '-o', f'cat >> "{PIPE}"')
@@ -148,14 +148,10 @@ def wait_for(word, tries=60):
     fail(f'never showed: {word}')
 
 
-tmux('send-keys', 'BTab')
 wait_for('confirm')
 tmux('send-keys', '-l', 'run the script')
 tmux('send-keys', 'Enter')
-# Each call asks in confirm mode: the first is allowed, the second not.
-wait_for('run this call, once')
-time.sleep(0.8)  # a box takes no key at first
-tmux('send-keys', 'y')
+# Confirm asks for the call that may write, and not for the one that may not.
 wait_for('first-of-denied')
 time.sleep(0.8)
 tmux('send-keys', 'n')
