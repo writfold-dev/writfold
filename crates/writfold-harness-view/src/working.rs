@@ -25,13 +25,14 @@ const SHAPES: [char; 10] = ['·', '✢', '✳', '✶', '✻', '✽', '✻', '✶
 const STILL: char = '✻';
 
 /// One is shown for a turn. Each names a command or a key that exists.
-pub const TIPS: [&str; 12] = [
+pub const TIPS: [&str; 13] = [
     "esc stops the turn; what was done stays done",
     "ctrl+o opens the whole transcript, with every row of every result",
     "/diff shows the work tree against HEAD",
     "/usage opens what each agent of this session used",
     "/compact WORDS cuts the context and says what its summary should keep",
     "/model sets the model and its effort from the next request",
+    "/effort sets how hard the model thinks, also while a turn runs",
     "/resume goes on with an earlier session of this work tree",
     "esc esc on an empty prompt goes back to before an earlier one",
     "shift+tab goes from asking before every change to asking to leave the sandbox",

@@ -39,7 +39,7 @@ fn stands() -> Stands {
         known: Known {
             id: "gpt-6.3-astra".into(),
             window: Some(1_050_000),
-            efforts: &[],
+            efforts: Default::default(),
         },
         session: "7f3a9c04".into(),
         resumed: true,

@@ -1,0 +1,630 @@
+## 1 levels, 60, Track
+  Effort of gpt-6.3-astra
+  tones Plain:  |Strong:Effort|Dim: of gpt-6.3-astra
+  ascii   Effort of gpt-6.3-astra
+
+  tones 
+  ascii 
+           │
+  tones Plain:           |Faint:│
+  ascii            |
+           │   ▼
+  tones Plain:           |Faint:│|Plain:   |Accent:▼
+  ascii            |   v
+     ○     │   ●
+  tones Plain:     |Dim:○|Plain:     |Faint:│|Plain:   |Good:●
+  ascii      o     |   *
+  default  │  high
+  tones Plain:  |Dim:default|Plain:  |Faint:│|Plain:  |Strong:high
+  ascii   default  |  high
+
+  tones 
+  ascii 
+  ● high in use
+  tones Plain:  |Good:●|Plain: high|Dim: in use
+  ascii   * high in use
+## 1 levels, 60, Words
+  Effort of gpt-6.3-astra
+  tones Plain:  |Strong:Effort|Dim: of gpt-6.3-astra
+  ascii   Effort of gpt-6.3-astra
+  default  │ [high]
+  tones Plain:  |Dim:default|Plain:  |Faint:│|Plain: |Strong:[high]
+  ascii   default  | [high]
+  ● high in use
+  tones Plain:  |Good:●|Plain: high|Dim: in use
+  ascii   * high in use
+## 1 levels, 80, Track
+  Effort of gpt-6.3-astra
+  tones Plain:  |Strong:Effort|Dim: of gpt-6.3-astra
+  ascii   Effort of gpt-6.3-astra
+
+  tones 
+  ascii 
+           │
+  tones Plain:           |Faint:│
+  ascii            |
+           │   ▼
+  tones Plain:           |Faint:│|Plain:   |Accent:▼
+  ascii            |   v
+     ○     │   ●
+  tones Plain:     |Dim:○|Plain:     |Faint:│|Plain:   |Good:●
+  ascii      o     |   *
+  default  │  high
+  tones Plain:  |Dim:default|Plain:  |Faint:│|Plain:  |Strong:high
+  ascii   default  |  high
+
+  tones 
+  ascii 
+  ● high in use
+  tones Plain:  |Good:●|Plain: high|Dim: in use
+  ascii   * high in use
+## 1 levels, 80, Words
+  Effort of gpt-6.3-astra
+  tones Plain:  |Strong:Effort|Dim: of gpt-6.3-astra
+  ascii   Effort of gpt-6.3-astra
+  default  │ [high]
+  tones Plain:  |Dim:default|Plain:  |Faint:│|Plain: |Strong:[high]
+  ascii   default  | [high]
+  ● high in use
+  tones Plain:  |Good:●|Plain: high|Dim: in use
+  ascii   * high in use
+## 1 levels, 119, Track
+  Effort of gpt-6.3-astra
+  tones Plain:  |Strong:Effort|Dim: of gpt-6.3-astra
+  ascii   Effort of gpt-6.3-astra
+
+  tones 
+  ascii 
+           │
+  tones Plain:           |Faint:│
+  ascii            |
+           │   ▼
+  tones Plain:           |Faint:│|Plain:   |Accent:▼
+  ascii            |   v
+     ○     │   ●
+  tones Plain:     |Dim:○|Plain:     |Faint:│|Plain:   |Good:●
+  ascii      o     |   *
+  default  │  high
+  tones Plain:  |Dim:default|Plain:  |Faint:│|Plain:  |Strong:high
+  ascii   default  |  high
+
+  tones 
+  ascii 
+  ● high in use
+  tones Plain:  |Good:●|Plain: high|Dim: in use
+  ascii   * high in use
+## 1 levels, 119, Words
+  Effort of gpt-6.3-astra
+  tones Plain:  |Strong:Effort|Dim: of gpt-6.3-astra
+  ascii   Effort of gpt-6.3-astra
+  default  │ [high]
+  tones Plain:  |Dim:default|Plain:  |Faint:│|Plain: |Strong:[high]
+  ascii   default  | [high]
+  ● high in use
+  tones Plain:  |Good:●|Plain: high|Dim: in use
+  ascii   * high in use
+## 2 levels, 60, Track
+  Effort of gpt-6.3-astra
+  tones Plain:  |Strong:Effort|Dim: of gpt-6.3-astra
+  ascii   Effort of gpt-6.3-astra
+
+  tones 
+  ascii 
+           │  faster, cheaper            more thorough
+  tones Plain:           |Faint:│|Plain:  |Dim:faster, cheaper|Plain:            |Dim:more thorough
+  ascii            |  faster, cheaper            more thorough
+           │                                       ▼
+  tones Plain:           |Faint:│|Plain:                                       |Accent:▼
+  ascii            |                                       v
+     ○     │   ●───────────────────────────────────○
+  tones Plain:     |Dim:○|Plain:     |Faint:│|Plain:   |Good:●|Faint:───────────────────────────────────|Accent:○
+  ascii      o     |   *-----------------------------------o
+  default  │  low                                 high
+  tones Plain:  |Dim:default|Plain:  |Faint:│|Plain:  |Dim:low|Plain:                                 |Strong:high
+  ascii   default  |  low                                 high
+
+  tones 
+  ascii 
+  ● low in use · ▼ high from the next request
+  tones Plain:  |Good:●|Plain: low|Dim: in use|Faint: · |Accent:▼|Plain: |Strong:high|Dim: from the next request
+  ascii   * low in use - v high from the next request
+## 2 levels, 60, Words
+  Effort of gpt-6.3-astra · faster, cheaper to more thorou…
+  tones Plain:  |Strong:Effort|Dim: of gpt-6.3-astra · faster, cheaper to more thorou|Faint:…
+  ascii   Effort of gpt-6.3-astra - faster, cheaper to more thorou~
+  default  │ ●low [high]
+  tones Plain:  |Dim:default|Plain:  |Faint:│|Plain: |Good:●|Dim:low|Plain: |Strong:[high]
+  ascii   default  | *low [high]
+  ● low in use · [high] from the next request
+  tones Plain:  |Good:●|Plain: low|Dim: in use|Faint: · |Strong:[high]|Dim: from the next request
+  ascii   * low in use - [high] from the next request
+## 2 levels, 80, Track
+  Effort of gpt-6.3-astra
+  tones Plain:  |Strong:Effort|Dim: of gpt-6.3-astra
+  ascii   Effort of gpt-6.3-astra
+
+  tones 
+  ascii 
+           │  faster, cheaper            more thorough
+  tones Plain:           |Faint:│|Plain:  |Dim:faster, cheaper|Plain:            |Dim:more thorough
+  ascii            |  faster, cheaper            more thorough
+           │                                       ▼
+  tones Plain:           |Faint:│|Plain:                                       |Accent:▼
+  ascii            |                                       v
+     ○     │   ●───────────────────────────────────○
+  tones Plain:     |Dim:○|Plain:     |Faint:│|Plain:   |Good:●|Faint:───────────────────────────────────|Accent:○
+  ascii      o     |   *-----------------------------------o
+  default  │  low                                 high
+  tones Plain:  |Dim:default|Plain:  |Faint:│|Plain:  |Dim:low|Plain:                                 |Strong:high
+  ascii   default  |  low                                 high
+
+  tones 
+  ascii 
+  ● low in use · ▼ high from the next request
+  tones Plain:  |Good:●|Plain: low|Dim: in use|Faint: · |Accent:▼|Plain: |Strong:high|Dim: from the next request
+  ascii   * low in use - v high from the next request
+## 2 levels, 80, Words
+  Effort of gpt-6.3-astra · faster, cheaper to more thorough
+  tones Plain:  |Strong:Effort|Dim: of gpt-6.3-astra · faster, cheaper to more thorough
+  ascii   Effort of gpt-6.3-astra - faster, cheaper to more thorough
+  default  │ ●low [high]
+  tones Plain:  |Dim:default|Plain:  |Faint:│|Plain: |Good:●|Dim:low|Plain: |Strong:[high]
+  ascii   default  | *low [high]
+  ● low in use · [high] from the next request
+  tones Plain:  |Good:●|Plain: low|Dim: in use|Faint: · |Strong:[high]|Dim: from the next request
+  ascii   * low in use - [high] from the next request
+## 2 levels, 119, Track
+  Effort of gpt-6.3-astra
+  tones Plain:  |Strong:Effort|Dim: of gpt-6.3-astra
+  ascii   Effort of gpt-6.3-astra
+
+  tones 
+  ascii 
+           │  faster, cheaper            more thorough
+  tones Plain:           |Faint:│|Plain:  |Dim:faster, cheaper|Plain:            |Dim:more thorough
+  ascii            |  faster, cheaper            more thorough
+           │                                       ▼
+  tones Plain:           |Faint:│|Plain:                                       |Accent:▼
+  ascii            |                                       v
+     ○     │   ●───────────────────────────────────○
+  tones Plain:     |Dim:○|Plain:     |Faint:│|Plain:   |Good:●|Faint:───────────────────────────────────|Accent:○
+  ascii      o     |   *-----------------------------------o
+  default  │  low                                 high
+  tones Plain:  |Dim:default|Plain:  |Faint:│|Plain:  |Dim:low|Plain:                                 |Strong:high
+  ascii   default  |  low                                 high
+
+  tones 
+  ascii 
+  ● low in use · ▼ high from the next request
+  tones Plain:  |Good:●|Plain: low|Dim: in use|Faint: · |Accent:▼|Plain: |Strong:high|Dim: from the next request
+  ascii   * low in use - v high from the next request
+## 2 levels, 119, Words
+  Effort of gpt-6.3-astra · faster, cheaper to more thorough
+  tones Plain:  |Strong:Effort|Dim: of gpt-6.3-astra · faster, cheaper to more thorough
+  ascii   Effort of gpt-6.3-astra - faster, cheaper to more thorough
+  default  │ ●low [high]
+  tones Plain:  |Dim:default|Plain:  |Faint:│|Plain: |Good:●|Dim:low|Plain: |Strong:[high]
+  ascii   default  | *low [high]
+  ● low in use · [high] from the next request
+  tones Plain:  |Good:●|Plain: low|Dim: in use|Faint: · |Strong:[high]|Dim: from the next request
+  ascii   * low in use - [high] from the next request
+## 3 levels, 60, Track
+  Effort of gpt-6.3-astra
+  tones Plain:  |Strong:Effort|Dim: of gpt-6.3-astra
+  ascii   Effort of gpt-6.3-astra
+
+  tones 
+  ascii 
+           │  faster, cheaper            more thorough
+  tones Plain:           |Faint:│|Plain:  |Dim:faster, cheaper|Plain:            |Dim:more thorough
+  ascii            |  faster, cheaper            more thorough
+           │                     ▼
+  tones Plain:           |Faint:│|Plain:                     |Accent:▼
+  ascii            |                     v
+     ○     │   ●─────────────────○─────────────────○
+  tones Plain:     |Dim:○|Plain:     |Faint:│|Plain:   |Good:●|Faint:─────────────────|Accent:○|Faint:─────────────────|Dim:○
+  ascii      o     |   *-----------------o-----------------o
+  default  │  low              medium             high
+  tones Plain:  |Dim:default|Plain:  |Faint:│|Plain:  |Dim:low|Plain:              |Strong:medium|Plain:             |Dim:high
+  ascii   default  |  low              medium             high
+
+  tones 
+  ascii 
+  ● low in use · ▼ medium from the next request
+  tones Plain:  |Good:●|Plain: low|Dim: in use|Faint: · |Accent:▼|Plain: |Strong:medium|Dim: from the next request
+  ascii   * low in use - v medium from the next request
+## 3 levels, 60, Words
+  Effort of gpt-6.3-astra · faster, cheaper to more thorou…
+  tones Plain:  |Strong:Effort|Dim: of gpt-6.3-astra · faster, cheaper to more thorou|Faint:…
+  ascii   Effort of gpt-6.3-astra - faster, cheaper to more thorou~
+  default  │ ●low [medium] high 
+  tones Plain:  |Dim:default|Plain:  |Faint:│|Plain: |Good:●|Dim:low|Plain: |Strong:[medium]|Plain: |Dim:high|Plain: 
+  ascii   default  | *low [medium] high 
+  ● low in use · [medium] from the next request
+  tones Plain:  |Good:●|Plain: low|Dim: in use|Faint: · |Strong:[medium]|Dim: from the next request
+  ascii   * low in use - [medium] from the next request
+## 3 levels, 80, Track
+  Effort of gpt-6.3-astra
+  tones Plain:  |Strong:Effort|Dim: of gpt-6.3-astra
+  ascii   Effort of gpt-6.3-astra
+
+  tones 
+  ascii 
+           │  faster, cheaper            more thorough
+  tones Plain:           |Faint:│|Plain:  |Dim:faster, cheaper|Plain:            |Dim:more thorough
+  ascii            |  faster, cheaper            more thorough
+           │                     ▼
+  tones Plain:           |Faint:│|Plain:                     |Accent:▼
+  ascii            |                     v
+     ○     │   ●─────────────────○─────────────────○
+  tones Plain:     |Dim:○|Plain:     |Faint:│|Plain:   |Good:●|Faint:─────────────────|Accent:○|Faint:─────────────────|Dim:○
+  ascii      o     |   *-----------------o-----------------o
+  default  │  low              medium             high
+  tones Plain:  |Dim:default|Plain:  |Faint:│|Plain:  |Dim:low|Plain:              |Strong:medium|Plain:             |Dim:high
+  ascii   default  |  low              medium             high
+
+  tones 
+  ascii 
+  ● low in use · ▼ medium from the next request
+  tones Plain:  |Good:●|Plain: low|Dim: in use|Faint: · |Accent:▼|Plain: |Strong:medium|Dim: from the next request
+  ascii   * low in use - v medium from the next request
+## 3 levels, 80, Words
+  Effort of gpt-6.3-astra · faster, cheaper to more thorough
+  tones Plain:  |Strong:Effort|Dim: of gpt-6.3-astra · faster, cheaper to more thorough
+  ascii   Effort of gpt-6.3-astra - faster, cheaper to more thorough
+  default  │ ●low [medium] high 
+  tones Plain:  |Dim:default|Plain:  |Faint:│|Plain: |Good:●|Dim:low|Plain: |Strong:[medium]|Plain: |Dim:high|Plain: 
+  ascii   default  | *low [medium] high 
+  ● low in use · [medium] from the next request
+  tones Plain:  |Good:●|Plain: low|Dim: in use|Faint: · |Strong:[medium]|Dim: from the next request
+  ascii   * low in use - [medium] from the next request
+## 3 levels, 119, Track
+  Effort of gpt-6.3-astra
+  tones Plain:  |Strong:Effort|Dim: of gpt-6.3-astra
+  ascii   Effort of gpt-6.3-astra
+
+  tones 
+  ascii 
+           │  faster, cheaper            more thorough
+  tones Plain:           |Faint:│|Plain:  |Dim:faster, cheaper|Plain:            |Dim:more thorough
+  ascii            |  faster, cheaper            more thorough
+           │                     ▼
+  tones Plain:           |Faint:│|Plain:                     |Accent:▼
+  ascii            |                     v
+     ○     │   ●─────────────────○─────────────────○
+  tones Plain:     |Dim:○|Plain:     |Faint:│|Plain:   |Good:●|Faint:─────────────────|Accent:○|Faint:─────────────────|Dim:○
+  ascii      o     |   *-----------------o-----------------o
+  default  │  low              medium             high
+  tones Plain:  |Dim:default|Plain:  |Faint:│|Plain:  |Dim:low|Plain:              |Strong:medium|Plain:             |Dim:high
+  ascii   default  |  low              medium             high
+
+  tones 
+  ascii 
+  ● low in use · ▼ medium from the next request
+  tones Plain:  |Good:●|Plain: low|Dim: in use|Faint: · |Accent:▼|Plain: |Strong:medium|Dim: from the next request
+  ascii   * low in use - v medium from the next request
+## 3 levels, 119, Words
+  Effort of gpt-6.3-astra · faster, cheaper to more thorough
+  tones Plain:  |Strong:Effort|Dim: of gpt-6.3-astra · faster, cheaper to more thorough
+  ascii   Effort of gpt-6.3-astra - faster, cheaper to more thorough
+  default  │ ●low [medium] high 
+  tones Plain:  |Dim:default|Plain:  |Faint:│|Plain: |Good:●|Dim:low|Plain: |Strong:[medium]|Plain: |Dim:high|Plain: 
+  ascii   default  | *low [medium] high 
+  ● low in use · [medium] from the next request
+  tones Plain:  |Good:●|Plain: low|Dim: in use|Faint: · |Strong:[medium]|Dim: from the next request
+  ascii   * low in use - [medium] from the next request
+## 5 levels, 60, Track
+  Effort of gpt-6.3-astra
+  tones Plain:  |Strong:Effort|Dim: of gpt-6.3-astra
+  ascii   Effort of gpt-6.3-astra
+
+  tones 
+  ascii 
+           │  faster, cheaper               more thorough
+  tones Plain:           |Faint:│|Plain:  |Dim:faster, cheaper|Plain:               |Dim:more thorough
+  ascii            |  faster, cheaper               more thorough
+           │             ▼
+  tones Plain:           |Faint:│|Plain:             |Accent:▼
+  ascii            |             v
+     ○     │   ●─────────○─────────○─────────○─────────○
+  tones Plain:     |Dim:○|Plain:     |Faint:│|Plain:   |Good:●|Faint:─────────|Accent:○|Faint:─────────|Dim:○|Faint:─────────|Dim:○|Faint:─────────|Dim:○
+  ascii      o     |   *---------o---------o---------o---------o
+  default  │  low      medium     high     xhigh      max
+  tones Plain:  |Dim:default|Plain:  |Faint:│|Plain:  |Dim:low|Plain:      |Strong:medium|Plain:     |Dim:high|Plain:     |Dim:xhigh|Plain:      |Dim:max
+  ascii   default  |  low      medium     high     xhigh      max
+
+  tones 
+  ascii 
+  ● low in use · ▼ medium from the next request
+  tones Plain:  |Good:●|Plain: low|Dim: in use|Faint: · |Accent:▼|Plain: |Strong:medium|Dim: from the next request
+  ascii   * low in use - v medium from the next request
+## 5 levels, 60, Words
+  Effort of gpt-6.3-astra · faster, cheaper to more thorou…
+  tones Plain:  |Strong:Effort|Dim: of gpt-6.3-astra · faster, cheaper to more thorou|Faint:…
+  ascii   Effort of gpt-6.3-astra - faster, cheaper to more thorou~
+  default  │ ●low [medium] high  xhigh  max 
+  tones Plain:  |Dim:default|Plain:  |Faint:│|Plain: |Good:●|Dim:low|Plain: |Strong:[medium]|Plain: |Dim:high|Plain:  |Dim:xhigh|Plain:  |Dim:max|Plain: 
+  ascii   default  | *low [medium] high  xhigh  max 
+  ● low in use · [medium] from the next request
+  tones Plain:  |Good:●|Plain: low|Dim: in use|Faint: · |Strong:[medium]|Dim: from the next request
+  ascii   * low in use - [medium] from the next request
+## 5 levels, 80, Track
+  Effort of gpt-6.3-astra
+  tones Plain:  |Strong:Effort|Dim: of gpt-6.3-astra
+  ascii   Effort of gpt-6.3-astra
+
+  tones 
+  ascii 
+           │  faster, cheaper                       more thorough
+  tones Plain:           |Faint:│|Plain:  |Dim:faster, cheaper|Plain:                       |Dim:more thorough
+  ascii            |  faster, cheaper                       more thorough
+           │               ▼
+  tones Plain:           |Faint:│|Plain:               |Accent:▼
+  ascii            |               v
+     ○     │   ●───────────○───────────○───────────○───────────○
+  tones Plain:     |Dim:○|Plain:     |Faint:│|Plain:   |Good:●|Faint:───────────|Accent:○|Faint:───────────|Dim:○|Faint:───────────|Dim:○|Faint:───────────|Dim:○
+  ascii      o     |   *-----------o-----------o-----------o-----------o
+  default  │  low        medium       high       xhigh        max
+  tones Plain:  |Dim:default|Plain:  |Faint:│|Plain:  |Dim:low|Plain:        |Strong:medium|Plain:       |Dim:high|Plain:       |Dim:xhigh|Plain:        |Dim:max
+  ascii   default  |  low        medium       high       xhigh        max
+
+  tones 
+  ascii 
+  ● low in use · ▼ medium from the next request
+  tones Plain:  |Good:●|Plain: low|Dim: in use|Faint: · |Accent:▼|Plain: |Strong:medium|Dim: from the next request
+  ascii   * low in use - v medium from the next request
+## 5 levels, 80, Words
+  Effort of gpt-6.3-astra · faster, cheaper to more thorough
+  tones Plain:  |Strong:Effort|Dim: of gpt-6.3-astra · faster, cheaper to more thorough
+  ascii   Effort of gpt-6.3-astra - faster, cheaper to more thorough
+  default  │ ●low [medium] high  xhigh  max 
+  tones Plain:  |Dim:default|Plain:  |Faint:│|Plain: |Good:●|Dim:low|Plain: |Strong:[medium]|Plain: |Dim:high|Plain:  |Dim:xhigh|Plain:  |Dim:max|Plain: 
+  ascii   default  | *low [medium] high  xhigh  max 
+  ● low in use · [medium] from the next request
+  tones Plain:  |Good:●|Plain: low|Dim: in use|Faint: · |Strong:[medium]|Dim: from the next request
+  ascii   * low in use - [medium] from the next request
+## 5 levels, 119, Track
+  Effort of gpt-6.3-astra
+  tones Plain:  |Strong:Effort|Dim: of gpt-6.3-astra
+  ascii   Effort of gpt-6.3-astra
+
+  tones 
+  ascii 
+           │  faster, cheaper                       more thorough
+  tones Plain:           |Faint:│|Plain:  |Dim:faster, cheaper|Plain:                       |Dim:more thorough
+  ascii            |  faster, cheaper                       more thorough
+           │               ▼
+  tones Plain:           |Faint:│|Plain:               |Accent:▼
+  ascii            |               v
+     ○     │   ●───────────○───────────○───────────○───────────○
+  tones Plain:     |Dim:○|Plain:     |Faint:│|Plain:   |Good:●|Faint:───────────|Accent:○|Faint:───────────|Dim:○|Faint:───────────|Dim:○|Faint:───────────|Dim:○
+  ascii      o     |   *-----------o-----------o-----------o-----------o
+  default  │  low        medium       high       xhigh        max
+  tones Plain:  |Dim:default|Plain:  |Faint:│|Plain:  |Dim:low|Plain:        |Strong:medium|Plain:       |Dim:high|Plain:       |Dim:xhigh|Plain:        |Dim:max
+  ascii   default  |  low        medium       high       xhigh        max
+
+  tones 
+  ascii 
+  ● low in use · ▼ medium from the next request
+  tones Plain:  |Good:●|Plain: low|Dim: in use|Faint: · |Accent:▼|Plain: |Strong:medium|Dim: from the next request
+  ascii   * low in use - v medium from the next request
+## 5 levels, 119, Words
+  Effort of gpt-6.3-astra · faster, cheaper to more thorough
+  tones Plain:  |Strong:Effort|Dim: of gpt-6.3-astra · faster, cheaper to more thorough
+  ascii   Effort of gpt-6.3-astra - faster, cheaper to more thorough
+  default  │ ●low [medium] high  xhigh  max 
+  tones Plain:  |Dim:default|Plain:  |Faint:│|Plain: |Good:●|Dim:low|Plain: |Strong:[medium]|Plain: |Dim:high|Plain:  |Dim:xhigh|Plain:  |Dim:max|Plain: 
+  ascii   default  | *low [medium] high  xhigh  max 
+  ● low in use · [medium] from the next request
+  tones Plain:  |Good:●|Plain: low|Dim: in use|Faint: · |Strong:[medium]|Dim: from the next request
+  ascii   * low in use - [medium] from the next request
+## 6 levels, 60, Track
+  Effort of gpt-6.3-astra
+  tones Plain:  |Strong:Effort|Dim: of gpt-6.3-astra
+  ascii   Effort of gpt-6.3-astra
+
+  tones 
+  ascii 
+           │  faster, cheaper               more thorough
+  tones Plain:           |Faint:│|Plain:  |Dim:faster, cheaper|Plain:               |Dim:more thorough
+  ascii            |  faster, cheaper               more thorough
+           │           ▼
+  tones Plain:           |Faint:│|Plain:           |Accent:▼
+  ascii            |           v
+     ○     │   ●───────○───────○───────○───────○───────○
+  tones Plain:     |Dim:○|Plain:     |Faint:│|Plain:   |Good:●|Faint:───────|Accent:○|Faint:───────|Dim:○|Faint:───────|Dim:○|Faint:───────|Dim:○|Faint:───────|Dim:○
+  ascii      o     |   *-------o-------o-------o-------o-------o
+  default  │  none    low    medium   high   xhigh    max
+  tones Plain:  |Dim:default|Plain:  |Faint:│|Plain:  |Dim:none|Plain:    |Strong:low|Plain:    |Dim:medium|Plain:   |Dim:high|Plain:   |Dim:xhigh|Plain:    |Dim:max
+  ascii   default  |  none    low    medium   high   xhigh    max
+
+  tones 
+  ascii 
+  ● none in use · ▼ low from the next request
+  tones Plain:  |Good:●|Plain: none|Dim: in use|Faint: · |Accent:▼|Plain: |Strong:low|Dim: from the next request
+  ascii   * none in use - v low from the next request
+## 6 levels, 60, Words
+  Effort of gpt-6.3-astra · faster, cheaper to more thorou…
+  tones Plain:  |Strong:Effort|Dim: of gpt-6.3-astra · faster, cheaper to more thorou|Faint:…
+  ascii   Effort of gpt-6.3-astra - faster, cheaper to more thorou~
+  default  │ ●none [low] medium  high  xhigh  max 
+  tones Plain:  |Dim:default|Plain:  |Faint:│|Plain: |Good:●|Dim:none|Plain: |Strong:[low]|Plain: |Dim:medium|Plain:  |Dim:high|Plain:  |Dim:xhigh|Plain:  |Dim:max|Plain: 
+  ascii   default  | *none [low] medium  high  xhigh  max 
+  ● none in use · [low] from the next request
+  tones Plain:  |Good:●|Plain: none|Dim: in use|Faint: · |Strong:[low]|Dim: from the next request
+  ascii   * none in use - [low] from the next request
+## 6 levels, 80, Track
+  Effort of gpt-6.3-astra
+  tones Plain:  |Strong:Effort|Dim: of gpt-6.3-astra
+  ascii   Effort of gpt-6.3-astra
+
+  tones 
+  ascii 
+           │  faster, cheaper                                   more thorough
+  tones Plain:           |Faint:│|Plain:  |Dim:faster, cheaper|Plain:                                   |Dim:more thorough
+  ascii            |  faster, cheaper                                   more thorough
+           │               ▼
+  tones Plain:           |Faint:│|Plain:               |Accent:▼
+  ascii            |               v
+     ○     │   ●───────────○───────────○───────────○───────────○───────────○
+  tones Plain:     |Dim:○|Plain:     |Faint:│|Plain:   |Good:●|Faint:───────────|Accent:○|Faint:───────────|Dim:○|Faint:───────────|Dim:○|Faint:───────────|Dim:○|Faint:───────────|Dim:○
+  ascii      o     |   *-----------o-----------o-----------o-----------o-----------o
+  default  │  none        low        medium       high       xhigh        max
+  tones Plain:  |Dim:default|Plain:  |Faint:│|Plain:  |Dim:none|Plain:        |Strong:low|Plain:        |Dim:medium|Plain:       |Dim:high|Plain:       |Dim:xhigh|Plain:        |Dim:max
+  ascii   default  |  none        low        medium       high       xhigh        max
+
+  tones 
+  ascii 
+  ● none in use · ▼ low from the next request
+  tones Plain:  |Good:●|Plain: none|Dim: in use|Faint: · |Accent:▼|Plain: |Strong:low|Dim: from the next request
+  ascii   * none in use - v low from the next request
+## 6 levels, 80, Words
+  Effort of gpt-6.3-astra · faster, cheaper to more thorough
+  tones Plain:  |Strong:Effort|Dim: of gpt-6.3-astra · faster, cheaper to more thorough
+  ascii   Effort of gpt-6.3-astra - faster, cheaper to more thorough
+  default  │ ●none [low] medium  high  xhigh  max 
+  tones Plain:  |Dim:default|Plain:  |Faint:│|Plain: |Good:●|Dim:none|Plain: |Strong:[low]|Plain: |Dim:medium|Plain:  |Dim:high|Plain:  |Dim:xhigh|Plain:  |Dim:max|Plain: 
+  ascii   default  | *none [low] medium  high  xhigh  max 
+  ● none in use · [low] from the next request
+  tones Plain:  |Good:●|Plain: none|Dim: in use|Faint: · |Strong:[low]|Dim: from the next request
+  ascii   * none in use - [low] from the next request
+## 6 levels, 119, Track
+  Effort of gpt-6.3-astra
+  tones Plain:  |Strong:Effort|Dim: of gpt-6.3-astra
+  ascii   Effort of gpt-6.3-astra
+
+  tones 
+  ascii 
+           │  faster, cheaper                                   more thorough
+  tones Plain:           |Faint:│|Plain:  |Dim:faster, cheaper|Plain:                                   |Dim:more thorough
+  ascii            |  faster, cheaper                                   more thorough
+           │               ▼
+  tones Plain:           |Faint:│|Plain:               |Accent:▼
+  ascii            |               v
+     ○     │   ●───────────○───────────○───────────○───────────○───────────○
+  tones Plain:     |Dim:○|Plain:     |Faint:│|Plain:   |Good:●|Faint:───────────|Accent:○|Faint:───────────|Dim:○|Faint:───────────|Dim:○|Faint:───────────|Dim:○|Faint:───────────|Dim:○
+  ascii      o     |   *-----------o-----------o-----------o-----------o-----------o
+  default  │  none        low        medium       high       xhigh        max
+  tones Plain:  |Dim:default|Plain:  |Faint:│|Plain:  |Dim:none|Plain:        |Strong:low|Plain:        |Dim:medium|Plain:       |Dim:high|Plain:       |Dim:xhigh|Plain:        |Dim:max
+  ascii   default  |  none        low        medium       high       xhigh        max
+
+  tones 
+  ascii 
+  ● none in use · ▼ low from the next request
+  tones Plain:  |Good:●|Plain: none|Dim: in use|Faint: · |Accent:▼|Plain: |Strong:low|Dim: from the next request
+  ascii   * none in use - v low from the next request
+## 6 levels, 119, Words
+  Effort of gpt-6.3-astra · faster, cheaper to more thorough
+  tones Plain:  |Strong:Effort|Dim: of gpt-6.3-astra · faster, cheaper to more thorough
+  ascii   Effort of gpt-6.3-astra - faster, cheaper to more thorough
+  default  │ ●none [low] medium  high  xhigh  max 
+  tones Plain:  |Dim:default|Plain:  |Faint:│|Plain: |Good:●|Dim:none|Plain: |Strong:[low]|Plain: |Dim:medium|Plain:  |Dim:high|Plain:  |Dim:xhigh|Plain:  |Dim:max|Plain: 
+  ascii   default  | *none [low] medium  high  xhigh  max 
+  ● none in use · [low] from the next request
+  tones Plain:  |Good:●|Plain: none|Dim: in use|Faint: · |Strong:[low]|Dim: from the next request
+  ascii   * none in use - [low] from the next request
+## 7 levels, 60, Track
+  Effort of gpt-6.3-astra
+  tones Plain:  |Strong:Effort|Dim: of gpt-6.3-astra
+  ascii   Effort of gpt-6.3-astra
+
+  tones 
+  ascii 
+           │  faster, cheaper                 more thorough
+  tones Plain:           |Faint:│|Plain:  |Dim:faster, cheaper|Plain:                 |Dim:more thorough
+  ascii            |  faster, cheaper                 more thorough
+           │          ▼
+  tones Plain:           |Faint:│|Plain:          |Accent:▼
+  ascii            |          v
+     ○     │   ●──────○──────○──────○──────○──────○──────○
+  tones Plain:     |Dim:○|Plain:     |Faint:│|Plain:   |Good:●|Faint:──────|Accent:○|Faint:──────|Dim:○|Faint:──────|Dim:○|Faint:──────|Dim:○|Faint:──────|Dim:○|Faint:──────|Dim:○
+  ascii      o     |   *------o------o------o------o------o------o
+  default  │  none minimal  low   medium  high  xhigh   max
+  tones Plain:  |Dim:default|Plain:  |Faint:│|Plain:  |Dim:none|Plain: |Strong:minimal|Plain:  |Dim:low|Plain:   |Dim:medium|Plain:  |Dim:high|Plain:  |Dim:xhigh|Plain:   |Dim:max
+  ascii   default  |  none minimal  low   medium  high  xhigh   max
+
+  tones 
+  ascii 
+  ● none in use · ▼ minimal from the next request
+  tones Plain:  |Good:●|Plain: none|Dim: in use|Faint: · |Accent:▼|Plain: |Strong:minimal|Dim: from the next request
+  ascii   * none in use - v minimal from the next request
+## 7 levels, 60, Words
+  Effort of gpt-6.3-astra · faster, cheaper to more thorou…
+  tones Plain:  |Strong:Effort|Dim: of gpt-6.3-astra · faster, cheaper to more thorou|Faint:…
+  ascii   Effort of gpt-6.3-astra - faster, cheaper to more thorou~
+  default  │ ●none [minimal] low  medium  high  xhigh  max 
+  tones Plain:  |Dim:default|Plain:  |Faint:│|Plain: |Good:●|Dim:none|Plain: |Strong:[minimal]|Plain: |Dim:low|Plain:  |Dim:medium|Plain:  |Dim:high|Plain:  |Dim:xhigh|Plain:  |Dim:max|Plain: 
+  ascii   default  | *none [minimal] low  medium  high  xhigh  max 
+  ● none in use · [minimal] from the next request
+  tones Plain:  |Good:●|Plain: none|Dim: in use|Faint: · |Strong:[minimal]|Dim: from the next request
+  ascii   * none in use - [minimal] from the next request
+## 7 levels, 80, Track
+  Effort of gpt-6.3-astra
+  tones Plain:  |Strong:Effort|Dim: of gpt-6.3-astra
+  ascii   Effort of gpt-6.3-astra
+
+  tones 
+  ascii 
+           │  faster, cheaper                                   more thorough
+  tones Plain:           |Faint:│|Plain:  |Dim:faster, cheaper|Plain:                                   |Dim:more thorough
+  ascii            |  faster, cheaper                                   more thorough
+           │             ▼
+  tones Plain:           |Faint:│|Plain:             |Accent:▼
+  ascii            |             v
+     ○     │   ●─────────○─────────○─────────○─────────○─────────○─────────○
+  tones Plain:     |Dim:○|Plain:     |Faint:│|Plain:   |Good:●|Faint:─────────|Accent:○|Faint:─────────|Dim:○|Faint:─────────|Dim:○|Faint:─────────|Dim:○|Faint:─────────|Dim:○|Faint:─────────|Dim:○
+  ascii      o     |   *---------o---------o---------o---------o---------o---------o
+  default  │  none    minimal     low      medium     high     xhigh      max
+  tones Plain:  |Dim:default|Plain:  |Faint:│|Plain:  |Dim:none|Plain:    |Strong:minimal|Plain:     |Dim:low|Plain:      |Dim:medium|Plain:     |Dim:high|Plain:     |Dim:xhigh|Plain:      |Dim:max
+  ascii   default  |  none    minimal     low      medium     high     xhigh      max
+
+  tones 
+  ascii 
+  ● none in use · ▼ minimal from the next request
+  tones Plain:  |Good:●|Plain: none|Dim: in use|Faint: · |Accent:▼|Plain: |Strong:minimal|Dim: from the next request
+  ascii   * none in use - v minimal from the next request
+## 7 levels, 80, Words
+  Effort of gpt-6.3-astra · faster, cheaper to more thorough
+  tones Plain:  |Strong:Effort|Dim: of gpt-6.3-astra · faster, cheaper to more thorough
+  ascii   Effort of gpt-6.3-astra - faster, cheaper to more thorough
+  default  │ ●none [minimal] low  medium  high  xhigh  max 
+  tones Plain:  |Dim:default|Plain:  |Faint:│|Plain: |Good:●|Dim:none|Plain: |Strong:[minimal]|Plain: |Dim:low|Plain:  |Dim:medium|Plain:  |Dim:high|Plain:  |Dim:xhigh|Plain:  |Dim:max|Plain: 
+  ascii   default  | *none [minimal] low  medium  high  xhigh  max 
+  ● none in use · [minimal] from the next request
+  tones Plain:  |Good:●|Plain: none|Dim: in use|Faint: · |Strong:[minimal]|Dim: from the next request
+  ascii   * none in use - [minimal] from the next request
+## 7 levels, 119, Track
+  Effort of gpt-6.3-astra
+  tones Plain:  |Strong:Effort|Dim: of gpt-6.3-astra
+  ascii   Effort of gpt-6.3-astra
+
+  tones 
+  ascii 
+           │  faster, cheaper                                               more thorough
+  tones Plain:           |Faint:│|Plain:  |Dim:faster, cheaper|Plain:                                               |Dim:more thorough
+  ascii            |  faster, cheaper                                               more thorough
+           │               ▼
+  tones Plain:           |Faint:│|Plain:               |Accent:▼
+  ascii            |               v
+     ○     │   ●───────────○───────────○───────────○───────────○───────────○───────────○
+  tones Plain:     |Dim:○|Plain:     |Faint:│|Plain:   |Good:●|Faint:───────────|Accent:○|Faint:───────────|Dim:○|Faint:───────────|Dim:○|Faint:───────────|Dim:○|Faint:───────────|Dim:○|Faint:───────────|Dim:○
+  ascii      o     |   *-----------o-----------o-----------o-----------o-----------o-----------o
+  default  │  none      minimal       low        medium       high       xhigh        max
+  tones Plain:  |Dim:default|Plain:  |Faint:│|Plain:  |Dim:none|Plain:      |Strong:minimal|Plain:       |Dim:low|Plain:        |Dim:medium|Plain:       |Dim:high|Plain:       |Dim:xhigh|Plain:        |Dim:max
+  ascii   default  |  none      minimal       low        medium       high       xhigh        max
+
+  tones 
+  ascii 
+  ● none in use · ▼ minimal from the next request
+  tones Plain:  |Good:●|Plain: none|Dim: in use|Faint: · |Accent:▼|Plain: |Strong:minimal|Dim: from the next request
+  ascii   * none in use - v minimal from the next request
+## 7 levels, 119, Words
+  Effort of gpt-6.3-astra · faster, cheaper to more thorough
+  tones Plain:  |Strong:Effort|Dim: of gpt-6.3-astra · faster, cheaper to more thorough
+  ascii   Effort of gpt-6.3-astra - faster, cheaper to more thorough
+  default  │ ●none [minimal] low  medium  high  xhigh  max 
+  tones Plain:  |Dim:default|Plain:  |Faint:│|Plain: |Good:●|Dim:none|Plain: |Strong:[minimal]|Plain: |Dim:low|Plain:  |Dim:medium|Plain:  |Dim:high|Plain:  |Dim:xhigh|Plain:  |Dim:max|Plain: 
+  ascii   default  | *none [minimal] low  medium  high  xhigh  max 
+  ● none in use · [minimal] from the next request
+  tones Plain:  |Good:●|Plain: none|Dim: in use|Faint: · |Strong:[minimal]|Dim: from the next request
+  ascii   * none in use - [minimal] from the next request

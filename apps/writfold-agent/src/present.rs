@@ -28,6 +28,7 @@ use writfold_harness_view::{
 
 mod agents;
 mod boxed;
+mod effort;
 mod files;
 mod menu;
 mod offer;
@@ -289,7 +290,7 @@ impl Present {
                 if let Some(full) = screen.full.as_mut() {
                     full.scroll(crate::full::Move::End);
                 }
-                let step = self.run_line(text);
+                let step = self.run_line(text, scene);
                 self.answered_here(step, screen, size)
             }
             Outcome::Interrupt => Ok(Step::Interrupt),

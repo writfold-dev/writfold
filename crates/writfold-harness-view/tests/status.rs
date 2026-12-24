@@ -5,6 +5,8 @@
 mod drafted;
 #[path = "status/laws.rs"]
 mod laws;
+#[path = "status/listed.rs"]
+mod listed;
 #[path = "status/states.rs"]
 mod states;
 
@@ -64,28 +66,9 @@ fn every_state_paints_its_status_line() -> Result<(), Box<dyn std::error::Error>
 fn the_lists_match_their_golden_frames() -> Result<(), Box<dyn std::error::Error>> {
     use writfold_harness_view::{
         list::{Around, List},
-        models::{self, Models},
         slash::{Known, Menu, rows},
     };
-    let model = |id: &str, window, efforts| models::Known {
-        id: id.into(),
-        window,
-        efforts,
-    };
-    let models = Models {
-        whole: false,
-        allowed: Vec::new(),
-        removed: Vec::new(),
-        header: "models · enter chooses · esc closes".into(),
-        all: vec![
-            model("one", Some(1_050_000), &["low", "high"]),
-            model("two", None, &[]),
-        ],
-        used: writfold_harness::event::ModelChoice {
-            id: "one".into(),
-            effort: Some("high".into()),
-        },
-    };
+    let models = listed::two_models();
     let (sessions, declared, drafts) = (earlier(), declared(), drafted::drafted());
     let known = Known {
         drafts: &drafts,
@@ -95,7 +78,7 @@ fn the_lists_match_their_golden_frames() -> Result<(), Box<dyn std::error::Error
         declared: &declared,
         loaded: &["rust".to_owned()].into(),
     };
-    let long = long();
+    let long = listed::long();
     let around = Around {
         header: Some("sessions · enter resumes · esc closes"),
         more: "type to filter",
@@ -115,7 +98,6 @@ fn the_lists_match_their_golden_frames() -> Result<(), Box<dyn std::error::Error
             ("commands", menu("/")),
             ("filtered", menu("/lo")),
             ("models", menu("/model ")),
-            ("efforts", menu("/model one ")),
             ("sessions", menu("/resume ")),
             ("reports", menu("/reports ")),
             ("skills", menu("/skills ")),
@@ -140,17 +122,6 @@ fn the_lists_match_their_golden_frames() -> Result<(), Box<dyn std::error::Error
     }
     assert_eq!(std::fs::read_to_string(&file)?, got);
     Ok(())
-}
-
-fn long() -> Vec<writfold_harness_view::list::Row> {
-    let row = |n: usize| writfold_harness_view::list::Row {
-        id: n.to_string(),
-        label: format!("{n:>3}"),
-        middle: "Restore the 5 ms default in src/config.rs".into(),
-        right: "21 Dec 14:02".into(),
-        off: (n == 1).then(|| "open in another terminal".to_owned()),
-    };
-    (1..=12).map(row).collect()
 }
 
 /// `/skills` and `/agents`: one skill the main agent holds, one of a long

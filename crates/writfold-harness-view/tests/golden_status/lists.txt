@@ -18,7 +18,7 @@ F|❯ /help       the commands and the keys
  :aaaaaaaaaaaa
  |  /mode       how much you are asked: confirm, auto, flow, open
  :aaaaaaa
- |  … 10 more · type to filter
+ |  … 11 more · type to filter
  :dddddddddddddddddddddddddddd
 ######## 100
 == filtered (3 rows)
@@ -36,16 +36,6 @@ F|❯ one  1.05M window · low to high · now high  in use
  :aaaaa                                         dddddd
  |  two  window not known
  :aaaaa
-######## 100
-== efforts (4 rows)
- |  effort of one · enter chooses · esc goes back
- :ddddddddddddddddddddddddddddddddddddddddddddddd
-F|❯ default  the model's own; no effort is sent
- :aaaaaaaaa
- |  low
- :aaaaa
- |  high                                         in use
- :aaaaaa                                         dddddd
 ######## 100
 == sessions (10 rows)
  |  sessions of this work tree · 12 older not listed · enter resumes · esc closes
@@ -150,7 +140,7 @@ F|❯ /help       the commands and the keys
  :aaaaaaaaaaaa
  |  /mode       how much you are asked: confirm, auto, flow, …
  :aaaaaaa                                                    f
- |  … 10 more · type to filter
+ |  … 11 more · type to filter
  :dddddddddddddddddddddddddddd
 ######## 60
 == filtered (3 rows)
@@ -168,16 +158,6 @@ F|❯ one  1.05M window · low to high · now high  in use
  :aaaaa                                         dddddd
  |  two  window not known
  :aaaaa
-######## 60
-== efforts (4 rows)
- |  effort of one · enter chooses · esc goes back
- :ddddddddddddddddddddddddddddddddddddddddddddddd
-F|❯ default  the model's own; no effort is sent
- :aaaaaaaaa
- |  low
- :aaaaa
- |  high                                         in use
- :aaaaaa                                         dddddd
 ######## 60
 == sessions (10 rows)
  |  sessions of this work tree · 12 older not listed · enter …
@@ -282,7 +262,7 @@ F|> /help       the commands and the keys
  :aaaaaaaaaaaa
  |  /mode       how much you are asked: confirm, auto, flow, open
  :aaaaaaa
- |  ~ 10 more - type to filter
+ |  ~ 11 more - type to filter
  :dddddddddddddddddddddddddddd
 ######## 100 ascii
 == filtered (3 rows)
@@ -300,16 +280,6 @@ F|> one  1.05M window - low to high - now high  in use
  :aaaaa                                         dddddd
  |  two  window not known
  :aaaaa
-######## 100 ascii
-== efforts (4 rows)
- |  effort of one - enter chooses - esc goes back
- :ddddddddddddddddddddddddddddddddddddddddddddddd
-F|> default  the model's own; no effort is sent
- :aaaaaaaaa
- |  low
- :aaaaa
- |  high                                         in use
- :aaaaaa                                         dddddd
 ######## 100 ascii
 == sessions (10 rows)
  |  sessions of this work tree - 12 older not listed - enter resumes - esc closes

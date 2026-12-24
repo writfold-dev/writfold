@@ -65,6 +65,7 @@ pub fn hints(held: Held) -> Vec<Hint> {
         Held::Files { folder } => files(folder),
         Held::Paths { working, .. } => paths(working),
         Held::Menu | Held::Rewind | Held::Editing | Held::Pager => screens(held),
+        Held::Slider { levels, back } => slider(levels, back),
         Held::Usage => usage(),
         Held::Open => vec![
             hint(&[Pressed::Pick(Key::Esc)], "esc", "back"),
@@ -230,8 +231,21 @@ fn screens(held: Held) -> Vec<Hint> {
         | Held::Decide(_)
         | Held::Files { .. }
         | Held::Paths { .. }
+        | Held::Slider { .. }
         | Held::Usage => Vec::new(),
     }
+}
+
+/// The keys of the effort slider, `esc` first; a model without one has only
+/// that.
+fn slider(levels: bool, back: bool) -> Vec<Hint> {
+    let esc = if back { "back" } else { "close" };
+    let mut out = vec![hint(&[Pressed::Close], "esc", esc)];
+    if levels {
+        out.push(hint(&[Pressed::Menu(list::Key::Enter)], "enter", "set"));
+        out.push(hint(&[Pressed::Slide], "←→", "move"));
+    }
+    out
 }
 
 /// The keys of the `/usage` screen. Its key line shows those that act now.

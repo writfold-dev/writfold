@@ -33,6 +33,7 @@ fn pressed(what: Pressed) -> Key {
             list::Key::Enter => KeyCode::Enter,
         }),
         Pressed::Complete => key(KeyCode::Tab),
+        Pressed::Slide => key(KeyCode::Left),
         Pressed::Close => key(KeyCode::Esc),
         Pressed::Newline => Key::Key(KeyEvent::new(KeyCode::Enter, KeyModifiers::ALT)),
         Pressed::Recall => key(KeyCode::Up),
@@ -57,6 +58,7 @@ fn held(held: Held) -> Reader {
         Held::Pager => reader.shared.paged(),
         Held::Usage => reader.shared.set_screen(true),
         Held::Menu => typed(&mut reader, "/"),
+        Held::Slider { .. } => typed(&mut reader, "/effort "),
         Held::Editing => reader.recall.remember("sent before"),
         Held::Files { .. } => typed(&mut reader, "@"),
         _ => {}
@@ -94,6 +96,10 @@ fn every_hint_names_a_key_that_acts_in_its_state() {
         Held::Mail,
         Held::Decide(writfold_harness_view::decide::Deciding::ALL),
         Held::Menu,
+        Held::Slider {
+            levels: true,
+            back: false,
+        },
         Held::Rewind,
         Held::Files { folder: true },
         Held::Files { folder: false },

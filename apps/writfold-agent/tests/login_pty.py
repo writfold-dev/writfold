@@ -276,7 +276,7 @@ print('ok   the list is the plan\'s, and a failed read says so and is tried agai
 tmux('send-keys', '-l', 'gpt-6.2')
 time.sleep(0.5)
 tmux('send-keys', 'Enter')
-wait_for('effort of gpt-6.2-sol')
+wait_for('Effort of gpt-6.2-sol')
 tmux('send-keys', '-l', 'hi')
 time.sleep(0.5)
 tmux('send-keys', 'Enter')
