@@ -123,27 +123,6 @@ pub(crate) fn building(place: &Place, what: &str, ready: &dyn Fn() -> bool) -> R
     }
 }
 
-/// A hook found no index it can use. It builds none: it waits
-/// [`busy::BRIEF_WAIT`] for a builder ([`wait::brief`]), and then says who
-/// builds, or that there is no index. `Ok` when the pointer names an
-/// index by then.
-fn unbuilt(place: &Place, there: &dyn Fn() -> bool) -> Result<()> {
-    let (brief, began) = (wait::brief(), std::time::Instant::now());
-    let watched = lock::watch(&place.build_lock(), brief, there);
-    wait::spend(began.elapsed());
-    match watched {
-        lock::Watched::Ready => Ok(()),
-        lock::Watched::Held(holder) => Err(KbError::Building {
-            holder,
-            waited: brief,
-        }),
-        lock::Watched::Free if there() => Ok(()),
-        lock::Watched::Free => Err(KbError::NoIndex {
-            again: place.current().is_some(),
-        }),
-    }
-}
-
 /// Whose index is asked for, under which build lock, and the test's seam.
 struct Ask<'a> {
     place: &'a Place,
@@ -262,7 +241,9 @@ fn attempt(
                 .is_some_and(|now| Some(&now) != seen.as_ref())
     };
     if ws.hook && !force {
-        return unbuilt(place, &there).map(|()| Round::Again(None));
+        let kb = (ws, repo, git);
+        let taken = takeover::in_a_hook(kb, (place, probe), &snapshot, &there)?;
+        return Ok(taken.map_or(Round::Again(None), |o| Round::Done(Box::new(o))));
     }
     let held = match building(place, if force { "rebuild" } else { "build" }, &there)? {
         Building::Go(held) => held,
@@ -293,7 +274,6 @@ fn attempt(
         }
         place.sweep();
     }
-    // A work tree with no index takes a sibling's over, when one can be.
     let kb = (ws, repo, git);
     if !force && let Some(opened) = takeover::before_build(kb, (place, probe), &snapshot)? {
         return Ok(Round::Done(Box::new(opened)));

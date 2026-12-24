@@ -130,5 +130,6 @@ pub fn bounds<'a>(free: &'a dyn Fn(&Path) -> std::io::Result<u64>) -> Bounds<'a>
     Bounds {
         wait: Duration::from_millis(50),
         free,
+        ..Bounds::command()
     }
 }

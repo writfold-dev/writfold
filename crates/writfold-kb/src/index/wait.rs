@@ -97,6 +97,11 @@ fn nap_briefly(tries: i32) -> bool {
     tried < BRIEF_WAIT && nap(tries)
 }
 
+/// Whether this thread runs a hook of the guard.
+pub fn guard() -> bool {
+    LEFT.get().is_some()
+}
+
 /// Count `waited` against the wait of the guard's hook on this thread.
 pub fn spend(waited: Duration) {
     if let Some(left) = LEFT.get() {

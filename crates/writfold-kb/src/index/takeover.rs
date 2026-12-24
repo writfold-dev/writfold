@@ -17,12 +17,12 @@ use super::{
     Opened, Snapshot, connect, input, listed, observe, partial::Partial, refresh, space, stat,
 };
 use crate::error::{KbError, Result};
-use crate::index::{IndexState, busy};
+use crate::index::{IndexState, busy, lock, wait};
 use crate::workspace::{Repo, Workspace};
 use rusqlite::Connection;
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 use writfold_runtime::git::GitExecutable;
 
 /// How often the copy is refreshed again because the KB changed.
@@ -34,12 +34,32 @@ pub const TAKEN_FROM: &str = "taken_from";
 /// The room a refresh of the copy needs at least, beyond the copy.
 const REFRESH_ROOM: u64 = 64 << 20;
 
+/// The largest sibling a guard hook copies.
+pub const HOOK_MAX_BYTES: u64 = 1 << 30;
+
+/// How long a guard hook's takeover may take. The harness ends a hook at
+/// 10 s and then lets the call through, and the rule still has to be
+/// decided after the takeover.
+pub const HOOK_TIME: Duration = Duration::from_secs(5);
+
+/// The most files a guard hook's takeover reads again.
+pub const HOOK_MAX_DERIVED: usize = 500;
+
 /// What bounds a takeover.
 pub struct Bounds<'a> {
     /// How long a busy sibling is waited for.
     pub wait: Duration,
     /// The free bytes of a directory's file system.
     pub free: &'a dyn Fn(&Path) -> std::io::Result<u64>,
+    /// The largest sibling that is copied.
+    pub max_bytes: u64,
+    /// When the takeover has to be over; `None` for a command, which has
+    /// no such time.
+    pub until: Option<Instant>,
+    /// The most files a takeover reads again.
+    pub max_derived: usize,
+    /// SQLite's check of the whole copy, which has to answer `ok`.
+    pub check: &'static str,
 }
 
 impl Bounds<'static> {
@@ -48,7 +68,37 @@ impl Bounds<'static> {
         Self {
             wait: busy::READ_WAIT,
             free: &writfold_runtime::fs::free_bytes,
+            max_bytes: u64::MAX,
+            until: None,
+            max_derived: usize::MAX,
+            check: "PRAGMA integrity_check(1)",
         }
+    }
+
+    /// A guard hook's bounds (#1357): a sibling of at most
+    /// `WRITFOLD_HOOK_COPY_MAX_BYTES` ([`HOOK_MAX_BYTES`]), over within
+    /// [`HOOK_TIME`], and few files to derive.
+    pub fn hook() -> Self {
+        let max_bytes = std::env::var("WRITFOLD_HOOK_COPY_MAX_BYTES")
+            .ok()
+            .and_then(|bytes| bytes.parse().ok())
+            .unwrap_or(HOOK_MAX_BYTES);
+        Self {
+            wait: wait::brief(),
+            free: &writfold_runtime::fs::free_bytes,
+            max_bytes,
+            until: Instant::now().checked_add(HOOK_TIME),
+            max_derived: HOOK_MAX_DERIVED,
+            // Half the time of the integrity check: it leaves out whether
+            // each index holds what its table does.
+            check: "PRAGMA quick_check(1)",
+        }
+    }
+}
+
+impl Bounds<'_> {
+    fn late(&self) -> bool {
+        self.until.is_some_and(|until| Instant::now() >= until)
     }
 }
 
@@ -82,13 +132,16 @@ pub fn take(
     let Some(from) = sibling::choose(place, &repo.git_dir, head) else {
         return Ok(None);
     };
+    if from.bytes > bounds.max_bytes {
+        return Ok(None);
+    }
     // A file system that does not say is asked again by the write.
     if (bounds.free)(place.dir()).is_ok_and(|free| !fits(from.bytes, free)) {
         return Err(full(place.dir()));
     }
     let temporary = place.temporary("sibling");
     let _partial = Partial(&temporary);
-    match from.copy(&temporary, bounds.wait, &|| false, probe) {
+    match from.copy(&temporary, bounds.wait, &|| bounds.late(), probe) {
         Ok(()) => {}
         Err(NotCopied::Sibling(_) | NotCopied::Late) => return Ok(None),
         Err(NotCopied::Io(error)) => {
@@ -97,7 +150,10 @@ pub fn take(
     }
     space::sort_beside(place.dir());
     let kb = (ws, repo, git);
-    let brought = space::named(brought(kb, &temporary, &from, snapshot, probe), place.dir());
+    let brought = space::named(
+        brought(kb, &temporary, &from, snapshot, (probe, bounds)),
+        place.dir(),
+    );
     let (pin, derived) = match brought {
         Ok(Some(brought)) => brought,
         // A copy that cannot be read or refreshed is no index: build.
@@ -105,6 +161,9 @@ pub fn take(
         Err(KbError::Sqlite(error)) if busy::unusable(&error) => return Ok(None),
         Err(error) => return Err(error),
     };
+    if bounds.late() {
+        return Ok(None);
+    }
     let file = place.put_probed(&temporary, place::SWAP_WAIT, probe)?;
     Ok(Some(Opened {
         conn: connect(&file)?,
@@ -128,6 +187,69 @@ pub fn before_build(
     take(kb, (place, probe), snapshot, &Bounds::command())
 }
 
+/// What a hook does that found no index it can read: a guard's hook takes
+/// a sibling's over when that fits its time (#1357, [`in_hook`]); the
+/// other hooks take nothing over.
+pub(super) fn in_a_hook(
+    kb: (&Workspace, &Repo, &GitExecutable<'_>),
+    (place, probe): (&Place, &dyn Fn(&str)),
+    snapshot: &Snapshot,
+    there: &dyn Fn() -> bool,
+) -> Result<Option<Opened>> {
+    if wait::guard() && !place.current().is_some_and(|file| file.exists()) {
+        let taken = in_hook(kb, (place, probe), snapshot, &Bounds::hook())?;
+        if taken.is_some() {
+            return Ok(taken);
+        }
+    }
+    unbuilt(place, there).map(|()| None)
+}
+
+/// A hook found no index it can use. It builds none: it waits
+/// [`busy::BRIEF_WAIT`] for a builder ([`wait::brief`]), and then says who
+/// builds, or that there is no index. `Ok` when the pointer names an
+/// index by then.
+fn unbuilt(place: &Place, there: &dyn Fn() -> bool) -> Result<()> {
+    let (brief, began) = (wait::brief(), std::time::Instant::now());
+    let watched = lock::watch(&place.build_lock(), brief, there);
+    wait::spend(began.elapsed());
+    match watched {
+        lock::Watched::Ready => Ok(()),
+        lock::Watched::Held(holder) => Err(KbError::Building {
+            holder,
+            waited: brief,
+        }),
+        lock::Watched::Free if there() => Ok(()),
+        lock::Watched::Free => Err(KbError::NoIndex {
+            again: place.current().is_some(),
+        }),
+    }
+}
+
+/// A guard hook's takeover (#1357): when no builder is at work, under the
+/// build lock, which it does not wait for. `None` leaves the hook where
+/// it was, with no index.
+pub fn in_hook(
+    kb: (&Workspace, &Repo, &GitExecutable<'_>),
+    (place, probe): (&Place, &dyn Fn(&str)),
+    snapshot: &Snapshot,
+    bounds: &Bounds<'_>,
+) -> Result<Option<Opened>> {
+    let path = place.build_lock();
+    let held = match lock::acquire(&path, "takeover", Duration::ZERO, &|| false)? {
+        lock::Wait::Held(held) => held,
+        lock::Wait::Ready | lock::Wait::Busy(_) | lock::Wait::ReadOnly => return Ok(None),
+    };
+    // A builder before this one may have put an index in place.
+    let none = !place.current().is_some_and(|file| file.exists());
+    let taken = match none {
+        true => take(kb, (place, probe), snapshot, bounds),
+        false => Ok(None),
+    };
+    drop(held);
+    taken
+}
+
 /// Check the copy and refresh it to the KB's state: the pin it is at then
 /// and the files derived. `None`: it cannot be brought there.
 fn brought(
@@ -135,10 +257,10 @@ fn brought(
     temporary: &Path,
     from: &Sibling,
     snapshot: &Snapshot,
-    probe: &dyn Fn(&str),
+    (probe, bounds): (&dyn Fn(&str), &Bounds<'_>),
 ) -> Result<Option<(super::Pin, usize)>> {
     let mut conn = connect(temporary)?;
-    let said: String = conn.query_row("PRAGMA integrity_check(1)", [], |r| r.get(0))?;
+    let said: String = conn.query_row(bounds.check, [], |r| r.get(0))?;
     if said != "ok" {
         return Ok(None);
     }
@@ -151,10 +273,16 @@ fn brought(
     let mut now = snapshot.clone();
     let mut derived = 0;
     for _ in 0..ROUNDS {
+        if bounds.late() {
+            break;
+        }
         let paths = listed(repo, git)?;
         let seen = stat::take(&ws.root, &paths);
         let differ = differing(&conn, &ws.root, &paths)?;
         probe("compared");
+        if differ.len() > bounds.max_derived || bounds.late() {
+            break;
+        }
         let outcome = refresh::refresh_also(&mut conn, (ws, repo, git), &now, &differ, &|_| {})?;
         match outcome {
             refresh::Outcome::Done(count) => {
