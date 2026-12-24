@@ -12,6 +12,8 @@ A line marked **fix** changed an answer that was wrong; anything depending on th
 
 - **A command that only reads asks Git for the state of the tree once.** Its parts, which each asked on their own, share one observation, so they are all of one commit and set of uncommitted files. Over one repository: the session-start hook from 6 `git status` to 1, `gate status`, `plan status` and a `pre-tool-use` rule that needs a KB fact from 2 to 1. A subject repository other than the KB's is a second tree and is still asked. Nothing is kept past the command, a command that writes asks every time, and the looks that show the tree moved (after a refresh or a build, and around a gate's run) are made as before ([#1228](https://github.com/writfold-dev/writfold/issues/1228)).
 - **The Git executable is read and hashed once for a process,** where it was twice for each use. It is still checked unchanged before every start.
+- **`kb index check`, `verify` and `rebuild` need room in one directory, the index's.** SQLite's sorter files went to `/var/tmp`, or to where `TMPDIR` named; they are now made beside the index, with the copy and the rebuild, so the text of the KB no longer goes to another disk either. `SQLITE_TMPDIR`, when set, still says where the sorter files go. `TMPDIR` no longer does for these commands on a KB under Git.
+- **A full disk is named.** The error reads `database or disk is full in <directory>`, where it named none ([#1248](https://github.com/writfold-dev/writfold/issues/1248)).
 
 ## v0.6.0-dev.90.4
 

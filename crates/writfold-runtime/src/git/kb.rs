@@ -11,6 +11,8 @@ use super::{GitBudgets, GitError, GitExecutable, command};
 use crate::process::{self, ProcessLimits};
 use std::path::Path;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
+use std::time::Instant;
+use writfold_domain::{GitObjectFormat, GitObjectId};
 
 static STATUSES: AtomicU64 = AtomicU64::new(0);
 
@@ -19,8 +21,6 @@ static STATUSES: AtomicU64 = AtomicU64::new(0);
 pub fn statuses_run() -> u64 {
     STATUSES.load(Ordering::Relaxed)
 }
-use std::time::Instant;
-use writfold_domain::{GitObjectFormat, GitObjectId};
 
 /// Where one read runs: the Git directory, and the work tree when the
 /// command needs one.
