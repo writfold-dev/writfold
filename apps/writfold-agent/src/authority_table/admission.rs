@@ -202,6 +202,7 @@ impl Place {
             "read" => effects::read(agent, want, &paths),
             "search" => effects::search(agent, want, &paths),
             "commit" => Ok(effects::commit(want)),
+            "worktree" => Ok(effects::worktree(agent, want, &paths)),
             "deliver" => one(Act::Deliver),
             "publish" => one(Act::Publish),
             "report" => one(Act::Report),

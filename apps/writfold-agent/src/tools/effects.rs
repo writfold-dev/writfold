@@ -140,7 +140,7 @@ fn on_path(act: Act, agent: AgentId, path: &str, places: &dyn Places) -> Result<
     let (at, name) = places.path(agent, path);
     if matches!(at, At::Beyond | At::Guarded) {
         return Err(format!(
-            "error: {path} is not in the work tree, and until the file tools' step of #1350 they work only there; next: `run` with `read` or `write` for its folder"
+            "error: {path} is not in the work tree, and the file tools work only there for now; next: `run` with `read` or `write` for its folder"
         ));
     }
     Ok(Wants::must(vec![Want::new(act, at, name)]))
@@ -168,4 +168,11 @@ pub(crate) fn commit(want: &Call) -> Wants {
     let branch = want.commit.as_ref().and_then(|plan| plan.branch.clone());
     let name = branch.into_iter().collect();
     Wants::must(vec![Want::new(Act::Commit, At::Tree, name)])
+}
+
+/// A new worktree: one write beyond the tree, named by the new folder.
+pub(crate) fn worktree(agent: AgentId, want: &Call, places: &dyn Places) -> Wants {
+    let made = (want.commit.as_deref()).and_then(|plan| plan.made.as_ref());
+    let folder = made.map_or_else(Vec::new, |made| places.path(agent, &made.path).1);
+    Wants::must(vec![Want::new(Act::Write, At::Beyond, folder)])
 }

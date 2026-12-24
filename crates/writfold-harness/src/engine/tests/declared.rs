@@ -64,7 +64,8 @@ fn shell(call: &Call) -> Wants {
 pub(crate) fn of(call: &Call) -> Wants {
     match call.kind {
         Kind::Shell => shell(call),
-        Kind::Write | Kind::Worktree => Wants::one(Act::Write),
+        Kind::Write => Wants::one(Act::Write),
+        Kind::Worktree => worktree(call),
         Kind::Kb if call.net => Wants::must(vec![
             Want::tree(Act::Gate),
             Want::new(Act::Reach, At::Beyond, Vec::new()),
@@ -89,4 +90,12 @@ pub(crate) fn of(call: &Call) -> Wants {
         Kind::Ask => Wants::one(Act::Ask),
         Kind::Report => Wants::one(Act::Report),
     }
+}
+
+fn worktree(call: &Call) -> Wants {
+    let made = (call.commit.as_deref()).and_then(|plan| plan.made.as_ref());
+    let folder = made.map_or_else(Vec::new, |made| {
+        made.path.split('/').map(str::to_owned).collect()
+    });
+    Wants::must(vec![Want::new(Act::Write, At::Beyond, folder)])
 }
