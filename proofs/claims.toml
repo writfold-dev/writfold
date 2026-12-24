@@ -943,7 +943,7 @@ crate = "writfold-core"
 file = "crates/writfold-core/src/native/authority.rs"
 function = "word"
 lean = "writfold_core.native.authority.Said.impl.word"
-theorems = ["Writfold.Core.Conform.authority_word_implements"]
+theorems = ["Writfold.Core.Conform.authority_word_implements", "Writfold.Core.Conform.authority_scope_implements"]
 total = "Writfold.Core.Conform.authority_word_implements"
 mutants = ["authority-word-no"]
 
@@ -1015,7 +1015,7 @@ crate = "writfold-core"
 file = "crates/writfold-core/src/native/authority.rs"
 function = "attenuate"
 lean = "writfold_core.native.authority.attenuate"
-theorems = ["Writfold.Core.Conform.authority_attenuate_implements"]
+theorems = ["Writfold.Core.Conform.authority_attenuate_implements", "Writfold.Core.Conform.authority_attenuate_loop_spec"]
 total = "Writfold.Core.Conform.authority_attenuate_implements"
 mutants = ["authority-child-runs-free", "authority-child-lacks-less", "authority-parent-holds"]
 
@@ -1051,7 +1051,7 @@ crate = "writfold-core"
 file = "crates/writfold-core/src/native/authority/decide.rs"
 function = "permit"
 lean = "writfold_core.native.authority.decide.permit"
-theorems = ["Writfold.Core.Conform.authority_permit_implements"]
+theorems = ["Writfold.Core.Conform.authority_permit_implements", "Writfold.Core.Conform.authority_must_loop_spec", "Writfold.Core.Conform.authority_would_loop_spec"]
 total = "Writfold.Core.Conform.authority_permit_implements"
 mutants = ["authority-would-that-asks-is-dropped", "authority-must-passes"]
 
