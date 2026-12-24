@@ -6,18 +6,18 @@
 //! replaced per file on refresh. Phase B tables (`records`, `aliases`,
 //! `dups`, `edges`) are a pure function of all Phase A rows and are
 //! recomputed in full whenever any file changed. `meta` and `cite_checks`
-//! are outside the equality claim, and so is `text_rows`, an access path
+//! are outside the equality claim, and so are the row numbers of `names`, an access path
 //! that records the full-text row of each file so a refresh deletes it by
 //! row ID (an FTS5 delete by an unindexed column scans the whole table).
 
 /// Bumped when the schema changes; a different stored value rebuilds.
-pub const SCHEMA: &str = "8";
+pub const SCHEMA: &str = "9";
 /// Bumped when derivation changes; a different stored value rebuilds.
 pub const EXTRACTOR: &str = "writfold-kb-extract/4";
 
 /// Every table but the two full-text ones.
 const TABLES: &str = "
-PRAGMA user_version = 8;
+PRAGMA user_version = 9;
 CREATE TABLE meta(key TEXT PRIMARY KEY, value TEXT NOT NULL);
 CREATE TABLE files(path TEXT PRIMARY KEY, sha256 BLOB NOT NULL, size INTEGER NOT NULL,
                    kind TEXT NOT NULL, parse_status TEXT NOT NULL, parse_error TEXT,
@@ -61,24 +61,34 @@ CREATE INDEX edges_dst ON edges(dst, src, rel, origin, prov_path, prov_line);
 CREATE INDEX edges_prov ON edges(prov_path);
 -- A key change finds the files whose tokens now resolve differently (#65).
 CREATE INDEX refs_token ON refs(token);
+-- The few references that are not mentions, so that `index status` counts
+-- the unresolved ones without reading the mentions (#1259).
+CREATE INDEX refs_authored ON refs(path, line, src, rel, origin) WHERE origin <> 'mention';
 ";
 
 /// The full-text tables, as a rebuild and the live index hold them.
 const FULL_TEXT: &str = "
 CREATE VIRTUAL TABLE fts USING fts5(id, title, summary, body, path UNINDEXED,
                                     tokenize = 'porter unicode61 remove_diacritics 2');
-CREATE VIRTUAL TABLE tri USING fts5(id, title, body, path UNINDEXED,
-                                    tokenize = 'trigram case_sensitive 0', detail = none);
+-- Which trigrams a file holds, and nothing else: no text of its own
+-- (#1235). The words are index::grams', and a row is removed by giving FTS5
+-- the same words again (build::delete_file), so `grams` is part of the
+-- format. Not `contentless_delete`: under it the bundled SQLite leaves a
+-- removed row in the totals record.
+CREATE VIRTUAL TABLE tri USING fts5(grams, tokenize = 'ascii', detail = none, content = '');
 ";
 
-/// The same columns with nothing tokenized, for `index check` (#1209).
+/// The word table with nothing tokenized, and no trigram table, for
+/// `index check` (#1209).
 const PLAIN_TEXT: &str = "
 CREATE TABLE fts(id, title, summary, body, path);
-CREATE TABLE tri(id, title, body, path);
 ";
 
 const ACCESS: &str = "
-CREATE TABLE text_rows(path TEXT PRIMARY KEY, row INTEGER NOT NULL);
+-- The ID, title and path of each full-text row, read without its body, and
+-- the row of each path.
+CREATE TABLE names(row INTEGER PRIMARY KEY, path TEXT NOT NULL UNIQUE, id TEXT NOT NULL,
+                   title TEXT);
 CREATE TABLE cite_checks(path TEXT NOT NULL, ord INTEGER NOT NULL, repo_head TEXT NOT NULL,
                          verdict TEXT NOT NULL, new_first INTEGER, new_last INTEGER,
                          new_path TEXT, detail TEXT, checked_at TEXT NOT NULL,
@@ -99,17 +109,17 @@ pub fn ddl(full_text: bool) -> String {
     [TABLES, text, ACCESS].concat()
 }
 
-/// Phase A rows of one file, deleted before it is re-derived.
-pub const DELETE_FILE: [&str; 9] = [
-    "DELETE FROM fts WHERE rowid = (SELECT row FROM text_rows WHERE path = ?1)",
-    "DELETE FROM tri WHERE rowid = (SELECT row FROM text_rows WHERE path = ?1)",
-    "DELETE FROM text_rows WHERE path = ?1",
+/// Phase A rows of one file, deleted before it is re-derived, after its row
+/// of `tri`; those of `refs` are written where they differ
+/// ([`super::refs::replace`]).
+pub const DELETE_FILE: [&str; 7] = [
+    "DELETE FROM fts WHERE rowid = (SELECT row FROM names WHERE path = ?1)",
+    "DELETE FROM names WHERE path = ?1",
     "DELETE FROM files WHERE path = ?1",
     "DELETE FROM claims WHERE path = ?1",
     "DELETE FROM claim_aliases WHERE path = ?1",
     "DELETE FROM sections WHERE path = ?1",
     "DELETE FROM citations WHERE path = ?1",
-    "DELETE FROM refs WHERE path = ?1",
 ];
 
 /// Phase B, before project synthesis: each claimed ID goes to the first
@@ -226,8 +236,8 @@ pub const CANONICAL: [(&str, &str, usize); 12] = [
         2,
     ),
     (
-        "tri",
-        "SELECT path, id, title, body FROM tri ORDER BY path, id",
+        "names",
+        "SELECT path, id, title FROM names ORDER BY path, id",
         2,
     ),
 ];

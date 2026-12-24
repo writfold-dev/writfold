@@ -25,7 +25,7 @@ const CAP: u64 = 4 * 1024 * 1024;
 
 /// One session's marks.
 #[derive(Debug, Eq, PartialEq)]
-pub struct Session {
+pub struct SessionCensus {
     pub id: String,
     /// The implied marks nobody left, as `site stop` or `pre Bash`.
     pub holes: Vec<String>,
@@ -35,7 +35,7 @@ pub struct Session {
 }
 
 /// The holes and the doubt of a marks file's text.
-pub fn read(id: &str, text: &str) -> Session {
+pub fn read(id: &str, text: &str) -> SessionCensus {
     let mut tools: Vec<String> = Vec::new();
     let mut marks: Vec<Mark> = Vec::new();
     let (mut passed, mut posts, mut stopped, mut failed) = (false, false, false, false);
@@ -110,7 +110,7 @@ pub fn read(id: &str, text: &str) -> Session {
     if unwhole {
         holes.push("site selftest (not whole)".to_owned());
     }
-    Session {
+    SessionCensus {
         id: id.to_owned(),
         holes,
         doubt: passed && stopped && !posts && !failed,
@@ -132,7 +132,7 @@ fn named_holes(marks: &[Mark], tools: &[String]) -> Vec<String> {
 
 /// Every session that left marks on this clone within the retained window,
 /// by name; each with its modified time.
-pub fn sessions(ws: &Workspace, now: i64) -> Vec<(Session, i64)> {
+pub fn sessions(ws: &Workspace, now: i64) -> Vec<(SessionCensus, i64)> {
     let Some(repo) = ws.repo.as_ref() else {
         return Vec::new();
     };
@@ -186,7 +186,7 @@ pub fn torn(text: &str) -> bool {
 pub const LIMIT: u64 = CAP;
 
 /// A session's holes as one line.
-pub fn line(session: &Session) -> String {
+pub fn line(session: &SessionCensus) -> String {
     format!(
         "session {} left holes: {} (a site that some mark implies left none)",
         session.id,

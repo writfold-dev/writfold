@@ -1,10 +1,9 @@
 //! Full-text tiers over the index: BM25 over the word table, substring and
 //! typo-tolerant matches over the trigram table.
 //!
-//! The trigram table uses `detail = none`, under which FTS5 refuses phrase
-//! queries, so a multi-trigram `MATCH` is not available. Substrings use
-//! `LIKE`, which the trigram tokenizer answers from its index for three or
-//! more characters. Typo candidates are every indexed file's ID and title
+//! The trigram table (`tri`) records which trigrams a file holds and keeps
+//! no text: substrings are asked of it and tested on the stored text
+//! (`substring`). Typo candidates are every indexed file's ID and title
 //! (never its body, which a typo is never judged on), compared here by edit
 //! distance; an option whose length alone puts it beyond the tolerance is
 //! never compared.
@@ -14,9 +13,8 @@ use rusqlite::{Connection, OptionalExtension, Transaction};
 use std::collections::BTreeSet;
 
 mod substring;
-#[cfg(test)]
-use substring::holds;
 pub use substring::substring;
+pub(crate) use substring::{holds, named};
 
 /// One full-text hit: the indexed ID (a record ID or `doc:<path>`), its
 /// title and path.
@@ -155,7 +153,7 @@ pub(crate) fn best(
     if let Some(cut) = scored.get(last).map(|row| row.1) {
         scored.retain(|row| row.1 <= cut);
     }
-    let mut columns = conn.prepare_cached("SELECT id, title, path FROM fts WHERE rowid = ?1")?;
+    let mut columns = conn.prepare_cached("SELECT id, title, path FROM names WHERE row = ?1")?;
     let mut rows = Vec::with_capacity(scored.len());
     for (row, score) in scored {
         let hit = columns.query_row([row], |r| {
@@ -181,7 +179,7 @@ pub(crate) fn best(
 /// A row the match names and the stored rows do not hold: the index is
 /// damaged. FTS5 says so when it reads such a row for a `MATCH`; a read by
 /// rowid only finds nothing, which would leave a damaged file in place.
-fn missing(error: rusqlite::Error) -> rusqlite::Error {
+pub(crate) fn missing(error: rusqlite::Error) -> rusqlite::Error {
     match error {
         rusqlite::Error::QueryReturnedNoRows => super::busy::missing_row("the full-text table"),
         other => other,
@@ -300,18 +298,15 @@ pub fn typo(conn: &Connection, text: &str, limit: usize) -> Result<Vec<Near>> {
         return Ok(Vec::new());
     }
     // Rows are read in batches by rowid and only the near ones kept, so
-    // memory is one batch however large the KB (#70). The ID and title come
-    // from the trigram table's stored rows (`tri_content`: `c0` the ID, `c1`
-    // the title, `c3` the path): a row read through `tri` itself loads its
-    // body with it, the whole text of the KB for one scan (#1231). The path
-    // lies behind the body in the stored row, so it is read for the near
-    // rows only.
+    // memory is one batch however large the KB (#70). They come from
+    // `names`, so no body is loaded for one scan (#1231), and a path is read
+    // for the near rows only.
     let allowed = tolerance(text);
     let _snapshot = snapshot(conn)?;
     let mut statement = conn.prepare_cached(
-        "SELECT id, c0, c1 FROM tri_content WHERE id > ?1 ORDER BY id LIMIT 4096",
+        "SELECT row, id, title FROM names WHERE row > ?1 ORDER BY row LIMIT 4096",
     )?;
-    let mut path = conn.prepare_cached("SELECT c3 FROM tri_content WHERE id = ?1")?;
+    let mut path = conn.prepare_cached("SELECT path FROM names WHERE row = ?1")?;
     let (mut after, mut found): (i64, Vec<Near>) = (i64::MIN, Vec::new());
     loop {
         let batch: Vec<(i64, Hit)> = statement

@@ -3,8 +3,8 @@
 //! file of its own ([`super::place`], [`super::lock`], #1226).
 use super::place::{self, Place};
 use super::{
-    IndexState, Opened, Snapshot, build, build_file, busy, inputs, listed, lock, observe, refresh,
-    schema, unpinned, verify, walk,
+    IndexState, Opened, Pin, Snapshot, build, build_file, busy, inputs, listed, lock, observe,
+    refresh, schema, stat, unpinned, verify, wait, walk,
 };
 use crate::error::{KbError, Result};
 use crate::workspace::{Repo, Workspace};
@@ -22,8 +22,18 @@ pub fn open(ws: &Workspace, git: Option<&GitExecutable<'_>>, force: bool) -> Res
 
 /// [`open`]; `probe` is called with `opened` once the stored index is
 /// open and before it is refreshed (tests put a rebuild in place there),
-/// and with `derived` when a refresh has made its changes and not yet
-/// committed them (tests read the index there).
+/// with `derived` when a refresh has made its changes and not yet
+/// committed them (tests read the index there), with `begun` when a build
+/// has its observation and has read no file yet, with `made` when it is
+/// whole in its own file, and with `moved` each time the KB is found
+/// changed after that (tests edit the KB at these).
+///
+/// The KB may change while this runs (#1238). A build that finds it
+/// changed is brought to the new state in its own file ([`caught_up`]),
+/// and refused only when the KB changed again during each of
+/// [`CATCH_UPS`] refreshes of it. A refresh of the stored index that finds
+/// the KB changed in every round answers from the stored index as it is,
+/// [`IndexState::Behind`].
 pub fn open_probed(
     ws: &Workspace,
     git: Option<&GitExecutable<'_>>,
@@ -41,14 +51,30 @@ pub fn open_probed(
         });
     };
     let place = Place::of(repo)?;
-    for _ in 0..ATTEMPTS {
-        if let Some(opened) = attempt(ws, repo, git, (&place, probe), force)? {
-            return Ok(opened);
+    let mut behind = None;
+    for round in 0..ATTEMPTS {
+        match attempt(ws, repo, git, (&place, probe), (force, round == 0))? {
+            Round::Done(opened) => return Ok(*opened),
+            Round::Again(stored) => behind = stored.or(behind),
         }
     }
-    Err(KbError::Refused(
-        "the KB kept changing while the index was refreshed; try again".into(),
-    ))
+    // A refresh lost to edits of the KB: the stored index is the
+    // derivation of the pin it names, and the answer says it is behind.
+    behind.map(|stored| *stored).ok_or_else(|| {
+        KbError::Refused(
+            "the KB or its index kept changing while the index was opened; run the command again"
+                .into(),
+        )
+    })
+}
+
+/// What one round gave.
+enum Round {
+    Done(Box<Opened>),
+    /// The KB moved meanwhile: observe again. After a refresh that lost,
+    /// with the stored index as it is, to answer from when no round is
+    /// left.
+    Again(Option<Box<Opened>>),
 }
 
 /// Observations before an invocation gives up on a moving KB.
@@ -97,14 +123,18 @@ pub(crate) fn building(place: &Place, what: &str, ready: &dyn Fn() -> bool) -> R
 }
 
 /// A hook found no index it can use. It builds none: it waits
-/// [`busy::BRIEF_WAIT`] for a builder, and then says who builds, or that
-/// there is no index. `Ok` when the pointer names an index by then.
+/// [`busy::BRIEF_WAIT`] for a builder ([`wait::brief`]), and then says who
+/// builds, or that there is no index. `Ok` when the pointer names an
+/// index by then.
 fn unbuilt(place: &Place, there: &dyn Fn() -> bool) -> Result<()> {
-    match lock::watch(&place.build_lock(), busy::BRIEF_WAIT, there) {
+    let (brief, began) = (wait::brief(), std::time::Instant::now());
+    let watched = lock::watch(&place.build_lock(), brief, there);
+    wait::spend(began.elapsed());
+    match watched {
         lock::Watched::Ready => Ok(()),
         lock::Watched::Held(holder) => Err(KbError::Building {
             holder,
-            waited: busy::BRIEF_WAIT,
+            waited: brief,
         }),
         lock::Watched::Free if there() => Ok(()),
         lock::Watched::Free => Err(KbError::NoIndex {
@@ -123,8 +153,9 @@ struct Ask<'a> {
 /// What the stored index gave an attempt.
 enum Stored {
     Use(Box<Opened>),
-    /// The KB moved while the index was refreshed.
-    Moved,
+    /// The KB moved while the index was refreshed: the index as it is,
+    /// behind.
+    Moved(Box<Opened>),
     /// There is none this build can read and refresh.
     Build,
 }
@@ -141,7 +172,7 @@ fn stored(
         let Some(file) = place.current() else {
             return Ok(Stored::Build);
         };
-        let mut conn = match existing(&file)? {
+        let mut conn = match existing(&file, ws.hook)? {
             Existing::Ready(conn) => conn,
             Existing::Unusable => return Ok(Stored::Build),
             // A rebuild replaced the pointer and unlinked the file between
@@ -165,7 +196,7 @@ fn stored(
             Err(error) => return Err(error),
         };
         // A write waited briefly; the answer's reads wait as readers do.
-        conn.busy_timeout(busy::READ_WAIT)?;
+        wait::reads_wait(&conn, ws.hook)?;
         return Ok(match outcome {
             refresh::Outcome::Current => {
                 Stored::Use(opened(conn, snapshot.pin.clone(), IndexState::Fresh))
@@ -179,22 +210,29 @@ fn stored(
             refresh::Outcome::Behind(pin, n) => {
                 Stored::Use(opened(conn, pin, IndexState::Behind(n)))
             }
-            refresh::Outcome::Moved => Stored::Moved,
+            refresh::Outcome::Moved(pin, n) => {
+                Stored::Moved(opened(conn, pin, IndexState::Behind(n)))
+            }
             refresh::Outcome::Rebuild => Stored::Build,
         });
     }
     Ok(Stored::Build)
 }
 
-/// One observe-derive-recheck round; `None` when the KB moved meanwhile.
+/// One observe-derive-recheck round.
 fn attempt(
     ws: &Workspace,
     repo: &Repo,
     git: &GitExecutable<'_>,
     (place, probe): (&Place, &dyn Fn(&str)),
-    force: bool,
-) -> Result<Option<Opened>> {
-    let mut snapshot = observe(ws, repo, git)?;
+    (force, first): (bool, bool),
+) -> Result<Round> {
+    // The first round of an opening may take what the command has already
+    // seen (#1228); one that goes round again is there to observe again.
+    let mut snapshot = match first {
+        true => super::first_look(ws, repo, git)?,
+        false => observe(ws, repo, git)?,
+    };
     if !force {
         match stored(
             ws,
@@ -207,8 +245,8 @@ fn attempt(
             },
             &snapshot,
         )? {
-            Stored::Use(opened) => return Ok(Some(*opened)),
-            Stored::Moved => return Ok(None),
+            Stored::Use(opened) => return Ok(Round::Done(opened)),
+            Stored::Moved(behind) => return Ok(Round::Again(Some(behind))),
             Stored::Build => {}
         }
     }
@@ -222,12 +260,12 @@ fn attempt(
                 .is_some_and(|now| Some(&now) != seen.as_ref())
     };
     if ws.hook && !force {
-        return unbuilt(place, &there).map(|()| None);
+        return unbuilt(place, &there).map(|()| Round::Again(None));
     }
     let held = match building(place, if force { "rebuild" } else { "build" }, &there)? {
         Building::Go(held) => held,
         // A new observation, and the index the pointer names now.
-        Building::Ready => return Ok(None),
+        Building::Ready => return Ok(Round::Again(None)),
     };
     if let Some(held) = &held {
         // Whoever held the lock before may have built what this one needs.
@@ -246,41 +284,106 @@ fn attempt(
                 },
                 &snapshot,
             )? {
-                Stored::Use(opened) => return Ok(Some(*opened)),
-                Stored::Moved => return Ok(None),
+                Stored::Use(opened) => return Ok(Round::Done(opened)),
+                Stored::Moved(behind) => return Ok(Round::Again(Some(behind))),
                 Stored::Build => {}
             }
         }
         place.sweep();
     }
-    let built = build(ws, repo, git, place, snapshot)?;
+    let built = build(ws, repo, git, (place, probe), snapshot)?;
     drop(held);
-    Ok(built)
+    Ok(built.map_or(Round::Again(None), |opened| Round::Done(Box::new(opened))))
 }
 
-/// Build the index of `snapshot` and put it in place; `None` when the KB
-/// moved meanwhile. The caller holds the build lock, where there is one.
+/// Build the index of `snapshot` and put it in place, at the pin the KB
+/// is at by then ([`caught_up`]); `None` when the build has to be made
+/// again. The caller holds the build lock, where there is one.
 fn build(
     ws: &Workspace,
     repo: &Repo,
     git: &GitExecutable<'_>,
-    place: &Place,
+    (place, probe): (&Place, &dyn Fn(&str)),
     snapshot: Snapshot,
 ) -> Result<Option<Opened>> {
     let temporary = place.temporary("rebuild");
     let _partial = super::partial::Partial(&temporary);
-    build_file(&temporary, inputs(&ws.root, listed(repo, git)?), &snapshot)?;
-    let moved = observe(ws, repo, git)?.pin.digest != snapshot.pin.digest;
-    if !matches!(derived(moved), Publish::Replace) {
+    let paths = listed(repo, git)?;
+    let seen = stat::take(&ws.root, &paths);
+    probe("begun");
+    build_file(&temporary, inputs(&ws.root, paths), &snapshot)?;
+    probe("made");
+    let built = (temporary.as_path(), &seen);
+    let Some(pin) = caught_up((ws, repo, git), built, snapshot.pin, probe)? else {
         return Ok(None);
-    }
+    };
     let file = place.put(&temporary, place::SWAP_WAIT)?;
     Ok(Some(Opened {
         conn: connect(&file)?,
-        pin: snapshot.pin,
+        pin,
         state: IndexState::Rebuilt,
         file: Some(file),
     }))
+}
+
+/// How often a build is brought to a KB that changed, before the command
+/// is refused.
+const CATCH_UPS: usize = 5;
+
+/// The pin at which the build in `temporary` may be put in place: the pin
+/// it was built at when the KB is still there and no file was written
+/// while it was read (`seen`, [`stat`]), else the pin a refresh brought it
+/// to (#1238). `None` when Git cannot compare the KB with what
+/// was built, and it has to be built again. Refused when the KB changed
+/// again during each of [`CATCH_UPS`] refreshes: another build of a minute
+/// would meet the same edits.
+///
+/// A build takes a minute on a large KB, and with agents editing the KB
+/// does not hold still that long. The build is in a file of its own that
+/// no other process reads, so it is refreshed there as a stored index is:
+/// the files that differ between the two observations are derived again,
+/// and the refresh commits only if the KB is still as observed when it has
+/// read them (`publish::derived`, asked in [`refresh::refresh`]). The KB
+/// then has to hold still for one refresh.
+///
+/// What is put in place names the last observation. A file the refresh
+/// derived again was read between that observation and the one before
+/// it. A file it did not touch was read during the build, between the
+/// first observation and the one after the build, which agree on that
+/// file, and its metadata was the same before and after (#1278): it was
+/// not written in between, so the bytes read are the bytes it has.
+fn caught_up(
+    (ws, repo, git): (&Workspace, &Repo, &GitExecutable<'_>),
+    (temporary, seen): (&Path, &stat::Taken),
+    built: Pin,
+    probe: &dyn Fn(&str),
+) -> Result<Option<Pin>> {
+    let mut now = observe(ws, repo, git)?;
+    // After the observation: a file put back before it shows here.
+    let again = stat::written(&ws.root, seen);
+    let moved = now.pin.digest != built.digest || !again.is_empty();
+    if matches!(derived(moved), Publish::Replace) {
+        return Ok(Some(built));
+    }
+    let mut conn = connect(temporary)?;
+    // No journal file beside a file that only this process has: a refresh
+    // that is not committed is undone from memory, and a crash leaves a
+    // temporary, which the next build removes.
+    conn.pragma_update(None, "journal_mode", "MEMORY")?;
+    for _ in 0..CATCH_UPS {
+        probe("moved");
+        match refresh::refresh_also(&mut conn, (ws, repo, git), &now, &again, probe)? {
+            refresh::Outcome::Done(_) | refresh::Outcome::Current => return Ok(Some(now.pin)),
+            refresh::Outcome::Moved(..) => now = observe(ws, repo, git)?,
+            // Git cannot compare the two states: build again. Nobody else
+            // has this file, so its write lock is never busy.
+            refresh::Outcome::Rebuild | refresh::Outcome::Behind(..) => return Ok(None),
+        }
+    }
+    Err(KbError::Refused(format!(
+        "the KB kept changing while its index was built: it changed again during each of \
+         {CATCH_UPS} refreshes of the build. Run the command again when fewer edits are going on"
+    )))
 }
 
 /// The index file the pointer names now.
@@ -311,12 +414,12 @@ pub fn replace_damaged(ws: &Workspace, git: &GitExecutable<'_>, bad: &Path) -> R
     }
     for _ in 0..ATTEMPTS {
         let snapshot = observe(ws, repo, git)?;
-        if build(ws, repo, git, &place, snapshot)?.is_some() {
+        if build(ws, repo, git, (&place, &|_| {}), snapshot)?.is_some() {
             return Ok(true);
         }
     }
     Err(KbError::Refused(
-        "the KB kept changing while the index was rebuilt; try again".into(),
+        "the KB kept changing while the index was rebuilt; run the command again".into(),
     ))
 }
 
@@ -381,14 +484,17 @@ enum Existing {
     Unusable,
 }
 
-/// The index at `file` when it was built by this schema and extractor. A
-/// busy one is an error, never a reason to rebuild ([`busy`]).
-fn existing(file: &Path) -> Result<Existing> {
+/// The index at `file` when it was built by this schema and extractor,
+/// on a connection whose reads wait as a command's or as a `hook`'s
+/// ([`wait::reads_wait`]). A busy one is an error, never a reason to
+/// rebuild ([`busy`]).
+fn existing(file: &Path, hook: bool) -> Result<Existing> {
     let conn = match connect(file) {
         Ok(conn) => conn,
         Err(_) if !file.exists() => return Ok(Existing::Gone),
         Err(error) => return Err(error),
     };
+    wait::reads_wait(&conn, hook)?;
     let read = |key: &str| -> rusqlite::Result<Option<String>> {
         conn.query_row("SELECT value FROM meta WHERE key = ?1", [key], |r| r.get(0))
             .optional()

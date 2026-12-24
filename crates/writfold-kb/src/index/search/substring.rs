@@ -1,7 +1,8 @@
 //! The substring tier: the trigram index names the files that may contain a
-//! text, and their stored rows decide it.
+//! text, and their stored ID, title and body decide it.
 use super::{Hit, contains, missing, snapshot};
 use crate::error::Result;
+use crate::index::grams;
 use rusqlite::{CachedStatement, Connection};
 use std::collections::BTreeSet;
 
@@ -18,48 +19,32 @@ enum Tier {
 
 /// [`contains`] as `LIKE` reads a stored value: ASCII case folded, other
 /// characters compared as they are, and nothing from a NUL on.
-pub(super) fn holds(value: &str, text: &str) -> bool {
+pub(crate) fn holds(value: &str, text: &str) -> bool {
     contains(value.split('\0').next().unwrap_or_default(), text)
-}
-
-/// Every window of three characters of `text` as one quoted term, all of
-/// them required; `None` when `text` has no window. The tokenizer folds
-/// their case as it folds the stored text.
-fn every_trigram(text: &str) -> Option<String> {
-    let chars: Vec<char> = text.chars().collect();
-    let mut terms: Vec<String> = chars
-        .windows(3)
-        .map(|w| format!("\"{}\"", w.iter().collect::<String>().replace('"', "\"\"")))
-        .collect();
-    terms.sort();
-    terms.dedup();
-    (!terms.is_empty()).then(|| terms.join(" AND "))
 }
 
 /// Files whose ID, title or body contains `text` (three characters or
 /// more): ID hits, then title hits, then body hits, each by ID and path.
-/// Containment is [`holds`], which is what the escaped `LIKE` decided.
+/// Containment is [`holds`].
 ///
-/// `tri LIKE` did this in three statements, and for each the index named
-/// every file with the text's trigrams anywhere (`detail=none` keeps no
-/// column), loaded that file's whole row and tested one column: the body of
-/// every candidate was read to test its ID, again for its title, and again
-/// for its body (#1234). Here the index is asked once, for rowids alone,
-/// which loads no row. A file that contains the text holds each of its
-/// trigrams, so no hit is outside those rows. The ID and title of each are
-/// read from the stored row (`tri_content`: `c0` the ID, `c1` the title,
-/// `c2` the body, `c3` the path) without its body. Bodies are read in ID
-/// order and only until the rows are full.
+/// The index is asked once, for rowids alone: a file that contains the text
+/// holds each of its trigrams ([`grams`]), so no hit is outside those rows.
+/// The ID, title and path of each are read from `names`, which loads no
+/// text. A body is the word table's stored one (`fts_content`: `c3`), read
+/// in ID order and only until the rows are full.
 pub fn substring(conn: &Connection, text: &str, limit: usize) -> Result<Vec<Hit>> {
-    let Some(expression) = every_trigram(text) else {
+    if text.chars().count() < 3 {
+        return Ok(Vec::new());
+    }
+    let Some(expression) = grams::expression(text) else {
         return Ok(Vec::new());
     };
     let _snapshot = snapshot(conn)?;
     let candidates = candidates(conn, &expression)?;
     let mut rows = Rows {
         text,
-        path: conn.prepare_cached("SELECT c3 FROM tri_content WHERE id = ?1")?,
-        stored: conn.prepare_cached("SELECT c2, c3 FROM tri_content WHERE id = ?1")?,
+        path: conn.prepare_cached("SELECT path FROM names WHERE row = ?1")?,
+        body: conn.prepare_cached("SELECT c3 FROM fts_content WHERE id = ?1")?,
     };
     let mut found: Vec<Hit> = Vec::new();
     let mut seen = BTreeSet::new();
@@ -84,17 +69,21 @@ pub fn substring(conn: &Connection, text: &str, limit: usize) -> Result<Vec<Hit>
     Ok(found)
 }
 
+/// The rows of the files that hold every trigram of an expression.
+pub(crate) fn named(conn: &Connection, expression: &str) -> rusqlite::Result<Vec<i64>> {
+    conn.prepare_cached("SELECT rowid FROM tri WHERE tri MATCH ?1")?
+        .query_map([expression], |r| r.get(0))?
+        .collect()
+}
+
 /// The rows the index names, by ID in byte order as SQLite's BINARY
 /// collation sorts it.
 fn candidates(conn: &Connection, expression: &str) -> Result<Vec<Candidate>> {
-    let rows: Vec<i64> = conn
-        .prepare_cached("SELECT rowid FROM tri WHERE tri MATCH ?1")?
-        .query_map([expression], |r| r.get(0))?
-        .collect::<rusqlite::Result<_>>()?;
-    let mut named = conn.prepare_cached("SELECT c0, c1 FROM tri_content WHERE id = ?1")?;
+    let rows = named(conn, expression)?;
+    let mut name = conn.prepare_cached("SELECT id, title FROM names WHERE row = ?1")?;
     let mut found = Vec::with_capacity(rows.len());
     for row in rows {
-        let (id, title) = named
+        let (id, title) = name
             .query_row([row], |r| Ok((r.get(0)?, r.get(1)?)))
             .map_err(missing)?;
         found.push((id, row, title));
@@ -107,28 +96,25 @@ fn candidates(conn: &Connection, expression: &str) -> Result<Vec<Candidate>> {
 struct Rows<'a> {
     text: &'a str,
     path: CachedStatement<'a>,
-    stored: CachedStatement<'a>,
+    body: CachedStatement<'a>,
 }
 
 impl Rows<'_> {
     /// `candidate` as a hit of `tier`, when its column holds the text.
     fn hit(&mut self, tier: Tier, candidate: &Candidate) -> Result<Option<Hit>> {
         let (id, row, title) = candidate;
-        let path: Option<String> = match tier {
-            Tier::Id if holds(id, self.text) => {
-                Some(self.path.query_row([row], |r| r.get(0)).map_err(missing)?)
-            }
-            Tier::Title if title.as_deref().is_some_and(|t| holds(t, self.text)) => {
-                Some(self.path.query_row([row], |r| r.get(0)).map_err(missing)?)
-            }
+        let found = match tier {
+            Tier::Id => holds(id, self.text),
+            Tier::Title => title.as_deref().is_some_and(|t| holds(t, self.text)),
             Tier::Body => {
-                let (body, path): (Option<String>, String) = self
-                    .stored
-                    .query_row([row], |r| Ok((r.get(0)?, r.get(1)?)))
-                    .map_err(missing)?;
-                body.is_some_and(|b| holds(&b, self.text)).then_some(path)
+                let body: Option<String> =
+                    self.body.query_row([row], |r| r.get(0)).map_err(missing)?;
+                body.is_some_and(|b| holds(&b, self.text))
             }
-            Tier::Id | Tier::Title => None,
+        };
+        let path: Option<String> = match found {
+            true => Some(self.path.query_row([row], |r| r.get(0)).map_err(missing)?),
+            false => None,
         };
         Ok(path.map(|path| Hit {
             id: id.clone(),
