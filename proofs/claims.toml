@@ -696,7 +696,7 @@ function = "workable"
 lean = "writfold_core.native.approval.work.workable"
 theorems = ["Writfold.Core.Conform.approval_workable_implements"]
 total = "Writfold.Core.Conform.approval_workable_implements"
-mutants = ["approval-work-holds-tree"]
+mutants = ["approval-work-holds-tree", "approval-work-reserved"]
 
 [[claim]]
 crate = "writfold-core"
