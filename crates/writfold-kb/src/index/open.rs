@@ -122,14 +122,18 @@ pub(crate) fn building(place: &Place, what: &str, ready: &dyn Fn() -> bool) -> R
 }
 
 /// A hook found no index it can use. It builds none: it waits
-/// [`busy::BRIEF_WAIT`] for a builder, and then says who builds, or that
-/// there is no index. `Ok` when the pointer names an index by then.
+/// [`busy::BRIEF_WAIT`] for a builder ([`busy::brief`]), and then says who
+/// builds, or that there is no index. `Ok` when the pointer names an
+/// index by then.
 fn unbuilt(place: &Place, there: &dyn Fn() -> bool) -> Result<()> {
-    match lock::watch(&place.build_lock(), busy::BRIEF_WAIT, there) {
+    let (wait, began) = (busy::brief(), std::time::Instant::now());
+    let watched = lock::watch(&place.build_lock(), wait, there);
+    busy::spend(began.elapsed());
+    match watched {
         lock::Watched::Ready => Ok(()),
         lock::Watched::Held(holder) => Err(KbError::Building {
             holder,
-            waited: busy::BRIEF_WAIT,
+            waited: wait,
         }),
         lock::Watched::Free if there() => Ok(()),
         lock::Watched::Free => Err(KbError::NoIndex {
@@ -167,7 +171,7 @@ fn stored(
         let Some(file) = place.current() else {
             return Ok(Stored::Build);
         };
-        let mut conn = match existing(&file, read_wait(ws))? {
+        let mut conn = match existing(&file, ws.hook)? {
             Existing::Ready(conn) => conn,
             Existing::Unusable => return Ok(Stored::Build),
             // A rebuild replaced the pointer and unlinked the file between
@@ -191,7 +195,7 @@ fn stored(
             Err(error) => return Err(error),
         };
         // A write waited briefly; the answer's reads wait as readers do.
-        conn.busy_timeout(read_wait(ws))?;
+        busy::reads_wait(&conn, ws.hook)?;
         return Ok(match outcome {
             refresh::Outcome::Current => {
                 Stored::Use(opened(conn, snapshot.pin.clone(), IndexState::Fresh))
@@ -461,30 +465,17 @@ enum Existing {
     Unusable,
 }
 
-/// How long a read of the index waits for another process's write: a
-/// command [`busy::READ_WAIT`], a hook [`busy::BRIEF_WAIT`] (#1270). A
-/// harness ends a hook at its timeout and then lets the call through, so
-/// a guard's hook that waited as long as a command does would let through
-/// what its rule refuses. It says that the index is busy, which takes the
-/// rule's action.
-fn read_wait(ws: &Workspace) -> Duration {
-    if ws.hook {
-        busy::BRIEF_WAIT
-    } else {
-        busy::READ_WAIT
-    }
-}
-
 /// The index at `file` when it was built by this schema and extractor,
-/// on a connection whose reads wait `wait`. A busy one is an error, never
-/// a reason to rebuild ([`busy`]).
-fn existing(file: &Path, wait: Duration) -> Result<Existing> {
+/// on a connection whose reads wait as a command's or as a `hook`'s
+/// ([`busy::reads_wait`]). A busy one is an error, never a reason to
+/// rebuild ([`busy`]).
+fn existing(file: &Path, hook: bool) -> Result<Existing> {
     let conn = match connect(file) {
         Ok(conn) => conn,
         Err(_) if !file.exists() => return Ok(Existing::Gone),
         Err(error) => return Err(error),
     };
-    conn.busy_timeout(wait)?;
+    busy::reads_wait(&conn, hook)?;
     let read = |key: &str| -> rusqlite::Result<Option<String>> {
         conn.query_row("SELECT value FROM meta WHERE key = ?1", [key], |r| r.get(0))
             .optional()

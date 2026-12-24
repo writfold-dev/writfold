@@ -4,15 +4,134 @@
 //! this build's, is rebuilt ([`unusable`]).
 use crate::error::KbError;
 use rusqlite::{Connection, ErrorCode, OpenFlags};
+use std::cell::Cell;
 use std::path::Path;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 /// How long a command's read waits for another process's write.
 pub const READ_WAIT: Duration = Duration::from_secs(10);
 
-/// How long a write waits, and a hook. A writer that waits for readers to
-/// leave keeps new ones out meanwhile, and a hook must not hold up a call.
+/// How long a write waits, and a read of a hook that gives context (the
+/// session start, the prompt). A writer that waits for readers to leave
+/// keeps new ones out meanwhile, and a hook must not hold up a call.
 pub const BRIEF_WAIT: Duration = Duration::from_millis(500);
+
+/// How long one hook of the guard waits for the index, all its waits
+/// together (#1270): for another process's write, at every read and
+/// every connection, and for a builder.
+///
+/// A harness ends a hook at its timeout (10 s as the plugin registers
+/// it) and then lets the call through. A hook that waited as a command
+/// does, [`READ_WAIT`] at each read, would let through what its rule
+/// refuses whenever another process held the index that long. Past this
+/// wait the index is busy, the rule's fact is unread, and that takes the
+/// rule's action. It is longer than [`BRIEF_WAIT`] because each refusal
+/// for a busy index costs an agent a turn, and a commit on a loaded disk
+/// was measured to keep readers out for up to 1.6 s.
+pub const GUARD_WAIT: Duration = Duration::from_secs(2);
+
+thread_local! {
+    /// What is left of [`GUARD_WAIT`] for the guard's hook this thread
+    /// runs; `None` when it runs none.
+    static LEFT: Cell<Option<Duration>> = const { Cell::new(None) };
+}
+
+/// One hook of the guard on this thread, from [`Whole::begin`] until it is
+/// dropped: its waits for the index come out of one [`GUARD_WAIT`].
+pub struct Whole(Option<Duration>);
+
+impl Whole {
+    /// Begin, when `hook`; inside another one, go on with what it has left.
+    pub fn begin(hook: bool) -> Self {
+        let before = LEFT.get();
+        if hook && before.is_none() {
+            LEFT.set(Some(GUARD_WAIT));
+        }
+        Self(before)
+    }
+}
+
+impl Drop for Whole {
+    fn drop(&mut self) {
+        if self.0.is_none() {
+            LEFT.set(None);
+        }
+    }
+}
+
+/// One wait between two tries for a lock.
+const NAP: Duration = Duration::from_millis(10);
+
+/// SQLite's busy handler in a guard's hook: sleep and try again, as long
+/// as the hook has wait left. The time slept is what is counted, so a
+/// loaded machine does not stretch the bound.
+fn nap(_tries: i32) -> bool {
+    let Some(left) = LEFT.get().filter(|left| !left.is_zero()) else {
+        return false;
+    };
+    let began = Instant::now();
+    std::thread::sleep(left.min(NAP));
+    spend(began.elapsed());
+    true
+}
+
+/// [`nap`] for a write: [`BRIEF_WAIT`] at most for one lock, since a
+/// writer that waits keeps new readers out.
+fn nap_briefly(tries: i32) -> bool {
+    let tried = NAP.saturating_mul(u32::try_from(tries).unwrap_or(u32::MAX));
+    tried < BRIEF_WAIT && nap(tries)
+}
+
+/// Count `waited` against the wait of the guard's hook on this thread.
+pub fn spend(waited: Duration) {
+    if let Some(left) = LEFT.get() {
+        LEFT.set(Some(left.saturating_sub(waited)));
+    }
+}
+
+/// How long to wait for a builder: [`BRIEF_WAIT`], or what a guard's hook
+/// has left when that is less.
+pub fn brief() -> Duration {
+    LEFT.get().map_or(BRIEF_WAIT, |left| left.min(BRIEF_WAIT))
+}
+
+/// Set how long reads on `conn` wait for another process's write: a
+/// command's [`READ_WAIT`]; a hook's [`BRIEF_WAIT`]; in a hook of the
+/// guard, what the hook has left ([`GUARD_WAIT`]).
+pub fn reads_wait(conn: &Connection, hook: bool) -> rusqlite::Result<()> {
+    if LEFT.get().is_some() {
+        conn.busy_handler(Some(nap))
+    } else {
+        conn.busy_timeout(if hook { BRIEF_WAIT } else { READ_WAIT })
+    }
+}
+
+/// Set how long a write on `conn` waits: [`BRIEF_WAIT`], and in a hook of
+/// the guard no longer than the hook has left.
+pub fn write_waits(conn: &Connection) -> rusqlite::Result<()> {
+    if LEFT.get().is_some() {
+        conn.busy_handler(Some(nap_briefly))
+    } else {
+        conn.busy_timeout(BRIEF_WAIT)
+    }
+}
+
+/// The wait reads on `conn` have now, to give to [`reads_wait_again`]
+/// after a write.
+pub fn reads_waited(conn: &Connection) -> Duration {
+    let ms: rusqlite::Result<u64> = conn.query_row("PRAGMA busy_timeout", [], |r| r.get(0));
+    ms.map_or(READ_WAIT, Duration::from_millis)
+}
+
+/// After a write: reads on `conn` wait `before` again, or in a hook of
+/// the guard what the hook has left.
+pub fn reads_wait_again(conn: &Connection, before: Duration) -> rusqlite::Result<()> {
+    if LEFT.get().is_some() {
+        conn.busy_handler(Some(nap))
+    } else {
+        conn.busy_timeout(before)
+    }
+}
 
 /// Whether another connection's lock is what failed.
 pub fn is_busy(error: &rusqlite::Error) -> bool {

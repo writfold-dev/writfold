@@ -17,7 +17,7 @@
 //! Tested, not proved.
 use super::{Store, Stores};
 use crate::error::Result;
-use crate::index::busy::{BRIEF_WAIT, READ_WAIT};
+use crate::index::busy;
 use crate::stale::repos;
 use crate::workspace::{CANCELLED, Workspace, budgets};
 use rusqlite::{Connection, OptionalExtension};
@@ -329,9 +329,8 @@ fn cached(conn: &Connection, store: &str, commit: &str) -> Option<(Vec<Parsed>, 
 fn remember(conn: &Connection, store: &str, commit: &str, read: &(Vec<Parsed>, bool)) {
     // A write waits briefly: while it waits, new readers are kept out.
     // The reads after it wait as before: a command's longer, a hook's not.
-    let before: rusqlite::Result<u64> = conn.query_row("PRAGMA busy_timeout", [], |r| r.get(0));
-    let before = before.map_or(READ_WAIT, std::time::Duration::from_millis);
-    if conn.busy_timeout(BRIEF_WAIT).is_err() || !tables(conn) {
+    let before = busy::reads_waited(conn);
+    if busy::write_waits(conn).is_err() || !tables(conn) {
         return;
     }
     let write = || -> rusqlite::Result<()> {
@@ -361,7 +360,7 @@ fn remember(conn: &Connection, store: &str, commit: &str, read: &(Vec<Parsed>, b
         clippy::let_underscore_must_use,
         reason = "setting a timeout on an open connection cannot fail usefully; reads would wait less"
     )]
-    let _ = conn.busy_timeout(before);
+    let _ = busy::reads_wait_again(conn, before);
 }
 
 #[cfg(test)]

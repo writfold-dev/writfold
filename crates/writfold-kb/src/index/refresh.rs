@@ -16,7 +16,7 @@
 //! commit: readers were shut out for the whole refresh, and the refresh
 //! made a hundred syncs where it needs four.
 use super::build::{delete_file, digest, insert_file};
-use super::busy::{BRIEF_WAIT, is_busy};
+use super::busy::{is_busy, write_waits};
 use super::{Pin, Snapshot, derive, input, listed, snapshot_meta};
 use crate::error::Result;
 use crate::layout::classify;
@@ -144,7 +144,7 @@ pub fn refresh(
         listed(repo, git)?.into_iter().collect()
     };
     // The commit waits for readers to leave and keeps new ones out meanwhile.
-    conn.busy_timeout(BRIEF_WAIT)?;
+    write_waits(conn)?;
     let tx = match conn.transaction_with_behavior(TransactionBehavior::Immediate) {
         Ok(tx) => tx,
         Err(error) if is_busy(&error) => return Ok(Outcome::Behind(old.pin, paths.len())),
