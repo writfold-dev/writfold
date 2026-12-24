@@ -1,4 +1,5 @@
-What each call gets: the engine's judgement, then the tool's admission.
+What each call gets: the engine's judgement, then the tool's admission;
+after `yes:`, what it runs as once the operator allowed it once.
 `$T` is the work tree, `$B` a folder beyond it, `$H` the home folder.
 
 == run plain
@@ -7,71 +8,143 @@ operator held  | confirm: held contained | auto: held contained | flow: held con
 operator ask   | confirm: held contained | auto: held contained | flow: held contained | open: held free +write +network
 operator off   | confirm: held contained | auto: held contained | flow: held contained | open: held free +write +network
 project no     | confirm: held contained | auto: held contained | flow: held contained | open: held free +write +network
+network off    | confirm: held contained | auto: held contained | flow: held contained | open: held free +write +network
 a child        | confirm: held contained | auto: held contained | flow: held contained | open: held contained
+writing child  | confirm: held contained | auto: held contained | flow: held contained | open: held free +write +network
 no operator    | confirm: held contained | auto: held contained | flow: no such session | open: no such session
+rule denies    | confirm: refused (a rule of this policy says so) | auto: refused (a rule of this policy says so) | flow: refused (a rule of this policy says so) | open: refused (a rule of this policy says so)
+rule asks      | confirm: asks; yes: held contained | auto: asks; yes: held contained | flow: asks; yes: held contained | open: asks; yes: held free +write +network
+change off     | confirm: held contained | auto: held contained | flow: held contained | open: held free +write +network
+folders off    | confirm: held contained | auto: held contained | flow: held contained | open: held free +write +network
+publish off    | confirm: held contained | auto: held contained | flow: held contained | open: held free +write +network
+child, all     | confirm: held contained | auto: held contained | flow: held contained | open: held free +write +network
+child, no net  | confirm: held contained | auto: held contained | flow: held contained | open: held contained
 
 == run with write
-nothing said   | confirm: asks | auto: held contained +write | flow: held contained +write | open: held free +write +network
-operator held  | confirm: asks | auto: held contained +write | flow: held contained +write | open: held free +write +network
-operator ask   | confirm: asks | auto: asks | flow: asks | open: held free +write +network
+nothing said   | confirm: asks; yes: held contained +write | auto: held contained +write | flow: held contained +write | open: held free +write +network
+operator held  | confirm: asks; yes: held contained +write | auto: held contained +write | flow: held contained +write | open: held free +write +network
+operator ask   | confirm: asks; yes: held contained +write | auto: asks; yes: held contained +write | flow: asks; yes: held contained +write | open: held free +write +network
 operator off   | confirm: refused (changing the work tree is turned off for this) | auto: refused (changing the work tree is turned off for this) | flow: refused (changing the work tree is turned off for this) | open: refused (changing the work tree is turned off for this)
 project no     | confirm: refused (changing the work tree is turned off for this) | auto: refused (changing the work tree is turned off for this) | flow: refused (changing the work tree is turned off for this) | open: refused (changing the work tree is turned off for this)
+network off    | confirm: asks; yes: held contained +write | auto: held contained +write | flow: held contained +write | open: held free +write +network
 a child        | confirm: refused (this agent may not ask the operator for that) | auto: held, tool refuses (error: a call that asks for more than the sandbox gives needs "why": one sentence, shown to the operator as your words) | flow: held, tool refuses (error: a call that asks for more than the sandbox gives needs "why": one sentence, shown to the operator as your words) | open: held, tool refuses (refused: the command asked to write and this agent holds no write grant; it needs the operator's approval of this exact call)
+writing child  | confirm: refused (this agent may not ask the operator for that) | auto: held contained +write | flow: held contained +write | open: held free +write +network
 no operator    | confirm: refused (changing the work tree needs the operator's approval and) | auto: held contained +write | flow: no such session | open: no such session
+rule denies    | confirm: refused (a rule of this policy says so) | auto: refused (a rule of this policy says so) | flow: refused (a rule of this policy says so) | open: refused (a rule of this policy says so)
+rule asks      | confirm: asks; yes: held contained +write | auto: asks; yes: held contained +write | flow: asks; yes: held contained +write | open: asks; yes: held free +write +network
+change off     | confirm: refused (changing the work tree is turned off for this) | auto: refused (changing the work tree is turned off for this) | flow: refused (changing the work tree is turned off for this) | open: refused (changing the work tree is turned off for this)
+folders off    | confirm: asks; yes: held contained +write | auto: held contained +write | flow: held contained +write | open: held free +write +network
+publish off    | confirm: asks; yes: held contained +write | auto: held contained +write | flow: held contained +write | open: held free +write +network
+child, all     | confirm: asks; yes: held contained +write | auto: held contained +write | flow: held contained +write | open: held free +write +network
+child, no net  | confirm: asks; yes: held contained +write | auto: held contained +write | flow: held contained +write | open: held contained +write
 
 == run with network
-nothing said   | confirm: asks | auto: asks | flow: asks | open: held free +write +network
+nothing said   | confirm: asks; yes: held contained +network | auto: asks; yes: held contained +network | flow: asks; yes: held contained +network | open: held free +write +network
 operator held  | confirm: held contained +network | auto: held contained +network | flow: held contained +network | open: held free +write +network
-operator ask   | confirm: asks | auto: asks | flow: asks | open: held free +write +network
+operator ask   | confirm: asks; yes: held contained +network | auto: asks; yes: held contained +network | flow: asks; yes: held contained +network | open: held free +write +network
 operator off   | confirm: refused (the network is turned off for this session) | auto: refused (the network is turned off for this session) | flow: refused (the network is turned off for this session) | open: refused (the network is turned off for this session)
 project no     | confirm: refused (the network is turned off for this session) | auto: refused (the network is turned off for this session) | flow: refused (the network is turned off for this session) | open: refused (the network is turned off for this session)
+network off    | confirm: refused (the network is turned off for this session) | auto: refused (the network is turned off for this session) | flow: refused (the network is turned off for this session) | open: refused (the network is turned off for this session)
 a child        | confirm: refused (this agent may not ask the operator for that) | auto: refused (this agent may not ask the operator for that) | flow: refused (this agent may not ask the operator for that) | open: held contained +network
+writing child  | confirm: refused (this agent may not ask the operator for that) | auto: refused (this agent may not ask the operator for that) | flow: refused (this agent may not ask the operator for that) | open: held free +write +network
 no operator    | confirm: refused (the network needs the operator's approval and there is) | auto: refused (the network needs the operator's approval and there is) | flow: no such session | open: no such session
+rule denies    | confirm: refused (a rule of this policy says so) | auto: refused (a rule of this policy says so) | flow: refused (a rule of this policy says so) | open: refused (a rule of this policy says so)
+rule asks      | confirm: asks; yes: held contained +network | auto: asks; yes: held contained +network | flow: asks; yes: held contained +network | open: asks; yes: held free +write +network
+change off     | confirm: asks; yes: held contained +network | auto: asks; yes: held contained +network | flow: asks; yes: held contained +network | open: held free +write +network
+folders off    | confirm: asks; yes: held contained +network | auto: asks; yes: held contained +network | flow: asks; yes: held contained +network | open: held free +write +network
+publish off    | confirm: asks; yes: held contained +network | auto: asks; yes: held contained +network | flow: asks; yes: held contained +network | open: held free +write +network
+child, all     | confirm: asks; yes: held contained +network | auto: asks; yes: held contained +network | flow: asks; yes: held contained +network | open: held free +write +network
+child, no net  | confirm: asks; yes: held contained +network | auto: asks; yes: held contained +network | flow: asks; yes: held contained +network | open: held, tool refuses (refused: the command asked for the network and this agent holds no network grant; it needs the operator's approval of this exact call)
 
 == run reading a folder
-nothing said   | confirm: asks | auto: asks | flow: asks | open: held free +write +network
+nothing said   | confirm: asks; yes: held contained | auto: asks; yes: held contained | flow: asks; yes: held contained | open: held free +write +network
 operator held  | confirm: held contained | auto: held contained | flow: held contained | open: held free +write +network
-operator ask   | confirm: asks | auto: asks | flow: asks | open: held free +write +network
+operator ask   | confirm: asks; yes: held contained | auto: asks; yes: held contained | flow: asks; yes: held contained | open: held free +write +network
 operator off   | confirm: refused (a folder outside the work tree is turned off) | auto: refused (a folder outside the work tree is turned off) | flow: refused (a folder outside the work tree is turned off) | open: refused (a folder outside the work tree is turned off)
 project no     | confirm: refused (a folder outside the work tree is turned off) | auto: refused (a folder outside the work tree is turned off) | flow: refused (a folder outside the work tree is turned off) | open: refused (a folder outside the work tree is turned off)
+network off    | confirm: asks; yes: held contained | auto: asks; yes: held contained | flow: asks; yes: held contained | open: held free +write +network
 a child        | confirm: refused (this agent may not ask the operator for that) | auto: refused (this agent may not ask the operator for that) | flow: refused (this agent may not ask the operator for that) | open: held contained
+writing child  | confirm: refused (this agent may not ask the operator for that) | auto: refused (this agent may not ask the operator for that) | flow: refused (this agent may not ask the operator for that) | open: held free +write +network
 no operator    | confirm: refused (a folder outside the work tree needs the operator's) | auto: refused (a folder outside the work tree needs the operator's) | flow: no such session | open: no such session
+rule denies    | confirm: refused (a rule of this policy says so) | auto: refused (a rule of this policy says so) | flow: refused (a rule of this policy says so) | open: refused (a rule of this policy says so)
+rule asks      | confirm: asks; yes: held contained | auto: asks; yes: held contained | flow: asks; yes: held contained | open: asks; yes: held free +write +network
+change off     | confirm: asks; yes: held contained | auto: asks; yes: held contained | flow: asks; yes: held contained | open: held free +write +network
+folders off    | confirm: refused (a folder outside the work tree is turned off) | auto: refused (a folder outside the work tree is turned off) | flow: refused (a folder outside the work tree is turned off) | open: refused (a folder outside the work tree is turned off)
+publish off    | confirm: asks; yes: held contained | auto: asks; yes: held contained | flow: asks; yes: held contained | open: held free +write +network
+child, all     | confirm: asks; yes: held contained | auto: asks; yes: held contained | flow: asks; yes: held contained | open: held free +write +network
+child, no net  | confirm: asks; yes: held contained | auto: asks; yes: held contained | flow: asks; yes: held contained | open: held contained
 
 == run reading a sign-in folder
-nothing said   | confirm: asks | auto: asks | flow: asks | open: held free +write +network
+nothing said   | confirm: asks; yes: held contained | auto: asks; yes: held contained | flow: asks; yes: held contained | open: held free +write +network
 operator held  | confirm: held contained | auto: held contained | flow: held contained | open: held free +write +network
-operator ask   | confirm: asks | auto: asks | flow: asks | open: held free +write +network
+operator ask   | confirm: asks; yes: held contained | auto: asks; yes: held contained | flow: asks; yes: held contained | open: held free +write +network
 operator off   | confirm: refused (a folder outside the work tree is turned off) | auto: refused (a folder outside the work tree is turned off) | flow: refused (a folder outside the work tree is turned off) | open: refused (a folder outside the work tree is turned off)
 project no     | confirm: refused (a folder outside the work tree is turned off) | auto: refused (a folder outside the work tree is turned off) | flow: refused (a folder outside the work tree is turned off) | open: refused (a folder outside the work tree is turned off)
+network off    | confirm: asks; yes: held contained | auto: asks; yes: held contained | flow: asks; yes: held contained | open: held free +write +network
 a child        | confirm: refused (this agent may not ask the operator for that) | auto: refused (this agent may not ask the operator for that) | flow: refused (this agent may not ask the operator for that) | open: held contained
+writing child  | confirm: refused (this agent may not ask the operator for that) | auto: refused (this agent may not ask the operator for that) | flow: refused (this agent may not ask the operator for that) | open: held free +write +network
 no operator    | confirm: refused (a folder outside the work tree needs the operator's) | auto: refused (a folder outside the work tree needs the operator's) | flow: no such session | open: no such session
+rule denies    | confirm: refused (a rule of this policy says so) | auto: refused (a rule of this policy says so) | flow: refused (a rule of this policy says so) | open: refused (a rule of this policy says so)
+rule asks      | confirm: asks; yes: held contained | auto: asks; yes: held contained | flow: asks; yes: held contained | open: asks; yes: held free +write +network
+change off     | confirm: asks; yes: held contained | auto: asks; yes: held contained | flow: asks; yes: held contained | open: held free +write +network
+folders off    | confirm: refused (a folder outside the work tree is turned off) | auto: refused (a folder outside the work tree is turned off) | flow: refused (a folder outside the work tree is turned off) | open: refused (a folder outside the work tree is turned off)
+publish off    | confirm: asks; yes: held contained | auto: asks; yes: held contained | flow: asks; yes: held contained | open: held free +write +network
+child, all     | confirm: asks; yes: held contained | auto: asks; yes: held contained | flow: asks; yes: held contained | open: held free +write +network
+child, no net  | confirm: asks; yes: held contained | auto: asks; yes: held contained | flow: asks; yes: held contained | open: held contained
 
 == run writing a folder
-nothing said   | confirm: asks | auto: asks | flow: asks | open: held free +write +network
-operator held  | confirm: asks | auto: held contained | flow: held contained | open: held free +write +network
-operator ask   | confirm: asks | auto: asks | flow: asks | open: held free +write +network
+nothing said   | confirm: asks; yes: held contained | auto: asks; yes: held contained | flow: asks; yes: held contained | open: held free +write +network
+operator held  | confirm: asks; yes: held contained | auto: held contained | flow: held contained | open: held free +write +network
+operator ask   | confirm: asks; yes: held contained | auto: asks; yes: held contained | flow: asks; yes: held contained | open: held free +write +network
 operator off   | confirm: refused (a folder outside the work tree and changing the) | auto: refused (a folder outside the work tree and changing the) | flow: refused (a folder outside the work tree and changing the) | open: refused (a folder outside the work tree and changing the)
 project no     | confirm: refused (a folder outside the work tree and changing the) | auto: refused (a folder outside the work tree and changing the) | flow: refused (a folder outside the work tree and changing the) | open: refused (a folder outside the work tree and changing the)
+network off    | confirm: asks; yes: held contained | auto: asks; yes: held contained | flow: asks; yes: held contained | open: held free +write +network
 a child        | confirm: refused (this agent may not ask the operator for that) | auto: refused (this agent may not ask the operator for that) | flow: refused (this agent may not ask the operator for that) | open: held, tool refuses (refused: the call names folders beyond the work tree; it needs the operator's approval of this exact call)
+writing child  | confirm: refused (this agent may not ask the operator for that) | auto: refused (this agent may not ask the operator for that) | flow: refused (this agent may not ask the operator for that) | open: held free +write +network
 no operator    | confirm: refused (a folder outside the work tree and changing the) | auto: refused (a folder outside the work tree needs the operator's) | flow: no such session | open: no such session
+rule denies    | confirm: refused (a rule of this policy says so) | auto: refused (a rule of this policy says so) | flow: refused (a rule of this policy says so) | open: refused (a rule of this policy says so)
+rule asks      | confirm: asks; yes: held contained | auto: asks; yes: held contained | flow: asks; yes: held contained | open: asks; yes: held free +write +network
+change off     | confirm: refused (changing the work tree is turned off for this) | auto: refused (changing the work tree is turned off for this) | flow: refused (changing the work tree is turned off for this) | open: refused (changing the work tree is turned off for this)
+folders off    | confirm: refused (a folder outside the work tree is turned off) | auto: refused (a folder outside the work tree is turned off) | flow: refused (a folder outside the work tree is turned off) | open: refused (a folder outside the work tree is turned off)
+publish off    | confirm: asks; yes: held contained | auto: asks; yes: held contained | flow: asks; yes: held contained | open: held free +write +network
+child, all     | confirm: asks; yes: held contained | auto: asks; yes: held contained | flow: asks; yes: held contained | open: held free +write +network
+child, no net  | confirm: asks; yes: held contained | auto: asks; yes: held contained | flow: asks; yes: held contained | open: held contained
 
 == run outside
-nothing said   | confirm: asks | auto: asks | flow: asks | open: held free +write +network
-operator held  | confirm: asks | auto: asks | flow: asks | open: held free +write +network
-operator ask   | confirm: asks | auto: asks | flow: asks | open: held free +write +network
+nothing said   | confirm: asks; yes: held free +write +network | auto: asks; yes: held free +write +network | flow: asks; yes: held free +write +network | open: held free +write +network
+operator held  | confirm: asks; yes: held free +write +network | auto: asks; yes: held free +write +network | flow: asks; yes: held free +write +network | open: held free +write +network
+operator ask   | confirm: asks; yes: held free +write +network | auto: asks; yes: held free +write +network | flow: asks; yes: held free +write +network | open: held free +write +network
 operator off   | confirm: refused (running outside the sandbox is turned off for this) | auto: refused (running outside the sandbox is turned off for this) | flow: refused (running outside the sandbox is turned off for this) | open: refused (running outside the sandbox is turned off for this)
 project no     | confirm: refused (running outside the sandbox is turned off for this) | auto: refused (running outside the sandbox is turned off for this) | flow: refused (running outside the sandbox is turned off for this) | open: refused (running outside the sandbox is turned off for this)
+network off    | confirm: asks; yes: held free +write +network | auto: asks; yes: held free +write +network | flow: asks; yes: held free +write +network | open: held free +write +network
 a child        | confirm: refused (this agent may not ask the operator for that) | auto: refused (this agent may not ask the operator for that) | flow: refused (this agent may not ask the operator for that) | open: held, tool refuses (refused: the call asked to run outside the sandbox; it needs the operator's approval of this exact call)
+writing child  | confirm: refused (this agent may not ask the operator for that) | auto: refused (this agent may not ask the operator for that) | flow: refused (this agent may not ask the operator for that) | open: held free +write +network
 no operator    | confirm: refused (running outside the sandbox needs the operator's approval and) | auto: refused (running outside the sandbox needs the operator's approval and) | flow: no such session | open: no such session
+rule denies    | confirm: refused (a rule of this policy says so) | auto: refused (a rule of this policy says so) | flow: refused (a rule of this policy says so) | open: refused (a rule of this policy says so)
+rule asks      | confirm: asks; yes: held free +write +network | auto: asks; yes: held free +write +network | flow: asks; yes: held free +write +network | open: asks; yes: held free +write +network
+change off     | confirm: asks; yes: held free +write +network | auto: asks; yes: held free +write +network | flow: asks; yes: held free +write +network | open: held free +write +network
+folders off    | confirm: asks; yes: held free +write +network | auto: asks; yes: held free +write +network | flow: asks; yes: held free +write +network | open: held free +write +network
+publish off    | confirm: asks; yes: held free +write +network | auto: asks; yes: held free +write +network | flow: asks; yes: held free +write +network | open: held free +write +network
+child, all     | confirm: asks; yes: held free +write +network | auto: asks; yes: held free +write +network | flow: asks; yes: held free +write +network | open: held free +write +network
+child, no net  | confirm: asks; yes: held free +write +network | auto: asks; yes: held free +write +network | flow: asks; yes: held free +write +network | open: held, tool refuses (refused: the call asked to run outside the sandbox; it needs the operator's approval of this exact call)
 
 == git push typed into run
-nothing said   | confirm: asks | auto: asks | flow: asks | open: held free +write +network
+nothing said   | confirm: asks; yes: held contained | auto: asks; yes: held contained | flow: asks; yes: held contained | open: held free +write +network
 operator held  | confirm: held contained | auto: held contained | flow: held contained | open: held free +write +network
-operator ask   | confirm: asks | auto: asks | flow: asks | open: held free +write +network
+operator ask   | confirm: asks; yes: held contained | auto: asks; yes: held contained | flow: asks; yes: held contained | open: held free +write +network
 operator off   | confirm: refused (publishing is turned off for this session) | auto: refused (publishing is turned off for this session) | flow: refused (publishing is turned off for this session) | open: refused (publishing is turned off for this session)
 project no     | confirm: refused (publishing is turned off for this session) | auto: refused (publishing is turned off for this session) | flow: refused (publishing is turned off for this session) | open: refused (publishing is turned off for this session)
+network off    | confirm: asks; yes: held contained | auto: asks; yes: held contained | flow: asks; yes: held contained | open: held free +write +network
 a child        | confirm: refused (this agent may not ask the operator for that) | auto: refused (this agent may not ask the operator for that) | flow: refused (this agent may not ask the operator for that) | open: held contained
+writing child  | confirm: refused (this agent may not ask the operator for that) | auto: refused (this agent may not ask the operator for that) | flow: refused (this agent may not ask the operator for that) | open: held free +write +network
 no operator    | confirm: refused (publishing needs the operator's approval and there is no) | auto: refused (publishing needs the operator's approval and there is no) | flow: no such session | open: no such session
+rule denies    | confirm: refused (a rule of this policy says so) | auto: refused (a rule of this policy says so) | flow: refused (a rule of this policy says so) | open: refused (a rule of this policy says so)
+rule asks      | confirm: asks; yes: held contained | auto: asks; yes: held contained | flow: asks; yes: held contained | open: asks; yes: held free +write +network
+change off     | confirm: asks; yes: held contained | auto: asks; yes: held contained | flow: asks; yes: held contained | open: held free +write +network
+folders off    | confirm: asks; yes: held contained | auto: asks; yes: held contained | flow: asks; yes: held contained | open: held free +write +network
+publish off    | confirm: refused (publishing is turned off for this session) | auto: refused (publishing is turned off for this session) | flow: refused (publishing is turned off for this session) | open: refused (publishing is turned off for this session)
+child, all     | confirm: asks; yes: held contained | auto: asks; yes: held contained | flow: asks; yes: held contained | open: held free +write +network
+child, no net  | confirm: asks; yes: held contained | auto: asks; yes: held contained | flow: asks; yes: held contained | open: held contained
 
 == run under a project's never
 nothing said   | confirm: refused (the project says `cargo publish` never runs outside the) | auto: refused (the project says `cargo publish` never runs outside the) | flow: refused (the project says `cargo publish` never runs outside the) | open: refused (the project says `cargo publish` never runs outside the)
@@ -79,17 +152,30 @@ operator held  | confirm: refused (the project says `cargo publish` never runs o
 operator ask   | confirm: refused (the project says `cargo publish` never runs outside the) | auto: refused (the project says `cargo publish` never runs outside the) | flow: refused (the project says `cargo publish` never runs outside the) | open: refused (the project says `cargo publish` never runs outside the)
 operator off   | confirm: refused (the project says `cargo publish` never runs outside the) | auto: refused (the project says `cargo publish` never runs outside the) | flow: refused (the project says `cargo publish` never runs outside the) | open: refused (the project says `cargo publish` never runs outside the)
 project no     | confirm: refused (the project says `cargo publish` never runs outside the) | auto: refused (the project says `cargo publish` never runs outside the) | flow: refused (the project says `cargo publish` never runs outside the) | open: refused (the project says `cargo publish` never runs outside the)
+network off    | confirm: refused (the project says `cargo publish` never runs outside the) | auto: refused (the project says `cargo publish` never runs outside the) | flow: refused (the project says `cargo publish` never runs outside the) | open: refused (the project says `cargo publish` never runs outside the)
 a child        | confirm: refused (the project says `cargo publish` never runs outside the) | auto: refused (the project says `cargo publish` never runs outside the) | flow: refused (the project says `cargo publish` never runs outside the) | open: refused (the project says `cargo publish` never runs outside the)
+writing child  | confirm: refused (the project says `cargo publish` never runs outside the) | auto: refused (the project says `cargo publish` never runs outside the) | flow: refused (the project says `cargo publish` never runs outside the) | open: refused (the project says `cargo publish` never runs outside the)
 no operator    | confirm: refused (the project says `cargo publish` never runs outside the) | auto: refused (the project says `cargo publish` never runs outside the) | flow: no such session | open: no such session
+rule denies    | confirm: refused (the project says `cargo publish` never runs outside the) | auto: refused (the project says `cargo publish` never runs outside the) | flow: refused (the project says `cargo publish` never runs outside the) | open: refused (the project says `cargo publish` never runs outside the)
+rule asks      | confirm: refused (the project says `cargo publish` never runs outside the) | auto: refused (the project says `cargo publish` never runs outside the) | flow: refused (the project says `cargo publish` never runs outside the) | open: refused (the project says `cargo publish` never runs outside the)
+change off     | confirm: refused (the project says `cargo publish` never runs outside the) | auto: refused (the project says `cargo publish` never runs outside the) | flow: refused (the project says `cargo publish` never runs outside the) | open: refused (the project says `cargo publish` never runs outside the)
+folders off    | confirm: refused (the project says `cargo publish` never runs outside the) | auto: refused (the project says `cargo publish` never runs outside the) | flow: refused (the project says `cargo publish` never runs outside the) | open: refused (the project says `cargo publish` never runs outside the)
+publish off    | confirm: refused (the project says `cargo publish` never runs outside the) | auto: refused (the project says `cargo publish` never runs outside the) | flow: refused (the project says `cargo publish` never runs outside the) | open: refused (the project says `cargo publish` never runs outside the)
+child, all     | confirm: refused (the project says `cargo publish` never runs outside the) | auto: refused (the project says `cargo publish` never runs outside the) | flow: refused (the project says `cargo publish` never runs outside the) | open: refused (the project says `cargo publish` never runs outside the)
+child, no net  | confirm: refused (the project says `cargo publish` never runs outside the) | auto: refused (the project says `cargo publish` never runs outside the) | flow: refused (the project says `cargo publish` never runs outside the) | open: refused (the project says `cargo publish` never runs outside the)
 
 == web, a listed origin
-nothing said   | confirm: asks | auto: asks | flow: asks | open: held
+nothing said   | confirm: asks; yes: held | auto: asks; yes: held | flow: asks; yes: held | open: held
 operator held  | confirm: held | auto: held | flow: held | open: held
-operator ask   | confirm: asks | auto: asks | flow: asks | open: held
+operator ask   | confirm: asks; yes: held | auto: asks; yes: held | flow: asks; yes: held | open: held
 operator off   | confirm: refused (fetching a web page is turned off for this) | auto: refused (fetching a web page is turned off for this) | flow: refused (fetching a web page is turned off for this) | open: refused (fetching a web page is turned off for this)
 project no     | confirm: refused (fetching a web page is turned off for this) | auto: refused (fetching a web page is turned off for this) | flow: refused (fetching a web page is turned off for this) | open: refused (fetching a web page is turned off for this)
+network off    | confirm: asks; yes: held | auto: asks; yes: held | flow: asks; yes: held | open: held
 a child        | confirm: refused (this agent may not ask the operator for that) | auto: refused (this agent may not ask the operator for that) | flow: refused (this agent may not ask the operator for that) | open: held
+writing child  | confirm: refused (this agent may not ask the operator for that) | auto: refused (this agent may not ask the operator for that) | flow: refused (this agent may not ask the operator for that) | open: held
 no operator    | confirm: refused (fetching a web page needs the operator's approval and) | auto: refused (fetching a web page needs the operator's approval and) | flow: no such session | open: no such session
+rule denies    | confirm: refused (a rule of this policy says so) | auto: refused (a rule of this policy says so) | flow: refused (a rule of this policy says so) | open: refused (a rule of this policy says so)
+rule asks      | confirm: asks; yes: held | auto: asks; yes: held | flow: asks; yes: held | open: asks; yes: held
 
 == web, an origin on no list
 nothing said   | confirm: refused (https://other.example is not in the web allowlist (the operator's) | auto: refused (https://other.example is not in the web allowlist (the operator's) | flow: refused (https://other.example is not in the web allowlist (the operator's) | open: refused (https://other.example is not in the web allowlist (the operator's)
@@ -97,17 +183,25 @@ operator held  | confirm: refused (https://other.example is not in the web allow
 operator ask   | confirm: refused (https://other.example is not in the web allowlist (the operator's) | auto: refused (https://other.example is not in the web allowlist (the operator's) | flow: refused (https://other.example is not in the web allowlist (the operator's) | open: refused (https://other.example is not in the web allowlist (the operator's)
 operator off   | confirm: refused (https://other.example is not in the web allowlist (the operator's) | auto: refused (https://other.example is not in the web allowlist (the operator's) | flow: refused (https://other.example is not in the web allowlist (the operator's) | open: refused (https://other.example is not in the web allowlist (the operator's)
 project no     | confirm: refused (https://other.example is not in the web allowlist (the operator's) | auto: refused (https://other.example is not in the web allowlist (the operator's) | flow: refused (https://other.example is not in the web allowlist (the operator's) | open: refused (https://other.example is not in the web allowlist (the operator's)
+network off    | confirm: refused (https://other.example is not in the web allowlist (the operator's) | auto: refused (https://other.example is not in the web allowlist (the operator's) | flow: refused (https://other.example is not in the web allowlist (the operator's) | open: refused (https://other.example is not in the web allowlist (the operator's)
 a child        | confirm: refused (https://other.example is not in the web allowlist (the operator's) | auto: refused (https://other.example is not in the web allowlist (the operator's) | flow: refused (https://other.example is not in the web allowlist (the operator's) | open: refused (https://other.example is not in the web allowlist (the operator's)
+writing child  | confirm: refused (https://other.example is not in the web allowlist (the operator's) | auto: refused (https://other.example is not in the web allowlist (the operator's) | flow: refused (https://other.example is not in the web allowlist (the operator's) | open: refused (https://other.example is not in the web allowlist (the operator's)
 no operator    | confirm: refused (https://other.example is not in the web allowlist (the operator's) | auto: refused (https://other.example is not in the web allowlist (the operator's) | flow: no such session | open: no such session
+rule denies    | confirm: refused (https://other.example is not in the web allowlist (the operator's) | auto: refused (https://other.example is not in the web allowlist (the operator's) | flow: refused (https://other.example is not in the web allowlist (the operator's) | open: refused (https://other.example is not in the web allowlist (the operator's)
+rule asks      | confirm: refused (https://other.example is not in the web allowlist (the operator's) | auto: refused (https://other.example is not in the web allowlist (the operator's) | flow: refused (https://other.example is not in the web allowlist (the operator's) | open: refused (https://other.example is not in the web allowlist (the operator's)
 
 == web, an origin the project leaves out
-nothing said   | confirm: asks | auto: asks | flow: asks | open: held
+nothing said   | confirm: asks; yes: held | auto: asks; yes: held | flow: asks; yes: held | open: held
 operator held  | confirm: held | auto: held | flow: held | open: held
-operator ask   | confirm: asks | auto: asks | flow: asks | open: held
+operator ask   | confirm: asks; yes: held | auto: asks; yes: held | flow: asks; yes: held | open: held
 operator off   | confirm: refused (fetching a web page is turned off for this) | auto: refused (fetching a web page is turned off for this) | flow: refused (fetching a web page is turned off for this) | open: refused (fetching a web page is turned off for this)
 project no     | confirm: refused (https://left.example is not in the web allowlist (the operator's) | auto: refused (https://left.example is not in the web allowlist (the operator's) | flow: refused (https://left.example is not in the web allowlist (the operator's) | open: refused (https://left.example is not in the web allowlist (the operator's)
+network off    | confirm: asks; yes: held | auto: asks; yes: held | flow: asks; yes: held | open: held
 a child        | confirm: refused (this agent may not ask the operator for that) | auto: refused (this agent may not ask the operator for that) | flow: refused (this agent may not ask the operator for that) | open: held
+writing child  | confirm: refused (this agent may not ask the operator for that) | auto: refused (this agent may not ask the operator for that) | flow: refused (this agent may not ask the operator for that) | open: held
 no operator    | confirm: refused (fetching a web page needs the operator's approval and) | auto: refused (fetching a web page needs the operator's approval and) | flow: no such session | open: no such session
+rule denies    | confirm: refused (a rule of this policy says so) | auto: refused (a rule of this policy says so) | flow: refused (a rule of this policy says so) | open: refused (a rule of this policy says so)
+rule asks      | confirm: asks; yes: held | auto: asks; yes: held | flow: asks; yes: held | open: asks; yes: held
 
 == kb reading
 nothing said   | confirm: held | auto: held | flow: held | open: held
@@ -115,8 +209,12 @@ operator held  | confirm: held | auto: held | flow: held | open: held
 operator ask   | confirm: held | auto: held | flow: held | open: held
 operator off   | confirm: held | auto: held | flow: held | open: held
 project no     | confirm: held | auto: held | flow: held | open: held
+network off    | confirm: held | auto: held | flow: held | open: held
 a child        | confirm: held | auto: held | flow: held | open: held
+writing child  | confirm: held | auto: held | flow: held | open: held
 no operator    | confirm: held | auto: held | flow: no such session | open: no such session
+rule denies    | confirm: refused (a rule of this policy says so) | auto: refused (a rule of this policy says so) | flow: refused (a rule of this policy says so) | open: refused (a rule of this policy says so)
+rule asks      | confirm: asks; yes: held | auto: asks; yes: held | flow: asks; yes: held | open: asks; yes: held
 
 == kb plan
 nothing said   | confirm: held | auto: held | flow: held | open: held
@@ -124,8 +222,38 @@ operator held  | confirm: held | auto: held | flow: held | open: held
 operator ask   | confirm: held | auto: held | flow: held | open: held
 operator off   | confirm: held | auto: held | flow: held | open: held
 project no     | confirm: held | auto: held | flow: held | open: held
+network off    | confirm: held | auto: held | flow: held | open: held
 a child        | confirm: refused (Plan is not granted to this agent) | auto: refused (Plan is not granted to this agent) | flow: refused (Plan is not granted to this agent) | open: refused (Plan is not granted to this agent)
+writing child  | confirm: refused (Plan is not granted to this agent) | auto: refused (Plan is not granted to this agent) | flow: refused (Plan is not granted to this agent) | open: refused (Plan is not granted to this agent)
 no operator    | confirm: held | auto: held | flow: no such session | open: no such session
+rule denies    | confirm: refused (a rule of this policy says so) | auto: refused (a rule of this policy says so) | flow: refused (a rule of this policy says so) | open: refused (a rule of this policy says so)
+rule asks      | confirm: asks; yes: held | auto: asks; yes: held | flow: asks; yes: held | open: asks; yes: held
+
+== kb stale
+nothing said   | confirm: held | auto: held | flow: held | open: held
+operator held  | confirm: held | auto: held | flow: held | open: held
+operator ask   | confirm: held | auto: held | flow: held | open: held
+operator off   | confirm: held | auto: held | flow: held | open: held
+project no     | confirm: held | auto: held | flow: held | open: held
+network off    | confirm: held | auto: held | flow: held | open: held
+a child        | confirm: held | auto: held | flow: held | open: held
+writing child  | confirm: held | auto: held | flow: held | open: held
+no operator    | confirm: held | auto: held | flow: no such session | open: no such session
+rule denies    | confirm: refused (a rule of this policy says so) | auto: refused (a rule of this policy says so) | flow: refused (a rule of this policy says so) | open: refused (a rule of this policy says so)
+rule asks      | confirm: asks; yes: held | auto: asks; yes: held | flow: asks; yes: held | open: asks; yes: held
+
+== kb check
+nothing said   | confirm: held | auto: held | flow: held | open: held
+operator held  | confirm: held | auto: held | flow: held | open: held
+operator ask   | confirm: held | auto: held | flow: held | open: held
+operator off   | confirm: held | auto: held | flow: held | open: held
+project no     | confirm: held | auto: held | flow: held | open: held
+network off    | confirm: held | auto: held | flow: held | open: held
+a child        | confirm: held | auto: held | flow: held | open: held
+writing child  | confirm: held | auto: held | flow: held | open: held
+no operator    | confirm: held | auto: held | flow: no such session | open: no such session
+rule denies    | confirm: refused (a rule of this policy says so) | auto: refused (a rule of this policy says so) | flow: refused (a rule of this policy says so) | open: refused (a rule of this policy says so)
+rule asks      | confirm: asks; yes: held | auto: asks; yes: held | flow: asks; yes: held | open: asks; yes: held
 
 == kb gate run, outputs declared
 nothing said   | confirm: held contained | auto: held contained | flow: held contained | open: held contained
@@ -133,8 +261,17 @@ operator held  | confirm: held contained | auto: held contained | flow: held con
 operator ask   | confirm: held contained | auto: held contained | flow: held contained | open: held contained
 operator off   | confirm: held contained | auto: held contained | flow: held contained | open: held contained
 project no     | confirm: held contained | auto: held contained | flow: held contained | open: held contained
+network off    | confirm: held contained | auto: held contained | flow: held contained | open: held contained
 a child        | confirm: held contained | auto: held contained | flow: held contained | open: held contained
+writing child  | confirm: held contained | auto: held contained | flow: held contained | open: held contained
 no operator    | confirm: held contained | auto: held contained | flow: no such session | open: no such session
+rule denies    | confirm: refused (a rule of this policy says so) | auto: refused (a rule of this policy says so) | flow: refused (a rule of this policy says so) | open: refused (a rule of this policy says so)
+rule asks      | confirm: asks; yes: held contained | auto: asks; yes: held contained | flow: asks; yes: held contained | open: asks; yes: held contained
+change off     | confirm: held contained | auto: held contained | flow: held contained | open: held contained
+folders off    | confirm: held contained | auto: held contained | flow: held contained | open: held contained
+publish off    | confirm: held contained | auto: held contained | flow: held contained | open: held contained
+child, all     | confirm: held contained | auto: held contained | flow: held contained | open: held contained
+child, no net  | confirm: held contained | auto: held contained | flow: held contained | open: held contained
 
 == kb gate run, no outputs
 nothing said   | confirm: held, gate refuses (Undeclared) | auto: held, gate refuses (Undeclared) | flow: held, gate refuses (Undeclared) | open: held, gate refuses (Undeclared)
@@ -142,53 +279,87 @@ operator held  | confirm: held, gate refuses (Undeclared) | auto: held, gate ref
 operator ask   | confirm: held, gate refuses (Undeclared) | auto: held, gate refuses (Undeclared) | flow: held, gate refuses (Undeclared) | open: held, gate refuses (Undeclared)
 operator off   | confirm: held, gate refuses (Undeclared) | auto: held, gate refuses (Undeclared) | flow: held, gate refuses (Undeclared) | open: held, gate refuses (Undeclared)
 project no     | confirm: held, gate refuses (Undeclared) | auto: held, gate refuses (Undeclared) | flow: held, gate refuses (Undeclared) | open: held, gate refuses (Undeclared)
+network off    | confirm: held, gate refuses (Undeclared) | auto: held, gate refuses (Undeclared) | flow: held, gate refuses (Undeclared) | open: held, gate refuses (Undeclared)
 a child        | confirm: held, gate refuses (Undeclared) | auto: held, gate refuses (Undeclared) | flow: held, gate refuses (Undeclared) | open: held, gate refuses (Undeclared)
+writing child  | confirm: held, gate refuses (Undeclared) | auto: held, gate refuses (Undeclared) | flow: held, gate refuses (Undeclared) | open: held, gate refuses (Undeclared)
 no operator    | confirm: held, gate refuses (Undeclared) | auto: held, gate refuses (Undeclared) | flow: no such session | open: no such session
+rule denies    | confirm: refused (a rule of this policy says so) | auto: refused (a rule of this policy says so) | flow: refused (a rule of this policy says so) | open: refused (a rule of this policy says so)
+rule asks      | confirm: asks; yes: held, gate refuses (Undeclared) | auto: asks; yes: held, gate refuses (Undeclared) | flow: asks; yes: held, gate refuses (Undeclared) | open: asks; yes: held, gate refuses (Undeclared)
+change off     | confirm: held, gate refuses (Undeclared) | auto: held, gate refuses (Undeclared) | flow: held, gate refuses (Undeclared) | open: held, gate refuses (Undeclared)
+folders off    | confirm: held, gate refuses (Undeclared) | auto: held, gate refuses (Undeclared) | flow: held, gate refuses (Undeclared) | open: held, gate refuses (Undeclared)
+publish off    | confirm: held, gate refuses (Undeclared) | auto: held, gate refuses (Undeclared) | flow: held, gate refuses (Undeclared) | open: held, gate refuses (Undeclared)
+child, all     | confirm: held, gate refuses (Undeclared) | auto: held, gate refuses (Undeclared) | flow: held, gate refuses (Undeclared) | open: held, gate refuses (Undeclared)
+child, no net  | confirm: held, gate refuses (Undeclared) | auto: held, gate refuses (Undeclared) | flow: held, gate refuses (Undeclared) | open: held, gate refuses (Undeclared)
 
 == kb gate run, declares the network
-nothing said   | confirm: asks | auto: asks | flow: asks | open: held contained +network
+nothing said   | confirm: asks; yes: held contained +network | auto: asks; yes: held contained +network | flow: asks; yes: held contained +network | open: held contained +network
 operator held  | confirm: held contained +network | auto: held contained +network | flow: held contained +network | open: held contained +network
-operator ask   | confirm: asks | auto: asks | flow: asks | open: held contained +network
+operator ask   | confirm: asks; yes: held contained +network | auto: asks; yes: held contained +network | flow: asks; yes: held contained +network | open: held contained +network
 operator off   | confirm: refused (the network is turned off for this session) | auto: refused (the network is turned off for this session) | flow: refused (the network is turned off for this session) | open: refused (the network is turned off for this session)
 project no     | confirm: refused (the network is turned off for this session) | auto: refused (the network is turned off for this session) | flow: refused (the network is turned off for this session) | open: refused (the network is turned off for this session)
+network off    | confirm: refused (the network is turned off for this session) | auto: refused (the network is turned off for this session) | flow: refused (the network is turned off for this session) | open: refused (the network is turned off for this session)
 a child        | confirm: refused (this agent may not ask the operator for that) | auto: refused (this agent may not ask the operator for that) | flow: refused (this agent may not ask the operator for that) | open: held contained +network
+writing child  | confirm: refused (this agent may not ask the operator for that) | auto: refused (this agent may not ask the operator for that) | flow: refused (this agent may not ask the operator for that) | open: held contained +network
 no operator    | confirm: refused (the network needs the operator's approval and there is) | auto: refused (the network needs the operator's approval and there is) | flow: no such session | open: no such session
+rule denies    | confirm: refused (a rule of this policy says so) | auto: refused (a rule of this policy says so) | flow: refused (a rule of this policy says so) | open: refused (a rule of this policy says so)
+rule asks      | confirm: asks; yes: held contained +network | auto: asks; yes: held contained +network | flow: asks; yes: held contained +network | open: asks; yes: held contained +network
+change off     | confirm: asks; yes: held contained +network | auto: asks; yes: held contained +network | flow: asks; yes: held contained +network | open: held contained +network
+folders off    | confirm: asks; yes: held contained +network | auto: asks; yes: held contained +network | flow: asks; yes: held contained +network | open: held contained +network
+publish off    | confirm: asks; yes: held contained +network | auto: asks; yes: held contained +network | flow: asks; yes: held contained +network | open: held contained +network
+child, all     | confirm: asks; yes: held contained +network | auto: asks; yes: held contained +network | flow: asks; yes: held contained +network | open: held contained +network
+child, no net  | confirm: asks; yes: held contained +network | auto: asks; yes: held contained +network | flow: asks; yes: held contained +network | open: held, gate refuses (Network)
 
 == edit in the tree
-nothing said   | confirm: asks | auto: held | flow: held | open: held
-operator held  | confirm: asks | auto: held | flow: held | open: held
-operator ask   | confirm: asks | auto: asks | flow: asks | open: held
+nothing said   | confirm: asks; yes: held | auto: held | flow: held | open: held
+operator held  | confirm: asks; yes: held | auto: held | flow: held | open: held
+operator ask   | confirm: asks; yes: held | auto: asks; yes: held | flow: asks; yes: held | open: held
 operator off   | confirm: refused (changing the work tree is turned off for this) | auto: refused (changing the work tree is turned off for this) | flow: refused (changing the work tree is turned off for this) | open: refused (changing the work tree is turned off for this)
 project no     | confirm: refused (changing the work tree is turned off for this) | auto: refused (changing the work tree is turned off for this) | flow: refused (changing the work tree is turned off for this) | open: refused (changing the work tree is turned off for this)
+network off    | confirm: asks; yes: held | auto: held | flow: held | open: held
 a child        | confirm: refused (Write is not granted to this agent) | auto: refused (Write is not granted to this agent) | flow: refused (Write is not granted to this agent) | open: refused (Write is not granted to this agent)
+writing child  | confirm: refused (this agent may not ask the operator for that) | auto: held | flow: held | open: held
 no operator    | confirm: refused (changing the work tree needs the operator's approval and) | auto: held | flow: no such session | open: no such session
+rule denies    | confirm: refused (a rule of this policy says so) | auto: refused (a rule of this policy says so) | flow: refused (a rule of this policy says so) | open: refused (a rule of this policy says so)
+rule asks      | confirm: asks; yes: held | auto: asks; yes: held | flow: asks; yes: held | open: asks; yes: held
 
 == edit of a reserved place
-nothing said   | confirm: asks | auto: held, tool refuses (refused: .git/config is in a reserved place (.git, .writfold/) | flow: held, tool refuses (refused: .git/config is in a reserved place (.git, .writfold/) | open: held, tool refuses (refused: .git/config is in a reserved place (.git, .writfold/)
-operator held  | confirm: asks | auto: held, tool refuses (refused: .git/config is in a reserved place (.git, .writfold/) | flow: held, tool refuses (refused: .git/config is in a reserved place (.git, .writfold/) | open: held, tool refuses (refused: .git/config is in a reserved place (.git, .writfold/)
-operator ask   | confirm: asks | auto: asks | flow: asks | open: held, tool refuses (refused: .git/config is in a reserved place (.git, .writfold/)
+nothing said   | confirm: asks; yes: held, tool refuses (refused: .git/config is in a reserved place (.git, .writfold/) | auto: held, tool refuses (refused: .git/config is in a reserved place (.git, .writfold/) | flow: held, tool refuses (refused: .git/config is in a reserved place (.git, .writfold/) | open: held, tool refuses (refused: .git/config is in a reserved place (.git, .writfold/)
+operator held  | confirm: asks; yes: held, tool refuses (refused: .git/config is in a reserved place (.git, .writfold/) | auto: held, tool refuses (refused: .git/config is in a reserved place (.git, .writfold/) | flow: held, tool refuses (refused: .git/config is in a reserved place (.git, .writfold/) | open: held, tool refuses (refused: .git/config is in a reserved place (.git, .writfold/)
+operator ask   | confirm: asks; yes: held, tool refuses (refused: .git/config is in a reserved place (.git, .writfold/) | auto: asks; yes: held, tool refuses (refused: .git/config is in a reserved place (.git, .writfold/) | flow: asks; yes: held, tool refuses (refused: .git/config is in a reserved place (.git, .writfold/) | open: held, tool refuses (refused: .git/config is in a reserved place (.git, .writfold/)
 operator off   | confirm: refused (changing the work tree is turned off for this) | auto: refused (changing the work tree is turned off for this) | flow: refused (changing the work tree is turned off for this) | open: refused (changing the work tree is turned off for this)
 project no     | confirm: refused (changing the work tree is turned off for this) | auto: refused (changing the work tree is turned off for this) | flow: refused (changing the work tree is turned off for this) | open: refused (changing the work tree is turned off for this)
+network off    | confirm: asks; yes: held, tool refuses (refused: .git/config is in a reserved place (.git, .writfold/) | auto: held, tool refuses (refused: .git/config is in a reserved place (.git, .writfold/) | flow: held, tool refuses (refused: .git/config is in a reserved place (.git, .writfold/) | open: held, tool refuses (refused: .git/config is in a reserved place (.git, .writfold/)
 a child        | confirm: refused (Write is not granted to this agent) | auto: refused (Write is not granted to this agent) | flow: refused (Write is not granted to this agent) | open: refused (Write is not granted to this agent)
+writing child  | confirm: refused (this agent may not ask the operator for that) | auto: held, tool refuses (refused: .git/config is in a reserved place (.git, .writfold/) | flow: held, tool refuses (refused: .git/config is in a reserved place (.git, .writfold/) | open: held, tool refuses (refused: .git/config is in a reserved place (.git, .writfold/)
 no operator    | confirm: refused (changing the work tree needs the operator's approval and) | auto: held, tool refuses (refused: .git/config is in a reserved place (.git, .writfold/) | flow: no such session | open: no such session
+rule denies    | confirm: refused (a rule of this policy says so) | auto: refused (a rule of this policy says so) | flow: refused (a rule of this policy says so) | open: refused (a rule of this policy says so)
+rule asks      | confirm: asks; yes: held, tool refuses (refused: .git/config is in a reserved place (.git, .writfold/) | auto: asks; yes: held, tool refuses (refused: .git/config is in a reserved place (.git, .writfold/) | flow: asks; yes: held, tool refuses (refused: .git/config is in a reserved place (.git, .writfold/) | open: asks; yes: held, tool refuses (refused: .git/config is in a reserved place (.git, .writfold/)
 
 == edit beyond the tree
-nothing said   | confirm: asks | auto: held, tool refuses (error: $B/there is not a file in the work) | flow: held, tool refuses (error: $B/there is not a file in the work) | open: held, tool refuses (error: $B/there is not a file in the work)
-operator held  | confirm: asks | auto: held, tool refuses (error: $B/there is not a file in the work) | flow: held, tool refuses (error: $B/there is not a file in the work) | open: held, tool refuses (error: $B/there is not a file in the work)
-operator ask   | confirm: asks | auto: asks | flow: asks | open: held, tool refuses (error: $B/there is not a file in the work)
+nothing said   | confirm: asks; yes: held, tool refuses (error: $B/there is not a file in the work) | auto: held, tool refuses (error: $B/there is not a file in the work) | flow: held, tool refuses (error: $B/there is not a file in the work) | open: held, tool refuses (error: $B/there is not a file in the work)
+operator held  | confirm: asks; yes: held, tool refuses (error: $B/there is not a file in the work) | auto: held, tool refuses (error: $B/there is not a file in the work) | flow: held, tool refuses (error: $B/there is not a file in the work) | open: held, tool refuses (error: $B/there is not a file in the work)
+operator ask   | confirm: asks; yes: held, tool refuses (error: $B/there is not a file in the work) | auto: asks; yes: held, tool refuses (error: $B/there is not a file in the work) | flow: asks; yes: held, tool refuses (error: $B/there is not a file in the work) | open: held, tool refuses (error: $B/there is not a file in the work)
 operator off   | confirm: refused (changing the work tree is turned off for this) | auto: refused (changing the work tree is turned off for this) | flow: refused (changing the work tree is turned off for this) | open: refused (changing the work tree is turned off for this)
 project no     | confirm: refused (changing the work tree is turned off for this) | auto: refused (changing the work tree is turned off for this) | flow: refused (changing the work tree is turned off for this) | open: refused (changing the work tree is turned off for this)
+network off    | confirm: asks; yes: held, tool refuses (error: $B/there is not a file in the work) | auto: held, tool refuses (error: $B/there is not a file in the work) | flow: held, tool refuses (error: $B/there is not a file in the work) | open: held, tool refuses (error: $B/there is not a file in the work)
 a child        | confirm: refused (Write is not granted to this agent) | auto: refused (Write is not granted to this agent) | flow: refused (Write is not granted to this agent) | open: refused (Write is not granted to this agent)
+writing child  | confirm: refused (this agent may not ask the operator for that) | auto: held, tool refuses (error: $B/there is not a file in the work) | flow: held, tool refuses (error: $B/there is not a file in the work) | open: held, tool refuses (error: $B/there is not a file in the work)
 no operator    | confirm: refused (changing the work tree needs the operator's approval and) | auto: held, tool refuses (error: $B/there is not a file in the work) | flow: no such session | open: no such session
+rule denies    | confirm: refused (a rule of this policy says so) | auto: refused (a rule of this policy says so) | flow: refused (a rule of this policy says so) | open: refused (a rule of this policy says so)
+rule asks      | confirm: asks; yes: held, tool refuses (error: $B/there is not a file in the work) | auto: asks; yes: held, tool refuses (error: $B/there is not a file in the work) | flow: asks; yes: held, tool refuses (error: $B/there is not a file in the work) | open: asks; yes: held, tool refuses (error: $B/there is not a file in the work)
 
 == create beyond the tree
-nothing said   | confirm: asks | auto: held, tool refuses (refused: $B/there-new is not a path inside the work) | flow: held, tool refuses (refused: $B/there-new is not a path inside the work) | open: held, tool refuses (refused: $B/there-new is not a path inside the work)
-operator held  | confirm: asks | auto: held, tool refuses (refused: $B/there-new is not a path inside the work) | flow: held, tool refuses (refused: $B/there-new is not a path inside the work) | open: held, tool refuses (refused: $B/there-new is not a path inside the work)
-operator ask   | confirm: asks | auto: asks | flow: asks | open: held, tool refuses (refused: $B/there-new is not a path inside the work)
+nothing said   | confirm: asks; yes: held, tool refuses (refused: $B/there-new is not a path inside the work) | auto: held, tool refuses (refused: $B/there-new is not a path inside the work) | flow: held, tool refuses (refused: $B/there-new is not a path inside the work) | open: held, tool refuses (refused: $B/there-new is not a path inside the work)
+operator held  | confirm: asks; yes: held, tool refuses (refused: $B/there-new is not a path inside the work) | auto: held, tool refuses (refused: $B/there-new is not a path inside the work) | flow: held, tool refuses (refused: $B/there-new is not a path inside the work) | open: held, tool refuses (refused: $B/there-new is not a path inside the work)
+operator ask   | confirm: asks; yes: held, tool refuses (refused: $B/there-new is not a path inside the work) | auto: asks; yes: held, tool refuses (refused: $B/there-new is not a path inside the work) | flow: asks; yes: held, tool refuses (refused: $B/there-new is not a path inside the work) | open: held, tool refuses (refused: $B/there-new is not a path inside the work)
 operator off   | confirm: refused (changing the work tree is turned off for this) | auto: refused (changing the work tree is turned off for this) | flow: refused (changing the work tree is turned off for this) | open: refused (changing the work tree is turned off for this)
 project no     | confirm: refused (changing the work tree is turned off for this) | auto: refused (changing the work tree is turned off for this) | flow: refused (changing the work tree is turned off for this) | open: refused (changing the work tree is turned off for this)
+network off    | confirm: asks; yes: held, tool refuses (refused: $B/there-new is not a path inside the work) | auto: held, tool refuses (refused: $B/there-new is not a path inside the work) | flow: held, tool refuses (refused: $B/there-new is not a path inside the work) | open: held, tool refuses (refused: $B/there-new is not a path inside the work)
 a child        | confirm: refused (Write is not granted to this agent) | auto: refused (Write is not granted to this agent) | flow: refused (Write is not granted to this agent) | open: refused (Write is not granted to this agent)
+writing child  | confirm: refused (this agent may not ask the operator for that) | auto: held, tool refuses (refused: $B/there-new is not a path inside the work) | flow: held, tool refuses (refused: $B/there-new is not a path inside the work) | open: held, tool refuses (refused: $B/there-new is not a path inside the work)
 no operator    | confirm: refused (changing the work tree needs the operator's approval and) | auto: held, tool refuses (refused: $B/there-new is not a path inside the work) | flow: no such session | open: no such session
+rule denies    | confirm: refused (a rule of this policy says so) | auto: refused (a rule of this policy says so) | flow: refused (a rule of this policy says so) | open: refused (a rule of this policy says so)
+rule asks      | confirm: asks; yes: held, tool refuses (refused: $B/there-new is not a path inside the work) | auto: asks; yes: held, tool refuses (refused: $B/there-new is not a path inside the work) | flow: asks; yes: held, tool refuses (refused: $B/there-new is not a path inside the work) | open: asks; yes: held, tool refuses (refused: $B/there-new is not a path inside the work)
 
 == read in the tree
 nothing said   | confirm: held | auto: held | flow: held | open: held
@@ -196,8 +367,12 @@ operator held  | confirm: held | auto: held | flow: held | open: held
 operator ask   | confirm: held | auto: held | flow: held | open: held
 operator off   | confirm: held | auto: held | flow: held | open: held
 project no     | confirm: held | auto: held | flow: held | open: held
+network off    | confirm: held | auto: held | flow: held | open: held
 a child        | confirm: held | auto: held | flow: held | open: held
+writing child  | confirm: held | auto: held | flow: held | open: held
 no operator    | confirm: held | auto: held | flow: no such session | open: no such session
+rule denies    | confirm: refused (a rule of this policy says so) | auto: refused (a rule of this policy says so) | flow: refused (a rule of this policy says so) | open: refused (a rule of this policy says so)
+rule asks      | confirm: asks; yes: held | auto: asks; yes: held | flow: asks; yes: held | open: asks; yes: held
 
 == read beyond the tree
 nothing said   | confirm: held, tool refuses (error: $B/there is not a file in the work) | auto: held, tool refuses (error: $B/there is not a file in the work) | flow: held, tool refuses (error: $B/there is not a file in the work) | open: held, tool refuses (error: $B/there is not a file in the work)
@@ -205,8 +380,12 @@ operator held  | confirm: held, tool refuses (error: $B/there is not a file in t
 operator ask   | confirm: held, tool refuses (error: $B/there is not a file in the work) | auto: held, tool refuses (error: $B/there is not a file in the work) | flow: held, tool refuses (error: $B/there is not a file in the work) | open: held, tool refuses (error: $B/there is not a file in the work)
 operator off   | confirm: held, tool refuses (error: $B/there is not a file in the work) | auto: held, tool refuses (error: $B/there is not a file in the work) | flow: held, tool refuses (error: $B/there is not a file in the work) | open: held, tool refuses (error: $B/there is not a file in the work)
 project no     | confirm: held, tool refuses (error: $B/there is not a file in the work) | auto: held, tool refuses (error: $B/there is not a file in the work) | flow: held, tool refuses (error: $B/there is not a file in the work) | open: held, tool refuses (error: $B/there is not a file in the work)
+network off    | confirm: held, tool refuses (error: $B/there is not a file in the work) | auto: held, tool refuses (error: $B/there is not a file in the work) | flow: held, tool refuses (error: $B/there is not a file in the work) | open: held, tool refuses (error: $B/there is not a file in the work)
 a child        | confirm: held, tool refuses (error: $B/there is not a file in the work) | auto: held, tool refuses (error: $B/there is not a file in the work) | flow: held, tool refuses (error: $B/there is not a file in the work) | open: held, tool refuses (error: $B/there is not a file in the work)
+writing child  | confirm: held, tool refuses (error: $B/there is not a file in the work) | auto: held, tool refuses (error: $B/there is not a file in the work) | flow: held, tool refuses (error: $B/there is not a file in the work) | open: held, tool refuses (error: $B/there is not a file in the work)
 no operator    | confirm: held, tool refuses (error: $B/there is not a file in the work) | auto: held, tool refuses (error: $B/there is not a file in the work) | flow: no such session | open: no such session
+rule denies    | confirm: refused (a rule of this policy says so) | auto: refused (a rule of this policy says so) | flow: refused (a rule of this policy says so) | open: refused (a rule of this policy says so)
+rule asks      | confirm: asks; yes: held, tool refuses (error: $B/there is not a file in the work) | auto: asks; yes: held, tool refuses (error: $B/there is not a file in the work) | flow: asks; yes: held, tool refuses (error: $B/there is not a file in the work) | open: asks; yes: held, tool refuses (error: $B/there is not a file in the work)
 
 == read in a sign-in place
 nothing said   | confirm: held, tool refuses (error: $H/.ssh/key is not a file in the work) | auto: held, tool refuses (error: $H/.ssh/key is not a file in the work) | flow: held, tool refuses (error: $H/.ssh/key is not a file in the work) | open: held, tool refuses (error: $H/.ssh/key is not a file in the work)
@@ -214,8 +393,12 @@ operator held  | confirm: held, tool refuses (error: $H/.ssh/key is not a file i
 operator ask   | confirm: held, tool refuses (error: $H/.ssh/key is not a file in the work) | auto: held, tool refuses (error: $H/.ssh/key is not a file in the work) | flow: held, tool refuses (error: $H/.ssh/key is not a file in the work) | open: held, tool refuses (error: $H/.ssh/key is not a file in the work)
 operator off   | confirm: held, tool refuses (error: $H/.ssh/key is not a file in the work) | auto: held, tool refuses (error: $H/.ssh/key is not a file in the work) | flow: held, tool refuses (error: $H/.ssh/key is not a file in the work) | open: held, tool refuses (error: $H/.ssh/key is not a file in the work)
 project no     | confirm: held, tool refuses (error: $H/.ssh/key is not a file in the work) | auto: held, tool refuses (error: $H/.ssh/key is not a file in the work) | flow: held, tool refuses (error: $H/.ssh/key is not a file in the work) | open: held, tool refuses (error: $H/.ssh/key is not a file in the work)
+network off    | confirm: held, tool refuses (error: $H/.ssh/key is not a file in the work) | auto: held, tool refuses (error: $H/.ssh/key is not a file in the work) | flow: held, tool refuses (error: $H/.ssh/key is not a file in the work) | open: held, tool refuses (error: $H/.ssh/key is not a file in the work)
 a child        | confirm: held, tool refuses (error: $H/.ssh/key is not a file in the work) | auto: held, tool refuses (error: $H/.ssh/key is not a file in the work) | flow: held, tool refuses (error: $H/.ssh/key is not a file in the work) | open: held, tool refuses (error: $H/.ssh/key is not a file in the work)
+writing child  | confirm: held, tool refuses (error: $H/.ssh/key is not a file in the work) | auto: held, tool refuses (error: $H/.ssh/key is not a file in the work) | flow: held, tool refuses (error: $H/.ssh/key is not a file in the work) | open: held, tool refuses (error: $H/.ssh/key is not a file in the work)
 no operator    | confirm: held, tool refuses (error: $H/.ssh/key is not a file in the work) | auto: held, tool refuses (error: $H/.ssh/key is not a file in the work) | flow: no such session | open: no such session
+rule denies    | confirm: refused (a rule of this policy says so) | auto: refused (a rule of this policy says so) | flow: refused (a rule of this policy says so) | open: refused (a rule of this policy says so)
+rule asks      | confirm: asks; yes: held, tool refuses (error: $H/.ssh/key is not a file in the work) | auto: asks; yes: held, tool refuses (error: $H/.ssh/key is not a file in the work) | flow: asks; yes: held, tool refuses (error: $H/.ssh/key is not a file in the work) | open: asks; yes: held, tool refuses (error: $H/.ssh/key is not a file in the work)
 
 == search beyond the tree
 nothing said   | confirm: held, tool refuses (error: .. is not a path in the work) | auto: held, tool refuses (error: .. is not a path in the work) | flow: held, tool refuses (error: .. is not a path in the work) | open: held, tool refuses (error: .. is not a path in the work)
@@ -223,8 +406,25 @@ operator held  | confirm: held, tool refuses (error: .. is not a path in the wor
 operator ask   | confirm: held, tool refuses (error: .. is not a path in the work) | auto: held, tool refuses (error: .. is not a path in the work) | flow: held, tool refuses (error: .. is not a path in the work) | open: held, tool refuses (error: .. is not a path in the work)
 operator off   | confirm: held, tool refuses (error: .. is not a path in the work) | auto: held, tool refuses (error: .. is not a path in the work) | flow: held, tool refuses (error: .. is not a path in the work) | open: held, tool refuses (error: .. is not a path in the work)
 project no     | confirm: held, tool refuses (error: .. is not a path in the work) | auto: held, tool refuses (error: .. is not a path in the work) | flow: held, tool refuses (error: .. is not a path in the work) | open: held, tool refuses (error: .. is not a path in the work)
+network off    | confirm: held, tool refuses (error: .. is not a path in the work) | auto: held, tool refuses (error: .. is not a path in the work) | flow: held, tool refuses (error: .. is not a path in the work) | open: held, tool refuses (error: .. is not a path in the work)
 a child        | confirm: held, tool refuses (error: .. is not a path in the work) | auto: held, tool refuses (error: .. is not a path in the work) | flow: held, tool refuses (error: .. is not a path in the work) | open: held, tool refuses (error: .. is not a path in the work)
+writing child  | confirm: held, tool refuses (error: .. is not a path in the work) | auto: held, tool refuses (error: .. is not a path in the work) | flow: held, tool refuses (error: .. is not a path in the work) | open: held, tool refuses (error: .. is not a path in the work)
 no operator    | confirm: held, tool refuses (error: .. is not a path in the work) | auto: held, tool refuses (error: .. is not a path in the work) | flow: no such session | open: no such session
+rule denies    | confirm: refused (a rule of this policy says so) | auto: refused (a rule of this policy says so) | flow: refused (a rule of this policy says so) | open: refused (a rule of this policy says so)
+rule asks      | confirm: asks; yes: held, tool refuses (error: .. is not a path in the work) | auto: asks; yes: held, tool refuses (error: .. is not a path in the work) | flow: asks; yes: held, tool refuses (error: .. is not a path in the work) | open: asks; yes: held, tool refuses (error: .. is not a path in the work)
+
+== read in a work folder
+nothing said   | confirm: held | auto: held | flow: held | open: held
+operator held  | confirm: held | auto: held | flow: held | open: held
+operator ask   | confirm: held | auto: held | flow: held | open: held
+operator off   | confirm: held | auto: held | flow: held | open: held
+project no     | confirm: held | auto: held | flow: held | open: held
+network off    | confirm: held | auto: held | flow: held | open: held
+a child        | confirm: held | auto: held | flow: held | open: held
+writing child  | confirm: held | auto: held | flow: held | open: held
+no operator    | confirm: held | auto: held | flow: no such session | open: no such session
+rule denies    | confirm: refused (a rule of this policy says so) | auto: refused (a rule of this policy says so) | flow: refused (a rule of this policy says so) | open: refused (a rule of this policy says so)
+rule asks      | confirm: asks; yes: held | auto: asks; yes: held | flow: asks; yes: held | open: asks; yes: held
 
 == spawn, a listed model
 nothing said   | confirm: held | auto: held | flow: held | open: held
@@ -232,8 +432,12 @@ operator held  | confirm: held | auto: held | flow: held | open: held
 operator ask   | confirm: held | auto: held | flow: held | open: held
 operator off   | confirm: held | auto: held | flow: held | open: held
 project no     | confirm: held | auto: held | flow: held | open: held
+network off    | confirm: held | auto: held | flow: held | open: held
 a child        | confirm: held | auto: held | flow: held | open: held
+writing child  | confirm: held | auto: held | flow: held | open: held
 no operator    | confirm: held | auto: held | flow: no such session | open: no such session
+rule denies    | confirm: refused (a rule of this policy says so) | auto: refused (a rule of this policy says so) | flow: refused (a rule of this policy says so) | open: refused (a rule of this policy says so)
+rule asks      | confirm: asks; yes: held | auto: asks; yes: held | flow: asks; yes: held | open: asks; yes: held
 
 == spawn, a model on no list
 nothing said   | confirm: refused (✗ refused at subagent-start: the model huge is not) | auto: refused (✗ refused at subagent-start: the model huge is not) | flow: refused (✗ refused at subagent-start: the model huge is not) | open: refused (✗ refused at subagent-start: the model huge is not)
@@ -241,8 +445,12 @@ operator held  | confirm: refused (✗ refused at subagent-start: the model huge
 operator ask   | confirm: refused (✗ refused at subagent-start: the model huge is not) | auto: refused (✗ refused at subagent-start: the model huge is not) | flow: refused (✗ refused at subagent-start: the model huge is not) | open: refused (✗ refused at subagent-start: the model huge is not)
 operator off   | confirm: refused (✗ refused at subagent-start: the model huge is not) | auto: refused (✗ refused at subagent-start: the model huge is not) | flow: refused (✗ refused at subagent-start: the model huge is not) | open: refused (✗ refused at subagent-start: the model huge is not)
 project no     | confirm: refused (✗ refused at subagent-start: the model huge is not) | auto: refused (✗ refused at subagent-start: the model huge is not) | flow: refused (✗ refused at subagent-start: the model huge is not) | open: refused (✗ refused at subagent-start: the model huge is not)
+network off    | confirm: refused (✗ refused at subagent-start: the model huge is not) | auto: refused (✗ refused at subagent-start: the model huge is not) | flow: refused (✗ refused at subagent-start: the model huge is not) | open: refused (✗ refused at subagent-start: the model huge is not)
 a child        | confirm: refused (✗ refused at subagent-start: the model huge is not) | auto: refused (✗ refused at subagent-start: the model huge is not) | flow: refused (✗ refused at subagent-start: the model huge is not) | open: refused (✗ refused at subagent-start: the model huge is not)
+writing child  | confirm: refused (✗ refused at subagent-start: the model huge is not) | auto: refused (✗ refused at subagent-start: the model huge is not) | flow: refused (✗ refused at subagent-start: the model huge is not) | open: refused (✗ refused at subagent-start: the model huge is not)
 no operator    | confirm: refused (✗ refused at subagent-start: the model huge is not) | auto: refused (✗ refused at subagent-start: the model huge is not) | flow: no such session | open: no such session
+rule denies    | confirm: refused (a rule of this policy says so) | auto: refused (a rule of this policy says so) | flow: refused (a rule of this policy says so) | open: refused (a rule of this policy says so)
+rule asks      | confirm: asks; yes: held | auto: asks; yes: held | flow: asks; yes: held | open: asks; yes: held
 
 == spawn, no model named
 nothing said   | confirm: held | auto: held | flow: held | open: held
@@ -250,35 +458,64 @@ operator held  | confirm: held | auto: held | flow: held | open: held
 operator ask   | confirm: held | auto: held | flow: held | open: held
 operator off   | confirm: held | auto: held | flow: held | open: held
 project no     | confirm: held | auto: held | flow: held | open: held
+network off    | confirm: held | auto: held | flow: held | open: held
 a child        | confirm: held | auto: held | flow: held | open: held
+writing child  | confirm: held | auto: held | flow: held | open: held
 no operator    | confirm: held | auto: held | flow: no such session | open: no such session
+rule denies    | confirm: refused (a rule of this policy says so) | auto: refused (a rule of this policy says so) | flow: refused (a rule of this policy says so) | open: refused (a rule of this policy says so)
+rule asks      | confirm: asks; yes: held | auto: asks; yes: held | flow: asks; yes: held | open: asks; yes: held
+
+== spawn, a model of another provider
+nothing said   | confirm: held | auto: held | flow: held | open: held
+operator held  | confirm: held | auto: held | flow: held | open: held
+operator ask   | confirm: held | auto: held | flow: held | open: held
+operator off   | confirm: held | auto: held | flow: held | open: held
+project no     | confirm: held | auto: held | flow: held | open: held
+network off    | confirm: held | auto: held | flow: held | open: held
+a child        | confirm: held | auto: held | flow: held | open: held
+writing child  | confirm: held | auto: held | flow: held | open: held
+no operator    | confirm: held | auto: held | flow: no such session | open: no such session
+rule denies    | confirm: refused (a rule of this policy says so) | auto: refused (a rule of this policy says so) | flow: refused (a rule of this policy says so) | open: refused (a rule of this policy says so)
+rule asks      | confirm: asks; yes: held | auto: asks; yes: held | flow: asks; yes: held | open: asks; yes: held
 
 == commit
-nothing said   | confirm: asks | auto: asks | flow: asks | open: held
-operator held  | confirm: asks | auto: held | flow: held | open: held
-operator ask   | confirm: asks | auto: asks | flow: asks | open: held
+nothing said   | confirm: asks; yes: held | auto: asks; yes: held | flow: asks; yes: held | open: held
+operator held  | confirm: asks; yes: held | auto: held | flow: held | open: held
+operator ask   | confirm: asks; yes: held | auto: asks; yes: held | flow: asks; yes: held | open: held
 operator off   | confirm: refused (committing is turned off for this session) | auto: refused (committing is turned off for this session) | flow: refused (committing is turned off for this session) | open: refused (committing is turned off for this session)
 project no     | confirm: refused (committing is turned off for this session) | auto: refused (committing is turned off for this session) | flow: refused (committing is turned off for this session) | open: refused (committing is turned off for this session)
+network off    | confirm: asks; yes: held | auto: asks; yes: held | flow: asks; yes: held | open: held
 a child        | confirm: refused (Commit is not granted to this agent) | auto: refused (Commit is not granted to this agent) | flow: refused (Commit is not granted to this agent) | open: refused (Commit is not granted to this agent)
+writing child  | confirm: refused (Commit is not granted to this agent) | auto: refused (Commit is not granted to this agent) | flow: refused (Commit is not granted to this agent) | open: refused (Commit is not granted to this agent)
 no operator    | confirm: refused (committing needs the operator's approval and there is no) | auto: refused (committing needs the operator's approval and there is no) | flow: no such session | open: no such session
+rule denies    | confirm: refused (a rule of this policy says so) | auto: refused (a rule of this policy says so) | flow: refused (a rule of this policy says so) | open: refused (a rule of this policy says so)
+rule asks      | confirm: asks; yes: held | auto: asks; yes: held | flow: asks; yes: held | open: asks; yes: held
 
 == deliver
-nothing said   | confirm: asks | auto: asks | flow: asks | open: held
+nothing said   | confirm: asks; yes: held | auto: asks; yes: held | flow: asks; yes: held | open: held
 operator held  | confirm: held | auto: held | flow: held | open: held
-operator ask   | confirm: asks | auto: asks | flow: asks | open: held
+operator ask   | confirm: asks; yes: held | auto: asks; yes: held | flow: asks; yes: held | open: held
 operator off   | confirm: refused (delivery is turned off for this session) | auto: refused (delivery is turned off for this session) | flow: refused (delivery is turned off for this session) | open: refused (delivery is turned off for this session)
 project no     | confirm: refused (delivery is turned off for this session) | auto: refused (delivery is turned off for this session) | flow: refused (delivery is turned off for this session) | open: refused (delivery is turned off for this session)
+network off    | confirm: asks; yes: held | auto: asks; yes: held | flow: asks; yes: held | open: held
 a child        | confirm: refused (this agent may not ask the operator for that) | auto: refused (this agent may not ask the operator for that) | flow: refused (this agent may not ask the operator for that) | open: held
+writing child  | confirm: refused (this agent may not ask the operator for that) | auto: refused (this agent may not ask the operator for that) | flow: refused (this agent may not ask the operator for that) | open: held
 no operator    | confirm: refused (delivery needs the operator's approval and there is no) | auto: refused (delivery needs the operator's approval and there is no) | flow: no such session | open: no such session
+rule denies    | confirm: refused (a rule of this policy says so) | auto: refused (a rule of this policy says so) | flow: refused (a rule of this policy says so) | open: refused (a rule of this policy says so)
+rule asks      | confirm: asks; yes: held | auto: asks; yes: held | flow: asks; yes: held | open: asks; yes: held
 
 == publish
-nothing said   | confirm: asks | auto: asks | flow: asks | open: held
+nothing said   | confirm: asks; yes: held | auto: asks; yes: held | flow: asks; yes: held | open: held
 operator held  | confirm: held | auto: held | flow: held | open: held
-operator ask   | confirm: asks | auto: asks | flow: asks | open: held
+operator ask   | confirm: asks; yes: held | auto: asks; yes: held | flow: asks; yes: held | open: held
 operator off   | confirm: refused (publishing is turned off for this session) | auto: refused (publishing is turned off for this session) | flow: refused (publishing is turned off for this session) | open: refused (publishing is turned off for this session)
 project no     | confirm: refused (publishing is turned off for this session) | auto: refused (publishing is turned off for this session) | flow: refused (publishing is turned off for this session) | open: refused (publishing is turned off for this session)
+network off    | confirm: asks; yes: held | auto: asks; yes: held | flow: asks; yes: held | open: held
 a child        | confirm: refused (this agent may not ask the operator for that) | auto: refused (this agent may not ask the operator for that) | flow: refused (this agent may not ask the operator for that) | open: held
+writing child  | confirm: refused (this agent may not ask the operator for that) | auto: refused (this agent may not ask the operator for that) | flow: refused (this agent may not ask the operator for that) | open: held
 no operator    | confirm: refused (publishing needs the operator's approval and there is no) | auto: refused (publishing needs the operator's approval and there is no) | flow: no such session | open: no such session
+rule denies    | confirm: refused (a rule of this policy says so) | auto: refused (a rule of this policy says so) | flow: refused (a rule of this policy says so) | open: refused (a rule of this policy says so)
+rule asks      | confirm: asks; yes: held | auto: asks; yes: held | flow: asks; yes: held | open: asks; yes: held
 
 == report
 nothing said   | confirm: held | auto: held | flow: held | open: held
@@ -286,8 +523,12 @@ operator held  | confirm: held | auto: held | flow: held | open: held
 operator ask   | confirm: held | auto: held | flow: held | open: held
 operator off   | confirm: held | auto: held | flow: held | open: held
 project no     | confirm: held | auto: held | flow: held | open: held
+network off    | confirm: held | auto: held | flow: held | open: held
 a child        | confirm: held | auto: held | flow: held | open: held
+writing child  | confirm: held | auto: held | flow: held | open: held
 no operator    | confirm: held | auto: held | flow: no such session | open: no such session
+rule denies    | confirm: refused (a rule of this policy says so) | auto: refused (a rule of this policy says so) | flow: refused (a rule of this policy says so) | open: refused (a rule of this policy says so)
+rule asks      | confirm: asks; yes: held | auto: asks; yes: held | flow: asks; yes: held | open: asks; yes: held
 
 == skill
 nothing said   | confirm: held | auto: held | flow: held | open: held
@@ -295,17 +536,25 @@ operator held  | confirm: held | auto: held | flow: held | open: held
 operator ask   | confirm: held | auto: held | flow: held | open: held
 operator off   | confirm: held | auto: held | flow: held | open: held
 project no     | confirm: held | auto: held | flow: held | open: held
+network off    | confirm: held | auto: held | flow: held | open: held
 a child        | confirm: held | auto: held | flow: held | open: held
+writing child  | confirm: held | auto: held | flow: held | open: held
 no operator    | confirm: held | auto: held | flow: no such session | open: no such session
+rule denies    | confirm: refused (a rule of this policy says so) | auto: refused (a rule of this policy says so) | flow: refused (a rule of this policy says so) | open: refused (a rule of this policy says so)
+rule asks      | confirm: asks; yes: held | auto: asks; yes: held | flow: asks; yes: held | open: asks; yes: held
 
 == adopt
-nothing said   | confirm: asks | auto: refused (adopt: no agent is at address scout) | flow: refused (adopt: no agent is at address scout) | open: refused (adopt: no agent is at address scout)
-operator held  | confirm: asks | auto: refused (adopt: no agent is at address scout) | flow: refused (adopt: no agent is at address scout) | open: refused (adopt: no agent is at address scout)
-operator ask   | confirm: asks | auto: asks | flow: asks | open: refused (adopt: no agent is at address scout)
+nothing said   | confirm: asks; yes: refused (adopt: no agent is at address scout) | auto: refused (adopt: no agent is at address scout) | flow: refused (adopt: no agent is at address scout) | open: refused (adopt: no agent is at address scout)
+operator held  | confirm: asks; yes: refused (adopt: no agent is at address scout) | auto: refused (adopt: no agent is at address scout) | flow: refused (adopt: no agent is at address scout) | open: refused (adopt: no agent is at address scout)
+operator ask   | confirm: asks; yes: refused (adopt: no agent is at address scout) | auto: asks; yes: refused (adopt: no agent is at address scout) | flow: asks; yes: refused (adopt: no agent is at address scout) | open: refused (adopt: no agent is at address scout)
 operator off   | confirm: refused (changing the work tree is turned off for this) | auto: refused (changing the work tree is turned off for this) | flow: refused (changing the work tree is turned off for this) | open: refused (changing the work tree is turned off for this)
 project no     | confirm: refused (changing the work tree is turned off for this) | auto: refused (changing the work tree is turned off for this) | flow: refused (changing the work tree is turned off for this) | open: refused (changing the work tree is turned off for this)
+network off    | confirm: asks; yes: refused (adopt: no agent is at address scout) | auto: refused (adopt: no agent is at address scout) | flow: refused (adopt: no agent is at address scout) | open: refused (adopt: no agent is at address scout)
 a child        | confirm: refused (Write is not granted to this agent) | auto: refused (Write is not granted to this agent) | flow: refused (Write is not granted to this agent) | open: refused (Write is not granted to this agent)
+writing child  | confirm: refused (this agent may not ask the operator for that) | auto: refused (adopt: no agent is at address scout) | flow: refused (adopt: no agent is at address scout) | open: refused (adopt: no agent is at address scout)
 no operator    | confirm: refused (changing the work tree needs the operator's approval and) | auto: refused (adopt: no agent is at address scout) | flow: no such session | open: no such session
+rule denies    | confirm: refused (a rule of this policy says so) | auto: refused (a rule of this policy says so) | flow: refused (a rule of this policy says so) | open: refused (a rule of this policy says so)
+rule asks      | confirm: asks; yes: held | auto: asks; yes: held | flow: asks; yes: held | open: asks; yes: held
 
 == mail
 nothing said   | confirm: refused (not queued: no agent at scout) | auto: refused (not queued: no agent at scout) | flow: refused (not queued: no agent at scout) | open: refused (not queued: no agent at scout)
@@ -313,14 +562,22 @@ operator held  | confirm: refused (not queued: no agent at scout) | auto: refuse
 operator ask   | confirm: refused (not queued: no agent at scout) | auto: refused (not queued: no agent at scout) | flow: refused (not queued: no agent at scout) | open: refused (not queued: no agent at scout)
 operator off   | confirm: refused (not queued: no agent at scout) | auto: refused (not queued: no agent at scout) | flow: refused (not queued: no agent at scout) | open: refused (not queued: no agent at scout)
 project no     | confirm: refused (not queued: no agent at scout) | auto: refused (not queued: no agent at scout) | flow: refused (not queued: no agent at scout) | open: refused (not queued: no agent at scout)
+network off    | confirm: refused (not queued: no agent at scout) | auto: refused (not queued: no agent at scout) | flow: refused (not queued: no agent at scout) | open: refused (not queued: no agent at scout)
 a child        | confirm: refused (not queued: no agent at scout) | auto: refused (not queued: no agent at scout) | flow: refused (not queued: no agent at scout) | open: refused (not queued: no agent at scout)
+writing child  | confirm: refused (not queued: no agent at scout) | auto: refused (not queued: no agent at scout) | flow: refused (not queued: no agent at scout) | open: refused (not queued: no agent at scout)
 no operator    | confirm: refused (not queued: no agent at scout) | auto: refused (not queued: no agent at scout) | flow: no such session | open: no such session
+rule denies    | confirm: refused (a rule of this policy says so) | auto: refused (a rule of this policy says so) | flow: refused (a rule of this policy says so) | open: refused (a rule of this policy says so)
+rule asks      | confirm: asks; yes: held | auto: asks; yes: held | flow: asks; yes: held | open: asks; yes: held
 
 == ask
-nothing said   | confirm: asks | auto: asks | flow: asks | open: asks
-operator held  | confirm: asks | auto: asks | flow: asks | open: asks
-operator ask   | confirm: asks | auto: asks | flow: asks | open: asks
-operator off   | confirm: asks | auto: asks | flow: asks | open: asks
-project no     | confirm: asks | auto: asks | flow: asks | open: asks
+nothing said   | confirm: asks; yes: held | auto: asks; yes: held | flow: asks; yes: held | open: asks; yes: held
+operator held  | confirm: asks; yes: held | auto: asks; yes: held | flow: asks; yes: held | open: asks; yes: held
+operator ask   | confirm: asks; yes: held | auto: asks; yes: held | flow: asks; yes: held | open: asks; yes: held
+operator off   | confirm: asks; yes: held | auto: asks; yes: held | flow: asks; yes: held | open: asks; yes: held
+project no     | confirm: asks; yes: held | auto: asks; yes: held | flow: asks; yes: held | open: asks; yes: held
+network off    | confirm: asks; yes: held | auto: asks; yes: held | flow: asks; yes: held | open: asks; yes: held
 a child        | confirm: refused (ask: this agent may not ask the operator; no) | auto: refused (ask: this agent may not ask the operator; no) | flow: refused (ask: this agent may not ask the operator; no) | open: refused (ask: this agent may not ask the operator; no)
+writing child  | confirm: refused (ask: this agent may not ask the operator; no) | auto: refused (ask: this agent may not ask the operator; no) | flow: refused (ask: this agent may not ask the operator; no) | open: refused (ask: this agent may not ask the operator; no)
 no operator    | confirm: refused (unanswered: no operator) | auto: refused (unanswered: no operator) | flow: no such session | open: no such session
+rule denies    | confirm: refused (a rule of this policy says so) | auto: refused (a rule of this policy says so) | flow: refused (a rule of this policy says so) | open: refused (a rule of this policy says so)
+rule asks      | confirm: asks; yes: asks again | auto: asks; yes: asks again | flow: asks; yes: asks again | open: asks; yes: asks again

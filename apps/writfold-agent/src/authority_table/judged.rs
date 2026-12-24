@@ -2,10 +2,12 @@
 use super::admission::Place;
 use super::rows::{self, Row};
 use super::{Mode, Said};
+use writfold_core::guard::Decision;
 use writfold_harness::children::{Listed, Told};
 use writfold_harness::engine::{Engine, Permit};
-use writfold_harness::event::{Command, Event, ModelChoice, Released, View};
-use writfold_harness::id::AgentId;
+use writfold_harness::event::Answer;
+use writfold_harness::event::{Command, Event, ModelChoice, Released, View, Wanted};
+use writfold_harness::id::{AgentId, RequestId};
 use writfold_harness::site::Verdict;
 
 /// How the engine judged the call.
@@ -13,12 +15,26 @@ enum Judged {
     Held(Box<Permit>),
     /// Run by the engine itself, with no permit: a spawn, mail, a question.
     Engine,
-    Asks,
+    Asks(RequestId, String),
     Refused(String),
 }
 
-/// Pass every site the commands wait on and those that follow.
-fn settle(engine: &mut Engine, mut all: Vec<Command>) -> Vec<Command> {
+/// What a rule says of the call under judgement, under the two rule words.
+fn ruled(said: Said) -> Verdict {
+    let mut verdict = match said {
+        Said::RuleDeny | Said::RuleAsk => Verdict::deny("a rule of this policy says so", "no way"),
+        _ => return Verdict::pass(),
+    };
+    if said == Said::RuleAsk {
+        verdict.decision = Decision::Ask;
+        verdict.fix = None;
+    }
+    verdict
+}
+
+/// Answer every site the commands wait on and those that follow: a call's
+/// pre-tool and like sites with `rule`, the rest with a pass.
+fn settle(engine: &mut Engine, mut all: Vec<Command>, rule: &Verdict) -> Vec<Command> {
     let mut at = 0;
     while at < all.len() {
         let passed = match &all[at] {
@@ -33,7 +49,10 @@ fn settle(engine: &mut Engine, mut all: Vec<Command>) -> Vec<Command> {
                 site: *site,
                 consult: *consult,
                 call: call.as_ref().map(|call| call.id),
-                verdict: Verdict::pass(),
+                verdict: match call {
+                    Some(_) => rule.clone(),
+                    None => Verdict::pass(),
+                },
             }),
             _ => None,
         };
@@ -55,9 +74,10 @@ fn started(place: &Place, row: &Row, (said, mode): (Said, Mode)) -> Result<Engin
         agent: AgentId::MAIN,
         text: "go".into(),
     });
-    settle(&mut engine, prompt);
-    let listed = Listed {
-        id: "small".into(),
+    settle(&mut engine, prompt, &Verdict::pass());
+    // A model of the session's provider and one of another.
+    let listed = |id: &str| Listed {
+        id: id.into(),
         ..Listed::default()
     };
     engine.step(Event::Children(Box::new(Told {
@@ -65,7 +85,8 @@ fn started(place: &Place, row: &Row, (said, mode): (Said, Mode)) -> Result<Engin
             id: "big".into(),
             effort: None,
         },
-        operator: vec![listed],
+        providers: vec!["one".into(), "two".into()],
+        operator: vec![listed("small"), listed("two/far")],
         ..Told::default()
     })));
     if mode == Mode::Open {
@@ -75,34 +96,46 @@ fn started(place: &Place, row: &Row, (said, mode): (Said, Mode)) -> Result<Engin
     Ok(engine)
 }
 
-/// A child with nothing but what a plain spawn gives: it may not write.
-fn child(engine: &mut Engine) -> Option<AgentId> {
+/// A child of one spawn: a plain one may not write.
+fn child(engine: &mut Engine, spawn: Wanted) -> Option<AgentId> {
     let first = engine.step(Event::ModelCalls {
         agent: AgentId::MAIN,
-        calls: vec![rows::plain_spawn()],
+        calls: vec![spawn],
     });
-    let all = settle(engine, first);
+    let all = settle(engine, first, &Verdict::pass());
     all.iter().find_map(|command| match command {
         Command::Show(View::AgentAdded { agent, .. }) => Some(*agent),
         _ => None,
     })
 }
 
-fn judged(engine: &mut Engine, agent: AgentId, row: &Row) -> Result<Judged, String> {
+fn judged(
+    engine: &mut Engine,
+    (agent, row): (AgentId, &Row),
+    rule: &Verdict,
+) -> Result<Judged, String> {
     let first = engine.step(Event::ModelCalls {
         agent,
         calls: vec![row.wanted.clone()],
     });
-    let all = settle(engine, first);
+    let all = settle(engine, first, rule);
     if all.is_empty() {
         return Err(format!("{}: the engine took no call", row.name));
     }
+    Ok(outcome(agent, all))
+}
+
+/// What the commands say became of the agent's call.
+fn outcome(agent: AgentId, all: Vec<Command>) -> Judged {
     let mut refused = None;
+    let mut asked = None;
     for command in all {
         match command {
-            Command::Ask { .. } => return Ok(Judged::Asks),
-            Command::Dispatch { permit, .. } if permit.call().agent == agent => {
-                return Ok(Judged::Held(Box::new(permit)));
+            Command::Show(View::Asked {
+                request, detail, ..
+            }) => asked = Some((request, detail.digest.clone())),
+            Command::Dispatch { permit } if permit.call().agent == agent => {
+                return Judged::Held(Box::new(permit));
             }
             Command::Request { released, .. } => {
                 for item in released {
@@ -116,7 +149,35 @@ fn judged(engine: &mut Engine, agent: AgentId, row: &Row) -> Result<Judged, Stri
             _ => {}
         }
     }
-    Ok(refused.map_or(Judged::Engine, Judged::Refused))
+    match (asked, refused) {
+        (Some((request, digest)), _) => Judged::Asks(request, digest),
+        (None, Some(text)) => Judged::Refused(text),
+        (None, None) => Judged::Engine,
+    }
+}
+
+/// What the call runs as once the operator allowed it this once.
+fn allowed(
+    (place, row): (&Place, &Row),
+    (engine, agent): (&mut Engine, AgentId),
+    (request, digest): (RequestId, String),
+    rule: &Verdict,
+) -> Result<String, String> {
+    let first = engine.step(Event::OperatorAnswer {
+        request,
+        answer: Answer::Once,
+        words: 0,
+        said: None,
+        folders: false,
+        digest,
+    });
+    let all = settle(engine, first, rule);
+    Ok(match outcome(agent, all) {
+        Judged::Held(permit) => format!("held{}", place.admit(row, &permit)?),
+        Judged::Engine => "held".into(),
+        Judged::Asks(..) => "asks again".into(),
+        Judged::Refused(text) => format!("refused ({})", first_words(&text)),
+    })
 }
 
 /// The first words of a refusal, which say who.
@@ -132,11 +193,22 @@ pub(super) fn cell(place: &Place, row: &Row, at: (Said, Mode)) -> Result<String,
         return Ok("no such session".into());
     }
     let agent = match at.0 {
-        Said::Child => child(&mut engine).ok_or("no child was started")?,
+        Said::Child => child(&mut engine, rows::plain_spawn()).ok_or("no child was started")?,
+        Said::Writer => child(&mut engine, rows::writing_spawn()).ok_or("no writer was started")?,
+        said @ (Said::EveryRight | Said::NoNetwork) => {
+            let (profile, spawn) = rows::profiled(said == Said::EveryRight);
+            engine.step(Event::Profiles(vec![profile]));
+            child(&mut engine, spawn).ok_or("no child of the profile was started")?
+        }
         _ => AgentId::MAIN,
     };
-    Ok(match judged(&mut engine, agent, row)? {
-        Judged::Asks => "asks".into(),
+    let rule = ruled(at.0);
+    Ok(match judged(&mut engine, (agent, row), &rule)? {
+        Judged::Asks(request, digest) => {
+            let asked = (request, digest);
+            let then = allowed((place, row), (&mut engine, agent), asked, &rule)?;
+            format!("asks; yes: {then}")
+        }
         Judged::Engine => "held".into(),
         Judged::Refused(text) => format!("refused ({})", first_words(&text)),
         Judged::Held(permit) => format!("held{}", place.admit(row, &permit)?),
