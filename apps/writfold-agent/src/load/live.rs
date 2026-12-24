@@ -83,7 +83,7 @@ fn raise_shots(scene: &mut Scene) {
             shows: Vec::new(),
             commit: None,
         };
-        let wants = crate::effects::scripted(&call);
+        let wants = crate::tools::effects::scripted(&call);
         let mut detail = writfold_harness::detail::of(&call, crate::digest::of(&call), &wants);
         if owed {
             detail.owed = Some((
@@ -165,6 +165,10 @@ fn raise(scene: &mut Scene) {
                 why: (place == 0).then(|| "the push needs the operator's credentials".to_owned()),
                 adds: "everything you can do: your files, your network, your credentials".into(),
                 without: "a read-only system, a hidden home folder, no network".into(),
+                instead: match place {
+                    2 => "make ~/src/harbor-sdk a work folder".into(),
+                    _ => String::new(),
+                },
                 ..Detail::default()
             }),
         });
@@ -212,6 +216,7 @@ fn record(scene: &mut Scene, log: &std::path::Path, reply: &writfold_harness_vie
     scene.apply(&View::Closed {
         request: reply.request,
         how: Closure::Answered,
+        answer: None,
     });
 }
 

@@ -1,6 +1,5 @@
 use super::*;
 use crate::{
-    event::Wanted,
     id::AgentId,
     mock::{MockPolicy, ScriptedModel},
     port::{ModelStep, Tools},
@@ -22,7 +21,7 @@ impl Tool for Slow {
         Kind::Shell
     }
 
-    fn effects(&self, _: AgentId, _: &Wanted, _: &dyn Places) -> Result<Wants, String> {
+    fn effects(&self, _: AgentId, _: &Call, _: &dyn Places) -> Result<Wants, String> {
         Ok(Wants::one(crate::wants::Act::Run))
     }
 

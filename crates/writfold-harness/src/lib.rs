@@ -33,6 +33,7 @@ pub mod port;
 pub mod profile;
 pub mod question;
 pub mod replay;
+pub mod rung;
 pub mod site;
 pub mod standings;
 pub mod tool;

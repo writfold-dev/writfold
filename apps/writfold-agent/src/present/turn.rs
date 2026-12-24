@@ -19,6 +19,9 @@ impl Present {
         if scene.clock(now_ms) {
             self.clock.mark(Cause::Stream);
         }
+        if let Some(turn) = &mut self.turn {
+            turn.follow(scene, now_ms);
+        }
         match (&self.turn, scene.starting || scene.working(AgentId::MAIN)) {
             (None, true) => {
                 self.turn = Some(Turn::began(scene, now_ms, self.turns));

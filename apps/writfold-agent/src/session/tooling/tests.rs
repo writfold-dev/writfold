@@ -47,7 +47,7 @@ fn call(tool: &str) -> Call {
 }
 
 /// The names of the registered tools; a new field stops this compiling.
-fn registered(set: &tools::CoreTools) -> [&'static str; 12] {
+fn registered(set: &tools::CoreTools) -> [&'static str; 13] {
     let tools::CoreTools {
         read: _,
         edit: _,
@@ -58,14 +58,15 @@ fn registered(set: &tools::CoreTools) -> [&'static str; 12] {
         deliver: _,
         publish: _,
         commit: _,
+        worktree: _,
         web: _,
         adopt: _,
         report: _,
         trees: _,
     } = set;
     [
-        "read", "edit", "run", "search", "kb", "skill", "deliver", "publish", "commit", "web",
-        "adopt", "report",
+        "read", "edit", "run", "search", "kb", "skill", "deliver", "publish", "commit", "worktree",
+        "web", "adopt", "report",
     ]
 }
 

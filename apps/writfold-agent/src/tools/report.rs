@@ -5,7 +5,6 @@
 use super::failed;
 use serde_json::Value;
 use std::path::{Path, PathBuf};
-use writfold_harness::event::Wanted;
 use writfold_harness::id::AgentId;
 use writfold_harness::tool::Allowed;
 use writfold_harness::tool::{Call, Coverage, Kind, Outcome, Receipt, Status, Tool};
@@ -111,7 +110,7 @@ impl Tool for Report {
         Kind::Report
     }
 
-    fn effects(&self, _: AgentId, _: &Wanted, _: &dyn Places) -> Result<Wants, String> {
+    fn effects(&self, _: AgentId, _: &Call, _: &dyn Places) -> Result<Wants, String> {
         Ok(Wants::one(writfold_harness::wants::Act::Report))
     }
 

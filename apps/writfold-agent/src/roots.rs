@@ -20,12 +20,15 @@ use writfold_runtime::contain::holds_home;
 mod at;
 mod children;
 pub mod edit;
+mod kept;
 pub mod modes;
 mod offer;
 mod reports;
 mod screen;
 pub mod signin;
 pub use at::At;
+use kept::state_dir;
+pub use kept::{accept, accepted};
 pub use offer::{
     First, Machine, Met, Shared, is_browsers, is_registry, only_the_registry, point_browsers, shown,
 };
@@ -432,29 +435,6 @@ impl Roots {
         }
         Ok(roots)
     }
-}
-
-/// Where the operator's private state lives: `~/.config/writfold`.
-fn state_dir(home: &Path) -> PathBuf {
-    home.join(".config/writfold")
-}
-
-/// Whether the operator has accepted a list with this digest.
-pub fn accepted(home: &Path, digest: &str) -> bool {
-    std::fs::read_to_string(state_dir(home).join("accepted-tool-roots"))
-        .is_ok_and(|text| text.lines().any(|line| line.trim() == digest))
-}
-
-/// Record the operator's acceptance of a list.
-pub fn accept(home: &Path, digest: &str) -> std::io::Result<()> {
-    use std::io::Write;
-    let dir = state_dir(home);
-    std::fs::create_dir_all(&dir)?;
-    let mut file = std::fs::OpenOptions::new()
-        .create(true)
-        .append(true)
-        .open(dir.join("accepted-tool-roots"))?;
-    writeln!(file, "{digest}")
 }
 
 /// The roots a session in `tree` binds: the operator's own file, then the

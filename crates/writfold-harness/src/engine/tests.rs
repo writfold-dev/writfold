@@ -41,6 +41,7 @@ mod stopped;
 mod wayout;
 mod web_reach;
 mod work;
+mod worktree;
 
 // Test-only: the audit reads this file without its `cfg(test)` parent.
 #[cfg(test)]

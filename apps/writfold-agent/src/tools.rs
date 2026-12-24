@@ -9,6 +9,7 @@ mod adopt;
 mod commit;
 mod deliver;
 mod edit;
+pub(crate) mod effects;
 mod ignored;
 pub(crate) mod kb;
 pub(crate) mod read;
@@ -20,7 +21,7 @@ mod skill;
 mod web;
 
 pub use adopt::Adopt;
-pub use commit::Commit;
+pub use commit::{Commit, Worktree};
 pub use deliver::{Deliver, Publish, Where as Delivering};
 pub use edit::Edit;
 pub use kb::Kb;
@@ -81,7 +82,7 @@ pub(crate) fn kept(subject: &str) -> bool {
     retain::agent_of(subject).is_some() || retain::call_of(subject).is_some()
 }
 
-/// The session's tools: exactly `read`, `search`, `edit`, `run`, `kb`, `skill`, `deliver`, `publish`, `commit`, `web` and `report`.
+/// The session's tools: exactly `read`, `search`, `edit`, `run`, `kb`, `skill`, `deliver`, `publish`, `commit`, `worktree`, `web` and `report`.
 pub struct CoreTools {
     pub read: Read,
     pub edit: Edit,
@@ -92,6 +93,7 @@ pub struct CoreTools {
     pub deliver: Deliver,
     pub publish: Publish,
     pub commit: Commit,
+    pub worktree: Worktree,
     pub web: Web,
     pub adopt: Adopt,
     pub report: Report,
@@ -115,6 +117,7 @@ impl Tools for CoreTools {
             "deliver" => Some(&self.deliver),
             "publish" => Some(&self.publish),
             "commit" => Some(&self.commit),
+            "worktree" => Some(&self.worktree),
             "web" => Some(&self.web),
             "adopt" => Some(&self.adopt),
             "report" => Some(&self.report),
@@ -169,7 +172,11 @@ impl Tools for CoreTools {
         tool: &str,
         args: &str,
     ) -> Option<writfold_harness::event::PlannedCommit> {
-        (tool == "commit").then(|| self.commit.planned(agent, args))?
+        match tool {
+            "commit" => self.commit.planned(agent, args),
+            "worktree" => self.worktree.planned(agent, args),
+            _ => None,
+        }
     }
 
     fn seal(&self, agent: writfold_harness::id::AgentId) -> String {

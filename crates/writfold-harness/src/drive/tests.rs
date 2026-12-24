@@ -2,7 +2,6 @@ use super::*;
 use crate::port::ModelStep;
 use crate::tool::{Coverage, Receipt, Status};
 use crate::{
-    event::Wanted,
     id::AgentId,
     mock::{MockPolicy, ScriptedModel, demo},
     tool::Kind,
@@ -77,7 +76,7 @@ impl crate::tool::Tool for Forger {
         Kind::Read
     }
 
-    fn effects(&self, _: AgentId, _: &Wanted, _: &dyn Places) -> Result<Wants, String> {
+    fn effects(&self, _: AgentId, _: &Call, _: &dyn Places) -> Result<Wants, String> {
         Ok(Wants::default())
     }
 
@@ -148,7 +147,7 @@ impl crate::tool::Tool for Counting {
         Kind::Read
     }
 
-    fn effects(&self, _: AgentId, _: &Wanted, _: &dyn Places) -> Result<Wants, String> {
+    fn effects(&self, _: AgentId, _: &Call, _: &dyn Places) -> Result<Wants, String> {
         self.0.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
         Ok(Wants::one(Act::Read))
     }

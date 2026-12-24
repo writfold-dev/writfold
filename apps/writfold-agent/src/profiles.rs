@@ -23,7 +23,7 @@ pub fn effect_of(tool: &str) -> Option<&'static str> {
     let word = tool.rsplit('.').next().unwrap_or(tool);
     Some(match word {
         "read" | "search" | "diff" | "grep" | "glob" => "read",
-        "edit" | "write" | "patch" => "write",
+        "edit" | "write" | "patch" | "worktree" => "write",
         "run" | "shell" | "bash" | "exec" => "shell",
         "network" | "fetch" | "web" => "network",
         "kb" => "kb",

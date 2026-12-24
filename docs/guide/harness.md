@@ -1,6 +1,6 @@
 # The harness: Core's policy at every site
 
-> **Status:** a development preview. Built on `main` after v0.6.0-dev.80 (#483, #468, #466, #467): `writfold --script` drives a scripted model (no provider) through Core's policy at session start, skill load, pre-tool, post-tool and stop, with three tools, `read`, `kb` and `skill`, and keeps a checkpoint draft. Planned: a model provider (#454), `edit` and `run` (#455, #456), compaction (#457), subagents and mail (#478). Design: [direction RFC](../rfcs/2026-12-18-harness-direction.md); what it looks like: the [design reference](../design/README.md).
+> **Status:** a development preview that you can work with: a model from the provider you sign in to, tools to read, edit and run commands in a sandbox, subagents and mail. Formats and commands may still change; [what changed](changes.md) lists it by version. Design: [direction RFC](../rfcs/2026-12-18-harness-direction.md); what it looks like: the [design reference](../design/README.md).
 
 Under Claude Code, Writfold's hooks are a guard: they judge the calls Claude Code shows them. In the harness every call goes through a site the engine cannot skip, and Core answers it in process under a closed posture: an undecided site never passes.
 
@@ -207,20 +207,39 @@ so no change is blamed on it or counted as its own, a reserved place's
 included: the result lists them as `changed while it ran, by it or by another
 program: .git/refs/heads/main (it was not contained)`, the status is no error
 on that account and the receipt says `changes not attributed`.
+
+`outside` is for what no sandbox can give: a service, a container engine, a
+desktop, a program of another system. The `run` description says so, and
+says to name folders in `read` or `write`, or to use the `commit` or
+`worktree` tool, instead. The box of an `outside` call says how often it
+asks (`asked each time, unless you answer for this command` for one plain
+command, else `asked every time`), and has a row `instead` where something
+smaller would do: a work folder when the call names one folder to write, a
+read when it names one to read, a tool when the line begins with a Git verb
+the host does. A refused `outside` call that named folders is answered with a
+`next:` line that names the smaller rung. `/status` counts the permission
+requests of the sitting by what each asked for
+([#1295](https://github.com/writfold-dev/writfold/issues/1295)).
+
 Folders are bound at their own path after they are resolved (`~/` is the
 home folder; the home folder itself, a folder that holds it and the root are never
 bound). For the same reason a session does not start with one of these as its work
 tree, and no flag lifts that: start it inside a project.
 
-**A limit of folder binds.** A folder is bound by path. The path is resolved
-when the call is judged and again just before the run, which refuses if the two
-differ. Between that last check and bubblewrap's bind the name is followed once
-more, so a link put there in that moment would be bound. Only something already
-running as the operator, outside this call's sandbox, could do that: your own
-programs, a process an approved `outside` run left behind, or a contained command
-of another session that may write there. A session runs one call at a time, and a
-contained command's processes end with it. Binding by descriptor closes it
-([#1002](https://github.com/writfold-dev/writfold/issues/1002)).
+**Approved folders and tool roots are bound by descriptor.** A folder's path is
+resolved when the call is judged and again just before the run, which refuses if
+the two differ. Then the shell that starts bubblewrap opens each approved
+folder, each tool root, each work folder and what is kept read-only inside one,
+checks that what it opened is at the judged path, and hands bubblewrap the
+descriptor (`--ro-bind-fd`, `--bind-fd`). A link put at the name after that
+changes nothing, and one put there before it stops the run.
+
+This needs bubblewrap 0.10 or later and `bash`. Without them those folders are
+bound by path, and so are the work tree, its `.git`, `.writfold/`, the KB and a
+gate's output folders on every machine (and a `.git` or `.writfold` in a work
+folder that is itself a link): between the last check and the bind such a name
+is followed once more. Only something already running as the operator, outside
+this call's sandbox, could put a link there in that moment.
 
 **One plain argv.** A command that is only words (no quoting, expansion, redirection, pipe, list, glob, comment, newline, leading assignment or word only a shell knows, such as `cd` or `exit`) runs without a shell: the words are the program and its arguments, so a session approval's prefix is matched against what runs. Anything else runs through `sh -c`: its words are never remembered, so its network or `outside` is approved once. Folders it reads can be approved for the session whatever its shape ([below](#modes-and-the-two-harness-files)). The parser is tested, not proved: a string it accepts splits into the same words under `sh` (`tools/run/tests/argv.rs`).
 
@@ -533,6 +552,38 @@ On yes the host runs Git as you, outside the sandbox: `git switch -c` when asked
 - a path is outside the work tree, or in `.git`, `.writfold/` or the KB.
 
 The result names the commit, its files and the hooks that did not run. It is `complete` only when the commit holds exactly the files that were shown. In a linked worktree the commit lands on that worktree's branch.
+
+## Worktrees
+
+`git worktree add` in `run` is refused before anyone is asked. The model calls
+`worktree` instead ([#1294](https://github.com/writfold-dev/writfold/issues/1294),
+[RFC](../rfcs/2026-12-24-approval-modes.md)): `branch`, a new branch; `path`, a
+new folder beside the repository (`../NAME`, or a full path); optionally `base`,
+a commit or a ref that is here (`HEAD` when left out), and `repository`, the full
+path of a [work folder](#work-folders) (left out, the work tree's repository).
+
+The box shows the repository, the branch, the base, the path and the hooks that
+will not run. It starts on No and has no answer for the session: every worktree
+is asked. A yes makes the worktree and makes the new folder a work folder, so
+`read`, `edit`, `run` and `commit` work in it by full paths with no further
+question about the folder. In `open` mode nothing is asked, and a
+`git worktree add` typed into `run` is not refused. The host runs `git worktree add` as you, with no
+hook and no file system monitor, and nothing else of Git. It removes no
+worktree and fetches nothing. A second later it refreshes the new tree's
+index once, so that a status there does not read every file again.
+
+No box is shown, and nothing is made, when:
+
+- the path exists, or is not beside the repository;
+- the branch exists or its name is not one Git takes;
+- the base is not a commit that is here;
+- the repository is not that of the work tree or of a work folder;
+- the Git configuration names a program that lies in the work tree, or one by a
+  relative path that the new folder would take from the base;
+- the new folder could not be a work folder, or the agent may not write.
+
+A rule for `git worktree add` judges the tool too, and `folders = "off"` or
+`change = "off"` in a harness file turns it off.
 
 ## The journal and resume
 

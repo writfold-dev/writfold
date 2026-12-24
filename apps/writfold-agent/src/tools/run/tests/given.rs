@@ -1,6 +1,5 @@
 //! Running a call as the driver does, with the rights it gives.
 use super::*;
-use writfold_harness::event::Wanted;
 use writfold_harness::tool::Allowed;
 use writfold_harness::wants::{At, Unread};
 
@@ -30,17 +29,7 @@ static YES: std::sync::Mutex<std::collections::BTreeSet<(PathBuf, u64)>> =
 /// What the engine would dispatch `call` with: every effect when it was
 /// answered or a standing let it pass, else what lies in the tree.
 fn allowed(run: &Run, call: &Call, agent: Grants, answered: bool, passed: bool) -> Allowed {
-    let wanted = Wanted {
-        tool: call.tool.clone(),
-        kind: call.kind,
-        subject: call.subject.clone(),
-        args: call.args.clone(),
-        net: call.net,
-        shows: call.shows.clone(),
-        commit: None,
-        wants: None,
-    };
-    let wants = run.effects(call.agent, &wanted, &Unread);
+    let wants = run.effects(call.agent, call, &Unread);
     let held = wants.map(|wants| wants.must).unwrap_or_default();
     let held = held
         .into_iter()

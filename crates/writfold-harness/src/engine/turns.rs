@@ -388,9 +388,17 @@ impl Engine {
         );
         state.cut = made.rest;
         let report = (made.text, made.coverage);
+        // A spent budget or a failed request ends a turn as a stop does.
+        let stopped = !waiting.spent && waiting.broke.is_none();
         if let Some((parent, call)) = state.parent {
             let said = waiting.message;
-            self.child_returned((parent, call), (agent, waiting.how), report, said, out);
+            self.child_returned(
+                (parent, call),
+                (agent, waiting.how, stopped),
+                report,
+                said,
+                out,
+            );
         }
     }
 }

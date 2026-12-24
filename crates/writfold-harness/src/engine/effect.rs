@@ -17,7 +17,7 @@ pub(super) fn gate(held: &super::Held) -> Site {
     #[cfg(test)]
     let declared = Some(declared.map_or(&stand_in, |wants| &**wants));
     let publishes = declared.is_some_and(|wants| {
-        super::judge::reaches_in(&wants.must).contains(&crate::standings::Reach::Publish)
+        crate::standings::reaches_in(&wants.must).contains(&crate::standings::Reach::Publish)
     });
     if publishes && call.kind == Kind::Shell {
         return Site::Publish;
@@ -35,7 +35,8 @@ pub(super) fn gate(held: &super::Held) -> Site {
         | Kind::Kb
         | Kind::Ask
         | Kind::Web
-        | Kind::Report => Site::PreTool,
+        | Kind::Report
+        | Kind::Worktree => Site::PreTool,
     }
 }
 
@@ -54,7 +55,7 @@ pub(crate) fn of(call: &Call) -> Effect {
     }
     let class = match call.kind {
         Kind::Read => Class::Read,
-        Kind::Write => Class::Write,
+        Kind::Write | Kind::Worktree => Class::Write,
         Kind::Shell => Class::Shell,
         Kind::Kb => Class::Kb,
         Kind::Skill => Class::Skill,

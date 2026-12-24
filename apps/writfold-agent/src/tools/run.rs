@@ -42,7 +42,6 @@ use writfold_core::native::run::{
     with_work,
 };
 use writfold_harness::did::Did;
-use writfold_harness::event::Wanted;
 use writfold_harness::id::AgentId;
 use writfold_harness::id::CallId;
 use writfold_harness::tool::{Allowed, Call, Coverage, Kept, Kind, Outcome, Receipt, Status, Tool};
@@ -78,7 +77,7 @@ impl Run {
     pub(crate) fn admitted(
         &self,
         want: &args::Asked,
-        (allowed, contained): (&Allowed, Fact),
+        (allowed, contained, args): (&Allowed, Fact, &str),
     ) -> Result<(bool, bool, bool), String> {
         let held = allowed.agent;
         if !allowed.does(Act::Run) {
@@ -135,7 +134,7 @@ impl Run {
                 contained,
                 ..
             } => Ok((write, network, !contained)),
-            Admission::Refused(why) => Err(barred::said(why)),
+            Admission::Refused(why) => Err(barred::said(why, args)),
         }
     }
 }
@@ -194,8 +193,8 @@ impl Tool for Run {
         lost.act == Act::Run && lost.at == At::Guarded
     }
 
-    fn effects(&self, agent: AgentId, want: &Wanted, places: &dyn Places) -> Result<Wants, String> {
-        crate::effects::run(agent, want, places)
+    fn effects(&self, agent: AgentId, want: &Call, places: &dyn Places) -> Result<Wants, String> {
+        crate::tools::effects::run(agent, want, places)
     }
 
     fn cancel(&self, call: &Call) {
@@ -208,10 +207,11 @@ impl Tool for Run {
             Err(why) => return failed(why),
         };
         let kept = allowed.dropped.first().map(|dropped| &dropped.why);
-        let (write, network, open) = match self.admitted(&want, (allowed, containment())) {
-            Ok(admitted) => admitted,
-            Err(why) => return failed(why),
-        };
+        let (write, network, open) =
+            match self.admitted(&want, (allowed, containment(), &call.args)) {
+                Ok(admitted) => admitted,
+                Err(why) => return failed(why),
+            };
         let home = std::env::var_os("HOME").map(PathBuf::from);
         let judged = |more| folders::as_judged(call, &more).map(|()| more);
         let mut more = match folders::resolved(&want, home.as_deref()).and_then(judged) {

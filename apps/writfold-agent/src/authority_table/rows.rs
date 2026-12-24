@@ -2,7 +2,7 @@
 use super::admission::{Place, Then};
 use writfold_core::native::commit::Place as Committed;
 use writfold_core::native::grants::Grants;
-use writfold_harness::event::{PlannedCommit, Wanted};
+use writfold_harness::event::{NewTree, PlannedCommit, Wanted, WorkPlace};
 use writfold_harness::profile::Profile;
 use writfold_harness::question::Question;
 use writfold_harness::tool::Kind;
@@ -194,6 +194,33 @@ fn question() -> String {
     question.encode()
 }
 
+/// A `worktree` call as the host plans one that could be made.
+fn new_worktree() -> PlannedCommit {
+    PlannedCommit {
+        folder: None,
+        branch: Some("topic".into()),
+        fresh: None,
+        parent: Some("4f2a91c0".into()),
+        places: Vec::new(),
+        files: Vec::new(),
+        hooks: Vec::new(),
+        barred: None,
+        made: Some(NewTree {
+            repository: "/r/repo".into(),
+            path: "/r/repo-topic".into(),
+            base: "HEAD".into(),
+            place: WorkPlace {
+                holds_home: false,
+                holds_tree: false,
+                sign_in: false,
+                tool_root: false,
+                reserved: false,
+                unlooked: false,
+            },
+        }),
+    }
+}
+
 fn others() -> Vec<Row> {
     let spawn = |name, args: &str| row(name, "spawn", Kind::Spawn, "scout", args.into());
     let mut commit = row(
@@ -212,7 +239,16 @@ fn others() -> Vec<Row> {
         files: vec![("a.txt".into(), "+1 -0".into())],
         hooks: Vec::new(),
         barred: None,
+        made: None,
     }));
+    let mut worktree = row(
+        "worktree",
+        "worktree",
+        Kind::Worktree,
+        "../repo-topic",
+        "{\"branch\":\"topic\",\"path\":\"../repo-topic\"}".into(),
+    );
+    worktree.wanted.commit = Some(Box::new(new_worktree()));
     let one = |name, tool, kind, subject| row(name, tool, kind, subject, String::new());
     vec![
         spawn(
@@ -229,6 +265,7 @@ fn others() -> Vec<Row> {
             r#"{"task":"look","model":"two/far"}"#,
         ),
         commit,
+        worktree,
         one("deliver", "deliver", Kind::Deliver, "c1"),
         one("publish", "publish", Kind::Publish, "c1"),
         one("report", "report", Kind::Report, "a fault"),

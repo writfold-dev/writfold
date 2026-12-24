@@ -2,66 +2,11 @@
 //! Core's `permit` with everything said about the session, and what a call
 //! is asked about, is refused, holds and loses is what `permit` returns.
 use super::{Engine, Held, ask::numbers};
-use crate::standings::Reach;
+use crate::standings::{Reach, reach_of, reaches_in};
 use crate::tool::{Call, Kind};
 use crate::wants::{Act, At, Want, Wants};
 use writfold_core::native::approval::Standing;
 use writfold_core::native::authority::{self, Effect, Far, Name, Permitted, Said, Scope, Word};
-
-/// The reach the operator's words name an effect by; `None` for what needs
-/// no name of its own, as a read of the tree.
-pub(crate) fn reach_of(want: &Want) -> Option<Reach> {
-    let beyond = matches!(want.at, At::Beyond | At::Guarded);
-    Some(match want.act {
-        Act::Write if beyond => Reach::Folders,
-        Act::Read if beyond => Reach::Folders,
-        Act::Write => Reach::Change,
-        Act::Run if want.at == At::Guarded => Reach::Outside,
-        Act::Reach => Reach::Network,
-        Act::Fetch => Reach::Web,
-        Act::Push | Act::Publish => Reach::Publish,
-        Act::Commit => Reach::Commit,
-        Act::Deliver => Reach::Deliver,
-        Act::Read
-        | Act::Run
-        | Act::Send
-        | Act::Report
-        | Act::Kb
-        | Act::Gate
-        | Act::Plan
-        | Act::Skill
-        | Act::Spawn
-        | Act::Mail
-        | Act::Ask => return None,
-    })
-}
-
-/// The reaches of what a call does, never empty, in the order a box names
-/// them. With no sandbox, its network, folders and changes are that.
-pub(crate) fn reaches_in(musts: &[Want]) -> Vec<Reach> {
-    let found: Vec<Reach> = musts.iter().filter_map(reach_of).collect();
-    let outside = found.contains(&Reach::Outside);
-    let order = [
-        Reach::Publish,
-        Reach::Outside,
-        Reach::Network,
-        Reach::Folders,
-        Reach::Change,
-        Reach::Deliver,
-        Reach::Commit,
-        Reach::Web,
-    ];
-    let within = |reach| matches!(reach, Reach::Network | Reach::Folders | Reach::Change);
-    let mut all: Vec<Reach> = (order.into_iter())
-        .filter(|reach| found.contains(reach) && !(outside && within(*reach)))
-        // What a publish asks about covers the commit typed with it.
-        .filter(|reach| *reach != Reach::Commit || !found.contains(&Reach::Publish))
-        .collect();
-    if all.is_empty() {
-        all.push(Reach::Observe);
-    }
-    all
-}
 
 /// An effect as the kernel reads it.
 pub(super) fn effect(call: u64, want: &Want) -> Effect {
@@ -114,7 +59,8 @@ impl Engine {
             | Kind::Publish
             | Kind::Commit
             | Kind::Web
-            | Kind::Report => undeclared(call),
+            | Kind::Report
+            | Kind::Worktree => undeclared(call),
         }
     }
 
@@ -147,7 +93,9 @@ impl Engine {
         let mut said = self.authority_of(call.agent);
         let held = self.record(call);
         let id = call.id.0;
-        if held.is_some_and(|held| held.ruled) {
+        // A new worktree is asked about every time (#1294), so it is asked
+        // here too: in open that ask is held, as a rule's is.
+        if held.is_some_and(|held| held.ruled) || call.kind == Kind::Worktree {
             said.push(authority::rule(0, false, id));
         }
         if call.kind == Kind::Web {

@@ -4,9 +4,7 @@
 //! for it and how much of the subject it covers, in the words Core's verbs
 //! already print (`coverage=`, a source pin, what is left).
 use crate::did::Did;
-use crate::event::Wanted;
 use crate::id::{AgentId, CallId};
-use crate::standings::PROJECT_FILE;
 use crate::wants::{Act, At, Places, Want, Wants};
 use writfold_core::{extent::Lines, native::grants::Grants};
 
@@ -35,6 +33,9 @@ pub enum Kind {
     /// (`report`, #889). It writes one file outside the work tree and sends
     /// nothing.
     Report,
+    /// A new branch and its worktree beside a repository, made by the host
+    /// (`worktree`, #1294); the operator is asked for each.
+    Worktree,
 }
 
 impl Kind {
@@ -43,7 +44,7 @@ impl Kind {
         match self {
             Kind::Read => "file.read",
             Kind::Write => "file.write",
-            Kind::Shell | Kind::Kb | Kind::Publish | Kind::Commit => "shell",
+            Kind::Shell | Kind::Kb | Kind::Publish | Kind::Commit | Kind::Worktree => "shell",
             Kind::Skill => "skill",
             Kind::Spawn => "spawn",
             Kind::Mail | Kind::Deliver | Kind::Ask | Kind::Web | Kind::Report => "tool",
@@ -103,6 +104,9 @@ pub struct Receipt {
     /// the ledger line carries it (Core's `writfold_read_lines`).
     pub lines: Option<Lines>,
 }
+
+/// The project's harness file, as a person would name it.
+pub const PROJECT_FILE: &str = "this project's .writfold/harness.toml";
 
 /// What a tool returned.
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -265,7 +269,7 @@ pub trait Tool: Sync {
     /// Every effect this call would have (#1350). There is no default. The
     /// host calls it once, when the model's call arrives; an `Err` is why
     /// the call cannot be read, and is its refusal.
-    fn effects(&self, agent: AgentId, want: &Wanted, places: &dyn Places) -> Result<Wants, String>;
+    fn effects(&self, agent: AgentId, want: &Call, places: &dyn Places) -> Result<Wants, String>;
     /// Run the call with what it was judged to hold. There is no default
     /// and no other way in, so every tool has the permit in its hand.
     /// `progress` receives output as it is produced; it is a view of the

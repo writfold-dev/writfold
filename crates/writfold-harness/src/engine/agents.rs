@@ -177,7 +177,8 @@ impl Engine {
             | Kind::Publish
             | Kind::Commit
             | Kind::Web
-            | Kind::Report => {
+            | Kind::Report
+            | Kind::Worktree => {
                 let allowed = self.allowed_at(agent, pos);
                 out.push(Command::Dispatch {
                     permit: Permit { call, allowed },
@@ -397,7 +398,7 @@ impl Engine {
     pub(crate) fn child_returned(
         &mut self,
         (parent, call): (AgentId, CallId),
-        (from, how): (AgentId, Ended),
+        (from, how, stopped): (AgentId, Ended, bool),
         (text, coverage): (String, Coverage),
         said: String,
         out: &mut Vec<Command>,
@@ -417,6 +418,9 @@ impl Engine {
         }
         let mut outcome = reported(status, text, Some(from));
         outcome.receipt.coverage = coverage;
+        if how == Ended::Interrupted && stopped {
+            outcome.did = vec![crate::did::Did::Stopped];
+        }
         self.returned(call, outcome, out);
     }
 }

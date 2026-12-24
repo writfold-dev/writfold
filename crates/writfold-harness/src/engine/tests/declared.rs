@@ -64,7 +64,7 @@ fn shell(call: &Call) -> Wants {
 pub(crate) fn of(call: &Call) -> Wants {
     match call.kind {
         Kind::Shell => shell(call),
-        Kind::Write => Wants::one(Act::Write),
+        Kind::Write | Kind::Worktree => Wants::one(Act::Write),
         Kind::Kb if call.net => Wants::must(vec![
             Want::tree(Act::Gate),
             Want::new(Act::Reach, At::Beyond, Vec::new()),

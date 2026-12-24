@@ -1,8 +1,8 @@
 //! The files the cells are read from, and each tool's own admission.
 use super::Said;
 use super::rows::Row;
-use crate::effects::{self, Paths};
 use crate::seen::Seen;
+use crate::tools::effects::{self, Paths};
 use crate::tools::run::args;
 use std::path::PathBuf;
 use writfold_core::guard::Fact;
@@ -192,7 +192,7 @@ impl Place {
             trees: &trees,
             roots: &roots,
         };
-        let (agent, want) = (AgentId::MAIN, &row.wanted);
+        let (agent, want) = (AgentId::MAIN, &row.wanted.asked(AgentId::MAIN));
         let one = |act| Ok(Wants::one(act));
         Some(match want.tool.as_str() {
             "run" => effects::run(agent, want, &paths),
@@ -312,22 +312,24 @@ impl Place {
         };
         let want = args::parse(&call.args)?;
         // Containment is taken as there, so the table is one on every machine.
-        Ok(match run.admitted(&want, (permit.allowed(), Fact::Met)) {
-            Ok((write, network, open)) => {
-                let place = if open { "free" } else { "contained" };
-                let write = if write { " +write" } else { "" };
-                let network = if network { " +network" } else { "" };
-                let why = permit.allowed().dropped.first();
-                let kept = why.map_or(String::new(), |dropped| {
-                    format!(" ({})", dropped.why.line())
-                });
-                format!(" {place}{write}{network}{kept}")
-            }
-            Err(why) => format!(
-                ", tool refuses ({})",
-                why.lines().next().unwrap_or_default()
-            ),
-        })
+        Ok(
+            match run.admitted(&want, (permit.allowed(), Fact::Met, &call.args)) {
+                Ok((write, network, open)) => {
+                    let place = if open { "free" } else { "contained" };
+                    let write = if write { " +write" } else { "" };
+                    let network = if network { " +network" } else { "" };
+                    let why = permit.allowed().dropped.first();
+                    let kept = why.map_or(String::new(), |dropped| {
+                        format!(" ({})", dropped.why.line())
+                    });
+                    format!(" {place}{write}{network}{kept}")
+                }
+                Err(why) => format!(
+                    ", tool refuses ({})",
+                    why.lines().next().unwrap_or_default()
+                ),
+            },
+        )
     }
 
     /// The door of a gate run through the agent, as `writfold-kb` asks it.

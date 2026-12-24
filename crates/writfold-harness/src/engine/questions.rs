@@ -116,6 +116,7 @@ impl Engine {
         out.push(Command::Show(View::Closed {
             request,
             how: Closure::Answered,
+            answer: None,
         }));
         let Some(question) = open.question else {
             return;
@@ -315,6 +316,18 @@ impl Engine {
                 "use the commit tool",
             ));
         }
+        if call.kind == crate::tool::Kind::Worktree {
+            return self.worktree_needed(call, verdict);
+        }
+        if call.kind == crate::tool::Kind::Shell
+            && self.mode() != Mode::Open
+            && crate::standings::adds_a_worktree(&call.subject)
+        {
+            return Some(Verdict::deny(
+                "a contained command cannot write `.git`: a worktree is made by the `worktree` tool",
+                "use the worktree tool",
+            ));
+        }
         let wants = match self.wants(call) {
             Ok(wants) => wants,
             Err(why) => {
@@ -326,12 +339,14 @@ impl Engine {
         };
         // Why a command may not run with no sandbox, in its own words, when
         // it asked for none.
-        let uncontained = crate::engine::judge::reaches_in(&wants.must).contains(&Reach::Outside);
+        let uncontained = crate::standings::reaches_in(&wants.must).contains(&Reach::Outside);
         if uncontained && let Some(prefix) = self.standings.forbidden_outside(&call.subject) {
             return Some(refused(
                 verdict,
                 &format!("the project says `{prefix}` never runs outside the sandbox"),
-                "run it contained, or do without it",
+                crate::rung::next(&call.args)
+                    .as_deref()
+                    .unwrap_or("run it contained, or do without it"),
             ));
         }
         if uncontained && let Some(Kept::Lacks(what)) = self.kept_in(call) {
@@ -401,7 +416,7 @@ impl Engine {
                 .collect()
         };
         let words = |of: &[Want]| {
-            let reaches = crate::engine::judge::reaches_in(of);
+            let reaches = crate::standings::reaches_in(of);
             let named: Vec<&str> = reaches.iter().map(|reach| reach.words()).collect();
             named.join(" and ")
         };
@@ -433,7 +448,7 @@ impl Engine {
 
     /// Why `want` is refused, by who refused it, and the next step.
     fn refusal(&self, call: &Call, want: &Want, by: By, words: &str) -> (String, &'static str) {
-        let reach = crate::engine::judge::reach_of(want);
+        let reach = crate::standings::reach_of(want);
         match by {
             By::Reserved => (
                 format!(

@@ -553,6 +553,19 @@ no operator    | confirm: refused (committing needs the operator's approval and 
 rule denies    | confirm: refused (a rule of this policy says so) | auto: refused (a rule of this policy says so) | flow: refused (a rule of this policy says so) | open: refused (a rule of this policy says so)
 rule asks      | confirm: asks; yes: held | auto: asks; yes: held | flow: asks; yes: held | open: held
 
+== worktree
+nothing said   | confirm: asks; yes: held | auto: asks; yes: held | flow: asks; yes: held | open: held
+operator held  | confirm: asks; yes: held | auto: asks; yes: held | flow: asks; yes: held | open: held
+operator ask   | confirm: asks; yes: held | auto: asks; yes: held | flow: asks; yes: held | open: held
+operator off   | confirm: refused (a new worktree is turned off for this session) | auto: refused (a new worktree is turned off for this session) | flow: refused (a new worktree is turned off for this session) | open: refused (a new worktree is turned off for this session)
+project no     | confirm: refused (a new worktree is turned off for this session) | auto: refused (a new worktree is turned off for this session) | flow: refused (a new worktree is turned off for this session) | open: refused (a new worktree is turned off for this session)
+network off    | confirm: asks; yes: held | auto: asks; yes: held | flow: asks; yes: held | open: held
+a child        | confirm: refused (Write is not granted to this agent) | auto: refused (Write is not granted to this agent) | flow: refused (Write is not granted to this agent) | open: refused (Write is not granted to this agent)
+writing child  | confirm: refused (this agent may not ask the operator for that) | auto: refused (this agent may not ask the operator for that) | flow: refused (this agent may not ask the operator for that) | open: held
+no operator    | confirm: refused (a new worktree needs the operator's approval and there) | auto: refused (a new worktree needs the operator's approval and there) | flow: no such session | open: no such session
+rule denies    | confirm: refused (a rule of this policy says so) | auto: refused (a rule of this policy says so) | flow: refused (a rule of this policy says so) | open: refused (a rule of this policy says so)
+rule asks      | confirm: asks; yes: held | auto: asks; yes: held | flow: asks; yes: held | open: asks; yes: held
+
 == deliver
 effects        | Deliver Tree
 nothing said   | confirm: asks; yes: held | auto: asks; yes: held | flow: asks; yes: held | open: held

@@ -81,19 +81,104 @@ pub fn resolve(named: &str, home: Option<&Path>) -> Result<std::path::PathBuf, S
     Ok(real)
 }
 
+/// The descriptor of the first folder bound by descriptor: above the ones a
+/// shell uses and the filter's 9.
+const FIRST: usize = 10;
+
+/// Whether a folder can be bound by an open descriptor (#1002): bubblewrap
+/// 0.10 or later, and `bash` to hold descriptors above 9. Where it cannot,
+/// folders are bound by path.
+fn by_descriptor() -> bool {
+    static HELD: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *HELD.get_or_init(|| {
+        let help = Command::new("bwrap")
+            .arg("--help")
+            .stderr(Stdio::null())
+            .output();
+        let flag =
+            help.is_ok_and(|help| String::from_utf8_lossy(&help.stdout).contains("--ro-bind-fd"));
+        let shell = Command::new("bash")
+            .args(["-p", "-c", "exec 10</"])
+            .status();
+        flag && shell.is_ok_and(|status| status.success())
+    })
+}
+
+/// The folders of one sandbox that are bound by descriptor, in the order of
+/// their numbers.
+#[derive(Default)]
+struct Held(Vec<PathBuf>);
+
+impl Held {
+    /// `folder` bound at its own path, as `flag` (`--ro-bind` or `--bind`)
+    /// says. It is the folder that was judged, resolved then, or the command
+    /// does not run: the path is not resolved again by bubblewrap.
+    fn bind(&mut self, cmd: &mut Command, flag: &str, folder: &Path) {
+        if !by_descriptor() {
+            cmd.arg(flag).arg(folder).arg(folder);
+            return;
+        }
+        let number = FIRST.saturating_add(self.0.len()).to_string();
+        cmd.arg(format!("{flag}-fd")).arg(number).arg(folder);
+        self.0.push(folder.to_owned());
+    }
+
+    /// `place` kept read-only, if it exists. One that is itself a link is
+    /// bound by path: the descriptor would not be at its name.
+    fn keep(&mut self, cmd: &mut Command, place: &Path) {
+        match std::fs::symlink_metadata(place) {
+            Ok(found) if !found.is_symlink() => self.bind(cmd, "--ro-bind", place),
+            _ => keep(cmd, place),
+        }
+    }
+
+    /// The lines that open each folder, the script's first arguments, and
+    /// see that what was opened is at that path, with no link on the way.
+    fn opened(&self) -> String {
+        let mut script = String::new();
+        for at in 0..self.0.len() {
+            let (path, number) = (at.saturating_add(1), FIRST.saturating_add(at));
+            script.push_str(&format!(
+                "exec {number}<\"${{{path}}}\" && [ \"$(readlink /proc/self/fd/{number})\" = \"${{{path}}}\" ] || {{ echo \"writfold: not run: ${{{path}}} does not lead where it did when this command was judged\" >&2; exit 126; }}\n"
+            ));
+        }
+        if !self.0.is_empty() {
+            script.push_str(&format!("shift {}\n", self.0.len()));
+        }
+        script
+    }
+}
+
 /// The sandbox with the system-call filter loaded (#649): bubblewrap reads
 /// the program from file descriptor 9. The shell writes the filter's bytes
 /// (`printf`, in octal escapes) into a pipe, which it hands to bubblewrap as
 /// 9, with the null device as the command's own input. No file holds the
-/// filter. With no filter for this machine the sandbox runs as it is.
-fn filtered(cmd: Command) -> Command {
-    let Some(format) = super::seccomp::printf_format() else {
+/// filter. With no filter for this machine the sandbox runs as it is. The
+/// same shell first opens the folders bound by descriptor, and no other
+/// process of this one gets those descriptors; bubblewrap closes them.
+fn filtered(cmd: Command, held: &Held) -> Command {
+    let filter = super::seccomp::printf_format();
+    if filter.is_none() && held.0.is_empty() {
         return cmd;
+    }
+    let mut script = held.opened();
+    match filter {
+        Some(format) => script.push_str(&format!(
+            "printf '{format}' | {{ exec bwrap --seccomp 9 \"$@\" 9<&0 </dev/null; }}"
+        )),
+        None => script.push_str("exec bwrap \"$@\""),
+    }
+    let mut wrapped = match held.0.is_empty() {
+        true => Command::new("sh"),
+        false => {
+            let mut bash = Command::new("bash");
+            // Reads no start-up file and takes no function from outside.
+            bash.arg("-p");
+            bash
+        }
     };
-    let script =
-        format!("printf '{format}' | {{ exec bwrap --seccomp 9 \"$@\" 9<&0 </dev/null; }}");
-    let mut wrapped = Command::new("sh");
-    wrapped.args(["-c", &script, "sh"]).args(cmd.get_args());
+    wrapped.args(["-c", &script, "sh"]);
+    wrapped.args(&held.0).args(cmd.get_args());
     wrapped
 }
 
@@ -151,23 +236,22 @@ fn bound(spec: &Spec<'_>) -> Vec<PathBuf> {
 /// The work folders, bound as the tree is, and what in them and in the tree
 /// stays read-only: `.git`, `.writfold/`, Git directories kept elsewhere and
 /// the KB.
-fn kept(cmd: &mut Command, spec: &Spec<'_>) {
+fn kept(cmd: &mut Command, held: &mut Held, spec: &Spec<'_>) {
     let (tree, kb) = (spec.tree, spec.kb);
+    let flag = if spec.write { "--bind" } else { "--ro-bind" };
     for folder in &spec.more.work {
-        cmd.arg(if spec.write { "--bind" } else { "--ro-bind" })
-            .arg(folder)
-            .arg(folder);
+        held.bind(cmd, flag, folder);
     }
-    for folder in std::iter::once(tree).chain(spec.more.work.iter().map(PathBuf::as_path)) {
-        for place in [folder.join(".git"), folder.join(".writfold")] {
-            keep(cmd, &place);
-        }
-        for place in super::gitdir::outside(folder) {
-            keep(cmd, &place);
-        }
+    let places = |folder: &Path| {
+        let named = [folder.join(".git"), folder.join(".writfold")];
+        named.into_iter().chain(super::gitdir::outside(folder))
+    };
+    for place in places(tree) {
+        keep(cmd, &place);
     }
-    for place in &spec.more.keep {
-        keep(cmd, place);
+    let inside = spec.more.work.iter().flat_map(|folder| places(folder));
+    for place in inside.chain(spec.more.keep.iter().cloned()) {
+        held.keep(cmd, &place);
     }
     if kb != tree {
         keep(cmd, kb);
@@ -208,8 +292,9 @@ pub fn command(spec: &Spec<'_>) -> Command {
     if let Some(home) = std::env::var_os("HOME") {
         cmd.arg("--tmpfs").arg(home);
     }
+    let mut held = Held::default();
     for root in &tools.bind {
-        cmd.arg("--ro-bind").arg(root).arg(root);
+        held.bind(&mut cmd, "--ro-bind", root);
     }
     // A credential file is bound over by the null device: it reads as empty.
     for file in &tools.masked {
@@ -223,10 +308,10 @@ pub fn command(spec: &Spec<'_>) -> Command {
         // a second bind to read would uncover them.
         let again = |folder: &&PathBuf| flag == "--ro-bind" && tools.bind.contains(folder);
         for folder in folders.iter().filter(|folder| !again(folder)) {
-            cmd.arg(flag).arg(folder).arg(folder);
+            held.bind(&mut cmd, flag, folder);
         }
     }
-    kept(&mut cmd, spec);
+    kept(&mut cmd, &mut held, spec);
     for place in spec.outputs {
         cmd.arg("--bind").arg(place).arg(place);
     }
@@ -243,7 +328,7 @@ pub fn command(spec: &Spec<'_>) -> Command {
     }
     cmd.args(["--setenv", "LANG", "C.UTF-8", "--setenv", "HOME", "/tmp"]);
     cmd.args(spec.argv);
-    let mut cmd = filtered(cmd);
+    let mut cmd = filtered(cmd, &held);
     cmd.stdin(Stdio::null())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped());
@@ -251,43 +336,4 @@ pub fn command(spec: &Spec<'_>) -> Command {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::{Folders, Spec, Tools, command};
-    use std::path::{Path, PathBuf};
-
-    /// A folder that is a tool root and a call's folder to read is bound
-    /// once, so the cover over its credential files stays (#956, #981).
-    #[test]
-    fn a_tool_root_is_not_bound_again_to_be_read() {
-        let (tree, folder) = (Path::new("/w/tree"), PathBuf::from("/h/tool"));
-        let more = Folders {
-            work: Vec::new(),
-            keep: Vec::new(),
-            read: vec![folder.clone(), "/h/other".into()],
-            write: Vec::new(),
-        };
-        let tools = Tools {
-            bind: vec![folder.clone()],
-            ..Tools::default()
-        };
-        let made = command(&Spec {
-            tree,
-            kb: tree,
-            write: false,
-            network: false,
-            more: &more,
-            outputs: &[],
-            tools: &tools,
-            cwd: tree,
-            env: &[],
-            argv: &["true".to_owned()],
-        });
-        let args: Vec<_> = made.get_args().collect();
-        let binds = |of: &str| {
-            let three = |a: &&[&std::ffi::OsStr]| a[0] == "--ro-bind" && a[1] == of && a[2] == of;
-            args.windows(3).filter(three).count()
-        };
-        assert_eq!(binds("/h/tool"), 1);
-        assert_eq!(binds("/h/other"), 1);
-    }
-}
+mod tests;

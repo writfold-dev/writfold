@@ -22,8 +22,6 @@ use writfold_core::native::{batch::Batch, budget::Budget, fleet, grants::Grants}
 mod adopt;
 mod agents;
 mod approvals;
-mod judge;
-pub(crate) use judge::reaches_in;
 mod ask;
 mod attach;
 mod authority;
@@ -35,6 +33,7 @@ mod compact;
 mod cut;
 pub(crate) mod effect;
 mod instructions;
+mod judge;
 mod limits;
 mod mail;
 mod moded;

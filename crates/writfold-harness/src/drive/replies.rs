@@ -167,7 +167,7 @@ fn effects(
     want: &Wanted,
 ) -> Option<crate::event::Said> {
     let tool = tools.find(&want.tool)?;
-    let wants = tool.effects(agent, want, tools.places());
+    let wants = tool.effects(agent, &want.asked(agent), tools.places());
     Some(wants.map(Box::new))
 }
 

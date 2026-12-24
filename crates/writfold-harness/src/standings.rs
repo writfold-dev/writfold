@@ -12,6 +12,7 @@ use writfold_core::native::approval::{Class, Mode, Standing};
 use writfold_core::native::authority::{self, Effect};
 
 mod words;
+use crate::wants::{Act, At, Want};
 pub(crate) use words::done;
 pub use words::{DECLARED, OWN_FILE, PROJECT_FILE, Words};
 
@@ -122,6 +123,70 @@ pub fn commits_by_hand(command: &str) -> bool {
             writfold_core::command::matches(&add, &inv.words)
                 || writfold_core::command::matches(&commit, &inv.words)
         })
+}
+
+/// Whether a command line adds a worktree by hand: a contained command
+/// cannot write `.git`, and the `worktree` tool is how a session does it.
+pub fn adds_a_worktree(command: &str) -> bool {
+    let add: Vec<String> = ["git", "worktree", "add"].map(str::to_owned).to_vec();
+    writfold_core::command::read_invocations(command, "/", None)
+        .iter()
+        .any(|(inv, _)| writfold_core::command::matches(&add, &inv.words))
+}
+
+/// The reach the operator's words name an effect by; `None` for what needs
+/// no name of its own, as a read of the tree.
+pub(crate) fn reach_of(want: &Want) -> Option<Reach> {
+    let beyond = matches!(want.at, At::Beyond | At::Guarded);
+    Some(match want.act {
+        Act::Write if beyond => Reach::Folders,
+        Act::Read if beyond => Reach::Folders,
+        Act::Write => Reach::Change,
+        Act::Run if want.at == At::Guarded => Reach::Outside,
+        Act::Reach => Reach::Network,
+        Act::Fetch => Reach::Web,
+        Act::Push | Act::Publish => Reach::Publish,
+        Act::Commit => Reach::Commit,
+        Act::Deliver => Reach::Deliver,
+        Act::Read
+        | Act::Run
+        | Act::Send
+        | Act::Report
+        | Act::Kb
+        | Act::Gate
+        | Act::Plan
+        | Act::Skill
+        | Act::Spawn
+        | Act::Mail
+        | Act::Ask => return None,
+    })
+}
+
+/// The reaches of what a call does, never empty, in the order a box names
+/// them. With no sandbox, its network, folders and changes are that.
+pub(crate) fn reaches_in(musts: &[Want]) -> Vec<Reach> {
+    let found: Vec<Reach> = musts.iter().filter_map(reach_of).collect();
+    let outside = found.contains(&Reach::Outside);
+    let order = [
+        Reach::Publish,
+        Reach::Outside,
+        Reach::Network,
+        Reach::Folders,
+        Reach::Change,
+        Reach::Deliver,
+        Reach::Commit,
+        Reach::Web,
+    ];
+    let within = |reach| matches!(reach, Reach::Network | Reach::Folders | Reach::Change);
+    let mut all: Vec<Reach> = (order.into_iter())
+        .filter(|reach| found.contains(reach) && !(outside && within(*reach)))
+        // What a publish asks about covers the commit typed with it.
+        .filter(|reach| *reach != Reach::Commit || !found.contains(&Reach::Publish))
+        .collect();
+    if all.is_empty() {
+        all.push(Reach::Observe);
+    }
+    all
 }
 
 /// An MCP server the operator's file names.

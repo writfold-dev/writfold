@@ -7,8 +7,7 @@ use writfold_core::native::authority::{self, Act, At, Far, Name, Said, Scope, Wo
 
 /// The operator's own file, as the refusals and result lines name it.
 pub const OWN_FILE: &str = "your ~/.config/writfold/harness.toml";
-/// A project's file, named the same way.
-pub const PROJECT_FILE: &str = "this project's .writfold/harness.toml";
+pub use crate::tool::PROJECT_FILE;
 
 /// Every reach a harness file gives a word to.
 pub const DECLARED: [Reach; 8] = [
