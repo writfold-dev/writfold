@@ -36,7 +36,7 @@ pub fn asked(args: &str) -> Option<Asked> {
     })
 }
 
-fn empty(barred: String) -> PlannedCommit {
+pub(super) fn empty(barred: String) -> PlannedCommit {
     PlannedCommit {
         folder: None,
         branch: None,
@@ -46,6 +46,7 @@ fn empty(barred: String) -> PlannedCommit {
         files: Vec::new(),
         hooks: Vec::new(),
         barred: Some(barred),
+        made: None,
     }
 }
 
@@ -111,6 +112,7 @@ fn planned(git: &mut Git, kb: &Path, asked: &Asked) -> Result<PlannedCommit, Str
         files,
         hooks,
         barred: None,
+        made: None,
     })
 }
 
@@ -237,7 +239,7 @@ fn is_repository(at: &Path) -> bool {
 
 /// Whether a configuration key names a program Git would run while it
 /// reads the work tree or makes the commit.
-fn names_a_program(key: &str) -> bool {
+pub(super) fn names_a_program(key: &str) -> bool {
     let in_section = |section: &str, names: &[&str]| {
         key.starts_with(section)
             && names
@@ -252,7 +254,7 @@ fn names_a_program(key: &str) -> bool {
 
 /// Refuse when the Git configuration would run a program that a session can
 /// write: it would run outside the sandbox.
-fn configured(git: &Git, top: &Path, fields: &[String]) -> Result<(), String> {
+pub(super) fn configured(git: &Git, top: &Path, fields: &[String]) -> Result<(), String> {
     let writable = |path: &Path| {
         std::fs::canonicalize(path).is_ok_and(|real| {
             real.starts_with(top) && !real.components().any(|part| part.as_os_str() == ".git")

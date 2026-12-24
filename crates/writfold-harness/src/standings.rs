@@ -125,6 +125,15 @@ pub fn commits_by_hand(command: &str) -> bool {
         })
 }
 
+/// Whether a command line adds a worktree by hand: a contained command
+/// cannot write `.git`, and the `worktree` tool is how a session does it.
+pub fn adds_a_worktree(command: &str) -> bool {
+    let add: Vec<String> = ["git", "worktree", "add"].map(str::to_owned).to_vec();
+    writfold_core::command::read_invocations(command, "/", None)
+        .iter()
+        .any(|(inv, _)| writfold_core::command::matches(&add, &inv.words))
+}
+
 /// Whether a command may write in the work tree. Arguments that name
 /// `write` and do not say `false` count as asking to.
 fn writes(args: &str) -> bool {
@@ -137,7 +146,7 @@ fn writes(args: &str) -> bool {
 pub fn reaches(call: &Call) -> Vec<Reach> {
     match call.kind {
         Kind::Shell => shell(call),
-        Kind::Write => vec![Reach::Change],
+        Kind::Write | Kind::Worktree => vec![Reach::Change],
         Kind::Kb if call.net => vec![Reach::Network],
         Kind::Deliver => vec![Reach::Deliver],
         Kind::Publish => vec![Reach::Publish],

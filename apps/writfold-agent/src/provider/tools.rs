@@ -18,6 +18,7 @@ pub struct Decoded {
 pub mod again;
 mod ask;
 mod fleet;
+mod worktree;
 
 fn function(name: &str, about: &str, properties: &Value, required: &[&str]) -> Value {
     json!({"type": "function", "name": name, "description": about, "strict": false,
@@ -29,6 +30,7 @@ fn function(name: &str, about: &str, properties: &Value, required: &[&str]) -> V
 pub fn definitions() -> Vec<Value> {
     let mut list = session_tools();
     list.push(commit());
+    list.push(worktree::definition());
     list.push(ask::definition());
     list.push(report());
     list.extend(fleet::definitions());
@@ -123,14 +125,14 @@ fn session_tools() -> Vec<Value> {
         ),
         function(
             "run",
-            "Run one shell command in the work tree, read by `sh`, not Bash (no `{a,b}`, `[[ ]]` or arrays; `bash -c` where Bash is wanted and installed). It is contained by namespaces, a read-only file system and a system-call filter. Inside the sandbox `~` and `$HOME` are an empty scratch folder, so name a folder by its full path. The machine's services (docker, a session bus, a key agent) are not reachable inside; a command that needs one runs `outside`. A command's exit is not a gate result: gates run with `kb gate run`.",
+            "Run one shell command in the work tree, read by `sh`, not Bash (no `{a,b}`, `[[ ]]` or arrays; `bash -c` where installed). It is contained: namespaces, a read-only file system, a system-call filter. Inside, `~` and `$HOME` are an empty scratch folder, so use full paths. Ask for the least that does the job: folders in `read` or `write` (the operator can make one a work folder), the `commit` and `worktree` tools. `outside` is only for what no sandbox can give: a service, a container engine, a desktop, a program of another system. A command's exit is not a gate result: gates run with `kb gate run`.",
             &json!({"command": text("the command line"),
                     "write": {"description": "true: change the work tree; or a list of folders to change beyond it (a work folder the operator added needs no why)",
                               "anyOf": [{"type": "boolean"}, {"type": "array", "items": {"type": "string"}}]},
                     "read": {"description": "folders to read beyond the work tree",
                              "type": "array", "items": {"type": "string"}},
                     "network": {"type": "boolean"},
-                    "outside": {"description": "run outside the sandbox: the last resort, needs the operator's approval of this call",
+                    "outside": {"description": "run outside the sandbox, only for what no sandbox can give: a service (docker, a session bus, a key agent), a desktop, a program of another system; the operator is asked",
                                 "type": "boolean"},
                     "why": text("one sentence: why this call needs more than the sandbox gives; required for network, folders and outside"),
                     "timeout_s": {"type": "integer", "description": "seconds before the command is stopped with everything it started: 120 when left out, 3600 at most; the operator can stop it sooner with Esc"}}),
@@ -311,6 +313,7 @@ pub fn decode(name: &str, arguments: &str) -> Result<Decoded, String> {
         "deliver" => ("deliver", Kind::Deliver),
         "publish" => ("publish", Kind::Publish),
         "commit" => ("commit", Kind::Commit),
+        "worktree" => ("worktree", Kind::Worktree),
         "ask" => ("ask", Kind::Ask),
         "spawn" => ("spawn", Kind::Spawn),
         "mail" => ("mail", Kind::Mail),
@@ -340,6 +343,7 @@ pub fn decode(name: &str, arguments: &str) -> Result<Decoded, String> {
         "deliver" => (string(&value, "candidate")?, String::new()),
         "publish" => (string(&value, "candidate")?, string(&value, "route")?),
         "commit" => commit_args(&value)?,
+        "worktree" => worktree::args(&value)?,
         "ask" => ask::decode(&value)?,
         "spawn" => fleet::spawn(&value)?,
         "mail" => fleet::mail(&value)?,

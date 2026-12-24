@@ -229,7 +229,6 @@ r   ⎿ ✗ refused at pre-tool
 p     running outside the sandbox needs the operator's approval
 y     next: none named
 p
-d · call 10 waits for the operator's answer
 b ╭ main asks · 1 of 1
 b │ run: this runs outside the sandbox. Allow it?
 b │ $ gh pr create --fill --base main

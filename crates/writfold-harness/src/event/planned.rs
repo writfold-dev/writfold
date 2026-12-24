@@ -1,4 +1,5 @@
 //! A commit as the host planned it when the model asked for one (#853).
+use super::WorkPlace;
 use writfold_core::native::commit::Place;
 
 /// What the host found for a `commit` call. It is journaled with the call, is
@@ -25,4 +26,21 @@ pub struct PlannedCommit {
     /// Why the host will not make it: no repository, or a program the Git
     /// configuration names lies inside the work tree.
     pub barred: Option<String>,
+    /// Set for a `worktree` call (#1294), which is planned the same way:
+    /// `branch` is the new branch, `parent` the base and `folder` the
+    /// repository's work folder.
+    pub made: Option<NewTree>,
+}
+
+/// The worktree a `worktree` call would add, as the host found it.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct NewTree {
+    /// The top of the repository it is added to.
+    pub repository: String,
+    /// The new folder, canonical up to its own name.
+    pub path: String,
+    /// The base as the model named it.
+    pub base: String,
+    /// What the new folder is, as a work folder.
+    pub place: WorkPlace,
 }

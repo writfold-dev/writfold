@@ -168,14 +168,11 @@ impl Engine {
                     detail.offered = self.offered(&held);
                     (detail.work, detail.work_repos) = self.work_offer(&held);
                     detail.shown = self.already_shown(&held);
+                    self.worked_already(&held, &mut detail.instead);
                 }
                 detail.owed = owed;
                 detail
             }),
-        }));
-        out.push(Command::Show(View::Notice {
-            agent,
-            text: format!("call {} waits for the operator's answer", call.0),
         }));
     }
 
@@ -205,6 +202,7 @@ impl Engine {
         out.push(Command::Show(View::Closed {
             request,
             how: Closure::Answered,
+            answer: Some((answer, said.clone())),
         }));
         let Some(pos) = self.asking_pos(open.agent, open.consult) else {
             return;
@@ -264,6 +262,7 @@ impl Engine {
             out.push(Command::Show(View::Closed {
                 request: open.request,
                 how: Closure::Resumed,
+                answer: None,
             }));
         }
         if !self.approvals.is_empty() || !self.commits.is_empty() {
@@ -288,6 +287,7 @@ impl Engine {
             out.push(Command::Show(View::Closed {
                 request,
                 how: Closure::Expired,
+                answer: None,
             }));
             if open.question.is_some() {
                 let text = "unanswered: the operator did not answer in time".to_owned();
@@ -347,6 +347,7 @@ impl Engine {
             out.push(Command::Show(View::Closed {
                 request,
                 how: Closure::Withdrawn,
+                answer: None,
             }));
         }
         let front = self.asks.first().map(|open| open.request);
@@ -463,6 +464,9 @@ impl Engine {
             return;
         };
         let (id, site) = (held.call.id, gate(&held.call));
+        // A refused `outside` call that named folders has a smaller rung.
+        let smaller = crate::rung::next(&held.call.args);
+        let fix = smaller.as_deref().unwrap_or(fix);
         self.explain(
             agent,
             site,

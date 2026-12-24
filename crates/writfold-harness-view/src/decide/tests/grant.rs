@@ -41,3 +41,32 @@ fn a_grant_starts_on_no_and_takes_enter_on_yes() {
     assert_eq!(chose(&row, &[Key::Char('y'), Key::Enter]), yes);
     assert_eq!(chose(&row, &[Key::Digit(1), Key::Enter]), yes);
 }
+
+/// What the box says of an outside call is true of it (#1295): a plain
+/// command can be answered for, any other line is asked every time.
+#[test]
+fn the_outside_box_says_how_often_it_asks_and_what_would_do_instead() {
+    let shown = |argv| {
+        let mut row = super::ask(1, "git -C /d worktree add ../x", argv);
+        row.detail.rung = "no sandbox".into();
+        row.detail.instead = "use the worktree tool".into();
+        let lines = crate::decide::facts::lines(&row, super::room(100));
+        lines
+            .iter()
+            .map(|line| line.text.clone())
+            .collect::<Vec<_>>()
+    };
+    let plain = shown(Some(&["make", "all"][..]));
+    assert!(
+        plain.contains(&"│  scope    asked each time, unless you answer for this command".into())
+    );
+    assert!(
+        plain.contains(&"│  instead  use the worktree tool".into()),
+        "{plain:?}"
+    );
+    let line = shown(None);
+    assert!(
+        line.contains(&"│  scope    asked every time".into()),
+        "{line:?}"
+    );
+}

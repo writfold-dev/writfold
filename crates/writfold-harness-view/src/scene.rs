@@ -1,14 +1,14 @@
 //! The scene: what the engine has shown so far, as blocks and agent rows.
 use crate::{
     decide::escape,
-    drawn::{command, drawn, drawn_parts, reply},
+    drawn::{command, drawn, reply},
 };
 use std::collections::{BTreeMap, BTreeSet};
 use writfold_harness::{
     did::Did,
     event::{Count, ModelChoice, Spent, View},
     id::{AgentId, CallId},
-    site::{Parts, Site},
+    site::Parts,
     turn::Ended,
 };
 
@@ -104,6 +104,8 @@ pub struct Block {
     pub refusal: Option<Refusal>,
     /// The facts of a report, in order.
     pub facts: Vec<Fact>,
+    /// What the operator answered to the request about this call.
+    pub answer: Option<String>,
     /// Whether the block can still change. A closed block never reopens.
     pub open: bool,
     /// Bumped on every change, so a layout can be reused while it holds.
@@ -176,6 +178,8 @@ pub struct Scene {
     pub tree: writfold_harness::event::Tree,
     /// The mode in force and where Shift+Tab goes; the status line names it.
     pub mode: Option<writfold_harness::event::ModeShown>,
+    /// The mode Shift+Tab last asked for, and the presses not yet answered.
+    switching: std::cell::Cell<Option<(writfold_harness::event::Mode, u32)>>,
     /// The prompts submitted to the main agent, in order: what a rewind
     /// offers (#454).
     pub prompts: Vec<String>,
@@ -194,9 +198,12 @@ pub struct Scene {
     broke: BTreeSet<AgentId>,
     /// The requests that failed: whose, the number and why.
     pub failed: Vec<(AgentId, u64, String)>,
-    /// Calls that were running when an interrupt, a stop or a resume
-    /// ended them: an intent and no outcome.
+    /// Calls running when a stop or a resume ended them: intent, no outcome.
     uncertain: Vec<Unsure>,
+    /// The calls asked about, by request, and the answers not yet on a block.
+    answers: asks::Answers,
+    /// The sitting's permission requests by number: the rung each asked for.
+    pub(crate) asked: BTreeMap<u64, String>,
     /// The edge's clock, and when the main agent's turn began by it.
     now_ms: u64,
     turn_since: Option<u64>,
@@ -226,6 +233,7 @@ fn block(agent: AgentId, kind: BlockKind, head: String, open: bool) -> Block {
         did: Vec::new(),
         failed: false,
         refusal: None,
+        answer: None,
         facts: Vec::new(),
         open,
         rev: 0,
@@ -313,21 +321,6 @@ impl Scene {
         }
     }
 
-    /// A refusal: a stop's is what the turn still owes.
-    fn refused(&mut self, agent: AgentId, site: Site, shown: Refusal) {
-        if site == Site::Stop {
-            self.owed.retain(|(who, _)| *who != agent);
-            let owes = shown.parts.as_ref().and_then(|parts| parts.owes.clone());
-            // The next step is short; what is owed is whole in the refusal.
-            let what = shown.fix.clone().or(owes);
-            let what = what.unwrap_or_else(|| shown.reason.clone());
-            self.owed.push((agent, what));
-        }
-        let mut fresh = block(agent, BlockKind::Refusal, String::new(), false);
-        fresh.refusal = Some(shown);
-        self.push(fresh);
-    }
-
     /// What the agent's turn still owes: the last refused stop's open
     /// step, until the next prompt or a settled end.
     pub fn owes(&self, agent: AgentId) -> Option<&str> {
@@ -393,31 +386,6 @@ impl Scene {
         };
         self.status(agent, status, false);
         self.ended(agent, how);
-    }
-
-    /// The context was cut (#457).
-    /// A refusal as the engine shows it.
-    fn refused_view(&mut self, view: &View) {
-        let View::Refused {
-            agent,
-            site,
-            reason,
-            fix,
-            head,
-            parts,
-            ..
-        } = view
-        else {
-            return;
-        };
-        let shown = Refusal {
-            site: site.name().to_owned(),
-            reason: drawn(reason),
-            fix: fix.as_deref().map(drawn),
-            head: (head.as_ref()).map(|(tool, subject)| called(&escape(tool), &command(subject))),
-            parts: parts.clone().map(drawn_parts),
-        };
-        self.refused(*agent, *site, shown);
     }
 
     /// A message goes back to the editor, after one that already does.

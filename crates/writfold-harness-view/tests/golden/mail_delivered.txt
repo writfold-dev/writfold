@@ -1,7 +1,10 @@
 ######## 100
-== scrollback (2 rows)
+== scrollback (4 rows)
 B|❯ go
  :ddSS
+ |
+ |· ✉ to tester: also cover TIMEOUT_MS=-1
+ :ddddddddddddddddddddddddddddddddddddddd
  |
 == live (2 rows)
  |  ● main          thinking
@@ -27,7 +30,7 @@ B|❯ go
  :aaggSSSS          dddddddd
 F|❯   ○ tester      Run(cargo test -p harbor timeout)                               1/20 · 3.2k tokens
  :aa  ffmmmmmm      ddddddddddddddddddddddddddddddddd                               ddddfffddddddddddd
-== pager (5 rows)
+== pager (6 rows)
 B|❯ go
  :ddSS
  |tester │ ● Run(cargo test -p harbor timeout)
@@ -36,12 +39,17 @@ B|❯ go
  :fffffffffhhSSSS                   ddddddddddddddddddddddddddddddddddddddddddddddd
  |tester │   ⎿ also cover TIMEOUT_MS=-1
  :fffffffffffffdddddddddddddddddddddddd
+ |· ✉ to tester: also cover TIMEOUT_MS=-1
+ :ddddddddddddddddddddddddddddddddddddddd
  |tester │ ◆ Mail(operator → tester) · delivered with this request
  :fffffffffhhSSSS                   dddddddddddddddddddddddddddddd
 ######## 60
-== scrollback (2 rows)
+== scrollback (4 rows)
 B|❯ go
  :ddSS
+ |
+ |· ✉ to tester: also cover TIMEOUT_MS=-1
+ :ddddddddddddddddddddddddddddddddddddddd
  |
 == live (2 rows)
  |  ● main          thinking
@@ -69,7 +77,7 @@ B|❯ go
  :aaggSSSS          dddddddd
 F|❯   ○ tester      Run(cargo test -p har…  1/20 · 3.2k tokens
  :aa  ffmmmmmm      dddddddddddddddddddddd  ddddfffddddddddddd
-== pager (7 rows)
+== pager (8 rows)
 B|❯ go
  :ddSS
  |tester │ ● Run(cargo test -p harbor timeout)
@@ -80,14 +88,19 @@ B|❯ go
  :fffffffffffddddddddddddddddddddd
  |tester │   ⎿ also cover TIMEOUT_MS=-1
  :fffffffffffffdddddddddddddddddddddddd
+ |· ✉ to tester: also cover TIMEOUT_MS=-1
+ :ddddddddddddddddddddddddddddddddddddddd
  |tester │ ◆ Mail(operator → tester) · delivered with this
  :fffffffffhhSSSS                   dddddddddddddddddddddd
  |tester │   request
  :fffffffffffddddddd
 ######## ascii
-== scrollback (2 rows)
+== scrollback (4 rows)
 B|> go
  :ddSS
+ |
+ |- @ to tester: also cover TIMEOUT_MS=-1
+ :ddddddddddddddddddddddddddddddddddddddd
  |
 == live (2 rows)
  |  * main          thinking
@@ -113,7 +126,7 @@ B|> go
  :aaggSSSS          dddddddd
 F|>   o tester      Run(cargo test -p harbor timeout)                               1/20 - 3.2k tokens
  :aa  ffmmmmmm      ddddddddddddddddddddddddddddddddd                               ddddfffddddddddddd
-== pager (5 rows)
+== pager (6 rows)
 B|> go
  :ddSS
  |tester | * Run(cargo test -p harbor timeout)
@@ -122,5 +135,7 @@ B|> go
  :fffffffffhhSSSS                    ddddddddddddddddddddddddddddddddddddddddddddddd
  |tester |   | also cover TIMEOUT_MS=-1
  :fffffffffffffdddddddddddddddddddddddd
+ |- @ to tester: also cover TIMEOUT_MS=-1
+ :ddddddddddddddddddddddddddddddddddddddd
  |tester | + Mail(operator -> tester) - delivered with this request
  :fffffffffhhSSSS                    dddddddddddddddddddddddddddddd

@@ -3,7 +3,7 @@
 B|❯ go
  :ddSS
  |
-== live (11 rows)
+== live (12 rows)
  |● Spawn(reviewer)
  :mmSSSSS
  |  ⎿ running · 1m 05s
@@ -16,6 +16,8 @@ B|❯ go
  :mmSSSSS
  |  ⎿ running · 6s
  :ffffdddddddddddd
+ |· ✉ to tester: run the slow ones too
+ :dddddddddddddddddddddddddddddddddddd
  |  ● main          waiting on 3 agents                                          4m 12s · 19.4k tokens
  :aaggSSSS          ddddddddddddddddddd                                          ddddddfffdddddddddddd
  |    ○ reviewer    writing                                               9/20 · 1m 05s · 48.7k tokens
@@ -26,7 +28,7 @@ F|❯   ○ tester      ✉ 1 · Run(cargo test -p harbor timeout)              
  :aa    ffmmmmm     dddddddd                                                         dd
  |    ○ scout       thinking                                                         6s
  :aa  ffmmmmm       dddddddd                                                         dd
-== pager (13 rows)
+== pager (14 rows)
 B|❯ go
  :ddSS
  |● Spawn(reviewer)
@@ -53,12 +55,14 @@ B|scout │ ❯ look
  :fffffffffhhSSSS                   ddddddddddddddddddddddddddddddddddddddddddddddd
  |tester │   ⎿ run the slow ones too
  :fffffffffffffddddddddddddddddddddd
+ |· ✉ to tester: run the slow ones too
+ :dddddddddddddddddddddddddddddddddddd
 ######## 60
 == scrollback (2 rows)
 B|❯ go
  :ddSS
  |
-== live (11 rows)
+== live (12 rows)
  |● Spawn(reviewer)
  :mmSSSSS
  |  ⎿ running · 1m 05s
@@ -71,6 +75,8 @@ B|❯ go
  :mmSSSSS
  |  ⎿ running · 6s
  :ffffdddddddddddd
+ |· ✉ to tester: run the slow ones too
+ :dddddddddddddddddddddddddddddddddddd
  |  ● main          waiting on 3 agents         4m 12s · 19.4k
  :aaggSSSS          ddddddddddddddddddd         ddddddfffddddd
  |    ○ reviewer    writing              9/20 · 1m 05s · 48.7k
@@ -81,7 +87,7 @@ F|❯   ○ tester      ✉ 1 · Run(cargo te…  4/20 · 1m 05s ·  9.9k
  :aa    ffmmmmm     dddddddd                        dd
  |    ○ scout       thinking                        6s
  :aa  ffmmmmm       dddddddd                        dd
-== pager (14 rows)
+== pager (15 rows)
 B|❯ go
  :ddSS
  |● Spawn(reviewer)
@@ -110,12 +116,14 @@ B|scout │ ❯ look
  :fffffffffffddddddddddddddddddddd
  |tester │   ⎿ run the slow ones too
  :fffffffffffffddddddddddddddddddddd
+ |· ✉ to tester: run the slow ones too
+ :dddddddddddddddddddddddddddddddddddd
 ######## ascii
 == scrollback (2 rows)
 B|> go
  :ddSS
  |
-== live (11 rows)
+== live (12 rows)
  |* Spawn(reviewer)
  :mmSSSSS
  |  | running - 1m 05s
@@ -128,6 +136,8 @@ B|> go
  :mmSSSSS
  |  | running - 6s
  :ffffdddddddddddd
+ |- @ to tester: run the slow ones too
+ :dddddddddddddddddddddddddddddddddddd
  |  * main          waiting on 3 agents                                          4m 12s - 19.4k tokens
  :aaggSSSS          ddddddddddddddddddd                                          ddddddfffdddddddddddd
  |    o reviewer    writing                                               9/20 - 1m 05s - 48.7k tokens
@@ -138,7 +148,7 @@ F|>   o tester      @ 1 - Run(cargo test -p harbor timeout)               4/20 -
  :aa    ffmmmmm     dddddddd                                                         dd
  |    o scout       thinking                                                         6s
  :aa  ffmmmmm       dddddddd                                                         dd
-== pager (13 rows)
+== pager (14 rows)
 B|> go
  :ddSS
  |* Spawn(reviewer)
@@ -165,3 +175,5 @@ B|scout | > look
  :fffffffffhhSSSS                    ddddddddddddddddddddddddddddddddddddddddddddddd
  |tester |   | run the slow ones too
  :fffffffffffffddddddddddddddddddddd
+ |- @ to tester: run the slow ones too
+ :dddddddddddddddddddddddddddddddddddd
