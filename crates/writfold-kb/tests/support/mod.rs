@@ -242,6 +242,12 @@ impl World {
         let text = output
             .text
             .replace(&self.base.display().to_string(), "<WORLD>");
+        // Each rebuild of the index is a file of its own (#1226).
+        let generation =
+            regex::Regex::new(r"(kb-index-[0-9a-f]{12}-[0-9a-f]{8})\.[0-9a-f]+-\d+-\d+\.sqlite")?;
+        let text = generation
+            .replace_all(&text, "${1}.<GEN>.sqlite")
+            .into_owned();
         Ok((text, output.exit))
     }
 }

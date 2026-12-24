@@ -305,12 +305,14 @@ impl Place {
                 && unused(&path)
                 && unlink_locked(&path)
             {
-                // `kb-index-<root>-<build>.<gen>.sqlite` of another build.
-                if let Some(stem) = name
-                    .strip_suffix(".sqlite")
-                    .and_then(|n| n.rsplit_once('.'))
+                // Another build's pointer goes with the file it names.
+                let pointer = (name.strip_suffix(".sqlite"))
+                    .and_then(|n| n.split_once('.'))
+                    .map(|(stem, _)| self.dir.join(format!("{stem}.current")));
+                if let Some(pointer) = pointer
+                    && std::fs::read_to_string(&pointer).is_ok_and(|t| t.trim_end() == name)
                 {
-                    remove(&self.dir.join(format!("{}.current", stem.0)));
+                    remove(&pointer);
                 }
             }
         }

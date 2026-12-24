@@ -164,6 +164,18 @@ fn a_sweep_goes_by_locks_and_takes_no_file_that_has_an_owner() -> TestResult {
         "an older version's temporary is left to it"
     );
     assert!(fixed.exists(), "an older version's index in use is left");
+    // Nothing has written it for more than seven days: it goes.
+    let long_ago = std::time::SystemTime::now() - Duration::from_secs(8 * 24 * 3600);
+    std::fs::File::options()
+        .write(true)
+        .open(&fixed)?
+        .set_modified(long_ago)?;
+    place.sweep();
+    assert!(
+        !fixed.exists(),
+        "an index nobody has written for a week is swept"
+    );
+    assert_eq!(current(&w)?, new);
     Ok(())
 }
 

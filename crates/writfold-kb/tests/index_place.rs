@@ -299,7 +299,22 @@ fn another_schema_or_extractor_has_a_pointer_of_its_own() -> TestResult {
         .ok_or("name")?
         .to_string_lossy()
         .into_owned();
-    assert!(text.contains(&format!("other-index: {name}")), "{text}");
+    // The test's output names a generation as `<GEN>`.
+    let stem = name.split('.').next().unwrap_or_default();
+    assert!(
+        text.contains(&format!("other-index: {stem}.<GEN>.sqlite")),
+        "{text}"
+    );
     assert_eq!(place.current().as_deref(), Some(file.as_path()));
+    // Unused for more than seven days, the other version's index and its
+    // pointer go at this version's next sweep.
+    let long_ago = std::time::SystemTime::now() - Duration::from_secs(8 * 24 * 3600);
+    std::fs::File::options()
+        .write(true)
+        .open(&theirs)?
+        .set_modified(long_ago)?;
+    place.sweep();
+    assert!(!theirs.exists() && !other.pointer().exists());
+    assert!(file.exists() && place.pointer().exists());
     Ok(())
 }

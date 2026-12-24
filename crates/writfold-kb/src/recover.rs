@@ -14,7 +14,9 @@
 //!    it is, with what to do if it repeats, and nothing is rebuilt.
 //! 3. Damaged: the index is rebuilt. A verb that only reads is run once
 //!    more and says so; a verb that may have done part of its work is
-//!    refused, to be run again. A second such error names `index rebuild`.
+//!    refused, to be run again; `index verify` fails, as it does on a
+//!    difference, since the damage is what it is asked to find. A second
+//!    such error names `index rebuild`.
 use crate::error::{KbError, Result};
 use crate::guard::GuardVerb;
 use crate::session::Session;
@@ -84,12 +86,16 @@ pub(crate) fn recover(
         )),
         false => second,
     };
-    if reads {
+    if reads && !matches!(request.verb, Verb::IndexVerify) {
         // The rebuild is this command's own open: its trailer says rebuilt.
         return read(ws, request, now, Some(&why)).map_err(again);
     }
     let tool = GitTool::locate()?;
     drop(Session::open(ws, Some(&tool), true, now).map_err(again)?);
+    // For a verify the damage is the finding: it fails, as on a difference.
+    if matches!(request.verb, Verb::IndexVerify) {
+        return Err(KbError::Mismatch(why));
+    }
     match asks {
         true => once_more(ws, request, now, Some(&why)).map_err(again),
         false => Err(KbError::Refused(format!(
