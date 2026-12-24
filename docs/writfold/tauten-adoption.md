@@ -61,21 +61,35 @@ tauten's structural checks). The end state and its steps are in the
   tauten's shared proof runner ([#176](https://github.com/writfold-dev/writfold/issues/176)),
   the baseline burn-down ([#103](https://github.com/writfold-dev/writfold/issues/103),
   [#177](https://github.com/writfold-dev/writfold/issues/177)).
-- **What a ship-level claims run binds** (#361, [RFC](../rfcs/2026-12-04-release-speed-2.md)):
-  each mutant's verdict to the import cone of the translation files it
-  changed (`[gate] mutant_roots = ["Writfold.lean"]`; the gate reports
-  `changed` and `rebuilt` per mutant), to its `Mutant(...)` entry and the rest
-  of `proofs/mutants.py`, to its claim's translation and proof files, to every
-  non-Lean file left under `proofs/`, and to the tool identities the gate
-  prints (the proofs image's `deps` stage ID, Lean, Charon, Aeneas). The laws
-  registry and the calculus's core mutants live in `laws/`, outside every
-  claim's inputs; core mutants run in their own gate stage, each bound to
-  its entry and its import cone over the calculus (#390): a ship run
-  calibrates those whose entry or cone changed since the record's commit
-  (all of them when a file every one reads changed), a full run all of
-  them. `scripts/release claims` prints, before the gate starts, each
-  changed Lean file with the number of mutants whose cone holds it and the
-  imports or theorem files that brought it there (#389).
+- **What a ship-level claims run binds** (#361, #365,
+  [RFC](../rfcs/2026-12-24-ship-level-mutants.md)): each kernel mutant's
+  result to its claim's translation (the declarations its function reaches)
+  and proof files with what they import, to its `Mutant(...)` entry and the
+  rest of `proofs/mutants.py`, to every non-Lean file left under `proofs/`,
+  and to the tool identities the gate prints (the proofs image's `deps` stage
+  ID, Lean, Charon, Aeneas). Not to the import cone of the translation files
+  it changed: every mutant is declared without `direct` in the generated part
+  of `proofs/claims.toml` (`scripts/claims_mutants.py`). The laws registry and
+  the calculus's core mutants live in `laws/`, outside every claim's inputs;
+  core mutants run in their own gate stage, each bound to its entry and its
+  import cone over the calculus (#390): a ship run calibrates those whose
+  entry or cone changed since the record's commit (all of them when a file
+  every one reads changed), a full run all of them. `scripts/release claims`
+  prints, before the gate starts, each changed Lean file with the number of
+  mutants whose cone holds it and the imports or theorem files that brought it
+  there (#389).
+- **What a record says about a mutant** (#365). Every run proves the whole
+  Lean build, the axiom audit and the drift check, and runs each new or
+  changed mutant, which must break exactly the theorems it names. A result
+  marked `observed` was checked that way by this run. A result marked
+  `carried` was not run: it was observed at the commit `observed_at` names,
+  and nothing its kill depends on has changed since. That a carried mutant
+  still breaks *no other* theorem has not been checked since that commit: a
+  proof file outside its claim may have come to depend on what it changes.
+  The full set, which checks that again for every mutant, runs for every
+  stable tag, for the last release of a milestone, and at least every
+  10 releases (`scripts/release cut`); one that does not pass leaves
+  only a full release possible.
 - **Agent profile:** [`AGENTS.tauten.md`](../../AGENTS.tauten.md) is the
   profile 0.9.1 writes (`cargo tauten init --write` in an empty workspace),
   copied in unchanged. Two points where `AGENTS.md` wins, which the profile does not
@@ -101,7 +115,9 @@ One issue per move (the last was [#400](https://github.com/writfold-dev/writfold
    `AGENTS.md` wins stay stated in `AGENTS.md` and above.
 4. Read tauten's changelog for record or input changes; budget one full
    `scripts/release claims` run when it says inputs changed.
-5. Quality and unit gates; the commit names both versions.
+5. `CARGO_TAUTEN=... python3 scripts/ship_control.py` with the new version
+   (no Lean): each kind of input a ship run depends on still re-runs a mutant.
+6. Quality and unit gates; the commit names both versions.
 
 ## History
 
