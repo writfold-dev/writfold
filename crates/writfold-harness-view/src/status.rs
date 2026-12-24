@@ -128,11 +128,13 @@ fn last(fields: &Fields, held: Held, asked: Option<&str>, columns: Columns, room
         keys::question(&mut row, asked, &hints(held), columns, room);
         return row;
     }
-    let keys = match held {
-        _ if matches!(fields.news.copy, Some(Copying::Selecting(_))) => vec![hints::drop_it()],
-        // A box says its own keys on its own last row.
-        Held::Decide(_) => vec![whole_request()],
-        _ => hints(held),
+    // A box says its own keys on its own last row.
+    let keys = if matches!(fields.news.copy, Some(Copying::Selecting(_))) {
+        vec![hints::drop_it()]
+    } else if matches!(held, Held::Decide(_)) {
+        vec![whole_request()]
+    } else {
+        hints(held)
     };
     keys::draw(
         &mut row,
