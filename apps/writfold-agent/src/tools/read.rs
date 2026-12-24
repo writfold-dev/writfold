@@ -52,7 +52,13 @@ pub struct Read {
 /// is taken literally (no pathspec magic), and an ignored file is listed,
 /// so only a file the commit holds at these bytes is pinned to it.
 pub(crate) fn pinned_at(tree: &Path, path: &str) -> String {
-    if !writfold_runtime::git::host::reads_safely(tree) {
+    pinned_if(writfold_runtime::git::host::reads_safely(tree), tree, path)
+}
+
+/// [`pinned_at`] for a caller that asked once, for all its files, whether
+/// reading the tree runs no program from it.
+pub(crate) fn pinned_if(safe: bool, tree: &Path, path: &str) -> String {
+    if !safe {
         return "worktree".to_owned();
     }
     let git = |args: &[&str]| {

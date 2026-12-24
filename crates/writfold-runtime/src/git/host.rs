@@ -11,6 +11,7 @@
 //!
 //! A command the operator let out of the sandbox is theirs, so a repository
 //! it makes is trusted when it ends ([`outside`]).
+mod inert;
 mod programs;
 mod record;
 pub use programs::{configured, names_a_program};
@@ -312,10 +313,13 @@ pub fn open(record: Option<&Path>, roots: &[&Path], earlier: bool) -> io::Result
                 let then = saved.get(&root);
                 kept.retain(|one| then.is_some_and(|then| then.kept.contains(one)));
             }
-            None if earlier => {
+            // With no record, only a repository whose configuration can
+            // start no program, whoever made it.
+            None if earlier && !inert::repository(&root) => {
                 kept.clear();
                 fences.unrecorded.insert(root.clone());
             }
+            None if earlier => {}
             None => {}
         }
         let protected = true;
