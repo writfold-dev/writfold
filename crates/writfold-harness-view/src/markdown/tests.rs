@@ -316,3 +316,21 @@ fn no_letter_is_dropped() {
 
 mod plain;
 mod second;
+
+/// #1383: a link whose text is its address in marks names it once, in a
+/// line and in a table's cell.
+#[test]
+fn a_link_that_reads_as_its_address_is_drawn_once() {
+    let link = "[`scripts/gate`](scripts/gate)";
+    assert_eq!(drawn(link, 60, Draw::Full), ["«scripts/gate»"]);
+    assert_eq!(
+        drawn("[**a/b**](a/b) and [a/b](a/b)", 60, Draw::Full),
+        ["<a/b> and a/b"]
+    );
+    let resembles = drawn("[`gate`](scripts/gate)", 60, Draw::Full);
+    assert_eq!(resembles, ["«gate» {scripts/gate}"]);
+    let table = format!("| File | Status |\n|---|---|\n| {link} | done |\n");
+    let rows = drawn(&table, 60, Draw::Full).join("\n");
+    assert_eq!(rows.matches("scripts/gate").count(), 1, "{rows}");
+    assert!(rows.contains("«scripts/gate» "), "{rows}");
+}
