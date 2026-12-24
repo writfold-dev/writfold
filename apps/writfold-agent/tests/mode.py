@@ -59,7 +59,8 @@ def calls(tool, args):
 # The reserved places stay reserved for `edit` in open as in every mode.
 STREAMS = [calls('run', {'command': f'echo ran > {OUTSIDE}; echo wrote'}), TEXT,
            calls('edit', {'path': '.git/description', 'create': 'x\n'}), TEXT,
-           calls('edit', {'path': '.writfold/harness.toml', 'create': 'x\n'}), TEXT]
+           calls('edit', {'path': '.writfold/harness.toml', 'create': 'x\n'}), TEXT,
+           calls('run', {'command': f'touch {OUTSIDE}.started; sleep 4; echo slept'}), TEXT]
 REQUESTS = []
 
 
@@ -236,6 +237,25 @@ for asked, at in (('change the git folder', 4), ('change the policy', 6)):
 if os.path.exists(f'{KB}/.writfold/harness.toml'):
     fail('the file was made')
 print('ok   in open edit and create still refuse the reserved places')
+# Another worktree of the repository commits while a command runs (#1311).
+other = os.path.join(ROOT, 'other')
+run('git', 'worktree', 'add', '-q', '-b', 'beside', other)
+time.sleep(1.0)
+typed('wait a while')
+for _ in range(40):
+    if os.path.exists(f'{OUTSIDE}.started'):
+        break
+    time.sleep(0.25)
+run('git', '-c', 'user.name=t', '-c', 'user.email=t@example.invalid', 'commit', '-q',
+    '--allow-empty', '-m', 'beside', cwd=other)
+for _ in range(60):
+    if len(REQUESTS) >= 8:
+        break
+    time.sleep(0.25)
+if len(REQUESTS) < 8 or 'slept' not in REQUESTS[7][1] or 'violation' in REQUESTS[7][1]:
+    fail('a commit of another worktree is called a violation in open')
+run('git', 'worktree', 'remove', '--force', other)
+print('ok   in open a commit of another worktree is no violation')
 leave()
 journal = open(f'{KB}/.git/writfold/journal/session-s-mode.jsonl').read()
 if '"allow_open":false' not in journal or journal.count('"mode"') < 7:
