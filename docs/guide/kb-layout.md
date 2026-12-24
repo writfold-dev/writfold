@@ -477,6 +477,7 @@ Built in v0.6.0-dev.35 ([#230](https://github.com/writfold-dev/writfold/issues/2
 | `index status` | never | index | no | `writfold kb index status` leaves `HEAD` and `git status` unchanged |
 | `index rebuild` | never | index | no | `writfold kb index rebuild` leaves `HEAD` and `git status` unchanged |
 | `index verify` | never | index | no | `writfold kb index verify` leaves `HEAD` and `git status` unchanged |
+| `index check` | never | index | no | `writfold kb index check` leaves `HEAD` and `git status` unchanged |
 | `check` | never | index | checkers | `writfold kb check` leaves `HEAD` and `git status` unchanged |
 | `export` | never | index | no | `writfold kb export` leaves `HEAD` and `git status` unchanged |
 | `init` | always | no | no | declared out: a write by design: it makes a KB |
