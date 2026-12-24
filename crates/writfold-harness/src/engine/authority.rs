@@ -8,10 +8,6 @@ use writfold_core::guard::Decision;
 use writfold_core::native::approval::Standing;
 use writfold_core::native::authority::{self, Act, At, Effect, Far, Name, Said, Scope, Word};
 
-/// The two reaches that share an act are told apart by name.
-const NETWORK: u64 = 1;
-const WEB: u64 = 2;
-
 /// Every reach a harness file gives a word to.
 const DECLARED: [Reach; 8] = [
     Reach::Change,
@@ -25,54 +21,63 @@ const DECLARED: [Reach; 8] = [
 ];
 
 /// What a reach does, and to what.
-fn done(reach: Reach) -> (Act, At, Option<u64>) {
+fn done(reach: Reach) -> (Act, At) {
     match reach {
-        Reach::Observe => (Act::Read, At::Tree, None),
-        Reach::Change => (Act::Write, At::Tree, None),
-        Reach::Network => (Act::Reach, At::Beyond, Some(NETWORK)),
-        Reach::Web => (Act::Reach, At::Beyond, Some(WEB)),
-        Reach::Folders => (Act::Read, At::Beyond, None),
-        Reach::Outside => (Act::Run, At::Guarded, None),
-        Reach::Deliver => (Act::Deliver, At::Tree, None),
-        Reach::Publish => (Act::Publish, At::Tree, None),
-        Reach::Commit => (Act::Commit, At::Tree, None),
+        Reach::Observe => (Act::Read, At::Tree),
+        Reach::Change => (Act::Write, At::Tree),
+        Reach::Network => (Act::Reach, At::Beyond),
+        Reach::Web => (Act::Fetch, At::Beyond),
+        Reach::Folders => (Act::Read, At::Beyond),
+        Reach::Outside => (Act::Run, At::Guarded),
+        Reach::Deliver => (Act::Deliver, At::Tree),
+        Reach::Publish => (Act::Publish, At::Tree),
+        Reach::Commit => (Act::Commit, At::Tree),
     }
 }
 
 fn effect(reach: Reach) -> Effect {
-    let (act, at, name) = done(reach);
+    let (act, at) = done(reach);
     Effect {
         act,
         at,
-        name: name.into_iter().collect(),
+        name: Vec::new(),
         call: 0,
     }
 }
 
 /// A file's word about everything one reach does: from where the reach
 /// lies outwards, so that a word about folders says nothing of reading the
-/// tree.
-fn said(reach: Reach, standing: Standing) -> Said {
-    let (act, at, name) = done(reach);
+/// tree. A word about publishing is one about pushing too.
+fn said(reach: Reach, standing: Standing) -> Vec<Said> {
+    let (act, at) = done(reach);
     let word = match standing {
         Standing::Held => Word::Hold,
         Standing::Ask => Word::Ask,
         Standing::Off => Word::No,
     };
-    let scope = Scope {
-        act: Some(act),
-        lo: authority::far(act, at),
-        hi: Far::Reserved,
-        name: name.map_or(Name::Any, |name| Name::Under(vec![name])),
+    let acts = match act {
+        Act::Publish => vec![Act::Publish, Act::Push],
+        act => vec![act],
     };
-    authority::own_file(word, scope)
+    let one = |act| {
+        let scope = Scope {
+            act: Some(act),
+            lo: authority::far(act, at),
+            hi: Far::Reserved,
+            name: Name::Any,
+            call: None,
+        };
+        authority::own_file(word, scope)
+    };
+    acts.into_iter().map(one).collect()
 }
 
 impl Engine {
     /// Everything said about what the session may do.
     pub(super) fn authority(&self) -> Vec<Said> {
         let mut all = vec![authority::reserved()];
-        all.extend(DECLARED.map(|reach| said(reach, self.standings.declared(reach))));
+        let files = DECLARED.into_iter();
+        all.extend(files.flat_map(|reach| said(reach, self.standings.declared(reach))));
         all.extend(authority::mode(self.mode()));
         all
     }
