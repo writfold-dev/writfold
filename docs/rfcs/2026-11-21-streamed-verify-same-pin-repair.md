@@ -142,8 +142,8 @@ changes is the part after the rows:
 
 - The rebuild is no longer given an `integrity-check`. That showed SQLite
   agreeing with itself about a file it had just written.
-- `fts`: `integrity-check` of the live index, as before. It is linear for
-  this table.
+- `fts`: `integrity-check` as before, run on the copy of the live index
+  (below). It is linear for this table.
 - `tri`: its index entries are compared with the rebuild's, document by
   document. One pass over `fts5vocab(tri, 'instance')` on each side gives
   rows of term and document; each document's terms are folded into one
@@ -153,26 +153,34 @@ changes is the part after the rows:
   are compared too. A difference names the document.
 - `tri`'s structure: the entry comparison reads the segments in order and
   would not notice a fault in `tri_idx`, which a term lookup goes through.
-  So the live table's shadow rows are copied, in the same read transaction,
-  into a contentless table with the same definition in a private temporary
-  database, and `integrity-check` runs there. A contentless table has no
-  text to tokenize, so only the structure is checked.
+  So the table's shadow rows are copied on, from the copy of the live
+  index, into a contentless table with the same definition in a private
+  scratch database, and `integrity-check` runs there. A contentless table
+  has no text to tokenize, so only the structure is checked.
 - Output: `check fts-integrity` stays; a new row `check trigram-index
   [equal|differs]` carries `documents=` and `entries=` and, on a difference,
   `first-difference: <path>`. A difference there is a mismatch like any
   other.
-- Verify no longer holds the live index's write lock while it checks
-  (`integrity-check` is an `INSERT`; the new reads are reads).
+- Verify works on a copy. The live index is copied whole by SQLite's
+  online backup into a scratch file that is unlinked as soon as it is open;
+  the rebuild, every comparison and both checks run against that copy. The
+  live index is locked only while it is copied, so other processes refresh
+  it meanwhile, and nothing is written to it (`integrity-check` is an
+  `INSERT`). A repair still needs the live index at the generation that was
+  copied, and confirms that under the write lock before it replaces
+  anything.
 
-`kb check` no longer runs `index verify`. A new verb, `writfold kb index
-check`, compares the index with a derivation of every file without building
-a second index:
+`kb check` no longer runs `index verify`. From v0.6.0-dev.90.2 (#1224) it
+is `index check` and then the full `stale` (which asks the external
+checkers, as before), `gate status` for a current run, and `lint`. The new
+verb, `writfold kb index check`, compares the index with a derivation of
+every file without building a second index:
 
 - It builds every file's rows with the build's own code into a temporary
   database whose `fts` and `tri` are ordinary tables with the same columns,
   so nothing is tokenized, and runs the same comparison of the 12 tables
-  against the live index inside one read transaction at the snapshot's pin.
-  Then `integrity-check` of the live `fts`. It reads every file from the
+  against a copy of the live index, taken as verify takes it, at the
+  snapshot's pin. Then `integrity-check` of that copy's `fts`. It reads every file from the
   work tree; it trusts no cache and no stored digest.
 - It shows that every row of every derived table, and the stored text of
   both full-text tables, equals a derivation from nothing, and that `fts`'s
@@ -191,15 +199,10 @@ a second index:
 - `index verify` is what `WRITFOLD_KB_VERIFY=1` runs after every refresh,
   and the command to schedule.
 
-`kb check` also starts no external checker. For a checked kind it shows the
-verdict the last `kb stale` recorded, as `kb stale --cached` does, says how
-old the oldest verdict it used is, and says so when a kind has none
-(`next: writfold kb stale`). A refresh already drops the recorded verdict of
-a citation whose token changed, so an old verdict never stands for a new
-citation; what a recorded verdict cannot show is a target that moved after
-it was recorded, which is why its age is printed. `kb stale` stays the
-command that asks the checkers. The time of `kb check` then depends on the
-KB alone, not on a network or on a checker that does not answer.
+What made `kb check` slow beside verify was not the checkers: `kb stale`
+saved each verdict with a commit of its own (#1220, fixed in
+v0.6.0-dev.90.1). `kb stale --cached` remains the form that starts no
+checker.
 
 ### Proof obligations
 
