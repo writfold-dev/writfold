@@ -22,12 +22,6 @@ pub fn is_busy(error: &rusqlite::Error) -> bool {
     )
 }
 
-/// Whether a command failed on a damaged index.
-pub fn damaged(error: &crate::error::KbError) -> bool {
-    matches!(error, crate::error::KbError::Sqlite(error)
-        if error.sqlite_error_code() == Some(ErrorCode::DatabaseCorrupt))
-}
-
 /// Whether the error says the file holds no index this build can read:
 /// damaged, not a database, or without the tables. Any other error says
 /// nothing about the file, so nothing is rebuilt for it.

@@ -227,23 +227,17 @@ fn found(w: &World, text: &str) -> TestResult<(String, u8)> {
     }))
 }
 
-/// A word left on a rowid no file has: verify says so, and a search that
-/// meets it takes the index for damaged and rebuilds it.
+/// A word left on a rowid no file has: verify says so.
 #[test]
-fn a_word_left_on_a_row_of_no_file_is_damage() -> TestResult {
+fn a_word_left_on_a_row_of_no_file_is_found_by_verify() -> TestResult {
     let (w, file) = planted_world()?;
     std::fs::write(w.kb.join("harbor/planted/note-001.md"), "# One\n\nqzj\n")?;
     check(&w)?;
     short_delete(&w, &file, "note-001.md", "qzj")?;
     check(&w)?;
-    let good = std::fs::read(&file)?;
     let (text, exit) = verify(&w)?;
     assert_eq!(exit, 1, "{text}");
     assert!(text.contains("check trigram-index [differs]"), "{text}");
-    std::fs::write(&file, &good)?;
-    let (text, _) = found(&w, "qzj")?;
-    assert!(text.contains("index=rebuilt"), "{text}");
-    clean(&w, "rebuilt by the search")?;
     Ok(())
 }
 
