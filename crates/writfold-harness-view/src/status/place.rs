@@ -90,6 +90,12 @@ fn left(fields: &Fields, keep: Keep) -> Line {
     for words in counts(fields.tree, keep) {
         part(Tone::Dim, &words);
     }
+    // Never dropped: it says where commands may write.
+    match fields.folders {
+        0 => {}
+        1 => part(Tone::Dim, "+1 folder"),
+        more => part(Tone::Dim, &format!("+{more} folders")),
+    }
     line
 }
 

@@ -50,7 +50,13 @@ fn width_of(draft: &Draft, ask: &AskRow, reply: Option<&Reply>) -> Vec<(Tone, St
             draft.prefix(ask)
         ));
     }
-    if reply.folders {
+    if reply.folders && !ask.detail.work.is_empty() {
+        let paths = ask.detail.work.join(" ");
+        wider.push(format!(
+            "and wider: {paths} a work folder until the session ends"
+        ));
+    }
+    if reply.folders && !ask.detail.offered.is_empty() {
         let paths = ask.detail.offered.join(" ");
         wider.push(format!(
             "and wider: {paths} shown read-only until the session ends"

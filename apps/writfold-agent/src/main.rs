@@ -13,6 +13,8 @@ pub const AGENT: &str = concat!("writfold/", env!("CARGO_PKG_VERSION"));
 mod absent;
 mod attempts;
 mod auth;
+#[cfg(test)]
+mod authority_table;
 mod cancels;
 mod child_models;
 mod clipboard;
@@ -60,6 +62,7 @@ mod theme;
 mod tools;
 mod trees;
 mod usage;
+mod work;
 
 use clap::Parser;
 use std::{env, io::Write, path::PathBuf, process::ExitCode};
@@ -159,6 +162,10 @@ struct Options {
     /// the last one. `/resume` in a session lists them.
     #[arg(long, value_name = "ID", num_args = 0..=1, conflicts_with_all = ["session", "script", "once", "demo"])]
     resume: Option<Option<String>>,
+    /// A second folder to treat as the work tree: a sibling repository or
+    /// worktree. May be given more than once; `/work` lists them.
+    #[arg(long, value_name = "DIR", conflicts_with_all = ["once", "demo"])]
+    work: Vec<String>,
     /// The session ID the ledger is kept under (default: a new one).
     #[arg(long)]
     session: Option<String>,

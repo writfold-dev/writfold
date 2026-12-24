@@ -19,12 +19,14 @@ pub mod folders;
 mod group;
 mod inventory;
 mod keep;
+mod repos;
 mod said;
 pub(crate) mod sandbox;
 mod shell;
 pub mod stops;
 mod supervise;
 mod unknown;
+pub(crate) use repos::repositories;
 
 use super::retain::Retained;
 use super::{failed, landed};
@@ -37,6 +39,7 @@ use writfold_core::guard::Fact;
 use writfold_core::native::grants::Grants;
 use writfold_core::native::run::{
     Admission, Approved, Attribution, Landed, Ran, Reach, Worker, admit, attribute, could,
+    with_work,
 };
 use writfold_harness::did::Did;
 use writfold_harness::id::CallId;
@@ -53,6 +56,8 @@ pub struct Run {
     pub seen: Seen,
     /// Where output a call cut is kept, to be read as `result:<call>`.
     pub retained: Retained,
+    /// The work folders (#1293).
+    pub work: crate::work::Folders,
     /// Stop flags of the commands now running (#529).
     /// Shared, so the edge's supervisor thread can hold a handle while the
     /// driver's thread is blocked in `run`.
@@ -72,12 +77,12 @@ pub struct Run {
 impl Run {
     /// What the proved admission gives this call: write, network, and
     /// whether it runs open; else why it does not run.
-    fn admitted(&self, call: &Call, want: &args::Asked) -> Result<(bool, bool, bool), String> {
-        let contained = if sandbox::available() {
-            Fact::Met
-        } else {
-            Fact::Unmet
-        };
+    pub(crate) fn admitted(
+        &self,
+        call: &Call,
+        want: &args::Asked,
+        contained: Fact,
+    ) -> Result<(bool, bool, bool), String> {
         let rights = self.given.lock().ok();
         let Some(Rights {
             held,
@@ -87,7 +92,14 @@ impl Run {
         else {
             return Err("error: not run: no rights were given for this call".into());
         };
-        if !open && needs_why(want, held) && want.why.is_none() {
+        // What it asks to reach in a work folder is part of the tree.
+        let named = |paths: &[String]| paths.iter().all(|path| self.work.named(path).is_some());
+        let writes = want
+            .folders
+            .iter()
+            .any(|path| self.work.named(path).is_some());
+        let covered = want.names_folders() && named(&want.folders) && named(&want.read);
+        if !open && needs_why(want, held, covered) && want.why.is_none() {
             return Err("error: a call that asks for more than the sandbox gives needs \"why\": one sentence, shown to the operator as your words\nnext: ask again with \"why\"".into());
         }
         // Judged in open, a command runs with no sandbox; an agent that may
@@ -95,11 +107,12 @@ impl Run {
         // above its grants.
         let unsandboxed = open && held.write && held.network;
         let reach = Reach {
-            write: want.write || unsandboxed,
+            write: want.write || writes || unsandboxed,
             network: want.network,
             folders: want.names_folders(),
             outside: want.outside || unsandboxed,
         };
+        let reach = with_work(reach, covered, writes);
         // Cleared says a standing or an approval let the call's reach pass.
         // Write is the agent's own, or the operator's yes to this very call.
         // The network also needs the clearance, and leaving the sandbox is
@@ -142,10 +155,10 @@ impl Run {
 }
 
 /// A rung above what the agent holds is asked with a reason.
-fn needs_why(asked: &args::Asked, held: Grants) -> bool {
+fn needs_why(asked: &args::Asked, held: Grants, worked: bool) -> bool {
     use writfold_core::native::grants::{Effect, allows};
     asked.outside
-        || asked.names_folders()
+        || (asked.names_folders() && !worked)
         || asked.network
         || (asked.write && !allows(held, Effect::Write))
 }
@@ -195,13 +208,18 @@ impl Tool for Run {
             Ok(want) => want,
             Err(why) => return failed(why),
         };
-        let (write, network, open) = match self.admitted(call, &want) {
+        let contained = if sandbox::available() {
+            Fact::Met
+        } else {
+            Fact::Unmet
+        };
+        let (write, network, open) = match self.admitted(call, &want, contained) {
             Ok(admitted) => admitted,
             Err(why) => return failed(why),
         };
         let home = std::env::var_os("HOME").map(PathBuf::from);
         let judged = |more| folders::as_judged(call, &more).map(|()| more);
-        let more = match folders::resolved(&want, home.as_deref()).and_then(judged) {
+        let mut more = match folders::resolved(&want, home.as_deref()).and_then(judged) {
             Ok(more) => more,
             Err(why) => return failed(why),
         };
@@ -225,12 +243,15 @@ impl Tool for Run {
             self.roots_note(&mut text);
             return failed(text);
         }
+        more.work = self.work_now(home.as_deref(), &roots);
         // Only a command with nowhere to write can stand on the last walk.
         let reads = !write && more.write.is_empty();
         let (before, cached) = self.known.before((&tree, &kb), self.seen.writes(), reads);
         if write || open || !more.write.is_empty() {
             self.known.digests.before(&tree, &before);
         }
+        // A work folder can change only under a command that writes.
+        let beside = self.folders_before(&mut more, &kb, write || open);
         let stop = self.stops.flag(call.id, call.agent);
         let command = launch(
             (open, write, network),
@@ -253,11 +274,12 @@ impl Tool for Run {
             folders: &more.write,
         };
         let cut = matches!(ended, Ended::Cancelled);
-        let observed = self.attributed(mounts, (&before, cached), cut, call.id);
+        let observed = self.attributed(mounts, (&before, cached), beside, cut, call.id);
         if !open && matches!(ended, Ended::Exited(Some(code)) if code != 0) {
             self.failure_notes(call, (words.as_deref(), &roots), &mut text);
         }
         self.roots_note(&mut text);
+        self.lost_note(&mut text);
         said::report(
             (ended, open, write || !more.write.is_empty(), want.timeout),
             &observed,

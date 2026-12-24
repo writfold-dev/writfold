@@ -14,7 +14,7 @@ open writfold_core
 namespace Writfold.Core.Conform
 
 def workPlaceOf (p : native.approval.work.WorkPlace) : Calculus.Approval.WorkPlace :=
-  ⟨p.holds_home, p.holds_tree, p.sign_in, p.tool_root⟩
+  ⟨p.holds_home, p.holds_tree, p.sign_in, p.tool_root, p.reserved, p.unlooked⟩
 
 def workByOf : native.approval.work.WorkBy → Calculus.Approval.WorkBy
   | .Flag => .flag
@@ -27,8 +27,8 @@ def workByOf : native.approval.work.WorkBy → Calculus.Approval.WorkBy
 theorem approval_workable_implements (p : native.approval.work.WorkPlace) :
     native.approval.work.workable p ⦃ b => b = Calculus.Approval.workable (workPlaceOf p) ⦄ := by
   unfold native.approval.work.workable
-  rcases p with ⟨home, tree, sign, root⟩
-  cases home <;> cases tree <;> cases sign <;> cases root <;>
+  rcases p with ⟨home, tree, sign, root, kept, unlooked⟩
+  cases home <;> cases tree <;> cases sign <;> cases root <;> cases kept <;> cases unlooked <;>
     simp [WP.spec_ok, Calculus.Approval.workable, workPlaceOf]
 
 /-- Who makes a work folder, for every asker, answer and place. -/
@@ -55,31 +55,50 @@ theorem approval_in_work_implements (granted : Slice (alloc.vec.Vec U64))
     simpa [alloc.vec.Vec.deref, folderOf] using hh
   cases hs : f.secret <;> simp [WP.spec_ok, folderOf, hs, hh']
 
+private theorem approval_next_index_val (a b : Usize) (h : a.val + b.val ≤ Usize.max) :
+    (core.num.Usize.saturating_add a b).val = a.val + b.val := by
+  simp only [core.num.Usize.saturating_add, UScalar.saturating_add, UScalar.val]
+  rw [BitVec.toNat_ofNat]
+  rw [Nat.min_eq_right (by simp only [UScalar.val] at h; scalar_tac)]
+  apply Nat.mod_eq_of_lt
+  have : a.val + b.val < 2 ^ UScalarTy.Usize.numBits := by scalar_tac
+  simpa only [UScalar.val] using this
+
 theorem approval_covers_work_loop_spec (granted : Slice (alloc.vec.Vec U64))
     (asked : Slice native.approval.Folder) :
-    native.approval.work.covers_work_loop granted asked true 0#usize ⦃ r =>
+    native.approval.work.covers_work_loop 0#usize granted asked true ⦃ r =>
       r = (asked.val.map folderOf).all (fun f =>
         !f.secret && Calculus.Approval.within (pathsOf granted) f.path) ⦄ := by
   unfold native.approval.work.covers_work_loop
-  apply loop.spec_decr_nat (fun p : Bool × Usize => asked.val.length - p.2.val)
-    (fun p : Bool × Usize =>
-      (p.1 && ((asked.val.map folderOf).drop p.2.val).all (fun f =>
+  apply loop.spec_decr_nat (fun p : Usize × Bool => asked.val.length - p.1.val)
+    (fun p : Usize × Bool =>
+      (p.2 && ((asked.val.map folderOf).drop p.1.val).all (fun f =>
         !f.secret && Calculus.Approval.within (pathsOf granted) f.path)) =
       (asked.val.map folderOf).all (fun f =>
         !f.secret && Calculus.Approval.within (pathsOf granted) f.path))
-  · rintro ⟨c, i⟩ inv
+  · rintro ⟨i, c⟩ inv
     unfold native.approval.work.covers_work_loop.body
     dsimp only at inv ⊢
-    split
-    · have hil : i.val < asked.val.length := by scalar_tac
-      step as ⟨f, hf⟩
-      step with approval_in_work_implements as ⟨b, hb⟩
-      rw [← List.map_drop, List.drop_eq_getElem_cons hil, ← hf, List.map_cons, List.all_cons,
-        ← hb, List.map_drop] at inv
-      cases b <;> simp only [Bool.false_eq_true, ↓reduceIte, bind_tc_ok] <;>
-        step as ⟨j, hj⟩ <;> refine ⟨?_, by scalar_tac⟩ <;> simpa [hj] using inv
-    · rw [List.drop_of_length_le (by simp; scalar_tac)] at inv
+    have hg : core.slice.Slice.get (core.slice.index.SliceIndexUsizeSlice
+        native.approval.Folder) asked i = ok asked.val[i.val]? := by
+      simp [core.slice.Slice.get, core.slice.index.Usize.get]
+    rw [hg]
+    cases ho : asked.val[i.val]? with
+    | none =>
+      have hlen : asked.val.length ≤ i.val := List.getElem?_eq_none_iff.mp ho
+      rw [List.drop_of_length_le (by simpa using hlen)] at inv
       simpa [WP.spec_ok] using inv
+    | some f =>
+      obtain ⟨hil, hf⟩ := List.getElem?_eq_some_iff.mp ho
+      step with approval_in_work_implements as ⟨b, hb⟩
+      rw [← List.map_drop, List.drop_eq_getElem_cons hil, hf, List.map_cons, List.all_cons,
+        ← hb, List.map_drop] at inv
+      have hsat : (core.num.Usize.saturating_add i 1#usize).val = i.val + 1 := by
+        have hmax : asked.val.length ≤ Usize.max := asked.property
+        rw [approval_next_index_val i 1#usize (by simp; omega)]
+        simp
+      cases b <;> simp [lift, WP.spec_ok, hsat] <;>
+        exact ⟨by simpa using inv, by omega⟩
   · simp
 
 /-- Whether the work folders cover every folder named, for every input. -/

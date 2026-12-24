@@ -106,6 +106,14 @@ impl Tools for CoreTools {
         }
     }
 
+    fn work(&self, folders: &[String]) {
+        self.run.work.set(folders);
+    }
+
+    fn lost_work(&self) -> Vec<String> {
+        self.run.work.lost()
+    }
+
     fn grow(&self, agent: writfold_harness::id::AgentId, number: u64) {
         self.trees.grow(agent, number);
     }
@@ -129,7 +137,14 @@ impl Tools for CoreTools {
             return Vec::new();
         }
         let home = std::env::var_os("HOME").map(std::path::PathBuf::from);
-        run::folders::shown(args, home.as_deref(), &self.run.roots.now())
+        let roots = self.run.roots.now();
+        let at = crate::work::Session {
+            tree: &self.run.tree,
+            kb: &self.run.kb,
+            home: home.as_deref(),
+            roots: &roots,
+        };
+        run::folders::shown(args, at)
     }
 
     fn plans(

@@ -10,6 +10,8 @@ fn only_the_operator_makes_a_work_folder_and_it_covers_its_own() {
         holds_tree: false,
         sign_in: false,
         tool_root: false,
+        reserved: false,
+        unlooked: false,
     };
     let session = Some(Answer::Session);
     assert!(grants_work(WorkBy::Flag, None, open));
@@ -35,6 +37,14 @@ fn only_the_operator_makes_a_work_folder_and_it_covers_its_own() {
         },
         WorkPlace {
             tool_root: true,
+            ..open
+        },
+        WorkPlace {
+            reserved: true,
+            ..open
+        },
+        WorkPlace {
+            unlooked: true,
             ..open
         },
     ] {

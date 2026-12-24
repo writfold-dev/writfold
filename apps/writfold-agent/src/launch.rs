@@ -119,7 +119,12 @@ pub(crate) fn start(mut options: Options) -> io::Result<u8> {
         return live::interactive(
             root,
             run,
-            (model, options.session, (!options.no_instructions, asked)),
+            (
+                model,
+                options.session,
+                (!options.no_instructions, asked),
+                options.work,
+            ),
             tape,
         );
     }
@@ -215,6 +220,7 @@ fn scripted(
         clock: None,
         instructions: !options.no_instructions,
         mode: options.asked_mode(),
+        work: options.work.clone(),
     };
     let ran = session::run(&at, file, &mut io::stdout().lock());
     refused(ran.map(|(code, _)| code))
@@ -331,6 +337,7 @@ fn one_prompt(
         session: options.session.clone().unwrap_or_else(fresh_session),
         clock: None,
         instructions: !options.no_instructions,
+        work: options.work.clone(),
         mode: options.asked_mode(),
     };
     model.set_record(at.record());
