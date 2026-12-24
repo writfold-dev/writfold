@@ -15,7 +15,7 @@ pub(super) struct Pace {
     pub(super) skipped: Duration,
     /// The session held once already.
     pub(super) spent: bool,
-    /// The children that have ended.
+    /// The children whose call has ended.
     pub(super) ended: u8,
     /// The story's time, which the screen shows.
     pub(super) told_ms: u64,
