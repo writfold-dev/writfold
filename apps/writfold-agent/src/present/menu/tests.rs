@@ -68,7 +68,7 @@ fn help_opens_the_pager_at_its_top_and_a_path_is_a_prompt() -> io::Result<()> {
     assert_eq!(present.run_line("/quit".into(), &scene), Step::Quit);
     assert_eq!(present.run_line("/nope".into(), &scene), Step::Continue);
     let painted = String::from_utf8_lossy(&screen.finish()?).into_owned();
-    assert!(painted.contains("Commands") && painted.contains("help · rows 1–11 of"));
+    assert!(painted.contains("Commands") && painted.contains("rows 1–11 of"));
     Ok(())
 }
 

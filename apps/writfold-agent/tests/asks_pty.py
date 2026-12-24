@@ -127,7 +127,7 @@ def screen():
 def fail(what):
     print('FAIL:', what)
     print('\n'.join(screen()))
-    subprocess.call(['tmux', '-S', SOCK, 'kill-server'])
+    own_home.kill_server(SOCK)
     sys.exit(1)
 
 
@@ -226,5 +226,5 @@ print('ok   the typed words stayed in the prompt')
 tmux('send-keys', 'C-c')
 tmux('send-keys', 'C-c')
 tmux('send-keys', 'C-c')
-subprocess.call(['tmux', '-S', SOCK, 'kill-server'])
+own_home.kill_server(SOCK)
 print('asks: all ok')

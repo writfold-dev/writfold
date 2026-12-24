@@ -196,7 +196,7 @@ impl Session {
             },
             ..Fields::default()
         };
-        out.extend(status::lines(&fields, Held::Open, None, room));
+        out.extend(status::lines(&fields, Held::Open, None, room, 40));
         out.extend(rows::agent_rows(&self.scene, room, Some(agent)));
         out
     }

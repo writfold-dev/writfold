@@ -118,3 +118,19 @@
  :  gggg     SSSSSSSSSSSSS               ddddddd       ddddd
  |  esc close                            Using ChatGPT plan
  :     dddddd                            dddddddddddddddddd
+######## 119x12
+== status (1 rows)
+ |  auto     esc close        enter edit from there   ↑↓ move   pgup pgdn a page        Using ChatGPT plan
+ :  gggg        dddddd             dddddddddddddddd     ddddd            ddddddd        dddddddddddddddddd
+######## 80x12
+== status (1 rows)
+ |  auto     esc close        enter edit from there          Using ChatGPT plan
+ :  gggg        dddddd             dddddddddddddddd          dddddddddddddddddd
+######## 48x12
+== status (1 rows)
+ |  auto                     Using ChatGPT plan
+ :  gggg                     dddddddddddddddddd
+######## 80x12 ascii
+== status (1 rows)
+ |  auto     esc close        enter edit from there          Using ChatGPT plan
+ :  gggg        dddddd             dddddddddddddddd          dddddddddddddddddd

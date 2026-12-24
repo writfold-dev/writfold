@@ -1,6 +1,6 @@
 # The status line
 
-Decided on 24 December 2026 and built: the three rows under the prompt, in three columns. What is still planned is said on its frame: an update (#1381), several providers, the one row of a short terminal, the light table of tones. [One picture](statusline/overview.svg) shows it beside the two variants that were not chosen. What a builder needs is in [#1380](https://github.com/writfold-dev/writfold/issues/1380); where a picture and that text differ, the text wins.
+Decided on 24 December 2026 and built: the three rows under the prompt, in three columns. What is still planned is said on its frame: an update (#1381), several providers, the light table of tones. [One picture](statusline/overview.svg) shows it beside the two variants that were not chosen. What a builder needs is in [#1380](https://github.com/writfold-dev/writfold/issues/1380); where a picture and that text differ, the text wins.
 
 **Variant A, three columns.** Left where I am, in the middle how it runs, right what is left. Every part has its own column, so the eye learns one place for each, and nothing moves when a value changes. It needs the same three rows as today.
 
@@ -724,7 +724,7 @@ x   {dim:~/src/}{b:harbor}  fix/timeout-default{dim:  2 changed}
 x   {ok:auto}     {b:gpt-6.3-astra}  medium
 x   esc esc{dim: rewind}           {dim:API key}
 
-## short | A short terminal | planned | Fewer than 14 rows: one row, so the transcript keeps its room. | 119
+## short | A short terminal | built | Fewer than 14 rows: one row, so the transcript keeps its room. | 119
 The mode, the keys and the place for news. The place, the model and the two shares are in `/status`; a low share stands in the place for news. It depends on the height alone, as the rest depends on the width alone.
 ~ idle, 119 columns
 x   {ok:auto}     esc esc{dim: rewind}   shift+tab{dim: mode}   ctrl+o{dim: output}                            {dim:Using ChatGPT plan}

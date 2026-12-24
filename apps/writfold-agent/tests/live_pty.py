@@ -90,7 +90,7 @@ def screen():
 def fail(what):
     print('FAIL:', what)
     print('\n'.join(screen()))
-    subprocess.call(['tmux', '-S', SOCK, 'kill-server'])
+    own_home.kill_server(SOCK)
     sys.exit(1)
 
 
@@ -161,7 +161,7 @@ if '"compact":{"asked":null}' not in journal or '"weighed":{"agent":0,"dropped":
 if '"cut":' in journal or 'nothing to drop' in '\n'.join(screen()):
     fail('a cut that nobody asked for and that drops nothing must be silent')
 print('ok   a compaction was asked for after the turn, and with nothing to drop nothing was cut')
-tmux('kill-server')
+own_home.kill_server(SOCK)
 start('two')
 wait_for('changed since this session last ran')
 tmux('send-keys', '-l', 'What is a plover?')
@@ -176,4 +176,4 @@ row = told(REQUESTS[2])
 if 'slow test' not in row or 'flaky' in REQUESTS[2][1]:
     fail('the resumed session was not given the file as it is now')
 print('ok   the resumed session has the new text and says it changed')
-subprocess.call(['tmux', '-S', SOCK, 'kill-server'])
+own_home.kill_server(SOCK)

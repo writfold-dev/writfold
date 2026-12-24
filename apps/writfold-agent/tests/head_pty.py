@@ -119,7 +119,7 @@ def screen():
 def fail(what):
     print('FAIL:', what)
     print('\n'.join(screen()))
-    subprocess.call(['tmux', '-S', SOCK, 'kill-server'])
+    own_home.kill_server(SOCK)
     sys.exit(1)
 
 
@@ -178,5 +178,5 @@ for bad in (b'\x1b]0;PWNED', b'\x1b[35m', '\u202e'.encode(), '\ufdd0'.encode(), 
 if b'PWNED' not in painted:
     fail('the bytes were not drawn as text either')
 print('ok   no byte of the command or its output is one the terminal acts on')
-subprocess.call(['tmux', '-S', SOCK, 'kill-server'])
+own_home.kill_server(SOCK)
 print('head: all ok')

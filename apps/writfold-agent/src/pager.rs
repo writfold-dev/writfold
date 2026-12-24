@@ -112,13 +112,13 @@ impl Pager {
         }
         let from = top.saturating_add(1).min(end);
         let words = format!("{what} · rows {from}–{end} of {total}");
-        let status = match copying {
-            Some(copying) => {
-                let hints = status::hints(status::Held::Pager);
-                status::copy_row(copying, ("", Some(&words)), &hints, room)
-            }
-            None => status::paged(&words, room),
-        };
+        let place = [
+            words,
+            format!("rows {from}–{end} of {total}"),
+            format!("{from}–{end} of {total}"),
+        ];
+        let keys = status::hints(status::Held::Pager);
+        let status = status::screen_row((&keys, &[]), &place, copying, room);
         inline::row(&mut out, &status, theme);
         out.push_str(END);
         out
@@ -247,10 +247,10 @@ mod tests {
     }
 
     /// A golden frame of the pager with a selection, at 100 and 60 columns:
-    /// the cells reversed, and how the copy went before the row count. A
+    /// the cells reversed, and how the copy went where the row count was. A
     /// view that followed the end stays put until the selection is gone.
     #[test]
-    fn a_selection_in_the_pager_is_drawn_and_said_before_the_row_count() {
+    fn a_selection_in_the_pager_is_drawn_and_said_where_the_row_count_was() {
         let theme = Theme::new(crate::theme::Depth::None, false);
         for width in [100, 60] {
             let room = Room { width, ..ROOM };
@@ -269,8 +269,11 @@ mod tests {
                 out.contains("row 7\x1b[0m\x1b[1G\x1b[7mrow 7\x1b[0m"),
                 "{out:?}"
             );
-            let said = "✓ copied 2 lines, 6 characters · output · rows 7–9 of 12";
-            assert!(out.contains(said), "{out:?}");
+            // The copy has the place of the row count until a key, as on the
+            // status line, and `esc` stays first.
+            assert!(out.contains("✓ copied 2 lines"), "{out:?}");
+            assert!(out.contains("esc back"), "{out:?}");
+            assert!(!out.contains("of 12"), "{out:?}");
             assert!(pager.unpick());
             let out = pager.screen(("output", rows(12), None), (room, 4), &theme);
             assert!(out.contains("rows 10–12 of 12"), "{out:?}");

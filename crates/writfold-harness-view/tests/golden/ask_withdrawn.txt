@@ -29,8 +29,8 @@ F|│  ❯ 1  [ ] The changelog  an entry under Fixed
  :fffaadddddddSSSSSdddddddddddddddddddddddd
  |│
  :f
- |╰─ ←→ request · ↑↓ move · space tick · o other · esc dismiss
- :fffddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
+ |╰─ esc dismiss      ←→ request   ↑↓ move   space tick   o other
+ :fff   dddddddd        dddddddd     ddddd        ddddd    dddddd
 == pager (2 rows)
 B|❯ push it
  :ddSSSSSSS
@@ -69,8 +69,8 @@ F|│  ❯ 1  [ ] The changelog  an entry under Fixed
  :fffaadddddddSSSSSdddddddddddddddddddddddd
  |│
  :f
- |╰─ ←→ request · ↑↓ move · space tick · o other · esc dismiss
- :fffddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
+ |╰─ esc dismiss      ←→ request   ↑↓ move   space tick
+ :fff   dddddddd        dddddddd     ddddd        ddddd
 == pager (2 rows)
 B|❯ push it
  :ddSSSSSSS
@@ -107,8 +107,8 @@ F||  > 1  [ ] The changelog  an entry under Fixed
  :fffaadddddddSSSSSdddddddddddddddddddddddd
  ||
  :f
- |+- left/right request - up/down move - space tick - o other - esc dismiss
- :fffdddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
+ |+- esc dismiss      left/right request   up/down move   space tick   o other
+ :fff   dddddddd                dddddddd          ddddd        ddddd    dddddd
 == pager (2 rows)
 B|> push it
  :ddSSSSSSS

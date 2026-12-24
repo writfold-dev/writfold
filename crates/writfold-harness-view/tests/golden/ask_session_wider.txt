@@ -35,8 +35,8 @@ F|│  ❯ 4  [x] This command  starts with `git push origin`, with the same rea
  :fffaadddaaaaSSSSSSSSSSSSSS
  |│
  :f
- |╰─ ↑↓ move · space untick · [ ] change the words · enter unticks · y yes · n no · o other · esc no
- :fffddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
+ |╰─ esc no           enter unticks   ↑↓ move   space untick   [ ] change the words   y yes   n no
+ :fff   ddd                dddddddd     ddddd        ddddddd      ddddddddddddddddd    dddd    ddd
 == replies (1 rows)
  |request 1: Session, 3 words, said None, chose None
 == pager (2 rows)
@@ -87,8 +87,8 @@ F|│  ❯ 4  [x] This command  starts with `git push origin`,
  :fff
  |│
  :f
- |╰─ ↑↓ move · space untick · [ ] change the words
- :fffddddddddddddddddddddddddddddddddddddddddddddd
+ |╰─ esc no           enter unticks   ↑↓ move   space untick
+ :fff   ddd                dddddddd     ddddd        ddddddd
 == replies (1 rows)
  |request 1: Session, 3 words, said None, chose None
 == pager (2 rows)
@@ -133,8 +133,8 @@ F||  > 4  [x] This command  starts with `git push origin`, with the same reach
  :fffaadddaaaaSSSSSSSSSSSSSS
  ||
  :f
- |+- up/down move - space untick - [ ] change the words - enter unticks - y yes - n no - o other
- :fffddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
+ |+- esc no           enter unticks   up/down move   space untick   [ ] change the words   y yes
+ :fff   ddd                dddddddd          ddddd        ddddddd      ddddddddddddddddd    dddd
 == replies (1 rows)
  |request 1: Session, 3 words, said None, chose None
 == pager (2 rows)

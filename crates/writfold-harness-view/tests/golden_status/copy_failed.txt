@@ -118,3 +118,19 @@
  :  gggg     SSSSSSSSSSSSS               ddddddd       ddddd
  |  x not copied: no clipboard program
  :ffbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
+######## 119x12
+== status (1 rows)
+ |  ✗ not copied: no clipboard program · shift+drag selects in the terminal
+ :ffbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbddddddddddddddddddddddddddddddddddddd
+######## 80x12
+== status (1 rows)
+ |  ✗ not copied: no clipboard program · shift+drag selects in the terminal
+ :ffbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbddddddddddddddddddddddddddddddddddddd
+######## 48x12
+== status (1 rows)
+ |  ✗ not copied: no clipboard program
+ :ffbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
+######## 80x12 ascii
+== status (1 rows)
+ |  x not copied: no clipboard program - shift+drag selects in the terminal
+ :ffbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbddddddddddddddddddddddddddddddddddddd

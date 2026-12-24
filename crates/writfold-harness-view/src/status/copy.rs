@@ -1,7 +1,6 @@
 //! What the status box says of a selection and of its copy (#953). `copied`
 //! is said only of a clipboard program that took the text; a terminal does
 //! not answer, so what it was asked to take is `sent`.
-use super::{Hint, cells_of, with_hints};
 use crate::{
     decide,
     layout::{self, Room},
@@ -74,15 +73,14 @@ impl Copying {
     }
 }
 
+fn cells_of(text: &str, room: Room) -> usize {
+    text.chars().map(room.measure).sum()
+}
+
 /// The row: `lead`, the word, then as many whole parts as fit. `then` is what
 /// the row says when nothing is selected (a pager's row count): it comes
 /// before the hints, and `with …` gives way to it.
-pub fn copy_row(
-    copying: &Copying,
-    (lead, then): (&str, Option<&str>),
-    hints: &[Hint],
-    room: Room,
-) -> Line {
+pub fn copy_row(copying: &Copying, (lead, then): (&str, Option<&str>), room: Room) -> Line {
     let (tone, word) = copying.word();
     let mut line = Line::new(Tone::Faint, lead);
     line.push(tone, &word);
@@ -103,7 +101,7 @@ pub fn copy_row(
         line.push(Tone::Dim, &part);
         used = used.saturating_add(need);
     }
-    with_hints(layout::fit_line(line, room), hints, room)
+    layout::fit_line(line, room)
 }
 
 #[cfg(test)]

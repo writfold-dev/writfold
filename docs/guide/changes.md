@@ -19,6 +19,8 @@ A line marked **fix** changed an answer that was wrong; anything depending on th
 - **The row after a choice names what changed first and the effort always**, `default` too: `effort high · gpt-6.3-astra · from the next request`. A choice that changes nothing writes no row.
 - **fix: `/model ID` for the model in use keeps its effort.** It reset it to the default without a word, and so did Enter twice on the model in use.
 - **The status box is three rows in three columns.** Where you are on the left, the mode and the model in the middle, what is left of your limit and of the context on the right; the keys and one place for news on the last row. It no longer repeats the running command, what the session is doing, the count of agents or the session's ID, and the context is said as what is left before a cut. The line that closes a turn says how it ended ([#1380](https://github.com/writfold-dev/writfold/issues/1380)).
+- **A short terminal has a status line of one row**: with fewer than 14 rows it is the mode, the keys and one place for news, so the transcript keeps its room.
+- **The rows of keys under a pager, under `/usage` and on a box are laid out as the status line's**: `esc` first, no dots, and which rows show at the right end. The pager's is `esc back` now; `q` and `Ctrl+O` still close it, as `/help` says.
 
 ## v0.6.0-dev.91.1
 

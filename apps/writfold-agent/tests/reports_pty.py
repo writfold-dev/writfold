@@ -92,7 +92,7 @@ def screen():
 def fail(what):
     print('FAIL:', what)
     print(screen())
-    subprocess.call(['tmux', '-S', SOCK, 'kill-server'])
+    own_home.kill_server(SOCK)
     sys.exit(1)
 
 
@@ -340,7 +340,7 @@ tmux('send-keys', 'C-c')
 time.sleep(0.4)
 tmux('send-keys', 'C-c')
 until('exit=')
-tmux('kill-server')
+own_home.kill_server(SOCK)
 tmux('new-session', '-d', '-x', '110', '-y', '60', '-c', KB, 'sh', '-c',
      command + '; echo "exit=$?"; sleep 120')
 until('report draft', 240)
@@ -352,7 +352,7 @@ if len(calls('list')) != searched or 'draft' not in state(refused):
     fail(f'a refused send reached gh: {state(refused)}')
 if REQUESTS:
     fail(f'a model request was made: {REQUESTS}')
-subprocess.call(['tmux', '-S', SOCK, 'kill-server'])
+own_home.kill_server(SOCK)
 print('ok   a guard rule refuses the send before anything leaves')
 if os.path.exists(f'{TRACKER}/leaked'):
     fail('gh was given GH_HOST or GH_REPO')
@@ -415,13 +415,13 @@ if 'Yes, post this report' in screen().split(f'Report(send {hit})')[-1]:
     fail('a hit kept the first option')
 if len(open(f'{TRACKER}/calls').read().splitlines()) != asked or 'draft' not in state(hit):
     fail(f'a draft the list held back reached gh: {state(hit)}')
-tmux('kill-server')
+own_home.kill_server(SOCK)
 print('ok   held: a hit waits, the box offers no post and gh is not run, the list broken since')
 tmux('new-session', '-d', '-x', '110', '-y', '60', '-c', KB, 'sh', '-c',
      f'{command} --session s-broken; echo "exit=$?"; sleep 120')
 until('report-deny.toml', 240)
 until('exit=')
-tmux('kill-server')
+own_home.kill_server(SOCK)
 print('ok   a session does not start over a list that cannot be read')
 put(f"{os.environ['HOME']}/.config/writfold/report-deny.toml",
     'schema = "writfold-deny/1"\naudience = "report"\nrules = ["codename: bluefin"]\n')
@@ -433,5 +433,5 @@ until('reports are off')
 time.sleep(1.5)
 if len(calls('create')) != made + 1 or 'draft' not in state(off):
     fail(state(off))
-subprocess.call(['tmux', '-S', SOCK, 'kill-server'])
+own_home.kill_server(SOCK)
 print('ok   off: nothing is posted, and the box says so')

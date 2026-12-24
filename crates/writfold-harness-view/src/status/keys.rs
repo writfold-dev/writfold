@@ -2,59 +2,74 @@
 //! cells, the key in the terminal's own colour and what it does dim. A key
 //! shows whole or not at all.
 use super::{
-    Held, Hint, Pressed,
+    Hint, Pressed,
     cells::{self, Columns},
     row::{Row, cells as wide, cut},
 };
 use crate::{layout::Room, line::Tone, picker::Key};
 
-/// The order the keys leave in where they do not all fit. At the prompt
-/// `ctrl+o output` goes first, then `↓ agents`, then `shift+tab mode`;
-/// elsewhere from the right. `esc` never goes.
-fn leaving(held: Held, hints: &[&Hint]) -> Vec<usize> {
-    let esc = |hint: &Hint| hint.pressed.contains(&Pressed::Interrupt) || hint.keys == "esc";
-    let all = (0..hints.len()).rev();
-    if !matches!(held, Held::Prompt { .. }) {
-        return all
-            .filter(|at| hints.get(*at).is_some_and(|h| !esc(h)))
-            .collect();
-    }
-    let order = [
-        Pressed::Output,
-        Pressed::Pick(Key::Down),
-        Pressed::Mode,
-        Pressed::Newline,
-        Pressed::Clear,
-    ];
-    (order.iter())
+/// The keys that go first at the prompt, in this order, where they do not
+/// all fit: `ctrl+o output`, then `↓ agents`, then `shift+tab mode`.
+pub(super) const PROMPT: [Pressed; 5] = [
+    Pressed::Output,
+    Pressed::Pick(Key::Down),
+    Pressed::Mode,
+    Pressed::Newline,
+    Pressed::Clear,
+];
+
+/// The order the keys leave in: those of `first`, then the rest from the
+/// right. `esc` never goes.
+fn leaving(first: &[Pressed], hints: &[&Hint]) -> Vec<usize> {
+    let esc =
+        |hint: &Hint| hint.pressed.contains(&Pressed::Interrupt) || hint.keys.starts_with("esc");
+    let mut order: Vec<usize> = (first.iter())
         .filter_map(|pressed| hints.iter().position(|h| h.pressed.contains(pressed)))
-        .collect()
+        .collect();
+    let rest = (0..hints.len()).rev();
+    let rest = rest.filter(|at| hints.get(*at).is_some_and(|h| !esc(h)) && !order.contains(at));
+    let rest: Vec<usize> = rest.collect();
+    order.extend(rest);
+    order
 }
 
-/// The keys of `held` from `at`, as many as end before `end`.
+/// A key as the terminal can show it: a terminal without UTF-8 has no one
+/// cell for the two arrows.
+fn written(hint: &Hint, room: Room) -> String {
+    match (room.measure)('→') {
+        1 => hint.keys.to_owned(),
+        _ => hint.keys.replace("←→", "left/right"),
+    }
+}
+
+/// `hints` from `at`, as many as end before `end`; those of `first` leave
+/// first.
 pub(super) fn draw(
     row: &mut Row,
-    held: Held,
     hints: &[Hint],
+    first: &[Pressed],
     (at, end): (usize, usize),
     room: Room,
 ) {
     let hints: Vec<&Hint> = hints.iter().filter(|hint| !hint.keys.is_empty()).collect();
-    let widths: Vec<usize> = (hints.iter().enumerate())
-        .map(|(index, hint)| {
-            let cells = wide(&hint.text(), room.measure);
-            match index == 0 && hint.keys.starts_with("esc") {
+    let shown: Vec<String> = hints.iter().map(|hint| written(hint, room)).collect();
+    let widths: Vec<usize> = (hints.iter().zip(&shown).enumerate())
+        .map(|(index, (hint, keys))| {
+            let cells = wide(keys, room.measure)
+                .saturating_add(1)
+                .saturating_add(wide(hint.does, room.measure));
+            match index == 0 && keys.starts_with("esc") {
                 true => cells.max(cells::ESC),
                 false => cells,
             }
         })
         .collect();
-    let keep = cells::keys(&widths, &leaving(held, &hints), end.saturating_sub(at));
+    let keep = cells::keys(&widths, &leaving(first, &hints), end.saturating_sub(at));
     let mut column = at;
-    for ((hint, width), keep) in hints.iter().zip(&widths).zip(keep) {
+    for (((hint, keys), width), keep) in hints.iter().zip(&shown).zip(&widths).zip(keep) {
         if keep {
             row.to(column);
-            row.push(Tone::Plain, hint.keys);
+            row.push(Tone::Plain, keys);
             row.push(Tone::Dim, &format!(" {}", hint.does));
             column = column.saturating_add(*width).saturating_add(cells::KEY_GAP);
         }

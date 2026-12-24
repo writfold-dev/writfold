@@ -118,3 +118,19 @@
  :  gggg     SSSSSSSSSSSSS               ddddddd       ddddd
  |  esc drop it                          selecting 3 lines
  :     dddddddd                          aaaaaaaaaaaaaaaaa
+######## 119x12
+== status (1 rows)
+ |  auto     esc drop it                                                                selecting 3 lines
+ :  gggg        dddddddd                                                                aaaaaaaaaaaaaaaaa
+######## 80x12
+== status (1 rows)
+ |  auto     esc drop it                                     selecting 3 lines
+ :  gggg        dddddddd                                     aaaaaaaaaaaaaaaaa
+######## 48x12
+== status (1 rows)
+ |  auto                     selecting 3 lines
+ :  gggg                     aaaaaaaaaaaaaaaaa
+######## 80x12 ascii
+== status (1 rows)
+ |  auto     esc drop it                                     selecting 3 lines
+ :  gggg        dddddddd                                     aaaaaaaaaaaaaaaaa

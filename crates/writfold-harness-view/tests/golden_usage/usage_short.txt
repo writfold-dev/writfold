@@ -14,7 +14,7 @@
   build        3 of 20         9.1k        2.0k (22%)           410
   ─────────────────────────────────────────────────────────────────
   reported          34       270.5k      215.3k (80%)         13.1k
-usage · session · rows 1–13 of 16 · ← → tab · ↑↓ scroll · esc or q back
+  esc back         ←→ tab   ↑↓ scroll   pgup pgdn a page                        rows 1–13 of 16
 ######## 100x16
   Usage       Overview   ❯ Session     Models                   gpt-6.3-astra · Using ChatGPT plan
 ────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -31,7 +31,7 @@ usage · session · rows 1–13 of 16 · ← → tab · ↑↓ scroll · esc or 
   ─────────────────────────────────────────────────────────────────
   reported          34       270.5k      215.3k (80%)         13.1k
 
-usage · session · rows 2–14 of 16 · ← → tab · ↑↓ scroll · esc or q back
+  esc back         ←→ tab   ↑↓ scroll   pgup pgdn a page                        rows 2–14 of 16
 ######## 100x16
   Usage       Overview   ❯ Session     Models                   gpt-6.3-astra · Using ChatGPT plan
 ────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -48,7 +48,7 @@ usage · session · rows 2–14 of 16 · ← → tab · ↑↓ scroll · esc or 
 
   Sign-in
   OpenAI · Using ChatGPT plan · see and limit its use at https://chatgpt.com/settings/usage
-usage · session · rows 4–16 of 16 · ← → tab · ↑↓ scroll · esc or q back
+  esc back         ←→ tab   ↑↓ scroll   pgup pgdn a page                        rows 4–16 of 16
 ######## 44x16
   Usage     Overview ❯ Session   Models
 ────────────────────────────────────────────
@@ -65,4 +65,4 @@ usage · session · rows 4–16 of 16 · ← → tab · ↑↓ scroll · esc or 
   docs         4 of 20     18.0k      700
   build        3 of 20      9.1k      410
   ───────────────────────────────────────
-rows 2–14 of 19 · esc or q back
+  esc back              rows 2–14 of 19

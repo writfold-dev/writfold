@@ -110,7 +110,7 @@ def screen():
 def fail(what):
     print('FAIL:', what)
     print('\n'.join(screen()))
-    subprocess.call(['tmux', '-S', SOCK, 'kill-server'])
+    own_home.kill_server(SOCK)
     sys.exit(1)
 
 
@@ -335,7 +335,7 @@ print('ok   the input only grows')
 tmux('send-keys', 'C-c')
 tmux('send-keys', 'C-c')
 wait('it leaves', shows('exit=0'))
-subprocess.call(['tmux', '-S', SOCK, 'kill-server'])
+own_home.kill_server(SOCK)
 time.sleep(0.5)
 put(f'{KB}/src/net/retry.rs', 'pub const RETRY_GONE: u8 = 5;\n')
 live = told(REQUESTS[-1][1])
@@ -405,7 +405,7 @@ if any(code in before for code in HOST) or not any(code in after for code in HOS
 if any('path goes' in row for row in screen()[-6:]):
     fail('the count stays after the prompt went')
 
-subprocess.call(['tmux', '-S', SOCK, 'kill-server'])
+own_home.kill_server(SOCK)
 time.sleep(0.5)
 
 # With no colour the count is the sign, and the path is not marked.
@@ -416,7 +416,7 @@ tmux('send-keys', 'Enter')
 wait('the count is drawn with no colour', shows('1 path goes with it'))
 if toned('@src/net/retry.rs')[-1:] != [False]:
     fail('a path is coloured under NO_COLOR')
-subprocess.call(['tmux', '-S', SOCK, 'kill-server'])
+own_home.kill_server(SOCK)
 time.sleep(0.5)
 
 # A path too long for the row loses its front at a `/`; in ASCII what stands
@@ -437,5 +437,5 @@ for env, dots in (('', '…'), ('WRITFOLD_ASCII=1', '...')):
     print(status)
     if env and not ('1 path goes with it' in status and status.isascii()):
         fail('the ASCII status box does not count the path')
-    subprocess.call(['tmux', '-S', SOCK, 'kill-server'])
+    own_home.kill_server(SOCK)
     time.sleep(0.5)

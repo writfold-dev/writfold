@@ -12,7 +12,7 @@
 
   Today       7 requests  2.2M tokens
 
-rows 1–11 of 37 · esc or q back
+  esc back         ←→ tab   ↑↓ scroll   r asks again        rows 1–11 of 37
 ######## 60x14
   Usage     ❯ Overview     Session     Models
 ────────────────────────────────────────────────────────────
@@ -27,7 +27,7 @@ rows 1–11 of 37 · esc or q back
 
   Today       7 requests  2.2M tokens
 
-rows 1–11 of 37 · esc or q back
+  esc back         ←→ tab   ↑↓ scroll   rows 1–11 of 37
 ######## 80x14
   Usage     ❯ Overview     Session     Models                    gpt-6.3-astra
 ────────────────────────────────────────────────────────────────────────────────
@@ -42,7 +42,7 @@ rows 1–11 of 37 · esc or q back
   Today       7 requests  2.2M tokens
 
   Activity         2 weeks to 22 Dec 2026 · tokens the provider reported, by day
-rows 1–11 of 36 · esc or q back
+  esc back         ←→ tab   ↑↓ scroll   r asks again        rows 1–11 of 36
 ######## 60x14
   Usage     ❯ Overview     Session     Models
 ────────────────────────────────────────────────────────────
@@ -57,7 +57,7 @@ rows 1–11 of 36 · esc or q back
 
   Today       7 requests  2.2M tokens
 
-rows 1–11 of 37 · esc or q back
+  esc back         ←→ tab   ↑↓ scroll   rows 1–11 of 37
 ######## 80x14
   Usage     ❯ Overview     Session     Models                    gpt-6.3-astra
 ────────────────────────────────────────────────────────────────────────────────
@@ -72,7 +72,7 @@ rows 1–11 of 37 · esc or q back
   Today       7 requests  2.2M tokens
 
   Activity         2 weeks to 22 Dec 2026 · tokens the provider reported, by day
-rows 1–11 of 36 · esc or q back
+  esc back         ←→ tab   ↑↓ scroll   r asks again        rows 1–11 of 36
 ######## 60x14
   Usage     ❯ Overview     Session     Models
 ────────────────────────────────────────────────────────────
@@ -87,7 +87,7 @@ rows 1–11 of 36 · esc or q back
   Today       7 requests  2.2M tokens
 
   Activity            2 weeks to 22 Dec 2026 · tokens by day
-rows 1–11 of 36 · esc or q back
+  esc back         ←→ tab   ↑↓ scroll   rows 1–11 of 36
 ######## 80x14
   Usage     ❯ Overview     Session     Models                    gpt-6.3-astra
 ────────────────────────────────────────────────────────────────────────────────
@@ -102,7 +102,7 @@ rows 1–11 of 36 · esc or q back
 
   Activity         2 weeks to 22 Dec 2026 · tokens the provider reported, by day
         Dec
-rows 1–11 of 35 · esc or q back
+  esc back         ←→ tab   ↑↓ scroll   r asks again        rows 1–11 of 35
 ######## 60x14
   Usage     ❯ Overview     Session     Models
 ────────────────────────────────────────────────────────────
@@ -117,7 +117,7 @@ rows 1–11 of 35 · esc or q back
 
   Activity            2 weeks to 22 Dec 2026 · tokens by day
         Dec
-rows 1–11 of 35 · esc or q back
+  esc back         ←→ tab   ↑↓ scroll   rows 1–11 of 35
 ######## 80x14
   Usage     ❯ Overview     Session     Models                    gpt-6.3-astra
 ────────────────────────────────────────────────────────────────────────────────
@@ -132,7 +132,7 @@ rows 1–11 of 35 · esc or q back
   Activity         2 weeks to 22 Dec 2026 · tokens the provider reported, by day
         Dec
   Mon     ■
-rows 1–11 of 34 · esc or q back
+  esc back         ←→ tab   ↑↓ scroll   r asks again        rows 1–11 of 34
 ######## 60x14
   Usage     ❯ Overview     Session     Models
 ────────────────────────────────────────────────────────────
@@ -147,4 +147,4 @@ rows 1–11 of 34 · esc or q back
   Activity            2 weeks to 22 Dec 2026 · tokens by day
         Dec
   Mon     ■
-rows 1–11 of 34 · esc or q back
+  esc back         ←→ tab   ↑↓ scroll   rows 1–11 of 34
