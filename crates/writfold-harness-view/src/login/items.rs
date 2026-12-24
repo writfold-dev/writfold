@@ -32,16 +32,33 @@ fn column<'a>(words: impl Iterator<Item = &'a str>, room: Room) -> usize {
 pub(super) fn rows(page: &Page, focus: usize, room: Room) -> Vec<(Line, Option<usize>)> {
     let names = page.items.iter().filter_map(|item| match item {
         Item::Provider(one) => Some(one.name.as_str()),
-        _ => None,
+        Item::Gap
+        | Item::Text(..)
+        | Item::Link(_)
+        | Item::Masked { .. }
+        | Item::Choice { .. }
+        | Item::Models(..)
+        | Item::Window { .. } => None,
     });
     let labels = page.items.iter().filter_map(|item| match item {
         Item::Choice { label, .. } => Some(label.as_str()),
-        _ => None,
+        Item::Gap
+        | Item::Text(..)
+        | Item::Link(_)
+        | Item::Masked { .. }
+        | Item::Provider(_)
+        | Item::Models(..)
+        | Item::Window { .. } => None,
     });
     let facts = page.items.iter().filter_map(|item| match item {
         Item::Window { label, .. } => Some(label.as_str()),
         Item::Models(..) => Some("models"),
-        _ => None,
+        Item::Gap
+        | Item::Text(..)
+        | Item::Link(_)
+        | Item::Masked { .. }
+        | Item::Choice { .. }
+        | Item::Provider(_) => None,
     });
     let widths = (
         column(names, room).max(13),
@@ -206,7 +223,8 @@ fn provider(one: &Provider, focused: bool, name: usize, room: Room) -> [Line; 2]
             .saturating_add(cells(&said, room))
             .saturating_add(MARGIN);
         if taken < room.width {
-            top.push(Tone::Plain, &spaces(room.width - taken));
+            // `taken` is below the width here: nothing saturates.
+            top.push(Tone::Plain, &spaces(room.width.saturating_sub(taken)));
             top.push(Tone::Dim, &format!("{window} "));
             top.push(share_tone(*left), &format!("{left}% left"));
         }

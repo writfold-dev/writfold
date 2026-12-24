@@ -85,7 +85,19 @@ impl Offer {
                 self.reading.typing = true;
                 self.reading.focus = Some(1);
             }
-            _ => {}
+            // These neither start nor end typed words.
+            Key::Yes
+            | Key::No
+            | Key::Digit(_)
+            | Key::Enter
+            | Key::Left
+            | Key::Right
+            | Key::Next
+            | Key::Prev
+            | Key::Esc
+            | Key::Other
+            | Key::Shorter
+            | Key::Longer => {}
         }
         match key {
             Key::Enter => return self.chosen(self.at()),
