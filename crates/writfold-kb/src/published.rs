@@ -8,10 +8,11 @@
 //! One `status --porcelain=v2 --branch` spawn, local refs only: nothing is
 //! fetched, so "on the upstream" means as last fetched or pushed. Files Git
 //! ignores and stashes are declared out of the universe.
-use crate::workspace::{CANCELLED, GitTool, Repo, budgets};
+use crate::look::Look;
+use crate::workspace::{GitTool, Repo};
 use writfold_core::guard::Fact;
 use writfold_core::guard::require::{Upstream, published_fact};
-use writfold_runtime::git::{KbStatus, kb_status};
+use writfold_runtime::git::KbStatus;
 
 /// What the clone holds that may be on no other machine.
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -44,14 +45,12 @@ impl Publication {
 }
 
 /// Read the clone's publication state; any failure reads as unreadable.
-pub fn read(repo: &Repo) -> Publication {
+pub(crate) fn read(repo: &Repo, look: &Look) -> Publication {
     let Ok(tool) = GitTool::locate() else {
         return Publication::unreadable();
     };
-    let status = tool.admit().ok().and_then(|git| {
-        let budgets = budgets().ok()?;
-        kb_status(&git, repo.reads(), repo.pathspec(), budgets, &CANCELLED).ok()
-    });
+    let status =
+        (tool.admit().ok()).and_then(|git| look.status(&git, repo.reads(), repo.pathspec()).ok());
     status.map_or_else(Publication::unreadable, |s| of_status(&s, &repo.prefix))
 }
 

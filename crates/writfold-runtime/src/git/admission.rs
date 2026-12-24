@@ -36,13 +36,7 @@ impl<'a> GitExecutable<'a> {
         if &opened.revision(byte_limit)? != expected_digest {
             return Err(GitError::ExecutableMismatch);
         }
-        // Scripts cannot preserve the descriptor pin through their interpreter.
-        let mut header = [0_u8; 4];
-        if opened.read_prefix(&mut header)? != header.len() || header != *b"\x7fELF" {
-            return Err(GitError::UnsupportedProfile(
-                "ELF native executable required",
-            ));
-        }
+        native(&opened)?;
         Ok(Self { opened, supervisor })
     }
 
@@ -61,6 +55,40 @@ impl<'a> GitExecutable<'a> {
         Ok(opened.revision(byte_limit)?)
     }
 
+    /// An executable admitted once for a process (#1228): opened, its header
+    /// checked and all its bytes read and hashed in that one look, which is
+    /// what a process that only compares the digest with its own would do
+    /// twice with [`Self::observe`] and [`Self::admit`]. [`Self::again`]
+    /// hands the same descriptor to each user.
+    pub fn observed(
+        file: &'a PinnedFile,
+        byte_limit: ByteCount,
+        supervisor: &'a ProcessSupervisor,
+    ) -> Result<Self, GitError> {
+        supervisor.ensure_current()?;
+        let opened = file.open_read()?;
+        opened.check_unchanged()?;
+        if opened.size() > byte_limit.get() {
+            return Err(GitError::Budget {
+                stream: "executable",
+                limit: byte_limit.get(),
+            });
+        }
+        opened.revision(byte_limit)?;
+        native(&opened)?;
+        Ok(Self { opened, supervisor })
+    }
+
+    /// The same opened file, once more: refused when it, or what its name
+    /// holds, has changed since it was opened.
+    pub fn again(&self) -> Result<Self, GitError> {
+        self.supervisor.ensure_current()?;
+        Ok(Self {
+            opened: self.opened.duplicate()?,
+            supervisor: self.supervisor,
+        })
+    }
+
     pub(crate) fn path(&self) -> Result<PathBuf, GitError> {
         self.opened.check_unchanged()?;
         Ok(descriptor_path(self.opened.descriptor()))
@@ -69,6 +97,17 @@ impl<'a> GitExecutable<'a> {
     pub(crate) fn supervisor(&self) -> &ProcessSupervisor {
         self.supervisor
     }
+}
+
+/// Scripts cannot preserve the descriptor pin through their interpreter.
+fn native(opened: &OpenedFile<'_>) -> Result<(), GitError> {
+    let mut header = [0_u8; 4];
+    if opened.read_prefix(&mut header)? != header.len() || header != *b"\x7fELF" {
+        return Err(GitError::UnsupportedProfile(
+            "ELF native executable required",
+        ));
+    }
+    Ok(())
 }
 
 /// The actual standalone Git metadata directory (bare directory or `.git`).

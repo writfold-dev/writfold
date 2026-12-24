@@ -258,7 +258,7 @@ fn startup_parts(
     // spawn under the Git budget, read before the brief, so it is skipped
     // rather than delaying anything when Git is slow.
     if let Some(repo) = ws.repo.as_ref() {
-        let found = crate::published::read(repo);
+        let found = crate::published::read(repo, &ws.look);
         if let Some(line) = crate::published::line(&found, crate::published::has_remote(repo)) {
             parts.push((Part::Behind, line));
         }

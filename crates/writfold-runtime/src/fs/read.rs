@@ -71,6 +71,17 @@ impl PinnedFile {
 }
 
 impl OpenedFile<'_> {
+    /// The same open file through a descriptor of its own, unchanged.
+    pub(crate) fn duplicate(&self) -> Result<Self, FsError> {
+        self.ensure_unchanged()?;
+        Ok(Self {
+            target: self.target,
+            descriptor: rustix::io::fcntl_dupfd_cloexec(&self.descriptor, 0)
+                .map_err(FsError::from)?,
+            stamp: self.stamp,
+        })
+    }
+
     pub(crate) fn descriptor(&self) -> &OwnedFd {
         &self.descriptor
     }

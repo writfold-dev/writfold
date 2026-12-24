@@ -46,6 +46,7 @@ pub fn run(
         repo: None,
         seat: crate::seat::Seat::default(),
         hook: ws.hook,
+        look: crate::look::Look::default(),
     };
     let mut session = Session::open(&at_ws, None, false, now)?;
     // The scratch walk sees regular files only. Index the links as unreadable

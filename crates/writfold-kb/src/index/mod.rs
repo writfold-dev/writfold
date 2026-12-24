@@ -31,7 +31,7 @@ pub(crate) use open::{Building, building};
 use rusqlite::Connection;
 use sha2::{Digest, Sha256};
 use std::path::{Path, PathBuf};
-use writfold_runtime::git::{GitExecutable, kb_ls_files, kb_ls_ignored, kb_status};
+use writfold_runtime::git::{GitExecutable, KbStatus, kb_ls_files, kb_ls_ignored};
 
 /// The observed snapshot: HEAD (if any), the number of dirty KB inputs, and
 /// a digest binding both (the index pin and the cursor binding).
@@ -109,9 +109,24 @@ fn unpinned() -> Pin {
     }
 }
 
-/// HEAD and the digest of every dirty KB input, from one `status` spawn.
+/// HEAD and the digest of every dirty KB input, from one `status` spawn,
+/// asked now: what a recheck observes.
 pub fn observe(ws: &Workspace, repo: &Repo, git: &GitExecutable<'_>) -> Result<Snapshot> {
-    let status = kb_status(git, repo.reads(), repo.pathspec(), budgets()?, &CANCELLED)?;
+    let status = ws.look.asked(git, repo.reads(), repo.pathspec())?;
+    Ok(snapshot_of(ws, repo, status))
+}
+
+/// The observation a command starts from: the one it has already made, when
+/// it only reads ([`crate::look`]), else [`observe`].
+pub(crate) fn first_look(ws: &Workspace, repo: &Repo, git: &GitExecutable<'_>) -> Result<Snapshot> {
+    if let Some(seen) = ws.look.snapshot(repo.reads(), repo.pathspec()) {
+        return Ok(seen);
+    }
+    let status = ws.look.status(git, repo.reads(), repo.pathspec())?;
+    Ok(snapshot_of(ws, repo, status))
+}
+
+fn snapshot_of(ws: &Workspace, repo: &Repo, status: KbStatus) -> Snapshot {
     let mut dirty = Vec::new();
     for entry in &status.dirty {
         let Some(path) = entry.path.strip_prefix(repo.prefix.as_str()) else {
@@ -134,7 +149,9 @@ pub fn observe(ws: &Workspace, repo: &Repo, git: &GitExecutable<'_>) -> Result<S
         dirty: dirty.len(),
         digest: hex(&Sha256::digest(material.as_bytes())),
     };
-    Ok(Snapshot { pin, dirty })
+    let snapshot = Snapshot { pin, dirty };
+    ws.look.derived(repo.reads(), repo.pathspec(), &snapshot);
+    snapshot
 }
 
 /// The bytes the pin digest covers: HEAD, then each dirty input.

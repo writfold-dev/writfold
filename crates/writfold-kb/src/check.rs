@@ -12,6 +12,7 @@
 use crate::emit::{Answer, Frame, More, Output, Row};
 use crate::error::Result;
 use crate::gate::GateVerb;
+use crate::look::Look;
 use crate::session::Session;
 use crate::workspace::{GitTool, Workspace};
 use crate::{Request, Verb, runs};
@@ -86,9 +87,9 @@ fn parts(ws: &Workspace, request: &Request, scope: Option<&str>) -> Vec<Part> {
         cached: false,
     };
     let mut parts = vec![
-        sub(request, "stale", stale_command(scope), stale),
+        sub((request, &ws.look), "stale", stale_command(scope), stale),
         sub(
-            request,
+            (request, &ws.look),
             "index",
             "writfold kb index check".into(),
             Verb::IndexCheck,
@@ -97,7 +98,7 @@ fn parts(ws: &Workspace, request: &Request, scope: Option<&str>) -> Vec<Part> {
     let current = runs::current_in(ws);
     parts.push(match current {
         Some(run) => sub(
-            request,
+            (request, &ws.look),
             "gates",
             format!("writfold kb gate status --run {run}"),
             Verb::Gate(GateVerb::Status {
@@ -120,16 +121,21 @@ fn parts(ws: &Workspace, request: &Request, scope: Option<&str>) -> Vec<Part> {
         deny_warnings: false,
         records: false,
     };
-    parts.push(sub(request, "definitions", "writfold kb lint".into(), lint));
+    parts.push(sub(
+        (request, &ws.look),
+        "definitions",
+        "writfold kb lint".into(),
+        lint,
+    ));
     // The vocabulary (#276), only where one is declared: a KB without
     // one reads as before.
     if crate::vocab::load(&ws.root).is_some() {
         let verb = Verb::Vocab { check: true };
         let command = "writfold kb vocab check".into();
-        parts.push(sub(request, "vocabulary", command, verb));
+        parts.push(sub((request, &ws.look), "vocabulary", command, verb));
     }
     parts.push(sub(
-        request,
+        (request, &ws.look),
         "use",
         "writfold kb policy --use".into(),
         Verb::PolicyUse,
@@ -142,7 +148,7 @@ fn parts(ws: &Workspace, request: &Request, scope: Option<&str>) -> Vec<Part> {
     if crate::catalog::configured(&ws.root) {
         let verb = Verb::Catalog(crate::catalog::CatalogVerb::Check { name: None });
         parts.push(sub(
-            request,
+            (request, &ws.look),
             "catalogs",
             "writfold kb catalog check".into(),
             verb,
@@ -258,7 +264,7 @@ pub fn plan(ws: &Workspace, request: &Request) -> Option<Part> {
         repo: None,
     });
     let mut part = sub(
-        request,
+        (request, &ws.look),
         "plan",
         format!("writfold kb plan status --run {run}"),
         verb,
@@ -299,7 +305,12 @@ fn stale_command(scope: Option<&str>) -> String {
 }
 
 /// Run one verb as its own invocation (plain text, default budget).
-pub fn sub(request: &Request, area: &'static str, command: String, verb: Verb) -> Part {
+pub(crate) fn sub(
+    (request, look): (&Request, &Look),
+    area: &'static str,
+    command: String,
+    verb: Verb,
+) -> Part {
     let inner = Request {
         verb,
         cursor: None,
@@ -307,7 +318,7 @@ pub fn sub(request: &Request, area: &'static str, command: String, verb: Verb) -
         budget: crate::DEFAULT_BUDGET,
         ..request.clone()
     };
-    let outcome = match crate::run(&inner) {
+    let outcome = match crate::run_seeing(&inner, look) {
         Ok(output) => {
             let trailer = output.text.lines().last().unwrap_or_default().to_owned();
             (trailer, output.exit)

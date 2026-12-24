@@ -3,8 +3,9 @@ use crate::error::{KbError, Result};
 use std::path::{Path, PathBuf};
 use std::sync::LazyLock;
 use std::sync::atomic::AtomicBool;
+use std::sync::{Mutex, PoisonError};
 use std::time::Duration;
-use writfold_domain::{ByteCount, ContentDigest};
+use writfold_domain::ByteCount;
 use writfold_runtime::fs::{ContainedRoot, FsError, PinnedFile, RelativePath};
 use writfold_runtime::git::{GitBudgets, GitExecutable, KbRepository};
 use writfold_runtime::process::{ProcessError, ProcessSupervisor};
@@ -60,6 +61,9 @@ pub struct Workspace {
     /// A hook is asking: it waits [`crate::index::busy::BRIEF_WAIT`] for
     /// a builder of the index and builds none itself (#1226).
     pub hook: bool,
+    /// What this command has seen of the tree (#1228); shares nothing
+    /// unless the command only reads.
+    pub look: crate::look::Look,
 }
 
 pub(crate) fn is_root(path: &Path) -> bool {
@@ -97,6 +101,7 @@ pub fn discover(explicit: Option<&Path>, cwd: &Path) -> Result<Workspace> {
         repo,
         seat: crate::seat::Seat::default(),
         hook: false,
+        look: crate::look::Look::default(),
     };
     ws.seat = crate::seat::Seat::at(&ws, None, cwd);
     Ok(ws)
@@ -145,11 +150,17 @@ pub fn find_repo(root: &Path) -> Result<Option<Repo>> {
 }
 
 /// The Git executable this process uses: `$WRITFOLD_GIT`, else `git` on
-/// `PATH`. Its bytes are observed once and then admitted unchanged.
+/// `PATH`. Its bytes are read once for the process ([`GitTool::locate`]) and
+/// the same descriptor is used from then on, checked unchanged before every
+/// start (#1228).
 pub struct GitTool {
-    file: PinnedFile,
-    digest: ContentDigest,
+    held: &'static GitExecutable<'static>,
 }
+
+/// The executables this process has admitted, by their resolved path. One
+/// that changed is admitted again, and the old one stays held: whoever has it
+/// is refused at its next start.
+static HELD: Mutex<Vec<(PathBuf, &'static GitExecutable<'static>)>> = Mutex::new(Vec::new());
 
 impl GitTool {
     pub fn locate() -> Result<Self> {
@@ -167,25 +178,34 @@ impl GitTool {
             }
         };
         let path = std::fs::canonicalize(path)?;
-        let (Some(dir), Some(name)) = (path.parent(), path.file_name().and_then(|n| n.to_str()))
-        else {
-            return Err(KbError::Usage("unusable git path".into()));
-        };
-        let name = RelativePath::new(name).map_err(FsError::from)?;
-        let file = ContainedRoot::open(dir)?.pin(&name)?;
-        let digest = GitExecutable::observe(&file, ByteCount::new(EXECUTABLE_LIMIT)?)?;
-        Ok(Self { file, digest })
+        let mut held = HELD.lock().unwrap_or_else(PoisonError::into_inner);
+        let known = (held.iter())
+            .find(|(at, git)| *at == path && git.again().is_ok())
+            .map(|(_, git)| *git);
+        if let Some(held) = known {
+            return Ok(Self { held });
+        }
+        let git = admitted(&path)?;
+        held.retain(|(at, _)| *at != path);
+        held.push((path, git));
+        Ok(Self { held: git })
     }
 
     pub fn admit(&self) -> Result<GitExecutable<'_>> {
-        let supervisor = supervisor()?;
-        Ok(GitExecutable::admit(
-            &self.file,
-            &self.digest,
-            ByteCount::new(EXECUTABLE_LIMIT)?,
-            supervisor,
-        )?)
+        Ok(self.held.again()?)
     }
+}
+
+/// Admit the executable at `path`, to be held for the life of the process.
+fn admitted(path: &Path) -> Result<&'static GitExecutable<'static>> {
+    let (Some(dir), Some(name)) = (path.parent(), path.file_name().and_then(|n| n.to_str())) else {
+        return Err(KbError::Usage("unusable git path".into()));
+    };
+    let name = RelativePath::new(name).map_err(FsError::from)?;
+    let file: &'static PinnedFile = Box::leak(Box::new(ContainedRoot::open(dir)?.pin(&name)?));
+    let limit = ByteCount::new(EXECUTABLE_LIMIT)?;
+    let git = GitExecutable::observed(file, limit, supervisor()?)?;
+    Ok(Box::leak(Box::new(git)))
 }
 
 /// Output limits and the deadline for one KB Git read.

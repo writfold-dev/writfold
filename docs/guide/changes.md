@@ -8,6 +8,11 @@ This page is for someone pinned to one release who wants to upgrade on purpose. 
 
 A line marked **fix** changed an answer that was wrong; anything depending on the old answer was depending on the fault.
 
+## v0.6.0-dev.90.5
+
+- **A command that only reads asks Git for the state of the tree once.** Its parts, which each asked on their own, share one observation, so they are all of one commit and set of uncommitted files. Over one repository: the session-start hook from 6 `git status` to 1, `gate status`, `plan status` and a `pre-tool-use` rule that needs a KB fact from 2 to 1. A subject repository other than the KB's is a second tree and is still asked. Nothing is kept past the command, a command that writes asks every time, and the looks that show the tree moved (after a refresh or a build, and around a gate's run) are made as before ([#1228](https://github.com/writfold-dev/writfold/issues/1228)).
+- **The Git executable is read and hashed once for a process,** where it was twice for each use. It is still checked unchanged before every start.
+
 ## v0.6.0-dev.90.4
 
 The index holds each file's trigrams once, so it is smaller and takes less time to build and to refresh, and `kb stale` checks a KB with many cited repositories with far fewer processes.

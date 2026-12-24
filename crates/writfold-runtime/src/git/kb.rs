@@ -10,7 +10,15 @@
 use super::{GitBudgets, GitError, GitExecutable, command};
 use crate::process::{self, ProcessLimits};
 use std::path::Path;
-use std::sync::atomic::AtomicBool;
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
+
+static STATUSES: AtomicU64 = AtomicU64::new(0);
+
+/// How many `git status` runs of a KB or subject tree this process has
+/// asked for, for a test that holds a command to one (#1228).
+pub fn statuses_run() -> u64 {
+    STATUSES.load(Ordering::Relaxed)
+}
 use std::time::Instant;
 use writfold_domain::{GitObjectFormat, GitObjectId};
 
@@ -117,6 +125,7 @@ pub fn kb_status(
     budgets: GitBudgets,
     cancelled: &AtomicBool,
 ) -> Result<KbStatus, GitError> {
+    STATUSES.fetch_add(1, Ordering::Relaxed);
     let output = run(
         executable,
         repository,
