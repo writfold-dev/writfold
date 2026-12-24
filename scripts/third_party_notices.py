@@ -4,9 +4,9 @@
     scripts/third_party_notices.py           write the file
     scripts/third_party_notices.py --check   refuse a file that does not match (the quality step)
 
-Every text is read from the pinned tools image and the locked registry: the crates'
-own license files, the Rust toolchain's copyright pages and the image's musl
-copyright file. Outside that image the script runs itself in it, with no network.
+Every text is read from the pinned tools image, the locked registry and the tree: the
+crates' own license files, the Rust toolchain's copyright pages and the vendored musl
+COPYRIGHT. Outside that image the script runs itself in it, with no network.
 The same lockfile and image give the same bytes: entries are sorted, equal texts
 are printed once, and nothing is dated.
 
@@ -17,6 +17,7 @@ links beside them.
 """
 from __future__ import annotations
 
+import hashlib
 import html
 import json
 import os
@@ -37,7 +38,15 @@ NOT_BUILT = {"libsqlite3-sys": ("sqlcipher/",)}
 # notice covers them) or that no release binary links (test and macro support).
 TOOLCHAIN_OWN = {"alloc", "compiler_builtins", "core", "panic_abort", "panic_unwind", "std", "std_detect", "sysroot",
                  "unwind", "getopts", "proc_macro", "profiler_builtins", "rustc_literal_escaper", "test"}
-MUSL_COPYRIGHT = Path("/usr/share/doc/musl/copyright")
+# musl's notice, copied unchanged from the release that is linked (the toolchain ships
+# none, and the image's Debian package is another version with another text):
+#   https://musl.libc.org/releases/musl-1.2.5.tar.gz, file musl-1.2.5/COPYRIGHT
+#   archive sha256 a9a118bbe84d8764da0ea0d28b3ab3fae8477fc7e4085d90102b8596fc7c75e4
+#   signed by 8364 8929 0BB6 B70F 99FF DA05 56BC DB59 3020 450F (musl.libc.org/musl.pub);
+#   the archive's sha512 is also the one Alpine's aports 3.21 pins for it.
+MUSL_VERSION = "1.2.5"
+MUSL_COPYRIGHT = ROOT / "scripts/notices" / f"musl-{MUSL_VERSION}.COPYRIGHT"
+MUSL_COPYRIGHT_SHA256 = "f9bc4423732350eb0b3f7ed7e91d530298476f8fec0c6c427a1c04ade22655af"
 
 
 def tidy(text: str) -> str:
@@ -148,6 +157,18 @@ def page_text(page: str) -> str:
     return re.sub(r"\n\s*\n+", "\n\n", "\n".join(line.strip() for line in text.split("\n")))
 
 
+def musl(sysroot: Path) -> str:
+    """The vendored notice, for the musl the toolchain links."""
+    library = sysroot / "lib/rustlib" / TARGET / "lib/self-contained/libc.a"
+    if b"\0" + MUSL_VERSION.encode() + b"\0" not in library.read_bytes():
+        raise SystemExit(f"third-party-notices: the toolchain's libc.a is not musl {MUSL_VERSION}; "
+                         "vendor the COPYRIGHT of the version it is")
+    data = MUSL_COPYRIGHT.read_bytes()
+    if hashlib.sha256(data).hexdigest() != MUSL_COPYRIGHT_SHA256:
+        raise SystemExit(f"third-party-notices: {MUSL_COPYRIGHT.name} is not the released file")
+    return data.decode()
+
+
 def toolchain() -> tuple[list[tuple[str, str, str, list[tuple[str, str]]]], list[str]]:
     """What the Rust toolchain and the C build link beside the locked crates."""
     sysroot = Path(subprocess.run(["rustc", "--print", "sysroot"], check=True, capture_output=True, text=True).stdout.strip())
@@ -167,7 +188,7 @@ def toolchain() -> tuple[list[tuple[str, str, str, list[tuple[str, str]]]], list
          licenses("Apache-2.0", "LLVM-exception")),
         ("GCC startup objects crtbegin and crtend (in the Rust toolchain)", "GPL-3.0-or-later WITH GCC-exception-3.1", "",
          licenses("GCC-exception-3.1")),
-        ("musl (the C library)", "MIT, and the parts its copyright file names", "", [("copyright", MUSL_COPYRIGHT.read_text())]),
+        (f"musl {MUSL_VERSION} (the C library)", "MIT, and the parts its COPYRIGHT file names", "", [("COPYRIGHT", musl(sysroot))]),
     ]
     unlicensed = ["compiler-builtins: the toolchain has no copyright lines of its own for it",
                   "LLVM libunwind: the toolchain has no copyright lines of its own for it"]
@@ -235,7 +256,7 @@ def main(args: list[str]) -> int:
     if args not in ([], ["--check"], ["--stdout"]):
         print(__doc__, file=sys.stderr)
         return 2
-    text = generate() if MUSL_COPYRIGHT.is_file() and "RUSTUP_HOME" in os.environ else in_image()
+    text = generate() if os.environ.get("RUSTUP_HOME") == "/opt/rustup" else in_image()
     if args == ["--stdout"]:
         sys.stdout.buffer.write(text.encode())
         return 0
