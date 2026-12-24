@@ -52,7 +52,17 @@ impl<'a> Session<'a> {
             (None, _) => None,
         };
         let opened = index::open(ws, git.as_ref(), rebuild)?;
-        Ok(Self {
+        Ok(Self::over(ws, git, opened, now))
+    }
+
+    /// A session over an index that is open.
+    fn over(
+        ws: &'a Workspace,
+        git: Option<GitExecutable<'a>>,
+        opened: index::Opened,
+        now: i64,
+    ) -> Self {
+        Self {
             ws,
             git,
             conn: opened.conn,
@@ -65,7 +75,24 @@ impl<'a> Session<'a> {
             view: std::cell::OnceCell::new(),
             vocab: std::cell::OnceCell::new(),
             snapshot: std::cell::OnceCell::new(),
-        })
+        }
+    }
+
+    /// A session for one decision of the guard's rules that reads the
+    /// stored index behind a view of the KB as this hook observes it
+    /// ([`index::lens`], #1285): no write lock is taken and nothing is
+    /// stored. The view is made before its read transaction begins, in
+    /// which the stored pin is read again, so the facts of the decision
+    /// are of one state as in [`Self::for_decision`]. `None` when there
+    /// is no such view; the caller then opens the index as before. Only
+    /// the tables the view covers can be read through it.
+    pub fn through_view(ws: &'a Workspace, tool: &'a GitTool, now: i64) -> Result<Option<Self>> {
+        if ws.repo.is_none() {
+            return Ok(None);
+        }
+        let git = tool.admit()?;
+        let opened = index::lens::open(ws, &git, &|_| {})?;
+        Ok(opened.map(|opened| Self::over(ws, Some(git), opened, now)))
     }
 
     /// Open the KB for one decision of the guard (#1272): the facts of

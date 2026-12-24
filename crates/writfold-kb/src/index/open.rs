@@ -471,6 +471,14 @@ pub fn connect(file: &Path) -> Result<Connection> {
     Ok(conn)
 }
 
+/// [`existing`], when there is an index this build reads.
+pub(super) fn ready(file: &Path, hook: bool) -> Result<Option<Connection>> {
+    match existing(file, hook)? {
+        Existing::Ready(conn) => Ok(Some(conn)),
+        Existing::Gone | Existing::Unusable => Ok(None),
+    }
+}
+
 enum Existing {
     Ready(Connection),
     /// No file at this name.

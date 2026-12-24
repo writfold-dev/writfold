@@ -10,6 +10,7 @@ pub mod build;
 pub mod busy;
 pub mod derive;
 pub mod grams;
+pub mod lens;
 pub mod lock;
 mod open;
 mod partial;

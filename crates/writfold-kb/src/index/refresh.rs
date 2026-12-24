@@ -75,9 +75,16 @@ pub enum Outcome {
 }
 
 /// The snapshot an index was derived at, from its `meta` rows.
-struct Stored {
-    pin: Pin,
+pub(super) struct Stored {
+    pub(super) pin: Pin,
     dirty: Vec<String>,
+}
+
+/// The snapshot the index on `conn` is at, its rows read in one
+/// transaction; `None` when it names none.
+pub(super) fn base(conn: &Connection) -> Result<Option<Stored>> {
+    let tx = conn.unchecked_transaction()?;
+    stored(&tx)
 }
 
 fn stored(conn: &Connection) -> Result<Option<Stored>> {
@@ -228,7 +235,7 @@ pub fn refresh_also(
 
 /// The paths a refresh from `old` to `now` reads, with `also`, and the
 /// members of the KB; `None` when Git cannot compare the two.
-fn to_read(
+pub(super) fn to_read(
     (repo, git): (&Repo, &GitExecutable<'_>),
     old: &Stored,
     now: &Snapshot,

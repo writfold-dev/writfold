@@ -32,6 +32,7 @@ mod records;
 mod saw;
 mod scope;
 mod step;
+mod viewed;
 mod whole;
 pub use saw::{REPORTS, Who};
 use step::step;
@@ -244,7 +245,14 @@ pub fn evaluate_at(
         Ok(tool) => tool,
         Err(e) => return unknown(format!("cannot read the KB ({e})"), false),
     };
-    let session = match Session::for_decision(ws, &tool, now) {
+    // A hook whose rules read only what its view of the index covers
+    // decides through that view (#1285). When there is none, or it could
+    // not be made, the index is opened as before, which says why.
+    let viewed = match viewed::viewable(groups) {
+        true => Session::through_view(ws, &tool, now).ok().flatten(),
+        false => None,
+    };
+    let session = match viewed.map_or_else(|| Session::for_decision(ws, &tool, now), Ok) {
         Ok(session) => session,
         Err(e) => {
             return match super::unbuilt::why(&e) {
