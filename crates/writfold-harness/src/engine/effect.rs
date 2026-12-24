@@ -70,6 +70,19 @@ pub(crate) fn of(call: &Call) -> Effect {
     grants::effect_of(class, verb)
 }
 
+/// Whether a `kb` line only looks at gates or a plan. A program's sitting
+/// holds neither grant, and these are among the verbs that read (#1074); the
+/// tool judges the parsed verb again, so a line read wrongly here still
+/// changes nothing.
+fn looks(call: &Call) -> bool {
+    let mut words = (call.subject.split_whitespace()).map(|word| word.replace(['"', '\''], ""));
+    call.kind == Kind::Kb
+        && matches!(
+            (words.next().as_deref(), words.next().as_deref()),
+            (Some("gate"), Some("status" | "lines")) | (Some("plan"), Some("status" | "compare"))
+        )
+}
+
 /// Why a change is refused in a sitting a program started without `--write`
 /// (#1074), and the next step: none.
 pub const READ_ONLY: &str = "this sitting was started read-only";
@@ -140,7 +153,10 @@ impl Engine {
         verdict: &Verdict,
     ) -> Option<Verdict> {
         let held = self.agents.get(&agent)?.calls.get(pos)?;
-        let effect = of(&held.call);
+        let effect = match self.program_write.is_some() && looks(&held.call) {
+            true => Effect::Kb,
+            false => of(&held.call),
+        };
         let denied = |reason: String, fix: Option<String>| Verdict {
             decision: Decision::Deny,
             reason,

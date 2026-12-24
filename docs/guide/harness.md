@@ -205,7 +205,7 @@ without bubblewrap never turns `run` into an open run
 (`contained_when_not_asked`). A call never widens by itself: a refusal
 names the next rung in its `next:` line. What is held is the asking agent's
 own, at the moment the call is let go (#1202): a child without write does not
-write, nor does an agent whose shared tree a child holds, and a child without
+write, also not in a folder a standing covers, nor does an agent whose shared tree a child holds, and a child without
 the network does not reach it under a standing that covers the session. The
 operator's yes in the box for that exact call still counts; the box names the
 asking agent. The box shows the command, the agent's

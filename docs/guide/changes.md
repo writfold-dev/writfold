@@ -10,6 +10,7 @@ A line marked **fix** changed an answer that was wrong; anything depending on th
 
 ## Unreleased
 
+- **fix: the model's `kb` tool writes no file.** `impact --manifest FILE` wrote wherever the line said, as a read; it is refused, and a shell command does it ([#1074](https://github.com/writfold-dev/writfold/issues/1074)). A standing that covers folders also no longer gives an agent without write a folder to write.
 - **fix: a command runs with its own agent's rights** ([#1202](https://github.com/writfold-dev/writfold/issues/1202)). A child without write could write with `run {"write": true}`, and an agent without the network could reach it under a standing; both are refused. A gate's declared network follows the same rule.
 - **A `--prompt` turn only reads unless `--write` is given** ([#1074](https://github.com/writfold-dev/writfold/issues/1074)). It edits nothing, runs no command that writes, spawns no child and writes nothing in the KB; a turn that wanted to change something says so on its last line and exits 8. With `--write` it edits and runs commands that write in the work tree, only while no other session of that tree is open. No turn starts inside a session's command. **If a script of yours edits through `--prompt`, add `--write`.**
 - A gate may say what each run is about, with `about` and `about_files` and `--about` ([#1215](https://github.com/writfold-dev/writfold/issues/1215)). Nothing changes for a gate without the keys.

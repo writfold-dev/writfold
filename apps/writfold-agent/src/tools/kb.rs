@@ -104,6 +104,22 @@ pub fn words(line: &str) -> Result<Vec<String>, String> {
     Ok(out)
 }
 
+/// A reading verb that also writes a file at a path the line names: the
+/// `kb` tool's effect is a read, which no edit or command grant bounds.
+fn writes_a_file(verb: &writfold_kb::Verb) -> bool {
+    use writfold_kb::Verb;
+    match verb {
+        Verb::At { verb, .. } | Verb::Narrowed { verb, .. } => writes_a_file(verb),
+        verb => matches!(
+            verb,
+            Verb::Impact {
+                manifest: Some(_),
+                ..
+            }
+        ),
+    }
+}
+
 impl Kb {
     /// Whether the verb line runs a gate whose definition declares the
     /// network, or re-runs a receipt that recorded it (#456), read in the agent's own tree. The harness journals
@@ -170,6 +186,11 @@ impl Kb {
             writfold_app::kb::args::Parsed::Refused(error) => return Err(error.to_string()),
             writfold_app::kb::args::Parsed::Help(text) => return Err(text.to_string()),
         };
+        if writes_a_file(&request.verb) {
+            return Err(format!(
+                "kb: --manifest writes a file, and the kb tool writes none; next: run `writfold kb {line}` in a shell"
+            ));
+        }
         if self.reads_only && !crate::look::reads(&request.verb) {
             return Err(format!(
                 "refused: kb {verb} writes, and a sitting a program started writes nothing in the KB; next: none in this sitting"
