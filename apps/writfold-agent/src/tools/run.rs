@@ -281,6 +281,7 @@ impl Run {
             let notes = shell::notes(&call.subject, text);
             text.push_str(&notes);
         }
+        text.push_str(barred::browser(text));
         text.push_str(&barred::no_sign_in(words, roots));
         text.push_str(crate::roots::only_the_registry(roots, text).unwrap_or_default());
         if let Some(unloaded) = barred::unloaded(text) {

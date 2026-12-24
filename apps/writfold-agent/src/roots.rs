@@ -26,7 +26,9 @@ mod reports;
 mod screen;
 pub mod signin;
 pub use at::At;
-pub use offer::{First, Machine, Met, Shared, is_registry, only_the_registry, shown};
+pub use offer::{
+    First, Machine, Met, Shared, is_browsers, is_registry, only_the_registry, point_browsers, shown,
+};
 pub use reports::Tracker;
 pub use screen::Screen;
 
@@ -424,6 +426,9 @@ impl Roots {
             if let Ok(value) = std::env::var(name) {
                 roots.env.push((name.clone(), value));
             }
+        }
+        for folder in roots.bind.clone() {
+            point_browsers(&mut roots, &folder);
         }
         Ok(roots)
     }

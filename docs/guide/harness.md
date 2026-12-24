@@ -296,13 +296,16 @@ sleep 1
 kill $server
 ```
 
-Write `~` out as your home folder: in a command `HOME` is `/tmp`. For the same
-reason a tool that looks for its browsers under `HOME`, as Playwright does,
-needs `PLAYWRIGHT_BROWSERS_PATH` set to the folder. Chromium's own sandbox
+Write `~` out as your home folder: in a command `HOME` is `/tmp`. Playwright
+and Puppeteer look for their browsers under `HOME`, so commands are given
+`PLAYWRIGHT_BROWSERS_PATH` or `PUPPETEER_CACHE_DIR` when the cache is shown,
+and at the first start in a project (below) one that names either is
+offered its cache with the programs. Chromium's own sandbox
 cannot run here: it makes new namespaces, which the system-call filter
 refuses. So a page that took over the browser would have what the command has:
 the tree if it may write, and no network. Look only at pages you would run.
-Lines about a D-Bus socket on standard error are harmless.
+A browser that stops with `No usable sandbox!` gets a note naming
+`--no-sandbox`. Lines about a D-Bus socket on standard error are harmless.
 
 **Tool roots** ([#548](https://github.com/writfold-dev/writfold/issues/548)).
 The sandbox hides the home folder and fixes `PATH`, so a toolchain installed
@@ -419,6 +422,54 @@ left the command's group and keeps its output open, the result says output may
 be missing and gives that process's number. What an ended command left in its
 group is stopped two seconds after it. A command's exit is
 never a gate result: gates run with `kb gate run`, which Core records.
+
+## The web
+
+`web` fetches one page by its URL. There is no web until you say which sites:
+list them in your own file, `~/.config/writfold/harness.toml`.
+
+```toml
+schema = "writfold-harness/1"
+
+[web]
+allow = ["https://docs.rs", "https://buck2.build"]
+```
+
+The `schema` line is needed once in the file. The next session reads the list.
+
+- **An entry is one origin**: the scheme, the host and, if it is not the
+  usual one, the port. No path, no wildcard. `https://docs.rs` does not cover
+  `https://static.docs.rs`.
+- **Without a list, or for a site that is not on it,** the call is refused
+  before anything is sent and nobody is asked. The refusal says `the
+  operator's harness file lists no web origin, so there is no web`, or that
+  the origin is not in the allowlist. `open` does not change this in this
+  version.
+- **For a listed site** you are asked: the box shows the URL, and an answer
+  for the session covers exactly that origin. `[effects]` with `web = "held"`
+  in your file stops the question for every listed site, and `web = "off"`
+  turns the tool off. `open` asks nothing.
+- **A project can only remove.** `.writfold/harness.toml` may hold its own
+  `[web] allow`; the session then has the origins that both lists name. It
+  cannot add one.
+- **A redirect** is judged against the list again. One that leads to a site
+  not on it ends the fetch.
+- **This machine and private networks** are not treated apart. An origin such
+  as `http://localhost:8000` or a host of your network is fetched only if you
+  list it, and then from this machine, outside the sandbox.
+- **What is sent:** a `GET` of the URL and of the site's `robots.txt`, which
+  is obeyed, with the user agent `writfold-crawl/VERSION`. No cookie, no
+  credential and no header the model chose; a URL with a credential in it is
+  refused. The URL itself leaves this machine, so read it in the box. A page
+  may be at most 5 MiB and take 30 seconds.
+- **What comes back** is the page's text, marked as untrusted data, and up to
+  50 of its links. Reading a link is a new call, judged the same way.
+- **What is kept:** a snapshot of the page under `writfold/web` in the
+  repository's Git directory, with a citation the model can quote. With
+  exactly one attached [store](stores.md) cloned on this machine, the copy is
+  committed there instead, and never pushed.
+- **Children** have no web unless their profile or spawn lists `web`, `fetch`
+  or `network`. Their questions name them.
 
 ## Committing
 

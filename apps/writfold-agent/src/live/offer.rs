@@ -4,7 +4,7 @@
 use super::Live;
 use crate::{
     present::Present,
-    roots::{First, Machine, is_registry, shown},
+    roots::{First, Machine, is_browsers, is_registry, shown},
 };
 use std::{
     path::{Path, PathBuf},
@@ -18,6 +18,7 @@ use writfold_harness_view::{
 
 const ALSO: &str =
     "cargo finds its downloaded packages. Your cargo tokens and settings stay hidden.";
+const BROWSERS: &str = "Commands are told where the browsers are.";
 
 /// The look for what to ask, and what the box open now asks.
 pub(super) struct FirstStart {
@@ -99,6 +100,14 @@ impl FirstStart {
     }
 }
 
+/// What a yes does beside showing the folders.
+fn also(folders: &[PathBuf]) -> Option<String> {
+    let cargo = folders.iter().any(|f| is_registry(f)).then_some(ALSO);
+    let browsers = folders.iter().any(|f| is_browsers(f)).then_some(BROWSERS);
+    let all: Vec<&str> = cargo.into_iter().chain(browsers).collect();
+    (!all.is_empty()).then(|| all.join(" "))
+}
+
 /// The box's rows: programs of one folder share a line.
 pub(super) fn box_of(first: &First, home: &Path) -> Offer {
     let mut programs: Vec<(Vec<&str>, &PathBuf)> = Vec::new();
@@ -127,7 +136,7 @@ pub(super) fn box_of(first: &First, home: &Path) -> Offer {
             .collect(),
         folders: first.folders.iter().map(|f| shown(f, home)).collect(),
         already: first.already,
-        also: (first.folders.iter().any(|f| is_registry(f))).then(|| ALSO.to_owned()),
+        also: also(&first.folders),
         left_out: left_out.collect(),
         ..Offer::default()
     }
