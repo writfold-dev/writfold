@@ -39,13 +39,16 @@ use rusqlite::{Connection, OptionalExtension};
 use std::collections::BTreeSet;
 use writfold_runtime::git::GitExecutable;
 
+mod admit;
 mod views;
+
+pub use admit::{Admit, admit};
 
 /// How many bytes of changed files a hook derives for its view: 8 MiB.
 /// Every hook derives them again for as long as the index is behind, at
 /// 20 to 28 MB a second, so the bound keeps that under half a second.
 /// Past it the hook does as it did before.
-const BYTES: usize = 8 * 1024 * 1024;
+const BYTES: u64 = 8 * 1024 * 1024;
 
 /// How often the hook looks again when its read met an edit or the index
 /// was written meanwhile.
@@ -80,8 +83,8 @@ fn as_stored(conn: &Connection, path: &str, now: &Now) -> Result<bool> {
 }
 
 /// Read each of `paths` and keep those the index does not have as they
-/// are. `None` when they are more than a view derives, or the hook's
-/// time ended; `probe` is called with `path` before each.
+/// are. `None` when they are more than a view derives ([`admit`]), or the
+/// hook's time ended; `probe` is called with `path` before each.
 fn read(
     conn: &Connection,
     ws: &Workspace,
@@ -89,7 +92,7 @@ fn read(
     probe: &dyn Fn(&str),
 ) -> Result<Option<Apart>> {
     let mut apart = Apart::default();
-    let mut bytes = 0_usize;
+    let mut bytes = 0_u64;
     for path in paths {
         probe("path");
         if wait::overdue() {
@@ -107,8 +110,9 @@ fn read(
             continue;
         }
         let size = fresh.as_ref().and_then(|input| input.bytes.as_ref().ok());
-        bytes = bytes.saturating_add(size.map_or(0, Vec::len));
-        if bytes > BYTES {
+        let size = size.map_or(0, |bytes| u64::try_from(bytes.len()).unwrap_or(u64::MAX));
+        bytes = bytes.saturating_add(size);
+        if admit(true, bytes, BYTES) == Admit::Refresh {
             return Ok(None);
         }
         apart.gone.push(path.clone());
@@ -153,12 +157,13 @@ impl Apart {
 }
 
 /// The stored index of `ws` behind a view of the KB as this hook observes
-/// it, in a read transaction; `probe` is called with `path` before each
+/// it, in a read transaction, for a reader whose facts are all `listed`
+/// as tested through the view; `probe` is called with `path` before each
 /// path is read, and with `viewed` when the files that differ are read
 /// and the KB is not yet observed again.
 ///
-/// `None` when there is nothing to put a view in front of or no need for
-/// one: the KB is not under Git, there is no index this build reads, the
+/// `None` when the reader is not admitted ([`admit`]), or there is nothing
+/// to put a view in front of or no need for one: the KB is not under Git, there is no index this build reads, the
 /// index is at the KB, Git cannot compare the stored commit with this
 /// one, the files that differ are more than [`BYTES`], or the read met an
 /// edit in each of its rounds. The caller then opens the index as it did
@@ -166,11 +171,15 @@ impl Apart {
 pub fn open(
     ws: &Workspace,
     git: &GitExecutable<'_>,
+    listed: bool,
     probe: &dyn Fn(&str),
 ) -> Result<Option<Opened>> {
     let Some(repo) = &ws.repo else {
         return Ok(None);
     };
+    if admit(listed, 0, BYTES) == Admit::Refresh {
+        return Ok(None);
+    }
     let place = Place::of(repo)?;
     let mut now = super::first_look(ws, repo, git)?;
     // The hook's time bounds each read of Git, and is looked at before

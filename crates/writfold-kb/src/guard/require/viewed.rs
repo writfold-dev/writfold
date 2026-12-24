@@ -27,16 +27,17 @@ fn covered(require: &Require) -> bool {
 }
 
 /// Whether this is a hook of the guard and every requirement of every
-/// rule of `groups` is [`covered`]. One that is not makes the hook open
-/// the index for all of them as it did before.
-pub(super) fn viewable(groups: &[(Place, Vec<&Rule>)]) -> bool {
+/// rule of `groups` is [`covered`]: what `index::lens::admit` is asked
+/// with. One that is not makes the hook open the index for all of them
+/// as it did before.
+pub(super) fn listed(groups: &[(Place, Vec<&Rule>)]) -> bool {
     let mut rules = groups.iter().flat_map(|(_, rules)| rules.iter());
     crate::index::wait::work_left().is_some() && rules.all(|rule| rule.require.iter().all(covered))
 }
 
 #[cfg(test)]
 mod tests {
-    use super::{Place, covered, viewable};
+    use super::{Place, covered, listed};
     use crate::guard::event::Kind;
     use crate::guard::rules::{self, Require, Rule};
     use crate::index::wait::Whole;
@@ -87,12 +88,12 @@ mod tests {
         let at = || Place::Unknown("nowhere".into());
         let inside = [(at(), vec![&current]), (at(), vec![&current])];
         let outside = [(at(), vec![&current]), (at(), vec![&current, &gates])];
-        assert!(!viewable(&inside), "a command");
+        assert!(!listed(&inside), "a command");
         let hook = Whole::begin(Some(Duration::from_secs(60)));
-        assert!(viewable(&inside));
-        assert!(!viewable(&outside));
+        assert!(listed(&inside));
+        assert!(!listed(&outside));
         drop(hook);
-        assert!(!viewable(&inside), "the hook is over");
+        assert!(!listed(&inside), "the hook is over");
         Ok(())
     }
 }

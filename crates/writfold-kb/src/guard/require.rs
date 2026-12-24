@@ -248,10 +248,9 @@ pub fn evaluate_at(
     // A hook whose rules read only what its view of the index covers
     // decides through that view (#1285). When there is none, or it could
     // not be made, the index is opened as before, which says why.
-    let viewed = match viewed::viewable(groups) {
-        true => Session::through_view(ws, &tool, now).ok().flatten(),
-        false => None,
-    };
+    let listed = viewed::listed(groups);
+    let viewed = Session::through_view(ws, &tool, now, listed);
+    let viewed = viewed.ok().flatten();
     let session = match viewed.map_or_else(|| Session::for_decision(ws, &tool, now), Ok) {
         Ok(session) => session,
         Err(e) => {

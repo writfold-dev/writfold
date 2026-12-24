@@ -55,7 +55,7 @@ fn view_within(w: &World, time: Duration, probe: &dyn Fn(&str)) -> TestResult<Op
     let tool = GitTool::locate()?;
     let git = tool.admit()?;
     let hook = Whole::begin(Some(time));
-    let opened = index::lens::open(&ws, &git, probe)?;
+    let opened = index::lens::open(&ws, &git, true, probe)?;
     drop(hook);
     Ok(opened)
 }
@@ -252,12 +252,19 @@ fn an_index_written_meanwhile_is_looked_at_again() -> TestResult {
     equal(&w, &plain(&w)?, "the index as stored")
 }
 
-/// More than 8 MiB of changed files are not derived for a view.
+/// More than 8 MiB of changed files are not derived for a view, and a
+/// reader with a fact that was not tested through the view gets none.
 #[test]
-fn a_change_of_more_than_the_bound_gets_no_view() -> TestResult {
+fn a_change_of_more_than_the_bound_or_an_unlisted_reader_gets_no_view() -> TestResult {
     let (w, _file, _place) = built()?;
     write(&w.kb, "notes/small.md", "# Small\n\nharbor-api\n")?;
     assert!(view(&w, &|_| {})?.is_some());
+    let ws = discover(Some(&w.kb), &w.base)?;
+    let tool = GitTool::locate()?;
+    let hook = Whole::begin(Some(LONG));
+    let unlisted = index::lens::open(&ws, &tool.admit()?, false, &|_| {})?;
+    drop(hook);
+    assert!(unlisted.is_none(), "a view for an unlisted reader");
     let line = "A line of plain text that names nothing at all, again.\n";
     let large = line.repeat(8 * 1024 * 1024 / line.len() + 1);
     write(&w.kb, "notes/large.md", &large)?;

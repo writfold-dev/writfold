@@ -85,13 +85,19 @@ impl<'a> Session<'a> {
     /// which the stored pin is read again, so the facts of the decision
     /// are of one state as in [`Self::for_decision`]. `None` when there
     /// is no such view; the caller then opens the index as before. Only
-    /// the tables the view covers can be read through it.
-    pub fn through_view(ws: &'a Workspace, tool: &'a GitTool, now: i64) -> Result<Option<Self>> {
+    /// the tables the view covers can be read through it, so `listed`
+    /// says whether every fact the decision reads was tested through it.
+    pub fn through_view(
+        ws: &'a Workspace,
+        tool: &'a GitTool,
+        now: i64,
+        listed: bool,
+    ) -> Result<Option<Self>> {
         if ws.repo.is_none() {
             return Ok(None);
         }
         let git = tool.admit()?;
-        let opened = index::lens::open(ws, &git, &|_| {})?;
+        let opened = index::lens::open(ws, &git, listed, &|_| {})?;
         Ok(opened.map(|opened| Self::over(ws, Some(git), opened, now)))
     }
 
