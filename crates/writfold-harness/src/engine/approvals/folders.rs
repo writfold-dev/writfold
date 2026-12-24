@@ -41,11 +41,6 @@ fn folder(shown: &Shown) -> Folder {
 }
 
 impl Engine {
-    fn stands(&self, reach: Reach) -> Standing {
-        let declared = Some(self.standings.declared(reach));
-        approval::standing(self.mode(), reach.class(), declared)
-    }
-
     /// Whether a session approval counts in this sitting: Core's proved
     /// `native::absent::counts` (#1071). No journal line says who gave one,
     /// and only an operator can give one here.

@@ -10,7 +10,6 @@ use crate::{
 };
 use writfold_core::guard::Decision;
 use writfold_core::native::{
-    approval::standing,
     commit::{self, Admission, Approval, Fresh, Refusal},
     grants::Effect,
 };
@@ -123,7 +122,6 @@ impl Engine {
         }
         let mut held = self.held_for(call.agent, Effect::Commit);
         held.write = self.held_for(call.agent, Effect::Write).write;
-        let declared = self.standings.declared(Reach::Commit);
         let branch = plan.branch.as_deref().map(named);
         let approval = (self.commits.iter())
             .find(|held| Some(named(&held.name)) == branch)
@@ -139,7 +137,7 @@ impl Engine {
         let admitted = commit::admit(
             held,
             verdict.decision,
-            standing(self.mode(), Reach::Commit.class(), Some(declared)),
+            self.stands(Reach::Commit),
             &plan.places,
             asked,
             approval,

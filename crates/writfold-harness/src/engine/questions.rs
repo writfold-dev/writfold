@@ -358,11 +358,7 @@ impl Engine {
     /// What the standings of all the call reaches for make of a site's
     /// verdict: held only when each is.
     fn stood(&self, reaches: &[Reach], verdict: &Verdict) -> Option<Verdict> {
-        let standing = |reach: &Reach| {
-            let declared = Some(self.standings.declared(*reach));
-            approval::standing(self.mode(), reach.class(), declared)
-        };
-        let stands: Vec<Standing> = reaches.iter().map(standing).collect();
+        let stands: Vec<Standing> = reaches.iter().map(|reach| self.stands(*reach)).collect();
         let decision = approval::need(verdict.decision, &stands, !self.no_operator);
         if decision == verdict.decision {
             return None;
