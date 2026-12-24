@@ -9,7 +9,7 @@ mod support;
 
 use serde_json::{Value, json};
 use std::path::Path;
-use support::{NOW, TestResult, World, world};
+use support::{NOW, TestResult, World, ready};
 use writfold_kb::guard::check::{Args, run as check};
 use writfold_kb::guard::{GuardVerb, record};
 use writfold_kb::hook::{HookEnv, run};
@@ -37,7 +37,7 @@ fn env(w: &World) -> HookEnv {
 
 /// A world with the rule and a guide of `lines` lines.
 fn setup(lines: usize) -> TestResult<(World, String)> {
-    let w = world(&[])?;
+    let w = ready()?;
     put(&w.kb.join(".writfold/guards/whole.toml"), RULE)?;
     let guide = w.code.join("docs/rust.md");
     put(&guide, &"a line\n".repeat(lines))?;

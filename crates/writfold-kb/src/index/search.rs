@@ -183,10 +183,7 @@ pub(crate) fn best(
 /// rowid only finds nothing, which would leave a damaged file in place.
 fn missing(error: rusqlite::Error) -> rusqlite::Error {
     match error {
-        rusqlite::Error::QueryReturnedNoRows => rusqlite::Error::SqliteFailure(
-            rusqlite::ffi::Error::new(rusqlite::ffi::SQLITE_CORRUPT),
-            Some("a matched row is missing from the full-text table".into()),
-        ),
+        rusqlite::Error::QueryReturnedNoRows => super::busy::missing_row("the full-text table"),
         other => other,
     }
 }

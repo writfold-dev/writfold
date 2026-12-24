@@ -133,6 +133,10 @@ pub fn run_with(event: &str, input: &str, env: &HookEnv, posture: Posture) -> Ho
         Ok(ws) => ws,
         Err(error) => return failed(error.to_string()),
     };
+    // A hook has seconds: it builds no index and waits briefly for a
+    // builder (#1226). What a guard rule could not read is unknown, which
+    // takes the rule's action.
+    ws.hook = true;
     // The event's session is the seat's ([`crate::seat`]); without a usable
     // one the seat keeps `$WRITFOLD_SESSION`.
     if let Some(id) = crate::seat::session_id(input.get("session_id").and_then(Value::as_str)) {
@@ -274,14 +278,14 @@ fn verb(
         probe: crate::write::no_probe,
         contain: Default::default(),
     };
-    let output = crate::run(&request)?;
+    let output = crate::run_hook(&request)?;
     Ok(matches!(output.exit, 0 | 2).then_some(output.text))
 }
 
 /// [`verb`] with a deadline (#69): `Err(())` when it has not answered in
-/// time. The read goes on in a thread the hook then abandons; when the
-/// process exits, an index build it started is dropped unpublished (a
-/// build publishes by rename) and its temporary file is swept later.
+/// time. The read goes on in a thread the hook then abandons. A hook
+/// builds no index ([`crate::run_hook`]), so what it abandons is a read or
+/// a refresh, which SQLite rolls back.
 fn verb_within(
     ws: &Workspace,
     cwd: &Path,

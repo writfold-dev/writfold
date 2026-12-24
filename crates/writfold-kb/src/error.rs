@@ -31,6 +31,26 @@ pub enum KbError {
         .0.as_millis()
     )]
     Busy(std::time::Duration),
+    /// Another process's build of the index outlasted the wait
+    /// ([`crate::index::lock`]): who builds, and how long this one waited.
+    #[error(
+        "index: being built by another process: {holder}, and {} of waiting did not see the \
+         end. Run the command again; it uses the index once that one is done",
+        crate::index::busy::span(*.waited)
+    )]
+    Building {
+        holder: String,
+        waited: std::time::Duration,
+    },
+    /// A hook found no index it can read. A hook builds none: a build can
+    /// take longer than a hook may. `again` when there is an index and it
+    /// has to be built again: this version cannot read it, or a refresh
+    /// cannot bring it to the KB's state.
+    #[error(
+        "index: {}, and a hook builds none: `writfold kb brief` builds it",
+        if *again { "the one there is has to be built again" } else { "there is none yet for this version" }
+    )]
+    NoIndex { again: bool },
     #[error("git: {0}")]
     Git(#[from] GitError),
     #[error("git: {0}")]

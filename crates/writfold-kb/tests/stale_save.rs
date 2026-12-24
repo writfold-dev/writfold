@@ -31,11 +31,7 @@ fn cited() -> TestResult<(World, PathBuf)> {
     git(&w.kb, &["add", "-A"])?;
     git(&w.kb, &["commit", "-q", "-m", "many"])?;
     w.run(&w.request(Verb::IndexStatus))?;
-    let file = std::fs::read_dir(w.kb.join(".git/writfold"))?
-        .flatten()
-        .map(|e| e.path())
-        .find(|p| p.extension().is_some_and(|e| e == "sqlite"))
-        .ok_or("no index")?;
+    let file = w.index()?;
     Ok((w, file))
 }
 
@@ -105,5 +101,33 @@ fn verdicts_of_an_older_snapshot_are_not_saved() -> TestResult {
         answer.notes
     );
     assert_eq!(saved(&file)?, 0);
+    Ok(())
+}
+
+/// A rebuild put a file of its own in place while this command ran
+/// (#1226): SQLite refuses a write to the file that left its path, so
+/// nothing is saved, and the answer says so and is not an error.
+#[test]
+fn a_replaced_index_costs_the_saving_and_not_the_answer() -> TestResult {
+    use writfold_kb::index::place::Place;
+    let (w, file) = cited()?;
+    let ws = discover(Some(&w.kb), &w.base)?;
+    let tool = GitTool::locate()?;
+    let session = Session::open(&ws, Some(&tool), false, NOW)?;
+    let place = Place::beside(&file).ok_or("an index file name")?;
+    let temporary = place.temporary("rebuild");
+    std::fs::copy(&file, &temporary)?;
+    let new = place.put(&temporary, std::time::Duration::from_millis(50))?;
+    let answer = writfold_kb::verbs::stale::stale(&session, None, false, false)?;
+    assert!(
+        answer
+            .notes
+            .iter()
+            .any(|n| n.contains("not saved: a rebuild replaced the index meanwhile")),
+        "{:?}",
+        answer.notes
+    );
+    assert_eq!(saved(&new)?, 0);
+    assert!(!file.exists(), "nothing was written at the old name");
     Ok(())
 }

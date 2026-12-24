@@ -14,6 +14,7 @@ fn world(name: &str) -> std::io::Result<(Dir, Workspace)> {
             prefix: String::new(),
         }),
         seat: crate::seat::Seat::default(),
+        hook: false,
     };
     Ok((dir, ws))
 }

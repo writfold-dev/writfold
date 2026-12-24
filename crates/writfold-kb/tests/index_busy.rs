@@ -16,11 +16,7 @@ fn built() -> TestResult<(World, PathBuf)> {
     let w = world(&[])?;
     let (text, exit) = w.run(&w.request(Verb::IndexStatus))?;
     assert_eq!(exit, 0, "{text}");
-    let found = std::fs::read_dir(w.kb.join(".git/writfold"))?
-        .flatten()
-        .map(|e| e.path())
-        .find(|p| p.extension().is_some_and(|x| x == "sqlite"))
-        .ok_or("no index")?;
+    let found = w.index()?;
     Ok((w, found))
 }
 
@@ -70,22 +66,28 @@ fn past_the_bound_it_says_busy_and_leaves_the_file() -> TestResult {
 
 #[test]
 fn a_damaged_a_foreign_and_a_missing_index_are_rebuilt() -> TestResult {
-    let (w, file) = built()?;
+    let (w, _file) = built()?;
+    // Each rebuild has a file of its own: the pointer is read again.
     for sql in [
         "DROP TABLE meta",
         "UPDATE meta SET value = 'writfold-kb-index/0' WHERE key = 'schema'",
     ] {
-        Connection::open(&file)?.execute_batch(sql)?;
+        Connection::open(w.index()?)?.execute_batch(sql)?;
         assert_eq!(open(&w)?, Ok(IndexState::Rebuilt), "{sql}");
     }
     std::fs::write(
-        &file,
+        w.index()?,
         "not a database, whatever its name says\n".repeat(200),
     )?;
     assert_eq!(open(&w)?, Ok(IndexState::Rebuilt));
-    std::fs::remove_file(&file)?;
+    std::fs::remove_file(w.index()?)?;
     assert_eq!(open(&w)?, Ok(IndexState::Rebuilt));
     assert_eq!(open(&w)?, Ok(IndexState::Fresh));
+    let indexes = std::fs::read_dir(w.kb.join(".git/writfold"))?
+        .flatten()
+        .filter(|e| e.path().extension().is_some_and(|x| x == "sqlite"))
+        .count();
+    assert_eq!(indexes, 1, "each unusable file went when it was replaced");
     Ok(())
 }
 

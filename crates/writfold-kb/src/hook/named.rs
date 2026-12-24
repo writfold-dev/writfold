@@ -141,16 +141,14 @@ fn linked(conn: &rusqlite::Connection, id: &str) -> Result<String> {
 }
 
 /// The part, or `None` when no name is a record and no project is named
-/// here (or there is no index). An index that is busy or cannot be read is
-/// one line saying the names were not looked up.
+/// here (or there is no index). An index that is busy, being built or
+/// unreadable is one line saying the names were not looked up.
 pub fn block(ws: &Workspace, cwd: &Path, run: Option<&str>) -> Option<String> {
-    let file = crate::index::index_file(ws.repo.as_ref()?).ok()?;
-    if !file.is_file() {
-        return None;
-    }
-    crate::index::busy::peek(&file)
-        .map_err(KbError::from)
-        .and_then(|conn| found(ws, &conn, cwd, run))
+    crate::index::peek(ws.repo.as_ref()?)
+        .and_then(|conn| match conn {
+            Some(conn) => found(ws, &conn, cwd, run),
+            None => Ok(None),
+        })
         .unwrap_or_else(|error| {
             Some(format!(
                 "\nNamed here: not looked up, {}: `writfold kb find NAME` to look\n",

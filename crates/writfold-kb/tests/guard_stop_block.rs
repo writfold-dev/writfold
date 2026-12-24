@@ -6,7 +6,7 @@ mod support;
 
 use serde_json::{Value, json};
 use std::path::Path;
-use support::{NOW, TestResult, World, world};
+use support::{NOW, TestResult, World, ready};
 use writfold_kb::guard::check::{Args, run as check};
 use writfold_kb::guard::rules;
 use writfold_kb::hook::{HookEnv, HookOutput, run};
@@ -55,7 +55,7 @@ fn draft(w: &World) -> TestResult<Value> {
 
 #[test]
 fn a_blocking_rule_blocks_at_most_its_limit_a_turn() -> TestResult {
-    let w = world(&[])?;
+    let w = ready()?;
     put(&w.kb.join(".writfold/guards/finish.toml"), BLOCK)?;
     let first = blocked(&stop(&w, false))?.ok_or("the first stop of a turn with no run blocks")?;
     assert!(
@@ -81,7 +81,7 @@ fn a_blocking_rule_blocks_at_most_its_limit_a_turn() -> TestResult {
 
 #[test]
 fn check_event_stop_is_the_same_decision() -> TestResult {
-    let w = world(&[])?;
+    let w = ready()?;
     put(&w.kb.join(".writfold/guards/finish.toml"), BLOCK)?;
     let args = Args {
         stop: true,
@@ -144,7 +144,7 @@ fn a_stop_rule_takes_only_block_and_a_limit_in_range() -> TestResult {
 fn a_stop_rules_first_match_in_a_session_is_logged_once() -> TestResult {
     use writfold_kb::Verb;
     use writfold_kb::guard::GuardVerb;
-    let w = world(&[])?;
+    let w = ready()?;
     put(&w.kb.join(".writfold/guards/finish.toml"), BLOCK)?;
     let log = || -> TestResult<Vec<Value>> {
         let text =

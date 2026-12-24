@@ -8,7 +8,7 @@ mod support;
 
 use serde_json::{Value, json};
 use std::path::Path;
-use support::{NOW, TestResult, World, world};
+use support::{NOW, TestResult, World, ready};
 use writfold_kb::hook::{HookEnv, HookOutput, run};
 
 const RUN: &str = "run-20261101T090000Z-a1b2c3";
@@ -28,7 +28,7 @@ fn put(path: &Path, text: &str) -> TestResult {
 /// A world with the `commit` and `push` rules, `RUN` current through the
 /// shared pointer.
 fn rules() -> TestResult<World> {
-    let w = world(&[])?;
+    let w = ready()?;
     put(&w.kb.join(".writfold/guards/commit.toml"), COMMIT)?;
     put(&w.kb.join(".writfold/guards/push.toml"), PUSH)?;
     put(&w.kb.join(".git/writfold/current-run"), &format!("{RUN}\n"))?;
