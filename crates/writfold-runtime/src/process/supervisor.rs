@@ -67,7 +67,8 @@ fn group_descendant(leader: Pid) -> io::Result<Option<Pid>> {
         let path = task?.path().join("children");
         let file = match File::open(path) {
             Ok(file) => file,
-            Err(error) if error.kind() == io::ErrorKind::NotFound => continue,
+            // A thread that has just exited: it has no children to give.
+            Err(error) if exited(&error) => continue,
             Err(error) => return Err(error),
         };
         if let Some(child) = child_in_listing(file, leader)? {
@@ -75,6 +76,11 @@ fn group_descendant(leader: Pid) -> io::Result<Option<Pid>> {
         }
     }
     Ok(None)
+}
+
+fn exited(error: &io::Error) -> bool {
+    error.kind() == io::ErrorKind::NotFound
+        || error.raw_os_error() == Some(rustix::io::Errno::SRCH.raw_os_error())
 }
 
 fn child_in_listing(mut reader: impl Read, leader: Pid) -> io::Result<Option<Pid>> {
