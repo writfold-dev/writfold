@@ -5,7 +5,7 @@
 use crate::error::KbError;
 use rusqlite::{Connection, ErrorCode, OpenFlags};
 use std::path::Path;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 /// How long a command's read waits for another process's write.
 pub const READ_WAIT: Duration = Duration::from_secs(10);
@@ -102,11 +102,44 @@ fn absent(message: &str) -> bool {
 /// A hook's read of the index file, within [`BRIEF_WAIT`]. A hook that
 /// does not get it says so ([`why`]): silence would read as nothing to
 /// report.
+///
+/// The connection is read-only, so that a hook repairs nothing. SQLite
+/// refuses such a read of a file beside which a dead writer left its
+/// journal, and it takes the journal of a live writer for one when that
+/// writer undoes its transaction between two of its looks: the journal
+/// is there, then nobody holds the write lock, then the journal is gone.
+/// A refresh that finds the KB changed undoes its transaction, so this is
+/// met while agents edit (#1282). The read is therefore tried again
+/// within the same wait: a live writer's journal is gone by then, a dead
+/// writer's is not, and the hook says that it could not read.
 pub fn peek(file: &Path) -> rusqlite::Result<Connection> {
+    let began = Instant::now();
+    loop {
+        let left = BRIEF_WAIT.saturating_sub(began.elapsed());
+        match peek_once(file, left) {
+            Err(error) if undone(&error) && !left.is_zero() => {
+                std::thread::sleep(left.min(LOOK_AGAIN));
+            }
+            done => return done,
+        }
+    }
+}
+
+/// How long [`peek`] leaves a writer to finish undoing its transaction.
+const LOOK_AGAIN: Duration = Duration::from_millis(10);
+
+fn peek_once(file: &Path, wait: Duration) -> rusqlite::Result<Connection> {
     let conn = Connection::open_with_flags(file, OpenFlags::SQLITE_OPEN_READ_ONLY)?;
-    conn.busy_timeout(BRIEF_WAIT)?;
+    conn.busy_timeout(wait)?;
     conn.query_row("SELECT count(*) FROM meta", [], |r| r.get::<_, i64>(0))?;
     Ok(conn)
+}
+
+/// Whether a read-only connection met a journal that it would have had
+/// to roll back: a dead writer's, or one a live writer has just removed.
+fn undone(error: &rusqlite::Error) -> bool {
+    matches!(error, rusqlite::Error::SqliteFailure(failure, _)
+        if failure.extended_code == rusqlite::ffi::SQLITE_READONLY_ROLLBACK)
 }
 
 /// Why something was not read from the index, in the words a hook injects.
@@ -142,9 +175,72 @@ pub fn span(wait: Duration) -> String {
 
 #[cfg(test)]
 mod tests {
-    use super::{KbError, is_busy, peek, unusable, why};
+    use super::{BRIEF_WAIT, KbError, is_busy, peek, undone, unusable, why};
     use rusqlite::Connection;
+    use std::sync::atomic::{AtomicBool, Ordering};
     use std::time::{Duration, Instant};
+
+    /// A refresh that finds the KB changed undoes its transaction. A hook
+    /// that reads meanwhile must not take the journal that goes away for
+    /// a dead writer's: none of its reads fails.
+    #[test]
+    fn a_hook_reads_while_a_writer_undoes_its_transaction() -> Result<(), Box<dyn std::error::Error>>
+    {
+        let dir = std::env::temp_dir().join(format!("writfold-busy-undo-{}", std::process::id()));
+        std::fs::create_dir_all(&dir)?;
+        let file = dir.join("index.sqlite");
+        let writer = Connection::open(&file)?;
+        writer.execute_batch("CREATE TABLE meta(key, value); INSERT INTO meta VALUES ('a', 1)")?;
+        let stop = &AtomicBool::new(false);
+        let failed = std::thread::scope(|scope| {
+            let undoing = scope.spawn(move || -> rusqlite::Result<()> {
+                while !stop.load(Ordering::Relaxed) {
+                    writer.execute_batch(
+                        "BEGIN IMMEDIATE; UPDATE meta SET value = value + 1; ROLLBACK",
+                    )?;
+                }
+                Ok(())
+            });
+            let failed: Vec<String> = (0..ROUNDS)
+                .filter_map(|_| peek(&file).err())
+                .map(|error| format!("{error:?}"))
+                .collect();
+            stop.store(true, Ordering::Relaxed);
+            undoing.join().map(|done| done.map(|()| failed))
+        });
+        let failed = failed.map_err(|_| "the writer panicked")??;
+        assert_eq!(failed, Vec::<String>::new());
+        std::fs::remove_dir_all(&dir)?;
+        Ok(())
+    }
+
+    /// Reads enough for the journal to go away during some of them.
+    const ROUNDS: usize = 4000;
+
+    /// A dead writer's journal is not a hook's to roll back: the hook
+    /// waits its brief wait, says that it could not read, and leaves the
+    /// journal for the next command.
+    #[test]
+    fn a_dead_writers_journal_is_left_and_said() -> Result<(), Box<dyn std::error::Error>> {
+        let dir = std::env::temp_dir().join(format!("writfold-busy-dead-{}", std::process::id()));
+        std::fs::create_dir_all(&dir)?;
+        let file = dir.join("index.sqlite");
+        Connection::open(&file)?.execute_batch("CREATE TABLE meta(key, value)")?;
+        let journal = dir.join("index.sqlite-journal");
+        std::fs::write(&journal, [0xd9_u8; 64])?;
+        let started = Instant::now();
+        let met = peek(&file).err().ok_or("read past a journal")?;
+        assert!(undone(&met), "{met:?}");
+        assert!(
+            started.elapsed() >= BRIEF_WAIT,
+            "it was not looked at again"
+        );
+        assert!(started.elapsed() < BRIEF_WAIT * 4);
+        assert!(journal.exists());
+        assert_eq!(why(&met.into()), "the index could not be read");
+        std::fs::remove_dir_all(&dir)?;
+        Ok(())
+    }
 
     #[test]
     fn a_locked_index_is_busy_and_a_hook_does_not_wait_for_it()
