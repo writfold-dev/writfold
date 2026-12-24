@@ -1,7 +1,7 @@
 //! `ranked` against the one statement it replaced (#1219).
 use super::super::{Hit, LINE, Marked, marked, ranked, ranked_between};
 use crate::index::query::match_expression;
-use crate::index::schema::DDL;
+use crate::index::schema::ddl;
 use rusqlite::limits::Limit;
 use rusqlite::{Connection, StatementStatus};
 use std::path::Path;
@@ -54,7 +54,7 @@ fn insert(conn: &Connection, id: &str, title: &str, summary: &str, body: &str) -
 /// summary, one word on many lines and one large body.
 fn fill(conn: &Connection) -> TestResult {
     conn.execute_batch("PRAGMA journal_mode = DELETE")?;
-    conn.execute_batch(DDL)?;
+    conn.execute_batch(&ddl(true))?;
     let words = [
         "ledger",
         "harbor",
@@ -175,7 +175,7 @@ fn a_writer_between_the_statements_does_not_change_the_answer() -> TestResult {
 #[test]
 fn highlight_is_asked_only_for_the_rows_returned() -> TestResult {
     let conn = Connection::open_in_memory()?;
-    conn.execute_batch(DDL)?;
+    conn.execute_batch(&ddl(true))?;
     let long = format!("{}{}", "ledger a ".repeat(100), "filler ".repeat(1800));
     for n in 0..300 {
         insert(&conn, &format!("z{n:03}"), "Plain", "", &long)?;
