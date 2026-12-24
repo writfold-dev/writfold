@@ -110,9 +110,10 @@ fn lower_list(root: &Path, members: &[Member], whole: bool) -> Result<(), String
     if changed > 0 {
         fs::write(&path, lowered).map_err(|error| error.to_string())?;
     }
-    let _ = writeln!(
-        std::io::stdout(),
+    writeln!(
+        io::stdout(),
         "boundaries: {changed} rows lowered or removed"
-    );
+    )
+    .map_err(|error| error.to_string())?;
     Ok(())
 }
