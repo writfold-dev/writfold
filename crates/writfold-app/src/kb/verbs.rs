@@ -93,10 +93,11 @@ fn plain(name: &str, common: &Common, positional: &[String], cwd: &Path) -> Resu
             target: one("target")?,
         },
         "repos" => repos(common, positional)?,
-        "index" => match one("subcommand (status, rebuild or verify)")?.as_str() {
+        "index" => match one("subcommand (status, rebuild, verify or check)")?.as_str() {
             "status" => Verb::IndexStatus,
             "rebuild" => Verb::IndexRebuild,
             "verify" => Verb::IndexVerify,
+            "check" => Verb::IndexCheck,
             other => return Err(format!("unknown index subcommand {other}")),
         },
         other => return Err(format!("unknown verb {other}")),

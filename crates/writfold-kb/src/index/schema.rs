@@ -15,7 +15,8 @@ pub const SCHEMA: &str = "8";
 /// Bumped when derivation changes; a different stored value rebuilds.
 pub const EXTRACTOR: &str = "writfold-kb-extract/4";
 
-pub const DDL: &str = "
+/// Every table but the two full-text ones.
+const TABLES: &str = "
 PRAGMA user_version = 8;
 CREATE TABLE meta(key TEXT PRIMARY KEY, value TEXT NOT NULL);
 CREATE TABLE files(path TEXT PRIMARY KEY, sha256 BLOB NOT NULL, size INTEGER NOT NULL,
@@ -60,16 +61,41 @@ CREATE INDEX edges_dst ON edges(dst, src, rel, origin, prov_path, prov_line);
 CREATE INDEX edges_prov ON edges(prov_path);
 -- A key change finds the files whose tokens now resolve differently (#65).
 CREATE INDEX refs_token ON refs(token);
+";
+
+/// The full-text tables, as a rebuild and the live index hold them.
+const FULL_TEXT: &str = "
 CREATE VIRTUAL TABLE fts USING fts5(id, title, summary, body, path UNINDEXED,
                                     tokenize = 'porter unicode61 remove_diacritics 2');
 CREATE VIRTUAL TABLE tri USING fts5(id, title, body, path UNINDEXED,
                                     tokenize = 'trigram case_sensitive 0', detail = none);
+";
+
+/// The same columns with nothing tokenized, for `index check` (#1209).
+const PLAIN_TEXT: &str = "
+CREATE TABLE fts(id, title, summary, body, path);
+CREATE TABLE tri(id, title, body, path);
+";
+
+const ACCESS: &str = "
 CREATE TABLE text_rows(path TEXT PRIMARY KEY, row INTEGER NOT NULL);
 CREATE TABLE cite_checks(path TEXT NOT NULL, ord INTEGER NOT NULL, repo_head TEXT NOT NULL,
                          verdict TEXT NOT NULL, new_first INTEGER, new_last INTEGER,
                          new_path TEXT, detail TEXT, checked_at TEXT NOT NULL,
                          PRIMARY KEY(path, ord));
 ";
+
+/// `meta` keys, outside the equality claim: the pin at the last build from
+/// nothing or the last verify that found the index equal, and the files
+/// refreshes have re-derived since.
+pub const TRI_EQUAL: &str = "tri_equal";
+pub const TRI_SINCE: &str = "tri_since";
+
+/// The schema, with full-text indexes or with plain tables in their place.
+pub fn ddl(full_text: bool) -> String {
+    let text = if full_text { FULL_TEXT } else { PLAIN_TEXT };
+    [TABLES, text, ACCESS].concat()
+}
 
 /// Phase A rows of one file, deleted before it is re-derived.
 pub const DELETE_FILE: [&str; 9] = [

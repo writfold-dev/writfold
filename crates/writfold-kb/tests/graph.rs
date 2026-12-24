@@ -188,6 +188,7 @@ fn uses_and_timeline() -> TestResult {
 fn index_verify_equals_a_rebuild() -> TestResult {
     let w = world(&[])?;
     golden(&w, "index-verify.txt", Verb::IndexVerify)?;
+    golden(&w, "index-check.txt", Verb::IndexCheck)?;
     Ok(())
 }
 

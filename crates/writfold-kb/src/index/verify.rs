@@ -3,14 +3,15 @@
 //! the two full-text indexes ([`fulltext`]). Each table's
 //! canonical digest is SHA-256 over its rows' typed values. Both sides are
 //! streamed: two ordered cursors, one row each at a time (#58).
+pub mod derived;
 pub mod fulltext;
 
-use super::schema::CANONICAL;
+use super::schema::{CANONICAL, TRI_EQUAL, TRI_SINCE};
 use super::{Snapshot, build_file, hex, inputs, listed, replace};
 use crate::error::Result;
 use crate::workspace::{Repo, Workspace};
-use rusqlite::Connection;
 use rusqlite::types::ValueRef;
+use rusqlite::{Connection, OptionalExtension};
 use sha2::{Digest, Sha256};
 use std::path::Path;
 use writfold_core::publish::{Publish, Repair, repair};
@@ -148,14 +149,20 @@ fn table(
     })
 }
 
+/// Every derived table of `index` against that of `other`.
+fn tables(index: &Connection, other: &Connection) -> Result<Vec<Table>> {
+    let each = CANONICAL.into_iter();
+    each.map(|spec| table(index, other, spec)).collect()
+}
+
 /// Compare the derived tables of `index` with those of `rebuilt`, and the
 /// full-text indexes, through a scratch database at `aside`. Reads `index`
 /// only: the caller's read transaction is the one state compared.
 pub fn compare(index: &Connection, rebuilt: &Connection, aside: &Path) -> Result<Report> {
-    let mut report = Report::default();
-    for spec in CANONICAL {
-        report.tables.push(table(index, rebuilt, spec)?);
-    }
+    let mut report = Report {
+        tables: tables(index, rebuilt)?,
+        ..Report::default()
+    };
     let into = fulltext::scratch(aside)?;
     report.integrity = fulltext::checked(index, &into, "fts", false)?;
     report.trigram = fulltext::trigram(index, rebuilt, &into)?;
@@ -168,6 +175,39 @@ fn generation(conn: &Connection) -> Result<(String, i64)> {
     let pin = conn.query_row("SELECT value FROM meta WHERE key = 'pin'", [], |r| r.get(0))?;
     let version = conn.query_row("PRAGMA data_version", [], |r| r.get(0))?;
     Ok((pin, version))
+}
+
+/// Note that a verify found the index equal at `pin`: what `index check`
+/// says of the trigram entries. A write only when the note would change,
+/// and only if the index is still the one compared; a busy index is left
+/// with its older note.
+fn confirmed(index: &Connection, compared: &(String, i64), pin: &str) -> Result<()> {
+    let said: (Option<String>, Option<String>) = (note(index, TRI_EQUAL)?, note(index, TRI_SINCE)?);
+    if said.0.as_deref() == Some(pin) && said.1.as_deref() == Some("0") {
+        return Ok(());
+    }
+    if index.execute_batch("BEGIN IMMEDIATE").is_err() {
+        return Ok(());
+    }
+    let written = (|| -> Result<()> {
+        if generation(index)? == *compared {
+            for (key, value) in [(TRI_EQUAL, pin), (TRI_SINCE, "0")] {
+                index.execute(
+                    "INSERT OR REPLACE INTO meta(key, value) VALUES (?1, ?2)",
+                    (key, value),
+                )?;
+            }
+        }
+        Ok(())
+    })();
+    index.execute_batch("COMMIT")?;
+    written
+}
+
+/// A `meta` value.
+pub fn note(index: &Connection, key: &str) -> Result<Option<String>> {
+    let found = index.query_row("SELECT value FROM meta WHERE key = ?1", [key], |r| r.get(0));
+    Ok(found.optional()?)
 }
 
 /// Rebuild the snapshot into a temporary file beside `file` and compare it
@@ -232,7 +272,12 @@ pub fn against_rebuild(
     };
     let done = match repair(&found) {
         Publish::Replace => replace(file, &temporary).map(|()| report.replaced = true),
-        Publish::Keep => std::fs::remove_file(&temporary).map_err(Into::into),
+        Publish::Keep => {
+            if !mismatch && !source_moved {
+                confirmed(index, &live, &snapshot.pin.label())?;
+            }
+            std::fs::remove_file(&temporary).map_err(Into::into)
+        }
         Publish::Retry => {
             report.moved = true;
             std::fs::remove_file(&temporary).map_err(Into::into)

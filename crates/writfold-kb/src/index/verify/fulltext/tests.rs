@@ -1,5 +1,5 @@
 use super::{checked, scratch, trigram};
-use crate::index::schema::DDL;
+use crate::index::schema::ddl;
 use rusqlite::Connection;
 
 type TestResult = Result<(), Box<dyn std::error::Error>>;
@@ -8,7 +8,7 @@ type TestResult = Result<(), Box<dyn std::error::Error>>;
 /// entries are made of, while its stored text stays the same.
 fn index(second: &str) -> Result<Connection, Box<dyn std::error::Error>> {
     let conn = Connection::open_in_memory()?;
-    conn.execute_batch(DDL)?;
+    conn.execute_batch(&ddl(true))?;
     for (row, body) in [(1, "the harbor ledger"), (2, second)] {
         conn.execute(
             "INSERT INTO tri(rowid, id, title, body, path) VALUES (?1, 'id', 't', ?2, ?3)",
