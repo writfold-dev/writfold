@@ -5216,7 +5216,7 @@ protected_push_always_asks (m : Mode) (d : Option Standing) (h : m ≠ .open) : 
 ```
 
 - Implemented by: `native.approval.decision`, `native.approval.standing`
-- Caught by: `approval-law-flow-ignores-ask`, `approval-law-guarded-held`
+- Caught by: `approval-law-ask-passes`, `approval-law-flow-ignores-ask`, `approval-law-guarded-held`
 
 ### `Calculus.Approval.open_holds_all_but_off`
 
@@ -5238,7 +5238,7 @@ project_word_is_heard (m : Mode) (c : Class) (p : Standing) (o : Option Standing
 ```
 
 - Implemented by: `native.approval.worded`
-- Caught by: `approval-law-worded-project-unheard`
+- Caught by: `approval-law-effective-project-wins`, `approval-law-worded-project-unheard`
 
 ### `Calculus.Approval.project_word_only_narrows`
 
@@ -5249,7 +5249,7 @@ project_word_only_narrows (m : Mode) (c : Class) (p o : Option Standing) (h : p 
 ```
 
 - Implemented by: `native.approval.worded`
-- Caught by: `approval-law-flow-ignores-ask`
+- Caught by: `approval-law-effective-project-wins`, `approval-law-flow-ignores-ask`
 
 ### `Calculus.Approval.project_never_widens`
 
@@ -5730,7 +5730,7 @@ cycle_needs_allowance (allowed kept : Bool) (current most : Mode) (h : next curr
 ```
 
 - Implemented by: `native.mode.in_cycle`
-- Caught by: `mode-law-cycle-always`
+- Caught by: `mode-law-cycle-always`, `mode-law-key-reaches-open`
 
 ### `Calculus.Mode.open_starts_by_flag`
 
