@@ -32,9 +32,16 @@ enum Said {
     Child,
     Writer,
     NoOperator,
+    RuleDeny,
+    RuleAsk,
+    ChangeOff,
+    FoldersOff,
+    PublishOff,
+    EveryRight,
+    NoNetwork,
 }
 
-const SAID: [(Said, &str); 9] = [
+const SAID: [(Said, &str); 11] = [
     (Said::Nothing, "nothing said"),
     (Said::Held, "operator held"),
     (Said::Ask, "operator ask"),
@@ -44,6 +51,17 @@ const SAID: [(Said, &str); 9] = [
     (Said::Child, "a child"),
     (Said::Writer, "writing child"),
     (Said::NoOperator, "no operator"),
+    (Said::RuleDeny, "rule denies"),
+    (Said::RuleAsk, "rule asks"),
+];
+
+/// What a command or a gate could get around: asked of those rows only.
+const OF_COMMANDS: [(Said, &str); 5] = [
+    (Said::ChangeOff, "change off"),
+    (Said::FoldersOff, "folders off"),
+    (Said::PublishOff, "publish off"),
+    (Said::EveryRight, "child, all"),
+    (Said::NoNetwork, "child, no net"),
 ];
 
 const GOLDEN: &str = concat!(
@@ -54,12 +72,16 @@ const GOLDEN: &str = concat!(
 fn printed() -> Result<String, String> {
     let place = admission::Place::new()?;
     let mut out = String::from(
-        "What each call gets: the engine's judgement, then the tool's admission.\n\
+        "What each call gets: the engine's judgement, then the tool's admission;\n\
+         after `yes:`, what it runs as once the operator allowed it once.\n\
          `$T` is the work tree, `$B` a folder beyond it, `$H` the home folder.\n",
     );
     for row in rows::rows(&place) {
         writeln!(out, "\n== {}", row.name).map_err(|why| why.to_string())?;
-        for (said, words) in SAID {
+        let commands =
+            matches!(row.wanted.tool.as_str(), "run") || row.wanted.subject.starts_with("gate ");
+        let more = if commands { &OF_COMMANDS[..] } else { &[] };
+        for &(said, words) in SAID.iter().chain(more) {
             write!(out, "{words:14}").map_err(|why| why.to_string())?;
             for (mode, name) in MODES {
                 let cell = judged::cell(&place, &row, (said, mode))?;

@@ -9,6 +9,7 @@ use writfold_core::native::mode;
 use writfold_core::native::run::{Door, Plan, gate_plan};
 use writfold_harness::engine::Permit;
 use writfold_harness::event::Shown;
+use writfold_harness::id::AgentId;
 use writfold_harness::standings::Standings;
 use writfold_harness::tool::{Status, Tool};
 use writfold_runtime::testdir::Dir;
@@ -22,6 +23,10 @@ pub(super) enum Then {
     Edit,
     Read,
     Search,
+}
+
+fn off(effect: &str) -> String {
+    format!("[effects]\n{effect} = \"off\"\n")
 }
 
 pub(super) struct Place {
@@ -96,7 +101,10 @@ impl Place {
             Said::Held => words("held"),
             Said::Ask => words("ask"),
             Said::Off => words("off"),
-            Said::NetworkOff => "[effects]\nnetwork = \"off\"\n".to_owned(),
+            Said::NetworkOff => off("network"),
+            Said::ChangeOff => off("change"),
+            Said::FoldersOff => off("folders"),
+            Said::PublishOff => off("publish"),
             _ => String::new(),
         };
         let web = "[web]\nallow = [\"https://listed.example\", \"https://left.example\"]\n";
@@ -138,7 +146,7 @@ impl Place {
                     tree: self.tree.clone(),
                     trees: Default::default(),
                     kb: self.tree.clone(),
-                    seen: self.seen()?,
+                    seen: self.seen(call.agent)?,
                 };
                 Ok(self.ran(&edit, call))
             }
@@ -164,21 +172,14 @@ impl Place {
     }
 
     /// A session that has read `a.txt` and `.git/config` as they are.
-    fn seen(&self) -> Result<Seen, String> {
+    fn seen(&self, agent: AgentId) -> Result<Seen, String> {
         let seen = Seen::default();
         for (at, name) in ["a.txt", ".git/config"].iter().enumerate() {
             let file = self.tree.join(name);
             std::fs::write(&file, "one\n").map_err(|why| why.to_string())?;
             let id = writfold_harness::id::CallId(1_000 + at as u64);
             let digest = crate::seen::digest(b"one\n");
-            seen.returned(
-                id,
-                writfold_harness::id::AgentId::MAIN,
-                &file,
-                digest,
-                4,
-                0..4,
-            );
+            seen.returned(id, agent, &file, digest, 4, 0..4);
             seen.recorded(id);
         }
         Ok(seen)

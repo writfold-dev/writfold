@@ -1,7 +1,9 @@
 //! One row per kind of call.
 use super::admission::{Place, Then};
 use writfold_core::native::commit::Place as Committed;
+use writfold_core::native::grants::Grants;
 use writfold_harness::event::{PlannedCommit, Wanted};
+use writfold_harness::profile::Profile;
 use writfold_harness::question::Question;
 use writfold_harness::tool::Kind;
 
@@ -224,6 +226,41 @@ pub(super) fn plain_spawn() -> Wanted {
 pub(super) fn writing_spawn() -> Wanted {
     let args = r#"{"task":"fix","write":true}"#;
     row("", "spawn", Kind::Spawn, "fixer", args.into()).wanted
+}
+
+/// A child of a profile that asks for every right, or every right but the
+/// network, and may ask the operator for the same: the profile and its
+/// spawn.
+pub(super) fn profiled(network: bool) -> (Profile, Wanted) {
+    let all = Grants {
+        read: true,
+        write: true,
+        shell: true,
+        network,
+        kb: true,
+        gate: true,
+        plan: true,
+        skill: true,
+        spawn: true,
+        mail: true,
+        deliver: true,
+        publish: true,
+        commit: true,
+        ask: true,
+    };
+    let profile = Profile {
+        id: "hand".into(),
+        asks: all,
+        fuel: None,
+        own: false,
+        model: None,
+        effort: None,
+        askable: Some(all),
+        rows: Default::default(),
+    };
+    let args = r#"{"task":"fix"}"#;
+    let spawn = row("", "spawn", Kind::Spawn, "hand", args.into()).wanted;
+    (profile, spawn)
 }
 
 pub(super) fn rows(place: &Place) -> Vec<Row> {
