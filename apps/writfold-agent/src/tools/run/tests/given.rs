@@ -3,7 +3,7 @@ use super::*;
 
 /// What a session's main agent holds in these tests; the network is not
 /// among it, so a test asks for it with the operator's yes.
-const SESSION_GRANTS: Grants = Grants {
+pub(super) const SESSION_GRANTS: Grants = Grants {
     read: true,
     write: true,
     shell: true,

@@ -256,8 +256,11 @@ impl Tool for Run {
         // What can write where while this runs, or that it is outside and
         // what it makes is the operator's (`writfold_runtime::git::host`).
         let outside = open.then(writfold_runtime::git::host::outside);
-        let writable = write.then_some(&tree).into_iter().chain(&more.write);
-        let writable: Vec<_> = writable.cloned().collect();
+        let own = write.then(|| std::iter::once(&tree).chain(&more.work));
+        let writable: Vec<_> = (own.into_iter().flatten())
+            .chain(&more.write)
+            .cloned()
+            .collect();
         let writing = (!open).then(|| writfold_runtime::git::host::writing(&writable));
         let command = launch(
             (open, write, network),

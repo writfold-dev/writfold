@@ -173,6 +173,19 @@ pub fn typed(words: &str, session: Session<'_>) -> Result<WorkAsk, String> {
     added(words, WorkBy::Typed, session)
 }
 
+/// `/work DIR` is also the operator's yes to the repository there, when
+/// the host runs no Git in it (`writfold_runtime::git::host`). The line to
+/// show, and whether that was all the ask can do: the tree is no work folder.
+pub fn used(ask: &WorkAsk, tree: &Path) -> (Option<String>, bool) {
+    let WorkAsk::Add { path, place, .. } = ask else {
+        return (None, false);
+    };
+    let tree = std::fs::canonicalize(tree).is_ok_and(|tree| tree == Path::new(path));
+    let asked = (tree || workable(*place)) && writfold_runtime::git::host::trust(Path::new(path));
+    let text = asked.then(|| format!("Writfold uses Git in {path} from now on, as you asked"));
+    (text, asked && tree)
+}
+
 /// Whether a work folder is one no longer: gone, leading elsewhere, or a
 /// place that may not be one now. Asked at a resume and before each command.
 pub fn stale(folder: &Path, session: Session<'_>) -> bool {

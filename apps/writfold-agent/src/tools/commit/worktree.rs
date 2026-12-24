@@ -5,7 +5,7 @@
 use super::{
     super::failed,
     git::{BOUND, Git, Program, runnable},
-    plan::{configured, empty, names_a_program},
+    plan::{configured, empty},
 };
 use std::{
     ffi::OsString,
@@ -17,6 +17,7 @@ use writfold_harness::{
     id::AgentId,
     tool::{Call, Coverage, Kind, Outcome, Receipt, Status, Tool},
 };
+use writfold_runtime::git::host::names_a_program;
 
 /// The hooks adding a worktree would run.
 const HOOKS: [&str; 2] = ["post-checkout", "reference-transaction"];

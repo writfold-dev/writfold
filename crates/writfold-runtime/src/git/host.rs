@@ -372,10 +372,30 @@ pub fn refused(dir: &Path) -> Option<String> {
         fences.seen.extend(directories(found));
     }
     Some(format!(
-        "Writfold runs no Git in {}: {}; next: to have it used, start a new writfold there (/new is not enough)",
+        "Writfold runs no Git in {0}: {1}; next: to have it used, type /work {0}, or start a new writfold there",
         at.display(),
         fences.why(&at)
     ))
+}
+
+/// The operator asks for the repository at `dir` to be used: it is trusted
+/// from here on. True when it was not before. Only ever their own act.
+pub fn trust(dir: &Path) -> bool {
+    let Ok(dir) = std::fs::canonicalize(dir) else {
+        return false;
+    };
+    if refused(&dir).is_none() {
+        return false;
+    }
+    let ids = present(&dir);
+    let mut fences = fences();
+    fences.seen.retain(|one| !ids.contains(one));
+    fences.unrecorded.retain(|place| !dir.starts_with(place));
+    let place = fences.places.entry(dir).or_default();
+    place.kept.extend(ids);
+    place.protected = true;
+    drop(fences.keep());
+    true
 }
 
 /// Whether a command that reads the work tree of `dir`, as a status does,
