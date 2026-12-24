@@ -1,7 +1,7 @@
 //! The run paths read without a body against the statement they replaced.
 use super::paths::mentioning;
 use crate::index::busy::unusable;
-use crate::index::schema::DDL;
+use crate::index::schema::ddl;
 use rusqlite::Connection;
 use rusqlite::limits::Limit;
 
@@ -34,7 +34,7 @@ fn file(conn: &Connection, path: &str, body: &str) -> TestResult {
 /// only begin like `runs/`, and files elsewhere, each with some of the IDs.
 fn kb() -> Result<Connection, Box<dyn std::error::Error>> {
     let conn = Connection::open_in_memory()?;
-    conn.execute_batch(DDL)?;
+    conn.execute_batch(&ddl(true))?;
     let places = [
         "runs/run-b/notes.md",
         "decisions/dec-1.md",
@@ -101,7 +101,7 @@ fn the_two_statements_give_the_paths_of_the_one() -> TestResult {
 #[test]
 fn no_body_is_loaded_to_learn_a_path() -> TestResult {
     let conn = Connection::open_in_memory()?;
-    conn.execute_batch(DDL)?;
+    conn.execute_batch(&ddl(true))?;
     let long = format!("asset-017 {}", "filler ".repeat(3000));
     for n in 0..40 {
         let place = match n % 4 {
