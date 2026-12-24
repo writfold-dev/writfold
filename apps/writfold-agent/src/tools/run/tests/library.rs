@@ -39,7 +39,7 @@ fn a_library_that_is_not_shown_is_named_asked_for_and_then_loaded() -> TestResul
     };
     run.roots.open(roots, Some(home), &run.tree);
     run.roots.present(true);
-    let failed = run.run(&call("frob", serde_json::json!({})), &mut |_| {});
+    let failed = run.run_given(&call("frob", serde_json::json!({})), &mut |_| {});
     let lib = prefix.join("lib").display().to_string();
     for part in ["could not load libfrob.so", "the operator is being asked"] {
         assert!(failed.text.contains(part), "{}", failed.text);
@@ -63,7 +63,7 @@ fn a_library_that_is_not_shown_is_named_asked_for_and_then_loaded() -> TestResul
             .iter()
             .any(|f| f.display().to_string() == lib)
     );
-    let ran = run.run(&call("frob", serde_json::json!({})), &mut |_| {});
+    let ran = run.run_given(&call("frob", serde_json::json!({})), &mut |_| {});
     assert!(ran.text.contains("loaded"), "{}", ran.text);
     Ok(())
 }
@@ -152,7 +152,7 @@ fn a_real_elf_program_with_an_origin_runpath_loads_after_one_yes() -> TestResult
     };
     run.roots.open(roots, Some(home), &run.tree);
     run.roots.present(true);
-    let failed = run.run(&call("frob", serde_json::json!({})), &mut |_| {});
+    let failed = run.run_given(&call("frob", serde_json::json!({})), &mut |_| {});
     assert!(
         failed.text.contains("could not load libfrob.so"),
         "{}",
@@ -160,7 +160,7 @@ fn a_real_elf_program_with_an_origin_runpath_loads_after_one_yes() -> TestResult
     );
     let question = run.roots.ask_about(CallId(1)).ok_or("asked")?;
     run.roots.answer(&question.text, "Yes");
-    let ran = run.run(&call("frob", serde_json::json!({})), &mut |_| {});
+    let ran = run.run_given(&call("frob", serde_json::json!({})), &mut |_| {});
     assert!(ran.text.contains("loaded 7"), "{}", ran.text);
     Ok(())
 }

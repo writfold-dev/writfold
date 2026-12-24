@@ -233,6 +233,8 @@ pub(crate) struct Held {
     /// was refused twice (#483). Its reason and the one next step. Not a
     /// standing's question: an approval of it meets nothing.
     pub owed: Option<(String, Option<String>)>,
+    /// The operator said yes to this very call, in a box.
+    pub answered: bool,
 }
 
 /// A session's state.

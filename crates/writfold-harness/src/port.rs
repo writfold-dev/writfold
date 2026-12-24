@@ -222,7 +222,12 @@ pub trait Tools: Sync {
 
     /// Whether a call the engine let go is about a background task, and the
     /// fact the engine is to decide before it runs, or why it cannot run.
-    fn task_fact(&self, _call: &Call) -> Option<Result<crate::event::TaskFact, String>> {
+    /// `rights` are the caller's, the ones a tool would be given.
+    fn task_fact(
+        &self,
+        _call: &Call,
+        _rights: crate::tool::Rights,
+    ) -> Option<Result<crate::event::TaskFact, String>> {
         None
     }
 

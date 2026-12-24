@@ -2,12 +2,13 @@
 //! child and posting mail. Both are ordinary calls. They were judged at
 //! their site like any other, and their results are recorded and released
 //! the same way.
+use super::spawn_args::{asked, refusal};
 use super::{Agent, Engine, Tree};
-use crate::profile::{Profile, Rows, effect_names, grants_named};
+use crate::profile::{Rows, effect_names, grants_named};
 use crate::{
     event::{Command, Released, Spent, View},
     id::{AgentId, CallId},
-    tool::{Call, Coverage, Kind, Outcome, Receipt, Status},
+    tool::{Call, Coverage, Kind, Outcome, Receipt, Rights, Status},
     turn::{Ended, Phase},
 };
 use writfold_core::native::{
@@ -26,14 +27,24 @@ pub struct Permit {
     call: Call,
     /// The call asked for a rung above standing and was cleared for it.
     cleared: bool,
+    rights: Rights,
 }
 
 impl Permit {
     /// The permit for `call`: only the engine makes one, after a kernel
     /// said the call may run.
-    pub(super) fn of(call: Call) -> Self {
+    pub(super) fn of(call: Call, rights: Rights) -> Self {
         let cleared = crate::standings::above_standing(&call);
-        Self { call, cleared }
+        Self {
+            call,
+            cleared,
+            rights,
+        }
+    }
+
+    /// What the call runs with.
+    pub fn rights(&self) -> Rights {
+        self.rights
     }
 
     /// The call this permit runs.
@@ -179,12 +190,16 @@ impl Engine {
             | Kind::Deliver
             | Kind::Publish
             | Kind::Web
-            | Kind::Report => out.push(Command::Dispatch {
-                permit: Permit {
-                    cleared: crate::standings::above_standing(&call),
-                    call,
-                },
-            }),
+            | Kind::Report => {
+                let rights = self.rights_at(agent, pos);
+                out.push(Command::Dispatch {
+                    permit: Permit {
+                        cleared: crate::standings::above_standing(&call),
+                        call,
+                        rights,
+                    },
+                });
+            }
         }
     }
 
@@ -420,47 +435,5 @@ impl Engine {
         let mut outcome = reported(status, text, Some(from));
         outcome.receipt.coverage = coverage;
         self.returned(call, outcome, out);
-    }
-}
-
-/// What the child asks for: its profile's, or the plain child's.
-fn asked(options: &mut super::spawn_args::Options, profile: Option<&Profile>) -> Grants {
-    match profile {
-        Some(profile) => {
-            options.own |= profile.own;
-            options.write |= profile.asks.write || profile.own;
-            profile.asks
-        }
-        None => Grants {
-            write: false,
-            ..super::CHILD_ASKS
-        },
-    }
-}
-
-/// Why a spawn is not started, if it is: the budget's reason first, then the
-/// grants, then the tree's.
-fn refusal(
-    budget: Option<&str>,
-    lent: bool,
-    admitted: Admit,
-    mayless: bool,
-    own: bool,
-) -> Option<String> {
-    match (budget, lent, admitted) {
-        (Some(why), ..) => Some(why.to_owned()),
-        (None, false, _) => Some("this agent is not granted to spawn".to_owned()),
-        (None, _, Admit::Refuse) if mayless => {
-            Some("this agent may not write, so it cannot give write".to_owned())
-        }
-        (None, _, Admit::Refuse) => Some(
-            "the shared tree has a writer; next: spawn it in a tree of its own, with {\"tree\": \"own\"}"
-                .to_owned(),
-        ),
-        (None, _, Admit::Own) if !own => Some(
-            "a tree of its own is not available here; next: spawn it without write, or wait for the writer"
-                .to_owned(),
-        ),
-        _ => None,
     }
 }

@@ -36,21 +36,19 @@ use std::sync::{
 use std::time::{Duration, Instant};
 use writfold_core::guard::Fact;
 use writfold_core::native::grants::Grants;
-use writfold_core::native::run::{
-    Admission, Approved, Attribution, Landed, Reach, Worker, admit, attribute, could,
-};
+use writfold_core::native::run::{Admission, Attribution, Landed, Reach, admit, attribute, could};
 use writfold_harness::did::Did;
 use writfold_harness::id::CallId;
-use writfold_harness::tool::{Call, Coverage, Kind, Outcome, Receipt, Status, Tool};
+use writfold_harness::tool::{Call, Coverage, Kind, Outcome, Receipt, Rights, Status, Tool};
 
 pub struct Run {
     pub tree: PathBuf,
     /// Where each child works (#526).
     pub trees: crate::trees::Trees,
     pub kb: PathBuf,
-    /// What the session's agents hold. Which grants a session starts with
-    /// is the host's; subagents' grants are #478.
-    pub held: Grants,
+    /// What the engine gave each call that is about to run: its agent's own
+    /// grants (#1202). A call that was given none does not run.
+    pub given: std::sync::Mutex<std::collections::BTreeMap<u64, Rights>>,
     pub seen: Seen,
     /// Where output a call cut is kept, to be read as `result:<call>`.
     pub retained: Retained,
@@ -79,7 +77,12 @@ impl Run {
         } else {
             Fact::Unmet
         };
-        if needs_why(want, self.held) && want.why.is_none() {
+        let rights = self.given.lock().ok();
+        let Some(Rights { held, answered }) = rights.and_then(|mut given| given.remove(&call.id.0))
+        else {
+            return Err("error: not run: no rights were given for this call".into());
+        };
+        if needs_why(want, held) && want.why.is_none() {
             return Err("error: a call that asks for more than the sandbox gives needs \"why\": one sentence, shown to the operator as your words\nnext: ask again with \"why\"".into());
         }
         let reach = Reach {
@@ -88,15 +91,9 @@ impl Run {
             folders: want.names_folders(),
             outside: want.outside,
         };
-        // Today's one answer stands for every rung the call asked for.
-        let yes = self.approved(call);
-        let approved = Approved {
-            write: yes,
-            network: yes,
-            folders: yes,
-            outside: yes,
-        };
-        match admit(Worker::Writer, self.held, contained, reach, approved) {
+        let rights = Rights { held, answered };
+        let (worker, held, approved) = rights.admitted_on(self.approved(call));
+        match admit(worker, held, contained, reach, approved) {
             Admission::Run {
                 write,
                 network,
@@ -120,7 +117,7 @@ fn needs_why(asked: &args::Asked, held: Grants) -> bool {
     use writfold_core::native::grants::{Effect, allows};
     asked.outside
         || asked.names_folders()
-        || (asked.network && !allows(held, Effect::Network))
+        || asked.network
         || (asked.write && !allows(held, Effect::Write))
 }
 
@@ -280,6 +277,12 @@ impl Tool for Run {
 
     fn cancel(&self, call: &Call) {
         self.stops.stop(call.id);
+    }
+
+    fn rights(&self, call: &Call, rights: Rights) {
+        if let Ok(mut given) = self.given.lock() {
+            given.insert(call.id.0, rights);
+        }
     }
 
     fn approve(&self, call: &Call) {

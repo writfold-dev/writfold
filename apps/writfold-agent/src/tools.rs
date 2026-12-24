@@ -37,29 +37,6 @@ use writfold_harness::{
     tool::{Coverage, Outcome, Receipt, Status, Tool},
 };
 
-/// What a session's agents hold until grants are configured (#478): no
-/// network; everything else the tools offer. Delivering and publishing are
-/// held (#469) because each is judged at its own site and a KB with no
-/// route in `guard.toml` has nothing to publish through.
-pub const SESSION_GRANTS: writfold_core::native::grants::Grants =
-    writfold_core::native::grants::Grants {
-        read: true,
-        write: true,
-        shell: true,
-        network: false,
-        kb: true,
-        gate: true,
-        plan: true,
-        skill: true,
-        spawn: true,
-        mail: true,
-        deliver: true,
-        publish: true,
-        // No tool makes a commit yet (#853).
-        commit: false,
-        ask: true,
-    };
-
 /// Where a path of the work tree (relative to it) lies: `.git` at any
 /// depth, `.writfold/` and the KB are reserved, and no tool writes there.
 /// What a change to a reserved place means is the proved
@@ -131,8 +108,9 @@ impl Tools for CoreTools {
     fn task_fact(
         &self,
         call: &writfold_harness::tool::Call,
+        rights: writfold_harness::tool::Rights,
     ) -> Option<Result<writfold_harness::event::TaskFact, String>> {
-        self.tasks.fact(call)
+        self.tasks.fact(call, rights)
     }
 
     fn task(&self, order: &writfold_harness::event::TaskOrder) -> Result<(), String> {

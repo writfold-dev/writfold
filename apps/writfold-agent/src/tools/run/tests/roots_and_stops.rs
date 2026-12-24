@@ -29,14 +29,14 @@ fn a_tool_root_is_found_on_the_path_read_only_with_its_credentials_masked() -> T
         "hello-tool; cat {r}/credentials.toml | wc -c; echo x > {r}/new 2>/dev/null; echo wrote=$?",
         r = root.display()
     );
-    let out = run.run(&call(&line, serde_json::json!({})), &mut |_| {});
+    let out = run.run_given(&call(&line, serde_json::json!({})), &mut |_| {});
     assert!(
         out.text.starts_with("hello from tools\n0\nwrote=2\n"),
         "{}",
         out.text
     );
     assert!(!root.join("new").exists(), "a tool root was written");
-    let bare = tool("noroots")?.run(&call("hello-tool", serde_json::json!({})), &mut |_| {});
+    let bare = tool("noroots")?.run_given(&call("hello-tool", serde_json::json!({})), &mut |_| {});
     let dirs = "/usr/local/bin, /usr/bin, /bin";
     assert_eq!(
         bare.text,
@@ -55,7 +55,7 @@ fn a_program_the_sandbox_does_not_show_names_the_tool_roots() -> TestResult {
         return Ok(());
     }
     let run = tool("hidden")?;
-    let line = run.run(
+    let line = run.run_given(
         &call("no-such-tool | cat; no-such-tool", serde_json::json!({})),
         &mut |_| {},
     );
@@ -72,7 +72,7 @@ fn a_program_the_sandbox_does_not_show_names_the_tool_roots() -> TestResult {
     if sandbox::find("cargo", &sandbox::dirs(&roots)).is_none()
         && let Some(file) = sandbox::find("cargo", &own)
     {
-        let out = run.run(&call("cargo --version", serde_json::json!({})), &mut |_| {});
+        let out = run.run_given(&call("cargo --version", serde_json::json!({})), &mut |_| {});
         let at = format!(
             "it is at {}, which the sandbox does not show",
             file.display()
@@ -95,7 +95,7 @@ fn a_declared_list_nobody_accepted_says_so_in_the_result() -> TestResult {
         waiting: Some("abc".into()),
         ..run.roots.now()
     });
-    let out = run.run(&call("true", serde_json::json!({})), &mut |_| {});
+    let out = run.run_given(&call("true", serde_json::json!({})), &mut |_| {});
     if contained() {
         assert!(
             out.text.contains("has not accepted them") && out.text.contains("next:"),
@@ -130,7 +130,7 @@ fn stopping_an_agent_from_another_thread_ends_only_its_commands_and_their_descen
         stops.stop_agents(&[AgentId::MAIN, AgentId(2)]);
     });
     let began = Instant::now();
-    let stopped = run.run(&asked, &mut |_| {});
+    let stopped = run.run_given(&asked, &mut |_| {});
     supervisor.join().map_err(|why| {
         format!(
             "the supervisor panicked: {}",
@@ -186,7 +186,7 @@ fn the_stop_key_ends_a_command_and_its_descendants_within_the_budget() -> TestRe
             stops.stop(CallId(1));
             key
         });
-        let stopped = run.run(&asked, &mut |_| {});
+        let stopped = run.run_given(&asked, &mut |_| {});
         let done = Instant::now();
         let key = supervisor.join().map_err(|why| {
             format!(
@@ -227,7 +227,7 @@ fn a_named_folder_that_does_not_exist_says_what_to_name() -> TestResult {
         serde_json::json!({"read": ["/nonexistent-writfold"], "why": "to look"}),
     );
     run.approve(&asked);
-    let out = run.run(&asked, &mut |_| {});
+    let out = run.run_given(&asked, &mut |_| {});
     assert_eq!(
         out.text,
         "error: /nonexistent-writfold: No such file or directory (os error 2)\nnext: name a folder that exists, such as its parent, or create it inside the work tree"

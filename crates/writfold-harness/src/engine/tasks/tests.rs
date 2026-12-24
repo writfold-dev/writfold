@@ -1,7 +1,9 @@
 //! What the engine gives the kernel is what was asked, approved and held.
 use super::*;
 use crate::event::Shown;
-use crate::tool::Kind;
+use crate::tool::{Kind, Rights};
+use writfold_core::native::grants::Grants;
+use writfold_core::native::run::Worker;
 
 fn call(args: &str, shows: Vec<Shown>) -> Call {
     Call {
@@ -16,31 +18,24 @@ fn call(args: &str, shows: Vec<Shown>) -> Call {
     }
 }
 
-/// A yes to the network is a yes to nothing else.
+/// What a command left running and a foreground `run` are both admitted on:
+/// a standing's clearance is no yes to a write, and no network without the
+/// grant.
 #[test]
-fn each_rung_is_approved_only_when_the_box_named_it() {
-    let only = |write, network, folders| Approved {
-        write,
-        network,
-        folders,
-        outside: false,
+fn a_clearance_is_not_the_operators_yes() {
+    let rights = |answered| Rights {
+        held: Grants {
+            network: false,
+            ..crate::engine::ROOT_GRANTS
+        },
+        answered,
     };
-    let of = |args: &str| approved(&call(args, Vec::new()));
-    let network = r#"{"background":true,"network":true}"#;
-    assert_eq!(of(network), only(false, true, false));
-    let both = r#"{"network":true,"write":true}"#;
-    assert_eq!(of(both), only(true, true, false));
-    assert_eq!(of(r#"{"read":["~/.cargo"]}"#), only(false, false, true));
-    // A write in the tree asks nobody, so nobody approved it.
-    assert_eq!(of(r#"{"write":true}"#), only(false, false, false));
-}
-
-#[test]
-fn an_agent_never_granted_a_write_is_a_read_only_worker() {
-    let mut grants = crate::engine::ROOT_GRANTS;
-    assert_eq!(worker(grants), Worker::Writer);
-    grants.write = false;
-    assert_eq!(worker(grants), Worker::ReadOnly);
+    let (worker, held, approved) = rights(false).admitted_on(true);
+    assert_eq!(worker, Worker::Writer);
+    assert!(!held.network && !approved.write && !approved.outside);
+    assert!(!approved.network);
+    let (.., approved) = rights(true).admitted_on(false);
+    assert!(approved.write && approved.network && approved.folders && approved.outside);
 }
 
 #[test]
