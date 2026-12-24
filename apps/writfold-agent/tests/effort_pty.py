@@ -230,7 +230,7 @@ line('/effort hgih')
 until('does not take the effort hgih')
 
 # `/model`: the list and the slider under it, on one screen.
-line('/model ')
+tmux('send-keys', '-t', 'one', '-l', '/model ')
 until('· ↑↓ model · ←→ effort')
 until('Effort of gpt-6.3-astra')
 show('119x42, the models and the slider')
