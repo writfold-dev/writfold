@@ -21,7 +21,9 @@ pub fn open(ws: &Workspace, git: Option<&GitExecutable<'_>>, force: bool) -> Res
 }
 
 /// [`open`]; `probe` is called with `opened` once the stored index is
-/// open and before it is refreshed (tests put a rebuild in place there).
+/// open and before it is refreshed (tests put a rebuild in place there),
+/// and with `derived` when a refresh has made its changes and not yet
+/// committed them (tests read the index there).
 pub fn open_probed(
     ws: &Workspace,
     git: Option<&GitExecutable<'_>>,
@@ -153,7 +155,7 @@ fn stored(
                 file: Some(file.clone()),
             })
         };
-        let outcome = match refresh::refresh(&mut conn, ws, repo, git, snapshot) {
+        let outcome = match refresh::refresh(&mut conn, (ws, repo, git), snapshot, probe) {
             Ok(outcome) => outcome,
             // The file was replaced after it was opened: SQLite refuses a
             // write to a file that left its path. Nothing was written.
