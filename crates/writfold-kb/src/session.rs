@@ -15,6 +15,8 @@ pub struct Session<'a> {
     pub pin: Pin,
     pub index: IndexState,
     pub file: Option<PathBuf>,
+    /// The work tree whose index this session's opening took over (#1357).
+    pub taken: Option<PathBuf>,
     /// The commit an `--at` answer is as of (#43); `None` for today's KB.
     pub at: Option<String>,
     /// The repository and commit an `--at` answer reads history from
@@ -69,6 +71,7 @@ impl<'a> Session<'a> {
             pin: opened.pin,
             index: opened.state,
             file: opened.file,
+            taken: opened.taken,
             at: None,
             origin: None,
             now,

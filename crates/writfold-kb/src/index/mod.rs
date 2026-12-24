@@ -21,9 +21,11 @@ pub mod refs;
 mod rounds;
 pub mod schema;
 pub mod search;
+pub mod sibling;
 mod space;
 mod stat;
 pub mod sweep;
+pub mod takeover;
 pub mod verify;
 pub mod wait;
 
@@ -101,6 +103,9 @@ pub struct Opened {
     pub state: IndexState,
     /// The index file; `None` when the KB is not under Git (in memory).
     pub file: Option<PathBuf>,
+    /// The work tree whose index this opening took over
+    /// ([`takeover`]); `None` otherwise.
+    pub taken: Option<PathBuf>,
 }
 
 pub(crate) fn hex(bytes: &[u8]) -> String {

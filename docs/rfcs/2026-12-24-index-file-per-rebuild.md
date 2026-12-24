@@ -172,6 +172,8 @@ write lock for an index file.
 | during step 4, after the pointer temporary is written and before its rename | a pointer temporary, and that file | the old index; both leftovers are swept |
 | after the rename, before the directory is synced | pointer new; after a power loss possibly the old one again | either pointer names a complete file, since the old file is not unlinked yet |
 | after step 4, before step 5 | the old file, no pointer names it | the new index; the old file is swept |
+| a takeover, during the copy, or while the copy is compared and refreshed | a temporary (and its journal) | no index; the next command takes over again and sweeps the temporary |
+| a takeover, in steps 3 to 5 | as in the rows above for a build | no index, or the whole one |
 | in the middle of a refresh (any time) | a journal beside the file it belongs to | SQLite rolls it back into that file at the next open, as now |
 
 In every row the index is right at the pin it states, or absent.
@@ -226,6 +228,45 @@ removes:
   same 7 days;
 - the journal of an index file that is gone: no file gets that name
   again, so nothing will read it.
+
+## Taking over a sibling work tree's index (#1357)
+
+A linked work tree has its own Git directory, so it starts with no index,
+and a build takes as long as the KB is large (79 s on the field KB). The
+other work trees of the repository usually have one. A command that would
+build because the pointer names no file now takes a sibling's over first,
+under the build lock: a copy of its bytes into a temporary, brought to
+this tree by a refresh, and put in place by steps 3 to 5. It is one more
+builder; the sibling's file is never written, renamed or unlinked.
+
+**Where it looks.** `<common>/writfold/` and
+`<common>/worktrees/<name>/writfold/`, where `<common>` is this work
+tree's common Git directory. `commondir` is believed only when it names
+the directory two above a `worktrees/<name>` Git directory. A candidate is
+a pointer of this `<root>` and `<build>`, a plain file, whose line is a
+bare index file name of a plain file in the same directory. Below
+`<common>` no link is followed. Of several, the one at this tree's `HEAD`,
+else the one written last.
+
+**The copy.** The sibling's file is opened as a reader (which rolls a dead
+writer's journal back into it) and copied under a read transaction, so the
+bytes are one committed state. The kernel copies the range, and a file
+system that can share blocks does. A sibling that stays busy for the time
+a read waits is not taken.
+
+**To this tree.** Two work trees can differ in a file that no pin shows: a
+sparse checkout, a bit that keeps Git from looking at a file, a checkout
+filter or line-ending setting of one tree. So every KB file of this tree
+is read and compared with the digest the copy holds, and those that differ
+are derived again, beside the paths the two pins differ in
+(`spec/KbCopy.tla`). The copy is not taken, and the index is built as
+before, when its schema, extractor or `integrity_check(1)` is wrong, when
+the pin it is at cannot be compared with this tree's, or when the KB keeps
+changing.
+
+**Room.** A copy that does not fit in the free space of the index
+directory, with a quarter of its size (64 MiB at least) for the refresh,
+is refused with the error of a build on a full disk, and nothing is built.
 
 ## The index of older versions
 
@@ -324,6 +365,8 @@ derived and local.
 
 ## Decision log
 
+- 2026-12-24: a work tree without an index takes over a sibling's by copy
+  and refresh (#1357), and reads every KB file to find what no pin shows.
 - 2026-12-24: from the review of the built change: a hook builds no
   index and waits 500 ms for a builder; the wait for a builder is 100 s
   and its end is an error kind of its own; a pointer that is renamed
