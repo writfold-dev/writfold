@@ -70,10 +70,10 @@ fn shortened(folder: &str, room: usize, measure: Measure) -> String {
         .map(|(at, _)| at.saturating_add(1))
         .filter(|at| *at < folder.len())
         .collect();
-    let tails = names.iter().filter_map(|at| folder.get(*at..));
+    let mut tails = names.iter().filter_map(|at| folder.get(*at..));
     let mut forms = vec![folder.to_owned()];
     forms.extend(tails.clone().map(|tail| format!("…/{tail}")));
-    forms.push(tails.last().unwrap_or(folder).to_owned());
+    forms.push(tails.next_back().unwrap_or(folder).to_owned());
     let widths: Vec<usize> = forms.iter().map(|form| wide(form, measure)).collect();
     match cells::first_fit(&widths, room).and_then(|at| forms.get(at)) {
         Some(form) => form.clone(),

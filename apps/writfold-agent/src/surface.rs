@@ -295,7 +295,7 @@ mod tests {
     fn the_frame_of_the_prompt_names_open() {
         for width in [119, 60] {
             let fields = Fields {
-                mode: writfold_core::Mode::Open,
+                mode: writfold_harness::event::Mode::Open,
                 ..Fields::default()
             };
             let status = status::lines(&fields, Held::Mail, None, room(width));

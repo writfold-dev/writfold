@@ -218,10 +218,10 @@ def session(mode, look, state=STATE):
     command = (f'{ENV} XDG_STATE_HOME={state} {inline} "{AGENT}" --kb "{KB}" --run {RUN} --session {name} '
                '--model openai; echo "exit=$?"; sleep 120')
     tmux('new-session', '-d', '-s', 'u', '-x', '110', '-y', '40', '-c', KB, 'sh', '-c', command)
-    wait_for('│  ')
+    wait_for('esc esc rewind')
     keys('BTab')
     keys('BTab')
-    wait_for('confirm ·')
+    wait_for('confirm  asks before every change')
     if look:
         line('/usage')
         to_session()
@@ -272,7 +272,7 @@ def session(mode, look, state=STATE):
         wait_for('usage · session · ← → tab · esc or q back')
         keys('C-c')
         gone('❯ Session')
-        wait_for('confirm ·')
+        wait_for('confirm  asks before every change')
     gate = threading.Event()
     ANSWERS.append((RUN_CALL, gate))
     line('run it')

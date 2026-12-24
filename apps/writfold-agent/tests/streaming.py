@@ -219,7 +219,7 @@ if rows != ['● Line 92 falls back to 50.']:
 print('ok   the finished text is the reply, once')
 tmux('send-keys', '-l', 'look at both')
 tmux('send-keys', 'Enter')
-wait_for('ctrl+t child')
+wait_for('↓ agents')
 tmux('send-keys', 'C-t')
 wait_for('main › alpha')
 wait_for('alpha is')

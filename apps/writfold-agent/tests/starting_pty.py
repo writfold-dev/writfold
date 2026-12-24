@@ -166,7 +166,6 @@ def allow(word):
 
 
 wait_for('Starting\u2026')
-wait_for('starting')
 tmux('send-keys', '-l', 'say hello')
 tmux('send-keys', 'Enter')
 wait_for('takes it back')
