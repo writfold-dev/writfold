@@ -8,6 +8,7 @@
 )]
 pub mod foreign;
 pub mod index;
+pub mod sibling;
 pub mod vocab;
 pub mod vocab_mistakes;
 

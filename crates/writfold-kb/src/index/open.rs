@@ -4,7 +4,7 @@
 use super::place::{self, Place};
 use super::{
     IndexState, Opened, Pin, Snapshot, build, build_file, busy, inputs, listed, lock, observe,
-    refresh, schema, stat, unpinned, verify, wait, walk,
+    refresh, schema, stat, takeover, unpinned, verify, wait, walk,
 };
 use crate::error::{KbError, Result};
 use crate::workspace::{Repo, Workspace};
@@ -48,6 +48,7 @@ pub fn open_probed(
             pin: unpinned(),
             state: IndexState::Rebuilt,
             file: None,
+            taken: None,
         });
     };
     let place = Place::of(repo)?;
@@ -186,6 +187,7 @@ fn stored(
                 pin,
                 state,
                 file: Some(file.clone()),
+                taken: None,
             })
         };
         let outcome = match refresh::refresh(&mut conn, (ws, repo, git), snapshot, probe) {
@@ -291,6 +293,11 @@ fn attempt(
         }
         place.sweep();
     }
+    // A work tree with no index takes a sibling's over, when one can be.
+    let kb = (ws, repo, git);
+    if !force && let Some(opened) = takeover::before_build(kb, (place, probe), &snapshot)? {
+        return Ok(Round::Done(Box::new(opened)));
+    }
     let built = build(ws, repo, git, (place, probe), snapshot)?;
     drop(held);
     Ok(built.map_or(Round::Again(None), |opened| Round::Done(Box::new(opened))))
@@ -323,6 +330,7 @@ fn build(
         pin,
         state: IndexState::Rebuilt,
         file: Some(file),
+        taken: None,
     }))
 }
 

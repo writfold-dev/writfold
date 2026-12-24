@@ -55,7 +55,7 @@ A KB is a Git repository of text ([kb-layout](../guide/kb-layout.md)).
 | `<project>/` | any other top-level directory |
 | `.writfold/` | gates, guards, delivery modes, plans, vocabulary (kinds, relations, lifecycles), tools, skills, agent profiles, citation sources |
 
-Records keep their schema names (`writfold-<name>/<n>`) and citation tokens (`⟦cite kind=… ⟧`); a new or changed one gets a `[[sort]]` row in `laws/laws.toml` ([entities](entities.md)). The index (`.git/writfold/kb-index-*.sqlite`) and run pointers are local and never tracked.
+Records keep their schema names (`writfold-<name>/<n>`) and citation tokens (`⟦cite kind=… ⟧`); a new or changed one gets a `[[sort]]` row in `laws/laws.toml` ([entities](entities.md)). The index (`.git/writfold/kb-index-*.sqlite`) and run pointers are local and never tracked. A linked work tree without an index takes over a sibling work tree's by copy and refresh ([index files](../rfcs/2026-12-24-index-file-per-rebuild.md#taking-over-a-sibling-work-trees-index-1357)).
 
 ## Where decisions live
 
