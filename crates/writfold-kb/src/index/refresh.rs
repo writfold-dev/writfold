@@ -64,6 +64,10 @@ pub enum Outcome {
     /// and the changed-path count, for an answer from the index as it is
     /// when no round is left (#1238).
     Moved(Pin, usize),
+    /// A hook of the guard does not derive a change of so many references
+    /// ([`files::REFERENCES`]): nothing was written and the write lock was
+    /// not taken. The stored pin and the changed-path count.
+    Many(Pin, usize),
     /// A hook of the guard used up its time before the refresh was done
     /// ([`super::wait::overdue`], #1272): nothing was stored. The
     /// changed-path count.
@@ -179,6 +183,13 @@ pub fn refresh_also(
     let Some(read) = to_read((repo, git), &old, now, also)? else {
         return Ok(Outcome::Rebuild);
     };
+    if super::wait::work_left().is_some() {
+        match files::many(conn, ws, (&read.0, &read.1))? {
+            Some(true) => return Ok(Outcome::Many(old.pin, read.0.len())),
+            Some(false) => {}
+            None => return Ok(Outcome::Late(read.0.len())),
+        }
+    }
     probe("stored");
     // The commit waits for readers to leave and keeps new ones out meanwhile.
     write_waits(conn)?;

@@ -97,7 +97,12 @@ mod tests {
     /// is busy, and a Git that did not answer, are not.
     #[test]
     fn an_index_that_stayed_behind_names_the_one_command() {
-        for kept in [KeptBehind::Slow, KeptBehind::Busy, KeptBehind::Moving] {
+        for kept in [
+            KeptBehind::Slow,
+            KeptBehind::Many,
+            KeptBehind::Busy,
+            KeptBehind::Moving,
+        ] {
             let changed = 1500;
             let said = why(&KbError::FarBehind { changed, kept }).unwrap_or_default();
             assert!(said.contains("its index is 1500 files behind"), "{said}");

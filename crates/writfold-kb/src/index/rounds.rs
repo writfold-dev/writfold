@@ -29,6 +29,12 @@
 //! An index that meets neither within the hook's time is no index to
 //! decide from ([`KbError::FarBehind`], which says what kept it behind):
 //! that takes the rule's action. The model is `spec/KbHookRead.tla`.
+//!
+//! A hook does not derive a change of more references than
+//! `refresh::files::REFERENCES`, which would hold the write lock for
+//! seconds and might not end in the hook's time. It takes the stored
+//! index if one of the two cases holds, and else says at once that the
+//! index is behind by more than a hook derives.
 use super::{IndexState, Opened, wait};
 use crate::error::{KbError, KeptBehind, Result};
 use std::path::PathBuf;
@@ -43,6 +49,9 @@ pub(super) enum Round {
     /// with the stored index as it is, to answer from when no round is
     /// left.
     Again(Option<Box<Opened>>),
+    /// The stored index is behind by more than a hook of the guard
+    /// derives ([`KeptBehind::Many`]): it is taken as it is or not at all.
+    Many(Box<Opened>),
 }
 
 /// Observations before a command gives up on a moving KB.
@@ -152,6 +161,13 @@ pub(super) fn go_on(round: &dyn Fn(bool) -> Result<Round>) -> Result<Opened> {
                 behind = Some((stored, changed, KeptBehind::Moving));
             }
             Ok(Round::Again(None)) => {}
+            // Looking again would find the same change: the answer is now.
+            Ok(Round::Many(stored)) if tally.takes(&stored) => return Ok(taken(stored)),
+            Ok(Round::Many(stored)) => {
+                let changed = behind_by(&stored).unwrap_or(0);
+                let kept = KeptBehind::Many;
+                return Err(KbError::FarBehind { changed, kept });
+            }
             // A read that another process's write kept out for all the
             // hook had left to wait: its time is over, and busy is the
             // answer when no index was read before.

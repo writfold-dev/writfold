@@ -114,28 +114,52 @@ impl Drop for Whole {
     }
 }
 
-/// One wait between two tries for a lock.
-const NAP: Duration = Duration::from_millis(10);
+/// The waits between the first tries for a lock, in milliseconds, as
+/// SQLite's own busy handler makes them for a command; every later one
+/// is [`LONGEST_NAP`]. A hook that tried every 10 ms won the write lock
+/// from the commands and the rebuilds that waited beside it.
+const NAPS: [u64; 12] = [1, 2, 5, 10, 15, 20, 25, 25, 25, 50, 50, 100];
 
-/// SQLite's busy handler in a guard's hook: sleep and try again, as long
-/// as the hook has wait left and its time for work is not over. The time
-/// slept is what is counted, so a loaded machine does not stretch the
-/// bound.
-fn nap(_tries: i32) -> bool {
+/// The wait between two tries for a lock after the first twelve.
+const LONGEST_NAP: Duration = Duration::from_millis(100);
+
+/// The wait before try number `tries` (from 0), and all the waits before
+/// that one together.
+fn naps(tries: i32) -> (Duration, Duration) {
+    let tries = usize::try_from(tries).unwrap_or(usize::MAX);
+    let nap = NAPS
+        .get(tries)
+        .map_or(LONGEST_NAP, |ms| Duration::from_millis(*ms));
+    let listed: u64 = NAPS.iter().take(tries).sum();
+    let later = u32::try_from(tries.saturating_sub(NAPS.len())).unwrap_or(u32::MAX);
+    let before = Duration::from_millis(listed).saturating_add(LONGEST_NAP.saturating_mul(later));
+    (nap, before)
+}
+
+/// Sleep `nap` at most and count it, as long as the hook has wait left
+/// and its time for work is not over. The time slept is what is counted,
+/// so a loaded machine does not stretch the bound.
+fn sleep(nap: Duration) -> bool {
     let Some(left) = LEFT.get().filter(|left| !left.is_zero() && !overdue()) else {
         return false;
     };
     let began = Instant::now();
-    std::thread::sleep(left.min(NAP));
+    std::thread::sleep(left.min(nap));
     spend(began.elapsed());
     true
+}
+
+/// SQLite's busy handler in a guard's hook: sleep and try again.
+fn nap(tries: i32) -> bool {
+    sleep(naps(tries).0)
 }
 
 /// [`nap`] for a write: [`BRIEF_WAIT`] at most for one lock, since a
 /// writer that waits keeps new readers out.
 fn nap_briefly(tries: i32) -> bool {
-    let tried = NAP.saturating_mul(u32::try_from(tries).unwrap_or(u32::MAX));
-    tried < BRIEF_WAIT && nap(tries)
+    let (nap, before) = naps(tries);
+    let left = BRIEF_WAIT.saturating_sub(before);
+    !left.is_zero() && sleep(nap.min(left))
 }
 
 /// Count `waited` against the wait of the guard's hook on this thread.
@@ -293,6 +317,18 @@ mod tests {
         assert!(waited < BRIEF_WAIT * 4, "{waited:?}");
         assert_eq!(brief(), BRIEF_WAIT, "less than half a second is left");
         Ok(())
+    }
+
+    /// A hook tries for a lock as often as a command does: SQLite's own
+    /// waits, and 100 ms from the thirteenth try on.
+    #[test]
+    fn a_hook_waits_between_tries_as_a_command_does() {
+        let ms = Duration::from_millis;
+        assert_eq!(super::naps(0), (ms(1), ms(0)));
+        assert_eq!(super::naps(3), (ms(10), ms(8)));
+        assert_eq!(super::naps(11), (ms(100), ms(228)));
+        assert_eq!(super::naps(12), (ms(100), ms(328)));
+        assert_eq!(super::naps(15), (ms(100), ms(628)));
     }
 
     /// A hook that ends by a panic leaves no entry behind, and a lock

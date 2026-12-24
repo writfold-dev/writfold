@@ -134,6 +134,9 @@ enum Stored {
     /// The KB moved while the index was refreshed: the index as it is,
     /// behind.
     Moved(Box<Opened>),
+    /// The change is more than a hook of the guard derives: the index as
+    /// it is, behind.
+    Many(Box<Opened>),
     /// There is none this build can read and refresh.
     Build,
 }
@@ -191,6 +194,9 @@ fn stored(
             refresh::Outcome::Moved(pin, n) => {
                 Stored::Moved(opened(conn, pin, IndexState::Behind(n)))
             }
+            refresh::Outcome::Many(pin, n) => {
+                Stored::Many(opened(conn, pin, IndexState::Behind(n)))
+            }
             refresh::Outcome::Rebuild => Stored::Build,
             refresh::Outcome::Late(changed) => {
                 let kept = KeptBehind::Slow;
@@ -229,6 +235,7 @@ fn attempt(
         )? {
             Stored::Use(opened) => return Ok(Round::Done(opened)),
             Stored::Moved(behind) => return Ok(Round::Again(Some(behind))),
+            Stored::Many(behind) => return Ok(Round::Many(behind)),
             Stored::Build => {}
         }
     }
@@ -268,6 +275,7 @@ fn attempt(
             )? {
                 Stored::Use(opened) => return Ok(Round::Done(opened)),
                 Stored::Moved(behind) => return Ok(Round::Again(Some(behind))),
+                Stored::Many(behind) => return Ok(Round::Many(behind)),
                 Stored::Build => {}
             }
         }
@@ -362,6 +370,7 @@ fn caught_up(
             // has this file, so its write lock is never busy.
             // A hook builds no index, so its time does not end here.
             refresh::Outcome::Rebuild
+            | refresh::Outcome::Many(..)
             | refresh::Outcome::Behind(..)
             | refresh::Outcome::Late(_) => return Ok(None),
         }

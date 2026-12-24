@@ -4,7 +4,7 @@ use super::super::{derive as rows, input};
 use super::graph::graph;
 use crate::error::Result;
 use crate::workspace::Workspace;
-use rusqlite::OptionalExtension;
+use rusqlite::{Connection, OptionalExtension};
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::atomic::{AtomicUsize, Ordering};
 
@@ -16,6 +16,49 @@ static HELD: AtomicUsize = AtomicUsize::new(64 * 1024 * 1024);
 /// A test sets none, and every refresh of its process derives as it reads.
 pub fn hold_at_most(bytes: usize) {
     HELD.store(bytes, Ordering::Relaxed);
+}
+
+/// How many references the files of one change may have between them for
+/// a hook of the guard to derive it: 20,000.
+///
+/// What a file costs to derive is its reference rows. A file of 650 KB
+/// with 70,000 of them takes 0.3 s on an idle machine and ten times that
+/// beside twenty agents, under the write lock; the same size of prose has
+/// 200 and takes a twentieth. A hook that began such a file ran out of
+/// its time, dropped the work, and had kept commands from the lock
+/// meanwhile, and the next hook did the same. So the bound is on what is
+/// in the files and not on how fast this machine was: the same change
+/// gets the same answer. 20,000 references are under 0.1 s idle and
+/// about one second at ten times that, of the five a hook has.
+pub(super) const REFERENCES: usize = 20_000;
+
+/// Whether the files of `paths` that are not as the index has them have
+/// more than [`REFERENCES`] references between them. Read without the
+/// write lock: a hook that will not derive does not take it. `None` when
+/// the hook's time ended.
+pub(super) fn many(
+    conn: &Connection,
+    ws: &Workspace,
+    (paths, members): (&BTreeSet<String>, &BTreeSet<String>),
+) -> Result<Option<bool>> {
+    let mut references = 0_usize;
+    for path in paths {
+        if super::super::wait::overdue() {
+            return Ok(None);
+        }
+        let Some(Some(fresh)) = differing(conn, ws, members, path)? else {
+            continue;
+        };
+        if let Ok(bytes) = &fresh.bytes
+            && let Ok(facts) = crate::parse::parse(&fresh.path, fresh.kind, bytes)
+        {
+            references = references.saturating_add(facts.references.len());
+        }
+        if references > REFERENCES {
+            return Ok(Some(true));
+        }
+    }
+    Ok(Some(false))
 }
 
 /// A path whose bytes are not the ones the index has, with its input as
@@ -33,7 +76,7 @@ pub(super) enum Fetched {
 
 /// `path` as it is now, when the index does not have exactly that.
 fn differing(
-    tx: &rusqlite::Transaction<'_>,
+    tx: &Connection,
     ws: &Workspace,
     members: &BTreeSet<String>,
     path: &str,

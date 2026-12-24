@@ -83,6 +83,8 @@ pub enum KbError {
 pub enum KeptBehind {
     /// The refresh itself: too many files changed.
     Slow,
+    /// The changed files have more references than a hook derives.
+    Many,
     /// Another process, which was writing the index.
     Busy,
     /// The KB, which changed again during each refresh.
@@ -94,6 +96,7 @@ impl KeptBehind {
     pub fn said(self) -> &'static str {
         match self {
             Self::Slow => "more than a hook brings up to date in its time",
+            Self::Many => "with more references in the changed files than a hook derives",
             Self::Busy => "and another process was writing the index for all of the hook's time",
             Self::Moving => "and the KB changed again during each refresh the hook had time for",
         }
