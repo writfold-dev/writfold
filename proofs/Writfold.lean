@@ -167,6 +167,7 @@ import Writfold.Conform.Census
 import Writfold.Conform.AuditEnd
 import Writfold.Conform.LeftMember
 import Writfold.Conform.Grants
+import Writfold.Conform.Authority
 import Writfold.Conform.Model
 import Writfold.Conform.Mail
 import Writfold.Conform.Provider
