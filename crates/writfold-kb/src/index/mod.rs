@@ -68,8 +68,9 @@ pub enum IndexState {
     /// Refreshed in place; the number of files re-derived.
     Refreshed(usize),
     Rebuilt,
-    /// The write lock was not free within 500 ms: the answer comes from
-    /// the stored index, this many changed paths behind.
+    /// The answer comes from the stored index, this many changed paths
+    /// behind: its write lock was not free within 500 ms, or the KB
+    /// changed again during each try to refresh it (#1238).
     Behind(usize),
     /// Built in memory from a commit's files for one `--at` answer
     /// ([`crate::at`]); the index file is not opened.

@@ -3,8 +3,8 @@
 //! file of its own ([`super::place`], [`super::lock`], #1226).
 use super::place::{self, Place};
 use super::{
-    IndexState, Opened, Snapshot, build, build_file, busy, inputs, listed, lock, observe, refresh,
-    schema, unpinned, verify, walk,
+    IndexState, Opened, Pin, Snapshot, build, build_file, busy, inputs, listed, lock, observe,
+    refresh, schema, unpinned, verify, walk,
 };
 use crate::error::{KbError, Result};
 use crate::workspace::{Repo, Workspace};
@@ -22,8 +22,17 @@ pub fn open(ws: &Workspace, git: Option<&GitExecutable<'_>>, force: bool) -> Res
 
 /// [`open`]; `probe` is called with `opened` once the stored index is
 /// open and before it is refreshed (tests put a rebuild in place there),
-/// and with `derived` when a refresh has made its changes and not yet
-/// committed them (tests read the index there).
+/// with `derived` when a refresh has made its changes and not yet
+/// committed them (tests read the index there), with `made` when a build
+/// is whole in its own file, and with `moved` each time the KB is found
+/// changed after that (tests edit the KB at both).
+///
+/// The KB may change while this runs (#1238). A build that finds it
+/// changed is brought to the new state in its own file ([`caught_up`]),
+/// and refused only when the KB changed again during each of
+/// [`CATCH_UPS`] refreshes of it. A refresh of the stored index that finds
+/// the KB changed in every round answers from the stored index as it is,
+/// [`IndexState::Behind`].
 pub fn open_probed(
     ws: &Workspace,
     git: Option<&GitExecutable<'_>>,
@@ -41,14 +50,30 @@ pub fn open_probed(
         });
     };
     let place = Place::of(repo)?;
+    let mut behind = None;
     for _ in 0..ATTEMPTS {
-        if let Some(opened) = attempt(ws, repo, git, (&place, probe), force)? {
-            return Ok(opened);
+        match attempt(ws, repo, git, (&place, probe), force)? {
+            Round::Done(opened) => return Ok(*opened),
+            Round::Again(stored) => behind = stored.or(behind),
         }
     }
-    Err(KbError::Refused(
-        "the KB kept changing while the index was refreshed; try again".into(),
-    ))
+    // A refresh lost to edits of the KB: the stored index is the
+    // derivation of the pin it names, and the answer says it is behind.
+    behind.map(|stored| *stored).ok_or_else(|| {
+        KbError::Refused(
+            "the KB or its index kept changing while the index was opened; run the command again"
+                .into(),
+        )
+    })
+}
+
+/// What one round gave.
+enum Round {
+    Done(Box<Opened>),
+    /// The KB moved meanwhile: observe again. After a refresh that lost,
+    /// with the stored index as it is, to answer from when no round is
+    /// left.
+    Again(Option<Box<Opened>>),
 }
 
 /// Observations before an invocation gives up on a moving KB.
@@ -123,8 +148,9 @@ struct Ask<'a> {
 /// What the stored index gave an attempt.
 enum Stored {
     Use(Box<Opened>),
-    /// The KB moved while the index was refreshed.
-    Moved,
+    /// The KB moved while the index was refreshed: the index as it is,
+    /// behind.
+    Moved(Box<Opened>),
     /// There is none this build can read and refresh.
     Build,
 }
@@ -179,21 +205,23 @@ fn stored(
             refresh::Outcome::Behind(pin, n) => {
                 Stored::Use(opened(conn, pin, IndexState::Behind(n)))
             }
-            refresh::Outcome::Moved => Stored::Moved,
+            refresh::Outcome::Moved(pin, n) => {
+                Stored::Moved(opened(conn, pin, IndexState::Behind(n)))
+            }
             refresh::Outcome::Rebuild => Stored::Build,
         });
     }
     Ok(Stored::Build)
 }
 
-/// One observe-derive-recheck round; `None` when the KB moved meanwhile.
+/// One observe-derive-recheck round.
 fn attempt(
     ws: &Workspace,
     repo: &Repo,
     git: &GitExecutable<'_>,
     (place, probe): (&Place, &dyn Fn(&str)),
     force: bool,
-) -> Result<Option<Opened>> {
+) -> Result<Round> {
     let mut snapshot = observe(ws, repo, git)?;
     if !force {
         match stored(
@@ -207,8 +235,8 @@ fn attempt(
             },
             &snapshot,
         )? {
-            Stored::Use(opened) => return Ok(Some(*opened)),
-            Stored::Moved => return Ok(None),
+            Stored::Use(opened) => return Ok(Round::Done(opened)),
+            Stored::Moved(behind) => return Ok(Round::Again(Some(behind))),
             Stored::Build => {}
         }
     }
@@ -222,12 +250,12 @@ fn attempt(
                 .is_some_and(|now| Some(&now) != seen.as_ref())
     };
     if ws.hook && !force {
-        return unbuilt(place, &there).map(|()| None);
+        return unbuilt(place, &there).map(|()| Round::Again(None));
     }
     let held = match building(place, if force { "rebuild" } else { "build" }, &there)? {
         Building::Go(held) => held,
         // A new observation, and the index the pointer names now.
-        Building::Ready => return Ok(None),
+        Building::Ready => return Ok(Round::Again(None)),
     };
     if let Some(held) = &held {
         // Whoever held the lock before may have built what this one needs.
@@ -246,41 +274,93 @@ fn attempt(
                 },
                 &snapshot,
             )? {
-                Stored::Use(opened) => return Ok(Some(*opened)),
-                Stored::Moved => return Ok(None),
+                Stored::Use(opened) => return Ok(Round::Done(opened)),
+                Stored::Moved(behind) => return Ok(Round::Again(Some(behind))),
                 Stored::Build => {}
             }
         }
         place.sweep();
     }
-    let built = build(ws, repo, git, place, snapshot)?;
+    let built = build(ws, repo, git, (place, probe), snapshot)?;
     drop(held);
-    Ok(built)
+    Ok(built.map_or(Round::Again(None), |opened| Round::Done(Box::new(opened))))
 }
 
-/// Build the index of `snapshot` and put it in place; `None` when the KB
-/// moved meanwhile. The caller holds the build lock, where there is one.
+/// Build the index of `snapshot` and put it in place, at the pin the KB
+/// is at by then ([`caught_up`]); `None` when the build has to be made
+/// again. The caller holds the build lock, where there is one.
 fn build(
     ws: &Workspace,
     repo: &Repo,
     git: &GitExecutable<'_>,
-    place: &Place,
+    (place, probe): (&Place, &dyn Fn(&str)),
     snapshot: Snapshot,
 ) -> Result<Option<Opened>> {
     let temporary = place.temporary("rebuild");
     let _partial = super::partial::Partial(&temporary);
     build_file(&temporary, inputs(&ws.root, listed(repo, git)?), &snapshot)?;
-    let moved = observe(ws, repo, git)?.pin.digest != snapshot.pin.digest;
-    if !matches!(derived(moved), Publish::Replace) {
+    probe("made");
+    let Some(pin) = caught_up((ws, repo, git), &temporary, snapshot.pin, probe)? else {
         return Ok(None);
-    }
+    };
     let file = place.put(&temporary, place::SWAP_WAIT)?;
     Ok(Some(Opened {
         conn: connect(&file)?,
-        pin: snapshot.pin,
+        pin,
         state: IndexState::Rebuilt,
         file: Some(file),
     }))
+}
+
+/// How often a build is brought to a KB that changed, before the command
+/// is refused.
+const CATCH_UPS: usize = 5;
+
+/// The pin at which the build in `temporary` may be put in place: the pin
+/// it was built at when the KB is still there, else the pin a refresh
+/// brought it to (#1238). `None` when Git cannot compare the KB with what
+/// was built, and it has to be built again. Refused when the KB changed
+/// again during each of [`CATCH_UPS`] refreshes: another build of a minute
+/// would meet the same edits.
+///
+/// A build takes a minute on a large KB, and with agents editing the KB
+/// does not hold still that long. The build is in a file of its own that
+/// no other process reads, so it is refreshed there as a stored index is:
+/// the files that differ between the two observations are derived again,
+/// and the refresh commits only if the KB is still as observed when it has
+/// read them (`publish::derived`, asked in [`refresh::refresh`]). The KB
+/// then has to hold still for one refresh. What is put in place is what
+/// the law allows: an index that names a pin, every file of it read
+/// between two observations that agree, the last of them the latest.
+fn caught_up(
+    (ws, repo, git): (&Workspace, &Repo, &GitExecutable<'_>),
+    temporary: &Path,
+    built: Pin,
+    probe: &dyn Fn(&str),
+) -> Result<Option<Pin>> {
+    let mut now = observe(ws, repo, git)?;
+    if matches!(derived(now.pin.digest != built.digest), Publish::Replace) {
+        return Ok(Some(built));
+    }
+    let mut conn = connect(temporary)?;
+    // No journal file beside a file that only this process has: a refresh
+    // that is not committed is undone from memory, and a crash leaves a
+    // temporary, which the next build removes.
+    conn.pragma_update(None, "journal_mode", "MEMORY")?;
+    for _ in 0..CATCH_UPS {
+        probe("moved");
+        match refresh::refresh(&mut conn, (ws, repo, git), &now, probe)? {
+            refresh::Outcome::Done(_) | refresh::Outcome::Current => return Ok(Some(now.pin)),
+            refresh::Outcome::Moved(..) => now = observe(ws, repo, git)?,
+            // Git cannot compare the two states: build again. Nobody else
+            // has this file, so its write lock is never busy.
+            refresh::Outcome::Rebuild | refresh::Outcome::Behind(..) => return Ok(None),
+        }
+    }
+    Err(KbError::Refused(format!(
+        "the KB kept changing while its index was built: it changed again during each of \
+         {CATCH_UPS} refreshes of the build. Run the command again when fewer edits are going on"
+    )))
 }
 
 /// The index file the pointer names now.
@@ -311,12 +391,12 @@ pub fn replace_damaged(ws: &Workspace, git: &GitExecutable<'_>, bad: &Path) -> R
     }
     for _ in 0..ATTEMPTS {
         let snapshot = observe(ws, repo, git)?;
-        if build(ws, repo, git, &place, snapshot)?.is_some() {
+        if build(ws, repo, git, (&place, &|_| {}), snapshot)?.is_some() {
             return Ok(true);
         }
     }
     Err(KbError::Refused(
-        "the KB kept changing while the index was rebuilt; try again".into(),
+        "the KB kept changing while the index was rebuilt; run the command again".into(),
     ))
 }
 

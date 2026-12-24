@@ -46,8 +46,9 @@ pub enum Outcome {
     /// The stored head is unknown here (or there is none): rebuild.
     Rebuild,
     /// A KB file changed while the refresh read it: nothing was stored;
-    /// observe again.
-    Moved,
+    /// observe again. The stored pin and the changed-path count, for an
+    /// answer from the index as it is when no round is left (#1238).
+    Moved(Pin, usize),
 }
 
 /// The snapshot an index was derived at, from its `meta` rows.
@@ -214,7 +215,7 @@ fn write(
     // this pin sees exactly its derivation (spec/KbWrite.tla, RecheckPin).
     let moved = super::observe(ws, repo, git)?.pin.digest != now.pin.digest;
     if !matches!(derived(moved), Publish::Replace) {
-        return Ok(Outcome::Moved);
+        return Ok(Outcome::Moved(old.pin.clone(), paths.len()));
     }
     // Before the pin is replaced: the count holds only for the pin it names.
     super::verify::refreshed(&tx, &now.pin.digest, count)?;

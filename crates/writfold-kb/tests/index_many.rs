@@ -22,8 +22,6 @@ struct Count {
     right: usize,
     /// The answer is from before the edit and its trailer says so.
     older_and_said: usize,
-    /// Refused because the KB kept moving (#1238): said, and not wrong.
-    refused: usize,
     wrong: Vec<String>,
 }
 
@@ -47,7 +45,6 @@ fn writer(w: &World, n: usize) -> Count {
             Ok((text, _)) if text.contains(&format!("harbor/stress-{n}.md")) => count.right += 1,
             Ok((text, _)) if text.contains("index=behind:") => count.older_and_said += 1,
             Ok((text, exit)) => count.wrong.push(format!("{token}: exit {exit}: {text}")),
-            Err(error) if error.to_string().contains("the KB kept changing") => count.refused += 1,
             Err(error) => count.wrong.push(format!("{token}: {error}")),
         }
     }
@@ -79,7 +76,9 @@ fn reader(w: &World, stop: &AtomicBool) -> TestResult<(usize, Seen)> {
 }
 
 /// Rebuilds and a verify beside the writers: each must end without an
-/// error of its own (a refusal because the KB moved is said).
+/// error of its own. A rebuild during whose five refreshes the writers
+/// edited each time is refused and says so (#1238); a writer's question
+/// never is, since there is an index to answer from.
 fn others(w: &World) -> Vec<String> {
     let mut failed = Vec::new();
     for verb in [Verb::IndexRebuild, Verb::IndexVerify, Verb::IndexRebuild] {
@@ -116,17 +115,16 @@ fn many_at_once_get_right_answers_or_say_they_are_older() -> TestResult {
     let total = |pick: fn(&Count) -> usize| counts.iter().map(pick).sum::<usize>();
     let wrong: Vec<&String> = counts.iter().flat_map(|c| &c.wrong).collect();
     println!(
-        "right={} older_and_said={} refused={} wrong={} reads={reads} snapshots={}",
+        "right={} older_and_said={} wrong={} reads={reads} snapshots={}",
         total(|c| c.right),
         total(|c| c.older_and_said),
-        total(|c| c.refused),
         wrong.len(),
         seen.len()
     );
     assert_eq!(counts.len(), WRITERS, "a writer panicked");
     assert!(wrong.is_empty(), "wrong or failed answers: {wrong:#?}");
     assert_eq!(
-        total(|c| c.right) + total(|c| c.older_and_said) + total(|c| c.refused),
+        total(|c| c.right) + total(|c| c.older_and_said),
         WRITERS * ROUNDS
     );
     assert!(total(|c| c.right) > 0, "no answer saw its own edit");
