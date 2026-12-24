@@ -244,7 +244,7 @@ pub fn evaluate_at(
         Ok(tool) => tool,
         Err(e) => return unknown(format!("cannot read the KB ({e})"), false),
     };
-    let session = match Session::open(ws, Some(&tool), false, now) {
+    let session = match Session::for_decision(ws, &tool, now) {
         Ok(session) => session,
         Err(e) => {
             return match super::unbuilt::why(&e) {

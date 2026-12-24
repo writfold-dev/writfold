@@ -204,3 +204,116 @@ fn a_guard_hook_goes_on_while_the_kb_changes() -> TestResult {
     assert_eq!(*failed.borrow(), Vec::<String>::new());
     Ok(())
 }
+
+/// Commit `pin` as the index's pin through `writer`, which holds the
+/// write lock before and after, as a refresh of another process would.
+fn commit(writer: &Connection, pin: &str) -> Result<(), String> {
+    let stored =
+        format!("UPDATE meta SET value = '{pin}' WHERE key = 'pin'; COMMIT; BEGIN IMMEDIATE");
+    writer.execute_batch(&stored).map_err(|e| e.to_string())
+}
+
+/// On a KB that others keep writing, the index is never at the hook's
+/// latest look. The hook decides from the KB as it was at a moment after
+/// the call began: an index whose pin changed twice in the same file
+/// since the hook first read it. One change is not enough.
+#[test]
+fn a_guard_hook_takes_the_second_commit_of_others_since_it_began() -> TestResult {
+    let (w, file, _place) = built()?;
+    std::fs::write(w.kb.join(FILES[0]), "# Late\n\nThe word is laterword.\n")?;
+    let writer = Connection::open(&file)?;
+    writer.execute_batch("BEGIN IMMEDIATE")?;
+    let _hook = Whole::begin(Some(Duration::from_secs(3600)));
+    let looks = std::cell::Cell::new(0_usize);
+    let failed = RefCell::new(Vec::new());
+    let opened = open(&w, &|step| {
+        if step == "opened" {
+            looks.set(looks.get().saturating_add(1));
+            let done = match looks.get() {
+                2 => commit(&writer, "first"),
+                5 => commit(&writer, "second"),
+                _ => Ok(()),
+            };
+            failed.borrow_mut().extend(done.err());
+        }
+    })?;
+    assert_eq!(failed.into_inner(), Vec::<String>::new());
+    assert_eq!(
+        (opened.state, opened.pin.digest.as_str()),
+        (IndexState::Fresh, "second")
+    );
+    assert!((5..=6).contains(&looks.get()), "{}", looks.get());
+    Ok(())
+}
+
+/// An index at a pin the hook observed itself, earlier in the same call,
+/// is decided from after one commit: the KB was as the hook saw it.
+#[test]
+fn a_guard_hook_takes_an_index_at_a_pin_it_observed_itself() -> TestResult {
+    let (w, file, _place) = built()?;
+    let path = w.kb.join(FILES[0]);
+    std::fs::write(&path, "# Late\n\nThe word is seenword.\n")?;
+    let seen = {
+        let ws = discover(Some(&w.kb), &w.base)?;
+        let tool = GitTool::locate()?;
+        let repo = ws.repo.as_ref().ok_or("no repository")?;
+        index::observe(&ws, repo, &tool.admit()?)?.pin.digest
+    };
+    let writer = Connection::open(&file)?;
+    writer.execute_batch("BEGIN IMMEDIATE")?;
+    let _hook = Whole::begin(Some(Duration::from_secs(3600)));
+    let looks = std::cell::Cell::new(0_usize);
+    let failed = RefCell::new(Vec::new());
+    let opened = open(&w, &|step| {
+        if step == "opened" {
+            looks.set(looks.get().saturating_add(1));
+            // The KB moves on, and another process stores the state the
+            // hook saw at its first look.
+            if looks.get() == 2 {
+                let moved = std::fs::write(&path, "# Late\n\nThe word is movedword.\n");
+                failed
+                    .borrow_mut()
+                    .extend(moved.err().map(|e| e.to_string()));
+                failed.borrow_mut().extend(commit(&writer, &seen).err());
+            }
+        }
+    })?;
+    assert_eq!(failed.into_inner(), Vec::<String>::new());
+    assert_eq!((opened.state, opened.pin.digest), (IndexState::Fresh, seen));
+    assert!((2..=3).contains(&looks.get()), "{}", looks.get());
+    Ok(())
+}
+
+/// The facts of one decision are read in one read transaction at the pin
+/// that was accepted: an index written again since it was opened is not
+/// read, and no other process stores while the decision reads.
+#[test]
+fn a_decision_reads_one_state_of_the_index() -> TestResult {
+    use writfold_kb::session::Session;
+    let (w, file, _place) = built()?;
+    let ws = discover(Some(&w.kb), &w.base)?;
+    let tool = GitTool::locate()?;
+    let other = Connection::open(&file)?;
+    other.busy_timeout(Duration::ZERO)?;
+    let write = "BEGIN IMMEDIATE; UPDATE meta SET value = value WHERE key = 'pin'";
+    {
+        let session = Session::for_decision(&ws, &tool, support::NOW)?;
+        other.execute_batch(write)?;
+        let stored = other.execute_batch("COMMIT").err();
+        let stored = stored.ok_or("another process stored while a decision read")?;
+        assert!(index::busy::is_busy(&stored), "{stored}");
+        other.execute_batch("ROLLBACK")?;
+        assert_eq!(pin(&file)?, session.pin.digest);
+    }
+    // The decision is over: the other process stores.
+    other.execute_batch(write)?;
+    other.execute_batch("COMMIT")?;
+    // Written again between the opening and the transaction: not read.
+    let session = Session::open(&ws, Some(&tool), false, support::NOW)?;
+    other.execute_batch("UPDATE meta SET value = 'another' WHERE key = 'pin'")?;
+    assert!(
+        session.held()?.is_none(),
+        "read at a pin that was not checked"
+    );
+    Ok(())
+}

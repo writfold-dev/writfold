@@ -109,6 +109,7 @@ impl Drop for Whole {
     fn drop(&mut self) {
         if self.0.is_none() {
             LEFT.set(None);
+            super::rounds::forget();
         }
     }
 }

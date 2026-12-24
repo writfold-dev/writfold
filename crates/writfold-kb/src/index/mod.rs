@@ -155,6 +155,7 @@ fn pin_from_status(ws: &Workspace, repo: &Repo, status: KbStatus) -> Snapshot {
         digest: hex(&Sha256::digest(material.as_bytes())),
     };
     let snapshot = Snapshot { pin, dirty };
+    rounds::looked(&snapshot.pin.digest);
     ws.look.hold_pin(repo.reads(), repo.pathspec(), &snapshot);
     snapshot
 }
