@@ -10,6 +10,7 @@ pub mod build;
 pub mod busy;
 pub mod derive;
 pub mod lock;
+mod open;
 pub mod place;
 pub mod query;
 mod refresh;
@@ -17,16 +18,15 @@ pub mod schema;
 pub mod search;
 pub mod verify;
 
-use crate::error::{KbError, Result};
+use crate::error::Result;
 use crate::layout::classify;
 use crate::workspace::{CANCELLED, Repo, Workspace, budgets};
 use build::Input;
-use place::Place;
-use rusqlite::{Connection, OpenFlags, OptionalExtension};
+pub(crate) use open::building;
+pub use open::{BUILD_WAIT, connect, open, open_probed, peek};
+use rusqlite::Connection;
 use sha2::{Digest, Sha256};
 use std::path::{Path, PathBuf};
-use std::time::Duration;
-use writfold_core::publish::{Publish, derived};
 use writfold_runtime::git::{GitExecutable, kb_ls_files, kb_ls_ignored, kb_status};
 
 /// The observed snapshot: HEAD (if any), the number of dirty KB inputs, and
@@ -140,269 +140,6 @@ pub fn pin_material(head: &str, dirty: &[(String, String)]) -> String {
         material.push_str(&format!("{path}\0{digest}\n"));
     }
     material
-}
-
-/// Open the index for the current snapshot: as is, refreshed, or rebuilt
-/// (always rebuilt when `force` is set).
-pub fn open(ws: &Workspace, git: Option<&GitExecutable<'_>>, force: bool) -> Result<Opened> {
-    open_probed(ws, git, force, &|_| {})
-}
-
-/// [`open`]; `probe` is called with `opened` once the stored index is
-/// open and before it is refreshed (tests put a rebuild in place there).
-pub fn open_probed(
-    ws: &Workspace,
-    git: Option<&GitExecutable<'_>>,
-    force: bool,
-    probe: &dyn Fn(&str),
-) -> Result<Opened> {
-    let (Some(repo), Some(git)) = (&ws.repo, git) else {
-        let mut conn = Connection::open_in_memory()?;
-        build::build(&mut conn, inputs(&ws.root, walk(&ws.root)?), &[])?;
-        return Ok(Opened {
-            conn,
-            pin: unpinned(),
-            state: IndexState::Rebuilt,
-            file: None,
-        });
-    };
-    let place = Place::of(repo)?;
-    for _ in 0..ATTEMPTS {
-        if let Some(opened) = attempt(ws, repo, git, (&place, probe), force)? {
-            return Ok(opened);
-        }
-    }
-    Err(KbError::Refused(
-        "the KB kept changing while the index was refreshed; try again".into(),
-    ))
-}
-
-/// Observations before an invocation gives up on a moving KB.
-const ATTEMPTS: usize = 3;
-
-/// How long a command waits for another process that is building the
-/// index before it says who that is. `WRITFOLD_KB_BUILD_WAIT_MS` sets
-/// another bound.
-pub const BUILD_WAIT: Duration = Duration::from_secs(60);
-
-fn build_wait() -> Duration {
-    std::env::var("WRITFOLD_KB_BUILD_WAIT_MS")
-        .ok()
-        .and_then(|ms| ms.parse().ok())
-        .map_or(BUILD_WAIT, Duration::from_millis)
-}
-
-/// The build lock of `place` for `what`, or the refusal that names who
-/// holds it. `None`: this file system has no locks, and the build goes on
-/// without one, sweeping nothing.
-pub(crate) fn building(place: &Place, what: &str) -> Result<Option<lock::Held>> {
-    let wait = build_wait();
-    match lock::acquire(&place.build_lock(), what, wait)? {
-        lock::Wait::Held(held) if held.sure => Ok(Some(held)),
-        lock::Wait::Held(_) => Ok(None),
-        lock::Wait::Busy(holder) => Err(KbError::Refused(format!(
-            "another process is building the index: {holder}, and {} s of waiting did not see \
-             the end. Run the command again; it uses the index once that one is done",
-            wait.as_secs()
-        ))),
-        lock::Wait::ReadOnly => Err(KbError::Refused(format!(
-            "there is no index to answer from and {} cannot be written, so none can be built \
-             here; run the command once where it can",
-            place.dir().display()
-        ))),
-    }
-}
-
-/// What the stored index gave an attempt.
-enum Stored {
-    Use(Opened),
-    /// The KB moved while the index was refreshed.
-    Moved,
-    /// There is none this build can read and refresh.
-    Build,
-}
-
-/// The index the pointer names, refreshed to `snapshot` when it is behind.
-fn stored(
-    ws: &Workspace,
-    repo: &Repo,
-    git: &GitExecutable<'_>,
-    (place, held, probe): (&Place, Option<&lock::Held>, &dyn Fn(&str)),
-    snapshot: &Snapshot,
-) -> Result<Stored> {
-    for _ in 0..place::RESOLVES {
-        let Some(file) = place.current() else {
-            return Ok(Stored::Build);
-        };
-        let mut conn = match existing(&file)? {
-            Existing::Ready(conn) => conn,
-            Existing::Unusable => return Ok(Stored::Build),
-            // A rebuild replaced the pointer and unlinked the file between
-            // the read of the pointer and the open.
-            Existing::Gone => continue,
-        };
-        probe("opened");
-        let opened = |conn, pin, state| Opened {
-            conn,
-            pin,
-            state,
-            file: Some(file.clone()),
-        };
-        let outcome = match refresh::refresh(&mut conn, ws, repo, git, snapshot) {
-            Ok(outcome) => outcome,
-            // The file was replaced after it was opened: SQLite refuses a
-            // write to a file that left its path. Nothing was written.
-            Err(KbError::Sqlite(error)) if busy::moved(&error) => continue,
-            Err(error) => return Err(error),
-        };
-        // A write waited briefly; the answer's reads wait as readers do.
-        conn.busy_timeout(busy::READ_WAIT)?;
-        return Ok(match outcome {
-            refresh::Outcome::Current => {
-                Stored::Use(opened(conn, snapshot.pin.clone(), IndexState::Fresh))
-            }
-            refresh::Outcome::Done(n) => {
-                if std::env::var_os("WRITFOLD_KB_VERIFY").is_some_and(|v| v == "1") {
-                    shadow(ws, repo, git, (&file, held), snapshot)?;
-                }
-                Stored::Use(opened(conn, snapshot.pin.clone(), IndexState::Refreshed(n)))
-            }
-            refresh::Outcome::Behind(pin, n) => {
-                Stored::Use(opened(conn, pin, IndexState::Behind(n)))
-            }
-            refresh::Outcome::Moved => Stored::Moved,
-            refresh::Outcome::Rebuild => Stored::Build,
-        });
-    }
-    Ok(Stored::Build)
-}
-
-/// One observe-derive-recheck round; `None` when the KB moved meanwhile.
-fn attempt(
-    ws: &Workspace,
-    repo: &Repo,
-    git: &GitExecutable<'_>,
-    (place, probe): (&Place, &dyn Fn(&str)),
-    force: bool,
-) -> Result<Option<Opened>> {
-    let mut snapshot = observe(ws, repo, git)?;
-    if !force {
-        match stored(ws, repo, git, (place, None, probe), &snapshot)? {
-            Stored::Use(opened) => return Ok(Some(opened)),
-            Stored::Moved => return Ok(None),
-            Stored::Build => {}
-        }
-    }
-    // One process builds; the others wait and use what it built.
-    let held = building(place, if force { "rebuild" } else { "build" })?;
-    if let Some(held) = &held {
-        // Whoever held the lock before may have built what this one needs.
-        if held.waited {
-            snapshot = observe(ws, repo, git)?;
-        }
-        if !force {
-            match stored(ws, repo, git, (place, Some(held), probe), &snapshot)? {
-                Stored::Use(opened) => return Ok(Some(opened)),
-                Stored::Moved => return Ok(None),
-                Stored::Build => {}
-            }
-        }
-        place.sweep();
-    }
-    let temporary = place.temporary("rebuild");
-    build_file(&temporary, inputs(&ws.root, listed(repo, git)?), &snapshot)?;
-    let moved = observe(ws, repo, git)?.pin.digest != snapshot.pin.digest;
-    if !matches!(derived(moved), Publish::Replace) {
-        #[expect(
-            clippy::let_underscore_must_use,
-            reason = "best-effort cleanup of an unused file"
-        )]
-        let _ = std::fs::remove_file(&temporary);
-        return Ok(None);
-    }
-    let file = place.put(&temporary, place::SWAP_WAIT)?;
-    drop(held);
-    Ok(Some(Opened {
-        conn: connect(&file)?,
-        pin: snapshot.pin,
-        state: IndexState::Rebuilt,
-        file: Some(file),
-    }))
-}
-
-/// A hook's read of the index: `None` when there is none it can read
-/// within [`busy::BRIEF_WAIT`], and the hook then says less.
-pub fn peek(repo: &Repo) -> Option<Connection> {
-    let place = Place::of(repo).ok()?;
-    for _ in 0..place::RESOLVES {
-        let file = place.current()?;
-        if let Some(conn) = busy::peek(&file) {
-            return Some(conn);
-        }
-        if file.exists() {
-            return None;
-        }
-    }
-    None
-}
-
-/// `WRITFOLD_KB_VERIFY=1`: compare every refresh with a rebuild; on a
-/// mismatch the rebuild replaces the index and the call fails.
-fn shadow(
-    ws: &Workspace,
-    repo: &Repo,
-    git: &GitExecutable<'_>,
-    (file, held): (&Path, Option<&lock::Held>),
-    snapshot: &Snapshot,
-) -> Result<()> {
-    let report = verify::against_rebuild(ws, repo, git, (file, held), snapshot, (&|| {}, &|| {}))?;
-    match (report.replaced, report.first_difference()) {
-        (true, Some(difference)) => Err(KbError::Mismatch(format!(
-            "refresh differs from a rebuild at {difference}; the index was rebuilt"
-        ))),
-        _ => Ok(()),
-    }
-}
-
-/// A read-write connection that waits up to [`busy::READ_WAIT`] for another
-/// process's write. A write on it waits [`busy::BRIEF_WAIT`].
-pub fn connect(file: &Path) -> Result<Connection> {
-    let conn = Connection::open_with_flags(file, OpenFlags::SQLITE_OPEN_READ_WRITE)?;
-    conn.busy_timeout(busy::READ_WAIT)?;
-    Ok(conn)
-}
-
-enum Existing {
-    Ready(Connection),
-    /// No file at this name.
-    Gone,
-    /// Not an index this build can read.
-    Unusable,
-}
-
-/// The index at `file` when it was built by this schema and extractor. A
-/// busy one is an error, never a reason to rebuild ([`busy`]).
-fn existing(file: &Path) -> Result<Existing> {
-    let conn = match connect(file) {
-        Ok(conn) => conn,
-        Err(_) if !file.exists() => return Ok(Existing::Gone),
-        Err(error) => return Err(error),
-    };
-    let read = |key: &str| -> rusqlite::Result<Option<String>> {
-        conn.query_row("SELECT value FROM meta WHERE key = ?1", [key], |r| r.get(0))
-            .optional()
-    };
-    let matches = || -> rusqlite::Result<bool> {
-        Ok(read("schema")?.as_deref() == Some(schema::SCHEMA)
-            && read("extractor")?.as_deref() == Some(schema::EXTRACTOR)
-            && read("dirty_set")?.is_some())
-    };
-    match matches() {
-        Ok(true) => Ok(Existing::Ready(conn)),
-        Ok(false) => Ok(Existing::Unusable),
-        Err(error) if busy::unusable(&error) => Ok(Existing::Unusable),
-        Err(error) => Err(error.into()),
-    }
 }
 
 /// The `meta` rows that record the snapshot an index was derived at.

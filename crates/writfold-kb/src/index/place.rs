@@ -150,7 +150,7 @@ impl Place {
     /// Make the pointer name `file`: a synced temporary renamed over it,
     /// then the directory synced, so that the name is on disk before the
     /// previous file is unlinked.
-    fn point(&self, file: &Path) -> Result<()> {
+    fn point(&self, file: &Path, probe: &dyn Fn(&str)) -> Result<()> {
         let name = file
             .file_name()
             .and_then(|n| n.to_str())
@@ -160,6 +160,7 @@ impl Place {
             let mut out = std::fs::File::create(&temporary)?;
             out.write_all(format!("{name}\n").as_bytes())?;
             out.sync_all()?;
+            probe("written");
             std::fs::rename(&temporary, self.pointer())?;
             std::fs::File::open(&self.dir)?.sync_all()
         })();
@@ -246,8 +247,8 @@ impl Place {
     }
 
     /// [`Place::install`]; `probe` is called with the name of each step
-    /// just done (`built`, `named`, `pointed`, `unlinked`), and the crash
-    /// tests abort in it.
+    /// just done (`built`, `named`, `written` for the pointer's temporary,
+    /// `pointed`, `unlinked`), and the crash tests abort in it.
     pub fn install_probed(
         &self,
         previous: Option<&Path>,
@@ -266,7 +267,7 @@ impl Place {
         let file = self.fresh();
         std::fs::rename(temporary, &file)?;
         probe("named");
-        if let Err(error) = self.point(&file) {
+        if let Err(error) = self.point(&file, probe) {
             remove(&file);
             return Err(error);
         }
