@@ -172,7 +172,7 @@ def claims : List Name := [
   ``Calculus.Mode.switch_needs_operator,
   ``Calculus.Mode.open_needs_unlock,
   ``Calculus.Mode.key_never_unlocks,
-  ``Calculus.Mode.cycle_needs_flag_or_file,
+  ``Calculus.Mode.cycle_needs_allowance,
   ``Calculus.Mode.only_keep_writes,
   ``Calculus.Mode.open_starts_by_flag,
   ``Calculus.Mode.resume_never_open,

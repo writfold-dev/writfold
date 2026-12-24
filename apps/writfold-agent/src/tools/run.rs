@@ -79,18 +79,26 @@ impl Run {
             Fact::Unmet
         };
         let rights = self.given.lock().ok();
-        let Some(Rights { held, answered }) = rights.and_then(|mut given| given.remove(&call.id.0))
+        let Some(Rights {
+            held,
+            answered,
+            open,
+        }) = rights.and_then(|mut given| given.remove(&call.id.0))
         else {
             return Err("error: not run: no rights were given for this call".into());
         };
-        if needs_why(want, held) && want.why.is_none() {
+        if !open && needs_why(want, held) && want.why.is_none() {
             return Err("error: a call that asks for more than the sandbox gives needs \"why\": one sentence, shown to the operator as your words\nnext: ask again with \"why\"".into());
         }
+        // Judged in open, a command runs with no sandbox; an agent that may
+        // not write or has no network stays contained, so that no child is
+        // above its grants.
+        let unsandboxed = open && held.write && held.network;
         let reach = Reach {
-            write: want.write,
+            write: want.write || unsandboxed,
             network: want.network,
             folders: want.names_folders(),
-            outside: want.outside,
+            outside: want.outside || unsandboxed,
         };
         // Cleared says a standing or an approval let the call's reach pass.
         // Write is the agent's own, or the operator's yes to this very call.
@@ -98,11 +106,13 @@ impl Run {
         // both at once.
         let cleared = self.approved(call);
         let approved = Approved {
-            write: answered,
+            write: answered || unsandboxed,
             network: answered || (cleared && held.network),
             // A folder to write beyond the tree is a write too.
-            folders: answered || (cleared && (want.folders.is_empty() || held.write)),
-            outside: answered || (cleared && held.write && held.network),
+            folders: answered
+                || unsandboxed
+                || (cleared && (want.folders.is_empty() || held.write)),
+            outside: answered || unsandboxed || (cleared && held.write && held.network),
         };
         // Every agent that may use the shell may run a command; what it may
         // change is its grants' word.

@@ -34,6 +34,7 @@ pub mod login;
 pub mod markdown;
 pub mod models;
 pub mod offer_box;
+pub mod open_box;
 pub mod openview;
 pub mod paths;
 pub mod picker;

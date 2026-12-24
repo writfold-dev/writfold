@@ -20,6 +20,7 @@ pub use calls::RUNS_LONG;
 pub use calls::Unsure;
 use heads::{called, host_head};
 mod mail;
+pub mod mode;
 pub(crate) mod models;
 mod opening;
 pub(crate) use opening::tone as opening_tone;
@@ -171,8 +172,8 @@ pub struct Scene {
     pub branch: Option<String>,
     /// How the work tree stands against `HEAD` (#949).
     pub tree: writfold_harness::event::Tree,
-    /// Confirm mode is on (#550); the status line names it.
-    pub confirm: bool,
+    /// The mode in force and where Shift+Tab goes; the status line names it.
+    pub mode: Option<writfold_harness::event::ModeShown>,
     /// The prompts submitted to the main agent, in order: what a rewind
     /// offers (#454).
     pub prompts: Vec<String>,
@@ -441,7 +442,7 @@ impl Scene {
             View::Owes { agent, what } => {
                 self.owes_now(*agent, what.as_deref().map(drawn).as_deref());
             }
-            View::Mode(mode) => self.confirm = *mode == writfold_harness::event::Mode::Confirm,
+            View::Mode(shown) => self.moded(*shown),
             View::Usage { .. } | View::Limits { .. } => self.responded(view),
             View::Loaded { skill, text } => self.operator_loaded(skill, text),
             View::RequestFailed {

@@ -6,7 +6,7 @@ use crate::line::Tone;
 use writfold_harness::id::AgentId;
 
 /// The hints under a session's first rows. Each names what exists.
-pub const HINTS: &str = "/help for commands \u{b7} shift+tab asks before each change";
+pub const HINTS: &str = "/help for commands \u{b7} shift+tab changes how much you are asked";
 
 /// The row of a session nobody is signed in to (#1153).
 pub const SIGNED_OUT: &str = "not signed in \u{b7} /login";

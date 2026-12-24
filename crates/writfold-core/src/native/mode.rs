@@ -14,8 +14,8 @@
 //!   or a message from another session.
 //! - `open_needs_unlock`: a switch opens only where open was unlocked, or on
 //!   the operator's yes in the box.
-//! - `key_never_unlocks`: Shift+Tab reaches open only when it is in the
-//!   cycle.
+//! - `key_never_unlocks`, `cycle_needs_allowance`: a key reaches open only
+//!   after the operator allowed it, in this session or in their own file.
 //! - `resume_never_open`, `open_starts_by_flag`: neither a resume nor a
 //!   file's start mode opens; only the flag does.
 //! - `child_mode_at_most_parent`: a child is never looser than its session.
@@ -85,17 +85,18 @@ pub fn operator(asker: Asker) -> bool {
 /// The answer to the box that says what open means.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum OpenAnswer {
-    /// Open now.
+    /// Open now, and in Shift+Tab for the rest of this session.
     Session,
     /// Open now, and put it in Shift+Tab from now on.
     Keep,
     No,
 }
 
-/// Whether open is one of Shift+Tab's stops: the session was started with
-/// `--open`, or the operator's own file keeps it there.
-pub fn in_cycle(flag: bool, kept: bool) -> bool {
-    flag || kept
+/// Whether open is one of Shift+Tab's stops: the operator allowed it in this
+/// session (`--open`, or a yes to the box), or their own file keeps it
+/// there. A session's allowance ends with it: a resume asks again.
+pub fn in_cycle(allowed: bool, kept: bool) -> bool {
+    allowed || kept
 }
 
 /// Whether an answer writes `open_in_cycle` into the operator's own file.

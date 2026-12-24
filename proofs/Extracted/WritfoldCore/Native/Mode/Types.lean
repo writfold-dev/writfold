@@ -46,7 +46,7 @@ inductive native.mode.OpenAnswer where
 | No : native.mode.OpenAnswer
 
 /-- [writfold_core::native::mode::Turned]
-    Source: 'crates/writfold-core/src/native/mode.rs', lines 130:0-141:1
+    Source: 'crates/writfold-core/src/native/mode.rs', lines 131:0-142:1
     Visibility: public -/
 @[discriminant isize]
 inductive native.mode.Turned where

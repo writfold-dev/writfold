@@ -5721,12 +5721,12 @@ key_never_unlocks (current most : Mode) (openInCycle : Bool) (h : next current o
 - Implemented by: `native.mode.next`
 - Caught by: `mode-law-key-reaches-open`
 
-### `Calculus.Mode.cycle_needs_flag_or_file`
+### `Calculus.Mode.cycle_needs_allowance`
 
-Open is in the cycle only by the flag or the operator's own file.
+A key reaches open only after the operator allowed it: open is one of Shift+Tab's stops only where they allowed it in this session or their own file keeps it.
 
 ```lean
-cycle_needs_flag_or_file (flag kept : Bool) (h : inCycle flag kept = true) : flag = true ∨ kept = true
+cycle_needs_allowance (allowed kept : Bool) (current most : Mode) (h : next current (inCycle allowed kept) most = .open) : allowed = true ∨ kept = true
 ```
 
 - Implemented by: `native.mode.in_cycle`

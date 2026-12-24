@@ -37,7 +37,7 @@ One yes for all of a kind that has a session answer. Never for outside or publis
 @ together120 together80
 
 ## Without a sandbox
-Only from the start flag, in sight all the time, and never kept by a resume.
+Only you turn it on, it is in sight all the time, and a resume never keeps it.
 @ open120 open80
 @ resume120 resume80
 
