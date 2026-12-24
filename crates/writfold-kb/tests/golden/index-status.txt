@@ -1,4 +1,4 @@
-index d5db758bda80 [rebuilt] <WORLD>/kb/.git/writfold/kb-index-e3b0c44298fc.sqlite
+index d5db758bda80 [rebuilt] <WORLD>/kb/.git/writfold/kb-index-e3b0c44298fc-82438ed5.<GEN>.sqlite
   records: asset=5
   records: correction=1
   records: decision=4

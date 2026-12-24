@@ -7,7 +7,7 @@ mod support;
 
 use serde_json::{Value, json};
 use std::path::Path;
-use support::{NOW, TestResult, World, git, world};
+use support::{NOW, TestResult, World, git, ready};
 use writfold_kb::hook::{HookEnv, run};
 
 const RULE: &str = "schema = \"writfold-guard-rule/1\"\nid = \"push\"\nevent = \"pre-tool-use\"\ncommands = [\"git push\"]\nrepos = [\"@declared\"]\nrequire = [\"never\"]\naction = \"deny\"\n";
@@ -39,7 +39,7 @@ fn decision(w: &World) -> String {
 
 #[test]
 fn only_a_clone_at_a_declared_url_is_taken() -> TestResult {
-    let w = world(&[])?;
+    let w = ready()?;
     put(&w.kb.join(".writfold/guards/push.toml"), RULE)?;
     put(
         &w.kb.join(".writfold/repos/service.toml"),
@@ -74,7 +74,7 @@ fn only_a_clone_at_a_declared_url_is_taken() -> TestResult {
 
 #[test]
 fn a_name_may_not_start_with_at() -> TestResult {
-    let w = world(&[])?;
+    let w = ready()?;
     put(
         &w.kb.join(".writfold/guards/push.toml"),
         &RULE.replace("@declared", "@other"),

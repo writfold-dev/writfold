@@ -7,7 +7,7 @@ mod support;
 
 use serde_json::{Value, json};
 use std::path::Path;
-use support::{NOW, TestResult, World, world};
+use support::{NOW, TestResult, World, ready};
 use writfold_kb::Verb;
 use writfold_kb::deliver::DeliverVerb;
 use writfold_kb::deliver::candidate::Prepare;
@@ -114,7 +114,7 @@ fn check(w: &World, id: &str) -> TestResult<u8> {
 
 #[test]
 fn fails_open_without_configuration() -> TestResult {
-    let w = world(&[])?;
+    let w = ready()?;
     let out = bash(&w, "gh pr comment 42 --body 'anything at all'");
     assert_eq!(out, HookOutput::default());
     let out = hook(&w, "mcp__slack__post_message", json!({"text": "hi"}));
@@ -134,7 +134,7 @@ fn fails_open_without_configuration() -> TestResult {
 
 #[test]
 fn denies_and_allows_the_right_calls() -> TestResult {
-    let w = world(&[])?;
+    let w = ready()?;
     config(&w, "guard.toml", GUARD)?;
     config(&w, "pr-comment.toml", MODE)?;
     let body = w.base.join("comment.md");
@@ -208,7 +208,7 @@ fn denies_and_allows_the_right_calls() -> TestResult {
 
 #[test]
 fn a_publishing_command_in_a_here_document_body_is_not_matched() -> TestResult {
-    let w = world(&[])?;
+    let w = ready()?;
     config(&w, "guard.toml", GUARD)?;
     let body = "cat > notes.md <<'EOF'\ngh pr comment 42 --body 'draft'\nEOF";
     assert!(denied(&bash(&w, body))?.is_none());

@@ -57,6 +57,9 @@ pub struct Workspace {
     /// working directory, and the session once the caller names it (a
     /// hook from its event, the binary from `$WRITFOLD_SESSION`).
     pub seat: crate::seat::Seat,
+    /// A hook is asking: it waits [`crate::index::busy::BRIEF_WAIT`] for
+    /// a builder of the index and builds none itself (#1226).
+    pub hook: bool,
 }
 
 pub(crate) fn is_root(path: &Path) -> bool {
@@ -93,6 +96,7 @@ pub fn discover(explicit: Option<&Path>, cwd: &Path) -> Result<Workspace> {
         root,
         repo,
         seat: crate::seat::Seat::default(),
+        hook: false,
     };
     ws.seat = crate::seat::Seat::at(&ws, None, cwd);
     Ok(ws)

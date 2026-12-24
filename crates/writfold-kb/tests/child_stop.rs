@@ -7,7 +7,7 @@
 mod support;
 
 use serde_json::{Value, json};
-use support::{NOW, TestResult, World, world};
+use support::{NOW, TestResult, World, ready};
 use writfold_kb::hook::{HookEnv, run};
 
 const WORKER: &str = "schema = \"writfold-guard-rule/1\"\nid = \"worker-clean\"\nevent = \"stop\"\nagents = [\"worker\"]\nrequire = [\"saw:shell:cargo test\"]\naction = \"block\"\nlimit = 2\n";
@@ -15,7 +15,7 @@ const MAIN: &str = "schema = \"writfold-guard-rule/1\"\nid = \"main-clean\"\neve
 const PRE: &str = "schema = \"writfold-guard-rule/1\"\nid = \"lookup\"\nevent = \"pre-tool-use\"\ncommands = [\"rg\"]\nrequire = [\"saw:shell:writfold kb find\"]\naction = \"deny\"\ndescription = \"look the name up first\"\n";
 
 fn ruled(rules: &[(&str, &str)]) -> TestResult<World> {
-    let w = world(&[])?;
+    let w = ready()?;
     for (id, text) in rules {
         let path = w.kb.join(format!(".writfold/guards/{id}.toml"));
         std::fs::create_dir_all(path.parent().ok_or("parent")?)?;

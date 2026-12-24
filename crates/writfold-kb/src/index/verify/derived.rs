@@ -5,7 +5,8 @@
 //! `tri`, and it repairs nothing.
 use super::{Report, fulltext, generation, tables};
 use crate::error::Result;
-use crate::index::{Snapshot, build, inputs, listed, observe, snapshot_meta, sweep, temporary};
+use crate::index::place::Place;
+use crate::index::{Snapshot, build, inputs, listed, observe, snapshot_meta};
 use crate::workspace::{Repo, Workspace};
 use rusqlite::Connection;
 use std::path::Path;
@@ -33,8 +34,14 @@ pub fn compare(
 /// [`compare`] for a copy of the live index at `file`, which must be at the
 /// snapshot's pin; the live index is read-locked for the copy only. When
 /// the KB is no longer at that pin, before or after, the report only says
-/// that it moved. `meanwhile` runs once the copy is taken (tests write
-/// there).
+/// that it moved; so it does when a rebuild put another index in place of
+/// `file`, before the copy or after it (#1226). `meanwhile` runs once the
+/// copy is taken (tests write there).
+///
+/// A check builds no index and holds no build lock, so it never waits for
+/// a build and sweeps nothing. Its files have names a builder's sweep
+/// leaves alone ([`Place::scratch`]) and are unlinked as soon as they are
+/// open.
 pub fn against_files(
     ws: &Workspace,
     repo: &Repo,
@@ -43,15 +50,27 @@ pub fn against_files(
     snapshot: &Snapshot,
     meanwhile: &dyn Fn(),
 ) -> Result<Report> {
-    sweep(file);
-    let index = super::super::connect(file)?;
+    let place = Place::of(repo)?;
+    let void = || Report {
+        moved: true,
+        ..Report::default()
+    };
+    if place.current().as_deref() != Some(file) {
+        return Ok(void());
+    }
+    // A rebuild unlinked the file between the pointer's read and here.
+    let index = match super::super::connect(file) {
+        Ok(index) => index,
+        Err(_) if !file.exists() => return Ok(void()),
+        Err(error) => return Err(error),
+    };
     index.execute_batch("BEGIN DEFERRED")?;
     let taken = (|| -> Result<Option<Connection>> {
         // The first read takes the lock the copy is made under.
         if generation(&index)?.0 != snapshot.pin.digest {
             return Ok(None);
         }
-        fulltext::copy_of(&index, &temporary(file, "copy")).map(Some)
+        fulltext::copy_of(&index, &place.scratch("copy")).map(Some)
     })();
     index.execute_batch("COMMIT")?;
     let compared = match taken? {
@@ -59,16 +78,16 @@ pub fn against_files(
         Some(copy) => {
             meanwhile();
             let files = inputs(&ws.root, listed(repo, git)?);
-            let aside = temporary(file, "check");
+            let aside = place.scratch("check");
             Some(compare(&copy, files, &snapshot_meta(snapshot), &aside)?)
         }
     };
-    let moved = observe(ws, repo, git)?.pin.digest != snapshot.pin.digest;
+    // The index that was copied is the one compared: a rebuild that
+    // replaced it meanwhile makes the comparison void.
+    let moved = observe(ws, repo, git)?.pin.digest != snapshot.pin.digest
+        || place.current().as_deref() != Some(file);
     Ok(match compared {
         Some(report) if !moved => report,
-        Some(_) | None => Report {
-            moved: true,
-            ..Report::default()
-        },
+        Some(_) | None => void(),
     })
 }
