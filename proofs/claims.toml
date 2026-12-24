@@ -1003,12 +1003,12 @@ mutants = ["authority-open-stops-at-beyond", "authority-flow-stops-at-change", "
 
 [[claim]]
 crate = "writfold-core"
-file = "crates/writfold-core/src/native/authority.rs"
+file = "crates/writfold-core/src/native/authority/answer.rs"
 function = "answer"
-lean = "writfold_core.native.authority.answer"
-theorems = ["Writfold.Core.Conform.authority_answer_implements"]
+lean = "writfold_core.native.authority.answer.answer"
+theorems = ["Writfold.Core.Conform.authority_answer_implements", "Writfold.Core.Conform.authority_first_loop_spec", "Writfold.Core.Conform.authority_beginning_implements"]
 total = "Writfold.Core.Conform.authority_answer_implements"
-mutants = ["authority-session-holds-guarded"]
+mutants = ["authority-answer-every-rung", "authority-answer-any-call", "authority-session-holds-guarded", "authority-answer-drops-the-name", "authority-answer-any-target"]
 
 [[claim]]
 crate = "writfold-core"

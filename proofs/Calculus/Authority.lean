@@ -96,13 +96,13 @@ inductive Name where
   | any
   | under (words : List Nat)
   | but (list : List (List Nat))
-  | call (n : Nat)
 
 structure Scope where
   act : Option Act
   lo : Far
   hi : Far
   name : Name
+  call : Option Nat
 
 inductive Word where
   | no | ask | hold
@@ -123,7 +123,7 @@ structure Said where
 def clip (s : Scope) (most : Far) : Scope :=
   if most.rank < s.hi.rank then { s with hi := most } else s
 
-def across (act : Option Act) (lo hi : Far) : Scope := ⟨act, lo, hi, .any⟩
+def across (act : Option Act) (lo hi : Far) : Scope := ⟨act, lo, hi, .any, none⟩
 
 def ownFile (w : Word) (s : Scope) : Said :=
   ⟨w, .ownFile, if w = .hold then clip s .beyond else s⟩
@@ -134,7 +134,7 @@ def project (w : Word) (s : Scope) : Option Said :=
   | _ => some ⟨w, .project, s⟩
 
 def rule (id : Nat) (deny : Bool) (call : Nat) : Said :=
-  ⟨if deny then .no else .ask, .rule id, ⟨none, .within, .reserved, .call call⟩⟩
+  ⟨if deny then .no else .ask, .rule id, ⟨none, .within, .reserved, .any, some call⟩⟩
 
 def reserved : Said := ⟨.no, .reserved, across none .reserved .reserved⟩
 
@@ -150,11 +150,20 @@ def mode (m : Mode) : List Said :=
     | .confirm => [⟨.ask, .mode m, across none .change .commit⟩]
     | _ => []
 
-def answer (request : Nat) (e : Effect) (session : Option Scope) : Said :=
-  ⟨.hold, .answer request,
-    match session with
-    | some s => clip s .beyond
-    | none => ⟨some e.act, .within, .guarded, .call e.call⟩⟩
+/-- The targets beginning with these words; with no word, every target. -/
+def beginning (words : List Nat) : Name := if words = [] then .any else .under words
+
+/-- The yes to a question about an effect: its act and rung, and either this
+call and its whole name, or for the session the first `n` words of the name,
+which nothing guarded or reserved has. -/
+def answer (request : Nat) (e : Effect) (wide : Option Nat) : Option Said :=
+  match wide with
+  | none => some ⟨.hold, .answer request,
+      ⟨some e.act, e.far, e.far, beginning e.name, some e.call⟩⟩
+  | some n =>
+    if Far.beyond.rank < e.far.rank then none
+    else some ⟨.hold, .answer request,
+      ⟨some e.act, e.far, e.far, beginning (e.name.take n), none⟩⟩
 
 def attenuate (lacks : List Act) : List Said :=
   lacks.map (fun a => ⟨.no, .parent, across (some a) .within .reserved⟩)
@@ -168,10 +177,8 @@ Reserved places are not implied: every session says `reserved`, and git writes
 
 /-- What a free run implies. -/
 def implied : List (Act × At) :=
-  [(.read, .tree), (.read, .beyond), (.read, .guarded),
-   (.write, .tree), (.write, .beyond), (.write, .guarded),
-   (.reach, .beyond), (.reach, .guarded), (.push, .beyond), (.push, .guarded),
-   (.commit, .tree), (.gate, .tree), (.plan, .tree), (.publish, .beyond), (.deliver, .beyond)]
+  [Act.read, .write, .reach, .commit, .push, .publish, .deliver, .gate, .plan].flatMap fun a =>
+    [At.tree, .beyond, .guarded].map fun t => (a, t)
 
 def freeRun (a : Act) (t : At) : Bool := decide (a = .run) && decide ((far a t).rank = Far.guarded.rank)
 
@@ -180,7 +187,7 @@ target's name is not known. -/
 def might (s : Scope) (a : Act) (t : At) (call : Nat) : Bool :=
   (match s.act with | none => true | some x => decide (x = a)) &&
     decide (s.lo.rank ≤ (far a t).rank) && decide ((far a t).rank ≤ s.hi.rank) &&
-    (match s.name with | .call c => decide (c = call) | _ => true)
+    (match s.call with | none => true | some c => decide (c = call))
 
 def implies (s : Scope) (call : Nat) : Bool := implied.any fun x => might s x.1 x.2 call
 
@@ -199,11 +206,11 @@ def named (n : Name) (e : Effect) : Bool :=
   | .any => true
   | .under w => under w e.name
   | .but l => l.all fun w => !under w e.name
-  | .call c => decide (c = e.call)
 
 def covers (s : Scope) (e : Effect) : Bool :=
   (match s.act with | none => true | some a => decide (a = e.act)) &&
-    decide (s.lo.rank ≤ e.far.rank) && decide (e.far.rank ≤ s.hi.rank) && named s.name e
+    decide (s.lo.rank ≤ e.far.rank) && decide (e.far.rank ≤ s.hi.rank) &&
+    (match s.call with | none => true | some c => decide (c = e.call)) && named s.name e
 
 def strength (s : Said) : Nat :=
   match s.word, s.by_ with
@@ -687,7 +694,7 @@ inductive Made : Said → Prop where
   | rule (id deny call) : Made (rule id deny call)
   | reserved : Made reserved
   | mode (m s) : s ∈ mode m → Made s
-  | answer (r e sc) : Made (answer r e sc)
+  | answer (r e w s) : answer r e w = some s → Made s
   | attenuate (lacks s) : s ∈ attenuate lacks → Made s
 
 /-- A made hold is by the operator's own file, a mode or an answer. -/
@@ -707,7 +714,13 @@ theorem made_hold (s : Said) (h : Made s) (hw : s.word = .hold) :
           | (rcases ht with rfl | rfl <;> rfl)
           | (subst ht; rfl)
     exact Or.inr (Or.inl ⟨m, every s h⟩)
-  | answer r e sc => exact Or.inr (Or.inr ⟨r, rfl⟩)
+  | answer r e w s h =>
+    refine Or.inr (Or.inr ⟨r, ?_⟩)
+    cases w with
+    | none => simp [Authority.answer] at h; subst h; rfl
+    | some n =>
+      simp [Authority.answer] at h
+      obtain ⟨_, rfl⟩ := h; rfl
   | attenuate lacks s h =>
     rw [attenuate_noes lacks s h] at hw; cases hw
 
@@ -859,12 +872,13 @@ theorem held_names_its_grant (l : List Said) (e : Effect) (p m : Bool) :
       · exact ⟨s, hs, hn, by rw [hd]; exact hby, Or.inr ⟨free, hi⟩⟩
 
 /-- What is guarded passes only in open, or by the answer to that very
-call. -/
+call, over that act and nothing below. -/
 theorem guarded_needs_answer_or_open (l : List Said) (e : Effect) (p m : Bool)
     (hl : ∀ s ∈ l, Made s) (hf : e.far = .guarded) (h : (decide' l e p m).word = .pass) :
     (decide' l e p m).by_ = .mode .open ∨
       ∃ r, (decide' l e p m).by_ = .answer r ∧
-        ∃ s ∈ l, s.by_ = .answer r ∧ s.scope.name = .call e.call := by
+        ∃ s ∈ l, s.by_ = .answer r ∧ s.scope.act = some e.act ∧ s.scope.lo = .guarded ∧
+          s.scope.hi = .guarded ∧ s.scope.call = some e.call ∧ covers s.scope e = true := by
   obtain ⟨s, hs, hw, hb, hc⟩ := (held_names_its_grant l e p m).1 h
   rw [← hb]
   have past : ∀ sc : Scope, covers (clip sc .beyond) e = false := by
@@ -898,16 +912,94 @@ theorem guarded_needs_answer_or_open (l : List Said) (e : Effect) (p m : Bool)
       · cases hc
       · simp [across, modeHi, hf, Far.rank]
     · subst h'; exact Or.inl rfl
-  | answer r e' sc =>
+  | answer r e' w s h' =>
     right
-    refine ⟨r, rfl, _, hs, rfl, ?_⟩
-    cases sc with
-    | some sc => simp [Authority.answer, past] at hc
+    cases w with
+    | some n =>
+      simp only [Authority.answer] at h'
+      split at h'
+      · cases h'
+      · rename_i low
+        cases h'
+        simp only [covers, Bool.and_eq_true, decide_eq_true_eq] at hc
+        obtain ⟨⟨⟨⟨_, hlo⟩, _⟩, _⟩, _⟩ := hc
+        rw [hf] at hlo
+        cases he : e'.far <;> simp [he, Far.rank] at hlo low
     | none =>
-      simp only [covers, Authority.answer, named, Bool.and_eq_true, decide_eq_true_eq] at hc
-      exact congrArg Name.call hc.2
-  | attenuate lacks s h' =>
-    rw [attenuate_noes lacks s h'] at hw; cases hw
+      simp only [Authority.answer, Option.some.injEq] at h'
+      subst h'
+      have hc' := hc
+      simp only [covers, Bool.and_eq_true, decide_eq_true_eq] at hc'
+      obtain ⟨⟨⟨⟨hact, hlo⟩, hhi⟩, hcall⟩, _⟩ := hc'
+      have far' : e'.far = .guarded := by
+        rw [hf] at hlo hhi
+        cases he : e'.far <;> simp [he, Far.rank] at hlo hhi ⊢
+      exact ⟨r, rfl, _, hs, rfl, by simp [hact], far', far', by simp [hcall], hc⟩
+
+/-! ## What an answer covers -/
+
+/-- A list begins with any of its own beginnings. -/
+theorem prefix_take (name : List Nat) (n : Nat) :
+    Approval.isPrefix (name.take n) name = true := by
+  induction name generalizing n with
+  | nil => simp [Approval.isPrefix]
+  | cons a t ih => cases n <;> simp [Approval.isPrefix, ih]
+
+/-- The words an answer names cover the effect they were taken from. -/
+theorem beginning_names (e : Effect) (n : Nat) : named (beginning (e.name.take n)) e = true := by
+  unfold beginning
+  split
+  · rfl
+  · rename_i h
+    have : (e.name.take n).isEmpty = false := by
+      cases ht : e.name.take n with
+      | nil => exact absurd ht h
+      | cons => rfl
+    simp [named, under, this, prefix_take]
+
+/-- An answer covers what was asked about; whatever it covers has that act and
+that rung; one for a call covers only that call and names at or under the
+effect's; and none is made for the session above beyond. -/
+theorem answer_is_exact (r : Nat) (e : Effect) (w : Option Nat) :
+    (∀ s, answer r e w = some s → covers s.scope e = true ∧
+      ∀ x, covers s.scope x = true → x.act = e.act ∧ x.far.rank = e.far.rank ∧
+        (w = none → x.call = e.call ∧
+          (e.name = [] ∨ Approval.isPrefix e.name x.name = true))) ∧
+    (w ≠ none → Far.beyond.rank < e.far.rank → answer r e w = none) := by
+  constructor
+  · intro s h
+    cases w with
+    | none =>
+      simp only [answer, Option.some.injEq] at h
+      subst h
+      constructor
+      · have := beginning_names e e.name.length
+        rw [List.take_length] at this
+        simp [covers, this]
+      · intro x hx
+        simp only [covers, Bool.and_eq_true, decide_eq_true_eq] at hx
+        obtain ⟨⟨⟨⟨hact, hlo⟩, hhi⟩, hcall⟩, hname⟩ := hx
+        refine ⟨hact.symm, by omega, fun _ => ⟨hcall.symm, ?_⟩⟩
+        by_cases he : e.name = []
+        · exact Or.inl he
+        · right
+          simp only [beginning, if_neg he, named, under, Bool.and_eq_true] at hname
+          exact hname.2
+    | some n =>
+      simp only [answer] at h
+      split at h
+      · cases h
+      · cases h
+        constructor
+        · simp [covers, beginning_names]
+        · intro x hx
+          simp only [covers, Bool.and_eq_true, decide_eq_true_eq] at hx
+          obtain ⟨⟨⟨⟨hact, hlo⟩, hhi⟩, _⟩, _⟩ := hx
+          exact ⟨hact.symm, by omega, fun h => by cases h⟩
+  · intro hw high
+    cases w with
+    | none => exact absurd rfl hw
+    | some n => simp [answer, high]
 
 /-- With nobody to ask, nothing asks. -/
 theorem no_operator_never_asks (l : List Said) (e : Effect) (m : Bool) :
@@ -1217,12 +1309,12 @@ theorem attenuate_is_within (l : List Said) (lacks : List Act) (held : Grants.Gr
 
 /-- The operator's list of web origins, a hold each. -/
 def listed (ops : List Nat) : List Said :=
-  ops.map fun o => ownFile .hold ⟨some .fetch, .beyond, .beyond, .under [o]⟩
+  ops.map fun o => ownFile .hold ⟨some .fetch, .beyond, .beyond, .under [o], none⟩
 
 /-- A project's list of origins, a no over every other. -/
 def unlisted : Option (List Nat) → List Said
   | none => []
-  | some ps => [⟨.no, .project, ⟨some .fetch, .beyond, .beyond, .but (ps.map fun x => [x])⟩⟩]
+  | some ps => [⟨.no, .project, ⟨some .fetch, .beyond, .beyond, .but (ps.map fun x => [x]), none⟩⟩]
 
 /-- A prefix of one word is that word. -/
 theorem under_one (a b : Nat) : under [a] [b] = decide (a = b) := by
@@ -1236,7 +1328,7 @@ theorem top_listed (ops : List Nat) (o call : Nat) (place : At)
   | nil => simp [listed, top]
   | cons a ops ih =>
     have hw : weight ⟨.fetch, place, [o], call⟩
-        (ownFile .hold ⟨some .fetch, .beyond, .beyond, .under [a]⟩) = if a = o then 1 else 0 := by
+        (ownFile .hold ⟨some .fetch, .beyond, .beyond, .under [a], none⟩) = if a = o then 1 else 0 := by
       simp [weight, ownFile, clip, covers, named, Effect.far, h, under_one, strength, Far.rank]
     simp only [listed, List.map_cons, top] at ih ⊢
     rw [hw, ih]
@@ -1359,7 +1451,7 @@ theorem child_free_needs_all (l : List Said) (lacks : List Act) (e : Effect) (p 
 
 /-- A hold for each provider the project's content may go to. -/
 def sends (allowed : List Nat) : List Said :=
-  allowed.map fun o => ownFile .hold ⟨some .send, .beyond, .beyond, .under [o]⟩
+  allowed.map fun o => ownFile .hold ⟨some .send, .beyond, .beyond, .under [o], none⟩
 
 /-- What the operator's holds for providers reach for one of them. -/
 theorem top_sends (allowed : List Nat) (to call : Nat) :
@@ -1368,7 +1460,7 @@ theorem top_sends (allowed : List Nat) (to call : Nat) :
   | nil => simp [sends, top]
   | cons a allowed ih =>
     have hw : weight ⟨.send, .beyond, [to], call⟩
-        (ownFile .hold ⟨some .send, .beyond, .beyond, .under [a]⟩) = if a = to then 1 else 0 := by
+        (ownFile .hold ⟨some .send, .beyond, .beyond, .under [a], none⟩) = if a = to then 1 else 0 := by
       simp [weight, ownFile, clip, covers, named, Effect.far, far, under_one, strength, Far.rank]
     simp only [sends, List.map_cons, top] at ih ⊢
     rw [hw, ih]

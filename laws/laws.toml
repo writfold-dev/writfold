@@ -1501,10 +1501,10 @@ theorem = "Writfold.Core.Conform.authority_mode_implements"
 laws = ["Calculus.Authority.mode_monotone", "Calculus.Authority.open_refuses_only_by_no", "Calculus.Authority.no_answer_outside_open"]
 
 [[link]]
-function = "native.authority.answer"
+function = "native.authority.answer.answer"
 implements = "Calculus.Authority.answer"
 theorem = "Writfold.Core.Conform.authority_answer_implements"
-laws = ["Calculus.Authority.guarded_needs_answer_or_open"]
+laws = ["Calculus.Authority.guarded_needs_answer_or_open", "Calculus.Authority.answer_is_exact"]
 
 [[link]]
 function = "native.authority.attenuate"
@@ -1529,6 +1529,14 @@ function = "native.authority.free.bars"
 implements = "Calculus.Authority.bars"
 theorem = "Writfold.Core.Conform.authority_bars_implements"
 laws = ["Calculus.Authority.reserved_never_contains"]
+
+[[out]]
+function = "native.authority.answer.first"
+why = "the first words of a name, used inside answer; authority_first_loop_spec proves it takes them"
+
+[[out]]
+function = "native.authority.answer.beginning"
+why = "the targets beginning with some words, used inside answer; authority_beginning_implements proves it is Calculus.Authority.beginning"
 
 [[out]]
 function = "native.authority.free.free_run"
