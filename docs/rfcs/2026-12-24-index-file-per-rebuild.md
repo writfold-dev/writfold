@@ -91,13 +91,15 @@ and the answer says so.
 
 ## Building and putting in place
 
-0. Take the build lock, waiting at most 60 s
-   (`WRITFOLD_KB_BUILD_WAIT_MS`) for another holder. While it waits, the
+0. Take the build lock, waiting at most 100 s
+   (`WRITFOLD_KB_BUILD_WAIT_MS`) for another holder: more than the longest
+   build seen in the field (79 s), less than the two minutes most agent
+   shells give a command. While it waits, the
    command looks at the pointer: as soon as it names another file than
    before, the wait is over and that index is used, so a command that only
    needs an index does not queue behind the next builder. Past the bound
-   the command is refused and names the holder: its process id, what it
-   does and for how long. With the lock, read the pointer again: when an
+   the command fails (`KbError::Building`) and names the holder: its
+   process id, what it does and for how long. With the lock, read the pointer again: when an
    index is there now, use it and build nothing. Sweep (below).
 1. Build into a temporary and sync it, as now. Re-observe the KB; if it
    moved, remove the temporary (`publish::derived`, as now).
@@ -112,9 +114,33 @@ and the answer says so.
    `kb-index-<root>-<build>.<gen>.sqlite`. The lock is kept until step 5
    is done: it is what tells a sweep that this file has an owner.
 4. Write the new name to a pointer temporary, sync it, rename it over the
-   pointer, sync the directory.
+   pointer, sync the directory. Once the rename is done there is no way
+   back: every process finds the new file. If the directory cannot be
+   synced (some file systems cannot), the new index stays in place, the
+   command goes on, and step 5 is left out: after a power cut the old
+   name may be the one on disk, so the previous file must still be there.
+   A later sweep takes it.
 5. Unlink the previous index file, still holding its write lock; release
    both locks, then the build lock.
+
+The write lock of step 2 is had or the build is not put in place. No lock
+is taken only for a file that is gone (read the pointer again) or that
+SQLite finds is not a database or malformed (nobody can be in the middle
+of a whole write to it). A file that cannot be opened or written is an
+error and is left as it is: SQLite opens a read-only file read-only and
+then begins a write transaction on it without any lock, so the open is
+checked.
+
+**A hook builds nothing.** A hook has seconds (session start: 20 s of its
+own, 30 s from the host) and a build may take longer, so a hook that
+started one held the build lock for nothing and was then abandoned. A
+hook waits 500 ms for a builder, without taking the lock, and then says
+what kept it from reading: `the index is being built by pid N (build,
+S s)`, or `there is no index yet, and a hook builds none`, with the
+command that looks (`writfold kb brief`), which builds it. After either,
+the hook asks nothing more of the index. An index that is there is read
+as before, also while a verify or a rebuild holds the build lock. A hook
+does not rebuild a damaged index either.
 
 A verify builds, so it holds the build lock for its whole run. Its repair
 is steps 3 to 5. It holds the write lock of the file it opened already,
@@ -178,8 +204,13 @@ Only a holder of the build lock sweeps, before it builds. Where the build
 lock cannot be had (a file system without locks), nothing is swept. It
 removes:
 
-- every `.kb-tmp-*.tmp`: all of them are made under the build lock, which
-  this process holds, so each is a dead process's;
+- every `.kb-tmp-*`: all of them are made under the build lock, which
+  this process holds, so each is a dead process's. A process that holds
+  no build lock (a check that copies the index) names its files
+  `.kb-scratch-<what>-<gen>.tmp` instead and removes them itself, best
+  right after opening them; a sweep takes one only after 7 days without a
+  write, so a build never takes a check's file and a check never waits
+  for a build;
 - index files of this `<root>` and `<build>` that the pointer does not
   name, each under its own write lock, asked for without waiting. A build
   holds that lock from before its file has its name until the pointer
@@ -189,8 +220,12 @@ removes:
   the index file, its pointer and its journal, when the index file was
   last written more than 7 days ago, under its write lock. A version that
   is still in use writes its index at every refresh, so its files stay.
-  The temporaries of older versions (`.kb-rebuild-<pid>-<n>.tmp` and the
-  like) are left to those versions.
+  The temporaries of older versions (`.kb-rebuild-*`, `.kb-verify-*`,
+  `.kb-copy-*`, `.kb-shape-*`), which can be as large as the index and
+  which nobody else removes once every process has updated, go by the
+  same 7 days;
+- the journal of an index file that is gone: no file gets that name
+  again, so nothing will read it.
 
 ## The index of older versions
 
@@ -200,8 +235,9 @@ copied either: it lived under the unsafe regime and may be damaged in ways
 no cheap check finds. The first command of the new version in a work tree
 builds its own index once (79 s on the field KB of 9,872 files). With the
 build lock, twenty agents started at once after the upgrade make one
-build, not twenty: nineteen wait, are told after 60 s who is building and
-to run the command again, and then find the index.
+build, not twenty: nineteen wait up to 100 s and use the index as soon as
+the pointer names it. `index rebuild` always builds, so it is not the
+command to give twenty agents: any reading command builds once.
 
 ## Disk use
 
@@ -288,6 +324,13 @@ derived and local.
 
 ## Decision log
 
+- 2026-12-24: from the review of the built change: a hook builds no
+  index and waits 500 ms for a builder; the wait for a builder is 100 s
+  and its end is an error kind of its own; a pointer that is renamed
+  stays although the directory cannot be synced, and the previous file is
+  then kept; no lock means gone or damaged, never "could not open";
+  older versions' temporaries and the files of a process without the
+  build lock go after 7 days.
 - 2026-12-24: from the prototype's stress runs: a command that waits for
   the build lock ends its wait when the pointer names a new index (a
   `find` had queued 51 s behind a verify and a rebuild that it did not
