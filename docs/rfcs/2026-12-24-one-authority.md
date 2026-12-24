@@ -298,14 +298,15 @@ An ask becomes a deny by `Parent` where the agent may not ask, and by
 
 **A free run.** A run with no sandbox (`Run` at `Guarded`) is more than one
 effect: the command can then do what the sandbox would have kept from it.
-`implied` lists that, as acts and places:
+`implied` lists that as nine acts, each at every place but `Reserved`:
 
 | Implied by a free run | At |
 |---|---|
-| `Read`, `Write` | `Tree`, `Beyond`, `Guarded` |
-| `Reach`, `Push` | `Beyond`, `Guarded` |
-| `Commit`, `Gate`, `Plan` | `Tree` |
-| `Publish`, `Deliver` | `Beyond` |
+| `Read`, `Write`, `Reach`, `Commit`, `Push`, `Publish`, `Deliver`, `Gate`, `Plan` | `Tree`, `Beyond`, `Guarded` |
+
+Every act is taken at every one of the three places, because a command
+with no sandbox is not kept to the places a tool would name: it can commit
+in a repository beyond the tree as well as in this one.
 
 `bars(said, call)` is the first `No` whose scope covers one of them for an
 unknown name: its act and its range of `Far` fit, and it is not restricted
