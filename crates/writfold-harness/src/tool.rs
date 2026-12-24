@@ -230,12 +230,7 @@ pub struct Dropped {
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub enum Kept {
     /// A file turns this off.
-    Off {
-        what: &'static str,
-        by: &'static str,
-    },
-    /// The call was judged in open, which the operator has left since.
-    LeftOpen,
+    Off { what: &'static str, by: String },
     /// The agent was not given this.
     Lacks(&'static str),
     /// The project says commands beginning so never run outside.
@@ -247,7 +242,6 @@ impl Kept {
     pub fn line(&self) -> String {
         match self {
             Kept::Off { what, by } => format!("ran in the sandbox: {by} turns off {what}"),
-            Kept::LeftOpen => "ran in the sandbox: you left open before it started".to_owned(),
             Kept::Lacks(what) => format!("ran in the sandbox: this agent was not given {what}"),
             Kept::Never(command) => {
                 format!("ran in the sandbox: {PROJECT_FILE} says `{command}` never runs outside it")

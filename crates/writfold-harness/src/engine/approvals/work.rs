@@ -44,7 +44,7 @@ impl Engine {
     }
 
     /// Whether every one of `asked` is a work folder or lies in one.
-    pub(super) fn in_work(&self, asked: &[&Shown]) -> bool {
+    pub(in crate::engine) fn in_work(&self, asked: &[&Shown]) -> bool {
         let granted: Vec<Vec<u64>> = (self.work.iter())
             .map(|folder| components(&folder.path))
             .collect();

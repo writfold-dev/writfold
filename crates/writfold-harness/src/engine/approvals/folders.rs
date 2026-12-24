@@ -6,7 +6,7 @@ use super::super::{Engine, ask::numbers, questions::argv};
 use super::web_cover::session_words;
 use crate::{
     event::{Command, Shown},
-    standings::{Reach, reaches},
+    standings::Reach,
     tool::Call,
 };
 use writfold_core::native::{
@@ -50,7 +50,7 @@ impl Engine {
 
     /// Whether a session approval covers every folder the call asks for,
     /// and the calling agent may read them.
-    fn folders_covered(&self, call: &Call) -> bool {
+    pub(in crate::engine) fn folders_covered(&self, call: &Call) -> bool {
         let granted: Vec<Vec<u64>> = (self.kept.iter())
             .flat_map(|kept| kept.paths.iter().map(|path| components(path)))
             .chain(self.work.iter().map(|work| components(&work.path)))
@@ -73,7 +73,7 @@ impl Engine {
     /// the operator and a session approval covers them. A folder rung that
     /// is off stays off.
     pub(in crate::engine) fn reaching(&self, call: &Call) -> Vec<Reach> {
-        let mut all = reaches(call);
+        let mut all = self.reaches_of(call);
         if !all.contains(&Reach::Folders) {
             return all;
         }
@@ -116,7 +116,7 @@ impl Engine {
 
     /// The folders the call asks for that are shown already.
     pub(in crate::engine) fn already_shown(&self, call: &Call) -> Vec<String> {
-        let covered = reaches(call).contains(&Reach::Folders)
+        let covered = self.reaches_of(call).contains(&Reach::Folders)
             && !self.reaching(call).contains(&Reach::Folders);
         if !covered {
             return Vec::new();
@@ -175,7 +175,12 @@ impl Engine {
             })
             .collect();
         if rows.is_empty() {
-            rows.push("a rule of this project asks".to_owned());
+            let secret = call.shows.iter().any(|shown| shown.signin);
+            rows.push(if secret {
+                "a folder that may hold a sign-in: asked every time".to_owned()
+            } else {
+                "a rule of this project asks".to_owned()
+            });
         }
         rows
     }
@@ -208,7 +213,7 @@ impl Engine {
         }
         if asked.contains(&Reach::Outside) || asked.contains(&Reach::Network) {
             match session_words(call).map(|words| words.len()) {
-                _ if Self::held_reach(call).is_none() => {}
+                _ if self.held_reach(call).is_none() => {}
                 None if argv(call).is_none() => rows.push(
                     "this command is read by a shell, so its words cannot be remembered".to_owned(),
                 ),

@@ -49,7 +49,13 @@ fn with_child(engine: &mut Engine) -> AgentId {
     let opening = must(prompted(engine), "the prompt was not judged");
     engine.step(pass(main, Site::PromptSubmit, opening, None));
     let judged = must(
-        asked(&engine.step(wants(main, "spawn", Kind::Spawn, "tester"))),
+        asked(&engine.step(Event::ModelCall {
+            agent: main,
+            tool: "spawn".into(),
+            kind: Kind::Spawn,
+            subject: "tester".into(),
+            args: r#"{"task":"go","write":true}"#.into(),
+        })),
         "the spawn was not judged",
     );
     let started = engine.step(pass(main, Site::SubagentStart, judged, Some(CallId(1))));

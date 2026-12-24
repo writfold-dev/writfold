@@ -8,6 +8,7 @@ use crate::{
     tool::{Call, Kind, Outcome, Status},
     turn::{self, Ended, Phase},
 };
+use writfold_core::native::approval::Mode;
 use writfold_core::{
     guard::Decision,
     native::{
@@ -99,7 +100,9 @@ impl Engine {
                     child_status: None,
                     owed: None,
                     answered: false,
-                    open: false,
+                    ruled: false,
+                    asked: Vec::new(),
+                    answers: Vec::new(),
                     wants: want.wants,
                     deadline: None,
                 });
@@ -221,6 +224,13 @@ impl Engine {
     /// The step is over for good: the calls that were running are told to
     /// stop (their effect is not known, #529) and the turn ends.
     fn close(&mut self, agent: AgentId, how: Ended, running: Vec<Call>, out: &mut Vec<Command>) {
+        // Read while the engine still holds what each tool declared.
+        let running: Vec<(Call, Vec<crate::standings::Reach>)> = (running.into_iter())
+            .map(|call| {
+                let reached = self.reaches_of(&call);
+                (call, reached)
+            })
+            .collect();
         self.leave(agent, out);
         let Some(state) = self.agents.get_mut(&agent) else {
             return;
@@ -228,8 +238,8 @@ impl Engine {
         state.batch = batch::empty();
         state.turn = crate::turn::IDLE;
         state.deadline = None;
-        for held in running {
-            let unsure = super::report::unsettled(&held);
+        for (held, reached) in running {
+            let unsure = super::report::unsettled(&held, &reached);
             state.tally.stop(unsure);
             out.push(Command::Release(Release {
                 agent,
@@ -243,7 +253,7 @@ impl Engine {
                 trailer: if unsure { UNCERTAIN } else { STOPPED_READ }.to_owned(),
                 did: Vec::new(),
             }));
-            state.stopped.push(held.clone());
+            state.stopped.push((held.clone(), unsure));
             // Spawn and mail have no process: the children end by the
             // cascade, and mail is posted at once.
             if !matches!(held.kind, Kind::Spawn | Kind::Mail | Kind::Ask) {
@@ -296,6 +306,25 @@ impl Engine {
             }
             self.call_step(agent, pos, turn::Input::Expired(wait), out);
         }
+    }
+
+    /// Keep whether a rule asks about the call now being judged; its words
+    /// when it does.
+    fn note_rule(
+        &mut self,
+        agent: AgentId,
+        pos: usize,
+        phase: Phase,
+        verdict: &Verdict,
+    ) -> Option<String> {
+        if !matches!(phase, Phase::Judging(..)) {
+            return None;
+        }
+        let asks = verdict.decision == Decision::Ask;
+        if let Some(held) = (self.agents.get_mut(&agent)).and_then(|s| s.calls.get_mut(pos)) {
+            held.ruled = asks;
+        }
+        asks.then(|| verdict.reason.clone())
     }
 
     /// A site that itself says `ask` at pre-tool says something is owed
@@ -360,11 +389,16 @@ impl Engine {
             }
             _ => verdict,
         };
-        self.judged_in(agent, pos, phase);
+        let ruled = self.note_rule(agent, pos, phase, verdict);
         let needed = self.needed_at(agent, pos, phase, verdict);
         self.note_owed(agent, pos, phase, verdict);
         let verdict = needed.as_ref().unwrap_or(verdict);
         let passed = verdict.decision == Decision::Pass;
+        let open = self.mode() == Mode::Open;
+        if let Some(why) = ruled.filter(|_| passed && open) {
+            let text = format!("a rule asked about this call ({why}); open let it through");
+            out.push(Command::Show(View::Notice { agent, text }));
+        }
         let input = match phase {
             Phase::Judging(_, wait) => turn::Input::Judged(wait, verdict.decision),
             Phase::Settling(done, _) if passed => {

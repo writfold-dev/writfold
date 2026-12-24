@@ -229,7 +229,7 @@ impl Tool for Search {
     }
 
     fn effects(&self, agent: AgentId, want: &Wanted, places: &dyn Places) -> Result<Wants, String> {
-        Ok(crate::effects::search(agent, want, places))
+        crate::effects::search(agent, want, places)
     }
 
     fn cancel(&self, call: &Call) {

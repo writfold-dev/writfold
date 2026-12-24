@@ -1,7 +1,7 @@
 //! The session's one authority (#1350): what the files and the mode say, as
 //! Core's statements, and what each thing a call reaches for is under them.
-//! The first step of the wiring: the files' words are the merged standings,
-//! and session answers are still read where they were.
+//! A file's word is that file's statement; what a session approval covers
+//! is an answer, said while it is in force ([`super::judge`]).
 use super::Engine;
 use crate::id::AgentId;
 use crate::standings::{DECLARED, Reach, done};
@@ -10,7 +10,7 @@ use crate::wants::{At, Want};
 use writfold_core::guard::Decision;
 use writfold_core::native::approval::Mode;
 use writfold_core::native::approval::Standing;
-use writfold_core::native::authority::{self, Act, Effect, Said};
+use writfold_core::native::authority::{self, Act, By, Effect, Far, Name, Said, Scope, Word};
 use writfold_core::native::grants;
 
 fn effect(reach: Reach) -> Effect {
@@ -29,12 +29,24 @@ impl Engine {
         let mut all = vec![authority::reserved()];
         all.extend(self.standings.statements());
         all.extend(authority::mode(self.mode()));
+        // Writing beyond the tree changes something, and confirm asks before
+        // every change, whatever a file holds.
+        if self.mode() == Mode::Confirm {
+            let beyond = Scope {
+                act: Some(Act::Write),
+                lo: Far::Beyond,
+                hi: Far::Beyond,
+                name: Name::Any,
+                call: None,
+            };
+            all.push(authority::own_file(Word::Ask, beyond));
+        }
         all
     }
 
     /// Everything said about what `agent` may do: a child's missing grants
     /// are a `no` each.
-    fn authority_of(&self, agent: AgentId) -> Vec<Said> {
+    pub(super) fn authority_of(&self, agent: AgentId) -> Vec<Said> {
         let mut all = self.authority();
         let lacks: Vec<Act> = (self.lacks(agent).into_iter())
             .map(|(act, _)| act)
@@ -45,7 +57,7 @@ impl Engine {
 
     /// What a child was not given, in the acts and in words; nothing for
     /// the session's own agent.
-    fn lacks(&self, agent: AgentId) -> Vec<(Act, &'static str)> {
+    pub(super) fn lacks(&self, agent: AgentId) -> Vec<(Act, &'static str)> {
         let Some(state) = self.agents.get(&agent).filter(|one| one.parent.is_some()) else {
             return Vec::new();
         };
@@ -90,7 +102,7 @@ impl Engine {
             call: call.id.0,
             ..effect(Reach::Outside)
         };
-        let said = self.authority_of(call.agent);
+        let said = self.said_of(call);
         let permitted = authority::permit(&said, &[], &[free], true, true);
         permitted.dropped.first()?;
         if let Some(off) = self.off(Reach::Outside) {
@@ -110,92 +122,102 @@ impl Engine {
         })
     }
 
-    /// What the call at `pos` of `agent` holds: what its tool said it does,
-    /// which passed judgement, and what it would also use if that is held.
+    /// What the call at `pos` of `agent` holds as everything stands now:
+    /// what `permit` returns for what its tool declared.
     pub(super) fn allowed_at(&self, agent: AgentId, pos: usize) -> Allowed {
         let held = self
             .agents
             .get(&agent)
             .and_then(|state| state.calls.get(pos));
-        let judged_open = held.is_some_and(|held| held.open);
-        let mut allowed = Allowed {
+        match held {
+            Some(held) => self.allowed_for(&held.call, held.answered),
+            None => self.nothing(agent),
+        }
+    }
+
+    fn nothing(&self, agent: AgentId) -> Allowed {
+        Allowed {
             held: Vec::new(),
             dropped: Vec::new(),
             agent: self.held_for(agent, grants::Effect::Write),
-            answered: held.is_some_and(|held| held.answered),
-            open: judged_open && self.mode() == Mode::Open,
+            answered: false,
+            open: self.mode() == Mode::Open,
+        }
+    }
+
+    pub(super) fn allowed_for(&self, call: &Call, answered: bool) -> Allowed {
+        let mut allowed = Allowed {
+            answered,
+            ..self.nothing(call.agent)
         };
         // A call whose effects were not read holds none.
-        let Some((held, Some(Ok(wants)))) = held.map(|held| (held, &held.wants)) else {
+        let Ok(wants) = self.wants(call) else {
             return allowed;
         };
-        allowed.held.clone_from(&wants.must);
-        // Outside open nothing holds a free run but the call's own asking.
-        if judged_open {
-            for want in &wants.would {
-                self.use_too(&held.call, want, &mut allowed);
+        let (musts, permitted) = self.permitted(call, &wants);
+        for named in &permitted.held {
+            let list = if named.would { &wants.would } else { &musts };
+            allowed.held.extend(list.get(named.at).cloned());
+        }
+        // Only open has a free run to lose.
+        for named in permitted.dropped.iter().filter(|_| allowed.open) {
+            if let Some(want) = wants.would.get(named.at) {
+                let why = self.why_kept(call, named.by);
+                let want = want.clone();
+                allowed.dropped.push(Dropped { want, why });
             }
-            if allowed.open && !allowed.dropped.is_empty() {
-                self.spare(&mut allowed);
-            }
+        }
+        if allowed.open && !allowed.dropped.is_empty() {
+            self.spare(call, &mut allowed);
         }
         allowed
     }
 
-    /// Hold `want`, which the call would also use, if the authority holds it
-    /// now; say who took it if a `no` did.
-    fn use_too(&self, call: &Call, want: &Want, allowed: &mut Allowed) {
-        let want = want.clone();
-        if !allowed.open {
-            let why = Kept::LeftOpen;
-            allowed.dropped.push(Dropped { want, why });
-        } else if let Some(why) = self.kept_in(call) {
-            allowed.dropped.push(Dropped { want, why });
-        } else {
-            allowed.held.push(want);
+    /// The words for a `no` that took what a call would also use.
+    fn why_kept(&self, call: &Call, by: By) -> Kept {
+        if by == By::Parent {
+            let lacking = self.lacks(call.agent).first().map(|(_, what)| *what);
+            return Kept::Lacks(lacking.unwrap_or("every right"));
         }
+        self.kept_in(call).unwrap_or(Kept::Lacks("every right"))
     }
 
-    /// What a dispatched call holds as it starts: the permit is asked again,
-    /// for the operator may have left open while it waited. An explicit run
-    /// outside the sandbox that only open let pass does not start.
+    /// What a dispatched call holds as it starts: it is judged again in the
+    /// mode it starts in. One that now needs the operator's answer, or is
+    /// refused, does not start.
     pub(crate) fn at_start(&self, call: &Call, dispatched: &Allowed) -> Result<Allowed, String> {
-        let pos = self.agents.get(&call.agent).and_then(|state| {
-            let same = |held: &super::Held| held.call.id == call.id;
-            state.calls.iter().position(same)
-        });
-        let held = pos.and_then(|pos| self.agents.get(&call.agent)?.calls.get(pos));
-        // Only the mark of open can go stale; an adopted call has none.
-        let Some((pos, held)) = pos.zip(held).filter(|(_, held)| held.open) else {
+        let Some(held) = self.record(call) else {
             return Ok(dispatched.clone());
         };
-        let now = self.allowed_at(call.agent, pos);
-        let outside = now.free() && !now.open && !held.answered;
-        if outside && self.stands(Reach::Outside) != Standing::Held {
-            return Err("not run: you left open before it started; ask again".into());
+        let wants = self.wants(call)?;
+        let (_, permitted) = self.permitted(call, &wants);
+        match permitted.word {
+            Decision::Pass => Ok(self.allowed_for(call, held.answered)),
+            Decision::Ask => Err(
+                "not run: the mode changed before it started and it now needs the operator's approval; ask for it again".into(),
+            ),
+            Decision::Deny => Err(
+                "not run: it was refused when it started, in the mode the session is in now".into(),
+            ),
         }
-        Ok(now)
     }
 
-    /// A command kept in the sandbox in open gets what nothing turns off:
-    /// the work tree and the network.
-    fn spare(&self, allowed: &mut Allowed) {
-        let kept = |reach| self.standings.declared(reach) == Standing::Off;
-        let all = [
-            (
-                allowed.agent.write && !kept(Reach::Change),
-                Act::Write,
-                At::Tree,
-            ),
-            (
-                allowed.agent.network && !kept(Reach::Network),
-                Act::Reach,
-                At::Beyond,
-            ),
+    /// A command kept in the sandbox in open also gets what nothing turns
+    /// off: the work tree and the network, decided as what it would use.
+    fn spare(&self, call: &Call, allowed: &mut Allowed) {
+        let more = [
+            Want::new(Act::Write, At::Tree, Vec::new()),
+            Want::new(Act::Reach, At::Beyond, Vec::new()),
         ];
-        for (has, act, at) in all {
-            if has && !allowed.holds(act, at) {
-                allowed.held.push(Want::new(act, at, Vec::new()));
+        let would: Vec<Effect> = (more.iter())
+            .map(|want| super::judge::effect(call.id.0, want))
+            .collect();
+        let permitted = authority::permit(&self.said_of(call), &[], &would, true, true);
+        for named in &permitted.held {
+            if let Some(want) = more.get(named.at)
+                && !allowed.holds(want.act, want.at)
+            {
+                allowed.held.push(want.clone());
             }
         }
     }

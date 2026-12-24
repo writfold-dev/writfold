@@ -5,7 +5,7 @@ use crate::engine::Engine;
 use crate::event::{Answer, Command, Event};
 use crate::id::{AgentId, CallId, RequestId};
 use crate::site::{Site, Verdict};
-use crate::standings::{Reach, Standings, reaches};
+use crate::standings::{Reach, Standings};
 use crate::tool::Kind;
 use writfold_core::native::approval::Standing;
 
@@ -93,7 +93,8 @@ fn a_web_call_is_a_web_reach_and_a_network_effect() {
         shows: Vec::new(),
         commit: None,
     };
-    assert_eq!(reaches(&call), [Reach::Web]);
+    let wants = crate::engine::tests::declared::of(&call);
+    assert_eq!(crate::engine::reaches_in(&wants.must), [Reach::Web]);
     assert_eq!(
         crate::engine::effect::of(&call),
         writfold_core::native::grants::Effect::Network

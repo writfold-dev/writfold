@@ -7,7 +7,6 @@
 //! passes only when its site passed and every effect it needs is held, and
 //! with no operator a question is a deny) and `approval::effective` (the
 //! stricter of the project file's standing and the operator's).
-use crate::tool::{Call, Kind};
 use writfold_core::guard::Decision;
 use writfold_core::native::approval::{Class, Mode, Standing};
 use writfold_core::native::authority::{self, Effect};
@@ -85,20 +84,6 @@ impl Reach {
     }
 }
 
-/// The reading of a `run` call's flags, as the provider's decoder writes
-/// them (`serde_json` compact: `"network":true`, `"read":["~/x"]`).
-fn flag(args: &str, key: &str) -> bool {
-    args.contains(&format!("\"{key}\":true"))
-}
-
-fn listed(args: &str, key: &str) -> bool {
-    let open = format!("\"{key}\":[");
-    args.find(&open).is_some_and(|at| {
-        let from = at.saturating_add(open.len());
-        !args.get(from..).unwrap_or_default().starts_with(']')
-    })
-}
-
 /// Whether a command line holds a commit or a push, as Core's reader sees
 /// it (#469): `git commit` and `git push` with git's own options set
 /// aside, and any `git` whose subcommand is not plain text, which cannot be
@@ -137,64 +122,6 @@ pub fn commits_by_hand(command: &str) -> bool {
             writfold_core::command::matches(&add, &inv.words)
                 || writfold_core::command::matches(&commit, &inv.words)
         })
-}
-
-/// Whether a command may write in the work tree. Arguments that name
-/// `write` and do not say `false` count as asking to.
-fn writes(args: &str) -> bool {
-    args.contains("\"write\"") && !args.contains("\"write\":false")
-}
-
-/// Everything a call reaches for, never empty. A call may need several
-/// rungs at once; the operator is asked about all of them in one box, and
-/// one answer covers exactly those (#969).
-pub fn reaches(call: &Call) -> Vec<Reach> {
-    match call.kind {
-        Kind::Shell => shell(call),
-        Kind::Write => vec![Reach::Change],
-        Kind::Kb if call.net => vec![Reach::Network],
-        Kind::Deliver => vec![Reach::Deliver],
-        Kind::Publish => vec![Reach::Publish],
-        Kind::Commit => vec![Reach::Commit],
-        Kind::Web => vec![Reach::Web],
-        Kind::Read
-        | Kind::Kb
-        | Kind::Skill
-        | Kind::Spawn
-        | Kind::Mail
-        | Kind::Ask
-        | Kind::Report => {
-            vec![Reach::Observe]
-        }
-    }
-}
-
-fn shell(call: &Call) -> Vec<Reach> {
-    let mut all = Vec::new();
-    // A commit or a push typed into `run` is a publish, asked about as one,
-    // whatever sandbox rung it also asks for.
-    if posts(&call.subject) {
-        all.push(Reach::Publish);
-    }
-    if flag(&call.args, "outside") {
-        // No sandbox is every other rung at once.
-        all.push(Reach::Outside);
-        return all;
-    }
-    if flag(&call.args, "network") {
-        all.push(Reach::Network);
-    }
-    if listed(&call.args, "read") || listed(&call.args, "write") {
-        all.push(Reach::Folders);
-    }
-    if writes(&call.args) {
-        all.push(Reach::Change);
-    }
-    // The work tree is read-only for a command that did not ask to write.
-    if all.is_empty() {
-        all.push(Reach::Observe);
-    }
-    all
 }
 
 /// An MCP server the operator's file names.
@@ -352,62 +279,6 @@ impl Standings {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::id::{AgentId, CallId};
-
-    fn call(kind: Kind, subject: &str, args: &str) -> Call {
-        Call {
-            net: false,
-            shows: Vec::new(),
-            commit: None,
-            id: CallId(1),
-            agent: AgentId::MAIN,
-            tool: "run".into(),
-            kind,
-            subject: subject.into(),
-            args: args.into(),
-        }
-    }
-
-    #[test]
-    fn a_call_is_read_as_everything_it_reaches_for() {
-        let run = |args: &str| reaches(&call(Kind::Shell, "cargo test", args));
-        assert_eq!(run(""), [Reach::Observe]);
-        assert_eq!(run(r#"{"write":false}"#), [Reach::Observe]);
-        assert_eq!(run(r#"{"why":"to \"write\" it"}"#), [Reach::Observe]);
-        assert_eq!(run(r#"{"write":true}"#), [Reach::Change]);
-        assert_eq!(run(r#"{"write": true}"#), [Reach::Change], "not compact");
-        assert_eq!(run(r#"{"network":true,"why":"x"}"#), [Reach::Network]);
-        assert_eq!(run(r#"{"read":["~/.config/gh"]}"#), [Reach::Folders]);
-        assert_eq!(run(r#"{"read":[]}"#), [Reach::Observe]);
-        assert_eq!(
-            run(r#"{"network":true,"read":["/x"],"write":true}"#),
-            [Reach::Network, Reach::Folders, Reach::Change]
-        );
-        assert_eq!(run(r#"{"network":true,"outside":true}"#), [Reach::Outside]);
-        let push = |args: &str| reaches(&call(Kind::Shell, "git push", args));
-        assert_eq!(
-            push(r#"{"outside":true}"#),
-            [Reach::Publish, Reach::Outside]
-        );
-        assert_eq!(
-            push(r#"{"network":true,"write":["/x/.git"]}"#),
-            [
-                Reach::Publish,
-                Reach::Network,
-                Reach::Folders,
-                Reach::Change
-            ]
-        );
-        for (kind, reach) in [
-            (Kind::Read, Reach::Observe),
-            (Kind::Write, Reach::Change),
-            (Kind::Publish, Reach::Publish),
-            (Kind::Ask, Reach::Observe),
-        ] {
-            assert_eq!(reaches(&call(kind, "a", "")), [reach]);
-        }
-    }
-
     #[test]
     fn a_project_names_commands_that_never_run_outside() {
         let standings = Standings {

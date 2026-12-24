@@ -24,6 +24,7 @@ use crate::{
     turn::{self, Phase},
 };
 use writfold_core::guard::Decision;
+use writfold_core::native::authority::Effect;
 use writfold_core::native::{approval::Reach, asked, batch::Slot, grants};
 
 const MIN_WORDS: usize = 2;
@@ -114,6 +115,7 @@ impl Engine {
         }
         // An approval of something else meets nothing owed.
         if owed.is_none() && self.covered(&held) {
+            self.grant(agent, pos, self.asks_of(&held));
             out.push(Command::Show(View::Notice {
                 agent,
                 text: format!("call {} is covered by a session approval", call.0),
@@ -126,6 +128,13 @@ impl Engine {
             self.refuse_call(agent, pos, reason, "none without an operator", out);
             self.settle_call(agent, pos, consult, false, out);
             return;
+        }
+        // What the box asks, so that a yes to it names exactly that.
+        let asks = self.asks_of(&held);
+        if let Some(record) =
+            (self.agents.get_mut(&agent)).and_then(|state| state.calls.get_mut(pos))
+        {
+            record.asked = asks;
         }
         self.next_request = self.next_request.saturating_add(1);
         let request = RequestId(self.next_request);
@@ -153,7 +162,8 @@ impl Engine {
             subject: held.subject.clone(),
             // A session approval exists for the network and for no sandbox
             // at all; anything else is approved once.
-            argv: Self::held_reach(&held)
+            argv: self
+                .held_reach(&held)
                 .filter(|_| owed.is_none())
                 .and_then(|_| session_words(&held)),
             question: None,
@@ -224,7 +234,9 @@ impl Engine {
         }
         if answer == Answer::Once {
             self.next_approval = self.next_approval.saturating_add(1);
-            let detail = crate::detail::of(&open.call, self.digest.of(&open.call));
+            let reaches = self.reaches_of(&open.call);
+            let digest = self.digest.of(&open.call);
+            let detail = crate::detail::of_reaching(&open.call, digest, &reaches);
             self.once.push(crate::event::Granted {
                 id: self.next_approval,
                 once: true,
@@ -253,6 +265,9 @@ impl Engine {
             (self.agents.get_mut(&open.agent)).and_then(|state| state.calls.get_mut(pos))
         {
             held.answered = allowed;
+            if allowed {
+                held.answers = std::mem::take(&mut held.asked);
+            }
         }
         self.settle_call(open.agent, pos, open.consult, allowed, out);
     }
@@ -385,7 +400,7 @@ impl Engine {
     /// command. A command that is not one plain argv, or has fewer words
     /// than a prefix needs, is allowed this once only.
     fn remember(&mut self, call: &Call, words: usize, out: &mut Vec<Command>) {
-        let (Some(all), Some(reach)) = (session_words(call), Self::held_reach(call)) else {
+        let (Some(all), Some(reach)) = (session_words(call), self.held_reach(call)) else {
             return;
         };
         if all.len() < MIN_WORDS {
@@ -425,6 +440,15 @@ impl Engine {
         })
     }
 
+    /// A session approval answers what the call would be asked.
+    fn grant(&mut self, agent: AgentId, pos: usize, asks: Vec<Effect>) {
+        if let Some(record) =
+            (self.agents.get_mut(&agent)).and_then(|state| state.calls.get_mut(pos))
+        {
+            record.answers = asks;
+        }
+    }
+
     fn settle_call(
         &mut self,
         agent: AgentId,
@@ -462,7 +486,7 @@ impl Engine {
         else {
             return;
         };
-        let (id, site) = (held.call.id, gate(&held.call));
+        let (id, site) = (held.call.id, gate(held));
         self.explain(
             agent,
             site,

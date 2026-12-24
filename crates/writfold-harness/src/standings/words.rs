@@ -172,11 +172,15 @@ impl Standings {
         all
     }
 
-    /// The file that turns `reach` off, as a person would name it.
-    pub fn turned_off_by(&self, reach: Reach) -> Option<&'static str> {
-        if self.project.get(reach) == Some(Standing::Off) {
-            return Some(PROJECT_FILE);
+    /// The files that turn `reach` off, as a person would name them.
+    pub fn turned_off_by(&self, reach: Reach) -> Option<String> {
+        let own = self.operator.get(reach) == Some(Standing::Off);
+        let theirs = self.project.get(reach) == Some(Standing::Off);
+        match (own, theirs) {
+            (true, true) => Some(format!("{OWN_FILE} and {PROJECT_FILE}")),
+            (true, false) => Some(OWN_FILE.to_owned()),
+            (false, true) => Some(PROJECT_FILE.to_owned()),
+            (false, false) => None,
         }
-        (self.operator.get(reach) == Some(Standing::Off)).then_some(OWN_FILE)
     }
 }

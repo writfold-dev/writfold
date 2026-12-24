@@ -354,25 +354,78 @@ fn outside_off_alone_keeps_a_command_in_open_in_the_sandbox() {
     );
 }
 
-/// Judged in open and left before it starts, a command does not run free on
-/// the mark: whether a rule's question held it up, or a queue.
+/// Answer every site with a pass, those that follow too.
+fn passed(engine: &mut Engine, mut all: Vec<Command>) -> Vec<Command> {
+    let mut at = 0;
+    while at < all.len() {
+        for (agent, site, consult, call) in waits(&all[at..=at]) {
+            all.extend(engine.step(Event::Verdict {
+                agent,
+                site,
+                consult,
+                call,
+                verdict: Verdict::pass(),
+            }));
+        }
+        at += 1;
+    }
+    all
+}
+
+/// What a dispatched call makes of its start after the operator left open.
+fn left_open(engine: &mut Engine, call: Wanted) -> Option<Result<Allowed, String>> {
+    let out = judged(engine, call, Verdict::pass());
+    let permit = permit(&out)?;
+    engine.step(Event::Mode(Mode::Confirm));
+    Some(engine.at_start(permit.call(), permit.allowed()))
+}
+
+/// A call that has not started is judged again in the mode it starts in: it
+/// runs as any call there, or does not start where it would now ask.
 #[test]
-fn leaving_open_before_a_command_starts_takes_its_free_run() {
-    let left = |dispatched: Option<&Allowed>| {
-        let why = dispatched.and_then(|allowed| {
-            assert!(!allowed.free(), "{allowed:?}");
-            allowed.dropped.first().map(|dropped| dropped.why.clone())
-        });
-        assert_eq!(why, Some(Kept::LeftOpen), "{dispatched:?}");
+fn a_call_not_started_when_open_is_left_is_judged_again() {
+    let mut engine = opened(Standings::default());
+    let now = left_open(&mut engine, removes());
+    let allowed = now.and_then(Result::ok);
+    assert!(
+        allowed
+            .as_ref()
+            .is_some_and(|a| !a.free() && !a.open && a.dropped.is_empty()),
+        "{allowed:?}"
+    );
+    let silent = || Standings {
+        operator: Words::default(),
+        ..Standings::default()
     };
-    // A rule asks, the operator leaves open, then says yes.
+    let outside = wanted("run", Kind::Shell, "make", r#"{"outside":true}"#);
+    let secret = wanted("run", Kind::Shell, "cat key", r#"{"read":["~/.ssh"]}"#);
+    for call in [outside, secret, network()] {
+        let mut engine = opened(silent());
+        let now = left_open(&mut engine, call);
+        assert!(
+            now.as_ref()
+                .is_some_and(|n| n.as_ref().is_err_and(|why| why.contains("approval"))),
+            "{now:?}"
+        );
+    }
+}
+
+/// A rule asks, the operator leaves open, then says yes: the yes is for
+/// what was named, and the free run it never named is not taken with it.
+#[test]
+fn an_answer_given_after_leaving_open_holds_only_what_it_named() {
     let mut engine = opened(Standings::default());
     let mut ask = Verdict::deny("rule asks", "choose another call");
     ask.decision = Decision::Ask;
     ask.fix = None;
+    let out = judged(&mut engine, removes(), ask.clone());
+    assert!(
+        !asked(&out) && ran(&out),
+        "in open a rule's ask is held: {out:?}"
+    );
+    let mut engine = asking();
     let out = judged(&mut engine, removes(), ask);
     assert!(asked(&out), "{out:?}");
-    engine.step(Event::Mode(Mode::Confirm));
     let digest = out.iter().find_map(|command| match command {
         Command::Show(View::Asked { detail, .. }) => Some(detail.digest.clone()),
         _ => None,
@@ -385,14 +438,40 @@ fn leaving_open_before_a_command_starts_takes_its_free_run() {
         folders: false,
         digest: digest.unwrap_or_default(),
     });
-    left(permit(&out).map(Permit::allowed));
-    // Dispatched in open, left while it waits to start.
+    let allowed = permit(&out).map(Permit::allowed);
+    assert!(
+        allowed.is_some_and(|a| a.answered && !a.free()),
+        "{allowed:?}"
+    );
+}
+
+/// A child's call is judged again as any other.
+#[test]
+fn a_childs_call_not_started_when_open_is_left_is_judged_again() {
     let mut engine = opened(Standings::default());
-    let out = judged(&mut engine, removes(), Verdict::pass());
-    assert!(permit(&out).is_some_and(|permit| permit.allowed().free()));
+    let spawn = engine.step(Event::ModelCalls {
+        agent: AgentId::MAIN,
+        calls: vec![wanted("spawn", Kind::Spawn, "reviewer", "{}")],
+    });
+    let spawned = passed(&mut engine, spawn);
+    let child = spawned.iter().find_map(|command| match command {
+        Command::Show(View::AgentAdded { agent, .. }) => Some(*agent),
+        _ => None,
+    });
+    let out = engine.step(Event::ModelCalls {
+        agent: child.unwrap_or(AgentId::MAIN),
+        calls: vec![removes()],
+    });
+    let out = passed(&mut engine, out);
+    let permit = permit(&out).filter(|p| p.call().agent != AgentId::MAIN);
+    assert!(permit.is_some(), "{out:?}");
     engine.step(Event::Mode(Mode::Confirm));
-    let now = permit(&out).and_then(|p| engine.at_start(p.call(), p.allowed()).ok());
-    left(now.as_ref());
+    let now = permit.map(|p| engine.at_start(p.call(), p.allowed()));
+    assert!(
+        now.as_ref()
+            .is_some_and(|n| n.as_ref().is_ok_and(|a| !a.free() && !a.open)),
+        "{now:?}"
+    );
 }
 
 #[test]

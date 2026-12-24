@@ -13,6 +13,7 @@ use crate::did::Did;
 use crate::event::Count;
 use crate::standings::{Reach, Standings};
 use crate::turn::Phase;
+use crate::wants::{Act, Want, Wants};
 use crate::{
     event::{Closure, Command, View},
     id::{Consult, RequestId},
@@ -26,7 +27,7 @@ use crate::{
 use writfold_core::native::asked;
 use writfold_core::{
     guard::Decision,
-    native::approval::{self, Standing},
+    native::{approval::Standing, authority::By},
 };
 
 /// The words of a command, or none when it is not one plain argv: any
@@ -299,8 +300,10 @@ impl Engine {
     /// What the call's standing makes of a site's verdict at pre-tool:
     /// `None` when it changes nothing.
     pub(crate) fn needed(&self, call: &Call, verdict: &Verdict) -> Option<Verdict> {
-        if call.kind == crate::tool::Kind::Commit {
-            return self.commit_needed(call, verdict);
+        if call.kind == crate::tool::Kind::Commit
+            && let Some(fault) = self.commit_needed(call, verdict)
+        {
+            return Some(fault);
         }
         // In open the command runs with no sandbox and may write `.git`.
         if call.kind == crate::tool::Kind::Shell
@@ -312,30 +315,40 @@ impl Engine {
                 "use the commit tool",
             ));
         }
-        let reaches = self.reaching(call);
-        // What a command would get with no sandbox, a `never` or a `no` keeps
-        // in: a call that asks for none is refused, any other runs contained.
-        let uncontained = reaches.contains(&Reach::Outside);
+        let wants = match self.wants(call) {
+            Ok(wants) => wants,
+            Err(why) => {
+                let (why, next) = why
+                    .split_once("; next: ")
+                    .unwrap_or((&why, "do it another way"));
+                return Some(refused(verdict, why.trim_start_matches("error: "), next));
+            }
+        };
+        // Why a command may not run with no sandbox, in its own words, when
+        // it asked for none.
+        let uncontained = crate::engine::judge::reaches_in(&wants.must).contains(&Reach::Outside);
         if uncontained && let Some(prefix) = self.standings.forbidden_outside(&call.subject) {
-            return Some(Verdict::deny(
+            return Some(refused(
+                verdict,
                 &format!("the project says `{prefix}` never runs outside the sandbox"),
                 "run it contained, or do without it",
             ));
         }
         if uncontained && let Some(Kept::Lacks(what)) = self.kept_in(call) {
-            return Some(Verdict::deny(
+            return Some(refused(
+                verdict,
                 &format!(
                     "this agent was not given {what}, so it has no command outside the sandbox"
                 ),
                 "run it contained, or do without it",
             ));
         }
-        if reaches.contains(&Reach::Web) {
-            return self
-                .web_refusal(call)
-                .or_else(|| self.stood(&reaches, verdict));
+        if call.kind == crate::tool::Kind::Web
+            && let Some(refusal) = self.web_refusal(call)
+        {
+            return Some(refusal);
         }
-        self.stood(&reaches, verdict)
+        self.judged(call, &wants, verdict)
     }
 
     /// A web call to an origin the lists do not allow, or to a URL with no
@@ -363,68 +376,120 @@ impl Engine {
         ))
     }
 
-    /// The file that turns off the first of `reaches` that is off.
-    fn turned_off_by(&self, reaches: &[Reach]) -> &'static str {
+    /// The files that turn off the first of `reaches` that is off.
+    fn turned_off_by(&self, reaches: &[Reach]) -> String {
         (reaches.iter())
             .find_map(|reach| self.standings.turned_off_by(*reach))
-            .unwrap_or("a harness file")
+            .unwrap_or_else(|| "a harness file".to_owned())
     }
 
-    /// What the standings of all the call reaches for make of a site's
-    /// verdict: held only when each is.
-    fn stood(&self, reaches: &[Reach], verdict: &Verdict) -> Option<Verdict> {
-        let stands: Vec<Standing> = reaches.iter().map(|reach| self.stands(*reach)).collect();
-        let decision = approval::need(verdict.decision, &stands, !self.no_operator);
-        if decision == verdict.decision {
+    /// What `permit` makes of the call: held, asked or refused, in the
+    /// operator's words. `None` when the site's verdict stands.
+    fn judged(&self, call: &Call, wants: &Wants, verdict: &Verdict) -> Option<Verdict> {
+        // A rule's refusal keeps its own words.
+        if verdict.decision == Decision::Deny {
             return None;
         }
-        let words = |of: Standing| {
-            let named: Vec<&str> = (reaches.iter().zip(&stands))
-                .filter(|(_, stands)| **stands == of)
-                .map(|(reach, _)| reach.words())
-                .collect();
+        let (musts, permitted) = self.permitted(call, wants);
+        if permitted.word == verdict.decision {
+            return None;
+        }
+        // In open a rule's `ask` is held: the verdict it came with passes.
+        let named = |places: &[usize]| -> Vec<Want> {
+            (places.iter())
+                .filter_map(|at| musts.get(*at).cloned())
+                .collect()
+        };
+        let words = |of: &[Want]| {
+            let reaches = crate::engine::judge::reaches_in(of);
+            let named: Vec<&str> = reaches.iter().map(|reach| reach.words()).collect();
             named.join(" and ")
         };
-        let off = words(Standing::Off);
-        // A command outside the sandbox is also refused by a `no` on what
-        // it could do there: say which, since nobody turned `outside` off.
-        let barred = (reaches.contains(&Reach::Outside)
-            && self.standings.declared(Reach::Outside) != Standing::Off)
-            .then(|| self.off_elsewhere())
-            .flatten();
-        let (reason, fix) = match decision {
-            Decision::Deny if let Some(reach) = barred => (
+        let (reason, fix) = match permitted.refused {
+            _ if permitted.word == Decision::Pass => (String::new(), ""),
+            None => (
                 format!(
-                    "running outside the sandbox is refused: {} turns off {}",
-                    self.standings.turned_off_by(reach).unwrap_or("a file"),
-                    reach.words()
+                    "{} needs the operator's approval",
+                    words(&named(&permitted.asks))
                 ),
-                "run it contained, or do without it",
-            ),
-            Decision::Deny if !off.is_empty() => (
-                format!("{} turns off {off}", self.turned_off_by(reaches)),
-                "do without it; only that file can turn it on",
-            ),
-            Decision::Deny => (
-                format!(
-                    "{} needs the operator's approval and there is no operator",
-                    words(Standing::Ask)
-                ),
-                "none without an operator",
-            ),
-            Decision::Pass | Decision::Ask => (
-                format!("{} needs the operator's approval", words(Standing::Ask)),
                 "",
             ),
+            Some(refused) => {
+                let want = musts.get(refused.at)?;
+                self.refusal(call, want, refused.by, &words(std::slice::from_ref(want)))
+            }
         };
         let mut shown = Verdict::deny(&reason, fix);
-        shown.decision = decision;
+        shown.decision = permitted.word;
         shown.injected = verdict.injected.clone();
         if fix.is_empty() {
             shown.fix = None;
         }
+        if permitted.word == Decision::Pass {
+            shown.reason = String::new();
+        }
         Some(shown)
     }
+
+    /// Why `want` is refused, by who refused it, and the next step.
+    fn refusal(&self, call: &Call, want: &Want, by: By, words: &str) -> (String, &'static str) {
+        let reach = crate::engine::judge::reach_of(want);
+        match by {
+            By::Reserved => (
+                format!(
+                    "{} is in a reserved place (.git, .writfold/), which no tool writes",
+                    call.subject
+                ),
+                "name another path",
+            ),
+            By::NoOperator => (
+                format!("{words} needs the operator's approval and there is no operator"),
+                "none without an operator",
+            ),
+            By::Parent => {
+                let what = (self.lacks(call.agent).into_iter())
+                    .find(|(act, _)| *act == want.act)
+                    .map_or(words, |(_, what)| what.trim_start_matches("the "));
+                (format!("this agent holds no {what} grant"), "do without it")
+            }
+            By::Rule(_) | By::OwnFile | By::Project | By::Mode(_) | By::Answer(_) | By::Nobody => {
+                // A command outside the sandbox is also refused by a `no` on
+                // what it could do there: say which, since nobody turned
+                // `outside` off.
+                let barred = (reach == Some(Reach::Outside)
+                    && self.standings.declared(Reach::Outside) != Standing::Off)
+                    .then(|| self.off_elsewhere())
+                    .flatten();
+                if let Some(other) = barred {
+                    return (
+                        format!(
+                            "running outside the sandbox is refused: {} turns off {}",
+                            self.turned_off_by(&[other]),
+                            other.words()
+                        ),
+                        "run it contained, or do without it",
+                    );
+                }
+                // Changing the work tree turned off bars a write beyond it too.
+                let change = (want.act == Act::Write).then_some(Reach::Change);
+                let off: Vec<Reach> = reach.into_iter().chain(change).collect();
+                let words = (off.iter())
+                    .find(|reach| self.standings.turned_off_by(**reach).is_some())
+                    .map_or(words, |reach| reach.words());
+                (
+                    format!("{} turns off {words}", self.turned_off_by(&off)),
+                    "do without it; only that file can turn it on",
+                )
+            }
+        }
+    }
+}
+
+/// The site's verdict, refused with `reason`.
+fn refused(of: &Verdict, reason: &str, fix: &str) -> Verdict {
+    let mut verdict = Verdict::deny(reason, fix);
+    verdict.injected = of.injected.clone();
+    verdict
 }
 
 /// The count of uncertain calls was carried or ended (#972).

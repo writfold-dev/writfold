@@ -168,7 +168,7 @@ impl Tool for Read {
     }
 
     fn effects(&self, agent: AgentId, want: &Wanted, places: &dyn Places) -> Result<Wants, String> {
-        Ok(crate::effects::read(agent, want, places))
+        crate::effects::read(agent, want, places)
     }
 
     fn run(&self, call: &Call, _: &Allowed, _progress: &mut dyn FnMut(&str)) -> Outcome {

@@ -2,10 +2,7 @@
 //! call asks for, the agent's reason in its own words, the folders it
 //! names, what the rung adds, and what the command would have had without
 //! it. Read from the call's compact-JSON arguments; nothing here decides.
-use crate::{
-    standings::{Reach, reaches},
-    tool::Call,
-};
+use crate::{standings::Reach, tool::Call};
 
 /// What the box shows about one request.
 #[derive(Clone, Debug, Default, Eq, PartialEq)]
@@ -58,8 +55,8 @@ pub struct CommitFacts {
 
 /// The detail of a call that asks the operator; `digest` is the host's
 /// digest of the call.
-pub fn of(call: &Call, digest: String) -> Detail {
-    of_reaching(call, digest, &reaches(call))
+pub fn of(call: &Call, digest: String, musts: &[crate::wants::Want]) -> Detail {
+    of_reaching(call, digest, &crate::engine::reaches_in(musts))
 }
 
 /// [`of`] for what is left to ask of a call: `all` are those reaches.
@@ -364,6 +361,12 @@ fn after(text: &str, from: usize) -> &str {
 
 #[cfg(test)]
 mod tests {
+    /// The box of a call, its effects as the tools declare them.
+    fn of(call: &Call, digest: String) -> Detail {
+        let wants = crate::engine::tests::declared::of(call);
+        super::of(call, digest, &wants.must)
+    }
+
     use super::*;
     use crate::{id::AgentId, id::CallId, tool::Kind};
 

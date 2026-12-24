@@ -9,7 +9,6 @@
 //! a call keeps the mode it was judged in.
 use super::Engine;
 use crate::event::{Command, Event, ModeShown, View};
-use crate::turn::Phase;
 use writfold_core::native::approval::Mode;
 use writfold_core::native::mode::{self, Asker, Turned};
 
@@ -92,21 +91,6 @@ impl Engine {
             self.set_mode(mode, out);
         } else if let Event::AllowOpen { keep } = event {
             self.allow_open(keep, out);
-        }
-    }
-
-    /// The call at `pos` of `agent`'s batch is judged now, in this mode.
-    pub(super) fn judged_in(&mut self, agent: crate::id::AgentId, pos: usize, phase: Phase) {
-        if !matches!(phase, Phase::Judging(..)) {
-            return;
-        }
-        let open = self.mode() == Mode::Open;
-        let held = self
-            .agents
-            .get_mut(&agent)
-            .and_then(|state| state.calls.get_mut(pos));
-        if let Some(held) = held {
-            held.open = open;
         }
     }
 

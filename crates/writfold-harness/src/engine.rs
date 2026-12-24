@@ -22,6 +22,8 @@ use writfold_core::native::{batch::Batch, budget::Budget, fleet, grants::Grants}
 mod adopt;
 mod agents;
 mod approvals;
+mod judge;
+pub(crate) use judge::reaches_in;
 mod ask;
 mod attach;
 mod authority;
@@ -204,7 +206,7 @@ pub(crate) struct Agent {
     /// Calls that were running when this agent's turn was interrupted:
     /// intent, no outcome (#529). Reported to the parent when the turn
     /// ends, and counted by the engine.
-    pub stopped: Vec<Call>,
+    pub stopped: Vec<(Call, bool)>,
     /// What this agent's stop site last refused for (#725): the next step
     /// it named, kept until a stop passes. A turn that ends `Unsettled` hands
     /// it to the parent in its report.
@@ -236,9 +238,12 @@ pub(crate) struct Held {
     pub owed: Option<(String, Option<String>)>,
     /// The operator said yes to this very call, in a box.
     pub answered: bool,
-    /// The call was judged in open: it keeps that, whatever is switched
-    /// before it runs.
-    pub open: bool,
+    /// A rule asked about this call.
+    pub ruled: bool,
+    /// What a box about this call asks, and what the operator answered yes
+    /// to: each effect is its own statement.
+    pub asked: Vec<writfold_core::native::authority::Effect>,
+    pub answers: Vec<writfold_core::native::authority::Effect>,
     /// The effects its tool said it has, as journaled with it (#1350).
     pub wants: Option<crate::event::Said>,
 }
@@ -555,4 +560,4 @@ impl Engine {
 }
 
 #[cfg(test)]
-mod tests;
+pub(crate) mod tests;

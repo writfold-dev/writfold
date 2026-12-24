@@ -133,7 +133,7 @@ impl Tool for Edit {
     }
 
     fn effects(&self, agent: AgentId, want: &Wanted, places: &dyn Places) -> Result<Wants, String> {
-        Ok(crate::effects::edit(agent, want, places))
+        crate::effects::edit(agent, want, places)
     }
 
     fn run(&self, call: &Call, _: &Allowed, progress: &mut dyn FnMut(&str)) -> Outcome {

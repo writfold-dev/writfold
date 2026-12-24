@@ -20,6 +20,7 @@ mod children;
 mod commit;
 mod compact;
 mod cut;
+pub(crate) mod declared;
 mod failures;
 mod fleet;
 mod gate_reach;

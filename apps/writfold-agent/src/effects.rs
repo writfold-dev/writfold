@@ -23,8 +23,11 @@ fn free(name: Vec<String>) -> Want {
 fn beyond_sandbox(asked: &args::Asked, line: &str) -> Vec<Want> {
     let mut all = Vec::new();
     let (commit, push) = writfold_harness::standings::posted(line);
+    // A commit typed here leaves as a publish does, and `commit` turned off
+    // refuses it too.
     if commit {
         all.push(Want::tree(Act::Commit));
+        all.push(Want::tree(Act::Publish));
     }
     if push {
         all.push(Want::new(Act::Push, At::Beyond, command(line)));
@@ -63,6 +66,22 @@ pub(crate) fn run(agent: AgentId, want: &Wanted, places: &dyn Places) -> Result<
         must,
         would: would.into_iter().collect(),
     })
+}
+
+/// What a scripted screen's `run` call does, for its box.
+pub(crate) fn scripted(call: &writfold_harness::tool::Call) -> Vec<Want> {
+    let wanted = Wanted {
+        tool: call.tool.clone(),
+        kind: call.kind,
+        subject: call.subject.clone(),
+        args: call.args.clone(),
+        net: call.net,
+        shows: call.shows.clone(),
+        commit: None,
+        wants: None,
+    };
+    let wants = run(call.agent, &wanted, &writfold_harness::wants::Unread);
+    wants.map(|wants| wants.must).unwrap_or_default()
 }
 
 pub(crate) fn web(want: &Wanted) -> Result<Wants, String> {
@@ -124,25 +143,32 @@ pub(crate) fn kb(want: &Wanted) -> Result<Wants, String> {
     })
 }
 
-/// One act on the path a call names, where it lies.
-fn on_path(act: Act, agent: AgentId, path: &str, places: &dyn Places) -> Wants {
+/// One act on the path a call names, where it lies. The file tools work in
+/// the trees only: beyond them the call is refused here, before anyone is
+/// asked, for a yes would end in the tool's own refusal.
+fn on_path(act: Act, agent: AgentId, path: &str, places: &dyn Places) -> Result<Wants, String> {
     let (at, name) = places.path(agent, path);
-    Wants::must(vec![Want::new(act, at, name)])
+    if matches!(at, At::Beyond | At::Guarded) {
+        return Err(format!(
+            "error: {path} is not in the work tree, and until the file tools' step of #1350 they work only there; next: `run` with `read` or `write` for its folder"
+        ));
+    }
+    Ok(Wants::must(vec![Want::new(act, at, name)]))
 }
 
-pub(crate) fn edit(agent: AgentId, want: &Wanted, places: &dyn Places) -> Wants {
+pub(crate) fn edit(agent: AgentId, want: &Wanted, places: &dyn Places) -> Result<Wants, String> {
     on_path(Act::Write, agent, &want.subject, places)
 }
 
-pub(crate) fn read(agent: AgentId, want: &Wanted, places: &dyn Places) -> Wants {
+pub(crate) fn read(agent: AgentId, want: &Wanted, places: &dyn Places) -> Result<Wants, String> {
     // What a tool kept of this session is no path.
     if crate::tools::kept(&want.subject) {
-        return Wants::one(Act::Read);
+        return Ok(Wants::one(Act::Read));
     }
     on_path(Act::Read, agent, &want.subject, places)
 }
 
-pub(crate) fn search(agent: AgentId, want: &Wanted, places: &dyn Places) -> Wants {
+pub(crate) fn search(agent: AgentId, want: &Wanted, places: &dyn Places) -> Result<Wants, String> {
     let args: serde_json::Value = serde_json::from_str(&want.args).unwrap_or_default();
     let root = args["path"].as_str().unwrap_or(".");
     on_path(Act::Read, agent, root, places)

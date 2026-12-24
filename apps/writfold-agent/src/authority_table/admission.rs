@@ -173,7 +173,7 @@ impl Place {
     pub(super) fn effects(&self, row: &Row) -> Option<String> {
         Some(match self.said(row)? {
             Ok(wants) => self.plain(&written(&wants)),
-            Err(why) => format!("unread ({why})"),
+            Err(why) => self.plain(&format!("unread ({why})")),
         })
     }
 
@@ -198,9 +198,9 @@ impl Place {
             "run" => effects::run(agent, want, &paths),
             "web" => effects::web(want),
             "kb" => effects::kb(want),
-            "edit" => Ok(effects::edit(agent, want, &paths)),
-            "read" => Ok(effects::read(agent, want, &paths)),
-            "search" => Ok(effects::search(agent, want, &paths)),
+            "edit" => effects::edit(agent, want, &paths),
+            "read" => effects::read(agent, want, &paths),
+            "search" => effects::search(agent, want, &paths),
             "commit" => Ok(effects::commit(want)),
             "deliver" => one(Act::Deliver),
             "publish" => one(Act::Publish),
