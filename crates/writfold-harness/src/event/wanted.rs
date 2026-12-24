@@ -23,3 +23,18 @@ pub struct Wanted {
     /// journaled with the call. `None` for every other call.
     pub commit: Option<Box<PlannedCommit>>,
 }
+
+impl Wanted {
+    /// A call the host found nothing about.
+    pub(crate) fn plain(tool: String, kind: Kind, subject: String, args: String) -> Self {
+        Self {
+            net: false,
+            shows: Vec::new(),
+            commit: None,
+            tool,
+            kind,
+            subject,
+            args,
+        }
+    }
+}

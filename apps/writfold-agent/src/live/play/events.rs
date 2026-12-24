@@ -32,7 +32,8 @@ pub(super) fn command_event(command: Command) -> Option<Event> {
         Command::Compact(words) => Some(Event::Compact { asked: Some(words) }),
         // Signing in is the loop's own (`signin`); the engine gets only
         // the mode it changed to. Help and leaving are the presenter's.
-        Command::Login
+        Command::Work(_)
+        | Command::Login
         | Command::Logout
         | Command::Status
         | Command::Usage

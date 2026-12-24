@@ -42,7 +42,6 @@ pub struct Inventory {
 
 /// The tree before a command: every entry under `root`, by its path relative
 /// to it, without what is under the folders Git ignores, up to [`LIMIT`].
-#[cfg(test)]
 pub fn take(root: &Path, kb: &Path) -> Inventory {
     before(root, ask(root, kb))
 }

@@ -61,6 +61,8 @@ impl Scene {
                 self.asks.insert(at, row);
             }
             View::Closed { request, .. } => self.asks.retain(|row| row.request != *request),
+            View::Approvals { held } => self.approvals.clone_from(held),
+            View::Work { folders } => self.work.clone_from(folders),
             View::MailQueued { .. }
             | View::Waiting { .. }
             | View::GivenBack { .. }
@@ -90,7 +92,6 @@ impl Scene {
             | View::TurnEnded { .. }
             | View::Owes { .. }
             | View::Mode { .. }
-            | View::Approvals { .. }
             | View::Rewound { .. }
             | View::Compacted { .. } => {}
         }

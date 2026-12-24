@@ -18,8 +18,8 @@ F|❯ /help       the commands and the keys
  :aaaaaaaaaaaa
  |  /mode       how much you are asked: confirm, auto, flow, open
  :aaaaaaa
- |  … 9 more · type to filter
- :ddddddddddddddddddddddddddd
+ |  … 10 more · type to filter
+ :dddddddddddddddddddddddddddd
 ######## 100
 == filtered (3 rows)
  |  commands · enter runs · esc closes
@@ -150,8 +150,8 @@ F|❯ /help       the commands and the keys
  :aaaaaaaaaaaa
  |  /mode       how much you are asked: confirm, auto, flow, …
  :aaaaaaa                                                    f
- |  … 9 more · type to filter
- :ddddddddddddddddddddddddddd
+ |  … 10 more · type to filter
+ :dddddddddddddddddddddddddddd
 ######## 60
 == filtered (3 rows)
  |  commands · enter runs · esc closes
@@ -282,8 +282,8 @@ F|> /help       the commands and the keys
  :aaaaaaaaaaaa
  |  /mode       how much you are asked: confirm, auto, flow, open
  :aaaaaaa
- |  ~ 9 more - type to filter
- :ddddddddddddddddddddddddddd
+ |  ~ 10 more - type to filter
+ :dddddddddddddddddddddddddddd
 ######## 100 ascii
 == filtered (3 rows)
  |  commands - enter runs - esc closes

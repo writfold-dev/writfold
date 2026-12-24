@@ -66,6 +66,8 @@ pub struct Fields {
     /// None with a folder: it is not in a repository.
     pub branch: Option<String>,
     pub tree: Tree,
+    /// The work folders besides the work tree.
+    pub folders: usize,
     /// The mode in force, none yet being auto: the line always names it,
     /// first (#1297).
     pub mode: Option<Asked>,

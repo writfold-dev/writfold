@@ -76,3 +76,16 @@ fn a_typed_commit_is_refused_before_any_box() {
     let line = "git -C ~/src/harbor-docs commit -am \"Say 5 ms in the guide\"";
     assert!(crate::standings::commits_by_hand(line));
 }
+
+#[test]
+fn a_folder_that_is_a_work_folder_already_is_not_to_be_made_one() {
+    let mut row = "make /x a work folder, and use the commit tool".to_owned();
+    super::in_work_already(&mut row);
+    assert_eq!(
+        row,
+        "leave out \"outside\": /x is a work folder, and use the commit tool"
+    );
+    let mut read = "ask to read /x, without leaving the sandbox".to_owned();
+    super::in_work_already(&mut read);
+    assert_eq!(read, "ask to read /x, without leaving the sandbox");
+}

@@ -32,6 +32,15 @@ pub(crate) fn instead(call: &Call) -> String {
     said.join(", and ")
 }
 
+/// The folder the line writes is a work folder already: nothing is to be
+/// made, only `outside` to be left out.
+pub(crate) fn in_work_already(instead: &mut String) {
+    let made = instead.replacen(" a work folder", " is a work folder", 1);
+    if let Some(rest) = made.strip_prefix("make ") {
+        *instead = format!("leave out \"outside\": {rest}");
+    }
+}
+
 /// The `next:` line of a refused `outside` call that named folders.
 pub fn next(args: &str) -> Option<String> {
     if !args.contains("\"outside\":true") {

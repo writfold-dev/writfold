@@ -139,6 +139,9 @@ impl Driver {
         aside: Option<&mut Aside<'_>>,
     ) -> Option<Vec<View>> {
         let mut shown = Vec::new();
+        for path in ports.tools.lost_work() {
+            self.push(Event::Work(crate::event::WorkAsk::Gone { path }));
+        }
         for command in std::mem::take(&mut self.held) {
             self.carry_out(command, ports, &mut shown);
         }
@@ -271,6 +274,7 @@ impl Driver {
                 self.push(Event::Rewound { agent, keep, done });
             }
             Command::Tree { agent, number } => ports.tools.grow(agent, number),
+            Command::Work(folders) => ports.tools.work(&folders),
             Command::Seal { agent } => {
                 let note = ports.tools.seal(agent);
                 self.push(Event::Sealed { agent, note });

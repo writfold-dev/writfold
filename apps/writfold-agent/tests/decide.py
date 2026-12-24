@@ -144,6 +144,7 @@ def a_script(width, height):
     os.environ['WRITFOLD_LOAD_SCRIPT'] = '40'
     if os.path.exists(LOG):
         os.remove(LOG)
+    time.sleep(0.5)  # the server killed before may still be leaving its socket
     tmux('new-session', '-d', '-x', width, '-y', height, AGENT, '--load-live', '90', '--load-decide', LOG)
     wait_for('Review')
     time.sleep(1.2)

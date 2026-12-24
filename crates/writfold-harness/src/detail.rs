@@ -40,6 +40,10 @@ pub struct Detail {
     pub once: Vec<String>,
     /// The folders an answer for the session would keep shown, read-only.
     pub offered: Vec<String>,
+    /// The folders a yes with "work in this folder" would add (#1293).
+    pub work: Vec<String>,
+    /// The repositories inside those folders.
+    pub work_repos: u32,
     /// Folders the call asks for that a session approval already shows.
     pub shown: Vec<String>,
     /// What a `commit` call would make (#853).
@@ -92,6 +96,8 @@ pub fn of_reaching(call: &Call, digest: String, all: &[Reach]) -> Detail {
         asks: Vec::new(),
         once: Vec::new(),
         offered: Vec::new(),
+        work: Vec::new(),
+        work_repos: 0,
         shown: Vec::new(),
         commit: None,
     };
@@ -116,6 +122,9 @@ fn committing(detail: &mut Detail, call: &Call) {
         .map(|(path, lines)| format!("{path} {lines}"))
         .collect();
     let mut rows = vec![("files", files.join(" · "))];
+    if let Some(folder) = &plan.folder {
+        rows.push(("repository", folder.clone()));
+    }
     if plan.fresh.is_some() {
         let made = "new, made at the parent and switched to".to_owned();
         rows.push(("branch", made));

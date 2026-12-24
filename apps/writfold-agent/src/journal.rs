@@ -29,6 +29,7 @@ mod stood;
 mod tests;
 mod told;
 pub mod transcript;
+mod work;
 
 pub(crate) use codec::mode_name;
 pub use decode::Line;

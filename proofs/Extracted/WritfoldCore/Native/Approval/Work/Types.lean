@@ -21,7 +21,7 @@ set_option maxRecDepth 2048
 namespace writfold_core
 
 /-- [writfold_core::native::approval::work::WorkBy]
-    Source: 'crates/writfold-core/src/native/approval/work.rs', lines 29:0-40:1
+    Source: 'crates/writfold-core/src/native/approval/work.rs', lines 36:0-47:1
     Visibility: public -/
 @[discriminant isize]
 inductive native.approval.work.WorkBy where
