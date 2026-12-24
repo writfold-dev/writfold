@@ -25,7 +25,7 @@ pub struct Alert {
 
 /// What one report says.
 #[derive(Clone, Debug, Default, Eq, PartialEq)]
-pub struct Report {
+pub struct ValeReport {
     /// Alerts on the document, in Vale's order.
     pub document: Vec<Alert>,
     /// Alerts on the canary.
@@ -79,13 +79,13 @@ fn which(path: &str, dir: &str) -> Option<bool> {
 }
 
 /// The report in `stdout`, or `None` when it is not whole.
-pub fn read(stdout: &[u8], dir: &str) -> Option<Report> {
+pub fn read(stdout: &[u8], dir: &str) -> Option<ValeReport> {
     let v: Value = serde_json::from_slice(stdout).ok()?;
     let files = v.get("files")?.as_object()?;
     let counts = v.get("counts")?.as_object()?;
-    let mut report = Report {
+    let mut report = ValeReport {
         enabled: counts.len(),
-        ..Report::default()
+        ..ValeReport::default()
     };
     for (path, alerts) in files {
         let canary = which(path, dir)?;

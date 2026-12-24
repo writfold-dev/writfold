@@ -12,7 +12,7 @@
 //! finding the step, comparing the named revision with the present one
 //! (text) and writing the file are tested here.
 use super::adoption::{self, Adoption};
-use super::premise::{self, Judged, Now};
+use super::premise::{self, JudgedPremise, Now};
 use super::recheck::{Decided, mutation};
 use super::{Loaded, PlanVerb, write};
 use crate::Request;
@@ -38,7 +38,7 @@ pub fn named(adoptions: &[Adoption]) -> Vec<Named> {
 /// The `premise:` line of a premise read under an adoption:
 /// `D-1 [adopted] recorded 3f2a1b0c, adopted 77d0e9a4 by owner: why`, the
 /// present revision too when it is another, at the adoption's file.
-pub fn line(j: &Judged, a: &Adoption) -> More {
+pub fn line(j: &JudgedPremise, a: &Adoption) -> More {
     let now = match &j.now {
         Now::At { blob, .. } if *blob != a.to => format!(", now {}", premise::short(blob)),
         _ => String::new(),
@@ -74,7 +74,7 @@ fn revision(text: &str) -> Result<String> {
 /// What the request selects, as the run reads now.
 struct Facts<'a> {
     at: usize,
-    declared: Option<&'a premise::Judged>,
+    declared: Option<&'a premise::JudgedPremise>,
     in_force: String,
     present: Now,
 }

@@ -310,7 +310,7 @@ pub fn resume_rows(session: &Session<'_>, rec: &Rec, cwd: &Path) -> (Vec<Row>, V
 
 /// Counts by standing for the trailer, in a fixed order; invalid
 /// receipts, statements and definitions are counted together.
-fn counts(report: &status::Report<'_>, filings: &Filings) -> Vec<(&'static str, usize)> {
+fn counts(report: &status::GateReport<'_>, filings: &Filings) -> Vec<(&'static str, usize)> {
     let count = |s: Standing| report.gates.iter().filter(|j| j.standing == s).count();
     // A met word the gate's `accept` leaves out is owed; counted only when
     // there is one, so trailers without a policy are unchanged.

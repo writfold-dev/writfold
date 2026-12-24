@@ -144,7 +144,7 @@ pub struct Judged<'a> {
 }
 
 /// The whole picture for one run and subject.
-pub struct Report<'a> {
+pub struct GateReport<'a> {
     pub gates: Vec<Judged<'a>>,
     pub problems: Vec<super::discover::Unusable>,
     pub snapshot: Snapshot,
@@ -152,7 +152,7 @@ pub struct Report<'a> {
     pub complete: bool,
 }
 
-impl Report<'_> {
+impl GateReport<'_> {
     /// Every fault of the definitions that do not parse.
     pub fn diagnostics(&self) -> writfold_core::diag::Report {
         let mut out = writfold_core::diag::Report::default();
@@ -186,7 +186,7 @@ pub fn judge<'a>(
     session: &Session<'_>,
     subject: &Subject,
     filings: &'a Filings,
-) -> Result<Report<'a>> {
+) -> Result<GateReport<'a>> {
     let (mut report, later) = judge_plain(session, subject, filings)?;
     let lists = super::checklist::judge(session, subject, filings, &report, later)?;
     report.gates.extend(lists);
@@ -204,7 +204,7 @@ pub fn judge_plain<'a>(
     session: &Session<'_>,
     subject: &Subject,
     filings: &'a Filings,
-) -> Result<(Report<'a>, Vec<Definition>)> {
+) -> Result<(GateReport<'a>, Vec<Definition>)> {
     let git = session
         .git
         .as_ref()
@@ -250,7 +250,7 @@ pub fn judge_plain<'a>(
             (&clock, &present),
         ));
     }
-    let report = Report {
+    let report = GateReport {
         gates,
         problems,
         snapshot,
@@ -316,7 +316,7 @@ pub(super) fn invalid_row(kind: &'static str, name: &str, path: &str, why: &str)
 pub fn rows(
     git: &GitExecutable<'_>,
     subject: &Subject,
-    report: &Report<'_>,
+    report: &GateReport<'_>,
     filings: &Filings,
 ) -> Result<Vec<Row>> {
     let mut out = Vec::new();
@@ -364,7 +364,7 @@ pub fn rows(
 fn gate_row(
     git: &GitExecutable<'_>,
     subject: &Subject,
-    report: &Report<'_>,
+    report: &GateReport<'_>,
     judged: &Judged<'_>,
     run: &str,
 ) -> Result<Row> {
@@ -431,7 +431,7 @@ pub(crate) fn command(d: &Definition, run: &str) -> String {
 fn stale_why(
     git: &GitExecutable<'_>,
     subject: &Subject,
-    report: &Report<'_>,
+    report: &GateReport<'_>,
     judged: &Judged<'_>,
     r: &Receipt,
 ) -> Result<String> {

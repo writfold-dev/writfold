@@ -4,7 +4,7 @@
 //! (a stable partition in the name tiers, so no hit is added or dropped)
 //! and [`writfold_core::find::strong`] with [`writfold_core::find::neighbours`]
 //! (lines, never rows). Without `--context` nothing here changes an answer.
-use super::Found;
+use super::FoundRows;
 use crate::emit::{More, Row};
 use crate::error::Result;
 use crate::index::query;
@@ -13,7 +13,7 @@ use serde_json::json;
 /// At most this many neighbour lines under a strong hit.
 pub const NEIGHBOURS: usize = 5;
 
-impl Found<'_, '_> {
+impl FoundRows<'_, '_> {
     /// One name tier's hits (`exact`, `normalized` or `prefix`), offered to
     /// the rows in the context order; each hit in the context's project is
     /// marked `because: project:P`.
