@@ -151,6 +151,17 @@ pub fn index_file(repo: &Repo) -> Result<PathBuf> {
 /// Open the index for the current snapshot: as is, refreshed, or rebuilt
 /// (always rebuilt when `force` is set).
 pub fn open(ws: &Workspace, git: Option<&GitExecutable<'_>>, force: bool) -> Result<Opened> {
+    open_probed(ws, git, force, &|_| {})
+}
+
+/// [`open`]; `probe` is called with `derived` when a refresh has made its
+/// changes and not yet committed them (tests read the index there).
+pub fn open_probed(
+    ws: &Workspace,
+    git: Option<&GitExecutable<'_>>,
+    force: bool,
+    probe: &dyn Fn(&str),
+) -> Result<Opened> {
     let (Some(repo), Some(git)) = (&ws.repo, git) else {
         let mut conn = Connection::open_in_memory()?;
         build::build(&mut conn, inputs(&ws.root, walk(&ws.root)?), &[])?;
@@ -163,7 +174,7 @@ pub fn open(ws: &Workspace, git: Option<&GitExecutable<'_>>, force: bool) -> Res
     };
     let file = index_file(repo)?;
     for _ in 0..ATTEMPTS {
-        if let Some(opened) = attempt(ws, repo, git, &file, force)? {
+        if let Some(opened) = attempt(ws, repo, git, (&file, probe), force)? {
             return Ok(opened);
         }
     }
@@ -180,7 +191,7 @@ fn attempt(
     ws: &Workspace,
     repo: &Repo,
     git: &GitExecutable<'_>,
-    file: &Path,
+    (file, probe): (&Path, &dyn Fn(&str)),
     force: bool,
 ) -> Result<Option<Opened>> {
     let snapshot = observe(ws, repo, git)?;
@@ -191,7 +202,7 @@ fn attempt(
             state,
             file: Some(file.to_path_buf()),
         };
-        let outcome = refresh::refresh(&mut conn, ws, repo, git, &snapshot)?;
+        let outcome = refresh::refresh(&mut conn, (ws, repo, git), &snapshot, probe)?;
         // A write waited briefly; the answer's reads wait as readers do.
         conn.busy_timeout(busy::READ_WAIT)?;
         match outcome {
