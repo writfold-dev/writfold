@@ -16,6 +16,7 @@ mod partial;
 pub mod place;
 pub mod query;
 mod refresh;
+pub mod refs;
 pub mod schema;
 pub mod search;
 pub mod sweep;

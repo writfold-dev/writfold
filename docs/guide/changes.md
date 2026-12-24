@@ -19,6 +19,7 @@ The index holds each file's trigrams once, so it is smaller and takes less time 
 - **`kb index verify` has one row more, `check substring-probes`,** and prints `table names` where it printed `table tri`. The probes search a few texts plainly in every file and ask the index for them, so a fault in how the index is made is found even though a rebuild would share it.
 - **`kb index status` reads far less of a large index** to count unresolved references ([#1259](https://github.com/writfold-dev/writfold/issues/1259)). The counts are the same.
 - **`kb context` looks up the path of each file that mentions a record** and no longer reads the table of all paths for it.
+- **A refresh of a changed file writes far less.** The references of the file that are unchanged, or only moved, are no longer all removed and added again ([#1247](https://github.com/writfold-dev/writfold/issues/1247)). Answers are the same.
 
 ## v0.6.0-dev.90.3
 

@@ -387,7 +387,7 @@ No derived table holds a timestamp or an auto-assigned row ID, so equal inputs g
 1. **Nothing changed.** If the stored head equals HEAD and both dirty sets are empty, use the index as is. No file is read.
 2. **Head moved.** `git diff-tree` between the stored and current head gives the changed paths. If the stored head is unknown to the repository, rebuild.
 3. **Dirty paths.** Add the union of the stored and current dirty sets. Hash those files and drop the ones whose digest matches `files.sha256`.
-4. **Phase A.** For each remaining path, delete its Phase A rows and its `fts`/`tri` rows, re-derive them from the file bytes, and insert.
+4. **Phase A.** For each remaining path, delete its Phase A rows and its `fts`/`tri` rows, re-derive them from the file bytes, and insert. The rows of `refs` are written where they differ: a row keeps its rowid while its relation, token and citation number stay the same, its line and place are updated where they moved, and the index on the token is touched only for rows that come or go ([#1247](https://github.com/writfold-dev/writfold/issues/1247)).
 5. **Phase B.** If anything changed, delete all `edges` and recompute them by resolving `refs.token` against `records.id` and `aliases`, plus `commit_refs` in M4.
 6. **Commit.** Steps 4 and 5 run in one `BEGIN IMMEDIATE` transaction that also updates `meta`.
 

@@ -196,8 +196,9 @@ fn write(
         let refs_before = derive::refs_digest(&tx, path)?;
         let keys_before = derive::key_inputs_digest(&tx, path)?;
         delete_file(&tx, path)?;
-        if let Some(fresh) = fresh {
-            insert_file(&tx, fresh)?;
+        match fresh {
+            Some(fresh) => insert_file(&tx, fresh)?,
+            None => super::refs::replace(&tx, path, &[])?,
         }
         forget_verdicts(&tx, path, &before)?;
         changed.push(derive::refs_digest(&tx, path)? != refs_before);
