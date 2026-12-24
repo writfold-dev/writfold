@@ -356,8 +356,7 @@ pub fn stale_line(ws: &Workspace, now: i64) -> Option<String> {
     if !file.is_file() {
         return None;
     }
-    let flags = rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY;
-    let conn = rusqlite::Connection::open_with_flags(&file, flags).ok()?;
+    let conn = crate::index::busy::peek(&file)?;
     let mut paths: Vec<String> = conn
         .prepare("SELECT DISTINCT path FROM citations WHERE illustrative = 0 ORDER BY path")
         .ok()?

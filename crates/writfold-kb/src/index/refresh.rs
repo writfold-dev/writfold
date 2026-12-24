@@ -7,11 +7,12 @@
 //! path is no longer an input), then Phase B is recomputed in full, all in
 //! one `BEGIN IMMEDIATE` transaction that also moves the stored snapshot.
 use super::build::{delete_file, digest, insert_file};
+use super::busy::{BRIEF_WAIT, is_busy};
 use super::{Pin, Snapshot, derive, input, listed, snapshot_meta};
 use crate::error::Result;
 use crate::layout::classify;
 use crate::workspace::{CANCELLED, Repo, Workspace, budgets};
-use rusqlite::{Connection, ErrorCode, OptionalExtension, TransactionBehavior};
+use rusqlite::{Connection, OptionalExtension, TransactionBehavior};
 use std::collections::{BTreeMap, BTreeSet};
 use writfold_core::graph::{Plan, affected, plan};
 use writfold_core::publish::{Publish, derived};
@@ -59,11 +60,6 @@ fn stored(conn: &Connection) -> Result<Option<Stored>> {
         },
         dirty,
     }))
-}
-
-fn busy(error: &rusqlite::Error) -> bool {
-    matches!(error, rusqlite::Error::SqliteFailure(e, _)
-        if matches!(e.code, ErrorCode::DatabaseBusy | ErrorCode::DatabaseLocked))
 }
 
 /// Paths that may differ between the stored snapshot and `now`, or `None`
@@ -126,9 +122,11 @@ pub fn refresh(
     } else {
         listed(repo, git)?.into_iter().collect()
     };
+    // The commit waits for readers to leave and keeps new ones out meanwhile.
+    conn.busy_timeout(BRIEF_WAIT)?;
     let tx = match conn.transaction_with_behavior(TransactionBehavior::Immediate) {
         Ok(tx) => tx,
-        Err(error) if busy(&error) => return Ok(Outcome::Behind(old.pin, paths.len())),
+        Err(error) if is_busy(&error) => return Ok(Outcome::Behind(old.pin, paths.len())),
         Err(error) => return Err(error.into()),
     };
     // Another process may have refreshed while this one waited.
@@ -185,7 +183,7 @@ pub fn refresh(
     }
     match tx.commit() {
         Ok(()) => Ok(Outcome::Done(count)),
-        Err(error) if busy(&error) => Ok(Outcome::Behind(old.pin, paths.len())),
+        Err(error) if is_busy(&error) => Ok(Outcome::Behind(old.pin, paths.len())),
         Err(error) => Err(error.into()),
     }
 }

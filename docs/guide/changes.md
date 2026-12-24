@@ -19,8 +19,11 @@ A small release for KBs that are large or that many agents share: `kb index veri
 - **Leave `WRITFOLD_KB_VERIFY` unset** outside CI. With it, every refresh of the index is followed by a full verify.
 - **Run the full checks on a schedule,** for example each night: `writfold kb index verify` compares the whole index with a rebuild, and `writfold kb stale` asks the external checkers again. `writfold kb stale --cached` reads their recorded answers and starts none.
 - **An answer with `index=behind:<n>` in its last line is from before the newest change.** Another process was writing the index. Ask again if the change matters to you.
+- **A command that says `index: busy` waited for another process's write and gave up.** A read waits up to 10 seconds. Run it again. If it stays busy, look for a `writfold` process that does not finish. Do not delete the index.
 
 ### Fixed
+
+- **A busy index is no longer rebuilt.** A command that found the index locked for half a second took it for a missing one, rebuilt all of it and replaced the file. On a large KB that took more than a minute, often in several processes at once. A reader now waits up to 10 seconds and then says `index: busy`. The index is rebuilt only when it is missing, damaged or made by another version. Hooks still wait at most half a second, and then say less.
 
 ## v0.6.0-dev.90
 

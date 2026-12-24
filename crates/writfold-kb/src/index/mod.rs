@@ -6,6 +6,7 @@
 //! missing index, another schema or extractor, or an unknown stored head is
 //! rebuilt in full.
 pub mod build;
+pub mod busy;
 pub mod derive;
 pub mod query;
 mod refresh;
@@ -21,7 +22,6 @@ use rusqlite::{Connection, OpenFlags, OptionalExtension};
 use sha2::{Digest, Sha256};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
-use std::time::Duration;
 use writfold_core::publish::{Publish, derived};
 use writfold_runtime::git::{GitExecutable, kb_ls_files, kb_ls_ignored, kb_status};
 
@@ -189,7 +189,10 @@ fn attempt(
             state,
             file: Some(file.to_path_buf()),
         };
-        match refresh::refresh(&mut conn, ws, repo, git, &snapshot)? {
+        let outcome = refresh::refresh(&mut conn, ws, repo, git, &snapshot)?;
+        // A write waited briefly; the answer's reads wait as readers do.
+        conn.busy_timeout(busy::READ_WAIT)?;
+        match outcome {
             refresh::Outcome::Current => {
                 return Ok(Some(opened(conn, snapshot.pin, IndexState::Fresh)));
             }
@@ -245,31 +248,36 @@ fn shadow(
     }
 }
 
-/// A read-write connection that waits up to 500 ms for another writer.
+/// A read-write connection that waits up to [`busy::READ_WAIT`] for another
+/// process's write. A write on it waits [`busy::BRIEF_WAIT`].
 pub fn connect(file: &Path) -> Result<Connection> {
     let conn = Connection::open_with_flags(file, OpenFlags::SQLITE_OPEN_READ_WRITE)?;
-    conn.busy_timeout(Duration::from_millis(500))?;
+    conn.busy_timeout(busy::READ_WAIT)?;
     Ok(conn)
 }
 
-/// The stored index when it was built by this schema and extractor.
+/// The stored index when it was built by this schema and extractor. A busy
+/// one is an error, never a reason to rebuild ([`busy`]).
 fn existing(file: &Path) -> Result<Option<Connection>> {
     if !file.exists() {
         return Ok(None);
     }
-    let Ok(conn) = connect(file) else {
-        return Ok(None);
-    };
-    let read = |key: &str| -> Option<String> {
+    let conn = connect(file)?;
+    let read = |key: &str| -> rusqlite::Result<Option<String>> {
         conn.query_row("SELECT value FROM meta WHERE key = ?1", [key], |r| r.get(0))
             .optional()
-            .ok()
-            .flatten()
     };
-    let matches = read("schema").as_deref() == Some(schema::SCHEMA)
-        && read("extractor").as_deref() == Some(schema::EXTRACTOR)
-        && read("dirty_set").is_some();
-    Ok(matches.then_some(conn))
+    let matches = || -> rusqlite::Result<bool> {
+        Ok(read("schema")?.as_deref() == Some(schema::SCHEMA)
+            && read("extractor")?.as_deref() == Some(schema::EXTRACTOR)
+            && read("dirty_set")?.is_some())
+    };
+    match matches() {
+        Ok(true) => Ok(Some(conn)),
+        Ok(false) => Ok(None),
+        Err(error) if busy::unusable(&error) => Ok(None),
+        Err(error) => Err(error.into()),
+    }
 }
 
 /// The `meta` rows that record the snapshot an index was derived at.
