@@ -27,6 +27,10 @@ const FILES: [&str; 3] = [
     "harbor/LATE-TWO.md",
 ];
 
+/// A hook's time that no passing test uses up. A test whose hook finds
+/// no answer fails when it is over, in place of going on for good.
+const LONG: Duration = Duration::from_secs(60);
+
 fn open(w: &World, probe: &dyn Fn(&str)) -> Result<Opened, KbError> {
     let mut ws = discover(Some(&w.kb), &w.base)?;
     ws.hook = true;
@@ -96,7 +100,7 @@ fn a_hook_out_of_time_stores_nothing_of_its_refresh() -> TestResult {
 fn a_hook_in_time_refreshes_as_a_command_does() -> TestResult {
     let (w, _file, _place) = built()?;
     std::fs::write(w.kb.join(FILES[0]), "# Late\n\nThe word is intimeword.\n")?;
-    let hook = Whole::begin(Some(Duration::from_secs(3600)));
+    let hook = Whole::begin(Some(LONG));
     assert_eq!(open(&w, &|_| {})?.state, IndexState::Refreshed(1));
     assert_eq!(open(&w, &|_| {})?.state, IndexState::Fresh);
     drop(hook);
@@ -126,7 +130,7 @@ fn a_guard_hook_goes_on_while_another_process_writes_the_index() -> TestResult {
     assert_eq!(open(&w, &|_| {})?.state, IndexState::Behind(1));
     // The hook: the other process lets go when the hook looks a third
     // time, and the hook refreshes then.
-    let hook = Whole::begin(Some(Duration::from_secs(3600)));
+    let hook = Whole::begin(Some(LONG));
     let looks = std::cell::Cell::new(0);
     let failed = RefCell::new(Vec::new());
     let opened = open(&w, &|step| {
@@ -187,7 +191,7 @@ fn a_guard_hook_goes_on_while_the_kb_changes() -> TestResult {
         }
     };
     std::fs::write(w.kb.join(FILES[0]), "# Late\n\nThe word is movingword0.\n")?;
-    let hook = Whole::begin(Some(Duration::from_secs(3600)));
+    let hook = Whole::begin(Some(LONG));
     let opened = open(&w, &edit(5))?;
     assert_eq!(opened.state, IndexState::Refreshed(1));
     assert_eq!(rounds.get(), 5, "a command has three");
@@ -223,7 +227,7 @@ fn a_guard_hook_takes_the_second_commit_of_others_since_it_began() -> TestResult
     std::fs::write(w.kb.join(FILES[0]), "# Late\n\nThe word is laterword.\n")?;
     let writer = Connection::open(&file)?;
     writer.execute_batch("BEGIN IMMEDIATE")?;
-    let _hook = Whole::begin(Some(Duration::from_secs(3600)));
+    let _hook = Whole::begin(Some(LONG));
     let looks = std::cell::Cell::new(0_usize);
     let failed = RefCell::new(Vec::new());
     let opened = open(&w, &|step| {
@@ -261,26 +265,26 @@ fn a_guard_hook_takes_an_index_at_a_pin_it_observed_itself() -> TestResult {
     };
     let writer = Connection::open(&file)?;
     writer.execute_batch("BEGIN IMMEDIATE")?;
-    let _hook = Whole::begin(Some(Duration::from_secs(3600)));
+    let _hook = Whole::begin(Some(LONG));
     let looks = std::cell::Cell::new(0_usize);
     let failed = RefCell::new(Vec::new());
     let opened = open(&w, &|step| {
         if step == "opened" {
             looks.set(looks.get().saturating_add(1));
-            // The KB moves on, and another process stores the state the
-            // hook saw at its first look.
-            if looks.get() == 2 {
-                let moved = std::fs::write(&path, "# Late\n\nThe word is movedword.\n");
-                failed
-                    .borrow_mut()
-                    .extend(moved.err().map(|e| e.to_string()));
-                failed.borrow_mut().extend(commit(&writer, &seen).err());
-            }
+            // The KB moves on after the hook's second look, and then
+            // another process stores the state the hook saw before.
+            let done = match looks.get() {
+                2 => std::fs::write(&path, "# Late\n\nThe word is movedword.\n")
+                    .map_err(|e| e.to_string()),
+                3 => commit(&writer, &seen),
+                _ => Ok(()),
+            };
+            failed.borrow_mut().extend(done.err());
         }
     })?;
     assert_eq!(failed.into_inner(), Vec::<String>::new());
     assert_eq!((opened.state, opened.pin.digest), (IndexState::Fresh, seen));
-    assert!((2..=3).contains(&looks.get()), "{}", looks.get());
+    assert!((3..=4).contains(&looks.get()), "{}", looks.get());
     Ok(())
 }
 

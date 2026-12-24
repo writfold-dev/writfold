@@ -118,7 +118,7 @@ fn decided(rounds: &[(&str, &str)]) -> Result<(String, usize)> {
         match rounds.len() < at.get() {
             // Past the list: an index that is up to date.
             true => Ok(Round::Done(opened(IndexState::Refreshed(9))?)),
-            false if at.get() % 2 == 0 => Ok(Round::Done(stored(file, pin)?)),
+            false if at.get().is_multiple_of(2) => Ok(Round::Done(stored(file, pin)?)),
             false => Ok(Round::Again(Some(stored(file, pin)?))),
         }
     };
@@ -175,29 +175,43 @@ fn a_pin_the_hook_observed_itself_is_decided_from() -> Result<()> {
 }
 
 /// A read that meets another process's write in a later round is a
-/// reason to look again, not the hook's answer; when the time is over
-/// with nothing but that, busy is what it says.
+/// reason to look again, not the hook's answer: earlier rounds have used
+/// the hook's wait, so that read did not wait. When the time is over
+/// with nothing but that, busy is what the hook says. A read that is
+/// busy in the first round has waited, and is the answer (#1270).
 #[test]
-fn a_busy_read_is_a_reason_to_look_again() -> Result<()> {
+fn a_busy_read_in_a_later_round_is_a_reason_to_look_again() -> Result<()> {
     let busy = || Err(KbError::Busy(Duration::ZERO));
     let rounds = Cell::new(0_usize);
     let round = |_first: bool| {
         rounds.set(rounds.get().saturating_add(1));
         match rounds.get() {
-            1 | 2 => busy(),
+            1 => Ok(Round::Again(None)),
+            2 | 3 => busy(),
             _ => Ok(Round::Done(opened(IndexState::Fresh)?)),
         }
     };
     {
         let _hook = Whole::begin(Some(Duration::from_secs(3600)));
         assert_eq!(go_on(&round)?.state, IndexState::Fresh);
-        assert_eq!(rounds.get(), 3);
+        assert_eq!(rounds.get(), 4);
+        rounds.set(0);
+        assert!(matches!(go_on(&|_| busy()), Err(KbError::Busy(_))));
     }
-    // A command says busy at once.
+    // A command says busy at once, in whichever round.
     rounds.set(0);
     assert!(matches!(go_on(&round), Err(KbError::Busy(_))));
-    assert_eq!(rounds.get(), 1);
+    assert_eq!(rounds.get(), 2);
     let _hook = Whole::begin(Some(Duration::from_millis(120)));
-    assert!(matches!(go_on(&|_| busy()), Err(KbError::Busy(_))));
+    rounds.set(0);
+    let ever_busy = |_first: bool| {
+        rounds.set(rounds.get().saturating_add(1));
+        match rounds.get() {
+            1 => Ok(Round::Again(None)),
+            _ => busy(),
+        }
+    };
+    assert!(matches!(go_on(&ever_busy), Err(KbError::Busy(_))));
+    assert!(rounds.get() > 2, "{}", rounds.get());
     Ok(())
 }
