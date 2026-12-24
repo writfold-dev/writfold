@@ -7,6 +7,7 @@ use crate::{
     working::lasted,
 };
 
+pub(crate) mod fold;
 pub mod places;
 pub(crate) use head::head;
 
@@ -248,13 +249,14 @@ fn call(block: &Block, room: Room, shown_rows: usize, trailer: bool, out: &mut V
     } else {
         Tone::Good
     };
-    head(out, ("● ", glyph), &block.head, room);
-    answer(block, room, out);
     // A commit's few rows say what now exists: none is folded away (#853).
     let shown_rows = match block.head.starts_with("Commit(") {
         true => usize::MAX,
         false => shown_rows,
     };
+    let form = form((shown_rows, trailer));
+    fold::call_head(out, ("● ", glyph), &block.head, room, form);
+    answer(block, room, out);
     let shown = last_lines(&block.body, shown_rows);
     let hidden = block.lines.saturating_sub(shown.len());
     if hidden > 0 {
@@ -315,6 +317,15 @@ fn last_lines(body: &str, count: usize) -> Vec<&str> {
     let mut shown: Vec<&str> = body.rsplit('\n').take(count).collect();
     shown.reverse();
     shown
+}
+
+/// How a call's head is drawn where `shown` rows of its output are.
+fn form((shown_rows, trailer): (usize, bool)) -> fold::Form {
+    match () {
+        () if trailer => fold::Form::Whole,
+        () if shown_rows == usize::MAX => fold::Form::Opened,
+        () => fold::Form::Folded,
+    }
 }
 
 /// Lay one block out. The result depends only on the block and the room,
@@ -378,7 +389,7 @@ fn laid(block: &Block, room: Room, shown: (usize, bool)) -> Vec<Line> {
             crate::scene::start::closing(block, room, trailer, &mut out);
         }
         BlockKind::Refusal => {
-            out.extend(crate::refusal::lines(block, room));
+            out.extend(crate::refusal::lines(block, room, form(shown)));
             answer(block, room, &mut out);
         }
         BlockKind::Notice => {

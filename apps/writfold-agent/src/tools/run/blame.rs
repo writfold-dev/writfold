@@ -115,7 +115,11 @@ impl Run {
         let unowned = cached && !own.is_empty();
         let exact = before.complete && after.complete && !cut && !unowned;
         self.seen.shell_changed(call, (at.tree, &own), exact);
-        let judged = |places: &[Landed], exact| attribute(places, exact, at.write, at.contained);
+        let ran = match at.contained {
+            true => Ran::Contained,
+            false => Ran::Open,
+        };
+        let judged = |places: &[Landed], exact| attribute(places, exact, at.write, ran);
         let attributed = match unowned {
             true => judged(&[], false),
             false => judged(&places, exact),

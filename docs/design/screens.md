@@ -9,34 +9,36 @@ Every screen of the harness as designed in the [final-design RFC](../rfcs/2026-1
 | 03 [Streaming](#stream) | partly built |
 | 04 [Results](#result) | partly built |
 | 05 [An edit](#edit) | partly built |
-| 06 [A refusal](#refusal) | partly built |
-| 07 [The harness steps in](#host) | partly built |
-| 08 [A rule's deny](#deny) | partly built |
-| 09 [An owed step, put to you](#owed) | partly built |
-| 10 [Passed once, still owed](#passed) | planned |
-| 11 [The agent asks](#ask) | partly built |
-| 12 [Permission: the network](#network) | partly built |
-| 13 [Permission: a folder](#folder) | partly built |
-| 14 [Permission: outside the sandbox](#outside) | partly built |
-| 15 [Commands](#menu) | partly built |
-| 16 [/approvals](#approvals) | partly built |
-| 17 [The whole request](#request) | partly built |
-| 18 [After your answer](#answers) | planned |
-| 19 [Rewind](#rewind) | partly built |
-| 20 [Prompt history](#recall) | partly built |
-| 21 [Subagents](#agents) | partly built |
-| 22 [The agent list](#picker) | partly built |
-| 23 [An agent, opened](#opened) | partly built |
-| 24 [A limit nearly used](#limit) | built |
-| 25 [Mail](#mail) | partly built |
-| 26 [A child asks](#child) | planned |
-| 27 [Stopping a child](#stop) | partly built |
-| 28 [A stop's receipt](#stopped) | partly built |
-| 29 [Finishing](#finish) | partly built |
-| 30 [The pager](#pager) | partly built |
-| 31 [Resume](#resume) | partly built |
-| 32 [Sixty columns](#narrow) | partly built |
-| 33 [No colour, ASCII](#ascii) | partly built |
+| 06 [A long command](#heads) | partly built |
+| 07 [A long command in the pager](#headpager) | partly built |
+| 08 [A refusal](#refusal) | partly built |
+| 09 [The harness steps in](#host) | partly built |
+| 10 [A rule's deny](#deny) | partly built |
+| 11 [An owed step, put to you](#owed) | partly built |
+| 12 [Passed once, still owed](#passed) | planned |
+| 13 [The agent asks](#ask) | partly built |
+| 14 [Permission: the network](#network) | partly built |
+| 15 [Permission: a folder](#folder) | partly built |
+| 16 [Permission: outside the sandbox](#outside) | partly built |
+| 17 [Commands](#menu) | partly built |
+| 18 [/approvals](#approvals) | partly built |
+| 19 [The whole request](#request) | partly built |
+| 20 [After your answer](#answers) | planned |
+| 21 [Rewind](#rewind) | partly built |
+| 22 [Prompt history](#recall) | partly built |
+| 23 [Subagents](#agents) | partly built |
+| 24 [The agent list](#picker) | partly built |
+| 25 [An agent, opened](#opened) | partly built |
+| 26 [A limit nearly used](#limit) | built |
+| 27 [Mail](#mail) | partly built |
+| 28 [A child asks](#child) | planned |
+| 29 [Stopping a child](#stop) | partly built |
+| 30 [A stop's receipt](#stopped) | partly built |
+| 31 [Finishing](#finish) | partly built |
+| 32 [The pager](#pager) | partly built |
+| 33 [Resume](#resume) | partly built |
+| 34 [Sixty columns](#narrow) | partly built |
+| 35 [No colour, ASCII](#ascii) | partly built |
 
 <a id="launch"></a>
 ## 01. Launch
@@ -83,8 +85,26 @@ One exact replacement, shown as whole red and green rows with the line number.
 
 ![An edit](screens/edit.svg)
 
+<a id="heads"></a>
+## 06. A long command
+
+**Partly built.** Built ([#1310](https://github.com/writfold-dev/writfold/issues/1310)).
+
+A command of many lines is its first line and a count, whether it runs, returned, was refused or is a child's. Ctrl+O shows it whole.
+
+![A long command](screens/heads.svg)
+
+<a id="headpager"></a>
+## 07. A long command in the pager
+
+**Partly built.** Built ([#1310](https://github.com/writfold-dev/writfold/issues/1310)).
+
+The pager holds every line of the command. A row that only goes on from the one above has ┆.
+
+![A long command in the pager](screens/headpager.svg)
+
 <a id="refusal"></a>
-## 06. A refusal
+## 08. A refusal
 
 **Partly built.** The screen is built. Asking you after two refusals: [#551](https://github.com/writfold-dev/writfold/issues/551).
 
@@ -93,7 +113,7 @@ The call never ran. Under its head: the site and rule, what is owed, the rule's 
 ![A refusal](screens/refusal.svg)
 
 <a id="host"></a>
-## 07. The harness steps in
+## 09. The harness steps in
 
 **Partly built.** Behaviour is built. The look: [#558](https://github.com/writfold-dev/writfold/issues/558).
 
@@ -102,7 +122,7 @@ The harness meets a prerequisite itself where it can: it loads the skill, refuse
 ![The harness steps in](screens/host.svg)
 
 <a id="deny"></a>
-## 08. A rule's deny
+## 10. A rule's deny
 
 **Partly built.** The rule's deny is built. The look: [#558](https://github.com/writfold-dev/writfold/issues/558).
 
@@ -111,7 +131,7 @@ A rule's own deny gets the same answer every time. It never becomes a question, 
 ![A rule's deny](screens/deny.svg)
 
 <a id="owed"></a>
-## 09. An owed step, put to you
+## 11. An owed step, put to you
 
 **Partly built.** Open work: [#544](https://github.com/writfold-dev/writfold/issues/544), [#547](https://github.com/writfold-dev/writfold/issues/547), [#551](https://github.com/writfold-dev/writfold/issues/551).
 
@@ -120,7 +140,7 @@ Refused twice for the same owed thing, the call is put to you once or not at all
 ![An owed step, put to you](screens/owed.svg)
 
 <a id="passed"></a>
-## 10. Passed once, still owed
+## 12. Passed once, still owed
 
 **Planned.** Open work: [#544](https://github.com/writfold-dev/writfold/issues/544), [#546](https://github.com/writfold-dev/writfold/issues/546), [#551](https://github.com/writfold-dev/writfold/issues/551).
 
@@ -129,7 +149,7 @@ The receipt says the approval was yours. It meets nothing: the status line keeps
 ![Passed once, still owed](screens/passed.svg)
 
 <a id="ask"></a>
-## 11. The agent asks
+## 13. The agent asks
 
 **Partly built.** The ask tool and its box are built.
 
@@ -138,7 +158,7 @@ A question is a call to the ask tool. The box takes the prompt's place; your dra
 ![The agent asks](screens/ask.svg)
 
 <a id="network"></a>
-## 12. Permission: the network
+## 14. Permission: the network
 
 **Partly built.** Open work: [#547](https://github.com/writfold-dev/writfold/issues/547), [#551](https://github.com/writfold-dev/writfold/issues/551).
 
@@ -147,7 +167,7 @@ The first rung adds the network and nothing else.
 ![Permission: the network](screens/network.svg)
 
 <a id="folder"></a>
-## 13. Permission: a folder
+## 15. Permission: a folder
 
 **Partly built.** Open work: [#547](https://github.com/writfold-dev/writfold/issues/547), [#551](https://github.com/writfold-dev/writfold/issues/551).
 
@@ -156,7 +176,7 @@ Folders outside the work tree, to read or write. The box starts on No.
 ![Permission: a folder](screens/folder.svg)
 
 <a id="outside"></a>
-## 14. Permission: outside the sandbox
+## 16. Permission: outside the sandbox
 
 **Partly built.** Open work: [#546](https://github.com/writfold-dev/writfold/issues/546), [#547](https://github.com/writfold-dev/writfold/issues/547), [#551](https://github.com/writfold-dev/writfold/issues/551).
 
@@ -165,7 +185,7 @@ The last rung shows the exact command and starts on No. Auto never answers it.
 ![Permission: outside the sandbox](screens/outside.svg)
 
 <a id="menu"></a>
-## 15. Commands
+## 17. Commands
 
 **Partly built.** The box: [#551](https://github.com/writfold-dev/writfold/issues/551).
 
@@ -174,7 +194,7 @@ A prompt that begins with / opens a menu. Enter runs, Esc closes.
 ![Commands](screens/menu.svg)
 
 <a id="approvals"></a>
-## 16. /approvals
+## 18. /approvals
 
 **Partly built.** The box: [#551](https://github.com/writfold-dev/writfold/issues/551).
 
@@ -183,7 +203,7 @@ What you approved, with the digest of the call the box showed.
 ![/approvals](screens/approvals.svg)
 
 <a id="request"></a>
-## 17. The whole request
+## 19. The whole request
 
 **Partly built.** The box: [#551](https://github.com/writfold-dev/writfold/issues/551).
 
@@ -192,7 +212,7 @@ Ctrl+O while a request waits shows it whole. Nothing there answers it.
 ![The whole request](screens/request.svg)
 
 <a id="answers"></a>
-## 18. After your answer
+## 20. After your answer
 
 **Planned.** Open work: [#546](https://github.com/writfold-dev/writfold/issues/546), [#547](https://github.com/writfold-dev/writfold/issues/547).
 
@@ -201,7 +221,7 @@ The box closes and the call is one block. Its receipt says how it was approved. 
 ![After your answer](screens/answers.svg)
 
 <a id="rewind"></a>
-## 19. Rewind
+## 21. Rewind
 
 **Partly built.** The screen is built.
 
@@ -210,7 +230,7 @@ Esc twice lists your prompts. Enter rewinds to before one.
 ![Rewind](screens/rewind.svg)
 
 <a id="recall"></a>
-## 20. Prompt history
+## 22. Prompt history
 
 **Partly built.** The screen is built.
 
@@ -219,7 +239,7 @@ Up recalls earlier prompts, across sessions.
 ![Prompt history](screens/recall.svg)
 
 <a id="agents"></a>
-## 21. Subagents
+## 23. Subagents
 
 **Partly built.** Rows are built. Spawn with grants and request counts: [#478](https://github.com/writfold-dev/writfold/issues/478).
 
@@ -228,7 +248,7 @@ A child is another turn in the same engine, one row under the status line. The p
 ![Subagents](screens/agents.svg)
 
 <a id="picker"></a>
-## 22. The agent list
+## 24. The agent list
 
 **Partly built.** Keys, the addressed prompt, m, x then y, and click are built.
 
@@ -237,7 +257,7 @@ A child is another turn in the same engine, one row under the status line. The p
 ![The agent list](screens/picker.svg)
 
 <a id="opened"></a>
-## 23. An agent, opened
+## 25. An agent, opened
 
 **Partly built.** The filtered view with the chrome fixed is built. Grants in the breadcrumb: [#478](https://github.com/writfold-dev/writfold/issues/478).
 
@@ -246,7 +266,7 @@ Enter swaps only the transcript. The prompt, status box and rows stay put, and t
 ![An agent, opened](screens/opened.svg)
 
 <a id="limit"></a>
-## 24. A limit nearly used
+## 26. A limit nearly used
 
 **Built.** The status box's field: [#885](https://github.com/writfold-dev/writfold/issues/885).
 
@@ -255,7 +275,7 @@ A window the newest response puts at 90% or more stands in yellow on the status 
 ![A limit nearly used](screens/limit.svg)
 
 <a id="mail"></a>
-## 25. Mail
+## 27. Mail
 
 **Partly built.** The mail prompt, host block and row flag are built.
 
@@ -264,7 +284,7 @@ m readdresses the prompt for one line: Enter sends, Esc brings the draft back. M
 ![Mail](screens/mail.svg)
 
 <a id="child"></a>
-## 26. A child asks
+## 28. A child asks
 
 **Planned.** Open work: [#552](https://github.com/writfold-dev/writfold/issues/552), [#551](https://github.com/writfold-dev/writfold/issues/551).
 
@@ -273,7 +293,7 @@ A child's question goes to you, not to its waiting parent. The box names the age
 ![A child asks](screens/child.svg)
 
 <a id="stop"></a>
-## 27. Stopping a child
+## 29. Stopping a child
 
 **Partly built.** x then y is built. Ending the child's process: [#529](https://github.com/writfold-dev/writfold/issues/529).
 
@@ -282,7 +302,7 @@ x names the child and what it is running. Only y stops it. The target is the age
 ![Stopping a child](screens/stop.svg)
 
 <a id="stopped"></a>
-## 28. A stop's receipt
+## 30. A stop's receipt
 
 **Partly built.** The stopped row is built. The receipt line and the uncertain-call count: [#529](https://github.com/writfold-dev/writfold/issues/529), [#527](https://github.com/writfold-dev/writfold/issues/527).
 
@@ -291,7 +311,7 @@ y stops the reviewer: its row turns to a cross and says interrupted, and its tra
 ![A stop's receipt](screens/stopped.svg)
 
 <a id="finish"></a>
-## 29. Finishing
+## 31. Finishing
 
 **Partly built.** The stop site is built. The uncertain-call count: [#560](https://github.com/writfold-dev/writfold/issues/560).
 
@@ -300,7 +320,7 @@ y stops the reviewer: its row turns to a cross and says interrupted, and its tra
 ![Finishing](screens/finish.svg)
 
 <a id="pager"></a>
-## 30. The pager
+## 32. The pager
 
 **Partly built.** The screen is built.
 
@@ -309,7 +329,7 @@ Ctrl+O opens the whole transcript on the alternate screen: nothing folded, each 
 ![The pager](screens/pager.svg)
 
 <a id="resume"></a>
-## 31. Resume
+## 33. Resume
 
 **Partly built.** The journal is built. The look: [#560](https://github.com/writfold-dev/writfold/issues/560).
 
@@ -318,7 +338,7 @@ A call's intent is journaled before it runs. After a crash, an intent with no ou
 ![Resume](screens/resume.svg)
 
 <a id="narrow"></a>
-## 32. Sixty columns
+## 34. Sixty columns
 
 **Partly built.** Cut, never wrapped: built. What is dropped first: [#560](https://github.com/writfold-dev/writfold/issues/560). Drawn at 60 columns.
 
@@ -327,7 +347,7 @@ No chrome row wraps: the rules, the status box and the agent rows are cut to the
 ![Sixty columns](screens/narrow.svg)
 
 <a id="ascii"></a>
-## 33. No colour, ASCII
+## 35. No colour, ASCII
 
 **Partly built.** The glyph map and NO_COLOR are built.
 

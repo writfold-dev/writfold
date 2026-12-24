@@ -24,8 +24,8 @@ B|❯ go
  :hhSSSS                   ddddddddddddddddddddddddddddddddddddddddddddddddddddddd
  |  ⎿ also cover TIMEOUT_MS=-1
  :ffffdddddddddddddddddddddddd
- |│  auto · 2 agents
- :fffddddfffdddddddd
+ |│  auto · asks beyond the work tree · 2 agents
+ :fffddddddddddddddddddddddddddddddddfffdddddddd
  |╰─ » tester · rows 1–5 of 5, following · ↑↓ scroll · tab next agent · ctrl+t next child · m mail
  :fffaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaadddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
  |  ● main          thinking
@@ -77,8 +77,8 @@ B|❯ go
  :ffddddddddddddddddddddd
  |  ⎿ also cover TIMEOUT_MS=-1
  :ffffdddddddddddddddddddddddd
- |│  auto · 2 agents
- :fffddddfffdddddddd
+ |│  auto · asks beyond the work tree · 2 agents
+ :fffddddddddddddddddddddddddddddddddfffdddddddd
  |╰─ » tester · rows 1–7 of 7, following · ↑↓ scroll
  :fffaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaadddddddddddd
  |  ● main          thinking
@@ -130,8 +130,8 @@ B|> go
  :hhSSSS                    ddddddddddddddddddddddddddddddddddddddddddddddddddddddd
  |  | also cover TIMEOUT_MS=-1
  :ffffdddddddddddddddddddddddd
- ||  auto - 2 agents
- :fffddddfffdddddddd
+ ||  auto - asks beyond the work tree - 2 agents
+ :fffddddddddddddddddddddddddddddddddfffdddddddd
  |+- > tester - rows 1-5 of 5, following - up/down scroll - tab next agent - ctrl+t next child
  :fffaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaadddddddddddddddddddddddddddddddddddddddddddddddddddddd
  |  * main          thinking

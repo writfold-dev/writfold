@@ -387,13 +387,13 @@ pub fn decisions() -> Vec<(&'static str, Vec<Step>)> {
             ("ask_long_unread", {
                 let long = long_command();
                 let mut tape = armed(asking(&long));
-                tape.extend([ask(Key::Yes), ask(Key::Digit(1))]);
+                tape.push(ask(Key::Up));
                 concat(vec![tape])
             }),
             ("ask_long_read", {
                 let long = long_command();
                 let mut tape = armed(asking(&long));
-                tape.extend((0..12).map(|_| ask(Key::Down)));
+                tape.push(ask(Key::PageDown));
                 tape.push(ask(Key::Yes));
                 concat(vec![tape])
             }),

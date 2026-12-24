@@ -498,7 +498,7 @@ lean = "writfold_core.native.run.attribute"
 theorems = ["Writfold.Core.Conform.attribute_implements"]
 total = "Writfold.Core.Conform.attribute_implements"
 subsumes = ["TAU-N001", "TAU-P003"]
-mutants = ["run-gap-counts", "run-elsewhere-counted"]
+mutants = ["run-gap-counts", "run-elsewhere-counted", "run-uncontained-violates", "run-uncontained-owns"]
 
 [[claim]]
 crate = "writfold-core"
@@ -983,7 +983,8 @@ function = "standing"
 lean = "writfold_core.native.approval.standing"
 theorems = ["Writfold.Core.Conform.approval_standing_implements"]
 total = "Writfold.Core.Conform.approval_standing_implements"
-mutants = ["approval-outside-held", "approval-confirm-holds-commit"]
+mutants = ["approval-outside-held", "approval-confirm-holds-commit", "approval-flow-holds-outside",
+  "approval-mode-runs-an-off", "approval-open-asks", "approval-auto-ignores-a-files-ask"]
 
 [[claim]]
 crate = "writfold-core"
@@ -9536,3 +9537,130 @@ lean = "writfold_core.native.model.choose"
 theorems = ["Writfold.Core.Conform.model_choose_implements"]
 total = "Writfold.Core.Conform.model_choose_implements"
 mutants = ["model-profile-over-spawn", "model-spawn-effort-unchecked"]
+
+# The four modes, their ceiling and who switches (#1296).
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/native/approval.rs"
+function = "unsaid"
+lean = "writfold_core.native.approval.unsaid"
+theorems = ["Writfold.Core.Conform.approval_unsaid_implements"]
+total = "Writfold.Core.Conform.approval_unsaid_implements"
+mutants = ["approval-flow-holds-network", "approval-auto-holds-commit"]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/native/approval.rs"
+function = "worded"
+lean = "writfold_core.native.approval.worded"
+theorems = ["Writfold.Core.Conform.approval_worded_implements"]
+total = "Writfold.Core.Conform.approval_worded_implements"
+mutants = ["approval-worded-project-unheard"]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/native/mode.rs"
+function = "rank"
+lean = "writfold_core.native.mode.rank"
+theorems = ["Writfold.Core.Conform.mode_rank_implements"]
+total = "Writfold.Core.Conform.mode_rank_implements"
+mutants = ["mode-flow-ranked-open"]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/native/mode.rs"
+function = "stricter"
+lean = "writfold_core.native.mode.stricter"
+theorems = ["Writfold.Core.Conform.mode_stricter_implements"]
+total = "Writfold.Core.Conform.mode_stricter_implements"
+mutants = ["mode-stricter-is-looser"]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/native/mode.rs"
+function = "within"
+lean = "writfold_core.native.mode.within"
+theorems = ["Writfold.Core.Conform.mode_within_implements"]
+total = "Writfold.Core.Conform.mode_within_implements"
+mutants = ["mode-within-anything"]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/native/mode.rs"
+function = "ceiling"
+lean = "writfold_core.native.mode.ceiling"
+theorems = ["Writfold.Core.Conform.mode_ceiling_implements"]
+total = "Writfold.Core.Conform.mode_ceiling_implements"
+mutants = ["mode-project-raises-ceiling", "mode-absent-unbounded"]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/native/mode.rs"
+function = "operator"
+lean = "writfold_core.native.mode.operator"
+theorems = ["Writfold.Core.Conform.mode_operator_implements"]
+total = "Writfold.Core.Conform.mode_operator_implements"
+mutants = ["mode-model-switches", "mode-tool-switches", "mode-child-switches", "mode-project-switches", "mode-peer-switches"]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/native/mode.rs"
+function = "in_cycle"
+lean = "writfold_core.native.mode.in_cycle"
+theorems = ["Writfold.Core.Conform.mode_in_cycle_implements"]
+total = "Writfold.Core.Conform.mode_in_cycle_implements"
+mutants = ["mode-cycle-always-open"]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/native/mode.rs"
+function = "keeps"
+lean = "writfold_core.native.mode.keeps"
+theorems = ["Writfold.Core.Conform.mode_keeps_implements"]
+total = "Writfold.Core.Conform.mode_keeps_implements"
+mutants = ["mode-session-answer-keeps"]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/native/mode.rs"
+function = "next"
+lean = "writfold_core.native.mode.next"
+theorems = ["Writfold.Core.Conform.mode_next_implements"]
+total = "Writfold.Core.Conform.mode_next_implements"
+mutants = ["mode-key-reaches-open", "mode-key-passes-ceiling"]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/native/mode.rs"
+function = "switch"
+lean = "writfold_core.native.mode.switch"
+theorems = ["Writfold.Core.Conform.mode_switch_implements"]
+total = "Writfold.Core.Conform.mode_switch_implements"
+mutants = ["mode-switch-opens-locked", "mode-switch-no-opens", "mode-switch-ignores-ceiling"]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/native/mode.rs"
+function = "start"
+lean = "writfold_core.native.mode.start"
+theorems = ["Writfold.Core.Conform.mode_start_implements"]
+total = "Writfold.Core.Conform.mode_start_implements"
+mutants = ["mode-file-starts-open", "mode-start-passes-ceiling"]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/native/mode.rs"
+function = "resume"
+lean = "writfold_core.native.mode.resume"
+theorems = ["Writfold.Core.Conform.mode_resume_implements"]
+total = "Writfold.Core.Conform.mode_resume_implements"
+mutants = ["mode-resume-keeps-open"]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/native/mode.rs"
+function = "child_mode"
+lean = "writfold_core.native.mode.child_mode"
+theorems = ["Writfold.Core.Conform.mode_child_mode_implements"]
+total = "Writfold.Core.Conform.mode_child_mode_implements"
+mutants = ["mode-child-looser"]

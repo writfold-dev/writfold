@@ -6,9 +6,11 @@
 //! in single or double quotes is one word, so `find "timeout default"`
 //! is one query; a quote left open is refused, never guessed at.
 mod note;
+mod words;
 
 use super::failed;
 use std::path::PathBuf;
+pub use words::words;
 use writfold_harness::tool::{Call, Coverage, Kind, Outcome, Receipt, Rights, Status, Tool};
 use writfold_kb::Request;
 
@@ -68,39 +70,6 @@ pub fn core_coverage(text: &str) -> Coverage {
         Some("coverage=complete") => Coverage::Whole,
         _ => Coverage::Unknown,
     }
-}
-
-/// The words of one verb line: split at blanks, except inside single or
-/// double quotes, which are removed. No escapes and no expansion.
-pub fn words(line: &str) -> Result<Vec<String>, String> {
-    let (mut out, mut word, mut open, mut quote) = (Vec::new(), String::new(), false, None);
-    for ch in line.chars() {
-        match quote {
-            Some(mark) if ch == mark => quote = None,
-            Some(_) => word.push(ch),
-            None if ch == '"' || ch == '\'' => {
-                quote = Some(ch);
-                open = true;
-            }
-            None if ch.is_whitespace() => {
-                if open {
-                    out.push(std::mem::take(&mut word));
-                }
-                open = false;
-            }
-            None => {
-                word.push(ch);
-                open = true;
-            }
-        }
-    }
-    if quote.is_some() {
-        return Err("kb: a quote is left open; close it and send the line again".into());
-    }
-    if open {
-        out.push(word);
-    }
-    Ok(out)
 }
 
 /// A reading verb that also writes a file at a path the line names: the
@@ -442,7 +411,15 @@ mod network_tests {
         let given = |network: bool, answered: bool| {
             let mut held = writfold_harness::engine::ROOT_GRANTS;
             held.network = network;
-            kb.rights(&call, Rights { held, answered });
+            let open = false;
+            kb.rights(
+                &call,
+                Rights {
+                    held,
+                    answered,
+                    open,
+                },
+            );
             kb.approve(&call);
         };
         kb.approve(&call);

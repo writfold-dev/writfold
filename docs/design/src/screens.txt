@@ -67,6 +67,32 @@ c ● Edit(src/config.rs)
 +       92 + .unwrap_or(5);
 g   ⎿ complete · L92 · ledger:edit:src/config.rs
 
+## heads | A long command | partial | Built (#1310). | shot
+A command of many lines is its first line and a count, whether it runs, returned, was refused or is a child's. Ctrl+O shows it whole.
+c ● Run(cd site && python3 - <<'PY')
+d   … 39 more lines · Ctrl+O
+d   ⎿ built
+g   ⎿ exit 0 · changed 6 files · #31
+r ● Run(cd site && python3 - <<'PY')
+d   … 39 more lines · Ctrl+O
+r   ⎿ ✗ refused at pre-tool
+d     the sentence of the rule that refused
+y     next: the one step that meets it
+w tester │ ● Run(for crate in crates/*; do)
+d tester │   … 3 more lines · Ctrl+O
+
+## headpager | A long command in the pager | partial | Built (#1310). |
+The pager holds every line of the command. A row that only goes on from the one above has ┆.
+c ● Run(cd site && python3 - <<'PY'
+d   from pathlib import Path
+d   PAGE = Path('index.html').read_text().replace('{{version}}', open('VERSION').read().strip
+d ┆ ())
+d   print(len(PAGE))
+d   PY)
+d   ⎿ built
+g   ⎿ exit 0 · changed 6 files · #31
+d output · rows 1–8 of 8 · ↑↓ j k · PgUp PgDn · g G · esc, q or ctrl+o closes
+
 ## refusal | A refusal | partial | The screen is built. Asking you after two refusals: #551. | shot
 The call never ran. Under its head: the site and rule, what is owed, the rule's file, and one next: line. A pass prints nothing.
 r ● Edit(src/config.rs)

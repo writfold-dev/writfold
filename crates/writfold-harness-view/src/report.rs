@@ -12,6 +12,7 @@ use crate::{
     models::{Known, tokens},
     scene::{Block, Fact, Scene},
 };
+use writfold_harness::event::Mode;
 use writfold_harness::{
     event::ModelChoice,
     standings::{Reach, Standings},
@@ -108,8 +109,7 @@ pub struct Stands {
 }
 
 /// The standing of each effect in this mode.
-fn effects(standings: &Standings, confirm: bool) -> String {
-    let mode = if confirm { "confirm" } else { "auto" };
+fn effects(standings: &Standings, mode: Mode) -> String {
     let effects = [
         Reach::Change,
         Reach::Network,
@@ -119,9 +119,10 @@ fn effects(standings: &Standings, confirm: bool) -> String {
         Reach::Publish,
         Reach::Outside,
     ];
-    let words = effects.map(|reach| format!("{} {}", reach.name(), standings.word(reach, confirm)));
+    let words = effects.map(|reach| format!("{} {}", reach.name(), standings.word(reach, mode)));
     let report = standings.report_word();
-    format!("{mode} · {} · report {report}", words.join(" · "))
+    let name = crate::scene::mode::word(mode);
+    format!("{name} · {} · report {report}", words.join(" · "))
 }
 
 /// One row for each uncertain call (#972), and how the count ends.
@@ -139,6 +140,20 @@ fn unsure(scene: &Scene) -> Vec<Fact> {
         fact("", says)
     });
     calls.chain(way).collect()
+}
+
+/// The requests raised, counted by what each asked for.
+fn asked(scene: &Scene) -> Option<Fact> {
+    let mut reaches: std::collections::BTreeMap<&str, usize> = std::collections::BTreeMap::new();
+    for reach in (scene.asked.values()).flat_map(|rung| rung.split(" and ")) {
+        let count = reaches.entry(reach).or_default();
+        *count = count.saturating_add(1);
+    }
+    let counts = reaches.iter().map(|(reach, n)| format!("{reach} {n}"));
+    let all: Vec<String> = std::iter::once(plural(scene.asked.len(), "request"))
+        .chain(counts)
+        .collect();
+    (!scene.asked.is_empty()).then(|| fact("asked", all.join(" · ")))
 }
 
 /// The rows of `/status`.
@@ -166,6 +181,7 @@ pub fn status(scene: &Scene, stands: &Stands) -> (&'static str, Vec<Fact>) {
     }
     facts.push(fact("session", session.join(" · ")));
     facts.extend(unsure(scene));
+    facts.extend(asked(scene));
     let step = (stands.step).map_or_else(String::new, |(at, of)| format!(" · step {at} of {of}"));
     facts.push(fact(
         "run",
@@ -194,7 +210,7 @@ pub fn status(scene: &Scene, stands: &Stands) -> (&'static str, Vec<Fact>) {
     if !stands.files.is_empty() {
         facts.push(fact("instructions", stands.files.join(" · ")));
     }
-    let effects = effects(&stands.standings, scene.confirm);
+    let effects = effects(&stands.standings, scene.mode_in_force());
     facts.push(fact("standing", effects));
     let held: Vec<String> = (scene.approvals.iter())
         .filter(|held| !held.once)

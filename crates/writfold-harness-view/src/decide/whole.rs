@@ -22,6 +22,31 @@ fn titled(title: &str, rows: &[String], out: &mut Vec<Line>, room: Room) {
     }
 }
 
+/// The rows of the box's command that a reader of the first `seen` rows of
+/// [`whole`] has read: all of them, or for this purpose none.
+pub fn command_seen(ask: &AskRow, room: Room, seen: usize) -> usize {
+    let total = super::permission::total_rows(ask, room);
+    // The title, a blank row and the section's name stand above it.
+    match seen >= command(ask, room).len().saturating_add(3) {
+        true => total,
+        false => 0,
+    }
+}
+
+/// The command's rows in the pager.
+fn command(ask: &AskRow, room: Room) -> Vec<String> {
+    let width = layout::text_width(room).saturating_sub(4).max(1);
+    // A row that only goes on from the one above has the mark; the
+    // command's own line breaks are rows without it.
+    command_lines(&ask.subject, width.saturating_sub(2), room.measure)
+        .into_iter()
+        .map(|row| {
+            let mark = if row.wrapped { "┆ " } else { "  " };
+            format!("{mark}{}", row.text)
+        })
+        .collect()
+}
+
 /// The request as rows of at most the room's width.
 pub fn whole(ask: &AskRow, who: &str, room: Room) -> Vec<Line> {
     let width = layout::text_width(room).saturating_sub(4).max(1);
@@ -37,18 +62,9 @@ pub fn whole(ask: &AskRow, who: &str, room: Room) -> Vec<Line> {
         titled("options", &options, &mut out, room);
         return out;
     }
-    // A row that only goes on from the one above has the mark; the
-    // command's own line breaks are rows without it.
-    let command: Vec<String> = command_lines(&ask.subject, width.saturating_sub(2), room.measure)
-        .into_iter()
-        .map(|row| {
-            let mark = if row.wrapped { "┆ " } else { "  " };
-            format!("{mark}{}", row.text)
-        })
-        .collect();
     titled(
         &format!("{} (the exact bytes)", ask.tool),
-        &command,
+        &command(ask, room),
         &mut out,
         room,
     );
@@ -69,6 +85,7 @@ pub fn whole(ask: &AskRow, who: &str, room: Room) -> Vec<Line> {
         ("writes", detail.write.join("\n")),
         ("adds", detail.adds.clone()),
         ("without it", detail.without.clone()),
+        ("instead", detail.instead.clone()),
         ("digest (what an answer names)", detail.digest.clone()),
     ] {
         if text.is_empty() {

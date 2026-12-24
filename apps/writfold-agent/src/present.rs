@@ -31,6 +31,7 @@ mod boxed;
 mod files;
 mod menu;
 mod offer;
+mod open;
 mod paint;
 mod pointer;
 mod request;
@@ -112,6 +113,7 @@ pub struct Present {
     review: Option<writfold_harness_view::review_box::Review>,
     /// The box of the first start (#1062).
     offer: Option<writfold_harness_view::offer_box::Offer>,
+    open_box: Option<writfold_harness_view::open_box::OpenBox>,
     /// What `/skills` and `/agents` list (#851).
     pub declared: Declared,
     /// Enter put this in the prompt: the empty draft that follows from the
@@ -194,6 +196,7 @@ impl Present {
             drafts: Default::default(),
             review: None,
             offer: None,
+            open_box: None,
             declared: Declared::default(),
             filled: None,
             showing: Showing::Transcript,

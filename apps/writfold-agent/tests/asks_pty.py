@@ -168,6 +168,8 @@ def command():
 
 
 tmux('send-keys', 'BTab')
+time.sleep(0.6)
+tmux('send-keys', 'BTab')
 wait_for('confirm')
 tmux('send-keys', '-l', 'look at both')
 tmux('send-keys', 'Enter')

@@ -120,6 +120,7 @@ fn act(did: Did) -> String {
         | Did::Changed { .. }
         | Did::Unknown
         | Did::Unobserved
+        | Did::Unattributed
         | Did::Unanswered => did.words(),
     }
 }

@@ -157,7 +157,7 @@ command = (f'HOME={ROOT}/home OPENAI_API_KEY={KEY} OPENAI_BASE_URL={BASE} '
 tmux('new-session', '-d', '-s', 'one', '-x', '120', '-y', '50', '-c', KB, 'sh', '-c',
      command + '; echo "exit=$?"; sleep 120')
 
-until('│  first-model')
+until('│  auto · asks beyond the work tree · first-model')
 line(PROMPT)
 asked(3)
 line('/model second-model low')

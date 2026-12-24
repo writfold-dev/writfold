@@ -461,6 +461,9 @@ impl Engine {
             return;
         };
         let (id, site) = (held.call.id, gate(&held.call));
+        // A refused `outside` call that named folders has a smaller rung.
+        let smaller = crate::rung::next(&held.call.args);
+        let fix = smaller.as_deref().unwrap_or(fix);
         self.explain(
             agent,
             site,

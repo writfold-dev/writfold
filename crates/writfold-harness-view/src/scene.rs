@@ -1,4 +1,8 @@
 //! The scene: what the engine has shown so far, as blocks and agent rows.
+use crate::{
+    decide::escape,
+    drawn::{command, drawn, reply},
+};
 use std::collections::{BTreeMap, BTreeSet};
 use writfold_harness::{
     did::Did,
@@ -11,9 +15,12 @@ use writfold_harness::{
 mod agents;
 mod asks;
 mod calls;
+mod heads;
 pub use calls::RUNS_LONG;
 pub use calls::Unsure;
+use heads::{called, host_head};
 mod mail;
+pub mod mode;
 pub(crate) mod models;
 mod opening;
 pub(crate) use opening::tone as opening_tone;
@@ -167,8 +174,8 @@ pub struct Scene {
     pub branch: Option<String>,
     /// How the work tree stands against `HEAD` (#949).
     pub tree: writfold_harness::event::Tree,
-    /// Confirm mode is on (#550); the status line names it.
-    pub confirm: bool,
+    /// The mode in force and where Shift+Tab goes; the status line names it.
+    pub mode: Option<writfold_harness::event::ModeShown>,
     /// The prompts submitted to the main agent, in order: what a rewind
     /// offers (#454).
     pub prompts: Vec<String>,
@@ -187,47 +194,17 @@ pub struct Scene {
     broke: BTreeSet<AgentId>,
     /// The requests that failed: whose, the number and why.
     pub failed: Vec<(AgentId, u64, String)>,
-    /// Calls that were running when an interrupt, a stop or a resume
-    /// ended them: an intent and no outcome.
+    /// Calls running when a stop or a resume ended them: intent, no outcome.
     uncertain: Vec<Unsure>,
     /// The calls asked about, by request, and the answers not yet on a block.
     answers: asks::Answers,
+    /// The sitting's permission requests by number: the rung each asked for.
+    pub(crate) asked: BTreeMap<u64, String>,
     /// The edge's clock, and when the main agent's turn began by it.
     now_ms: u64,
     turn_since: Option<u64>,
     /// What the agent rows were painted with this turn (#1130).
     pub(crate) held: crate::rows::Painted,
-}
-
-fn title(tool: &str) -> String {
-    let mut letters = tool.chars();
-    letters.next().map_or_else(String::new, |first| {
-        first.to_uppercase().chain(letters).collect()
-    })
-}
-
-/// A call's head: `Run(ls)`. A listing's subject is the engine's own form;
-/// it is shown as the model gave it, `Search(paths: *)`.
-fn called(tool: &str, subject: &str) -> String {
-    match subject
-        .strip_prefix("--paths ")
-        .filter(|_| tool == "search")
-    {
-        Some(paths) => format!("{}(paths: {paths})", title(tool)),
-        None => format!("{}({subject})", title(tool)),
-    }
-}
-
-/// A host block's head from an injection's source: `skill:rust` reads
-/// `Skill(rust)`, `session-start` reads `Session(start)`.
-fn host_head(source: &str) -> String {
-    let split = source.split_once(':').or_else(|| source.split_once('-'));
-    match split {
-        Some((kind, rest)) if !kind.is_empty() && !rest.is_empty() => {
-            format!("{}({rest})", title(kind))
-        }
-        _ => title(source),
-    }
 }
 
 fn ended(how: Ended) -> &'static str {
@@ -295,6 +272,7 @@ impl Scene {
     }
 
     fn injected(&mut self, agent: AgentId, source: &str, text: &str) {
+        let (source, text) = (&escape(source), &drawn(text));
         self.holds(agent, source.strip_prefix("skill:"));
         let mut fresh = block(agent, BlockKind::Host, host_head(source), false);
         let told = (start::instructions(text))
@@ -426,9 +404,11 @@ impl Scene {
                 agent,
                 parent,
                 name,
-            } => self.added(*agent, *parent, name),
-            View::Owes { agent, what } => self.owes_now(*agent, what.as_deref()),
-            View::Mode(mode) => self.confirm = *mode == writfold_harness::event::Mode::Confirm,
+            } => self.added(*agent, *parent, &escape(name)),
+            View::Owes { agent, what } => {
+                self.owes_now(*agent, what.as_deref().map(drawn).as_deref());
+            }
+            View::Mode(shown) => self.moded(*shown),
             View::Usage { .. } | View::Limits { .. } => self.responded(view),
             View::Loaded { skill, text } => self.operator_loaded(skill, text),
             View::RequestFailed {
@@ -440,27 +420,27 @@ impl Scene {
             View::Model(choice) => self.chose(choice),
             View::Uncertain(count) => self.counted(*count),
             View::Tree(tree) => self.tree = *tree,
-            View::Branch(name) => self.branch = name.as_deref().map(crate::decide::escape),
+            View::Branch(name) => self.branch = name.as_deref().map(escape),
             View::MailQueued { .. }
             | View::MailDelivered { .. }
             | View::MailBounced { .. }
             | View::MailRefused { .. } => self.mail(view),
-            View::AgentStatus { agent, status } => self.status(*agent, status.clone(), true),
+            View::AgentStatus { agent, status } => self.status(*agent, escape(status), true),
             View::Prompt {
                 agent,
                 text,
                 places,
             } => self.prompted(*agent, text, places),
-            View::Text { agent, text } => self.text(*agent, text),
-            View::Waiting { texts } => self.waiting.clone_from(texts),
+            View::Text { agent, text } => self.text(*agent, &reply(text)),
+            View::Waiting { texts } => self.waiting = texts.iter().map(|t| drawn(t)).collect(),
             View::GivenBack { text } => self.gave_back(text),
-            View::Delta { agent, text } => self.delta(*agent, text),
+            View::Delta { agent, text } => self.delta(*agent, &drawn(text)),
             View::CallStarted {
                 agent,
                 call,
                 tool,
                 subject,
-            } => self.started(*agent, *call, tool, &crate::decide::escape(subject)),
+            } => self.started(*agent, *call, &escape(tool), &command(subject)),
             View::CallOutput { call, chunk } => self.output(*call, chunk),
             View::CallFinished {
                 call,
@@ -470,7 +450,7 @@ impl Scene {
             } => self.finished(*call, *status, trailer, did),
             View::Refused { .. } => self.refused_view(view),
             View::Notice { agent, text } => {
-                self.push(block(*agent, BlockKind::Notice, text.clone(), false));
+                self.push(block(*agent, BlockKind::Notice, drawn(text), false));
             }
             View::Injected {
                 agent,

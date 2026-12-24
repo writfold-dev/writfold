@@ -96,6 +96,7 @@ impl Scene {
             } => {
                 if question.is_none() {
                     self.answers.asked.insert(*request, *call);
+                    self.asked.insert(request.0, detail.rung.clone());
                 }
                 let row = AskRow {
                     request: *request,
@@ -177,17 +178,5 @@ impl Scene {
     /// The name an agent's rows carry.
     pub fn name(&self, agent: AgentId) -> String {
         self.name_of(agent)
-    }
-}
-
-impl Scene {
-    /// The mode Shift+Tab switches to (#550): the other one.
-    pub fn mode_to_switch_to(&self) -> writfold_harness::event::Mode {
-        use writfold_harness::event::Mode;
-        if self.confirm {
-            Mode::Auto
-        } else {
-            Mode::Confirm
-        }
     }
 }
