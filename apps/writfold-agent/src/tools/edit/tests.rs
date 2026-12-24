@@ -1,11 +1,9 @@
-//! The edit tool over a real file: refused unread, stale, absent or
-//! ambiguous; applied exactly once with nothing else moved; never outside
-//! the work tree.
+//! The edit tool over a real file: refused unread, stale, absent or ambiguous;
+//! applied exactly once with nothing else moved; never outside the work tree.
 mod rows;
 
 use super::*;
-use writfold_harness::tool::Status;
-use writfold_harness::{id::AgentId, id::CallId};
+use writfold_harness::{id::AgentId, id::CallId, tool::Status};
 use writfold_runtime::testdir::Dir;
 
 type TestResult = Result<(), String>;

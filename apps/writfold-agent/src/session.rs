@@ -14,8 +14,7 @@ use writfold_harness::{
     port::Model,
     turn::Ended,
 };
-use writfold_harness_view::markdown::Draw;
-use writfold_harness_view::{layout::Room, live::Composer, scene::Scene};
+use writfold_harness_view::{layout::Room, live::Composer, markdown::Draw, scene::Scene};
 
 pub(crate) mod moded;
 mod opened;
@@ -161,9 +160,8 @@ pub(crate) fn tool_set(at: &Where, policy: &CorePolicy) -> tools::CoreTools {
         limits: crate::mcp::Limits::default(),
     };
     let retained = (policy.ws.repo.as_ref())
-        .map(|repo| tools::Retained::in_git_dir(&repo.git_dir, &policy.session))
-        .unwrap_or_default();
-    let trees = policy.trees.clone();
+        .map(|repo| tools::Retained::in_git_dir(&repo.git_dir, &policy.session));
+    let (retained, trees) = (retained.unwrap_or_default(), policy.trees.clone());
     tools::CoreTools {
         web: tools::Web {
             stops: stops.clone(),
