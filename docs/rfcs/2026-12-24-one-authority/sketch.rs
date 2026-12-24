@@ -36,9 +36,10 @@ enum By { Rule(u64), OwnFile, Project, Parent, Reserved, Mode(Mode), Answer(u64)
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Word { No, Ask, Hold }
 #[derive(Clone, Debug, PartialEq, Eq)]
-enum Name { Any, Under(Vec<u64>), But(Vec<Vec<u64>>), Call(u64) }
+enum Name { Any, Under(Vec<u64>), But(Vec<Vec<u64>>) }
+/// `call`: when some, only effects of that call.
 #[derive(Clone, Debug, PartialEq, Eq)]
-struct Scope { act: Option<Act>, lo: Far, hi: Far, name: Name }
+struct Scope { act: Option<Act>, lo: Far, hi: Far, name: Name, call: Option<u64> }
 mod said {
     use super::*;
     /// Fields private: only the constructors below make one.
@@ -60,49 +61,54 @@ mod said {
         match word { Word::Hold => None, Word::No | Word::Ask => Some(Said { word, by: By::Project, scope }) }
     }
     pub fn rule(id: u64, deny: bool, call: u64) -> Said {
-        let all = Scope { act: None, lo: Far::Within, hi: Far::Reserved, name: Name::Call(call) };
+        let all = Scope { act: None, lo: Far::Within, hi: Far::Reserved, name: Name::Any, call: Some(call) };
         Said { word: if deny { Word::No } else { Word::Ask }, by: By::Rule(id), scope: all }
     }
     pub fn reserved() -> Said {
-        Said { word: Word::No, by: By::Reserved, scope: Scope { act: None, lo: Far::Reserved, hi: Far::Reserved, name: Name::Any } }
+        Said { word: Word::No, by: By::Reserved, scope: Scope { act: None, lo: Far::Reserved, hi: Far::Reserved, name: Name::Any, call: None } }
     }
     pub fn mode(m: Mode) -> Vec<Said> {
-        let hold = |hi| Said { word: Word::Hold, by: By::Mode(m), scope: Scope { act: None, lo: Far::Within, hi, name: Name::Any } };
+        let hold = |hi| Said { word: Word::Hold, by: By::Mode(m), scope: Scope { act: None, lo: Far::Within, hi, name: Name::Any, call: None } };
         match m {
-            Mode::Confirm => vec![hold(Far::Within), Said { word: Word::Ask, by: By::Mode(m), scope: Scope { act: None, lo: Far::Change, hi: Far::Commit, name: Name::Any } }],
+            Mode::Confirm => vec![hold(Far::Within), Said { word: Word::Ask, by: By::Mode(m), scope: Scope { act: None, lo: Far::Change, hi: Far::Commit, name: Name::Any, call: None } }],
             Mode::Auto => vec![hold(Far::Change)],
             Mode::Flow => vec![hold(Far::Commit)],
             Mode::Open => vec![hold(Far::Guarded)],
         }
     }
-    /// The operator's yes: for this very call, or for a session scope that never reaches a Guarded effect.
-    pub fn answer(request: u64, effect: &Effect, session: Option<Scope>) -> Said {
-        let scope = match session {
-            Some(scope) => clip(scope, Far::Beyond),
-            None => Scope { act: Some(effect.act), lo: Far::Within, hi: Far::Guarded, name: Name::Call(effect.call) },
+    /// The operator's yes to a question about `effect`. It never covers another act or another rung.
+    /// `wide` none: this very call, and only what was asked (the effect's name and what lies under it).
+    /// `wide` n: for the session, the first n components of the name (none of them: any name); never for a
+    /// Guarded effect.
+    pub fn answer(request: u64, effect: &Effect, wide: Option<usize>) -> Option<Said> {
+        let far = far(effect.act, effect.at);
+        let named = |words: &[u64]| if words.is_empty() { Name::Any } else { Name::Under(words.to_vec()) };
+        let scope = match wide {
+            None => Scope { act: Some(effect.act), lo: far, hi: far, name: named(&effect.name), call: Some(effect.call) },
+            Some(_) if far > Far::Beyond => return None,
+            Some(n) => Scope { act: Some(effect.act), lo: far, hi: far, name: named(&effect.name[..n.min(effect.name.len())]), call: None },
         };
-        Said { word: Word::Hold, by: By::Answer(request), scope }
+        Some(Said { word: Word::Hold, by: By::Answer(request), scope })
     }
     /// A child's missing rights: a No each. That a child without write or reach never runs free follows from `bars`.
     pub fn attenuate(lacks: &[Act]) -> Vec<Said> {
-        lacks.iter().map(|act| Said { word: Word::No, by: By::Parent, scope: Scope { act: Some(*act), lo: Far::Within, hi: Far::Reserved, name: Name::Any } }).collect()
+        lacks.iter().map(|act| Said { word: Word::No, by: By::Parent, scope: Scope { act: Some(*act), lo: Far::Within, hi: Far::Reserved, name: Name::Any, call: None } }).collect()
     }
 }
 use said::Said;
 fn under(prefix: &[u64], name: &[u64]) -> bool { !prefix.is_empty() && prefix.len() <= name.len() && prefix.iter().zip(name).all(|(a, b)| a == b) }
 fn covers(scope: &Scope, e: &Effect) -> bool {
     let f = far(e.act, e.at);
-    scope.act.is_none_or(|act| act == e.act) && scope.lo <= f && f <= scope.hi && match &scope.name {
+    scope.act.is_none_or(|act| act == e.act) && scope.lo <= f && f <= scope.hi && scope.call.is_none_or(|call| call == e.call) && match &scope.name {
         Name::Any => true,
         Name::Under(prefix) => under(prefix, &e.name),
         Name::But(list) => !list.iter().any(|prefix| under(prefix, &e.name)),
-        Name::Call(call) => *call == e.call,
     }
 }
 /// Whether a scope could cover an effect of this act and place whose name is not known.
 fn might(scope: &Scope, act: Act, at: At, call: u64) -> bool {
     let f = far(act, at);
-    scope.act.is_none_or(|a| a == act) && scope.lo <= f && f <= scope.hi && match &scope.name { Name::Call(c) => *c == call, _ => true }
+    scope.act.is_none_or(|a| a == act) && scope.lo <= f && f <= scope.hi && scope.call.is_none_or(|c| c == call)
 }
 /// The first No that covers anything a free run of this call implies.
 fn bars(said: &[Said], call: u64) -> Option<&Said> {
@@ -171,7 +177,8 @@ const FARS: [Far; 6] = [Far::Within, Far::Change, Far::Commit, Far::Beyond, Far:
 fn scope(r: &mut Rng) -> Scope {
     let (a, b) = (FARS[r.next(6) as usize], FARS[r.next(6) as usize]);
     Scope { act: if r.next(3) == 0 { None } else { Some(ACTS[r.next(13) as usize]) }, lo: a.min(b), hi: a.max(b),
-        name: match r.next(4) { 0 => Name::Any, 1 => Name::Under(vec![r.next(2)]), 2 => Name::But(vec![vec![r.next(2)]]), _ => Name::Call(r.next(2)) } }
+        name: match r.next(3) { 0 => Name::Any, 1 => Name::Under(vec![r.next(2)]), _ => Name::But(vec![vec![r.next(2)]]) },
+        call: if r.next(3) == 0 { Some(r.next(2)) } else { None } }
 }
 fn effect(r: &mut Rng) -> Effect { Effect { act: ACTS[r.next(13) as usize], at: ATS[r.next(4) as usize], name: vec![r.next(2), r.next(2)], call: r.next(2) } }
 const MODES: [Mode; 4] = [Mode::Confirm, Mode::Auto, Mode::Flow, Mode::Open];
@@ -180,7 +187,7 @@ fn files(r: &mut Rng) -> (Vec<Said>, Vec<Said>, Vec<Said>) {
     let own = (0..r.next(4)).map(|_| said::own_file(WORDS[r.next(3) as usize], scope(r))).collect();
     let project = (0..r.next(4)).filter_map(|_| said::project(WORDS[r.next(3) as usize], scope(r))).collect();
     let e = effect(r);
-    let answers = (0..r.next(3)).map(|i| said::answer(i, &e, if r.next(2) == 0 { Some(scope(r)) } else { None })).collect();
+    let answers = (0..r.next(3)).filter_map(|i| said::answer(i, &e, if r.next(2) == 0 { Some(r.next(3) as usize) } else { None })).collect();
     (own, project, answers)
 }
 fn make(m: Mode, own: &[Said], project: &[Said], answers: &[Said], extra: &[Said]) -> Vec<Said> {
@@ -223,7 +230,7 @@ fn main() {
         if d.word == Verdict::Held { assert!(a.iter().any(|s| s.word() == Word::Hold && s.by() == d.by && covers(s.scope(), &e))); }
         // 8 guarded_needs_answer_or_open
         if d.word == Verdict::Held && far(e.act, e.at) == Far::Guarded {
-            assert!(d.by == By::Mode(Mode::Open) || matches!(d.by, By::Answer(_)) && a.iter().any(|s| s.by() == d.by && matches!(s.scope().name, Name::Call(c) if c == e.call)));
+            assert!(d.by == By::Mode(Mode::Open) || matches!(d.by, By::Answer(_)) && a.iter().any(|s| s.by() == d.by && s.scope().call == Some(e.call) && s.scope().act == Some(e.act) && s.scope().lo == Far::Guarded && covers(s.scope(), &e)));
         }
         // reserved is refused in every mode
         if far(e.act, e.at) == Far::Reserved { assert_eq!(d.word, Verdict::Refused); }
@@ -252,15 +259,15 @@ fn main() {
     let samples = [(Act::Read, At::Tree), (Act::Write, At::Tree), (Act::Commit, At::Tree), (Act::Reach, At::Beyond), (Act::Run, At::Guarded)];
     for m in MODES { for (act, at) in samples { for declared in [None, Some(Standing::Held), Some(Standing::Ask), Some(Standing::Off)] {
         let e = Effect { act, at, name: vec![1], call: 1 };
-        let whole = Scope { act: Some(act), lo: Far::Within, hi: Far::Reserved, name: Name::Any };
+        let whole = Scope { act: Some(act), lo: Far::Within, hi: Far::Reserved, name: Name::Any, call: None };
         let own: Vec<Said> = declared.map(|d| said::own_file(match d { Standing::Held => Word::Hold, Standing::Ask => Word::Ask, Standing::Off => Word::No }, whole.clone())).into_iter().collect();
         let got = match decide(&make(m, &own, &[], &[], &[]), &e, true, true).word { Verdict::Held => Standing::Held, Verdict::Ask => Standing::Ask, Verdict::Refused => Standing::Off };
         assert_eq!(got, standing(m, far(act, at), declared), "{m:?} {act:?} {declared:?}");
     } } }
     // open, nothing configured: a web origin and a free run are held; a project's list and a never still say no
     let web = Effect { act: Act::Fetch, at: At::Beyond, name: vec![7], call: 1 };
-    let only = said::project(Word::No, Scope { act: Some(Act::Fetch), lo: Far::Beyond, hi: Far::Beyond, name: Name::But(vec![vec![8]]) }).unwrap();
-    let never = said::project(Word::No, Scope { act: Some(Act::Run), lo: Far::Guarded, hi: Far::Guarded, name: Name::Under(vec![5, 6]) }).unwrap();
+    let only = said::project(Word::No, Scope { act: Some(Act::Fetch), lo: Far::Beyond, hi: Far::Beyond, name: Name::But(vec![vec![8]]), call: None }).unwrap();
+    let never = said::project(Word::No, Scope { act: Some(Act::Run), lo: Far::Guarded, hi: Far::Guarded, name: Name::Under(vec![5, 6]), call: None }).unwrap();
     let open = make(Mode::Open, &[], &[], &[], &[]);
     assert_eq!(decide(&open, &web, true, true), Decision { word: Verdict::Held, by: By::Mode(Mode::Open) });
     assert_eq!(decide(&make(Mode::Flow, &[], &[], &[], &[]), &web, true, true), Decision { word: Verdict::Ask, by: By::Nobody });
@@ -272,14 +279,14 @@ fn main() {
     let flow = permit(&make(Mode::Flow, &[], &[], &[], &[]), &push, true, true);
     assert_eq!((flow.held.len(), flow.dropped.len()), (1, 0), "contained in flow, no box, nothing to say");
     // a file that turns the network off: a plain command in open runs in the sandbox, and the permit says who said no
-    let off = said::own_file(Word::No, Scope { act: Some(Act::Reach), lo: Far::Within, hi: Far::Reserved, name: Name::Any });
+    let off = said::own_file(Word::No, Scope { act: Some(Act::Reach), lo: Far::Within, hi: Far::Reserved, name: Name::Any, call: None });
     let plain = permit(&make(Mode::Open, &[off.clone()], &[], &[], &[]), &push, true, true);
     assert_eq!((plain.word, plain.held.len(), plain.dropped.len(), plain.dropped[0].1), (Verdict::Held, 1, 1, By::OwnFile));
     // and a call that says "outside" is refused before any box, in every mode
     let outside = Wants { must: vec![push.would[0].clone()], would: vec![] };
     for m in MODES { assert_eq!(permit(&make(m, &[off.clone()], &[], &[], &[]), &outside, true, true).refused.as_ref().map(|r| r.1), Some(By::OwnFile)); }
     // a project's web list does not contain a command: Fetch is not implied
-    let list = said::project(Word::No, Scope { act: Some(Act::Fetch), lo: Far::Beyond, hi: Far::Beyond, name: Name::But(vec![vec![8]]) }).unwrap();
+    let list = said::project(Word::No, Scope { act: Some(Act::Fetch), lo: Far::Beyond, hi: Far::Beyond, name: Name::But(vec![vec![8]]), call: None }).unwrap();
     assert_eq!(permit(&make(Mode::Open, &[], &[list], &[], &[]), &push, true, true).held.len(), 2);
     println!("{n} cases: every law held");
 }

@@ -191,10 +191,13 @@ Each follows from the vocabulary and is not a case of its own.
   row names the company that receives the content; an explicit no in either
   file still refuses it.
 - `kb stale` and `kb check` called by an agent start the installed checker
-  programs only where a free run is held, which is `open`. Elsewhere they
-  answer from the stored verdicts and say so in one line. Today they start
-  those programs with no sandbox and with the network in every mode
-  ([#1280](https://github.com/writfold-dev/writfold/issues/1280)).
+  programs in the sandbox, each as a command is. Today they start them with
+  no sandbox and with the network in every mode
+  ([#1280](https://github.com/writfold-dev/writfold/issues/1280)). The
+  verdicts stay fresh in `auto` and `flow`: a checker answers from the
+  stored verdicts only where it cannot run, and the result names it and
+  says why. A checker that needs the network when nothing holds the network
+  is such a one; the others run. In `open` they run as today.
 - A `why` is required of a call exactly when the operator is asked. Today
   `run` decides that from its own reading of the grants.
 
@@ -262,9 +265,10 @@ classes and every word a file can say. That is a test and not a proof.
 - `Word`: `No`, `Ask`, `Hold`.
 - `By`: `Rule(id)`, `OwnFile`, `Project`, `Parent`, `Reserved`, `Mode(m)`,
   `Answer(request)`, `NoOperator`, `Nobody`.
-- `Scope { act, lo, hi, name }`: one act or every act; a range of `Far`; and
-  a name that is `Any`, `Under(words)` (whole leading components, never
-  empty), `But(list)` (under none of these) or `Call(n)` (this very call).
+- `Scope { act, lo, hi, name, call }`: one act or every act; a range of
+  `Far`; a name that is `Any`, `Under(words)` (whole leading components,
+  never empty) or `But(list)` (under none of these); and one call or every
+  call.
 - The constructors are the only makers:
 
   | Constructor | Makes |
@@ -274,7 +278,7 @@ classes and every word a file can say. That is a test and not a proof.
   | `rule(id, deny, call)` | `No` or `Ask` by `Rule(id)`, for that call |
   | `reserved()` | `No` by `Reserved` over the rung `Reserved` |
   | `mode(m)` | by `Mode(m)`: confirm holds up to `Within` and asks `Change..Commit`; auto holds up to `Change`; flow up to `Commit`; open up to `Guarded` |
-  | `answer(request, effect, session)` | `Hold` by `Answer`: for this call, on any rung up to `Guarded`; or for a session scope, cut off above `Beyond` |
+  | `answer(request, effect, wide)` | `Hold` by `Answer`, for the act and the rung of the effect that was asked about and no other. For this call: that call, and the effect's name with what lies under it. For the session: the first `n` components of the name, or any name; nothing at all for a `Guarded` effect |
   | `attenuate(lacks)` | `No` by `Parent` for each act a child lacks |
 
 **Decision.** `decide(said, effect, present, may_ask) -> Decided { word, by }`
@@ -304,8 +308,8 @@ effect: the command can then do what the sandbox would have kept from it.
 | `Publish`, `Deliver` | `Beyond` |
 
 `bars(said, call)` is the first `No` whose scope covers one of them for an
-unknown name: its act and its range of `Far` fit, and its name is anything
-but another call's. For a free run `decide` treats that `No` as covering:
+unknown name: its act and its range of `Far` fit, and it is not restricted
+to another call. For a free run `decide` treats that `No` as covering:
 the word is deny by the one who said it, before any question, as for any
 `No`. In `must` the call is refused; in `would` the free run is dropped and
 the command runs in the sandbox, and the permit names who said no.
@@ -364,7 +368,8 @@ comes from a constructor.
 | `only_operator_widens` | A member whose removal lowers a word is a `Hold` by `OwnFile`, `Answer` or `Mode`. | a `Hold` by `Project`; a `Hold` by `Parent` |
 | `mode_monotone` | What a mode's statements pass, a looser mode's pass, over any list. | confirm's ask reaches `Beyond`; flow's hold stops at `Change` |
 | `held_names_its_grant` | Pass by `b` implies a covering `Hold` by `b`; deny by `b` implies a `No` by `b` that covers the effect or bars a free run, or nobody to ask. | the last covering statement's `by` is returned |
-| `guarded_needs_answer_or_open` | A `Guarded` effect passes only by `Mode(open)` or by an answer for that very call. | `own_file` does not cut off; a session answer does not cut off |
+| `guarded_needs_answer_or_open` | A `Guarded` effect passes only by `Mode(open)` or by an answer to a question about that effect in that call. | `own_file` does not cut off; a session answer is made for a `Guarded` effect |
+| `answer_is_exact` | An answer covers what was asked. It covers an effect only of the same act and the same rung; an answer for one call also only in that call and under the name that was asked. | an answer covers every act of its call (a yes to a command's network then frees the command); an answer reaches the next rung (a yes to an origin then covers its redirect to a loopback address); an answer for one call matches any name (a yes to an origin then covers a redirect to another) |
 | `would_never_asks` | A permit's word, its asks and its refusal do not depend on `would`. | a `would` that asks joins the box |
 | `reserved_always_denied`, `no_operator_never_asks` | With `reserved()` in the list the rung `Reserved` is denied in every mode; with nobody present no word is ask. | |
 
@@ -455,7 +460,7 @@ with their `by`, the dropped ones, and a frozen copy of the list with
 |---|---|---|
 | `run` | `Run` at `Tree` with the command's words; `Write` at `Tree` with `write`; `Reach` with `network`; `Read` or `Write` at each named folder's place; `Commit` or `Push` when the command holds one; `Run` at `Guarded` with `"outside": true` | `Run` at `Guarded` |
 | `web` | `Fetch` at the origin | |
-| `kb` | `Kb` for a reading verb; `Gate`, and `Reach` when the gate declares the network, for `gate run`; `Plan` for `plan` and `checkpoint` | `Run` at `Guarded` for `gate run`, and for `stale` and `check`, which start the installed checkers |
+| `kb` | `Kb` for a reading verb; `Gate`, and `Reach` when the gate declares the network, for `gate run`; `Plan` for `plan` and `checkpoint` | `Run` at `Guarded` for `gate run`; for `stale` and `check`, per installed checker, `Run` at `Guarded`, `Run` at `Tree` and its `Reach` |
 | `edit`, `create` | `Write` at the path's place | |
 | `read`, `search` | `Read` at the path's place | |
 | `spawn` | `Spawn`, at `Beyond` with the model's name when it is on no list; `Send` with the provider's name when it is not the session's | |
@@ -473,13 +478,28 @@ merged `open` lacks
 
 **A verb that starts a program.** `kb stale` and `kb check` are reading
 verbs that start the operator's `writfold-check-*` programs. Their `must`
-is `Kb`, which the stored verdicts can always answer. The checkers are a
-`would`: with a free run held they run as today; without it nothing is
-started, and the result says `from the stored verdicts: the checkers were
-not run`. A turn that only reads therefore starts no program, with no rule
-of its own. [#1280](https://github.com/writfold-dev/writfold/issues/1280)
-may add a middle form, the checkers in the sandbox with the network, as a
-second `would` (`Reach`).
+is `Kb`, which the stored verdicts can always answer. Each checker is a
+`would` of its own, in three forms, and the tool takes the widest its
+permit holds:
+
+| Form | `would` | Held |
+|---|---|---|
+| free, as today | `Run` at `Guarded` | in `open`, where nothing bars a free run |
+| in the sandbox | `Run` at `Tree` with the checker's name, and `Reach` with it when the checker declares the network | the run always; the network by a file's `held`, by the session's answer in `flow`, or by a `network:` scope |
+| from the store | nothing | always |
+
+A checker that declares the network and gets none answers from the store
+alone and is named: `writfold-check-links: from the stored verdict of 23
+December, it needs the network and nothing holds it`. The others run. Where
+containment is not available, every checker answers from the store and the
+line says that. No uncontained program is started outside `open`, a turn
+that only reads included, and no rule says so: it is what `would` means.
+
+The change of these two verbs and the contained checkers land together
+([#1280](https://github.com/writfold-dev/writfold/issues/1280), before the
+fourth pull request of the wiring). Until then the verbs start their
+checkers as today, and the table test shows that as it is. `auto` and
+`flow` lose fresh verdicts in no release.
 
 **What a box offers** is one table, `offers(effect)`, beside `remedy`: a
 `Guarded` effect offers this call only; a sign-in place and a `Send` start
@@ -510,7 +530,7 @@ when it is.
 | The reserved places | each file tool; `run::violates` | `reserved()`; `violates` stays for what a command changed |
 | A child's model | `model.rs`, `engine/children.rs` | a `Hold` per listed model |
 | A child on another provider | `provider::goes`, a second decider at `spawn` | a `Hold` per provider allowed for the project, on the effect `Send` |
-| The checkers of `kb stale` and `kb check` | nowhere: started with no sandbox in every mode | a `would` free run |
+| The checkers of `kb stale` and `kb check` | nowhere: started with no sandbox in every mode | a `would` per checker: free, in the sandbox, or from the store |
 | What a box offers and where it starts | each box | `offers(effect)`, one table |
 | The root boxes | each offer | `decide` on the list |
 | Who said so | a sentence written at each site | `by`, and one table |
@@ -741,6 +761,17 @@ None blocks. Defaults taken, for the owner to change:
   `open` and says so; the table test comes first; (a2) lands as four pull
   requests. Accepted under the owner's accept-by-default rule; the owner
   reviews, amends or rejects afterwards.
+- 2026-12-24: before the kernel is proved, an error of the first statement
+  was found and removed. An answer for one call covered every effect of
+  that act in the call on any rung, and a rule's scope was a name. So a yes
+  to one origin covered that call's redirect to another origin or to a
+  loopback address. A scope now has a call of its own beside its name, and
+  an answer is for the act, the rung and the name that were asked
+  (`answer_is_exact`). The coordinator's review of the grooming added one
+  condition: `auto` and `flow` lose fresh verdicts in no release, so the
+  contained checkers are the second `would` of `kb stale` and `kb check`
+  and land with the change, and a checker answers from the store only
+  where it cannot run.
 - 2026-12-24: grooming of the open issues against this RFC brought four
   points. A child on another provider is its own effect, `Send`, and
   `provider::goes` becomes statements with a bridge; the RFC had folded
