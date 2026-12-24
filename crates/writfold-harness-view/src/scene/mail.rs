@@ -118,6 +118,7 @@ impl Scene {
             | View::Mode { .. }
             | View::Closed { .. }
             | View::Approvals { .. }
+            | View::Work { .. }
             | View::Rewound { .. }
             | View::Compacted { .. } => {}
         }

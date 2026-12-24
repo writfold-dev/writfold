@@ -38,6 +38,12 @@ fn keep(cmd: &mut Command, path: &Path) {
 pub struct Folders {
     pub read: Vec<std::path::PathBuf>,
     pub write: Vec<std::path::PathBuf>,
+    /// The work folders (#1293): as the tree, writable for a command that
+    /// may write, their Git directories and `.writfold/` read-only.
+    pub work: Vec<std::path::PathBuf>,
+    /// What inside the work folders stays read-only (#1293): the Git and
+    /// `.writfold/` folders of the repositories the host found in them.
+    pub keep: Vec<std::path::PathBuf>,
 }
 
 /// Whether `path` is the home folder, a folder that holds it or the file
@@ -131,6 +137,10 @@ pub struct Spec<'a> {
 fn bound(spec: &Spec<'_>) -> Vec<PathBuf> {
     let mut all = vec![spec.tree.to_owned(), spec.kb.to_owned()];
     all.extend(super::gitdir::outside(spec.tree));
+    for folder in &spec.more.work {
+        all.push(folder.clone());
+        all.extend(super::gitdir::outside(folder));
+    }
     for more in [&spec.tools.bind, &spec.more.read, &spec.more.write] {
         all.extend(more.iter().cloned());
     }
@@ -138,8 +148,34 @@ fn bound(spec: &Spec<'_>) -> Vec<PathBuf> {
     all
 }
 
+/// The work folders, bound as the tree is, and what in them and in the tree
+/// stays read-only: `.git`, `.writfold/`, Git directories kept elsewhere and
+/// the KB.
+fn kept(cmd: &mut Command, spec: &Spec<'_>) {
+    let (tree, kb) = (spec.tree, spec.kb);
+    for folder in &spec.more.work {
+        cmd.arg(if spec.write { "--bind" } else { "--ro-bind" })
+            .arg(folder)
+            .arg(folder);
+    }
+    for folder in std::iter::once(tree).chain(spec.more.work.iter().map(PathBuf::as_path)) {
+        for place in [folder.join(".git"), folder.join(".writfold")] {
+            keep(cmd, &place);
+        }
+        for place in super::gitdir::outside(folder) {
+            keep(cmd, &place);
+        }
+    }
+    for place in &spec.more.keep {
+        keep(cmd, place);
+    }
+    if kb != tree {
+        keep(cmd, kb);
+    }
+}
+
 pub fn command(spec: &Spec<'_>) -> Command {
-    let (tree, kb, tools) = (spec.tree, spec.kb, spec.tools);
+    let (tree, tools) = (spec.tree, spec.tools);
     let mut cmd = Command::new("bwrap");
     cmd.args(["--die-with-parent", "--new-session", "--unshare-all"]);
     if spec.network {
@@ -190,15 +226,7 @@ pub fn command(spec: &Spec<'_>) -> Command {
             cmd.arg(flag).arg(folder).arg(folder);
         }
     }
-    keep(&mut cmd, &tree.join(".git"));
-    // A linked worktree's Git state is under another checkout (#845).
-    for dir in super::gitdir::outside(tree) {
-        keep(&mut cmd, &dir);
-    }
-    keep(&mut cmd, &tree.join(".writfold"));
-    if kb != tree {
-        keep(&mut cmd, kb);
-    }
+    kept(&mut cmd, spec);
     for place in spec.outputs {
         cmd.arg("--bind").arg(place).arg(place);
     }
@@ -233,6 +261,8 @@ mod tests {
     fn a_tool_root_is_not_bound_again_to_be_read() {
         let (tree, folder) = (Path::new("/w/tree"), PathBuf::from("/h/tool"));
         let more = Folders {
+            work: Vec::new(),
+            keep: Vec::new(),
             read: vec![folder.clone(), "/h/other".into()],
             write: Vec::new(),
         };

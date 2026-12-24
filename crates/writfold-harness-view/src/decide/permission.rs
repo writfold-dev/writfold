@@ -2,7 +2,7 @@
 //! then Yes, No, Other, and apart from them what is wider than this call.
 use super::{
     Box, Draft,
-    draft::{Row, wider},
+    draft::{Row, offers_folders, wider},
     facts,
     paint::Page,
     text::{self, CommandRow},
@@ -169,7 +169,7 @@ fn choices(draft: &Draft, ask: &AskRow, page: &mut Page) {
     other(draft, focused == Some(Row::Say), page);
     let folders = &ask.detail.offered;
     let branch = ask.detail.commit.as_ref().and_then(|c| c.branch.as_ref());
-    if !wider(ask) && folders.is_empty() && branch.is_none() {
+    if !wider(ask) && !offers_folders(ask) && branch.is_none() {
         return;
     }
     page.gap();
@@ -194,12 +194,31 @@ fn choices(draft: &Draft, ask: &AskRow, page: &mut Page) {
         checkbox((at, draft.ticked, on), ("This command  ", &covers), page);
         at = at.saturating_add(1);
     }
-    if !folders.is_empty() {
-        let paths: Vec<String> = folders.iter().map(|path| text::escape(path)).collect();
-        let covers = format!("show read-only: {}", paths.join(" "));
-        let on = focused == Some(Row::Folders);
-        checkbox((at, draft.folders, on), ("These folders  ", &covers), page);
+    if offers_folders(ask) {
+        folders_box(draft, ask, at, page);
     }
+}
+
+/// The box that keeps folders: shown read-only, or to work in (#1293).
+fn folders_box(draft: &Draft, ask: &AskRow, at: usize, page: &mut Page) {
+    let on = draft.row(ask) == Some(Row::Folders);
+    let listed = |paths: &[String]| {
+        let paths: Vec<String> = paths.iter().map(|path| text::escape(path)).collect();
+        paths.join(" ")
+    };
+    let (folders, work) = (&ask.detail.offered, &ask.detail.work);
+    let shows = format!("show read-only: {}", listed(folders));
+    let (name, covers) = if work.is_empty() {
+        ("These folders  ", shows)
+    } else if folders.is_empty() {
+        ("Work in this folder  ", listed(work))
+    } else {
+        (
+            "Work in this folder  ",
+            format!("{} · {shows}", listed(work)),
+        )
+    };
+    checkbox((at, draft.folders, on), (name, &covers), page);
 }
 
 fn checkbox((at, ticked, on): (usize, bool, bool), (name, covers): (&str, &str), page: &mut Page) {

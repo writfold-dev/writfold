@@ -38,6 +38,8 @@ pub struct Read {
     pub tree: PathBuf,
     /// Where each child works (#526).
     pub trees: crate::trees::Trees,
+    /// The work folders (#1293).
+    pub work: crate::work::Folders,
     /// What the session has read, for `edit` (#455).
     pub seen: crate::seen::Seen,
     /// What tools cut and the session kept (#534).
@@ -111,6 +113,9 @@ impl Read {
                 },
             );
         }
+        // A work folder's file is named whole, and judged in that folder.
+        let folder = self.work.named(&call.subject);
+        let tree = folder.as_deref().unwrap_or(tree);
         let file = tree.join(&call.subject);
         let inside = std::fs::canonicalize(&file)
             .ok()

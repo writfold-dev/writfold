@@ -18,8 +18,10 @@ use writfold_harness_view::{layout::Room, live::Composer, markdown::Draw, scene:
 
 pub(crate) mod moded;
 mod opened;
+mod tooling;
 pub mod usage;
 pub(crate) use opened::journaled;
+pub(crate) use tooling::{resume_work, tool_set};
 
 /// Where a session runs.
 #[derive(Clone)]
@@ -32,6 +34,8 @@ pub struct Where {
     pub clock: Option<i64>,
     /// Whether the model is given the instruction files (#846).
     pub instructions: bool,
+    /// The folders `--work` named (#1293).
+    pub work: Vec<String>,
     /// `--mode NAME` or `--open`.
     pub mode: Option<writfold_core::native::approval::Mode>,
 }
@@ -136,86 +140,6 @@ pub(crate) fn standings(at: &Where) -> io::Result<writfold_harness::standings::S
     crate::standings::for_session(&files, home.as_deref()).map_err(io::Error::other)
 }
 
-pub(crate) fn tool_set(at: &Where, policy: &CorePolicy) -> tools::CoreTools {
-    let stops: Arc<tools::run::stops::Stops> = Arc::default();
-    let roots = policy.roots.clone();
-    let home = std::env::var_os("HOME").map(PathBuf::from);
-    roots.open(tool_roots(at), home, &at.cwd);
-    let kb = tools::Kb {
-        kb: at.kb.clone(),
-        cwd: at.cwd.clone(),
-        session: policy.session.clone(),
-        trees: policy.trees.clone(),
-        roots: roots.clone(),
-        approvals: Default::default(),
-        stops: stops.clone(),
-        given: Default::default(),
-    };
-    let delivering = tools::Delivering {
-        kb: at.kb.clone(),
-        cwd: at.cwd.clone(),
-        session: policy.session.clone(),
-        clock: at.clock,
-        servers: crate::standings::servers(std::env::var_os("HOME").map(PathBuf::from).as_deref()),
-        limits: crate::mcp::Limits::default(),
-    };
-    let retained = (policy.ws.repo.as_ref())
-        .map(|repo| tools::Retained::in_git_dir(&repo.git_dir, &policy.session));
-    let (retained, trees) = (retained.unwrap_or_default(), policy.trees.clone());
-    tools::CoreTools {
-        web: tools::Web {
-            stops: stops.clone(),
-            ..web_tool(at, policy)
-        },
-        adopt: tools::Adopt {
-            tree: at.cwd.clone(),
-            trees: trees.clone(),
-            seen: policy.seen.clone(),
-        },
-        trees: trees.clone(),
-        read: tools::Read {
-            tree: at.cwd.clone(),
-            trees: trees.clone(),
-            seen: policy.seen.clone(),
-            retained: retained.clone(),
-            pins: tools::Pins::default(),
-        },
-        edit: tools::Edit {
-            kb: at.kb.clone(),
-            tree: at.cwd.clone(),
-            trees: trees.clone(),
-            seen: policy.seen.clone(),
-        },
-        search: tools::Search {
-            tree: at.cwd.clone(),
-            trees: trees.clone(),
-            stops: stops.clone(),
-        },
-        run: tools::Run {
-            tree: at.cwd.clone(),
-            trees: trees.clone(),
-            kb: at.kb.clone(),
-            given: Default::default(),
-            seen: policy.seen.clone(),
-            retained,
-            stops,
-            known: Default::default(),
-            roots,
-            approvals: Default::default(),
-            session: policy.session.clone(),
-        },
-        skill: tools::Skill {
-            skills: crate::skills::Skills::open(&at.kb, &at.cwd),
-            kb: kb.clone(),
-        },
-        report: report_tool(at, policy),
-        deliver: tools::Deliver(delivering.clone()),
-        publish: tools::Publish(delivering),
-        commit: tools::Commit::new(at.cwd.clone(), at.kb.clone(), trees.clone()),
-        kb,
-    }
-}
-
 /// Run `script_file` in `at` and print the transcript to `out`. The
 /// policy is returned for its timings.
 pub fn run(at: &Where, script_file: &Path, out: &mut impl Write) -> io::Result<(u8, CorePolicy)> {
@@ -245,6 +169,7 @@ pub(crate) fn configure(
 ) -> io::Result<()> {
     set.run.roots.present(!no_operator);
     let standings = moded::standings(at, !no_operator, resumed)?;
+    tooling::flagged(driver, at, set)?;
     driver.push(Event::Configure(Box::new(writfold_harness::event::Setup {
         standings,
         own_trees: set.trees.can(),
@@ -344,6 +269,7 @@ fn one_prompt(
     let place = crate::faults::Place::of(at);
     crate::faults::watch(place.clone());
     configure(&mut driver, at, &set, (true, engine.applied() > 0))?; // a script has none to ask (#546)
+    resume_work(&engine, &mut driver, &set, at);
     for line in exposed(&at.cwd) {
         writeln!(out, "{line}")?;
     }

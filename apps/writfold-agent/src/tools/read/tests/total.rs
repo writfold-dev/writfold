@@ -9,6 +9,7 @@ use writfold_harness::event::{PROMPT_BYTES, within};
 fn the_files_of_a_prompt_stay_within_its_total() -> Result<(), String> {
     let (_guard, tree) = dir("total")?;
     let read = Read {
+        work: Default::default(),
         trees: Default::default(),
         tree: tree.clone(),
         seen: crate::seen::Seen::default(),
@@ -58,6 +59,7 @@ fn the_files_of_a_prompt_stay_within_its_total() -> Result<(), String> {
 fn a_prompts_read_sends_no_byte_of_a_file_that_is_not_text() -> Result<(), String> {
     let (_guard, tree) = dir("untext")?;
     let read = Read {
+        work: Default::default(),
         trees: Default::default(),
         tree: tree.clone(),
         seen: crate::seen::Seen::default(),

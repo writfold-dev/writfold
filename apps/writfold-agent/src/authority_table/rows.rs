@@ -179,6 +179,7 @@ fn others() -> Vec<Row> {
         "{\"message\":\"a change\"}".into(),
     );
     commit.wanted.commit = Some(Box::new(PlannedCommit {
+        folder: None,
         branch: Some("work".into()),
         fresh: None,
         parent: Some("4f2a91c0".into()),

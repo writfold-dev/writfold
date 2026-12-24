@@ -92,7 +92,13 @@ impl Place {
 
     pub(super) fn shows(&self, args: &str) -> Vec<Shown> {
         let roots = crate::roots::Roots::default();
-        crate::tools::run::folders::shown(args, Some(&self.home), &roots)
+        let session = crate::work::Session {
+            tree: &self.tree,
+            kb: &self.tree,
+            home: Some(&self.home),
+            roots: &roots,
+        };
+        crate::tools::run::folders::shown(args, session)
     }
 
     /// The standings the real loader makes of the two files.
@@ -143,6 +149,7 @@ impl Place {
             Then::Gate { declared, network } => Ok(self.gate(permit, declared, network)),
             Then::Edit => {
                 let edit = crate::tools::Edit {
+                    work: Default::default(),
                     tree: self.tree.clone(),
                     trees: Default::default(),
                     kb: self.tree.clone(),
@@ -152,6 +159,7 @@ impl Place {
             }
             Then::Read => {
                 let read = crate::tools::Read {
+                    work: Default::default(),
                     tree: self.tree.clone(),
                     trees: Default::default(),
                     seen: Seen::default(),
@@ -162,6 +170,7 @@ impl Place {
             }
             Then::Search => {
                 let search = crate::tools::Search {
+                    work: Default::default(),
                     tree: self.tree.clone(),
                     trees: Default::default(),
                     stops: Default::default(),
@@ -206,6 +215,7 @@ impl Place {
     fn run(&self, permit: &Permit) -> Result<String, String> {
         let call = permit.call();
         let run = crate::tools::Run {
+            work: Default::default(),
             tree: self.tree.clone(),
             trees: Default::default(),
             kb: self.tree.clone(),
