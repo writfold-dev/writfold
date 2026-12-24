@@ -4,11 +4,14 @@
 //! yields. The keys (records, aliases, duplicates) are always recomputed;
 //! the edges are rewritten as [`writfold_core::graph::plan`] decides: not at
 //! all, or only for the affected files (#59, #65).
-use super::schema::{PHASE_B_EDGES, PHASE_B_EDGES_OF, PHASE_B_RECORDS};
+use super::schema::{EDGE_CANDIDATES, PHASE_B_EDGES, PHASE_B_EDGES_OF, PHASE_B_RECORDS};
 use crate::layout::{first_segment, project_name};
-use rusqlite::Transaction;
+use rusqlite::{Transaction, types::ValueRef};
 use sha2::{Digest, Sha256};
-use std::collections::{BTreeMap, BTreeSet};
+use std::{
+    collections::{BTreeMap, BTreeSet},
+    io::Write as _,
+};
 
 /// Phase B in full: the keys, then every edge.
 pub fn phase_b(tx: &Transaction<'_>) -> rusqlite::Result<()> {
@@ -45,11 +48,12 @@ pub fn of(tx: &Transaction<'_>, paths: &[String]) -> rusqlite::Result<(usize, us
         "DELETE FROM edges WHERE prov_path IN (SELECT path FROM temp.affected)",
         [],
     )?;
+    tx.execute_batch(EDGE_CANDIDATES)?;
     let mut written = 0;
     for sql in PHASE_B_EDGES_OF {
         written += tx.execute(sql, [])?;
     }
-    tx.execute_batch("DELETE FROM temp.affected;")?;
+    tx.execute_batch("DELETE FROM temp.affected; DELETE FROM temp.candidates;")?;
     Ok((deleted, written))
 }
 
@@ -59,6 +63,8 @@ fn digest_of(
     param: Option<&str>,
 ) -> rusqlite::Result<Vec<u8>> {
     let mut hash = Sha256::new();
+    // Fed in blocks: a file's references may be tens of thousands of rows.
+    let mut buffer = Vec::with_capacity(2 * BLOCK);
     for sql in sqls {
         let mut statement = tx.prepare_cached(sql)?;
         let columns = statement.column_count();
@@ -68,22 +74,39 @@ fn digest_of(
         };
         while let Some(row) = rows.next()? {
             for index in 0..columns {
-                let value: Option<String> =
-                    row.get::<_, rusqlite::types::Value>(index)
-                        .map(|v| match v {
-                            rusqlite::types::Value::Null => None,
-                            rusqlite::types::Value::Integer(n) => Some(n.to_string()),
-                            rusqlite::types::Value::Text(s) => Some(s),
-                            other => Some(format!("{other:?}")),
-                        })?;
-                hash.update(value.as_deref().map_or(b"\x00N".as_slice(), str::as_bytes));
-                hash.update(b"\x1f");
+                value_bytes(row.get_ref(index)?, &mut buffer)?;
+                buffer.push(0x1f);
             }
-            hash.update(b"\x1e");
+            buffer.push(0x1e);
+            if buffer.len() >= BLOCK {
+                hash.update(&buffer);
+                buffer.clear();
+            }
         }
-        hash.update(b"\x1d");
+        buffer.push(0x1d);
     }
+    hash.update(&buffer);
     Ok(hash.finalize().to_vec())
+}
+
+/// The bytes of `digest_of`'s input that are hashed at once.
+const BLOCK: usize = 1 << 14;
+
+/// One value as the digest takes it: an integer in digits, text as it is.
+fn value_bytes(value: ValueRef<'_>, out: &mut Vec<u8>) -> rusqlite::Result<()> {
+    match value {
+        ValueRef::Null => out.extend_from_slice(b"\x00N"),
+        ValueRef::Integer(n) => {
+            // Writing to a Vec cannot fail.
+            write!(out, "{n}").map_err(|e| rusqlite::Error::ToSqlConversionFailure(e.into()))?;
+        }
+        ValueRef::Text(_) => out.extend_from_slice(value.as_str()?.as_bytes()),
+        other => {
+            let owned = rusqlite::types::Value::from(other);
+            out.extend_from_slice(format!("{owned:?}").as_bytes());
+        }
+    }
+    Ok(())
 }
 
 /// How every token resolved before the keys are recomputed: record IDs
@@ -198,3 +221,6 @@ fn synthesize_projects(tx: &Transaction<'_>) -> rusqlite::Result<()> {
     }
     Ok(())
 }
+
+#[cfg(test)]
+mod tests;

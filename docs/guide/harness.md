@@ -153,8 +153,8 @@ applies is the proved `native::splice::batch::apply_all`:
   bytes it wrote, so a second edit of the same file needs no new read.
 - A reserved place is never edited: `.git` at any depth, `.writfold/` and
   the KB, whether named directly or through a link. The proved
-  `native::run::attribute` calls a change there a violation, and `edit`
-  asks it before writing. Policy and Git's configuration change through
+  `native::run::violates` says no writer may change it, and `edit` asks it
+  before writing. Policy and Git's configuration change through
   `kb` verbs or a person.
 
 The new bytes go to a temporary file beside the target, synced, then
@@ -201,7 +201,12 @@ terminal the call is refused with that line. An
 approved open run is not contained: it runs as the operator in the work
 tree, in a process group of its own that is stopped at the timeout, and its
 result says it ran outside the sandbox, that changes elsewhere were not
-observed, and so is never complete.
+observed, and so is never complete. Nothing observed tells its writes from
+another program's ([#1311](https://github.com/writfold-dev/writfold/issues/1311)),
+so no change is blamed on it or counted as its own, a reserved place's
+included: the result lists them as `changed while it ran, by it or by another
+program: .git/refs/heads/main (it was not contained)`, the status is no error
+on that account and the receipt says `changes not attributed`.
 Folders are bound at their own path after they are resolved (`~/` is the
 home folder; the home folder itself, a folder that holds it and the root are never
 bound). For the same reason a session does not start with one of these as its work
@@ -373,8 +378,8 @@ sign-in: when `gh`, `cargo`, `rustc` or `rustup` run from a shown folder and
 fail, the result says so and names the variable that points them elsewhere.
 
 The tree is inventoried before and after; what changed is listed and
-attributed by the proved `native::run::attribute`, and a change the call
-had no right to make is a violation. A change its sandbox rules out (any
+attributed by the proved `native::run::attribute`, and a change a contained
+call had no right to make is a violation. A change its sandbox rules out (any
 change, for a contained command that may write nowhere; `.git`, `.writfold/`
 and the KB as the sandbox bound them, for one that may) is someone else's: it
 is listed on its own line, `meanwhile 1 path changed that this command could

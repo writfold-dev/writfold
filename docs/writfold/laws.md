@@ -4888,21 +4888,21 @@ could_not_exactly_when (contained write : Bool) (l : Landed) : could contained w
 
 ### `Calculus.Run.violation_survives_gap`
 
-A violating change the command could have made is a violation even if the inventory is incomplete.
+A violating change a contained command could have made is a violation even if the inventory is incomplete.
 
 ```lean
-violation_survives_gap (changes : List Landed) (complete write contained : Bool) (l : Landed) (hl : l ∈ changes) (hc : could contained write l = true) (hv : Violates write l) : (attributed changes complete write contained).own = .violation
+violation_survives_gap (changes : List Landed) (complete write : Bool) (l : Landed) (hl : l ∈ changes) (hc : could true write l = true) (hv : Violates write l) : (attributed changes complete write true).own = .violation
 ```
 
 - Implemented by: `native.run.attribute`, `native.run.violates`
-- Caught by: `run-law-elsewhere-counted`, `run-law-no-violation`
+- Caught by: `run-law-contained-not-judged`, `run-law-elsewhere-counted`, `run-law-no-violation`
 
 ### `Calculus.Run.unguarded_never_set_aside`
 
 A change where containment failed to guard is never set aside.
 
 ```lean
-unguarded_never_set_aside (changes : List Landed) (complete write contained : Bool) (h : Landed.unguarded ∈ changes) : (attributed changes complete write contained).own = .violation
+unguarded_never_set_aside (changes : List Landed) (complete write : Bool) (h : Landed.unguarded ∈ changes) : (attributed changes complete write true).own = .violation
 ```
 
 - Implemented by: `native.run.attribute`
@@ -4910,14 +4910,14 @@ unguarded_never_set_aside (changes : List Landed) (complete write contained : Bo
 
 ### `Calculus.Run.readonly_root_never_written`
 
-A declared tool root is bound read-only and is `Landed.outside` to the call: for a call that may write, or runs uncontained, a change observed there is a violation, whatever else was observed.
+A declared tool root is bound read-only and is `Landed.outside` to the call: for a contained call that may write, a change observed there is a violation, whatever else was observed.
 
 ```lean
-readonly_root_never_written (changes : List Landed) (complete write contained : Bool) (hw : write = true ∨ contained = false) (h : Landed.outside ∈ changes) : (attributed changes complete write contained).own = .violation
+readonly_root_never_written (changes : List Landed) (complete : Bool) (h : Landed.outside ∈ changes) : (attributed changes complete true true).own = .violation
 ```
 
 - Implemented by: `native.run.attribute`
-- Caught by: `run-law-root-written`, `run-law-uncontained-set-aside`
+- Caught by: `run-law-root-written`
 
 ### `Calculus.Run.clean_needs_complete`
 
@@ -4928,7 +4928,7 @@ clean_needs_complete (changes : List Landed) (complete write contained : Bool) (
 ```
 
 - Implemented by: `native.run.attribute`
-- Caught by: `run-law-elsewhere-counted`, `run-law-gap-clean`
+- Caught by: `run-law-uncontained-judged`, `run-law-contained-not-judged`, `run-law-elsewhere-counted`, `run-law-gap-clean`
 
 ### `Calculus.Run.contained_readonly_never_violates`
 
@@ -4939,7 +4939,7 @@ contained_readonly_never_violates (changes : List Landed) (complete : Bool) (h :
 ```
 
 - Implemented by: `native.run.attribute`
-- Caught by: `run-law-contained-ignored`, `run-law-elsewhere-counted`, `run-law-gap-clean`
+- Caught by: `run-law-contained-not-judged`, `run-law-contained-ignored`, `run-law-elsewhere-counted`, `run-law-gap-clean`
 
 ### `Calculus.Run.contained_reserved_set_aside`
 
@@ -4950,18 +4950,62 @@ contained_reserved_set_aside (changes : List Landed) (complete write : Bool) (h 
 ```
 
 - Implemented by: `native.run.attribute`
-- Caught by: `run-law-contained-ignored`, `run-law-elsewhere-counted`, `run-law-reserved-could`
+- Caught by: `run-law-contained-not-judged`, `run-law-contained-ignored`, `run-law-elsewhere-counted`, `run-law-reserved-could`
 
-### `Calculus.Run.uncontained_as_before`
+### `Calculus.Run.uncontained_sets_nothing_aside`
 
-Without containment nothing is set aside.
+Without containment the command could have made every change: each is told, and none is set aside as another's.
 
 ```lean
-uncontained_as_before (changes : List Landed) (complete write : Bool) : attributed changes complete write false = ⟨attribution changes complete write, 0⟩
+uncontained_sets_nothing_aside (changes : List Landed) (complete write : Bool) : attributed changes complete write false = ⟨besides changes complete, 0⟩
 ```
 
 - Implemented by: `native.run.attribute`
-- Caught by: `run-law-uncontained-set-aside`, `run-law-aside-miscounted`
+- Caught by: `run-law-uncontained-judged`, `run-law-uncontained-set-aside`, `run-law-aside-miscounted`
+
+### `Calculus.Run.uncontained_never_violates`
+
+A command that was not contained is never called a violator.
+
+```lean
+uncontained_never_violates (changes : List Landed) (complete write : Bool) : (attributed changes complete write false).own ≠ .violation
+```
+
+- Implemented by: `native.run.attribute`
+- Caught by: `run-law-uncontained-judged`, `run-law-uncontained-set-aside`
+
+### `Calculus.Run.uncontained_never_owns`
+
+Nothing is counted as its own: with a whole inventory it is nothing, or every change, a reserved place's included, told as beside it.
+
+```lean
+uncontained_never_owns (changes : List Landed) (complete write : Bool) : (∀ n, (attributed changes complete write false).own ≠ .changed n) ∧ (complete = true → (attributed changes complete write false).own = if changes = [] then .clean else .beside changes.length)
+```
+
+- Implemented by: `native.run.attribute`
+- Caught by: `run-law-uncontained-judged`, `run-law-uncontained-set-aside`
+
+### `Calculus.Run.contained_is_judged`
+
+A contained command is judged by the changes it could have made.
+
+```lean
+contained_is_judged (changes : List Landed) (complete write : Bool) : attributed changes complete write true = ⟨attribution (changes.filter (could true write)) complete write, (changes.filter (fun l => !could true write l)).length⟩
+```
+
+- Implemented by: `native.run.attribute`
+- Caught by: `run-law-contained-not-judged`, `run-law-elsewhere-counted`, `run-law-aside-miscounted`
+
+### `Calculus.Run.barred_for_every_writer`
+
+What no writer may write is every place but the granted tree. It takes no word about how anything ran: the file tools refuse by it.
+
+```lean
+barred_for_every_writer (l : Landed) : Violates true l ↔ l ≠ .granted
+```
+
+- Implemented by: `native.run.violates`
+- Caught by: `run-law-granted-barred`, `run-law-root-written`
 
 ### `Calculus.Run.split_length`
 
@@ -4981,7 +5025,7 @@ elsewhere_never_counted (changes : List Landed) (complete write contained : Bool
 ```
 
 - Implemented by: `native.run.attribute`
-- Caught by: `run-law-elsewhere-counted`, `run-law-aside-miscounted`, `run-law-gap-clean`
+- Caught by: `run-law-uncontained-judged`, `run-law-contained-not-judged`, `run-law-elsewhere-counted`, `run-law-aside-miscounted`, `run-law-gap-clean`
 
 ### `Calculus.Run.agent_never_open`
 

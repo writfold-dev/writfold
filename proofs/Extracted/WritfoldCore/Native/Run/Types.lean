@@ -21,7 +21,7 @@ set_option maxRecDepth 2048
 namespace writfold_core
 
 /-- [writfold_core::native::run::Worker]
-    Source: 'crates/writfold-core/src/native/run.rs', lines 42:0-45:1
+    Source: 'crates/writfold-core/src/native/run.rs', lines 49:0-52:1
     Visibility: public -/
 @[discriminant isize]
 inductive native.run.Worker where
@@ -29,7 +29,7 @@ inductive native.run.Worker where
 | Writer : native.run.Worker
 
 /-- [writfold_core::native::run::Barred]
-    Source: 'crates/writfold-core/src/native/run.rs', lines 49:0-59:1
+    Source: 'crates/writfold-core/src/native/run.rs', lines 56:0-66:1
     Visibility: public -/
 @[discriminant isize]
 inductive native.run.Barred where
@@ -42,7 +42,7 @@ inductive native.run.Barred where
 | Uncontained : native.run.Barred
 
 /-- [writfold_core::native::run::Landed]
-    Source: 'crates/writfold-core/src/native/run.rs', lines 145:0-155:1
+    Source: 'crates/writfold-core/src/native/run.rs', lines 152:0-162:1
     Visibility: public -/
 @[discriminant isize]
 inductive native.run.Landed where
@@ -52,7 +52,7 @@ inductive native.run.Landed where
 | Unguarded : native.run.Landed
 
 /-- [writfold_core::native::run::Attribution]
-    Source: 'crates/writfold-core/src/native/run.rs', lines 159:0-164:1
+    Source: 'crates/writfold-core/src/native/run.rs', lines 166:0-174:1
     Visibility: public -/
 @[discriminant isize]
 inductive native.run.Attribution where
@@ -60,9 +60,18 @@ inductive native.run.Attribution where
 | Changed : Std.Usize → native.run.Attribution
 | Violation : native.run.Attribution
 | Unknown : native.run.Attribution
+| Beside : Std.Usize → native.run.Attribution
+
+/-- [writfold_core::native::run::Ran]
+    Source: 'crates/writfold-core/src/native/run.rs', lines 179:0-182:1
+    Visibility: public -/
+@[discriminant isize]
+inductive native.run.Ran where
+| Contained : native.run.Ran
+| Open : native.run.Ran
 
 /-- [writfold_core::native::run::Door]
-    Source: 'crates/writfold-core/src/native/run.rs', lines 229:0-235:1
+    Source: 'crates/writfold-core/src/native/run.rs', lines 255:0-261:1
     Visibility: public -/
 @[discriminant isize]
 inductive native.run.Door where
@@ -70,7 +79,7 @@ inductive native.run.Door where
 | Cli : native.run.Door
 
 /-- [writfold_core::native::run::Shut]
-    Source: 'crates/writfold-core/src/native/run.rs', lines 239:0-246:1
+    Source: 'crates/writfold-core/src/native/run.rs', lines 265:0-272:1
     Visibility: public -/
 @[discriminant isize]
 inductive native.run.Shut where
@@ -79,7 +88,7 @@ inductive native.run.Shut where
 | Network : native.run.Shut
 
 /-- [writfold_core::native::run::Producer]
-    Source: 'crates/writfold-core/src/native/run.rs', lines 298:0-305:1
+    Source: 'crates/writfold-core/src/native/run.rs', lines 324:0-331:1
     Visibility: public -/
 @[discriminant isize]
 inductive native.run.Producer where

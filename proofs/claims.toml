@@ -489,7 +489,7 @@ lean = "writfold_core.native.run.attribute"
 theorems = ["Writfold.Core.Conform.attribute_implements"]
 total = "Writfold.Core.Conform.attribute_implements"
 subsumes = ["TAU-N001", "TAU-P003"]
-mutants = ["run-gap-counts", "run-elsewhere-counted"]
+mutants = ["run-gap-counts", "run-elsewhere-counted", "run-uncontained-violates", "run-uncontained-owns"]
 
 [[claim]]
 crate = "writfold-core"

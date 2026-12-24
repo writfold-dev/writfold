@@ -25,7 +25,7 @@ use super::{failed, landed};
 use crate::seen::{Seen, digest};
 use std::io::Write;
 use std::path::{Path, PathBuf};
-use writfold_core::native::run::{Attribution, attribute};
+use writfold_core::native::run::violates;
 use writfold_harness::tool::{Call, Kind, Outcome, Status, Tool};
 
 pub struct Edit {
@@ -93,8 +93,7 @@ impl Edit {
         let own_kb = self.trees.kb_for(call.agent, &self.tree, &self.kb);
         let kb = std::fs::canonicalize(&own_kb).unwrap_or(own_kb);
         // What the kernel would call this write once made.
-        if attribute(&[landed(inside, &tree, &kb)], true, true, false).own == Attribution::Violation
-        {
+        if violates(true, landed(inside, &tree, &kb)) {
             return Err(format!(
                 "refused: {subject} is in a reserved place (.git, .writfold/ or the KB) that no tool writes; policy and KB records change through `kb` verbs or a person"
             ));
