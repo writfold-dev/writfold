@@ -105,8 +105,6 @@ fn answers() -> Vec<Event> {
     ]
 }
 
-const NETWORK_OFF: (Reach, Standing) = (Reach::Network, Standing::Off);
-
 fn configured() -> Event {
     Event::Configure(Box::new(writfold_harness::event::Setup {
         standings: writfold_harness::standings::Standings {
@@ -119,7 +117,8 @@ fn configured() -> Event {
             never_outside: vec![vec!["git".into(), "push".into()]],
             modes: Default::default(),
             ask_wait_s: Some(30),
-            ..writfold_harness::standings::Standings::default().says(&[NETWORK_OFF])
+            ..writfold_harness::standings::Standings::default()
+                .says(&[(Reach::Network, Standing::Off)])
         },
         own_trees: true,
         no_operator: true,
