@@ -19,6 +19,7 @@ A small release for KBs that are large or that many agents share: `kb index veri
 - **Leave `WRITFOLD_KB_VERIFY` unset** outside CI. With it, every refresh of the index is followed by a full verify.
 - **Run the full checks on a schedule,** for example each night: `writfold kb index verify` compares the whole index with a rebuild, and `writfold kb stale` asks the external checkers again. `writfold kb stale --cached` reads their recorded answers and starts none.
 - **Build the index once before you start the agents** in a new worktree, or after a release that changes the index: `writfold kb index rebuild`. Otherwise each agent builds it for itself, side by side. This release does not change the index.
+- **If a command says `database disk image is malformed` or `Invalid column type`,** stop the agents and run `writfold kb index rebuild` once. v0.6.0-dev.90 can damage the index when one process replaces it while another writes. No KB file is touched, and the index is always rebuilt from those. This release makes it rare; the next one is to rule it out.
 - **An answer with `index=behind:<n>` in its last line is from before the newest change.** Another process was writing the index. Ask again if the change matters to you.
 
 ### Fixed
