@@ -206,60 +206,92 @@ pub fn contains(haystack: &str, needle: &str) -> bool {
         .contains(&needle.to_ascii_lowercase())
 }
 
-/// `text` as a `LIKE` pattern that matches it literally, and whether it
-/// needs `ESCAPE '\\'`: only when `text` holds `%`, `_` or the escape
-/// character, since FTS5's trigram index does not serve a `LIKE` with an
-/// `ESCAPE` clause (it scans instead).
-fn literal(text: &str) -> (String, bool) {
-    let escaped = text.contains(['%', '_', '\\']);
-    let mut out = String::from("%");
-    for c in text.chars() {
-        if matches!(c, '%' | '_' | '\\') {
-            out.push('\\');
-        }
-        out.push(c);
-    }
-    out.push('%');
-    (out, escaped)
-}
-
 /// Files whose ID, title or body contains `text` (three characters or
 /// more): ID and title hits first, then body hits, each by ID and path.
-/// The escaped `LIKE` is exactly [`contains`] (ASCII case folded, other
-/// characters compared as they are), so no column value is loaded, and
-/// reading stops at `limit` rows (#70).
+/// Containment is [`contains`] (ASCII case folded, other characters
+/// compared as they are), which is what the escaped `LIKE` decided.
+///
+/// `tri LIKE` did this in three statements, and for each the index named
+/// every file with the text's trigrams anywhere (`detail=none` keeps no
+/// column), loaded that file's whole row and tested one column: the body of
+/// every candidate was read to test its ID, again for its title, and again
+/// for its body (#1234). Here the index is asked once, for rowids alone,
+/// which loads no row. A file that contains the text holds each of its
+/// trigrams, so no hit is outside those rows. The ID and title of each are
+/// read from the stored row (`tri_content`: `c0` the ID, `c1` the title,
+/// `c2` the body, `c3` the path) without its body. Bodies are read in ID
+/// order and only until the rows are full.
 pub fn substring(conn: &Connection, text: &str, limit: usize) -> Result<Vec<Hit>> {
-    if text.chars().count() < 3 {
+    let chars: Vec<char> = text.chars().collect();
+    if chars.len() < 3 {
         return Ok(Vec::new());
     }
-    let (pattern, escaped) = literal(text);
-    let escape = if escaped { " ESCAPE '\\'" } else { "" };
-    let mut found = Vec::new();
-    let mut seen = BTreeSet::new();
-    for column in ["id", "title", "body"] {
-        if found.len() >= limit {
-            break;
+    // Every window of three characters as one quoted term: the tokenizer
+    // folds case as it does for the stored text.
+    let mut terms: Vec<String> = chars
+        .windows(3)
+        .map(|w| format!("\"{}\"", w.iter().collect::<String>().replace('"', "\"\"")))
+        .collect();
+    terms.sort();
+    terms.dedup();
+    let expression = terms.join(" AND ");
+    snapshot(conn, || {
+        let rows: Vec<i64> = conn
+            .prepare_cached("SELECT rowid FROM tri WHERE tri MATCH ?1")?
+            .query_map([&expression], |r| r.get(0))?
+            .collect::<rusqlite::Result<_>>()?;
+        let mut named = conn.prepare_cached("SELECT c0, c1 FROM tri_content WHERE id = ?1")?;
+        let mut stored = conn.prepare_cached("SELECT c2, c3 FROM tri_content WHERE id = ?1")?;
+        let mut path = conn.prepare_cached("SELECT c3 FROM tri_content WHERE id = ?1")?;
+        // (ID, rowid, title), by ID in byte order as SQLite's BINARY
+        // collation sorts it.
+        let mut candidates: Vec<(String, i64, Option<String>)> = Vec::with_capacity(rows.len());
+        for row in rows {
+            let (id, title) = named.query_row([row], |r| Ok((r.get(0)?, r.get(1)?)))?;
+            candidates.push((id, row, title));
         }
-        let sql = format!(
-            "SELECT id, title, path FROM tri WHERE {column} LIKE ?1{escape} ORDER BY id, path"
-        );
-        let mut statement = conn.prepare_cached(&sql)?;
-        let mut rows = statement.query([&pattern])?;
-        while let Some(r) = rows.next()? {
-            let hit = Hit {
-                id: r.get(0)?,
-                title: r.get(1)?,
-                path: r.get(2)?,
-            };
-            if seen.insert(hit.path.clone()) {
-                found.push(hit);
+        candidates.sort();
+        let mut found: Vec<Hit> = Vec::new();
+        let mut seen = BTreeSet::new();
+        for tier in 0..3 {
+            for same in candidates.chunk_by(|a, b| a.0 == b.0) {
                 if found.len() >= limit {
                     break;
                 }
+                // Rows of one ID are ordered by path.
+                let mut hits = Vec::new();
+                for (id, row, title) in same {
+                    let path = match tier {
+                        0 if contains(id, text) => path.query_row([row], |r| r.get(0))?,
+                        1 if title.as_deref().is_some_and(|t| contains(t, text)) => {
+                            path.query_row([row], |r| r.get(0))?
+                        }
+                        2 => {
+                            let (body, path): (Option<String>, String) =
+                                stored.query_row([row], |r| Ok((r.get(0)?, r.get(1)?)))?;
+                            if !body.is_some_and(|b| contains(&b, text)) {
+                                continue;
+                            }
+                            path
+                        }
+                        _ => continue,
+                    };
+                    hits.push(Hit {
+                        id: id.clone(),
+                        title: title.clone(),
+                        path,
+                    });
+                }
+                hits.sort_by(|a, b| a.path.cmp(&b.path));
+                for hit in hits {
+                    if found.len() < limit && seen.insert(hit.path.clone()) {
+                        found.push(hit);
+                    }
+                }
             }
         }
-    }
-    Ok(found)
+        Ok(found)
+    })
 }
 
 /// The query's distinct lower-case trigrams.
