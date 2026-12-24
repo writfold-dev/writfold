@@ -8,7 +8,9 @@ This page is for someone pinned to one release who wants to upgrade on purpose. 
 
 A line marked **fix** changed an answer that was wrong; anything depending on the old answer was depending on the fault.
 
-## Unreleased
+## v0.6.0-dev.91
+
+Install with one command, sign in on a screen of its own, and name files in the prompt with `@`. Commands that are stopped no longer hang a session, and a child runs commands only with its own rights. Everything of v0.6.0-dev.90.1 to 90.5 is in this version.
 
 ### Check these before you upgrade
 
