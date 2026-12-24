@@ -156,7 +156,13 @@ impl Present {
         let held = self.held(scene, rows > 0);
         let asked = (self.picker.confirm).and_then(|agent| openview::asked(scene, agent));
         let fields = self.fields(scene, held, opened);
-        status::lines(&fields, held, asked.as_deref(), room)
+        // The line's widths are the terminal's, and it leaves the last cell
+        // free itself; every screen is given that one less (`terminal::fit`).
+        let terminal = Room {
+            width: room.width.saturating_add(1),
+            ..room
+        };
+        status::lines(&fields, held, asked.as_deref(), terminal)
     }
 }
 

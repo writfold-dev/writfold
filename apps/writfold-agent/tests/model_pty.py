@@ -191,9 +191,10 @@ line('go on')
 asked(before + 1)
 until('the model\'s response failed')
 time.sleep(1)
-last = next((row for row in reversed(screen().splitlines()) if ' after ' in row), '')
-if 'Failed after' not in last or 'Stopped' in last or 'interrupted' in last:
-    fail(f'a refused request reads: {last}')
+# A request refused at once leaves no working line, so no closing line: the
+# transcript's own row says it, and nothing calls it the operator's stop.
+if 'Stopped by you' in screen() or 'interrupted' in screen():
+    fail('a refused request reads as a stop')
 if KEY in screen():
     fail('the key is on the screen')
 

@@ -161,3 +161,21 @@ fn what_is_left_of_a_stated_limit_is_on_the_line() {
     };
     assert!(!said(shareless).contains('%'));
 }
+
+/// Screens are given one column less than the terminal; the line's widths
+/// are the terminal's, so at 80 columns the mode still stands beside the
+/// folder and at 79 under it.
+#[test]
+fn the_line_takes_its_form_from_the_terminals_width() {
+    let mut scene = started();
+    scene.apply(&View::Branch(Some("fix/a".into())));
+    let mut present = Present::new(Fields::default(), cells);
+    present.fields.place.folder = Some("~/kb".into());
+    for (terminal, beside) in [(80, true), (79, false)] {
+        let rows = texts(&present, &scene, terminal - 1);
+        assert_eq!(rows[0].contains(" auto"), beside, "{terminal}: {rows:?}");
+        for row in &rows {
+            assert!(row.chars().count() < terminal, "{terminal}: {row}");
+        }
+    }
+}
