@@ -40,8 +40,11 @@ released beside `writfold`; the [store rehearsal](../guide/stores.md) still uses
 
 Models: `spec/KbWrite.tla` (KB writes and the transactional refresh),
 `spec/KbRepair.tla` (publishing a rebuilt index by rename, and repair, from
-v0.6.0-dev.14), `spec/KbRefresh.tla` (which files a refresh reads, from
-v0.6.0-dev.91.1) and `spec/RunGraph.tla` (the run graph), each with mutants
+v0.6.0-dev.14), `spec/KbRefresh.tla` (which files a refresh reads and what
+it stores, from v0.6.0-dev.91.1), `spec/KbHookRead.tla` (what a guard's
+hook decides from while others write, and its view of the index at its own
+look) and `spec/RunGraph.tla` (the run
+graph), each with mutants
 and probes; see the
 [assurance guide](../guide/assurance.md). [NativeRead](../../spec/NativeRead.tla)
 models crash uncertainty and cancellation for one intended read. It is not

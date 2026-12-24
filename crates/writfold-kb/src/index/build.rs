@@ -28,7 +28,7 @@ pub fn build(
     conn.execute_batch(&ddl(full_text))?;
     let tx = conn.transaction()?;
     for input in inputs {
-        derive_file(&tx, input, full_text)?;
+        derive_file(&tx, input, Some(full_text))?;
     }
     derive::phase_b(&tx)?;
     let mut statement = tx.prepare("INSERT INTO meta(key, value) VALUES (?1, ?2)")?;
@@ -88,14 +88,30 @@ pub fn digest(bytes: &Result<Vec<u8>, String>) -> Vec<u8> {
 
 /// Derive and insert every Phase A row of one file.
 pub fn insert_file(tx: &Transaction<'_>, input: Input) -> rusqlite::Result<()> {
-    derive_file(tx, input, true)
+    derive_file(tx, input, Some(true))
 }
 
-fn derive_file(tx: &Transaction<'_>, input: Input, full_text: bool) -> rusqlite::Result<()> {
+/// Derive and insert the rows of one file that the keys and a record's
+/// facts are made from: its row of `files`, its claim and aliases, its
+/// sections and citations. Its references and its text are left out,
+/// and its text is not scanned for mentions: a hook's view of the index
+/// covers neither ([`super::lens`], #1285), and they are what a large
+/// file costs.
+pub fn insert_structure(tx: &Transaction<'_>, input: Input) -> rusqlite::Result<()> {
+    derive_file(tx, input, None)
+}
+
+/// Phase A of one file. `text`: with full-text indexes or with plain
+/// tables in their place; `None` leaves the references and the text out.
+fn derive_file(tx: &Transaction<'_>, input: Input, text: Option<bool>) -> rusqlite::Result<()> {
     let Input { path, kind, bytes } = input;
     let digest = digest(&bytes);
+    let parse = match text {
+        Some(_) => parse::parse,
+        None => parse::structure,
+    };
     let (size, parsed) = match &bytes {
-        Ok(bytes) => (bytes.len(), parse::parse(&path, kind, bytes)),
+        Ok(bytes) => (bytes.len(), parse(&path, kind, bytes)),
         Err(reason) => (0, Err(reason.clone())),
     };
     let (status, error, facts) = match parsed {
@@ -120,9 +136,10 @@ fn derive_file(tx: &Transaction<'_>, input: Input, full_text: bool) -> rusqlite:
             &error,
             &heading,
         ))?;
-    match status {
-        "ok" => insert_facts(tx, &path, facts, full_text)?,
-        _ => super::refs::replace(tx, &path, &[])?,
+    match (status, text) {
+        ("ok", _) => insert_facts(tx, &path, facts, text)?,
+        (_, Some(_)) => super::refs::replace(tx, &path, &[])?,
+        (_, None) => {}
     }
     Ok(())
 }
@@ -131,7 +148,7 @@ fn insert_facts(
     tx: &Transaction<'_>,
     path: &str,
     facts: Facts,
-    full_text: bool,
+    text: Option<bool>,
 ) -> rusqlite::Result<()> {
     let mut source = format!("doc:{path}");
     let (mut title, mut summary) = (None, None);
@@ -145,7 +162,9 @@ fn insert_facts(
                 .execute((&path, &alias, &origin))?;
         }
     }
-    super::refs::replace(tx, path, &facts.references)?;
+    if text.is_some() {
+        super::refs::replace(tx, path, &facts.references)?;
+    }
     for (ord, section) in facts.sections.iter().enumerate() {
         tx.prepare_cached("INSERT INTO sections VALUES (?1, ?2, ?3, ?4, ?5)")?
             .execute((&path, &ord, &section.name, &section.first, &section.last))?;
@@ -156,6 +175,9 @@ fn insert_facts(
         )?
         .execute(&[&path as &dyn rusqlite::ToSql, &ord, &c.line, &c.kind, &c.repo, &c.rev, &c.path, &c.first, &c.last, &c.blob, &c.span, &c.seen, &c.ttl, &c.state, &c.marked, &c.illustrative, &c.complete, &c.malformed, &c.fields, &c.raw][..])?;
     }
+    let Some(full_text) = text else {
+        return Ok(());
+    };
     let text = Text {
         id: &source,
         title: title.as_deref(),

@@ -43,6 +43,7 @@ pub fn status(session: &Session<'_>) -> Result<Answer> {
     counts(session, &mut head)?;
     last_refresh(session, &mut head)?;
     others(session, &mut head);
+    taken_from(session, &mut head)?;
     answer.rows.push(head);
     let mut statement = session.conn.prepare(
         "SELECT f.path, f.kind, coalesce(f.parse_error, 'duplicate id ' || d.id, '') FROM files f \
@@ -184,6 +185,18 @@ fn others(session: &Session<'_>, head: &mut Row) {
             ..More::default()
         });
     }
+}
+
+/// The sibling work tree this index was taken from, if it was (#1357).
+fn taken_from(session: &Session<'_>, head: &mut Row) -> Result<()> {
+    if let Some(tree) = index::takeover::taken_from(&session.conn)? {
+        head.more.push(More {
+            label: "taken-from",
+            text: tree.display().to_string(),
+            ..More::default()
+        });
+    }
+    Ok(())
 }
 
 /// Rebuild the same snapshot and compare it with the index, table by

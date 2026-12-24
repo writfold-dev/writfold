@@ -109,12 +109,12 @@ pub fn run(event: &str, input: &str, env: &HookEnv) -> HookOutput {
 }
 
 /// Mark `ws` as asked by a hook, and begin the one wait for the index
-/// that a hook of the guard has ([`GUARDS`]); it ends when the value is
-/// dropped.
+/// and the time for work that a hook of the guard has ([`GUARDS`]); they
+/// end when the value is dropped.
 fn hooked(ws: &mut crate::workspace::Workspace, event: &str) -> crate::index::wait::Whole {
     ws.hook = true;
     ws.look = crate::look::SharedLook::for_hook_event(event);
-    crate::index::wait::Whole::begin(GUARDS.contains(&event))
+    crate::index::wait::Whole::begin(GUARDS.contains(&event).then(site::work))
 }
 
 /// Run one hook under the registration's posture (`--posture`, #184):

@@ -11,6 +11,7 @@
 //! posture adds a pass, so the decision is today's; under `ask` or `deny`
 //! it never passes, and the reason names the cause and the way out.
 use super::posture::{self, FILE};
+use super::timely::{self, Had, Timely};
 use super::{delivery, matched, pre, problems_note};
 use crate::workspace::Workspace;
 use serde_json::{Map, Value};
@@ -60,6 +61,25 @@ impl Sited {
         out.causes.push(cause);
         out.settle();
         out
+    }
+
+    /// The decision with no fact read ([`weighed`]) as the answer of a
+    /// hook whose time is over, for `why`: the rules' actions, joined
+    /// with the posture's decision for an event that was not decided
+    /// ([`timely::decision`]). `note` goes to stderr.
+    pub fn late(mut self, why: String, note: &str) -> Self {
+        let facts = match self.basis {
+            Basis::Judged(_) => Timely::NotInTime(self.decision),
+            Basis::NoRules | Basis::NoMatch | Basis::Undecided => Timely::NotMatched,
+        };
+        self.stderr.push_str(note);
+        self.causes.push(why);
+        self.decision = timely::decision(facts, self.posture);
+        if core::decide(Basis::Undecided, self.posture) != Decision::Pass {
+            self.basis = Basis::Undecided;
+            self.reasons.push(reason(self.posture, &self.causes));
+        }
+        self
     }
 
     /// Join the posture's decision for the causes into the judged one.
@@ -165,17 +185,90 @@ fn log_unclassified(
 pub fn decide(
     ws: &Workspace,
     input: &Map<String, Value>,
-    (cwd, home): (&Path, Option<&Path>),
+    places: (&Path, Option<&Path>),
     now: i64,
     registration: Posture,
 ) -> Sited {
-    // In a hook: one wait for the index for the whole decision (#1270),
-    // also on the thread a closed posture decides on.
-    let _whole = crate::index::wait::Whole::begin(ws.hook);
+    decide_staged(ws, input, places, now, registration, None)
+}
+
+/// [`decide`], which tells a hook what it has as it goes (#1272): the
+/// posture once the site file is read, and, once the rules are matched
+/// and before any fact is read, the decision with no fact read
+/// ([`weighed`]). A hook whose time is over answers from the last of
+/// these ([`timely::answer`]).
+pub fn decide_staged(
+    ws: &Workspace,
+    input: &Map<String, Value>,
+    (cwd, home): (&Path, Option<&Path>),
+    now: i64,
+    registration: Posture,
+    tell: Option<&dyn Fn(Had)>,
+) -> Sited {
+    // In a hook: one wait for the index and one time for work for the
+    // whole decision (#1270, #1272), also on the thread it is made on.
+    let work = ws.hook.then(crate::hook::site::work);
+    let _whole = crate::index::wait::Whole::begin(work);
     let (posture, required, broken) = site_file(ws, registration);
+    let site = SiteRead {
+        posture,
+        required: &required,
+        broken: broken.as_deref(),
+        cwd,
+    };
+    let call = matched::Call::read(input, cwd, home);
+    if let Some(tell) = tell {
+        tell(Had::Began(posture));
+    }
+    let loaded = matched::Loaded::find(&ws.root, &call.places(), now);
+    let at = (loaded.as_ref(), &call);
+    if let Some(tell) = tell {
+        let unread = weighed(ws, input, at, now, &site, Some(timely::UNREAD));
+        tell(Had::Matched(Box::new(unread)));
+    }
+    let mut out = weighed(ws, input, at, now, &site, None);
+    if out.delivery {
+        return out;
+    }
+    if let Err(why) = admitted(ws, input, at, now, out.decision) {
+        out.stderr.push_str(&format!("writfold kb hook: {why}\n"));
+        out.causes.insert(usize::from(site.broken.is_some()), why);
+    }
+    out.settle();
+    out
+}
+
+/// The site of one decision: the posture in force, the site file's
+/// required rules and why it did not parse, and the event's directory.
+struct SiteRead<'a> {
+    posture: Posture,
+    required: &'a [String],
+    broken: Option<&'a str>,
+    cwd: &'a Path,
+}
+
+/// The decision of the delivery guard and of the rules for the call,
+/// with its causes, before the call's `admit` line and the posture.
+///
+/// With `unread` nothing is read from the KB and nothing is written:
+/// every covered member and every matched rule is decided as one that
+/// could not read the KB, for that reason.
+fn weighed(
+    ws: &Workspace,
+    input: &Map<String, Value>,
+    (loaded, call): (Option<&matched::Loaded>, &matched::Call<'_>),
+    now: i64,
+    site: &SiteRead<'_>,
+    unread: Option<&str>,
+) -> Sited {
+    let posture = site.posture;
     let mut stderr = String::new();
     let mut asked = Vec::new();
-    match delivery::judge(ws, input, cwd, now) {
+    let delivered = match unread {
+        Some(why) => delivery::unread(ws, input, site.cwd, why),
+        None => delivery::judge(ws, input, site.cwd, now),
+    };
+    match delivered {
         Ok(Some(v)) if v.decision == Decision::Deny => {
             let mut out = Sited::passed(Basis::Judged(Decision::Deny), posture, stderr);
             out.decision = Decision::Deny;
@@ -184,7 +277,9 @@ pub fn decide(
             return out;
         }
         Ok(Some(v)) => {
-            stderr.push_str(&log_unclassified(ws, input, &v.logged, now));
+            if unread.is_none() {
+                stderr.push_str(&log_unclassified(ws, input, &v.logged, now));
+            }
             if v.decision == Decision::Ask {
                 asked = v.reasons;
             }
@@ -192,11 +287,9 @@ pub fn decide(
         Ok(None) => {}
         Err(why) => stderr = format!("writfold kb hook: {why}\n"),
     }
-    let call = matched::Call::read(input, cwd, home);
-    let loaded = matched::Loaded::find(&ws.root, &call.places(), now);
-    let mut out = match &loaded {
+    let mut out = match loaded {
         None => Sited::passed(Basis::NoRules, posture, stderr),
-        Some(loaded) => judged(ws, input, (loaded, &call), now, (posture, stderr)),
+        Some(loaded) => judged(ws, input, (loaded, call), now, ((posture, stderr), unread)),
     };
     if !asked.is_empty() {
         out.decision = combine(out.decision, Decision::Ask);
@@ -204,17 +297,10 @@ pub fn decide(
         asked.append(&mut out.reasons);
         out.reasons = asked;
     }
-    let admitted = admitted(ws, input, (loaded.as_ref(), &call), now, out.decision);
-    if let Err(why) = &admitted {
-        out.stderr.push_str(&format!("writfold kb hook: {why}\n"));
-    }
-    out.causes = broken
-        .into_iter()
-        .chain(admitted.err())
-        .chain(causes(loaded.as_ref(), &required))
-        .chain(left_members(&call, loaded.as_ref(), out.basis))
+    out.causes = (site.broken.map(str::to_owned).into_iter())
+        .chain(causes(loaded, site.required))
+        .chain(left_members(call, loaded, out.basis))
         .collect();
-    out.settle();
     out
 }
 
@@ -289,7 +375,7 @@ fn judged(
     input: &Map<String, Value>,
     (loaded, call): (&matched::Loaded, &matched::Call<'_>),
     now: i64,
-    (posture, mut stderr): (Posture, String),
+    ((posture, mut stderr), unread): ((Posture, String), Option<&str>),
 ) -> Sited {
     stderr.push_str(&problems_note(&loaded.problems));
     let groups = matched::groups(loaded, call);
@@ -297,7 +383,10 @@ fn judged(
         return Sited::passed(Basis::NoMatch, posture, stderr);
     }
     let commands = members(call, &groups);
-    let decided = pre::judge(ws, input, (&groups, &commands), now);
+    let decided = match unread {
+        Some(why) => pre::unread(ws, input, (&groups, &commands), now, why),
+        None => pre::judge(ws, input, (&groups, &commands), now),
+    };
     stderr.push_str(&decided.stderr);
     let mut out = Sited::passed(Basis::Judged(decided.decision), posture, stderr);
     out.decision = decided.decision;

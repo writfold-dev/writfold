@@ -9,9 +9,11 @@ mod identity;
 mod path;
 mod read;
 mod root;
+mod space;
 
 pub use error::{BudgetKind, FsError, PathError, WriteError};
 pub use identity::FileIdentity;
 pub use path::RelativePath;
 pub use read::{OpenedFile, ReadExtent, ReadResult};
 pub use root::{ContainedRoot, PinnedFile};
+pub use space::free_bytes;

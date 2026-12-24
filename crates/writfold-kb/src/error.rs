@@ -53,10 +53,25 @@ pub enum KbError {
     /// has to be built again: this version cannot read it, or a refresh
     /// cannot bring it to the KB's state.
     #[error(
-        "index: {}, and a hook builds none: `writfold kb brief` builds it",
-        if *again { "the one there is has to be built again" } else { "there is none yet for this version" }
+        "index: {}, and a hook builds none: `writfold kb brief` {}",
+        if *again { "the one there is has to be built again" } else { "there is none yet for this version" },
+        takes.map_or_else(|| "builds it".to_owned(), crate::index::sibling::said)
     )]
-    NoIndex { again: bool },
+    NoIndex {
+        again: bool,
+        /// The bytes of another work tree's index that the command would
+        /// take over instead of building (#1357).
+        takes: Option<u64>,
+    },
+    /// A hook of the guard did not get the index up to date in its time
+    /// (#1272): `changed` files differ from it, and `kept` says what kept
+    /// it behind. Nothing was stored. A command answers from such an
+    /// index and says so; a rule of the guard must not decide from it.
+    #[error(
+        "index: {changed} files behind the KB, {}: `writfold kb brief` brings it up to date",
+        .kept.said()
+    )]
+    FarBehind { changed: usize, kept: KeptBehind },
     #[error("git: {0}")]
     Git(#[from] GitError),
     #[error("git: {0}")]
@@ -67,6 +82,31 @@ pub enum KbError {
     Mismatch(String),
     #[error("limit: {0}")]
     Quantity(#[from] writfold_domain::QuantityError),
+}
+
+/// What kept the index behind the KB for all of a hook's time.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum KeptBehind {
+    /// The refresh itself: too many files changed.
+    Slow,
+    /// The changed files have more references than a hook derives.
+    Many,
+    /// Another process, which was writing the index.
+    Busy,
+    /// The KB, which changed again during each refresh.
+    Moving,
+}
+
+impl KeptBehind {
+    /// The words after `N files behind`.
+    pub fn said(self) -> &'static str {
+        match self {
+            Self::Slow => "more than a hook brings up to date in its time",
+            Self::Many => "with more references in the changed files than a hook derives",
+            Self::Busy => "and another process was writing the index for all of the hook's time",
+            Self::Moving => "and the KB changed again during each refresh the hook had time for",
+        }
+    }
 }
 
 impl From<rusqlite::Error> for KbError {
