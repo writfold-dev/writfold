@@ -1,14 +1,14 @@
 //! The two full-text tables (#1209), without a write to the live index.
 //!
-//! Each table's shadow rows are copied, inside the caller's read
-//! transaction, into a table of the same DDL in a scratch database, and
-//! FTS5's `integrity-check` runs there. `fts` is copied with its text, so
-//! the check is the whole one. `tri` is copied contentless: the check then
-//! walks the index's structure (segments, pages, the term index, the
+//! Both are read from a copy of the live index ([`copy_of`]), so nothing
+//! here holds or writes the live one. `fts` is checked there by FTS5's
+//! `integrity-check`. `tri`'s shadow rows are copied on into a contentless
+//! table of the same DDL in a scratch database: the check there walks the index's structure (segments, pages, the term index, the
 //! doclist indexes) and tokenizes nothing, which for a `detail=none` table
 //! is what cost most of a verify. Its entries are compared with the
 //! rebuild's instead, document by document.
 use crate::error::Result;
+use rusqlite::backup::{Backup, StepResult};
 use rusqlite::types::ToSqlOutput;
 use rusqlite::{Connection, ErrorCode, OptionalExtension};
 use sha2::{Digest, Sha256};
@@ -45,17 +45,33 @@ pub fn scratch(path: &Path) -> Result<Connection> {
     Ok(conn)
 }
 
-/// The statement that made `table` in `index`, with no content of its own
-/// when `contentless`.
-fn ddl(index: &Connection, table: &str, contentless: bool) -> Result<String> {
+/// A copy, at the scratch `path`, of the database `index` reads: every
+/// page, by SQLite's online backup, within the caller's read transaction.
+/// Not a file copy: closing a second descriptor of the live file would drop
+/// every POSIX lock this process holds on it. Anything short of the whole
+/// database is an error.
+pub fn copy_of(index: &Connection, path: &Path) -> Result<Connection> {
+    let mut into = scratch(path)?;
+    let step = Backup::new(index, &mut into)?.step(-1)?;
+    match step == StepResult::Done {
+        true => Ok(into),
+        false => {
+            let why = format!("the index could not be copied: {step:?}");
+            Err(std::io::Error::other(why).into())
+        }
+    }
+}
+
+/// The statement that made `table` in `index`, with no content of its own.
+fn contentless_ddl(index: &Connection, table: &str) -> Result<String> {
     let sql: String = index.query_row(
         "SELECT sql FROM sqlite_schema WHERE name = ?1",
         [table],
         |r| r.get(0),
     )?;
-    match (contentless, sql.trim_end().strip_suffix(')')) {
-        (true, Some(open)) => Ok(format!("{open}, content = '')")),
-        (true, None) | (false, _) => Ok(sql),
+    match sql.trim_end().strip_suffix(')') {
+        Some(open) => Ok(format!("{open}, content = '')")),
+        None => Ok(sql),
     }
 }
 
@@ -77,24 +93,25 @@ fn copy(index: &Connection, into: &Connection, shadow: &str) -> rusqlite::Result
     Ok(())
 }
 
-/// FTS5's `integrity-check` of a copy of `table` in `into`: of the whole
-/// table, or `contentless` of its index alone. `Some` says what is damaged.
-pub fn checked(
-    index: &Connection,
-    into: &Connection,
-    table: &str,
-    contentless: bool,
-) -> Result<Option<String>> {
+/// FTS5's `integrity-check` of `table` in `conn`, a copy of the index.
+/// `Some` says what is damaged.
+pub fn checked(conn: &Connection, table: &str) -> Result<Option<String>> {
+    let check = format!("INSERT INTO {table}({table}) VALUES ('integrity-check')");
+    match conn.execute_batch(&check) {
+        Ok(()) => Ok(None),
+        Err(error) => damage(error).map(Some),
+    }
+}
+
+/// [`checked`] of the index of `table` alone, its shadow rows copied from
+/// `index` into a contentless table in `into`: nothing is tokenized.
+fn structure(index: &Connection, into: &Connection, table: &str) -> Result<Option<String>> {
     into.execute_batch(&format!(
         "DROP TABLE IF EXISTS {table}; {}",
-        ddl(index, table, contentless)?
+        contentless_ddl(index, table)?
     ))?;
-    let content = (!contentless).then_some("content");
     into.execute_batch("BEGIN")?;
-    for suffix in ["data", "idx", "docsize", "config"]
-        .into_iter()
-        .chain(content)
-    {
+    for suffix in ["data", "idx", "docsize", "config"] {
         if let Err(error) = copy(index, into, &format!("{table}_{suffix}")) {
             // A full disk has already rolled back by itself.
             if !into.is_autocommit() {
@@ -104,11 +121,7 @@ pub fn checked(
         }
     }
     into.execute_batch("COMMIT")?;
-    let check = format!("INSERT INTO {table}({table}) VALUES ('integrity-check')");
-    match into.execute_batch(&check) {
-        Ok(()) => Ok(None),
-        Err(error) => damage(error).map(Some),
-    }
+    checked(into, table)
 }
 
 /// A document's entries and size in `tri`.
@@ -231,7 +244,7 @@ fn first_difference(ours: &Entries, theirs: &Entries) -> Option<String> {
 /// Check the structure of the live `tri` (in `into`, a scratch database),
 /// then compare its entries with the rebuild's.
 pub fn trigram(index: &Connection, rebuilt: &Connection, into: &Connection) -> Result<Trigram> {
-    if let Some(damage) = checked(index, into, "tri", true)? {
+    if let Some(damage) = structure(index, into, "tri")? {
         return Ok(Trigram {
             difference: Some(damage),
             ..Trigram::default()

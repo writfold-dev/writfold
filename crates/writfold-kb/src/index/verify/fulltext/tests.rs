@@ -1,4 +1,4 @@
-use super::{checked, scratch, trigram};
+use super::{copy_of, scratch, structure, trigram};
 use crate::index::schema::DDL;
 use rusqlite::Connection;
 
@@ -56,10 +56,27 @@ fn a_full_disk_is_an_error_not_a_finding_or_a_pass() -> TestResult {
     let body = (0..4000).map(|n| format!("w{n} ")).collect::<String>();
     let ours = index(&body)?;
     into.execute_batch("PRAGMA max_page_count = 8")?;
-    let got = checked(&ours, &into, "tri", true);
+    let got = structure(&ours, &into, "tri");
     assert!(
         got.as_ref().is_err_and(|e| e.to_string().contains("full")),
         "{got:?}"
     );
+    Ok(())
+}
+
+/// A copy that cannot be finished is an error, and leaves no file.
+#[test]
+fn a_copy_cut_short_is_an_error() -> TestResult {
+    let dir = writfold_runtime::testdir::Dir::new("fulltext-copy")?;
+    let path = dir.path().join("copy.sqlite");
+    let body = (0..4000).map(|n| format!("w{n} ")).collect::<String>();
+    let whole = index(&body)?;
+    assert!(copy_of(&whole, &path).is_ok());
+    // The destination cannot grow past a few pages, as on a full disk.
+    let mut into = scratch(&path)?;
+    into.execute_batch("PRAGMA max_page_count = 4")?;
+    let step = rusqlite::backup::Backup::new(&whole, &mut into)?.step(-1);
+    assert!(step.is_err(), "{step:?}");
+    assert!(!path.exists());
     Ok(())
 }
