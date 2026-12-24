@@ -5,8 +5,8 @@
 //! Only the host makes [`Event::Mode`](crate::event::Event::Mode) and
 //! [`Event::AllowOpen`](crate::event::Event::AllowOpen), from the operator's
 //! keys, command and box, so no model, tool, child, project or message can
-//! switch. A switch answers no waiting request and stops no running call:
-//! a call keeps the mode it was judged in.
+//! switch. A switch answers no waiting request and stops no running call; a
+//! call that has not started is judged again in the mode it starts in.
 use super::Engine;
 use crate::event::{Command, Event, ModeShown, View};
 use writfold_core::native::approval::Mode;

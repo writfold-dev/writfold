@@ -185,20 +185,18 @@ impl Engine {
     /// What a dispatched call holds as it starts: it is judged again in the
     /// mode it starts in. One that now needs the operator's answer, or is
     /// refused, does not start.
-    pub(crate) fn at_start(&self, call: &Call, dispatched: &Allowed) -> Result<Allowed, String> {
+    pub(crate) fn at_start(&self, call: &Call) -> Result<Allowed, String> {
         let Some(held) = self.record(call) else {
-            return Ok(dispatched.clone());
+            return Err("not run: the call is no longer held".into());
         };
         let wants = self.wants(call)?;
-        let (_, permitted) = self.permitted(call, &wants);
+        let (musts, permitted) = self.permitted(call, &wants);
         match permitted.word {
             Decision::Pass => Ok(self.allowed_for(call, held.answered)),
             Decision::Ask => Err(
                 "not run: the mode changed before it started and it now needs the operator's approval; ask for it again".into(),
             ),
-            Decision::Deny => Err(
-                "not run: it was refused when it started, in the mode the session is in now".into(),
-            ),
+            Decision::Deny => Err(self.start_refusal(call, &musts, &permitted)),
         }
     }
 

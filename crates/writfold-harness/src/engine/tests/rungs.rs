@@ -4,7 +4,7 @@
 use super::ask::answer;
 use super::batch::{started, waits};
 use crate::engine::Engine;
-use crate::event::{Answer, Command, Event, Mode, View, Wanted};
+use crate::event::{Answer, Command, Event, Mode, Shown, View, Wanted, WorkPlace};
 use crate::id::{AgentId, CallId};
 use crate::site::{Site, Verdict};
 use crate::standings::Reach;
@@ -205,4 +205,65 @@ fn confirm_asks_only_for_a_command_that_may_write() {
         assert_eq!(asked(&out), asks, "{args}");
         assert_eq!(dispatched(&out), !asks, "{args}");
     }
+}
+
+/// Approve `gh api user` with the network for the session.
+fn approved(folders: Standing) -> Engine {
+    let mut engine = with(Standing::Ask, folders, Standing::Ask);
+    judged(&mut engine, run("gh api user", r#"{"network":true}"#));
+    engine.step(answer(&engine, 1, Answer::Session));
+    let mut out = engine.step(Event::ToolReturned {
+        call: CallId(1),
+        outcome: super::batch::ok("done"),
+    });
+    super::ask::pass_all(&mut engine, &mut out);
+    engine
+}
+
+/// An approval of the network answers the network, not a sign-in folder
+/// the same words also read, whatever a file holds of folders.
+#[test]
+fn a_network_approval_does_not_answer_a_sign_in_folder() {
+    let mut engine = approved(Standing::Held);
+    let mut call = run("gh api user", r#"{"network":true,"read":["~/.ssh"]}"#);
+    call.shows = vec![Shown {
+        path: "/h/.ssh".into(),
+        write: false,
+        signin: true,
+        place: WorkPlace {
+            holds_home: false,
+            holds_tree: false,
+            sign_in: true,
+            tool_root: false,
+            reserved: false,
+            unlooked: false,
+        },
+        repos: 0,
+    }];
+    let (_, out) = judged(&mut engine, call);
+    assert!(asked(&out) && !dispatched(&out), "{out:?}");
+}
+
+/// A rule's ask is not answered by an approval of the command's words.
+#[test]
+fn a_network_approval_does_not_answer_a_rule_that_asks() {
+    let mut engine = approved(Standing::Ask);
+    let call = run("gh api user", r#"{"network":true}"#);
+    let mut out = engine.step(Event::ModelCalls {
+        agent: MAIN,
+        calls: vec![call],
+    });
+    let mut rule = Verdict::deny("a rule asks", "");
+    rule.decision = writfold_core::guard::Decision::Ask;
+    rule.fix = None;
+    for (agent, site, consult, call) in waits(&out) {
+        out.extend(engine.step(Event::Verdict {
+            agent,
+            site,
+            consult,
+            call,
+            verdict: rule.clone(),
+        }));
+    }
+    assert!(asked(&out) && !dispatched(&out), "{out:?}");
 }

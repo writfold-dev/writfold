@@ -10,8 +10,8 @@ use crate::tool::{Call, Kind};
 use crate::turn::Phase;
 use crate::wants::{Act, At, Want, Wants};
 use writfold_core::guard::Decision;
-use writfold_core::native::approval::Mode;
 use writfold_core::native::approval::Standing;
+use writfold_core::native::approval::{self, Mode};
 use writfold_core::native::authority::{self, Effect, Far, Name, Permitted, Said, Scope, Word};
 
 /// An effect as the kernel reads it.
@@ -99,12 +99,25 @@ impl Engine {
         }
     }
 
-    /// A session approval answers what the call would be asked.
-    pub(super) fn grant(&mut self, agent: AgentId, pos: usize, call: &Call) {
-        let asks = self.asks_of(call);
+    /// A session approval by words answers only what it is held for: the
+    /// network, or the free run, which has the network; and the publish its
+    /// words name. Whether that is all the call would be asked is `permit`'s
+    /// word: what is left is asked.
+    pub(super) fn answered_by_words(&mut self, agent: AgentId, pos: usize, call: &Call) -> bool {
+        let outside = self.held_reach(call) == Some(approval::Reach::Outside);
+        let named = |effect: &Effect| match effect.act {
+            Act::Reach | Act::Fetch | Act::Publish | Act::Push => true,
+            Act::Run => outside && effect.at == At::Guarded,
+            _ => false,
+        };
+        let answers = self.asks_of(call).into_iter().filter(named).collect();
         if let Some(record) = self.record_at(agent, pos) {
-            record.answers = asks;
+            record.answers = answers;
         }
+        let Ok(wants) = self.wants(call) else {
+            return false;
+        };
+        self.permitted(call, &wants).1.word == Decision::Pass
     }
 
     fn record_at(&mut self, agent: AgentId, pos: usize) -> Option<&mut Held> {

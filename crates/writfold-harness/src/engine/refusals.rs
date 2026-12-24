@@ -6,7 +6,10 @@ use crate::standings::Reach;
 use crate::tool::Call;
 use crate::wants::{Act, Want, Wants};
 use writfold_core::guard::Decision;
-use writfold_core::native::{approval::Standing, authority::By};
+use writfold_core::native::{
+    approval::Standing,
+    authority::{By, Permitted},
+};
 
 impl Engine {
     /// The files that turn off the first of `reaches` that is off.
@@ -39,20 +42,20 @@ impl Engine {
             named.join(" and ")
         };
         let (reason, fix) = match permitted.refused {
-            _ if permitted.word == Decision::Pass => (String::new(), ""),
+            _ if permitted.word == Decision::Pass => (String::new(), String::new()),
             None => (
                 format!(
                     "{} needs the operator's approval",
                     words(&named(&permitted.asks))
                 ),
-                "",
+                String::new(),
             ),
             Some(refused) => {
                 let want = musts.get(refused.at)?;
                 self.refusal(call, want, refused.by, &words(std::slice::from_ref(want)))
             }
         };
-        let mut shown = Verdict::deny(&reason, fix);
+        let mut shown = Verdict::deny(&reason, &fix);
         shown.decision = permitted.word;
         shown.injected = verdict.injected.clone();
         if fix.is_empty() {
@@ -64,8 +67,42 @@ impl Engine {
         Some(shown)
     }
 
+    /// Why a call that passed is refused as it starts, and by whom.
+    pub(super) fn start_refusal(
+        &self,
+        call: &Call,
+        musts: &[Want],
+        permitted: &Permitted,
+    ) -> String {
+        let said = (permitted.refused.as_ref()).and_then(|refused| {
+            let want = musts.get(refused.at)?;
+            let words: Vec<&str> = (crate::standings::reaches_in(std::slice::from_ref(want)))
+                .iter()
+                .map(|reach| reach.words())
+                .collect();
+            Some(self.refusal(call, want, refused.by, &words.join(" and ")))
+        });
+        match said {
+            Some((reason, fix)) => format!("not run: {reason}; next: {fix}"),
+            None => "not run: it was refused when it started".to_owned(),
+        }
+    }
+
+    /// The line for a child that was started without the right.
+    fn not_given(&self, call: &Call, want: &Want, words: &str) -> (String, String) {
+        let what = (self.lacks(call.agent).into_iter())
+            .find(|(act, _)| *act == want.act)
+            .map_or(words, |(_, what)| what.trim_start_matches("the "));
+        (
+            format!("this agent holds no {what} grant: only the agent that started it can give it"),
+            format!(
+                "do without it, or say so in your report: your parent can run this itself or start a child with `{what}`"
+            ),
+        )
+    }
+
     /// Why `want` is refused, by who refused it, and the next step.
-    fn refusal(&self, call: &Call, want: &Want, by: By, words: &str) -> (String, &'static str) {
+    fn refusal(&self, call: &Call, want: &Want, by: By, words: &str) -> (String, String) {
         let reach = crate::standings::reach_of(want);
         match by {
             By::Reserved => (
@@ -73,18 +110,13 @@ impl Engine {
                     "{} is in a reserved place (.git, .writfold/), which no tool writes",
                     call.subject
                 ),
-                "name another path",
+                "name another path".into(),
             ),
             By::NoOperator => (
                 format!("{words} needs the operator's approval and there is no operator"),
-                "none without an operator",
+                "none without an operator".into(),
             ),
-            By::Parent => {
-                let what = (self.lacks(call.agent).into_iter())
-                    .find(|(act, _)| *act == want.act)
-                    .map_or(words, |(_, what)| what.trim_start_matches("the "));
-                (format!("this agent holds no {what} grant"), "do without it")
-            }
+            By::Parent => self.not_given(call, want, words),
             By::Rule(_) | By::OwnFile | By::Project | By::Mode(_) | By::Answer(_) | By::Nobody => {
                 // A command outside the sandbox is also refused by a `no` on
                 // what it could do there: say which, since nobody turned
@@ -100,7 +132,7 @@ impl Engine {
                             self.turned_off_by(&[other]),
                             other.words()
                         ),
-                        "run it contained, or do without it",
+                        "run it contained, or do without it".into(),
                     );
                 }
                 // Changing the work tree turned off bars a write beyond it too.
@@ -111,7 +143,7 @@ impl Engine {
                     .map_or(words, |reach| reach.words());
                 (
                     format!("{} turns off {words}", self.turned_off_by(&off)),
-                    "do without it; only that file can turn it on",
+                    "do without it; only that file can turn it on".into(),
                 )
             }
         }

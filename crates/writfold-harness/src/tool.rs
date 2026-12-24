@@ -270,8 +270,10 @@ pub trait Tool: Sync {
     /// host calls it once, when the model's call arrives; an `Err` is why
     /// the call cannot be read, and is its refusal.
     fn effects(&self, agent: AgentId, want: &Call, places: &dyn Places) -> Result<Wants, String>;
-    /// Run the call with what it was judged to hold. There is no default
-    /// and no other way in, so every tool has the permit in its hand.
+    /// Run the call with what it was judged to hold. There is no default,
+    /// so every tool has the permit in its hand. A dispatched call reaches
+    /// its tool only through [`perform`]; the host's own verbs call this
+    /// with [`Allowed::none`].
     /// `progress` receives output as it is produced; it is a view of the
     /// work, never the evidence.
     fn run(&self, call: &Call, allowed: &Allowed, progress: &mut dyn FnMut(&str)) -> Outcome;

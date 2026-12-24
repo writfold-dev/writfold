@@ -50,7 +50,7 @@ pub struct Driver {
     /// Calls the engine let go that have not run yet. A call runs in the
     /// next step, so what the screen is told of its start is out first
     /// (#871).
-    runs: VecDeque<(Call, Allowed)>,
+    runs: VecDeque<Call>,
     /// What an event applied beside running work asked for (`aside`).
     held: Vec<Command>,
     /// The last time sampled that the engine was not given.
@@ -131,8 +131,8 @@ impl Driver {
             self.carry_out(command, ports, &mut shown);
         }
         let stopped = matches!(self.queue.front(), Some(Event::Interrupt { .. }));
-        if !stopped && let Some((call, allowed)) = self.runs.pop_front() {
-            match engine.at_start(&call, &allowed) {
+        if !stopped && let Some(call) = self.runs.pop_front() {
+            match engine.at_start(&call) {
                 Ok(allowed) => self.run((&call, &allowed), engine, ports, aside),
                 Err(why) => self.push(Event::ToolReturned {
                     call: call.id,
@@ -280,8 +280,8 @@ impl Driver {
                 }
             }
             Command::Dispatch { permit } => {
-                let run = (permit.call().clone(), permit.allowed().clone());
-                self.runs.push_back(run);
+                // What it holds is read again as it starts.
+                self.runs.push_back(permit.call().clone());
             }
             Command::Cancel { call } if self.waits(&call) => {}
             Command::Cancel { call } => {
@@ -296,7 +296,7 @@ impl Driver {
     /// and has no intent on record.
     fn waits(&mut self, call: &Call) -> bool {
         let before = self.runs.len();
-        self.runs.retain(|(waiting, ..)| waiting.id != call.id);
+        self.runs.retain(|waiting| waiting.id != call.id);
         let waited = self.runs.len() < before;
         if waited {
             self.push(Event::ToolReturned {

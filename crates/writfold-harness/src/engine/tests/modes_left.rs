@@ -36,7 +36,7 @@ fn left_open(engine: &mut Engine, call: Wanted) -> Option<Result<Allowed, String
     let out = judged(engine, call, Verdict::pass());
     let permit = permit(&out)?;
     engine.step(Event::Mode(Mode::Confirm));
-    Some(engine.at_start(permit.call(), permit.allowed()))
+    Some(engine.at_start(permit.call()))
 }
 
 /// A call that has not started is judged again in the mode it starts in: it
@@ -125,7 +125,7 @@ fn a_childs_call_not_started_when_open_is_left_is_judged_again() {
     let permit = permit(&out).filter(|p| p.call().agent != AgentId::MAIN);
     assert!(permit.is_some(), "{out:?}");
     engine.step(Event::Mode(Mode::Confirm));
-    let now = permit.map(|p| engine.at_start(p.call(), p.allowed()));
+    let now = permit.map(|p| engine.at_start(p.call()));
     assert!(
         now.as_ref()
             .is_some_and(|n| n.as_ref().is_ok_and(|a| !a.free() && !a.open)),

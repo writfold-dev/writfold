@@ -14,15 +14,12 @@ use crate::did::Did;
 use crate::event::Count;
 use crate::standings::{Reach, Standings};
 use crate::turn::Phase;
+use crate::{event::Event, site::Verdict};
 use crate::{
     event::{Closure, Command, View},
     id::{Consult, RequestId},
     question::{Choice, Question},
     tool::{Call, Coverage, Kept, Kind, Status},
-};
-use crate::{
-    event::{Event, Mode},
-    site::Verdict,
 };
 use writfold_core::native::asked;
 
@@ -302,11 +299,10 @@ impl Engine {
         {
             return Some(fault);
         }
-        // In open the command runs with no sandbox and may write `.git`.
-        if call.kind == crate::tool::Kind::Shell
-            && self.mode() != Mode::Open
-            && crate::standings::commits_by_hand(&call.subject)
-        {
+        // With the free run the command has no sandbox and may write `.git`.
+        let contained =
+            call.kind == crate::tool::Kind::Shell && !self.allowed_for(call, false).free();
+        if contained && crate::standings::commits_by_hand(&call.subject) {
             return Some(Verdict::deny(
                 "a contained command cannot write `.git`: a commit is made by the `commit` tool",
                 "use the commit tool",
@@ -315,10 +311,7 @@ impl Engine {
         if call.kind == crate::tool::Kind::Worktree {
             return self.worktree_needed(call, verdict);
         }
-        if call.kind == crate::tool::Kind::Shell
-            && self.mode() != Mode::Open
-            && crate::standings::adds_a_worktree(&call.subject)
-        {
+        if contained && crate::standings::adds_a_worktree(&call.subject) {
             return Some(Verdict::deny(
                 "a contained command cannot write `.git`: a worktree is made by the `worktree` tool",
                 "use the worktree tool",

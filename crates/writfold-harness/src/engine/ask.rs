@@ -98,8 +98,7 @@ impl Engine {
             return;
         }
         // An approval of something else meets nothing owed.
-        if owed.is_none() && self.covered(&held) {
-            self.grant(agent, pos, &held);
+        if owed.is_none() && self.covered(&held) && self.answered_by_words(agent, pos, &held) {
             out.push(Command::Show(View::Notice {
                 agent,
                 text: format!("call {} is covered by a session approval", call.0),
@@ -242,7 +241,7 @@ impl Engine {
         {
             held.answered = allowed;
             if allowed {
-                held.answers = std::mem::take(&mut held.asked);
+                held.answers.append(&mut held.asked);
             }
         }
         self.settle_call(open.agent, pos, open.consult, allowed, out);
