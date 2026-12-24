@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1036" height="410" viewBox="0 0 1036 410" role="img" aria-label="Idle, on a light terminal">
+<title>Idle, on a light terminal</title>
+<rect width="1036" height="410" rx="10" fill="#FDFBF6"/>
+<g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="14" fill="#1D2320">
+<path d="M18 139.0h1000" stroke="#D8D3C7"/>
+<path d="M18 183.0h1000" stroke="#D8D3C7"/>
+<path d="M18 205.0h17M85 205.0H1018" stroke="#D8D3C7"/>
+<path d="M18 315.0h17M110 315.0H1018" stroke="#D8D3C7"/>
+<text y="33" xml:space="preserve"><tspan x="18.0" fill="#D97757">●</tspan><tspan x="26.4" fill="#1D2320"> The default in config.rs is 5 ms where the documentation says 5 s. I made it a duration with its unit and</tspan></text>
+<text y="55" xml:space="preserve"><tspan x="18.0" fill="#1D2320">  changed the one test that relied on it.</tspan></text>
+<text y="99" xml:space="preserve"><tspan x="18.0" fill="#918D84">✻ Worked for 1m 42s · 9 calls · 2 files edited · ↓ 4.1k tokens</tspan></text>
+<text y="165" xml:space="preserve"><tspan x="18.0" fill="#D97757">❯</tspan><tspan x="26.4" fill="#1D2320"> █</tspan></text>
+<text x="43.2" y="209" fill="#918D84" font-style="italic">today</text>
+<text y="231" xml:space="preserve"><tspan x="18.0" fill="#66625B">╭─</tspan><tspan x="43.2" fill="#1D2320">~/src/harbor</tspan><tspan x="144.0" fill="#66625B"> · </tspan><tspan x="169.2" fill="#918D84">fix/timeout-default</tspan><tspan x="328.8" fill="#66625B"> · </tspan><tspan x="354.0" fill="#918D84">2 changed</tspan><tspan x="891.6" fill="#66625B">s-20261224-a41c</tspan></text>
+<text y="253" xml:space="preserve"><tspan x="18.0" fill="#66625B">│  </tspan><tspan x="43.2" fill="#918D84">auto · asks beyond the work tree</tspan><tspan x="312.0" fill="#66625B"> · </tspan><tspan x="337.2" fill="#D97757">gpt-6.3-astra</tspan><tspan x="446.4" fill="#66625B"> · </tspan><tspan x="471.6" fill="#918D84">effort medium</tspan><tspan x="580.8" fill="#66625B"> · </tspan><tspan x="606.0" fill="#918D84">Using ChatGPT plan</tspan><tspan x="757.2" fill="#66625B"> · </tspan><tspan x="782.4" fill="#918D84">ctx 18%</tspan><tspan x="841.2" fill="#66625B"> · </tspan><tspan x="866.4" fill="#918D84">weekly 38% left</tspan></text>
+<text y="275" xml:space="preserve"><tspan x="18.0" fill="#66625B">╰─ </tspan><tspan x="43.2" fill="#D97757">» </tspan><tspan x="60.0" fill="#D97757">idle</tspan><tspan x="93.6" fill="#918D84"> · esc esc rewind</tspan><tspan x="236.4" fill="#918D84"> · ctrl+o output</tspan><tspan x="370.8" fill="#918D84"> · ctrl+c clear, twice to exit</tspan><tspan x="622.8" fill="#918D84"> · shift+tab mode</tspan></text>
+<text x="43.2" y="319" fill="#918D84" font-style="italic">proposed</text>
+<text y="341" xml:space="preserve"><tspan x="34.8" fill="#918D84">~/src/</tspan><tspan x="85.2" fill="#1D2320" font-weight="700">harbor</tspan><tspan x="396.0" fill="#5DBB74">auto</tspan><tspan x="471.6" fill="#918D84">asks beyond the work tree</tspan><tspan x="740.4" fill="#918D84">weekly   </tspan><tspan x="816.0" fill="#1D2320">  38%</tspan><tspan x="858.0" fill="#918D84"> left</tspan><tspan x="925.2" fill="#E8B98A">▰▰▰▰</tspan><tspan x="958.8" fill="#66625B">▱▱▱▱▱▱</tspan></text>
+<text y="363" xml:space="preserve"><tspan x="18.0" fill="#1D2320">  fix/timeout-default</tspan><tspan x="194.4" fill="#918D84">  2 changed</tspan><tspan x="396.0" fill="#1D2320" font-weight="700">gpt-6.3-astra</tspan><tspan x="505.2" fill="#1D2320">  medium                    </tspan><tspan x="740.4" fill="#918D84">context  </tspan><tspan x="816.0" fill="#1D2320">  74%</tspan><tspan x="858.0" fill="#918D84"> left</tspan><tspan x="925.2" fill="#E8B98A">▰▰▰▰▰▰▰</tspan><tspan x="984.0" fill="#66625B">▱▱▱</tspan></text>
+<text y="385" xml:space="preserve"><tspan x="18.0" fill="#1D2320">  esc esc</tspan><tspan x="93.6" fill="#918D84"> rewind</tspan><tspan x="152.4" fill="#1D2320">   shift+tab</tspan><tspan x="253.2" fill="#918D84"> mode</tspan><tspan x="295.2" fill="#1D2320">   ctrl+o</tspan><tspan x="370.8" fill="#918D84"> output</tspan><tspan x="740.4" fill="#918D84">Using ChatGPT plan</tspan></text>
+</g>
+</svg>
