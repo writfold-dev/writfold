@@ -81,9 +81,8 @@ fn a_child_without_write_cannot_leave_a_command_running_that_writes() {
     while !outside.consults.is_empty() {
         answer(&mut engine, &mut outside);
     }
-    let child = (engine.agents().into_iter())
-        .find(|agent| *agent != AgentId::MAIN)
-        .expect("a child");
+    let child = engine.agents()[1];
+    assert_ne!(child, AgentId::MAIN);
     let writes = left_running(
         &mut engine,
         &mut outside,
