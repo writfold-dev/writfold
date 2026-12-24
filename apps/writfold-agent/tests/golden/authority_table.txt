@@ -262,6 +262,15 @@ project no     | confirm: refused (committing is turned off for this session) | 
 a child        | confirm: refused (Commit is not granted to this agent) | auto: refused (Commit is not granted to this agent) | flow: refused (Commit is not granted to this agent) | open: refused (Commit is not granted to this agent)
 no operator    | confirm: refused (committing needs the operator's approval and there is no) | auto: refused (committing needs the operator's approval and there is no) | flow: no such session | open: no such session
 
+== worktree
+nothing said   | confirm: asks | auto: asks | flow: asks | open: held
+operator held  | confirm: asks | auto: asks | flow: asks | open: held
+operator ask   | confirm: asks | auto: asks | flow: asks | open: held
+operator off   | confirm: refused (a new worktree is turned off for this session) | auto: refused (a new worktree is turned off for this session) | flow: refused (a new worktree is turned off for this session) | open: refused (a new worktree is turned off for this session)
+project no     | confirm: refused (a new worktree is turned off for this session) | auto: refused (a new worktree is turned off for this session) | flow: refused (a new worktree is turned off for this session) | open: refused (a new worktree is turned off for this session)
+a child        | confirm: refused (Write is not granted to this agent) | auto: refused (Write is not granted to this agent) | flow: refused (Write is not granted to this agent) | open: refused (Write is not granted to this agent)
+no operator    | confirm: refused (a new worktree needs the operator's approval and there) | auto: refused (a new worktree needs the operator's approval and there) | flow: no such session | open: no such session
+
 == deliver
 nothing said   | confirm: asks | auto: asks | flow: asks | open: held
 operator held  | confirm: held | auto: held | flow: held | open: held

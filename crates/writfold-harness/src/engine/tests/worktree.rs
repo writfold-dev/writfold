@@ -7,7 +7,7 @@ use crate::event::{Answer, Command, Event, NewTree, PlannedCommit, View, Wanted,
 use crate::id::{AgentId, CallId, RequestId};
 use crate::standings::Standings;
 use crate::tool::Kind;
-use writfold_core::native::approval::Standing;
+use writfold_core::native::approval::{Mode, Standing};
 
 const MAIN: AgentId = AgentId::MAIN;
 const MADE: &str = "/w/repo-topic";
@@ -143,6 +143,19 @@ fn one_yes_makes_the_worktree_and_a_work_folder() {
     // Every worktree is asked, the next one too.
     let again = judged(&mut engine, MAIN, planned(FREE, None));
     assert!(boxed(&again).is_some());
+}
+
+#[test]
+fn open_asks_nothing_and_still_makes_the_work_folder() {
+    let mut engine = engine(Standing::Held);
+    engine.step(Event::AllowOpen { keep: false });
+    engine.step(Event::Mode(Mode::Open));
+    assert_eq!(engine.mode(), Mode::Open);
+    let out = judged(&mut engine, MAIN, planned(FREE, None));
+    assert!(boxed(&out).is_none(), "{out:?}");
+    assert!(dispatched(&out), "{out:?}");
+    returns(&mut engine, &out);
+    assert_eq!(engine.work_folders(), [MADE]);
 }
 
 #[test]

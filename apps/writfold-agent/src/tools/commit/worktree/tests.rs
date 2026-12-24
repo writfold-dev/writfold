@@ -130,6 +130,11 @@ fn the_worktree_is_made_at_the_base_and_no_hook_runs() -> TestResult {
     let on = fixture.git(&new, &["symbolic-ref", "--short", "HEAD"])?;
     assert_eq!(on, "topic");
     assert_eq!(std::fs::read_to_string(new.join("a"))?, "one\n");
+    // The index is from a later second than the checkout, so no status has
+    // to read the files again (#1368).
+    use std::os::unix::fs::MetadataExt as _;
+    let index = repo.join(".git/worktrees/repo-topic/index").metadata()?;
+    assert!(index.mtime() > new.join("a").metadata()?.mtime());
     Ok(())
 }
 

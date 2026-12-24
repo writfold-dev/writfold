@@ -547,9 +547,11 @@ The box shows the repository, the branch, the base, the path and the hooks that
 will not run. It starts on No and has no answer for the session: every worktree
 is asked. A yes makes the worktree and makes the new folder a work folder, so
 `read`, `edit`, `run` and `commit` work in it by full paths with no further
-question about the folder. The host runs `git worktree add` as you, with no
+question about the folder. In `open` mode nothing is asked, and a
+`git worktree add` typed into `run` is not refused. The host runs `git worktree add` as you, with no
 hook and no file system monitor, and nothing else of Git. It removes no
-worktree and fetches nothing.
+worktree and fetches nothing. A second later it refreshes the new tree's
+index once, so that a status there does not read every file again.
 
 No box is shown, and nothing is made, when:
 

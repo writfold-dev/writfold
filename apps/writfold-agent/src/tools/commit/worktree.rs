@@ -219,12 +219,14 @@ impl Worktree {
         if !said.ok {
             return Err(format!("git worktree add failed: {}", said.err));
         }
-        self.result(
-            &program.at(Path::new(&made.path), self.bound),
-            shown,
-            branch,
-            base,
-        )
+        let mut new = program.at(Path::new(&made.path), self.bound);
+        let refreshed = refresh(&mut new)?;
+        let mut done = self.result(&new, shown, branch, base)?;
+        if !refreshed {
+            done.text
+                .push_str("\nits index was not refreshed: the first git status there does it");
+        }
+        Ok(done)
     }
 
     /// Read the new folder back: it is complete only when it is on the new
@@ -266,6 +268,18 @@ impl Worktree {
             },
         })
     }
+}
+
+/// Refresh the new tree's index once, in a later second than the checkout.
+/// An index written in the same second as its files holds them as unsure,
+/// and every status that may not write it reads them all again (#1368). Only
+/// ever in a tree this tool made.
+fn refresh(git: &mut Git) -> Result<bool, String> {
+    git.silence()?;
+    let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH);
+    let into = now.map_or(0, |now| u64::from(now.subsec_millis()));
+    std::thread::sleep(Duration::from_millis(1010_u64.saturating_sub(into)));
+    Ok(git.run(&["update-index", "-q", "--refresh"])?.ok)
 }
 
 /// The new folder `named`: one that does not exist, beside the repository at

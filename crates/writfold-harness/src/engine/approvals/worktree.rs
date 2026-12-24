@@ -11,7 +11,7 @@ use crate::{
 };
 use writfold_core::guard::Decision;
 use writfold_core::native::{
-    approval::{self, Answer, Standing},
+    approval::{self, Answer, Mode, Standing},
     grants::Effect,
 };
 
@@ -68,6 +68,8 @@ impl Engine {
         }
         match verdict.decision {
             Decision::Ask => None,
+            // Open asks nothing: choosing it was the operator's yes.
+            Decision::Pass | Decision::Deny if self.mode() == Mode::Open => None,
             Decision::Pass | Decision::Deny => Some(said(
                 verdict,
                 Decision::Ask,
