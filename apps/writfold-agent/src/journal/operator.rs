@@ -52,6 +52,8 @@ pub(super) fn operator(key: &str, v: &Value) -> Result<Option<Event>, String> {
         "mode" => Event::Mode(match v.as_str() {
             Some("auto") => writfold_harness::event::Mode::Auto,
             Some("confirm") => writfold_harness::event::Mode::Confirm,
+            Some("flow") => writfold_harness::event::Mode::Flow,
+            Some("open") => writfold_harness::event::Mode::Open,
             other => return Err(format!("unknown mode {other:?}")),
         }),
         "revoke" => Event::Revoke {
