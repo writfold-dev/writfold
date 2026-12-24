@@ -204,7 +204,10 @@ pub fn against_rebuild(
     let place = Place::of(repo)?;
     let taken_here = match held {
         Some(_) => None,
-        None => super::building(&place, "verify")?,
+        None => match super::building(&place, "verify", &|| false)? {
+            super::Building::Go(held) => held,
+            super::Building::Ready => None,
+        },
     };
     if taken_here.is_some() {
         place.sweep();

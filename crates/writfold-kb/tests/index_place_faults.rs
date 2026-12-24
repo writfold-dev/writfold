@@ -168,11 +168,13 @@ fn a_sweep_goes_by_locks_and_takes_no_file_that_has_an_owner() -> TestResult {
 }
 
 /// One builder at a time: a command that needs a build waits for the
-/// process that is building, then uses what that one built.
+/// process that is building, and uses what that one built as soon as the
+/// pointer names it.
 #[test]
 fn a_second_builder_waits_and_uses_what_the_first_built() -> TestResult {
     let (w, file, place) = built()?;
-    let Wait::Held(held) = lock::acquire(&place.build_lock(), "build", Duration::ZERO)? else {
+    let Wait::Held(held) = lock::acquire(&place.build_lock(), "build", Duration::ZERO, &|| false)?
+    else {
         return Err("the build lock is free".into());
     };
     let temporary = rebuilt(&place, &file)?;
@@ -188,8 +190,10 @@ fn a_second_builder_waits_and_uses_what_the_first_built() -> TestResult {
             "the waiter built beside the builder"
         );
         let new = place.install(None, &temporary)?;
-        drop(held);
+        // The index is there: the waiter answers while the lock is still
+        // held, and does not queue behind whoever builds next.
         let (text, exit) = waiter.join().map_err(|_| "the waiter panicked")??;
+        drop(held);
         Ok((text, exit, new))
     })?;
     assert_eq!(exit, 0, "{text}");
@@ -241,7 +245,8 @@ fn a_wait_for_the_builder_is_bounded_and_names_it() -> TestResult {
         Ok(String::from_utf8_lossy(&output.stdout).into_owned())
     };
     {
-        let Wait::Held(_held) = lock::acquire(&place.build_lock(), "rebuild", Duration::ZERO)?
+        let Wait::Held(_held) =
+            lock::acquire(&place.build_lock(), "rebuild", Duration::ZERO, &|| false)?
         else {
             return Err("the build lock is free".into());
         };

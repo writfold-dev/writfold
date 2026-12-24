@@ -64,14 +64,23 @@ fn build_wait() -> Duration {
         .map_or(BUILD_WAIT, Duration::from_millis)
 }
 
+/// What a wait for the build lock ended with.
+pub(crate) enum Building {
+    /// The lock; `None` on a file system without locks, where the build
+    /// goes on without one and sweeps nothing.
+    Go(Option<lock::Held>),
+    /// The holder put an index in place meanwhile: look again.
+    Ready,
+}
+
 /// The build lock of `place` for `what`, or the refusal that names who
-/// holds it. `None`: this file system has no locks, and the build goes on
-/// without one, sweeping nothing.
-pub(crate) fn building(place: &Place, what: &str) -> Result<Option<lock::Held>> {
+/// holds it. `ready` ends the wait early ([`lock::acquire`]).
+pub(crate) fn building(place: &Place, what: &str, ready: &dyn Fn() -> bool) -> Result<Building> {
     let wait = build_wait();
-    match lock::acquire(&place.build_lock(), what, wait)? {
-        lock::Wait::Held(held) if held.sure => Ok(Some(held)),
-        lock::Wait::Held(_) => Ok(None),
+    match lock::acquire(&place.build_lock(), what, wait, ready)? {
+        lock::Wait::Held(held) if held.sure => Ok(Building::Go(Some(held))),
+        lock::Wait::Held(_) => Ok(Building::Go(None)),
+        lock::Wait::Ready => Ok(Building::Ready),
         lock::Wait::Busy(holder) => Err(KbError::Refused(format!(
             "another process is building the index: {holder}, and {} s of waiting did not see \
              the end. Run the command again; it uses the index once that one is done",
@@ -165,8 +174,20 @@ fn attempt(
             Stored::Build => {}
         }
     }
-    // One process builds; the others wait and use what it built.
-    let held = building(place, if force { "rebuild" } else { "build" })?;
+    // One process builds; the others wait, and use what it built as soon
+    // as the pointer names it.
+    let seen = place.current();
+    let there = || {
+        !force
+            && place
+                .current()
+                .is_some_and(|now| Some(&now) != seen.as_ref())
+    };
+    let held = match building(place, if force { "rebuild" } else { "build" }, &there)? {
+        Building::Go(held) => held,
+        // A new observation, and the index the pointer names now.
+        Building::Ready => return Ok(None),
+    };
     if let Some(held) = &held {
         // Whoever held the lock before may have built what this one needs.
         if held.waited {

@@ -27,6 +27,9 @@ pub struct Held {
 
 pub enum Wait {
     Held(Held),
+    /// The wait is over without the lock: what the caller waited for is
+    /// there (the holder put an index in place).
+    Ready,
     /// Not free within the bound: who holds it, as `pid N (WHAT, S s)`.
     Busy(String),
     /// The lock file cannot be written here (a read-only directory): this
@@ -57,8 +60,15 @@ fn holder(file: &mut File) -> String {
 }
 
 /// Take the lock at `path` for `what` (`build`, `rebuild`, `verify`),
-/// waiting up to `wait` for another holder.
-pub fn acquire(path: &Path, what: &str, wait: Duration) -> std::io::Result<Wait> {
+/// waiting up to `wait` for another holder. `ready` is asked while it
+/// waits: a caller that only needs what the holder is making stops
+/// waiting when that is there, and does not queue behind the next holder.
+pub fn acquire(
+    path: &Path,
+    what: &str,
+    wait: Duration,
+    ready: &dyn Fn() -> bool,
+) -> std::io::Result<Wait> {
     let opened = OpenOptions::new()
         .create(true)
         .truncate(false)
@@ -83,6 +93,7 @@ pub fn acquire(path: &Path, what: &str, wait: Duration) -> std::io::Result<Wait>
     let sure = loop {
         match file.try_lock() {
             Ok(()) => break true,
+            Err(TryLockError::WouldBlock) if ready() => return Ok(Wait::Ready),
             Err(TryLockError::WouldBlock) if Instant::now() < deadline => {
                 waited = true;
                 std::thread::sleep(pause);
