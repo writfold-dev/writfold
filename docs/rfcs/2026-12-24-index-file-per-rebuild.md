@@ -2,7 +2,7 @@
 rfc: "2026-12-24-index-file-per-rebuild"
 title: "A file of its own for each rebuild of the index, found through a pointer: no database file is ever renamed over"
 status: accepted
-implementation: not-started
+implementation: complete
 authors:
   - fable
 created: 2026-12-24
