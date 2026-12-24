@@ -1043,6 +1043,246 @@ before = "pub fn search_saw(_found: Found, _recorded: bool, _whole: bool) -> boo
 after = "pub fn search_saw(_found: Found, _recorded: bool, _whole: bool) -> bool {\n    _recorded"
 
 [[mutant]]
+name = "authority-reserved-is-guarded"
+file = "crates/writfold-core/src/native/authority.rs"
+before = "Far::Reserved => 5,"
+after = "Far::Reserved => 4,"
+
+[[mutant]]
+name = "authority-run-writes-reserved"
+file = "crates/writfold-core/src/native/authority.rs"
+before = "(Act::Write | Act::Run, At::Reserved) => Far::Reserved,"
+after = "(Act::Write, At::Reserved) => Far::Reserved,"
+
+[[mutant]]
+name = "authority-acts-share-a-number"
+file = "crates/writfold-core/src/native/authority.rs"
+before = "Act::Ask => 15,"
+after = "Act::Ask => 14,"
+
+[[mutant]]
+name = "authority-network-is-run"
+file = "crates/writfold-core/src/native/authority.rs"
+before = "grants::Effect::Network => Act::Reach,"
+after = "grants::Effect::Network => Act::Run,"
+
+[[mutant]]
+name = "authority-word-no"
+file = "crates/writfold-core/src/native/authority.rs"
+before = "    pub fn word(&self) -> Word {\n        self.word\n"
+after = "    pub fn word(&self) -> Word {\n        Word::No\n"
+
+[[mutant]]
+name = "authority-by-nobody"
+file = "crates/writfold-core/src/native/authority.rs"
+before = "    pub fn by(&self) -> By {\n        self.by\n"
+after = "    pub fn by(&self) -> By {\n        By::Nobody\n"
+
+[[mutant]]
+name = "authority-file-holds-guarded"
+file = "crates/writfold-core/src/native/authority.rs"
+before = "Word::Hold => clip(scope, Far::Beyond),"
+after = "Word::Hold => scope,"
+
+[[mutant]]
+name = "authority-project-holds"
+file = "crates/writfold-core/src/native/authority.rs"
+before = "Word::Hold => None,"
+after = "Word::Hold => Some(Said {\n            word,\n            by: By::Project,\n            scope,\n        }),"
+
+[[mutant]]
+name = "authority-rule-never-denies"
+file = "crates/writfold-core/src/native/authority.rs"
+before = "word: if deny { Word::No } else { Word::Ask },"
+after = "word: Word::Ask,"
+
+[[mutant]]
+name = "authority-reserved-covers-guarded"
+file = "crates/writfold-core/src/native/authority.rs"
+before = "scope: across(None, Far::Reserved, Far::Reserved),"
+after = "scope: across(None, Far::Guarded, Far::Reserved),"
+
+[[mutant]]
+name = "authority-open-stops-at-beyond"
+file = "crates/writfold-core/src/native/authority.rs"
+before = "Mode::Open => Far::Guarded,"
+after = "Mode::Open => Far::Beyond,"
+
+[[mutant]]
+name = "authority-flow-stops-at-change"
+file = "crates/writfold-core/src/native/authority.rs"
+before = "Mode::Flow => Far::Commit,"
+after = "Mode::Flow => Far::Change,"
+
+[[mutant]]
+name = "authority-confirm-asks-beyond"
+file = "crates/writfold-core/src/native/authority.rs"
+before = "scope: across(None, Far::Change, Far::Commit),"
+after = "scope: across(None, Far::Change, Far::Beyond),"
+
+[[mutant]]
+name = "authority-answer-every-act"
+file = "crates/writfold-core/src/native/authority/answer.rs"
+before = "act: Some(effect.act),"
+after = "act: None,"
+
+[[mutant]]
+name = "authority-answer-every-rung"
+file = "crates/writfold-core/src/native/authority/answer.rs"
+before = "lo: reach,"
+after = "lo: Far::Within,"
+
+[[mutant]]
+name = "authority-answer-any-call"
+file = "crates/writfold-core/src/native/authority/answer.rs"
+before = "None => (effect.name.len(), Some(effect.call)),"
+after = "None => (effect.name.len(), None),"
+
+[[mutant]]
+name = "authority-session-holds-guarded"
+file = "crates/writfold-core/src/native/authority/answer.rs"
+before = "if rank(reach) > rank(Far::Beyond) {"
+after = "if rank(reach) > rank(Far::Reserved) {"
+
+[[mutant]]
+name = "authority-answer-drops-the-name"
+file = "crates/writfold-core/src/native/authority/answer.rs"
+before = "out.push(words[index]);\n        index += 1;"
+after = "index += 1;"
+
+[[mutant]]
+name = "authority-answer-any-target"
+file = "crates/writfold-core/src/native/authority/answer.rs"
+before = "if words.is_empty() {"
+after = "if !words.is_empty() {"
+
+[[mutant]]
+name = "authority-child-lacks-less"
+file = "crates/writfold-core/src/native/authority.rs"
+before = "scope: across(Some(lacks[index]), Far::Within, Far::Reserved),"
+after = "scope: across(Some(lacks[index]), Far::Within, Far::Commit),"
+
+[[mutant]]
+name = "authority-parent-holds"
+file = "crates/writfold-core/src/native/authority.rs"
+before = "word: Word::No,\n            by: By::Parent,\n            scope: across(Some(lacks[index])"
+after = "word: Word::Hold,\n            by: By::Parent,\n            scope: across(Some(lacks[index])"
+
+[[mutant]]
+name = "authority-call-covers-others"
+file = "crates/writfold-core/src/native/authority/decide.rs"
+before = "Some(call) => call == effect.call,"
+after = "Some(call) => call != effect.call,"
+
+[[mutant]]
+name = "authority-answer-over-no"
+file = "crates/writfold-core/src/native/authority/decide.rs"
+before = "By::Mode(Mode::Open)) => 3,"
+after = "By::Mode(Mode::Open)) => 5,"
+
+[[mutant]]
+name = "authority-open-yields"
+file = "crates/writfold-core/src/native/authority/decide.rs"
+before = "By::Mode(Mode::Open)) => 3,"
+after = "By::Mode(Mode::Open)) => 1,"
+
+[[mutant]]
+name = "authority-decide-ignores-nobody"
+file = "crates/writfold-core/src/native/authority/decide.rs"
+before = "settled(found, present, may_ask)"
+after = "settled(found, true, may_ask)"
+
+[[mutant]]
+name = "authority-would-that-asks-is-dropped"
+file = "crates/writfold-core/src/native/authority/decide.rs"
+before = "Decision::Ask => {}"
+after = "Decision::Ask => dropped.push(named),"
+
+[[mutant]]
+name = "authority-must-passes"
+file = "crates/writfold-core/src/native/authority/decide.rs"
+before = "word = combine(word, decided.word);"
+after = "word = combine(word, Decision::Pass);"
+
+[[mutant]]
+name = "authority-empty-words-cover"
+file = "crates/writfold-core/src/native/authority/decide.rs"
+before = "if words.is_empty() || words.len() > name.len() {"
+after = "if words.len() > name.len() {"
+
+[[mutant]]
+name = "authority-ask-passes"
+file = "crates/writfold-core/src/native/authority/decide.rs"
+before = "Word::Ask => Decision::Ask,"
+after = "Word::Ask => Decision::Pass,"
+
+[[mutant]]
+name = "authority-last-of-equals"
+file = "crates/writfold-core/src/native/authority/decide.rs"
+before = "if strong > best.strong {"
+after = "if strong >= best.strong {"
+
+[[mutant]]
+name = "authority-child-asks"
+file = "crates/writfold-core/src/native/authority/decide.rs"
+before = "Decision::Ask if !may_ask => Decided {"
+after = "Decision::Ask if may_ask => Decided {"
+
+[[mutant]]
+name = "authority-but-covers-listed"
+file = "crates/writfold-core/src/native/authority/decide.rs"
+before = "none = false;"
+after = "none = true;"
+
+[[mutant]]
+name = "authority-decide-ignores-bars"
+file = "crates/writfold-core/src/native/authority/decide.rs"
+before = "let found = barred(said, effect, strongest(said, effect));"
+after = "let found = strongest(said, effect);"
+
+[[mutant]]
+name = "authority-would-ignores-bars"
+file = "crates/writfold-core/src/native/authority/decide.rs"
+before = "let found = barred(said, &would[at], strongest(said, &would[at]));"
+after = "let found = strongest(said, &would[at]);"
+
+[[mutant]]
+name = "authority-barred-asks"
+file = "crates/writfold-core/src/native/authority/decide.rs"
+before = "word: Decision::Deny,\n            by,"
+after = "word: Decision::Ask,\n            by,"
+
+[[mutant]]
+name = "authority-free-run-stops-at-beyond"
+file = "crates/writfold-core/src/native/authority/free.rs"
+before = "rank(Far::Guarded)"
+after = "rank(Far::Beyond)"
+
+[[mutant]]
+name = "authority-might-misses-the-call"
+file = "crates/writfold-core/src/native/authority/free.rs"
+before = "Some(of) => of == call,"
+after = "Some(of) => of != call,"
+
+[[mutant]]
+name = "authority-implies-reserved"
+file = "crates/writfold-core/src/native/authority/free.rs"
+before = "(Act::Write, At::Guarded),"
+after = "(Act::Write, At::Reserved),"
+
+[[mutant]]
+name = "authority-implies-nothing"
+file = "crates/writfold-core/src/native/authority/free.rs"
+before = "found = true;"
+after = "found = false;"
+
+[[mutant]]
+name = "authority-a-hold-bars"
+file = "crates/writfold-core/src/native/authority/free.rs"
+before = "let no = matches!(one.word, Word::No);"
+after = "let no = matches!(one.word, Word::Hold);"
+
+[[mutant]]
 name = "web-project-widens"
 file = "crates/writfold-core/src/native/web.rs"
 before = "Some(held) => in_operator && held,"

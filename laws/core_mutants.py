@@ -166,8 +166,10 @@ CORE_MUTANTS = (
                '  | _ => some ⟨w, .project, s⟩', ("Calculus.Authority.guarded_needs_answer_or_open", "Calculus.Authority.made_hold", "Calculus.Authority.project_only_narrows",)),
     CoreMutant('authority-law-child-lacks-less', "Authority.lean", 'lacks.map (fun a => ⟨.no, .parent, across (some a) .within .reserved⟩)',
                'lacks.map (fun a => ⟨.no, .parent, across (some a) .within .commit⟩)', ("Calculus.Authority.child_free_needs_all", "Calculus.Authority.lacking_is_denied", "Calculus.Authority.attenuate_is_within")),
+    # open_refuses_only_by_no stays true under this one: only its proof breaks.
     CoreMutant('authority-law-free-run-unbarred', "Authority.lean", '| some b => ⟨.deny, b⟩',
                '| some _ => d', ("Calculus.Authority.held_names_its_grant", "Calculus.Authority.found_word", "Calculus.Authority.open_refuses_only_by_no")),
+    # open_refuses_only_by_no and held_names_its_grant stay true under this one: only their proofs break.
     CoreMutant('authority-law-bar-only-a-pass', "Authority.lean", 'if d.word ≠ .deny ∧ freeRun',
                'if d.word = .pass ∧ freeRun', ("Calculus.Authority.held_names_its_grant", "Calculus.Authority.found_word", "Calculus.Authority.open_refuses_only_by_no")),
     CoreMutant('authority-law-reserved-implied', "Authority.lean", '[At.tree, .beyond, .guarded].map fun t => (a, t)',
