@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1036" height="344" viewBox="0 0 1036 344" role="img" aria-label="One place for news: Ctrl+C, a copy, work owed or uncertain calls, an update, the way of paying. Today a copy and Ctrl+C take the front of the last row and push the keys to the right.">
+<title>One place for news: Ctrl+C, a copy, work owed or uncertain calls, an update, the way of paying. Today a copy and Ctrl+C take the front of the last row and push the keys to the right.</title>
+<rect width="1036" height="344" rx="10" fill="#1A1917"/>
+<g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="14" fill="#E8E4DA">
+<path d="M18 29.0h17M203 29.0H1018" stroke="#3B3935"/>
+<path d="M18 73.0h17M228 73.0H1018" stroke="#3B3935"/>
+<path d="M18 117.0h17M144 117.0H1018" stroke="#3B3935"/>
+<path d="M18 161.0h17M304 161.0H1018" stroke="#3B3935"/>
+<path d="M18 205.0h17M77 205.0H1018" stroke="#3B3935"/>
+<path d="M18 249.0h17M194 249.0H1018" stroke="#3B3935"/>
+<path d="M18 293.0h17M178 293.0H1018" stroke="#3B3935"/>
+<text x="43.2" y="33" fill="#918D84" font-style="italic">ctrl+c pressed once</text>
+<text y="55" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  esc esc</tspan><tspan x="93.6" fill="#918D84"> rewind</tspan><tspan x="152.4" fill="#E8E4DA">   shift+tab</tspan><tspan x="253.2" fill="#918D84"> mode</tspan><tspan x="295.2" fill="#E8E4DA">   ctrl+o</tspan><tspan x="370.8" fill="#918D84"> output</tspan><tspan x="429.6" fill="#E8E4DA">                                     ctrl+c</tspan><tspan x="790.8" fill="#D97757"> again to exit</tspan></text>
+<text x="43.2" y="77" fill="#918D84" font-style="italic">a selection was copied</text>
+<text y="99" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  esc esc</tspan><tspan x="93.6" fill="#918D84"> rewind</tspan><tspan x="152.4" fill="#E8E4DA">   shift+tab</tspan><tspan x="253.2" fill="#918D84"> mode</tspan><tspan x="295.2" fill="#E8E4DA">   ctrl+o</tspan><tspan x="370.8" fill="#918D84"> output</tspan><tspan x="740.4" fill="#5DBB74">✓ copied 3 lines</tspan></text>
+<text x="43.2" y="121" fill="#918D84" font-style="italic">work is owed</text>
+<text y="143" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  esc esc</tspan><tspan x="93.6" fill="#918D84"> rewind</tspan><tspan x="152.4" fill="#E8E4DA">   shift+tab</tspan><tspan x="253.2" fill="#918D84"> mode</tspan><tspan x="295.2" fill="#E8E4DA">   ctrl+o</tspan><tspan x="370.8" fill="#918D84"> output</tspan><tspan x="740.4" fill="#E5B454">! work is owed</tspan><tspan x="858.0" fill="#918D84">  /status</tspan></text>
+<text x="43.2" y="165" fill="#918D84" font-style="italic">calls whose effect is not known</text>
+<text y="187" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  esc esc</tspan><tspan x="93.6" fill="#918D84"> rewind</tspan><tspan x="152.4" fill="#E8E4DA">   shift+tab</tspan><tspan x="253.2" fill="#918D84"> mode</tspan><tspan x="295.2" fill="#E8E4DA">   ctrl+o</tspan><tspan x="370.8" fill="#918D84"> output</tspan><tspan x="740.4" fill="#E5B454">! 2 uncertain calls</tspan><tspan x="900.0" fill="#918D84">  /status</tspan></text>
+<text x="43.2" y="209" fill="#918D84" font-style="italic">both</text>
+<text y="231" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  esc esc</tspan><tspan x="93.6" fill="#918D84"> rewind</tspan><tspan x="152.4" fill="#E8E4DA">   shift+tab</tspan><tspan x="253.2" fill="#918D84"> mode</tspan><tspan x="295.2" fill="#E8E4DA">   ctrl+o</tspan><tspan x="370.8" fill="#918D84"> output</tspan><tspan x="740.4" fill="#E5B454">! work owed, 2 uncertain</tspan></text>
+<text x="43.2" y="253" fill="#918D84" font-style="italic">an update is ready</text>
+<text y="275" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  esc esc</tspan><tspan x="93.6" fill="#918D84"> rewind</tspan><tspan x="152.4" fill="#E8E4DA">   shift+tab</tspan><tspan x="253.2" fill="#918D84"> mode</tspan><tspan x="295.2" fill="#E8E4DA">   ctrl+o</tspan><tspan x="370.8" fill="#918D84"> output</tspan><tspan x="740.4" fill="#A9B4F4">◆ restart to update</tspan><tspan x="900.0" fill="#918D84"> to 0.6.1</tspan></text>
+<text x="43.2" y="297" fill="#918D84" font-style="italic">nothing of these</text>
+<text y="319" xml:space="preserve"><tspan x="18.0" fill="#E8E4DA">  esc esc</tspan><tspan x="93.6" fill="#918D84"> rewind</tspan><tspan x="152.4" fill="#E8E4DA">   shift+tab</tspan><tspan x="253.2" fill="#918D84"> mode</tspan><tspan x="295.2" fill="#E8E4DA">   ctrl+o</tspan><tspan x="370.8" fill="#918D84"> output</tspan><tspan x="740.4" fill="#918D84">Using ChatGPT plan</tspan></text>
+</g>
+</svg>
