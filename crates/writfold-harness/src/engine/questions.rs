@@ -174,6 +174,7 @@ impl Engine {
                 out.push(Command::Show(View::CallOutput { call, chunk }));
             }
             Event::Loaded { skill, text } => self.operator_loaded(skill, text, out),
+            Event::Work(ask) => self.work_asked(ask, out),
             Event::Settled { text } => out.push(Command::Show(View::Notice {
                 agent: crate::id::AgentId::MAIN,
                 text,

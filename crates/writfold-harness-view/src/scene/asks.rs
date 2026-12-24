@@ -116,6 +116,8 @@ impl Scene {
                 self.asks.retain(|row| row.request != *request);
                 self.answered(*request, answer.as_ref());
             }
+            View::Approvals { held } => self.approvals.clone_from(held),
+            View::Work { folders } => self.work.clone_from(folders),
             View::MailQueued { .. }
             | View::Waiting { .. }
             | View::GivenBack { .. }
@@ -145,7 +147,6 @@ impl Scene {
             | View::TurnEnded { .. }
             | View::Owes { .. }
             | View::Mode { .. }
-            | View::Approvals { .. }
             | View::Rewound { .. }
             | View::Compacted { .. } => {}
         }

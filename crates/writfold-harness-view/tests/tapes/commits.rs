@@ -17,6 +17,7 @@ fn committing() -> Vec<Step> {
         subject: subject.into(),
         args: format!("{{\"message\":{message:?}}}"),
         commit: Some(Box::new(writfold_harness::event::PlannedCommit {
+            folder: None,
             branch: Some("fix/timeout-default".into()),
             fresh: None,
             parent: Some("4f2a91c0d1".into()),

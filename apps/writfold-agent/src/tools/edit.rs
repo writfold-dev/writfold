@@ -32,6 +32,8 @@ pub struct Edit {
     pub tree: PathBuf,
     /// Where each child works (#526).
     pub trees: crate::trees::Trees,
+    /// The work folders (#1293).
+    pub work: crate::work::Folders,
     /// The KB's root: reserved, like `.git` and `.writfold/`.
     pub kb: PathBuf,
     pub seen: Seen,
@@ -81,8 +83,23 @@ fn publish(file: &Path, bytes: &[u8], was: &[u8]) -> Result<(), String> {
 }
 
 impl Edit {
+    /// What `subject` is judged in: the work folder it names a path in,
+    /// else the agent's tree.
+    fn root_of(&self, call: &Call, subject: &str) -> Result<PathBuf, String> {
+        match self.work.named(subject) {
+            Some(folder) => Ok(folder),
+            None => self.trees.root(call.agent, &self.tree),
+        }
+    }
+
+    /// In a work folder a reserved place is judged over the whole path
+    /// too, so no choice of folder moves it (#1293).
+    fn kept_in_folder(&self, subject: &str, file: &std::path::Path, kb: &std::path::Path) -> bool {
+        self.work.named(subject).is_some() && crate::work::reserved(file, &self.tree, kb)
+    }
+
     fn file(&self, call: &Call, subject: &str) -> Result<PathBuf, String> {
-        let root = self.trees.root(call.agent, &self.tree)?;
+        let root = self.root_of(call, subject)?;
         let file =
             std::fs::canonicalize(root.join(subject)).map_err(|why| format!("{subject}: {why}"))?;
         let tree = std::fs::canonicalize(&root).map_err(|why| why.to_string())?;
@@ -93,7 +110,7 @@ impl Edit {
         let own_kb = self.trees.kb_for(call.agent, &self.tree, &self.kb);
         let kb = std::fs::canonicalize(&own_kb).unwrap_or(own_kb);
         // What the kernel would call this write once made.
-        if violates(true, landed(inside, &tree, &kb)) {
+        if violates(true, landed(inside, &tree, &kb)) || self.kept_in_folder(subject, &file, &kb) {
             return Err(format!(
                 "refused: {subject} is in a reserved place (.git, .writfold/ or the KB) that no tool writes; policy and KB records change through `kb` verbs or a person"
             ));

@@ -6,6 +6,8 @@ use writfold_core::native::commit::Place;
 /// it to the proved `native::commit::admit`.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct PlannedCommit {
+    /// The work folder it commits in; `None` for the work tree (#1293).
+    pub folder: Option<String>,
     /// The branch the commit lands on, the new one when one is asked for;
     /// `None` on a detached `HEAD`.
     pub branch: Option<String>,

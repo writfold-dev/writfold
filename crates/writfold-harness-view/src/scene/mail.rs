@@ -49,6 +49,20 @@ impl Scene {
         self.push(fresh);
     }
 
+    /// What the operator told a child stays readable in the main
+    /// transcript (#985): the child's first words.
+    fn told_child(&mut self, to: AgentId, name: &str, text: &str) {
+        if to == AgentId::MAIN {
+            return;
+        }
+        let words = text.split_whitespace().collect::<Vec<_>>();
+        let first: Vec<&str> = words.iter().take(8).copied().collect();
+        let more = if words.len() > 8 { "…" } else { "" };
+        let row = format!("✉ to {name}: {}{more}", first.join(" "));
+        let row = crate::decide::escape(&row);
+        self.push(block(AgentId::MAIN, BlockKind::Notice, row, false));
+    }
+
     /// Apply one of the mail views.
     pub(super) fn mail(&mut self, view: &View) {
         match view {
@@ -58,13 +72,8 @@ impl Scene {
                 let head =
                     format!("Mail({who} → {name}) · queued: delivered with {name}'s next request");
                 self.mail_block(*to, head, text);
-                if *from == Sender::Operator && *to != AgentId::MAIN {
-                    let words = text.split_whitespace().collect::<Vec<_>>();
-                    let first: Vec<&str> = words.iter().take(8).copied().collect();
-                    let more = if words.len() > 8 { "…" } else { "" };
-                    let row = format!("✉ to {name}: {}{more}", first.join(" "));
-                    let row = crate::decide::escape(&row);
-                    self.push(block(AgentId::MAIN, BlockKind::Notice, row, false));
+                if *from == Sender::Operator {
+                    self.told_child(*to, &name, text);
                 }
             }
             View::MailDelivered { from, to, .. } => {
@@ -126,6 +135,7 @@ impl Scene {
             | View::Mode { .. }
             | View::Closed { .. }
             | View::Approvals { .. }
+            | View::Work { .. }
             | View::Rewound { .. }
             | View::Compacted { .. } => {}
         }

@@ -166,7 +166,9 @@ impl Engine {
                     detail.asks = self.why_asked(&held);
                     detail.once = self.why_once(&held);
                     detail.offered = self.offered(&held);
+                    (detail.work, detail.work_repos) = self.work_offer(&held);
                     detail.shown = self.already_shown(&held);
+                    self.worked_already(&held, &mut detail.instead);
                 }
                 detail.owed = owed;
                 detail
@@ -215,6 +217,7 @@ impl Engine {
             self.remember(&open.call, words, out);
         }
         if folders && allowed && !owed {
+            self.keep_work(&open.call, out);
             self.keep(&open.call, out);
         }
         if answer == Answer::Once {
