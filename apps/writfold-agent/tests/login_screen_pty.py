@@ -154,6 +154,8 @@ tmux('new-session', '-d', '-x', '110', '-y', '40', '-c', KB, 'sh', '-c',
 time.sleep(1.2)
 
 tmux('send-keys', 'BTab')
+time.sleep(0.6)
+tmux('send-keys', 'BTab')
 wait_for('confirm')
 login()
 wait_for('OpenAI ● environment key')

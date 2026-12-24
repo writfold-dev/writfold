@@ -162,6 +162,8 @@ def allow(word):
 
 wait_status('auto')
 tmux('send-keys', 'BTab')
+time.sleep(0.6)
+tmux('send-keys', 'BTab')
 wait_status('confirm')
 tmux('send-keys', '-l', 'raise the limit')
 tmux('send-keys', 'Enter')

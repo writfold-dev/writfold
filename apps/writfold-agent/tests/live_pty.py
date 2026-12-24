@@ -121,7 +121,7 @@ def told(request):
 
 start('one')
 wait_for('Instructions(1 file)')
-wait_for('│  gpt-6.3-astra · auto')
+wait_for('│  auto · asks beyond the work tree · gpt-6.3-astra')
 wait_for(f'╭─ {KB} · fix/limit · 1 changed')
 print('ok   the status box names the folder, the branch and the changes')
 put(f'{KB}/AGENTS.md', 'In this project a plover is a slow test.\n')
