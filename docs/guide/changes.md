@@ -8,6 +8,17 @@ This page is for someone pinned to one release who wants to upgrade on purpose. 
 
 A line marked **fix** changed an answer that was wrong; anything depending on the old answer was depending on the fault.
 
+## v0.6.0-dev.90.2
+
+- A hook that does not get to read the index says so, and names the command
+  that looks. While another process was writing it, session start left out the
+  brief, the stale citations and the named records without a word, and the
+  prompt lookup said `the KB has nothing for:` about names it had not looked
+  up. Such silence or answer was not evidence that there was nothing: run
+  `writfold kb stale --cached` or `writfold kb find NAME` where it mattered.
+  Session start also no longer waits for the current run and the plan after the
+  brief found the index busy, which could pass the hook's own timeout.
+
 ## v0.6.0-dev.90.1
 
 A small release for KBs that are large or that many agents share. A rebuild can no longer damage the index, `kb stale` and `kb index verify` are much faster, and one agent's check no longer holds up the others. Nothing else changes against v0.6.0-dev.90.

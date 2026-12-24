@@ -254,8 +254,15 @@ fn state(ws: &Workspace) -> Result<PathBuf, String> {
         .ok_or_else(|| "the KB is not under Git; drafts need its Git directory".into())
 }
 
-/// One verb's text, if it answered (exit 0 or 2).
-fn verb(ws: &Workspace, cwd: &Path, now: i64, verb: Verb, budget: usize) -> Option<String> {
+/// One verb's text: `None` when it gave another answer than exit 0 or 2,
+/// an error when it did not run (a busy index among them).
+fn verb(
+    ws: &Workspace,
+    cwd: &Path,
+    now: i64,
+    verb: Verb,
+    budget: usize,
+) -> crate::error::Result<Option<String>> {
     let request = Request {
         verb,
         kb: Some(ws.root.clone()),
@@ -267,10 +274,8 @@ fn verb(ws: &Workspace, cwd: &Path, now: i64, verb: Verb, budget: usize) -> Opti
         probe: crate::write::no_probe,
         contain: Default::default(),
     };
-    crate::run(&request)
-        .ok()
-        .filter(|output| matches!(output.exit, 0 | 2))
-        .map(|output| output.text)
+    let output = crate::run(&request)?;
+    Ok(matches!(output.exit, 0 | 2).then_some(output.text))
 }
 
 /// [`verb`] with a deadline (#69): `Err(())` when it has not answered in
@@ -283,7 +288,7 @@ fn verb_within(
     now: i64,
     (verb, budget): (Verb, usize),
     deadline: std::time::Duration,
-) -> Result<Option<String>, ()> {
+) -> Result<crate::error::Result<Option<String>>, ()> {
     let (ws, cwd) = (ws.clone(), cwd.to_path_buf());
     let (send, answer) = std::sync::mpsc::channel();
     std::thread::spawn(move || {

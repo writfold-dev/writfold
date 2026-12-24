@@ -37,6 +37,8 @@
 //! brief is not sent twice, but the exact step and its owed gates are the
 //! part a summary is most likely to blur.
 use super::{HookOutput, inbox, named, position, remote, state, verb, verb_within};
+use crate::error::KbError;
+use crate::index::busy;
 use crate::plan::PlanVerb;
 use crate::workspace::Workspace;
 use crate::{Verb, runs};
@@ -187,7 +189,7 @@ fn plan_block(ws: &Workspace, cwd: &Path, now: i64, run: &str, header: &str) -> 
         run: Some(run.to_owned()),
         repo: None,
     });
-    let text = verb(ws, cwd, now, status, PLAN_BUDGET)?;
+    let text = verb(ws, cwd, now, status, PLAN_BUDGET).ok()??;
     position::block(&text, run, header)
 }
 
@@ -281,8 +283,13 @@ fn startup_parts(
         }
         return trimmed(parts);
     };
-    if let Some(found) = brief {
-        parts.push((Part::Brief, format!("Writfold KB brief (`writfold kb brief`). Rows end in their source; a ! flag marks a row whose source is not fresh.\n{found}")));
+    // A busy index keeps every verb here out: each would wait as long again,
+    // past the hook's own timeout, so the run and its plan are not asked.
+    let busy = matches!(brief, Err(KbError::Busy(_)));
+    match brief {
+        Ok(Some(found)) => parts.push((Part::Brief, format!("Writfold KB brief (`writfold kb brief`). Rows end in their source; a ! flag marks a row whose source is not fresh.\n{found}"))),
+        Err(error @ KbError::Busy(_)) => parts.push((Part::Brief, unread_brief(&error, current))),
+        Ok(None) | Err(_) => {}
     }
     if let Some(block) = named::block(ws, cwd, current) {
         parts.push((Part::Named, block));
@@ -306,11 +313,11 @@ fn startup_parts(
     if !lines.is_empty() {
         parts.push((Part::Stale, lines.concat()));
     }
-    if let Some(run) = current {
+    if let Some(run) = current.filter(|_| !busy) {
         let resume = Verb::Packet {
             run: Some(run.to_owned()),
         };
-        if let Some(found) = verb(ws, cwd, now, resume, RESUME_BUDGET) {
+        if let Ok(Some(found)) = verb(ws, cwd, now, resume, RESUME_BUDGET) {
             parts.push((
                 Part::Run,
                 format!("\nCurrent run (`writfold kb resume --packet`):\n{found}"),
@@ -325,6 +332,18 @@ fn startup_parts(
         parts = with_inbox(parts, &ws.root, local);
     }
     trimmed(parts)
+}
+
+/// The line in place of a brief a busy index kept out.
+fn unread_brief(error: &KbError, run: Option<&str>) -> String {
+    let (what, also) = match run {
+        Some(_) => ("brief, current run and plan", " and `writfold kb resume`"),
+        None => ("brief", ""),
+    };
+    format!(
+        "Writfold KB {what}: not read, {}: `writfold kb brief`{also} to look\n",
+        busy::why(error)
+    )
 }
 
 /// Without a brief the first part must not open with a blank line.
@@ -350,30 +369,43 @@ fn deadline() -> std::time::Duration {
 /// index holds: this machine's cached verdicts, or a committed check
 /// receipt's where that is newer and usable, as the gates see them
 /// ([`crate::stale::effective`], #35). `None` when all are fresh or never
-/// checked, or there is no index file (a KB outside Git). Starts no checker.
+/// checked, or there is no index file (a KB outside Git). An index that is
+/// busy or cannot be read is one line saying so. Starts no checker.
 pub fn stale_line(ws: &Workspace, now: i64) -> Option<String> {
     let file = crate::index::index_file(ws.repo.as_ref()?).ok()?;
     if !file.is_file() {
         return None;
     }
-    let conn = crate::index::busy::peek(&file)?;
+    busy::peek(&file)
+        .map_err(KbError::from)
+        .and_then(|conn| counted(ws, &conn, now))
+        .unwrap_or_else(|error| {
+            Some(format!(
+                "\nCitations: not looked at, {}: `writfold kb stale --cached` to look\n",
+                busy::why(&error)
+            ))
+        })
+}
+
+fn counted(
+    ws: &Workspace,
+    conn: &rusqlite::Connection,
+    now: i64,
+) -> Result<Option<String>, KbError> {
     let mut paths: Vec<String> = conn
-        .prepare("SELECT DISTINCT path FROM citations WHERE illustrative = 0 ORDER BY path")
-        .ok()?
-        .query_map([], |r| r.get(0))
-        .ok()?
-        .collect::<rusqlite::Result<_>>()
-        .ok()?;
+        .prepare("SELECT DISTINCT path FROM citations WHERE illustrative = 0 ORDER BY path")?
+        .query_map([], |r| r.get(0))?
+        .collect::<rusqlite::Result<_>>()?;
     paths.dedup();
     let view = crate::stale::effective::View::load(&ws.root);
     if let Some(first) = view.faults.first() {
-        return Some(format!("\nCitations: could not be read: {first}\n"));
+        return Ok(Some(format!("\nCitations: could not be read: {first}\n")));
     }
     let mut tally: std::collections::BTreeMap<String, i64> = std::collections::BTreeMap::new();
     let mut recorded = 0usize;
     for path in &paths {
-        for cite in crate::stale::effective::cites(&conn, path).ok()? {
-            if let Some(shown) = view.shown(&conn, now, &cite).ok()?
+        for cite in crate::stale::effective::cites(conn, path)? {
+            if let Some(shown) = view.shown(conn, now, &cite)?
                 && shown.verdict != "fresh"
             {
                 recorded += usize::from(shown.recorded.is_some());
@@ -383,7 +415,7 @@ pub fn stale_line(ws: &Workspace, now: i64) -> Option<String> {
     }
     let mut counts: Vec<(String, i64)> = tally.into_iter().collect();
     if counts.is_empty() {
-        return None;
+        return Ok(None);
     }
     counts.sort_by_key(|(verdict, _)| (crate::verbs::stale::severity(verdict), verdict.clone()));
     let said: Vec<String> = counts
@@ -394,9 +426,9 @@ pub fn stale_line(ws: &Workspace, now: i64) -> Option<String> {
         })
         .collect();
     let from = (recorded > 0).then(|| format!(" ({recorded} read from committed check receipts)"));
-    Some(format!(
+    Ok(Some(format!(
         "\nCitations: {}{} as of the last `writfold kb stale`\n",
         said.join(", "),
         from.unwrap_or_default()
-    ))
+    )))
 }
