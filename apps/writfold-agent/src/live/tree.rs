@@ -12,8 +12,9 @@ use std::{
 };
 use writfold_harness::{
     event::{Tree, View},
-    id::CallId,
+    id::{AgentId, CallId},
 };
+use writfold_runtime::git::host;
 
 /// How long Git may take before the tree is said not to be counted.
 const LIMIT: Duration = Duration::from_secs(2);
@@ -73,29 +74,34 @@ impl Watch {
 }
 
 fn read_on(asked: &Receiver<()>, cwd: &Path, seen: &Sender<Vec<View>>) {
+    let mut told = false;
     while asked.recv().is_ok() {
         // Every question so far has the one answer.
         while asked.try_recv().is_ok() {}
-        let tree = read(command(cwd), LIMIT);
-        if seen.send(vec![View::Tree(tree)]).is_err() {
+        let tree = command(cwd).map_or(Tree::Unknown, |git| read(git, LIMIT));
+        let mut views = vec![View::Tree(tree)];
+        if let Some(text) = host::refused(cwd).filter(|_| !std::mem::replace(&mut told, true)) {
+            let agent = AgentId::MAIN;
+            views.push(View::Notice { agent, text });
+        }
+        if seen.send(views).is_err() {
             return;
         }
     }
 }
 
-fn command(cwd: &Path) -> Command {
-    let mut git = Command::new("git");
+pub(crate) fn command(cwd: &Path) -> Result<Command, String> {
+    let mut git = host::command(cwd)?;
     // A repository's own configuration must not name a program to start.
     git.args(["--no-pager", "--no-optional-locks"])
-        .args(["-c", "core.fsmonitor=false", "-C"])
-        .arg(cwd)
+        .args(["-c", "core.fsmonitor=false"])
         .args(["status", "--porcelain=v2", "--branch", "-z"])
         .arg("--untracked-files=normal");
-    git
+    Ok(git)
 }
 
 /// What `git` says within `limit`; past it, the process is ended.
-fn read(mut git: Command, limit: Duration) -> Tree {
+pub(crate) fn read(mut git: Command, limit: Duration) -> Tree {
     let spawned = git
         .stdin(Stdio::null())
         .stdout(Stdio::piped())

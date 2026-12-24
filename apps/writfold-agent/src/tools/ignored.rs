@@ -21,9 +21,8 @@ fn top(tree: &Path) -> Option<&Path> {
 }
 
 /// Git in `tree`, with `args`.
-fn git(tree: &Path, args: &[&str]) -> Command {
-    let mut git = Command::new("git");
-    git.arg("-C").arg(tree);
+fn git(tree: &Path, args: &[&str]) -> Option<Command> {
+    let mut git = writfold_runtime::git::host::command(tree).ok()?;
     if let Some(top) = top(tree) {
         git.arg("--work-tree").arg(top);
     }
@@ -46,7 +45,7 @@ fn git(tree: &Path, args: &[&str]) -> Command {
         git.env_remove(name);
     }
     git.env("GIT_NO_LAZY_FETCH", "1");
-    git
+    Some(git)
 }
 
 /// What `git` prints given `input`, when it exits with a code of `good`
@@ -107,7 +106,7 @@ pub fn rows(tree: &Path, give_up: &dyn Fn() -> bool) -> Option<Vec<Vec<u8>>> {
             "--exclude-standard",
             "--directory",
         ],
-    );
+    )?;
     let said = answer(ask, Vec::new(), &[0], give_up)?;
     Some(names(&said).map(<[u8]>::to_vec).collect())
 }
@@ -164,7 +163,7 @@ pub fn folders(tree: &Path, kb: &Path) -> Option<BTreeSet<PathBuf>> {
     let matched = if listed.is_empty() {
         Vec::new()
     } else {
-        let ask = git(tree, &["check-ignore", "-z", "--stdin"]);
+        let ask = git(tree, &["check-ignore", "-z", "--stdin"])?;
         // It exits 1 when no path matched.
         answer(ask, input, &[0, 1], &give_up)?
     };

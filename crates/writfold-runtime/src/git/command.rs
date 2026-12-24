@@ -11,11 +11,20 @@ pub fn commands_built() -> u64 {
     BUILT.load(Ordering::Relaxed)
 }
 
+/// Refuse a repository a contained command could have made ([`super::host`]).
+pub(super) fn allowed(git_dir: &Path, work_tree: Option<&Path>) -> Result<(), GitError> {
+    match super::host::allows(git_dir, work_tree) {
+        true => Ok(()),
+        false => Err(GitError::UnsupportedProfile(super::host::MADE_SINCE)),
+    }
+}
+
 /// Shared closed-command environment. Never inherits credentials or Git config.
 pub(super) fn command(
     executable: &GitExecutable<'_>,
     directory: &Path,
 ) -> Result<Command, GitError> {
+    allowed(directory, None)?;
     let mut command = Command::new(executable.path()?);
     BUILT.fetch_add(1, Ordering::Relaxed);
     command.env_clear().current_dir(directory);
@@ -48,6 +57,8 @@ pub(super) fn command(
         "gc.auto=0",
         "core.pager=cat",
         "diff.external=",
+        // A submodule's `.git` is a file in the tree: never run Git inside one.
+        "diff.ignoreSubmodules=dirty",
         "protocol.allow=never",
         "core.attributesFile=/dev/null",
         "core.fsync=loose-object,reference",

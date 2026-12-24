@@ -11,7 +11,6 @@ use super::pinned_at;
 use std::collections::BTreeMap;
 use std::os::unix::fs::MetadataExt;
 use std::path::{Path, PathBuf};
-use std::process::Command;
 use std::sync::{
     Arc, Mutex,
     atomic::{AtomicU64, Ordering},
@@ -65,9 +64,8 @@ pub struct Pins {
 }
 
 fn dirs(tree: &Path) -> Option<Dirs> {
-    let out = Command::new("git")
-        .arg("-C")
-        .arg(tree)
+    let out = writfold_runtime::git::host::command(tree)
+        .ok()?
         .args(["rev-parse", "--absolute-git-dir", "--git-common-dir"])
         .output()
         .ok()

@@ -28,7 +28,6 @@ use super::retain::{Retained, agent_of, call_of};
 pub use bound::form;
 pub use pins::Pins;
 use std::path::{Path, PathBuf};
-use std::process::Command;
 use writfold_core::extent::Lines;
 use writfold_core::native::receipt::{Cover, cover};
 use writfold_harness::event::left_of;
@@ -52,11 +51,10 @@ pub struct Read {
 /// so only a file the commit holds at these bytes is pinned to it.
 pub(crate) fn pinned_at(tree: &Path, path: &str) -> String {
     let git = |args: &[&str]| {
-        Command::new("git")
-            .arg("--no-optional-locks")
-            .arg("--literal-pathspecs")
-            .arg("-C")
-            .arg(tree)
+        writfold_runtime::git::host::command(tree)
+            .ok()?
+            .args(["--no-optional-locks", "--literal-pathspecs"])
+            .args(["-c", "core.fsmonitor=false"])
             .args(args)
             .output()
             .ok()

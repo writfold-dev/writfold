@@ -25,6 +25,8 @@ mod edge;
 mod editor;
 mod faults;
 mod full;
+#[cfg(test)]
+mod host_git;
 mod inline;
 mod instructions;
 mod journal;

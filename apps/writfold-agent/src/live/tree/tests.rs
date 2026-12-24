@@ -97,7 +97,8 @@ fn the_repositorys_configuration_starts_no_program() -> std::io::Result<()> {
     let hook = format!("touch '{}'; false", mark.display());
     git(&["config", "core.fsmonitor", &hook])?;
     std::fs::write(dir.join("new"), "x")?;
-    assert_eq!(read(command(&dir), LIMIT), tree(1, 0, 0));
+    let git = command(&dir).map_err(std::io::Error::other)?;
+    assert_eq!(read(git, LIMIT), tree(1, 0, 0));
     assert!(!mark.exists());
     Ok(())
 }
