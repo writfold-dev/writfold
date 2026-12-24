@@ -100,6 +100,11 @@ three bytes.
 their order and their `match:` lines are those of a plain search: every
 file tested with `holds` on its ID, its title and its body.
 
+**Law 6 (a refresh is a rebuild).** After a refresh, `tri` holds for every
+file the words a rebuild gives it, with the same sizes and totals. It
+rests on the words given at a delete being the words given at the insert:
+the same function applied to the same stored text.
+
 **Not claimed.** That our trigrams are FTS5's. For ASCII text they are the
 same set, and a test says so; for other text they are not, and need not
 be.
@@ -160,14 +165,12 @@ is handled as today: the command refreshes the index first, or says
 
 ```sql
 CREATE VIRTUAL TABLE tri USING fts5(grams, tokenize = 'ascii', detail = none,
-                                    content = '', contentless_delete = 1);
+                                    content = '');
 CREATE TABLE names(row INTEGER PRIMARY KEY, id TEXT NOT NULL, title TEXT,
                    path TEXT NOT NULL);
 ```
 
 `row` is the rowid of the file in `fts` and in `tri`.
-`contentless_delete` lets a row be removed by its rowid alone; the bundled
-SQLite (3.50.2) has it.
 
 **Build** (`index/build.rs`): for each file, `grams::words(&[id, title,
 body])` gives the different trigrams as words of six hex digits, in the
@@ -182,7 +185,38 @@ quoted word, joined by `AND`. The candidates' IDs and titles are read from
 the tiers, the order and the cut are as now. The typo tier and the rows of
 `ranked` and `nearest` read `names`.
 
-**Delete** (`schema::DELETE_FILE`): by rowid, in `tri` and in `names`.
+**Delete** (`schema::DELETE_FILE`): `tri` keeps no text, so FTS5 has to be
+told which words to remove. The refresh reads the file's stored ID and
+title (`names`) and body (`fts_content`), computes their words with
+`grams::words` and gives them to FTS5's `'delete'` command:
+
+```sql
+INSERT INTO tri(tri, rowid, grams) VALUES ('delete', ?1, ?2);
+```
+
+before the row of `fts` is removed; then the row of `names`. For the
+largest file the command takes 0.03 CPU seconds, and the pass over the old
+text is the same work as the insert's.
+
+Not `contentless_delete = 1`, which the prototype used and which removes a
+row by its rowid alone. With it the bundled SQLite (3.50.2) does not take
+the removed row out of the table's totals record, so after a refresh the
+record differs from a rebuild's and `index verify` reports `check
+trigram-index [differs]`. With the `'delete'` command the totals are those
+of a rebuild (both shown by a unit test against the bundled SQLite).
+
+The command trusts the words it is given: a word left out stays in the
+index for that rowid. So:
+
+- **the trigram function is part of the format.** A change to `grams`
+  changes `SCHEMA`, and a test pins the words of a fixed text;
+- the words come from the text stored in the same index, which the same
+  transaction wrote with them;
+- a word left behind names a rowid that `names` no longer holds. `find`
+  reads `names` for every candidate, and a candidate without a row there
+  is damage (`SQLITE_CORRUPT`, which rebuilds), not a missing row of the
+  answer; `index verify` finds it as an entry of a document a rebuild does
+  not have.
 
 **Memory.** `grams` keeps one bit for each of the 2^24 byte triples, 2 MiB
 for each thread that builds, cleared after each file by the list of the
@@ -261,6 +295,10 @@ with #1231 and #1234), glibc builds on a loaded host:
 | `find`, a miss, pages of the index read | 26,634 (with #1231, #1234) | 20,827 |
 | `index verify`, prose-like KB | 43 CPU s | 39 |
 
+The prototype removes a row with `contentless_delete = 1`; the two refresh
+figures do not hold the pass over the old text that the delete by words
+adds, and are to be measured again on the finished change.
+
 53 questions on each KB, with three files of hard Unicode added, gave the
 same bytes as the released logic: hits, misses, typos, two words, a text
 inside an ID, `100%`, `a_b`, `x%y`, a backslash, a quote, `Straße`,
@@ -291,8 +329,14 @@ Tests, each required before the release:
 6. For generated ASCII text the trigrams are the terms FTS5's `trigram
    case_sensitive 0` tokenizer indexes (in the prototype, passing). It
    pins what "the same as before" means where the two agree.
-7. Delete: after a file is removed or changed, no row of `tri` or `names`
-   is left for its old text, and `index verify` is equal.
+7. Delete: after a file is removed, changed, emptied or renamed (one of
+   them with a NUL byte in its body, so the stored text is read back
+   whole), and after several such refreshes in a row, `index verify` is equal: the entries,
+   the sizes and the totals record of `tri` are those of a rebuild. With
+   `contentless_delete = 1` in the schema this test fails.
+   A test pins the words `grams` gives for a fixed text. A delete given
+   too few words is found by `index verify`, and a `find` whose candidate
+   has no row in `names` ends as damage.
 8. `check substring-probes` fails on an index from which one file's
    trigrams were removed, and on one built with a `grams` that drops the
    last trigram of each field.
@@ -336,3 +380,10 @@ None.
   stored normalized names stay out.
 - 2026-12-24: accepted. Added on review: the test of a candidate is
   `holds` (nothing after a NUL byte), as v0.6.0-dev.90.2 ships it.
+- 2026-12-24: changed after `index verify` was run on a prototype index
+  that had been refreshed, after the acceptance. `contentless_delete = 1` is
+  dropped: the bundled SQLite leaves a removed row in the totals record,
+  so a refreshed index never equals a rebuild. The delete is FTS5's
+  `'delete'` command with the words computed from the stored text. Added
+  with it: Law 6, the rule that a change to `grams` changes the schema
+  number, and the tests of both.
