@@ -112,7 +112,7 @@ fn many_at_once_get_right_answers_or_say_they_are_older() -> TestResult {
         stop.store(true, Ordering::Relaxed);
         (counts, failed, reading.join())
     });
-    let (reads, seen) = read.map_err(|_| "the reader panicked")??;
+    let (reads, seen) = read.unwrap_or_else(|panic| std::panic::resume_unwind(panic))?;
     let total = |pick: fn(&Count) -> usize| counts.iter().map(pick).sum::<usize>();
     let wrong: Vec<&String> = counts.iter().flat_map(|c| &c.wrong).collect();
     println!(
