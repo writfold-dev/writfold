@@ -97,3 +97,19 @@ pub(crate) fn recover(
         ))),
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::only_reads;
+    use crate::Verb;
+
+    /// `kb check` has a runner of its own and only reads: it is run once
+    /// more and never refused. A verb that is not listed is taken to
+    /// write.
+    #[test]
+    fn check_is_run_again_and_an_unlisted_verb_is_not() {
+        assert!(only_reads(&Verb::Check { scope: None }, false));
+        assert!(only_reads(&Verb::IndexStatus, true));
+        assert!(!only_reads(&Verb::IndexStatus, false));
+    }
+}

@@ -94,9 +94,16 @@ pub(crate) fn building(place: &Place, what: &str, ready: &dyn Fn() -> bool) -> R
     }
 }
 
+/// Whose index is asked for, under which build lock, and the test's seam.
+struct Ask<'a> {
+    place: &'a Place,
+    held: Option<&'a lock::Held>,
+    probe: &'a dyn Fn(&str),
+}
+
 /// What the stored index gave an attempt.
 enum Stored {
-    Use(Opened),
+    Use(Box<Opened>),
     /// The KB moved while the index was refreshed.
     Moved,
     /// There is none this build can read and refresh.
@@ -108,7 +115,7 @@ fn stored(
     ws: &Workspace,
     repo: &Repo,
     git: &GitExecutable<'_>,
-    (place, held, probe): (&Place, Option<&lock::Held>, &dyn Fn(&str)),
+    Ask { place, held, probe }: Ask<'_>,
     snapshot: &Snapshot,
 ) -> Result<Stored> {
     for _ in 0..place::RESOLVES {
@@ -123,11 +130,13 @@ fn stored(
             Existing::Gone => continue,
         };
         probe("opened");
-        let opened = |conn, pin, state| Opened {
-            conn,
-            pin,
-            state,
-            file: Some(file.clone()),
+        let opened = |conn, pin, state| {
+            Box::new(Opened {
+                conn,
+                pin,
+                state,
+                file: Some(file.clone()),
+            })
         };
         let outcome = match refresh::refresh(&mut conn, ws, repo, git, snapshot) {
             Ok(outcome) => outcome,
@@ -168,8 +177,18 @@ fn attempt(
 ) -> Result<Option<Opened>> {
     let mut snapshot = observe(ws, repo, git)?;
     if !force {
-        match stored(ws, repo, git, (place, None, probe), &snapshot)? {
-            Stored::Use(opened) => return Ok(Some(opened)),
+        match stored(
+            ws,
+            repo,
+            git,
+            Ask {
+                place,
+                held: None,
+                probe,
+            },
+            &snapshot,
+        )? {
+            Stored::Use(opened) => return Ok(Some(*opened)),
             Stored::Moved => return Ok(None),
             Stored::Build => {}
         }
@@ -194,8 +213,18 @@ fn attempt(
             snapshot = observe(ws, repo, git)?;
         }
         if !force {
-            match stored(ws, repo, git, (place, Some(held), probe), &snapshot)? {
-                Stored::Use(opened) => return Ok(Some(opened)),
+            match stored(
+                ws,
+                repo,
+                git,
+                Ask {
+                    place,
+                    held: Some(held),
+                    probe,
+                },
+                &snapshot,
+            )? {
+                Stored::Use(opened) => return Ok(Some(*opened)),
                 Stored::Moved => return Ok(None),
                 Stored::Build => {}
             }

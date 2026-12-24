@@ -181,6 +181,22 @@ fn lock_for_repair(index: &Connection) -> Result<bool> {
     }
 }
 
+/// The build lock for a verify whose caller does not hold it, and a
+/// sweep under it.
+fn builder(place: &Place, held: Option<&lock::Held>) -> Result<Option<lock::Held>> {
+    if held.is_some() {
+        return Ok(None);
+    }
+    let taken = match super::building(place, "verify", &|| false)? {
+        super::Building::Go(held) => held,
+        super::Building::Ready => None,
+    };
+    if taken.is_some() {
+        place.sweep();
+    }
+    Ok(taken)
+}
+
 /// Copy the live index, which must be at the snapshot's pin, and compare
 /// the copy with a rebuild of the snapshot in a temporary file beside
 /// `file`. The live index is read-locked for the copy only, so other
@@ -202,16 +218,7 @@ pub fn against_rebuild(
     (meanwhile, after_build): (&dyn Fn(), &dyn Fn()),
 ) -> Result<Report> {
     let place = Place::of(repo)?;
-    let taken_here = match held {
-        Some(_) => None,
-        None => match super::building(&place, "verify", &|| false)? {
-            super::Building::Go(held) => held,
-            super::Building::Ready => None,
-        },
-    };
-    if taken_here.is_some() {
-        place.sweep();
-    }
+    let taken_here = builder(&place, held)?;
     let void = || Report {
         moved: true,
         ..Report::default()

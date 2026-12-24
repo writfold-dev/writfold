@@ -310,7 +310,7 @@ fn damage_to_the_trigram_index_alone_is_found() -> TestResult {
 
 #[test]
 fn damage_to_the_entries_of_fts_alone_is_found() -> TestResult {
-    let (w, file) = planted_world()?;
+    let (w, _file) = planted_world()?;
     entries_only(&open(&w.index()?)?, "fts", "body", "c3")?;
     assert!(old_check_finds(&w.index()?, "fts")?);
     let (text, exit) = verify(&w)?;
@@ -324,7 +324,7 @@ fn damage_to_the_entries_of_fts_alone_is_found() -> TestResult {
 /// does not need the write lock another process holds.
 #[test]
 fn a_verify_reads_the_live_index_under_another_writers_lock() -> TestResult {
-    let (w, file) = planted_world()?;
+    let (w, _file) = planted_world()?;
     let writer = open(&w.index()?)?;
     writer.execute_batch("BEGIN IMMEDIATE")?;
     let got = clean(&w, "under a lock");
