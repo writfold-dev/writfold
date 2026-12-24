@@ -260,7 +260,11 @@ fn bind(roots: &mut Roots, folder: PathBuf) {
         return;
     }
     cargo::point(roots, &folder);
-    if !loads::holds_no_program(&folder) && !cargo::is_registry(&folder) && folder.is_dir() {
+    browsers::point(roots, &folder);
+    let none = loads::holds_no_program(&folder)
+        || cargo::is_registry(&folder)
+        || browsers::is_browsers(&folder);
+    if !none && folder.is_dir() {
         roots.path.push(folder.clone());
     }
     // `fits` saw every entry and found no credential file.
@@ -333,10 +337,12 @@ fn keep(home: &Path, tree: &Path, folders: &[PathBuf], yes: bool) -> std::io::Re
     Ok(())
 }
 
+mod browsers;
 mod cargo;
 mod first;
 mod left;
 mod loads;
+pub use browsers::{is_browsers, point as point_browsers};
 pub use cargo::is_registry;
 pub use cargo::only_the_registry;
 pub use first::{First, Machine};
