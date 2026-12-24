@@ -76,7 +76,9 @@ pub fn words(fields: &[&str]) -> String {
     let mut out = String::with_capacity(keys.len().saturating_mul(7));
     for key in keys {
         // Writing to a String cannot fail.
-        let _ = write!(out, "{key:06x} ");
+        if write!(out, "{key:06x} ").is_err() {
+            break;
+        }
     }
     out
 }
