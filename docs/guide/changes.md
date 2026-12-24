@@ -10,6 +10,18 @@ A line marked **fix** changed an answer that was wrong; anything depending on th
 
 ## v0.6.0-dev.90.5
 
+Commands that read ask Git less often, a build of the index takes less CPU time again, and a record lost from one full-text table is noticed and repaired. The work space for checking and rebuilding the index is now in one place, and an error on a full disk names it.
+
+### What to do
+
+1. **Update; nothing needs to be rebuilt when you come from v0.6.0-dev.90.4.** The index keeps its format. From an earlier version, follow the steps of [v0.6.0-dev.90.4](#v060-dev904) first.
+2. **Leave room beside the index for `kb check`, `kb index check`, `verify` and `rebuild`:** about three times the size of the index, on the disk that holds the repository's Git directory. Up to now a part of that went to `/var/tmp`. If the disk is short, set `SQLITE_TMPDIR` to a directory on another one; `TMPDIR` no longer does this.
+3. **After a large pull or a branch switch over thousands of files, still run `writfold kb brief`** before the agents go on. The change to the guards' hooks that makes this unnecessary ([#1272](https://github.com/writfold-dev/writfold/issues/1272)) was planned for this version and comes with v0.6.0-dev.90.6: its measurements were not good enough yet.
+4. **If your guards must never let a call through undecided,** set the plugin's `posture` option to `ask` or `deny`, as before.
+5. **If a container or a small machine limits memory tightly,** allow a little more: `writfold` now keeps freed memory until the process ends. Measured peaks: 12 MB for one `find` where it was 9, and 149 MB for `index verify` where it was 107.
+
+### Changes
+
 - **fix** **A record missing from one full-text table is noticed, and costs one rebuild** ([#1263](https://github.com/writfold-dev/writfold/issues/1263)). A row lost from `fts`, `tri` or the table of names, in an index otherwise sound, left `find` and `why` answering without that record, looking complete. A command that reads now counts the rows of the three before it answers (under 1 ms on a KB of 9,881 files); counts that differ are damage, and the index is rebuilt. Hooks do not count: they rebuild nothing. A row that is there with other text is not found by a count: that is what `writfold kb index check` on a schedule is for.
 - **A command that only reads asks Git for the state of the tree once.** Its parts, which each asked on their own, share one observation, so they are all of one commit and set of uncommitted files. Over one repository: the session-start hook from 6 `git status` to 1, `gate status`, `plan status` and a `pre-tool-use` rule that needs a KB fact from 2 to 1. A subject repository other than the KB's is a second tree and is still asked. Nothing is kept past the command, a command that writes asks every time, and the looks that show the tree moved (after a refresh or a build, and around a gate's run) are made as before ([#1228](https://github.com/writfold-dev/writfold/issues/1228)).
 - **The Git executable is read and hashed once for a process,** where it was twice for each use. It is still checked unchanged before every start.
@@ -17,7 +29,6 @@ A line marked **fix** changed an answer that was wrong; anything depending on th
 - **A full disk is named.** The error reads `database or disk is full in <directory>`, where it named none ([#1248](https://github.com/writfold-dev/writfold/issues/1248)).
 - **A cold build of the index takes less CPU time: `writfold` now allocates with jemalloc.** On the generated KB of 66 MB a rebuild took 11.5 CPU seconds where it took 16.7, and on the one of 215 MB 52 where it took 75 ([#1211](https://github.com/writfold-dev/writfold/issues/1211)). The price is memory, as freed memory is kept until the process ends: the peak of one `find` rises from 9 to 12 MB and of `index verify` from 107 to 149 MB. `writfold-agent` and `writfold-crawl` are as before. The binary reads `MALLOC_CONF` and `/etc/malloc.conf`.
 - **Each binary carries the license notices of what it contains:** `writfold --licenses`, `writfold-agent --licenses` and `writfold-crawl --licenses` print the license texts and copyright lines of the crates, SQLite, jemalloc, the Rust standard library and musl. The same text is `THIRD-PARTY-NOTICES` in the repository ([#1275](https://github.com/writfold-dev/writfold/issues/1275)).
-
 
 ## v0.6.0-dev.90.4
 
