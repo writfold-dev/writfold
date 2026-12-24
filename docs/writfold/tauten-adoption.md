@@ -71,7 +71,7 @@ tauten's structural checks). The end state and its steps are in the
   it changed: every mutant is declared without `direct` in the generated part
   of `proofs/claims.toml` (`scripts/claims_mutants.py`). The laws registry and
   the calculus's core mutants live in `laws/`, outside every claim's inputs;
-  core mutants run in their own gate stage, each bound to its entry and its
+  core mutants run in their own gate stage, before the kernel mutants, each bound to its entry and its
   import cone over the calculus (#390): a ship run calibrates those whose
   entry or cone changed since the record's commit (all of them when a file
   every one reads changed), a full run all of them. `scripts/release claims`
