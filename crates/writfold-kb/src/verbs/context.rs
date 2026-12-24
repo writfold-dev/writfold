@@ -269,12 +269,7 @@ fn runs(
     shown: &BTreeSet<String>,
 ) -> Result<()> {
     let phrase = format!("\"{}\"", rec.id.replace('"', "\"\""));
-    let mut statement = session.conn.prepare_cached(
-        "SELECT DISTINCT path FROM fts WHERE fts MATCH ?1 AND path LIKE 'runs/%' ORDER BY path",
-    )?;
-    let paths = statement
-        .query_map([phrase], |r| r.get::<_, String>(0))?
-        .collect::<rusqlite::Result<Vec<_>>>()?;
+    let paths = paths::mentioning(&session.conn, &phrase)?;
     let mut seen = BTreeSet::new();
     for path in paths {
         let Some(directory) = path.split('/').nth(1) else {
@@ -300,3 +295,7 @@ fn runs(
     }
     Ok(())
 }
+
+mod paths;
+#[cfg(test)]
+mod tests;
