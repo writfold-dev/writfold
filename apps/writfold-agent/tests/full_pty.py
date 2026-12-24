@@ -314,7 +314,7 @@ expect('the pager opens', lambda rows: any('esc back' in r and 'rows ' in r for 
 row, column = row_of('row 50')
 mouse(0, row, column)
 mouse(32, row + 1, column + 5)
-expect('the pager counts too', lambda rows: any('selecting · 2 lines' in r for r in rows))
+expect('the pager counts too', lambda rows: any('selecting 2 lines' in r for r in rows))
 mouse(0, row + 1, column + 5, 'm')
 copied('row 50 of src/a-b.rs:1 end\nrow 51')
 expect('the pager says it where its row count was',
