@@ -8,6 +8,16 @@ This page is for someone pinned to one release who wants to upgrade on purpose. 
 
 A line marked **fix** changed an answer that was wrong; anything depending on the old answer was depending on the fault.
 
+## v0.6.0-dev.91.1
+
+### What to do
+
+- **Run `writfold kb index verify` once in each KB that several agents or processes use at the same time.** It compares the index with a rebuild and puts the rebuild in place when they differ; it exits 0 when they are equal. An index that had the fault below is repaired by that one command, and one that did not is left as it is.
+
+### Changes
+
+- **fix: an index could keep rows of an earlier state of a file under a newer pin, and answer from them as `index=fresh`** ([#1332](https://github.com/writfold-dev/writfold/issues/1332)). A refresh reads only the files that differ between the state the index is at and the KB. It worked that set out before it took the write lock, for which it waits up to half a second. When another process refreshed the index during that wait, and a file that one had read was put back to its committed bytes meanwhile (`git checkout -- file`, `git stash`, an undo), the waiting refresh did not read the file and stored the new state over the other's rows for it. `find`, `why` and a guard rule then saw the file as it was before it was put back, until the file changed again or `index verify` ran. The set is now worked out again inside the transaction when the index is no longer at the state read before. It needed two processes refreshing within the same half second and a file put back in between; no load run showed it. The model is [`spec/KbRefresh.tla`](../../spec/KbRefresh.tla).
+
 ## v0.6.0-dev.91
 
 Install with one command, sign in on a screen of its own, and name files in the prompt with `@`. Commands that are stopped no longer hang a session, and a child runs commands only with its own rights. Everything of v0.6.0-dev.90.1 to 90.5 is in this version.
@@ -17,6 +27,7 @@ Install with one command, sign in on a screen of its own, and name files in the 
 - **The installer's default is now the whole of Writfold.** With no flags it installs `writfold` and the harness. To install `writfold` alone, pass `--core`. Running it again over an install that has `writfold` alone adds the harness. It asks no "Proceed?" question, an update asks nothing, and a run with nothing to do downloads nothing. `--agent` is still accepted and does nothing. `--plugin` with no `claude` on your `PATH` now exits 1 ([#1151](https://github.com/writfold-dev/writfold/issues/1151), [#1152](https://github.com/writfold-dev/writfold/issues/1152)).
 - **Scripts that use `--prompt`: they can no longer continue a session you opened.** Such a turn continues only a session that no person has opened. For any other it stops with exit 2 and tells you to start a new one. A script that relied on your approvals in that session no longer has them. A bare `--resume` stays on its own side: yours opens your last session, a program's opens its own. `/resume` marks a program's session `(by a program)`, and once you open one, no program continues it. `--prompt /usage` still reads any session and writes nothing ([#1071](https://github.com/writfold-dev/writfold/issues/1071), [#1072](https://github.com/writfold-dev/writfold/issues/1072)).
 - **fix: a child now runs commands with its own rights only.** A child without write could write with `run {"write": true}`, and an agent without the network could reach it under a standing approval. Both are refused. A gate's declared network follows the same rule. If a child of yours is meant to write, give it write ([#1202](https://github.com/writfold-dev/writfold/issues/1202)).
+- **fix: a standing that covers folders no longer gives an agent without write a folder to write.** Such a child could write outside the work tree under it. It now asks you, and only your yes to that call counts ([#1202](https://github.com/writfold-dev/writfold/issues/1202)).
 - **The first start in a project asks once for the tools it needs.** One box names every folder, and one yes lets Rust and Python commands build and test, and `npm` installed under your home run. A node that loads libraries from its own folder does not run yet ([#1112](https://github.com/writfold-dev/writfold/issues/1112)). `esc` asks again next time ([#1062](https://github.com/writfold-dev/writfold/issues/1062)).
 
 ### New
