@@ -249,6 +249,7 @@ fn call(block: &Block, room: Room, shown_rows: usize, trailer: bool, out: &mut V
         Tone::Good
     };
     head(out, ("● ", glyph), &block.head, room);
+    answer(block, room, out);
     // A commit's few rows say what now exists: none is folded away (#853).
     let shown_rows = match block.head.starts_with("Commit(") {
         true => usize::MAX,
@@ -290,6 +291,18 @@ fn call(block: &Block, room: Room, shown_rows: usize, trailer: bool, out: &mut V
         out.push(Line::parts(&[(Tone::Faint, "  ⎿ "), (Tone::Dim, &time)]));
     }
     result::closing(block, room, trailer, out);
+}
+
+/// What the operator answered about this call.
+fn answer(block: &Block, room: Room, out: &mut Vec<Line>) {
+    if let Some(said) = &block.answer {
+        rows(
+            out,
+            Look::new("  ⎿ ", "    ", Tone::Faint, Tone::Dim),
+            said,
+            room,
+        );
+    }
 }
 
 /// The last `count` lines of a call's output, oldest first, found from
@@ -364,7 +377,10 @@ fn laid(block: &Block, room: Room, shown: (usize, bool)) -> Vec<Line> {
             }
             crate::scene::start::closing(block, room, trailer, &mut out);
         }
-        BlockKind::Refusal => out.extend(crate::refusal::lines(block, room)),
+        BlockKind::Refusal => {
+            out.extend(crate::refusal::lines(block, room));
+            answer(block, room, &mut out);
+        }
         BlockKind::Notice => {
             rows(
                 &mut out,

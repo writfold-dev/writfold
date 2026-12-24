@@ -1,7 +1,10 @@
 ######## 100
-== scrollback (2 rows)
+== scrollback (4 rows)
 B|❯ go
  :ddSS
+ |
+ |· ✉ to tester: also cover TIMEOUT_MS=-1
+ :ddddddddddddddddddddddddddddddddddddddd
  |
 == live (2 rows)
  |  ● main          thinking
@@ -25,7 +28,7 @@ B|❯ go
  :aaggSSSS          dddddddd
 F|❯   ○ tester      ✉ 1 · Run(cargo test -p harbor timeout)                         1/20 · 3.2k tokens
  :aa  ffmmmmmm      aaafffddddddddddddddddddddddddddddddddd                         ddddfffddddddddddd
-== pager (4 rows)
+== pager (5 rows)
 B|❯ go
  :ddSS
  |tester │ ● Run(cargo test -p harbor timeout)
@@ -34,10 +37,15 @@ B|❯ go
  :fffffffffhhSSSS                   ddddddddddddddddddddddddddddddddddddddddddddddd
  |tester │   ⎿ also cover TIMEOUT_MS=-1
  :fffffffffffffdddddddddddddddddddddddd
+ |· ✉ to tester: also cover TIMEOUT_MS=-1
+ :ddddddddddddddddddddddddddddddddddddddd
 ######## 60
-== scrollback (2 rows)
+== scrollback (4 rows)
 B|❯ go
  :ddSS
+ |
+ |· ✉ to tester: also cover TIMEOUT_MS=-1
+ :ddddddddddddddddddddddddddddddddddddddd
  |
 == live (2 rows)
  |  ● main          thinking
@@ -63,7 +71,7 @@ B|❯ go
  :aaggSSSS          dddddddd
 F|❯   ○ tester      ✉ 1 · Run(cargo test …  1/20 · 3.2k tokens
  :aa  ffmmmmmm      aaafffdddddddddddddddd  ddddfffddddddddddd
-== pager (5 rows)
+== pager (6 rows)
 B|❯ go
  :ddSS
  |tester │ ● Run(cargo test -p harbor timeout)
@@ -74,10 +82,15 @@ B|❯ go
  :fffffffffffddddddddddddddddddddd
  |tester │   ⎿ also cover TIMEOUT_MS=-1
  :fffffffffffffdddddddddddddddddddddddd
+ |· ✉ to tester: also cover TIMEOUT_MS=-1
+ :ddddddddddddddddddddddddddddddddddddddd
 ######## ascii
-== scrollback (2 rows)
+== scrollback (4 rows)
 B|> go
  :ddSS
+ |
+ |- @ to tester: also cover TIMEOUT_MS=-1
+ :ddddddddddddddddddddddddddddddddddddddd
  |
 == live (2 rows)
  |  * main          thinking
@@ -101,7 +114,7 @@ B|> go
  :aaggSSSS          dddddddd
 F|>   o tester      @ 1 - Run(cargo test -p harbor timeout)                         1/20 - 3.2k tokens
  :aa  ffmmmmmm      aaafffddddddddddddddddddddddddddddddddd                         ddddfffddddddddddd
-== pager (4 rows)
+== pager (5 rows)
 B|> go
  :ddSS
  |tester | * Run(cargo test -p harbor timeout)
@@ -110,3 +123,5 @@ B|> go
  :fffffffffhhSSSS                    ddddddddddddddddddddddddddddddddddddddddddddddd
  |tester |   | also cover TIMEOUT_MS=-1
  :fffffffffffffdddddddddddddddddddddddd
+ |- @ to tester: also cover TIMEOUT_MS=-1
+ :ddddddddddddddddddddddddddddddddddddddd

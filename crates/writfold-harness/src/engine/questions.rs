@@ -115,6 +115,7 @@ impl Engine {
         out.push(Command::Show(View::Closed {
             request,
             how: Closure::Answered,
+            answer: None,
         }));
         let Some(question) = open.question else {
             return;

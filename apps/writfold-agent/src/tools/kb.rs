@@ -5,6 +5,8 @@
 //! The line is split into words as a shell would for plain quoting: text
 //! in single or double quotes is one word, so `find "timeout default"`
 //! is one query; a quote left open is refused, never guessed at.
+mod note;
+
 use super::failed;
 use std::path::PathBuf;
 use writfold_harness::tool::{Call, Coverage, Kind, Outcome, Receipt, Rights, Status, Tool};
@@ -240,7 +242,7 @@ impl Tool for Kb {
         self.stops.stop(call.id);
     }
 
-    fn run(&self, call: &Call, _progress: &mut dyn FnMut(&str)) -> Outcome {
+    fn run(&self, call: &Call, progress: &mut dyn FnMut(&str)) -> Outcome {
         let mut request = match self.request(&call.subject, (call.agent, call.id.0)) {
             Ok(request) => request,
             Err(why) => return failed(why),
@@ -252,6 +254,11 @@ impl Tool for Kb {
             Ok(out) => out,
             Err(error) => return failed(format!("kb: {error}")),
         };
+        if out.exit == 0
+            && let Some(row) = note::written(&call.subject, &out.text)
+        {
+            progress(&row);
+        }
         let mut text = out.text;
         for report in out.report.iter().chain(&out.shown) {
             for entry in &report.diagnostics {

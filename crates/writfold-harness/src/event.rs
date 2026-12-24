@@ -601,6 +601,9 @@ pub enum View {
     Closed {
         request: RequestId,
         how: Closure,
+        /// A permission the operator answered: the answer, and their words
+        /// with a no.
+        answer: Option<(Answer, Option<String>)>,
     },
     /// A session approval was recorded or revoked.
     Approvals {

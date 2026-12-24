@@ -1,4 +1,5 @@
 use super::*;
+use writfold_harness::site::Site;
 
 use writfold_harness::{engine::UNCERTAIN, id::RequestId, tool::Status};
 

@@ -32,6 +32,7 @@ fn block(kind: BlockKind, head: &str, body: &str) -> Block {
         did: Vec::new(),
         failed: false,
         refusal: None,
+        answer: None,
         facts: Vec::new(),
         open: false,
         rev: 0,

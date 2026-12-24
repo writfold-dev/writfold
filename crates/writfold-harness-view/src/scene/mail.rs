@@ -56,6 +56,14 @@ impl Scene {
                 let head =
                     format!("Mail({who} → {name}) · queued: delivered with {name}'s next request");
                 self.mail_block(*to, head, text);
+                if *from == Sender::Operator && *to != AgentId::MAIN {
+                    let words = text.split_whitespace().collect::<Vec<_>>();
+                    let first: Vec<&str> = words.iter().take(8).copied().collect();
+                    let more = if words.len() > 8 { "…" } else { "" };
+                    let row = format!("✉ to {name}: {}{more}", first.join(" "));
+                    let row = crate::decide::escape(&row);
+                    self.push(block(AgentId::MAIN, BlockKind::Notice, row, false));
+                }
             }
             View::MailDelivered { from, to, .. } => {
                 let (who, name) = (self.sender(*from), self.name_of(*to));
