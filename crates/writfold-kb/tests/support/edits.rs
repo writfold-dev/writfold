@@ -188,14 +188,8 @@ fn change(
 /// state of the fixture's run, its manifest gone and back, and another
 /// file that claims the run's ID from a lower path.
 pub fn keyed(w: &World, rng: &mut Rng, n: usize) -> TestResult<&'static str> {
-    const RUN: &str = "runs/run-20261101T090000Z-a1b2c3/manifest.json";
     let kb = &w.kb;
     let project = format!("pier{}", rng.below(2));
-    let manifest = |state: &str| {
-        format!(
-            "{{\n  \"run_id\": \"run-20261101T090000Z-a1b2c3\",\n  \"task\": \"Batch ledger writes rollout\",\n  \"project\": \"harbor\",\n  \"mode\": \"authoring\",\n  \"created\": \"2026-11-01T09:00:00Z\",\n  \"state\": \"{state}\"\n}}\n"
-        )
-    };
     Ok(match rng.below(15) {
         0 => {
             let id = rng.below(3);
@@ -245,6 +239,22 @@ pub fn keyed(w: &World, rng: &mut Rng, n: usize) -> TestResult<&'static str> {
             )?;
             "a readme's heading"
         }
+        choice @ 7..=10 => run(kb, rng, choice)?,
+        choice => claimed(kb, rng, choice, &project)?,
+    })
+}
+
+/// The steps of the fixture's run: its state, its manifest gone and
+/// back, another file that claims its ID from a lower path, that file
+/// removed.
+fn run(kb: &Path, rng: &mut Rng, choice: usize) -> TestResult<&'static str> {
+    const RUN: &str = "runs/run-20261101T090000Z-a1b2c3/manifest.json";
+    let manifest = |state: &str| {
+        format!(
+            "{{\n  \"run_id\": \"run-20261101T090000Z-a1b2c3\",\n  \"task\": \"Batch ledger writes rollout\",\n  \"project\": \"harbor\",\n  \"mode\": \"authoring\",\n  \"created\": \"2026-11-01T09:00:00Z\",\n  \"state\": \"{state}\"\n}}\n"
+        )
+    };
+    Ok(match choice {
         7 => {
             write(
                 kb,
@@ -264,10 +274,18 @@ pub fn keyed(w: &World, rng: &mut Rng, n: usize) -> TestResult<&'static str> {
             write(kb, "runs/a-first/manifest.json", &manifest("closed"))?;
             "a lower path claims the run"
         }
-        10 => match std::fs::remove_dir_all(kb.join("runs/a-first")) {
+        _ => match std::fs::remove_dir_all(kb.join("runs/a-first")) {
             Ok(()) => "the lower claimant of the run removed",
             Err(_) => "no lower claimant of the run",
         },
+    })
+}
+
+/// A project that a file claims without a title, that claim removed, a
+/// later claimant of an asset's ID with an alias of its own, and that
+/// claimant removed.
+fn claimed(kb: &Path, rng: &mut Rng, choice: usize, project: &str) -> TestResult<&'static str> {
+    Ok(match choice {
         11 => {
             let status = "---\nphase: build\nowner: team-quay\n---\n\nNo heading here.\n";
             write(kb, &format!("{project}/STATUS.md"), status)?;
