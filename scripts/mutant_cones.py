@@ -10,6 +10,12 @@ over the tree, to say before a claims run what will re-run and why. It is
 tauten's rule as documented (tauten's proofs README, "What a ship-level run
 binds"), read, not tauten's code: tauten decides, this only reports.
 
+Since #365 every kernel mutant is declared in proofs/claims.toml without
+`direct`, so tauten does not bind the cone and a change to it alone re-runs
+nothing at ship level. The cone still says which mutants' exactness a change
+can have moved: the claims step runs the newly exposed ones first, and a full
+run runs them all.
+
     python3 scripts/mutant_cones.py COMMIT    each Lean file changed since COMMIT,
                                               with the number of mutants whose cone holds it
                                               and what brought it there (#389)

@@ -654,6 +654,61 @@ def changed_files(root: Path) -> set[str]:
     return listed("diff", "--name-only", "HEAD") | listed("ls-files", "--others", "--exclude-standard")
 
 
+# The full set of mutants (#365, docs/rfcs/2026-12-24-ship-level-mutants.md). A
+# ship-level run carries the kills a change cannot have moved; every mutant is
+# run again, exactness included, at least this often.
+FULL_EVERY = 10
+# In the release output directory while a full claims run has not passed: one
+# that failed, or was stopped, leaves only a full release possible.
+FULL_PENDING = "full-run-not-passed"
+
+
+def is_full(record: str | None) -> bool:
+    """Whether the text of a proofs/claims.json is a record of the full set: at
+    the full level, and every result observed at the commit it records (a run
+    that resumed an interrupted one says `carried`, naming that same commit)."""
+    try:
+        data = json.loads(record or "")
+        return data.get("level") == "full" and all(
+            result.get("source") != "carried" or result.get("observed_at") == data.get("commit")
+            for claim in data["claims"] for result in claim.get("mutant_results", []))
+    except (ValueError, KeyError, AttributeError, TypeError):
+        return False
+
+
+def releases_since_full(root: Path) -> int | None:
+    """How many releases behind HEAD were recorded at ship level since the last
+    full record in HEAD's history; None when there is no full record."""
+    def git(*args: str) -> str | None:
+        done = subprocess.run(["git", *args], cwd=root, capture_output=True, text=True, check=False)
+        return done.stdout if done.returncode == 0 else None
+
+    for commit in (git("log", "--format=%H", "HEAD", "--", "proofs/claims.json") or "").split():
+        if is_full(git("show", f"{commit}:proofs/claims.json")):
+            tags = (git("tag", "--list", "v*", "--contains", commit, "--merged", "HEAD") or "").split()
+            return sum(not is_full(git("show", f"{tag}:proofs/claims.json")) for tag in tags)
+    return None
+
+
+def full_owed(root: Path, out: Path, version: str, full: bool, milestone_end: bool) -> str | None:
+    """Why this release cannot be cut at ship level, or None."""
+    if full:
+        return None
+    if "-" not in version:
+        return f"v{version} is a stable tag: cut it with --full"
+    if milestone_end:
+        return "the last release of a milestone takes the full set: cut it with --full"
+    if (out / FULL_PENDING).exists():
+        return (f"a full claims run has not passed ({out / FULL_PENDING}): a mutant it found inexact blocks "
+                "the next release; fix it and cut with --full")
+    since = releases_since_full(root)
+    if since is None:
+        return "no full claims record is in HEAD's history: cut with --full"
+    if since >= FULL_EVERY:
+        return f"{since} releases since the last full claims record (limit {FULL_EVERY}): cut with --full"
+    return None
+
+
 def record_commit(path: Path) -> str | None:
     try:
         return json.loads(path.read_text()).get("commit")
@@ -709,11 +764,15 @@ def do_release_commit(cut: Cut) -> str:
 
 
 def claims_done(cut: Cut) -> str | None:
+    def serves(path: Path) -> bool:
+        # A full cut is not served by a ship record of the same tree.
+        return cut.level != "full" or (path.is_file() and is_full(path.read_text()))
+
     committed = record_commit(cut.root / "proofs/claims.json")
-    if cut.fresh(committed):
+    if cut.fresh(committed) and serves(cut.root / "proofs/claims.json"):
         return f"proofs/claims.json is recorded at {committed[:12]}, and nothing it binds moved since"
     kept = record_commit(cut.dir / "claims.json")
-    if cut.fresh(kept):
+    if cut.fresh(kept) and serves(cut.dir / "claims.json"):
         return f"recorded at {kept[:12]}, kept in {cut.dir / 'claims.json'}"
     return None
 
@@ -804,7 +863,8 @@ def claims_commit_done(cut: Cut) -> str | None:
         recorded = json.loads(committed).get("commit") if committed else None
     except ValueError:
         recorded = None
-    if cut.fresh(recorded) and not cut.git("status", "--porcelain", "--", "proofs/claims.json"):
+    if cut.fresh(recorded) and (cut.level != "full" or is_full(committed)) \
+            and not cut.git("status", "--porcelain", "--", "proofs/claims.json"):
         return f"HEAD's proofs/claims.json is recorded at {recorded[:12]}, and nothing it binds moved since"
     return None
 

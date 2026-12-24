@@ -377,6 +377,85 @@ def marker_step(name: str, cut: cut_mod.Cut, fail: set[str], ran: list[str], **k
     return cut_mod.Step(name, f"make {name}", run, lambda c: "marker" if mark.exists() else None, **kw)
 
 
+class FullSet(unittest.TestCase):
+    """#365: when a release must run every mutant."""
+
+    def record(self, level: str, source: str = "observed", at: str = "c1") -> str:
+        return json.dumps({"level": level, "commit": "c1",
+                           "claims": [{"mutant_results": [{"mutant": "m", "source": source, "observed_at": at}]}]})
+
+    def test_is_full(self):
+        self.assertTrue(cut_mod.is_full(self.record("full")))
+        # Resumed after an interruption on the same commit: observed there.
+        self.assertTrue(cut_mod.is_full(self.record("full", "carried", "c1")))
+        self.assertFalse(cut_mod.is_full(self.record("full", "carried", "c0")))
+        self.assertFalse(cut_mod.is_full(self.record("ship")))
+        self.assertFalse(cut_mod.is_full(None))
+        self.assertFalse(cut_mod.is_full("{}"))
+
+    def release(self, root: Path, level: str, number: int) -> None:
+        (root / "proofs").mkdir(exist_ok=True)
+        (root / "proofs/claims.json").write_text(self.record(level).replace('"c1"', f'"r{number}"'))
+        git(root, "add", "-A")
+        git(root, "commit", "-q", "-m", f"claims {number}")
+        git(root, "tag", f"v1.0.0-dev.{number}")
+
+    def test_owed(self):
+        with tempfile.TemporaryDirectory() as directory:
+            tmp = Path(directory)
+            root, out = repo(tmp), tmp / "out"
+            owed = lambda version="1.0.0-dev.99", full=False, end=False: \
+                cut_mod.full_owed(root, out, version, full, end)
+            self.release(root, "ship", 1)
+            self.assertIn("no full claims record", owed())
+            self.assertIsNone(owed(full=True))
+            self.release(root, "full", 2)
+            self.assertIsNone(owed())
+            self.assertEqual(cut_mod.releases_since_full(root), 0)
+            self.assertIn("stable tag", owed("1.0.0"))
+            self.assertIn("milestone", owed(end=True))
+            self.assertIsNone(owed(full=True, end=True))
+            out.mkdir()
+            (out / cut_mod.FULL_PENDING).write_text("c1\n")
+            self.assertIn("has not passed", owed())
+            self.assertIsNone(owed(full=True))
+            (out / cut_mod.FULL_PENDING).unlink()
+            for number in range(3, 3 + cut_mod.FULL_EVERY):
+                self.assertIsNone(owed(), number)
+                self.release(root, "ship", number)
+            self.assertIn("limit", owed())
+            self.release(root, "full", 50)
+            self.assertIsNone(owed())
+
+
+class ClaimsMutants(unittest.TestCase):
+    """#365: claims.toml declares exactly the mutants of proofs/mutants.py."""
+
+    def test_missing_extra_and_changed(self):
+        import claims_mutants as generated
+        from types import SimpleNamespace as M
+        a = M(name="a", file="f.rs", before='x "q"\n  y', after="z")
+        b = M(name="b", file="f.rs", before="u", after="v")
+        hand = 'version = 1\n\n[[claim]]\nfunction = "f"\n'
+        text = generated.rewrite(hand, [a, b])
+        self.assertEqual(generated.problems(text, [a, b]), [])
+        self.assertEqual(generated.rewrite(text, [a, b]), text)
+        self.assertEqual(generated.tomllib.loads(text)["mutant"][0]["before"], a.before)
+        self.assertEqual(generated.problems(hand, [a]), ["a: missing"])
+        self.assertEqual(generated.problems(text, [a]), ["b: not a mutant of proofs/mutants.py"])
+        self.assertEqual(generated.problems(text.replace('after = "z"', 'after = "w"'), [a, b]),
+                         ["a: differs from proofs/mutants.py"])
+        extra = text + '\n[[mutant]]\nname = "c"\n'
+        self.assertEqual(generated.problems(extra, [a, b]), ["c: a [[mutant]] outside the generated part"])
+        direct = text.replace('after = "v"\n', 'after = "v"\ndirect = ["t"]\n')
+        self.assertEqual(generated.problems(direct, [a, b]), ["b: differs from proofs/mutants.py"])
+
+    def test_the_tree(self):
+        done = subprocess.run([sys.executable, "-B", str(HERE / "claims_mutants.py"), "--check"],
+                              capture_output=True, text=True, check=False)
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+
+
 class Engine(unittest.TestCase):
     def test_resume_skips_finished_steps_and_records_the_table(self):
         with tempfile.TemporaryDirectory() as t:
