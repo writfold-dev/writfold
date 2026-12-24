@@ -1,5 +1,5 @@
 //! The one decision over the statements.
-use super::{Act, By, Effect, Name, Said, Scope, Word, far, number, rank};
+use super::{Act, By, Effect, Name, Said, Scope, Word, bars, far, free_run, number, rank};
 use crate::guard::{Decision, combine};
 use crate::native::approval::Mode;
 use alloc::vec::Vec;
@@ -132,6 +132,21 @@ fn strongest(said: &[Said], effect: &Effect) -> Decided {
     best.decided
 }
 
+/// A free run that a `no` bars is refused, before a question about it is
+/// put or denied for want of somebody to ask.
+fn barred(said: &[Said], effect: &Effect, found: Decided) -> Decided {
+    if matches!(found.word, Decision::Deny) || !free_run(effect.act, effect.at) {
+        return found;
+    }
+    match bars(said, effect.call) {
+        Some(by) => Decided {
+            word: Decision::Deny,
+            by,
+        },
+        None => found,
+    }
+}
+
 /// What becomes of a question where none may be put.
 fn settled(decided: Decided, present: bool, may_ask: bool) -> Decided {
     match decided.word {
@@ -150,7 +165,8 @@ fn settled(decided: Decided, present: bool, may_ask: bool) -> Decided {
 /// Decide one effect. `present`: an operator is there to be asked;
 /// `may_ask`: this agent may put a question.
 pub fn decide(said: &[Said], effect: &Effect, present: bool, may_ask: bool) -> Decided {
-    settled(strongest(said, effect), present, may_ask)
+    let found = barred(said, effect, strongest(said, effect));
+    settled(found, present, may_ask)
 }
 
 /// One effect of a call, by its list and its place there, and whose word
@@ -214,14 +230,19 @@ pub fn permit(
     }
     let mut at = 0;
     while at < would.len() {
-        let found = strongest(said, &would[at]);
+        let found = barred(said, &would[at], strongest(said, &would[at]));
         let named = Named {
             would: true,
             at,
             by: found.by,
         };
         match found.word {
-            Decision::Pass => held.push(named),
+            // the two lists together can name more than one list holds
+            Decision::Pass => {
+                if held.len() < usize::MAX {
+                    held.push(named);
+                }
+            }
             Decision::Deny => dropped.push(named),
             Decision::Ask => {}
         }

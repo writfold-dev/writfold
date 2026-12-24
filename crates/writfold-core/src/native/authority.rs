@@ -31,6 +31,9 @@
 //!   it.
 //! - `guarded_needs_answer_or_open`: what is guarded passes only in open or
 //!   by the answer to that very call.
+//! - `free_only_without_no`, `child_free_needs_all`, `open_runs_free`,
+//!   `reserved_never_contains`: a run goes past the sandbox only when no
+//!   `no` could speak of anything it might do there.
 //! - `would_never_asks`, `no_operator_never_asks`: what a call would also
 //!   use puts no question, and with no operator nothing does.
 use super::approval::Mode;
@@ -39,6 +42,8 @@ use alloc::vec::Vec;
 
 mod decide;
 pub use decide::{Decided, Named, Permitted, covers, decide, permit, strength};
+mod free;
+pub use free::{bars, free_run, might};
 
 /// What a call does.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -46,7 +51,12 @@ pub enum Act {
     Read,
     Write,
     Run,
+    /// A command's network.
     Reach,
+    /// One page read by the web tool.
+    Fetch,
+    /// The project's content going to a provider that is not the session's.
+    Send,
     Commit,
     Push,
     Publish,
@@ -103,7 +113,9 @@ pub fn far(act: Act, at: At) -> Far {
         (Act::Read, At::Reserved) => Far::Within,
         (Act::Write | Act::Run, At::Reserved) => Far::Reserved,
         (_, At::Guarded) => Far::Guarded,
-        (Act::Publish | Act::Push | Act::Reach | Act::Deliver, _) => Far::Beyond,
+        (Act::Publish | Act::Push | Act::Reach | Act::Fetch | Act::Send | Act::Deliver, _) => {
+            Far::Beyond
+        }
         (_, At::Beyond) => Far::Beyond,
         (Act::Commit, At::Tree | At::Reserved) => Far::Commit,
         (Act::Write, At::Tree) => Far::Change,
@@ -142,6 +154,8 @@ pub fn number(act: Act) -> u8 {
         Act::Spawn => 13,
         Act::Mail => 14,
         Act::Ask => 15,
+        Act::Fetch => 16,
+        Act::Send => 17,
     }
 }
 
@@ -356,21 +370,8 @@ pub fn answer(request: u64, effect: &Effect, session: Option<Scope>) -> Said {
     }
 }
 
-/// Whether `acts` holds `act`.
-fn holds(acts: &[Act], act: Act) -> bool {
-    let mut found = false;
-    let mut index = 0;
-    while index < acts.len() {
-        if number(acts[index]) == number(act) {
-            found = true;
-        }
-        index += 1;
-    }
-    found
-}
-
-/// A child's missing rights: a `no` for each, and no run past the sandbox
-/// without the rights to write and to reach.
+/// A child's missing rights: a `no` for each. A free run is kept from it by
+/// `bars`, as from anybody a `no` speaks of.
 pub fn attenuate(lacks: &[Act]) -> Vec<Said> {
     let mut said = Vec::new();
     let mut index = 0;
@@ -381,15 +382,6 @@ pub fn attenuate(lacks: &[Act]) -> Vec<Said> {
             scope: across(Some(lacks[index]), Far::Within, Far::Reserved),
         });
         index += 1;
-    }
-    let write = holds(lacks, Act::Write);
-    let reach = holds(lacks, Act::Reach);
-    if write || reach {
-        said.push(Said {
-            word: Word::No,
-            by: By::Parent,
-            scope: across(Some(Act::Run), Far::Guarded, Far::Reserved),
-        });
     }
     said
 }
