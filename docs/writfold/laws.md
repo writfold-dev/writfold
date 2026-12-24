@@ -16,7 +16,7 @@ regenerates this page in the same commit.
 
 ## Coverage
 
-`LAW_COVERAGE judged=394 declared_out=284 remainder=0 of 678`
+`LAW_COVERAGE judged=399 declared_out=289 remainder=0 of 678`
 
 *judged*: translated functions linked to a law; *declared_out*: functions the
 calculus is not about, with a reason; *remainder*: functions in neither, which
@@ -7782,6 +7782,228 @@ no_premises_refines (decides : Bool) : premised decides true [] = decides
 - Implemented by: `gate.base.evidence`, `gate.premise.evidence`
 - Caught by: `premised-ignores-decides`, `premised-absence-invalid`
 
+## What a gate run is about: one subject per receipt, and every subject for a reader that names none
+
+From `proofs/Calculus/About.lean`.
+
+### `Calculus.same_about_iff`
+
+Two subjects are one exactly when both are read and they are equal.
+
+```lean
+same_about_iff (recorded wanted : List α) : sameAbout recorded wanted = true ↔ recorded ≠ [] ∧ recorded = wanted
+```
+
+- Implemented by: `gate.about.same`
+- Caught by: `about-law-unread-is-same`, `about-law-any-subject`
+
+### `Calculus.about_bound_iff`
+
+Bound: this run, this subject, intact, and about what is asked.
+
+```lean
+about_bound_iff (sameRun sameSubject declared intact : Bool) (recorded wanted : List α) : aboutBound sameRun sameSubject declared recorded wanted intact = true ↔ sameRun = true ∧ sameSubject = true ∧ intact = true ∧ (if declared then recorded ≠ [] ∧ recorded = wanted else recorded = [])
+```
+
+- Implemented by: `gate.about.bound`
+- Caught by: `about-law-binds-unbound`
+
+### `Calculus.about_bound_is_record_bound`
+
+The second instance of a record's binding: over one digest, `aboutBound` is `recordBound`.
+
+```lean
+about_bound_is_record_bound (sameRun intact : Bool) (recorded wanted : List α) : aboutBound sameRun true true recorded wanted intact = recordBound sameRun recorded recorded wanted wanted intact
+```
+
+- Implemented by: `gate.about.bound`
+- Caught by: `about-law-unread-is-same`
+
+### `Calculus.other_subject_never_about_bound`
+
+A receipt about one subject is never bound for another.
+
+```lean
+other_subject_never_about_bound (sameRun sameSubject intact : Bool) {recorded wanted : List α} (h : recorded ≠ wanted) : aboutBound sameRun sameSubject true recorded wanted intact = false
+```
+
+- Implemented by: `gate.about.bound`
+- Caught by: `about-law-any-subject`
+
+### `Calculus.two_subjects_never_share`
+
+No receipt is bound to two subjects.
+
+```lean
+two_subjects_never_share (sameRun sameSubject intact : Bool) {recorded one two : List α} (h₁ : aboutBound sameRun sameSubject true recorded one intact = true) (h₂ : aboutBound sameRun sameSubject true recorded two intact = true) : one = two
+```
+
+- Implemented by: `gate.about.bound`
+- Derived: about_bound_iff at two subjects: about-law-binds-unbound breaks about_bound_iff
+
+### `Calculus.about_record_required`
+
+A definition that declares names binds nothing that recorded none.
+
+```lean
+about_record_required (sameRun sameSubject intact : Bool) (wanted : List α) : aboutBound sameRun sameSubject true [] wanted intact = false
+```
+
+- Implemented by: `gate.about.bound`
+- Caught by: `about-law-unread-is-same`
+
+### `Calculus.about_record_refused`
+
+A definition that declares no names binds nothing that recorded one.
+
+```lean
+about_record_refused (sameRun sameSubject intact : Bool) {recorded : List α} (wanted : List α) (h : recorded ≠ []) : aboutBound sameRun sameSubject false recorded wanted intact = false
+```
+
+- Implemented by: `gate.about.bound`
+- Caught by: `about-law-undeclared-binds`
+
+### `Calculus.about_only_withholds`
+
+The condition only withholds: whatever it binds is bound without it.
+
+```lean
+about_only_withholds (sameRun sameSubject declared intact : Bool) (recorded wanted : List α) (h : aboutBound sameRun sameSubject declared recorded wanted intact = true) : (sameRun && sameSubject && intact) = true
+```
+
+- Implemented by: `gate.about.bound`
+- Caught by: `about-law-binds-unbound`
+
+### `Calculus.no_about_unchanged`
+
+With no names declared and none recorded, nothing changes.
+
+```lean
+no_about_unchanged (sameRun sameSubject intact : Bool) (wanted : List α) : aboutBound sameRun sameSubject false [] wanted intact = (sameRun && sameSubject && intact)
+```
+
+- Implemented by: `gate.about.bound`
+- Caught by: `about-law-undeclared-refuses`
+
+### `Calculus.file_is_state`
+
+A reader that gives no file takes the recorded state: files never make a reader's question another one.
+
+```lean
+file_is_state (recorded : List (List α × List α)) : aboutFresh recorded [] = true
+```
+
+- Implemented by: `gate.about.fresh`
+- Caught by: `about-law-files-named`
+
+### `Calculus.other_file_never_fresh`
+
+A given file whose digest is not the one recorded for its name is never fresh.
+
+```lean
+other_file_never_fresh {recorded given : List (List α × List α)} {name was is : List α} (hr : (name, was) ∈ recorded) (hg : (name, is) ∈ given) (h : was ≠ is) : aboutFresh recorded given = false
+```
+
+- Implemented by: `gate.about.fresh`
+- Caught by: `about-law-other-digest`
+
+### `Calculus.newer_receipt_spends_withdrawal`
+
+A receipt the withdrawal did not see spends it.
+
+```lean
+newer_receipt_spends_withdrawal {upto newest : Nat} (h : upto < newest) : aboutWithdrawn upto newest = false
+```
+
+- Implemented by: `gate.about.withdrawn`
+- Caught by: `about-law-spent-holds`
+
+### `Calculus.newestOwed_none`
+
+No subject is owed exactly when each one asked about is met.
+
+```lean
+newestOwed_none (subjects : List AboutStanding) : newestOwed subjects = none ↔ ∀ s ∈ subjects, s.withdrawn = false → s.met = true
+```
+
+- Caught by: `about-law-newest-only`, `about-law-withdrawn-owes`
+
+### `Calculus.newestOwed_some`
+
+The one owed is asked about, not met, and the newest such.
+
+```lean
+newestOwed_some {subjects : List AboutStanding} {i : Nat} (h : newestOwed subjects = some i) : ∃ s, subjects[i]? = some s ∧ s.withdrawn = false ∧ s.met = false ∧ ∀ j t, i < j → subjects[j]? = some t → t.withdrawn = false → t.met = true
+```
+
+- Caught by: `about-law-withdrawn-owes`
+
+### `Calculus.every_subject_met_iff`
+
+A reader that names no subject is answered yes exactly when a subject is asked about and each one asked about is met.
+
+```lean
+every_subject_met_iff (subjects : List AboutStanding) : everySubject none subjects = .met ↔ (∃ s ∈ subjects, s.withdrawn = false) ∧ ∀ s ∈ subjects, s.withdrawn = false → s.met = true
+```
+
+- Implemented by: `gate.about.answer`
+- Caught by: `about-law-withdrawal-meets`
+
+### `Calculus.every_subject_met_of_none_withdrawn`
+
+With nothing withdrawn, a yes is a yes of every subject.
+
+```lean
+every_subject_met_of_none_withdrawn {subjects : List AboutStanding} (hw : ∀ s ∈ subjects, s.withdrawn = false) (h : everySubject none subjects = .met) : ∀ s ∈ subjects, s.met = true
+```
+
+- Implemented by: `gate.about.answer`
+- Derived: every_subject_met_iff: about-law-withdrawal-meets breaks it
+
+### `Calculus.every_subject_unmet_named`
+
+The subject an unnamed answer names is asked about, not met, and the newest such one.
+
+```lean
+every_subject_unmet_named {subjects : List AboutStanding} {i : Nat} (h : everySubject none subjects = .unmet i) : ∃ s, subjects[i]? = some s ∧ s.withdrawn = false ∧ s.met = false ∧ ∀ j t, i < j → subjects[j]? = some t → t.withdrawn = false → t.met = true
+```
+
+- Implemented by: `gate.about.answer`
+- Caught by: `about-law-names-first`
+
+### `Calculus.every_subject_named_iff`
+
+A named subject is judged alone.
+
+```lean
+every_subject_named_iff (i : Nat) (subjects : List AboutStanding) : everySubject (some i) subjects = .met ↔ ∃ s, subjects[i]? = some s ∧ s.met = true
+```
+
+- Implemented by: `gate.about.answer`
+- Caught by: `about-law-named-ignored`
+
+### `Calculus.withdrawal_never_meets`
+
+Withdrawals meet nothing: with every subject withdrawn there is no yes.
+
+```lean
+withdrawal_never_meets {subjects : List AboutStanding} (h : ∀ s ∈ subjects, s.withdrawn = true) : everySubject none subjects ≠ .met
+```
+
+- Implemented by: `gate.about.answer`
+- Derived: every_subject_met_iff: about-law-withdrawal-meets breaks it
+
+### `Calculus.withdrawal_needs_another_met`
+
+A yes after a subject is withdrawn rests on another subject that is met on its own.
+
+```lean
+withdrawal_needs_another_met {subjects : List AboutStanding} {i : Nat} {s : AboutStanding} (hi : subjects[i]? = some s) (h : everySubject none (subjects.set i { s with withdrawn
+```
+
+- Implemented by: `gate.about.answer`
+- Derived: every_subject_met_iff: about-law-withdrawal-meets breaks it
+
 ## An adopted premise (law T, law R): a statement beside a completion, never in its place
 
 From `proofs/Calculus/Adopted.lean`.
@@ -10638,6 +10860,11 @@ historical_events_unchanged {slots : List (α × Bool)} {order : List Nat} (vali
 | `flow.row_rule` | `Calculus.Flow.rowRule` | `Writfold.Core.Conform.row_rule_implements` |
 | `flow.rule_decision` | `Calculus.Flow.ruleDecision` | `Writfold.Core.Conform.rule_decision_implements` |
 | `gate.Standing.met` | `Calculus.met` | `Writfold.Core.Conform.gate_met_implements` |
+| `gate.about.answer` | `Calculus.everySubject` | `Writfold.Core.Conform.gate_about_answer_implements` |
+| `gate.about.bound` | `Calculus.aboutBound` | `Writfold.Core.Conform.gate_about_bound_implements` |
+| `gate.about.fresh` | `Calculus.aboutFresh` | `Writfold.Core.Conform.gate_about_fresh_implements` |
+| `gate.about.same` | `Calculus.sameAbout` | `Writfold.Core.Conform.gate_about_same_implements` |
+| `gate.about.withdrawn` | `Calculus.aboutWithdrawn` | `Writfold.Core.Conform.gate_about_withdrawn_implements` |
 | `gate.base.evidence` | `Calculus.premised` | `Writfold.Core.Conform.gate_base_evidence_implements` |
 | `gate.base.outcome` | `Calculus.inputsSettle` | `Writfold.Core.Conform.gate_base_outcome_implements` |
 | `gate.base.pin` | `Calculus.settle` | `Writfold.Core.Conform.gate_base_pin_implements` |
@@ -11011,7 +11238,7 @@ Each permissive default a policy can leave open (#394, rule 9): the values that
 stand open or soak, what passes while it is open (the sentence `kb policy` prints),
 and the theorem that says what the absent key does.
 
-`DEFAULT_COVERAGE rows=12 judged=5 declared_out=38 remainder=0 of 42`
+`DEFAULT_COVERAGE rows=12 judged=5 declared_out=40 remainder=0 of 44`
 
 | Key | Where | Stands open | Soaks | What passes | Theorems |
 |---|---|---|---|---|---|
@@ -11086,6 +11313,11 @@ and the theorem that says what the absent key does.
 | `flow.act_of` | the action a row's place and saying give its rule, used inside row_rule; act_of_spec proves it is Calculus.Flow.actOf |
 | `flow.copied` | copies a list of keys, used inside row_rule; copied_spec proves it is the list itself |
 | `gate.about` | byte equality of a record's definition and content with the present ones (about_spec); an input of the deciding record's counts predicate |
+| `gate.about.all_subjects` | the unnamed branch of answer; all_subjects_spec proves it |
+| `gate.about.asked_unmet` | whether a subject is asked about and not met, used inside all_subjects; asked_unmet_spec proves it |
+| `gate.about.file_holds` | one given file against the recorded ones, used inside fresh; file_holds_spec proves it |
+| `gate.about.named_one` | the named branch of answer; named_one_spec proves it |
+| `gate.about.some_asked` | whether a subject is not withdrawn, used inside all_subjects; some_asked_spec proves it |
 | `gate.answered` | membership of an exit status in the declared list (answered_spec); the resolved input of gate.outcome, linked through it |
 | `gate.attests` | whether one statement is a bound attestation (attests_spec); inside gate.statements |
 | `gate.base.moved_during` | an answer missing on either side of the command, or not the same commit (moved_during_spec); the held flag of gate.input.outcome, joined by gate.base.outcome (linked as Calculus.inputsSettle) |

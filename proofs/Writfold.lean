@@ -58,6 +58,7 @@ import Writfold.GatePremise
 import Writfold.ReceiptHandoff
 import Writfold.ReceiptGround
 import Writfold.GateInput
+import Writfold.GateAbout
 import Writfold.Adopt
 import Writfold.Compose
 import Writfold.Invoke
@@ -95,6 +96,7 @@ import Writfold.Conform.Interpret
 import Writfold.Conform.Adopt
 import Writfold.Conform.Miss
 import Writfold.Conform.Input
+import Writfold.Conform.About
 import Writfold.Conform.WordsPolicy
 import Writfold.Conform.WordsBind
 import Writfold.Conform.WordsVocab

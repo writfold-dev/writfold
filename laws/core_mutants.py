@@ -1157,6 +1157,71 @@ CORE_MUTANTS = (
     CoreMutant("citation-borrows-standing", "Receipt.lean",
                "about && gateMet && own.admits", "about && gateMet",
                ("Calculus.ground_receipt_exact", "Calculus.another_pass_cannot_renew")),
+    # what a gate run is about (#1214): a subject that was not read is no subject
+    CoreMutant("about-law-unread-is-same", "About.lean",
+               "  !recorded.isEmpty && !wanted.isEmpty && decide (recorded = wanted)",
+               "  decide (recorded = wanted)",
+               ("Calculus.same_about_iff", "Calculus.about_record_required", "Calculus.about_bound_is_record_bound",)),
+    # what a gate run is about (#1214): another subject is another
+    CoreMutant("about-law-any-subject", "About.lean",
+               "  !recorded.isEmpty && !wanted.isEmpty && decide (recorded = wanted)",
+               "  !recorded.isEmpty && !wanted.isEmpty",
+               ("Calculus.same_about_iff", "Calculus.other_subject_never_about_bound",)),
+    # what a gate run is about (#1214): the condition only withholds
+    CoreMutant("about-law-binds-unbound", "About.lean",
+               "  sameRun && (sameSubject && (if",
+               "  sameRun && (sameSubject || (if",
+               ("Calculus.about_only_withholds", "Calculus.about_bound_iff",)),
+    # what a gate run is about (#1214): no names declared changes nothing
+    CoreMutant("about-law-undeclared-refuses", "About.lean",
+               "else recorded.isEmpty))",
+               "else false))",
+               ("Calculus.no_about_unchanged",)),
+    # what a gate run is about (#1214): no names declared binds nothing that recorded one
+    CoreMutant("about-law-undeclared-binds", "About.lean",
+               "else recorded.isEmpty))",
+               "else true))",
+               ("Calculus.about_record_refused",)),
+    # what a gate run is about (#1214): a reader need not give a file
+    CoreMutant("about-law-files-named", "About.lean",
+               "  given.all fun g =>",
+               "  decide (recorded.length ≤ given.length) && given.all fun g =>",
+               ("Calculus.file_is_state",)),
+    # what a gate run is about (#1214): a given file is compared
+    CoreMutant("about-law-other-digest", "About.lean",
+               "      && recorded.all (fun r => !decide (r.1 = g.1) || decide (r.2 = g.2))\n",
+               "",
+               ("Calculus.other_file_never_fresh",)),
+    # what a gate run is about (#1214): a newer receipt spends a withdrawal
+    CoreMutant("about-law-spent-holds", "About.lean",
+               "decide (newest ≤ upto)",
+               "decide (upto ≤ newest)",
+               ("Calculus.newer_receipt_spends_withdrawal",)),
+    # what a gate run is about (#1214): an older unmet subject is owed too
+    CoreMutant("about-law-newest-only", "About.lean",
+               "!s.withdrawn && !s.met then",
+               "!s.withdrawn && !s.met && rest.isEmpty then",
+               ("Calculus.newestOwed_none",)),
+    # what a gate run is about (#1214): a withdrawn subject is not asked about
+    CoreMutant("about-law-withdrawn-owes", "About.lean",
+               "!s.withdrawn && !s.met then",
+               "!s.met then",
+               ("Calculus.newestOwed_none", "Calculus.newestOwed_some",)),
+    # what a gate run is about (#1214): every subject withdrawn is no yes
+    CoreMutant("about-law-withdrawal-meets", "About.lean",
+               "subjects.any (fun s => !s.withdrawn)",
+               "subjects.any (fun _ => true)",
+               ("Calculus.every_subject_met_iff",)),
+    # what a gate run is about (#1214): the subject named is the one owed
+    CoreMutant("about-law-names-first", "About.lean",
+               "    | some i => .unmet i\n",
+               "    | some _ => .unmet 0\n",
+               ("Calculus.every_subject_unmet_named",)),
+    # what a gate run is about (#1214): a named subject is judged alone
+    CoreMutant("about-law-named-ignored", "About.lean",
+               "    | some s => if s.met then .met else .unmet i",
+               "    | some _ => .met",
+               ("Calculus.every_subject_named_iff",)),
     # a gate's premises (#326): every pin holds, or the receipt does not decide
     CoreMutant("premised-ignores-pins", "Gated.lean",
                "  decides && sameSet && (Tri.all pins).admits",
@@ -2645,6 +2710,10 @@ DERIVED = {
     "Calculus.reach_is_returned": "reach_returned_from from a reach of 0",
     "Calculus.reach_foldl_sublist": "reach_step_ge and reach_step_mono over the sublist's constructors",
     "Calculus.reach_sublist": "reach_foldl_sublist from a reach of 0",
+    "Calculus.two_subjects_never_share": "about_bound_iff at two subjects: about-law-binds-unbound breaks about_bound_iff",
+    "Calculus.every_subject_met_of_none_withdrawn": "every_subject_met_iff: about-law-withdrawal-meets breaks it",
+    "Calculus.withdrawal_never_meets": "every_subject_met_iff: about-law-withdrawal-meets breaks it",
+    "Calculus.withdrawal_needs_another_met": "every_subject_met_iff: about-law-withdrawal-meets breaks it",
     "Calculus.plan_fresh_counts": "the three read-plan cases and law U on the original account",
 }
 

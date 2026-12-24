@@ -12,11 +12,13 @@
 //! impls and the `name`/`parse` text conveniences are never translated);
 //! `proofs/Writfold/Gate.lean` proves them for every input
 //! (docs/writfold/aeneas.md). The property tests below state the same
-//! properties for small inputs. Declared premises (#326) and inputs (#116)
-//! are [`premise`] and [`input`], each translated whole.
+//! properties for small inputs. Declared premises (#326), inputs (#116)
+//! and what a run is about (#1214) are [`premise`], [`input`] and
+//! [`mod@about`], each translated whole.
 
 use alloc::vec::Vec;
 
+pub mod about;
 pub mod base;
 pub mod premise;
 

@@ -7956,6 +7956,185 @@ mutants = [
   "out-own-filter",
 ]
 
+# --- #1214 what a gate run is about ---
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/gate/about.rs"
+function = "same"
+lean = "writfold_core.gate.about.same"
+theorems = [
+  "Writfold.Core.GateAbout.same_spec",
+  "Writfold.Core.GateAbout.same_total",
+  "Writfold.Core.Conform.gate_about_same_implements",
+]
+total = "Writfold.Core.GateAbout.same_total"
+subsumes = ["TAU-N001", "TAU-P003"]
+mutants = [
+  "same-reads-unread",
+]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/gate/about.rs"
+function = "bound"
+lean = "writfold_core.gate.about.bound"
+theorems = [
+  "Writfold.Core.GateAbout.about_bound_iff",
+  "Writfold.Core.GateAbout.bound_total",
+  "Writfold.Core.GateAbout.other_subject_never_bound",
+  "Writfold.Core.GateAbout.two_subjects_never_share",
+  "Writfold.Core.GateAbout.declared_about_requires_record",
+  "Writfold.Core.GateAbout.undeclared_about_refuses_record",
+  "Writfold.Core.GateAbout.about_only_withholds",
+  "Writfold.Core.GateAbout.no_about_unchanged",
+  "Writfold.Core.GateAbout.record_and_about",
+  "Writfold.Core.Conform.gate_about_bound_implements",
+]
+total = "Writfold.Core.GateAbout.bound_total"
+subsumes = ["TAU-N001", "TAU-P003"]
+mutants = [
+  "about-other-reads-bound",
+  "about-missing-reads-bound",
+  "about-binds-unbound",
+]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/gate/about.rs"
+function = "file_holds"
+lean = "writfold_core.gate.about.file_holds"
+theorems = [
+  "Writfold.Core.GateAbout.file_holds_loop_spec",
+  "Writfold.Core.GateAbout.file_holds_spec",
+  "Writfold.Core.GateAbout.file_holds_total",
+]
+total = "Writfold.Core.GateAbout.file_holds_total"
+subsumes = ["TAU-N001", "TAU-P003"]
+mutants = [
+  "about-holds-ignores-digest",
+]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/gate/about.rs"
+function = "fresh"
+lean = "writfold_core.gate.about.fresh"
+theorems = [
+  "Writfold.Core.GateAbout.fresh_loop_spec",
+  "Writfold.Core.GateAbout.fresh_spec",
+  "Writfold.Core.GateAbout.fresh_total",
+  "Writfold.Core.GateAbout.file_is_state",
+  "Writfold.Core.GateAbout.other_file_never_fresh",
+  "Writfold.Core.Conform.gate_about_fresh_implements",
+]
+total = "Writfold.Core.GateAbout.fresh_total"
+subsumes = ["TAU-N001", "TAU-P003"]
+mutants = [
+  "about-file-makes-a-subject",
+  "about-given-file-ignored",
+]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/gate/about.rs"
+function = "withdrawn"
+lean = "writfold_core.gate.about.withdrawn"
+theorems = [
+  "Writfold.Core.GateAbout.withdrawn_spec",
+  "Writfold.Core.GateAbout.withdrawn_total",
+  "Writfold.Core.GateAbout.newer_receipt_spends_withdrawal",
+  "Writfold.Core.Conform.gate_about_withdrawn_implements",
+]
+total = "Writfold.Core.GateAbout.withdrawn_total"
+subsumes = ["TAU-N001", "TAU-P003"]
+mutants = [
+  "about-spent-withdrawal-holds",
+]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/gate/about.rs"
+function = "asked_unmet"
+lean = "writfold_core.gate.about.asked_unmet"
+theorems = [
+  "Writfold.Core.GateAbout.asked_unmet_spec",
+  "Writfold.Core.GateAbout.asked_unmet_total",
+]
+total = "Writfold.Core.GateAbout.asked_unmet_total"
+subsumes = ["TAU-N001", "TAU-P003"]
+mutants = [
+  "about-withdrawn-still-owes",
+]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/gate/about.rs"
+function = "some_asked"
+lean = "writfold_core.gate.about.some_asked"
+theorems = [
+  "Writfold.Core.GateAbout.some_asked_loop_spec",
+  "Writfold.Core.GateAbout.some_asked_spec",
+  "Writfold.Core.GateAbout.some_asked_total",
+  "Writfold.Core.GateAbout.withdrawal_never_meets",
+]
+total = "Writfold.Core.GateAbout.some_asked_total"
+subsumes = ["TAU-N001", "TAU-P003"]
+mutants = [
+  "about-withdrawal-meets",
+]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/gate/about.rs"
+function = "named_one"
+lean = "writfold_core.gate.about.named_one"
+theorems = [
+  "Writfold.Core.GateAbout.named_one_spec",
+  "Writfold.Core.GateAbout.named_one_total",
+]
+total = "Writfold.Core.GateAbout.named_one_total"
+subsumes = ["TAU-N001", "TAU-P003"]
+mutants = [
+  "about-named-one-reads-met",
+]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/gate/about.rs"
+function = "all_subjects"
+lean = "writfold_core.gate.about.all_subjects"
+theorems = [
+  "Writfold.Core.GateAbout.all_subjects_loop_spec",
+  "Writfold.Core.GateAbout.all_subjects_spec",
+  "Writfold.Core.GateAbout.all_subjects_total",
+  "Writfold.Core.GateAbout.unnamed_met_needs_every_subject",
+  "Writfold.Core.GateAbout.unmet_is_named",
+]
+total = "Writfold.Core.GateAbout.all_subjects_total"
+subsumes = ["TAU-N001", "TAU-P003"]
+mutants = [
+  "about-newest-stands-for-all",
+]
+
+[[claim]]
+crate = "writfold-core"
+file = "crates/writfold-core/src/gate/about.rs"
+function = "answer"
+lean = "writfold_core.gate.about.answer"
+theorems = [
+  "Writfold.Core.GateAbout.answer_spec",
+  "Writfold.Core.GateAbout.answer_total",
+  "Writfold.Core.GateAbout.named_judges_one",
+  "Writfold.Core.GateAbout.withdrawal_needs_another_met",
+  "Writfold.Core.Conform.gate_about_answer_implements",
+]
+total = "Writfold.Core.GateAbout.answer_total"
+subsumes = ["TAU-N001", "TAU-P003"]
+mutants = [
+  "about-named-ignored",
+]
+
 # --- #116 a gate's declared inputs ---
 
 [[claim]]

@@ -3911,6 +3911,71 @@ MUTANTS = (
            '    placed(Fact::Met, counted(ask, ends.whole, &ends.ends))\n',
            '    placed(Fact::Met, counted(ask, true, &ends.ends))\n',
            ('Writfold.Core.Instance.count_place_spec',)),
+    # gate about (#1214): a subject that was not read is no subject
+    Mutant("same-reads-unread", "gate/about.rs",
+           "    !recorded.is_empty() && !wanted.is_empty() && crate::bytes::same(recorded, wanted)",
+           "    crate::bytes::same(recorded, wanted)",
+           ("Writfold.Core.GateAbout.same_spec",)),
+    # gate about (#1214): a receipt about one subject is not bound for another
+    Mutant("about-other-reads-bound", "gate/about.rs",
+           "        same(recorded, wanted)\n    } else {",
+           "        !recorded.is_empty()\n    } else {",
+           ("Writfold.Core.GateAbout.about_bound_iff", "Writfold.Core.GateAbout.other_subject_never_bound",)),
+    # gate about (#1214): declared names bind nothing that recorded none
+    Mutant("about-missing-reads-bound", "gate/about.rs",
+           "        same(recorded, wanted)\n    } else {",
+           "        recorded.is_empty() || same(recorded, wanted)\n    } else {",
+           ("Writfold.Core.GateAbout.about_bound_iff", "Writfold.Core.GateAbout.declared_about_requires_record",)),
+    # gate about (#1214): the condition only withholds
+    Mutant("about-binds-unbound", "gate/about.rs",
+           "    super::bound(same_run, same_subject && about, intact)",
+           "    super::bound(same_run, same_subject || about, intact)",
+           ("Writfold.Core.GateAbout.about_bound_iff", "Writfold.Core.GateAbout.about_only_withholds",)),
+    # gate about (#1214): a recorded name holds only with its digest
+    Mutant("about-holds-ignores-digest", "gate/about.rs",
+           "    named && !other && !given.digest.is_empty()",
+           "    named && !given.digest.is_empty()",
+           ("Writfold.Core.GateAbout.file_holds_spec",)),
+    # gate about (#1214): a reader need not give a file
+    Mutant("about-file-makes-a-subject", "gate/about.rs",
+           "    index >= given.len()\n}",
+           "    index >= given.len() && given.len() >= recorded.len()\n}",
+           ("Writfold.Core.GateAbout.fresh_spec", "Writfold.Core.GateAbout.file_is_state",)),
+    # gate about (#1214): a given file is compared
+    Mutant("about-given-file-ignored", "gate/about.rs",
+           "    index >= given.len()\n}",
+           "    index <= given.len()\n}",
+           ("Writfold.Core.GateAbout.fresh_spec", "Writfold.Core.GateAbout.other_file_never_fresh",)),
+    # gate about (#1214): a newer receipt spends a withdrawal
+    Mutant("about-spent-withdrawal-holds", "gate/about.rs",
+           "    newest <= upto\n",
+           "    upto <= newest\n",
+           ("Writfold.Core.GateAbout.withdrawn_spec", "Writfold.Core.GateAbout.newer_receipt_spends_withdrawal",)),
+    # gate about (#1214): a withdrawn subject is not asked about
+    Mutant("about-withdrawn-still-owes", "gate/about.rs",
+           "    !subject.withdrawn && !subject.met\n",
+           "    !subject.met\n",
+           ("Writfold.Core.GateAbout.asked_unmet_spec",)),
+    # gate about (#1214): every subject withdrawn is no yes
+    Mutant("about-withdrawal-meets", "gate/about.rs",
+           "    index < subjects.len()\n}",
+           "    index <= subjects.len()\n}",
+           ("Writfold.Core.GateAbout.some_asked_spec", "Writfold.Core.GateAbout.withdrawal_never_meets",)),
+    # gate about (#1214): a named subject that is not met is owed
+    Mutant("about-named-one-reads-met", "gate/about.rs",
+           "    } else if subjects[index].met {",
+           "    } else if subjects[index].met || !subjects[index].met {",
+           ("Writfold.Core.GateAbout.named_one_spec",)),
+    # gate about (#1214): an older unmet subject is owed too
+    Mutant("about-newest-stands-for-all", "gate/about.rs",
+           "    if index > 0 {\n        Answer::Unmet(index - 1)",
+           "    if index > 0 && index == subjects.len() {\n        Answer::Unmet(index - 1)",
+           ("Writfold.Core.GateAbout.all_subjects_spec", "Writfold.Core.GateAbout.unnamed_met_needs_every_subject",)),
+    # gate about (#1214): a reader that names one is about that one
+    Mutant("about-named-ignored", "gate/about.rs",
+           "        Some(index) => named_one(index, subjects),",
+           "        Some(_) => all_subjects(subjects),",
+           ("Writfold.Core.GateAbout.answer_spec", "Writfold.Core.GateAbout.named_judges_one",)),
     # gate inputs (#116), law U: a member that did not read leaves the inputs unbound
     Mutant("input-whole-ignores-members", "gate/input.rs",
            "    every(listed) && every(members)\n",
