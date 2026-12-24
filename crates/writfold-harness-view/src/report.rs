@@ -12,6 +12,7 @@ use crate::{
     models::{Known, tokens},
     scene::{Block, Fact, Scene},
 };
+use writfold_harness::event::Mode;
 use writfold_harness::{
     event::ModelChoice,
     standings::{Reach, Standings},
@@ -108,8 +109,7 @@ pub struct Stands {
 }
 
 /// The standing of each effect in this mode.
-fn effects(standings: &Standings, confirm: bool) -> String {
-    let mode = if confirm { "confirm" } else { "auto" };
+fn effects(standings: &Standings, mode: Mode) -> String {
     let effects = [
         Reach::Change,
         Reach::Network,
@@ -119,9 +119,10 @@ fn effects(standings: &Standings, confirm: bool) -> String {
         Reach::Publish,
         Reach::Outside,
     ];
-    let words = effects.map(|reach| format!("{} {}", reach.name(), standings.word(reach, confirm)));
+    let words = effects.map(|reach| format!("{} {}", reach.name(), standings.word(reach, mode)));
     let report = standings.report_word();
-    format!("{mode} · {} · report {report}", words.join(" · "))
+    let name = crate::scene::mode::word(mode);
+    format!("{name} · {} · report {report}", words.join(" · "))
 }
 
 /// One row for each uncertain call (#972), and how the count ends.
@@ -194,7 +195,7 @@ pub fn status(scene: &Scene, stands: &Stands) -> (&'static str, Vec<Fact>) {
     if !stands.files.is_empty() {
         facts.push(fact("instructions", stands.files.join(" · ")));
     }
-    let effects = effects(&stands.standings, scene.confirm);
+    let effects = effects(&stands.standings, scene.mode_in_force());
     facts.push(fact("standing", effects));
     if !scene.work.is_empty() {
         let folders = scene.work.join(" · ");

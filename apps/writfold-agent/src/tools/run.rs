@@ -22,6 +22,7 @@ mod keep;
 mod repos;
 mod said;
 pub(crate) mod sandbox;
+mod shell;
 pub mod stops;
 mod supervise;
 mod unknown;
@@ -37,7 +38,8 @@ use supervise::{Ended, supervise};
 use writfold_core::guard::Fact;
 use writfold_core::native::grants::Grants;
 use writfold_core::native::run::{
-    Admission, Approved, Attribution, Landed, Reach, Worker, admit, attribute, could, with_work,
+    Admission, Approved, Attribution, Landed, Ran, Reach, Worker, admit, attribute, could,
+    with_work,
 };
 use writfold_harness::did::Did;
 use writfold_harness::id::CallId;
@@ -75,14 +77,18 @@ pub struct Run {
 impl Run {
     /// What the proved admission gives this call: write, network, and
     /// whether it runs open; else why it does not run.
-    fn admitted(&self, call: &Call, want: &args::Asked) -> Result<(bool, bool, bool), String> {
-        let contained = if sandbox::available() {
-            Fact::Met
-        } else {
-            Fact::Unmet
-        };
+    pub(crate) fn admitted(
+        &self,
+        call: &Call,
+        want: &args::Asked,
+        contained: Fact,
+    ) -> Result<(bool, bool, bool), String> {
         let rights = self.given.lock().ok();
-        let Some(Rights { held, answered }) = rights.and_then(|mut given| given.remove(&call.id.0))
+        let Some(Rights {
+            held,
+            answered,
+            open,
+        }) = rights.and_then(|mut given| given.remove(&call.id.0))
         else {
             return Err("error: not run: no rights were given for this call".into());
         };
@@ -93,14 +99,18 @@ impl Run {
             .iter()
             .any(|path| self.work.named(path).is_some());
         let covered = want.names_folders() && named(&want.folders) && named(&want.read);
-        if needs_why(want, held, covered) && want.why.is_none() {
+        if !open && needs_why(want, held, covered) && want.why.is_none() {
             return Err("error: a call that asks for more than the sandbox gives needs \"why\": one sentence, shown to the operator as your words\nnext: ask again with \"why\"".into());
         }
+        // Judged in open, a command runs with no sandbox; an agent that may
+        // not write or has no network stays contained, so that no child is
+        // above its grants.
+        let unsandboxed = open && held.write && held.network;
         let reach = Reach {
-            write: want.write || writes,
+            write: want.write || writes || unsandboxed,
             network: want.network,
             folders: want.names_folders(),
-            outside: want.outside,
+            outside: want.outside || unsandboxed,
         };
         let reach = with_work(reach, covered, writes);
         // Cleared says a standing or an approval let the call's reach pass.
@@ -109,11 +119,13 @@ impl Run {
         // both at once.
         let cleared = self.approved(call);
         let approved = Approved {
-            write: answered,
+            write: answered || unsandboxed,
             network: answered || (cleared && held.network),
             // A folder to write beyond the tree is a write too.
-            folders: answered || (cleared && (want.folders.is_empty() || held.write)),
-            outside: answered || (cleared && held.write && held.network),
+            folders: answered
+                || unsandboxed
+                || (cleared && (want.folders.is_empty() || held.write)),
+            outside: answered || unsandboxed || (cleared && held.write && held.network),
         };
         // Every agent that may use the shell may run a command; what it may
         // change is its grants' word.
@@ -196,7 +208,12 @@ impl Tool for Run {
             Ok(want) => want,
             Err(why) => return failed(why),
         };
-        let (write, network, open) = match self.admitted(call, &want) {
+        let contained = if sandbox::available() {
+            Fact::Met
+        } else {
+            Fact::Unmet
+        };
+        let (write, network, open) = match self.admitted(call, &want, contained) {
             Ok(admitted) => admitted,
             Err(why) => return failed(why),
         };
@@ -259,7 +276,7 @@ impl Tool for Run {
         let cut = matches!(ended, Ended::Cancelled);
         let observed = self.attributed(mounts, (&before, cached), beside, cut, call.id);
         if !open && matches!(ended, Ended::Exited(Some(code)) if code != 0) {
-            self.why_it_failed(call, words.as_deref(), &roots, &mut text);
+            self.failure_notes(call, (words.as_deref(), &roots), &mut text);
         }
         self.roots_note(&mut text);
         self.lost_note(&mut text);
@@ -273,14 +290,19 @@ impl Tool for Run {
 }
 
 impl Run {
-    /// What a contained command that failed may have met in the sandbox.
-    fn why_it_failed(
+    /// What to add under a contained command that failed: why the sandbox
+    /// or the shell may be the reason.
+    fn failure_notes(
         &self,
         call: &Call,
-        words: Option<&[String]>,
-        roots: &crate::roots::Roots,
+        (words, roots): (Option<&[String]>, &crate::roots::Roots),
         text: &mut String,
     ) {
+        // Only a line that is no plain argv is read by a shell.
+        if words.is_none() {
+            let notes = shell::notes(&call.subject, text);
+            text.push_str(&notes);
+        }
         text.push_str(barred::browser(text));
         text.push_str(&barred::no_sign_in(words, roots));
         text.push_str(crate::roots::only_the_registry(roots, text).unwrap_or_default());

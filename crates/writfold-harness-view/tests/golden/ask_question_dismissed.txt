@@ -82,9 +82,9 @@ F|│  ❯ 1  1 ms                      as fast as the clock
 == pager (3 rows)
 B|❯ pick it
  :ddSSSSSSS
- |tester │ ● Ask(Which default should the loader fall back
+ |tester │ ● Ask(Which default should the loader fall back to?
  :fffffffffmmSSS
- |tester │   to?)
+ |tester │ ┆ )
  :fffffffffff
 ######## ascii
 == scrollback (2 rows)

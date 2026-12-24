@@ -108,15 +108,16 @@ screen that says how much is asked.
 Not open under any mode: a rule's deny is never a question and never lifted;
 `off` stays off; `[outside] never` refuses; a child is never above its
 parent; a project file never widens; every call is journaled with who held
-it; what a mode did unasked inside the tree and work folders can be undone
-by rewind.
+it. Rewind takes back the conversation, not files: nothing here promises to
+undo a change. The record lists what ran unasked; undoing from it is a design
+of its own.
 
 ### Work folders
 
 - A **work folder** is a folder the operator adds to the session. From then
   on it is treated as the work tree: bound writable for a command with
   `write`, read-only otherwise; `edit`, `read` and `search` take its paths;
-  it is inventoried and its changes attributed; rewind undoes them; its
+  it is inventoried and its changes attributed; its
   `.git`, `.writfold/` and, for a linked worktree, its Git directories are
   read-only and reserved.
 - It is added by `--work DIR` at start, by `/work DIR` in the composer, or
@@ -234,14 +235,21 @@ time with the text in the box.
 
 `writfold-agent --open` starts a session with no sandbox and no questions.
 
-- Only the flag enters it. No key, no command and no file does; a resume
-  needs the flag again and otherwise says `was open; now auto`.
+- Only the operator turns it on: with `--open`; with `/mode open`, which shows
+  a box that says what open means, starting on No; or with their own file.
+  **Yes for this session** turns it on and makes it a stop of `Shift+Tab` for
+  the rest of that session, as `--open` does. **Yes, and keep it** also writes
+  `[mode] open_in_cycle = true` into their file. No model, tool, child,
+  project file, message from another session or sitting without a person does.
+- A file's `start = "open"` starts in `auto` and says why. A resume never
+  keeps it and says `was open; now auto`.
 - Refused at start when a ceiling is lower, without a terminal, and for a
   sitting a program drives.
-- One notice at start, with no box, because the flag is the answer: commands
-  run as the operator, with their files, network and sign-ins; rewind cannot
-  undo a change outside the tree and work folders, or what was sent; what a
-  rule denies and what a file turns off is still refused.
+- One notice when it is turned on; with the flag there is no box, because the
+  flag is the answer: commands run as the operator, with their files, network
+  and sign-ins; no way back: changes to files stay; rewind takes back the
+  conversation only; what a rule denies and what a file turns off is still
+  refused.
 - The status line is in the warning colour, never dimmed, and reads the same
   without colour and in ASCII. The prompt's frame carries the colour.
 - Still in force: a rule's deny, `off`, `[outside] never`, guard routes at
@@ -257,7 +265,9 @@ that is always answered yes is read by nobody.
 
 ### Switching
 
-- `Shift+Tab` goes `confirm`, `auto`, `flow` and round. `open` is not in it.
+- `Shift+Tab` goes `confirm`, `auto`, `flow` and round. `open` is a fourth
+  stop only after the operator allowed it, in this session or in their own
+  file; without it, the row a switch to `flow` leaves says `/mode open` exists.
 - `/mode` shows the modes and, for each reach, what is asked now and who
   says so: the mode, the operator's file, the project's file. `/mode NAME`
   switches. `--mode NAME` at start.
@@ -321,11 +331,10 @@ bring; and a turn's end that knows requests wait.
   write are counted, not listed.
 - A turn that ran something unasked ends with one row: `8 ran unasked · 4
   changes · 3 network · 1 commit`. `/mode` has the list as its second tab.
-- Undo, from the list, is the operator's act and asks nothing: a change is
-  undone by rewind; a commit by a new commit that takes it back, made by the
-  host, so history is never rewritten; a network call has no undo and the
-  row says so. In `open`, a command's changes outside the tree and work
-  folders are not seen, and the record says that on every such row.
+- The list has no undo yet: rewind takes back the conversation, not files.
+  Undoing a change from the list is a design of its own. In `open`, a
+  command's changes outside the tree and work folders are not seen, and the
+  record says that on every such row.
 
 ## Proof obligations
 
@@ -487,6 +496,9 @@ None blocks. Defaults taken, for the owner to change:
   unasked became a slice of their own.
   Accepted under the owner's accept-by-default rule; the owner reviews,
   amends or rejects afterwards.
+- 2026-12-24: at the owner's request `open` can be turned on in a running
+  session, through a box that starts on No. Corrected at the same time: rewind
+  takes back the conversation, not files.
 
 ## Sources
 

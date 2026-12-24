@@ -113,7 +113,7 @@ fn configured() -> Event {
                 command: vec!["python3".into(), "x.py".into()],
             }],
             never_outside: vec![vec!["git".into(), "push".into()]],
-            confirm: true,
+            modes: Default::default(),
             ask_wait_s: Some(30),
             ..writfold_harness::standings::Standings::default()
         },

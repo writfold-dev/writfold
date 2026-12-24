@@ -21,7 +21,7 @@ set_option maxRecDepth 2048
 namespace writfold_core
 
 /-- [writfold_core::native::Observation]
-    Source: 'crates/writfold-core/src/native.rs', lines 74:0-85:1
+    Source: 'crates/writfold-core/src/native.rs', lines 75:0-86:1
     Visibility: public -/
 @[discriminant isize]
 inductive native.Observation where

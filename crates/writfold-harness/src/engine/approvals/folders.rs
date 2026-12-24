@@ -42,7 +42,8 @@ pub(super) fn folder(shown: &Shown) -> Folder {
 
 impl Engine {
     fn stands(&self, reach: Reach) -> Standing {
-        approval::standing(self.mode(), reach.class(), self.standings.declared(reach))
+        let declared = Some(self.standings.declared(reach));
+        approval::standing(self.mode(), reach.class(), declared)
     }
 
     /// Whether a session approval counts in this sitting: Core's proved
@@ -154,7 +155,7 @@ impl Engine {
     pub(in crate::engine) fn why_asked(&self, call: &Call) -> Vec<String> {
         let confirm = |reach: Reach| {
             let declared = self.standings.declared(reach);
-            let auto = approval::standing(approval::Mode::Auto, reach.class(), declared);
+            let auto = approval::standing(approval::Mode::Auto, reach.class(), Some(declared));
             auto != Standing::Ask
         };
         let mut rows: Vec<String> = (self.reaching(call).into_iter())

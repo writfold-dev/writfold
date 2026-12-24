@@ -368,20 +368,24 @@ fn open(at: &Where, model: &mut dyn Model) -> io::Result<Opened> {
         })
     }));
     first.push(Command::Show(View::Branch(crate::start::branch(&at.cwd))));
-    session::configure(&mut driver, at, &set, false)?;
+    session::configure(&mut driver, at, &set, (false, engine.applied() > 0))?;
     session::resume_work(&engine, &mut driver, &set, at);
     Ok((policy, set, driver, engine, file, first))
 }
+
+/// What the command line asks of a session: its project instructions read,
+/// and its mode.
+pub type StartWords = (bool, Option<writfold_core::native::approval::Mode>);
 
 /// A real session in this terminal: the provider's model behind the same
 /// engine, policy and tools, the key from the environment or the stored sign-in.
 pub fn interactive(
     root: std::path::PathBuf,
     run: String,
-    ((choice, ids), session, instructions, work): (
+    ((choice, ids), session, (instructions, mode), work): (
         (ModelChoice, Vec<String>),
         Option<String>,
-        bool,
+        StartWords,
         Vec<String>,
     ),
     tape: crate::provider::Tape,
@@ -410,7 +414,11 @@ pub fn interactive(
         clock: None,
         instructions,
         work,
+        mode,
     };
+    if let Some(why) = session::moded::mode_refused(&at, true)? {
+        return Err(io::Error::other(why));
+    }
     let made_from = source.clone();
     let record = at.record();
     let kept = record.clone();

@@ -300,3 +300,21 @@ fn every_tool_is_a_name_a_report_knows() {
         );
     }
 }
+
+/// The model is told which shell reads a line, and whose home it sees
+/// (#1312), in no more than a sentence or two each.
+#[test]
+fn the_run_tool_says_its_shell_and_its_home() {
+    let list = definitions();
+    let run = list.iter().find(|def| def["name"] == "run");
+    let about = run
+        .and_then(|def| def["description"].as_str())
+        .unwrap_or_default();
+    for want in [
+        "read by `sh`, not Bash",
+        "`~` and `$HOME` are an empty scratch folder",
+    ] {
+        assert!(about.contains(want), "{want}");
+    }
+    assert!(about.split_whitespace().count() <= 120, "{about}");
+}

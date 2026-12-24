@@ -1,13 +1,14 @@
-//! The edit tool over a real file: refused unread, stale, absent or
-//! ambiguous; applied exactly once with nothing else moved; never outside
-//! the work tree.
+//! The edit tool over a real file: refused unread, stale, absent or ambiguous;
+//! applied exactly once with nothing else moved; never outside the work tree.
 mod rows;
 
 use super::*;
+use rows::call;
 use writfold_harness::{id::AgentId, id::CallId, tool::Status};
 use writfold_runtime::testdir::Dir;
 
 type TestResult = Result<(), String>;
+
 fn tree(name: &str) -> Result<(Dir, PathBuf), String> {
     let at = Dir::new(&format!("edit-{name}")).map_err(|e| e.to_string())?;
     std::fs::create_dir_all(at.join("src")).map_err(|e| e.to_string())?;
@@ -29,20 +30,6 @@ fn tool(name: &str) -> Result<(Dir, Edit), String> {
             seen: Seen::default(),
         },
     ))
-}
-
-fn call(id: u64, before: &str, after: &str) -> Call {
-    Call {
-        net: false,
-        shows: Vec::new(),
-        commit: None,
-        id: CallId(id),
-        agent: AgentId::MAIN,
-        tool: "edit".into(),
-        kind: Kind::Write,
-        subject: "src/a.rs".into(),
-        args: serde_json::json!({"before": before, "after": after}).to_string(),
-    }
 }
 
 /// The session read and recorded `src/a.rs` as it is now.
@@ -97,6 +84,8 @@ fn batch(id: u64, edits: serde_json::Value) -> Call {
 fn text(edit: &Edit) -> String {
     std::fs::read_to_string(edit.tree.join("src/a.rs")).unwrap_or_default()
 }
+
+mod reserved;
 
 #[test]
 fn an_edit_applies_once_after_a_recorded_read_and_moves_nothing_else() -> TestResult {

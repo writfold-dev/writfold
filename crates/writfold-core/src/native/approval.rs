@@ -4,16 +4,26 @@
 //! the project file, and these kernels decide.
 //!
 //! Laws (each a theorem in `Calculus.Approval`, linked by `*_implements`):
-//! - `auto_is_standing`: in auto mode an effect keeps its declared standing.
-//! - `mode_never_loosens`: a mode can only add questions.
-//! - `confirm_asks_commit`: confirm mode asks about a held commit.
-//! - `outside_always_asks`: `outside` is never held, whatever is declared.
+//! - `off_stays_off`, `ask_stays_ask`: what a file says is off stays off in
+//!   every mode, and what it says asks is asked in every mode but open.
+//! - `auto_is_standing`: in auto mode an effect inside the sandbox keeps the
+//!   standing a file declares.
+//! - `mode_monotone`: what passes in one mode passes in every looser one.
+//! - `confirm_asks_commit`: confirm mode asks about a commit.
+//! - `flow_holds_only_contained`: flow differs from auto only for a change
+//!   and a commit.
+//! - `network_needs_operator`: in no mode but open is anything further held
+//!   unless a file says so.
+//! - `outside_always_asks`, `protected_push_always_asks`: in every mode but
+//!   open neither is held, whatever is declared.
+//! - `open_holds_all_but_off`: open asks nothing.
 //! - `rule_deny_stays`: no standing and no mode changes a rule's deny.
 //! - `need_pass_iff`: a call passes exactly when its site passed and every
 //!   effect it needs is held.
 //! - `project_never_widens`: whatever a project file says, the effective
 //!   standing is at least as strict as the operator's, and a project file
-//!   cannot declare `held` (`project_cannot_hold`).
+//!   cannot declare `held` (`project_cannot_hold`), and `project_word_only_narrows`
+//!   says the same when a file may say nothing.
 //! - `no_operator_never_asks`: with no operator a question is a deny.
 //! - `approval_never_lifts_deny`, `pass_needs_answer`: an answer passes only
 //!   an `ask`, and only when it is `once` or `session`.
@@ -38,13 +48,18 @@ use crate::guard::{Decision, combine};
 use alloc::vec::Vec;
 pub use work::{WorkBy, WorkPlace, covers_work, grants_work, workable};
 
-/// How much the operator is asked.
+/// How much the operator is asked, from the most to the least. Which mode
+/// a session may be in, and who may switch it, are `native::mode`'s.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum Mode {
-    /// Declared standings only, plus the one question `outside` always asks.
-    Auto,
     /// Also ask before a change inside the sandbox, and before a commit.
     Confirm,
+    /// The default: ask beyond the work tree, and once before a commit.
+    Auto,
+    /// Ask only to leave the sandbox: a commit is held too.
+    Flow,
+    /// No sandbox and no question; only what a file turns off is refused.
+    Open,
 }
 
 /// What a call's effect touches.
@@ -60,6 +75,8 @@ pub enum Class {
     Reach,
     /// Anything outside the sandbox.
     Outside,
+    /// A push to a default or protected branch, or a forced push.
+    Guarded,
 }
 
 /// An effect's standing: held, to be asked about, or off.
@@ -88,12 +105,40 @@ pub enum Reach {
     Outside,
 }
 
-/// The effective standing: a mode may add a question, never remove one.
-pub fn standing(mode: Mode, class: Class, declared: Standing) -> Standing {
-    match (class, mode, declared) {
-        (Class::Outside, _, Standing::Held) => Standing::Ask,
-        (Class::Change | Class::Commit, Mode::Confirm, Standing::Held) => Standing::Ask,
-        _ => declared,
+/// The effective standing. `declared` is what the operator's or the
+/// project's file says, `None` where neither says a word: a mode supplies
+/// the word only there, and confirm still asks about a change and a commit.
+pub fn standing(mode: Mode, class: Class, declared: Option<Standing>) -> Standing {
+    match (mode, declared) {
+        (_, Some(Standing::Off)) => Standing::Off,
+        (Mode::Open, _) => Standing::Held,
+        (_, Some(Standing::Ask)) => Standing::Ask,
+        (_, Some(Standing::Held)) => match (class, mode) {
+            (Class::Outside | Class::Guarded, _) => Standing::Ask,
+            (Class::Change | Class::Commit, Mode::Confirm) => Standing::Ask,
+            _ => Standing::Held,
+        },
+        (_, None) => unsaid(mode, class),
+    }
+}
+
+/// A sandboxed mode's word where no file says one.
+fn unsaid(mode: Mode, class: Class) -> Standing {
+    match (class, mode) {
+        (Class::Observe, _) => Standing::Held,
+        (Class::Change, Mode::Auto | Mode::Flow) => Standing::Held,
+        (Class::Commit, Mode::Flow) => Standing::Held,
+        _ => Standing::Ask,
+    }
+}
+
+/// What the files say of an effect, a project's word and the operator's:
+/// the stricter where both speak, the one that speaks where only one does.
+pub fn worded(project: Option<Standing>, operator: Option<Standing>) -> Option<Standing> {
+    match (project, operator) {
+        (None, word) => word,
+        (Some(word), None) => Some(word),
+        (Some(project), Some(operator)) => Some(effective(project, operator)),
     }
 }
 

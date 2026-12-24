@@ -76,7 +76,7 @@ for _ in range(40):
     if not shown('\u2191\u2193 move'):
         break
     if shown('before you can submit'):
-        keys('Down')
+        keys('PageDown')
     else:
         keys('Enter' if shown('Submit') else 'Escape')
 text('/')

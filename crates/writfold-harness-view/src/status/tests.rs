@@ -26,7 +26,7 @@ fn full() -> Fields {
             ahead: 2,
             behind: 1,
         },
-        confirm: true,
+        mode: Some(writfold_harness::event::Mode::Confirm),
         ctx: Some(18),
         agents: Some(3),
         left: None,
@@ -40,7 +40,7 @@ fn full() -> Fields {
 fn the_fields_are_in_one_order() {
     let line = facts(&full(), room(200));
     assert!(line.text.starts_with(
-        "│  fable-5.2 · confirm · ctx 18% ▰▰▱▱▱▱▱▱ · 3 agents · owes: gate unit · 2 uncertain calls"
+        "│  confirm · asks before every change · fable-5.2 · ctx 18% ▰▰▱▱▱▱▱▱ · 3 agents · owes: gate unit · 2 uncertain calls"
     ), "{}", line.text);
     assert!(
         line.runs()
@@ -59,14 +59,17 @@ fn a_field_that_is_not_known_is_left_out() {
         model: Some("m".into()),
         ..Fields::default()
     };
-    assert_eq!(facts(&fields, room(80)).text, "│  m · auto");
+    assert_eq!(
+        facts(&fields, room(80)).text,
+        "│  auto · asks beyond the work tree · m"
+    );
     let fields = Fields {
         uncertain: 1,
         ..fields
     };
     assert_eq!(
         facts(&fields, room(80)).text,
-        "│  m · auto · 1 uncertain call"
+        "│  auto · asks beyond the work tree · m · 1 uncertain call"
     );
 }
 
@@ -77,17 +80,17 @@ fn a_narrow_line_drops_in_the_designed_order() {
     let fields = full();
     let at = |width| facts(&fields, room(width)).text;
     assert!(at(130).contains("▰▰") && at(130).contains("3 agents"));
-    let no_cells = at(88);
+    let no_cells = at(112);
     assert!(
         no_cells.contains("3 agents") && !no_cells.contains('▰'),
         "{no_cells}"
     );
-    let no_agents = at(72);
+    let no_agents = at(104);
     assert!(
         no_agents.contains("ctx 18%") && !no_agents.contains("agents"),
         "{no_agents}"
     );
-    for width in [70, 60, 50, 44, 40] {
+    for width in [70, 60, 52, 50] {
         let line = at(width);
         assert!(
             line.contains("owes: gate unit") && line.contains("2 uncertain calls"),
@@ -212,6 +215,20 @@ fn at_every_width_neither_line_wraps_and_what_is_owed_is_whole() {
             let top = facts(&fields, room(width));
             let used = top.text.chars().count();
             assert!(used <= width, "{width}: {used} {}", top.text);
+            // The mode's name, what is owed and what is uncertain are never
+            // dropped: a line they alone do not fit is cut at the edge.
+            let least = facts(
+                &Fields {
+                    mode: fields.mode,
+                    owes: fields.owes.clone(),
+                    uncertain: fields.uncertain,
+                    ..Fields::default()
+                },
+                room(200),
+            );
+            if width <= least.text.chars().count() {
+                continue;
+            }
             if let Some(owes) = &fields.owes {
                 assert!(
                     top.text.contains(&format!("owes: {owes}")),
@@ -292,7 +309,10 @@ fn the_plan_is_after_the_model_and_gives_way_before_the_mode() {
         ..full()
     };
     let at = |width| facts(&fields, room(width)).text;
-    assert!(at(200).starts_with("│  fable-5.2 · Using ChatGPT plan · confirm"));
+    assert!(
+        at(200)
+            .starts_with("│  confirm · asks before every change · fable-5.2 · Using ChatGPT plan")
+    );
     let mut without_plan = 0;
     for width in 40..=200 {
         let line = at(width);

@@ -32,6 +32,7 @@ pub(crate) fn row(out: &mut String, line: &Line, theme: &Theme) {
     let (ground, on_fill) = theme.fill(line.fill);
     out.push_str(ground);
     for (tone, text) in line.runs() {
+        let text = &*writfold_harness_view::tab::shown(text);
         out.push_str(theme.tone(tone));
         if matches!(tone, Tone::Plain | Tone::Strong | Tone::Slant) {
             out.push_str(on_fill);
@@ -46,7 +47,7 @@ pub(crate) fn row(out: &mut String, line: &Line, theme: &Theme) {
         }
         if matches!(
             tone,
-            Tone::TabOpen | Tone::TabWait | Tone::TabYes | Tone::TabNo
+            Tone::TabOpen | Tone::TabWait | Tone::TabYes | Tone::TabNo | Tone::ModeOpen
         ) {
             // A tab's background ends with its padding.
             out.push_str("\x1b[49m");
@@ -69,6 +70,7 @@ pub(crate) fn reverse(
     (theme, measure): (&Theme, writfold_harness_view::layout::Measure),
 ) {
     let text = crate::select::slice(&line.text, cells, measure);
+    let text = writfold_harness_view::tab::shown(&text).into_owned();
     let text = if theme.ascii {
         writfold_harness_view::glyph::plain_text(&text).to_string()
     } else {

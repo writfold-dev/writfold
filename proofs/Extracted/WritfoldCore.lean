@@ -105,6 +105,8 @@ public import Extracted.WritfoldCore.Native.Instructions
 public import Extracted.WritfoldCore.Native.Instructions.Types
 public import Extracted.WritfoldCore.Native.Mail
 public import Extracted.WritfoldCore.Native.Mail.Types
+public import Extracted.WritfoldCore.Native.Mode
+public import Extracted.WritfoldCore.Native.Mode.Types
 public import Extracted.WritfoldCore.Native.Model
 public import Extracted.WritfoldCore.Native.Model.Efforts
 public import Extracted.WritfoldCore.Native.Model.Efforts.Types

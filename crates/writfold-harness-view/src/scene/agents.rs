@@ -58,12 +58,12 @@ impl Scene {
             Some(name.to_owned())
         };
         let Some(name) = child(newest) else {
-            return newest.to_owned();
+            return crate::layout::fold::one_line(newest);
         };
         let mut children = 1_usize;
         for head in open {
             if child(head).is_none() {
-                return newest.to_owned();
+                return crate::layout::fold::one_line(newest);
             }
             children = children.saturating_add(1);
         }

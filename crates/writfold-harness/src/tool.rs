@@ -166,6 +166,8 @@ impl Receipt {
 pub struct Rights {
     pub held: Grants,
     pub answered: bool,
+    /// The call was judged in open: no sandbox, within the grants.
+    pub open: bool,
 }
 
 /// A tool adapter. It performs one effect of its declared kind and

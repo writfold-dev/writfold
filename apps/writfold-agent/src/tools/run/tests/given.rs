@@ -30,6 +30,7 @@ impl Given for Run {
     fn run_given(&self, call: &Call, progress: &mut dyn FnMut(&str)) -> Outcome {
         let answered = (self.approvals.lock()).is_ok_and(|yes| yes.contains(&call.id.0));
         let rights = Rights {
+            open: false,
             held: SESSION_GRANTS,
             answered,
         };
@@ -54,6 +55,7 @@ fn a_standing_gives_no_folder_to_write_to_an_agent_without_write() -> TestResult
         serde_json::json!({"write": [beyond_at.display().to_string()], "why": "a test"}),
     );
     let rights = Rights {
+        open: false,
         held: Grants {
             write: false,
             ..SESSION_GRANTS
@@ -82,6 +84,7 @@ fn an_agent_without_write_writes_nothing_in_a_work_folder() -> TestResult {
     run.work.set(std::slice::from_ref(&at));
     let line = format!("echo x > {at}/out");
     let rights = Rights {
+        open: false,
         held: Grants {
             write: false,
             ..SESSION_GRANTS

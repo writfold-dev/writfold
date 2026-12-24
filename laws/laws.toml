@@ -442,7 +442,7 @@ laws = ["Calculus.Model.never_outside_allowed", "Calculus.Model.effort_within", 
 function = "native.approval.standing"
 implements = "Calculus.Approval.standing"
 theorem = "Writfold.Core.Conform.approval_standing_implements"
-laws = ["Calculus.Approval.auto_is_standing", "Calculus.Approval.mode_never_loosens", "Calculus.Approval.outside_always_asks", "Calculus.Approval.confirm_asks_commit"]
+laws = ["Calculus.Approval.auto_is_standing", "Calculus.Approval.mode_monotone", "Calculus.Approval.confirm_asks_commit", "Calculus.Approval.off_stays_off", "Calculus.Approval.ask_stays_ask", "Calculus.Approval.flow_holds_only_contained", "Calculus.Approval.network_needs_operator", "Calculus.Approval.outside_always_asks", "Calculus.Approval.protected_push_always_asks", "Calculus.Approval.open_holds_all_but_off"]
 
 [[link]]
 function = "native.approval.effective"
@@ -460,7 +460,7 @@ laws = ["Calculus.Approval.project_cannot_hold"]
 function = "native.approval.decision"
 implements = "Calculus.Approval.Standing.decision"
 theorem = "Writfold.Core.Conform.approval_decision_implements"
-laws = ["Calculus.Approval.mode_never_loosens", "Calculus.Approval.outside_always_asks"]
+laws = ["Calculus.Approval.outside_always_asks", "Calculus.Approval.protected_push_always_asks"]
 
 [[link]]
 function = "native.approval.need"
@@ -562,6 +562,96 @@ implements = "Calculus.Approval.childRungs"
 theorem = "Writfold.Core.Conform.approval_child_rungs_implements"
 laws = ["Calculus.Approval.child_cover_narrows"]
 
+[[link]]
+function = "native.approval.worded"
+implements = "Calculus.Approval.worded"
+theorem = "Writfold.Core.Conform.approval_worded_implements"
+laws = ["Calculus.Approval.project_word_only_narrows", "Calculus.Approval.project_word_is_heard"]
+
+[[link]]
+function = "native.mode.ceiling"
+implements = "Calculus.Mode.ceiling"
+theorem = "Writfold.Core.Conform.mode_ceiling_implements"
+laws = ["Calculus.Mode.ceiling_under_what_is_said", "Calculus.Mode.project_mode_only_narrows", "Calculus.Mode.absent_at_most_auto"]
+
+[[link]]
+function = "native.mode.operator"
+implements = "Calculus.Mode.operator"
+theorem = "Writfold.Core.Conform.mode_operator_implements"
+laws = ["Calculus.Mode.operator_iff"]
+
+[[link]]
+function = "native.mode.in_cycle"
+implements = "Calculus.Mode.inCycle"
+theorem = "Writfold.Core.Conform.mode_in_cycle_implements"
+laws = ["Calculus.Mode.cycle_needs_allowance"]
+
+[[link]]
+function = "native.mode.keeps"
+implements = "Calculus.Mode.keeps"
+theorem = "Writfold.Core.Conform.mode_keeps_implements"
+laws = ["Calculus.Mode.only_keep_writes"]
+
+[[link]]
+function = "native.mode.next"
+implements = "Calculus.Mode.next"
+theorem = "Writfold.Core.Conform.mode_next_implements"
+laws = ["Calculus.Mode.key_never_unlocks", "Calculus.Mode.ceiling_holds"]
+
+[[link]]
+function = "native.mode.switch"
+implements = "Calculus.Mode.switch"
+theorem = "Writfold.Core.Conform.mode_switch_implements"
+laws = ["Calculus.Mode.open_needs_unlock", "Calculus.Mode.switch_needs_operator", "Calculus.Mode.ceiling_holds"]
+
+[[link]]
+function = "native.mode.start"
+implements = "Calculus.Mode.start"
+theorem = "Writfold.Core.Conform.mode_start_implements"
+laws = ["Calculus.Mode.open_starts_by_flag", "Calculus.Mode.ceiling_holds"]
+
+[[link]]
+function = "native.mode.resume"
+implements = "Calculus.Mode.resume"
+theorem = "Writfold.Core.Conform.mode_resume_implements"
+laws = ["Calculus.Mode.resume_never_open", "Calculus.Mode.ceiling_holds"]
+
+[[link]]
+function = "native.mode.stricter"
+implements = "Calculus.Mode.stricter"
+theorem = "Writfold.Core.Conform.mode_stricter_implements"
+laws = ["Calculus.Mode.stricter_le_left", "Calculus.Mode.stricter_le_right"]
+
+[[link]]
+function = "native.mode.child_mode"
+implements = "Calculus.Mode.childMode"
+theorem = "Writfold.Core.Conform.mode_child_mode_implements"
+laws = ["Calculus.Mode.child_mode_at_most_parent"]
+
+[[local]]
+type = "native.mode.Asker"
+why = "who asks for a mode, told by the host from where the request came and never a stored word; askerOf maps all nine"
+
+[[local]]
+type = "native.mode.OpenAnswer"
+why = "the operator's answer to the box that says what open means; openAnswerOf maps all three"
+
+[[local]]
+type = "native.mode.Turned"
+why = "what comes of asking for a mode, acted on by the host and never a stored word; turnedOf maps all five"
+
+[[out]]
+function = "native.approval.unsaid"
+why = "a sandboxed mode's word where no file says one; proved inside standing_implements (approval_unsaid_implements)"
+
+[[out]]
+function = "native.mode.rank"
+why = "the order of the modes; proved inside every law of native.mode (mode_rank_implements)"
+
+[[out]]
+function = "native.mode.within"
+why = "whether a mode is under a ceiling; proved inside next, switch and start (mode_within_implements)"
+
 [[out]]
 function = "native.approval.within"
 why = "whether a path is a granted folder or lies under one by whole components; proved inside covers_folders_implements (approval_within_loop_spec)"
@@ -580,11 +670,11 @@ why = "whether a session approval's words begin a command, covers' word comparis
 
 [[local]]
 type = "native.approval.Mode"
-why = "how much the operator is asked, a setting of the host and never a stored word; modeOf maps both"
+why = "how much the operator is asked, a setting of the host and never a stored word; modeOf maps all four"
 
 [[local]]
 type = "native.approval.Class"
-why = "what a call's effect touches, read from the call by the host and never a stored word; classOf maps all five"
+why = "what a call's effect touches, read from the call by the host and never a stored word; classOf maps all six"
 
 [[local]]
 type = "native.approval.Standing"
@@ -1233,7 +1323,7 @@ laws = ["Calculus.Run.could_not_exactly_when"]
 function = "native.run.violates"
 implements = "Calculus.Run.Violates"
 theorem = "Writfold.Core.Conform.violates_spec"
-laws = ["Calculus.Run.violation_survives_gap"]
+laws = ["Calculus.Run.violation_survives_gap", "Calculus.Run.barred_for_every_writer"]
 
 [[link]]
 function = "native.run.attribute"
@@ -1242,7 +1332,9 @@ theorem = "Writfold.Core.Conform.attribute_implements"
 laws = [
   "Calculus.Run.violation_survives_gap", "Calculus.Run.readonly_root_never_written",
   "Calculus.Run.clean_needs_complete", "Calculus.Run.contained_readonly_never_violates",
-  "Calculus.Run.uncontained_as_before", "Calculus.Run.elsewhere_never_counted",
+  "Calculus.Run.uncontained_sets_nothing_aside", "Calculus.Run.elsewhere_never_counted",
+  "Calculus.Run.uncontained_never_violates", "Calculus.Run.uncontained_never_owns",
+  "Calculus.Run.contained_is_judged",
   "Calculus.Run.contained_reserved_set_aside", "Calculus.Run.unguarded_never_set_aside",
 ]
 

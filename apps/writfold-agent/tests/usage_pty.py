@@ -219,7 +219,8 @@ def session(mode, look, state=STATE):
     tmux('new-session', '-d', '-s', 'u', '-x', '110', '-y', '40', '-c', KB, 'sh', '-c', command)
     wait_for('│  ')
     keys('BTab')
-    wait_for('· confirm')
+    keys('BTab')
+    wait_for('confirm ·')
     if look:
         line('/usage')
         to_session()
@@ -270,7 +271,7 @@ def session(mode, look, state=STATE):
         wait_for('usage · session · ← → tab · esc or q back')
         keys('C-c')
         gone('❯ Session')
-        wait_for('· confirm')
+        wait_for('confirm ·')
     gate = threading.Event()
     ANSWERS.append((RUN_CALL, gate))
     line('run it')

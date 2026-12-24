@@ -102,6 +102,18 @@ Drawn in [agents.md](agents.md) and [status.md](status.md#tasks); the background
 
 - **The head is `● Tool(subject)`**, the tool's name bold, anything after the subject dim. The
   glyph says the state: amber running, green returned, red failed or refused.
+- **A head is a head** (#1310). It shows the command's first line, on two rows at most; a first
+  line longer than that ends in `…`. When the command has more lines, one dim row under the head
+  says how many, `… 39 more lines · Ctrl+O`, and is never part of a copy. The same for a call that
+  runs, one that returned, one that was refused and a child's, so a block's height does not move
+  while it runs. The pager shows the command whole, a row to a line, with `┆` on a row that goes on
+  from the one above, as the box does. On an opened agent's screen the row names no key, because
+  `Ctrl+O` goes back there. A line break is never drawn as `\n` in the transcript.
+- **What a terminal would act on is shown as text** (#1315) in every row drawn from a model's or a
+  program's words: a control character as `\x1b`, a direction override as `\u{202e}`, by the
+  function the box uses. A line end keeps its meaning, a tab is drawn as four spaces (#1325: in a
+  reply's fenced block and in output a copy of all four gives the tab back), and a carriage return
+  at the end of a line is dropped. The model and the journal keep the bytes.
 - **A running call shows its last four rows** under `⎿`, with `… N earlier lines` above. Reason:
   the open block has a fixed height, so the frame stays still.
 - **One receipt line ends every result**, and it says first what happened: `exit 1`, `edited`,
@@ -125,7 +137,7 @@ The call never ran. Under its head, four parts in one order:
 4. one `next:` line (yellow, always last, always present).
 
 The parts are fields from Core's judged rows, never cut out of a sentence; if one is missing, the
-whole sentence is printed instead. A refusal is never folded. The second showing says `2nd time,
+whole sentence is printed instead. A refusal's parts are never folded; its head is a head. The second showing says `2nd time,
 the same call`. Reason: the model and the operator both act on the `next:` line, so it must be
 there and in the same place every time.
 

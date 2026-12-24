@@ -246,6 +246,9 @@ pub enum Event {
     /// The operator switched the mode (`Shift+Tab`, #550). Journaled and
     /// replayed like any input.
     Mode(Mode),
+    /// The operator said yes in the box that says what open means; `keep`
+    /// puts it in Shift+Tab for later sessions too (#1298).
+    AllowOpen { keep: bool },
     /// The operator revoked a session approval (`/approvals`).
     Revoke { approval: u64 },
     /// Something asked of the work folders (#1293).
@@ -276,6 +279,17 @@ pub enum Event {
 }
 
 pub use writfold_core::native::approval::{Answer, Mode};
+pub use writfold_core::native::mode::{next as next_mode, within as mode_within};
+
+/// What a presentation is told of the mode.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct ModeShown {
+    pub mode: Mode,
+    /// Open is one of Shift+Tab's stops.
+    pub cycle: bool,
+    /// The loosest mode this sitting may be in.
+    pub ceiling: Mode,
+}
 
 pub use crate::compaction::{Compacted, Cut, Digest, Weight};
 
@@ -607,8 +621,8 @@ pub enum View {
         agent: AgentId,
         what: Option<String>,
     },
-    /// The mode in force: shown when it is not auto.
-    Mode(Mode),
+    /// The mode in force, and where Shift+Tab may go from it.
+    Mode(ModeShown),
     /// A request to the operator is closed.
     Closed {
         request: RequestId,

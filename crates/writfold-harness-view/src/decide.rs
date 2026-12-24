@@ -35,14 +35,14 @@ pub use draft::Draft;
 pub use foot::{Deciding, Enter};
 pub use paint::Painted;
 pub use text::{command_lines, command_rows, escape};
-pub use whole::whole;
+pub use whole::{command_seen, whole};
 
 /// How long after its first frame a box, or a tab, starts taking keys.
 pub const ARM_MS: u64 = 300;
 /// How long the operator has not typed into the prompt before a box that
 /// opens takes the keyboard (#970).
 pub const QUIET_MS: u64 = 1_000;
-/// How many rows of the command show at once.
+/// The fewest rows of a command that show at once; a taller screen shows more.
 pub const WINDOW: usize = 6;
 /// How many leading words a session answer covers to begin with.
 pub const FIRST_WORDS: usize = 2;
@@ -52,6 +52,11 @@ pub const FIRST_WORDS: usize = 2;
 pub enum Key {
     Up,
     Down,
+    /// The next rows of a long command, or the ones before.
+    PageDown,
+    PageUp,
+    /// One notch of the wheel over a long command: `true` down.
+    Wheel(bool),
     /// `←`: the tab to the left.
     Left,
     /// `→`: the tab to the right.
@@ -127,6 +132,7 @@ pub struct Box {
     review_scroll: usize,
     /// The last row Review can scroll to.
     review_max: usize,
+    review_window: usize,
     review_end: bool,
     review_seen: bool,
     began: Option<u64>,
@@ -156,6 +162,7 @@ impl Box {
             height: None,
             review_scroll: 0,
             review_max: 0,
+            review_window: 0,
             review_end: false,
             review_seen: false,
             began: None,
@@ -246,6 +253,48 @@ impl Box {
         (after.chain(before))
             .find(|draft| draft.kept.is_none() && !draft.sent)
             .map(|draft| draft.request)
+    }
+
+    /// Take no answer again until the next frame was looked at.
+    pub(super) fn rearm(&mut self) {
+        (self.drawn_at, self.wait) = (None, true);
+    }
+
+    /// Page the command. A page that brings its last row answers nothing by
+    /// itself, and no key does until that frame is [`ARM_MS`] old (#1309).
+    fn page(&mut self, on: bool) {
+        if self.draft_mut().is_some_and(|draft| draft.paged(on)) {
+            self.rearm();
+        }
+    }
+
+    /// The wheel over a long command: a few rows on, or back.
+    fn roll(&mut self, down: bool) {
+        if self.draft_mut().is_some_and(|draft| draft.rolled(down)) {
+            self.rearm();
+        }
+    }
+
+    /// Whether the open tab's command is longer than its window: the wheel
+    /// is then the command's.
+    pub fn long(&self) -> bool {
+        match self.draft() {
+            Some(draft) => draft.total > draft.window,
+            None => self.review_max > 0,
+        }
+    }
+
+    /// Move Review by `rows`, as [`Self::page`].
+    fn page_review(&mut self, down: bool, rows: usize) {
+        let to = match down {
+            true => self.review_scroll.saturating_add(rows),
+            false => self.review_scroll.saturating_sub(rows),
+        };
+        self.review_scroll = to.min(self.review_max);
+        if !self.review_end && self.review_scroll == self.review_max {
+            self.review_end = true;
+            self.rearm();
+        }
     }
 
     /// Follow the queue: a new request gets a tab at the right, one that is

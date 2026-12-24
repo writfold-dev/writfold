@@ -99,6 +99,7 @@ impl Engine {
                     child_status: None,
                     owed: None,
                     answered: false,
+                    open: false,
                     deadline: None,
                 });
             }
@@ -358,6 +359,7 @@ impl Engine {
             }
             _ => verdict,
         };
+        self.judged_in(agent, pos, phase);
         let needed = self.needed_at(agent, pos, phase, verdict);
         self.note_owed(agent, pos, phase, verdict);
         let verdict = needed.as_ref().unwrap_or(verdict);

@@ -151,7 +151,7 @@ impl Kb {
 
     /// Whether `call`'s gate may have the network it declares: cleared, and
     /// its agent holds the network or the operator said yes to this call.
-    fn network_approved(&self, call: u64) -> bool {
+    pub(crate) fn network_approved(&self, call: u64) -> bool {
         let rights = (self.given.lock().ok()).and_then(|mut given| given.remove(&call));
         let cleared = (self.approvals.lock()).is_ok_and(|mut held| held.remove(&call));
         cleared && rights.is_some_and(|r| r.answered || r.held.network)
@@ -435,7 +435,15 @@ mod network_tests {
         let given = |network: bool, answered: bool| {
             let mut held = writfold_harness::engine::ROOT_GRANTS;
             held.network = network;
-            kb.rights(&call, Rights { held, answered });
+            let open = false;
+            kb.rights(
+                &call,
+                Rights {
+                    held,
+                    answered,
+                    open,
+                },
+            );
             kb.approve(&call);
         };
         kb.approve(&call);

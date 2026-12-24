@@ -91,6 +91,27 @@ impl Present {
         screen.overlay(true)
     }
 
+    /// The request's command counts as read in the box as far as the pager
+    /// has shown it (#1309).
+    pub(super) fn read_in_pager(
+        &mut self,
+        pager: &Pager,
+        scene: &Scene,
+        room: Room,
+        (total, height): (usize, usize),
+    ) {
+        if self.showing != Showing::Request {
+            return;
+        }
+        let (_, end, _) = pager.window(total, height.saturating_sub(1).max(1));
+        let Some(boxed) = self.ask.boxed.as_mut() else {
+            return;
+        };
+        if let Some(ask) = boxed.asked(&scene.asks) {
+            boxed.read_to(decide::command_seen(ask, room, end));
+        }
+    }
+
     /// The rows the pager shows: the request in front, whole, while one
     /// waits and Ctrl+O opened it; the transcript otherwise.
     pub(super) fn pager_rows(

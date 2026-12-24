@@ -31,6 +31,7 @@ mod told;
 pub mod transcript;
 mod work;
 
+pub(crate) use codec::mode_name;
 pub use decode::Line;
 use std::fs::{File, OpenOptions, TryLockError};
 use std::io::{ErrorKind, Read as _, Write};

@@ -3,7 +3,7 @@
 //!
 //! ```text
 //! ╭─ folder · branch · clean | N changed · ahead N · behind N                 id
-//! │  model · Using ChatGPT plan · auto|confirm · ctx N% ▰▰▱▱▱▱▱▱ · N agents · owes: … · N uncertain calls
+//! │  mode · what it asks · model · Using ChatGPT plan · ctx N% ▰▰▱▱▱▱▱▱ · N agents · owes: … · N uncertain calls
 //! ╰─ » what it is doing · the keys that act now
 //! ```
 //!
@@ -23,6 +23,8 @@ pub use copy::{Copying, Picked, copy_row};
 pub use hints::{hints, whole_request};
 pub use place::place;
 
+use crate::markdown::Draw;
+use writfold_harness::event::Mode as Asked;
 use writfold_harness::event::Tree;
 
 use crate::usage::Mood;
@@ -66,8 +68,9 @@ pub struct Fields {
     pub tree: Tree,
     /// The work folders besides the work tree.
     pub folders: usize,
-    /// Confirm mode is on; otherwise the line says `auto` (#550).
-    pub confirm: bool,
+    /// The mode in force, none yet being auto: the line always names it,
+    /// first (#1297).
+    pub mode: Option<Asked>,
     /// The context used, in percent.
     pub ctx: Option<u8>,
     pub agents: Option<usize>,
@@ -88,7 +91,8 @@ struct Keep {
     left: bool,
     cells: bool,
     ctx: bool,
-    confirm: bool,
+    /// What the mode asks, in words; its name always stays.
+    words: bool,
     plan: bool,
     effort: bool,
     /// How many characters of the model, `None` for all of it.
@@ -100,7 +104,7 @@ const ALL: Keep = Keep {
     left: true,
     cells: true,
     ctx: true,
-    confirm: true,
+    words: true,
     plan: true,
     effort: true,
     model: None,
@@ -127,8 +131,11 @@ fn plural(count: usize, one: &str, many: &str) -> String {
 
 /// The second line under `keep`: the fields in their order,
 /// joined by ` · `.
-fn laid(fields: &Fields, keep: Keep) -> Line {
-    let mut line = Line::new(Tone::Faint, "│  ");
+fn laid(fields: &Fields, keep: Keep, bare: bool) -> Line {
+    let mode = fields.mode.unwrap_or(Asked::Auto);
+    // A filled mode brings its own cell of padding.
+    let filled = matches!(mode, Asked::Flow | Asked::Open);
+    let mut line = Line::new(Tone::Faint, if filled { "│ " } else { "│  " });
     let mut first = true;
     let mut sep = |line: &mut Line| {
         if !first {
@@ -136,6 +143,8 @@ fn laid(fields: &Fields, keep: Keep) -> Line {
         }
         first = false;
     };
+    sep(&mut line);
+    named(&mut line, mode, keep.words, bare);
     if let Some(model) = fields.model.as_ref().filter(|_| keep.model != Some(0)) {
         sep(&mut line);
         line.push(Tone::Accent, &cut(model, keep.model));
@@ -147,13 +156,6 @@ fn laid(fields: &Fields, keep: Keep) -> Line {
     if fields.plan && keep.plan {
         sep(&mut line);
         line.push(Tone::Dim, PLAN);
-    }
-    if keep.confirm {
-        sep(&mut line);
-        match fields.confirm {
-            true => line.push(Tone::Accent, "confirm"),
-            false => line.push(Tone::Dim, "auto"),
-        };
     }
     if let Some(ctx) = fields.ctx.filter(|_| keep.ctx) {
         sep(&mut line);
@@ -204,11 +206,9 @@ fn keeps(fields: &Fields) -> Vec<Keep> {
     out.push(keep);
     keep.agents = false;
     out.push(keep);
-    keep.left = false;
+    keep.words = false;
     out.push(keep);
     keep.ctx = false;
-    out.push(keep);
-    keep.confirm = false;
     out.push(keep);
     keep.effort = false;
     out.push(keep);
@@ -220,19 +220,45 @@ fn keeps(fields: &Fields) -> Vec<Keep> {
         keep.model = Some(chars);
         out.push(keep);
     }
+    keep.left = false;
+    out.push(keep);
     out
+}
+
+/// The mode's name and, where there is room, what it asks. The words of
+/// open are never dropped: they are what it says. A mode that asks less than
+/// the default stands on a fill, and in brackets where there is no colour.
+fn named(line: &mut Line, mode: Asked, words: bool, bare: bool) {
+    let (tone, name, asks) = match mode {
+        Asked::Confirm => (Tone::Accent, "confirm", "asks before every change"),
+        Asked::Auto => (Tone::Dim, "auto", "asks beyond the work tree"),
+        Asked::Flow => (Tone::TabWait, "flow", "asks to leave the sandbox"),
+        Asked::Open => (Tone::ModeOpen, "OPEN", "no sandbox · nothing is asked"),
+    };
+    let said = match words || mode == Asked::Open {
+        true => format!("{name} · {asks}"),
+        false => name.to_owned(),
+    };
+    let said = match (mode, bare) {
+        (Asked::Flow | Asked::Open, false) => format!(" {said} "),
+        (Asked::Flow | Asked::Open, true) => format!("[{said}]"),
+        (Asked::Confirm | Asked::Auto, _) => said,
+    };
+    line.push(tone, &said);
 }
 
 /// The box's second line for `room`: never wider than it.
 pub fn facts(fields: &Fields, room: Room) -> Line {
     let keeps = keeps(fields);
-    let fits = |line: &Line| cells_of(&line.text, room) <= room.width;
-    (keeps.iter().map(|keep| laid(fields, *keep)))
+    // One cell stays free at the right edge.
+    let fits = |line: &Line| cells_of(&line.text, room) < room.width;
+    let bare = room.draw != Draw::Full;
+    (keeps.iter().map(|keep| laid(fields, *keep, bare)))
         .find(fits)
         .unwrap_or_else(|| {
             // Nothing fits (a width of a few cells): cut what is left.
             let least = keeps.last().copied().unwrap_or(ALL);
-            layout::fit_line(laid(fields, least), room)
+            layout::fit_line(laid(fields, least, bare), room)
         })
 }
 
@@ -241,7 +267,7 @@ pub fn facts(fields: &Fields, room: Room) -> Line {
 pub enum Pressed {
     /// Esc at the prompt: interrupt what runs.
     Interrupt,
-    /// Shift+Tab: switch between auto and confirm.
+    /// Shift+Tab: the next mode.
     Mode,
     /// Ctrl+O: the pager.
     Output,

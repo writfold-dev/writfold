@@ -264,6 +264,7 @@ fn tone_letter(tone: Tone) -> char {
         Tone::TabWait => 'W',
         Tone::TabYes => 'Y',
         Tone::TabNo => 'N',
+        Tone::ModeOpen => 'M',
     }
 }
 
@@ -286,6 +287,7 @@ fn row(out: &mut String, line: &Line, ascii: bool) {
     let mut text = String::new();
     let mut tones = String::new();
     for (tone, part) in line.runs() {
+        let part = &*crate::tab::shown(part);
         for letter in part.chars() {
             let plain = if ascii {
                 glyph::plain_str(letter)
