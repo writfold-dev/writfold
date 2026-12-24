@@ -4,7 +4,7 @@ use super::rows::{self, Row};
 use super::{Mode, Said};
 use writfold_harness::children::{Listed, Told};
 use writfold_harness::engine::{Engine, Permit};
-use writfold_harness::event::{Command, Event, ModelChoice, Released, View};
+use writfold_harness::event::{Command, Event, ModelChoice, Released, View, Wanted};
 use writfold_harness::id::AgentId;
 use writfold_harness::site::Verdict;
 
@@ -75,11 +75,11 @@ fn started(place: &Place, row: &Row, (said, mode): (Said, Mode)) -> Result<Engin
     Ok(engine)
 }
 
-/// A child with nothing but what a plain spawn gives: it may not write.
-fn child(engine: &mut Engine) -> Option<AgentId> {
+/// A child of one spawn: a plain one may not write.
+fn child(engine: &mut Engine, spawn: Wanted) -> Option<AgentId> {
     let first = engine.step(Event::ModelCalls {
         agent: AgentId::MAIN,
-        calls: vec![rows::plain_spawn()],
+        calls: vec![spawn],
     });
     let all = settle(engine, first);
     all.iter().find_map(|command| match command {
@@ -132,7 +132,8 @@ pub(super) fn cell(place: &Place, row: &Row, at: (Said, Mode)) -> Result<String,
         return Ok("no such session".into());
     }
     let agent = match at.0 {
-        Said::Child => child(&mut engine).ok_or("no child was started")?,
+        Said::Child => child(&mut engine, rows::plain_spawn()).ok_or("no child was started")?,
+        Said::Writer => child(&mut engine, rows::writing_spawn()).ok_or("no writer was started")?,
         _ => AgentId::MAIN,
     };
     Ok(match judged(&mut engine, agent, row)? {

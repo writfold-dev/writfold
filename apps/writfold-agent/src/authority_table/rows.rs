@@ -219,6 +219,13 @@ pub(super) fn plain_spawn() -> Wanted {
     .wanted
 }
 
+/// The spawn that makes the child of the `writing child` lines: it holds
+/// write and the network.
+pub(super) fn writing_spawn() -> Wanted {
+    let args = r#"{"task":"fix","write":true}"#;
+    row("", "spawn", Kind::Spawn, "fixer", args.into()).wanted
+}
+
 pub(super) fn rows(place: &Place) -> Vec<Row> {
     let mut all = runs(place);
     all.extend(web());

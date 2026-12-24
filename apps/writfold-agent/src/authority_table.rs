@@ -28,17 +28,21 @@ enum Said {
     Ask,
     Off,
     ProjectNo,
+    NetworkOff,
     Child,
+    Writer,
     NoOperator,
 }
 
-const SAID: [(Said, &str); 7] = [
+const SAID: [(Said, &str); 9] = [
     (Said::Nothing, "nothing said"),
     (Said::Held, "operator held"),
     (Said::Ask, "operator ask"),
     (Said::Off, "operator off"),
     (Said::ProjectNo, "project no"),
+    (Said::NetworkOff, "network off"),
     (Said::Child, "a child"),
+    (Said::Writer, "writing child"),
     (Said::NoOperator, "no operator"),
 ];
 

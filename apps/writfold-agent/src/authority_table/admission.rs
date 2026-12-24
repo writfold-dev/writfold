@@ -96,6 +96,7 @@ impl Place {
             Said::Held => words("held"),
             Said::Ask => words("ask"),
             Said::Off => words("off"),
+            Said::NetworkOff => "[effects]\nnetwork = \"off\"\n".to_owned(),
             _ => String::new(),
         };
         let web = "[web]\nallow = [\"https://listed.example\", \"https://left.example\"]\n";
