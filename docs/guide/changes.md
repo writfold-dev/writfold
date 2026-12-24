@@ -10,7 +10,7 @@ A line marked **fix** changed an answer that was wrong; anything depending on th
 
 ## v0.6.0-dev.90.2
 
-`kb check` no longer rebuilds the index, and `kb find` with words is faster.
+`kb check` no longer rebuilds the index, and `kb find` and `kb why` are faster on a large KB.
 
 ### Fixed
 

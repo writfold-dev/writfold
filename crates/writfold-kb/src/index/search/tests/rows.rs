@@ -2,7 +2,7 @@
 use super::super::{Hit, Near, closest, ranked, tolerance, typo};
 use crate::index::busy::unusable;
 use crate::index::query::{match_expression, nearest};
-use crate::index::schema::DDL;
+use crate::index::schema::ddl;
 use rusqlite::Connection;
 use rusqlite::limits::Limit;
 
@@ -48,7 +48,7 @@ fn file(
 /// none and untitled ones.
 fn kb() -> Result<Connection, Box<dyn std::error::Error>> {
     let conn = Connection::open_in_memory()?;
-    conn.execute_batch(DDL)?;
+    conn.execute_batch(&ddl(true))?;
     let words = ["ledger", "harbor", "quartz"];
     let kinds = [
         Some("decision"),
@@ -236,7 +236,7 @@ fn the_stored_columns_read_are_the_schema_columns() -> TestResult {
     ] {
         let made = format!("CREATE VIRTUAL TABLE {table} USING fts5({columns},");
         assert!(
-            DDL.contains(&made),
+            ddl(true).contains(&made),
             "{table}: c0.. in search.rs follow these columns"
         );
     }
@@ -249,7 +249,7 @@ fn the_stored_columns_read_are_the_schema_columns() -> TestResult {
 #[test]
 fn no_body_is_loaded_for_a_row_that_is_not_shown() -> TestResult {
     let conn = Connection::open_in_memory()?;
-    conn.execute_batch(DDL)?;
+    conn.execute_batch(&ddl(true))?;
     for n in 0..3 {
         let title = "ledger ledger ledger ledger";
         let id = format!("SYN-{n}");
