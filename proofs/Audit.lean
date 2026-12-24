@@ -26,6 +26,14 @@ set_option maxRecDepth 100000 in
 statements of each kernel (docs/writfold/aeneas.md). -/
 def claims : List Name := [
   -- One authority (#1291, #1349)
+  ``Calculus.Authority.strength_le,
+  ``Calculus.Authority.wordAt_strength,
+  ``Calculus.Authority.top_mode,
+  ``Calculus.Authority.made_hold,
+  ``Calculus.Authority.own_file_stops_short,
+  ``Calculus.Authority.top_filed,
+  ``Calculus.Authority.would_keeps,
+  ``Calculus.Authority.decide_word,
   ``Calculus.Authority.no_dominates,
   ``Calculus.Authority.reserved_always_denied,
   ``Calculus.Authority.open_refuses_only_by_no,
