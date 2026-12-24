@@ -11,6 +11,7 @@ A line marked **fix** changed an answer that was wrong; anything depending on th
 ## v0.6.0-dev.90.2
 
 - **`kb find` with words is faster on a large KB.** It marks the matching line of the rows it shows only, where it also did so for files it then left out. The rows, their order and their lines are the same ([#1219](https://github.com/writfold-dev/writfold/issues/1219)).
+- **`kb why` and `kb find` read less of a large index.** They load the text of the files they show, and no longer of every file that matched. The answers are the same, except that two files with one ID that match equally well are now listed in the order of their paths ([#1231](https://github.com/writfold-dev/writfold/issues/1231)).
 
 ## v0.6.0-dev.90.1
 
