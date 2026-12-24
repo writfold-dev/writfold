@@ -352,15 +352,12 @@ fn a_child_without_write_does_not_write_with_run() -> TestResult {
     let (text, sent) = over(&kb, &run, vec![spawns("reader"), writes(file), TEXT, TEXT])?;
     assert!(!kb.join(file).exists(), "{text}");
     assert!(sent.contains(NO_WRITE), "{text}\n{sent}");
-    // Without a sandbox `run` refuses every command, as in the unit gate's
-    // container: only the refusal above can be checked there.
+    // The same command does write for the agent that holds write. Without a
+    // sandbox, as in the unit gate's container, `run` refuses every command.
     if !writfold_runtime::contain::available() {
-        eprintln!(
-            "containment is unavailable here; run refuses, so the write by the agent that holds write is skipped"
-        );
+        eprintln!("no containment here: the write by the agent that holds write is skipped");
         return Ok(());
     }
-    // The same command does write for the agent that holds write.
     let (text, _) = over(&kb, &run, vec![writes(file), TEXT])?;
     assert!(kb.join(file).exists(), "{text}");
     Ok(())
