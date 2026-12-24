@@ -3,7 +3,7 @@
 //! file just written is inside the content it is bound to. `gate waive`,
 //! `gate attest` and `gate cover` re-check the gate after their write and
 //! say so when it no longer stands as written.
-use super::status::Report;
+use super::status::GateReport;
 use super::subject::Subject;
 use crate::workspace::Workspace;
 use writfold_core::gate::Standing;
@@ -19,7 +19,7 @@ pub const NOTE: &str = "this gate's scope includes the run's own files, so the s
 pub fn staled(
     ws: &Workspace,
     subject: &Subject,
-    report: &Report<'_>,
+    report: &GateReport<'_>,
     (id, wanted): (&str, Option<Standing>),
     paths: &[String],
 ) -> bool {

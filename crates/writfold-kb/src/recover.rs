@@ -164,7 +164,7 @@ mod tests {
     fn sqlites_check_does_not_decide_when_a_read_met_tables_that_disagree() {
         use rusqlite::ffi::{SQLITE_CORRUPT, SQLITE_CORRUPT_VTAB};
         let ours = KbError::Sqlite(missing_row("the full-text table"));
-        let paths = KbError::Sqlite(missing_row("the table of paths"));
+        let paths = KbError::Sqlite(missing_row("the table of names"));
         let fts5 = corrupt(
             SQLITE_CORRUPT_VTAB,
             "fts5: missing row 18 from content table",

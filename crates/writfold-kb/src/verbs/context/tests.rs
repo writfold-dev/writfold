@@ -16,14 +16,14 @@ fn old(conn: &Connection, phrase: &str) -> rusqlite::Result<Vec<String>> {
     .collect()
 }
 
-/// One file in the word table, with its path in `text_rows`.
+/// One file in the word table, with its path in `names`.
 fn file(conn: &Connection, path: &str, body: &str) -> TestResult {
     conn.execute(
         "INSERT INTO fts (id, title, summary, body, path) VALUES (?1, 'T', '', ?2, ?1)",
         (path, body),
     )?;
     conn.execute(
-        "INSERT INTO text_rows VALUES (?1, last_insert_rowid())",
+        "INSERT INTO names VALUES (last_insert_rowid(), ?1, ?1, 'T')",
         [path],
     )?;
     Ok(())
@@ -117,14 +117,13 @@ fn no_body_is_loaded_to_learn_a_path() -> TestResult {
 }
 
 /// A matched row whose path is lost is damage, which rebuilds the index,
-/// and not a shorter answer; one path held twice is damage too.
+/// and not a shorter answer.
 #[test]
 fn a_matched_row_without_its_path_is_damage() -> TestResult {
     for harm in [
-        "DELETE FROM text_rows WHERE path = 'runs/run-a/notes.md'",
-        "DELETE FROM text_rows WHERE path = 'decisions/dec-1.md'",
-        "DELETE FROM text_rows",
-        "INSERT INTO text_rows SELECT 'runs/zz/copy.md', row FROM text_rows WHERE path = 'runsx.md'",
+        "DELETE FROM names WHERE path = 'runs/run-a/notes.md'",
+        "DELETE FROM names WHERE path = 'decisions/dec-1.md'",
+        "DELETE FROM names",
     ] {
         let conn = kb()?;
         conn.execute_batch(harm)?;

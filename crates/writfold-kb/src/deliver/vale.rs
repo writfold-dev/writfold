@@ -199,7 +199,7 @@ fn evaluate_in(root: &Path, dir: &Path, v: &Vale) -> Evaluated {
 }
 
 /// Why a run from the pinned version is `unknown`, with what to do.
-fn why_unknown(r: &Run, cut: bool, read: Option<&report::Report>, timeout: u64) -> String {
+fn why_unknown(r: &Run, cut: bool, read: Option<&report::ValeReport>, timeout: u64) -> String {
     match (r.ending, read) {
         (Ending::Exited(code), _) if !(0..2).contains(&code) => format!(
             "vale exited {code}: {}; to fix: run the native command and correct the profile",

@@ -5,6 +5,7 @@
 //! streamed: two ordered cursors, one row each at a time (#58).
 pub mod derived;
 pub mod fulltext;
+pub mod probes;
 
 use super::place::Place;
 use super::schema::{CANONICAL, TRI_AT, TRI_EQUAL, TRI_SINCE};
@@ -37,12 +38,14 @@ pub struct Table {
 
 /// The comparison of an index with a rebuild.
 #[derive(Clone, Debug, Default)]
-pub struct Report {
+pub struct VerifyReport {
     pub tables: Vec<Table>,
     /// What FTS5's `integrity-check` said of the live `fts`, if it failed.
     pub integrity: Option<String>,
     /// The live `tri` index against the rebuild's.
     pub trigram: fulltext::Trigram,
+    /// Texts searched plainly and asked of `tri`.
+    pub probes: probes::Probes,
     /// The rebuild replaced the index.
     pub replaced: bool,
     /// The KB or the live index moved during the comparison: nothing was
@@ -50,7 +53,7 @@ pub struct Report {
     pub moved: bool,
 }
 
-impl Report {
+impl VerifyReport {
     /// `<table> <key>` of the first difference, or what a full-text check
     /// found.
     pub fn first_difference(&self) -> Option<String> {
@@ -61,6 +64,10 @@ impl Report {
             .or_else(|| {
                 let difference = self.trigram.difference.as_ref();
                 difference.map(|d| format!("tri index {d}"))
+            })
+            .or_else(|| {
+                let difference = self.probes.difference.as_ref();
+                difference.map(|d| format!("substring probe {d}"))
             })
     }
 }
@@ -157,16 +164,16 @@ fn tables(index: &Connection, other: &Connection) -> Result<Vec<Table>> {
 }
 
 /// Compare the derived tables of `index` with those of `rebuilt`, and the
-/// full-text indexes, through a scratch database at `aside`. `index` is a
-/// copy of the live index, or a private one: `fts`'s check writes to it.
-pub fn compare(index: &Connection, rebuilt: &Connection, aside: &Path) -> Result<Report> {
-    let mut report = Report {
+/// full-text indexes. `index` is a copy of the live index, or a private one:
+/// the `integrity-check` of each writes to it.
+pub fn compare(index: &Connection, rebuilt: &Connection) -> Result<VerifyReport> {
+    let mut report = VerifyReport {
         tables: tables(index, rebuilt)?,
-        ..Report::default()
+        ..VerifyReport::default()
     };
-    let into = fulltext::scratch(aside)?;
     report.integrity = fulltext::checked(index, "fts")?;
-    report.trigram = fulltext::trigram(index, rebuilt, &into)?;
+    report.trigram = fulltext::trigram(index, rebuilt)?;
+    report.probes = probes::run(index)?;
     Ok(report)
 }
 
@@ -254,6 +261,17 @@ pub fn refreshed(index: &Connection, now: &str, count: usize) -> Result<()> {
     Ok(())
 }
 
+/// Whether the KB is no longer at `snapshot`, or a file was written and
+/// put back while the build read it (#1278), which no observation shows.
+fn source_moved(
+    (ws, repo, git): (&Workspace, &Repo, &GitExecutable<'_>),
+    snapshot: &Snapshot,
+    seen: &super::stat::Taken,
+) -> Result<bool> {
+    let moved = super::observe(ws, repo, git)?.pin.digest != snapshot.pin.digest;
+    Ok(moved || !super::stat::written(&ws.root, seen).is_empty())
+}
+
 /// A `meta` value.
 pub fn note(index: &Connection, key: &str) -> Result<Option<String>> {
     let found = index.query_row("SELECT value FROM meta WHERE key = ?1", [key], |r| r.get(0));
@@ -279,12 +297,12 @@ pub fn against_rebuild(
     (file, held): (&Path, Option<&lock::Held>),
     snapshot: &Snapshot,
     (meanwhile, after_build): (&dyn Fn(), &dyn Fn()),
-) -> Result<Report> {
+) -> Result<VerifyReport> {
     let place = Place::of(repo)?;
     let taken_here = builder(&place, held)?;
-    let void = || Report {
+    let void = || VerifyReport {
         moved: true,
-        ..Report::default()
+        ..VerifyReport::default()
     };
     // A rebuild has replaced the index this session opened: there is
     // nothing of this session's to compare.
@@ -316,18 +334,19 @@ pub fn against_rebuild(
         None => None,
         Some((copy, live)) => {
             meanwhile();
-            build_file(&temporary, inputs(&ws.root, listed(repo, git)?), snapshot)?;
-            let aside = place.temporary("shape");
-            let report = compare(&copy, &Connection::open(&temporary)?, &aside)?;
-            Some((report, live))
+            let paths = listed(repo, git)?;
+            let seen = super::stat::take(&ws.root, &paths);
+            build_file(&temporary, inputs(&ws.root, paths), snapshot)?;
+            let report = compare(&copy, &Connection::open(&temporary)?)?;
+            Some((report, live, seen))
         }
     };
     after_build();
-    let Some((mut report, live)) = compared else {
+    let Some((mut report, live, seen)) = compared else {
         return Ok(void());
     };
     let mismatch = report.first_difference().is_some();
-    let source_moved = super::observe(ws, repo, git)?.pin.digest != snapshot.pin.digest;
+    let source_moved = source_moved((ws, repo, git), snapshot, &seen)?;
     let mut locked = false;
     let live_moved = match mismatch {
         false => false,

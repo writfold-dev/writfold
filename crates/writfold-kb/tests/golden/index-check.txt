@@ -9,9 +9,9 @@ table citations [equal] rows=10 sha256=9bcd3546b51e
 table refs [equal] rows=82 sha256=8560df81e31a
 table edges [equal] rows=40 sha256=e2496bf969f2
 table fts [equal] rows=28 sha256=ce2a3fbd5446
-table tri [equal] rows=28 sha256=ee35df7ef4ea
+table names [equal] rows=28 sha256=d9558dea0de7
 check fts-integrity [ok]
-check trigram-index [skipped] its entries are compared by index verify only; last equal to a rebuild at kb=d5db758bda80, 0 files re-derived since
+check trigram-index [skipped] its entries are compared, and substring probes run, by index verify only; last equal to a rebuild at kb=d5db758bda80, 0 files re-derived since
   next: writfold kb index verify
 # coverage=complete records=28/28 shown=14 omitted=0 kb=d5db758bda80 index=fresh cursor=none q=5c170da7a1f6
 # exit=0

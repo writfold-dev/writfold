@@ -10,8 +10,9 @@ use std::time::Duration;
 /// How long a command's read waits for another process's write.
 pub const READ_WAIT: Duration = Duration::from_secs(10);
 
-/// How long a write waits, and a hook. A writer that waits for readers to
-/// leave keeps new ones out meanwhile, and a hook must not hold up a call.
+/// How long a write waits, and a read of a hook that gives context (the
+/// session start, the prompt). A writer that waits for readers to leave
+/// keeps new ones out meanwhile, and a hook must not hold up a call.
 pub const BRIEF_WAIT: Duration = Duration::from_millis(500);
 
 /// Whether another connection's lock is what failed.
@@ -70,7 +71,7 @@ pub fn damaged(error: &rusqlite::Error) -> bool {
 const MISSING_ROW: &str = "a matched row is missing from ";
 
 /// The error for a row that a match names and `table` does not hold
-/// (`the full-text table`, `the table of paths`): the tables of the index
+/// (`the full-text table`, `the table of names`): the tables of the index
 /// disagree. Every read that finds this says it with this one error, so
 /// that the recovery knows it (#1223).
 pub fn missing_row(table: &str) -> rusqlite::Error {
@@ -101,9 +102,23 @@ fn absent(message: &str) -> bool {
 /// A hook's read of the index file, within [`BRIEF_WAIT`]. A hook that
 /// does not get it says so ([`why`]): silence would read as nothing to
 /// report.
+///
+/// The connection cannot change the index (`query_only`), and yet it is
+/// not opened read-only (#1282). SQLite decides in three looks whether a
+/// journal beside the file is a dead writer's: the journal is there,
+/// nobody holds the write lock, the journal can be opened. A live writer
+/// that undoes its transaction between the first look and the last is
+/// taken for a dead one. A connection that may write the file settles
+/// that under a lock and goes on, as every command's does. A read-only
+/// one fails, at whichever of its reads meets it, and a refresh that
+/// finds the KB changed undoes its transaction, so a hook met this while
+/// agents edited. A hook therefore reads as a command does. What a dead
+/// writer left half written it undoes, as a command's read would: that
+/// is no change to the index, it is what makes the file readable.
 pub fn peek(file: &Path) -> rusqlite::Result<Connection> {
-    let conn = Connection::open_with_flags(file, OpenFlags::SQLITE_OPEN_READ_ONLY)?;
+    let conn = Connection::open_with_flags(file, OpenFlags::SQLITE_OPEN_READ_WRITE)?;
     conn.busy_timeout(BRIEF_WAIT)?;
+    conn.pragma_update(None, "query_only", true)?;
     conn.query_row("SELECT count(*) FROM meta", [], |r| r.get::<_, i64>(0))?;
     Ok(conn)
 }
@@ -143,7 +158,72 @@ pub fn span(wait: Duration) -> String {
 mod tests {
     use super::{KbError, is_busy, peek, unusable, why};
     use rusqlite::Connection;
+    use std::sync::atomic::{AtomicBool, Ordering};
     use std::time::{Duration, Instant};
+
+    /// A refresh that finds the KB changed undoes its transaction. A hook
+    /// that reads meanwhile must not take the journal that goes away for
+    /// a dead writer's: none of its reads fails, the first on a new
+    /// connection or a later one on the same.
+    #[test]
+    fn a_hook_reads_while_a_writer_undoes_its_transaction() -> Result<(), Box<dyn std::error::Error>>
+    {
+        let dir = std::env::temp_dir().join(format!("writfold-busy-undo-{}", std::process::id()));
+        std::fs::create_dir_all(&dir)?;
+        let file = dir.join("index.sqlite");
+        let writer = Connection::open(&file)?;
+        writer.execute_batch("CREATE TABLE meta(key, value); INSERT INTO meta VALUES ('a', 1)")?;
+        let held = peek(&file)?;
+        let again = || held.query_row("SELECT count(*) FROM meta", [], |r| r.get::<_, i64>(0));
+        let stop = &AtomicBool::new(false);
+        let failed = std::thread::scope(|scope| {
+            let undoing = scope.spawn(move || -> rusqlite::Result<()> {
+                while !stop.load(Ordering::Relaxed) {
+                    writer.execute_batch(
+                        "BEGIN IMMEDIATE; UPDATE meta SET value = value + 1; ROLLBACK",
+                    )?;
+                }
+                Ok(())
+            });
+            let failed: Vec<String> = (0..ROUNDS)
+                .flat_map(|_| [peek(&file).err(), again().err()])
+                .flatten()
+                .map(|error| format!("{error:?}"))
+                .collect();
+            stop.store(true, Ordering::Relaxed);
+            undoing.join().map(|done| done.map(|()| failed))
+        });
+        let failed = failed.unwrap_or_else(|panic| std::panic::resume_unwind(panic))?;
+        assert_eq!(failed, Vec::<String>::new());
+        std::fs::remove_dir_all(&dir)?;
+        Ok(())
+    }
+
+    /// Reads enough for the journal to go away during some of them.
+    const ROUNDS: usize = 4000;
+
+    /// What a dead writer left is undone by a hook's read as by a
+    /// command's, and the hook reads. The hook's connection changes
+    /// nothing in the index.
+    #[test]
+    fn a_dead_writers_journal_is_undone_and_the_hook_cannot_write()
+    -> Result<(), Box<dyn std::error::Error>> {
+        let dir = std::env::temp_dir().join(format!("writfold-busy-dead-{}", std::process::id()));
+        std::fs::create_dir_all(&dir)?;
+        let file = dir.join("index.sqlite");
+        Connection::open(&file)?.execute_batch("CREATE TABLE meta(key, value)")?;
+        let journal = dir.join("index.sqlite-journal");
+        std::fs::write(&journal, [0xd9_u8; 64])?;
+        let conn = peek(&file)?;
+        assert!(!journal.exists(), "the journal was left");
+        let write = conn.execute_batch("INSERT INTO meta VALUES ('a', 1)").err();
+        let refused = write.ok_or("a hook wrote the index")?.to_string();
+        assert!(refused.contains("readonly"), "{refused}");
+        let rows: i64 = conn.query_row("SELECT count(*) FROM meta", [], |r| r.get(0))?;
+        assert_eq!(rows, 0);
+        std::fs::remove_dir_all(&dir)?;
+        Ok(())
+    }
 
     #[test]
     fn a_locked_index_is_busy_and_a_hook_does_not_wait_for_it()

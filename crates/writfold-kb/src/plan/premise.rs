@@ -49,7 +49,7 @@ pub enum Now {
 
 /// A recorded premise judged against the present.
 #[derive(Clone, Debug)]
-pub struct Judged {
+pub struct JudgedPremise {
     pub recorded: Recorded,
     pub now: Now,
     /// The pin the step reads by: against the adopted revision when an
@@ -259,7 +259,7 @@ pub fn judge(session: &Session<'_>, graph: &mut Graph, adoptions: &[Adoption]) {
         let revised = adoption.map(|a| a.to.as_bytes());
         let reading = writfold_core::plan::adopt::read(recorded.blob.as_bytes(), revised, blob);
         let adoption = adoption.filter(|_| reading.adopted).cloned();
-        step.premised.push(Judged {
+        step.premised.push(JudgedPremise {
             recorded,
             now,
             pin: reading.now,
@@ -284,7 +284,7 @@ pub fn stale(step: &Step, met: &[bool], superseded: bool) -> bool {
 /// receipt taken before the premise was declared, #326) `not recorded`;
 /// under an adoption (#327) `adopted` when it holds, else `adopted, `
 /// and the word.
-pub fn word(j: &Judged) -> String {
+pub fn word(j: &JudgedPremise) -> String {
     if j.recorded.blob.is_empty() {
         return "not recorded".into();
     }
@@ -320,7 +320,7 @@ pub fn lines(row: &mut Row, step: &Step) {
 
 /// One `premise:` line per judged premise (a done step's, or a gate
 /// receipt's, #326).
-pub fn more(row: &mut Row, judged: &[Judged]) {
+pub fn more(row: &mut Row, judged: &[JudgedPremise]) {
     for j in judged {
         if let Some(adoption) = &j.adoption {
             row.more.push(super::adopt::line(j, adoption));

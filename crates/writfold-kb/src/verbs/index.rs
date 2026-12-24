@@ -5,10 +5,12 @@ use crate::error::Result;
 use crate::index::{
     self, build,
     schema::{TRI_AT, TRI_EQUAL, TRI_SINCE},
-    verify::{self, Report, derived},
+    verify::{self, VerifyReport, derived},
 };
 use crate::session::Session;
 use crate::tmpdir::Tmp;
+use counts::counted;
+use moved::{moved, unsettled};
 use rusqlite::{Connection, OptionalExtension};
 use std::path::Path;
 
@@ -130,27 +132,7 @@ fn runs_not_indexed(session: &Session<'_>, answer: &mut Answer) -> Result<()> {
 
 /// The `count:` lines of `index status`.
 fn counts(session: &Session<'_>, head: &mut Row) -> Result<()> {
-    for (label, sql) in [
-        ("files", "SELECT COUNT(*) FROM files"),
-        (
-            "citations",
-            "SELECT COUNT(*) FROM citations WHERE illustrative = 0",
-        ),
-        (
-            "edges",
-            "SELECT COUNT(*) FROM edges WHERE origin <> 'mention'",
-        ),
-        (
-            "mentions",
-            "SELECT COUNT(*) FROM edges WHERE origin = 'mention'",
-        ),
-        (
-            "unresolved",
-            "SELECT COUNT(*) FROM refs WHERE origin <> 'mention' AND NOT EXISTS (SELECT 1 FROM edges e WHERE e.prov_path = refs.path AND e.prov_line = refs.line AND e.src = refs.src AND e.rel = refs.rel)",
-        ),
-        ("cached-verdicts", "SELECT COUNT(*) FROM cite_checks"),
-    ] {
-        let count: usize = session.conn.query_row(sql, [], |r| r.get(0))?;
+    for (label, count) in counted(&session.conn)? {
         head.more.push(More {
             label: "count",
             text: format!("{label}={count}"),
@@ -220,14 +202,14 @@ pub fn verify(session: &Session<'_>, hooks: (&dyn Fn(), &dyn Fn())) -> Result<An
 /// A KB outside Git: rebuild into a temporary file (never into memory, so
 /// a large KB needs disk, not RAM) and compare; nothing is replaced, since
 /// such an index is rebuilt on every read anyway.
-fn outside_git(session: &Session<'_>) -> Result<Report> {
+fn outside_git(session: &Session<'_>) -> Result<VerifyReport> {
     outside_git_in(&std::env::temp_dir(), &session.ws.root, &session.conn)
 }
 
 /// [`outside_git`] with the scratch directory under `base`. The directory
 /// has a name of its own per call and goes when its guard drops, on
 /// success, on an error and on a panic alike.
-fn outside_git_in(base: &Path, root: &Path, current: &Connection) -> Result<Report> {
+fn outside_git_in(base: &Path, root: &Path, current: &Connection) -> Result<VerifyReport> {
     let dir = Tmp::create_in(base, "verify")?;
     let mut rebuilt = Connection::open(dir.path().join("rebuild.sqlite"))?;
     rebuilt.execute_batch("PRAGMA journal_mode = OFF; PRAGMA synchronous = OFF;")?;
@@ -237,7 +219,7 @@ fn outside_git_in(base: &Path, root: &Path, current: &Connection) -> Result<Repo
         &[],
         true,
     )?;
-    verify::compare(current, &rebuilt, &dir.path().join("shape.sqlite"))
+    verify::compare(current, &rebuilt)
 }
 
 /// Compare the index with a derivation of every file, the full-text
@@ -282,7 +264,8 @@ pub fn check(session: &Session<'_>, meanwhile: &dyn Fn()) -> Result<Answer> {
 
 /// What is said of the trigram entries where they are not compared.
 pub fn unchecked_trigram(index: &Connection) -> Result<String> {
-    let mut text = "its entries are compared by index verify only".to_owned();
+    let mut text =
+        "its entries are compared, and substring probes run, by index verify only".to_owned();
     if let Some(equal) = verify::note(index, TRI_EQUAL)? {
         let counted = verify::note(index, TRI_AT)? == verify::note(index, "pin")?;
         let since = match verify::note(index, TRI_SINCE)? {
@@ -296,7 +279,7 @@ pub fn unchecked_trigram(index: &Connection) -> Result<String> {
 }
 
 /// The table rows and the `fts` check, with the other side named `other`.
-fn tables(report: &Report, other: &'static str) -> Answer {
+fn tables(report: &VerifyReport, other: &'static str) -> Answer {
     let mut answer = Answer::default();
     for table in &report.tables {
         let equal = table.difference.is_none() && table.digest == table.rebuilt_digest;
@@ -339,21 +322,12 @@ fn tables(report: &Report, other: &'static str) -> Answer {
     answer
 }
 
-/// Say that a comparison claims nothing, if it moved.
-fn moved(moved: bool, answer: &mut Answer) -> bool {
-    if moved {
-        answer.partial = true;
-        answer.notes.push(
-            "the KB or the index moved while it was compared: nothing was replaced and nothing is claimed about the index; run it again".into(),
-        );
-    }
-    moved
-}
-
-fn render(report: &Report) -> Answer {
+fn render(report: &VerifyReport) -> Answer {
     let mut answer = tables(report, "rebuilt");
     answer.rows.push(trigram(&report.trigram));
+    answer.rows.push(probes(&report.probes));
     if moved(report.moved, &mut answer) {
+        unsettled(&mut answer);
         return answer;
     }
     if let Some(difference) = report.first_difference() {
@@ -374,14 +348,29 @@ fn trigram(found: &verify::fulltext::Trigram) -> Row {
         None => "equal",
         Some(_) => "differs",
     };
+    let text = format!("documents={} entries={}", found.documents, found.entries);
+    checked("trigram-index", status, text, found.difference.as_ref())
+}
+
+/// The row of the substring probes.
+fn probes(found: &verify::probes::Probes) -> Row {
+    let status = match found.difference {
+        None => "equal",
+        Some(_) => "differs",
+    };
+    let text = format!("texts={}", found.asked);
+    checked("substring-probes", status, text, found.difference.as_ref())
+}
+
+fn checked(id: &str, status: &str, text: String, difference: Option<&String>) -> Row {
     let mut row = Row {
         kind: "check",
-        id: "trigram-index".into(),
+        id: id.into(),
         status: Some(status.to_owned()),
-        text: format!("documents={} entries={}", found.documents, found.entries),
+        text,
         ..Row::default()
     };
-    if let Some(difference) = &found.difference {
+    if let Some(difference) = difference {
         row.more.push(More {
             label: "first-difference",
             text: difference.clone(),
@@ -443,5 +432,9 @@ fn framed(
     session.emit(answer, &frame)
 }
 
+#[cfg(test)]
+mod count_tests;
+mod counts;
+mod moved;
 #[cfg(test)]
 mod outside_tests;

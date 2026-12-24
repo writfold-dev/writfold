@@ -1,5 +1,6 @@
 //! `ranked` against the one statement it replaced (#1219).
 use super::super::{Hit, LINE, Marked, marked, ranked, ranked_between};
+use crate::index::build::Text;
 use crate::index::query::match_expression;
 use crate::index::schema::ddl;
 use rusqlite::limits::Limit;
@@ -43,10 +44,14 @@ fn old(conn: &Connection, expression: &str, limit: usize) -> rusqlite::Result<Ve
 
 fn insert(conn: &Connection, id: &str, title: &str, summary: &str, body: &str) -> TestResult {
     let path = format!("notes/{id}.md");
-    conn.execute(
-        "INSERT INTO fts (id, title, summary, body, path) VALUES (?1, ?2, ?3, ?4, ?5)",
-        [id, title, summary, body, &path],
-    )?;
+    Text {
+        id,
+        title: Some(title),
+        summary: Some(summary),
+        body,
+        path: &path,
+    }
+    .insert(conn, true)?;
     Ok(())
 }
 

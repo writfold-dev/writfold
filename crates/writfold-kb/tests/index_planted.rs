@@ -2,67 +2,17 @@
 //! derived table, and damage to the full-text indexes that leaves their
 //! stored text alone. For the latter, whatever FTS5's `integrity-check` of
 //! the live table says is damaged, `index verify` says too.
+#[path = "support/planted.rs"]
+mod planted;
 mod support;
 
-use rusqlite::{Connection, OptionalExtension};
-use std::path::{Path, PathBuf};
-use support::{TestResult, World, world};
+use planted::{
+    PARTIAL, check, clean, old_check_finds, open, other_trigrams, planted_world, verify,
+};
+use rusqlite::Connection;
+use support::TestResult;
 use writfold_kb::Verb;
 use writfold_kb::index::schema::CANONICAL;
-
-const PARTIAL: u8 = 2;
-
-/// A world whose KB gives every derived table a row and the trigram index
-/// enough documents that one term has a doclist index at a small page size.
-fn planted_world() -> TestResult<(World, PathBuf)> {
-    let w = world(&[])?;
-    let notes = w.kb.join("harbor/planted");
-    std::fs::create_dir_all(&notes)?;
-    for n in 0..600 {
-        let text = format!("# Harbor note {n}\n\nharbor ledger Österreich 日本 w{n:05}\n");
-        std::fs::write(notes.join(format!("note-{n:03}.md")), text)?;
-    }
-    // Further claims of one record ID, for `dups`.
-    // Two of them, so that a deleted one leaves another.
-    for year in ["ktlo/2024", "ktlo/2025"] {
-        std::fs::create_dir_all(w.kb.join(year))?;
-        std::fs::copy(
-            w.kb.join("ktlo/2026/hbr-99-flush-stall.md"),
-            w.kb.join(year).join("hbr-99-flush-stall.md"),
-        )?;
-    }
-    // The duplicate makes every answer partial, never failed.
-    let (text, exit) = w.run(&w.request(Verb::IndexStatus))?;
-    assert_eq!(exit, PARTIAL, "{text}");
-    // A repair puts a file of its own in place: `w.index()` after one.
-    let file = w.index()?;
-    Ok((w, file))
-}
-
-fn verify(w: &World) -> TestResult<(String, u8)> {
-    w.run(&w.request(Verb::IndexVerify))
-}
-
-/// A verify that found the index equal to the rebuild.
-fn clean(w: &World, what: &str) -> TestResult<String> {
-    let (text, exit) = verify(w)?;
-    assert_eq!(exit, PARTIAL, "{what}: {text}");
-    assert!(
-        !text.contains("[differs]") && !text.contains("[failed]"),
-        "{what}: {text}"
-    );
-    Ok(text)
-}
-
-fn check(w: &World) -> TestResult<(String, u8)> {
-    w.run(&w.request(Verb::IndexCheck))
-}
-
-fn open(file: &Path) -> TestResult<Connection> {
-    let conn = Connection::open(file)?;
-    conn.busy_timeout(std::time::Duration::from_secs(5))?;
-    Ok(conn)
-}
 
 /// The key of the first row of a canonical select, as a report names it.
 fn first_key(conn: &Connection, select: &str, keys: usize) -> TestResult<String> {
@@ -102,12 +52,12 @@ const PLANTERS: [Planter; 12] = [
     planter("refs", "status", "path"),
     planter("edges", "status", "src"),
     planter("fts", "c3", "c4"),
-    planter("tri", "c2", "c3"),
+    planter("names", "title", "path"),
 ];
 
 /// The statements that change one value, delete one row and add one row.
 fn plants(conn: &Connection, p: &Planter) -> TestResult<[String; 3]> {
-    let full_text = ["fts", "tri"].contains(&p.table);
+    let full_text = p.table == "fts";
     let table = match full_text {
         true => format!("{}_content", p.table),
         false => p.table.to_owned(),
@@ -136,6 +86,7 @@ fn plants(conn: &Connection, p: &Planter) -> TestResult<[String; 3]> {
         .iter()
         .map(|c| match c {
             c if full_text && c == "id" => "999999".to_owned(),
+            c if p.table == "names" && c == "row" => "999999".to_owned(),
             c if c == p.added => "'!planted'".to_owned(),
             c => c.clone(),
         })
@@ -152,12 +103,12 @@ fn plants(conn: &Connection, p: &Planter) -> TestResult<[String; 3]> {
 
 #[test]
 fn a_wrong_row_in_each_table_is_found_and_replaced() -> TestResult {
-    let (w, file) = planted_world()?;
+    let (w, _file) = planted_world()?;
     clean(&w, "as built")?;
     let (text, exit) = check(&w)?;
     assert_eq!(exit, PARTIAL, "as built: {text}");
     assert!(!text.contains("[differs]"), "as built: {text}");
-    let good = std::fs::read(&file)?;
+    let good = std::fs::read(w.index()?)?;
     for (table, select, keys) in CANONICAL {
         let p = PLANTERS
             .iter()
@@ -200,138 +151,25 @@ fn a_wrong_row_in_each_table_is_found_and_replaced() -> TestResult {
     Ok(())
 }
 
-/// FTS5's own check of the live table, undone: what `verify` used to run.
-fn old_check_finds(file: &Path, table: &str) -> TestResult<bool> {
-    let conn = open(file)?;
-    conn.execute_batch("BEGIN")?;
-    let found = conn
-        .execute_batch(&format!(
-            "INSERT INTO {table}({table}) VALUES ('integrity-check')"
-        ))
-        .is_err();
-    conn.execute_batch("ROLLBACK")?;
-    Ok(found)
-}
-
-/// Change what the index says of the first document and put its stored
-/// text back.
-fn entries_only(conn: &Connection, table: &str, column: &str, content: &str) -> TestResult {
-    let at = format!("FROM {table}_content ORDER BY id LIMIT 1");
-    let (row, text): (i64, String) =
-        conn.query_row(&format!("SELECT id, {content} {at}"), [], |r| {
-            Ok((r.get(0)?, r.get(1)?))
-        })?;
+/// Change what `fts` says of its first document and put its stored text
+/// back.
+fn entries_only(conn: &Connection) -> TestResult {
+    let at = "FROM fts_content ORDER BY id LIMIT 1";
+    let (row, text): (i64, String) = conn.query_row(&format!("SELECT id, c3 {at}"), [], |r| {
+        Ok((r.get(0)?, r.get(1)?))
+    })?;
     conn.execute(
-        &format!("UPDATE {table} SET {column} = 'entirely other words' WHERE rowid = ?1"),
+        "UPDATE fts SET body = 'entirely other words' WHERE rowid = ?1",
         [row],
     )?;
-    conn.execute(
-        &format!("UPDATE {table}_content SET {content} = ?1 WHERE id = ?2"),
-        (text, row),
-    )?;
-    Ok(())
-}
-
-/// The `rowid` of a `tri_data` row: a leaf page, or a doclist-index page.
-fn page(conn: &Connection, doclist_index: i64) -> TestResult<i64> {
-    let at = format!("FROM tri_data WHERE id > 10 AND ((id >> 36) & 1) = {doclist_index}");
-    let found = conn
-        .query_row(
-            &format!("SELECT id {at} ORDER BY id LIMIT 1 OFFSET (SELECT count(*) / 2 {at})"),
-            [],
-            |r| r.get(0),
-        )
-        .optional()?;
-    found.ok_or_else(|| format!("no page with doclist_index={doclist_index}").into())
-}
-
-fn page_sql(conn: &Connection, doclist_index: i64, change: &str) -> TestResult<String> {
-    let id = page(conn, doclist_index)?;
-    Ok(match change {
-        "delete" => format!("DELETE FROM tri_data WHERE id = {id}"),
-        "bytes" => format!(
-            "UPDATE tri_data SET block = CAST(substr(block, 1, 6) || X'7F7F' || substr(block, 9) AS BLOB) WHERE id = {id}"
-        ),
-        other => format!("UPDATE tri_data SET block = {other} WHERE id = {id}"),
-    })
-}
-
-/// A row of `tri_idx` in the middle.
-const IDX: &str = "WHERE (segid, term) = (SELECT segid, term FROM tri_idx ORDER BY segid, term LIMIT 1 OFFSET (SELECT count(*) / 2 FROM tri_idx))";
-
-/// Each damage to the trigram index that leaves its stored text alone.
-fn damage(conn: &Connection) -> TestResult<Vec<(&'static str, String)>> {
-    Ok(vec![
-        ("idx row deleted", format!("DELETE FROM tri_idx {IDX}")),
-        ("idx row repointed", format!("UPDATE tri_idx SET pgno = pgno + 2 {IDX}")),
-        ("idx row renamed", format!("UPDATE tri_idx SET term = X'307A7A7A' {IDX}")),
-        ("idx row added", "INSERT INTO tri_idx SELECT segid, term || X'00', pgno + 10 FROM tri_idx ORDER BY segid, term LIMIT 1 OFFSET 5".to_owned()),
-        ("leaf deleted", page_sql(conn, 0, "delete")?),
-        ("leaf bytes", page_sql(conn, 0, "bytes")?),
-        ("leaf emptied", page_sql(conn, 0, "X'00000004'")?),
-        ("doclist index deleted", page_sql(conn, 1, "delete")?),
-        ("doclist index bytes", page_sql(conn, 1, "zeroblob(length(block))")?),
-        ("structure record", "UPDATE tri_data SET block = CAST(substr(block, 1, 5) || X'7F' || substr(block, 7) AS BLOB) WHERE id = 10".to_owned()),
-        ("averages record", "UPDATE tri_data SET block = X'01020304' WHERE id = 1".to_owned()),
-        ("docsize changed", "UPDATE tri_docsize SET sz = zeroblob(length(sz)) WHERE id = 7".to_owned()),
-        ("docsize deleted", "DELETE FROM tri_docsize WHERE id = 7".to_owned()),
-        ("docsize added", "INSERT INTO tri_docsize VALUES (999999, X'010101')".to_owned()),
-        ("config version", "UPDATE tri_config SET v = 99 WHERE k = 'version'".to_owned()),
-        ("documents swapped", "UPDATE text_rows SET row = CASE row WHEN 7 THEN 8 ELSE 7 END WHERE row IN (7, 8)".to_owned()),
-    ])
-}
-
-/// The live index with small pages, so that its trigram index has many
-/// leaves, term-index rows and doclist indexes. Its entries are unchanged.
-fn small_pages(file: &Path) -> TestResult {
-    let conn = open(file)?;
-    conn.execute_batch(
-        "INSERT INTO tri(tri, rank) VALUES ('pgsz', 32); INSERT INTO tri(tri) VALUES ('rebuild')",
-    )?;
-    Ok(())
-}
-
-#[test]
-fn damage_to_the_trigram_index_alone_is_found() -> TestResult {
-    let (w, file) = planted_world()?;
-    small_pages(&file)?;
-    let text = clean(&w, "small pages are no difference")?;
-    assert!(text.contains("check trigram-index [equal]"), "{text}");
-    let good = std::fs::read(&file)?;
-    let mut faults = damage(&open(&w.index()?)?)?;
-    faults.push(("entries, the text put back", String::new()));
-    let mut missed = Vec::new();
-    for (name, sql) in faults {
-        let conn = open(&w.index()?)?;
-        match sql.is_empty() {
-            true => entries_only(&conn, "tri", "body", "c2")?,
-            false => assert!(conn.execute(&sql, [])? > 0, "{name}: {sql}"),
-        }
-        drop(conn);
-        let old = old_check_finds(&w.index()?, "tri")?;
-        let got = verify(&w);
-        println!("{name}: old={old} new={got:?}");
-        // A database too damaged to read is an error, then as before.
-        let found = got.as_ref().map_or(true, |(_, exit)| *exit == 1);
-        if !found {
-            missed.push((name, old));
-        } else if let Ok((text, _)) = &got {
-            assert!(text.contains("the rebuild replaced it"), "{name}: {text}");
-            clean(&w, &format!("{name}, repaired"))?;
-        }
-        std::fs::write(w.index()?, &good)?;
-    }
-    assert!(
-        missed.is_empty(),
-        "(fault, found by the old check): {missed:?}"
-    );
+    conn.execute("UPDATE fts_content SET c3 = ?1 WHERE id = ?2", (text, row))?;
     Ok(())
 }
 
 #[test]
 fn damage_to_the_entries_of_fts_alone_is_found() -> TestResult {
     let (w, _file) = planted_world()?;
-    entries_only(&open(&w.index()?)?, "fts", "body", "c3")?;
+    entries_only(&open(&w.index()?)?)?;
     assert!(old_check_finds(&w.index()?, "fts")?);
     for got in [check(&w)?, verify(&w)?] {
         let (text, exit) = got;
@@ -346,8 +184,8 @@ fn damage_to_the_entries_of_fts_alone_is_found() -> TestResult {
 /// does not fail it, and no row calls the trigram index clean.
 #[test]
 fn the_trigram_entries_are_skipped_by_index_check_and_said_so() -> TestResult {
-    let (w, file) = planted_world()?;
-    entries_only(&open(&file)?, "tri", "body", "c2")?;
+    let (w, _file) = planted_world()?;
+    other_trigrams(&open(&w.index()?)?)?;
     let (text, exit) = check(&w)?;
     assert_eq!(exit, PARTIAL, "the duplicate's, as when clean: {text}");
     assert!(!text.contains("[differs]"), "{text}");
@@ -382,13 +220,13 @@ fn an_equal_verify_is_noted_for_index_check() -> TestResult {
 /// Once one has, the count is not told until a verify or a build.
 #[test]
 fn a_count_an_older_version_passed_is_not_told() -> TestResult {
-    let (w, file) = planted_world()?;
+    let (w, _file) = planted_world()?;
     let uncounted =
         "files re-derived since are not counted (an older version refreshed this index)";
     let (text, _) = check(&w)?;
     assert!(text.contains("0 files re-derived since"), "{text}");
     // As its refresh leaves the notes: the pin moved, the count untouched.
-    open(&file)?.execute("UPDATE meta SET value = 'older' WHERE key = 'pin'", [])?;
+    open(&w.index()?)?.execute("UPDATE meta SET value = 'older' WHERE key = 'pin'", [])?;
     let (text, _) = check(&w)?;
     assert!(text.contains("last equal to a rebuild at kb="), "{text}");
     assert!(text.contains(uncounted), "{text}");

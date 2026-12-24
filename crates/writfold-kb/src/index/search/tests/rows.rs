@@ -1,5 +1,6 @@
 //! The reads by rowid against the statements they replaced (#1231).
 use super::super::{Hit, Near, closest, ranked, tolerance, typo};
+use crate::index::build::Text;
 use crate::index::busy::unusable;
 use crate::index::query::{match_expression, nearest};
 use crate::index::schema::ddl;
@@ -17,7 +18,7 @@ const KINDS: [&[&str]; 4] = [
     &["runbook"],
 ];
 
-/// One file in both text tables, and its record when `kind` names one.
+/// One file in the full-text tables, and its record when `kind` names one.
 fn file(
     conn: &Connection,
     id: &str,
@@ -26,14 +27,14 @@ fn file(
     body: &str,
     kind: Option<&str>,
 ) -> TestResult {
-    conn.execute(
-        "INSERT INTO fts (id, title, summary, body, path) VALUES (?1, ?2, '', ?3, ?4)",
-        (id, title, body, path),
-    )?;
-    conn.execute(
-        "INSERT INTO tri (rowid, id, title, body, path) VALUES (last_insert_rowid(), ?1, ?2, ?3, ?4)",
-        (id, title, body, path),
-    )?;
+    Text {
+        id,
+        title,
+        summary: Some(""),
+        body,
+        path,
+    }
+    .insert(conn, true)?;
     if let Some(kind) = kind {
         conn.execute(
             "INSERT OR IGNORE INTO records VALUES (?1, ?2, ?3, 1, ?4, NULL, NULL, NULL, NULL, NULL, '{}')",
@@ -168,9 +169,9 @@ fn inside_a_transaction_none_is_begun_or_ended() -> TestResult {
     Ok(())
 }
 
-/// The typo tier as it was: every row read through `tri`.
+/// The typo tier with every row read at once, its path too.
 fn old_typo(conn: &Connection, text: &str, limit: usize) -> rusqlite::Result<Vec<Near>> {
-    let mut statement = conn.prepare("SELECT id, title, path FROM tri ORDER BY rowid")?;
+    let mut statement = conn.prepare("SELECT id, title, path FROM names ORDER BY row")?;
     let rows = statement.query_map([], |r| {
         Ok(Hit {
             id: r.get(0)?,
@@ -226,20 +227,15 @@ fn the_typo_tier_answers_as_it_did() -> TestResult {
     Ok(())
 }
 
-/// The stored columns are named by position: the ID first and, in `tri`, the
-/// title second and the path last.
+/// The stored columns of `fts` are named by position: the ID first and the
+/// body fourth (`c0`, `c3`).
 #[test]
 fn the_stored_columns_read_are_the_schema_columns() -> TestResult {
-    for (table, columns) in [
-        ("fts", "id, title, summary, body, path UNINDEXED"),
-        ("tri", "id, title, body, path UNINDEXED"),
-    ] {
-        let made = format!("CREATE VIRTUAL TABLE {table} USING fts5({columns},");
-        assert!(
-            ddl(true).contains(&made),
-            "{table}: c0.. in search.rs follow these columns"
-        );
-    }
+    let made = "CREATE VIRTUAL TABLE fts USING fts5(id, title, summary, body, path UNINDEXED,";
+    assert!(
+        ddl(true).contains(made),
+        "c0.. in search.rs follow these columns"
+    );
     Ok(())
 }
 
@@ -269,7 +265,6 @@ fn no_body_is_loaded_for_a_row_that_is_not_shown() -> TestResult {
     }
     conn.set_limit(Limit::SQLITE_LIMIT_LENGTH, 8000)?;
     assert!(old_nearest(&conn, "\"ledger\"", &["decision"], 3).is_err());
-    assert!(old_typo(&conn, "SYN-l", 3).is_err());
     assert_eq!(nearest(&conn, "ledger", 3, &[])?.len(), 3);
     assert_eq!(nearest(&conn, "ledger", 10, &["decision"])?.len(), 3);
     assert_eq!(ranked(&conn, "ledger", true, 3)?.len(), 3);
@@ -277,12 +272,12 @@ fn no_body_is_loaded_for_a_row_that_is_not_shown() -> TestResult {
     Ok(())
 }
 
-/// A matched row that the stored table lost is damage, which rebuilds the
+/// A matched row that `names` lost is damage, which rebuilds the
 /// index, as when FTS5 itself read the row.
 #[test]
 fn a_matched_row_that_is_not_stored_is_damage() -> TestResult {
     let conn = kb()?;
-    conn.execute_batch("DELETE FROM fts_content")?;
+    conn.execute_batch("DELETE FROM names")?;
     for kinds in [&[][..], &["decision"][..]] {
         let error = nearest(&conn, "ledger", 3, kinds).err().ok_or("answered")?;
         let crate::error::KbError::Sqlite(error) = error else {

@@ -18,7 +18,7 @@
 //! `unresolved`. The standing is recorded in the cover row; when it
 //! differs on a later read, the cited evidence has moved and the row is
 //! stale.
-use super::status::{Filings, Report};
+use super::status::{Filings, GateReport};
 use super::subject::Subject;
 use crate::error::Result;
 use crate::model::Citation;
@@ -49,7 +49,7 @@ pub struct Resolved {
 pub struct Context<'s, 'r> {
     pub session: &'s Session<'s>,
     pub subject: &'s Subject,
-    pub plain: &'r Report<'r>,
+    pub plain: &'r GateReport<'r>,
     pub filings: &'r Filings,
     /// `runs/<run>`.
     pub run_dir: &'s str,
