@@ -12,6 +12,7 @@ use writfold_harness::{
     event::{Event, ModelChoice},
     port::Model,
 };
+use writfold_harness_view::models::Efforts;
 
 /// Both lists' models, and of each only the efforts both allow.
 fn meet(held: Vec<Listed>, theirs: &[Listed]) -> Vec<Listed> {
@@ -79,9 +80,12 @@ pub fn told(
     known.dedup();
     let takes = (known.into_iter())
         .filter_map(|id| {
-            let efforts = models::known(&providers::wire(&id)).efforts;
-            let efforts: Vec<String> = efforts.iter().map(|w| (*w).to_owned()).collect();
-            (!efforts.is_empty()).then_some(Takes { id, efforts })
+            // One that takes none is told so; one not known stays untold.
+            let Efforts::Takes(words) = models::known(&providers::wire(&id)).efforts else {
+                return None;
+            };
+            let efforts = words.iter().map(|w| (*w).to_owned()).collect();
+            Some(Takes { id, efforts })
         })
         .collect();
     let told = Told {

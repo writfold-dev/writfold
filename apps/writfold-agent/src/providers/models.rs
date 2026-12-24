@@ -3,7 +3,7 @@
 //! 2026). A model that is not here has no window on screen and no list of
 //! efforts: none is guessed. OpenAI documents no other window for a
 //! ChatGPT plan.
-use writfold_harness_view::models::Known;
+use writfold_harness_view::models::{Efforts, Known};
 
 const LOW_TO_MAX: &[&str] = &["low", "medium", "high", "xhigh", "max"];
 const NONE_TO_MAX: &[&str] = &["none", "low", "medium", "high", "xhigh", "max"];
@@ -27,7 +27,7 @@ pub fn known(id: &str) -> Known {
     Known {
         id: id.to_owned(),
         window: row.map(|(_, window, _)| *window),
-        efforts: row.map_or(&[], |(.., efforts)| *efforts),
+        efforts: row.map_or(Efforts::Unknown, |(.., efforts)| Efforts::Takes(efforts)),
     }
 }
 

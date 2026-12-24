@@ -156,3 +156,48 @@ fn the_table_names_the_model_mains_last_request_ran_on() {
         [said("newer·high"), said("small·low"), said("big")]
     );
 }
+
+/// One row for a choice, what changed first and the effort always named.
+#[test]
+fn the_row_of_a_choice_says_what_changed_and_names_the_effort() {
+    let choice = |id: &str, effort: Option<&str>| ModelChoice {
+        id: id.into(),
+        effort: effort.map(str::to_owned),
+    };
+    let rows = |scene: &mut Scene, chosen: ModelChoice| {
+        scene.apply(&View::Model(chosen));
+        let block = scene.blocks.last();
+        block.map(|block| block.head.clone()).unwrap_or_default()
+    };
+    let mut scene = Scene::default();
+    scene.opened(&crate::scene::opening::Opening {
+        model: "gpt-6.3-astra".into(),
+        ..Default::default()
+    });
+    for (chosen, want) in [
+        (
+            choice("gpt-6.3-astra", Some("high")),
+            "effort high · gpt-6.3-astra · from the next request",
+        ),
+        (
+            choice("gpt-6.2-sol", None),
+            "model gpt-6.2-sol · effort default · from the next request",
+        ),
+        (
+            choice("gpt-6.2-sol", Some("low")),
+            "effort low · gpt-6.2-sol · from the next request",
+        ),
+        (
+            choice("gpt-6.2-sol", None),
+            "effort default · gpt-6.2-sol · from the next request",
+        ),
+    ] {
+        assert_eq!(rows(&mut scene, chosen), want);
+    }
+    // A resumed session's first one is not known to have changed anything.
+    let mut resumed = Scene::default();
+    assert_eq!(
+        rows(&mut resumed, choice("gpt-6.3-astra", Some("low"))),
+        "model gpt-6.3-astra · effort low · from the next request"
+    );
+}

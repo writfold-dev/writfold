@@ -4,14 +4,44 @@
 use crate::list::Row;
 use writfold_harness::event::ModelChoice;
 
+/// The efforts of a model, as far as they are known.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum Efforts {
+    /// Nothing is known of the model.
+    Unknown,
+    /// Exactly these, in order; empty: the model takes none.
+    Takes(&'static [&'static str]),
+}
+
+// Written out: the quality gate reads no `#[default]` attribute.
+impl Efforts {
+    const UNTOLD: Efforts = Efforts::Unknown;
+}
+
+impl Default for Efforts {
+    fn default() -> Self {
+        Efforts::UNTOLD
+    }
+}
+
+impl Efforts {
+    /// The words known to be taken; none for a model that is not known.
+    pub fn words(self) -> &'static [&'static str] {
+        match self {
+            Efforts::Unknown => &[],
+            Efforts::Takes(words) => words,
+        }
+    }
+}
+
 /// What is known of a model.
 #[derive(Clone, Debug, Default, Eq, PartialEq)]
 pub struct Known {
     pub id: String,
     /// The tokens its context window holds.
     pub window: Option<u64>,
-    /// The efforts it takes; empty when none is known.
-    pub efforts: &'static [&'static str],
+    /// The efforts it takes.
+    pub efforts: Efforts,
 }
 
 /// The models as read when the list opened, and the one in use.
@@ -45,9 +75,6 @@ pub(crate) fn tokens(count: u64) -> String {
     format!("{}k", count.div_euclid(1_000))
 }
 
-/// Every effort a provider may name, for a model whose own are not known.
-const EFFORTS: [&str; 7] = ["none", "minimal", "low", "medium", "high", "xhigh", "max"];
-
 /// Why `choice` is not set unless the operator insists: a name the whole
 /// list lacks, or an effort `known`, the model's, does not take.
 pub fn refusal(models: &Models, known: &Known, choice: &ModelChoice) -> Option<String> {
@@ -61,13 +88,19 @@ pub fn refusal(models: &Models, known: &Known, choice: &ModelChoice) -> Option<S
         ));
     }
     let word = choice.effort.as_deref()?;
-    let takes: &[&str] = if known.efforts.is_empty() {
-        &EFFORTS
-    } else {
-        known.efforts
+    // A model that is not known may be sent any word a provider names.
+    let every = writfold_harness::children::effort_names();
+    let takes: &[&str] = match known.efforts {
+        Efforts::Unknown => &every,
+        Efforts::Takes(words) => words,
     };
     if takes.contains(&word) {
         return None;
+    }
+    if takes.is_empty() {
+        return Some(format!(
+            "{id} takes no effort · not set; /model {id} {word} --force sends it anyway"
+        ));
     }
     let takes = takes.join(", ");
     Some(format!(
@@ -79,10 +112,9 @@ pub fn refusal(models: &Models, known: &Known, choice: &ModelChoice) -> Option<S
 /// The rows for what is typed after the command word, and their header.
 pub fn rows(models: &Models, typed: &str) -> Option<(String, Vec<Row>)> {
     let rest = typed.strip_prefix(WORD)?;
-    if let Some((id, begun)) = rest.split_once(' ') {
-        let model = models.all.iter().find(|model| model.id == id)?;
-        let header = format!("effort of {id} · enter chooses · esc goes back");
-        return Some((header, efforts(models, model, begun.trim_start())));
+    // After an id comes its effort, which is the slider's.
+    if rest.contains(' ') {
+        return None;
     }
     let named = models.all.iter().filter(|model| model.id.contains(rest));
     let rows = named.map(|model| row(models, model)).collect();
@@ -95,7 +127,7 @@ fn row(models: &Models, model: &Known) -> Row {
         || "window not known".to_owned(),
         |window| format!("{} window", tokens(window)),
     );
-    let takes = match model.efforts {
+    let takes = match model.efforts.words() {
         [] => String::new(),
         [only] => format!(" · {only}"),
         [first, .., last] => format!(" · {first} to {last}"),
@@ -105,7 +137,10 @@ fn row(models: &Models, model: &Known) -> Row {
         None if used => " · now default".to_owned(),
         _ => String::new(),
     };
-    let next = if model.efforts.is_empty() { "" } else { " " };
+    let next = match model.efforts.words() {
+        [] => "",
+        _ => " ",
+    };
     Row {
         id: format!("{WORD}{}{next}", model.id),
         label: model.id.clone(),
@@ -134,28 +169,6 @@ fn mark(models: &Models, id: &str) -> &'static str {
 pub fn hint(models: &Models) -> Option<&'static str> {
     let none = models.allowed.iter().all(|id| models.removed.contains(id));
     none.then_some("subagents use the session's model · ctrl+s allows another for them")
-}
-
-fn efforts(models: &Models, model: &Known, begun: &str) -> Vec<Row> {
-    let used = |effort: Option<&str>| {
-        models.used.id == model.id && models.used.effort.as_deref() == effort
-    };
-    let right = |effort| if used(effort) { "in use" } else { "" }.to_owned();
-    let own = Row {
-        id: format!("{WORD}{}", model.id),
-        label: "default".to_owned(),
-        middle: "the model's own; no effort is sent".to_owned(),
-        right: right(None),
-        off: None,
-    };
-    let words = model.efforts.iter().map(|word| Row {
-        id: format!("{WORD}{} {word}", model.id),
-        label: (*word).to_owned(),
-        right: right(Some(word)),
-        ..Row::default()
-    });
-    let all = std::iter::once(own).chain(words);
-    all.filter(|row| row.label.starts_with(begun)).collect()
 }
 
 #[cfg(test)]

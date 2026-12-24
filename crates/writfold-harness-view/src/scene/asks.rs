@@ -70,13 +70,19 @@ impl Scene {
         }
     }
 
-    /// The operator chose the model.
+    /// The operator chose the model or its effort: one row, what changed
+    /// first and the effort always named. A first choice whose model the
+    /// scene does not know reads as a change of model.
     pub(super) fn chose(&mut self, choice: &ModelChoice) {
-        let effort = choice.effort.as_deref();
-        let effort = effort.map_or_else(String::new, |word| format!(" · effort {word}"));
-        let text = format!("model {}{effort} · from the next request", choice.id);
+        let before = (self.main_model()).map_or(self.opened_with.as_str(), |model| &model.id);
+        let ModelChoice { id, effort } = choice;
+        let effort = effort.as_deref().unwrap_or("default");
+        let text = match before == *id {
+            true => format!("effort {effort} · {id} · from the next request"),
+            false => format!("model {id} · effort {effort} · from the next request"),
+        };
         let text = crate::decide::escape(&text);
-        self.push(block(AgentId::MAIN, BlockKind::Notice, text, false));
+        self.push(block(AgentId::MAIN, BlockKind::Chosen, text, false));
         self.model = Some(choice.clone());
     }
 

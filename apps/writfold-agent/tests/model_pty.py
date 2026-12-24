@@ -183,7 +183,7 @@ until('does not take the effort ludicrous')
 if 'ludicrous' in facts() or any('ludicrous' in row for row in journal()):
     fail('a refused effort was set')
 line('/model second-model ludicrous --force')
-until('model second-model · effort ludicrous · from the next request')
+until('effort ludicrous · second-model · from the next request')
 
 REFUSE.set()
 before = len(REQUESTS)
