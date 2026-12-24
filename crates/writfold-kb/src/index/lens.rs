@@ -225,6 +225,7 @@ pub fn open(
                 pin: now.pin,
                 state: IndexState::Fresh,
                 file: Some(file),
+                taken: None,
             }));
         }
         // The index was written since its pin was read. The views go

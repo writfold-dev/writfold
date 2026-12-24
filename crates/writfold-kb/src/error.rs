@@ -53,10 +53,16 @@ pub enum KbError {
     /// has to be built again: this version cannot read it, or a refresh
     /// cannot bring it to the KB's state.
     #[error(
-        "index: {}, and a hook builds none: `writfold kb brief` builds it",
-        if *again { "the one there is has to be built again" } else { "there is none yet for this version" }
+        "index: {}, and a hook builds none: `writfold kb brief` {}",
+        if *again { "the one there is has to be built again" } else { "there is none yet for this version" },
+        takes.map_or_else(|| "builds it".to_owned(), crate::index::sibling::said)
     )]
-    NoIndex { again: bool },
+    NoIndex {
+        again: bool,
+        /// The bytes of another work tree's index that the command would
+        /// take over instead of building (#1357).
+        takes: Option<u64>,
+    },
     /// A hook of the guard did not get the index up to date in its time
     /// (#1272): `changed` files differ from it, and `kept` says what kept
     /// it behind. Nothing was stored. A command answers from such an

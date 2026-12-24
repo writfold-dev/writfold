@@ -101,27 +101,6 @@ pub(crate) fn building(place: &Place, what: &str, ready: &dyn Fn() -> bool) -> R
     }
 }
 
-/// A hook found no index it can use. It builds none: it waits
-/// [`busy::BRIEF_WAIT`] for a builder ([`wait::brief`]), and then says who
-/// builds, or that there is no index. `Ok` when the pointer names an
-/// index by then.
-fn unbuilt(place: &Place, there: &dyn Fn() -> bool) -> Result<()> {
-    let (brief, began) = (wait::brief(), std::time::Instant::now());
-    let watched = lock::watch(&place.build_lock(), brief, there);
-    wait::spend(began.elapsed());
-    match watched {
-        lock::Watched::Ready => Ok(()),
-        lock::Watched::Held(holder) => Err(KbError::Building {
-            holder,
-            waited: brief,
-        }),
-        lock::Watched::Free if there() => Ok(()),
-        lock::Watched::Free => Err(KbError::NoIndex {
-            again: place.current().is_some(),
-        }),
-    }
-}
-
 /// Whose index is asked for, under which build lock, and the test's seam.
 struct Ask<'a> {
     place: &'a Place,
@@ -251,7 +230,7 @@ fn attempt(
                 .is_some_and(|now| Some(&now) != seen.as_ref())
     };
     if ws.hook && !force {
-        return unbuilt(place, &there).map(|()| Round::Again(None));
+        return takeover::unbuilt(repo, place, &there).map(|()| Round::Again(None));
     }
     let held = match building(place, if force { "rebuild" } else { "build" }, &there)? {
         Building::Go(held) => held,
