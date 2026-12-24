@@ -8,7 +8,7 @@ mod support;
 use serde_json::{Value, json};
 use sha2::{Digest as _, Sha256};
 use std::path::Path;
-use support::{NOW, TestResult, World, world};
+use support::{NOW, TestResult, World, ready};
 use writfold_kb::guard::check::Args;
 use writfold_kb::guard::{record, rules};
 use writfold_kb::hook::{HookEnv, run};
@@ -84,7 +84,7 @@ fn edit(w: &World) -> Value {
 
 #[test]
 fn a_read_counts_only_while_the_file_is_unchanged() -> TestResult {
-    let w = world(&[])?;
+    let w = ready()?;
     let guide = w.code.join("docs/rust.md");
     put(&guide, "# Rust\n")?;
     rule(
@@ -134,7 +134,7 @@ fn guide_rule(w: &World) -> TestResult<std::path::PathBuf> {
 
 #[test]
 fn a_read_of_a_range_meets_the_requirement_and_records_the_whole_file() -> TestResult {
-    let w = world(&[])?;
+    let w = ready()?;
     let guide = guide_rule(&w)?;
     assert!(ask(&w, "Edit", edit(&w), By::Main).is_some());
     let ranged = json!({"file_path": guide.display().to_string(), "offset": 2, "limit": 1});
@@ -151,7 +151,7 @@ fn a_read_of_a_range_meets_the_requirement_and_records_the_whole_file() -> TestR
 
 #[test]
 fn a_read_recorded_by_flags_meets_the_requirement_and_names_its_reporter() -> TestResult {
-    let w = world(&[])?;
+    let w = ready()?;
     let guide = guide_rule(&w)?;
     ran(
         &w,
@@ -189,7 +189,7 @@ fn a_read_recorded_by_flags_meets_the_requirement_and_names_its_reporter() -> Te
 
 #[test]
 fn a_reviewer_spawn_anywhere_in_the_session_meets_a_cover_rule() -> TestResult {
-    let w = world(&[])?;
+    let w = ready()?;
     rule(
         &w,
         "review",
@@ -229,7 +229,7 @@ fn a_reviewer_spawn_anywhere_in_the_session_meets_a_cover_rule() -> TestResult {
 
 #[test]
 fn a_tool_call_since_the_session_began_survives_a_cut() -> TestResult {
-    let w = world(&[])?;
+    let w = ready()?;
     rule(
         &w,
         "searched",
@@ -247,7 +247,7 @@ fn a_tool_call_since_the_session_began_survives_a_cut() -> TestResult {
 
 #[test]
 fn agents_leave_an_excluded_type_out_and_doubt_keeps_the_rule() -> TestResult {
-    let w = world(&[])?;
+    let w = ready()?;
     rule(
         &w,
         "no-push",

@@ -8,7 +8,7 @@ mod support;
 
 use serde_json::{Value, json};
 use std::path::Path;
-use support::{NOW, TestResult, World, world};
+use support::{NOW, TestResult, World, ready};
 use writfold_kb::hook::{HookEnv, HookOutput, run};
 
 const RULE: &str = "schema = \"writfold-guard-rule/1\"\nid = \"covered\"\nevent = \"stop\"\nrequire = [\"checkpoint.fresh\"]\naction = \"block\"\nlimit = 1\n";
@@ -63,7 +63,7 @@ fn write(w: &World) -> Value {
 
 #[test]
 fn an_effect_blocks_a_checkpoint_covers_and_a_cut_forgets() -> TestResult {
-    let w = world(&[])?;
+    let w = ready()?;
     put(&w.kb.join(".writfold/guards/covered.toml"), RULE)?;
     assert_eq!(stop(&w)?, None, "nothing was recorded");
     did(&w, "Write", &write(&w));
@@ -95,7 +95,7 @@ fn an_effect_blocks_a_checkpoint_covers_and_a_cut_forgets() -> TestResult {
 
 #[test]
 fn a_ledger_that_cannot_be_read_whole_is_never_a_pass() -> TestResult {
-    let w = world(&[])?;
+    let w = ready()?;
     put(&w.kb.join(".writfold/guards/covered.toml"), RULE)?;
     did(&w, "Bash", &json!({"command": "writfold kb checkpoint"}));
     assert_eq!(stop(&w)?, None);

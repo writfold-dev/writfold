@@ -25,7 +25,7 @@ pub use super::members::Member;
 use super::members::{manifest, members_digest, same_name, units};
 use crate::defs::{Check, Field};
 use crate::gate::def::Definition;
-use crate::gate::status::Report;
+use crate::gate::status::GateReport;
 use writfold_core::gate::{Standing, State};
 use writfold_core::units::{Absent, Scope};
 
@@ -143,7 +143,7 @@ pub struct Universe {
 
 /// The scope gate's judgment and the path of its kept file.
 fn kept<'r>(
-    plain: &'r Report<'_>,
+    plain: &'r GateReport<'_>,
     from: &From,
 ) -> Option<(&'r crate::gate::status::Judged<'r>, Option<String>)> {
     let j = plain.gates.iter().find(|j| j.definition.id == from.gate)?;
@@ -217,7 +217,7 @@ struct Found<'a> {
 /// the facts classified, the decision the kernel's.
 fn universe(
     root: &std::path::Path,
-    plain: &Report<'_>,
+    plain: &GateReport<'_>,
     from: &From,
     checklist_scope: &[&str],
 ) -> Universe {
@@ -294,7 +294,7 @@ pub fn rows_digest(d: &Definition) -> String {
 /// checklist is returned as it is.
 pub fn expand(
     root: &std::path::Path,
-    plain: &Report<'_>,
+    plain: &GateReport<'_>,
     mut d: Definition,
 ) -> (Definition, Option<Universe>) {
     let Some(from) = d.checklist.as_ref().and_then(|s| s.generated.clone()) else {

@@ -950,6 +950,26 @@ dependencies = [
 ]
 
 [[package]]
+name = "tikv-jemalloc-sys"
+version = "0.8.0+5.4.0-1-g27ab18cd0c6e61b78bd38b900d106509f257fd72"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "0252802f9e9ec5523cf1d5c0c961757c30782f53f96f5828c874690ec93f1a05"
+dependencies = [
+ "cc",
+ "libc",
+]
+
+[[package]]
+name = "tikv-jemallocator"
+version = "0.8.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "380809168633d1a59f03cb1f0a11bffc0223cfb5ae827cb8f0e8379a62238bb0"
+dependencies = [
+ "libc",
+ "tikv-jemalloc-sys",
+]
+
+[[package]]
 name = "tinystr"
 version = "0.8.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1257,18 +1277,19 @@ checksum = "3ad82d2a33cdc9674dc7465672f271e096168fcdbe0f799d9e6db8c5892679dc"
 
 [[package]]
 name = "writfold"
-version = "0.6.0-dev.90"
+version = "0.6.0-dev.90.5"
 dependencies = [
  "clap",
  "rustix 1.1.4",
  "serde_json",
+ "tikv-jemallocator",
  "unicode-width",
  "writfold-app",
 ]
 
 [[package]]
 name = "writfold-agent"
-version = "0.6.0-dev.90"
+version = "0.6.0-dev.90.5"
 dependencies = [
  "clap",
  "crossterm",
@@ -1294,7 +1315,7 @@ dependencies = [
 
 [[package]]
 name = "writfold-app"
-version = "0.6.0-dev.90"
+version = "0.6.0-dev.90.5"
 dependencies = [
  "clap",
  "serde",
@@ -1304,11 +1325,11 @@ dependencies = [
 
 [[package]]
 name = "writfold-core"
-version = "0.6.0-dev.90"
+version = "0.6.0-dev.90.5"
 
 [[package]]
 name = "writfold-crawl"
-version = "0.6.0-dev.90"
+version = "0.6.0-dev.90.5"
 dependencies = [
  "clap",
  "serde",
@@ -1320,11 +1341,11 @@ dependencies = [
 
 [[package]]
 name = "writfold-domain"
-version = "0.6.0-dev.90"
+version = "0.6.0-dev.90.5"
 
 [[package]]
 name = "writfold-fetch"
-version = "0.6.0-dev.90"
+version = "0.6.0-dev.90.5"
 dependencies = [
  "rustls",
  "ureq",
@@ -1348,7 +1369,7 @@ dependencies = [
 
 [[package]]
 name = "writfold-kb"
-version = "0.6.0-dev.90"
+version = "0.6.0-dev.90.5"
 dependencies = [
  "regex",
  "rusqlite",
@@ -1363,7 +1384,7 @@ dependencies = [
 
 [[package]]
 name = "writfold-runtime"
-version = "0.6.0-dev.90"
+version = "0.6.0-dev.90.5"
 dependencies = [
  "rustix 1.1.4",
  "sha2",
@@ -1373,7 +1394,7 @@ dependencies = [
 
 [[package]]
 name = "writfold-sources"
-version = "0.6.0-dev.90"
+version = "0.6.0-dev.90.5"
 dependencies = [
  "serde",
  "serde_json",
@@ -1385,7 +1406,7 @@ dependencies = [
 
 [[package]]
 name = "writfold-xtask"
-version = "0.6.0-dev.90"
+version = "0.6.0-dev.90.5"
 dependencies = [
  "proc-macro2",
  "serde_json",

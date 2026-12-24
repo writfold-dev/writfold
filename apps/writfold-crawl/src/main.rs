@@ -15,13 +15,19 @@ mod world;
 use writfold_fetch::{config, fetch, net, run};
 
 use clap::Parser;
+use std::io::Write;
 use std::path::PathBuf;
 use std::process::ExitCode;
 use writfold_core::crawl::{self, Exit, Outcome};
 use writfold_sources::snapshot::Report;
 
 #[derive(Parser)]
-#[command(name = "writfold-crawl", version, about = "Writfold crawler")]
+#[command(
+    name = "writfold-crawl",
+    version,
+    about = "Writfold crawler",
+    after_help = "`writfold-crawl --licenses` prints the licenses of the software it contains."
+)]
 struct Cli {
     #[command(subcommand)]
     command: Command,
@@ -45,6 +51,9 @@ enum Command {
         world: Option<PathBuf>,
     },
 }
+
+/// The license notices of what the three released binaries link (#1275).
+const NOTICES: &str = include_str!("../../../THIRD-PARTY-NOTICES");
 
 fn now() -> i64 {
     std::time::SystemTime::now()
@@ -103,6 +112,12 @@ fn execute(args: &Command) -> Result<Exit, String> {
 }
 
 fn main() -> ExitCode {
+    if std::env::args_os().skip(1).eq(["--licenses"]) {
+        return match std::io::stdout().lock().write_all(NOTICES.as_bytes()) {
+            Ok(()) => ExitCode::SUCCESS,
+            Err(_) => ExitCode::FAILURE,
+        };
+    }
     let cli = Cli::parse();
     match execute(&cli.command) {
         Ok(Exit::Whole) => ExitCode::SUCCESS,

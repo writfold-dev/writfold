@@ -91,6 +91,20 @@ only thing that says its state. In sixteen colours the open tab is black on yell
 have no fill. Without colour the open tab has square brackets. The panel of the direction that was
 not chosen (`#262420`) is in `render.py` only.
 
+### One fill for the open mode
+
+Planned with the [approval modes](modes.md). It stands behind the words of the mode without a sandbox
+on the status line, and behind its name in the frame of the prompt.
+
+| Fill | Meaning | Background | Text on it | Contrast |
+|---|---|---|---|---|
+| `ModeOpen` | The session has no sandbox and asks nothing | `#E5B454` (`Warn`) | `#1A1917`, bold | 9.2:1 |
+
+It is used for that mode alone and is never dimmed, so a yellow ground always means the same thing.
+The words stand on the yellow because yellow words are weak on a light terminal. In sixteen colours it
+is black on bright yellow; without colour it is square brackets, and the name is in capitals. The mode
+that asks less than the default has the fill of `TabWait`.
+
 ## Themes
 
 The harness has one palette. It is a dark one, and it is the same on a light terminal: the

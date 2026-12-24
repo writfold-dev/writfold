@@ -37,6 +37,8 @@
 //! brief is not sent twice, but the exact step and its owed gates are the
 //! part a summary is most likely to blur.
 use super::{HookOutput, inbox, named, position, remote, state, verb, verb_within};
+use crate::error::KbError;
+use crate::index::busy;
 use crate::plan::PlanVerb;
 use crate::workspace::Workspace;
 use crate::{Verb, runs};
@@ -187,7 +189,7 @@ fn plan_block(ws: &Workspace, cwd: &Path, now: i64, run: &str, header: &str) -> 
         run: Some(run.to_owned()),
         repo: None,
     });
-    let text = verb(ws, cwd, now, status, PLAN_BUDGET)?;
+    let text = verb(ws, cwd, now, status, PLAN_BUDGET).ok()??;
     position::block(&text, run, header)
 }
 
@@ -256,7 +258,7 @@ fn startup_parts(
     // spawn under the Git budget, read before the brief, so it is skipped
     // rather than delaying anything when Git is slow.
     if let Some(repo) = ws.repo.as_ref() {
-        let found = crate::published::read(repo);
+        let found = crate::published::read(repo, &ws.look);
         if let Some(line) = crate::published::line(&found, crate::published::has_remote(repo)) {
             parts.push((Part::Behind, line));
         }
@@ -272,17 +274,25 @@ fn startup_parts(
         project: None,
         all: false,
     };
-    // The brief is the first read of the index and may build it: past the
-    // deadline, only what needs no index is injected (#69).
+    // The brief is the first read of the index and may refresh it: past
+    // the deadline, only what needs no index is injected (#69).
     let Ok(brief) = verb_within(ws, cwd, now, (brief, BRIEF_BUDGET), deadline()) else {
-        parts.push((Part::Stale, format!("\n{NOT_BUILT}\n")));
+        parts.push((Part::Stale, format!("\n{NOT_IN_TIME}\n")));
         if let Some(local) = local {
             parts = with_inbox(parts, &ws.root, local);
         }
         return trimmed(parts);
     };
-    if let Some(found) = brief {
-        parts.push((Part::Brief, format!("Writfold KB brief (`writfold kb brief`). Rows end in their source; a ! flag marks a row whose source is not fresh.\n{found}")));
+    // An index that is busy, being built or not built yet keeps every
+    // verb here out: each would wait as long again, past the hook's own
+    // timeout, so the run and its plan are not asked.
+    let busy = matches!(&brief, Err(error) if busy::unread(error));
+    match brief {
+        Ok(Some(found)) => parts.push((Part::Brief, format!("Writfold KB brief (`writfold kb brief`). Rows end in their source; a ! flag marks a row whose source is not fresh.\n{found}"))),
+        Err(error) if busy::unread(&error) => {
+            parts.push((Part::Brief, unread_brief(&error, current)));
+        }
+        Ok(None) | Err(_) => {}
     }
     if let Some(block) = named::block(ws, cwd, current) {
         parts.push((Part::Named, block));
@@ -306,11 +316,11 @@ fn startup_parts(
     if !lines.is_empty() {
         parts.push((Part::Stale, lines.concat()));
     }
-    if let Some(run) = current {
+    if let Some(run) = current.filter(|_| !busy) {
         let resume = Verb::Packet {
             run: Some(run.to_owned()),
         };
-        if let Some(found) = verb(ws, cwd, now, resume, RESUME_BUDGET) {
+        if let Ok(Some(found)) = verb(ws, cwd, now, resume, RESUME_BUDGET) {
             parts.push((
                 Part::Run,
                 format!("\nCurrent run (`writfold kb resume --packet`):\n{found}"),
@@ -327,6 +337,19 @@ fn startup_parts(
     trimmed(parts)
 }
 
+/// The line in place of a brief that an index kept out: busy, being
+/// built, or not built yet (a hook builds none).
+fn unread_brief(error: &KbError, run: Option<&str>) -> String {
+    let (what, also) = match run {
+        Some(_) => ("brief, current run and plan", " and `writfold kb resume`"),
+        None => ("brief", ""),
+    };
+    format!(
+        "Writfold KB {what}: not read, {}: `writfold kb brief`{also} to look\n",
+        busy::why(error)
+    )
+}
+
 /// Without a brief the first part must not open with a blank line.
 fn trimmed(mut parts: Vec<(Part, String)>) -> Vec<(Part, String)> {
     if let Some((_, first)) = parts.first_mut() {
@@ -335,9 +358,11 @@ fn trimmed(mut parts: Vec<(Part, String)>) -> Vec<(Part, String)> {
     parts
 }
 
-/// The line past the deadline (#69).
-pub const NOT_BUILT: &str =
-    "index not built yet: run writfold kb index rebuild, then writfold kb brief";
+/// The line past the deadline (#69). It names the command that reads
+/// the brief, and builds the index when there is none: a hook builds
+/// none, and `index rebuild` run by each of many agents would build as
+/// many times (#1226).
+pub const NOT_IN_TIME: &str = "the brief was not read in time: run writfold kb brief";
 
 /// How long session start waits for the brief: 20 s, below the plugin's
 /// 30 s hook timeout; `WRITFOLD_HOOK_DEADLINE_MS` overrides it.
@@ -350,31 +375,42 @@ fn deadline() -> std::time::Duration {
 /// index holds: this machine's cached verdicts, or a committed check
 /// receipt's where that is newer and usable, as the gates see them
 /// ([`crate::stale::effective`], #35). `None` when all are fresh or never
-/// checked, or there is no index file (a KB outside Git). Starts no checker.
+/// checked, or there is no index file (a KB outside Git). An index that is
+/// busy, being built or unreadable is one line saying so. Starts no
+/// checker.
 pub fn stale_line(ws: &Workspace, now: i64) -> Option<String> {
-    let file = crate::index::index_file(ws.repo.as_ref()?).ok()?;
-    if !file.is_file() {
-        return None;
-    }
-    let flags = rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY;
-    let conn = rusqlite::Connection::open_with_flags(&file, flags).ok()?;
+    crate::index::peek(ws.repo.as_ref()?)
+        .and_then(|conn| match conn {
+            Some(conn) => counted(ws, &conn, now),
+            None => Ok(None),
+        })
+        .unwrap_or_else(|error| {
+            Some(format!(
+                "\nCitations: not looked at, {}: `writfold kb stale --cached` to look\n",
+                busy::why(&error)
+            ))
+        })
+}
+
+fn counted(
+    ws: &Workspace,
+    conn: &rusqlite::Connection,
+    now: i64,
+) -> Result<Option<String>, KbError> {
     let mut paths: Vec<String> = conn
-        .prepare("SELECT DISTINCT path FROM citations WHERE illustrative = 0 ORDER BY path")
-        .ok()?
-        .query_map([], |r| r.get(0))
-        .ok()?
-        .collect::<rusqlite::Result<_>>()
-        .ok()?;
+        .prepare("SELECT DISTINCT path FROM citations WHERE illustrative = 0 ORDER BY path")?
+        .query_map([], |r| r.get(0))?
+        .collect::<rusqlite::Result<_>>()?;
     paths.dedup();
     let view = crate::stale::effective::View::load(&ws.root);
     if let Some(first) = view.faults.first() {
-        return Some(format!("\nCitations: could not be read: {first}\n"));
+        return Ok(Some(format!("\nCitations: could not be read: {first}\n")));
     }
     let mut tally: std::collections::BTreeMap<String, i64> = std::collections::BTreeMap::new();
     let mut recorded = 0usize;
     for path in &paths {
-        for cite in crate::stale::effective::cites(&conn, path).ok()? {
-            if let Some(shown) = view.shown(&conn, now, &cite).ok()?
+        for cite in crate::stale::effective::cites(conn, path)? {
+            if let Some(shown) = view.shown(conn, now, &cite)?
                 && shown.verdict != "fresh"
             {
                 recorded += usize::from(shown.recorded.is_some());
@@ -384,7 +420,7 @@ pub fn stale_line(ws: &Workspace, now: i64) -> Option<String> {
     }
     let mut counts: Vec<(String, i64)> = tally.into_iter().collect();
     if counts.is_empty() {
-        return None;
+        return Ok(None);
     }
     counts.sort_by_key(|(verdict, _)| (crate::verbs::stale::severity(verdict), verdict.clone()));
     let said: Vec<String> = counts
@@ -395,9 +431,9 @@ pub fn stale_line(ws: &Workspace, now: i64) -> Option<String> {
         })
         .collect();
     let from = (recorded > 0).then(|| format!(" ({recorded} read from committed check receipts)"));
-    Some(format!(
+    Ok(Some(format!(
         "\nCitations: {}{} as of the last `writfold kb stale`\n",
         said.join(", "),
         from.unwrap_or_default()
-    ))
+    )))
 }

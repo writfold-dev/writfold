@@ -2,6 +2,12 @@
 
 mod measure;
 
+// Linked for what it defines, C's `malloc`, `free`, `calloc`, `realloc` and
+// `posix_memalign` (#1211); nothing here names an item of it. The released
+// binary is checked for it by `scripts/release build`.
+#[cfg(target_env = "musl")]
+use tikv_jemallocator as _;
+
 use std::{
     env,
     ffi::OsStr,
@@ -9,6 +15,9 @@ use std::{
     path::{Path, PathBuf},
     process::ExitCode,
 };
+
+/// The license notices of what the three released binaries link (#1275).
+const NOTICES: &str = include_str!("../../../THIRD-PARTY-NOTICES");
 
 /// What `writfold --help` says: what it is and what to type (#1153).
 const HELP: &str = "\
@@ -20,7 +29,7 @@ Writfold: a coding agent for the terminal, with project memory in Git.
 
   writfold --resume [ID]              go on with an earlier session
   writfold help session               the session's options
-  writfold --version
+  writfold --version | --licenses
 ";
 
 /// `writfold`: the session's words go to the agent ([`session_words`]); `kb`
@@ -57,7 +66,14 @@ fn main() -> ExitCode {
     else {
         return failure("arguments must be valid UTF-8");
     };
-    if let Some(words) = session_words(all.get(1..).unwrap_or_default()) {
+    let rest = all.get(1..).unwrap_or_default();
+    if rest == ["--licenses"] {
+        return match io::stdout().lock().write_all(NOTICES.as_bytes()) {
+            Ok(()) => ExitCode::SUCCESS,
+            Err(_) => ExitCode::FAILURE,
+        };
+    }
+    if let Some(words) = session_words(rest) {
         return launch(&words);
     }
     match <Cli as clap::Parser>::try_parse_from(&all) {

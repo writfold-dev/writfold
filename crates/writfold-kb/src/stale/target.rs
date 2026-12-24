@@ -6,13 +6,13 @@
 //!
 //! Tested, not proved: reading remotes from the clone's config (`[include]`
 //! is not followed), URL normalisation, a remote's tip and ancestry.
+use super::ahead::Ahead;
 use super::repos::common_dir;
 use crate::error::Result;
-use crate::workspace::{CANCELLED, budgets};
 use std::path::Path;
 use writfold_core::target::{Choice, Names, Pinned, Remote, Tip, Why, choose_in};
 use writfold_domain::GitObjectId;
-use writfold_runtime::git::{GitExecutable, KbRepository, kb_commit};
+use writfold_runtime::git::GitExecutable;
 
 /// The chosen target, or why there is none.
 #[derive(Clone, Debug)]
@@ -145,39 +145,27 @@ fn head_branch(git_dir: &Path, remote: &str) -> Option<String> {
     text.trim().strip_prefix(&prefix).map(str::to_owned)
 }
 
-pub(super) fn commit(
-    git: &GitExecutable<'_>,
-    git_dir: &Path,
-    spec: &str,
-) -> Result<Option<GitObjectId>> {
-    let reads = KbRepository {
-        git_dir,
-        work_tree: None,
-    };
-    Ok(kb_commit(git, reads, spec, budgets()?, &CANCELLED)?)
-}
-
 /// A remote's default branch: its `HEAD`, else the one branch name the
 /// other remotes' `HEAD`s agree on.
 fn tip(
-    git: &GitExecutable<'_>,
+    (git, ahead): (&GitExecutable<'_>, &Ahead),
     git_dir: &Path,
     remote: &str,
     (agreed, declared_ref): (Option<&str>, Option<&str>),
 ) -> Result<Option<(String, GitObjectId)>> {
     // A declared ref is that branch and nothing else (#197).
     if let Some(branch) = declared_ref {
-        let found = commit(git, git_dir, &format!("refs/remotes/{remote}/{branch}"))?;
+        let found = ahead.commit(git, git_dir, &format!("refs/remotes/{remote}/{branch}"))?;
         return Ok(found.map(|id| (format!("{remote}/{branch}"), id)));
     }
-    if let Some(id) = commit(git, git_dir, &format!("refs/remotes/{remote}/HEAD"))? {
+    if let Some(id) = ahead.commit(git, git_dir, &format!("refs/remotes/{remote}/HEAD"))? {
         let branch = head_branch(git_dir, remote).unwrap_or_else(|| "HEAD".into());
         return Ok(Some((format!("{remote}/{branch}"), id)));
     }
     let Some(branch) = agreed else {
         return Ok(None);
     };
-    let found = commit(git, git_dir, &format!("refs/remotes/{remote}/{branch}"))?;
+    let found = ahead.commit(git, git_dir, &format!("refs/remotes/{remote}/{branch}"))?;
     Ok(found.map(|id| (format!("{remote}/{branch}"), id)))
 }
 
@@ -190,10 +178,11 @@ fn tracked(git_dir: &Path, remote: &str) -> bool {
     loose.is_dir() || packed.contains(&format!(" refs/remotes/{remote}/"))
 }
 
-/// The remotes that were ever fetched into this clone. A bare or mirror
-/// clone, or one whose remotes were never fetched, has none: its own
-/// `HEAD` is the only state it holds, as before #179.
-fn seen(git: &GitExecutable<'_>, git_dir: &Path, asked: &Asked<'_>) -> Result<Vec<Seen>> {
+/// The remotes that were ever fetched into this clone, and the branch their
+/// `HEAD`s agree on. A bare or mirror clone, or one whose remotes were never
+/// fetched, has no remotes here: its own `HEAD` is the only state it holds,
+/// as before #179.
+fn fetched(git_dir: &Path) -> (Vec<(String, Option<String>)>, Option<String>) {
     let config = std::fs::read_to_string(common_dir(git_dir).join("config")).unwrap_or_default();
     let mut all = remotes(&config);
     if !all.iter().any(|(name, _)| tracked(git_dir, name)) {
@@ -206,6 +195,36 @@ fn seen(git: &GitExecutable<'_>, git_dir: &Path, asked: &Asked<'_>) -> Result<Ve
     heads.sort();
     heads.dedup();
     let agreed = heads.first().filter(|_| heads.len() == 1).cloned();
+    (all, agreed)
+}
+
+/// Every spec [`resolve`] may ask the commit of, for one batch.
+pub(super) fn candidates(git_dir: &Path, asked: &Asked<'_>) -> Vec<String> {
+    if let Some(pin) = asked.pin {
+        return vec![pin.to_owned()];
+    }
+    let (all, agreed) = fetched(git_dir);
+    let declared = asked.declared.and_then(|d| d.reference.as_deref());
+    let mut specs = vec!["HEAD".to_owned()];
+    for (name, _) in &all {
+        match declared {
+            Some(branch) => specs.push(format!("refs/remotes/{name}/{branch}")),
+            None => {
+                specs.push(format!("refs/remotes/{name}/HEAD"));
+                specs.extend(agreed.iter().map(|b| format!("refs/remotes/{name}/{b}")));
+            }
+        }
+    }
+    specs
+}
+
+/// Each fetched remote with how it names the cited repository and its tip.
+fn seen(
+    (git, ahead): (&GitExecutable<'_>, &Ahead),
+    git_dir: &Path,
+    asked: &Asked<'_>,
+) -> Result<Vec<Seen>> {
+    let (all, agreed) = fetched(git_dir);
     let only = all.len() == 1;
     let mut out = Vec::new();
     for (name, url) in &all {
@@ -214,7 +233,7 @@ fn seen(git: &GitExecutable<'_>, git_dir: &Path, asked: &Asked<'_>) -> Result<Ve
             url: url.clone(),
             names: names(url.as_deref(), asked, only),
             tip: tip(
-                git,
+                (git, ahead),
                 git_dir,
                 name,
                 (
@@ -285,15 +304,25 @@ fn pinned_url(git_dir: &Path, spec: &str) -> Option<String> {
 
 /// The target of a clone for one cited repository.
 pub fn resolve(git: &GitExecutable<'_>, git_dir: &Path, asked: &Asked<'_>) -> Result<Resolved> {
+    resolve_with(git, git_dir, asked, &Ahead::none(false))
+}
+
+/// [`resolve`], with what one batch already answered.
+pub(super) fn resolve_with(
+    git: &GitExecutable<'_>,
+    git_dir: &Path,
+    asked: &Asked<'_>,
+    ahead: &Ahead,
+) -> Result<Resolved> {
     let pinned = match asked.pin {
         None => (Pinned::No, None),
-        Some(spec) => match commit(git, git_dir, spec)? {
+        Some(spec) => match ahead.commit(git, git_dir, spec)? {
             Some(id) => (Pinned::Resolves, Some(id)),
             None => (Pinned::Missing, None),
         },
     };
     let remotes = match pinned.0 {
-        Pinned::No => seen(git, git_dir, asked)?,
+        Pinned::No => seen((git, ahead), git_dir, asked)?,
         _ => Vec::new(),
     };
     let none = |why: String| Resolved {
@@ -310,7 +339,7 @@ pub fn resolve(git: &GitExecutable<'_>, git_dir: &Path, asked: &Asked<'_>) -> Re
             url: pinned_url(git_dir, asked.pin.unwrap_or_default()),
         },
         Choice::Head => Resolved {
-            commit: commit(git, git_dir, "HEAD")?,
+            commit: ahead.commit(git, git_dir, "HEAD")?,
             rule: "HEAD".into(),
             why: None,
             url: None,

@@ -45,6 +45,53 @@ pub fn timeout() -> u64 {
         .unwrap_or(TIMEOUT)
 }
 
+/// Default bound for all the checking of one `kb stale`, in exchange
+/// deadlines: twice [`timeout`].
+const TOTAL_FACTOR: u64 = 2;
+/// Checker processes running at once, at most; also the repositories read
+/// at once, so a run has at most twice this many process groups.
+pub const AT_ONCE: usize = 4;
+
+/// The bound for the whole of the checking:
+/// `WRITFOLD_CHECKER_TOTAL_TIMEOUT` seconds (1 to 7200), else twice the
+/// deadline of one exchange.
+pub fn total_timeout() -> u64 {
+    std::env::var("WRITFOLD_CHECKER_TOTAL_TIMEOUT")
+        .ok()
+        .and_then(|v| v.parse().ok())
+        .filter(|n| (1..=7200).contains(n))
+        .unwrap_or_else(|| timeout().saturating_mul(TOTAL_FACTOR))
+}
+
+/// How many checkers, and how many repositories, `kb stale` works on at
+/// once: `WRITFOLD_STALE_JOBS` (1 to [`AT_ONCE`]), else [`AT_ONCE`]. With 1
+/// it runs one process at a time.
+pub fn at_once() -> usize {
+    std::env::var("WRITFOLD_STALE_JOBS")
+        .ok()
+        .and_then(|v| v.parse().ok())
+        .filter(|n| (1..=AT_ONCE).contains(n))
+        .unwrap_or(AT_ONCE)
+}
+
+/// How long one exchange may take, and what to say when it takes longer.
+#[derive(Clone, Debug)]
+pub struct Deadline {
+    pub limit: Duration,
+    pub said: String,
+}
+
+impl Deadline {
+    /// The deadline of one exchange on its own: [`timeout`].
+    pub fn own() -> Self {
+        let seconds = timeout();
+        Self {
+            limit: Duration::from_secs(seconds),
+            said: format!("timed out after {seconds} s"),
+        }
+    }
+}
+
 /// What one exchange produced: its reply lines, and why the run itself
 /// failed (a timeout, a non-zero exit, a signal, too much output), if it
 /// did.
@@ -52,22 +99,24 @@ pub fn timeout() -> u64 {
 pub struct Ran {
     pub lines: Vec<String>,
     pub failed: Option<String>,
+    /// The failure is that the deadline passed.
+    pub timed_out: bool,
 }
 
 /// Run `program` in `dir` with `input` on stdin.
-pub fn run(program: &Path, dir: &Path, input: &str) -> Ran {
+pub fn run(program: &Path, dir: &Path, input: &str, deadline: &Deadline) -> Ran {
     let failed = |why: String| Ran {
         lines: Vec::new(),
         failed: Some(why),
+        timed_out: false,
     };
     let supervisor = match crate::workspace::supervisor() {
         Ok(s) => s,
         Err(error) => return failed(error.to_string()),
     };
-    let seconds = timeout();
     let limits = TailLimits {
         tail: LIMIT,
-        timeout: Duration::from_secs(seconds),
+        timeout: deadline.limit,
         grace: GRACE,
     };
     let mut command = Command::new(program);
@@ -77,7 +126,7 @@ pub fn run(program: &Path, dir: &Path, input: &str) -> Ran {
         Err(error) => return failed(format!("could not run: {error}")),
     };
     let why = match done.end {
-        TailedEnd::TimedOut => Some(format!("timed out after {seconds} s")),
+        TailedEnd::TimedOut => Some(deadline.said.clone()),
         TailedEnd::Stopped => Some("stopped".to_owned()),
         TailedEnd::Signaled(n) => Some(format!("killed by signal {n}")),
         TailedEnd::Exited(0) if done.stdout.total > LIMIT as u64 => {
@@ -93,5 +142,6 @@ pub fn run(program: &Path, dir: &Path, input: &str) -> Ran {
             .map(str::to_owned)
             .collect(),
         failed: why,
+        timed_out: done.end == TailedEnd::TimedOut,
     }
 }

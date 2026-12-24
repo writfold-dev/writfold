@@ -82,6 +82,11 @@ impl<'a> Session<'a> {
             [&self.pin.digest],
             |row| row.get::<_, bool>(0),
         );
+        // A busy index is said as one, not as a pin that moved.
+        let pin_matches = match pin_matches {
+            Err(error) if index::busy::is_busy(&error) => return Err(error.into()),
+            other => other,
+        };
         if !matches!(pin_matches, Ok(true)) {
             return Ok(Answer {
                 partial: true,

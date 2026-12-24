@@ -6,16 +6,36 @@
 //! alone. The rest have their Phase A rows replaced (or removed, when the
 //! path is no longer an input), then Phase B is recomputed in full, all in
 //! one `BEGIN IMMEDIATE` transaction that also moves the stored snapshot.
+//!
+//! Readers go on reading while that transaction derives (#1246): it keeps the
+//! pages it changed in memory ([`WRITE_CACHE_KIB`]) and writes the file
+//! only in its commit. With SQLite's default cache of 2 MiB, a changed
+//! file of some megabytes filled the cache at once; each time, SQLite
+//! synced the journal and wrote pages into the database file, and from
+//! the first such write the refresher held the exclusive lock until its
+//! commit: readers were shut out for the whole refresh, and the refresh
+//! made a hundred syncs where it needs four.
 use super::build::{delete_file, digest, insert_file};
+use super::busy::is_busy;
+use super::wait::write_waits;
 use super::{Pin, Snapshot, derive, input, listed, snapshot_meta};
 use crate::error::Result;
 use crate::layout::classify;
 use crate::workspace::{CANCELLED, Repo, Workspace, budgets};
-use rusqlite::{Connection, ErrorCode, OptionalExtension, TransactionBehavior};
+use rusqlite::{Connection, OptionalExtension, TransactionBehavior};
 use std::collections::{BTreeMap, BTreeSet};
 use writfold_core::graph::{Plan, affected, plan};
 use writfold_core::publish::{Publish, derived};
 use writfold_runtime::git::{GitExecutable, kb_diff_tree};
+
+/// The page cache of a connection while it holds a refresh's write
+/// transaction: 256 MiB. Measured on a 960 MB index, a 12.7 MB file
+/// changed: 4 syncs and 282 MB written, where the default made 154 and
+/// 2,486 MB; the process peaked at 384 MB against 232 MB. 64 MiB was not
+/// enough for that file. Past the bound SQLite writes ahead of the commit
+/// as before. Readers and the connection after the refresh keep the
+/// default.
+const WRITE_CACHE_KIB: i64 = 256 * 1024;
 
 pub enum Outcome {
     /// The stored index is at the snapshot already.
@@ -27,8 +47,9 @@ pub enum Outcome {
     /// The stored head is unknown here (or there is none): rebuild.
     Rebuild,
     /// A KB file changed while the refresh read it: nothing was stored;
-    /// observe again.
-    Moved,
+    /// observe again. The stored pin and the changed-path count, for an
+    /// answer from the index as it is when no round is left (#1238).
+    Moved(Pin, usize),
 }
 
 /// The snapshot an index was derived at, from its `meta` rows.
@@ -59,11 +80,6 @@ fn stored(conn: &Connection) -> Result<Option<Stored>> {
         },
         dirty,
     }))
-}
-
-fn busy(error: &rusqlite::Error) -> bool {
-    matches!(error, rusqlite::Error::SqliteFailure(e, _)
-        if matches!(e.code, ErrorCode::DatabaseBusy | ErrorCode::DatabaseLocked))
 }
 
 /// Paths that may differ between the stored snapshot and `now`, or `None`
@@ -104,42 +120,81 @@ fn changed(
     Ok(Some(paths))
 }
 
+/// Bring the index on `conn` to the snapshot `now`. `probe` is called
+/// with `read` when the changed files are read and the KB is not yet
+/// observed again (a test puts a file back there), and with `derived`
+/// when every change is made and nothing is committed yet (a test reads
+/// the index there, as another process would).
 pub fn refresh(
     conn: &mut Connection,
-    ws: &Workspace,
-    repo: &Repo,
-    git: &GitExecutable<'_>,
+    kb: (&Workspace, &Repo, &GitExecutable<'_>),
     now: &Snapshot,
+    probe: &dyn Fn(&str),
+) -> Result<Outcome> {
+    refresh_also(conn, kb, now, &BTreeSet::new(), probe)
+}
+
+/// [`refresh`], which derives the files `also` again whatever the
+/// snapshots say of them: files that were written while a build read them
+/// ([`super::stat`]).
+pub fn refresh_also(
+    conn: &mut Connection,
+    (ws, repo, git): (&Workspace, &Repo, &GitExecutable<'_>),
+    now: &Snapshot,
+    also: &BTreeSet<String>,
+    probe: &dyn Fn(&str),
 ) -> Result<Outcome> {
     let Some(old) = stored(conn)? else {
         return Ok(Outcome::Rebuild);
     };
-    if old.pin.digest == now.pin.digest {
+    if old.pin.digest == now.pin.digest && also.is_empty() {
         return Ok(Outcome::Current);
     }
-    let Some(paths) = changed(repo, git, &old, now)? else {
+    let Some(mut paths) = changed(repo, git, &old, now)? else {
         return Ok(Outcome::Rebuild);
     };
+    paths.extend(also.iter().cloned());
     // Membership is decided by Git, exactly as a rebuild decides it.
     let members: BTreeSet<String> = if paths.is_empty() {
         BTreeSet::new()
     } else {
         listed(repo, git)?.into_iter().collect()
     };
+    // The commit waits for readers to leave and keeps new ones out meanwhile.
+    write_waits(conn)?;
     let tx = match conn.transaction_with_behavior(TransactionBehavior::Immediate) {
         Ok(tx) => tx,
-        Err(error) if busy(&error) => return Ok(Outcome::Behind(old.pin, paths.len())),
+        Err(error) if is_busy(&error) => return Ok(Outcome::Behind(old.pin, paths.len())),
         Err(error) => return Err(error.into()),
     };
     // Another process may have refreshed while this one waited.
-    if stored(&tx)?.is_some_and(|s| s.pin.digest == now.pin.digest) {
+    if also.is_empty() && stored(&tx)?.is_some_and(|s| s.pin.digest == now.pin.digest) {
         return Ok(Outcome::Current);
     }
+    // The changed pages stay in memory until the commit, so that readers
+    // are not shut out while this derives.
+    let cache: i64 = tx.query_row("PRAGMA cache_size", [], |r| r.get(0))?;
+    tx.pragma_update(None, "cache_size", -WRITE_CACHE_KIB)?;
+    let outcome = write(tx, (ws, repo, git), (&old, now), (&paths, &members), probe);
+    conn.pragma_update(None, "cache_size", cache)?;
+    outcome
+}
+
+/// The write of a refresh, in the transaction `tx`: derive the changed
+/// paths, recompute the graph, and commit if the snapshot still holds.
+fn write(
+    tx: rusqlite::Transaction<'_>,
+    (ws, repo, git): (&Workspace, &Repo, &GitExecutable<'_>),
+    (old, now): (&Stored, &Snapshot),
+    (paths, members): (&BTreeSet<String>, &BTreeSet<String>),
+    probe: &dyn Fn(&str),
+) -> Result<Outcome> {
+    let seen = super::stat::take(&ws.root, paths);
     let mut rederived: Vec<String> = Vec::new();
     let mut changed: Vec<bool> = Vec::new();
     let mut keyed: Vec<bool> = Vec::new();
     let mut count = 0;
-    for path in &paths {
+    for path in paths {
         let fresh = members
             .contains(path)
             .then(|| input(&ws.root, path.clone()))
@@ -160,8 +215,9 @@ pub fn refresh(
         let refs_before = derive::refs_digest(&tx, path)?;
         let keys_before = derive::key_inputs_digest(&tx, path)?;
         delete_file(&tx, path)?;
-        if let Some(fresh) = fresh {
-            insert_file(&tx, fresh)?;
+        match fresh {
+            Some(fresh) => insert_file(&tx, fresh)?,
+            None => super::refs::replace(&tx, path, &[])?,
         }
         forget_verdicts(&tx, path, &before)?;
         changed.push(derive::refs_digest(&tx, path)? != refs_before);
@@ -172,20 +228,26 @@ pub fn refresh(
     if count > 0 {
         graph(&tx, count, (&rederived, &changed), &keyed)?;
     }
+    probe("read");
     // The files were read after the snapshot was observed. Store the
     // derivation only if the snapshot still holds, so a reader that reports
-    // this pin sees exactly its derivation (spec/KbWrite.tla, RecheckPin).
-    let moved = super::observe(ws, repo, git)?.pin.digest != now.pin.digest;
+    // this pin sees exactly its derivation (spec/KbWrite.tla, RecheckPin),
+    // and if no file was written and put back while it was read (#1278).
+    let moved = super::observe(ws, repo, git)?.pin.digest != now.pin.digest
+        || !super::stat::written(&ws.root, &seen).is_empty();
     if !matches!(derived(moved), Publish::Replace) {
-        return Ok(Outcome::Moved);
+        return Ok(Outcome::Moved(old.pin.clone(), paths.len()));
     }
+    // Before the pin is replaced: the count holds only for the pin it names.
+    super::verify::refreshed(&tx, &now.pin.digest, count)?;
     for (key, value) in snapshot_meta(now) {
         tx.prepare_cached("INSERT OR REPLACE INTO meta(key, value) VALUES (?1, ?2)")?
             .execute((&key, &value))?;
     }
+    probe("derived");
     match tx.commit() {
         Ok(()) => Ok(Outcome::Done(count)),
-        Err(error) if busy(&error) => Ok(Outcome::Behind(old.pin, paths.len())),
+        Err(error) if is_busy(&error) => Ok(Outcome::Behind(old.pin.clone(), paths.len())),
         Err(error) => Err(error.into()),
     }
 }

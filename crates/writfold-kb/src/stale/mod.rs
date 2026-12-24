@@ -5,6 +5,8 @@
 //! freshness rule and required fields a kind declaration may give
 //! ([`kinds`]). A kind declared `checked` is asked of an external checker,
 //! by `kb stale` only ([`checker`]).
+mod across;
+mod ahead;
 pub mod behind;
 pub mod checker;
 mod code;
@@ -18,6 +20,7 @@ pub(crate) mod partial;
 mod pinned;
 mod rename;
 pub mod repos;
+mod side;
 pub mod span;
 pub mod target;
 pub(crate) mod unscanned;
@@ -156,6 +159,8 @@ pub struct Judged {
     pub checked: Vec<Checked>,
     pub answers: checker::Answers,
     pub receipts: checker::Receipts,
+    /// Which checker was asked, for how long and how it ended.
+    pub asked: Vec<checker::Asked>,
 }
 
 /// Classify every citation. `offline` reads no repository and reports only
@@ -171,24 +176,63 @@ pub fn check_asking(session: &Session<'_>, cites: &[Cite], offline: bool) -> Res
     judged(session, cites, offline, !offline)
 }
 
-/// Judge `cites`, asking the checkers first when `ask`. Receipts are read
-/// once, for the checked kinds among the citations.
+/// Judge `cites`, asking the checkers when `ask`; the Git verdicts are
+/// worked out while they run. Receipts are read once, for the checked kinds
+/// among the citations.
 pub fn judged(session: &Session<'_>, cites: &[Cite], offline: bool, ask: bool) -> Result<Judged> {
     let kinds = kinds::read(&session.ws.root)?;
-    let answers = match ask {
-        true => checker::ask(&session.ws.root, &kinds, cites),
-        false => checker::Answers::new(),
+    let code: Vec<usize> = match offline {
+        true => Vec::new(),
+        false => (0..cites.len())
+            .filter(|index| pinned_to_git(&cites[*index]))
+            .collect(),
+    };
+    let (git, (answers, asked)) = match ask {
+        true if checker::spawn::at_once() == 1 => {
+            let answered = checker::ask(&session.ws.root, &kinds, cites);
+            (code::check(session, cites, &code), answered)
+        }
+        true => std::thread::scope(|scope| {
+            let root = &session.ws.root;
+            let asking = scope.spawn(|| checker::ask(root, &kinds, cites));
+            let git = code::check(session, cites, &code);
+            let answered = asking
+                .join()
+                .unwrap_or_else(|panic| std::panic::resume_unwind(panic));
+            (git, answered)
+        }),
+        false => (code::check(session, cites, &code), Default::default()),
     };
     let wanted = cites.iter().filter_map(|c| c.kind.as_deref());
     let receipts = checker::Receipts::load(&session.ws.root, &kinds, wanted);
-    let checked = judge(session, &kinds, cites, offline, &answers, &receipts)?;
+    let mut out: Vec<Option<Checked>> = vec![None; cites.len()];
+    for (index, checked) in git? {
+        out[index] = Some(checked);
+    }
+    let checked = judge(session, &kinds, cites, offline, &answers, &receipts, out)?;
     Ok(Judged {
         checked,
         answers,
         receipts,
+        asked,
     })
 }
 
+/// Whether the citation's verdict comes from Git ([`code::check`]).
+fn pinned_to_git(cite: &Cite) -> bool {
+    cite.malformed.is_none()
+        && !dirty(cite)
+        && matches!(cite.kind.as_deref(), Some("code" | "gate"))
+}
+
+fn dirty(cite: &Cite) -> bool {
+    cite.blob
+        .as_deref()
+        .is_some_and(|blob| blob.starts_with("dirty:sha256:"))
+}
+
+/// The verdict of every citation not judged from Git already (those are in
+/// `out`).
 fn judge(
     session: &Session<'_>,
     kinds: &kinds::Kinds,
@@ -196,19 +240,14 @@ fn judge(
     offline: bool,
     answers: &checker::Answers,
     receipts: &checker::Receipts,
+    mut out: Vec<Option<Checked>>,
 ) -> Result<Vec<Checked>> {
-    let mut out: Vec<Option<Checked>> = vec![None; cites.len()];
-    let mut code = Vec::new();
     let mut lookup = None;
     let checks = checker::cache::Lookup::default();
     for (index, cite) in cites.iter().enumerate() {
         if let Some(reason) = &cite.malformed {
             out[index] = Some(unverifiable(format!("malformed: {reason}")));
-        } else if cite
-            .blob
-            .as_deref()
-            .is_some_and(|blob| blob.starts_with("dirty:sha256:"))
-        {
+        } else if dirty(cite) {
             out[index] = Some(unverifiable(
                 "dirty working-tree bytes are not pinned to a commit".into(),
             ));
@@ -216,7 +255,7 @@ fn judge(
             out[index] = Some(offline_verdict(session, kinds, cite, receipts, &checks)?);
         } else {
             match cite.kind.as_deref() {
-                Some("code" | "gate") => code.push(index),
+                Some("code" | "gate") => {}
                 Some("vocab") => {
                     let lookup = lookup.get_or_insert_with(|| {
                         crate::vocab::cited::Lookup::new(session.vocabulary())
@@ -227,9 +266,6 @@ fn judge(
                 _ => out[index] = Some(other(session, kinds, cite, answers, receipts, &checks)?),
             }
         }
-    }
-    for (index, checked) in code::check(session, cites, &code)? {
-        out[index] = Some(checked);
     }
     Ok(cites
         .iter()

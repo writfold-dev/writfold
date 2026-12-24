@@ -1,11 +1,11 @@
 //! Phase A (facts per file) and the full build: every file's facts, then
 //! Phase B, in one transaction, inserted in path order.
 use super::derive;
-use super::schema::{DDL, DELETE_FILE, EXTRACTOR, SCHEMA};
+use super::schema::{DELETE_FILE, EXTRACTOR, SCHEMA, ddl};
 use crate::layout::Kind;
 use crate::model::{Facts, Record};
 use crate::parse;
-use rusqlite::{Connection, Transaction};
+use rusqlite::{Connection, OptionalExtension, Transaction};
 use sha2::{Digest, Sha256};
 
 /// One input file: its root-relative path, kind, and bytes or the reason
@@ -17,15 +17,18 @@ pub struct Input {
 }
 
 /// Create the schema and derive every table from `inputs` (sorted by path).
+/// Without `full_text`, `fts` is a plain table of the same columns and
+/// there is no `tri`.
 pub fn build(
     conn: &mut Connection,
     inputs: impl IntoIterator<Item = Input>,
     meta: &[(&str, String)],
+    full_text: bool,
 ) -> rusqlite::Result<()> {
-    conn.execute_batch(DDL)?;
+    conn.execute_batch(&ddl(full_text))?;
     let tx = conn.transaction()?;
     for input in inputs {
-        insert_file(&tx, input)?;
+        derive_file(&tx, input, full_text)?;
     }
     derive::phase_b(&tx)?;
     let mut statement = tx.prepare("INSERT INTO meta(key, value) VALUES (?1, ?2)")?;
@@ -39,11 +42,39 @@ pub fn build(
     tx.commit()
 }
 
-/// Remove every Phase A row of `path`.
+/// Remove the Phase A rows of `path`, those of `refs` aside.
 pub fn delete_file(tx: &Transaction<'_>, path: &str) -> rusqlite::Result<()> {
+    delete_trigrams(tx, path)?;
     for sql in DELETE_FILE {
         tx.prepare_cached(sql)?.execute([path])?;
     }
+    Ok(())
+}
+
+/// Remove the file's row of `tri`, whose words are worked out again from the
+/// stored ID, title and body: FTS5 takes out what it is given, so they must
+/// be the words that were put in. A row of `names` whose text is gone is
+/// damage, and so is a parsed file with no row of `names`: its old words
+/// and text would stay with nobody to say so.
+fn delete_trigrams(tx: &Transaction<'_>, path: &str) -> rusqlite::Result<()> {
+    let stored = "SELECT n.row, n.id, n.title, f.c3 FROM names n \
+                  LEFT JOIN fts_content f ON f.id = n.row WHERE n.path = ?1";
+    let found: Option<(i64, String, Option<String>, Option<String>)> = tx
+        .prepare_cached(stored)?
+        .query_row([path], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?)))
+        .optional()?;
+    let Some((row, id, title, body)) = found else {
+        let parsed = "SELECT 1 FROM files WHERE path = ?1 AND parse_status = 'ok'";
+        return match tx.prepare_cached(parsed)?.exists([path])? {
+            true => Err(super::busy::missing_row("the table of names")),
+            false => Ok(()),
+        };
+    };
+    let body = body.ok_or(rusqlite::Error::QueryReturnedNoRows);
+    let body = body.map_err(super::search::missing)?;
+    let grams = super::grams::words(&[&id, title.as_deref().unwrap_or_default(), &body]);
+    tx.prepare_cached("INSERT INTO tri(tri, rowid, grams) VALUES ('delete', ?1, ?2)")?
+        .execute((row, &grams))?;
     Ok(())
 }
 
@@ -57,6 +88,10 @@ pub fn digest(bytes: &Result<Vec<u8>, String>) -> Vec<u8> {
 
 /// Derive and insert every Phase A row of one file.
 pub fn insert_file(tx: &Transaction<'_>, input: Input) -> rusqlite::Result<()> {
+    derive_file(tx, input, true)
+}
+
+fn derive_file(tx: &Transaction<'_>, input: Input, full_text: bool) -> rusqlite::Result<()> {
     let Input { path, kind, bytes } = input;
     let digest = digest(&bytes);
     let (size, parsed) = match &bytes {
@@ -85,13 +120,19 @@ pub fn insert_file(tx: &Transaction<'_>, input: Input) -> rusqlite::Result<()> {
             &error,
             &heading,
         ))?;
-    if status == "ok" {
-        insert_facts(tx, &path, facts)?;
+    match status {
+        "ok" => insert_facts(tx, &path, facts, full_text)?,
+        _ => super::refs::replace(tx, &path, &[])?,
     }
     Ok(())
 }
 
-fn insert_facts(tx: &Transaction<'_>, path: &str, facts: Facts) -> rusqlite::Result<()> {
+fn insert_facts(
+    tx: &Transaction<'_>,
+    path: &str,
+    facts: Facts,
+    full_text: bool,
+) -> rusqlite::Result<()> {
     let mut source = format!("doc:{path}");
     let (mut title, mut summary) = (None, None);
     if let Some(record) = &facts.record {
@@ -104,12 +145,7 @@ fn insert_facts(tx: &Transaction<'_>, path: &str, facts: Facts) -> rusqlite::Res
                 .execute((&path, &alias, &origin))?;
         }
     }
-    for (ord, r) in facts.references.iter().enumerate() {
-        tx.prepare_cached("INSERT INTO refs VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)")?
-            .execute((
-                &path, &r.line, &ord, &r.src, &r.rel, &r.token, &r.origin, &r.status, &r.cite,
-            ))?;
-    }
+    super::refs::replace(tx, path, &facts.references)?;
     for (ord, section) in facts.sections.iter().enumerate() {
         tx.prepare_cached("INSERT INTO sections VALUES (?1, ?2, ?3, ?4, ?5)")?
             .execute((&path, &ord, &section.name, &section.first, &section.last))?;
@@ -120,14 +156,42 @@ fn insert_facts(tx: &Transaction<'_>, path: &str, facts: Facts) -> rusqlite::Res
         )?
         .execute(&[&path as &dyn rusqlite::ToSql, &ord, &c.line, &c.kind, &c.repo, &c.rev, &c.path, &c.first, &c.last, &c.blob, &c.span, &c.seen, &c.ttl, &c.state, &c.marked, &c.illustrative, &c.complete, &c.malformed, &c.fields, &c.raw][..])?;
     }
-    tx.prepare_cached("INSERT INTO fts VALUES (?1, ?2, ?3, ?4, ?5)")?
-        .execute((&source, &title, &summary, &facts.body, &path))?;
-    let row = tx.last_insert_rowid();
-    tx.prepare_cached("INSERT INTO tri(rowid, id, title, body, path) VALUES (?1, ?2, ?3, ?4, ?5)")?
-        .execute((&row, &source, &title, &facts.body, &path))?;
-    tx.prepare_cached("INSERT INTO text_rows VALUES (?1, ?2)")?
-        .execute((&path, &row))?;
-    Ok(())
+    let text = Text {
+        id: &source,
+        title: title.as_deref(),
+        summary: summary.as_deref(),
+        body: &facts.body,
+        path,
+    };
+    text.insert(tx, full_text)
+}
+
+/// What the full-text tables and `names` hold of one file.
+pub struct Text<'a> {
+    pub id: &'a str,
+    pub title: Option<&'a str>,
+    pub summary: Option<&'a str>,
+    pub body: &'a str,
+    pub path: &'a str,
+}
+
+impl Text<'_> {
+    /// Insert the file's row into `fts` and `names` and, with `full_text`,
+    /// its trigrams into `tri`, all under one rowid.
+    pub fn insert(&self, conn: &Connection, full_text: bool) -> rusqlite::Result<()> {
+        conn.prepare_cached("INSERT INTO fts VALUES (?1, ?2, ?3, ?4, ?5)")?
+            .execute((self.id, self.title, self.summary, self.body, self.path))?;
+        let row = conn.last_insert_rowid();
+        if full_text {
+            let title = self.title.unwrap_or_default();
+            let grams = super::grams::words(&[self.id, title, self.body]);
+            conn.prepare_cached("INSERT INTO tri(rowid, grams) VALUES (?1, ?2)")?
+                .execute((row, &grams))?;
+        }
+        conn.prepare_cached("INSERT INTO names VALUES (?1, ?2, ?3, ?4)")?
+            .execute((row, self.path, self.id, self.title))?;
+        Ok(())
+    }
 }
 
 /// The record this file claims; Phase B decides whether it wins its ID.
@@ -140,3 +204,8 @@ fn insert_claim(tx: &Transaction<'_>, path: &str, r: &Record) -> rusqlite::Resul
         ))?;
     Ok(())
 }
+
+// Not in a `build/` directory, which `.gitignore` leaves out.
+#[cfg(test)]
+#[path = "build_tests.rs"]
+mod tests;

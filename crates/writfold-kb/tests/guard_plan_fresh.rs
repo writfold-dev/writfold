@@ -12,7 +12,7 @@ mod ways_run;
 
 use helpers::{RUN, UNIT, check, current, definition, hook, row, rule, status};
 use serde_json::{Value, json};
-use support::{TestResult, World, git, world};
+use support::{TestResult, World, git, ready};
 use writfold_kb::Verb;
 use writfold_kb::guard::check::{self as guard, Args};
 use writfold_kb::hook::HookEnv;
@@ -133,7 +133,7 @@ fn refusal(w: &World, unknown: bool) -> TestResult<String> {
 }
 
 fn guarded() -> TestResult<World> {
-    let w = world(&[])?;
+    let w = ready()?;
     rule(&w.kb, "commit", FRESH)?;
     current(&w)?;
     Ok(w)
@@ -141,7 +141,7 @@ fn guarded() -> TestResult<World> {
 
 #[test]
 fn no_run_is_unknown_and_no_plan_is_fresh() -> TestResult {
-    let w = world(&[])?;
+    let w = ready()?;
     rule(&w.kb, "commit", FRESH)?;
     let reason = refusal(&w, true)?;
     assert!(reason.contains("no current KB run"), "{reason}");

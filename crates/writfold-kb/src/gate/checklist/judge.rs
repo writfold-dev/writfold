@@ -11,7 +11,7 @@ use crate::error::Result;
 use crate::gate::def::Definition;
 use crate::gate::ground::Context;
 use crate::gate::statement;
-use crate::gate::status::{Filings, Judged, Report};
+use crate::gate::status::{Filings, GateReport, Judged};
 use crate::gate::subject::Subject;
 use crate::session::Session;
 use std::collections::BTreeMap;
@@ -238,7 +238,7 @@ pub fn judge<'a>(
     session: &Session<'_>,
     subject: &Subject,
     filings: &'a Filings,
-    plain: &Report<'a>,
+    plain: &GateReport<'a>,
     definitions: Vec<Definition>,
 ) -> Result<Vec<Judged<'a>>> {
     let cx = Context {

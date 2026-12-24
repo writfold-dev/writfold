@@ -10,7 +10,7 @@ mod support;
 
 use helpers::{RUN, UNIT, current, definition, put, rule};
 use serde_json::{Value, json};
-use support::{NOW, TestResult, World, world};
+use support::{NOW, TestResult, World, ready};
 use writfold_kb::Verb;
 use writfold_kb::hook::{HookEnv, run};
 use writfold_kb::plan::PlanVerb;
@@ -20,7 +20,7 @@ use writfold_kb::write::status::SetStatus;
 const WORD: &str = "schema = \"writfold-guard-rule/1\"\nid = \"close-when-done\"\nevent = \"stop\"\nrequire = [\"run.closed-when-done\"]\naction = \"block\"\nlimit = 1\n";
 
 fn ruled(plan: Option<&[&str]>) -> TestResult<World> {
-    let w = world(&[])?;
+    let w = ready()?;
     rule(&w.kb, "close-when-done", WORD)?;
     current(&w)?;
     if let Some(steps) = plan {
@@ -104,7 +104,7 @@ fn a_closed_run_and_no_run_are_met() -> TestResult {
     assert_eq!(w.run(&w.request(close))?.1, 0);
     let out = stop(&w);
     assert!(out["decision"].is_null(), "{out}");
-    let bare = world(&[])?;
+    let bare = ready()?;
     rule(&bare.kb, "close-when-done", WORD)?;
     assert!(stop(&bare)["decision"].is_null());
     Ok(())
