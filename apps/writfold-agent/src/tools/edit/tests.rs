@@ -98,6 +98,8 @@ fn text(edit: &Edit) -> String {
     std::fs::read_to_string(edit.tree.join("src/a.rs")).unwrap_or_default()
 }
 
+mod reserved;
+
 #[test]
 fn an_edit_applies_once_after_a_recorded_read_and_moves_nothing_else() -> TestResult {
     let (_dir, edit) = tool("apply")?;
@@ -430,44 +432,5 @@ fn a_create_makes_the_file_whole_and_never_overwrites_or_leaves_the_tree() -> Te
     };
     assert_eq!(edit.run(&mixed, &mut |_| {}).status, Status::Error);
     assert!(!edit.tree.join("new.txt").exists());
-    Ok(())
-}
-
-/// Every kind of reserved place, the KB among them, is refused by an edit
-/// and by a create (#1311).
-#[test]
-fn edit_and_create_refuse_every_reserved_place() -> TestResult {
-    let (_dir, mut edit) = tool("every-reserved")?;
-    edit.kb = edit.tree.join("records");
-    for (at, path) in [
-        ".git/config",
-        "vendor/lib/.git/config",
-        ".writfold/policy.toml",
-        "records/note.md",
-    ]
-    .into_iter()
-    .enumerate()
-    {
-        let id = u64::try_from(at).map_err(|e| e.to_string())?;
-        let made = edit.run(&create_call(id + 10, path, "x"), &mut |_| {});
-        assert!(
-            made.text.contains("reserved place"),
-            "{path}: {}",
-            made.text
-        );
-        assert!(!edit.tree.join(path).exists(), "{path} was made");
-        let file = edit.tree.join(path);
-        let dir = file.parent().ok_or("no parent")?;
-        std::fs::create_dir_all(dir).map_err(|e| e.to_string())?;
-        std::fs::write(&file, "old").map_err(|e| e.to_string())?;
-        let mut asked = call(id + 20, "old", "new");
-        asked.subject = path.into();
-        let edited = edit.run(&asked, &mut |_| {});
-        assert!(
-            edited.text.contains("reserved place"),
-            "{path}: {}",
-            edited.text
-        );
-    }
     Ok(())
 }

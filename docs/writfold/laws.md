@@ -4895,7 +4895,7 @@ violation_survives_gap (changes : List Landed) (complete write : Bool) (l : Land
 ```
 
 - Implemented by: `native.run.attribute`, `native.run.violates`
-- Caught by: `run-law-elsewhere-counted`, `run-law-no-violation`
+- Caught by: `run-law-contained-not-judged`, `run-law-elsewhere-counted`, `run-law-no-violation`
 
 ### `Calculus.Run.unguarded_never_set_aside`
 
@@ -4917,7 +4917,7 @@ readonly_root_never_written (changes : List Landed) (complete : Bool) (h : Lande
 ```
 
 - Implemented by: `native.run.attribute`
-- Caught by: `run-law-root-written`, `run-law-uncontained-set-aside`
+- Caught by: `run-law-root-written`
 
 ### `Calculus.Run.clean_needs_complete`
 
@@ -4928,7 +4928,7 @@ clean_needs_complete (changes : List Landed) (complete write contained : Bool) (
 ```
 
 - Implemented by: `native.run.attribute`
-- Caught by: `run-law-elsewhere-counted`, `run-law-gap-clean`
+- Caught by: `run-law-uncontained-judged`, `run-law-contained-not-judged`, `run-law-elsewhere-counted`, `run-law-gap-clean`
 
 ### `Calculus.Run.contained_readonly_never_violates`
 
@@ -4939,7 +4939,7 @@ contained_readonly_never_violates (changes : List Landed) (complete : Bool) (h :
 ```
 
 - Implemented by: `native.run.attribute`
-- Caught by: `run-law-contained-ignored`, `run-law-elsewhere-counted`, `run-law-gap-clean`
+- Caught by: `run-law-contained-not-judged`, `run-law-contained-ignored`, `run-law-elsewhere-counted`, `run-law-gap-clean`
 
 ### `Calculus.Run.contained_reserved_set_aside`
 
@@ -4950,7 +4950,7 @@ contained_reserved_set_aside (changes : List Landed) (complete write : Bool) (h 
 ```
 
 - Implemented by: `native.run.attribute`
-- Caught by: `run-law-contained-ignored`, `run-law-elsewhere-counted`, `run-law-reserved-could`
+- Caught by: `run-law-contained-not-judged`, `run-law-contained-ignored`, `run-law-elsewhere-counted`, `run-law-reserved-could`
 
 ### `Calculus.Run.uncontained_sets_nothing_aside`
 
@@ -4961,7 +4961,7 @@ uncontained_sets_nothing_aside (changes : List Landed) (complete write : Bool) :
 ```
 
 - Implemented by: `native.run.attribute`
-- Caught by: `run-law-uncontained-set-aside`, `run-law-aside-miscounted`
+- Caught by: `run-law-uncontained-judged`, `run-law-uncontained-set-aside`, `run-law-aside-miscounted`
 
 ### `Calculus.Run.uncontained_never_violates`
 
@@ -4972,7 +4972,7 @@ uncontained_never_violates (changes : List Landed) (complete write : Bool) : (at
 ```
 
 - Implemented by: `native.run.attribute`
-- Caught by: `run-law-uncontained-judged`
+- Caught by: `run-law-uncontained-judged`, `run-law-uncontained-set-aside`
 
 ### `Calculus.Run.uncontained_never_owns`
 
@@ -4983,7 +4983,7 @@ uncontained_never_owns (changes : List Landed) (complete write : Bool) : (∀ n,
 ```
 
 - Implemented by: `native.run.attribute`
-- Caught by: `run-law-uncontained-judged`
+- Caught by: `run-law-uncontained-judged`, `run-law-uncontained-set-aside`
 
 ### `Calculus.Run.contained_is_judged`
 
@@ -4994,7 +4994,7 @@ contained_is_judged (changes : List Landed) (complete write : Bool) : attributed
 ```
 
 - Implemented by: `native.run.attribute`
-- Caught by: `run-law-contained-not-judged`
+- Caught by: `run-law-contained-not-judged`, `run-law-elsewhere-counted`, `run-law-aside-miscounted`
 
 ### `Calculus.Run.barred_for_every_writer`
 
@@ -5005,7 +5005,7 @@ barred_for_every_writer (l : Landed) : Violates true l ↔ l ≠ .granted
 ```
 
 - Implemented by: `native.run.violates`
-- Caught by: `run-law-granted-barred`
+- Caught by: `run-law-granted-barred`, `run-law-root-written`
 
 ### `Calculus.Run.split_length`
 
@@ -5025,7 +5025,7 @@ elsewhere_never_counted (changes : List Landed) (complete write contained : Bool
 ```
 
 - Implemented by: `native.run.attribute`
-- Caught by: `run-law-elsewhere-counted`, `run-law-aside-miscounted`, `run-law-gap-clean`
+- Caught by: `run-law-uncontained-judged`, `run-law-contained-not-judged`, `run-law-elsewhere-counted`, `run-law-aside-miscounted`, `run-law-gap-clean`
 
 ### `Calculus.Run.agent_never_open`
 
