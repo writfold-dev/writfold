@@ -329,11 +329,9 @@ impl Engine {
             return true;
         }
         // A call whose effect the agent does not hold is denied whatever
-        // the site said.
-        let denied = match phase {
-            Phase::Judging(..) => self.narrowed(agent, pos, verdict),
-            _ => None,
-        };
+        // the site said (`call_within_grants`).
+        let judging = matches!(phase, Phase::Judging(..));
+        let denied = (judging.then(|| self.narrowed(agent, pos, verdict))).flatten();
         let verdict = denied.as_ref().unwrap_or(verdict);
         let needed = self.needed_at(agent, pos, phase, verdict);
         self.note_owed(agent, pos, phase, verdict);

@@ -29,20 +29,22 @@ fn column<'a>(words: impl Iterator<Item = &'a str>, room: Room) -> usize {
         .saturating_add(3)
 }
 
+/// What `item` puts in each column that is lined up: a provider's name, a
+/// choice's words, a fact's name.
+fn columns(item: &Item) -> (Option<&str>, Option<&str>, Option<&str>) {
+    match item {
+        Item::Provider(one) => (Some(one.name.as_str()), None, None),
+        Item::Choice { label, .. } => (None, Some(label.as_str()), None),
+        Item::Window { label, .. } => (None, None, Some(label.as_str())),
+        Item::Models(..) => (None, None, Some("models")),
+        Item::Gap | Item::Text(..) | Item::Link(_) | Item::Masked { .. } => (None, None, None),
+    }
+}
+
 pub(super) fn rows(page: &Page, focus: usize, room: Room) -> Vec<(Line, Option<usize>)> {
-    let names = page.items.iter().filter_map(|item| match item {
-        Item::Provider(one) => Some(one.name.as_str()),
-        _ => None,
-    });
-    let labels = page.items.iter().filter_map(|item| match item {
-        Item::Choice { label, .. } => Some(label.as_str()),
-        _ => None,
-    });
-    let facts = page.items.iter().filter_map(|item| match item {
-        Item::Window { label, .. } => Some(label.as_str()),
-        Item::Models(..) => Some("models"),
-        _ => None,
-    });
+    let names = page.items.iter().filter_map(|item| columns(item).0);
+    let labels = page.items.iter().filter_map(|item| columns(item).1);
+    let facts = page.items.iter().filter_map(|item| columns(item).2);
     let widths = (
         column(names, room).max(13),
         column(labels, room),
@@ -206,7 +208,7 @@ fn provider(one: &Provider, focused: bool, name: usize, room: Room) -> [Line; 2]
             .saturating_add(cells(&said, room))
             .saturating_add(MARGIN);
         if taken < room.width {
-            top.push(Tone::Plain, &spaces(room.width - taken));
+            top.push(Tone::Plain, &spaces(room.width.saturating_sub(taken)));
             top.push(Tone::Dim, &format!("{window} "));
             top.push(share_tone(*left), &format!("{left}% left"));
         }
