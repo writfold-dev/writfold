@@ -18,6 +18,7 @@ pub(super) struct Row {
 
 fn row(name: &'static str, tool: &str, kind: Kind, subject: &str, args: String) -> Row {
     let wanted = Wanted {
+        wants: None,
         net: false,
         shows: Vec::new(),
         commit: None,

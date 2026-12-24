@@ -6,10 +6,12 @@
 //! guards, gates or receipts. Core's policy is wired at the edge (#452).
 use crate::{
     event::Released,
+    event::Wanted,
     id::AgentId,
     port::{Asked, Model, ModelStep, Policy, Tools},
     site::{Parts, Site, Verdict},
     tool::{Call, Coverage, Kind, Outcome, Receipt, Status, Tool},
+    wants::{Act, Places, Wants},
 };
 use std::collections::{BTreeMap, VecDeque};
 
@@ -166,6 +168,24 @@ impl Tool for Canned {
 
     fn kind(&self) -> Kind {
         self.kind
+    }
+
+    fn effects(&self, _: AgentId, _: &Wanted, _: &dyn Places) -> Result<Wants, String> {
+        Ok(Wants::one(match self.kind {
+            Kind::Read => Act::Read,
+            Kind::Write => Act::Write,
+            Kind::Shell => Act::Run,
+            Kind::Kb => Act::Kb,
+            Kind::Skill => Act::Skill,
+            Kind::Spawn => Act::Spawn,
+            Kind::Mail => Act::Mail,
+            Kind::Deliver => Act::Deliver,
+            Kind::Publish => Act::Publish,
+            Kind::Commit => Act::Commit,
+            Kind::Web => Act::Fetch,
+            Kind::Ask => Act::Ask,
+            Kind::Report => Act::Report,
+        }))
     }
 
     fn run(&self, call: &Call, progress: &mut dyn FnMut(&str)) -> Outcome {

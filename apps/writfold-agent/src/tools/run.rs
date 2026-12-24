@@ -42,8 +42,11 @@ use writfold_core::native::run::{
     with_work,
 };
 use writfold_harness::did::Did;
+use writfold_harness::event::Wanted;
+use writfold_harness::id::AgentId;
 use writfold_harness::id::CallId;
 use writfold_harness::tool::{Call, Coverage, Kind, Outcome, Receipt, Rights, Status, Tool};
+use writfold_harness::wants::{Places, Wants};
 
 pub struct Run {
     pub tree: PathBuf,
@@ -185,6 +188,10 @@ impl Tool for Run {
 
     fn kind(&self) -> Kind {
         Kind::Shell
+    }
+
+    fn effects(&self, agent: AgentId, want: &Wanted, places: &dyn Places) -> Result<Wants, String> {
+        crate::effects::run(agent, want, places)
     }
 
     fn cancel(&self, call: &Call) {

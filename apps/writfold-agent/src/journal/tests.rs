@@ -29,6 +29,7 @@ fn opened(at: &Path) -> Result<(FileJournal, Option<Read>), String> {
 
 fn batch(agent: AgentId) -> Event {
     let wanted = |tool: &str, kind, subject: &str, args: &str| Wanted {
+        wants: None,
         net: false,
         shows: Vec::new(),
         commit: None,

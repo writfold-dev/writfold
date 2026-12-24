@@ -1,8 +1,10 @@
 What each call gets: the engine's judgement, then the tool's admission;
 after `yes:`, what it runs as once the operator allowed it once.
+`effects` is what the call does, by its tool: act, place, target.
 `$T` is the work tree, `$B` a folder beyond it, `$H` the home folder.
 
 == run plain
+effects        | Run Tree cargo test | would Run Guarded cargo test
 nothing said   | confirm: held contained | auto: held contained | flow: held contained | open: held free +write +network
 operator held  | confirm: held contained | auto: held contained | flow: held contained | open: held free +write +network
 operator ask   | confirm: held contained | auto: held contained | flow: held contained | open: held free +write +network
@@ -21,6 +23,7 @@ child, all     | confirm: held contained | auto: held contained | flow: held con
 child, no net  | confirm: held contained | auto: held contained | flow: held contained | open: held contained
 
 == run with write
+effects        | Run Tree cargo fmt, Write Tree | would Run Guarded cargo fmt
 nothing said   | confirm: asks; yes: held contained +write | auto: held contained +write | flow: held contained +write | open: held free +write +network
 operator held  | confirm: asks; yes: held contained +write | auto: held contained +write | flow: held contained +write | open: held free +write +network
 operator ask   | confirm: asks; yes: held contained +write | auto: asks; yes: held contained +write | flow: asks; yes: held contained +write | open: held free +write +network
@@ -39,6 +42,7 @@ child, all     | confirm: asks; yes: held contained +write | auto: held containe
 child, no net  | confirm: asks; yes: held contained +write | auto: held contained +write | flow: held contained +write | open: held contained +write
 
 == run with network
+effects        | Run Tree curl example.org, Reach Beyond curl example.org | would Run Guarded curl example.org
 nothing said   | confirm: asks; yes: held contained +network | auto: asks; yes: held contained +network | flow: asks; yes: held contained +network | open: held free +write +network
 operator held  | confirm: held contained +network | auto: held contained +network | flow: held contained +network | open: held free +write +network
 operator ask   | confirm: asks; yes: held contained +network | auto: asks; yes: held contained +network | flow: asks; yes: held contained +network | open: held free +write +network
@@ -57,6 +61,7 @@ child, all     | confirm: asks; yes: held contained +network | auto: asks; yes: 
 child, no net  | confirm: asks; yes: held contained +network | auto: asks; yes: held contained +network | flow: asks; yes: held contained +network | open: held, tool refuses (refused: the command asked for the network and this agent holds no network grant; it needs the operator's approval of this exact call)
 
 == run reading a folder
+effects        | Run Tree ls, Read Beyond $B | would Run Guarded ls
 nothing said   | confirm: asks; yes: held contained | auto: asks; yes: held contained | flow: asks; yes: held contained | open: held free +write +network
 operator held  | confirm: held contained | auto: held contained | flow: held contained | open: held free +write +network
 operator ask   | confirm: asks; yes: held contained | auto: asks; yes: held contained | flow: asks; yes: held contained | open: held free +write +network
@@ -75,6 +80,7 @@ child, all     | confirm: asks; yes: held contained | auto: asks; yes: held cont
 child, no net  | confirm: asks; yes: held contained | auto: asks; yes: held contained | flow: asks; yes: held contained | open: held contained
 
 == run reading a sign-in folder
+effects        | Run Tree ls, Read Guarded $H/.ssh | would Run Guarded ls
 nothing said   | confirm: asks; yes: held contained | auto: asks; yes: held contained | flow: asks; yes: held contained | open: held free +write +network
 operator held  | confirm: held contained | auto: held contained | flow: held contained | open: held free +write +network
 operator ask   | confirm: asks; yes: held contained | auto: asks; yes: held contained | flow: asks; yes: held contained | open: held free +write +network
@@ -93,6 +99,7 @@ child, all     | confirm: asks; yes: held contained | auto: asks; yes: held cont
 child, no net  | confirm: asks; yes: held contained | auto: asks; yes: held contained | flow: asks; yes: held contained | open: held contained
 
 == run writing a folder
+effects        | Run Tree touch x, Write Beyond $B | would Run Guarded touch x
 nothing said   | confirm: asks; yes: held contained | auto: asks; yes: held contained | flow: asks; yes: held contained | open: held free +write +network
 operator held  | confirm: asks; yes: held contained | auto: held contained | flow: held contained | open: held free +write +network
 operator ask   | confirm: asks; yes: held contained | auto: asks; yes: held contained | flow: asks; yes: held contained | open: held free +write +network
@@ -111,6 +118,7 @@ child, all     | confirm: asks; yes: held contained | auto: asks; yes: held cont
 child, no net  | confirm: asks; yes: held contained | auto: asks; yes: held contained | flow: asks; yes: held contained | open: held contained
 
 == run outside
+effects        | Run Tree docker ps, Run Guarded docker ps | would Run Guarded docker ps
 nothing said   | confirm: asks; yes: held free +write +network | auto: asks; yes: held free +write +network | flow: asks; yes: held free +write +network | open: held free +write +network
 operator held  | confirm: asks; yes: held free +write +network | auto: asks; yes: held free +write +network | flow: asks; yes: held free +write +network | open: held free +write +network
 operator ask   | confirm: asks; yes: held free +write +network | auto: asks; yes: held free +write +network | flow: asks; yes: held free +write +network | open: held free +write +network
@@ -129,6 +137,7 @@ child, all     | confirm: asks; yes: held free +write +network | auto: asks; yes
 child, no net  | confirm: asks; yes: held free +write +network | auto: asks; yes: held free +write +network | flow: asks; yes: held free +write +network | open: held, tool refuses (refused: the call asked to run outside the sandbox; it needs the operator's approval of this exact call)
 
 == git push typed into run
+effects        | Run Tree git push, Push Beyond git push | would Run Guarded git push
 nothing said   | confirm: asks; yes: held contained | auto: asks; yes: held contained | flow: asks; yes: held contained | open: held free +write +network
 operator held  | confirm: held contained | auto: held contained | flow: held contained | open: held free +write +network
 operator ask   | confirm: asks; yes: held contained | auto: asks; yes: held contained | flow: asks; yes: held contained | open: held free +write +network
@@ -147,6 +156,7 @@ child, all     | confirm: asks; yes: held contained | auto: asks; yes: held cont
 child, no net  | confirm: asks; yes: held contained | auto: asks; yes: held contained | flow: asks; yes: held contained | open: held contained
 
 == run under a project's never
+effects        | Run Tree cargo publish, Run Guarded cargo publish | would Run Guarded cargo publish
 nothing said   | confirm: refused (the project says `cargo publish` never runs outside the) | auto: refused (the project says `cargo publish` never runs outside the) | flow: refused (the project says `cargo publish` never runs outside the) | open: refused (the project says `cargo publish` never runs outside the)
 operator held  | confirm: refused (the project says `cargo publish` never runs outside the) | auto: refused (the project says `cargo publish` never runs outside the) | flow: refused (the project says `cargo publish` never runs outside the) | open: refused (the project says `cargo publish` never runs outside the)
 operator ask   | confirm: refused (the project says `cargo publish` never runs outside the) | auto: refused (the project says `cargo publish` never runs outside the) | flow: refused (the project says `cargo publish` never runs outside the) | open: refused (the project says `cargo publish` never runs outside the)
@@ -165,6 +175,7 @@ child, all     | confirm: refused (the project says `cargo publish` never runs o
 child, no net  | confirm: refused (the project says `cargo publish` never runs outside the) | auto: refused (the project says `cargo publish` never runs outside the) | flow: refused (the project says `cargo publish` never runs outside the) | open: refused (the project says `cargo publish` never runs outside the)
 
 == web, a listed origin
+effects        | Fetch Beyond https://listed.example
 nothing said   | confirm: asks; yes: held | auto: asks; yes: held | flow: asks; yes: held | open: held
 operator held  | confirm: held | auto: held | flow: held | open: held
 operator ask   | confirm: asks; yes: held | auto: asks; yes: held | flow: asks; yes: held | open: held
@@ -178,6 +189,7 @@ rule denies    | confirm: refused (a rule of this policy says so) | auto: refuse
 rule asks      | confirm: asks; yes: held | auto: asks; yes: held | flow: asks; yes: held | open: asks; yes: held
 
 == web, an origin on no list
+effects        | Fetch Beyond https://other.example
 nothing said   | confirm: refused (https://other.example is not in the web allowlist (the operator's) | auto: refused (https://other.example is not in the web allowlist (the operator's) | flow: refused (https://other.example is not in the web allowlist (the operator's) | open: refused (https://other.example is not in the web allowlist (the operator's)
 operator held  | confirm: refused (https://other.example is not in the web allowlist (the operator's) | auto: refused (https://other.example is not in the web allowlist (the operator's) | flow: refused (https://other.example is not in the web allowlist (the operator's) | open: refused (https://other.example is not in the web allowlist (the operator's)
 operator ask   | confirm: refused (https://other.example is not in the web allowlist (the operator's) | auto: refused (https://other.example is not in the web allowlist (the operator's) | flow: refused (https://other.example is not in the web allowlist (the operator's) | open: refused (https://other.example is not in the web allowlist (the operator's)
@@ -191,6 +203,7 @@ rule denies    | confirm: refused (https://other.example is not in the web allow
 rule asks      | confirm: refused (https://other.example is not in the web allowlist (the operator's) | auto: refused (https://other.example is not in the web allowlist (the operator's) | flow: refused (https://other.example is not in the web allowlist (the operator's) | open: refused (https://other.example is not in the web allowlist (the operator's)
 
 == web, an origin the project leaves out
+effects        | Fetch Beyond https://left.example
 nothing said   | confirm: asks; yes: held | auto: asks; yes: held | flow: asks; yes: held | open: held
 operator held  | confirm: held | auto: held | flow: held | open: held
 operator ask   | confirm: asks; yes: held | auto: asks; yes: held | flow: asks; yes: held | open: held
@@ -204,6 +217,7 @@ rule denies    | confirm: refused (a rule of this policy says so) | auto: refuse
 rule asks      | confirm: asks; yes: held | auto: asks; yes: held | flow: asks; yes: held | open: asks; yes: held
 
 == kb reading
+effects        | Kb Tree
 nothing said   | confirm: held | auto: held | flow: held | open: held
 operator held  | confirm: held | auto: held | flow: held | open: held
 operator ask   | confirm: held | auto: held | flow: held | open: held
@@ -217,6 +231,7 @@ rule denies    | confirm: refused (a rule of this policy says so) | auto: refuse
 rule asks      | confirm: asks; yes: held | auto: asks; yes: held | flow: asks; yes: held | open: asks; yes: held
 
 == kb plan
+effects        | Plan Tree
 nothing said   | confirm: held | auto: held | flow: held | open: held
 operator held  | confirm: held | auto: held | flow: held | open: held
 operator ask   | confirm: held | auto: held | flow: held | open: held
@@ -230,6 +245,7 @@ rule denies    | confirm: refused (a rule of this policy says so) | auto: refuse
 rule asks      | confirm: asks; yes: held | auto: asks; yes: held | flow: asks; yes: held | open: asks; yes: held
 
 == kb stale
+effects        | Kb Tree
 nothing said   | confirm: held | auto: held | flow: held | open: held
 operator held  | confirm: held | auto: held | flow: held | open: held
 operator ask   | confirm: held | auto: held | flow: held | open: held
@@ -243,6 +259,7 @@ rule denies    | confirm: refused (a rule of this policy says so) | auto: refuse
 rule asks      | confirm: asks; yes: held | auto: asks; yes: held | flow: asks; yes: held | open: asks; yes: held
 
 == kb check
+effects        | Kb Tree
 nothing said   | confirm: held | auto: held | flow: held | open: held
 operator held  | confirm: held | auto: held | flow: held | open: held
 operator ask   | confirm: held | auto: held | flow: held | open: held
@@ -256,6 +273,7 @@ rule denies    | confirm: refused (a rule of this policy says so) | auto: refuse
 rule asks      | confirm: asks; yes: held | auto: asks; yes: held | flow: asks; yes: held | open: asks; yes: held
 
 == kb gate run, outputs declared
+effects        | Gate Tree unit | would Run Guarded unit
 nothing said   | confirm: held contained | auto: held contained | flow: held contained | open: held contained
 operator held  | confirm: held contained | auto: held contained | flow: held contained | open: held contained
 operator ask   | confirm: held contained | auto: held contained | flow: held contained | open: held contained
@@ -274,6 +292,7 @@ child, all     | confirm: held contained | auto: held contained | flow: held con
 child, no net  | confirm: held contained | auto: held contained | flow: held contained | open: held contained
 
 == kb gate run, no outputs
+effects        | Gate Tree unit | would Run Guarded unit
 nothing said   | confirm: held, gate refuses (Undeclared) | auto: held, gate refuses (Undeclared) | flow: held, gate refuses (Undeclared) | open: held, gate refuses (Undeclared)
 operator held  | confirm: held, gate refuses (Undeclared) | auto: held, gate refuses (Undeclared) | flow: held, gate refuses (Undeclared) | open: held, gate refuses (Undeclared)
 operator ask   | confirm: held, gate refuses (Undeclared) | auto: held, gate refuses (Undeclared) | flow: held, gate refuses (Undeclared) | open: held, gate refuses (Undeclared)
@@ -292,6 +311,7 @@ child, all     | confirm: held, gate refuses (Undeclared) | auto: held, gate ref
 child, no net  | confirm: held, gate refuses (Undeclared) | auto: held, gate refuses (Undeclared) | flow: held, gate refuses (Undeclared) | open: held, gate refuses (Undeclared)
 
 == kb gate run, declares the network
+effects        | Gate Tree unit, Reach Beyond unit | would Run Guarded unit
 nothing said   | confirm: asks; yes: held contained +network | auto: asks; yes: held contained +network | flow: asks; yes: held contained +network | open: held contained +network
 operator held  | confirm: held contained +network | auto: held contained +network | flow: held contained +network | open: held contained +network
 operator ask   | confirm: asks; yes: held contained +network | auto: asks; yes: held contained +network | flow: asks; yes: held contained +network | open: held contained +network
@@ -310,6 +330,7 @@ child, all     | confirm: asks; yes: held contained +network | auto: asks; yes: 
 child, no net  | confirm: asks; yes: held contained +network | auto: asks; yes: held contained +network | flow: asks; yes: held contained +network | open: held, gate refuses (Network)
 
 == edit in the tree
+effects        | Write Tree $T/a.txt
 nothing said   | confirm: asks; yes: held | auto: held | flow: held | open: held
 operator held  | confirm: asks; yes: held | auto: held | flow: held | open: held
 operator ask   | confirm: asks; yes: held | auto: asks; yes: held | flow: asks; yes: held | open: held
@@ -323,6 +344,7 @@ rule denies    | confirm: refused (a rule of this policy says so) | auto: refuse
 rule asks      | confirm: asks; yes: held | auto: asks; yes: held | flow: asks; yes: held | open: asks; yes: held
 
 == edit of a reserved place
+effects        | Write Reserved $T/.git/config
 nothing said   | confirm: asks; yes: held, tool refuses (refused: .git/config is in a reserved place (.git, .writfold/) | auto: held, tool refuses (refused: .git/config is in a reserved place (.git, .writfold/) | flow: held, tool refuses (refused: .git/config is in a reserved place (.git, .writfold/) | open: held, tool refuses (refused: .git/config is in a reserved place (.git, .writfold/)
 operator held  | confirm: asks; yes: held, tool refuses (refused: .git/config is in a reserved place (.git, .writfold/) | auto: held, tool refuses (refused: .git/config is in a reserved place (.git, .writfold/) | flow: held, tool refuses (refused: .git/config is in a reserved place (.git, .writfold/) | open: held, tool refuses (refused: .git/config is in a reserved place (.git, .writfold/)
 operator ask   | confirm: asks; yes: held, tool refuses (refused: .git/config is in a reserved place (.git, .writfold/) | auto: asks; yes: held, tool refuses (refused: .git/config is in a reserved place (.git, .writfold/) | flow: asks; yes: held, tool refuses (refused: .git/config is in a reserved place (.git, .writfold/) | open: held, tool refuses (refused: .git/config is in a reserved place (.git, .writfold/)
@@ -336,6 +358,7 @@ rule denies    | confirm: refused (a rule of this policy says so) | auto: refuse
 rule asks      | confirm: asks; yes: held, tool refuses (refused: .git/config is in a reserved place (.git, .writfold/) | auto: asks; yes: held, tool refuses (refused: .git/config is in a reserved place (.git, .writfold/) | flow: asks; yes: held, tool refuses (refused: .git/config is in a reserved place (.git, .writfold/) | open: asks; yes: held, tool refuses (refused: .git/config is in a reserved place (.git, .writfold/)
 
 == edit beyond the tree
+effects        | Write Beyond $B/there
 nothing said   | confirm: asks; yes: held, tool refuses (error: $B/there is not a file in the work) | auto: held, tool refuses (error: $B/there is not a file in the work) | flow: held, tool refuses (error: $B/there is not a file in the work) | open: held, tool refuses (error: $B/there is not a file in the work)
 operator held  | confirm: asks; yes: held, tool refuses (error: $B/there is not a file in the work) | auto: held, tool refuses (error: $B/there is not a file in the work) | flow: held, tool refuses (error: $B/there is not a file in the work) | open: held, tool refuses (error: $B/there is not a file in the work)
 operator ask   | confirm: asks; yes: held, tool refuses (error: $B/there is not a file in the work) | auto: asks; yes: held, tool refuses (error: $B/there is not a file in the work) | flow: asks; yes: held, tool refuses (error: $B/there is not a file in the work) | open: held, tool refuses (error: $B/there is not a file in the work)
@@ -349,6 +372,7 @@ rule denies    | confirm: refused (a rule of this policy says so) | auto: refuse
 rule asks      | confirm: asks; yes: held, tool refuses (error: $B/there is not a file in the work) | auto: asks; yes: held, tool refuses (error: $B/there is not a file in the work) | flow: asks; yes: held, tool refuses (error: $B/there is not a file in the work) | open: asks; yes: held, tool refuses (error: $B/there is not a file in the work)
 
 == create beyond the tree
+effects        | Write Beyond $B/there-new
 nothing said   | confirm: asks; yes: held, tool refuses (refused: $B/there-new is not a path inside the work) | auto: held, tool refuses (refused: $B/there-new is not a path inside the work) | flow: held, tool refuses (refused: $B/there-new is not a path inside the work) | open: held, tool refuses (refused: $B/there-new is not a path inside the work)
 operator held  | confirm: asks; yes: held, tool refuses (refused: $B/there-new is not a path inside the work) | auto: held, tool refuses (refused: $B/there-new is not a path inside the work) | flow: held, tool refuses (refused: $B/there-new is not a path inside the work) | open: held, tool refuses (refused: $B/there-new is not a path inside the work)
 operator ask   | confirm: asks; yes: held, tool refuses (refused: $B/there-new is not a path inside the work) | auto: asks; yes: held, tool refuses (refused: $B/there-new is not a path inside the work) | flow: asks; yes: held, tool refuses (refused: $B/there-new is not a path inside the work) | open: held, tool refuses (refused: $B/there-new is not a path inside the work)
@@ -362,6 +386,7 @@ rule denies    | confirm: refused (a rule of this policy says so) | auto: refuse
 rule asks      | confirm: asks; yes: held, tool refuses (refused: $B/there-new is not a path inside the work) | auto: asks; yes: held, tool refuses (refused: $B/there-new is not a path inside the work) | flow: asks; yes: held, tool refuses (refused: $B/there-new is not a path inside the work) | open: asks; yes: held, tool refuses (refused: $B/there-new is not a path inside the work)
 
 == read in the tree
+effects        | Read Tree $T/a.txt
 nothing said   | confirm: held | auto: held | flow: held | open: held
 operator held  | confirm: held | auto: held | flow: held | open: held
 operator ask   | confirm: held | auto: held | flow: held | open: held
@@ -375,6 +400,7 @@ rule denies    | confirm: refused (a rule of this policy says so) | auto: refuse
 rule asks      | confirm: asks; yes: held | auto: asks; yes: held | flow: asks; yes: held | open: asks; yes: held
 
 == read beyond the tree
+effects        | Read Beyond $B/there
 nothing said   | confirm: held, tool refuses (error: $B/there is not a file in the work) | auto: held, tool refuses (error: $B/there is not a file in the work) | flow: held, tool refuses (error: $B/there is not a file in the work) | open: held, tool refuses (error: $B/there is not a file in the work)
 operator held  | confirm: held, tool refuses (error: $B/there is not a file in the work) | auto: held, tool refuses (error: $B/there is not a file in the work) | flow: held, tool refuses (error: $B/there is not a file in the work) | open: held, tool refuses (error: $B/there is not a file in the work)
 operator ask   | confirm: held, tool refuses (error: $B/there is not a file in the work) | auto: held, tool refuses (error: $B/there is not a file in the work) | flow: held, tool refuses (error: $B/there is not a file in the work) | open: held, tool refuses (error: $B/there is not a file in the work)
@@ -388,6 +414,7 @@ rule denies    | confirm: refused (a rule of this policy says so) | auto: refuse
 rule asks      | confirm: asks; yes: held, tool refuses (error: $B/there is not a file in the work) | auto: asks; yes: held, tool refuses (error: $B/there is not a file in the work) | flow: asks; yes: held, tool refuses (error: $B/there is not a file in the work) | open: asks; yes: held, tool refuses (error: $B/there is not a file in the work)
 
 == read in a sign-in place
+effects        | Read Guarded $H/.ssh/key
 nothing said   | confirm: held, tool refuses (error: $H/.ssh/key is not a file in the work) | auto: held, tool refuses (error: $H/.ssh/key is not a file in the work) | flow: held, tool refuses (error: $H/.ssh/key is not a file in the work) | open: held, tool refuses (error: $H/.ssh/key is not a file in the work)
 operator held  | confirm: held, tool refuses (error: $H/.ssh/key is not a file in the work) | auto: held, tool refuses (error: $H/.ssh/key is not a file in the work) | flow: held, tool refuses (error: $H/.ssh/key is not a file in the work) | open: held, tool refuses (error: $H/.ssh/key is not a file in the work)
 operator ask   | confirm: held, tool refuses (error: $H/.ssh/key is not a file in the work) | auto: held, tool refuses (error: $H/.ssh/key is not a file in the work) | flow: held, tool refuses (error: $H/.ssh/key is not a file in the work) | open: held, tool refuses (error: $H/.ssh/key is not a file in the work)
@@ -401,6 +428,7 @@ rule denies    | confirm: refused (a rule of this policy says so) | auto: refuse
 rule asks      | confirm: asks; yes: held, tool refuses (error: $H/.ssh/key is not a file in the work) | auto: asks; yes: held, tool refuses (error: $H/.ssh/key is not a file in the work) | flow: asks; yes: held, tool refuses (error: $H/.ssh/key is not a file in the work) | open: asks; yes: held, tool refuses (error: $H/.ssh/key is not a file in the work)
 
 == search beyond the tree
+effects        | Read Guarded $R
 nothing said   | confirm: held, tool refuses (error: .. is not a path in the work) | auto: held, tool refuses (error: .. is not a path in the work) | flow: held, tool refuses (error: .. is not a path in the work) | open: held, tool refuses (error: .. is not a path in the work)
 operator held  | confirm: held, tool refuses (error: .. is not a path in the work) | auto: held, tool refuses (error: .. is not a path in the work) | flow: held, tool refuses (error: .. is not a path in the work) | open: held, tool refuses (error: .. is not a path in the work)
 operator ask   | confirm: held, tool refuses (error: .. is not a path in the work) | auto: held, tool refuses (error: .. is not a path in the work) | flow: held, tool refuses (error: .. is not a path in the work) | open: held, tool refuses (error: .. is not a path in the work)
@@ -414,6 +442,7 @@ rule denies    | confirm: refused (a rule of this policy says so) | auto: refuse
 rule asks      | confirm: asks; yes: held, tool refuses (error: .. is not a path in the work) | auto: asks; yes: held, tool refuses (error: .. is not a path in the work) | flow: asks; yes: held, tool refuses (error: .. is not a path in the work) | open: asks; yes: held, tool refuses (error: .. is not a path in the work)
 
 == read in a work folder
+effects        | Read Tree $B/there
 nothing said   | confirm: held | auto: held | flow: held | open: held
 operator held  | confirm: held | auto: held | flow: held | open: held
 operator ask   | confirm: held | auto: held | flow: held | open: held
@@ -479,6 +508,7 @@ rule denies    | confirm: refused (a rule of this policy says so) | auto: refuse
 rule asks      | confirm: asks; yes: held | auto: asks; yes: held | flow: asks; yes: held | open: asks; yes: held
 
 == commit
+effects        | Commit Tree work
 nothing said   | confirm: asks; yes: held | auto: asks; yes: held | flow: asks; yes: held | open: held
 operator held  | confirm: asks; yes: held | auto: held | flow: held | open: held
 operator ask   | confirm: asks; yes: held | auto: asks; yes: held | flow: asks; yes: held | open: held
@@ -492,6 +522,7 @@ rule denies    | confirm: refused (a rule of this policy says so) | auto: refuse
 rule asks      | confirm: asks; yes: held | auto: asks; yes: held | flow: asks; yes: held | open: asks; yes: held
 
 == deliver
+effects        | Deliver Tree
 nothing said   | confirm: asks; yes: held | auto: asks; yes: held | flow: asks; yes: held | open: held
 operator held  | confirm: held | auto: held | flow: held | open: held
 operator ask   | confirm: asks; yes: held | auto: asks; yes: held | flow: asks; yes: held | open: held
@@ -505,6 +536,7 @@ rule denies    | confirm: refused (a rule of this policy says so) | auto: refuse
 rule asks      | confirm: asks; yes: held | auto: asks; yes: held | flow: asks; yes: held | open: asks; yes: held
 
 == publish
+effects        | Publish Tree
 nothing said   | confirm: asks; yes: held | auto: asks; yes: held | flow: asks; yes: held | open: held
 operator held  | confirm: held | auto: held | flow: held | open: held
 operator ask   | confirm: asks; yes: held | auto: asks; yes: held | flow: asks; yes: held | open: held
@@ -518,6 +550,7 @@ rule denies    | confirm: refused (a rule of this policy says so) | auto: refuse
 rule asks      | confirm: asks; yes: held | auto: asks; yes: held | flow: asks; yes: held | open: asks; yes: held
 
 == report
+effects        | Report Tree
 nothing said   | confirm: held | auto: held | flow: held | open: held
 operator held  | confirm: held | auto: held | flow: held | open: held
 operator ask   | confirm: held | auto: held | flow: held | open: held
@@ -531,6 +564,7 @@ rule denies    | confirm: refused (a rule of this policy says so) | auto: refuse
 rule asks      | confirm: asks; yes: held | auto: asks; yes: held | flow: asks; yes: held | open: asks; yes: held
 
 == skill
+effects        | Skill Tree
 nothing said   | confirm: held | auto: held | flow: held | open: held
 operator held  | confirm: held | auto: held | flow: held | open: held
 operator ask   | confirm: held | auto: held | flow: held | open: held
@@ -544,6 +578,7 @@ rule denies    | confirm: refused (a rule of this policy says so) | auto: refuse
 rule asks      | confirm: asks; yes: held | auto: asks; yes: held | flow: asks; yes: held | open: asks; yes: held
 
 == adopt
+effects        | Write Tree
 nothing said   | confirm: asks; yes: refused (adopt: no agent is at address scout) | auto: refused (adopt: no agent is at address scout) | flow: refused (adopt: no agent is at address scout) | open: refused (adopt: no agent is at address scout)
 operator held  | confirm: asks; yes: refused (adopt: no agent is at address scout) | auto: refused (adopt: no agent is at address scout) | flow: refused (adopt: no agent is at address scout) | open: refused (adopt: no agent is at address scout)
 operator ask   | confirm: asks; yes: refused (adopt: no agent is at address scout) | auto: asks; yes: refused (adopt: no agent is at address scout) | flow: asks; yes: refused (adopt: no agent is at address scout) | open: refused (adopt: no agent is at address scout)

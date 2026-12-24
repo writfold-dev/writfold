@@ -11,7 +11,10 @@
 use super::failed;
 use std::path::PathBuf;
 use std::process::{Command, Stdio};
+use writfold_harness::event::Wanted;
+use writfold_harness::id::AgentId;
 use writfold_harness::tool::{Call, Coverage, Kind, Outcome, Receipt, Status, Tool};
+use writfold_harness::wants::{Places, Wants};
 use writfold_kb::deliver::host::{self, Planned, Via};
 
 /// What a delivery tool needs to open the run: the KB, the work tree and
@@ -57,6 +60,10 @@ impl Tool for Deliver {
 
     fn kind(&self) -> Kind {
         Kind::Deliver
+    }
+
+    fn effects(&self, _: AgentId, _: &Wanted, _: &dyn Places) -> Result<Wants, String> {
+        Ok(Wants::one(writfold_harness::wants::Act::Deliver))
     }
 
     fn run(&self, call: &Call, _progress: &mut dyn FnMut(&str)) -> Outcome {
@@ -164,6 +171,10 @@ impl Tool for Publish {
 
     fn kind(&self) -> Kind {
         Kind::Publish
+    }
+
+    fn effects(&self, _: AgentId, _: &Wanted, _: &dyn Places) -> Result<Wants, String> {
+        Ok(Wants::one(writfold_harness::wants::Act::Publish))
     }
 
     fn run(&self, call: &Call, _progress: &mut dyn FnMut(&str)) -> Outcome {

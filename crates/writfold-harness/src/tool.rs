@@ -4,7 +4,9 @@
 //! for it and how much of the subject it covers, in the words Core's verbs
 //! already print (`coverage=`, a source pin, what is left).
 use crate::did::Did;
+use crate::event::Wanted;
 use crate::id::{AgentId, CallId};
+use crate::wants::{Places, Wants};
 use writfold_core::{extent::Lines, native::grants::Grants};
 
 /// The kind of effect a call has. Guard rules are written against kinds,
@@ -172,6 +174,10 @@ pub struct Rights {
 pub trait Tool: Sync {
     fn name(&self) -> &'static str;
     fn kind(&self) -> Kind;
+    /// Every effect this call would have (#1350). There is no default. The
+    /// host calls it once, when the model's call arrives; an `Err` is why
+    /// the call cannot be read, and is its refusal.
+    fn effects(&self, agent: AgentId, want: &Wanted, places: &dyn Places) -> Result<Wants, String>;
     /// Run the call. `progress` receives output as it is produced; it is a
     /// view of the work, never the evidence.
     fn run(&self, call: &Call, progress: &mut dyn FnMut(&str)) -> Outcome;

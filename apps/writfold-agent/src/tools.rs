@@ -69,6 +69,16 @@ fn failed(text: String) -> Outcome {
     }
 }
 
+/// The words of a `kb` verb line.
+pub(crate) fn kb_words(line: &str) -> Result<Vec<String>, String> {
+    kb::words(line)
+}
+
+/// Whether `read`'s subject names what a tool of this session kept.
+pub(crate) fn kept(subject: &str) -> bool {
+    retain::agent_of(subject).is_some() || retain::call_of(subject).is_some()
+}
+
 /// The session's tools: exactly `read`, `search`, `edit`, `run`, `kb`, `skill`, `deliver`, `publish`, `commit`, `web` and `report`.
 pub struct CoreTools {
     pub read: Read,
@@ -88,6 +98,10 @@ pub struct CoreTools {
 }
 
 impl Tools for CoreTools {
+    fn places(&self) -> &dyn writfold_harness::wants::Places {
+        self
+    }
+
     fn find(&self, name: &str) -> Option<&dyn Tool> {
         match name {
             "read" => Some(&self.read),

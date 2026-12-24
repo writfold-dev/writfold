@@ -36,6 +36,7 @@ fn call(path: String) -> Wanted {
         None => ("read", path, String::new()),
     };
     Wanted {
+        wants: None,
         tool: tool.to_owned(),
         kind: Kind::Read,
         args,

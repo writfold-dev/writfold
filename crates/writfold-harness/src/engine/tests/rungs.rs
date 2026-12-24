@@ -15,6 +15,7 @@ const MAIN: AgentId = AgentId::MAIN;
 
 fn run(subject: &str, args: &str) -> Wanted {
     Wanted {
+        wants: None,
         net: false,
         shows: Vec::new(),
         commit: None,

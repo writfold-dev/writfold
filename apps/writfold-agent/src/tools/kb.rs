@@ -7,7 +7,10 @@
 //! is one query; a quote left open is refused, never guessed at.
 use super::failed;
 use std::path::PathBuf;
+use writfold_harness::event::Wanted;
+use writfold_harness::id::AgentId;
 use writfold_harness::tool::{Call, Coverage, Kind, Outcome, Receipt, Rights, Status, Tool};
+use writfold_harness::wants::{Places, Wants};
 use writfold_kb::Request;
 
 /// The verbs the `kb` tool runs: Core's reads, plus the gate, plan and
@@ -224,6 +227,10 @@ impl Tool for Kb {
 
     fn kind(&self) -> Kind {
         Kind::Kb
+    }
+
+    fn effects(&self, _: AgentId, want: &Wanted, _: &dyn Places) -> Result<Wants, String> {
+        crate::effects::kb(want)
     }
 
     fn approve(&self, call: &Call) {

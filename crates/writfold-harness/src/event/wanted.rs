@@ -1,6 +1,7 @@
 //! A call as it was asked for.
 use super::{PlannedCommit, Shown};
 use crate::tool::Kind;
+use crate::wants::Wants;
 
 /// One call a model asked for, before the engine gave it an identity.
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -22,7 +23,13 @@ pub struct Wanted {
     /// What a `commit` call would make, as the host planned it (#853);
     /// journaled with the call. `None` for every other call.
     pub commit: Option<Box<PlannedCommit>>,
+    /// The effects its tool said it has, or why it could not say (#1350);
+    /// journaled with the call. `None` for a call the engine runs itself.
+    pub wants: Option<Said>,
 }
+
+/// What a tool said of a call's effects.
+pub type Said = Result<Box<Wants>, String>;
 
 impl Wanted {
     /// A call the host found nothing about.
@@ -31,6 +38,7 @@ impl Wanted {
             net: false,
             shows: Vec::new(),
             commit: None,
+            wants: None,
             tool,
             kind,
             subject,

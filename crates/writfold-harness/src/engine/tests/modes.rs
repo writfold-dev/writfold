@@ -22,6 +22,7 @@ const MAIN: AgentId = AgentId::MAIN;
 
 fn wanted(tool: &str, kind: Kind, subject: &str, args: &str) -> Wanted {
     Wanted {
+        wants: None,
         net: false,
         shows: Vec::new(),
         commit: None,

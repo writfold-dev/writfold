@@ -23,7 +23,10 @@ use std::sync::{
     Arc,
     atomic::{AtomicBool, Ordering},
 };
+use writfold_harness::event::Wanted;
+use writfold_harness::id::AgentId;
 use writfold_harness::tool::{Call, Kind, Outcome, Tool};
+use writfold_harness::wants::{Places, Wants};
 
 /// The most a search shows, and the default.
 const HARD_LIMIT: u64 = 1000;
@@ -222,6 +225,10 @@ impl Tool for Search {
 
     fn kind(&self) -> Kind {
         Kind::Read
+    }
+
+    fn effects(&self, agent: AgentId, want: &Wanted, places: &dyn Places) -> Result<Wants, String> {
+        Ok(crate::effects::search(agent, want, places))
     }
 
     fn cancel(&self, call: &Call) {

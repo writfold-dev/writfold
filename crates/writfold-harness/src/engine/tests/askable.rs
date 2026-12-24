@@ -32,6 +32,7 @@ fn question() -> Wanted {
         grant: false,
     };
     Wanted {
+        wants: None,
         net: false,
         shows: Vec::new(),
         commit: None,

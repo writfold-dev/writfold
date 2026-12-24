@@ -74,10 +74,15 @@ fn printed() -> Result<String, String> {
     let mut out = String::from(
         "What each call gets: the engine's judgement, then the tool's admission;\n\
          after `yes:`, what it runs as once the operator allowed it once.\n\
+         `effects` is what the call does, by its tool: act, place, target.\n\
          `$T` is the work tree, `$B` a folder beyond it, `$H` the home folder.\n",
     );
     for row in rows::rows(&place) {
         writeln!(out, "\n== {}", row.name).map_err(|why| why.to_string())?;
+        // What the call does, as its tool says it (#1350).
+        if let Some(effects) = place.effects(&row) {
+            writeln!(out, "effects        | {effects}").map_err(|why| why.to_string())?;
+        }
         let commands =
             matches!(row.wanted.tool.as_str(), "run") || row.wanted.subject.starts_with("gate ");
         let more = if commands { &OF_COMMANDS[..] } else { &[] };

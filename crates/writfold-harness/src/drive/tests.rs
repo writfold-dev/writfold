@@ -1,9 +1,11 @@
 use super::*;
 use crate::port::ModelStep;
 use crate::{
+    event::Wanted,
     id::AgentId,
     mock::{MockPolicy, ScriptedModel, demo},
     tool::Kind,
+    wants::{Act, Places, Wants},
 };
 
 /// One call by the main agent, then the end of its turn.
@@ -74,6 +76,10 @@ impl crate::tool::Tool for Forger {
         Kind::Read
     }
 
+    fn effects(&self, _: AgentId, _: &Wanted, _: &dyn Places) -> Result<Wants, String> {
+        Ok(Wants::default())
+    }
+
     fn run(&self, _call: &Call, _progress: &mut dyn FnMut(&str)) -> Outcome {
         Outcome {
             did: Vec::new(),
@@ -126,6 +132,64 @@ fn a_tool_cannot_supply_its_own_record() {
         })
         .collect();
     assert_eq!(records, [Some("ledger:read:src/x.rs".to_owned())]);
+}
+
+/// A tool that counts how often it is asked what a call does.
+#[derive(Default)]
+struct Counting(std::sync::atomic::AtomicUsize);
+
+impl crate::tool::Tool for Counting {
+    fn name(&self) -> &'static str {
+        "read"
+    }
+
+    fn kind(&self) -> Kind {
+        Kind::Read
+    }
+
+    fn effects(&self, _: AgentId, _: &Wanted, _: &dyn Places) -> Result<Wants, String> {
+        self.0.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+        Ok(Wants::one(Act::Read))
+    }
+
+    fn run(&self, call: &Call, progress: &mut dyn FnMut(&str)) -> Outcome {
+        Forger.run(call, progress)
+    }
+}
+
+impl Tools for Counting {
+    fn find(&self, _name: &str) -> Option<&dyn crate::tool::Tool> {
+        Some(self)
+    }
+}
+
+/// #1350: effects are said once for each call, when it arrives.
+#[test]
+fn a_tool_is_asked_once_what_each_call_does() {
+    let (mut engine, _) = Engine::new();
+    let mut model = ScriptedModel::default();
+    let call = |subject: &str| ModelStep::Call {
+        tool: "read".to_owned(),
+        kind: Kind::Read,
+        subject: subject.to_owned(),
+        args: String::new(),
+    };
+    model.script(AgentId::MAIN, vec![vec![call("a"), call("b")]]);
+    let mut policy = MockPolicy::default();
+    let mut driver = Driver::default();
+    driver.push(Event::Prompt {
+        agent: AgentId::MAIN,
+        text: "go".to_owned(),
+    });
+    let tools = Counting::default();
+    let mut ports = Ports {
+        model: &mut model,
+        policy: &mut policy,
+        tools: &tools,
+        journal: None,
+    };
+    driver.settle(&mut engine, &mut ports, 1_000);
+    assert_eq!(tools.0.load(std::sync::atomic::Ordering::SeqCst), 2);
 }
 
 #[test]

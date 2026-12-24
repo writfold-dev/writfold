@@ -1,6 +1,7 @@
 //! The files the cells are read from, and each tool's own admission.
 use super::Said;
 use super::rows::Row;
+use crate::effects::{self, Paths};
 use crate::seen::Seen;
 use crate::tools::run::args;
 use std::path::PathBuf;
@@ -12,6 +13,7 @@ use writfold_harness::event::Shown;
 use writfold_harness::id::AgentId;
 use writfold_harness::standings::Standings;
 use writfold_harness::tool::{Status, Tool};
+use writfold_harness::wants::{Act, Want, Wants};
 use writfold_runtime::testdir::Dir;
 
 /// What the tool decides after the engine.
@@ -32,6 +34,25 @@ pub(super) enum Then {
 
 fn off(effect: &str) -> String {
     format!("[effects]\n{effect} = \"off\"\n")
+}
+
+/// `must Act Place name, ... | would ...`, on one line.
+fn written(wants: &Wants) -> String {
+    let one = |want: &Want| {
+        let name = match want.name.is_empty() {
+            true => String::new(),
+            false if matches!(want.act, Act::Read | Act::Write) => {
+                format!(" /{}", want.name.join("/"))
+            }
+            false => format!(" {}", want.name.join(" ")),
+        };
+        format!("{:?} {:?}{name}", want.act, want.at)
+    };
+    let list = |all: &[Want]| all.iter().map(one).collect::<Vec<_>>().join(", ");
+    match wants.would.is_empty() {
+        true => list(&wants.must),
+        false => format!("{} | would {}", list(&wants.must), list(&wants.would)),
+    }
 }
 
 pub(super) struct Place {
@@ -143,6 +164,45 @@ impl Place {
         let present = said != Said::NoOperator;
         standings.modes.ceiling = mode::ceiling(None, None, present);
         Ok(standings)
+    }
+
+    /// What the row's tool says the call does, as the table writes it;
+    /// `None` for a call the engine runs itself.
+    pub(super) fn effects(&self, row: &Row) -> Option<String> {
+        let work = crate::work::Folders::default();
+        if matches!(row.then, Then::Shown) {
+            work.set(&[self.beyond.display().to_string()]);
+        }
+        let (trees, roots) = (Default::default(), Default::default());
+        let paths = Paths {
+            home: Some(&self.home),
+            tree: &self.tree,
+            kb: &self.tree,
+            work: &work,
+            trees: &trees,
+            roots: &roots,
+        };
+        let (agent, want) = (AgentId::MAIN, &row.wanted);
+        let one = |act| Ok(Wants::one(act));
+        let said = match want.tool.as_str() {
+            "run" => effects::run(agent, want, &paths),
+            "web" => effects::web(want),
+            "kb" => effects::kb(want),
+            "edit" => Ok(effects::edit(agent, want, &paths)),
+            "read" => Ok(effects::read(agent, want, &paths)),
+            "search" => Ok(effects::search(agent, want, &paths)),
+            "commit" => Ok(effects::commit(want)),
+            "deliver" => one(Act::Deliver),
+            "publish" => one(Act::Publish),
+            "report" => one(Act::Report),
+            "skill" => one(Act::Skill),
+            "adopt" => one(Act::Write),
+            _ => return None,
+        };
+        Some(match said {
+            Ok(wants) => self.plain(&written(&wants)),
+            Err(why) => format!("unread ({why})"),
+        })
     }
 
     /// What the tool makes of a call the engine dispatched, as a suffix.

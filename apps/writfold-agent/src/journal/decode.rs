@@ -157,6 +157,7 @@ fn site(name: &str) -> Result<Site, String> {
 
 pub(super) fn wanted(v: &Value) -> Result<Wanted, String> {
     Ok(Wanted {
+        wants: super::wants::decode(v)?,
         net: v.get("net").and_then(Value::as_bool).unwrap_or(false),
         tool: text(v, "tool")?,
         kind: crate::script::kind(&text(v, "kind")?)?,

@@ -17,7 +17,7 @@ pub use model::ModelChoice;
 pub use planned::PlannedCommit;
 pub use tree::Tree;
 pub use used::{Spent, Used};
-pub use wanted::Wanted;
+pub use wanted::{Said, Wanted};
 pub use work::{WorkAsk, WorkBy, WorkPlace};
 
 use crate::{

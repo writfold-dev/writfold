@@ -7,8 +7,10 @@
 use super::failed;
 use crate::{seen::Seen, trees::Trees};
 use std::path::PathBuf;
+use writfold_harness::event::Wanted;
 use writfold_harness::id::AgentId;
 use writfold_harness::tool::{Call, Coverage, Kind, Outcome, Receipt, Status, Tool};
+use writfold_harness::wants::{Places, Wants};
 
 pub struct Adopt {
     /// The session's tree: where an adopted commit lands.
@@ -24,6 +26,10 @@ impl Tool for Adopt {
 
     fn kind(&self) -> Kind {
         Kind::Write
+    }
+
+    fn effects(&self, _: AgentId, _: &Wanted, _: &dyn Places) -> Result<Wants, String> {
+        Ok(Wants::one(writfold_harness::wants::Act::Write))
     }
 
     fn run(&self, call: &Call, _progress: &mut dyn FnMut(&str)) -> Outcome {
