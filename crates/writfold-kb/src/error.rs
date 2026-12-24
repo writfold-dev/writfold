@@ -23,6 +23,12 @@ pub enum KbError {
     Io(#[from] std::io::Error),
     #[error("index: {0}")]
     Sqlite(rusqlite::Error),
+    /// A check, verify or rebuild ran out of space ([`crate::index`]): where.
+    #[error(
+        "index: database or disk is full in {0}. Free space there and run the command again; \
+         the index was left as it is"
+    )]
+    Full(String),
     /// Another process's write outlasted the wait ([`crate::index::busy`]).
     #[error(
         "index: busy: another process is writing it, and {} ms of waiting did not see the end. \

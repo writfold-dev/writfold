@@ -55,7 +55,7 @@ pub fn open_probed(
         });
     };
     let place = Place::of(repo)?;
-    rounds::go_on(&|| attempt(ws, repo, git, (&place, probe), force))
+    rounds::go_on(&|first| attempt(ws, repo, git, (&place, probe), (force, first)))
 }
 
 /// How long a command waits for another process that is building the
@@ -207,9 +207,14 @@ fn attempt(
     repo: &Repo,
     git: &GitExecutable<'_>,
     (place, probe): (&Place, &dyn Fn(&str)),
-    force: bool,
+    (force, first): (bool, bool),
 ) -> Result<Round> {
-    let mut snapshot = super::first_look(ws, repo, git)?;
+    // The first round of an opening may take what the command has already
+    // seen (#1228); one that goes round again is there to observe again.
+    let mut snapshot = match first {
+        true => super::first_look(ws, repo, git)?,
+        false => observe(ws, repo, git)?,
+    };
     if !force {
         match stored(
             ws,

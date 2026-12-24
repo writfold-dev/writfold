@@ -35,7 +35,9 @@ pub const DEADLINE_MS: u64 = 8_000;
 pub fn work() -> std::time::Duration {
     let whole = deadline(DEADLINE_MS);
     let eighth = whole.checked_div(8);
-    eighth.and_then(|eighth| eighth.checked_mul(5)).unwrap_or(whole)
+    eighth
+        .and_then(|eighth| eighth.checked_mul(5))
+        .unwrap_or(whole)
 }
 
 /// The deadline: `WRITFOLD_HOOK_DEADLINE_MS`, else `default` ms.

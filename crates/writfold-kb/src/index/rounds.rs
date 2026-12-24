@@ -37,12 +37,14 @@ fn behind_by(opened: &Opened) -> Option<usize> {
     }
 }
 
-/// Run rounds until one opens the index, or none is left.
-pub(super) fn go_on(round: &dyn Fn() -> Result<Round>) -> Result<Opened> {
+/// Run rounds until one opens the index, or none is left. A round is
+/// told whether it is the first: only that one may take what the command
+/// has already seen of the KB (#1228), every later one observes again.
+pub(super) fn go_on(round: &dyn Fn(bool) -> Result<Round>) -> Result<Opened> {
     let guard = wait::work_left().is_some();
     let mut behind = None;
     for done in 1_usize.. {
-        match round() {
+        match round(done == 1) {
             Ok(Round::Done(opened)) => match behind_by(&opened).filter(|_| guard) {
                 Some(changed) => {
                     behind = Some((opened, changed, KeptBehind::Busy));
@@ -105,12 +107,14 @@ mod tests {
     #[test]
     fn a_command_answers_behind_after_three_rounds() -> Result<()> {
         let rounds = Cell::new(0_usize);
-        let lost = || {
+        let firsts = Cell::new(0_usize);
+        let lost = |first: bool| {
             rounds.set(rounds.get().saturating_add(1));
+            firsts.set(firsts.get().saturating_add(usize::from(first)));
             Ok(Round::Again(Some(opened(IndexState::Behind(4))?)))
         };
         assert_eq!(go_on(&lost)?.state, IndexState::Behind(4));
-        assert_eq!(rounds.get(), ATTEMPTS);
+        assert_eq!((rounds.get(), firsts.get()), (ATTEMPTS, 1));
         Ok(())
     }
 
@@ -121,7 +125,12 @@ mod tests {
     fn a_guard_hook_goes_on_until_the_index_is_up_to_date() -> Result<()> {
         let _hook = Whole::begin(Some(Duration::from_secs(3600)));
         let rounds = Cell::new(0_usize);
-        let round = || {
+        let round = |first: bool| {
+            assert_eq!(
+                first,
+                rounds.get() == 0,
+                "only the first round is the first"
+            );
             rounds.set(rounds.get().saturating_add(1));
             Ok(match rounds.get() {
                 1..=4 => Round::Again(Some(opened(IndexState::Behind(4))?)),
@@ -145,21 +154,21 @@ mod tests {
             Err(other) => Err(other),
             Ok(opened) => Err(KbError::Refused(format!("{:?}", opened.state))),
         };
-        let cut_short = || Err(KbError::Refused("git: deadline elapsed".into()));
+        let cut_short = |_first: bool| Err(KbError::Refused("git: deadline elapsed".into()));
         for (first, kept) in [
             (IndexState::Behind(3), KeptBehind::Busy),
             (IndexState::Behind(3), KeptBehind::Moving),
         ] {
             let _hook = Whole::begin(Some(Duration::from_millis(120)));
             let rounds = Cell::new(0_usize);
-            let round = || {
+            let round = |_first: bool| {
                 rounds.set(rounds.get().saturating_add(1));
                 match (rounds.get(), kept) {
                     (1, KeptBehind::Busy) => Ok(Round::Done(opened(first)?)),
                     (1, _) => Ok(Round::Again(Some(opened(first)?))),
                     _ => {
                         std::thread::sleep(Duration::from_millis(150));
-                        cut_short()
+                        cut_short(false)
                     }
                 }
             };

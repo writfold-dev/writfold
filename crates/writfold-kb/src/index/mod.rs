@@ -20,6 +20,7 @@ pub mod refs;
 mod rounds;
 pub mod schema;
 pub mod search;
+mod space;
 mod stat;
 pub mod sweep;
 pub mod verify;
@@ -223,6 +224,16 @@ pub fn ignored(repo: &Repo, git: &GitExecutable<'_>) -> Result<Vec<String>> {
 /// Build `inputs` into the file `target` (replaced if present), reading
 /// them one at a time.
 pub fn build_file(
+    target: &Path,
+    inputs: impl IntoIterator<Item = Input>,
+    snapshot: &Snapshot,
+) -> Result<()> {
+    let dir = target.parent().unwrap_or(Path::new("."));
+    space::sort_beside(dir);
+    space::named(build_into(target, inputs, snapshot), dir)
+}
+
+fn build_into(
     target: &Path,
     inputs: impl IntoIterator<Item = Input>,
     snapshot: &Snapshot,

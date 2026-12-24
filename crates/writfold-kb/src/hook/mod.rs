@@ -113,6 +113,7 @@ pub fn run(event: &str, input: &str, env: &HookEnv) -> HookOutput {
 /// end when the value is dropped.
 fn hooked(ws: &mut crate::workspace::Workspace, event: &str) -> crate::index::wait::Whole {
     ws.hook = true;
+    ws.look = crate::look::SharedLook::for_hook_event(event);
     crate::index::wait::Whole::begin(GUARDS.contains(&event).then(site::work))
 }
 
@@ -148,7 +149,6 @@ pub fn run_with(event: &str, input: &str, env: &HookEnv, posture: Posture) -> Ho
     // A hook has seconds: it builds no index and waits briefly (#1226,
     // #1270). What a guard rule could not read takes the rule's action.
     let _whole = hooked(&mut ws, event);
-    ws.look = crate::look::SharedLook::for_hook_event(event);
     // The event's session is the seat's ([`crate::seat`]); without a usable
     // one the seat keeps `$WRITFOLD_SESSION`.
     if let Some(id) = crate::seat::session_id(input.get("session_id").and_then(Value::as_str)) {
