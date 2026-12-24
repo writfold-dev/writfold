@@ -93,9 +93,10 @@ pub fn insert_file(tx: &Transaction<'_>, input: Input) -> rusqlite::Result<()> {
 
 /// Derive and insert the rows of one file that the keys and a record's
 /// facts are made from: its row of `files`, its claim and aliases, its
-/// sections and citations. Its references and its text are left out: a
-/// hook's view of the index covers neither ([`super::lens`], #1285), and
-/// they are what a large file costs.
+/// sections and citations. Its references and its text are left out,
+/// and its text is not scanned for mentions: a hook's view of the index
+/// covers neither ([`super::lens`], #1285), and they are what a large
+/// file costs.
 pub fn insert_structure(tx: &Transaction<'_>, input: Input) -> rusqlite::Result<()> {
     derive_file(tx, input, None)
 }
@@ -105,8 +106,12 @@ pub fn insert_structure(tx: &Transaction<'_>, input: Input) -> rusqlite::Result<
 fn derive_file(tx: &Transaction<'_>, input: Input, text: Option<bool>) -> rusqlite::Result<()> {
     let Input { path, kind, bytes } = input;
     let digest = digest(&bytes);
+    let parse = match text {
+        Some(_) => parse::parse,
+        None => parse::structure,
+    };
     let (size, parsed) = match &bytes {
-        Ok(bytes) => (bytes.len(), parse::parse(&path, kind, bytes)),
+        Ok(bytes) => (bytes.len(), parse(&path, kind, bytes)),
         Err(reason) => (0, Err(reason.clone())),
     };
     let (status, error, facts) = match parsed {
