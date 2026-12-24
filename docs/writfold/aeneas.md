@@ -355,7 +355,8 @@ must be one of them) and calibrates the semantic mutants in
 A mutant's build is `lake build Writfold` plus the translation modules it
 changed, not the default targets (`Audit` imports `Writfold`, so it cannot
 build under a killed mutant); the calculus's core mutants
-(`laws/core_mutants.py`) are a stage of their own after them.
+(`laws/core_mutants.py`) are a stage of their own before them: each takes
+seconds, so one that breaks more than it names stops the gate at once.
 
 **Import cones** (#361, #362, [RFC](../rfcs/2026-12-04-release-speed-2.md)).
 A ship-level claims run reuses a mutant's verdict while the files of its
