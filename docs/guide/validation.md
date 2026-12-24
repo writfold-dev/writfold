@@ -252,6 +252,24 @@ check trigram-index [equal] documents=48 entries=21930
 - While it runs, `kb index check` needs free space of about two and a half times the size of the index: about 1.9 times beside the index and 0.6 times in `/var/tmp` (or the directory named by `SQLITE_TMPDIR` or `TMPDIR`). `kb index verify` needs about 2.6 times: 2.0 beside the index and 0.6 in the temporary directory. When either place is full the command stops with `database or disk is full` and changes nothing.
 - `index rebuild` replaces the index. Deleting the file has the same effect; the next read rebuilds it.
 
+### The allocator of the musl build (#1211)
+
+The released `writfold` allocates with jemalloc 5.4.0 (the `tikv-jemallocator` crate) under C's own names, so SQLite's allocations and Rust's go to it. musl maps and unmaps as buffers come and go, and a cold `index rebuild` spent about a quarter of its CPU time in the kernel for it. Measured on 24 December 2026 on a loaded machine, release musl binaries, user plus system CPU, on generated KBs of 10, 66 and 215 MB:
+
+| | musl's malloc | jemalloc |
+|---|---|---|
+| cold `index rebuild`, 66 MB | 22.0 s | 17.3 s |
+| cold `index rebuild`, 66 MB, each file's trigrams once (#1235) | 16.7 s | 11.5 s |
+| `index verify`, 66 MB | 30.2 s | 22.8 s |
+| `hook pre-tool-use` | 0.96 ms | 1.00 ms |
+| `--version` | 0.52 ms | 0.67 ms |
+| peak memory of one `find`, 66 MB | 9 MB | 12 MB |
+| peak memory of `index verify`, 66 MB | 107 MB | 149 MB |
+
+The price is memory: jemalloc keeps what is freed until the process ends. Settings that give it back at once lose most of the gain (a rebuild 10% faster, not 23%), so the build keeps the thread cache and takes only the one-arena, small-cache profile of `.cargo/config.toml`. jemalloc reads `MALLOC_CONF` from the environment and `/etc/malloc.conf`, so either changes these settings for a run.
+
+`scripts/release build` refuses a `writfold` that does not report jemalloc's settings when `MALLOC_CONF=stats_print:true` asks. Everything C allocates reaches it: musl's `malloc`, `free`, `calloc`, `realloc` and `posix_memalign` are not linked, and what musl hands to a caller (`strdup`, `getline`, `realpath`, `scandir`) is allocated through those names. musl keeps a private allocator for objects only it frees. `writfold-agent` and `writfold-crawl` keep musl's.
+
 ## Gate evidence: `gate status` and `gate verify`
 
 `gate status` recomputes every gate's standing from definitions, receipts and the present bytes. Nothing is stored, so there is nothing to refresh:

@@ -405,6 +405,16 @@ def checksum(out: Path, name: str) -> str:
     return digest
 
 
+def runs_jemalloc(binary: Path) -> None:
+    """`writfold` allocates with jemalloc (#1211), with the settings of .cargo/config.toml.
+    Its report at exit, asked for in the environment, is printed only when jemalloc's own
+    `malloc` served the process."""
+    result = subprocess.run([str(binary), "--version"], env={**os.environ, "MALLOC_CONF": "stats_print:true"},
+                            text=True, check=False, capture_output=True)
+    if result.returncode != 0 or "jemalloc statistics" not in result.stderr or "opt.narenas: 1\n" not in result.stderr:
+        raise SystemExit(f"release: {binary.name} does not allocate with jemalloc")
+
+
 def build(commit: str) -> Path:
     full = sh("git", "rev-parse", commit)
     out = OUT / full[:12]
@@ -442,6 +452,7 @@ def build(commit: str) -> Path:
     if not want:
         raise SystemExit("release: Cargo.toml names no version")
     shown = smoke(binary, want.group(1), ["kb", "--help"], ["kb", "plan", "--help"])
+    runs_jemalloc(binary)
     crawl = smoke(out / CRAWL_ASSET, want.group(1), ["run", "--help"])
     agent = smoke(out / AGENT_ASSET, want.group(1), ["--help"])
     say(f"built {binary} ({digests[ASSET][:12]}), {out / CRAWL_ASSET} ({digests[CRAWL_ASSET][:12]}) and "

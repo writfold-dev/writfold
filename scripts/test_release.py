@@ -825,6 +825,18 @@ class Assets(unittest.TestCase):
             self.release.smoke(path, "9.9.9")
         self.assertIn("--version", str(why.exception))
 
+    def test_a_binary_that_does_not_report_jemalloc_is_refused(self):
+        path = self.dir / "fake"
+        report = "#!/bin/sh\n[ \"$MALLOC_CONF\" = stats_print:true ] && printf '___ Begin jemalloc statistics ___\\n  opt.narenas: %s\\n' {} >&2\nexit 0\n"
+        path.write_text(report.replace("{}", "1"))
+        path.chmod(0o755)
+        self.release.runs_jemalloc(path)
+        for other in ("#!/bin/sh\nexit 0\n", report.replace("{}", "128")):
+            path.write_text(other)
+            with self.assertRaises(SystemExit) as why:
+                self.release.runs_jemalloc(path)
+            self.assertIn("jemalloc", str(why.exception))
+
     def test_cut_counts_a_build_done_only_with_the_extra_binaries_too(self):
         cut = engine(self.dir, extras=("writfold-y",))
         out = cut.build_dir(cut.head())

@@ -2,6 +2,12 @@
 
 mod measure;
 
+// Linked for what it defines, C's `malloc`, `free`, `calloc`, `realloc` and
+// `posix_memalign` (#1211); nothing here names an item of it. The released
+// binary is checked for it by `scripts/release build`.
+#[cfg(target_env = "musl")]
+use tikv_jemallocator as _;
+
 use std::{
     env,
     ffi::OsStr,
