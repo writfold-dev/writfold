@@ -215,8 +215,9 @@ index for that rowid. So:
 - a word left behind names a rowid that `names` no longer holds. `find`
   reads `names` for every candidate, and a candidate without a row there
   is damage (`SQLITE_CORRUPT`, which rebuilds), not a missing row of the
-  answer; `index verify` finds it as an entry of a document a rebuild does
-  not have.
+  answer; when the rowid has been given to another file since, the word
+  only makes that file a candidate once too often, which `holds` rejects.
+  `index verify` finds either as an entry a rebuild does not have.
 
 **Memory.** `grams` keeps one bit for each of the 2^24 byte triples, 2 MiB
 for each thread that builds, cleared after each file by the list of the
