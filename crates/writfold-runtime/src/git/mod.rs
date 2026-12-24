@@ -48,7 +48,7 @@ pub use gate::{
 };
 pub use kb::{
     KbCommit, KbDirty, KbRepository, KbStatus, kb_batch_check, kb_commit, kb_config, kb_diff_tree,
-    kb_log, kb_ls_files, kb_ls_ignored, kb_ls_tracked, kb_status,
+    kb_log, kb_ls_files, kb_ls_ignored, kb_ls_tracked, kb_status, statuses_run,
 };
 pub use kb_history::{KbMessage, KbWalk, kb_history};
 pub use kb_reach::{kb_beyond, kb_unreached};

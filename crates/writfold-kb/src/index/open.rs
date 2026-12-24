@@ -52,8 +52,8 @@ pub fn open_probed(
     };
     let place = Place::of(repo)?;
     let mut behind = None;
-    for _ in 0..ATTEMPTS {
-        match attempt(ws, repo, git, (&place, probe), force)? {
+    for round in 0..ATTEMPTS {
+        match attempt(ws, repo, git, (&place, probe), (force, round == 0))? {
             Round::Done(opened) => return Ok(*opened),
             Round::Again(stored) => behind = stored.or(behind),
         }
@@ -225,9 +225,14 @@ fn attempt(
     repo: &Repo,
     git: &GitExecutable<'_>,
     (place, probe): (&Place, &dyn Fn(&str)),
-    force: bool,
+    (force, first): (bool, bool),
 ) -> Result<Round> {
-    let mut snapshot = observe(ws, repo, git)?;
+    // The first round of an opening may take what the command has already
+    // seen (#1228); one that goes round again is there to observe again.
+    let mut snapshot = match first {
+        true => super::first_look(ws, repo, git)?,
+        false => observe(ws, repo, git)?,
+    };
     if !force {
         match stored(
             ws,

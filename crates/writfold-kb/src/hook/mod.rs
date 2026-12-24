@@ -113,6 +113,7 @@ pub fn run(event: &str, input: &str, env: &HookEnv) -> HookOutput {
 /// dropped.
 fn hooked(ws: &mut crate::workspace::Workspace, event: &str) -> crate::index::wait::Whole {
     ws.hook = true;
+    ws.look = crate::look::SharedLook::for_hook_event(event);
     crate::index::wait::Whole::begin(GUARDS.contains(&event))
 }
 
@@ -168,14 +169,7 @@ pub fn run_with(event: &str, input: &str, env: &HookEnv, posture: Posture) -> Ho
     let result = match event {
         "session-start" => {
             let source = input.get("source").and_then(Value::as_str);
-            // The session's mark for `delta --since-mark`; best effort.
-            if let Some(session) = input.get("session_id").and_then(Value::as_str) {
-                #[expect(
-                    clippy::let_underscore_must_use,
-                    reason = "best effort; must not block start"
-                )]
-                let _ = crate::delta::session_mark(&ws, session, now);
-            }
+            session_mark(&ws, &input, now);
             crate::guard::ledger::cut_at_start(&ws, &input, now, source);
             let line = selftest_start::check(&ws, &input, &cwd, &selftest_start::binary());
             selftest_start::with_line(start::session_start(&ws, &cwd, now, source), line)
@@ -203,6 +197,17 @@ pub fn run_with(event: &str, input: &str, env: &HookEnv, posture: Posture) -> Ho
         _ => record(event, &ws, &input, &cwd, now),
     };
     result.unwrap_or_else(quiet)
+}
+
+/// The session's mark for `delta --since-mark`; best effort.
+fn session_mark(ws: &Workspace, input: &Map<String, Value>, now: i64) {
+    if let Some(session) = input.get("session_id").and_then(Value::as_str) {
+        #[expect(
+            clippy::let_underscore_must_use,
+            reason = "best effort; must not block start"
+        )]
+        let _ = crate::delta::session_mark(ws, session, now);
+    }
 }
 
 /// `post-tool-use`: the call's mark and ledger line, the delivery
@@ -289,7 +294,7 @@ fn verb(
         probe: crate::write::no_probe,
         contain: Default::default(),
     };
-    let output = crate::run_hook(&request)?;
+    let output = crate::run_hook(&request, &ws.look)?;
     Ok(matches!(output.exit, 0 | 2).then_some(output.text))
 }
 

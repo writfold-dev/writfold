@@ -9,7 +9,7 @@
 use super::def::{Definition, Origin};
 use super::receipt::{self, Receipt};
 use super::statement;
-use super::subject::{Snapshot, Subject, snapshot};
+use super::subject::{Snapshot, Subject, snapshot_held};
 use crate::emit::{More, Row};
 use crate::error::{KbError, Result};
 use crate::session::Session;
@@ -222,7 +222,7 @@ pub fn judge_plain<'a>(
         .map(Definition::patterns)
         .collect();
     let wanted = |p: &str| patterns.iter().any(|scope| in_scope(scope, p));
-    let mut snapshot = snapshot(git, subject, &wanted)?;
+    let mut snapshot = snapshot_held(&session.ws.look, git, subject, &wanted)?;
     let scopes =
         (definitions.iter().chain(&later)).flat_map(|d| d.scope.iter().map(String::as_str));
     snapshot.attach(git, session.ws, scopes);
