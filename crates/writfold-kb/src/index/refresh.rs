@@ -150,8 +150,56 @@ pub fn refresh_also(
     if old.pin.digest == now.pin.digest && also.is_empty() {
         return Ok(Outcome::Current);
     }
-    let Some(mut paths) = changed(repo, git, &old, now)? else {
+    // Before the lock, so that it is held for the write alone.
+    let Some(read) = to_read((repo, git), &old, now, also)? else {
         return Ok(Outcome::Rebuild);
+    };
+    probe("stored");
+    // The commit waits for readers to leave and keeps new ones out meanwhile.
+    write_waits(conn)?;
+    let tx = match conn.transaction_with_behavior(TransactionBehavior::Immediate) {
+        Ok(tx) => tx,
+        Err(error) if is_busy(&error) => return Ok(Outcome::Behind(old.pin, read.0.len())),
+        Err(error) => return Err(error.into()),
+    };
+    // Another process may have refreshed while this one waited for the
+    // lock. When the index is at the snapshot, there is nothing to do.
+    // When it is at a third pin, the files to read are those that differ
+    // from that one: a file the other process derived and that was put
+    // back since is in neither set computed before (#1332).
+    let Some(inside) = stored(&tx)? else {
+        return Ok(Outcome::Rebuild);
+    };
+    if also.is_empty() && inside.pin.digest == now.pin.digest {
+        return Ok(Outcome::Current);
+    }
+    let (old, (paths, members)) = if inside.pin.digest == old.pin.digest {
+        (old, read)
+    } else {
+        match to_read((repo, git), &inside, now, also)? {
+            Some(read) => (inside, read),
+            None => return Ok(Outcome::Rebuild),
+        }
+    };
+    // The changed pages stay in memory until the commit, so that readers
+    // are not shut out while this derives.
+    let cache: i64 = tx.query_row("PRAGMA cache_size", [], |r| r.get(0))?;
+    tx.pragma_update(None, "cache_size", -WRITE_CACHE_KIB)?;
+    let outcome = write(tx, (ws, repo, git), (&old, now), (&paths, &members), probe);
+    conn.pragma_update(None, "cache_size", cache)?;
+    outcome
+}
+
+/// The paths a refresh from `old` to `now` reads, with `also`, and the
+/// members of the KB; `None` when Git cannot compare the two.
+fn to_read(
+    (repo, git): (&Repo, &GitExecutable<'_>),
+    old: &Stored,
+    now: &Snapshot,
+    also: &BTreeSet<String>,
+) -> Result<Option<(BTreeSet<String>, BTreeSet<String>)>> {
+    let Some(mut paths) = changed(repo, git, old, now)? else {
+        return Ok(None);
     };
     paths.extend(also.iter().cloned());
     // Membership is decided by Git, exactly as a rebuild decides it.
@@ -160,24 +208,7 @@ pub fn refresh_also(
     } else {
         listed(repo, git)?.into_iter().collect()
     };
-    // The commit waits for readers to leave and keeps new ones out meanwhile.
-    write_waits(conn)?;
-    let tx = match conn.transaction_with_behavior(TransactionBehavior::Immediate) {
-        Ok(tx) => tx,
-        Err(error) if is_busy(&error) => return Ok(Outcome::Behind(old.pin, paths.len())),
-        Err(error) => return Err(error.into()),
-    };
-    // Another process may have refreshed while this one waited.
-    if also.is_empty() && stored(&tx)?.is_some_and(|s| s.pin.digest == now.pin.digest) {
-        return Ok(Outcome::Current);
-    }
-    // The changed pages stay in memory until the commit, so that readers
-    // are not shut out while this derives.
-    let cache: i64 = tx.query_row("PRAGMA cache_size", [], |r| r.get(0))?;
-    tx.pragma_update(None, "cache_size", -WRITE_CACHE_KIB)?;
-    let outcome = write(tx, (ws, repo, git), (&old, now), (&paths, &members), probe);
-    conn.pragma_update(None, "cache_size", cache)?;
-    outcome
+    Ok(Some((paths, members)))
 }
 
 /// The write of a refresh, in the transaction `tx`: derive the changed
