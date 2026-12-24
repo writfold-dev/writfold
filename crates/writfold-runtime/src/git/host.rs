@@ -8,10 +8,15 @@
 //! runs only in a Git directory that was there then, known by its identity
 //! and not by its path, or in a linked worktree of one. Anything else is no
 //! repository. Outside every fenced place nothing changes.
+//!
+//! A command the operator let out of the sandbox is theirs, so a repository
+//! it makes is trusted when it ends ([`outside`]).
+mod programs;
+mod record;
+pub use programs::{configured, names_a_program};
+
 use std::collections::{BTreeMap, BTreeSet};
-use std::ffi::OsString;
 use std::io;
-use std::os::unix::ffi::{OsStrExt as _, OsStringExt as _};
 use std::os::unix::fs::MetadataExt as _;
 use std::path::{Path, PathBuf};
 use std::process::Command;
@@ -19,21 +24,58 @@ use std::sync::{Mutex, MutexGuard, PoisonError};
 
 /// Why the host runs no Git in a repository a contained command could have
 /// made.
-pub const MADE_SINCE: &str = "its Git directory was not there before a command could write there";
+pub const MADE_SINCE: &str =
+    "a contained command of this session made its repository, or could have";
 
-/// A Git directory's identity: its device and inode.
-type Identity = (u64, u64);
+/// A Git directory's identity: its device, inode and birth time. An inode
+/// is used again after a removal; the birth time then differs.
+type Identity = (u64, u64, u128);
 
+/// A fenced place.
+#[derive(Clone, Default, PartialEq, Debug)]
+struct Place {
+    /// The Git directories the host runs Git in there.
+    kept: BTreeSet<Identity>,
+    /// Whether contained commands keep a `.git` here read-only, so that one
+    /// found here may be trusted.
+    protected: bool,
+}
+
+#[derive(Default)]
 struct Fences {
-    /// Each fenced place with the Git directories that were there.
-    places: BTreeMap<PathBuf, BTreeSet<Identity>>,
+    places: BTreeMap<PathBuf, Place>,
     /// Where this is kept, so a resumed session does not look again.
     record: Option<PathBuf>,
+    /// Git directories seen and not trusted: they never become so.
+    seen: BTreeSet<Identity>,
+    /// Places of a session that ran before there was a record.
+    unrecorded: BTreeSet<PathBuf>,
+    /// The places contained commands that run now can write.
+    writing: BTreeMap<u64, Vec<PathBuf>>,
+    /// The commands outside the sandbox that run now.
+    outside: BTreeMap<u64, Began>,
+    next: u64,
+}
+
+/// What was so when a command outside the sandbox began.
+#[derive(Default)]
+struct Began {
+    /// The places fenced then: only in one of them can anything be new.
+    places: BTreeSet<PathBuf>,
+    /// Every Git directory in a fenced place.
+    there: BTreeSet<Identity>,
+    /// The places a contained command could write while it ran.
+    touched: Vec<PathBuf>,
 }
 
 static FENCES: Mutex<Fences> = Mutex::new(Fences {
     places: BTreeMap::new(),
     record: None,
+    seen: BTreeSet::new(),
+    unrecorded: BTreeSet::new(),
+    writing: BTreeMap::new(),
+    outside: BTreeMap::new(),
+    next: 0,
 });
 
 fn fences() -> MutexGuard<'static, Fences> {
@@ -80,16 +122,18 @@ fn discover(dir: &Path) -> Option<Found> {
 }
 
 fn identity(dir: &Path) -> Option<Identity> {
-    std::fs::metadata(dir)
-        .ok()
-        .map(|meta| (meta.dev(), meta.ino()))
+    let meta = std::fs::metadata(dir).ok()?;
+    let born =
+        (meta.created().ok()).and_then(|born| born.duration_since(std::time::UNIX_EPOCH).ok());
+    Some((
+        meta.dev(),
+        meta.ino(),
+        born.map_or(0, |born| born.as_nanos()),
+    ))
 }
 
-/// The Git directories a repository found from `place` consists of.
-fn present(place: &Path) -> BTreeSet<Identity> {
-    let Some(found) = discover(place) else {
-        return BTreeSet::new();
-    };
+/// The Git directories a repository consists of.
+fn directories(found: Found) -> impl Iterator<Item = Identity> {
     let shared = std::fs::read_to_string(found.git_dir.join("commondir"))
         .ok()
         .map(|named| found.git_dir.join(named.trim()));
@@ -97,7 +141,11 @@ fn present(place: &Path) -> BTreeSet<Identity> {
         .into_iter()
         .flatten()
         .filter_map(|dir| identity(&dir))
-        .collect()
+}
+
+/// The Git directories of the repository found from `place`.
+fn present(place: &Path) -> BTreeSet<Identity> {
+    discover(place).into_iter().flat_map(directories).collect()
 }
 
 impl Fences {
@@ -106,7 +154,7 @@ impl Fences {
     }
 
     fn kept(&self, dir: &Path) -> bool {
-        identity(dir).is_some_and(|one| self.places.values().any(|kept| kept.contains(&one)))
+        identity(dir).is_some_and(|one| self.places.values().any(|place| place.kept.contains(&one)))
     }
 
     /// Whether Git may run in `git_dir` for `work_tree`.
@@ -136,62 +184,112 @@ impl Fences {
         })
     }
 
-    /// One line a place: its path and each identity, NUL between.
-    fn written(&self) -> Vec<u8> {
-        let mut out = Vec::new();
-        for (place, kept) in &self.places {
-            out.extend_from_slice(place.as_os_str().as_bytes());
-            for (device, inode) in kept {
-                out.extend_from_slice(format!("\0{device}:{inode}").as_bytes());
-            }
-            out.extend_from_slice(b"\0\n\0");
-        }
-        out
-    }
-
     fn keep(&self) -> io::Result<()> {
-        let Some(record) = &self.record else {
-            return Ok(());
-        };
-        if let Some(folder) = record.parent() {
-            std::fs::create_dir_all(folder)?;
+        match &self.record {
+            Some(record) => record::write(record, &self.places),
+            None => Ok(()),
         }
-        let next = record.with_extension("next");
-        std::fs::write(&next, self.written())?;
-        std::fs::rename(next, record)
     }
 
-    /// Fence `place` with `kept`; a place fenced before keeps only what
-    /// both say, so nothing is ever trusted later that was not at first.
-    fn narrow(&mut self, place: PathBuf, kept: BTreeSet<Identity>) {
-        match self.places.get_mut(&place) {
-            Some(before) => before.retain(|one| kept.contains(one)),
-            None => drop(self.places.insert(place, kept)),
+    /// Fence `place`; a place fenced before keeps only what both say, so
+    /// nothing is ever trusted later that was not at first.
+    fn narrow(&mut self, path: PathBuf, place: Place) {
+        match self.places.get_mut(&path) {
+            Some(before) => {
+                before.kept.retain(|one| place.kept.contains(one));
+                before.protected &= place.protected;
+            }
+            None => drop(self.places.insert(path, place)),
+        }
+    }
+
+    /// Why Git is not run for a repository under `path`.
+    fn why(&self, path: &Path) -> &'static str {
+        if self.unrecorded.iter().any(|place| path.starts_with(place)) {
+            "this session began before this version and kept no record of its repository"
+        } else if (self.places.iter()).any(|(at, place)| !place.protected && path.starts_with(at)) {
+            "approved commands may write its Git directory"
+        } else {
+            MADE_SINCE
+        }
+    }
+
+    /// Trust what a command outside the sandbox made: a `.git` that is in a
+    /// protected place now and was nowhere when it began, where no contained
+    /// command could write meanwhile.
+    fn adopt(&mut self, began: &Began) {
+        let touched = |at: &Path| began.touched.iter().any(|place| at.starts_with(place));
+        let mut found = Vec::new();
+        for (at, place) in &self.places {
+            if !place.protected || !began.places.contains(at) || touched(at) {
+                continue;
+            }
+            let made = discover(at).filter(|found| found.work_tree.is_some());
+            let new: Vec<Identity> = (made.into_iter().flat_map(directories))
+                .filter(|one| !began.there.contains(one) && !self.seen.contains(one))
+                .collect();
+            found.push((at.clone(), new));
+        }
+        for (at, new) in found {
+            if let Some(place) = self.places.get_mut(&at) {
+                place.kept.extend(new);
+            }
         }
     }
 }
 
-fn read(record: &Path) -> io::Result<Option<BTreeMap<PathBuf, BTreeSet<Identity>>>> {
-    let bytes = match std::fs::read(record) {
-        Ok(bytes) => bytes,
-        Err(why) if why.kind() == io::ErrorKind::NotFound => return Ok(None),
-        Err(why) => return Err(why),
-    };
-    let mut places = BTreeMap::new();
-    let mut fields = bytes.split(|byte| *byte == 0);
-    while let Some(path) = fields.next().filter(|path| !path.is_empty()) {
-        let kept = fields
-            .by_ref()
-            .take_while(|field| *field != b"\n")
-            .filter_map(|field| {
-                let (device, inode) = std::str::from_utf8(field).ok()?.split_once(':')?;
-                Some((device.parse().ok()?, inode.parse().ok()?))
-            })
-            .collect();
-        let path = PathBuf::from(OsString::from_vec(path.to_vec()));
-        places.insert(path, kept);
+/// A contained command that can write some places, while it runs.
+#[must_use = "it stands for the command while it is held"]
+pub struct Writing(u64);
+
+/// Say that a contained command that can write `places` is about to run.
+pub fn writing(places: &[PathBuf]) -> Writing {
+    let places: Vec<PathBuf> = (places.iter())
+        .filter_map(|place| std::fs::canonicalize(place).ok())
+        .collect();
+    let mut fences = fences();
+    for began in fences.outside.values_mut() {
+        began.touched.extend(places.iter().cloned());
     }
-    Ok(Some(places))
+    let number = fences.next;
+    fences.next = number.wrapping_add(1);
+    fences.writing.insert(number, places);
+    Writing(number)
+}
+
+impl Drop for Writing {
+    fn drop(&mut self) {
+        fences().writing.remove(&self.0);
+    }
+}
+
+/// A command outside the sandbox, while it runs.
+#[must_use = "what the command made is trusted when this is dropped"]
+pub struct Outside(u64);
+
+/// Say that a command the operator let out of the sandbox is about to run.
+pub fn outside() -> Outside {
+    let mut fences = fences();
+    let began = Began {
+        places: fences.places.keys().cloned().collect(),
+        there: fences.places.keys().flat_map(|at| present(at)).collect(),
+        touched: fences.writing.values().flatten().cloned().collect(),
+    };
+    let number = fences.next;
+    fences.next = number.wrapping_add(1);
+    fences.outside.insert(number, began);
+    Outside(number)
+}
+
+impl Drop for Outside {
+    fn drop(&mut self) {
+        let mut fences = fences();
+        if let Some(began) = fences.outside.remove(&self.0) {
+            fences.adopt(&began);
+            // As in `fence`: a record not written is looked at again.
+            drop(fences.keep());
+        }
+    }
 }
 
 /// Fence the places of a session and keep them in `record`. `roots` are its
@@ -199,12 +297,12 @@ fn read(record: &Path) -> io::Result<Option<BTreeMap<PathBuf, BTreeSet<Identity>
 /// says, and nothing without one.
 pub fn open(record: Option<&Path>, roots: &[&Path], earlier: bool) -> io::Result<()> {
     let saved = match record {
-        Some(record) => read(record)?,
+        Some(record) => record::read(record)?,
         None => None,
     };
     let mut fences = fences();
-    for (place, kept) in saved.iter().flatten() {
-        fences.narrow(place.clone(), kept.clone());
+    for (path, place) in saved.iter().flatten() {
+        fences.narrow(path.clone(), place.clone());
     }
     for root in roots {
         let root = std::fs::canonicalize(root)?;
@@ -212,20 +310,25 @@ pub fn open(record: Option<&Path>, roots: &[&Path], earlier: bool) -> io::Result
         match &saved {
             Some(saved) => {
                 let then = saved.get(&root);
-                kept.retain(|one| then.is_some_and(|then| then.contains(one)));
+                kept.retain(|one| then.is_some_and(|then| then.kept.contains(one)));
             }
-            None if earlier => kept.clear(),
+            None if earlier => {
+                kept.clear();
+                fences.unrecorded.insert(root.clone());
+            }
             None => {}
         }
-        fences.narrow(root, kept);
+        let protected = true;
+        fences.narrow(root, Place { kept, protected });
     }
     fences.record = record.map(Path::to_owned);
     fences.keep()
 }
 
 /// A contained command is about to be able to write `place`. When that is
-/// the first such time, `trust` keeps the repository that is there now.
-pub fn fence(place: &Path, trust: bool) {
+/// the first such time, a `protected` place keeps the repository that is
+/// there now.
+pub fn fence(place: &Path, protected: bool) {
     let Ok(place) = std::fs::canonicalize(place) else {
         return;
     };
@@ -233,12 +336,12 @@ pub fn fence(place: &Path, trust: bool) {
     if fences.places.contains_key(&place) {
         return;
     }
-    let kept = if trust {
+    let kept = if protected {
         present(&place)
     } else {
         BTreeSet::new()
     };
-    fences.places.insert(place, kept);
+    fences.places.insert(place, Place { kept, protected });
     // A record that could not be written leaves a resumed session to look
     // at this place again; the call that fences it is not refused for that.
     drop(fences.keep());
@@ -259,14 +362,45 @@ pub(super) fn allows(git_dir: &Path, work_tree: Option<&Path>) -> bool {
 pub fn refused(dir: &Path) -> Option<String> {
     let dir = std::fs::canonicalize(dir).ok()?;
     let found = discover(&dir)?;
-    let trusted = allows(&found.git_dir, found.work_tree.as_deref());
-    let at = found.work_tree.unwrap_or(found.git_dir);
-    (!trusted).then(|| {
-        format!(
-            "no Git repository for Writfold in {}: {MADE_SINCE}; next: if you made it, start a new writfold there",
-            at.display()
-        )
-    })
+    if allows(&found.git_dir, found.work_tree.as_deref()) {
+        return None;
+    }
+    let at = (found.work_tree.as_deref().unwrap_or(&found.git_dir)).to_owned();
+    let mut fences = fences();
+    // Seen and not trusted: a command outside does not make it new.
+    if fences.outside.is_empty() {
+        fences.seen.extend(directories(found));
+    }
+    Some(format!(
+        "Writfold runs no Git in {}: {}; next: to have it used, start a new writfold there (/new is not enough)",
+        at.display(),
+        fences.why(&at)
+    ))
+}
+
+/// Whether a command that reads the work tree of `dir`, as a status does,
+/// runs no program from it. Only asked in a fenced place: elsewhere nothing
+/// a session writes is read.
+pub fn reads_safely(dir: &Path) -> bool {
+    let real = std::fs::canonicalize(dir).unwrap_or_else(|_| dir.to_owned());
+    if !fences().covers(&real) {
+        return true;
+    }
+    let top = discover(&real).and_then(|found| found.work_tree);
+    let listed = command(dir).ok().and_then(|mut git| {
+        git.args(["config", "--list", "--show-origin", "-z"])
+            .output()
+            .ok()
+    });
+    let (Some(top), Some(listed)) = (top, listed.filter(|out| out.status.success())) else {
+        return false;
+    };
+    let fields: Vec<String> = (listed.stdout.split(|byte| *byte == 0))
+        .filter(|field| !field.is_empty())
+        .map(|field| String::from_utf8_lossy(field).into_owned())
+        .collect();
+    let search = std::env::var_os("PATH").unwrap_or_default();
+    configured(&top, &fields, &search).is_ok()
 }
 
 /// `git` in `dir`, for the host; [`aim`]ed.

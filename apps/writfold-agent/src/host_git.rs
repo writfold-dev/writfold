@@ -3,6 +3,7 @@
 //! configuration.
 use std::path::{Path, PathBuf};
 use writfold_runtime::contain::sandbox::{self, Folders, Spec, Tools};
+use writfold_runtime::git::host;
 use writfold_runtime::testdir::Dir;
 
 type TestResult = Result<(), String>;
@@ -50,7 +51,7 @@ fn place(name: &str) -> Result<Place, String> {
 /// What a session does before anything of it runs.
 fn session(place: &Place, cwd: &Path, earlier: bool) -> TestResult {
     let record = place.kb.join(".git/writfold/host-git/s");
-    writfold_runtime::git::host::open(Some(&record), &[&place.kb, cwd], earlier).map_err(text)
+    host::open(Some(&record), &[&place.kb, cwd], earlier).map_err(text)
 }
 
 /// Run `script` with no sandbox: what an earlier part of a session left.
@@ -71,6 +72,7 @@ fn contained_unfenced(place: &Place, script: &str) -> TestResult {
 fn contained(place: &Place, script: &str) -> TestResult {
     let argv = ["sh".to_owned(), "-ec".to_owned(), script.to_owned()];
     let (more, tools) = (Folders::default(), Tools::default());
+    let _writing = host::writing(std::slice::from_ref(&place.tree));
     let done = sandbox::command(&Spec {
         tree: &place.tree,
         kb: &place.kb,
@@ -186,8 +188,8 @@ fn a_repository_made_in_the_session_runs_nothing_on_the_host() -> TestResult {
     contained(&place, &planted(&place.mark))?;
     assert!(!place.mark.exists(), "the sandbox saw the marker's folder");
     none_ran(&place)?;
-    let why = writfold_runtime::git::host::refused(&place.tree).unwrap_or_default();
-    assert!(why.contains("was not there before"), "{why}");
+    let why = host::refused(&place.tree).unwrap_or_default();
+    assert!(why.contains("made its repository"), "{why}");
     // A resumed session and another one in this process trust no more.
     session(&place, &place.tree, true)?;
     none_ran(&place)?;
@@ -260,14 +262,14 @@ fn a_repository_that_was_there_is_used_as_before() -> TestResult {
     session(&place, &place.tree, false)?;
     contained(&place, "printf 'b\\n' > f")?;
     session(&place, &place.tree, true)?;
-    assert_eq!(writfold_runtime::git::host::refused(&place.tree), None);
+    assert_eq!(host::refused(&place.tree), None);
     assert!(crate::start::branch(&place.tree).is_some());
     assert_eq!(crate::look::diff(&place.tree)?.name, "diff");
     // A worktree the host makes of it is its own, and is used too.
     let trees = crate::trees::Trees::new(&place.tree, &place.kb.join(".git"), "s");
     trees.grow(writfold_harness::id::AgentId(1), 1);
     let child = trees.root(writfold_harness::id::AgentId(1), &place.tree)?;
-    writfold_runtime::git::host::fence(&child, true);
+    host::fence(&child, true);
     assert_ne!(child, place.tree);
     assert!(crate::start::head(&child).0.is_some());
     Ok(())
@@ -281,7 +283,77 @@ fn a_repository_in_an_approved_write_folder_is_not_used() -> TestResult {
     let other = place.tree.with_file_name("other");
     std::fs::create_dir(&other).map_err(text)?;
     plain(&other, &["init", "-q"])?;
-    writfold_runtime::git::host::fence(&other, false);
-    assert!(writfold_runtime::git::host::refused(&other).is_some());
+    host::fence(&other, false);
+    assert!(host::refused(&other).is_some());
+    Ok(())
+}
+
+/// What an outside run makes is not trusted while a contained command could
+/// write the same place, nor where the sandbox leaves `.git` writable.
+#[test]
+fn an_overlap_or_an_unprotected_place_is_not_adopted() -> TestResult {
+    let during = place("overlap")?;
+    session(&during, &during.tree, false)?;
+    let outside = host::outside();
+    let writing = host::writing(std::slice::from_ref(&during.tree));
+    plain(&during.tree, &["init", "-q"])?;
+    drop((writing, outside));
+    assert!(host::refused(&during.tree).is_some());
+
+    let held = place("held")?;
+    session(&held, &held.tree, false)?;
+    let writing = host::writing(std::slice::from_ref(&held.tree));
+    let outside = host::outside();
+    drop(writing);
+    plain(&held.tree, &["init", "-q"])?;
+    drop(outside);
+    assert!(host::refused(&held.tree).is_some());
+
+    let approved = place("unprotected")?;
+    host::fence(&approved.tree, false);
+    let outside = host::outside();
+    plain(&approved.tree, &["init", "-q"])?;
+    drop(outside);
+    let why = host::refused(&approved.tree).ok_or("trusted")?;
+    assert!(why.contains("approved commands may write"), "{why}");
+    Ok(())
+}
+
+#[test]
+fn a_session_with_no_record_is_told_why() -> TestResult {
+    let place = place("old")?;
+    plain(&place.tree, &["init", "-q"])?;
+    session(&place, &place.tree, true)?;
+    let why = host::refused(&place.tree).ok_or("trusted")?;
+    assert!(why.contains("kept no record"), "{why}");
+    Ok(())
+}
+
+/// The status line and `read`'s pin run no program from the work tree, even
+/// in a repository that was there.
+#[test]
+fn a_filter_in_the_tree_is_not_run_by_a_status() -> TestResult {
+    use std::os::unix::fs::PermissionsExt as _;
+    let place = place("intree")?;
+    let script = place.tree.join("clean.sh");
+    let body = format!(
+        "#!/bin/sh\n/usr/bin/touch {}\n/bin/cat\n",
+        place.mark.display()
+    );
+    std::fs::write(&script, body).map_err(text)?;
+    std::fs::set_permissions(&script, std::fs::Permissions::from_mode(0o755)).map_err(text)?;
+    plain(&place.tree, &["init", "-q"])?;
+    std::fs::write(place.tree.join("f"), "a\n").map_err(text)?;
+    plain(&place.tree, &["add", "f"])?;
+    plain(&place.tree, &["commit", "-q", "-m", "one"])?;
+    plain(&place.tree, &["config", "filter.x.clean", "./clean.sh"])?;
+    std::fs::write(place.tree.join(".gitattributes"), "f filter=x\n").map_err(text)?;
+    std::fs::write(place.tree.join("f"), "b\n").map_err(text)?;
+    session(&place, &place.tree, false)?;
+    assert!(!host::reads_safely(&place.tree));
+    assert!(!ran(&place, || drop(crate::tools::pinned_at(
+        &place.tree,
+        "f"
+    ))));
     Ok(())
 }
