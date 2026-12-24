@@ -24,8 +24,12 @@ PAL = {
     'dim': '#918D84', 'f': '#66625B', 'ac': '#D97757', 'am': '#E8B98A',
     'ok': '#5DBB74', 'err': '#FF6B80', 'warn': '#E5B454', 'ho': '#A9B4F4',
     'add': '#C9EFD2', 'del': '#FFD3D4',
+    'on': '#FAF8F2',  # text on a row with a fill
     'code': '#7CC4D0', 'h1': '#6E5440', 'h2': '#A07653', 'h3': '#C99A6E',
 }
+# A light terminal: the harness paints the same tones and fills, and leaves the ground and the plain
+# text to the terminal (palette.md, "Themes"). Only those change here.
+LIGHT = {'bg': '#FDFBF6', 'line': '#D8D3C7', 'fg': '#1D2320', 'hi': '#1D2320'}
 FILL = {'u': '#302E2A', 'sel': '#302E2A', 'add': '#1E3B28', 'del': '#4B2328', 'leaf': '#262420', 'leafsel': '#3B3832'}
 # Tabs of the operator's box: a fill behind words, not behind a row, as (background, text, bold).
 TAB = {
@@ -315,6 +319,7 @@ class Runs(HTMLParser):
     def __init__(self, base):
         super().__init__(convert_charrefs=True)
         self.base, self.stack, self.runs = base, [], []
+        self.heavy = PAL['on' if base == 'on' else 'hi']
 
     def handle_starttag(self, tag, attrs):
         self.stack.append((tag, dict(attrs).get('class', '')))
@@ -337,7 +342,7 @@ class Runs(HTMLParser):
             ground, ink, heavy = TAB[cls]
             self.runs.append((data, ink, heavy, ground))
             return
-        color = PAL.get(cls) or (PAL['hi'] if bold else PAL.get(self.base, PAL['fg']))
+        color = PAL.get(cls) or (self.heavy if bold else PAL.get(self.base, PAL['fg']))
         self.runs.append((data, color, 'slant' if slant else bold))
 
 
@@ -369,7 +374,7 @@ def svg(lines, width=WIDTH, title=''):
         if base in FILL and base not in ('leaf', 'leafsel'):
             inset = 4 * CW if base in ('add', 'del') else 0
             back.append(f'<rect x="{PAD + inset - (0 if inset else 6):.1f}" y="{top}" width="{width * CW - inset + (0 if inset else 12):.1f}" height="{LH}" rx="{0 if inset else 4}" fill="{FILL[base]}"/>')
-        parser = Runs('hi' if base in ('u', 'sel', 'leafsel') else base if base in PAL else 'fg')
+        parser = Runs('on' if base in ('u', 'sel', 'leafsel') else base if base in PAL else 'fg')
         parser.feed(markup)
         x = PAD + (4 * CW if base in ('add', 'del') else 0)
         spans, col = [], 0
@@ -393,6 +398,46 @@ def svg(lines, width=WIDTH, title=''):
             f'<rect width="{w}" height="{h}" rx="10" fill="{PAL["bg"]}"/>\n'
             f'<g font-family="{FONT}" font-size="{SIZE}" fill="{PAL["fg"]}">\n'
             + '\n'.join(back + text) + '\n</g>\n</svg>\n')
+
+
+def light(lines, width, title):
+    """The same frame as a light terminal shows it."""
+    dark = dict(PAL)
+    PAL.update(LIGHT)
+    try:
+        return svg(lines, width, title)
+    finally:
+        PAL.update(dark)
+
+
+def overview(source, scenes):
+    """`src/NAME.overview.txt` as one picture: a title and an introduction, then `## Heading`, a
+    sentence and rows of frames by id (`@ mode120 mode80`, `@ mode120:light`), side by side."""
+    top, *parts_ = source.read_text().split('\n## ')
+    title, says = [line for line in top.split('\n') if line][:2]
+    title, scenes = title.removeprefix('# '), {s['id']: s for s in scenes}
+    gap, y, wide, parts = 40, 132, 0, []
+    label = lambda x, y, size, tone, text, bold='': f'<text x="{x}" y="{y}" font-family="{FONT}" font-size="{size}"{bold} fill="{PAL[tone]}">{e(text)}</text>'
+    heavy = ' font-weight="700"'
+    for n, part in enumerate(parts_, 1):
+        head, lede, *lines = [line for line in part.split('\n') if line]
+        parts += [label(gap, y + 26, 30, 'ac', str(n), heavy), label(gap + 38, y + 14, 19, 'hi', head, heavy), label(gap + 38, y + 38, 15, 'dim', lede)]
+        y += 58
+        for line in lines:
+            x, tall = gap, 0
+            for name in line.removeprefix('@ ').split():
+                id_, _, ground = name.partition(':')
+                s = scenes[id_]
+                frame = (light if ground else svg)(s['rows'], s['width'], s['title']).rstrip('\n')
+                w, h = map(int, re.search(r'width="(\d+)" height="(\d+)"', frame).groups())
+                parts.append(label(x, y + 14, 13, 'dim', f'{s["title"]} · {s["width"]} columns'))
+                parts.append(frame.replace('<svg ', f'<svg x="{x}" y="{y + 24}" ', 1))
+                x, tall = x + w + gap, max(tall, h)
+            wide, y = max(wide, x), y + 24 + tall + 28
+        y += 26
+    parts = [label(gap, 62, 28, 'hi', title, heavy), label(gap, 94, 16, 'dim', says)] + parts
+    return (f'<svg xmlns="http://www.w3.org/2000/svg" width="{wide}" height="{y}" viewBox="0 0 {wide} {y}" role="img" aria-label="{e(title)}">\n'
+            f'<title>{e(title)}</title>\n<rect width="{wide}" height="{y}" fill="{SHEET}"/>\n' + '\n'.join(parts) + '\n</svg>\n')
 
 
 def sheet(scenes, title, columns=2):
@@ -444,7 +489,7 @@ def linked(text):
 
 
 def parse_screens(path):
-    """Scenes: `## id | Title | state | caption [| COLUMNS] [| shot] [| sheet]`, a lede line, then rows."""
+    """Scenes: `## id | Title | state | caption [| COLUMNS] [| shot] [| sheet] [| light]`, a lede line, then rows."""
     out = []
     for block in re.split(r'^## ', path.read_text(), flags=re.M)[1:]:
         head, *body = block.split('\n')
@@ -454,7 +499,7 @@ def parse_screens(path):
             rows_.pop()
         out.append(dict(id=id_, title=title, state=state, caption=caption, lede=body[0], rows=rows_,
                         width=next((int(f) for f in flags if f.isdigit()), WIDTH), shot='shot' in flags,
-                        sheet='sheet' in flags))
+                        sheet='sheet' in flags, light='light' in flags))
     return out
 
 
@@ -511,7 +556,7 @@ def parse_history(path):
 
 # --- outputs ----------------------------------------------------------------------------------
 # Pages whose source starts with `# Title`, a blank line and an introduction, before its first scene.
-PAGES = [name for name in ('agents', 'status', 'usage', 'start', 'select', 'approval', 'paths') if (HERE / f'src/{name}.txt').exists()]
+PAGES = [name for name in ('agents', 'status', 'usage', 'start', 'select', 'approval', 'paths', 'modes') if (HERE / f'src/{name}.txt').exists()]
 STATE = {'built': 'built', 'partial': 'partly built', 'planned': 'planned'}
 
 
@@ -577,6 +622,11 @@ def build():
             page += [f'<a id="{s["id"]}"></a>', f'## {s["title"]}', '',
                      f'**{STATE[s["state"]].capitalize()}.** {linked(s["caption"])}{f" Drawn at {s['width']} columns." if s["width"] != WIDTH else ""}', '', s['lede'], '',
                      f'![{s["title"]}]({name}/{s["id"]}.svg)', '']
+            if s['light']:
+                write(files, f'{name}/{s["id"]}-light.svg', light(s['rows'], s['width'], f'{s["title"]}, on a light terminal'))
+                page += ['On a light terminal:', '', f'![{s["title"]}, on a light terminal]({name}/{s["id"]}-light.svg)', '']
+        if (whole := HERE / f'src/{name}.overview.txt').exists():
+            write(files, f'{name}/overview.svg', overview(whole, scenes))
         if (moments := HERE / f'src/{name}.story.txt').exists():
             write(files, f'{name}/story.svg', story(moments))
         chosen = [s for s in scenes if s['sheet']]

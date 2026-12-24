@@ -1,0 +1,42 @@
+# How much the agent asks
+
+A proposal, not built. Left at 120 columns, right at 80. The example project and all figures are made up.
+
+## The status line in each mode
+The mode stands first. More arrows, more runs by itself. A fill when less is asked than by default.
+@ status120 status80
+@ ascii80
+
+## The switch: Shift+Tab
+The last row says what runs now and what still asks, until your next key. Nothing moves.
+@ switch120 switch80
+
+## /mode
+The modes, and one table: what runs, what asks, what never happens.
+@ mode120 mode80
+
+## A way out of the approval box
+s ticks "stop asking for this kind" and moves to Yes; Enter sends both. The box still opens on No.
+@ stop120 stop80
+@ stopchange120 stopchange80
+
+## A question waits, the work goes on
+Requests stand as tabs over the prompt. Tab opens them; several are answered on one page and sent together.
+@ waiting120 waiting80
+@ together120 together80
+
+## What ran unasked
+One row when a turn ends, and a list to look through, with undo where it is possible.
+@ ran120 ran80
+@ ranlist120 ranlist80
+
+## No sandbox
+Only from a start flag, confirmed once, and in sight all the time.
+@ start120 start80
+@ open120 open80
+
+## On a light terminal
+The same colours; the ground and the plain text are the terminal's own.
+@ status120:light mode120:light
+@ stop120:light together120:light
+@ ranlist120:light open120:light

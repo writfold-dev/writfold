@@ -1,0 +1,560 @@
+# How much the agent asks
+
+A proposal of 24 December 2026, not built and not accepted: how you see and change how much the agent asks. It extends the [approval box](approval.md), the [status box](status.md) and the [`/usage` screen](usage.md); none of them is replaced. [One picture](modes/overview.svg) shows every screen at 120 and 80 columns, and the main ones on a light terminal.
+
+The behaviour is designed apart from this page. The names **hands-free** and **no sandbox**, and what each mode asks, are a draft here until that design is accepted.
+
+**The idea.** Four modes, from most questions to none: confirm, auto, hands-free, no sandbox. The first three are one key apart. The last needs a start flag and an answer.
+
+**The reasons**
+
+- **The mode stands first on the status line**, so it is always at the same place. Today it stands after the way of paying and moves with it.
+- **Arrows count, words name.** `›`, `››`, `›››`: more arrows, more runs by itself. No sandbox has `!`. The arrow is a sign the harness already has, with `>` in ASCII.
+- **A fill only where less is asked than by default.** Grey for hands-free, red for no sandbox: the tab fills of the approval box, so no new colour. A fill brings its own ground, so it reads on a light terminal, where yellow words are weak. Without colour it becomes brackets.
+- **The switch explains itself in place.** The last status row says what runs and what asks, until your next key. No row is added, nothing moves, no timer.
+- **One table instead of four descriptions.** `/mode` answers "will it ask me for this?" by row, and compares the modes by column.
+- **The way out is in the box that annoys you.** `s` ticks "stop asking for this kind" and goes to Yes; Enter sends both. The box still opens on No, and the tick is still apart from Yes. If a mode already covers the kind, the tick is that mode.
+- **What a tick covers is written out**: what then runs, what still asks, and until when. The rows change with the tick.
+- **A question does not stop other work.** It waits as a tab over the prompt. `Tab` on an empty prompt opens it. That key does nothing there today.
+- **Quiet, then complete.** Nothing is printed while calls pass. One row closes the turn, and the second tab of `/mode` lists what changed or reached something.
+- **Undo says what it can do.** `can undo`, `changed since`, `undone`, or a dash where nothing can be taken back.
+- **No sandbox is said in three places**: a red line over the prompt, the red fill, and each receipt.
+
+**What it would change in the rules**
+
+- [language.md](language.md#widths): the mode moves from step 6 of the facts line's order to the front, and hands-free and no sandbox are never dropped.
+- [approval.md](approval.md): the key `s`; the wider ticks become a choice of one; answers on the rows of Review. `Tab` at an empty prompt opens the box.
+- [language.md](language.md#a-pass-prints-nothing): one host row at the end of a turn.
+- Undo is new. The harness never rewinds the checkout today, so it needs a decision of its own: an undo here is a new edit or a new commit, made by you, and only while nothing has touched the same lines since.
+
+## status120 | The status line in each mode | planned | A sign that grows and a word; a fill once less is asked than by default. | 120 | light
+The mode stands first, always at the same place. One, two or three arrows say how much runs by itself. The two modes that ask less than the default have a fill, so they are seen without being read.
+~ asks before each change
+x {f:╭─} ~/src/harbor{f: · }{dim:fix/timeout-default}{f: · }{dim:2 changed}{>}{f:s-20261224-a41c}
+x {f:│}  {ac:› confirm}{f: · }{ac:gpt-6.3-astra}{f: · }{dim:Using ChatGPT plan}{f: · }{dim:weekly 38% left}{f: · }{dim:ctx 18%} {am:▰▰}{f:▱▱▱▱▱▱}
+x {f:╰─} {ac:» idle}{dim: · shift+tab mode}{dim: · esc esc rewind}{dim: · ctrl+o output}{dim: · ctrl+c clear, twice to exit}
+
+~ the default
+x {f:╭─} ~/src/harbor{f: · }{dim:fix/timeout-default}{f: · }{dim:2 changed}{>}{f:s-20261224-a41c}
+x {f:│}  {dim:›› auto}{f: · }{ac:gpt-6.3-astra}{f: · }{dim:Using ChatGPT plan}{f: · }{dim:weekly 38% left}{f: · }{dim:ctx 18%} {am:▰▰}{f:▱▱▱▱▱▱}
+x {f:╰─} {ac:» idle}{dim: · shift+tab mode}{dim: · esc esc rewind}{dim: · ctrl+o output}{dim: · ctrl+c clear, twice to exit}
+
+~ the sandbox runs unasked
+x {f:╭─} ~/src/harbor{f: · }{dim:fix/timeout-default}{f: · }{dim:2 changed}{>}{f:s-20261224-a41c}
+x {f:│} {wait: ››› hands-free }{f: · }{ac:gpt-6.3-astra}{f: · }{dim:Using ChatGPT plan}{f: · }{dim:weekly 38% left}{f: · }{dim:ctx 18%} {am:▰▰}{f:▱▱▱▱▱▱}
+x {f:╰─} {ac:» idle}{dim: · shift+tab mode}{dim: · esc esc rewind}{dim: · ctrl+o output}{dim: · ctrl+c clear, twice to exit}
+
+~ only from a start flag; Shift+Tab cannot leave or enter it
+x {f:╭─} ~/src/harbor{f: · }{dim:fix/timeout-default}{f: · }{dim:2 changed}{>}{f:s-20261224-a41c}
+x {f:│} {no: ! no sandbox }{f: · }{ac:gpt-6.3-astra}{f: · }{dim:Using ChatGPT plan}{f: · }{dim:weekly 38% left}{f: · }{dim:ctx 18%} {am:▰▰}{f:▱▱▱▱▱▱}
+x {f:╰─} {ac:» idle}{dim: · esc esc rewind}{dim: · ctrl+o output}{dim: · ctrl+c clear, twice to exit}
+
+
+## status80 | The status line in each mode | planned | A sign that grows and a word; a fill once less is asked than by default. | 80 | light
+The mode stands first, always at the same place. One, two or three arrows say how much runs by itself. The two modes that ask less than the default have a fill, so they are seen without being read.
+~ asks before each change
+x {f:╭─} ~/src/harbor{f: · }{dim:fix/timeout-default}{f: · }{dim:2 changed}{>}{f:s-20261224-a41c}
+x {f:│}  {ac:› confirm}{f: · }{ac:gpt-6.3-astra}{f: · }{dim:weekly 38% left}{f: · }{dim:ctx 18%} {am:▰▰}{f:▱▱▱▱▱▱}
+x {f:╰─} {ac:» idle}{dim: · shift+tab mode}{dim: · esc esc rewind}{dim: · ctrl+o output}
+
+~ the default
+x {f:╭─} ~/src/harbor{f: · }{dim:fix/timeout-default}{f: · }{dim:2 changed}{>}{f:s-20261224-a41c}
+x {f:│}  {dim:›› auto}{f: · }{ac:gpt-6.3-astra}{f: · }{dim:weekly 38% left}{f: · }{dim:ctx 18%} {am:▰▰}{f:▱▱▱▱▱▱}
+x {f:╰─} {ac:» idle}{dim: · shift+tab mode}{dim: · esc esc rewind}{dim: · ctrl+o output}
+
+~ the sandbox runs unasked
+x {f:╭─} ~/src/harbor{f: · }{dim:fix/timeout-default}{f: · }{dim:2 changed}{>}{f:s-20261224-a41c}
+x {f:│} {wait: ››› hands-free }{f: · }{ac:gpt-6.3-astra}{f: · }{dim:weekly 38% left}{f: · }{dim:ctx 18%} {am:▰▰}{f:▱▱▱▱▱▱}
+x {f:╰─} {ac:» idle}{dim: · shift+tab mode}{dim: · esc esc rewind}{dim: · ctrl+o output}
+
+~ only from a start flag; Shift+Tab cannot leave or enter it
+x {f:╭─} ~/src/harbor{f: · }{dim:fix/timeout-default}{f: · }{dim:2 changed}{>}{f:s-20261224-a41c}
+x {f:│} {no: ! no sandbox }{f: · }{ac:gpt-6.3-astra}{f: · }{dim:weekly 38% left}{f: · }{dim:ctx 18%} {am:▰▰}{f:▱▱▱▱▱▱}
+x {f:╰─} {ac:» idle}{dim: · esc esc rewind}{dim: · ctrl+o output}{dim: · ctrl+c clear, twice to exit}
+
+
+## ascii80 | The modes without colour, in ASCII | planned | Brackets stand where the fill was, as on the tabs of the box. | 80
+Without colour and without UTF-8. The arrows, the words and the brackets carry all of it.
+x +- ~/src/harbor - fix/timeout-default - 2 changed{>}s-20261224-a41c
+x |  > confirm - gpt-6.3-astra - weekly 38% left - ctx 18%
+x +- > idle - shift+tab mode - esc esc rewind - ctrl+o output
+
+x +- ~/src/harbor - fix/timeout-default - 2 changed{>}s-20261224-a41c
+x |  >> auto - gpt-6.3-astra - weekly 38% left - ctx 18%
+x +- > idle - shift+tab mode - esc esc rewind - ctrl+o output
+
+x +- ~/src/harbor - fix/timeout-default - 2 changed{>}s-20261224-a41c
+x | [>>> hands-free] - gpt-6.3-astra - weekly 38% left - ctx 18%
+x +- > idle - shift+tab mode - esc esc rewind - ctrl+o output
+
+x --- ! no sandbox - commands run as you -----------------------------------------
+x +- ~/src/harbor - fix/timeout-default - 2 changed{>}s-20261224-a41c
+x | [! no sandbox] - gpt-6.3-astra - weekly 38% left - ctx 18%
+x +- > idle - esc esc rewind - ctrl+o output
+
+
+## switch120 | Shift+Tab | planned | The words use the last status row, as `copied` does. | 120
+The last row says what the new mode runs and what it still asks. It stays until your next key; no timer. No row is added, so nothing on the screen moves, and the draft is kept.
+~ before
+=
+p ❯ Restore the 5 ms default and update the guide█
+=
+x {f:╭─} ~/src/harbor{f: · }{dim:fix/timeout-default}{f: · }{dim:2 changed}{>}{f:s-20261224-a41c}
+x {f:│}  {dim:›› auto}{f: · }{ac:gpt-6.3-astra}{f: · }{dim:Using ChatGPT plan}{f: · }{dim:weekly 38% left}{f: · }{dim:ctx 18%} {am:▰▰}{f:▱▱▱▱▱▱}
+x {f:╰─} {ac:» idle}{dim: · shift+tab mode}{dim: · esc esc rewind}{dim: · ctrl+o output}{dim: · ctrl+c clear, twice to exit}
+
+~ Shift+Tab, from auto
+x {f:╭─} ~/src/harbor{f: · }{dim:fix/timeout-default}{f: · }{dim:2 changed}{>}{f:s-20261224-a41c}
+x {f:│} {wait: ››› hands-free }{f: · }{ac:gpt-6.3-astra}{f: · }{dim:Using ChatGPT plan}{f: · }{dim:weekly 38% left}{f: · }{dim:ctx 18%} {am:▰▰}{f:▱▱▱▱▱▱}
+x {f:╰─} {ac:» hands-free}  {ok:runs} everything in the sandbox, the network too  {warn:asks} to push, publish or leave the sandbox
+
+~ Shift+Tab again
+x {f:╭─} ~/src/harbor{f: · }{dim:fix/timeout-default}{f: · }{dim:2 changed}{>}{f:s-20261224-a41c}
+x {f:│}  {ac:› confirm}{f: · }{ac:gpt-6.3-astra}{f: · }{dim:Using ChatGPT plan}{f: · }{dim:weekly 38% left}{f: · }{dim:ctx 18%} {am:▰▰}{f:▱▱▱▱▱▱}
+x {f:╰─} {ac:» confirm   }  {ok:runs} reading, searching and tests  {warn:asks} before each change, and for all that auto asks
+
+~ and again
+x {f:╭─} ~/src/harbor{f: · }{dim:fix/timeout-default}{f: · }{dim:2 changed}{>}{f:s-20261224-a41c}
+x {f:│}  {dim:›› auto}{f: · }{ac:gpt-6.3-astra}{f: · }{dim:Using ChatGPT plan}{f: · }{dim:weekly 38% left}{f: · }{dim:ctx 18%} {am:▰▰}{f:▱▱▱▱▱▱}
+x {f:╰─} {ac:» auto      }  {ok:runs} reading, tests and changes in the project  {warn:asks} for the network, other folders, publishing
+
+~ your next key brings the usual line back
+x {f:╭─} ~/src/harbor{f: · }{dim:fix/timeout-default}{f: · }{dim:2 changed}{>}{f:s-20261224-a41c}
+x {f:│}  {dim:›› auto}{f: · }{ac:gpt-6.3-astra}{f: · }{dim:Using ChatGPT plan}{f: · }{dim:weekly 38% left}{f: · }{dim:ctx 18%} {am:▰▰}{f:▱▱▱▱▱▱}
+x {f:╰─} {ac:» idle}{dim: · shift+tab mode}{dim: · esc esc rewind}{dim: · ctrl+o output}{dim: · ctrl+c clear, twice to exit}
+
+## switch80 | Shift+Tab | planned | The words use the last status row, as `copied` does. | 80
+The last row says what the new mode runs and what it still asks. It stays until your next key; no timer. No row is added, so nothing on the screen moves, and the draft is kept.
+~ before
+=
+p ❯ Restore the 5 ms default and update the guide█
+=
+x {f:╭─} ~/src/harbor{f: · }{dim:fix/timeout-default}{f: · }{dim:2 changed}{>}{f:s-20261224-a41c}
+x {f:│}  {dim:›› auto}{f: · }{ac:gpt-6.3-astra}{f: · }{dim:weekly 38% left}{f: · }{dim:ctx 18%} {am:▰▰}{f:▱▱▱▱▱▱}
+x {f:╰─} {ac:» idle}{dim: · shift+tab mode}{dim: · esc esc rewind}{dim: · ctrl+o output}
+
+~ Shift+Tab, from auto
+x {f:╭─} ~/src/harbor{f: · }{dim:fix/timeout-default}{f: · }{dim:2 changed}{>}{f:s-20261224-a41c}
+x {f:│} {wait: ››› hands-free }{f: · }{ac:gpt-6.3-astra}{f: · }{dim:weekly 38% left}{f: · }{dim:ctx 18%} {am:▰▰}{f:▱▱▱▱▱▱}
+x {f:╰─} {ac:» hands-free}  {ok:runs} all in the sandbox  {warn:asks} to push, publish or leave it
+
+~ Shift+Tab again
+x {f:╭─} ~/src/harbor{f: · }{dim:fix/timeout-default}{f: · }{dim:2 changed}{>}{f:s-20261224-a41c}
+x {f:│}  {ac:› confirm}{f: · }{ac:gpt-6.3-astra}{f: · }{dim:weekly 38% left}{f: · }{dim:ctx 18%} {am:▰▰}{f:▱▱▱▱▱▱}
+x {f:╰─} {ac:» confirm   }  {ok:runs} reading and tests  {warn:asks} before each change
+
+~ and again
+x {f:╭─} ~/src/harbor{f: · }{dim:fix/timeout-default}{f: · }{dim:2 changed}{>}{f:s-20261224-a41c}
+x {f:│}  {dim:›› auto}{f: · }{ac:gpt-6.3-astra}{f: · }{dim:weekly 38% left}{f: · }{dim:ctx 18%} {am:▰▰}{f:▱▱▱▱▱▱}
+x {f:╰─} {ac:» auto      }  {ok:runs} changes in the project  {warn:asks} for anything beyond it
+
+~ your next key brings the usual line back
+x {f:╭─} ~/src/harbor{f: · }{dim:fix/timeout-default}{f: · }{dim:2 changed}{>}{f:s-20261224-a41c}
+x {f:│}  {dim:›› auto}{f: · }{ac:gpt-6.3-astra}{f: · }{dim:weekly 38% left}{f: · }{dim:ctx 18%} {am:▰▰}{f:▱▱▱▱▱▱}
+x {f:╰─} {ac:» idle}{dim: · shift+tab mode}{dim: · esc esc rewind}{dim: · ctrl+o output}
+
+## mode120 | /mode | planned | A screen as `/usage` is: tabs on top, keys on the last row. | 120 | light
+One sentence for each mode, then one table for all of them: what runs, what asks, what never happens. The column of the focused mode is bold, so moving in the list reads the table for you. Each cell has a sign and a word.
+x   Mode     ❯ {b:Modes}     {dim:Ran unasked · 9}{>}{dim:for this session}  
+x {f:────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────}
+
+x   ›    {b:confirm   }  {dim:Asks before each change.}
+x   ››   {b:auto      }  {dim:Works in the project; asks for anything beyond it.}
+x {focus}{ac:❯} ›››  {b:hands-free}  Runs everything in the sandbox; asks to leave it.{>}{ok:● now}  
+x   !    {b:no sandbox}  {dim:Runs everything, asks nothing. Only by a start flag.}
+
+x                                                   {dim:confirm          }{dim:auto             }{b:hands-free       }{dim:no sandbox}
+x   Read, search, run tests                         {ok:✓} {dim:runs           }{ok:✓} {dim:runs           }{ok:✓} {b:runs           }{ok:✓} {dim:runs }
+x   Change files of the project                     {warn:!} {dim:asks           }{ok:✓} {dim:runs           }{ok:✓} {b:runs           }{ok:✓} {dim:runs }
+x   Use the network                                 {warn:!} {dim:asks           }{warn:!} {dim:asks           }{ok:✓} {b:runs           }{ok:✓} {dim:runs }
+x   Read a folder outside the project               {warn:!} {dim:asks           }{warn:!} {dim:asks           }{ok:✓} {b:runs           }{ok:✓} {dim:runs }
+x   Commit on this branch                           {warn:!} {dim:asks           }{warn:!} {dim:asks           }{ok:✓} {b:runs           }{ok:✓} {dim:runs }
+x   Write to a folder outside the project           {warn:!} {dim:asks           }{warn:!} {dim:asks           }{warn:!} {b:asks           }{ok:✓} {dim:runs }
+x   Push, open a pull request, publish              {warn:!} {dim:asks           }{warn:!} {dim:asks           }{warn:!} {b:asks           }{ok:✓} {dim:runs }
+x   Run a command outside the sandbox               {warn:!} {dim:asks           }{warn:!} {dim:asks           }{warn:!} {b:asks           }{ok:✓} {dim:runs }
+x   Do what a rule or your own file forbids         {err:✗} {dim:never          }{err:✗} {dim:never          }{err:✗} {b:never          }{err:✗} {dim:never}
+
+x   {dim:A rule of the project, or your own file, can only make a mode stricter. /approvals lists what you allowed by hand.}
+
+x {dim:mode · ↑↓ move · enter use it in this session · ← → tab · esc or q back}
+
+## mode80 | /mode | planned | A screen as `/usage` is: tabs on top, keys on the last row. | 80 | light
+One sentence for each mode, then one table for all of them: what runs, what asks, what never happens. The column of the focused mode is bold, so moving in the list reads the table for you. Each cell has a sign and a word.
+x   Mode     ❯ {b:Modes}     {dim:Ran unasked · 9}{>}{dim:for this session}  
+x {f:────────────────────────────────────────────────────────────────────────────────}
+
+x   ›    {b:confirm   }  {dim:Asks before each change.}
+x   ››   {b:auto      }  {dim:Works in the project; asks for anything beyond it.}
+x {focus}{ac:❯} ›››  {b:hands-free}  Runs everything in the sandbox; asks to leave it.{>}{ok:● now}  
+x   !    {b:no sandbox}  {dim:Runs everything, asks nothing. Only by a start flag.}
+
+x                             {dim:confirm      }{dim:auto         }{b:hands-free   }{dim:no sandbox}
+x   Read, search, run tests   {ok:✓} {dim:runs       }{ok:✓} {dim:runs       }{ok:✓} {b:runs       }{ok:✓} {dim:runs }
+x   Change project files      {warn:!} {dim:asks       }{ok:✓} {dim:runs       }{ok:✓} {b:runs       }{ok:✓} {dim:runs }
+x   Use the network           {warn:!} {dim:asks       }{warn:!} {dim:asks       }{ok:✓} {b:runs       }{ok:✓} {dim:runs }
+x   Read another folder       {warn:!} {dim:asks       }{warn:!} {dim:asks       }{ok:✓} {b:runs       }{ok:✓} {dim:runs }
+x   Commit on this branch     {warn:!} {dim:asks       }{warn:!} {dim:asks       }{ok:✓} {b:runs       }{ok:✓} {dim:runs }
+x   Write to another folder   {warn:!} {dim:asks       }{warn:!} {dim:asks       }{warn:!} {b:asks       }{ok:✓} {dim:runs }
+x   Push, publish             {warn:!} {dim:asks       }{warn:!} {dim:asks       }{warn:!} {b:asks       }{ok:✓} {dim:runs }
+x   Leave the sandbox         {warn:!} {dim:asks       }{warn:!} {dim:asks       }{warn:!} {b:asks       }{ok:✓} {dim:runs }
+x   What a rule forbids       {err:✗} {dim:never      }{err:✗} {dim:never      }{err:✗} {b:never      }{err:✗} {dim:never}
+
+x   {dim:A rule of the project can only make a mode stricter.}
+
+x {dim:mode · ↑↓ move · enter use it in this session · ← → tab · esc or q back}
+
+## stop120 | Stop asking for this kind | planned | Extends the wider ticks of the approval box, #966, #937. | 120 | light
+The box opens on No, as today. `s` ticks this kind and moves to Yes; Enter sends both. That is the moment drawn here. The three rows under "then" say exactly what the tick covers, and change with it.
+x {f:╭─ }{here:  ! main · network  }{>}{dim:1 request}
+x {f:│}
+x {f:│}  {b:main wants to run a command with the network}
+x {f:│}
+x {f:│}  {dim:$} {b:cargo fetch --locked}
+x {f:│}
+x {f:│}  {dim:reaches  }the network, any host; writes in the project only
+x {f:│}  {dim:why      }"toml 0.9.8 is not in the cache"  {dim:the agent's words}
+x {f:│}  {dim:without  }it runs with no network, and the fetch fails
+x {f:│}
+x {focus}{f:│}  {ac:❯} {dim:1}  {ok:Yes     }run it, {warn:and stop asking for the network}
+x {f:│}    {dim:2}  {err:No      }{dim:do not run it}
+x {f:│}    {dim:3}  {b:Other   }{dim:do not run it, and say what to do instead}
+x {f:│}
+x {f:│}  {warn:Stop asking for this kind}{dim: · one of these · sent only with Yes}
+x {f:│}    {dim:4}  {dim:[ ]} {b:This command  }{dim:starts with `cargo fetch`}
+x {f:│}    {dim:5}  {ac:[x]} {b:The network   }{dim:any command in the sandbox, any host}
+x {f:│}    {dim:6}  {dim:[ ]} {b:Hands-free    }{dim:switch the mode: everything in the sandbox}
+x {f:│}
+x {f:│}  {dim:then     }{ok:runs}   the network, for every command in the sandbox
+x {f:│}  {dim:         }{warn:asks}   other folders, commits, push, publish, leaving the sandbox
+x {f:│}  {dim:         }{dim:until  the session ends, or /approvals takes it back}
+x {f:│}
+x {f:╰─ }{dim:↑↓ move · enter sends Yes, with 1 tick · space untick · n no · esc no}
+
+x {f:╭─} ~/src/harbor{f: · }{dim:fix/timeout-default}{f: · }{dim:2 changed}{>}{f:s-20261224-a41c}
+x {f:│}  {dim:›› auto}{f: · }{ac:gpt-6.3-astra}{f: · }{dim:Using ChatGPT plan}{f: · }{dim:weekly 38% left}{f: · }{dim:ctx 18%} {am:▰▰}{f:▱▱▱▱▱▱}
+x {f:╰─} {ac:» waiting for you}{dim: · ctrl+o the whole request}
+
+## stop80 | Stop asking for this kind | planned | Extends the wider ticks of the approval box, #966, #937. | 80 | light
+The box opens on No, as today. `s` ticks this kind and moves to Yes; Enter sends both. That is the moment drawn here. The three rows under "then" say exactly what the tick covers, and change with it.
+x {f:╭─ }{here:  ! main · network  }{>}{dim:1 request}
+x {f:│}
+x {f:│}  {b:main wants to run a command with the network}
+x {f:│}
+x {f:│}  {dim:$} {b:cargo fetch --locked}
+x {f:│}
+x {f:│}  {dim:reaches  }the network, any host; writes in the project only
+x {f:│}  {dim:why      }"toml 0.9.8 is not in the cache"  {dim:the agent's words}
+x {f:│}  {dim:without  }it runs with no network, and the fetch fails
+x {f:│}
+x {focus}{f:│}  {ac:❯} {dim:1}  {ok:Yes     }run it, {warn:and stop asking for the network}
+x {f:│}    {dim:2}  {err:No      }{dim:do not run it}
+x {f:│}    {dim:3}  {b:Other   }{dim:do not run it, and say what to do instead}
+x {f:│}
+x {f:│}  {warn:Stop asking for this kind}{dim: · one of these · sent only with Yes}
+x {f:│}    {dim:4}  {dim:[ ]} {b:This command  }{dim:starts with `cargo fetch`}
+x {f:│}    {dim:5}  {ac:[x]} {b:The network   }{dim:any command in the sandbox, any host}
+x {f:│}    {dim:6}  {dim:[ ]} {b:Hands-free    }{dim:switch the mode: everything in the sandbox}
+x {f:│}
+x {f:│}  {dim:then     }{ok:runs}   the network, for every command in the sandbox
+x {f:│}  {dim:         }{warn:asks}   other folders, commits, push, leaving the sandbox
+x {f:│}  {dim:         }{dim:until  the session ends, or /approvals takes it back}
+x {f:│}
+x {f:╰─ }{dim:↑↓ move · enter sends Yes, with 1 tick · space untick · n no · esc no}
+
+x {f:╭─} ~/src/harbor{f: · }{dim:fix/timeout-default}{f: · }{dim:2 changed}{>}{f:s-20261224-a41c}
+x {f:│}  {dim:›› auto}{f: · }{ac:gpt-6.3-astra}{f: · }{dim:weekly 38% left}{f: · }{dim:ctx 18%} {am:▰▰}{f:▱▱▱▱▱▱}
+x {f:╰─} {ac:» waiting for you}{dim: · ctrl+o the whole request}
+
+## stopchange120 | The same, for a change | planned | In confirm, the kind is what auto already runs, so the tick is the mode. | 120
+Where a mode already covers the kind, the tick switches to that mode instead of adding an approval beside it. A call outside the sandbox has no such ticks: it is asked every time, and the box says so.
+x {f:╭─ }{here:  ! main · change  }{>}{dim:1 request}
+x {f:│}
+x {f:│}  {b:main wants to change src/config.rs}
+x {f:│}
+x {f:│}  {dim:92} {err:-} {err:const DEFAULT_MS: u64 = 50;}
+x {f:│}  {dim:92} {ok:+} {ok:const DEFAULT_MS: u64 = 5;}
+x {f:│}
+x {focus}{f:│}  {ac:❯} {dim:1}  {ok:Yes     }make this change, {warn:and switch to auto}
+x {f:│}    {dim:2}  {err:No      }{dim:leave the file as it is}
+x {f:│}    {dim:3}  {b:Other   }{dim:leave it, and say what to do instead}
+x {f:│}
+x {f:│}  {warn:Stop asking for this kind}{dim: · one of these · sent only with Yes}
+x {f:│}    {dim:4}  {dim:[ ]} {b:This file     }{dim:every change to src/config.rs}
+x {f:│}    {dim:5}  {ac:[x]} {b:Auto          }{dim:switch the mode: changes in the project}
+x {f:│}    {dim:6}  {dim:[ ]} {b:Hands-free    }{dim:switch the mode: everything in the sandbox}
+x {f:│}
+x {f:│}  {dim:then     }{ok:runs}   every change to files of this project
+x {f:│}  {dim:         }{warn:asks}   the network, other folders, commits, push, leaving the sandbox
+x {f:│}  {dim:         }{dim:until  Shift+Tab changes the mode}
+x {f:│}
+x {f:╰─ }{dim:↑↓ move · enter sends Yes, with 1 tick · space untick · n no · esc no}
+
+x {f:╭─} ~/src/harbor{f: · }{dim:fix/timeout-default}{f: · }{dim:2 changed}{>}{f:s-20261224-a41c}
+x {f:│}  {ac:› confirm}{f: · }{ac:gpt-6.3-astra}{f: · }{dim:Using ChatGPT plan}{f: · }{dim:weekly 38% left}{f: · }{dim:ctx 18%} {am:▰▰}{f:▱▱▱▱▱▱}
+x {f:╰─} {ac:» waiting for you}{dim: · ctrl+o the whole request}
+
+## stopchange80 | The same, for a change | planned | In confirm, the kind is what auto already runs, so the tick is the mode. | 80
+Where a mode already covers the kind, the tick switches to that mode instead of adding an approval beside it. A call outside the sandbox has no such ticks: it is asked every time, and the box says so.
+x {f:╭─ }{here:  ! main · change  }{>}{dim:1 request}
+x {f:│}
+x {f:│}  {b:main wants to change src/config.rs}
+x {f:│}
+x {f:│}  {dim:92} {err:-} {err:const DEFAULT_MS: u64 = 50;}
+x {f:│}  {dim:92} {ok:+} {ok:const DEFAULT_MS: u64 = 5;}
+x {f:│}
+x {focus}{f:│}  {ac:❯} {dim:1}  {ok:Yes     }make this change, {warn:and switch to auto}
+x {f:│}    {dim:2}  {err:No      }{dim:leave the file as it is}
+x {f:│}    {dim:3}  {b:Other   }{dim:leave it, and say what to do instead}
+x {f:│}
+x {f:│}  {warn:Stop asking for this kind}{dim: · one of these · sent only with Yes}
+x {f:│}    {dim:4}  {dim:[ ]} {b:This file     }{dim:every change to src/config.rs}
+x {f:│}    {dim:5}  {ac:[x]} {b:Auto          }{dim:switch the mode: changes in the project}
+x {f:│}    {dim:6}  {dim:[ ]} {b:Hands-free    }{dim:switch the mode: everything in the sandbox}
+x {f:│}
+x {f:│}  {dim:then     }{ok:runs}   every change to files of this project
+x {f:│}  {dim:         }{warn:asks}   network, other folders, commits, push, outside
+x {f:│}  {dim:         }{dim:until  Shift+Tab changes the mode}
+x {f:│}
+x {f:╰─ }{dim:↑↓ move · enter sends Yes, with 1 tick · space untick · n no · esc no}
+
+x {f:╭─} ~/src/harbor{f: · }{dim:fix/timeout-default}{f: · }{dim:2 changed}{>}{f:s-20261224-a41c}
+x {f:│}  {ac:› confirm}{f: · }{ac:gpt-6.3-astra}{f: · }{dim:weekly 38% left}{f: · }{dim:ctx 18%} {am:▰▰}{f:▱▱▱▱▱▱}
+x {f:╰─} {ac:» waiting for you}{dim: · ctrl+o the whole request}
+
+## waiting120 | A question waits, the work goes on | planned | Needs an engine that can go on past a waiting call. | 120
+A request no longer takes the prompt while other work is left. It stands as a grey tab over the prompt, the same tab the box has. Tab on an empty prompt opens the box; typing goes on as usual. When nothing else is left to do, the box opens by itself.
+c ❯ Restore the 5 ms default, push it and update the guide.
+w ● Run(git push -u origin fix/timeout-default) · push
+x   {f:⎿} {am:waits for your answer · the agent goes on}
+p ● The push can wait. I update the guide meanwhile.
+c ● Edit(docs/config.md)
+g   ⎿ edited · L14 · #9
+w ● Run(cargo test -p harbor)
+d   ⎿ running 12 tests
+
+x {am:✢ Working…} {dim:(4m 12s · ↓ 19.4k tokens)}
+x {wait:  ! main · push  } {wait:  ? docs · question  }  {dim:2 wait for you · }tab{dim: answers}
+=
+p ❯ █
+=
+x {f:╭─} ~/src/harbor{f: · }{dim:fix/timeout-default}{f: · }{dim:2 changed}{>}{f:s-20261224-a41c}
+x {f:│} {wait: ››› hands-free }{f: · }{ac:gpt-6.3-astra}{f: · }{dim:Using ChatGPT plan}{f: · }{dim:weekly 38% left}{f: · }{dim:ctx 18%} {am:▰▰}{f:▱▱▱▱▱▱}{f: · }{dim:1 agent}
+x {f:╰─} {ac:» working}{dim: · tab answer}{dim: · esc interrupt}{dim: · ctrl+o output}
+x   {ok:●} {b:main}          {dim:Run(cargo test -p harbor)}{>}{dim:4m 12s}{f: · }{dim:19.4k tokens}
+x     {f:○} {am:docs}        {am:waiting for the operator}{>}{dim:   48s}{f: · }{dim: 3.2k tokens}
+
+## waiting80 | A question waits, the work goes on | planned | Needs an engine that can go on past a waiting call. | 80
+A request no longer takes the prompt while other work is left. It stands as a grey tab over the prompt, the same tab the box has. Tab on an empty prompt opens the box; typing goes on as usual. When nothing else is left to do, the box opens by itself.
+c ❯ Restore the 5 ms default, push it and update the guide.
+w ● Run(git push -u origin fix/timeout-default) · push
+x   {f:⎿} {am:waits for your answer · the agent goes on}
+p ● The push can wait. I update the guide meanwhile.
+c ● Edit(docs/config.md)
+g   ⎿ edited · L14 · #9
+w ● Run(cargo test -p harbor)
+d   ⎿ running 12 tests
+
+x {am:✢ Working…} {dim:(4m 12s · ↓ 19.4k tokens)}
+x {wait:  ! main · push  } {wait:  ? docs · question  }  {dim:2 wait for you · }tab{dim: answers}
+=
+p ❯ █
+=
+x {f:╭─} ~/src/harbor{f: · }{dim:fix/timeout-default}{f: · }{dim:2 changed}{>}{f:s-20261224-a41c}
+x {f:│} {wait: ››› hands-free }{f: · }{ac:gpt-6.3-astra}{f: · }{dim:weekly 38% left}{f: · }{dim:ctx 18%}{f: · }{dim:1 agent}
+x {f:╰─} {ac:» working}{dim: · tab answer}{dim: · esc interrupt}{dim: · ctrl+o output}
+x   {ok:●} {b:main}          {dim:Run(cargo test -p harbor)}{>}{dim:4m 12s}{f: · }{dim:19.4k tokens}
+x     {f:○} {am:docs}        {am:waiting for the operator}{>}{dim:   48s}{f: · }{dim: 3.2k tokens}
+
+## together120 | Several answers together | planned | The Review tab of #966, with answers on its rows. | 120 | light
+The Review tab of today, and now you can answer on it: `y` or `n` on a row, then one Submit. Every command is whole. A row without an answer stays in the queue; nothing is ever answered for you.
+x {f:╭─ }{yes:  ✓ main · push  } {no:  ✗ tester · folder  } {wait:  ? docs · question  } {here:  Review  }{>}{dim:2 of 3 answered}
+x {f:│}
+x {f:│}  {b:Answer on the row, then send them together. Nothing has been sent.}
+x {f:│}
+x {f:│}    {dim:1}  {ok:✓ Yes  }  {b:main}    push 1 commit to origin/fix/timeout-default
+x {f:│}                      {dim:$} git push -u origin fix/timeout-default
+x {f:│}
+x {focus}{f:│}  {ac:❯} {dim:2}  {err:✗ No   }  {am:tester}  write to a folder outside the project
+x {f:│}                      {dim:$} cp -r tests/fixtures ~/shared/harbor-fixtures
+x {f:│}
+x {f:│}    {dim:3}  {dim:? waits}  {am:docs}    What else should this change cover?
+x {f:│}                        {dim:3 choices · enter opens it}
+x {f:│}
+x {f:│}    {dim:4}  {b:Submit   }{dim:send 2 answers; docs keeps waiting}
+x {f:│}
+x {f:╰─ }{dim:↑↓ move · y yes · n no · enter open · 4 submit · esc back, nothing sent}
+
+x {f:╭─} ~/src/harbor{f: · }{dim:fix/timeout-default}{f: · }{dim:2 changed}{>}{f:s-20261224-a41c}
+x {f:│} {wait: ››› hands-free }{f: · }{ac:gpt-6.3-astra}{f: · }{dim:Using ChatGPT plan}{f: · }{dim:weekly 38% left}{f: · }{dim:ctx 18%} {am:▰▰}{f:▱▱▱▱▱▱}{f: · }{dim:2 agents}
+x {f:╰─} {ac:» working}{dim: · 3 wait for you}{dim: · ctrl+o the whole request}
+
+## together80 | Several answers together | planned | The Review tab of #966, with answers on its rows. | 80 | light
+The Review tab of today, and now you can answer on it: `y` or `n` on a row, then one Submit. Every command is whole. A row without an answer stays in the queue; nothing is ever answered for you.
+x {f:╭─ }{yes:  ✓ main  } {no:  ✗ tester  } {wait:  ? docs  } {here:  Review  }{>}{dim:2 of 3 answered}
+x {f:│}
+x {f:│}  {b:Answer on the row, then send them together. Nothing has been sent.}
+x {f:│}
+x {f:│}    {dim:1}  {ok:✓ Yes  }  {b:main}    push 1 commit to origin/fix/timeout-default
+x {f:│}                      {dim:$} git push -u origin fix/timeout-default
+x {f:│}
+x {focus}{f:│}  {ac:❯} {dim:2}  {err:✗ No   }  {am:tester}  write to a folder outside the project
+x {f:│}                      {dim:$} cp -r tests/fixtures ~/shared/harbor-fixtures
+x {f:│}
+x {f:│}    {dim:3}  {dim:? waits}  {am:docs}    What else should this change cover?
+x {f:│}                        {dim:3 choices · enter opens it}
+x {f:│}
+x {f:│}    {dim:4}  {b:Submit   }{dim:send 2 answers; docs keeps waiting}
+x {f:│}
+x {f:╰─ }{dim:↑↓ move · y yes · n no · enter open · 4 submit · esc back, nothing sent}
+
+x {f:╭─} ~/src/harbor{f: · }{dim:fix/timeout-default}{f: · }{dim:2 changed}{>}{f:s-20261224-a41c}
+x {f:│} {wait: ››› hands-free }{f: · }{ac:gpt-6.3-astra}{f: · }{dim:weekly 38% left}{f: · }{dim:ctx 18%}{f: · }{dim:2 agents}
+x {f:╰─} {ac:» working}{dim: · 3 wait for you}{dim: · ctrl+o the whole request}
+
+## ran120 | What ran unasked: one row | planned | One host row when the turn ends, never one per call. | 120
+One row at the end of a turn, and only if something ran that confirm would have asked about. While the agent works nothing is added: a call that passes prints nothing, as today.
+c ❯ Restore the 5 ms default, commit it and update the guide.
+p ● Done. The default is 5 ms again, the slow test sets its own value, and the guide says so.
+x {ho:◆} {b:9 ran unasked}{dim: · 4 changes · 3 network · 1 folder · 1 commit · }/mode{dim: lists them}
+
+=
+p ❯ █
+=
+x {f:╭─} ~/src/harbor{f: · }{dim:fix/timeout-default}{f: · }{dim:2 changed}{>}{f:s-20261224-a41c}
+x {f:│} {wait: ››› hands-free }{f: · }{ac:gpt-6.3-astra}{f: · }{dim:Using ChatGPT plan}{f: · }{dim:weekly 38% left}{f: · }{dim:ctx 18%} {am:▰▰}{f:▱▱▱▱▱▱}
+x {f:╰─} {ac:» idle}{dim: · shift+tab mode}{dim: · esc esc rewind}{dim: · ctrl+o output}{dim: · ctrl+c clear, twice to exit}
+
+## ran80 | What ran unasked: one row | planned | One host row when the turn ends, never one per call. | 80
+One row at the end of a turn, and only if something ran that confirm would have asked about. While the agent works nothing is added: a call that passes prints nothing, as today.
+c ❯ Restore the 5 ms default, commit it and update the guide.
+p ● Done. The default is 5 ms again and the guide says so.
+x {ho:◆} {b:9 ran unasked}{dim: · 4 changes · 3 network · 1 folder · 1 commit · }/mode{dim: lists them}
+
+=
+p ❯ █
+=
+x {f:╭─} ~/src/harbor{f: · }{dim:fix/timeout-default}{f: · }{dim:2 changed}{>}{f:s-20261224-a41c}
+x {f:│} {wait: ››› hands-free }{f: · }{ac:gpt-6.3-astra}{f: · }{dim:weekly 38% left}{f: · }{dim:ctx 18%} {am:▰▰}{f:▱▱▱▱▱▱}
+x {f:╰─} {ac:» idle}{dim: · shift+tab mode}{dim: · esc esc rewind}{dim: · ctrl+o output}
+
+## ranlist120 | What ran unasked: the list | planned | The second tab of `/mode`. Undo is new and needs its own decision. | 120 | light
+Everything that changed or reached something, oldest first. A change or a commit can be undone while nothing has touched it since; `u` then `y`, as stopping an agent is. What went over the network cannot be taken back, and the row does not pretend.
+x   Mode       {dim:Modes}   ❯ {b:Ran unasked · 9}{>}{dim:since 14:01}  
+x {f:────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────}
+
+x   {dim:time}    {dim:who}       {dim:kind}       {dim:what}                                                   {dim:result}      {dim:undo}
+x   14:02   {b:main      }change     src/config.rs · L92                                    {dim:+1 −1       }{ok:can undo}
+x   14:03   {b:main      }change     tests/slow.rs · L8–L9                                  {dim:+2 −1       }{dim:changed since}
+x   14:03   {b:main      }network    cargo fetch --locked                                   {dim:exit 0      }{f:–}
+x   14:05   {am:tester    }network    curl -sSO https://fixtures.example.org/slow.json       {dim:exit 0      }{f:–}
+x   14:06   {am:tester    }folder     read ~/src/harbor-fixtures                             {dim:41 files    }{f:–}
+x {focus}{ac:❯} 14:08   {b:main      }commit     Restore the 5 ms default                               {dim:2 files     }{ok:can undo}
+x   14:09   {am:docs      }change     docs/config.md · L14                                   {dim:+1 −1       }{ok:can undo}
+x   14:09   {am:docs      }change     docs/changelog.md · L3                                 {dim:+2          }{dim:undone}
+x   14:10   {am:docs      }network    npm view harbor-docs version                           {dim:exit 0      }{f:–}
+
+x   {b:Restore the 5 ms default}
+x   {dim:changed  }src/config.rs, tests/slow.rs
+x   {dim:reached  }this repository only; nothing left this machine
+x   {dim:undo     }a new commit that takes it back; history is not rewritten
+
+x   {dim:27 reads, searches and tests are not listed: they changed nothing.}
+
+x {dim:ran unasked · ↑↓ move · enter whole · u then y undo · ← → tab · esc or q back}
+
+## ranlist80 | What ran unasked: the list | planned | The second tab of `/mode`. Undo is new and needs its own decision. | 80 | light
+Everything that changed or reached something, oldest first. A change or a commit can be undone while nothing has touched it since; `u` then `y`, as stopping an agent is. What went over the network cannot be taken back, and the row does not pretend.
+x   Mode       {dim:Modes}   ❯ {b:Ran unasked · 9}{>}{dim:since 14:01}  
+x {f:────────────────────────────────────────────────────────────────────────────────}
+
+x   {dim:time}    {dim:who}       {dim:kind}       {dim:what}                    {dim:undo}
+x   14:02   {b:main      }change     src/config.rs · L92     {ok:can undo}
+x   14:03   {b:main      }change     tests/slow.rs · L8–L9   {dim:changed since}
+x   14:03   {b:main      }network    cargo fetch --locked    {f:–}
+x   14:05   {am:tester    }network    curl -sSO https://fix…  {f:–}
+x   14:06   {am:tester    }folder     read ~/src/harbor-fix…  {f:–}
+x {focus}{ac:❯} 14:08   {b:main      }commit     Restore the 5 ms defa…  {ok:can undo}
+x   14:09   {am:docs      }change     docs/config.md · L14    {ok:can undo}
+x   14:09   {am:docs      }change     docs/changelog.md · L3  {dim:undone}
+x   14:10   {am:docs      }network    npm view harbor-docs …  {f:–}
+
+x   {b:Restore the 5 ms default}
+x   {dim:changed  }src/config.rs, tests/slow.rs
+x   {dim:reached  }this repository only; nothing left this machine
+x   {dim:undo     }a new commit that takes it back; history is not rewritten
+
+x   {dim:27 reads, searches and tests are not listed: they changed nothing.}
+
+x {dim:ran unasked · ↑↓ move · enter whole · u then y undo · ← → tab · esc or q back}
+
+## start120 | No sandbox: at the start | planned | `y` moves to Yes and Enter answers, as for any call outside the sandbox. | 120
+The flag alone is not enough. The box says what that means in five lines and opens on No, and No is the useful answer: hands-free. No single key says yes.
+d $ writfold-agent --no-sandbox
+
+x {f:╭─ }{no:  ! no sandbox  }{>}{dim:before the session starts}
+x {f:│}
+x {f:│}  {b:Start without a sandbox?}
+x {f:│}
+x {f:│}  {dim:runs     }{warn:every command, as you}: your files, the network, your sign-ins
+x {f:│}  {dim:asks     }no permission; the agent can still put a question to you
+x {f:│}  {dim:never    }what a rule or your own file forbids; that holds here too
+x {f:│}  {dim:undo     }only edits and commits; what else a command did stays done
+x {f:│}  {dim:until    }you leave the session; resuming it asks this again
+x {f:│}
+x {f:│}    {dim:1}  {ok:Yes     }{dim:start without a sandbox}
+x {focus}{f:│}  {ac:❯} {dim:2}  {err:No      }start in hands-free: the sandbox holds, and little is asked
+x {f:│}
+x {f:╰─ }{dim:↑↓ move · enter starts in hands-free · y to Yes · esc leave}
+
+## start80 | No sandbox: at the start | planned | `y` moves to Yes and Enter answers, as for any call outside the sandbox. | 80
+The flag alone is not enough. The box says what that means in five lines and opens on No, and No is the useful answer: hands-free. No single key says yes.
+d $ writfold-agent --no-sandbox
+
+x {f:╭─ }{no:  ! no sandbox  }{>}{dim:before the session starts}
+x {f:│}
+x {f:│}  {b:Start without a sandbox?}
+x {f:│}
+x {f:│}  {dim:runs     }{warn:every command, as you}: your files, the network, your sign-ins
+x {f:│}  {dim:asks     }no permission; the agent can still put a question to you
+x {f:│}  {dim:never    }what a rule or your own file forbids; that holds here too
+x {f:│}  {dim:undo     }only edits and commits; what else a command did stays done
+x {f:│}  {dim:until    }you leave the session; resuming it asks this again
+x {f:│}
+x {f:│}    {dim:1}  {ok:Yes     }{dim:start without a sandbox}
+x {focus}{f:│}  {ac:❯} {dim:2}  {err:No      }start in hands-free: the sandbox holds, and little is asked
+x {f:│}
+x {f:╰─ }{dim:↑↓ move · enter starts in hands-free · y to Yes · esc leave}
+
+## open120 | No sandbox: all the time | planned | The two places the eye is at anyway: the prompt and the status line. | 120 | light
+The line over the prompt is red and says it in words, the mode has a red fill, and every receipt repeats it. None of the three is dropped on a narrow terminal. A box that takes the prompt keeps the red line above it.
+c ❯ Start the database and run the slow suite against it.
+c ● Run(docker compose up -d db)
+d   ⎿ Container harbor-db  Started
+x   {f:⎿} exit 0 · 2.1 s{err: · no sandbox}{dim: · changes elsewhere not observed · #4}
+w ● Run(cargo test -p harbor --test slow)
+d   ⎿ running 6 tests
+
+x {am:✢ Working…} {dim:(48s · ↓ 3.1k tokens)}
+x {err:── ! no sandbox · commands run as you ──────────────────────────────────────────────────────────────────────────────────}
+p ❯ █
+=
+x {f:╭─} ~/src/harbor{f: · }{dim:fix/timeout-default}{f: · }{dim:2 changed}{>}{f:s-20261224-a41c}
+x {f:│} {no: ! no sandbox }{f: · }{ac:gpt-6.3-astra}{f: · }{dim:Using ChatGPT plan}{f: · }{dim:weekly 38% left}{f: · }{dim:ctx 18%} {am:▰▰}{f:▱▱▱▱▱▱}
+x {f:╰─} {ac:» working}{dim: · esc interrupt}{dim: · ctrl+o output}
+
+## open80 | No sandbox: all the time | planned | The two places the eye is at anyway: the prompt and the status line. | 80 | light
+The line over the prompt is red and says it in words, the mode has a red fill, and every receipt repeats it. None of the three is dropped on a narrow terminal. A box that takes the prompt keeps the red line above it.
+c ❯ Start the database and run the slow suite against it.
+c ● Run(docker compose up -d db)
+d   ⎿ Container harbor-db  Started
+x   {f:⎿} exit 0 · 2.1 s{err: · no sandbox}{dim: · changes elsewhere not observed · #4}
+w ● Run(cargo test -p harbor --test slow)
+d   ⎿ running 6 tests
+
+x {am:✢ Working…} {dim:(48s · ↓ 3.1k tokens)}
+x {err:── ! no sandbox · commands run as you ──────────────────────────────────────────}
+p ❯ █
+=
+x {f:╭─} ~/src/harbor{f: · }{dim:fix/timeout-default}{f: · }{dim:2 changed}{>}{f:s-20261224-a41c}
+x {f:│} {no: ! no sandbox }{f: · }{ac:gpt-6.3-astra}{f: · }{dim:weekly 38% left}{f: · }{dim:ctx 18%} {am:▰▰}{f:▱▱▱▱▱▱}
+x {f:╰─} {ac:» working}{dim: · esc interrupt}{dim: · ctrl+o output}

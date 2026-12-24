@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1044" height="476" viewBox="0 0 1044 476" role="img" aria-label="Several answers together: The Review tab of today, and now you can answer on it: `y` or `n` on a row, then one Submit. Every command is whole. A row without an answer stays in the queue; nothing is ever answered for you.">
+<title>Several answers together: The Review tab of today, and now you can answer on it: `y` or `n` on a row, then one Submit. Every command is whole. A row without an answer stays in the queue; nothing is ever answered for you.</title>
+<rect width="1044" height="476" rx="10" fill="#1A1917"/>
+<g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Noto Sans Symbols 2', 'Segoe UI Symbol', monospace" font-size="14" fill="#E8E4DA">
+<rect x="43.2" y="18" width="142.8" height="22" fill="#1E3B28"/>
+<rect x="194.4" y="18" width="176.4" height="22" fill="#4B2328"/>
+<rect x="379.2" y="18" width="176.4" height="22" fill="#3B3832"/>
+<rect x="564.0" y="18" width="84.0" height="22" fill="#D97757"/>
+<rect x="12.0" y="172" width="1020.0" height="22" rx="4" fill="#302E2A"/>
+<rect x="34.8" y="414" width="134.4" height="22" fill="#3B3832"/>
+<text y="33" xml:space="preserve"><tspan x="18.0" fill="#66625B">╭─ </tspan><tspan x="43.2" fill="#C9EFD2">  ✓ main · push  </tspan><tspan x="194.4" fill="#FFD3D4">  ✗ tester · folder  </tspan><tspan x="379.2" fill="#E8E4DA">  ? docs · question  </tspan><tspan x="564.0" fill="#1A1917" font-weight="700">  Review  </tspan><tspan x="900.0" fill="#918D84">2 of 3 answered</tspan></text>
+<text y="55" xml:space="preserve"><tspan x="18.0" fill="#66625B">│</tspan></text>
+<text y="77" xml:space="preserve"><tspan x="18.0" fill="#66625B">│</tspan><tspan x="43.2" fill="#FAF8F2" font-weight="700">Answer on the row, then send them together. Nothing has been sent.</tspan></text>
+<text y="99" xml:space="preserve"><tspan x="18.0" fill="#66625B">│</tspan></text>
+<text y="121" xml:space="preserve"><tspan x="18.0" fill="#66625B">│</tspan><tspan x="60.0" fill="#918D84">1</tspan><tspan x="85.2" fill="#5DBB74">✓ Yes  </tspan><tspan x="160.8" fill="#FAF8F2" font-weight="700">main</tspan><tspan x="194.4" fill="#E8E4DA">    push 1 commit to origin/fix/timeout-default</tspan></text>
+<text y="143" xml:space="preserve"><tspan x="18.0" fill="#66625B">│</tspan><tspan x="211.2" fill="#918D84">$</tspan><tspan x="219.6" fill="#E8E4DA"> git push -u origin fix/timeout-default</tspan></text>
+<text y="165" xml:space="preserve"><tspan x="18.0" fill="#66625B">│</tspan></text>
+<text y="187" xml:space="preserve"><tspan x="18.0" fill="#66625B">│</tspan><tspan x="43.2" fill="#D97757">❯</tspan><tspan x="60.0" fill="#918D84">2</tspan><tspan x="85.2" fill="#FF6B80">✗ No   </tspan><tspan x="160.8" fill="#E8B98A">tester</tspan><tspan x="211.2" fill="#FAF8F2">  write to a folder outside the project</tspan></text>
+<text y="209" xml:space="preserve"><tspan x="18.0" fill="#66625B">│</tspan><tspan x="211.2" fill="#918D84">$</tspan><tspan x="219.6" fill="#E8E4DA"> cp -r tests/fixtures ~/shared/harbor-fixtures</tspan></text>
+<text y="231" xml:space="preserve"><tspan x="18.0" fill="#66625B">│</tspan></text>
+<text y="253" xml:space="preserve"><tspan x="18.0" fill="#66625B">│</tspan><tspan x="60.0" fill="#918D84">3</tspan><tspan x="85.2" fill="#918D84">? waits</tspan><tspan x="160.8" fill="#E8B98A">docs</tspan><tspan x="194.4" fill="#E8E4DA">    What else should this change cover?</tspan></text>
+<text y="275" xml:space="preserve"><tspan x="18.0" fill="#66625B">│</tspan><tspan x="228.0" fill="#918D84">3 choices · enter opens it</tspan></text>
+<text y="297" xml:space="preserve"><tspan x="18.0" fill="#66625B">│</tspan></text>
+<text y="319" xml:space="preserve"><tspan x="18.0" fill="#66625B">│</tspan><tspan x="60.0" fill="#918D84">4</tspan><tspan x="85.2" fill="#FAF8F2" font-weight="700">Submit   </tspan><tspan x="160.8" fill="#918D84">send 2 answers; docs keeps waiting</tspan></text>
+<text y="341" xml:space="preserve"><tspan x="18.0" fill="#66625B">│</tspan></text>
+<text y="363" xml:space="preserve"><tspan x="18.0" fill="#66625B">╰─ </tspan><tspan x="43.2" fill="#918D84">↑↓ move · y yes · n no · enter open · 4 submit · esc back, nothing sent</tspan></text>
+<text y="407" xml:space="preserve"><tspan x="18.0" fill="#66625B">╭─</tspan><tspan x="34.8" fill="#E8E4DA"> ~/src/harbor</tspan><tspan x="144.0" fill="#66625B"> · </tspan><tspan x="169.2" fill="#918D84">fix/timeout-default</tspan><tspan x="328.8" fill="#66625B"> · </tspan><tspan x="354.0" fill="#918D84">2 changed</tspan><tspan x="900.0" fill="#66625B">s-20261224-a41c</tspan></text>
+<text y="429" xml:space="preserve"><tspan x="18.0" fill="#66625B">│</tspan><tspan x="34.8" fill="#E8E4DA"> ››› hands-free </tspan><tspan x="169.2" fill="#66625B"> · </tspan><tspan x="194.4" fill="#D97757">gpt-6.3-astra</tspan><tspan x="303.6" fill="#66625B"> · </tspan><tspan x="328.8" fill="#918D84">Using ChatGPT plan</tspan><tspan x="480.0" fill="#66625B"> · </tspan><tspan x="505.2" fill="#918D84">weekly 38% left</tspan><tspan x="631.2" fill="#66625B"> · </tspan><tspan x="656.4" fill="#918D84">ctx 18%</tspan><tspan x="723.6" fill="#E8B98A">▰▰</tspan><tspan x="740.4" fill="#66625B">▱▱▱▱▱▱</tspan><tspan x="790.8" fill="#66625B"> · </tspan><tspan x="816.0" fill="#918D84">2 agents</tspan></text>
+<text y="451" xml:space="preserve"><tspan x="18.0" fill="#66625B">╰─</tspan><tspan x="43.2" fill="#D97757">» working</tspan><tspan x="118.8" fill="#918D84"> · 3 wait for you</tspan><tspan x="261.6" fill="#918D84"> · ctrl+o the whole request</tspan></text>
+</g>
+</svg>
